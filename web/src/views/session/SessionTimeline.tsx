@@ -78,9 +78,21 @@ export const ChatBody = memo(function ChatBody({
   const lastScroll = useRef<Scrolled>(undefined);
   const userScrollAt = useRef(0);
   const [away, setAway] = useState(false);
+  const awayRef = useRef(false);
   const [unseen, setUnseen] = useState(0);
+  const unseenRef = useRef(0);
   const rowStates = useRef(new Map<string, boolean>());
   const loadedTopAt = useRef(-1);
+  const updateAway = useCallback((next: boolean) => {
+    if (awayRef.current === next) return;
+    awayRef.current = next;
+    setAway(next);
+  }, []);
+  const updateUnseen = useCallback((next: number) => {
+    if (unseenRef.current === next) return;
+    unseenRef.current = next;
+    setUnseen(next);
+  }, []);
 
   const rawItems = timeline?.items ?? EMPTY_ITEMS;
   const rows = useMemo(() => flattenTimelineItems(rawItems), [rawItems]);
@@ -112,11 +124,12 @@ export const ChatBody = memo(function ChatBody({
   }
   const ready = readyRef.current.ready;
 
-  const markTailSeen = () => {
+  const markTailSeen = useCallback(() => {
+    if (seenWaterSeq.current === tailSeq && unseenRef.current === 0) return;
     seenWaterSeq.current = tailSeq;
     seenKeys.current.clear();
     for (const r of rows) recordRowSeen(seenKeys.current, r);
-  };
+  }, [tailSeq, rows]);
 
   useEffect(() => {
     if (focusKey && onScheduleRevealed) onScheduleRevealed();
@@ -146,21 +159,49 @@ export const ChatBody = memo(function ChatBody({
     () => new Set(rows.filter((r, i) => r.item.kind.case === "notifyReceipt" && rows[i + 1]?.item.kind.case === "notifyReceipt").map((r) => r.key)),
     [rows],
   );
-  const rowClass = (it: TimelineRowEntry) => {
-    const run = receiptRun.has(it.key) ? "nt-run" : "";
-    if (!freshRow(it.key)) return run || undefined;
-    const k = it.item.kind.case;
-    if (k === "userMessage") return "mo-rise";
-    if (k === "toolCall" || k === "toolGroup") return run ? "mo-fade " + run : "mo-fade";
-    return run || undefined;
-  };
+  const rowClass = useCallback(
+    (it: TimelineRowEntry) => {
+      const run = receiptRun.has(it.key) ? "nt-run" : "";
+      if (!freshRow(it.key)) return run || undefined;
+      const k = it.item.kind.case;
+      if (k === "userMessage") return "mo-rise";
+      if (k === "toolCall" || k === "toolGroup") return run ? "mo-fade " + run : "mo-fade";
+      return run || undefined;
+    },
+    [receiptRun],
+  );
+  const getFollow = useCallback(() => stick.current, []);
 
   const pressedAt = useRef(0);
+  const frameSyncRef = useRef<{ id: number; measured: boolean; snapToEnd: boolean }>({
+    id: 0,
+    measured: false,
+    snapToEnd: false,
+  });
+  const scheduleFrameFlush = useCallback((el: HTMLDivElement, snapToEnd: boolean) => {
+    const state = frameSyncRef.current;
+    if (snapToEnd) state.snapToEnd = true;
+    if (state.id) return;
+    state.id = requestAnimationFrame(() => {
+      const shouldSnap = state.snapToEnd;
+      state.id = 0;
+      state.measured = false;
+      state.snapToEnd = false;
+      if (shouldSnap && stick.current && el.isConnected && !el.classList.contains("mo-hold")) {
+        const sh = el.scrollHeight;
+        if (sh - el.scrollTop - el.clientHeight > 0) {
+          el.scrollTop = sh;
+        }
+      }
+    });
+  }, []);
+
   useEffect(() => {
     const el = scroller.current;
     if (!el || typeof ResizeObserver === "undefined") return;
     let h = -1;
     const ro = new ResizeObserver((entries) => {
+      if (el.classList.contains("mo-hold")) return;
       let shrank = false;
       for (const e of entries) {
         if (e.target !== el) continue;
@@ -168,10 +209,16 @@ export const ChatBody = memo(function ChatBody({
         if (h >= 0 && now < h) shrank = true;
         h = now;
       }
-      lastScroll.current = { top: el.scrollTop, height: el.scrollHeight, client: el.clientHeight };
-      setAway(!stick.current && el.scrollHeight - el.scrollTop - el.clientHeight >= NEAR_END);
-      if (!stick.current) return;
-      if (shrank || Date.now() - pressedAt.current > 800) el.scrollTop = el.scrollHeight;
+      if (!frameSyncRef.current.measured) {
+        const top = el.scrollTop;
+        const height = el.scrollHeight;
+        const client = el.clientHeight;
+        lastScroll.current = { top, height, client };
+        frameSyncRef.current.measured = true;
+        updateAway(!stick.current && height - top - client >= NEAR_END);
+      }
+      const needSnap = stick.current && (shrank || Date.now() - pressedAt.current > 800);
+      scheduleFrameFlush(el, needSnap);
     });
     ro.observe(el);
     const watched = new Set<Element>();
@@ -182,11 +229,18 @@ export const ChatBody = memo(function ChatBody({
     const mo = new MutationObserver(sync);
     mo.observe(el, { childList: true });
     sync();
+    const frameState = frameSyncRef.current;
     return () => {
+      if (frameState.id) {
+        cancelAnimationFrame(frameState.id);
+        frameState.id = 0;
+        frameState.measured = false;
+        frameState.snapToEnd = false;
+      }
       mo.disconnect();
       ro.disconnect();
     };
-  }, []);
+  }, [scheduleFrameFlush, updateAway]);
 
   useLayoutEffect(() => {
     const el = scroller.current;
@@ -198,12 +252,12 @@ export const ChatBody = memo(function ChatBody({
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!sent || !el) return;
-    setAway(false);
+    updateAway(false);
     stick.current = true;
     el.scrollTop = el.scrollHeight;
     if (!focusKey) {
       markTailSeen();
-      setUnseen(0);
+      updateUnseen(0);
     }
   }, [sent]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -229,60 +283,65 @@ export const ChatBody = memo(function ChatBody({
     if (stick.current) {
       if (rows.length <= 100) el.scrollTop = el.scrollHeight;
       markTailSeen();
-      setUnseen(0);
+      updateUnseen(0);
       return;
     }
-    setUnseen(countUnseenRows(rows, seenWaterSeq.current, seenKeys.current));
+    updateUnseen(countUnseenRows(rows, seenWaterSeq.current, seenKeys.current));
   }, [count, tailSeq, ready, focusKey, rawItems]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  function errorStrip(b: typeof topBanner) {
-    if (!b) return null;
-    return (
-      <Banner kind="err" action={b.canRetry && onRetrySession ? renderText(b.retryLabel) : undefined} onAction={onRetrySession}>
-        {renderText(b.text)}
-      </Banner>
-    );
-  }
-
-  const listHeader = (
-    <>
-      {showTopEarlier && (
-        <div className="load-earlier">
-          {timeline?.loadingEarlier && <div className="muted small">{renderText(timeline.loadingEarlierLabel)}</div>}
-          {!timeline?.loadingEarlier && errorStrip(topBanner)}
-          {!timeline?.loadingEarlier && !topBanner && timeline?.canLoadEarlier && (
-            <button className="more-row" onClick={() => onLoadEarlier(false)}>
-              {renderText(timeline.loadEarlierLabel)}
-            </button>
-          )}
-        </div>
-      )}
-      {historyNotice && <div className="sysline">{historyNotice}</div>}
-      {protocolNotice && <Banner kind="warn">{protocolNotice}</Banner>}
-    </>
+  const listHeader = useMemo(
+    () => (
+      <>
+        {showTopEarlier && (
+          <div className="load-earlier">
+            {timeline?.loadingEarlier && <div className="muted small">{renderText(timeline.loadingEarlierLabel)}</div>}
+            {!timeline?.loadingEarlier && topBanner && (
+              <Banner kind="err" action={topBanner.canRetry && onRetrySession ? renderText(topBanner.retryLabel) : undefined} onAction={onRetrySession}>
+                {renderText(topBanner.text)}
+              </Banner>
+            )}
+            {!timeline?.loadingEarlier && !topBanner && timeline?.canLoadEarlier && (
+              <button className="more-row" onClick={() => onLoadEarlier(false)}>
+                {renderText(timeline.loadEarlierLabel)}
+              </button>
+            )}
+          </div>
+        )}
+        {historyNotice && <div className="sysline">{historyNotice}</div>}
+        {protocolNotice && <Banner kind="warn">{protocolNotice}</Banner>}
+      </>
+    ),
+    [showTopEarlier, timeline?.loadingEarlier, timeline?.loadingEarlierLabel, timeline?.canLoadEarlier, timeline?.loadEarlierLabel, topBanner, onRetrySession, onLoadEarlier, historyNotice, protocolNotice],
   );
 
-  const listFooter = (
-    <>
-      {errorStrip(bottomBanner)}
-      {header?.status === SessionDisplayStatus.STARTING && (
-        <div className="sysline">
-          {i18n.t("session.starting_agent", { name: renderText(header.computerName), agent: header.agentName })}
-        </div>
-      )}
-      {retainedReasons.map(({ id, reason }) => (
-        <div className="record" key={"reason:" + id}>
-          <span className="muted">{i18n.t("session.approval_resolved")}</span>
-          <pre>{reason}</pre>
-          <button
-            className="link"
-            onClick={() => void navigator.clipboard.writeText(reason).catch(() => undefined)}
-          >
-            {i18n.t("common.copy")}
-          </button>
-        </div>
-      ))}
-    </>
+  const listFooter = useMemo(
+    () => (
+      <>
+        {bottomBanner && (
+          <Banner kind="err" action={bottomBanner.canRetry && onRetrySession ? renderText(bottomBanner.retryLabel) : undefined} onAction={onRetrySession}>
+            {renderText(bottomBanner.text)}
+          </Banner>
+        )}
+        {header?.status === SessionDisplayStatus.STARTING && (
+          <div className="sysline">
+            {i18n.t("session.starting_agent", { name: renderText(header.computerName), agent: header.agentName })}
+          </div>
+        )}
+        {retainedReasons.map(({ id, reason }) => (
+          <div className="record" key={"reason:" + id}>
+            <span className="muted">{i18n.t("session.approval_resolved")}</span>
+            <pre>{reason}</pre>
+            <button
+              className="link"
+              onClick={() => void navigator.clipboard.writeText(reason).catch(() => undefined)}
+            >
+              {i18n.t("common.copy")}
+            </button>
+          </div>
+        ))}
+      </>
+    ),
+    [bottomBanner, onRetrySession, header?.status, header?.computerName, header?.agentName, retainedReasons, locale],
   );
 
   const renderEntry = useCallback(
@@ -335,20 +394,24 @@ export const ChatBody = memo(function ChatBody({
         onScroll={(e) => {
           const el = e.currentTarget;
           if (el.classList.contains("mo-hold")) return;
-          const gap = el.scrollHeight - el.scrollTop - el.clientHeight;
-          const now = { top: el.scrollTop, height: el.scrollHeight, client: el.clientHeight };
-          stick.current = followsEnd(stick.current, lastScroll.current, now, userScrollAt.current, Date.now());
+          const top = el.scrollTop;
+          const height = el.scrollHeight;
+          const client = el.clientHeight;
+          const gap = height - top - client;
+          const now = { top, height, client };
+          const nowMs = Date.now();
+          stick.current = followsEnd(stick.current, lastScroll.current, now, userScrollAt.current, nowMs);
           lastScroll.current = now;
-          setAway(!stick.current && gap >= NEAR_END);
-          if (stick.current && gap > 0 && gap < 40 && Date.now() - userScrollAt.current >= 1000) {
-            el.scrollTop = el.scrollHeight;
-          }
-          getScrollStore().set(sid, { top: el.scrollTop, stick: stick.current });
+          frameSyncRef.current.measured = true;
+          updateAway(!stick.current && gap >= NEAR_END);
+          const needSnap = stick.current && gap > 0 && gap < 40 && nowMs - userScrollAt.current >= 1000;
+          scheduleFrameFlush(el, needSnap);
+          getScrollStore().set(sid, { top, stick: stick.current });
           if (stick.current && !focusKey) {
             markTailSeen();
-            setUnseen(0);
+            updateUnseen(0);
           }
-          if (el.scrollTop <= 40 && canAutoLoad && loadedTopAt.current !== rows.length) {
+          if (top <= 40 && canAutoLoad && loadedTopAt.current !== rows.length) {
             loadedTopAt.current = rows.length;
             onLoadEarlier(true, timeline?.windowFirstSeq ?? 0n);
           }
@@ -361,7 +424,7 @@ export const ChatBody = memo(function ChatBody({
             scroller={scroller}
             remote={remote}
             sid={sid}
-            follow={() => stick.current}
+            follow={getFollow}
             rowClass={rowClass}
             long={showTopEarlier || rows.length > 100}
             loaded={ready}
@@ -395,11 +458,11 @@ export const ChatBody = memo(function ChatBody({
           onClick={() => {
             const el = scroller.current;
             userScrollAt.current = 0;
-            setAway(false);
+            updateAway(false);
             if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
             stick.current = true;
             markTailSeen();
-            setUnseen(0);
+            updateUnseen(0);
           }}
         />
       )}

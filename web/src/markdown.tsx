@@ -180,6 +180,64 @@ function tableAlign(a: MarkdownTableAlign | undefined): "left" | "center" | "rig
   }
 }
 
+interface TableMeasureEntry {
+  el: HTMLDivElement;
+  table: Element | null;
+  viewportWidth: number;
+  tableWidth: number;
+  more: boolean;
+  setMore: (v: boolean) => void;
+}
+
+let sharedTableRO: ResizeObserver | undefined;
+let sharedTableROCtor: typeof ResizeObserver | undefined;
+const tableMeasureMap = new WeakMap<Element, TableMeasureEntry>();
+const pendingTableFlush = new Set<TableMeasureEntry>();
+let tableFlushRaf = 0;
+
+function flushTableEntries() {
+  tableFlushRaf = 0;
+  for (const state of pendingTableFlush) {
+    if (!state.el.isConnected) continue;
+    const next = state.viewportWidth > 0 || state.tableWidth > 0
+      ? state.el.scrollLeft + state.viewportWidth < state.tableWidth - 1
+      : state.el.scrollLeft + state.el.clientWidth < state.el.scrollWidth - 1;
+    if (next !== state.more) {
+      state.more = next;
+      state.setMore(next);
+    }
+  }
+  pendingTableFlush.clear();
+}
+
+function scheduleTableFlush(state: TableMeasureEntry) {
+  pendingTableFlush.add(state);
+  if (!tableFlushRaf) {
+    tableFlushRaf = requestAnimationFrame(flushTableEntries);
+  }
+}
+
+function getSharedTableRO(): ResizeObserver | undefined {
+  if (typeof ResizeObserver === "undefined") return undefined;
+  if (!sharedTableRO || sharedTableROCtor !== ResizeObserver) {
+    sharedTableRO?.disconnect();
+    sharedTableROCtor = ResizeObserver;
+    sharedTableRO = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const state = tableMeasureMap.get(entry.target);
+        if (!state) continue;
+        if (entry.target === state.el) {
+          state.viewportWidth = entry.contentRect.width;
+        } else if (entry.target === state.table) {
+          state.tableWidth = entry.borderBoxSize?.[0]?.inlineSize ?? entry.contentRect.width;
+        }
+        scheduleTableFlush(state);
+      }
+    });
+  }
+  return sharedTableRO;
+}
+
 function Table({ b }: { b: MarkdownTable }) {
   const ref = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState(false);
@@ -187,32 +245,31 @@ function Table({ b }: { b: MarkdownTable }) {
     const el = ref.current;
     if (!el) return;
     const table = el.firstElementChild;
-    let viewportWidth = 0;
-    let tableWidth = 0;
-    const observed = typeof ResizeObserver !== "undefined";
-    const mark = () => {
-      setMore(
-        observed
-          ? el.scrollLeft + viewportWidth < tableWidth - 1
-          : el.scrollLeft + el.clientWidth < el.scrollWidth - 1,
-      );
-    };
-    el.addEventListener("scroll", mark, { passive: true });
-    const ro = observed
-      ? new ResizeObserver((entries) => {
-          for (const entry of entries) {
-            if (entry.target === el) viewportWidth = entry.contentRect.width;
-            if (entry.target === table) tableWidth = entry.borderBoxSize?.[0]?.inlineSize ?? entry.contentRect.width;
-          }
-          mark();
-        })
-      : undefined;
-    ro?.observe(el);
-    if (table) ro?.observe(table);
-    if (!ro) mark();
+    const state: TableMeasureEntry = { el, table, viewportWidth: 0, tableWidth: 0, more: false, setMore };
+    const onScroll = () => scheduleTableFlush(state);
+    el.addEventListener("scroll", onScroll, { passive: true });
+    const ro = getSharedTableRO();
+    if (ro) {
+      tableMeasureMap.set(el, state);
+      ro.observe(el);
+      if (table) {
+        tableMeasureMap.set(table, state);
+        ro.observe(table);
+      }
+    } else {
+      scheduleTableFlush(state);
+    }
     return () => {
-      el.removeEventListener("scroll", mark);
-      ro?.disconnect();
+      el.removeEventListener("scroll", onScroll);
+      pendingTableFlush.delete(state);
+      if (ro) {
+        ro.unobserve(el);
+        tableMeasureMap.delete(el);
+        if (table) {
+          ro.unobserve(table);
+          tableMeasureMap.delete(table);
+        }
+      }
     };
   }, []);
   const cell = (k: number) => {

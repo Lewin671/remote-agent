@@ -34,7 +34,12 @@ type Props<T> = {
 // records join above.
 const FIRST = 1_000_000;
 // Frames a drawn and measured list at the end must keep its height before it is shown.
-const STILL_FRAMES = 1;
+const MAX_HOLD_DRAWN_FRAMES = 2;
+const SAVE_DEBOUNCE_MS = 50;
+
+function computeEntryKey<T extends { key: string }>(_: number, entry: Entry<T>): string {
+  return entry.at === "row" ? "row-" + entry.item.key : "history-" + entry.at;
+}
 
 /** Keep complete event state, but mount only rows near the viewport. */
 export function HistoryRows<T extends { key: string }>(props: Props<T>) {
@@ -95,65 +100,6 @@ function WindowedRows<T extends { key: string }>({ items, render, parent, remote
   // lists are placed in the frame they are drawn in and need none of this.
   const ready = useRef(isReady);
   ready.current = isReady;
-  useLayoutEffect(() => {
-    parent.classList.add("mo-hold");
-    const follows = !focusKey && (initialTop ? initialTop.stick : parent.scrollTop + parent.clientHeight >= parent.scrollHeight - NEAR_END);
-    const t0 = performance.now();
-    let still = 0;
-    let last = -1;
-    let requestedAt = -Infinity;
-    let id = requestAnimationFrame(function tick() {
-      // A snapshot can contain only the measured tail. Its first estimate on
-      // remount can land on a different row; restore the actual reading row
-      // before exposing it, and correct its offset as measurements arrive.
-      let anchored = true;
-      if (!follows && !focusKey && saved?.anchor) {
-        const index = currentItems.current.findIndex(it => it.key === saved.anchor!.key) + 1;
-        if (index > 0) {
-          const row = parent.querySelector<HTMLElement>(`[data-item-index="${firstNow.current + index}"]`);
-          if (row) {
-            const delta = row.getBoundingClientRect().top - parent.getBoundingClientRect().top + saved.anchor.offset;
-            anchored = Math.abs(delta) < 1;
-            if (!anchored) parent.scrollTop += delta;
-          } else {
-            anchored = false;
-            if (performance.now() - requestedAt >= 100) {
-              requestedAt = performance.now();
-              list.current?.scrollToIndex({ index, align: "start", offset: saved.anchor.offset });
-            }
-          }
-        }
-      }
-      // The list stops short of the chat's own bottom padding: take that last step.
-      if (follows && parent.scrollHeight - parent.scrollTop - parent.clientHeight < 40) parent.scrollTop = parent.scrollHeight;
-      const sh = parent.scrollHeight;
-      const rows = parent.querySelectorAll<HTMLElement>("[data-item-index]");
-      // Rows are on the page, and either the list is taller than it or its last
-      // row (the footer) is there: a short chat has nothing more to wait for.
-      const drawn = rows.length > 0 && (sh > parent.clientHeight || !!parent.querySelector(`[data-item-index="${firstNow.current + count.current - 1}"]`));
-      const there = !follows || sh - parent.scrollTop - parent.clientHeight < 4;
-      // Every row on the page is the size the list holds for it: what is
-      // left to correct is not on the page.
-      const measured = drawn && [...rows].every((el) => Math.abs(Number(el.dataset.knownSize) - el.offsetHeight) < 1);
-      still = sh === last && there && measured && anchored ? still + 1 : 0;
-      last = sh;
-      if ((still >= STILL_FRAMES && ready.current) || performance.now() - t0 > 6000) {
-        parent.classList.remove("mo-hold");
-        parent.dispatchEvent(new Event("scroll"));
-        return;
-      }
-      id = requestAnimationFrame(tick);
-    });
-    return () => {
-      cancelAnimationFrame(id);
-      parent.classList.remove("mo-hold");
-    };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  useLayoutEffect(() => {
-    if (!loaded || !focusKey || focused.current === focusKey) return;
-    const index = items.findIndex(it => it.key === focusKey);
-    if (index >= 0) { list.current?.scrollToIndex({ index: index + 1, align: "start" }); focused.current = focusKey; }
-  }, [focusKey, items, loaded]);
   const currentItems = useRef(items);
   currentItems.current = items;
   // Older records join above as the history comes in. The list is told how
@@ -187,6 +133,76 @@ function WindowedRows<T extends { key: string }>({ items, render, parent, remote
   });
   const firstNow = useRef(first);
   firstNow.current = first;
+  const restore = !focusKey && !top.stick && !anchor && saved && saved.count === items.length + 2 && saved.width === parent.clientWidth && saved.first === firstAtMount.current ? saved.state : undefined;
+  const hasExactRestore = useRef(!!restore);
+  useLayoutEffect(() => {
+    // Returning to a cached session with an exact Virtuoso snapshot already
+    // restores scroll position and item sizes without hiding the viewport.
+    if (hasExactRestore.current && ready.current) {
+      parent.classList.remove("mo-hold");
+      return;
+    }
+    parent.classList.add("mo-hold");
+    const follows = !focusKey && (initialTop ? initialTop.stick : parent.scrollTop + parent.clientHeight >= parent.scrollHeight - NEAR_END);
+    const needsRowAnchor = !follows && !focusKey && !!saved?.anchor && !hasExactRestore.current;
+    const t0 = performance.now();
+    let drawnFrames = 0;
+    let requestedAt = -Infinity;
+    let id = requestAnimationFrame(function tick() {
+      // A snapshot can contain only the measured tail. Its first estimate on
+      // remount can land on a different row; restore the actual reading row
+      // before exposing it, and correct its offset as measurements arrive.
+      let anchored = true;
+      if (needsRowAnchor && saved?.anchor) {
+        const index = currentItems.current.findIndex(it => it.key === saved.anchor!.key) + 1;
+        if (index > 0) {
+          const row = parent.querySelector<HTMLElement>(`[data-item-index="${firstNow.current + index}"]`);
+          if (row) {
+            const delta = row.getBoundingClientRect().top - parent.getBoundingClientRect().top + saved.anchor.offset;
+            anchored = Math.abs(delta) < 1;
+            if (!anchored) parent.scrollTop += delta;
+          } else {
+            anchored = false;
+            if (performance.now() - requestedAt >= 100) {
+              requestedAt = performance.now();
+              list.current?.scrollToIndex({ index, align: "start", offset: saved.anchor.offset });
+            }
+          }
+        }
+      }
+      // The list stops short of the chat's own bottom padding: take that last step.
+      const sh = parent.scrollHeight;
+      const ch = parent.clientHeight;
+      let st = parent.scrollTop;
+      if (follows && sh - st - ch < 40) {
+        parent.scrollTop = sh;
+        st = sh - ch;
+      }
+      const rows = parent.querySelectorAll<HTMLElement>("[data-item-index]");
+      // Rows are on the page, and either the list is taller than it or its last
+      // row (the footer) is there: a short chat has nothing more to wait for.
+      const drawn = rows.length > 0 && (sh > ch || !!parent.querySelector(`[data-item-index="${firstNow.current + count.current - 1}"]`));
+      const there = !follows || sh - st - ch < 4;
+      if (drawn && ready.current) drawnFrames++;
+      const settled = drawn && ready.current && anchored && (there || drawnFrames >= MAX_HOLD_DRAWN_FRAMES);
+      const anchorCapped = !needsRowAnchor && drawnFrames >= MAX_HOLD_DRAWN_FRAMES && ready.current;
+      if (settled || anchorCapped || performance.now() - t0 > 1500) {
+        parent.classList.remove("mo-hold");
+        parent.dispatchEvent(new Event("scroll"));
+        return;
+      }
+      id = requestAnimationFrame(tick);
+    });
+    return () => {
+      cancelAnimationFrame(id);
+      parent.classList.remove("mo-hold");
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    if (!loaded || !focusKey || focused.current === focusKey) return;
+    const index = items.findIndex(it => it.key === focusKey);
+    if (index >= 0) { list.current?.scrollToIndex({ index: index + 1, align: "start" }); focused.current = focusKey; }
+  }, [focusKey, items, loaded]);
   const saveNow = useCallback(() => {
     if (!parent.isConnected) return;
     list.current?.getState((state) => {
@@ -206,6 +222,7 @@ function WindowedRows<T extends { key: string }>({ items, render, parent, remote
   // left in the middle: nothing is kept for a list that follows its end, and
   // for the rest it is debounced so active scrolling does no layout queries.
   const pending = useRef<ReturnType<typeof setTimeout> | 0>(0);
+  const pendingRaf = useRef<number>(0);
   const following = useRef(follow);
   following.current = follow;
   const save = useCallback(() => {
@@ -213,40 +230,61 @@ function WindowedRows<T extends { key: string }>({ items, render, parent, remote
     if (pending.current) clearTimeout(pending.current);
     pending.current = setTimeout(() => {
       pending.current = 0;
-      if (!following.current()) saveNow();
-    }, 50);
+      if (following.current()) return;
+      if (pendingRaf.current) cancelAnimationFrame(pendingRaf.current);
+      pendingRaf.current = requestAnimationFrame(() => {
+        pendingRaf.current = 0;
+        if (!following.current()) saveNow();
+      });
+    }, SAVE_DEBOUNCE_MS);
   }, [saveNow]);
   useLayoutEffect(() => {
     parent.addEventListener("scroll", save, { passive: true });
     return () => {
       parent.removeEventListener("scroll", save);
       // Leaving: what was left to keep is kept now.
+      const hadPending = !!pending.current || !!pendingRaf.current;
       if (pending.current) {
         clearTimeout(pending.current);
         pending.current = 0;
-        saveNow();
       }
+      if (pendingRaf.current) {
+        cancelAnimationFrame(pendingRaf.current);
+        pendingRaf.current = 0;
+      }
+      if (hadPending) saveNow();
     };
   }, [parent, save, saveNow]);
   // The rows between the header and the footer, handed to the list with the
   // first index so that both change together.
   const entries = useMemo<Entry<T>[]>(() => [{ at: "header" }, ...items.map((item) => ({ at: "row" as const, item })), { at: "footer" }], [items]);
   const focusIndex = loaded && focusKey ? items.findIndex(it => it.key === focusKey) : -1;
-  const restore = !focusKey && !top.stick && !anchor && saved && saved.count === items.length + 2 && saved.width === parent.clientWidth && saved.first === firstAtMount.current ? saved.state : undefined;
+  const itemContent = useCallback(
+    (_: number, entry: Entry<T>) =>
+      entry.at === "header" ? (
+        <div className="history-boundary">{header}</div>
+      ) : entry.at === "footer" ? (
+        <div className="history-boundary">{footer}</div>
+      ) : (
+        <div className={rowClass?.(entry.item)}>{render(entry.item)}</div>
+      ),
+    [header, footer, rowClass, render],
+  );
+  const followOutput = useCallback(() => (following.current() ? ("auto" as const) : false), []);
   return <Virtuoso
     ref={list}
     className="virtual-history"
     customScrollParent={parent}
     data={entries}
     firstItemIndex={first}
-    computeItemKey={(_, entry) => entry.at === "row" ? "row-" + entry.item.key : "history-" + entry.at}
-    itemContent={(_, entry) => entry.at === "header" ? <div className="history-boundary">{header}</div> : entry.at === "footer" ? <div className="history-boundary">{footer}</div> : <div className={rowClass?.(entry.item)}>{render(entry.item)}</div>}
+    computeItemKey={computeEntryKey}
+    itemContent={itemContent}
     increaseViewportBy={400}
     {...(focusIndex >= 0 ? { initialTopMostItemIndex: { index: focusIndex + 1, align: "start" as const } } : restore ? { restoreStateFrom: restore } : anchor ? { initialTopMostItemIndex: anchor }
       : top.stick ? { initialTopMostItemIndex: { index: "LAST" as const, align: "end" as const } }
       : { initialScrollTop: top.top })}
     rangeChanged={save}
     totalListHeightChanged={save}
-    followOutput={() => follow() ? "auto" : false}
+    followOutput={followOutput}
   />;
 }

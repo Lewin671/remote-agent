@@ -1430,7 +1430,9 @@ func TestCoreManagedWindowPaginationAndNearTopAutoLoad(t *testing.T) {
 	fx := bootConnectedCore(t, 90_000, func(r *testrelay.Fixture) ([]*v1.Machine, []*v1.RemoteSession, *v1.SessionCursor) {
 		m := r.MachineWire(r.M1, false, 89_500, &v1.MachineMeta{Hostname: "Mac", ProtocolVersion: sync.PeerVersion})
 		s := r.SessionWire(sid, r.M1, 1120, 89_500, 0, &v1.Session{Id: sid, Cwd: "/work/repo", Agent: v1.Agent_AGENT_CLAUDE}, nil)
-		return []*v1.Machine{m}, []*v1.RemoteSession{s}, nil
+		s1 := r.SessionWire("s-other-1", r.M1, 1, 89_500, 0, &v1.Session{Id: "s-other-1", Cwd: "/work/repo", Agent: v1.Agent_AGENT_CLAUDE}, nil)
+		s2 := r.SessionWire("s-other-2", r.M1, 1, 89_500, 0, &v1.Session{Id: "s-other-2", Cwd: "/work/repo", Agent: v1.Agent_AGENT_CLAUDE}, nil)
+		return []*v1.Machine{m}, []*v1.RemoteSession{s, s1, s2}, nil
 	})
 	c := fx.core
 	r := fx.relay
@@ -1549,16 +1551,66 @@ func TestCoreManagedWindowPaginationAndNearTopAutoLoad(t *testing.T) {
 		t.Fatalf("auto load earlier must be suppressed while TopBanner/FetchError is present")
 	}
 
-	// 4. Unwatching resets Core's managed WindowLimit back to default 80.
+	// 4. Unwatching retains Core's managed WindowLimit for the most recently left sessions (bounded LRU of 2)
+	//    so returning to a cached session does not drop its expanded window; leaving 2 other sessions evicts it back to 80.
 	c.Dispatch(&corev1.Event{
 		NowMs: 90_150, MonoMs: 90_150,
 		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
 			SessionWatch: &corev1.SessionWatchEvent{SessionId: sid, Watched: false},
 		}}},
 	})
+	vmRetained, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: sid}}})
+	if len(vmRetained.GetSession().GetTimeline().GetItems()) != int(tl1.GetTotalItems()) {
+		t.Fatalf("expected recently-left session to retain expanded %d items, got %d", tl1.GetTotalItems(), len(vmRetained.GetSession().GetTimeline().GetItems()))
+	}
+
+	// Open/expand and unwatch two more buffered sessions so sid is evicted from the 2-session recent window cache.
+	for i, other := range []string{"s-other-1", "s-other-2"} {
+		ts := int64(90_200 + i*50)
+		wOther := c.Dispatch(&corev1.Event{
+			NowMs: ts, MonoMs: ts,
+			Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
+				SessionWatch: &corev1.SessionWatchEvent{SessionId: other, Watched: true},
+			}}},
+		})
+		if crs := findCacheReadEvents(wOther.Effects); len(crs) > 0 {
+			ev1 := &v1.Event{Seq: 1, SessionId: other, Kind: &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "hi"}}}
+			c.Dispatch(&corev1.Event{
+				NowMs: ts + 5, MonoMs: ts + 5,
+				Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheEventsLoaded{
+					CacheEventsLoaded: &corev1.CacheEventsLoadedEvent{OpId: crs[0].OpId, SessionId: other, RawEvents: [][]byte{testrelay.MarshalStd(ev1)}},
+				}}},
+			})
+		}
+		c.m.ensureSessionStore().ensureUI(other).WindowLimit = 160
+		c.Dispatch(&corev1.Event{
+			NowMs: ts + 10, MonoMs: ts + 10,
+			Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
+				SessionWatch: &corev1.SessionWatchEvent{SessionId: other, Watched: false},
+			}}},
+		})
+	}
 	vmReset, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: sid}}})
 	if len(vmReset.GetSession().GetTimeline().GetItems()) != 80 {
-		t.Fatalf("expected WindowLimit reset to 80 after unwatch, got %d items", len(vmReset.GetSession().GetTimeline().GetItems()))
+		t.Fatalf("expected WindowLimit reset to 80 after eviction from 2-session recent cache, got %d items", len(vmReset.GetSession().GetTimeline().GetItems()))
+	}
+
+	// 5. WindowLimit retained on unwatch is capped at maxRecentWindowLimit (400) to bound memory.
+	c.Dispatch(&corev1.Event{
+		NowMs: 90_400, MonoMs: 90_400,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
+			SessionWatch: &corev1.SessionWatchEvent{SessionId: sid, Watched: true},
+		}}},
+	})
+	c.m.ensureSessionStore().ensureUI(sid).WindowLimit = 800
+	c.Dispatch(&corev1.Event{
+		NowMs: 90_410, MonoMs: 90_410,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
+			SessionWatch: &corev1.SessionWatchEvent{SessionId: sid, Watched: false},
+		}}},
+	})
+	if got := c.m.sessions.uiBySession[sid].WindowLimit; got != 400 {
+		t.Fatalf("expected retained WindowLimit capped at 400, got %d", got)
 	}
 }
 

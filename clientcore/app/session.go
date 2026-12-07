@@ -56,6 +56,7 @@ type pendingPlanPreflight struct {
 type sessionStore struct {
 	uiBySession           map[string]*screens.SessionUIState
 	uiLastUsedSeq         map[string]uint64
+	recentWindowOrder     []string
 	nextUIUseSeq          uint64
 	opened                map[string]bool
 	watched               map[string]bool
@@ -71,7 +72,32 @@ type sessionStore struct {
 	openingWatchDirty     bool
 }
 
-const maxIdleSessionUI = sync.HistoryIdleCount
+const (
+	maxIdleSessionUI        = sync.HistoryIdleCount
+	maxRecentWindowSessions = 2
+	maxRecentWindowLimit    = 400
+)
+
+func (s *sessionStore) dropRecentWindow(sid string) {
+	for i, id := range s.recentWindowOrder {
+		if id == sid {
+			s.recentWindowOrder = append(s.recentWindowOrder[:i], s.recentWindowOrder[i+1:]...)
+			return
+		}
+	}
+}
+
+func (s *sessionStore) resetWindowState(sid string, ui *screens.SessionUIState, clearCache bool) {
+	s.dropRecentWindow(sid)
+	if ui == nil {
+		return
+	}
+	ui.WindowLimit = 0
+	ui.ManagedValid, ui.ManagedHasLocalEarlier, ui.LastAutoValid = false, false, false
+	if clearCache {
+		ui.ClearTimelineCache()
+	}
+}
 
 func newSessionStore() *sessionStore {
 	return &sessionStore{
@@ -144,6 +170,7 @@ func (c *Core) onSessionSyncEvent(ev *corev1.Event) {
 			store.deadlineWatchDirty = true
 			store.openingWatchDirty = true
 			delete(store.evictWhenUnbuffered, sid)
+			store.dropRecentWindow(sid)
 			if store.uiBySession[sid] != nil {
 				store.touchUI(sid)
 			}
@@ -160,11 +187,24 @@ func (c *Core) onSessionSyncEvent(ev *corev1.Event) {
 					ui.ViewerEventIndex = 0
 					ui.ViewerIndex = 0
 				}
-				if ui.WindowLimit != 0 {
-					ui.WindowLimit = 0
-					store.pendingDirty = true
+				if ui.WindowLimit > 0 {
+					if ui.WindowLimit > maxRecentWindowLimit {
+						ui.WindowLimit = maxRecentWindowLimit
+						ui.ManagedValid, ui.ManagedHasLocalEarlier, ui.LastAutoValid = false, false, false
+						ui.ClearTimelineCache()
+					}
+					store.dropRecentWindow(sid)
+					store.recentWindowOrder = append(store.recentWindowOrder, sid)
+					for len(store.recentWindowOrder) > maxRecentWindowSessions {
+						oldSID := store.recentWindowOrder[0]
+						store.recentWindowOrder = store.recentWindowOrder[1:]
+						if !store.isActive(oldSID) {
+							store.resetWindowState(oldSID, store.uiBySession[oldSID], true)
+						}
+					}
+				} else {
+					store.resetWindowState(sid, ui, false)
 				}
-				ui.ManagedValid, ui.ManagedHasLocalEarlier, ui.LastAutoValid = false, false, false
 				store.evictWhenUnbuffered[sid] = true
 			}
 		}
@@ -235,7 +275,7 @@ func (c *Core) gcSessionUIs() {
 	for sid, ui := range store.uiBySession {
 		buf := c.m.sync.Buffer(sid)
 		if buf == nil && ui != nil {
-			ui.ClearTimelineCache()
+			store.resetWindowState(sid, ui, true)
 		}
 		if store.isActive(sid) || c.hasRetainedSessionUIState(sid, ui) {
 			continue
@@ -277,6 +317,7 @@ func (c *Core) gcSessionUIs() {
 		if ui := store.uiBySession[sid]; ui != nil {
 			ui.ClearTimelineCache()
 		}
+		store.dropRecentWindow(sid)
 		delete(store.uiBySession, sid)
 		delete(store.uiLastUsedSeq, sid)
 		delete(store.evictWhenUnbuffered, sid)
