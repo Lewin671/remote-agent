@@ -145,7 +145,9 @@ class RemoteTerminal(
         if (confirming || ui.phase == TerminalUiPhase.TERMINAL_UI_PHASE_CONFIRM_REBUILD) return
         if (conn != null || job?.isActive == true) return
         if (!active || ui.phase != TerminalUiPhase.TERMINAL_UI_PHASE_CLOSED) {
-            connect()
+            active = true
+            ensureReopenSubscription()
+            openAttempt()
         }
     }
 

@@ -461,4 +461,44 @@ class TerminalTeardownTest {
             terminal.dispose(); scope.cancel(); remote.close()
         }
     }
+
+    @Test fun backgroundPauseAndForegroundResumePreservesUnsentDraftWhileManualReconnectClearsIt() {
+        val dispatcher = kotlinx.coroutines.test.StandardTestDispatcher()
+        val remote = Remote(Account("https://example.com", "fixture-device"), Api.defaultHttp())
+        remote.showForTest(
+            RemoteState(
+                conn = ConnState.ONLINE,
+                machines = mapOf("machine" to MachineView("machine", true, 0)),
+                sessions = mapOf("session" to SessionView("session", "machine")),
+            ),
+        )
+        val scope = CoroutineScope(SupervisorJob() + dispatcher)
+        val terminal = RemoteTerminal(remote, "session", scope)
+        try {
+            remote.coreHost.flushMailboxForTest()
+            val draft = "echo keep-me\n"
+            terminal.receiveUnsentInputDrafts(listOf(draft.toByteArray(Charsets.UTF_8)))
+            remote.coreHost.flushMailboxForTest()
+            assertEquals(draft, terminal.ui.unsentDraftText)
+
+            // ON_STOP pauses the terminal; unsent draft must stay intact.
+            terminal.close()
+            remote.coreHost.flushMailboxForTest()
+            assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_CLOSED, terminal.ui.phase)
+            assertEquals(draft, terminal.ui.unsentDraftText)
+
+            // ON_START resumes via connectIfNeeded(); must NOT send MANUAL_RECONNECT or wipe draft.
+            terminal.connectIfNeeded()
+            remote.coreHost.flushMailboxForTest()
+            assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_CONNECTING, terminal.ui.phase)
+            assertEquals("foreground resume must preserve unsent draft", draft, terminal.ui.unsentDraftText)
+
+            // Explicit user manual reconnect clears the unsent draft.
+            terminal.connect()
+            remote.coreHost.flushMailboxForTest()
+            assertEquals("", terminal.ui.unsentDraftText)
+        } finally {
+            terminal.dispose(); scope.cancel(); remote.close()
+        }
+    }
 }
