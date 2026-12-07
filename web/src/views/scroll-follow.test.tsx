@@ -213,6 +213,21 @@ describe("the chat of a session that is still talking", () => {
         await c.scrollTo(end - 30);
         expect(c.stick()).toBe(true);
       });
+
+      it("snaps scrollTop synchronously inside ResizeObserver when following streaming growth", async () => {
+        const c = await open(turns);
+        const rafSpy = vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation(() => 1);
+        try {
+          c.sets.length = 0;
+          await c.theyWrite("streamed growth while following");
+          await c.resized();
+          // Must have snapped synchronously before any rAF callback ran.
+          expect(c.top()).toBe(c.height() - 400);
+          expect(c.sets.length).toBeGreaterThan(0);
+        } finally {
+          rafSpy.mockRestore();
+        }
+      });
     });
   }
 });

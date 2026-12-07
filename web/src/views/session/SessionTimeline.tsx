@@ -175,28 +175,43 @@ export const ChatBody = memo(function ChatBody({
   }, []);
 
   const pressedAt = useRef(0);
-  const frameSyncRef = useRef<{ id: number; measured: boolean; snapToEnd: boolean }>({
-    id: 0,
-    measured: false,
-    snapToEnd: false,
-  });
-  const scheduleFrameFlush = useCallback((el: HTMLDivElement, snapToEnd: boolean) => {
-    const state = frameSyncRef.current;
-    if (snapToEnd) state.snapToEnd = true;
-    if (state.id) return;
-    state.id = requestAnimationFrame(() => {
-      const shouldSnap = state.snapToEnd;
+  const stateSyncRef = useRef<{ id: number; pendingLast?: Scrolled; pendingAway?: boolean }>({ id: 0 });
+  const cancelStateSync = useCallback(() => {
+    const state = stateSyncRef.current;
+    if (state.id) {
+      cancelAnimationFrame(state.id);
       state.id = 0;
-      state.measured = false;
-      state.snapToEnd = false;
-      if (shouldSnap && stick.current && el.isConnected && !el.classList.contains("mo-hold")) {
-        const sh = el.scrollHeight;
-        if (sh - el.scrollTop - el.clientHeight > 0) {
-          el.scrollTop = sh;
-        }
-      }
-    });
+    }
+    state.pendingLast = undefined;
+    state.pendingAway = undefined;
   }, []);
+  const scheduleStateSync = useCallback(
+    (el: HTMLDivElement, snapshot?: Scrolled, nextAway?: boolean) => {
+      const state = stateSyncRef.current;
+      if (snapshot) state.pendingLast = snapshot;
+      if (nextAway !== undefined) state.pendingAway = nextAway;
+      if (state.id) return;
+      state.id = requestAnimationFrame(() => {
+        const pendingLast = state.pendingLast;
+        const pendingAway = state.pendingAway;
+        state.id = 0;
+        state.pendingLast = undefined;
+        state.pendingAway = undefined;
+        if (!el.isConnected || el.classList.contains("mo-hold")) return;
+        if (pendingLast) {
+          lastScroll.current = pendingLast;
+          updateAway(pendingAway ?? (!stick.current && pendingLast.height - pendingLast.top - pendingLast.client >= NEAR_END));
+          return;
+        }
+        const top = el.scrollTop;
+        const height = el.scrollHeight;
+        const client = el.clientHeight;
+        lastScroll.current = { top, height, client };
+        updateAway(!stick.current && height - top - client >= NEAR_END);
+      });
+    },
+    [updateAway],
+  );
 
   useEffect(() => {
     const el = scroller.current;
@@ -211,16 +226,16 @@ export const ChatBody = memo(function ChatBody({
         if (h >= 0 && now < h) shrank = true;
         h = now;
       }
-      if (!frameSyncRef.current.measured) {
-        const top = el.scrollTop;
+      if (stick.current && (shrank || Date.now() - pressedAt.current > 800)) {
         const height = el.scrollHeight;
         const client = el.clientHeight;
-        lastScroll.current = { top, height, client };
-        frameSyncRef.current.measured = true;
-        updateAway(!stick.current && height - top - client >= NEAR_END);
+        if (height - el.scrollTop - client > 0) {
+          el.scrollTop = height;
+        }
+        scheduleStateSync(el, { top: el.scrollTop, height, client }, false);
+      } else {
+        scheduleStateSync(el);
       }
-      const needSnap = stick.current && (shrank || Date.now() - pressedAt.current > 800);
-      scheduleFrameFlush(el, needSnap);
     });
     ro.observe(el);
     const watched = new Set<Element>();
@@ -231,18 +246,12 @@ export const ChatBody = memo(function ChatBody({
     const mo = new MutationObserver(sync);
     mo.observe(el, { childList: true });
     sync();
-    const frameState = frameSyncRef.current;
     return () => {
-      if (frameState.id) {
-        cancelAnimationFrame(frameState.id);
-        frameState.id = 0;
-        frameState.measured = false;
-        frameState.snapToEnd = false;
-      }
+      cancelStateSync();
       mo.disconnect();
       ro.disconnect();
     };
-  }, [scheduleFrameFlush, updateAway]);
+  }, [cancelStateSync, scheduleStateSync]);
 
   useLayoutEffect(() => {
     const el = scroller.current;
@@ -396,18 +405,23 @@ export const ChatBody = memo(function ChatBody({
         onScroll={(e) => {
           const el = e.currentTarget;
           if (el.classList.contains("mo-hold")) return;
-          const top = el.scrollTop;
+          if (stateSyncRef.current.pendingLast) {
+            lastScroll.current = stateSyncRef.current.pendingLast;
+          }
+          cancelStateSync();
+          let top = el.scrollTop;
           const height = el.scrollHeight;
           const client = el.clientHeight;
           const gap = height - top - client;
           const now = { top, height, client };
           const nowMs = Date.now();
           stick.current = followsEnd(stick.current, lastScroll.current, now, userScrollAt.current, nowMs);
-          lastScroll.current = now;
-          frameSyncRef.current.measured = true;
-          updateAway(!stick.current && gap >= NEAR_END);
-          const needSnap = stick.current && gap > 0 && gap < 40 && nowMs - userScrollAt.current >= 1000;
-          scheduleFrameFlush(el, needSnap);
+          if (stick.current && gap > 0 && gap < 40 && nowMs - userScrollAt.current >= 1000) {
+            el.scrollTop = height;
+            top = el.scrollTop;
+          }
+          lastScroll.current = { top, height, client };
+          updateAway(!stick.current && height - top - client >= NEAR_END);
           getScrollStore().set(sid, { top, stick: stick.current });
           if (stick.current && !focusKey) {
             markTailSeen();
