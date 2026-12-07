@@ -123,15 +123,24 @@ sealed interface CoreHostTransportOps {
         setTransport(TransportEvent.newBuilder().setTerminalConfirmRebuild(TerminalConfirmRebuildAction.newBuilder().setStreamId(streamId)))
     }
 
-    fun sendTerminalStream(terminalId: String, kind: TerminalStreamEventKind, opened: Boolean) {
+    fun sendTerminalStream(
+        terminalId: String,
+        kind: TerminalStreamEventKind,
+        opened: Boolean,
+        uiArg: Int = 0,
+        uiStr: String = "",
+        uiDrafts: List<ByteArray> = emptyList(),
+    ) {
         if (terminalId.isEmpty() || host.closed.get()) return
         host.send {
-            setTransport(TransportEvent.newBuilder().setTerminalStream(
-                TerminalStreamEvent.newBuilder()
-                    .setTerminalId(terminalId)
-                    .setKind(kind)
-                    .setOpened(opened),
-            ))
+            val b = TerminalStreamEvent.newBuilder()
+                .setTerminalId(terminalId)
+                .setKind(kind)
+                .setOpened(opened)
+            if (uiArg != 0) b.setUiArg(uiArg)
+            if (uiStr.isNotEmpty()) b.setUiStr(uiStr)
+            for (d in uiDrafts) b.addUiDrafts(ByteString.copyFrom(d))
+            setTransport(TransportEvent.newBuilder().setTerminalStream(b))
         }
     }
 

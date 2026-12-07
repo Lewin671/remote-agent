@@ -1,8 +1,5 @@
 package io.github.lewin671.remoteagent.term
 
-import io.github.lewin671.remoteagent.core.UiMessages
-import io.github.lewin671.remoteagent.core.MessageText
-import io.github.lewin671.remoteagent.core.messageText
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -33,61 +30,60 @@ import java.util.concurrent.atomic.AtomicInteger
  * A session's terminal: a Termux emulator fed by the remote byte stream
  * (architecture §11, §15). The emulator keeps the tmux window's size; the
  * keyboard, rotation and the view's own size never change it. Only "fit"
- * resizes the tmux window, and each connection fits once on its own. When output arrives faster than it is shown the
- * stream is dropped and reopened for a fresh snapshot rather than skipping
- * bytes.
+ * resizes the tmux window, and each connection fits once on its own. Non-hot-path
+ * UI state (cards, toolbar copy, fit tracking, resized timer, drafts) lives in clientcore.
  */
 class RemoteTerminal(
     private val remote: Remote,
     private val sessionId: String,
     private val scope: CoroutineScope,
 ) {
-    data class UnsentInputDraft(val text: String, val byteCount: Int) {
-        override fun toString(): String = "UnsentInputDraft(byteCount=$byteCount)"
-    }
-
-    sealed interface State {
-        data object Connecting : State
-        /** The screen shows the remote terminal and what is typed goes to it. */
-        data object Live : State
-        /** Core requires explicit user confirmation before rebuilding after input/daemon uncertainty. */
-        data class ConfirmRebuild(val kind: TermConfirmKind) : State
-        data class Closed(val reason: MessageText) : State
-    }
-
     private val main = Handler(Looper.getMainLooper())
     private val terminalId = "term-${nextId.getAndIncrement()}"
     private val _history = MutableStateFlow(TerminalHistoryState())
     val history: StateFlow<TerminalHistoryState> = _history
+    val ui: TerminalUiState get() = _history.value.ui
     private var unsubReopen: (() -> Unit)? = null
     private var unsubHistoryReq: (() -> Unit)? = null
     private var unsubHistoryUpd: (() -> Unit)? = null
     @Volatile private var active = false
     @Volatile private var liveNotified = false
 
+    private fun sendUi(op: Int, str: String = "", drafts: List<ByteArray> = emptyList()) {
+        remote.coreHost.sendTerminalStream(
+            terminalId,
+            TerminalStreamEventKind.TERMINAL_STREAM_EVENT_KIND_UNSPECIFIED,
+            false,
+            uiArg = op,
+            uiStr = str,
+            uiDrafts = drafts,
+        )
+    }
+
     init {
         unsubHistoryReq = remote.coreHost.onTerminalHistorySendRequest(terminalId) { req ->
-            main.post {
-                conn?.sendHistory(req.requestId, req.cursor)
-            }
+            main.post { conn?.sendHistory(req.requestId, req.cursor) }
         }
         unsubHistoryUpd = remote.coreHost.onTerminalHistoryUpdated(terminalId) { upd ->
             _history.value = _history.value.applyUpdate(upd)
         }
+        sendUi(TERM_UI_OP_ATTACH, str = sessionId)
     }
 
+    private val isLive: Boolean get() = conn != null && pictured && !recovering && !confirming && liveNotified
+
     fun openHistory() {
-        if (_state.value != State.Live) return
+        if (!isLive) return
         remote.coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.TERMINAL_HISTORY_EVENT_KIND_OPEN)
     }
 
     fun loadEarlierHistory() {
-        if (_state.value != State.Live) return
+        if (!isLive) return
         remote.coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.TERMINAL_HISTORY_EVENT_KIND_LOAD_EARLIER)
     }
 
     fun retryHistory() {
-        if (_state.value != State.Live) return
+        if (!isLive) return
         remote.coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.TERMINAL_HISTORY_EVENT_KIND_RETRY)
     }
 
@@ -99,43 +95,17 @@ class RemoteTerminal(
         )
     }
 
-    private val _state = MutableStateFlow<State>(State.Connecting)
-    val state: StateFlow<State> = _state
-
-    private val _unsentDraft = MutableStateFlow<UnsentInputDraft?>(null)
-    val unsentDraft: StateFlow<UnsentInputDraft?> = _unsentDraft
-
     internal fun receiveUnsentInputDrafts(drafts: List<ByteArray>) {
-        var total = 0
-        for (chunk in drafts) total += chunk.size
-        if (total <= 0) return
-        val joined = ByteArray(total)
-        var off = 0
-        for (chunk in drafts) {
-            System.arraycopy(chunk, 0, joined, off, chunk.size)
-            off += chunk.size
-        }
-        _unsentDraft.value = UnsentInputDraft(String(joined, Charsets.UTF_8), total)
+        if (drafts.any { it.isNotEmpty() }) sendUi(TERM_UI_OP_DRAFTS, drafts = drafts)
     }
 
-    fun dismissUnsentDraft() {
-        _unsentDraft.value = null
-    }
+    fun dismissUnsentDraft() = sendUi(TERM_UI_OP_DRAFTS)
+
+    fun toggleDetails() = sendUi(TERM_UI_OP_TOGGLE_DETAILS)
 
     /** The tmux window's size, from the latest snapshot. */
     private val _size = MutableStateFlow(0 to 0)
     val size: StateFlow<Pair<Int, Int>> = _size
-    private val fit = FitTracker()
-    private val _fitted = MutableStateFlow(false)
-    val fitted: StateFlow<Boolean> = _fitted
-
-    /** The window changed size without this screen asking: another screen fitted it or the computer's terminal was resized. */
-    private val _resizedElsewhere = MutableStateFlow(false)
-    val resizedElsewhere: StateFlow<Boolean> = _resizedElsewhere
-
-    fun dismissResized() {
-        _resizedElsewhere.value = false
-    }
 
     /** Columns and rows the view has room for at a readable size, for "fit". */
     var fitSize: Pair<Int, Int> = 0 to 0
@@ -147,6 +117,7 @@ class RemoteTerminal(
     private var pictured = false
     /** Core reported RECOVERING (both legs dropped during bounded recovery); cleared on RECONCILED or fresh snapshot. */
     private var recovering = false
+    private var confirming = false
     private var job: Job? = null
     private var generation = 0
 
@@ -161,15 +132,14 @@ class RemoteTerminal(
     })
 
     fun connectIfNeeded() {
-        if (_state.value is State.ConfirmRebuild) return
+        if (confirming || ui.phase == TermUiPhase.CONFIRM) return
         if (conn != null || job?.isActive == true) return
-        if (!active || _state.value !is State.Closed) {
+        if (!active || ui.phase != TermUiPhase.CLOSED) {
             connect()
         }
     }
 
     fun connect() {
-        _unsentDraft.value = null
         active = true
         ensureReopenSubscription()
         remote.coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.TERMINAL_STREAM_EVENT_KIND_MANUAL_RECONNECT, false)
@@ -179,34 +149,48 @@ class RemoteTerminal(
     private fun ensureReopenSubscription() {
         if (unsubReopen == null) {
             unsubReopen = remote.coreHost.onTerminalReopen(terminalId) {
-                main.post {
-                    if (active) openAttempt()
-                }
+                main.post { if (active) openAttempt() }
             }
         }
     }
 
-    private fun reportClosed(opened: Boolean) {
-        if (!active) return
+    private fun reportClosed(opened: Boolean, reason: String = "", isKey: Boolean = false) {
         val wasOpened = opened || liveNotified
         liveNotified = false
-        remote.coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.TERMINAL_STREAM_EVENT_KIND_CLOSED, wasOpened)
-    }
-
-    internal fun terminalReachability(): Pair<Boolean, Boolean> {
-        val header = remote.currentSessionView(sessionId)?.header
-        if (header != null) return header.terminalReady to header.terminalWaiting
-        val connState = remote.coreHost.connectionView.value
-        val ready = connState.connected
-        return ready to (!ready && (connState.reachabilityUnknown || connState.displayGrace))
+        if (active) {
+            remote.coreHost.sendTerminalStream(
+                terminalId,
+                TerminalStreamEventKind.TERMINAL_STREAM_EVENT_KIND_CLOSED,
+                wasOpened,
+                uiArg = if (isKey) 1 else 0,
+                uiStr = reason,
+            )
+        } else if (reason.isNotEmpty()) {
+            remote.coreHost.sendTerminalStream(
+                terminalId,
+                TerminalStreamEventKind.TERMINAL_STREAM_EVENT_KIND_CLOSED,
+                false,
+                uiArg = if (isKey) 1 else 0,
+                uiStr = reason,
+            )
+        }
     }
 
     private fun openAttempt() {
         remote.coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.TERMINAL_HISTORY_EVENT_KIND_CLOSE)
-        if (!terminalReachability().first) { close(); return }
+        val reach = ui
+        if (reach.hasUi && !reach.online) {
+            if (reach.waiting) {
+                sendUi(TERM_UI_OP_CONNECTING)
+            } else {
+                closeDisconnected()
+            }
+            return
+        }
         active = true
         ensureReopenSubscription()
         liveNotified = false
+        confirming = false
         job?.cancel()
         val previous = conn
         conn = null
@@ -226,24 +210,20 @@ class RemoteTerminal(
                 TerminalFrames.Offer.SCHEDULE -> main.postDelayed({ flush() }, FRAME_INTERVAL_MS)
                 TerminalFrames.Offer.OVERFLOW -> main.post {
                     if (gen == generation) {
-                        closeDisconnected(UiMessages.errorsTerminalOutputBacklogReconnectForTheLatestDisplay().messageText())
+                        closeDisconnected("errors.terminal_output_backlog_reconnect_for_the_latest_display", isKey = true)
                     }
                 }
                 else -> {}
             }
         }
-        _state.value = State.Connecting
+        sendUi(TERM_UI_OP_CONNECTING)
         pictured = false
         recovering = false
-        fit.reset()
-        _fitted.value = false
         autoFit = !released
         job = scope.launch {
             try {
                 val c = remote.openTerminal(sessionId, object : TermListener {
-                    override fun onFrame(frame: TerminalDeliveredFrame) {
-                        enqueue(frame)
-                    }
+                    override fun onFrame(frame: TerminalDeliveredFrame) = enqueue(frame)
 
                     override fun onClose(reason: io.github.lewin671.remoteagent.core.MessageText) {
                         enqueue(TerminalDeliveredFrame.newBuilder().setClosed(io.github.lewin671.remoteagent.ui.sessionText(reason)).build())
@@ -251,9 +231,10 @@ class RemoteTerminal(
 
                     override fun onConfirmRebuild(kind: TermConfirmKind) {
                         main.post {
-                            if (gen == generation && _state.value !is State.Closed) {
+                            if (gen == generation && ui.phase != TermUiPhase.CLOSED) {
                                 recovering = false
-                                _state.value = State.ConfirmRebuild(kind)
+                                confirming = true
+                                sendUi(if (kind == TermConfirmKind.RESTART) TERM_UI_OP_CONFIRM_RESTART else TERM_UI_OP_CONFIRM_INPUT)
                             }
                         }
                     }
@@ -262,37 +243,29 @@ class RemoteTerminal(
                         main.post {
                             if (gen == generation && active) {
                                 recovering = false
+                                confirming = false
                                 openAttempt()
                             }
                         }
                     }
 
                     override fun onRecovering() {
-                        main.post {
-                            if (gen == generation) handleRecovering()
-                        }
+                        main.post { if (gen == generation) handleRecovering() }
                     }
 
                     override fun onReconciled() {
-                        main.post {
-                            if (gen == generation) handleReconciled()
-                        }
+                        main.post { if (gen == generation) handleReconciled() }
                     }
 
                     override fun onUnsentInputDrafts(drafts: List<ByteArray>) {
-                        main.post {
-                            if (gen == generation) {
-                                receiveUnsentInputDrafts(drafts)
-                            }
-                        }
+                        main.post { if (gen == generation) receiveUnsentInputDrafts(drafts) }
                     }
                 }, terminalId)
                 if (gen == generation) { conn = c; goLive() } else c.close()
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 if (gen == generation) {
-                    _state.value = State.Closed(displayError(e).messageText())
-                    reportClosed(false)
+                    reportClosed(false, displayError(e))
                 }
             }
         }
@@ -321,8 +294,7 @@ class RemoteTerminal(
                 val s = f.snapshot
                 session.snapshot(s.cols, s.rows, s.data.toByteArray())
                 _size.value = s.cols to s.rows
-                if (fit.onSnapshot(s.cols to s.rows)) _resizedElsewhere.value = true
-                _fitted.value = fit.fitted
+                sendUi(packTermUiDims(TERM_UI_OP_SNAPSHOT_DIMS, s.cols, s.rows))
                 pictured = true
                 goLive()
             }
@@ -330,14 +302,15 @@ class RemoteTerminal(
             TerminalDeliveredFrame.KindCase.CLOSED -> {
                 recovering = false
                 remote.coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.TERMINAL_HISTORY_EVENT_KIND_DISCONNECTED)
-                if (_state.value !is State.Closed) {
+                if (ui.phase != TermUiPhase.CLOSED) {
                     val opened = conn != null
-                    _state.value = State.Closed(f.closed.takeIf { it.isNotEmpty() }?.messageText() ?: UiMessages.terminalAndroidClosed().messageText())
+                    val reason = f.closed.ifEmpty { "terminal.android_closed" }
+                    val isKey = f.closed.isEmpty()
                     if (opened) {
                         val gen = generation
-                        main.post {
-                            if (gen == generation) reportClosed(true)
-                        }
+                        main.post { if (gen == generation) reportClosed(true, reason, isKey) }
+                    } else {
+                        reportClosed(false, reason, isKey)
                     }
                 }
             }
@@ -346,7 +319,7 @@ class RemoteTerminal(
     }
 
     fun send(data: ByteArray) {
-        if (_state.value != State.Live || _history.value.visible) return
+        if (!isLive || _history.value.visible) return
         conn?.sendInput(data)
     }
 
@@ -355,22 +328,19 @@ class RemoteTerminal(
     /** Resizes the tmux window to this screen, or lets it follow the attached terminals again. */
     fun toggleFit() {
         val c = conn ?: return
-        if (_fitted.value) {
+        if (ui.fitted) {
             c.sendResize(0, 0, false)
-            fit.release()
+            sendUi(TERM_UI_OP_FIT)
             released = true
         } else {
             released = false
             fitToScreen()
         }
-        _resizedElsewhere.value = false
-        _fitted.value = fit.fitted
     }
 
-    private fun isReachableOrWaiting(): Boolean = terminalReachability().let { (online, waiting) -> online || waiting }
-
-    private fun closeDisconnected(reason: MessageText = UiMessages.errorsTerminalConnectionDropped().messageText()) {
-        if (_state.value is State.Closed || _state.value is State.ConfirmRebuild) return
+    private fun closeDisconnected(reason: String = "errors.terminal_connection_dropped", isKey: Boolean = true) {
+        if (confirming || ui.phase == TermUiPhase.CONFIRM) return
+        if (ui.phase == TermUiPhase.CLOSED && conn == null && job?.isActive != true) return
         val wasOpened = conn != null || liveNotified
         recovering = false
         liveNotified = false
@@ -382,23 +352,23 @@ class RemoteTerminal(
         val previous = conn
         conn = null
         previous?.close()
-        _state.value = State.Closed(reason)
-        reportClosed(wasOpened)
+        reportClosed(wasOpened, reason, isKey)
     }
 
     internal fun handleRecovering() {
-        if (_state.value is State.Closed || _state.value is State.ConfirmRebuild) return
+        if (confirming || ui.phase == TermUiPhase.CLOSED || ui.phase == TermUiPhase.CONFIRM) return
         recovering = true
-        if (!isReachableOrWaiting()) {
+        if (!ui.online && !ui.waiting) {
             closeDisconnected()
-        } else if (_state.value == State.Live) {
-            _state.value = State.Connecting
+        } else if (ui.phase == TermUiPhase.LIVE || liveNotified) {
+            sendUi(TERM_UI_OP_RECOVERING)
         }
     }
 
     internal fun handleReconciled() {
         recovering = false
-        if (pictured && conn != null && _state.value == State.Connecting) {
+        if (pictured && conn != null) {
+            liveNotified = false
             goLive()
         }
     }
@@ -410,12 +380,11 @@ class RemoteTerminal(
      */
     private fun goLive() {
         if (!pictured || conn == null || recovering) return
-        if (_state.value == State.Connecting) _state.value = State.Live
-        fitOnOpen()
         if (!liveNotified) {
             liveNotified = true
             remote.coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.TERMINAL_STREAM_EVENT_KIND_LIVE, true)
         }
+        fitOnOpen()
     }
 
     private fun fitOnOpen() {
@@ -424,24 +393,24 @@ class RemoteTerminal(
 
     /** Explicit user font changes may refit an already fitted window. */
     fun fitToScreen(): Boolean {
-        if (_state.value != State.Live) return false
+        if (!isLive) return false
         val c = conn ?: return false
         val (cols, rows) = fitSize
         if (cols < 20 || rows < 5) return false
         c.sendResize(cols, rows, true)
-        fit.request(cols to rows)
-        _resizedElsewhere.value = false
-        _fitted.value = fit.fitted
+        sendUi(packTermUiDims(TERM_UI_OP_FIT, cols, rows))
         return true
     }
 
     fun confirmRebuild() {
-        _unsentDraft.value = null
+        confirming = false
+        dismissUnsentDraft()
         conn?.confirmRebuild()
     }
 
     fun closeFromConfirm() {
-        _unsentDraft.value = null
+        confirming = false
+        dismissUnsentDraft()
         close()
     }
 
@@ -449,31 +418,35 @@ class RemoteTerminal(
         closeDisconnected()
     }
 
-    fun close() {
+    private fun stopTransport() {
         active = false
         liveNotified = false
         recovering = false
+        confirming = false
         unsubReopen?.invoke()
         unsubReopen = null
-        remote.coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.TERMINAL_STREAM_EVENT_KIND_DISPOSED, false)
-        remote.coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.TERMINAL_HISTORY_EVENT_KIND_DISCONNECTED)
         generation++
         frames.close()
-        _state.value = State.Closed(UiMessages.terminalAndroidPaused().messageText())
         job?.cancel()
         val previous = conn
         conn = null
         previous?.close()
     }
 
+    fun close() {
+        sendUi(TERM_UI_OP_PAUSED)
+        remote.coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.TERMINAL_HISTORY_EVENT_KIND_DISCONNECTED)
+        stopTransport()
+    }
+
     fun dispose() {
-        _unsentDraft.value = null
-        close()
         unsubHistoryReq?.invoke()
         unsubHistoryReq = null
         unsubHistoryUpd?.invoke()
         unsubHistoryUpd = null
+        remote.coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.TERMINAL_STREAM_EVENT_KIND_DISPOSED, false)
         remote.coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.TERMINAL_HISTORY_EVENT_KIND_DISPOSED)
+        stopTransport()
     }
 
     private inner class SessionClient : TerminalSessionClient {
@@ -548,64 +521,5 @@ class RemoteTerminal(
         }
 
         fun redact(m: String?): String = "terminal: emulator message of ${m?.length ?: 0} chars"
-    }
-}
-
-/**
- * Whether the shared tmux window is fitted to this screen (architecture §9):
- * only while the latest snapshot has the size this screen asked for. Once
- * another screen or the computer changes it, it no longer is, whatever this
- * screen did before.
- */
-class FitTracker {
-    private var requested: Pair<Int, Int>? = null
-    private var confirmed = false
-    private var last: Pair<Int, Int>? = null
-    private var releasing = false
-
-    /** Shown as fitted: asked for, and not changed since by anyone else. */
-    val fitted: Boolean get() = requested != null
-
-    fun request(size: Pair<Int, Int>) {
-        requested = size
-        // A window already this size sends no new snapshot to confirm it.
-        confirmed = size == last
-        releasing = false
-    }
-
-    /** Let the window follow the attached terminals again; the next size change is ours. */
-    fun release() {
-        requested = null
-        confirmed = false
-        releasing = true
-    }
-
-    fun reset() {
-        requested = null
-        confirmed = false
-        last = null
-        releasing = false
-    }
-
-    /** A new snapshot's size; true when it changed without this screen asking. */
-    fun onSnapshot(size: Pair<Int, Int>): Boolean {
-        val before = last
-        last = size
-        val r = requested
-        if (r != null) {
-            if (size == r) {
-                confirmed = true
-                return false
-            }
-            // A snapshot in flight before the resize took effect.
-            if (!confirmed) return false
-            requested = null
-            return true
-        }
-        if (releasing) {
-            if (before != null && size != before) releasing = false
-            return false
-        }
-        return before != null && size != before
     }
 }

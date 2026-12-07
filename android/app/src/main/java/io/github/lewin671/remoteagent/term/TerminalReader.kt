@@ -123,11 +123,25 @@ internal fun maxPanPx(viewportWidthPx: Int, gridWidthPx: Int): Int = (gridWidthP
 internal fun readerWidth(viewportWidthPx: Int, gridWidthPx: Int): Int =
     viewportWidthPx.coerceAtLeast(gridWidthPx)
 
-/**
- * Read-only history reader state driven by clientcore (`TerminalHistoryUpdatedEffect`).
- * Pages arrive pre-parsed into styled runs once on the core worker thread and are appended
- * to [items] in bottom-up order for the reversed LazyColumn without mutating earlier rows.
- */
+internal const val TERM_UI_OP_ATTACH = 1; internal const val TERM_UI_OP_CONNECTING = 2; internal const val TERM_UI_OP_RECOVERING = 18
+internal const val TERM_UI_OP_CONFIRM_INPUT = 3; internal const val TERM_UI_OP_CONFIRM_RESTART = 19; internal const val TERM_UI_OP_PAUSED = 4
+internal const val TERM_UI_OP_SNAPSHOT_DIMS = 5; internal const val TERM_UI_OP_FIT = 6; internal const val TERM_UI_OP_DRAFTS = 7; internal const val TERM_UI_OP_TOGGLE_DETAILS = 8
+internal fun packTermUiDims(op: Int, cols: Int, rows: Int): Int = ((cols and 0xfff) shl 16) or ((rows and 0xfff) shl 4) or (op and 0xf)
+
+enum class TermUiPhase { CONNECTING, LIVE, CONFIRM, CLOSED }
+
+data class TerminalUiState(
+    val hasUi: Boolean = false, val phase: TermUiPhase = TermUiPhase.CONNECTING, val online: Boolean = false,
+    val waiting: Boolean = false, val fitted: Boolean = false, val resizedElsewhere: Boolean = false,
+    val cardActionEnabled: Boolean = false, val detailsOpen: Boolean = false,
+    val toolbarText: CoreText? = null, val fitButtonLabel: CoreText? = null, val cardTitle: CoreText? = null,
+    val cardBody: CoreText? = null, val detailsText: CoreText? = null, val detailsToggleLabel: CoreText? = null,
+    val unsentDraftNotice: CoreText? = null, val unsentDraftText: String = "",
+) {
+    override fun toString(): String = "TerminalUiState(phase=$phase, online=$online, hasDraft=${unsentDraftText.isNotEmpty()})"
+}
+
+/** Read-only history reader and non-hot-path UI state driven by clientcore (`TerminalHistoryUpdatedEffect`). */
 data class TerminalHistoryState(
     val phase: TerminalHistoryPhase = TerminalHistoryPhase.TERMINAL_HISTORY_PHASE_IDLE,
     val status: TerminalHistoryStatus = TerminalHistoryStatus.TERMINAL_HISTORY_STATUS_NONE,
@@ -137,6 +151,7 @@ data class TerminalHistoryState(
     val pending: Boolean = false,
     val maxCells: Int = 0,
     val items: PagedList<Pair<String, List<TerminalHistoryRun>>> = PagedList.empty(),
+    val ui: TerminalUiState = TerminalUiState(),
 ) {
     val visible: Boolean get() = phase != TerminalHistoryPhase.TERMINAL_HISTORY_PHASE_IDLE
     val entered: Boolean get() = phase == TerminalHistoryPhase.TERMINAL_HISTORY_PHASE_OPEN
@@ -145,20 +160,24 @@ data class TerminalHistoryState(
         var nextItems = if (upd.resetPages) PagedList.empty() else items
         if (upd.hasAddedPage()) {
             val page = upd.addedPage
-            val pageItems = page.linesList.indices.reversed().map { i ->
-                "${page.id}:$i" to page.linesList[i].runsList
-            }
-            nextItems = nextItems.append(pageItems)
+            nextItems = nextItems.append(page.linesList.indices.reversed().map { i -> "${page.id}:$i" to page.linesList[i].runsList })
+        }
+        val f = upd.uiFlags
+        val nextUi = if ((f and 4) == 0) ui else {
+            val t = upd.uiTextsList
+            fun slot(i: Int): CoreText? = t.getOrNull(i)?.takeIf { it.key.isNotEmpty() || it.literal.isNotEmpty() }
+            TerminalUiState(
+                hasUi = true, phase = TermUiPhase.entries[f and 3], online = (f and 8) != 0, waiting = (f and 16) != 0,
+                fitted = (f and 32) != 0, resizedElsewhere = (f and 128) != 0, cardActionEnabled = (f and 256) != 0,
+                detailsOpen = (f and 512) != 0, toolbarText = slot(0), fitButtonLabel = slot(1), cardTitle = slot(2),
+                cardBody = slot(3), detailsText = slot(4), detailsToggleLabel = slot(5), unsentDraftNotice = slot(6),
+                unsentDraftText = t.getOrNull(7)?.literal ?: "",
+            )
         }
         return TerminalHistoryState(
-            phase = upd.phase,
-            status = upd.status,
-            statusText = if (upd.hasStatusText()) upd.statusText else null,
-            canRetry = upd.canRetry,
-            canLoadEarlier = upd.canLoadEarlier,
-            pending = upd.pending,
-            maxCells = upd.maxCells,
-            items = nextItems,
+            phase = upd.phase, status = upd.status, statusText = if (upd.hasStatusText()) upd.statusText else null,
+            canRetry = upd.canRetry, canLoadEarlier = upd.canLoadEarlier, pending = upd.pending,
+            maxCells = upd.maxCells, items = nextItems, ui = nextUi,
         )
     }
 }

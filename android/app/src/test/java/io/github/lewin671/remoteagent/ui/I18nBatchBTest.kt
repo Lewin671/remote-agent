@@ -423,7 +423,7 @@ class I18nBatchBTest(private val locale: String) {
             .build()
         show { DraftImageViewer(draft, scope, remote) }; shot("draft-viewer")
     }
-    @Test fun terminalView() { show { TerminalPane(remote, "s", true) }; shot("terminal") }
+    @Test fun terminalView() { show { TerminalPane(remote, "s") }; shot("terminal") }
     @Test fun terminalReader() {
         show { Column(Modifier.fillMaxSize().background(TermColors.bg)) {
             Text(text(UiMessages.terminalReadonly()), color = TermColors.tool, modifier = Modifier.padding(12.dp))
@@ -457,8 +457,7 @@ class I18nBatchBTest(private val locale: String) {
             Assert.assertTrue(text(UiMessages.queueMoreItems(count)).contains(count.toString()))
             Assert.assertTrue(text(UiMessages.imagePosition(count, 1)).contains(count.toString()))
         }
-        val closed = RemoteTerminal.State.Closed(UiMessages.terminalAndroidClosed().messageText())
-        Assert.assertEquals(text(UiMessages.terminalAndroidClosed()), closed.reason.resolve(::text))
+        Assert.assertEquals(text(UiMessages.terminalAndroidClosed()), UiMessages.terminalAndroidClosed().messageText().resolve(::text))
         Assert.assertEquals("Unchanged CLI text", "Unchanged CLI text".messageText().resolve(::text))
     }
 }

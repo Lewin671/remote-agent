@@ -20,31 +20,6 @@ class TerminalReadingTest {
         pending: Boolean = false,
     ) = TerminalHistoryState(phase = phase, pending = pending)
 
-    private fun toolbar(
-        reading: TerminalHistoryState,
-        state: RemoteTerminal.State = RemoteTerminal.State.Live,
-        fitted: Boolean = true,
-        resized: Boolean = false,
-    ) = terminalToolbar(state, reading, fitted = fitted, resized = resized, cols = 80, rows = 24)
-
-    @Test fun theToolbarStaysTheLiveOneUntilTheReaderIsOnScreen() {
-        val pending = toolbar(reading(TerminalHistoryPhase.TERMINAL_HISTORY_PHASE_OPENING, pending = true))
-        assertEquals("已适配这块屏幕 · 80×24", pending.text)
-        assertTrue(pending.fit)
-        // A first capture that failed is still the live screen, with one line and a retry over it.
-        val failed = toolbar(reading(TerminalHistoryPhase.TERMINAL_HISTORY_PHASE_OPENING_FAILED))
-        assertEquals("已适配这块屏幕 · 80×24", failed.text)
-        assertTrue(failed.fit)
-        // Only with the reader up does the toolbar say so, and the fit button go away.
-        val reader = toolbar(reading(TerminalHistoryPhase.TERMINAL_HISTORY_PHASE_OPEN))
-        assertEquals(messageTextForTest(UiMessages.terminalReadonly()), reader.text)
-        assertFalse(reader.fit)
-        // The size is what the live toolbar shows, whatever it shows.
-        assertEquals("电脑上 80×24", toolbar(reading(TerminalHistoryPhase.TERMINAL_HISTORY_PHASE_OPENING, pending = true), fitted = false).text)
-        assertEquals("远端尺寸已变化 · 80×24", toolbar(reading(TerminalHistoryPhase.TERMINAL_HISTORY_PHASE_OPENING, pending = true), resized = true).text)
-        assertEquals(messageTextForTest(UiMessages.sessionTerminal()), toolbar(reading(TerminalHistoryPhase.TERMINAL_HISTORY_PHASE_OPENING, pending = true), state = RemoteTerminal.State.Connecting).text)
-    }
-
     @Test fun theItemsRunBottomUpSoTheCaptureReadsTopDown() {
         fun page(id: String, vararg lines: String) = TerminalHistoryParsedPage.newBuilder()
             .setId(id)

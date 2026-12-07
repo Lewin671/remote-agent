@@ -1,7 +1,6 @@
 package io.github.lewin671.remoteagent.term
 
 import io.github.lewin671.remoteagent.ui.uiText
-import io.github.lewin671.remoteagent.ui.sessionText
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.TerminalHistoryPhase
 import android.content.ClipData
@@ -11,9 +10,6 @@ import android.os.Build
 import android.os.PersistableBundle
 import android.view.inputmethod.InputMethodManager
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
@@ -62,7 +58,6 @@ import androidx.core.view.WindowInsetsCompat
 import com.termux.terminal.TerminalColors
 import com.termux.view.TerminalView
 import io.github.lewin671.remoteagent.core.Remote
-import io.github.lewin671.remoteagent.core.TermConfirmKind
 import io.github.lewin671.remoteagent.ui.pal
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -157,26 +152,6 @@ internal class ReadingPull {
     }
 }
 
-/** The terminal toolbar's left text, and whether it offers the fit button. */
-internal data class TerminalToolbar(val text: String, val fit: Boolean)
-
-/**
- * The toolbar of the live terminal. It only says 回看中 once the reader is on screen, and only
- * then does the fit button go away: while the first page is on its way, or after it failed, the
- * screen behind the grey line is still the live one.
- */
-internal fun terminalToolbar(state: RemoteTerminal.State, reading: TerminalHistoryState, fitted: Boolean, resized: Boolean, cols: Int, rows: Int, copy: (io.github.lewin671.remoteagent.core.UiMessage) -> String = ::sessionText) =
-    TerminalToolbar(
-        text = when {
-            reading.entered -> copy(UiMessages.terminalReadonly())
-            state != RemoteTerminal.State.Live -> copy(UiMessages.sessionTerminal())
-            resized -> copy(UiMessages.terminalAndroidSizeChanged(cols = cols, rows = rows))
-            fitted -> copy(UiMessages.terminalFittedSize(cols = cols, rows = rows))
-            else -> copy(UiMessages.terminalComputerDimensions(cols = cols, rows = rows))
-        },
-        fit = state == RemoteTerminal.State.Live && !reading.entered,
-    )
-
 /**
  * The live terminal of a session with its toolbar and key bar. The font is
  * scaled so the whole tmux window fits. Opening it fits the remote window to
@@ -187,23 +162,21 @@ internal fun terminalToolbar(state: RemoteTerminal.State, reading: TerminalHisto
  * over it (client-v40 §terminal-history), which is where history is read.
  */
 @Composable
-fun TerminalPane(remote: Remote, sessionId: String, sessionRunning: Boolean, modifier: Modifier = Modifier, compact: Boolean = false) {
+fun TerminalPane(remote: Remote, sessionId: String, modifier: Modifier = Modifier, compact: Boolean = false) {
     val copy = uiText()
     val scope = rememberCoroutineScope()
     val term = remember(remote, sessionId) { RemoteTerminal(remote, sessionId, scope) }
     val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    val (online, waitingReachability) = remember(remote, sessionId) {
-        remote.watchSession(sessionId)
-            .map { it.header.terminalReady to it.header.terminalWaiting }
-            .distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = remember(term) { term.terminalReachability() }).value
+    val history by term.history.collectAsState()
+    val ui = history.ui
     DisposableEffect(term, owner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             when (event) {
                 androidx.lifecycle.Lifecycle.Event.ON_START -> {
-                    val (ready, waiting) = term.terminalReachability()
-                    if (ready) term.connectIfNeeded()
-                    else if (!waiting) term.handleOffline()
+                    val u = term.ui
+                    if (!u.hasUi) return@LifecycleEventObserver
+                    if (u.online) term.connectIfNeeded()
+                    else if (!u.waiting) term.handleOffline()
                 }
                 androidx.lifecycle.Lifecycle.Event.ON_STOP -> term.close()
                 else -> {}
@@ -212,25 +185,15 @@ fun TerminalPane(remote: Remote, sessionId: String, sessionRunning: Boolean, mod
         owner.lifecycle.addObserver(observer)
         onDispose { owner.lifecycle.removeObserver(observer); term.dispose() }
     }
-    LaunchedEffect(online, waitingReachability) {
-        if (online && owner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
+    LaunchedEffect(ui.hasUi, ui.online, ui.waiting) {
+        if (!ui.hasUi) return@LaunchedEffect
+        if (ui.online && owner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
             term.connectIfNeeded()
-        } else if (!online && !waitingReachability) {
+        } else if (!ui.online && !ui.waiting) {
             term.handleOffline()
         }
     }
-    val state by term.state.collectAsState()
     val size by term.size.collectAsState()
-    val history by term.history.collectAsState()
-    val fitted by term.fitted.collectAsState()
-    val resized by term.resizedElsewhere.collectAsState()
-    val unsentDraft by term.unsentDraft.collectAsState()
-    LaunchedEffect(resized) {
-        if (resized) {
-            kotlinx.coroutines.delay(10_000)
-            term.dismissResized()
-        }
-    }
     val context = LocalContext.current
     val typeface = remember(context) { terminalTypeface(context) }
     val preferences = remember(context) { context.getSharedPreferences("terminal-display", android.content.Context.MODE_PRIVATE) }
@@ -282,16 +245,16 @@ fun TerminalPane(remote: Remote, sessionId: String, sessionRunning: Boolean, mod
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            val (cols, rows) = size
-            val toolbar = terminalToolbar(state, history, fitted, resized, cols, rows, copy = copy)
+            val toolbarText = ui.toolbarText?.let { uiText(it) } ?: ""
+            val fitLabel = ui.fitButtonLabel?.let { uiText(it) } ?: ""
             Row(
                 Modifier.weight(1f).heightIn(min = 38.dp).glass(p, Radii.Pill, dark = true).padding(start = 14.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(toolbar.text, style = T.s13, color = CardColors.text.copy(alpha = .75f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                if (toolbar.fit) Box(Modifier.heightIn(min = 44.dp).clickable(role = Role.Button) { term.toggleFit() }.padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
-                    if (fitted || resized) Text(if (fitted) copy(UiMessages.terminalRestore()) else copy(UiMessages.terminalFitShort()), style = T.s13, color = CardColors.link)
-                    else IconText(Lucide.Maximize2, copy(UiMessages.terminalFit()), CardColors.link, T.s13)
+                Text(toolbarText, style = T.s13, color = CardColors.text.copy(alpha = .75f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                if (fitLabel.isNotEmpty()) Box(Modifier.heightIn(min = 44.dp).clickable(role = Role.Button) { term.toggleFit() }.padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
+                    if (ui.fitted || ui.resizedElsewhere) Text(fitLabel, style = T.s13, color = CardColors.link)
+                    else IconText(Lucide.Maximize2, fitLabel, CardColors.link, T.s13)
                 }
             }
             Row(Modifier.heightIn(min = 38.dp).glass(p, Radii.Pill, dark = true).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -300,11 +263,13 @@ fun TerminalPane(remote: Remote, sessionId: String, sessionRunning: Boolean, mod
                 FontButton("A+", copy(UiMessages.terminalAndroidFontLarger()), fontDp < FONT_MAX_DP) { changeFont(1) }
             }
         }
-        unsentDraft?.let { draft ->
+        val draftNotice = ui.unsentDraftNotice
+        if (draftNotice != null && ui.unsentDraftText.isNotEmpty()) {
             UnsentInputBanner(
-                draft = draft,
+                notice = uiText(draftNotice),
+                draftText = ui.unsentDraftText,
                 onCopy = {
-                    val clip = ClipData.newPlainText("", draft.text).apply {
+                    val clip = ClipData.newPlainText("", ui.unsentDraftText).apply {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                             description.extras = PersistableBundle().apply {
                                 putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
@@ -340,7 +305,7 @@ fun TerminalPane(remote: Remote, sessionId: String, sessionRunning: Boolean, mod
             }
             LaunchedEffect(fontDp, refitAfterFontChange) {
                 if (refitAfterFontChange) {
-                    if (fitted) term.fitToScreen()
+                    if (ui.fitted) term.fitToScreen()
                     refitAfterFontChange = false
                 }
             }
@@ -411,57 +376,55 @@ fun TerminalPane(remote: Remote, sessionId: String, sessionRunning: Boolean, mod
                 )
                 HistoryPill(newOutput, { leaveReading() }, Modifier.align(Alignment.BottomEnd).padding(12.dp))
             }
-            if (state != RemoteTerminal.State.Live && !history.visible) {
+            if (ui.phase != TermUiPhase.LIVE && !history.visible) {
                 Column(
                     Modifier.align(Alignment.BottomCenter).padding(16.dp).fillMaxWidth().glass(p, Radii.R28, dark = true).padding(18.dp),
                 ) {
-                    when (val s = state) {
-                        RemoteTerminal.State.Connecting -> Row(verticalAlignment = Alignment.CenterVertically) {
+                    when (ui.phase) {
+                        TermUiPhase.CONNECTING -> Row(verticalAlignment = Alignment.CenterVertically) {
                             Spinner(CardColors.text2, size = 15.dp)
-                            Text(copy(UiMessages.terminalConnecting()), style = T.s15, color = CardColors.text2, modifier = Modifier.padding(start = 8.dp))
+                            Text(ui.cardBody?.let { uiText(it) } ?: "", style = T.s15, color = CardColors.text2, modifier = Modifier.padding(start = 8.dp))
                         }
-                        is RemoteTerminal.State.ConfirmRebuild -> {
-                            val body = when (s.kind) {
-                                TermConfirmKind.RESTART -> copy(UiMessages.terminalConfirmRebuildRestartBody())
-                                TermConfirmKind.INPUT -> copy(UiMessages.terminalConfirmRebuildInputBody())
-                            }
-                            Text(copy(UiMessages.terminalConfirmRebuildTitle()), style = T.s17b, color = CardColors.text)
+                        TermUiPhase.CONFIRM -> {
+                            Text(ui.cardTitle?.let { uiText(it) } ?: "", style = T.s17b, color = CardColors.text)
                             Text(
-                                body,
+                                ui.cardBody?.let { uiText(it) } ?: "",
                                 style = T.s15, color = CardColors.text.copy(alpha = .7f), modifier = Modifier.padding(top = 6.dp, bottom = 14.dp),
                             )
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 CardButton(copy(UiMessages.terminalConfirmCloseAction()), { term.closeFromConfirm() }, Modifier.weight(1f))
-                                CardButton(copy(UiMessages.terminalConfirmRebuildAction()), { term.confirmRebuild() }, Modifier.weight(1f), primary = true, enabled = online)
+                                CardButton(copy(UiMessages.terminalConfirmRebuildAction()), { term.confirmRebuild() }, Modifier.weight(1f), primary = true, enabled = ui.cardActionEnabled)
                             }
                         }
-                        is RemoteTerminal.State.Closed -> {
-                            Text(copy(UiMessages.terminalClosed()), style = T.s17b, color = CardColors.text)
+                        TermUiPhase.CLOSED -> {
+                            Text(ui.cardTitle?.let { uiText(it) } ?: "", style = T.s17b, color = CardColors.text)
                             Text(
-                                (if (!online) copy(UiMessages.terminalAndroidReconnectNote()) else if (sessionRunning) copy(UiMessages.terminalClosedRunningNote()) else copy(UiMessages.terminalAndroidNotRunning())),
+                                ui.cardBody?.let { uiText(it) } ?: "",
                                 style = T.s15, color = CardColors.text.copy(alpha = .7f), modifier = Modifier.padding(top = 6.dp, bottom = 14.dp),
                             )
-                            var details by remember { mutableIntStateOf(0) }
                             CardButton(
                                 copy(UiMessages.terminalReconnect()),
-                                { if (term.terminalReachability().first) term.connect() },
+                                { if (term.ui.cardActionEnabled) term.connect() },
                                 Modifier.fillMaxWidth(),
                                 primary = true,
-                                enabled = online,
+                                enabled = ui.cardActionEnabled,
                             )
-                            Box(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable { details++ }, contentAlignment = Alignment.Center) {
-                                Text(if (details % 2 == 1) copy(UiMessages.terminalAndroidHideDetails()) else copy(UiMessages.terminalViewDetails()), style = T.s13, color = CardColors.link)
+                            val toggleLabel = ui.detailsToggleLabel?.let { uiText(it) } ?: ""
+                            if (toggleLabel.isNotEmpty()) {
+                                Box(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable { term.toggleDetails() }, contentAlignment = Alignment.Center) {
+                                    Text(toggleLabel, style = T.s13, color = CardColors.link)
+                                }
+                                if (ui.detailsOpen) ui.detailsText?.let { Text(uiText(it), style = T.mono12, color = CardColors.text2) }
                             }
-                            if (details % 2 == 1) Text(uiText(s.reason), style = T.mono12, color = CardColors.text2)
                         }
-                        else -> {}
+                        TermUiPhase.LIVE -> {}
                     }
                 }
             }
         }
         KeyBar(
             compact = compact,
-            enabled = state == RemoteTerminal.State.Live,
+            enabled = ui.phase == TermUiPhase.LIVE,
             onKey = { key ->
                 val seq = keySequence(key, term.session.emulator?.isCursorKeysApplicationMode == true)
                 if (term.history.value.visible) leaveReading { term.sendText(seq) }
@@ -485,21 +448,22 @@ fun TerminalPane(remote: Remote, sessionId: String, sessionRunning: Boolean, mod
 
 @Composable
 internal fun UnsentInputBanner(
-    draft: RemoteTerminal.UnsentInputDraft,
+    notice: String,
+    draftText: String,
     onCopy: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val copy = uiText()
     val p = pal
-    var copied by remember(draft) { mutableStateOf(false) }
+    var copied by remember(notice, draftText) { mutableStateOf(false) }
     Row(
         modifier = modifier.glass(p, RoundedCornerShape(16.dp), dark = true).padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            text = copy(UiMessages.terminalUnsentInputNotice(count = draft.byteCount)),
+            text = notice,
             style = T.s13,
             color = CardColors.text,
             modifier = Modifier.weight(1f),

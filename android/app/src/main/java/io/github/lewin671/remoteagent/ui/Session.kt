@@ -220,7 +220,6 @@ fun SessionScreen(sid: String) {
             TerminalPane(
                 remote,
                 sid,
-                sessionRunning = true,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 compact = compactTerminal,
             )
@@ -250,7 +249,6 @@ fun SessionScreen(sid: String) {
                 if (both) TerminalPane(
                     remote,
                     sid,
-                    sessionRunning = true,
                     modifier = Modifier.weight(1f).fillMaxHeight().padding(end = 8.dp, bottom = 8.dp).clip(Radii.R16).background(TermColors.bg),
                 )
             }

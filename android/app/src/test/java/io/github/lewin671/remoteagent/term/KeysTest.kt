@@ -25,41 +25,4 @@ class KeysTest {
         assertEquals(listOf("Esc", "左", "上", "下", "右", "回车"), keyRows[0].map { it.label.resolve { m -> io.github.lewin671.remoteagent.ui.messageTextForTest(m) } })
         assertEquals(listOf("Tab", "Ctrl+C"), keyRows[1].map { it.label.resolve { m -> io.github.lewin671.remoteagent.ui.messageTextForTest(m) } })
     }
-
-    @Test
-    fun fittedOnlyWhileTheWindowKeepsTheRequestedSize() {
-        val f = FitTracker()
-        assertFalse(f.onSnapshot(120 to 40))
-        f.request(42 to 30)
-        assertTrue(f.fitted)
-        // The old size still in flight does not undo the request.
-        assertFalse(f.onSnapshot(120 to 40))
-        assertTrue(f.fitted)
-        assertFalse(f.onSnapshot(42 to 30))
-        assertTrue(f.fitted)
-        // Someone else resized it: no longer fitted, and it says so.
-        assertTrue(f.onSnapshot(80 to 30))
-        assertFalse(f.fitted)
-    }
-
-    @Test
-    fun fittingToTheSizeItAlreadyHasNeedsNoNewSnapshot() {
-        val f = FitTracker()
-        f.onSnapshot(42 to 30)
-        f.request(42 to 30)
-        assertTrue(f.onSnapshot(80 to 30))
-        assertFalse(f.fitted)
-    }
-
-    @Test
-    fun releasingIsNotAChangeFromElsewhere() {
-        val f = FitTracker()
-        f.onSnapshot(120 to 40)
-        f.request(42 to 30)
-        f.onSnapshot(42 to 30)
-        f.release()
-        assertFalse(f.fitted)
-        assertFalse(f.onSnapshot(120 to 40))
-        assertTrue(f.onSnapshot(100 to 40))
-    }
 }

@@ -30,6 +30,7 @@ class TerminalTeardownTest {
             sessions = mapOf("session" to SessionView("session", "machine"))))
         val scope = CoroutineScope(SupervisorJob())
         val terminal = RemoteTerminal(remote, "session", scope)
+        remote.coreHost.flushMailboxForTest()
         val failure = IllegalStateException("injected terminal close")
         val connection = fakeTermConn(onClose = { throw failure })
         val field = RemoteTerminal::class.java.getDeclaredField("conn").apply { isAccessible = true }
@@ -38,7 +39,7 @@ class TerminalTeardownTest {
             assertSame(failure, runCatching { if (reconnect) terminal.connect() else terminal.close() }.exceptionOrNull())
             assertNull("failed terminal kept in owner", field.get(terminal))
             assertTrue(runCatching { terminal.close() }.isSuccess)
-        } finally { field.set(terminal, null); terminal.close(); scope.cancel(); remote.close() }
+        } finally { field.set(terminal, null); terminal.dispose(); scope.cancel(); remote.close() }
     }
     @Test fun closeDropsTheHandleBeforeInvokingItsCleanup() = checkRelease(false)
     @Test fun reconnectDropsTheOldHandleBeforeInvokingItsCleanup() = checkRelease(true)
@@ -46,25 +47,25 @@ class TerminalTeardownTest {
     @Test fun mainPathChangesDoNotReplaceAnExistingTerminal() {
         val remote = Remote(Account("https://example.com", "fixture-device"), Api.defaultHttp())
         val scope = CoroutineScope(SupervisorJob())
-        val terminal = RemoteTerminal(remote,"session",scope)
+        val terminal = RemoteTerminal(remote, "session", scope)
+        remote.coreHost.flushMailboxForTest()
         var closes = 0
         val connection = fakeTermConn(onClose = { closes++ })
         val field = RemoteTerminal::class.java.getDeclaredField("conn").apply { isAccessible = true }
-        field.set(terminal,connection)
+        field.set(terminal, connection)
         try {
-            for (status in listOf(ConnState.OFFLINE,ConnState.CONNECTING,ConnState.ONLINE)) {
-                remote.showForTest(RemoteState(conn=status))
+            for (status in listOf(ConnState.OFFLINE, ConnState.CONNECTING, ConnState.ONLINE)) {
+                remote.showForTest(RemoteState(conn = status))
+                remote.coreHost.flushMailboxForTest()
                 terminal.connectIfNeeded()
-                assertSame(connection,field.get(terminal)); assertEquals(0,closes)
+                assertSame(connection, field.get(terminal)); assertEquals(0, closes)
             }
-        } finally { terminal.close();scope.cancel();remote.close() }
+        } finally { terminal.dispose(); scope.cancel(); remote.close() }
     }
+
     @Test fun terminalClosureAfterMainRecoveryStartsANewLeg() {
         val dispatcher = kotlinx.coroutines.test.StandardTestDispatcher()
-        val remote = Remote(
-            Account("https://example.com", "fixture-device"),
-            Api.defaultHttp(),
-        )
+        val remote = Remote(Account("https://example.com", "fixture-device"), Api.defaultHttp())
         remote.showForTest(
             RemoteState(
                 conn = ConnState.ONLINE,
@@ -74,6 +75,7 @@ class TerminalTeardownTest {
         )
         val scope = CoroutineScope(SupervisorJob() + dispatcher)
         val terminal = RemoteTerminal(remote, "session", scope)
+        remote.coreHost.flushMailboxForTest()
         var closes = 0
         var typed = 0
         val connection = fakeTermConn(onInput = { typed++ }, onClose = { closes++ })
@@ -86,26 +88,21 @@ class TerminalTeardownTest {
             ensureSubMethod.invoke(terminal)
             connField.set(terminal, connection)
             applyMethod.invoke(terminal, TerminalDeliveredFrame.newBuilder().setClosed("late loss").build())
-            // 1. Run main.post { reportClosed(true) } which dispatches TERMINAL_STREAM_EVENT_KIND_CLOSED.
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
-            // 2. Wait deterministically for CoreHost to emit TerminalReopenEffect and post openAttempt().
             remote.coreHost.flushMailboxForTest()
-            // 3. Run main.post { if (active) openAttempt() } which closes the old leg and starts a new one.
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            remote.coreHost.flushMailboxForTest()
             assertEquals("late terminal failure did not reopen", 1, closes)
-            assertEquals(RemoteTerminal.State.Connecting, terminal.state.value)
+            assertEquals(TermUiPhase.CONNECTING, terminal.ui.phase)
             assertEquals(0, typed)
         } finally {
-            terminal.close(); scope.cancel(); remote.close()
+            terminal.dispose(); scope.cancel(); remote.close()
         }
     }
 
     @Test fun closeUnregistersReopenListenerAndPreventsReopen() {
         val dispatcher = kotlinx.coroutines.test.StandardTestDispatcher()
-        val remote = Remote(
-            Account("https://example.com", "fixture-device"),
-            Api.defaultHttp(),
-        )
+        val remote = Remote(Account("https://example.com", "fixture-device"), Api.defaultHttp())
         remote.showForTest(
             RemoteState(
                 conn = ConnState.ONLINE,
@@ -115,6 +112,7 @@ class TerminalTeardownTest {
         )
         val scope = CoroutineScope(SupervisorJob() + dispatcher)
         val terminal = RemoteTerminal(remote, "session", scope)
+        remote.coreHost.flushMailboxForTest()
         val ensureSubMethod = RemoteTerminal::class.java.getDeclaredMethod("ensureReopenSubscription").apply { isAccessible = true }
         val unsubField = RemoteTerminal::class.java.getDeclaredField("unsubReopen").apply { isAccessible = true }
         val activeField = RemoteTerminal::class.java.getDeclaredField("active").apply { isAccessible = true }
@@ -123,11 +121,31 @@ class TerminalTeardownTest {
             ensureSubMethod.invoke(terminal)
             assertNotNull("reopen listener must be registered while active", unsubField.get(terminal))
             terminal.close()
+            remote.coreHost.flushMailboxForTest()
             assertNull("close must unregister reopen listener", unsubField.get(terminal))
             assertFalse("close must clear active flag", activeField.getBoolean(terminal))
-            assertTrue(terminal.state.value is RemoteTerminal.State.Closed)
+            assertEquals(TermUiPhase.CLOSED, terminal.ui.phase)
+            assertEquals("terminal.android_paused", terminal.ui.detailsText?.key)
         } finally {
-            terminal.close(); scope.cancel(); remote.close()
+            terminal.dispose(); scope.cancel(); remote.close()
+        }
+    }
+
+    @Test fun offlineReopenDoesNotReportPausedReason() {
+        val remote = Remote(Account("https://example.com", "fixture-device"), Api.defaultHttp())
+        val scope = CoroutineScope(SupervisorJob())
+        val terminal = RemoteTerminal(remote, "session", scope)
+        try {
+            remote.coreHost.flushMailboxForTest()
+            assertFalse("expected offline", terminal.ui.online)
+            assertFalse("expected not waiting", terminal.ui.waiting)
+            terminal.connect()
+            remote.coreHost.flushMailboxForTest()
+            assertEquals(TermUiPhase.CLOSED, terminal.ui.phase)
+            assertEquals("errors.terminal_connection_dropped", terminal.ui.detailsText?.key)
+            assertFalse(terminal.ui.cardActionEnabled)
+        } finally {
+            terminal.dispose(); scope.cancel(); remote.close()
         }
     }
 
@@ -142,6 +160,7 @@ class TerminalTeardownTest {
         )
         val scope = CoroutineScope(SupervisorJob())
         val terminal = RemoteTerminal(remote, "session", scope)
+        remote.coreHost.flushMailboxForTest()
         val sentInputs = mutableListOf<String>()
         var closes = 0
         val connection = fakeTermConn(
@@ -162,40 +181,35 @@ class TerminalTeardownTest {
                     )
                     .build(),
             )
-            assertEquals(RemoteTerminal.State.Live, terminal.state.value)
+            remote.coreHost.flushMailboxForTest()
+            assertEquals(TermUiPhase.LIVE, terminal.ui.phase)
             terminal.sendText("a")
             assertEquals(listOf("a"), sentInputs)
 
-            // Enter RECOVERING while reachable (or in grace): keeps conn open, switches to Connecting, blocks input.
             terminal.handleRecovering()
-            assertEquals(RemoteTerminal.State.Connecting, terminal.state.value)
+            remote.coreHost.flushMailboxForTest()
+            assertEquals(TermUiPhase.CONNECTING, terminal.ui.phase)
             assertEquals(0, closes)
             assertSame(connection, connField.get(terminal))
             terminal.sendText("blocked")
             assertEquals(listOf("a"), sentInputs)
 
-            // RECONCILED restores Live and input without reopening.
             terminal.handleReconciled()
-            assertEquals(RemoteTerminal.State.Live, terminal.state.value)
+            remote.coreHost.flushMailboxForTest()
+            assertEquals(TermUiPhase.LIVE, terminal.ui.phase)
             assertEquals(0, closes)
             terminal.sendText("b")
             assertEquals(listOf("a", "b"), sentInputs)
         } finally {
-            terminal.close(); scope.cancel(); remote.close()
+            terminal.dispose(); scope.cancel(); remote.close()
         }
     }
 
     @Test fun recoveringClosesImmediatelyWhenMainIsOfflinePastGrace() {
         val remote = Remote(Account("https://example.com", "fixture-device"), Api.defaultHttp())
-        remote.coreHost.showViewsForTest(
-            connection = RemoteState(
-                conn = ConnState.OFFLINE,
-                displayGrace = false,
-                reachabilityUnknown = false,
-            ).toTestConnectionViewModel(),
-        )
         val scope = CoroutineScope(SupervisorJob())
         val terminal = RemoteTerminal(remote, "session", scope)
+        remote.coreHost.flushMailboxForTest()
         var closes = 0
         val connection = fakeTermConn(onClose = { closes++ })
         val connField = RemoteTerminal::class.java.getDeclaredField("conn").apply { isAccessible = true }
@@ -212,28 +226,25 @@ class TerminalTeardownTest {
                     )
                     .build(),
             )
-            assertEquals(RemoteTerminal.State.Live, terminal.state.value)
+            remote.coreHost.flushMailboxForTest()
+            assertEquals(TermUiPhase.LIVE, terminal.ui.phase)
 
             terminal.handleRecovering()
+            remote.coreHost.flushMailboxForTest()
             assertEquals(1, closes)
             assertNull(connField.get(terminal))
-            assertTrue(terminal.state.value is RemoteTerminal.State.Closed)
+            assertEquals(TermUiPhase.CLOSED, terminal.ui.phase)
         } finally {
-            terminal.close(); scope.cancel(); remote.close()
+            terminal.dispose(); scope.cancel(); remote.close()
         }
     }
 
     @Test fun recoveringDuringDisplayGraceKeepsSessionUntilReconciled() {
         val remote = Remote(Account("https://example.com", "fixture-device"), Api.defaultHttp())
-        remote.coreHost.showViewsForTest(
-            connection = RemoteState(
-                conn = ConnState.OFFLINE,
-                displayGrace = true,
-                reachabilityUnknown = false,
-            ).toTestConnectionViewModel(),
-        )
+        remote.showForTest(RemoteState(conn = ConnState.OFFLINE, displayGrace = true, reachabilityUnknown = false))
         val scope = CoroutineScope(SupervisorJob())
         val terminal = RemoteTerminal(remote, "session", scope)
+        remote.coreHost.flushMailboxForTest()
         var closes = 0
         val sentInputs = mutableListOf<String>()
         val connection = fakeTermConn(
@@ -254,21 +265,24 @@ class TerminalTeardownTest {
                     )
                     .build(),
             )
-            assertEquals(RemoteTerminal.State.Live, terminal.state.value)
+            remote.coreHost.flushMailboxForTest()
+            assertEquals(TermUiPhase.LIVE, terminal.ui.phase)
 
             terminal.handleRecovering()
+            remote.coreHost.flushMailboxForTest()
             assertEquals(0, closes)
             assertSame(connection, connField.get(terminal))
-            assertEquals(RemoteTerminal.State.Connecting, terminal.state.value)
+            assertEquals(TermUiPhase.CONNECTING, terminal.ui.phase)
             terminal.sendText("ignored")
             assertTrue(sentInputs.isEmpty())
 
             terminal.handleReconciled()
-            assertEquals(RemoteTerminal.State.Live, terminal.state.value)
+            remote.coreHost.flushMailboxForTest()
+            assertEquals(TermUiPhase.LIVE, terminal.ui.phase)
             terminal.sendText("ok")
             assertEquals(listOf("ok"), sentInputs)
         } finally {
-            terminal.close(); scope.cancel(); remote.close()
+            terminal.dispose(); scope.cancel(); remote.close()
         }
     }
 
@@ -284,6 +298,7 @@ class TerminalTeardownTest {
             )
             val scope = CoroutineScope(SupervisorJob())
             val terminal = RemoteTerminal(remote, "session", scope)
+            remote.coreHost.flushMailboxForTest()
             var closes = 0
             var confirmRebuilds = 0
             val connection = fakeTermConn(
@@ -291,48 +306,45 @@ class TerminalTeardownTest {
                 onConfirmRebuild = { confirmRebuilds++ },
             )
             val connField = RemoteTerminal::class.java.getDeclaredField("conn").apply { isAccessible = true }
-            val stateField = RemoteTerminal::class.java.getDeclaredField("_state").apply { isAccessible = true }
-            @Suppress("UNCHECKED_CAST")
-            val stateFlow = stateField.get(terminal) as kotlinx.coroutines.flow.MutableStateFlow<RemoteTerminal.State>
+            val confirmingField = RemoteTerminal::class.java.getDeclaredField("confirming").apply { isAccessible = true }
+            val sendUiMethod = RemoteTerminal::class.java.getDeclaredMethod("sendUi", Int::class.javaPrimitiveType, String::class.java, List::class.java).apply { isAccessible = true }
             try {
                 connField.set(terminal, connection)
-                stateFlow.value = RemoteTerminal.State.ConfirmRebuild(kind)
+                confirmingField.setBoolean(terminal, true)
+                sendUiMethod.invoke(terminal, if (kind == TermConfirmKind.RESTART) TERM_UI_OP_CONFIRM_RESTART else TERM_UI_OP_CONFIRM_INPUT, "", emptyList<ByteArray>())
+                remote.coreHost.flushMailboxForTest()
+                assertEquals(TermUiPhase.CONFIRM, terminal.ui.phase)
 
-                // Going offline (!online && !waiting) must preserve ConfirmRebuild without closing the stream.
-                remote.coreHost.showViewsForTest(
-                    connection = RemoteState(
-                        conn = ConnState.OFFLINE,
-                        displayGrace = false,
-                        reachabilityUnknown = false,
-                    ).toTestConnectionViewModel(),
-                )
+                // Going offline must preserve ConfirmRebuild without closing the stream.
+                remote.coreHost.syncLifecycle(io.github.lewin671.remoteagent.core.proto.SyncLifecycleKind.SYNC_LIFECYCLE_KIND_STOP)
+                remote.coreHost.flushMailboxForTest()
                 terminal.handleOffline()
-                assertEquals(RemoteTerminal.State.ConfirmRebuild(kind), terminal.state.value)
+                remote.coreHost.flushMailboxForTest()
+                assertEquals(TermUiPhase.CONFIRM, terminal.ui.phase)
+                assertFalse(terminal.ui.cardActionEnabled)
                 assertEquals(0, closes)
                 assertSame(connection, connField.get(terminal))
 
                 // Returning online must keep the confirm card intact instead of reconnecting over it.
-                remote.showForTest(
-                    RemoteState(
-                        conn = ConnState.ONLINE,
-                        machines = mapOf("machine" to MachineView("machine", true, 0)),
-                        sessions = mapOf("session" to SessionView("session", "machine")),
-                    ),
-                )
+                remote.coreHost.syncLifecycle(io.github.lewin671.remoteagent.core.proto.SyncLifecycleKind.SYNC_LIFECYCLE_KIND_START)
+                remote.coreHost.flushMailboxForTest()
                 terminal.connectIfNeeded()
-                assertEquals(RemoteTerminal.State.ConfirmRebuild(kind), terminal.state.value)
+                remote.coreHost.flushMailboxForTest()
+                assertEquals(TermUiPhase.CONFIRM, terminal.ui.phase)
+                assertTrue(terminal.ui.cardActionEnabled)
                 assertEquals(0, closes)
 
                 // Confirming rebuild still reaches the underlying TermConn.
                 terminal.confirmRebuild()
                 assertEquals(1, confirmRebuilds)
 
-                // Explicit close from confirm disposes the stream.
+                // Explicit close from confirm pauses the stream.
                 terminal.closeFromConfirm()
-                assertTrue(terminal.state.value is RemoteTerminal.State.Closed)
+                remote.coreHost.flushMailboxForTest()
+                assertEquals(TermUiPhase.CLOSED, terminal.ui.phase)
                 assertEquals(1, closes)
             } finally {
-                terminal.close(); scope.cancel(); remote.close()
+                terminal.dispose(); scope.cancel(); remote.close()
             }
         }
     }
@@ -364,9 +376,9 @@ class TerminalTeardownTest {
         val scope = CoroutineScope(SupervisorJob() + dispatcher)
         val terminal = RemoteTerminal(remote, "session", scope)
         try {
+            remote.coreHost.flushMailboxForTest()
             val origOpenSocket = remote.coreHost.onTerminalOpenSocket
             val origStateChanged = remote.coreHost.onTerminalStateChanged
-            // Intercept Core's own rejection (no live server in this unit test) so we drive the stream deterministically.
             remote.coreHost.onTerminalStateChanged = {}
             terminal.connect()
             dispatcher.scheduler.runCurrent()
@@ -407,9 +419,8 @@ class TerminalTeardownTest {
                     .build(),
             )
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(50))
-            assertEquals(RemoteTerminal.State.Live, terminal.state.value)
-            // Disable automatic reopen AFTER the active attempt is live so overflow's Closed state stays observable.
             remote.coreHost.flushMailboxForTest()
+            assertEquals(TermUiPhase.LIVE, terminal.ui.phase)
             val unsubField = RemoteTerminal::class.java.getDeclaredField("unsubReopen").apply { isAccessible = true }
             @Suppress("UNCHECKED_CAST")
             (unsubField.get(terminal) as? (() -> Unit))?.invoke()
@@ -423,18 +434,15 @@ class TerminalTeardownTest {
             }
             remote.coreHost.onTerminalDeliverOutput(batch.build())
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            remote.coreHost.flushMailboxForTest()
 
-            val closed = terminal.state.value as? RemoteTerminal.State.Closed
-            assertNotNull("expected State.Closed on overflow, got ${terminal.state.value}", closed)
+            assertEquals(TermUiPhase.CLOSED, terminal.ui.phase)
             assertEquals(
-                io.github.lewin671.remoteagent.ui.sessionText(
-                    UiMessages.errorsTerminalOutputBacklogReconnectForTheLatestDisplay().messageText(),
-                ),
-                io.github.lewin671.remoteagent.ui.sessionText(closed!!.reason),
+                "errors.terminal_output_backlog_reconnect_for_the_latest_display",
+                terminal.ui.detailsText?.key,
             )
         } finally {
-            terminal.close(); scope.cancel(); remote.close()
+            terminal.dispose(); scope.cancel(); remote.close()
         }
     }
-
 }

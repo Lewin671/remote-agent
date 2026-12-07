@@ -14,6 +14,7 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.lewin671.remoteagent.core.Account
 import io.github.lewin671.remoteagent.core.Api
 import io.github.lewin671.remoteagent.core.Remote
+import io.github.lewin671.remoteagent.core.flushMailboxForTest
 import io.github.lewin671.remoteagent.data.ThemeMode
 import io.github.lewin671.remoteagent.term.RemoteTerminal
 import io.github.lewin671.remoteagent.term.UnsentInputBanner
@@ -22,7 +23,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,22 +44,24 @@ class TerminalUnsentDraftBannerTest {
             val chunk1 = raw.copyOfRange(0, 6) // splits multi-byte '你' across chunks
             val chunk2 = raw.copyOfRange(6, raw.size)
             term.receiveUnsentInputDrafts(listOf(chunk1, chunk2))
+            remote.coreHost.flushMailboxForTest()
 
-            val draft = checkNotNull(term.unsentDraft.value)
-            assertEquals(raw.size, draft.byteCount)
-            assertEquals(full, draft.text)
-            assertFalse("toString must not leak sensitive draft text", draft.toString().contains("你好"))
+            assertEquals(full, term.ui.unsentDraftText)
+            assertFalse("toString must not leak sensitive draft text", term.ui.toString().contains("你好"))
 
             ui.setContent {
                 RaTheme(ThemeMode.LIGHT) {
                     val context = LocalContext.current
-                    val current by term.unsentDraft.collectAsState()
-                    current?.let { d ->
+                    val history by term.history.collectAsState()
+                    val notice = history.ui.unsentDraftNotice
+                    val text = history.ui.unsentDraftText
+                    if (notice != null && text.isNotEmpty()) {
                         UnsentInputBanner(
-                            draft = d,
+                            notice = uiText(notice),
+                            draftText = text,
                             onCopy = {
                                 context.getSystemService(ClipboardManager::class.java)
-                                    ?.setPrimaryClip(ClipData.newPlainText("terminal", d.text))
+                                    ?.setPrimaryClip(ClipData.newPlainText("terminal", text))
                             },
                             onDismiss = { term.dismissUnsentDraft() },
                         )
@@ -76,7 +78,9 @@ class TerminalUnsentDraftBannerTest {
             ui.onNodeWithText("已复制").assertIsDisplayed()
 
             ui.onNodeWithText("关闭").assertIsDisplayed().performClick()
-            assertNull(term.unsentDraft.value)
+            remote.coreHost.flushMailboxForTest()
+            ui.waitForIdle()
+            assertEquals("", term.ui.unsentDraftText)
             ui.onNodeWithText("${raw.size}", substring = true).assertDoesNotExist()
         } finally {
             term.dispose()
