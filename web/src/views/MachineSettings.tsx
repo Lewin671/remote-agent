@@ -27,7 +27,6 @@ import {
 } from "../core/host";
 import { renderText } from "../core/text";
 import type { Remote } from "../remote";
-import { RejoinButton } from "../Rejoin";
 import { DirectSettingsSheet } from "./ConnectionGroup";
 import { DeviceActions, useDeviceActionSucceeded } from "./DeviceManagement";
 import {
@@ -613,7 +612,6 @@ export function MachineSettingsScreenView({
   statusRingsOverride,
   directOpenDefault = false,
   renderDirectSheet,
-  rejoinSlot,
   deviceActionsSlot,
 }: {
   id: string;
@@ -629,7 +627,6 @@ export function MachineSettingsScreenView({
   statusRingsOverride?: MachineRingView[];
   directOpenDefault?: boolean;
   renderDirectSheet?: (close: () => void) => ReactNode;
-  rejoinSlot?: ReactNode;
   deviceActionsSlot?: ReactNode;
 }) {
   const [activeCliAgent, setActiveCliAgent] = useState<Agent>();
@@ -924,7 +921,6 @@ export function MachineSettingsScreenView({
           </div>
         </div>
 
-        {vm.management?.canRejoin && rejoinSlot}
         {deviceActionsSlot}
       </div>
 
@@ -1011,11 +1007,6 @@ export function MachinePage({
       renderDirectSheet={(close) => (
         <DirectSettingsSheet remote={remote} id={id} connection={vm.connection} onClose={close} />
       )}
-      rejoinSlot={
-        <div className="set-banners">
-          <RejoinButton host={host} server={remote.account.server}>{l10n.t("settings.rejoin_account")}</RejoinButton>
-        </div>
-      }
       deviceActionsSlot={<DeviceActions remote={remote} id={id} machine go={go} />}
     />
   );

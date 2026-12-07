@@ -5,10 +5,12 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { t as message } from "./i18n";
 import { RejoinButton, RetainedIdentityDeniedScreen } from "./Rejoin";
+import { DemoRemote } from "./dev/demo";
 import {
   AppRootStage,
   ExitConfirmStep,
   ExitIntentKind,
+  getCoreHost,
   type CoreHost,
 } from "./core/host";
 import {
@@ -16,7 +18,12 @@ import {
   ExitConfirmViewSchema,
   RetainedDeniedViewSchema,
 } from "./gen/remoteagent/core/v1/security_view_pb";
+import {
+  DeviceManagementActionsViewSchema,
+  MachineSettingsViewModelSchema,
+} from "./gen/remoteagent/core/v1/settings_view_pb";
 import { TextSchema } from "./gen/remoteagent/core/v1/text_pb";
+import { MachinePage } from "./views/MachineSettings";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let container: HTMLDivElement;
@@ -100,4 +107,48 @@ it("RejoinButton dispatches REJOIN_PAIRING with the target server", async () => 
   );
   await act(async () => container.querySelector("button")!.click());
   expect(host.exitRequest).toHaveBeenCalledWith(ExitIntentKind.REJOIN_PAIRING, "https://relay.example.com");
+});
+
+it("removed MachinePage re-pairs the computer via DeviceActions without exiting the managing browser", async () => {
+  vi.stubGlobal("RTCPeerConnection", class {});
+  const remote = DemoRemote.create(new URLSearchParams(), async () => undefined);
+  remote.start();
+  const host = getCoreHost(remote);
+  const exitSpy = vi.spyOn(host, "exitRequest");
+  const go = vi.fn();
+  const rejoinLabel = message("security.rejoin_and_resume_sessions");
+  vi.spyOn(host, "viewMachineSettings").mockReturnValue(
+    create(MachineSettingsViewModelSchema, {
+      found: true,
+      machineId: "mini",
+      name: "Mac mini",
+      member: false,
+      online: false,
+      shortId: "…8840cc19",
+      management: create(DeviceManagementActionsViewSchema, {
+        canRejoin: true,
+        rejoinLabel: create(TextSchema, { literal: rejoinLabel }),
+      }),
+    }),
+  );
+
+  try {
+    container = document.createElement("div");
+    document.body.append(container);
+    root = createRoot(container);
+    await act(async () => root.render(<MachinePage remote={remote} id="mini" go={go} onBack={() => undefined} />));
+
+    const buttons = [...container.querySelectorAll("button")];
+    expect(buttons.some((b) => b.textContent === message("settings.rejoin_account"))).toBe(false);
+    const rejoinComputer = buttons.find((b) => b.textContent === rejoinLabel);
+    expect(rejoinComputer).toBeTruthy();
+
+    await act(async () => rejoinComputer!.click());
+    expect(go).toHaveBeenCalledWith("settings/add-device/mini");
+    expect(exitSpy).not.toHaveBeenCalled();
+  } finally {
+    act(() => root.unmount());
+    remote.dispose();
+    vi.unstubAllGlobals();
+  }
 });
