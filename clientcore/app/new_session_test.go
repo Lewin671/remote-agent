@@ -1380,6 +1380,20 @@ func TestNewSessionFrozenDraftAutoAbandonsOnEdit(t *testing.T) {
 		}
 	})
 
+	t.Run("prefs changing agent while frozen is not an edit", func(t *testing.T) {
+		c, req1 := setupFrozen(t, false)
+		prefs := proto.Clone(c.m.state.World.Prefs).(*v1.ProjectPrefs)
+		lists.SavedSettings(prefs, projKey).Agent = v1.Agent_AGENT_CLAUDE
+		c.m.state.World.Prefs = prefs
+		vm, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_NewSession{NewSession: &corev1.NewSessionScreenRequest{ProjectKey: projKey}}})
+		if vm.GetNewSession().GetModelPanel().GetPanelEnabled() {
+			t.Fatal("frozen draft unlocked its model panel after a prefs change it did not make")
+		}
+		if req2 := submitReqID(t, c, 1110); req2 != req1 {
+			t.Fatalf("retry after prefs change got new request ID %q, want %q", req2, req1)
+		}
+	})
+
 	t.Run("models arriving while frozen keep same request ID", func(t *testing.T) {
 		c, req1 := setupFrozen(t, false)
 		c.m.state.MachineModels[screens.MachineAgentKey{MachineID: "m-1", Agent: v1.Agent_AGENT_CODEX}] = &screens.ModelsCacheEntry{

@@ -74,6 +74,16 @@ func defaultModeView(dm lists.DefaultMode, agent v1.Agent) *corev1.DefaultModeIn
 	}
 }
 
+// NewSessionSubmitConfig is the start config a submit sends for the draft at key. The
+// frozen-edit check must compare against this, not the live-resolved view config.
+func NewSessionSubmitConfig(d *NewSessionDraft, key string) lists.StartConfig {
+	cfg := d.Config
+	if cfg.Cwd == "" {
+		cfg.Cwd = key
+	}
+	return cfg
+}
+
 // BuildNewSessionStartSig computes the comparable signature of a submitted new-session draft.
 func BuildNewSessionStartSig(prompt string, cfg lists.StartConfig, draftView *corev1.AttachmentDraftView) string {
 	var b strings.Builder
@@ -472,7 +482,7 @@ func BuildNewSession(st *State, projectKey string) *corev1.NewSessionViewModel {
 			Id:   key,
 		})
 	}
-	changedSinceFrozen := frozen && draft != nil && draft.SubmittedSig != "" && BuildNewSessionStartSig(prompt, cfg, draftView) != draft.SubmittedSig
+	changedSinceFrozen := frozen && draft != nil && draft.SubmittedSig != "" && BuildNewSessionStartSig(prompt, NewSessionSubmitConfig(draft, key), draftView) != draft.SubmittedSig
 
 	canStart := true
 	var disabledReason *corev1.Text

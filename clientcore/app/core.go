@@ -1290,10 +1290,7 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 				if !d.ConfigInitialized {
 					c.m.resolveDraftConfig(key, d)
 				}
-				cfg := d.Config
-				if cfg.Cwd == "" {
-					cfg.Cwd = key
-				}
+				cfg := screens.NewSessionSubmitConfig(d, key)
 				var draftView *corev1.AttachmentDraftView
 				if st.DraftViewFn != nil && key != "" {
 					draftView = st.DraftViewFn(&corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_NEW_SESSION, Id: key})
