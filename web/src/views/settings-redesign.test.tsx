@@ -297,6 +297,27 @@ describe("Notifications secondary page (settings/notifications)", () => {
     await act(async () => switches[2].click());
     expect(onSetPref).toHaveBeenCalledWith({ notifyScheduled: true });
   });
+
+  it("does not show alerts-off warning when only scheduled notifications are enabled", async () => {
+    const notif = create(NotificationsViewSchema, {
+      permission: NotificationPermissionState.GRANTED,
+      pushState: PushRegistrationState.ACTIVE,
+      notifyAttention: false,
+      notifyTurnEnded: false,
+      notifyScheduled: true,
+    });
+
+    await mountAsync(
+      <NotificationsScreenView
+        notif={notif}
+        onBack={() => undefined}
+        onSetNotificationPref={() => undefined}
+        onEnablePushNotifications={() => undefined}
+      />,
+    );
+
+    expect(host.textContent).not.toContain(message("settings.session_alerts_are_off_you_will_not_be_notified"));
+  });
 });
 
 describe("Pure Clients page (settings/clients)", () => {

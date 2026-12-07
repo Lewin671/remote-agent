@@ -500,7 +500,7 @@ function PushBanners({
         </Banner>
       </div>
     );
-  } else if (!notif.notifyAttention && !notif.notifyTurnEnded) {
+  } else if (!notif.notifyAttention && !notif.notifyTurnEnded && !notif.notifyScheduled) {
     warn = (
       <div className="set-banners">
         <Banner
