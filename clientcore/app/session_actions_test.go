@@ -2466,6 +2466,15 @@ func TestSessionDockUrgentAndFoldState(t *testing.T) {
 	if vmAp2Open.GetSession().GetDock().GetFolded() {
 		t.Fatalf("expected folded=false after explicit expand action")
 	}
+
+	// 4) Resolved approval ap-u1 must be pruned from ui.DockFolded while pending ap-u2 remains.
+	ui := c.m.sessions.uiBySession["s-dock"]
+	if _, still := ui.DockFolded["s-dock|approval|ap-u1"]; still {
+		t.Fatalf("expected resolved approval ap-u1 pruned from DockFolded, got %v", ui.DockFolded)
+	}
+	if _, ok := ui.DockFolded["s-dock|approval|ap-u2"]; !ok {
+		t.Fatalf("expected pending approval ap-u2 kept in DockFolded, got %v", ui.DockFolded)
+	}
 }
 
 func TestSessionRunningToolTickLifecycle(t *testing.T) {
@@ -2578,6 +2587,31 @@ func TestSessionRunningToolTickLifecycle(t *testing.T) {
 	})
 	if !hasCancel(bLeave, "session-tool:s-tool") {
 		t.Fatalf("expected session-tool timer canceled on leaving session")
+	}
+
+	// Unknown machine (lm == nil) treats running tool as frozen and must NOT schedule 1s tick.
+	unknownSess := testrelay.DemoSession(
+		"s-unk-mac", "m-missing", 1, nowMs+3_000, 0,
+		&v1.Session{Id: "s-unk-mac", Cwd: "/work/app", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_RUNNING},
+		nil,
+	)
+	c.Dispatch(&corev1.Event{
+		NowMs: nowMs + 3_000,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
+			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
+				Sessions:      []*corev1.DemoSession{unknownSess},
+				SessionEvents: []*corev1.DemoSessionEvents{{SessionId: "s-unk-mac", RawEvents: [][]byte{rawEv}, Replace: true}},
+			},
+		}}},
+	})
+	bUnkVis := c.Dispatch(&corev1.Event{
+		NowMs: nowMs + 3_000,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SetVisibleSession{
+			SetVisibleSession: &corev1.SetVisibleSessionAction{SessionId: "s-unk-mac", OwnerId: "o1"},
+		}}},
+	})
+	if tmr := findUITransientTimer(bUnkVis, "session-tool:s-unk-mac"); tmr != nil {
+		t.Fatalf("must not schedule tool tick timer when machine is unknown (lm == nil), got %+v", tmr)
 	}
 }
 
@@ -2700,5 +2734,64 @@ func TestSessionAbsentAndOpeningTimers(t *testing.T) {
 	})
 	if !hasCancel(bUnwatch, "session-open:s-wait") {
 		t.Fatalf("expected session-open timer canceled on unwatch")
+	}
+}
+
+func TestReconcileSessionTimersGatingAndNoLRU(t *testing.T) {
+	nowMs := int64(1_791_078_060_000)
+	sess := testrelay.DemoSession(
+		"s-gate", "m-on", 1, nowMs, 0,
+		&v1.Session{Id: "s-gate", Cwd: "/work/app", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_IDLE},
+		nil,
+	)
+	c := makeSemanticTestCore(t, sess, nil)
+	c.Dispatch(&corev1.Event{
+		NowMs: nowMs,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionOpen{
+			SessionOpen: &corev1.SessionOpenAction{SessionId: "s-gate"},
+		}}},
+	})
+	c.Dispatch(&corev1.Event{
+		NowMs: nowMs,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SetVisibleSession{
+			SetVisibleSession: &corev1.SetVisibleSessionAction{SessionId: "s-gate", OwnerId: "o1"},
+		}}},
+	})
+	// Prime UI entry so we can detect LRU bumps.
+	c.m.sessions.ensureUI("s-gate")
+
+	callsBefore := c.m.sync.SessionSnapshotCalls()
+	lruBefore := c.m.sessions.uiLastUsedSeq["s-gate"]
+
+	// High-frequency unrelated events (terminal stream frames, clock ticks, unrelated timers)
+	// must NOT trigger SessionSnapshot or bump LRU.
+	for i := int64(1); i <= 5; i++ {
+		beforeTerm := c.m.sync.SessionSnapshotCalls()
+		c.Dispatch(&corev1.Event{
+			NowMs: nowMs + i*100,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalStream{
+				TerminalStream: &corev1.TerminalStreamEvent{TerminalId: "term-1", Kind: corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_LIVE, Opened: true},
+			}}},
+		})
+		if got := c.m.sync.SessionSnapshotCalls(); got != beforeTerm {
+			t.Fatalf("iter %d TerminalStream triggered %d SessionSnapshot calls (want 0)", i, got-beforeTerm)
+		}
+		beforeClk := c.m.sync.SessionSnapshotCalls()
+		c.Dispatch(&corev1.Event{
+			NowMs: nowMs + i*100 + 50,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_ClockUpdated{
+				ClockUpdated: &corev1.LocalCalendar{NowMs: nowMs + i*100 + 50},
+			}}},
+		})
+		if got := c.m.sync.SessionSnapshotCalls(); got != beforeClk {
+			t.Fatalf("iter %d ClockUpdated triggered %d SessionSnapshot calls (want 0)", i, got-beforeClk)
+		}
+	}
+
+	if got := c.m.sync.SessionSnapshotCalls(); got != callsBefore {
+		t.Fatalf("unrelated high-frequency events triggered %d SessionSnapshot calls (want 0)", got-callsBefore)
+	}
+	if got := c.m.sessions.uiLastUsedSeq["s-gate"]; got != lruBefore {
+		t.Fatalf("reconcile timers bumped LRU seq from %d to %d", lruBefore, got)
 	}
 }

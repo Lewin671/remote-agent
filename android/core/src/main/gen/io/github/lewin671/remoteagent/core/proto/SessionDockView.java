@@ -378,32 +378,6 @@ public  final class SessionDockView extends
     bitField0_ = (bitField0_ & ~0x00000004);
   }
 
-  public static final int DEADLINE_MS_FIELD_NUMBER = 10;
-  private long deadlineMs_;
-  /**
-   * <code>int64 deadline_ms = 10 [json_name = "deadlineMs"];</code>
-   * @return The deadlineMs.
-   */
-  @java.lang.Override
-  public long getDeadlineMs() {
-    return deadlineMs_;
-  }
-  /**
-   * <code>int64 deadline_ms = 10 [json_name = "deadlineMs"];</code>
-   * @param value The deadlineMs to set.
-   */
-  private void setDeadlineMs(long value) {
-    
-    deadlineMs_ = value;
-  }
-  /**
-   * <code>int64 deadline_ms = 10 [json_name = "deadlineMs"];</code>
-   */
-  private void clearDeadlineMs() {
-
-    deadlineMs_ = 0L;
-  }
-
   public static final int COMMAND_FIELD_NUMBER = 12;
   private io.github.lewin671.remoteagent.core.proto.SessionCommandState command_;
   /**
@@ -1338,34 +1312,6 @@ public  final class SessionDockView extends
     }
 
     /**
-     * <code>int64 deadline_ms = 10 [json_name = "deadlineMs"];</code>
-     * @return The deadlineMs.
-     */
-    @java.lang.Override
-    public long getDeadlineMs() {
-      return instance.getDeadlineMs();
-    }
-    /**
-     * <code>int64 deadline_ms = 10 [json_name = "deadlineMs"];</code>
-     * @param value The deadlineMs to set.
-     * @return This builder for chaining.
-     */
-    public Builder setDeadlineMs(long value) {
-      copyOnWrite();
-      instance.setDeadlineMs(value);
-      return this;
-    }
-    /**
-     * <code>int64 deadline_ms = 10 [json_name = "deadlineMs"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearDeadlineMs() {
-      copyOnWrite();
-      instance.clearDeadlineMs();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.SessionCommandState command = 12 [json_name = "command"];</code>
      */
     @java.lang.Override
@@ -1886,7 +1832,6 @@ public  final class SessionDockView extends
             "title_",
             "summary_",
             "meta_",
-            "deadlineMs_",
             "command_",
             "isSkeleton_",
             "timeLeftPlain_",
@@ -1901,11 +1846,11 @@ public  final class SessionDockView extends
             io.github.lewin671.remoteagent.core.proto.SessionTerminalPopupDockView.class,
           };
           java.lang.String info =
-              "\u0000\u0015\u0001\u0001\u0001\u0017\u0015\u0000\u0000\u0000\u0001\u0007\u0002\f" +
+              "\u0000\u0014\u0001\u0001\u0001\u0017\u0014\u0000\u0000\u0000\u0001\u0007\u0002\f" +
               "\u0003\u0208\u0004\u0003\u0005\u0004\u0006\u1009\u0000\u0007\u1009\u0001\b\u1009" +
-              "\u0002\n\u0002\f\u1009\u0003\r\u0007\u000e\u1009\u0004\u000f\u1009\u0005\u0010\u0007" +
-              "\u0011\u0208\u0012\u0007\u0013\u0007\u0014<\u0000\u0015<\u0000\u0016<\u0000\u0017" +
-              "<\u0000";
+              "\u0002\f\u1009\u0003\r\u0007\u000e\u1009\u0004\u000f\u1009\u0005\u0010\u0007\u0011" +
+              "\u0208\u0012\u0007\u0013\u0007\u0014<\u0000\u0015<\u0000\u0016<\u0000\u0017<\u0000" +
+              "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -317,8 +317,8 @@ enum SessionDockKind {
 }
 
 message SessionDockView {
-  reserved 9, 11;
-  reserved "time_left", "waiting_confirmation";
+  reserved 9, 10, 11;
+  reserved "time_left", "deadline_ms", "waiting_confirmation";
   bool has_item = 1;
   SessionDockKind kind = 2;
   string item_id = 3;
@@ -328,7 +328,6 @@ message SessionDockView {
   Text title = 6;
   Text summary = 7;
   Text meta = 8;
-  int64 deadline_ms = 10;
 
   SessionCommandState command = 12;
   bool is_skeleton = 13;

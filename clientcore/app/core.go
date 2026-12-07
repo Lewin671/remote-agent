@@ -248,7 +248,7 @@ func (c *Core) Dispatch(ev *corev1.Event) *corev1.EffectBatch {
 		c.m.stateDirty |= domAppRootDemo
 	}
 	c.reconcileMachineStaleTicks(&effects)
-	c.reconcileSessionTimers(&effects)
+	c.reconcileSessionTimers(stepRes.Dirty, &effects)
 	effects = c.appendRenderEffect(effects, stepRes.Dirty)
 	if c.m.sync.IsExitingAccount() {
 		effects = filterAccountCacheWritesForExit(effects)
@@ -774,10 +774,11 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 	c.reconcileSharedFileDownloads(&effects, &dirty)
 	c.reconcileAttachments(&effects, &dirty)
 	c.reconcileDirectSheets(res.Effects, res.Dirty.Direct || dirty.Direct, &effects)
-	if res.Dirty.Home || res.Dirty.SessionData || res.Dirty.Calendar ||
-		dirty.Home || dirty.SessionData || dirty.Calendar ||
+	if res.Dirty.Home || res.Dirty.SessionData || res.Dirty.Sessions || res.Dirty.Calendar ||
+		dirty.Home || dirty.SessionData || dirty.Sessions || dirty.Calendar ||
 		(c.m.sessions != nil && c.m.sessions.deadlineWatchDirty) {
-		c.reconcileSessionAndHomeTransient(&effects, &dirty)
+		sessionDirty := res.Dirty.SessionData || res.Dirty.Sessions || dirty.SessionData || dirty.Sessions
+		c.reconcileSessionAndHomeTransient(sessionDirty, &effects, &dirty)
 	}
 	c.gcSessionUIs()
 

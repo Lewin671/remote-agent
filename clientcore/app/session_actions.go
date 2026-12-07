@@ -1229,7 +1229,7 @@ func hasSessionTrackingToPrune(store *sessionStore) bool {
 		return false
 	}
 	for _, ui := range store.uiBySession {
-		if ui != nil && (len(ui.LocalResolvedRequestID) > 0 || len(ui.LocalSucceededItems) > 0 || len(ui.QuestionCompleted) > 0 || len(ui.QuestionIndexByID) > 0) {
+		if ui != nil && (len(ui.LocalResolvedRequestID) > 0 || len(ui.LocalSucceededItems) > 0 || len(ui.QuestionCompleted) > 0 || len(ui.QuestionIndexByID) > 0 || len(ui.DockFolded) > 0) {
 			return true
 		}
 	}
@@ -1253,7 +1253,7 @@ func (c *Core) pruneAllSessionResolvedTracking() {
 			continue
 		}
 		if len(ui.LocalResolvedRequestID) == 0 && len(ui.LocalSucceededItems) == 0 &&
-			len(ui.QuestionCompleted) == 0 && len(ui.QuestionIndexByID) == 0 && len(ui.SlotSucceededSeq) == 0 {
+			len(ui.QuestionCompleted) == 0 && len(ui.QuestionIndexByID) == 0 && len(ui.SlotSucceededSeq) == 0 && len(ui.DockFolded) == 0 {
 			continue
 		}
 		snap := c.m.sync.SessionSnapshot(sid)
@@ -1261,8 +1261,8 @@ func (c *Core) pruneAllSessionResolvedTracking() {
 	}
 }
 
-func (c *Core) reconcileSessionAndHomeTransient(effects *[]*corev1.Effect, dirty *sync.DirtyFlags) {
-	needsExt := hasPendingExternalWatchers(c.m.sessions)
+func (c *Core) reconcileSessionAndHomeTransient(sessionDirty bool, effects *[]*corev1.Effect, dirty *sync.DirtyFlags) {
+	needsExt := sessionDirty && hasPendingExternalWatchers(c.m.sessions)
 
 	st := c.m.state
 	needsHome := false
@@ -1282,7 +1282,7 @@ func (c *Core) reconcileSessionAndHomeTransient(effects *[]*corev1.Effect, dirty
 
 	s := c.m.sessions
 	needsDeadlines := needsHome || c.m.homeApprovalDeadlineTargetMs != 0 || st.HomeLastTopKind == screens.HomeFocusApproval ||
-		(s != nil && (s.deadlineWatchDirty || len(s.opened) > 0 || len(s.watched) > 0))
+		(s != nil && (s.deadlineWatchDirty || s.deadlinePendingClock || (sessionDirty && (len(s.opened) > 0 || len(s.watched) > 0))))
 	if needsExt || needsHome || needsDeadlines {
 		stepPrev, ctx := c.m.sync.BeginStep()
 		if needsExt {
@@ -1302,7 +1302,7 @@ func (c *Core) reconcileSessionAndHomeTransient(effects *[]*corev1.Effect, dirty
 		}
 		dirty.Merge(stepRes.Dirty)
 	}
-	if hasSessionTrackingToPrune(c.m.sessions) {
+	if sessionDirty && hasSessionTrackingToPrune(c.m.sessions) {
 		c.pruneAllSessionResolvedTracking()
 	}
 }
@@ -1662,6 +1662,7 @@ func (c *Core) handleUITransientTimer(ctx *sync.StepContext, store *sessionStore
 		return nil
 	}
 	if sid, ok := strings.CutPrefix(key, sessionToolTickPrefix); ok {
+		c.m.toolTickDirty = true
 		if c.effectiveVisibleSessionID() == sid {
 			store.pendingDirty = true
 		}
@@ -1740,13 +1741,14 @@ func (c *Core) reconcileApprovalDeadlines(ctx *sync.StepContext) {
 		return
 	}
 	store.deadlineWatchDirty = false
+	store.deadlinePendingClock = false
 	for _, sid := range collectSessionIDs(store, true, nil) {
 		var dlMs int64
 		if store.isActive(sid) {
 			snap := c.m.sync.SessionSnapshot(sid)
 			if snap.Found {
 				if fk := screens.SessionDockFoldKey(sid, snap, c.m.state); fk != "" {
-					ui := store.ensureUI(sid)
+					ui := store.ensureUIQuiet(sid)
 					if _, seen := ui.DockFolded[fk]; !seen {
 						ui.DockFolded[fk] = screens.SessionHasDraftContent(c.m.state, sid)
 					}
@@ -1759,11 +1761,13 @@ func (c *Core) reconcileApprovalDeadlines(ctx *sync.StepContext) {
 			}
 		}
 		var urgentAt int64
-		if dlMs > 0 && nowMs > 0 && dlMs-nowMs >= approvalUrgentWindowMs {
-			urgentAt = dlMs - approvalUrgentWindowMs + 1
-		}
 		if dlMs > 0 {
-			ui := store.ensureUI(sid)
+			if nowMs <= 0 {
+				store.deadlinePendingClock = true
+			} else if dlMs-nowMs >= approvalUrgentWindowMs {
+				urgentAt = dlMs - approvalUrgentWindowMs + 1
+			}
+			ui := store.ensureUIQuiet(sid)
 			c.syncDeadlineTimer(ctx, sessionApprovalDeadlinePrefix+sid, &ui.ApprovalDeadlineTargetMs, dlMs, nowMs)
 			c.syncDeadlineTimer(ctx, sessionApprovalUrgentPrefix+sid, &ui.ApprovalUrgentTargetMs, urgentAt, nowMs)
 		} else if ui := store.uiBySession[sid]; ui != nil {
@@ -1781,7 +1785,7 @@ func (c *Core) sessionWantsToolTick(sid string) bool {
 	if !snap.Found || snap.Projection == nil || len(snap.Projection.Tools) == 0 || len(snap.Projection.Approvals) > 0 {
 		return false
 	}
-	if lm := snap.Machine; lm != nil && !(lists.MachineReachable(lm) || (c.m.state.DisplayGrace && lm.Online)) {
+	if lm := snap.Machine; lm == nil || !(lists.MachineReachable(lm) || (c.m.state.DisplayGrace && lm.Online)) {
 		return false
 	}
 	for _, rt := range snap.Projection.Tools {
@@ -1792,28 +1796,38 @@ func (c *Core) sessionWantsToolTick(sid string) bool {
 	return false
 }
 
-func (c *Core) reconcileSessionTimers(effects *[]*corev1.Effect) {
+func (c *Core) reconcileSessionTimers(stepDirty sync.DirtyFlags, effects *[]*corev1.Effect) {
 	var prevStep, ctx *sync.StepContext
 	ensureStep := func() {
 		if ctx == nil {
 			prevStep, ctx = c.m.sync.BeginStep()
 		}
 	}
-	wantSID := ""
-	if vis := c.effectiveVisibleSessionID(); vis != "" && c.sessionWantsToolTick(vis) {
-		wantSID = vis
+	vis := c.effectiveVisibleSessionID()
+	toolDirty := c.m.toolTickDirty || stepDirty.SessionData || stepDirty.Sessions || stepDirty.Machines || stepDirty.Connection
+	c.m.toolTickDirty = false
+	if toolDirty || (c.m.activeToolTickSID != "" && c.m.activeToolTickSID != vis) {
+		wantSID := ""
+		if vis != "" && c.m.sync.SessionHasRunningTool(vis) && c.sessionWantsToolTick(vis) {
+			wantSID = vis
+		}
+		if prevSID := c.m.activeToolTickSID; prevSID != "" && prevSID != wantSID {
+			ensureStep()
+			c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, sessionToolTickPrefix+prevSID)
+			c.m.activeToolTickSID = ""
+		}
+		if wantSID != "" && !c.m.sync.IsAppTimerActive(corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, sessionToolTickPrefix+wantSID) {
+			ensureStep()
+			c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, sessionToolTickPrefix+wantSID, sessionToolTickMs)
+			c.m.activeToolTickSID = wantSID
+		}
 	}
-	if prevSID := c.m.activeToolTickSID; prevSID != "" && prevSID != wantSID {
-		ensureStep()
-		c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, sessionToolTickPrefix+prevSID)
-		c.m.activeToolTickSID = ""
-	}
-	if wantSID != "" && !c.m.sync.IsAppTimerActive(corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, sessionToolTickPrefix+wantSID) {
-		ensureStep()
-		c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, sessionToolTickPrefix+wantSID, sessionToolTickMs)
-		c.m.activeToolTickSID = wantSID
-	}
-	if store := c.m.sessions; store != nil {
+	store := c.m.sessions
+	openingDirty := store != nil &&
+		(len(store.opened) > 0 || len(store.watched) > 0 || len(store.openingTimers) > 0) &&
+		(store.openingWatchDirty || store.pendingDirty || stepDirty.SessionData || stepDirty.Sessions || stepDirty.Connection)
+	if openingDirty {
+		store.openingWatchDirty = false
 		for _, sid := range collectSessionIDs(store, false, store.openingTimers) {
 			key := sessionOpeningTimerPrefix + sid
 			ui := store.uiBySession[sid]
@@ -1829,7 +1843,7 @@ func (c *Core) reconcileSessionTimers(effects *[]*corev1.Effect) {
 				}
 				continue
 			}
-			ui = store.ensureUI(sid)
+			ui = store.ensureUIQuiet(sid)
 			if !ui.OpeningWaiting {
 				ui.OpeningWaiting = true
 				ui.OpeningStage = corev1.SessionOpeningStage_SESSION_OPENING_STAGE_HIDDEN

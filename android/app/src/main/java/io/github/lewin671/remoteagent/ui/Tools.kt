@@ -104,11 +104,8 @@ internal fun ToolCallRow(
     when (tool.status) {
         SessionToolStatus.SESSION_TOOL_STATUS_RUNNING -> {
             val meta = uiText(tool.runningMetaText)
-            Column(modifier) {
-                ExpandableTool(rowKey, body, Modifier, textColor = p.ink, expanded = expanded, onToggle = onToggle) {
-                    NowRow(runningTitle, meta, spin = !tool.runningFrozen)
-                }
-                if (tool.imageViewsCount > 0) ImageRow(tool.imageViewsList, { i -> ctx?.onImage?.invoke(seq, i) })
+            ExpandableTool(rowKey, body, modifier, textColor = p.ink, expanded = expanded, onToggle = onToggle) {
+                NowRow(runningTitle, meta, spin = !tool.runningFrozen)
             }
         }
         SessionToolStatus.SESSION_TOOL_STATUS_UNCONFIRMED -> {

@@ -88,6 +88,7 @@ type Model struct {
 	homeFocusReconcileCount      int
 	homeApprovalDeadlineTargetMs int64
 	activeToolTickSID            string
+	toolTickDirty                bool
 
 	usageCacheRequested       map[string]bool
 	activeNewSessionPagingKey string

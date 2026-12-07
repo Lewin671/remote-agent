@@ -263,8 +263,6 @@ export function SessionScreenView({
 
   const internalComposerRef = useRef<HTMLTextAreaElement>(null);
   const composerElRef = externalComposerRef ?? internalComposerRef;
-
-  const [viewingShared, setViewingShared] = useState(undefined as SharedFilePreviewTarget | undefined);
   const items = timeline?.items ?? EMPTY_ITEMS;
   const openImage = useCallback(
     (anchor: ImageAnchor) => {
@@ -273,6 +271,8 @@ export function SessionScreenView({
     [onOpenImageViewer],
   );
   const imageViewer = vm.imageViewer;
+
+  const [viewingShared, setViewingShared] = useState<SharedFilePreviewTarget | undefined>(undefined);
 
   const openSharedFile = useCallback((file: SessionSharedFileItem, blob: Blob) => {
     if (

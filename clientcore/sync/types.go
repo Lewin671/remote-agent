@@ -580,6 +580,8 @@ type Engine struct {
 	nextPushSeq  uint64
 	nextEventRev uint64
 
+	snapshotCalls int
+
 	budget                 linkcore.Budget
 	recovery               linkcore.Recovery
 	liveness               *linkcore.Liveness

@@ -15,6 +15,7 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/text"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"google.golang.org/protobuf/proto"
 )
 
 const (
@@ -702,7 +703,7 @@ func buildSessionTimeline(
 					TimestampMs: ts,
 					TurnId:      e.TurnId,
 					Kind: &corev1.SessionTimelineItem_ToolCall{
-						ToolCall: buildRunningToolView(e, rt, cwd, home, unfin, endedAtMs),
+						ToolCall: buildRunningToolView(e, rt, cwd, home, unfin),
 					},
 				})
 			}
@@ -1359,7 +1360,7 @@ func buildToolCallView(
 	return item
 }
 
-func buildRunningToolView(e *v1.Event, rt *projection.RunningTool, cwd, home string, unfinished bool, _ int64) *corev1.SessionToolCallItem {
+func buildRunningToolView(e *v1.Event, rt *projection.RunningTool, cwd, home string, unfinished bool) *corev1.SessionToolCallItem {
 	var title, callID, itemType, input string
 	var kind v1.ToolKind
 	if rt != nil {
@@ -1518,12 +1519,12 @@ func populateRunningToolMeta(items []*corev1.SessionTimelineItem, header *corev1
 		default:
 			meta = ran
 		}
-		tcCopy := *tc
-		tcCopy.RunningFrozen = frozen
-		tcCopy.RunningMetaText = meta
-		itCopy := *it
-		itCopy.Kind = &corev1.SessionTimelineItem_ToolCall{ToolCall: &tcCopy}
-		items[i] = &itCopy
+		cloned := proto.Clone(it).(*corev1.SessionTimelineItem)
+		if ctc := cloned.GetToolCall(); ctc != nil {
+			ctc.RunningFrozen = frozen
+			ctc.RunningMetaText = meta
+		}
+		items[i] = cloned
 	}
 }
 

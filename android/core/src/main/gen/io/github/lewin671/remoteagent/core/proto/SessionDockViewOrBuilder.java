@@ -85,12 +85,6 @@ public interface SessionDockViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getMeta();
 
   /**
-   * <code>int64 deadline_ms = 10 [json_name = "deadlineMs"];</code>
-   * @return The deadlineMs.
-   */
-  long getDeadlineMs();
-
-  /**
    * <code>.remoteagent.core.v1.SessionCommandState command = 12 [json_name = "command"];</code>
    * @return Whether the command field is set.
    */

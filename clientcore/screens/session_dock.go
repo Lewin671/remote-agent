@@ -87,7 +87,6 @@ func buildSessionDock(
 		out.Title = text.Msg(text.KeyApprovalTitle)
 		out.Summary = text.Plain(summary)
 		out.Meta = text.Plain(toolName)
-		out.DeadlineMs = deadlineMs
 		out.FoldKey = sid + "|approval|" + pa.ApprovalId
 		deadlineExpired := deadlineMs > 0 && st != nil && st.Cal.NowMs > 0 && st.Cal.NowMs >= deadlineMs
 		if deadlineMs > 0 && st != nil && st.Cal.NowMs > 0 && deadlineMs > st.Cal.NowMs {

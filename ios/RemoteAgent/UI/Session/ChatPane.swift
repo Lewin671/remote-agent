@@ -326,6 +326,7 @@ struct ChatPane: View {
 
     @Environment(AccountContext.self) private var context
     @Environment(Navigator.self) private var nav
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var open = ChatOpen()
     @State private var tracker = ChatScrollTracker()
     @State private var keyboard = KeyboardTrack()
@@ -338,6 +339,9 @@ struct ChatPane: View {
     @State private var lastRowIDs: [String] = []
     @State private var joins = 0
     @State private var prepended = 0
+    @State private var pendingDockFold: (key: String, folded: Bool, gen: Int)?
+    @State private var dockFoldGen = 0
+    @State private var dockFoldTask: Task<Void, Never>?
     @FocusState private var typing: Bool
 
     private func selectMessage(_ text: String) {
@@ -639,12 +643,27 @@ struct ChatPane: View {
                 if let dock, dock.hasItem_p {
                     let hide = { typing = false }
                     let key = dock.foldKey
+                    let effectiveFolded = (pendingDockFold?.key == key) ? pendingDockFold!.folded : dock.folded
+                    let isOpen = !effectiveFolded && !SessionDebug.shows("fold")
                     let openBinding = Binding(
-                        get: { !dock.folded && !SessionDebug.shows("fold") },
+                        get: { isOpen },
                         set: { next in
+                            let targetFolded = !next
+                            guard targetFolded != effectiveFolded else { return }
+                            dockFoldGen &+= 1
+                            let gen = dockFoldGen
+                            pendingDockFold = (key: key, folded: targetFolded, gen: gen)
                             let host = context.coreHost
                             let sid = sessionID
-                            Task { await host.setSessionDockFold(sessionID: sid, foldKey: key, folded: !next) }
+                            let prevTask = dockFoldTask
+                            dockFoldTask = Task {
+                                await prevTask?.value
+                                guard pendingDockFold?.gen == gen else { return }
+                                await host.setSessionDockFold(sessionID: sid, foldKey: key, folded: targetFolded)
+                                if pendingDockFold?.gen == gen {
+                                    pendingDockFold = nil
+                                }
+                            }
                         }
                     )
                     Group {
@@ -684,6 +703,7 @@ struct ChatPane: View {
                         }
                     }
                     .id(dock.foldKey)
+                    .animation(reduceMotion ? nil : Motion.enter(), value: isOpen)
                     .transition(Motion.roomy(rise: Motion.dockRise))
                 }
                 if taskOwned { Text(L10n.sessionReplyMoves()).font(.footnote).foregroundStyle(DS.ink2).padding(8) }

@@ -2440,11 +2440,6 @@ public struct PBSessionDockView: @unchecked Sendable {
   /// Clears the value of `meta`. Subsequent reads from it will return its default value.
   public mutating func clearMeta() {_uniqueStorage()._meta = nil}
 
-  public var deadlineMs: Int64 {
-    get {return _storage._deadlineMs}
-    set {_uniqueStorage()._deadlineMs = newValue}
-  }
-
   public var command: PBCoreSessionCommandState {
     get {return _storage._command ?? PBCoreSessionCommandState()}
     set {_uniqueStorage()._command = newValue}
@@ -7240,7 +7235,7 @@ extension PBSessionResolutionNoticeView: SwiftProtobuf.Message, SwiftProtobuf._M
 
 extension PBSessionDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionDockView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}has_item\0\u{1}kind\0\u{3}item_id\0\u{3}observed_seq\0\u{3}more_count\0\u{1}title\0\u{1}summary\0\u{1}meta\0\u{4}\u{2}deadline_ms\0\u{2}\u{2}command\0\u{3}is_skeleton\0\u{3}time_left_plain\0\u{3}external_resolution\0\u{1}locked\0\u{3}fold_key\0\u{1}urgent\0\u{1}folded\0\u{1}approval\0\u{1}question\0\u{1}plan\0\u{3}terminal_popup\0\u{b}time_left\0\u{b}waiting_confirmation\0\u{c}\u{9}\u{1}\u{c}\u{b}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}has_item\0\u{1}kind\0\u{3}item_id\0\u{3}observed_seq\0\u{3}more_count\0\u{1}title\0\u{1}summary\0\u{1}meta\0\u{2}\u{4}command\0\u{3}is_skeleton\0\u{3}time_left_plain\0\u{3}external_resolution\0\u{1}locked\0\u{3}fold_key\0\u{1}urgent\0\u{1}folded\0\u{1}approval\0\u{1}question\0\u{1}plan\0\u{3}terminal_popup\0\u{b}time_left\0\u{b}deadline_ms\0\u{b}waiting_confirmation\0\u{c}\u{9}\u{1}\u{c}\u{a}\u{1}\u{c}\u{b}\u{1}")
 
   fileprivate class _StorageClass {
     var _hasItem_p: Bool = false
@@ -7251,7 +7246,6 @@ extension PBSessionDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
     var _title: PBCoreText? = nil
     var _summary: PBCoreText? = nil
     var _meta: PBCoreText? = nil
-    var _deadlineMs: Int64 = 0
     var _command: PBCoreSessionCommandState? = nil
     var _isSkeleton: Bool = false
     var _timeLeftPlain: PBCoreText? = nil
@@ -7279,7 +7273,6 @@ extension PBSessionDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
       _title = source._title
       _summary = source._summary
       _meta = source._meta
-      _deadlineMs = source._deadlineMs
       _command = source._command
       _isSkeleton = source._isSkeleton
       _timeLeftPlain = source._timeLeftPlain
@@ -7315,7 +7308,6 @@ extension PBSessionDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
         case 6: try { try decoder.decodeSingularMessageField(value: &_storage._title) }()
         case 7: try { try decoder.decodeSingularMessageField(value: &_storage._summary) }()
         case 8: try { try decoder.decodeSingularMessageField(value: &_storage._meta) }()
-        case 10: try { try decoder.decodeSingularInt64Field(value: &_storage._deadlineMs) }()
         case 12: try { try decoder.decodeSingularMessageField(value: &_storage._command) }()
         case 13: try { try decoder.decodeSingularBoolField(value: &_storage._isSkeleton) }()
         case 14: try { try decoder.decodeSingularMessageField(value: &_storage._timeLeftPlain) }()
@@ -7412,9 +7404,6 @@ extension PBSessionDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
       try { if let v = _storage._meta {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
       } }()
-      if _storage._deadlineMs != 0 {
-        try visitor.visitSingularInt64Field(value: _storage._deadlineMs, fieldNumber: 10)
-      }
       try { if let v = _storage._command {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
       } }()
@@ -7475,7 +7464,6 @@ extension PBSessionDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
         if _storage._title != rhs_storage._title {return false}
         if _storage._summary != rhs_storage._summary {return false}
         if _storage._meta != rhs_storage._meta {return false}
-        if _storage._deadlineMs != rhs_storage._deadlineMs {return false}
         if _storage._command != rhs_storage._command {return false}
         if _storage._isSkeleton != rhs_storage._isSkeleton {return false}
         if _storage._timeLeftPlain != rhs_storage._timeLeftPlain {return false}

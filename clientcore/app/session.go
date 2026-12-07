@@ -67,6 +67,8 @@ type sessionStore struct {
 	pendingCreatePrompts  map[string]*screens.PendingStartPrompt
 	pendingDirty          bool
 	deadlineWatchDirty    bool
+	deadlinePendingClock  bool
+	openingWatchDirty     bool
 }
 
 const maxIdleSessionUI = sync.HistoryIdleCount
@@ -115,12 +117,17 @@ func (c *Core) hasSessionListeners() bool {
 	return c.m.sync.HasWatchedSessions()
 }
 
-func (s *sessionStore) ensureUI(sid string) *screens.SessionUIState {
+func (s *sessionStore) ensureUIQuiet(sid string) *screens.SessionUIState {
 	ui := s.uiBySession[sid]
 	if ui == nil {
 		ui = screens.NewSessionUIState()
 		s.uiBySession[sid] = ui
 	}
+	return ui
+}
+
+func (s *sessionStore) ensureUI(sid string) *screens.SessionUIState {
+	ui := s.ensureUIQuiet(sid)
 	s.touchUI(sid)
 	return ui
 }
@@ -135,6 +142,7 @@ func (c *Core) onSessionSyncEvent(ev *corev1.Event) {
 			store := c.m.ensureSessionStore()
 			store.watched[sid] = true
 			store.deadlineWatchDirty = true
+			store.openingWatchDirty = true
 			delete(store.evictWhenUnbuffered, sid)
 			if store.uiBySession[sid] != nil {
 				store.touchUI(sid)
@@ -143,6 +151,7 @@ func (c *Core) onSessionSyncEvent(ev *corev1.Event) {
 			delete(store.watched, sid)
 			delete(store.opened, sid)
 			store.deadlineWatchDirty = true
+			store.openingWatchDirty = true
 			if ui := store.uiBySession[sid]; ui != nil {
 				if ui.ViewerOpen {
 					ui.ViewerOpen = false
@@ -608,6 +617,23 @@ func pruneSessionResolvedTracking(sid string, snap world.SessionSnapshot, ui *sc
 			}
 		}
 	}
+	if len(ui.DockFolded) > 0 {
+		for fk := range ui.DockFolded {
+			if aid, ok := strings.CutPrefix(fk, sid+"|approval|"); ok {
+				if !isApprovalPendingInSnapshot(snap, aid) {
+					delete(ui.DockFolded, fk)
+				}
+			} else if qID, ok := strings.CutPrefix(fk, sid+"|question|"); ok {
+				if !isQuestionPendingInSnapshot(snap, qID) {
+					delete(ui.DockFolded, fk)
+				}
+			} else if strings.HasPrefix(fk, sid+"|plan|") {
+				if snap.Projection == nil || snap.Projection.Plan == nil {
+					delete(ui.DockFolded, fk)
+				}
+			}
+		}
+	}
 }
 
 func pruneSessionLocalContents(ui *screens.SessionUIState, userMsgReqs, activeInputReqs map[string]bool) {
@@ -1065,6 +1091,7 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.SessionEvent)
 		sid := k.SessionOpen.SessionId
 		store.opened[sid] = true
 		store.deadlineWatchDirty = true
+		store.openingWatchDirty = true
 		delete(store.evictWhenUnbuffered, sid)
 		if store.uiBySession[sid] != nil {
 			store.touchUI(sid)
@@ -1093,6 +1120,7 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.SessionEvent)
 		}
 		sid := k.SessionRetryLoad.SessionId
 		store.opened[sid] = true
+		store.openingWatchDirty = true
 		delete(store.evictWhenUnbuffered, sid)
 		if ui := store.uiBySession[sid]; ui != nil {
 			store.touchUI(sid)

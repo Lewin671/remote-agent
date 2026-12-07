@@ -476,7 +476,7 @@ func TestUnconfirmedToolStatusLabel(t *testing.T) {
 			build: func() *corev1.SessionToolCallItem {
 				ev := &v1.Event{Seq: 10}
 				rt := &projection.RunningTool{CallId: "r1", Title: "go test", Kind: v1.ToolKind_TOOL_KIND_COMMAND, SinceMs: 1000}
-				return buildRunningToolView(ev, rt, "", "", true, 2000)
+				return buildRunningToolView(ev, rt, "", "", true)
 			},
 			wantKey: text.KeyToolsWaitingSync,
 		},
@@ -577,7 +577,7 @@ func TestToolCallDerivedFields(t *testing.T) {
 		}
 		for _, tc := range cases {
 			t.Run(tc.name, func(t *testing.T) {
-				got := buildRunningToolView(&v1.Event{Seq: 1}, tc.rt, "", "", false, 0)
+				got := buildRunningToolView(&v1.Event{Seq: 1}, tc.rt, "", "", false)
 				if got.GetRunningPreview().GetLiteral() != tc.wantLit || got.GetRunningPreview().GetKey() != tc.wantKey {
 					t.Fatalf("RunningPreview = %+v, want lit=%q key=%q", got.GetRunningPreview(), tc.wantLit, tc.wantKey)
 				}

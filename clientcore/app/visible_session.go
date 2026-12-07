@@ -66,6 +66,9 @@ func (c *Core) applyVisibleSessionState(stackID string, paused bool, activateSch
 	}
 	prev := c.m.visibleSessionID
 	c.m.visibleSessionID = nextEffective
+	if prev != nextEffective {
+		c.m.toolTickDirty = true
+	}
 
 	if mgr := c.m.sharedFiles; mgr != nil {
 		for _, entry := range mgr.entries {

@@ -3191,7 +3191,6 @@ type SessionDockView struct {
 	Title              *Text                        `protobuf:"bytes,6,opt,name=title,proto3" json:"title,omitempty"`
 	Summary            *Text                        `protobuf:"bytes,7,opt,name=summary,proto3" json:"summary,omitempty"`
 	Meta               *Text                        `protobuf:"bytes,8,opt,name=meta,proto3" json:"meta,omitempty"`
-	DeadlineMs         int64                        `protobuf:"varint,10,opt,name=deadline_ms,json=deadlineMs,proto3" json:"deadline_ms,omitempty"`
 	Command            *SessionCommandState         `protobuf:"bytes,12,opt,name=command,proto3" json:"command,omitempty"`
 	IsSkeleton         bool                         `protobuf:"varint,13,opt,name=is_skeleton,json=isSkeleton,proto3" json:"is_skeleton,omitempty"`
 	TimeLeftPlain      *Text                        `protobuf:"bytes,14,opt,name=time_left_plain,json=timeLeftPlain,proto3" json:"time_left_plain,omitempty"`
@@ -3295,13 +3294,6 @@ func (x *SessionDockView) GetMeta() *Text {
 		return x.Meta
 	}
 	return nil
-}
-
-func (x *SessionDockView) GetDeadlineMs() int64 {
-	if x != nil {
-		return x.DeadlineMs
-	}
-	return 0
 }
 
 func (x *SessionDockView) GetCommand() *SessionCommandState {
@@ -9344,7 +9336,7 @@ const file_remoteagent_core_v1_session_view_proto_rawDesc = "" +
 	"can_resumeR\x06resumeR\vresume_noteR\bcan_forkR\x13fork_blocked_reasonR\x16compact_blocked_reasonR\x1bmodel_switch_blocked_reasonR\x0emodels_loadingR\rmodels_loadedR\x0fcan_switch_modeR\x1amode_switch_blocked_reasonR\vfork_actionR\vmode_locked\"\x8e\x01\n" +
 	"\x1bSessionResolutionNoticeView\x12@\n" +
 	"\aoutcome\x18\x01 \x01(\x0e2&.remoteagent.core.v1.ResolutionOutcomeR\aoutcome\x12-\n" +
-	"\x04text\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\x04text\"\xd0\b\n" +
+	"\x04text\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\x04text\"\xc2\b\n" +
 	"\x0fSessionDockView\x12\x19\n" +
 	"\bhas_item\x18\x01 \x01(\bR\ahasItem\x128\n" +
 	"\x04kind\x18\x02 \x01(\x0e2$.remoteagent.core.v1.SessionDockKindR\x04kind\x12\x17\n" +
@@ -9354,10 +9346,7 @@ const file_remoteagent_core_v1_session_view_proto_rawDesc = "" +
 	"more_count\x18\x05 \x01(\x05R\tmoreCount\x12/\n" +
 	"\x05title\x18\x06 \x01(\v2\x19.remoteagent.core.v1.TextR\x05title\x123\n" +
 	"\asummary\x18\a \x01(\v2\x19.remoteagent.core.v1.TextR\asummary\x12-\n" +
-	"\x04meta\x18\b \x01(\v2\x19.remoteagent.core.v1.TextR\x04meta\x12\x1f\n" +
-	"\vdeadline_ms\x18\n" +
-	" \x01(\x03R\n" +
-	"deadlineMs\x12B\n" +
+	"\x04meta\x18\b \x01(\v2\x19.remoteagent.core.v1.TextR\x04meta\x12B\n" +
 	"\acommand\x18\f \x01(\v2(.remoteagent.core.v1.SessionCommandStateR\acommand\x12\x1f\n" +
 	"\vis_skeleton\x18\r \x01(\bR\n" +
 	"isSkeleton\x12A\n" +
@@ -9372,7 +9361,8 @@ const file_remoteagent_core_v1_session_view_proto_rawDesc = "" +
 	"\x04plan\x18\x16 \x01(\v2(.remoteagent.core.v1.SessionPlanDockViewH\x00R\x04plan\x12Z\n" +
 	"\x0eterminal_popup\x18\x17 \x01(\v21.remoteagent.core.v1.SessionTerminalPopupDockViewH\x00R\rterminalPopupB\b\n" +
 	"\x06detailJ\x04\b\t\x10\n" +
-	"J\x04\b\v\x10\fR\ttime_leftR\x14waiting_confirmation\"\xf6\x04\n" +
+	"J\x04\b\n" +
+	"\x10\vJ\x04\b\v\x10\fR\ttime_leftR\vdeadline_msR\x14waiting_confirmation\"\xf6\x04\n" +
 	"\x17SessionApprovalDockView\x12\x1f\n" +
 	"\vapproval_id\x18\x01 \x01(\tR\n" +
 	"approvalId\x12\x1b\n" +

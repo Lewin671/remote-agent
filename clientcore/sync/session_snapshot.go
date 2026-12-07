@@ -29,8 +29,36 @@ func (e *Engine) TerminalReach(sessionID string) TerminalReachability {
 	}
 }
 
+// SessionSnapshotCalls returns the cumulative number of SessionSnapshot invocations (for perf/gating tests).
+func (e *Engine) SessionSnapshotCalls() int {
+	return e.snapshotCalls
+}
+
+// SessionHasRunningTool reports cheaply whether sessionID currently has any running tool candidate
+// without constructing a full SessionSnapshot (no DeviceNames map or shown-event copy).
+func (e *Engine) SessionHasRunningTool(sessionID string) bool {
+	if sessionID == "" {
+		return false
+	}
+	if s := e.sessions[sessionID]; s != nil && s.Checkpoint != nil {
+		for _, ev := range s.Checkpoint.Actions {
+			if ev.GetToolStarted() != nil {
+				return true
+			}
+		}
+	}
+	if buf := e.buffers[sessionID]; buf != nil && buf.hasProjectedHistory() {
+		if buf.cachedSnap != nil {
+			return len(buf.cachedSnap.Tools) > 0
+		}
+		return true
+	}
+	return false
+}
+
 // SessionSnapshot gathers the current sync state and zero-copy shown events for sessionID.
 func (e *Engine) SessionSnapshot(sessionID string) world.SessionSnapshot {
+	e.snapshotCalls++
 	reachUnknown := e.coldStartGraceActive()
 	termReach := e.TerminalReach(sessionID)
 	out := world.SessionSnapshot{

@@ -22,54 +22,54 @@ struct ApprovalScreen: View {
             ? titleText + (leftText.isEmpty ? "" : " · \(leftText)")
             : nil
         Page {
-                VStack(spacing: 0) {
-                    ConnectionBar()
-                    if let dock = matchingDock {
-                        if dock.isSkeleton {
-                            PageNote(L10n.sessionSkeleton())
-                        } else {
-                            let target = ApprovalTarget(sessionId: session, dock: dock)
-                            ScrollView {
-                                Group {
-                                    if target.showCompactSubmitted {
-                                        ApprovalSubmitted(target: target, floating: false)
-                                    } else {
-                                        DarkCard {
-                                            DarkCardHead(kind: dock.approval.commandPreview.isEmpty ? dock.approval.toolName : dock.approval.commandPreview)
-                                            ApprovalContent(approval: dock.approval, isSkeleton: dock.isSkeleton, denying: target.denyingOpen)
-                                                .textSelection(.enabled)
-                                                .padding(.top, 14)
-                                            ApprovalDecision(target: target)
-                                                .padding(.top, 16)
-                                        }
+            VStack(spacing: 0) {
+                ConnectionBar()
+                if let dock = matchingDock {
+                    if dock.isSkeleton {
+                        PageNote(L10n.sessionSkeleton())
+                    } else {
+                        let target = ApprovalTarget(sessionId: session, dock: dock)
+                        ScrollView {
+                            Group {
+                                if target.showCompactSubmitted {
+                                    ApprovalSubmitted(target: target, floating: false)
+                                } else {
+                                    DarkCard {
+                                        DarkCardHead(kind: dock.approval.commandPreview.isEmpty ? dock.approval.toolName : dock.approval.commandPreview)
+                                        ApprovalContent(approval: dock.approval, isSkeleton: dock.isSkeleton, denying: target.denyingOpen)
+                                            .textSelection(.enabled)
+                                            .padding(.top, 14)
+                                        ApprovalDecision(target: target)
+                                            .padding(.top, 16)
                                     }
                                 }
-                                .padding(.horizontal, DS.Space.card).padding(.vertical, 12)
-                                .readableColumn()
                             }
-                            .scrollDismissesKeyboard(.interactively)
-                            .onAppear {
-                                if SessionDebug.shows("reason") && !dock.approval.denyingOpen {
-                                    Task {
-                                        await context.coreHost.editApprovalDeny(sessionID: session, approvalID: approval, denyingOpen: true)
-                                    }
+                            .padding(.horizontal, DS.Space.card).padding(.vertical, 12)
+                            .readableColumn()
+                        }
+                        .scrollDismissesKeyboard(.interactively)
+                        .onAppear {
+                            if SessionDebug.shows("reason") && !dock.approval.denyingOpen {
+                                Task {
+                                    await context.coreHost.editApprovalDeny(sessionID: session, approvalID: approval, denyingOpen: true)
                                 }
                             }
                         }
-                    } else if header?.absentStage == .missing {
-                        PageNote(header?.absentTitle.rendered() ?? L10n.commonCannotFindThisSession())
-                    } else if vm?.timeline.loaded == true || (dock != nil && vm?.timeline.loading == false) {
-                        handled
-                    } else {
-                        PageNote(L10n.projectsReadingDirectory())
                     }
+                } else if header?.absentStage == .missing {
+                    PageNote(header?.absentTitle.rendered() ?? L10n.commonCannotFindThisSession())
+                } else if vm?.timeline.loaded == true || (dock != nil && vm?.timeline.loading == false) {
+                    handled
+                } else {
+                    PageNote(L10n.projectsReadingDirectory())
                 }
             }
-            .navBar(
-                L10n.approvalDetails(),
-                subtitle: subtitle,
-                subtitleColor: urgent ? DS.orangeInk : nil
-            )
+        }
+        .navBar(
+            L10n.approvalDetails(),
+            subtitle: subtitle,
+            subtitleColor: urgent ? DS.orangeInk : nil
+        )
         .followCoreSession(session)
         .sessionSamples(session)
     }

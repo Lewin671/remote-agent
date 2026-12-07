@@ -71,17 +71,14 @@ export function ToolCallView({
     const frozen = item.runningFrozen;
     const status = renderText(item.runningMetaText);
     return (
-      <>
-        <CommandRow
-          name={item.callId}
-          className="now"
-          title={renderText(item.runningPreview) || item.title}
-          text={commandText}
-          mark={<span className={frozen ? "sp faint" : "sp"} role="img" aria-label={frozen ? i18n.t("tools.waiting_sync") : i18n.t("list_state.running")}>{frozen ? <LoaderCircle /> : <StateMark kind="run" />}</span>}
-          meta={status ? <span className="muted">{status}</span> : undefined}
-        />
-        <ImageStrip refs={item.imageViews} seq={imageSeq} className="under-tool" />
-      </>
+      <CommandRow
+        name={item.callId}
+        title={renderText(item.runningPreview) || item.title}
+        text={commandText}
+        mark={<span className={frozen ? "sp faint" : "sp"} role="img" aria-label={frozen ? i18n.t("tools.waiting_sync") : i18n.t("list_state.running")}>{frozen ? <LoaderCircle /> : <StateMark kind="run" />}</span>}
+        meta={status ? <span className="muted">{status}</span> : undefined}
+        className="now"
+      />
     );
   }
 
