@@ -105,16 +105,14 @@ struct ClientScreen: View {
     }
 
     @ViewBuilder private func details(_ vm: PBClientDetailViewModel, renameSaving: Bool, renameErr: String) -> some View {
-        GroupLabel(vm.pairingIncomplete ? vm.roleLabel.rendered().or(L10n.settingsUnfinishedPairing()) : L10n.securityClient())
+        GroupLabel(vm.roleLabel.rendered())
         GroupCard {
-            if !vm.pairingIncomplete {
-                GRow(
-                    L10n.settingsName(),
-                    value: renameSaving ? L10n.commonIosSaving() : vm.customName.or(L10n.settingsUnnamed()),
-                    chevron: vm.canRename,
-                    enabled: vm.canRename && !renameSaving
-                ) { if vm.canRename { editing = true } }
-            }
+            GRow(
+                L10n.settingsName(),
+                value: renameSaving ? L10n.commonIosSaving() : vm.customName.or(L10n.settingsUnnamed()),
+                chevron: vm.canRename,
+                enabled: vm.canRename && !renameSaving
+            ) { if vm.canRename { editing = true } }
             if vm.canRestoreDefault {
                 GRow(
                     L10n.settingsRestoreDefaultName(), value: vm.defaultName, action: true,
@@ -140,9 +138,7 @@ struct ClientScreen: View {
         if !editing && !renameErr.isEmpty {
             GroupBanner(renameErr, tone: .error)
         }
-        let hint = vm.pairingIncomplete
-            ? L10n.securityAfterRemovingThisUnfinishedPairingGenerateANewCode()
-            : vm.managementHint.rendered()
+        let hint = vm.managementHint.rendered()
         if !hint.isEmpty {
             GroupNote(hint)
         }

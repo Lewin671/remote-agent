@@ -310,16 +310,14 @@ internal fun ClientScreenContent(
             Group(
                 rows =
                     listOfNotNull<@Composable () -> Unit>(
-                        if (!vm.pairingIncomplete) {
-                            {
-                                GRow(
-                                    copy(UiMessages.settingsName()),
-                                    vm.customName.ifEmpty { copy(UiMessages.settingsUnnamed()) },
-                                    onClick = if (vm.canRename && !renameBusy) ({ onClearRenameError(); editing = true }) else null,
-                                    chevron = vm.canRename,
-                                )
-                            }
-                        } else null,
+                        {
+                            GRow(
+                                copy(UiMessages.settingsName()),
+                                vm.customName.ifEmpty { copy(UiMessages.settingsUnnamed()) },
+                                onClick = if (vm.canRename && !renameBusy) ({ onClearRenameError(); editing = true }) else null,
+                                chevron = vm.canRename,
+                            )
+                        },
                         if (vm.canRestoreDefault) {
                             {
                                 GRow(
@@ -355,11 +353,8 @@ internal fun ClientScreenContent(
                     NoticeTone.ERROR,
                 )
             Text(
-                when {
-                    vm.pairingIncomplete -> copy(UiMessages.securityAfterRemovingThisUnfinishedPairingGenerateANewCode())
-                    vm.isSelf -> copy(UiMessages.securityAndroidNameChangesSyncToOtherClientsSetNotificationsOnThis())
-                    else -> copy(UiMessages.securityAndroidOnlyThisClientCanChangeItsNameNotificationSettingsMust())
-                },
+                if (vm.isSelf) copy(UiMessages.securityAndroidNameChangesSyncToOtherClientsSetNotificationsOnThis())
+                else copy(UiMessages.securityAndroidOnlyThisClientCanChangeItsNameNotificationSettingsMust()),
                 style = T.s13,
                 color = p.ink2,
                 modifier = Modifier.padding(horizontal = 16.dp),
