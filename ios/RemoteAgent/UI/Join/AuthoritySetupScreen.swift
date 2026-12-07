@@ -233,10 +233,11 @@ struct EmergencyRecoveryScreen: View {
                             .privacySensitive()
                         }
                         if rec.primaryAction != .unspecified {
+                            let hasOldCode = !oldCode.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                             Btn(
                                 rec.primaryActionLabel.rendered(),
                                 kind: rec.phase == .rejected ? .secondary : .primary,
-                                enabled: rec.canPrimaryAction && (!rec.needsOldCodeInput || !oldCode.isEmpty)
+                                enabled: rec.canPrimaryAction && (!rec.needsOldCodeInput || hasOldCode)
                             ) {
                                 runAction(rec.primaryAction, rec: rec)
                             }
@@ -283,7 +284,7 @@ struct EmergencyRecoveryScreen: View {
     private func runAction(_ kind: PBOnboardingRecoveryActionKind, rec: PBEmergencyRecoveryView) {
         if rec.needsOldCodeInput && kind == rec.primaryAction {
             let srv = localServer
-            let code = oldCode
+            let code = oldCode.trimmingCharacters(in: .whitespacesAndNewlines)
             oldCode = ""
             Task { await app.coreHost.onboardingRecoveryAction(kind, serverInput: srv, oldCode: code) }
         } else {

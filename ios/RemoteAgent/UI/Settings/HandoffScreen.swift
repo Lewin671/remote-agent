@@ -95,7 +95,29 @@ struct HandoffScreen: View {
             GroupNote(L10n.securitySaveTheNewRecoveryCodeFirstThenAskThe())
             GroupNote(iosAuthorityNotice)
             if !app.isDemo {
-                if !vm.preparedCode.isEmpty {
+                if vm.needsPublicProfileRestore {
+                    let trimmedCode = publicCode.trimmingCharacters(in: .whitespacesAndNewlines)
+                    GroupLabel(L10n.securityIosRestoreAccountPublicKeyInformation())
+                    GroupNote(L10n.securityIosIfSuccessorPreparationReportsAMissingAccountPublicKey())
+                    GroupCard {
+                        GRow(L10n.securityIosPairAgainAndPreserveIdentity(), chevron: true) { nav.open(.rePair) }
+                    }
+                    InputField(
+                        L10n.securityIosCurrentRecoveryCode(),
+                        text: $publicCode,
+                        placeholder: L10n.securityRecoveryCode(),
+                        look: .mono,
+                        lines: 2...6
+                    )
+                    .padding(.horizontal, 16).privacySensitive()
+                    TextAction(L10n.securityIosRestoreInformation(), enabled: !trimmedCode.isEmpty && !vm.busy) {
+                        publicCode = ""
+                        Task {
+                            await context.coreHost.handoffAction(.restorePublicProfile, recoveryCode: trimmedCode)
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                } else if !vm.preparedCode.isEmpty {
                     RecoveryCodeFigure(
                         code: vm.preparedCode,
                         saved: Binding(
@@ -124,29 +146,6 @@ struct HandoffScreen: View {
                         Task { await context.coreHost.handoffAction(.prepareCode) }
                     }
                     .padding(16)
-                }
-                if vm.needsPublicProfileRestore {
-                    GroupLabel(L10n.securityIosRestoreAccountPublicKeyInformation())
-                    GroupNote(L10n.securityIosIfSuccessorPreparationReportsAMissingAccountPublicKey())
-                    GroupCard {
-                        GRow(L10n.securityIosPairAgainAndPreserveIdentity(), chevron: true) { nav.open(.rePair) }
-                    }
-                    InputField(
-                        L10n.securityIosCurrentRecoveryCode(),
-                        text: $publicCode,
-                        placeholder: L10n.securityRecoveryCode(),
-                        look: .mono,
-                        lines: 2...6
-                    )
-                    .padding(.horizontal, 16).privacySensitive()
-                    TextAction(L10n.securityIosRestoreInformation(), enabled: !publicCode.isEmpty && !vm.busy) {
-                        let code = publicCode
-                        publicCode = ""
-                        Task {
-                            await context.coreHost.handoffAction(.restorePublicProfile, recoveryCode: code)
-                        }
-                    }
-                    .padding(.horizontal, 16)
                 }
             }
         }
