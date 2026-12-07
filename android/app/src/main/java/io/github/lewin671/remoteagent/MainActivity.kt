@@ -173,8 +173,11 @@ class MainActivity : ComponentActivity() {
         val nav = rememberNavController()
         val focus = LocalFocusManager.current
         val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+        val leave = { io.github.lewin671.remoteagent.ui.dismissPageInput(focus, keyboard) }
         // Start dismissing input and navigating in the same callback; neither waits for the IME.
-        val actions = remember(nav, remote) { io.github.lewin671.remoteagent.ui.dismissPageInput(focus, keyboard) }
+        val actions = remember(nav, remote, leave)
+        val wideProjectHandler = remember { mutableStateOf<((String) -> Unit)?>(null) }
+        val setWideProjectHandler: (((String) -> Unit)?) -> Unit = remember { { wideProjectHandler.value = it } }
         val target by openSession
         // A scheduled tap's approval opens only after the core has routed the tap
         // (resolved or timed out), so the approval page lands on top of it.
@@ -264,17 +267,18 @@ class MainActivity : ComponentActivity() {
                             actions.startedSession(eff.sessionId)
                         }
                         io.github.lewin671.remoteagent.core.proto.NavigateRoute.NAVIGATE_ROUTE_PROJECT -> {
-                            if (eff.machineId.isNotEmpty()) {
-                                io.github.lewin671.remoteagent.ui.CleanupDraft.take(eff.machineId)?.let { prompt ->
-                                    val scope = io.github.lewin671.remoteagent.core.newSessionDraftScope(eff.projectKey)
-                                    remote.openDraft(scope, eff.machineId)
-                                    remote.appendDraftText(scope, eff.machineId, prompt)
+                            val current = nav.currentBackStackEntry
+                            routeCoreProjectNavigation(
+                                currentRoute = current?.destination?.route,
+                                currentDestinationId = current?.destination?.id,
+                                projectKey = eff.projectKey,
+                                wideOpenProject = wideProjectHandler.value,
+                                leave = leave,
+                            ) { targetRoute, popId ->
+                                nav.navigate(targetRoute) {
+                                    if (popId != null) popUpTo(popId) { inclusive = true }
                                 }
                             }
-                            if (nav.currentBackStackEntry?.destination?.route == "newproject") {
-                                nav.popBackStack()
-                            }
-                            actions.projectNew(eff.projectKey)
                         }
                         io.github.lewin671.remoteagent.core.proto.NavigateRoute.NAVIGATE_ROUTE_MACHINE_SETTINGS ->
                             actions.device(eff.machineId)
@@ -302,7 +306,9 @@ class MainActivity : ComponentActivity() {
                 popEnterTransition = { pagePopEnter(initialState, targetState) },
                 popExitTransition = { pagePopExit(initialState, targetState) },
             ) {
-                composable("home") { io.github.lewin671.remoteagent.ui.HomeOrWide() }
+                composable("home") {
+                    io.github.lewin671.remoteagent.ui.HomeOrWide(onProjectRoute = setWideProjectHandler)
+                }
                 composable("schedules") { io.github.lewin671.remoteagent.ui.SchedulesScreen() }
                 page("task/{machine}/{id}") { io.github.lewin671.remoteagent.ui.ScheduleDetailScreen(it.arguments?.getString("machine").orEmpty(), it.arguments?.getString("id").orEmpty()) }
                 page("newtask?session={session}") { io.github.lewin671.remoteagent.ui.NewScheduleScreen(it.arguments?.getString("session").orEmpty()) }
@@ -497,6 +503,28 @@ fun routeArg(s: String): String = buildString {
             append(c.toChar())
         else append('%').append("0123456789ABCDEF"[c shr 4]).append("0123456789ABCDEF"[c and 15])
     }
+}
+
+internal fun routeCoreProjectNavigation(
+    currentRoute: String?,
+    currentDestinationId: Int?,
+    projectKey: String,
+    wideOpenProject: ((String) -> Unit)?,
+    leave: () -> Unit,
+    navigateProject: (route: String, popDestinationId: Int?) -> Unit,
+) {
+    if (currentRoute == "home" && wideOpenProject != null) {
+        leave()
+        wideOpenProject(projectKey)
+        return
+    }
+    leave()
+    val popId = if (currentRoute == "newproject" || currentRoute?.startsWith("project/") == true) {
+        currentDestinationId
+    } else {
+        null
+    }
+    navigateProject("project/${routeArg(projectKey)}?focus=1", popId)
 }
 
 // Page transitions (design-system §4 动效, 慢). A page slides in from the right over the one it covers,

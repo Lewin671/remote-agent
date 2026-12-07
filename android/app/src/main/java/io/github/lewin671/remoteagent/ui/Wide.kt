@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -38,12 +39,22 @@ fun wideWindow(): Boolean = LocalConfiguration.current.screenWidthDp.dp >= WIDE_
  * empties the main area.
  */
 @Composable
-fun HomeOrWide() {
-    if (!wideWindow()) return HomeScreen()
+fun HomeOrWide(onProjectRoute: (((String) -> Unit)?) -> Unit = {}) {
+    if (!wideWindow()) {
+        DisposableEffect(onProjectRoute) {
+            onProjectRoute(null)
+            onDispose {}
+        }
+        return HomeScreen()
+    }
     val nav = LocalNav.current
     val p = pal
     // "s" + a session ID, or "n" + a project key.
     var main by rememberSaveable { mutableStateOf<String?>(null) }
+    DisposableEffect(onProjectRoute) {
+        onProjectRoute { main = "n$it" }
+        onDispose { onProjectRoute(null) }
+    }
     val here = nav.copy(
         session = { main = "s$it" },
         startedSession = { main = "s$it" },

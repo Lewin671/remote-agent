@@ -587,7 +587,6 @@ fun PickProjectSheet(listing: ProjectListingView, onClose: () -> Unit, replace: 
                 onBack = { remote.coreHost.closeDirPicker(PICK_PROJECT_PICKER_KEY); browsing = false },
             ) { _, path ->
                 onClose()
-                if (replace) nav.back()
                 remote.coreHost.addProject(path, PICK_PROJECT_PICKER_KEY)
             }
         }
@@ -705,13 +704,21 @@ fun NewProjectScreen() {
     val dirPicker by remember(remote) { remote.coreHost.watchDirPicker(NEW_PROJECT_PICKER_KEY) }
         .collectAsState(initial = DirPickerView.getDefaultInstance())
     LaunchedEffect(Unit) { remote.coreHost.openDirPicker(NEW_PROJECT_PICKER_KEY, forNewTask = true) }
+    DisposableEffect(Unit) { onDispose { CleanupDraft.clear() } }
     PageScaffold(uiText(UiMessages.projectsNewChooseDirectory())) {
         CoreDirPickerBody(
             dirPicker,
             modifier = Modifier.weight(1f).padding(horizontal = 16.dp).padding(bottom = 8.dp),
             title = "",
             onBack = null,
-        ) { _, path ->
+        ) { machine, path ->
+            if (machine.isNotEmpty()) {
+                CleanupDraft.take(machine)?.let { prompt ->
+                    val scope = newSessionDraftScope(path)
+                    remote.openDraft(scope, machine)
+                    remote.appendDraftText(scope, machine, prompt)
+                }
+            }
             remote.coreHost.addProject(path, NEW_PROJECT_PICKER_KEY)
         }
     }
