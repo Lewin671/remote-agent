@@ -31,13 +31,13 @@ type SessionConfig struct {
 	Control func(peerwire.Opened, uint64) (uint64, []byte)
 	Policy  func() bool
 
-	Self         *Identity
-	Peer         peerwire.Public
-	Codec        *peerwire.Codec
-	Connection   []byte
-	Deadline     uint64
-	Pool         *Pool
-	Allow        func() bool
+	Self       *Identity
+	Peer       peerwire.Public
+	Codec      *peerwire.Codec
+	Connection []byte
+	Deadline   uint64
+	Pool       *Pool
+	Allow      func() bool
 	// AllowReason optionally refines a failed Allow gate for local diagnostics.
 	AllowReason  func() string
 	Send         func(Outbound) bool

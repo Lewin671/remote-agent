@@ -15,15 +15,15 @@ import (
 )
 
 type Config struct {
-	StateDir         string
-	ClaudeHome       string
-	CodexHome        string
-	AntigravityHome  string
-	HasClaude        bool
-	HasCodex         bool
-	HasAntigravity   bool
-	Now              func() time.Time
-	ScanInterval     time.Duration
+	StateDir        string
+	ClaudeHome      string
+	CodexHome       string
+	AntigravityHome string
+	HasClaude       bool
+	HasCodex        bool
+	HasAntigravity  bool
+	Now             func() time.Time
+	ScanInterval    time.Duration
 }
 
 type Collector struct {

@@ -358,11 +358,11 @@ func TestRelaySurfaceUpdateRules(t *testing.T) {
 	base := surfaceGolden{
 		RelayVersion: 17,
 		Entries: map[string]string{
-			"enum remoteagent.v1.FrameClass.1":     "SIGNAL",
-			"enum remoteagent.v1.FrameClass.2":     "CONTROL",
-			"field remoteagent.v1.LoginRequest.4":  "uint32",
-			"schema DirectedPeerFrame.1":           "b",
-			"schema DirectedPeerFrame.2":           "e2",
+			"enum remoteagent.v1.FrameClass.1":    "SIGNAL",
+			"enum remoteagent.v1.FrameClass.2":    "CONTROL",
+			"field remoteagent.v1.LoginRequest.4": "uint32",
+			"schema DirectedPeerFrame.1":          "b",
+			"schema DirectedPeerFrame.2":          "e2",
 		},
 	}
 

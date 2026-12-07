@@ -584,9 +584,9 @@ func single(t []rune, at int, d rune, word func(rune) bool, deadUntil *int, w *w
 }
 
 type inlineDeadState struct {
-	bold        []bool
-	struck      []bool
-	starNoClose int
+	bold         []bool
+	struck       []bool
+	starNoClose  int
 	underNoClose int
 }
 

@@ -99,9 +99,9 @@ func scanCodexFile(path string) (samples []requestSample, offset int64, lastMode
 
 				case "token_usage_record":
 					var pl struct {
-						ResponseID        string             `json:"response_id"`
-						Usage             *codexUsageNumbers `json:"usage"`
-						ThreadTokenUsage  *codexUsageNumbers `json:"thread_token_usage"`
+						ResponseID       string             `json:"response_id"`
+						Usage            *codexUsageNumbers `json:"usage"`
+						ThreadTokenUsage *codexUsageNumbers `json:"thread_token_usage"`
 					}
 					if json.Unmarshal(rec.Payload, &pl) == nil && pl.Usage != nil && curModel != "" {
 						dedupKey := ""

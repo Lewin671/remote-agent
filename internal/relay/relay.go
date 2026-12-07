@@ -70,10 +70,10 @@ type ImageUpload struct {
 
 // Relay keeps the daemon connected to the server.
 type Relay struct {
-	directSTUN     []string
-	directLoopback bool
-	directClock    func() time.Time
-	onDirectTail   func(sid string, after uint64)
+	directSTUN           []string
+	directLoopback       bool
+	directClock          func() time.Time
+	onDirectTail         func(sid string, after uint64)
 	termClock            func() time.Time
 	termZeroLegTTL       time.Duration
 	termOnRegistryChange func(active int)
@@ -81,7 +81,7 @@ type Relay struct {
 	termOnInputReject    func(streamID string, seq uint64, err error)
 	termOnInputComplete  func(streamID string, seq uint64, outcome linkcore.TermOutcome)
 	termHubRef           atomic.Pointer[terminalHub]
-	directRef      atomic.Pointer[directManager]
+	directRef            atomic.Pointer[directManager]
 	// SchedulerNow and SchedulerAfter override the command scheduler clock and
 	// timers when non-nil; tests use them to avoid wall-clock races.
 	SchedulerNow   func() time.Time

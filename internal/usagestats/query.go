@@ -20,16 +20,16 @@ type seriesKey struct {
 }
 
 type bucketAcc struct {
-	uncached        uint64
-	cacheRead       uint64
-	cacheWrite      uint64
-	output          uint64
-	reasoning       uint64
-	usageReqCount   uint64
-	speedReqCount   uint64
-	cwSupported     bool
-	speeds          []float64
-	ttfts           []float64
+	uncached      uint64
+	cacheRead     uint64
+	cacheWrite    uint64
+	output        uint64
+	reasoning     uint64
+	usageReqCount uint64
+	speedReqCount uint64
+	cwSupported   bool
+	speeds        []float64
+	ttfts         []float64
 }
 
 func (a *bucketAcc) addSample(uncached, cacheRead, cacheWrite, output, reasoning, usageReq, speedReq uint64, cwSup bool, sp, tt []float64) {
@@ -195,17 +195,17 @@ func (c *Collector) Query(ctx context.Context, req *pb.GetUsageStatsRequest, opt
 	})
 
 	return &pb.UsageStatsResponse{
-		Preset:                  preset,
-		Granularity:             gran,
-		StartMs:                 startMs,
-		EndMs:                   endMs,
-		GeneratedAtMs:           now.UnixMilli(),
-		Backfilling:             backfilling,
-		BackfillScannedDays:     scannedDays,
-		BackfillTotalDays:       totalDays,
+		Preset:                    preset,
+		Granularity:               gran,
+		StartMs:                   startMs,
+		EndMs:                     endMs,
+		GeneratedAtMs:             now.UnixMilli(),
+		Backfilling:               backfilling,
+		BackfillScannedDays:       scannedDays,
+		BackfillTotalDays:         totalDays,
 		PreviousPeriodBackfilling: prevBackfilling,
-		Sources:                 sources,
-		Series:                  seriesList,
+		Sources:                   sources,
+		Series:                    seriesList,
 	}, nil
 }
 

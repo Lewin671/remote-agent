@@ -85,7 +85,7 @@ func (e *Encoder) U64(n uint64) {
 func (e *Encoder) Raw(b []byte) { e.B = append(e.B, b...) }
 
 //go:noinline
-func (e *Encoder) LP(b []byte)  { e.U32(uint32(len(b))); e.Raw(b) }
+func (e *Encoder) LP(b []byte) { e.U32(uint32(len(b))); e.Raw(b) }
 
 //go:noinline
 func (e *Encoder) Str(s string) { e.LP([]byte(s)) }
@@ -174,6 +174,7 @@ func validID(s string) bool {
 	}
 	return true
 }
+
 // IsDeviceID reports whether s is a canonical 32-char lowercase hex device ID.
 func IsDeviceID(s string) bool { return deviceID(s) }
 

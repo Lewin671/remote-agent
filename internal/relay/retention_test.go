@@ -109,8 +109,10 @@ type retentionSyncBackend struct {
 	title  string
 }
 
-func (b *retentionSyncBackend) MachineMeta() *pb.MachineMeta { return &pb.MachineMeta{Hostname: "host"} }
-func (b *retentionSyncBackend) SessionDir(string) string     { return b.dir }
+func (b *retentionSyncBackend) MachineMeta() *pb.MachineMeta {
+	return &pb.MachineMeta{Hostname: "host"}
+}
+func (b *retentionSyncBackend) SessionDir(string) string { return b.dir }
 func (b *retentionSyncBackend) SessionIDs() []string {
 	b.mu.Lock()
 	defer b.mu.Unlock()

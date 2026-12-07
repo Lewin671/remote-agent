@@ -1884,8 +1884,8 @@ func TestDecorateTerminalStateEffects_MatchesMainReasonCodeCopy(t *testing.T) {
 
 	// All reason_codes that can reach TERMINAL_LIFECYCLE_STATE_CLOSED on main.
 	codes := []struct {
-		code            string
-		intentionalKey  string // non-empty only for approved intentional changes vs main
+		code           string
+		intentionalKey string // non-empty only for approved intentional changes vs main
 	}{
 		{code: "conflict"},
 		{code: "replay_overflow"},

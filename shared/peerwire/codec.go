@@ -166,6 +166,7 @@ func LP(values ...[]byte) []byte {
 	return out
 }
 func Num(n uint64) []byte { return appendBig(nil, n, 8) }
+
 var peerHKDFSalt = sha256.Sum256([]byte("remote-agent/peer-hkdf/v1"))
 
 func KDF(secret, info []byte) []byte {

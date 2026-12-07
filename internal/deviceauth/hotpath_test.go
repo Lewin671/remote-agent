@@ -48,12 +48,12 @@ func TestEndpointCacheInvalidationOnHeadAndLeaseChange(t *testing.T) {
 	// Warm purpose key cache via Prepare.
 	seed := bytes.Repeat([]byte{0x11}, 32)
 	termHdr := devicesec.Header{
-		Kind:     uint32(devicesec.TerminalOutput.Kind()),
-		Purpose:  devicesec.TerminalOutput,
-		Machine:  c.machine.ID,
-		Session:  "sess-cache",
-		Request:  "stream-0123456789abcdef",
-		Seq:      1,
+		Kind:    uint32(devicesec.TerminalOutput.Kind()),
+		Purpose: devicesec.TerminalOutput,
+		Machine: c.machine.ID,
+		Session: "sess-cache",
+		Request: "stream-0123456789abcdef",
+		Seq:     1,
 	}
 	outPlain1, err := proto.Marshal(&pb.TerminalFrame{Kind: &pb.TerminalFrame_Output{Output: []byte("hello")}})
 	if err != nil {

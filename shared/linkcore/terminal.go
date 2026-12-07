@@ -8,29 +8,29 @@ import (
 
 // Terminal continuity budgets and limits (docs/transport.md §3, docs/transport-wire-draft.md).
 const (
-	TermGapMaxFrames                 = 128
-	TermGapMaxBytes                  = 1 << 20 // 1 MiB per direction
-	TermGapTimeoutMs          uint64 = 10_000  // 10 s per gap
-	TermAckBatchFrames               = 16
-	TermAckIntervalMs         uint64 = 20 // 20 ms
-	TermOutputReplayMaxFrames        = 512
-	TermOutputReplayMaxBytes         = 2 << 20 // 2 MiB
-	TermOutputReplayMaxMs     uint64 = 30_000  // 30 s
-	TermOutputMaxIdentities          = 512
-	TermInputCacheMaxFrames             = 128
-	TermInputCacheMaxBytes              = 64 << 10 // 64 KiB
-	TermInputCacheNonInputReserveFrames = 16
-	TermInputCacheNonInputReserveBytes  = 16 << 10
-	TermInputCacheMaxMs          uint64 = 30_000   // 30 s (3x direct 10s recovery target)
-	TermInputDetailMax               = 128
-	TermHotStandbyMaxBytes           = 4 << 10  // 4 KiB per frame
-	TermHotStandbyRateBPS            = 32 << 10 // 32 KiB/s
-	TermHotStandbyBurst              = 64 << 10 // 64 KiB burst
-	TermMaxActiveStreams             = 16
-	TermMaxRetiredStreams            = 16
-	TermRetiredRetainMs       uint64 = 30_000 // 30 s retired query window
-	TermMaxClientStreams             = 8
-	TermBarrierTimeoutMs      uint64 = 5_000 // 5 s barrier wait
+	TermGapMaxFrames                           = 128
+	TermGapMaxBytes                            = 1 << 20 // 1 MiB per direction
+	TermGapTimeoutMs                    uint64 = 10_000  // 10 s per gap
+	TermAckBatchFrames                         = 16
+	TermAckIntervalMs                   uint64 = 20 // 20 ms
+	TermOutputReplayMaxFrames                  = 512
+	TermOutputReplayMaxBytes                   = 2 << 20 // 2 MiB
+	TermOutputReplayMaxMs               uint64 = 30_000  // 30 s
+	TermOutputMaxIdentities                    = 512
+	TermInputCacheMaxFrames                    = 128
+	TermInputCacheMaxBytes                     = 64 << 10 // 64 KiB
+	TermInputCacheNonInputReserveFrames        = 16
+	TermInputCacheNonInputReserveBytes         = 16 << 10
+	TermInputCacheMaxMs                 uint64 = 30_000 // 30 s (3x direct 10s recovery target)
+	TermInputDetailMax                         = 128
+	TermHotStandbyMaxBytes                     = 4 << 10  // 4 KiB per frame
+	TermHotStandbyRateBPS                      = 32 << 10 // 32 KiB/s
+	TermHotStandbyBurst                        = 64 << 10 // 64 KiB burst
+	TermMaxActiveStreams                       = 16
+	TermMaxRetiredStreams                      = 16
+	TermRetiredRetainMs                 uint64 = 30_000 // 30 s retired query window
+	TermMaxClientStreams                       = 8
+	TermBarrierTimeoutMs                uint64 = 5_000 // 5 s barrier wait
 	// TermRelayFailStopTag prefixes TerminalFrame.closed when daemon must abort a
 	// pure-relay stream after input fail-stop without a direct control channel (C).
 	TermRelayFailStopTag = "[input_fail_stop]"

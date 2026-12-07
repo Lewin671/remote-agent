@@ -2442,7 +2442,7 @@ type testSyncSink struct {
 	syncDoneErrs []error
 }
 
-func (s *testSyncSink) OnOpenBatchDone(uint64, []OpenResult)        {}
+func (s *testSyncSink) OnOpenBatchDone(uint64, []OpenResult)         {}
 func (s *testSyncSink) OnSealEnvelopeDone(uint64, SealResult, error) {}
 func (s *testSyncSink) OnSyncStatesDone(tag uint64, err error) {
 	s.syncDoneTags = append(s.syncDoneTags, tag)

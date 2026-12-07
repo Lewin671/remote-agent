@@ -33,15 +33,17 @@ func newStubSingleAuthTerminal() *stubSingleAuthTerminal {
 	}
 }
 
-func (s *stubSingleAuthTerminal) Snapshot() (*pb.TerminalSnapshot, error) { return &pb.TerminalSnapshot{}, nil }
+func (s *stubSingleAuthTerminal) Snapshot() (*pb.TerminalSnapshot, error) {
+	return &pb.TerminalSnapshot{}, nil
+}
 func (s *stubSingleAuthTerminal) History(*pb.TerminalHistoryRequest) (*pb.TerminalHistoryPage, error) {
 	return &pb.TerminalHistoryPage{}, nil
 }
-func (s *stubSingleAuthTerminal) Output() <-chan []byte      { return s.outCh }
+func (s *stubSingleAuthTerminal) Output() <-chan []byte        { return s.outCh }
 func (s *stubSingleAuthTerminal) SizeChanged() <-chan struct{} { return s.sizeCh }
-func (s *stubSingleAuthTerminal) Done() <-chan struct{}      { return s.doneCh }
-func (s *stubSingleAuthTerminal) Reason() string             { return "" }
-func (s *stubSingleAuthTerminal) Close() error               { return nil }
+func (s *stubSingleAuthTerminal) Done() <-chan struct{}        { return s.doneCh }
+func (s *stubSingleAuthTerminal) Reason() string               { return "" }
+func (s *stubSingleAuthTerminal) Close() error                 { return nil }
 func (s *stubSingleAuthTerminal) Input(b []byte) error {
 	s.mu.Lock()
 	s.inputs = append(s.inputs, string(b))

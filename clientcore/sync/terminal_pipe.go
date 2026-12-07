@@ -27,10 +27,10 @@ type DeliveredTermHistoryPage struct {
 const (
 	// Unified terminal pipe limits (single source of truth across Core and all
 	// shells; inbound caps are also delivered on TerminalOpenSocketEffect).
-	TerminalMaxInboundFrameBytes   = 1 * 1024 * 1024
-	TerminalMaxInboundQueueFrames  = 512
-	TerminalMaxInboundQueueBytes   = 2 * 1024 * 1024
-	maxTerminalOpenBatchFrames     = 64
+	TerminalMaxInboundFrameBytes  = 1 * 1024 * 1024
+	TerminalMaxInboundQueueFrames = 512
+	TerminalMaxInboundQueueBytes  = 2 * 1024 * 1024
+	maxTerminalOpenBatchFrames    = 64
 	TerminalMaxOutboundFrameBytes = 64 * 1024
 	// Chunk terminal input at 8 KiB so each sealed frame fits comfortably inside
 	// linkcore's 64 KiB TermInputCacheMaxBytes (charge = len(RawEnvelope) +
@@ -111,16 +111,16 @@ type activeTerminal struct {
 	lastSocketTransportErr bool
 	legTokens              map[string]string
 
-	nextOutSeq        uint64
-	sendInFlight      bool
-	inFlightSendOp    *pendingSecOp
-	sendPumping       bool
-	sendPendingFrames int
-	sendPendingBytes  int
-	waitingEntropy    bool
-	waitingInputCache bool
-	entropyRetried    bool
-	sendQueue         []*pendingTermSend
+	nextOutSeq          uint64
+	sendInFlight        bool
+	inFlightSendOp      *pendingSecOp
+	sendPumping         bool
+	sendPendingFrames   int
+	sendPendingBytes    int
+	waitingEntropy      bool
+	waitingInputCache   bool
+	entropyRetried      bool
+	sendQueue           []*pendingTermSend
 	pendingResize       []byte
 	pendingHistory      []byte
 	pendingHistoryReqID string

@@ -296,7 +296,7 @@ func buildRich600Session() ([]*v1.Event, uint64) {
 				Outcome:    v1.TurnOutcome_TURN_OUTCOME_ABORTED,
 				DurationMs: 3100,
 			}}})
-			emit(nil, &v1.Event{Kind: &v1.Event_TurnStarted{TurnStarted: &v1.TurnStarted{}}}) // 347
+			emit(nil, &v1.Event{Kind: &v1.Event_TurnStarted{TurnStarted: &v1.TurnStarted{}}})                // 347
 			activePlanSeq = emit(nil, &v1.Event{Kind: &v1.Event_PlanProposed{PlanProposed: &v1.PlanProposed{ // 348
 				CallId: "plan-348",
 				Text:   "# Step-by-Step Plan\n1. Snapshot state\n2. Paginate upward",

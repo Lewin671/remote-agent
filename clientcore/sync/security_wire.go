@@ -863,60 +863,60 @@ type dirBatchMeta struct {
 }
 
 type pendingSecOp struct {
-	kind           secOpKind
-	opID           uint64
-	dir            dirBatchMeta
-	machines       []*v1.Machine
-	sessions       []*v1.RemoteSession
-	devices        []*v1.Device
-	prefs          []*v1.AccountPrefsObject
-	mIdx           []int
-	sIdx           []dirSessIdx
-	dIdx           []int
-	pIdx           []int
-	eventsKind     storedEventsKind
-	stored         []*v1.StoredEvent
-	lifeGen        uint64
-	b              *EventBuffer
-	agent          v1.Agent
-	wasBackfilling bool
-	rawCount       int
-	firstSeq       uint64
-	lastSeq        uint64
-	more           bool
-	hasEarlier     bool
-	snapEnv        *v1.Envelope
-	rawSnapBytes   []byte
-	sid            string
-	machineID      string
-	imageID        string
-	rawEnvBytes    []byte
-	fromCache      bool
-	fromDirect     bool
-	streamID       string
-	termAttachLeg  []byte
-	termSeq         uint64
-	termDeadlineMs  uint64
-	termIsInput     bool
-	directEventCost int
-	directEventGen  uint64
+	kind             secOpKind
+	opID             uint64
+	dir              dirBatchMeta
+	machines         []*v1.Machine
+	sessions         []*v1.RemoteSession
+	devices          []*v1.Device
+	prefs            []*v1.AccountPrefsObject
+	mIdx             []int
+	sIdx             []dirSessIdx
+	dIdx             []int
+	pIdx             []int
+	eventsKind       storedEventsKind
+	stored           []*v1.StoredEvent
+	lifeGen          uint64
+	b                *EventBuffer
+	agent            v1.Agent
+	wasBackfilling   bool
+	rawCount         int
+	firstSeq         uint64
+	lastSeq          uint64
+	more             bool
+	hasEarlier       bool
+	snapEnv          *v1.Envelope
+	rawSnapBytes     []byte
+	sid              string
+	machineID        string
+	imageID          string
+	rawEnvBytes      []byte
+	fromCache        bool
+	fromDirect       bool
+	streamID         string
+	termAttachLeg    []byte
+	termSeq          uint64
+	termDeadlineMs   uint64
+	termIsInput      bool
+	directEventCost  int
+	directEventGen   uint64
 	termFrameBytes   []byte
 	termPlainInput   []byte
 	termControlKind  uint8
 	termHistoryReqID string
 	termItem         *pendingTermSend
-	termPrevOff    int
-	termItemPopped bool
-	termChunkBytes int
-	termOpenBatch  []*pendingTermOpen
-	pcID           uint64
-	prep           *PreparedCommand
-	cmdEv          *cmdOutcome
-	headOpID       string
-	baseRev        uint64
-	nextPrefs      *v1.ProjectPrefs
-	fwdLeg         *pendingForwardLeg
-	push           *pendingPushRpc
+	termPrevOff      int
+	termItemPopped   bool
+	termChunkBytes   int
+	termOpenBatch    []*pendingTermOpen
+	pcID             uint64
+	prep             *PreparedCommand
+	cmdEv            *cmdOutcome
+	headOpID         string
+	baseRev          uint64
+	nextPrefs        *v1.ProjectPrefs
+	fwdLeg           *pendingForwardLeg
+	push             *pendingPushRpc
 }
 
 func (e *Engine) allocSecOp(op *pendingSecOp) uint64 {

@@ -37,7 +37,9 @@ func TestHostileInputsGrowLinearly(t *testing.T) {
 		{"nested math", func(n int) string { return "$$" + strings.Repeat("{", n) + "x" + strings.Repeat("}", n) + "$$" }, inlineFn},
 		{"unclosed brackets", func(n int) string { return strings.Repeat("[", n) }, inlineFn},
 		{"unclosed targets", func(n int) string { return strings.Repeat("[x](", n) }, inlineFn},
-		{"nested link destinations", func(n int) string { return "[x](https://example.com/" + strings.Repeat("(", n) + "x" + strings.Repeat(")", n) + ")" }, inlineFn},
+		{"nested link destinations", func(n int) string {
+			return "[x](https://example.com/" + strings.Repeat("(", n) + "x" + strings.Repeat(")", n) + ")"
+		}, inlineFn},
 		{"overlapping failed destinations", func(n int) string { return strings.Repeat("[x](", n) + "a" + strings.Repeat(")", n-1) }, inlineFn},
 		{"unclosed angle destinations", func(n int) string { return strings.Repeat("[x](<", n) }, inlineFn},
 		{"unclosed link titles", func(n int) string { return strings.Repeat(`[x](/a "`, n) }, inlineFn},

@@ -289,11 +289,19 @@ func TestPruneExitedSessionsRemovesOldAndKeepsProtected(t *testing.T) {
 	})
 	seedRetentionSession(t, d, retentionSeedOpts{
 		id: "keep-queued", exited: true, createdAt: older, endedAt: old,
-		setup: func(_ *Daemon, s *session) { s.mu.Lock(); s.queue.Queue = []input{{RequestID: "r1", Text: "hi"}}; s.mu.Unlock() },
+		setup: func(_ *Daemon, s *session) {
+			s.mu.Lock()
+			s.queue.Queue = []input{{RequestID: "r1", Text: "hi"}}
+			s.mu.Unlock()
+		},
 	})
 	seedRetentionSession(t, d, retentionSeedOpts{
 		id: "keep-held", exited: true, createdAt: older, endedAt: old,
-		setup: func(_ *Daemon, s *session) { s.mu.Lock(); s.queue.Held = []input{{RequestID: "r2", Text: "hi"}}; s.mu.Unlock() },
+		setup: func(_ *Daemon, s *session) {
+			s.mu.Lock()
+			s.queue.Held = []input{{RequestID: "r2", Text: "hi"}}
+			s.mu.Unlock()
+		},
 	})
 	seedRetentionSession(t, d, retentionSeedOpts{
 		id: "keep-pending-uploads", exited: true, createdAt: older, endedAt: old,
