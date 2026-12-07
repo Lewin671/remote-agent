@@ -53,7 +53,9 @@ function useLargeFontScale(): boolean {
 }
 
 function toLocalDateInputValue(ms: bigint | number): string {
-  const d = new Date(Number(ms));
+  const n = Number(ms);
+  if (!Number.isFinite(n) || n <= 0) return "";
+  const d = new Date(n);
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
@@ -585,7 +587,7 @@ function ModelTableSection({
 
       <div className="u-foot">
         <p>{t("usage.footer_note", undefined, locale)}</p>
-        {showExtra && <p>{renderText(vm.unsupportedFootnote)}</p>}
+        {showExtra && <p>{renderText(vm.unsupportedFootnote, locale)}</p>}
       </div>
     </div>
   );
@@ -685,7 +687,7 @@ function CustomRangePicker({
             onChange={(e) => {
               const nextStart = fromLocalDateInputValue(e.target.value);
               if (nextStart === undefined) return;
-              onSelectCustomRange(nextStart, endMs < nextStart ? nextStart : endMs);
+              onSelectCustomRange(nextStart, 0n < endMs && nextStart <= endMs ? endMs : nextStart);
             }}
           />
         </label>
@@ -699,7 +701,7 @@ function CustomRangePicker({
             onChange={(e) => {
               const nextEnd = fromLocalDateInputValue(e.target.value);
               if (nextEnd === undefined) return;
-              onSelectCustomRange(nextEnd < startMs ? nextEnd : startMs, nextEnd);
+              onSelectCustomRange(0n < startMs && startMs <= nextEnd ? startMs : nextEnd, nextEnd);
             }}
           />
         </label>

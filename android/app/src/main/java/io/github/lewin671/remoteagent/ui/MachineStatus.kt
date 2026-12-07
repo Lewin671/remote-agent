@@ -849,7 +849,16 @@ private fun ModelUsagePreviewSection(
         }
     }
     Column(Modifier.fillMaxWidth().statusCard(p).padding(vertical = 2.dp)) {
-        if (mu.hasData && mu.rowsList.isNotEmpty()) {
+        if (mu.loading && !mu.hasData) {
+            Row(
+                Modifier.fillMaxWidth().padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Spinner(p.ink3, size = 14.dp)
+                Text(copy(UiMessages.machineStatusLoading()), style = T.s15, color = p.ink3)
+            }
+        } else if (mu.hasData && mu.rowsList.isNotEmpty()) {
             mu.rowsList.forEachIndexed { idx, row ->
                 if (idx > 0) {
                     Box(Modifier.padding(start = 54.dp).fillMaxWidth().height(0.5.dp).background(p.sep))
@@ -892,8 +901,10 @@ private fun ModelUsagePreviewSection(
                 }
             }
         } else {
-            val emptyStr = uiText(mu.emptyText).ifEmpty { copy(UiMessages.machineStatusModelUsageEmpty()) }
-            Text(emptyStr, style = T.s15, color = p.ink3, modifier = Modifier.padding(16.dp))
+            val emptyStr = uiText(mu.emptyText)
+            if (emptyStr.isNotEmpty()) {
+                Text(emptyStr, style = T.s15, color = p.ink3, modifier = Modifier.padding(16.dp))
+            }
         }
     }
     val unavail = if (mu.hasUnsupportedFootnote()) uiText(mu.unsupportedFootnote) else ""

@@ -238,6 +238,7 @@ func (c *Core) Dispatch(ev *corev1.Event) *corev1.EffectBatch {
 	if prevDemo != c.m.sync.IsDemoMode() {
 		c.m.stateDirty |= domAppRootDemo
 	}
+	c.reconcileMachineStaleTicks(&effects)
 	effects = c.appendRenderEffect(effects, stepRes.Dirty)
 	if c.m.sync.IsExitingAccount() {
 		effects = filterAccountCacheWritesForExit(effects)

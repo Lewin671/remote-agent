@@ -232,7 +232,7 @@ struct UsageScreenContent: View {
         case .loading:
             if showSkeleton { skeletonCard.padding(.horizontal, 16) }
         case .notFound:
-            PageNote(vm.hasEmptyBody ? vm.emptyBody.rendered() : L10n.settingsIosThisComputerIsNotInTheCurrentTrustedDirectory())
+            PageNote(vm.emptyTitle.rendered())
                 .padding(.horizontal, 16)
         case .unsupported, .offlineEmpty, .loadError, .allSourcesUnavailable:
             edgeCard(
@@ -596,7 +596,11 @@ private struct UsageEmptyRecordsBlock: View {
         let bigSize: CGFloat = isWide ? 52 : 44
         let ticks = vm.hasBarChart ? vm.barChart.ticks : []
 
-        var zeroAttr = AttributedString("0")
+        let totalText = vm.hero.totalTokensText.rendered()
+        let scopeText = vm.hero.scopeText.rendered()
+        let emptyText = vm.emptyTitle.rendered()
+
+        var zeroAttr = AttributedString(totalText)
         zeroAttr.font = .system(size: bigSize, weight: .bold, design: .rounded)
         zeroAttr.foregroundColor = DS.ink3
         var unitAttr = AttributedString(" \(L10n.usageKpiUnitTokens())")
@@ -605,7 +609,7 @@ private struct UsageEmptyRecordsBlock: View {
         zeroAttr.append(unitAttr)
 
         return VStack(alignment: .leading, spacing: 0) {
-            Text(L10n.usageScopeAllEmpty())
+            Text(scopeText)
                 .font(.system(size: 12))
                 .foregroundStyle(DS.ink2)
                 .frame(height: 18, alignment: .leading)
@@ -618,7 +622,7 @@ private struct UsageEmptyRecordsBlock: View {
 
             VStack(spacing: 4) {
                 ZStack(alignment: .bottom) {
-                    Text(L10n.usageEmptyNoRecords())
+                    Text(emptyText)
                         .font(.system(size: 13))
                         .foregroundStyle(DS.ink2)
                         .frame(maxWidth: .infinity)

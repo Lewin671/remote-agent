@@ -42,7 +42,7 @@ const HEIGHT = 104, DOT_INSET = 4, PAD = 4, DEFAULT_WINDOW_MS = 116_000, DEFAULT
 type Pt = { x: number; y: number };
 const PRESSURE_TONE: Record<number, "" | "warn" | "crit"> = { [MachinePressureTone.HIGH]: "warn", [MachinePressureTone.CRITICAL]: "crit" };
 const DISK_TONE: Record<number, "" | "warn" | "crit"> = { [DiskPressureState.LOW]: "warn", [DiskPressureState.CRITICAL]: "crit" };
-const DOT_CLS: Record<number, string> = { [MachineStatusDot.GREEN_LIVE]: "ms-dot", [MachineStatusDot.ORANGE_STATIC]: "ms-dot off", [MachineStatusDot.RED_STATIC]: "ms-dot off" };
+const DOT_CLS: Record<number, string> = { [MachineStatusDot.GREEN_LIVE]: "ms-dot", [MachineStatusDot.ORANGE_STATIC]: "ms-dot off", [MachineStatusDot.RED_STATIC]: "ms-dot err" };
 const MS_NONE_CLASS = "ms-card ms-list ms-none";
 const msEl = (root: HTMLDivElement | null, sel: string): HTMLElement | null => root ? root.querySelector(sel) : null;
 
@@ -197,7 +197,7 @@ function Curve({ chart, tone, stale, reduced, moving, onScrub, onClearScrub, onS
     if (idx >= 0) onScrub(idx); else onClearScrub();
   };
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === "ArrowLeft") { onStepScrub(-1); e.preventDefault(); }
+    if (e.key === "ArrowLeft" && chart.canStepPrev) { onStepScrub(-1); e.preventDefault(); }
     else if (e.key === "ArrowRight" && chart.canStepNext) { onStepScrub(1); e.preventDefault(); }
     else if (e.key === "Escape" && chart.hasScrub) { onClearScrub(); e.preventDefault(); }
   };
@@ -223,9 +223,9 @@ function Curve({ chart, tone, stale, reduced, moving, onScrub, onClearScrub, onS
   );
 }
 
-const usageIcon = (agent: Agent) => (
-  <span className={agent !== Agent.UNSPECIFIED ? "ms-ic" : "ms-ic pr"} aria-hidden="true">
-    {agent !== Agent.UNSPECIFIED ? <AgentMark agent={agent} named /> : <TerminalIcon />}
+const usageIcon = (agent: Agent, hasSession: boolean) => (
+  <span className={hasSession && agent !== Agent.UNSPECIFIED ? "ms-ic" : "ms-ic pr"} aria-hidden="true">
+    {hasSession && agent !== Agent.UNSPECIFIED ? <AgentMark agent={agent} named /> : <TerminalIcon />}
   </span>
 );
 
@@ -315,7 +315,7 @@ function Ranking({ vm, stale, go }: { vm: MachineStatusViewModel; stale: boolean
         const sec = renderText(row.secondary);
         const body = (
           <>
-            {usageIcon(row.agent)}
+            {usageIcon(row.agent, Boolean(row.sessionId))}
             <span className="ms-rb">
               <span className="ms-rt"><span>{renderText(row.title)}</span><span>{primaryVal}</span></span>
               <span className="ms-rm"><span className="ms-bar" style={{ width: `${pct}%` }} />{sec && <small>{sec}</small>}</span>
@@ -336,6 +336,38 @@ function ModelUsagePreviewCard({ id, vm, go }: { id: string; vm: MachineStatusVi
   const mu = vm.modelUsage;
   if (!mu?.supported) return null;
   const unavail = renderText(mu.unsupportedFootnote);
+  const emptyMsg = renderText(mu.emptyText);
+  let body: ReactNode;
+  if (mu.loading && !mu.hasData) {
+    body = <div className={MS_NONE_CLASS} data-late="1">{t("machine_status.loading")}</div>;
+  } else if (mu.hasData) {
+    body = (
+      <ul className="ms-card ms-list ms-mu-list">
+        {mu.rows.map((row) => (
+          <li key={`${row.agent}:${row.model}`} className="ms-mu-row">
+            <button
+              type="button"
+              className="ms-mu-btn"
+              onClick={() => go(routeForUsage(id, row.agent, row.model))}
+            >
+              <AgentMark agent={row.agent} named />
+              <span className="ms-rb">
+                <span className="ms-rt">
+                  <span>{renderText(row.titleText)}</span>
+                  <span>{renderText(row.totalTokensText)}</span>
+                </span>
+                <span className="ms-rm">
+                  <small>{renderText(row.metaText)}</small>
+                </span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    );
+  } else {
+    body = <div className={MS_NONE_CLASS}>{emptyMsg}</div>;
+  }
   return (
     <>
       <div className="ms-sec">
@@ -344,32 +376,7 @@ function ModelUsagePreviewCard({ id, vm, go }: { id: string; vm: MachineStatusVi
           {t("machine_status.model_usage_view_trends")}
         </button>
       </div>
-      {mu.hasData ? (
-        <ul className="ms-card ms-list ms-mu-list">
-          {mu.rows.map((row) => (
-            <li key={`${row.agent}:${row.model}`} className="ms-mu-row">
-              <button
-                type="button"
-                className="ms-mu-btn"
-                onClick={() => go(routeForUsage(id, row.agent, row.model))}
-              >
-                <AgentMark agent={row.agent} named />
-                <span className="ms-rb">
-                  <span className="ms-rt">
-                    <span>{renderText(row.titleText)}</span>
-                    <span>{renderText(row.totalTokensText)}</span>
-                  </span>
-                  <span className="ms-rm">
-                    <small>{renderText(row.metaText)}</small>
-                  </span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <div className="ms-card ms-list ms-none">{renderText(mu.emptyText) || t("machine_status.model_usage_empty")}</div>
-      )}
+      {body}
       {unavail && <div className="ms-mu-foot">{unavail}</div>}
     </>
   );
@@ -480,12 +487,6 @@ export function MachineStatusPage({ remote, id, go, onBack }: { remote: Remote; 
   const vm = useMachineStatusView(host, id, visible ? MachinePollMode.LIVE : MachinePollMode.OFF);
   const picker = useProjectView(host, "", true, "", MACHINE_STATUS_PICKER_KEY).manage?.dirPicker;
   const [cleanupPrompt, setCleanupPrompt] = useState<string | null>(null);
-  const stale = vm.pollState === MachinePollState.STALE;
-  useEffect(() => {
-    if (!stale || !visible) return;
-    const timer = setInterval(() => host.tickClock(), 1000);
-    return () => clearInterval(timer);
-  }, [stale, visible, host]);
   useEffect(() => host.onCleanupPicker((eff) => {
     if (eff.machineId === id) {
       setCleanupPrompt(renderText(eff.promptText));

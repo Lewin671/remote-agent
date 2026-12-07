@@ -2140,6 +2140,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .ms-live { display: flex; align-items: center; gap: 6px; padding: 2px 24px 0; font-size: 0.9375rem; color: var(--ink2); }
 .ms-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 22%, transparent); animation: ms-breathe var(--ms-breathe) ease-in-out infinite; }
 .ms-dot.off { animation: none; background: var(--orange); box-shadow: none; }
+.ms-dot.err { animation: none; background: var(--red); box-shadow: none; }
 .ms-dot.idle { animation: none; background: var(--ink3); box-shadow: none; }
 @keyframes ms-breathe { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--green) 0%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .ms-dot { animation: none; } .ms-bar { transition: none; } }

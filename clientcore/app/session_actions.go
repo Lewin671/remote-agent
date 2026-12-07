@@ -1568,6 +1568,12 @@ func (c *Core) handleUITransientTimer(ctx *sync.StepContext, store *sessionStore
 	if strings.HasPrefix(key, connCheckTimerPrefix) {
 		return c.handleConnCheckTimer(ctx, key)
 	}
+	if id, ok := strings.CutPrefix(key, machineStaleTickPrefix); ok {
+		if c.m.settings != nil && c.m.settings.PollFeeds[id] != nil {
+			c.m.settingsDirty.MachineStatus = true
+		}
+		return nil
+	}
 	if strings.HasPrefix(key, "direct:") {
 		if c.m.settings != nil {
 			var id string

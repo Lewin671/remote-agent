@@ -1594,7 +1594,53 @@ func (c *Core) onToggleMachineAgentSettled(sc sync.SettledCommand, meta cmdMeta,
 	return out
 }
 
-const directTryingPrefix, directCooldownPrefix, directPollPrefix = "direct:t:", "direct:c:", "direct:p:"
+const (
+	directTryingPrefix, directCooldownPrefix, directPollPrefix = "direct:t:", "direct:c:", "direct:p:"
+	machineStaleTickPrefix                                     = "ms:stale:"
+	machineStaleTickMs                                   int64 = 1_000
+)
+
+func (c *Core) wantsStaleTick(machineID string, feed *screens.MachinePollFeed) bool {
+	if feed == nil || !feed.Visible || feed.Mode != corev1.MachinePollMode_MACHINE_POLL_MODE_LIVE {
+		return false
+	}
+	if !c.m.sync.IsForeground() || c.m.sync.IsStopped() {
+		return false
+	}
+	if feed.Last == nil {
+		return false
+	}
+	return feed.State == corev1.MachinePollState_MACHINE_POLL_STATE_STALE || !c.isPollActive(machineID, feed)
+}
+
+func (c *Core) reconcileMachineStaleTicks(effects *[]*corev1.Effect) {
+	if c.m.settings == nil || len(c.m.settings.PollFeeds) == 0 {
+		return
+	}
+	var changed []string
+	for id, feed := range c.m.settings.PollFeeds {
+		want := c.wantsStaleTick(id, feed)
+		active := c.m.sync.IsAppTimerActive(corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, machineStaleTickPrefix+id)
+		if want != active {
+			changed = append(changed, id)
+		}
+	}
+	if len(changed) == 0 {
+		return
+	}
+	slices.Sort(changed)
+	prevStep, ctx := c.m.sync.BeginStep()
+	for _, id := range changed {
+		key := machineStaleTickPrefix + id
+		if c.wantsStaleTick(id, c.m.settings.PollFeeds[id]) {
+			c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, key, machineStaleTickMs)
+		} else {
+			c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, key)
+		}
+	}
+	res := c.m.sync.EndStep(prevStep, ctx)
+	*effects = append(*effects, res.Effects...)
+}
 
 func (c *Core) setDirectTimer(ctx *sync.StepContext, flag *bool, want bool, prefix, id string, delayMs int64) {
 	if *flag || want {

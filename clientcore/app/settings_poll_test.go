@@ -1792,3 +1792,140 @@ func TestPushRegistrationRetryBackoff(t *testing.T) {
 		}
 	})
 }
+
+func TestMachineStatusStaleTimerTicksAndCancels(t *testing.T) {
+	const t0 = int64(200_000)
+	c, _ := setupLivePollCore(t, t0)
+
+	findStaleTimer := func(batch *corev1.EffectBatch) *corev1.ScheduleTimerEffect {
+		for _, eff := range batch.GetEffects() {
+			if st := eff.GetLifecycle().GetScheduleTimer(); st != nil &&
+				st.Kind == corev1.TimerKind_TIMER_KIND_UI_TRANSIENT &&
+				st.Key == "ms:stale:m-1" {
+				return st
+			}
+		}
+		return nil
+	}
+	hasStaleCancel := func(batch *corev1.EffectBatch) bool {
+		for _, eff := range batch.GetEffects() {
+			if ct := eff.GetLifecycle().GetCancelTimer(); ct != nil &&
+				ct.Kind == corev1.TimerKind_TIMER_KIND_UI_TRANSIENT &&
+				ct.Key == "ms:stale:m-1" {
+				return true
+			}
+		}
+		return false
+	}
+
+	watchBatch := c.Dispatch(&corev1.Event{
+		NowMs: t0 + 100,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_MachineStatusWatch{
+			MachineStatusWatch: &corev1.MachineStatusWatchEvent{
+				WatcherId: "w-stale",
+				MachineId: "m-1",
+				Visible:   true,
+				Mode:      corev1.MachinePollMode_MACHINE_POLL_MODE_LIVE,
+			},
+		}}},
+	})
+	dc := findMachineStatusCmd(watchBatch.Effects)
+	if dc == nil {
+		t.Fatal("expected initial poll")
+	}
+	settled := settleMachineStatus(c, dc, t0+200, &v1.MachineStatus{
+		ObservedMs: t0 + 150,
+		ServedMs:   t0 + 180,
+		CpuPercent: 20,
+		Cores:      8,
+		Samples:    []*v1.MachineSample{{TimeMs: t0 + 150, CpuPercent: 20}},
+	})
+	if findStaleTimer(settled) != nil {
+		t.Fatal("LIVE feed must not schedule stale tick timer")
+	}
+
+	// Going offline makes the live watch STALE and schedules the 1s stale tick timer.
+	offBatch := c.Dispatch(&corev1.Event{
+		NowMs: t0 + 250,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_NetworkChanged{
+			NetworkChanged: &corev1.NetworkChangedEvent{Available: false},
+		}}},
+	})
+	tmr1 := findStaleTimer(offBatch)
+	if tmr1 == nil || tmr1.DelayMs != 1_000 {
+		t.Fatalf("expected 1000ms ms:stale:m-1 timer on STALE transition, got %+v", tmr1)
+	}
+	if vm := viewMachineStatus(t, c); vm.GetPollState() != corev1.MachinePollState_MACHINE_POLL_STATE_STALE {
+		t.Fatalf("expected STALE state, got %v", vm.GetPollState())
+	}
+
+	// Firing the timer advances the stale age badge, emits RENDER for MACHINE_STATUS, and re-arms.
+	tickBatch := c.Dispatch(&corev1.Event{
+		NowMs: t0 + 5_200,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+			TimerFired: &corev1.TimerFiredEvent{
+				TimerId: tmr1.TimerId,
+				Kind:    corev1.TimerKind_TIMER_KIND_UI_TRANSIENT,
+				Key:     tmr1.Key,
+			},
+		}}},
+	})
+	var renderedStatus bool
+	for _, target := range collectRenderTargets(tickBatch) {
+		if target == corev1.ScreenTarget_SCREEN_TARGET_MACHINE_STATUS {
+			renderedStatus = true
+		}
+	}
+	if !renderedStatus {
+		t.Fatalf("stale tick must emit RENDER for SCREEN_TARGET_MACHINE_STATUS")
+	}
+	tmr2 := findStaleTimer(tickBatch)
+	if tmr2 == nil || tmr2.DelayMs != 1_000 {
+		t.Fatalf("expected stale tick timer to re-arm, got %+v", tmr2)
+	}
+	badge := viewMachineStatus(t, c).GetStatusBadge()
+	if badge.GetKey() != "machine_status.stale_seconds" || len(badge.GetArgs()) != 1 || badge.GetArgs()[0].GetIntValue() != 5 {
+		t.Fatalf("expected 5s stale badge after timer tick, got %+v", badge)
+	}
+
+	// Hiding the watch cancels the stale tick timer.
+	hideBatch := c.Dispatch(&corev1.Event{
+		NowMs: t0 + 6_000,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_MachineStatusWatch{
+			MachineStatusWatch: &corev1.MachineStatusWatchEvent{
+				WatcherId: "w-stale",
+				MachineId: "m-1",
+				Visible:   false,
+				Mode:      corev1.MachinePollMode_MACHINE_POLL_MODE_LIVE,
+			},
+		}}},
+	})
+	if !hasStaleCancel(hideBatch) {
+		t.Fatal("hiding MachineStatus watch must cancel ms:stale:m-1 timer")
+	}
+
+	// Re-showing while still offline re-arms; going background cancels.
+	showBatch := c.Dispatch(&corev1.Event{
+		NowMs: t0 + 7_000,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_MachineStatusWatch{
+			MachineStatusWatch: &corev1.MachineStatusWatchEvent{
+				WatcherId: "w-stale",
+				MachineId: "m-1",
+				Visible:   true,
+				Mode:      corev1.MachinePollMode_MACHINE_POLL_MODE_LIVE,
+			},
+		}}},
+	})
+	if findStaleTimer(showBatch) == nil {
+		t.Fatal("re-showing stale MachineStatus watch must re-schedule ms:stale:m-1 timer")
+	}
+	bgBatch := c.Dispatch(&corev1.Event{
+		NowMs: t0 + 7_500,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_BACKGROUND},
+		}}},
+	})
+	if !hasStaleCancel(bgBatch) {
+		t.Fatal("backgrounding app must cancel ms:stale:m-1 timer")
+	}
+}
