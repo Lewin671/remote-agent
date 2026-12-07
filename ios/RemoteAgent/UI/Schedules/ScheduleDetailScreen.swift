@@ -247,7 +247,7 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
                         Text(L10n.scheduleWhatShouldTheAgentDo()).font(.subheadline.weight(.semibold)).ink(DS.ink); Spacer()
                         TextAction(L10n.toolsIosEdit(), enabled: a.canEditDefinition, action: onEditMessage)
                     }.padding(.horizontal, 14)
-                    Text(vm.message).font(.body).ink(DS.ink).lineLimit(3).frame(maxWidth: .infinity, alignment: .leading).padding(14)
+                    ScheduleMessageText(text: vm.message).padding(14)
                 }
             }.padding(.top, 16).padding(.bottom, 16)
             GroupLabel(L10n.commonSettings())
