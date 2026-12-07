@@ -482,18 +482,18 @@ fun CoreProjectSettingsSheet(
                                 }
                             }
                         }
+                        if (panel.supportsContextWindow) {
+                            FieldLabel(uiText(UiMessages.modelsContextWindow()))
+                            if (panel.contextFixed) Hint(uiText(panel.contextNote))
+                            else Segmented(
+                                listOf(uiText(UiMessages.modelsExtendedWindow()), uiText(UiMessages.modelsStandardWindow())),
+                                if (panel.standardContext) 1 else 0,
+                                { remote.coreHost.selectNewSessionModel(standardContext = it == 1) },
+                                Modifier.fillMaxWidth(),
+                                enabled = { controlsEnabled },
+                            )
+                        }
                     }
-                }
-                if (panel.supportsContextWindow) {
-                    FieldLabel(uiText(UiMessages.modelsContextWindow()))
-                    if (panel.contextFixed) Hint(uiText(panel.contextNote))
-                    else Segmented(
-                        listOf(uiText(UiMessages.modelsExtendedWindow()), uiText(UiMessages.modelsStandardWindow())),
-                        if (panel.standardContext) 1 else 0,
-                        { remote.coreHost.selectNewSessionModel(standardContext = it == 1) },
-                        Modifier.fillMaxWidth(),
-                        enabled = { controlsEnabled },
-                    )
                 }
             }
         }
