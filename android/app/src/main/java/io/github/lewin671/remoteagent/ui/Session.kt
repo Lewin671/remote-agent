@@ -116,9 +116,13 @@ fun SessionScreen(sid: String) {
 
     val pendingJump = ScheduleJump.requested[sid] ?: 0L
     var revealSeq by remember(sid) { mutableLongStateOf(pendingJump) }
+    var expandedGroups by remember(sid) { mutableStateOf(emptyList<String>()) }
     LaunchedEffect(pendingJump) { if (pendingJump > 0L) revealSeq = pendingJump }
-    val windowReq = remember(revealSeq) {
-        SessionWindowRequest.newBuilder().apply { if (revealSeq > 0L) this.revealSeq = revealSeq }.build()
+    val windowReq = remember(revealSeq, expandedGroups) {
+        SessionWindowRequest.newBuilder().apply {
+            if (revealSeq > 0L) this.revealSeq = revealSeq
+            addAllExpandedGroupIds(expandedGroups)
+        }.build()
     }
     val initialWindow = remember(sid) { windowReq }
     LaunchedEffect(remote, sid) { remote.openSession(sid) }
@@ -235,6 +239,9 @@ fun SessionScreen(sid: String) {
                         onTerminal = { tab = 1 },
                         onLoadEarlierWindow = { auto, firstSeq -> remote.loadEarlierSessionHistory(sid, auto, firstSeq) },
                         onRetryHistory = { remote.retrySessionLoad(sid) },
+                        onToggleGroup = { gid ->
+                            expandedGroups = if (gid in expandedGroups) expandedGroups - gid else expandedGroups + gid
+                        },
                         onScheduleRevealed = {
                             if (ScheduleJump.requested[sid] != null) ScheduleJump.requested.remove(sid)
                         },
@@ -540,6 +547,7 @@ internal fun ChatPane(
     onLoadEarlierWindow: (Boolean, Long) -> Unit,
     onScheduleRevealed: () -> Unit,
     onRetryHistory: () -> Unit = {},
+    onToggleGroup: ((String) -> Unit)? = null,
 ) {
     val copy = uiText()
     val p = pal
@@ -689,6 +697,7 @@ internal fun ChatPane(
                     sid = sid,
                     onImage = { seq, i -> nav.image(sid, seq, i) },
                     onSession = { nav.session(it) },
+                    onToggleGroup = onToggleGroup,
                 )
                 CompositionLocalProvider(LocalChat provides chatCtx) {
                     var showSkeleton by remember(sid) { mutableStateOf(false) }

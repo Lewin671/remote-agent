@@ -166,6 +166,25 @@ internal fun PendingTray(
             }
 
             for (it in visibleItems) {
+                if (it.isSkeleton) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 38.dp)
+                            .padding(horizontal = 14.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Box(Modifier.width(18.dp))
+                        Text(
+                            if (it.hasBodyText()) uiText(it.bodyText) else copy(UiMessages.sessionSkeleton()),
+                            style = T.s15.copy(fontSize = 14.5.sp, lineHeight = 19.6.sp),
+                            color = p.ink2,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    continue
+                }
                 val id = it.requestId
                 val isOpen = openId == id
                 val reason = if (it.hasReasonText()) uiText(it.reasonText) else ""

@@ -79,6 +79,7 @@ class ChatContext(
     val sid: String,
     val onImage: (seq: Long, index: Int) -> Unit = { _, _ -> },
     val onSession: (String) -> Unit = {},
+    val onToggleGroup: ((String) -> Unit)? = null,
 )
 
 val LocalChat = compositionLocalOf<ChatContext?> { null }

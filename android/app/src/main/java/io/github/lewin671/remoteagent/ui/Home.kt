@@ -402,10 +402,9 @@ private fun ScopeSheet(vm: HomeViewModel, onPick: (String) -> Unit, onClose: () 
                 dirPicker,
                 onBack = { remote.coreHost.closeDirPicker(HOME_SCOPE_PICKER_KEY); browsing = false },
                 onChosen = { _, path ->
-                    remote.coreHost.addProject(path, HOME_SCOPE_PICKER_KEY)
                     browsing = false
                     onClose()
-                    nav.projectNew(path)
+                    remote.coreHost.addProject(path, HOME_SCOPE_PICKER_KEY)
                 },
             )
             return@Sheet
@@ -427,7 +426,7 @@ private fun ScopeSheet(vm: HomeViewModel, onPick: (String) -> Unit, onClose: () 
         CoreProjectList(
             vm.sidebarProjects,
             onSearch = { remote.coreHost.setProjectSearch(it) },
-            onNew = { remote.coreHost.openDirPicker(HOME_SCOPE_PICKER_KEY, forNewTask = false); browsing = true },
+            onNew = { remote.coreHost.openDirPicker(HOME_SCOPE_PICKER_KEY, forNewTask = true); browsing = true },
             first = allRow?.let { all ->
                 @Composable {
                     Row(

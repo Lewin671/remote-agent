@@ -301,8 +301,16 @@ internal fun TimelineItemView(
     when (item.kindCase) {
         SessionTimelineItem.KindCase.QUIET_SCHEDULED_GROUP -> {
             val g = item.quietScheduledGroup
-            var expanded by rememberSaveable(item.id) { mutableStateOf(g.expanded) }
-            Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable { expanded = !expanded }.padding(horizontal = ChatSide), verticalAlignment = Alignment.CenterVertically) {
+            val groupId = g.groupId.ifEmpty { item.id }
+            val toggle = chat?.onToggleGroup
+            var localExpanded by rememberSaveable(item.id) { mutableStateOf(g.expanded) }
+            val expanded = if (toggle != null) g.expanded else localExpanded
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable {
+                    if (toggle != null) toggle(groupId) else localExpanded = !localExpanded
+                }.padding(horizontal = ChatSide),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(uiText(g.title), Modifier.weight(1f), style = T.s13, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Arrow(p.ink2, T.s13, down = !expanded, up = expanded)
             }

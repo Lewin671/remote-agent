@@ -113,4 +113,46 @@ class PendingVisibilityTest {
         ui.onNodeWithText("发送", substring = false).assertIsDisplayed()
         ui.onNodeWithContentDescription("取消").assertIsDisplayed()
     }
+
+    @Test fun skeletonTrayItemRendersPlaceholderWithoutInteractiveControls() {
+        val skeleton = SessionTrayItemView.newBuilder()
+            .setRequestId("sk-1")
+            .setIsSkeleton(true)
+            .setGroup(SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_QUEUE)
+            .setCanCancel(true)
+            .setCanRetry(true)
+            .setBodyText(Text.newBuilder().setKey(UiMessages.sessionSkeleton().key))
+            .build()
+        val vm = vmWithTray(skeleton)
+        ui.setContent {
+            RaTheme(ThemeMode.LIGHT) {
+                PendingTray(tray = vm.composer.pendingTray)
+            }
+        }
+        ui.onNodeWithContentDescription("取消").assertDoesNotExist()
+        ui.onNodeWithText("重试").assertDoesNotExist()
+        ui.onNodeWithText(resolveCoreText(androidx.test.core.app.ApplicationProvider.getApplicationContext(), skeleton.bodyText)).assertIsDisplayed()
+    }
+
+    @Test fun quietScheduledGroupReportsToggleToChatContext() {
+        val toggled = mutableListOf<String>()
+        val item = SessionTimelineItem.newBuilder()
+            .setId("grp-1")
+            .setQuietScheduledGroup(
+                SessionQuietScheduledGroupItem.newBuilder()
+                    .setGroupId("grp-1")
+                    .setTitle(Text.newBuilder().setLiteral("2 quiet runs"))
+                    .setExpanded(false),
+            )
+            .build()
+        ui.setContent {
+            RaTheme(ThemeMode.LIGHT) {
+                CompositionLocalProvider(LocalChat provides ChatContext(sid = "s", onToggleGroup = { toggled += it })) {
+                    TimelineItemView(item)
+                }
+            }
+        }
+        ui.onNodeWithText("2 quiet runs").performClick()
+        Assert.assertEquals(listOf("grp-1"), toggled)
+    }
 }
