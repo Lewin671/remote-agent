@@ -286,13 +286,12 @@ function TopApproval({ card, remote, onOpen }: { card: AttentionCardView; remote
       description={card.description}
       truncated={card.truncated}
       isSkeleton={card.isSkeleton}
-      canAlwaysAllow={!!renderText(card.alwaysLabel)}
       alwaysLabel={renderText(card.alwaysLabel)}
       denyReasonPlaceholder={renderText(card.denyReasonPlaceholder)}
       timeText={renderText(card.time)}
       hot={card.hot}
       locked={card.locked}
-      denySubmitDisabled={card.denySubmitDisabled}
+      actions={card.actions}
       command={card.command}
       reason={reason}
       onReasonChange={(v) => {
@@ -300,11 +299,12 @@ function TopApproval({ card, remote, onOpen }: { card: AttentionCardView; remote
         else remote.approvalReasons.delete(card.approvalId);
         remote.touch();
       }}
-      denyingOpen={card.denyingOpen}
-      holdOpenCard={card.holdOpenCard}
       title={renderText(card.title)}
       where={renderText(card.where)}
       onOpen={onOpen}
+      onReportLayout={(ver, measured, overflows, atBottom, expanded) =>
+        host.sessionReportApprovalLayout(card.sessionId, card.approvalId, true, false, ver, measured, overflows, atBottom, expanded)
+      }
       onDenying={(open) => host.homeEditApprovalDeny(card.sessionId, card.approvalId, open)}
       onResolve={(allow, why, always) => host.homeResolveApproval(card.sessionId, card.approvalId, allow, always, why)}
       onRetry={() => host.homeRetryAttention(card.sessionId, card.approvalId)}

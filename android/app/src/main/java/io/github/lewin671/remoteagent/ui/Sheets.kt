@@ -22,11 +22,14 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -35,6 +38,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
@@ -43,6 +47,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -449,32 +454,50 @@ fun ApprovalPage(sid: String, aid: String) {
             return@PageScaffold
         }
         val decision = rememberApprovalReply(sid, a.approvalId, dock.command, isHome = false)
+        val actions = a.pageActions
+        val bodyVersion = actions.bodyVersion
         val card = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)
-        if (decision.submitted && !a.holdOpenCard) {
+        if (actions.showSubmitted) {
             ApprovalSubmitted(uiText(dock.title), decision, card)
             return@PageScaffold
         }
-        val denying = a.denyingOpen
+        val scrollState = key(a.approvalId, bodyVersion) { rememberScrollState() }
+        var scrollMeasured by remember(a.approvalId, bodyVersion) { mutableStateOf(false) }
+        val scope = rememberCoroutineScope()
+        LaunchedEffect(scrollMeasured, scrollState.value, scrollState.maxValue, a.approvalId, bodyVersion) {
+            if (scrollMeasured && bodyVersion.isNotEmpty() && !dock.isSkeleton) {
+                val overflows = scrollState.maxValue > 0
+                val atBottom = !overflows || scrollState.value >= scrollState.maxValue - 4
+                remote.reportApprovalLayout(sid, a.approvalId, isHome = false, isPage = true, bodyVersion = bodyVersion, measured = true, overflows = overflows, atBottom = atBottom)
+            }
+        }
+        DisposableEffect(sid, a.approvalId, bodyVersion) {
+            onDispose {
+                if (bodyVersion.isNotEmpty()) {
+                    remote.reportApprovalLayout(sid, a.approvalId, isHome = false, isPage = true, bodyVersion = bodyVersion, measured = false, overflows = false, atBottom = false)
+                }
+            }
+        }
         DarkCard(Modifier.weight(1f, fill = false).then(card)) {
             DarkCardHead(uiText(dock.title), uiText(dock.timeLeftPlain))
             if (dock.isSkeleton) {
                 Text(copy(UiMessages.sessionSkeleton()), style = T.s15, color = CardColors.text2, modifier = Modifier.padding(top = 12.dp))
                 return@DarkCard
             }
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { ApprovalContent(a) }
+            Column(
+                Modifier.weight(1f, fill = false)
+                    .onGloballyPositioned { scrollMeasured = true }
+                    .verticalScroll(scrollState),
+            ) { ApprovalContent(a) }
             ApprovalButtons(
                 approvalId = a.approvalId,
                 d = decision,
-                denying = denying,
+                actions = actions,
                 onDenying = { remote.editApprovalDeny(sid, a.approvalId, it) },
                 locked = dock.locked,
-                denySubmitDisabled = a.denySubmitDisabled,
-                truncated = a.bodyTruncated,
-                always = a.canAlwaysAllow,
                 alwaysLabel = uiText(a.alwaysLabel),
                 denyPlaceholder = uiText(a.denyReasonPlaceholder),
-                // ApprovalPage is the dedicated full-command inspection screen, so no preview-clamp gate applies here.
-                measured = true,
+                onScrollToBottom = { scope.launch { scrollState.animateScrollTo(scrollState.maxValue) } },
             )
         }
     }

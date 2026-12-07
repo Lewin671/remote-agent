@@ -45,7 +45,7 @@ import {
 import { ConnectionScreenRequestSchema, type ConnectionViewModel } from "../gen/remoteagent/core/v1/connection_view_pb";
 import {
   HomeAbandonAttentionActionSchema, HomeAnswerQuestionActionSchema,
-  HomeEditApprovalDenyActionSchema, HomeResolveApprovalActionSchema,
+  HomeResolveApprovalActionSchema,
   HomeRetryAttentionActionSchema, type HomeViewModel,
 } from "../gen/remoteagent/core/v1/home_view_pb";
 import {
@@ -98,7 +98,7 @@ import {
 } from "../gen/remoteagent/core/v1/security_view_pb";
 import {
   SessionAnswerPlanActionSchema, SessionAnswerQuestionActionSchema,
-  SessionEditApprovalDenyActionSchema, SessionImageViewerCloseActionSchema,
+  SessionApprovalUiActionSchema, SessionImageViewerCloseActionSchema,
   SessionImageViewerNavigateActionSchema, SessionImageViewerOpenActionSchema,
   SessionLoadEarlierActionSchema, SessionOpenActionSchema, SessionRenameActionSchema,
   SessionResolveApprovalActionSchema, SessionRetryCommandActionSchema,
@@ -448,7 +448,7 @@ export class CoreHost {
   homeResolveApproval = (sessionId: string, approvalId: string, allow: boolean, always: boolean, denyReason = "") =>
     this.dispatchNavigation({ case: "homeResolveApproval", value: create(HomeResolveApprovalActionSchema, { sessionId, approvalId, allow, always, denyReason }) });
   homeEditApprovalDeny = (sessionId: string, approvalId: string, denyingOpen: boolean) =>
-    this.dispatchNavigation({ case: "homeEditApprovalDeny", value: create(HomeEditApprovalDenyActionSchema, { sessionId, approvalId, denyingOpen }) });
+    this.dispatchSession({ case: "sessionApprovalUi", value: create(SessionApprovalUiActionSchema, { sessionId, approvalId, setDenyingOpen: true, denyingOpen, fromHome: true }) });
   homeAnswerQuestion = (sessionId: string, questionId: string, optionNum: number) =>
     this.dispatchNavigation({ case: "homeAnswerQuestion", value: create(HomeAnswerQuestionActionSchema, { sessionId, questionId, optionNum }) });
   homeRetryAttention = (sessionId: string, itemId: string) =>
@@ -753,7 +753,35 @@ export class CoreHost {
     if (sessionId) this.dispatchSession({ case: "sessionOpen", value: create(SessionOpenActionSchema, { sessionId, refreshModels, refreshSettings }) });
   }
   sessionEditApprovalDeny(sessionId: string, approvalId: string, denyingOpen: boolean): void {
-    this.dispatchSession({ case: "sessionEditApprovalDeny", value: create(SessionEditApprovalDenyActionSchema, { sessionId, approvalId, denyingOpen }) });
+    this.dispatchSession({ case: "sessionApprovalUi", value: create(SessionApprovalUiActionSchema, { sessionId, approvalId, setDenyingOpen: true, denyingOpen }) });
+  }
+  sessionReportApprovalLayout(
+    sessionId: string,
+    approvalId: string,
+    isHome: boolean,
+    isPage: boolean,
+    bodyVersion: string,
+    measured: boolean,
+    overflows: boolean,
+    atBottom: boolean,
+    expanded?: boolean,
+  ): void {
+    this.dispatchSession({
+      case: "sessionApprovalUi",
+      value: create(SessionApprovalUiActionSchema, {
+        sessionId,
+        approvalId,
+        setLayout: true,
+        fromHome: isHome,
+        isPage,
+        bodyVersion,
+        measured,
+        overflows,
+        atBottom,
+        setExpanded: expanded !== undefined,
+        expanded: expanded ?? false,
+      }),
+    });
   }
   sessionSetDockFold(sessionId: string, foldKey: string, folded: boolean): void {
     this.dispatchSession({ case: "sessionSetDockFold", value: create(SessionSetDockFoldActionSchema, { sessionId, foldKey, folded }) });

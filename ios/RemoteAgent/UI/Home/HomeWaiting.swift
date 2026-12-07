@@ -103,16 +103,50 @@ private struct HomeCardTitle: View {
 /// The most urgent approval as the dark card, rendered purely from Core's `PBCoreAttentionCardView`.
 struct HomeApprovalCard: View {
     let card: PBCoreAttentionCardView
-    @State private var full = HomeLaunch.value("-homeCard") == "full"
+    @Environment(AccountContext.self) private var context
     @State private var more = 0
     @State private var total = 0
+    @State private var lastReport = ""
 
     /// Whole lines of the command before 看完整命令.
     static let lines = 5
 
+    private func reportLayout(
+        bodyVersion: String,
+        measured: Bool,
+        overflows: Bool,
+        atBottom: Bool,
+        setExpanded: Bool = false,
+        expanded: Bool = false
+    ) {
+        guard !card.sessionID.isEmpty, !card.approvalID.isEmpty, !bodyVersion.isEmpty, bodyVersion != "skeleton" else { return }
+        let key = "\(card.approvalID)|\(bodyVersion)|\(measured)|\(overflows)|\(atBottom)|\(setExpanded)|\(expanded)"
+        guard key != lastReport else { return }
+        lastReport = key
+        let host = context.coreHost
+        let sid = card.sessionID
+        let aid = card.approvalID
+        Task {
+            await host.reportApprovalLayout(
+                sessionID: sid,
+                approvalID: aid,
+                isHome: true,
+                isPage: false,
+                bodyVersion: bodyVersion,
+                measured: measured,
+                overflows: overflows,
+                atBottom: atBottom,
+                setExpanded: setExpanded,
+                expanded: expanded
+            )
+        }
+    }
+
     var body: some View {
         let forceDeny = HomeLaunch.value("-homeCard") == "deny"
         let target = ApprovalTarget(card: card)
+        let actions = target.actions
+        let bodyVersion = actions.bodyVersion
         let commandBody = card.body.trimmingCharacters(in: .whitespacesAndNewlines)
         let desc = card.description_p.trimmingCharacters(in: .whitespacesAndNewlines)
         Group {
@@ -131,7 +165,7 @@ struct HomeApprovalCard: View {
                         .padding(.top, 12)
                 }
                 .padding(.horizontal, DS.Space.card)
-            } else if target.showCompactSubmitted {
+            } else if actions.showSubmitted {
                 ApprovalSubmitted(target: target, floating: false)
                     .padding(.horizontal, DS.Space.card)
             } else {
@@ -143,9 +177,9 @@ struct HomeApprovalCard: View {
                         placeText: card.`where`.rendered()
                     )
                     if !commandBody.isEmpty {
-                        command
+                        command(actions: actions, bodyVersion: bodyVersion)
                     }
-                    if !(target.denyingOpen || forceDeny) && !desc.isEmpty {
+                    if !(actions.showDenyForm || forceDeny) && !desc.isEmpty {
                         Text(desc)
                             .font(.subheadline)
                             .foregroundStyle(DS.ink2)
@@ -153,10 +187,18 @@ struct HomeApprovalCard: View {
                     }
                     ApprovalDecision(
                         target: target,
-                        cut: !commandBody.isEmpty && more > 0 && !full,
-                        onFull: { withAnimation(Motion.enter()) { full = true } },
-                        // Until the command is laid out it is not known to be whole: nothing is allowed before.
-                        measured: commandBody.isEmpty || total > 0,
+                        onFull: {
+                            withAnimation(Motion.enter()) {
+                                reportLayout(
+                                    bodyVersion: bodyVersion,
+                                    measured: true,
+                                    overflows: total > Self.lines,
+                                    atBottom: true,
+                                    setExpanded: true,
+                                    expanded: true
+                                )
+                            }
+                        },
                         forceDenying: forceDeny,
                         signals: ("home.allow", "home.deny")
                     )
@@ -165,19 +207,52 @@ struct HomeApprovalCard: View {
                 .padding(.horizontal, DS.Space.card)
             }
         }
+        .onChange(of: total, initial: true) { _, newTotal in
+            guard !commandBody.isEmpty, newTotal > 0 else { return }
+            let overflows = newTotal > Self.lines
+            let launchFull = HomeLaunch.value("-homeCard") == "full"
+            reportLayout(
+                bodyVersion: bodyVersion,
+                measured: true,
+                overflows: overflows,
+                atBottom: !overflows || launchFull,
+                setExpanded: launchFull,
+                expanded: launchFull
+            )
+        }
+        .onChange(of: bodyVersion) { _, _ in
+            lastReport = ""
+            total = 0
+            more = 0
+        }
+        .onDisappear {
+            lastReport = ""
+            reportLayout(bodyVersion: bodyVersion, measured: false, overflows: false, atBottom: false)
+        }
     }
 
-    @ViewBuilder private var command: some View {
-        let cut = more > 0 && !full
-        CommandBlock(card.body, lines: full ? nil : Self.lines, more: $more, total: $total)
+    @ViewBuilder private func command(actions: PBCoreApprovalActionsView, bodyVersion: String) -> some View {
+        CommandBlock(card.body, lines: actions.showCollapse ? nil : Self.lines, more: $more, total: $total)
+            .id("\(card.approvalID)|\(bodyVersion)")
             .padding(.top, 14)
             .accessibilityLabel(L10n.listStateIosCommandLabel(command: card.body))
-        if cut {
+        if actions.showExpand && more > 0 {
             Text(L10n.markdownIosHiddenLines(count: more)).font(.footnote).foregroundStyle(DS.ink2).padding(.top, 8)
-        } else if full && total > Self.lines {
+        } else if actions.showCollapse && total > Self.lines {
             HStack(spacing: 4) {
                 Text(L10n.markdownLineCount(count: total)).font(.footnote).foregroundStyle(DS.ink2)
-                LinkButton(L10n.markdownCollapse()) { withAnimation(Motion.enter()) { full = false } }.font(.footnote)
+                LinkButton(L10n.markdownCollapse()) {
+                    withAnimation(Motion.enter()) {
+                        reportLayout(
+                            bodyVersion: bodyVersion,
+                            measured: true,
+                            overflows: total > Self.lines,
+                            atBottom: false,
+                            setExpanded: true,
+                            expanded: false
+                        )
+                    }
+                }.font(.footnote)
             }
             .padding(.vertical, -8).padding(.top, 8)
         }

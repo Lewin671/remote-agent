@@ -347,20 +347,18 @@ message SessionDockView {
 }
 
 message SessionApprovalDockView {
-  reserved 6, 9, 10, 13, 14, 16;
-  reserved "is_skeleton", "always_kind", "always_target", "delivery_failed_note";
+  reserved 6, 8, 9, 10, 13, 14, 15, 16, 17, 18;
+  reserved "is_skeleton", "can_always_allow", "always_kind", "always_target", "delivery_failed_note", "denying_open", "hold_open_card", "deny_submit_disabled";
   string approval_id = 1;
   string tool_name = 2;
   string command_preview = 3;
   string body = 4;
   bool body_truncated = 5;
   string description = 7;
-  bool can_always_allow = 8;
   Text always_label = 11;
   Text deny_reason_placeholder = 12;
-  bool denying_open = 15;
-  bool hold_open_card = 17;
-  bool deny_submit_disabled = 18;
+  ApprovalActionsView dock_actions = 19;
+  ApprovalActionsView page_actions = 20;
 }
 
 message SessionQuestionOptionView {
@@ -1066,11 +1064,23 @@ message SessionRestoreComposerEffect {
   string request_id = 2;
 }
 
-// SessionEditApprovalDenyAction toggles whether the approval deny reason form is open.
-message SessionEditApprovalDenyAction {
+// SessionApprovalUiAction updates local UI state for an approval card:
+// toggling the deny reason form (set_denying_open=true) or reporting discrete
+// layout/scroll measurements and Home expand state (set_layout=true).
+message SessionApprovalUiAction {
   string session_id = 1;
   string approval_id = 2;
   bool denying_open = 3;
+  bool from_home = 4;
+  bool set_denying_open = 5;
+  bool set_layout = 6;
+  bool is_page = 7;
+  string body_version = 8;
+  bool measured = 9;
+  bool overflows = 10;
+  bool at_bottom = 11;
+  bool set_expanded = 12;
+  bool expanded = 13;
 }
 
 // SessionResolveApprovalAction resolves a pending approval on a session.

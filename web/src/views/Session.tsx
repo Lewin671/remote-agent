@@ -145,6 +145,11 @@ export function SessionPage({
     (approvalId: string, open: boolean) => host.sessionEditApprovalDeny(sessionId, approvalId, open),
     [host, sessionId],
   );
+  const onReportApprovalLayout = useCallback(
+    (approvalId: string, isPage: boolean, bodyVersion: string, measured: boolean, overflows: boolean, atBottom: boolean) =>
+      host.sessionReportApprovalLayout(sessionId, approvalId, false, isPage, bodyVersion, measured, overflows, atBottom),
+    [host, sessionId],
+  );
   const onSetDockFold = useCallback(
     (foldKey: string, folded: boolean) => host.sessionSetDockFold(sessionId, foldKey, folded),
     [host, sessionId],
@@ -265,6 +270,7 @@ export function SessionPage({
       sentCount={sent}
       onSend={handleSend}
       onEditApprovalDeny={onEditApprovalDeny}
+      onReportApprovalLayout={onReportApprovalLayout}
       onSetDockFold={onSetDockFold}
       onResolveApproval={onResolveApproval}
       onToggleQuestionOption={onToggleQuestionOption}

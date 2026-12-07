@@ -288,32 +288,6 @@ public  final class SessionApprovalDockView extends
 
   }
 
-  public static final int CAN_ALWAYS_ALLOW_FIELD_NUMBER = 8;
-  private boolean canAlwaysAllow_;
-  /**
-   * <code>bool can_always_allow = 8 [json_name = "canAlwaysAllow"];</code>
-   * @return The canAlwaysAllow.
-   */
-  @java.lang.Override
-  public boolean getCanAlwaysAllow() {
-    return canAlwaysAllow_;
-  }
-  /**
-   * <code>bool can_always_allow = 8 [json_name = "canAlwaysAllow"];</code>
-   * @param value The canAlwaysAllow to set.
-   */
-  private void setCanAlwaysAllow(boolean value) {
-    
-    canAlwaysAllow_ = value;
-  }
-  /**
-   * <code>bool can_always_allow = 8 [json_name = "canAlwaysAllow"];</code>
-   */
-  private void clearCanAlwaysAllow() {
-
-    canAlwaysAllow_ = false;
-  }
-
   public static final int ALWAYS_LABEL_FIELD_NUMBER = 11;
   private io.github.lewin671.remoteagent.core.proto.Text alwaysLabel_;
   /**
@@ -410,82 +384,100 @@ public  final class SessionApprovalDockView extends
     bitField0_ = (bitField0_ & ~0x00000002);
   }
 
-  public static final int DENYING_OPEN_FIELD_NUMBER = 15;
-  private boolean denyingOpen_;
+  public static final int DOCK_ACTIONS_FIELD_NUMBER = 19;
+  private io.github.lewin671.remoteagent.core.proto.ApprovalActionsView dockActions_;
   /**
-   * <code>bool denying_open = 15 [json_name = "denyingOpen"];</code>
-   * @return The denyingOpen.
+   * <code>.remoteagent.core.v1.ApprovalActionsView dock_actions = 19 [json_name = "dockActions"];</code>
    */
   @java.lang.Override
-  public boolean getDenyingOpen() {
-    return denyingOpen_;
+  public boolean hasDockActions() {
+    return ((bitField0_ & 0x00000004) != 0);
   }
   /**
-   * <code>bool denying_open = 15 [json_name = "denyingOpen"];</code>
-   * @param value The denyingOpen to set.
-   */
-  private void setDenyingOpen(boolean value) {
-    
-    denyingOpen_ = value;
-  }
-  /**
-   * <code>bool denying_open = 15 [json_name = "denyingOpen"];</code>
-   */
-  private void clearDenyingOpen() {
-
-    denyingOpen_ = false;
-  }
-
-  public static final int HOLD_OPEN_CARD_FIELD_NUMBER = 17;
-  private boolean holdOpenCard_;
-  /**
-   * <code>bool hold_open_card = 17 [json_name = "holdOpenCard"];</code>
-   * @return The holdOpenCard.
+   * <code>.remoteagent.core.v1.ApprovalActionsView dock_actions = 19 [json_name = "dockActions"];</code>
    */
   @java.lang.Override
-  public boolean getHoldOpenCard() {
-    return holdOpenCard_;
+  public io.github.lewin671.remoteagent.core.proto.ApprovalActionsView getDockActions() {
+    return dockActions_ == null ? io.github.lewin671.remoteagent.core.proto.ApprovalActionsView.getDefaultInstance() : dockActions_;
   }
   /**
-   * <code>bool hold_open_card = 17 [json_name = "holdOpenCard"];</code>
-   * @param value The holdOpenCard to set.
+   * <code>.remoteagent.core.v1.ApprovalActionsView dock_actions = 19 [json_name = "dockActions"];</code>
    */
-  private void setHoldOpenCard(boolean value) {
-    
-    holdOpenCard_ = value;
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setDockActions(io.github.lewin671.remoteagent.core.proto.ApprovalActionsView value) {
+    value.getClass();  // minimal bytecode null check
+    dockActions_ = value;
+    bitField0_ |= 0x00000004;
   }
   /**
-   * <code>bool hold_open_card = 17 [json_name = "holdOpenCard"];</code>
+   * <code>.remoteagent.core.v1.ApprovalActionsView dock_actions = 19 [json_name = "dockActions"];</code>
    */
-  private void clearHoldOpenCard() {
-
-    holdOpenCard_ = false;
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeDockActions(io.github.lewin671.remoteagent.core.proto.ApprovalActionsView value) {
+    value.getClass();  // minimal bytecode null check
+    if (dockActions_ != null &&
+        dockActions_ != io.github.lewin671.remoteagent.core.proto.ApprovalActionsView.getDefaultInstance()) {
+      dockActions_ =
+        io.github.lewin671.remoteagent.core.proto.ApprovalActionsView.newBuilder(dockActions_).mergeFrom(value).buildPartial();
+    } else {
+      dockActions_ = value;
+    }
+    bitField0_ |= 0x00000004;
+  }
+  /**
+   * <code>.remoteagent.core.v1.ApprovalActionsView dock_actions = 19 [json_name = "dockActions"];</code>
+   */
+  private void clearDockActions() {
+    dockActions_ = null;
+    bitField0_ = (bitField0_ & ~0x00000004);
   }
 
-  public static final int DENY_SUBMIT_DISABLED_FIELD_NUMBER = 18;
-  private boolean denySubmitDisabled_;
+  public static final int PAGE_ACTIONS_FIELD_NUMBER = 20;
+  private io.github.lewin671.remoteagent.core.proto.ApprovalActionsView pageActions_;
   /**
-   * <code>bool deny_submit_disabled = 18 [json_name = "denySubmitDisabled"];</code>
-   * @return The denySubmitDisabled.
+   * <code>.remoteagent.core.v1.ApprovalActionsView page_actions = 20 [json_name = "pageActions"];</code>
    */
   @java.lang.Override
-  public boolean getDenySubmitDisabled() {
-    return denySubmitDisabled_;
+  public boolean hasPageActions() {
+    return ((bitField0_ & 0x00000008) != 0);
   }
   /**
-   * <code>bool deny_submit_disabled = 18 [json_name = "denySubmitDisabled"];</code>
-   * @param value The denySubmitDisabled to set.
+   * <code>.remoteagent.core.v1.ApprovalActionsView page_actions = 20 [json_name = "pageActions"];</code>
    */
-  private void setDenySubmitDisabled(boolean value) {
-    
-    denySubmitDisabled_ = value;
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.ApprovalActionsView getPageActions() {
+    return pageActions_ == null ? io.github.lewin671.remoteagent.core.proto.ApprovalActionsView.getDefaultInstance() : pageActions_;
   }
   /**
-   * <code>bool deny_submit_disabled = 18 [json_name = "denySubmitDisabled"];</code>
+   * <code>.remoteagent.core.v1.ApprovalActionsView page_actions = 20 [json_name = "pageActions"];</code>
    */
-  private void clearDenySubmitDisabled() {
-
-    denySubmitDisabled_ = false;
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setPageActions(io.github.lewin671.remoteagent.core.proto.ApprovalActionsView value) {
+    value.getClass();  // minimal bytecode null check
+    pageActions_ = value;
+    bitField0_ |= 0x00000008;
+  }
+  /**
+   * <code>.remoteagent.core.v1.ApprovalActionsView page_actions = 20 [json_name = "pageActions"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergePageActions(io.github.lewin671.remoteagent.core.proto.ApprovalActionsView value) {
+    value.getClass();  // minimal bytecode null check
+    if (pageActions_ != null &&
+        pageActions_ != io.github.lewin671.remoteagent.core.proto.ApprovalActionsView.getDefaultInstance()) {
+      pageActions_ =
+        io.github.lewin671.remoteagent.core.proto.ApprovalActionsView.newBuilder(pageActions_).mergeFrom(value).buildPartial();
+    } else {
+      pageActions_ = value;
+    }
+    bitField0_ |= 0x00000008;
+  }
+  /**
+   * <code>.remoteagent.core.v1.ApprovalActionsView page_actions = 20 [json_name = "pageActions"];</code>
+   */
+  private void clearPageActions() {
+    pageActions_ = null;
+    bitField0_ = (bitField0_ & ~0x00000008);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SessionApprovalDockView parseFrom(
@@ -859,34 +851,6 @@ public  final class SessionApprovalDockView extends
     }
 
     /**
-     * <code>bool can_always_allow = 8 [json_name = "canAlwaysAllow"];</code>
-     * @return The canAlwaysAllow.
-     */
-    @java.lang.Override
-    public boolean getCanAlwaysAllow() {
-      return instance.getCanAlwaysAllow();
-    }
-    /**
-     * <code>bool can_always_allow = 8 [json_name = "canAlwaysAllow"];</code>
-     * @param value The canAlwaysAllow to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCanAlwaysAllow(boolean value) {
-      copyOnWrite();
-      instance.setCanAlwaysAllow(value);
-      return this;
-    }
-    /**
-     * <code>bool can_always_allow = 8 [json_name = "canAlwaysAllow"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCanAlwaysAllow() {
-      copyOnWrite();
-      instance.clearCanAlwaysAllow();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.Text always_label = 11 [json_name = "alwaysLabel"];</code>
      */
     @java.lang.Override
@@ -981,86 +945,96 @@ public  final class SessionApprovalDockView extends
     }
 
     /**
-     * <code>bool denying_open = 15 [json_name = "denyingOpen"];</code>
-     * @return The denyingOpen.
+     * <code>.remoteagent.core.v1.ApprovalActionsView dock_actions = 19 [json_name = "dockActions"];</code>
      */
     @java.lang.Override
-    public boolean getDenyingOpen() {
-      return instance.getDenyingOpen();
+    public boolean hasDockActions() {
+      return instance.hasDockActions();
     }
     /**
-     * <code>bool denying_open = 15 [json_name = "denyingOpen"];</code>
-     * @param value The denyingOpen to set.
-     * @return This builder for chaining.
+     * <code>.remoteagent.core.v1.ApprovalActionsView dock_actions = 19 [json_name = "dockActions"];</code>
      */
-    public Builder setDenyingOpen(boolean value) {
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.ApprovalActionsView getDockActions() {
+      return instance.getDockActions();
+    }
+    /**
+     * <code>.remoteagent.core.v1.ApprovalActionsView dock_actions = 19 [json_name = "dockActions"];</code>
+     */
+    public Builder setDockActions(io.github.lewin671.remoteagent.core.proto.ApprovalActionsView value) {
       copyOnWrite();
-      instance.setDenyingOpen(value);
+      instance.setDockActions(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.ApprovalActionsView dock_actions = 19 [json_name = "dockActions"];</code>
+     */
+    public Builder setDockActions(
+        io.github.lewin671.remoteagent.core.proto.ApprovalActionsView.Builder builderForValue) {
+      copyOnWrite();
+      instance.setDockActions(builderForValue.build());
       return this;
     }
     /**
-     * <code>bool denying_open = 15 [json_name = "denyingOpen"];</code>
-     * @return This builder for chaining.
+     * <code>.remoteagent.core.v1.ApprovalActionsView dock_actions = 19 [json_name = "dockActions"];</code>
      */
-    public Builder clearDenyingOpen() {
+    public Builder mergeDockActions(io.github.lewin671.remoteagent.core.proto.ApprovalActionsView value) {
       copyOnWrite();
-      instance.clearDenyingOpen();
+      instance.mergeDockActions(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.ApprovalActionsView dock_actions = 19 [json_name = "dockActions"];</code>
+     */
+    public Builder clearDockActions() {  copyOnWrite();
+      instance.clearDockActions();
       return this;
     }
 
     /**
-     * <code>bool hold_open_card = 17 [json_name = "holdOpenCard"];</code>
-     * @return The holdOpenCard.
+     * <code>.remoteagent.core.v1.ApprovalActionsView page_actions = 20 [json_name = "pageActions"];</code>
      */
     @java.lang.Override
-    public boolean getHoldOpenCard() {
-      return instance.getHoldOpenCard();
+    public boolean hasPageActions() {
+      return instance.hasPageActions();
     }
     /**
-     * <code>bool hold_open_card = 17 [json_name = "holdOpenCard"];</code>
-     * @param value The holdOpenCard to set.
-     * @return This builder for chaining.
-     */
-    public Builder setHoldOpenCard(boolean value) {
-      copyOnWrite();
-      instance.setHoldOpenCard(value);
-      return this;
-    }
-    /**
-     * <code>bool hold_open_card = 17 [json_name = "holdOpenCard"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearHoldOpenCard() {
-      copyOnWrite();
-      instance.clearHoldOpenCard();
-      return this;
-    }
-
-    /**
-     * <code>bool deny_submit_disabled = 18 [json_name = "denySubmitDisabled"];</code>
-     * @return The denySubmitDisabled.
+     * <code>.remoteagent.core.v1.ApprovalActionsView page_actions = 20 [json_name = "pageActions"];</code>
      */
     @java.lang.Override
-    public boolean getDenySubmitDisabled() {
-      return instance.getDenySubmitDisabled();
+    public io.github.lewin671.remoteagent.core.proto.ApprovalActionsView getPageActions() {
+      return instance.getPageActions();
     }
     /**
-     * <code>bool deny_submit_disabled = 18 [json_name = "denySubmitDisabled"];</code>
-     * @param value The denySubmitDisabled to set.
-     * @return This builder for chaining.
+     * <code>.remoteagent.core.v1.ApprovalActionsView page_actions = 20 [json_name = "pageActions"];</code>
      */
-    public Builder setDenySubmitDisabled(boolean value) {
+    public Builder setPageActions(io.github.lewin671.remoteagent.core.proto.ApprovalActionsView value) {
       copyOnWrite();
-      instance.setDenySubmitDisabled(value);
+      instance.setPageActions(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.ApprovalActionsView page_actions = 20 [json_name = "pageActions"];</code>
+     */
+    public Builder setPageActions(
+        io.github.lewin671.remoteagent.core.proto.ApprovalActionsView.Builder builderForValue) {
+      copyOnWrite();
+      instance.setPageActions(builderForValue.build());
       return this;
     }
     /**
-     * <code>bool deny_submit_disabled = 18 [json_name = "denySubmitDisabled"];</code>
-     * @return This builder for chaining.
+     * <code>.remoteagent.core.v1.ApprovalActionsView page_actions = 20 [json_name = "pageActions"];</code>
      */
-    public Builder clearDenySubmitDisabled() {
+    public Builder mergePageActions(io.github.lewin671.remoteagent.core.proto.ApprovalActionsView value) {
       copyOnWrite();
-      instance.clearDenySubmitDisabled();
+      instance.mergePageActions(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.ApprovalActionsView page_actions = 20 [json_name = "pageActions"];</code>
+     */
+    public Builder clearPageActions() {  copyOnWrite();
+      instance.clearPageActions();
       return this;
     }
 
@@ -1087,17 +1061,15 @@ public  final class SessionApprovalDockView extends
             "body_",
             "bodyTruncated_",
             "description_",
-            "canAlwaysAllow_",
             "alwaysLabel_",
             "denyReasonPlaceholder_",
-            "denyingOpen_",
-            "holdOpenCard_",
-            "denySubmitDisabled_",
+            "dockActions_",
+            "pageActions_",
           };
           java.lang.String info =
-              "\u0000\f\u0000\u0001\u0001\u0012\f\u0000\u0000\u0000\u0001\u0208\u0002\u0208\u0003" +
-              "\u0208\u0004\u0208\u0005\u0007\u0007\u0208\b\u0007\u000b\u1009\u0000\f\u1009\u0001" +
-              "\u000f\u0007\u0011\u0007\u0012\u0007";
+              "\u0000\n\u0000\u0001\u0001\u0014\n\u0000\u0000\u0000\u0001\u0208\u0002\u0208\u0003" +
+              "\u0208\u0004\u0208\u0005\u0007\u0007\u0208\u000b\u1009\u0000\f\u1009\u0001\u0013" +
+              "\u1009\u0002\u0014\u1009\u0003";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

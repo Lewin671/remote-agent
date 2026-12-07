@@ -771,8 +771,8 @@ func TestSessionDockRulesAndOutcomeProjection(t *testing.T) {
 						t.Fatalf("decision arg = %+v, want key %q", res.GetArgs(), tc.wantDecKey)
 					}
 				}
-				if dock.GetLocked() != tc.wantLocked || dock.GetApproval().GetDenySubmitDisabled() != tc.wantDenyDis {
-					t.Fatalf("locked=%v denyDis=%v, want %v %v", dock.GetLocked(), dock.GetApproval().GetDenySubmitDisabled(), tc.wantLocked, tc.wantDenyDis)
+				if dock.GetLocked() != tc.wantLocked || !dock.GetApproval().GetDockActions().GetDenySubmitEnabled() != tc.wantDenyDis {
+					t.Fatalf("locked=%v denyDis=%v, want %v %v", dock.GetLocked(), !dock.GetApproval().GetDockActions().GetDenySubmitEnabled(), tc.wantLocked, tc.wantDenyDis)
 				}
 			})
 		}
@@ -786,7 +786,7 @@ func TestSessionDockRulesAndOutcomeProjection(t *testing.T) {
 			}},
 		}, v1.Agent_AGENT_CODEX)
 		dock := BuildSessionView(in, st, &corev1.SessionScreenRequest{SessionId: "s1"}, NewSessionUIState()).GetDock()
-		if !dock.GetLocked() || !dock.GetApproval().GetDenySubmitDisabled() {
+		if !dock.GetLocked() || dock.GetApproval().GetDockActions().GetDenySubmitEnabled() {
 			t.Fatalf("deadline reached must lock dock and deny submit: %+v", dock)
 		}
 		in.Conn = lists.ConnOffline

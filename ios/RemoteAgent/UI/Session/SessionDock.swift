@@ -69,83 +69,6 @@ struct DockScrollState: Equatable, Sendable {
     }
 }
 
-/// Gate decision for whether a docked approval must scroll to the bottom before allowing.
-func approvalDockScrollGate(
-    denying: Bool,
-    truncated: Bool,
-    scroll: DockScrollState,
-    seenBottom: Bool
-) -> (measured: Bool, scrollToBottomNeeded: Bool) {
-    if seenBottom {
-        return (true, false)
-    }
-    if !scroll.measured {
-        return (false, false)
-    }
-    let needed = !denying && !truncated && scroll.needsScroll
-    return (true, needed)
-}
-
-/// Single-owner scroll-gate state machine for `ApprovalDock`.
-struct ApprovalDockScrollTracker: Equatable, Sendable {
-    private(set) var activeKey = ""
-    private(set) var scrollState = DockScrollState()
-    private(set) var seenBottomIDs: Set<String> = []
-
-    static func resetKey(approvalID: String, isSkeleton: Bool) -> String {
-        "\(approvalID)|\(isSkeleton ? "skeleton" : "live")"
-    }
-
-    mutating func sync(approvalID: String, isSkeleton: Bool, isOpen: Bool) {
-        let key = Self.resetKey(approvalID: approvalID, isSkeleton: isSkeleton)
-        if key != activeKey {
-            activeKey = key
-            scrollState = DockScrollState()
-        } else if !isOpen && scrollState.measured {
-            scrollState = DockScrollState()
-        }
-    }
-
-    mutating func record(_ state: DockScrollState, approvalID: String, isSkeleton: Bool, isOpen: Bool = true) {
-        let key = Self.resetKey(approvalID: approvalID, isSkeleton: isSkeleton)
-        if key != activeKey {
-            activeKey = key
-        }
-        guard isOpen, !isSkeleton else {
-            scrollState = DockScrollState()
-            return
-        }
-        if state != scrollState {
-            scrollState = state
-        }
-        if state.isAtBottom, !approvalID.isEmpty {
-            seenBottomIDs.insert(approvalID)
-        }
-    }
-
-    func gate(
-        approvalID: String,
-        isSkeleton: Bool,
-        isOpen: Bool = true,
-        denying: Bool,
-        truncated: Bool
-    ) -> (measured: Bool, scrollToBottomNeeded: Bool) {
-        if isSkeleton || !isOpen {
-            return (false, false)
-        }
-        let seenBottom = !approvalID.isEmpty && seenBottomIDs.contains(approvalID)
-        let currentScroll = (Self.resetKey(approvalID: approvalID, isSkeleton: false) == activeKey)
-            ? scrollState
-            : DockScrollState()
-        return approvalDockScrollGate(
-            denying: denying,
-            truncated: truncated,
-            scroll: currentScroll,
-            seenBottom: seenBottom
-        )
-    }
-}
-
 private let pendingDockScrollSpaceID = "pendingDockScroll"
 private let pendingDockBottomAnchorID = "pendingDockBottom"
 
@@ -476,30 +399,38 @@ struct ApprovalDock: View {
     @Binding var open: Bool
     var startReason = false
     let onOpen: () -> Void
-    #if DEBUG
-    var onGateChangeForTest: ((Bool, Bool) -> Void)? = nil
-    #endif
     @Environment(AccountContext.self) private var context
-    @State private var scrollTracker = ApprovalDockScrollTracker()
     @State private var scrollToBottomToken = 0
+    @State private var lastReport = ""
 
-    private struct GateSnapshot: Equatable {
-        let measured: Bool
-        let scrollToBottomNeeded: Bool
+    private func reportLayout(approvalID: String, bodyVersion: String, measured: Bool, overflows: Bool, atBottom: Bool) {
+        guard !approvalID.isEmpty, !bodyVersion.isEmpty, bodyVersion != "skeleton" else { return }
+        let key = "\(approvalID)|\(bodyVersion)|\(measured)|\(overflows)|\(atBottom)"
+        guard key != lastReport else { return }
+        lastReport = key
+        let host = context.coreHost
+        let sid = sessionID
+        Task {
+            await host.reportApprovalLayout(
+                sessionID: sid,
+                approvalID: approvalID,
+                isHome: false,
+                isPage: false,
+                bodyVersion: bodyVersion,
+                measured: measured,
+                overflows: overflows,
+                atBottom: atBottom
+            )
+        }
     }
 
     var body: some View {
         let approval = dock.approval
         let target = ApprovalTarget(sessionId: sessionID, dock: dock)
-        let compact = target.showCompactSubmitted
-        let resetKey = ApprovalDockScrollTracker.resetKey(approvalID: approval.approvalID, isSkeleton: dock.isSkeleton)
-        let gate = scrollTracker.gate(
-            approvalID: approval.approvalID,
-            isSkeleton: dock.isSkeleton,
-            isOpen: open,
-            denying: target.denyingOpen,
-            truncated: target.truncated
-        )
+        let actions = target.actions
+        let compact = actions.showSubmitted
+        let bodyVersion = actions.bodyVersion
+        let resetKey = "\(approval.approvalID)|\(bodyVersion)"
         Group {
             if compact {
                 ApprovalSubmitted(target: target)
@@ -518,17 +449,22 @@ struct ApprovalDock: View {
                     onOpen: onOpen,
                     scrollResetID: resetKey,
                     scrollToBottomToken: scrollToBottomToken,
-                    onScrollStateChange: (dock.isSkeleton || !open) ? nil : { state in
-                        scrollTracker.record(state, approvalID: approval.approvalID, isSkeleton: dock.isSkeleton, isOpen: open)
+                    onScrollStateChange: (dock.isSkeleton || !open || bodyVersion.isEmpty || bodyVersion == "skeleton") ? nil : { state in
+                        guard state.measured else { return }
+                        reportLayout(
+                            approvalID: approval.approvalID,
+                            bodyVersion: bodyVersion,
+                            measured: true,
+                            overflows: state.needsScroll,
+                            atBottom: state.isAtBottom
+                        )
                     }
                 ) {
-                    ApprovalContent(approval: approval, isSkeleton: dock.isSkeleton, denying: target.denyingOpen)
+                    ApprovalContent(approval: approval, isSkeleton: dock.isSkeleton, denying: actions.showDenyForm)
                 } actions: {
                     if !dock.isSkeleton {
                         ApprovalDecision(
                             target: target,
-                            measured: gate.measured,
-                            scrollToBottomNeeded: gate.scrollToBottomNeeded,
                             onScrollToBottom: { scrollToBottomToken += 1 }
                         )
                     }
@@ -538,18 +474,20 @@ struct ApprovalDock: View {
         }
         .animation(Motion.enter(), value: compact)
         .onChange(of: resetKey) { _, _ in
-            scrollTracker.sync(approvalID: approval.approvalID, isSkeleton: dock.isSkeleton, isOpen: open)
+            lastReport = ""
         }
         .onChange(of: open) { _, isOpen in
-            scrollTracker.sync(approvalID: approval.approvalID, isSkeleton: dock.isSkeleton, isOpen: isOpen)
+            if !isOpen {
+                lastReport = ""
+                reportLayout(approvalID: approval.approvalID, bodyVersion: bodyVersion, measured: false, overflows: false, atBottom: false)
+            }
         }
-        #if DEBUG
-        .onChange(of: GateSnapshot(measured: gate.measured, scrollToBottomNeeded: gate.scrollToBottomNeeded), initial: true) { _, snap in
-            onGateChangeForTest?(snap.measured, snap.scrollToBottomNeeded)
+        .onDisappear {
+            lastReport = ""
+            reportLayout(approvalID: approval.approvalID, bodyVersion: bodyVersion, measured: false, overflows: false, atBottom: false)
         }
-        #endif
         .onAppear {
-            if startReason && !approval.denyingOpen {
+            if startReason && !actions.showDenyForm {
                 Task {
                     await context.coreHost.editApprovalDeny(sessionID: sessionID, approvalID: approval.approvalID, denyingOpen: true)
                 }

@@ -293,17 +293,19 @@ class V63UiInteractionsTest {
         ui.setContent {
             RaTheme(ThemeMode.LIGHT) {
                 DarkCard {
+                    val actions = io.github.lewin671.remoteagent.core.proto.ApprovalActionsView.newBuilder()
+                        .setShowDenyForm(denying)
+                        .setNeedScrollToView(!denying && scrollNeeded)
+                        .setAllowEnabled(!denying && !scrollNeeded)
+                        .setDenySubmitEnabled(!(replyState.value.running))
+                        .build()
                     ApprovalButtons(
                         approvalId = "a-test",
                         d = replyState.value,
-                        denying = denying,
+                        actions = actions,
                         onDenying = { denying = it },
                         locked = false,
-                        truncated = false,
-                        always = false,
                         alwaysLabel = "总是允许",
-                        measured = true,
-                        scrollToBottomNeeded = scrollNeeded,
                         onScrollToBottom = { scrolledToBottom++ },
                     )
                 }
@@ -467,7 +469,7 @@ class V63UiInteractionsTest {
     }
 
     @Test
-    fun approvalDockShowsAllLinesOfShortMultilineCommandAndGatesOverflow() {
+    fun approvalDockShowsAllLinesOfShortMultilineCommandAndRendersCoreActions() {
         val sixShortLines = "echo line1\necho line2\necho line3\necho line4\necho line5\nrm -rf /tmp/danger"
         assertTrue(sixShortLines.length <= 240)
         val vm = SessionViewModel.newBuilder()
@@ -482,10 +484,15 @@ class V63UiInteractionsTest {
                     .setApproval(
                         SessionApprovalDockView.newBuilder()
                             .setApprovalId("a-short-multi")
-                            .setToolName("Bash")
-                            .setCommandPreview("echo line1")
                             .setBody(sixShortLines)
-                            .setDenyReasonPlaceholder(coreLit("原因")),
+                            .setDenyReasonPlaceholder(coreLit("原因"))
+                            .setDockActions(
+                                io.github.lewin671.remoteagent.core.proto.ApprovalActionsView.newBuilder()
+                                    .setBodyVersion("v1")
+                                    .setNeedScrollToView(true)
+                                    .setShowExpand(true)
+                                    .setAllowEnabled(false),
+                            ),
                     ),
             )
             .build()
@@ -506,7 +513,7 @@ class V63UiInteractionsTest {
             assertTrue("expected text layout result", layouts.isNotEmpty())
             assertFalse("6th line must not be truncated by CARD_LINES", layouts.first().hasVisualOverflow)
             assertTrue("all 6 lines must be laid out", layouts.first().lineCount >= 6)
-            // Overflowing dock must engage scroll-to-bottom gate and offer 展开 even when body <= 240 chars.
+            // Dock renders Core's scroll-to-view gate and 展开 link directly.
             ui.onNodeWithText("往下看完整命令").assertIsDisplayed()
             ui.onNodeWithText("展开全文").assertIsDisplayed().performClick()
             assertEquals("a-short-multi", fullOpened)
@@ -516,7 +523,7 @@ class V63UiInteractionsTest {
     }
 
     @Test
-    fun approvalDockAllowsShortCommandWithoutScrollGate() {
+    fun approvalDockAllowsShortCommandFromCoreActions() {
         val vm = SessionViewModel.newBuilder()
             .setSessionId("s-short-ok")
             .setDock(
@@ -529,12 +536,15 @@ class V63UiInteractionsTest {
                     .setApproval(
                         SessionApprovalDockView.newBuilder()
                             .setApprovalId("a-short-ok")
-                            .setToolName("Bash")
-                            .setCommandPreview("echo ok")
                             .setBody("echo ok")
-                            .setCanAlwaysAllow(true)
                             .setAlwaysLabel(coreLit("总是允许"))
-                            .setDenyReasonPlaceholder(coreLit("原因")),
+                            .setDenyReasonPlaceholder(coreLit("原因"))
+                            .setDockActions(
+                                io.github.lewin671.remoteagent.core.proto.ApprovalActionsView.newBuilder()
+                                    .setBodyVersion("v1")
+                                    .setAllowEnabled(true)
+                                    .setShowAlwaysAllow(true),
+                            ),
                     ),
             )
             .build()
@@ -548,105 +558,10 @@ class V63UiInteractionsTest {
                 }
             }
             ui.waitForIdle()
-            ui.onNodeWithText("允许").assertIsDisplayed()
+            ui.onNodeWithText("允许").assertIsDisplayed().assertIsEnabled()
             ui.onNodeWithText("总是允许").assertIsDisplayed()
             ui.onAllNodesWithText("往下看完整命令").assertCountEquals(0)
             ui.onAllNodesWithText("展开全文").assertCountEquals(0)
-        } finally {
-            remote.close()
-        }
-    }
-
-    @Test
-    fun approvalButtonsBlockAllowAndAlwaysUntilMeasured() {
-        var measured by mutableStateOf(false)
-        var allowClicked = 0
-        val reply = ApprovalReply(cmdState = null, send = { allow, _, _ -> if (allow) allowClicked++ })
-        ui.setContent {
-            RaTheme(ThemeMode.LIGHT) {
-                DarkCard {
-                    ApprovalButtons(
-                        approvalId = "a-unmeasured",
-                        d = reply,
-                        denying = false,
-                        onDenying = {},
-                        locked = false,
-                        truncated = false,
-                        always = true,
-                        alwaysLabel = "总是允许",
-                        measured = measured,
-                    )
-                }
-            }
-        }
-        ui.onNodeWithText("允许").assertIsDisplayed().assertIsNotEnabled()
-        ui.onAllNodesWithText("总是允许").assertCountEquals(0)
-        assertEquals(0, allowClicked)
-
-        ui.runOnUiThread { measured = true }
-        ui.waitForIdle()
-        ui.onNodeWithText("允许").assertIsEnabled().performClick()
-        ui.onNodeWithText("总是允许").assertIsDisplayed()
-        assertEquals(1, allowClicked)
-    }
-
-    @Test
-    fun approvalDockReengagesScrollGateWhenOverflowAppearsAfterShortFit() {
-        fun dockVm(body: String) = SessionViewModel.newBuilder()
-            .setSessionId("s-grow")
-            .setDock(
-                SessionDockView.newBuilder()
-                    .setHasItem(true)
-                    .setKind(SessionDockKind.SESSION_DOCK_KIND_APPROVAL)
-                    .setItemId("a-grow")
-                    .setFoldKey("s-grow|approval|a-grow")
-                    .setTitle(coreLit("审批"))
-                    .setApproval(
-                        SessionApprovalDockView.newBuilder()
-                            .setApprovalId("a-grow")
-                            .setToolName("Bash")
-                            .setCommandPreview("echo grow")
-                            .setBody(body)
-                            .setCanAlwaysAllow(true)
-                            .setAlwaysLabel(coreLit("总是允许"))
-                            .setDenyReasonPlaceholder(coreLit("原因")),
-                    ),
-            )
-            .build()
-
-        var body by mutableStateOf("line 1\nline 2\nline 3\nline 4\nline 5\nline 6")
-        var dockMax by mutableStateOf(360.dp)
-        val remote = Remote(Account("http://127.0.0.1:1", "test"), Api.defaultHttp())
-        try {
-            ui.setContent {
-                RaTheme(ThemeMode.LIGHT) {
-                    CompositionLocalProvider(LocalRemote provides remote, LocalDockMax provides dockMax) {
-                        ApprovalDock(sid = "s-grow", vm = dockVm(body), onFull = {})
-                    }
-                }
-            }
-            ui.waitForIdle()
-            // 1) Fits completely initially (maxValue == 0) -> Allow & AlwaysAllow enabled.
-            ui.onNodeWithText("允许").assertIsDisplayed().assertIsEnabled()
-            ui.onNodeWithText("总是允许").assertIsDisplayed()
-
-            // 2) Viewport shrinks (rotation/keyboard) so maxValue grows from 0 to >0 -> scroll gate engages.
-            ui.runOnUiThread { dockMax = 90.dp }
-            ui.waitForIdle()
-            ui.onNodeWithText("往下看完整命令").assertIsDisplayed()
-            ui.onAllNodesWithText("总是允许").assertCountEquals(0)
-
-            // 3) Scrolling to bottom via the button unlocks Allow again.
-            ui.onNodeWithText("往下看完整命令").performClick()
-            ui.waitForIdle()
-            ui.onNodeWithText("允许").assertIsDisplayed().assertIsEnabled()
-            ui.onNodeWithText("总是允许").assertIsDisplayed()
-
-            // 4) Body grows with the same approvalId -> gate resets and re-engages until scrolled again.
-            ui.runOnUiThread { body = (1..20).joinToString("\n") { "echo line-$it" } }
-            ui.waitForIdle()
-            ui.onNodeWithText("往下看完整命令").assertIsDisplayed()
-            ui.onAllNodesWithText("总是允许").assertCountEquals(0)
         } finally {
             remote.close()
         }

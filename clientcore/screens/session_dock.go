@@ -107,6 +107,12 @@ func buildSessionDock(
 		if a != nil {
 			body, truncated, skeleton = lists.ShortenPaths(lists.ApprovalBody(a), cwd, home), lists.ApprovalTruncated(a), lists.IsApprovalSkeleton(a)
 		}
+		if body == "" {
+			body = cmdPreview
+			if body == "" {
+				body = toolName
+			}
+		}
 		out.IsSkeleton = skeleton
 		baseLocked := !canSend || skeleton || deadlineExpired
 		out.Locked = baseLocked || commandLocked(out.Command)
@@ -121,6 +127,19 @@ func buildSessionDock(
 		denyingOpen := ui != nil && ui.ApprovalDenyOpen[pa.ApprovalId]
 		holdOpenCard := denyingOpen && rec != nil && rec.DenySubmit &&
 			(rec.Busy || rec.Status == corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_FAILED || rec.Status == corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_UNKNOWN)
+		ver := ApprovalBodyVersion(body, desc, skeleton)
+		var gate *ApprovalGateState
+		if ui != nil {
+			gate = ui.ApprovalGate[pa.ApprovalId+"\x00"+ver]
+		}
+		dockActions := buildApprovalActionsView(
+			approvalSurfaceDock, ver, body, skeleton, truncated,
+			baseLocked, out.Locked, alwaysLabel != nil, denyingOpen, holdOpenCard, out.Command, gate,
+		)
+		pageActions := buildApprovalActionsView(
+			approvalSurfacePage, ver, body, skeleton, truncated,
+			baseLocked, out.Locked, alwaysLabel != nil, denyingOpen, holdOpenCard, out.Command, gate,
+		)
 		out.Detail = &corev1.SessionDockView_Approval{
 			Approval: &corev1.SessionApprovalDockView{
 				ApprovalId:            pa.ApprovalId,
@@ -129,12 +148,10 @@ func buildSessionDock(
 				Body:                  body,
 				BodyTruncated:         truncated,
 				Description:           desc,
-				CanAlwaysAllow:        alwaysLabel != nil,
 				AlwaysLabel:           alwaysLabel,
 				DenyReasonPlaceholder: text.Msg(text.KeyApprovalReasonPlaceholder),
-				DenyingOpen:           denyingOpen,
-				HoldOpenCard:          holdOpenCard,
-				DenySubmitDisabled:    denySubmitDisabled(baseLocked, out.Command),
+				DockActions:           dockActions,
+				PageActions:           pageActions,
 			},
 		}
 		applyDockFold(out, st, ui, sid)
@@ -541,6 +558,76 @@ func planChoiceText(rec *SessionCommandRecord) *corev1.Text {
 		ch = rec.Command.GetAnswerPlan().GetChoice()
 	}
 	return firstText(PlanChoiceLabel(ch), text.Plain(""))
+}
+
+type approvalSurfaceKind uint8
+
+const (
+	approvalSurfaceDock approvalSurfaceKind = iota
+	approvalSurfacePage
+	approvalSurfaceHome
+)
+
+// ApprovalBodyVersion returns the content version token for an approval's body and description.
+func ApprovalBodyVersion(body, description string, skeleton bool) string {
+	if skeleton {
+		return "skeleton"
+	}
+	return fnv64aHex(body + "\x00" + description)
+}
+
+func buildApprovalActionsView(
+	surface approvalSurfaceKind,
+	bodyVersion, body string,
+	isSkeleton, truncated, baseLocked, locked, canAlwaysAllow, denyingOpen, holdOpenCard bool,
+	cmd *corev1.SessionCommandState,
+	gate *ApprovalGateState,
+) *corev1.ApprovalActionsView {
+	submitted := cmd != nil && (cmd.Busy || cmd.Failed)
+	isHome := surface == approvalSurfaceHome
+
+	var surf ApprovalSurfaceMeasurement
+	var seenBottom bool
+	if !isSkeleton && gate != nil {
+		surf = *gate.SurfaceSlot(isHome, surface == approvalSurfacePage)
+		seenBottom = gate.SeenBottom
+	}
+
+	emptyHome := isHome && strings.TrimSpace(body) == ""
+	measured := !isSkeleton && (emptyHome || surf.Measured)
+	overflows := measured && !emptyHome && surf.Overflows
+	expanded := isHome && measured && surf.Expanded
+	clamped := isHome && overflows && !expanded
+	showCollapse := isHome && overflows && expanded
+
+	var seenComplete, scrollNeeded bool
+	if isHome {
+		seenComplete = emptyHome || (measured && (!overflows || expanded))
+	} else {
+		seenComplete = measured && (!overflows || surf.AtBottom || seenBottom)
+		scrollNeeded = !truncated && measured && overflows && !surf.AtBottom && !seenBottom
+	}
+
+	showSubmitted := submitted && !holdOpenCard
+	showDenyForm := !showSubmitted && denyingOpen
+	showFullCommand := !showSubmitted && !showDenyForm && clamped
+	needScroll := !showSubmitted && !showDenyForm && !showFullCommand && scrollNeeded
+	allowEnabled := !showSubmitted && !showDenyForm && !showFullCommand && !needScroll &&
+		!isSkeleton && !locked && !truncated && seenComplete
+	showExpand := clamped || (surface == approvalSurfaceDock && !isSkeleton && (len(body) > 240 || overflows))
+
+	return &corev1.ApprovalActionsView{
+		BodyVersion:       bodyVersion,
+		ShowSubmitted:     showSubmitted,
+		ShowDenyForm:      showDenyForm,
+		ShowFullCommand:   showFullCommand,
+		NeedScrollToView:  needScroll,
+		AllowEnabled:      allowEnabled,
+		ShowAlwaysAllow:   canAlwaysAllow && allowEnabled,
+		ShowExpand:        showExpand,
+		ShowCollapse:      showCollapse,
+		DenySubmitEnabled: !denySubmitDisabled(baseLocked, cmd),
+	}
 }
 
 func fnv64aHex(s string) string {

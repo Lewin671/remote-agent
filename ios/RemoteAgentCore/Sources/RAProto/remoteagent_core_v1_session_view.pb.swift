@@ -2534,11 +2534,6 @@ public struct PBSessionApprovalDockView: @unchecked Sendable {
     set {_uniqueStorage()._description_p = newValue}
   }
 
-  public var canAlwaysAllow: Bool {
-    get {return _storage._canAlwaysAllow}
-    set {_uniqueStorage()._canAlwaysAllow = newValue}
-  }
-
   public var alwaysLabel: PBCoreText {
     get {return _storage._alwaysLabel ?? PBCoreText()}
     set {_uniqueStorage()._alwaysLabel = newValue}
@@ -2557,20 +2552,23 @@ public struct PBSessionApprovalDockView: @unchecked Sendable {
   /// Clears the value of `denyReasonPlaceholder`. Subsequent reads from it will return its default value.
   public mutating func clearDenyReasonPlaceholder() {_uniqueStorage()._denyReasonPlaceholder = nil}
 
-  public var denyingOpen: Bool {
-    get {return _storage._denyingOpen}
-    set {_uniqueStorage()._denyingOpen = newValue}
+  public var dockActions: PBCoreApprovalActionsView {
+    get {return _storage._dockActions ?? PBCoreApprovalActionsView()}
+    set {_uniqueStorage()._dockActions = newValue}
   }
+  /// Returns true if `dockActions` has been explicitly set.
+  public var hasDockActions: Bool {return _storage._dockActions != nil}
+  /// Clears the value of `dockActions`. Subsequent reads from it will return its default value.
+  public mutating func clearDockActions() {_uniqueStorage()._dockActions = nil}
 
-  public var holdOpenCard: Bool {
-    get {return _storage._holdOpenCard}
-    set {_uniqueStorage()._holdOpenCard = newValue}
+  public var pageActions: PBCoreApprovalActionsView {
+    get {return _storage._pageActions ?? PBCoreApprovalActionsView()}
+    set {_uniqueStorage()._pageActions = newValue}
   }
-
-  public var denySubmitDisabled: Bool {
-    get {return _storage._denySubmitDisabled}
-    set {_uniqueStorage()._denySubmitDisabled = newValue}
-  }
+  /// Returns true if `pageActions` has been explicitly set.
+  public var hasPageActions: Bool {return _storage._pageActions != nil}
+  /// Clears the value of `pageActions`. Subsequent reads from it will return its default value.
+  public mutating func clearPageActions() {_uniqueStorage()._pageActions = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -5003,8 +5001,10 @@ public struct PBSessionRestoreComposerEffect: Sendable {
   public init() {}
 }
 
-/// SessionEditApprovalDenyAction toggles whether the approval deny reason form is open.
-public struct PBSessionEditApprovalDenyAction: Sendable {
+/// SessionApprovalUiAction updates local UI state for an approval card:
+/// toggling the deny reason form (set_denying_open=true) or reporting discrete
+/// layout/scroll measurements and Home expand state (set_layout=true).
+public struct PBSessionApprovalUiAction: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
@@ -5014,6 +5014,26 @@ public struct PBSessionEditApprovalDenyAction: Sendable {
   public var approvalID: String = String()
 
   public var denyingOpen: Bool = false
+
+  public var fromHome: Bool = false
+
+  public var setDenyingOpen: Bool = false
+
+  public var setLayout: Bool = false
+
+  public var isPage: Bool = false
+
+  public var bodyVersion: String = String()
+
+  public var measured: Bool = false
+
+  public var overflows: Bool = false
+
+  public var atBottom: Bool = false
+
+  public var setExpanded: Bool = false
+
+  public var expanded: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -7457,7 +7477,7 @@ extension PBSessionDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
 
 extension PBSessionApprovalDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionApprovalDockView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}approval_id\0\u{3}tool_name\0\u{3}command_preview\0\u{1}body\0\u{3}body_truncated\0\u{2}\u{2}description\0\u{3}can_always_allow\0\u{4}\u{3}always_label\0\u{3}deny_reason_placeholder\0\u{4}\u{3}denying_open\0\u{4}\u{2}hold_open_card\0\u{3}deny_submit_disabled\0\u{b}is_skeleton\0\u{b}always_kind\0\u{b}always_target\0\u{b}delivery_failed_note\0\u{c}\u{6}\u{1}\u{c}\u{9}\u{1}\u{c}\u{a}\u{1}\u{c}\u{d}\u{1}\u{c}\u{e}\u{1}\u{c}\u{10}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}approval_id\0\u{3}tool_name\0\u{3}command_preview\0\u{1}body\0\u{3}body_truncated\0\u{2}\u{2}description\0\u{4}\u{4}always_label\0\u{3}deny_reason_placeholder\0\u{4}\u{7}dock_actions\0\u{3}page_actions\0\u{b}is_skeleton\0\u{b}can_always_allow\0\u{b}always_kind\0\u{b}always_target\0\u{b}delivery_failed_note\0\u{b}denying_open\0\u{b}hold_open_card\0\u{b}deny_submit_disabled\0\u{c}\u{6}\u{1}\u{c}\u{8}\u{1}\u{c}\u{9}\u{1}\u{c}\u{a}\u{1}\u{c}\u{d}\u{1}\u{c}\u{e}\u{1}\u{c}\u{f}\u{1}\u{c}\u{10}\u{1}\u{c}\u{11}\u{1}\u{c}\u{12}\u{1}")
 
   fileprivate class _StorageClass {
     var _approvalID: String = String()
@@ -7466,12 +7486,10 @@ extension PBSessionApprovalDockView: SwiftProtobuf.Message, SwiftProtobuf._Messa
     var _body: String = String()
     var _bodyTruncated: Bool = false
     var _description_p: String = String()
-    var _canAlwaysAllow: Bool = false
     var _alwaysLabel: PBCoreText? = nil
     var _denyReasonPlaceholder: PBCoreText? = nil
-    var _denyingOpen: Bool = false
-    var _holdOpenCard: Bool = false
-    var _denySubmitDisabled: Bool = false
+    var _dockActions: PBCoreApprovalActionsView? = nil
+    var _pageActions: PBCoreApprovalActionsView? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -7488,12 +7506,10 @@ extension PBSessionApprovalDockView: SwiftProtobuf.Message, SwiftProtobuf._Messa
       _body = source._body
       _bodyTruncated = source._bodyTruncated
       _description_p = source._description_p
-      _canAlwaysAllow = source._canAlwaysAllow
       _alwaysLabel = source._alwaysLabel
       _denyReasonPlaceholder = source._denyReasonPlaceholder
-      _denyingOpen = source._denyingOpen
-      _holdOpenCard = source._holdOpenCard
-      _denySubmitDisabled = source._denySubmitDisabled
+      _dockActions = source._dockActions
+      _pageActions = source._pageActions
     }
   }
 
@@ -7518,12 +7534,10 @@ extension PBSessionApprovalDockView: SwiftProtobuf.Message, SwiftProtobuf._Messa
         case 4: try { try decoder.decodeSingularStringField(value: &_storage._body) }()
         case 5: try { try decoder.decodeSingularBoolField(value: &_storage._bodyTruncated) }()
         case 7: try { try decoder.decodeSingularStringField(value: &_storage._description_p) }()
-        case 8: try { try decoder.decodeSingularBoolField(value: &_storage._canAlwaysAllow) }()
         case 11: try { try decoder.decodeSingularMessageField(value: &_storage._alwaysLabel) }()
         case 12: try { try decoder.decodeSingularMessageField(value: &_storage._denyReasonPlaceholder) }()
-        case 15: try { try decoder.decodeSingularBoolField(value: &_storage._denyingOpen) }()
-        case 17: try { try decoder.decodeSingularBoolField(value: &_storage._holdOpenCard) }()
-        case 18: try { try decoder.decodeSingularBoolField(value: &_storage._denySubmitDisabled) }()
+        case 19: try { try decoder.decodeSingularMessageField(value: &_storage._dockActions) }()
+        case 20: try { try decoder.decodeSingularMessageField(value: &_storage._pageActions) }()
         default: break
         }
       }
@@ -7554,24 +7568,18 @@ extension PBSessionApprovalDockView: SwiftProtobuf.Message, SwiftProtobuf._Messa
       if !_storage._description_p.isEmpty {
         try visitor.visitSingularStringField(value: _storage._description_p, fieldNumber: 7)
       }
-      if _storage._canAlwaysAllow != false {
-        try visitor.visitSingularBoolField(value: _storage._canAlwaysAllow, fieldNumber: 8)
-      }
       try { if let v = _storage._alwaysLabel {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
       } }()
       try { if let v = _storage._denyReasonPlaceholder {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
       } }()
-      if _storage._denyingOpen != false {
-        try visitor.visitSingularBoolField(value: _storage._denyingOpen, fieldNumber: 15)
-      }
-      if _storage._holdOpenCard != false {
-        try visitor.visitSingularBoolField(value: _storage._holdOpenCard, fieldNumber: 17)
-      }
-      if _storage._denySubmitDisabled != false {
-        try visitor.visitSingularBoolField(value: _storage._denySubmitDisabled, fieldNumber: 18)
-      }
+      try { if let v = _storage._dockActions {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 19)
+      } }()
+      try { if let v = _storage._pageActions {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 20)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -7587,12 +7595,10 @@ extension PBSessionApprovalDockView: SwiftProtobuf.Message, SwiftProtobuf._Messa
         if _storage._body != rhs_storage._body {return false}
         if _storage._bodyTruncated != rhs_storage._bodyTruncated {return false}
         if _storage._description_p != rhs_storage._description_p {return false}
-        if _storage._canAlwaysAllow != rhs_storage._canAlwaysAllow {return false}
         if _storage._alwaysLabel != rhs_storage._alwaysLabel {return false}
         if _storage._denyReasonPlaceholder != rhs_storage._denyReasonPlaceholder {return false}
-        if _storage._denyingOpen != rhs_storage._denyingOpen {return false}
-        if _storage._holdOpenCard != rhs_storage._holdOpenCard {return false}
-        if _storage._denySubmitDisabled != rhs_storage._denySubmitDisabled {return false}
+        if _storage._dockActions != rhs_storage._dockActions {return false}
+        if _storage._pageActions != rhs_storage._pageActions {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -11948,9 +11954,9 @@ extension PBSessionRestoreComposerEffect: SwiftProtobuf.Message, SwiftProtobuf._
   }
 }
 
-extension PBSessionEditApprovalDenyAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".SessionEditApprovalDenyAction"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{3}approval_id\0\u{3}denying_open\0")
+extension PBSessionApprovalUiAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SessionApprovalUiAction"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{3}approval_id\0\u{3}denying_open\0\u{3}from_home\0\u{3}set_denying_open\0\u{3}set_layout\0\u{3}is_page\0\u{3}body_version\0\u{1}measured\0\u{1}overflows\0\u{3}at_bottom\0\u{3}set_expanded\0\u{1}expanded\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -11961,6 +11967,16 @@ extension PBSessionEditApprovalDenyAction: SwiftProtobuf.Message, SwiftProtobuf.
       case 1: try { try decoder.decodeSingularStringField(value: &self.sessionID) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.approvalID) }()
       case 3: try { try decoder.decodeSingularBoolField(value: &self.denyingOpen) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self.fromHome) }()
+      case 5: try { try decoder.decodeSingularBoolField(value: &self.setDenyingOpen) }()
+      case 6: try { try decoder.decodeSingularBoolField(value: &self.setLayout) }()
+      case 7: try { try decoder.decodeSingularBoolField(value: &self.isPage) }()
+      case 8: try { try decoder.decodeSingularStringField(value: &self.bodyVersion) }()
+      case 9: try { try decoder.decodeSingularBoolField(value: &self.measured) }()
+      case 10: try { try decoder.decodeSingularBoolField(value: &self.overflows) }()
+      case 11: try { try decoder.decodeSingularBoolField(value: &self.atBottom) }()
+      case 12: try { try decoder.decodeSingularBoolField(value: &self.setExpanded) }()
+      case 13: try { try decoder.decodeSingularBoolField(value: &self.expanded) }()
       default: break
       }
     }
@@ -11976,13 +11992,53 @@ extension PBSessionEditApprovalDenyAction: SwiftProtobuf.Message, SwiftProtobuf.
     if self.denyingOpen != false {
       try visitor.visitSingularBoolField(value: self.denyingOpen, fieldNumber: 3)
     }
+    if self.fromHome != false {
+      try visitor.visitSingularBoolField(value: self.fromHome, fieldNumber: 4)
+    }
+    if self.setDenyingOpen != false {
+      try visitor.visitSingularBoolField(value: self.setDenyingOpen, fieldNumber: 5)
+    }
+    if self.setLayout != false {
+      try visitor.visitSingularBoolField(value: self.setLayout, fieldNumber: 6)
+    }
+    if self.isPage != false {
+      try visitor.visitSingularBoolField(value: self.isPage, fieldNumber: 7)
+    }
+    if !self.bodyVersion.isEmpty {
+      try visitor.visitSingularStringField(value: self.bodyVersion, fieldNumber: 8)
+    }
+    if self.measured != false {
+      try visitor.visitSingularBoolField(value: self.measured, fieldNumber: 9)
+    }
+    if self.overflows != false {
+      try visitor.visitSingularBoolField(value: self.overflows, fieldNumber: 10)
+    }
+    if self.atBottom != false {
+      try visitor.visitSingularBoolField(value: self.atBottom, fieldNumber: 11)
+    }
+    if self.setExpanded != false {
+      try visitor.visitSingularBoolField(value: self.setExpanded, fieldNumber: 12)
+    }
+    if self.expanded != false {
+      try visitor.visitSingularBoolField(value: self.expanded, fieldNumber: 13)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  public static func ==(lhs: PBSessionEditApprovalDenyAction, rhs: PBSessionEditApprovalDenyAction) -> Bool {
+  public static func ==(lhs: PBSessionApprovalUiAction, rhs: PBSessionApprovalUiAction) -> Bool {
     if lhs.sessionID != rhs.sessionID {return false}
     if lhs.approvalID != rhs.approvalID {return false}
     if lhs.denyingOpen != rhs.denyingOpen {return false}
+    if lhs.fromHome != rhs.fromHome {return false}
+    if lhs.setDenyingOpen != rhs.setDenyingOpen {return false}
+    if lhs.setLayout != rhs.setLayout {return false}
+    if lhs.isPage != rhs.isPage {return false}
+    if lhs.bodyVersion != rhs.bodyVersion {return false}
+    if lhs.measured != rhs.measured {return false}
+    if lhs.overflows != rhs.overflows {return false}
+    if lhs.atBottom != rhs.atBottom {return false}
+    if lhs.setExpanded != rhs.setExpanded {return false}
+    if lhs.expanded != rhs.expanded {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

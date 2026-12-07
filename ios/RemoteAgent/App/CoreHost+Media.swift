@@ -307,12 +307,43 @@ extension CoreHost {
         }
     }
 
-    func editApprovalDeny(sessionID: String, approvalID: String, denyingOpen: Bool) async {
+    func editApprovalDeny(sessionID: String, approvalID: String, denyingOpen: Bool, fromHome: Bool = false) async {
         await dispatch {
-            $0.session.sessionEditApprovalDeny = .with {
+            $0.session.sessionApprovalUi = .with {
                 $0.sessionID = sessionID
                 $0.approvalID = approvalID
+                $0.setDenyingOpen = true
                 $0.denyingOpen = denyingOpen
+                $0.fromHome = fromHome
+            }
+        }
+    }
+
+    func reportApprovalLayout(
+        sessionID: String,
+        approvalID: String,
+        isHome: Bool,
+        isPage: Bool,
+        bodyVersion: String,
+        measured: Bool,
+        overflows: Bool,
+        atBottom: Bool,
+        setExpanded: Bool = false,
+        expanded: Bool = false
+    ) async {
+        await dispatch {
+            $0.session.sessionApprovalUi = .with {
+                $0.sessionID = sessionID
+                $0.approvalID = approvalID
+                $0.setLayout = true
+                $0.fromHome = isHome
+                $0.isPage = isPage
+                $0.bodyVersion = bodyVersion
+                $0.measured = measured
+                $0.overflows = overflows
+                $0.atBottom = atBottom
+                $0.setExpanded = setExpanded
+                $0.expanded = expanded
             }
         }
     }

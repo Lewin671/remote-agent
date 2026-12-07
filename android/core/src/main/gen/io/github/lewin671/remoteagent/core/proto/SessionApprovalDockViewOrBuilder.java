@@ -77,12 +77,6 @@ public interface SessionApprovalDockViewOrBuilder extends
       getDescriptionBytes();
 
   /**
-   * <code>bool can_always_allow = 8 [json_name = "canAlwaysAllow"];</code>
-   * @return The canAlwaysAllow.
-   */
-  boolean getCanAlwaysAllow();
-
-  /**
    * <code>.remoteagent.core.v1.Text always_label = 11 [json_name = "alwaysLabel"];</code>
    * @return Whether the alwaysLabel field is set.
    */
@@ -105,20 +99,24 @@ public interface SessionApprovalDockViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getDenyReasonPlaceholder();
 
   /**
-   * <code>bool denying_open = 15 [json_name = "denyingOpen"];</code>
-   * @return The denyingOpen.
+   * <code>.remoteagent.core.v1.ApprovalActionsView dock_actions = 19 [json_name = "dockActions"];</code>
+   * @return Whether the dockActions field is set.
    */
-  boolean getDenyingOpen();
+  boolean hasDockActions();
+  /**
+   * <code>.remoteagent.core.v1.ApprovalActionsView dock_actions = 19 [json_name = "dockActions"];</code>
+   * @return The dockActions.
+   */
+  io.github.lewin671.remoteagent.core.proto.ApprovalActionsView getDockActions();
 
   /**
-   * <code>bool hold_open_card = 17 [json_name = "holdOpenCard"];</code>
-   * @return The holdOpenCard.
+   * <code>.remoteagent.core.v1.ApprovalActionsView page_actions = 20 [json_name = "pageActions"];</code>
+   * @return Whether the pageActions field is set.
    */
-  boolean getHoldOpenCard();
-
+  boolean hasPageActions();
   /**
-   * <code>bool deny_submit_disabled = 18 [json_name = "denySubmitDisabled"];</code>
-   * @return The denySubmitDisabled.
+   * <code>.remoteagent.core.v1.ApprovalActionsView page_actions = 20 [json_name = "pageActions"];</code>
+   * @return The pageActions.
    */
-  boolean getDenySubmitDisabled();
+  io.github.lewin671.remoteagent.core.proto.ApprovalActionsView getPageActions();
 }

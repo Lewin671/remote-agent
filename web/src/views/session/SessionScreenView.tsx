@@ -89,6 +89,14 @@ export interface SessionScreenViewProps {
   onClearToast?: () => void;
   onSend: (text: string, mode: SendMode) => void;
   onEditApprovalDeny?: (approvalId: string, open: boolean) => void;
+  onReportApprovalLayout?: (
+    approvalId: string,
+    isPage: boolean,
+    bodyVersion: string,
+    measured: boolean,
+    overflows: boolean,
+    atBottom: boolean,
+  ) => void;
   onSetDockFold?: (foldKey: string, folded: boolean) => void;
   onResolveApproval?: (approvalId: string, allow: boolean, always: boolean, denyReason: string) => void;
   onToggleQuestionOption?: (questionId: string, optionNum: number) => void;
@@ -147,6 +155,7 @@ export function SessionScreenView({
   sentCount = 0,
   onSend,
   onEditApprovalDeny,
+  onReportApprovalLayout,
   onSetDockFold,
   onResolveApproval = noop,
   onToggleQuestionOption,
@@ -380,6 +389,7 @@ export function SessionScreenView({
     onClosePage: () => setPage(""),
     onToTerminal: toTerminal,
     onEditApprovalDeny,
+    onReportApprovalLayout,
     onResolveApproval,
     onToggleQuestionOption,
     onAnswerQuestion,
@@ -479,6 +489,7 @@ export function SessionScreenView({
                   onOpenPage={setPage}
                   onToTerminal={toTerminal}
                   onEditApprovalDeny={onEditApprovalDeny}
+                  onReportApprovalLayout={onReportApprovalLayout}
                   onSetDockFold={onSetDockFold}
                   onResolveApproval={onResolveApproval}
                   onToggleQuestionOption={onToggleQuestionOption}

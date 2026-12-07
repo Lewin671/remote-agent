@@ -390,6 +390,8 @@ message LifecycleEvent {
 }
 
 message NavigationEvent {
+  reserved 7;
+  reserved "home_edit_approval_deny";
   oneof event {
     HomeSetScopeAction home_set_scope = 1;
     HomeSetFilterAction home_set_filter = 2;
@@ -397,7 +399,6 @@ message NavigationEvent {
     HomeRetryLoadAction home_retry_load = 4;
     HomeSelectSessionAction home_select_session = 5;
     HomeResolveApprovalAction home_resolve_approval = 6;
-    HomeEditApprovalDenyAction home_edit_approval_deny = 7;
     HomeAnswerQuestionAction home_answer_question = 8;
     HomeRetryAttentionAction home_retry_attention = 9;
     HomeAbandonAttentionAction home_abandon_attention = 10;
@@ -443,7 +444,7 @@ message SessionEvent {
     SessionImageViewerOpenAction session_image_viewer_open = 16;
     SessionImageViewerNavigateAction session_image_viewer_navigate = 17;
     SessionImageViewerCloseAction session_image_viewer_close = 18;
-    SessionEditApprovalDenyAction session_edit_approval_deny = 19;
+    SessionApprovalUiAction session_approval_ui = 19;
     SessionResolveApprovalAction session_resolve_approval = 20;
     SessionToggleQuestionOptionAction session_toggle_question_option = 21;
     SessionAnswerQuestionAction session_answer_question = 22;

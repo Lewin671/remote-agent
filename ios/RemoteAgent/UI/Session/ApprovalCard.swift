@@ -2,7 +2,7 @@
 // wherever an approval is drawn: the home page's card, the session's dock
 // and the approval's own page. 不允许 asks for a reason in place; once
 // decided the card shrinks to one status line of Core's `PBCoreSessionCommandState`
-// (unless Core's `holdOpenCard` keeps the deny form open during delivery/failure).
+// (unless Core's `actions.showDenyForm` keeps the deny form open during delivery/failure).
 import RACore
 import RAProto
 import SwiftUI
@@ -37,39 +37,31 @@ func shouldDismissQuestionScreen(baseline: UInt64?, current: UInt64, isLastStep:
     shouldCloseAfterCommandSuccess(baseline: baseline, current: current) && isLastStep
 }
 
-/// Approval metadata + Core command state needed to decide or render a submitted decision line.
+/// Approval metadata + Core command/action state needed to decide or render a submitted decision line.
 struct ApprovalTarget {
     let isHome: Bool
     let sessionId: String
     let approvalId: String
     let head: String
-    let truncated: Bool
     let isSkeleton: Bool
     let locked: Bool
-    let denySubmitDisabled: Bool
     let commandState: PBCoreSessionCommandState?
-    let canAlwaysAllow: Bool
+    let actions: PBCoreApprovalActionsView
     let alwaysLabel: String
     let denyPlaceholder: String
-    let denyingOpen: Bool
-    let holdOpenCard: Bool
 
-    init(sessionId: String, dock: PBSessionDockView) {
+    init(sessionId: String, dock: PBSessionDockView, isPage: Bool = false) {
         let a = dock.approval
         self.isHome = false
         self.sessionId = sessionId
         self.approvalId = a.approvalID
         self.head = a.commandPreview.isEmpty ? a.toolName : a.commandPreview
-        self.truncated = a.bodyTruncated
         self.isSkeleton = dock.isSkeleton
         self.locked = dock.locked
-        self.denySubmitDisabled = a.denySubmitDisabled
         self.commandState = dock.hasCommand ? dock.command : nil
-        self.canAlwaysAllow = a.canAlwaysAllow
+        self.actions = isPage ? a.pageActions : a.dockActions
         self.alwaysLabel = a.alwaysLabel.rendered()
         self.denyPlaceholder = a.denyReasonPlaceholder.rendered()
-        self.denyingOpen = a.denyingOpen
-        self.holdOpenCard = a.holdOpenCard
     }
 
     init(card: PBCoreAttentionCardView) {
@@ -77,22 +69,16 @@ struct ApprovalTarget {
         self.sessionId = card.sessionID
         self.approvalId = card.approvalID
         self.head = card.toolName.isEmpty ? card.kindText.rendered() : card.toolName
-        self.truncated = card.truncated
         self.isSkeleton = card.isSkeleton
         self.locked = card.locked
-        self.denySubmitDisabled = card.denySubmitDisabled
         self.commandState = card.hasCommand ? card.command : nil
-        self.canAlwaysAllow = card.alwaysKind != .unspecified
+        self.actions = card.actions
         self.alwaysLabel = card.alwaysLabel.rendered()
         self.denyPlaceholder = card.denyReasonPlaceholder.rendered()
-        self.denyingOpen = card.denyingOpen
-        self.holdOpenCard = card.holdOpenCard
     }
 
     var isRunning: Bool { commandState?.busy == true }
     var isFailed: Bool { commandState?.failed == true }
-    var isSubmitted: Bool { isRunning || isFailed }
-    var showCompactSubmitted: Bool { isSubmitted && !holdOpenCard }
     var resultText: String { commandState?.resultText.rendered() ?? "" }
 
     func editDeny(host: CoreHost, open: Bool) async {
@@ -131,13 +117,7 @@ struct ApprovalTarget {
 /// The reason field while refusing, the two buttons, and under them the "always allow" action when offered.
 struct ApprovalDecision: View {
     let target: ApprovalTarget
-    /// The command is not shown whole: 看完整命令 stands where 允许 would.
-    var cut = false
     var onFull: () -> Void = {}
-    /// Not known yet to be whole (not laid out): 允许 waits.
-    var measured = true
-    /// Docked command overflows its scroll area and has not been scrolled to the end yet.
-    var scrollToBottomNeeded = false
     var onScrollToBottom: () -> Void = {}
     /// Debug override to start with the deny form open.
     var forceDenying = false
@@ -147,7 +127,8 @@ struct ApprovalDecision: View {
     @FocusState private var reasonFocus: Bool
 
     var body: some View {
-        let denying = target.denyingOpen || forceDenying
+        let actions = target.actions
+        let denying = actions.showDenyForm || forceDenying
         let locked = target.locked
         let sendingDeny = denying && target.isRunning
         let failedDeny = denying && target.isFailed
@@ -166,8 +147,8 @@ struct ApprovalDecision: View {
                     .onAppear { reasonFocus = true }
             }
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) { row(denying: denying, locked: locked, blocked: target.truncated || !measured, sendingDeny: sendingDeny, failedDeny: failedDeny) }
-                VStack(spacing: 8) { row(denying: denying, locked: locked, blocked: target.truncated || !measured, sendingDeny: sendingDeny, failedDeny: failedDeny) }
+                HStack(spacing: 8) { row(actions: actions, denying: denying, locked: locked, sendingDeny: sendingDeny, failedDeny: failedDeny) }
+                VStack(spacing: 8) { row(actions: actions, denying: denying, locked: locked, sendingDeny: sendingDeny, failedDeny: failedDeny) }
             }
             if failedDeny && !target.resultText.isEmpty {
                 Text(target.resultText)
@@ -175,7 +156,7 @@ struct ApprovalDecision: View {
                     .foregroundStyle(DS.red)
                     .padding(.top, 10)
             }
-            if target.canAlwaysAllow && !denying && !cut && !scrollToBottomNeeded && measured && !target.truncated && !locked {
+            if actions.showAlwaysAllow && !denying && !target.alwaysLabel.isEmpty {
                 LinkButton(target.alwaysLabel) { decide(true, always: true) }
                     .font(.subheadline)
                     .frame(maxWidth: .infinity)
@@ -189,7 +170,7 @@ struct ApprovalDecision: View {
         .debugSignal(signals.1) { decide(false, message: SessionDebug.text.trimmingCharacters(in: .whitespacesAndNewlines)) }
     }
 
-    @ViewBuilder private func row(denying: Bool, locked: Bool, blocked: Bool, sendingDeny: Bool, failedDeny: Bool) -> some View {
+    @ViewBuilder private func row(actions: PBCoreApprovalActionsView, denying: Bool, locked: Bool, sendingDeny: Bool, failedDeny: Bool) -> some View {
         if denying {
             let denyLabel = sendingDeny ? L10n.approvalDenying() : (failedDeny ? L10n.approvalRetryDeny() : L10n.approvalDeny())
             Button(L10n.commonCancel()) { setDenying(false) }
@@ -197,17 +178,17 @@ struct ApprovalDecision: View {
                 .disabled(sendingDeny)
             Button(denyLabel) { decide(false, message: context.sessionStore.reason(target.approvalId)) }
                 .buttonStyle(.darkCard(primary: true))
-                .disabled(target.denySubmitDisabled)
+                .disabled(!actions.denySubmitEnabled)
         } else {
             Button(L10n.approvalDeny()) { setDenying(true) }.buttonStyle(.darkCard()).disabled(locked)
-            if cut {
+            if actions.showFullCommand {
                 Button(L10n.approvalFullCommand(), action: onFull).buttonStyle(.darkCard(primary: true))
-            } else if scrollToBottomNeeded {
+            } else if actions.needScrollToView {
                 Button(L10n.approvalScrollToView(), action: onScrollToBottom)
                     .buttonStyle(.darkCard(primary: true))
                     .disabled(locked)
             } else {
-                Button(L10n.approvalAllow()) { decide(true) }.buttonStyle(.darkCard(primary: true)).disabled(locked || blocked)
+                Button(L10n.approvalAllow()) { decide(true) }.buttonStyle(.darkCard(primary: true)).disabled(!actions.allowEnabled)
             }
         }
     }
@@ -225,7 +206,7 @@ struct ApprovalDecision: View {
     }
 
     private func decide(_ allow: Bool, message: String = "", always: Bool = false) {
-        guard !target.isSkeleton, !allow || (!target.truncated && measured && !scrollToBottomNeeded) else { return }
+        guard !target.isSkeleton, !allow || target.actions.allowEnabled else { return }
         SessionHaptics.tap()
         let host = context.coreHost
         let target = target

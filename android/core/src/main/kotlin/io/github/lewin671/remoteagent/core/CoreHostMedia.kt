@@ -367,12 +367,42 @@ sealed interface CoreHostMediaOps {
         setSession(SessionEvent.newBuilder().setSessionLoadEarlier(SessionLoadEarlierAction.newBuilder().setSessionId(sessionId).setAuto(auto).setWindowFirstSeq(windowFirstSeq)))
     }
 
-    fun editApprovalDeny(sessionId: String, approvalId: String, denyingOpen: Boolean) = host.send {
-        setSession(SessionEvent.newBuilder().setSessionEditApprovalDeny(
-            SessionEditApprovalDenyAction.newBuilder()
+    fun editApprovalDeny(sessionId: String, approvalId: String, denyingOpen: Boolean, fromHome: Boolean = false) = host.send {
+        setSession(SessionEvent.newBuilder().setSessionApprovalUi(
+            SessionApprovalUiAction.newBuilder()
                 .setSessionId(sessionId)
                 .setApprovalId(approvalId)
-                .setDenyingOpen(denyingOpen),
+                .setSetDenyingOpen(true)
+                .setDenyingOpen(denyingOpen)
+                .setFromHome(fromHome),
+        ))
+    }
+
+    fun reportApprovalLayout(
+        sessionId: String,
+        approvalId: String,
+        isHome: Boolean,
+        isPage: Boolean,
+        bodyVersion: String,
+        measured: Boolean,
+        overflows: Boolean,
+        atBottom: Boolean,
+        setExpanded: Boolean = false,
+        expanded: Boolean = false,
+    ) = host.send {
+        setSession(SessionEvent.newBuilder().setSessionApprovalUi(
+            SessionApprovalUiAction.newBuilder()
+                .setSessionId(sessionId)
+                .setApprovalId(approvalId)
+                .setSetLayout(true)
+                .setFromHome(isHome)
+                .setIsPage(isPage)
+                .setBodyVersion(bodyVersion)
+                .setMeasured(measured)
+                .setOverflows(overflows)
+                .setAtBottom(atBottom)
+                .setSetExpanded(setExpanded)
+                .setExpanded(expanded),
         ))
     }
 

@@ -1034,9 +1034,6 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 			effects = append(effects, eff...)
 		}
 
-	case *corev1.NavigationEvent_HomeEditApprovalDeny:
-		c.handleHomeEditApprovalDeny(ctx, k.HomeEditApprovalDeny)
-
 	case *corev1.NavigationEvent_HomeAnswerQuestion:
 		if eff := c.handleHomeAnswerQuestion(ctx, k.HomeAnswerQuestion); len(eff) > 0 {
 			effects = append(effects, eff...)

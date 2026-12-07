@@ -391,6 +391,18 @@ class Remote(
     fun homeRetryAttention(sid: String, itemId: String) = coreHost.homeRetryAttention(sid, itemId)
     fun homeAbandonAttention(sid: String, itemId: String) = coreHost.homeAbandonAttention(sid, itemId)
     fun editApprovalDeny(sid: String, approvalId: String, denyingOpen: Boolean) = coreHost.editApprovalDeny(sid, approvalId, denyingOpen)
+    fun reportApprovalLayout(
+        sid: String,
+        approvalId: String,
+        isHome: Boolean,
+        isPage: Boolean,
+        bodyVersion: String,
+        measured: Boolean,
+        overflows: Boolean,
+        atBottom: Boolean,
+        setExpanded: Boolean = false,
+        expanded: Boolean = false,
+    ) = coreHost.reportApprovalLayout(sid, approvalId, isHome, isPage, bodyVersion, measured, overflows, atBottom, setExpanded, expanded)
     fun setSessionDockFold(sid: String, foldKey: String, folded: Boolean) = coreHost.setSessionDockFold(sid, foldKey, folded)
     fun resolveApproval(sid: String, approvalId: String, allow: Boolean, always: Boolean = false, denyReason: String = "", observedEventSeq: Long = 0L) = coreHost.resolveApproval(sid, approvalId, allow, always, denyReason, observedEventSeq)
     fun toggleQuestionOption(sid: String, questionId: String, optionNum: Int) = coreHost.toggleQuestionOption(sid, questionId, optionNum)

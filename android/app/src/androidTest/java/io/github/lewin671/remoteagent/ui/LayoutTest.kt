@@ -360,16 +360,15 @@ class LayoutTest {
         val st = if (unlinked) online.copy(conn = ConnState.OFFLINE, link = Link.NO_NETWORK) else online
         val card = io.github.lewin671.remoteagent.core.proto.AttentionCardView.newBuilder()
             .setSessionId("s")
-            .setMachineId(machineId)
             .setApprovalId(a.approvalId)
             .setTitle(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setLiteral("Approval"))
             .setKindText(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setLiteral("请求运行命令"))
             .setWhere(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setLiteral("remote-agent"))
             .setBody(a.command)
             .setToolName(a.toolName)
-            .setIsCommand(a.command.isNotEmpty())
             .setTruncated(false)
             .setLocked(unlinked)
+            .setActions(io.github.lewin671.remoteagent.core.proto.ApprovalActionsView.newBuilder().setAllowEnabled(!unlinked))
             .apply { if (unlinked) setTime(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setKey(UiMessages.listStateUnlinked().key)) }
             .build()
         ui.setContent {

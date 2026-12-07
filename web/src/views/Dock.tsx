@@ -107,6 +107,7 @@ function ApprovalDock({
   reason,
   onReasonChange,
   onEditApprovalDeny,
+  onReportApprovalLayout,
   onResolveApproval,
   onRetryCommand,
   onAbandonCommand,
@@ -117,6 +118,14 @@ function ApprovalDock({
   reason?: string;
   onReasonChange?: (v: string) => void;
   onEditApprovalDeny?: (approvalId: string, open: boolean) => void;
+  onReportApprovalLayout?: (
+    approvalId: string,
+    isPage: boolean,
+    bodyVersion: string,
+    measured: boolean,
+    overflows: boolean,
+    atBottom: boolean,
+  ) => void;
   onResolveApproval: (approvalId: string, allow: boolean, always: boolean, denyReason: string) => void;
   onRetryCommand?: (slotKey: string) => void;
   onAbandonCommand: (slotKey: string) => void;
@@ -135,10 +144,10 @@ function ApprovalDock({
   const cmd = dock.command;
   const slotKey = cmd?.slotKey ?? "";
   if (!frame.open) {
-    return <FoldedLine frame={frame} label={title} brief={approval.commandPreview.replace(/\s+/g, " ")} busy={!!cmd?.busy} />;
+    return <FoldedLine frame={frame} label={title} brief={renderText(dock.summary).replace(/\s+/g, " ")} busy={!!cmd?.busy} />;
   }
-  const reasoning = approval.denyingOpen;
-  const body = approval.body || approval.commandPreview || approval.toolName;
+  const reasoning = !!approval.dockActions?.showDenyForm;
+  const body = approval.body;
   return (
     <div className={"dock pending open" + (reasoning ? " reasoning" : "") + (cmd?.busy ? " submitting" : "")}>
       <ApprovalCard
@@ -147,19 +156,22 @@ function ApprovalDock({
         body={body}
         description={approval.description}
         truncated={approval.bodyTruncated}
-        canAlwaysAllow={approval.canAlwaysAllow}
         alwaysLabel={renderText(approval.alwaysLabel)}
         denyReasonPlaceholder={renderText(approval.denyReasonPlaceholder)}
         timeText={timeText}
         hot={dock.urgent}
         locked={dock.locked}
-        denySubmitDisabled={approval.denySubmitDisabled}
+        actions={approval.dockActions}
         command={cmd}
         reason={reason}
         onReasonChange={onReasonChange}
-        denyingOpen={onEditApprovalDeny ? approval.denyingOpen : undefined}
-        holdOpenCard={onEditApprovalDeny ? approval.holdOpenCard : undefined}
         docked
+        onReportLayout={
+          onReportApprovalLayout
+            ? (ver, measured, overflows, atBottom) =>
+                onReportApprovalLayout(approval.approvalId, false, ver, measured, overflows, atBottom)
+            : undefined
+        }
         onDenying={onEditApprovalDeny ? (open) => onEditApprovalDeny(approval.approvalId, open) : undefined}
         onResolve={(allow, why, always) => onResolveApproval(approval.approvalId, allow, always, why)}
         onRetry={slotKey && onRetryCommand ? () => onRetryCommand(slotKey) : undefined}
@@ -548,6 +560,14 @@ export interface DockProps {
   onQuestion?: () => void;
   onTerminal: () => void;
   onEditApprovalDeny?: (approvalId: string, open: boolean) => void;
+  onReportApprovalLayout?: (
+    approvalId: string,
+    isPage: boolean,
+    bodyVersion: string,
+    measured: boolean,
+    overflows: boolean,
+    atBottom: boolean,
+  ) => void;
   onSetDockFold?: (foldKey: string, folded: boolean) => void;
   onResolveApproval: (approvalId: string, allow: boolean, always: boolean, denyReason: string) => void;
   onToggleQuestionOption?: (questionId: string, optionNum: number) => void;
@@ -571,6 +591,7 @@ export function Dock({
   onQuestion,
   onTerminal,
   onEditApprovalDeny,
+  onReportApprovalLayout,
   onSetDockFold,
   onResolveApproval,
   onToggleQuestionOption,
@@ -583,7 +604,7 @@ export function Dock({
   const key = hasDock ? dock!.foldKey : "";
   const open = hasDock && !dock!.folded;
   const activeApproval = hasDock && dock!.kind === SessionDockKind.APPROVAL && dock!.detail.case === "approval" ? dock!.detail.value : undefined;
-  const reasoning = !!activeApproval && activeApproval.denyingOpen;
+  const reasoning = !!activeApproval && !!activeApproval.dockActions?.showDenyForm;
   const shown = open && (reasoning || room >= DOCK_MIN_ROOM);
   const isDenyingNow = shown && reasoning;
   const externalNotice = dock?.externalResolution ? renderText(dock.externalResolution.text) : "";
@@ -644,6 +665,7 @@ export function Dock({
           reason={reason}
           onReasonChange={onReasonChange ? (v) => onReasonChange(a.approvalId, v) : undefined}
           onEditApprovalDeny={onEditApprovalDeny}
+          onReportApprovalLayout={onReportApprovalLayout}
           onResolveApproval={onResolveApproval}
           onRetryCommand={onRetryCommand}
           onAbandonCommand={onAbandonCommand}
@@ -766,6 +788,7 @@ export function ApprovalPage({
   onReasonChange,
   onBack,
   onEditApprovalDeny,
+  onReportApprovalLayout,
   onResolveApproval,
   onRetryCommand,
   onAbandonCommand,
@@ -777,6 +800,14 @@ export function ApprovalPage({
   onReasonChange?: (v: string) => void;
   onBack: () => void;
   onEditApprovalDeny?: (approvalId: string, open: boolean) => void;
+  onReportApprovalLayout?: (
+    approvalId: string,
+    isPage: boolean,
+    bodyVersion: string,
+    measured: boolean,
+    overflows: boolean,
+    atBottom: boolean,
+  ) => void;
   onResolveApproval: (approvalId: string, allow: boolean, always: boolean, denyReason: string) => void;
   onRetryCommand?: (slotKey: string) => void;
   onAbandonCommand: (slotKey: string) => void;
@@ -793,7 +824,7 @@ export function ApprovalPage({
   }
   const timeText = renderText(dock.timeLeftPlain);
   const slotKey = dock.command?.slotKey ?? "";
-  const body = approval.body || approval.commandPreview || approval.toolName;
+  const body = approval.body;
   const pageClass = "page dpage";
   return (
     <div className={pageClass}>
@@ -804,19 +835,22 @@ export function ApprovalPage({
         body={body}
         description={approval.description}
         truncated={approval.bodyTruncated}
-        canAlwaysAllow={approval.canAlwaysAllow}
         alwaysLabel={renderText(approval.alwaysLabel)}
         denyReasonPlaceholder={renderText(approval.denyReasonPlaceholder)}
         timeText={timeText}
         hot={dock.urgent}
         locked={dock.locked}
-        denySubmitDisabled={approval.denySubmitDisabled}
+        actions={approval.pageActions}
         command={dock.command}
         reason={reason}
         onReasonChange={onReasonChange}
-        denyingOpen={onEditApprovalDeny ? approval.denyingOpen : undefined}
-        holdOpenCard={onEditApprovalDeny ? approval.holdOpenCard : undefined}
         docked
+        onReportLayout={
+          onReportApprovalLayout
+            ? (ver, measured, overflows, atBottom) =>
+                onReportApprovalLayout(approval.approvalId, true, ver, measured, overflows, atBottom)
+            : undefined
+        }
         onDenying={onEditApprovalDeny ? (open) => onEditApprovalDeny(approval.approvalId, open) : undefined}
         onResolve={(allow, why, always) => onResolveApproval(approval.approvalId, allow, always, why)}
         onRetry={slotKey && onRetryCommand ? () => onRetryCommand(slotKey) : undefined}

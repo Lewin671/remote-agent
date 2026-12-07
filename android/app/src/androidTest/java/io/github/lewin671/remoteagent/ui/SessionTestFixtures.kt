@@ -241,10 +241,10 @@ internal fun sessionFixtureVm(
                 .setApproval(
                     SessionApprovalDockView.newBuilder()
                         .setApprovalId(a.approvalId)
-                        .setCommandPreview(a.command)
                         .setBody(a.command)
                         .setDescription(a.description)
-                        .setCanAlwaysAllow(true),
+                        .setDockActions(io.github.lewin671.remoteagent.core.proto.ApprovalActionsView.newBuilder().setAllowEnabled(true).setShowAlwaysAllow(true))
+                        .setPageActions(io.github.lewin671.remoteagent.core.proto.ApprovalActionsView.newBuilder().setAllowEnabled(true).setShowAlwaysAllow(true)),
                 )
         }
         questionEv != null && (live != null || (info?.pendingQuestions ?: 1) > 0) -> {

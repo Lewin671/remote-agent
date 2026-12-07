@@ -36,7 +36,7 @@ public  final class SessionEvent extends
     SESSION_IMAGE_VIEWER_OPEN(16),
     SESSION_IMAGE_VIEWER_NAVIGATE(17),
     SESSION_IMAGE_VIEWER_CLOSE(18),
-    SESSION_EDIT_APPROVAL_DENY(19),
+    SESSION_APPROVAL_UI(19),
     SESSION_RESOLVE_APPROVAL(20),
     SESSION_TOGGLE_QUESTION_OPTION(21),
     SESSION_ANSWER_QUESTION(22),
@@ -80,7 +80,7 @@ public  final class SessionEvent extends
         case 16: return SESSION_IMAGE_VIEWER_OPEN;
         case 17: return SESSION_IMAGE_VIEWER_NAVIGATE;
         case 18: return SESSION_IMAGE_VIEWER_CLOSE;
-        case 19: return SESSION_EDIT_APPROVAL_DENY;
+        case 19: return SESSION_APPROVAL_UI;
         case 20: return SESSION_RESOLVE_APPROVAL;
         case 21: return SESSION_TOGGLE_QUESTION_OPTION;
         case 22: return SESSION_ANSWER_QUESTION;
@@ -997,42 +997,42 @@ public  final class SessionEvent extends
     }
   }
 
-  public static final int SESSION_EDIT_APPROVAL_DENY_FIELD_NUMBER = 19;
+  public static final int SESSION_APPROVAL_UI_FIELD_NUMBER = 19;
   /**
-   * <code>.remoteagent.core.v1.SessionEditApprovalDenyAction session_edit_approval_deny = 19 [json_name = "sessionEditApprovalDeny"];</code>
+   * <code>.remoteagent.core.v1.SessionApprovalUiAction session_approval_ui = 19 [json_name = "sessionApprovalUi"];</code>
    */
   @java.lang.Override
-  public boolean hasSessionEditApprovalDeny() {
+  public boolean hasSessionApprovalUi() {
     return eventCase_ == 19;
   }
   /**
-   * <code>.remoteagent.core.v1.SessionEditApprovalDenyAction session_edit_approval_deny = 19 [json_name = "sessionEditApprovalDeny"];</code>
+   * <code>.remoteagent.core.v1.SessionApprovalUiAction session_approval_ui = 19 [json_name = "sessionApprovalUi"];</code>
    */
   @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.SessionEditApprovalDenyAction getSessionEditApprovalDeny() {
+  public io.github.lewin671.remoteagent.core.proto.SessionApprovalUiAction getSessionApprovalUi() {
     if (eventCase_ == 19) {
-       return (io.github.lewin671.remoteagent.core.proto.SessionEditApprovalDenyAction) event_;
+       return (io.github.lewin671.remoteagent.core.proto.SessionApprovalUiAction) event_;
     }
-    return io.github.lewin671.remoteagent.core.proto.SessionEditApprovalDenyAction.getDefaultInstance();
+    return io.github.lewin671.remoteagent.core.proto.SessionApprovalUiAction.getDefaultInstance();
   }
   /**
-   * <code>.remoteagent.core.v1.SessionEditApprovalDenyAction session_edit_approval_deny = 19 [json_name = "sessionEditApprovalDeny"];</code>
+   * <code>.remoteagent.core.v1.SessionApprovalUiAction session_approval_ui = 19 [json_name = "sessionApprovalUi"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setSessionEditApprovalDeny(io.github.lewin671.remoteagent.core.proto.SessionEditApprovalDenyAction value) {
+  private void setSessionApprovalUi(io.github.lewin671.remoteagent.core.proto.SessionApprovalUiAction value) {
     value.getClass();  // minimal bytecode null check
     event_ = value;
     eventCase_ = 19;
   }
   /**
-   * <code>.remoteagent.core.v1.SessionEditApprovalDenyAction session_edit_approval_deny = 19 [json_name = "sessionEditApprovalDeny"];</code>
+   * <code>.remoteagent.core.v1.SessionApprovalUiAction session_approval_ui = 19 [json_name = "sessionApprovalUi"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeSessionEditApprovalDeny(io.github.lewin671.remoteagent.core.proto.SessionEditApprovalDenyAction value) {
+  private void mergeSessionApprovalUi(io.github.lewin671.remoteagent.core.proto.SessionApprovalUiAction value) {
     value.getClass();  // minimal bytecode null check
     if (eventCase_ == 19 &&
-        event_ != io.github.lewin671.remoteagent.core.proto.SessionEditApprovalDenyAction.getDefaultInstance()) {
-      event_ = io.github.lewin671.remoteagent.core.proto.SessionEditApprovalDenyAction.newBuilder((io.github.lewin671.remoteagent.core.proto.SessionEditApprovalDenyAction) event_)
+        event_ != io.github.lewin671.remoteagent.core.proto.SessionApprovalUiAction.getDefaultInstance()) {
+      event_ = io.github.lewin671.remoteagent.core.proto.SessionApprovalUiAction.newBuilder((io.github.lewin671.remoteagent.core.proto.SessionApprovalUiAction) event_)
           .mergeFrom(value).buildPartial();
     } else {
       event_ = value;
@@ -1040,9 +1040,9 @@ public  final class SessionEvent extends
     eventCase_ = 19;
   }
   /**
-   * <code>.remoteagent.core.v1.SessionEditApprovalDenyAction session_edit_approval_deny = 19 [json_name = "sessionEditApprovalDeny"];</code>
+   * <code>.remoteagent.core.v1.SessionApprovalUiAction session_approval_ui = 19 [json_name = "sessionApprovalUi"];</code>
    */
-  private void clearSessionEditApprovalDeny() {
+  private void clearSessionApprovalUi() {
     if (eventCase_ == 19) {
       eventCase_ = 0;
       event_ = null;
@@ -2547,50 +2547,50 @@ public  final class SessionEvent extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.SessionEditApprovalDenyAction session_edit_approval_deny = 19 [json_name = "sessionEditApprovalDeny"];</code>
+     * <code>.remoteagent.core.v1.SessionApprovalUiAction session_approval_ui = 19 [json_name = "sessionApprovalUi"];</code>
      */
     @java.lang.Override
-    public boolean hasSessionEditApprovalDeny() {
-      return instance.hasSessionEditApprovalDeny();
+    public boolean hasSessionApprovalUi() {
+      return instance.hasSessionApprovalUi();
     }
     /**
-     * <code>.remoteagent.core.v1.SessionEditApprovalDenyAction session_edit_approval_deny = 19 [json_name = "sessionEditApprovalDeny"];</code>
+     * <code>.remoteagent.core.v1.SessionApprovalUiAction session_approval_ui = 19 [json_name = "sessionApprovalUi"];</code>
      */
     @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.SessionEditApprovalDenyAction getSessionEditApprovalDeny() {
-      return instance.getSessionEditApprovalDeny();
+    public io.github.lewin671.remoteagent.core.proto.SessionApprovalUiAction getSessionApprovalUi() {
+      return instance.getSessionApprovalUi();
     }
     /**
-     * <code>.remoteagent.core.v1.SessionEditApprovalDenyAction session_edit_approval_deny = 19 [json_name = "sessionEditApprovalDeny"];</code>
+     * <code>.remoteagent.core.v1.SessionApprovalUiAction session_approval_ui = 19 [json_name = "sessionApprovalUi"];</code>
      */
-    public Builder setSessionEditApprovalDeny(io.github.lewin671.remoteagent.core.proto.SessionEditApprovalDenyAction value) {
+    public Builder setSessionApprovalUi(io.github.lewin671.remoteagent.core.proto.SessionApprovalUiAction value) {
       copyOnWrite();
-      instance.setSessionEditApprovalDeny(value);
+      instance.setSessionApprovalUi(value);
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.SessionEditApprovalDenyAction session_edit_approval_deny = 19 [json_name = "sessionEditApprovalDeny"];</code>
+     * <code>.remoteagent.core.v1.SessionApprovalUiAction session_approval_ui = 19 [json_name = "sessionApprovalUi"];</code>
      */
-    public Builder setSessionEditApprovalDeny(
-        io.github.lewin671.remoteagent.core.proto.SessionEditApprovalDenyAction.Builder builderForValue) {
+    public Builder setSessionApprovalUi(
+        io.github.lewin671.remoteagent.core.proto.SessionApprovalUiAction.Builder builderForValue) {
       copyOnWrite();
-      instance.setSessionEditApprovalDeny(builderForValue.build());
+      instance.setSessionApprovalUi(builderForValue.build());
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.SessionEditApprovalDenyAction session_edit_approval_deny = 19 [json_name = "sessionEditApprovalDeny"];</code>
+     * <code>.remoteagent.core.v1.SessionApprovalUiAction session_approval_ui = 19 [json_name = "sessionApprovalUi"];</code>
      */
-    public Builder mergeSessionEditApprovalDeny(io.github.lewin671.remoteagent.core.proto.SessionEditApprovalDenyAction value) {
+    public Builder mergeSessionApprovalUi(io.github.lewin671.remoteagent.core.proto.SessionApprovalUiAction value) {
       copyOnWrite();
-      instance.mergeSessionEditApprovalDeny(value);
+      instance.mergeSessionApprovalUi(value);
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.SessionEditApprovalDenyAction session_edit_approval_deny = 19 [json_name = "sessionEditApprovalDeny"];</code>
+     * <code>.remoteagent.core.v1.SessionApprovalUiAction session_approval_ui = 19 [json_name = "sessionApprovalUi"];</code>
      */
-    public Builder clearSessionEditApprovalDeny() {
+    public Builder clearSessionApprovalUi() {
       copyOnWrite();
-      instance.clearSessionEditApprovalDeny();
+      instance.clearSessionApprovalUi();
       return this;
     }
 
@@ -3157,7 +3157,7 @@ public  final class SessionEvent extends
             io.github.lewin671.remoteagent.core.proto.SessionImageViewerOpenAction.class,
             io.github.lewin671.remoteagent.core.proto.SessionImageViewerNavigateAction.class,
             io.github.lewin671.remoteagent.core.proto.SessionImageViewerCloseAction.class,
-            io.github.lewin671.remoteagent.core.proto.SessionEditApprovalDenyAction.class,
+            io.github.lewin671.remoteagent.core.proto.SessionApprovalUiAction.class,
             io.github.lewin671.remoteagent.core.proto.SessionResolveApprovalAction.class,
             io.github.lewin671.remoteagent.core.proto.SessionToggleQuestionOptionAction.class,
             io.github.lewin671.remoteagent.core.proto.SessionAnswerQuestionAction.class,

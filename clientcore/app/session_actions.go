@@ -317,22 +317,102 @@ func findPendingQuestionMeta(snap world.SessionSnapshot, qID string, activeIdx i
 	return false, 0, false
 }
 
-func (c *Core) handleSessionEditApprovalDeny(ctx *sync.StepContext, store *sessionStore, act *corev1.SessionEditApprovalDenyAction) {
-	if act == nil || act.SessionId == "" || act.ApprovalId == "" {
+func deleteApprovalGates(ui *screens.SessionUIState, aid string) {
+	if ui == nil || aid == "" {
 		return
 	}
-	ui := store.ensureUI(act.SessionId)
-	if act.DenyingOpen {
-		ui.ApprovalDenyOpen[act.ApprovalId] = true
-	} else {
-		delete(ui.ApprovalDenyOpen, act.ApprovalId)
+	prefix := aid + "\x00"
+	for k := range ui.ApprovalGate {
+		if strings.HasPrefix(k, prefix) {
+			delete(ui.ApprovalGate, k)
+		}
 	}
-	if hf := c.m.state.HomeFocus; hf != nil && hf.Kind == screens.HomeFocusApproval &&
-		hf.SessionID == act.SessionId && hf.ItemID == act.ApprovalId {
-		hf.DenyingOpen = act.DenyingOpen
+}
+
+func (c *Core) handleSessionApprovalUi(ctx *sync.StepContext, store *sessionStore, act *corev1.SessionApprovalUiAction) {
+	if act == nil || act.ApprovalId == "" {
+		return
 	}
-	store.pendingDirty = true
-	ctx.Dirty.Add(true, false, false)
+	if act.SetLayout && act.SessionId != "" && act.BodyVersion != "" && act.BodyVersion != "skeleton" {
+		ui := store.ensureUI(act.SessionId)
+		key := act.ApprovalId + "\x00" + act.BodyVersion
+		gate := ui.ApprovalGate[key]
+		if gate == nil && act.Measured {
+			if ui.ApprovalGate == nil {
+				ui.ApprovalGate = make(map[string]*screens.ApprovalGateState)
+			}
+			gate = &screens.ApprovalGateState{}
+			ui.ApprovalGate[key] = gate
+		}
+		if gate != nil {
+			target := gate.SurfaceSlot(act.FromHome, act.IsPage)
+			prevSurf, prevLatch := *target, gate.SeenBottom
+			if !act.Measured {
+				*target = screens.ApprovalSurfaceMeasurement{}
+			} else {
+				next := screens.ApprovalSurfaceMeasurement{
+					Measured:  true,
+					Overflows: act.Overflows,
+					AtBottom:  act.AtBottom,
+				}
+				if act.FromHome {
+					if act.SetExpanded {
+						next.Expanded = act.Expanded
+					} else if prevSurf.Measured {
+						next.Expanded = prevSurf.Expanded
+					}
+				}
+				*target = next
+				// Latch seen_bottom only when an overflowing Dock or Page view reaches the bottom.
+				// Short-fit (overflows == false) must never latch so rotation or tighter surfaces re-engage the gate.
+				if !act.FromHome && act.Overflows && act.AtBottom {
+					gate.SeenBottom = true
+				}
+			}
+			if *target != prevSurf || gate.SeenBottom != prevLatch {
+				if act.FromHome {
+					ctx.Dirty.Add(true, false, false)
+				} else {
+					store.pendingDirty = true
+				}
+			}
+		}
+	}
+	if act.SetDenyingOpen {
+		sid := act.SessionId
+		if sid == "" && act.FromHome {
+			if c.m.state.HomeLastTopKind == screens.HomeFocusApproval && c.m.state.HomeLastTopItemID == act.ApprovalId {
+				sid = c.m.state.HomeLastTopSessionID
+			} else if _, topSID, topItemID, _, _ := screens.CurrentHomeTopAttention(c.m.state); topItemID == act.ApprovalId {
+				sid = topSID
+			}
+		}
+		if sid == "" {
+			return
+		}
+		ui := store.ensureUI(sid)
+		if act.DenyingOpen {
+			ui.ApprovalDenyOpen[act.ApprovalId] = true
+		} else {
+			delete(ui.ApprovalDenyOpen, act.ApprovalId)
+		}
+		if hf := c.m.state.HomeFocus; hf != nil && hf.Kind == screens.HomeFocusApproval &&
+			hf.SessionID == sid && hf.ItemID == act.ApprovalId {
+			hf.DenyingOpen = act.DenyingOpen
+		} else if act.FromHome && act.DenyingOpen {
+			_, _, _, topApproval, _ := screens.CurrentHomeTopAttention(c.m.state)
+			c.m.state.HomeFocus = &screens.HomeFocusState{
+				Kind:         screens.HomeFocusApproval,
+				SessionID:    sid,
+				ItemID:       act.ApprovalId,
+				Phase:        corev1.HomeFocusPhase_HOME_FOCUS_PHASE_IDLE,
+				DenyingOpen:  true,
+				HeldApproval: topApproval,
+			}
+		}
+		store.pendingDirty = true
+		ctx.Dirty.Add(true, false, false)
+	}
 }
 
 func (c *Core) handleSessionResolveApproval(ctx *sync.StepContext, store *sessionStore, act *corev1.SessionResolveApprovalAction) ([]*corev1.Effect, bool) {
@@ -816,49 +896,6 @@ func (c *Core) handleSessionRetryCommand(ctx *sync.StepContext, store *sessionSt
 
 // --- Home attention semantic actions ---
 
-func (c *Core) handleHomeEditApprovalDeny(ctx *sync.StepContext, act *corev1.HomeEditApprovalDenyAction) {
-	if act == nil || act.ApprovalId == "" {
-		return
-	}
-	sid := act.SessionId
-	if sid == "" {
-		if c.m.state.HomeLastTopKind == screens.HomeFocusApproval && c.m.state.HomeLastTopItemID == act.ApprovalId {
-			sid = c.m.state.HomeLastTopSessionID
-		}
-	}
-	if sid == "" {
-		_, topSID, topItemID, _, _ := screens.CurrentHomeTopAttention(c.m.state)
-		if topItemID == act.ApprovalId {
-			sid = topSID
-		}
-	}
-	if sid == "" {
-		return
-	}
-	store := c.m.ensureSessionStore()
-	c.handleSessionEditApprovalDeny(ctx, store, &corev1.SessionEditApprovalDenyAction{
-		SessionId:   sid,
-		ApprovalId:  act.ApprovalId,
-		DenyingOpen: act.DenyingOpen,
-	})
-	if c.m.state.HomeFocus == nil || c.m.state.HomeFocus.SessionID != sid || c.m.state.HomeFocus.ItemID != act.ApprovalId {
-		if act.DenyingOpen {
-			_, _, _, topApproval, _ := screens.CurrentHomeTopAttention(c.m.state)
-			c.m.state.HomeFocus = &screens.HomeFocusState{
-				Kind:         screens.HomeFocusApproval,
-				SessionID:    sid,
-				ItemID:       act.ApprovalId,
-				Phase:        corev1.HomeFocusPhase_HOME_FOCUS_PHASE_IDLE,
-				DenyingOpen:  true,
-				HeldApproval: topApproval,
-			}
-		}
-	} else {
-		c.m.state.HomeFocus.DenyingOpen = act.DenyingOpen
-	}
-	ctx.Dirty.Add(true, false, false)
-}
-
 func (c *Core) handleHomeResolveApproval(ctx *sync.StepContext, act *corev1.HomeResolveApprovalAction) []*corev1.Effect {
 	if act == nil || act.SessionId == "" || act.ApprovalId == "" {
 		return nil
@@ -1336,6 +1373,7 @@ func (c *Core) reconcileSessionExternalResolutions(ctx *sync.StepContext) {
 			open := ui.ApprovalDenyOpen[aid]
 			if !open {
 				delete(ui.ApprovalDenyOpen, aid)
+				deleteApprovalGates(ui, aid)
 				continue
 			}
 			stillPending := false
@@ -1349,6 +1387,7 @@ func (c *Core) reconcileSessionExternalResolutions(ctx *sync.StepContext) {
 				continue
 			}
 			delete(ui.ApprovalDenyOpen, aid)
+			deleteApprovalGates(ui, aid)
 			var origin *v1.Origin
 			if ra := snap.Projection.Resolved[aid]; ra != nil {
 				origin = ra.Origin

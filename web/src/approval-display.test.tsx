@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import { create } from "@bufbuild/protobuf";
 import { expect, it, vi } from "vitest";
 import {
+  ApprovalActionsViewSchema,
   SessionCommandStateSchema,
   SessionCommandStatus,
 } from "./gen/remoteagent/core/v1/home_view_pb";
@@ -21,11 +22,12 @@ import { ApprovalPage } from "./views/Dock";
 it("renders core-escaped approval text and submits allow decision with observed seq", async () => {
   const approval = create(SessionApprovalDockViewSchema, {
     approvalId: "security-approval",
-    toolName: "Bash\\u200f",
-    commandPreview: "printf '\\u202e'; dangerous",
     body: "printf '\\u202e'; dangerous",
     description: "desc\\u2066hidden\\u2069",
-    canAlwaysAllow: false,
+    pageActions: create(ApprovalActionsViewSchema, {
+      allowEnabled: true,
+      showAlwaysAllow: false,
+    }),
   });
   const dock = create(SessionDockViewSchema, {
     hasItem: true,
@@ -71,12 +73,13 @@ it("renders core-escaped approval text and submits allow decision with observed 
 it("blocks allow and allow-always when approval payload was truncated", async () => {
   const approval = create(SessionApprovalDockViewSchema, {
     approvalId: "oversized",
-    toolName: "Bash",
-    commandPreview: "safe prefix",
     body: "safe prefix",
     bodyTruncated: true,
-    canAlwaysAllow: true,
     alwaysLabel: create(TextSchema, { key: "approval.always_allow" }),
+    pageActions: create(ApprovalActionsViewSchema, {
+      allowEnabled: false,
+      showAlwaysAllow: false,
+    }),
   });
   const dock = create(SessionDockViewSchema, {
     hasItem: true,
@@ -108,16 +111,28 @@ it("blocks allow and allow-always when approval payload was truncated", async ()
       ),
     );
     expect(host.textContent).toContain(message("approval.truncated"));
-    for (const label of ["允许", "允许，这类请求以后不再问"]) {
-      const button = [...host.querySelectorAll("button")].find((b) => b.textContent === label)!;
-      expect(button.disabled).toBe(true);
-      act(() => button.click());
-    }
+    const allowBtn = [...host.querySelectorAll("button")].find((b) => b.textContent === message("approval.allow"))!;
+    expect(allowBtn.disabled).toBe(true);
+    expect([...host.querySelectorAll("button")].find((b) => b.textContent === message("approval.always_allow"))).toBeUndefined();
+    act(() => allowBtn.click());
     expect(onResolveApproval).not.toHaveBeenCalled();
     // Refusing remains possible without approving an incomplete request.
+    const onEditApprovalDeny = vi.fn();
+    act(() =>
+      root.render(
+        <ApprovalPage
+          dock={dock}
+          approval={approval}
+          title="session"
+          onBack={() => undefined}
+          onEditApprovalDeny={onEditApprovalDeny}
+          onResolveApproval={onResolveApproval}
+          onAbandonCommand={() => undefined}
+        />,
+      ),
+    );
     act(() => [...host.querySelectorAll("button")].find((b) => b.textContent === message("approval.deny"))!.click());
-    act(() => [...host.querySelectorAll("button")].find((b) => b.textContent === message("approval.deny"))!.click());
-    expect(onResolveApproval).toHaveBeenCalledWith(approval.approvalId, false, false, "");
+    expect(onEditApprovalDeny).toHaveBeenCalledWith(approval.approvalId, true);
   } finally {
     act(() => root.unmount());
     host.remove();

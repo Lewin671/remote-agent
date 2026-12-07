@@ -145,11 +145,41 @@ type SessionReconcileKey struct {
 	SteerVisibleLen  int
 }
 
+// ApprovalSurfaceMeasurement holds the latest discrete layout/scroll measurement
+// reported by one approval surface (Home, Dock, or Page).
+type ApprovalSurfaceMeasurement struct {
+	Measured  bool
+	Overflows bool
+	AtBottom  bool
+	Expanded  bool
+}
+
+// ApprovalGateState holds Core's safety gate state for one (approval_id, body_version):
+// a seen_bottom latch shared across Dock and Page, plus independent live surface measurements.
+type ApprovalGateState struct {
+	SeenBottom bool
+	Home       ApprovalSurfaceMeasurement
+	Dock       ApprovalSurfaceMeasurement
+	Page       ApprovalSurfaceMeasurement
+}
+
+// SurfaceSlot returns the mutable measurement slot for the given approval surface.
+func (g *ApprovalGateState) SurfaceSlot(isHome, isPage bool) *ApprovalSurfaceMeasurement {
+	if isHome {
+		return &g.Home
+	}
+	if isPage {
+		return &g.Page
+	}
+	return &g.Dock
+}
+
 // SessionUIState holds per-session client UI state owned by Core (slots, outgoing sends, tray actions, dock steps).
 type SessionUIState struct {
 	Commands                             map[string]*SessionCommandRecord
 	SlotSucceededSeq                     map[string]uint64
 	ApprovalDenyOpen                     map[string]bool
+	ApprovalGate                         map[string]*ApprovalGateState
 	QuestionDraftByKey                   map[string][]int32
 	QuestionCompleted                    map[string]bool
 	LocalResolvedRequestID               map[string]string

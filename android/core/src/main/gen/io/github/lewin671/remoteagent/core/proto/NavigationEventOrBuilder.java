@@ -77,17 +77,6 @@ public interface NavigationEventOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.HomeResolveApprovalAction getHomeResolveApproval();
 
   /**
-   * <code>.remoteagent.core.v1.HomeEditApprovalDenyAction home_edit_approval_deny = 7 [json_name = "homeEditApprovalDeny"];</code>
-   * @return Whether the homeEditApprovalDeny field is set.
-   */
-  boolean hasHomeEditApprovalDeny();
-  /**
-   * <code>.remoteagent.core.v1.HomeEditApprovalDenyAction home_edit_approval_deny = 7 [json_name = "homeEditApprovalDeny"];</code>
-   * @return The homeEditApprovalDeny.
-   */
-  io.github.lewin671.remoteagent.core.proto.HomeEditApprovalDenyAction getHomeEditApprovalDeny();
-
-  /**
    * <code>.remoteagent.core.v1.HomeAnswerQuestionAction home_answer_question = 8 [json_name = "homeAnswerQuestion"];</code>
    * @return Whether the homeAnswerQuestion field is set.
    */

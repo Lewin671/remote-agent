@@ -23,18 +23,6 @@ public interface AttentionCardViewOrBuilder extends
       getSessionIdBytes();
 
   /**
-   * <code>string machine_id = 2 [json_name = "machineId"];</code>
-   * @return The machineId.
-   */
-  java.lang.String getMachineId();
-  /**
-   * <code>string machine_id = 2 [json_name = "machineId"];</code>
-   * @return The bytes for machineId.
-   */
-  com.google.protobuf.ByteString
-      getMachineIdBytes();
-
-  /**
    * <code>string approval_id = 3 [json_name = "approvalId"];</code>
    * @return The approvalId.
    */
@@ -121,39 +109,10 @@ public interface AttentionCardViewOrBuilder extends
       getToolNameBytes();
 
   /**
-   * <code>bool is_command = 11 [json_name = "isCommand"];</code>
-   * @return The isCommand.
-   */
-  boolean getIsCommand();
-
-  /**
    * <code>bool truncated = 12 [json_name = "truncated"];</code>
    * @return The truncated.
    */
   boolean getTruncated();
-
-  /**
-   * <code>.remoteagent.core.v1.AlwaysAllowKind always_kind = 13 [json_name = "alwaysKind"];</code>
-   * @return The enum numeric value on the wire for alwaysKind.
-   */
-  int getAlwaysKindValue();
-  /**
-   * <code>.remoteagent.core.v1.AlwaysAllowKind always_kind = 13 [json_name = "alwaysKind"];</code>
-   * @return The alwaysKind.
-   */
-  io.github.lewin671.remoteagent.core.proto.AlwaysAllowKind getAlwaysKind();
-
-  /**
-   * <code>string always_arg = 14 [json_name = "alwaysArg"];</code>
-   * @return The alwaysArg.
-   */
-  java.lang.String getAlwaysArg();
-  /**
-   * <code>string always_arg = 14 [json_name = "alwaysArg"];</code>
-   * @return The bytes for alwaysArg.
-   */
-  com.google.protobuf.ByteString
-      getAlwaysArgBytes();
 
   /**
    * <code>.remoteagent.core.v1.Text always_label = 15 [json_name = "alwaysLabel"];</code>
@@ -184,12 +143,6 @@ public interface AttentionCardViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.SessionCommandState getCommand();
 
   /**
-   * <code>bool denying_open = 21 [json_name = "denyingOpen"];</code>
-   * @return The denyingOpen.
-   */
-  boolean getDenyingOpen();
-
-  /**
    * <code>.remoteagent.core.v1.HomeFocusPhase phase = 23 [json_name = "phase"];</code>
    * @return The enum numeric value on the wire for phase.
    */
@@ -210,12 +163,6 @@ public interface AttentionCardViewOrBuilder extends
    * @return The resolutionText.
    */
   io.github.lewin671.remoteagent.core.proto.Text getResolutionText();
-
-  /**
-   * <code>bool hold_open_card = 25 [json_name = "holdOpenCard"];</code>
-   * @return The holdOpenCard.
-   */
-  boolean getHoldOpenCard();
 
   /**
    * <code>.remoteagent.core.v1.Text deny_reason_placeholder = 26 [json_name = "denyReasonPlaceholder"];</code>
@@ -247,8 +194,13 @@ public interface AttentionCardViewOrBuilder extends
   boolean getIsSkeleton();
 
   /**
-   * <code>bool deny_submit_disabled = 29 [json_name = "denySubmitDisabled"];</code>
-   * @return The denySubmitDisabled.
+   * <code>.remoteagent.core.v1.ApprovalActionsView actions = 30 [json_name = "actions"];</code>
+   * @return Whether the actions field is set.
    */
-  boolean getDenySubmitDisabled();
+  boolean hasActions();
+  /**
+   * <code>.remoteagent.core.v1.ApprovalActionsView actions = 30 [json_name = "actions"];</code>
+   * @return The actions.
+   */
+  io.github.lewin671.remoteagent.core.proto.ApprovalActionsView getActions();
 }

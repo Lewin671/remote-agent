@@ -78,6 +78,14 @@ interface SessionChatColumnProps {
   onOpenPage: (page: "" | "plan" | "question" | { approval: string }) => void;
   onToTerminal: () => void;
   onEditApprovalDeny?: (approvalId: string, open: boolean) => void;
+  onReportApprovalLayout?: (
+    approvalId: string,
+    isPage: boolean,
+    bodyVersion: string,
+    measured: boolean,
+    overflows: boolean,
+    atBottom: boolean,
+  ) => void;
   onSetDockFold?: (foldKey: string, folded: boolean) => void;
   onResolveApproval: (approvalId: string, allow: boolean, always: boolean, denyReason: string) => void;
   onToggleQuestionOption?: (questionId: string, optionNum: number) => void;
@@ -132,6 +140,7 @@ export function SessionChatColumn({
   onOpenPage,
   onToTerminal,
   onEditApprovalDeny,
+  onReportApprovalLayout,
   onSetDockFold,
   onResolveApproval,
   onToggleQuestionOption,
@@ -307,6 +316,7 @@ export function SessionChatColumn({
           onQuestion={() => onOpenPage("question")}
           onTerminal={onToTerminal}
           onEditApprovalDeny={onEditApprovalDeny}
+          onReportApprovalLayout={onReportApprovalLayout}
           onSetDockFold={onSetDockFold}
           onResolveApproval={onResolveApproval}
           onToggleQuestionOption={onToggleQuestionOption}

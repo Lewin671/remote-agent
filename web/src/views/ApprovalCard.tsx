@@ -1,22 +1,21 @@
 import * as i18n from "../i18n";
 // The dark card (design-system §6 终端卡): a command waiting to be allowed,
 // dark in both themes, the same on the home, in a session's dock and on the
-// approval page. What would run comes first, then why, then the buttons. On
-// the home a command not shown whole cannot be allowed: the card offers
-// 不允许 and 看完整命令 until it is opened in full. Docked (in a session, or
-// on its own page) the command is whole and scrolls with the content above
-// the buttons, which stay in view.
+// approval page. All action gating, latch, and mode transitions come from
+// Core's ApprovalActionsView; this shell only measures pixel/line overflow,
+// reports discrete layout facts, and drives smooth scrolling.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { renderText } from "../core/text";
-import { type SessionCommandState } from "../gen/remoteagent/core/v1/home_view_pb";
+import {
+  type ApprovalActionsView,
+  type SessionCommandState,
+} from "../gen/remoteagent/core/v1/home_view_pb";
 import { ChevronRight, LoaderCircle } from "../icons";
-import { isApprovalAtBottom, isShortApprovalViewport } from "./approval-scroll";
+import { approvalNeedsScroll, isApprovalAtBottom, isShortApprovalViewport } from "./approval-scroll";
 
 /** Whole lines a card's command shows before 看完整命令. */
 export const CARD_LINES = 5;
-
-const latchedBottomIds = new Set<string>();
 
 /** How many lines el's text takes as laid out, or, with no layout to
  * measure, how many lines the text has. */
@@ -38,20 +37,15 @@ export interface ApprovalCardProps {
   description?: string;
   truncated?: boolean;
   isSkeleton?: boolean;
-  canAlwaysAllow?: boolean;
   alwaysLabel?: string;
   denyReasonPlaceholder?: string;
   timeText?: string;
   hot?: boolean;
   locked?: boolean;
-  denySubmitDisabled?: boolean;
+  actions?: ApprovalActionsView;
   command?: SessionCommandState;
   reason?: string;
   onReasonChange?: (v: string) => void;
-  /** Core-driven deny-form open state when connected to Core; falls back to local state in previews/tests. */
-  denyingOpen?: boolean;
-  /** Core-driven flag to keep the full deny card open during delivery/failure. */
-  holdOpenCard?: boolean;
   /** The session's title, which opens it; none inside the session. */
   title?: string;
   /** 「项目 · 机器」 under the title. */
@@ -63,6 +57,14 @@ export interface ApprovalCardProps {
   /** A docked card's head in place of the card's own: the dock's line,
    * which says what else waits and folds it. */
   head?: ReactNode;
+  /** Report discrete layout measurements (and optional Home expand/collapse toggle) to Core. */
+  onReportLayout?: (
+    bodyVersion: string,
+    measured: boolean,
+    overflows: boolean,
+    atBottom: boolean,
+    expanded?: boolean,
+  ) => void;
   /** Writing a reason, which keeps a docked card open whatever the room. */
   onDenying?: (open: boolean) => void;
   onResolve: (allow: boolean, reason: string, always: boolean) => void;
@@ -77,80 +79,92 @@ export function ApprovalCard({
   description = "",
   truncated = false,
   isSkeleton = false,
-  canAlwaysAllow = false,
   alwaysLabel = "",
   denyReasonPlaceholder = "",
   timeText = "",
   hot = false,
   locked = false,
-  denySubmitDisabled = false,
+  actions,
   command,
   reason: controlledReason,
   onReasonChange,
-  denyingOpen,
-  holdOpenCard,
   title,
   where,
   onOpen,
   docked = false,
   head: dockHead,
+  onReportLayout,
   onDenying,
   onResolve,
   onRetry,
   onAbandon,
 }: ApprovalCardProps) {
-  const [full, setFull] = useState(false);
-  const [localDenying, setLocalDenying] = useState(false);
   const [localReason, setLocalReason] = useState("");
-  const [reachedBottom, setReachedBottom] = useState(() => !docked || (!!approvalId && latchedBottomIds.has(approvalId)));
   const [shortViewport, setShortViewport] = useState(false);
   const scrollRef = useRef(null as HTMLDivElement | null);
-  const denying = denyingOpen ?? localDenying;
-  const setDenying = (v: boolean) => {
-    if (denyingOpen === undefined) setLocalDenying(v);
-    onDenying?.(v);
-  };
   const cmd = useRef(null as HTMLPreElement | null);
   const [lines, setLines] = useState(() => linesOf(null, "❯ " + body));
+  const lastReport = useRef("");
+  const onReportLayoutRef = useRef(onReportLayout);
+  onReportLayoutRef.current = onReportLayout;
 
-  const checkScrollBottom = useCallback(() => {
-    if (!docked) {
-      setReachedBottom(true);
-      return;
-    }
-    if (approvalId && latchedBottomIds.has(approvalId)) {
-      setReachedBottom(true);
-      return;
-    }
+  const bodyVersion = actions?.bodyVersion ?? "";
+  const denying = !!actions?.showDenyForm;
+  const submitted = !!actions?.showSubmitted;
+  const showFullCommand = !!actions?.showFullCommand;
+  const needScrollToView = !!actions?.needScrollToView;
+  const clamped = !docked && !!actions?.showExpand;
+  const showCollapse = !!actions?.showCollapse;
+
+  const emitLayout = useCallback(
+    (ver: string, measured: boolean, overflows: boolean, atBottom: boolean, expanded?: boolean) => {
+      if (!ver || !onReportLayoutRef.current) return;
+      const key = `${approvalId}|${ver}|${measured ? 1 : 0}|${overflows ? 1 : 0}|${atBottom ? 1 : 0}|${expanded === undefined ? "-" : expanded ? 1 : 0}`;
+      if (expanded === undefined && lastReport.current === key) return;
+      lastReport.current = key;
+      onReportLayoutRef.current(ver, measured, overflows, atBottom, expanded);
+    },
+    [approvalId],
+  );
+
+  const measureScroll = useCallback(() => {
+    if (!docked || isSkeleton || submitted || !bodyVersion) return;
     const el = scrollRef.current;
     if (!el) return;
-    if (isApprovalAtBottom(el)) {
-      if (approvalId && el.clientHeight > 0) latchedBottomIds.add(approvalId);
-      setReachedBottom(true);
-    } else {
-      setReachedBottom(false);
-    }
-  }, [approvalId, docked]);
+    const overflows = approvalNeedsScroll(el);
+    const atBottom = isApprovalAtBottom(el);
+    emitLayout(bodyVersion, true, overflows, atBottom);
+  }, [docked, isSkeleton, submitted, bodyVersion, emitLayout]);
 
   useLayoutEffect(() => {
-    // Measured open, or with no clamp: a clamped box's scroll height is
-    // still the whole text's, so either way it counts every line.
-    const measure = () => setLines(linesOf(cmd.current, "❯ " + body));
+    if (docked || isSkeleton || submitted) return;
+    const measure = () => {
+      const count = linesOf(cmd.current, "❯ " + body);
+      setLines(count);
+      if (bodyVersion) {
+        const overflows = count > CARD_LINES;
+        emitLayout(bodyVersion, true, overflows, !overflows);
+      }
+    };
     measure();
     if (typeof ResizeObserver === "undefined" || !cmd.current) return;
     const ro = new ResizeObserver(measure);
     ro.observe(cmd.current);
     return () => ro.disconnect();
-  }, [body]);
+  }, [docked, isSkeleton, submitted, body, bodyVersion, emitLayout]);
 
   useLayoutEffect(() => {
-    checkScrollBottom();
+    if (!docked || isSkeleton || submitted || !bodyVersion) return;
+    measureScroll();
     const el = scrollRef.current;
-    if (!docked || !el || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(checkScrollBottom);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [docked, body, denying, checkScrollBottom]);
+    const ro = el && typeof ResizeObserver !== "undefined" ? new ResizeObserver(measureScroll) : null;
+    if (ro && el) ro.observe(el);
+    return () => {
+      ro?.disconnect();
+      lastReport.current = "";
+      onReportLayoutRef.current?.(bodyVersion, false, false, false);
+    };
+  }, [docked, isSkeleton, submitted, approvalId, bodyVersion, measureScroll]);
 
   useEffect(() => {
     if (!docked || !denying || typeof window === "undefined") {
@@ -196,11 +210,7 @@ export function ApprovalCard({
     );
   }
 
-  // While denying with reason, keep the full card open during delivery & failure so the draft and command remain visible.
-  const holdDenyCard = holdOpenCard !== undefined ? holdOpenCard : denying && (cmdBusy || cmdFailed);
-
-  // Submitted or failed: one line of where it stands (unless holding the open deny card).
-  if ((cmdBusy || cmdFailed) && !holdDenyCard) {
+  if (submitted) {
     return (
       <div className="tc line" role="status">
         <div className="k">
@@ -230,15 +240,16 @@ export function ApprovalCard({
     const el = scrollRef.current;
     if (!el) return;
     el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
-    if (isApprovalAtBottom(el)) {
-      if (approvalId) latchedBottomIds.add(approvalId);
-      setReachedBottom(true);
-    }
+    measureScroll();
   };
 
-  const more = docked ? 0 : lines - CARD_LINES;
-  const cut = more > 0 && !full;
-  const clamp = docked ? 0 : cut ? CARD_LINES : 0;
+  const setExpanded = (expanded: boolean) => {
+    if (!bodyVersion) return;
+    emitLayout(bodyVersion, true, true, false, expanded);
+  };
+
+  const more = Math.max(0, lines - CARD_LINES);
+  const clamp = clamped ? CARD_LINES : 0;
 
   const commandBody = (
     <>
@@ -246,18 +257,22 @@ export function ApprovalCard({
         <b>❯ </b>
         {body}
       </pre>
-      {cut ? (
+      {clamped && more > 0 && (
         <div className="ml">{i18n.t("markdown.ios_hidden_lines", { count: more })}</div>
-      ) : full && more > 0 ? (
+      )}
+      {!clamped && showCollapse && (
         <div className="ml">
           {i18n.t("markdown.line_count", { count: lines })}
-          <button aria-expanded onClick={() => setFull(false)}>{i18n.t("markdown.collapse")}</button>
+          <button aria-expanded onClick={() => setExpanded(false)}>{i18n.t("markdown.collapse")}</button>
         </div>
-      ) : null}
+      )}
       {truncated && <div className="ml red">{i18n.t("approval.truncated")}</div>}
       {!denying && description && <div className="y">{description}</div>}
     </>
   );
+
+  const denySubmitEnabled = !!actions?.denySubmitEnabled;
+  const cancelDenyEnabled = !cmdBusy;
 
   const renderActions = () => (
     <>
@@ -275,19 +290,19 @@ export function ApprovalCard({
             onKeyDown={(e) => {
               if (e.key === "Escape") {
                 e.preventDefault();
-                if (!cmdBusy) setDenying(false);
+                if (cancelDenyEnabled) onDenying?.(false);
               } else if (e.key === "Enter" && !e.nativeEvent.isComposing && (!e.shiftKey || e.metaKey || e.ctrlKey)) {
                 e.preventDefault();
-                if (!denySubmitDisabled) submitDeny();
+                if (denySubmitEnabled) submitDeny();
               }
             }}
           />
           {cmdFailed && resultMsg && <div className="deny-err" role="alert">{resultMsg}</div>}
           <div className="btns decide">
-            <button className="btn" disabled={cmdBusy} onClick={() => setDenying(false)}>
+            <button className="btn" disabled={!cancelDenyEnabled} onClick={() => onDenying?.(false)}>
               {i18n.t("common.cancel")}
             </button>
-            <button className={"btn pri" + (cmdBusy ? " spin-btn" : "")} disabled={denySubmitDisabled} onClick={submitDeny}>
+            <button className={"btn pri" + (cmdBusy ? " spin-btn" : "")} disabled={!denySubmitEnabled} onClick={submitDeny}>
               {cmdBusy ? (
                 <>
                   <LoaderCircle />
@@ -303,36 +318,36 @@ export function ApprovalCard({
         </>
       ) : (
         <div className="btns decide">
-          <button className="btn" disabled={locked} onClick={() => setDenying(true)}>
+          <button className="btn" disabled={locked} onClick={() => onDenying?.(true)}>
             {i18n.t("approval.deny")}
           </button>
-          {cut && (
-            <button className="btn pri" aria-expanded={false} onClick={() => setFull(true)}>
+          {showFullCommand && (
+            <button className="btn pri" aria-expanded={false} onClick={() => setExpanded(true)}>
               {i18n.t("approval.full_command")}
             </button>
           )}
-          {!cut && docked && !reachedBottom && !truncated && (
+          {needScrollToView && (
             <button className="btn pri" disabled={locked} onClick={scrollToBottom}>
               {i18n.t("approval.scroll_to_view")}
             </button>
           )}
-          {!cut && !(docked && !reachedBottom && !truncated) && (
-            <button className="btn pri" disabled={locked || truncated} onClick={() => submit(true, "", false)}>
+          {!showFullCommand && !needScrollToView && (
+            <button className="btn pri" disabled={!actions?.allowEnabled} onClick={() => submit(true, "", false)}>
               {i18n.t("approval.allow")}
             </button>
           )}
         </div>
       )}
-      {canAlwaysAllow && !denying && !cut && reachedBottom && (
+      {actions?.showAlwaysAllow && (
         <div className="ml">
-          <button disabled={locked || truncated} onClick={() => submit(true, "", true)}>
+          <button onClick={() => submit(true, "", true)}>
             {alwaysLabel}
           </button>
         </div>
       )}
-      {denying && !docked && cut && (
+      {denying && clamped && (
         <div className="ml">
-          <button onClick={() => setFull(true)}>{i18n.t("approval.full_command")}</button>
+          <button onClick={() => setExpanded(true)}>{i18n.t("approval.full_command")}</button>
         </div>
       )}
     </>
@@ -343,7 +358,7 @@ export function ApprovalCard({
       <div className={"tc" + (denying ? " docked-deny" : "") + (shortViewport ? " short-vp" : "")}>
         {dockHead ?? head(timeText, hot)}
         <div className="pending-content">
-          <div ref={scrollRef} className="pending-scroll" onScroll={checkScrollBottom}>{commandBody}</div>
+          <div ref={scrollRef} className="pending-scroll" onScroll={measureScroll}>{commandBody}</div>
           <div className="pending-actions">{renderActions()}</div>
         </div>
       </div>

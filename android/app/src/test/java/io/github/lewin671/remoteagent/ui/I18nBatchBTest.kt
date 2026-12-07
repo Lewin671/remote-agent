@@ -246,7 +246,7 @@ class I18nBatchBTest(private val locale: String) {
             .setHasItem(true).setKind(SessionDockKind.SESSION_DOCK_KIND_APPROVAL).setItemId("a").setObservedSeq(6)
             .setTitle(Text.newBuilder().setKey(UiMessages.listStateApproval().key))
             .setMeta(Text.newBuilder().setLiteral("git diff --stat"))
-            .setApproval(SessionApprovalDockView.newBuilder().setApprovalId("a").setCommandPreview("git diff --stat").setDescription("Inspect the proposed changes").setCanAlwaysAllow(true))
+            .setApproval(SessionApprovalDockView.newBuilder().setApprovalId("a").setBody("git diff --stat").setDescription("Inspect the proposed changes").setDockActions(io.github.lewin671.remoteagent.core.proto.ApprovalActionsView.newBuilder().setAllowEnabled(true).setShowAlwaysAllow(true)))
             .build()
         val vm = sessionVm(dock = dock)
         remote.showForTest(state, sessions = mapOf("s" to vm))
@@ -256,7 +256,7 @@ class I18nBatchBTest(private val locale: String) {
         val dock = SessionDockView.newBuilder()
             .setHasItem(true).setKind(SessionDockKind.SESSION_DOCK_KIND_APPROVAL).setItemId("a").setObservedSeq(6)
             .setTitle(Text.newBuilder().setKey(UiMessages.listStateApproval().key))
-            .setApproval(SessionApprovalDockView.newBuilder().setApprovalId("a").setCommandPreview("git diff --stat").setBody("git diff --stat").setDescription("Inspect the proposed changes"))
+            .setApproval(SessionApprovalDockView.newBuilder().setApprovalId("a").setBody("git diff --stat").setDescription("Inspect the proposed changes").setPageActions(io.github.lewin671.remoteagent.core.proto.ApprovalActionsView.newBuilder().setAllowEnabled(true)))
             .build()
         remote.showForTest(state, sessions = mapOf("s" to sessionVm(dock = dock)))
         show { ApprovalPage("s", "a") }

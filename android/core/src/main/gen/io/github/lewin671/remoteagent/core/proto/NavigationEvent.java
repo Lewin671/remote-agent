@@ -25,7 +25,6 @@ public  final class NavigationEvent extends
     HOME_RETRY_LOAD(4),
     HOME_SELECT_SESSION(5),
     HOME_RESOLVE_APPROVAL(6),
-    HOME_EDIT_APPROVAL_DENY(7),
     HOME_ANSWER_QUESTION(8),
     HOME_RETRY_ATTENTION(9),
     HOME_ABANDON_ATTENTION(10),
@@ -68,7 +67,6 @@ public  final class NavigationEvent extends
         case 4: return HOME_RETRY_LOAD;
         case 5: return HOME_SELECT_SESSION;
         case 6: return HOME_RESOLVE_APPROVAL;
-        case 7: return HOME_EDIT_APPROVAL_DENY;
         case 8: return HOME_ANSWER_QUESTION;
         case 9: return HOME_RETRY_ATTENTION;
         case 10: return HOME_ABANDON_ATTENTION;
@@ -418,58 +416,6 @@ public  final class NavigationEvent extends
    */
   private void clearHomeResolveApproval() {
     if (eventCase_ == 6) {
-      eventCase_ = 0;
-      event_ = null;
-    }
-  }
-
-  public static final int HOME_EDIT_APPROVAL_DENY_FIELD_NUMBER = 7;
-  /**
-   * <code>.remoteagent.core.v1.HomeEditApprovalDenyAction home_edit_approval_deny = 7 [json_name = "homeEditApprovalDeny"];</code>
-   */
-  @java.lang.Override
-  public boolean hasHomeEditApprovalDeny() {
-    return eventCase_ == 7;
-  }
-  /**
-   * <code>.remoteagent.core.v1.HomeEditApprovalDenyAction home_edit_approval_deny = 7 [json_name = "homeEditApprovalDeny"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.HomeEditApprovalDenyAction getHomeEditApprovalDeny() {
-    if (eventCase_ == 7) {
-       return (io.github.lewin671.remoteagent.core.proto.HomeEditApprovalDenyAction) event_;
-    }
-    return io.github.lewin671.remoteagent.core.proto.HomeEditApprovalDenyAction.getDefaultInstance();
-  }
-  /**
-   * <code>.remoteagent.core.v1.HomeEditApprovalDenyAction home_edit_approval_deny = 7 [json_name = "homeEditApprovalDeny"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setHomeEditApprovalDeny(io.github.lewin671.remoteagent.core.proto.HomeEditApprovalDenyAction value) {
-    value.getClass();  // minimal bytecode null check
-    event_ = value;
-    eventCase_ = 7;
-  }
-  /**
-   * <code>.remoteagent.core.v1.HomeEditApprovalDenyAction home_edit_approval_deny = 7 [json_name = "homeEditApprovalDeny"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeHomeEditApprovalDeny(io.github.lewin671.remoteagent.core.proto.HomeEditApprovalDenyAction value) {
-    value.getClass();  // minimal bytecode null check
-    if (eventCase_ == 7 &&
-        event_ != io.github.lewin671.remoteagent.core.proto.HomeEditApprovalDenyAction.getDefaultInstance()) {
-      event_ = io.github.lewin671.remoteagent.core.proto.HomeEditApprovalDenyAction.newBuilder((io.github.lewin671.remoteagent.core.proto.HomeEditApprovalDenyAction) event_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      event_ = value;
-    }
-    eventCase_ = 7;
-  }
-  /**
-   * <code>.remoteagent.core.v1.HomeEditApprovalDenyAction home_edit_approval_deny = 7 [json_name = "homeEditApprovalDeny"];</code>
-   */
-  private void clearHomeEditApprovalDeny() {
-    if (eventCase_ == 7) {
       eventCase_ = 0;
       event_ = null;
     }
@@ -1965,54 +1911,6 @@ public  final class NavigationEvent extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.HomeEditApprovalDenyAction home_edit_approval_deny = 7 [json_name = "homeEditApprovalDeny"];</code>
-     */
-    @java.lang.Override
-    public boolean hasHomeEditApprovalDeny() {
-      return instance.hasHomeEditApprovalDeny();
-    }
-    /**
-     * <code>.remoteagent.core.v1.HomeEditApprovalDenyAction home_edit_approval_deny = 7 [json_name = "homeEditApprovalDeny"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.HomeEditApprovalDenyAction getHomeEditApprovalDeny() {
-      return instance.getHomeEditApprovalDeny();
-    }
-    /**
-     * <code>.remoteagent.core.v1.HomeEditApprovalDenyAction home_edit_approval_deny = 7 [json_name = "homeEditApprovalDeny"];</code>
-     */
-    public Builder setHomeEditApprovalDeny(io.github.lewin671.remoteagent.core.proto.HomeEditApprovalDenyAction value) {
-      copyOnWrite();
-      instance.setHomeEditApprovalDeny(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.HomeEditApprovalDenyAction home_edit_approval_deny = 7 [json_name = "homeEditApprovalDeny"];</code>
-     */
-    public Builder setHomeEditApprovalDeny(
-        io.github.lewin671.remoteagent.core.proto.HomeEditApprovalDenyAction.Builder builderForValue) {
-      copyOnWrite();
-      instance.setHomeEditApprovalDeny(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.HomeEditApprovalDenyAction home_edit_approval_deny = 7 [json_name = "homeEditApprovalDeny"];</code>
-     */
-    public Builder mergeHomeEditApprovalDeny(io.github.lewin671.remoteagent.core.proto.HomeEditApprovalDenyAction value) {
-      copyOnWrite();
-      instance.mergeHomeEditApprovalDeny(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.HomeEditApprovalDenyAction home_edit_approval_deny = 7 [json_name = "homeEditApprovalDeny"];</code>
-     */
-    public Builder clearHomeEditApprovalDeny() {
-      copyOnWrite();
-      instance.clearHomeEditApprovalDeny();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.HomeAnswerQuestionAction home_answer_question = 8 [json_name = "homeAnswerQuestion"];</code>
      */
     @java.lang.Override
@@ -3044,7 +2942,6 @@ public  final class NavigationEvent extends
             io.github.lewin671.remoteagent.core.proto.HomeRetryLoadAction.class,
             io.github.lewin671.remoteagent.core.proto.HomeSelectSessionAction.class,
             io.github.lewin671.remoteagent.core.proto.HomeResolveApprovalAction.class,
-            io.github.lewin671.remoteagent.core.proto.HomeEditApprovalDenyAction.class,
             io.github.lewin671.remoteagent.core.proto.HomeAnswerQuestionAction.class,
             io.github.lewin671.remoteagent.core.proto.HomeRetryAttentionAction.class,
             io.github.lewin671.remoteagent.core.proto.HomeAbandonAttentionAction.class,
@@ -3068,11 +2965,11 @@ public  final class NavigationEvent extends
             io.github.lewin671.remoteagent.core.proto.NewSessionProjectAction.class,
           };
           java.lang.String info =
-              "\u0000\u001c\u0001\u0000\u0001\u001c\u001c\u0000\u0000\u0000\u0001<\u0000\u0002<" +
-              "\u0000\u0003<\u0000\u0004<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\b<\u0000" +
-              "\t<\u0000\n<\u0000\u000b<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010" +
-              "<\u0000\u0011<\u0000\u0012<\u0000\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0016<\u0000" +
-              "\u0017<\u0000\u0018<\u0000\u0019<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000";
+              "\u0000\u001b\u0001\u0000\u0001\u001c\u001b\u0000\u0000\u0000\u0001<\u0000\u0002<" +
+              "\u0000\u0003<\u0000\u0004<\u0000\u0005<\u0000\u0006<\u0000\b<\u0000\t<\u0000\n<\u0000" +
+              "\u000b<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000" +
+              "\u0012<\u0000\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0016<\u0000\u0017<\u0000\u0018" +
+              "<\u0000\u0019<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

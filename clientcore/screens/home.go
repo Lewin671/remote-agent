@@ -108,8 +108,7 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 				cardCopy := proto.CloneOf(st.HomeFocus.HeldApproval)
 				cardCopy.Phase = st.HomeFocus.Phase
 				cardCopy.ResolutionText = st.HomeFocus.ResolutionText
-				cardCopy.DenyingOpen = false
-				cardCopy.HoldOpenCard = false
+				cardCopy.Actions = nil
 				vm.TopAttentionSessionId = st.HomeFocus.SessionID
 				vm.TopAttentionActionable = true
 				vm.TopAttentionCard = cardCopy
@@ -501,18 +500,10 @@ func buildAttentionCardView(item *lists.SessionItem, st *State) *corev1.Attentio
 		rem := text.Msg(text.KeyHomeIosApprovalRemaining, text.Int("count", item.MinutesLeft))
 		timeText = text.Msg(text.KeyApprovalTimeoutNote, text.ArgText("remaining", rem))
 	}
-	var alwaysKind corev1.AlwaysAllowKind
-	var alwaysArg string
 	var alwaysLabel *corev1.Text
 	if st != nil {
 		for _, m := range st.World.Machines {
 			if m.ID == item.MachineID && m.Meta != nil && m.Meta.GetCapabilities().GetApprovalAlways() {
-				if isCmd {
-					alwaysKind = corev1.AlwaysAllowKind_ALWAYS_ALLOW_KIND_COMMAND_PREFIX
-				} else {
-					alwaysKind = corev1.AlwaysAllowKind_ALWAYS_ALLOW_KIND_TOOL_CATEGORY
-					alwaysArg = lists.ApprovalDisplay(p.ApprovalToolName)
-				}
 				alwaysLabel = text.Msg(text.KeyApprovalAlwaysAllow)
 				break
 			}
@@ -553,9 +544,18 @@ func buildAttentionCardView(item *lists.SessionItem, st *State) *corev1.Attentio
 		}
 	}
 	desc := lists.ShortenPaths(lists.ApprovalDisplay(p.ApprovalDescription), cwd, home)
+	ver := ApprovalBodyVersion(body, desc, p.ApprovalSkeleton)
+	var gate *ApprovalGateState
+	if ui != nil {
+		gate = ui.ApprovalGate[p.ApprovalID+"\x00"+ver]
+	}
+	cardLocked := baseLocked || commandLocked(cmd)
+	actions := buildApprovalActionsView(
+		approvalSurfaceHome, ver, body, p.ApprovalSkeleton, p.ApprovalTruncated,
+		baseLocked, cardLocked, alwaysLabel != nil, denyingOpen, holdOpenCard, cmd, gate,
+	)
 	return &corev1.AttentionCardView{
 		SessionId:             item.ID,
-		MachineId:             item.MachineID,
 		ApprovalId:            p.ApprovalID,
 		Title:                 sessionTitleText(item),
 		KindText:              kindText,
@@ -564,20 +564,15 @@ func buildAttentionCardView(item *lists.SessionItem, st *State) *corev1.Attentio
 		Hot:                   item.MinutesLeft > 0 && item.MinutesLeft <= 2,
 		Body:                  body,
 		ToolName:              lists.ApprovalDisplay(p.ApprovalToolName),
-		IsCommand:             isCmd,
 		Truncated:             p.ApprovalTruncated,
-		AlwaysKind:            alwaysKind,
-		AlwaysArg:             alwaysArg,
 		AlwaysLabel:           alwaysLabel,
-		Locked:                baseLocked || commandLocked(cmd),
+		Locked:                cardLocked,
 		Command:               cmd,
-		DenyingOpen:           denyingOpen,
 		Phase:                 phase,
-		HoldOpenCard:          holdOpenCard,
 		DenyReasonPlaceholder: text.Msg(text.KeyApprovalReasonPlaceholder),
 		Description:           desc,
 		IsSkeleton:            p.ApprovalSkeleton,
-		DenySubmitDisabled:    denySubmitDisabled(baseLocked, cmd),
+		Actions:               actions,
 	}
 }
 

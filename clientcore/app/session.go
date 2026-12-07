@@ -550,6 +550,12 @@ func pruneSessionResolvedTracking(sid string, snap world.SessionSnapshot, ui *sc
 	if ui == nil || !snap.Found {
 		return
 	}
+	for k := range ui.ApprovalGate {
+		aid, _, _ := strings.Cut(k, "\x00")
+		if !isApprovalPendingInSnapshot(snap, aid) && ui.Commands["approval:"+sid+":"+aid] == nil && !(keepHomeSID == sid && keepHomeItemID == aid) {
+			delete(ui.ApprovalGate, k)
+		}
+	}
 	shouldKeepItem := func(itemKey string) bool {
 		if aid, ok := strings.CutPrefix(itemKey, "approval:"); ok {
 			if isApprovalPendingInSnapshot(snap, aid) || ui.ApprovalDenyOpen[aid] || ui.Commands["approval:"+sid+":"+aid] != nil {
@@ -758,6 +764,7 @@ func (c *Core) processSessionSettled(
 			if meta.kind == slotKindResolveApproval && meta.approvalID != "" {
 				ui.LocalSucceededItems["approval:"+meta.approvalID] = true
 				delete(ui.ApprovalDenyOpen, meta.approvalID)
+				deleteApprovalGates(ui, meta.approvalID)
 			}
 			questionFinished := true
 			if meta.kind == slotKindAnswerQuestion && meta.questionID != "" {
@@ -1333,8 +1340,8 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.SessionEvent)
 		c.handleSessionLoadEarlier(ctx, store, k.SessionLoadEarlier)
 		return nil
 
-	case *corev1.SessionEvent_SessionEditApprovalDeny:
-		c.handleSessionEditApprovalDeny(ctx, store, k.SessionEditApprovalDeny)
+	case *corev1.SessionEvent_SessionApprovalUi:
+		c.handleSessionApprovalUi(ctx, store, k.SessionApprovalUi)
 		return nil
 
 	case *corev1.SessionEvent_SessionResolveApproval:
@@ -1389,6 +1396,16 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.SessionEvent)
 		}
 		if prev, ok := ui.DockFolded[act.FoldKey]; !ok || prev != act.Folded {
 			ui.DockFolded[act.FoldKey] = act.Folded
+			if act.Folded {
+				if aid, ok := strings.CutPrefix(act.FoldKey, act.SessionId+"|approval|"); ok && aid != "" {
+					prefix := aid + "\x00"
+					for k, gate := range ui.ApprovalGate {
+						if strings.HasPrefix(k, prefix) && gate != nil {
+							gate.Dock = screens.ApprovalSurfaceMeasurement{}
+						}
+					}
+				}
+			}
 			store.pendingDirty = true
 		}
 		return nil

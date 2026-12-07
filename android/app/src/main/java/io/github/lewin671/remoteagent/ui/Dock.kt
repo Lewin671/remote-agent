@@ -247,7 +247,7 @@ private fun PendingCoreDock(
 
 @Composable
 fun ApprovalContent(a: SessionApprovalDockView, maxLines: Int = Int.MAX_VALUE) {
-    val body = a.body.trim().ifEmpty { a.commandPreview.trim() }
+    val body = a.body.trim()
     if (body.isNotEmpty()) CommandBlock(body, Modifier.padding(top = 14.dp), maxLines = maxLines)
     if (a.bodyTruncated) Text(uiText(UiMessages.approvalTruncated()), style = T.s13, color = CardColors.red, modifier = Modifier.padding(top = 8.dp))
     if (a.description.isNotEmpty()) {
@@ -268,24 +268,39 @@ internal fun ApprovalDock(
     val dock = vm.dock
     val a = dock.approval
     if (dock.isSkeleton) return DockSkeleton()
+    val actions = a.dockActions
+    val bodyVersion = actions.bodyVersion
     val d = rememberApprovalReply(sid, a.approvalId, dock.command, isHome = false)
-    val denying = a.denyingOpen
+    val denying = actions.showDenyForm
     var dockOpen by remember { mutableStateOf(!dock.folded) }
-    val scrollState = key(a.approvalId, a.body) { rememberScrollState() }
-    var seenBottom by rememberSaveable(a.approvalId, a.body) { mutableStateOf(false) }
-    var scrollMeasured by remember(a.approvalId, a.body) { mutableStateOf(false) }
+    val scrollState = key(a.approvalId, bodyVersion) { rememberScrollState() }
+    var scrollMeasured by remember(a.approvalId, bodyVersion) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(dockOpen) {
-        if (!dockOpen && !seenBottom) scrollMeasured = false
+    LaunchedEffect(dockOpen, a.approvalId, bodyVersion) {
+        if (!dockOpen) {
+            scrollMeasured = false
+            if (bodyVersion.isNotEmpty()) {
+                remote.reportApprovalLayout(sid, a.approvalId, isHome = false, isPage = false, bodyVersion = bodyVersion, measured = false, overflows = false, atBottom = false)
+            }
+        }
     }
-    LaunchedEffect(scrollMeasured, scrollState.value, scrollState.maxValue, a.approvalId, a.body) {
-        if (scrollMeasured && scrollState.maxValue > 0 && scrollState.value >= scrollState.maxValue - 4) {
-            seenBottom = true
+    LaunchedEffect(dockOpen, scrollMeasured, scrollState.value, scrollState.maxValue, a.approvalId, bodyVersion) {
+        if (dockOpen && scrollMeasured && bodyVersion.isNotEmpty()) {
+            val overflows = scrollState.maxValue > 0
+            val atBottom = !overflows || scrollState.value >= scrollState.maxValue - 4
+            remote.reportApprovalLayout(sid, a.approvalId, isHome = false, isPage = false, bodyVersion = bodyVersion, measured = true, overflows = overflows, atBottom = atBottom)
+        }
+    }
+    DisposableEffect(sid, a.approvalId, bodyVersion) {
+        onDispose {
+            if (bodyVersion.isNotEmpty()) {
+                remote.reportApprovalLayout(sid, a.approvalId, isHome = false, isPage = false, bodyVersion = bodyVersion, measured = false, overflows = false, atBottom = false)
+            }
         }
     }
 
-    val showCompactSubmitted = d.submitted && !a.holdOpenCard
+    val showCompactSubmitted = actions.showSubmitted
     val activeDenying = denying && dockOpen && !showCompactSubmitted
     DisposableEffect(activeDenying) {
         onDenyingChange(activeDenying)
@@ -297,7 +312,7 @@ internal fun ApprovalDock(
         else PendingCoreDock(
             sid,
             dock,
-            headExtra = if (a.body.length > 240 || (scrollMeasured && scrollState.maxValue > 0)) {
+            headExtra = if (actions.showExpand) {
                 { CardLink(copy(UiMessages.markdownExpand()), { onFull(a.approvalId) }) }
             } else null,
             scrollState = scrollState,
@@ -312,16 +327,11 @@ internal fun ApprovalDock(
             ApprovalButtons(
                 approvalId = a.approvalId,
                 d = d,
-                denying = denying,
+                actions = actions,
                 onDenying = { remote.editApprovalDeny(sid, a.approvalId, it) },
                 locked = dock.locked,
-                denySubmitDisabled = a.denySubmitDisabled,
-                truncated = a.bodyTruncated,
-                always = a.canAlwaysAllow,
                 alwaysLabel = uiText(a.alwaysLabel),
                 denyPlaceholder = uiText(a.denyReasonPlaceholder),
-                measured = scrollMeasured,
-                scrollToBottomNeeded = !denying && !a.bodyTruncated && scrollMeasured && scrollState.maxValue > 0 && !seenBottom,
                 onScrollToBottom = { scope.launch { scrollState.animateScrollTo(scrollState.maxValue) } },
             )
         }

@@ -104,13 +104,6 @@ enum TailKind {
   TAIL_KIND_MORE_ON_SERVER = 5;
 }
 
-enum AlwaysAllowKind {
-  ALWAYS_ALLOW_KIND_UNSPECIFIED = 0;
-  ALWAYS_ALLOW_KIND_COMMAND_PREFIX = 1;
-  ALWAYS_ALLOW_KIND_DIRECTORY = 2;
-  ALWAYS_ALLOW_KIND_TOOL_CATEGORY = 3;
-}
-
 enum SessionCommandStatus {
   SESSION_COMMAND_STATUS_UNSPECIFIED = 0;
   SESSION_COMMAND_STATUS_IDLE = 1;
@@ -156,9 +149,23 @@ enum HomeFocusPhase {
   HOME_FOCUS_PHASE_RESOLVED_ELSEWHERE = 5;
 }
 
+message ApprovalActionsView {
+  string body_version = 1;
+  bool show_submitted = 2;
+  bool show_deny_form = 3;
+  bool show_full_command = 4;
+  bool need_scroll_to_view = 5;
+  bool allow_enabled = 6;
+  bool show_always_allow = 7;
+  bool show_expand = 8;
+  bool show_collapse = 9;
+  bool deny_submit_enabled = 10;
+}
+
 message AttentionCardView {
+  reserved 2, 11, 13, 14, 21, 22, 25, 29;
+  reserved "machine_id", "is_command", "always_kind", "always_arg", "denying_open", "hold_open_card", "deny_submit_disabled";
   string session_id = 1;
-  string machine_id = 2;
   string approval_id = 3;
   Text title = 4;
   Text kind_text = 5;
@@ -167,22 +174,16 @@ message AttentionCardView {
   bool hot = 8;
   string body = 9;
   string tool_name = 10;
-  bool is_command = 11;
   bool truncated = 12;
-  AlwaysAllowKind always_kind = 13;
-  string always_arg = 14;
   Text always_label = 15;
   bool locked = 16;
   SessionCommandState command = 20;
-  bool denying_open = 21;
-  reserved 22;
   HomeFocusPhase phase = 23;
   Text resolution_text = 24;
-  bool hold_open_card = 25;
   Text deny_reason_placeholder = 26;
   string description = 27;
   bool is_skeleton = 28;
-  bool deny_submit_disabled = 29;
+  ApprovalActionsView actions = 30;
 }
 
 message AttentionRowView {
@@ -381,12 +382,6 @@ message HomeResolveApprovalAction {
   bool allow = 3;
   bool always = 4;
   string deny_reason = 5;
-}
-
-message HomeEditApprovalDenyAction {
-  string session_id = 1;
-  string approval_id = 2;
-  bool denying_open = 3;
 }
 
 message HomeAnswerQuestionAction {

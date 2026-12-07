@@ -685,11 +685,12 @@ func TestSessionApprovalExternalResolutionByOrigin(t *testing.T) {
 			// User opens deny form (no wall clock needed!).
 			c.Dispatch(&corev1.Event{
 				NowMs: 1_791_078_060_200,
-				Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionEditApprovalDeny{
-					SessionEditApprovalDeny: &corev1.SessionEditApprovalDenyAction{
-						SessionId:   "s-ap",
-						ApprovalId:  "ap-1",
-						DenyingOpen: true,
+				Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionApprovalUi{
+					SessionApprovalUi: &corev1.SessionApprovalUiAction{
+						SessionId:      "s-ap",
+						ApprovalId:     "ap-1",
+						SetDenyingOpen: true,
+						DenyingOpen:    true,
 					},
 				}}},
 			})
@@ -1002,8 +1003,8 @@ func TestSessionFrozenDenyReasonChangeAutoAbandons(t *testing.T) {
 	c := makeSemanticTestCore(t, sess, nil)
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_000,
-		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionEditApprovalDeny{
-			SessionEditApprovalDeny: &corev1.SessionEditApprovalDenyAction{SessionId: "s-deny", ApprovalId: "ap-d", DenyingOpen: true},
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionApprovalUi{
+			SessionApprovalUi: &corev1.SessionApprovalUiAction{SessionId: "s-deny", ApprovalId: "ap-d", SetDenyingOpen: true, DenyingOpen: true},
 		}}},
 	})
 	b1 := c.Dispatch(&corev1.Event{
@@ -1023,10 +1024,10 @@ func TestSessionFrozenDenyReasonChangeAutoAbandons(t *testing.T) {
 	}
 	settleCommandUnknown(c, 1_791_078_061_100, effs1[0])
 
-	// Hold open card must be true during failed/unknown deny.
+	// Deny form must stay held open during failed/unknown deny.
 	vm, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-deny"}}})
-	if !vm.GetSession().GetDock().GetApproval().GetHoldOpenCard() {
-		t.Fatalf("expected hold_open_card=true on failed deny")
+	if !vm.GetSession().GetDock().GetApproval().GetDockActions().GetShowDenyForm() {
+		t.Fatalf("expected dock_actions.show_deny_form=true on failed deny, got %+v", vm.GetSession().GetDock().GetApproval().GetDockActions())
 	}
 
 	// Submitting a different deny reason auto-abandons old frozen attempt and allocates new request_id.
@@ -2059,8 +2060,8 @@ func TestApprovalDeadlineSingleShotTimerLocksSessionAndHome(t *testing.T) {
 		}
 		homeAfter, _ := c5.View(&corev1.Screen{Screen: &corev1.Screen_Home{Home: &corev1.HomeScreenRequest{}}})
 		card := homeAfter.GetHome().GetTopAttentionCard()
-		if !card.GetLocked() || !card.GetDenySubmitDisabled() {
-			t.Fatalf("expected home top attention card locked & deny_submit_disabled after home timer, got %+v", card)
+		if !card.GetLocked() || card.GetActions().GetDenySubmitEnabled() {
+			t.Fatalf("expected home top attention card locked & deny_submit_enabled=false after home timer, got %+v", card)
 		}
 	})
 }

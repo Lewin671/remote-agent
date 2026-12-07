@@ -2,6 +2,9 @@ import RACore
 import RAProto
 import SwiftUI
 
+private let approvalPageScrollSpaceID = "approvalPageScroll"
+private let approvalPageBottomAnchorID = "approvalPageBottom"
+
 /// 审批详情: an approval on a page of its own, as opened from a link, rendered
 /// from Core's `PBSessionViewModel.dock` and decided via Core semantic actions.
 struct ApprovalScreen: View {
@@ -9,6 +12,31 @@ struct ApprovalScreen: View {
     let approval: String
 
     @Environment(AccountContext.self) private var context
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var visibleHeight: CGFloat = 0
+    @State private var lastReport = ""
+
+    private func reportLayout(bodyVersion: String, measured: Bool, overflows: Bool, atBottom: Bool) {
+        guard !approval.isEmpty, !bodyVersion.isEmpty, bodyVersion != "skeleton" else { return }
+        let key = "\(approval)|\(bodyVersion)|\(measured)|\(overflows)|\(atBottom)"
+        guard key != lastReport else { return }
+        lastReport = key
+        let host = context.coreHost
+        let sid = session
+        let aid = approval
+        Task {
+            await host.reportApprovalLayout(
+                sessionID: sid,
+                approvalID: aid,
+                isHome: false,
+                isPage: true,
+                bodyVersion: bodyVersion,
+                measured: measured,
+                overflows: overflows,
+                atBottom: atBottom
+            )
+        }
+    }
 
     var body: some View {
         let vm = context.core.sessions[session]
@@ -28,28 +56,21 @@ struct ApprovalScreen: View {
                     if dock.isSkeleton {
                         PageNote(L10n.sessionSkeleton())
                     } else {
-                        let target = ApprovalTarget(sessionId: session, dock: dock)
-                        ScrollView {
-                            Group {
-                                if target.showCompactSubmitted {
-                                    ApprovalSubmitted(target: target, floating: false)
-                                } else {
-                                    DarkCard {
-                                        DarkCardHead(kind: dock.approval.commandPreview.isEmpty ? dock.approval.toolName : dock.approval.commandPreview)
-                                        ApprovalContent(approval: dock.approval, isSkeleton: dock.isSkeleton, denying: target.denyingOpen)
-                                            .textSelection(.enabled)
-                                            .padding(.top, 14)
-                                        ApprovalDecision(target: target)
-                                            .padding(.top, 16)
-                                    }
-                                }
-                            }
-                            .padding(.horizontal, DS.Space.card).padding(.vertical, 12)
-                            .readableColumn()
+                        let target = ApprovalTarget(sessionId: session, dock: dock, isPage: true)
+                        let actions = target.actions
+                        let bodyVersion = actions.bodyVersion
+                        ScrollViewReader { proxy in
+                            pageScrollView(dock: dock, target: target, actions: actions, bodyVersion: bodyVersion, proxy: proxy)
                         }
-                        .scrollDismissesKeyboard(.interactively)
+                        .onChange(of: bodyVersion) { _, _ in
+                            lastReport = ""
+                        }
+                        .onDisappear {
+                            lastReport = ""
+                            reportLayout(bodyVersion: bodyVersion, measured: false, overflows: false, atBottom: false)
+                        }
                         .onAppear {
-                            if SessionDebug.shows("reason") && !dock.approval.denyingOpen {
+                            if SessionDebug.shows("reason") && !actions.showDenyForm {
                                 Task {
                                     await context.coreHost.editApprovalDeny(sessionID: session, approvalID: approval, denyingOpen: true)
                                 }
@@ -72,6 +93,78 @@ struct ApprovalScreen: View {
         )
         .followCoreSession(session)
         .sessionSamples(session)
+    }
+
+    @ViewBuilder
+    private func pageScrollView(
+        dock: PBSessionDockView,
+        target: ApprovalTarget,
+        actions: PBCoreApprovalActionsView,
+        bodyVersion: String,
+        proxy: ScrollViewProxy
+    ) -> some View {
+        let base = ScrollView {
+            VStack(spacing: 0) {
+                Group {
+                    if actions.showSubmitted {
+                        ApprovalSubmitted(target: target, floating: false)
+                    } else {
+                        DarkCard {
+                            DarkCardHead(kind: dock.approval.commandPreview.isEmpty ? dock.approval.toolName : dock.approval.commandPreview)
+                            ApprovalContent(approval: dock.approval, isSkeleton: dock.isSkeleton, denying: actions.showDenyForm)
+                                .textSelection(.enabled)
+                                .padding(.top, 14)
+                            ApprovalDecision(
+                                target: target,
+                                onScrollToBottom: {
+                                    withAnimation(reduceMotion ? nil : Motion.enter()) {
+                                        proxy.scrollTo(approvalPageBottomAnchorID, anchor: .bottom)
+                                    }
+                                }
+                            )
+                            .padding(.top, 16)
+                        }
+                    }
+                }
+                .padding(.horizontal, DS.Space.card).padding(.vertical, 12)
+                .readableColumn()
+                Color.clear.frame(height: 1).id(approvalPageBottomAnchorID)
+            }
+            .onGeometryChange(for: CGRect.self) { g in
+                g.frame(in: .named(approvalPageScrollSpaceID))
+            } action: { rect in
+                guard visibleHeight > 0 else { return }
+                let state = DockScrollState.fromContentFrame(rect, visibleHeight: visibleHeight)
+                if state.measured {
+                    reportLayout(bodyVersion: bodyVersion, measured: true, overflows: state.needsScroll, atBottom: state.isAtBottom)
+                }
+            }
+        }
+        .coordinateSpace(name: approvalPageScrollSpaceID)
+        .scrollDismissesKeyboard(.interactively)
+        .onGeometryChange(for: CGFloat.self) { g in
+            g.size.height
+        } action: { h in
+            visibleHeight = h
+        }
+
+        if #available(iOS 18, *) {
+            base.onScrollGeometryChange(for: DockScrollState.self) { g in
+                DockScrollState.fromScrollGeometry(
+                    contentHeight: g.contentSize.height,
+                    visibleHeight: g.containerSize.height,
+                    offsetY: g.contentOffset.y,
+                    topInset: g.contentInsets.top,
+                    bottomInset: g.contentInsets.bottom
+                )
+            } action: { _, state in
+                if state.measured {
+                    reportLayout(bodyVersion: bodyVersion, measured: true, overflows: state.needsScroll, atBottom: state.isAtBottom)
+                }
+            }
+        } else {
+            base
+        }
     }
 
     @ViewBuilder private var handled: some View {

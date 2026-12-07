@@ -616,13 +616,7 @@ extension CoreHost {
     }
 
     func homeEditApprovalDeny(sessionID: String, approvalID: String, denyingOpen: Bool) async {
-        await dispatch {
-            $0.navigation.homeEditApprovalDeny = .with {
-                $0.sessionID = sessionID
-                $0.approvalID = approvalID
-                $0.denyingOpen = denyingOpen
-            }
-        }
+        await editApprovalDeny(sessionID: sessionID, approvalID: approvalID, denyingOpen: denyingOpen, fromHome: true)
     }
 
     func homeResolveApproval(sessionID: String, approvalID: String, allow: Bool, always: Bool = false, denyReason: String = "") async {

@@ -31,7 +31,7 @@ import androidx.compose.ui.text.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
-import io.github.lewin671.remoteagent.core.proto.AlwaysAllowKind
+import io.github.lewin671.remoteagent.core.proto.ApprovalActionsView
 import io.github.lewin671.remoteagent.core.proto.AttentionCardView
 import io.github.lewin671.remoteagent.core.proto.HomeFocusPhase
 import io.github.lewin671.remoteagent.core.proto.HomeQuestionCardView
@@ -288,22 +288,17 @@ fun ApprovalSubmitted(kind: String, d: ApprovalReply, modifier: Modifier = Modif
 fun ApprovalButtons(
     approvalId: String,
     d: ApprovalReply,
-    denying: Boolean,
+    actions: ApprovalActionsView,
     onDenying: (Boolean) -> Unit,
     locked: Boolean,
-    denySubmitDisabled: Boolean = locked,
-    truncated: Boolean,
-    always: Boolean,
     alwaysLabel: String,
     denyPlaceholder: String = "",
-    cut: Boolean = false,
     onFull: () -> Unit = {},
-    measured: Boolean,
-    scrollToBottomNeeded: Boolean = false,
     onScrollToBottom: () -> Unit = {},
 ) {
     val copy = uiText()
     var reason by Drafts.of("deny:$approvalId")
+    val denying = actions.showDenyForm
     val sendingDeny = denying && d.running
     val failedDeny = denying && d.failed
     val submitDeny = {
@@ -317,7 +312,7 @@ fun ApprovalButtons(
             Modifier.padding(top = 12.dp),
             label = copy(UiMessages.approvalDenialReason()),
             readOnly = sendingDeny,
-            onSubmit = { if (!denySubmitDisabled) submitDeny() },
+            onSubmit = { if (actions.denySubmitEnabled) submitDeny() },
             onCancel = { if (!sendingDeny) onDenying(false) },
         )
         Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -327,7 +322,7 @@ fun ApprovalButtons(
                 failedDeny -> copy(UiMessages.approvalRetryDeny())
                 else -> copy(UiMessages.approvalDeny())
             }
-            CardButton(denyBtnLabel, submitDeny, Modifier.weight(1f), primary = true, enabled = !denySubmitDisabled)
+            CardButton(denyBtnLabel, submitDeny, Modifier.weight(1f), primary = true, enabled = actions.denySubmitEnabled)
         }
         if (failedDeny) {
             val msg = d.cmdState?.let { uiText(it.resultText) }.orEmpty()
@@ -337,11 +332,13 @@ fun ApprovalButtons(
     }
     Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         CardButton(copy(UiMessages.approvalDeny()), { onDenying(true) }, Modifier.weight(1f), enabled = !locked)
-        if (cut) CardButton(copy(UiMessages.approvalFullCommand()), onFull, Modifier.weight(1f), primary = true)
-        else if (scrollToBottomNeeded) CardButton(copy(UiMessages.approvalScrollToView()), onScrollToBottom, Modifier.weight(1f), primary = true, enabled = !locked)
-        else CardButton(copy(UiMessages.approvalAllow()), { d.resolve(true) }, Modifier.weight(1f), primary = true, enabled = !locked && !truncated && measured)
+        when {
+            actions.showFullCommand -> CardButton(copy(UiMessages.approvalFullCommand()), onFull, Modifier.weight(1f), primary = true)
+            actions.needScrollToView -> CardButton(copy(UiMessages.approvalScrollToView()), onScrollToBottom, Modifier.weight(1f), primary = true, enabled = !locked)
+            else -> CardButton(copy(UiMessages.approvalAllow()), { d.resolve(true) }, Modifier.weight(1f), primary = true, enabled = actions.allowEnabled)
+        }
     }
-    if (always && !cut && !scrollToBottomNeeded && measured && !locked && !truncated) Box(
+    if (actions.showAlwaysAllow) Box(
         Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(top = 4.dp).clickable(role = Role.Button) { d.resolve(true, always = true) },
         contentAlignment = Alignment.Center,
     ) { Text(alwaysLabel, style = T.s15, color = CardColors.link) }
@@ -395,50 +392,71 @@ fun ApprovalCard(
     val time = uiText(card.time)
     val cmdState = if (card.hasCommand()) card.command else null
     val d = rememberApprovalReply(card.sessionId, card.approvalId, cmdState, isHome = true)
+    val actions = card.actions
+    if (actions.showSubmitted) return ApprovalSubmitted(kind, d, modifier)
     val command = card.body.trim()
-    var full by rememberSaveable(card.approvalId, command) { mutableStateOf(false) }
-    var lines by remember(card.approvalId, command) { mutableIntStateOf(0) }
-    val denying = card.denyingOpen
-    val showCompactSubmitted = d.submitted && !card.holdOpenCard
-    if (showCompactSubmitted) return ApprovalSubmitted(kind, d, modifier)
-    val measured = command.isEmpty() || lines > 0
-    val more = lines - CARD_LINES
-    val cut = command.isNotEmpty() && more > 0 && !full
-    val always = card.alwaysKind != AlwaysAllowKind.ALWAYS_ALLOW_KIND_UNSPECIFIED
+    val bodyVersion = actions.bodyVersion
+    var lines by remember(card.approvalId, bodyVersion) { mutableIntStateOf(0) }
+    LaunchedEffect(card.sessionId, card.approvalId, bodyVersion, lines) {
+        if (command.isNotEmpty() && lines > 0 && bodyVersion.isNotEmpty()) {
+            val overflows = lines > CARD_LINES
+            remote.reportApprovalLayout(
+                sid = card.sessionId,
+                approvalId = card.approvalId,
+                isHome = true,
+                isPage = false,
+                bodyVersion = bodyVersion,
+                measured = true,
+                overflows = overflows,
+                atBottom = !overflows,
+            )
+        }
+    }
+    DisposableEffect(card.sessionId, card.approvalId, bodyVersion) {
+        onDispose {
+            if (bodyVersion.isNotEmpty()) {
+                remote.reportApprovalLayout(card.sessionId, card.approvalId, isHome = true, isPage = false, bodyVersion = bodyVersion, measured = false, overflows = false, atBottom = false)
+            }
+        }
+    }
+    val clamped = actions.showExpand
+    val more = (lines - CARD_LINES).coerceAtLeast(0)
     DarkCard(modifier.semantics(mergeDescendants = false) {}) {
         DarkCardHead(kind, time, card.hot)
         DarkCardSessionTitle(uiText(card.title), onOpen)
         Text(uiText(card.where), style = T.s13, color = CardColors.text2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
         if (command.isNotEmpty()) CommandBlock(
             command, Modifier.padding(top = 14.dp),
-            maxLines = if (cut) CARD_LINES else Int.MAX_VALUE,
+            maxLines = if (actions.showCollapse) Int.MAX_VALUE else CARD_LINES,
             onLines = { lines = it },
         )
-        if (cut) Text(copy(UiMessages.markdownIosHiddenLines(count = more)), style = T.s13, color = CardColors.text2, modifier = Modifier.padding(top = 8.dp))
-        else if (full && more > 0) Row(verticalAlignment = Alignment.CenterVertically) {
+        if (clamped && more > 0) Text(copy(UiMessages.markdownIosHiddenLines(count = more)), style = T.s13, color = CardColors.text2, modifier = Modifier.padding(top = 8.dp))
+        else if (actions.showCollapse && lines > 0) Row(verticalAlignment = Alignment.CenterVertically) {
             Text(copy(UiMessages.markdownLineCount(count = lines)), style = T.s13, color = CardColors.text2)
-            Box(Modifier.heightIn(min = 36.dp).clickable(role = Role.Button) { full = false }.padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.heightIn(min = 36.dp).clickable(role = Role.Button) {
+                    remote.reportApprovalLayout(card.sessionId, card.approvalId, isHome = true, isPage = false, bodyVersion = bodyVersion, measured = true, overflows = true, atBottom = false, setExpanded = true, expanded = false)
+                }.padding(horizontal = 6.dp),
+                contentAlignment = Alignment.Center,
+            ) {
                 Text(copy(UiMessages.markdownCollapse()), style = T.s13, color = CardColors.link)
             }
         }
         if (card.truncated) Text(copy(UiMessages.approvalTruncated()), style = T.s13, color = CardColors.red, modifier = Modifier.padding(top = 8.dp))
-        if (!denying && card.description.isNotEmpty()) {
+        if (!actions.showDenyForm && card.description.isNotEmpty()) {
             Text(card.description.trim(), style = T.s15, color = CardColors.text2, modifier = Modifier.padding(top = 12.dp))
         }
         ApprovalButtons(
             approvalId = card.approvalId,
             d = d,
-            denying = denying,
+            actions = actions,
             onDenying = { remote.homeEditApprovalDeny(card.sessionId, card.approvalId, it) },
             locked = card.locked,
-            denySubmitDisabled = card.denySubmitDisabled,
-            truncated = card.truncated,
-            always = always,
             alwaysLabel = uiText(card.alwaysLabel),
             denyPlaceholder = uiText(card.denyReasonPlaceholder),
-            cut = cut,
-            onFull = { full = true },
-            measured = measured,
+            onFull = {
+                remote.reportApprovalLayout(card.sessionId, card.approvalId, isHome = true, isPage = false, bodyVersion = bodyVersion, measured = true, overflows = true, atBottom = false, setExpanded = true, expanded = true)
+            },
         )
     }
 }

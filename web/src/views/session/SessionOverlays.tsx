@@ -71,6 +71,7 @@ export function renderSessionDockPage({
   onClosePage,
   onToTerminal,
   onEditApprovalDeny,
+  onReportApprovalLayout,
   onResolveApproval,
   onToggleQuestionOption,
   onAnswerQuestion,
@@ -87,6 +88,14 @@ export function renderSessionDockPage({
   onClosePage: () => void;
   onToTerminal: () => void;
   onEditApprovalDeny?: (approvalId: string, open: boolean) => void;
+  onReportApprovalLayout?: (
+    approvalId: string,
+    isPage: boolean,
+    bodyVersion: string,
+    measured: boolean,
+    overflows: boolean,
+    atBottom: boolean,
+  ) => void;
   onResolveApproval: (approvalId: string, allow: boolean, always: boolean, denyReason: string) => void;
   onToggleQuestionOption?: (questionId: string, optionNum: number) => void;
   onAnswerQuestion: (questionId: string, optionNum: number, optionNums?: number[]) => void;
@@ -138,6 +147,7 @@ export function renderSessionDockPage({
           onReasonChange={onApprovalReasonChange ? (v) => onApprovalReasonChange(ap.approvalId, v) : undefined}
           onBack={onClosePage}
           onEditApprovalDeny={onEditApprovalDeny}
+          onReportApprovalLayout={onReportApprovalLayout}
           onResolveApproval={onResolveApproval}
           onRetryCommand={onRetryCommand}
           onAbandonCommand={onAbandonCommand}

@@ -212,6 +212,33 @@
       },
       "views": [
         {
+          "name": "pendingApprovalDockUnmeasured",
+          "screen": {
+            "session": {
+              "sessionId": "s-ap"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "event": {
+        "monoMs": "1220",
+        "nowMs": "1791078060085",
+        "session": {
+          "sessionApprovalUi": {
+            "approvalId": "ap-1",
+            "atBottom": true,
+            "bodyVersion": "c83553211c60988d",
+            "measured": true,
+            "overflows": false,
+            "sessionId": "s-ap",
+            "setLayout": true
+          }
+        }
+      },
+      "views": [
+        {
           "name": "pendingApprovalDock",
           "screen": {
             "session": {

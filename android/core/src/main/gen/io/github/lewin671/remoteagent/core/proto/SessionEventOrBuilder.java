@@ -198,15 +198,15 @@ public interface SessionEventOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.SessionImageViewerCloseAction getSessionImageViewerClose();
 
   /**
-   * <code>.remoteagent.core.v1.SessionEditApprovalDenyAction session_edit_approval_deny = 19 [json_name = "sessionEditApprovalDeny"];</code>
-   * @return Whether the sessionEditApprovalDeny field is set.
+   * <code>.remoteagent.core.v1.SessionApprovalUiAction session_approval_ui = 19 [json_name = "sessionApprovalUi"];</code>
+   * @return Whether the sessionApprovalUi field is set.
    */
-  boolean hasSessionEditApprovalDeny();
+  boolean hasSessionApprovalUi();
   /**
-   * <code>.remoteagent.core.v1.SessionEditApprovalDenyAction session_edit_approval_deny = 19 [json_name = "sessionEditApprovalDeny"];</code>
-   * @return The sessionEditApprovalDeny.
+   * <code>.remoteagent.core.v1.SessionApprovalUiAction session_approval_ui = 19 [json_name = "sessionApprovalUi"];</code>
+   * @return The sessionApprovalUi.
    */
-  io.github.lewin671.remoteagent.core.proto.SessionEditApprovalDenyAction getSessionEditApprovalDeny();
+  io.github.lewin671.remoteagent.core.proto.SessionApprovalUiAction getSessionApprovalUi();
 
   /**
    * <code>.remoteagent.core.v1.SessionResolveApprovalAction session_resolve_approval = 20 [json_name = "sessionResolveApproval"];</code>

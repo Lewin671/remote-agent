@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { create } from "@bufbuild/protobuf";
 import { afterEach, expect, it, vi } from "vitest";
 import { ApprovalMode, EventSchema, InputStatus, SendMode, SessionStatus, ToolKind } from "./gen/remoteagent/v1/event_pb";
+import { ApprovalActionsViewSchema } from "./gen/remoteagent/core/v1/home_view_pb";
 import {
   SessionToolCallItemSchema,
   SessionToolGroupItemSchema,
@@ -76,8 +77,11 @@ it("offers always-allow button and emits onResolve when clicked", async () => {
     <ApprovalCard
       kind="命令"
       body="go test ./..."
-      canAlwaysAllow
       alwaysLabel="「go test」开头的命令以后不再问"
+      actions={create(ApprovalActionsViewSchema, {
+        allowEnabled: true,
+        showAlwaysAllow: true,
+      })}
       onResolve={onResolve}
       docked
     />,

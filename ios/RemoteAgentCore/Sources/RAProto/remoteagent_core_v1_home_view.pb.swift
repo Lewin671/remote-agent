@@ -352,48 +352,6 @@ public enum PBCoreTailKind: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
-public enum PBCoreAlwaysAllowKind: SwiftProtobuf.Enum, Swift.CaseIterable {
-  public typealias RawValue = Int
-  case unspecified // = 0
-  case commandPrefix // = 1
-  case directory // = 2
-  case toolCategory // = 3
-  case UNRECOGNIZED(Int)
-
-  public init() {
-    self = .unspecified
-  }
-
-  public init?(rawValue: Int) {
-    switch rawValue {
-    case 0: self = .unspecified
-    case 1: self = .commandPrefix
-    case 2: self = .directory
-    case 3: self = .toolCategory
-    default: self = .UNRECOGNIZED(rawValue)
-    }
-  }
-
-  public var rawValue: Int {
-    switch self {
-    case .unspecified: return 0
-    case .commandPrefix: return 1
-    case .directory: return 2
-    case .toolCategory: return 3
-    case .UNRECOGNIZED(let i): return i
-    }
-  }
-
-  // The compiler won't synthesize support with the UNRECOGNIZED case.
-  public static let allCases: [PBCoreAlwaysAllowKind] = [
-    .unspecified,
-    .commandPrefix,
-    .directory,
-    .toolCategory,
-  ]
-
-}
-
 public enum PBCoreSessionCommandStatus: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
@@ -861,6 +819,36 @@ public struct PBCoreSessionCommandState: @unchecked Sendable {
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
+public struct PBCoreApprovalActionsView: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var bodyVersion: String = String()
+
+  public var showSubmitted: Bool = false
+
+  public var showDenyForm: Bool = false
+
+  public var showFullCommand: Bool = false
+
+  public var needScrollToView: Bool = false
+
+  public var allowEnabled: Bool = false
+
+  public var showAlwaysAllow: Bool = false
+
+  public var showExpand: Bool = false
+
+  public var showCollapse: Bool = false
+
+  public var denySubmitEnabled: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 public struct PBCoreAttentionCardView: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -869,11 +857,6 @@ public struct PBCoreAttentionCardView: @unchecked Sendable {
   public var sessionID: String {
     get {return _storage._sessionID}
     set {_uniqueStorage()._sessionID = newValue}
-  }
-
-  public var machineID: String {
-    get {return _storage._machineID}
-    set {_uniqueStorage()._machineID = newValue}
   }
 
   public var approvalID: String {
@@ -932,24 +915,9 @@ public struct PBCoreAttentionCardView: @unchecked Sendable {
     set {_uniqueStorage()._toolName = newValue}
   }
 
-  public var isCommand: Bool {
-    get {return _storage._isCommand}
-    set {_uniqueStorage()._isCommand = newValue}
-  }
-
   public var truncated: Bool {
     get {return _storage._truncated}
     set {_uniqueStorage()._truncated = newValue}
-  }
-
-  public var alwaysKind: PBCoreAlwaysAllowKind {
-    get {return _storage._alwaysKind}
-    set {_uniqueStorage()._alwaysKind = newValue}
-  }
-
-  public var alwaysArg: String {
-    get {return _storage._alwaysArg}
-    set {_uniqueStorage()._alwaysArg = newValue}
   }
 
   public var alwaysLabel: PBCoreText {
@@ -975,11 +943,6 @@ public struct PBCoreAttentionCardView: @unchecked Sendable {
   /// Clears the value of `command`. Subsequent reads from it will return its default value.
   public mutating func clearCommand() {_uniqueStorage()._command = nil}
 
-  public var denyingOpen: Bool {
-    get {return _storage._denyingOpen}
-    set {_uniqueStorage()._denyingOpen = newValue}
-  }
-
   public var phase: PBCoreHomeFocusPhase {
     get {return _storage._phase}
     set {_uniqueStorage()._phase = newValue}
@@ -993,11 +956,6 @@ public struct PBCoreAttentionCardView: @unchecked Sendable {
   public var hasResolutionText: Bool {return _storage._resolutionText != nil}
   /// Clears the value of `resolutionText`. Subsequent reads from it will return its default value.
   public mutating func clearResolutionText() {_uniqueStorage()._resolutionText = nil}
-
-  public var holdOpenCard: Bool {
-    get {return _storage._holdOpenCard}
-    set {_uniqueStorage()._holdOpenCard = newValue}
-  }
 
   public var denyReasonPlaceholder: PBCoreText {
     get {return _storage._denyReasonPlaceholder ?? PBCoreText()}
@@ -1018,10 +976,14 @@ public struct PBCoreAttentionCardView: @unchecked Sendable {
     set {_uniqueStorage()._isSkeleton = newValue}
   }
 
-  public var denySubmitDisabled: Bool {
-    get {return _storage._denySubmitDisabled}
-    set {_uniqueStorage()._denySubmitDisabled = newValue}
+  public var actions: PBCoreApprovalActionsView {
+    get {return _storage._actions ?? PBCoreApprovalActionsView()}
+    set {_uniqueStorage()._actions = newValue}
   }
+  /// Returns true if `actions` has been explicitly set.
+  public var hasActions: Bool {return _storage._actions != nil}
+  /// Clears the value of `actions`. Subsequent reads from it will return its default value.
+  public mutating func clearActions() {_uniqueStorage()._actions = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1969,22 +1931,6 @@ public struct PBCoreHomeResolveApprovalAction: Sendable {
   public init() {}
 }
 
-public struct PBCoreHomeEditApprovalDenyAction: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var sessionID: String = String()
-
-  public var approvalID: String = String()
-
-  public var denyingOpen: Bool = false
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
 public struct PBCoreHomeAnswerQuestionAction: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -2055,10 +2001,6 @@ extension PBCoreHomeEmptyKind: SwiftProtobuf._ProtoNameProviding {
 
 extension PBCoreTailKind: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0TAIL_KIND_UNSPECIFIED\0\u{1}TAIL_KIND_LOADING\0\u{1}TAIL_KIND_OFFLINE\0\u{1}TAIL_KIND_FAILED\0\u{1}TAIL_KIND_MORE_ENDED\0\u{1}TAIL_KIND_MORE_ON_SERVER\0")
-}
-
-extension PBCoreAlwaysAllowKind: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0ALWAYS_ALLOW_KIND_UNSPECIFIED\0\u{1}ALWAYS_ALLOW_KIND_COMMAND_PREFIX\0\u{1}ALWAYS_ALLOW_KIND_DIRECTORY\0\u{1}ALWAYS_ALLOW_KIND_TOOL_CATEGORY\0")
 }
 
 extension PBCoreSessionCommandStatus: SwiftProtobuf._ProtoNameProviding {
@@ -2552,13 +2494,87 @@ extension PBCoreSessionCommandState: SwiftProtobuf.Message, SwiftProtobuf._Messa
   }
 }
 
+extension PBCoreApprovalActionsView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ApprovalActionsView"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}body_version\0\u{3}show_submitted\0\u{3}show_deny_form\0\u{3}show_full_command\0\u{3}need_scroll_to_view\0\u{3}allow_enabled\0\u{3}show_always_allow\0\u{3}show_expand\0\u{3}show_collapse\0\u{3}deny_submit_enabled\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.bodyVersion) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.showSubmitted) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self.showDenyForm) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self.showFullCommand) }()
+      case 5: try { try decoder.decodeSingularBoolField(value: &self.needScrollToView) }()
+      case 6: try { try decoder.decodeSingularBoolField(value: &self.allowEnabled) }()
+      case 7: try { try decoder.decodeSingularBoolField(value: &self.showAlwaysAllow) }()
+      case 8: try { try decoder.decodeSingularBoolField(value: &self.showExpand) }()
+      case 9: try { try decoder.decodeSingularBoolField(value: &self.showCollapse) }()
+      case 10: try { try decoder.decodeSingularBoolField(value: &self.denySubmitEnabled) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.bodyVersion.isEmpty {
+      try visitor.visitSingularStringField(value: self.bodyVersion, fieldNumber: 1)
+    }
+    if self.showSubmitted != false {
+      try visitor.visitSingularBoolField(value: self.showSubmitted, fieldNumber: 2)
+    }
+    if self.showDenyForm != false {
+      try visitor.visitSingularBoolField(value: self.showDenyForm, fieldNumber: 3)
+    }
+    if self.showFullCommand != false {
+      try visitor.visitSingularBoolField(value: self.showFullCommand, fieldNumber: 4)
+    }
+    if self.needScrollToView != false {
+      try visitor.visitSingularBoolField(value: self.needScrollToView, fieldNumber: 5)
+    }
+    if self.allowEnabled != false {
+      try visitor.visitSingularBoolField(value: self.allowEnabled, fieldNumber: 6)
+    }
+    if self.showAlwaysAllow != false {
+      try visitor.visitSingularBoolField(value: self.showAlwaysAllow, fieldNumber: 7)
+    }
+    if self.showExpand != false {
+      try visitor.visitSingularBoolField(value: self.showExpand, fieldNumber: 8)
+    }
+    if self.showCollapse != false {
+      try visitor.visitSingularBoolField(value: self.showCollapse, fieldNumber: 9)
+    }
+    if self.denySubmitEnabled != false {
+      try visitor.visitSingularBoolField(value: self.denySubmitEnabled, fieldNumber: 10)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBCoreApprovalActionsView, rhs: PBCoreApprovalActionsView) -> Bool {
+    if lhs.bodyVersion != rhs.bodyVersion {return false}
+    if lhs.showSubmitted != rhs.showSubmitted {return false}
+    if lhs.showDenyForm != rhs.showDenyForm {return false}
+    if lhs.showFullCommand != rhs.showFullCommand {return false}
+    if lhs.needScrollToView != rhs.needScrollToView {return false}
+    if lhs.allowEnabled != rhs.allowEnabled {return false}
+    if lhs.showAlwaysAllow != rhs.showAlwaysAllow {return false}
+    if lhs.showExpand != rhs.showExpand {return false}
+    if lhs.showCollapse != rhs.showCollapse {return false}
+    if lhs.denySubmitEnabled != rhs.denySubmitEnabled {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
 extension PBCoreAttentionCardView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".AttentionCardView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{3}machine_id\0\u{3}approval_id\0\u{1}title\0\u{3}kind_text\0\u{1}where\0\u{1}time\0\u{1}hot\0\u{1}body\0\u{3}tool_name\0\u{3}is_command\0\u{1}truncated\0\u{3}always_kind\0\u{3}always_arg\0\u{3}always_label\0\u{1}locked\0\u{2}\u{4}command\0\u{3}denying_open\0\u{2}\u{2}phase\0\u{3}resolution_text\0\u{3}hold_open_card\0\u{3}deny_reason_placeholder\0\u{1}description\0\u{3}is_skeleton\0\u{3}deny_submit_disabled\0\u{c}\u{16}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{4}\u{2}approval_id\0\u{1}title\0\u{3}kind_text\0\u{1}where\0\u{1}time\0\u{1}hot\0\u{1}body\0\u{3}tool_name\0\u{2}\u{2}truncated\0\u{4}\u{3}always_label\0\u{1}locked\0\u{2}\u{4}command\0\u{2}\u{3}phase\0\u{3}resolution_text\0\u{4}\u{2}deny_reason_placeholder\0\u{1}description\0\u{3}is_skeleton\0\u{2}\u{2}actions\0\u{b}machine_id\0\u{b}is_command\0\u{b}always_kind\0\u{b}always_arg\0\u{b}denying_open\0\u{b}hold_open_card\0\u{b}deny_submit_disabled\0\u{c}\u{2}\u{1}\u{c}\u{b}\u{1}\u{c}\u{d}\u{1}\u{c}\u{e}\u{1}\u{c}\u{15}\u{1}\u{c}\u{16}\u{1}\u{c}\u{19}\u{1}\u{c}\u{1d}\u{1}")
 
   fileprivate class _StorageClass {
     var _sessionID: String = String()
-    var _machineID: String = String()
     var _approvalID: String = String()
     var _title: PBCoreText? = nil
     var _kindText: PBCoreText? = nil
@@ -2567,21 +2583,16 @@ extension PBCoreAttentionCardView: SwiftProtobuf.Message, SwiftProtobuf._Message
     var _hot: Bool = false
     var _body: String = String()
     var _toolName: String = String()
-    var _isCommand: Bool = false
     var _truncated: Bool = false
-    var _alwaysKind: PBCoreAlwaysAllowKind = .unspecified
-    var _alwaysArg: String = String()
     var _alwaysLabel: PBCoreText? = nil
     var _locked: Bool = false
     var _command: PBCoreSessionCommandState? = nil
-    var _denyingOpen: Bool = false
     var _phase: PBCoreHomeFocusPhase = .unspecified
     var _resolutionText: PBCoreText? = nil
-    var _holdOpenCard: Bool = false
     var _denyReasonPlaceholder: PBCoreText? = nil
     var _description_p: String = String()
     var _isSkeleton: Bool = false
-    var _denySubmitDisabled: Bool = false
+    var _actions: PBCoreApprovalActionsView? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -2593,7 +2604,6 @@ extension PBCoreAttentionCardView: SwiftProtobuf.Message, SwiftProtobuf._Message
 
     init(copying source: _StorageClass) {
       _sessionID = source._sessionID
-      _machineID = source._machineID
       _approvalID = source._approvalID
       _title = source._title
       _kindText = source._kindText
@@ -2602,21 +2612,16 @@ extension PBCoreAttentionCardView: SwiftProtobuf.Message, SwiftProtobuf._Message
       _hot = source._hot
       _body = source._body
       _toolName = source._toolName
-      _isCommand = source._isCommand
       _truncated = source._truncated
-      _alwaysKind = source._alwaysKind
-      _alwaysArg = source._alwaysArg
       _alwaysLabel = source._alwaysLabel
       _locked = source._locked
       _command = source._command
-      _denyingOpen = source._denyingOpen
       _phase = source._phase
       _resolutionText = source._resolutionText
-      _holdOpenCard = source._holdOpenCard
       _denyReasonPlaceholder = source._denyReasonPlaceholder
       _description_p = source._description_p
       _isSkeleton = source._isSkeleton
-      _denySubmitDisabled = source._denySubmitDisabled
+      _actions = source._actions
     }
   }
 
@@ -2636,7 +2641,6 @@ extension PBCoreAttentionCardView: SwiftProtobuf.Message, SwiftProtobuf._Message
         // enabled. https://github.com/apple/swift-protobuf/issues/1034
         switch fieldNumber {
         case 1: try { try decoder.decodeSingularStringField(value: &_storage._sessionID) }()
-        case 2: try { try decoder.decodeSingularStringField(value: &_storage._machineID) }()
         case 3: try { try decoder.decodeSingularStringField(value: &_storage._approvalID) }()
         case 4: try { try decoder.decodeSingularMessageField(value: &_storage._title) }()
         case 5: try { try decoder.decodeSingularMessageField(value: &_storage._kindText) }()
@@ -2645,21 +2649,16 @@ extension PBCoreAttentionCardView: SwiftProtobuf.Message, SwiftProtobuf._Message
         case 8: try { try decoder.decodeSingularBoolField(value: &_storage._hot) }()
         case 9: try { try decoder.decodeSingularStringField(value: &_storage._body) }()
         case 10: try { try decoder.decodeSingularStringField(value: &_storage._toolName) }()
-        case 11: try { try decoder.decodeSingularBoolField(value: &_storage._isCommand) }()
         case 12: try { try decoder.decodeSingularBoolField(value: &_storage._truncated) }()
-        case 13: try { try decoder.decodeSingularEnumField(value: &_storage._alwaysKind) }()
-        case 14: try { try decoder.decodeSingularStringField(value: &_storage._alwaysArg) }()
         case 15: try { try decoder.decodeSingularMessageField(value: &_storage._alwaysLabel) }()
         case 16: try { try decoder.decodeSingularBoolField(value: &_storage._locked) }()
         case 20: try { try decoder.decodeSingularMessageField(value: &_storage._command) }()
-        case 21: try { try decoder.decodeSingularBoolField(value: &_storage._denyingOpen) }()
         case 23: try { try decoder.decodeSingularEnumField(value: &_storage._phase) }()
         case 24: try { try decoder.decodeSingularMessageField(value: &_storage._resolutionText) }()
-        case 25: try { try decoder.decodeSingularBoolField(value: &_storage._holdOpenCard) }()
         case 26: try { try decoder.decodeSingularMessageField(value: &_storage._denyReasonPlaceholder) }()
         case 27: try { try decoder.decodeSingularStringField(value: &_storage._description_p) }()
         case 28: try { try decoder.decodeSingularBoolField(value: &_storage._isSkeleton) }()
-        case 29: try { try decoder.decodeSingularBoolField(value: &_storage._denySubmitDisabled) }()
+        case 30: try { try decoder.decodeSingularMessageField(value: &_storage._actions) }()
         default: break
         }
       }
@@ -2674,9 +2673,6 @@ extension PBCoreAttentionCardView: SwiftProtobuf.Message, SwiftProtobuf._Message
       // https://github.com/apple/swift-protobuf/issues/1182
       if !_storage._sessionID.isEmpty {
         try visitor.visitSingularStringField(value: _storage._sessionID, fieldNumber: 1)
-      }
-      if !_storage._machineID.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._machineID, fieldNumber: 2)
       }
       if !_storage._approvalID.isEmpty {
         try visitor.visitSingularStringField(value: _storage._approvalID, fieldNumber: 3)
@@ -2702,17 +2698,8 @@ extension PBCoreAttentionCardView: SwiftProtobuf.Message, SwiftProtobuf._Message
       if !_storage._toolName.isEmpty {
         try visitor.visitSingularStringField(value: _storage._toolName, fieldNumber: 10)
       }
-      if _storage._isCommand != false {
-        try visitor.visitSingularBoolField(value: _storage._isCommand, fieldNumber: 11)
-      }
       if _storage._truncated != false {
         try visitor.visitSingularBoolField(value: _storage._truncated, fieldNumber: 12)
-      }
-      if _storage._alwaysKind != .unspecified {
-        try visitor.visitSingularEnumField(value: _storage._alwaysKind, fieldNumber: 13)
-      }
-      if !_storage._alwaysArg.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._alwaysArg, fieldNumber: 14)
       }
       try { if let v = _storage._alwaysLabel {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
@@ -2723,18 +2710,12 @@ extension PBCoreAttentionCardView: SwiftProtobuf.Message, SwiftProtobuf._Message
       try { if let v = _storage._command {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 20)
       } }()
-      if _storage._denyingOpen != false {
-        try visitor.visitSingularBoolField(value: _storage._denyingOpen, fieldNumber: 21)
-      }
       if _storage._phase != .unspecified {
         try visitor.visitSingularEnumField(value: _storage._phase, fieldNumber: 23)
       }
       try { if let v = _storage._resolutionText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 24)
       } }()
-      if _storage._holdOpenCard != false {
-        try visitor.visitSingularBoolField(value: _storage._holdOpenCard, fieldNumber: 25)
-      }
       try { if let v = _storage._denyReasonPlaceholder {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 26)
       } }()
@@ -2744,9 +2725,9 @@ extension PBCoreAttentionCardView: SwiftProtobuf.Message, SwiftProtobuf._Message
       if _storage._isSkeleton != false {
         try visitor.visitSingularBoolField(value: _storage._isSkeleton, fieldNumber: 28)
       }
-      if _storage._denySubmitDisabled != false {
-        try visitor.visitSingularBoolField(value: _storage._denySubmitDisabled, fieldNumber: 29)
-      }
+      try { if let v = _storage._actions {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 30)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -2757,7 +2738,6 @@ extension PBCoreAttentionCardView: SwiftProtobuf.Message, SwiftProtobuf._Message
         let _storage = _args.0
         let rhs_storage = _args.1
         if _storage._sessionID != rhs_storage._sessionID {return false}
-        if _storage._machineID != rhs_storage._machineID {return false}
         if _storage._approvalID != rhs_storage._approvalID {return false}
         if _storage._title != rhs_storage._title {return false}
         if _storage._kindText != rhs_storage._kindText {return false}
@@ -2766,21 +2746,16 @@ extension PBCoreAttentionCardView: SwiftProtobuf.Message, SwiftProtobuf._Message
         if _storage._hot != rhs_storage._hot {return false}
         if _storage._body != rhs_storage._body {return false}
         if _storage._toolName != rhs_storage._toolName {return false}
-        if _storage._isCommand != rhs_storage._isCommand {return false}
         if _storage._truncated != rhs_storage._truncated {return false}
-        if _storage._alwaysKind != rhs_storage._alwaysKind {return false}
-        if _storage._alwaysArg != rhs_storage._alwaysArg {return false}
         if _storage._alwaysLabel != rhs_storage._alwaysLabel {return false}
         if _storage._locked != rhs_storage._locked {return false}
         if _storage._command != rhs_storage._command {return false}
-        if _storage._denyingOpen != rhs_storage._denyingOpen {return false}
         if _storage._phase != rhs_storage._phase {return false}
         if _storage._resolutionText != rhs_storage._resolutionText {return false}
-        if _storage._holdOpenCard != rhs_storage._holdOpenCard {return false}
         if _storage._denyReasonPlaceholder != rhs_storage._denyReasonPlaceholder {return false}
         if _storage._description_p != rhs_storage._description_p {return false}
         if _storage._isSkeleton != rhs_storage._isSkeleton {return false}
-        if _storage._denySubmitDisabled != rhs_storage._denySubmitDisabled {return false}
+        if _storage._actions != rhs_storage._actions {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -4377,46 +4352,6 @@ extension PBCoreHomeResolveApprovalAction: SwiftProtobuf.Message, SwiftProtobuf.
     if lhs.allow != rhs.allow {return false}
     if lhs.always != rhs.always {return false}
     if lhs.denyReason != rhs.denyReason {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-extension PBCoreHomeEditApprovalDenyAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".HomeEditApprovalDenyAction"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{3}approval_id\0\u{3}denying_open\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.sessionID) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.approvalID) }()
-      case 3: try { try decoder.decodeSingularBoolField(value: &self.denyingOpen) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.sessionID.isEmpty {
-      try visitor.visitSingularStringField(value: self.sessionID, fieldNumber: 1)
-    }
-    if !self.approvalID.isEmpty {
-      try visitor.visitSingularStringField(value: self.approvalID, fieldNumber: 2)
-    }
-    if self.denyingOpen != false {
-      try visitor.visitSingularBoolField(value: self.denyingOpen, fieldNumber: 3)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: PBCoreHomeEditApprovalDenyAction, rhs: PBCoreHomeEditApprovalDenyAction) -> Bool {
-    if lhs.sessionID != rhs.sessionID {return false}
-    if lhs.approvalID != rhs.approvalID {return false}
-    if lhs.denyingOpen != rhs.denyingOpen {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

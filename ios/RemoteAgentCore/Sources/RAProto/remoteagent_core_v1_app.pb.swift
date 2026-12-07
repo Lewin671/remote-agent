@@ -1743,14 +1743,6 @@ public struct PBCoreNavigationEvent: Sendable {
     set {event = .homeResolveApproval(newValue)}
   }
 
-  public var homeEditApprovalDeny: PBCoreHomeEditApprovalDenyAction {
-    get {
-      if case .homeEditApprovalDeny(let v)? = event {return v}
-      return PBCoreHomeEditApprovalDenyAction()
-    }
-    set {event = .homeEditApprovalDeny(newValue)}
-  }
-
   public var homeAnswerQuestion: PBCoreHomeAnswerQuestionAction {
     get {
       if case .homeAnswerQuestion(let v)? = event {return v}
@@ -1928,7 +1920,6 @@ public struct PBCoreNavigationEvent: Sendable {
     case homeRetryLoad(PBCoreHomeRetryLoadAction)
     case homeSelectSession(PBCoreHomeSelectSessionAction)
     case homeResolveApproval(PBCoreHomeResolveApprovalAction)
-    case homeEditApprovalDeny(PBCoreHomeEditApprovalDenyAction)
     case homeAnswerQuestion(PBCoreHomeAnswerQuestionAction)
     case homeRetryAttention(PBCoreHomeRetryAttentionAction)
     case homeAbandonAttention(PBCoreHomeAbandonAttentionAction)
@@ -2099,12 +2090,12 @@ public struct PBCoreSessionEvent: Sendable {
     set {event = .sessionImageViewerClose(newValue)}
   }
 
-  public var sessionEditApprovalDeny: PBSessionEditApprovalDenyAction {
+  public var sessionApprovalUi: PBSessionApprovalUiAction {
     get {
-      if case .sessionEditApprovalDeny(let v)? = event {return v}
-      return PBSessionEditApprovalDenyAction()
+      if case .sessionApprovalUi(let v)? = event {return v}
+      return PBSessionApprovalUiAction()
     }
-    set {event = .sessionEditApprovalDeny(newValue)}
+    set {event = .sessionApprovalUi(newValue)}
   }
 
   public var sessionResolveApproval: PBSessionResolveApprovalAction {
@@ -2215,7 +2206,7 @@ public struct PBCoreSessionEvent: Sendable {
     case sessionImageViewerOpen(PBSessionImageViewerOpenAction)
     case sessionImageViewerNavigate(PBSessionImageViewerNavigateAction)
     case sessionImageViewerClose(PBSessionImageViewerCloseAction)
-    case sessionEditApprovalDeny(PBSessionEditApprovalDenyAction)
+    case sessionApprovalUi(PBSessionApprovalUiAction)
     case sessionResolveApproval(PBSessionResolveApprovalAction)
     case sessionToggleQuestionOption(PBSessionToggleQuestionOptionAction)
     case sessionAnswerQuestion(PBSessionAnswerQuestionAction)
@@ -7932,7 +7923,7 @@ extension PBCoreLifecycleEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
 
 extension PBCoreNavigationEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".NavigationEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}home_set_scope\0\u{3}home_set_filter\0\u{3}home_load_more_ended\0\u{3}home_retry_load\0\u{3}home_select_session\0\u{3}home_resolve_approval\0\u{3}home_edit_approval_deny\0\u{3}home_answer_question\0\u{3}home_retry_attention\0\u{3}home_abandon_attention\0\u{3}project_set_search\0\u{3}project_toggle_pin\0\u{3}project_toggle_hide\0\u{3}project_add\0\u{3}project_load_more_ended\0\u{3}project_open_dir_picker\0\u{3}project_dir_navigate\0\u{3}project_close_dir_picker\0\u{3}new_session_open\0\u{3}new_session_close\0\u{3}new_session_select_project\0\u{3}new_session_select_machine\0\u{3}new_session_select_agent\0\u{3}new_session_select_model\0\u{3}new_session_retry_models\0\u{3}new_session_retry_save_config\0\u{3}new_session_submit\0\u{3}new_session_abandon_start\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}home_set_scope\0\u{3}home_set_filter\0\u{3}home_load_more_ended\0\u{3}home_retry_load\0\u{3}home_select_session\0\u{3}home_resolve_approval\0\u{4}\u{2}home_answer_question\0\u{3}home_retry_attention\0\u{3}home_abandon_attention\0\u{3}project_set_search\0\u{3}project_toggle_pin\0\u{3}project_toggle_hide\0\u{3}project_add\0\u{3}project_load_more_ended\0\u{3}project_open_dir_picker\0\u{3}project_dir_navigate\0\u{3}project_close_dir_picker\0\u{3}new_session_open\0\u{3}new_session_close\0\u{3}new_session_select_project\0\u{3}new_session_select_machine\0\u{3}new_session_select_agent\0\u{3}new_session_select_model\0\u{3}new_session_retry_models\0\u{3}new_session_retry_save_config\0\u{3}new_session_submit\0\u{3}new_session_abandon_start\0\u{b}home_edit_approval_deny\0\u{c}\u{7}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -8016,19 +8007,6 @@ extension PBCoreNavigationEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.event = .homeResolveApproval(v)
-        }
-      }()
-      case 7: try {
-        var v: PBCoreHomeEditApprovalDenyAction?
-        var hadOneofValue = false
-        if let current = self.event {
-          hadOneofValue = true
-          if case .homeEditApprovalDeny(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.event = .homeEditApprovalDeny(v)
         }
       }()
       case 8: try {
@@ -8339,10 +8317,6 @@ extension PBCoreNavigationEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       guard case .homeResolveApproval(let v)? = self.event else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
     }()
-    case .homeEditApprovalDeny?: try {
-      guard case .homeEditApprovalDeny(let v)? = self.event else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
-    }()
     case .homeAnswerQuestion?: try {
       guard case .homeAnswerQuestion(let v)? = self.event else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
@@ -8441,7 +8415,7 @@ extension PBCoreNavigationEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
 
 extension PBCoreSessionEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_watch\0\u{4}\u{2}session_abandon_command\0\u{3}session_open\0\u{3}session_set_question_index\0\u{3}session_load_earlier\0\u{3}session_cancel_tray_item\0\u{3}session_ignore_tray_item\0\u{3}session_promote_tray_item\0\u{3}session_restore_tray_item\0\u{3}session_retry_tray_item\0\u{3}session_resume_tray_item\0\u{3}session_cancel_all_paused\0\u{3}session_undo_cancel\0\u{3}session_retry_load\0\u{3}session_image_viewer_open\0\u{3}session_image_viewer_navigate\0\u{3}session_image_viewer_close\0\u{3}session_edit_approval_deny\0\u{3}session_resolve_approval\0\u{3}session_toggle_question_option\0\u{3}session_answer_question\0\u{3}session_answer_plan\0\u{3}session_simple_command\0\u{3}session_rename\0\u{3}session_set_approval_mode\0\u{3}session_set_model\0\u{3}session_retry_command\0\u{3}set_visible_session\0\u{3}session_set_dock_fold\0\u{b}fetch_session\0\u{c}\u{2}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_watch\0\u{4}\u{2}session_abandon_command\0\u{3}session_open\0\u{3}session_set_question_index\0\u{3}session_load_earlier\0\u{3}session_cancel_tray_item\0\u{3}session_ignore_tray_item\0\u{3}session_promote_tray_item\0\u{3}session_restore_tray_item\0\u{3}session_retry_tray_item\0\u{3}session_resume_tray_item\0\u{3}session_cancel_all_paused\0\u{3}session_undo_cancel\0\u{3}session_retry_load\0\u{3}session_image_viewer_open\0\u{3}session_image_viewer_navigate\0\u{3}session_image_viewer_close\0\u{3}session_approval_ui\0\u{3}session_resolve_approval\0\u{3}session_toggle_question_option\0\u{3}session_answer_question\0\u{3}session_answer_plan\0\u{3}session_simple_command\0\u{3}session_rename\0\u{3}session_set_approval_mode\0\u{3}session_set_model\0\u{3}session_retry_command\0\u{3}set_visible_session\0\u{3}session_set_dock_fold\0\u{b}fetch_session\0\u{c}\u{2}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -8671,16 +8645,16 @@ extension PBCoreSessionEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
         }
       }()
       case 19: try {
-        var v: PBSessionEditApprovalDenyAction?
+        var v: PBSessionApprovalUiAction?
         var hadOneofValue = false
         if let current = self.event {
           hadOneofValue = true
-          if case .sessionEditApprovalDeny(let m) = current {v = m}
+          if case .sessionApprovalUi(let m) = current {v = m}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.event = .sessionEditApprovalDeny(v)
+          self.event = .sessionApprovalUi(v)
         }
       }()
       case 20: try {
@@ -8905,8 +8879,8 @@ extension PBCoreSessionEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
       guard case .sessionImageViewerClose(let v)? = self.event else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 18)
     }()
-    case .sessionEditApprovalDeny?: try {
-      guard case .sessionEditApprovalDeny(let v)? = self.event else { preconditionFailure() }
+    case .sessionApprovalUi?: try {
+      guard case .sessionApprovalUi(let v)? = self.event else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 19)
     }()
     case .sessionResolveApproval?: try {

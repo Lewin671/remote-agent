@@ -71,9 +71,6 @@ func TestBuildHomeStructuredAttentionAndHighlight(t *testing.T) {
 	if vm.TopAttentionCard == nil {
 		t.Fatalf("expected TopAttentionCard")
 	}
-	if vm.TopAttentionCard.AlwaysKind != corev1.AlwaysAllowKind_ALWAYS_ALLOW_KIND_COMMAND_PREFIX {
-		t.Fatalf("expected COMMAND_PREFIX AlwaysKind, got %v", vm.TopAttentionCard.AlwaysKind)
-	}
 	if vm.TopAttentionCard.AlwaysLabel == nil || vm.TopAttentionCard.AlwaysLabel.Key != "approval.always_allow" {
 		t.Fatalf("expected approval.always_allow label, got %+v", vm.TopAttentionCard.AlwaysLabel)
 	}
@@ -81,13 +78,13 @@ func TestBuildHomeStructuredAttentionAndHighlight(t *testing.T) {
 		t.Fatalf("expected structured Detail literal=\"go test ./...\", got %+v", vm.Attention)
 	}
 
-	// Tool approval without command populates TOOL_CATEGORY + AlwaysArg.
+	// Tool approval without command still populates ToolName + AlwaysLabel.
 	st.World.Sessions = st.World.Sessions[1:]
 	vmTool := BuildHome(st, 0)
 	if vmTool.TopAttentionCard == nil ||
-		vmTool.TopAttentionCard.AlwaysKind != corev1.AlwaysAllowKind_ALWAYS_ALLOW_KIND_TOOL_CATEGORY ||
-		vmTool.TopAttentionCard.AlwaysArg != "Write" {
-		t.Fatalf("expected TOOL_CATEGORY AlwaysKind with AlwaysArg=Write, got %+v", vmTool.TopAttentionCard)
+		vmTool.TopAttentionCard.ToolName != "Write" ||
+		vmTool.TopAttentionCard.AlwaysLabel.GetKey() != "approval.always_allow" {
+		t.Fatalf("expected ToolName=Write with approval.always_allow label, got %+v", vmTool.TopAttentionCard)
 	}
 }
 

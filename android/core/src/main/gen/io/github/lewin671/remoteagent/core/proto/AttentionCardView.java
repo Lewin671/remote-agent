@@ -16,11 +16,9 @@ public  final class AttentionCardView extends
     AttentionCardViewOrBuilder {
   private AttentionCardView() {
     sessionId_ = "";
-    machineId_ = "";
     approvalId_ = "";
     body_ = "";
     toolName_ = "";
-    alwaysArg_ = "";
     description_ = "";
   }
   private int bitField0_;
@@ -69,54 +67,6 @@ public  final class AttentionCardView extends
       com.google.protobuf.ByteString value) {
     checkByteStringIsUtf8(value);
     sessionId_ = value.toStringUtf8();
-
-  }
-
-  public static final int MACHINE_ID_FIELD_NUMBER = 2;
-  private java.lang.String machineId_;
-  /**
-   * <code>string machine_id = 2 [json_name = "machineId"];</code>
-   * @return The machineId.
-   */
-  @java.lang.Override
-  public java.lang.String getMachineId() {
-    return machineId_;
-  }
-  /**
-   * <code>string machine_id = 2 [json_name = "machineId"];</code>
-   * @return The bytes for machineId.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getMachineIdBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(machineId_);
-  }
-  /**
-   * <code>string machine_id = 2 [json_name = "machineId"];</code>
-   * @param value The machineId to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setMachineId(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    machineId_ = value;
-  }
-  /**
-   * <code>string machine_id = 2 [json_name = "machineId"];</code>
-   */
-  private void clearMachineId() {
-
-    machineId_ = getDefaultInstance().getMachineId();
-  }
-  /**
-   * <code>string machine_id = 2 [json_name = "machineId"];</code>
-   * @param value The bytes for machineId to set.
-   */
-  private void setMachineIdBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    machineId_ = value.toStringUtf8();
 
   }
 
@@ -482,32 +432,6 @@ public  final class AttentionCardView extends
 
   }
 
-  public static final int IS_COMMAND_FIELD_NUMBER = 11;
-  private boolean isCommand_;
-  /**
-   * <code>bool is_command = 11 [json_name = "isCommand"];</code>
-   * @return The isCommand.
-   */
-  @java.lang.Override
-  public boolean getIsCommand() {
-    return isCommand_;
-  }
-  /**
-   * <code>bool is_command = 11 [json_name = "isCommand"];</code>
-   * @param value The isCommand to set.
-   */
-  private void setIsCommand(boolean value) {
-    
-    isCommand_ = value;
-  }
-  /**
-   * <code>bool is_command = 11 [json_name = "isCommand"];</code>
-   */
-  private void clearIsCommand() {
-
-    isCommand_ = false;
-  }
-
   public static final int TRUNCATED_FIELD_NUMBER = 12;
   private boolean truncated_;
   /**
@@ -532,96 +456,6 @@ public  final class AttentionCardView extends
   private void clearTruncated() {
 
     truncated_ = false;
-  }
-
-  public static final int ALWAYS_KIND_FIELD_NUMBER = 13;
-  private int alwaysKind_;
-  /**
-   * <code>.remoteagent.core.v1.AlwaysAllowKind always_kind = 13 [json_name = "alwaysKind"];</code>
-   * @return The enum numeric value on the wire for alwaysKind.
-   */
-  @java.lang.Override
-  public int getAlwaysKindValue() {
-    return alwaysKind_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.AlwaysAllowKind always_kind = 13 [json_name = "alwaysKind"];</code>
-   * @return The alwaysKind.
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.AlwaysAllowKind getAlwaysKind() {
-    io.github.lewin671.remoteagent.core.proto.AlwaysAllowKind result = io.github.lewin671.remoteagent.core.proto.AlwaysAllowKind.forNumber(alwaysKind_);
-    return result == null ? io.github.lewin671.remoteagent.core.proto.AlwaysAllowKind.UNRECOGNIZED : result;
-  }
-  /**
-   * <code>.remoteagent.core.v1.AlwaysAllowKind always_kind = 13 [json_name = "alwaysKind"];</code>
-   * @param value The enum numeric value on the wire for alwaysKind to set.
-   */
-  private void setAlwaysKindValue(int value) {
-      alwaysKind_ = value;
-  }
-  /**
-   * <code>.remoteagent.core.v1.AlwaysAllowKind always_kind = 13 [json_name = "alwaysKind"];</code>
-   * @param value The alwaysKind to set.
-   */
-  private void setAlwaysKind(io.github.lewin671.remoteagent.core.proto.AlwaysAllowKind value) {
-    alwaysKind_ = value.getNumber();
-
-  }
-  /**
-   * <code>.remoteagent.core.v1.AlwaysAllowKind always_kind = 13 [json_name = "alwaysKind"];</code>
-   */
-  private void clearAlwaysKind() {
-
-    alwaysKind_ = 0;
-  }
-
-  public static final int ALWAYS_ARG_FIELD_NUMBER = 14;
-  private java.lang.String alwaysArg_;
-  /**
-   * <code>string always_arg = 14 [json_name = "alwaysArg"];</code>
-   * @return The alwaysArg.
-   */
-  @java.lang.Override
-  public java.lang.String getAlwaysArg() {
-    return alwaysArg_;
-  }
-  /**
-   * <code>string always_arg = 14 [json_name = "alwaysArg"];</code>
-   * @return The bytes for alwaysArg.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getAlwaysArgBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(alwaysArg_);
-  }
-  /**
-   * <code>string always_arg = 14 [json_name = "alwaysArg"];</code>
-   * @param value The alwaysArg to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setAlwaysArg(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    alwaysArg_ = value;
-  }
-  /**
-   * <code>string always_arg = 14 [json_name = "alwaysArg"];</code>
-   */
-  private void clearAlwaysArg() {
-
-    alwaysArg_ = getDefaultInstance().getAlwaysArg();
-  }
-  /**
-   * <code>string always_arg = 14 [json_name = "alwaysArg"];</code>
-   * @param value The bytes for alwaysArg to set.
-   */
-  private void setAlwaysArgBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    alwaysArg_ = value.toStringUtf8();
-
   }
 
   public static final int ALWAYS_LABEL_FIELD_NUMBER = 15;
@@ -746,32 +580,6 @@ public  final class AttentionCardView extends
     bitField0_ = (bitField0_ & ~0x00000020);
   }
 
-  public static final int DENYING_OPEN_FIELD_NUMBER = 21;
-  private boolean denyingOpen_;
-  /**
-   * <code>bool denying_open = 21 [json_name = "denyingOpen"];</code>
-   * @return The denyingOpen.
-   */
-  @java.lang.Override
-  public boolean getDenyingOpen() {
-    return denyingOpen_;
-  }
-  /**
-   * <code>bool denying_open = 21 [json_name = "denyingOpen"];</code>
-   * @param value The denyingOpen to set.
-   */
-  private void setDenyingOpen(boolean value) {
-    
-    denyingOpen_ = value;
-  }
-  /**
-   * <code>bool denying_open = 21 [json_name = "denyingOpen"];</code>
-   */
-  private void clearDenyingOpen() {
-
-    denyingOpen_ = false;
-  }
-
   public static final int PHASE_FIELD_NUMBER = 23;
   private int phase_;
   /**
@@ -860,32 +668,6 @@ public  final class AttentionCardView extends
   private void clearResolutionText() {
     resolutionText_ = null;
     bitField0_ = (bitField0_ & ~0x00000040);
-  }
-
-  public static final int HOLD_OPEN_CARD_FIELD_NUMBER = 25;
-  private boolean holdOpenCard_;
-  /**
-   * <code>bool hold_open_card = 25 [json_name = "holdOpenCard"];</code>
-   * @return The holdOpenCard.
-   */
-  @java.lang.Override
-  public boolean getHoldOpenCard() {
-    return holdOpenCard_;
-  }
-  /**
-   * <code>bool hold_open_card = 25 [json_name = "holdOpenCard"];</code>
-   * @param value The holdOpenCard to set.
-   */
-  private void setHoldOpenCard(boolean value) {
-    
-    holdOpenCard_ = value;
-  }
-  /**
-   * <code>bool hold_open_card = 25 [json_name = "holdOpenCard"];</code>
-   */
-  private void clearHoldOpenCard() {
-
-    holdOpenCard_ = false;
   }
 
   public static final int DENY_REASON_PLACEHOLDER_FIELD_NUMBER = 26;
@@ -1010,30 +792,52 @@ public  final class AttentionCardView extends
     isSkeleton_ = false;
   }
 
-  public static final int DENY_SUBMIT_DISABLED_FIELD_NUMBER = 29;
-  private boolean denySubmitDisabled_;
+  public static final int ACTIONS_FIELD_NUMBER = 30;
+  private io.github.lewin671.remoteagent.core.proto.ApprovalActionsView actions_;
   /**
-   * <code>bool deny_submit_disabled = 29 [json_name = "denySubmitDisabled"];</code>
-   * @return The denySubmitDisabled.
+   * <code>.remoteagent.core.v1.ApprovalActionsView actions = 30 [json_name = "actions"];</code>
    */
   @java.lang.Override
-  public boolean getDenySubmitDisabled() {
-    return denySubmitDisabled_;
+  public boolean hasActions() {
+    return ((bitField0_ & 0x00000100) != 0);
   }
   /**
-   * <code>bool deny_submit_disabled = 29 [json_name = "denySubmitDisabled"];</code>
-   * @param value The denySubmitDisabled to set.
+   * <code>.remoteagent.core.v1.ApprovalActionsView actions = 30 [json_name = "actions"];</code>
    */
-  private void setDenySubmitDisabled(boolean value) {
-    
-    denySubmitDisabled_ = value;
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.ApprovalActionsView getActions() {
+    return actions_ == null ? io.github.lewin671.remoteagent.core.proto.ApprovalActionsView.getDefaultInstance() : actions_;
   }
   /**
-   * <code>bool deny_submit_disabled = 29 [json_name = "denySubmitDisabled"];</code>
+   * <code>.remoteagent.core.v1.ApprovalActionsView actions = 30 [json_name = "actions"];</code>
    */
-  private void clearDenySubmitDisabled() {
-
-    denySubmitDisabled_ = false;
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setActions(io.github.lewin671.remoteagent.core.proto.ApprovalActionsView value) {
+    value.getClass();  // minimal bytecode null check
+    actions_ = value;
+    bitField0_ |= 0x00000100;
+  }
+  /**
+   * <code>.remoteagent.core.v1.ApprovalActionsView actions = 30 [json_name = "actions"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeActions(io.github.lewin671.remoteagent.core.proto.ApprovalActionsView value) {
+    value.getClass();  // minimal bytecode null check
+    if (actions_ != null &&
+        actions_ != io.github.lewin671.remoteagent.core.proto.ApprovalActionsView.getDefaultInstance()) {
+      actions_ =
+        io.github.lewin671.remoteagent.core.proto.ApprovalActionsView.newBuilder(actions_).mergeFrom(value).buildPartial();
+    } else {
+      actions_ = value;
+    }
+    bitField0_ |= 0x00000100;
+  }
+  /**
+   * <code>.remoteagent.core.v1.ApprovalActionsView actions = 30 [json_name = "actions"];</code>
+   */
+  private void clearActions() {
+    actions_ = null;
+    bitField0_ = (bitField0_ & ~0x00000100);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.AttentionCardView parseFrom(
@@ -1179,55 +983,6 @@ public  final class AttentionCardView extends
         com.google.protobuf.ByteString value) {
       copyOnWrite();
       instance.setSessionIdBytes(value);
-      return this;
-    }
-
-    /**
-     * <code>string machine_id = 2 [json_name = "machineId"];</code>
-     * @return The machineId.
-     */
-    @java.lang.Override
-    public java.lang.String getMachineId() {
-      return instance.getMachineId();
-    }
-    /**
-     * <code>string machine_id = 2 [json_name = "machineId"];</code>
-     * @return The bytes for machineId.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getMachineIdBytes() {
-      return instance.getMachineIdBytes();
-    }
-    /**
-     * <code>string machine_id = 2 [json_name = "machineId"];</code>
-     * @param value The machineId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setMachineId(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setMachineId(value);
-      return this;
-    }
-    /**
-     * <code>string machine_id = 2 [json_name = "machineId"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearMachineId() {
-      copyOnWrite();
-      instance.clearMachineId();
-      return this;
-    }
-    /**
-     * <code>string machine_id = 2 [json_name = "machineId"];</code>
-     * @param value The bytes for machineId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setMachineIdBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setMachineIdBytes(value);
       return this;
     }
 
@@ -1595,34 +1350,6 @@ public  final class AttentionCardView extends
     }
 
     /**
-     * <code>bool is_command = 11 [json_name = "isCommand"];</code>
-     * @return The isCommand.
-     */
-    @java.lang.Override
-    public boolean getIsCommand() {
-      return instance.getIsCommand();
-    }
-    /**
-     * <code>bool is_command = 11 [json_name = "isCommand"];</code>
-     * @param value The isCommand to set.
-     * @return This builder for chaining.
-     */
-    public Builder setIsCommand(boolean value) {
-      copyOnWrite();
-      instance.setIsCommand(value);
-      return this;
-    }
-    /**
-     * <code>bool is_command = 11 [json_name = "isCommand"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearIsCommand() {
-      copyOnWrite();
-      instance.clearIsCommand();
-      return this;
-    }
-
-    /**
      * <code>bool truncated = 12 [json_name = "truncated"];</code>
      * @return The truncated.
      */
@@ -1647,101 +1374,6 @@ public  final class AttentionCardView extends
     public Builder clearTruncated() {
       copyOnWrite();
       instance.clearTruncated();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.AlwaysAllowKind always_kind = 13 [json_name = "alwaysKind"];</code>
-     * @return The enum numeric value on the wire for alwaysKind.
-     */
-    @java.lang.Override
-    public int getAlwaysKindValue() {
-      return instance.getAlwaysKindValue();
-    }
-    /**
-     * <code>.remoteagent.core.v1.AlwaysAllowKind always_kind = 13 [json_name = "alwaysKind"];</code>
-     * @param value The alwaysKind to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAlwaysKindValue(int value) {
-      copyOnWrite();
-      instance.setAlwaysKindValue(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.AlwaysAllowKind always_kind = 13 [json_name = "alwaysKind"];</code>
-     * @return The alwaysKind.
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.AlwaysAllowKind getAlwaysKind() {
-      return instance.getAlwaysKind();
-    }
-    /**
-     * <code>.remoteagent.core.v1.AlwaysAllowKind always_kind = 13 [json_name = "alwaysKind"];</code>
-     * @param value The enum numeric value on the wire for alwaysKind to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAlwaysKind(io.github.lewin671.remoteagent.core.proto.AlwaysAllowKind value) {
-      copyOnWrite();
-      instance.setAlwaysKind(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.AlwaysAllowKind always_kind = 13 [json_name = "alwaysKind"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearAlwaysKind() {
-      copyOnWrite();
-      instance.clearAlwaysKind();
-      return this;
-    }
-
-    /**
-     * <code>string always_arg = 14 [json_name = "alwaysArg"];</code>
-     * @return The alwaysArg.
-     */
-    @java.lang.Override
-    public java.lang.String getAlwaysArg() {
-      return instance.getAlwaysArg();
-    }
-    /**
-     * <code>string always_arg = 14 [json_name = "alwaysArg"];</code>
-     * @return The bytes for alwaysArg.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getAlwaysArgBytes() {
-      return instance.getAlwaysArgBytes();
-    }
-    /**
-     * <code>string always_arg = 14 [json_name = "alwaysArg"];</code>
-     * @param value The alwaysArg to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAlwaysArg(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setAlwaysArg(value);
-      return this;
-    }
-    /**
-     * <code>string always_arg = 14 [json_name = "alwaysArg"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearAlwaysArg() {
-      copyOnWrite();
-      instance.clearAlwaysArg();
-      return this;
-    }
-    /**
-     * <code>string always_arg = 14 [json_name = "alwaysArg"];</code>
-     * @param value The bytes for alwaysArg to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAlwaysArgBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setAlwaysArgBytes(value);
       return this;
     }
 
@@ -1868,34 +1500,6 @@ public  final class AttentionCardView extends
     }
 
     /**
-     * <code>bool denying_open = 21 [json_name = "denyingOpen"];</code>
-     * @return The denyingOpen.
-     */
-    @java.lang.Override
-    public boolean getDenyingOpen() {
-      return instance.getDenyingOpen();
-    }
-    /**
-     * <code>bool denying_open = 21 [json_name = "denyingOpen"];</code>
-     * @param value The denyingOpen to set.
-     * @return This builder for chaining.
-     */
-    public Builder setDenyingOpen(boolean value) {
-      copyOnWrite();
-      instance.setDenyingOpen(value);
-      return this;
-    }
-    /**
-     * <code>bool denying_open = 21 [json_name = "denyingOpen"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearDenyingOpen() {
-      copyOnWrite();
-      instance.clearDenyingOpen();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.HomeFocusPhase phase = 23 [json_name = "phase"];</code>
      * @return The enum numeric value on the wire for phase.
      */
@@ -1985,34 +1589,6 @@ public  final class AttentionCardView extends
      */
     public Builder clearResolutionText() {  copyOnWrite();
       instance.clearResolutionText();
-      return this;
-    }
-
-    /**
-     * <code>bool hold_open_card = 25 [json_name = "holdOpenCard"];</code>
-     * @return The holdOpenCard.
-     */
-    @java.lang.Override
-    public boolean getHoldOpenCard() {
-      return instance.getHoldOpenCard();
-    }
-    /**
-     * <code>bool hold_open_card = 25 [json_name = "holdOpenCard"];</code>
-     * @param value The holdOpenCard to set.
-     * @return This builder for chaining.
-     */
-    public Builder setHoldOpenCard(boolean value) {
-      copyOnWrite();
-      instance.setHoldOpenCard(value);
-      return this;
-    }
-    /**
-     * <code>bool hold_open_card = 25 [json_name = "holdOpenCard"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearHoldOpenCard() {
-      copyOnWrite();
-      instance.clearHoldOpenCard();
       return this;
     }
 
@@ -2141,30 +1717,49 @@ public  final class AttentionCardView extends
     }
 
     /**
-     * <code>bool deny_submit_disabled = 29 [json_name = "denySubmitDisabled"];</code>
-     * @return The denySubmitDisabled.
+     * <code>.remoteagent.core.v1.ApprovalActionsView actions = 30 [json_name = "actions"];</code>
      */
     @java.lang.Override
-    public boolean getDenySubmitDisabled() {
-      return instance.getDenySubmitDisabled();
+    public boolean hasActions() {
+      return instance.hasActions();
     }
     /**
-     * <code>bool deny_submit_disabled = 29 [json_name = "denySubmitDisabled"];</code>
-     * @param value The denySubmitDisabled to set.
-     * @return This builder for chaining.
+     * <code>.remoteagent.core.v1.ApprovalActionsView actions = 30 [json_name = "actions"];</code>
      */
-    public Builder setDenySubmitDisabled(boolean value) {
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.ApprovalActionsView getActions() {
+      return instance.getActions();
+    }
+    /**
+     * <code>.remoteagent.core.v1.ApprovalActionsView actions = 30 [json_name = "actions"];</code>
+     */
+    public Builder setActions(io.github.lewin671.remoteagent.core.proto.ApprovalActionsView value) {
       copyOnWrite();
-      instance.setDenySubmitDisabled(value);
+      instance.setActions(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.ApprovalActionsView actions = 30 [json_name = "actions"];</code>
+     */
+    public Builder setActions(
+        io.github.lewin671.remoteagent.core.proto.ApprovalActionsView.Builder builderForValue) {
+      copyOnWrite();
+      instance.setActions(builderForValue.build());
       return this;
     }
     /**
-     * <code>bool deny_submit_disabled = 29 [json_name = "denySubmitDisabled"];</code>
-     * @return This builder for chaining.
+     * <code>.remoteagent.core.v1.ApprovalActionsView actions = 30 [json_name = "actions"];</code>
      */
-    public Builder clearDenySubmitDisabled() {
+    public Builder mergeActions(io.github.lewin671.remoteagent.core.proto.ApprovalActionsView value) {
       copyOnWrite();
-      instance.clearDenySubmitDisabled();
+      instance.mergeActions(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.ApprovalActionsView actions = 30 [json_name = "actions"];</code>
+     */
+    public Builder clearActions() {  copyOnWrite();
+      instance.clearActions();
       return this;
     }
 
@@ -2186,7 +1781,6 @@ public  final class AttentionCardView extends
           java.lang.Object[] objects = new java.lang.Object[] {
             "bitField0_",
             "sessionId_",
-            "machineId_",
             "approvalId_",
             "title_",
             "kindText_",
@@ -2195,28 +1789,22 @@ public  final class AttentionCardView extends
             "hot_",
             "body_",
             "toolName_",
-            "isCommand_",
             "truncated_",
-            "alwaysKind_",
-            "alwaysArg_",
             "alwaysLabel_",
             "locked_",
             "command_",
-            "denyingOpen_",
             "phase_",
             "resolutionText_",
-            "holdOpenCard_",
             "denyReasonPlaceholder_",
             "description_",
             "isSkeleton_",
-            "denySubmitDisabled_",
+            "actions_",
           };
           java.lang.String info =
-              "\u0000\u0019\u0000\u0001\u0001\u001d\u0019\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
-              "\u0003\u0208\u0004\u1009\u0000\u0005\u1009\u0001\u0006\u1009\u0002\u0007\u1009\u0003" +
-              "\b\u0007\t\u0208\n\u0208\u000b\u0007\f\u0007\r\f\u000e\u0208\u000f\u1009\u0004\u0010" +
-              "\u0007\u0014\u1009\u0005\u0015\u0007\u0017\f\u0018\u1009\u0006\u0019\u0007\u001a" +
-              "\u1009\u0007\u001b\u0208\u001c\u0007\u001d\u0007";
+              "\u0000\u0013\u0000\u0001\u0001\u001e\u0013\u0000\u0000\u0000\u0001\u0208\u0003\u0208" +
+              "\u0004\u1009\u0000\u0005\u1009\u0001\u0006\u1009\u0002\u0007\u1009\u0003\b\u0007" +
+              "\t\u0208\n\u0208\f\u0007\u000f\u1009\u0004\u0010\u0007\u0014\u1009\u0005\u0017\f" +
+              "\u0018\u1009\u0006\u001a\u1009\u0007\u001b\u0208\u001c\u0007\u001e\u1009\b";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

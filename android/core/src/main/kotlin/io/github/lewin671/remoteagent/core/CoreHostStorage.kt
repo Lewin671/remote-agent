@@ -272,11 +272,13 @@ sealed interface CoreHostStorageOps {
     }
 
     fun homeEditApprovalDeny(sessionId: String, approvalId: String, denyingOpen: Boolean) = host.send {
-        setNavigation(NavigationEvent.newBuilder().setHomeEditApprovalDeny(
-            HomeEditApprovalDenyAction.newBuilder()
+        setSession(SessionEvent.newBuilder().setSessionApprovalUi(
+            SessionApprovalUiAction.newBuilder()
                 .setSessionId(sessionId)
                 .setApprovalId(approvalId)
-                .setDenyingOpen(denyingOpen),
+                .setSetDenyingOpen(true)
+                .setDenyingOpen(denyingOpen)
+                .setFromHome(true),
         ))
     }
 

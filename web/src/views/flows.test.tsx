@@ -147,6 +147,9 @@ function HostDock({
       onPlan={onPlan}
       onTerminal={onTerminal}
       onEditApprovalDeny={(approvalId, open) => host.sessionEditApprovalDeny(sid, approvalId, open)}
+      onReportApprovalLayout={(approvalId, isPage, bodyVersion, measured, overflows, atBottom) =>
+        host.sessionReportApprovalLayout(sid, approvalId, false, isPage, bodyVersion, measured, overflows, atBottom)
+      }
       onSetDockFold={(foldKey, folded) => host.sessionSetDockFold(sid, foldKey, folded)}
       onResolveApproval={(approvalId, allow, always, reason) => host.sessionResolveApproval(sid, approvalId, allow, always, reason)}
       onToggleQuestionOption={(questionId, optionNum) => host.sessionToggleQuestionOption(sid, questionId, optionNum)}
