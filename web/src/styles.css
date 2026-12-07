@@ -1446,7 +1446,7 @@ input.field { margin: 0; }
 
 
 /* v8: project settings, pending inputs, compact tools and large text. */
-.row.quota-line .v { flex: 0 1 auto; min-width: 0; max-width: 58%; justify-content: flex-end; text-align: right; }
+.row.quota-line .v { flex: 0 1 auto; min-width: 0; max-width: 62%; flex-wrap: wrap; justify-content: flex-end; text-align: right; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
 /* One setting's values: the segmented control, at the row's end. */
 /* Settings-type pages (设置, 设备, 电脑, 客户端, 额度, 项目管理): on a wide
    window their content keeps to one middle column of about 640. */
@@ -1537,7 +1537,6 @@ input.field { margin: 0; }
 .authority-setup:not(:lang(zh)) .navbar .title b { white-space: normal; overflow: visible; }
 .sheet-head:not(:lang(zh)) > b { white-space: normal; overflow: visible; }
 .row:not(:lang(zh)) .v { white-space: normal; overflow: visible; text-align: right; justify-content: flex-end; padding-top: 8px; padding-bottom: 8px; }
-.row.quota-line:not(:lang(zh)) .v { white-space: normal; overflow: visible; }
 
 /* An input's placeholder cannot wrap. Show the same hint below the empty
    English name field; entered names keep the ordinary single-line input. */
@@ -2873,6 +2872,10 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .nowrap { white-space: nowrap; flex: none; }
 .qt-win { color: var(--ink2); flex: none; font-weight: 400; }
 .cli-sep { color: var(--ink3); flex: none; }
+.set .row.quota-line .v { max-width: 62%; }
+.set .row.cli-row .v { flex: 0 1 auto; max-width: 62%; flex-wrap: wrap; justify-content: flex-end; text-align: right; row-gap: 2px; white-space: normal; overflow: visible; }
+.set .row.cli-row .v .vt { flex: 0 1 auto; max-width: 100%; }
+.set .row.cli-row .v .nowrap { flex: 0 1 auto; white-space: normal; overflow-wrap: anywhere; }
 
 .set-nav-sub { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
 .set-nav-sub .mark { width: 7px; height: 7px; }
