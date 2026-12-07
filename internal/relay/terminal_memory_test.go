@@ -132,6 +132,11 @@ func TestTerminalHighFreqOutputMemoryConverges(t *testing.T) {
 	afterClose, afterCloseInuse, afterCloseG := liveHeapAndGoroutines()
 	t.Logf("after close: heapAlloc=%d KiB heapInuse=%d KiB goroutines=%d", afterClose>>10, afterCloseInuse>>10, afterCloseG)
 
+	// Stop the first relay before setup(t) overwrites REMOTE_AGENT_HOME for e2;
+	// otherwise e's background reconnect loop reads e2's account.json and hijacks
+	// e2's machine connection mid-test.
+	e.stopRelay()
+
 	// Open, saturate replay buffer (2 MiB), and close 8 sequential streams.
 	// Retired streams must not retain 8 * 2 MiB = 16 MiB of dead replay buffers.
 	multiBackend := &multiTermBackend{fakeBackend: e.backend}
