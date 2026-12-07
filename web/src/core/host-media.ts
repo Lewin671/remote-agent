@@ -1,6 +1,12 @@
 import { create } from "@bufbuild/protobuf";
 import { AttachmentExecutor, type ImagePrepareFn } from "../attachment-executor";
-import { MemoryAttachmentStore, WebAttachmentStore, type AttachmentStore } from "../attachment-store";
+import type {
+  AttachmentStore,
+  HashLocalBlobResult,
+  ReadDraftRecordResult,
+  ReadLocalSliceResult,
+  StoredDraftEntry,
+} from "../attachment-store";
 import { newRequestID } from "../crypto";
 import * as l10n from "../i18n";
 import { SharedFileExecutor, WEB_LOCAL_CACHE_MAX_BYTES } from "../shared-files";
@@ -87,6 +93,146 @@ interface HostMediaInitOptions {
 }
 
 /**
+ * Defers loading the full attachment-store (OPFS + AES-GCM + SHA-256) chunk
+ * out of first-paint until storage is actually probed or accessed.
+ */
+class LazyAttachmentStore implements AttachmentStore {
+  private real?: AttachmentStore;
+  private loading?: Promise<AttachmentStore>;
+  private readonly staged = new Map<string, Blob>();
+  private _onOpfsDegraded?: () => void;
+
+  constructor(private readonly getRemote: () => Remote | undefined) {}
+
+  get hasPersistedPreparedImages(): boolean {
+    return this.real?.hasPersistedPreparedImages ?? false;
+  }
+
+  get storageOwned(): boolean {
+    return this.real ? this.real.storageOwned : true;
+  }
+
+  get onOpfsDegraded(): (() => void) | undefined {
+    return this._onOpfsDegraded;
+  }
+
+  set onOpfsDegraded(fn: (() => void) | undefined) {
+    this._onOpfsDegraded = fn;
+    if (this.real) this.real.onOpfsDegraded = fn;
+  }
+
+  private loadReal(): Promise<AttachmentStore> {
+    if (this.real) return Promise.resolve(this.real);
+    if (!this.loading) {
+      this.loading = (async () => {
+        const remote = this.getRemote();
+        let store: AttachmentStore;
+        if (remote?.attachmentStore) {
+          store = remote.attachmentStore;
+        } else {
+          const mod = await import("../attachment-store");
+          store = remote ? new mod.WebAttachmentStore(remote.account) : new mod.MemoryAttachmentStore();
+        }
+        store.onOpfsDegraded = this._onOpfsDegraded;
+        this.real = store;
+        return store;
+      })().catch((err) => {
+        this.loading = undefined;
+        throw err;
+      });
+    }
+    return this.loading;
+  }
+
+  async acquireStorageLock(): Promise<boolean> {
+    const store = await this.loadReal();
+    return store.acquireStorageLock ? store.acquireStorageLock() : true;
+  }
+
+  releaseStorageLock(): void {
+    this.real?.releaseStorageLock?.();
+  }
+
+  async probe(): Promise<boolean> {
+    return (await this.loadReal()).probe();
+  }
+
+  stageBlob(blob: Blob | Uint8Array, opts?: { mimeType?: string; ext?: string }): string {
+    if (this.real) return this.real.stageBlob(blob, opts);
+    const wrapped = blob instanceof Blob ? blob : new Blob([blob as BlobPart], { type: opts?.mimeType ?? "application/octet-stream" });
+    const ext = opts?.ext ? `.${opts.ext.replace(/^\./, "")}` : "";
+    const ref = `mem-${newRequestID()}${ext}`;
+    this.staged.set(ref, wrapped);
+    return ref;
+  }
+
+  async putLocalBlob(blob: Blob | Uint8Array, opts?: { mimeType?: string; ext?: string }): Promise<string> {
+    return (await this.loadReal()).putLocalBlob(blob, opts);
+  }
+
+  async getLocalBlob(ref: string): Promise<Blob | undefined> {
+    const local = this.staged.get(ref);
+    if (local) return local;
+    return (await this.loadReal()).getLocalBlob(ref);
+  }
+
+  peekMemoryBlob(ref: string): Blob | undefined {
+    return this.staged.get(ref) ?? this.real?.peekMemoryBlob(ref);
+  }
+
+  async hashLocalBlob(ref: string, maxBytes: number): Promise<HashLocalBlobResult> {
+    const local = this.staged.get(ref);
+    const store = await this.loadReal();
+    if (!local) return store.hashLocalBlob(ref, maxBytes);
+    const forwardedRef = store.stageBlob(local, { mimeType: local.type });
+    try {
+      return await store.hashLocalBlob(forwardedRef, maxBytes);
+    } finally {
+      await store.deleteLocalRefs([forwardedRef]).catch(() => undefined);
+    }
+  }
+
+  async readLocalSlice(ref: string, offset: number, length: number, expectedSize: number): Promise<ReadLocalSliceResult> {
+    const local = this.staged.get(ref);
+    if (!local) return (await this.loadReal()).readLocalSlice(ref, offset, length, expectedSize);
+    if (local.size !== expectedSize) return { kind: "changed" };
+    const end = Math.min(offset + length, local.size);
+    return { kind: "ok", data: new Uint8Array(await local.slice(offset, end).arrayBuffer()) };
+  }
+
+  async deleteLocalRefs(refs: readonly string[]): Promise<void> {
+    const rest: string[] = [];
+    for (const ref of refs) {
+      if (!this.staged.delete(ref)) rest.push(ref);
+    }
+    if (rest.length > 0 && this.real) await this.real.deleteLocalRefs(rest);
+  }
+
+  async list(): Promise<{ entries: StoredDraftEntry[]; localRefs: string[] }> {
+    return (await this.loadReal()).list();
+  }
+
+  async read(bucket: DraftStorageBucket, key: string): Promise<ReadDraftRecordResult> {
+    return (await this.loadReal()).read(bucket, key);
+  }
+
+  async write(bucket: DraftStorageBucket, key: string, data: Uint8Array, referencedRefs?: readonly string[]): Promise<void> {
+    return (await this.loadReal()).write(bucket, key, data, referencedRefs);
+  }
+
+  async delete(bucket: DraftStorageBucket, key: string): Promise<void> {
+    return (await this.loadReal()).delete(bucket, key);
+  }
+
+  async clearAll(): Promise<void> {
+    this.staged.clear();
+    if (this.real || this.loading) {
+      await (await this.loadReal()).clearAll();
+    }
+  }
+}
+
+/**
  * Owns draft storage, attachment image transcoding & chunk reads, shared-file
  * download persistence, session image loading, and session watch/composer restore state.
  */
@@ -118,10 +264,10 @@ export class HostMediaBridge {
       },
       onDeliverOnly: opts.onDeliverLargeSharedFile,
     });
-    const attStore =
+    const attStore: AttachmentStore =
       opts.attachmentStore ??
       opts.remote?.attachmentStore ??
-      (opts.remote ? new WebAttachmentStore(opts.remote.account) : new MemoryAttachmentStore());
+      new LazyAttachmentStore(() => this.host.remote ?? opts.remote);
     attStore.onOpfsDegraded = () => this.onAttachmentStorageDegraded();
     const initialRemote = opts.remote;
     this.attachments = new AttachmentExecutor({

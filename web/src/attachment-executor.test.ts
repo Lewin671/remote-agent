@@ -994,4 +994,10 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
     const src = readFileSync("src/attachment-executor.ts", "utf8");
     expect(src).not.toMatch(/^\s*import\b[^;]*from\s+["']\.\/(images|imagecodec\/jpeg)["']/m);
   });
+
+  it("keeps attachment-store out of host-media's static value import graph", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync("src/core/host-media.ts", "utf8");
+    expect(src).not.toMatch(/^\s*import\s+(?!type\b)[^;]*from\s+["']\.\.\/attachment-store["']/m);
+  });
 });

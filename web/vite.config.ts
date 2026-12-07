@@ -140,16 +140,23 @@ function csp(): Plugin {
           for (const css of meta?.importedCss ?? []) required.add(css);
           for (const asset of meta?.importedAssets ?? []) required.add(asset);
         };
+        let appEntryChunk = "";
         for (const [name, item] of Object.entries(bundle)) {
-          if (item.type === "chunk" && item.facadeModuleId?.endsWith("/src/app-entry.tsx")) visit(name);
+          if (item.type === "chunk" && item.facadeModuleId?.endsWith("/src/app-entry.tsx")) {
+            appEntryChunk = name;
+            visit(name);
+          }
         }
-        for (const name of Object.keys(bundle)) {
-          if (/^assets\/core-.*\.wasm$/.test(name)) required.add(name);
-        }
+        const wasmAssets = Object.keys(bundle).filter((name) => /^assets\/core-.*\.wasm$/.test(name)).sort();
+        for (const name of wasmAssets) required.add(name);
         const parts = Object.keys(bundle).filter((name) => /^assets\/.*\.(js|css|wasm)$/.test(name) && !required.has(name) && !html.includes("/" + name)).sort();
+        const preloads = [
+          ...(appEntryChunk ? [`\n    <link rel="modulepreload" href="/${appEntryChunk}" crossorigin>`] : []),
+          ...wasmAssets.map((name) => `\n    <link rel="preload" href="/${name}" as="fetch" crossorigin="anonymous">`),
+        ].join("");
         const keep = (required.size ? `\n    <meta name="app-files" content="${[...required].sort().map((name) => "/" + name).join(" ")}">` : "") +
           (parts.length ? `\n    <meta name="on-demand-files" content="${parts.map((name) => "/" + name).join(" ")}">` : "");
-        return html.replace("<head>", `<head>\n    <meta http-equiv="Content-Security-Policy" content="${policy.join("; ")}">${keep}`);
+        return html.replace("<head>", `<head>\n    <meta http-equiv="Content-Security-Policy" content="${policy.join("; ")}">${keep}${preloads}`);
       },
     },
     generateBundle(_, bundle) {
