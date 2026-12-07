@@ -195,13 +195,23 @@ export function PairCodePage({
                 {l10n.t("security.only_this_computer_can_rejoin_its_original_archive_with")}
               </p>
             )}
-            <button
-              className="btn pri"
-              disabled={!vm.canGenerate && !vm.canRetry}
-              onClick={() => host.addDeviceAction(AddDeviceActionKind.GENERATE)}
-            >
-              {vm.busy ? l10n.t("security.generating") : l10n.t("security.generate_pairing_code")}
-            </button>
+            {vm.step === AddDeviceStep.FAILED && vm.canRetry ? (
+              <button
+                className="btn pri"
+                disabled={vm.busy}
+                onClick={() => host.addDeviceAction(AddDeviceActionKind.RETRY)}
+              >
+                {l10n.t("common.retry")}
+              </button>
+            ) : (
+              <button
+                className="btn pri"
+                disabled={!vm.canGenerate}
+                onClick={() => host.addDeviceAction(AddDeviceActionKind.GENERATE)}
+              >
+                {vm.busy ? l10n.t("security.generating") : l10n.t("security.generate_pairing_code")}
+              </button>
+            )}
           </>
         )}
         {vm.step !== AddDeviceStep.DONE && showCode && (
@@ -275,10 +285,21 @@ export function PairCodePage({
                   </>
                 )}
                 {(vm.step === AddDeviceStep.APPROVING || vm.step === AddDeviceStep.DELIVERING) && (
-                  <p role="status" className="wait-line">
-                    <LoaderCircle />
-                    {l10n.t("security.approved_waiting_for_the_new_device_to_finish_binding")}
-                  </p>
+                  <>
+                    <p role="status" className="wait-line">
+                      <LoaderCircle />
+                      {l10n.t("security.approved_waiting_for_the_new_device_to_finish_binding")}
+                    </p>
+                    {vm.canRetry && (
+                      <button
+                        className="btn"
+                        disabled={vm.busy}
+                        onClick={() => host.addDeviceAction(AddDeviceActionKind.RETRY)}
+                      >
+                        {l10n.t("common.retry")}
+                      </button>
+                    )}
+                  </>
                 )}
               </>
             ) : (

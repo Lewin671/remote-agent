@@ -205,6 +205,9 @@ describe("Settings home redesign (4 groups + separated danger card)", () => {
     await mountAsync(settingsProps(create(SettingsViewModelSchema, { canAddDevice: false, emptyMachinesBody: lit(memberBody) }), go));
     expect(host.querySelector(".set-empty-card .pri-btn")).toBeNull();
     expect(host.querySelector(".set-empty-card")!.textContent).toContain(memberBody);
+
+    await mountAsync(settingsProps(create(SettingsViewModelSchema, { canAddDevice: true, machinesLoading: true }), go));
+    expect(host.querySelector(".set-empty-card .pri-btn")).toBeNull();
   });
 
   it("renders Plan B machine cards with valid HTML5, disambiguators, alerts, quota bars, direct badge, and grid classes", async () => {

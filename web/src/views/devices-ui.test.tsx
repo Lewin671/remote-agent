@@ -187,3 +187,39 @@ it("closes the rename sheet in demo mode and preserves the renamed name across l
   });
   expect(host.querySelector(".navbar")?.textContent).toContain("Demo Desk");
 });
+
+it("dispatches AddDeviceActionKind.RETRY in DELIVERING and FAILED steps", async () => {
+  const { create } = await import("@bufbuild/protobuf");
+  const { AddDeviceActionKind, AddDeviceStep, getCoreHost } = await import("../core/host");
+  const { AddDeviceViewModelSchema } = await import("../gen/remoteagent/core/v1/security_view_pb");
+
+  const r = demo("role=authority");
+  const coreHost = getCoreHost(r);
+  vi.spyOn(coreHost, "addDeviceOpen").mockImplementation(() => undefined);
+  vi.spyOn(coreHost, "addDeviceClose").mockImplementation(() => undefined);
+  const actSpy = vi.spyOn(coreHost, "addDeviceAction").mockImplementation(() => undefined);
+
+  const vmSpy = vi.spyOn(coreHost, "viewAddDevice").mockReturnValue(
+    create(AddDeviceViewModelSchema, {
+      step: AddDeviceStep.DELIVERING,
+      formattedCode: "1234 5678",
+      sasEmoji: ["🚀", "🧭", "🔑", "🧩"],
+      canRetry: true,
+      canCancel: true,
+    }),
+  );
+  await mount(<PairCodePage remote={r} onBack={() => {}} />);
+  await click(message("common.retry"));
+  expect(actSpy).toHaveBeenCalledWith(AddDeviceActionKind.RETRY);
+
+  actSpy.mockClear();
+  vmSpy.mockReturnValue(
+    create(AddDeviceViewModelSchema, {
+      step: AddDeviceStep.FAILED,
+      canRetry: true,
+    }),
+  );
+  await act(async () => root.render(<PairCodePage key="failed" remote={r} onBack={() => {}} />));
+  await click(message("common.retry"));
+  expect(actSpy).toHaveBeenCalledWith(AddDeviceActionKind.RETRY);
+});

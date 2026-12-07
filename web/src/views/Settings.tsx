@@ -303,7 +303,7 @@ export function SettingsScreenView({
           ) : (
             !vm.canAddDevice && addHint && <p>{addHint}</p>
           )}
-          {vm.canAddDevice && (
+          {!vm.machinesLoading && vm.canAddDevice && (
             <button type="button" className="pri-btn" onClick={addClick}>
               <Plus />
               <span>{l10n.t("settings.add_first_computer")}</span>
