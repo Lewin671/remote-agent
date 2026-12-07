@@ -65,6 +65,7 @@ enum class TermConfirmKind { INPUT, RESTART }
 interface TermListener {
     fun onFrame(frame: TerminalDeliveredFrame)
     fun onClose(reason: MessageText)
+    fun onClose(reason: MessageText, closeReason: TerminalStateReason) = onClose(reason)
     fun onConfirmRebuild(kind: TermConfirmKind) {}
     fun onRebuildConfirmed() {}
     fun onRecovering() {}
@@ -1324,6 +1325,7 @@ class Remote(
             sockets.remove(legId)?.let { entry -> runCatching { entry.closeNow() } }
         }
 
+        val closeReasonRef = java.util.concurrent.atomic.AtomicReference(TerminalStateReason.TERMINAL_STATE_REASON_UNSPECIFIED)
         val stream = deviceLink.openStream(stop = { reason ->
             if (closed.compareAndSet(false, true)) {
                 pendingTerminalOpens.remove(opId)
@@ -1341,14 +1343,19 @@ class Remote(
                 }
                 cleanup(*actions.toTypedArray())
             }
-        }, onClose = listener::onClose)
-        fun finish(reason: MessageText? = null) = stream.end(reason)
+        }, onClose = { reason -> listener.onClose(reason, closeReasonRef.get()) })
+        fun finish(reason: MessageText? = null, closeReason: TerminalStateReason = TerminalStateReason.TERMINAL_STATE_REASON_UNSPECIFIED) {
+            if (closeReason != TerminalStateReason.TERMINAL_STATE_REASON_UNSPECIFIED) {
+                closeReasonRef.set(closeReason)
+            }
+            stream.end(reason)
+        }
         fun reserveInbound(size: Int): Boolean {
             if (size > maxInboundFrameBytes.get() ||
                 inPendingFrames.incrementAndGet() > maxInboundFrames.get() ||
                 inPendingBytes.addAndGet(size.toLong()) > maxInboundBytes.get()
             ) {
-                finish(UiMessages.errorsTerminalOutputBacklogReconnectForTheLatestDisplay().messageText())
+                finish(UiMessages.errorsTerminalOutputBacklogReconnectForTheLatestDisplay().messageText(), TerminalStateReason.TERMINAL_STATE_REASON_OUTPUT_BACKLOG)
                 return false
             }
             return true
@@ -1479,7 +1486,7 @@ class Remote(
                 TerminalLifecycleState.TERMINAL_LIFECYCLE_STATE_CLOSED -> {
                     val msg = if (eff.hasReasonText()) coreTextToMessageText(eff.reasonText)
                     else UiMessages.errorsTerminalConnectionDropped().messageText()
-                    finish(msg)
+                    finish(msg, eff.reason)
                 }
                 TerminalLifecycleState.TERMINAL_LIFECYCLE_STATE_RECOVERING ->
                     listener.onRecovering()

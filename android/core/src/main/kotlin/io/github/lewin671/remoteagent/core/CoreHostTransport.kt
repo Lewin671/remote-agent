@@ -131,6 +131,8 @@ sealed interface CoreHostTransportOps {
         sessionId: String = "",
         reason: String = "",
         reasonIsKey: Boolean = false,
+        closeReason: TerminalStateReason = TerminalStateReason.TERMINAL_STATE_REASON_UNSPECIFIED,
+        frameReceived: Boolean = false,
         cols: Int = 0,
         rows: Int = 0,
         unsentDrafts: List<ByteArray> = emptyList(),
@@ -145,6 +147,8 @@ sealed interface CoreHostTransportOps {
             if (sessionId.isNotEmpty()) b.setSessionId(sessionId)
             if (reason.isNotEmpty()) b.setReason(reason)
             if (reasonIsKey) b.setReasonIsKey(true)
+            if (closeReason != TerminalStateReason.TERMINAL_STATE_REASON_UNSPECIFIED) b.setCloseReason(closeReason)
+            if (frameReceived) b.setFrameReceived(true)
             if (cols != 0) b.setCols(cols)
             if (rows != 0) b.setRows(rows)
             for (d in unsentDrafts) b.addUnsentDrafts(ByteString.copyFrom(d))

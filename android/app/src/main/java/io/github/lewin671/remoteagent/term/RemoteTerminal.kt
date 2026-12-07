@@ -14,8 +14,10 @@ import io.github.lewin671.remoteagent.core.Remote
 import io.github.lewin671.remoteagent.core.TermConfirmKind
 import io.github.lewin671.remoteagent.core.TermConn
 import io.github.lewin671.remoteagent.core.TermListener
+import io.github.lewin671.remoteagent.core.TerminalOpenException
 import io.github.lewin671.remoteagent.core.proto.TerminalDeliveredFrame
 import io.github.lewin671.remoteagent.core.proto.TerminalHistoryEventKind
+import io.github.lewin671.remoteagent.core.proto.TerminalStateReason
 import io.github.lewin671.remoteagent.core.proto.TerminalStreamEventKind
 import io.github.lewin671.remoteagent.core.proto.TerminalUiOp
 import io.github.lewin671.remoteagent.core.proto.TerminalUiPhase
@@ -125,6 +127,10 @@ class RemoteTerminal(
 
     /** This connection's first snapshot is on the screen. */
     private var pictured = false
+    /** Any snapshot has ever been drawn on this terminal instance. */
+    private var frameSeen = false
+    /** Structured close reason reported by Core's terminal pipe for the current stream. */
+    @Volatile private var streamCloseReason = TerminalStateReason.TERMINAL_STATE_REASON_UNSPECIFIED
     /** Core reported RECOVERING (both legs dropped during bounded recovery); cleared on RECONCILED or fresh snapshot. */
     private var recovering = false
     private var confirming = false
@@ -143,19 +149,27 @@ class RemoteTerminal(
 
     fun connectIfNeeded() {
         if (confirming || ui.phase == TerminalUiPhase.TERMINAL_UI_PHASE_CONFIRM_REBUILD) return
+        if (ui.phase == TerminalUiPhase.TERMINAL_UI_PHASE_FAILED || ui.phase == TerminalUiPhase.TERMINAL_UI_PHASE_ENDED) return
         if (conn != null || job?.isActive == true) return
-        if (!active || ui.phase != TerminalUiPhase.TERMINAL_UI_PHASE_CLOSED) {
-            active = true
-            ensureReopenSubscription()
-            openAttempt()
-        }
+        active = true
+        ensureReopenSubscription()
+        openAttempt()
     }
 
     fun connect() {
         active = true
         ensureReopenSubscription()
+        liveNotified = false
+        confirming = false
+        recovering = false
+        job?.cancel()
+        job = null
+        val previous = conn
+        conn = null
+        generation++
+        frames.close()
+        previous?.close()
         remote.coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.TERMINAL_STREAM_EVENT_KIND_MANUAL_RECONNECT, false)
-        openAttempt()
     }
 
     private fun ensureReopenSubscription() {
@@ -166,9 +180,15 @@ class RemoteTerminal(
         }
     }
 
-    private fun reportClosed(opened: Boolean, reason: String = "", isKey: Boolean = false) {
+    private fun reportClosed(
+        opened: Boolean,
+        reason: String = "",
+        isKey: Boolean = false,
+        closeReason: TerminalStateReason = TerminalStateReason.TERMINAL_STATE_REASON_UNSPECIFIED,
+    ) {
         val wasOpened = opened || liveNotified
         liveNotified = false
+        val framed = frameSeen || pictured
         if (active) {
             remote.coreHost.sendTerminalStream(
                 terminalId,
@@ -176,14 +196,18 @@ class RemoteTerminal(
                 wasOpened,
                 reason = reason,
                 reasonIsKey = isKey,
+                closeReason = closeReason,
+                frameReceived = framed,
             )
-        } else if (reason.isNotEmpty()) {
+        } else if (reason.isNotEmpty() || closeReason != TerminalStateReason.TERMINAL_STATE_REASON_UNSPECIFIED) {
             remote.coreHost.sendTerminalStream(
                 terminalId,
                 TerminalStreamEventKind.TERMINAL_STREAM_EVENT_KIND_CLOSED,
                 false,
                 reason = reason,
                 reasonIsKey = isKey,
+                closeReason = closeReason,
+                frameReceived = framed,
             )
         }
     }
@@ -191,18 +215,14 @@ class RemoteTerminal(
     private fun openAttempt() {
         remote.coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.TERMINAL_HISTORY_EVENT_KIND_CLOSE)
         val reach = ui
-        if (reach.hasUi && !reach.online) {
-            if (reach.waiting) {
-                sendUi(TerminalUiOp.TERMINAL_UI_OP_CONNECTING)
-            } else {
-                closeDisconnected()
-            }
+        if (reach.hasUi && (!reach.online || reach.phase == TerminalUiPhase.TERMINAL_UI_PHASE_ENDED)) {
             return
         }
         active = true
         ensureReopenSubscription()
         liveNotified = false
         confirming = false
+        streamCloseReason = TerminalStateReason.TERMINAL_STATE_REASON_UNSPECIFIED
         job?.cancel()
         val previous = conn
         conn = null
@@ -222,7 +242,11 @@ class RemoteTerminal(
                 TerminalFrames.Offer.SCHEDULE -> main.postDelayed({ flush() }, FRAME_INTERVAL_MS)
                 TerminalFrames.Offer.OVERFLOW -> main.post {
                     if (gen == generation) {
-                        closeDisconnected("errors.terminal_output_backlog_reconnect_for_the_latest_display", isKey = true)
+                        closeDisconnected(
+                            "errors.terminal_output_backlog_reconnect_for_the_latest_display",
+                            isKey = true,
+                            closeReason = TerminalStateReason.TERMINAL_STATE_REASON_OUTPUT_BACKLOG,
+                        )
                     }
                 }
                 else -> {}
@@ -238,12 +262,19 @@ class RemoteTerminal(
                     override fun onFrame(frame: TerminalDeliveredFrame) = enqueue(frame)
 
                     override fun onClose(reason: io.github.lewin671.remoteagent.core.MessageText) {
+                        onClose(reason, TerminalStateReason.TERMINAL_STATE_REASON_UNSPECIFIED)
+                    }
+
+                    override fun onClose(reason: io.github.lewin671.remoteagent.core.MessageText, closeReason: TerminalStateReason) {
+                        if (closeReason != TerminalStateReason.TERMINAL_STATE_REASON_UNSPECIFIED) {
+                            streamCloseReason = closeReason
+                        }
                         enqueue(TerminalDeliveredFrame.newBuilder().setClosed(io.github.lewin671.remoteagent.ui.sessionText(reason)).build())
                     }
 
                     override fun onConfirmRebuild(kind: TermConfirmKind) {
                         main.post {
-                            if (gen == generation && ui.phase != TerminalUiPhase.TERMINAL_UI_PHASE_CLOSED) {
+                            if (gen == generation && !isTerminalClosedPhase(ui.phase)) {
                                 recovering = false
                                 confirming = true
                                 sendUi(
@@ -280,7 +311,8 @@ class RemoteTerminal(
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 if (gen == generation) {
-                    reportClosed(false, displayError(e))
+                    val cr = (e as? TerminalOpenException)?.reason ?: TerminalStateReason.TERMINAL_STATE_REASON_UNSPECIFIED
+                    reportClosed(false, displayError(e), closeReason = cr)
                 }
             }
         }
@@ -311,21 +343,23 @@ class RemoteTerminal(
                 _size.value = s.cols to s.rows
                 sendUi(TerminalUiOp.TERMINAL_UI_OP_SNAPSHOT_DIMS, cols = s.cols, rows = s.rows)
                 pictured = true
+                frameSeen = true
                 goLive()
             }
             // The daemon says why before it hangs up; the end of the connection that follows says less.
             TerminalDeliveredFrame.KindCase.CLOSED -> {
                 recovering = false
                 remote.coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.TERMINAL_HISTORY_EVENT_KIND_DISCONNECTED)
-                if (ui.phase != TerminalUiPhase.TERMINAL_UI_PHASE_CLOSED) {
+                if (!isTerminalClosedPhase(ui.phase)) {
                     val opened = conn != null
                     val reason = f.closed.ifEmpty { "terminal.android_closed" }
                     val isKey = f.closed.isEmpty()
+                    val cr = streamCloseReason
                     if (opened) {
                         val gen = generation
-                        main.post { if (gen == generation) reportClosed(true, reason, isKey) }
+                        main.post { if (gen == generation) reportClosed(true, reason, isKey, cr) }
                     } else {
-                        reportClosed(false, reason, isKey)
+                        reportClosed(false, reason, isKey, cr)
                     }
                 }
             }
@@ -353,9 +387,20 @@ class RemoteTerminal(
         }
     }
 
-    private fun closeDisconnected(reason: String = "errors.terminal_connection_dropped", isKey: Boolean = true) {
-        if (confirming || ui.phase == TerminalUiPhase.TERMINAL_UI_PHASE_CONFIRM_REBUILD) return
-        if (ui.phase == TerminalUiPhase.TERMINAL_UI_PHASE_CLOSED && conn == null && job?.isActive != true) return
+    private fun isTerminalClosedPhase(phase: TerminalUiPhase): Boolean =
+        phase == TerminalUiPhase.TERMINAL_UI_PHASE_FAILED ||
+            phase == TerminalUiPhase.TERMINAL_UI_PHASE_ENDED ||
+            phase == TerminalUiPhase.TERMINAL_UI_PHASE_WAITING_MACHINE ||
+            phase == TerminalUiPhase.TERMINAL_UI_PHASE_PAUSED
+
+    private fun closeDisconnected(
+        reason: String = "errors.terminal_connection_dropped",
+        isKey: Boolean = true,
+        closeReason: TerminalStateReason = TerminalStateReason.TERMINAL_STATE_REASON_DROPPED,
+        force: Boolean = false,
+    ) {
+        if (!force && (confirming || ui.phase == TerminalUiPhase.TERMINAL_UI_PHASE_CONFIRM_REBUILD)) return
+        if (isTerminalClosedPhase(ui.phase) && conn == null && job?.isActive != true) return
         val wasOpened = conn != null || liveNotified
         recovering = false
         liveNotified = false
@@ -367,11 +412,11 @@ class RemoteTerminal(
         val previous = conn
         conn = null
         previous?.close()
-        reportClosed(wasOpened, reason, isKey)
+        reportClosed(wasOpened, reason, isKey, closeReason)
     }
 
     internal fun handleRecovering() {
-        if (confirming || ui.phase == TerminalUiPhase.TERMINAL_UI_PHASE_CLOSED || ui.phase == TerminalUiPhase.TERMINAL_UI_PHASE_CONFIRM_REBUILD) return
+        if (confirming || isTerminalClosedPhase(ui.phase) || ui.phase == TerminalUiPhase.TERMINAL_UI_PHASE_CONFIRM_REBUILD) return
         recovering = true
         if (!ui.online && !ui.waiting) {
             closeDisconnected()
@@ -397,7 +442,7 @@ class RemoteTerminal(
         if (!pictured || conn == null || recovering) return
         if (!liveNotified) {
             liveNotified = true
-            remote.coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.TERMINAL_STREAM_EVENT_KIND_LIVE, true)
+            remote.coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.TERMINAL_STREAM_EVENT_KIND_LIVE, true, frameReceived = true)
         }
         fitOnOpen()
     }
@@ -426,7 +471,12 @@ class RemoteTerminal(
     fun closeFromConfirm() {
         confirming = false
         dismissUnsentDraft()
-        close()
+        closeDisconnected(
+            reason = "errors.terminal_connection_canceled",
+            isKey = true,
+            closeReason = TerminalStateReason.TERMINAL_STATE_REASON_CANCELED,
+            force = true,
+        )
     }
 
     internal fun handleOffline() {

@@ -3,8 +3,16 @@ package io.github.lewin671.remoteagent.ui
 import android.app.Application
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.inspector.WindowInspector
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -15,8 +23,12 @@ import io.github.lewin671.remoteagent.core.Account
 import io.github.lewin671.remoteagent.core.Api
 import io.github.lewin671.remoteagent.core.Remote
 import io.github.lewin671.remoteagent.core.flushMailboxForTest
+import io.github.lewin671.remoteagent.core.proto.TerminalUiPhase
+import io.github.lewin671.remoteagent.core.proto.Text as CoreText
 import io.github.lewin671.remoteagent.data.ThemeMode
 import io.github.lewin671.remoteagent.term.RemoteTerminal
+import io.github.lewin671.remoteagent.term.TerminalStatusOverlay
+import io.github.lewin671.remoteagent.term.TerminalUiState
 import io.github.lewin671.remoteagent.term.UnsentInputBanner
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -28,9 +40,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = Application::class)
+@Config(sdk = [35], application = Application::class, qualifiers = "w390dp-h844dp-xhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class TerminalUnsentDraftBannerTest {
     @get:Rule val ui = createComposeRule()
 
@@ -87,5 +102,85 @@ class TerminalUnsentDraftBannerTest {
             scope.cancel()
             remote.close()
         }
+    }
+
+    @Test fun terminalStatusOverlayRendersCoreStates() {
+        var state by mutableStateOf(
+            TerminalUiState(
+                hasUi = true,
+                phase = TerminalUiPhase.TERMINAL_UI_PHASE_FAILED,
+                frameReceived = false,
+                actionEnabled = true,
+                statusTitle = CoreText.newBuilder().setKey("terminal.failed_title").build(),
+                statusMessage = CoreText.newBuilder().setKey("terminal.failed_retries_exhausted").build(),
+                detailsText = CoreText.newBuilder().setLiteral("socket drop: 1006").build(),
+                detailsToggleLabel = CoreText.newBuilder().setKey("terminal.details").build(),
+            ),
+        )
+        var retries = 0
+        ui.setContent {
+            RaTheme(ThemeMode.DARK) {
+                TerminalStatusOverlay(
+                    ui = state,
+                    onRetry = { retries++ },
+                    onToggleDetails = {
+                        state = state.copy(
+                            detailsOpen = !state.detailsOpen,
+                            detailsToggleLabel = CoreText.newBuilder().setKey(
+                                if (state.detailsOpen) "terminal.details" else "terminal.android_hide_details",
+                            ).build(),
+                        )
+                    },
+                    onConfirmRebuild = {},
+                    onCloseConfirm = {},
+                    modifier = Modifier.fillMaxSize().background(TermColors.bg),
+                )
+            }
+        }
+
+        // Empty-state FAILED: title, reason, Retry button, Details toggle.
+        ui.onNodeWithText("终端没连上").assertIsDisplayed()
+        ui.onNodeWithText("多次重连未成功").assertIsDisplayed()
+        System.getenv("RA_TERMINAL_SHOTS")?.takeIf { it.isNotEmpty() }?.let { outDir ->
+            ui.runOnIdle {
+                val view = WindowInspector.getGlobalWindowViews().last()
+                val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+                view.draw(Canvas(bitmap))
+                File(outDir, "android-failed-empty.png").apply { parentFile?.mkdirs() }
+                    .outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
+        }
+        ui.onNodeWithText("重试").assertIsDisplayed().performClick()
+        assertEquals(1, retries)
+        ui.onNodeWithText("详情").assertIsDisplayed().performClick()
+        ui.onNodeWithText("socket drop: 1006").assertIsDisplayed()
+
+        // Framed FAILED: compact bottom bar (no empty-state title), Retry works.
+        state = state.copy(frameReceived = true, detailsOpen = false)
+        ui.waitForIdle()
+        ui.onNodeWithText("终端没连上").assertDoesNotExist()
+        ui.onNodeWithText("多次重连未成功").assertIsDisplayed()
+        ui.onNodeWithText("重试").assertIsDisplayed().performClick()
+        assertEquals(2, retries)
+
+        // RECONNECTING & WAITING_MACHINE & ENDED capsules.
+        state = TerminalUiState(
+            hasUi = true,
+            phase = TerminalUiPhase.TERMINAL_UI_PHASE_RECONNECTING,
+            frameReceived = true,
+            statusMessage = CoreText.newBuilder().setKey("terminal.reconnecting").build(),
+        )
+        ui.waitForIdle()
+        ui.onNodeWithText("正在重新连接…").assertIsDisplayed()
+
+        state = TerminalUiState(
+            hasUi = true,
+            phase = TerminalUiPhase.TERMINAL_UI_PHASE_WAITING_MACHINE,
+            frameReceived = false,
+            statusMessage = CoreText.newBuilder().setKey("terminal.waiting_machine").build(),
+        )
+        ui.waitForIdle()
+        ui.onNodeWithText("电脑离线，恢复后自动连上").assertIsDisplayed()
+        ui.onNodeWithText("重试").assertDoesNotExist()
     }
 }

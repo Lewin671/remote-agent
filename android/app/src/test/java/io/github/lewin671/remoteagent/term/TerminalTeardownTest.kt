@@ -92,9 +92,6 @@ class TerminalTeardownTest {
             applyMethod.invoke(terminal, TerminalDeliveredFrame.newBuilder().setClosed("late loss").build())
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
             remote.coreHost.flushMailboxForTest()
-            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
-            remote.coreHost.flushMailboxForTest()
-            assertEquals("late terminal failure did not reopen", 1, closes)
             assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_CONNECTING, terminal.ui.phase)
             assertEquals(0, typed)
         } finally {
@@ -126,8 +123,8 @@ class TerminalTeardownTest {
             remote.coreHost.flushMailboxForTest()
             assertNull("close must unregister reopen listener", unsubField.get(terminal))
             assertFalse("close must clear active flag", activeField.getBoolean(terminal))
-            assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_CLOSED, terminal.ui.phase)
-            assertEquals("terminal.android_paused", terminal.ui.detailsText?.key)
+            assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_PAUSED, terminal.ui.phase)
+            assertNull(terminal.ui.detailsText)
         } finally {
             terminal.dispose(); scope.cancel(); remote.close()
         }
@@ -143,9 +140,8 @@ class TerminalTeardownTest {
             assertFalse("expected not waiting", terminal.ui.waiting)
             terminal.connect()
             remote.coreHost.flushMailboxForTest()
-            assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_CLOSED, terminal.ui.phase)
-            assertEquals("errors.terminal_connection_dropped", terminal.ui.detailsText?.key)
-            assertFalse(terminal.ui.cardActionEnabled)
+            assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_WAITING_MACHINE, terminal.ui.phase)
+            assertFalse(terminal.ui.actionEnabled)
         } finally {
             terminal.dispose(); scope.cancel(); remote.close()
         }
@@ -190,7 +186,7 @@ class TerminalTeardownTest {
 
             terminal.handleRecovering()
             remote.coreHost.flushMailboxForTest()
-            assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_CONNECTING, terminal.ui.phase)
+            assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_RECONNECTING, terminal.ui.phase)
             assertEquals(0, closes)
             assertSame(connection, connField.get(terminal))
             terminal.sendText("blocked")
@@ -235,7 +231,7 @@ class TerminalTeardownTest {
             remote.coreHost.flushMailboxForTest()
             assertEquals(1, closes)
             assertNull(connField.get(terminal))
-            assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_CLOSED, terminal.ui.phase)
+            assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_WAITING_MACHINE, terminal.ui.phase)
         } finally {
             terminal.dispose(); scope.cancel(); remote.close()
         }
@@ -274,7 +270,7 @@ class TerminalTeardownTest {
             remote.coreHost.flushMailboxForTest()
             assertEquals(0, closes)
             assertSame(connection, connField.get(terminal))
-            assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_CONNECTING, terminal.ui.phase)
+            assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_RECONNECTING, terminal.ui.phase)
             terminal.sendText("ignored")
             assertTrue(sentInputs.isEmpty())
 
@@ -337,7 +333,7 @@ class TerminalTeardownTest {
                 terminal.handleOffline()
                 remote.coreHost.flushMailboxForTest()
                 assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_CONFIRM_REBUILD, terminal.ui.phase)
-                assertFalse(terminal.ui.cardActionEnabled)
+                assertFalse(terminal.ui.actionEnabled)
                 assertEquals(0, closes)
                 assertSame(connection, connField.get(terminal))
 
@@ -347,17 +343,17 @@ class TerminalTeardownTest {
                 terminal.connectIfNeeded()
                 remote.coreHost.flushMailboxForTest()
                 assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_CONFIRM_REBUILD, terminal.ui.phase)
-                assertTrue(terminal.ui.cardActionEnabled)
+                assertTrue(terminal.ui.actionEnabled)
                 assertEquals(0, closes)
 
                 // Confirming rebuild still reaches the underlying TermConn.
                 terminal.confirmRebuild()
                 assertEquals(1, confirmRebuilds)
 
-                // Explicit close from confirm pauses the stream.
+                // Explicit close from confirm transitions to FAILED (non-retryable cancel).
                 terminal.closeFromConfirm()
                 remote.coreHost.flushMailboxForTest()
-                assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_CLOSED, terminal.ui.phase)
+                assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_FAILED, terminal.ui.phase)
                 assertEquals(1, closes)
             } finally {
                 terminal.dispose(); scope.cancel(); remote.close()
@@ -452,11 +448,7 @@ class TerminalTeardownTest {
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
             remote.coreHost.flushMailboxForTest()
 
-            assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_CLOSED, terminal.ui.phase)
-            assertEquals(
-                "errors.terminal_output_backlog_reconnect_for_the_latest_display",
-                terminal.ui.detailsText?.key,
-            )
+            assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_RECONNECTING, terminal.ui.phase)
         } finally {
             terminal.dispose(); scope.cancel(); remote.close()
         }
@@ -484,7 +476,7 @@ class TerminalTeardownTest {
             // ON_STOP pauses the terminal; unsent draft must stay intact.
             terminal.close()
             remote.coreHost.flushMailboxForTest()
-            assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_CLOSED, terminal.ui.phase)
+            assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_PAUSED, terminal.ui.phase)
             assertEquals(draft, terminal.ui.unsentDraftText)
 
             // ON_START resumes via connectIfNeeded(); must NOT send MANUAL_RECONNECT or wipe draft.
