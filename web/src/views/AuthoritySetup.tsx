@@ -127,65 +127,73 @@ export function AccountEntry({ host }: { host: CoreHost }) {
 
       {isCreate && createVm && (
         <>
-          {!createVm.showSetupReset && (
-            <label className="field">
-              <small>{l10n.t("security.server")}</small>
-              <input
-                aria-label={l10n.t("security.server")}
-                placeholder="https://ra.example.com"
-                value={createVm.serverInput}
-                onChange={(e) => host.onboardingCreateEdit({ serverInput: e.target.value.trim() })}
-              />
-            </label>
-          )}
-          {createVm.step === CreateAccountStep.MISSING_CODE_ACK && (
-            <Banner kind="warn">
-              {l10n.t("security.the_original_creation_draft_is_preserved_continue_with_the")}
-            </Banner>
-          )}
-          {createVm.hasPersistenceResult && (
-            <PersistenceResult persisted={createVm.storagePersisted} />
-          )}
-          {createVm.recoveryCode && (
-            <CodeBackup
-              code={createVm.recoveryCode}
-              saved={createVm.codeSavedChecked}
-              onSaved={(checked) => host.onboardingCreateEdit({ codeSavedChecked: checked })}
-            />
-          )}
-          {(createVm.showSetupReset || createVm.recoveryCode) && (
-            <label className="field">
-              <small>{l10n.t("security.setup_token_optional_with_open_registration")}</small>
-              <input
-                aria-label="Setup token"
-                type="password"
-                value={token}
-                onChange={(e) => setToken(e.target.value)}
-              />
-            </label>
-          )}
-          <button
-            className="btn pri"
-            disabled={!createVm.canSubmit}
-            onClick={() =>
+          <form
+            className="authority-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!createVm.canSubmit) return;
               host.onboardingCreateSubmit({
                 serverInput: createVm.serverInput,
                 setupToken: token,
                 confirmCodeSaved: createVm.step === CreateAccountStep.BACKUP_CODE && createVm.codeSavedChecked,
-              })
-            }
+              });
+            }}
           >
-            {createVm.busy
-              ? l10n.t("security.processing")
-              : createVm.step === CreateAccountStep.FORM && !createVm.hasPendingCreate
-                ? l10n.t("security.generate_recovery_code")
-                : l10n.t("security.continue_creation")}
-          </button>
-          {createVm.banner?.visible && (
-            <Banner kind={createVm.banner.tone === SecurityBannerTone.WARN ? "warn" : "err"}>
-              {renderText(createVm.banner.text)}
-            </Banner>
-          )}
+            {!createVm.showSetupReset && (
+              <label className="field">
+                <small>{l10n.t("security.server")}</small>
+                <input
+                  aria-label={l10n.t("security.server")}
+                  placeholder="https://ra.example.com"
+                  value={createVm.serverInput}
+                  onChange={(e) => host.onboardingCreateEdit({ serverInput: e.target.value.trim() })}
+                />
+              </label>
+            )}
+            {createVm.step === CreateAccountStep.MISSING_CODE_ACK && (
+              <Banner kind="warn">
+                {l10n.t("security.the_original_creation_draft_is_preserved_continue_with_the")}
+              </Banner>
+            )}
+            {createVm.hasPersistenceResult && (
+              <PersistenceResult persisted={createVm.storagePersisted} />
+            )}
+            {createVm.recoveryCode && (
+              <CodeBackup
+                code={createVm.recoveryCode}
+                saved={createVm.codeSavedChecked}
+                onSaved={(checked) => host.onboardingCreateEdit({ codeSavedChecked: checked })}
+              />
+            )}
+            {(createVm.showSetupReset || createVm.recoveryCode) && (
+              <label className="field">
+                <small>{l10n.t("security.setup_token_optional_with_open_registration")}</small>
+                <input
+                  aria-label="Setup token"
+                  type="password"
+                  autoComplete="off"
+                  value={token}
+                  onChange={(e) => setToken(e.target.value)}
+                />
+              </label>
+            )}
+            <button
+              type="submit"
+              className="btn pri"
+              disabled={!createVm.canSubmit}
+            >
+              {createVm.busy
+                ? l10n.t("security.processing")
+                : createVm.step === CreateAccountStep.FORM && !createVm.hasPendingCreate
+                  ? l10n.t("security.generate_recovery_code")
+                  : l10n.t("security.continue_creation")}
+            </button>
+            {createVm.banner?.visible && (
+              <Banner kind={createVm.banner.tone === SecurityBannerTone.WARN ? "warn" : "err"}>
+                {renderText(createVm.banner.text)}
+              </Banner>
+            )}
+          </form>
           {createVm.showSetupReset && <SetupReset host={host} />}
         </>
       )}

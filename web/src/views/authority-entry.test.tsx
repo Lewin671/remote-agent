@@ -110,16 +110,22 @@ it("renders create-account backup step and passes setup token on submit without 
 
   expect(container.textContent).toContain("ABCD-EFGH-IJKL");
   const tokInput = container.querySelector<HTMLInputElement>('input[aria-label="Setup token"]')!;
+  const form = tokInput.closest("form");
+  expect(form).toBeTruthy();
   await act(async () => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(tokInput, "secret-tok");
     tokInput.dispatchEvent(new Event("input", { bubbles: true }));
   });
-  await act(async () => button(message("security.continue_creation")).click());
+  await act(async () => {
+    form!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+  });
   expect(host.onboardingCreateSubmit).toHaveBeenCalledWith({
     serverInput: "https://ra.example.com",
     setupToken: "secret-tok",
     confirmCodeSaved: true,
   });
+  await act(async () => button(message("security.continue_creation")).click());
+  expect(host.onboardingCreateSubmit).toHaveBeenCalledTimes(2);
 });
 
 it("renders recovery waiting/ready phases from Core EmergencyRecoveryView and dispatches single action", async () => {

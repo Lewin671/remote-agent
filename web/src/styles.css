@@ -1485,8 +1485,12 @@ input.field { margin: 0; }
 .wait-line > .ic { width: 12px; height: 12px; }
 
 .security-body > :is(.banner, .btn),
-.authority-setup > :is(.banner, .btn) { margin-left: 16px; margin-right: 16px; }
-.security-body > .btn, .authority-setup > .btn { align-self: stretch; margin-top: 12px; margin-bottom: 12px; }
+.authority-setup > :is(.banner, .btn),
+.authority-form > :is(.banner, .btn) { margin-left: 16px; margin-right: 16px; }
+.security-body > .btn, .authority-setup > .btn, .authority-form > .btn { flex: none; align-self: stretch; margin-top: 12px; margin-bottom: 12px; }
+.authority-form { display: flex; flex-direction: column; }
+.authority-form > * { flex-shrink: 0; }
+.authority-form > .banner { margin-bottom: 12px; }
 .authority-setup { height: 100%; min-height: 0; overflow-y: auto; }
 .authority-setup > * { flex-shrink: 0; }
 
