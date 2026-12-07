@@ -220,8 +220,6 @@ func DefaultWebOrigin(server string) string {
 	}
 	hostLower := strings.ToLower(host)
 	switch {
-	case hostLower == "relay.remote-agent.top":
-		return "https://remote-agent.top"
 	case strings.HasPrefix(hostLower, "ra.") && len(hostLower) > 3:
 		return "https://app." + hostLower[3:]
 	default:

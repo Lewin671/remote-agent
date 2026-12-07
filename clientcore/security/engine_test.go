@@ -1357,16 +1357,6 @@ func TestDefaultWebOriginAndFormatPairLink(t *testing.T) {
 		wantBase  string
 	}{
 		{
-			name:     "official relay maps to official web",
-			server:   "https://relay.remote-agent.top",
-			wantBase: "https://remote-agent.top",
-		},
-		{
-			name:     "official relay uppercase host maps to official web",
-			server:   "https://RELAY.REMOTE-AGENT.TOP/",
-			wantBase: "https://remote-agent.top",
-		},
-		{
 			name:     "self-hosted ra subdomain maps to app subdomain",
 			server:   "https://ra.example.com",
 			wantBase: "https://app.example.com",
@@ -1379,7 +1369,7 @@ func TestDefaultWebOriginAndFormatPairLink(t *testing.T) {
 		{
 			name:      "explicit webOrigin takes precedence",
 			webOrigin: "https://custom.example.com/sub/",
-			server:    "https://relay.remote-agent.top",
+			server:    "https://ra.example.com",
 			wantBase:  "https://custom.example.com/sub",
 		},
 	}
