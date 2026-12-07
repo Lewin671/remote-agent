@@ -1630,6 +1630,9 @@ func (c *Core) reconcileHomeFocusState(ctx *sync.StepContext) {
 }
 
 func (c *Core) handleUITransientTimer(ctx *sync.StepContext, store *sessionStore, key string) []*corev1.Effect {
+	if draftKey, ok := strings.CutPrefix(key, draftWriteDebounceTimerPrefix); ok {
+		return c.handleDraftWriteDebounceTimer(ctx, draftKey)
+	}
 	if draftKey, ok := strings.CutPrefix(key, draftNoticeTimerPrefix); ok {
 		if c.m.attachments != nil {
 			if d := c.m.attachments.drafts[draftKey]; d != nil && d.notice != nil {

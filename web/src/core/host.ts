@@ -709,6 +709,7 @@ export class CoreHost {
 
   draftOpen = (scope: DraftScope, machineId = "") => this.media.draftOpen(scope, machineId);
   draftSetText = (scope: DraftScope, text: string) => this.media.draftSetText(scope, text);
+  draftFlush = (scope?: DraftScope) => this.media.draftFlush(scope);
   stageAndAddDraftItems = (scope: DraftScope, entries: readonly DraftCandidateEntry[], forceFile: boolean) => this.media.stageAndAddDraftItems(scope, entries, forceFile);
   draftRemoveItem = (scope: DraftScope, itemId: string) => {
     if (scope.id && itemId) { this.media.ensureAttachmentConfigured(); this.dispatchMedia({ case: "draftRemoveItem", value: create(DraftRemoveItemActionSchema, { scope, itemId }) }); }

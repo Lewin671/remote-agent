@@ -1,10 +1,18 @@
 import * as i18n from "../../i18n";
 import type { AttachmentExecutor } from "../../attachment-executor";
+import {
+  getCoreHost,
+  sessionDraftScope,
+  useAttachmentDraftView,
+  type CoreHost,
+  type DraftCandidateEntry,
+} from "../../core/host";
 import { renderText } from "../../core/text";
 import type { AttachmentDraftView, OutboxAttachmentSummary } from "../../gen/remoteagent/core/v1/attachments_pb";
 import {
   SessionSimpleCommandKind,
   type SessionBottomCardView,
+  type SessionComposerView,
   type SessionViewModel,
 } from "../../gen/remoteagent/core/v1/session_view_pb";
 import { SendMode } from "../../gen/remoteagent/v1/event_pb";
@@ -12,7 +20,7 @@ import { type PlanChoice } from "../../gen/remoteagent/v1/local_pb";
 import { canAnimate, easeBetween } from "../../motion";
 import { type Remote } from "../../remote";
 import { StateMark } from "../../ui";
-import { TrayView } from "../Attach";
+import { AttachButton, TrayView, useDropPaste } from "../Attach";
 import { Composer } from "../Composer";
 import { Dock } from "../Dock";
 import { PendingTray } from "../Queue";
@@ -21,6 +29,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -279,6 +288,24 @@ export function SessionChatColumn({
   if (resolvedTrayView === undefined && activeDraft) {
     resolvedTrayView = <TrayView draft={activeDraft} attachments={attachments} />;
   }
+  const host = remote ? getCoreHost(remote) : undefined;
+  const subscribeDraftLocally = !!host && draftView === undefined && trayView === undefined && attach === undefined;
+  const pendingTrayNode = (
+    <PendingTray
+      tray={composer?.pendingTray}
+      keyboardCollapsed={kbCollapsed}
+      onTerminal={exited ? undefined : onToTerminal}
+      onCancelItem={onCancelTrayItem}
+      onIgnoreItem={onIgnoreTrayItem}
+      onPromoteItem={onPromoteTrayItem}
+      onRestoreItem={onRestoreTrayItem}
+      onRetryItem={onRetryTrayItem}
+      onResumeItem={onResumeTrayItem}
+      onCancelAllPaused={onCancelAllPaused}
+      onUndo={onUndoCancel}
+      rowRefs={trayRowRefs}
+    />
+  );
 
   return (
     <div className="ccol" ref={setColRef}>
@@ -334,41 +361,134 @@ export function SessionChatColumn({
         />
       ) : null}
       {!showEndCard && !dockDenying && (
-        <Composer
-          key={composerKey}
-          ref={composerElRef}
-          composer={composer}
-          onSend={onSend}
-          onInterrupt={() => onSimpleCommand(SessionSimpleCommandKind.INTERRUPT)}
-          draft={draft}
-          onDraft={onDraft}
-          draftView={activeDraft}
-          trayView={resolvedTrayView}
-          pendingTray={
-            <PendingTray
-              tray={composer?.pendingTray}
-              keyboardCollapsed={kbCollapsed}
-              onTerminal={exited ? undefined : onToTerminal}
-              onCancelItem={onCancelTrayItem}
-              onIgnoreItem={onIgnoreTrayItem}
-              onPromoteItem={onPromoteTrayItem}
-              onRestoreItem={onRestoreTrayItem}
-              onRetryItem={onRetryTrayItem}
-              onResumeItem={onResumeTrayItem}
-              onCancelAllPaused={onCancelAllPaused}
-              onUndo={onUndoCancel}
-              rowRefs={trayRowRefs}
-            />
-          }
-          attach={attach}
-          cardProps={cardProps}
-          dropping={dropping}
-          demoted={dockOpen}
-          wide={wide}
-          onFocusChange={setComposerFocused}
-        />
+        subscribeDraftLocally ? (
+          <SessionDraftComposer
+            host={host}
+            sessionId={sid}
+            composerKey={composerKey}
+            composerElRef={composerElRef}
+            composer={composer}
+            onSend={onSend}
+            onInterrupt={() => onSimpleCommand(SessionSimpleCommandKind.INTERRUPT)}
+            onDraft={onDraft}
+            pendingTray={pendingTrayNode}
+            demoted={dockOpen}
+            wide={wide}
+            onFocusChange={setComposerFocused}
+          />
+        ) : (
+          <Composer
+            key={composerKey}
+            ref={composerElRef}
+            composer={composer}
+            onSend={onSend}
+            onInterrupt={() => onSimpleCommand(SessionSimpleCommandKind.INTERRUPT)}
+            draft={draft}
+            onDraft={onDraft}
+            draftView={activeDraft}
+            trayView={resolvedTrayView}
+            pendingTray={pendingTrayNode}
+            attach={attach}
+            cardProps={cardProps}
+            dropping={dropping}
+            demoted={dockOpen}
+            wide={wide}
+            onFocusChange={setComposerFocused}
+          />
+        )
       )}
     </div>
+  );
+}
+
+/** Subscribes to ATTACHMENT_DRAFT close to Composer so typing never re-renders the timeline. */
+function SessionDraftComposer({
+  host,
+  sessionId,
+  composerKey,
+  composerElRef,
+  composer,
+  onSend,
+  onInterrupt,
+  onDraft,
+  pendingTray,
+  demoted,
+  wide,
+  onFocusChange,
+}: {
+  host: CoreHost;
+  sessionId: string;
+  composerKey: number;
+  composerElRef: RefObject<HTMLTextAreaElement | null>;
+  composer?: SessionComposerView;
+  onSend: (text: string, mode: SendMode) => void;
+  onInterrupt: () => void;
+  onDraft: (v: string) => void;
+  pendingTray: ReactNode;
+  demoted: boolean;
+  wide: boolean;
+  onFocusChange: (focused: boolean) => void;
+}) {
+  const scope = useMemo(() => sessionDraftScope(sessionId), [sessionId]);
+  const draftVm = useAttachmentDraftView(host, scope);
+  const draft = draftVm.draft ?? composer?.draft;
+
+  useEffect(() => {
+    return () => host.draftFlush(scope);
+  }, [host, scope]);
+
+  const attachWhy = renderText(draft?.attachBlockedReason);
+  const onPickFiles = useCallback(
+    (entries: DraftCandidateEntry[], forceFile: boolean) => {
+      host.stageAndAddDraftItems(scope, entries, forceFile);
+    },
+    [host, scope],
+  );
+  const onShowDraftNotice = useCallback(
+    (why: string) => host.draftShowNotice(scope, why),
+    [host, scope],
+  );
+  const drop = useDropPaste(onPickFiles, attachWhy, onShowDraftNotice);
+  const handleFocusChange = useCallback(
+    (focused: boolean) => {
+      onFocusChange(focused);
+      if (!focused) host.draftFlush(scope);
+    },
+    [host, scope, onFocusChange],
+  );
+
+  return (
+    <Composer
+      key={composerKey}
+      ref={composerElRef}
+      composer={composer}
+      onSend={onSend}
+      onInterrupt={onInterrupt}
+      draft={draft?.text ?? ""}
+      onDraft={onDraft}
+      draftView={draft}
+      trayView={
+        <TrayView
+          draft={draft}
+          attachments={host.attachments}
+          onRemove={(id) => host.draftRemoveItem(scope, id)}
+          onRetry={(id) => host.draftRetryItem(scope, id)}
+          onPause={(id) => host.attachmentPauseUpload(scope, id)}
+          onResume={(id) => host.attachmentResumeUpload(scope, id)}
+          onSetOriginal={(orig) => host.draftSetOriginal(scope, orig)}
+          onOpenViewer={(idx) => host.draftImageViewerOpen(scope, idx)}
+          onNavigateViewer={(delta) => host.draftImageViewerNavigate(scope, { delta })}
+          onCloseViewer={() => host.draftImageViewerClose(scope)}
+        />
+      }
+      pendingTray={pendingTray}
+      attach={<AttachButton draft={draft} onPickFiles={onPickFiles} onBlocked={onShowDraftNotice} />}
+      cardProps={wide ? drop.props : { onPaste: drop.props.onPaste }}
+      dropping={drop.over}
+      demoted={demoted}
+      wide={wide}
+      onFocusChange={handleFocusChange}
+    />
   );
 }
 

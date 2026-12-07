@@ -57,6 +57,7 @@ export function NewBoxView(p: {
   onRetryModels: () => void;
   onRetrySaveConfig: () => void;
   onSetPrompt: (prompt: string) => void;
+  onBlurPrompt?: () => void;
   onSubmit: () => void;
   onAbandonStart: () => void;
   onOpenMachineSettings: (machineId: string, agent?: Agent) => void;
@@ -162,6 +163,7 @@ export function NewBoxView(p: {
         if (!prompt && val) onDraft?.();
         onSetPrompt(val);
       }}
+      onBlur={() => p.onBlurPrompt?.()}
       onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }}
       aria-label={t("new_session.first_message")}
     />
@@ -371,6 +373,7 @@ export function NewBox({ remote, projectKey, go, autoFocus, variant = "sheet", f
 
   useEffect(() => {
     if (activeKey) host.draftOpen(scope, machineId);
+    return () => { if (activeKey) host.draftFlush(scope); };
   }, [host, scope, activeKey, machineId]);
 
   return (
@@ -393,6 +396,7 @@ export function NewBox({ remote, projectKey, go, autoFocus, variant = "sheet", f
       onRetryModels={() => host.newSessionRetryModels(activeKey)}
       onRetrySaveConfig={() => host.newSessionRetrySaveConfig(activeKey)}
       onSetPrompt={(text) => host.draftSetText(scope, text)}
+      onBlurPrompt={() => host.draftFlush(scope)}
       onSubmit={() => host.newSessionSubmit(activeKey)}
       onAbandonStart={() => host.newSessionAbandonStart(activeKey)}
       onOpenMachineSettings={(machineId, agent) =>

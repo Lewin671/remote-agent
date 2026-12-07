@@ -1254,6 +1254,10 @@ public struct PBDraftSetTextAction: Sendable {
 
   public var text: String = String()
 
+  /// When true, preserve current text and immediately flush any pending debounced persistence write
+  /// for scope (or all scopes when scope is unset).
+  public var flushOnly: Bool = false
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -3750,7 +3754,7 @@ extension PBDraftOpenAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
 
 extension PBDraftSetTextAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".DraftSetTextAction"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}scope\0\u{1}text\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}scope\0\u{1}text\0\u{3}flush_only\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3760,6 +3764,7 @@ extension PBDraftSetTextAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularMessageField(value: &self._scope) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.text) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self.flushOnly) }()
       default: break
       }
     }
@@ -3776,12 +3781,16 @@ extension PBDraftSetTextAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
     if !self.text.isEmpty {
       try visitor.visitSingularStringField(value: self.text, fieldNumber: 2)
     }
+    if self.flushOnly != false {
+      try visitor.visitSingularBoolField(value: self.flushOnly, fieldNumber: 3)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBDraftSetTextAction, rhs: PBDraftSetTextAction) -> Bool {
     if lhs._scope != rhs._scope {return false}
     if lhs.text != rhs.text {return false}
+    if lhs.flushOnly != rhs.flushOnly {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

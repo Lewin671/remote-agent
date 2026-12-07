@@ -1,10 +1,11 @@
-import { createContext, useContext, useState, type ComponentProps, type ReactNode } from "react";
+import { createContext, useContext, useMemo, useState, type ComponentProps, type ReactNode } from "react";
 
 const RowStateContext = createContext<{ key: string; states: Map<string, boolean> } | undefined>(undefined);
 
 /** Expansion belongs to a chat row, not its temporary viewport mount. */
 export function RowState({ id, states, children }: { id: string; states: Map<string, boolean>; children: ReactNode }) {
-  return <RowStateContext.Provider value={{ key: id, states }}>{children}</RowStateContext.Provider>;
+  const value = useMemo(() => ({ key: id, states }), [id, states]);
+  return <RowStateContext.Provider value={value}>{children}</RowStateContext.Provider>;
 }
 
 export function useRowExpanded(name: string): [boolean, (value: boolean) => void] {

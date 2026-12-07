@@ -1,15 +1,12 @@
 import {
   routeForTask,
   sessionDraftScope,
-  useAttachmentDraftView,
   useCoreHost,
   useScheduleSessionStripView,
   useSessionView,
-  type DraftCandidateEntry,
   type Go,
   type SessionWindowOptions,
 } from "../core/host";
-import { renderText } from "../core/text";
 import {
   SessionSimpleCommandKind,
   type SessionRestoreComposerEffect,
@@ -18,7 +15,6 @@ import { ApprovalMode, SendMode } from "../gen/remoteagent/v1/event_pb";
 import { type PlanChoice } from "../gen/remoteagent/v1/local_pb";
 import { type Remote } from "../remote";
 import { useRemote } from "../ui";
-import { AttachButton, TrayView, useDropPaste } from "./Attach";
 import { type ImageAnchor } from "./Images";
 import { SessionScreenView, type SessionScreenViewProps } from "./session/SessionScreenView";
 import {
@@ -90,8 +86,6 @@ export function SessionPage({
   }, [onRouteMeta, sessionId, headerFound, headerScheduleRoute]);
   const machineId = header?.machineId ?? "";
   const scope = useMemo(() => sessionDraftScope(sessionId), [sessionId]);
-  const draftVm = useAttachmentDraftView(host, scope);
-  const draft = vm.composer?.draft ?? draftVm.draft;
 
   useEffect(() => {
     host.draftOpen(scope, machineId);
@@ -101,19 +95,6 @@ export function SessionPage({
   const [sent, setSent] = useState(0);
   const [composerKey, setComposerKey] = useState(0);
   const composerRef = useRef<HTMLTextAreaElement>(null);
-
-  const attachWhy = renderText(draft?.attachBlockedReason);
-  const onPickFiles = useCallback(
-    (entries: DraftCandidateEntry[], forceFile: boolean) => {
-      host.stageAndAddDraftItems(scope, entries, forceFile);
-    },
-    [host, scope],
-  );
-  const onShowDraftNotice = useCallback(
-    (why: string) => host.draftShowNotice(scope, why),
-    [host, scope],
-  );
-  const drop = useDropPaste(onPickFiles, attachWhy, onShowDraftNotice);
 
   useEffect(() => {
     return host.onRestoreComposer(sessionId, (_eff: SessionRestoreComposerEffect) => {
@@ -235,27 +216,9 @@ export function SessionPage({
       go={go}
       remote={remote}
       scheduleTaskCount={stripVm.visible ? stripVm.tasks.length : 0}
-      draft={draft?.text ?? ""}
+      draft={vm.composer?.draft?.text ?? ""}
       onDraft={onDraft}
-      draftView={draft}
       attachments={host.attachments}
-      trayView={
-        <TrayView
-          draft={draft}
-          attachments={host.attachments}
-          onRemove={(id) => host.draftRemoveItem(scope, id)}
-          onRetry={(id) => host.draftRetryItem(scope, id)}
-          onPause={(id) => host.attachmentPauseUpload(scope, id)}
-          onResume={(id) => host.attachmentResumeUpload(scope, id)}
-          onSetOriginal={(orig) => host.draftSetOriginal(scope, orig)}
-          onOpenViewer={(idx) => host.draftImageViewerOpen(scope, idx)}
-          onNavigateViewer={(delta) => host.draftImageViewerNavigate(scope, { delta })}
-          onCloseViewer={() => host.draftImageViewerClose(scope)}
-        />
-      }
-      attach={<AttachButton draft={draft} onPickFiles={onPickFiles} onBlocked={onShowDraftNotice} />}
-      cardProps={wide ? drop.props : { onPaste: drop.props.onPaste }}
-      dropping={drop.over}
       composerRef={composerRef}
       composerKey={composerKey}
       approvalReason={approvalReason}

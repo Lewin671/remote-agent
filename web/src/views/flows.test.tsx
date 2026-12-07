@@ -18,7 +18,7 @@ import { renderText } from "../core/text";
 import { ProjectPrefsSchema } from "../gen/remoteagent/v1/remote_pb";
 import { SessionDockKind, SessionPlanDockViewSchema, SessionSimpleCommandKind, SessionDockViewSchema } from "../gen/remoteagent/core/v1/session_view_pb";
 import { TextSchema } from "../gen/remoteagent/core/v1/text_pb";
-import { EventSchema as CoreEventSchema, NewSessionOpenActionSchema, NewSessionSelectMachineActionSchema, NewSessionSelectModelActionSchema } from "../gen/remoteagent/core/v1/app_pb";
+import { EventSchema as CoreEventSchema, NewSessionOpenActionSchema, NewSessionSelectMachineActionSchema, NewSessionSelectModelActionSchema, ScreenTarget } from "../gen/remoteagent/core/v1/app_pb";
 import { DraftScopeKind, DraftScopeSchema, DraftSetTextActionSchema } from "../gen/remoteagent/core/v1/attachments_pb";
 import { Agent, ApprovalDecision, ApprovalMode, EventSchema, InputStatus, type OriginSchema, SessionStatus, SendMode } from "../gen/remoteagent/v1/event_pb";
 import { PlanChoice } from "../gen/remoteagent/v1/local_pb";
@@ -2412,4 +2412,37 @@ it("allows file menu and drag/paste when daemon supports file upload without ima
   await act(async () => host.querySelector(".cbar")!.dispatchEvent(pasteEvent));
   await waitForDom(() => expect(host.querySelector(".file-chip")).not.toBeNull());
   expect(host.querySelector(".toast")).toBeNull();
+});
+
+it("keeps SessionViewModel stable during typing and flushes debounced draft on blur", async () => {
+  const r = demo();
+  const s = demoSessions(r).get("s-idle")!;
+  await mountAsync(<SessionPage remote={r} sessionId={s.id} onBack={() => undefined} wide />);
+  const core = getCoreHost(r);
+  await act(async () => { await core.attachments.whenIdle(); });
+
+  const ta = host.querySelector<HTMLTextAreaElement>("textarea.draft")!;
+  const viewSessionSpy = vi.spyOn(core, "viewSession");
+  const writeSpy = vi.spyOn(core.attachments.store, "write");
+
+  // First char transitions empty -> non-blank: updates session-level canSend, debounces write.
+  await act(async () => { ta.focus(); });
+  await reviewType(ta, "a");
+  expect(writeSpy).toHaveBeenCalledTimes(0);
+
+  // Subsequent keystrokes keep session-level state unchanged: no viewSession call, still debounced.
+  viewSessionSpy.mockClear();
+  const sessVerAfterFirst = core.version(ScreenTarget.SESSION);
+  await reviewType(ta, "ab");
+  await reviewType(ta, "abc");
+  expect(core.version(ScreenTarget.SESSION)).toBe(sessVerAfterFirst);
+  expect(viewSessionSpy).not.toHaveBeenCalled();
+  expect(writeSpy).toHaveBeenCalledTimes(0);
+
+  // Blurring the textarea flushes the debounced draft to storage immediately.
+  await act(async () => {
+    ta.blur();
+    await core.attachments.whenIdle();
+  });
+  expect(writeSpy).toHaveBeenCalledTimes(1);
 });

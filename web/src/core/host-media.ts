@@ -319,6 +319,11 @@ export class HostMediaBridge {
     this.host.dispatchMedia({ case: "draftSetText", value: create(DraftSetTextActionSchema, { scope, text }) });
   }
 
+  draftFlush(scope?: DraftScope): void {
+    if (!this.attachmentConfigured) return;
+    this.host.dispatchMedia({ case: "draftSetText", value: create(DraftSetTextActionSchema, scope ? { scope, flushOnly: true } : { flushOnly: true }) });
+  }
+
   stageAndAddDraftItems(
     scope: DraftScope,
     entries: readonly DraftCandidateEntry[],

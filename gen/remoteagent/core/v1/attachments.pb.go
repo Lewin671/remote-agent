@@ -2174,9 +2174,12 @@ func (x *DraftOpenAction) GetMachineId() string {
 }
 
 type DraftSetTextAction struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Scope         *DraftScope            `protobuf:"bytes,1,opt,name=scope,proto3" json:"scope,omitempty"`
-	Text          string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Scope *DraftScope            `protobuf:"bytes,1,opt,name=scope,proto3" json:"scope,omitempty"`
+	Text  string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
+	// When true, preserve current text and immediately flush any pending debounced persistence write
+	// for scope (or all scopes when scope is unset).
+	FlushOnly     bool `protobuf:"varint,3,opt,name=flush_only,json=flushOnly,proto3" json:"flush_only,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2223,6 +2226,13 @@ func (x *DraftSetTextAction) GetText() string {
 		return x.Text
 	}
 	return ""
+}
+
+func (x *DraftSetTextAction) GetFlushOnly() bool {
+	if x != nil {
+		return x.FlushOnly
+	}
+	return false
 }
 
 // Appends text (e.g. a cleanup prompt) to a draft after any pending disk load finishes,
@@ -4650,10 +4660,12 @@ const file_remoteagent_core_v1_attachments_proto_rawDesc = "" +
 	"\x0fDraftOpenAction\x125\n" +
 	"\x05scope\x18\x01 \x01(\v2\x1f.remoteagent.core.v1.DraftScopeR\x05scope\x12\x1d\n" +
 	"\n" +
-	"machine_id\x18\x02 \x01(\tR\tmachineId\"_\n" +
+	"machine_id\x18\x02 \x01(\tR\tmachineId\"~\n" +
 	"\x12DraftSetTextAction\x125\n" +
 	"\x05scope\x18\x01 \x01(\v2\x1f.remoteagent.core.v1.DraftScopeR\x05scope\x12\x12\n" +
-	"\x04text\x18\x02 \x01(\tR\x04text\"\x81\x01\n" +
+	"\x04text\x18\x02 \x01(\tR\x04text\x12\x1d\n" +
+	"\n" +
+	"flush_only\x18\x03 \x01(\bR\tflushOnly\"\x81\x01\n" +
 	"\x15DraftAppendTextAction\x125\n" +
 	"\x05scope\x18\x01 \x01(\v2\x1f.remoteagent.core.v1.DraftScopeR\x05scope\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x1d\n" +

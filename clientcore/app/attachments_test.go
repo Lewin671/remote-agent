@@ -1595,11 +1595,25 @@ func TestAttachments_ComposerTextDraft_EditRace_AndCleanup(t *testing.T) {
 		}}},
 	})
 
-	// 4. Clearing text to empty emits DraftStorageDelete(DRAFT).
+	// 4. Clearing text to empty emits DraftStorageDelete(DRAFT) when debounce flushes.
 	clearEff := h.dispatch(&corev1.Event{
 		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: ""}}}},
 	})
-	dels := findDraftDeleteEffects(clearEff)
+	timerKey := draftWriteDebounceTimerPrefix + "session:" + h.sessionID
+	schedClear, _ := findDraftWriteDebounceTimers(clearEff, timerKey)
+	if len(schedClear) != 1 {
+		t.Fatalf("expected debounce timer on empty draft text, got %+v", schedClear)
+	}
+	flushDelEff := h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+			TimerFired: &corev1.TimerFiredEvent{
+				TimerId: schedClear[0].TimerId,
+				Kind:    corev1.TimerKind_TIMER_KIND_UI_TRANSIENT,
+				Key:     timerKey,
+			},
+		}}},
+	})
+	dels := findDraftDeleteEffects(flushDelEff)
 	if len(dels) != 1 || dels[0].Bucket != corev1.DraftStorageBucket_DRAFT_STORAGE_BUCKET_DRAFT {
 		t.Fatalf("expected DRAFT delete when empty, got %+v", dels)
 	}
@@ -4510,4 +4524,283 @@ func TestAttachments_ShowProgressMatrix(t *testing.T) {
 			}
 		})
 	}
+}
+
+func findDraftWriteDebounceTimers(b *corev1.EffectBatch, key string) ([]*corev1.ScheduleTimerEffect, []*corev1.CancelTimerEffect) {
+	var sched []*corev1.ScheduleTimerEffect
+	var canc []*corev1.CancelTimerEffect
+	for _, ef := range b.GetEffects() {
+		if st := ef.GetLifecycle().GetScheduleTimer(); st != nil && st.Kind == corev1.TimerKind_TIMER_KIND_UI_TRANSIENT && st.Key == key {
+			sched = append(sched, st)
+		}
+		if ct := ef.GetLifecycle().GetCancelTimer(); ct != nil && ct.Kind == corev1.TimerKind_TIMER_KIND_UI_TRANSIENT && ct.Key == key {
+			canc = append(canc, ct)
+		}
+	}
+	return sched, canc
+}
+
+func TestAttachments_TypingSkipsSessionRenderAndDebouncesWrite(t *testing.T) {
+	h := newAttHarness(t, true, true)
+	scope := h.sessionScope()
+	timerKey := "draft_write:session:" + h.sessionID
+
+	// Open draft and complete initial storage read (empty).
+	openEff := h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftOpen{
+			DraftOpen: &corev1.DraftOpenAction{Scope: scope},
+		}}},
+	})
+	var readOp uint64
+	for _, ef := range openEff.GetEffects() {
+		if rd := ef.GetMedia().GetDraftStorageRead(); rd != nil {
+			readOp = rd.OpId
+		}
+	}
+	h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageReadResult{
+			DraftStorageReadResult: &corev1.DraftStorageReadResultEvent{OpId: readOp, Found: false},
+		}}},
+	})
+
+	// 1. Empty -> non-blank ("a"): session-level state (canSend/hasDraft) changes -> SESSION + ATTACHMENT_DRAFT render.
+	//    Persistence is debounced: no DraftStorageWrite yet, debounce timer scheduled.
+	b1 := h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{
+			DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "a"},
+		}}},
+	})
+	if !batchHasRenderTarget(b1, corev1.ScreenTarget_SCREEN_TARGET_SESSION) {
+		t.Fatalf("empty -> non-blank must render SESSION")
+	}
+	if !batchHasRenderTarget(b1, corev1.ScreenTarget_SCREEN_TARGET_ATTACHMENT_DRAFT) {
+		t.Fatalf("empty -> non-blank must render ATTACHMENT_DRAFT")
+	}
+	if ws := findDraftWriteEffects(b1); len(ws) != 0 {
+		t.Fatalf("expected debounced write (0 immediate writes), got %d", len(ws))
+	}
+	sched1, _ := findDraftWriteDebounceTimers(b1, timerKey)
+	if len(sched1) != 1 || sched1[0].DelayMs <= 0 {
+		t.Fatalf("expected 1 debounce timer scheduled, got %+v", sched1)
+	}
+
+	// 2. Non-blank -> non-blank ("ab"): session-level state unchanged -> MUST NOT render SESSION!
+	b2 := h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{
+			DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "ab"},
+		}}},
+	})
+	if batchHasRenderTarget(b2, corev1.ScreenTarget_SCREEN_TARGET_SESSION) {
+		t.Fatalf("text-only edit with unchanged session state must NOT render SESSION")
+	}
+	if !batchHasRenderTarget(b2, corev1.ScreenTarget_SCREEN_TARGET_ATTACHMENT_DRAFT) {
+		t.Fatalf("text-only edit must still render ATTACHMENT_DRAFT")
+	}
+	if ws := findDraftWriteEffects(b2); len(ws) != 0 {
+		t.Fatalf("expected 0 immediate writes on second keystroke, got %d", len(ws))
+	}
+	sched2, canc2 := findDraftWriteDebounceTimers(b2, timerKey)
+	if len(canc2) != 1 || len(sched2) != 1 {
+		t.Fatalf("expected debounce timer reset (1 cancel + 1 schedule), got cancel=%d sched=%d", len(canc2), len(sched2))
+	}
+
+	// 3. Fire debounce timer -> emits single DraftStorageWrite with "ab", does NOT render SESSION.
+	fireEff := h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+			TimerFired: &corev1.TimerFiredEvent{
+				TimerId: sched2[0].TimerId,
+				Kind:    corev1.TimerKind_TIMER_KIND_UI_TRANSIENT,
+				Key:     timerKey,
+			},
+		}}},
+	})
+	ws := findDraftWriteEffects(fireEff)
+	if len(ws) != 1 || ws[0].Bucket != corev1.DraftStorageBucket_DRAFT_STORAGE_BUCKET_DRAFT {
+		t.Fatalf("expected 1 DRAFT write when debounce timer fires, got %+v", ws)
+	}
+	if batchHasRenderTarget(fireEff, corev1.ScreenTarget_SCREEN_TARGET_SESSION) {
+		t.Fatalf("debounce timer flush must NOT render SESSION")
+	}
+	rec, ok := attachments.DecodePersistedDraft(ws[0].Data)
+	if !ok || rec.Text != "ab" {
+		t.Fatalf("expected persisted draft text %q, got ok=%v text=%q", "ab", ok, rec.GetText())
+	}
+
+	// 4. Successful DraftStorageWriteResult must NOT trigger SESSION (or ATTACHMENT_DRAFT) re-render.
+	ackEff := h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageWriteResult{
+			DraftStorageWriteResult: &corev1.DraftStorageWriteResultEvent{OpId: ws[0].OpId, Ok: true},
+		}}},
+	})
+	if batchHasRenderTarget(ackEff, corev1.ScreenTarget_SCREEN_TARGET_SESSION) {
+		t.Fatalf("successful DraftStorageWriteResult must NOT render SESSION")
+	}
+	if batchHasRenderTarget(ackEff, corev1.ScreenTarget_SCREEN_TARGET_ATTACHMENT_DRAFT) {
+		t.Fatalf("successful DraftStorageWriteResult without prior error must NOT render ATTACHMENT_DRAFT")
+	}
+
+	// 5. Non-blank -> blank (""): session-level state changes -> DOES render SESSION.
+	bClear := h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{
+			DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: ""},
+		}}},
+	})
+	if !batchHasRenderTarget(bClear, corev1.ScreenTarget_SCREEN_TARGET_SESSION) {
+		t.Fatalf("non-blank -> blank must render SESSION")
+	}
+	schedClear, _ := findDraftWriteDebounceTimers(bClear, timerKey)
+	if len(schedClear) != 1 {
+		t.Fatalf("expected debounce timer on clear text, got %+v", schedClear)
+	}
+	delEff := h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+			TimerFired: &corev1.TimerFiredEvent{
+				TimerId: schedClear[0].TimerId,
+				Kind:    corev1.TimerKind_TIMER_KIND_UI_TRANSIENT,
+				Key:     timerKey,
+			},
+		}}},
+	})
+	if dels := findDraftDeleteEffects(delEff); len(dels) != 1 {
+		t.Fatalf("expected 1 DRAFT delete after clear debounce fires, got %+v", dels)
+	}
+}
+
+func TestAttachments_DebouncedDraftFlushesImmediatelyOnTriggers(t *testing.T) {
+	triggers := []struct {
+		name  string
+		event func(h *attHarness, scope *corev1.DraftScope) *corev1.Event
+	}{
+		{
+			name: "blur_flush_action",
+			event: func(_ *attHarness, scope *corev1.DraftScope) *corev1.Event {
+				return &corev1.Event{
+					Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{
+						DraftSetText: &corev1.DraftSetTextAction{Scope: scope, FlushOnly: true},
+					}}},
+				}
+			},
+		},
+		{
+			name: "leave_session_unwatch",
+			event: func(h *attHarness, _ *corev1.DraftScope) *corev1.Event {
+				return &corev1.Event{
+					Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
+						SessionWatch: &corev1.SessionWatchEvent{SessionId: h.sessionID, Watched: false},
+					}}},
+				}
+			},
+		},
+		{
+			name: "page_hidden_background",
+			event: func(_ *attHarness, _ *corev1.DraftScope) *corev1.Event {
+				return &corev1.Event{
+					Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+						SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_BACKGROUND},
+					}}},
+				}
+			},
+		},
+		{
+			name: "sync_stop",
+			event: func(_ *attHarness, _ *corev1.DraftScope) *corev1.Event {
+				return &corev1.Event{
+					Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+						SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP},
+					}}},
+				}
+			},
+		},
+	}
+
+	for _, tc := range triggers {
+		t.Run(tc.name, func(t *testing.T) {
+			h := newAttHarness(t, true, true)
+			scope := h.sessionScope()
+			timerKey := "draft_write:session:" + h.sessionID
+
+			// Watch session first so unwatch is realistic.
+			h.dispatch(&corev1.Event{
+				Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
+					SessionWatch: &corev1.SessionWatchEvent{SessionId: h.sessionID, Watched: true},
+				}}},
+			})
+			openEff := h.dispatch(&corev1.Event{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftOpen{
+					DraftOpen: &corev1.DraftOpenAction{Scope: scope},
+				}}},
+			})
+			for _, ef := range openEff.GetEffects() {
+				if rd := ef.GetMedia().GetDraftStorageRead(); rd != nil {
+					h.dispatch(&corev1.Event{
+						Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageReadResult{
+							DraftStorageReadResult: &corev1.DraftStorageReadResultEvent{OpId: rd.OpId, Found: false},
+						}}},
+					})
+				}
+			}
+
+			typeEff := h.dispatch(&corev1.Event{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{
+					DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "never lose this"},
+				}}},
+			})
+			if ws := findDraftWriteEffects(typeEff); len(ws) != 0 {
+				t.Fatalf("expected debounced write before trigger, got %d", len(ws))
+			}
+
+			flushEff := h.dispatch(tc.event(h, scope))
+			ws := findDraftWriteEffects(flushEff)
+			if len(ws) != 1 {
+				t.Fatalf("%s: expected 1 immediate DraftStorageWriteEffect, got %d", tc.name, len(ws))
+			}
+			rec, ok := attachments.DecodePersistedDraft(ws[0].Data)
+			if !ok || rec.Text != "never lose this" {
+				t.Fatalf("%s: expected persisted text %q, got ok=%v text=%q", tc.name, "never lose this", ok, rec.GetText())
+			}
+			_, canc := findDraftWriteDebounceTimers(flushEff, timerKey)
+			if len(canc) != 1 {
+				t.Fatalf("%s: expected pending debounce timer cancelled on flush, got %d", tc.name, len(canc))
+			}
+		})
+	}
+
+	t.Run("send_cancels_debounce_and_clears_draft", func(t *testing.T) {
+		h := newAttHarness(t, true, true)
+		scope := h.sessionScope()
+		timerKey := "draft_write:session:" + h.sessionID
+
+		openEff := h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftOpen{
+				DraftOpen: &corev1.DraftOpenAction{Scope: scope},
+			}}},
+		})
+		for _, ef := range openEff.GetEffects() {
+			if rd := ef.GetMedia().GetDraftStorageRead(); rd != nil {
+				h.dispatch(&corev1.Event{
+					Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageReadResult{
+						DraftStorageReadResult: &corev1.DraftStorageReadResultEvent{OpId: rd.OpId, Found: false},
+					}}},
+				})
+			}
+		}
+
+		h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{
+				DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "send right now"},
+			}}},
+		})
+		sendEff := h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSendSession{
+				DraftSendSession: &corev1.DraftSendSessionAction{SessionId: h.sessionID, Mode: v1.SendMode_SEND_MODE_STEER},
+			}}},
+		})
+		_, canc := findDraftWriteDebounceTimers(sendEff, timerKey)
+		if len(canc) != 1 {
+			t.Fatalf("expected send to cancel pending debounce timer, got %d", len(canc))
+		}
+		if dels := findDraftDeleteEffects(sendEff); len(dels) != 1 {
+			t.Fatalf("expected send of text-only draft to delete persisted draft immediately, got %+v", dels)
+		}
+	})
 }

@@ -1637,6 +1637,7 @@ func (c *Core) handleDraftForgetSession(ctx *sync.StepContext, act *corev1.Draft
 		}
 		c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_DRAFT_EXPIRY, d.key)
 		c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, draftNoticeTimerPrefix+d.key)
+		c.cancelDebouncedDraftWrite(ctx, d, &effects)
 		delete(mgr.drafts, draftKey)
 	}
 	if mgr.persistDrafts {
@@ -1712,6 +1713,7 @@ func (c *Core) handleDraftClearAll(ctx *sync.StepContext) []*corev1.Effect {
 		}
 		c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_DRAFT_EXPIRY, d.key)
 		c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, draftNoticeTimerPrefix+d.key)
+		c.cancelDebouncedDraftWrite(ctx, d, &effects)
 	}
 
 	resendKeys := make([]string, 0, len(mgr.resendJobs))
