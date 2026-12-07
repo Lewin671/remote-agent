@@ -2203,6 +2203,16 @@ public struct PBScheduleTimingDraftView: @unchecked Sendable {
     set {_uniqueStorage()._appliedSeq = newValue}
   }
 
+  public var untilDefaultTime: String {
+    get {return _storage._untilDefaultTime}
+    set {_uniqueStorage()._untilDefaultTime = newValue}
+  }
+
+  public var untilDefaultSecond: Int32 {
+    get {return _storage._untilDefaultSecond}
+    set {_uniqueStorage()._untilDefaultSecond = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -5569,7 +5579,7 @@ extension PBScheduleJitterOptionView: SwiftProtobuf.Message, SwiftProtobuf._Mess
 
 extension PBScheduleTimingDraftView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScheduleTimingDraftView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{3}after_turn_unselected\0\u{3}after_turn_hint\0\u{1}date\0\u{1}time\0\u{1}zone\0\u{1}workdays\0\u{1}weekdays\0\u{1}interval\0\u{1}unit\0\u{1}end\0\u{1}count\0\u{3}until_date\0\u{3}until_ms\0\u{3}show_interval_hint\0\u{3}interval_hint\0\u{3}timing_error\0\u{3}timing_done_enabled\0\u{4}\u{2}show_jitter\0\u{3}jitter_options\0\u{3}jitter_label\0\u{3}jitter_hint\0\u{3}at_ms\0\u{3}timing_revision\0\u{3}show_timezone\0\u{1}dirty\0\u{3}show_mutation\0\u{3}done_label\0\u{3}applied_seq\0\u{b}timing_applied\0\u{c}\u{13}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{3}after_turn_unselected\0\u{3}after_turn_hint\0\u{1}date\0\u{1}time\0\u{1}zone\0\u{1}workdays\0\u{1}weekdays\0\u{1}interval\0\u{1}unit\0\u{1}end\0\u{1}count\0\u{3}until_date\0\u{3}until_ms\0\u{3}show_interval_hint\0\u{3}interval_hint\0\u{3}timing_error\0\u{3}timing_done_enabled\0\u{4}\u{2}show_jitter\0\u{3}jitter_options\0\u{3}jitter_label\0\u{3}jitter_hint\0\u{3}at_ms\0\u{3}timing_revision\0\u{3}show_timezone\0\u{1}dirty\0\u{3}show_mutation\0\u{3}done_label\0\u{3}applied_seq\0\u{3}until_default_time\0\u{3}until_default_second\0\u{b}timing_applied\0\u{c}\u{13}\u{1}")
 
   fileprivate class _StorageClass {
     var _kind: PBScheduleTimingKind = .unspecified
@@ -5601,6 +5611,8 @@ extension PBScheduleTimingDraftView: SwiftProtobuf.Message, SwiftProtobuf._Messa
     var _showMutation: Bool = false
     var _doneLabel: PBCoreText? = nil
     var _appliedSeq: UInt64 = 0
+    var _untilDefaultTime: String = String()
+    var _untilDefaultSecond: Int32 = 0
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -5640,6 +5652,8 @@ extension PBScheduleTimingDraftView: SwiftProtobuf.Message, SwiftProtobuf._Messa
       _showMutation = source._showMutation
       _doneLabel = source._doneLabel
       _appliedSeq = source._appliedSeq
+      _untilDefaultTime = source._untilDefaultTime
+      _untilDefaultSecond = source._untilDefaultSecond
     }
   }
 
@@ -5687,6 +5701,8 @@ extension PBScheduleTimingDraftView: SwiftProtobuf.Message, SwiftProtobuf._Messa
         case 28: try { try decoder.decodeSingularBoolField(value: &_storage._showMutation) }()
         case 29: try { try decoder.decodeSingularMessageField(value: &_storage._doneLabel) }()
         case 30: try { try decoder.decodeSingularUInt64Field(value: &_storage._appliedSeq) }()
+        case 31: try { try decoder.decodeSingularStringField(value: &_storage._untilDefaultTime) }()
+        case 32: try { try decoder.decodeSingularInt32Field(value: &_storage._untilDefaultSecond) }()
         default: break
         }
       }
@@ -5786,6 +5802,12 @@ extension PBScheduleTimingDraftView: SwiftProtobuf.Message, SwiftProtobuf._Messa
       if _storage._appliedSeq != 0 {
         try visitor.visitSingularUInt64Field(value: _storage._appliedSeq, fieldNumber: 30)
       }
+      if !_storage._untilDefaultTime.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._untilDefaultTime, fieldNumber: 31)
+      }
+      if _storage._untilDefaultSecond != 0 {
+        try visitor.visitSingularInt32Field(value: _storage._untilDefaultSecond, fieldNumber: 32)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -5824,6 +5846,8 @@ extension PBScheduleTimingDraftView: SwiftProtobuf.Message, SwiftProtobuf._Messa
         if _storage._showMutation != rhs_storage._showMutation {return false}
         if _storage._doneLabel != rhs_storage._doneLabel {return false}
         if _storage._appliedSeq != rhs_storage._appliedSeq {return false}
+        if _storage._untilDefaultTime != rhs_storage._untilDefaultTime {return false}
+        if _storage._untilDefaultSecond != rhs_storage._untilDefaultSecond {return false}
         return true
       }
       if !storagesAreEqual {return false}

@@ -585,6 +585,47 @@ func TestShellDelegatedTimingResolutionInZoneAndDST(t *testing.T) {
 				wantZoneOut: "Asia/Shanghai",
 			},
 			{
+				name:        "dst_before_spring_forward_end_date_LA",
+				draft:       TimingDraft{Kind: TimingDaily, Time: "08:00", Zone: "America/Los_Angeles", End: EndDate, UntilDate: "2027-03-13"},
+				useOracle:   true,
+				wantUntil:   "2027-03-14T07:59:59Z", // PST (-08:00)
+				wantZoneOut: "America/Los_Angeles",
+			},
+			{
+				name:        "dst_spring_forward_day_end_date_LA",
+				draft:       TimingDraft{Kind: TimingDaily, Time: "08:00", Zone: "America/Los_Angeles", End: EndDate, UntilDate: "2027-03-14"},
+				useOracle:   true,
+				wantUntil:   "2027-03-15T06:59:59Z", // PDT (-07:00), not fixed PST offset
+				wantZoneOut: "America/Los_Angeles",
+			},
+			{
+				name:        "dst_before_fall_back_end_date_LA",
+				draft:       TimingDraft{Kind: TimingDaily, Time: "08:00", Zone: "America/Los_Angeles", End: EndDate, UntilDate: "2027-11-06"},
+				useOracle:   true,
+				wantUntil:   "2027-11-07T06:59:59Z", // PDT (-07:00)
+				wantZoneOut: "America/Los_Angeles",
+			},
+			{
+				name:        "dst_fall_back_day_end_date_LA",
+				draft:       TimingDraft{Kind: TimingDaily, Time: "08:00", Zone: "America/Los_Angeles", End: EndDate, UntilDate: "2027-11-07"},
+				useOracle:   true,
+				wantUntil:   "2027-11-08T07:59:59Z", // PST (-08:00), not fixed PDT offset
+				wantZoneOut: "America/Los_Angeles",
+			},
+			{
+				name:        "dst_fall_back_fold_at_23_59_59_Santiago",
+				draft:       TimingDraft{Kind: TimingDaily, Time: "08:00", Zone: "America/Santiago", End: EndDate, UntilDate: "2026-04-04"},
+				useOracle:   true,
+				wantUntil:   "2026-04-05T02:59:59Z", // CLST (-03:00), earlier occurrence of repeated 23:59:59
+				wantZoneOut: "America/Santiago",
+			},
+			{
+				name:       "dst_spring_forward_end_date_without_shell_until_ms_refuses_fixed_offset",
+				draft:      TimingDraft{Kind: TimingDaily, Time: "08:00", Zone: "America/Los_Angeles", End: EndDate, UntilDate: "2027-03-14"},
+				explicitIn: &TimingBuildInput{NowMs: nowMs, ZoneValid: boolPtr(true)},
+				wantErrKey: text.KeyScheduleChooseAValidDateAndTime,
+			},
+			{
 				name:       "until_dst_gap_rejected",
 				draft:      TimingDraft{Kind: TimingDaily, Time: "08:00", Zone: "America/Los_Angeles", End: EndDate, UntilDate: "2027-03-14"},
 				explicitIn: &TimingBuildInput{NowMs: nowMs, ZoneValid: boolPtr(true), UntilDSTGap: true},
@@ -666,7 +707,8 @@ func TestShellDelegatedTimingResolutionInZoneAndDST(t *testing.T) {
 						in.AtMs = ms
 						in.AtDSTGap = gap
 					} else if tc.draft.End == EndDate {
-						zv, ms, gap := testOracleResolveWall(t, tc.draft.UntilDate, "23:59", 59, tc.draft.Zone)
+						defTime, defSec := tc.draft.DefaultUntilWall()
+						zv, ms, gap := testOracleResolveWall(t, tc.draft.UntilDate, defTime, int(defSec), tc.draft.Zone)
 						in.ZoneValid = &zv
 						in.UntilMs = ms
 						in.UntilDSTGap = gap
@@ -777,6 +819,28 @@ func TestShellDelegatedTimingResolutionInZoneAndDST(t *testing.T) {
 		utcCal := TimingDraftFromTrigger(Trigger{Type: "calendar", Time: "08:00", Timezone: "UTC", Until: laUntil}, winterNowMs, "Asia/Shanghai", shanghaiBounds)
 		if utcCal.UntilDate != "2027-10-11" || utcCal.UntilMs != laUntilMs {
 			t.Fatalf("utcCal = (%q, %d), want (2027-10-11, %d)", utcCal.UntilDate, utcCal.UntilMs, laUntilMs)
+		}
+	})
+	t.Run("DefaultUntilWall_returns_cutoff_only_for_recurrence_end_date", func(t *testing.T) {
+		cases := []struct {
+			name     string
+			draft    TimingDraft
+			wantTime string
+			wantSec  int32
+		}{
+			{"daily_end_date", TimingDraft{Kind: TimingDaily, End: EndDate, UntilDate: "2027-03-14"}, "23:59", 59},
+			{"weekly_end_date", TimingDraft{Kind: TimingWeekly, End: EndDate, UntilDate: "2027-11-07"}, "23:59", 59},
+			{"interval_end_date", TimingDraft{Kind: TimingInterval, End: EndDate, UntilDate: "2026-04-04"}, "23:59", 59},
+			{"daily_never", TimingDraft{Kind: TimingDaily, End: EndNever, UntilDate: "2027-03-14"}, "", 0},
+			{"daily_count", TimingDraft{Kind: TimingDaily, End: EndCount, UntilDate: "2027-03-14"}, "", 0},
+			{"once_ignores_end_date", TimingDraft{Kind: TimingOnce, End: EndDate, UntilDate: "2027-03-14"}, "", 0},
+			{"after_turn_unselected", TimingDraft{Kind: TimingDaily, AfterTurnUnselected: true, End: EndDate, UntilDate: "2027-03-14"}, "", 0},
+		}
+		for _, tc := range cases {
+			gotTime, gotSec := tc.draft.DefaultUntilWall()
+			if gotTime != tc.wantTime || gotSec != tc.wantSec {
+				t.Errorf("%s: DefaultUntilWall() = (%q, %d), want (%q, %d)", tc.name, gotTime, gotSec, tc.wantTime, tc.wantSec)
+			}
 		}
 	})
 }

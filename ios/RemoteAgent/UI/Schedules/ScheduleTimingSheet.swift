@@ -229,7 +229,12 @@ struct ScheduleTimingContent: View {
                     set: {
                         let d = format($0, "yyyy-MM-dd")
                         untilDirty = true
-                        let res = ScheduleZones.resolveEndOfDay(date: d, zone: draft.zone)
+                        let res = ScheduleZones.resolveWall(
+                            date: d,
+                            time: draft.untilDefaultTime,
+                            second: Int(draft.untilDefaultSecond),
+                            zone: draft.zone
+                        )
                         onUpdate {
                             $0.untilDate = d
                             $0.untilMs = res.ms ?? 0

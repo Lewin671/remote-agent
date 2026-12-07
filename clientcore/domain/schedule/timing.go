@@ -302,7 +302,7 @@ func TimingDraftFromTrigger(tr Trigger, nowMs int64, localZone string, bounds Ca
 func (d TimingDraft) InZone(nextZone string, resolvedUntilDate string, resolvedUntilMs int64, bounds CalendarBounds) TimingDraft {
 	if d.End == EndDate && resolvedUntilMs == 0 && d.UntilMs == 0 && d.UntilDate != "" {
 		if y, mo, day, ok := parseYMD(d.UntilDate); ok {
-			if ms, gap, avail, err := resolveLocalZoned(y, mo, day, 23, 59, 59, d.Zone); err == nil && avail && !gap {
+			if ms, gap, avail, err := resolveLocalZoned(y, mo, day, DefaultUntilHour, DefaultUntilMinute, DefaultUntilSecond, d.Zone); err == nil && avail && !gap {
 				d.UntilMs = ms
 			}
 		}
@@ -352,9 +352,13 @@ func parseYMD(s string) (int, time.Month, int, bool) {
 }
 
 const (
-	zoneLocal  = "Local"
-	zoneEtcUTC = "Etc/UTC"
-	zoneEtcGMT = "Etc/GMT"
+	zoneLocal          = "Local"
+	zoneEtcUTC         = "Etc/UTC"
+	zoneEtcGMT         = "Etc/GMT"
+	DefaultUntilTime   = "23:59"
+	DefaultUntilHour   = 23
+	DefaultUntilMinute = 59
+	DefaultUntilSecond = 59
 )
 
 // resolveLocalZoned resolves UTC/GMT wall times directly in core; all other IANA
@@ -372,6 +376,15 @@ func resolveLocalZoned(y int, m time.Month, d, hr, min, sec int, zone string) (u
 		return 0, false, false, nil
 	}
 	return 0, false, true, errInvalidZone
+}
+
+// DefaultUntilWall returns Core's default end-of-day wall time ("HH:MM") and
+// second (0..59) when a recurrence draft uses an end date, or ("", 0) otherwise.
+func (d TimingDraft) DefaultUntilWall() (string, int32) {
+	if d.AfterTurnUnselected || d.Kind == TimingOnce || d.Kind == TimingAfterTurn || d.End != EndDate {
+		return "", 0
+	}
+	return DefaultUntilTime, DefaultUntilSecond
 }
 
 // NeedsZone reports whether the current timing draft evaluates wall clock dates/times
@@ -648,7 +661,7 @@ func (d TimingDraft) BuildTrigger(in TimingBuildInput) (Trigger, *corev1.Text) {
 				if !okDate {
 					return Trigger{}, text.Msg(text.KeyScheduleChooseAValidDateAndTime)
 				}
-				ms, gap, avail, err := resolveLocalZoned(y, mo, day, 23, 59, 59, zone)
+				ms, gap, avail, err := resolveLocalZoned(y, mo, day, DefaultUntilHour, DefaultUntilMinute, DefaultUntilSecond, zone)
 				if err != nil {
 					return Trigger{}, text.Msg(text.KeyScheduleIosChooseAValidIanaTimeZone)
 				}

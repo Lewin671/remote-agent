@@ -3004,6 +3004,8 @@ type ScheduleTimingDraftView struct {
 	ShowMutation        bool                        `protobuf:"varint,28,opt,name=show_mutation,json=showMutation,proto3" json:"show_mutation,omitempty"`
 	DoneLabel           *Text                       `protobuf:"bytes,29,opt,name=done_label,json=doneLabel,proto3" json:"done_label,omitempty"`
 	AppliedSeq          uint64                      `protobuf:"varint,30,opt,name=applied_seq,json=appliedSeq,proto3" json:"applied_seq,omitempty"`
+	UntilDefaultTime    string                      `protobuf:"bytes,31,opt,name=until_default_time,json=untilDefaultTime,proto3" json:"until_default_time,omitempty"`
+	UntilDefaultSecond  int32                       `protobuf:"varint,32,opt,name=until_default_second,json=untilDefaultSecond,proto3" json:"until_default_second,omitempty"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
 }
@@ -3237,6 +3239,20 @@ func (x *ScheduleTimingDraftView) GetDoneLabel() *Text {
 func (x *ScheduleTimingDraftView) GetAppliedSeq() uint64 {
 	if x != nil {
 		return x.AppliedSeq
+	}
+	return 0
+}
+
+func (x *ScheduleTimingDraftView) GetUntilDefaultTime() string {
+	if x != nil {
+		return x.UntilDefaultTime
+	}
+	return ""
+}
+
+func (x *ScheduleTimingDraftView) GetUntilDefaultSecond() int32 {
+	if x != nil {
+		return x.UntilDefaultSecond
 	}
 	return 0
 }
@@ -6279,7 +6295,7 @@ const file_remoteagent_core_v1_schedules_view_proto_rawDesc = "" +
 	"\x18ScheduleJitterOptionView\x12\x18\n" +
 	"\aminutes\x18\x01 \x01(\x03R\aminutes\x12/\n" +
 	"\x05label\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\x05label\x12\x1a\n" +
-	"\bselected\x18\x03 \x01(\bR\bselected\"\x82\n" +
+	"\bselected\x18\x03 \x01(\bR\bselected\"\xe2\n" +
 	"\n" +
 	"\x17ScheduleTimingDraftView\x12;\n" +
 	"\x04kind\x18\x01 \x01(\x0e2'.remoteagent.core.v1.ScheduleTimingKindR\x04kind\x122\n" +
@@ -6316,7 +6332,9 @@ const file_remoteagent_core_v1_schedules_view_proto_rawDesc = "" +
 	"\n" +
 	"done_label\x18\x1d \x01(\v2\x19.remoteagent.core.v1.TextR\tdoneLabel\x12\x1f\n" +
 	"\vapplied_seq\x18\x1e \x01(\x04R\n" +
-	"appliedSeqJ\x04\b\x13\x10\x14R\x0etiming_applied\"\xa6\x01\n" +
+	"appliedSeq\x12,\n" +
+	"\x12until_default_time\x18\x1f \x01(\tR\x10untilDefaultTime\x120\n" +
+	"\x14until_default_second\x18  \x01(\x05R\x12untilDefaultSecondJ\x04\b\x13\x10\x14R\x0etiming_applied\"\xa6\x01\n" +
 	"\x19ScheduleProjectOptionView\x12\x1f\n" +
 	"\vproject_key\x18\x01 \x01(\tR\n" +
 	"projectKey\x12-\n" +

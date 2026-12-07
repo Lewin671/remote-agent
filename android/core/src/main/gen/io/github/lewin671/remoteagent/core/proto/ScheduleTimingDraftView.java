@@ -23,6 +23,7 @@ public  final class ScheduleTimingDraftView extends
     count_ = "";
     untilDate_ = "";
     jitterOptions_ = emptyProtobufList();
+    untilDefaultTime_ = "";
   }
   private int bitField0_;
   public static final int KIND_FIELD_NUMBER = 1;
@@ -1205,6 +1206,80 @@ public  final class ScheduleTimingDraftView extends
   private void clearAppliedSeq() {
 
     appliedSeq_ = 0L;
+  }
+
+  public static final int UNTIL_DEFAULT_TIME_FIELD_NUMBER = 31;
+  private java.lang.String untilDefaultTime_;
+  /**
+   * <code>string until_default_time = 31 [json_name = "untilDefaultTime"];</code>
+   * @return The untilDefaultTime.
+   */
+  @java.lang.Override
+  public java.lang.String getUntilDefaultTime() {
+    return untilDefaultTime_;
+  }
+  /**
+   * <code>string until_default_time = 31 [json_name = "untilDefaultTime"];</code>
+   * @return The bytes for untilDefaultTime.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getUntilDefaultTimeBytes() {
+    return com.google.protobuf.ByteString.copyFromUtf8(untilDefaultTime_);
+  }
+  /**
+   * <code>string until_default_time = 31 [json_name = "untilDefaultTime"];</code>
+   * @param value The untilDefaultTime to set.
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setUntilDefaultTime(
+      java.lang.String value) {
+    value.getClass();  // minimal bytecode null check
+
+    untilDefaultTime_ = value;
+  }
+  /**
+   * <code>string until_default_time = 31 [json_name = "untilDefaultTime"];</code>
+   */
+  private void clearUntilDefaultTime() {
+
+    untilDefaultTime_ = getDefaultInstance().getUntilDefaultTime();
+  }
+  /**
+   * <code>string until_default_time = 31 [json_name = "untilDefaultTime"];</code>
+   * @param value The bytes for untilDefaultTime to set.
+   */
+  private void setUntilDefaultTimeBytes(
+      com.google.protobuf.ByteString value) {
+    checkByteStringIsUtf8(value);
+    untilDefaultTime_ = value.toStringUtf8();
+
+  }
+
+  public static final int UNTIL_DEFAULT_SECOND_FIELD_NUMBER = 32;
+  private int untilDefaultSecond_;
+  /**
+   * <code>int32 until_default_second = 32 [json_name = "untilDefaultSecond"];</code>
+   * @return The untilDefaultSecond.
+   */
+  @java.lang.Override
+  public int getUntilDefaultSecond() {
+    return untilDefaultSecond_;
+  }
+  /**
+   * <code>int32 until_default_second = 32 [json_name = "untilDefaultSecond"];</code>
+   * @param value The untilDefaultSecond to set.
+   */
+  private void setUntilDefaultSecond(int value) {
+    
+    untilDefaultSecond_ = value;
+  }
+  /**
+   * <code>int32 until_default_second = 32 [json_name = "untilDefaultSecond"];</code>
+   */
+  private void clearUntilDefaultSecond() {
+
+    untilDefaultSecond_ = 0;
   }
 
   public static io.github.lewin671.remoteagent.core.proto.ScheduleTimingDraftView parseFrom(
@@ -2525,6 +2600,83 @@ public  final class ScheduleTimingDraftView extends
       return this;
     }
 
+    /**
+     * <code>string until_default_time = 31 [json_name = "untilDefaultTime"];</code>
+     * @return The untilDefaultTime.
+     */
+    @java.lang.Override
+    public java.lang.String getUntilDefaultTime() {
+      return instance.getUntilDefaultTime();
+    }
+    /**
+     * <code>string until_default_time = 31 [json_name = "untilDefaultTime"];</code>
+     * @return The bytes for untilDefaultTime.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getUntilDefaultTimeBytes() {
+      return instance.getUntilDefaultTimeBytes();
+    }
+    /**
+     * <code>string until_default_time = 31 [json_name = "untilDefaultTime"];</code>
+     * @param value The untilDefaultTime to set.
+     * @return This builder for chaining.
+     */
+    public Builder setUntilDefaultTime(
+        java.lang.String value) {
+      copyOnWrite();
+      instance.setUntilDefaultTime(value);
+      return this;
+    }
+    /**
+     * <code>string until_default_time = 31 [json_name = "untilDefaultTime"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearUntilDefaultTime() {
+      copyOnWrite();
+      instance.clearUntilDefaultTime();
+      return this;
+    }
+    /**
+     * <code>string until_default_time = 31 [json_name = "untilDefaultTime"];</code>
+     * @param value The bytes for untilDefaultTime to set.
+     * @return This builder for chaining.
+     */
+    public Builder setUntilDefaultTimeBytes(
+        com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setUntilDefaultTimeBytes(value);
+      return this;
+    }
+
+    /**
+     * <code>int32 until_default_second = 32 [json_name = "untilDefaultSecond"];</code>
+     * @return The untilDefaultSecond.
+     */
+    @java.lang.Override
+    public int getUntilDefaultSecond() {
+      return instance.getUntilDefaultSecond();
+    }
+    /**
+     * <code>int32 until_default_second = 32 [json_name = "untilDefaultSecond"];</code>
+     * @param value The untilDefaultSecond to set.
+     * @return This builder for chaining.
+     */
+    public Builder setUntilDefaultSecond(int value) {
+      copyOnWrite();
+      instance.setUntilDefaultSecond(value);
+      return this;
+    }
+    /**
+     * <code>int32 until_default_second = 32 [json_name = "untilDefaultSecond"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearUntilDefaultSecond() {
+      copyOnWrite();
+      instance.clearUntilDefaultSecond();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.ScheduleTimingDraftView)
   }
   @java.lang.Override
@@ -2572,14 +2724,16 @@ public  final class ScheduleTimingDraftView extends
             "showMutation_",
             "doneLabel_",
             "appliedSeq_",
+            "untilDefaultTime_",
+            "untilDefaultSecond_",
           };
           java.lang.String info =
-              "\u0000\u001d\u0000\u0001\u0001\u001e\u001d\u0000\u0002\u0000\u0001\f\u0002\u0007" +
-              "\u0003\u1009\u0000\u0004\u0208\u0005\u0208\u0006\u0208\u0007\u0007\b\'\t\u0208\n" +
-              "\f\u000b\f\f\u0208\r\u0208\u000e\u0002\u000f\u0007\u0010\u1009\u0001\u0011\u1009" +
-              "\u0002\u0012\u0007\u0014\u0007\u0015\u001b\u0016\u1009\u0003\u0017\u1009\u0004\u0018" +
-              "\u0002\u0019\u0003\u001a\u0007\u001b\u0007\u001c\u0007\u001d\u1009\u0005\u001e\u0003" +
-              "";
+              "\u0000\u001f\u0000\u0001\u0001 \u001f\u0000\u0002\u0000\u0001\f\u0002\u0007\u0003" +
+              "\u1009\u0000\u0004\u0208\u0005\u0208\u0006\u0208\u0007\u0007\b\'\t\u0208\n\f\u000b" +
+              "\f\f\u0208\r\u0208\u000e\u0002\u000f\u0007\u0010\u1009\u0001\u0011\u1009\u0002\u0012" +
+              "\u0007\u0014\u0007\u0015\u001b\u0016\u1009\u0003\u0017\u1009\u0004\u0018\u0002\u0019" +
+              "\u0003\u001a\u0007\u001b\u0007\u001c\u0007\u001d\u1009\u0005\u001e\u0003\u001f\u0208" +
+              " \u0004";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

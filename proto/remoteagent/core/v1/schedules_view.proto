@@ -438,6 +438,8 @@ message ScheduleTimingDraftView {
   bool show_mutation = 28;
   Text done_label = 29;
   uint64 applied_seq = 30;
+  string until_default_time = 31;
+  int32 until_default_second = 32;
 }
 
 message ScheduleProjectOptionView {

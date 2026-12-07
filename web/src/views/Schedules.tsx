@@ -94,15 +94,15 @@ export function formatZonedDatetimeLocal(ms: bigint | number, zone: string): str
   return `${p.year}-${pad2(p.month)}-${pad2(p.day)}T${pad2(p.hour)}:${pad2(p.minute)}`;
 }
 
-export function resolveZonedWall(dateStr: string, timeStr: string, zone: string): { valid: boolean; ms?: bigint; gap?: boolean } {
+export function resolveZonedWall(dateStr: string, timeStr: string, zone: string, second = 0): { valid: boolean; ms?: bigint; gap?: boolean } {
   const dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr.trim()), tm = /^(\d{2}):(\d{2})$/.exec(timeStr.trim()), z = zone.trim();
-  if (!dm || !tm || !isValidZone(z)) return { valid: false };
+  if (!dm || !tm || !isValidZone(z) || !Number.isInteger(second) || second < 0 || second > 59) return { valid: false };
   const year = Number(dm[1]), month = Number(dm[2]), day = Number(dm[3]), hour = Number(tm[1]), minute = Number(tm[2]);
   const check = new Date(Date.UTC(year, month - 1, day));
   if (check.getUTCFullYear() !== year || check.getUTCMonth() + 1 !== month || check.getUTCDate() !== day || hour < 0 || hour > 23 || minute < 0 || minute > 59) {
     return { valid: false };
   }
-  const utcWall = Date.UTC(year, month - 1, day, hour, minute, 0);
+  const utcWall = Date.UTC(year, month - 1, day, hour, minute, second);
   const offsetAt = (probeMs: number) => {
     const p = zoneWallParts(probeMs, z);
     return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - probeMs;
@@ -110,7 +110,7 @@ export function resolveZonedWall(dateStr: string, timeStr: string, zone: string)
   const cand = utcWall - offsetAt(utcWall - offsetAt(utcWall));
   const matchesWall = (ms: number) => {
     const p = zoneWallParts(ms, z);
-    return p.year === year && p.month === month && p.day === day && p.hour === hour && p.minute === minute;
+    return p.year === year && p.month === month && p.day === day && p.hour === hour && p.minute === minute && p.second === second;
   };
   if (!matchesWall(cand)) return { valid: true, gap: true };
   // Prefer the earlier instant when a DST fall-back repeats the same wall time.
@@ -359,7 +359,13 @@ export function TimingSheetView({ draft, mutation, editable = true, onUpdate, on
         : draft.date || "",
   );
   const [atDirty, setAtDirty] = useState(false);
-  const [untilLocal, setUntilLocal] = useState(() => draft.untilMs > 0n ? formatZonedDatetimeLocal(draft.untilMs, draft.zone) : draft.untilDate ? `${draft.untilDate}T23:59` : "");
+  const [untilLocal, setUntilLocal] = useState(() =>
+    draft.untilMs > 0n
+      ? formatZonedDatetimeLocal(draft.untilMs, draft.zone)
+      : draft.untilDate && draft.untilDefaultTime
+        ? `${draft.untilDate}T${draft.untilDefaultTime}`
+        : "",
+  );
   const [untilDirty, setUntilDirty] = useState(false);
   const openSeq = useRef(draft.appliedSeq);
 
@@ -382,8 +388,10 @@ export function TimingSheetView({ draft, mutation, editable = true, onUpdate, on
     if (draft.untilMs === 0n && !draft.untilDate) {
       setUntilLocal("");
       setUntilDirty(false);
+    } else if (draft.untilMs === 0n && !untilDirty && draft.untilDate && draft.untilDefaultTime) {
+      setUntilLocal(`${draft.untilDate}T${draft.untilDefaultTime}`);
     }
-  }, [draft.untilMs, draft.untilDate]);
+  }, [draft.untilMs, draft.untilDate, draft.untilDefaultTime, untilDirty]);
   useEffect(() => {
     if (draft.appliedSeq > openSeq.current) {
       openSeq.current = draft.appliedSeq;
@@ -399,9 +407,14 @@ export function TimingSheetView({ draft, mutation, editable = true, onUpdate, on
     const ok = isValidZone(nextZone);
     setZoneValid(ok);
     if (ok && draft.atMs > 0n && !atDirty) { setOnceLocal(formatZonedDatetimeLocal(draft.atMs, nextZone)); }
-    const resolvedDate = ok && draft.end === ScheduleTimingEnd.DATE && draft.untilMs > 0n ? formatZonedDate(draft.untilMs, nextZone) : undefined;
-    if (resolvedDate) { setUntilLocal(formatZonedDatetimeLocal(draft.untilMs, nextZone)); setUntilDirty(false); }
-    onUpdate({ zone: nextZone, ...(resolvedDate ? { untilDate: resolvedDate, untilMs: draft.untilMs } : {}) });
+    const anchorMs = draft.untilMs > 0n
+      ? draft.untilMs
+      : draft.end === ScheduleTimingEnd.DATE && draft.untilDate && draft.untilDefaultTime
+        ? resolveZonedWall(draft.untilDate, draft.untilDefaultTime, draft.zone, draft.untilDefaultSecond).ms
+        : undefined;
+    const resolvedDate = ok && draft.end === ScheduleTimingEnd.DATE && anchorMs !== undefined ? formatZonedDate(anchorMs, nextZone) : undefined;
+    if (resolvedDate && anchorMs !== undefined) { setUntilLocal(formatZonedDatetimeLocal(anchorMs, nextZone)); setUntilDirty(false); }
+    onUpdate({ zone: nextZone, ...(resolvedDate && anchorMs !== undefined ? { untilDate: resolvedDate, untilMs: anchorMs } : {}) });
   };
   const apply = () => {
     const validZone = isValidZone(draft.zone);
@@ -421,8 +434,10 @@ export function TimingSheetView({ draft, mutation, editable = true, onUpdate, on
     let untilMs: bigint | undefined = draft.untilMs > 0n ? draft.untilMs : undefined;
     let untilDstGap = false;
     if (kind !== ScheduleTimingKind.ONCE && draft.end === ScheduleTimingEnd.DATE && (untilDirty || !untilMs)) {
-      const [uDate = "", uTime = "23:59"] = untilLocal.split("T");
-      const res = resolveZonedWall(uDate, uTime, draft.zone);
+      const [uDate = "", rawTime = ""] = untilLocal.split("T");
+      const uTime = rawTime || draft.untilDefaultTime;
+      const uSec = !rawTime || uTime === draft.untilDefaultTime ? draft.untilDefaultSecond : 0;
+      const res = resolveZonedWall(uDate, uTime, draft.zone, uSec);
       untilDstGap = !!res.gap;
       untilMs = res.ms;
     }
@@ -526,8 +541,10 @@ export function TimingSheetView({ draft, mutation, editable = true, onUpdate, on
                   <input type="datetime-local" disabled={controlsDisabled} value={untilLocal} onChange={(e) => {
                     const v = e.target.value;
                     setUntilLocal(v); setUntilDirty(true);
-                    const [d = "", tm = "23:59"] = v.split("T");
-                    const res = resolveZonedWall(d, tm, draft.zone);
+                    const [d = "", rawTime = ""] = v.split("T");
+                    const tm = rawTime || draft.untilDefaultTime;
+                    const sec = !rawTime || tm === draft.untilDefaultTime ? draft.untilDefaultSecond : 0;
+                    const res = resolveZonedWall(d, tm, draft.zone, sec);
                     onUpdate({ untilDate: d, ...(res.ms !== undefined ? { untilMs: res.ms } : {}) });
                   }} />
                 </label>

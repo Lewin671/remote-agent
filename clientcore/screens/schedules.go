@@ -1355,6 +1355,7 @@ func buildTimingDraftView(form *ScheduleFormState, editable, busy bool) *corev1.
 			})
 		}
 	}
+	untilDefaultTime, untilDefaultSec := d.DefaultUntilWall()
 	return &corev1.ScheduleTimingDraftView{
 		Kind:                mapTimingKindProto(d.Kind),
 		AfterTurnUnselected: d.AfterTurnUnselected,
@@ -1385,6 +1386,8 @@ func buildTimingDraftView(form *ScheduleFormState, editable, busy bool) *corev1.
 		ShowMutation:        isEditTiming,
 		DoneLabel:           doneLabel,
 		AppliedSeq:          form.TimingAppliedSeq,
+		UntilDefaultTime:    untilDefaultTime,
+		UntilDefaultSecond:  untilDefaultSec,
 	}
 }
 

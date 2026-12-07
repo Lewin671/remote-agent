@@ -1791,9 +1791,11 @@ func TestScheduleFormTimingZoneDirtyHandshakeAndModelPanel(t *testing.T) {
 	})
 	fk := viewFormVM(t, c, "").FormKey
 	fvm := viewFormVM(t, c, fk)
-	if !fvm.Timing.ShowTimezone || fvm.Timing.Dirty || fvm.Timing.ShowMutation || fvm.Timing.DoneLabel.GetKey() != text.KeyCommonDone {
-		t.Fatalf("initial create timing = (showTZ=%v, dirty=%v, showMut=%v, done=%q)",
-			fvm.Timing.ShowTimezone, fvm.Timing.Dirty, fvm.Timing.ShowMutation, fvm.Timing.DoneLabel.GetKey())
+	if !fvm.Timing.ShowTimezone || fvm.Timing.Dirty || fvm.Timing.ShowMutation || fvm.Timing.DoneLabel.GetKey() != text.KeyCommonDone ||
+		fvm.Timing.UntilDefaultTime != "" || fvm.Timing.UntilDefaultSecond != 0 {
+		t.Fatalf("initial create timing = (showTZ=%v, dirty=%v, showMut=%v, done=%q, untilDef=%q:%d)",
+			fvm.Timing.ShowTimezone, fvm.Timing.Dirty, fvm.Timing.ShowMutation, fvm.Timing.DoneLabel.GetKey(),
+			fvm.Timing.UntilDefaultTime, fvm.Timing.UntilDefaultSecond)
 	}
 
 	// Switch to INTERVAL+NEVER: ShowTimezone=false, Dirty=true; bad zone does not block apply.
@@ -1849,8 +1851,10 @@ func TestScheduleFormTimingZoneDirtyHandshakeAndModelPanel(t *testing.T) {
 		}}},
 	})
 	ivDateVM := viewFormVM(t, c, fk)
-	if !ivDateVM.Timing.ShowTimezone || !ivDateVM.Timing.Dirty {
-		t.Fatalf("INTERVAL+DATE = (showTZ=%v, dirty=%v), want (true, true)", ivDateVM.Timing.ShowTimezone, ivDateVM.Timing.Dirty)
+	if !ivDateVM.Timing.ShowTimezone || !ivDateVM.Timing.Dirty ||
+		ivDateVM.Timing.UntilDefaultTime != "23:59" || ivDateVM.Timing.UntilDefaultSecond != 59 {
+		t.Fatalf("INTERVAL+DATE = (showTZ=%v, dirty=%v, untilDef=%q:%d), want (true, true, 23:59:59)",
+			ivDateVM.Timing.ShowTimezone, ivDateVM.Timing.Dirty, ivDateVM.Timing.UntilDefaultTime, ivDateVM.Timing.UntilDefaultSecond)
 	}
 	c.Dispatch(&corev1.Event{
 		NowMs: 1791633600100,

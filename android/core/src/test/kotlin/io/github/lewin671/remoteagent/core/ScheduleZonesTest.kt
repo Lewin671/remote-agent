@@ -44,7 +44,7 @@ class ScheduleZonesTest {
     }
 
     @Test fun resolvesEndOfDayAndFormatsAcrossZones() {
-        val laEnd = ScheduleZones.resolveEndOfDay("2026-10-10", "America/Los_Angeles")
+        val laEnd = ScheduleZones.resolveWall("2026-10-10", "23:59", 59, "America/Los_Angeles")
         assertTrue(laEnd.valid && !laEnd.gap)
         val expectedMs = Instant.parse("2026-10-11T06:59:59Z").toEpochMilli()
         assertEquals(expectedMs, laEnd.ms)

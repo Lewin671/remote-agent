@@ -1185,7 +1185,7 @@ internal fun ScheduleTimeSheet(
             val anchorMs = if (draft.untilMs > 0L) {
                 draft.untilMs
             } else {
-                ScheduleZones.resolveEndOfDay(displayedUntilDate, draft.zone).ms
+                ScheduleZones.resolveWall(displayedUntilDate, draft.untilDefaultTime, draft.untilDefaultSecond, draft.zone).ms
             }
             val convertedDate = if (anchorMs != null) ScheduleZones.formatDate(anchorMs, nextZone) else null
             if (convertedDate != null) untilDirty = false
@@ -1228,7 +1228,7 @@ internal fun ScheduleTimeSheet(
         var resolvedUntilDate: String? = null
         if (draft.kind != ScheduleTimingKind.SCHEDULE_TIMING_KIND_ONCE && draft.end == ScheduleTimingEnd.SCHEDULE_TIMING_END_DATE) {
             if (untilDirty || draft.untilMs <= 0L) {
-                val res = ScheduleZones.resolveEndOfDay(displayedUntilDate, zone)
+                val res = ScheduleZones.resolveWall(displayedUntilDate, draft.untilDefaultTime, draft.untilDefaultSecond, zone)
                 untilDstGap = res.gap
                 resolvedUntilMs = res.ms
             } else {
@@ -1339,7 +1339,7 @@ internal fun ScheduleTimeSheet(
                     ScheduleSetting(copy(UiMessages.scheduleAndroidEndDate()), displayedUntilDate, sheetEnabled) {
                         pickDate(displayedUntilDate) { d ->
                             untilDirty = true
-                            val res = ScheduleZones.resolveEndOfDay(d, effectiveZone)
+                            val res = ScheduleZones.resolveWall(d, draft.untilDefaultTime, draft.untilDefaultSecond, effectiveZone)
                             update {
                                 setUntilDate(d)
                                 setUntilMs(res.ms ?: 0L)

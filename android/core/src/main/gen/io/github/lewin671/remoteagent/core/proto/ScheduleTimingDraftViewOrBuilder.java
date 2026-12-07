@@ -283,4 +283,22 @@ public interface ScheduleTimingDraftViewOrBuilder extends
    * @return The appliedSeq.
    */
   long getAppliedSeq();
+
+  /**
+   * <code>string until_default_time = 31 [json_name = "untilDefaultTime"];</code>
+   * @return The untilDefaultTime.
+   */
+  java.lang.String getUntilDefaultTime();
+  /**
+   * <code>string until_default_time = 31 [json_name = "untilDefaultTime"];</code>
+   * @return The bytes for untilDefaultTime.
+   */
+  com.google.protobuf.ByteString
+      getUntilDefaultTimeBytes();
+
+  /**
+   * <code>int32 until_default_second = 32 [json_name = "untilDefaultSecond"];</code>
+   * @return The untilDefaultSecond.
+   */
+  int getUntilDefaultSecond();
 }

@@ -53,6 +53,8 @@ struct ScheduleZonesTests {
             $0.zone = "America/Los_Angeles"
             $0.end = .date
             $0.untilDate = "2026-10-10"
+            $0.untilDefaultTime = "23:59"
+            $0.untilDefaultSecond = 59
         }
         var zoneAct = PBScheduleFormUpdateTimingAction()
         let converted = ScheduleZones.fillZoneChange(draft: draftLA, nextZone: "Asia/Tokyo", action: &zoneAct)

@@ -95,10 +95,6 @@ public enum ScheduleZones: Sendable {
         return ZonedWallResolution(valid: true, ms: Int64((best.timeIntervalSince1970 * 1000).rounded()), gap: false)
     }
 
-    public static func resolveEndOfDay(date: String, zone: String) -> ZonedWallResolution {
-        resolveWall(date: date, time: "23:59", second: 59, zone: zone)
-    }
-
     public static func displayedOnceDateTime(draft: PBScheduleTimingDraftView, atDirty: Bool) -> (date: String, time: String) {
         if !atDirty, draft.atMs > 0, let formatted = formatDateTime(ms: draft.atMs, zone: draft.zone) {
             return formatted
@@ -125,7 +121,12 @@ public enum ScheduleZones: Sendable {
         guard draft.end == .date else { return false }
         let anchorMs: Int64? = draft.untilMs > 0
             ? draft.untilMs
-            : resolveEndOfDay(date: draft.untilDate, zone: draft.zone).ms
+            : resolveWall(
+                date: draft.untilDate,
+                time: draft.untilDefaultTime,
+                second: Int(draft.untilDefaultSecond),
+                zone: draft.zone
+            ).ms
         if let anchorMs {
             action.untilMs = anchorMs
             if let converted = formatDate(ms: anchorMs, zone: nextZone) {
@@ -168,7 +169,12 @@ public enum ScheduleZones: Sendable {
         }
         if draft.kind != .once && draft.end == .date {
             if untilDirty || draft.untilMs <= 0 {
-                let res = resolveEndOfDay(date: displayedUntilDate, zone: zone)
+                let res = resolveWall(
+                    date: displayedUntilDate,
+                    time: draft.untilDefaultTime,
+                    second: Int(draft.untilDefaultSecond),
+                    zone: zone
+                )
                 if let ms = res.ms { action.untilMs = ms }
                 action.untilDstGap = res.gap
             } else {

@@ -55,9 +55,6 @@ object ScheduleZones {
         return resolveLocalDateTime(LocalDateTime.of(date, time.withSecond(second)), zid)
     }
 
-    fun resolveEndOfDay(dateStr: String, zone: String): ZonedWallResolution =
-        resolveWall(dateStr, "23:59", 59, zone)
-
     private fun resolveLocalDateTime(ldt: LocalDateTime, zid: ZoneId): ZonedWallResolution {
         val offsets = zid.rules.getValidOffsets(ldt)
         if (offsets.isEmpty()) {
