@@ -638,6 +638,9 @@ export interface MessageArgs {
   "new_session.use_machine": { name: string };
   "notifications.android_a_conversation_turn_finished": { [name: string]: never };
   "notifications.android_a_session_needs_your_attention": { [name: string]: never };
+  "notifications.android_background_push_is_disabled_in_this_build": { [name: string]: never };
+  "notifications.android_fix": { [name: string]: never };
+  "notifications.android_system_notification_permission_is_disabled": { [name: string]: never };
   "notifications.scheduled_tasks_have_new_results": { [name: string]: never };
   "notifications.the_browser_did_not_allow_notifications": { [name: string]: never };
   "projects.add_again": { [name: string]: never };
@@ -1283,6 +1286,13 @@ export interface MessageArgs {
   "settings.add_device_item": { [name: string]: never };
   "settings.add_first_computer": { [name: string]: never };
   "settings.added": { [name: string]: never };
+  "settings.android_could_not_check_for_updates_value1": { value1: string };
+  "settings.android_could_not_download_value1": { value1: string };
+  "settings.android_download_again": { [name: string]: never };
+  "settings.android_download_and_install_value1": { value1: string };
+  "settings.android_downloading_value1_value2": { value1: string; value2: string };
+  "settings.android_install": { [name: string]: never };
+  "settings.android_only_affects_system_notifications_while_the_app_is_in_the": { [name: string]: never };
   "settings.appearance": { [name: string]: never };
   "settings.approval_timeout": { [name: string]: never };
   "settings.attachment_storage": { [name: string]: never };
@@ -1290,7 +1300,6 @@ export interface MessageArgs {
   "settings.automatically_end_idle_sessions": { [name: string]: never };
   "settings.can_clear": { value: string };
   "settings.can_free": { value: string };
-  "settings.cannot_receive": { [name: string]: never };
   "settings.cannot_sign_in_to_the_relay_right_now": { [name: string]: never };
   "settings.check_for_updates": { [name: string]: never };
   "settings.checking": { [name: string]: never };
@@ -1348,7 +1357,6 @@ export interface MessageArgs {
   "settings.empty_computers_title": { [name: string]: never };
   "settings.enable": { [name: string]: never };
   "settings.enable_security_notifications": { [name: string]: never };
-  "settings.enabled": { [name: string]: never };
   "settings.exit_and_delete_local_keys": { [name: string]: never };
   "settings.follow_configuration": { value: string };
   "settings.header_subtitle_pair": { left: string; right: string };
@@ -2680,6 +2688,9 @@ export const defaultMessages = {
   "new_session.use_machine": "改用 {name}",
   "notifications.android_a_conversation_turn_finished": "一轮对话结束了",
   "notifications.android_a_session_needs_your_attention": "有会话在等你处理",
+  "notifications.android_background_push_is_disabled_in_this_build": "本版本未启用后台推送",
+  "notifications.android_fix": "修复",
+  "notifications.android_system_notification_permission_is_disabled": "系统通知权限未开启",
   "notifications.scheduled_tasks_have_new_results": "定时任务有新结果",
   "notifications.the_browser_did_not_allow_notifications": "浏览器没有允许通知",
   "projects.add_again": "重新添加",
@@ -3570,6 +3581,13 @@ export const defaultMessages = {
   "settings.add_device_item": "添加设备",
   "settings.add_first_computer": "添加第一台电脑",
   "settings.added": "添加于",
+  "settings.android_could_not_check_for_updates_value1": "没能检查更新：{value1}",
+  "settings.android_could_not_download_value1": "没能下载：{value1}",
+  "settings.android_download_again": "重新下载",
+  "settings.android_download_and_install_value1": "下载并安装（{value1}）",
+  "settings.android_downloading_value1_value2": "正在下载 {value1} / {value2}",
+  "settings.android_install": "安装",
+  "settings.android_only_affects_system_notifications_while_the_app_is_in_the": "\n仅影响 App 在后台时的系统通知，不影响聊天和审批",
   "settings.appearance": "外观",
   "settings.approval_timeout": "审批超时",
   "settings.attachment_storage": "附件存储",
@@ -3577,7 +3595,6 @@ export const defaultMessages = {
   "settings.automatically_end_idle_sessions": "空闲自动结束会话",
   "settings.can_clear": "可清理 {value}",
   "settings.can_free": "可释放 {value}",
-  "settings.cannot_receive": "无法接收",
   "settings.cannot_sign_in_to_the_relay_right_now": "暂时无法登录中继",
   "settings.check_for_updates": "检查更新",
   "settings.checking": "正在检查更新…",
@@ -3635,7 +3652,6 @@ export const defaultMessages = {
   "settings.empty_computers_title": "还没有电脑",
   "settings.enable": "开启",
   "settings.enable_security_notifications": "开启安全通知",
-  "settings.enabled": "已开启",
   "settings.exit_and_delete_local_keys": "退出并删除本机密钥…",
   "settings.follow_configuration": "跟随 {value} 配置",
   "settings.header_subtitle_pair": "{left} · {right}",

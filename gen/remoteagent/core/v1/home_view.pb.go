@@ -620,11 +620,14 @@ func (HomeFocusPhase) EnumDescriptor() ([]byte, []int) {
 type BannerAction int32
 
 const (
-	BannerAction_BANNER_ACTION_UNSPECIFIED   BannerAction = 0
-	BannerAction_BANNER_ACTION_OPEN_SECURITY BannerAction = 1
-	BannerAction_BANNER_ACTION_RETRY_LOAD    BannerAction = 2
-	BannerAction_BANNER_ACTION_RETRY_SAVE    BannerAction = 3
-	BannerAction_BANNER_ACTION_DISMISS       BannerAction = 4
+	BannerAction_BANNER_ACTION_UNSPECIFIED      BannerAction = 0
+	BannerAction_BANNER_ACTION_OPEN_SECURITY    BannerAction = 1
+	BannerAction_BANNER_ACTION_RETRY_LOAD       BannerAction = 2
+	BannerAction_BANNER_ACTION_RETRY_SAVE       BannerAction = 3
+	BannerAction_BANNER_ACTION_DISMISS          BannerAction = 4
+	BannerAction_BANNER_ACTION_SHOW_HELP        BannerAction = 5
+	BannerAction_BANNER_ACTION_ENABLE_ATTENTION BannerAction = 6
+	BannerAction_BANNER_ACTION_RETRY_PUSH       BannerAction = 7
 )
 
 // Enum value maps for BannerAction.
@@ -635,13 +638,19 @@ var (
 		2: "BANNER_ACTION_RETRY_LOAD",
 		3: "BANNER_ACTION_RETRY_SAVE",
 		4: "BANNER_ACTION_DISMISS",
+		5: "BANNER_ACTION_SHOW_HELP",
+		6: "BANNER_ACTION_ENABLE_ATTENTION",
+		7: "BANNER_ACTION_RETRY_PUSH",
 	}
 	BannerAction_value = map[string]int32{
-		"BANNER_ACTION_UNSPECIFIED":   0,
-		"BANNER_ACTION_OPEN_SECURITY": 1,
-		"BANNER_ACTION_RETRY_LOAD":    2,
-		"BANNER_ACTION_RETRY_SAVE":    3,
-		"BANNER_ACTION_DISMISS":       4,
+		"BANNER_ACTION_UNSPECIFIED":      0,
+		"BANNER_ACTION_OPEN_SECURITY":    1,
+		"BANNER_ACTION_RETRY_LOAD":       2,
+		"BANNER_ACTION_RETRY_SAVE":       3,
+		"BANNER_ACTION_DISMISS":          4,
+		"BANNER_ACTION_SHOW_HELP":        5,
+		"BANNER_ACTION_ENABLE_ATTENTION": 6,
+		"BANNER_ACTION_RETRY_PUSH":       7,
 	}
 )
 
@@ -2195,6 +2204,8 @@ type BannerView struct {
 	ShowInEmpty           bool                   `protobuf:"varint,10,opt,name=show_in_empty,json=showInEmpty,proto3" json:"show_in_empty,omitempty"`
 	BlocksLoadingSkeleton bool                   `protobuf:"varint,11,opt,name=blocks_loading_skeleton,json=blocksLoadingSkeleton,proto3" json:"blocks_loading_skeleton,omitempty"`
 	ClockIcon             bool                   `protobuf:"varint,12,opt,name=clock_icon,json=clockIcon,proto3" json:"clock_icon,omitempty"`
+	HelpText              *Text                  `protobuf:"bytes,13,opt,name=help_text,json=helpText,proto3" json:"help_text,omitempty"`
+	ActionDisabled        bool                   `protobuf:"varint,14,opt,name=action_disabled,json=actionDisabled,proto3" json:"action_disabled,omitempty"`
 	unknownFields         protoimpl.UnknownFields
 	sizeCache             protoimpl.SizeCache
 }
@@ -2309,6 +2320,20 @@ func (x *BannerView) GetBlocksLoadingSkeleton() bool {
 func (x *BannerView) GetClockIcon() bool {
 	if x != nil {
 		return x.ClockIcon
+	}
+	return false
+}
+
+func (x *BannerView) GetHelpText() *Text {
+	if x != nil {
+		return x.HelpText
+	}
+	return nil
+}
+
+func (x *BannerView) GetActionDisabled() bool {
+	if x != nil {
+		return x.ActionDisabled
 	}
 	return false
 }
@@ -3327,7 +3352,7 @@ const file_remoteagent_core_v1_home_view_proto_rawDesc = "" +
 	"emptyMatch\x12#\n" +
 	"\rwaiting_total\x18\b \x01(\x05R\fwaitingTotal\x12\x18\n" +
 	"\aloading\x18\t \x01(\bR\aloadingJ\x04\b\n" +
-	"\x10\vJ\x04\b\v\x10\fR\asyncingR\vload_failed\"\xe3\x03\n" +
+	"\x10\vJ\x04\b\v\x10\fR\asyncingR\vload_failed\"\xc4\x04\n" +
 	"\n" +
 	"BannerView\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12-\n" +
@@ -3344,7 +3369,9 @@ const file_remoteagent_core_v1_home_view_proto_rawDesc = "" +
 	" \x01(\bR\vshowInEmpty\x126\n" +
 	"\x17blocks_loading_skeleton\x18\v \x01(\bR\x15blocksLoadingSkeleton\x12\x1d\n" +
 	"\n" +
-	"clock_icon\x18\f \x01(\bR\tclockIcon\"\xc9\r\n" +
+	"clock_icon\x18\f \x01(\bR\tclockIcon\x126\n" +
+	"\thelp_text\x18\r \x01(\v2\x19.remoteagent.core.v1.TextR\bhelpText\x12'\n" +
+	"\x0faction_disabled\x18\x0e \x01(\bR\x0eactionDisabled\"\xc9\r\n" +
 	"\rHomeViewModel\x12)\n" +
 	"\x10scope_selectable\x18\x02 \x01(\bR\x0fscopeSelectable\x12\x1b\n" +
 	"\tscope_key\x18\x03 \x01(\tR\bscopeKey\x12:\n" +
@@ -3524,13 +3551,16 @@ const file_remoteagent_core_v1_home_view_proto_rawDesc = "" +
 	"\x1bHOME_FOCUS_PHASE_SUBMITTING\x10\x02\x12\x1b\n" +
 	"\x17HOME_FOCUS_PHASE_FAILED\x10\x03\x12)\n" +
 	"%HOME_FOCUS_PHASE_RESOLVED_THIS_CLIENT\x10\x04\x12'\n" +
-	"#HOME_FOCUS_PHASE_RESOLVED_ELSEWHERE\x10\x05*\xa5\x01\n" +
+	"#HOME_FOCUS_PHASE_RESOLVED_ELSEWHERE\x10\x05*\x84\x02\n" +
 	"\fBannerAction\x12\x1d\n" +
 	"\x19BANNER_ACTION_UNSPECIFIED\x10\x00\x12\x1f\n" +
 	"\x1bBANNER_ACTION_OPEN_SECURITY\x10\x01\x12\x1c\n" +
 	"\x18BANNER_ACTION_RETRY_LOAD\x10\x02\x12\x1c\n" +
 	"\x18BANNER_ACTION_RETRY_SAVE\x10\x03\x12\x19\n" +
-	"\x15BANNER_ACTION_DISMISS\x10\x04B\xd7\x01\n" +
+	"\x15BANNER_ACTION_DISMISS\x10\x04\x12\x1b\n" +
+	"\x17BANNER_ACTION_SHOW_HELP\x10\x05\x12\"\n" +
+	"\x1eBANNER_ACTION_ENABLE_ATTENTION\x10\x06\x12\x1c\n" +
+	"\x18BANNER_ACTION_RETRY_PUSH\x10\aB\xd7\x01\n" +
 	"\x17com.remoteagent.core.v1B\rHomeViewProtoP\x01Z?github.com/Lewin671/remote-agent/gen/remoteagent/core/v1;corev1\xa2\x02\x03RCX\xaa\x02\x13Remoteagent.Core.V1\xca\x02\x13Remoteagent\\Core\\V1\xe2\x02\x1fRemoteagent\\Core\\V1\\GPBMetadata\xea\x02\x15Remoteagent::Core::V1b\x06proto3"
 
 var (
@@ -3640,33 +3670,34 @@ var file_remoteagent_core_v1_home_view_proto_depIdxs = []int32{
 	33, // 52: remoteagent.core.v1.BannerView.text:type_name -> remoteagent.core.v1.Text
 	33, // 53: remoteagent.core.v1.BannerView.action_label:type_name -> remoteagent.core.v1.Text
 	10, // 54: remoteagent.core.v1.BannerView.action:type_name -> remoteagent.core.v1.BannerAction
-	33, // 55: remoteagent.core.v1.HomeViewModel.scope_title:type_name -> remoteagent.core.v1.Text
-	11, // 56: remoteagent.core.v1.HomeViewModel.connection:type_name -> remoteagent.core.v1.ConnectionStatusView
-	12, // 57: remoteagent.core.v1.HomeViewModel.headline:type_name -> remoteagent.core.v1.HomeHeadlineView
-	13, // 58: remoteagent.core.v1.HomeViewModel.empty:type_name -> remoteagent.core.v1.HomeEmptyView
-	15, // 59: remoteagent.core.v1.HomeViewModel.top_attention_card:type_name -> remoteagent.core.v1.AttentionCardView
-	16, // 60: remoteagent.core.v1.HomeViewModel.attention:type_name -> remoteagent.core.v1.AttentionRowView
-	17, // 61: remoteagent.core.v1.HomeViewModel.running:type_name -> remoteagent.core.v1.SessionRowView
-	19, // 62: remoteagent.core.v1.HomeViewModel.ended_groups:type_name -> remoteagent.core.v1.EndedGroupView
-	20, // 63: remoteagent.core.v1.HomeViewModel.ended_tail:type_name -> remoteagent.core.v1.TailRowView
-	21, // 64: remoteagent.core.v1.HomeViewModel.scope_menu:type_name -> remoteagent.core.v1.ScopeRowView
-	23, // 65: remoteagent.core.v1.HomeViewModel.sidebar_projects:type_name -> remoteagent.core.v1.ProjectListingView
-	27, // 66: remoteagent.core.v1.HomeViewModel.top_attention_question:type_name -> remoteagent.core.v1.HomeQuestionCardView
-	24, // 67: remoteagent.core.v1.HomeViewModel.banners:type_name -> remoteagent.core.v1.BannerView
-	33, // 68: remoteagent.core.v1.HomeQuestionCardView.badge_text:type_name -> remoteagent.core.v1.Text
-	33, // 69: remoteagent.core.v1.HomeQuestionCardView.time_text:type_name -> remoteagent.core.v1.Text
-	33, // 70: remoteagent.core.v1.HomeQuestionCardView.title:type_name -> remoteagent.core.v1.Text
-	33, // 71: remoteagent.core.v1.HomeQuestionCardView.where:type_name -> remoteagent.core.v1.Text
-	26, // 72: remoteagent.core.v1.HomeQuestionCardView.options:type_name -> remoteagent.core.v1.HomeQuestionOptionView
-	33, // 73: remoteagent.core.v1.HomeQuestionCardView.offline_note:type_name -> remoteagent.core.v1.Text
-	9,  // 74: remoteagent.core.v1.HomeQuestionCardView.phase:type_name -> remoteagent.core.v1.HomeFocusPhase
-	33, // 75: remoteagent.core.v1.HomeQuestionCardView.resolution_text:type_name -> remoteagent.core.v1.Text
-	33, // 76: remoteagent.core.v1.HomeQuestionCardView.error_text:type_name -> remoteagent.core.v1.Text
-	77, // [77:77] is the sub-list for method output_type
-	77, // [77:77] is the sub-list for method input_type
-	77, // [77:77] is the sub-list for extension type_name
-	77, // [77:77] is the sub-list for extension extendee
-	0,  // [0:77] is the sub-list for field type_name
+	33, // 55: remoteagent.core.v1.BannerView.help_text:type_name -> remoteagent.core.v1.Text
+	33, // 56: remoteagent.core.v1.HomeViewModel.scope_title:type_name -> remoteagent.core.v1.Text
+	11, // 57: remoteagent.core.v1.HomeViewModel.connection:type_name -> remoteagent.core.v1.ConnectionStatusView
+	12, // 58: remoteagent.core.v1.HomeViewModel.headline:type_name -> remoteagent.core.v1.HomeHeadlineView
+	13, // 59: remoteagent.core.v1.HomeViewModel.empty:type_name -> remoteagent.core.v1.HomeEmptyView
+	15, // 60: remoteagent.core.v1.HomeViewModel.top_attention_card:type_name -> remoteagent.core.v1.AttentionCardView
+	16, // 61: remoteagent.core.v1.HomeViewModel.attention:type_name -> remoteagent.core.v1.AttentionRowView
+	17, // 62: remoteagent.core.v1.HomeViewModel.running:type_name -> remoteagent.core.v1.SessionRowView
+	19, // 63: remoteagent.core.v1.HomeViewModel.ended_groups:type_name -> remoteagent.core.v1.EndedGroupView
+	20, // 64: remoteagent.core.v1.HomeViewModel.ended_tail:type_name -> remoteagent.core.v1.TailRowView
+	21, // 65: remoteagent.core.v1.HomeViewModel.scope_menu:type_name -> remoteagent.core.v1.ScopeRowView
+	23, // 66: remoteagent.core.v1.HomeViewModel.sidebar_projects:type_name -> remoteagent.core.v1.ProjectListingView
+	27, // 67: remoteagent.core.v1.HomeViewModel.top_attention_question:type_name -> remoteagent.core.v1.HomeQuestionCardView
+	24, // 68: remoteagent.core.v1.HomeViewModel.banners:type_name -> remoteagent.core.v1.BannerView
+	33, // 69: remoteagent.core.v1.HomeQuestionCardView.badge_text:type_name -> remoteagent.core.v1.Text
+	33, // 70: remoteagent.core.v1.HomeQuestionCardView.time_text:type_name -> remoteagent.core.v1.Text
+	33, // 71: remoteagent.core.v1.HomeQuestionCardView.title:type_name -> remoteagent.core.v1.Text
+	33, // 72: remoteagent.core.v1.HomeQuestionCardView.where:type_name -> remoteagent.core.v1.Text
+	26, // 73: remoteagent.core.v1.HomeQuestionCardView.options:type_name -> remoteagent.core.v1.HomeQuestionOptionView
+	33, // 74: remoteagent.core.v1.HomeQuestionCardView.offline_note:type_name -> remoteagent.core.v1.Text
+	9,  // 75: remoteagent.core.v1.HomeQuestionCardView.phase:type_name -> remoteagent.core.v1.HomeFocusPhase
+	33, // 76: remoteagent.core.v1.HomeQuestionCardView.resolution_text:type_name -> remoteagent.core.v1.Text
+	33, // 77: remoteagent.core.v1.HomeQuestionCardView.error_text:type_name -> remoteagent.core.v1.Text
+	78, // [78:78] is the sub-list for method output_type
+	78, // [78:78] is the sub-list for method input_type
+	78, // [78:78] is the sub-list for extension type_name
+	78, // [78:78] is the sub-list for extension extendee
+	0,  // [0:78] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_home_view_proto_init() }

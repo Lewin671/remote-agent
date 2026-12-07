@@ -20,6 +20,7 @@ import io.github.lewin671.remoteagent.proto.*
 import io.github.lewin671.remoteagent.update.UpdateCheck
 import io.github.lewin671.remoteagent.update.UpdateState
 import io.github.lewin671.remoteagent.update.Updater
+import io.github.lewin671.remoteagent.update.release
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
 import org.junit.After
@@ -39,8 +40,23 @@ class LayoutTest {
         Updater.showForTest(state, check)
         ui.setContent {
             val base = LocalDensity.current
+            val liveState by Updater.state.collectAsState()
+            val liveCheck by Updater.checking.collectAsState()
+            val updateView = remember(liveState, liveCheck) {
+                val host = io.github.lewin671.remoteagent.core.CoreHost()
+                host.openSettings()
+                host.reportClientUpdateState(SettingsExecutor.buildUpdateStateEvent(RaApp.instance, liveState, liveCheck))
+                host.snapshotSettingsView().update.also { host.close() }
+            }
             RaTheme(if (dark) ThemeMode.DARK else ThemeMode.LIGHT) {
-                CompositionLocalProvider(LocalDensity provides Density(base.density, fontScale)) { UpdateSheet {} }
+                CompositionLocalProvider(LocalDensity provides Density(base.density, fontScale)) {
+                    UpdateSheetContent(
+                        update = updateView,
+                        productName = "Remote Agent",
+                        versionFallback = RaApp.instance.versionName,
+                        releaseNotes = liveState.release?.notes.orEmpty(),
+                    )
+                }
             }
         }
     }
@@ -110,7 +126,14 @@ class LayoutTest {
                     Column(Modifier.testTag("frame").width(320.dp).background(pal.paper)) {
                         GLabel("本客户端的通知")
                         Group(rows = listOf { Text("等我处理时", Modifier.padding(14.dp), color = pal.ink, style = T.s15) })
-                        PushNotice(io.github.lewin671.remoteagent.push.PushStatus(problem, "重试")) { retries++ }
+                        NotificationBanner(
+                            io.github.lewin671.remoteagent.core.proto.NotificationBannerView.newBuilder()
+                                .setText(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setLiteral(problem + "\n仅影响 App 在后台时的系统通知，不影响聊天和审批"))
+                                .setActionLabel(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setLiteral("重试"))
+                                .setAction(io.github.lewin671.remoteagent.core.proto.NotificationBannerAction.NOTIFICATION_BANNER_ACTION_RETRY_PUSH)
+                                .setActionEnabled(true)
+                                .build(),
+                        ) { retries++ }
                     }
                 }
             }

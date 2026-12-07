@@ -11,10 +11,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.lewin671.remoteagent.RaApp
 import io.github.lewin671.remoteagent.core.UiMessages
+import io.github.lewin671.remoteagent.core.proto.BannerAction
+import io.github.lewin671.remoteagent.core.proto.BannerView
 import io.github.lewin671.remoteagent.core.proto.NotificationsView
 import io.github.lewin671.remoteagent.core.proto.SettingsViewModel
 import io.github.lewin671.remoteagent.push.Push
-import io.github.lewin671.remoteagent.push.PushStatus
 
 /** Notifications secondary screen (`只影响这台设备`). */
 @Composable
@@ -24,11 +25,9 @@ fun NotificationsScreen() {
     val initialVm = remember(remote) { remote.coreHost.snapshotSettingsView() }
     val rawVm by remote.settingsView.collectAsState()
     val vm = if (rawVm != SettingsViewModel.getDefaultInstance()) rawVm else initialVm
-    val push by Push.status.collectAsState()
     LaunchedEffect(Unit) { remote.coreHost.openSettings() }
     NotificationsScreenContent(
         notifications = vm.notifications,
-        push = push,
         onNotifyAttention = { remote.coreHost.reportNotificationPrefs(notifyAttention = it) },
         onNotifyTurnEnded = { remote.coreHost.reportNotificationPrefs(notifyTurnEnded = it) },
         onNotifyScheduled = { remote.coreHost.reportNotificationPrefs(notifyScheduled = it) },
@@ -40,7 +39,6 @@ fun NotificationsScreen() {
 @Composable
 internal fun NotificationsScreenContent(
     notifications: NotificationsView,
-    push: PushStatus = PushStatus(),
     onNotifyAttention: (Boolean) -> Unit = {},
     onNotifyTurnEnded: (Boolean) -> Unit = {},
     onNotifyScheduled: (Boolean) -> Unit = {},
@@ -53,7 +51,9 @@ internal fun NotificationsScreenContent(
         subtitle = copy(UiMessages.settingsNotificationsSubtitle()),
     ) {
         Column(Modifier.weight(1f).settingsReadableColumn().verticalScrollFaded()) {
-            PushNotice(push, onAction = onFixPush)
+            notifications.bannersList.forEach { banner ->
+                NotificationBanner(banner, onAction = onFixPush)
+            }
             SectionLabel(copy(UiMessages.settingsNotificationsGroupAlerts()))
             Group(
                 rows = listOf(
@@ -104,16 +104,27 @@ internal fun NotificationsScreenContent(
  * notice under the group (design-system §6 提示条) with the one action that fixes it.
  */
 @Composable
-internal fun PushNotice(
-    push: PushStatus,
+internal fun NotificationBanner(
+    banner: BannerView,
     onAction: () -> Unit,
 ) {
-    val copy = uiText()
-    if (push.problem.isEmpty()) return
+    val text = uiText(banner.text)
+    if (text.isEmpty()) return
+    val actionLabel = if (banner.action != BannerAction.BANNER_ACTION_UNSPECIFIED) {
+        uiText(banner.actionLabel).ifEmpty { null }
+    } else {
+        null
+    }
+    val tone = when {
+        banner.errorTone -> NoticeTone.ERROR
+        banner.warnTone -> NoticeTone.WARN
+        else -> NoticeTone.NEUTRAL
+    }
     Notice(
-        push.problem + copy(UiMessages.settingsAndroidOnlyAffectsSystemNotificationsWhileTheAppIsInThe()),
+        text,
         Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp),
-        action = push.action.ifEmpty { null },
-        onAction = onAction,
+        tone = tone,
+        action = actionLabel,
+        onAction = if (actionLabel != null && !banner.actionDisabled) onAction else null,
     )
 }

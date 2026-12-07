@@ -102,4 +102,21 @@ public interface BannerViewOrBuilder extends
    * @return The clockIcon.
    */
   boolean getClockIcon();
+
+  /**
+   * <code>.remoteagent.core.v1.Text help_text = 13 [json_name = "helpText"];</code>
+   * @return Whether the helpText field is set.
+   */
+  boolean hasHelpText();
+  /**
+   * <code>.remoteagent.core.v1.Text help_text = 13 [json_name = "helpText"];</code>
+   * @return The helpText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getHelpText();
+
+  /**
+   * <code>bool action_disabled = 14 [json_name = "actionDisabled"];</code>
+   * @return The actionDisabled.
+   */
+  boolean getActionDisabled();
 }

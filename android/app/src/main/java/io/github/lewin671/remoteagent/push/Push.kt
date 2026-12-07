@@ -25,19 +25,19 @@ import io.github.lewin671.remoteagent.proto.NotifyKind
 import io.github.lewin671.remoteagent.proto.PushType
 import io.github.lewin671.remoteagent.ui.sessionText
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 internal data class PushSyncOutcome(
-    val status: PushStatus,
     val ok: Boolean,
     val supported: Boolean,
     val permission: NotificationPermissionState,
     val pushState: PushRegistrationState,
+    val errorDetail: String = "",
     val retryable: Boolean = false,
+    val systemFix: Boolean = false,
+    val noAction: Boolean = false,
 )
 
 /**
@@ -52,8 +52,6 @@ object Push {
     const val CHANNEL_SCHEDULED = "scheduled"
     private const val TAG = "remote-agent"
 
-    private val _status = MutableStateFlow(PushStatus())
-    val status: StateFlow<PushStatus> = _status
     private val registration by lazy { PushRegistration(RaApp.instance.scope) }
 
     fun stop() = registration.stop()
@@ -61,11 +59,9 @@ object Push {
     /** The account is leaving: nothing registers until the next one is in use ([open]). */
     fun close() {
         registration.close()
-        _status.value = PushStatus()
     }
 
     fun open() {
-        _status.value = PushStatus()
         registration.open()
     }
 
@@ -97,6 +93,18 @@ object Push {
         }
     }
 
+    internal fun gmsProblem(context: Context): String? {
+        val gms = GoogleApiAvailabilityLight.getInstance().isGooglePlayServicesAvailable(context)
+        if (gms == ConnectionResult.SUCCESS) return null
+        return when (gms) {
+            ConnectionResult.SERVICE_MISSING -> sessionText(UiMessages.notificationsAndroidGooglePlayServicesAreNotInstalledPushIsUnavailable())
+            ConnectionResult.SERVICE_DISABLED -> sessionText(UiMessages.notificationsAndroidGooglePlayServicesAreDisabledPushIsUnavailable())
+            ConnectionResult.SERVICE_VERSION_UPDATE_REQUIRED -> sessionText(UiMessages.notificationsAndroidGooglePlayServicesNeedAnUpdatePushIsUnavailable())
+            ConnectionResult.SERVICE_UPDATING -> sessionText(UiMessages.notificationsAndroidGooglePlayServicesAreUpdatingBackgroundAlertsAreTemporarilyUnavailable())
+            else -> sessionText(UiMessages.notificationsAndroidGooglePlayServicesAreUnavailablePushIsUnavailable())
+        }
+    }
+
     internal fun initialPushState(
         context: Context,
         supported: Boolean,
@@ -108,8 +116,7 @@ object Push {
         if (!supported || permission != NotificationPermissionState.NOTIFICATION_PERMISSION_STATE_GRANTED) {
             return PushRegistrationState.PUSH_REGISTRATION_STATE_DISABLED
         }
-        val gmsOk = GoogleApiAvailabilityLight.getInstance().isGooglePlayServicesAvailable(context) == ConnectionResult.SUCCESS
-        if (!gmsOk) return PushRegistrationState.PUSH_REGISTRATION_STATE_FAILED
+        if (gmsProblem(context) != null) return PushRegistrationState.PUSH_REGISTRATION_STATE_FAILED
         val anyEnabled = notifyAttention || notifyTurnEnded || notifyScheduled
         return if (anyEnabled) PushRegistrationState.PUSH_REGISTRATION_STATE_ACTIVE else PushRegistrationState.PUSH_REGISTRATION_STATE_DISABLED
     }
@@ -134,12 +141,8 @@ object Push {
         notifyScheduled: Boolean,
         token: String? = null,
         autoRetryHint: Boolean = true,
-    ): PushSyncOutcome? {
-        val result = registration.runOnce {
-            attempt(context, remote, notifyAttention, notifyTurnEnded, notifyScheduled, token, autoRetryHint)
-        } ?: return null
-        _status.value = result.status
-        return result
+    ): PushSyncOutcome? = registration.runOnce {
+        attempt(context, remote, notifyAttention, notifyTurnEnded, notifyScheduled, token, autoRetryHint)
     }
 
     private suspend fun attempt(
@@ -156,11 +159,12 @@ object Push {
         try {
             if (!supported) {
                 return PushSyncOutcome(
-                    status = PushStatus(sessionText(UiMessages.notificationsAndroidBackgroundPushIsDisabledInThisBuild())),
                     ok = false,
                     supported = false,
                     permission = NotificationPermissionState.NOTIFICATION_PERMISSION_STATE_UNSUPPORTED,
                     pushState = PushRegistrationState.PUSH_REGISTRATION_STATE_DISABLED,
+                    errorDetail = sessionText(UiMessages.notificationsAndroidBackgroundPushIsDisabledInThisBuild()),
+                    noAction = true,
                 )
             }
             val kinds = buildList {
@@ -170,26 +174,20 @@ object Push {
                 if (notifyScheduled) add(NotifyKind.NOTIFY_KIND_SCHEDULED)
             }
             val gms = GoogleApiAvailabilityLight.getInstance().isGooglePlayServicesAvailable(context)
-            if (gms != ConnectionResult.SUCCESS) {
-                val problem = when (gms) {
-                    ConnectionResult.SERVICE_MISSING -> sessionText(UiMessages.notificationsAndroidGooglePlayServicesAreNotInstalledPushIsUnavailable())
-                    ConnectionResult.SERVICE_DISABLED -> sessionText(UiMessages.notificationsAndroidGooglePlayServicesAreDisabledPushIsUnavailable())
-                    ConnectionResult.SERVICE_VERSION_UPDATE_REQUIRED -> sessionText(UiMessages.notificationsAndroidGooglePlayServicesNeedAnUpdatePushIsUnavailable())
-                    ConnectionResult.SERVICE_UPDATING -> sessionText(UiMessages.notificationsAndroidGooglePlayServicesAreUpdatingBackgroundAlertsAreTemporarilyUnavailable())
-                    else -> sessionText(UiMessages.notificationsAndroidGooglePlayServicesAreUnavailablePushIsUnavailable())
-                }
+            val gmsErr = gmsProblem(context)
+            if (gmsErr != null) {
                 return PushSyncOutcome(
-                    status = PushStatus(problem, sessionText(UiMessages.notificationsAndroidFix())),
                     ok = false,
                     supported = true,
                     permission = permission,
                     pushState = PushRegistrationState.PUSH_REGISTRATION_STATE_FAILED,
+                    errorDetail = gmsErr,
                     retryable = gms == ConnectionResult.SERVICE_UPDATING,
+                    systemFix = true,
                 )
             }
             if (!permitted(context)) {
                 return PushSyncOutcome(
-                    status = PushStatus(sessionText(UiMessages.notificationsAndroidSystemNotificationPermissionIsDisabled()), sessionText(UiMessages.settingsEnable())),
                     ok = false,
                     supported = true,
                     permission = NotificationPermissionState.NOTIFICATION_PERMISSION_STATE_DENIED,
@@ -203,11 +201,11 @@ object Push {
             } catch (e: Exception) {
                 val failure = tokenFailure(e)
                 return PushSyncOutcome(
-                    status = failure.status,
                     ok = false,
                     supported = true,
                     permission = NotificationPermissionState.NOTIFICATION_PERMISSION_STATE_GRANTED,
                     pushState = PushRegistrationState.PUSH_REGISTRATION_STATE_FAILED,
+                    errorDetail = failure.status.problem,
                     retryable = failure.retry,
                 )
             }
@@ -218,7 +216,6 @@ object Push {
             return if (res.enabled) {
                 val anyEnabled = notifyAttention || notifyTurnEnded || notifyScheduled
                 PushSyncOutcome(
-                    status = PushStatus(),
                     ok = true,
                     supported = true,
                     permission = NotificationPermissionState.NOTIFICATION_PERMISSION_STATE_GRANTED,
@@ -226,11 +223,12 @@ object Push {
                 )
             } else {
                 PushSyncOutcome(
-                    status = PushStatus(sessionText(UiMessages.notificationsAndroidTheServerHasNotConfiguredFcmPushIsUnavailable())),
                     ok = false,
                     supported = true,
                     permission = NotificationPermissionState.NOTIFICATION_PERMISSION_STATE_GRANTED,
                     pushState = PushRegistrationState.PUSH_REGISTRATION_STATE_FAILED,
+                    errorDetail = sessionText(UiMessages.notificationsAndroidTheServerHasNotConfiguredFcmPushIsUnavailable()),
+                    noAction = true,
                 )
             }
         } catch (e: CancellationException) {
@@ -244,11 +242,11 @@ object Push {
                 else -> sessionText(UiMessages.notificationsAndroidTheServerCouldNotSaveTheNotificationSubscriptionRetry())
             }
             return PushSyncOutcome(
-                status = PushStatus(problem, sessionText(UiMessages.commonRetry())),
                 ok = false,
                 supported = true,
                 permission = permission,
                 pushState = PushRegistrationState.PUSH_REGISTRATION_STATE_FAILED,
+                errorDetail = problem,
                 retryable = retry,
             )
         }
@@ -264,13 +262,13 @@ object Push {
                 if (intent != null) context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 else remote.coreHost.reportNotificationPrefs(applyPush = true)
             } catch (e: ActivityNotFoundException) {
-                _status.value = PushStatus(sessionText(UiMessages.notificationsAndroidInstallUpdateOrEnableGooglePlayServicesInSystemSettings()), sessionText(UiMessages.commonRetry()))
                 remote.coreHost.reportPushPrefsApplied(
                     opId = 0L,
                     ok = false,
                     supported = true,
                     permission = permissionState(context, supported = true),
                     pushState = PushRegistrationState.PUSH_REGISTRATION_STATE_FAILED,
+                    errorDetail = sessionText(UiMessages.notificationsAndroidInstallUpdateOrEnableGooglePlayServicesInSystemSettings()),
                 )
             }
         } else if (!permitted(context)) {

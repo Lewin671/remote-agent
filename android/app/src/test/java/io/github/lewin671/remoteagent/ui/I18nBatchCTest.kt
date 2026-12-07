@@ -426,16 +426,10 @@ class I18nBatchCTest(private val locale: String) {
     @Test fun update() {
         @Suppress("UNCHECKED_CAST")
         val updates = Updater::class.java.getDeclaredField("_state").apply { isAccessible = true }.get(Updater) as MutableStateFlow<UpdateState>
-        updates.value = UpdateState.Available(Release("99.0.0", 999999, PEER_PROTOCOL_VERSION + 1, "example.apk", "00".repeat(32), 42L shl 20, "Original release notes remain unchanged."))
+        val sampleRel = Release("99.0.0", 999999, PEER_PROTOCOL_VERSION + 1, "example.apk", "00".repeat(32), 42L shl 20, "Original release notes remain unchanged.")
+        updates.value = UpdateState.Available(sampleRel)
         remote.coreHost.reportClientUpdateState(
-            io.github.lewin671.remoteagent.core.proto.ClientUpdateStateEvent.newBuilder()
-                .setAvailableVersion("99.0.0")
-                .addReleases(
-                    io.github.lewin671.remoteagent.core.proto.ReleaseCandidateInfo.newBuilder()
-                        .setVersion("99.0.0")
-                        .setProtocolChanged(true),
-                )
-                .build(),
+            SettingsExecutor.buildUpdateStateEvent(appFixture.app, UpdateState.Available(sampleRel), io.github.lewin671.remoteagent.update.UpdateCheck()),
         )
         remote.coreHost.openSettings()
         try {

@@ -226,7 +226,9 @@
       }
     },
     "platforms": [
-      "android"
+      "android",
+      "web",
+      "ios"
     ],
     "status": {
       "zh-CN": "source",
@@ -245,7 +247,9 @@
       }
     },
     "platforms": [
-      "android"
+      "android",
+      "web",
+      "ios"
     ],
     "status": {
       "zh-CN": "source",
@@ -311,7 +315,9 @@
     "notes": "Android Update 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
     "params": {},
     "platforms": [
-      "android"
+      "android",
+      "web",
+      "ios"
     ],
     "status": {
       "zh-CN": "source",
@@ -330,7 +336,9 @@
       }
     },
     "platforms": [
-      "android"
+      "android",
+      "web",
+      "ios"
     ],
     "status": {
       "zh-CN": "source",
@@ -400,7 +408,9 @@
       }
     },
     "platforms": [
-      "android"
+      "android",
+      "web",
+      "ios"
     ],
     "status": {
       "zh-CN": "source",
@@ -470,7 +480,9 @@
     "notes": "Android Update 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
     "params": {},
     "platforms": [
-      "android"
+      "android",
+      "web",
+      "ios"
     ],
     "status": {
       "zh-CN": "source",
@@ -634,7 +646,9 @@
     "notes": "Android Settings 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
     "params": {},
     "platforms": [
-      "android"
+      "android",
+      "web",
+      "ios"
     ],
     "status": {
       "zh-CN": "source",
@@ -959,20 +973,6 @@
     "zh-CN": "未知",
     "en": "Unknown",
     "notes": "Android Settings 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "settings.android_up_to_date",
-    "zh-CN": "已是最新版本",
-    "en": "Up to date",
-    "notes": "Android Update 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
     "params": {},
     "platforms": [
       "android"
@@ -2502,38 +2502,6 @@
     "zh-CN": "安全通知",
     "en": "Security notifications",
     "notes": "Settings 页面或对应功能的界面正文/短标签。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "settings.cannot_receive",
-    "zh-CN": "无法接收",
-    "en": "Cannot receive",
-    "notes": "Settings 页面或对应功能的状态、操作标签或错误说明。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "settings.enabled",
-    "zh-CN": "已开启",
-    "en": "Enabled",
-    "notes": "Settings 页面或对应功能的状态、操作标签或错误说明。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
     "params": {},
     "platforms": [
       "web",

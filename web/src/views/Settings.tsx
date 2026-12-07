@@ -11,6 +11,7 @@ import {
   type QuotaRowView,
   type QuotaViewModel,
 } from "../gen/remoteagent/core/v1/machine_view_pb";
+import { BannerAction } from "../gen/remoteagent/core/v1/home_view_pb";
 import {
   ClientIconKind,
   MachineAlertKind,
@@ -25,7 +26,6 @@ import {
 } from "../gen/remoteagent/core/v1/settings_view_pb";
 import {
   ExitIntentKind,
-  NotificationPermissionState,
   PushRegistrationState,
   ThemePreference,
   routeForMachineSettings,
@@ -112,6 +112,7 @@ function SyncClientEffects({ remote }: { remote: Remote }) {
     host.reportClientUpdateState({
       currentVersion: ver,
       checking: update === "checking",
+      latest: update === "latest",
       availableVersion: update === "ready" ? "next" : "",
       downloadedVersion: update === "ready" ? "next" : "",
       errorMessage: update === "failed" ? l10n.t("settings.could_not_download_retry_later") : "",
@@ -212,7 +213,6 @@ export function SettingsScreenView({
   go,
   onBack,
   serverHost,
-  updateState,
   onCheckForUpdates,
   onApplyUpdate = applyUpdate,
   onSetTheme,
@@ -226,7 +226,6 @@ export function SettingsScreenView({
   go: Go;
   onBack?: () => void;
   serverHost: string;
-  updateState?: string;
   onCheckForUpdates: () => void;
   onApplyUpdate?: () => void;
   onSetTheme: (theme: ThemePreference) => void;
@@ -246,8 +245,8 @@ export function SettingsScreenView({
   const clockSkewBanner = vm.clockSkewed ? renderText(vm.clockSkewBannerText) : "";
   const unlinkedBanner = vm.unlinked ? renderText(vm.unlinkedBannerText) : "";
 
-  const hasUpdate = vm.update?.hasUpdate || updateState === "ready";
-  const checking = vm.update?.checking || updateState === "checking";
+  const hasUpdate = !!vm.update?.hasUpdate;
+  const checking = !!vm.update?.checking;
   const currentVersion =
     vm.update?.currentVersion ||
     versionText(import.meta.env.VITE_PRODUCT_VERSION, import.meta.env.VITE_BUILD_COMMIT);
@@ -390,7 +389,7 @@ export function SettingsScreenView({
           >
             <span className="row-name">
               <b>{l10n.t("settings.version_label")}</b>
-              {(checking || updateError || updateState === "latest" || updateStatus) && (
+              {(checking || updateError || updateStatus) && (
                 <small>
                   {checking ? (
                     <>
@@ -400,8 +399,6 @@ export function SettingsScreenView({
                     </>
                   ) : updateError ? (
                     <span className="red-txt">{updateError}</span>
-                  ) : updateState === "latest" ? (
-                    l10n.t("settings.up_to_date")
                   ) : (
                     updateStatus
                   )}
@@ -433,7 +430,6 @@ export function SettingsScreenView({
 export function Settings({ remote, go, onBack }: { remote: Remote; go: Go; onBack?: () => void }) {
   const host = useCoreHost(remote);
   const vm = useSettingsView(host);
-  const update = useUpdate();
   const [checking, setChecking] = useState(false);
 
   return (
@@ -442,7 +438,6 @@ export function Settings({ remote, go, onBack }: { remote: Remote; go: Go; onBac
       go={go}
       onBack={onBack}
       serverHost={new URL(remote.account.server).host}
-      updateState={update}
       onCheckForUpdates={() => host.checkForUpdates()}
       onSetTheme={(theme) => host.setAppearancePref(theme)}
       onOpenConnCheck={() => setChecking(true)}
@@ -466,69 +461,31 @@ function PushBanners({
   onEnableAttention: () => void;
   onRetryPush: () => void;
 }) {
-  if (!notif) return null;
-  const usable =
-    notif.permission === NotificationPermissionState.GRANTED ||
-    notif.permission === NotificationPermissionState.UNSPECIFIED;
-  const busy = notif.pushState === PushRegistrationState.REGISTERING;
-  let warn = null;
-  if (notif.permission === NotificationPermissionState.NEEDS_HOME_SCREEN) {
-    warn = (
-      <div className="set-banners">
-        <Banner kind="warn" action={help ? undefined : l10n.t("settings.details")} onAction={onHelp}>
-          {help ? l10n.t("settings.iphone_push_help") : l10n.t("settings.on_iphone_add_to_home_screen_and_open_from")}
-        </Banner>
-      </div>
-    );
-  } else if (notif.permission === NotificationPermissionState.UNSUPPORTED) {
-    warn = (
-      <div className="set-banners">
-        <Banner kind="warn">{l10n.t("settings.this_browser_does_not_support_push_notifications")}</Banner>
-      </div>
-    );
-  } else if (notif.permission === NotificationPermissionState.DENIED) {
-    warn = (
-      <div className="set-banners">
-        <Banner kind="warn" action={help ? undefined : l10n.t("settings.how_to_enable")} onAction={onHelp}>
-          {help ? l10n.t("settings.notification_permission_help") : l10n.t("settings.the_browser_denied_notification_permission")}
-        </Banner>
-      </div>
-    );
-  } else if (!notif.notifyAttention && !notif.notifyTurnEnded && !notif.notifyScheduled) {
-    warn = (
-      <div className="set-banners">
-        <Banner
-          kind="warn"
-          action={l10n.t("settings.enable")}
-          onAction={busy ? undefined : onEnableAttention}
-        >
-          {l10n.t("settings.session_alerts_are_off_you_will_not_be_notified")}
-        </Banner>
-      </div>
-    );
-  } else if (usable && notif.permission === NotificationPermissionState.UNSPECIFIED) {
-    warn = (
-      <div className="set-banners">
-        <Banner
-          action={l10n.t("settings.enable_security_notifications")}
-          onAction={busy ? undefined : onRetryPush}
-        >
-          {l10n.t("settings.security_notifications")}
-        </Banner>
-      </div>
-    );
-  }
-
+  if (!notif || notif.banners.length === 0) return null;
   return (
     <>
-      {warn}
-      {notif.errorDetail && (
-        <div className="set-banners">
-          <Banner kind="err" action={t("common.retry")} onAction={busy ? undefined : onRetryPush}>
-            {l10n.t("settings.subscription_error", { reason: notif.errorDetail })}
-          </Banner>
-        </div>
-      )}
+      {notif.banners.map((b, i) => {
+        const showHelp = help && b.action === BannerAction.SHOW_HELP && !!b.helpText;
+        const body = renderText(showHelp ? b.helpText : b.text);
+        const actionLabel = showHelp ? undefined : renderText(b.actionLabel) || undefined;
+        const kind: "" | "warn" | "err" = b.errorTone ? "err" : b.warnTone ? "warn" : "";
+        const onAction = b.actionDisabled || showHelp
+          ? undefined
+          : b.action === BannerAction.SHOW_HELP
+            ? onHelp
+            : b.action === BannerAction.ENABLE_ATTENTION
+              ? onEnableAttention
+              : b.action === BannerAction.RETRY_PUSH
+                ? onRetryPush
+                : undefined;
+        return (
+          <div className="set-banners" key={i}>
+            <Banner kind={kind} action={actionLabel} onAction={onAction}>
+              {body}
+            </Banner>
+          </div>
+        );
+      })}
     </>
   );
 }
@@ -546,11 +503,8 @@ export function NotificationsScreenView({
   onEnablePushNotifications: () => void;
 }) {
   const [help, setHelp] = useState(false);
-  const usable =
-    !notif ||
-    notif.permission === NotificationPermissionState.GRANTED ||
-    notif.permission === NotificationPermissionState.UNSPECIFIED;
-  const busy = notif?.pushState === PushRegistrationState.REGISTERING;
+  const swEnabled = !!notif?.switchesEnabled;
+  const keepChecked = swEnabled || notif?.pushState === PushRegistrationState.REGISTERING;
 
   return (
     <div className="page set">
@@ -576,8 +530,8 @@ export function NotificationsScreenView({
               <small>{l10n.t("settings.notifications_when_i_need_to_act_desc")}</small>
             </span>
             <Switch
-              on={usable && !!notif?.notifyAttention}
-              disabled={!usable || busy}
+              on={keepChecked && !!notif?.notifyAttention}
+              disabled={!swEnabled}
               onChange={(v) => onSetNotificationPref({ notifyAttention: v })}
               label={l10n.t("settings.when_i_need_to_act")}
             />
@@ -588,8 +542,8 @@ export function NotificationsScreenView({
               <small>{l10n.t("settings.notifications_when_a_turn_ends_desc")}</small>
             </span>
             <Switch
-              on={usable && !!notif?.notifyTurnEnded}
-              disabled={!usable || busy}
+              on={keepChecked && !!notif?.notifyTurnEnded}
+              disabled={!swEnabled}
               onChange={(v) => onSetNotificationPref({ notifyTurnEnded: v })}
               label={l10n.t("settings.when_a_turn_ends")}
             />
@@ -600,8 +554,8 @@ export function NotificationsScreenView({
               <small>{l10n.t("settings.notifications_scheduled_results_desc")}</small>
             </span>
             <Switch
-              on={usable && !!notif?.notifyScheduled}
-              disabled={!usable || busy}
+              on={keepChecked && !!notif?.notifyScheduled}
+              disabled={!swEnabled}
               onChange={(v) => onSetNotificationPref({ notifyScheduled: v })}
               label={l10n.t("settings.scheduled_task_results")}
             />

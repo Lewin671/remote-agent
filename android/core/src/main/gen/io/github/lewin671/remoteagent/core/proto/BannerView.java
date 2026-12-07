@@ -412,6 +412,80 @@ public  final class BannerView extends
     clockIcon_ = false;
   }
 
+  public static final int HELP_TEXT_FIELD_NUMBER = 13;
+  private io.github.lewin671.remoteagent.core.proto.Text helpText_;
+  /**
+   * <code>.remoteagent.core.v1.Text help_text = 13 [json_name = "helpText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasHelpText() {
+    return ((bitField0_ & 0x00000004) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text help_text = 13 [json_name = "helpText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getHelpText() {
+    return helpText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : helpText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text help_text = 13 [json_name = "helpText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setHelpText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    helpText_ = value;
+    bitField0_ |= 0x00000004;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text help_text = 13 [json_name = "helpText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeHelpText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (helpText_ != null &&
+        helpText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      helpText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(helpText_).mergeFrom(value).buildPartial();
+    } else {
+      helpText_ = value;
+    }
+    bitField0_ |= 0x00000004;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text help_text = 13 [json_name = "helpText"];</code>
+   */
+  private void clearHelpText() {
+    helpText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000004);
+  }
+
+  public static final int ACTION_DISABLED_FIELD_NUMBER = 14;
+  private boolean actionDisabled_;
+  /**
+   * <code>bool action_disabled = 14 [json_name = "actionDisabled"];</code>
+   * @return The actionDisabled.
+   */
+  @java.lang.Override
+  public boolean getActionDisabled() {
+    return actionDisabled_;
+  }
+  /**
+   * <code>bool action_disabled = 14 [json_name = "actionDisabled"];</code>
+   * @param value The actionDisabled to set.
+   */
+  private void setActionDisabled(boolean value) {
+    
+    actionDisabled_ = value;
+  }
+  /**
+   * <code>bool action_disabled = 14 [json_name = "actionDisabled"];</code>
+   */
+  private void clearActionDisabled() {
+
+    actionDisabled_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.BannerView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -922,6 +996,81 @@ public  final class BannerView extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.Text help_text = 13 [json_name = "helpText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasHelpText() {
+      return instance.hasHelpText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text help_text = 13 [json_name = "helpText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getHelpText() {
+      return instance.getHelpText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text help_text = 13 [json_name = "helpText"];</code>
+     */
+    public Builder setHelpText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setHelpText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text help_text = 13 [json_name = "helpText"];</code>
+     */
+    public Builder setHelpText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setHelpText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text help_text = 13 [json_name = "helpText"];</code>
+     */
+    public Builder mergeHelpText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeHelpText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text help_text = 13 [json_name = "helpText"];</code>
+     */
+    public Builder clearHelpText() {  copyOnWrite();
+      instance.clearHelpText();
+      return this;
+    }
+
+    /**
+     * <code>bool action_disabled = 14 [json_name = "actionDisabled"];</code>
+     * @return The actionDisabled.
+     */
+    @java.lang.Override
+    public boolean getActionDisabled() {
+      return instance.getActionDisabled();
+    }
+    /**
+     * <code>bool action_disabled = 14 [json_name = "actionDisabled"];</code>
+     * @param value The actionDisabled to set.
+     * @return This builder for chaining.
+     */
+    public Builder setActionDisabled(boolean value) {
+      copyOnWrite();
+      instance.setActionDisabled(value);
+      return this;
+    }
+    /**
+     * <code>bool action_disabled = 14 [json_name = "actionDisabled"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearActionDisabled() {
+      copyOnWrite();
+      instance.clearActionDisabled();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.BannerView)
   }
   @java.lang.Override
@@ -951,11 +1100,13 @@ public  final class BannerView extends
             "showInEmpty_",
             "blocksLoadingSkeleton_",
             "clockIcon_",
+            "helpText_",
+            "actionDisabled_",
           };
           java.lang.String info =
-              "\u0000\f\u0000\u0001\u0001\f\f\u0000\u0000\u0000\u0001\u0208\u0002\u1009\u0000\u0003" +
-              "\u1009\u0001\u0004\u0007\u0005\u0007\u0006\u0007\u0007\f\b\u0007\t\u0007\n\u0007" +
-              "\u000b\u0007\f\u0007";
+              "\u0000\u000e\u0000\u0001\u0001\u000e\u000e\u0000\u0000\u0000\u0001\u0208\u0002\u1009" +
+              "\u0000\u0003\u1009\u0001\u0004\u0007\u0005\u0007\u0006\u0007\u0007\f\b\u0007\t\u0007" +
+              "\n\u0007\u000b\u0007\f\u0007\r\u1009\u0002\u000e\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

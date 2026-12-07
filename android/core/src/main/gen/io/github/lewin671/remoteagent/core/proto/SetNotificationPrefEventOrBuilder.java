@@ -135,4 +135,10 @@ public interface SetNotificationPrefEventOrBuilder extends
    * @return The applyPush.
    */
   boolean getApplyPush();
+
+  /**
+   * <code>bool system_fix = 11 [json_name = "systemFix"];</code>
+   * @return The systemFix.
+   */
+  boolean getSystemFix();
 }

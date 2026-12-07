@@ -1108,6 +1108,8 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 			if p.ErrorDetail != nil {
 				extra.Notifications.ErrorDetail = *p.ErrorDetail
 			}
+			extra.Notifications.SystemFix = p.SystemFix
+			extra.Notifications.NoAction = false
 		}
 		nextTriplet := screens.PushPrefTriplet{
 			Attention: extra.Notifications.NotifyAttention,
@@ -1137,6 +1139,8 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 		if p.ApplyPush {
 			extra.Notifications.PushState = corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_REGISTERING
 			extra.Notifications.ErrorDetail = ""
+			extra.Notifications.SystemFix = false
+			extra.Notifications.NoAction = false
 			pushApplyOpID = allocPushApplyOp(extra, nextTriplet)
 		} else if extra.PushPrefsHydrated && nextTriplet != prevTriplet {
 			pushApplyOpID = allocPushApplyOp(extra, nextTriplet)
@@ -1166,6 +1170,8 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 				}
 				extra.Notifications.PushState = ev.PushState
 				extra.Notifications.ErrorDetail = ""
+				extra.Notifications.SystemFix = false
+				extra.Notifications.NoAction = false
 				c.clearPushRetry(ctx, extra)
 			} else {
 				pushState := ev.PushState
@@ -1174,6 +1180,8 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 				}
 				extra.Notifications.PushState = pushState
 				extra.Notifications.ErrorDetail = ev.ErrorDetail
+				extra.Notifications.SystemFix = ev.SystemFix
+				extra.Notifications.NoAction = ev.NoAction
 				if ev.Retryable {
 					c.schedulePushRetry(ctx, extra)
 				} else {
@@ -1208,6 +1216,8 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 		if ev.Ok {
 			extra.Notifications.PushState = ev.PushState
 			extra.Notifications.ErrorDetail = ""
+			extra.Notifications.SystemFix = false
+			extra.Notifications.NoAction = false
 			c.clearPushRetry(ctx, extra)
 		} else {
 			pushState := ev.PushState
@@ -1216,6 +1226,8 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 			}
 			extra.Notifications.PushState = pushState
 			extra.Notifications.ErrorDetail = ev.ErrorDetail
+			extra.Notifications.SystemFix = ev.SystemFix
+			extra.Notifications.NoAction = ev.NoAction
 			if ev.Retryable {
 				// Preserve the user's locally persisted choice while retrying;
 				// PushPrefsCommitted stays on the last server-confirmed baseline until sync succeeds.
@@ -1256,13 +1268,18 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 		u := a.ClientUpdateState
 		extra.Update.CurrentVersion = u.CurrentVersion
 		extra.Update.ProtocolVersion = u.ProtocolVersion
-		extra.Update.Channel = u.Channel
 		extra.Update.Checking = u.Checking
 		extra.Update.AvailableVersion = u.AvailableVersion
+		extra.Update.AvailableVersionCode = u.AvailableVersionCode
+		extra.Update.AvailableProtocolVersion = u.AvailableProtocolVersion
 		extra.Update.DownloadedVersion = u.DownloadedVersion
-		extra.Update.DownloadProgressPercent = u.DownloadProgressPercent
+		extra.Update.DownloadedBytes = u.DownloadedBytes
+		extra.Update.TotalBytes = u.TotalBytes
+		extra.Update.Downloading = u.Downloading
+		extra.Update.Latest = u.Latest
+		extra.Update.DownloadError = u.DownloadError
 		extra.Update.ErrorMessage = u.ErrorMessage
-		extra.Update.Releases = append([]*corev1.ReleaseCandidateInfo(nil), u.Releases...)
+		extra.Update.CheckUpToDate = u.CheckUpToDate
 		c.m.settingsDirty.Settings = true
 
 	case *corev1.SettingsEvent_CheckForUpdates:
@@ -1595,9 +1612,9 @@ func (c *Core) onToggleMachineAgentSettled(sc sync.SettledCommand, meta cmdMeta,
 }
 
 const (
-	directTryingPrefix, directCooldownPrefix, directPollPrefix = "direct:t:", "direct:c:", "direct:p:"
-	machineStaleTickPrefix                                     = "ms:stale:"
-	machineStaleTickMs                                   int64 = 1_000
+	directTryingPrefix, directCooldownPrefix, directPollPrefix       = "direct:t:", "direct:c:", "direct:p:"
+	machineStaleTickPrefix                                           = "ms:stale:"
+	machineStaleTickMs                                         int64 = 1_000
 )
 
 func (c *Core) wantsStaleTick(machineID string, feed *screens.MachinePollFeed) bool {

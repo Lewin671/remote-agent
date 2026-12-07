@@ -285,6 +285,9 @@ enum BannerAction {
   BANNER_ACTION_RETRY_LOAD = 2;
   BANNER_ACTION_RETRY_SAVE = 3;
   BANNER_ACTION_DISMISS = 4;
+  BANNER_ACTION_SHOW_HELP = 5;
+  BANNER_ACTION_ENABLE_ATTENTION = 6;
+  BANNER_ACTION_RETRY_PUSH = 7;
 }
 
 message BannerView {
@@ -300,6 +303,8 @@ message BannerView {
   bool show_in_empty = 10;
   bool blocks_loading_skeleton = 11;
   bool clock_icon = 12;
+  Text help_text = 13;
+  bool action_disabled = 14;
 }
 
 message HomeViewModel {

@@ -7,6 +7,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { create } from "@bufbuild/protobuf";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApprovalMode, Agent } from "../gen/remoteagent/v1/event_pb";
+import { BannerAction, BannerViewSchema } from "../gen/remoteagent/core/v1/home_view_pb";
 import {
   MachineStatusDot,
   QuotaCliSectionSchema,
@@ -45,10 +46,7 @@ import {
   NotificationsScreenView,
   SettingsScreenView,
 } from "./Settings";
-import {
-  NotificationPermissionState,
-  PushRegistrationState,
-} from "../core/host";
+import { PushRegistrationState } from "../core/host";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -270,12 +268,25 @@ describe("Notifications secondary page (settings/notifications)", () => {
     const onSetPref = vi.fn();
     const onEnablePush = vi.fn();
     const notif = create(NotificationsViewSchema, {
-      permission: NotificationPermissionState.UNSPECIFIED,
       pushState: PushRegistrationState.UNSPECIFIED,
       notifyAttention: false,
       notifyTurnEnded: false,
       notifyScheduled: false,
-      errorDetail: "network error",
+      switchesEnabled: true,
+      banners: [
+        create(BannerViewSchema, {
+          warnTone: true,
+          text: create(TextSchema, { key: "settings.session_alerts_are_off_you_will_not_be_notified" }),
+          actionLabel: create(TextSchema, { key: "settings.enable" }),
+          action: BannerAction.ENABLE_ATTENTION,
+        }),
+        create(BannerViewSchema, {
+          errorTone: true,
+          text: lit(message("settings.subscription_error", { reason: "network error" })),
+          actionLabel: create(TextSchema, { key: "common.retry" }),
+          action: BannerAction.RETRY_PUSH,
+        }),
+      ],
     });
 
     await mountAsync(
@@ -299,27 +310,6 @@ describe("Notifications secondary page (settings/notifications)", () => {
     expect(onSetPref).toHaveBeenCalledWith({ notifyAttention: true });
     await act(async () => switches[2].click());
     expect(onSetPref).toHaveBeenCalledWith({ notifyScheduled: true });
-  });
-
-  it("does not show alerts-off warning when only scheduled notifications are enabled", async () => {
-    const notif = create(NotificationsViewSchema, {
-      permission: NotificationPermissionState.GRANTED,
-      pushState: PushRegistrationState.ACTIVE,
-      notifyAttention: false,
-      notifyTurnEnded: false,
-      notifyScheduled: true,
-    });
-
-    await mountAsync(
-      <NotificationsScreenView
-        notif={notif}
-        onBack={() => undefined}
-        onSetNotificationPref={() => undefined}
-        onEnablePushNotifications={() => undefined}
-      />,
-    );
-
-    expect(host.textContent).not.toContain(message("settings.session_alerts_are_off_you_will_not_be_notified"));
   });
 });
 

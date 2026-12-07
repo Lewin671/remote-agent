@@ -32,8 +32,6 @@ import io.github.lewin671.remoteagent.core.proto.ExitIntentKind
 import io.github.lewin671.remoteagent.core.proto.MachineStatusDot
 import io.github.lewin671.remoteagent.core.proto.SettingsViewModel
 import io.github.lewin671.remoteagent.core.proto.ThemePreference
-import io.github.lewin671.remoteagent.push.Push
-import io.github.lewin671.remoteagent.push.PushStatus
 import io.github.lewin671.remoteagent.update.Updater
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -53,7 +51,6 @@ fun SettingsScreen() {
     val initialVm = remember(remote) { remote.coreHost.snapshotSettingsView() }
     val rawVm by remote.settingsView.collectAsState()
     val vm = if (rawVm != SettingsViewModel.getDefaultInstance()) rawVm else initialVm
-    val push by Push.status.collectAsState()
     var checking by remember { mutableStateOf(false) }
     var updating by remember { mutableStateOf(false) }
     var localCacheBytes by remember { mutableStateOf<Long?>(null) }
@@ -76,7 +73,6 @@ fun SettingsScreen() {
     SettingsScreenContent(
         vm = vm,
         connView = connView,
-        push = push,
         serverDisplay = remote.account.server.removePrefix("https://").removePrefix("http://"),
         localCacheText = localCacheBytes?.let { imageBytes(it, copy) }.orEmpty(),
         versionFallback = version,
@@ -104,7 +100,6 @@ fun SettingsScreen() {
 internal fun SettingsScreenContent(
     vm: SettingsViewModel,
     connView: ConnectionViewModel = ConnectionViewModel.getDefaultInstance(),
-    push: PushStatus = PushStatus(),
     serverDisplay: String = "",
     localCacheText: String = "",
     versionFallback: String = "",
@@ -167,13 +162,8 @@ internal fun SettingsScreenContent(
             // Group 2: 本机
             SectionLabel(copy(UiMessages.settingsSectionThisDevice()))
             val n = vm.notifications
-            val pushUnreachable = push.problem.isNotEmpty()
-            val notifSummary = if (pushUnreachable) {
-                copy(UiMessages.settingsNotificationsSummaryUnreachable())
-            } else {
-                uiText(n.summaryText)
-            }
-            val notifWarn = pushUnreachable || n.summaryWarn
+            val notifSummary = uiText(n.summaryText)
+            val notifWarn = n.summaryWarn
             val appearanceOpts = listOf(
                 ThemePreference.THEME_PREFERENCE_AUTO to copy(UiMessages.modesAuto()),
                 ThemePreference.THEME_PREFERENCE_LIGHT to copy(UiMessages.settingsLight()),

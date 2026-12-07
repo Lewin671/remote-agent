@@ -52,6 +52,8 @@ import io.github.lewin671.remoteagent.core.proto.ModelChoiceView
 import io.github.lewin671.remoteagent.core.proto.NewSessionNoticeView
 import io.github.lewin671.remoteagent.core.proto.NoticeActionKind
 import io.github.lewin671.remoteagent.core.proto.NoticeSeverity
+import io.github.lewin671.remoteagent.core.proto.BannerAction
+import io.github.lewin671.remoteagent.core.proto.BannerView
 import io.github.lewin671.remoteagent.core.proto.NotificationsView
 import io.github.lewin671.remoteagent.core.proto.ProjectListingView
 import io.github.lewin671.remoteagent.core.proto.ProjectRowView
@@ -64,7 +66,6 @@ import io.github.lewin671.remoteagent.core.proto.TimeoutChoiceView
 import io.github.lewin671.remoteagent.data.ThemeMode
 import io.github.lewin671.remoteagent.proto.Agent
 import io.github.lewin671.remoteagent.proto.ApprovalMode
-import io.github.lewin671.remoteagent.push.PushStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -129,8 +130,8 @@ class SettingsRedesignTest {
             .setNotifications(
                 NotificationsView.newBuilder()
                     .setNotifyAttention(true)
-                    .setSummaryText(lit("开启"))
-                    .setSummaryWarn(false),
+                    .setSummaryText(lit("收不到推送"))
+                    .setSummaryWarn(true),
             )
             .setClientsSummaryText(lit("2 台 · 1 台待完成"))
             .setClientsSummaryWarn(true)
@@ -144,7 +145,6 @@ class SettingsRedesignTest {
                 CompositionLocalProvider(LocalChartFrozen provides true) {
                     SettingsScreenContent(
                         vm = vm,
-                        push = PushStatus(problem = "系统通知权限已关闭", action = "去开启"),
                         serverDisplay = "example.com",
                         localCacheText = "8.4 MiB",
                     )
@@ -323,6 +323,12 @@ class SettingsRedesignTest {
             .setNotifyTurnEnded(false)
             .setNotifyScheduled(true)
             .setShowContent(false)
+            .addBanners(
+                BannerView.newBuilder()
+                    .setText(lit("系统通知权限已关闭"))
+                    .setActionLabel(lit("去开启"))
+                    .setAction(BannerAction.BANNER_ACTION_RETRY_PUSH),
+            )
             .build()
         val nav = Nav({}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {})
         ui.setContent {
@@ -330,7 +336,6 @@ class SettingsRedesignTest {
                 CompositionLocalProvider(LocalNav provides nav) {
                     NotificationsScreenContent(
                         notifications = prefs,
-                        push = PushStatus(problem = "系统通知权限已关闭", action = "去开启"),
                         onNotifyAttention = { attention = it },
                         onNotifyTurnEnded = { turnEnded = it },
                         onNotifyScheduled = { scheduled = it },

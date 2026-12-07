@@ -384,7 +384,7 @@ func TestSettingsRedesignProjections(t *testing.T) {
 		{"push_failed", NotificationPrefs{Supported: true, NotifyAttention: true, PushState: corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_FAILED}, text.KeySettingsNotificationsSummaryUnreachable, true},
 	}
 	for _, tc := range notifCases {
-		nv := buildNotificationsView(tc.prefs)
+		nv := buildNotificationsView(tc.prefs, false)
 		if nv.GetSummaryText().GetKey() != tc.wantKey || nv.SummaryWarn != tc.wantWarn {
 			t.Fatalf("notif %s: got (%q, %v), want (%q, %v)", tc.name, nv.GetSummaryText().GetKey(), nv.SummaryWarn, tc.wantKey, tc.wantWarn)
 		}
@@ -1314,16 +1314,16 @@ func TestDeviceRemovalGatingAndConfirmTexts(t *testing.T) {
 
 	t.Run("machine_management", func(t *testing.T) {
 		cases := []struct {
-			name        string
-			isMgr       bool
-			appOnline   bool
-			machOnline  bool
-			archived    bool
-			inDir       bool
-			wantRemove  bool
-			wantRejoin  bool
-			wantDelete  bool
-			wantExpKey  string
+			name       string
+			isMgr      bool
+			appOnline  bool
+			machOnline bool
+			archived   bool
+			inDir      bool
+			wantRemove bool
+			wantRejoin bool
+			wantDelete bool
+			wantExpKey string
 		}{
 			{"member_online_app_online", true, true, true, false, true, true, false, false, ""},
 			{"member_offline_app_online", true, true, false, false, true, true, false, false, ""},
@@ -1637,23 +1637,23 @@ func TestDeviceActionOwnershipAndGlobalBusy(t *testing.T) {
 	}
 
 	cases := []struct {
-		name              string
-		act               *DeviceActionState
-		queryID           string
-		machine           bool
-		wantBusy          bool
-		wantErrLit        string
-		wantSucceededSeq  uint64
-		wantSucceededKey  string
-		wantGlobalBusy    bool
-		wantGlobalErrLit  string
+		name             string
+		act              *DeviceActionState
+		queryID          string
+		machine          bool
+		wantBusy         bool
+		wantErrLit       string
+		wantSucceededSeq uint64
+		wantSucceededKey string
+		wantGlobalBusy   bool
+		wantGlobalErrLit string
 	}{
 		{
-			name:             "busy_on_other_device_disables_this_client",
-			act:              &DeviceActionState{Kind: DeviceActionKindRemoveDevice, DeviceID: "c2", Status: DeviceActionStatusBusy, Seq: 1},
-			queryID:          "c1",
-			wantBusy:         true,
-			wantGlobalBusy:   true,
+			name:           "busy_on_other_device_disables_this_client",
+			act:            &DeviceActionState{Kind: DeviceActionKindRemoveDevice, DeviceID: "c2", Status: DeviceActionStatusBusy, Seq: 1},
+			queryID:        "c1",
+			wantBusy:       true,
+			wantGlobalBusy: true,
 		},
 		{
 			name:             "failed_on_other_device_does_not_leak_error_to_this_client",
@@ -1951,4 +1951,267 @@ func TestMachineSettingsCliSwitchesCanToggleAndLeaseExpired(t *testing.T) {
 			})
 		}
 	})
+}
+
+func TestBuildNotificationsViewBanners(t *testing.T) {
+	webCases := []struct {
+		name            string
+		prefs           NotificationPrefs
+		wantBanners     int
+		wantFirstWarn   bool
+		wantFirstKey    string
+		wantFirstHelp   string
+		wantFirstAction corev1.BannerAction
+		wantSwitches    bool
+	}{
+		{
+			name:            "web_needs_home_screen",
+			prefs:           NotificationPrefs{Supported: true, Permission: corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_NEEDS_HOME_SCREEN},
+			wantBanners:     1,
+			wantFirstWarn:   true,
+			wantFirstKey:    text.KeySettingsOnIphoneAddToHomeScreenAndOpenFrom,
+			wantFirstHelp:   text.KeySettingsIphonePushHelp,
+			wantFirstAction: corev1.BannerAction_BANNER_ACTION_SHOW_HELP,
+			wantSwitches:    false,
+		},
+		{
+			name:            "web_unsupported",
+			prefs:           NotificationPrefs{Supported: false, Permission: corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_UNSUPPORTED},
+			wantBanners:     1,
+			wantFirstWarn:   true,
+			wantFirstKey:    text.KeySettingsThisBrowserDoesNotSupportPushNotifications,
+			wantFirstAction: corev1.BannerAction_BANNER_ACTION_UNSPECIFIED,
+			wantSwitches:    false,
+		},
+		{
+			name:            "web_denied",
+			prefs:           NotificationPrefs{Supported: true, Permission: corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_DENIED},
+			wantBanners:     1,
+			wantFirstWarn:   true,
+			wantFirstKey:    text.KeySettingsTheBrowserDeniedNotificationPermission,
+			wantFirstHelp:   text.KeySettingsNotificationPermissionHelp,
+			wantFirstAction: corev1.BannerAction_BANNER_ACTION_SHOW_HELP,
+			wantSwitches:    false,
+		},
+		{
+			name:            "web_all_alerts_off_plus_error",
+			prefs:           NotificationPrefs{Supported: true, Permission: corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_UNSPECIFIED, ErrorDetail: "net err"},
+			wantBanners:     2,
+			wantFirstWarn:   true,
+			wantFirstKey:    text.KeySettingsSessionAlertsAreOffYouWillNotBeNotified,
+			wantFirstAction: corev1.BannerAction_BANNER_ACTION_ENABLE_ATTENTION,
+			wantSwitches:    true,
+		},
+		{
+			name:            "web_only_scheduled_on_prompts_security_not_alerts_off",
+			prefs:           NotificationPrefs{Supported: true, Permission: corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_UNSPECIFIED, NotifyScheduled: true},
+			wantBanners:     1,
+			wantFirstWarn:   false,
+			wantFirstKey:    text.KeySettingsSecurityNotifications,
+			wantFirstAction: corev1.BannerAction_BANNER_ACTION_RETRY_PUSH,
+			wantSwitches:    true,
+		},
+		{
+			name:         "web_granted_and_scheduled_only_no_banner",
+			prefs:        NotificationPrefs{Supported: true, Permission: corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_GRANTED, PushState: corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_ACTIVE, NotifyScheduled: true},
+			wantBanners:  0,
+			wantSwitches: true,
+		},
+	}
+
+	for _, tc := range webCases {
+		t.Run(tc.name, func(t *testing.T) {
+			st := NewState(nil)
+			st.PlatformAgentFn = func() string { return "Chrome/131" }
+			extra := NewSettingsExtra()
+			extra.Notifications = tc.prefs
+			got := BuildSettings(st, nil, extra).GetNotifications()
+			if len(got.GetBanners()) != tc.wantBanners {
+				t.Fatalf("len(Banners)=%d, want %d (%+v)", len(got.GetBanners()), tc.wantBanners, got.GetBanners())
+			}
+			if got.GetSwitchesEnabled() != tc.wantSwitches {
+				t.Fatalf("SwitchesEnabled=%v, want %v", got.GetSwitchesEnabled(), tc.wantSwitches)
+			}
+			if tc.wantBanners > 0 {
+				b := got.GetBanners()[0]
+				if b.GetWarnTone() != tc.wantFirstWarn || b.GetText().GetKey() != tc.wantFirstKey || b.GetHelpText().GetKey() != tc.wantFirstHelp || b.GetAction() != tc.wantFirstAction {
+					t.Fatalf("banner[0]=(warn=%v text=%q help=%q action=%v), want (%v %q %q %v)",
+						b.GetWarnTone(), b.GetText().GetKey(), b.GetHelpText().GetKey(), b.GetAction(),
+						tc.wantFirstWarn, tc.wantFirstKey, tc.wantFirstHelp, tc.wantFirstAction)
+				}
+			}
+		})
+	}
+
+	t.Run("android_native_push_banners_and_summary", func(t *testing.T) {
+		nativeCases := []struct {
+			name            string
+			prefs           NotificationPrefs
+			wantBanners     int
+			wantSummaryKey  string
+			wantSummaryWarn bool
+			wantAction      corev1.BannerAction
+			wantActionKey   string
+		}{
+			{
+				name:            "gms_system_fix",
+				prefs:           NotificationPrefs{Supported: true, Permission: corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_GRANTED, PushState: corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_FAILED, ErrorDetail: "GMS missing", SystemFix: true, NotifyAttention: true},
+				wantBanners:     1,
+				wantSummaryKey:  text.KeySettingsNotificationsSummaryUnreachable,
+				wantSummaryWarn: true,
+				wantAction:      corev1.BannerAction_BANNER_ACTION_RETRY_PUSH,
+				wantActionKey:   text.KeyNotificationsAndroidFix,
+			},
+			{
+				name:            "permission_denied",
+				prefs:           NotificationPrefs{Supported: true, Permission: corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_DENIED, PushState: corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_DISABLED, NotifyAttention: true},
+				wantBanners:     1,
+				wantSummaryKey:  text.KeySettingsNotificationsSummaryUnreachable,
+				wantSummaryWarn: true,
+				wantAction:      corev1.BannerAction_BANNER_ACTION_RETRY_PUSH,
+				wantActionKey:   text.KeySettingsEnable,
+			},
+			{
+				name:            "server_fcm_unconfigured_no_action",
+				prefs:           NotificationPrefs{Supported: true, Permission: corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_GRANTED, PushState: corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_FAILED, ErrorDetail: "no fcm", NoAction: true, NotifyAttention: true},
+				wantBanners:     1,
+				wantSummaryKey:  text.KeySettingsNotificationsSummaryUnreachable,
+				wantSummaryWarn: true,
+				wantAction:      corev1.BannerAction_BANNER_ACTION_UNSPECIFIED,
+			},
+			{
+				name:            "disabled_in_build_no_action",
+				prefs:           NotificationPrefs{Supported: false, Permission: corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_UNSUPPORTED, PushState: corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_DISABLED, NotifyAttention: true},
+				wantBanners:     1,
+				wantSummaryKey:  text.KeySettingsNotificationsSummaryOff,
+				wantSummaryWarn: false,
+				wantAction:      corev1.BannerAction_BANNER_ACTION_UNSPECIFIED,
+			},
+		}
+		for _, tc := range nativeCases {
+			t.Run(tc.name, func(t *testing.T) {
+				st := NewState(nil)
+				st.PlatformAgentFn = func() string { return "android" }
+				extra := NewSettingsExtra()
+				extra.Notifications = tc.prefs
+				got := BuildSettings(st, nil, extra).GetNotifications()
+				if got.GetSummaryText().GetKey() != tc.wantSummaryKey || got.GetSummaryWarn() != tc.wantSummaryWarn {
+					t.Fatalf("summary=(%q, warn=%v), want (%q, %v)", got.GetSummaryText().GetKey(), got.GetSummaryWarn(), tc.wantSummaryKey, tc.wantSummaryWarn)
+				}
+				if len(got.GetBanners()) != tc.wantBanners {
+					t.Fatalf("len(Banners)=%d, want %d", len(got.GetBanners()), tc.wantBanners)
+				}
+				b := got.GetBanners()[0]
+				if b.GetAction() != tc.wantAction || b.GetActionLabel().GetKey() != tc.wantActionKey {
+					t.Fatalf("action=(%v, %q), want (%v, %q)", b.GetAction(), b.GetActionLabel().GetKey(), tc.wantAction, tc.wantActionKey)
+				}
+			})
+		}
+	})
+}
+
+func TestBuildClientUpdateView(t *testing.T) {
+	cases := []struct {
+		name               string
+		nativeApp          bool
+		state              UpdateState
+		wantHasUpdate      bool
+		wantProtoChanged   bool
+		wantPrimaryKey     string
+		wantPrimaryArg1    string
+		wantPrimaryArg2    string
+		wantErrorKey       string
+		wantErrorPlain     string
+		wantCheckUpToDate  bool
+		wantDownloadErrKey string
+		wantStatusKey      string
+	}{
+		{
+			name:             "available_same_protocol",
+			nativeApp:        true,
+			state:            UpdateState{CurrentVersion: "0.28.0", ProtocolVersion: 18, AvailableVersion: "0.29.0", AvailableVersionCode: 82, AvailableProtocolVersion: 18, TotalBytes: 5_976_883},
+			wantHasUpdate:    true,
+			wantProtoChanged: false,
+			wantPrimaryKey:   text.KeySettingsAndroidDownloadAndInstallValue1,
+			wantPrimaryArg1:  "5.7 MiB",
+		},
+		{
+			name:             "downloading_computes_mib_and_proto_mismatch",
+			nativeApp:        true,
+			state:            UpdateState{CurrentVersion: "0.28.0", ProtocolVersion: 18, Downloading: true, AvailableVersion: "0.29.0", AvailableProtocolVersion: 19, DownloadedBytes: 2_097_152, TotalBytes: 5_976_883},
+			wantHasUpdate:    true,
+			wantProtoChanged: true,
+			wantPrimaryKey:   text.KeySettingsAndroidDownloadingValue1Value2,
+			wantPrimaryArg1:  "2.0 MiB",
+			wantPrimaryArg2:  "5.7 MiB",
+		},
+		{
+			name:              "ready_with_up_to_date_check",
+			nativeApp:         true,
+			state:             UpdateState{CurrentVersion: "0.28.0", ProtocolVersion: 18, AvailableVersion: "0.29.0", DownloadedVersion: "0.29.0", CheckUpToDate: true},
+			wantHasUpdate:     true,
+			wantPrimaryKey:    text.KeySettingsAndroidInstall,
+			wantCheckUpToDate: true,
+		},
+		{
+			name:               "download_failed_with_check_error",
+			nativeApp:          true,
+			state:              UpdateState{CurrentVersion: "0.28.0", ProtocolVersion: 18, AvailableVersion: "0.29.0", DownloadError: "404", ErrorMessage: "timeout", CheckUpToDate: true},
+			wantHasUpdate:      true,
+			wantPrimaryKey:     text.KeySettingsAndroidDownloadAgain,
+			wantErrorKey:       text.KeySettingsAndroidCouldNotCheckForUpdatesValue1,
+			wantDownloadErrKey: text.KeySettingsAndroidCouldNotDownloadValue1,
+		},
+		{
+			name:          "latest_no_release",
+			nativeApp:     true,
+			state:         UpdateState{CurrentVersion: "0.29.0", ProtocolVersion: 18, Latest: true},
+			wantStatusKey: text.KeySettingsUpToDate,
+		},
+		{
+			name:           "web_error_uses_plain_error_text",
+			nativeApp:      false,
+			state:          UpdateState{CurrentVersion: "0.29.0", ErrorMessage: "failed"},
+			wantErrorPlain: "failed",
+		},
+		{
+			name:           "checking_while_available",
+			nativeApp:      true,
+			state:          UpdateState{CurrentVersion: "0.28.0", ProtocolVersion: 18, AvailableVersion: "0.29.0", TotalBytes: 5_976_883, Checking: true},
+			wantHasUpdate:  true,
+			wantPrimaryKey: text.KeySettingsAndroidDownloadAndInstallValue1,
+			wantStatusKey:  text.KeySettingsChecking,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := buildClientUpdateView(tc.state, 18, tc.nativeApp)
+			if got.HasUpdate != tc.wantHasUpdate || got.ProtocolChanged != tc.wantProtoChanged {
+				t.Fatalf("update=(has=%v protoChanged=%v), want (%v %v)",
+					got.HasUpdate, got.ProtocolChanged,
+					tc.wantHasUpdate, tc.wantProtoChanged)
+			}
+			if got.GetPrimaryActionLabel().GetKey() != tc.wantPrimaryKey {
+				t.Fatalf("primary=%q, want %q", got.GetPrimaryActionLabel().GetKey(), tc.wantPrimaryKey)
+			}
+			if tc.wantPrimaryArg1 != "" && got.GetPrimaryActionLabel().GetArgs()[0].GetStrValue() != tc.wantPrimaryArg1 {
+				t.Fatalf("primary arg1=%q, want %q", got.GetPrimaryActionLabel().GetArgs()[0].GetStrValue(), tc.wantPrimaryArg1)
+			}
+			if tc.wantPrimaryArg2 != "" && got.GetPrimaryActionLabel().GetArgs()[1].GetStrValue() != tc.wantPrimaryArg2 {
+				t.Fatalf("primary arg2=%q, want %q", got.GetPrimaryActionLabel().GetArgs()[1].GetStrValue(), tc.wantPrimaryArg2)
+			}
+			if got.GetErrorText().GetKey() != tc.wantErrorKey || got.GetErrorText().GetLiteral() != tc.wantErrorPlain || got.CheckUpToDate != tc.wantCheckUpToDate {
+				t.Fatalf("error=(%q %q upToDate=%v), want (%q %q %v)",
+					got.GetErrorText().GetKey(), got.GetErrorText().GetLiteral(), got.CheckUpToDate,
+					tc.wantErrorKey, tc.wantErrorPlain, tc.wantCheckUpToDate)
+			}
+			if got.GetDownloadErrorText().GetKey() != tc.wantDownloadErrKey {
+				t.Fatalf("downloadError=%q, want %q", got.GetDownloadErrorText().GetKey(), tc.wantDownloadErrKey)
+			}
+			if tc.wantStatusKey != "" && got.GetStatusText().GetKey() != tc.wantStatusKey {
+				t.Fatalf("status=%q, want %q", got.GetStatusText().GetKey(), tc.wantStatusKey)
+			}
+		})
+	}
 }

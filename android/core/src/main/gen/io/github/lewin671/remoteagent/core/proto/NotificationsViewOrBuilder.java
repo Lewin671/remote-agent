@@ -11,23 +11,6 @@ public interface NotificationsViewOrBuilder extends
     com.google.protobuf.MessageLiteOrBuilder {
 
   /**
-   * <code>bool supported = 1 [json_name = "supported"];</code>
-   * @return The supported.
-   */
-  boolean getSupported();
-
-  /**
-   * <code>.remoteagent.core.v1.NotificationPermissionState permission = 2 [json_name = "permission"];</code>
-   * @return The enum numeric value on the wire for permission.
-   */
-  int getPermissionValue();
-  /**
-   * <code>.remoteagent.core.v1.NotificationPermissionState permission = 2 [json_name = "permission"];</code>
-   * @return The permission.
-   */
-  io.github.lewin671.remoteagent.core.proto.NotificationPermissionState getPermission();
-
-  /**
    * <code>.remoteagent.core.v1.PushRegistrationState push_state = 3 [json_name = "pushState"];</code>
    * @return The enum numeric value on the wire for pushState.
    */
@@ -63,40 +46,6 @@ public interface NotificationsViewOrBuilder extends
   boolean getShowContent();
 
   /**
-   * <code>.remoteagent.core.v1.Text status_text = 8 [json_name = "statusText"];</code>
-   * @return Whether the statusText field is set.
-   */
-  boolean hasStatusText();
-  /**
-   * <code>.remoteagent.core.v1.Text status_text = 8 [json_name = "statusText"];</code>
-   * @return The statusText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getStatusText();
-
-  /**
-   * <code>.remoteagent.core.v1.Text hint_text = 9 [json_name = "hintText"];</code>
-   * @return Whether the hintText field is set.
-   */
-  boolean hasHintText();
-  /**
-   * <code>.remoteagent.core.v1.Text hint_text = 9 [json_name = "hintText"];</code>
-   * @return The hintText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getHintText();
-
-  /**
-   * <code>string error_detail = 10 [json_name = "errorDetail"];</code>
-   * @return The errorDetail.
-   */
-  java.lang.String getErrorDetail();
-  /**
-   * <code>string error_detail = 10 [json_name = "errorDetail"];</code>
-   * @return The bytes for errorDetail.
-   */
-  com.google.protobuf.ByteString
-      getErrorDetailBytes();
-
-  /**
    * <code>.remoteagent.core.v1.Text summary_text = 11 [json_name = "summaryText"];</code>
    * @return Whether the summaryText field is set.
    */
@@ -112,4 +61,24 @@ public interface NotificationsViewOrBuilder extends
    * @return The summaryWarn.
    */
   boolean getSummaryWarn();
+
+  /**
+   * <code>repeated .remoteagent.core.v1.BannerView banners = 13 [json_name = "banners"];</code>
+   */
+  java.util.List<io.github.lewin671.remoteagent.core.proto.BannerView> 
+      getBannersList();
+  /**
+   * <code>repeated .remoteagent.core.v1.BannerView banners = 13 [json_name = "banners"];</code>
+   */
+  io.github.lewin671.remoteagent.core.proto.BannerView getBanners(int index);
+  /**
+   * <code>repeated .remoteagent.core.v1.BannerView banners = 13 [json_name = "banners"];</code>
+   */
+  int getBannersCount();
+
+  /**
+   * <code>bool switches_enabled = 14 [json_name = "switchesEnabled"];</code>
+   * @return The switchesEnabled.
+   */
+  boolean getSwitchesEnabled();
 }

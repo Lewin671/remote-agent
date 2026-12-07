@@ -1830,19 +1830,16 @@ func (x *SecuritySummaryView) GetLeaseRenewalAdvice() *Text {
 }
 
 type NotificationsView struct {
-	state           protoimpl.MessageState      `protogen:"open.v1"`
-	Supported       bool                        `protobuf:"varint,1,opt,name=supported,proto3" json:"supported,omitempty"`
-	Permission      NotificationPermissionState `protobuf:"varint,2,opt,name=permission,proto3,enum=remoteagent.core.v1.NotificationPermissionState" json:"permission,omitempty"`
-	PushState       PushRegistrationState       `protobuf:"varint,3,opt,name=push_state,json=pushState,proto3,enum=remoteagent.core.v1.PushRegistrationState" json:"push_state,omitempty"`
-	NotifyAttention bool                        `protobuf:"varint,4,opt,name=notify_attention,json=notifyAttention,proto3" json:"notify_attention,omitempty"`
-	NotifyTurnEnded bool                        `protobuf:"varint,5,opt,name=notify_turn_ended,json=notifyTurnEnded,proto3" json:"notify_turn_ended,omitempty"`
-	NotifyScheduled bool                        `protobuf:"varint,6,opt,name=notify_scheduled,json=notifyScheduled,proto3" json:"notify_scheduled,omitempty"`
-	ShowContent     bool                        `protobuf:"varint,7,opt,name=show_content,json=showContent,proto3" json:"show_content,omitempty"`
-	StatusText      *Text                       `protobuf:"bytes,8,opt,name=status_text,json=statusText,proto3" json:"status_text,omitempty"`
-	HintText        *Text                       `protobuf:"bytes,9,opt,name=hint_text,json=hintText,proto3" json:"hint_text,omitempty"`
-	ErrorDetail     string                      `protobuf:"bytes,10,opt,name=error_detail,json=errorDetail,proto3" json:"error_detail,omitempty"`
-	SummaryText     *Text                       `protobuf:"bytes,11,opt,name=summary_text,json=summaryText,proto3" json:"summary_text,omitempty"`
-	SummaryWarn     bool                        `protobuf:"varint,12,opt,name=summary_warn,json=summaryWarn,proto3" json:"summary_warn,omitempty"`
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	PushState       PushRegistrationState  `protobuf:"varint,3,opt,name=push_state,json=pushState,proto3,enum=remoteagent.core.v1.PushRegistrationState" json:"push_state,omitempty"`
+	NotifyAttention bool                   `protobuf:"varint,4,opt,name=notify_attention,json=notifyAttention,proto3" json:"notify_attention,omitempty"`
+	NotifyTurnEnded bool                   `protobuf:"varint,5,opt,name=notify_turn_ended,json=notifyTurnEnded,proto3" json:"notify_turn_ended,omitempty"`
+	NotifyScheduled bool                   `protobuf:"varint,6,opt,name=notify_scheduled,json=notifyScheduled,proto3" json:"notify_scheduled,omitempty"`
+	ShowContent     bool                   `protobuf:"varint,7,opt,name=show_content,json=showContent,proto3" json:"show_content,omitempty"`
+	SummaryText     *Text                  `protobuf:"bytes,11,opt,name=summary_text,json=summaryText,proto3" json:"summary_text,omitempty"`
+	SummaryWarn     bool                   `protobuf:"varint,12,opt,name=summary_warn,json=summaryWarn,proto3" json:"summary_warn,omitempty"`
+	Banners         []*BannerView          `protobuf:"bytes,13,rep,name=banners,proto3" json:"banners,omitempty"`
+	SwitchesEnabled bool                   `protobuf:"varint,14,opt,name=switches_enabled,json=switchesEnabled,proto3" json:"switches_enabled,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -1875,20 +1872,6 @@ func (x *NotificationsView) ProtoReflect() protoreflect.Message {
 // Deprecated: Use NotificationsView.ProtoReflect.Descriptor instead.
 func (*NotificationsView) Descriptor() ([]byte, []int) {
 	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{10}
-}
-
-func (x *NotificationsView) GetSupported() bool {
-	if x != nil {
-		return x.Supported
-	}
-	return false
-}
-
-func (x *NotificationsView) GetPermission() NotificationPermissionState {
-	if x != nil {
-		return x.Permission
-	}
-	return NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_UNSPECIFIED
 }
 
 func (x *NotificationsView) GetPushState() PushRegistrationState {
@@ -1926,27 +1909,6 @@ func (x *NotificationsView) GetShowContent() bool {
 	return false
 }
 
-func (x *NotificationsView) GetStatusText() *Text {
-	if x != nil {
-		return x.StatusText
-	}
-	return nil
-}
-
-func (x *NotificationsView) GetHintText() *Text {
-	if x != nil {
-		return x.HintText
-	}
-	return nil
-}
-
-func (x *NotificationsView) GetErrorDetail() string {
-	if x != nil {
-		return x.ErrorDetail
-	}
-	return ""
-}
-
 func (x *NotificationsView) GetSummaryText() *Text {
 	if x != nil {
 		return x.SummaryText
@@ -1957,6 +1919,20 @@ func (x *NotificationsView) GetSummaryText() *Text {
 func (x *NotificationsView) GetSummaryWarn() bool {
 	if x != nil {
 		return x.SummaryWarn
+	}
+	return false
+}
+
+func (x *NotificationsView) GetBanners() []*BannerView {
+	if x != nil {
+		return x.Banners
+	}
+	return nil
+}
+
+func (x *NotificationsView) GetSwitchesEnabled() bool {
+	if x != nil {
+		return x.SwitchesEnabled
 	}
 	return false
 }
@@ -2013,102 +1989,28 @@ func (x *AppearanceView) GetLabel() *Text {
 	return nil
 }
 
-type ReleaseCandidateInfo struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	Version         string                 `protobuf:"bytes,1,opt,name=version,proto3" json:"version,omitempty"`
-	Prerelease      bool                   `protobuf:"varint,2,opt,name=prerelease,proto3" json:"prerelease,omitempty"`
-	Draft           bool                   `protobuf:"varint,3,opt,name=draft,proto3" json:"draft,omitempty"`
-	Notes           string                 `protobuf:"bytes,4,opt,name=notes,proto3" json:"notes,omitempty"`
-	ProtocolChanged bool                   `protobuf:"varint,5,opt,name=protocol_changed,json=protocolChanged,proto3" json:"protocol_changed,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
-}
-
-func (x *ReleaseCandidateInfo) Reset() {
-	*x = ReleaseCandidateInfo{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[12]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ReleaseCandidateInfo) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ReleaseCandidateInfo) ProtoMessage() {}
-
-func (x *ReleaseCandidateInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[12]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ReleaseCandidateInfo.ProtoReflect.Descriptor instead.
-func (*ReleaseCandidateInfo) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{12}
-}
-
-func (x *ReleaseCandidateInfo) GetVersion() string {
-	if x != nil {
-		return x.Version
-	}
-	return ""
-}
-
-func (x *ReleaseCandidateInfo) GetPrerelease() bool {
-	if x != nil {
-		return x.Prerelease
-	}
-	return false
-}
-
-func (x *ReleaseCandidateInfo) GetDraft() bool {
-	if x != nil {
-		return x.Draft
-	}
-	return false
-}
-
-func (x *ReleaseCandidateInfo) GetNotes() string {
-	if x != nil {
-		return x.Notes
-	}
-	return ""
-}
-
-func (x *ReleaseCandidateInfo) GetProtocolChanged() bool {
-	if x != nil {
-		return x.ProtocolChanged
-	}
-	return false
-}
-
 type ClientUpdateView struct {
-	state                   protoimpl.MessageState `protogen:"open.v1"`
-	CurrentVersion          string                 `protobuf:"bytes,1,opt,name=current_version,json=currentVersion,proto3" json:"current_version,omitempty"`
-	ProtocolVersion         uint32                 `protobuf:"varint,2,opt,name=protocol_version,json=protocolVersion,proto3" json:"protocol_version,omitempty"`
-	Channel                 string                 `protobuf:"bytes,3,opt,name=channel,proto3" json:"channel,omitempty"`
-	Checking                bool                   `protobuf:"varint,4,opt,name=checking,proto3" json:"checking,omitempty"`
-	HasUpdate               bool                   `protobuf:"varint,5,opt,name=has_update,json=hasUpdate,proto3" json:"has_update,omitempty"`
-	AvailableVersion        string                 `protobuf:"bytes,6,opt,name=available_version,json=availableVersion,proto3" json:"available_version,omitempty"`
-	DownloadedVersion       string                 `protobuf:"bytes,7,opt,name=downloaded_version,json=downloadedVersion,proto3" json:"downloaded_version,omitempty"`
-	DownloadProgressPercent int32                  `protobuf:"varint,8,opt,name=download_progress_percent,json=downloadProgressPercent,proto3" json:"download_progress_percent,omitempty"`
-	ProtocolChanged         bool                   `protobuf:"varint,9,opt,name=protocol_changed,json=protocolChanged,proto3" json:"protocol_changed,omitempty"`
-	StatusText              *Text                  `protobuf:"bytes,10,opt,name=status_text,json=statusText,proto3" json:"status_text,omitempty"`
-	ErrorText               *Text                  `protobuf:"bytes,11,opt,name=error_text,json=errorText,proto3" json:"error_text,omitempty"`
-	unknownFields           protoimpl.UnknownFields
-	sizeCache               protoimpl.SizeCache
+	state                protoimpl.MessageState `protogen:"open.v1"`
+	CurrentVersion       string                 `protobuf:"bytes,1,opt,name=current_version,json=currentVersion,proto3" json:"current_version,omitempty"`
+	Checking             bool                   `protobuf:"varint,4,opt,name=checking,proto3" json:"checking,omitempty"`
+	HasUpdate            bool                   `protobuf:"varint,5,opt,name=has_update,json=hasUpdate,proto3" json:"has_update,omitempty"`
+	AvailableVersion     string                 `protobuf:"bytes,6,opt,name=available_version,json=availableVersion,proto3" json:"available_version,omitempty"`
+	DownloadedVersion    string                 `protobuf:"bytes,7,opt,name=downloaded_version,json=downloadedVersion,proto3" json:"downloaded_version,omitempty"`
+	ProtocolChanged      bool                   `protobuf:"varint,9,opt,name=protocol_changed,json=protocolChanged,proto3" json:"protocol_changed,omitempty"`
+	StatusText           *Text                  `protobuf:"bytes,10,opt,name=status_text,json=statusText,proto3" json:"status_text,omitempty"`
+	ErrorText            *Text                  `protobuf:"bytes,11,opt,name=error_text,json=errorText,proto3" json:"error_text,omitempty"`
+	AvailableVersionCode int64                  `protobuf:"varint,12,opt,name=available_version_code,json=availableVersionCode,proto3" json:"available_version_code,omitempty"`
+	Downloading          bool                   `protobuf:"varint,13,opt,name=downloading,proto3" json:"downloading,omitempty"`
+	PrimaryActionLabel   *Text                  `protobuf:"bytes,14,opt,name=primary_action_label,json=primaryActionLabel,proto3" json:"primary_action_label,omitempty"`
+	DownloadErrorText    *Text                  `protobuf:"bytes,15,opt,name=download_error_text,json=downloadErrorText,proto3" json:"download_error_text,omitempty"`
+	CheckUpToDate        bool                   `protobuf:"varint,16,opt,name=check_up_to_date,json=checkUpToDate,proto3" json:"check_up_to_date,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *ClientUpdateView) Reset() {
 	*x = ClientUpdateView{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[13]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2120,7 +2022,7 @@ func (x *ClientUpdateView) String() string {
 func (*ClientUpdateView) ProtoMessage() {}
 
 func (x *ClientUpdateView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[13]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2133,26 +2035,12 @@ func (x *ClientUpdateView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClientUpdateView.ProtoReflect.Descriptor instead.
 func (*ClientUpdateView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{13}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ClientUpdateView) GetCurrentVersion() string {
 	if x != nil {
 		return x.CurrentVersion
-	}
-	return ""
-}
-
-func (x *ClientUpdateView) GetProtocolVersion() uint32 {
-	if x != nil {
-		return x.ProtocolVersion
-	}
-	return 0
-}
-
-func (x *ClientUpdateView) GetChannel() string {
-	if x != nil {
-		return x.Channel
 	}
 	return ""
 }
@@ -2185,13 +2073,6 @@ func (x *ClientUpdateView) GetDownloadedVersion() string {
 	return ""
 }
 
-func (x *ClientUpdateView) GetDownloadProgressPercent() int32 {
-	if x != nil {
-		return x.DownloadProgressPercent
-	}
-	return 0
-}
-
 func (x *ClientUpdateView) GetProtocolChanged() bool {
 	if x != nil {
 		return x.ProtocolChanged
@@ -2211,6 +2092,41 @@ func (x *ClientUpdateView) GetErrorText() *Text {
 		return x.ErrorText
 	}
 	return nil
+}
+
+func (x *ClientUpdateView) GetAvailableVersionCode() int64 {
+	if x != nil {
+		return x.AvailableVersionCode
+	}
+	return 0
+}
+
+func (x *ClientUpdateView) GetDownloading() bool {
+	if x != nil {
+		return x.Downloading
+	}
+	return false
+}
+
+func (x *ClientUpdateView) GetPrimaryActionLabel() *Text {
+	if x != nil {
+		return x.PrimaryActionLabel
+	}
+	return nil
+}
+
+func (x *ClientUpdateView) GetDownloadErrorText() *Text {
+	if x != nil {
+		return x.DownloadErrorText
+	}
+	return nil
+}
+
+func (x *ClientUpdateView) GetCheckUpToDate() bool {
+	if x != nil {
+		return x.CheckUpToDate
+	}
+	return false
 }
 
 type ConnCheckSummaryView struct {
@@ -2253,7 +2169,7 @@ type ConnCheckSummaryView struct {
 
 func (x *ConnCheckSummaryView) Reset() {
 	*x = ConnCheckSummaryView{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[14]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2265,7 +2181,7 @@ func (x *ConnCheckSummaryView) String() string {
 func (*ConnCheckSummaryView) ProtoMessage() {}
 
 func (x *ConnCheckSummaryView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[14]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2278,7 +2194,7 @@ func (x *ConnCheckSummaryView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConnCheckSummaryView.ProtoReflect.Descriptor instead.
 func (*ConnCheckSummaryView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{14}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ConnCheckSummaryView) GetServerState() ConnProbeState {
@@ -2497,7 +2413,7 @@ type SettingsViewModel struct {
 
 func (x *SettingsViewModel) Reset() {
 	*x = SettingsViewModel{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[15]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2509,7 +2425,7 @@ func (x *SettingsViewModel) String() string {
 func (*SettingsViewModel) ProtoMessage() {}
 
 func (x *SettingsViewModel) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[15]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2522,7 +2438,7 @@ func (x *SettingsViewModel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SettingsViewModel.ProtoReflect.Descriptor instead.
 func (*SettingsViewModel) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{15}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *SettingsViewModel) GetOnline() bool {
@@ -2765,7 +2681,7 @@ type MachineSettingsScreenRequest struct {
 
 func (x *MachineSettingsScreenRequest) Reset() {
 	*x = MachineSettingsScreenRequest{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[16]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2777,7 +2693,7 @@ func (x *MachineSettingsScreenRequest) String() string {
 func (*MachineSettingsScreenRequest) ProtoMessage() {}
 
 func (x *MachineSettingsScreenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[16]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2790,7 +2706,7 @@ func (x *MachineSettingsScreenRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MachineSettingsScreenRequest.ProtoReflect.Descriptor instead.
 func (*MachineSettingsScreenRequest) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{16}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *MachineSettingsScreenRequest) GetMachineId() string {
@@ -2832,7 +2748,7 @@ type DirectRouteReport struct {
 
 func (x *DirectRouteReport) Reset() {
 	*x = DirectRouteReport{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[17]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2844,7 +2760,7 @@ func (x *DirectRouteReport) String() string {
 func (*DirectRouteReport) ProtoMessage() {}
 
 func (x *DirectRouteReport) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[17]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2857,7 +2773,7 @@ func (x *DirectRouteReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DirectRouteReport.ProtoReflect.Descriptor instead.
 func (*DirectRouteReport) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{17}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *DirectRouteReport) GetEnabled() bool {
@@ -3043,7 +2959,7 @@ type ConnCheckDirectRowView struct {
 
 func (x *ConnCheckDirectRowView) Reset() {
 	*x = ConnCheckDirectRowView{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[18]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3055,7 +2971,7 @@ func (x *ConnCheckDirectRowView) String() string {
 func (*ConnCheckDirectRowView) ProtoMessage() {}
 
 func (x *ConnCheckDirectRowView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[18]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3068,7 +2984,7 @@ func (x *ConnCheckDirectRowView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConnCheckDirectRowView.ProtoReflect.Descriptor instead.
 func (*ConnCheckDirectRowView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{18}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *ConnCheckDirectRowView) GetVisible() bool {
@@ -3144,7 +3060,7 @@ type ConnectionGroupView struct {
 
 func (x *ConnectionGroupView) Reset() {
 	*x = ConnectionGroupView{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[19]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3156,7 +3072,7 @@ func (x *ConnectionGroupView) String() string {
 func (*ConnectionGroupView) ProtoMessage() {}
 
 func (x *ConnectionGroupView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[19]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3169,7 +3085,7 @@ func (x *ConnectionGroupView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConnectionGroupView.ProtoReflect.Descriptor instead.
 func (*ConnectionGroupView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{19}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ConnectionGroupView) GetToggleVisible() bool {
@@ -3307,7 +3223,7 @@ type CliVersionView struct {
 
 func (x *CliVersionView) Reset() {
 	*x = CliVersionView{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[20]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3319,7 +3235,7 @@ func (x *CliVersionView) String() string {
 func (*CliVersionView) ProtoMessage() {}
 
 func (x *CliVersionView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[20]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3332,7 +3248,7 @@ func (x *CliVersionView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CliVersionView.ProtoReflect.Descriptor instead.
 func (*CliVersionView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{20}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *CliVersionView) GetAgent() v1.Agent {
@@ -3453,7 +3369,7 @@ type ModelChoiceView struct {
 
 func (x *ModelChoiceView) Reset() {
 	*x = ModelChoiceView{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[21]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3465,7 +3381,7 @@ func (x *ModelChoiceView) String() string {
 func (*ModelChoiceView) ProtoMessage() {}
 
 func (x *ModelChoiceView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[21]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3478,7 +3394,7 @@ func (x *ModelChoiceView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ModelChoiceView.ProtoReflect.Descriptor instead.
 func (*ModelChoiceView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{21}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *ModelChoiceView) GetId() string {
@@ -3528,7 +3444,7 @@ type EffortChoiceView struct {
 
 func (x *EffortChoiceView) Reset() {
 	*x = EffortChoiceView{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[22]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3540,7 +3456,7 @@ func (x *EffortChoiceView) String() string {
 func (*EffortChoiceView) ProtoMessage() {}
 
 func (x *EffortChoiceView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[22]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3553,7 +3469,7 @@ func (x *EffortChoiceView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EffortChoiceView.ProtoReflect.Descriptor instead.
 func (*EffortChoiceView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{22}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *EffortChoiceView) GetId() string {
@@ -3598,7 +3514,7 @@ type ModeChoiceView struct {
 
 func (x *ModeChoiceView) Reset() {
 	*x = ModeChoiceView{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[23]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3610,7 +3526,7 @@ func (x *ModeChoiceView) String() string {
 func (*ModeChoiceView) ProtoMessage() {}
 
 func (x *ModeChoiceView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[23]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3623,7 +3539,7 @@ func (x *ModeChoiceView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ModeChoiceView.ProtoReflect.Descriptor instead.
 func (*ModeChoiceView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{23}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ModeChoiceView) GetMode() v1.ApprovalMode {
@@ -3687,7 +3603,7 @@ type MachineAgentDefaultsView struct {
 
 func (x *MachineAgentDefaultsView) Reset() {
 	*x = MachineAgentDefaultsView{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[24]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3699,7 +3615,7 @@ func (x *MachineAgentDefaultsView) String() string {
 func (*MachineAgentDefaultsView) ProtoMessage() {}
 
 func (x *MachineAgentDefaultsView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[24]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3712,7 +3628,7 @@ func (x *MachineAgentDefaultsView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MachineAgentDefaultsView.ProtoReflect.Descriptor instead.
 func (*MachineAgentDefaultsView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{24}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *MachineAgentDefaultsView) GetAgent() v1.Agent {
@@ -3803,7 +3719,7 @@ type TimeoutChoiceView struct {
 
 func (x *TimeoutChoiceView) Reset() {
 	*x = TimeoutChoiceView{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[25]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3815,7 +3731,7 @@ func (x *TimeoutChoiceView) String() string {
 func (*TimeoutChoiceView) ProtoMessage() {}
 
 func (x *TimeoutChoiceView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[25]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3828,7 +3744,7 @@ func (x *TimeoutChoiceView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TimeoutChoiceView.ProtoReflect.Descriptor instead.
 func (*TimeoutChoiceView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{25}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *TimeoutChoiceView) GetSeconds() int32 {
@@ -3863,7 +3779,7 @@ type IdleCloseChoiceView struct {
 
 func (x *IdleCloseChoiceView) Reset() {
 	*x = IdleCloseChoiceView{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[26]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3875,7 +3791,7 @@ func (x *IdleCloseChoiceView) String() string {
 func (*IdleCloseChoiceView) ProtoMessage() {}
 
 func (x *IdleCloseChoiceView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[26]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3888,7 +3804,7 @@ func (x *IdleCloseChoiceView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IdleCloseChoiceView.ProtoReflect.Descriptor instead.
 func (*IdleCloseChoiceView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{26}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *IdleCloseChoiceView) GetMinutes() int32 {
@@ -3923,7 +3839,7 @@ type QuotaSizeChoiceView struct {
 
 func (x *QuotaSizeChoiceView) Reset() {
 	*x = QuotaSizeChoiceView{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[27]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3935,7 +3851,7 @@ func (x *QuotaSizeChoiceView) String() string {
 func (*QuotaSizeChoiceView) ProtoMessage() {}
 
 func (x *QuotaSizeChoiceView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[27]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3948,7 +3864,7 @@ func (x *QuotaSizeChoiceView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QuotaSizeChoiceView.ProtoReflect.Descriptor instead.
 func (*QuotaSizeChoiceView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{27}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *QuotaSizeChoiceView) GetBytes() int64 {
@@ -3999,7 +3915,7 @@ type AttachmentStorageView struct {
 
 func (x *AttachmentStorageView) Reset() {
 	*x = AttachmentStorageView{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[28]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4011,7 +3927,7 @@ func (x *AttachmentStorageView) String() string {
 func (*AttachmentStorageView) ProtoMessage() {}
 
 func (x *AttachmentStorageView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[28]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4024,7 +3940,7 @@ func (x *AttachmentStorageView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttachmentStorageView.ProtoReflect.Descriptor instead.
 func (*AttachmentStorageView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{28}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *AttachmentStorageView) GetLoaded() bool {
@@ -4172,7 +4088,7 @@ type MachineProjectView struct {
 
 func (x *MachineProjectView) Reset() {
 	*x = MachineProjectView{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[29]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4184,7 +4100,7 @@ func (x *MachineProjectView) String() string {
 func (*MachineProjectView) ProtoMessage() {}
 
 func (x *MachineProjectView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[29]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4197,7 +4113,7 @@ func (x *MachineProjectView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MachineProjectView.ProtoReflect.Descriptor instead.
 func (*MachineProjectView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{29}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *MachineProjectView) GetProjectKey() string {
@@ -4239,7 +4155,7 @@ type DevicesActionView struct {
 
 func (x *DevicesActionView) Reset() {
 	*x = DevicesActionView{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[30]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4251,7 +4167,7 @@ func (x *DevicesActionView) String() string {
 func (*DevicesActionView) ProtoMessage() {}
 
 func (x *DevicesActionView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[30]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4264,7 +4180,7 @@ func (x *DevicesActionView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DevicesActionView.ProtoReflect.Descriptor instead.
 func (*DevicesActionView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{30}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *DevicesActionView) GetBusy() bool {
@@ -4300,7 +4216,7 @@ type DeviceManagementActionView struct {
 
 func (x *DeviceManagementActionView) Reset() {
 	*x = DeviceManagementActionView{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[31]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4312,7 +4228,7 @@ func (x *DeviceManagementActionView) String() string {
 func (*DeviceManagementActionView) ProtoMessage() {}
 
 func (x *DeviceManagementActionView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[31]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4325,7 +4241,7 @@ func (x *DeviceManagementActionView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeviceManagementActionView.ProtoReflect.Descriptor instead.
 func (*DeviceManagementActionView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{31}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *DeviceManagementActionView) GetBusy() bool {
@@ -4378,7 +4294,7 @@ type DeviceManagementActionsView struct {
 
 func (x *DeviceManagementActionsView) Reset() {
 	*x = DeviceManagementActionsView{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[32]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4390,7 +4306,7 @@ func (x *DeviceManagementActionsView) String() string {
 func (*DeviceManagementActionsView) ProtoMessage() {}
 
 func (x *DeviceManagementActionsView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[32]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4403,7 +4319,7 @@ func (x *DeviceManagementActionsView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeviceManagementActionsView.ProtoReflect.Descriptor instead.
 func (*DeviceManagementActionsView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{32}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *DeviceManagementActionsView) GetCanRejoin() bool {
@@ -4565,7 +4481,7 @@ type MachineSettingsViewModel struct {
 
 func (x *MachineSettingsViewModel) Reset() {
 	*x = MachineSettingsViewModel{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[33]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4577,7 +4493,7 @@ func (x *MachineSettingsViewModel) String() string {
 func (*MachineSettingsViewModel) ProtoMessage() {}
 
 func (x *MachineSettingsViewModel) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[33]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4590,7 +4506,7 @@ func (x *MachineSettingsViewModel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MachineSettingsViewModel.ProtoReflect.Descriptor instead.
 func (*MachineSettingsViewModel) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{33}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *MachineSettingsViewModel) GetMachineId() string {
@@ -4972,7 +4888,7 @@ type DevicesScreenRequest struct {
 
 func (x *DevicesScreenRequest) Reset() {
 	*x = DevicesScreenRequest{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[34]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4984,7 +4900,7 @@ func (x *DevicesScreenRequest) String() string {
 func (*DevicesScreenRequest) ProtoMessage() {}
 
 func (x *DevicesScreenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[34]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4997,7 +4913,7 @@ func (x *DevicesScreenRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DevicesScreenRequest.ProtoReflect.Descriptor instead.
 func (*DevicesScreenRequest) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{34}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{33}
 }
 
 type DevicesViewModel struct {
@@ -5028,7 +4944,7 @@ type DevicesViewModel struct {
 
 func (x *DevicesViewModel) Reset() {
 	*x = DevicesViewModel{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[35]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5040,7 +4956,7 @@ func (x *DevicesViewModel) String() string {
 func (*DevicesViewModel) ProtoMessage() {}
 
 func (x *DevicesViewModel) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[35]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5053,7 +4969,7 @@ func (x *DevicesViewModel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DevicesViewModel.ProtoReflect.Descriptor instead.
 func (*DevicesViewModel) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{35}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *DevicesViewModel) GetIsManager() bool {
@@ -5205,7 +5121,7 @@ type DirectDiagnosticsScreenRequest struct {
 
 func (x *DirectDiagnosticsScreenRequest) Reset() {
 	*x = DirectDiagnosticsScreenRequest{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[36]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5217,7 +5133,7 @@ func (x *DirectDiagnosticsScreenRequest) String() string {
 func (*DirectDiagnosticsScreenRequest) ProtoMessage() {}
 
 func (x *DirectDiagnosticsScreenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[36]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5230,7 +5146,7 @@ func (x *DirectDiagnosticsScreenRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DirectDiagnosticsScreenRequest.ProtoReflect.Descriptor instead.
 func (*DirectDiagnosticsScreenRequest) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{36}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *DirectDiagnosticsScreenRequest) GetMachineId() string {
@@ -5252,7 +5168,7 @@ type PlainDiagCheckView struct {
 
 func (x *PlainDiagCheckView) Reset() {
 	*x = PlainDiagCheckView{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[37]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5264,7 +5180,7 @@ func (x *PlainDiagCheckView) String() string {
 func (*PlainDiagCheckView) ProtoMessage() {}
 
 func (x *PlainDiagCheckView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[37]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5277,7 +5193,7 @@ func (x *PlainDiagCheckView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlainDiagCheckView.ProtoReflect.Descriptor instead.
 func (*PlainDiagCheckView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{37}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *PlainDiagCheckView) GetMark() DiagCheckMark {
@@ -5318,7 +5234,7 @@ type DiagRowView struct {
 
 func (x *DiagRowView) Reset() {
 	*x = DiagRowView{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[38]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5330,7 +5246,7 @@ func (x *DiagRowView) String() string {
 func (*DiagRowView) ProtoMessage() {}
 
 func (x *DiagRowView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[38]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5343,7 +5259,7 @@ func (x *DiagRowView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiagRowView.ProtoReflect.Descriptor instead.
 func (*DiagRowView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{38}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *DiagRowView) GetLabelText() *Text {
@@ -5370,7 +5286,7 @@ type DiagGroupView struct {
 
 func (x *DiagGroupView) Reset() {
 	*x = DiagGroupView{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[39]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5382,7 +5298,7 @@ func (x *DiagGroupView) String() string {
 func (*DiagGroupView) ProtoMessage() {}
 
 func (x *DiagGroupView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[39]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5395,7 +5311,7 @@ func (x *DiagGroupView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiagGroupView.ProtoReflect.Descriptor instead.
 func (*DiagGroupView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{39}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *DiagGroupView) GetTitleText() *Text {
@@ -5438,7 +5354,7 @@ type DirectDiagnosticsViewModel struct {
 
 func (x *DirectDiagnosticsViewModel) Reset() {
 	*x = DirectDiagnosticsViewModel{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[40]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5450,7 +5366,7 @@ func (x *DirectDiagnosticsViewModel) String() string {
 func (*DirectDiagnosticsViewModel) ProtoMessage() {}
 
 func (x *DirectDiagnosticsViewModel) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[40]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5463,7 +5379,7 @@ func (x *DirectDiagnosticsViewModel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DirectDiagnosticsViewModel.ProtoReflect.Descriptor instead.
 func (*DirectDiagnosticsViewModel) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{40}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *DirectDiagnosticsViewModel) GetMachineId() string {
@@ -5601,7 +5517,7 @@ type ClientDetailScreenRequest struct {
 
 func (x *ClientDetailScreenRequest) Reset() {
 	*x = ClientDetailScreenRequest{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[41]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5613,7 +5529,7 @@ func (x *ClientDetailScreenRequest) String() string {
 func (*ClientDetailScreenRequest) ProtoMessage() {}
 
 func (x *ClientDetailScreenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[41]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5626,7 +5542,7 @@ func (x *ClientDetailScreenRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClientDetailScreenRequest.ProtoReflect.Descriptor instead.
 func (*ClientDetailScreenRequest) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{41}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *ClientDetailScreenRequest) GetDeviceId() string {
@@ -5671,7 +5587,7 @@ type ClientDetailViewModel struct {
 
 func (x *ClientDetailViewModel) Reset() {
 	*x = ClientDetailViewModel{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[42]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5683,7 +5599,7 @@ func (x *ClientDetailViewModel) String() string {
 func (*ClientDetailViewModel) ProtoMessage() {}
 
 func (x *ClientDetailViewModel) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[42]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5696,7 +5612,7 @@ func (x *ClientDetailViewModel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClientDetailViewModel.ProtoReflect.Descriptor instead.
 func (*ClientDetailViewModel) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{42}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *ClientDetailViewModel) GetDeviceId() string {
@@ -5883,7 +5799,7 @@ type MachineSettingsOpenEvent struct {
 
 func (x *MachineSettingsOpenEvent) Reset() {
 	*x = MachineSettingsOpenEvent{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[43]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5895,7 +5811,7 @@ func (x *MachineSettingsOpenEvent) String() string {
 func (*MachineSettingsOpenEvent) ProtoMessage() {}
 
 func (x *MachineSettingsOpenEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[43]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5908,7 +5824,7 @@ func (x *MachineSettingsOpenEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MachineSettingsOpenEvent.ProtoReflect.Descriptor instead.
 func (*MachineSettingsOpenEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{43}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *MachineSettingsOpenEvent) GetMachineId() string {
@@ -5929,7 +5845,7 @@ type ToggleMachineAgentEvent struct {
 
 func (x *ToggleMachineAgentEvent) Reset() {
 	*x = ToggleMachineAgentEvent{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[44]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5941,7 +5857,7 @@ func (x *ToggleMachineAgentEvent) String() string {
 func (*ToggleMachineAgentEvent) ProtoMessage() {}
 
 func (x *ToggleMachineAgentEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[44]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5954,7 +5870,7 @@ func (x *ToggleMachineAgentEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToggleMachineAgentEvent.ProtoReflect.Descriptor instead.
 func (*ToggleMachineAgentEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{44}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *ToggleMachineAgentEvent) GetMachineId() string {
@@ -5988,7 +5904,7 @@ type MachineSettingsSelectAgentEvent struct {
 
 func (x *MachineSettingsSelectAgentEvent) Reset() {
 	*x = MachineSettingsSelectAgentEvent{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[45]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6000,7 +5916,7 @@ func (x *MachineSettingsSelectAgentEvent) String() string {
 func (*MachineSettingsSelectAgentEvent) ProtoMessage() {}
 
 func (x *MachineSettingsSelectAgentEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[45]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6013,7 +5929,7 @@ func (x *MachineSettingsSelectAgentEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MachineSettingsSelectAgentEvent.ProtoReflect.Descriptor instead.
 func (*MachineSettingsSelectAgentEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{45}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *MachineSettingsSelectAgentEvent) GetMachineId() string {
@@ -6043,7 +5959,7 @@ type UpdateMachineAgentDefaultsEvent struct {
 
 func (x *UpdateMachineAgentDefaultsEvent) Reset() {
 	*x = UpdateMachineAgentDefaultsEvent{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[46]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6055,7 +5971,7 @@ func (x *UpdateMachineAgentDefaultsEvent) String() string {
 func (*UpdateMachineAgentDefaultsEvent) ProtoMessage() {}
 
 func (x *UpdateMachineAgentDefaultsEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[46]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6068,7 +5984,7 @@ func (x *UpdateMachineAgentDefaultsEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateMachineAgentDefaultsEvent.ProtoReflect.Descriptor instead.
 func (*UpdateMachineAgentDefaultsEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{46}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *UpdateMachineAgentDefaultsEvent) GetMachineId() string {
@@ -6119,7 +6035,7 @@ type UpdateMachineDaemonSettingsEvent struct {
 
 func (x *UpdateMachineDaemonSettingsEvent) Reset() {
 	*x = UpdateMachineDaemonSettingsEvent{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[47]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6131,7 +6047,7 @@ func (x *UpdateMachineDaemonSettingsEvent) String() string {
 func (*UpdateMachineDaemonSettingsEvent) ProtoMessage() {}
 
 func (x *UpdateMachineDaemonSettingsEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[47]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6144,7 +6060,7 @@ func (x *UpdateMachineDaemonSettingsEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateMachineDaemonSettingsEvent.ProtoReflect.Descriptor instead.
 func (*UpdateMachineDaemonSettingsEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{47}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *UpdateMachineDaemonSettingsEvent) GetMachineId() string {
@@ -6196,7 +6112,7 @@ type UpdateDirectPreferenceEvent struct {
 
 func (x *UpdateDirectPreferenceEvent) Reset() {
 	*x = UpdateDirectPreferenceEvent{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[48]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6208,7 +6124,7 @@ func (x *UpdateDirectPreferenceEvent) String() string {
 func (*UpdateDirectPreferenceEvent) ProtoMessage() {}
 
 func (x *UpdateDirectPreferenceEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[48]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6221,7 +6137,7 @@ func (x *UpdateDirectPreferenceEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateDirectPreferenceEvent.ProtoReflect.Descriptor instead.
 func (*UpdateDirectPreferenceEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{48}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *UpdateDirectPreferenceEvent) GetMachineId() string {
@@ -6272,7 +6188,7 @@ type UpdateClientNameEvent struct {
 
 func (x *UpdateClientNameEvent) Reset() {
 	*x = UpdateClientNameEvent{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[49]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6284,7 +6200,7 @@ func (x *UpdateClientNameEvent) String() string {
 func (*UpdateClientNameEvent) ProtoMessage() {}
 
 func (x *UpdateClientNameEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[49]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6297,7 +6213,7 @@ func (x *UpdateClientNameEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateClientNameEvent.ProtoReflect.Descriptor instead.
 func (*UpdateClientNameEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{49}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *UpdateClientNameEvent) GetDeviceId() string {
@@ -6337,7 +6253,7 @@ type RemoveDeviceAction struct {
 
 func (x *RemoveDeviceAction) Reset() {
 	*x = RemoveDeviceAction{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[50]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6349,7 +6265,7 @@ func (x *RemoveDeviceAction) String() string {
 func (*RemoveDeviceAction) ProtoMessage() {}
 
 func (x *RemoveDeviceAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[50]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6362,7 +6278,7 @@ func (x *RemoveDeviceAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveDeviceAction.ProtoReflect.Descriptor instead.
 func (*RemoveDeviceAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{50}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *RemoveDeviceAction) GetDeviceId() string {
@@ -6381,7 +6297,7 @@ type DeleteMachineRecordsAction struct {
 
 func (x *DeleteMachineRecordsAction) Reset() {
 	*x = DeleteMachineRecordsAction{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[51]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6393,7 +6309,7 @@ func (x *DeleteMachineRecordsAction) String() string {
 func (*DeleteMachineRecordsAction) ProtoMessage() {}
 
 func (x *DeleteMachineRecordsAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[51]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6406,7 +6322,7 @@ func (x *DeleteMachineRecordsAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteMachineRecordsAction.ProtoReflect.Descriptor instead.
 func (*DeleteMachineRecordsAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{51}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *DeleteMachineRecordsAction) GetMachineId() string {
@@ -6426,7 +6342,7 @@ type ClearDeviceActionEvent struct {
 
 func (x *ClearDeviceActionEvent) Reset() {
 	*x = ClearDeviceActionEvent{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[52]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6438,7 +6354,7 @@ func (x *ClearDeviceActionEvent) String() string {
 func (*ClearDeviceActionEvent) ProtoMessage() {}
 
 func (x *ClearDeviceActionEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[52]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6451,7 +6367,7 @@ func (x *ClearDeviceActionEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClearDeviceActionEvent.ProtoReflect.Descriptor instead.
 func (*ClearDeviceActionEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{52}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *ClearDeviceActionEvent) GetDeviceId() string {
@@ -6477,13 +6393,14 @@ type SetNotificationPrefEvent struct {
 	// True when explicitly requesting push registration/retry with current prefs
 	// (transitions push_state to REGISTERING and allocates a push_apply_op_id).
 	ApplyPush     bool `protobuf:"varint,10,opt,name=apply_push,json=applyPush,proto3" json:"apply_push,omitempty"`
+	SystemFix     bool `protobuf:"varint,11,opt,name=system_fix,json=systemFix,proto3" json:"system_fix,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SetNotificationPrefEvent) Reset() {
 	*x = SetNotificationPrefEvent{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[53]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6495,7 +6412,7 @@ func (x *SetNotificationPrefEvent) String() string {
 func (*SetNotificationPrefEvent) ProtoMessage() {}
 
 func (x *SetNotificationPrefEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[53]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6508,7 +6425,7 @@ func (x *SetNotificationPrefEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetNotificationPrefEvent.ProtoReflect.Descriptor instead.
 func (*SetNotificationPrefEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{53}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *SetNotificationPrefEvent) GetSupported() bool {
@@ -6581,6 +6498,13 @@ func (x *SetNotificationPrefEvent) GetApplyPush() bool {
 	return false
 }
 
+func (x *SetNotificationPrefEvent) GetSystemFix() bool {
+	if x != nil {
+		return x.SystemFix
+	}
+	return false
+}
+
 // Shell report for a PersistClientPrefsEffect with non-zero push_apply_op_id,
 // or for a SyncPushSubscriptionEffect / shell-initiated push sync (op_id=0).
 // For op_id > 0: Core commits on ok=true or rolls back to the last committed
@@ -6599,13 +6523,15 @@ type PushPrefsAppliedEvent struct {
 	PushState     PushRegistrationState       `protobuf:"varint,5,opt,name=push_state,json=pushState,proto3,enum=remoteagent.core.v1.PushRegistrationState" json:"push_state,omitempty"`
 	ErrorDetail   string                      `protobuf:"bytes,6,opt,name=error_detail,json=errorDetail,proto3" json:"error_detail,omitempty"`
 	Retryable     bool                        `protobuf:"varint,7,opt,name=retryable,proto3" json:"retryable,omitempty"`
+	SystemFix     bool                        `protobuf:"varint,8,opt,name=system_fix,json=systemFix,proto3" json:"system_fix,omitempty"`
+	NoAction      bool                        `protobuf:"varint,9,opt,name=no_action,json=noAction,proto3" json:"no_action,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PushPrefsAppliedEvent) Reset() {
 	*x = PushPrefsAppliedEvent{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[54]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6617,7 +6543,7 @@ func (x *PushPrefsAppliedEvent) String() string {
 func (*PushPrefsAppliedEvent) ProtoMessage() {}
 
 func (x *PushPrefsAppliedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[54]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6630,7 +6556,7 @@ func (x *PushPrefsAppliedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PushPrefsAppliedEvent.ProtoReflect.Descriptor instead.
 func (*PushPrefsAppliedEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{54}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *PushPrefsAppliedEvent) GetOpId() uint64 {
@@ -6682,6 +6608,20 @@ func (x *PushPrefsAppliedEvent) GetRetryable() bool {
 	return false
 }
 
+func (x *PushPrefsAppliedEvent) GetSystemFix() bool {
+	if x != nil {
+		return x.SystemFix
+	}
+	return false
+}
+
+func (x *PushPrefsAppliedEvent) GetNoAction() bool {
+	if x != nil {
+		return x.NoAction
+	}
+	return false
+}
+
 type SetAppearancePrefEvent struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Theme         ThemePreference        `protobuf:"varint,1,opt,name=theme,proto3,enum=remoteagent.core.v1.ThemePreference" json:"theme,omitempty"`
@@ -6691,7 +6631,7 @@ type SetAppearancePrefEvent struct {
 
 func (x *SetAppearancePrefEvent) Reset() {
 	*x = SetAppearancePrefEvent{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[55]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6703,7 +6643,7 @@ func (x *SetAppearancePrefEvent) String() string {
 func (*SetAppearancePrefEvent) ProtoMessage() {}
 
 func (x *SetAppearancePrefEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[55]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6716,7 +6656,7 @@ func (x *SetAppearancePrefEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetAppearancePrefEvent.ProtoReflect.Descriptor instead.
 func (*SetAppearancePrefEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{55}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *SetAppearancePrefEvent) GetTheme() ThemePreference {
@@ -6734,7 +6674,7 @@ type ConnCheckStartEvent struct {
 
 func (x *ConnCheckStartEvent) Reset() {
 	*x = ConnCheckStartEvent{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[56]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6746,7 +6686,7 @@ func (x *ConnCheckStartEvent) String() string {
 func (*ConnCheckStartEvent) ProtoMessage() {}
 
 func (x *ConnCheckStartEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[56]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6759,7 +6699,7 @@ func (x *ConnCheckStartEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConnCheckStartEvent.ProtoReflect.Descriptor instead.
 func (*ConnCheckStartEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{56}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{55}
 }
 
 type ConnCheckStopEvent struct {
@@ -6770,7 +6710,7 @@ type ConnCheckStopEvent struct {
 
 func (x *ConnCheckStopEvent) Reset() {
 	*x = ConnCheckStopEvent{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[57]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6782,7 +6722,7 @@ func (x *ConnCheckStopEvent) String() string {
 func (*ConnCheckStopEvent) ProtoMessage() {}
 
 func (x *ConnCheckStopEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[57]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6795,27 +6735,32 @@ func (x *ConnCheckStopEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConnCheckStopEvent.ProtoReflect.Descriptor instead.
 func (*ConnCheckStopEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{57}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{56}
 }
 
 type ClientUpdateStateEvent struct {
-	state                   protoimpl.MessageState  `protogen:"open.v1"`
-	CurrentVersion          string                  `protobuf:"bytes,1,opt,name=current_version,json=currentVersion,proto3" json:"current_version,omitempty"`
-	ProtocolVersion         uint32                  `protobuf:"varint,2,opt,name=protocol_version,json=protocolVersion,proto3" json:"protocol_version,omitempty"`
-	Channel                 string                  `protobuf:"bytes,3,opt,name=channel,proto3" json:"channel,omitempty"`
-	Checking                bool                    `protobuf:"varint,4,opt,name=checking,proto3" json:"checking,omitempty"`
-	AvailableVersion        string                  `protobuf:"bytes,5,opt,name=available_version,json=availableVersion,proto3" json:"available_version,omitempty"`
-	DownloadedVersion       string                  `protobuf:"bytes,6,opt,name=downloaded_version,json=downloadedVersion,proto3" json:"downloaded_version,omitempty"`
-	DownloadProgressPercent int32                   `protobuf:"varint,7,opt,name=download_progress_percent,json=downloadProgressPercent,proto3" json:"download_progress_percent,omitempty"`
-	ErrorMessage            string                  `protobuf:"bytes,8,opt,name=error_message,json=errorMessage,proto3" json:"error_message,omitempty"`
-	Releases                []*ReleaseCandidateInfo `protobuf:"bytes,9,rep,name=releases,proto3" json:"releases,omitempty"`
-	unknownFields           protoimpl.UnknownFields
-	sizeCache               protoimpl.SizeCache
+	state                    protoimpl.MessageState `protogen:"open.v1"`
+	CurrentVersion           string                 `protobuf:"bytes,1,opt,name=current_version,json=currentVersion,proto3" json:"current_version,omitempty"`
+	ProtocolVersion          uint32                 `protobuf:"varint,2,opt,name=protocol_version,json=protocolVersion,proto3" json:"protocol_version,omitempty"`
+	Checking                 bool                   `protobuf:"varint,4,opt,name=checking,proto3" json:"checking,omitempty"`
+	AvailableVersion         string                 `protobuf:"bytes,5,opt,name=available_version,json=availableVersion,proto3" json:"available_version,omitempty"`
+	DownloadedVersion        string                 `protobuf:"bytes,6,opt,name=downloaded_version,json=downloadedVersion,proto3" json:"downloaded_version,omitempty"`
+	ErrorMessage             string                 `protobuf:"bytes,8,opt,name=error_message,json=errorMessage,proto3" json:"error_message,omitempty"`
+	AvailableVersionCode     int64                  `protobuf:"varint,10,opt,name=available_version_code,json=availableVersionCode,proto3" json:"available_version_code,omitempty"`
+	AvailableProtocolVersion uint32                 `protobuf:"varint,11,opt,name=available_protocol_version,json=availableProtocolVersion,proto3" json:"available_protocol_version,omitempty"`
+	DownloadedBytes          int64                  `protobuf:"varint,12,opt,name=downloaded_bytes,json=downloadedBytes,proto3" json:"downloaded_bytes,omitempty"`
+	TotalBytes               int64                  `protobuf:"varint,13,opt,name=total_bytes,json=totalBytes,proto3" json:"total_bytes,omitempty"`
+	Downloading              bool                   `protobuf:"varint,14,opt,name=downloading,proto3" json:"downloading,omitempty"`
+	Latest                   bool                   `protobuf:"varint,15,opt,name=latest,proto3" json:"latest,omitempty"`
+	DownloadError            string                 `protobuf:"bytes,16,opt,name=download_error,json=downloadError,proto3" json:"download_error,omitempty"`
+	CheckUpToDate            bool                   `protobuf:"varint,17,opt,name=check_up_to_date,json=checkUpToDate,proto3" json:"check_up_to_date,omitempty"`
+	unknownFields            protoimpl.UnknownFields
+	sizeCache                protoimpl.SizeCache
 }
 
 func (x *ClientUpdateStateEvent) Reset() {
 	*x = ClientUpdateStateEvent{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[58]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6827,7 +6772,7 @@ func (x *ClientUpdateStateEvent) String() string {
 func (*ClientUpdateStateEvent) ProtoMessage() {}
 
 func (x *ClientUpdateStateEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[58]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6840,7 +6785,7 @@ func (x *ClientUpdateStateEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClientUpdateStateEvent.ProtoReflect.Descriptor instead.
 func (*ClientUpdateStateEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{58}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *ClientUpdateStateEvent) GetCurrentVersion() string {
@@ -6855,13 +6800,6 @@ func (x *ClientUpdateStateEvent) GetProtocolVersion() uint32 {
 		return x.ProtocolVersion
 	}
 	return 0
-}
-
-func (x *ClientUpdateStateEvent) GetChannel() string {
-	if x != nil {
-		return x.Channel
-	}
-	return ""
 }
 
 func (x *ClientUpdateStateEvent) GetChecking() bool {
@@ -6885,13 +6823,6 @@ func (x *ClientUpdateStateEvent) GetDownloadedVersion() string {
 	return ""
 }
 
-func (x *ClientUpdateStateEvent) GetDownloadProgressPercent() int32 {
-	if x != nil {
-		return x.DownloadProgressPercent
-	}
-	return 0
-}
-
 func (x *ClientUpdateStateEvent) GetErrorMessage() string {
 	if x != nil {
 		return x.ErrorMessage
@@ -6899,11 +6830,60 @@ func (x *ClientUpdateStateEvent) GetErrorMessage() string {
 	return ""
 }
 
-func (x *ClientUpdateStateEvent) GetReleases() []*ReleaseCandidateInfo {
+func (x *ClientUpdateStateEvent) GetAvailableVersionCode() int64 {
 	if x != nil {
-		return x.Releases
+		return x.AvailableVersionCode
 	}
-	return nil
+	return 0
+}
+
+func (x *ClientUpdateStateEvent) GetAvailableProtocolVersion() uint32 {
+	if x != nil {
+		return x.AvailableProtocolVersion
+	}
+	return 0
+}
+
+func (x *ClientUpdateStateEvent) GetDownloadedBytes() int64 {
+	if x != nil {
+		return x.DownloadedBytes
+	}
+	return 0
+}
+
+func (x *ClientUpdateStateEvent) GetTotalBytes() int64 {
+	if x != nil {
+		return x.TotalBytes
+	}
+	return 0
+}
+
+func (x *ClientUpdateStateEvent) GetDownloading() bool {
+	if x != nil {
+		return x.Downloading
+	}
+	return false
+}
+
+func (x *ClientUpdateStateEvent) GetLatest() bool {
+	if x != nil {
+		return x.Latest
+	}
+	return false
+}
+
+func (x *ClientUpdateStateEvent) GetDownloadError() string {
+	if x != nil {
+		return x.DownloadError
+	}
+	return ""
+}
+
+func (x *ClientUpdateStateEvent) GetCheckUpToDate() bool {
+	if x != nil {
+		return x.CheckUpToDate
+	}
+	return false
 }
 
 type CheckForUpdatesEvent struct {
@@ -6914,7 +6894,7 @@ type CheckForUpdatesEvent struct {
 
 func (x *CheckForUpdatesEvent) Reset() {
 	*x = CheckForUpdatesEvent{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[59]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6926,7 +6906,7 @@ func (x *CheckForUpdatesEvent) String() string {
 func (*CheckForUpdatesEvent) ProtoMessage() {}
 
 func (x *CheckForUpdatesEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[59]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6939,7 +6919,7 @@ func (x *CheckForUpdatesEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckForUpdatesEvent.ProtoReflect.Descriptor instead.
 func (*CheckForUpdatesEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{59}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{58}
 }
 
 type DirectPreferenceEffect struct {
@@ -6953,7 +6933,7 @@ type DirectPreferenceEffect struct {
 
 func (x *DirectPreferenceEffect) Reset() {
 	*x = DirectPreferenceEffect{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[60]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6965,7 +6945,7 @@ func (x *DirectPreferenceEffect) String() string {
 func (*DirectPreferenceEffect) ProtoMessage() {}
 
 func (x *DirectPreferenceEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[60]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6978,7 +6958,7 @@ func (x *DirectPreferenceEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DirectPreferenceEffect.ProtoReflect.Descriptor instead.
 func (*DirectPreferenceEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{60}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *DirectPreferenceEffect) GetMachineId() string {
@@ -7010,7 +6990,7 @@ type CheckUpdatesEffect struct {
 
 func (x *CheckUpdatesEffect) Reset() {
 	*x = CheckUpdatesEffect{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[61]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7022,7 +7002,7 @@ func (x *CheckUpdatesEffect) String() string {
 func (*CheckUpdatesEffect) ProtoMessage() {}
 
 func (x *CheckUpdatesEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[61]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7035,7 +7015,7 @@ func (x *CheckUpdatesEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckUpdatesEffect.ProtoReflect.Descriptor instead.
 func (*CheckUpdatesEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{61}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{60}
 }
 
 type PersistClientPrefsEffect struct {
@@ -7054,7 +7034,7 @@ type PersistClientPrefsEffect struct {
 
 func (x *PersistClientPrefsEffect) Reset() {
 	*x = PersistClientPrefsEffect{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[62]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7066,7 +7046,7 @@ func (x *PersistClientPrefsEffect) String() string {
 func (*PersistClientPrefsEffect) ProtoMessage() {}
 
 func (x *PersistClientPrefsEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[62]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7079,7 +7059,7 @@ func (x *PersistClientPrefsEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PersistClientPrefsEffect.ProtoReflect.Descriptor instead.
 func (*PersistClientPrefsEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{62}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *PersistClientPrefsEffect) GetNotifyAttention() bool {
@@ -7135,7 +7115,7 @@ type ConnectionQualityStoreEffect struct {
 
 func (x *ConnectionQualityStoreEffect) Reset() {
 	*x = ConnectionQualityStoreEffect{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[63]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7147,7 +7127,7 @@ func (x *ConnectionQualityStoreEffect) String() string {
 func (*ConnectionQualityStoreEffect) ProtoMessage() {}
 
 func (x *ConnectionQualityStoreEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[63]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7160,7 +7140,7 @@ func (x *ConnectionQualityStoreEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConnectionQualityStoreEffect.ProtoReflect.Descriptor instead.
 func (*ConnectionQualityStoreEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{63}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *ConnectionQualityStoreEffect) GetOp() uint32 {
@@ -7186,7 +7166,7 @@ type ConnectionQualityLoadedEvent struct {
 
 func (x *ConnectionQualityLoadedEvent) Reset() {
 	*x = ConnectionQualityLoadedEvent{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[64]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7198,7 +7178,7 @@ func (x *ConnectionQualityLoadedEvent) String() string {
 func (*ConnectionQualityLoadedEvent) ProtoMessage() {}
 
 func (x *ConnectionQualityLoadedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[64]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7211,7 +7191,7 @@ func (x *ConnectionQualityLoadedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConnectionQualityLoadedEvent.ProtoReflect.Descriptor instead.
 func (*ConnectionQualityLoadedEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{64}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *ConnectionQualityLoadedEvent) GetPayload() []byte {
@@ -7229,7 +7209,7 @@ type ConnectionQualityResetAction struct {
 
 func (x *ConnectionQualityResetAction) Reset() {
 	*x = ConnectionQualityResetAction{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[65]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7241,7 +7221,7 @@ func (x *ConnectionQualityResetAction) String() string {
 func (*ConnectionQualityResetAction) ProtoMessage() {}
 
 func (x *ConnectionQualityResetAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[65]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7254,7 +7234,7 @@ func (x *ConnectionQualityResetAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConnectionQualityResetAction.ProtoReflect.Descriptor instead.
 func (*ConnectionQualityResetAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{65}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{64}
 }
 
 var File_remoteagent_core_v1_settings_view_proto protoreflect.FileDescriptor
@@ -7371,52 +7351,42 @@ const file_remoteagent_core_v1_settings_view_proto_rawDesc = "" +
 	"\x12handoff_candidates\x18\f \x03(\v2).remoteagent.core.v1.HandoffCandidateViewR\x11handoffCandidates\x12I\n" +
 	"\x13authority_name_text\x18\r \x01(\v2\x19.remoteagent.core.v1.TextR\x11authorityNameText\x12.\n" +
 	"\x13can_prepare_handoff\x18\x0e \x01(\bR\x11canPrepareHandoff\x12K\n" +
-	"\x14lease_renewal_advice\x18\x0f \x01(\v2\x19.remoteagent.core.v1.TextR\x12leaseRenewalAdvice\"\xeb\x04\n" +
-	"\x11NotificationsView\x12\x1c\n" +
-	"\tsupported\x18\x01 \x01(\bR\tsupported\x12P\n" +
-	"\n" +
-	"permission\x18\x02 \x01(\x0e20.remoteagent.core.v1.NotificationPermissionStateR\n" +
-	"permission\x12I\n" +
+	"\x14lease_renewal_advice\x18\x0f \x01(\v2\x19.remoteagent.core.v1.TextR\x12leaseRenewalAdvice\"\xa5\x04\n" +
+	"\x11NotificationsView\x12I\n" +
 	"\n" +
 	"push_state\x18\x03 \x01(\x0e2*.remoteagent.core.v1.PushRegistrationStateR\tpushState\x12)\n" +
 	"\x10notify_attention\x18\x04 \x01(\bR\x0fnotifyAttention\x12*\n" +
 	"\x11notify_turn_ended\x18\x05 \x01(\bR\x0fnotifyTurnEnded\x12)\n" +
 	"\x10notify_scheduled\x18\x06 \x01(\bR\x0fnotifyScheduled\x12!\n" +
-	"\fshow_content\x18\a \x01(\bR\vshowContent\x12:\n" +
-	"\vstatus_text\x18\b \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
-	"statusText\x126\n" +
-	"\thint_text\x18\t \x01(\v2\x19.remoteagent.core.v1.TextR\bhintText\x12!\n" +
-	"\ferror_detail\x18\n" +
-	" \x01(\tR\verrorDetail\x12<\n" +
+	"\fshow_content\x18\a \x01(\bR\vshowContent\x12<\n" +
 	"\fsummary_text\x18\v \x01(\v2\x19.remoteagent.core.v1.TextR\vsummaryText\x12!\n" +
-	"\fsummary_warn\x18\f \x01(\bR\vsummaryWarn\"}\n" +
+	"\fsummary_warn\x18\f \x01(\bR\vsummaryWarn\x129\n" +
+	"\abanners\x18\r \x03(\v2\x1f.remoteagent.core.v1.BannerViewR\abanners\x12)\n" +
+	"\x10switches_enabled\x18\x0e \x01(\bR\x0fswitchesEnabledJ\x04\b\x01\x10\x02J\x04\b\x02\x10\x03J\x04\b\b\x10\tJ\x04\b\t\x10\n" +
+	"J\x04\b\n" +
+	"\x10\vR\tsupportedR\n" +
+	"permissionR\vstatus_textR\thint_textR\ferror_detail\"}\n" +
 	"\x0eAppearanceView\x12:\n" +
 	"\x05theme\x18\x01 \x01(\x0e2$.remoteagent.core.v1.ThemePreferenceR\x05theme\x12/\n" +
-	"\x05label\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\x05label\"\xa7\x01\n" +
-	"\x14ReleaseCandidateInfo\x12\x18\n" +
-	"\aversion\x18\x01 \x01(\tR\aversion\x12\x1e\n" +
-	"\n" +
-	"prerelease\x18\x02 \x01(\bR\n" +
-	"prerelease\x12\x14\n" +
-	"\x05draft\x18\x03 \x01(\bR\x05draft\x12\x14\n" +
-	"\x05notes\x18\x04 \x01(\tR\x05notes\x12)\n" +
-	"\x10protocol_changed\x18\x05 \x01(\bR\x0fprotocolChanged\"\xf4\x03\n" +
+	"\x05label\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\x05label\"\xd4\x05\n" +
 	"\x10ClientUpdateView\x12'\n" +
-	"\x0fcurrent_version\x18\x01 \x01(\tR\x0ecurrentVersion\x12)\n" +
-	"\x10protocol_version\x18\x02 \x01(\rR\x0fprotocolVersion\x12\x18\n" +
-	"\achannel\x18\x03 \x01(\tR\achannel\x12\x1a\n" +
+	"\x0fcurrent_version\x18\x01 \x01(\tR\x0ecurrentVersion\x12\x1a\n" +
 	"\bchecking\x18\x04 \x01(\bR\bchecking\x12\x1d\n" +
 	"\n" +
 	"has_update\x18\x05 \x01(\bR\thasUpdate\x12+\n" +
 	"\x11available_version\x18\x06 \x01(\tR\x10availableVersion\x12-\n" +
-	"\x12downloaded_version\x18\a \x01(\tR\x11downloadedVersion\x12:\n" +
-	"\x19download_progress_percent\x18\b \x01(\x05R\x17downloadProgressPercent\x12)\n" +
+	"\x12downloaded_version\x18\a \x01(\tR\x11downloadedVersion\x12)\n" +
 	"\x10protocol_changed\x18\t \x01(\bR\x0fprotocolChanged\x12:\n" +
 	"\vstatus_text\x18\n" +
 	" \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
 	"statusText\x128\n" +
 	"\n" +
-	"error_text\x18\v \x01(\v2\x19.remoteagent.core.v1.TextR\terrorText\"\xad\v\n" +
+	"error_text\x18\v \x01(\v2\x19.remoteagent.core.v1.TextR\terrorText\x124\n" +
+	"\x16available_version_code\x18\f \x01(\x03R\x14availableVersionCode\x12 \n" +
+	"\vdownloading\x18\r \x01(\bR\vdownloading\x12K\n" +
+	"\x14primary_action_label\x18\x0e \x01(\v2\x19.remoteagent.core.v1.TextR\x12primaryActionLabel\x12I\n" +
+	"\x13download_error_text\x18\x0f \x01(\v2\x19.remoteagent.core.v1.TextR\x11downloadErrorText\x12'\n" +
+	"\x10check_up_to_date\x18\x10 \x01(\bR\rcheckUpToDateJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04J\x04\b\b\x10\tR\x10protocol_versionR\achannelR\x19download_progress_percent\"\xad\v\n" +
 	"\x14ConnCheckSummaryView\x12F\n" +
 	"\fserver_state\x18\x01 \x01(\x0e2#.remoteagent.core.v1.ConnProbeStateR\vserverState\x12\x1d\n" +
 	"\n" +
@@ -7905,7 +7875,7 @@ const file_remoteagent_core_v1_settings_view_proto_rawDesc = "" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\"5\n" +
 	"\x16ClearDeviceActionEvent\x12\x1b\n" +
-	"\tdevice_id\x18\x01 \x01(\tR\bdeviceId\"\x8c\x05\n" +
+	"\tdevice_id\x18\x01 \x01(\tR\bdeviceId\"\xab\x05\n" +
 	"\x18SetNotificationPrefEvent\x12!\n" +
 	"\tsupported\x18\x01 \x01(\bH\x00R\tsupported\x88\x01\x01\x12U\n" +
 	"\n" +
@@ -7921,7 +7891,9 @@ const file_remoteagent_core_v1_settings_view_proto_rawDesc = "" +
 	"\ahydrate\x18\t \x01(\bR\ahydrate\x12\x1d\n" +
 	"\n" +
 	"apply_push\x18\n" +
-	" \x01(\bR\tapplyPushB\f\n" +
+	" \x01(\bR\tapplyPush\x12\x1d\n" +
+	"\n" +
+	"system_fix\x18\v \x01(\bR\tsystemFixB\f\n" +
 	"\n" +
 	"_supportedB\r\n" +
 	"\v_permissionB\r\n" +
@@ -7930,7 +7902,7 @@ const file_remoteagent_core_v1_settings_view_proto_rawDesc = "" +
 	"\x12_notify_turn_endedB\x13\n" +
 	"\x11_notify_scheduledB\x0f\n" +
 	"\r_show_contentB\x0f\n" +
-	"\r_error_detail\"\xb8\x02\n" +
+	"\r_error_detail\"\xf4\x02\n" +
 	"\x15PushPrefsAppliedEvent\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x12\x0e\n" +
 	"\x02ok\x18\x02 \x01(\bR\x02ok\x12\x1c\n" +
@@ -7941,21 +7913,32 @@ const file_remoteagent_core_v1_settings_view_proto_rawDesc = "" +
 	"\n" +
 	"push_state\x18\x05 \x01(\x0e2*.remoteagent.core.v1.PushRegistrationStateR\tpushState\x12!\n" +
 	"\ferror_detail\x18\x06 \x01(\tR\verrorDetail\x12\x1c\n" +
-	"\tretryable\x18\a \x01(\bR\tretryable\"T\n" +
+	"\tretryable\x18\a \x01(\bR\tretryable\x12\x1d\n" +
+	"\n" +
+	"system_fix\x18\b \x01(\bR\tsystemFix\x12\x1b\n" +
+	"\tno_action\x18\t \x01(\bR\bnoAction\"T\n" +
 	"\x16SetAppearancePrefEvent\x12:\n" +
 	"\x05theme\x18\x01 \x01(\x0e2$.remoteagent.core.v1.ThemePreferenceR\x05theme\"\x15\n" +
 	"\x13ConnCheckStartEvent\"\x14\n" +
-	"\x12ConnCheckStopEvent\"\xa6\x03\n" +
+	"\x12ConnCheckStopEvent\"\x93\x05\n" +
 	"\x16ClientUpdateStateEvent\x12'\n" +
 	"\x0fcurrent_version\x18\x01 \x01(\tR\x0ecurrentVersion\x12)\n" +
-	"\x10protocol_version\x18\x02 \x01(\rR\x0fprotocolVersion\x12\x18\n" +
-	"\achannel\x18\x03 \x01(\tR\achannel\x12\x1a\n" +
+	"\x10protocol_version\x18\x02 \x01(\rR\x0fprotocolVersion\x12\x1a\n" +
 	"\bchecking\x18\x04 \x01(\bR\bchecking\x12+\n" +
 	"\x11available_version\x18\x05 \x01(\tR\x10availableVersion\x12-\n" +
-	"\x12downloaded_version\x18\x06 \x01(\tR\x11downloadedVersion\x12:\n" +
-	"\x19download_progress_percent\x18\a \x01(\x05R\x17downloadProgressPercent\x12#\n" +
-	"\rerror_message\x18\b \x01(\tR\ferrorMessage\x12E\n" +
-	"\breleases\x18\t \x03(\v2).remoteagent.core.v1.ReleaseCandidateInfoR\breleases\"\x16\n" +
+	"\x12downloaded_version\x18\x06 \x01(\tR\x11downloadedVersion\x12#\n" +
+	"\rerror_message\x18\b \x01(\tR\ferrorMessage\x124\n" +
+	"\x16available_version_code\x18\n" +
+	" \x01(\x03R\x14availableVersionCode\x12<\n" +
+	"\x1aavailable_protocol_version\x18\v \x01(\rR\x18availableProtocolVersion\x12)\n" +
+	"\x10downloaded_bytes\x18\f \x01(\x03R\x0fdownloadedBytes\x12\x1f\n" +
+	"\vtotal_bytes\x18\r \x01(\x03R\n" +
+	"totalBytes\x12 \n" +
+	"\vdownloading\x18\x0e \x01(\bR\vdownloading\x12\x16\n" +
+	"\x06latest\x18\x0f \x01(\bR\x06latest\x12%\n" +
+	"\x0edownload_error\x18\x10 \x01(\tR\rdownloadError\x12'\n" +
+	"\x10check_up_to_date\x18\x11 \x01(\bR\rcheckUpToDateJ\x04\b\x03\x10\x04J\x04\b\a\x10\bJ\x04\b\t\x10\n" +
+	"R\achannelR\x19download_progress_percentR\breleases\"\x16\n" +
 	"\x14CheckForUpdatesEvent\"f\n" +
 	"\x16DirectPreferenceEffect\x12\x1d\n" +
 	"\n" +
@@ -8084,7 +8067,7 @@ func file_remoteagent_core_v1_settings_view_proto_rawDescGZIP() []byte {
 }
 
 var file_remoteagent_core_v1_settings_view_proto_enumTypes = make([]protoimpl.EnumInfo, 15)
-var file_remoteagent_core_v1_settings_view_proto_msgTypes = make([]protoimpl.MessageInfo, 66)
+var file_remoteagent_core_v1_settings_view_proto_msgTypes = make([]protoimpl.MessageInfo, 65)
 var file_remoteagent_core_v1_settings_view_proto_goTypes = []any{
 	(DirectRouteState)(0),                    // 0: remoteagent.core.v1.DirectRouteState
 	(DirectRouteReason)(0),                   // 1: remoteagent.core.v1.DirectRouteReason
@@ -8113,64 +8096,64 @@ var file_remoteagent_core_v1_settings_view_proto_goTypes = []any{
 	(*SecuritySummaryView)(nil),              // 24: remoteagent.core.v1.SecuritySummaryView
 	(*NotificationsView)(nil),                // 25: remoteagent.core.v1.NotificationsView
 	(*AppearanceView)(nil),                   // 26: remoteagent.core.v1.AppearanceView
-	(*ReleaseCandidateInfo)(nil),             // 27: remoteagent.core.v1.ReleaseCandidateInfo
-	(*ClientUpdateView)(nil),                 // 28: remoteagent.core.v1.ClientUpdateView
-	(*ConnCheckSummaryView)(nil),             // 29: remoteagent.core.v1.ConnCheckSummaryView
-	(*SettingsViewModel)(nil),                // 30: remoteagent.core.v1.SettingsViewModel
-	(*MachineSettingsScreenRequest)(nil),     // 31: remoteagent.core.v1.MachineSettingsScreenRequest
-	(*DirectRouteReport)(nil),                // 32: remoteagent.core.v1.DirectRouteReport
-	(*ConnCheckDirectRowView)(nil),           // 33: remoteagent.core.v1.ConnCheckDirectRowView
-	(*ConnectionGroupView)(nil),              // 34: remoteagent.core.v1.ConnectionGroupView
-	(*CliVersionView)(nil),                   // 35: remoteagent.core.v1.CliVersionView
-	(*ModelChoiceView)(nil),                  // 36: remoteagent.core.v1.ModelChoiceView
-	(*EffortChoiceView)(nil),                 // 37: remoteagent.core.v1.EffortChoiceView
-	(*ModeChoiceView)(nil),                   // 38: remoteagent.core.v1.ModeChoiceView
-	(*MachineAgentDefaultsView)(nil),         // 39: remoteagent.core.v1.MachineAgentDefaultsView
-	(*TimeoutChoiceView)(nil),                // 40: remoteagent.core.v1.TimeoutChoiceView
-	(*IdleCloseChoiceView)(nil),              // 41: remoteagent.core.v1.IdleCloseChoiceView
-	(*QuotaSizeChoiceView)(nil),              // 42: remoteagent.core.v1.QuotaSizeChoiceView
-	(*AttachmentStorageView)(nil),            // 43: remoteagent.core.v1.AttachmentStorageView
-	(*MachineProjectView)(nil),               // 44: remoteagent.core.v1.MachineProjectView
-	(*DevicesActionView)(nil),                // 45: remoteagent.core.v1.DevicesActionView
-	(*DeviceManagementActionView)(nil),       // 46: remoteagent.core.v1.DeviceManagementActionView
-	(*DeviceManagementActionsView)(nil),      // 47: remoteagent.core.v1.DeviceManagementActionsView
-	(*MachineSettingsViewModel)(nil),         // 48: remoteagent.core.v1.MachineSettingsViewModel
-	(*DevicesScreenRequest)(nil),             // 49: remoteagent.core.v1.DevicesScreenRequest
-	(*DevicesViewModel)(nil),                 // 50: remoteagent.core.v1.DevicesViewModel
-	(*DirectDiagnosticsScreenRequest)(nil),   // 51: remoteagent.core.v1.DirectDiagnosticsScreenRequest
-	(*PlainDiagCheckView)(nil),               // 52: remoteagent.core.v1.PlainDiagCheckView
-	(*DiagRowView)(nil),                      // 53: remoteagent.core.v1.DiagRowView
-	(*DiagGroupView)(nil),                    // 54: remoteagent.core.v1.DiagGroupView
-	(*DirectDiagnosticsViewModel)(nil),       // 55: remoteagent.core.v1.DirectDiagnosticsViewModel
-	(*ClientDetailScreenRequest)(nil),        // 56: remoteagent.core.v1.ClientDetailScreenRequest
-	(*ClientDetailViewModel)(nil),            // 57: remoteagent.core.v1.ClientDetailViewModel
-	(*MachineSettingsOpenEvent)(nil),         // 58: remoteagent.core.v1.MachineSettingsOpenEvent
-	(*ToggleMachineAgentEvent)(nil),          // 59: remoteagent.core.v1.ToggleMachineAgentEvent
-	(*MachineSettingsSelectAgentEvent)(nil),  // 60: remoteagent.core.v1.MachineSettingsSelectAgentEvent
-	(*UpdateMachineAgentDefaultsEvent)(nil),  // 61: remoteagent.core.v1.UpdateMachineAgentDefaultsEvent
-	(*UpdateMachineDaemonSettingsEvent)(nil), // 62: remoteagent.core.v1.UpdateMachineDaemonSettingsEvent
-	(*UpdateDirectPreferenceEvent)(nil),      // 63: remoteagent.core.v1.UpdateDirectPreferenceEvent
-	(*UpdateClientNameEvent)(nil),            // 64: remoteagent.core.v1.UpdateClientNameEvent
-	(*RemoveDeviceAction)(nil),               // 65: remoteagent.core.v1.RemoveDeviceAction
-	(*DeleteMachineRecordsAction)(nil),       // 66: remoteagent.core.v1.DeleteMachineRecordsAction
-	(*ClearDeviceActionEvent)(nil),           // 67: remoteagent.core.v1.ClearDeviceActionEvent
-	(*SetNotificationPrefEvent)(nil),         // 68: remoteagent.core.v1.SetNotificationPrefEvent
-	(*PushPrefsAppliedEvent)(nil),            // 69: remoteagent.core.v1.PushPrefsAppliedEvent
-	(*SetAppearancePrefEvent)(nil),           // 70: remoteagent.core.v1.SetAppearancePrefEvent
-	(*ConnCheckStartEvent)(nil),              // 71: remoteagent.core.v1.ConnCheckStartEvent
-	(*ConnCheckStopEvent)(nil),               // 72: remoteagent.core.v1.ConnCheckStopEvent
-	(*ClientUpdateStateEvent)(nil),           // 73: remoteagent.core.v1.ClientUpdateStateEvent
-	(*CheckForUpdatesEvent)(nil),             // 74: remoteagent.core.v1.CheckForUpdatesEvent
-	(*DirectPreferenceEffect)(nil),           // 75: remoteagent.core.v1.DirectPreferenceEffect
-	(*CheckUpdatesEffect)(nil),               // 76: remoteagent.core.v1.CheckUpdatesEffect
-	(*PersistClientPrefsEffect)(nil),         // 77: remoteagent.core.v1.PersistClientPrefsEffect
-	(*ConnectionQualityStoreEffect)(nil),     // 78: remoteagent.core.v1.ConnectionQualityStoreEffect
-	(*ConnectionQualityLoadedEvent)(nil),     // 79: remoteagent.core.v1.ConnectionQualityLoadedEvent
-	(*ConnectionQualityResetAction)(nil),     // 80: remoteagent.core.v1.ConnectionQualityResetAction
-	(*Text)(nil),                             // 81: remoteagent.core.v1.Text
-	(v1.Agent)(0),                            // 82: remoteagent.v1.Agent
-	(MachineStatusDot)(0),                    // 83: remoteagent.core.v1.MachineStatusDot
-	(v1.DeviceKind)(0),                       // 84: remoteagent.v1.DeviceKind
+	(*ClientUpdateView)(nil),                 // 27: remoteagent.core.v1.ClientUpdateView
+	(*ConnCheckSummaryView)(nil),             // 28: remoteagent.core.v1.ConnCheckSummaryView
+	(*SettingsViewModel)(nil),                // 29: remoteagent.core.v1.SettingsViewModel
+	(*MachineSettingsScreenRequest)(nil),     // 30: remoteagent.core.v1.MachineSettingsScreenRequest
+	(*DirectRouteReport)(nil),                // 31: remoteagent.core.v1.DirectRouteReport
+	(*ConnCheckDirectRowView)(nil),           // 32: remoteagent.core.v1.ConnCheckDirectRowView
+	(*ConnectionGroupView)(nil),              // 33: remoteagent.core.v1.ConnectionGroupView
+	(*CliVersionView)(nil),                   // 34: remoteagent.core.v1.CliVersionView
+	(*ModelChoiceView)(nil),                  // 35: remoteagent.core.v1.ModelChoiceView
+	(*EffortChoiceView)(nil),                 // 36: remoteagent.core.v1.EffortChoiceView
+	(*ModeChoiceView)(nil),                   // 37: remoteagent.core.v1.ModeChoiceView
+	(*MachineAgentDefaultsView)(nil),         // 38: remoteagent.core.v1.MachineAgentDefaultsView
+	(*TimeoutChoiceView)(nil),                // 39: remoteagent.core.v1.TimeoutChoiceView
+	(*IdleCloseChoiceView)(nil),              // 40: remoteagent.core.v1.IdleCloseChoiceView
+	(*QuotaSizeChoiceView)(nil),              // 41: remoteagent.core.v1.QuotaSizeChoiceView
+	(*AttachmentStorageView)(nil),            // 42: remoteagent.core.v1.AttachmentStorageView
+	(*MachineProjectView)(nil),               // 43: remoteagent.core.v1.MachineProjectView
+	(*DevicesActionView)(nil),                // 44: remoteagent.core.v1.DevicesActionView
+	(*DeviceManagementActionView)(nil),       // 45: remoteagent.core.v1.DeviceManagementActionView
+	(*DeviceManagementActionsView)(nil),      // 46: remoteagent.core.v1.DeviceManagementActionsView
+	(*MachineSettingsViewModel)(nil),         // 47: remoteagent.core.v1.MachineSettingsViewModel
+	(*DevicesScreenRequest)(nil),             // 48: remoteagent.core.v1.DevicesScreenRequest
+	(*DevicesViewModel)(nil),                 // 49: remoteagent.core.v1.DevicesViewModel
+	(*DirectDiagnosticsScreenRequest)(nil),   // 50: remoteagent.core.v1.DirectDiagnosticsScreenRequest
+	(*PlainDiagCheckView)(nil),               // 51: remoteagent.core.v1.PlainDiagCheckView
+	(*DiagRowView)(nil),                      // 52: remoteagent.core.v1.DiagRowView
+	(*DiagGroupView)(nil),                    // 53: remoteagent.core.v1.DiagGroupView
+	(*DirectDiagnosticsViewModel)(nil),       // 54: remoteagent.core.v1.DirectDiagnosticsViewModel
+	(*ClientDetailScreenRequest)(nil),        // 55: remoteagent.core.v1.ClientDetailScreenRequest
+	(*ClientDetailViewModel)(nil),            // 56: remoteagent.core.v1.ClientDetailViewModel
+	(*MachineSettingsOpenEvent)(nil),         // 57: remoteagent.core.v1.MachineSettingsOpenEvent
+	(*ToggleMachineAgentEvent)(nil),          // 58: remoteagent.core.v1.ToggleMachineAgentEvent
+	(*MachineSettingsSelectAgentEvent)(nil),  // 59: remoteagent.core.v1.MachineSettingsSelectAgentEvent
+	(*UpdateMachineAgentDefaultsEvent)(nil),  // 60: remoteagent.core.v1.UpdateMachineAgentDefaultsEvent
+	(*UpdateMachineDaemonSettingsEvent)(nil), // 61: remoteagent.core.v1.UpdateMachineDaemonSettingsEvent
+	(*UpdateDirectPreferenceEvent)(nil),      // 62: remoteagent.core.v1.UpdateDirectPreferenceEvent
+	(*UpdateClientNameEvent)(nil),            // 63: remoteagent.core.v1.UpdateClientNameEvent
+	(*RemoveDeviceAction)(nil),               // 64: remoteagent.core.v1.RemoveDeviceAction
+	(*DeleteMachineRecordsAction)(nil),       // 65: remoteagent.core.v1.DeleteMachineRecordsAction
+	(*ClearDeviceActionEvent)(nil),           // 66: remoteagent.core.v1.ClearDeviceActionEvent
+	(*SetNotificationPrefEvent)(nil),         // 67: remoteagent.core.v1.SetNotificationPrefEvent
+	(*PushPrefsAppliedEvent)(nil),            // 68: remoteagent.core.v1.PushPrefsAppliedEvent
+	(*SetAppearancePrefEvent)(nil),           // 69: remoteagent.core.v1.SetAppearancePrefEvent
+	(*ConnCheckStartEvent)(nil),              // 70: remoteagent.core.v1.ConnCheckStartEvent
+	(*ConnCheckStopEvent)(nil),               // 71: remoteagent.core.v1.ConnCheckStopEvent
+	(*ClientUpdateStateEvent)(nil),           // 72: remoteagent.core.v1.ClientUpdateStateEvent
+	(*CheckForUpdatesEvent)(nil),             // 73: remoteagent.core.v1.CheckForUpdatesEvent
+	(*DirectPreferenceEffect)(nil),           // 74: remoteagent.core.v1.DirectPreferenceEffect
+	(*CheckUpdatesEffect)(nil),               // 75: remoteagent.core.v1.CheckUpdatesEffect
+	(*PersistClientPrefsEffect)(nil),         // 76: remoteagent.core.v1.PersistClientPrefsEffect
+	(*ConnectionQualityStoreEffect)(nil),     // 77: remoteagent.core.v1.ConnectionQualityStoreEffect
+	(*ConnectionQualityLoadedEvent)(nil),     // 78: remoteagent.core.v1.ConnectionQualityLoadedEvent
+	(*ConnectionQualityResetAction)(nil),     // 79: remoteagent.core.v1.ConnectionQualityResetAction
+	(*Text)(nil),                             // 80: remoteagent.core.v1.Text
+	(v1.Agent)(0),                            // 81: remoteagent.v1.Agent
+	(MachineStatusDot)(0),                    // 82: remoteagent.core.v1.MachineStatusDot
+	(v1.DeviceKind)(0),                       // 83: remoteagent.v1.DeviceKind
+	(*BannerView)(nil),                       // 84: remoteagent.core.v1.BannerView
 	(ConnState)(0),                           // 85: remoteagent.core.v1.ConnState
 	(*DiskReminderView)(nil),                 // 86: remoteagent.core.v1.DiskReminderView
 	(*QuotaBannerView)(nil),                  // 87: remoteagent.core.v1.QuotaBannerView
@@ -8179,87 +8162,87 @@ var file_remoteagent_core_v1_settings_view_proto_goTypes = []any{
 	(*QuotaCliSection)(nil),                  // 90: remoteagent.core.v1.QuotaCliSection
 }
 var file_remoteagent_core_v1_settings_view_proto_depIdxs = []int32{
-	81,  // 0: remoteagent.core.v1.MachineLatencySegment.label_text:type_name -> remoteagent.core.v1.Text
-	81,  // 1: remoteagent.core.v1.MachineLatencySegment.value_text:type_name -> remoteagent.core.v1.Text
-	81,  // 2: remoteagent.core.v1.MachineLatencySegment.detail_text:type_name -> remoteagent.core.v1.Text
-	81,  // 3: remoteagent.core.v1.MachineLatencySegment.slow_label_text:type_name -> remoteagent.core.v1.Text
+	80,  // 0: remoteagent.core.v1.MachineLatencySegment.label_text:type_name -> remoteagent.core.v1.Text
+	80,  // 1: remoteagent.core.v1.MachineLatencySegment.value_text:type_name -> remoteagent.core.v1.Text
+	80,  // 2: remoteagent.core.v1.MachineLatencySegment.detail_text:type_name -> remoteagent.core.v1.Text
+	80,  // 3: remoteagent.core.v1.MachineLatencySegment.slow_label_text:type_name -> remoteagent.core.v1.Text
 	9,   // 4: remoteagent.core.v1.MachineLatencyView.state:type_name -> remoteagent.core.v1.MachineLatencyState
-	81,  // 5: remoteagent.core.v1.MachineLatencyView.value_text:type_name -> remoteagent.core.v1.Text
+	80,  // 5: remoteagent.core.v1.MachineLatencyView.value_text:type_name -> remoteagent.core.v1.Text
 	15,  // 6: remoteagent.core.v1.MachineLatencyView.segments:type_name -> remoteagent.core.v1.MachineLatencySegment
-	81,  // 7: remoteagent.core.v1.MachineLatencyView.summary_override_text:type_name -> remoteagent.core.v1.Text
-	81,  // 8: remoteagent.core.v1.MachineLatencyView.note_text:type_name -> remoteagent.core.v1.Text
-	81,  // 9: remoteagent.core.v1.MachineLatencyView.a11y_text:type_name -> remoteagent.core.v1.Text
-	81,  // 10: remoteagent.core.v1.MachineLatencyView.route_summary_text:type_name -> remoteagent.core.v1.Text
-	81,  // 11: remoteagent.core.v1.MachineCardMetaSegment.text:type_name -> remoteagent.core.v1.Text
+	80,  // 7: remoteagent.core.v1.MachineLatencyView.summary_override_text:type_name -> remoteagent.core.v1.Text
+	80,  // 8: remoteagent.core.v1.MachineLatencyView.note_text:type_name -> remoteagent.core.v1.Text
+	80,  // 9: remoteagent.core.v1.MachineLatencyView.a11y_text:type_name -> remoteagent.core.v1.Text
+	80,  // 10: remoteagent.core.v1.MachineLatencyView.route_summary_text:type_name -> remoteagent.core.v1.Text
+	80,  // 11: remoteagent.core.v1.MachineCardMetaSegment.text:type_name -> remoteagent.core.v1.Text
 	12,  // 12: remoteagent.core.v1.MachineCardMetaSegment.icon:type_name -> remoteagent.core.v1.MachineCardMetaIcon
 	10,  // 13: remoteagent.core.v1.MachineCardAlert.kind:type_name -> remoteagent.core.v1.MachineAlertKind
-	81,  // 14: remoteagent.core.v1.MachineCardAlert.text:type_name -> remoteagent.core.v1.Text
-	82,  // 15: remoteagent.core.v1.MachineCardQuotaItem.agent:type_name -> remoteagent.v1.Agent
-	81,  // 16: remoteagent.core.v1.MachineCardQuotaItem.value_text:type_name -> remoteagent.core.v1.Text
-	81,  // 17: remoteagent.core.v1.MachineListCardView.status_text:type_name -> remoteagent.core.v1.Text
-	33,  // 18: remoteagent.core.v1.MachineListCardView.direct_row:type_name -> remoteagent.core.v1.ConnCheckDirectRowView
-	83,  // 19: remoteagent.core.v1.MachineListCardView.status_dot:type_name -> remoteagent.core.v1.MachineStatusDot
+	80,  // 14: remoteagent.core.v1.MachineCardAlert.text:type_name -> remoteagent.core.v1.Text
+	81,  // 15: remoteagent.core.v1.MachineCardQuotaItem.agent:type_name -> remoteagent.v1.Agent
+	80,  // 16: remoteagent.core.v1.MachineCardQuotaItem.value_text:type_name -> remoteagent.core.v1.Text
+	80,  // 17: remoteagent.core.v1.MachineListCardView.status_text:type_name -> remoteagent.core.v1.Text
+	32,  // 18: remoteagent.core.v1.MachineListCardView.direct_row:type_name -> remoteagent.core.v1.ConnCheckDirectRowView
+	82,  // 19: remoteagent.core.v1.MachineListCardView.status_dot:type_name -> remoteagent.core.v1.MachineStatusDot
 	19,  // 20: remoteagent.core.v1.MachineListCardView.alerts:type_name -> remoteagent.core.v1.MachineCardAlert
 	20,  // 21: remoteagent.core.v1.MachineListCardView.quota_items:type_name -> remoteagent.core.v1.MachineCardQuotaItem
-	81,  // 22: remoteagent.core.v1.MachineListCardView.secondary_note:type_name -> remoteagent.core.v1.Text
+	80,  // 22: remoteagent.core.v1.MachineListCardView.secondary_note:type_name -> remoteagent.core.v1.Text
 	11,  // 23: remoteagent.core.v1.MachineListCardView.appearance:type_name -> remoteagent.core.v1.MachineCardAppearance
 	18,  // 24: remoteagent.core.v1.MachineListCardView.meta_segments:type_name -> remoteagent.core.v1.MachineCardMetaSegment
-	81,  // 25: remoteagent.core.v1.MachineListCardView.disambiguator_a11y:type_name -> remoteagent.core.v1.Text
+	80,  // 25: remoteagent.core.v1.MachineListCardView.disambiguator_a11y:type_name -> remoteagent.core.v1.Text
 	16,  // 26: remoteagent.core.v1.MachineListCardView.latency:type_name -> remoteagent.core.v1.MachineLatencyView
-	84,  // 27: remoteagent.core.v1.ClientRowView.kind:type_name -> remoteagent.v1.DeviceKind
+	83,  // 27: remoteagent.core.v1.ClientRowView.kind:type_name -> remoteagent.v1.DeviceKind
 	13,  // 28: remoteagent.core.v1.ClientRowView.icon_kind:type_name -> remoteagent.core.v1.ClientIconKind
-	81,  // 29: remoteagent.core.v1.ClientRowView.remove_confirm_title:type_name -> remoteagent.core.v1.Text
-	81,  // 30: remoteagent.core.v1.ClientRowView.remove_confirm_text:type_name -> remoteagent.core.v1.Text
-	81,  // 31: remoteagent.core.v1.ClientRowView.subtitle_text:type_name -> remoteagent.core.v1.Text
-	81,  // 32: remoteagent.core.v1.ClientRowView.trailing_text:type_name -> remoteagent.core.v1.Text
-	81,  // 33: remoteagent.core.v1.HandoffCandidateView.display_name_text:type_name -> remoteagent.core.v1.Text
-	81,  // 34: remoteagent.core.v1.SecuritySummaryView.summary_text:type_name -> remoteagent.core.v1.Text
-	81,  // 35: remoteagent.core.v1.SecuritySummaryView.recovery_notice:type_name -> remoteagent.core.v1.Text
+	80,  // 29: remoteagent.core.v1.ClientRowView.remove_confirm_title:type_name -> remoteagent.core.v1.Text
+	80,  // 30: remoteagent.core.v1.ClientRowView.remove_confirm_text:type_name -> remoteagent.core.v1.Text
+	80,  // 31: remoteagent.core.v1.ClientRowView.subtitle_text:type_name -> remoteagent.core.v1.Text
+	80,  // 32: remoteagent.core.v1.ClientRowView.trailing_text:type_name -> remoteagent.core.v1.Text
+	80,  // 33: remoteagent.core.v1.HandoffCandidateView.display_name_text:type_name -> remoteagent.core.v1.Text
+	80,  // 34: remoteagent.core.v1.SecuritySummaryView.summary_text:type_name -> remoteagent.core.v1.Text
+	80,  // 35: remoteagent.core.v1.SecuritySummaryView.recovery_notice:type_name -> remoteagent.core.v1.Text
 	23,  // 36: remoteagent.core.v1.SecuritySummaryView.handoff_candidates:type_name -> remoteagent.core.v1.HandoffCandidateView
-	81,  // 37: remoteagent.core.v1.SecuritySummaryView.authority_name_text:type_name -> remoteagent.core.v1.Text
-	81,  // 38: remoteagent.core.v1.SecuritySummaryView.lease_renewal_advice:type_name -> remoteagent.core.v1.Text
-	6,   // 39: remoteagent.core.v1.NotificationsView.permission:type_name -> remoteagent.core.v1.NotificationPermissionState
-	7,   // 40: remoteagent.core.v1.NotificationsView.push_state:type_name -> remoteagent.core.v1.PushRegistrationState
-	81,  // 41: remoteagent.core.v1.NotificationsView.status_text:type_name -> remoteagent.core.v1.Text
-	81,  // 42: remoteagent.core.v1.NotificationsView.hint_text:type_name -> remoteagent.core.v1.Text
-	81,  // 43: remoteagent.core.v1.NotificationsView.summary_text:type_name -> remoteagent.core.v1.Text
-	5,   // 44: remoteagent.core.v1.AppearanceView.theme:type_name -> remoteagent.core.v1.ThemePreference
-	81,  // 45: remoteagent.core.v1.AppearanceView.label:type_name -> remoteagent.core.v1.Text
-	81,  // 46: remoteagent.core.v1.ClientUpdateView.status_text:type_name -> remoteagent.core.v1.Text
-	81,  // 47: remoteagent.core.v1.ClientUpdateView.error_text:type_name -> remoteagent.core.v1.Text
+	80,  // 37: remoteagent.core.v1.SecuritySummaryView.authority_name_text:type_name -> remoteagent.core.v1.Text
+	80,  // 38: remoteagent.core.v1.SecuritySummaryView.lease_renewal_advice:type_name -> remoteagent.core.v1.Text
+	7,   // 39: remoteagent.core.v1.NotificationsView.push_state:type_name -> remoteagent.core.v1.PushRegistrationState
+	80,  // 40: remoteagent.core.v1.NotificationsView.summary_text:type_name -> remoteagent.core.v1.Text
+	84,  // 41: remoteagent.core.v1.NotificationsView.banners:type_name -> remoteagent.core.v1.BannerView
+	5,   // 42: remoteagent.core.v1.AppearanceView.theme:type_name -> remoteagent.core.v1.ThemePreference
+	80,  // 43: remoteagent.core.v1.AppearanceView.label:type_name -> remoteagent.core.v1.Text
+	80,  // 44: remoteagent.core.v1.ClientUpdateView.status_text:type_name -> remoteagent.core.v1.Text
+	80,  // 45: remoteagent.core.v1.ClientUpdateView.error_text:type_name -> remoteagent.core.v1.Text
+	80,  // 46: remoteagent.core.v1.ClientUpdateView.primary_action_label:type_name -> remoteagent.core.v1.Text
+	80,  // 47: remoteagent.core.v1.ClientUpdateView.download_error_text:type_name -> remoteagent.core.v1.Text
 	8,   // 48: remoteagent.core.v1.ConnCheckSummaryView.server_state:type_name -> remoteagent.core.v1.ConnProbeState
-	81,  // 49: remoteagent.core.v1.ConnCheckSummaryView.status_word:type_name -> remoteagent.core.v1.Text
-	81,  // 50: remoteagent.core.v1.ConnCheckSummaryView.summary_text:type_name -> remoteagent.core.v1.Text
-	81,  // 51: remoteagent.core.v1.ConnCheckSummaryView.last_failure_text:type_name -> remoteagent.core.v1.Text
+	80,  // 49: remoteagent.core.v1.ConnCheckSummaryView.status_word:type_name -> remoteagent.core.v1.Text
+	80,  // 50: remoteagent.core.v1.ConnCheckSummaryView.summary_text:type_name -> remoteagent.core.v1.Text
+	80,  // 51: remoteagent.core.v1.ConnCheckSummaryView.last_failure_text:type_name -> remoteagent.core.v1.Text
 	85,  // 52: remoteagent.core.v1.ConnCheckSummaryView.conn_state:type_name -> remoteagent.core.v1.ConnState
-	81,  // 53: remoteagent.core.v1.ConnCheckSummaryView.conn_step:type_name -> remoteagent.core.v1.Text
-	81,  // 54: remoteagent.core.v1.ConnCheckSummaryView.banner_text:type_name -> remoteagent.core.v1.Text
-	81,  // 55: remoteagent.core.v1.ConnCheckSummaryView.footer_text:type_name -> remoteagent.core.v1.Text
-	81,  // 56: remoteagent.core.v1.ConnCheckSummaryView.server_failure_text:type_name -> remoteagent.core.v1.Text
-	54,  // 57: remoteagent.core.v1.ConnCheckSummaryView.quality_groups:type_name -> remoteagent.core.v1.DiagGroupView
-	83,  // 58: remoteagent.core.v1.ConnCheckSummaryView.settings_dot:type_name -> remoteagent.core.v1.MachineStatusDot
-	81,  // 59: remoteagent.core.v1.ConnCheckSummaryView.live_push_text:type_name -> remoteagent.core.v1.Text
-	83,  // 60: remoteagent.core.v1.ConnCheckSummaryView.live_push_dot:type_name -> remoteagent.core.v1.MachineStatusDot
-	81,  // 61: remoteagent.core.v1.ConnCheckSummaryView.server_value_text:type_name -> remoteagent.core.v1.Text
-	83,  // 62: remoteagent.core.v1.ConnCheckSummaryView.server_dot:type_name -> remoteagent.core.v1.MachineStatusDot
-	81,  // 63: remoteagent.core.v1.ConnCheckSummaryView.disconnected_hint_text:type_name -> remoteagent.core.v1.Text
-	81,  // 64: remoteagent.core.v1.SettingsViewModel.recovery_banner_text:type_name -> remoteagent.core.v1.Text
-	81,  // 65: remoteagent.core.v1.SettingsViewModel.unlinked_banner_text:type_name -> remoteagent.core.v1.Text
-	81,  // 66: remoteagent.core.v1.SettingsViewModel.clock_skew_banner_text:type_name -> remoteagent.core.v1.Text
+	80,  // 53: remoteagent.core.v1.ConnCheckSummaryView.conn_step:type_name -> remoteagent.core.v1.Text
+	80,  // 54: remoteagent.core.v1.ConnCheckSummaryView.banner_text:type_name -> remoteagent.core.v1.Text
+	80,  // 55: remoteagent.core.v1.ConnCheckSummaryView.footer_text:type_name -> remoteagent.core.v1.Text
+	80,  // 56: remoteagent.core.v1.ConnCheckSummaryView.server_failure_text:type_name -> remoteagent.core.v1.Text
+	53,  // 57: remoteagent.core.v1.ConnCheckSummaryView.quality_groups:type_name -> remoteagent.core.v1.DiagGroupView
+	82,  // 58: remoteagent.core.v1.ConnCheckSummaryView.settings_dot:type_name -> remoteagent.core.v1.MachineStatusDot
+	80,  // 59: remoteagent.core.v1.ConnCheckSummaryView.live_push_text:type_name -> remoteagent.core.v1.Text
+	82,  // 60: remoteagent.core.v1.ConnCheckSummaryView.live_push_dot:type_name -> remoteagent.core.v1.MachineStatusDot
+	80,  // 61: remoteagent.core.v1.ConnCheckSummaryView.server_value_text:type_name -> remoteagent.core.v1.Text
+	82,  // 62: remoteagent.core.v1.ConnCheckSummaryView.server_dot:type_name -> remoteagent.core.v1.MachineStatusDot
+	80,  // 63: remoteagent.core.v1.ConnCheckSummaryView.disconnected_hint_text:type_name -> remoteagent.core.v1.Text
+	80,  // 64: remoteagent.core.v1.SettingsViewModel.recovery_banner_text:type_name -> remoteagent.core.v1.Text
+	80,  // 65: remoteagent.core.v1.SettingsViewModel.unlinked_banner_text:type_name -> remoteagent.core.v1.Text
+	80,  // 66: remoteagent.core.v1.SettingsViewModel.clock_skew_banner_text:type_name -> remoteagent.core.v1.Text
 	21,  // 67: remoteagent.core.v1.SettingsViewModel.machines:type_name -> remoteagent.core.v1.MachineListCardView
-	81,  // 68: remoteagent.core.v1.SettingsViewModel.add_device_hint:type_name -> remoteagent.core.v1.Text
-	81,  // 69: remoteagent.core.v1.SettingsViewModel.empty_machines_text:type_name -> remoteagent.core.v1.Text
+	80,  // 68: remoteagent.core.v1.SettingsViewModel.add_device_hint:type_name -> remoteagent.core.v1.Text
+	80,  // 69: remoteagent.core.v1.SettingsViewModel.empty_machines_text:type_name -> remoteagent.core.v1.Text
 	22,  // 70: remoteagent.core.v1.SettingsViewModel.recent_clients:type_name -> remoteagent.core.v1.ClientRowView
 	24,  // 71: remoteagent.core.v1.SettingsViewModel.security:type_name -> remoteagent.core.v1.SecuritySummaryView
 	25,  // 72: remoteagent.core.v1.SettingsViewModel.notifications:type_name -> remoteagent.core.v1.NotificationsView
 	26,  // 73: remoteagent.core.v1.SettingsViewModel.appearance:type_name -> remoteagent.core.v1.AppearanceView
-	28,  // 74: remoteagent.core.v1.SettingsViewModel.update:type_name -> remoteagent.core.v1.ClientUpdateView
-	29,  // 75: remoteagent.core.v1.SettingsViewModel.conn_check:type_name -> remoteagent.core.v1.ConnCheckSummaryView
+	27,  // 74: remoteagent.core.v1.SettingsViewModel.update:type_name -> remoteagent.core.v1.ClientUpdateView
+	28,  // 75: remoteagent.core.v1.SettingsViewModel.conn_check:type_name -> remoteagent.core.v1.ConnCheckSummaryView
 	86,  // 76: remoteagent.core.v1.SettingsViewModel.disk_reminders:type_name -> remoteagent.core.v1.DiskReminderView
 	87,  // 77: remoteagent.core.v1.SettingsViewModel.quota_banner:type_name -> remoteagent.core.v1.QuotaBannerView
-	81,  // 78: remoteagent.core.v1.SettingsViewModel.machine_count_text:type_name -> remoteagent.core.v1.Text
-	81,  // 79: remoteagent.core.v1.SettingsViewModel.clients_summary_text:type_name -> remoteagent.core.v1.Text
-	81,  // 80: remoteagent.core.v1.SettingsViewModel.empty_machines_body:type_name -> remoteagent.core.v1.Text
+	80,  // 78: remoteagent.core.v1.SettingsViewModel.machine_count_text:type_name -> remoteagent.core.v1.Text
+	80,  // 79: remoteagent.core.v1.SettingsViewModel.clients_summary_text:type_name -> remoteagent.core.v1.Text
+	80,  // 80: remoteagent.core.v1.SettingsViewModel.empty_machines_body:type_name -> remoteagent.core.v1.Text
 	0,   // 81: remoteagent.core.v1.DirectRouteReport.state:type_name -> remoteagent.core.v1.DirectRouteState
 	1,   // 82: remoteagent.core.v1.DirectRouteReport.reason:type_name -> remoteagent.core.v1.DirectRouteReason
 	2,   // 83: remoteagent.core.v1.DirectRouteReport.file_route:type_name -> remoteagent.core.v1.DirectPathChoice
@@ -8267,146 +8250,145 @@ var file_remoteagent_core_v1_settings_view_proto_depIdxs = []int32{
 	2,   // 85: remoteagent.core.v1.DirectRouteReport.terminal_route:type_name -> remoteagent.core.v1.DirectPathChoice
 	3,   // 86: remoteagent.core.v1.ConnCheckDirectRowView.stage:type_name -> remoteagent.core.v1.ConnectionGroupStage
 	4,   // 87: remoteagent.core.v1.ConnCheckDirectRowView.tone:type_name -> remoteagent.core.v1.ConnectionGroupTone
-	81,  // 88: remoteagent.core.v1.ConnCheckDirectRowView.label_text:type_name -> remoteagent.core.v1.Text
-	81,  // 89: remoteagent.core.v1.ConnCheckDirectRowView.status_text:type_name -> remoteagent.core.v1.Text
-	81,  // 90: remoteagent.core.v1.ConnCheckDirectRowView.detail_text:type_name -> remoteagent.core.v1.Text
-	81,  // 91: remoteagent.core.v1.ConnCheckDirectRowView.metric_text:type_name -> remoteagent.core.v1.Text
+	80,  // 88: remoteagent.core.v1.ConnCheckDirectRowView.label_text:type_name -> remoteagent.core.v1.Text
+	80,  // 89: remoteagent.core.v1.ConnCheckDirectRowView.status_text:type_name -> remoteagent.core.v1.Text
+	80,  // 90: remoteagent.core.v1.ConnCheckDirectRowView.detail_text:type_name -> remoteagent.core.v1.Text
+	80,  // 91: remoteagent.core.v1.ConnCheckDirectRowView.metric_text:type_name -> remoteagent.core.v1.Text
 	3,   // 92: remoteagent.core.v1.ConnectionGroupView.stage:type_name -> remoteagent.core.v1.ConnectionGroupStage
 	4,   // 93: remoteagent.core.v1.ConnectionGroupView.tone:type_name -> remoteagent.core.v1.ConnectionGroupTone
-	81,  // 94: remoteagent.core.v1.ConnectionGroupView.status_text:type_name -> remoteagent.core.v1.Text
-	81,  // 95: remoteagent.core.v1.ConnectionGroupView.metric_text:type_name -> remoteagent.core.v1.Text
-	81,  // 96: remoteagent.core.v1.ConnectionGroupView.detail_text:type_name -> remoteagent.core.v1.Text
-	81,  // 97: remoteagent.core.v1.ConnectionGroupView.file_speed_text:type_name -> remoteagent.core.v1.Text
-	81,  // 98: remoteagent.core.v1.ConnectionGroupView.read_latency_text:type_name -> remoteagent.core.v1.Text
-	81,  // 99: remoteagent.core.v1.ConnectionGroupView.footer_text:type_name -> remoteagent.core.v1.Text
-	83,  // 100: remoteagent.core.v1.ConnectionGroupView.row_dot:type_name -> remoteagent.core.v1.MachineStatusDot
-	81,  // 101: remoteagent.core.v1.ConnectionGroupView.row_value_text:type_name -> remoteagent.core.v1.Text
-	81,  // 102: remoteagent.core.v1.ConnectionGroupView.row_subtitle_text:type_name -> remoteagent.core.v1.Text
-	82,  // 103: remoteagent.core.v1.CliVersionView.agent:type_name -> remoteagent.v1.Agent
-	81,  // 104: remoteagent.core.v1.CliVersionView.unverified_label:type_name -> remoteagent.core.v1.Text
-	81,  // 105: remoteagent.core.v1.CliVersionView.default_model_label:type_name -> remoteagent.core.v1.Text
-	81,  // 106: remoteagent.core.v1.CliVersionView.default_mode_label:type_name -> remoteagent.core.v1.Text
-	81,  // 107: remoteagent.core.v1.CliVersionView.disabled_label:type_name -> remoteagent.core.v1.Text
-	39,  // 108: remoteagent.core.v1.CliVersionView.defaults:type_name -> remoteagent.core.v1.MachineAgentDefaultsView
-	81,  // 109: remoteagent.core.v1.ModelChoiceView.label:type_name -> remoteagent.core.v1.Text
-	81,  // 110: remoteagent.core.v1.EffortChoiceView.label:type_name -> remoteagent.core.v1.Text
+	80,  // 94: remoteagent.core.v1.ConnectionGroupView.status_text:type_name -> remoteagent.core.v1.Text
+	80,  // 95: remoteagent.core.v1.ConnectionGroupView.metric_text:type_name -> remoteagent.core.v1.Text
+	80,  // 96: remoteagent.core.v1.ConnectionGroupView.detail_text:type_name -> remoteagent.core.v1.Text
+	80,  // 97: remoteagent.core.v1.ConnectionGroupView.file_speed_text:type_name -> remoteagent.core.v1.Text
+	80,  // 98: remoteagent.core.v1.ConnectionGroupView.read_latency_text:type_name -> remoteagent.core.v1.Text
+	80,  // 99: remoteagent.core.v1.ConnectionGroupView.footer_text:type_name -> remoteagent.core.v1.Text
+	82,  // 100: remoteagent.core.v1.ConnectionGroupView.row_dot:type_name -> remoteagent.core.v1.MachineStatusDot
+	80,  // 101: remoteagent.core.v1.ConnectionGroupView.row_value_text:type_name -> remoteagent.core.v1.Text
+	80,  // 102: remoteagent.core.v1.ConnectionGroupView.row_subtitle_text:type_name -> remoteagent.core.v1.Text
+	81,  // 103: remoteagent.core.v1.CliVersionView.agent:type_name -> remoteagent.v1.Agent
+	80,  // 104: remoteagent.core.v1.CliVersionView.unverified_label:type_name -> remoteagent.core.v1.Text
+	80,  // 105: remoteagent.core.v1.CliVersionView.default_model_label:type_name -> remoteagent.core.v1.Text
+	80,  // 106: remoteagent.core.v1.CliVersionView.default_mode_label:type_name -> remoteagent.core.v1.Text
+	80,  // 107: remoteagent.core.v1.CliVersionView.disabled_label:type_name -> remoteagent.core.v1.Text
+	38,  // 108: remoteagent.core.v1.CliVersionView.defaults:type_name -> remoteagent.core.v1.MachineAgentDefaultsView
+	80,  // 109: remoteagent.core.v1.ModelChoiceView.label:type_name -> remoteagent.core.v1.Text
+	80,  // 110: remoteagent.core.v1.EffortChoiceView.label:type_name -> remoteagent.core.v1.Text
 	88,  // 111: remoteagent.core.v1.ModeChoiceView.mode:type_name -> remoteagent.v1.ApprovalMode
-	81,  // 112: remoteagent.core.v1.ModeChoiceView.label:type_name -> remoteagent.core.v1.Text
-	81,  // 113: remoteagent.core.v1.ModeChoiceView.disabled_reason:type_name -> remoteagent.core.v1.Text
-	82,  // 114: remoteagent.core.v1.MachineAgentDefaultsView.agent:type_name -> remoteagent.v1.Agent
-	81,  // 115: remoteagent.core.v1.MachineAgentDefaultsView.selected_model_label:type_name -> remoteagent.core.v1.Text
-	36,  // 116: remoteagent.core.v1.MachineAgentDefaultsView.model_choices:type_name -> remoteagent.core.v1.ModelChoiceView
-	37,  // 117: remoteagent.core.v1.MachineAgentDefaultsView.effort_choices:type_name -> remoteagent.core.v1.EffortChoiceView
+	80,  // 112: remoteagent.core.v1.ModeChoiceView.label:type_name -> remoteagent.core.v1.Text
+	80,  // 113: remoteagent.core.v1.ModeChoiceView.disabled_reason:type_name -> remoteagent.core.v1.Text
+	81,  // 114: remoteagent.core.v1.MachineAgentDefaultsView.agent:type_name -> remoteagent.v1.Agent
+	80,  // 115: remoteagent.core.v1.MachineAgentDefaultsView.selected_model_label:type_name -> remoteagent.core.v1.Text
+	35,  // 116: remoteagent.core.v1.MachineAgentDefaultsView.model_choices:type_name -> remoteagent.core.v1.ModelChoiceView
+	36,  // 117: remoteagent.core.v1.MachineAgentDefaultsView.effort_choices:type_name -> remoteagent.core.v1.EffortChoiceView
 	88,  // 118: remoteagent.core.v1.MachineAgentDefaultsView.selected_mode:type_name -> remoteagent.v1.ApprovalMode
-	38,  // 119: remoteagent.core.v1.MachineAgentDefaultsView.mode_choices:type_name -> remoteagent.core.v1.ModeChoiceView
-	81,  // 120: remoteagent.core.v1.MachineAgentDefaultsView.auto_unavailable_notice:type_name -> remoteagent.core.v1.Text
-	81,  // 121: remoteagent.core.v1.MachineAgentDefaultsView.footer_text:type_name -> remoteagent.core.v1.Text
-	81,  // 122: remoteagent.core.v1.TimeoutChoiceView.label:type_name -> remoteagent.core.v1.Text
-	81,  // 123: remoteagent.core.v1.IdleCloseChoiceView.label:type_name -> remoteagent.core.v1.Text
-	81,  // 124: remoteagent.core.v1.QuotaSizeChoiceView.label:type_name -> remoteagent.core.v1.Text
-	81,  // 125: remoteagent.core.v1.AttachmentStorageView.uploaded_text:type_name -> remoteagent.core.v1.Text
-	81,  // 126: remoteagent.core.v1.AttachmentStorageView.uploaded_detail:type_name -> remoteagent.core.v1.Text
-	42,  // 127: remoteagent.core.v1.AttachmentStorageView.quota_choices:type_name -> remoteagent.core.v1.QuotaSizeChoiceView
-	81,  // 128: remoteagent.core.v1.AttachmentStorageView.preview_cache_text:type_name -> remoteagent.core.v1.Text
-	81,  // 129: remoteagent.core.v1.AttachmentStorageView.emergency_reserve_text:type_name -> remoteagent.core.v1.Text
-	81,  // 130: remoteagent.core.v1.AttachmentStorageView.clear_button_label:type_name -> remoteagent.core.v1.Text
-	81,  // 131: remoteagent.core.v1.AttachmentStorageView.footer_text:type_name -> remoteagent.core.v1.Text
-	81,  // 132: remoteagent.core.v1.AttachmentStorageView.summary_text:type_name -> remoteagent.core.v1.Text
-	81,  // 133: remoteagent.core.v1.AttachmentStorageView.used_total_text:type_name -> remoteagent.core.v1.Text
-	81,  // 134: remoteagent.core.v1.AttachmentStorageView.limit_label:type_name -> remoteagent.core.v1.Text
-	81,  // 135: remoteagent.core.v1.MachineProjectView.last_active_text:type_name -> remoteagent.core.v1.Text
-	81,  // 136: remoteagent.core.v1.DevicesActionView.error_text:type_name -> remoteagent.core.v1.Text
-	81,  // 137: remoteagent.core.v1.DevicesActionView.succeeded_text:type_name -> remoteagent.core.v1.Text
-	81,  // 138: remoteagent.core.v1.DeviceManagementActionView.error_text:type_name -> remoteagent.core.v1.Text
-	81,  // 139: remoteagent.core.v1.DeviceManagementActionView.succeeded_text:type_name -> remoteagent.core.v1.Text
-	81,  // 140: remoteagent.core.v1.DeviceManagementActionsView.explanation_text:type_name -> remoteagent.core.v1.Text
-	81,  // 141: remoteagent.core.v1.DeviceManagementActionsView.remove_confirm_title:type_name -> remoteagent.core.v1.Text
-	81,  // 142: remoteagent.core.v1.DeviceManagementActionsView.remove_confirm_text:type_name -> remoteagent.core.v1.Text
-	81,  // 143: remoteagent.core.v1.DeviceManagementActionsView.delete_records_confirm_title:type_name -> remoteagent.core.v1.Text
-	81,  // 144: remoteagent.core.v1.DeviceManagementActionsView.delete_records_confirm_text:type_name -> remoteagent.core.v1.Text
-	81,  // 145: remoteagent.core.v1.DeviceManagementActionsView.remove_label:type_name -> remoteagent.core.v1.Text
-	81,  // 146: remoteagent.core.v1.DeviceManagementActionsView.remove_confirm_ok:type_name -> remoteagent.core.v1.Text
-	81,  // 147: remoteagent.core.v1.DeviceManagementActionsView.rejoin_label:type_name -> remoteagent.core.v1.Text
-	81,  // 148: remoteagent.core.v1.DeviceManagementActionsView.delete_records_label:type_name -> remoteagent.core.v1.Text
-	81,  // 149: remoteagent.core.v1.DeviceManagementActionsView.delete_records_confirm_ok:type_name -> remoteagent.core.v1.Text
-	46,  // 150: remoteagent.core.v1.DeviceManagementActionsView.action:type_name -> remoteagent.core.v1.DeviceManagementActionView
-	81,  // 151: remoteagent.core.v1.MachineSettingsViewModel.offline_or_mismatch_banner:type_name -> remoteagent.core.v1.Text
-	81,  // 152: remoteagent.core.v1.MachineSettingsViewModel.removed_banner:type_name -> remoteagent.core.v1.Text
+	37,  // 119: remoteagent.core.v1.MachineAgentDefaultsView.mode_choices:type_name -> remoteagent.core.v1.ModeChoiceView
+	80,  // 120: remoteagent.core.v1.MachineAgentDefaultsView.auto_unavailable_notice:type_name -> remoteagent.core.v1.Text
+	80,  // 121: remoteagent.core.v1.MachineAgentDefaultsView.footer_text:type_name -> remoteagent.core.v1.Text
+	80,  // 122: remoteagent.core.v1.TimeoutChoiceView.label:type_name -> remoteagent.core.v1.Text
+	80,  // 123: remoteagent.core.v1.IdleCloseChoiceView.label:type_name -> remoteagent.core.v1.Text
+	80,  // 124: remoteagent.core.v1.QuotaSizeChoiceView.label:type_name -> remoteagent.core.v1.Text
+	80,  // 125: remoteagent.core.v1.AttachmentStorageView.uploaded_text:type_name -> remoteagent.core.v1.Text
+	80,  // 126: remoteagent.core.v1.AttachmentStorageView.uploaded_detail:type_name -> remoteagent.core.v1.Text
+	41,  // 127: remoteagent.core.v1.AttachmentStorageView.quota_choices:type_name -> remoteagent.core.v1.QuotaSizeChoiceView
+	80,  // 128: remoteagent.core.v1.AttachmentStorageView.preview_cache_text:type_name -> remoteagent.core.v1.Text
+	80,  // 129: remoteagent.core.v1.AttachmentStorageView.emergency_reserve_text:type_name -> remoteagent.core.v1.Text
+	80,  // 130: remoteagent.core.v1.AttachmentStorageView.clear_button_label:type_name -> remoteagent.core.v1.Text
+	80,  // 131: remoteagent.core.v1.AttachmentStorageView.footer_text:type_name -> remoteagent.core.v1.Text
+	80,  // 132: remoteagent.core.v1.AttachmentStorageView.summary_text:type_name -> remoteagent.core.v1.Text
+	80,  // 133: remoteagent.core.v1.AttachmentStorageView.used_total_text:type_name -> remoteagent.core.v1.Text
+	80,  // 134: remoteagent.core.v1.AttachmentStorageView.limit_label:type_name -> remoteagent.core.v1.Text
+	80,  // 135: remoteagent.core.v1.MachineProjectView.last_active_text:type_name -> remoteagent.core.v1.Text
+	80,  // 136: remoteagent.core.v1.DevicesActionView.error_text:type_name -> remoteagent.core.v1.Text
+	80,  // 137: remoteagent.core.v1.DevicesActionView.succeeded_text:type_name -> remoteagent.core.v1.Text
+	80,  // 138: remoteagent.core.v1.DeviceManagementActionView.error_text:type_name -> remoteagent.core.v1.Text
+	80,  // 139: remoteagent.core.v1.DeviceManagementActionView.succeeded_text:type_name -> remoteagent.core.v1.Text
+	80,  // 140: remoteagent.core.v1.DeviceManagementActionsView.explanation_text:type_name -> remoteagent.core.v1.Text
+	80,  // 141: remoteagent.core.v1.DeviceManagementActionsView.remove_confirm_title:type_name -> remoteagent.core.v1.Text
+	80,  // 142: remoteagent.core.v1.DeviceManagementActionsView.remove_confirm_text:type_name -> remoteagent.core.v1.Text
+	80,  // 143: remoteagent.core.v1.DeviceManagementActionsView.delete_records_confirm_title:type_name -> remoteagent.core.v1.Text
+	80,  // 144: remoteagent.core.v1.DeviceManagementActionsView.delete_records_confirm_text:type_name -> remoteagent.core.v1.Text
+	80,  // 145: remoteagent.core.v1.DeviceManagementActionsView.remove_label:type_name -> remoteagent.core.v1.Text
+	80,  // 146: remoteagent.core.v1.DeviceManagementActionsView.remove_confirm_ok:type_name -> remoteagent.core.v1.Text
+	80,  // 147: remoteagent.core.v1.DeviceManagementActionsView.rejoin_label:type_name -> remoteagent.core.v1.Text
+	80,  // 148: remoteagent.core.v1.DeviceManagementActionsView.delete_records_label:type_name -> remoteagent.core.v1.Text
+	80,  // 149: remoteagent.core.v1.DeviceManagementActionsView.delete_records_confirm_ok:type_name -> remoteagent.core.v1.Text
+	45,  // 150: remoteagent.core.v1.DeviceManagementActionsView.action:type_name -> remoteagent.core.v1.DeviceManagementActionView
+	80,  // 151: remoteagent.core.v1.MachineSettingsViewModel.offline_or_mismatch_banner:type_name -> remoteagent.core.v1.Text
+	80,  // 152: remoteagent.core.v1.MachineSettingsViewModel.removed_banner:type_name -> remoteagent.core.v1.Text
 	89,  // 153: remoteagent.core.v1.MachineSettingsViewModel.status_rings:type_name -> remoteagent.core.v1.MachineRingView
 	90,  // 154: remoteagent.core.v1.MachineSettingsViewModel.quota_rows:type_name -> remoteagent.core.v1.QuotaCliSection
-	34,  // 155: remoteagent.core.v1.MachineSettingsViewModel.connection:type_name -> remoteagent.core.v1.ConnectionGroupView
-	35,  // 156: remoteagent.core.v1.MachineSettingsViewModel.cli_versions:type_name -> remoteagent.core.v1.CliVersionView
-	81,  // 157: remoteagent.core.v1.MachineSettingsViewModel.settings_error:type_name -> remoteagent.core.v1.Text
-	81,  // 158: remoteagent.core.v1.MachineSettingsViewModel.save_error:type_name -> remoteagent.core.v1.Text
-	82,  // 159: remoteagent.core.v1.MachineSettingsViewModel.available_agents:type_name -> remoteagent.v1.Agent
-	82,  // 160: remoteagent.core.v1.MachineSettingsViewModel.selected_agent:type_name -> remoteagent.v1.Agent
-	39,  // 161: remoteagent.core.v1.MachineSettingsViewModel.agent_defaults:type_name -> remoteagent.core.v1.MachineAgentDefaultsView
-	40,  // 162: remoteagent.core.v1.MachineSettingsViewModel.approval_timeout_choices:type_name -> remoteagent.core.v1.TimeoutChoiceView
-	41,  // 163: remoteagent.core.v1.MachineSettingsViewModel.idle_close_choices:type_name -> remoteagent.core.v1.IdleCloseChoiceView
-	43,  // 164: remoteagent.core.v1.MachineSettingsViewModel.attachment_storage:type_name -> remoteagent.core.v1.AttachmentStorageView
-	44,  // 165: remoteagent.core.v1.MachineSettingsViewModel.projects:type_name -> remoteagent.core.v1.MachineProjectView
-	47,  // 166: remoteagent.core.v1.MachineSettingsViewModel.management:type_name -> remoteagent.core.v1.DeviceManagementActionsView
-	81,  // 167: remoteagent.core.v1.MachineSettingsViewModel.cli_switches_disabled_reason:type_name -> remoteagent.core.v1.Text
-	81,  // 168: remoteagent.core.v1.MachineSettingsViewModel.cli_switches_conflict_banner:type_name -> remoteagent.core.v1.Text
-	81,  // 169: remoteagent.core.v1.MachineSettingsViewModel.cli_switches_footer:type_name -> remoteagent.core.v1.Text
-	83,  // 170: remoteagent.core.v1.MachineSettingsViewModel.header_dot:type_name -> remoteagent.core.v1.MachineStatusDot
-	81,  // 171: remoteagent.core.v1.MachineSettingsViewModel.header_subtitle:type_name -> remoteagent.core.v1.Text
-	83,  // 172: remoteagent.core.v1.MachineSettingsViewModel.status_card_dot:type_name -> remoteagent.core.v1.MachineStatusDot
-	81,  // 173: remoteagent.core.v1.MachineSettingsViewModel.status_card_badge:type_name -> remoteagent.core.v1.Text
-	81,  // 174: remoteagent.core.v1.MachineSettingsViewModel.usage_empty_text:type_name -> remoteagent.core.v1.Text
-	81,  // 175: remoteagent.core.v1.MachineSettingsViewModel.project_count_text:type_name -> remoteagent.core.v1.Text
-	81,  // 176: remoteagent.core.v1.MachineSettingsViewModel.usage_tokens_text:type_name -> remoteagent.core.v1.Text
-	81,  // 177: remoteagent.core.v1.MachineSettingsViewModel.usage_summary_text:type_name -> remoteagent.core.v1.Text
-	81,  // 178: remoteagent.core.v1.DevicesViewModel.add_device_hint:type_name -> remoteagent.core.v1.Text
+	33,  // 155: remoteagent.core.v1.MachineSettingsViewModel.connection:type_name -> remoteagent.core.v1.ConnectionGroupView
+	34,  // 156: remoteagent.core.v1.MachineSettingsViewModel.cli_versions:type_name -> remoteagent.core.v1.CliVersionView
+	80,  // 157: remoteagent.core.v1.MachineSettingsViewModel.settings_error:type_name -> remoteagent.core.v1.Text
+	80,  // 158: remoteagent.core.v1.MachineSettingsViewModel.save_error:type_name -> remoteagent.core.v1.Text
+	81,  // 159: remoteagent.core.v1.MachineSettingsViewModel.available_agents:type_name -> remoteagent.v1.Agent
+	81,  // 160: remoteagent.core.v1.MachineSettingsViewModel.selected_agent:type_name -> remoteagent.v1.Agent
+	38,  // 161: remoteagent.core.v1.MachineSettingsViewModel.agent_defaults:type_name -> remoteagent.core.v1.MachineAgentDefaultsView
+	39,  // 162: remoteagent.core.v1.MachineSettingsViewModel.approval_timeout_choices:type_name -> remoteagent.core.v1.TimeoutChoiceView
+	40,  // 163: remoteagent.core.v1.MachineSettingsViewModel.idle_close_choices:type_name -> remoteagent.core.v1.IdleCloseChoiceView
+	42,  // 164: remoteagent.core.v1.MachineSettingsViewModel.attachment_storage:type_name -> remoteagent.core.v1.AttachmentStorageView
+	43,  // 165: remoteagent.core.v1.MachineSettingsViewModel.projects:type_name -> remoteagent.core.v1.MachineProjectView
+	46,  // 166: remoteagent.core.v1.MachineSettingsViewModel.management:type_name -> remoteagent.core.v1.DeviceManagementActionsView
+	80,  // 167: remoteagent.core.v1.MachineSettingsViewModel.cli_switches_disabled_reason:type_name -> remoteagent.core.v1.Text
+	80,  // 168: remoteagent.core.v1.MachineSettingsViewModel.cli_switches_conflict_banner:type_name -> remoteagent.core.v1.Text
+	80,  // 169: remoteagent.core.v1.MachineSettingsViewModel.cli_switches_footer:type_name -> remoteagent.core.v1.Text
+	82,  // 170: remoteagent.core.v1.MachineSettingsViewModel.header_dot:type_name -> remoteagent.core.v1.MachineStatusDot
+	80,  // 171: remoteagent.core.v1.MachineSettingsViewModel.header_subtitle:type_name -> remoteagent.core.v1.Text
+	82,  // 172: remoteagent.core.v1.MachineSettingsViewModel.status_card_dot:type_name -> remoteagent.core.v1.MachineStatusDot
+	80,  // 173: remoteagent.core.v1.MachineSettingsViewModel.status_card_badge:type_name -> remoteagent.core.v1.Text
+	80,  // 174: remoteagent.core.v1.MachineSettingsViewModel.usage_empty_text:type_name -> remoteagent.core.v1.Text
+	80,  // 175: remoteagent.core.v1.MachineSettingsViewModel.project_count_text:type_name -> remoteagent.core.v1.Text
+	80,  // 176: remoteagent.core.v1.MachineSettingsViewModel.usage_tokens_text:type_name -> remoteagent.core.v1.Text
+	80,  // 177: remoteagent.core.v1.MachineSettingsViewModel.usage_summary_text:type_name -> remoteagent.core.v1.Text
+	80,  // 178: remoteagent.core.v1.DevicesViewModel.add_device_hint:type_name -> remoteagent.core.v1.Text
 	21,  // 179: remoteagent.core.v1.DevicesViewModel.computers:type_name -> remoteagent.core.v1.MachineListCardView
 	22,  // 180: remoteagent.core.v1.DevicesViewModel.clients:type_name -> remoteagent.core.v1.ClientRowView
 	22,  // 181: remoteagent.core.v1.DevicesViewModel.unfinished_pairings:type_name -> remoteagent.core.v1.ClientRowView
-	81,  // 182: remoteagent.core.v1.DevicesViewModel.error_text:type_name -> remoteagent.core.v1.Text
-	81,  // 183: remoteagent.core.v1.DevicesViewModel.empty_computers_text:type_name -> remoteagent.core.v1.Text
-	81,  // 184: remoteagent.core.v1.DevicesViewModel.client_count_text:type_name -> remoteagent.core.v1.Text
-	81,  // 185: remoteagent.core.v1.DevicesViewModel.lease_end_text:type_name -> remoteagent.core.v1.Text
-	45,  // 186: remoteagent.core.v1.DevicesViewModel.device_action:type_name -> remoteagent.core.v1.DevicesActionView
+	80,  // 182: remoteagent.core.v1.DevicesViewModel.error_text:type_name -> remoteagent.core.v1.Text
+	80,  // 183: remoteagent.core.v1.DevicesViewModel.empty_computers_text:type_name -> remoteagent.core.v1.Text
+	80,  // 184: remoteagent.core.v1.DevicesViewModel.client_count_text:type_name -> remoteagent.core.v1.Text
+	80,  // 185: remoteagent.core.v1.DevicesViewModel.lease_end_text:type_name -> remoteagent.core.v1.Text
+	44,  // 186: remoteagent.core.v1.DevicesViewModel.device_action:type_name -> remoteagent.core.v1.DevicesActionView
 	14,  // 187: remoteagent.core.v1.PlainDiagCheckView.mark:type_name -> remoteagent.core.v1.DiagCheckMark
-	81,  // 188: remoteagent.core.v1.PlainDiagCheckView.label_text:type_name -> remoteagent.core.v1.Text
-	81,  // 189: remoteagent.core.v1.PlainDiagCheckView.detail_text:type_name -> remoteagent.core.v1.Text
-	81,  // 190: remoteagent.core.v1.PlainDiagCheckView.status_text:type_name -> remoteagent.core.v1.Text
-	81,  // 191: remoteagent.core.v1.DiagRowView.label_text:type_name -> remoteagent.core.v1.Text
-	81,  // 192: remoteagent.core.v1.DiagRowView.value_text:type_name -> remoteagent.core.v1.Text
-	81,  // 193: remoteagent.core.v1.DiagGroupView.title_text:type_name -> remoteagent.core.v1.Text
-	53,  // 194: remoteagent.core.v1.DiagGroupView.rows:type_name -> remoteagent.core.v1.DiagRowView
-	81,  // 195: remoteagent.core.v1.DirectDiagnosticsViewModel.title_text:type_name -> remoteagent.core.v1.Text
-	81,  // 196: remoteagent.core.v1.DirectDiagnosticsViewModel.body_text:type_name -> remoteagent.core.v1.Text
-	81,  // 197: remoteagent.core.v1.DirectDiagnosticsViewModel.verdict_text:type_name -> remoteagent.core.v1.Text
-	52,  // 198: remoteagent.core.v1.DirectDiagnosticsViewModel.checks:type_name -> remoteagent.core.v1.PlainDiagCheckView
-	54,  // 199: remoteagent.core.v1.DirectDiagnosticsViewModel.groups:type_name -> remoteagent.core.v1.DiagGroupView
-	54,  // 200: remoteagent.core.v1.DirectDiagnosticsViewModel.result_group:type_name -> remoteagent.core.v1.DiagGroupView
-	81,  // 201: remoteagent.core.v1.DirectDiagnosticsViewModel.report_lines:type_name -> remoteagent.core.v1.Text
-	32,  // 202: remoteagent.core.v1.DirectDiagnosticsViewModel.report:type_name -> remoteagent.core.v1.DirectRouteReport
-	81,  // 203: remoteagent.core.v1.DirectDiagnosticsViewModel.retry_label:type_name -> remoteagent.core.v1.Text
-	81,  // 204: remoteagent.core.v1.DirectDiagnosticsViewModel.pref_error:type_name -> remoteagent.core.v1.Text
-	81,  // 205: remoteagent.core.v1.ClientDetailViewModel.role_label:type_name -> remoteagent.core.v1.Text
-	81,  // 206: remoteagent.core.v1.ClientDetailViewModel.last_used_text:type_name -> remoteagent.core.v1.Text
-	81,  // 207: remoteagent.core.v1.ClientDetailViewModel.added_text:type_name -> remoteagent.core.v1.Text
-	81,  // 208: remoteagent.core.v1.ClientDetailViewModel.rename_error:type_name -> remoteagent.core.v1.Text
-	81,  // 209: remoteagent.core.v1.ClientDetailViewModel.management_hint:type_name -> remoteagent.core.v1.Text
-	81,  // 210: remoteagent.core.v1.ClientDetailViewModel.empty_text:type_name -> remoteagent.core.v1.Text
-	47,  // 211: remoteagent.core.v1.ClientDetailViewModel.management:type_name -> remoteagent.core.v1.DeviceManagementActionsView
-	82,  // 212: remoteagent.core.v1.ToggleMachineAgentEvent.agent:type_name -> remoteagent.v1.Agent
-	82,  // 213: remoteagent.core.v1.MachineSettingsSelectAgentEvent.agent:type_name -> remoteagent.v1.Agent
-	82,  // 214: remoteagent.core.v1.UpdateMachineAgentDefaultsEvent.agent:type_name -> remoteagent.v1.Agent
+	80,  // 188: remoteagent.core.v1.PlainDiagCheckView.label_text:type_name -> remoteagent.core.v1.Text
+	80,  // 189: remoteagent.core.v1.PlainDiagCheckView.detail_text:type_name -> remoteagent.core.v1.Text
+	80,  // 190: remoteagent.core.v1.PlainDiagCheckView.status_text:type_name -> remoteagent.core.v1.Text
+	80,  // 191: remoteagent.core.v1.DiagRowView.label_text:type_name -> remoteagent.core.v1.Text
+	80,  // 192: remoteagent.core.v1.DiagRowView.value_text:type_name -> remoteagent.core.v1.Text
+	80,  // 193: remoteagent.core.v1.DiagGroupView.title_text:type_name -> remoteagent.core.v1.Text
+	52,  // 194: remoteagent.core.v1.DiagGroupView.rows:type_name -> remoteagent.core.v1.DiagRowView
+	80,  // 195: remoteagent.core.v1.DirectDiagnosticsViewModel.title_text:type_name -> remoteagent.core.v1.Text
+	80,  // 196: remoteagent.core.v1.DirectDiagnosticsViewModel.body_text:type_name -> remoteagent.core.v1.Text
+	80,  // 197: remoteagent.core.v1.DirectDiagnosticsViewModel.verdict_text:type_name -> remoteagent.core.v1.Text
+	51,  // 198: remoteagent.core.v1.DirectDiagnosticsViewModel.checks:type_name -> remoteagent.core.v1.PlainDiagCheckView
+	53,  // 199: remoteagent.core.v1.DirectDiagnosticsViewModel.groups:type_name -> remoteagent.core.v1.DiagGroupView
+	53,  // 200: remoteagent.core.v1.DirectDiagnosticsViewModel.result_group:type_name -> remoteagent.core.v1.DiagGroupView
+	80,  // 201: remoteagent.core.v1.DirectDiagnosticsViewModel.report_lines:type_name -> remoteagent.core.v1.Text
+	31,  // 202: remoteagent.core.v1.DirectDiagnosticsViewModel.report:type_name -> remoteagent.core.v1.DirectRouteReport
+	80,  // 203: remoteagent.core.v1.DirectDiagnosticsViewModel.retry_label:type_name -> remoteagent.core.v1.Text
+	80,  // 204: remoteagent.core.v1.DirectDiagnosticsViewModel.pref_error:type_name -> remoteagent.core.v1.Text
+	80,  // 205: remoteagent.core.v1.ClientDetailViewModel.role_label:type_name -> remoteagent.core.v1.Text
+	80,  // 206: remoteagent.core.v1.ClientDetailViewModel.last_used_text:type_name -> remoteagent.core.v1.Text
+	80,  // 207: remoteagent.core.v1.ClientDetailViewModel.added_text:type_name -> remoteagent.core.v1.Text
+	80,  // 208: remoteagent.core.v1.ClientDetailViewModel.rename_error:type_name -> remoteagent.core.v1.Text
+	80,  // 209: remoteagent.core.v1.ClientDetailViewModel.management_hint:type_name -> remoteagent.core.v1.Text
+	80,  // 210: remoteagent.core.v1.ClientDetailViewModel.empty_text:type_name -> remoteagent.core.v1.Text
+	46,  // 211: remoteagent.core.v1.ClientDetailViewModel.management:type_name -> remoteagent.core.v1.DeviceManagementActionsView
+	81,  // 212: remoteagent.core.v1.ToggleMachineAgentEvent.agent:type_name -> remoteagent.v1.Agent
+	81,  // 213: remoteagent.core.v1.MachineSettingsSelectAgentEvent.agent:type_name -> remoteagent.v1.Agent
+	81,  // 214: remoteagent.core.v1.UpdateMachineAgentDefaultsEvent.agent:type_name -> remoteagent.v1.Agent
 	88,  // 215: remoteagent.core.v1.UpdateMachineAgentDefaultsEvent.mode:type_name -> remoteagent.v1.ApprovalMode
 	6,   // 216: remoteagent.core.v1.SetNotificationPrefEvent.permission:type_name -> remoteagent.core.v1.NotificationPermissionState
 	7,   // 217: remoteagent.core.v1.SetNotificationPrefEvent.push_state:type_name -> remoteagent.core.v1.PushRegistrationState
 	6,   // 218: remoteagent.core.v1.PushPrefsAppliedEvent.permission:type_name -> remoteagent.core.v1.NotificationPermissionState
 	7,   // 219: remoteagent.core.v1.PushPrefsAppliedEvent.push_state:type_name -> remoteagent.core.v1.PushRegistrationState
 	5,   // 220: remoteagent.core.v1.SetAppearancePrefEvent.theme:type_name -> remoteagent.core.v1.ThemePreference
-	27,  // 221: remoteagent.core.v1.ClientUpdateStateEvent.releases:type_name -> remoteagent.core.v1.ReleaseCandidateInfo
-	5,   // 222: remoteagent.core.v1.PersistClientPrefsEffect.theme:type_name -> remoteagent.core.v1.ThemePreference
-	223, // [223:223] is the sub-list for method output_type
-	223, // [223:223] is the sub-list for method input_type
-	223, // [223:223] is the sub-list for extension type_name
-	223, // [223:223] is the sub-list for extension extendee
-	0,   // [0:223] is the sub-list for field type_name
+	5,   // 221: remoteagent.core.v1.PersistClientPrefsEffect.theme:type_name -> remoteagent.core.v1.ThemePreference
+	222, // [222:222] is the sub-list for method output_type
+	222, // [222:222] is the sub-list for method input_type
+	222, // [222:222] is the sub-list for extension type_name
+	222, // [222:222] is the sub-list for extension extendee
+	0,   // [0:222] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_settings_view_proto_init() }
@@ -8417,16 +8399,16 @@ func file_remoteagent_core_v1_settings_view_proto_init() {
 	file_remoteagent_core_v1_home_view_proto_init()
 	file_remoteagent_core_v1_machine_view_proto_init()
 	file_remoteagent_core_v1_text_proto_init()
+	file_remoteagent_core_v1_settings_view_proto_msgTypes[45].OneofWrappers = []any{}
 	file_remoteagent_core_v1_settings_view_proto_msgTypes[46].OneofWrappers = []any{}
-	file_remoteagent_core_v1_settings_view_proto_msgTypes[47].OneofWrappers = []any{}
-	file_remoteagent_core_v1_settings_view_proto_msgTypes[53].OneofWrappers = []any{}
+	file_remoteagent_core_v1_settings_view_proto_msgTypes[52].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_remoteagent_core_v1_settings_view_proto_rawDesc), len(file_remoteagent_core_v1_settings_view_proto_rawDesc)),
 			NumEnums:      15,
-			NumMessages:   66,
+			NumMessages:   65,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

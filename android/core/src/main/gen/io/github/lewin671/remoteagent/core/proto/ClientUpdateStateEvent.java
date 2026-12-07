@@ -16,11 +16,10 @@ public  final class ClientUpdateStateEvent extends
     ClientUpdateStateEventOrBuilder {
   private ClientUpdateStateEvent() {
     currentVersion_ = "";
-    channel_ = "";
     availableVersion_ = "";
     downloadedVersion_ = "";
     errorMessage_ = "";
-    releases_ = emptyProtobufList();
+    downloadError_ = "";
   }
   public static final int CURRENT_VERSION_FIELD_NUMBER = 1;
   private java.lang.String currentVersion_;
@@ -94,54 +93,6 @@ public  final class ClientUpdateStateEvent extends
   private void clearProtocolVersion() {
 
     protocolVersion_ = 0;
-  }
-
-  public static final int CHANNEL_FIELD_NUMBER = 3;
-  private java.lang.String channel_;
-  /**
-   * <code>string channel = 3 [json_name = "channel"];</code>
-   * @return The channel.
-   */
-  @java.lang.Override
-  public java.lang.String getChannel() {
-    return channel_;
-  }
-  /**
-   * <code>string channel = 3 [json_name = "channel"];</code>
-   * @return The bytes for channel.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getChannelBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(channel_);
-  }
-  /**
-   * <code>string channel = 3 [json_name = "channel"];</code>
-   * @param value The channel to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setChannel(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    channel_ = value;
-  }
-  /**
-   * <code>string channel = 3 [json_name = "channel"];</code>
-   */
-  private void clearChannel() {
-
-    channel_ = getDefaultInstance().getChannel();
-  }
-  /**
-   * <code>string channel = 3 [json_name = "channel"];</code>
-   * @param value The bytes for channel to set.
-   */
-  private void setChannelBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    channel_ = value.toStringUtf8();
-
   }
 
   public static final int CHECKING_FIELD_NUMBER = 4;
@@ -266,32 +217,6 @@ public  final class ClientUpdateStateEvent extends
 
   }
 
-  public static final int DOWNLOAD_PROGRESS_PERCENT_FIELD_NUMBER = 7;
-  private int downloadProgressPercent_;
-  /**
-   * <code>int32 download_progress_percent = 7 [json_name = "downloadProgressPercent"];</code>
-   * @return The downloadProgressPercent.
-   */
-  @java.lang.Override
-  public int getDownloadProgressPercent() {
-    return downloadProgressPercent_;
-  }
-  /**
-   * <code>int32 download_progress_percent = 7 [json_name = "downloadProgressPercent"];</code>
-   * @param value The downloadProgressPercent to set.
-   */
-  private void setDownloadProgressPercent(int value) {
-    
-    downloadProgressPercent_ = value;
-  }
-  /**
-   * <code>int32 download_progress_percent = 7 [json_name = "downloadProgressPercent"];</code>
-   */
-  private void clearDownloadProgressPercent() {
-
-    downloadProgressPercent_ = 0;
-  }
-
   public static final int ERROR_MESSAGE_FIELD_NUMBER = 8;
   private java.lang.String errorMessage_;
   /**
@@ -340,101 +265,234 @@ public  final class ClientUpdateStateEvent extends
 
   }
 
-  public static final int RELEASES_FIELD_NUMBER = 9;
-  private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.ReleaseCandidateInfo> releases_;
+  public static final int AVAILABLE_VERSION_CODE_FIELD_NUMBER = 10;
+  private long availableVersionCode_;
   /**
-   * <code>repeated .remoteagent.core.v1.ReleaseCandidateInfo releases = 9 [json_name = "releases"];</code>
+   * <code>int64 available_version_code = 10 [json_name = "availableVersionCode"];</code>
+   * @return The availableVersionCode.
    */
   @java.lang.Override
-  public java.util.List<io.github.lewin671.remoteagent.core.proto.ReleaseCandidateInfo> getReleasesList() {
-    return releases_;
+  public long getAvailableVersionCode() {
+    return availableVersionCode_;
   }
   /**
-   * <code>repeated .remoteagent.core.v1.ReleaseCandidateInfo releases = 9 [json_name = "releases"];</code>
+   * <code>int64 available_version_code = 10 [json_name = "availableVersionCode"];</code>
+   * @param value The availableVersionCode to set.
    */
-  public java.util.List<? extends io.github.lewin671.remoteagent.core.proto.ReleaseCandidateInfoOrBuilder> 
-      getReleasesOrBuilderList() {
-    return releases_;
+  private void setAvailableVersionCode(long value) {
+    
+    availableVersionCode_ = value;
   }
   /**
-   * <code>repeated .remoteagent.core.v1.ReleaseCandidateInfo releases = 9 [json_name = "releases"];</code>
+   * <code>int64 available_version_code = 10 [json_name = "availableVersionCode"];</code>
    */
-  @java.lang.Override
-  public int getReleasesCount() {
-    return releases_.size();
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.ReleaseCandidateInfo releases = 9 [json_name = "releases"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.ReleaseCandidateInfo getReleases(int index) {
-    return releases_.get(index);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.ReleaseCandidateInfo releases = 9 [json_name = "releases"];</code>
-   */
-  public io.github.lewin671.remoteagent.core.proto.ReleaseCandidateInfoOrBuilder getReleasesOrBuilder(
-      int index) {
-    return releases_.get(index);
-  }
-  private void ensureReleasesIsMutable() {
-    com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.ReleaseCandidateInfo> tmp = releases_;
-    if (!tmp.isModifiable()) {
-      releases_ =
-          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
-     }
+  private void clearAvailableVersionCode() {
+
+    availableVersionCode_ = 0L;
   }
 
+  public static final int AVAILABLE_PROTOCOL_VERSION_FIELD_NUMBER = 11;
+  private int availableProtocolVersion_;
   /**
-   * <code>repeated .remoteagent.core.v1.ReleaseCandidateInfo releases = 9 [json_name = "releases"];</code>
+   * <code>uint32 available_protocol_version = 11 [json_name = "availableProtocolVersion"];</code>
+   * @return The availableProtocolVersion.
+   */
+  @java.lang.Override
+  public int getAvailableProtocolVersion() {
+    return availableProtocolVersion_;
+  }
+  /**
+   * <code>uint32 available_protocol_version = 11 [json_name = "availableProtocolVersion"];</code>
+   * @param value The availableProtocolVersion to set.
+   */
+  private void setAvailableProtocolVersion(int value) {
+    
+    availableProtocolVersion_ = value;
+  }
+  /**
+   * <code>uint32 available_protocol_version = 11 [json_name = "availableProtocolVersion"];</code>
+   */
+  private void clearAvailableProtocolVersion() {
+
+    availableProtocolVersion_ = 0;
+  }
+
+  public static final int DOWNLOADED_BYTES_FIELD_NUMBER = 12;
+  private long downloadedBytes_;
+  /**
+   * <code>int64 downloaded_bytes = 12 [json_name = "downloadedBytes"];</code>
+   * @return The downloadedBytes.
+   */
+  @java.lang.Override
+  public long getDownloadedBytes() {
+    return downloadedBytes_;
+  }
+  /**
+   * <code>int64 downloaded_bytes = 12 [json_name = "downloadedBytes"];</code>
+   * @param value The downloadedBytes to set.
+   */
+  private void setDownloadedBytes(long value) {
+    
+    downloadedBytes_ = value;
+  }
+  /**
+   * <code>int64 downloaded_bytes = 12 [json_name = "downloadedBytes"];</code>
+   */
+  private void clearDownloadedBytes() {
+
+    downloadedBytes_ = 0L;
+  }
+
+  public static final int TOTAL_BYTES_FIELD_NUMBER = 13;
+  private long totalBytes_;
+  /**
+   * <code>int64 total_bytes = 13 [json_name = "totalBytes"];</code>
+   * @return The totalBytes.
+   */
+  @java.lang.Override
+  public long getTotalBytes() {
+    return totalBytes_;
+  }
+  /**
+   * <code>int64 total_bytes = 13 [json_name = "totalBytes"];</code>
+   * @param value The totalBytes to set.
+   */
+  private void setTotalBytes(long value) {
+    
+    totalBytes_ = value;
+  }
+  /**
+   * <code>int64 total_bytes = 13 [json_name = "totalBytes"];</code>
+   */
+  private void clearTotalBytes() {
+
+    totalBytes_ = 0L;
+  }
+
+  public static final int DOWNLOADING_FIELD_NUMBER = 14;
+  private boolean downloading_;
+  /**
+   * <code>bool downloading = 14 [json_name = "downloading"];</code>
+   * @return The downloading.
+   */
+  @java.lang.Override
+  public boolean getDownloading() {
+    return downloading_;
+  }
+  /**
+   * <code>bool downloading = 14 [json_name = "downloading"];</code>
+   * @param value The downloading to set.
+   */
+  private void setDownloading(boolean value) {
+    
+    downloading_ = value;
+  }
+  /**
+   * <code>bool downloading = 14 [json_name = "downloading"];</code>
+   */
+  private void clearDownloading() {
+
+    downloading_ = false;
+  }
+
+  public static final int LATEST_FIELD_NUMBER = 15;
+  private boolean latest_;
+  /**
+   * <code>bool latest = 15 [json_name = "latest"];</code>
+   * @return The latest.
+   */
+  @java.lang.Override
+  public boolean getLatest() {
+    return latest_;
+  }
+  /**
+   * <code>bool latest = 15 [json_name = "latest"];</code>
+   * @param value The latest to set.
+   */
+  private void setLatest(boolean value) {
+    
+    latest_ = value;
+  }
+  /**
+   * <code>bool latest = 15 [json_name = "latest"];</code>
+   */
+  private void clearLatest() {
+
+    latest_ = false;
+  }
+
+  public static final int DOWNLOAD_ERROR_FIELD_NUMBER = 16;
+  private java.lang.String downloadError_;
+  /**
+   * <code>string download_error = 16 [json_name = "downloadError"];</code>
+   * @return The downloadError.
+   */
+  @java.lang.Override
+  public java.lang.String getDownloadError() {
+    return downloadError_;
+  }
+  /**
+   * <code>string download_error = 16 [json_name = "downloadError"];</code>
+   * @return The bytes for downloadError.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getDownloadErrorBytes() {
+    return com.google.protobuf.ByteString.copyFromUtf8(downloadError_);
+  }
+  /**
+   * <code>string download_error = 16 [json_name = "downloadError"];</code>
+   * @param value The downloadError to set.
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setReleases(
-      int index, io.github.lewin671.remoteagent.core.proto.ReleaseCandidateInfo value) {
+  private void setDownloadError(
+      java.lang.String value) {
     value.getClass();  // minimal bytecode null check
-    ensureReleasesIsMutable();
-    releases_.set(index, value);
+
+    downloadError_ = value;
   }
   /**
-   * <code>repeated .remoteagent.core.v1.ReleaseCandidateInfo releases = 9 [json_name = "releases"];</code>
+   * <code>string download_error = 16 [json_name = "downloadError"];</code>
    */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void addReleases(io.github.lewin671.remoteagent.core.proto.ReleaseCandidateInfo value) {
-    value.getClass();  // minimal bytecode null check
-    ensureReleasesIsMutable();
-    releases_.add(value);
+  private void clearDownloadError() {
+
+    downloadError_ = getDefaultInstance().getDownloadError();
   }
   /**
-   * <code>repeated .remoteagent.core.v1.ReleaseCandidateInfo releases = 9 [json_name = "releases"];</code>
+   * <code>string download_error = 16 [json_name = "downloadError"];</code>
+   * @param value The bytes for downloadError to set.
    */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void addReleases(
-      int index, io.github.lewin671.remoteagent.core.proto.ReleaseCandidateInfo value) {
-    value.getClass();  // minimal bytecode null check
-    ensureReleasesIsMutable();
-    releases_.add(index, value);
+  private void setDownloadErrorBytes(
+      com.google.protobuf.ByteString value) {
+    checkByteStringIsUtf8(value);
+    downloadError_ = value.toStringUtf8();
+
+  }
+
+  public static final int CHECK_UP_TO_DATE_FIELD_NUMBER = 17;
+  private boolean checkUpToDate_;
+  /**
+   * <code>bool check_up_to_date = 17 [json_name = "checkUpToDate"];</code>
+   * @return The checkUpToDate.
+   */
+  @java.lang.Override
+  public boolean getCheckUpToDate() {
+    return checkUpToDate_;
   }
   /**
-   * <code>repeated .remoteagent.core.v1.ReleaseCandidateInfo releases = 9 [json_name = "releases"];</code>
+   * <code>bool check_up_to_date = 17 [json_name = "checkUpToDate"];</code>
+   * @param value The checkUpToDate to set.
    */
-  private void addAllReleases(
-      java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.ReleaseCandidateInfo> values) {
-    ensureReleasesIsMutable();
-    com.google.protobuf.AbstractMessageLite.addAll(
-        values, releases_);
+  private void setCheckUpToDate(boolean value) {
+    
+    checkUpToDate_ = value;
   }
   /**
-   * <code>repeated .remoteagent.core.v1.ReleaseCandidateInfo releases = 9 [json_name = "releases"];</code>
+   * <code>bool check_up_to_date = 17 [json_name = "checkUpToDate"];</code>
    */
-  private void clearReleases() {
-    releases_ = emptyProtobufList();
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.ReleaseCandidateInfo releases = 9 [json_name = "releases"];</code>
-   */
-  private void removeReleases(int index) {
-    ensureReleasesIsMutable();
-    releases_.remove(index);
+  private void clearCheckUpToDate() {
+
+    checkUpToDate_ = false;
   }
 
   public static io.github.lewin671.remoteagent.core.proto.ClientUpdateStateEvent parseFrom(
@@ -612,55 +670,6 @@ public  final class ClientUpdateStateEvent extends
     }
 
     /**
-     * <code>string channel = 3 [json_name = "channel"];</code>
-     * @return The channel.
-     */
-    @java.lang.Override
-    public java.lang.String getChannel() {
-      return instance.getChannel();
-    }
-    /**
-     * <code>string channel = 3 [json_name = "channel"];</code>
-     * @return The bytes for channel.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getChannelBytes() {
-      return instance.getChannelBytes();
-    }
-    /**
-     * <code>string channel = 3 [json_name = "channel"];</code>
-     * @param value The channel to set.
-     * @return This builder for chaining.
-     */
-    public Builder setChannel(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setChannel(value);
-      return this;
-    }
-    /**
-     * <code>string channel = 3 [json_name = "channel"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearChannel() {
-      copyOnWrite();
-      instance.clearChannel();
-      return this;
-    }
-    /**
-     * <code>string channel = 3 [json_name = "channel"];</code>
-     * @param value The bytes for channel to set.
-     * @return This builder for chaining.
-     */
-    public Builder setChannelBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setChannelBytes(value);
-      return this;
-    }
-
-    /**
      * <code>bool checking = 4 [json_name = "checking"];</code>
      * @return The checking.
      */
@@ -787,34 +796,6 @@ public  final class ClientUpdateStateEvent extends
     }
 
     /**
-     * <code>int32 download_progress_percent = 7 [json_name = "downloadProgressPercent"];</code>
-     * @return The downloadProgressPercent.
-     */
-    @java.lang.Override
-    public int getDownloadProgressPercent() {
-      return instance.getDownloadProgressPercent();
-    }
-    /**
-     * <code>int32 download_progress_percent = 7 [json_name = "downloadProgressPercent"];</code>
-     * @param value The downloadProgressPercent to set.
-     * @return This builder for chaining.
-     */
-    public Builder setDownloadProgressPercent(int value) {
-      copyOnWrite();
-      instance.setDownloadProgressPercent(value);
-      return this;
-    }
-    /**
-     * <code>int32 download_progress_percent = 7 [json_name = "downloadProgressPercent"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearDownloadProgressPercent() {
-      copyOnWrite();
-      instance.clearDownloadProgressPercent();
-      return this;
-    }
-
-    /**
      * <code>string error_message = 8 [json_name = "errorMessage"];</code>
      * @return The errorMessage.
      */
@@ -864,104 +845,247 @@ public  final class ClientUpdateStateEvent extends
     }
 
     /**
-     * <code>repeated .remoteagent.core.v1.ReleaseCandidateInfo releases = 9 [json_name = "releases"];</code>
+     * <code>int64 available_version_code = 10 [json_name = "availableVersionCode"];</code>
+     * @return The availableVersionCode.
      */
     @java.lang.Override
-    public java.util.List<io.github.lewin671.remoteagent.core.proto.ReleaseCandidateInfo> getReleasesList() {
-      return java.util.Collections.unmodifiableList(
-          instance.getReleasesList());
+    public long getAvailableVersionCode() {
+      return instance.getAvailableVersionCode();
     }
     /**
-     * <code>repeated .remoteagent.core.v1.ReleaseCandidateInfo releases = 9 [json_name = "releases"];</code>
+     * <code>int64 available_version_code = 10 [json_name = "availableVersionCode"];</code>
+     * @param value The availableVersionCode to set.
+     * @return This builder for chaining.
+     */
+    public Builder setAvailableVersionCode(long value) {
+      copyOnWrite();
+      instance.setAvailableVersionCode(value);
+      return this;
+    }
+    /**
+     * <code>int64 available_version_code = 10 [json_name = "availableVersionCode"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearAvailableVersionCode() {
+      copyOnWrite();
+      instance.clearAvailableVersionCode();
+      return this;
+    }
+
+    /**
+     * <code>uint32 available_protocol_version = 11 [json_name = "availableProtocolVersion"];</code>
+     * @return The availableProtocolVersion.
      */
     @java.lang.Override
-    public int getReleasesCount() {
-      return instance.getReleasesCount();
-    }/**
-     * <code>repeated .remoteagent.core.v1.ReleaseCandidateInfo releases = 9 [json_name = "releases"];</code>
+    public int getAvailableProtocolVersion() {
+      return instance.getAvailableProtocolVersion();
+    }
+    /**
+     * <code>uint32 available_protocol_version = 11 [json_name = "availableProtocolVersion"];</code>
+     * @param value The availableProtocolVersion to set.
+     * @return This builder for chaining.
+     */
+    public Builder setAvailableProtocolVersion(int value) {
+      copyOnWrite();
+      instance.setAvailableProtocolVersion(value);
+      return this;
+    }
+    /**
+     * <code>uint32 available_protocol_version = 11 [json_name = "availableProtocolVersion"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearAvailableProtocolVersion() {
+      copyOnWrite();
+      instance.clearAvailableProtocolVersion();
+      return this;
+    }
+
+    /**
+     * <code>int64 downloaded_bytes = 12 [json_name = "downloadedBytes"];</code>
+     * @return The downloadedBytes.
      */
     @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.ReleaseCandidateInfo getReleases(int index) {
-      return instance.getReleases(index);
+    public long getDownloadedBytes() {
+      return instance.getDownloadedBytes();
     }
     /**
-     * <code>repeated .remoteagent.core.v1.ReleaseCandidateInfo releases = 9 [json_name = "releases"];</code>
+     * <code>int64 downloaded_bytes = 12 [json_name = "downloadedBytes"];</code>
+     * @param value The downloadedBytes to set.
+     * @return This builder for chaining.
      */
-    public Builder setReleases(
-        int index, io.github.lewin671.remoteagent.core.proto.ReleaseCandidateInfo value) {
+    public Builder setDownloadedBytes(long value) {
       copyOnWrite();
-      instance.setReleases(index, value);
+      instance.setDownloadedBytes(value);
       return this;
     }
     /**
-     * <code>repeated .remoteagent.core.v1.ReleaseCandidateInfo releases = 9 [json_name = "releases"];</code>
+     * <code>int64 downloaded_bytes = 12 [json_name = "downloadedBytes"];</code>
+     * @return This builder for chaining.
      */
-    public Builder setReleases(
-        int index, io.github.lewin671.remoteagent.core.proto.ReleaseCandidateInfo.Builder builderForValue) {
+    public Builder clearDownloadedBytes() {
       copyOnWrite();
-      instance.setReleases(index,
-          builderForValue.build());
+      instance.clearDownloadedBytes();
+      return this;
+    }
+
+    /**
+     * <code>int64 total_bytes = 13 [json_name = "totalBytes"];</code>
+     * @return The totalBytes.
+     */
+    @java.lang.Override
+    public long getTotalBytes() {
+      return instance.getTotalBytes();
+    }
+    /**
+     * <code>int64 total_bytes = 13 [json_name = "totalBytes"];</code>
+     * @param value The totalBytes to set.
+     * @return This builder for chaining.
+     */
+    public Builder setTotalBytes(long value) {
+      copyOnWrite();
+      instance.setTotalBytes(value);
       return this;
     }
     /**
-     * <code>repeated .remoteagent.core.v1.ReleaseCandidateInfo releases = 9 [json_name = "releases"];</code>
+     * <code>int64 total_bytes = 13 [json_name = "totalBytes"];</code>
+     * @return This builder for chaining.
      */
-    public Builder addReleases(io.github.lewin671.remoteagent.core.proto.ReleaseCandidateInfo value) {
+    public Builder clearTotalBytes() {
       copyOnWrite();
-      instance.addReleases(value);
+      instance.clearTotalBytes();
+      return this;
+    }
+
+    /**
+     * <code>bool downloading = 14 [json_name = "downloading"];</code>
+     * @return The downloading.
+     */
+    @java.lang.Override
+    public boolean getDownloading() {
+      return instance.getDownloading();
+    }
+    /**
+     * <code>bool downloading = 14 [json_name = "downloading"];</code>
+     * @param value The downloading to set.
+     * @return This builder for chaining.
+     */
+    public Builder setDownloading(boolean value) {
+      copyOnWrite();
+      instance.setDownloading(value);
       return this;
     }
     /**
-     * <code>repeated .remoteagent.core.v1.ReleaseCandidateInfo releases = 9 [json_name = "releases"];</code>
+     * <code>bool downloading = 14 [json_name = "downloading"];</code>
+     * @return This builder for chaining.
      */
-    public Builder addReleases(
-        int index, io.github.lewin671.remoteagent.core.proto.ReleaseCandidateInfo value) {
+    public Builder clearDownloading() {
       copyOnWrite();
-      instance.addReleases(index, value);
+      instance.clearDownloading();
+      return this;
+    }
+
+    /**
+     * <code>bool latest = 15 [json_name = "latest"];</code>
+     * @return The latest.
+     */
+    @java.lang.Override
+    public boolean getLatest() {
+      return instance.getLatest();
+    }
+    /**
+     * <code>bool latest = 15 [json_name = "latest"];</code>
+     * @param value The latest to set.
+     * @return This builder for chaining.
+     */
+    public Builder setLatest(boolean value) {
+      copyOnWrite();
+      instance.setLatest(value);
       return this;
     }
     /**
-     * <code>repeated .remoteagent.core.v1.ReleaseCandidateInfo releases = 9 [json_name = "releases"];</code>
+     * <code>bool latest = 15 [json_name = "latest"];</code>
+     * @return This builder for chaining.
      */
-    public Builder addReleases(
-        io.github.lewin671.remoteagent.core.proto.ReleaseCandidateInfo.Builder builderForValue) {
+    public Builder clearLatest() {
       copyOnWrite();
-      instance.addReleases(builderForValue.build());
+      instance.clearLatest();
+      return this;
+    }
+
+    /**
+     * <code>string download_error = 16 [json_name = "downloadError"];</code>
+     * @return The downloadError.
+     */
+    @java.lang.Override
+    public java.lang.String getDownloadError() {
+      return instance.getDownloadError();
+    }
+    /**
+     * <code>string download_error = 16 [json_name = "downloadError"];</code>
+     * @return The bytes for downloadError.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getDownloadErrorBytes() {
+      return instance.getDownloadErrorBytes();
+    }
+    /**
+     * <code>string download_error = 16 [json_name = "downloadError"];</code>
+     * @param value The downloadError to set.
+     * @return This builder for chaining.
+     */
+    public Builder setDownloadError(
+        java.lang.String value) {
+      copyOnWrite();
+      instance.setDownloadError(value);
       return this;
     }
     /**
-     * <code>repeated .remoteagent.core.v1.ReleaseCandidateInfo releases = 9 [json_name = "releases"];</code>
+     * <code>string download_error = 16 [json_name = "downloadError"];</code>
+     * @return This builder for chaining.
      */
-    public Builder addReleases(
-        int index, io.github.lewin671.remoteagent.core.proto.ReleaseCandidateInfo.Builder builderForValue) {
+    public Builder clearDownloadError() {
       copyOnWrite();
-      instance.addReleases(index,
-          builderForValue.build());
+      instance.clearDownloadError();
       return this;
     }
     /**
-     * <code>repeated .remoteagent.core.v1.ReleaseCandidateInfo releases = 9 [json_name = "releases"];</code>
+     * <code>string download_error = 16 [json_name = "downloadError"];</code>
+     * @param value The bytes for downloadError to set.
+     * @return This builder for chaining.
      */
-    public Builder addAllReleases(
-        java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.ReleaseCandidateInfo> values) {
+    public Builder setDownloadErrorBytes(
+        com.google.protobuf.ByteString value) {
       copyOnWrite();
-      instance.addAllReleases(values);
+      instance.setDownloadErrorBytes(value);
+      return this;
+    }
+
+    /**
+     * <code>bool check_up_to_date = 17 [json_name = "checkUpToDate"];</code>
+     * @return The checkUpToDate.
+     */
+    @java.lang.Override
+    public boolean getCheckUpToDate() {
+      return instance.getCheckUpToDate();
+    }
+    /**
+     * <code>bool check_up_to_date = 17 [json_name = "checkUpToDate"];</code>
+     * @param value The checkUpToDate to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCheckUpToDate(boolean value) {
+      copyOnWrite();
+      instance.setCheckUpToDate(value);
       return this;
     }
     /**
-     * <code>repeated .remoteagent.core.v1.ReleaseCandidateInfo releases = 9 [json_name = "releases"];</code>
+     * <code>bool check_up_to_date = 17 [json_name = "checkUpToDate"];</code>
+     * @return This builder for chaining.
      */
-    public Builder clearReleases() {
+    public Builder clearCheckUpToDate() {
       copyOnWrite();
-      instance.clearReleases();
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.ReleaseCandidateInfo releases = 9 [json_name = "releases"];</code>
-     */
-    public Builder removeReleases(int index) {
-      copyOnWrite();
-      instance.removeReleases(index);
+      instance.clearCheckUpToDate();
       return this;
     }
 
@@ -983,18 +1107,23 @@ public  final class ClientUpdateStateEvent extends
           java.lang.Object[] objects = new java.lang.Object[] {
             "currentVersion_",
             "protocolVersion_",
-            "channel_",
             "checking_",
             "availableVersion_",
             "downloadedVersion_",
-            "downloadProgressPercent_",
             "errorMessage_",
-            "releases_",
-            io.github.lewin671.remoteagent.core.proto.ReleaseCandidateInfo.class,
+            "availableVersionCode_",
+            "availableProtocolVersion_",
+            "downloadedBytes_",
+            "totalBytes_",
+            "downloading_",
+            "latest_",
+            "downloadError_",
+            "checkUpToDate_",
           };
           java.lang.String info =
-              "\u0000\t\u0000\u0000\u0001\t\t\u0000\u0001\u0000\u0001\u0208\u0002\u000b\u0003\u0208" +
-              "\u0004\u0007\u0005\u0208\u0006\u0208\u0007\u0004\b\u0208\t\u001b";
+              "\u0000\u000e\u0000\u0000\u0001\u0011\u000e\u0000\u0000\u0000\u0001\u0208\u0002\u000b" +
+              "\u0004\u0007\u0005\u0208\u0006\u0208\b\u0208\n\u0002\u000b\u000b\f\u0002\r\u0002" +
+              "\u000e\u0007\u000f\u0007\u0010\u0208\u0011\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

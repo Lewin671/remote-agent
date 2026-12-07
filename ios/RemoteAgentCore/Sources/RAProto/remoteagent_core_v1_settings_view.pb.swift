@@ -1296,88 +1296,41 @@ public struct PBSecuritySummaryView: @unchecked Sendable {
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
-public struct PBNotificationsView: @unchecked Sendable {
+public struct PBNotificationsView: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var supported: Bool {
-    get {return _storage._supported}
-    set {_uniqueStorage()._supported = newValue}
-  }
+  public var pushState: PBPushRegistrationState = .unspecified
 
-  public var permission: PBNotificationPermissionState {
-    get {return _storage._permission}
-    set {_uniqueStorage()._permission = newValue}
-  }
+  public var notifyAttention: Bool = false
 
-  public var pushState: PBPushRegistrationState {
-    get {return _storage._pushState}
-    set {_uniqueStorage()._pushState = newValue}
-  }
+  public var notifyTurnEnded: Bool = false
 
-  public var notifyAttention: Bool {
-    get {return _storage._notifyAttention}
-    set {_uniqueStorage()._notifyAttention = newValue}
-  }
+  public var notifyScheduled: Bool = false
 
-  public var notifyTurnEnded: Bool {
-    get {return _storage._notifyTurnEnded}
-    set {_uniqueStorage()._notifyTurnEnded = newValue}
-  }
-
-  public var notifyScheduled: Bool {
-    get {return _storage._notifyScheduled}
-    set {_uniqueStorage()._notifyScheduled = newValue}
-  }
-
-  public var showContent: Bool {
-    get {return _storage._showContent}
-    set {_uniqueStorage()._showContent = newValue}
-  }
-
-  public var statusText: PBCoreText {
-    get {return _storage._statusText ?? PBCoreText()}
-    set {_uniqueStorage()._statusText = newValue}
-  }
-  /// Returns true if `statusText` has been explicitly set.
-  public var hasStatusText: Bool {return _storage._statusText != nil}
-  /// Clears the value of `statusText`. Subsequent reads from it will return its default value.
-  public mutating func clearStatusText() {_uniqueStorage()._statusText = nil}
-
-  public var hintText: PBCoreText {
-    get {return _storage._hintText ?? PBCoreText()}
-    set {_uniqueStorage()._hintText = newValue}
-  }
-  /// Returns true if `hintText` has been explicitly set.
-  public var hasHintText: Bool {return _storage._hintText != nil}
-  /// Clears the value of `hintText`. Subsequent reads from it will return its default value.
-  public mutating func clearHintText() {_uniqueStorage()._hintText = nil}
-
-  public var errorDetail: String {
-    get {return _storage._errorDetail}
-    set {_uniqueStorage()._errorDetail = newValue}
-  }
+  public var showContent: Bool = false
 
   public var summaryText: PBCoreText {
-    get {return _storage._summaryText ?? PBCoreText()}
-    set {_uniqueStorage()._summaryText = newValue}
+    get {return _summaryText ?? PBCoreText()}
+    set {_summaryText = newValue}
   }
   /// Returns true if `summaryText` has been explicitly set.
-  public var hasSummaryText: Bool {return _storage._summaryText != nil}
+  public var hasSummaryText: Bool {return self._summaryText != nil}
   /// Clears the value of `summaryText`. Subsequent reads from it will return its default value.
-  public mutating func clearSummaryText() {_uniqueStorage()._summaryText = nil}
+  public mutating func clearSummaryText() {self._summaryText = nil}
 
-  public var summaryWarn: Bool {
-    get {return _storage._summaryWarn}
-    set {_uniqueStorage()._summaryWarn = newValue}
-  }
+  public var summaryWarn: Bool = false
+
+  public var banners: [PBCoreBannerView] = []
+
+  public var switchesEnabled: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
-  fileprivate var _storage = _StorageClass.defaultInstance
+  fileprivate var _summaryText: PBCoreText? = nil
 }
 
 public struct PBAppearanceView: Sendable {
@@ -1403,26 +1356,6 @@ public struct PBAppearanceView: Sendable {
   fileprivate var _label: PBCoreText? = nil
 }
 
-public struct PBReleaseCandidateInfo: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var version: String = String()
-
-  public var prerelease: Bool = false
-
-  public var draft: Bool = false
-
-  public var notes: String = String()
-
-  public var protocolChanged: Bool = false
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
 public struct PBClientUpdateView: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1431,16 +1364,6 @@ public struct PBClientUpdateView: @unchecked Sendable {
   public var currentVersion: String {
     get {return _storage._currentVersion}
     set {_uniqueStorage()._currentVersion = newValue}
-  }
-
-  public var protocolVersion: UInt32 {
-    get {return _storage._protocolVersion}
-    set {_uniqueStorage()._protocolVersion = newValue}
-  }
-
-  public var channel: String {
-    get {return _storage._channel}
-    set {_uniqueStorage()._channel = newValue}
   }
 
   public var checking: Bool {
@@ -1461,11 +1384,6 @@ public struct PBClientUpdateView: @unchecked Sendable {
   public var downloadedVersion: String {
     get {return _storage._downloadedVersion}
     set {_uniqueStorage()._downloadedVersion = newValue}
-  }
-
-  public var downloadProgressPercent: Int32 {
-    get {return _storage._downloadProgressPercent}
-    set {_uniqueStorage()._downloadProgressPercent = newValue}
   }
 
   public var protocolChanged: Bool {
@@ -1490,6 +1408,39 @@ public struct PBClientUpdateView: @unchecked Sendable {
   public var hasErrorText: Bool {return _storage._errorText != nil}
   /// Clears the value of `errorText`. Subsequent reads from it will return its default value.
   public mutating func clearErrorText() {_uniqueStorage()._errorText = nil}
+
+  public var availableVersionCode: Int64 {
+    get {return _storage._availableVersionCode}
+    set {_uniqueStorage()._availableVersionCode = newValue}
+  }
+
+  public var downloading: Bool {
+    get {return _storage._downloading}
+    set {_uniqueStorage()._downloading = newValue}
+  }
+
+  public var primaryActionLabel: PBCoreText {
+    get {return _storage._primaryActionLabel ?? PBCoreText()}
+    set {_uniqueStorage()._primaryActionLabel = newValue}
+  }
+  /// Returns true if `primaryActionLabel` has been explicitly set.
+  public var hasPrimaryActionLabel: Bool {return _storage._primaryActionLabel != nil}
+  /// Clears the value of `primaryActionLabel`. Subsequent reads from it will return its default value.
+  public mutating func clearPrimaryActionLabel() {_uniqueStorage()._primaryActionLabel = nil}
+
+  public var downloadErrorText: PBCoreText {
+    get {return _storage._downloadErrorText ?? PBCoreText()}
+    set {_uniqueStorage()._downloadErrorText = newValue}
+  }
+  /// Returns true if `downloadErrorText` has been explicitly set.
+  public var hasDownloadErrorText: Bool {return _storage._downloadErrorText != nil}
+  /// Clears the value of `downloadErrorText`. Subsequent reads from it will return its default value.
+  public mutating func clearDownloadErrorText() {_uniqueStorage()._downloadErrorText = nil}
+
+  public var checkUpToDate: Bool {
+    get {return _storage._checkUpToDate}
+    set {_uniqueStorage()._checkUpToDate = newValue}
+  }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -4188,6 +4139,8 @@ public struct PBSetNotificationPrefEvent: Sendable {
   /// (transitions push_state to REGISTERING and allocates a push_apply_op_id).
   public var applyPush: Bool = false
 
+  public var systemFix: Bool = false
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -4229,6 +4182,10 @@ public struct PBPushPrefsAppliedEvent: Sendable {
   public var errorDetail: String = String()
 
   public var retryable: Bool = false
+
+  public var systemFix: Bool = false
+
+  public var noAction: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -4276,19 +4233,29 @@ public struct PBClientUpdateStateEvent: Sendable {
 
   public var protocolVersion: UInt32 = 0
 
-  public var channel: String = String()
-
   public var checking: Bool = false
 
   public var availableVersion: String = String()
 
   public var downloadedVersion: String = String()
 
-  public var downloadProgressPercent: Int32 = 0
-
   public var errorMessage: String = String()
 
-  public var releases: [PBReleaseCandidateInfo] = []
+  public var availableVersionCode: Int64 = 0
+
+  public var availableProtocolVersion: UInt32 = 0
+
+  public var downloadedBytes: Int64 = 0
+
+  public var totalBytes: Int64 = 0
+
+  public var downloading: Bool = false
+
+  public var latest: Bool = false
+
+  public var downloadError: String = String()
+
+  public var checkUpToDate: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -5419,146 +5386,73 @@ extension PBSecuritySummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
 
 extension PBNotificationsView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".NotificationsView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}supported\0\u{1}permission\0\u{3}push_state\0\u{3}notify_attention\0\u{3}notify_turn_ended\0\u{3}notify_scheduled\0\u{3}show_content\0\u{3}status_text\0\u{3}hint_text\0\u{3}error_detail\0\u{3}summary_text\0\u{3}summary_warn\0")
-
-  fileprivate class _StorageClass {
-    var _supported: Bool = false
-    var _permission: PBNotificationPermissionState = .unspecified
-    var _pushState: PBPushRegistrationState = .unspecified
-    var _notifyAttention: Bool = false
-    var _notifyTurnEnded: Bool = false
-    var _notifyScheduled: Bool = false
-    var _showContent: Bool = false
-    var _statusText: PBCoreText? = nil
-    var _hintText: PBCoreText? = nil
-    var _errorDetail: String = String()
-    var _summaryText: PBCoreText? = nil
-    var _summaryWarn: Bool = false
-
-      // This property is used as the initial default value for new instances of the type.
-      // The type itself is protecting the reference to its storage via CoW semantics.
-      // This will force a copy to be made of this reference when the first mutation occurs;
-      // hence, it is safe to mark this as `nonisolated(unsafe)`.
-      static nonisolated(unsafe) let defaultInstance = _StorageClass()
-
-    private init() {}
-
-    init(copying source: _StorageClass) {
-      _supported = source._supported
-      _permission = source._permission
-      _pushState = source._pushState
-      _notifyAttention = source._notifyAttention
-      _notifyTurnEnded = source._notifyTurnEnded
-      _notifyScheduled = source._notifyScheduled
-      _showContent = source._showContent
-      _statusText = source._statusText
-      _hintText = source._hintText
-      _errorDetail = source._errorDetail
-      _summaryText = source._summaryText
-      _summaryWarn = source._summaryWarn
-    }
-  }
-
-  fileprivate mutating func _uniqueStorage() -> _StorageClass {
-    if !isKnownUniquelyReferenced(&_storage) {
-      _storage = _StorageClass(copying: _storage)
-    }
-    return _storage
-  }
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{4}\u{3}push_state\0\u{3}notify_attention\0\u{3}notify_turn_ended\0\u{3}notify_scheduled\0\u{3}show_content\0\u{4}\u{4}summary_text\0\u{3}summary_warn\0\u{1}banners\0\u{3}switches_enabled\0\u{b}supported\0\u{b}permission\0\u{b}status_text\0\u{b}hint_text\0\u{b}error_detail\0\u{c}\u{1}\u{1}\u{c}\u{2}\u{1}\u{c}\u{8}\u{1}\u{c}\u{9}\u{1}\u{c}\u{a}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    _ = _uniqueStorage()
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      while let fieldNumber = try decoder.nextFieldNumber() {
-        // The use of inline closures is to circumvent an issue where the compiler
-        // allocates stack space for every case branch when no optimizations are
-        // enabled. https://github.com/apple/swift-protobuf/issues/1034
-        switch fieldNumber {
-        case 1: try { try decoder.decodeSingularBoolField(value: &_storage._supported) }()
-        case 2: try { try decoder.decodeSingularEnumField(value: &_storage._permission) }()
-        case 3: try { try decoder.decodeSingularEnumField(value: &_storage._pushState) }()
-        case 4: try { try decoder.decodeSingularBoolField(value: &_storage._notifyAttention) }()
-        case 5: try { try decoder.decodeSingularBoolField(value: &_storage._notifyTurnEnded) }()
-        case 6: try { try decoder.decodeSingularBoolField(value: &_storage._notifyScheduled) }()
-        case 7: try { try decoder.decodeSingularBoolField(value: &_storage._showContent) }()
-        case 8: try { try decoder.decodeSingularMessageField(value: &_storage._statusText) }()
-        case 9: try { try decoder.decodeSingularMessageField(value: &_storage._hintText) }()
-        case 10: try { try decoder.decodeSingularStringField(value: &_storage._errorDetail) }()
-        case 11: try { try decoder.decodeSingularMessageField(value: &_storage._summaryText) }()
-        case 12: try { try decoder.decodeSingularBoolField(value: &_storage._summaryWarn) }()
-        default: break
-        }
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 3: try { try decoder.decodeSingularEnumField(value: &self.pushState) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self.notifyAttention) }()
+      case 5: try { try decoder.decodeSingularBoolField(value: &self.notifyTurnEnded) }()
+      case 6: try { try decoder.decodeSingularBoolField(value: &self.notifyScheduled) }()
+      case 7: try { try decoder.decodeSingularBoolField(value: &self.showContent) }()
+      case 11: try { try decoder.decodeSingularMessageField(value: &self._summaryText) }()
+      case 12: try { try decoder.decodeSingularBoolField(value: &self.summaryWarn) }()
+      case 13: try { try decoder.decodeRepeatedMessageField(value: &self.banners) }()
+      case 14: try { try decoder.decodeSingularBoolField(value: &self.switchesEnabled) }()
+      default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every if/case branch local when no optimizations
-      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-      // https://github.com/apple/swift-protobuf/issues/1182
-      if _storage._supported != false {
-        try visitor.visitSingularBoolField(value: _storage._supported, fieldNumber: 1)
-      }
-      if _storage._permission != .unspecified {
-        try visitor.visitSingularEnumField(value: _storage._permission, fieldNumber: 2)
-      }
-      if _storage._pushState != .unspecified {
-        try visitor.visitSingularEnumField(value: _storage._pushState, fieldNumber: 3)
-      }
-      if _storage._notifyAttention != false {
-        try visitor.visitSingularBoolField(value: _storage._notifyAttention, fieldNumber: 4)
-      }
-      if _storage._notifyTurnEnded != false {
-        try visitor.visitSingularBoolField(value: _storage._notifyTurnEnded, fieldNumber: 5)
-      }
-      if _storage._notifyScheduled != false {
-        try visitor.visitSingularBoolField(value: _storage._notifyScheduled, fieldNumber: 6)
-      }
-      if _storage._showContent != false {
-        try visitor.visitSingularBoolField(value: _storage._showContent, fieldNumber: 7)
-      }
-      try { if let v = _storage._statusText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
-      } }()
-      try { if let v = _storage._hintText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
-      } }()
-      if !_storage._errorDetail.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._errorDetail, fieldNumber: 10)
-      }
-      try { if let v = _storage._summaryText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
-      } }()
-      if _storage._summaryWarn != false {
-        try visitor.visitSingularBoolField(value: _storage._summaryWarn, fieldNumber: 12)
-      }
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if self.pushState != .unspecified {
+      try visitor.visitSingularEnumField(value: self.pushState, fieldNumber: 3)
+    }
+    if self.notifyAttention != false {
+      try visitor.visitSingularBoolField(value: self.notifyAttention, fieldNumber: 4)
+    }
+    if self.notifyTurnEnded != false {
+      try visitor.visitSingularBoolField(value: self.notifyTurnEnded, fieldNumber: 5)
+    }
+    if self.notifyScheduled != false {
+      try visitor.visitSingularBoolField(value: self.notifyScheduled, fieldNumber: 6)
+    }
+    if self.showContent != false {
+      try visitor.visitSingularBoolField(value: self.showContent, fieldNumber: 7)
+    }
+    try { if let v = self._summaryText {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
+    } }()
+    if self.summaryWarn != false {
+      try visitor.visitSingularBoolField(value: self.summaryWarn, fieldNumber: 12)
+    }
+    if !self.banners.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.banners, fieldNumber: 13)
+    }
+    if self.switchesEnabled != false {
+      try visitor.visitSingularBoolField(value: self.switchesEnabled, fieldNumber: 14)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBNotificationsView, rhs: PBNotificationsView) -> Bool {
-    if lhs._storage !== rhs._storage {
-      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
-        let _storage = _args.0
-        let rhs_storage = _args.1
-        if _storage._supported != rhs_storage._supported {return false}
-        if _storage._permission != rhs_storage._permission {return false}
-        if _storage._pushState != rhs_storage._pushState {return false}
-        if _storage._notifyAttention != rhs_storage._notifyAttention {return false}
-        if _storage._notifyTurnEnded != rhs_storage._notifyTurnEnded {return false}
-        if _storage._notifyScheduled != rhs_storage._notifyScheduled {return false}
-        if _storage._showContent != rhs_storage._showContent {return false}
-        if _storage._statusText != rhs_storage._statusText {return false}
-        if _storage._hintText != rhs_storage._hintText {return false}
-        if _storage._errorDetail != rhs_storage._errorDetail {return false}
-        if _storage._summaryText != rhs_storage._summaryText {return false}
-        if _storage._summaryWarn != rhs_storage._summaryWarn {return false}
-        return true
-      }
-      if !storagesAreEqual {return false}
-    }
+    if lhs.pushState != rhs.pushState {return false}
+    if lhs.notifyAttention != rhs.notifyAttention {return false}
+    if lhs.notifyTurnEnded != rhs.notifyTurnEnded {return false}
+    if lhs.notifyScheduled != rhs.notifyScheduled {return false}
+    if lhs.showContent != rhs.showContent {return false}
+    if lhs._summaryText != rhs._summaryText {return false}
+    if lhs.summaryWarn != rhs.summaryWarn {return false}
+    if lhs.banners != rhs.banners {return false}
+    if lhs.switchesEnabled != rhs.switchesEnabled {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -5603,72 +5497,24 @@ extension PBAppearanceView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
   }
 }
 
-extension PBReleaseCandidateInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".ReleaseCandidateInfo"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}version\0\u{1}prerelease\0\u{1}draft\0\u{1}notes\0\u{3}protocol_changed\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.version) }()
-      case 2: try { try decoder.decodeSingularBoolField(value: &self.prerelease) }()
-      case 3: try { try decoder.decodeSingularBoolField(value: &self.draft) }()
-      case 4: try { try decoder.decodeSingularStringField(value: &self.notes) }()
-      case 5: try { try decoder.decodeSingularBoolField(value: &self.protocolChanged) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.version.isEmpty {
-      try visitor.visitSingularStringField(value: self.version, fieldNumber: 1)
-    }
-    if self.prerelease != false {
-      try visitor.visitSingularBoolField(value: self.prerelease, fieldNumber: 2)
-    }
-    if self.draft != false {
-      try visitor.visitSingularBoolField(value: self.draft, fieldNumber: 3)
-    }
-    if !self.notes.isEmpty {
-      try visitor.visitSingularStringField(value: self.notes, fieldNumber: 4)
-    }
-    if self.protocolChanged != false {
-      try visitor.visitSingularBoolField(value: self.protocolChanged, fieldNumber: 5)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: PBReleaseCandidateInfo, rhs: PBReleaseCandidateInfo) -> Bool {
-    if lhs.version != rhs.version {return false}
-    if lhs.prerelease != rhs.prerelease {return false}
-    if lhs.draft != rhs.draft {return false}
-    if lhs.notes != rhs.notes {return false}
-    if lhs.protocolChanged != rhs.protocolChanged {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
 extension PBClientUpdateView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ClientUpdateView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}current_version\0\u{3}protocol_version\0\u{1}channel\0\u{1}checking\0\u{3}has_update\0\u{3}available_version\0\u{3}downloaded_version\0\u{3}download_progress_percent\0\u{3}protocol_changed\0\u{3}status_text\0\u{3}error_text\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}current_version\0\u{2}\u{3}checking\0\u{3}has_update\0\u{3}available_version\0\u{3}downloaded_version\0\u{4}\u{2}protocol_changed\0\u{3}status_text\0\u{3}error_text\0\u{3}available_version_code\0\u{1}downloading\0\u{3}primary_action_label\0\u{3}download_error_text\0\u{3}check_up_to_date\0\u{b}protocol_version\0\u{b}channel\0\u{b}download_progress_percent\0\u{c}\u{2}\u{1}\u{c}\u{3}\u{1}\u{c}\u{8}\u{1}")
 
   fileprivate class _StorageClass {
     var _currentVersion: String = String()
-    var _protocolVersion: UInt32 = 0
-    var _channel: String = String()
     var _checking: Bool = false
     var _hasUpdate_p: Bool = false
     var _availableVersion: String = String()
     var _downloadedVersion: String = String()
-    var _downloadProgressPercent: Int32 = 0
     var _protocolChanged: Bool = false
     var _statusText: PBCoreText? = nil
     var _errorText: PBCoreText? = nil
+    var _availableVersionCode: Int64 = 0
+    var _downloading: Bool = false
+    var _primaryActionLabel: PBCoreText? = nil
+    var _downloadErrorText: PBCoreText? = nil
+    var _checkUpToDate: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -5680,16 +5526,18 @@ extension PBClientUpdateView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
 
     init(copying source: _StorageClass) {
       _currentVersion = source._currentVersion
-      _protocolVersion = source._protocolVersion
-      _channel = source._channel
       _checking = source._checking
       _hasUpdate_p = source._hasUpdate_p
       _availableVersion = source._availableVersion
       _downloadedVersion = source._downloadedVersion
-      _downloadProgressPercent = source._downloadProgressPercent
       _protocolChanged = source._protocolChanged
       _statusText = source._statusText
       _errorText = source._errorText
+      _availableVersionCode = source._availableVersionCode
+      _downloading = source._downloading
+      _primaryActionLabel = source._primaryActionLabel
+      _downloadErrorText = source._downloadErrorText
+      _checkUpToDate = source._checkUpToDate
     }
   }
 
@@ -5709,16 +5557,18 @@ extension PBClientUpdateView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
         // enabled. https://github.com/apple/swift-protobuf/issues/1034
         switch fieldNumber {
         case 1: try { try decoder.decodeSingularStringField(value: &_storage._currentVersion) }()
-        case 2: try { try decoder.decodeSingularUInt32Field(value: &_storage._protocolVersion) }()
-        case 3: try { try decoder.decodeSingularStringField(value: &_storage._channel) }()
         case 4: try { try decoder.decodeSingularBoolField(value: &_storage._checking) }()
         case 5: try { try decoder.decodeSingularBoolField(value: &_storage._hasUpdate_p) }()
         case 6: try { try decoder.decodeSingularStringField(value: &_storage._availableVersion) }()
         case 7: try { try decoder.decodeSingularStringField(value: &_storage._downloadedVersion) }()
-        case 8: try { try decoder.decodeSingularInt32Field(value: &_storage._downloadProgressPercent) }()
         case 9: try { try decoder.decodeSingularBoolField(value: &_storage._protocolChanged) }()
         case 10: try { try decoder.decodeSingularMessageField(value: &_storage._statusText) }()
         case 11: try { try decoder.decodeSingularMessageField(value: &_storage._errorText) }()
+        case 12: try { try decoder.decodeSingularInt64Field(value: &_storage._availableVersionCode) }()
+        case 13: try { try decoder.decodeSingularBoolField(value: &_storage._downloading) }()
+        case 14: try { try decoder.decodeSingularMessageField(value: &_storage._primaryActionLabel) }()
+        case 15: try { try decoder.decodeSingularMessageField(value: &_storage._downloadErrorText) }()
+        case 16: try { try decoder.decodeSingularBoolField(value: &_storage._checkUpToDate) }()
         default: break
         }
       }
@@ -5734,12 +5584,6 @@ extension PBClientUpdateView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
       if !_storage._currentVersion.isEmpty {
         try visitor.visitSingularStringField(value: _storage._currentVersion, fieldNumber: 1)
       }
-      if _storage._protocolVersion != 0 {
-        try visitor.visitSingularUInt32Field(value: _storage._protocolVersion, fieldNumber: 2)
-      }
-      if !_storage._channel.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._channel, fieldNumber: 3)
-      }
       if _storage._checking != false {
         try visitor.visitSingularBoolField(value: _storage._checking, fieldNumber: 4)
       }
@@ -5752,9 +5596,6 @@ extension PBClientUpdateView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
       if !_storage._downloadedVersion.isEmpty {
         try visitor.visitSingularStringField(value: _storage._downloadedVersion, fieldNumber: 7)
       }
-      if _storage._downloadProgressPercent != 0 {
-        try visitor.visitSingularInt32Field(value: _storage._downloadProgressPercent, fieldNumber: 8)
-      }
       if _storage._protocolChanged != false {
         try visitor.visitSingularBoolField(value: _storage._protocolChanged, fieldNumber: 9)
       }
@@ -5764,6 +5605,21 @@ extension PBClientUpdateView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
       try { if let v = _storage._errorText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
       } }()
+      if _storage._availableVersionCode != 0 {
+        try visitor.visitSingularInt64Field(value: _storage._availableVersionCode, fieldNumber: 12)
+      }
+      if _storage._downloading != false {
+        try visitor.visitSingularBoolField(value: _storage._downloading, fieldNumber: 13)
+      }
+      try { if let v = _storage._primaryActionLabel {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
+      } }()
+      try { if let v = _storage._downloadErrorText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
+      } }()
+      if _storage._checkUpToDate != false {
+        try visitor.visitSingularBoolField(value: _storage._checkUpToDate, fieldNumber: 16)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -5774,16 +5630,18 @@ extension PBClientUpdateView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
         let _storage = _args.0
         let rhs_storage = _args.1
         if _storage._currentVersion != rhs_storage._currentVersion {return false}
-        if _storage._protocolVersion != rhs_storage._protocolVersion {return false}
-        if _storage._channel != rhs_storage._channel {return false}
         if _storage._checking != rhs_storage._checking {return false}
         if _storage._hasUpdate_p != rhs_storage._hasUpdate_p {return false}
         if _storage._availableVersion != rhs_storage._availableVersion {return false}
         if _storage._downloadedVersion != rhs_storage._downloadedVersion {return false}
-        if _storage._downloadProgressPercent != rhs_storage._downloadProgressPercent {return false}
         if _storage._protocolChanged != rhs_storage._protocolChanged {return false}
         if _storage._statusText != rhs_storage._statusText {return false}
         if _storage._errorText != rhs_storage._errorText {return false}
+        if _storage._availableVersionCode != rhs_storage._availableVersionCode {return false}
+        if _storage._downloading != rhs_storage._downloading {return false}
+        if _storage._primaryActionLabel != rhs_storage._primaryActionLabel {return false}
+        if _storage._downloadErrorText != rhs_storage._downloadErrorText {return false}
+        if _storage._checkUpToDate != rhs_storage._checkUpToDate {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -9810,7 +9668,7 @@ extension PBClearDeviceActionEvent: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
 extension PBSetNotificationPrefEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SetNotificationPrefEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}supported\0\u{1}permission\0\u{3}push_state\0\u{3}notify_attention\0\u{3}notify_turn_ended\0\u{3}notify_scheduled\0\u{3}show_content\0\u{3}error_detail\0\u{1}hydrate\0\u{3}apply_push\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}supported\0\u{1}permission\0\u{3}push_state\0\u{3}notify_attention\0\u{3}notify_turn_ended\0\u{3}notify_scheduled\0\u{3}show_content\0\u{3}error_detail\0\u{1}hydrate\0\u{3}apply_push\0\u{3}system_fix\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -9828,6 +9686,7 @@ extension PBSetNotificationPrefEvent: SwiftProtobuf.Message, SwiftProtobuf._Mess
       case 8: try { try decoder.decodeSingularStringField(value: &self._errorDetail) }()
       case 9: try { try decoder.decodeSingularBoolField(value: &self.hydrate) }()
       case 10: try { try decoder.decodeSingularBoolField(value: &self.applyPush) }()
+      case 11: try { try decoder.decodeSingularBoolField(value: &self.systemFix) }()
       default: break
       }
     }
@@ -9868,6 +9727,9 @@ extension PBSetNotificationPrefEvent: SwiftProtobuf.Message, SwiftProtobuf._Mess
     if self.applyPush != false {
       try visitor.visitSingularBoolField(value: self.applyPush, fieldNumber: 10)
     }
+    if self.systemFix != false {
+      try visitor.visitSingularBoolField(value: self.systemFix, fieldNumber: 11)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -9882,6 +9744,7 @@ extension PBSetNotificationPrefEvent: SwiftProtobuf.Message, SwiftProtobuf._Mess
     if lhs._errorDetail != rhs._errorDetail {return false}
     if lhs.hydrate != rhs.hydrate {return false}
     if lhs.applyPush != rhs.applyPush {return false}
+    if lhs.systemFix != rhs.systemFix {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -9889,7 +9752,7 @@ extension PBSetNotificationPrefEvent: SwiftProtobuf.Message, SwiftProtobuf._Mess
 
 extension PBPushPrefsAppliedEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".PushPrefsAppliedEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{1}ok\0\u{1}supported\0\u{1}permission\0\u{3}push_state\0\u{3}error_detail\0\u{1}retryable\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{1}ok\0\u{1}supported\0\u{1}permission\0\u{3}push_state\0\u{3}error_detail\0\u{1}retryable\0\u{3}system_fix\0\u{3}no_action\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -9904,6 +9767,8 @@ extension PBPushPrefsAppliedEvent: SwiftProtobuf.Message, SwiftProtobuf._Message
       case 5: try { try decoder.decodeSingularEnumField(value: &self.pushState) }()
       case 6: try { try decoder.decodeSingularStringField(value: &self.errorDetail) }()
       case 7: try { try decoder.decodeSingularBoolField(value: &self.retryable) }()
+      case 8: try { try decoder.decodeSingularBoolField(value: &self.systemFix) }()
+      case 9: try { try decoder.decodeSingularBoolField(value: &self.noAction) }()
       default: break
       }
     }
@@ -9931,6 +9796,12 @@ extension PBPushPrefsAppliedEvent: SwiftProtobuf.Message, SwiftProtobuf._Message
     if self.retryable != false {
       try visitor.visitSingularBoolField(value: self.retryable, fieldNumber: 7)
     }
+    if self.systemFix != false {
+      try visitor.visitSingularBoolField(value: self.systemFix, fieldNumber: 8)
+    }
+    if self.noAction != false {
+      try visitor.visitSingularBoolField(value: self.noAction, fieldNumber: 9)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -9942,6 +9813,8 @@ extension PBPushPrefsAppliedEvent: SwiftProtobuf.Message, SwiftProtobuf._Message
     if lhs.pushState != rhs.pushState {return false}
     if lhs.errorDetail != rhs.errorDetail {return false}
     if lhs.retryable != rhs.retryable {return false}
+    if lhs.systemFix != rhs.systemFix {return false}
+    if lhs.noAction != rhs.noAction {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -10017,7 +9890,7 @@ extension PBConnCheckStopEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
 
 extension PBClientUpdateStateEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ClientUpdateStateEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}current_version\0\u{3}protocol_version\0\u{1}channel\0\u{1}checking\0\u{3}available_version\0\u{3}downloaded_version\0\u{3}download_progress_percent\0\u{3}error_message\0\u{1}releases\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}current_version\0\u{3}protocol_version\0\u{2}\u{2}checking\0\u{3}available_version\0\u{3}downloaded_version\0\u{4}\u{2}error_message\0\u{4}\u{2}available_version_code\0\u{3}available_protocol_version\0\u{3}downloaded_bytes\0\u{3}total_bytes\0\u{1}downloading\0\u{1}latest\0\u{3}download_error\0\u{3}check_up_to_date\0\u{b}channel\0\u{b}download_progress_percent\0\u{b}releases\0\u{c}\u{3}\u{1}\u{c}\u{7}\u{1}\u{c}\u{9}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -10027,13 +9900,18 @@ extension PBClientUpdateStateEvent: SwiftProtobuf.Message, SwiftProtobuf._Messag
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.currentVersion) }()
       case 2: try { try decoder.decodeSingularUInt32Field(value: &self.protocolVersion) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.channel) }()
       case 4: try { try decoder.decodeSingularBoolField(value: &self.checking) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self.availableVersion) }()
       case 6: try { try decoder.decodeSingularStringField(value: &self.downloadedVersion) }()
-      case 7: try { try decoder.decodeSingularInt32Field(value: &self.downloadProgressPercent) }()
       case 8: try { try decoder.decodeSingularStringField(value: &self.errorMessage) }()
-      case 9: try { try decoder.decodeRepeatedMessageField(value: &self.releases) }()
+      case 10: try { try decoder.decodeSingularInt64Field(value: &self.availableVersionCode) }()
+      case 11: try { try decoder.decodeSingularUInt32Field(value: &self.availableProtocolVersion) }()
+      case 12: try { try decoder.decodeSingularInt64Field(value: &self.downloadedBytes) }()
+      case 13: try { try decoder.decodeSingularInt64Field(value: &self.totalBytes) }()
+      case 14: try { try decoder.decodeSingularBoolField(value: &self.downloading) }()
+      case 15: try { try decoder.decodeSingularBoolField(value: &self.latest) }()
+      case 16: try { try decoder.decodeSingularStringField(value: &self.downloadError) }()
+      case 17: try { try decoder.decodeSingularBoolField(value: &self.checkUpToDate) }()
       default: break
       }
     }
@@ -10046,9 +9924,6 @@ extension PBClientUpdateStateEvent: SwiftProtobuf.Message, SwiftProtobuf._Messag
     if self.protocolVersion != 0 {
       try visitor.visitSingularUInt32Field(value: self.protocolVersion, fieldNumber: 2)
     }
-    if !self.channel.isEmpty {
-      try visitor.visitSingularStringField(value: self.channel, fieldNumber: 3)
-    }
     if self.checking != false {
       try visitor.visitSingularBoolField(value: self.checking, fieldNumber: 4)
     }
@@ -10058,14 +9933,32 @@ extension PBClientUpdateStateEvent: SwiftProtobuf.Message, SwiftProtobuf._Messag
     if !self.downloadedVersion.isEmpty {
       try visitor.visitSingularStringField(value: self.downloadedVersion, fieldNumber: 6)
     }
-    if self.downloadProgressPercent != 0 {
-      try visitor.visitSingularInt32Field(value: self.downloadProgressPercent, fieldNumber: 7)
-    }
     if !self.errorMessage.isEmpty {
       try visitor.visitSingularStringField(value: self.errorMessage, fieldNumber: 8)
     }
-    if !self.releases.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.releases, fieldNumber: 9)
+    if self.availableVersionCode != 0 {
+      try visitor.visitSingularInt64Field(value: self.availableVersionCode, fieldNumber: 10)
+    }
+    if self.availableProtocolVersion != 0 {
+      try visitor.visitSingularUInt32Field(value: self.availableProtocolVersion, fieldNumber: 11)
+    }
+    if self.downloadedBytes != 0 {
+      try visitor.visitSingularInt64Field(value: self.downloadedBytes, fieldNumber: 12)
+    }
+    if self.totalBytes != 0 {
+      try visitor.visitSingularInt64Field(value: self.totalBytes, fieldNumber: 13)
+    }
+    if self.downloading != false {
+      try visitor.visitSingularBoolField(value: self.downloading, fieldNumber: 14)
+    }
+    if self.latest != false {
+      try visitor.visitSingularBoolField(value: self.latest, fieldNumber: 15)
+    }
+    if !self.downloadError.isEmpty {
+      try visitor.visitSingularStringField(value: self.downloadError, fieldNumber: 16)
+    }
+    if self.checkUpToDate != false {
+      try visitor.visitSingularBoolField(value: self.checkUpToDate, fieldNumber: 17)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -10073,13 +9966,18 @@ extension PBClientUpdateStateEvent: SwiftProtobuf.Message, SwiftProtobuf._Messag
   public static func ==(lhs: PBClientUpdateStateEvent, rhs: PBClientUpdateStateEvent) -> Bool {
     if lhs.currentVersion != rhs.currentVersion {return false}
     if lhs.protocolVersion != rhs.protocolVersion {return false}
-    if lhs.channel != rhs.channel {return false}
     if lhs.checking != rhs.checking {return false}
     if lhs.availableVersion != rhs.availableVersion {return false}
     if lhs.downloadedVersion != rhs.downloadedVersion {return false}
-    if lhs.downloadProgressPercent != rhs.downloadProgressPercent {return false}
     if lhs.errorMessage != rhs.errorMessage {return false}
-    if lhs.releases != rhs.releases {return false}
+    if lhs.availableVersionCode != rhs.availableVersionCode {return false}
+    if lhs.availableProtocolVersion != rhs.availableProtocolVersion {return false}
+    if lhs.downloadedBytes != rhs.downloadedBytes {return false}
+    if lhs.totalBytes != rhs.totalBytes {return false}
+    if lhs.downloading != rhs.downloading {return false}
+    if lhs.latest != rhs.latest {return false}
+    if lhs.downloadError != rhs.downloadError {return false}
+    if lhs.checkUpToDate != rhs.checkUpToDate {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

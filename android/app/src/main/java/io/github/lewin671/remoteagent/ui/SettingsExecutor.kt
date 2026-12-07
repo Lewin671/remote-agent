@@ -3,6 +3,7 @@ package io.github.lewin671.remoteagent.ui
 import io.github.lewin671.remoteagent.RaApp
 import io.github.lewin671.remoteagent.core.CoreHost
 import io.github.lewin671.remoteagent.core.PEER_PROTOCOL_VERSION
+import io.github.lewin671.remoteagent.core.Release
 import io.github.lewin671.remoteagent.core.Remote
 import io.github.lewin671.remoteagent.core.proto.ClientUpdateStateEvent
 import io.github.lewin671.remoteagent.core.proto.NotificationPermissionState
@@ -25,12 +26,13 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 internal data class PushEnvSnapshot(
     val supported: Boolean,
     val permission: NotificationPermissionState,
     val pushState: PushRegistrationState,
+    val errorDetail: String = "",
+    val systemFix: Boolean = false,
 )
 
 internal sealed interface PushWork {
@@ -126,8 +128,9 @@ object SettingsExecutor {
             notifyTurnEnded = initial.notifyTurnEnded,
             notifyScheduled = initial.notifyScheduled,
             showContent = initial.showContent,
-            errorDetail = "",
+            errorDetail = initEnv.errorDetail,
             hydrate = true,
+            systemFix = initEnv.systemFix,
         )
         core.setAppearancePref(initial.theme.toThemePreference())
 
@@ -164,8 +167,10 @@ object SettingsExecutor {
                             supported = outcome?.supported ?: env!!.supported,
                             permission = outcome?.permission ?: env!!.permission,
                             pushState = outcome?.pushState ?: PushRegistrationState.PUSH_REGISTRATION_STATE_FAILED,
-                            errorDetail = "",
+                            errorDetail = outcome?.errorDetail ?: env!!.errorDetail,
                             retryable = outcome?.retryable ?: true,
+                            systemFix = outcome?.systemFix ?: env!!.systemFix,
+                            noAction = outcome?.noAction ?: false,
                         )
                     }
                 }
@@ -186,8 +191,10 @@ object SettingsExecutor {
                             supported = outcome.supported,
                             permission = outcome.permission,
                             pushState = outcome.pushState,
-                            errorDetail = "",
+                            errorDetail = outcome.errorDetail,
                             retryable = outcome.retryable && fg,
+                            systemFix = outcome.systemFix,
+                            noAction = outcome.noAction,
                         )
                     }
                 }
@@ -198,6 +205,7 @@ object SettingsExecutor {
     private fun readPushEnv(app: RaApp, settings: AppSettings): PushEnvSnapshot {
         val supported = Push.available(app)
         val permission = Push.permissionState(app, supported)
+        val gmsErr = if (supported) Push.gmsProblem(app) else null
         val pushState = Push.initialPushState(
             context = app,
             supported = supported,
@@ -206,32 +214,43 @@ object SettingsExecutor {
             notifyTurnEnded = settings.notifyTurnEnded,
             notifyScheduled = settings.notifyScheduled,
         )
-        return PushEnvSnapshot(supported = supported, permission = permission, pushState = pushState)
+        return PushEnvSnapshot(
+            supported = supported,
+            permission = permission,
+            pushState = pushState,
+            errorDetail = gmsErr.orEmpty(),
+            systemFix = gmsErr != null,
+        )
     }
 
-    private fun buildUpdateStateEvent(app: RaApp, state: UpdateState, check: UpdateCheck): ClientUpdateStateEvent {
+    internal fun buildUpdateStateEvent(app: RaApp, state: UpdateState, check: UpdateCheck): ClientUpdateStateEvent {
         val b = ClientUpdateStateEvent.newBuilder()
             .setCurrentVersion(app.versionName)
             .setProtocolVersion(PEER_PROTOCOL_VERSION)
-            .setChannel(if (Updater.enabled(app)) "stable" else "dev")
             .setChecking(check.running)
+            .setCheckUpToDate(check.upToDate)
+        fun fillRelease(r: Release) {
+            b.setAvailableVersion(r.version)
+                .setAvailableVersionCode(r.versionCode)
+                .setAvailableProtocolVersion(r.protocol)
+                .setTotalBytes(r.size)
+        }
         when (state) {
-            is UpdateState.Available -> b.setAvailableVersion(state.release.version)
+            is UpdateState.Unknown -> Unit
+            is UpdateState.Latest -> b.setLatest(true)
+            is UpdateState.Available -> fillRelease(state.release)
             is UpdateState.Downloading -> {
-                b.setAvailableVersion(state.release.version)
-                val total = state.release.size
-                val pct = if (total > 0L) ((state.done * 100.0) / total).roundToInt().coerceIn(0, 100) else 0
-                b.setDownloadProgressPercent(pct)
+                fillRelease(state.release)
+                b.setDownloading(true).setDownloadedBytes(state.done)
             }
             is UpdateState.Ready -> {
-                b.setAvailableVersion(state.release.version)
+                fillRelease(state.release)
                 b.setDownloadedVersion(state.release.version)
             }
             is UpdateState.DownloadFailed -> {
-                b.setAvailableVersion(state.release.version)
-                b.setErrorMessage(state.error)
+                fillRelease(state.release)
+                b.setDownloadError(state.error)
             }
-            is UpdateState.Latest, UpdateState.Unknown -> {}
         }
         if (check.error != null) b.setErrorMessage(check.error)
         return b.build()

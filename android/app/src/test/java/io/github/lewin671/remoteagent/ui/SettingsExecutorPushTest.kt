@@ -9,7 +9,6 @@ import io.github.lewin671.remoteagent.core.proto.PushRegistrationState
 import io.github.lewin671.remoteagent.core.proto.SyncLifecycleKind
 import io.github.lewin671.remoteagent.data.Prefs
 import io.github.lewin671.remoteagent.push.PushRegistration
-import io.github.lewin671.remoteagent.push.PushStatus
 import io.github.lewin671.remoteagent.push.PushSyncOutcome
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CompletableDeferred
@@ -94,11 +93,11 @@ class SettingsExecutorPushTest {
             // 1. Toggle turnEnded=true -> push sync fails (retryable=false) -> Core rolls back DataStore + ViewModel.
             nextSyncResults.addLast(
                 PushSyncOutcome(
-                    status = PushStatus(problem = "localized failure", action = "Retry"),
                     ok = false,
                     supported = true,
                     permission = NotificationPermissionState.NOTIFICATION_PERMISSION_STATE_GRANTED,
                     pushState = PushRegistrationState.PUSH_REGISTRATION_STATE_FAILED,
+                    errorDetail = "localized failure",
                     retryable = false,
                 ),
             )
@@ -113,7 +112,10 @@ class SettingsExecutorPushTest {
             prefs.settings.first { !it.notifyTurnEnded }
             assertFalse(afterFail.notifyTurnEnded)
             assertEquals(PushRegistrationState.PUSH_REGISTRATION_STATE_FAILED, afterFail.pushState)
-            assertEquals("Localized push status must never leak into Core errorDetail", "", afterFail.errorDetail)
+            assertTrue(
+                "Push failure detail must flow into Core NotificationsView banner: ${afterFail.bannersList}",
+                afterFail.bannersList.any { b -> b.text.partsList.any { it.literal == "localized failure" } },
+            )
             assertEquals(listOf(Triple(true, true, true)), syncCalls)
             val afterToggleEffects = persistedEffects.drop(persistCountAfterHydrate)
             assertTrue(afterToggleEffects.any { it.pushApplyOpId > 0L })
@@ -123,7 +125,6 @@ class SettingsExecutorPushTest {
             val persistCountBeforeSync = persistedEffects.size
             nextSyncResults.addLast(
                 PushSyncOutcome(
-                    status = PushStatus(),
                     ok = true,
                     supported = true,
                     permission = NotificationPermissionState.NOTIFICATION_PERMISSION_STATE_GRANTED,
@@ -148,7 +149,6 @@ class SettingsExecutorPushTest {
             // 3. Explicit apply_push=true (Push.fix Retry) allocates push_apply_op_id and commits on ok=true.
             nextSyncResults.addLast(
                 PushSyncOutcome(
-                    status = PushStatus(),
                     ok = true,
                     supported = true,
                     permission = NotificationPermissionState.NOTIFICATION_PERMISSION_STATE_GRANTED,
@@ -218,11 +218,11 @@ class SettingsExecutorPushTest {
                     if (failRetryableNext) {
                         allowRetryableOutcome.await()
                         PushSyncOutcome(
-                            status = PushStatus(problem = "transient", action = "Retry"),
                             ok = false,
                             supported = true,
                             permission = NotificationPermissionState.NOTIFICATION_PERMISSION_STATE_GRANTED,
                             pushState = PushRegistrationState.PUSH_REGISTRATION_STATE_FAILED,
+                            errorDetail = "transient",
                             retryable = true,
                         )
                     } else {

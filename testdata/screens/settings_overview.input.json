@@ -236,19 +236,10 @@
         "nowMs": "1791078060080",
         "settings": {
           "clientUpdateState": {
-            "channel": "stable",
             "currentVersion": "0.32.0",
             "protocolVersion": 18,
-            "releases": [
-              {
-                "prerelease": true,
-                "version": "v0.33.0-rc1"
-              },
-              {
-                "protocolChanged": false,
-                "version": "v0.32.4"
-              }
-            ]
+            "availableVersion": "v0.32.4",
+            "availableProtocolVersion": 18
           }
         }
       },

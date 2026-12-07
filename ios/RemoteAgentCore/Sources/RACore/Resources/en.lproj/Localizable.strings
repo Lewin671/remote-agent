@@ -627,6 +627,9 @@
 "new_session_use_machine" = "Use %1$@";
 "notifications_android_a_conversation_turn_finished" = "A conversation turn finished";
 "notifications_android_a_session_needs_your_attention" = "A session needs your attention";
+"notifications_android_background_push_is_disabled_in_this_build" = "Background push is disabled in this build";
+"notifications_android_fix" = "Fix";
+"notifications_android_system_notification_permission_is_disabled" = "System notification permission is disabled";
 "notifications_scheduled_tasks_have_new_results" = "Scheduled tasks have new results";
 "notifications_the_browser_did_not_allow_notifications" = "The browser did not allow notifications";
 "projects_add_again" = "Add again";
@@ -1301,6 +1304,13 @@
 "settings_add_device_item" = "Add device";
 "settings_add_first_computer" = "Add first computer";
 "settings_added" = "Added";
+"settings_android_could_not_check_for_updates_value1" = "Could not check for updates: %1$@";
+"settings_android_could_not_download_value1" = "Could not download: %1$@";
+"settings_android_download_again" = "Download again";
+"settings_android_download_and_install_value1" = "Download and install (%1$@)";
+"settings_android_downloading_value1_value2" = "Downloading %1$@ / %2$@";
+"settings_android_install" = "Install";
+"settings_android_only_affects_system_notifications_while_the_app_is_in_the" = "\nOnly affects system notifications while the app is in the background; chat and approvals are unaffected";
 "settings_appearance" = "Appearance";
 "settings_approval_timeout" = "Approval timeout";
 "settings_attachment_storage" = "Attachment storage";
@@ -1308,7 +1318,6 @@
 "settings_automatically_end_idle_sessions" = "Automatically end idle sessions";
 "settings_can_clear" = "Can clear %1$@";
 "settings_can_free" = "Can free %1$@";
-"settings_cannot_receive" = "Cannot receive";
 "settings_cannot_sign_in_to_the_relay_right_now" = "Cannot sign in to the relay right now";
 "settings_check_for_updates" = "Check for updates";
 "settings_checking" = " Checking…";
@@ -1363,7 +1372,6 @@
 "settings_empty_computers_title" = "No computers yet";
 "settings_enable" = "Enable";
 "settings_enable_security_notifications" = "Enable security notifications";
-"settings_enabled" = "Enabled";
 "settings_exit_and_delete_local_keys" = "Exit and delete local keys…";
 "settings_follow_configuration" = "Follow %1$@ configuration";
 "settings_header_subtitle_pair" = "%1$@ · %2$@";

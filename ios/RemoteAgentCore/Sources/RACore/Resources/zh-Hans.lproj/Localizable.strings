@@ -627,6 +627,9 @@
 "new_session_use_machine" = "改用 %1$@";
 "notifications_android_a_conversation_turn_finished" = "一轮对话结束了";
 "notifications_android_a_session_needs_your_attention" = "有会话在等你处理";
+"notifications_android_background_push_is_disabled_in_this_build" = "本版本未启用后台推送";
+"notifications_android_fix" = "修复";
+"notifications_android_system_notification_permission_is_disabled" = "系统通知权限未开启";
 "notifications_scheduled_tasks_have_new_results" = "定时任务有新结果";
 "notifications_the_browser_did_not_allow_notifications" = "浏览器没有允许通知";
 "projects_add_again" = "重新添加";
@@ -1301,6 +1304,13 @@
 "settings_add_device_item" = "添加设备";
 "settings_add_first_computer" = "添加第一台电脑";
 "settings_added" = "添加于";
+"settings_android_could_not_check_for_updates_value1" = "没能检查更新：%1$@";
+"settings_android_could_not_download_value1" = "没能下载：%1$@";
+"settings_android_download_again" = "重新下载";
+"settings_android_download_and_install_value1" = "下载并安装（%1$@）";
+"settings_android_downloading_value1_value2" = "正在下载 %1$@ / %2$@";
+"settings_android_install" = "安装";
+"settings_android_only_affects_system_notifications_while_the_app_is_in_the" = "\n仅影响 App 在后台时的系统通知，不影响聊天和审批";
 "settings_appearance" = "外观";
 "settings_approval_timeout" = "审批超时";
 "settings_attachment_storage" = "附件存储";
@@ -1308,7 +1318,6 @@
 "settings_automatically_end_idle_sessions" = "空闲自动结束会话";
 "settings_can_clear" = "可清理 %1$@";
 "settings_can_free" = "可释放 %1$@";
-"settings_cannot_receive" = "无法接收";
 "settings_cannot_sign_in_to_the_relay_right_now" = "暂时无法登录中继";
 "settings_check_for_updates" = "检查更新";
 "settings_checking" = "正在检查更新…";
@@ -1363,7 +1372,6 @@
 "settings_empty_computers_title" = "还没有电脑";
 "settings_enable" = "开启";
 "settings_enable_security_notifications" = "开启安全通知";
-"settings_enabled" = "已开启";
 "settings_exit_and_delete_local_keys" = "退出并删除本机密钥…";
 "settings_follow_configuration" = "跟随 %1$@ 配置";
 "settings_header_subtitle_pair" = "%1$@ · %2$@";

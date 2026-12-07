@@ -1701,7 +1701,6 @@
     <string name="settings_android_this_release_changes_the_protocol_after_installing_also_update_remote" formatted="false">"This release changes the protocol. After installing, also update remote-agent on the computer to continue."</string>
     <string name="settings_android_to_resume_a_removed_computer_s_sessions_open_its_retained" formatted="false">"To resume a removed computer\'s sessions, open its retained archive and choose “Rejoin and resume sessions”."</string>
     <string name="settings_android_unknown" formatted="false">"Unknown"</string>
-    <string name="settings_android_up_to_date" formatted="false">"Up to date"</string>
     <string name="settings_android_update" formatted="false">"Update"</string>
     <string name="settings_android_value1_approval_mode">"%1$s · Approval mode"</string>
     <string name="settings_android_value1_default_model_for_new_sessions">"%1$s · Default model for new sessions"</string>
@@ -1717,7 +1716,6 @@
     <string name="settings_automatically_end_idle_sessions" formatted="false">"Automatically end idle sessions"</string>
     <string name="settings_can_clear">"Can clear %1$s"</string>
     <string name="settings_can_free">"Can free %1$s"</string>
-    <string name="settings_cannot_receive" formatted="false">"Cannot receive"</string>
     <string name="settings_cannot_sign_in_to_the_relay_right_now" formatted="false">"Cannot sign in to the relay right now"</string>
     <string name="settings_check_for_updates" formatted="false">"Check for updates"</string>
     <string name="settings_checking" formatted="false">" Checking…"</string>
@@ -1775,7 +1773,6 @@
     <string name="settings_empty_computers_title" formatted="false">"No computers yet"</string>
     <string name="settings_enable" formatted="false">"Enable"</string>
     <string name="settings_enable_security_notifications" formatted="false">"Enable security notifications"</string>
-    <string name="settings_enabled" formatted="false">"Enabled"</string>
     <string name="settings_exit_and_delete_local_keys" formatted="false">"Exit and delete local keys…"</string>
     <string name="settings_follow_configuration">"Follow %1$s configuration"</string>
     <string name="settings_header_subtitle_pair">"%1$s · %2$s"</string>

@@ -20,14 +20,14 @@ import (
 
 // MachineSettingsExtra holds per-machine transient and UI-owned settings state in Core.
 type MachineSettingsExtra struct {
-	SelectedAgent                                                            v1.Agent
-	ImageStorage                                                             *v1.ImageStorageUsage
-	SavePending, SaveUnknown, CleaningImages                                 bool
-	SaveError, ToggleBanner, DirectPrefErr                                   *corev1.Text
-	ToggleSaving, TogglePendingValue                                         map[v1.Agent]bool
-	ToggleBaseRevision, DirectPrefOp                                         uint64
-	DirectOpen, DirectTrying, DirectCooldown, DirectWasDiag, DirectPrevTry   bool
-	DirectPoll, DirectPrefCommitted                                          bool
+	SelectedAgent                                                          v1.Agent
+	ImageStorage                                                           *v1.ImageStorageUsage
+	SavePending, SaveUnknown, CleaningImages                               bool
+	SaveError, ToggleBanner, DirectPrefErr                                 *corev1.Text
+	ToggleSaving, TogglePendingValue                                       map[v1.Agent]bool
+	ToggleBaseRevision, DirectPrefOp                                       uint64
+	DirectOpen, DirectTrying, DirectCooldown, DirectWasDiag, DirectPrevTry bool
+	DirectPoll, DirectPrefCommitted                                        bool
 }
 
 // PushPrefTriplet records the committed/target notification category toggles.
@@ -47,6 +47,8 @@ type NotificationPrefs struct {
 	NotifyScheduled bool
 	ShowContent     bool
 	ErrorDetail     string
+	SystemFix       bool
+	NoAction        bool
 }
 
 // ConnCheckState holds Core-owned relay connectivity check telemetry.
@@ -86,15 +88,20 @@ type MachineLatencySnapshot struct {
 
 // UpdateState holds shell-reported client release check/download state.
 type UpdateState struct {
-	CurrentVersion          string
-	ProtocolVersion         uint32
-	Channel                 string
-	Checking                bool
-	AvailableVersion        string
-	DownloadedVersion       string
-	DownloadProgressPercent int32
-	ErrorMessage            string
-	Releases                []*corev1.ReleaseCandidateInfo
+	CurrentVersion           string
+	ProtocolVersion          uint32
+	Checking                 bool
+	AvailableVersion         string
+	AvailableVersionCode     int64
+	AvailableProtocolVersion uint32
+	DownloadedVersion        string
+	DownloadedBytes          int64
+	TotalBytes               int64
+	Downloading              bool
+	Latest                   bool
+	DownloadError            string
+	ErrorMessage             string
+	CheckUpToDate            bool
 }
 
 // MachineStatusWatcher records one UI surface's requested machine status poll level.
@@ -606,16 +613,13 @@ func formatCalendarDay(ms int64, cal lists.Calendar) *corev1.Text {
 	return text.Msg(text.KeyTimeCalendarDateYear, text.Int("year", int64(y)), text.Int("month", int64(m)), text.Int("day", int64(d)))
 }
 
-func buildNotificationsView(n NotificationPrefs) *corev1.NotificationsView {
+func buildNotificationsView(n NotificationPrefs, nativeApp bool) *corev1.NotificationsView {
 	v := &corev1.NotificationsView{
-		Supported:       n.Supported,
-		Permission:      n.Permission,
 		PushState:       n.PushState,
 		NotifyAttention: n.NotifyAttention,
 		NotifyTurnEnded: n.NotifyTurnEnded,
 		NotifyScheduled: n.NotifyScheduled,
 		ShowContent:     n.ShowContent,
-		ErrorDetail:     n.ErrorDetail,
 	}
 	hasIssue := n.Supported && (n.Permission == corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_NEEDS_HOME_SCREEN ||
 		n.Permission == corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_DENIED ||
@@ -633,27 +637,94 @@ func buildNotificationsView(n NotificationPrefs) *corev1.NotificationsView {
 		v.SummaryText = text.Msg(text.KeySettingsNotificationsSummaryOn)
 	}
 
-	if !n.Supported {
-		v.StatusText = text.Msg(text.KeySettingsThisBrowserDoesNotSupportPushNotifications)
+	busy := n.PushState == corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_REGISTERING
+	if nativeApp {
+		v.SwitchesEnabled = true
+		var problem *corev1.Text
+		var action corev1.BannerAction
+		var actionLabel *corev1.Text
+		switch {
+		case !n.Supported:
+			if n.ErrorDetail != "" {
+				problem = text.Plain(n.ErrorDetail)
+			} else {
+				problem = text.Msg(text.KeyNotificationsAndroidBackgroundPushIsDisabledInThisBuild)
+			}
+		case n.PushState == corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_FAILED && n.ErrorDetail != "":
+			problem = text.Plain(n.ErrorDetail)
+			if !n.NoAction {
+				action = corev1.BannerAction_BANNER_ACTION_RETRY_PUSH
+				if n.SystemFix {
+					actionLabel = text.Msg(text.KeyNotificationsAndroidFix)
+				} else {
+					actionLabel = text.Msg(text.KeyCommonRetry)
+				}
+			}
+		case n.Permission == corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_DENIED:
+			problem = text.Msg(text.KeyNotificationsAndroidSystemNotificationPermissionIsDisabled)
+			action = corev1.BannerAction_BANNER_ACTION_RETRY_PUSH
+			actionLabel = text.Msg(text.KeySettingsEnable)
+		}
+		if problem != nil {
+			v.Banners = append(v.Banners, &corev1.BannerView{
+				Text:           text.JoinLiteral("", problem, text.Msg(text.KeySettingsAndroidOnlyAffectsSystemNotificationsWhileTheAppIsInThe)),
+				ActionLabel:    actionLabel,
+				Action:         action,
+				ActionDisabled: action == corev1.BannerAction_BANNER_ACTION_UNSPECIFIED || busy,
+			})
+		}
 		return v
 	}
-	if n.Permission == corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_NEEDS_HOME_SCREEN {
-		v.StatusText = text.Msg(text.KeySettingsCannotReceive)
-		v.HintText = text.Msg(text.KeySettingsIphonePushHelp)
-		return v
+
+	usable := n.Supported && (n.Permission == corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_GRANTED ||
+		n.Permission == corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_UNSPECIFIED)
+	v.SwitchesEnabled = usable && !busy
+	switch {
+	case n.Permission == corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_NEEDS_HOME_SCREEN:
+		v.Banners = append(v.Banners, &corev1.BannerView{
+			WarnTone:    true,
+			Text:        text.Msg(text.KeySettingsOnIphoneAddToHomeScreenAndOpenFrom),
+			HelpText:    text.Msg(text.KeySettingsIphonePushHelp),
+			ActionLabel: text.Msg(text.KeySettingsDetails),
+			Action:      corev1.BannerAction_BANNER_ACTION_SHOW_HELP,
+		})
+	case !n.Supported || n.Permission == corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_UNSUPPORTED:
+		v.Banners = append(v.Banners, &corev1.BannerView{
+			WarnTone: true,
+			Text:     text.Msg(text.KeySettingsThisBrowserDoesNotSupportPushNotifications),
+		})
+	case n.Permission == corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_DENIED:
+		v.Banners = append(v.Banners, &corev1.BannerView{
+			WarnTone:    true,
+			Text:        text.Msg(text.KeySettingsTheBrowserDeniedNotificationPermission),
+			HelpText:    text.Msg(text.KeySettingsNotificationPermissionHelp),
+			ActionLabel: text.Msg(text.KeySettingsHowToEnable),
+			Action:      corev1.BannerAction_BANNER_ACTION_SHOW_HELP,
+		})
+	case !n.NotifyAttention && !n.NotifyTurnEnded && !n.NotifyScheduled:
+		v.Banners = append(v.Banners, &corev1.BannerView{
+			WarnTone:       true,
+			Text:           text.Msg(text.KeySettingsSessionAlertsAreOffYouWillNotBeNotified),
+			ActionLabel:    text.Msg(text.KeySettingsEnable),
+			Action:         corev1.BannerAction_BANNER_ACTION_ENABLE_ATTENTION,
+			ActionDisabled: busy,
+		})
+	case usable && n.Permission == corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_UNSPECIFIED:
+		v.Banners = append(v.Banners, &corev1.BannerView{
+			Text:           text.Msg(text.KeySettingsSecurityNotifications),
+			ActionLabel:    text.Msg(text.KeySettingsEnableSecurityNotifications),
+			Action:         corev1.BannerAction_BANNER_ACTION_RETRY_PUSH,
+			ActionDisabled: busy,
+		})
 	}
-	if n.Permission == corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_DENIED {
-		v.StatusText = text.Msg(text.KeySettingsCannotReceive)
-		v.HintText = text.Msg(text.KeySettingsNotificationPermissionHelp)
-		return v
-	}
-	switch n.PushState {
-	case corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_DISABLED:
-		v.StatusText = text.Msg(text.KeySettingsSessionAlertsAreOffYouWillNotBeNotified)
-	case corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_FAILED:
-		v.StatusText = text.Msg(text.KeySettingsSubscriptionError, reasonArg("reason", nil, n.ErrorDetail))
-	default:
-		v.StatusText = text.Msg(text.KeySettingsEnabled)
+	if n.ErrorDetail != "" {
+		v.Banners = append(v.Banners, &corev1.BannerView{
+			ErrorTone:      true,
+			Text:           text.Msg(text.KeySettingsSubscriptionError, text.Str("reason", n.ErrorDetail)),
+			ActionLabel:    text.Msg(text.KeyCommonRetry),
+			Action:         corev1.BannerAction_BANNER_ACTION_RETRY_PUSH,
+			ActionDisabled: busy,
+		})
 	}
 	return v
 }
@@ -856,30 +927,56 @@ func buildConnCheckSummary(st *State, syncView *world.SyncState, cc ConnCheckSta
 	return out
 }
 
-func buildClientUpdateView(u UpdateState, clientProto uint32) *corev1.ClientUpdateView {
+func formatMiBText(bytes int64) string {
+	if bytes < 0 {
+		bytes = 0
+	}
+	tenths := (bytes*10 + 524288) / 1048576
+	return strconv.FormatInt(tenths/10, 10) + "." + strconv.FormatInt(tenths%10, 10) + " MiB"
+}
+
+func buildClientUpdateView(u UpdateState, clientProto uint32, nativeApp bool) *corev1.ClientUpdateView {
 	protoVer := u.ProtocolVersion
 	if protoVer == 0 {
 		protoVer = clientProto
 	}
 	v := &corev1.ClientUpdateView{
-		CurrentVersion:          u.CurrentVersion,
-		ProtocolVersion:         protoVer,
-		Channel:                 u.Channel,
-		Checking:                u.Checking,
-		AvailableVersion:        u.AvailableVersion,
-		DownloadedVersion:       u.DownloadedVersion,
-		DownloadProgressPercent: u.DownloadProgressPercent,
+		CurrentVersion:       u.CurrentVersion,
+		Checking:             u.Checking,
+		AvailableVersion:     u.AvailableVersion,
+		AvailableVersionCode: u.AvailableVersionCode,
+		DownloadedVersion:    u.DownloadedVersion,
+		Downloading:          u.Downloading,
 	}
-	if u.AvailableVersion == "" && u.CurrentVersion != "" && len(u.Releases) > 0 {
-		if pick := machine.PickUpgradeRelease(u.CurrentVersion, u.Channel, u.Releases); pick != nil {
-			v.AvailableVersion = pick.Version
-			v.ProtocolChanged = pick.ProtocolChanged
-		}
+	if u.AvailableProtocolVersion > 0 && protoVer > 0 && u.AvailableProtocolVersion != protoVer {
+		v.ProtocolChanged = true
 	}
 	v.HasUpdate = v.AvailableVersion != "" || v.DownloadedVersion != ""
 	if u.ErrorMessage != "" {
-		v.ErrorText = text.Plain(u.ErrorMessage)
+		if nativeApp {
+			v.ErrorText = text.Msg(text.KeySettingsAndroidCouldNotCheckForUpdatesValue1, text.Str("value1", u.ErrorMessage))
+		} else {
+			v.ErrorText = text.Plain(u.ErrorMessage)
+		}
+	} else if u.CheckUpToDate && v.HasUpdate {
+		v.CheckUpToDate = true
 	}
+
+	switch {
+	case u.Downloading:
+		v.PrimaryActionLabel = text.Msg(text.KeySettingsAndroidDownloadingValue1Value2,
+			text.Str("value1", formatMiBText(u.DownloadedBytes)),
+			text.Str("value2", formatMiBText(u.TotalBytes)),
+		)
+	case v.DownloadedVersion != "":
+		v.PrimaryActionLabel = text.Msg(text.KeySettingsAndroidInstall)
+	case u.DownloadError != "":
+		v.PrimaryActionLabel = text.Msg(text.KeySettingsAndroidDownloadAgain)
+		v.DownloadErrorText = text.Msg(text.KeySettingsAndroidCouldNotDownloadValue1, text.Str("value1", u.DownloadError))
+	case v.HasUpdate:
+		v.PrimaryActionLabel = text.Msg(text.KeySettingsAndroidDownloadAndInstallValue1, text.Str("value1", formatMiBText(u.TotalBytes)))
+	}
+
 	switch {
 	case u.Checking:
 		v.StatusText = text.Msg(text.KeySettingsChecking)
@@ -889,7 +986,7 @@ func buildClientUpdateView(u UpdateState, clientProto uint32) *corev1.ClientUpda
 			ver = v.AvailableVersion
 		}
 		v.StatusText = text.Plain(ver)
-	case u.ErrorMessage == "":
+	case u.ErrorMessage == "" && (u.Latest || u.CurrentVersion == ""):
 		v.StatusText = text.Msg(text.KeySettingsUpToDate)
 	}
 	return v
@@ -942,9 +1039,9 @@ func BuildSettings(st *State, syncView *world.SyncState, extra *SettingsExtra) *
 		RecentClients:     recent,
 		HasMoreClients:    hasMore,
 		TotalDevicesCount: int32(len(st.World.Machines) + len(allClients)),
-		Notifications:     buildNotificationsView(extra.Notifications),
+		Notifications:     buildNotificationsView(extra.Notifications, isNativeAppPlatform(st)),
 		Appearance:        buildAppearanceView(extra.Theme),
-		Update:            buildClientUpdateView(extra.Update, st.World.ClientVersion),
+		Update:            buildClientUpdateView(extra.Update, st.World.ClientVersion, isNativeAppPlatform(st)),
 		ConnCheck:         buildConnCheckSummary(st, syncView, extra.ConnCheck, extra.ConnQuality, machineCards, pingDirect),
 		DiskReminders:     machine.BuildDiskReminders(st.World.Machines),
 		QuotaBanner:       quota.Banner(st.World.Machines, st.Cal.NowMs),

@@ -23,24 +23,6 @@ public interface ClientUpdateViewOrBuilder extends
       getCurrentVersionBytes();
 
   /**
-   * <code>uint32 protocol_version = 2 [json_name = "protocolVersion"];</code>
-   * @return The protocolVersion.
-   */
-  int getProtocolVersion();
-
-  /**
-   * <code>string channel = 3 [json_name = "channel"];</code>
-   * @return The channel.
-   */
-  java.lang.String getChannel();
-  /**
-   * <code>string channel = 3 [json_name = "channel"];</code>
-   * @return The bytes for channel.
-   */
-  com.google.protobuf.ByteString
-      getChannelBytes();
-
-  /**
    * <code>bool checking = 4 [json_name = "checking"];</code>
    * @return The checking.
    */
@@ -77,12 +59,6 @@ public interface ClientUpdateViewOrBuilder extends
       getDownloadedVersionBytes();
 
   /**
-   * <code>int32 download_progress_percent = 8 [json_name = "downloadProgressPercent"];</code>
-   * @return The downloadProgressPercent.
-   */
-  int getDownloadProgressPercent();
-
-  /**
    * <code>bool protocol_changed = 9 [json_name = "protocolChanged"];</code>
    * @return The protocolChanged.
    */
@@ -109,4 +85,44 @@ public interface ClientUpdateViewOrBuilder extends
    * @return The errorText.
    */
   io.github.lewin671.remoteagent.core.proto.Text getErrorText();
+
+  /**
+   * <code>int64 available_version_code = 12 [json_name = "availableVersionCode"];</code>
+   * @return The availableVersionCode.
+   */
+  long getAvailableVersionCode();
+
+  /**
+   * <code>bool downloading = 13 [json_name = "downloading"];</code>
+   * @return The downloading.
+   */
+  boolean getDownloading();
+
+  /**
+   * <code>.remoteagent.core.v1.Text primary_action_label = 14 [json_name = "primaryActionLabel"];</code>
+   * @return Whether the primaryActionLabel field is set.
+   */
+  boolean hasPrimaryActionLabel();
+  /**
+   * <code>.remoteagent.core.v1.Text primary_action_label = 14 [json_name = "primaryActionLabel"];</code>
+   * @return The primaryActionLabel.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getPrimaryActionLabel();
+
+  /**
+   * <code>.remoteagent.core.v1.Text download_error_text = 15 [json_name = "downloadErrorText"];</code>
+   * @return Whether the downloadErrorText field is set.
+   */
+  boolean hasDownloadErrorText();
+  /**
+   * <code>.remoteagent.core.v1.Text download_error_text = 15 [json_name = "downloadErrorText"];</code>
+   * @return The downloadErrorText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getDownloadErrorText();
+
+  /**
+   * <code>bool check_up_to_date = 16 [json_name = "checkUpToDate"];</code>
+   * @return The checkUpToDate.
+   */
+  boolean getCheckUpToDate();
 }

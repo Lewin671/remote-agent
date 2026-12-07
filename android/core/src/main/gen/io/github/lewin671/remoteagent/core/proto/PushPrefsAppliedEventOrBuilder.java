@@ -67,4 +67,16 @@ public interface PushPrefsAppliedEventOrBuilder extends
    * @return The retryable.
    */
   boolean getRetryable();
+
+  /**
+   * <code>bool system_fix = 8 [json_name = "systemFix"];</code>
+   * @return The systemFix.
+   */
+  boolean getSystemFix();
+
+  /**
+   * <code>bool no_action = 9 [json_name = "noAction"];</code>
+   * @return The noAction.
+   */
+  boolean getNoAction();
 }

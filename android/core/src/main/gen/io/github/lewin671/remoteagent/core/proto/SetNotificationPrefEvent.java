@@ -426,6 +426,32 @@ public  final class SetNotificationPrefEvent extends
     applyPush_ = false;
   }
 
+  public static final int SYSTEM_FIX_FIELD_NUMBER = 11;
+  private boolean systemFix_;
+  /**
+   * <code>bool system_fix = 11 [json_name = "systemFix"];</code>
+   * @return The systemFix.
+   */
+  @java.lang.Override
+  public boolean getSystemFix() {
+    return systemFix_;
+  }
+  /**
+   * <code>bool system_fix = 11 [json_name = "systemFix"];</code>
+   * @param value The systemFix to set.
+   */
+  private void setSystemFix(boolean value) {
+    
+    systemFix_ = value;
+  }
+  /**
+   * <code>bool system_fix = 11 [json_name = "systemFix"];</code>
+   */
+  private void clearSystemFix() {
+
+    systemFix_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SetNotificationPrefEvent parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -954,6 +980,34 @@ public  final class SetNotificationPrefEvent extends
       return this;
     }
 
+    /**
+     * <code>bool system_fix = 11 [json_name = "systemFix"];</code>
+     * @return The systemFix.
+     */
+    @java.lang.Override
+    public boolean getSystemFix() {
+      return instance.getSystemFix();
+    }
+    /**
+     * <code>bool system_fix = 11 [json_name = "systemFix"];</code>
+     * @param value The systemFix to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSystemFix(boolean value) {
+      copyOnWrite();
+      instance.setSystemFix(value);
+      return this;
+    }
+    /**
+     * <code>bool system_fix = 11 [json_name = "systemFix"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearSystemFix() {
+      copyOnWrite();
+      instance.clearSystemFix();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SetNotificationPrefEvent)
   }
   @java.lang.Override
@@ -981,11 +1035,12 @@ public  final class SetNotificationPrefEvent extends
             "errorDetail_",
             "hydrate_",
             "applyPush_",
+            "systemFix_",
           };
           java.lang.String info =
-              "\u0000\n\u0000\u0001\u0001\n\n\u0000\u0000\u0000\u0001\u1007\u0000\u0002\u100c\u0001" +
-              "\u0003\u100c\u0002\u0004\u1007\u0003\u0005\u1007\u0004\u0006\u1007\u0005\u0007\u1007" +
-              "\u0006\b\u1208\u0007\t\u0007\n\u0007";
+              "\u0000\u000b\u0000\u0001\u0001\u000b\u000b\u0000\u0000\u0000\u0001\u1007\u0000\u0002" +
+              "\u100c\u0001\u0003\u100c\u0002\u0004\u1007\u0003\u0005\u1007\u0004\u0006\u1007\u0005" +
+              "\u0007\u1007\u0006\b\u1208\u0007\t\u0007\n\u0007\u000b\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

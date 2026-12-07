@@ -15,77 +15,9 @@ public  final class NotificationsView extends
     // @@protoc_insertion_point(message_implements:remoteagent.core.v1.NotificationsView)
     NotificationsViewOrBuilder {
   private NotificationsView() {
-    errorDetail_ = "";
+    banners_ = emptyProtobufList();
   }
   private int bitField0_;
-  public static final int SUPPORTED_FIELD_NUMBER = 1;
-  private boolean supported_;
-  /**
-   * <code>bool supported = 1 [json_name = "supported"];</code>
-   * @return The supported.
-   */
-  @java.lang.Override
-  public boolean getSupported() {
-    return supported_;
-  }
-  /**
-   * <code>bool supported = 1 [json_name = "supported"];</code>
-   * @param value The supported to set.
-   */
-  private void setSupported(boolean value) {
-    
-    supported_ = value;
-  }
-  /**
-   * <code>bool supported = 1 [json_name = "supported"];</code>
-   */
-  private void clearSupported() {
-
-    supported_ = false;
-  }
-
-  public static final int PERMISSION_FIELD_NUMBER = 2;
-  private int permission_;
-  /**
-   * <code>.remoteagent.core.v1.NotificationPermissionState permission = 2 [json_name = "permission"];</code>
-   * @return The enum numeric value on the wire for permission.
-   */
-  @java.lang.Override
-  public int getPermissionValue() {
-    return permission_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.NotificationPermissionState permission = 2 [json_name = "permission"];</code>
-   * @return The permission.
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.NotificationPermissionState getPermission() {
-    io.github.lewin671.remoteagent.core.proto.NotificationPermissionState result = io.github.lewin671.remoteagent.core.proto.NotificationPermissionState.forNumber(permission_);
-    return result == null ? io.github.lewin671.remoteagent.core.proto.NotificationPermissionState.UNRECOGNIZED : result;
-  }
-  /**
-   * <code>.remoteagent.core.v1.NotificationPermissionState permission = 2 [json_name = "permission"];</code>
-   * @param value The enum numeric value on the wire for permission to set.
-   */
-  private void setPermissionValue(int value) {
-      permission_ = value;
-  }
-  /**
-   * <code>.remoteagent.core.v1.NotificationPermissionState permission = 2 [json_name = "permission"];</code>
-   * @param value The permission to set.
-   */
-  private void setPermission(io.github.lewin671.remoteagent.core.proto.NotificationPermissionState value) {
-    permission_ = value.getNumber();
-
-  }
-  /**
-   * <code>.remoteagent.core.v1.NotificationPermissionState permission = 2 [json_name = "permission"];</code>
-   */
-  private void clearPermission() {
-
-    permission_ = 0;
-  }
-
   public static final int PUSH_STATE_FIELD_NUMBER = 3;
   private int pushState_;
   /**
@@ -232,150 +164,6 @@ public  final class NotificationsView extends
     showContent_ = false;
   }
 
-  public static final int STATUS_TEXT_FIELD_NUMBER = 8;
-  private io.github.lewin671.remoteagent.core.proto.Text statusText_;
-  /**
-   * <code>.remoteagent.core.v1.Text status_text = 8 [json_name = "statusText"];</code>
-   */
-  @java.lang.Override
-  public boolean hasStatusText() {
-    return ((bitField0_ & 0x00000001) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text status_text = 8 [json_name = "statusText"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getStatusText() {
-    return statusText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : statusText_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text status_text = 8 [json_name = "statusText"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setStatusText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    statusText_ = value;
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text status_text = 8 [json_name = "statusText"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeStatusText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (statusText_ != null &&
-        statusText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      statusText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(statusText_).mergeFrom(value).buildPartial();
-    } else {
-      statusText_ = value;
-    }
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text status_text = 8 [json_name = "statusText"];</code>
-   */
-  private void clearStatusText() {
-    statusText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000001);
-  }
-
-  public static final int HINT_TEXT_FIELD_NUMBER = 9;
-  private io.github.lewin671.remoteagent.core.proto.Text hintText_;
-  /**
-   * <code>.remoteagent.core.v1.Text hint_text = 9 [json_name = "hintText"];</code>
-   */
-  @java.lang.Override
-  public boolean hasHintText() {
-    return ((bitField0_ & 0x00000002) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text hint_text = 9 [json_name = "hintText"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getHintText() {
-    return hintText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : hintText_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text hint_text = 9 [json_name = "hintText"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setHintText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    hintText_ = value;
-    bitField0_ |= 0x00000002;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text hint_text = 9 [json_name = "hintText"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeHintText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (hintText_ != null &&
-        hintText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      hintText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(hintText_).mergeFrom(value).buildPartial();
-    } else {
-      hintText_ = value;
-    }
-    bitField0_ |= 0x00000002;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text hint_text = 9 [json_name = "hintText"];</code>
-   */
-  private void clearHintText() {
-    hintText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000002);
-  }
-
-  public static final int ERROR_DETAIL_FIELD_NUMBER = 10;
-  private java.lang.String errorDetail_;
-  /**
-   * <code>string error_detail = 10 [json_name = "errorDetail"];</code>
-   * @return The errorDetail.
-   */
-  @java.lang.Override
-  public java.lang.String getErrorDetail() {
-    return errorDetail_;
-  }
-  /**
-   * <code>string error_detail = 10 [json_name = "errorDetail"];</code>
-   * @return The bytes for errorDetail.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getErrorDetailBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(errorDetail_);
-  }
-  /**
-   * <code>string error_detail = 10 [json_name = "errorDetail"];</code>
-   * @param value The errorDetail to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setErrorDetail(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    errorDetail_ = value;
-  }
-  /**
-   * <code>string error_detail = 10 [json_name = "errorDetail"];</code>
-   */
-  private void clearErrorDetail() {
-
-    errorDetail_ = getDefaultInstance().getErrorDetail();
-  }
-  /**
-   * <code>string error_detail = 10 [json_name = "errorDetail"];</code>
-   * @param value The bytes for errorDetail to set.
-   */
-  private void setErrorDetailBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    errorDetail_ = value.toStringUtf8();
-
-  }
-
   public static final int SUMMARY_TEXT_FIELD_NUMBER = 11;
   private io.github.lewin671.remoteagent.core.proto.Text summaryText_;
   /**
@@ -383,7 +171,7 @@ public  final class NotificationsView extends
    */
   @java.lang.Override
   public boolean hasSummaryText() {
-    return ((bitField0_ & 0x00000004) != 0);
+    return ((bitField0_ & 0x00000001) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text summary_text = 11 [json_name = "summaryText"];</code>
@@ -399,7 +187,7 @@ public  final class NotificationsView extends
   private void setSummaryText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     summaryText_ = value;
-    bitField0_ |= 0x00000004;
+    bitField0_ |= 0x00000001;
   }
   /**
    * <code>.remoteagent.core.v1.Text summary_text = 11 [json_name = "summaryText"];</code>
@@ -414,14 +202,14 @@ public  final class NotificationsView extends
     } else {
       summaryText_ = value;
     }
-    bitField0_ |= 0x00000004;
+    bitField0_ |= 0x00000001;
   }
   /**
    * <code>.remoteagent.core.v1.Text summary_text = 11 [json_name = "summaryText"];</code>
    */
   private void clearSummaryText() {
     summaryText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000004);
+    bitField0_ = (bitField0_ & ~0x00000001);
   }
 
   public static final int SUMMARY_WARN_FIELD_NUMBER = 12;
@@ -448,6 +236,129 @@ public  final class NotificationsView extends
   private void clearSummaryWarn() {
 
     summaryWarn_ = false;
+  }
+
+  public static final int BANNERS_FIELD_NUMBER = 13;
+  private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.BannerView> banners_;
+  /**
+   * <code>repeated .remoteagent.core.v1.BannerView banners = 13 [json_name = "banners"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<io.github.lewin671.remoteagent.core.proto.BannerView> getBannersList() {
+    return banners_;
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.BannerView banners = 13 [json_name = "banners"];</code>
+   */
+  public java.util.List<? extends io.github.lewin671.remoteagent.core.proto.BannerViewOrBuilder> 
+      getBannersOrBuilderList() {
+    return banners_;
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.BannerView banners = 13 [json_name = "banners"];</code>
+   */
+  @java.lang.Override
+  public int getBannersCount() {
+    return banners_.size();
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.BannerView banners = 13 [json_name = "banners"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.BannerView getBanners(int index) {
+    return banners_.get(index);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.BannerView banners = 13 [json_name = "banners"];</code>
+   */
+  public io.github.lewin671.remoteagent.core.proto.BannerViewOrBuilder getBannersOrBuilder(
+      int index) {
+    return banners_.get(index);
+  }
+  private void ensureBannersIsMutable() {
+    com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.BannerView> tmp = banners_;
+    if (!tmp.isModifiable()) {
+      banners_ =
+          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+     }
+  }
+
+  /**
+   * <code>repeated .remoteagent.core.v1.BannerView banners = 13 [json_name = "banners"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setBanners(
+      int index, io.github.lewin671.remoteagent.core.proto.BannerView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureBannersIsMutable();
+    banners_.set(index, value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.BannerView banners = 13 [json_name = "banners"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void addBanners(io.github.lewin671.remoteagent.core.proto.BannerView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureBannersIsMutable();
+    banners_.add(value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.BannerView banners = 13 [json_name = "banners"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void addBanners(
+      int index, io.github.lewin671.remoteagent.core.proto.BannerView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureBannersIsMutable();
+    banners_.add(index, value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.BannerView banners = 13 [json_name = "banners"];</code>
+   */
+  private void addAllBanners(
+      java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.BannerView> values) {
+    ensureBannersIsMutable();
+    com.google.protobuf.AbstractMessageLite.addAll(
+        values, banners_);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.BannerView banners = 13 [json_name = "banners"];</code>
+   */
+  private void clearBanners() {
+    banners_ = emptyProtobufList();
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.BannerView banners = 13 [json_name = "banners"];</code>
+   */
+  private void removeBanners(int index) {
+    ensureBannersIsMutable();
+    banners_.remove(index);
+  }
+
+  public static final int SWITCHES_ENABLED_FIELD_NUMBER = 14;
+  private boolean switchesEnabled_;
+  /**
+   * <code>bool switches_enabled = 14 [json_name = "switchesEnabled"];</code>
+   * @return The switchesEnabled.
+   */
+  @java.lang.Override
+  public boolean getSwitchesEnabled() {
+    return switchesEnabled_;
+  }
+  /**
+   * <code>bool switches_enabled = 14 [json_name = "switchesEnabled"];</code>
+   * @param value The switchesEnabled to set.
+   */
+  private void setSwitchesEnabled(boolean value) {
+    
+    switchesEnabled_ = value;
+  }
+  /**
+   * <code>bool switches_enabled = 14 [json_name = "switchesEnabled"];</code>
+   */
+  private void clearSwitchesEnabled() {
+
+    switchesEnabled_ = false;
   }
 
   public static io.github.lewin671.remoteagent.core.proto.NotificationsView parseFrom(
@@ -546,80 +457,6 @@ public  final class NotificationsView extends
       super(DEFAULT_INSTANCE);
     }
 
-
-    /**
-     * <code>bool supported = 1 [json_name = "supported"];</code>
-     * @return The supported.
-     */
-    @java.lang.Override
-    public boolean getSupported() {
-      return instance.getSupported();
-    }
-    /**
-     * <code>bool supported = 1 [json_name = "supported"];</code>
-     * @param value The supported to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSupported(boolean value) {
-      copyOnWrite();
-      instance.setSupported(value);
-      return this;
-    }
-    /**
-     * <code>bool supported = 1 [json_name = "supported"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSupported() {
-      copyOnWrite();
-      instance.clearSupported();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.NotificationPermissionState permission = 2 [json_name = "permission"];</code>
-     * @return The enum numeric value on the wire for permission.
-     */
-    @java.lang.Override
-    public int getPermissionValue() {
-      return instance.getPermissionValue();
-    }
-    /**
-     * <code>.remoteagent.core.v1.NotificationPermissionState permission = 2 [json_name = "permission"];</code>
-     * @param value The permission to set.
-     * @return This builder for chaining.
-     */
-    public Builder setPermissionValue(int value) {
-      copyOnWrite();
-      instance.setPermissionValue(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.NotificationPermissionState permission = 2 [json_name = "permission"];</code>
-     * @return The permission.
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.NotificationPermissionState getPermission() {
-      return instance.getPermission();
-    }
-    /**
-     * <code>.remoteagent.core.v1.NotificationPermissionState permission = 2 [json_name = "permission"];</code>
-     * @param value The enum numeric value on the wire for permission to set.
-     * @return This builder for chaining.
-     */
-    public Builder setPermission(io.github.lewin671.remoteagent.core.proto.NotificationPermissionState value) {
-      copyOnWrite();
-      instance.setPermission(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.NotificationPermissionState permission = 2 [json_name = "permission"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearPermission() {
-      copyOnWrite();
-      instance.clearPermission();
-      return this;
-    }
 
     /**
      * <code>.remoteagent.core.v1.PushRegistrationState push_state = 3 [json_name = "pushState"];</code>
@@ -780,149 +617,6 @@ public  final class NotificationsView extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text status_text = 8 [json_name = "statusText"];</code>
-     */
-    @java.lang.Override
-    public boolean hasStatusText() {
-      return instance.hasStatusText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text status_text = 8 [json_name = "statusText"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getStatusText() {
-      return instance.getStatusText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text status_text = 8 [json_name = "statusText"];</code>
-     */
-    public Builder setStatusText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setStatusText(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text status_text = 8 [json_name = "statusText"];</code>
-     */
-    public Builder setStatusText(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setStatusText(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text status_text = 8 [json_name = "statusText"];</code>
-     */
-    public Builder mergeStatusText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeStatusText(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text status_text = 8 [json_name = "statusText"];</code>
-     */
-    public Builder clearStatusText() {  copyOnWrite();
-      instance.clearStatusText();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text hint_text = 9 [json_name = "hintText"];</code>
-     */
-    @java.lang.Override
-    public boolean hasHintText() {
-      return instance.hasHintText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text hint_text = 9 [json_name = "hintText"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getHintText() {
-      return instance.getHintText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text hint_text = 9 [json_name = "hintText"];</code>
-     */
-    public Builder setHintText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setHintText(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text hint_text = 9 [json_name = "hintText"];</code>
-     */
-    public Builder setHintText(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setHintText(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text hint_text = 9 [json_name = "hintText"];</code>
-     */
-    public Builder mergeHintText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeHintText(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text hint_text = 9 [json_name = "hintText"];</code>
-     */
-    public Builder clearHintText() {  copyOnWrite();
-      instance.clearHintText();
-      return this;
-    }
-
-    /**
-     * <code>string error_detail = 10 [json_name = "errorDetail"];</code>
-     * @return The errorDetail.
-     */
-    @java.lang.Override
-    public java.lang.String getErrorDetail() {
-      return instance.getErrorDetail();
-    }
-    /**
-     * <code>string error_detail = 10 [json_name = "errorDetail"];</code>
-     * @return The bytes for errorDetail.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getErrorDetailBytes() {
-      return instance.getErrorDetailBytes();
-    }
-    /**
-     * <code>string error_detail = 10 [json_name = "errorDetail"];</code>
-     * @param value The errorDetail to set.
-     * @return This builder for chaining.
-     */
-    public Builder setErrorDetail(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setErrorDetail(value);
-      return this;
-    }
-    /**
-     * <code>string error_detail = 10 [json_name = "errorDetail"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearErrorDetail() {
-      copyOnWrite();
-      instance.clearErrorDetail();
-      return this;
-    }
-    /**
-     * <code>string error_detail = 10 [json_name = "errorDetail"];</code>
-     * @param value The bytes for errorDetail to set.
-     * @return This builder for chaining.
-     */
-    public Builder setErrorDetailBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setErrorDetailBytes(value);
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.Text summary_text = 11 [json_name = "summaryText"];</code>
      */
     @java.lang.Override
@@ -997,6 +691,136 @@ public  final class NotificationsView extends
       return this;
     }
 
+    /**
+     * <code>repeated .remoteagent.core.v1.BannerView banners = 13 [json_name = "banners"];</code>
+     */
+    @java.lang.Override
+    public java.util.List<io.github.lewin671.remoteagent.core.proto.BannerView> getBannersList() {
+      return java.util.Collections.unmodifiableList(
+          instance.getBannersList());
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.BannerView banners = 13 [json_name = "banners"];</code>
+     */
+    @java.lang.Override
+    public int getBannersCount() {
+      return instance.getBannersCount();
+    }/**
+     * <code>repeated .remoteagent.core.v1.BannerView banners = 13 [json_name = "banners"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.BannerView getBanners(int index) {
+      return instance.getBanners(index);
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.BannerView banners = 13 [json_name = "banners"];</code>
+     */
+    public Builder setBanners(
+        int index, io.github.lewin671.remoteagent.core.proto.BannerView value) {
+      copyOnWrite();
+      instance.setBanners(index, value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.BannerView banners = 13 [json_name = "banners"];</code>
+     */
+    public Builder setBanners(
+        int index, io.github.lewin671.remoteagent.core.proto.BannerView.Builder builderForValue) {
+      copyOnWrite();
+      instance.setBanners(index,
+          builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.BannerView banners = 13 [json_name = "banners"];</code>
+     */
+    public Builder addBanners(io.github.lewin671.remoteagent.core.proto.BannerView value) {
+      copyOnWrite();
+      instance.addBanners(value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.BannerView banners = 13 [json_name = "banners"];</code>
+     */
+    public Builder addBanners(
+        int index, io.github.lewin671.remoteagent.core.proto.BannerView value) {
+      copyOnWrite();
+      instance.addBanners(index, value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.BannerView banners = 13 [json_name = "banners"];</code>
+     */
+    public Builder addBanners(
+        io.github.lewin671.remoteagent.core.proto.BannerView.Builder builderForValue) {
+      copyOnWrite();
+      instance.addBanners(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.BannerView banners = 13 [json_name = "banners"];</code>
+     */
+    public Builder addBanners(
+        int index, io.github.lewin671.remoteagent.core.proto.BannerView.Builder builderForValue) {
+      copyOnWrite();
+      instance.addBanners(index,
+          builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.BannerView banners = 13 [json_name = "banners"];</code>
+     */
+    public Builder addAllBanners(
+        java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.BannerView> values) {
+      copyOnWrite();
+      instance.addAllBanners(values);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.BannerView banners = 13 [json_name = "banners"];</code>
+     */
+    public Builder clearBanners() {
+      copyOnWrite();
+      instance.clearBanners();
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.BannerView banners = 13 [json_name = "banners"];</code>
+     */
+    public Builder removeBanners(int index) {
+      copyOnWrite();
+      instance.removeBanners(index);
+      return this;
+    }
+
+    /**
+     * <code>bool switches_enabled = 14 [json_name = "switchesEnabled"];</code>
+     * @return The switchesEnabled.
+     */
+    @java.lang.Override
+    public boolean getSwitchesEnabled() {
+      return instance.getSwitchesEnabled();
+    }
+    /**
+     * <code>bool switches_enabled = 14 [json_name = "switchesEnabled"];</code>
+     * @param value The switchesEnabled to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSwitchesEnabled(boolean value) {
+      copyOnWrite();
+      instance.setSwitchesEnabled(value);
+      return this;
+    }
+    /**
+     * <code>bool switches_enabled = 14 [json_name = "switchesEnabled"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearSwitchesEnabled() {
+      copyOnWrite();
+      instance.clearSwitchesEnabled();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.NotificationsView)
   }
   @java.lang.Override
@@ -1014,23 +838,20 @@ public  final class NotificationsView extends
       case BUILD_MESSAGE_INFO: {
           java.lang.Object[] objects = new java.lang.Object[] {
             "bitField0_",
-            "supported_",
-            "permission_",
             "pushState_",
             "notifyAttention_",
             "notifyTurnEnded_",
             "notifyScheduled_",
             "showContent_",
-            "statusText_",
-            "hintText_",
-            "errorDetail_",
             "summaryText_",
             "summaryWarn_",
+            "banners_",
+            io.github.lewin671.remoteagent.core.proto.BannerView.class,
+            "switchesEnabled_",
           };
           java.lang.String info =
-              "\u0000\f\u0000\u0001\u0001\f\f\u0000\u0000\u0000\u0001\u0007\u0002\f\u0003\f\u0004" +
-              "\u0007\u0005\u0007\u0006\u0007\u0007\u0007\b\u1009\u0000\t\u1009\u0001\n\u0208\u000b" +
-              "\u1009\u0002\f\u0007";
+              "\u0000\t\u0000\u0001\u0003\u000e\t\u0000\u0001\u0000\u0003\f\u0004\u0007\u0005\u0007" +
+              "\u0006\u0007\u0007\u0007\u000b\u1009\u0000\f\u0007\r\u001b\u000e\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

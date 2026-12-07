@@ -29,18 +29,6 @@ public interface ClientUpdateStateEventOrBuilder extends
   int getProtocolVersion();
 
   /**
-   * <code>string channel = 3 [json_name = "channel"];</code>
-   * @return The channel.
-   */
-  java.lang.String getChannel();
-  /**
-   * <code>string channel = 3 [json_name = "channel"];</code>
-   * @return The bytes for channel.
-   */
-  com.google.protobuf.ByteString
-      getChannelBytes();
-
-  /**
    * <code>bool checking = 4 [json_name = "checking"];</code>
    * @return The checking.
    */
@@ -71,12 +59,6 @@ public interface ClientUpdateStateEventOrBuilder extends
       getDownloadedVersionBytes();
 
   /**
-   * <code>int32 download_progress_percent = 7 [json_name = "downloadProgressPercent"];</code>
-   * @return The downloadProgressPercent.
-   */
-  int getDownloadProgressPercent();
-
-  /**
    * <code>string error_message = 8 [json_name = "errorMessage"];</code>
    * @return The errorMessage.
    */
@@ -89,16 +71,56 @@ public interface ClientUpdateStateEventOrBuilder extends
       getErrorMessageBytes();
 
   /**
-   * <code>repeated .remoteagent.core.v1.ReleaseCandidateInfo releases = 9 [json_name = "releases"];</code>
+   * <code>int64 available_version_code = 10 [json_name = "availableVersionCode"];</code>
+   * @return The availableVersionCode.
    */
-  java.util.List<io.github.lewin671.remoteagent.core.proto.ReleaseCandidateInfo> 
-      getReleasesList();
+  long getAvailableVersionCode();
+
   /**
-   * <code>repeated .remoteagent.core.v1.ReleaseCandidateInfo releases = 9 [json_name = "releases"];</code>
+   * <code>uint32 available_protocol_version = 11 [json_name = "availableProtocolVersion"];</code>
+   * @return The availableProtocolVersion.
    */
-  io.github.lewin671.remoteagent.core.proto.ReleaseCandidateInfo getReleases(int index);
+  int getAvailableProtocolVersion();
+
   /**
-   * <code>repeated .remoteagent.core.v1.ReleaseCandidateInfo releases = 9 [json_name = "releases"];</code>
+   * <code>int64 downloaded_bytes = 12 [json_name = "downloadedBytes"];</code>
+   * @return The downloadedBytes.
    */
-  int getReleasesCount();
+  long getDownloadedBytes();
+
+  /**
+   * <code>int64 total_bytes = 13 [json_name = "totalBytes"];</code>
+   * @return The totalBytes.
+   */
+  long getTotalBytes();
+
+  /**
+   * <code>bool downloading = 14 [json_name = "downloading"];</code>
+   * @return The downloading.
+   */
+  boolean getDownloading();
+
+  /**
+   * <code>bool latest = 15 [json_name = "latest"];</code>
+   * @return The latest.
+   */
+  boolean getLatest();
+
+  /**
+   * <code>string download_error = 16 [json_name = "downloadError"];</code>
+   * @return The downloadError.
+   */
+  java.lang.String getDownloadError();
+  /**
+   * <code>string download_error = 16 [json_name = "downloadError"];</code>
+   * @return The bytes for downloadError.
+   */
+  com.google.protobuf.ByteString
+      getDownloadErrorBytes();
+
+  /**
+   * <code>bool check_up_to_date = 17 [json_name = "checkUpToDate"];</code>
+   * @return The checkUpToDate.
+   */
+  boolean getCheckUpToDate();
 }

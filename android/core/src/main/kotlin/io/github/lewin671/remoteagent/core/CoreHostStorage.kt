@@ -494,6 +494,7 @@ sealed interface CoreHostStorageOps {
         errorDetail: String? = null,
         hydrate: Boolean = false,
         applyPush: Boolean = false,
+        systemFix: Boolean = false,
     ) = host.send {
         val b = SetNotificationPrefEvent.newBuilder()
         supported?.let { b.setSupported(it) }
@@ -506,6 +507,7 @@ sealed interface CoreHostStorageOps {
         errorDetail?.let { b.setErrorDetail(it) }
         if (hydrate) b.setHydrate(true)
         if (applyPush) b.setApplyPush(true)
+        if (systemFix) b.setSystemFix(true)
         setSettings(SettingsEvent.newBuilder().setSetNotificationPref(b))
     }
 
@@ -517,6 +519,8 @@ sealed interface CoreHostStorageOps {
         pushState: PushRegistrationState,
         errorDetail: String = "",
         retryable: Boolean = false,
+        systemFix: Boolean = false,
+        noAction: Boolean = false,
     ) = host.send {
         setSettings(
             SettingsEvent.newBuilder().setPushPrefsApplied(
@@ -527,7 +531,9 @@ sealed interface CoreHostStorageOps {
                     .setPermission(permission)
                     .setPushState(pushState)
                     .setErrorDetail(errorDetail)
-                    .setRetryable(retryable),
+                    .setRetryable(retryable)
+                    .setSystemFix(systemFix)
+                    .setNoAction(noAction),
             ),
         )
     }

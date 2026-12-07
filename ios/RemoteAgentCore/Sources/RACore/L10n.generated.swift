@@ -715,6 +715,9 @@ public enum L10n {
     public static func newSessionUseMachine(name: String, locale: String = MessageLocale.current) -> String { f("new_session_use_machine", locale, [name]) }
     public static func notificationsAndroidAConversationTurnFinished(locale: String = MessageLocale.current) -> String { f("notifications_android_a_conversation_turn_finished", locale) }
     public static func notificationsAndroidASessionNeedsYourAttention(locale: String = MessageLocale.current) -> String { f("notifications_android_a_session_needs_your_attention", locale) }
+    public static func notificationsAndroidBackgroundPushIsDisabledInThisBuild(locale: String = MessageLocale.current) -> String { f("notifications_android_background_push_is_disabled_in_this_build", locale) }
+    public static func notificationsAndroidFix(locale: String = MessageLocale.current) -> String { f("notifications_android_fix", locale) }
+    public static func notificationsAndroidSystemNotificationPermissionIsDisabled(locale: String = MessageLocale.current) -> String { f("notifications_android_system_notification_permission_is_disabled", locale) }
     public static func notificationsScheduledTasksHaveNewResults(locale: String = MessageLocale.current) -> String { f("notifications_scheduled_tasks_have_new_results", locale) }
     public static func notificationsTheBrowserDidNotAllowNotifications(locale: String = MessageLocale.current) -> String { f("notifications_the_browser_did_not_allow_notifications", locale) }
     public static func projectsAddAgain(locale: String = MessageLocale.current) -> String { f("projects_add_again", locale) }
@@ -1440,6 +1443,13 @@ public enum L10n {
     public static func settingsAddDeviceItem(locale: String = MessageLocale.current) -> String { f("settings_add_device_item", locale) }
     public static func settingsAddFirstComputer(locale: String = MessageLocale.current) -> String { f("settings_add_first_computer", locale) }
     public static func settingsAdded(locale: String = MessageLocale.current) -> String { f("settings_added", locale) }
+    public static func settingsAndroidCouldNotCheckForUpdatesValue1(value1: String, locale: String = MessageLocale.current) -> String { f("settings_android_could_not_check_for_updates_value1", locale, [value1]) }
+    public static func settingsAndroidCouldNotDownloadValue1(value1: String, locale: String = MessageLocale.current) -> String { f("settings_android_could_not_download_value1", locale, [value1]) }
+    public static func settingsAndroidDownloadAgain(locale: String = MessageLocale.current) -> String { f("settings_android_download_again", locale) }
+    public static func settingsAndroidDownloadAndInstallValue1(value1: String, locale: String = MessageLocale.current) -> String { f("settings_android_download_and_install_value1", locale, [value1]) }
+    public static func settingsAndroidDownloadingValue1Value2(value1: String, value2: String, locale: String = MessageLocale.current) -> String { f("settings_android_downloading_value1_value2", locale, [value1, value2]) }
+    public static func settingsAndroidInstall(locale: String = MessageLocale.current) -> String { f("settings_android_install", locale) }
+    public static func settingsAndroidOnlyAffectsSystemNotificationsWhileTheAppIsInThe(locale: String = MessageLocale.current) -> String { f("settings_android_only_affects_system_notifications_while_the_app_is_in_the", locale) }
     public static func settingsAppearance(locale: String = MessageLocale.current) -> String { f("settings_appearance", locale) }
     public static func settingsApprovalTimeout(locale: String = MessageLocale.current) -> String { f("settings_approval_timeout", locale) }
     public static func settingsAttachmentStorage(locale: String = MessageLocale.current) -> String { f("settings_attachment_storage", locale) }
@@ -1447,7 +1457,6 @@ public enum L10n {
     public static func settingsAutomaticallyEndIdleSessions(locale: String = MessageLocale.current) -> String { f("settings_automatically_end_idle_sessions", locale) }
     public static func settingsCanClear(value: String, locale: String = MessageLocale.current) -> String { f("settings_can_clear", locale, [value]) }
     public static func settingsCanFree(value: String, locale: String = MessageLocale.current) -> String { f("settings_can_free", locale, [value]) }
-    public static func settingsCannotReceive(locale: String = MessageLocale.current) -> String { f("settings_cannot_receive", locale) }
     public static func settingsCannotSignInToTheRelayRightNow(locale: String = MessageLocale.current) -> String { f("settings_cannot_sign_in_to_the_relay_right_now", locale) }
     public static func settingsCheckForUpdates(locale: String = MessageLocale.current) -> String { f("settings_check_for_updates", locale) }
     public static func settingsChecking(locale: String = MessageLocale.current) -> String { f("settings_checking", locale) }
@@ -1502,7 +1511,6 @@ public enum L10n {
     public static func settingsEmptyComputersTitle(locale: String = MessageLocale.current) -> String { f("settings_empty_computers_title", locale) }
     public static func settingsEnable(locale: String = MessageLocale.current) -> String { f("settings_enable", locale) }
     public static func settingsEnableSecurityNotifications(locale: String = MessageLocale.current) -> String { f("settings_enable_security_notifications", locale) }
-    public static func settingsEnabled(locale: String = MessageLocale.current) -> String { f("settings_enabled", locale) }
     public static func settingsExitAndDeleteLocalKeys(locale: String = MessageLocale.current) -> String { f("settings_exit_and_delete_local_keys", locale) }
     public static func settingsFollowConfiguration(value: String, locale: String = MessageLocale.current) -> String { f("settings_follow_configuration", locale, [value]) }
     public static func settingsHeaderSubtitlePair(left: String, right: String, locale: String = MessageLocale.current) -> String { f("settings_header_subtitle_pair", locale, [left, right]) }
@@ -2768,6 +2776,9 @@ public enum L10nMessage {
     public static func newSessionUseMachine(name: String) -> LocalizedMessage { .init(key: "new_session_use_machine", arguments: [.string(name)]) }
     public static func notificationsAndroidAConversationTurnFinished() -> LocalizedMessage { .init(key: "notifications_android_a_conversation_turn_finished") }
     public static func notificationsAndroidASessionNeedsYourAttention() -> LocalizedMessage { .init(key: "notifications_android_a_session_needs_your_attention") }
+    public static func notificationsAndroidBackgroundPushIsDisabledInThisBuild() -> LocalizedMessage { .init(key: "notifications_android_background_push_is_disabled_in_this_build") }
+    public static func notificationsAndroidFix() -> LocalizedMessage { .init(key: "notifications_android_fix") }
+    public static func notificationsAndroidSystemNotificationPermissionIsDisabled() -> LocalizedMessage { .init(key: "notifications_android_system_notification_permission_is_disabled") }
     public static func notificationsScheduledTasksHaveNewResults() -> LocalizedMessage { .init(key: "notifications_scheduled_tasks_have_new_results") }
     public static func notificationsTheBrowserDidNotAllowNotifications() -> LocalizedMessage { .init(key: "notifications_the_browser_did_not_allow_notifications") }
     public static func projectsAddAgain() -> LocalizedMessage { .init(key: "projects_add_again") }
@@ -3493,6 +3504,13 @@ public enum L10nMessage {
     public static func settingsAddDeviceItem() -> LocalizedMessage { .init(key: "settings_add_device_item") }
     public static func settingsAddFirstComputer() -> LocalizedMessage { .init(key: "settings_add_first_computer") }
     public static func settingsAdded() -> LocalizedMessage { .init(key: "settings_added") }
+    public static func settingsAndroidCouldNotCheckForUpdatesValue1(value1: String) -> LocalizedMessage { .init(key: "settings_android_could_not_check_for_updates_value1", arguments: [.string(value1)]) }
+    public static func settingsAndroidCouldNotDownloadValue1(value1: String) -> LocalizedMessage { .init(key: "settings_android_could_not_download_value1", arguments: [.string(value1)]) }
+    public static func settingsAndroidDownloadAgain() -> LocalizedMessage { .init(key: "settings_android_download_again") }
+    public static func settingsAndroidDownloadAndInstallValue1(value1: String) -> LocalizedMessage { .init(key: "settings_android_download_and_install_value1", arguments: [.string(value1)]) }
+    public static func settingsAndroidDownloadingValue1Value2(value1: String, value2: String) -> LocalizedMessage { .init(key: "settings_android_downloading_value1_value2", arguments: [.string(value1), .string(value2)]) }
+    public static func settingsAndroidInstall() -> LocalizedMessage { .init(key: "settings_android_install") }
+    public static func settingsAndroidOnlyAffectsSystemNotificationsWhileTheAppIsInThe() -> LocalizedMessage { .init(key: "settings_android_only_affects_system_notifications_while_the_app_is_in_the") }
     public static func settingsAppearance() -> LocalizedMessage { .init(key: "settings_appearance") }
     public static func settingsApprovalTimeout() -> LocalizedMessage { .init(key: "settings_approval_timeout") }
     public static func settingsAttachmentStorage() -> LocalizedMessage { .init(key: "settings_attachment_storage") }
@@ -3500,7 +3518,6 @@ public enum L10nMessage {
     public static func settingsAutomaticallyEndIdleSessions() -> LocalizedMessage { .init(key: "settings_automatically_end_idle_sessions") }
     public static func settingsCanClear(value: String) -> LocalizedMessage { .init(key: "settings_can_clear", arguments: [.string(value)]) }
     public static func settingsCanFree(value: String) -> LocalizedMessage { .init(key: "settings_can_free", arguments: [.string(value)]) }
-    public static func settingsCannotReceive() -> LocalizedMessage { .init(key: "settings_cannot_receive") }
     public static func settingsCannotSignInToTheRelayRightNow() -> LocalizedMessage { .init(key: "settings_cannot_sign_in_to_the_relay_right_now") }
     public static func settingsCheckForUpdates() -> LocalizedMessage { .init(key: "settings_check_for_updates") }
     public static func settingsChecking() -> LocalizedMessage { .init(key: "settings_checking") }
@@ -3555,7 +3572,6 @@ public enum L10nMessage {
     public static func settingsEmptyComputersTitle() -> LocalizedMessage { .init(key: "settings_empty_computers_title") }
     public static func settingsEnable() -> LocalizedMessage { .init(key: "settings_enable") }
     public static func settingsEnableSecurityNotifications() -> LocalizedMessage { .init(key: "settings_enable_security_notifications") }
-    public static func settingsEnabled() -> LocalizedMessage { .init(key: "settings_enabled") }
     public static func settingsExitAndDeleteLocalKeys() -> LocalizedMessage { .init(key: "settings_exit_and_delete_local_keys") }
     public static func settingsFollowConfiguration(value: String) -> LocalizedMessage { .init(key: "settings_follow_configuration", arguments: [.string(value)]) }
     public static func settingsHeaderSubtitlePair(left: String, right: String) -> LocalizedMessage { .init(key: "settings_header_subtitle_pair", arguments: [.string(left), .string(right)]) }
@@ -4399,19 +4415,21 @@ new_session.ios_start,new_session.ios_where,new_session.permissions,new_session.
 new_session.reading_settings,new_session.removed_blocked,new_session.retry_save,new_session.save_failed
 new_session.saved_machine_unavailable_choose,new_session.start,new_session.unexpected_reply
 new_session.unknown_start_retry,notifications.android_a_conversation_turn_finished
-notifications.android_a_session_needs_your_attention,notifications.scheduled_tasks_have_new_results
-notifications.the_browser_did_not_allow_notifications,projects.add_again,projects.adding,projects.android_settings
-projects.changed_elsewhere,projects.choose,projects.choose_directory,projects.computer_offline,projects.connect_to_edit
-projects.filter_show_all,projects.ios_adding,projects.ios_collapsed,projects.ios_expanded,projects.ios_recent_ended
-projects.ios_saving_settings,projects.ios_settings,projects.ios_syncing,projects.ios_view_home,projects.load_failed
-projects.manage,projects.new,projects.new_choose_directory,projects.no_online,projects.no_online_computers
-projects.no_sessions,projects.no_subdirectories,projects.others,projects.parent_directory,projects.pin,projects.pinned
-projects.reading_directory,projects.remove_action,projects.remove_explanation,projects.remove_note,projects.removed
-projects.saving_settings,projects.search,projects.syncing,projects.unknown,projects.unpin,queue.android_scheduled
-queue.cancel_all,queue.cancel_failed,queue.canceled,queue.canceling,queue.collapse,queue.group_failed,queue.group_paused
-queue.group_queue,queue.group_steer,queue.group_unsure,queue.group_wait_answer,queue.ignore,queue.ios_message
-queue.other_message,queue.paused,queue.resume_failed,queue.resuming,queue.send_now,queue.unconfirmed_reason,queue.undo
-quota.agy_waiting,quota.awaiting_update,quota.exhausted_quota,quota.last_reading,quota.no_data_received_for_this_quota
+notifications.android_a_session_needs_your_attention,notifications.android_background_push_is_disabled_in_this_build
+notifications.android_fix,notifications.android_system_notification_permission_is_disabled
+notifications.scheduled_tasks_have_new_results,notifications.the_browser_did_not_allow_notifications,projects.add_again
+projects.adding,projects.android_settings,projects.changed_elsewhere,projects.choose,projects.choose_directory
+projects.computer_offline,projects.connect_to_edit,projects.filter_show_all,projects.ios_adding,projects.ios_collapsed
+projects.ios_expanded,projects.ios_recent_ended,projects.ios_saving_settings,projects.ios_settings,projects.ios_syncing
+projects.ios_view_home,projects.load_failed,projects.manage,projects.new,projects.new_choose_directory
+projects.no_online,projects.no_online_computers,projects.no_sessions,projects.no_subdirectories,projects.others
+projects.parent_directory,projects.pin,projects.pinned,projects.reading_directory,projects.remove_action
+projects.remove_explanation,projects.remove_note,projects.removed,projects.saving_settings,projects.search
+projects.syncing,projects.unknown,projects.unpin,queue.android_scheduled,queue.cancel_all,queue.cancel_failed
+queue.canceled,queue.canceling,queue.collapse,queue.group_failed,queue.group_paused,queue.group_queue,queue.group_steer
+queue.group_unsure,queue.group_wait_answer,queue.ignore,queue.ios_message,queue.other_message,queue.paused
+queue.resume_failed,queue.resuming,queue.send_now,queue.unconfirmed_reason,queue.undo,quota.agy_waiting
+quota.awaiting_update,quota.exhausted_quota,quota.last_reading,quota.no_data_received_for_this_quota
 quota.quota_lookup_is_not_supported_yet,quota.quota_not_available_yet,quota.resetting_soon,quota.third_party_models
 quota.third_party_models_claude_gpt_oss,quota.unknown_time,schedule.after_a_run_count
 schedule.android_agent_notification,schedule.android_agent_notification_completion_notification
@@ -4605,11 +4623,12 @@ session.schedule_send,session.settings,session.skeleton,session.split,session.sw
 session.switch_idle,session.terminal,session.thinking,session.title,session.title_label,session.try_again
 session.update_computer,session.usage_entry_empty_hint,session.usage_entry_no_data,session.usage_entry_offline_none
 session.usage_entry_read_failed,session.usage_entry_title,session.view,settings.about,settings.account_quota
-settings.account_security_title,settings.add_device_item,settings.add_first_computer,settings.added,settings.appearance
-settings.approval_timeout,settings.attachment_storage
-settings.attachments_are_stored_on_this_computer_session_files_remain,settings.automatically_end_idle_sessions
-settings.cannot_receive,settings.cannot_sign_in_to_the_relay_right_now,settings.check_for_updates,settings.checking
-settings.clear_reclaimable_attachments_and_cache,settings.clear_settings
+settings.account_security_title,settings.add_device_item,settings.add_first_computer,settings.added
+settings.android_download_again,settings.android_install
+settings.android_only_affects_system_notifications_while_the_app_is_in_the,settings.appearance,settings.approval_timeout
+settings.attachment_storage,settings.attachments_are_stored_on_this_computer_session_files_remain
+settings.automatically_end_idle_sessions,settings.cannot_sign_in_to_the_relay_right_now,settings.check_for_updates
+settings.checking,settings.clear_reclaimable_attachments_and_cache,settings.clear_settings
 settings.clears_reclaimable_originals_previews_and_unsynced_large_image_cache,settings.cli_disabled
 settings.cli_disabled_explanation,settings.cli_enable_on_computer,settings.cli_installed_version
 settings.cli_new_project_defaults_footer,settings.cli_sheet_effort,settings.cli_sheet_mode,settings.cli_sheet_model
@@ -4622,7 +4641,7 @@ settings.computer_offline_showing_the_last_reading,settings.could_not_download_r
 settings.could_not_read_the_device_list,settings.current,settings.dark,settings.default,settings.default_approval_mode
 settings.details,settings.device_id,settings.device_list_temporarily_unavailable,settings.device_not_found
 settings.empty_computers_authority_body,settings.empty_computers_title,settings.enable
-settings.enable_security_notifications,settings.enabled,settings.exit_and_delete_local_keys,settings.how_to_enable
+settings.enable_security_notifications,settings.exit_and_delete_local_keys,settings.how_to_enable
 settings.idle_close_off,settings.idle_close_short,settings.ios_approvals_questions_and_plans_waiting_for_you_appear_at
 settings.ios_clear_reclaimable_images,settings.ios_clears_reclaimable_originals_and_cache_unsynced_full_size_images
 settings.ios_computer_sessions_do_not_depend_on_alerts_unanswered_approvals
@@ -5115,6 +5134,10 @@ session.turn_error=s:reason
 session.usage_entry_offline_cached=s:time
 session.usage_entry_unavailable=s:agent
 settings.add_device_footer_hint=s:name
+settings.android_could_not_check_for_updates_value1=s:value1
+settings.android_could_not_download_value1=s:value1
+settings.android_download_and_install_value1=s:value1
+settings.android_downloading_value1_value2=s:value1,s:value2
 settings.can_clear=s:value
 settings.can_free=s:value
 settings.cli_switches_offline_reason=s:name

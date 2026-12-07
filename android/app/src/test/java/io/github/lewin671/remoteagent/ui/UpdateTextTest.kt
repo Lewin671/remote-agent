@@ -26,29 +26,6 @@ class UpdateTextTest {
         assertEquals(messageTextForTest(UiMessages.settingsAndroidTheDownloadedPackageDoesNotMatchTheReleaseInformation()), io.github.lewin671.remoteagent.update.Updater.packageMismatch(id, id, 81, release))
     }
 
-    @Test
-    fun theLineUnderAReleaseSaysWhyALookFailedOrThatItIsStillTheOne() {
-        // Nothing to say while a look runs, and nothing until one is answered.
-        assertNull(checkLine(UpdateCheck(), releaseOnScreen = false))
-        assertNull(checkLine(UpdateCheck(), releaseOnScreen = true))
-        assertNull(checkLine(UpdateCheck(running = true), releaseOnScreen = true))
-        // The same release found again, with it on screen: that is what "最新发布版本" is about.
-        assertEquals(CheckLine("已是最新发布版本", error = false), checkLine(UpdateCheck(upToDate = true), releaseOnScreen = true))
-        // With no release on screen, the installed build being the latest one is said by the state instead.
-        assertNull(checkLine(UpdateCheck(upToDate = true), releaseOnScreen = false))
-        // A look the user asked for that failed says why, and outranks anything else.
-        assertEquals(CheckLine("没能检查更新：连接超时", error = true), checkLine(UpdateCheck(error = "连接超时"), releaseOnScreen = true))
-        assertEquals(CheckLine("没能检查更新：连接超时", error = true), checkLine(UpdateCheck(error = "连接超时"), releaseOnScreen = false))
-    }
-
-    @Test
-    fun theButtonIsTheNextStep() {
-        assertEquals(UpdateStep("下载并安装（5.7 MiB）", true), updateStep(UpdateState.Available(release)))
-        assertEquals(UpdateStep("正在下载 2.0 MiB / 5.7 MiB", false), updateStep(UpdateState.Downloading(release, 2_097_152)))
-        assertEquals(UpdateStep("安装", true), updateStep(UpdateState.Ready(release, File("x"))))
-        assertEquals(UpdateStep("重新下载", true, "下载失败（404）"), updateStep(UpdateState.DownloadFailed(release, "下载失败（404）")))
-        assertNull(updateStep(UpdateState.Latest(0)))
-    }
     @Test fun pendingInstallWaitsForCheckingAndNeverSwitchesToAnotherRelease() {
         val ready = UpdateState.Ready(release, File("ready.apk"))
         assertNull(readyForInstall(ready, UpdateCheck(running = true), release.versionCode))

@@ -319,16 +319,6 @@ func TestDirectConnectionAndClientsAndUpdates(t *testing.T) {
 	if sorted[0].DeviceID != "self" || sorted[1].DeviceID != "d2" || sorted[2].DeviceID != "d1" {
 		t.Fatalf("unexpected client sort order: %+v", sorted)
 	}
-
-	// Semver & release picker
-	pick := PickUpgradeRelease("0.32.0", "stable", []*corev1.ReleaseCandidateInfo{
-		{Version: "v0.33.0-rc1", Prerelease: true},
-		{Version: "v0.32.5"},
-		{Version: "v0.33.0", Draft: true},
-	})
-	if pick == nil || pick.Version != "v0.32.5" {
-		t.Fatalf("expected v0.32.5 stable release, got %+v", pick)
-	}
 }
 
 func TestMachineStatusRawValuesUnitsAndTopUsageBars(t *testing.T) {

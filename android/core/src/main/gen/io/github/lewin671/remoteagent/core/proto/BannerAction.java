@@ -31,6 +31,18 @@ public enum BannerAction
    * <code>BANNER_ACTION_DISMISS = 4;</code>
    */
   BANNER_ACTION_DISMISS(4),
+  /**
+   * <code>BANNER_ACTION_SHOW_HELP = 5;</code>
+   */
+  BANNER_ACTION_SHOW_HELP(5),
+  /**
+   * <code>BANNER_ACTION_ENABLE_ATTENTION = 6;</code>
+   */
+  BANNER_ACTION_ENABLE_ATTENTION(6),
+  /**
+   * <code>BANNER_ACTION_RETRY_PUSH = 7;</code>
+   */
+  BANNER_ACTION_RETRY_PUSH(7),
   UNRECOGNIZED(-1),
   ;
 
@@ -54,6 +66,18 @@ public enum BannerAction
    * <code>BANNER_ACTION_DISMISS = 4;</code>
    */
   public static final int BANNER_ACTION_DISMISS_VALUE = 4;
+  /**
+   * <code>BANNER_ACTION_SHOW_HELP = 5;</code>
+   */
+  public static final int BANNER_ACTION_SHOW_HELP_VALUE = 5;
+  /**
+   * <code>BANNER_ACTION_ENABLE_ATTENTION = 6;</code>
+   */
+  public static final int BANNER_ACTION_ENABLE_ATTENTION_VALUE = 6;
+  /**
+   * <code>BANNER_ACTION_RETRY_PUSH = 7;</code>
+   */
+  public static final int BANNER_ACTION_RETRY_PUSH_VALUE = 7;
 
 
   @java.lang.Override
@@ -82,6 +106,9 @@ public enum BannerAction
       case 2: return BANNER_ACTION_RETRY_LOAD;
       case 3: return BANNER_ACTION_RETRY_SAVE;
       case 4: return BANNER_ACTION_DISMISS;
+      case 5: return BANNER_ACTION_SHOW_HELP;
+      case 6: return BANNER_ACTION_ENABLE_ATTENTION;
+      case 7: return BANNER_ACTION_RETRY_PUSH;
       default: return null;
     }
   }

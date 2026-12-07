@@ -547,6 +547,9 @@ public enum PBCoreBannerAction: SwiftProtobuf.Enum, Swift.CaseIterable {
   case retryLoad // = 2
   case retrySave // = 3
   case dismiss // = 4
+  case showHelp // = 5
+  case enableAttention // = 6
+  case retryPush // = 7
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -560,6 +563,9 @@ public enum PBCoreBannerAction: SwiftProtobuf.Enum, Swift.CaseIterable {
     case 2: self = .retryLoad
     case 3: self = .retrySave
     case 4: self = .dismiss
+    case 5: self = .showHelp
+    case 6: self = .enableAttention
+    case 7: self = .retryPush
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -571,6 +577,9 @@ public enum PBCoreBannerAction: SwiftProtobuf.Enum, Swift.CaseIterable {
     case .retryLoad: return 2
     case .retrySave: return 3
     case .dismiss: return 4
+    case .showHelp: return 5
+    case .enableAttention: return 6
+    case .retryPush: return 7
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -582,6 +591,9 @@ public enum PBCoreBannerAction: SwiftProtobuf.Enum, Swift.CaseIterable {
     .retryLoad,
     .retrySave,
     .dismiss,
+    .showHelp,
+    .enableAttention,
+    .retryPush,
   ]
 
 }
@@ -1571,6 +1583,20 @@ public struct PBCoreBannerView: @unchecked Sendable {
     set {_uniqueStorage()._clockIcon = newValue}
   }
 
+  public var helpText: PBCoreText {
+    get {return _storage._helpText ?? PBCoreText()}
+    set {_uniqueStorage()._helpText = newValue}
+  }
+  /// Returns true if `helpText` has been explicitly set.
+  public var hasHelpText: Bool {return _storage._helpText != nil}
+  /// Clears the value of `helpText`. Subsequent reads from it will return its default value.
+  public mutating func clearHelpText() {_uniqueStorage()._helpText = nil}
+
+  public var actionDisabled: Bool {
+    get {return _storage._actionDisabled}
+    set {_uniqueStorage()._actionDisabled = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -2048,7 +2074,7 @@ extension PBCoreHomeFocusPhase: SwiftProtobuf._ProtoNameProviding {
 }
 
 extension PBCoreBannerAction: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0BANNER_ACTION_UNSPECIFIED\0\u{1}BANNER_ACTION_OPEN_SECURITY\0\u{1}BANNER_ACTION_RETRY_LOAD\0\u{1}BANNER_ACTION_RETRY_SAVE\0\u{1}BANNER_ACTION_DISMISS\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0BANNER_ACTION_UNSPECIFIED\0\u{1}BANNER_ACTION_OPEN_SECURITY\0\u{1}BANNER_ACTION_RETRY_LOAD\0\u{1}BANNER_ACTION_RETRY_SAVE\0\u{1}BANNER_ACTION_DISMISS\0\u{1}BANNER_ACTION_SHOW_HELP\0\u{1}BANNER_ACTION_ENABLE_ATTENTION\0\u{1}BANNER_ACTION_RETRY_PUSH\0")
 }
 
 extension PBCoreConnectionStatusView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
@@ -3640,7 +3666,7 @@ extension PBCoreProjectListingView: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
 extension PBCoreBannerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".BannerView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}text\0\u{3}action_label\0\u{3}warn_tone\0\u{3}error_tone\0\u{1}syncing\0\u{1}action\0\u{1}dismissible\0\u{3}show_in_sidebar\0\u{3}show_in_empty\0\u{3}blocks_loading_skeleton\0\u{3}clock_icon\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}text\0\u{3}action_label\0\u{3}warn_tone\0\u{3}error_tone\0\u{1}syncing\0\u{1}action\0\u{1}dismissible\0\u{3}show_in_sidebar\0\u{3}show_in_empty\0\u{3}blocks_loading_skeleton\0\u{3}clock_icon\0\u{3}help_text\0\u{3}action_disabled\0")
 
   fileprivate class _StorageClass {
     var _kind: String = String()
@@ -3655,6 +3681,8 @@ extension PBCoreBannerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
     var _showInEmpty: Bool = false
     var _blocksLoadingSkeleton: Bool = false
     var _clockIcon: Bool = false
+    var _helpText: PBCoreText? = nil
+    var _actionDisabled: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -3677,6 +3705,8 @@ extension PBCoreBannerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
       _showInEmpty = source._showInEmpty
       _blocksLoadingSkeleton = source._blocksLoadingSkeleton
       _clockIcon = source._clockIcon
+      _helpText = source._helpText
+      _actionDisabled = source._actionDisabled
     }
   }
 
@@ -3707,6 +3737,8 @@ extension PBCoreBannerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
         case 10: try { try decoder.decodeSingularBoolField(value: &_storage._showInEmpty) }()
         case 11: try { try decoder.decodeSingularBoolField(value: &_storage._blocksLoadingSkeleton) }()
         case 12: try { try decoder.decodeSingularBoolField(value: &_storage._clockIcon) }()
+        case 13: try { try decoder.decodeSingularMessageField(value: &_storage._helpText) }()
+        case 14: try { try decoder.decodeSingularBoolField(value: &_storage._actionDisabled) }()
         default: break
         }
       }
@@ -3755,6 +3787,12 @@ extension PBCoreBannerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
       if _storage._clockIcon != false {
         try visitor.visitSingularBoolField(value: _storage._clockIcon, fieldNumber: 12)
       }
+      try { if let v = _storage._helpText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
+      } }()
+      if _storage._actionDisabled != false {
+        try visitor.visitSingularBoolField(value: _storage._actionDisabled, fieldNumber: 14)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -3776,6 +3814,8 @@ extension PBCoreBannerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
         if _storage._showInEmpty != rhs_storage._showInEmpty {return false}
         if _storage._blocksLoadingSkeleton != rhs_storage._blocksLoadingSkeleton {return false}
         if _storage._clockIcon != rhs_storage._clockIcon {return false}
+        if _storage._helpText != rhs_storage._helpText {return false}
+        if _storage._actionDisabled != rhs_storage._actionDisabled {return false}
         return true
       }
       if !storagesAreEqual {return false}

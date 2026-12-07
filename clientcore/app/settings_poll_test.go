@@ -343,12 +343,12 @@ func TestMachineStatusPhaseLockAndPlaybackOffset(t *testing.T) {
 	}
 
 	type scenario struct {
-		name            string
-		initialWatchMs  int64
-		polls           int
-		includeServed   bool
-		upDownForPoll   func(i int) (upMs, downMs int64)
-		assertFinal     func(t *testing.T, phases []int64, delays []int64, vm *corev1.MachineStatusViewModel)
+		name           string
+		initialWatchMs int64
+		polls          int
+		includeServed  bool
+		upDownForPoll  func(i int) (upMs, downMs int64)
+		assertFinal    func(t *testing.T, phases []int64, delays []int64, vm *corev1.MachineStatusViewModel)
 	}
 
 	cases := []scenario{
@@ -868,7 +868,7 @@ func TestPushPrefsOptimisticWriteRollbackAndStaleOp(t *testing.T) {
 	if pRev == nil || pRev.PushApplyOpId != 0 || !pRev.NotifyAttention || pRev.NotifyTurnEnded || !pRev.NotifyScheduled {
 		t.Fatalf("expected rollback persist with push_apply_op_id=0 and committed prefs, got %+v", pRev)
 	}
-	if n := viewNotif(); n.NotifyTurnEnded || n.PushState != corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_FAILED || n.ErrorDetail != "push denied" {
+	if n := viewNotif(); n.NotifyTurnEnded || n.PushState != corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_FAILED || len(n.Banners) != 1 || !n.Banners[0].ErrorTone {
 		t.Fatalf("unexpected rolled-back view: %+v", n)
 	}
 
@@ -934,7 +934,7 @@ func TestPushPrefsOptimisticWriteRollbackAndStaleOp(t *testing.T) {
 	if pRetry == nil || pRetry.PushApplyOpId <= p3.PushApplyOpId {
 		t.Fatalf("expected apply_push to emit new push_apply_op_id, got %+v", pRetry)
 	}
-	if n := viewNotif(); n.PushState != corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_REGISTERING || n.ErrorDetail != "" {
+	if n := viewNotif(); n.PushState != corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_REGISTERING || len(n.Banners) != 0 {
 		t.Fatalf("expected REGISTERING with cleared error, got %+v", n)
 	}
 	c.Dispatch(&corev1.Event{
@@ -949,7 +949,7 @@ func TestPushPrefsOptimisticWriteRollbackAndStaleOp(t *testing.T) {
 			},
 		}}},
 	})
-	if n := viewNotif(); n.PushState != corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_ACTIVE || n.ErrorDetail != "" {
+	if n := viewNotif(); n.PushState != corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_ACTIVE || len(n.Banners) != 0 {
 		t.Fatalf("expected ACTIVE after retry commit, got %+v", n)
 	}
 }

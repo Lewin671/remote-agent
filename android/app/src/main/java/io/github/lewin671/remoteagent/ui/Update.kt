@@ -1,7 +1,5 @@
 package io.github.lewin671.remoteagent.ui
 
-import io.github.lewin671.remoteagent.core.UiMessages
-
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,8 +14,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.lewin671.remoteagent.RaApp
-import io.github.lewin671.remoteagent.core.PEER_PROTOCOL_VERSION
-import io.github.lewin671.remoteagent.core.Release
+import io.github.lewin671.remoteagent.core.UiMessages
+import io.github.lewin671.remoteagent.core.proto.ClientUpdateView
 import io.github.lewin671.remoteagent.data.Settings
 import io.github.lewin671.remoteagent.update.UpdateCheck
 import io.github.lewin671.remoteagent.update.UpdateState
@@ -25,36 +23,9 @@ import io.github.lewin671.remoteagent.update.Updater
 import io.github.lewin671.remoteagent.update.release
 import kotlinx.coroutines.launch
 
-/** 5.7 MiB: a download's size, to one decimal. */
-fun mibText(bytes: Long): String = "%.1f MiB".format(bytes / 1048576.0)
-
-/**
- * The one line the sheet writes about the last look, under what the look was about: why a look
- * the user asked for failed, or that the release on screen is still the latest published one.
- */
-data class CheckLine(val text: String, val error: Boolean)
-
-fun checkLine(check: UpdateCheck, releaseOnScreen: Boolean, copy: io.github.lewin671.remoteagent.core.MessageResolver = ::sessionText): CheckLine? = when {
-    // The reason comes first: it is what the user needs next, and a failure confirms nothing.
-    check.error != null -> CheckLine(copy(UiMessages.settingsAndroidCouldNotCheckForUpdatesValue1((check.error).toString())), error = true)
-    check.upToDate && releaseOnScreen -> CheckLine(copy(UiMessages.settingsAndroidAlreadyOnTheLatestPublishedVersion()), error = false)
-    else -> null
-}
-
 /** A pending installation may continue only after checking, for the exact release requested. */
 internal fun readyForInstall(state: UpdateState, check: UpdateCheck, versionCode: Long): UpdateState.Ready? =
     (state as? UpdateState.Ready)?.takeIf { !check.running && it.release.versionCode == versionCode }
-
-/** The download/install action for a release, by how far getting it is. */
-data class UpdateStep(val label: String, val enabled: Boolean, val error: String = "")
-
-fun updateStep(state: UpdateState, copy: io.github.lewin671.remoteagent.core.MessageResolver = ::sessionText): UpdateStep? = when (state) {
-    is UpdateState.Available -> UpdateStep(copy(UiMessages.settingsAndroidDownloadAndInstallValue1((mibText(state.release.size)).toString())), true)
-    is UpdateState.Downloading -> UpdateStep(copy(UiMessages.settingsAndroidDownloadingValue1Value2((mibText(state.done)).toString(), (mibText(state.release.size)).toString())), false)
-    is UpdateState.Ready -> UpdateStep(copy(UiMessages.settingsAndroidInstall()), true)
-    is UpdateState.DownloadFailed -> UpdateStep(copy(UiMessages.settingsAndroidDownloadAgain()), true, state.error)
-    else -> null
-}
 
 /**
  * 有新版本: one line on the home page while a newer release is known and has not been put off
@@ -64,11 +35,13 @@ fun updateStep(state: UpdateState, copy: io.github.lewin671.remoteagent.core.Mes
 fun UpdateNotice(modifier: Modifier = Modifier, onOpen: () -> Unit) {
     val copy = uiText()
     val app = RaApp.instance
-    val state by Updater.state.collectAsState()
+    val remote = LocalRemote.current
+    val settingsView by remote.settingsView.collectAsState()
     val settings by app.prefs.settings.collectAsState(Settings())
-    val release = state.release ?: return
-    if (release.versionCode <= settings.skippedUpdate) return
-    Notice(copy(UiMessages.settingsAndroidNewVersionValue1Available(release.version)), modifier, action = copy(UiMessages.settingsAndroidUpdate()), onAction = onOpen)
+    val u = settingsView.update
+    if (!u.hasUpdate) return
+    if (u.availableVersionCode > 0L && u.availableVersionCode <= settings.skippedUpdate) return
+    Notice(copy(UiMessages.settingsAndroidNewVersionValue1Available(u.availableVersion)), modifier, action = copy(UiMessages.settingsAndroidUpdate()), onAction = onOpen)
 }
 
 /** How handing the download to the system went, when there is something to say about it. */
@@ -82,20 +55,20 @@ enum class InstallNote(val message: io.github.lewin671.remoteagent.core.UiMessag
 /** 版本: the installed version, and the newer release when there is one, with what changed and the one step to take next. */
 @Composable
 fun UpdateSheet(onClose: () -> Unit) {
-    val copy = uiText()
     val app = RaApp.instance
     val context = androidx.compose.ui.platform.LocalContext.current
     val remote = app.remote.collectAsState().value
     val settingsView = remote?.settingsView?.collectAsState()?.value
-    val p = pal
+    val update = settingsView?.update ?: ClientUpdateView.getDefaultInstance()
     val state by Updater.state.collectAsState()
-    val release = state.release
     val check by Updater.checking.collectAsState()
     // What to say about the last hand-off to the installer, and the release it was about: another release drops it.
     var note by remember { mutableStateOf<InstallNote?>(null) }
     var noteFor by remember { mutableStateOf(0L) }
     var permissionReturnedFor by remember { mutableStateOf<Long?>(null) }
-    val shown = note?.takeIf { noteFor == release?.versionCode && state is UpdateState.Ready }
+    val shown = note?.takeIf {
+        noteFor == update.availableVersionCode && update.downloadedVersion.isNotEmpty()
+    }
     val installer = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { r ->
         // On success the app is replaced and this never runs; anything else leaves the download ready to try again.
         note = when (r.resultCode) {
@@ -149,61 +122,93 @@ fun UpdateSheet(onClose: () -> Unit) {
             install(s.release.versionCode, s.file)
         }
     }
-    Sheet(onClose) {
-        if (release == null) {
-            SheetHead(copy(UiMessages.settingsAndroidVersion()), copy(UiMessages.commonDone()), onClose)
-            val productName = context.getString(io.github.lewin671.remoteagent.R.string.app_name)
-            val shownVersion = settingsView?.update?.currentVersion?.takeIf { it.isNotEmpty() } ?: app.versionName
-            Text(listOf(productName, shownVersion).filter { it.isNotEmpty() }.joinToString(" "), style = T.s15, color = p.ink)
-            if (state is UpdateState.Latest) Text(copy(UiMessages.settingsAndroidUpToDate()), style = T.s13, color = p.ink2, modifier = Modifier.padding(top = 6.dp))
-            checkLine(check, releaseOnScreen = false, copy = copy)?.let { Text(it.text, style = T.s13, color = p.red, modifier = Modifier.padding(top = 6.dp)) }
-            PillButton(
-                if (check.running) copy(UiMessages.settingsAndroidCheckingForUpdates()) else copy(UiMessages.settingsCheckForUpdates()),
-                { if (remote != null) remote.coreHost.checkForUpdates() else Updater.check(app, manual = true) },
-                Modifier.fillMaxWidth().padding(top = 14.dp),
-                enabled = !check.running,
-            )
-            return@Sheet
-        }
-        SheetHead(copy(UiMessages.settingsAndroidNewVersionValue1((release.version).toString())), copy(UiMessages.settingsAndroidLater()), {
-            // Put off: the home page stops mentioning this release; 设置 still shows it. Saved in
-            // the app's scope: this sheet's own ends with it, before the write may be through.
-            app.scope.launch { app.prefs.update { it.copy(skippedUpdate = release.versionCode) } }
-            onClose()
-        })
-        ReleaseNotes(release, app.versionName)
-        val step = updateStep(state, copy = copy) ?: return@Sheet
-        if (step.error.isNotEmpty()) Text(copy(UiMessages.settingsAndroidCouldNotDownloadValue1((step.error).toString())), style = T.s13, color = p.red, modifier = Modifier.padding(top = 10.dp))
-        shown?.let { Text(copy(it.message), style = T.s13, color = if (it.error) p.red else p.orangeInk, modifier = Modifier.padding(top = 10.dp)) }
-        PillButton(if (shown == InstallNote.PERMISSION) copy(UiMessages.settingsAndroidAllowInSettings()) else step.label, {
-            if (Updater.checking.value.running) return@PillButton
+    UpdateSheetContent(
+        update = update,
+        productName = context.getString(io.github.lewin671.remoteagent.R.string.app_name),
+        versionFallback = app.versionName,
+        releaseNotes = state.release?.notes.orEmpty(),
+        installNote = shown,
+        onPrimaryAction = {
+            if (update.checking || update.downloading) return@UpdateSheetContent
             val s = Updater.state.value
             if (s is UpdateState.Ready) install(s.release.versionCode, s.file) else Updater.download(app)
-        }, Modifier.fillMaxWidth().padding(top = 14.dp), ButtonKind.INK, enabled = step.enabled && !check.running)
-        Hint(copy(UiMessages.settingsAndroidTheSystemWillConfirmInstallationAfterDownloadingTheFirstTime()))
-        // How the look for a newer release went. Either way the release above stays, and stays actionable.
-        checkLine(check, releaseOnScreen = true, copy = copy)?.let {
-            Text(it.text, style = T.s13, color = if (it.error) p.red else p.ink2, modifier = Modifier.padding(top = 6.dp))
-        }
-        TextAction(
-            if (check.running) copy(UiMessages.settingsAndroidCheckingForUpdates()) else copy(UiMessages.settingsCheckForUpdates()),
-            { if (remote != null) remote.coreHost.checkForUpdates() else Updater.check(app, manual = true) },
-            Modifier.fillMaxWidth().padding(top = 8.dp),
-            style = T.s15b,
-            enabled = !check.running && state !is UpdateState.Downloading,
-            alignment = Alignment.Center,
-        )
-    }
+        },
+        onCheck = { if (remote != null) remote.coreHost.checkForUpdates() else Updater.check(app, manual = true) },
+        onLater = {
+            val code = update.availableVersionCode
+            if (code > 0L) app.scope.launch { app.prefs.update { it.copy(skippedUpdate = code) } }
+            onClose()
+        },
+        onClose = onClose,
+    )
 }
 
 @Composable
-private fun ReleaseNotes(release: Release, installed: String) {
+internal fun UpdateSheetContent(
+    update: ClientUpdateView,
+    productName: String,
+    versionFallback: String = "",
+    releaseNotes: String = "",
+    installNote: InstallNote? = null,
+    onPrimaryAction: () -> Unit = {},
+    onCheck: () -> Unit = {},
+    onLater: () -> Unit = {},
+    onClose: () -> Unit = {},
+) {
     val copy = uiText()
     val p = pal
-    Column {
-        Text(copy(UiMessages.settingsAndroidCurrentVersionValue1((installed).toString())), style = T.s13, color = p.ink2)
-        if (release.notes.isNotEmpty()) Text(release.notes, style = T.s15, color = p.ink, modifier = Modifier.padding(top = 8.dp))
-        // Another protocol version: the computers must be upgraded too, or nothing connects.
-        if (release.protocol != PEER_PROTOCOL_VERSION) Notice(copy(UiMessages.settingsAndroidThisReleaseChangesTheProtocolAfterInstallingAlsoUpdateRemote()), Modifier.padding(top = 10.dp), tone = NoticeTone.WARN)
+    val installedVersion = update.currentVersion.ifEmpty { versionFallback }
+    val canAct = !update.checking && !update.downloading
+    val checkLabel = if (update.checking) copy(UiMessages.settingsAndroidCheckingForUpdates()) else copy(UiMessages.settingsCheckForUpdates())
+    Sheet(onClose) {
+        if (!update.hasUpdate) {
+            SheetHead(copy(UiMessages.settingsAndroidVersion()), copy(UiMessages.commonDone()), onClose)
+            Text(listOf(productName, installedVersion).filter { it.isNotEmpty() }.joinToString(" "), style = T.s15, color = p.ink)
+            if (!update.checking && update.statusText.isCoreTextNotEmpty()) {
+                Text(uiText(update.statusText), style = T.s13, color = p.ink2, modifier = Modifier.padding(top = 6.dp))
+            }
+            if (update.errorText.isCoreTextNotEmpty()) {
+                Text(uiText(update.errorText), style = T.s13, color = p.red, modifier = Modifier.padding(top = 6.dp))
+            }
+            PillButton(
+                checkLabel,
+                onCheck,
+                Modifier.fillMaxWidth().padding(top = 14.dp),
+                enabled = canAct,
+            )
+            return@Sheet
+        }
+        SheetHead(copy(UiMessages.settingsAndroidNewVersionValue1(update.availableVersion)), copy(UiMessages.settingsAndroidLater()), onLater)
+        Column {
+            Text(copy(UiMessages.settingsAndroidCurrentVersionValue1(installedVersion)), style = T.s13, color = p.ink2)
+            if (releaseNotes.isNotEmpty()) Text(releaseNotes, style = T.s15, color = p.ink, modifier = Modifier.padding(top = 8.dp))
+            if (update.protocolChanged) {
+                Notice(copy(UiMessages.settingsAndroidThisReleaseChangesTheProtocolAfterInstallingAlsoUpdateRemote()), Modifier.padding(top = 10.dp), tone = NoticeTone.WARN)
+            }
+        }
+        if (update.downloadErrorText.isCoreTextNotEmpty()) {
+            Text(uiText(update.downloadErrorText), style = T.s13, color = p.red, modifier = Modifier.padding(top = 10.dp))
+        }
+        installNote?.let { Text(copy(it.message), style = T.s13, color = if (it.error) p.red else p.orangeInk, modifier = Modifier.padding(top = 10.dp)) }
+        PillButton(
+            if (installNote == InstallNote.PERMISSION) copy(UiMessages.settingsAndroidAllowInSettings()) else uiText(update.primaryActionLabel),
+            onPrimaryAction,
+            Modifier.fillMaxWidth().padding(top = 14.dp),
+            ButtonKind.INK,
+            enabled = canAct,
+        )
+        Hint(copy(UiMessages.settingsAndroidTheSystemWillConfirmInstallationAfterDownloadingTheFirstTime()))
+        when {
+            update.errorText.isCoreTextNotEmpty() -> Text(uiText(update.errorText), style = T.s13, color = p.red, modifier = Modifier.padding(top = 6.dp))
+            update.checkUpToDate -> Text(copy(UiMessages.settingsAndroidAlreadyOnTheLatestPublishedVersion()), style = T.s13, color = p.ink2, modifier = Modifier.padding(top = 6.dp))
+        }
+        TextAction(
+            checkLabel,
+            onCheck,
+            Modifier.fillMaxWidth().padding(top = 8.dp),
+            style = T.s15b,
+            enabled = canAct,
+            alignment = Alignment.Center,
+        )
     }
 }

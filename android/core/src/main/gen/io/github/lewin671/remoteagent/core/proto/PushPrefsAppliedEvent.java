@@ -265,6 +265,58 @@ public  final class PushPrefsAppliedEvent extends
     retryable_ = false;
   }
 
+  public static final int SYSTEM_FIX_FIELD_NUMBER = 8;
+  private boolean systemFix_;
+  /**
+   * <code>bool system_fix = 8 [json_name = "systemFix"];</code>
+   * @return The systemFix.
+   */
+  @java.lang.Override
+  public boolean getSystemFix() {
+    return systemFix_;
+  }
+  /**
+   * <code>bool system_fix = 8 [json_name = "systemFix"];</code>
+   * @param value The systemFix to set.
+   */
+  private void setSystemFix(boolean value) {
+    
+    systemFix_ = value;
+  }
+  /**
+   * <code>bool system_fix = 8 [json_name = "systemFix"];</code>
+   */
+  private void clearSystemFix() {
+
+    systemFix_ = false;
+  }
+
+  public static final int NO_ACTION_FIELD_NUMBER = 9;
+  private boolean noAction_;
+  /**
+   * <code>bool no_action = 9 [json_name = "noAction"];</code>
+   * @return The noAction.
+   */
+  @java.lang.Override
+  public boolean getNoAction() {
+    return noAction_;
+  }
+  /**
+   * <code>bool no_action = 9 [json_name = "noAction"];</code>
+   * @param value The noAction to set.
+   */
+  private void setNoAction(boolean value) {
+    
+    noAction_ = value;
+  }
+  /**
+   * <code>bool no_action = 9 [json_name = "noAction"];</code>
+   */
+  private void clearNoAction() {
+
+    noAction_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.PushPrefsAppliedEvent parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -627,6 +679,62 @@ public  final class PushPrefsAppliedEvent extends
       return this;
     }
 
+    /**
+     * <code>bool system_fix = 8 [json_name = "systemFix"];</code>
+     * @return The systemFix.
+     */
+    @java.lang.Override
+    public boolean getSystemFix() {
+      return instance.getSystemFix();
+    }
+    /**
+     * <code>bool system_fix = 8 [json_name = "systemFix"];</code>
+     * @param value The systemFix to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSystemFix(boolean value) {
+      copyOnWrite();
+      instance.setSystemFix(value);
+      return this;
+    }
+    /**
+     * <code>bool system_fix = 8 [json_name = "systemFix"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearSystemFix() {
+      copyOnWrite();
+      instance.clearSystemFix();
+      return this;
+    }
+
+    /**
+     * <code>bool no_action = 9 [json_name = "noAction"];</code>
+     * @return The noAction.
+     */
+    @java.lang.Override
+    public boolean getNoAction() {
+      return instance.getNoAction();
+    }
+    /**
+     * <code>bool no_action = 9 [json_name = "noAction"];</code>
+     * @param value The noAction to set.
+     * @return This builder for chaining.
+     */
+    public Builder setNoAction(boolean value) {
+      copyOnWrite();
+      instance.setNoAction(value);
+      return this;
+    }
+    /**
+     * <code>bool no_action = 9 [json_name = "noAction"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearNoAction() {
+      copyOnWrite();
+      instance.clearNoAction();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.PushPrefsAppliedEvent)
   }
   @java.lang.Override
@@ -650,10 +758,12 @@ public  final class PushPrefsAppliedEvent extends
             "pushState_",
             "errorDetail_",
             "retryable_",
+            "systemFix_",
+            "noAction_",
           };
           java.lang.String info =
-              "\u0000\u0007\u0000\u0000\u0001\u0007\u0007\u0000\u0000\u0000\u0001\u0003\u0002\u0007" +
-              "\u0003\u0007\u0004\f\u0005\f\u0006\u0208\u0007\u0007";
+              "\u0000\t\u0000\u0000\u0001\t\t\u0000\u0000\u0000\u0001\u0003\u0002\u0007\u0003\u0007" +
+              "\u0004\f\u0005\f\u0006\u0208\u0007\u0007\b\u0007\t\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {
