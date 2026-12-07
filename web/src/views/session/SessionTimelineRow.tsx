@@ -44,6 +44,139 @@ export function itemEndSeq(item: SessionTimelineItem): bigint {
   return item.endSeq > item.seq ? item.endSeq : item.seq;
 }
 
+function fnvMix(hash: number, str: string): number {
+  let h = hash >>> 0;
+  for (let i = 0; i !== str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h;
+}
+
+function fnvMixInt(hash: number, n: number): number {
+  let h = (hash ^ (n | 0)) >>> 0;
+  h = Math.imul(h, 0x01000193) >>> 0;
+  return h;
+}
+
+/** Fast content fingerprint of rendered timeline rows and chrome for exact scroll-snapshot matching. */
+export function timelineContentVersion(
+  rows: readonly TimelineRowEntry[],
+  chromeTag: string,
+  outboxAttachments?: Map<string, readonly OutboxAttachmentSummary[]>,
+): string {
+  let h = fnvMix(0x811c9dc5, chromeTag);
+  h = fnvMixInt(h, rows.length);
+  for (let i = 0; i !== rows.length; i++) {
+    const r = rows[i];
+    const it = r.item;
+    h = fnvMix(h, r.key);
+    h = fnvMixInt(h, Number(it.seq & 0xffffffffn));
+    h = fnvMixInt(h, Number(it.endSeq & 0xffffffffn));
+    h = fnvMix(h, it.kind.case ?? "");
+    switch (it.kind.case) {
+      case "userMessage": {
+        const m = it.kind.value;
+        h = fnvMix(h, m.text);
+        h = fnvMixInt(h, m.imageViews.length);
+        h = fnvMixInt(h, m.files.length);
+        h = fnvMixInt(h, m.isScheduled ? 1 : 0);
+        break;
+      }
+      case "agentMessage":
+        h = fnvMix(h, it.kind.value.markdown);
+        h = fnvMixInt(h, it.kind.value.intermediate ? 1 : 0);
+        break;
+      case "reasoning":
+        h = fnvMix(h, it.kind.value.markdown);
+        break;
+      case "toolCall": {
+        const tc = it.kind.value;
+        h = fnvMixInt(h, tc.status);
+        h = fnvMix(h, tc.title);
+        h = fnvMix(h, tc.commandText);
+        h = fnvMixInt(h, tc.imageViews.length);
+        h = fnvMixInt(h, tc.isBackground ? 1 : 0);
+        break;
+      }
+      case "toolGroup": {
+        const tg = it.kind.value;
+        h = fnvMixInt(h, tg.status);
+        h = fnvMixInt(h, tg.calls.length);
+        for (let j = 0; j !== tg.calls.length; j++) {
+          const c = tg.calls[j];
+          h = fnvMix(h, c.callId);
+          h = fnvMixInt(h, c.status);
+          h = fnvMix(h, c.title);
+          h = fnvMix(h, c.commandText);
+          h = fnvMixInt(h, c.imageViews.length);
+        }
+        break;
+      }
+      case "sharedFiles": {
+        const sf = it.kind.value.files;
+        h = fnvMixInt(h, sf.length);
+        for (let j = 0; j !== sf.length; j++) {
+          h = fnvMix(h, sf[j].fileId);
+          h = fnvMixInt(h, sf[j].state);
+        }
+        break;
+      }
+      case "generatedImages":
+        h = fnvMixInt(h, it.kind.value.imageViews.length);
+        h = fnvMix(h, it.kind.value.revisedPrompt);
+        break;
+      case "asyncQuestion": {
+        const qs = it.kind.value.questions;
+        h = fnvMixInt(h, qs.length);
+        for (let j = 0; j !== qs.length; j++) {
+          h = fnvMix(h, qs[j].questionText);
+          h = fnvMixInt(h, qs[j].options.length);
+        }
+        break;
+      }
+      case "plan":
+        h = fnvMix(h, it.kind.value.markdown);
+        break;
+      case "note":
+        h = fnvMixInt(h, it.kind.value.kind);
+        h = fnvMixInt(h, it.kind.value.tone);
+        h = fnvMix(h, it.kind.value.text?.literal ?? it.kind.value.text?.key ?? "");
+        break;
+      case "notifyReceipt":
+        h = fnvMix(h, it.kind.value.body);
+        h = fnvMix(h, it.kind.value.preview);
+        h = fnvMixInt(h, it.kind.value.expandable ? 1 : 0);
+        break;
+      case "turnEnd":
+        h = fnvMixInt(h, it.kind.value.interrupted ? 1 : 0);
+        break;
+      case "errorLine":
+        h = fnvMix(h, it.kind.value.rawReason);
+        h = fnvMix(h, it.kind.value.text?.literal ?? it.kind.value.text?.key ?? "");
+        break;
+      case "inputState": {
+        const s = it.kind.value;
+        h = fnvMixInt(h, s.kind);
+        h = fnvMix(h, s.preview);
+        h = fnvMixInt(h, s.canRestore ? 1 : 0);
+        h = fnvMixInt(h, s.canOpenTerminal ? 1 : 0);
+        h = fnvMixInt(h, (s.requestId && outboxAttachments?.get(s.requestId)?.length) || 0);
+        break;
+      }
+      case "quietScheduledGroup":
+        h = fnvMix(h, it.kind.value.groupId);
+        h = fnvMixInt(h, it.kind.value.expanded ? 1 : 0);
+        h = fnvMixInt(h, it.kind.value.items.length);
+        break;
+      case "skeleton":
+        h = fnvMix(h, it.kind.value.text?.literal ?? it.kind.value.text?.key ?? "");
+        break;
+    }
+  }
+  return `${rows.length}:${h.toString(16)}`;
+}
+
 export function recordRowSeen(seenKeys: Set<string>, r: TimelineRowEntry) {
   seenKeys.add(r.key);
   if (r.item.kind.case === "toolCall" && r.item.kind.value.callId) {

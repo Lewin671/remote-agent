@@ -352,3 +352,99 @@ it("debounces scroll anchor saves by 50ms and flushes pending save on unmount", 
     vi.useRealTimers();
   }
 });
+
+it("keeps mo-hold active while tall unmeasured rows are still growing, then releases once measured", async () => {
+  let measuredTall = false;
+  let dynamicHeight = 9000;
+  const heightSpy = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
+    if (this.dataset.itemIndex !== undefined) {
+      return measuredTall ? Number(this.dataset.knownSize ?? 840) : 840;
+    }
+    return 600;
+  });
+  host = document.createElement("div"); document.body.append(host); root = createRoot(host);
+  const scroller = createRef<HTMLDivElement>();
+  const remote = { scroll: new Map() } as unknown as Remote;
+  const items = Array.from({ length: 150 }, (_, i) => ({ key: String(i), text: "long markdown row " + (i + 1) }));
+  try {
+    await act(async () => root!.render(
+      <VirtuosoMockContext.Provider value={{ viewportHeight: 600, itemHeight: 60 }}>
+        <div ref={(el) => {
+          scroller.current = el;
+          if (!el) return;
+          Object.defineProperties(el, {
+            clientHeight: { configurable: true, get: () => 600 },
+            scrollHeight: { configurable: true, get: () => dynamicHeight },
+          });
+          el.getBoundingClientRect = () => new DOMRect(0, 0, 600, 600);
+          el.scrollTo = (options) => { if (typeof options === "object") el.scrollTop = options.top ?? 0; el.dispatchEvent(new Event("scroll")); };
+        }}>
+          <HistoryRows items={items} contentVersion="tall-v1" render={(it) => <p>{it.text}</p>} scroller={scroller} remote={remote} sid="s-tall" follow={() => true} loaded ready long header={<p>start</p>} footer={<p>end</p>} />
+        </div>
+      </VirtuosoMockContext.Provider>,
+    ));
+    // Simulate 5 frames where scrollHeight keeps growing as tall markdown rows are measured.
+    for (let f = 0; f < 5; f++) {
+      dynamicHeight += 400;
+      await flushFrames(20);
+      expect(scroller.current!.classList.contains("mo-hold")).toBe(true);
+    }
+    // Once Virtuoso finishes measuring the tall rows and height stabilizes, mo-hold releases cleanly.
+    measuredTall = true;
+    scroller.current!.scrollTop = dynamicHeight - 600;
+    await waitUntil(() => expect(scroller.current!.classList.contains("mo-hold")).toBe(false));
+  } finally {
+    heightSpy.mockRestore();
+  }
+});
+
+it("skips mo-hold on cached mid-history return only when contentVersion matches", async () => {
+  host = document.createElement("div"); document.body.append(host); root = createRoot(host);
+  const scroller = createRef<HTMLDivElement>();
+  const remote = { scroll: new Map() } as unknown as Remote;
+  const items = Array.from({ length: 150 }, (_, i) => ({ key: String(i), text: "row " + (i + 1) }));
+  const bounds = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    return this.dataset.itemIndex !== undefined
+      ? new DOMRect(0, (Number(this.dataset.itemIndex) - 1_000_000) * 60 - (scroller.current?.scrollTop ?? 0), 600, 60)
+      : new DOMRect(0, 0, 600, 600);
+  });
+  const heightSpy = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
+    return this.dataset.itemIndex !== undefined ? 480 : 600;
+  });
+  const renderList = (version: string) => (
+    <VirtuosoMockContext.Provider value={{ viewportHeight: 600, itemHeight: 60 }}>
+      <div ref={(el) => {
+        scroller.current = el;
+        if (!el) return;
+        Object.defineProperties(el, {
+          clientWidth: { configurable: true, get: () => 600 },
+          clientHeight: { configurable: true, get: () => 600 },
+          scrollHeight: { configurable: true, get: () => Number.parseFloat((el.querySelector(".virtual-history") as HTMLElement)?.style.height || "9120") },
+        });
+        el.scrollTo = (options) => { if (typeof options === "object") el.scrollTop = options.top ?? 0; el.dispatchEvent(new Event("scroll")); };
+      }}>
+        <HistoryRows items={items} contentVersion={version} render={(it) => <p>{it.text}</p>} scroller={scroller} remote={remote} sid="s-ver" follow={() => false} loaded ready long header={<p>start</p>} footer={<p>end</p>} />
+      </div>
+    </VirtuosoMockContext.Provider>
+  );
+  try {
+    await act(async () => root!.render(renderList("v1")));
+    await flushFrames(100);
+    await act(async () => { scroller.current!.scrollTo({ top: 1800 }); });
+    await flushFrames(100);
+    remote.scroll.set("s-ver", { top: 1800, stick: false });
+    await act(async () => root!.render(null));
+
+    // Exact match (same count, width, first, AND contentVersion="v1"): skips mo-hold immediately.
+    await act(async () => root!.render(renderList("v1")));
+    expect(scroller.current!.classList.contains("mo-hold")).toBe(false);
+    await act(async () => root!.render(null));
+
+    // Same count/width/first, but contentVersion changed ("v2"): must engage mo-hold to re-measure.
+    await act(async () => root!.render(renderList("v2")));
+    expect(scroller.current!.classList.contains("mo-hold")).toBe(true);
+  } finally {
+    heightSpy.mockRestore();
+    bounds.mockRestore();
+  }
+});

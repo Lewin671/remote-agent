@@ -3,7 +3,14 @@ import { NEAR_END } from "./scroll-follow";
 import { Virtuoso, type StateSnapshot, type VirtuosoHandle } from "react-virtuoso";
 import type { Remote } from "../remote";
 
-type Position = { state: StateSnapshot; count: number; width: number; first: number; anchor?: { key: string; offset: number } };
+type Position = {
+  state: StateSnapshot;
+  count: number;
+  width: number;
+  first: number;
+  version?: string;
+  anchor?: { key: string; offset: number };
+};
 type Entry<T> = { at: "header" } | { at: "footer" } | { at: "row"; item: T };
 const positions = new WeakMap<Remote, Map<string, Position>>();
 type Props<T> = {
@@ -24,6 +31,8 @@ type Props<T> = {
   focusKey?: string;
   /** A class for a row that has only now arrived (its entrance). */
   rowClass?: (item: T) => string | undefined;
+  /** Opaque content fingerprint so exact scroll snapshots are only reused when row content also matches. */
+  contentVersion?: string;
   /** The history is known to be long before all of it is here (the session's
    * event count), so the virtual list is used from the first draw instead of
    * replacing the plain one when the count passes 100. */
@@ -33,8 +42,16 @@ type Props<T> = {
 // A first index well above zero, to have room to count down from as older
 // records join above.
 const FIRST = 1_000_000;
-// Frames a drawn and measured list at the end must keep its height before it is shown.
-const MAX_HOLD_DRAWN_FRAMES = 2;
+// Frames a drawn and measured list must keep its height before it is shown.
+const STILL_FRAMES = 1;
+// Fallback cap for unmeasured rows only when layout has been completely still
+// (same scrollHeight, anchored, at target) for ~200 ms (e.g. subpixel DPR drift).
+const FALLBACK_STILL_FRAMES = 12;
+// Safety timeout once WindowedRows mounts (HistoryPlaceholder already handles
+// network/history loading while !ready): 3 s gives slow devices/WebViews ample
+// time to measure tall markdown/code rows without leaving a 6 s blank screen on
+// pathological layout oscillation.
+const HOLD_TIMEOUT_MS = 3000;
 const SAVE_DEBOUNCE_MS = 50;
 
 function computeEntryKey(_: number, entry: Entry<{ key: string }>): string {
@@ -84,7 +101,7 @@ function HistoryPlaceholder({ parent }: { parent: HTMLElement }) {
   return null;
 }
 
-function WindowedRows<T extends { key: string }>({ items, render, parent, remote, sid, follow, header, footer, initialTop, focusKey, loaded, ready: isReady, rowClass }: Props<T> & {
+function WindowedRows<T extends { key: string }>({ items, contentVersion, render, parent, remote, sid, follow, header, footer, initialTop, focusKey, loaded, ready: isReady, rowClass }: Props<T> & {
   parent: HTMLElement;
   initialTop?: { top: number; stick: boolean };
 }) {
@@ -102,6 +119,8 @@ function WindowedRows<T extends { key: string }>({ items, render, parent, remote
   ready.current = isReady;
   const currentItems = useRef(items);
   currentItems.current = items;
+  const contentVersionRef = useRef(contentVersion);
+  contentVersionRef.current = contentVersion;
   // Older records join above as the history comes in. The list is told how
   // many, as a lower index for its first row, and keeps what is on screen
   // where it is. Its indices from here on count from that first one.
@@ -116,14 +135,22 @@ function WindowedRows<T extends { key: string }>({ items, render, parent, remote
   count.current = items.length + 2;
   const [saved] = useState(() => positions.get(remote)?.get(sid));
   const [top] = useState(() => initialTop ?? { top: parent.scrollTop, stick: follow() });
+  const matchesSavedSnapshot =
+    !!saved &&
+    saved.count === items.length + 2 &&
+    saved.width === parent.clientWidth &&
+    saved.first === firstAtMount.current &&
+    contentVersion !== undefined &&
+    saved.version === contentVersion;
   // Crossing the small-list threshold must preserve the row being read,
   // including variable heights; a pixel offset based on estimated sizes cannot.
   const [anchor] = useState(() => {
     if (top.stick) return undefined;
     if (initialTop) {
       // A remount starts its indices at FIRST again. A snapshot from before
-      // a prepend uses another origin, even when count and width match.
-      if (!saved || (saved.count === items.length + 2 && saved.width === parent.clientWidth && saved.first === firstAtMount.current) || !saved.anchor) return undefined;
+      // a prepend or content mutation uses stale heights/origin, even when
+      // count and width match.
+      if (!saved || matchesSavedSnapshot || !saved.anchor) return undefined;
       const index = items.findIndex((it) => it.key === saved.anchor!.key);
       return index >= 0 ? { index: index + 1, align: "start" as const, offset: saved.anchor.offset } : undefined;
     }
@@ -133,11 +160,12 @@ function WindowedRows<T extends { key: string }>({ items, render, parent, remote
   });
   const firstNow = useRef(first);
   firstNow.current = first;
-  const restore = !focusKey && !top.stick && !anchor && saved && saved.count === items.length + 2 && saved.width === parent.clientWidth && saved.first === firstAtMount.current ? saved.state : undefined;
+  const restore = !focusKey && !top.stick && !anchor && matchesSavedSnapshot ? saved.state : undefined;
   const hasExactRestore = useRef(!!restore);
   useLayoutEffect(() => {
-    // Returning to a cached session with an exact Virtuoso snapshot already
-    // restores scroll position and item sizes without hiding the viewport.
+    // Returning to a cached session with an exact Virtuoso snapshot (same count,
+    // width, origin, AND contentVersion) already restores scroll position and
+    // measured item sizes without hiding the viewport.
     if (hasExactRestore.current && ready.current) {
       parent.classList.remove("mo-hold");
       return;
@@ -146,7 +174,9 @@ function WindowedRows<T extends { key: string }>({ items, render, parent, remote
     const follows = !focusKey && (initialTop ? initialTop.stick : parent.scrollTop + parent.clientHeight >= parent.scrollHeight - NEAR_END);
     const needsRowAnchor = !follows && !focusKey && !!saved?.anchor && !hasExactRestore.current;
     const t0 = performance.now();
-    let drawnFrames = 0;
+    let still = 0;
+    let unmeasuredStill = 0;
+    let last = -1;
     let requestedAt = -Infinity;
     let id = requestAnimationFrame(function tick() {
       // A snapshot can contain only the measured tail. Its first estimate on
@@ -183,10 +213,16 @@ function WindowedRows<T extends { key: string }>({ items, render, parent, remote
       // row (the footer) is there: a short chat has nothing more to wait for.
       const drawn = rows.length > 0 && (sh > ch || !!parent.querySelector(`[data-item-index="${firstNow.current + count.current - 1}"]`));
       const there = !follows || sh - st - ch < 4;
-      if (drawn && ready.current) drawnFrames++;
-      const settled = drawn && ready.current && anchored && (there || drawnFrames >= MAX_HOLD_DRAWN_FRAMES);
-      const anchorCapped = !needsRowAnchor && drawnFrames >= MAX_HOLD_DRAWN_FRAMES && ready.current;
-      if (settled || anchorCapped || performance.now() - t0 > 1500) {
+      // Primary release condition: every mounted row has been measured by Virtuoso
+      // and scrollHeight has stayed constant for STILL_FRAMES.
+      const measured = drawn && [...rows].every((el) => Math.abs(Number(el.dataset.knownSize) - el.offsetHeight) < 1);
+      still = sh === last && there && measured && anchored ? still + 1 : 0;
+      // Fallback cap only when layout is completely still (no height growth or
+      // anchor drift) for FALLBACK_STILL_FRAMES, guarding against subpixel DPR
+      // mismatch between knownSize and offsetHeight.
+      unmeasuredStill = drawn && ready.current && anchored && there && sh === last ? unmeasuredStill + 1 : 0;
+      last = sh;
+      if ((still >= STILL_FRAMES && ready.current) || unmeasuredStill >= FALLBACK_STILL_FRAMES || performance.now() - t0 > HOLD_TIMEOUT_MS) {
         parent.classList.remove("mo-hold");
         parent.dispatchEvent(new Event("scroll"));
         return;
@@ -214,7 +250,14 @@ function WindowedRows<T extends { key: string }>({ items, render, parent, remote
       const row = [...parent.querySelectorAll<HTMLElement>("[data-item-index]")].find((el) => el.getBoundingClientRect().bottom > edge);
       const index = Number(row?.dataset.itemIndex) - firstNow.current;
       const item = currentItems.current[index - 1];
-      map.set(sid, { state, count: count.current, width: parent.clientWidth, first: firstNow.current, anchor: row && item ? { key: item.key, offset: edge - row.getBoundingClientRect().top } : undefined });
+      map.set(sid, {
+        state,
+        count: count.current,
+        width: parent.clientWidth,
+        first: firstNow.current,
+        version: contentVersionRef.current,
+        anchor: row && item ? { key: item.key, offset: edge - row.getBoundingClientRect().top } : undefined,
+      });
       while (map.size > 8) map.delete(map.keys().next().value!);
     });
   }, [remote, sid, parent]);

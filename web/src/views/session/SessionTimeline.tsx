@@ -21,6 +21,7 @@ import {
   flattenTimelineItems,
   itemEndSeq,
   recordRowSeen,
+  timelineContentVersion,
   TimelineRow,
   type TimelineRowEntry,
 } from "./SessionTimelineRow";
@@ -273,6 +274,32 @@ export const ChatBody = memo(function ChatBody({
   }, [sent]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const showTopEarlier = !!(timeline?.loadingEarlier || topBanner || timeline?.canLoadEarlier);
+  const contentVersion = useMemo(() => {
+    const chromeTag = [
+      locale,
+      showTopEarlier ? 1 : 0,
+      timeline?.loadingEarlier ? 1 : 0,
+      topBanner ? 1 : 0,
+      bottomBanner ? 1 : 0,
+      historyNotice ? 1 : 0,
+      protocolNotice ? 1 : 0,
+      header?.status ?? 0,
+      retainedReasons.length,
+    ].join("|");
+    return timelineContentVersion(rows, chromeTag, outboxAttachments);
+  }, [
+    rows,
+    locale,
+    showTopEarlier,
+    timeline?.loadingEarlier,
+    topBanner,
+    bottomBanner,
+    historyNotice,
+    protocolNotice,
+    header?.status,
+    retainedReasons.length,
+    outboxAttachments,
+  ]);
   const canAutoLoad = !!timeline?.canAutoLoadEarlier;
   useEffect(() => {
     const el = scroller.current;
@@ -436,6 +463,7 @@ export const ChatBody = memo(function ChatBody({
         {remote ? (
           <HistoryRows
             items={rows}
+            contentVersion={contentVersion}
             focusKey={focusKey}
             scroller={scroller}
             remote={remote}
