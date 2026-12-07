@@ -655,7 +655,6 @@
         <item quantity="other">"%1$d lines"</item>
     </plurals>
     <string name="models_all" formatted="false">"All models"</string>
-    <string name="models_android_reading_machine">"Reading settings from %1$s…"</string>
     <string name="models_back" formatted="false">"Back to models"</string>
     <string name="models_context_window" formatted="false">"Context window"</string>
     <string name="models_default" formatted="false">"Default"</string>
@@ -965,7 +964,6 @@
         <item quantity="one">"%1$d sec after each turn ends"</item>
         <item quantity="other">"%1$d sec after each turn ends"</item>
     </plurals>
-    <string name="schedule_after_turn_ends" formatted="false">"After turn ends"</string>
     <string name="schedule_agent_disabled_list_note">"%1$s is disabled on %2$s; enable it or switch CLI to resume"</string>
     <string name="schedule_agent_disabled_pre_run">"%1$s is disabled on %2$s. Enable that CLI or edit the task to use another CLI before resuming"</string>
     <string name="schedule_android_agent_notification" formatted="false">"agent notification"</string>

@@ -80,9 +80,10 @@ type ScheduleFormState struct {
 	NotifyOnFinish    bool
 	Trigger           schedule.Trigger
 	Timing            schedule.TimingDraft
+	TimingBaseline    schedule.TimingDraft
 	TimingRevision    uint64
 	TimingError       *corev1.Text
-	TimingApplied     bool
+	TimingAppliedSeq  uint64
 	BaseTask          *schedule.Task
 	CreationKey       string
 	SubmittedSpecJSON string
@@ -1342,7 +1343,8 @@ func BuildScheduleDetail(st *State, machineID, taskID string, earlierLimit int) 
 	}
 }
 
-func buildTimingDraftView(d schedule.TimingDraft, revision uint64, errTxt *corev1.Text, applied bool) *corev1.ScheduleTimingDraftView {
+func buildTimingDraftView(form *ScheduleFormState, editable, busy bool) *corev1.ScheduleTimingDraftView {
+	d := form.Timing
 	var afterHint, intervalHint *corev1.Text
 	if d.AfterTurnUnselected && d.Original != nil {
 		afterHint = text.Msg(text.KeyScheduleAndroidCurrentlyValue1FinishingDirectlyPreservesTheOriginalRuleChooseA,
@@ -1356,7 +1358,12 @@ func buildTimingDraftView(d schedule.TimingDraft, revision uint64, errTxt *corev
 	for _, wd := range d.Weekdays {
 		weekdays = append(weekdays, int32(wd))
 	}
-	doneEnabled := d.AfterTurnUnselected || d.Kind != schedule.TimingWeekly || len(d.Weekdays) > 0
+	doneEnabled := editable && (d.AfterTurnUnselected || d.Kind != schedule.TimingWeekly || len(d.Weekdays) > 0)
+	isEditTiming := form.Mode == corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_EDIT_TIMING
+	doneLabel := text.Msg(text.KeyCommonDone)
+	if isEditTiming && busy {
+		doneLabel = text.Msg(text.KeyScheduleAndroidSaving)
+	}
 	showJitter := d.Kind == schedule.TimingDaily || d.Kind == schedule.TimingWeekly
 	var jitterLabel, jitterHint *corev1.Text
 	var jitterOptions []*corev1.ScheduleJitterOptionView
@@ -1400,15 +1407,19 @@ func buildTimingDraftView(d schedule.TimingDraft, revision uint64, errTxt *corev
 		UntilMs:             d.UntilMs,
 		ShowIntervalHint:    d.Kind == schedule.TimingInterval,
 		IntervalHint:        intervalHint,
-		TimingError:         errTxt,
+		TimingError:         form.TimingError,
 		TimingDoneEnabled:   doneEnabled,
-		TimingApplied:       applied,
 		ShowJitter:          showJitter,
 		JitterOptions:       jitterOptions,
 		JitterLabel:         jitterLabel,
 		JitterHint:          jitterHint,
 		AtMs:                d.AtMs,
-		TimingRevision:      revision,
+		TimingRevision:      form.TimingRevision,
+		ShowTimezone:        d.NeedsZone(),
+		Dirty:               !d.EqualDraft(form.TimingBaseline),
+		ShowMutation:        isEditTiming,
+		DoneLabel:           doneLabel,
+		AppliedSeq:          form.TimingAppliedSeq,
 	}
 }
 
@@ -1644,16 +1655,41 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 	}
 
 	panelEnabled := editable && (len(modelList) > 0 || !modelsLoading)
+	if modelsLoading {
+		modelsErrTxt = nil
+	}
+	panelState := corev1.NewSessionModelPanelState_NEW_SESSION_MODEL_PANEL_STATE_READY
+	var panelLoadingTxt *corev1.Text
+	switch {
+	case modelsLoading && len(modelOpts) == 0:
+		panelState = corev1.NewSessionModelPanelState_NEW_SESSION_MODEL_PANEL_STATE_LOADING
+		if machineName != "" {
+			panelLoadingTxt = text.Msg(text.KeyModelsReadingMachine, text.Str("name", machineName))
+		} else {
+			panelLoadingTxt = text.Msg(text.KeyNewSessionReadingSettings)
+		}
+	case !modelsLoading && !text.IsEmpty(modelsErrTxt) && len(modelOpts) == 0:
+		panelState = corev1.NewSessionModelPanelState_NEW_SESSION_MODEL_PANEL_STATE_ERROR
+	}
+	var panelEfforts []string
+	var effortNote *corev1.Text
+	if len(efforts) > 1 {
+		panelEfforts = efforts
+	} else if len(efforts) == 1 {
+		effortNote = text.Msg(text.KeyModelsFixedEffort, text.Str("effort", efforts[0]))
+	}
 	modelPanel := &corev1.ScheduleModelPanelView{
-		ModelsLoading:       modelsLoading,
 		ModelsError:         modelsErrTxt,
 		DefaultModelLabel:   defaultModelLabel,
 		DefaultModelChecked: cfg.Model == "",
 		Models:              modelOpts,
-		EffortChoices:       efforts,
+		EffortChoices:       panelEfforts,
 		SelectedEffort:      selectedEffort,
 		PanelEnabled:        panelEnabled,
 		HasMoreModels:       hasMoreModels,
+		PanelState:          panelState,
+		LoadingText:         panelLoadingTxt,
+		EffortNote:          effortNote,
 	}
 
 	dm := lists.DefaultModeOf(mac, cfg.Agent)
@@ -1848,6 +1884,20 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 		fullConfirmAction = text.Msg(text.KeyModesFullAccess)
 	}
 
+	hasUnsaved := form.Dirty
+	switch form.Mode {
+	case corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_EDIT_MESSAGE:
+		if form.BaseTask != nil {
+			hasUnsaved = form.Message != form.BaseTask.Spec.Message
+		}
+	case corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_EDIT_RENAME:
+		if form.BaseTask != nil {
+			_, hasUnsaved = schedule.RenamedSpec(form.BaseTask, form.Title)
+		}
+	case corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_EDIT_TIMING:
+		hasUnsaved = !form.Timing.EqualDraft(form.TimingBaseline)
+	}
+
 	return &corev1.ScheduleFormViewModel{
 		FormKey:                   form.FormKey,
 		Mode:                      form.Mode,
@@ -1866,7 +1916,7 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 		AutoTitle:                 autoTitle,
 		NotifyOnFinish:            form.NotifyOnFinish,
 		TimingSummary:             schedule.TimingText(form.Trigger, bounds),
-		Timing:                    buildTimingDraftView(form.Timing, form.TimingRevision, form.TimingError, form.TimingApplied),
+		Timing:                    buildTimingDraftView(form, editable, busy),
 		ProjectName:               projectNameTxt,
 		ProjectShortPath:          projectShortPath,
 		HasProject:                form.ProjectKey != "",
@@ -1892,7 +1942,7 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 		CanSubmit:                 canSubmit,
 		SubmitLabel:               submitLabel,
 		SubmitDisabledReason:      disabledReason,
-		HasUnsavedChanges:         form.Dirty,
+		HasUnsavedChanges:         hasUnsaved,
 		Notices:                   notices,
 		Mutation:                  mutationView(mut, isCreate),
 		FullAccessConfirmTitle:    fullConfirmTitle,

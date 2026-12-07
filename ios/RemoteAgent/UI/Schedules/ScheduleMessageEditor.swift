@@ -85,7 +85,7 @@ struct ScheduleMessageEditorContent: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { Button(L10n.commonCancel()) { if vm.hasUnsavedChanges_p || text != vm.message { discard = true } else { onClose() } }.tint(DS.ink).disabled(busy) }
                 ToolbarItem(placement: .principal) { Text(L10n.scheduleWhatShouldTheAgentDo()).font(.headline).ink(DS.ink) }
-                ToolbarItem(placement: .topBarTrailing) { Button(busy ? L10n.commonIosSaving() : L10n.commonSave(), action: onSave).tint(DS.blue).disabled(!(vm.editable && vm.canSubmit && !busy)) }
+                ToolbarItem(placement: .topBarTrailing) { Button(vm.submitLabel.rendered(), action: onSave).tint(DS.blue).disabled(!vm.canSubmit) }
             }
             .confirm(isPresented: $discard, title: L10n.scheduleDiscardChanges(), text: L10n.scheduleIosUnsavedChangesWillBeLost(), confirm: L10n.newSessionIosAbandon(), danger: true, onConfirm: onClose)
             .onChange(of: vm.formKey, initial: true) { _, key in

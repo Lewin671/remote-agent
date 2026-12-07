@@ -784,32 +784,6 @@ public  final class ScheduleTimingDraftView extends
     timingDoneEnabled_ = false;
   }
 
-  public static final int TIMING_APPLIED_FIELD_NUMBER = 19;
-  private boolean timingApplied_;
-  /**
-   * <code>bool timing_applied = 19 [json_name = "timingApplied"];</code>
-   * @return The timingApplied.
-   */
-  @java.lang.Override
-  public boolean getTimingApplied() {
-    return timingApplied_;
-  }
-  /**
-   * <code>bool timing_applied = 19 [json_name = "timingApplied"];</code>
-   * @param value The timingApplied to set.
-   */
-  private void setTimingApplied(boolean value) {
-    
-    timingApplied_ = value;
-  }
-  /**
-   * <code>bool timing_applied = 19 [json_name = "timingApplied"];</code>
-   */
-  private void clearTimingApplied() {
-
-    timingApplied_ = false;
-  }
-
   public static final int SHOW_JITTER_FIELD_NUMBER = 20;
   private boolean showJitter_;
   /**
@@ -1079,6 +1053,158 @@ public  final class ScheduleTimingDraftView extends
   private void clearTimingRevision() {
 
     timingRevision_ = 0L;
+  }
+
+  public static final int SHOW_TIMEZONE_FIELD_NUMBER = 26;
+  private boolean showTimezone_;
+  /**
+   * <code>bool show_timezone = 26 [json_name = "showTimezone"];</code>
+   * @return The showTimezone.
+   */
+  @java.lang.Override
+  public boolean getShowTimezone() {
+    return showTimezone_;
+  }
+  /**
+   * <code>bool show_timezone = 26 [json_name = "showTimezone"];</code>
+   * @param value The showTimezone to set.
+   */
+  private void setShowTimezone(boolean value) {
+    
+    showTimezone_ = value;
+  }
+  /**
+   * <code>bool show_timezone = 26 [json_name = "showTimezone"];</code>
+   */
+  private void clearShowTimezone() {
+
+    showTimezone_ = false;
+  }
+
+  public static final int DIRTY_FIELD_NUMBER = 27;
+  private boolean dirty_;
+  /**
+   * <code>bool dirty = 27 [json_name = "dirty"];</code>
+   * @return The dirty.
+   */
+  @java.lang.Override
+  public boolean getDirty() {
+    return dirty_;
+  }
+  /**
+   * <code>bool dirty = 27 [json_name = "dirty"];</code>
+   * @param value The dirty to set.
+   */
+  private void setDirty(boolean value) {
+    
+    dirty_ = value;
+  }
+  /**
+   * <code>bool dirty = 27 [json_name = "dirty"];</code>
+   */
+  private void clearDirty() {
+
+    dirty_ = false;
+  }
+
+  public static final int SHOW_MUTATION_FIELD_NUMBER = 28;
+  private boolean showMutation_;
+  /**
+   * <code>bool show_mutation = 28 [json_name = "showMutation"];</code>
+   * @return The showMutation.
+   */
+  @java.lang.Override
+  public boolean getShowMutation() {
+    return showMutation_;
+  }
+  /**
+   * <code>bool show_mutation = 28 [json_name = "showMutation"];</code>
+   * @param value The showMutation to set.
+   */
+  private void setShowMutation(boolean value) {
+    
+    showMutation_ = value;
+  }
+  /**
+   * <code>bool show_mutation = 28 [json_name = "showMutation"];</code>
+   */
+  private void clearShowMutation() {
+
+    showMutation_ = false;
+  }
+
+  public static final int DONE_LABEL_FIELD_NUMBER = 29;
+  private io.github.lewin671.remoteagent.core.proto.Text doneLabel_;
+  /**
+   * <code>.remoteagent.core.v1.Text done_label = 29 [json_name = "doneLabel"];</code>
+   */
+  @java.lang.Override
+  public boolean hasDoneLabel() {
+    return ((bitField0_ & 0x00000020) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text done_label = 29 [json_name = "doneLabel"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getDoneLabel() {
+    return doneLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : doneLabel_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text done_label = 29 [json_name = "doneLabel"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setDoneLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    doneLabel_ = value;
+    bitField0_ |= 0x00000020;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text done_label = 29 [json_name = "doneLabel"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeDoneLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (doneLabel_ != null &&
+        doneLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      doneLabel_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(doneLabel_).mergeFrom(value).buildPartial();
+    } else {
+      doneLabel_ = value;
+    }
+    bitField0_ |= 0x00000020;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text done_label = 29 [json_name = "doneLabel"];</code>
+   */
+  private void clearDoneLabel() {
+    doneLabel_ = null;
+    bitField0_ = (bitField0_ & ~0x00000020);
+  }
+
+  public static final int APPLIED_SEQ_FIELD_NUMBER = 30;
+  private long appliedSeq_;
+  /**
+   * <code>uint64 applied_seq = 30 [json_name = "appliedSeq"];</code>
+   * @return The appliedSeq.
+   */
+  @java.lang.Override
+  public long getAppliedSeq() {
+    return appliedSeq_;
+  }
+  /**
+   * <code>uint64 applied_seq = 30 [json_name = "appliedSeq"];</code>
+   * @param value The appliedSeq to set.
+   */
+  private void setAppliedSeq(long value) {
+    
+    appliedSeq_ = value;
+  }
+  /**
+   * <code>uint64 applied_seq = 30 [json_name = "appliedSeq"];</code>
+   */
+  private void clearAppliedSeq() {
+
+    appliedSeq_ = 0L;
   }
 
   public static io.github.lewin671.remoteagent.core.proto.ScheduleTimingDraftView parseFrom(
@@ -1961,34 +2087,6 @@ public  final class ScheduleTimingDraftView extends
     }
 
     /**
-     * <code>bool timing_applied = 19 [json_name = "timingApplied"];</code>
-     * @return The timingApplied.
-     */
-    @java.lang.Override
-    public boolean getTimingApplied() {
-      return instance.getTimingApplied();
-    }
-    /**
-     * <code>bool timing_applied = 19 [json_name = "timingApplied"];</code>
-     * @param value The timingApplied to set.
-     * @return This builder for chaining.
-     */
-    public Builder setTimingApplied(boolean value) {
-      copyOnWrite();
-      instance.setTimingApplied(value);
-      return this;
-    }
-    /**
-     * <code>bool timing_applied = 19 [json_name = "timingApplied"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearTimingApplied() {
-      copyOnWrite();
-      instance.clearTimingApplied();
-      return this;
-    }
-
-    /**
      * <code>bool show_jitter = 20 [json_name = "showJitter"];</code>
      * @return The showJitter.
      */
@@ -2268,6 +2366,165 @@ public  final class ScheduleTimingDraftView extends
       return this;
     }
 
+    /**
+     * <code>bool show_timezone = 26 [json_name = "showTimezone"];</code>
+     * @return The showTimezone.
+     */
+    @java.lang.Override
+    public boolean getShowTimezone() {
+      return instance.getShowTimezone();
+    }
+    /**
+     * <code>bool show_timezone = 26 [json_name = "showTimezone"];</code>
+     * @param value The showTimezone to set.
+     * @return This builder for chaining.
+     */
+    public Builder setShowTimezone(boolean value) {
+      copyOnWrite();
+      instance.setShowTimezone(value);
+      return this;
+    }
+    /**
+     * <code>bool show_timezone = 26 [json_name = "showTimezone"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearShowTimezone() {
+      copyOnWrite();
+      instance.clearShowTimezone();
+      return this;
+    }
+
+    /**
+     * <code>bool dirty = 27 [json_name = "dirty"];</code>
+     * @return The dirty.
+     */
+    @java.lang.Override
+    public boolean getDirty() {
+      return instance.getDirty();
+    }
+    /**
+     * <code>bool dirty = 27 [json_name = "dirty"];</code>
+     * @param value The dirty to set.
+     * @return This builder for chaining.
+     */
+    public Builder setDirty(boolean value) {
+      copyOnWrite();
+      instance.setDirty(value);
+      return this;
+    }
+    /**
+     * <code>bool dirty = 27 [json_name = "dirty"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearDirty() {
+      copyOnWrite();
+      instance.clearDirty();
+      return this;
+    }
+
+    /**
+     * <code>bool show_mutation = 28 [json_name = "showMutation"];</code>
+     * @return The showMutation.
+     */
+    @java.lang.Override
+    public boolean getShowMutation() {
+      return instance.getShowMutation();
+    }
+    /**
+     * <code>bool show_mutation = 28 [json_name = "showMutation"];</code>
+     * @param value The showMutation to set.
+     * @return This builder for chaining.
+     */
+    public Builder setShowMutation(boolean value) {
+      copyOnWrite();
+      instance.setShowMutation(value);
+      return this;
+    }
+    /**
+     * <code>bool show_mutation = 28 [json_name = "showMutation"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearShowMutation() {
+      copyOnWrite();
+      instance.clearShowMutation();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text done_label = 29 [json_name = "doneLabel"];</code>
+     */
+    @java.lang.Override
+    public boolean hasDoneLabel() {
+      return instance.hasDoneLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text done_label = 29 [json_name = "doneLabel"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getDoneLabel() {
+      return instance.getDoneLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text done_label = 29 [json_name = "doneLabel"];</code>
+     */
+    public Builder setDoneLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setDoneLabel(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text done_label = 29 [json_name = "doneLabel"];</code>
+     */
+    public Builder setDoneLabel(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setDoneLabel(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text done_label = 29 [json_name = "doneLabel"];</code>
+     */
+    public Builder mergeDoneLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeDoneLabel(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text done_label = 29 [json_name = "doneLabel"];</code>
+     */
+    public Builder clearDoneLabel() {  copyOnWrite();
+      instance.clearDoneLabel();
+      return this;
+    }
+
+    /**
+     * <code>uint64 applied_seq = 30 [json_name = "appliedSeq"];</code>
+     * @return The appliedSeq.
+     */
+    @java.lang.Override
+    public long getAppliedSeq() {
+      return instance.getAppliedSeq();
+    }
+    /**
+     * <code>uint64 applied_seq = 30 [json_name = "appliedSeq"];</code>
+     * @param value The appliedSeq to set.
+     * @return This builder for chaining.
+     */
+    public Builder setAppliedSeq(long value) {
+      copyOnWrite();
+      instance.setAppliedSeq(value);
+      return this;
+    }
+    /**
+     * <code>uint64 applied_seq = 30 [json_name = "appliedSeq"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearAppliedSeq() {
+      copyOnWrite();
+      instance.clearAppliedSeq();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.ScheduleTimingDraftView)
   }
   @java.lang.Override
@@ -2303,7 +2560,6 @@ public  final class ScheduleTimingDraftView extends
             "intervalHint_",
             "timingError_",
             "timingDoneEnabled_",
-            "timingApplied_",
             "showJitter_",
             "jitterOptions_",
             io.github.lewin671.remoteagent.core.proto.ScheduleJitterOptionView.class,
@@ -2311,13 +2567,19 @@ public  final class ScheduleTimingDraftView extends
             "jitterHint_",
             "atMs_",
             "timingRevision_",
+            "showTimezone_",
+            "dirty_",
+            "showMutation_",
+            "doneLabel_",
+            "appliedSeq_",
           };
           java.lang.String info =
-              "\u0000\u0019\u0000\u0001\u0001\u0019\u0019\u0000\u0002\u0000\u0001\f\u0002\u0007" +
+              "\u0000\u001d\u0000\u0001\u0001\u001e\u001d\u0000\u0002\u0000\u0001\f\u0002\u0007" +
               "\u0003\u1009\u0000\u0004\u0208\u0005\u0208\u0006\u0208\u0007\u0007\b\'\t\u0208\n" +
               "\f\u000b\f\f\u0208\r\u0208\u000e\u0002\u000f\u0007\u0010\u1009\u0001\u0011\u1009" +
-              "\u0002\u0012\u0007\u0013\u0007\u0014\u0007\u0015\u001b\u0016\u1009\u0003\u0017\u1009" +
-              "\u0004\u0018\u0002\u0019\u0003";
+              "\u0002\u0012\u0007\u0014\u0007\u0015\u001b\u0016\u1009\u0003\u0017\u1009\u0004\u0018" +
+              "\u0002\u0019\u0003\u001a\u0007\u001b\u0007\u001c\u0007\u001d\u1009\u0005\u001e\u0003" +
+              "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

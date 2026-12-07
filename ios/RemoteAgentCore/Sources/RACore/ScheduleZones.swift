@@ -149,7 +149,7 @@ public enum ScheduleZones: Sendable {
         action.expectedRevision = draft.timingRevision
         let zone = draft.zone.trimmingCharacters(in: .whitespacesAndNewlines)
         let zoneValid = isValidZone(zone)
-        if draft.kind != .interval || draft.end == .date {
+        if draft.showTimezone {
             action.zoneValid = zoneValid
         }
         if draft.kind == .once {

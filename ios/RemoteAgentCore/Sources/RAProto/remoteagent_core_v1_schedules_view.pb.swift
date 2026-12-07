@@ -2240,11 +2240,6 @@ public struct PBScheduleTimingDraftView: @unchecked Sendable {
     set {_uniqueStorage()._timingDoneEnabled = newValue}
   }
 
-  public var timingApplied: Bool {
-    get {return _storage._timingApplied}
-    set {_uniqueStorage()._timingApplied = newValue}
-  }
-
   public var showJitter: Bool {
     get {return _storage._showJitter}
     set {_uniqueStorage()._showJitter = newValue}
@@ -2281,6 +2276,35 @@ public struct PBScheduleTimingDraftView: @unchecked Sendable {
   public var timingRevision: UInt64 {
     get {return _storage._timingRevision}
     set {_uniqueStorage()._timingRevision = newValue}
+  }
+
+  public var showTimezone: Bool {
+    get {return _storage._showTimezone}
+    set {_uniqueStorage()._showTimezone = newValue}
+  }
+
+  public var dirty: Bool {
+    get {return _storage._dirty}
+    set {_uniqueStorage()._dirty = newValue}
+  }
+
+  public var showMutation: Bool {
+    get {return _storage._showMutation}
+    set {_uniqueStorage()._showMutation = newValue}
+  }
+
+  public var doneLabel: PBCoreText {
+    get {return _storage._doneLabel ?? PBCoreText()}
+    set {_uniqueStorage()._doneLabel = newValue}
+  }
+  /// Returns true if `doneLabel` has been explicitly set.
+  public var hasDoneLabel: Bool {return _storage._doneLabel != nil}
+  /// Clears the value of `doneLabel`. Subsequent reads from it will return its default value.
+  public mutating func clearDoneLabel() {_uniqueStorage()._doneLabel = nil}
+
+  public var appliedSeq: UInt64 {
+    get {return _storage._appliedSeq}
+    set {_uniqueStorage()._appliedSeq = newValue}
   }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -2403,11 +2427,6 @@ public struct PBScheduleModelPanelView: @unchecked Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var modelsLoading: Bool {
-    get {return _storage._modelsLoading}
-    set {_uniqueStorage()._modelsLoading = newValue}
-  }
-
   public var modelsError: PBCoreText {
     get {return _storage._modelsError ?? PBCoreText()}
     set {_uniqueStorage()._modelsError = newValue}
@@ -2455,6 +2474,29 @@ public struct PBScheduleModelPanelView: @unchecked Sendable {
     get {return _storage._hasMoreModels_p}
     set {_uniqueStorage()._hasMoreModels_p = newValue}
   }
+
+  public var panelState: PBCoreNewSessionModelPanelState {
+    get {return _storage._panelState}
+    set {_uniqueStorage()._panelState = newValue}
+  }
+
+  public var loadingText: PBCoreText {
+    get {return _storage._loadingText ?? PBCoreText()}
+    set {_uniqueStorage()._loadingText = newValue}
+  }
+  /// Returns true if `loadingText` has been explicitly set.
+  public var hasLoadingText: Bool {return _storage._loadingText != nil}
+  /// Clears the value of `loadingText`. Subsequent reads from it will return its default value.
+  public mutating func clearLoadingText() {_uniqueStorage()._loadingText = nil}
+
+  public var effortNote: PBCoreText {
+    get {return _storage._effortNote ?? PBCoreText()}
+    set {_uniqueStorage()._effortNote = newValue}
+  }
+  /// Returns true if `effortNote` has been explicitly set.
+  public var hasEffortNote: Bool {return _storage._effortNote != nil}
+  /// Clears the value of `effortNote`. Subsequent reads from it will return its default value.
+  public mutating func clearEffortNote() {_uniqueStorage()._effortNote = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -5715,7 +5757,7 @@ extension PBScheduleJitterOptionView: SwiftProtobuf.Message, SwiftProtobuf._Mess
 
 extension PBScheduleTimingDraftView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScheduleTimingDraftView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{3}after_turn_unselected\0\u{3}after_turn_hint\0\u{1}date\0\u{1}time\0\u{1}zone\0\u{1}workdays\0\u{1}weekdays\0\u{1}interval\0\u{1}unit\0\u{1}end\0\u{1}count\0\u{3}until_date\0\u{3}until_ms\0\u{3}show_interval_hint\0\u{3}interval_hint\0\u{3}timing_error\0\u{3}timing_done_enabled\0\u{3}timing_applied\0\u{3}show_jitter\0\u{3}jitter_options\0\u{3}jitter_label\0\u{3}jitter_hint\0\u{3}at_ms\0\u{3}timing_revision\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{3}after_turn_unselected\0\u{3}after_turn_hint\0\u{1}date\0\u{1}time\0\u{1}zone\0\u{1}workdays\0\u{1}weekdays\0\u{1}interval\0\u{1}unit\0\u{1}end\0\u{1}count\0\u{3}until_date\0\u{3}until_ms\0\u{3}show_interval_hint\0\u{3}interval_hint\0\u{3}timing_error\0\u{3}timing_done_enabled\0\u{4}\u{2}show_jitter\0\u{3}jitter_options\0\u{3}jitter_label\0\u{3}jitter_hint\0\u{3}at_ms\0\u{3}timing_revision\0\u{3}show_timezone\0\u{1}dirty\0\u{3}show_mutation\0\u{3}done_label\0\u{3}applied_seq\0\u{b}timing_applied\0\u{c}\u{13}\u{1}")
 
   fileprivate class _StorageClass {
     var _kind: PBScheduleTimingKind = .unspecified
@@ -5736,13 +5778,17 @@ extension PBScheduleTimingDraftView: SwiftProtobuf.Message, SwiftProtobuf._Messa
     var _intervalHint: PBCoreText? = nil
     var _timingError: PBCoreText? = nil
     var _timingDoneEnabled: Bool = false
-    var _timingApplied: Bool = false
     var _showJitter: Bool = false
     var _jitterOptions: [PBScheduleJitterOptionView] = []
     var _jitterLabel: PBCoreText? = nil
     var _jitterHint: PBCoreText? = nil
     var _atMs: Int64 = 0
     var _timingRevision: UInt64 = 0
+    var _showTimezone: Bool = false
+    var _dirty: Bool = false
+    var _showMutation: Bool = false
+    var _doneLabel: PBCoreText? = nil
+    var _appliedSeq: UInt64 = 0
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -5771,13 +5817,17 @@ extension PBScheduleTimingDraftView: SwiftProtobuf.Message, SwiftProtobuf._Messa
       _intervalHint = source._intervalHint
       _timingError = source._timingError
       _timingDoneEnabled = source._timingDoneEnabled
-      _timingApplied = source._timingApplied
       _showJitter = source._showJitter
       _jitterOptions = source._jitterOptions
       _jitterLabel = source._jitterLabel
       _jitterHint = source._jitterHint
       _atMs = source._atMs
       _timingRevision = source._timingRevision
+      _showTimezone = source._showTimezone
+      _dirty = source._dirty
+      _showMutation = source._showMutation
+      _doneLabel = source._doneLabel
+      _appliedSeq = source._appliedSeq
     }
   }
 
@@ -5814,13 +5864,17 @@ extension PBScheduleTimingDraftView: SwiftProtobuf.Message, SwiftProtobuf._Messa
         case 16: try { try decoder.decodeSingularMessageField(value: &_storage._intervalHint) }()
         case 17: try { try decoder.decodeSingularMessageField(value: &_storage._timingError) }()
         case 18: try { try decoder.decodeSingularBoolField(value: &_storage._timingDoneEnabled) }()
-        case 19: try { try decoder.decodeSingularBoolField(value: &_storage._timingApplied) }()
         case 20: try { try decoder.decodeSingularBoolField(value: &_storage._showJitter) }()
         case 21: try { try decoder.decodeRepeatedMessageField(value: &_storage._jitterOptions) }()
         case 22: try { try decoder.decodeSingularMessageField(value: &_storage._jitterLabel) }()
         case 23: try { try decoder.decodeSingularMessageField(value: &_storage._jitterHint) }()
         case 24: try { try decoder.decodeSingularInt64Field(value: &_storage._atMs) }()
         case 25: try { try decoder.decodeSingularUInt64Field(value: &_storage._timingRevision) }()
+        case 26: try { try decoder.decodeSingularBoolField(value: &_storage._showTimezone) }()
+        case 27: try { try decoder.decodeSingularBoolField(value: &_storage._dirty) }()
+        case 28: try { try decoder.decodeSingularBoolField(value: &_storage._showMutation) }()
+        case 29: try { try decoder.decodeSingularMessageField(value: &_storage._doneLabel) }()
+        case 30: try { try decoder.decodeSingularUInt64Field(value: &_storage._appliedSeq) }()
         default: break
         }
       }
@@ -5887,9 +5941,6 @@ extension PBScheduleTimingDraftView: SwiftProtobuf.Message, SwiftProtobuf._Messa
       if _storage._timingDoneEnabled != false {
         try visitor.visitSingularBoolField(value: _storage._timingDoneEnabled, fieldNumber: 18)
       }
-      if _storage._timingApplied != false {
-        try visitor.visitSingularBoolField(value: _storage._timingApplied, fieldNumber: 19)
-      }
       if _storage._showJitter != false {
         try visitor.visitSingularBoolField(value: _storage._showJitter, fieldNumber: 20)
       }
@@ -5907,6 +5958,21 @@ extension PBScheduleTimingDraftView: SwiftProtobuf.Message, SwiftProtobuf._Messa
       }
       if _storage._timingRevision != 0 {
         try visitor.visitSingularUInt64Field(value: _storage._timingRevision, fieldNumber: 25)
+      }
+      if _storage._showTimezone != false {
+        try visitor.visitSingularBoolField(value: _storage._showTimezone, fieldNumber: 26)
+      }
+      if _storage._dirty != false {
+        try visitor.visitSingularBoolField(value: _storage._dirty, fieldNumber: 27)
+      }
+      if _storage._showMutation != false {
+        try visitor.visitSingularBoolField(value: _storage._showMutation, fieldNumber: 28)
+      }
+      try { if let v = _storage._doneLabel {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 29)
+      } }()
+      if _storage._appliedSeq != 0 {
+        try visitor.visitSingularUInt64Field(value: _storage._appliedSeq, fieldNumber: 30)
       }
     }
     try unknownFields.traverse(visitor: &visitor)
@@ -5935,13 +6001,17 @@ extension PBScheduleTimingDraftView: SwiftProtobuf.Message, SwiftProtobuf._Messa
         if _storage._intervalHint != rhs_storage._intervalHint {return false}
         if _storage._timingError != rhs_storage._timingError {return false}
         if _storage._timingDoneEnabled != rhs_storage._timingDoneEnabled {return false}
-        if _storage._timingApplied != rhs_storage._timingApplied {return false}
         if _storage._showJitter != rhs_storage._showJitter {return false}
         if _storage._jitterOptions != rhs_storage._jitterOptions {return false}
         if _storage._jitterLabel != rhs_storage._jitterLabel {return false}
         if _storage._jitterHint != rhs_storage._jitterHint {return false}
         if _storage._atMs != rhs_storage._atMs {return false}
         if _storage._timingRevision != rhs_storage._timingRevision {return false}
+        if _storage._showTimezone != rhs_storage._showTimezone {return false}
+        if _storage._dirty != rhs_storage._dirty {return false}
+        if _storage._showMutation != rhs_storage._showMutation {return false}
+        if _storage._doneLabel != rhs_storage._doneLabel {return false}
+        if _storage._appliedSeq != rhs_storage._appliedSeq {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -6166,10 +6236,9 @@ extension PBScheduleModeOptionView: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
 extension PBScheduleModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScheduleModelPanelView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}models_loading\0\u{3}models_error\0\u{3}default_model_label\0\u{3}default_model_checked\0\u{1}models\0\u{3}effort_choices\0\u{3}selected_effort\0\u{3}panel_enabled\0\u{3}has_more_models\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{4}\u{2}models_error\0\u{3}default_model_label\0\u{3}default_model_checked\0\u{1}models\0\u{3}effort_choices\0\u{3}selected_effort\0\u{3}panel_enabled\0\u{3}has_more_models\0\u{3}panel_state\0\u{3}loading_text\0\u{3}effort_note\0\u{b}models_loading\0\u{c}\u{1}\u{1}")
 
   fileprivate class _StorageClass {
-    var _modelsLoading: Bool = false
     var _modelsError: PBCoreText? = nil
     var _defaultModelLabel: PBCoreText? = nil
     var _defaultModelChecked: Bool = false
@@ -6178,6 +6247,9 @@ extension PBScheduleModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._Messag
     var _selectedEffort: String = String()
     var _panelEnabled: Bool = false
     var _hasMoreModels_p: Bool = false
+    var _panelState: PBCoreNewSessionModelPanelState = .unspecified
+    var _loadingText: PBCoreText? = nil
+    var _effortNote: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -6188,7 +6260,6 @@ extension PBScheduleModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._Messag
     private init() {}
 
     init(copying source: _StorageClass) {
-      _modelsLoading = source._modelsLoading
       _modelsError = source._modelsError
       _defaultModelLabel = source._defaultModelLabel
       _defaultModelChecked = source._defaultModelChecked
@@ -6197,6 +6268,9 @@ extension PBScheduleModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._Messag
       _selectedEffort = source._selectedEffort
       _panelEnabled = source._panelEnabled
       _hasMoreModels_p = source._hasMoreModels_p
+      _panelState = source._panelState
+      _loadingText = source._loadingText
+      _effortNote = source._effortNote
     }
   }
 
@@ -6215,7 +6289,6 @@ extension PBScheduleModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._Messag
         // allocates stack space for every case branch when no optimizations are
         // enabled. https://github.com/apple/swift-protobuf/issues/1034
         switch fieldNumber {
-        case 1: try { try decoder.decodeSingularBoolField(value: &_storage._modelsLoading) }()
         case 2: try { try decoder.decodeSingularMessageField(value: &_storage._modelsError) }()
         case 3: try { try decoder.decodeSingularMessageField(value: &_storage._defaultModelLabel) }()
         case 4: try { try decoder.decodeSingularBoolField(value: &_storage._defaultModelChecked) }()
@@ -6224,6 +6297,9 @@ extension PBScheduleModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._Messag
         case 7: try { try decoder.decodeSingularStringField(value: &_storage._selectedEffort) }()
         case 8: try { try decoder.decodeSingularBoolField(value: &_storage._panelEnabled) }()
         case 9: try { try decoder.decodeSingularBoolField(value: &_storage._hasMoreModels_p) }()
+        case 10: try { try decoder.decodeSingularEnumField(value: &_storage._panelState) }()
+        case 11: try { try decoder.decodeSingularMessageField(value: &_storage._loadingText) }()
+        case 12: try { try decoder.decodeSingularMessageField(value: &_storage._effortNote) }()
         default: break
         }
       }
@@ -6236,9 +6312,6 @@ extension PBScheduleModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._Messag
       // allocates stack space for every if/case branch local when no optimizations
       // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
       // https://github.com/apple/swift-protobuf/issues/1182
-      if _storage._modelsLoading != false {
-        try visitor.visitSingularBoolField(value: _storage._modelsLoading, fieldNumber: 1)
-      }
       try { if let v = _storage._modelsError {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
       } }()
@@ -6263,6 +6336,15 @@ extension PBScheduleModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._Messag
       if _storage._hasMoreModels_p != false {
         try visitor.visitSingularBoolField(value: _storage._hasMoreModels_p, fieldNumber: 9)
       }
+      if _storage._panelState != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._panelState, fieldNumber: 10)
+      }
+      try { if let v = _storage._loadingText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
+      } }()
+      try { if let v = _storage._effortNote {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -6272,7 +6354,6 @@ extension PBScheduleModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._Messag
       let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
         let _storage = _args.0
         let rhs_storage = _args.1
-        if _storage._modelsLoading != rhs_storage._modelsLoading {return false}
         if _storage._modelsError != rhs_storage._modelsError {return false}
         if _storage._defaultModelLabel != rhs_storage._defaultModelLabel {return false}
         if _storage._defaultModelChecked != rhs_storage._defaultModelChecked {return false}
@@ -6281,6 +6362,9 @@ extension PBScheduleModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._Messag
         if _storage._selectedEffort != rhs_storage._selectedEffort {return false}
         if _storage._panelEnabled != rhs_storage._panelEnabled {return false}
         if _storage._hasMoreModels_p != rhs_storage._hasMoreModels_p {return false}
+        if _storage._panelState != rhs_storage._panelState {return false}
+        if _storage._loadingText != rhs_storage._loadingText {return false}
+        if _storage._effortNote != rhs_storage._effortNote {return false}
         return true
       }
       if !storagesAreEqual {return false}

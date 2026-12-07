@@ -67,6 +67,7 @@ struct ScheduleZonesTests {
             $0.date = "2026-03-08"
             $0.time = "02:30"
             $0.zone = "America/New_York"
+            $0.showTimezone = true
         }
         var gapAct = PBScheduleFormUpdateTimingAction()
         ScheduleZones.fillApply(draft: gapDraft, untilDirty: false, displayedUntilDate: "", action: &gapAct)
@@ -81,6 +82,7 @@ struct ScheduleZonesTests {
             $0.time = "01:30"
             $0.zone = "America/New_York"
             $0.timingRevision = 4
+            $0.showTimezone = true
         }
         var foldAct = PBScheduleFormUpdateTimingAction()
         ScheduleZones.fillApply(draft: foldDraft, untilDirty: false, displayedUntilDate: "", action: &foldAct)
@@ -97,6 +99,7 @@ struct ScheduleZonesTests {
             $0.atMs = summerAtMs
             $0.zone = "America/Los_Angeles"
             $0.timingRevision = 12
+            $0.showTimezone = true
         }
         let shownOnce = ScheduleZones.displayedOnceDateTime(draft: crossDstDraft, atDirty: false)
         #expect(shownOnce.date == "2027-07-01" && shownOnce.time == "09:00")

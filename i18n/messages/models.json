@@ -32,26 +32,6 @@
     }
   },
   {
-    "key": "models.android_reading_machine",
-    "zh-CN": "读取 {name} 的设置…",
-    "en": "Reading settings from {name}…",
-    "notes": " Android 批次 A，保留当前中文原句。短标签保持紧凑，说明可换行；变量为当前界面的名称、数量或原始诊断，不翻译用户/CLI 原文。",
-    "params": {
-      "name": {
-        "type": "string",
-        "example": "Example"
-      }
-    },
-    "platforms": [
-      "android",
-      "web"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "models.back",
     "zh-CN": "返回模型",
     "en": "Back to models",

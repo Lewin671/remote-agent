@@ -1558,9 +1558,9 @@ func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.ScheduleEve
 
 	case *corev1.ScheduleEvent_ScheduleFormUpdateTiming:
 		if k.ScheduleFormUpdateTiming != nil {
-			c.handleScheduleFormUpdateTiming(ctx, k.ScheduleFormUpdateTiming)
+			c.handleScheduleFormUpdateTiming(ctx, k.ScheduleFormUpdateTiming, &effects)
 		}
-		return nil, true
+		return effects, true
 
 	case *corev1.ScheduleEvent_ScheduleFormSubmit:
 		if k.ScheduleFormSubmit != nil {
@@ -1844,6 +1844,7 @@ func (c *Core) openEditFormForTask(ctx *sync.StepContext, mode corev1.ScheduleFo
 		NotifyOnFinish: task.Spec.NotifyOnFinish(),
 		Trigger:        task.Spec.Trigger,
 		Timing:         td,
+		TimingBaseline: td.Clone(),
 		TimingRevision: 1,
 		BaseTask:       schedule.CloneTask(task),
 	}
@@ -1913,13 +1914,14 @@ func (c *Core) handleScheduleFormOpen(ctx *sync.StepContext, act *corev1.Schedul
 		nowMs := c.m.sync.NowMs()
 		td, tr := defaultTimingAndTrigger(nowMs, localZone, bounds)
 		form := &screens.ScheduleFormState{
-			FormKey:     formKey,
-			Mode:        corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_CREATE_NEW,
-			Open:        true,
-			MachineID:   act.MachineId,
-			ProjectKey:  projKey,
+			FormKey:        formKey,
+			Mode:           corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_CREATE_NEW,
+			Open:           true,
+			MachineID:      act.MachineId,
+			ProjectKey:     projKey,
 			Trigger:        tr,
 			Timing:         td,
+			TimingBaseline: td.Clone(),
 			TimingRevision: 1,
 			CreationKey:    formKey,
 		}
@@ -1964,13 +1966,14 @@ func (c *Core) handleScheduleFormOpen(ctx *sync.StepContext, act *corev1.Schedul
 		nowMs := c.m.sync.NowMs()
 		td, tr := defaultTimingAndTrigger(nowMs, localZone, bounds)
 		form := &screens.ScheduleFormState{
-			FormKey:     formKey,
-			Mode:        corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_CREATE_FOR_SESSION,
-			Open:        true,
-			MachineID:   mid,
-			SessionID:   act.SessionId,
+			FormKey:        formKey,
+			Mode:           corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_CREATE_FOR_SESSION,
+			Open:           true,
+			MachineID:      mid,
+			SessionID:      act.SessionId,
 			Trigger:        tr,
 			Timing:         td,
+			TimingBaseline: td.Clone(),
 			TimingRevision: 1,
 			CreationKey:    formKey,
 		}
@@ -2139,7 +2142,7 @@ func (c *Core) handleScheduleFormSelectModel(act *corev1.ScheduleFormSelectModel
 	c.m.markScheduleDirty(corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_FORM)
 }
 
-func (c *Core) handleScheduleFormUpdateTiming(ctx *sync.StepContext, act *corev1.ScheduleFormUpdateTimingAction) {
+func (c *Core) handleScheduleFormUpdateTiming(ctx *sync.StepContext, act *corev1.ScheduleFormUpdateTimingAction, effects *[]*corev1.Effect) {
 	st := c.m.state
 	ss := ensureSchedState(st)
 	form := c.resolveFormByKey(act.FormKey)
@@ -2156,15 +2159,17 @@ func (c *Core) handleScheduleFormUpdateTiming(ctx *sync.StepContext, act *corev1
 			form.Timing = schedule.TimingDraftFromTrigger(form.Trigger, nowMs, ss.LocalTimezone, bounds)
 		} else {
 			form.Timing = schedule.NewTimingDraft(nowMs, ss.LocalTimezone, bounds)
-			form.TimingApplied = false
 		}
+		form.TimingBaseline = form.Timing.Clone()
 		form.TimingRevision++
 		form.TimingError = nil
 		c.m.markScheduleDirty(corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_FORM)
 		return
 	}
+	if !scheduleFormEditable(ss, form) {
+		return
+	}
 	if act.Apply && act.ExpectedRevision != nil && *act.ExpectedRevision != form.TimingRevision {
-		form.TimingApplied = false
 		c.m.markScheduleDirty(corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_FORM)
 		return
 	}
@@ -2273,12 +2278,27 @@ func (c *Core) handleScheduleFormUpdateTiming(ctx *sync.StepContext, act *corev1
 		form.TimingRevision++
 		if !act.Apply {
 			form.TimingError = nil
-			form.TimingApplied = false
 		}
 	}
 	form.Timing = d
 
 	if act.Apply {
+		if d.AfterTurnUnselected {
+			form.TimingError = nil
+			form.TimingRevision++
+			if form.Mode == corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_EDIT_TIMING {
+				effMachineID := form.MachineID
+				if effMachineID == "" {
+					effMachineID = form.Config.MachineID
+				}
+				c.handleScheduleFormClose(&corev1.ScheduleFormBoolAction{FormKey: form.FormKey, Value: true})
+				*effects = append(*effects, navEffect(corev1.ScheduleNavigateRoute_SCHEDULE_NAVIGATE_ROUTE_CLOSE_FORM, effMachineID, form.TaskID, "", "", 0, form.FormKey))
+				return
+			}
+			form.TimingAppliedSeq++
+			c.m.markScheduleDirty(corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_FORM)
+			return
+		}
 		tr, errTxt := d.BuildTrigger(schedule.TimingBuildInput{
 			NowMs:       nowMs,
 			AtMs:        act.AtMs,
@@ -2289,13 +2309,17 @@ func (c *Core) handleScheduleFormUpdateTiming(ctx *sync.StepContext, act *corev1
 		})
 		if errTxt != nil {
 			form.TimingError = errTxt
-			form.TimingApplied = false
 		} else {
 			form.Trigger = tr
 			form.TimingError = nil
-			form.TimingApplied = true
 			form.Dirty = true
 			form.TimingRevision++
+			form.TimingBaseline = form.Timing.Clone()
+			if form.Mode == corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_EDIT_TIMING {
+				c.handleScheduleFormSubmit(ctx, &corev1.ScheduleFormBoolAction{FormKey: form.FormKey, Value: false}, effects)
+				return
+			}
+			form.TimingAppliedSeq++
 		}
 	}
 	c.m.markScheduleDirty(corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_FORM)
@@ -2449,6 +2473,11 @@ func (c *Core) handleScheduleFormSubmit(ctx *sync.StepContext, act *corev1.Sched
 		spec.Trigger = form.Trigger
 	case corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_EDIT_MESSAGE:
 		if !schedule.MessageValid(form.Message) {
+			return
+		}
+		if form.Message == base.Spec.Message {
+			c.handleScheduleFormClose(&corev1.ScheduleFormBoolAction{FormKey: form.FormKey, Value: true})
+			*effects = append(*effects, navEffect(corev1.ScheduleNavigateRoute_SCHEDULE_NAVIGATE_ROUTE_CLOSE_FORM, effMachineID, form.TaskID, "", "", 0, form.FormKey))
 			return
 		}
 		spec.Message = form.Message

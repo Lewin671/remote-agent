@@ -52,7 +52,7 @@ export function ScheduleMessageEditor({ vm, onSetMessage, onClose, onSave }: {
     <header className="schedule-editor-nav">
       <button disabled={busy} onClick={cancel}>{l10n.t("common.cancel")}</button>
       <b>{l10n.t("schedule.what_should_the_agent_do")}</b>
-      <button disabled={busy || !vm.editable || !vm.canSubmit} onClick={() => vm.hasUnsavedChanges ? onSave() : onClose()}>{renderText(vm.submitLabel) || l10n.t("common.save")}</button>
+      <button disabled={!vm.canSubmit} onClick={onSave}>{renderText(vm.submitLabel) || l10n.t("common.save")}</button>
     </header>
     <textarea autoFocus aria-label={l10n.t("schedule.what_should_the_agent_do")} value={vm.message} onChange={e => onSetMessage(e.target.value)} />
     {vm.messageTooLong && <p className="hint red">{renderText(vm.messageError) || l10n.t("schedule.too_long_maximum_32_kb")}</p>}

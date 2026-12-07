@@ -581,6 +581,8 @@ it("formats a summer PDT one-shot task via draft.atMs and sends expectedRevision
     zone: "America/Los_Angeles",
     timingDoneEnabled: true,
     timingRevision: 7n,
+    showTimezone: true,
+    doneLabel: create(TextSchema, { key: "common.done" }),
   });
   await mount(
     <TimingSheetView

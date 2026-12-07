@@ -544,7 +544,6 @@ export interface MessageArgs {
   "markdown.ios_hidden_lines": { count: number };
   "markdown.line_count": { count: number };
   "models.all": { [name: string]: never };
-  "models.android_reading_machine": { name: string };
   "models.back": { [name: string]: never };
   "models.context_window": { [name: string]: never };
   "models.default": { [name: string]: never };
@@ -750,7 +749,6 @@ export interface MessageArgs {
   "schedule.after_a_run_count": { [name: string]: never };
   "schedule.after_current_turn": { count: number };
   "schedule.after_each_turn": { count: number };
-  "schedule.after_turn_ends": { [name: string]: never };
   "schedule.agent_disabled_list_note": { agent: string; machine: string };
   "schedule.agent_disabled_pre_run": { agent: string; machine: string };
   "schedule.android_agent_notification": { [name: string]: never };
@@ -2588,7 +2586,6 @@ export const defaultMessages = {
     "plural": "count"
   },
   "models.all": "全部模型",
-  "models.android_reading_machine": "读取 {name} 的设置…",
   "models.back": "返回模型",
   "models.context_window": "上下文窗口",
   "models.default": "默认",
@@ -2899,7 +2896,6 @@ export const defaultMessages = {
     },
     "plural": "count"
   },
-  "schedule.after_turn_ends": "轮结束后",
   "schedule.agent_disabled_list_note": "{machine} 已停用 {agent}，启用或改用其他 CLI 后可恢复",
   "schedule.agent_disabled_pre_run": "{machine} 已停用 {agent}，启用该 CLI 或编辑改用其他 CLI 后才能继续自动运行",
   "schedule.android_agent_notification": "agent 通知",

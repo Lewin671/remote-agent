@@ -207,6 +207,8 @@ class ScheduleComponentsTest {
                 .setEnd(ScheduleTimingEnd.SCHEDULE_TIMING_END_COUNT)
                 .setCount("8")
                 .setTimingDoneEnabled(true)
+                .setShowTimezone(true)
+                .setDoneLabel(coreMsgText("common.done"))
                 .setShowJitter(true)
                 .setJitterLabel(coreMsgText("schedule.jitter_label"))
                 .setJitterHint(coreMsgText("schedule.jitter_hint"))
@@ -221,7 +223,6 @@ class ScheduleComponentsTest {
                     draft = draft,
                     formKey = "f1",
                     enabled = true,
-                    submitOnApply = false,
                     onEvent = { block ->
                         val ev = ScheduleEvent.newBuilder().apply(block).build()
                         if (!ev.hasScheduleFormUpdateTiming()) return@ScheduleTimeSheet
@@ -244,6 +245,7 @@ class ScheduleComponentsTest {
                             val showJ = act.kind == ScheduleTimingKind.SCHEDULE_TIMING_KIND_DAILY || act.kind == ScheduleTimingKind.SCHEDULE_TIMING_KIND_WEEKLY
                             draft = draft.toBuilder()
                                 .setKind(act.kind)
+                                .setShowTimezone(act.kind != ScheduleTimingKind.SCHEDULE_TIMING_KIND_INTERVAL)
                                 .setShowJitter(showJ)
                                 .setShowIntervalHint(act.kind == ScheduleTimingKind.SCHEDULE_TIMING_KIND_INTERVAL)
                                 .setIntervalHint(coreMsgText("schedule.the_first_run_is_after_a_full_interval_to"))
@@ -275,6 +277,8 @@ class ScheduleComponentsTest {
                 .setTime("02:30")
                 .setZone("America/New_York")
                 .setTimingDoneEnabled(true)
+                .setShowTimezone(true)
+                .setDoneLabel(coreMsgText("common.done"))
                 .build(),
         )
         val updates = mutableListOf<ScheduleFormUpdateTimingAction>()
@@ -284,7 +288,6 @@ class ScheduleComponentsTest {
                     draft = draft,
                     formKey = "f-dst",
                     enabled = true,
-                    submitOnApply = false,
                     onEvent = { block ->
                         val ev = ScheduleEvent.newBuilder().apply(block).build()
                         if (!ev.hasScheduleFormUpdateTiming()) return@ScheduleTimeSheet
@@ -324,6 +327,8 @@ class ScheduleComponentsTest {
                 .setUntilDate("2027-10-30")
                 .setUntilMs(shanghaiCutoff)
                 .setTimingDoneEnabled(true)
+                .setShowTimezone(true)
+                .setDoneLabel(coreMsgText("common.done"))
                 .build()
         }
         ui.onNode(hasSetTextAction()).performTextReplacement("America/Los_Angeles")
@@ -346,6 +351,8 @@ class ScheduleComponentsTest {
                 .setZone("America/Los_Angeles")
                 .setTimingRevision(9L)
                 .setTimingDoneEnabled(true)
+                .setShowTimezone(true)
+                .setDoneLabel(coreMsgText("common.done"))
                 .build(),
         )
         val updates = mutableListOf<ScheduleFormUpdateTimingAction>()
@@ -355,7 +362,6 @@ class ScheduleComponentsTest {
                     draft = draft,
                     formKey = "f-atms",
                     enabled = true,
-                    submitOnApply = false,
                     onEvent = { block ->
                         val ev = ScheduleEvent.newBuilder().apply(block).build()
                         if (!ev.hasScheduleFormUpdateTiming()) return@ScheduleTimeSheet
@@ -387,6 +393,8 @@ class ScheduleComponentsTest {
                 .setUntilMs(laUntilMs)
                 .setTimingRevision(10L)
                 .setTimingDoneEnabled(true)
+                .setShowTimezone(true)
+                .setDoneLabel(coreMsgText("common.done"))
                 .build()
         }
         ui.onNodeWithText("2027-10-10", substring = true).assertExists()
@@ -409,6 +417,7 @@ class ScheduleComponentsTest {
                 .setMessage("原文")
                 .setEditable(true)
                 .setCanSubmit(true)
+                .setSubmitLabel(coreMsgText("common.save"))
                 .build(),
         )
         ui.setContent {
@@ -462,6 +471,7 @@ class ScheduleComponentsTest {
                         .setMessage("原文")
                         .setEditable(false)
                         .setCanSubmit(false)
+                        .setSubmitLabel(coreMsgText("common.save"))
                         .build(),
                     close = { closed = true },
                 )

@@ -437,13 +437,19 @@ message ScheduleTimingDraftView {
   Text interval_hint = 16;
   Text timing_error = 17;
   bool timing_done_enabled = 18;
-  bool timing_applied = 19;
+  reserved 19;
+  reserved "timing_applied";
   bool show_jitter = 20;
   repeated ScheduleJitterOptionView jitter_options = 21;
   Text jitter_label = 22;
   Text jitter_hint = 23;
   int64 at_ms = 24;
   uint64 timing_revision = 25;
+  bool show_timezone = 26;
+  bool dirty = 27;
+  bool show_mutation = 28;
+  Text done_label = 29;
+  uint64 applied_seq = 30;
 }
 
 message ScheduleProjectOptionView {
@@ -472,7 +478,8 @@ message ScheduleModeOptionView {
 }
 
 message ScheduleModelPanelView {
-  bool models_loading = 1;
+  reserved 1;
+  reserved "models_loading";
   Text models_error = 2;
   Text default_model_label = 3;
   bool default_model_checked = 4;
@@ -481,6 +488,9 @@ message ScheduleModelPanelView {
   string selected_effort = 7;
   bool panel_enabled = 8;
   bool has_more_models = 9;
+  NewSessionModelPanelState panel_state = 10;
+  Text loading_text = 11;
+  Text effort_note = 12;
 }
 
 message ScheduleFormNoticeView {

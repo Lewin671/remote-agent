@@ -3,32 +3,24 @@ import RAProto
 import SwiftUI
 
 struct ScheduleTimingSheet: View {
-    var submitOnApply: Bool = false
     let onClose: () -> Void
     @Environment(AccountContext.self) private var context
 
     var body: some View {
         let form = context.core.scheduleForm, formKey = form.formKey
+        let isEdit = form.timing.showMutation
         ScheduleTimingContent(
-            draft: form.timing, mutation: form.mutation, enabled: form.editable, submitOnApply: submitOnApply,
+            draft: form.timing, mutation: form.mutation, enabled: form.editable,
             onUpdate: { fill in context.dispatch { $0.schedules.scheduleFormUpdateTiming = .with { $0.formKey = formKey; fill(&$0) } } },
             onApply: { fill in
-                let action: PBScheduleFormUpdateTimingAction = .with { $0.formKey = formKey; fill(&$0); $0.apply = true }
-                let host = context.coreHost, screens = context.core
-                Task { @MainActor in
-                    await host.dispatch { @Sendable ev in ev.schedules.scheduleFormUpdateTiming = action }
-                    let updated = screens.scheduleForm.timing
-                    guard updated.timingApplied && !updated.hasTimingError else { return }
-                    if submitOnApply {
-                        await host.dispatch { @Sendable ev in ev.schedules.scheduleFormSubmit = .with { $0.formKey = formKey; $0.value = false } }
-                    } else { onClose() }
-                }
+                context.dispatch { $0.schedules.scheduleFormUpdateTiming = .with { $0.formKey = formKey; fill(&$0); $0.apply = true } }
             },
+            onApplied: onClose,
             onRetryMutation: { context.dispatch { $0.schedules.scheduleRetryMutation = .with { $0.formKey = formKey } } },
             onAbandonMutation: { context.dispatch { $0.schedules.scheduleAbandonMutation = .with { $0.formKey = formKey } } },
             onCancel: {
                 context.dispatch {
-                    if submitOnApply { $0.schedules.scheduleFormClose = .with { $0.formKey = formKey; $0.value = true } }
+                    if isEdit { $0.schedules.scheduleFormClose = .with { $0.formKey = formKey; $0.value = true } }
                     else { $0.schedules.scheduleFormUpdateTiming = .with { $0.formKey = formKey; $0.resetDraft = true } }
                 }
                 onClose()
@@ -41,9 +33,9 @@ struct ScheduleTimingContent: View {
     let draft: PBScheduleTimingDraftView
     var mutation: PBScheduleMutationView = PBScheduleMutationView()
     var enabled: Bool = true
-    var submitOnApply: Bool = false
     let onUpdate: ((inout PBScheduleFormUpdateTimingAction) -> Void) -> Void
     let onApply: ((inout PBScheduleFormUpdateTimingAction) -> Void) -> Void
+    var onApplied: () -> Void = {}
     var onRetryMutation: () -> Void = {}
     var onAbandonMutation: () -> Void = {}
     let onCancel: () -> Void
@@ -54,6 +46,7 @@ struct ScheduleTimingContent: View {
     @State private var pickingZone = false
     @State private var atDirty = false
     @State private var untilDirty = false
+    @State private var initialAppliedSeq: UInt64?
 
     private static let kinds: [PBScheduleTimingKind] = [.once, .daily, .weekly, .interval]
     private static let units: [PBScheduleIntervalUnit] = [.minutes, .hours, .days, .seconds]
@@ -68,7 +61,7 @@ struct ScheduleTimingContent: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    if submitOnApply { ScheduleMutationBanner(mutation: mutation, onRetry: onRetryMutation, onAbandon: onAbandonMutation) }
+                    if draft.showMutation { ScheduleMutationBanner(mutation: mutation, onRetry: onRetryMutation, onAbandon: onAbandonMutation) }
                     if draft.hasTimingError { Banner(draft.timingError.rendered(), tone: .error) }
                     SegPick(
                         [L10n.scheduleOnceSchedules(), L10n.scheduleDaily(), L10n.scheduleWeeklyOn(), L10n.scheduleEvery()],
@@ -131,7 +124,7 @@ struct ScheduleTimingContent: View {
                             if draft.showIntervalHint && draft.hasIntervalHint { Hint(draft.intervalHint.rendered()) }
                         }
                         if draft.kind != .once { endSection(enabled: sheetEnabled) }
-                        if draft.kind != .interval {
+                        if draft.showTimezone {
                             GroupCard { GRow(L10n.scheduleTimeZone(), value: zoneLabel(draft.zone), chevron: sheetEnabled) { if sheetEnabled { pickingZone = true } } }
                         }
                     }
@@ -142,7 +135,7 @@ struct ScheduleTimingContent: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { Button(L10n.commonCancel()) { if !busy { onCancel() } }.disabled(busy) }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(submitOnApply && busy ? L10n.commonIosSaving() : L10n.commonDone()) {
+                    Button(draft.doneLabel.rendered()) {
                         let iv = intervalInput, ct = countInput, kind = draft.kind, end = draft.end
                         let onceDirty = atDirty, once = displayedOnce
                         let dirty = untilDirty, shownUntil = displayedUntilDate, snap = draft
@@ -159,10 +152,20 @@ struct ScheduleTimingContent: View {
                             if kind == .interval { $0.interval = iv }
                             if kind != .once && end == .count { $0.count = ct }
                         }
-                    }.fontWeight(.semibold).disabled(!(sheetEnabled && draft.timingDoneEnabled))
+                    }.fontWeight(.semibold).disabled(!draft.timingDoneEnabled)
                 }
             }
             .kitSheet(isPresented: $pickingZone, size: .large) { zonePickerSheet }
+            .onChange(of: draft.appliedSeq, initial: true) { _, seq in
+                if let start = initialAppliedSeq {
+                    if seq > start {
+                        initialAppliedSeq = seq
+                        onApplied()
+                    }
+                } else {
+                    initialAppliedSeq = seq
+                }
+            }
             .onChange(of: draft.atMs) { _, val in if val > 0 { atDirty = false } }
             .onChange(of: draft.interval, initial: true) { _, val in if intervalInput != val { intervalInput = val } }
             .onChange(of: draft.count, initial: true) { _, val in if countInput != val { countInput = val } }

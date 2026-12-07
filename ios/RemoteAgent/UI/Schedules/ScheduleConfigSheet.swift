@@ -98,16 +98,17 @@ struct ScheduleConfigSheet: View {
     @ViewBuilder private func modelSection(enabled: Bool) -> some View {
         let panel = vm.modelPanel, panelEnabled = enabled && panel.panelEnabled
         GroupLabel(L10n.modelsTitle())
-        if panel.hasModelsError && panel.models.isEmpty {
+        switch panel.panelState {
+        case .error:
             Banner(panel.modelsError.rendered(), tone: .warn, action: L10n.commonRetry()) {
                 context.dispatch { $0.schedules.scheduleFormRetryModels = .with { $0.formKey = formKey } }
             }
-        } else if panel.modelsLoading && panel.models.isEmpty {
-            LoadingRow(L10n.modelsReadingMachine(name: vm.machineName))
-        } else {
-            if let active = panel.models.first(where: \.checked), active.hasFixedEffortNote {
-                Hint(active.fixedEffortNote.rendered())
-            } else if panel.effortChoices.count > 1 {
+        case .loading:
+            LoadingRow(panel.loadingText.rendered())
+        case .ready, .unspecified, .UNRECOGNIZED:
+            if panel.hasEffortNote {
+                Hint(panel.effortNote.rendered())
+            } else if !panel.effortChoices.isEmpty {
                 ChoiceGrid(panel.effortChoices, selected: panel.selectedEffort, enabled: panelEnabled) { selectModel(effort: $0) }
             }
             let shown = showAllModels ? panel.models : panel.models.filter { !$0.hiddenWhenFolded }
@@ -118,6 +119,11 @@ struct ScheduleConfigSheet: View {
                     ListItem(m.displayName.isEmpty ? m.slug : m.displayName, checked: m.checked, enabled: panelEnabled) { selectModel(model: m.slug) }
                 }
                 if !showAllModels && panel.hasMoreModels_p { GRow(L10n.modelsAll(), chevron: true) { showAllModels = true } }
+            }
+            if panel.hasModelsError {
+                Banner(panel.modelsError.rendered(), tone: .warn, action: L10n.commonRetry()) {
+                    context.dispatch { $0.schedules.scheduleFormRetryModels = .with { $0.formKey = formKey } }
+                }
             }
         }
     }

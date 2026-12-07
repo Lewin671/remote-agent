@@ -1076,11 +1076,12 @@ func TestScheduleFormTimingRevisionRejectsStaleApplyAndPreservesCrossDSTOnce(t *
 		t.Fatalf("non-UTC opened once draft must defer civil formatting to shell, got Date=%q Time=%q", fvm.Timing.Date, fvm.Timing.Time)
 	}
 
-	// Opening and immediately applying preserves original summerAt without shifting by 1 hour.
+	// Opening and immediately applying preserves original summerAt without shifting by 1 hour
+	// and directly submits the update RPC in EDIT_TIMING mode.
 	rev1 := fvm.Timing.TimingRevision
 	zvTrue := true
 	atMsVal := summerAtMs
-	c.Dispatch(&corev1.Event{
+	sameBatch := c.Dispatch(&corev1.Event{
 		NowMs: winterNowMs + 10,
 		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormUpdateTiming{
 			ScheduleFormUpdateTiming: &corev1.ScheduleFormUpdateTimingAction{
@@ -1093,17 +1094,36 @@ func TestScheduleFormTimingRevisionRejectsStaleApplyAndPreservesCrossDSTOnce(t *
 		}}},
 	})
 	afterSame := viewFormVM(t, c, fvm.FormKey)
-	if !afterSame.Timing.TimingApplied || afterSame.Timing.TimingError != nil {
-		t.Fatalf("untouched apply failed: applied=%v err=%+v", afterSame.Timing.TimingApplied, afterSame.Timing.TimingError)
+	if afterSame.Timing.TimingError != nil {
+		t.Fatalf("untouched apply failed: err=%+v", afterSame.Timing.TimingError)
 	}
 	form := c.m.state.Schedules.Forms[fvm.FormKey]
 	if form.Trigger.At != summerAt {
 		t.Fatalf("untouched apply shifted trigger.At = %q, want %q", form.Trigger.At, summerAt)
 	}
+	sameDCs := findScheduleDispatches(sameBatch, "update")
+	if len(sameDCs) != 1 {
+		t.Fatalf("expected EDIT_TIMING apply to dispatch 1 update RPC, got %d", len(sameDCs))
+	}
+	// Settle the first update RPC cleanly, then re-open EDIT_TIMING to test the stale-revision race.
+	settleScheduleCommand(t, c, sameDCs[0], winterNowMs+15, []byte(`{"id":"t-once","revision":2,"status":"active","source":"client","created_at":"2026-12-06T08:00:00Z","updated_at":"2026-12-06T08:00:00Z","spec":{"title":"Summer Once","message":"msg","trigger":{"type":"at","at":"`+summerAt+`"},"target":{"type":"new_session","cwd":"/Users/me/app","agent":"codex","mode":"ask"}}}`), "", "")
+	c.Dispatch(&corev1.Event{
+		NowMs: winterNowMs + 18,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormOpen{
+			ScheduleFormOpen: &corev1.ScheduleFormOpenAction{
+				Mode:          corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_EDIT_TIMING,
+				MachineId:     "m-1",
+				TaskId:        "t-once",
+				LocalTimezone: "America/Los_Angeles",
+			},
+		}}},
+	})
+	form = c.m.state.Schedules.Forms[fvm.FormKey]
+	reopenedVM := viewFormVM(t, c, fvm.FormKey)
 
 	// Simulate race: user changes time to 10:00 (advancing timing_revision), then a stale apply
-	// carrying the previous revision and old AtMs arrives -> must be rejected and re-rendered.
-	staleRev := afterSame.Timing.TimingRevision
+	// carrying the previous revision and old AtMs arrives -> must be rejected and re-rendered without dispatching.
+	staleRev := reopenedVM.Timing.TimingRevision
 	newDate, newTime := "2027-07-01", "10:00"
 	c.Dispatch(&corev1.Event{
 		NowMs: winterNowMs + 20,
@@ -1132,8 +1152,8 @@ func TestScheduleFormTimingRevisionRejectsStaleApplyAndPreservesCrossDSTOnce(t *
 		}}},
 	})
 	afterStale := viewFormVM(t, c, fvm.FormKey)
-	if afterStale.Timing.TimingApplied {
-		t.Fatalf("expected stale apply (expected_revision=%d != %d) to be rejected", staleRev, editedVM.Timing.TimingRevision)
+	if len(findScheduleDispatches(staleBatch, "update")) != 0 || afterStale.Mutation.Busy {
+		t.Fatalf("expected stale apply (expected_revision=%d != %d) to be rejected without dispatch", staleRev, editedVM.Timing.TimingRevision)
 	}
 	renderedForm := false
 	for _, eff := range staleBatch.GetEffects() {
@@ -1149,10 +1169,10 @@ func TestScheduleFormTimingRevisionRejectsStaleApplyAndPreservesCrossDSTOnce(t *
 		t.Fatalf("expected stale apply rejection to trigger SCHEDULE_FORM re-render")
 	}
 
-	// Applying with the current revision and new AtMs (17:00Z = 10:00 PDT) succeeds.
+	// Applying with the current revision and new AtMs (17:00Z = 10:00 PDT) succeeds and dispatches update.
 	freshRev := afterStale.Timing.TimingRevision
 	newAtMs := summerAtMs + 3600_000
-	c.Dispatch(&corev1.Event{
+	freshBatch := c.Dispatch(&corev1.Event{
 		NowMs: winterNowMs + 40,
 		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormUpdateTiming{
 			ScheduleFormUpdateTiming: &corev1.ScheduleFormUpdateTimingAction{
@@ -1165,8 +1185,8 @@ func TestScheduleFormTimingRevisionRejectsStaleApplyAndPreservesCrossDSTOnce(t *
 		}}},
 	})
 	afterFresh := viewFormVM(t, c, fvm.FormKey)
-	if !afterFresh.Timing.TimingApplied || form.Trigger.At != "2027-07-01T17:00:00Z" {
-		t.Fatalf("fresh apply = (applied=%v, At=%q), want (true, 2027-07-01T17:00:00Z)", afterFresh.Timing.TimingApplied, form.Trigger.At)
+	if afterFresh.Timing.TimingError != nil || form.Trigger.At != "2027-07-01T17:00:00Z" || len(findScheduleDispatches(freshBatch, "update")) != 1 {
+		t.Fatalf("fresh apply = (err=%v, At=%q, dispatches=%d), want (nil, 2027-07-01T17:00:00Z, 1)", afterFresh.Timing.TimingError, form.Trigger.At, len(findScheduleDispatches(freshBatch, "update")))
 	}
 }
 
@@ -1563,15 +1583,15 @@ func TestScheduleFullAccessConfirmFrozenBannerAndRenameForm(t *testing.T) {
 
 func TestScheduleDetailAttentionPreRunDisabledCLI(t *testing.T) {
 	cases := []struct {
-		name               string
-		disabledAgents     []v1.Agent
-		status             string
-		reason             string
-		wantShow           bool
-		wantPrimaryAction  bool
-		wantEnableCli      bool
-		wantDisabledAgent  v1.Agent
-		wantMessageKey     string
+		name              string
+		disabledAgents    []v1.Agent
+		status            string
+		reason            string
+		wantShow          bool
+		wantPrimaryAction bool
+		wantEnableCli     bool
+		wantDisabledAgent v1.Agent
+		wantMessageKey    string
 	}{
 		{
 			name:              "active task with disabled CLI shows pre-run warning without recovery button",
@@ -1713,6 +1733,326 @@ func TestScheduleFormSelectModelFieldIsolation(t *testing.T) {
 	vm = selectModel(1791633600110, &corev1.ScheduleFormSelectModelAction{Model: proto.String("")})
 	if vm.GetModel() != "" || formState().Config.Effort != "" || vm.GetEffort() != "medium" || vm.GetApprovalMode() != auto {
 		t.Fatalf("after switching back to default model: model=%q cfgEffort=%q viewEffort=%q mode=%v", vm.GetModel(), formState().Config.Effort, vm.GetEffort(), vm.GetApprovalMode())
+	}
+}
+
+func TestScheduleFormTimingZoneDirtyHandshakeAndModelPanel(t *testing.T) {
+	c, listBatch := bootConnectedScheduleHost(t, true, 1, v1.ApprovalMode_APPROVAL_MODE_ASK)
+	defer c.Close()
+
+	dcs := findScheduleDispatches(listBatch, "list")
+	if len(dcs) != 1 {
+		t.Fatalf("expected 1 list dispatch, got %d", len(dcs))
+	}
+	payload := []byte(`{"tasks":[
+		{"id":"t-after","revision":2,"status":"active","source":"client",
+		 "spec":{"title":"After turn","message":"orig msg","trigger":{"type":"after_turn","delay_seconds":30,"repeat":true},"target":{"type":"resume_session","session":"s-resume"}}},
+		{"id":"t-daily","revision":3,"status":"active","source":"client",
+		 "spec":{"title":"Daily","message":"daily msg","trigger":{"type":"calendar","time":"08:00","timezone":"UTC"},"target":{"type":"new_session","cwd":"/Users/me/app","agent":"codex","mode":"ask"}}}
+	]}`)
+	settleScheduleCommand(t, c, dcs[0], 1791633600050, payload, "", "")
+
+	// 1. INTERVAL+DATE must show timezone and validate it; INTERVAL+NEVER hides timezone and ignores invalid zone.
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600060,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormOpen{
+			ScheduleFormOpen: &corev1.ScheduleFormOpenAction{
+				Mode:          corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_CREATE_NEW,
+				MachineId:     "m-1",
+				LocalTimezone: "UTC",
+			},
+		}}},
+	})
+	fk := viewFormVM(t, c, "").FormKey
+	fvm := viewFormVM(t, c, fk)
+	if !fvm.Timing.ShowTimezone || fvm.Timing.Dirty || fvm.Timing.ShowMutation || fvm.Timing.DoneLabel.GetKey() != text.KeyCommonDone {
+		t.Fatalf("initial create timing = (showTZ=%v, dirty=%v, showMut=%v, done=%q)",
+			fvm.Timing.ShowTimezone, fvm.Timing.Dirty, fvm.Timing.ShowMutation, fvm.Timing.DoneLabel.GetKey())
+	}
+
+	// Switch to INTERVAL+NEVER: ShowTimezone=false, Dirty=true; bad zone does not block apply.
+	kindInterval := corev1.ScheduleTimingKind_SCHEDULE_TIMING_KIND_INTERVAL
+	badZone := "NotAZone"
+	zvFalse := false
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600070,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormUpdateTiming{
+			ScheduleFormUpdateTiming: &corev1.ScheduleFormUpdateTimingAction{
+				FormKey: fk,
+				Kind:    &kindInterval,
+				Zone:    &badZone,
+			},
+		}}},
+	})
+	ivVM := viewFormVM(t, c, fk)
+	if ivVM.Timing.ShowTimezone {
+		t.Fatalf("INTERVAL+NEVER should hide timezone")
+	}
+	if !ivVM.Timing.Dirty {
+		t.Fatalf("INTERVAL edit should mark timing dirty")
+	}
+	// Apply INTERVAL+NEVER succeeds even with invalid zone & advances AppliedSeq (no RPC).
+	bCreateApply := c.Dispatch(&corev1.Event{
+		NowMs: 1791633600080,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormUpdateTiming{
+			ScheduleFormUpdateTiming: &corev1.ScheduleFormUpdateTimingAction{
+				FormKey:   fk,
+				ZoneValid: &zvFalse,
+				Apply:     true,
+			},
+		}}},
+	})
+	if len(findScheduleDispatches(bCreateApply, "create")) != 0 || len(findScheduleDispatches(bCreateApply, "update")) != 0 {
+		t.Fatalf("create timing apply must not submit RPC")
+	}
+	afterIvApply := viewFormVM(t, c, fk)
+	if afterIvApply.Timing.AppliedSeq != 1 || afterIvApply.Timing.TimingError != nil || afterIvApply.Timing.Dirty {
+		t.Fatalf("after create apply = (seq=%d, err=%v, dirty=%v), want (1, nil, false)",
+			afterIvApply.Timing.AppliedSeq, afterIvApply.Timing.TimingError, afterIvApply.Timing.Dirty)
+	}
+
+	// Switch end to DATE on INTERVAL: ShowTimezone must flip true, Dirty=true, and invalid zone must fail apply.
+	endDate := corev1.ScheduleTimingEnd_SCHEDULE_TIMING_END_DATE
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600090,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormUpdateTiming{
+			ScheduleFormUpdateTiming: &corev1.ScheduleFormUpdateTimingAction{
+				FormKey: fk,
+				End:     &endDate,
+			},
+		}}},
+	})
+	ivDateVM := viewFormVM(t, c, fk)
+	if !ivDateVM.Timing.ShowTimezone || !ivDateVM.Timing.Dirty {
+		t.Fatalf("INTERVAL+DATE = (showTZ=%v, dirty=%v), want (true, true)", ivDateVM.Timing.ShowTimezone, ivDateVM.Timing.Dirty)
+	}
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600100,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormUpdateTiming{
+			ScheduleFormUpdateTiming: &corev1.ScheduleFormUpdateTimingAction{
+				FormKey:   fk,
+				ZoneValid: &zvFalse,
+				Apply:     true,
+			},
+		}}},
+	})
+	if errVM := viewFormVM(t, c, fk); errVM.Timing.TimingError.GetKey() != text.KeyScheduleIosChooseAValidIanaTimeZone || errVM.Timing.AppliedSeq != 1 {
+		t.Fatalf("INTERVAL+DATE invalid zone = (err=%v, seq=%d)", errVM.Timing.TimingError, errVM.Timing.AppliedSeq)
+	}
+
+	// 2. Dirty detection covers weekdays and untilDate (previously missed on Android).
+	kindWeekly := corev1.ScheduleTimingKind_SCHEDULE_TIMING_KIND_WEEKLY
+	utcZone := "UTC"
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600110,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormUpdateTiming{
+			ScheduleFormUpdateTiming: &corev1.ScheduleFormUpdateTimingAction{
+				FormKey:         fk,
+				Kind:            &kindWeekly,
+				Zone:            &utcZone,
+				ReplaceWeekdays: true,
+				Weekdays:        []int32{1, 3},
+				End:             &endDate,
+				UntilDate:       proto.String("2026-12-01"),
+				Apply:           true,
+			},
+		}}},
+	})
+	if wBase := viewFormVM(t, c, fk); wBase.Timing.Dirty || wBase.Timing.AppliedSeq != 2 {
+		t.Fatalf("weekly baseline after apply = (dirty=%v, seq=%d), want (false, 2)", wBase.Timing.Dirty, wBase.Timing.AppliedSeq)
+	}
+	// Toggle weekday -> dirty=true; toggle back -> dirty=false.
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600120,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormUpdateTiming{
+			ScheduleFormUpdateTiming: &corev1.ScheduleFormUpdateTimingAction{
+				FormKey:         fk,
+				ReplaceWeekdays: true,
+				Weekdays:        []int32{1, 3, 5},
+			},
+		}}},
+	})
+	if !viewFormVM(t, c, fk).Timing.Dirty {
+		t.Fatalf("adding weekday must mark timing dirty")
+	}
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600125,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormUpdateTiming{
+			ScheduleFormUpdateTiming: &corev1.ScheduleFormUpdateTimingAction{
+				FormKey:         fk,
+				ReplaceWeekdays: true,
+				Weekdays:        []int32{1, 3},
+			},
+		}}},
+	})
+	if viewFormVM(t, c, fk).Timing.Dirty {
+		t.Fatalf("reverting weekday must clear timing dirty")
+	}
+	// Change untilDate -> dirty=true.
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600130,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormUpdateTiming{
+			ScheduleFormUpdateTiming: &corev1.ScheduleFormUpdateTimingAction{
+				FormKey:   fk,
+				UntilDate: proto.String("2026-12-15"),
+			},
+		}}},
+	})
+	if !viewFormVM(t, c, fk).Timing.Dirty {
+		t.Fatalf("changing untilDate must mark timing dirty")
+	}
+
+	// 3. ScheduleModelPanel states: LOADING, ERROR, READY with single-effort effortNote (including default model).
+	macKey := screens.MachineAgentKey{MachineID: "m-1", Agent: v1.Agent_AGENT_CODEX}
+	c.m.state.MachineModels[macKey] = &screens.ModelsCacheEntry{Loading: true}
+	loadingPanel := viewFormVM(t, c, fk).GetModelPanel()
+	if loadingPanel.GetPanelState() != corev1.NewSessionModelPanelState_NEW_SESSION_MODEL_PANEL_STATE_LOADING ||
+		loadingPanel.GetLoadingText().GetKey() != text.KeyModelsReadingMachine {
+		t.Fatalf("loading panel = (state=%v, loadingText=%v)", loadingPanel.GetPanelState(), loadingPanel.GetLoadingText())
+	}
+	c.m.state.MachineModels[macKey] = &screens.ModelsCacheEntry{Error: "boom"}
+	errPanel := viewFormVM(t, c, fk).GetModelPanel()
+	if errPanel.GetPanelState() != corev1.NewSessionModelPanelState_NEW_SESSION_MODEL_PANEL_STATE_ERROR ||
+		errPanel.GetModelsError().GetLiteral() != "boom" {
+		t.Fatalf("error panel = (state=%v, err=%v)", errPanel.GetPanelState(), errPanel.GetModelsError())
+	}
+	c.m.state.MachineModels[macKey] = &screens.ModelsCacheEntry{
+		Loaded: true,
+		Response: &v1.ListModelsResponse{
+			DefaultModel: "single-effort-model",
+			Models: []*v1.ModelInfo{
+				{Slug: "single-effort-model", DisplayName: "Single", Efforts: []string{"high"}, DefaultEffort: "high"},
+			},
+		},
+	}
+	singlePanel := viewFormVM(t, c, fk).GetModelPanel()
+	if singlePanel.GetPanelState() != corev1.NewSessionModelPanelState_NEW_SESSION_MODEL_PANEL_STATE_READY ||
+		len(singlePanel.GetEffortChoices()) != 0 ||
+		singlePanel.GetEffortNote().GetKey() != text.KeyModelsFixedEffort {
+		t.Fatalf("single-effort default model panel = (state=%v, choices=%v, note=%v)",
+			singlePanel.GetPanelState(), singlePanel.GetEffortChoices(), singlePanel.GetEffortNote())
+	}
+
+	// 4. EDIT_TIMING: afterTurnUnselected apply closes form via CLOSE_FORM without RPC.
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600140,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormOpen{
+			ScheduleFormOpen: &corev1.ScheduleFormOpenAction{
+				Mode:          corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_EDIT_TIMING,
+				MachineId:     "m-1",
+				TaskId:        "t-after",
+				LocalTimezone: "UTC",
+			},
+		}}},
+	})
+	atForm := viewFormVM(t, c, "")
+	if !atForm.Timing.AfterTurnUnselected || atForm.Timing.ShowTimezone || !atForm.Timing.ShowMutation {
+		t.Fatalf("after_turn edit form = (unselected=%v, showTZ=%v, showMut=%v)",
+			atForm.Timing.AfterTurnUnselected, atForm.Timing.ShowTimezone, atForm.Timing.ShowMutation)
+	}
+	atBatch := c.Dispatch(&corev1.Event{
+		NowMs: 1791633600150,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormUpdateTiming{
+			ScheduleFormUpdateTiming: &corev1.ScheduleFormUpdateTimingAction{
+				FormKey: atForm.FormKey,
+				Apply:   true,
+			},
+		}}},
+	})
+	if len(findScheduleDispatches(atBatch, "update")) != 0 {
+		t.Fatalf("afterTurnUnselected apply must not send update RPC")
+	}
+	closedAT := false
+	for _, eff := range atBatch.GetEffects() {
+		if nav := eff.GetStorage().GetScheduleNavigate(); nav != nil && nav.Route == corev1.ScheduleNavigateRoute_SCHEDULE_NAVIGATE_ROUTE_CLOSE_FORM {
+			closedAT = true
+		}
+	}
+	if !closedAT || viewFormVM(t, c, atForm.FormKey).Open {
+		t.Fatalf("afterTurnUnselected apply must emit CLOSE_FORM and close form (closed=%v, open=%v)", closedAT, viewFormVM(t, c, atForm.FormKey).Open)
+	}
+
+	// 5. EDIT_TIMING: normal apply directly submits update RPC and shows Saving label while busy.
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600160,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormOpen{
+			ScheduleFormOpen: &corev1.ScheduleFormOpenAction{
+				Mode:          corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_EDIT_TIMING,
+				MachineId:     "m-1",
+				TaskId:        "t-daily",
+				LocalTimezone: "UTC",
+			},
+		}}},
+	})
+	editTimingVM := viewFormVM(t, c, "")
+	editBatch := c.Dispatch(&corev1.Event{
+		NowMs: 1791633600170,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormUpdateTiming{
+			ScheduleFormUpdateTiming: &corev1.ScheduleFormUpdateTimingAction{
+				FormKey: editTimingVM.FormKey,
+				Time:    proto.String("09:30"),
+				Apply:   true,
+			},
+		}}},
+	})
+	editDCs := findScheduleDispatches(editBatch, "update")
+	if len(editDCs) != 1 {
+		t.Fatalf("EDIT_TIMING apply must directly dispatch 1 update RPC, got %d", len(editDCs))
+	}
+	busyEditVM := viewFormVM(t, c, editTimingVM.FormKey)
+	if !busyEditVM.Mutation.Busy || busyEditVM.Timing.DoneLabel.GetKey() != text.KeyScheduleAndroidSaving || busyEditVM.Timing.TimingDoneEnabled {
+		t.Fatalf("busy EDIT_TIMING = (busy=%v, doneLabel=%q, doneEnabled=%v)",
+			busyEditVM.Mutation.Busy, busyEditVM.Timing.DoneLabel.GetKey(), busyEditVM.Timing.TimingDoneEnabled)
+	}
+	settleScheduleCommand(t, c, editDCs[0], 1791633600180, []byte(`{"task":{"id":"t-daily","revision":4,"status":"active","source":"client","spec":{"title":"Daily","message":"daily msg","trigger":{"type":"calendar","time":"09:30","timezone":"UTC"},"target":{"type":"new_session","cwd":"/Users/me/app","agent":"codex","mode":"ask"}}}}`), "", "")
+
+	// 6. EDIT_MESSAGE: unchanged submit closes form without RPC; reverting message clears has_unsaved_changes.
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600190,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormOpen{
+			ScheduleFormOpen: &corev1.ScheduleFormOpenAction{
+				Mode:      corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_EDIT_MESSAGE,
+				MachineId: "m-1",
+				TaskId:    "t-daily",
+			},
+		}}},
+	})
+	msgVM := viewFormVM(t, c, "")
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600195,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormSetMessage{
+			ScheduleFormSetMessage: &corev1.ScheduleFormStringAction{FormKey: msgVM.FormKey, Value: "changed"},
+		}}},
+	})
+	if !viewFormVM(t, c, msgVM.FormKey).HasUnsavedChanges {
+		t.Fatalf("editing message must set has_unsaved_changes")
+	}
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600200,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormSetMessage{
+			ScheduleFormSetMessage: &corev1.ScheduleFormStringAction{FormKey: msgVM.FormKey, Value: "daily msg"},
+		}}},
+	})
+	if viewFormVM(t, c, msgVM.FormKey).HasUnsavedChanges {
+		t.Fatalf("reverting message to original must clear has_unsaved_changes")
+	}
+	unchangedBatch := c.Dispatch(&corev1.Event{
+		NowMs: 1791633600205,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormSubmit{
+			ScheduleFormSubmit: &corev1.ScheduleFormBoolAction{FormKey: msgVM.FormKey, Value: false},
+		}}},
+	})
+	if len(findScheduleDispatches(unchangedBatch, "update")) != 0 {
+		t.Fatalf("unchanged EDIT_MESSAGE submit must not send update RPC")
+	}
+	closedMsg := false
+	for _, eff := range unchangedBatch.GetEffects() {
+		if nav := eff.GetStorage().GetScheduleNavigate(); nav != nil && nav.Route == corev1.ScheduleNavigateRoute_SCHEDULE_NAVIGATE_ROUTE_CLOSE_FORM {
+			closedMsg = true
+		}
+	}
+	if !closedMsg || viewFormVM(t, c, msgVM.FormKey).Open {
+		t.Fatalf("unchanged EDIT_MESSAGE submit must emit CLOSE_FORM and close form (closed=%v, open=%v)", closedMsg, viewFormVM(t, c, msgVM.FormKey).Open)
 	}
 }
 

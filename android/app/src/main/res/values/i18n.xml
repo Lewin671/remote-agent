@@ -616,7 +616,6 @@
         <item quantity="other">"共 %1$d 行"</item>
     </plurals>
     <string name="models_all" formatted="false">"全部模型"</string>
-    <string name="models_android_reading_machine">"读取 %1$s 的设置…"</string>
     <string name="models_back" formatted="false">"返回模型"</string>
     <string name="models_context_window" formatted="false">"上下文窗口"</string>
     <string name="models_default" formatted="false">"默认"</string>
@@ -905,7 +904,6 @@
     <plurals name="schedule_after_each_turn">
         <item quantity="other">"每轮结束 %1$d 秒后"</item>
     </plurals>
-    <string name="schedule_after_turn_ends" formatted="false">"轮结束后"</string>
     <string name="schedule_agent_disabled_list_note">"%2$s 已停用 %1$s，启用或改用其他 CLI 后可恢复"</string>
     <string name="schedule_agent_disabled_pre_run">"%2$s 已停用 %1$s，启用该 CLI 或编辑改用其他 CLI 后才能继续自动运行"</string>
     <string name="schedule_android_agent_notification" formatted="false">"agent 通知"</string>

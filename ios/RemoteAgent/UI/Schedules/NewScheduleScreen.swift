@@ -44,7 +44,7 @@ struct NewScheduleScreen: View {
         }
         .kitSheet(item: $sheet, size: .large) { which in
             switch which {
-            case .timing: ScheduleTimingSheet(submitOnApply: false, onClose: { sheet = nil })
+            case .timing: ScheduleTimingSheet(onClose: { sheet = nil })
             case .project: ScheduleConfigSheet(focus: .project, showSaveButton: false, onClose: { sheet = nil })
             case .mode: ScheduleConfigSheet(focus: .mode, showSaveButton: false, onClose: { sheet = nil })
             case .model: ScheduleConfigSheet(focus: .model, showSaveButton: false, onClose: { sheet = nil })

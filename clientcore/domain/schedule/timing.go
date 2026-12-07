@@ -374,14 +374,81 @@ func resolveLocalZoned(y int, m time.Month, d, hr, min, sec int, zone string) (u
 	return 0, false, true, errInvalidZone
 }
 
+// NeedsZone reports whether the current timing draft evaluates wall clock dates/times
+// in a timezone (calendar/once schedules, or interval schedules with an end date).
+func (d TimingDraft) NeedsZone() bool {
+	if d.AfterTurnUnselected {
+		return false
+	}
+	switch d.Kind {
+	case TimingOnce, TimingDaily, TimingWeekly:
+		return true
+	case TimingInterval:
+		return d.End == EndDate
+	default:
+		return false
+	}
+}
+
+// Clone returns a copy of the timing draft with an independent Weekdays slice.
+func (d TimingDraft) Clone() TimingDraft {
+	d.Weekdays = slices.Clone(d.Weekdays)
+	return d
+}
+
+// EqualDraft reports whether two timing drafts have identical user-editable fields.
+func (d TimingDraft) EqualDraft(other TimingDraft) bool {
+	if d.Kind != other.Kind ||
+		d.AfterTurnUnselected != other.AfterTurnUnselected ||
+		strings.TrimSpace(d.Zone) != strings.TrimSpace(other.Zone) ||
+		d.Workdays != other.Workdays ||
+		!slices.Equal(uniqueSortedWeekdays(d.Weekdays), uniqueSortedWeekdays(other.Weekdays)) ||
+		d.Interval != other.Interval ||
+		d.Unit != other.Unit ||
+		d.End != other.End ||
+		d.Count != other.Count ||
+		d.JitterMinutes != other.JitterMinutes {
+		return false
+	}
+	if d.Kind == TimingOnce {
+		if d.AtEdited != other.AtEdited {
+			return false
+		}
+		if d.AtEdited || (d.AtMs == 0 && other.AtMs == 0) {
+			if d.Date != other.Date || d.Time != other.Time {
+				return false
+			}
+		} else if d.AtMs != other.AtMs {
+			return false
+		}
+	} else if d.Kind == TimingDaily || d.Kind == TimingWeekly {
+		if d.Time != other.Time {
+			return false
+		}
+	}
+	if d.Kind != TimingOnce && d.End == EndDate {
+		if d.UntilEdited != other.UntilEdited {
+			return false
+		}
+		if d.UntilEdited || (d.UntilMs == 0 && other.UntilMs == 0) {
+			if d.UntilDate != other.UntilDate {
+				return false
+			}
+		} else if d.UntilMs != other.UntilMs {
+			return false
+		}
+	}
+	return true
+}
+
 // BuildTrigger validates TimingDraft and produces a Trigger JSON model or a localizable error Text.
 func (d TimingDraft) BuildTrigger(in TimingBuildInput) (Trigger, *corev1.Text) {
-	// Validate timezone when needed (calendar/once; or if shell explicitly flagged invalid).
+	// Validate timezone when the schedule evaluates civil dates/times in a zone.
 	zone := strings.TrimSpace(d.Zone)
-	if in.ZoneValid != nil && !*in.ZoneValid {
-		return Trigger{}, text.Msg(text.KeyScheduleIosChooseAValidIanaTimeZone)
-	}
-	if d.Kind != TimingInterval && d.Kind != TimingAfterTurn {
+	if d.NeedsZone() {
+		if in.ZoneValid != nil && !*in.ZoneValid {
+			return Trigger{}, text.Msg(text.KeyScheduleIosChooseAValidIanaTimeZone)
+		}
 		if zone == "" || zone == zoneLocal {
 			return Trigger{}, text.Msg(text.KeyScheduleIosChooseAValidIanaTimeZone)
 		}

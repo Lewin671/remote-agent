@@ -395,6 +395,7 @@ class I18nBatchCTest(private val locale: String) {
                     .setMessage("Original user message")
                     .setEditable(true)
                     .setCanSubmit(true)
+                    .setSubmitLabel(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setKey("common.save"))
                     .build(),
             )
         }
@@ -482,6 +483,7 @@ class I18nBatchCTest(private val locale: String) {
                     .setMessage("Original draft stays unchanged")
                     .setEditable(true)
                     .setCanSubmit(true)
+                    .setSubmitLabel(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setKey("common.save"))
                     .build(),
             )
         }

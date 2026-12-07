@@ -196,12 +196,6 @@ public interface ScheduleTimingDraftViewOrBuilder extends
   boolean getTimingDoneEnabled();
 
   /**
-   * <code>bool timing_applied = 19 [json_name = "timingApplied"];</code>
-   * @return The timingApplied.
-   */
-  boolean getTimingApplied();
-
-  /**
    * <code>bool show_jitter = 20 [json_name = "showJitter"];</code>
    * @return The showJitter.
    */
@@ -254,4 +248,39 @@ public interface ScheduleTimingDraftViewOrBuilder extends
    * @return The timingRevision.
    */
   long getTimingRevision();
+
+  /**
+   * <code>bool show_timezone = 26 [json_name = "showTimezone"];</code>
+   * @return The showTimezone.
+   */
+  boolean getShowTimezone();
+
+  /**
+   * <code>bool dirty = 27 [json_name = "dirty"];</code>
+   * @return The dirty.
+   */
+  boolean getDirty();
+
+  /**
+   * <code>bool show_mutation = 28 [json_name = "showMutation"];</code>
+   * @return The showMutation.
+   */
+  boolean getShowMutation();
+
+  /**
+   * <code>.remoteagent.core.v1.Text done_label = 29 [json_name = "doneLabel"];</code>
+   * @return Whether the doneLabel field is set.
+   */
+  boolean hasDoneLabel();
+  /**
+   * <code>.remoteagent.core.v1.Text done_label = 29 [json_name = "doneLabel"];</code>
+   * @return The doneLabel.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getDoneLabel();
+
+  /**
+   * <code>uint64 applied_seq = 30 [json_name = "appliedSeq"];</code>
+   * @return The appliedSeq.
+   */
+  long getAppliedSeq();
 }

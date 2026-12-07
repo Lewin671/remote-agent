@@ -11,12 +11,6 @@ public interface ScheduleModelPanelViewOrBuilder extends
     com.google.protobuf.MessageLiteOrBuilder {
 
   /**
-   * <code>bool models_loading = 1 [json_name = "modelsLoading"];</code>
-   * @return The modelsLoading.
-   */
-  boolean getModelsLoading();
-
-  /**
    * <code>.remoteagent.core.v1.Text models_error = 2 [json_name = "modelsError"];</code>
    * @return Whether the modelsError field is set.
    */
@@ -106,4 +100,37 @@ public interface ScheduleModelPanelViewOrBuilder extends
    * @return The hasMoreModels.
    */
   boolean getHasMoreModels();
+
+  /**
+   * <code>.remoteagent.core.v1.NewSessionModelPanelState panel_state = 10 [json_name = "panelState"];</code>
+   * @return The enum numeric value on the wire for panelState.
+   */
+  int getPanelStateValue();
+  /**
+   * <code>.remoteagent.core.v1.NewSessionModelPanelState panel_state = 10 [json_name = "panelState"];</code>
+   * @return The panelState.
+   */
+  io.github.lewin671.remoteagent.core.proto.NewSessionModelPanelState getPanelState();
+
+  /**
+   * <code>.remoteagent.core.v1.Text loading_text = 11 [json_name = "loadingText"];</code>
+   * @return Whether the loadingText field is set.
+   */
+  boolean hasLoadingText();
+  /**
+   * <code>.remoteagent.core.v1.Text loading_text = 11 [json_name = "loadingText"];</code>
+   * @return The loadingText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getLoadingText();
+
+  /**
+   * <code>.remoteagent.core.v1.Text effort_note = 12 [json_name = "effortNote"];</code>
+   * @return Whether the effortNote field is set.
+   */
+  boolean hasEffortNote();
+  /**
+   * <code>.remoteagent.core.v1.Text effort_note = 12 [json_name = "effortNote"];</code>
+   * @return The effortNote.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getEffortNote();
 }

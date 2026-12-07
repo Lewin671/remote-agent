@@ -735,7 +735,6 @@ export const messages = {
     "plural": "count"
   },
   "models.all": "All models",
-  "models.android_reading_machine": "Reading settings from {name}…",
   "models.back": "Back to models",
   "models.context_window": "Context window",
   "models.default": "Default",
@@ -1067,7 +1066,6 @@ export const messages = {
     },
     "plural": "count"
   },
-  "schedule.after_turn_ends": "After turn ends",
   "schedule.agent_disabled_list_note": "{agent} is disabled on {machine}; enable it or switch CLI to resume",
   "schedule.agent_disabled_pre_run": "{agent} is disabled on {machine}. Enable that CLI or edit the task to use another CLI before resuming",
   "schedule.android_agent_notification": "agent notification",

@@ -85,7 +85,7 @@ struct ScheduleDetailScreen: View {
         .kitSheet(item: Binding(get: { (editor == .timing || editor == .target || editor == .mode) ? editor : nil }, set: { if $0 == nil { editor = nil } }),
                   size: .large, onDismiss: { closeForm(form.formKey) }) { which in
             switch which {
-            case .timing: ScheduleTimingSheet(submitOnApply: true, onClose: { editor = nil })
+            case .timing: ScheduleTimingSheet(onClose: { editor = nil })
             case .target: ScheduleConfigSheet(focus: .target, showSaveButton: true, onClose: { editor = nil })
             case .mode: ScheduleConfigSheet(focus: .mode, showSaveButton: true, onClose: { editor = nil })
             case .message, .rename: EmptyView()

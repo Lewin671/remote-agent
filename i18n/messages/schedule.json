@@ -2651,21 +2651,6 @@
     }
   },
   {
-    "key": "schedule.after_turn_ends",
-    "zh-CN": "轮结束后",
-    "en": "After turn ends",
-    "notes": "Schedules 页面或对应功能的状态、操作标签或错误说明。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "schedule.date_and_time",
     "zh-CN": "日期和时间",
     "en": "Date and time",

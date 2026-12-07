@@ -551,13 +551,9 @@ internal fun ScheduleDetailScreenContent(
                 ScheduleFormMode.SCHEDULE_FORM_MODE_EDIT_RENAME -> ScheduleRenameDialog(editForm, onEvent, ::closeEdit)
                 ScheduleFormMode.SCHEDULE_FORM_MODE_EDIT_MESSAGE -> ScheduleMessageEditor(editForm, onEvent, ::closeEdit)
                 ScheduleFormMode.SCHEDULE_FORM_MODE_EDIT_TIMING -> ScheduleTimeSheet(
-                    editForm.timing, editForm.mutation, editForm.formKey, editForm.editable, submitOnApply = true,
+                    editForm.timing, editForm.mutation, editForm.formKey, editForm.editable,
                     onEvent = onEvent,
-                    onAppliedSubmit = { onEvent { setScheduleFormSubmit(ScheduleFormBoolAction.newBuilder().setFormKey(editForm.formKey).setValue(false)) } },
-                    close = {
-                        onEvent { setScheduleFormUpdateTiming(ScheduleFormUpdateTimingAction.newBuilder().setFormKey(editForm.formKey).setResetDraft(true)) }
-                        closeEdit()
-                    },
+                    close = closeEdit,
                 )
                 ScheduleFormMode.SCHEDULE_FORM_MODE_EDIT_TARGET, ScheduleFormMode.SCHEDULE_FORM_MODE_EDIT_MODE -> ScheduleConfigSheet(
                     editForm, if (editForm.mode == ScheduleFormMode.SCHEDULE_FORM_MODE_EDIT_MODE) ScheduleConfigFocus.MODE else ScheduleConfigFocus.ALL,
@@ -733,9 +729,9 @@ internal fun ScheduleMessageEditor(vm: ScheduleFormViewModel, onEvent: (Schedule
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 TextAction(copy(UiMessages.commonCancel()), ::cancel, enabled = !busy)
                 Text(copy(UiMessages.scheduleWhatShouldTheAgentDo()), Modifier.weight(1f), style = T.s15b, color = pal.ink, textAlign = TextAlign.Center)
-                TextAction(if (busy) copy(UiMessages.scheduleAndroidSaving()) else copy(UiMessages.commonSave()),
+                TextAction(uiText(vm.submitLabel),
                     { onEvent { setScheduleFormSubmit(ScheduleFormBoolAction.newBuilder().setFormKey(vm.formKey).setValue(false)) } },
-                    enabled = !busy && vm.editable && vm.canSubmit)
+                    enabled = vm.canSubmit)
             }
             ScheduleMutationBanner(vm.mutation, ScheduleMutationRef.newBuilder().setFormKey(vm.formKey).build(), onEvent, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             BasicTextField(text, { text = it; onEvent { setScheduleFormSetMessage(ScheduleFormStringAction.newBuilder().setFormKey(vm.formKey).setValue(it)) } },
@@ -894,8 +890,8 @@ internal fun ScheduleEditorContent(
     }
 
     if (confirmFullAccess) FullAccessConfirmAlert(vm, onEvent) { confirmFullAccess = false }
-    if (timeOpen) ScheduleTimeSheet(vm.timing, formKey = vm.formKey, enabled = vm.editable, submitOnApply = false, onEvent = onEvent,
-        onAppliedSubmit = { timeOpen = false },
+    if (timeOpen) ScheduleTimeSheet(vm.timing, formKey = vm.formKey, enabled = vm.editable, onEvent = onEvent,
+        onApplied = { timeOpen = false },
         close = { onEvent { setScheduleFormUpdateTiming(ScheduleFormUpdateTimingAction.newBuilder().setFormKey(vm.formKey).setResetDraft(true)) }; timeOpen = false })
     if (pickProject) Sheet({ pickProject = false }) {
         SheetHead(copy(UiMessages.projectsChoose()), copy(UiMessages.commonCancel()), { pickProject = false })
@@ -984,19 +980,18 @@ private fun ScheduleConfigSheet(
             val panelEnabled = enabled && panel.panelEnabled
             var showAllModels by remember { mutableStateOf(false) }
             FieldLabel(copy(UiMessages.modelsTitle()))
-            when {
-                panel.modelsError.isCoreTextNotEmpty() && panel.modelsCount == 0 -> Notice(
+            when (panel.panelState) {
+                NewSessionModelPanelState.NEW_SESSION_MODEL_PANEL_STATE_ERROR -> Notice(
                     uiText(panel.modelsError),
                     tone = NoticeTone.WARN,
                     action = copy(UiMessages.commonRetry()),
                     onAction = { onEvent { setScheduleFormRetryModels(ScheduleFormStringAction.newBuilder().setFormKey(vm.formKey)) } },
                 )
-                panel.modelsLoading && panel.modelsCount == 0 -> Text(uiText(UiMessages.modelsAndroidReadingMachine(name = vm.machineName)), style = T.s13, color = pal.ink2, modifier = Modifier.padding(vertical = 8.dp))
+                NewSessionModelPanelState.NEW_SESSION_MODEL_PANEL_STATE_LOADING -> Text(uiText(panel.loadingText), style = T.s13, color = pal.ink2, modifier = Modifier.padding(vertical = 8.dp))
                 else -> {
-                    val active = panel.modelsList.firstOrNull { it.checked }
-                    if (active != null && active.fixedEffortNote.isCoreTextNotEmpty()) {
-                        Text(uiText(active.fixedEffortNote), style = T.s13, color = pal.ink2, modifier = Modifier.padding(vertical = 4.dp))
-                    } else if (panel.effortChoicesCount > 1) {
+                    if (panel.effortNote.isCoreTextNotEmpty()) {
+                        Text(uiText(panel.effortNote), style = T.s13, color = pal.ink2, modifier = Modifier.padding(vertical = 4.dp))
+                    } else if (panel.effortChoicesCount > 0) {
                         Text(copy(UiMessages.modelsEffort()), style = T.s12, color = pal.ink2)
                         ModelSegments(panel.effortChoicesList, panel.selectedEffort, panelEnabled) { selectModel(effort = it) }
                     }
@@ -1011,6 +1006,12 @@ private fun ScheduleConfigSheet(
                             Ic(Lucide.ChevronRight, 18.dp, pal.ink3)
                         }
                     }
+                    if (panel.modelsError.isCoreTextNotEmpty()) Notice(
+                        uiText(panel.modelsError),
+                        tone = NoticeTone.WARN,
+                        action = copy(UiMessages.commonRetry()),
+                        onAction = { onEvent { setScheduleFormRetryModels(ScheduleFormStringAction.newBuilder().setFormKey(vm.formKey)) } },
+                    )
                 }
             }
         }
@@ -1024,9 +1025,8 @@ internal fun ScheduleTimeSheet(
     mutation: ScheduleMutationView = ScheduleMutationView.getDefaultInstance(),
     formKey: String = "",
     enabled: Boolean = true,
-    submitOnApply: Boolean = false,
     onEvent: (ScheduleEvent.Builder.() -> Unit) -> Unit = {},
-    onAppliedSubmit: () -> Unit = {},
+    onApplied: () -> Unit = {},
     close: () -> Unit = {},
 ) {
     val copy = uiText()
@@ -1039,26 +1039,17 @@ internal fun ScheduleTimeSheet(
     var lastValidOnceDate by remember(formKey) { mutableStateOf("") }
     var lastValidOnceTime by remember(formKey) { mutableStateOf("") }
     var lastValidUntilDate by remember(formKey) { mutableStateOf("") }
-    var pendingApply by remember { mutableStateOf(false) }
-    var pendingApplyRevision by remember(formKey) { mutableStateOf<Long?>(null) }
+    var initialAppliedSeq by remember(formKey) { mutableStateOf(draft.appliedSeq) }
     var pickingJitter by remember { mutableStateOf(false) }
 
-    LaunchedEffect(draft.interval) { if (!pendingApply && draft.interval != intervalInput) intervalInput = draft.interval }
-    LaunchedEffect(draft.count) { if (!pendingApply && draft.count != countInput) countInput = draft.count }
-    LaunchedEffect(draft.zone) { if (!pendingApply && draft.zone != zoneInput) zoneInput = draft.zone }
+    LaunchedEffect(draft.interval) { if (draft.interval != intervalInput) intervalInput = draft.interval }
+    LaunchedEffect(draft.count) { if (draft.count != countInput) countInput = draft.count }
+    LaunchedEffect(draft.zone) { if (draft.zone != zoneInput) zoneInput = draft.zone }
     LaunchedEffect(draft.atMs) { if (draft.atMs > 0L) atDirty = false }
-    LaunchedEffect(pendingApply, draft.timingApplied, draft.timingError, draft.timingRevision) {
-        if (!pendingApply) return@LaunchedEffect
-        if (draft.timingError.isCoreTextNotEmpty()) {
-            pendingApply = false
-            pendingApplyRevision = null
-        } else if (draft.timingApplied) {
-            pendingApply = false
-            pendingApplyRevision = null
-            onAppliedSubmit()
-        } else if (pendingApplyRevision != null && draft.timingRevision != pendingApplyRevision) {
-            pendingApply = false
-            pendingApplyRevision = null
+    LaunchedEffect(draft.appliedSeq) {
+        if (draft.appliedSeq > initialAppliedSeq) {
+            initialAppliedSeq = draft.appliedSeq
+            onApplied()
         }
     }
     fun update(build: ScheduleFormUpdateTimingAction.Builder.() -> Unit) = onEvent {
@@ -1130,16 +1121,9 @@ internal fun ScheduleTimeSheet(
     val busy = mutation.busy
     val sheetEnabled = enabled && !busy
     val selectedJitter = draft.jitterOptionsList.firstOrNull { it.selected } ?: draft.jitterOptionsList.firstOrNull()
-    val initialTiming = remember(formKey) {
-        listOf(draft.kind.name, draft.date, draft.time, draft.interval, draft.unit.name, draft.end.name, draft.count, draft.zone, draft.workdays.toString(), selectedJitter?.minutes?.toString() ?: "0")
-    }
-    val timingDirty = submitOnApply && initialTiming != listOf(
-        draft.kind.name, draft.date, draft.time, intervalInput, draft.unit.name, draft.end.name, countInput, zoneInput, draft.workdays.toString(), selectedJitter?.minutes?.toString() ?: "0",
-    )
 
     fun applyNow() {
-        if (!sheetEnabled) return
-        if (draft.afterTurnUnselected) { close(); return }
+        if (!draft.timingDoneEnabled) return
         val zone = zoneInput.trim()
         val zoneValid = ScheduleZones.isValidZone(zone)
         var resolvedAtMs: Long? = null
@@ -1168,14 +1152,10 @@ internal fun ScheduleTimeSheet(
                 }
             }
         }
-        pendingApply = true
-        pendingApplyRevision = draft.timingRevision
         update {
             setExpectedRevision(draft.timingRevision)
             if (zone != draft.zone) setZone(zone)
-            if (draft.kind != ScheduleTimingKind.SCHEDULE_TIMING_KIND_INTERVAL || draft.end == ScheduleTimingEnd.SCHEDULE_TIMING_END_DATE) {
-                setZoneValid(zoneValid)
-            }
+            if (draft.showTimezone) setZoneValid(zoneValid)
             if (resolvedAtMs != null) setAtMs(resolvedAtMs)
             setAtDstGap(atDstGap)
             if (resolvedUntilDate != null) setUntilDate(resolvedUntilDate)
@@ -1187,12 +1167,12 @@ internal fun ScheduleTimeSheet(
         }
     }
 
-    Sheet({ if (!busy) close() }, dirty = timingDirty) {
+    Sheet({ if (!busy) close() }, dirty = draft.dirty) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(copy(UiMessages.scheduleWhen()), Modifier.weight(1f), style = T.s17b, color = pal.ink)
-            TextAction(if (submitOnApply && busy) copy(UiMessages.scheduleAndroidSaving()) else copy(UiMessages.commonDone()), ::applyNow, enabled = sheetEnabled && draft.timingDoneEnabled)
+            TextAction(uiText(draft.doneLabel), ::applyNow, enabled = draft.timingDoneEnabled)
         }
-        if (submitOnApply) ScheduleMutationBanner(mutation, ScheduleMutationRef.newBuilder().setFormKey(formKey).build(), onEvent, Modifier.fillMaxWidth())
+        if (draft.showMutation) ScheduleMutationBanner(mutation, ScheduleMutationRef.newBuilder().setFormKey(formKey).build(), onEvent, Modifier.fillMaxWidth())
         SegPick(listOf(copy(UiMessages.scheduleOnceSchedules()), copy(UiMessages.scheduleDaily()), copy(UiMessages.scheduleWeeklyOn()), copy(UiMessages.scheduleEvery())),
             if (draft.afterTurnUnselected) -1 else kindSegs.indexOf(draft.kind), sheetEnabled) { idx -> update { setKind(kindSegs[idx]) } }
         if (draft.afterTurnUnselected && draft.afterTurnHint.isCoreTextNotEmpty()) {
@@ -1282,10 +1262,11 @@ internal fun ScheduleTimeSheet(
                     }
                 }
             }
-            if (draft.kind != ScheduleTimingKind.SCHEDULE_TIMING_KIND_INTERVAL) {
+            if (draft.showTimezone) {
                 FieldLabel(copy(UiMessages.scheduleTimeZone()))
                 InputField(zoneInput, { if (sheetEnabled) changeZone(it) }, copy(UiMessages.scheduleAndroidForExampleAsiaShanghai()))
-            } else if (draft.showIntervalHint && draft.intervalHint.isCoreTextNotEmpty()) {
+            }
+            if (draft.showIntervalHint && draft.intervalHint.isCoreTextNotEmpty()) {
                 Hint(uiText(draft.intervalHint))
             }
         }
