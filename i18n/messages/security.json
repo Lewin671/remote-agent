@@ -415,22 +415,6 @@
     }
   },
   {
-    "key": "security.android_the_new_code_is_still_on_this_page_save_it",
-    "zh-CN": "新码仍显示在本页，请离线保存",
-    "en": "The new code is still on this page. Save it offline",
-    "notes": "Android Recovery 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "security.android_the_original_device_identity_keys_and_history_are_kept_open",
     "zh-CN": "原设备身份、密钥和历史保留。在管理端打开「设置 › 添加设备」，扫码或填配对码后，两边核对 4 个图案完成加入。",
     "en": "The original device identity, keys, and history are kept. Open Settings › Add device on the managing client, scan or enter the pairing code, then compare 4 patterns on both devices to join.",
@@ -1980,6 +1964,38 @@
     "zh-CN": "恢复已被否决，可以重新申请。",
     "en": "Recovery was rejected. You can apply again.",
     "notes": "AuthoritySetup 页面或对应功能的状态、操作标签或错误说明。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "security.recovery_new_code_save_and_veto_notice",
+    "zh-CN": "新恢复码仍显示在本页，请现在抄下来或拍照离线保存。48 小时后生效；如果原管理端否决了这次恢复，该新恢复码也会作废。",
+    "en": "The new recovery code is still shown on this page. Write it down or photograph it offline now. It takes effect after 48 hours; if the original managing client rejects this recovery, this new code also becomes invalid.",
+    "notes": "紧急恢复进行中且新恢复码仍在当前页显示时的保存与生效说明（三端共用）。明确保留「现在抄下、48 小时后生效、原管理端否决会使其作废」三点安全事实。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "security.recovery_rejected_new_code_invalid",
+    "zh-CN": "这次恢复已被否决，为此次恢复生成的新恢复码也已作废。请使用原管理端上的替换恢复码重新申请。",
+    "en": "This recovery was rejected, and the new recovery code generated for it is also invalid. Apply again using the replacement recovery code from the original managing client.",
+    "notes": "紧急恢复被原管理端否决后的状态提示（三端共用）。明确告知本次生成的新恢复码也已作废，并说明需使用原管理端上的替换恢复码重新申请。无变量。",
     "params": {},
     "platforms": [
       "web",

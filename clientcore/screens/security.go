@@ -34,14 +34,15 @@ type SecurityBannerState struct {
 
 // SecurityExitState stores the active exit confirmation flow state.
 type SecurityExitState struct {
-	Intent         corev1.ExitIntentKind
-	Step           corev1.ExitConfirmStep
-	Risk           ExitRisk
-	Server         string
-	AdviceMessage  *corev1.Text
-	ErrorText      *corev1.Text
-	PushOpID       uint64
-	PushRpcOpID    uint64
+	Intent            corev1.ExitIntentKind
+	Step              corev1.ExitConfirmStep
+	Risk              ExitRisk
+	Confirmed         bool
+	Server            string
+	AdviceMessage     *corev1.Text
+	ErrorText         *corev1.Text
+	PushOpID          uint64
+	PushRpcOpID       uint64
 	PushSyncOpID      uint64
 	CacheOpID         uint64
 	PreserveServer    string
@@ -541,7 +542,7 @@ func buildEmergencyRecoveryView(ui *SecurityUIState, pendingOp *corev1.SecurityP
 		if codeSavedPersisted {
 			backupStatus = text.Msg(text.KeySecurityAndroidNewRecoveryCodeConfirmedSavedOffline)
 		} else if newCode != "" {
-			backupStatus = text.Msg(text.KeySecurityAndroidTheNewCodeIsStillOnThisPageSaveIt)
+			backupStatus = text.Msg(text.KeySecurityRecoveryNewCodeSaveAndVetoNotice)
 		}
 	}
 
@@ -572,7 +573,7 @@ func buildEmergencyRecoveryView(ui *SecurityUIState, pendingOp *corev1.SecurityP
 		secondaryAct, secondaryLabel, canSecondary = corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT, text.Msg(text.KeySecuritySubmitOrCheckOriginalRecovery), codeReady && !ui.RecBusy
 	case corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_REJECTED:
 		statusTone = corev1.SecurityBannerTone_SECURITY_BANNER_TONE_ERROR
-		statusHint = text.Msg(text.KeySecurityRecoveryWasRejectedYouCanApplyAgain)
+		statusHint = text.Msg(text.KeySecurityRecoveryRejectedNewCodeInvalid)
 		primaryAct, primaryLabel, canPrimary = corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_DISCARD_REJECTED, text.Msg(text.KeySecurityApplyAgain), !ui.RecBusy
 	}
 	if ui.RecBusy && primaryAct != corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_UNSPECIFIED {
@@ -585,7 +586,7 @@ func buildEmergencyRecoveryView(ui *SecurityUIState, pendingOp *corev1.SecurityP
 		StatusHintText: statusHint, StatusTone: statusTone, BackupStatusText: backupStatus,
 		CanConfirmCodeSaved: needsConfirm && !ui.RecBusy,
 		NeedsOldCodeInput:   phase == corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_FORM || phase == corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_UNSIGNED_DRAFT,
-		PrimaryAction: primaryAct, PrimaryActionLabel: primaryLabel, CanPrimaryAction: canPrimary,
+		PrimaryAction:       primaryAct, PrimaryActionLabel: primaryLabel, CanPrimaryAction: canPrimary,
 		SecondaryAction: secondaryAct, SecondaryActionLabel: secondaryLabel, CanSecondaryAction: canSecondary,
 		Busy: ui.RecBusy, Banner: buildSecurityBanner(ui.RecBanner), ShowSetupReset: hasPendingRec,
 	}

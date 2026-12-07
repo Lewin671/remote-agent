@@ -449,12 +449,7 @@ internal fun OnboardingContent(
                 )
                 PillButton(
                     uiText(j.primaryActionLabel),
-                    {
-                        coreHost.onboardingJoinSubmit(
-                            serverInput = j.serverInput.trim(),
-                            codeInput = codeDisplay.filter { it.isDigit() },
-                        )
-                    },
+                    { coreHost.onboardingJoinSubmit() },
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     ButtonKind.INK,
                     enabled = j.canSubmit,

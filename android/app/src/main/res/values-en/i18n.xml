@@ -1329,7 +1329,6 @@
     <string name="security_android_scan_qr_code" formatted="false">"Scan QR code"</string>
     <string name="security_android_setup_token_if_required_by_the_server" formatted="false">"Setup token (if required by the server)"</string>
     <string name="security_android_someone_is_requesting_management_takeover_with_a_recovery_code_veto" formatted="false">"Someone is requesting management takeover with a recovery code. Veto it if this is not you."</string>
-    <string name="security_android_the_new_code_is_still_on_this_page_save_it" formatted="false">"The new code is still on this page. Save it offline"</string>
     <string name="security_android_the_original_device_identity_keys_and_history_are_kept_open" formatted="false">"The original device identity, keys, and history are kept. Open Settings › Add device on the managing client, scan or enter the pairing code, then compare 4 patterns on both devices to join."</string>
     <string name="security_android_this_is_not_a_remote_agent_pairing_qr_code" formatted="false">"This is not a remote-agent pairing QR code"</string>
     <string name="security_android_this_phone_will_become_the_managing_client_the_account_root" formatted="false">"This phone will become the managing client. The account root key and device identity are stored only on the phone. The recovery code appears once; prepare paper or a camera."</string>
@@ -1434,6 +1433,8 @@
     <string name="security_recovery_code_for_restoring_public_information" formatted="false">"Recovery code for restoring public information"</string>
     <string name="security_recovery_code_saved_and_confirmed_waiting_for_the_current" formatted="false">"Recovery code saved and confirmed. Waiting for the current managing client’s approval; reopen this page to check."</string>
     <string name="security_recovery_code_updated_the_previous_code_and_pending_recovery" formatted="false">"Recovery code updated. The previous code and pending recovery requests are invalidated."</string>
+    <string name="security_recovery_new_code_save_and_veto_notice" formatted="false">"The new recovery code is still shown on this page. Write it down or photograph it offline now. It takes effect after 48 hours; if the original managing client rejects this recovery, this new code also becomes invalid."</string>
+    <string name="security_recovery_rejected_new_code_invalid" formatted="false">"This recovery was rejected, and the new recovery code generated for it is also invalid. Apply again using the replacement recovery code from the original managing client."</string>
     <string name="security_recovery_request_pending" formatted="false">"Recovery request pending"</string>
     <string name="security_recovery_request_pending_eligible_at">"Recovery request pending. Eligible at: %1$s"</string>
     <string name="security_recovery_was_rejected_you_can_apply_again" formatted="false">"Recovery was rejected. You can apply again."</string>

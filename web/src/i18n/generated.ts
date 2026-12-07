@@ -999,7 +999,6 @@ export interface MessageArgs {
   "security.also_remove_old_devices_hint": { [name: string]: never };
   "security.android_new_recovery_code_confirmed_saved_offline": { [name: string]: never };
   "security.android_recovery_can_now_be_completed": { [name: string]: never };
-  "security.android_the_new_code_is_still_on_this_page_save_it": { [name: string]: never };
   "security.android_this_is_not_a_remote_agent_pairing_qr_code": { [name: string]: never };
   "security.apply_again": { [name: string]: never };
   "security.approved_waiting_for_the_new_device_to_finish_binding": { [name: string]: never };
@@ -1095,6 +1094,8 @@ export interface MessageArgs {
   "security.recovery_code_for_restoring_public_information": { [name: string]: never };
   "security.recovery_code_saved_and_confirmed_waiting_for_the_current": { [name: string]: never };
   "security.recovery_code_updated_the_previous_code_and_pending_recovery": { [name: string]: never };
+  "security.recovery_new_code_save_and_veto_notice": { [name: string]: never };
+  "security.recovery_rejected_new_code_invalid": { [name: string]: never };
   "security.recovery_request_pending": { [name: string]: never };
   "security.recovery_request_pending_eligible_at": { value: string };
   "security.recovery_was_rejected_you_can_apply_again": { [name: string]: never };
@@ -3261,7 +3262,6 @@ export const defaultMessages = {
   "security.also_remove_old_devices_hint": "检测到已有同型号设备，批准成功后将自动移除以下旧记录：",
   "security.android_new_recovery_code_confirmed_saved_offline": "已确认离线保存新恢复码",
   "security.android_recovery_can_now_be_completed": "已经可以完成恢复。",
-  "security.android_the_new_code_is_still_on_this_page_save_it": "新码仍显示在本页，请离线保存",
   "security.android_this_is_not_a_remote_agent_pairing_qr_code": "这不是 remote-agent 的配对二维码",
   "security.apply_again": "重新申请",
   "security.approved_waiting_for_the_new_device_to_finish_binding": "已批准，等待新设备完成绑定…",
@@ -3362,6 +3362,8 @@ export const defaultMessages = {
   "security.recovery_code_for_restoring_public_information": "补齐资料的恢复码",
   "security.recovery_code_saved_and_confirmed_waiting_for_the_current": "恢复码已确认保存，等待当前管理端批准；可以重新打开此页查看。",
   "security.recovery_code_updated_the_previous_code_and_pending_recovery": "恢复码已更新，原恢复码和待处理恢复申请已作废。",
+  "security.recovery_new_code_save_and_veto_notice": "新恢复码仍显示在本页，请现在抄下来或拍照离线保存。48 小时后生效；如果原管理端否决了这次恢复，该新恢复码也会作废。",
+  "security.recovery_rejected_new_code_invalid": "这次恢复已被否决，为此次恢复生成的新恢复码也已作废。请使用原管理端上的替换恢复码重新申请。",
   "security.recovery_request_pending": "恢复申请待处理",
   "security.recovery_request_pending_eligible_at": "恢复申请待处理 · 可生效时间：{value}",
   "security.recovery_was_rejected_you_can_apply_again": "恢复已被否决，可以重新申请。",

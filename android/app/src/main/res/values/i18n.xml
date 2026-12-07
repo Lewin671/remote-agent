@@ -1246,7 +1246,6 @@
     <string name="security_android_scan_qr_code" formatted="false">"扫描二维码"</string>
     <string name="security_android_setup_token_if_required_by_the_server" formatted="false">"Setup token（服务器要求时）"</string>
     <string name="security_android_someone_is_requesting_management_takeover_with_a_recovery_code_veto" formatted="false">"有人正在用恢复码申请接管管理权。不是你本人就点了否决。"</string>
-    <string name="security_android_the_new_code_is_still_on_this_page_save_it" formatted="false">"新码仍显示在本页，请离线保存"</string>
     <string name="security_android_the_original_device_identity_keys_and_history_are_kept_open" formatted="false">"原设备身份、密钥和历史保留。在管理端打开「设置 › 添加设备」，扫码或填配对码后，两边核对 4 个图案完成加入。"</string>
     <string name="security_android_this_is_not_a_remote_agent_pairing_qr_code" formatted="false">"这不是 remote-agent 的配对二维码"</string>
     <string name="security_android_this_phone_will_become_the_managing_client_the_account_root" formatted="false">"这台手机会成为管理端。账户根密钥和设备身份只保存在手机上；恢复码只显示一次，请准备好纸笔或相机。"</string>
@@ -1350,6 +1349,8 @@
     <string name="security_recovery_code_for_restoring_public_information" formatted="false">"补齐资料的恢复码"</string>
     <string name="security_recovery_code_saved_and_confirmed_waiting_for_the_current" formatted="false">"恢复码已确认保存，等待当前管理端批准；可以重新打开此页查看。"</string>
     <string name="security_recovery_code_updated_the_previous_code_and_pending_recovery" formatted="false">"恢复码已更新，原恢复码和待处理恢复申请已作废。"</string>
+    <string name="security_recovery_new_code_save_and_veto_notice" formatted="false">"新恢复码仍显示在本页，请现在抄下来或拍照离线保存。48 小时后生效；如果原管理端否决了这次恢复，该新恢复码也会作废。"</string>
+    <string name="security_recovery_rejected_new_code_invalid" formatted="false">"这次恢复已被否决，为此次恢复生成的新恢复码也已作废。请使用原管理端上的替换恢复码重新申请。"</string>
     <string name="security_recovery_request_pending" formatted="false">"恢复申请待处理"</string>
     <string name="security_recovery_request_pending_eligible_at">"恢复申请待处理 · 可生效时间：%1$s"</string>
     <string name="security_recovery_was_rejected_you_can_apply_again" formatted="false">"恢复已被否决，可以重新申请。"</string>

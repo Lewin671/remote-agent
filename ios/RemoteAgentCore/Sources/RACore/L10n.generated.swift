@@ -1079,7 +1079,6 @@ public enum L10n {
     public static func securityAlsoRemoveOldDevicesHint(locale: String = MessageLocale.current) -> String { f("security_also_remove_old_devices_hint", locale) }
     public static func securityAndroidNewRecoveryCodeConfirmedSavedOffline(locale: String = MessageLocale.current) -> String { f("security_android_new_recovery_code_confirmed_saved_offline", locale) }
     public static func securityAndroidRecoveryCanNowBeCompleted(locale: String = MessageLocale.current) -> String { f("security_android_recovery_can_now_be_completed", locale) }
-    public static func securityAndroidTheNewCodeIsStillOnThisPageSaveIt(locale: String = MessageLocale.current) -> String { f("security_android_the_new_code_is_still_on_this_page_save_it", locale) }
     public static func securityAndroidThisIsNotARemoteAgentPairingQrCode(locale: String = MessageLocale.current) -> String { f("security_android_this_is_not_a_remote_agent_pairing_qr_code", locale) }
     public static func securityApplyAgain(locale: String = MessageLocale.current) -> String { f("security_apply_again", locale) }
     public static func securityApprovedWaitingForTheNewDeviceToFinishBinding(locale: String = MessageLocale.current) -> String { f("security_approved_waiting_for_the_new_device_to_finish_binding", locale) }
@@ -1238,6 +1237,8 @@ public enum L10n {
     public static func securityRecoveryCodeForRestoringPublicInformation(locale: String = MessageLocale.current) -> String { f("security_recovery_code_for_restoring_public_information", locale) }
     public static func securityRecoveryCodeSavedAndConfirmedWaitingForTheCurrent(locale: String = MessageLocale.current) -> String { f("security_recovery_code_saved_and_confirmed_waiting_for_the_current", locale) }
     public static func securityRecoveryCodeUpdatedThePreviousCodeAndPendingRecovery(locale: String = MessageLocale.current) -> String { f("security_recovery_code_updated_the_previous_code_and_pending_recovery", locale) }
+    public static func securityRecoveryNewCodeSaveAndVetoNotice(locale: String = MessageLocale.current) -> String { f("security_recovery_new_code_save_and_veto_notice", locale) }
+    public static func securityRecoveryRejectedNewCodeInvalid(locale: String = MessageLocale.current) -> String { f("security_recovery_rejected_new_code_invalid", locale) }
     public static func securityRecoveryRequestPending(locale: String = MessageLocale.current) -> String { f("security_recovery_request_pending", locale) }
     public static func securityRecoveryRequestPendingEligibleAt(value: String, locale: String = MessageLocale.current) -> String { f("security_recovery_request_pending_eligible_at", locale, [value]) }
     public static func securityRecoveryWasRejectedYouCanApplyAgain(locale: String = MessageLocale.current) -> String { f("security_recovery_was_rejected_you_can_apply_again", locale) }
@@ -3135,7 +3136,6 @@ public enum L10nMessage {
     public static func securityAlsoRemoveOldDevicesHint() -> LocalizedMessage { .init(key: "security_also_remove_old_devices_hint") }
     public static func securityAndroidNewRecoveryCodeConfirmedSavedOffline() -> LocalizedMessage { .init(key: "security_android_new_recovery_code_confirmed_saved_offline") }
     public static func securityAndroidRecoveryCanNowBeCompleted() -> LocalizedMessage { .init(key: "security_android_recovery_can_now_be_completed") }
-    public static func securityAndroidTheNewCodeIsStillOnThisPageSaveIt() -> LocalizedMessage { .init(key: "security_android_the_new_code_is_still_on_this_page_save_it") }
     public static func securityAndroidThisIsNotARemoteAgentPairingQrCode() -> LocalizedMessage { .init(key: "security_android_this_is_not_a_remote_agent_pairing_qr_code") }
     public static func securityApplyAgain() -> LocalizedMessage { .init(key: "security_apply_again") }
     public static func securityApprovedWaitingForTheNewDeviceToFinishBinding() -> LocalizedMessage { .init(key: "security_approved_waiting_for_the_new_device_to_finish_binding") }
@@ -3294,6 +3294,8 @@ public enum L10nMessage {
     public static func securityRecoveryCodeForRestoringPublicInformation() -> LocalizedMessage { .init(key: "security_recovery_code_for_restoring_public_information") }
     public static func securityRecoveryCodeSavedAndConfirmedWaitingForTheCurrent() -> LocalizedMessage { .init(key: "security_recovery_code_saved_and_confirmed_waiting_for_the_current") }
     public static func securityRecoveryCodeUpdatedThePreviousCodeAndPendingRecovery() -> LocalizedMessage { .init(key: "security_recovery_code_updated_the_previous_code_and_pending_recovery") }
+    public static func securityRecoveryNewCodeSaveAndVetoNotice() -> LocalizedMessage { .init(key: "security_recovery_new_code_save_and_veto_notice") }
+    public static func securityRecoveryRejectedNewCodeInvalid() -> LocalizedMessage { .init(key: "security_recovery_rejected_new_code_invalid") }
     public static func securityRecoveryRequestPending() -> LocalizedMessage { .init(key: "security_recovery_request_pending") }
     public static func securityRecoveryRequestPendingEligibleAt(value: String) -> LocalizedMessage { .init(key: "security_recovery_request_pending_eligible_at", arguments: [.string(value)]) }
     public static func securityRecoveryWasRejectedYouCanApplyAgain() -> LocalizedMessage { .init(key: "security_recovery_was_rejected_you_can_apply_again") }
@@ -4485,9 +4487,9 @@ security.after_removing_this_unfinished_pairing_generate_a_new_code
 security.after_submission_wait_48_hours_the_current_managing_client,security.allow_to_join
 security.also_remove_old_devices,security.also_remove_old_devices_hint
 security.android_new_recovery_code_confirmed_saved_offline,security.android_recovery_can_now_be_completed
-security.android_the_new_code_is_still_on_this_page_save_it,security.android_this_is_not_a_remote_agent_pairing_qr_code
-security.apply_again,security.approved_waiting_for_the_new_device_to_finish_binding
-security.asked_the_browser_to_retain_data,security.automatically_renews_when_you_return_to_the_managing_client
+security.android_this_is_not_a_remote_agent_pairing_qr_code,security.apply_again
+security.approved_waiting_for_the_new_device_to_finish_binding,security.asked_the_browser_to_retain_data
+security.automatically_renews_when_you_return_to_the_managing_client
 security.before_succession_pair_again_afterward_enter_the_new_recovery,security.browser,security.cancel_pairing
 security.client,security.compare_patterns,security.compare_the_4_patterns_on_the_new_device_confirm
 security.compare_the_managing_client_s_4_patterns_if_they,security.complete_recovery
@@ -4555,7 +4557,8 @@ security.patterns_match_trust_and_continue,security.prepare_recovery,security.pr
 security.qr_code_for_adding_a_device,security.re_enter,security.reading,security.recover_management_with_a_recovery_code
 security.recovery_code,security.recovery_code_for_restoring_public_information
 security.recovery_code_saved_and_confirmed_waiting_for_the_current
-security.recovery_code_updated_the_previous_code_and_pending_recovery,security.recovery_request_pending
+security.recovery_code_updated_the_previous_code_and_pending_recovery,security.recovery_new_code_save_and_veto_notice
+security.recovery_rejected_new_code_invalid,security.recovery_request_pending
 security.recovery_was_rejected_you_can_apply_again,security.refresh_successor_devices
 security.registration_proof_of_work_expired_retry_the_original_draft
 security.registration_proof_of_work_is_invalid_or_expired,security.reject,security.rejoin

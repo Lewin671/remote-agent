@@ -3677,7 +3677,8 @@ func TestJoinPendingRegistrationSubmitAndPrimaryAction(t *testing.T) {
 		t.Fatalf("pendingRegistration busy: canSubmit=%v label=%+v, want false / security.processing", obBusy.Join.CanSubmit, obBusy.Join.GetPrimaryActionLabel())
 	}
 
-	// 2. Dispatching OnboardingJoinSubmitAction while pendingRegistration=true resumes pending registration.
+	// 2. Submitting non-empty link / code / server while pendingRegistration=true must NOT silently discard input;
+	// Core keeps the pending registration intact and displays FinishCurrentOpFirst banner.
 	c := New()
 	sc := c.m.ensureSec()
 	sc.ui.Initialized = true
@@ -3686,6 +3687,38 @@ func TestJoinPendingRegistrationSubmitAndPrimaryAction(t *testing.T) {
 	sc.ui.JoinStep = corev1.JoinPairingStep_JOIN_PAIRING_STEP_FORM
 	sc.ui.JoinPendingRegistration = true
 	sc.ui.JoinServerInput = "https://ra.example.com"
+
+	nonEmptyInputs := []struct {
+		name string
+		act  *corev1.OnboardingJoinSubmitAction
+	}{
+		{name: "raw_link", act: &corev1.OnboardingJoinSubmitAction{RawLink: "https://ra.example.com/#pair=12345678"}},
+		{name: "code_input", act: &corev1.OnboardingJoinSubmitAction{CodeInput: "12345678"}},
+		{name: "server_input", act: &corev1.OnboardingJoinSubmitAction{ServerInput: "https://other.example.com"}},
+	}
+	for i, tc := range nonEmptyInputs {
+		sc.ui.JoinBanner = screens.SecurityBannerState{}
+		batch := c.Dispatch(&corev1.Event{
+			NowMs: int64(1900 + i),
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_OnboardingJoinSubmit{
+				OnboardingJoinSubmit: tc.act,
+			}}},
+		})
+		v := mustViewOnboarding(t, c).Join
+		if v.Step != corev1.JoinPairingStep_JOIN_PAIRING_STEP_FORM || v.Busy {
+			t.Fatalf("%s: expected to remain in FORM (not resume), got step=%v busy=%v", tc.name, v.Step, v.Busy)
+		}
+		if !v.GetBanner().GetVisible() || v.GetBanner().GetText().GetKey() != text.KeySecurityFinishTheCurrentSecurityOperationFirst {
+			t.Fatalf("%s: expected FinishCurrentOpFirst banner, got %+v", tc.name, v.GetBanner())
+		}
+		for _, eff := range batch.GetEffects() {
+			if eff.GetTransport().GetRelayRpc() != nil {
+				t.Fatalf("%s: unexpected relay RPC emitted on blocked non-empty submit", tc.name)
+			}
+		}
+	}
+
+	// 3. Dispatching empty OnboardingJoinSubmitAction while pendingRegistration=true clears banner and resumes pending registration.
 	c.Dispatch(&corev1.Event{
 		NowMs: 2000,
 		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_OnboardingJoinSubmit{
@@ -3694,7 +3727,10 @@ func TestJoinPendingRegistrationSubmitAndPrimaryAction(t *testing.T) {
 	})
 	after := mustViewOnboarding(t, c).Join
 	if after.Step != corev1.JoinPairingStep_JOIN_PAIRING_STEP_WORKING {
-		t.Fatalf("expected WORKING after submitting pendingRegistration retry, got step=%v busy=%v", after.Step, after.Busy)
+		t.Fatalf("expected WORKING after submitting empty pendingRegistration retry, got step=%v busy=%v", after.Step, after.Busy)
+	}
+	if after.GetBanner().GetText().GetKey() == text.KeySecurityFinishTheCurrentSecurityOperationFirst {
+		t.Fatalf("expected previous FinishCurrentOpFirst banner to clear on empty retry, got %+v", after.GetBanner())
 	}
 }
 
@@ -3713,6 +3749,7 @@ func TestEmergencyRecoveryProjectionAndAtomicConfirmChain(t *testing.T) {
 		wantCanPrimary bool
 		wantSecondary  corev1.OnboardingRecoveryActionKind
 		wantBackupKey  string
+		wantStatusKey  string
 		wantNewCode    string
 		wantNeedsOld   bool
 	}{
@@ -3740,7 +3777,7 @@ func TestEmergencyRecoveryProjectionAndAtomicConfirmChain(t *testing.T) {
 			wantPrimary:    corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_COMPLETE,
 			wantCanPrimary: false,
 			wantSecondary:  corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT,
-			wantBackupKey:  text.KeySecurityAndroidTheNewCodeIsStillOnThisPageSaveIt,
+			wantBackupKey:  text.KeySecurityRecoveryNewCodeSaveAndVetoNotice,
 			wantNewCode:    "NEW-CODE-1234",
 		},
 		{
@@ -3756,7 +3793,7 @@ func TestEmergencyRecoveryProjectionAndAtomicConfirmChain(t *testing.T) {
 			wantPrimary:    corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_COMPLETE,
 			wantCanPrimary: true,
 			wantSecondary:  corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT,
-			wantBackupKey:  text.KeySecurityAndroidTheNewCodeIsStillOnThisPageSaveIt,
+			wantBackupKey:  text.KeySecurityRecoveryNewCodeSaveAndVetoNotice,
 			wantNewCode:    "NEW-CODE-1234",
 		},
 		{
@@ -3788,7 +3825,7 @@ func TestEmergencyRecoveryProjectionAndAtomicConfirmChain(t *testing.T) {
 			wantBackupKey:  text.KeySecurityTheOriginalRecoveryDraftIsPreservedTheNewRecovery,
 		},
 		{
-			name: "rejected_hides_invalidated_new_code_and_disables_confirm",
+			name: "rejected_hides_invalidated_new_code_and_explains_invalidated_code_and_next_step",
 			ui: screens.SecurityUIState{
 				Mode:       corev1.OnboardingMode_ONBOARDING_MODE_RECOVERY,
 				RecPhase:   corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_REJECTED,
@@ -3798,6 +3835,7 @@ func TestEmergencyRecoveryProjectionAndAtomicConfirmChain(t *testing.T) {
 			wantConfirm:    false,
 			wantPrimary:    corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_DISCARD_REJECTED,
 			wantCanPrimary: true,
+			wantStatusKey:  text.KeySecurityRecoveryRejectedNewCodeInvalid,
 			wantNewCode:    "",
 		},
 	}
@@ -3815,6 +3853,9 @@ func TestEmergencyRecoveryProjectionAndAtomicConfirmChain(t *testing.T) {
 			}
 			if rec.GetBackupStatusText().GetKey() != tc.wantBackupKey {
 				t.Fatalf("backup_status_text = %+v, want %q", rec.GetBackupStatusText(), tc.wantBackupKey)
+			}
+			if tc.wantStatusKey != "" && rec.GetStatusHintText().GetKey() != tc.wantStatusKey {
+				t.Fatalf("status_hint_text = %+v, want %q", rec.GetStatusHintText(), tc.wantStatusKey)
 			}
 			if rec.NewRecoveryCode != tc.wantNewCode {
 				t.Fatalf("new_recovery_code = %q, want %q", rec.NewRecoveryCode, tc.wantNewCode)
@@ -3934,5 +3975,388 @@ func TestEmergencyRecoveryProjectionAndAtomicConfirmChain(t *testing.T) {
 	}
 	if !sawResumeRPC {
 		t.Fatal("expected WorkflowResumeRecovery relay RPC to chain automatically after ConfirmRecoveryCodeSaved")
+	}
+
+	// Helper to boot a Core with a valid pending recovery draft (ready for CompleteRecovery RPC).
+	bootReadyRecovery := func(t *testing.T, phase corev1.SecurityRecoveryPhase) *Core {
+		t.Helper()
+		recBytes, _, _, _, _ := buildRealReadyBootstrap(t, "https://ra.example.com", 50_000)
+		decoded, err := security.DecodePersistedRecord(recBytes)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var secret [32]byte
+		secret[0] = 7
+		opBytes, err := (&security.PersistedOperation{
+			ID:       "rec-op-complete",
+			Kind:     security.PendingOpKindRecovery,
+			Phase:    security.PendingOpPhasePrepared,
+			Server:   "https://ra.example.com",
+			MemberID: decoded.MemberID,
+			Revision: 1,
+			Recovery: &security.PersistedRecoveryDraft{
+				AccountID:       decoded.Pin.Account,
+				Domain:          decoded.Pin.Domain,
+				Genesis:         decoded.Pin.Genesis,
+				RecoveryID:      "rec-complete-1",
+				TargetState:     decoded.States[0],
+				Proof:           []byte{1, 2, 3},
+				Secret:          secret[:],
+				CompleteRequest: []byte{9, 8, 7},
+			},
+		}).Encode()
+		if err != nil {
+			t.Fatal(err)
+		}
+		core := New()
+		initB := core.Dispatch(&corev1.Event{
+			NowMs: 50_010,
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ClientInit{
+				ClientInit: &corev1.ClientInitEvent{Platform: "web", Foreground: true, NetworkAvailable: true, DefaultServer: "https://ra.example.com"},
+			}}},
+		})
+		stEff := findStorageEffect(initB, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
+		resB := core.Dispatch(&corev1.Event{
+			NowMs: 50_020,
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
+				SecurityStorageResult: &corev1.SecurityStorageResultEvent{
+					OpId: stEff.OpId,
+					Entries: []*corev1.SecurityStorageEntry{{
+						Bucket: corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_OPERATION, Key: "pending", Revision: "1", Data: opBytes,
+					}},
+				},
+			}}},
+		})
+		for _, eff := range resB.GetEffects() {
+			if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil {
+				core.Dispatch(&corev1.Event{
+					NowMs: 50_025,
+					Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+						RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: rpc.OpId, HttpStatus: 503, DiagnosticMessage: "offline"},
+					}}},
+				})
+			}
+		}
+		s := core.m.ensureSec()
+		s.ui.RecPhase = phase
+		s.ui.RecNewCode = "NEW-CODE-9999"
+		s.ui.RecCodeSaved = true
+		s.ui.Status = pendingUnsaved
+		return core
+	}
+
+	t.Run("complete_chains_after_confirm_and_blocks_duplicate_dispatch_while_busy", func(t *testing.T) {
+		core := bootReadyRecovery(t, corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_READY_TO_COMPLETE)
+		b1 := core.Dispatch(&corev1.Event{
+			NowMs: 50_030,
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_OnboardingRecoveryAction{
+				OnboardingRecoveryAction: &corev1.OnboardingRecoveryAction{Kind: corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_COMPLETE},
+			}}},
+		})
+		w := findStorageEffect(b1, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_WRITE_CAS)
+		if w == nil {
+			t.Fatal("expected ConfirmRecoveryCodeSaved WRITE_CAS on single COMPLETE click")
+		}
+		if !core.m.ensureSec().ui.RecBusy {
+			t.Fatal("expected RecBusy=true while confirm write is in flight")
+		}
+
+		// Duplicate dispatch while confirm write is in flight must be dropped by RecBusy.
+		dup := core.Dispatch(&corev1.Event{
+			NowMs: 50_035,
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_OnboardingRecoveryAction{
+				OnboardingRecoveryAction: &corev1.OnboardingRecoveryAction{Kind: corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_COMPLETE},
+			}}},
+		})
+		if findStorageEffect(dup, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_WRITE_CAS) != nil {
+			t.Fatal("duplicate COMPLETE while RecBusy must not emit a second WRITE_CAS")
+		}
+		for _, eff := range dup.GetEffects() {
+			if eff.GetTransport().GetRelayRpc() != nil {
+				t.Fatal("duplicate COMPLETE while RecBusy must not emit a relay RPC")
+			}
+		}
+
+		// Ack the confirm write -> chains exactly one COMPLETE_RECOVERY RPC.
+		after := core.Dispatch(&corev1.Event{
+			NowMs: 50_040,
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
+				SecurityStorageResult: &corev1.SecurityStorageResultEvent{OpId: w.OpId, Revision: "2"},
+			}}},
+		})
+		completeRPCs := 0
+		for _, eff := range after.GetEffects() {
+			if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_COMPLETE_RECOVERY {
+				completeRPCs++
+			}
+		}
+		if completeRPCs != 1 {
+			t.Fatalf("expected exactly 1 RELAY_RPC_METHOD_COMPLETE_RECOVERY after confirm ack, got %d", completeRPCs)
+		}
+	})
+
+	t.Run("confirm_step_failure_stops_chain_without_running_next_op", func(t *testing.T) {
+		core := bootReadyRecovery(t, corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_READY_TO_COMPLETE)
+		b1 := core.Dispatch(&corev1.Event{
+			NowMs: 50_100,
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_OnboardingRecoveryAction{
+				OnboardingRecoveryAction: &corev1.OnboardingRecoveryAction{Kind: corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_COMPLETE},
+			}}},
+		})
+		w := findStorageEffect(b1, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_WRITE_CAS)
+		if w == nil {
+			t.Fatal("expected ConfirmRecoveryCodeSaved WRITE_CAS")
+		}
+		afterFail := core.Dispatch(&corev1.Event{
+			NowMs: 50_110,
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
+				SecurityStorageResult: &corev1.SecurityStorageResultEvent{OpId: w.OpId, Error: "disk full"},
+			}}},
+		})
+		for _, eff := range afterFail.GetEffects() {
+			if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil {
+				t.Fatalf("expected no chained RPC when confirm step fails, got method=%v", rpc.Method)
+			}
+		}
+		rec := mustViewOnboarding(t, core).GetRecovery()
+		if rec.Busy || !rec.GetBanner().GetVisible() {
+			t.Fatalf("expected busy=false and error banner after confirm failure, got busy=%v banner=%+v", rec.Busy, rec.GetBanner())
+		}
+	})
+}
+
+func TestExitFailedCheckRetryReturnsToAwaitingConfirm(t *testing.T) {
+	makeOrdinaryRecordBytes := func(t *testing.T) ([]byte, []byte, []byte) {
+		t.Helper()
+		authEdPub, authEdPriv, err := ed25519.GenerateKey(rand.Reader)
+		if err != nil {
+			t.Fatal(err)
+		}
+		authXPriv, err := ecdh.X25519().GenerateKey(rand.Reader)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ordEdPub, _, err := ed25519.GenerateKey(rand.Reader)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ordXPriv, err := ecdh.X25519().GenerateKey(rand.Reader)
+		if err != nil {
+			t.Fatal(err)
+		}
+		recEdPub, _, err := ed25519.GenerateKey(rand.Reader)
+		if err != nil {
+			t.Fatal(err)
+		}
+		authMember, err := devicesec.NewMember(authEdPub, authXPriv.PublicKey().Bytes(), devicesec.Client)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ordMember, err := devicesec.NewMember(ordEdPub, ordXPriv.PublicKey().Bytes(), devicesec.Client)
+		if err != nil {
+			t.Fatal(err)
+		}
+		domain := devicesec.Digest("test-domain", authEdPub)
+		var epochSecret [32]byte
+		if _, err := rand.Read(epochSecret[:]); err != nil {
+			t.Fatal(err)
+		}
+		u0, err := devicesec.NewGenesis(authMember.ID, domain, authMember, [32]byte(recEdPub), epochSecret[:], 78_000, appTestHPKE{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		sb0, err := u0.SigningBytes()
+		if err != nil {
+			t.Fatal(err)
+		}
+		u0.Signature = ed25519.Sign(authEdPriv, sb0)
+		raw0, err := u0.MarshalBinary()
+		if err != nil {
+			t.Fatal(err)
+		}
+		s0, err := devicesec.ParseState(raw0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		u1, err := devicesec.NewMembershipState(s0, []devicesec.Member{authMember, ordMember}, nil, epochSecret[:], epochSecret[:], 79_000, appTestHPKE{}, rand.Reader)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sb1, err := u1.SigningBytes()
+		if err != nil {
+			t.Fatal(err)
+		}
+		u1.Signature = ed25519.Sign(authEdPriv, sb1)
+		raw1, err := u1.MarshalBinary()
+		if err != nil {
+			t.Fatal(err)
+		}
+		s1, err := devicesec.ParseState(raw1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		pin, err := s0.Pin()
+		if err != nil {
+			t.Fatal(err)
+		}
+		lease, err := devicesec.NewLease(s1, 79_000)
+		if err != nil {
+			t.Fatal(err)
+		}
+		lb, err := lease.SigningBytes()
+		if err != nil {
+			t.Fatal(err)
+		}
+		lease.Signature = ed25519.Sign(authEdPriv, lb)
+		leaseRaw, err := lease.MarshalBinary()
+		if err != nil {
+			t.Fatal(err)
+		}
+		ordBytes, err := (&security.PersistedRecord{
+			Server:         "https://acct-ord.example.com",
+			Pin:            pin,
+			MemberID:       ordMember.ID,
+			Member:         true,
+			States:         [][]byte{raw0, raw1},
+			RecoveryProofs: [][]byte{nil, nil},
+			Lease:          leaseRaw,
+		}).Encode()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ordBytes, ordEdPub, ordXPriv.PublicKey().Bytes()
+	}
+
+	replyOrdinaryBootstrap := func(c *Core, nowMs int64, opID uint64, ordBytes, edPub, xPub []byte) *corev1.EffectBatch {
+		return c.Dispatch(&corev1.Event{
+			NowMs: nowMs,
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
+				SecurityStorageResult: &corev1.SecurityStorageResultEvent{
+					OpId: opID, HasDeviceEd: true, DeviceEdPub: edPub, HasDeviceX: true, DeviceXPub: xPub,
+					Entries: []*corev1.SecurityStorageEntry{{
+						Bucket: corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_RECORD, Key: "record", Revision: "1", Data: ordBytes,
+					}},
+				},
+			}}},
+		})
+	}
+
+	cases := []struct {
+		name           string
+		intent         corev1.ExitIntentKind
+		failPhase2     bool
+		wantConfirmKey string
+	}{
+		{
+			name:           "leave_request_phase_check_failed_retry_enters_awaiting_confirm",
+			intent:         corev1.ExitIntentKind_EXIT_INTENT_KIND_LEAVE_ACCOUNT,
+			failPhase2:     false,
+			wantConfirmKey: text.KeySecurityExit,
+		},
+		{
+			name:           "leave_phase2_check_failed_retry_enters_awaiting_confirm",
+			intent:         corev1.ExitIntentKind_EXIT_INTENT_KIND_LEAVE_ACCOUNT,
+			failPhase2:     true,
+			wantConfirmKey: text.KeySecurityExit,
+		},
+		{
+			name:           "rejoin_request_phase_check_failed_retry_enters_awaiting_confirm",
+			intent:         corev1.ExitIntentKind_EXIT_INTENT_KIND_REJOIN_PAIRING,
+			failPhase2:     false,
+			wantConfirmKey: text.KeySecurityRejoin,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			c := New()
+			bootstrapCoreToReady(t, c, "https://acct-ord.example.com", "zh-CN", 80_000)
+			c.clientCfg.exitPushUnregisterMode = corev1.ExitPushUnregisterMode_EXIT_PUSH_UNREGISTER_MODE_LOCAL_ONLY
+			ordBytes, edPub, xPub := makeOrdinaryRecordBytes(t)
+
+			reqB := c.Dispatch(&corev1.Event{
+				NowMs: 80_100,
+				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExitRequest{
+					ExitRequest: &corev1.ExitRequestAction{Intent: tc.intent},
+				}}},
+			})
+			st1 := findStorageEffect(reqB, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
+			if st1 == nil {
+				t.Fatal("expected initial READ_BOOTSTRAP")
+			}
+
+			if tc.failPhase2 {
+				// Succeed phase 1 -> AWAITING_CONFIRM, then confirm -> fail phase-2 check -> FAILED.
+				replyOrdinaryBootstrap(c, 80_110, st1.OpId, ordBytes, edPub, xPub)
+				if vm := mustViewExitConfirm(t, c); vm.Step != corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_AWAITING_CONFIRM {
+					t.Fatalf("expected AWAITING_CONFIRM after phase-1 check, got %v", vm.Step)
+				}
+				conf1 := c.Dispatch(&corev1.Event{
+					NowMs: 80_120,
+					Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExitConfirm{
+						ExitConfirm: &corev1.ExitConfirmAction{Confirm: true},
+					}}},
+				})
+				st2 := findStorageEffect(conf1, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
+				c.Dispatch(&corev1.Event{
+					NowMs: 80_130,
+					Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
+						SecurityStorageResult: &corev1.SecurityStorageResultEvent{OpId: st2.OpId, Error: "offline"},
+					}}},
+				})
+			} else {
+				// Fail phase 1 -> FAILED.
+				c.Dispatch(&corev1.Event{
+					NowMs: 80_110,
+					Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
+						SecurityStorageResult: &corev1.SecurityStorageResultEvent{OpId: st1.OpId, Error: "offline"},
+					}}},
+				})
+			}
+
+			failedVM := mustViewExitConfirm(t, c)
+			if failedVM.Step != corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_FAILED || failedVM.GetConfirmLabel().GetKey() != text.KeyCommonRetry {
+				t.Fatalf("expected FAILED with common.retry, got step=%v label=%+v", failedVM.Step, failedVM.GetConfirmLabel())
+			}
+
+			// Clicking Retry from FAILED must re-check and stop at AWAITING_CONFIRM — NEVER delete keys directly.
+			retryB := c.Dispatch(&corev1.Event{
+				NowMs: 80_200,
+				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExitConfirm{
+					ExitConfirm: &corev1.ExitConfirmAction{Confirm: true},
+				}}},
+			})
+			stRetry := findStorageEffect(retryB, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
+			if stRetry == nil {
+				t.Fatal("expected READ_BOOTSTRAP on retry")
+			}
+			afterRetry := replyOrdinaryBootstrap(c, 80_210, stRetry.OpId, ordBytes, edPub, xPub)
+			if findUnregisterPushEffect(afterRetry) != nil || findStorageEffect(afterRetry, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_CLEAR_ALL) != nil {
+				t.Fatal("retrying from FAILED check must NOT execute push unregister or CLEAR_ALL before user confirms warning")
+			}
+			awaitVM := mustViewExitConfirm(t, c)
+			if awaitVM.Step != corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_AWAITING_CONFIRM {
+				t.Fatalf("expected AWAITING_CONFIRM after retry check succeeds, got %v", awaitVM.Step)
+			}
+			if awaitVM.GetConfirmLabel().GetKey() != tc.wantConfirmKey {
+				t.Fatalf("confirm_label = %+v, want %q", awaitVM.GetConfirmLabel(), tc.wantConfirmKey)
+			}
+			if awaitVM.GetWarningBody() == nil || awaitVM.GetWarningBody().GetKey() == "" {
+				t.Fatalf("expected non-empty risk warning body in AWAITING_CONFIRM, got %+v", awaitVM.GetWarningBody())
+			}
+
+			// Second confirmation from AWAITING_CONFIRM (now with intent-named button) proceeds to execution.
+			execReq := c.Dispatch(&corev1.Event{
+				NowMs: 80_300,
+				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExitConfirm{
+					ExitConfirm: &corev1.ExitConfirmAction{Confirm: true},
+				}}},
+			})
+			stExec := findStorageEffect(execReq, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
+			execB := replyOrdinaryBootstrap(c, 80_310, stExec.OpId, ordBytes, edPub, xPub)
+			if findUnregisterPushEffect(execB) == nil {
+				t.Fatal("expected UnregisterPushOnExitEffect after confirming from AWAITING_CONFIRM")
+			}
+		})
 	}
 }

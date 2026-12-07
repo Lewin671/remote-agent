@@ -906,6 +906,10 @@ func (c *Core) handleOnboardingJoinSubmit(ctx *sync.StepContext, act *corev1.Onb
 		return nil
 	}
 	if ui.JoinPendingRegistration {
+		if strings.TrimSpace(act.RawLink) != "" || strings.TrimSpace(act.CodeInput) != "" || strings.TrimSpace(act.ServerInput) != "" {
+			ui.JoinBanner, sc.dirty.Onboarding = errBanner(text.Msg(text.KeySecurityFinishTheCurrentSecurityOperationFirst)), true
+			return nil
+		}
 		ui.JoinBanner, sc.dirty.Onboarding = clearBanner, true
 		c.resumePendingRegistration(ctx)
 		return nil
@@ -1672,11 +1676,16 @@ func (c *Core) handleExitConfirm(ctx *sync.StepContext, act *corev1.ExitConfirmA
 		sc.dirty.ExitConfirm = true
 		return nil
 	}
-	if ui.Exit.Step != corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_AWAITING_CONFIRM &&
-		ui.Exit.Step != corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_FAILED {
+	fromStep := ui.Exit.Step
+	if fromStep != corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_AWAITING_CONFIRM &&
+		fromStep != corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_FAILED {
 		return nil
 	}
 	if ui.Exit.Intent == corev1.ExitIntentKind_EXIT_INTENT_KIND_SETUP_RESET {
+		if fromStep == corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_FAILED && !ui.Exit.Confirmed {
+			ui.Exit.ErrorText, ui.Exit.Step, sc.dirty.ExitConfirm = nil, corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_AWAITING_CONFIRM, true
+			return nil
+		}
 		return c.beginExitExecution(ctx)
 	}
 	ui.Exit.Step, ui.Exit.ErrorText, sc.dirty.ExitConfirm = corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_CHECKING, nil, true
@@ -1694,8 +1703,8 @@ func (c *Core) handleExitConfirm(ctx *sync.StepContext, act *corev1.ExitConfirmA
 			if res.ExitAdvice != nil {
 				ui.Exit.AdviceMessage = res.ExitAdvice.MessageText
 			}
-			if nextRisk != ui.Exit.Risk {
-				ui.Exit.Risk, ui.Exit.Step = nextRisk, corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_AWAITING_CONFIRM
+			if (fromStep == corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_FAILED && !ui.Exit.Confirmed) || nextRisk != ui.Exit.Risk {
+				ui.Exit.Risk, ui.Exit.Confirmed, ui.Exit.Step = nextRisk, false, corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_AWAITING_CONFIRM
 				return nil
 			}
 			return c.beginExitExecution(ctx)
@@ -1754,7 +1763,7 @@ func (c *Core) emitExitPushRelayRPC(ctx *sync.StepContext, srv, tok string) {
 func (c *Core) beginExitExecution(ctx *sync.StepContext) []*corev1.Effect {
 	sc := c.m.ensureSec()
 	ui := &sc.ui
-	ui.Exit.Step, ui.Exit.ErrorText, sc.dirty.ExitConfirm = corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_EXECUTING, nil, true
+	ui.Exit.Confirmed, ui.Exit.Step, ui.Exit.ErrorText, sc.dirty.ExitConfirm = true, corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_EXECUTING, nil, true
 	c.m.sync.SetDeviceMetaUpdatesPaused(true)
 
 	srv := ui.Exit.Server
