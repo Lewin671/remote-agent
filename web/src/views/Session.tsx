@@ -105,7 +105,9 @@ export function SessionPage({
   const [composerKey, setComposerKey] = useState(0);
   const composerRef = useRef<HTMLTextAreaElement>(null);
 
-  const attachWhy = renderText(caps?.imageUploadBlockedReason);
+  const imageBlocked = renderText(caps?.imageUploadBlockedReason);
+  const fileBlocked = renderText(caps?.fileUploadBlockedReason);
+  const attachWhy = imageBlocked && fileBlocked ? imageBlocked : "";
   const onPickFiles = useCallback(
     (entries: DraftCandidateEntry[], forceFile: boolean) => {
       host.stageAndAddDraftItems(scope, entries, forceFile);

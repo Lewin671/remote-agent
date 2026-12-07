@@ -2351,3 +2351,29 @@ it("blocks opening pickers at the image and file limits", async () => {
   expect(host.querySelector(".toast")?.textContent).toBe(message("attachment.max_images", { count: 2 }));
   expect(clicks.every((c) => c.mock.calls.length === 0)).toBe(true);
 });
+
+it("allows file menu and drag/paste when daemon supports file upload without image upload", async () => {
+  const r = demo();
+  const s = demoSessions(r).get("s-idle")!;
+  updateDemoMachine(r, s.machineId, (m) => {
+    m.meta!.capabilities!.imageUpload = false;
+    m.meta!.capabilities!.fileUpload = true;
+  });
+  await mountAsync(<SessionPage remote={r} sessionId={s.id} onBack={() => undefined} wide />);
+  await act(async () => { await getCoreHost(r).attachments.whenIdle(); });
+
+  const plus = host.querySelector<HTMLButtonElement>(`button[aria-label="${message("new_session.ios_attach")}"]`)!;
+  expect(plus.classList.contains("off")).toBe(false);
+  await click(plus);
+  expect(host.querySelector('[role="menu"]')).not.toBeNull();
+  expect(host.querySelector(".toast")).toBeNull();
+
+  const note = new File(["hello"], "notes.txt", { type: "text/plain" });
+  const pasteEvent = new Event("paste", { bubbles: true, cancelable: true });
+  Object.defineProperty(pasteEvent, "clipboardData", {
+    value: { items: [{ kind: "file", getAsFile: () => note }] },
+  });
+  await act(async () => host.querySelector(".cbar")!.dispatchEvent(pasteEvent));
+  await waitForDom(() => expect(host.querySelector(".file-chip")).not.toBeNull());
+  expect(host.querySelector(".toast")).toBeNull();
+});
