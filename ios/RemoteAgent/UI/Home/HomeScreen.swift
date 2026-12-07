@@ -35,6 +35,14 @@ struct HomeScreen: View {
         .onChange(of: home.scopeKey) { _, _ in
             allAttention = false
             allRunning = false
+            if filterText != home.filterQuery {
+                filterText = home.filterQuery
+            }
+        }
+        .onChange(of: home.filterQuery) { _, query in
+            if query.isEmpty && !filterText.isEmpty {
+                filterText = ""
+            }
         }
         .onChange(of: filterText, initial: true) { _, query in
             if query != home.filterQuery {
