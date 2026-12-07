@@ -502,8 +502,15 @@ fun PlanPage(sid: String) {
                     )
                 }
             } else {
+                val absent = vm.header.absentStage == io.github.lewin671.remoteagent.core.proto.SessionOpeningStage.SESSION_OPENING_STAGE_MISSING ||
+                    vm.header.absentStage == io.github.lewin671.remoteagent.core.proto.SessionOpeningStage.SESSION_OPENING_STAGE_LOOKUP_FAILED
+                val note = if (absent) {
+                    uiText(vm.header.absentTitle).ifEmpty { copy(UiMessages.commonCannotFindThisSession()) }
+                } else {
+                    copy(UiMessages.projectsReadingDirectory())
+                }
                 Text(
-                    if (vm.timeline.loaded) copy(UiMessages.sessionApprovalResolved()) else copy(UiMessages.projectsReadingDirectory()),
+                    note,
                     style = T.s15,
                     color = pal.ink2,
                     modifier = Modifier.padding(16.dp),
