@@ -1755,6 +1755,92 @@ func TestPushRegistrationRetryBackoff(t *testing.T) {
 		}
 	})
 
+	t.Run("partial_pref_update_preserves_system_fix_and_no_action", func(t *testing.T) {
+		permGranted := corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_GRANTED
+		errMsg := "push failed"
+		for _, tc := range []struct {
+			name      string
+			systemFix bool
+			noAction  bool
+			wantAct   corev1.BannerAction
+			wantLabel string
+		}{
+			{
+				name:      "system_fix_preserved",
+				systemFix: true,
+				wantAct:   corev1.BannerAction_BANNER_ACTION_RETRY_PUSH,
+				wantLabel: "notifications.android_fix",
+			},
+			{
+				name:      "no_action_preserved",
+				noAction:  true,
+				wantAct:   corev1.BannerAction_BANNER_ACTION_UNSPECIFIED,
+				wantLabel: "",
+			},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				c, _ := setupLivePollCore(t, 20_000)
+				c.Dispatch(&corev1.Event{
+					NowMs: 20_010,
+					Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TransportConfig{
+						TransportConfig: &corev1.TransportConfigEvent{PlatformAgent: "android"},
+					}}},
+				})
+				c.Dispatch(&corev1.Event{
+					NowMs: 20_050,
+					Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_SetNotificationPref{
+						SetNotificationPref: &corev1.SetNotificationPrefEvent{
+							Hydrate:         true,
+							Supported:       boolPtr(true),
+							Permission:      &permGranted,
+							PushState:       statePtr(corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_FAILED),
+							NotifyAttention: boolPtr(true),
+							ShowContent:     boolPtr(true),
+							ErrorDetail:     &errMsg,
+							SystemFix:       tc.systemFix,
+						},
+					}}},
+				})
+				if tc.noAction {
+					c.Dispatch(&corev1.Event{
+						NowMs: 20_060,
+						Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_PushPrefsApplied{
+							PushPrefsApplied: &corev1.PushPrefsAppliedEvent{
+								OpId:        0,
+								Ok:          false,
+								Supported:   true,
+								Permission:  corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_GRANTED,
+								PushState:   corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_FAILED,
+								ErrorDetail: "server fcm unconfigured",
+								NoAction:    true,
+							},
+						}}},
+					})
+				}
+
+				// Partial toggle (only ShowContent) must not clobber SystemFix / NoAction.
+				c.Dispatch(&corev1.Event{
+					NowMs: 20_100,
+					Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_SetNotificationPref{
+						SetNotificationPref: &corev1.SetNotificationPrefEvent{ShowContent: boolPtr(false)},
+					}}},
+				})
+
+				vm, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Settings{Settings: &corev1.SettingsScreenRequest{}}})
+				if err != nil {
+					t.Fatalf("view settings: %v", err)
+				}
+				banners := vm.GetSettings().GetNotifications().GetBanners()
+				if len(banners) != 1 {
+					t.Fatalf("expected 1 push failure banner, got %d: %+v", len(banners), banners)
+				}
+				if banners[0].Action != tc.wantAct || banners[0].ActionLabel.GetKey() != tc.wantLabel {
+					t.Fatalf("banner action = (%v, %q), want (%v, %q)", banners[0].Action, banners[0].ActionLabel.GetKey(), tc.wantAct, tc.wantLabel)
+				}
+			})
+		}
+	})
+
 	t.Run("network_changed_duplicate_offline_and_recovery_idempotent", func(t *testing.T) {
 		c, _ := setupLivePollCore(t, 20_000)
 		c.Dispatch(&corev1.Event{

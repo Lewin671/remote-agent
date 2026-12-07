@@ -1108,8 +1108,10 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 			if p.ErrorDetail != nil {
 				extra.Notifications.ErrorDetail = *p.ErrorDetail
 			}
-			extra.Notifications.SystemFix = p.SystemFix
-			extra.Notifications.NoAction = false
+			if p.Hydrate || p.PushState != nil || p.ErrorDetail != nil || p.SystemFix {
+				extra.Notifications.SystemFix = p.SystemFix
+				extra.Notifications.NoAction = false
+			}
 		}
 		nextTriplet := screens.PushPrefTriplet{
 			Attention: extra.Notifications.NotifyAttention,
