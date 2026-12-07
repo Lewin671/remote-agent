@@ -325,6 +325,8 @@ internal fun OnboardingContent(
                     T.s13,
                     Modifier.fillMaxWidth().padding(vertical = 20.dp).wrapContentWidth(),
                 )
+                JoinBannerNotice(j, coreHost, Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
+                if (j.showSetupReset) DiscardSetup(coreHost)
                 PillButton(
                     copy(UiMessages.securityPatternsDifferReturnToCodeEntry()),
                     { coreHost.onboardingJoinCancel() },
@@ -364,9 +366,8 @@ internal fun OnboardingContent(
                     color = p.ink2,
                     modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 14.dp),
                 )
-                if (JoinBannerNotice(j, coreHost, Modifier.padding(horizontal = 16.dp).padding(bottom = 10.dp)) && j.showSetupReset) {
-                    DiscardSetup(coreHost)
-                }
+                JoinBannerNotice(j, coreHost, Modifier.padding(horizontal = 16.dp).padding(bottom = 10.dp))
+                if (j.showSetupReset) DiscardSetup(coreHost)
                 val codeDisplay = j.formattedCode
                 val settledEditSeq by coreHost.settledOnboardingEditSeq.collectAsState()
                 var codeFieldState by remember {
