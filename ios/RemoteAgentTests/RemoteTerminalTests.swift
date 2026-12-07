@@ -368,6 +368,11 @@ import UIKit
             }
         }
 
+        func setForeground(_ front: Bool) {
+            monoMs += 10
+            run { $0.lifecycle.syncLifecycle = .with { $0.kind = front ? .foreground : .background } }
+        }
+
         func send(terminalID: String, kind: PBCoreTerminalHistoryEventKind, rawPage: Data?) {
             run {
                 $0.transport.terminalHistory = .with {
@@ -1112,6 +1117,7 @@ import UIKit
         defer { t.dispose() }
         let driver = CoreHistoryDriver()
         driver.setReachability(sessionID: "s-1", online: true, waiting: false, exited: false)
+        driver.setForeground(false)
         @MainActor final class Flag { var value = false }
         let isForeground = Flag()
         t.use(
@@ -1128,15 +1134,16 @@ import UIKit
                 sendHistory: { id, kind, rawPage in driver.send(terminalID: id, kind: kind, rawPage: rawPage) },
                 subscribeHistory: { _, onRequest, onUpdated in driver.subscribe(onRequest: onRequest, onUpdated: onUpdated) }),
             sessionId: "s-1",
-            autoStart: false)
+            autoStart: true)
 
-        // Created while backgrounded: must settle in .paused and not open a stream.
+        // Created while Core is backgrounded: Core pauses without emitting reopen.
         #expect(t.ui.phase == .paused)
         #expect(streams.count == 0)
 
-        // Returning to foreground calls connectIfNeeded() -> Core resumes and emits TerminalReopenEffect.
+        // Returning to foreground drives Core's FOREGROUND lifecycle -> Core resumes
+        // the background-attached terminal and emits TerminalReopenEffect automatically.
         isForeground.value = true
-        t.connectIfNeeded()
+        driver.setForeground(true)
         try await streams.waitForCount(1)
         await t.openTask?.value
         streams.listener(0).onFrame(snapshot("fg-live"))

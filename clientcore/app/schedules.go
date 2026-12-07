@@ -392,6 +392,13 @@ func (c *Core) onSyncEventConsumed(ev *corev1.Event, stepRes sync.StepResult, ef
 			*effects = append(*effects, c.reconcileEffectiveVisibleSession(false)...)
 			c.reconcileWatchedMachinePolls(effects)
 		}
+		if lc.Kind == corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_FOREGROUND ||
+			lc.Kind == corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START {
+			prev, stepCtx := c.m.sync.BeginStep()
+			c.resumeBackgroundAttachedTerminals(stepCtx, effects)
+			res := c.m.sync.EndStep(prev, stepCtx)
+			*effects = append(*effects, res.Effects...)
+		}
 		if lc.Kind == corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP {
 			c.m.activeNewSessionPagingKey = ""
 			if c.m.connCheck != nil && c.m.connCheck.active {

@@ -1436,85 +1436,24 @@ func TestTerminalUiOfflineAndSeedPendingCombination(t *testing.T) {
 	}
 }
 
-func TestTerminalUiOpenTimeoutBackoffAndCancellation(t *testing.T) {
+func TestTerminalUiBackgroundAttachResumesOnCoreForegroundWithoutResumingExplicitPause(t *testing.T) {
 	c := New()
 	defer c.Close()
-	const tid = "term-open-to"
+	const bgTid = "term-bg-attach"
+	const explicitTid = "term-explicit-pause"
 	seedTermSession(c, "s-1", true, v1.SessionStatus_SESSION_STATUS_RUNNING)
 
-	bAttach := dispatchTermUi(c, &corev1.TerminalStreamEvent{
-		TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_ATTACH, SessionId: "s-1",
+	// 1. An existing terminal explicitly paused by the shell (UI_OP_PAUSED) before going background
+	// must NOT be auto-resumed by SYNC_LIFECYCLE_KIND_FOREGROUND alone.
+	dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: explicitTid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_ATTACH, SessionId: "s-1",
 	})
-	if findTerminalReopen(bAttach, tid) != 1 {
-		t.Fatalf("expected initial TerminalReopenEffect on attach")
-	}
-	openTmr := findUiTimer(bAttach, termUIOpenPrefix+tid)
-	if openTmr == nil || openTmr.DelayMs != termUIOpenTimeoutMs {
-		t.Fatalf("expected %dms opening timeout timer on attach, got %+v", termUIOpenTimeoutMs, openTmr)
-	}
-
-	// Each hung open attempt times out, counts as a retryable failure into backoff,
-	// and eventually exhausts into FAILED with timeout details.
-	var prevDelay int64
-	for i := 0; i < len(termUIReopenDelaysMs); i++ {
-		testMonoMs += openTmr.DelayMs
-		bTO := c.Dispatch(&corev1.Event{
-			NowMs:      1_700_000_000_000 + testMonoMs,
-			MonoMs:     testMonoMs,
-			UnitFloats: []float64{0.5},
-			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
-				TimerFired: &corev1.TimerFiredEvent{TimerId: openTmr.TimerId, Kind: openTmr.Kind, Key: openTmr.Key},
-			}}},
-		})
-		reopenTmr := findUiTimer(bTO, termUIReopenPrefix+tid)
-		if reopenTmr == nil || reopenTmr.DelayMs <= prevDelay {
-			t.Fatalf("attempt %d: expected escalating reopen timer > %d, got %+v", i, prevDelay, reopenTmr)
-		}
-		prevDelay = reopenTmr.DelayMs
-		bReopen := fireUiTimer(c, reopenTmr)
-		if findTerminalReopen(bReopen, tid) != 1 {
-			t.Fatalf("attempt %d: expected TerminalReopenEffect after backoff", i)
-		}
-		openTmr = findUiTimer(bReopen, termUIOpenPrefix+tid)
-		if openTmr == nil || openTmr.DelayMs != termUIOpenTimeoutMs {
-			t.Fatalf("attempt %d: expected fresh open timeout timer after reopen, got %+v", i, openTmr)
-		}
-	}
-	// Final (5th) hung open attempt exhausts attempts -> FAILED.
-	bFinal := fireUiTimer(c, openTmr)
-	uFinal := findTermUiUpdated(bFinal).GetUi()
-	if uFinal == nil || uFinal.Phase != corev1.TerminalUiPhase_TERMINAL_UI_PHASE_FAILED ||
-		uFinal.StatusMessage.GetKey() != text.KeyTerminalFailedRetriesExhausted ||
-		uFinal.DetailsText.GetKey() != text.KeyErrorsConnectionTimedOut {
-		t.Fatalf("expected FAILED (retries exhausted, timeout details), got %+v", uFinal)
-	}
-
-	// LIVE cancels active open timer.
-	bManual := dispatchTermUi(c, &corev1.TerminalStreamEvent{
-		TerminalId: tid, Kind: corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_MANUAL_RECONNECT,
+	dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: explicitTid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_PAUSED,
 	})
-	liveOpenTmr := findUiTimer(bManual, termUIOpenPrefix+tid)
-	if liveOpenTmr == nil {
-		t.Fatal("expected open timer on manual reconnect")
-	}
-	bLive := dispatchTermUi(c, &corev1.TerminalStreamEvent{
-		TerminalId: tid, Kind: corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_LIVE, Opened: true,
-	})
-	if !findCancelUiTimer(bLive, termUIOpenPrefix+tid) {
-		t.Fatalf("expected LIVE to cancel open timer")
-	}
-	if bStale := fireUiTimer(c, liveOpenTmr); findTermUiUpdated(bStale) != nil {
-		t.Fatalf("stale open timer after LIVE must be ignored")
-	}
-}
 
-func TestTerminalUiBackgroundAttachPausesUntilForegroundResume(t *testing.T) {
-	c := New()
-	defer c.Close()
-	const tid = "term-bg-attach"
-	seedTermSession(c, "s-1", true, v1.SessionStatus_SESSION_STATUS_RUNNING)
-
-	// Move Core into background before attaching terminal pane.
+	// 2. Move Core into background, then attach a new terminal pane (simulates ATTACH racing ahead
+	// of Core's FOREGROUND event, or pane created while backgrounded).
 	testMonoMs += 10
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_700_000_000_000 + testMonoMs, MonoMs: testMonoMs,
@@ -1523,36 +1462,72 @@ func TestTerminalUiBackgroundAttachPausesUntilForegroundResume(t *testing.T) {
 		}}},
 	})
 	bAttach := dispatchTermUi(c, &corev1.TerminalStreamEvent{
-		TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_ATTACH, SessionId: "s-1",
+		TerminalId: bgTid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_ATTACH, SessionId: "s-1",
 	})
 	uAttach := findTermUiUpdated(bAttach).GetUi()
 	if uAttach == nil || uAttach.Phase != corev1.TerminalUiPhase_TERMINAL_UI_PHASE_PAUSED {
 		t.Fatalf("expected PAUSED when attaching while backgrounded, got %+v", uAttach)
 	}
-	if findTerminalReopen(bAttach, tid) != 0 {
+	if findTerminalReopen(bAttach, bgTid) != 0 {
 		t.Fatalf("must not emit TerminalReopenEffect while backgrounded")
 	}
-	if findUiTimer(bAttach, termUIOpenPrefix+tid) != nil {
-		t.Fatalf("must not start opening timeout timer while backgrounded")
-	}
 
-	// Return to foreground and resume -> Core emits TerminalReopenEffect and enters CONNECTING.
+	// 3. Core receives SYNC_LIFECYCLE_KIND_FOREGROUND (without any shell UI_OP_RESUME):
+	// bgTid (PausedForBackground=true) must automatically transition to CONNECTING and emit
+	// TerminalReopenEffect, while explicitTid (PausedForBackground=false) must stay PAUSED.
 	testMonoMs += 10
-	c.Dispatch(&corev1.Event{
+	bFg := c.Dispatch(&corev1.Event{
 		NowMs: 1_700_000_000_000 + testMonoMs, MonoMs: testMonoMs,
 		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
 			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_FOREGROUND},
 		}}},
 	})
-	bResume := dispatchTermUi(c, &corev1.TerminalStreamEvent{
-		TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_RESUME,
-	})
-	uResume := findTermUiUpdated(bResume).GetUi()
-	if uResume == nil || uResume.Phase != corev1.TerminalUiPhase_TERMINAL_UI_PHASE_CONNECTING {
-		t.Fatalf("expected CONNECTING after foreground resume, got %+v", uResume)
+	if findTerminalReopen(bFg, bgTid) != 1 {
+		t.Fatalf("expected background-attached terminal to reopen on FOREGROUND, got %d", findTerminalReopen(bFg, bgTid))
 	}
-	if findTerminalReopen(bResume, tid) != 1 {
-		t.Fatalf("expected 1 TerminalReopenEffect after foreground resume")
+	if findTerminalReopen(bFg, explicitTid) != 0 {
+		t.Fatalf("explicitly paused terminal must NOT auto-reopen on FOREGROUND")
+	}
+	if c.m.termHistories[bgTid].UIPhase != corev1.TerminalUiPhase_TERMINAL_UI_PHASE_CONNECTING {
+		t.Fatalf("expected bgTid in CONNECTING after FOREGROUND, got %v", c.m.termHistories[bgTid].UIPhase)
+	}
+	if c.m.termHistories[explicitTid].UIPhase != corev1.TerminalUiPhase_TERMINAL_UI_PHASE_PAUSED {
+		t.Fatalf("expected explicitTid to stay PAUSED after FOREGROUND, got %v", c.m.termHistories[explicitTid].UIPhase)
+	}
+
+	// Explicit shell UI_OP_RESUME resumes explicitTid cleanly.
+	bResume := dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: explicitTid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_RESUME,
+	})
+	if findTerminalReopen(bResume, explicitTid) != 1 {
+		t.Fatalf("expected explicit UI_OP_RESUME to emit 1 TerminalReopenEffect")
+	}
+
+	// 4. Also verify SYNC_LIFECYCLE_KIND_START (which sets foreground=true on iOS foreground return)
+	// resumes a background-attached terminal.
+	const startTid = "term-bg-start"
+	testMonoMs += 10
+	c.Dispatch(&corev1.Event{
+		NowMs: 1_700_000_000_000 + testMonoMs, MonoMs: testMonoMs,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_BACKGROUND},
+		}}},
+	})
+	dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: startTid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_ATTACH, SessionId: "s-1",
+	})
+	if c.m.termHistories[startTid].UIPhase != corev1.TerminalUiPhase_TERMINAL_UI_PHASE_PAUSED {
+		t.Fatalf("expected startTid PAUSED while backgrounded")
+	}
+	testMonoMs += 10
+	c.Dispatch(&corev1.Event{
+		NowMs: 1_700_000_000_000 + testMonoMs, MonoMs: testMonoMs,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+		}}},
+	})
+	if c.m.termHistories[startTid].UIPhase == corev1.TerminalUiPhase_TERMINAL_UI_PHASE_PAUSED {
+		t.Fatalf("expected startTid to leave PAUSED on SYNC_LIFECYCLE_KIND_START")
 	}
 }
 
@@ -1668,7 +1643,7 @@ func TestTerminalUiEndedFlipDoesNotTightLoop(t *testing.T) {
 	}
 }
 
-func TestTerminalUiDisposedCancelsStableSeedAndOpenTimers(t *testing.T) {
+func TestTerminalUiDisposedCancelsStableAndSeedTimers(t *testing.T) {
 	// 1. DISPOSED cancels active stable timer.
 	c1 := New()
 	defer c1.Close()
@@ -1704,23 +1679,5 @@ func TestTerminalUiDisposedCancelsStableSeedAndOpenTimers(t *testing.T) {
 	}
 	if bStale := fireUiTimer(c2, seedTmr); findTermUiUpdated(bStale) != nil || findTerminalReopen(bStale, tid2) != 0 {
 		t.Fatalf("stale seed timer after DISPOSED must emit 0 terminal effects, got %+v", bStale.GetEffects())
-	}
-
-	// 3. DISPOSED cancels active open timer.
-	c3 := New()
-	defer c3.Close()
-	const tid3 = "term-disp-open"
-	seedTermSession(c3, "s-1", true, v1.SessionStatus_SESSION_STATUS_RUNNING)
-	bAtt3 := dispatchTermUi(c3, &corev1.TerminalStreamEvent{TerminalId: tid3, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_ATTACH, SessionId: "s-1"})
-	openTmr := findUiTimer(bAtt3, termUIOpenPrefix+tid3)
-	if openTmr == nil {
-		t.Fatal("expected active open timer on attach")
-	}
-	bDisp3 := dispatchTermUi(c3, &corev1.TerminalStreamEvent{TerminalId: tid3, Kind: corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_DISPOSED})
-	if !findCancelUiTimer(bDisp3, termUIOpenPrefix+tid3) {
-		t.Fatalf("expected DISPOSED to cancel open timer")
-	}
-	if bStale := fireUiTimer(c3, openTmr); len(bStale.GetEffects()) != 0 {
-		t.Fatalf("stale open timer after DISPOSED must emit 0 effects, got %d", len(bStale.GetEffects()))
 	}
 }

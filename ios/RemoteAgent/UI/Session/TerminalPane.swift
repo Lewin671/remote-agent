@@ -131,7 +131,7 @@ struct TerminalPane: View {
                     }
                 }),
             sessionId: sid,
-            autoStart: !demoSample && app.foreground)
+            autoStart: !demoSample)
         #if DEBUG
         if TerminalDebug.sample(terminal, demo: model.isDemo) { return }
         #endif

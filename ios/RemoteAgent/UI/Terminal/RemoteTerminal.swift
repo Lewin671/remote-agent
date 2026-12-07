@@ -228,9 +228,6 @@ final class RemoteTerminal {
                 }
             })
         sendUi(.attach) { $0.sessionID = sessionId }
-        if !autoStart && !link.foreground() {
-            sendUi(.paused)
-        }
     }
 
     private func isTerminalClosedPhase(_ phase: PBCoreTerminalUiPhase) -> Bool {
