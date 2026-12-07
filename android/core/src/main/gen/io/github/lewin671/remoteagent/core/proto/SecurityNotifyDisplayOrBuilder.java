@@ -88,12 +88,6 @@ public interface SecurityNotifyDisplayOrBuilder extends
   long getDeadlineMs();
 
   /**
-   * <code>bool truncated = 9 [json_name = "truncated"];</code>
-   * @return The truncated.
-   */
-  boolean getTruncated();
-
-  /**
    * <code>bool critical = 10 [json_name = "critical"];</code>
    * @return The critical.
    */
@@ -165,4 +159,10 @@ public interface SecurityNotifyDisplayOrBuilder extends
    * @return The fullGenericBody.
    */
   io.github.lewin671.remoteagent.core.proto.Text getFullGenericBody();
+
+  /**
+   * <code>bool can_allow = 20 [json_name = "canAllow"];</code>
+   * @return The canAllow.
+   */
+  boolean getCanAllow();
 }

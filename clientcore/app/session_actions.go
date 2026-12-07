@@ -431,9 +431,16 @@ func (c *Core) handleSessionResolveApproval(ctx *sync.StepContext, store *sessio
 		return nil, false
 	}
 	machineID, snap, ui, ok := c.resolveSessionActionTarget(store, act.SessionId)
+	allowOK := true
+	if act.Allow {
+		if act.FromNotification {
+			allowOK = !act.Always && screens.CanAllowApprovalFromNotification(snap, c.m.state, act.SessionId, act.ApprovalId)
+		} else {
+			allowOK = screens.CanAllowApproval(snap, c.m.state, ui, act.SessionId, act.ApprovalId, fromHome, act.FromPage)
+		}
+	}
 	if !ok || isPendingApprovalSkeleton(snap, act.ApprovalId) ||
-		!isApprovalPendingInSnapshot(snap, act.ApprovalId) ||
-		(act.Allow && !screens.CanAllowApproval(snap, c.m.state, ui, act.SessionId, act.ApprovalId, fromHome, act.FromPage)) {
+		!isApprovalPendingInSnapshot(snap, act.ApprovalId) || !allowOK {
 		if act.Allow {
 			if fromHome {
 				ctx.Dirty.Add(true, false, false)

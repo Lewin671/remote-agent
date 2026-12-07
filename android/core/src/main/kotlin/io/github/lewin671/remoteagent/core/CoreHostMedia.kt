@@ -423,6 +423,7 @@ sealed interface CoreHostMediaOps {
         denyReason: String = "",
         observedEventSeq: Long = 0L,
         fromPage: Boolean = false,
+        fromNotification: Boolean = false,
     ) = host.send {
         setSession(SessionEvent.newBuilder().setSessionResolveApproval(
             SessionResolveApprovalAction.newBuilder()
@@ -432,7 +433,8 @@ sealed interface CoreHostMediaOps {
                 .setAlways(always)
                 .setDenyReason(denyReason)
                 .setObservedEventSeq(observedEventSeq)
-                .setFromPage(fromPage),
+                .setFromPage(fromPage)
+                .setFromNotification(fromNotification),
         ))
     }
 

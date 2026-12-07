@@ -69,4 +69,10 @@ public interface SessionResolveApprovalActionOrBuilder extends
    * @return The fromPage.
    */
   boolean getFromPage();
+
+  /**
+   * <code>bool from_notification = 8 [json_name = "fromNotification"];</code>
+   * @return The fromNotification.
+   */
+  boolean getFromNotification();
 }

@@ -2256,11 +2256,6 @@ public struct PBSecurityNotifyDisplay: @unchecked Sendable {
     set {_uniqueStorage()._deadlineMs = newValue}
   }
 
-  public var truncated: Bool {
-    get {return _storage._truncated}
-    set {_uniqueStorage()._truncated = newValue}
-  }
-
   public var critical: Bool {
     get {return _storage._critical}
     set {_uniqueStorage()._critical = newValue}
@@ -2320,6 +2315,11 @@ public struct PBSecurityNotifyDisplay: @unchecked Sendable {
   public var hasFullGenericBody: Bool {return _storage._fullGenericBody != nil}
   /// Clears the value of `fullGenericBody`. Subsequent reads from it will return its default value.
   public mutating func clearFullGenericBody() {_uniqueStorage()._fullGenericBody = nil}
+
+  public var canAllow: Bool {
+    get {return _storage._canAllow}
+    set {_uniqueStorage()._canAllow = newValue}
+  }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -6276,7 +6276,7 @@ extension PBSecurityOpenNotifyEvent: SwiftProtobuf.Message, SwiftProtobuf._Messa
 
 extension PBSecurityNotifyDisplay: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SecurityNotifyDisplay"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}valid\0\u{1}kind\0\u{1}tag\0\u{3}machine_id\0\u{3}session_id\0\u{3}approval_id\0\u{3}source_event_seq\0\u{3}deadline_ms\0\u{1}truncated\0\u{1}critical\0\u{3}show_detailed_by_default\0\u{1}title\0\u{1}body\0\u{4}\u{2}sub_text\0\u{3}big_text\0\u{4}\u{2}shared_file_count\0\u{3}full_generic_body\0\u{b}generic_body\0\u{b}shared_files_suffix\0\u{c}\u{e}\u{1}\u{c}\u{11}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}valid\0\u{1}kind\0\u{1}tag\0\u{3}machine_id\0\u{3}session_id\0\u{3}approval_id\0\u{3}source_event_seq\0\u{3}deadline_ms\0\u{2}\u{2}critical\0\u{3}show_detailed_by_default\0\u{1}title\0\u{1}body\0\u{4}\u{2}sub_text\0\u{3}big_text\0\u{4}\u{2}shared_file_count\0\u{3}full_generic_body\0\u{3}can_allow\0\u{b}truncated\0\u{b}generic_body\0\u{b}shared_files_suffix\0\u{c}\u{9}\u{1}\u{c}\u{e}\u{1}\u{c}\u{11}\u{1}")
 
   fileprivate class _StorageClass {
     var _valid: Bool = false
@@ -6287,7 +6287,6 @@ extension PBSecurityNotifyDisplay: SwiftProtobuf.Message, SwiftProtobuf._Message
     var _approvalID: String = String()
     var _sourceEventSeq: UInt64 = 0
     var _deadlineMs: Int64 = 0
-    var _truncated: Bool = false
     var _critical: Bool = false
     var _showDetailedByDefault: Bool = false
     var _title: PBCoreText? = nil
@@ -6296,6 +6295,7 @@ extension PBSecurityNotifyDisplay: SwiftProtobuf.Message, SwiftProtobuf._Message
     var _bigText: PBCoreText? = nil
     var _sharedFileCount: Int32 = 0
     var _fullGenericBody: PBCoreText? = nil
+    var _canAllow: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -6314,7 +6314,6 @@ extension PBSecurityNotifyDisplay: SwiftProtobuf.Message, SwiftProtobuf._Message
       _approvalID = source._approvalID
       _sourceEventSeq = source._sourceEventSeq
       _deadlineMs = source._deadlineMs
-      _truncated = source._truncated
       _critical = source._critical
       _showDetailedByDefault = source._showDetailedByDefault
       _title = source._title
@@ -6323,6 +6322,7 @@ extension PBSecurityNotifyDisplay: SwiftProtobuf.Message, SwiftProtobuf._Message
       _bigText = source._bigText
       _sharedFileCount = source._sharedFileCount
       _fullGenericBody = source._fullGenericBody
+      _canAllow = source._canAllow
     }
   }
 
@@ -6349,7 +6349,6 @@ extension PBSecurityNotifyDisplay: SwiftProtobuf.Message, SwiftProtobuf._Message
         case 6: try { try decoder.decodeSingularStringField(value: &_storage._approvalID) }()
         case 7: try { try decoder.decodeSingularUInt64Field(value: &_storage._sourceEventSeq) }()
         case 8: try { try decoder.decodeSingularInt64Field(value: &_storage._deadlineMs) }()
-        case 9: try { try decoder.decodeSingularBoolField(value: &_storage._truncated) }()
         case 10: try { try decoder.decodeSingularBoolField(value: &_storage._critical) }()
         case 11: try { try decoder.decodeSingularBoolField(value: &_storage._showDetailedByDefault) }()
         case 12: try { try decoder.decodeSingularMessageField(value: &_storage._title) }()
@@ -6358,6 +6357,7 @@ extension PBSecurityNotifyDisplay: SwiftProtobuf.Message, SwiftProtobuf._Message
         case 16: try { try decoder.decodeSingularMessageField(value: &_storage._bigText) }()
         case 18: try { try decoder.decodeSingularInt32Field(value: &_storage._sharedFileCount) }()
         case 19: try { try decoder.decodeSingularMessageField(value: &_storage._fullGenericBody) }()
+        case 20: try { try decoder.decodeSingularBoolField(value: &_storage._canAllow) }()
         default: break
         }
       }
@@ -6394,9 +6394,6 @@ extension PBSecurityNotifyDisplay: SwiftProtobuf.Message, SwiftProtobuf._Message
       if _storage._deadlineMs != 0 {
         try visitor.visitSingularInt64Field(value: _storage._deadlineMs, fieldNumber: 8)
       }
-      if _storage._truncated != false {
-        try visitor.visitSingularBoolField(value: _storage._truncated, fieldNumber: 9)
-      }
       if _storage._critical != false {
         try visitor.visitSingularBoolField(value: _storage._critical, fieldNumber: 10)
       }
@@ -6421,6 +6418,9 @@ extension PBSecurityNotifyDisplay: SwiftProtobuf.Message, SwiftProtobuf._Message
       try { if let v = _storage._fullGenericBody {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 19)
       } }()
+      if _storage._canAllow != false {
+        try visitor.visitSingularBoolField(value: _storage._canAllow, fieldNumber: 20)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -6438,7 +6438,6 @@ extension PBSecurityNotifyDisplay: SwiftProtobuf.Message, SwiftProtobuf._Message
         if _storage._approvalID != rhs_storage._approvalID {return false}
         if _storage._sourceEventSeq != rhs_storage._sourceEventSeq {return false}
         if _storage._deadlineMs != rhs_storage._deadlineMs {return false}
-        if _storage._truncated != rhs_storage._truncated {return false}
         if _storage._critical != rhs_storage._critical {return false}
         if _storage._showDetailedByDefault != rhs_storage._showDetailedByDefault {return false}
         if _storage._title != rhs_storage._title {return false}
@@ -6447,6 +6446,7 @@ extension PBSecurityNotifyDisplay: SwiftProtobuf.Message, SwiftProtobuf._Message
         if _storage._bigText != rhs_storage._bigText {return false}
         if _storage._sharedFileCount != rhs_storage._sharedFileCount {return false}
         if _storage._fullGenericBody != rhs_storage._fullGenericBody {return false}
+        if _storage._canAllow != rhs_storage._canAllow {return false}
         return true
       }
       if !storagesAreEqual {return false}

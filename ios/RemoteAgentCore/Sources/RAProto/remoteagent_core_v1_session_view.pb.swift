@@ -5128,6 +5128,8 @@ public struct PBSessionResolveApprovalAction: Sendable {
 
   public var fromPage: Bool = false
 
+  public var fromNotification: Bool = false
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -12129,7 +12131,7 @@ extension PBSessionApprovalUiAction: SwiftProtobuf.Message, SwiftProtobuf._Messa
 
 extension PBSessionResolveApprovalAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionResolveApprovalAction"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{3}approval_id\0\u{1}allow\0\u{1}always\0\u{3}deny_reason\0\u{3}observed_event_seq\0\u{3}from_page\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{3}approval_id\0\u{1}allow\0\u{1}always\0\u{3}deny_reason\0\u{3}observed_event_seq\0\u{3}from_page\0\u{3}from_notification\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -12144,6 +12146,7 @@ extension PBSessionResolveApprovalAction: SwiftProtobuf.Message, SwiftProtobuf._
       case 5: try { try decoder.decodeSingularStringField(value: &self.denyReason) }()
       case 6: try { try decoder.decodeSingularUInt64Field(value: &self.observedEventSeq) }()
       case 7: try { try decoder.decodeSingularBoolField(value: &self.fromPage) }()
+      case 8: try { try decoder.decodeSingularBoolField(value: &self.fromNotification) }()
       default: break
       }
     }
@@ -12171,6 +12174,9 @@ extension PBSessionResolveApprovalAction: SwiftProtobuf.Message, SwiftProtobuf._
     if self.fromPage != false {
       try visitor.visitSingularBoolField(value: self.fromPage, fieldNumber: 7)
     }
+    if self.fromNotification != false {
+      try visitor.visitSingularBoolField(value: self.fromNotification, fieldNumber: 8)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -12182,6 +12188,7 @@ extension PBSessionResolveApprovalAction: SwiftProtobuf.Message, SwiftProtobuf._
     if lhs.denyReason != rhs.denyReason {return false}
     if lhs.observedEventSeq != rhs.observedEventSeq {return false}
     if lhs.fromPage != rhs.fromPage {return false}
+    if lhs.fromNotification != rhs.fromNotification {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

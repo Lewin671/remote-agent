@@ -687,6 +687,100 @@ func CanAllowApproval(in world.SessionSnapshot, st *State, ui *SessionUIState, s
 	return ap.GetDockActions().GetAllowEnabled()
 }
 
+const (
+	// Conservative upper bounds for Android NotificationCompat.BigTextStyle expanded view
+	// with two action buttons on narrow phones (320-360dp, up to 130% font scale):
+	// <= 120 runes (<= 4 wrapped ASCII lines, <= 6-7 wrapped CJK lines) and <= 4 explicit lines.
+	notifyApprovalMaxRunes = 120
+	notifyApprovalMaxLines = 4
+	// Mirror daemon push clip thresholds (internal/relay/sync.go) so whitespace-padded
+	// payloads clipped by the daemon cannot pass after trimming.
+	daemonNotifyDescClipRunes = 300
+	daemonNotifyCmdClipRunes  = 1200
+)
+
+// formatApprovalNotifyBigText builds the exact escaped text shown in an expanded
+// approval notification (BigTextStyle) so display and allow eligibility share one source.
+func formatApprovalNotifyBigText(command, toolInput, description, toolName string) string {
+	payload := strings.TrimSpace(lists.ApprovalDisplay(command))
+	if payload == "" {
+		payload = strings.TrimSpace(lists.ApprovalDisplay(toolInput))
+	}
+	desc := strings.TrimSpace(lists.ApprovalDisplay(description))
+	tool := strings.TrimSpace(lists.ApprovalDisplay(toolName))
+	switch {
+	case desc != "" && payload != "" && desc != payload:
+		return desc + "\n" + payload
+	case payload != "":
+		return payload
+	case desc != "":
+		return desc
+	default:
+		return tool
+	}
+}
+
+// approvalFitsNotification reports whether an approval's expanded notification text is
+// non-empty, untruncated, non-skeleton, and conservatively within Android BigTextStyle bounds.
+func approvalFitsNotification(truncated, skeleton bool, bigText string) bool {
+	if truncated || skeleton || bigText == "" {
+		return false
+	}
+	if utf8.RuneCountInString(bigText) > notifyApprovalMaxRunes {
+		return false
+	}
+	if strings.Count(bigText, "\n")+1 > notifyApprovalMaxLines {
+		return false
+	}
+	return true
+}
+
+// CanAllowApprovalFromNotification reports whether (sid, aid) is currently pending,
+// unexpired, and conservatively fits inside an Android BigTextStyle notification so
+// a direct notification Allow action may proceed without UI scroll measurement.
+func CanAllowApprovalFromNotification(in world.SessionSnapshot, st *State, sid, aid string) bool {
+	if sid == "" || aid == "" || !in.Found {
+		return false
+	}
+	var cmd, toolInput, desc, toolName string
+	var truncated, skeleton bool
+	var deadlineMs int64
+	found := false
+	if in.Projection != nil {
+		for _, pa := range in.Projection.Approvals {
+			if pa != nil && pa.ApprovalId == aid && pa.Request != nil {
+				a := pa.Request
+				cmd, toolInput, desc, toolName = a.Command, a.ToolInputJson, a.Description, a.ToolName
+				truncated, skeleton = lists.ApprovalTruncated(a), lists.IsApprovalSkeleton(a)
+				if a.Deadline != nil {
+					deadlineMs = a.Deadline.Seconds*1000 + int64(a.Deadline.Nanos)/1_000_000
+				}
+				found = true
+				break
+			}
+		}
+	} else if in.Session != nil && in.Session.Pending.HasApproval && in.Session.Pending.ApprovalID == aid {
+		p := in.Session.Pending
+		cmd, toolInput, desc, toolName = p.ApprovalCommand, p.ApprovalToolInput, p.ApprovalDescription, p.ApprovalToolName
+		truncated, skeleton = p.ApprovalTruncated, p.ApprovalSkeleton
+		deadlineMs = p.ApprovalDeadlineMs
+		found = true
+	}
+	if !found {
+		return false
+	}
+	if deadlineMs > 0 && st != nil && st.Cal.NowMs > 0 && st.Cal.NowMs >= deadlineMs {
+		return false
+	}
+	if utf8.RuneCountInString(desc) > daemonNotifyDescClipRunes ||
+		utf8.RuneCountInString(cmd) > daemonNotifyCmdClipRunes ||
+		utf8.RuneCountInString(toolInput) > daemonNotifyCmdClipRunes {
+		truncated = true
+	}
+	bigText := formatApprovalNotifyBigText(cmd, toolInput, desc, toolName)
+	return approvalFitsNotification(truncated, skeleton, bigText)
+}
+
 func fnv64aHex(s string) string {
 	var h uint64 = 14695981039346656037
 	for i := 0; i < len(s); i++ {

@@ -333,32 +333,6 @@ public  final class SecurityNotifyDisplay extends
     deadlineMs_ = 0L;
   }
 
-  public static final int TRUNCATED_FIELD_NUMBER = 9;
-  private boolean truncated_;
-  /**
-   * <code>bool truncated = 9 [json_name = "truncated"];</code>
-   * @return The truncated.
-   */
-  @java.lang.Override
-  public boolean getTruncated() {
-    return truncated_;
-  }
-  /**
-   * <code>bool truncated = 9 [json_name = "truncated"];</code>
-   * @param value The truncated to set.
-   */
-  private void setTruncated(boolean value) {
-    
-    truncated_ = value;
-  }
-  /**
-   * <code>bool truncated = 9 [json_name = "truncated"];</code>
-   */
-  private void clearTruncated() {
-
-    truncated_ = false;
-  }
-
   public static final int CRITICAL_FIELD_NUMBER = 10;
   private boolean critical_;
   /**
@@ -675,6 +649,32 @@ public  final class SecurityNotifyDisplay extends
   private void clearFullGenericBody() {
     fullGenericBody_ = null;
     bitField0_ = (bitField0_ & ~0x00000010);
+  }
+
+  public static final int CAN_ALLOW_FIELD_NUMBER = 20;
+  private boolean canAllow_;
+  /**
+   * <code>bool can_allow = 20 [json_name = "canAllow"];</code>
+   * @return The canAllow.
+   */
+  @java.lang.Override
+  public boolean getCanAllow() {
+    return canAllow_;
+  }
+  /**
+   * <code>bool can_allow = 20 [json_name = "canAllow"];</code>
+   * @param value The canAllow to set.
+   */
+  private void setCanAllow(boolean value) {
+    
+    canAllow_ = value;
+  }
+  /**
+   * <code>bool can_allow = 20 [json_name = "canAllow"];</code>
+   */
+  private void clearCanAllow() {
+
+    canAllow_ = false;
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SecurityNotifyDisplay parseFrom(
@@ -1101,34 +1101,6 @@ public  final class SecurityNotifyDisplay extends
     }
 
     /**
-     * <code>bool truncated = 9 [json_name = "truncated"];</code>
-     * @return The truncated.
-     */
-    @java.lang.Override
-    public boolean getTruncated() {
-      return instance.getTruncated();
-    }
-    /**
-     * <code>bool truncated = 9 [json_name = "truncated"];</code>
-     * @param value The truncated to set.
-     * @return This builder for chaining.
-     */
-    public Builder setTruncated(boolean value) {
-      copyOnWrite();
-      instance.setTruncated(value);
-      return this;
-    }
-    /**
-     * <code>bool truncated = 9 [json_name = "truncated"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearTruncated() {
-      copyOnWrite();
-      instance.clearTruncated();
-      return this;
-    }
-
-    /**
      * <code>bool critical = 10 [json_name = "critical"];</code>
      * @return The critical.
      */
@@ -1447,6 +1419,34 @@ public  final class SecurityNotifyDisplay extends
       return this;
     }
 
+    /**
+     * <code>bool can_allow = 20 [json_name = "canAllow"];</code>
+     * @return The canAllow.
+     */
+    @java.lang.Override
+    public boolean getCanAllow() {
+      return instance.getCanAllow();
+    }
+    /**
+     * <code>bool can_allow = 20 [json_name = "canAllow"];</code>
+     * @param value The canAllow to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCanAllow(boolean value) {
+      copyOnWrite();
+      instance.setCanAllow(value);
+      return this;
+    }
+    /**
+     * <code>bool can_allow = 20 [json_name = "canAllow"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCanAllow() {
+      copyOnWrite();
+      instance.clearCanAllow();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SecurityNotifyDisplay)
   }
   @java.lang.Override
@@ -1472,7 +1472,6 @@ public  final class SecurityNotifyDisplay extends
             "approvalId_",
             "sourceEventSeq_",
             "deadlineMs_",
-            "truncated_",
             "critical_",
             "showDetailedByDefault_",
             "title_",
@@ -1481,12 +1480,13 @@ public  final class SecurityNotifyDisplay extends
             "bigText_",
             "sharedFileCount_",
             "fullGenericBody_",
+            "canAllow_",
           };
           java.lang.String info =
-              "\u0000\u0011\u0000\u0001\u0001\u0013\u0011\u0000\u0000\u0000\u0001\u0007\u0002\f" +
-              "\u0003\u0208\u0004\u0208\u0005\u0208\u0006\u0208\u0007\u0003\b\u0002\t\u0007\n\u0007" +
-              "\u000b\u0007\f\u1009\u0000\r\u1009\u0001\u000f\u1009\u0002\u0010\u1009\u0003\u0012" +
-              "\u0004\u0013\u1009\u0004";
+              "\u0000\u0011\u0000\u0001\u0001\u0014\u0011\u0000\u0000\u0000\u0001\u0007\u0002\f" +
+              "\u0003\u0208\u0004\u0208\u0005\u0208\u0006\u0208\u0007\u0003\b\u0002\n\u0007\u000b" +
+              "\u0007\f\u1009\u0000\r\u1009\u0001\u000f\u1009\u0002\u0010\u1009\u0003\u0012\u0004" +
+              "\u0013\u1009\u0004\u0014\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

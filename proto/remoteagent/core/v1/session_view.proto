@@ -1102,6 +1102,7 @@ message SessionResolveApprovalAction {
   string deny_reason = 5;
   uint64 observed_event_seq = 6;
   bool from_page = 7;
+  bool from_notification = 8;
 }
 
 // SessionToggleQuestionOptionAction toggles one option in a multi-select question step.

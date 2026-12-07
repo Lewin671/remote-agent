@@ -9,6 +9,7 @@ import (
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/sessionproj"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 func boolPtr(v bool) *bool { return &v }
@@ -1012,6 +1013,209 @@ func TestApprovalActionStateMachine(t *testing.T) {
 					showExpand:        tc.wantExpand,
 					denySubmitEnabled: true,
 				})
+			})
+		}
+	})
+
+	t.Run("notification_allow_enforces_short_text_rule", func(t *testing.T) {
+		cases := []struct {
+			name       string
+			cmd        string
+			toolInput  string
+			desc       string
+			truncated  bool
+			skeleton   bool
+			deadlineMs int64
+			preEvents  bool
+			settled    bool
+			always     bool
+			wantSent   bool
+			wantDirty  corev1.ScreenTarget
+		}{
+			{
+				name:     "short_ascii_command_allowed_without_ui_measurement",
+				cmd:      "go test ./...",
+				desc:     "Run Go tests",
+				wantSent: true,
+			},
+			{
+				name:     "cjk_120_runes_360_bytes_allowed",
+				cmd:      strings.Repeat("测", 120),
+				wantSent: true,
+			},
+			{
+				name:      "cjk_121_runes_rejected",
+				cmd:       strings.Repeat("测", 121),
+				wantSent:  false,
+				wantDirty: corev1.ScreenTarget_SCREEN_TARGET_SESSION,
+			},
+			{
+				name:      "ascii_121_runes_rejected",
+				cmd:       strings.Repeat("a", 121),
+				wantSent:  false,
+				wantDirty: corev1.ScreenTarget_SCREEN_TARGET_SESSION,
+			},
+			{
+				name:     "four_lines_allowed",
+				cmd:      "a\nb\nc\nd",
+				wantSent: true,
+			},
+			{
+				name:      "five_lines_rejected",
+				cmd:       "a\nb\nc\nd\ne",
+				wantSent:  false,
+				wantDirty: corev1.ScreenTarget_SCREEN_TARGET_SESSION,
+			},
+			{
+				name:      "desc_plus_cmd_exceeding_4_lines_rejected",
+				desc:      "Run script",
+				cmd:       "a\nb\nc\nd",
+				wantSent:  false,
+				wantDirty: corev1.ScreenTarget_SCREEN_TARGET_SESSION,
+			},
+			{
+				name:      "non_shell_short_desc_and_long_tool_input_rejected",
+				desc:      "Write file",
+				toolInput: strings.Repeat("x", 120),
+				wantSent:  false,
+				wantDirty: corev1.ScreenTarget_SCREEN_TARGET_SESSION,
+			},
+			{
+				name:      "non_shell_short_desc_and_short_tool_input_allowed",
+				desc:      "Write file",
+				toolInput: `{"path":"a.go"}`,
+				wantSent:  true,
+			},
+			{
+				name:      "truncated_short_command_rejected",
+				cmd:       "ls",
+				truncated: true,
+				wantSent:  false,
+				wantDirty: corev1.ScreenTarget_SCREEN_TARGET_SESSION,
+			},
+			{
+				name:      "skeleton_approval_rejected",
+				cmd:       "ls",
+				skeleton:  true,
+				wantSent:  false,
+				wantDirty: corev1.ScreenTarget_SCREEN_TARGET_SESSION,
+			},
+			{
+				name:       "expired_deadline_rejected",
+				cmd:        "ls",
+				deadlineMs: baseNow - 1,
+				wantSent:   false,
+				wantDirty:  corev1.ScreenTarget_SCREEN_TARGET_SESSION,
+			},
+			{
+				name:      "always_allow_from_notification_rejected",
+				cmd:       "ls",
+				always:    true,
+				wantSent:  false,
+				wantDirty: corev1.ScreenTarget_SCREEN_TARGET_SESSION,
+			},
+			{
+				name:      "settled_approval_rejected",
+				cmd:       "ls",
+				settled:   true,
+				wantSent:  false,
+				wantDirty: corev1.ScreenTarget_SCREEN_TARGET_SESSION,
+			},
+			{
+				name:      "pre_events_directory_snapshot_short_allowed",
+				cmd:       "git status",
+				preEvents: true,
+				wantSent:  true,
+			},
+			{
+				name:      "pre_events_directory_snapshot_long_rejected",
+				cmd:       strings.Repeat("x", 121),
+				preEvents: true,
+				wantSent:  false,
+				wantDirty: corev1.ScreenTarget_SCREEN_TARGET_SESSION,
+			},
+		}
+
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				cmd := tc.cmd
+				if tc.truncated {
+					cmd += lists.ApprovalTruncatedNote
+				}
+				if tc.skeleton {
+					cmd += sessionproj.SkeletonNote
+				}
+				req := &v1.ApprovalRequested{
+					ApprovalId:    "ap-notif",
+					ToolName:      "Bash",
+					Command:       cmd,
+					ToolInputJson: tc.toolInput,
+					Description:   tc.desc,
+					InputDigest:   "d-notif",
+				}
+				if tc.deadlineMs > 0 {
+					req.Deadline = &timestamppb.Timestamp{Seconds: tc.deadlineMs / 1000, Nanos: int32((tc.deadlineMs % 1000) * 1_000_000)}
+				}
+				evReq := &v1.Event{
+					Seq:  1,
+					Kind: &v1.Event_ApprovalRequested{ApprovalRequested: req},
+				}
+				cp := &v1.LiveSnapshot{Actions: []*v1.Event{evReq}}
+				if tc.settled {
+					cp = &v1.LiveSnapshot{}
+				}
+				sess := testrelay.DemoSession("s-notif", "m-on", 1, baseNow, 0, &v1.Session{
+					Id: "s-notif", Cwd: "/Users/me/proj", Agent: v1.Agent_AGENT_CLAUDE, Status: v1.SessionStatus_SESSION_STATUS_RUNNING,
+				}, cp)
+				c := makeSemanticTestCore(t, sess, nil)
+				c.Dispatch(&corev1.Event{
+					NowMs: baseNow + 1,
+					Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionOpen{
+						SessionOpen: &corev1.SessionOpenAction{SessionId: "s-notif"},
+					}}},
+				})
+				if !tc.preEvents {
+					evs := []*v1.Event{evReq}
+					if tc.settled {
+						evs = append(evs, &v1.Event{
+							Seq:    2,
+							Origin: &v1.Origin{Kind: v1.OriginKind_ORIGIN_KIND_LOCAL},
+							Kind: &v1.Event_ApprovalResolved{
+								ApprovalResolved: &v1.ApprovalResolved{
+									ApprovalId: "ap-notif",
+									Decision:   v1.ApprovalDecision_APPROVAL_DECISION_ALLOW,
+								},
+							},
+						})
+					}
+					c.Dispatch(&corev1.Event{NowMs: baseNow + 2, Domain: testrelay.DemoEventsEvent("s-notif", evs...)})
+				}
+
+				b := c.Dispatch(&corev1.Event{
+					NowMs: baseNow + 100,
+					Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionResolveApproval{
+						SessionResolveApproval: &corev1.SessionResolveApprovalAction{
+							SessionId:        "s-notif",
+							ApprovalId:       "ap-notif",
+							Allow:            true,
+							Always:           tc.always,
+							FromNotification: true,
+						},
+					}}},
+				})
+				_, cmds := decodeDispatchedCommands(t, b)
+				if tc.wantSent {
+					if len(cmds) != 1 || cmds[0].GetResolveApproval() == nil || !cmds[0].GetResolveApproval().Allow {
+						t.Fatalf("expected 1 Allow ResolveApproval command, got %+v", cmds)
+					}
+				} else {
+					if len(cmds) != 0 {
+						t.Fatalf("expected notification allow to be rejected (0 commands), got %+v", cmds)
+					}
+					if tc.wantDirty != 0 && !hasRenderTarget(b, tc.wantDirty) {
+						t.Fatalf("expected rejected notification allow to dirty %v", tc.wantDirty)
+					}
+				}
 			})
 		}
 	})

@@ -5414,7 +5414,6 @@ type SecurityNotifyDisplay struct {
 	ApprovalId            string                 `protobuf:"bytes,6,opt,name=approval_id,json=approvalId,proto3" json:"approval_id,omitempty"`
 	SourceEventSeq        uint64                 `protobuf:"varint,7,opt,name=source_event_seq,json=sourceEventSeq,proto3" json:"source_event_seq,omitempty"`
 	DeadlineMs            int64                  `protobuf:"varint,8,opt,name=deadline_ms,json=deadlineMs,proto3" json:"deadline_ms,omitempty"`
-	Truncated             bool                   `protobuf:"varint,9,opt,name=truncated,proto3" json:"truncated,omitempty"`
 	Critical              bool                   `protobuf:"varint,10,opt,name=critical,proto3" json:"critical,omitempty"`
 	ShowDetailedByDefault bool                   `protobuf:"varint,11,opt,name=show_detailed_by_default,json=showDetailedByDefault,proto3" json:"show_detailed_by_default,omitempty"`
 	Title                 *Text                  `protobuf:"bytes,12,opt,name=title,proto3" json:"title,omitempty"`
@@ -5423,6 +5422,7 @@ type SecurityNotifyDisplay struct {
 	BigText               *Text                  `protobuf:"bytes,16,opt,name=big_text,json=bigText,proto3" json:"big_text,omitempty"`
 	SharedFileCount       int32                  `protobuf:"varint,18,opt,name=shared_file_count,json=sharedFileCount,proto3" json:"shared_file_count,omitempty"`
 	FullGenericBody       *Text                  `protobuf:"bytes,19,opt,name=full_generic_body,json=fullGenericBody,proto3" json:"full_generic_body,omitempty"`
+	CanAllow              bool                   `protobuf:"varint,20,opt,name=can_allow,json=canAllow,proto3" json:"can_allow,omitempty"`
 	unknownFields         protoimpl.UnknownFields
 	sizeCache             protoimpl.SizeCache
 }
@@ -5513,13 +5513,6 @@ func (x *SecurityNotifyDisplay) GetDeadlineMs() int64 {
 	return 0
 }
 
-func (x *SecurityNotifyDisplay) GetTruncated() bool {
-	if x != nil {
-		return x.Truncated
-	}
-	return false
-}
-
 func (x *SecurityNotifyDisplay) GetCritical() bool {
 	if x != nil {
 		return x.Critical
@@ -5574,6 +5567,13 @@ func (x *SecurityNotifyDisplay) GetFullGenericBody() *Text {
 		return x.FullGenericBody
 	}
 	return nil
+}
+
+func (x *SecurityNotifyDisplay) GetCanAllow() bool {
+	if x != nil {
+		return x.CanAllow
+	}
+	return false
 }
 
 type SecurityNotifyOpenedEffect struct {
@@ -6119,7 +6119,7 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	" \x01(\tR\beventKey\x12(\n" +
 	"\rfallback_body\x18\v \x01(\tH\x00R\ffallbackBody\x88\x01\x01\x12!\n" +
 	"\fraw_envelope\x18\f \x01(\fR\vrawEnvelopeB\x10\n" +
-	"\x0e_fallback_bodyJ\x04\b\x04\x10\x05R\benvelope\"\xfa\x05\n" +
+	"\x0e_fallback_bodyJ\x04\b\x04\x10\x05R\benvelope\"\x8a\x06\n" +
 	"\x15SecurityNotifyDisplay\x12\x14\n" +
 	"\x05valid\x18\x01 \x01(\bR\x05valid\x12.\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x1a.remoteagent.v1.NotifyKindR\x04kind\x12\x10\n" +
@@ -6132,8 +6132,7 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	"approvalId\x12(\n" +
 	"\x10source_event_seq\x18\a \x01(\x04R\x0esourceEventSeq\x12\x1f\n" +
 	"\vdeadline_ms\x18\b \x01(\x03R\n" +
-	"deadlineMs\x12\x1c\n" +
-	"\ttruncated\x18\t \x01(\bR\ttruncated\x12\x1a\n" +
+	"deadlineMs\x12\x1a\n" +
 	"\bcritical\x18\n" +
 	" \x01(\bR\bcritical\x127\n" +
 	"\x18show_detailed_by_default\x18\v \x01(\bR\x15showDetailedByDefault\x12/\n" +
@@ -6142,7 +6141,9 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	"\bsub_text\x18\x0f \x01(\v2\x19.remoteagent.core.v1.TextR\asubText\x124\n" +
 	"\bbig_text\x18\x10 \x01(\v2\x19.remoteagent.core.v1.TextR\abigText\x12*\n" +
 	"\x11shared_file_count\x18\x12 \x01(\x05R\x0fsharedFileCount\x12E\n" +
-	"\x11full_generic_body\x18\x13 \x01(\v2\x19.remoteagent.core.v1.TextR\x0ffullGenericBodyJ\x04\b\x0e\x10\x0fJ\x04\b\x11\x10\x12R\fgeneric_bodyR\x13shared_files_suffix\"\x9e\x02\n" +
+	"\x11full_generic_body\x18\x13 \x01(\v2\x19.remoteagent.core.v1.TextR\x0ffullGenericBody\x12\x1b\n" +
+	"\tcan_allow\x18\x14 \x01(\bR\bcanAllowJ\x04\b\t\x10\n" +
+	"J\x04\b\x0e\x10\x0fJ\x04\b\x11\x10\x12R\ttruncatedR\fgeneric_bodyR\x13shared_files_suffix\"\x9e\x02\n" +
 	"\x1aSecurityNotifyOpenedEffect\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x126\n" +
 	"\x17verify_record_unchanged\x18\a \x01(\bR\x15verifyRecordUnchanged\x12\x14\n" +

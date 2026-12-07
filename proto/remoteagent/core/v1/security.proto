@@ -628,7 +628,8 @@ message SecurityNotifyDisplay {
   string approval_id = 6;
   uint64 source_event_seq = 7;
   int64 deadline_ms = 8;
-  bool truncated = 9;
+  reserved 9;
+  reserved "truncated";
   bool critical = 10;
   bool show_detailed_by_default = 11;
   Text title = 12;
@@ -639,6 +640,7 @@ message SecurityNotifyDisplay {
   Text big_text = 16;
   int32 shared_file_count = 18;
   Text full_generic_body = 19;
+  bool can_allow = 20;
 }
 
 message SecurityNotifyOpenedEffect {

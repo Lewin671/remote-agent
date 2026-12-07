@@ -8476,6 +8476,7 @@ type SessionResolveApprovalAction struct {
 	DenyReason       string                 `protobuf:"bytes,5,opt,name=deny_reason,json=denyReason,proto3" json:"deny_reason,omitempty"`
 	ObservedEventSeq uint64                 `protobuf:"varint,6,opt,name=observed_event_seq,json=observedEventSeq,proto3" json:"observed_event_seq,omitempty"`
 	FromPage         bool                   `protobuf:"varint,7,opt,name=from_page,json=fromPage,proto3" json:"from_page,omitempty"`
+	FromNotification bool                   `protobuf:"varint,8,opt,name=from_notification,json=fromNotification,proto3" json:"from_notification,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -8555,6 +8556,13 @@ func (x *SessionResolveApprovalAction) GetObservedEventSeq() uint64 {
 func (x *SessionResolveApprovalAction) GetFromPage() bool {
 	if x != nil {
 		return x.FromPage
+	}
+	return false
+}
+
+func (x *SessionResolveApprovalAction) GetFromNotification() bool {
+	if x != nil {
+		return x.FromNotification
 	}
 	return false
 }
@@ -9917,7 +9925,7 @@ const file_remoteagent_core_v1_session_view_proto_rawDesc = "" +
 	"report_seq\x18\v \x01(\x04R\treportSeqB\x0f\n" +
 	"\r_denying_openB\x0f\n" +
 	"\r_body_versionB\v\n" +
-	"\t_expanded\"\xf8\x01\n" +
+	"\t_expanded\"\xa5\x02\n" +
 	"\x1cSessionResolveApprovalAction\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x1f\n" +
@@ -9928,7 +9936,8 @@ const file_remoteagent_core_v1_session_view_proto_rawDesc = "" +
 	"\vdeny_reason\x18\x05 \x01(\tR\n" +
 	"denyReason\x12,\n" +
 	"\x12observed_event_seq\x18\x06 \x01(\x04R\x10observedEventSeq\x12\x1b\n" +
-	"\tfrom_page\x18\a \x01(\bR\bfromPage\"\x82\x01\n" +
+	"\tfrom_page\x18\a \x01(\bR\bfromPage\x12+\n" +
+	"\x11from_notification\x18\b \x01(\bR\x10fromNotification\"\x82\x01\n" +
 	"!SessionToggleQuestionOptionAction\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x1f\n" +

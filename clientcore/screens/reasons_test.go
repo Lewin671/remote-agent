@@ -1,8 +1,10 @@
 package screens
 
 import (
+	"strings"
 	"testing"
 
+	"github.com/Lewin671/remote-agent/clientcore/domain/projection"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
 	"github.com/Lewin671/remote-agent/clientcore/security"
 	"github.com/Lewin671/remote-agent/clientcore/text"
@@ -211,8 +213,112 @@ func TestSecurityReasonTextAndBuildNotifyDisplay(t *testing.T) {
 		HasApproval: true, ApprovalID: "ap-1", ApprovalToolName: "Bash", ApprovalCommand: "go test ./...",
 		ApprovalDescription: "Run Go tests", ApprovalDeadlineMs: 1_800_000_000_000, ApprovalTruncated: true,
 	})
-	if !app.Valid || app.Title.GetKey() != text.KeyListStateRequestCommandPlain || app.BigText.GetLiteral() != "Run Go tests\ngo test ./..." {
+	if !app.Valid || app.Title.GetKey() != text.KeyListStateRequestCommandPlain || app.BigText.GetLiteral() != "Run Go tests\ngo test ./..." || app.CanAllow {
 		t.Fatalf("unexpected approval display: %+v", app)
+	}
+
+	notifyAllowCases := []struct {
+		name        string
+		tool        string
+		cmd         string
+		toolInput   string
+		desc        string
+		truncated   bool
+		wantBigText string
+		wantAllow   bool
+	}{
+		{
+			name:        "short_command_and_desc",
+			tool:        "Bash",
+			cmd:         "go test ./...",
+			desc:        "Run Go tests",
+			wantBigText: "Run Go tests\ngo test ./...",
+			wantAllow:   true,
+		},
+		{
+			name:        "cjk_120_runes_360_bytes_fits",
+			tool:        "Bash",
+			cmd:         strings.Repeat("测", 120),
+			wantBigText: strings.Repeat("测", 120),
+			wantAllow:   true,
+		},
+		{
+			name:        "cjk_121_runes_exceeds_limit",
+			tool:        "Bash",
+			cmd:         strings.Repeat("测", 121),
+			wantBigText: strings.Repeat("测", 121),
+			wantAllow:   false,
+		},
+		{
+			name:        "four_lines_fits",
+			tool:        "Bash",
+			cmd:         "a\nb\nc\nd",
+			wantBigText: "a\nb\nc\nd",
+			wantAllow:   true,
+		},
+		{
+			name:        "five_lines_exceeds_limit",
+			tool:        "Bash",
+			cmd:         "a\nb\nc\nd\ne",
+			wantBigText: "a\nb\nc\nd\ne",
+			wantAllow:   false,
+		},
+		{
+			name:        "desc_plus_cmd_exceeds_four_lines",
+			tool:        "Bash",
+			desc:        "Run script",
+			cmd:         "a\nb\nc\nd",
+			wantBigText: "Run script\na\nb\nc\nd",
+			wantAllow:   false,
+		},
+		{
+			name:        "non_shell_includes_desc_and_short_tool_input",
+			tool:        "Write",
+			desc:        "Write config",
+			toolInput:   `{"path":"a.go"}`,
+			wantBigText: "Write config\n{\"path\":\"a.go\"}",
+			wantAllow:   true,
+		},
+		{
+			name:        "non_shell_short_desc_long_tool_input_blocked",
+			tool:        "Write",
+			desc:        "Write config",
+			toolInput:   strings.Repeat("x", 120),
+			wantBigText: "Write config\n" + strings.Repeat("x", 120),
+			wantAllow:   false,
+		},
+		{
+			name:        "truncated_short_command_blocked",
+			tool:        "Bash",
+			cmd:         "ls",
+			truncated:   true,
+			wantBigText: "ls",
+			wantAllow:   false,
+		},
+		{
+			name:        "skeleton_command_blocked",
+			tool:        "Bash",
+			cmd:         "ls" + projection.SkeletonNote,
+			wantBigText: "ls" + projection.SkeletonNote,
+			wantAllow:   false,
+		},
+	}
+	for _, tc := range notifyAllowCases {
+		t.Run("approval_notify_"+tc.name, func(t *testing.T) {
+			got := BuildNotifyDisplay(security.NotifyOutcome{
+				Valid: true, Kind: v1.NotifyKind_NOTIFY_KIND_ATTENTION, Tag: "s1/NOTIFY_KIND_ATTENTION",
+				MachineID: "m1", SessionID: "s1", SourceEventSeq: 10, Title: "Session",
+				HasApproval: true, ApprovalID: "ap-n", ApprovalToolName: tc.tool,
+				ApprovalCommand: tc.cmd, ApprovalToolInput: tc.toolInput,
+				ApprovalDescription: tc.desc, ApprovalTruncated: tc.truncated,
+			})
+			if got.GetBigText().GetLiteral() != tc.wantBigText {
+				t.Fatalf("BigText = %q, want %q", got.GetBigText().GetLiteral(), tc.wantBigText)
+			}
+			if got.GetCanAllow() != tc.wantAllow {
+				t.Fatalf("CanAllow = %v, want %v (bigText=%q)", got.GetCanAllow(), tc.wantAllow, tc.wantBigText)
+			}
+		})
 	}
 
 	inv := BuildNotifyDisplay(security.NotifyOutcome{Valid: false, Kind: v1.NotifyKind_NOTIFY_KIND_SCHEDULED})

@@ -271,6 +271,32 @@ public  final class SessionResolveApprovalAction extends
     fromPage_ = false;
   }
 
+  public static final int FROM_NOTIFICATION_FIELD_NUMBER = 8;
+  private boolean fromNotification_;
+  /**
+   * <code>bool from_notification = 8 [json_name = "fromNotification"];</code>
+   * @return The fromNotification.
+   */
+  @java.lang.Override
+  public boolean getFromNotification() {
+    return fromNotification_;
+  }
+  /**
+   * <code>bool from_notification = 8 [json_name = "fromNotification"];</code>
+   * @param value The fromNotification to set.
+   */
+  private void setFromNotification(boolean value) {
+    
+    fromNotification_ = value;
+  }
+  /**
+   * <code>bool from_notification = 8 [json_name = "fromNotification"];</code>
+   */
+  private void clearFromNotification() {
+
+    fromNotification_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SessionResolveApprovalAction parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -631,6 +657,34 @@ public  final class SessionResolveApprovalAction extends
       return this;
     }
 
+    /**
+     * <code>bool from_notification = 8 [json_name = "fromNotification"];</code>
+     * @return The fromNotification.
+     */
+    @java.lang.Override
+    public boolean getFromNotification() {
+      return instance.getFromNotification();
+    }
+    /**
+     * <code>bool from_notification = 8 [json_name = "fromNotification"];</code>
+     * @param value The fromNotification to set.
+     * @return This builder for chaining.
+     */
+    public Builder setFromNotification(boolean value) {
+      copyOnWrite();
+      instance.setFromNotification(value);
+      return this;
+    }
+    /**
+     * <code>bool from_notification = 8 [json_name = "fromNotification"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearFromNotification() {
+      copyOnWrite();
+      instance.clearFromNotification();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionResolveApprovalAction)
   }
   @java.lang.Override
@@ -654,10 +708,11 @@ public  final class SessionResolveApprovalAction extends
             "denyReason_",
             "observedEventSeq_",
             "fromPage_",
+            "fromNotification_",
           };
           java.lang.String info =
-              "\u0000\u0007\u0000\u0000\u0001\u0007\u0007\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
-              "\u0003\u0007\u0004\u0007\u0005\u0208\u0006\u0003\u0007\u0007";
+              "\u0000\b\u0000\u0000\u0001\b\b\u0000\u0000\u0000\u0001\u0208\u0002\u0208\u0003\u0007" +
+              "\u0004\u0007\u0005\u0208\u0006\u0003\u0007\u0007\b\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

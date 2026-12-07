@@ -6,6 +6,7 @@ import (
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/machine"
+	"github.com/Lewin671/remote-agent/clientcore/domain/projection"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
 	"github.com/Lewin671/remote-agent/clientcore/security"
 	"github.com/Lewin671/remote-agent/clientcore/text"
@@ -451,23 +452,25 @@ func BuildNotifyDisplay(o security.NotifyOutcome) *corev1.SecurityNotifyDisplay 
 		if o.HasApproval {
 			out.ApprovalId = o.ApprovalID
 			out.DeadlineMs = o.ApprovalDeadlineMs
-			out.Truncated = o.ApprovalTruncated
+			cmdTrim := strings.TrimSpace(lists.ApprovalDisplay(o.ApprovalCommand))
+			inputTrim := strings.TrimSpace(lists.ApprovalDisplay(o.ApprovalToolInput))
+			descTrim := strings.TrimSpace(lists.ApprovalDisplay(o.ApprovalDescription))
+			tool := strings.TrimSpace(lists.ApprovalDisplay(o.ApprovalToolName))
 			var bodyStr string
-			if o.ApprovalCommand != "" {
+			if cmdTrim != "" {
 				out.Title = text.Msg(text.KeyListStateRequestCommandPlain)
-				bodyStr = strings.TrimSpace(o.ApprovalCommand)
+				bodyStr = cmdTrim
 			} else {
-				tool := strings.TrimSpace(o.ApprovalToolName)
 				if tool != "" {
 					out.Title = text.JoinLiteral(" · ", text.Msg(text.KeyListStateRequestPermissionPlain), text.Plain(tool))
 				} else {
 					out.Title = text.Msg(text.KeyListStateRequestPermissionPlain)
 				}
 				switch {
-				case o.ApprovalDescription != "":
-					bodyStr = strings.TrimSpace(o.ApprovalDescription)
-				case o.ApprovalToolInput != "":
-					bodyStr = strings.TrimSpace(o.ApprovalToolInput)
+				case descTrim != "":
+					bodyStr = descTrim
+				case inputTrim != "":
+					bodyStr = inputTrim
 				default:
 					bodyStr = tool
 				}
@@ -476,14 +479,15 @@ func BuildNotifyDisplay(o security.NotifyOutcome) *corev1.SecurityNotifyDisplay 
 			if o.Title != "" {
 				out.SubText = text.Plain(o.Title)
 			}
-			descTrim := strings.TrimSpace(o.ApprovalDescription)
-			if descTrim != "" && descTrim != bodyStr && bodyStr != "" {
-				out.BigText = text.Plain(descTrim + "\n" + bodyStr)
-			} else if descTrim != "" {
-				out.BigText = text.Plain(descTrim)
-			} else if bodyStr != "" {
-				out.BigText = text.Plain(bodyStr)
+			bigText := formatApprovalNotifyBigText(o.ApprovalCommand, o.ApprovalToolInput, o.ApprovalDescription, o.ApprovalToolName)
+			if bigText != "" {
+				out.BigText = text.Plain(bigText)
 			}
+			skeleton := projection.IsSkeletonText(o.ApprovalID) ||
+				projection.IsSkeletonText(o.ApprovalCommand) ||
+				projection.IsSkeletonText(o.ApprovalToolInput) ||
+				projection.IsSkeletonText(o.ApprovalDescription)
+			out.CanAllow = approvalFitsNotification(o.ApprovalTruncated, skeleton, bigText)
 		} else {
 			if o.Title != "" {
 				out.Title = text.Plain(o.Title)

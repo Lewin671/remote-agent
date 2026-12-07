@@ -331,16 +331,18 @@ object Notifier {
                         (valid.deadlineMs == 0L || valid.deadlineMs > System.currentTimeMillis())
                 ) {
                     b.addAction(action(context, valid, false, nid, copy = copy))
-                    // The notification shade cannot guarantee full command visibility (collapsed 1-line
-                    // and BigTextStyle line caps) and runs without a measured UI surface, so allowing
-                    // always opens the approval page to go through Core's scroll-to-bottom gate.
+                    // Core sets can_allow only when the full approval text is untruncated, non-skeleton,
+                    // and fits conservatively inside Android's expanded BigTextStyle; otherwise open the full page.
                     b.addAction(
-                        NotificationCompat.Action.Builder(
-                            0,
-                            copy(UiMessages.notificationsAndroidViewFullText()),
-                            openIntent(context, session, approvalId, nid + 1),
-                        )
-                            .build(),
+                        if (valid.canAllow)
+                            action(context, valid, true, nid, copy = copy)
+                        else
+                            NotificationCompat.Action.Builder(
+                                0,
+                                copy(UiMessages.notificationsAndroidViewFullText()),
+                                openIntent(context, session, approvalId, nid + 1),
+                            )
+                                .build(),
                     )
                 }
             }
@@ -570,6 +572,7 @@ class ApprovalWorker(context: Context, params: WorkerParameters) :
                 approvalId = approval,
                 allow = allow,
                 observedEventSeq = sourceSeq,
+                fromNotification = true,
             )
             val settled = withTimeoutOrNull(30_000L) {
                 vmFlow.first { vm ->
