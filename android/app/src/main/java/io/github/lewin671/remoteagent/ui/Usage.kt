@@ -169,9 +169,7 @@ fun UsageScreenContent(
 ) {
     val copy = uiText()
     val p = pal
-    val preset = vm.preset.takeUnless {
-        it == UsageRangePreset.USAGE_RANGE_PRESET_UNSPECIFIED || it == UsageRangePreset.UNRECOGNIZED
-    } ?: UsageRangePreset.USAGE_RANGE_PRESET_SEVEN_DAYS
+    val preset = vm.preset
 
     var showSkeleton by remember(vm.machineId) { mutableStateOf(false) }
     LaunchedEffect(vm.loading, vm.hasAnyUsage) {
@@ -1128,9 +1126,7 @@ private fun UsageModelTable(
     onSelectSeries: (String, Boolean) -> Unit,
 ) {
     val p = pal
-    val sortBy = vm.sortBy.takeUnless {
-        it == UsageSortColumn.USAGE_SORT_COLUMN_UNSPECIFIED || it == UsageSortColumn.UNRECOGNIZED
-    } ?: UsageSortColumn.USAGE_SORT_COLUMN_TOKENS
+    val sortBy = vm.sortBy
     val hPad = if (isWide) 12.dp else 16.dp
     val noSampleA11y = copy(UiMessages.usageNoSampleA11Y())
 
