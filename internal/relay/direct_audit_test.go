@@ -113,7 +113,10 @@ type fakeRelayPath struct {
 	notify chan struct{}
 }
 
-func (f *fakeRelayPath) Read(ctx context.Context) ([]byte, error) { <-ctx.Done(); return nil, ctx.Err() }
+func (f *fakeRelayPath) Read(ctx context.Context) ([]byte, error) {
+	<-ctx.Done()
+	return nil, ctx.Err()
+}
 func (f *fakeRelayPath) Write(_ context.Context, b []byte) error {
 	f.mu.Lock()
 	f.writes = append(f.writes, append([]byte(nil), b...))

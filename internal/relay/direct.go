@@ -32,13 +32,13 @@ import (
 )
 
 const (
-	directEventMaxBatch       = 16
-	directEventQueueMaxItems  = 32
-	directEventQueueMaxBytes  = 256 << 10
-	directResultQueueMaxItems = 128
-	directResultQueueMaxBytes = 2 << 20
-	directTermQueueMaxItems   = 128
-	directTermQueueMaxBytes   = 2 << 20
+	directEventMaxBatch           = 16
+	directEventQueueMaxItems      = 32
+	directEventQueueMaxBytes      = 256 << 10
+	directResultQueueMaxItems     = 128
+	directResultQueueMaxBytes     = 2 << 20
+	directTermQueueMaxItems       = 128
+	directTermQueueMaxBytes       = 2 << 20
 	directLowMaxBuffered          = 16 << 10
 	directMaintActiveInterval     = 25 * time.Millisecond
 	directMaintIdleInterval       = time.Second
@@ -116,23 +116,23 @@ type directManager struct {
 
 	closeOnce sync.Once
 
-	d                   *dispatcher
-	self                *direct.Identity
-	policy              *directPolicyStore
-	pool                *direct.Pool
-	ctx                 context.Context
-	cancel              context.CancelFunc
-	workers             sync.WaitGroup
-	mu                  sync.Mutex
-	closed              bool
-	sessions            map[string]*directPeer
-	active              map[string]*directPeer
-	probeOwners         map[string]*directPeer
-	tailers             map[string]*directTailer
-	incoming            linkcore.FairQueue[*peerInput]
-	outgoing            [3]linkcore.FairQueue[*peerOutput]
-	queued              map[string]*directedUsage
-	queuedBytes         [2]int
+	d                                       *dispatcher
+	self                                    *direct.Identity
+	policy                                  *directPolicyStore
+	pool                                    *direct.Pool
+	ctx                                     context.Context
+	cancel                                  context.CancelFunc
+	workers                                 sync.WaitGroup
+	mu                                      sync.Mutex
+	closed                                  bool
+	sessions                                map[string]*directPeer
+	active                                  map[string]*directPeer
+	probeOwners                             map[string]*directPeer
+	tailers                                 map[string]*directTailer
+	incoming                                linkcore.FairQueue[*peerInput]
+	outgoing                                [3]linkcore.FairQueue[*peerOutput]
+	queued                                  map[string]*directedUsage
+	queuedBytes                             [2]int
 	tokens                                  [2]linkcore.Tokens
 	readWake, writeWake, maintWake, capWake chan struct{}
 	tailersDirty                            bool
@@ -141,15 +141,15 @@ type directManager struct {
 	keyCache                                map[string]cachedSessionKey
 	keyReads                                atomic.Uint64
 	path                                    transport.Path
-	pathGeneration      atomic.Uint64
-	announced           uint64
-	stun                []string
-	loopback            bool
-	clock               func() time.Time
-	port                *direct.PortMux
-	capabilities        atomic.Pointer[pb.MachineCapabilities]
-	startTail           func(context.Context, string, uint64, bool)
-	onPathReady         func()
+	pathGeneration                          atomic.Uint64
+	announced                               uint64
+	stun                                    []string
+	loopback                                bool
+	clock                                   func() time.Time
+	port                                    *direct.PortMux
+	capabilities                            atomic.Pointer[pb.MachineCapabilities]
+	startTail                               func(context.Context, string, uint64, bool)
+	onPathReady                             func()
 }
 
 func newDirectManager(d *dispatcher) (*directManager, error) {
@@ -332,6 +332,7 @@ func (m *directManager) scope(id string) (deviceauth.PeerBinding, *peerwire.Code
 	}
 	return binding, codec, peerwire.Public{ID: []byte(peer.ID), Role: 1, Sign: append([]byte(nil), peer.EdPublic[:]...), Box: append([]byte(nil), peer.XPublic[:]...)}, true
 }
+
 type openCandidate struct {
 	peer *directPeer
 	pub  peerwire.Public

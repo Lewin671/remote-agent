@@ -68,6 +68,7 @@ func localPair(t *testing.T) (*Path, *Path, context.Context) {
 	b.Confirm()
 	return a, b, ctx
 }
+
 type fakeDataSender struct {
 	send func([]byte) error
 }
