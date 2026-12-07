@@ -398,8 +398,11 @@ final class RemoteTerminal {
     private func flush(_ gen: Int, _ queue: TerminalFrames) {
         guard gen == generation else { return }
         let (batch, more) = queue.drain()
-        for step in terminalSteps(batch) { apply(step) }
-        if more { scheduleMain(Self.frameInterval) { [weak self] in self?.flush(gen, queue) } }
+        for step in terminalSteps(batch) {
+            guard gen == generation else { break }
+            apply(step)
+        }
+        if more && gen == generation { scheduleMain(Self.frameInterval) { [weak self] in self?.flush(gen, queue) } }
     }
 
     private func apply(_ step: TerminalStep) {
@@ -424,6 +427,9 @@ final class RemoteTerminal {
             let framed = frameSeen || pictured
             let cr = streamCloseReason.withLock { $0 }
             liveNotified = false
+            generation += 1
+            frames.close()
+            drop()
             let isKey = reason.isEmpty
             let str = isKey ? "terminal.android_closed" : reason
             if opened && ui.online {

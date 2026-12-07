@@ -240,8 +240,8 @@ class RemoteTerminal(
         fun flush() {
             if (gen != generation) return
             val (batch, more) = queue.drain()
-            applyBatch(batch)
-            if (more) main.postDelayed({ flush() }, FRAME_INTERVAL_MS)
+            applyBatch(gen, batch)
+            if (more && gen == generation) main.postDelayed({ flush() }, FRAME_INTERVAL_MS)
         }
         fun enqueue(frame: TerminalDeliveredFrame) {
             when (queue.offer(frame)) {
@@ -325,7 +325,7 @@ class RemoteTerminal(
     }
 
     /** Concatenate adjacent output only; snapshots and closes retain their position. */
-    private fun applyBatch(batch: List<TerminalDeliveredFrame>) {
+    private fun applyBatch(gen: Int, batch: List<TerminalDeliveredFrame>) {
         val output = ByteArrayOutputStream()
         fun flushOutput() {
             if (output.size() == 0) return
@@ -334,6 +334,7 @@ class RemoteTerminal(
             output.reset()
         }
         for (frame in batch) {
+            if (gen != generation) break
             if (frame.kindCase == TerminalDeliveredFrame.KindCase.OUTPUT) frame.output.writeTo(output)
             else { flushOutput(); apply(frame) }
         }
@@ -361,6 +362,11 @@ class RemoteTerminal(
                     val reason = f.closed.ifEmpty { "terminal.android_closed" }
                     val isKey = f.closed.isEmpty()
                     val cr = streamCloseReason
+                    generation++
+                    frames.close()
+                    val previous = conn
+                    conn = null
+                    previous?.close()
                     if (opened) {
                         val gen = generation
                         main.post { if (gen == generation) reportClosed(true, reason, isKey, cr) }
