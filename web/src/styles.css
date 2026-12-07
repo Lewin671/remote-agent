@@ -527,12 +527,13 @@ h1, h2, h3 { font-weight: var(--w7); }
 /* The input & pending tray (§6 输入框): one unified card floating at the bottom.
    Optional pending tray on top separated by a hairline, then chosen attachments,
    then ＋, auto-growing draft, optional "做完再发", and ↑ / ■. */
-.cbar { flex: none; position: relative; margin: 4px 10px max(12px, env(safe-area-inset-bottom)); border-radius: 24px; padding: 0; display: flex; flex-direction: column; min-width: 0; overflow: hidden;
+.cbar { flex: none; position: relative; margin: 4px 10px max(12px, env(safe-area-inset-bottom)); border-radius: 24px; padding: 0; display: flex; flex-direction: column; min-width: 0;
   transition: border-radius var(--m-size) var(--ease-out); }
+.cbar:has(.attach-menu) { z-index: 25; }
 .cbar:has(.attachments) { border-radius: 24px; }
 .cbar > .attachments { padding: 8px 8px 0; }
 .cbar > .banner { margin: 8px 8px 0; }
-.ptray { border-bottom: .5px solid var(--sep); padding: 4px 0; max-height: 50vh; overflow-y: auto; overscroll-behavior: contain; }
+.ptray { border-bottom: .5px solid var(--sep); padding: 4px 0; max-height: 50vh; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .ptray-gl { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 8px 16px 1px; font-size: 12px; font-weight: var(--w5); color: var(--ink2); letter-spacing: .1px; }
 .ptray-gl.red { color: var(--red); }
 .ptray-gl.orange { color: var(--orange-ink); }
