@@ -22,7 +22,8 @@ struct ManageProjectsScreen: View {
         }
         ManageProjectsContent(
             manage: manage,
-            showElsewhere: (manage.changedElsewhere && !elsewhereDismissed) || HomeLaunch.flag("-projectsElsewhere"),
+            elsewhereDismissed: elsewhereDismissed,
+            forceElsewhere: HomeLaunch.flag("-projectsElsewhere"),
             onDismissElsewhere: { elsewhereDismissed = true },
             onShowAllMachines: {
                 context.selectProjectsMachine("")
@@ -39,6 +40,17 @@ struct ManageProjectsScreen: View {
             onPin: { key in
                 Haptics.confirm()
                 context.dispatch { $0.navigation.projectTogglePin.projectKey = key }
+            },
+            onRetrySave: { key in
+                context.dispatch {
+                    $0.navigation.homeRetryLoad = .with {
+                        $0.retrySave = true
+                        $0.projectKey = key
+                    }
+                }
+            },
+            onRetryLoad: {
+                context.dispatch { $0.navigation.homeRetryLoad = PBCoreHomeRetryLoadAction() }
             },
             onAskRemove: { key in removingKey = key },
             onStartAdd: { adding = true }
@@ -135,13 +147,16 @@ struct ManageProjectsScreen: View {
 /// Pure presentation body for `ManageProjectsScreen`.
 struct ManageProjectsContent: View {
     let manage: PBCoreManageProjectsView
-    var showElsewhere = false
+    var elsewhereDismissed = false
+    var forceElsewhere = false
     var onDismissElsewhere: () -> Void = {}
     var onShowAllMachines: () -> Void = {}
     var onSearch: (String) -> Void = { _ in }
     var onOpenProject: (String) -> Void = { _ in }
     var onOpenMenu: (PBCoreProjectRowView) -> Void = { _ in }
     var onPin: (String) -> Void = { _ in }
+    var onRetrySave: (String) -> Void = { _ in }
+    var onRetryLoad: () -> Void = {}
     var onAskRemove: (String) -> Void = { _ in }
     var onStartAdd: () -> Void = {}
 
@@ -159,7 +174,28 @@ struct ManageProjectsContent: View {
                             )
                             .padding(.vertical, 4)
                         }
-                        if showElsewhere {
+                        ForEach(manage.banners, id: \.kind) { b in
+                            let msg = b.text.rendered()
+                            if !msg.isEmpty && !(b.kind == "changed_elsewhere" && elsewhereDismissed) {
+                                let act = b.kind == "changed_elsewhere" ? L10n.commonGotIt() : b.actionLabel.rendered()
+                                let tone: BannerTone = b.errorTone ? .error : (b.warnTone ? .warn : .plain)
+                                Banner(
+                                    msg,
+                                    tone: tone,
+                                    action: act.isEmpty ? nil : act,
+                                    onAction: act.isEmpty ? nil : {
+                                        switch b.kind {
+                                        case "save_error": onRetrySave("")
+                                        case "prefs_load_failed": onRetryLoad()
+                                        case "changed_elsewhere": onDismissElsewhere()
+                                        default: break
+                                        }
+                                    }
+                                )
+                                .padding(.vertical, 4)
+                            }
+                        }
+                        if forceElsewhere && !manage.banners.contains(where: { $0.kind == "changed_elsewhere" }) {
                             Banner(L10n.projectsChangedElsewhere(), action: L10n.commonGotIt(), onAction: onDismissElsewhere)
                                 .padding(.vertical, 4)
                         }
@@ -188,8 +224,7 @@ struct ManageProjectsContent: View {
         return CoreProjectRow(
             row: pr,
             hint: L10n.projectsIosViewHome(),
-            canRetry: manage.canEdit,
-            onRetry: { onPin(pr.key) },
+            onRetry: { onRetrySave(pr.key) },
             action: { onOpenProject(pr.key) },
             trailing: { EmptyView() },
             accessory: {

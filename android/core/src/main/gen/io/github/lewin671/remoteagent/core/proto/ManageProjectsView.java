@@ -17,6 +17,7 @@ public  final class ManageProjectsView extends
   private ManageProjectsView() {
     filterMachineId_ = "";
     filterMachineName_ = "";
+    banners_ = emptyProtobufList();
   }
   private int bitField0_;
   public static final int LISTING_FIELD_NUMBER = 1;
@@ -141,106 +142,6 @@ public  final class ManageProjectsView extends
     bitField0_ = (bitField0_ & ~0x00000002);
   }
 
-  public static final int CHANGED_ELSEWHERE_FIELD_NUMBER = 4;
-  private boolean changedElsewhere_;
-  /**
-   * <code>bool changed_elsewhere = 4 [json_name = "changedElsewhere"];</code>
-   * @return The changedElsewhere.
-   */
-  @java.lang.Override
-  public boolean getChangedElsewhere() {
-    return changedElsewhere_;
-  }
-  /**
-   * <code>bool changed_elsewhere = 4 [json_name = "changedElsewhere"];</code>
-   * @param value The changedElsewhere to set.
-   */
-  private void setChangedElsewhere(boolean value) {
-    
-    changedElsewhere_ = value;
-  }
-  /**
-   * <code>bool changed_elsewhere = 4 [json_name = "changedElsewhere"];</code>
-   */
-  private void clearChangedElsewhere() {
-
-    changedElsewhere_ = false;
-  }
-
-  public static final int SYNCING_FIELD_NUMBER = 5;
-  private boolean syncing_;
-  /**
-   * <code>bool syncing = 5 [json_name = "syncing"];</code>
-   * @return The syncing.
-   */
-  @java.lang.Override
-  public boolean getSyncing() {
-    return syncing_;
-  }
-  /**
-   * <code>bool syncing = 5 [json_name = "syncing"];</code>
-   * @param value The syncing to set.
-   */
-  private void setSyncing(boolean value) {
-    
-    syncing_ = value;
-  }
-  /**
-   * <code>bool syncing = 5 [json_name = "syncing"];</code>
-   */
-  private void clearSyncing() {
-
-    syncing_ = false;
-  }
-
-  public static final int SAVE_ERROR_FIELD_NUMBER = 6;
-  private io.github.lewin671.remoteagent.core.proto.Text saveError_;
-  /**
-   * <code>.remoteagent.core.v1.Text save_error = 6 [json_name = "saveError"];</code>
-   */
-  @java.lang.Override
-  public boolean hasSaveError() {
-    return ((bitField0_ & 0x00000004) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text save_error = 6 [json_name = "saveError"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getSaveError() {
-    return saveError_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : saveError_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text save_error = 6 [json_name = "saveError"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setSaveError(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    saveError_ = value;
-    bitField0_ |= 0x00000004;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text save_error = 6 [json_name = "saveError"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeSaveError(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (saveError_ != null &&
-        saveError_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      saveError_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(saveError_).mergeFrom(value).buildPartial();
-    } else {
-      saveError_ = value;
-    }
-    bitField0_ |= 0x00000004;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text save_error = 6 [json_name = "saveError"];</code>
-   */
-  private void clearSaveError() {
-    saveError_ = null;
-    bitField0_ = (bitField0_ & ~0x00000004);
-  }
-
   public static final int DIR_PICKER_FIELD_NUMBER = 7;
   private io.github.lewin671.remoteagent.core.proto.DirPickerView dirPicker_;
   /**
@@ -248,7 +149,7 @@ public  final class ManageProjectsView extends
    */
   @java.lang.Override
   public boolean hasDirPicker() {
-    return ((bitField0_ & 0x00000008) != 0);
+    return ((bitField0_ & 0x00000004) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.DirPickerView dir_picker = 7 [json_name = "dirPicker"];</code>
@@ -264,7 +165,7 @@ public  final class ManageProjectsView extends
   private void setDirPicker(io.github.lewin671.remoteagent.core.proto.DirPickerView value) {
     value.getClass();  // minimal bytecode null check
     dirPicker_ = value;
-    bitField0_ |= 0x00000008;
+    bitField0_ |= 0x00000004;
   }
   /**
    * <code>.remoteagent.core.v1.DirPickerView dir_picker = 7 [json_name = "dirPicker"];</code>
@@ -279,14 +180,14 @@ public  final class ManageProjectsView extends
     } else {
       dirPicker_ = value;
     }
-    bitField0_ |= 0x00000008;
+    bitField0_ |= 0x00000004;
   }
   /**
    * <code>.remoteagent.core.v1.DirPickerView dir_picker = 7 [json_name = "dirPicker"];</code>
    */
   private void clearDirPicker() {
     dirPicker_ = null;
-    bitField0_ = (bitField0_ & ~0x00000008);
+    bitField0_ = (bitField0_ & ~0x00000004);
   }
 
   public static final int PROJECT_COUNT_FIELD_NUMBER = 8;
@@ -409,6 +310,103 @@ public  final class ManageProjectsView extends
     checkByteStringIsUtf8(value);
     filterMachineName_ = value.toStringUtf8();
 
+  }
+
+  public static final int BANNERS_FIELD_NUMBER = 11;
+  private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.BannerView> banners_;
+  /**
+   * <code>repeated .remoteagent.core.v1.BannerView banners = 11 [json_name = "banners"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<io.github.lewin671.remoteagent.core.proto.BannerView> getBannersList() {
+    return banners_;
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.BannerView banners = 11 [json_name = "banners"];</code>
+   */
+  public java.util.List<? extends io.github.lewin671.remoteagent.core.proto.BannerViewOrBuilder> 
+      getBannersOrBuilderList() {
+    return banners_;
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.BannerView banners = 11 [json_name = "banners"];</code>
+   */
+  @java.lang.Override
+  public int getBannersCount() {
+    return banners_.size();
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.BannerView banners = 11 [json_name = "banners"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.BannerView getBanners(int index) {
+    return banners_.get(index);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.BannerView banners = 11 [json_name = "banners"];</code>
+   */
+  public io.github.lewin671.remoteagent.core.proto.BannerViewOrBuilder getBannersOrBuilder(
+      int index) {
+    return banners_.get(index);
+  }
+  private void ensureBannersIsMutable() {
+    com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.BannerView> tmp = banners_;
+    if (!tmp.isModifiable()) {
+      banners_ =
+          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+     }
+  }
+
+  /**
+   * <code>repeated .remoteagent.core.v1.BannerView banners = 11 [json_name = "banners"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setBanners(
+      int index, io.github.lewin671.remoteagent.core.proto.BannerView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureBannersIsMutable();
+    banners_.set(index, value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.BannerView banners = 11 [json_name = "banners"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void addBanners(io.github.lewin671.remoteagent.core.proto.BannerView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureBannersIsMutable();
+    banners_.add(value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.BannerView banners = 11 [json_name = "banners"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void addBanners(
+      int index, io.github.lewin671.remoteagent.core.proto.BannerView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureBannersIsMutable();
+    banners_.add(index, value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.BannerView banners = 11 [json_name = "banners"];</code>
+   */
+  private void addAllBanners(
+      java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.BannerView> values) {
+    ensureBannersIsMutable();
+    com.google.protobuf.AbstractMessageLite.addAll(
+        values, banners_);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.BannerView banners = 11 [json_name = "banners"];</code>
+   */
+  private void clearBanners() {
+    banners_ = emptyProtobufList();
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.BannerView banners = 11 [json_name = "banners"];</code>
+   */
+  private void removeBanners(int index) {
+    ensureBannersIsMutable();
+    banners_.remove(index);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.ManageProjectsView parseFrom(
@@ -631,109 +629,6 @@ public  final class ManageProjectsView extends
     }
 
     /**
-     * <code>bool changed_elsewhere = 4 [json_name = "changedElsewhere"];</code>
-     * @return The changedElsewhere.
-     */
-    @java.lang.Override
-    public boolean getChangedElsewhere() {
-      return instance.getChangedElsewhere();
-    }
-    /**
-     * <code>bool changed_elsewhere = 4 [json_name = "changedElsewhere"];</code>
-     * @param value The changedElsewhere to set.
-     * @return This builder for chaining.
-     */
-    public Builder setChangedElsewhere(boolean value) {
-      copyOnWrite();
-      instance.setChangedElsewhere(value);
-      return this;
-    }
-    /**
-     * <code>bool changed_elsewhere = 4 [json_name = "changedElsewhere"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearChangedElsewhere() {
-      copyOnWrite();
-      instance.clearChangedElsewhere();
-      return this;
-    }
-
-    /**
-     * <code>bool syncing = 5 [json_name = "syncing"];</code>
-     * @return The syncing.
-     */
-    @java.lang.Override
-    public boolean getSyncing() {
-      return instance.getSyncing();
-    }
-    /**
-     * <code>bool syncing = 5 [json_name = "syncing"];</code>
-     * @param value The syncing to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSyncing(boolean value) {
-      copyOnWrite();
-      instance.setSyncing(value);
-      return this;
-    }
-    /**
-     * <code>bool syncing = 5 [json_name = "syncing"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSyncing() {
-      copyOnWrite();
-      instance.clearSyncing();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text save_error = 6 [json_name = "saveError"];</code>
-     */
-    @java.lang.Override
-    public boolean hasSaveError() {
-      return instance.hasSaveError();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text save_error = 6 [json_name = "saveError"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getSaveError() {
-      return instance.getSaveError();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text save_error = 6 [json_name = "saveError"];</code>
-     */
-    public Builder setSaveError(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setSaveError(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text save_error = 6 [json_name = "saveError"];</code>
-     */
-    public Builder setSaveError(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setSaveError(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text save_error = 6 [json_name = "saveError"];</code>
-     */
-    public Builder mergeSaveError(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeSaveError(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text save_error = 6 [json_name = "saveError"];</code>
-     */
-    public Builder clearSaveError() {  copyOnWrite();
-      instance.clearSaveError();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.DirPickerView dir_picker = 7 [json_name = "dirPicker"];</code>
      */
     @java.lang.Override
@@ -906,6 +801,108 @@ public  final class ManageProjectsView extends
       return this;
     }
 
+    /**
+     * <code>repeated .remoteagent.core.v1.BannerView banners = 11 [json_name = "banners"];</code>
+     */
+    @java.lang.Override
+    public java.util.List<io.github.lewin671.remoteagent.core.proto.BannerView> getBannersList() {
+      return java.util.Collections.unmodifiableList(
+          instance.getBannersList());
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.BannerView banners = 11 [json_name = "banners"];</code>
+     */
+    @java.lang.Override
+    public int getBannersCount() {
+      return instance.getBannersCount();
+    }/**
+     * <code>repeated .remoteagent.core.v1.BannerView banners = 11 [json_name = "banners"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.BannerView getBanners(int index) {
+      return instance.getBanners(index);
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.BannerView banners = 11 [json_name = "banners"];</code>
+     */
+    public Builder setBanners(
+        int index, io.github.lewin671.remoteagent.core.proto.BannerView value) {
+      copyOnWrite();
+      instance.setBanners(index, value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.BannerView banners = 11 [json_name = "banners"];</code>
+     */
+    public Builder setBanners(
+        int index, io.github.lewin671.remoteagent.core.proto.BannerView.Builder builderForValue) {
+      copyOnWrite();
+      instance.setBanners(index,
+          builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.BannerView banners = 11 [json_name = "banners"];</code>
+     */
+    public Builder addBanners(io.github.lewin671.remoteagent.core.proto.BannerView value) {
+      copyOnWrite();
+      instance.addBanners(value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.BannerView banners = 11 [json_name = "banners"];</code>
+     */
+    public Builder addBanners(
+        int index, io.github.lewin671.remoteagent.core.proto.BannerView value) {
+      copyOnWrite();
+      instance.addBanners(index, value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.BannerView banners = 11 [json_name = "banners"];</code>
+     */
+    public Builder addBanners(
+        io.github.lewin671.remoteagent.core.proto.BannerView.Builder builderForValue) {
+      copyOnWrite();
+      instance.addBanners(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.BannerView banners = 11 [json_name = "banners"];</code>
+     */
+    public Builder addBanners(
+        int index, io.github.lewin671.remoteagent.core.proto.BannerView.Builder builderForValue) {
+      copyOnWrite();
+      instance.addBanners(index,
+          builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.BannerView banners = 11 [json_name = "banners"];</code>
+     */
+    public Builder addAllBanners(
+        java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.BannerView> values) {
+      copyOnWrite();
+      instance.addAllBanners(values);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.BannerView banners = 11 [json_name = "banners"];</code>
+     */
+    public Builder clearBanners() {
+      copyOnWrite();
+      instance.clearBanners();
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.BannerView banners = 11 [json_name = "banners"];</code>
+     */
+    public Builder removeBanners(int index) {
+      copyOnWrite();
+      instance.removeBanners(index);
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.ManageProjectsView)
   }
   @java.lang.Override
@@ -926,18 +923,16 @@ public  final class ManageProjectsView extends
             "listing_",
             "canEdit_",
             "blockedReason_",
-            "changedElsewhere_",
-            "syncing_",
-            "saveError_",
             "dirPicker_",
             "projectCount_",
             "filterMachineId_",
             "filterMachineName_",
+            "banners_",
+            io.github.lewin671.remoteagent.core.proto.BannerView.class,
           };
           java.lang.String info =
-              "\u0000\n\u0000\u0001\u0001\n\n\u0000\u0000\u0000\u0001\u1009\u0000\u0002\u0007\u0003" +
-              "\u1009\u0001\u0004\u0007\u0005\u0007\u0006\u1009\u0002\u0007\u1009\u0003\b\u0004" +
-              "\t\u0208\n\u0208";
+              "\u0000\b\u0000\u0001\u0001\u000b\b\u0000\u0001\u0000\u0001\u1009\u0000\u0002\u0007" +
+              "\u0003\u1009\u0001\u0007\u1009\u0002\b\u0004\t\u0208\n\u0208\u000b\u001b";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

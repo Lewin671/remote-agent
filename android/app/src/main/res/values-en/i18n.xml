@@ -792,7 +792,6 @@
     <string name="notifications_the_browser_did_not_allow_notifications" formatted="false">"The browser did not allow notifications"</string>
     <string name="projects_add_again" formatted="false">"Add again"</string>
     <string name="projects_adding" formatted="false">"Adding…"</string>
-    <string name="projects_android_no_online" formatted="false">"No computers are online"</string>
     <string name="projects_android_save_failed">"Could not save: %1$s"</string>
     <string name="projects_android_settings" formatted="false">"Project settings"</string>
     <string name="projects_android_syncing" formatted="false">"Syncing…"</string>

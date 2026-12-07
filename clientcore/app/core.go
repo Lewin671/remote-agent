@@ -5,6 +5,7 @@ package app
 import (
 	"errors"
 	"slices"
+	"strings"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/images"
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
@@ -596,6 +597,10 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 				dp.Error = ""
 				dp.ErrorText = nil
 			} else {
+				dp.Dirs = nil
+				if dp.ParentPath == "" && dp.CurrentPath != "" {
+					dp.ParentPath = dirParentPath(dp.CurrentPath)
+				}
 				dp.ErrorText = screens.ReasonText(sc.ErrorReason)
 				dp.Error = sc.ErrorCode
 				if dp.Error == "" && dp.ErrorText == nil {
@@ -943,8 +948,14 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 		ctx.Dirty.Add(true, false, false)
 
 	case *corev1.NavigationEvent_HomeRetryLoad:
-		c.m.sync.RequestMoreSessions(ctx)
-		c.m.sync.RetryPrefsLoad(ctx)
+		if k.HomeRetryLoad.GetRetrySave() {
+			if c.m.sync.RetryPrefs(ctx, k.HomeRetryLoad.GetProjectKey(), true) {
+				ctx.Dirty.Add(true, true, false)
+			}
+		} else {
+			c.m.sync.RequestMoreSessions(ctx)
+			c.m.sync.RetryPrefs(ctx, "", false)
+		}
 
 	case *corev1.NavigationEvent_HomeSelectSession:
 		if k.HomeSelectSession != nil {
@@ -1076,10 +1087,8 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 		ctx.Dirty.Add(false, true, false)
 
 	case *corev1.NavigationEvent_ProjectOpenDirPicker:
-		if k.ProjectOpenDirPicker != nil && k.ProjectOpenDirPicker.PickerKey != "" {
-			pickerKey := k.ProjectOpenDirPicker.PickerKey
-			dp := st.EnsureDirPicker(pickerKey)
-			machID := k.ProjectOpenDirPicker.MachineId
+		if a := k.ProjectOpenDirPicker; a != nil && a.PickerKey != "" {
+			machID := a.MachineId
 			if machID == "" {
 				for _, m := range st.World.Machines {
 					if m != nil && lists.MachineReachable(m) && (machID == "" || m.ID < machID) {
@@ -1087,36 +1096,33 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 					}
 				}
 			}
-			dp.Open = true
-			dp.ForNewTask = k.ProjectOpenDirPicker.ForNewTask
-			dp.MachineID = machID
-			dp.CurrentPath = k.ProjectOpenDirPicker.Path
-			dp.Error = ""
-			dp.ErrorText = nil
+			dp := st.EnsureDirPicker(a.PickerKey)
+			dp.Open, dp.ForNewTask, dp.MachineID, dp.CurrentPath = true, a.ForNewTask, machID, a.Path
+			dp.ParentPath, dp.Dirs, dp.Error, dp.ErrorText = dirParentPath(a.Path), nil, "", nil
 			if machID != "" {
 				dp.Loading = true
-				c.submitListDirs(ctx, pickerKey, machID, k.ProjectOpenDirPicker.Path)
+				c.submitListDirs(ctx, a.PickerKey, machID, a.Path)
 			} else {
-				dp.Loading = false
-				dp.ActiveRequestID = ""
+				dp.Loading, dp.ActiveRequestID = false, ""
 			}
 			ctx.Dirty.Add(false, true, false)
 		}
 
 	case *corev1.NavigationEvent_ProjectDirNavigate:
-		if k.ProjectDirNavigate != nil && k.ProjectDirNavigate.PickerKey != "" {
-			pickerKey := k.ProjectDirNavigate.PickerKey
-			dp := st.EnsureDirPicker(pickerKey)
-			machID := k.ProjectDirNavigate.MachineId
+		if a := k.ProjectDirNavigate; a != nil && a.PickerKey != "" {
+			dp := st.EnsureDirPicker(a.PickerKey)
+			machID := a.MachineId
 			if machID == "" {
 				machID = dp.MachineID
 			}
-			dp.MachineID = machID
-			dp.CurrentPath = k.ProjectDirNavigate.Path
-			dp.Error = ""
-			dp.ErrorText = nil
-			dp.Loading = true
-			c.submitListDirs(ctx, pickerKey, machID, k.ProjectDirNavigate.Path)
+			if machID != dp.MachineID {
+				dp.Dirs = nil
+			}
+			if machID != dp.MachineID || a.Path != dp.CurrentPath {
+				dp.ParentPath = dirParentPath(a.Path)
+			}
+			dp.MachineID, dp.CurrentPath, dp.Error, dp.ErrorText, dp.Loading = machID, a.Path, "", nil, true
+			c.submitListDirs(ctx, a.PickerKey, machID, a.Path)
 			ctx.Dirty.Add(false, true, false)
 		}
 
@@ -1430,4 +1436,16 @@ func (c *Core) submitListDirs(ctx *sync.StepContext, pickerKey, machineID, dirPa
 		dp.Loading = false
 		dp.ActiveRequestID = ""
 	}
+}
+
+func dirParentPath(p string) string {
+	t := strings.TrimRight(p, "/\\")
+	i := strings.LastIndexAny(t, "/\\")
+	if i < 0 || (len(t) == 2 && t[1] == ':') {
+		return ""
+	}
+	if i == 0 || (i == 2 && t[1] == ':') {
+		return t[:i+1]
+	}
+	return t[:i]
 }

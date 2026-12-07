@@ -41,6 +41,25 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 
 	sessionListErr := ReasonText(st.SessionListError)
 	headline := buildHomeHeadlineView(homeData.Headline, st.World.LiveLoaded, sessionListErr)
+	var banners []*corev1.BannerView
+	if s := clockSkewNoticeText(st.World.AccountClockSkewed); !text.IsEmpty(s) {
+		banners = append(banners, bannerView(bannerClockSkew, true, false, false, s, nil))
+	}
+	if st.World.IsManager {
+		if st.RecoveryPending {
+			banners = append(banners, bannerView(bannerRecovery, true, false, false, buildRecoveryBannerText(true, st.RecoveryReadyMs), text.Msg(text.KeyDockHandle)))
+		} else if st.RecoveryStatusStale {
+			banners = append(banners, bannerView(bannerRecovery, true, false, false, text.Msg(text.KeySecuritySecurityStateMayBeOutOfDateConnectAnd), nil))
+		}
+	}
+	if !text.IsEmpty(sessionListErr) {
+		banners = append(banners, bannerView(bannerListError, false, true, false, sessionListErr, text.Msg(text.KeyCommonRetry)))
+	}
+	if st.World.PrefsSyncing {
+		banners = append(banners, bannerView(bannerPrefsSyncing, false, false, true, text.Msg(text.KeyProjectsSyncing), nil))
+	} else if (st.World.PrefsLoadFailed || st.PrefsBroken) && st.World.Prefs == nil {
+		banners = append(banners, bannerView(bannerPrefsLoadFailed, false, true, false, text.Msg(text.KeyProjectsLoadFailed), text.Msg(text.KeyCommonRetry)))
+	}
 	effectiveEnded := endedLimit
 	if effectiveEnded == 0 {
 		effectiveEnded = lists.EndedPage
@@ -62,7 +81,7 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 		CanStart:          canStart,
 		SelectedSessionId: st.HomeSelectedSessionID,
 		EndedLimit:        int32(effectiveEnded),
-		Banners:           buildHomeBanners(st, sessionListErr),
+		Banners:           banners,
 	}
 
 	heldResolved := st.HomeFocus != nil &&
@@ -197,56 +216,6 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 
 	vm.SidebarProjects = buildProjectListing(projRes, st, true)
 	return vm
-}
-
-func buildHomeBanners(st *State, sessionListErr *corev1.Text) []*corev1.BannerView {
-	var banners []*corev1.BannerView
-	if clockSkew := clockSkewNoticeText(st.World.AccountClockSkewed); !text.IsEmpty(clockSkew) {
-		banners = append(banners, &corev1.BannerView{
-			Kind:     corev1.BannerKind_BANNER_KIND_CLOCK_SKEW,
-			WarnTone: true,
-			Text:     clockSkew,
-		})
-	}
-	if st.World.IsManager {
-		if st.RecoveryPending {
-			banners = append(banners, &corev1.BannerView{
-				Kind:        corev1.BannerKind_BANNER_KIND_RECOVERY,
-				WarnTone:    true,
-				Text:        buildRecoveryBannerText(true, st.RecoveryReadyMs),
-				ActionLabel: text.Msg(text.KeyDockHandle),
-			})
-		} else if st.RecoveryStatusStale {
-			banners = append(banners, &corev1.BannerView{
-				Kind:     corev1.BannerKind_BANNER_KIND_RECOVERY,
-				WarnTone: true,
-				Text:     text.Msg(text.KeySecuritySecurityStateMayBeOutOfDateConnectAnd),
-			})
-		}
-	}
-	if !text.IsEmpty(sessionListErr) {
-		banners = append(banners, &corev1.BannerView{
-			Kind:        corev1.BannerKind_BANNER_KIND_LIST_ERROR,
-			ErrorTone:   true,
-			Text:        sessionListErr,
-			ActionLabel: text.Msg(text.KeyCommonRetry),
-		})
-	}
-	if st.World.PrefsSyncing {
-		banners = append(banners, &corev1.BannerView{
-			Kind:    corev1.BannerKind_BANNER_KIND_PREFS_SYNCING,
-			Text:    text.Msg(text.KeyProjectsSyncing),
-			Syncing: true,
-		})
-	} else if (st.World.PrefsLoadFailed || st.PrefsBroken) && st.World.Prefs == nil {
-		banners = append(banners, &corev1.BannerView{
-			Kind:        corev1.BannerKind_BANNER_KIND_PREFS_LOAD_FAILED,
-			ErrorTone:   true,
-			Text:        text.Msg(text.KeyProjectsLoadFailed),
-			ActionLabel: text.Msg(text.KeyCommonRetry),
-		})
-	}
-	return banners
 }
 
 func displayWorld(st *State) lists.World {

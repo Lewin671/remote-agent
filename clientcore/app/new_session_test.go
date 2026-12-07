@@ -325,6 +325,202 @@ func TestDirPickerKeyedIsolation(t *testing.T) {
 	}
 }
 
+func TestDirPickerErrorPreservesParentPathForEscape(t *testing.T) {
+	c := New()
+	defer c.Close()
+	seedOneMachine(t, c)
+
+	firstDC := func(b *corev1.EffectBatch) *corev1.DispatchCommandEffect {
+		for _, eff := range b.GetEffects() {
+			if dc := eff.GetTransport().GetDispatchCommand(); dc != nil {
+				return dc
+			}
+		}
+		return nil
+	}
+
+	bOpen := c.Dispatch(&corev1.Event{
+		NowMs: 1100,
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_ProjectOpenDirPicker{
+			ProjectOpenDirPicker: &corev1.DirPickerOpenAction{PickerKey: "manage", MachineId: "m-1", Path: "/Users/alice"},
+		}}},
+	})
+	openDC := firstDC(bOpen)
+	if openDC == nil {
+		t.Fatal("expected ListDirectories dispatch")
+	}
+	c.Dispatch(&corev1.Event{
+		NowMs: 1110,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
+			CommandOutcome: &corev1.CommandOutcomeEvent{
+				RequestId:         openDC.RequestId,
+				AttemptId:         openDC.AttemptId,
+				Source:            corev1.OutcomeSource_OUTCOME_SOURCE_DAEMON,
+				AttemptBound:      true,
+				Signed:            true,
+				HashesMatch:       true,
+				OuterMatchesInner: true,
+				OuterOutcome:      "executed",
+				OuterReason:       "ok",
+				RawResult: testrelay.MustRaw(&v1.CommandResult{
+					Outcome:         "executed",
+					Reason:          "ok",
+					ResultAvailable: true,
+					Kind: &v1.CommandResult_ListDirectories{
+						ListDirectories: &v1.ListDirectoriesResponse{
+							Path:   "/Users/alice",
+							Parent: "/Users",
+							Dirs:   []string{"secret", "open"},
+						},
+					},
+				}),
+			},
+		}}},
+	})
+
+	// Navigate into /Users/alice/secret and fail with permission denied.
+	bNav := c.Dispatch(&corev1.Event{
+		NowMs: 1120,
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_ProjectDirNavigate{
+			ProjectDirNavigate: &corev1.DirNavigateAction{PickerKey: "manage", MachineId: "m-1", Path: "/Users/alice/secret"},
+		}}},
+	})
+	navDC := firstDC(bNav)
+	if navDC == nil {
+		t.Fatal("expected ListDirectories dispatch for subdir")
+	}
+	c.Dispatch(&corev1.Event{
+		NowMs: 1130,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
+			CommandOutcome: &corev1.CommandOutcomeEvent{
+				RequestId:         navDC.RequestId,
+				AttemptId:         navDC.AttemptId,
+				Source:            corev1.OutcomeSource_OUTCOME_SOURCE_DAEMON,
+				AttemptBound:      true,
+				Signed:            true,
+				HashesMatch:       true,
+				OuterMatchesInner: true,
+				OuterOutcome:      "rejected",
+				OuterReason:       "permission denied",
+				RawResult: testrelay.MustRaw(&v1.CommandResult{
+					Outcome: "rejected",
+					Reason:  "permission denied",
+				}),
+			},
+		}}},
+	})
+
+	vm, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Project{Project: &corev1.ProjectScreenRequest{Manage: true, PickerKey: "manage"}}})
+	if err != nil {
+		t.Fatalf("View: %v", err)
+	}
+	p := vm.GetProject().GetManage().GetDirPicker()
+	if !p.GetShowBrowser() || p.GetError() == nil {
+		t.Fatalf("expected ShowBrowser=true with Error set, got %+v", p)
+	}
+	if p.GetParentPath() != "/Users/alice" {
+		t.Fatalf("ParentPath = %q, want /Users/alice so user can navigate up", p.GetParentPath())
+	}
+	if len(p.GetDirs()) != 0 {
+		t.Fatalf("expected stale parent dirs cleared on error, got %+v", p.GetDirs())
+	}
+}
+
+func TestProjectRetrySaveRetriesExactFailedOperation(t *testing.T) {
+	c := New()
+	defer c.Close()
+	c.Dispatch(&corev1.Event{
+		NowMs: 1000,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
+			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
+				Machines: []*corev1.DemoMachine{
+					testrelay.DemoMachine("m-1", true, 0, &v1.MachineMeta{Hostname: "Mac"}),
+				},
+				Sessions: []*corev1.DemoSession{
+					testrelay.DemoSession("s-1", "m-1", 1, 0, 1000, &v1.Session{Id: "s-1", Cwd: "/work/alpha", Status: v1.SessionStatus_SESSION_STATUS_EXITED}, nil),
+					testrelay.DemoSession("s-2", "m-1", 1, 0, 900, &v1.Session{Id: "s-2", Cwd: "/work/beta", Status: v1.SessionStatus_SESSION_STATUS_EXITED}, nil),
+				},
+				Security: &corev1.DemoSecurity{
+					IsMember: true, SelfDeviceId: "dev-1", AuthorityDeviceId: "dev-1",
+					LeaseEndMs: 99_999_999, TrustedMachineIds: []string{"m-1"},
+				},
+				PrefsError: "server busy",
+			},
+		}}},
+	})
+	c.Dispatch(&corev1.Event{
+		NowMs: 1005,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+		}}},
+	})
+
+	// Fail a PIN on unpinned /work/alpha, then recover and retry via ProjectRetrySave.
+	c.Dispatch(&corev1.Event{
+		NowMs: 1010,
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_ProjectTogglePin{
+			ProjectTogglePin: &corev1.ProjectKeyAction{ProjectKey: "/work/alpha"},
+		}}},
+	})
+	vmFail, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Project{Project: &corev1.ProjectScreenRequest{Manage: true}}})
+	var alphaRow *corev1.ProjectRowView
+	for _, r := range vmFail.GetProject().GetManage().GetListing().GetOthers() {
+		if r.GetKey() == "/work/alpha" {
+			alphaRow = r
+		}
+	}
+	if alphaRow == nil || !alphaRow.GetCanRetrySave() {
+		t.Fatalf("expected alphaRow CanRetrySave=true, got %+v", alphaRow)
+	}
+
+	c.Dispatch(&corev1.Event{
+		NowMs: 1015,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
+			SeedDemoWorld: &corev1.SeedDemoWorldEvent{ClearPrefsError: true},
+		}}},
+	})
+	c.Dispatch(&corev1.Event{
+		NowMs: 1020,
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_HomeRetryLoad{
+			HomeRetryLoad: &corev1.HomeRetryLoadAction{RetrySave: true, ProjectKey: "/work/alpha"},
+		}}},
+	})
+	vmAfterPin, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Project{Project: &corev1.ProjectScreenRequest{Manage: true}}})
+	if len(vmAfterPin.GetProject().GetManage().GetListing().GetPinned()) != 1 || vmAfterPin.GetProject().GetManage().GetListing().GetPinned()[0].GetKey() != "/work/alpha" {
+		t.Fatalf("retrying failed pin must pin /work/alpha (not hide it), got %+v", vmAfterPin.GetProject().GetManage().GetListing())
+	}
+
+	// Fail a HIDE on /work/beta, then recover and retry via ProjectRetrySave("").
+	c.Dispatch(&corev1.Event{
+		NowMs: 1025,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
+			SeedDemoWorld: &corev1.SeedDemoWorldEvent{PrefsError: "server busy"},
+		}}},
+	})
+	c.Dispatch(&corev1.Event{
+		NowMs: 1030,
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_ProjectToggleHide{
+			ProjectToggleHide: &corev1.ProjectKeyAction{ProjectKey: "/work/beta"},
+		}}},
+	})
+	c.Dispatch(&corev1.Event{
+		NowMs: 1035,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
+			SeedDemoWorld: &corev1.SeedDemoWorldEvent{ClearPrefsError: true},
+		}}},
+	})
+	c.Dispatch(&corev1.Event{
+		NowMs: 1040,
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_HomeRetryLoad{
+			HomeRetryLoad: &corev1.HomeRetryLoadAction{RetrySave: true},
+		}}},
+	})
+	vmAfterHide, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Project{Project: &corev1.ProjectScreenRequest{Manage: true}}})
+	if len(vmAfterHide.GetProject().GetManage().GetListing().GetOthers()) != 0 || len(vmAfterHide.GetProject().GetManage().GetListing().GetPinned()) != 1 {
+		t.Fatalf("retrying failed hide must hide /work/beta (not pin it), got %+v", vmAfterHide.GetProject().GetManage().GetListing())
+	}
+}
+
 func TestNewSessionCreateSessionDiskFullLifecycle(t *testing.T) {
 	c := New()
 	defer c.Close()

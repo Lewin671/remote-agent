@@ -407,6 +407,20 @@ public struct PBCoreDirPickerView: @unchecked Sendable {
     set {_uniqueStorage()._pickerKey = newValue}
   }
 
+  public var statusNote: PBCoreText {
+    get {return _storage._statusNote ?? PBCoreText()}
+    set {_uniqueStorage()._statusNote = newValue}
+  }
+  /// Returns true if `statusNote` has been explicitly set.
+  public var hasStatusNote: Bool {return _storage._statusNote != nil}
+  /// Clears the value of `statusNote`. Subsequent reads from it will return its default value.
+  public mutating func clearStatusNote() {_uniqueStorage()._statusNote = nil}
+
+  public var showBrowser: Bool {
+    get {return _storage._showBrowser}
+    set {_uniqueStorage()._showBrowser = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -442,25 +456,6 @@ public struct PBCoreManageProjectsView: @unchecked Sendable {
   /// Clears the value of `blockedReason`. Subsequent reads from it will return its default value.
   public mutating func clearBlockedReason() {_uniqueStorage()._blockedReason = nil}
 
-  public var changedElsewhere: Bool {
-    get {return _storage._changedElsewhere}
-    set {_uniqueStorage()._changedElsewhere = newValue}
-  }
-
-  public var syncing: Bool {
-    get {return _storage._syncing}
-    set {_uniqueStorage()._syncing = newValue}
-  }
-
-  public var saveError: PBCoreText {
-    get {return _storage._saveError ?? PBCoreText()}
-    set {_uniqueStorage()._saveError = newValue}
-  }
-  /// Returns true if `saveError` has been explicitly set.
-  public var hasSaveError: Bool {return _storage._saveError != nil}
-  /// Clears the value of `saveError`. Subsequent reads from it will return its default value.
-  public mutating func clearSaveError() {_uniqueStorage()._saveError = nil}
-
   public var dirPicker: PBCoreDirPickerView {
     get {return _storage._dirPicker ?? PBCoreDirPickerView()}
     set {_uniqueStorage()._dirPicker = newValue}
@@ -483,6 +478,11 @@ public struct PBCoreManageProjectsView: @unchecked Sendable {
   public var filterMachineName: String {
     get {return _storage._filterMachineName}
     set {_uniqueStorage()._filterMachineName = newValue}
+  }
+
+  public var banners: [PBCoreBannerView] {
+    get {return _storage._banners}
+    set {_uniqueStorage()._banners = newValue}
   }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -992,7 +992,7 @@ extension PBCoreDirEntryView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
 
 extension PBCoreDirPickerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".DirPickerView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}open\0\u{3}for_new_task\0\u{1}machines\0\u{3}machine_id\0\u{3}current_path\0\u{1}crumbs\0\u{3}parent_path\0\u{1}dirs\0\u{1}loading\0\u{1}error\0\u{3}confirm_label\0\u{3}can_confirm\0\u{3}picker_key\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}open\0\u{3}for_new_task\0\u{1}machines\0\u{3}machine_id\0\u{3}current_path\0\u{1}crumbs\0\u{3}parent_path\0\u{1}dirs\0\u{1}loading\0\u{1}error\0\u{3}confirm_label\0\u{3}can_confirm\0\u{3}picker_key\0\u{3}status_note\0\u{3}show_browser\0")
 
   fileprivate class _StorageClass {
     var _open: Bool = false
@@ -1008,6 +1008,8 @@ extension PBCoreDirPickerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
     var _confirmLabel: PBCoreText? = nil
     var _canConfirm: Bool = false
     var _pickerKey: String = String()
+    var _statusNote: PBCoreText? = nil
+    var _showBrowser: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -1031,6 +1033,8 @@ extension PBCoreDirPickerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
       _confirmLabel = source._confirmLabel
       _canConfirm = source._canConfirm
       _pickerKey = source._pickerKey
+      _statusNote = source._statusNote
+      _showBrowser = source._showBrowser
     }
   }
 
@@ -1062,6 +1066,8 @@ extension PBCoreDirPickerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
         case 11: try { try decoder.decodeSingularMessageField(value: &_storage._confirmLabel) }()
         case 12: try { try decoder.decodeSingularBoolField(value: &_storage._canConfirm) }()
         case 13: try { try decoder.decodeSingularStringField(value: &_storage._pickerKey) }()
+        case 14: try { try decoder.decodeSingularMessageField(value: &_storage._statusNote) }()
+        case 15: try { try decoder.decodeSingularBoolField(value: &_storage._showBrowser) }()
         default: break
         }
       }
@@ -1113,6 +1119,12 @@ extension PBCoreDirPickerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
       if !_storage._pickerKey.isEmpty {
         try visitor.visitSingularStringField(value: _storage._pickerKey, fieldNumber: 13)
       }
+      try { if let v = _storage._statusNote {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
+      } }()
+      if _storage._showBrowser != false {
+        try visitor.visitSingularBoolField(value: _storage._showBrowser, fieldNumber: 15)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -1135,6 +1147,8 @@ extension PBCoreDirPickerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
         if _storage._confirmLabel != rhs_storage._confirmLabel {return false}
         if _storage._canConfirm != rhs_storage._canConfirm {return false}
         if _storage._pickerKey != rhs_storage._pickerKey {return false}
+        if _storage._statusNote != rhs_storage._statusNote {return false}
+        if _storage._showBrowser != rhs_storage._showBrowser {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -1146,19 +1160,17 @@ extension PBCoreDirPickerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
 
 extension PBCoreManageProjectsView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ManageProjectsView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}listing\0\u{3}can_edit\0\u{3}blocked_reason\0\u{3}changed_elsewhere\0\u{1}syncing\0\u{3}save_error\0\u{3}dir_picker\0\u{3}project_count\0\u{3}filter_machine_id\0\u{3}filter_machine_name\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}listing\0\u{3}can_edit\0\u{3}blocked_reason\0\u{4}\u{4}dir_picker\0\u{3}project_count\0\u{3}filter_machine_id\0\u{3}filter_machine_name\0\u{1}banners\0\u{b}changed_elsewhere\0\u{b}syncing\0\u{b}save_error\0\u{c}\u{4}\u{1}\u{c}\u{5}\u{1}\u{c}\u{6}\u{1}")
 
   fileprivate class _StorageClass {
     var _listing: PBCoreProjectListingView? = nil
     var _canEdit: Bool = false
     var _blockedReason: PBCoreText? = nil
-    var _changedElsewhere: Bool = false
-    var _syncing: Bool = false
-    var _saveError: PBCoreText? = nil
     var _dirPicker: PBCoreDirPickerView? = nil
     var _projectCount: Int32 = 0
     var _filterMachineID: String = String()
     var _filterMachineName: String = String()
+    var _banners: [PBCoreBannerView] = []
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -1172,13 +1184,11 @@ extension PBCoreManageProjectsView: SwiftProtobuf.Message, SwiftProtobuf._Messag
       _listing = source._listing
       _canEdit = source._canEdit
       _blockedReason = source._blockedReason
-      _changedElsewhere = source._changedElsewhere
-      _syncing = source._syncing
-      _saveError = source._saveError
       _dirPicker = source._dirPicker
       _projectCount = source._projectCount
       _filterMachineID = source._filterMachineID
       _filterMachineName = source._filterMachineName
+      _banners = source._banners
     }
   }
 
@@ -1200,13 +1210,11 @@ extension PBCoreManageProjectsView: SwiftProtobuf.Message, SwiftProtobuf._Messag
         case 1: try { try decoder.decodeSingularMessageField(value: &_storage._listing) }()
         case 2: try { try decoder.decodeSingularBoolField(value: &_storage._canEdit) }()
         case 3: try { try decoder.decodeSingularMessageField(value: &_storage._blockedReason) }()
-        case 4: try { try decoder.decodeSingularBoolField(value: &_storage._changedElsewhere) }()
-        case 5: try { try decoder.decodeSingularBoolField(value: &_storage._syncing) }()
-        case 6: try { try decoder.decodeSingularMessageField(value: &_storage._saveError) }()
         case 7: try { try decoder.decodeSingularMessageField(value: &_storage._dirPicker) }()
         case 8: try { try decoder.decodeSingularInt32Field(value: &_storage._projectCount) }()
         case 9: try { try decoder.decodeSingularStringField(value: &_storage._filterMachineID) }()
         case 10: try { try decoder.decodeSingularStringField(value: &_storage._filterMachineName) }()
+        case 11: try { try decoder.decodeRepeatedMessageField(value: &_storage._banners) }()
         default: break
         }
       }
@@ -1228,15 +1236,6 @@ extension PBCoreManageProjectsView: SwiftProtobuf.Message, SwiftProtobuf._Messag
       try { if let v = _storage._blockedReason {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
       } }()
-      if _storage._changedElsewhere != false {
-        try visitor.visitSingularBoolField(value: _storage._changedElsewhere, fieldNumber: 4)
-      }
-      if _storage._syncing != false {
-        try visitor.visitSingularBoolField(value: _storage._syncing, fieldNumber: 5)
-      }
-      try { if let v = _storage._saveError {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
-      } }()
       try { if let v = _storage._dirPicker {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
       } }()
@@ -1248,6 +1247,9 @@ extension PBCoreManageProjectsView: SwiftProtobuf.Message, SwiftProtobuf._Messag
       }
       if !_storage._filterMachineName.isEmpty {
         try visitor.visitSingularStringField(value: _storage._filterMachineName, fieldNumber: 10)
+      }
+      if !_storage._banners.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._banners, fieldNumber: 11)
       }
     }
     try unknownFields.traverse(visitor: &visitor)
@@ -1261,13 +1263,11 @@ extension PBCoreManageProjectsView: SwiftProtobuf.Message, SwiftProtobuf._Messag
         if _storage._listing != rhs_storage._listing {return false}
         if _storage._canEdit != rhs_storage._canEdit {return false}
         if _storage._blockedReason != rhs_storage._blockedReason {return false}
-        if _storage._changedElsewhere != rhs_storage._changedElsewhere {return false}
-        if _storage._syncing != rhs_storage._syncing {return false}
-        if _storage._saveError != rhs_storage._saveError {return false}
         if _storage._dirPicker != rhs_storage._dirPicker {return false}
         if _storage._projectCount != rhs_storage._projectCount {return false}
         if _storage._filterMachineID != rhs_storage._filterMachineID {return false}
         if _storage._filterMachineName != rhs_storage._filterMachineName {return false}
+        if _storage._banners != rhs_storage._banners {return false}
         return true
       }
       if !storagesAreEqual {return false}

@@ -387,6 +387,15 @@ func projectSubtitleText(p *lists.ProjectSummary, cal lists.Calendar, includeAct
 	return text.JoinLiteral(" · ", parts...)
 }
 
+const (
+	bannerClockSkew, bannerRecovery, bannerListError, bannerPrefsSyncing = "clock_skew", "recovery", "list_error", "prefs_syncing"
+	bannerPrefsLoadFailed, bannerBlocked, bannerSaveError, bannerChanged = "prefs_load_failed", "blocked", "save_error", "changed_elsewhere"
+)
+
+func bannerView(kind string, warn, errTone, syncing bool, msg, action *corev1.Text) *corev1.BannerView {
+	return &corev1.BannerView{Kind: kind, WarnTone: warn, ErrorTone: errTone, Syncing: syncing, Text: msg, ActionLabel: action}
+}
+
 func buildProjectRow(p *lists.ProjectSummary, st *State) *corev1.ProjectRowView {
 	nameText := text.Plain(p.Name)
 	if p.Name == "" {
@@ -396,6 +405,13 @@ func buildProjectRow(p *lists.ProjectSummary, st *State) *corev1.ProjectRowView 
 	var saveErr *corev1.Text
 	if errTxt := ReasonText(st.PrefsSaveErrorByPath[p.Key]); !text.IsEmpty(errTxt) {
 		saveErr = text.Msg(text.KeyCommonSaveFailed, text.ArgText("reason", errTxt))
+	}
+	syncing := st.PrefsPendingPath[p.Key]
+	canRetry := false
+	if !syncing && !text.IsEmpty(saveErr) && st.World.Connection == lists.ConnConnected && !st.World.AccountControlLost && !st.World.AccountClockSkewed {
+		for _, op := range st.PrefsFailedOps {
+			canRetry = canRetry || op.Path == p.Key
+		}
 	}
 	return &corev1.ProjectRowView{
 		Key:          p.Key,
@@ -407,8 +423,9 @@ func buildProjectRow(p *lists.ProjectSummary, st *State) *corev1.ProjectRowView 
 		AllOffline:   p.AllOffline,
 		Pinned:       p.Pinned,
 		Hidden:       p.Hidden,
-		Syncing:      st.PrefsPendingPath[p.Key],
+		Syncing:      syncing,
 		SaveError:    saveErr,
+		CanRetrySave: canRetry,
 	}
 }
 
@@ -430,13 +447,11 @@ func buildProjectListing(res *lists.ProjectsViewResult, st *State, canSearch boo
 		Pinned:       pinned,
 		Others:       others,
 		Titled:       len(pinned) > 0 && len(others) > 0,
-		CanSearch:    canSearch && len(res.Listed) > lists.FilterOver,
+		CanSearch:    canSearch && (len(res.Listed) > lists.FilterOver || searching),
 		Searching:    searching,
 		SearchQuery:  st.ProjectSearch,
 		EmptyMatch:   emptyMatch,
 		WaitingTotal: res.WaitingTotal,
 		Loading:      !st.World.PrefsLoaded && len(res.Listed) == 0 && !st.World.PrefsLoadFailed,
-		Syncing:      st.World.PrefsSyncing,
-		LoadFailed:   st.World.PrefsLoadFailed,
 	}
 }

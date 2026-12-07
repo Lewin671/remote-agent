@@ -162,40 +162,31 @@ func buildHomeQuestionCardView(item *lists.SessionItem, st *State) *corev1.HomeQ
 		pickedOptionNum = st.HomeFocus.PickedOptionNum
 	}
 
-	var errorText *corev1.Text
-	var canRetry bool
-	var highlightedOptionNum int32
+	v := &corev1.HomeQuestionCardView{
+		SessionId:        item.ID,
+		MachineId:        item.MachineID,
+		QuestionId:       q.QuestionID,
+		ObservedEventSeq: q.ObservedEventSeq,
+		BadgeText:        text.Msg(text.KeyListStateAgentAsking, text.Str("agent", agentName)),
+		TimeText:         timeText,
+		Title:            sessionTitleText(item),
+		Where:            text.JoinLiteral(" · ", whereParts...),
+		Header:           q.Header,
+		QuestionText:     strings.TrimSpace(q.Text),
+		Options:          opts,
+		CanAnswer:        canAnswer,
+		OfflineNote:      offlineNote,
+		Command:          cmd,
+		Phase:            phase,
+		PickedOptionNum:  pickedOptionNum,
+	}
 	if phase == corev1.HomeFocusPhase_HOME_FOCUS_PHASE_SUBMITTING || phase == corev1.HomeFocusPhase_HOME_FOCUS_PHASE_FAILED {
-		highlightedOptionNum = pickedOptionNum
+		v.HighlightedOptionNum = pickedOptionNum
 	}
 	if phase == corev1.HomeFocusPhase_HOME_FOCUS_PHASE_FAILED {
-		reason := firstText(cmd.GetErrorText(), cmd.GetStatusText(), cmd.GetResultText())
-		if text.IsEmpty(reason) {
-			reason = text.Msg(text.KeyComposerAndroidUnknownReason)
-		}
-		errorText = text.Msg(text.KeyHomeQuestionSendFailed, text.ArgText("reason", reason))
-		canRetry = cmd != nil && cmd.CanRetry
+		reason := firstText(cmd.GetErrorText(), cmd.GetStatusText(), cmd.GetResultText(), text.Msg(text.KeyComposerAndroidUnknownReason))
+		v.ErrorText = text.Msg(text.KeyHomeQuestionSendFailed, text.ArgText("reason", reason))
+		v.CanRetry = cmd != nil && cmd.CanRetry
 	}
-
-	return &corev1.HomeQuestionCardView{
-		SessionId:            item.ID,
-		MachineId:            item.MachineID,
-		QuestionId:           q.QuestionID,
-		ObservedEventSeq:     q.ObservedEventSeq,
-		BadgeText:            text.Msg(text.KeyListStateAgentAsking, text.Str("agent", agentName)),
-		TimeText:             timeText,
-		Title:                sessionTitleText(item),
-		Where:                text.JoinLiteral(" · ", whereParts...),
-		Header:               q.Header,
-		QuestionText:         strings.TrimSpace(q.Text),
-		Options:              opts,
-		CanAnswer:            canAnswer,
-		OfflineNote:          offlineNote,
-		Command:              cmd,
-		Phase:                phase,
-		PickedOptionNum:      pickedOptionNum,
-		ErrorText:            errorText,
-		CanRetry:             canRetry,
-		HighlightedOptionNum: highlightedOptionNum,
-	}
+	return v
 }

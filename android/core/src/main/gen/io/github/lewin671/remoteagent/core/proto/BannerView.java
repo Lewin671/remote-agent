@@ -15,48 +15,55 @@ public  final class BannerView extends
     // @@protoc_insertion_point(message_implements:remoteagent.core.v1.BannerView)
     BannerViewOrBuilder {
   private BannerView() {
+    kind_ = "";
   }
   private int bitField0_;
   public static final int KIND_FIELD_NUMBER = 1;
-  private int kind_;
+  private java.lang.String kind_;
   /**
-   * <code>.remoteagent.core.v1.BannerKind kind = 1 [json_name = "kind"];</code>
-   * @return The enum numeric value on the wire for kind.
-   */
-  @java.lang.Override
-  public int getKindValue() {
-    return kind_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.BannerKind kind = 1 [json_name = "kind"];</code>
+   * <code>string kind = 1 [json_name = "kind"];</code>
    * @return The kind.
    */
   @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.BannerKind getKind() {
-    io.github.lewin671.remoteagent.core.proto.BannerKind result = io.github.lewin671.remoteagent.core.proto.BannerKind.forNumber(kind_);
-    return result == null ? io.github.lewin671.remoteagent.core.proto.BannerKind.UNRECOGNIZED : result;
+  public java.lang.String getKind() {
+    return kind_;
   }
   /**
-   * <code>.remoteagent.core.v1.BannerKind kind = 1 [json_name = "kind"];</code>
-   * @param value The enum numeric value on the wire for kind to set.
+   * <code>string kind = 1 [json_name = "kind"];</code>
+   * @return The bytes for kind.
    */
-  private void setKindValue(int value) {
-      kind_ = value;
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getKindBytes() {
+    return com.google.protobuf.ByteString.copyFromUtf8(kind_);
   }
   /**
-   * <code>.remoteagent.core.v1.BannerKind kind = 1 [json_name = "kind"];</code>
+   * <code>string kind = 1 [json_name = "kind"];</code>
    * @param value The kind to set.
    */
-  private void setKind(io.github.lewin671.remoteagent.core.proto.BannerKind value) {
-    kind_ = value.getNumber();
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setKind(
+      java.lang.String value) {
+    value.getClass();  // minimal bytecode null check
 
+    kind_ = value;
   }
   /**
-   * <code>.remoteagent.core.v1.BannerKind kind = 1 [json_name = "kind"];</code>
+   * <code>string kind = 1 [json_name = "kind"];</code>
    */
   private void clearKind() {
 
-    kind_ = 0;
+    kind_ = getDefaultInstance().getKind();
+  }
+  /**
+   * <code>string kind = 1 [json_name = "kind"];</code>
+   * @param value The bytes for kind to set.
+   */
+  private void setKindBytes(
+      com.google.protobuf.ByteString value) {
+    checkByteStringIsUtf8(value);
+    kind_ = value.toStringUtf8();
+
   }
 
   public static final int TEXT_FIELD_NUMBER = 2;
@@ -331,48 +338,51 @@ public  final class BannerView extends
 
 
     /**
-     * <code>.remoteagent.core.v1.BannerKind kind = 1 [json_name = "kind"];</code>
-     * @return The enum numeric value on the wire for kind.
-     */
-    @java.lang.Override
-    public int getKindValue() {
-      return instance.getKindValue();
-    }
-    /**
-     * <code>.remoteagent.core.v1.BannerKind kind = 1 [json_name = "kind"];</code>
-     * @param value The kind to set.
-     * @return This builder for chaining.
-     */
-    public Builder setKindValue(int value) {
-      copyOnWrite();
-      instance.setKindValue(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.BannerKind kind = 1 [json_name = "kind"];</code>
+     * <code>string kind = 1 [json_name = "kind"];</code>
      * @return The kind.
      */
     @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.BannerKind getKind() {
+    public java.lang.String getKind() {
       return instance.getKind();
     }
     /**
-     * <code>.remoteagent.core.v1.BannerKind kind = 1 [json_name = "kind"];</code>
-     * @param value The enum numeric value on the wire for kind to set.
+     * <code>string kind = 1 [json_name = "kind"];</code>
+     * @return The bytes for kind.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getKindBytes() {
+      return instance.getKindBytes();
+    }
+    /**
+     * <code>string kind = 1 [json_name = "kind"];</code>
+     * @param value The kind to set.
      * @return This builder for chaining.
      */
-    public Builder setKind(io.github.lewin671.remoteagent.core.proto.BannerKind value) {
+    public Builder setKind(
+        java.lang.String value) {
       copyOnWrite();
       instance.setKind(value);
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.BannerKind kind = 1 [json_name = "kind"];</code>
+     * <code>string kind = 1 [json_name = "kind"];</code>
      * @return This builder for chaining.
      */
     public Builder clearKind() {
       copyOnWrite();
       instance.clearKind();
+      return this;
+    }
+    /**
+     * <code>string kind = 1 [json_name = "kind"];</code>
+     * @param value The bytes for kind to set.
+     * @return This builder for chaining.
+     */
+    public Builder setKindBytes(
+        com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setKindBytes(value);
       return this;
     }
 
@@ -579,7 +589,7 @@ public  final class BannerView extends
             "syncing_",
           };
           java.lang.String info =
-              "\u0000\u0006\u0000\u0001\u0001\u0006\u0006\u0000\u0000\u0000\u0001\f\u0002\u1009" +
+              "\u0000\u0006\u0000\u0001\u0001\u0006\u0006\u0000\u0000\u0000\u0001\u0208\u0002\u1009" +
               "\u0000\u0003\u1009\u0001\u0004\u0007\u0005\u0007\u0006\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }

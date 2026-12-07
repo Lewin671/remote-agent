@@ -32,20 +32,6 @@
     }
   },
   {
-    "key": "projects.android_no_online",
-    "zh-CN": "没有在线的电脑",
-    "en": "No computers are online",
-    "notes": " Android 批次 A，保留当前中文原句。短标签保持紧凑，说明可换行；变量为当前界面的名称、数量或原始诊断，不翻译用户/CLI 原文。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "projects.android_save_failed",
     "zh-CN": "没能保存：{reason}",
     "en": "Could not save: {reason}",
@@ -357,20 +343,6 @@
     "platforms": [
       "ios",
       "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "projects.ios_no_online",
-    "zh-CN": "没有在线的电脑",
-    "en": "No computers online",
-    "notes": "目录浏览无在线电脑提示。 iOS 现有原句；保持标点与空格。参数为显示内容，CLI/用户原文不翻译。",
-    "params": {},
-    "platforms": [
-      "ios"
     ],
     "status": {
       "zh-CN": "source",

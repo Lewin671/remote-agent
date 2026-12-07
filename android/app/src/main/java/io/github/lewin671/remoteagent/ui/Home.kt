@@ -130,11 +130,8 @@ fun HomeScreen() {
                     UpdateNotice(Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp)) { updating = true }
                     CoreBanners(vm.bannersList, Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp)) { kind ->
                         when (kind) {
-                            BannerKind.BANNER_KIND_RECOVERY -> nav.recovery()
-                            BannerKind.BANNER_KIND_LIST_ERROR,
-                            BannerKind.BANNER_KIND_PREFS_LOAD_FAILED,
-                            -> remote.coreHost.retryHomeLoad()
-                            else -> Unit
+                            "recovery" -> nav.recovery()
+                            "list_error", "prefs_load_failed" -> remote.coreHost.retryHomeLoad()
                         }
                     }
                     if (vm.canFilter) FilterField(
@@ -291,7 +288,7 @@ fun HomeScreen() {
 internal fun CoreBanners(
     banners: List<BannerView>,
     modifier: Modifier = Modifier,
-    onAction: (BannerKind) -> Unit = {},
+    onAction: (String) -> Unit = {},
 ) {
     banners.forEach { b ->
         val msg = uiText(b.text)

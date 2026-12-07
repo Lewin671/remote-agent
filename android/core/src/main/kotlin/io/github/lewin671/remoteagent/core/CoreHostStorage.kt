@@ -235,6 +235,14 @@ sealed interface CoreHostStorageOps {
 
     fun retryHomeLoad() = host.send { setNavigation(NavigationEvent.newBuilder().setHomeRetryLoad(HomeRetryLoadAction.getDefaultInstance())) }
 
+    fun retryProjectSave(key: String = "") = host.send {
+        setNavigation(
+            NavigationEvent.newBuilder().setHomeRetryLoad(
+                HomeRetryLoadAction.newBuilder().setRetrySave(true).setProjectKey(key),
+            ),
+        )
+    }
+
     fun selectHomeSession(sessionId: String) =
         host.send { setNavigation(NavigationEvent.newBuilder().setHomeSelectSession(HomeSelectSessionAction.newBuilder().setSessionId(sessionId))) }
 

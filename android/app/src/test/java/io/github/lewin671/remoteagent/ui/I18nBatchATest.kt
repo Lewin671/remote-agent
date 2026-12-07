@@ -110,7 +110,14 @@ class I18nBatchATest(private val locale: String) {
     @Test fun projectModels() { show { CoreProjectSettingsSheet(path, open = "model", onClose = {}) }; shot("project-models") }
     @Test fun machineChoice() { show { CoreProjectSettingsSheet(path, open = "machine", onClose = {}) }; shot("choose-machine") }
     @Test fun projectChoice() { show { PickProjectSheet(remote.homeView.collectAsState().value.sidebarProjects, {}) }; shot("choose-project") }
-    @Test fun directoryOffline() { show { Column { CoreDirPickerBody(io.github.lewin671.remoteagent.core.proto.DirPickerView.newBuilder().setOpen(true).build(), onChosen = { _, _ -> }) } }; shot("new-project") }
+    @Test fun directoryOffline() {
+        val picker = io.github.lewin671.remoteagent.core.proto.DirPickerView.newBuilder()
+            .setOpen(true)
+            .setStatusNote(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setKey("projects.no_online_computers"))
+            .build()
+        show { Column { CoreDirPickerBody(picker, onChosen = { _, _ -> }) } }
+        shot("new-project")
+    }
     @Test fun emptyAndConnection() {
         show { HomeScreen() }; ui.runOnIdle { remote.showForTest(state.copy(sessions = emptyMap(), machines = emptyMap())) }; shot("empty")
         ui.runOnIdle { remote.showForTest(state.copy(link = Link.NO_NETWORK)) }; shot("connection")

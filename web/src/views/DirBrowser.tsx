@@ -1,6 +1,6 @@
 import { t } from "../i18n";
 import { useEffect, useRef, useState } from "react";
-import { renderText } from "../core/text";
+import { renderText as fmt } from "../core/text";
 import type { DirPickerView } from "../gen/remoteagent/core/v1/project_view_pb";
 import { ChevronLeft, ChevronRight } from "../icons";
 import { Banner } from "../ui";
@@ -27,10 +27,10 @@ export function DirBrowserView({
     setEdges((e) => (e.up === up && e.down === down ? e : { up, down }));
   };
   useEffect(measure, [picker.dirs, picker.loading]);
-  const crumbs = picker.crumbs.map((c) => renderText(c.label));
+  const crumbs = picker.crumbs.map((c) => { return fmt(c.label); });
   const lastName = crumbs[crumbs.length - 1] || "/";
-  const error = renderText(picker.error);
-  const confirmLabel = renderText(picker.confirmLabel) || t("projects.use_directory", { name: lastName });
+  const errMsg = fmt(picker.error);
+  const hintMsg = fmt(picker.statusNote);
   return (
     <>
       <div className="crumb">
@@ -44,9 +44,9 @@ export function DirBrowserView({
           "…"
         )}
       </div>
-      {error && (
+      {errMsg && (
         <Banner kind="err" action={t("common.retry")} onAction={onRetry}>
-          {error}
+          {errMsg}
         </Banner>
       )}
       <div
@@ -66,16 +66,11 @@ export function DirBrowserView({
             <ChevronRight className="chev" />
           </button>
         ))}
-        {!picker.loading && !error && picker.dirs.length === 0 && (
-          <div className="mi note">{t("projects.no_subdirectories")}</div>
-        )}
-        {picker.loading && picker.dirs.length === 0 && !error && (
-          <div className="mi note">{t("projects.reading_directory")}</div>
-        )}
+        {hintMsg && <div className="mi note">{hintMsg}</div>}
       </div>
       <div className="btns sheet-foot">
-        <button className="btn pri" disabled={!picker.canConfirm || picker.loading} onClick={onConfirm}>
-          {confirmLabel}
+        <button className="btn pri" disabled={!picker.canConfirm} onClick={onConfirm}>
+          {fmt(picker.confirmLabel)}
         </button>
       </div>
     </>

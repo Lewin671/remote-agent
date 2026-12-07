@@ -145,4 +145,21 @@ public interface DirPickerViewOrBuilder extends
    */
   com.google.protobuf.ByteString
       getPickerKeyBytes();
+
+  /**
+   * <code>.remoteagent.core.v1.Text status_note = 14 [json_name = "statusNote"];</code>
+   * @return Whether the statusNote field is set.
+   */
+  boolean hasStatusNote();
+  /**
+   * <code>.remoteagent.core.v1.Text status_note = 14 [json_name = "statusNote"];</code>
+   * @return The statusNote.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getStatusNote();
+
+  /**
+   * <code>bool show_browser = 15 [json_name = "showBrowser"];</code>
+   * @return The showBrowser.
+   */
+  boolean getShowBrowser();
 }

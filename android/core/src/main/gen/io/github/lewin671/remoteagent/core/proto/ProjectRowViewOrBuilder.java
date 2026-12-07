@@ -102,4 +102,10 @@ public interface ProjectRowViewOrBuilder extends
    * @return The saveError.
    */
   io.github.lewin671.remoteagent.core.proto.Text getSaveError();
+
+  /**
+   * <code>bool can_retry_save = 12 [json_name = "canRetrySave"];</code>
+   * @return The canRetrySave.
+   */
+  boolean getCanRetrySave();
 }

@@ -824,6 +824,9 @@ h1, h2, h3 { font-weight: var(--w7); }
 .plist .pi .pm > div:not(.av) { flex: 1; min-width: 0; }
 .plist .pi .dots { width: 44px; height: 44px; margin-right: -12px; display: flex; align-items: center; justify-content: center; color: var(--ink3); flex: none; font-size: 20px; }
 .plist .pi .dots:disabled { opacity: .4; }
+.plist .pi-wrap + .pi-wrap::before { content: ""; display: block; margin-left: 52px; border-top: .5px solid var(--sep); }
+.plist .pi-err { display: flex; align-items: center; gap: 8px; padding: 0 16px 8px 52px; font-size: 12px; color: var(--red); }
+.plist .pi-err button { color: var(--blue); font-weight: var(--w6); flex: none; }
 .manage > .banner { margin: 0 16px 8px; }
 .manage .plist > .fl { margin: 14px 28px 6px; }
 .manage .plist > .hint { padding: 0 28px 12px; }

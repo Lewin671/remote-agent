@@ -90,16 +90,4 @@ public interface ProjectListingViewOrBuilder extends
    * @return The loading.
    */
   boolean getLoading();
-
-  /**
-   * <code>bool syncing = 10 [json_name = "syncing"];</code>
-   * @return The syncing.
-   */
-  boolean getSyncing();
-
-  /**
-   * <code>bool load_failed = 11 [json_name = "loadFailed"];</code>
-   * @return The loadFailed.
-   */
-  boolean getLoadFailed();
 }

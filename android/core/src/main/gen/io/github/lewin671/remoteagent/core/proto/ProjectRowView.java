@@ -415,6 +415,32 @@ public  final class ProjectRowView extends
     bitField0_ = (bitField0_ & ~0x00000004);
   }
 
+  public static final int CAN_RETRY_SAVE_FIELD_NUMBER = 12;
+  private boolean canRetrySave_;
+  /**
+   * <code>bool can_retry_save = 12 [json_name = "canRetrySave"];</code>
+   * @return The canRetrySave.
+   */
+  @java.lang.Override
+  public boolean getCanRetrySave() {
+    return canRetrySave_;
+  }
+  /**
+   * <code>bool can_retry_save = 12 [json_name = "canRetrySave"];</code>
+   * @param value The canRetrySave to set.
+   */
+  private void setCanRetrySave(boolean value) {
+    
+    canRetrySave_ = value;
+  }
+  /**
+   * <code>bool can_retry_save = 12 [json_name = "canRetrySave"];</code>
+   */
+  private void clearCanRetrySave() {
+
+    canRetrySave_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.ProjectRowView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -919,6 +945,34 @@ public  final class ProjectRowView extends
       return this;
     }
 
+    /**
+     * <code>bool can_retry_save = 12 [json_name = "canRetrySave"];</code>
+     * @return The canRetrySave.
+     */
+    @java.lang.Override
+    public boolean getCanRetrySave() {
+      return instance.getCanRetrySave();
+    }
+    /**
+     * <code>bool can_retry_save = 12 [json_name = "canRetrySave"];</code>
+     * @param value The canRetrySave to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCanRetrySave(boolean value) {
+      copyOnWrite();
+      instance.setCanRetrySave(value);
+      return this;
+    }
+    /**
+     * <code>bool can_retry_save = 12 [json_name = "canRetrySave"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCanRetrySave() {
+      copyOnWrite();
+      instance.clearCanRetrySave();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.ProjectRowView)
   }
   @java.lang.Override
@@ -947,11 +1001,12 @@ public  final class ProjectRowView extends
             "hidden_",
             "syncing_",
             "saveError_",
+            "canRetrySave_",
           };
           java.lang.String info =
-              "\u0000\u000b\u0000\u0001\u0001\u000b\u000b\u0000\u0000\u0000\u0001\u0208\u0002\u1009" +
-              "\u0000\u0003\u0208\u0004\u1009\u0001\u0005\u0004\u0006\u0004\u0007\u0007\b\u0007" +
-              "\t\u0007\n\u0007\u000b\u1009\u0002";
+              "\u0000\f\u0000\u0001\u0001\f\f\u0000\u0000\u0000\u0001\u0208\u0002\u1009\u0000\u0003" +
+              "\u0208\u0004\u1009\u0001\u0005\u0004\u0006\u0004\u0007\u0007\b\u0007\t\u0007\n\u0007" +
+              "\u000b\u1009\u0002\f\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

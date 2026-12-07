@@ -2741,6 +2741,8 @@ func (*HomeLoadMoreEndedAction) Descriptor() ([]byte, []int) {
 
 type HomeRetryLoadAction struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	RetrySave     bool                   `protobuf:"varint,1,opt,name=retry_save,json=retrySave,proto3" json:"retry_save,omitempty"`
+	ProjectKey    string                 `protobuf:"bytes,2,opt,name=project_key,json=projectKey,proto3" json:"project_key,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2773,6 +2775,20 @@ func (x *HomeRetryLoadAction) ProtoReflect() protoreflect.Message {
 // Deprecated: Use HomeRetryLoadAction.ProtoReflect.Descriptor instead.
 func (*HomeRetryLoadAction) Descriptor() ([]byte, []int) {
 	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *HomeRetryLoadAction) GetRetrySave() bool {
+	if x != nil {
+		return x.RetrySave
+	}
+	return false
+}
+
+func (x *HomeRetryLoadAction) GetProjectKey() string {
+	if x != nil {
+		return x.ProjectKey
+	}
+	return ""
 }
 
 type HomeSelectSessionAction struct {
@@ -11376,8 +11392,12 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"\tscope_key\x18\x01 \x01(\tR\bscopeKey\"+\n" +
 	"\x13HomeSetFilterAction\x12\x14\n" +
 	"\x05query\x18\x01 \x01(\tR\x05query\"%\n" +
-	"\x17HomeLoadMoreEndedActionJ\x04\b\x01\x10\x02R\x04step\"\x15\n" +
-	"\x13HomeRetryLoadAction\"8\n" +
+	"\x17HomeLoadMoreEndedActionJ\x04\b\x01\x10\x02R\x04step\"U\n" +
+	"\x13HomeRetryLoadAction\x12\x1d\n" +
+	"\n" +
+	"retry_save\x18\x01 \x01(\bR\tretrySave\x12\x1f\n" +
+	"\vproject_key\x18\x02 \x01(\tR\n" +
+	"projectKey\"8\n" +
 	"\x17HomeSelectSessionAction\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\".\n" +

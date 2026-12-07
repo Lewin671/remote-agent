@@ -15,7 +15,82 @@ public  final class HomeRetryLoadAction extends
     // @@protoc_insertion_point(message_implements:remoteagent.core.v1.HomeRetryLoadAction)
     HomeRetryLoadActionOrBuilder {
   private HomeRetryLoadAction() {
+    projectKey_ = "";
   }
+  public static final int RETRY_SAVE_FIELD_NUMBER = 1;
+  private boolean retrySave_;
+  /**
+   * <code>bool retry_save = 1 [json_name = "retrySave"];</code>
+   * @return The retrySave.
+   */
+  @java.lang.Override
+  public boolean getRetrySave() {
+    return retrySave_;
+  }
+  /**
+   * <code>bool retry_save = 1 [json_name = "retrySave"];</code>
+   * @param value The retrySave to set.
+   */
+  private void setRetrySave(boolean value) {
+    
+    retrySave_ = value;
+  }
+  /**
+   * <code>bool retry_save = 1 [json_name = "retrySave"];</code>
+   */
+  private void clearRetrySave() {
+
+    retrySave_ = false;
+  }
+
+  public static final int PROJECT_KEY_FIELD_NUMBER = 2;
+  private java.lang.String projectKey_;
+  /**
+   * <code>string project_key = 2 [json_name = "projectKey"];</code>
+   * @return The projectKey.
+   */
+  @java.lang.Override
+  public java.lang.String getProjectKey() {
+    return projectKey_;
+  }
+  /**
+   * <code>string project_key = 2 [json_name = "projectKey"];</code>
+   * @return The bytes for projectKey.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getProjectKeyBytes() {
+    return com.google.protobuf.ByteString.copyFromUtf8(projectKey_);
+  }
+  /**
+   * <code>string project_key = 2 [json_name = "projectKey"];</code>
+   * @param value The projectKey to set.
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setProjectKey(
+      java.lang.String value) {
+    value.getClass();  // minimal bytecode null check
+
+    projectKey_ = value;
+  }
+  /**
+   * <code>string project_key = 2 [json_name = "projectKey"];</code>
+   */
+  private void clearProjectKey() {
+
+    projectKey_ = getDefaultInstance().getProjectKey();
+  }
+  /**
+   * <code>string project_key = 2 [json_name = "projectKey"];</code>
+   * @param value The bytes for projectKey to set.
+   */
+  private void setProjectKeyBytes(
+      com.google.protobuf.ByteString value) {
+    checkByteStringIsUtf8(value);
+    projectKey_ = value.toStringUtf8();
+
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.HomeRetryLoadAction parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -113,6 +188,83 @@ public  final class HomeRetryLoadAction extends
     }
 
 
+    /**
+     * <code>bool retry_save = 1 [json_name = "retrySave"];</code>
+     * @return The retrySave.
+     */
+    @java.lang.Override
+    public boolean getRetrySave() {
+      return instance.getRetrySave();
+    }
+    /**
+     * <code>bool retry_save = 1 [json_name = "retrySave"];</code>
+     * @param value The retrySave to set.
+     * @return This builder for chaining.
+     */
+    public Builder setRetrySave(boolean value) {
+      copyOnWrite();
+      instance.setRetrySave(value);
+      return this;
+    }
+    /**
+     * <code>bool retry_save = 1 [json_name = "retrySave"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearRetrySave() {
+      copyOnWrite();
+      instance.clearRetrySave();
+      return this;
+    }
+
+    /**
+     * <code>string project_key = 2 [json_name = "projectKey"];</code>
+     * @return The projectKey.
+     */
+    @java.lang.Override
+    public java.lang.String getProjectKey() {
+      return instance.getProjectKey();
+    }
+    /**
+     * <code>string project_key = 2 [json_name = "projectKey"];</code>
+     * @return The bytes for projectKey.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getProjectKeyBytes() {
+      return instance.getProjectKeyBytes();
+    }
+    /**
+     * <code>string project_key = 2 [json_name = "projectKey"];</code>
+     * @param value The projectKey to set.
+     * @return This builder for chaining.
+     */
+    public Builder setProjectKey(
+        java.lang.String value) {
+      copyOnWrite();
+      instance.setProjectKey(value);
+      return this;
+    }
+    /**
+     * <code>string project_key = 2 [json_name = "projectKey"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearProjectKey() {
+      copyOnWrite();
+      instance.clearProjectKey();
+      return this;
+    }
+    /**
+     * <code>string project_key = 2 [json_name = "projectKey"];</code>
+     * @param value The bytes for projectKey to set.
+     * @return This builder for chaining.
+     */
+    public Builder setProjectKeyBytes(
+        com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setProjectKeyBytes(value);
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.HomeRetryLoadAction)
   }
   @java.lang.Override
@@ -128,9 +280,13 @@ public  final class HomeRetryLoadAction extends
         return new Builder();
       }
       case BUILD_MESSAGE_INFO: {
-          java.lang.Object[] objects = null;
+          java.lang.Object[] objects = new java.lang.Object[] {
+            "retrySave_",
+            "projectKey_",
+          };
           java.lang.String info =
-              "\u0000\u0000";
+              "\u0000\u0002\u0000\u0000\u0001\u0002\u0002\u0000\u0000\u0000\u0001\u0007\u0002\u0208" +
+              "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

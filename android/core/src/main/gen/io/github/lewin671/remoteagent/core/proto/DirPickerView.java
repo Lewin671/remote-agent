@@ -707,6 +707,80 @@ public  final class DirPickerView extends
 
   }
 
+  public static final int STATUS_NOTE_FIELD_NUMBER = 14;
+  private io.github.lewin671.remoteagent.core.proto.Text statusNote_;
+  /**
+   * <code>.remoteagent.core.v1.Text status_note = 14 [json_name = "statusNote"];</code>
+   */
+  @java.lang.Override
+  public boolean hasStatusNote() {
+    return ((bitField0_ & 0x00000004) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text status_note = 14 [json_name = "statusNote"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getStatusNote() {
+    return statusNote_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : statusNote_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text status_note = 14 [json_name = "statusNote"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setStatusNote(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    statusNote_ = value;
+    bitField0_ |= 0x00000004;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text status_note = 14 [json_name = "statusNote"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeStatusNote(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (statusNote_ != null &&
+        statusNote_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      statusNote_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(statusNote_).mergeFrom(value).buildPartial();
+    } else {
+      statusNote_ = value;
+    }
+    bitField0_ |= 0x00000004;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text status_note = 14 [json_name = "statusNote"];</code>
+   */
+  private void clearStatusNote() {
+    statusNote_ = null;
+    bitField0_ = (bitField0_ & ~0x00000004);
+  }
+
+  public static final int SHOW_BROWSER_FIELD_NUMBER = 15;
+  private boolean showBrowser_;
+  /**
+   * <code>bool show_browser = 15 [json_name = "showBrowser"];</code>
+   * @return The showBrowser.
+   */
+  @java.lang.Override
+  public boolean getShowBrowser() {
+    return showBrowser_;
+  }
+  /**
+   * <code>bool show_browser = 15 [json_name = "showBrowser"];</code>
+   * @param value The showBrowser to set.
+   */
+  private void setShowBrowser(boolean value) {
+    
+    showBrowser_ = value;
+  }
+  /**
+   * <code>bool show_browser = 15 [json_name = "showBrowser"];</code>
+   */
+  private void clearShowBrowser() {
+
+    showBrowser_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.DirPickerView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1512,6 +1586,81 @@ public  final class DirPickerView extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.Text status_note = 14 [json_name = "statusNote"];</code>
+     */
+    @java.lang.Override
+    public boolean hasStatusNote() {
+      return instance.hasStatusNote();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text status_note = 14 [json_name = "statusNote"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getStatusNote() {
+      return instance.getStatusNote();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text status_note = 14 [json_name = "statusNote"];</code>
+     */
+    public Builder setStatusNote(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setStatusNote(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text status_note = 14 [json_name = "statusNote"];</code>
+     */
+    public Builder setStatusNote(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setStatusNote(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text status_note = 14 [json_name = "statusNote"];</code>
+     */
+    public Builder mergeStatusNote(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeStatusNote(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text status_note = 14 [json_name = "statusNote"];</code>
+     */
+    public Builder clearStatusNote() {  copyOnWrite();
+      instance.clearStatusNote();
+      return this;
+    }
+
+    /**
+     * <code>bool show_browser = 15 [json_name = "showBrowser"];</code>
+     * @return The showBrowser.
+     */
+    @java.lang.Override
+    public boolean getShowBrowser() {
+      return instance.getShowBrowser();
+    }
+    /**
+     * <code>bool show_browser = 15 [json_name = "showBrowser"];</code>
+     * @param value The showBrowser to set.
+     * @return This builder for chaining.
+     */
+    public Builder setShowBrowser(boolean value) {
+      copyOnWrite();
+      instance.setShowBrowser(value);
+      return this;
+    }
+    /**
+     * <code>bool show_browser = 15 [json_name = "showBrowser"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearShowBrowser() {
+      copyOnWrite();
+      instance.clearShowBrowser();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.DirPickerView)
   }
   @java.lang.Override
@@ -1545,11 +1694,13 @@ public  final class DirPickerView extends
             "confirmLabel_",
             "canConfirm_",
             "pickerKey_",
+            "statusNote_",
+            "showBrowser_",
           };
           java.lang.String info =
-              "\u0000\r\u0000\u0001\u0001\r\r\u0000\u0003\u0000\u0001\u0007\u0002\u0007\u0003\u001b" +
-              "\u0004\u0208\u0005\u0208\u0006\u001b\u0007\u0208\b\u001b\t\u0007\n\u1009\u0000\u000b" +
-              "\u1009\u0001\f\u0007\r\u0208";
+              "\u0000\u000f\u0000\u0001\u0001\u000f\u000f\u0000\u0003\u0000\u0001\u0007\u0002\u0007" +
+              "\u0003\u001b\u0004\u0208\u0005\u0208\u0006\u001b\u0007\u0208\b\u001b\t\u0007\n\u1009" +
+              "\u0000\u000b\u1009\u0001\f\u0007\r\u0208\u000e\u1009\u0002\u000f\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

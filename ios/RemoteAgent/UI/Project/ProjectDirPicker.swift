@@ -149,14 +149,21 @@ struct CoreDirPickerContent: View {
 
     @ViewBuilder private var listing: some View {
         let errorText = picker.error.rendered()
-        if picker.machineID.isEmpty {
-            Banner(L10n.projectsIosNoOnline(), tone: .warn)
-        } else if !errorText.isEmpty {
-            Banner(errorText, tone: .error, action: L10n.commonRetry(), onAction: onRetry)
-        } else if !picker.currentPath.isEmpty || !picker.dirs.isEmpty || !picker.loading {
-            crumbs
-            if picker.dirs.isEmpty && !picker.loading {
-                Text(L10n.projectsNoSubdirectories()).font(.subheadline).ink(DS.ink2).padding(.vertical, 8)
+        let statusNote = picker.statusNote.rendered()
+        if !picker.showBrowser {
+            if picker.loading {
+                LoadingRow(inset: 0)
+            } else {
+                Banner(statusNote, tone: .warn)
+            }
+        } else {
+            if !picker.crumbs.isEmpty { crumbs }
+            if !errorText.isEmpty {
+                Banner(errorText, tone: .error, action: L10n.commonRetry(), onAction: onRetry)
+                    .padding(.bottom, 8)
+            }
+            if !statusNote.isEmpty {
+                Text(statusNote).font(.subheadline).ink(DS.ink2).padding(.vertical, 8)
             }
             ScrollView {
                 VStack(spacing: 0) {
@@ -179,8 +186,6 @@ struct CoreDirPickerContent: View {
             .frame(maxHeight: .infinity, alignment: .top)
             Btn(picker.confirmLabel.rendered(), kind: .primary, enabled: picker.canConfirm, action: onConfirm)
                 .padding(.top, 10)
-        } else {
-            LoadingRow(inset: 0)
         }
     }
 

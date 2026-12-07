@@ -9,4 +9,22 @@ package io.github.lewin671.remoteagent.core.proto;
 public interface HomeRetryLoadActionOrBuilder extends
     // @@protoc_insertion_point(interface_extends:remoteagent.core.v1.HomeRetryLoadAction)
     com.google.protobuf.MessageLiteOrBuilder {
+
+  /**
+   * <code>bool retry_save = 1 [json_name = "retrySave"];</code>
+   * @return The retrySave.
+   */
+  boolean getRetrySave();
+
+  /**
+   * <code>string project_key = 2 [json_name = "projectKey"];</code>
+   * @return The projectKey.
+   */
+  java.lang.String getProjectKey();
+  /**
+   * <code>string project_key = 2 [json_name = "projectKey"];</code>
+   * @return The bytes for projectKey.
+   */
+  com.google.protobuf.ByteString
+      getProjectKeyBytes();
 }

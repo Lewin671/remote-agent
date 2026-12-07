@@ -735,7 +735,6 @@ public enum L10n {
     public static func projectsIosCurrentDirectory(path: String, locale: String = MessageLocale.current) -> String { f("projects_ios_current_directory", locale, [path]) }
     public static func projectsIosEndedCount(count: Int, locale: String = MessageLocale.current) -> String { f("projects_ios_ended_count", locale, [Int64(count)]) }
     public static func projectsIosExpanded(locale: String = MessageLocale.current) -> String { f("projects_ios_expanded", locale) }
-    public static func projectsIosNoOnline(locale: String = MessageLocale.current) -> String { f("projects_ios_no_online", locale) }
     public static func projectsIosRecentEnded(locale: String = MessageLocale.current) -> String { f("projects_ios_recent_ended", locale) }
     public static func projectsIosSavingSettings(locale: String = MessageLocale.current) -> String { f("projects_ios_saving_settings", locale) }
     public static func projectsIosSettings(locale: String = MessageLocale.current) -> String { f("projects_ios_settings", locale) }
@@ -2791,7 +2790,6 @@ public enum L10nMessage {
     public static func projectsIosCurrentDirectory(path: String) -> LocalizedMessage { .init(key: "projects_ios_current_directory", arguments: [.string(path)]) }
     public static func projectsIosEndedCount(count: Int) -> LocalizedMessage { .init(key: "projects_ios_ended_count", arguments: [.integer(Int64(count))]) }
     public static func projectsIosExpanded() -> LocalizedMessage { .init(key: "projects_ios_expanded") }
-    public static func projectsIosNoOnline() -> LocalizedMessage { .init(key: "projects_ios_no_online") }
     public static func projectsIosRecentEnded() -> LocalizedMessage { .init(key: "projects_ios_recent_ended") }
     public static func projectsIosSavingSettings() -> LocalizedMessage { .init(key: "projects_ios_saving_settings") }
     public static func projectsIosSettings() -> LocalizedMessage { .init(key: "projects_ios_settings") }
@@ -4408,21 +4406,20 @@ new_session.unknown_start_retry,notifications.android_a_conversation_turn_finish
 notifications.android_a_session_needs_your_attention,notifications.scheduled_tasks_have_new_results
 notifications.the_browser_did_not_allow_notifications,projects.add_again,projects.adding,projects.android_settings
 projects.changed_elsewhere,projects.choose,projects.choose_directory,projects.computer_offline,projects.connect_to_edit
-projects.filter_show_all,projects.ios_adding,projects.ios_collapsed,projects.ios_expanded,projects.ios_no_online
-projects.ios_recent_ended,projects.ios_saving_settings,projects.ios_settings,projects.ios_syncing,projects.ios_view_home
-projects.load_failed,projects.manage,projects.new,projects.new_choose_directory,projects.no_online
-projects.no_online_computers,projects.no_sessions,projects.no_subdirectories,projects.others,projects.parent_directory
-projects.pin,projects.pinned,projects.reading_directory,projects.remove_action,projects.remove_explanation
-projects.remove_note,projects.removed,projects.saving_settings,projects.search,projects.syncing,projects.unknown
-projects.unpin,queue.android_scheduled,queue.cancel_all,queue.cancel_failed,queue.canceled,queue.canceling
-queue.collapse,queue.group_failed,queue.group_paused,queue.group_queue,queue.group_steer,queue.group_unsure
-queue.group_wait_answer,queue.ignore,queue.ios_message,queue.other_message,queue.paused,queue.resume_failed
-queue.resuming,queue.send_now,queue.unconfirmed_reason,queue.undo,quota.agy_waiting,quota.awaiting_update
-quota.exhausted_quota,quota.last_reading,quota.no_data_received_for_this_quota,quota.quota_lookup_is_not_supported_yet
-quota.quota_not_available_yet,quota.resetting_soon,quota.third_party_models,quota.third_party_models_claude_gpt_oss
-quota.unknown_time,schedule.after_a_run_count,schedule.android_agent_notification
-schedule.android_agent_notification_completion_notification,schedule.android_cannot_request_notification
-schedule.android_choose_a_project,schedule.android_choose_a_time_type
+projects.filter_show_all,projects.ios_adding,projects.ios_collapsed,projects.ios_expanded,projects.ios_recent_ended
+projects.ios_saving_settings,projects.ios_settings,projects.ios_syncing,projects.ios_view_home,projects.load_failed
+projects.manage,projects.new,projects.new_choose_directory,projects.no_online,projects.no_online_computers
+projects.no_sessions,projects.no_subdirectories,projects.others,projects.parent_directory,projects.pin,projects.pinned
+projects.reading_directory,projects.remove_action,projects.remove_explanation,projects.remove_note,projects.removed
+projects.saving_settings,projects.search,projects.syncing,projects.unknown,projects.unpin,queue.android_scheduled
+queue.cancel_all,queue.cancel_failed,queue.canceled,queue.canceling,queue.collapse,queue.group_failed,queue.group_paused
+queue.group_queue,queue.group_steer,queue.group_unsure,queue.group_wait_answer,queue.ignore,queue.ios_message
+queue.other_message,queue.paused,queue.resume_failed,queue.resuming,queue.send_now,queue.unconfirmed_reason,queue.undo
+quota.agy_waiting,quota.awaiting_update,quota.exhausted_quota,quota.last_reading,quota.no_data_received_for_this_quota
+quota.quota_lookup_is_not_supported_yet,quota.quota_not_available_yet,quota.resetting_soon,quota.third_party_models
+quota.third_party_models_claude_gpt_oss,quota.unknown_time,schedule.after_a_run_count
+schedule.android_agent_notification,schedule.android_agent_notification_completion_notification
+schedule.android_cannot_request_notification,schedule.android_choose_a_project,schedule.android_choose_a_time_type
 schedule.android_computer_offline_tasks_cannot_be_edited,schedule.android_follow_conversation
 schedule.android_new_result,schedule.android_run_once_now_does_not_count_toward_automatic_runs_or
 schedule.android_saving,schedule.android_task,schedule.android_the_end_date_is_in_the_past,schedule.android_unknown_time

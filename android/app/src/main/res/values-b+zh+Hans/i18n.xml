@@ -753,7 +753,6 @@
     <string name="notifications_the_browser_did_not_allow_notifications" formatted="false">"浏览器没有允许通知"</string>
     <string name="projects_add_again" formatted="false">"重新添加"</string>
     <string name="projects_adding" formatted="false">"正在添加到项目列表…"</string>
-    <string name="projects_android_no_online" formatted="false">"没有在线的电脑"</string>
     <string name="projects_android_save_failed">"没能保存：%1$s"</string>
     <string name="projects_android_settings" formatted="false">"项目设置"</string>
     <string name="projects_android_syncing" formatted="false">"正在同步项目列表…"</string>

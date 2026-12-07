@@ -43,7 +43,7 @@ fun CoreProjectRow(
                 if (pr.syncing) IconText(Lucide.LoaderCircle, uiText(UiMessages.projectsAndroidSyncing()), p.ink2, T.s12)
                 if (pr.saveError.isCoreTextNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(uiText(pr.saveError), style = T.s12, color = p.red, modifier = Modifier.weight(1f, fill = false))
-                    if (onRetry != null) {
+                    if (onRetry != null && pr.canRetrySave) {
                         Text(
                             " · " + uiText(UiMessages.commonRetry()),
                             style = T.s12b,
@@ -160,6 +160,8 @@ fun ManageProjectsScreen(machineId: String = "") {
         onAddProject = { path -> remote.coreHost.addProject(path, MANAGE_PICKER_KEY) },
         onTogglePin = { key -> remote.coreHost.toggleProjectPin(key) },
         onToggleHide = { key -> remote.coreHost.toggleProjectHide(key) },
+        onRetrySave = { key -> remote.coreHost.retryProjectSave(key) },
+        onRetryLoad = { remote.coreHost.retryHomeLoad() },
     )
 }
 
@@ -175,6 +177,8 @@ internal fun ManageProjectsScreenContent(
     onAddProject: (String) -> Unit = {},
     onTogglePin: (String) -> Unit = {},
     onToggleHide: (String) -> Unit = {},
+    onRetrySave: (String) -> Unit = {},
+    onRetryLoad: () -> Unit = {},
 ) {
     val p = pal
     var menu by remember { mutableStateOf<ProjectRowView?>(null) }
@@ -212,11 +216,15 @@ internal fun ManageProjectsScreenContent(
                     }
                 }
             }
-            if (!manage.canEdit && manage.blockedReason.isCoreTextNotEmpty()) {
-                item(key = "blocked") { Notice(uiText(manage.blockedReason), Modifier.padding(bottom = 12.dp)) }
-            }
-            if (manage.saveError.isCoreTextNotEmpty()) {
-                item(key = "save-error") { Notice(uiText(manage.saveError), Modifier.padding(bottom = 12.dp), tone = NoticeTone.ERROR) }
+            if (manage.bannersCount > 0) {
+                item(key = "banners") {
+                    Column {
+                        CoreBanners(manage.bannersList, Modifier.padding(bottom = 12.dp)) { kind ->
+                            if (kind == "save_error") onRetrySave("")
+                            else if (kind == "prefs_load_failed") onRetryLoad()
+                        }
+                    }
+                }
             }
             item(key = "list") {
                 CoreProjectList(
@@ -227,13 +235,9 @@ internal fun ManageProjectsScreenContent(
                 ) { pr ->
                     CoreProjectRow(
                         pr,
-                        retryEnabled = manage.canEdit,
                         onClick = { onSelectProject(pr.key) },
                         clickLabel = uiText(UiMessages.projectsAndroidViewHome()),
-                        onRetry = {
-                            if (pr.pinned) onTogglePin(pr.key)
-                            else onToggleHide(pr.key)
-                        },
+                        onRetry = { onRetrySave(pr.key) },
                     ) {
                         val name = uiText(pr.name)
                         Box(
@@ -244,6 +248,9 @@ internal fun ManageProjectsScreenContent(
                         }
                     }
                 }
+            }
+            item(key = "remove-note") {
+                Hint(uiText(UiMessages.projectsRemoveNote()), Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
             }
         }
     }

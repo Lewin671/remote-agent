@@ -11,15 +11,16 @@ public interface BannerViewOrBuilder extends
     com.google.protobuf.MessageLiteOrBuilder {
 
   /**
-   * <code>.remoteagent.core.v1.BannerKind kind = 1 [json_name = "kind"];</code>
-   * @return The enum numeric value on the wire for kind.
-   */
-  int getKindValue();
-  /**
-   * <code>.remoteagent.core.v1.BannerKind kind = 1 [json_name = "kind"];</code>
+   * <code>string kind = 1 [json_name = "kind"];</code>
    * @return The kind.
    */
-  io.github.lewin671.remoteagent.core.proto.BannerKind getKind();
+  java.lang.String getKind();
+  /**
+   * <code>string kind = 1 [json_name = "kind"];</code>
+   * @return The bytes for kind.
+   */
+  com.google.protobuf.ByteString
+      getKindBytes();
 
   /**
    * <code>.remoteagent.core.v1.Text text = 2 [json_name = "text"];</code>

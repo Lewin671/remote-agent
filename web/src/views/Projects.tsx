@@ -5,7 +5,7 @@ import { t } from "../i18n";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useCoreHost, useProjectView, type Go } from "../core/host";
 import { renderText } from "../core/text";
-import { type BannerKind, type BannerView, type ProjectListingView, type ProjectRowView } from "../gen/remoteagent/core/v1/home_view_pb";
+import type { BannerView, ProjectListingView, ProjectRowView } from "../gen/remoteagent/core/v1/home_view_pb";
 import type { DirPickerView, HiddenProjectNoticeView, ManageProjectsView } from "../gen/remoteagent/core/v1/project_view_pb";
 import type { Remote } from "../remote";
 import { ActionSheet, Alert, Avatar, Banner, NavBar, PathText, Segmented, Sheet, StateMark } from "../ui";
@@ -13,7 +13,7 @@ import { Ellipsis, Laptop, LoaderCircle, Plus, Search, X } from "../icons";
 import { DirBrowserView } from "./DirBrowser";
 
 /** Core-driven banners shared by Home and ManageProjects. */
-export function CoreBanners({ banners, onAction }: { banners: readonly BannerView[]; onAction: (kind: BannerKind) => void }) {
+export function CoreBanners({ banners, onAction }: { banners: readonly BannerView[]; onAction: (kind: string) => void }) {
   return (
     <>
       {banners.map((b) => {
@@ -38,22 +38,31 @@ export function CoreBanners({ banners, onAction }: { banners: readonly BannerVie
 }
 
 /** One project row rendered directly from Core's ProjectRowView. */
-export function ProjectItem({ p, onClick, end, onMore, label }: { p: ProjectRowView; onClick: () => void; end?: ReactNode; onMore?: () => void; label?: string }) {
+export function ProjectItem({ p, onClick, end, onMore, onRetrySave, label }: { p: ProjectRowView; onClick: () => void; end?: ReactNode; onMore?: () => void; onRetrySave?: () => void; label?: string }) {
   const name = renderText(p.name) || t("projects.unknown");
   const sub = renderText(p.subtitle);
-  const text = (
+  const saveErr = renderText(p.saveError);
+  const rowText = (
     <>
       <Avatar name={name} size="sm" />
       <div><b>{name}</b><small><PathText path={p.shortPath} />{sub ? ` · ${sub}` : ""}</small></div>
     </>
   );
   if (!onMore) {
-    return <button className="pi" aria-label={label} onClick={onClick}>{text}{end}</button>;
+    return <button className="pi" aria-label={label} onClick={onClick}>{rowText}{end}</button>;
   }
   return (
-    <div className={"pi split" + (p.syncing ? " busy" : "")}>
-      <button className="pm" onClick={onClick} aria-label={label}>{text}</button>
-      <button className="dots" onClick={onMore} disabled={p.syncing} aria-label={t("projects.manage_named", { name })}>{p.syncing ? <LoaderCircle /> : <Ellipsis />}</button>
+    <div className={"pi-wrap" + (p.syncing ? " busy" : "")}>
+      <div className={"pi split" + (p.syncing ? " busy" : "")}>
+        <button className="pm" onClick={onClick} aria-label={label}>{rowText}</button>
+        <button className="dots" onClick={onMore} disabled={p.syncing} aria-label={t("projects.manage_named", { name })}>{p.syncing ? <LoaderCircle /> : <Ellipsis />}</button>
+      </div>
+      {saveErr && (
+        <div className="pi-err" role="alert">
+          <span>{saveErr}</span>
+          {p.canRetrySave && onRetrySave && <button type="button" onClick={onRetrySave}>{t("common.retry")}</button>}
+        </div>
+      )}
     </div>
   );
 }
@@ -69,7 +78,7 @@ export function ProjectList({ listing, onSearch, item, onNew }: { listing: Proje
   }, []);
   return (
     <>
-      {(listing.canSearch || listing.searching) && (
+      {listing.canSearch && (
         <label className="find">
           <Search />
           <input aria-label={t("projects.search")} placeholder={t("projects.search")} value={listing.searchQuery} onChange={(e) => onSearch(e.target.value)} onKeyDown={(e) => e.key === "Escape" && onSearch("")} />
@@ -100,7 +109,7 @@ export function DirPickerSheet({ picker, fixedMachine, title, onNavigate, onConf
       ) : !fixedMachine && picker.machines.length > 1 && (
         <Segmented className="full machines" label={t("common.machine")} value={picker.machineId || undefined} onChange={(id) => onNavigate(id, "")} options={picker.machines.map((x) => ({ value: x.machineId, disabled: !x.online, label: <><StateMark kind={x.online ? "online" : "off"} />{x.name}</> }))} />
       )}
-      {!picker.machineId ? <div className="hint">{t("projects.no_online_computers")}</div> : (
+      {!picker.showBrowser ? <div className="hint">{renderText(picker.statusNote)}</div> : (
         <DirBrowserView picker={picker} onOpenDir={(path) => onNavigate(picker.machineId, path)} onRetry={() => onNavigate(picker.machineId, picker.currentPath)} onConfirm={() => onConfirm(picker.currentPath)} />
       )}
     </Sheet>
@@ -108,15 +117,19 @@ export function DirPickerSheet({ picker, fixedMachine, title, onNavigate, onConf
 }
 
 /** Pure ViewModel renderer for 项目管理; used by ManagePage and golden UI tests. */
-export function ManageProjectsScreen(p: { vm: ManageProjectsView; onSearch: (query: string) => void; onTogglePin: (key: string) => void; onToggleHide: (key: string) => void; onOpenDirPicker: () => void; onDirNavigate: (machineId: string, path: string) => void; onCloseDirPicker: () => void; onAddProject: (path: string) => void; onSelectProject: (key: string) => void; onRetryPrefs?: () => void; onResetFilter?: () => void; onBack: () => void }) {
+export function ManageProjectsScreen(p: { vm: ManageProjectsView; onSearch: (query: string) => void; onTogglePin: (key: string) => void; onToggleHide: (key: string) => void; onOpenDirPicker: () => void; onDirNavigate: (machineId: string, path: string) => void; onCloseDirPicker: () => void; onAddProject: (path: string) => void; onSelectProject: (key: string) => void; onRetrySave?: (key?: string) => void; onRetryLoad?: () => void; onResetFilter?: () => void; onBack: () => void }) {
   const { vm } = p;
   const [menuKey, setMenuKey] = useState("");
   const [removingKey, setRemovingKey] = useState("");
   const allRows = vm.listing ? [...vm.listing.pinned, ...vm.listing.others] : [];
   const menu = menuKey ? allRows.find((r) => r.key === menuKey) : undefined;
   const removing = removingKey ? allRows.find((r) => r.key === removingKey) : undefined;
-  const blocked = !vm.canEdit ? renderText(vm.blockedReason) || t("projects.connect_to_edit") : "";
+  const blocked = renderText(vm.blockedReason);
   const filterName = vm.filterMachineName || vm.filterMachineId;
+  const onBannerAction = (kind: string) => {
+    if (kind === "save_error") p.onRetrySave?.("");
+    else if (kind === "prefs_load_failed") p.onRetryLoad?.();
+  };
   return (
     <div className="page set">
       <NavBar onBack={p.onBack} title={t("projects.manage")} />
@@ -135,16 +148,22 @@ export function ManageProjectsScreen(p: { vm: ManageProjectsView; onSearch: (que
               )}
             </div>
           )}
-          {vm.saveError && <Banner kind="err" action={p.onRetryPrefs ? t("common.retry") : undefined} onAction={p.onRetryPrefs}>{renderText(vm.saveError)}</Banner>}
-          {vm.syncing && <Banner><LoaderCircle /> {t("projects.syncing")}</Banner>}
-          {vm.listing?.loadFailed && <Banner kind="err" action={p.onRetryPrefs ? t("common.retry") : undefined} onAction={p.onRetryPrefs}>{t("projects.load_failed")}</Banner>}
-          {vm.changedElsewhere && <Banner>{t("projects.changed_elsewhere")}</Banner>}
+          <CoreBanners banners={vm.banners} onAction={onBannerAction} />
           {vm.listing && (
             <ProjectList
               listing={vm.listing}
               onSearch={p.onSearch}
               onNew={p.onOpenDirPicker}
-              item={(r) => <ProjectItem key={r.key} p={r} label={t("projects.view_sessions", { name: renderText(r.name) || t("projects.unknown") })} onClick={() => p.onSelectProject(r.key)} onMore={() => setMenuKey(r.key)} />}
+              item={(r) => (
+                <ProjectItem
+                  key={r.key}
+                  p={r}
+                  label={t("projects.view_sessions", { name: renderText(r.name) || t("projects.unknown") })}
+                  onClick={() => p.onSelectProject(r.key)}
+                  onMore={() => setMenuKey(r.key)}
+                  onRetrySave={p.onRetrySave ? () => p.onRetrySave?.(r.key) : undefined}
+                />
+              )}
             />
           )}
           <div className="gf">{t("projects.remove_note")}</div>
@@ -154,8 +173,8 @@ export function ManageProjectsScreen(p: { vm: ManageProjectsView; onSearch: (que
         <ActionSheet
           info={<><b>{renderText(menu.name)}</b><span className="mono"><PathText path={menu.shortPath} /></span></>}
           actions={[
-            { label: menu.pinned ? t("projects.unpin") : t("projects.pin"), onClick: () => p.onTogglePin(menu.key), disabled: !!blocked, note: blocked || undefined },
-            { label: t("projects.remove_action"), red: true, onClick: () => setRemovingKey(menu.key), disabled: !!blocked, group: 1 },
+            { label: menu.pinned ? t("projects.unpin") : t("projects.pin"), onClick: () => p.onTogglePin(menu.key), disabled: !vm.canEdit, note: blocked || undefined },
+            { label: t("projects.remove_action"), red: true, onClick: () => setRemovingKey(menu.key), disabled: !vm.canEdit, group: 1 },
           ]}
           onClose={() => setMenuKey("")}
         />
@@ -193,7 +212,8 @@ export function ManagePage({ remote, machineId = "", go, onBack }: { remote: Rem
       onCloseDirPicker={() => host.projectCloseDirPicker(MANAGE_PICKER_KEY)}
       onAddProject={(path) => host.projectAdd(path, MANAGE_PICKER_KEY)}
       onSelectProject={(scopeKey) => { host.homeSetScope(scopeKey); go(""); }}
-      onRetryPrefs={() => host.retryPrefs()}
+      onRetrySave={host.projectRetrySave}
+      onRetryLoad={host.homeRetryLoad}
       onResetFilter={machineId ? () => go("projects", true) : undefined}
       onBack={onBack}
     />

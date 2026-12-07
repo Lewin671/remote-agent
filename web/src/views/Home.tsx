@@ -6,7 +6,6 @@ import { AgentMark } from "../agent-mark";
 import { getCoreHost, useCoreHost, useHomeView, useNewSessionView, useProjectView, useSchedulesView, type Go } from "../core/host";
 import { renderText } from "../core/text";
 import {
-  BannerKind,
   ConnState,
   HeadlineKind,
   HomeEmptyKind,
@@ -57,10 +56,10 @@ function UpdateBanner() {
 
 function HomeBanners({ vm, remote, go, quiet }: { vm: HomeViewModel; remote: Remote; go: Go; quiet?: boolean }) {
   const host = useCoreHost(remote);
-  const banners = quiet ? vm.banners.filter((b) => b.kind !== BannerKind.PREFS_LOAD_FAILED) : vm.banners;
-  const onBannerAction = (kind: BannerKind) => {
-    if (kind === BannerKind.RECOVERY) go("settings/security");
-    else if (kind === BannerKind.LIST_ERROR || kind === BannerKind.PREFS_LOAD_FAILED) host.homeRetryLoad();
+  const banners = quiet ? vm.banners.filter((b) => b.kind !== "prefs_load_failed") : vm.banners;
+  const onBannerAction = (kind: string) => {
+    if (kind === "recovery") go("settings/security");
+    else if (kind === "list_error" || kind === "prefs_load_failed") host.homeRetryLoad();
   };
   return (
     <div className="home-banners">
@@ -704,8 +703,8 @@ export function WideHome({ remote, go, project }: { remote: Remote; go: Go; proj
   }, [draftKey, scopedProject, newVm.drafting, hiddenNotice?.active]);
 
   if (!homeVm.canStart) {
-    const listErr = homeVm.banners.filter((b) => b.kind === BannerKind.LIST_ERROR);
-    const loadBanners = homeVm.banners.filter((b) => b.kind === BannerKind.LIST_ERROR || b.kind === BannerKind.PREFS_SYNCING || b.kind === BannerKind.PREFS_LOAD_FAILED);
+    const listErr = homeVm.banners.filter((b) => b.kind === "list_error");
+    const loadBanners = homeVm.banners.filter((b) => b.kind === "list_error" || b.kind === "prefs_syncing" || b.kind === "prefs_load_failed");
     if (homeVm.empty?.kind === HomeEmptyKind.LOADING || homeVm.empty?.kind === HomeEmptyKind.NONE) {
       return <div className="page wnew"><div className="wstart">{listErr.length > 0 ? <CoreBanners banners={listErr} onAction={() => host.homeRetryLoad()} /> : <div data-late="1"><Skeleton /></div>}</div></div>;
     }

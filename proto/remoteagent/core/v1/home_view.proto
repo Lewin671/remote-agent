@@ -270,9 +270,12 @@ message ProjectRowView {
   bool hidden = 9;
   bool syncing = 10;
   Text save_error = 11;
+  bool can_retry_save = 12;
 }
 
 message ProjectListingView {
+  reserved 10, 11;
+  reserved "syncing", "load_failed";
   repeated ProjectRowView pinned = 1;
   repeated ProjectRowView others = 2;
   bool titled = 3;
@@ -282,24 +285,10 @@ message ProjectListingView {
   Text empty_match = 7;
   int32 waiting_total = 8;
   bool loading = 9;
-  bool syncing = 10;
-  bool load_failed = 11;
-}
-
-enum BannerKind {
-  BANNER_KIND_UNSPECIFIED = 0;
-  BANNER_KIND_CLOCK_SKEW = 1;
-  BANNER_KIND_RECOVERY = 2;
-  BANNER_KIND_LIST_ERROR = 3;
-  BANNER_KIND_PREFS_SYNCING = 4;
-  BANNER_KIND_PREFS_LOAD_FAILED = 5;
-  BANNER_KIND_BLOCKED = 6;
-  BANNER_KIND_SAVE_ERROR = 7;
-  BANNER_KIND_CHANGED_ELSEWHERE = 8;
 }
 
 message BannerView {
-  BannerKind kind = 1;
+  string kind = 1;
   Text text = 2;
   Text action_label = 3;
   bool warn_tone = 4;

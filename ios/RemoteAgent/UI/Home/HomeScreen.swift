@@ -401,12 +401,12 @@ private struct HomeNotices: View {
                     Notice(
                         msg,
                         tone: tone,
-                        symbol: b.kind == .clockSkew ? "clock" : nil,
+                        symbol: b.kind == "clock_skew" ? "clock" : nil,
                         action: act.isEmpty ? nil : act,
                         onAction: act.isEmpty ? nil : {
                             switch b.kind {
-                            case .recovery: onOpenSecurity()
-                            case .listError, .prefsLoadFailed: onRetryLoad()
+                            case "recovery": onOpenSecurity()
+                            case "list_error", "prefs_load_failed": onRetryLoad()
                             default: break
                             }
                         }

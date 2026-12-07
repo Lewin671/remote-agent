@@ -179,12 +179,33 @@ func buildManageProjectsView(st *State, filterMachineID, pickerKey string) *core
 	res = filterProjectsByMachine(res, filterMachineID)
 	canEdit := st.World.Connection == lists.ConnConnected && !st.World.AccountControlLost && !st.World.AccountClockSkewed
 	var blocked *corev1.Text
-	if st.World.Connection != lists.ConnConnected {
+	switch {
+	case st.World.AccountClockSkewed:
+		blocked = text.Msg(text.KeyErrorsThisDeviceSClockIsBehindTheAccountStateRemote)
+	case st.World.AccountControlLost:
+		blocked = text.Msg(text.KeyErrorsRemoteControlExpiredSavingChangesSessionControlAndNew)
+	case st.World.Connection != lists.ConnConnected:
 		blocked = text.Msg(text.KeyProjectsConnectToEdit)
 	}
-	var saveErr *corev1.Text
+	var banners []*corev1.BannerView
+	if !canEdit && !text.IsEmpty(blocked) {
+		banners = append(banners, bannerView(bannerBlocked, false, false, false, blocked, nil))
+	}
 	if errTxt := ReasonText(st.PrefsGlobalError); !text.IsEmpty(errTxt) {
-		saveErr = text.Msg(text.KeyProjectsSaveFailedReason, text.ArgText("reason", errTxt))
+		var retry *corev1.Text
+		if canEdit && len(st.PrefsFailedOps) > 0 {
+			retry = text.Msg(text.KeyCommonRetry)
+		}
+		banners = append(banners, bannerView(bannerSaveError, false, true, false, text.Msg(text.KeyProjectsSaveFailedReason, text.ArgText("reason", errTxt)), retry))
+	}
+	if st.World.PrefsSyncing {
+		banners = append(banners, bannerView(bannerPrefsSyncing, false, false, true, text.Msg(text.KeyProjectsSyncing), nil))
+	}
+	if st.World.PrefsLoadFailed {
+		banners = append(banners, bannerView(bannerPrefsLoadFailed, false, true, false, text.Msg(text.KeyProjectsLoadFailed), text.Msg(text.KeyCommonRetry)))
+	}
+	if st.ProjectChangedElsewhere {
+		banners = append(banners, bannerView(bannerChanged, false, false, false, text.Msg(text.KeyProjectsChangedElsewhere), nil))
 	}
 	var filterMachineName string
 	if filterMachineID != "" {
@@ -194,13 +215,11 @@ func buildManageProjectsView(st *State, filterMachineID, pickerKey string) *core
 		Listing:           buildProjectListing(res, st, true),
 		CanEdit:           canEdit,
 		BlockedReason:     blocked,
-		ChangedElsewhere:  st.ProjectChangedElsewhere,
-		Syncing:           st.World.PrefsSyncing,
-		SaveError:         saveErr,
 		DirPicker:         buildDirPickerView(st, pickerKey),
 		ProjectCount:      int32(len(res.Listed)),
 		FilterMachineId:   filterMachineID,
 		FilterMachineName: filterMachineName,
+		Banners:           banners,
 	}
 }
 
@@ -259,14 +278,23 @@ func buildDirPickerView(st *State, pickerKey string) *corev1.DirPickerView {
 		errText = text.Msg(text.KeyProjectsDirectoryFailed, reasonArg("reason", dp.ErrorText, dp.Error))
 	}
 
-	canConfirm := dp.Open && dp.CurrentPath != "" && !dp.Loading && !hasReason(dp.ErrorText, dp.Error)
-	var confirmLabel *corev1.Text
-	if dp.CurrentPath != "" {
-		dirName := lists.ProjectName(dp.CurrentPath)
-		if dirName == "" {
-			dirName = dp.CurrentPath
-		}
-		confirmLabel = text.Msg(text.KeyProjectsUseDirectory, text.Str("name", dirName))
+	canConfirm := dp.Open && dp.CurrentPath != "" && !dp.Loading && errText == nil
+	dirName := lists.ProjectName(dp.CurrentPath)
+	if dirName == "" {
+		dirName = dp.CurrentPath
+	}
+	if dirName == "" {
+		dirName = "/"
+	}
+	showBrowser := dp.MachineID != "" && !(dp.Loading && dp.CurrentPath == "" && len(dp.Dirs) == 0 && errText == nil)
+	var statusNote *corev1.Text
+	switch {
+	case dp.MachineID == "":
+		statusNote = text.Msg(text.KeyProjectsNoOnlineComputers)
+	case len(dp.Dirs) == 0 && errText == nil && dp.Loading:
+		statusNote = text.Msg(text.KeyProjectsReadingDirectory)
+	case len(dp.Dirs) == 0 && errText == nil:
+		statusNote = text.Msg(text.KeyProjectsNoSubdirectories)
 	}
 
 	return &corev1.DirPickerView{
@@ -280,8 +308,10 @@ func buildDirPickerView(st *State, pickerKey string) *corev1.DirPickerView {
 		Dirs:         dp.Dirs,
 		Loading:      dp.Loading,
 		Error:        errText,
-		ConfirmLabel: confirmLabel,
+		ConfirmLabel: text.Msg(text.KeyProjectsUseDirectory, text.Str("name", dirName)),
 		CanConfirm:   canConfirm,
 		PickerKey:    pickerKey,
+		StatusNote:   statusNote,
+		ShowBrowser:  showBrowser,
 	}
 }

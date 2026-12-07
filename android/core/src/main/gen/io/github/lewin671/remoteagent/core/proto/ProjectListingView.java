@@ -440,58 +440,6 @@ public  final class ProjectListingView extends
     loading_ = false;
   }
 
-  public static final int SYNCING_FIELD_NUMBER = 10;
-  private boolean syncing_;
-  /**
-   * <code>bool syncing = 10 [json_name = "syncing"];</code>
-   * @return The syncing.
-   */
-  @java.lang.Override
-  public boolean getSyncing() {
-    return syncing_;
-  }
-  /**
-   * <code>bool syncing = 10 [json_name = "syncing"];</code>
-   * @param value The syncing to set.
-   */
-  private void setSyncing(boolean value) {
-    
-    syncing_ = value;
-  }
-  /**
-   * <code>bool syncing = 10 [json_name = "syncing"];</code>
-   */
-  private void clearSyncing() {
-
-    syncing_ = false;
-  }
-
-  public static final int LOAD_FAILED_FIELD_NUMBER = 11;
-  private boolean loadFailed_;
-  /**
-   * <code>bool load_failed = 11 [json_name = "loadFailed"];</code>
-   * @return The loadFailed.
-   */
-  @java.lang.Override
-  public boolean getLoadFailed() {
-    return loadFailed_;
-  }
-  /**
-   * <code>bool load_failed = 11 [json_name = "loadFailed"];</code>
-   * @param value The loadFailed to set.
-   */
-  private void setLoadFailed(boolean value) {
-    
-    loadFailed_ = value;
-  }
-  /**
-   * <code>bool load_failed = 11 [json_name = "loadFailed"];</code>
-   */
-  private void clearLoadFailed() {
-
-    loadFailed_ = false;
-  }
-
   public static io.github.lewin671.remoteagent.core.proto.ProjectListingView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1029,62 +977,6 @@ public  final class ProjectListingView extends
       return this;
     }
 
-    /**
-     * <code>bool syncing = 10 [json_name = "syncing"];</code>
-     * @return The syncing.
-     */
-    @java.lang.Override
-    public boolean getSyncing() {
-      return instance.getSyncing();
-    }
-    /**
-     * <code>bool syncing = 10 [json_name = "syncing"];</code>
-     * @param value The syncing to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSyncing(boolean value) {
-      copyOnWrite();
-      instance.setSyncing(value);
-      return this;
-    }
-    /**
-     * <code>bool syncing = 10 [json_name = "syncing"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSyncing() {
-      copyOnWrite();
-      instance.clearSyncing();
-      return this;
-    }
-
-    /**
-     * <code>bool load_failed = 11 [json_name = "loadFailed"];</code>
-     * @return The loadFailed.
-     */
-    @java.lang.Override
-    public boolean getLoadFailed() {
-      return instance.getLoadFailed();
-    }
-    /**
-     * <code>bool load_failed = 11 [json_name = "loadFailed"];</code>
-     * @param value The loadFailed to set.
-     * @return This builder for chaining.
-     */
-    public Builder setLoadFailed(boolean value) {
-      copyOnWrite();
-      instance.setLoadFailed(value);
-      return this;
-    }
-    /**
-     * <code>bool load_failed = 11 [json_name = "loadFailed"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearLoadFailed() {
-      copyOnWrite();
-      instance.clearLoadFailed();
-      return this;
-    }
-
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.ProjectListingView)
   }
   @java.lang.Override
@@ -1113,13 +1005,10 @@ public  final class ProjectListingView extends
             "emptyMatch_",
             "waitingTotal_",
             "loading_",
-            "syncing_",
-            "loadFailed_",
           };
           java.lang.String info =
-              "\u0000\u000b\u0000\u0001\u0001\u000b\u000b\u0000\u0002\u0000\u0001\u001b\u0002\u001b" +
-              "\u0003\u0007\u0004\u0007\u0005\u0007\u0006\u0208\u0007\u1009\u0000\b\u0004\t\u0007" +
-              "\n\u0007\u000b\u0007";
+              "\u0000\t\u0000\u0001\u0001\t\t\u0000\u0002\u0000\u0001\u001b\u0002\u001b\u0003\u0007" +
+              "\u0004\u0007\u0005\u0007\u0006\u0208\u0007\u1009\u0000\b\u0004\t\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

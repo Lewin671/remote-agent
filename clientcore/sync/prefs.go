@@ -38,15 +38,21 @@ type SettledPrefs struct {
 	ErrorReason world.Reason
 }
 
-// RetryPrefsLoad retries fetching account prefs when the initial load failed or decoded broken.
-func (e *Engine) RetryPrefsLoad(ctx *StepContext) {
-	if !e.running || !e.w.LivePushConnected || e.prefs.Loaded || e.prefsLoadOpID != 0 {
-		return
+// RetryPrefs retries loading failed account prefs (forSave=false) or re-enqueues a failed
+// project prefs mutation for savePath (or the most recent failed op when savePath is empty).
+func (e *Engine) RetryPrefs(ctx *StepContext, savePath string, forSave bool) bool {
+	if !forSave {
+		if e.running && e.w.LivePushConnected && !e.prefs.Loaded && e.prefsLoadOpID == 0 && (e.prefs.LoadFailed || e.prefs.Broken) {
+			e.startLoadPrefs(ctx)
+		}
+		return false
 	}
-	if !e.prefs.LoadFailed && !e.prefs.Broken {
-		return
+	for i := len(e.w.PrefsFailedOps) - 1; i >= 0; i-- {
+		if op := e.w.PrefsFailedOps[i]; savePath == "" || op.Path == savePath {
+			return e.EnqueuePrefsOp(ctx, &op, false, "")
+		}
 	}
-	e.startLoadPrefs(ctx)
+	return false
 }
 
 func (e *Engine) startLoadPrefs(ctx *StepContext) {
@@ -80,6 +86,16 @@ func (e *Engine) EnqueuePrefsOp(ctx *StepContext, op *lists.FullPrefsOp, forSett
 	return ok
 }
 
+func removeFailedOp(ops []lists.FullPrefsOp, path string) []lists.FullPrefsOp {
+	out := ops[:0]
+	for _, cur := range ops {
+		if cur.Path != path {
+			out = append(out, cur)
+		}
+	}
+	return out
+}
+
 func (e *Engine) enqueuePrefsOp(ctx *StepContext, op *lists.FullPrefsOp, forSettings bool, draftKey string) bool {
 	if op == nil {
 		return false
@@ -89,6 +105,7 @@ func (e *Engine) enqueuePrefsOp(ctx *StepContext, op *lists.FullPrefsOp, forSett
 		delete(e.w.PrefsSettingsError, op.Path)
 	} else {
 		delete(e.w.PrefsSaveErrorByPath, op.Path)
+		e.w.PrefsFailedOps = removeFailedOp(e.w.PrefsFailedOps, op.Path)
 	}
 
 	if errReason := e.prefsMutationGuardError(); !errReason.IsZero() {
@@ -96,6 +113,7 @@ func (e *Engine) enqueuePrefsOp(ctx *StepContext, op *lists.FullPrefsOp, forSett
 			e.w.PrefsSettingsError[op.Path] = errReason
 		} else {
 			e.w.PrefsSaveErrorByPath[op.Path] = errReason
+			e.w.PrefsFailedOps = append(e.w.PrefsFailedOps, *op)
 			e.w.PrefsGlobalError = errReason
 		}
 		ctx.Dirty.MarkPrefs()
@@ -277,8 +295,12 @@ func (e *Engine) finishPrefsOp(ctx *StepContext, errReason world.Reason) {
 		}
 	} else {
 		delete(e.w.PrefsPendingPath, done.Path)
+		e.w.PrefsFailedOps = removeFailedOp(e.w.PrefsFailedOps, done.Path)
 		if !errReason.IsZero() {
 			e.w.PrefsSaveErrorByPath[done.Path] = errReason
+			if done.Op != nil {
+				e.w.PrefsFailedOps = append(e.w.PrefsFailedOps, *done.Op)
+			}
 			e.w.PrefsGlobalError = errReason
 		} else {
 			delete(e.w.PrefsSaveErrorByPath, done.Path)

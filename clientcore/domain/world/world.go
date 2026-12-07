@@ -33,6 +33,7 @@ type State struct {
 	PrefsGlobalError        Reason
 	PrefsPendingPath        map[string]bool
 	PrefsSaveErrorByPath    map[string]Reason
+	PrefsFailedOps          []lists.FullPrefsOp
 	PrefsSavingSettings     map[string]bool
 	PrefsSettingsError      map[string]Reason
 }

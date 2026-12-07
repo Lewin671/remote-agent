@@ -569,6 +569,8 @@ type DirPickerView struct {
 	ConfirmLabel  *Text                   `protobuf:"bytes,11,opt,name=confirm_label,json=confirmLabel,proto3" json:"confirm_label,omitempty"`
 	CanConfirm    bool                    `protobuf:"varint,12,opt,name=can_confirm,json=canConfirm,proto3" json:"can_confirm,omitempty"`
 	PickerKey     string                  `protobuf:"bytes,13,opt,name=picker_key,json=pickerKey,proto3" json:"picker_key,omitempty"`
+	StatusNote    *Text                   `protobuf:"bytes,14,opt,name=status_note,json=statusNote,proto3" json:"status_note,omitempty"`
+	ShowBrowser   bool                    `protobuf:"varint,15,opt,name=show_browser,json=showBrowser,proto3" json:"show_browser,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -694,18 +696,30 @@ func (x *DirPickerView) GetPickerKey() string {
 	return ""
 }
 
+func (x *DirPickerView) GetStatusNote() *Text {
+	if x != nil {
+		return x.StatusNote
+	}
+	return nil
+}
+
+func (x *DirPickerView) GetShowBrowser() bool {
+	if x != nil {
+		return x.ShowBrowser
+	}
+	return false
+}
+
 type ManageProjectsView struct {
 	state             protoimpl.MessageState `protogen:"open.v1"`
 	Listing           *ProjectListingView    `protobuf:"bytes,1,opt,name=listing,proto3" json:"listing,omitempty"`
 	CanEdit           bool                   `protobuf:"varint,2,opt,name=can_edit,json=canEdit,proto3" json:"can_edit,omitempty"`
 	BlockedReason     *Text                  `protobuf:"bytes,3,opt,name=blocked_reason,json=blockedReason,proto3" json:"blocked_reason,omitempty"`
-	ChangedElsewhere  bool                   `protobuf:"varint,4,opt,name=changed_elsewhere,json=changedElsewhere,proto3" json:"changed_elsewhere,omitempty"`
-	Syncing           bool                   `protobuf:"varint,5,opt,name=syncing,proto3" json:"syncing,omitempty"`
-	SaveError         *Text                  `protobuf:"bytes,6,opt,name=save_error,json=saveError,proto3" json:"save_error,omitempty"`
 	DirPicker         *DirPickerView         `protobuf:"bytes,7,opt,name=dir_picker,json=dirPicker,proto3" json:"dir_picker,omitempty"`
 	ProjectCount      int32                  `protobuf:"varint,8,opt,name=project_count,json=projectCount,proto3" json:"project_count,omitempty"`
 	FilterMachineId   string                 `protobuf:"bytes,9,opt,name=filter_machine_id,json=filterMachineId,proto3" json:"filter_machine_id,omitempty"`
 	FilterMachineName string                 `protobuf:"bytes,10,opt,name=filter_machine_name,json=filterMachineName,proto3" json:"filter_machine_name,omitempty"`
+	Banners           []*BannerView          `protobuf:"bytes,11,rep,name=banners,proto3" json:"banners,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -761,27 +775,6 @@ func (x *ManageProjectsView) GetBlockedReason() *Text {
 	return nil
 }
 
-func (x *ManageProjectsView) GetChangedElsewhere() bool {
-	if x != nil {
-		return x.ChangedElsewhere
-	}
-	return false
-}
-
-func (x *ManageProjectsView) GetSyncing() bool {
-	if x != nil {
-		return x.Syncing
-	}
-	return false
-}
-
-func (x *ManageProjectsView) GetSaveError() *Text {
-	if x != nil {
-		return x.SaveError
-	}
-	return nil
-}
-
 func (x *ManageProjectsView) GetDirPicker() *DirPickerView {
 	if x != nil {
 		return x.DirPicker
@@ -808,6 +801,13 @@ func (x *ManageProjectsView) GetFilterMachineName() string {
 		return x.FilterMachineName
 	}
 	return ""
+}
+
+func (x *ManageProjectsView) GetBanners() []*BannerView {
+	if x != nil {
+		return x.Banners
+	}
+	return nil
 }
 
 type ProjectViewModel struct {
@@ -927,7 +927,7 @@ const file_remoteagent_core_v1_project_view_proto_rawDesc = "" +
 	"\x04path\x18\x02 \x01(\tR\x04path\"6\n" +
 	"\fDirEntryView\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
-	"\x04path\x18\x02 \x01(\tR\x04path\"\xac\x04\n" +
+	"\x04path\x18\x02 \x01(\tR\x04path\"\x8b\x05\n" +
 	"\rDirPickerView\x12\x12\n" +
 	"\x04open\x18\x01 \x01(\bR\x04open\x12 \n" +
 	"\ffor_new_task\x18\x02 \x01(\bR\n" +
@@ -947,21 +947,22 @@ const file_remoteagent_core_v1_project_view_proto_rawDesc = "" +
 	"\vcan_confirm\x18\f \x01(\bR\n" +
 	"canConfirm\x12\x1d\n" +
 	"\n" +
-	"picker_key\x18\r \x01(\tR\tpickerKey\"\xf9\x03\n" +
+	"picker_key\x18\r \x01(\tR\tpickerKey\x12:\n" +
+	"\vstatus_note\x18\x0e \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
+	"statusNote\x12!\n" +
+	"\fshow_browser\x18\x0f \x01(\bR\vshowBrowser\"\xed\x03\n" +
 	"\x12ManageProjectsView\x12A\n" +
 	"\alisting\x18\x01 \x01(\v2'.remoteagent.core.v1.ProjectListingViewR\alisting\x12\x19\n" +
 	"\bcan_edit\x18\x02 \x01(\bR\acanEdit\x12@\n" +
-	"\x0eblocked_reason\x18\x03 \x01(\v2\x19.remoteagent.core.v1.TextR\rblockedReason\x12+\n" +
-	"\x11changed_elsewhere\x18\x04 \x01(\bR\x10changedElsewhere\x12\x18\n" +
-	"\asyncing\x18\x05 \x01(\bR\asyncing\x128\n" +
-	"\n" +
-	"save_error\x18\x06 \x01(\v2\x19.remoteagent.core.v1.TextR\tsaveError\x12A\n" +
+	"\x0eblocked_reason\x18\x03 \x01(\v2\x19.remoteagent.core.v1.TextR\rblockedReason\x12A\n" +
 	"\n" +
 	"dir_picker\x18\a \x01(\v2\".remoteagent.core.v1.DirPickerViewR\tdirPicker\x12#\n" +
 	"\rproject_count\x18\b \x01(\x05R\fprojectCount\x12*\n" +
 	"\x11filter_machine_id\x18\t \x01(\tR\x0ffilterMachineId\x12.\n" +
 	"\x13filter_machine_name\x18\n" +
-	" \x01(\tR\x11filterMachineName\"\xcd\x01\n" +
+	" \x01(\tR\x11filterMachineName\x129\n" +
+	"\abanners\x18\v \x03(\v2\x1f.remoteagent.core.v1.BannerViewR\abannersJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\x06\x10\aR\x11changed_elsewhereR\asyncingR\n" +
+	"save_error\"\xcd\x01\n" +
 	"\x10ProjectViewModel\x128\n" +
 	"\x04kind\x18\x01 \x01(\x0e2$.remoteagent.core.v1.ProjectViewKindR\x04kind\x12>\n" +
 	"\x06detail\x18\x02 \x01(\v2&.remoteagent.core.v1.ProjectDetailViewR\x06detail\x12?\n" +
@@ -1001,6 +1002,7 @@ var file_remoteagent_core_v1_project_view_proto_goTypes = []any{
 	(*EndedRowView)(nil),            // 11: remoteagent.core.v1.EndedRowView
 	(*TailRowView)(nil),             // 12: remoteagent.core.v1.TailRowView
 	(*ProjectListingView)(nil),      // 13: remoteagent.core.v1.ProjectListingView
+	(*BannerView)(nil),              // 14: remoteagent.core.v1.BannerView
 }
 var file_remoteagent_core_v1_project_view_proto_depIdxs = []int32{
 	9,  // 0: remoteagent.core.v1.HiddenProjectNoticeView.text:type_name -> remoteagent.core.v1.Text
@@ -1021,18 +1023,19 @@ var file_remoteagent_core_v1_project_view_proto_depIdxs = []int32{
 	5,  // 15: remoteagent.core.v1.DirPickerView.dirs:type_name -> remoteagent.core.v1.DirEntryView
 	9,  // 16: remoteagent.core.v1.DirPickerView.error:type_name -> remoteagent.core.v1.Text
 	9,  // 17: remoteagent.core.v1.DirPickerView.confirm_label:type_name -> remoteagent.core.v1.Text
-	13, // 18: remoteagent.core.v1.ManageProjectsView.listing:type_name -> remoteagent.core.v1.ProjectListingView
-	9,  // 19: remoteagent.core.v1.ManageProjectsView.blocked_reason:type_name -> remoteagent.core.v1.Text
-	9,  // 20: remoteagent.core.v1.ManageProjectsView.save_error:type_name -> remoteagent.core.v1.Text
+	9,  // 18: remoteagent.core.v1.DirPickerView.status_note:type_name -> remoteagent.core.v1.Text
+	13, // 19: remoteagent.core.v1.ManageProjectsView.listing:type_name -> remoteagent.core.v1.ProjectListingView
+	9,  // 20: remoteagent.core.v1.ManageProjectsView.blocked_reason:type_name -> remoteagent.core.v1.Text
 	6,  // 21: remoteagent.core.v1.ManageProjectsView.dir_picker:type_name -> remoteagent.core.v1.DirPickerView
-	0,  // 22: remoteagent.core.v1.ProjectViewModel.kind:type_name -> remoteagent.core.v1.ProjectViewKind
-	2,  // 23: remoteagent.core.v1.ProjectViewModel.detail:type_name -> remoteagent.core.v1.ProjectDetailView
-	7,  // 24: remoteagent.core.v1.ProjectViewModel.manage:type_name -> remoteagent.core.v1.ManageProjectsView
-	25, // [25:25] is the sub-list for method output_type
-	25, // [25:25] is the sub-list for method input_type
-	25, // [25:25] is the sub-list for extension type_name
-	25, // [25:25] is the sub-list for extension extendee
-	0,  // [0:25] is the sub-list for field type_name
+	14, // 22: remoteagent.core.v1.ManageProjectsView.banners:type_name -> remoteagent.core.v1.BannerView
+	0,  // 23: remoteagent.core.v1.ProjectViewModel.kind:type_name -> remoteagent.core.v1.ProjectViewKind
+	2,  // 24: remoteagent.core.v1.ProjectViewModel.detail:type_name -> remoteagent.core.v1.ProjectDetailView
+	7,  // 25: remoteagent.core.v1.ProjectViewModel.manage:type_name -> remoteagent.core.v1.ManageProjectsView
+	26, // [26:26] is the sub-list for method output_type
+	26, // [26:26] is the sub-list for method input_type
+	26, // [26:26] is the sub-list for extension type_name
+	26, // [26:26] is the sub-list for extension extendee
+	0,  // [0:26] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_project_view_proto_init() }

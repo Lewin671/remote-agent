@@ -935,3 +935,175 @@ func TestBuildHomeQuestionCardFailureAndHighlight(t *testing.T) {
 		})
 	}
 }
+
+func TestManageProjectsBlockedReasonBannersAndSearch(t *testing.T) {
+	findBanner := func(vm *corev1.ManageProjectsView, kind string) *corev1.BannerView {
+		for _, b := range vm.GetBanners() {
+			if b.GetKind() == kind {
+				return b
+			}
+		}
+		return nil
+	}
+
+	blockedCases := []struct {
+		name      string
+		mutate    func(*State)
+		wantEdit  bool
+		wantKey   string
+		wantAlert bool
+	}{
+		{
+			name:      "disconnected",
+			mutate:    func(st *State) { st.World.Connection = lists.ConnOffline },
+			wantEdit:  false,
+			wantKey:   text.KeyProjectsConnectToEdit,
+			wantAlert: true,
+		},
+		{
+			name: "clock_skewed_while_connected",
+			mutate: func(st *State) {
+				st.World.Connection = lists.ConnConnected
+				st.World.AccountClockSkewed = true
+			},
+			wantEdit:  false,
+			wantKey:   text.KeyErrorsThisDeviceSClockIsBehindTheAccountStateRemote,
+			wantAlert: true,
+		},
+		{
+			name: "control_lost_while_connected",
+			mutate: func(st *State) {
+				st.World.Connection = lists.ConnConnected
+				st.World.AccountControlLost = true
+			},
+			wantEdit:  false,
+			wantKey:   text.KeyErrorsRemoteControlExpiredSavingChangesSessionControlAndNew,
+			wantAlert: true,
+		},
+		{
+			name:     "connected_and_ready",
+			mutate:   func(st *State) { st.World.Connection = lists.ConnConnected },
+			wantEdit: true,
+		},
+	}
+
+	for _, tc := range blockedCases {
+		t.Run(tc.name, func(t *testing.T) {
+			st := NewState(nil)
+			tc.mutate(st)
+			vm := BuildProject(st, "", true, 0).GetManage()
+			if vm.GetCanEdit() != tc.wantEdit || vm.GetBlockedReason().GetKey() != tc.wantKey {
+				t.Fatalf("canEdit=%v blocked=%+v, want canEdit=%v key=%q", vm.GetCanEdit(), vm.GetBlockedReason(), tc.wantEdit, tc.wantKey)
+			}
+			b := findBanner(vm, "blocked")
+			if tc.wantAlert && (b == nil || b.GetText().GetKey() != tc.wantKey) {
+				t.Fatalf("expected BLOCKED banner with key %q, got %+v", tc.wantKey, b)
+			}
+			if !tc.wantAlert && b != nil {
+				t.Fatalf("expected no BLOCKED banner, got %+v", b)
+			}
+		})
+	}
+
+	// Banners, CanSearch while searching small list, and per-row CanRetrySave.
+	st := NewState(nil)
+	st.World.Connection = lists.ConnConnected
+	st.World.PrefsLoaded = true
+	st.World.PrefsSyncing = true
+	st.World.PrefsLoadFailed = true
+	st.ProjectChangedElsewhere = true
+	st.ProjectSearch = "app"
+	st.PrefsGlobalError = world.Reason{Kind: world.ReasonConnectionTimedOut}
+	st.PrefsSaveErrorByPath["/work/app"] = world.Reason{Kind: world.ReasonConnectionTimedOut}
+	st.PrefsFailedOps = []lists.FullPrefsOp{{Kind: lists.PrefsOpPin, Path: "/work/app"}}
+	st.World.Machines = []*lists.Machine{{ID: "m1", Online: true, Meta: &v1.MachineMeta{Hostname: "Mac"}}}
+	st.World.Sessions = []*lists.Session{{
+		ID: "s1", MachineID: "m1", UpdatedMs: 1_700_000_000_000,
+		Info: &v1.Session{Id: "s1", Cwd: "/work/app", Status: v1.SessionStatus_SESSION_STATUS_EXITED},
+	}}
+
+	vm := BuildProject(st, "", true, 0).GetManage()
+	if !vm.GetListing().GetCanSearch() {
+		t.Fatal("expected CanSearch=true while searching even when project count <= FilterOver")
+	}
+	if b := findBanner(vm, "save_error"); b == nil || !b.GetErrorTone() || b.GetActionLabel().GetKey() != text.KeyCommonRetry {
+		t.Fatalf("SAVE_ERROR banner = %+v", b)
+	}
+	if b := findBanner(vm, "prefs_syncing"); b == nil || !b.GetSyncing() {
+		t.Fatalf("PREFS_SYNCING banner = %+v", b)
+	}
+	if b := findBanner(vm, "prefs_load_failed"); b == nil || !b.GetErrorTone() || b.GetActionLabel().GetKey() != text.KeyCommonRetry {
+		t.Fatalf("PREFS_LOAD_FAILED banner = %+v", b)
+	}
+	if b := findBanner(vm, "changed_elsewhere"); b == nil {
+		t.Fatalf("expected CHANGED_ELSEWHERE banner, got %+v", vm.GetBanners())
+	}
+	if len(vm.GetListing().GetOthers()) != 1 || !vm.GetListing().GetOthers()[0].GetCanRetrySave() {
+		t.Fatalf("expected row CanRetrySave=true, got %+v", vm.GetListing().GetOthers())
+	}
+}
+
+func TestBuildDirPickerStateAndConfirmLabel(t *testing.T) {
+	cases := []struct {
+		name           string
+		dp             *DirPickerState
+		wantBrowser    bool
+		wantStatusKey  string
+		wantConfirmKey string
+		wantCanConfirm bool
+	}{
+		{
+			name:           "no_online_machine",
+			dp:             &DirPickerState{Open: true},
+			wantBrowser:    false,
+			wantStatusKey:  text.KeyProjectsNoOnlineComputers,
+			wantConfirmKey: text.KeyProjectsUseDirectory,
+			wantCanConfirm: false,
+		},
+		{
+			name:           "initial_loading_before_path",
+			dp:             &DirPickerState{Open: true, MachineID: "m1", Loading: true},
+			wantBrowser:    false,
+			wantStatusKey:  text.KeyProjectsReadingDirectory,
+			wantConfirmKey: text.KeyProjectsUseDirectory,
+			wantCanConfirm: false,
+		},
+		{
+			name:           "loading_subdir_shows_reading_not_no_subdirs",
+			dp:             &DirPickerState{Open: true, MachineID: "m1", CurrentPath: "/Users/me/sub", ParentPath: "/Users/me", Loading: true},
+			wantBrowser:    true,
+			wantStatusKey:  text.KeyProjectsReadingDirectory,
+			wantConfirmKey: text.KeyProjectsUseDirectory,
+			wantCanConfirm: false,
+		},
+		{
+			name:           "empty_subdir_loaded_shows_no_subdirs",
+			dp:             &DirPickerState{Open: true, MachineID: "m1", CurrentPath: "/Users/me/empty", ParentPath: "/Users/me"},
+			wantBrowser:    true,
+			wantStatusKey:  text.KeyProjectsNoSubdirectories,
+			wantConfirmKey: text.KeyProjectsUseDirectory,
+			wantCanConfirm: true,
+		},
+		{
+			name:           "error_keeps_browser_open_with_parent_for_escape",
+			dp:             &DirPickerState{Open: true, MachineID: "m1", CurrentPath: "/Users/me/secret", ParentPath: "/Users/me", Error: "permission denied"},
+			wantBrowser:    true,
+			wantStatusKey:  "",
+			wantConfirmKey: text.KeyProjectsUseDirectory,
+			wantCanConfirm: false,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			st := NewState(nil)
+			st.DirPickers["manage"] = tc.dp
+			p := BuildProject(st, "", true, 0, "", "manage").GetManage().GetDirPicker()
+			if p.GetShowBrowser() != tc.wantBrowser || p.GetStatusNote().GetKey() != tc.wantStatusKey ||
+				p.GetConfirmLabel().GetKey() != tc.wantConfirmKey || p.GetCanConfirm() != tc.wantCanConfirm {
+				t.Fatalf("picker=%+v, want browser=%v status=%q confirm=%q canConfirm=%v",
+					p, tc.wantBrowser, tc.wantStatusKey, tc.wantConfirmKey, tc.wantCanConfirm)
+			}
+		})
+	}
+}

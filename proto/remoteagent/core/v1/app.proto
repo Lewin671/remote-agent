@@ -301,7 +301,10 @@ message HomeLoadMoreEndedAction {
   reserved "step";
 }
 
-message HomeRetryLoadAction {}
+message HomeRetryLoadAction {
+  bool retry_save = 1;
+  string project_key = 2;
+}
 
 message HomeSelectSessionAction {
   string session_id = 1;

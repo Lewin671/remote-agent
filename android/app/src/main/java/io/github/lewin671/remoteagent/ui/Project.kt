@@ -623,21 +623,15 @@ fun CoreDirPickerBody(
             )
         }
         when {
-            picker.machineId.isEmpty() -> Notice(uiText(UiMessages.projectsAndroidNoOnline()), tone = NoticeTone.WARN)
-            picker.error.isCoreTextNotEmpty() -> Notice(
-                uiText(picker.error),
-                tone = NoticeTone.ERROR,
-                action = uiText(UiMessages.commonRetry()),
-                onAction = { remote.coreHost.navigateDirPicker(picker.pickerKey, picker.machineId, picker.currentPath) },
-            )
-            picker.loading && picker.crumbsCount == 0 && picker.dirsCount == 0 -> Text(
-                uiText(UiMessages.projectsReadingDirectory()),
+            !picker.showBrowser && !picker.loading -> Notice(uiText(picker.statusNote), tone = NoticeTone.WARN)
+            !picker.showBrowser -> Text(
+                uiText(picker.statusNote),
                 style = T.s13,
                 color = p.ink2,
                 modifier = Modifier.padding(vertical = 12.dp),
             )
             else -> {
-                Text(
+                if (picker.crumbsCount > 0) Text(
                     buildAnnotatedString {
                         picker.crumbsList.forEachIndexed { i, crumb ->
                             if (i > 0) append(" / ")
@@ -655,8 +649,15 @@ fun CoreDirPickerBody(
                     color = p.ink2,
                     modifier = Modifier.padding(bottom = 6.dp),
                 )
-                if (picker.dirsCount == 0) Text(
-                    uiText(UiMessages.projectsNoSubdirectories()),
+                if (picker.error.isCoreTextNotEmpty()) Notice(
+                    uiText(picker.error),
+                    Modifier.padding(bottom = 8.dp),
+                    NoticeTone.ERROR,
+                    action = uiText(UiMessages.commonRetry()),
+                    onAction = { remote.coreHost.navigateDirPicker(picker.pickerKey, picker.machineId, picker.currentPath) },
+                )
+                if (picker.statusNote.isCoreTextNotEmpty()) Text(
+                    uiText(picker.statusNote),
                     style = T.s13,
                     color = p.ink2,
                     modifier = Modifier.padding(vertical = 8.dp),
@@ -686,11 +687,11 @@ fun CoreDirPickerBody(
                     }
                 }
                 PillButton(
-                    uiText(picker.confirmLabel).ifEmpty { uiText(UiMessages.projectsUseDirectory(name = picker.currentPath)) },
+                    uiText(picker.confirmLabel),
                     { onChosen(picker.machineId, picker.currentPath) },
                     Modifier.fillMaxWidth().padding(top = 10.dp),
                     ButtonKind.INK,
-                    enabled = picker.canConfirm && !picker.loading,
+                    enabled = picker.canConfirm,
                 )
             }
         }

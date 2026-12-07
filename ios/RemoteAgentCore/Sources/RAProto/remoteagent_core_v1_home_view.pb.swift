@@ -590,68 +590,6 @@ public enum PBCoreHomeFocusPhase: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
-public enum PBCoreBannerKind: SwiftProtobuf.Enum, Swift.CaseIterable {
-  public typealias RawValue = Int
-  case unspecified // = 0
-  case clockSkew // = 1
-  case recovery // = 2
-  case listError // = 3
-  case prefsSyncing // = 4
-  case prefsLoadFailed // = 5
-  case blocked // = 6
-  case saveError // = 7
-  case changedElsewhere // = 8
-  case UNRECOGNIZED(Int)
-
-  public init() {
-    self = .unspecified
-  }
-
-  public init?(rawValue: Int) {
-    switch rawValue {
-    case 0: self = .unspecified
-    case 1: self = .clockSkew
-    case 2: self = .recovery
-    case 3: self = .listError
-    case 4: self = .prefsSyncing
-    case 5: self = .prefsLoadFailed
-    case 6: self = .blocked
-    case 7: self = .saveError
-    case 8: self = .changedElsewhere
-    default: self = .UNRECOGNIZED(rawValue)
-    }
-  }
-
-  public var rawValue: Int {
-    switch self {
-    case .unspecified: return 0
-    case .clockSkew: return 1
-    case .recovery: return 2
-    case .listError: return 3
-    case .prefsSyncing: return 4
-    case .prefsLoadFailed: return 5
-    case .blocked: return 6
-    case .saveError: return 7
-    case .changedElsewhere: return 8
-    case .UNRECOGNIZED(let i): return i
-    }
-  }
-
-  // The compiler won't synthesize support with the UNRECOGNIZED case.
-  public static let allCases: [PBCoreBannerKind] = [
-    .unspecified,
-    .clockSkew,
-    .recovery,
-    .listError,
-    .prefsSyncing,
-    .prefsLoadFailed,
-    .blocked,
-    .saveError,
-    .changedElsewhere,
-  ]
-
-}
-
 public struct PBCoreConnectionStatusView: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1517,6 +1455,11 @@ public struct PBCoreProjectRowView: @unchecked Sendable {
   /// Clears the value of `saveError`. Subsequent reads from it will return its default value.
   public mutating func clearSaveError() {_uniqueStorage()._saveError = nil}
 
+  public var canRetrySave: Bool {
+    get {return _storage._canRetrySave}
+    set {_uniqueStorage()._canRetrySave = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1524,75 +1467,41 @@ public struct PBCoreProjectRowView: @unchecked Sendable {
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
-public struct PBCoreProjectListingView: @unchecked Sendable {
+public struct PBCoreProjectListingView: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var pinned: [PBCoreProjectRowView] {
-    get {return _storage._pinned}
-    set {_uniqueStorage()._pinned = newValue}
-  }
+  public var pinned: [PBCoreProjectRowView] = []
 
-  public var others: [PBCoreProjectRowView] {
-    get {return _storage._others}
-    set {_uniqueStorage()._others = newValue}
-  }
+  public var others: [PBCoreProjectRowView] = []
 
-  public var titled: Bool {
-    get {return _storage._titled}
-    set {_uniqueStorage()._titled = newValue}
-  }
+  public var titled: Bool = false
 
-  public var canSearch: Bool {
-    get {return _storage._canSearch}
-    set {_uniqueStorage()._canSearch = newValue}
-  }
+  public var canSearch: Bool = false
 
-  public var searching: Bool {
-    get {return _storage._searching}
-    set {_uniqueStorage()._searching = newValue}
-  }
+  public var searching: Bool = false
 
-  public var searchQuery: String {
-    get {return _storage._searchQuery}
-    set {_uniqueStorage()._searchQuery = newValue}
-  }
+  public var searchQuery: String = String()
 
   public var emptyMatch: PBCoreText {
-    get {return _storage._emptyMatch ?? PBCoreText()}
-    set {_uniqueStorage()._emptyMatch = newValue}
+    get {return _emptyMatch ?? PBCoreText()}
+    set {_emptyMatch = newValue}
   }
   /// Returns true if `emptyMatch` has been explicitly set.
-  public var hasEmptyMatch: Bool {return _storage._emptyMatch != nil}
+  public var hasEmptyMatch: Bool {return self._emptyMatch != nil}
   /// Clears the value of `emptyMatch`. Subsequent reads from it will return its default value.
-  public mutating func clearEmptyMatch() {_uniqueStorage()._emptyMatch = nil}
+  public mutating func clearEmptyMatch() {self._emptyMatch = nil}
 
-  public var waitingTotal: Int32 {
-    get {return _storage._waitingTotal}
-    set {_uniqueStorage()._waitingTotal = newValue}
-  }
+  public var waitingTotal: Int32 = 0
 
-  public var loading: Bool {
-    get {return _storage._loading}
-    set {_uniqueStorage()._loading = newValue}
-  }
-
-  public var syncing: Bool {
-    get {return _storage._syncing}
-    set {_uniqueStorage()._syncing = newValue}
-  }
-
-  public var loadFailed: Bool {
-    get {return _storage._loadFailed}
-    set {_uniqueStorage()._loadFailed = newValue}
-  }
+  public var loading: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
-  fileprivate var _storage = _StorageClass.defaultInstance
+  fileprivate var _emptyMatch: PBCoreText? = nil
 }
 
 public struct PBCoreBannerView: @unchecked Sendable {
@@ -1600,7 +1509,7 @@ public struct PBCoreBannerView: @unchecked Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var kind: PBCoreBannerKind {
+  public var kind: String {
     get {return _storage._kind}
     set {_uniqueStorage()._kind = newValue}
   }
@@ -2125,10 +2034,6 @@ extension PBCoreResolutionOutcome: SwiftProtobuf._ProtoNameProviding {
 
 extension PBCoreHomeFocusPhase: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0HOME_FOCUS_PHASE_UNSPECIFIED\0\u{1}HOME_FOCUS_PHASE_IDLE\0\u{1}HOME_FOCUS_PHASE_SUBMITTING\0\u{1}HOME_FOCUS_PHASE_FAILED\0\u{1}HOME_FOCUS_PHASE_RESOLVED_THIS_CLIENT\0\u{1}HOME_FOCUS_PHASE_RESOLVED_ELSEWHERE\0")
-}
-
-extension PBCoreBannerKind: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0BANNER_KIND_UNSPECIFIED\0\u{1}BANNER_KIND_CLOCK_SKEW\0\u{1}BANNER_KIND_RECOVERY\0\u{1}BANNER_KIND_LIST_ERROR\0\u{1}BANNER_KIND_PREFS_SYNCING\0\u{1}BANNER_KIND_PREFS_LOAD_FAILED\0\u{1}BANNER_KIND_BLOCKED\0\u{1}BANNER_KIND_SAVE_ERROR\0\u{1}BANNER_KIND_CHANGED_ELSEWHERE\0")
 }
 
 extension PBCoreConnectionStatusView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
@@ -3504,7 +3409,7 @@ extension PBCoreScopeRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
 
 extension PBCoreProjectRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ProjectRowView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}key\0\u{1}name\0\u{3}short_path\0\u{1}subtitle\0\u{3}waiting_count\0\u{3}live_count\0\u{3}all_offline\0\u{1}pinned\0\u{1}hidden\0\u{1}syncing\0\u{3}save_error\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}key\0\u{1}name\0\u{3}short_path\0\u{1}subtitle\0\u{3}waiting_count\0\u{3}live_count\0\u{3}all_offline\0\u{1}pinned\0\u{1}hidden\0\u{1}syncing\0\u{3}save_error\0\u{3}can_retry_save\0")
 
   fileprivate class _StorageClass {
     var _key: String = String()
@@ -3518,6 +3423,7 @@ extension PBCoreProjectRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
     var _hidden: Bool = false
     var _syncing: Bool = false
     var _saveError: PBCoreText? = nil
+    var _canRetrySave: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -3539,6 +3445,7 @@ extension PBCoreProjectRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       _hidden = source._hidden
       _syncing = source._syncing
       _saveError = source._saveError
+      _canRetrySave = source._canRetrySave
     }
   }
 
@@ -3568,6 +3475,7 @@ extension PBCoreProjectRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         case 9: try { try decoder.decodeSingularBoolField(value: &_storage._hidden) }()
         case 10: try { try decoder.decodeSingularBoolField(value: &_storage._syncing) }()
         case 11: try { try decoder.decodeSingularMessageField(value: &_storage._saveError) }()
+        case 12: try { try decoder.decodeSingularBoolField(value: &_storage._canRetrySave) }()
         default: break
         }
       }
@@ -3613,6 +3521,9 @@ extension PBCoreProjectRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       try { if let v = _storage._saveError {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
       } }()
+      if _storage._canRetrySave != false {
+        try visitor.visitSingularBoolField(value: _storage._canRetrySave, fieldNumber: 12)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -3633,6 +3544,7 @@ extension PBCoreProjectRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         if _storage._hidden != rhs_storage._hidden {return false}
         if _storage._syncing != rhs_storage._syncing {return false}
         if _storage._saveError != rhs_storage._saveError {return false}
+        if _storage._canRetrySave != rhs_storage._canRetrySave {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -3644,139 +3556,73 @@ extension PBCoreProjectRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
 
 extension PBCoreProjectListingView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ProjectListingView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}pinned\0\u{1}others\0\u{1}titled\0\u{3}can_search\0\u{1}searching\0\u{3}search_query\0\u{3}empty_match\0\u{3}waiting_total\0\u{1}loading\0\u{1}syncing\0\u{3}load_failed\0")
-
-  fileprivate class _StorageClass {
-    var _pinned: [PBCoreProjectRowView] = []
-    var _others: [PBCoreProjectRowView] = []
-    var _titled: Bool = false
-    var _canSearch: Bool = false
-    var _searching: Bool = false
-    var _searchQuery: String = String()
-    var _emptyMatch: PBCoreText? = nil
-    var _waitingTotal: Int32 = 0
-    var _loading: Bool = false
-    var _syncing: Bool = false
-    var _loadFailed: Bool = false
-
-      // This property is used as the initial default value for new instances of the type.
-      // The type itself is protecting the reference to its storage via CoW semantics.
-      // This will force a copy to be made of this reference when the first mutation occurs;
-      // hence, it is safe to mark this as `nonisolated(unsafe)`.
-      static nonisolated(unsafe) let defaultInstance = _StorageClass()
-
-    private init() {}
-
-    init(copying source: _StorageClass) {
-      _pinned = source._pinned
-      _others = source._others
-      _titled = source._titled
-      _canSearch = source._canSearch
-      _searching = source._searching
-      _searchQuery = source._searchQuery
-      _emptyMatch = source._emptyMatch
-      _waitingTotal = source._waitingTotal
-      _loading = source._loading
-      _syncing = source._syncing
-      _loadFailed = source._loadFailed
-    }
-  }
-
-  fileprivate mutating func _uniqueStorage() -> _StorageClass {
-    if !isKnownUniquelyReferenced(&_storage) {
-      _storage = _StorageClass(copying: _storage)
-    }
-    return _storage
-  }
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}pinned\0\u{1}others\0\u{1}titled\0\u{3}can_search\0\u{1}searching\0\u{3}search_query\0\u{3}empty_match\0\u{3}waiting_total\0\u{1}loading\0\u{b}syncing\0\u{b}load_failed\0\u{c}\u{a}\u{1}\u{c}\u{b}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    _ = _uniqueStorage()
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      while let fieldNumber = try decoder.nextFieldNumber() {
-        // The use of inline closures is to circumvent an issue where the compiler
-        // allocates stack space for every case branch when no optimizations are
-        // enabled. https://github.com/apple/swift-protobuf/issues/1034
-        switch fieldNumber {
-        case 1: try { try decoder.decodeRepeatedMessageField(value: &_storage._pinned) }()
-        case 2: try { try decoder.decodeRepeatedMessageField(value: &_storage._others) }()
-        case 3: try { try decoder.decodeSingularBoolField(value: &_storage._titled) }()
-        case 4: try { try decoder.decodeSingularBoolField(value: &_storage._canSearch) }()
-        case 5: try { try decoder.decodeSingularBoolField(value: &_storage._searching) }()
-        case 6: try { try decoder.decodeSingularStringField(value: &_storage._searchQuery) }()
-        case 7: try { try decoder.decodeSingularMessageField(value: &_storage._emptyMatch) }()
-        case 8: try { try decoder.decodeSingularInt32Field(value: &_storage._waitingTotal) }()
-        case 9: try { try decoder.decodeSingularBoolField(value: &_storage._loading) }()
-        case 10: try { try decoder.decodeSingularBoolField(value: &_storage._syncing) }()
-        case 11: try { try decoder.decodeSingularBoolField(value: &_storage._loadFailed) }()
-        default: break
-        }
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeRepeatedMessageField(value: &self.pinned) }()
+      case 2: try { try decoder.decodeRepeatedMessageField(value: &self.others) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self.titled) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self.canSearch) }()
+      case 5: try { try decoder.decodeSingularBoolField(value: &self.searching) }()
+      case 6: try { try decoder.decodeSingularStringField(value: &self.searchQuery) }()
+      case 7: try { try decoder.decodeSingularMessageField(value: &self._emptyMatch) }()
+      case 8: try { try decoder.decodeSingularInt32Field(value: &self.waitingTotal) }()
+      case 9: try { try decoder.decodeSingularBoolField(value: &self.loading) }()
+      default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every if/case branch local when no optimizations
-      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-      // https://github.com/apple/swift-protobuf/issues/1182
-      if !_storage._pinned.isEmpty {
-        try visitor.visitRepeatedMessageField(value: _storage._pinned, fieldNumber: 1)
-      }
-      if !_storage._others.isEmpty {
-        try visitor.visitRepeatedMessageField(value: _storage._others, fieldNumber: 2)
-      }
-      if _storage._titled != false {
-        try visitor.visitSingularBoolField(value: _storage._titled, fieldNumber: 3)
-      }
-      if _storage._canSearch != false {
-        try visitor.visitSingularBoolField(value: _storage._canSearch, fieldNumber: 4)
-      }
-      if _storage._searching != false {
-        try visitor.visitSingularBoolField(value: _storage._searching, fieldNumber: 5)
-      }
-      if !_storage._searchQuery.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._searchQuery, fieldNumber: 6)
-      }
-      try { if let v = _storage._emptyMatch {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
-      } }()
-      if _storage._waitingTotal != 0 {
-        try visitor.visitSingularInt32Field(value: _storage._waitingTotal, fieldNumber: 8)
-      }
-      if _storage._loading != false {
-        try visitor.visitSingularBoolField(value: _storage._loading, fieldNumber: 9)
-      }
-      if _storage._syncing != false {
-        try visitor.visitSingularBoolField(value: _storage._syncing, fieldNumber: 10)
-      }
-      if _storage._loadFailed != false {
-        try visitor.visitSingularBoolField(value: _storage._loadFailed, fieldNumber: 11)
-      }
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if !self.pinned.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.pinned, fieldNumber: 1)
+    }
+    if !self.others.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.others, fieldNumber: 2)
+    }
+    if self.titled != false {
+      try visitor.visitSingularBoolField(value: self.titled, fieldNumber: 3)
+    }
+    if self.canSearch != false {
+      try visitor.visitSingularBoolField(value: self.canSearch, fieldNumber: 4)
+    }
+    if self.searching != false {
+      try visitor.visitSingularBoolField(value: self.searching, fieldNumber: 5)
+    }
+    if !self.searchQuery.isEmpty {
+      try visitor.visitSingularStringField(value: self.searchQuery, fieldNumber: 6)
+    }
+    try { if let v = self._emptyMatch {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+    } }()
+    if self.waitingTotal != 0 {
+      try visitor.visitSingularInt32Field(value: self.waitingTotal, fieldNumber: 8)
+    }
+    if self.loading != false {
+      try visitor.visitSingularBoolField(value: self.loading, fieldNumber: 9)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBCoreProjectListingView, rhs: PBCoreProjectListingView) -> Bool {
-    if lhs._storage !== rhs._storage {
-      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
-        let _storage = _args.0
-        let rhs_storage = _args.1
-        if _storage._pinned != rhs_storage._pinned {return false}
-        if _storage._others != rhs_storage._others {return false}
-        if _storage._titled != rhs_storage._titled {return false}
-        if _storage._canSearch != rhs_storage._canSearch {return false}
-        if _storage._searching != rhs_storage._searching {return false}
-        if _storage._searchQuery != rhs_storage._searchQuery {return false}
-        if _storage._emptyMatch != rhs_storage._emptyMatch {return false}
-        if _storage._waitingTotal != rhs_storage._waitingTotal {return false}
-        if _storage._loading != rhs_storage._loading {return false}
-        if _storage._syncing != rhs_storage._syncing {return false}
-        if _storage._loadFailed != rhs_storage._loadFailed {return false}
-        return true
-      }
-      if !storagesAreEqual {return false}
-    }
+    if lhs.pinned != rhs.pinned {return false}
+    if lhs.others != rhs.others {return false}
+    if lhs.titled != rhs.titled {return false}
+    if lhs.canSearch != rhs.canSearch {return false}
+    if lhs.searching != rhs.searching {return false}
+    if lhs.searchQuery != rhs.searchQuery {return false}
+    if lhs._emptyMatch != rhs._emptyMatch {return false}
+    if lhs.waitingTotal != rhs.waitingTotal {return false}
+    if lhs.loading != rhs.loading {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -3787,7 +3633,7 @@ extension PBCoreBannerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}text\0\u{3}action_label\0\u{3}warn_tone\0\u{3}error_tone\0\u{1}syncing\0")
 
   fileprivate class _StorageClass {
-    var _kind: PBCoreBannerKind = .unspecified
+    var _kind: String = String()
     var _text: PBCoreText? = nil
     var _actionLabel: PBCoreText? = nil
     var _warnTone: Bool = false
@@ -3827,7 +3673,7 @@ extension PBCoreBannerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
         // allocates stack space for every case branch when no optimizations are
         // enabled. https://github.com/apple/swift-protobuf/issues/1034
         switch fieldNumber {
-        case 1: try { try decoder.decodeSingularEnumField(value: &_storage._kind) }()
+        case 1: try { try decoder.decodeSingularStringField(value: &_storage._kind) }()
         case 2: try { try decoder.decodeSingularMessageField(value: &_storage._text) }()
         case 3: try { try decoder.decodeSingularMessageField(value: &_storage._actionLabel) }()
         case 4: try { try decoder.decodeSingularBoolField(value: &_storage._warnTone) }()
@@ -3845,8 +3691,8 @@ extension PBCoreBannerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
       // allocates stack space for every if/case branch local when no optimizations
       // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
       // https://github.com/apple/swift-protobuf/issues/1182
-      if _storage._kind != .unspecified {
-        try visitor.visitSingularEnumField(value: _storage._kind, fieldNumber: 1)
+      if !_storage._kind.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._kind, fieldNumber: 1)
       }
       try { if let v = _storage._text {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 2)

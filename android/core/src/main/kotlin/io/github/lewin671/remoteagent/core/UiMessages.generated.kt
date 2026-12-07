@@ -678,7 +678,6 @@ object UiMessages {
     fun notificationsTheBrowserDidNotAllowNotifications(): UiMessage = UiMessage("notifications.the_browser_did_not_allow_notifications")
     fun projectsAddAgain(): UiMessage = UiMessage("projects.add_again")
     fun projectsAdding(): UiMessage = UiMessage("projects.adding")
-    fun projectsAndroidNoOnline(): UiMessage = UiMessage("projects.android_no_online")
     fun projectsAndroidSaveFailed(reason: String): UiMessage = UiMessage("projects.android_save_failed", mapOf("reason" to reason))
     fun projectsAndroidSettings(): UiMessage = UiMessage("projects.android_settings")
     fun projectsAndroidSyncing(): UiMessage = UiMessage("projects.android_syncing")

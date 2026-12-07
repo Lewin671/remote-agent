@@ -224,7 +224,6 @@ export class CoreHost {
   private draining = false;
   private dirtyTargets = new Set<ScreenTarget>();
   private pendingStart = false;
-  private lastProjectPrefEvent?: Event;
   private calendarMonthHistory = 0;
   private calendarDayHistory = 0;
   private nextVisibleSessionOwner = 1;
@@ -430,13 +429,8 @@ export class CoreHost {
     if (!this.closed) this.dispatchLifecycle({ case: "syncLifecycle", value: create(SyncLifecycleActionSchema, { kind: SyncLifecycleKind.RETRY_LOGIN }) });
   }
 
-  retryPrefs(): void {
-    if (this.lastProjectPrefEvent && this.viewProject("", true).manage?.saveError) {
-      this.dispatch(this.lastProjectPrefEvent);
-      return;
-    }
-    this.dispatchNavigation({ case: "homeRetryLoad", value: create(HomeRetryLoadActionSchema) });
-  }
+  projectRetrySave = (projectKey = "") =>
+    this.dispatchNavigation({ case: "homeRetryLoad", value: create(HomeRetryLoadActionSchema, { retrySave: true, projectKey }) });
 
   retrySession(sessionId: string): void {
     if (sessionId) this.dispatchSession({ case: "sessionRetryLoad", value: create(SessionRetryLoadActionSchema, { sessionId }) });
@@ -1011,12 +1005,8 @@ export class CoreHost {
 
     if (ev.domain.case === "lifecycle" && ev.domain.value.event.case === "cacheBootstrapLoaded") {
       this.storage.markBootstrapped();
-    } else if (ev.domain.case === "navigation") {
-      const navCase = ev.domain.value.event.case;
-      if (navCase === "newSessionSubmit") this.pendingStart = true;
-      else if (navCase === "projectTogglePin" || navCase === "projectToggleHide" || navCase === "projectAdd") {
-        this.lastProjectPrefEvent = ev;
-      }
+    } else if (ev.domain.case === "navigation" && ev.domain.value.event.case === "newSessionSubmit") {
+      this.pendingStart = true;
     }
 
     this.pendingEvents.push({ ev, onProcessed });

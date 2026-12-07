@@ -199,7 +199,7 @@ func TestBuildConnectionBannerAndDetails(t *testing.T) {
 }
 
 func TestBuildHomeBannersAndPrefs(t *testing.T) {
-	findBanner := func(vm *corev1.HomeViewModel, kind corev1.BannerKind) *corev1.BannerView {
+	findBanner := func(vm *corev1.HomeViewModel, kind string) *corev1.BannerView {
 		for _, b := range vm.GetBanners() {
 			if b.GetKind() == kind {
 				return b
@@ -218,23 +218,23 @@ func TestBuildHomeBannersAndPrefs(t *testing.T) {
 	st.World.PrefsSyncing = true
 
 	vm := BuildHome(st, 30)
-	if b := findBanner(vm, corev1.BannerKind_BANNER_KIND_CLOCK_SKEW); b == nil || !b.GetWarnTone() || b.GetText().GetKey() != text.KeyErrorsThisDeviceSClockIsBehindTheAccountState {
+	if b := findBanner(vm, "clock_skew"); b == nil || !b.GetWarnTone() || b.GetText().GetKey() != text.KeyErrorsThisDeviceSClockIsBehindTheAccountState {
 		t.Fatalf("clock skew banner = %+v", b)
 	}
-	if b := findBanner(vm, corev1.BannerKind_BANNER_KIND_RECOVERY); b == nil || !b.GetWarnTone() || b.GetActionLabel().GetKey() != text.KeyDockHandle {
+	if b := findBanner(vm, "recovery"); b == nil || !b.GetWarnTone() || b.GetActionLabel().GetKey() != text.KeyDockHandle {
 		t.Fatalf("manager pending recovery banner = %+v", b)
 	}
-	if b := findBanner(vm, corev1.BannerKind_BANNER_KIND_LIST_ERROR); b == nil || !b.GetErrorTone() || b.GetText().GetKey() != text.KeyErrorsConnectionTimedOut || b.GetActionLabel().GetKey() != text.KeyCommonRetry {
+	if b := findBanner(vm, "list_error"); b == nil || !b.GetErrorTone() || b.GetText().GetKey() != text.KeyErrorsConnectionTimedOut || b.GetActionLabel().GetKey() != text.KeyCommonRetry {
 		t.Fatalf("list error banner = %+v", b)
 	}
-	if b := findBanner(vm, corev1.BannerKind_BANNER_KIND_PREFS_SYNCING); b == nil || !b.GetSyncing() || b.GetText().GetKey() != text.KeyProjectsSyncing {
+	if b := findBanner(vm, "prefs_syncing"); b == nil || !b.GetSyncing() || b.GetText().GetKey() != text.KeyProjectsSyncing {
 		t.Fatalf("prefs syncing banner = %+v", b)
 	}
 
 	// Non-manager never gets a Home recovery banner.
 	st.World.IsManager = false
 	vm = BuildHome(st, 30)
-	if b := findBanner(vm, corev1.BannerKind_BANNER_KIND_RECOVERY); b != nil {
+	if b := findBanner(vm, "recovery"); b != nil {
 		t.Fatalf("expected no recovery banner for non-manager, got %+v", b)
 	}
 
@@ -245,17 +245,17 @@ func TestBuildHomeBannersAndPrefs(t *testing.T) {
 	st.World.PrefsSyncing = false
 	st.World.PrefsLoadFailed = true
 	vm = BuildHome(st, 30)
-	if b := findBanner(vm, corev1.BannerKind_BANNER_KIND_RECOVERY); b == nil || b.GetActionLabel() != nil || b.GetText().GetKey() != text.KeySecuritySecurityStateMayBeOutOfDateConnectAnd {
+	if b := findBanner(vm, "recovery"); b == nil || b.GetActionLabel() != nil || b.GetText().GetKey() != text.KeySecuritySecurityStateMayBeOutOfDateConnectAnd {
 		t.Fatalf("stale recovery banner = %+v", b)
 	}
-	if b := findBanner(vm, corev1.BannerKind_BANNER_KIND_PREFS_LOAD_FAILED); b == nil || !b.GetErrorTone() || b.GetActionLabel().GetKey() != text.KeyCommonRetry {
+	if b := findBanner(vm, "prefs_load_failed"); b == nil || !b.GetErrorTone() || b.GetActionLabel().GetKey() != text.KeyCommonRetry {
 		t.Fatalf("prefs load failed banner = %+v", b)
 	}
 
 	// Cached prefs suppress PREFS_LOAD_FAILED banner.
 	st.World.Prefs = &v1.ProjectPrefs{Schema: 1}
 	vm = BuildHome(st, 30)
-	if b := findBanner(vm, corev1.BannerKind_BANNER_KIND_PREFS_LOAD_FAILED); b != nil {
+	if b := findBanner(vm, "prefs_load_failed"); b != nil {
 		t.Fatalf("expected nil prefs load failed banner when cached prefs exist, got %+v", b)
 	}
 

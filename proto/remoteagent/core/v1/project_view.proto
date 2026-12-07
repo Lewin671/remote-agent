@@ -78,19 +78,21 @@ message DirPickerView {
   Text confirm_label = 11;
   bool can_confirm = 12;
   string picker_key = 13;
+  Text status_note = 14;
+  bool show_browser = 15;
 }
 
 message ManageProjectsView {
+  reserved 4, 5, 6;
+  reserved "changed_elsewhere", "syncing", "save_error";
   ProjectListingView listing = 1;
   bool can_edit = 2;
   Text blocked_reason = 3;
-  bool changed_elsewhere = 4;
-  bool syncing = 5;
-  Text save_error = 6;
   DirPickerView dir_picker = 7;
   int32 project_count = 8;
   string filter_machine_id = 9;
   string filter_machine_name = 10;
+  repeated BannerView banners = 11;
 }
 
 message ProjectViewModel {

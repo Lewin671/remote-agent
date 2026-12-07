@@ -8,9 +8,8 @@ import SwiftUI
 struct CoreProjectRow<Trailing: View, Accessory: View>: View {
     private let row: PBCoreProjectRowView
     private let hint: String?
-    private let canRetry: Bool
     private let action: () -> Void
-    private let onRetry: () -> Void
+    private let onRetry: (() -> Void)?
     private let trailing: Trailing
     private let accessory: Accessory
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -18,15 +17,13 @@ struct CoreProjectRow<Trailing: View, Accessory: View>: View {
     init(
         row: PBCoreProjectRowView,
         hint: String? = nil,
-        canRetry: Bool = false,
-        onRetry: @escaping () -> Void = {},
+        onRetry: (() -> Void)? = nil,
         action: @escaping () -> Void,
         @ViewBuilder trailing: () -> Trailing,
         @ViewBuilder accessory: () -> Accessory
     ) {
         self.row = row
         self.hint = hint
-        self.canRetry = canRetry
         self.onRetry = onRetry
         self.action = action
         self.trailing = trailing()
@@ -70,7 +67,9 @@ struct CoreProjectRow<Trailing: View, Accessory: View>: View {
                         .font(.footnote)
                         .ink(DS.red)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    TextAction(L10n.commonRetry(), style: .footnote.weight(.semibold), enabled: canRetry, alignment: .trailing, action: onRetry)
+                    if let onRetry, row.canRetrySave {
+                        TextAction(L10n.commonRetry(), style: .footnote.weight(.semibold), enabled: true, alignment: .trailing, action: onRetry)
+                    }
                 }
                 .padding(.leading, 34)
                 .padding(.top, -10)
@@ -84,12 +83,11 @@ extension CoreProjectRow where Accessory == EmptyView {
     init(
         row: PBCoreProjectRowView,
         hint: String? = nil,
-        canRetry: Bool = false,
-        onRetry: @escaping () -> Void = {},
+        onRetry: (() -> Void)? = nil,
         action: @escaping () -> Void,
         @ViewBuilder trailing: () -> Trailing
     ) {
-        self.init(row: row, hint: hint, canRetry: canRetry, onRetry: onRetry, action: action, trailing: trailing, accessory: { EmptyView() })
+        self.init(row: row, hint: hint, onRetry: onRetry, action: action, trailing: trailing, accessory: { EmptyView() })
     }
 }
 
@@ -121,7 +119,7 @@ struct CoreProjectList<First: View, Row: View>: View {
         let pinned = listing.pinned
         let others = listing.others
         let emptyMatch = listing.emptyMatch.rendered()
-        if listing.canSearch || listing.searching {
+        if listing.canSearch {
             FilterBox(text: $search, placeholder: L10n.projectsSearch(), inset: 0)
                 .padding(.bottom, 4)
                 .onChange(of: search) { _, q in

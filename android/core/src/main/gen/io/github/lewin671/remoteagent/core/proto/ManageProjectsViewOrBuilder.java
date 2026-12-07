@@ -39,29 +39,6 @@ public interface ManageProjectsViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getBlockedReason();
 
   /**
-   * <code>bool changed_elsewhere = 4 [json_name = "changedElsewhere"];</code>
-   * @return The changedElsewhere.
-   */
-  boolean getChangedElsewhere();
-
-  /**
-   * <code>bool syncing = 5 [json_name = "syncing"];</code>
-   * @return The syncing.
-   */
-  boolean getSyncing();
-
-  /**
-   * <code>.remoteagent.core.v1.Text save_error = 6 [json_name = "saveError"];</code>
-   * @return Whether the saveError field is set.
-   */
-  boolean hasSaveError();
-  /**
-   * <code>.remoteagent.core.v1.Text save_error = 6 [json_name = "saveError"];</code>
-   * @return The saveError.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getSaveError();
-
-  /**
    * <code>.remoteagent.core.v1.DirPickerView dir_picker = 7 [json_name = "dirPicker"];</code>
    * @return Whether the dirPicker field is set.
    */
@@ -101,4 +78,18 @@ public interface ManageProjectsViewOrBuilder extends
    */
   com.google.protobuf.ByteString
       getFilterMachineNameBytes();
+
+  /**
+   * <code>repeated .remoteagent.core.v1.BannerView banners = 11 [json_name = "banners"];</code>
+   */
+  java.util.List<io.github.lewin671.remoteagent.core.proto.BannerView> 
+      getBannersList();
+  /**
+   * <code>repeated .remoteagent.core.v1.BannerView banners = 11 [json_name = "banners"];</code>
+   */
+  io.github.lewin671.remoteagent.core.proto.BannerView getBanners(int index);
+  /**
+   * <code>repeated .remoteagent.core.v1.BannerView banners = 11 [json_name = "banners"];</code>
+   */
+  int getBannersCount();
 }
