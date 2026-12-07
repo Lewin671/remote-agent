@@ -49,10 +49,6 @@ struct SettingsScreen: View {
     // MARK: Banners
 
     @ViewBuilder private func banners(_ vm: PBSettingsViewModel) -> some View {
-        let clockMsg = vm.clockSkewed ? vm.clockSkewBannerText.rendered() : ""
-        if !clockMsg.isEmpty {
-            GroupBanner(clockMsg, tone: .warn)
-        }
         let recMsg = vm.recoveryBannerText.rendered()
         if !recMsg.isEmpty {
             if vm.recoveryPending && vm.isManager {

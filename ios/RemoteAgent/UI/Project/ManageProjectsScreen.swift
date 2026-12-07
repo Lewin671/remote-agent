@@ -162,6 +162,14 @@ struct ManageProjectsContent: View {
     var onRetryLoad: () -> Void = {}
     var onAskRemove: (String) -> Void = { _ in }
     var onStartAdd: () -> Void = {}
+    @Environment(AccountContext.self) private var context: AccountContext?
+
+    private var visibleBanners: [PBCoreBannerView] {
+        let conn = context?.core.connection
+        let globalClockSkew = conn?.hasBanner == true && conn?.banner.visible == true && conn?.banner.kind == .clockSkew
+        if !globalClockSkew { return manage.banners }
+        return manage.banners.filter { $0.kind != "blocked" }
+    }
 
     var body: some View {
         Page {
@@ -177,7 +185,7 @@ struct ManageProjectsContent: View {
                             )
                             .padding(.vertical, 4)
                         }
-                        ForEach(manage.banners, id: \.kind) { b in
+                        ForEach(visibleBanners, id: \.kind) { b in
                             let msg = b.text.rendered()
                             if !msg.isEmpty {
                                 let act = b.actionLabel.rendered()

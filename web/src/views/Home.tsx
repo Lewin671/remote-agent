@@ -55,9 +55,10 @@ function UpdateBanner() {
   return useUpdate() === "ready" ? <Banner action={t("common.reload")} onAction={applyUpdate}>{t("home.update_ready")}</Banner> : null;
 }
 
-function HomeBanners({ vm, remote, go, quiet }: { vm: HomeViewModel; remote: Remote; go: Go; quiet?: boolean }) {
+function HomeBanners({ vm, remote, go, quiet, hideClockSkew }: { vm: HomeViewModel; remote: Remote; go: Go; quiet?: boolean; hideClockSkew?: boolean }) {
   const host = useCoreHost(remote);
-  const banners = quiet ? vm.banners.filter((b) => b.showInSidebar) : vm.banners;
+  let banners = quiet ? vm.banners.filter((b) => b.showInSidebar) : vm.banners;
+  if (hideClockSkew) banners = banners.filter((b) => b.kind !== "clock_skew");
   const onBannerAction = (act: BannerAction) => {
     if (act === BannerAction.OPEN_SECURITY) go("settings/security");
     else if (act === BannerAction.RETRY_LOAD) host.homeRetryLoad();
@@ -573,7 +574,7 @@ export function Home({ remote, go }: { remote: Remote; go: Go }) {
         onRetryLoad={() => host.homeRetryLoad()}
         onOpenDetails={() => setConnOpen(true)}
         connBar={<ConnBar remote={remote} />}
-        banners={<HomeBanners vm={vm} remote={remote} go={go} />}
+        banners={<HomeBanners vm={vm} remote={remote} go={go} hideClockSkew />}
         bottomBar={<BottomBar remote={remote} active="sessions" waiting={vm.waitingTotal} canStart={vm.canStart && vm.connection?.state === ConnState.CONNECTED} onStart={startTask} go={go} />}
       />
       {picking && <NewFlow remote={remote} go={go} onClose={() => setPicking(false)} />}

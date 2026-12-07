@@ -141,12 +141,6 @@ internal fun SettingsScreenContent(
                     onAction = if (vm.recoveryPending && vm.isManager) onRecovery else null,
                 )
             }
-            if (vm.clockSkewed) {
-                val skewMsg = uiText(vm.clockSkewBannerText)
-                if (skewMsg.isNotEmpty()) {
-                    Notice(skewMsg, Modifier.padding(horizontal = 16.dp, vertical = 6.dp), NoticeTone.WARN)
-                }
-            }
             val unlinkedMsg = uiText(vm.unlinkedBannerText)
             if (vm.unlinked && unlinkedMsg.isNotEmpty()) {
                 Notice(
