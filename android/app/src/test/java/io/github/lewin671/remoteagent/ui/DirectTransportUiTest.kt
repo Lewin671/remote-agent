@@ -175,6 +175,7 @@ class DirectTransportUiTest {
                 .setTone(io.github.lewin671.remoteagent.core.proto.ConnectionGroupTone.CONNECTION_GROUP_TONE_MUTED)
                 .setStatusText(lit("直连已连上，正在测速"))
                 .setMetricText(lit("12 ms"))
+                .setShowStatus(true)
                 .build()
         }
         ui.waitForIdle()
@@ -191,6 +192,7 @@ class DirectTransportUiTest {
                 .setStatusText(lit("正在用直连"))
                 .setDetailText(lit("用于加载"))
                 .setMetricText(lit("12 ms"))
+                .setShowStatus(true)
                 .build()
         }
         ui.waitForIdle()
@@ -217,6 +219,7 @@ class DirectTransportUiTest {
                 .setStage(io.github.lewin671.remoteagent.core.proto.ConnectionGroupStage.CONNECTION_GROUP_STAGE_UNSUPPORTED)
                 .setTone(io.github.lewin671.remoteagent.core.proto.ConnectionGroupTone.CONNECTION_GROUP_TONE_MUTED)
                 .setStatusText(lit("这台设备不支持直连"))
+                .setShowStatus(true)
                 .build()
         }
         ui.waitForIdle()
@@ -399,6 +402,7 @@ class DirectTransportUiTest {
             .setEnabled(true)
             .setCanRetry(true)
             .setShowDiagnostics(true)
+            .setRetryLabel(lit("重新尝试直连"))
             .setTitleText(lit("两边的网络隔开了，不能直接连通"))
             .setBodyText(lit("已在后台继续尝试恢复直连。"))
             .addChecks(
@@ -454,6 +458,7 @@ class DirectTransportUiTest {
             .setStage(ConnectionGroupStage.CONNECTION_GROUP_STAGE_DIRECT)
             .setTone(ConnectionGroupTone.CONNECTION_GROUP_TONE_LIVE)
             .setStatusText(lit("已直连"))
+            .setShowStatus(true)
             .setShowDiagnosticsEntry(false)
             .build()
         val diagVm = DirectDiagnosticsViewModel.newBuilder()
@@ -494,6 +499,7 @@ class DirectTransportUiTest {
             .setTone(ConnectionGroupTone.CONNECTION_GROUP_TONE_MUTED)
             .setStatusText(lit("正在用中继"))
             .setDetailText(lit("直连断了，稍后会自动再试"))
+            .setShowStatus(true)
             .setShowDiagnosticsEntry(true)
             .build()
         val diagVm = DirectDiagnosticsViewModel.newBuilder()

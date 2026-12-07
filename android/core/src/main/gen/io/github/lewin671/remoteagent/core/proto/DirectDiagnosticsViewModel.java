@@ -18,7 +18,6 @@ public  final class DirectDiagnosticsViewModel extends
     machineId_ = "";
     checks_ = emptyProtobufList();
     groups_ = emptyProtobufList();
-    reportLines_ = emptyProtobufList();
   }
   private int bitField0_;
   public static final int MACHINE_ID_FIELD_NUMBER = 1;
@@ -611,103 +610,6 @@ public  final class DirectDiagnosticsViewModel extends
     bitField0_ = (bitField0_ & ~0x00000008);
   }
 
-  public static final int REPORT_LINES_FIELD_NUMBER = 14;
-  private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.Text> reportLines_;
-  /**
-   * <code>repeated .remoteagent.core.v1.Text report_lines = 14 [json_name = "reportLines"];</code>
-   */
-  @java.lang.Override
-  public java.util.List<io.github.lewin671.remoteagent.core.proto.Text> getReportLinesList() {
-    return reportLines_;
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.Text report_lines = 14 [json_name = "reportLines"];</code>
-   */
-  public java.util.List<? extends io.github.lewin671.remoteagent.core.proto.TextOrBuilder> 
-      getReportLinesOrBuilderList() {
-    return reportLines_;
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.Text report_lines = 14 [json_name = "reportLines"];</code>
-   */
-  @java.lang.Override
-  public int getReportLinesCount() {
-    return reportLines_.size();
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.Text report_lines = 14 [json_name = "reportLines"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getReportLines(int index) {
-    return reportLines_.get(index);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.Text report_lines = 14 [json_name = "reportLines"];</code>
-   */
-  public io.github.lewin671.remoteagent.core.proto.TextOrBuilder getReportLinesOrBuilder(
-      int index) {
-    return reportLines_.get(index);
-  }
-  private void ensureReportLinesIsMutable() {
-    com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.Text> tmp = reportLines_;
-    if (!tmp.isModifiable()) {
-      reportLines_ =
-          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
-     }
-  }
-
-  /**
-   * <code>repeated .remoteagent.core.v1.Text report_lines = 14 [json_name = "reportLines"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setReportLines(
-      int index, io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    ensureReportLinesIsMutable();
-    reportLines_.set(index, value);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.Text report_lines = 14 [json_name = "reportLines"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void addReportLines(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    ensureReportLinesIsMutable();
-    reportLines_.add(value);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.Text report_lines = 14 [json_name = "reportLines"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void addReportLines(
-      int index, io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    ensureReportLinesIsMutable();
-    reportLines_.add(index, value);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.Text report_lines = 14 [json_name = "reportLines"];</code>
-   */
-  private void addAllReportLines(
-      java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.Text> values) {
-    ensureReportLinesIsMutable();
-    com.google.protobuf.AbstractMessageLite.addAll(
-        values, reportLines_);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.Text report_lines = 14 [json_name = "reportLines"];</code>
-   */
-  private void clearReportLines() {
-    reportLines_ = emptyProtobufList();
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.Text report_lines = 14 [json_name = "reportLines"];</code>
-   */
-  private void removeReportLines(int index) {
-    ensureReportLinesIsMutable();
-    reportLines_.remove(index);
-  }
-
   public static final int REPORT_FIELD_NUMBER = 15;
   private io.github.lewin671.remoteagent.core.proto.DirectRouteReport report_;
   /**
@@ -876,6 +778,102 @@ public  final class DirectDiagnosticsViewModel extends
   private void clearPrefError() {
     prefError_ = null;
     bitField0_ = (bitField0_ & ~0x00000040);
+  }
+
+  public static final int REPORT_TEXT_FIELD_NUMBER = 19;
+  private io.github.lewin671.remoteagent.core.proto.Text reportText_;
+  /**
+   * <code>.remoteagent.core.v1.Text report_text = 19 [json_name = "reportText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasReportText() {
+    return ((bitField0_ & 0x00000080) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text report_text = 19 [json_name = "reportText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getReportText() {
+    return reportText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : reportText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text report_text = 19 [json_name = "reportText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setReportText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    reportText_ = value;
+    bitField0_ |= 0x00000080;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text report_text = 19 [json_name = "reportText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeReportText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (reportText_ != null &&
+        reportText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      reportText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(reportText_).mergeFrom(value).buildPartial();
+    } else {
+      reportText_ = value;
+    }
+    bitField0_ |= 0x00000080;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text report_text = 19 [json_name = "reportText"];</code>
+   */
+  private void clearReportText() {
+    reportText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000080);
+  }
+
+  public static final int EFFECTIVE_FOOTER_TEXT_FIELD_NUMBER = 20;
+  private io.github.lewin671.remoteagent.core.proto.Text effectiveFooterText_;
+  /**
+   * <code>.remoteagent.core.v1.Text effective_footer_text = 20 [json_name = "effectiveFooterText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasEffectiveFooterText() {
+    return ((bitField0_ & 0x00000100) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text effective_footer_text = 20 [json_name = "effectiveFooterText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getEffectiveFooterText() {
+    return effectiveFooterText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : effectiveFooterText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text effective_footer_text = 20 [json_name = "effectiveFooterText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setEffectiveFooterText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    effectiveFooterText_ = value;
+    bitField0_ |= 0x00000100;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text effective_footer_text = 20 [json_name = "effectiveFooterText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeEffectiveFooterText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (effectiveFooterText_ != null &&
+        effectiveFooterText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      effectiveFooterText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(effectiveFooterText_).mergeFrom(value).buildPartial();
+    } else {
+      effectiveFooterText_ = value;
+    }
+    bitField0_ |= 0x00000100;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text effective_footer_text = 20 [json_name = "effectiveFooterText"];</code>
+   */
+  private void clearEffectiveFooterText() {
+    effectiveFooterText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000100);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsViewModel parseFrom(
@@ -1585,108 +1583,6 @@ public  final class DirectDiagnosticsViewModel extends
     }
 
     /**
-     * <code>repeated .remoteagent.core.v1.Text report_lines = 14 [json_name = "reportLines"];</code>
-     */
-    @java.lang.Override
-    public java.util.List<io.github.lewin671.remoteagent.core.proto.Text> getReportLinesList() {
-      return java.util.Collections.unmodifiableList(
-          instance.getReportLinesList());
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.Text report_lines = 14 [json_name = "reportLines"];</code>
-     */
-    @java.lang.Override
-    public int getReportLinesCount() {
-      return instance.getReportLinesCount();
-    }/**
-     * <code>repeated .remoteagent.core.v1.Text report_lines = 14 [json_name = "reportLines"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getReportLines(int index) {
-      return instance.getReportLines(index);
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.Text report_lines = 14 [json_name = "reportLines"];</code>
-     */
-    public Builder setReportLines(
-        int index, io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setReportLines(index, value);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.Text report_lines = 14 [json_name = "reportLines"];</code>
-     */
-    public Builder setReportLines(
-        int index, io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setReportLines(index,
-          builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.Text report_lines = 14 [json_name = "reportLines"];</code>
-     */
-    public Builder addReportLines(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.addReportLines(value);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.Text report_lines = 14 [json_name = "reportLines"];</code>
-     */
-    public Builder addReportLines(
-        int index, io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.addReportLines(index, value);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.Text report_lines = 14 [json_name = "reportLines"];</code>
-     */
-    public Builder addReportLines(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.addReportLines(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.Text report_lines = 14 [json_name = "reportLines"];</code>
-     */
-    public Builder addReportLines(
-        int index, io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.addReportLines(index,
-          builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.Text report_lines = 14 [json_name = "reportLines"];</code>
-     */
-    public Builder addAllReportLines(
-        java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.Text> values) {
-      copyOnWrite();
-      instance.addAllReportLines(values);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.Text report_lines = 14 [json_name = "reportLines"];</code>
-     */
-    public Builder clearReportLines() {
-      copyOnWrite();
-      instance.clearReportLines();
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.Text report_lines = 14 [json_name = "reportLines"];</code>
-     */
-    public Builder removeReportLines(int index) {
-      copyOnWrite();
-      instance.removeReportLines(index);
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.DirectRouteReport report = 15 [json_name = "report"];</code>
      */
     @java.lang.Override
@@ -1855,6 +1751,100 @@ public  final class DirectDiagnosticsViewModel extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.Text report_text = 19 [json_name = "reportText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasReportText() {
+      return instance.hasReportText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text report_text = 19 [json_name = "reportText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getReportText() {
+      return instance.getReportText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text report_text = 19 [json_name = "reportText"];</code>
+     */
+    public Builder setReportText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setReportText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text report_text = 19 [json_name = "reportText"];</code>
+     */
+    public Builder setReportText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setReportText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text report_text = 19 [json_name = "reportText"];</code>
+     */
+    public Builder mergeReportText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeReportText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text report_text = 19 [json_name = "reportText"];</code>
+     */
+    public Builder clearReportText() {  copyOnWrite();
+      instance.clearReportText();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text effective_footer_text = 20 [json_name = "effectiveFooterText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasEffectiveFooterText() {
+      return instance.hasEffectiveFooterText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text effective_footer_text = 20 [json_name = "effectiveFooterText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getEffectiveFooterText() {
+      return instance.getEffectiveFooterText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text effective_footer_text = 20 [json_name = "effectiveFooterText"];</code>
+     */
+    public Builder setEffectiveFooterText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setEffectiveFooterText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text effective_footer_text = 20 [json_name = "effectiveFooterText"];</code>
+     */
+    public Builder setEffectiveFooterText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setEffectiveFooterText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text effective_footer_text = 20 [json_name = "effectiveFooterText"];</code>
+     */
+    public Builder mergeEffectiveFooterText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeEffectiveFooterText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text effective_footer_text = 20 [json_name = "effectiveFooterText"];</code>
+     */
+    public Builder clearEffectiveFooterText() {  copyOnWrite();
+      instance.clearEffectiveFooterText();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.DirectDiagnosticsViewModel)
   }
   @java.lang.Override
@@ -1887,18 +1877,18 @@ public  final class DirectDiagnosticsViewModel extends
             "groups_",
             io.github.lewin671.remoteagent.core.proto.DiagGroupView.class,
             "resultGroup_",
-            "reportLines_",
-            io.github.lewin671.remoteagent.core.proto.Text.class,
             "report_",
             "showDiagnostics_",
             "retryLabel_",
             "prefError_",
+            "reportText_",
+            "effectiveFooterText_",
           };
           java.lang.String info =
-              "\u0000\u0012\u0000\u0001\u0001\u0012\u0012\u0000\u0003\u0000\u0001\u0208\u0002\u0007" +
+              "\u0000\u0013\u0000\u0001\u0001\u0014\u0013\u0000\u0002\u0000\u0001\u0208\u0002\u0007" +
               "\u0003\u0007\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0007\b\u1009\u0000\t\u1009" +
-              "\u0001\n\u1009\u0002\u000b\u001b\f\u001b\r\u1009\u0003\u000e\u001b\u000f\u1009\u0004" +
-              "\u0010\u0007\u0011\u1009\u0005\u0012\u1009\u0006";
+              "\u0001\n\u1009\u0002\u000b\u001b\f\u001b\r\u1009\u0003\u000f\u1009\u0004\u0010\u0007" +
+              "\u0011\u1009\u0005\u0012\u1009\u0006\u0013\u1009\u0007\u0014\u1009\b";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -46,8 +46,6 @@ func BuildConnectionGroup(online bool, prefEnabled bool, report *corev1.DirectRo
 		return view
 	}
 
-	view.FileSpeedText = formatFileSpeeds(report)
-	view.ReadLatencyText = formatReadLatencies(report)
 	view.MetricText = activeRttText(report)
 
 	if !checked || report.Reason == corev1.DirectRouteReason_DIRECT_ROUTE_REASON_DISABLED {
@@ -247,51 +245,13 @@ func activeRttText(r *corev1.DirectRouteReport) *corev1.Text {
 	return nil
 }
 
-func formatFileSpeeds(r *corev1.DirectRouteReport) *corev1.Text {
-	switch {
-	case r.HasDirectFileMibps && r.HasRelayFileMibps:
-		return text.Msg(
-			text.KeyTransportFileSpeedBoth,
-			text.Str("direct", formatMiBps(r.DirectFileMibps)),
-			text.Str("relay", formatMiBps(r.RelayFileMibps)),
-		)
-	case r.HasDirectFileMibps:
-		return text.Msg(text.KeyTransportFileSpeedDirect, text.Str("direct", formatMiBps(r.DirectFileMibps)))
-	case r.HasRelayFileMibps:
-		return text.Msg(text.KeyTransportFileSpeedRelay, text.Str("relay", formatMiBps(r.RelayFileMibps)))
-	default:
-		return nil
-	}
-}
-
-func formatReadLatencies(r *corev1.DirectRouteReport) *corev1.Text {
-	switch {
-	case r.HasDirectReadMs && r.HasRelayReadMs:
-		return text.Msg(
-			text.KeyTransportReadLatencyBoth,
-			text.Str("direct", strconv.FormatInt(int64(r.DirectReadMs), 10)),
-			text.Str("relay", strconv.FormatInt(int64(r.RelayReadMs), 10)),
-		)
-	case r.HasDirectReadMs:
-		return text.Msg(text.KeyTransportReadLatencyDirect, text.Str("direct", strconv.FormatInt(int64(r.DirectReadMs), 10)))
-	case r.HasRelayReadMs:
-		return text.Msg(text.KeyTransportReadLatencyRelay, text.Str("relay", strconv.FormatInt(int64(r.RelayReadMs), 10)))
-	default:
-		return nil
-	}
-}
-
-func formatMiBps(v float64) string {
-	if v >= 10 {
-		return strconv.FormatFloat(v, 'f', 0, 64)
-	}
-	return strconv.FormatFloat(v, 'f', 1, 64)
-}
-
 func populateConnectionRowSummary(view *corev1.ConnectionGroupView, report *corev1.DirectRouteReport) {
 	if view == nil {
 		return
 	}
+	view.ShowStatus = view.Stage != corev1.ConnectionGroupStage_CONNECTION_GROUP_STAGE_OFFLINE &&
+		(view.Stage != corev1.ConnectionGroupStage_CONNECTION_GROUP_STAGE_DISABLED || view.DetailText != nil) &&
+		(view.StatusText != nil || view.DetailText != nil || view.MetricText != nil)
 	switch view.Stage {
 	case corev1.ConnectionGroupStage_CONNECTION_GROUP_STAGE_UNSUPPORTED:
 		view.RowValueText = text.Msg(text.KeyTransportRowUnavailable)

@@ -2256,9 +2256,6 @@
     <string name="transport_diag_verdict_unselected" formatted="false">"The two sides reached each other, but no path was chosen"</string>
     <string name="transport_direct" formatted="false">"Direct connection"</string>
     <string name="transport_direct_slow" formatted="false">"Direct is slow; using relay for now"</string>
-    <string name="transport_file_speed_both">"Direct %1$s · Relay %2$s MiB/s"</string>
-    <string name="transport_file_speed_direct">"Direct %1$s MiB/s"</string>
-    <string name="transport_file_speed_relay">"Relay %1$s MiB/s"</string>
     <string name="transport_footer" formatted="false">"Messages, approvals, and terminal input are sent over both direct and relay, taking whichever arrives first; only relay is used in the background."</string>
     <string name="transport_popover_a11y" formatted="false">"Direct connection active, tap for details"</string>
     <string name="transport_popover_direct_body" formatted="false">"Loading, files, and terminal use direct; messages, approvals, and terminal input are sent over both direct and relay, whichever arrives first."</string>
@@ -2272,8 +2269,6 @@
     <string name="transport_popover_stable" formatted="false">"Connection stable"</string>
     <string name="transport_popover_switched_relay" formatted="false">"Switched to relay"</string>
     <string name="transport_pref_save_failed" formatted="false">"Could not save direct setting"</string>
-    <string name="transport_read_latency_both">"Direct %1$s · Relay %2$s ms"</string>
-    <string name="transport_read_latency_direct">"Direct %1$s ms"</string>
     <string name="transport_read_latency_relay">"Relay %1$s ms"</string>
     <string name="transport_reason_at_cap" formatted="false">"Direct connection limit reached"</string>
     <string name="transport_reason_at_cap_detail" formatted="false">"Direct connection limit reached; switches automatically when you open a session on this computer"</string>
@@ -2299,8 +2294,6 @@
     <string name="transport_row_using_direct" formatted="false">"Direct"</string>
     <string name="transport_row_using_direct_ms">"Direct · %1$s ms"</string>
     <string name="transport_rtt_ms">"%1$s ms"</string>
-    <string name="transport_speed_file" formatted="false">"File transfer"</string>
-    <string name="transport_speed_read" formatted="false">"Response time"</string>
     <string name="transport_status_connecting" formatted="false">"Setting up direct…"</string>
     <string name="transport_status_daemon_disabled" formatted="false">"Direct connection is off on this computer"</string>
     <string name="transport_status_direct" formatted="false">"Using direct"</string>

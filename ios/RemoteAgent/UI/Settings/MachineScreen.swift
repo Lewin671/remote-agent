@@ -835,13 +835,10 @@ private struct DirectSettingsSheet: View {
         let status = view.statusText.rendered()
         let detail = view.detailText.rendered()
         let metric = view.metricText.rendered()
-        let fileSpeed = view.fileSpeedText.rendered()
-        let readLatency = view.readLatencyText.rendered()
-        let showStatus = !status.isEmpty || !detail.isEmpty || !metric.isEmpty
-        let showSpeeds = view.stage != .disabled && view.stage != .unsupported && view.stage != .offline
         let matchingDiag = diag.machineID.isEmpty || diag.machineID == machineID
         let prefError = matchingDiag ? diag.prefError.rendered() : ""
-        let explanation = (matchingDiag ? diag.bodyText.rendered() : "").or(L10n.transportDiagExplainGeneric())
+        let explanation = matchingDiag ? diag.bodyText.rendered() : ""
+        let footer = (matchingDiag && diag.hasEffectiveFooterText ? diag.effectiveFooterText : view.footerText).rendered()
 
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
@@ -862,35 +859,30 @@ private struct DirectSettingsSheet: View {
                     .disabled(!view.toggleEnabled)
                     .opacity(supported ? 1 : 0.4)
 
-                    if showStatus {
+                    if view.showStatus {
                         DirectStatusRow(stage: view.stage, tone: view.tone, status: status, detail: detail, metric: metric)
-                    }
-                    if showSpeeds && !fileSpeed.isEmpty {
-                        GRow(L10n.transportSpeedFile(), value: fileSpeed)
-                    }
-                    if showSpeeds && !readLatency.isEmpty {
-                        GRow(L10n.transportSpeedRead(), value: readLatency)
                     }
                 }
 
                 if matchingDiag && diag.showDiagnostics {
                     GroupLabel(L10n.transportDiagSectionAuto())
-                    Text(explanation)
-                        .font(.subheadline)
-                        .foregroundStyle(DS.ink2)
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, 10)
+                    if !explanation.isEmpty {
+                        Text(explanation)
+                            .font(.subheadline)
+                            .foregroundStyle(DS.ink2)
+                            .padding(.horizontal, 16)
+                            .padding(.bottom, 10)
+                    }
                     if !diag.checks.isEmpty {
                         GroupCard(separatorLeading: 34) {
                             ForEach(Array(diag.checks.enumerated()), id: \.offset) { _, row in
-                                let dotColor: Color = switch row.mark {
-                                case .online: DS.green
-                                case .run: DS.ink
-                                default: DS.ink3
-                                }
                                 let detailText = row.detailText.rendered()
                                 HStack(alignment: .center, spacing: 10) {
-                                    Dot(dotColor, size: 8)
+                                    if row.mark == .run {
+                                        Mark(Mark.progress, color: DS.ink, size: 13, relativeTo: .body)
+                                    } else {
+                                        Dot(row.mark == .online ? DS.green : DS.ink3, size: 8)
+                                    }
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(row.labelText.rendered()).font(.body).foregroundStyle(DS.ink)
                                         if !detailText.isEmpty {
@@ -909,28 +901,27 @@ private struct DirectSettingsSheet: View {
 
                     VStack(spacing: 10) {
                         Btn(
-                            diag.retryLabel.rendered().or(L10n.transportRowRetryDirect()),
+                            diag.retryLabel.rendered(),
                             kind: .primary,
                             enabled: diag.canRetry,
+                            busy: diag.trying,
                             action: onRetry
                         )
                         Btn(
                             copied ? L10n.transportRowDiagCopied() : L10n.transportRowDiagCopySupport(),
                             kind: .secondary
                         ) {
-                            UIPasteboard.general.string = diag.reportLines.map { $0.rendered() }.filter { !$0.isEmpty }.joined(separator: "\n")
+                            UIPasteboard.general.string = diag.reportText.rendered()
                             copied = true
-                            Task {
-                                try? await Task.sleep(for: .seconds(1.8))
-                                copied = false
-                            }
                         }
                     }
                     .padding(.horizontal, 16)
                     .padding(.bottom, 12)
                 }
 
-                GroupNote(view.footerText.rendered().or(L10n.transportDiagPrivacyFooter()))
+                if !footer.isEmpty {
+                    GroupNote(footer)
+                }
             }
             .padding(.init(top: 26, leading: 16, bottom: 24, trailing: 16))
         }
@@ -940,6 +931,11 @@ private struct DirectSettingsSheet: View {
         .adaptiveModalPresentation(sizeClass: sizeClass)
         .task(id: machineID) {
             onOpenDiag()
+        }
+        .task(id: copied) {
+            guard copied else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            if !Task.isCancelled { copied = false }
         }
         .onDisappear {
             onCloseDiag()

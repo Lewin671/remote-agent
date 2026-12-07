@@ -2155,9 +2155,6 @@
     <string name="transport_diag_verdict_unselected" formatted="false">"两边地址能互通，但没有选定线路"</string>
     <string name="transport_direct" formatted="false">"直连"</string>
     <string name="transport_direct_slow" formatted="false">"直连较慢，暂时改用中继"</string>
-    <string name="transport_file_speed_both">"直连 %1$s · 中继 %2$s MiB/s"</string>
-    <string name="transport_file_speed_direct">"直连 %1$s MiB/s"</string>
-    <string name="transport_file_speed_relay">"中继 %1$s MiB/s"</string>
     <string name="transport_footer" formatted="false">"发消息、审批和终端输入同时经直连和中继发出，以先到的为准；后台时只用中继。"</string>
     <string name="transport_popover_a11y" formatted="false">"直连已生效，点按查看连接详情"</string>
     <string name="transport_popover_direct_body" formatted="false">"加载、文件与终端走直连；发消息、审批和终端输入同时经直连和中继发出，以先到的为准。"</string>
@@ -2171,8 +2168,6 @@
     <string name="transport_popover_stable" formatted="false">"连接稳定"</string>
     <string name="transport_popover_switched_relay" formatted="false">"已切回中继"</string>
     <string name="transport_pref_save_failed" formatted="false">"没能保存直连设置"</string>
-    <string name="transport_read_latency_both">"直连 %1$s · 中继 %2$s ms"</string>
-    <string name="transport_read_latency_direct">"直连 %1$s ms"</string>
     <string name="transport_read_latency_relay">"中继 %1$s ms"</string>
     <string name="transport_reason_at_cap" formatted="false">"同时直连的电脑已达上限"</string>
     <string name="transport_reason_at_cap_detail" formatted="false">"同时直连的电脑已达上限，进入这台电脑的会话时自动切换"</string>
@@ -2198,8 +2193,6 @@
     <string name="transport_row_using_direct" formatted="false">"正在使用"</string>
     <string name="transport_row_using_direct_ms">"正在使用 · %1$s ms"</string>
     <string name="transport_rtt_ms">"%1$s ms"</string>
-    <string name="transport_speed_file" formatted="false">"文件传输"</string>
-    <string name="transport_speed_read" formatted="false">"响应时间"</string>
     <string name="transport_status_connecting" formatted="false">"正在建立直连…"</string>
     <string name="transport_status_daemon_disabled" formatted="false">"电脑上已关闭直连"</string>
     <string name="transport_status_direct" formatted="false">"正在用直连"</string>

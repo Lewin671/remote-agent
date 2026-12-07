@@ -131,20 +131,6 @@ public interface DirectDiagnosticsViewModelOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.DiagGroupView getResultGroup();
 
   /**
-   * <code>repeated .remoteagent.core.v1.Text report_lines = 14 [json_name = "reportLines"];</code>
-   */
-  java.util.List<io.github.lewin671.remoteagent.core.proto.Text> 
-      getReportLinesList();
-  /**
-   * <code>repeated .remoteagent.core.v1.Text report_lines = 14 [json_name = "reportLines"];</code>
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getReportLines(int index);
-  /**
-   * <code>repeated .remoteagent.core.v1.Text report_lines = 14 [json_name = "reportLines"];</code>
-   */
-  int getReportLinesCount();
-
-  /**
    * <code>.remoteagent.core.v1.DirectRouteReport report = 15 [json_name = "report"];</code>
    * @return Whether the report field is set.
    */
@@ -182,4 +168,26 @@ public interface DirectDiagnosticsViewModelOrBuilder extends
    * @return The prefError.
    */
   io.github.lewin671.remoteagent.core.proto.Text getPrefError();
+
+  /**
+   * <code>.remoteagent.core.v1.Text report_text = 19 [json_name = "reportText"];</code>
+   * @return Whether the reportText field is set.
+   */
+  boolean hasReportText();
+  /**
+   * <code>.remoteagent.core.v1.Text report_text = 19 [json_name = "reportText"];</code>
+   * @return The reportText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getReportText();
+
+  /**
+   * <code>.remoteagent.core.v1.Text effective_footer_text = 20 [json_name = "effectiveFooterText"];</code>
+   * @return Whether the effectiveFooterText field is set.
+   */
+  boolean hasEffectiveFooterText();
+  /**
+   * <code>.remoteagent.core.v1.Text effective_footer_text = 20 [json_name = "effectiveFooterText"];</code>
+   * @return The effectiveFooterText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getEffectiveFooterText();
 }

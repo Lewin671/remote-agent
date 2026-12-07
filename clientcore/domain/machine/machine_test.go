@@ -164,8 +164,24 @@ func TestDirectConnectionAndClientsAndUpdates(t *testing.T) {
 		HasActiveRttMs: true,
 		ActiveRttMs:    14,
 	})
-	if cg.Stage != corev1.ConnectionGroupStage_CONNECTION_GROUP_STAGE_DIRECT || keyOf(cg.MetricText) != text.KeyTransportRttMs {
+	if cg.Stage != corev1.ConnectionGroupStage_CONNECTION_GROUP_STAGE_DIRECT || keyOf(cg.MetricText) != text.KeyTransportRttMs || !cg.ShowStatus {
 		t.Fatalf("unexpected direct connection view: %+v", cg)
+	}
+	offlineCg := BuildConnectionGroup(false, true, &corev1.DirectRouteReport{Enabled: true, Capable: true})
+	if offlineCg.Stage != corev1.ConnectionGroupStage_CONNECTION_GROUP_STAGE_OFFLINE || offlineCg.ShowStatus {
+		t.Fatalf("offline connection group must hide status row: %+v", offlineCg)
+	}
+	userDisabledCg := BuildConnectionGroup(true, false, &corev1.DirectRouteReport{Enabled: false, Capable: true})
+	if userDisabledCg.Stage != corev1.ConnectionGroupStage_CONNECTION_GROUP_STAGE_DISABLED || userDisabledCg.ShowStatus {
+		t.Fatalf("user-disabled connection group must hide status row: %+v", userDisabledCg)
+	}
+	daemonDisabledCg := BuildConnectionGroup(true, true, &corev1.DirectRouteReport{Enabled: true, Capable: true, DaemonDisabled: true})
+	if daemonDisabledCg.Stage != corev1.ConnectionGroupStage_CONNECTION_GROUP_STAGE_DISABLED || !daemonDisabledCg.ShowStatus {
+		t.Fatalf("daemon-disabled connection group must show status row: %+v", daemonDisabledCg)
+	}
+	unsupportedCg := BuildConnectionGroup(true, true, &corev1.DirectRouteReport{Capable: false})
+	if unsupportedCg.Stage != corev1.ConnectionGroupStage_CONNECTION_GROUP_STAGE_UNSUPPORTED || !unsupportedCg.ShowStatus {
+		t.Fatalf("unsupported connection group must show status row: %+v", unsupportedCg)
 	}
 
 	// Failed direct shows diagnostics entry ("为什么没连上") without orange warning tone

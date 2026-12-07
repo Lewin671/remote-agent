@@ -376,6 +376,8 @@ message ConnCheckDirectRowView {
 }
 
 message ConnectionGroupView {
+  reserved 9, 10;
+  reserved "file_speed_text", "read_latency_text";
   bool toggle_visible = 1;
   bool toggle_enabled = 2;
   bool toggle_checked = 3;
@@ -384,14 +386,13 @@ message ConnectionGroupView {
   Text status_text = 6;
   Text metric_text = 7;
   Text detail_text = 8;
-  Text file_speed_text = 9;
-  Text read_latency_text = 10;
   bool show_diagnostics_entry = 11;
   Text footer_text = 12;
   MachineStatusDot row_dot = 13;
   bool row_spinning = 14;
   Text row_value_text = 15;
   Text row_subtitle_text = 16;
+  bool show_status = 17;
 }
 
 message CliVersionView {
@@ -644,6 +645,8 @@ message DiagGroupView {
 }
 
 message DirectDiagnosticsViewModel {
+  reserved 14;
+  reserved "report_lines";
   string machine_id = 1;
   bool supported = 2;
   bool enabled = 3;
@@ -657,11 +660,12 @@ message DirectDiagnosticsViewModel {
   repeated PlainDiagCheckView checks = 11;
   repeated DiagGroupView groups = 12;
   DiagGroupView result_group = 13;
-  repeated Text report_lines = 14;
   DirectRouteReport report = 15;
   bool show_diagnostics = 16;
   Text retry_label = 17;
   Text pref_error = 18;
+  Text report_text = 19;
+  Text effective_footer_text = 20;
 }
 
 message ClientDetailScreenRequest {

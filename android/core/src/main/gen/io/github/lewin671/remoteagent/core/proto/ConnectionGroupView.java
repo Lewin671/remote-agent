@@ -323,102 +323,6 @@ public  final class ConnectionGroupView extends
     bitField0_ = (bitField0_ & ~0x00000004);
   }
 
-  public static final int FILE_SPEED_TEXT_FIELD_NUMBER = 9;
-  private io.github.lewin671.remoteagent.core.proto.Text fileSpeedText_;
-  /**
-   * <code>.remoteagent.core.v1.Text file_speed_text = 9 [json_name = "fileSpeedText"];</code>
-   */
-  @java.lang.Override
-  public boolean hasFileSpeedText() {
-    return ((bitField0_ & 0x00000008) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text file_speed_text = 9 [json_name = "fileSpeedText"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getFileSpeedText() {
-    return fileSpeedText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : fileSpeedText_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text file_speed_text = 9 [json_name = "fileSpeedText"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setFileSpeedText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    fileSpeedText_ = value;
-    bitField0_ |= 0x00000008;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text file_speed_text = 9 [json_name = "fileSpeedText"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeFileSpeedText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (fileSpeedText_ != null &&
-        fileSpeedText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      fileSpeedText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(fileSpeedText_).mergeFrom(value).buildPartial();
-    } else {
-      fileSpeedText_ = value;
-    }
-    bitField0_ |= 0x00000008;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text file_speed_text = 9 [json_name = "fileSpeedText"];</code>
-   */
-  private void clearFileSpeedText() {
-    fileSpeedText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000008);
-  }
-
-  public static final int READ_LATENCY_TEXT_FIELD_NUMBER = 10;
-  private io.github.lewin671.remoteagent.core.proto.Text readLatencyText_;
-  /**
-   * <code>.remoteagent.core.v1.Text read_latency_text = 10 [json_name = "readLatencyText"];</code>
-   */
-  @java.lang.Override
-  public boolean hasReadLatencyText() {
-    return ((bitField0_ & 0x00000010) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text read_latency_text = 10 [json_name = "readLatencyText"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getReadLatencyText() {
-    return readLatencyText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : readLatencyText_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text read_latency_text = 10 [json_name = "readLatencyText"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setReadLatencyText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    readLatencyText_ = value;
-    bitField0_ |= 0x00000010;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text read_latency_text = 10 [json_name = "readLatencyText"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeReadLatencyText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (readLatencyText_ != null &&
-        readLatencyText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      readLatencyText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(readLatencyText_).mergeFrom(value).buildPartial();
-    } else {
-      readLatencyText_ = value;
-    }
-    bitField0_ |= 0x00000010;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text read_latency_text = 10 [json_name = "readLatencyText"];</code>
-   */
-  private void clearReadLatencyText() {
-    readLatencyText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000010);
-  }
-
   public static final int SHOW_DIAGNOSTICS_ENTRY_FIELD_NUMBER = 11;
   private boolean showDiagnosticsEntry_;
   /**
@@ -452,7 +356,7 @@ public  final class ConnectionGroupView extends
    */
   @java.lang.Override
   public boolean hasFooterText() {
-    return ((bitField0_ & 0x00000020) != 0);
+    return ((bitField0_ & 0x00000008) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text footer_text = 12 [json_name = "footerText"];</code>
@@ -468,7 +372,7 @@ public  final class ConnectionGroupView extends
   private void setFooterText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     footerText_ = value;
-    bitField0_ |= 0x00000020;
+    bitField0_ |= 0x00000008;
   }
   /**
    * <code>.remoteagent.core.v1.Text footer_text = 12 [json_name = "footerText"];</code>
@@ -483,14 +387,14 @@ public  final class ConnectionGroupView extends
     } else {
       footerText_ = value;
     }
-    bitField0_ |= 0x00000020;
+    bitField0_ |= 0x00000008;
   }
   /**
    * <code>.remoteagent.core.v1.Text footer_text = 12 [json_name = "footerText"];</code>
    */
   private void clearFooterText() {
     footerText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000020);
+    bitField0_ = (bitField0_ & ~0x00000008);
   }
 
   public static final int ROW_DOT_FIELD_NUMBER = 13;
@@ -568,7 +472,7 @@ public  final class ConnectionGroupView extends
    */
   @java.lang.Override
   public boolean hasRowValueText() {
-    return ((bitField0_ & 0x00000040) != 0);
+    return ((bitField0_ & 0x00000010) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text row_value_text = 15 [json_name = "rowValueText"];</code>
@@ -584,7 +488,7 @@ public  final class ConnectionGroupView extends
   private void setRowValueText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     rowValueText_ = value;
-    bitField0_ |= 0x00000040;
+    bitField0_ |= 0x00000010;
   }
   /**
    * <code>.remoteagent.core.v1.Text row_value_text = 15 [json_name = "rowValueText"];</code>
@@ -599,14 +503,14 @@ public  final class ConnectionGroupView extends
     } else {
       rowValueText_ = value;
     }
-    bitField0_ |= 0x00000040;
+    bitField0_ |= 0x00000010;
   }
   /**
    * <code>.remoteagent.core.v1.Text row_value_text = 15 [json_name = "rowValueText"];</code>
    */
   private void clearRowValueText() {
     rowValueText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000040);
+    bitField0_ = (bitField0_ & ~0x00000010);
   }
 
   public static final int ROW_SUBTITLE_TEXT_FIELD_NUMBER = 16;
@@ -616,7 +520,7 @@ public  final class ConnectionGroupView extends
    */
   @java.lang.Override
   public boolean hasRowSubtitleText() {
-    return ((bitField0_ & 0x00000080) != 0);
+    return ((bitField0_ & 0x00000020) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text row_subtitle_text = 16 [json_name = "rowSubtitleText"];</code>
@@ -632,7 +536,7 @@ public  final class ConnectionGroupView extends
   private void setRowSubtitleText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     rowSubtitleText_ = value;
-    bitField0_ |= 0x00000080;
+    bitField0_ |= 0x00000020;
   }
   /**
    * <code>.remoteagent.core.v1.Text row_subtitle_text = 16 [json_name = "rowSubtitleText"];</code>
@@ -647,14 +551,40 @@ public  final class ConnectionGroupView extends
     } else {
       rowSubtitleText_ = value;
     }
-    bitField0_ |= 0x00000080;
+    bitField0_ |= 0x00000020;
   }
   /**
    * <code>.remoteagent.core.v1.Text row_subtitle_text = 16 [json_name = "rowSubtitleText"];</code>
    */
   private void clearRowSubtitleText() {
     rowSubtitleText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000080);
+    bitField0_ = (bitField0_ & ~0x00000020);
+  }
+
+  public static final int SHOW_STATUS_FIELD_NUMBER = 17;
+  private boolean showStatus_;
+  /**
+   * <code>bool show_status = 17 [json_name = "showStatus"];</code>
+   * @return The showStatus.
+   */
+  @java.lang.Override
+  public boolean getShowStatus() {
+    return showStatus_;
+  }
+  /**
+   * <code>bool show_status = 17 [json_name = "showStatus"];</code>
+   * @param value The showStatus to set.
+   */
+  private void setShowStatus(boolean value) {
+    
+    showStatus_ = value;
+  }
+  /**
+   * <code>bool show_status = 17 [json_name = "showStatus"];</code>
+   */
+  private void clearShowStatus() {
+
+    showStatus_ = false;
   }
 
   public static io.github.lewin671.remoteagent.core.proto.ConnectionGroupView parseFrom(
@@ -1072,100 +1002,6 @@ public  final class ConnectionGroupView extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text file_speed_text = 9 [json_name = "fileSpeedText"];</code>
-     */
-    @java.lang.Override
-    public boolean hasFileSpeedText() {
-      return instance.hasFileSpeedText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text file_speed_text = 9 [json_name = "fileSpeedText"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getFileSpeedText() {
-      return instance.getFileSpeedText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text file_speed_text = 9 [json_name = "fileSpeedText"];</code>
-     */
-    public Builder setFileSpeedText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setFileSpeedText(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text file_speed_text = 9 [json_name = "fileSpeedText"];</code>
-     */
-    public Builder setFileSpeedText(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setFileSpeedText(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text file_speed_text = 9 [json_name = "fileSpeedText"];</code>
-     */
-    public Builder mergeFileSpeedText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeFileSpeedText(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text file_speed_text = 9 [json_name = "fileSpeedText"];</code>
-     */
-    public Builder clearFileSpeedText() {  copyOnWrite();
-      instance.clearFileSpeedText();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text read_latency_text = 10 [json_name = "readLatencyText"];</code>
-     */
-    @java.lang.Override
-    public boolean hasReadLatencyText() {
-      return instance.hasReadLatencyText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text read_latency_text = 10 [json_name = "readLatencyText"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getReadLatencyText() {
-      return instance.getReadLatencyText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text read_latency_text = 10 [json_name = "readLatencyText"];</code>
-     */
-    public Builder setReadLatencyText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setReadLatencyText(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text read_latency_text = 10 [json_name = "readLatencyText"];</code>
-     */
-    public Builder setReadLatencyText(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setReadLatencyText(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text read_latency_text = 10 [json_name = "readLatencyText"];</code>
-     */
-    public Builder mergeReadLatencyText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeReadLatencyText(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text read_latency_text = 10 [json_name = "readLatencyText"];</code>
-     */
-    public Builder clearReadLatencyText() {  copyOnWrite();
-      instance.clearReadLatencyText();
-      return this;
-    }
-
-    /**
      * <code>bool show_diagnostics_entry = 11 [json_name = "showDiagnosticsEntry"];</code>
      * @return The showDiagnosticsEntry.
      */
@@ -1408,6 +1244,34 @@ public  final class ConnectionGroupView extends
       return this;
     }
 
+    /**
+     * <code>bool show_status = 17 [json_name = "showStatus"];</code>
+     * @return The showStatus.
+     */
+    @java.lang.Override
+    public boolean getShowStatus() {
+      return instance.getShowStatus();
+    }
+    /**
+     * <code>bool show_status = 17 [json_name = "showStatus"];</code>
+     * @param value The showStatus to set.
+     * @return This builder for chaining.
+     */
+    public Builder setShowStatus(boolean value) {
+      copyOnWrite();
+      instance.setShowStatus(value);
+      return this;
+    }
+    /**
+     * <code>bool show_status = 17 [json_name = "showStatus"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearShowStatus() {
+      copyOnWrite();
+      instance.clearShowStatus();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.ConnectionGroupView)
   }
   @java.lang.Override
@@ -1433,20 +1297,19 @@ public  final class ConnectionGroupView extends
             "statusText_",
             "metricText_",
             "detailText_",
-            "fileSpeedText_",
-            "readLatencyText_",
             "showDiagnosticsEntry_",
             "footerText_",
             "rowDot_",
             "rowSpinning_",
             "rowValueText_",
             "rowSubtitleText_",
+            "showStatus_",
           };
           java.lang.String info =
-              "\u0000\u0010\u0000\u0001\u0001\u0010\u0010\u0000\u0000\u0000\u0001\u0007\u0002\u0007" +
-              "\u0003\u0007\u0004\f\u0005\f\u0006\u1009\u0000\u0007\u1009\u0001\b\u1009\u0002\t" +
-              "\u1009\u0003\n\u1009\u0004\u000b\u0007\f\u1009\u0005\r\f\u000e\u0007\u000f\u1009" +
-              "\u0006\u0010\u1009\u0007";
+              "\u0000\u000f\u0000\u0001\u0001\u0011\u000f\u0000\u0000\u0000\u0001\u0007\u0002\u0007" +
+              "\u0003\u0007\u0004\f\u0005\f\u0006\u1009\u0000\u0007\u1009\u0001\b\u1009\u0002\u000b" +
+              "\u0007\f\u1009\u0003\r\f\u000e\u0007\u000f\u1009\u0004\u0010\u1009\u0005\u0011\u0007" +
+              "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

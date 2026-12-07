@@ -350,26 +350,31 @@ func BuildDirectDiagnosticsView(
 		}
 	}
 
-	reportLines := buildDiagReportLines(verdictText, rounds, connected, nowMs, platformAgent)
+	reportText := text.JoinLiteral("\n", buildDiagReportLines(verdictText, rounds, connected, nowMs, platformAgent)...)
+	effectiveFooter := text.Msg(text.KeyTransportFooter)
+	if showDiag {
+		effectiveFooter = text.Msg(text.KeyTransportDiagPrivacyFooter)
+	}
 
 	vm := &corev1.DirectDiagnosticsViewModel{
-		MachineId:       machineID,
-		Supported:       supported,
-		Enabled:         enabled,
-		Connected:       connected,
-		PeerOutdated:    peerOutdated,
-		Trying:          trying,
-		CanRetry:        supported && enabled && !daemonDisabled && !connected && !peerOutdated && !trying && !cooldown,
-		TitleText:       titleText,
-		BodyText:        bodyText,
-		VerdictText:     verdictText,
-		Checks:          []*corev1.PlainDiagCheckView{peerCheck, pathCheck, retryCheck},
-		Groups:          groups,
-		ResultGroup:     resGroup,
-		ReportLines:     reportLines,
-		Report:          report,
-		ShowDiagnostics: showDiag,
-		RetryLabel:      retryLabel,
+		MachineId:           machineID,
+		Supported:           supported,
+		Enabled:             enabled,
+		Connected:           connected,
+		PeerOutdated:        peerOutdated,
+		Trying:              trying,
+		CanRetry:            supported && enabled && !daemonDisabled && !connected && !peerOutdated && !trying && !cooldown,
+		TitleText:           titleText,
+		BodyText:            bodyText,
+		VerdictText:         verdictText,
+		Checks:              []*corev1.PlainDiagCheckView{peerCheck, pathCheck, retryCheck},
+		Groups:              groups,
+		ResultGroup:         resGroup,
+		Report:              report,
+		ShowDiagnostics:     showDiag,
+		RetryLabel:          retryLabel,
+		ReportText:          reportText,
+		EffectiveFooterText: effectiveFooter,
 	}
 	if me != nil {
 		vm.PrefError = me.DirectPrefErr
@@ -403,7 +408,7 @@ func buildDiagReportLines(verdictText *corev1.Text, rounds []*transport.RoundDat
 			text.ArgText("age", diagAgeText(ageMs)),
 		)
 		headRight := diagRoundSummaryText(r, live, nowMs)
-		lines = append(lines, &corev1.Text{Literal: ""}, text.JoinLiteral(" · ", headLeft, headRight))
+		lines = append(lines, text.JoinLiteral(" · ", headLeft, headRight))
 		for _, row := range diagSignalRows(r) {
 			lines = append(lines, text.JoinLiteral("", text.Plain("  "), row.LabelText, text.Plain(": "), row.ValueText))
 		}

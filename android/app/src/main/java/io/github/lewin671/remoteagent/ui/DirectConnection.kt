@@ -70,10 +70,7 @@ internal fun DirectConnectionSheet(
     val statusText = uiText(view.statusText)
     val detailText = uiText(view.detailText)
     val metricText = uiText(view.metricText)
-    val footerText = uiText(view.footerText)
-    val hideStatus = view.stage == ConnectionGroupStage.CONNECTION_GROUP_STAGE_OFFLINE ||
-        (view.stage == ConnectionGroupStage.CONNECTION_GROUP_STAGE_DISABLED && detailText.isEmpty())
-    val showStatus = !hideStatus && (statusText.isNotEmpty() || detailText.isNotEmpty() || metricText.isNotEmpty())
+    val showStatus = view.showStatus
 
     val enter = if (Motion.reduced) fadeIn(tween(150)) else expandVertically(tween(200)) + fadeIn(tween(200))
     val exit = if (Motion.reduced) fadeOut(tween(150)) else shrinkVertically(tween(200)) + fadeOut(tween(200))
@@ -87,8 +84,13 @@ internal fun DirectConnectionSheet(
     val checks = if (matchingDiag) diagVm.checksList else emptyList()
     val canRetry = matchingDiag && diagVm.canRetry
     val retrying = matchingDiag && diagVm.trying
-    val retryLabel = (if (matchingDiag) uiText(diagVm.retryLabel) else "").ifEmpty { copy(UiMessages.transportRowRetryDirect()) }
-    val reportPayload = if (matchingDiag) diagVm.reportLinesList.map { uiText(it) }.filter { it.isNotEmpty() }.joinToString("\n") else ""
+    val retryLabel = if (matchingDiag) uiText(diagVm.retryLabel) else ""
+    val reportPayload = if (matchingDiag) uiText(diagVm.reportText) else ""
+    val footerText = if (matchingDiag && diagVm.hasEffectiveFooterText()) {
+        uiText(diagVm.effectiveFooterText)
+    } else {
+        uiText(view.footerText)
+    }
 
     DisposableEffect(machineId) {
         onOpenDiag()
@@ -203,8 +205,8 @@ internal fun DirectConnectionSheet(
                     }
                 }
             }
-            Hint(copy(UiMessages.transportDiagPrivacyFooter()))
-        } else {
+        }
+        if (footerText.isNotEmpty()) {
             Hint(footerText)
         }
     }

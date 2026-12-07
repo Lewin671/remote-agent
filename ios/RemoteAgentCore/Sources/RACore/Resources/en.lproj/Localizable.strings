@@ -1846,9 +1846,6 @@
 "transport_diag_verdict_unselected" = "The two sides reached each other, but no path was chosen";
 "transport_direct" = "Direct connection";
 "transport_direct_slow" = "Direct is slow; using relay for now";
-"transport_file_speed_both" = "Direct %1$@ · Relay %2$@ MiB/s";
-"transport_file_speed_direct" = "Direct %1$@ MiB/s";
-"transport_file_speed_relay" = "Relay %1$@ MiB/s";
 "transport_footer" = "Messages, approvals, and terminal input are sent over both direct and relay, taking whichever arrives first; only relay is used in the background.";
 "transport_popover_a11y" = "Direct connection active, tap for details";
 "transport_popover_direct_body" = "Loading, files, and terminal use direct; messages, approvals, and terminal input are sent over both direct and relay, whichever arrives first.";
@@ -1862,8 +1859,6 @@
 "transport_popover_stable" = "Connection stable";
 "transport_popover_switched_relay" = "Switched to relay";
 "transport_pref_save_failed" = "Could not save direct setting";
-"transport_read_latency_both" = "Direct %1$@ · Relay %2$@ ms";
-"transport_read_latency_direct" = "Direct %1$@ ms";
 "transport_read_latency_relay" = "Relay %1$@ ms";
 "transport_reason_at_cap" = "Direct connection limit reached";
 "transport_reason_at_cap_detail" = "Direct connection limit reached; switches automatically when you open a session on this computer";
@@ -1889,8 +1884,6 @@
 "transport_row_using_direct" = "Direct";
 "transport_row_using_direct_ms" = "Direct · %1$@ ms";
 "transport_rtt_ms" = "%1$@ ms";
-"transport_speed_file" = "File transfer";
-"transport_speed_read" = "Response time";
 "transport_status_connecting" = "Setting up direct…";
 "transport_status_daemon_disabled" = "Direct connection is off on this computer";
 "transport_status_direct" = "Using direct";

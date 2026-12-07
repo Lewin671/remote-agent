@@ -2033,24 +2033,6 @@ public struct PBConnectionGroupView: @unchecked Sendable {
   /// Clears the value of `detailText`. Subsequent reads from it will return its default value.
   public mutating func clearDetailText() {_uniqueStorage()._detailText = nil}
 
-  public var fileSpeedText: PBCoreText {
-    get {return _storage._fileSpeedText ?? PBCoreText()}
-    set {_uniqueStorage()._fileSpeedText = newValue}
-  }
-  /// Returns true if `fileSpeedText` has been explicitly set.
-  public var hasFileSpeedText: Bool {return _storage._fileSpeedText != nil}
-  /// Clears the value of `fileSpeedText`. Subsequent reads from it will return its default value.
-  public mutating func clearFileSpeedText() {_uniqueStorage()._fileSpeedText = nil}
-
-  public var readLatencyText: PBCoreText {
-    get {return _storage._readLatencyText ?? PBCoreText()}
-    set {_uniqueStorage()._readLatencyText = newValue}
-  }
-  /// Returns true if `readLatencyText` has been explicitly set.
-  public var hasReadLatencyText: Bool {return _storage._readLatencyText != nil}
-  /// Clears the value of `readLatencyText`. Subsequent reads from it will return its default value.
-  public mutating func clearReadLatencyText() {_uniqueStorage()._readLatencyText = nil}
-
   public var showDiagnosticsEntry: Bool {
     get {return _storage._showDiagnosticsEntry}
     set {_uniqueStorage()._showDiagnosticsEntry = newValue}
@@ -2092,6 +2074,11 @@ public struct PBConnectionGroupView: @unchecked Sendable {
   public var hasRowSubtitleText: Bool {return _storage._rowSubtitleText != nil}
   /// Clears the value of `rowSubtitleText`. Subsequent reads from it will return its default value.
   public mutating func clearRowSubtitleText() {_uniqueStorage()._rowSubtitleText = nil}
+
+  public var showStatus: Bool {
+    get {return _storage._showStatus}
+    set {_uniqueStorage()._showStatus = newValue}
+  }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -3525,11 +3512,6 @@ public struct PBDirectDiagnosticsViewModel: @unchecked Sendable {
   /// Clears the value of `resultGroup`. Subsequent reads from it will return its default value.
   public mutating func clearResultGroup() {_uniqueStorage()._resultGroup = nil}
 
-  public var reportLines: [PBCoreText] {
-    get {return _storage._reportLines}
-    set {_uniqueStorage()._reportLines = newValue}
-  }
-
   public var report: PBDirectRouteReport {
     get {return _storage._report ?? PBDirectRouteReport()}
     set {_uniqueStorage()._report = newValue}
@@ -3561,6 +3543,24 @@ public struct PBDirectDiagnosticsViewModel: @unchecked Sendable {
   public var hasPrefError: Bool {return _storage._prefError != nil}
   /// Clears the value of `prefError`. Subsequent reads from it will return its default value.
   public mutating func clearPrefError() {_uniqueStorage()._prefError = nil}
+
+  public var reportText: PBCoreText {
+    get {return _storage._reportText ?? PBCoreText()}
+    set {_uniqueStorage()._reportText = newValue}
+  }
+  /// Returns true if `reportText` has been explicitly set.
+  public var hasReportText: Bool {return _storage._reportText != nil}
+  /// Clears the value of `reportText`. Subsequent reads from it will return its default value.
+  public mutating func clearReportText() {_uniqueStorage()._reportText = nil}
+
+  public var effectiveFooterText: PBCoreText {
+    get {return _storage._effectiveFooterText ?? PBCoreText()}
+    set {_uniqueStorage()._effectiveFooterText = newValue}
+  }
+  /// Returns true if `effectiveFooterText` has been explicitly set.
+  public var hasEffectiveFooterText: Bool {return _storage._effectiveFooterText != nil}
+  /// Clears the value of `effectiveFooterText`. Subsequent reads from it will return its default value.
+  public mutating func clearEffectiveFooterText() {_uniqueStorage()._effectiveFooterText = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -6329,7 +6329,7 @@ extension PBConnCheckDirectRowView: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
 extension PBConnectionGroupView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ConnectionGroupView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}toggle_visible\0\u{3}toggle_enabled\0\u{3}toggle_checked\0\u{1}stage\0\u{1}tone\0\u{3}status_text\0\u{3}metric_text\0\u{3}detail_text\0\u{3}file_speed_text\0\u{3}read_latency_text\0\u{3}show_diagnostics_entry\0\u{3}footer_text\0\u{3}row_dot\0\u{3}row_spinning\0\u{3}row_value_text\0\u{3}row_subtitle_text\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}toggle_visible\0\u{3}toggle_enabled\0\u{3}toggle_checked\0\u{1}stage\0\u{1}tone\0\u{3}status_text\0\u{3}metric_text\0\u{3}detail_text\0\u{4}\u{3}show_diagnostics_entry\0\u{3}footer_text\0\u{3}row_dot\0\u{3}row_spinning\0\u{3}row_value_text\0\u{3}row_subtitle_text\0\u{3}show_status\0\u{b}file_speed_text\0\u{b}read_latency_text\0\u{c}\u{9}\u{1}\u{c}\u{a}\u{1}")
 
   fileprivate class _StorageClass {
     var _toggleVisible: Bool = false
@@ -6340,14 +6340,13 @@ extension PBConnectionGroupView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     var _statusText: PBCoreText? = nil
     var _metricText: PBCoreText? = nil
     var _detailText: PBCoreText? = nil
-    var _fileSpeedText: PBCoreText? = nil
-    var _readLatencyText: PBCoreText? = nil
     var _showDiagnosticsEntry: Bool = false
     var _footerText: PBCoreText? = nil
     var _rowDot: PBMachineStatusDot = .unspecified
     var _rowSpinning: Bool = false
     var _rowValueText: PBCoreText? = nil
     var _rowSubtitleText: PBCoreText? = nil
+    var _showStatus: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -6366,14 +6365,13 @@ extension PBConnectionGroupView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       _statusText = source._statusText
       _metricText = source._metricText
       _detailText = source._detailText
-      _fileSpeedText = source._fileSpeedText
-      _readLatencyText = source._readLatencyText
       _showDiagnosticsEntry = source._showDiagnosticsEntry
       _footerText = source._footerText
       _rowDot = source._rowDot
       _rowSpinning = source._rowSpinning
       _rowValueText = source._rowValueText
       _rowSubtitleText = source._rowSubtitleText
+      _showStatus = source._showStatus
     }
   }
 
@@ -6400,14 +6398,13 @@ extension PBConnectionGroupView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         case 6: try { try decoder.decodeSingularMessageField(value: &_storage._statusText) }()
         case 7: try { try decoder.decodeSingularMessageField(value: &_storage._metricText) }()
         case 8: try { try decoder.decodeSingularMessageField(value: &_storage._detailText) }()
-        case 9: try { try decoder.decodeSingularMessageField(value: &_storage._fileSpeedText) }()
-        case 10: try { try decoder.decodeSingularMessageField(value: &_storage._readLatencyText) }()
         case 11: try { try decoder.decodeSingularBoolField(value: &_storage._showDiagnosticsEntry) }()
         case 12: try { try decoder.decodeSingularMessageField(value: &_storage._footerText) }()
         case 13: try { try decoder.decodeSingularEnumField(value: &_storage._rowDot) }()
         case 14: try { try decoder.decodeSingularBoolField(value: &_storage._rowSpinning) }()
         case 15: try { try decoder.decodeSingularMessageField(value: &_storage._rowValueText) }()
         case 16: try { try decoder.decodeSingularMessageField(value: &_storage._rowSubtitleText) }()
+        case 17: try { try decoder.decodeSingularBoolField(value: &_storage._showStatus) }()
         default: break
         }
       }
@@ -6444,12 +6441,6 @@ extension PBConnectionGroupView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       try { if let v = _storage._detailText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
       } }()
-      try { if let v = _storage._fileSpeedText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
-      } }()
-      try { if let v = _storage._readLatencyText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
-      } }()
       if _storage._showDiagnosticsEntry != false {
         try visitor.visitSingularBoolField(value: _storage._showDiagnosticsEntry, fieldNumber: 11)
       }
@@ -6468,6 +6459,9 @@ extension PBConnectionGroupView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       try { if let v = _storage._rowSubtitleText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 16)
       } }()
+      if _storage._showStatus != false {
+        try visitor.visitSingularBoolField(value: _storage._showStatus, fieldNumber: 17)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -6485,14 +6479,13 @@ extension PBConnectionGroupView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         if _storage._statusText != rhs_storage._statusText {return false}
         if _storage._metricText != rhs_storage._metricText {return false}
         if _storage._detailText != rhs_storage._detailText {return false}
-        if _storage._fileSpeedText != rhs_storage._fileSpeedText {return false}
-        if _storage._readLatencyText != rhs_storage._readLatencyText {return false}
         if _storage._showDiagnosticsEntry != rhs_storage._showDiagnosticsEntry {return false}
         if _storage._footerText != rhs_storage._footerText {return false}
         if _storage._rowDot != rhs_storage._rowDot {return false}
         if _storage._rowSpinning != rhs_storage._rowSpinning {return false}
         if _storage._rowValueText != rhs_storage._rowValueText {return false}
         if _storage._rowSubtitleText != rhs_storage._rowSubtitleText {return false}
+        if _storage._showStatus != rhs_storage._showStatus {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -8588,7 +8581,7 @@ extension PBDiagGroupView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
 
 extension PBDirectDiagnosticsViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".DirectDiagnosticsViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}supported\0\u{1}enabled\0\u{1}connected\0\u{3}peer_outdated\0\u{1}trying\0\u{3}can_retry\0\u{3}title_text\0\u{3}body_text\0\u{3}verdict_text\0\u{1}checks\0\u{1}groups\0\u{3}result_group\0\u{3}report_lines\0\u{1}report\0\u{3}show_diagnostics\0\u{3}retry_label\0\u{3}pref_error\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}supported\0\u{1}enabled\0\u{1}connected\0\u{3}peer_outdated\0\u{1}trying\0\u{3}can_retry\0\u{3}title_text\0\u{3}body_text\0\u{3}verdict_text\0\u{1}checks\0\u{1}groups\0\u{3}result_group\0\u{2}\u{2}report\0\u{3}show_diagnostics\0\u{3}retry_label\0\u{3}pref_error\0\u{3}report_text\0\u{3}effective_footer_text\0\u{b}report_lines\0\u{c}\u{e}\u{1}")
 
   fileprivate class _StorageClass {
     var _machineID: String = String()
@@ -8604,11 +8597,12 @@ extension PBDirectDiagnosticsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Me
     var _checks: [PBPlainDiagCheckView] = []
     var _groups: [PBDiagGroupView] = []
     var _resultGroup: PBDiagGroupView? = nil
-    var _reportLines: [PBCoreText] = []
     var _report: PBDirectRouteReport? = nil
     var _showDiagnostics: Bool = false
     var _retryLabel: PBCoreText? = nil
     var _prefError: PBCoreText? = nil
+    var _reportText: PBCoreText? = nil
+    var _effectiveFooterText: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -8632,11 +8626,12 @@ extension PBDirectDiagnosticsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Me
       _checks = source._checks
       _groups = source._groups
       _resultGroup = source._resultGroup
-      _reportLines = source._reportLines
       _report = source._report
       _showDiagnostics = source._showDiagnostics
       _retryLabel = source._retryLabel
       _prefError = source._prefError
+      _reportText = source._reportText
+      _effectiveFooterText = source._effectiveFooterText
     }
   }
 
@@ -8668,11 +8663,12 @@ extension PBDirectDiagnosticsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Me
         case 11: try { try decoder.decodeRepeatedMessageField(value: &_storage._checks) }()
         case 12: try { try decoder.decodeRepeatedMessageField(value: &_storage._groups) }()
         case 13: try { try decoder.decodeSingularMessageField(value: &_storage._resultGroup) }()
-        case 14: try { try decoder.decodeRepeatedMessageField(value: &_storage._reportLines) }()
         case 15: try { try decoder.decodeSingularMessageField(value: &_storage._report) }()
         case 16: try { try decoder.decodeSingularBoolField(value: &_storage._showDiagnostics) }()
         case 17: try { try decoder.decodeSingularMessageField(value: &_storage._retryLabel) }()
         case 18: try { try decoder.decodeSingularMessageField(value: &_storage._prefError) }()
+        case 19: try { try decoder.decodeSingularMessageField(value: &_storage._reportText) }()
+        case 20: try { try decoder.decodeSingularMessageField(value: &_storage._effectiveFooterText) }()
         default: break
         }
       }
@@ -8724,9 +8720,6 @@ extension PBDirectDiagnosticsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Me
       try { if let v = _storage._resultGroup {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
       } }()
-      if !_storage._reportLines.isEmpty {
-        try visitor.visitRepeatedMessageField(value: _storage._reportLines, fieldNumber: 14)
-      }
       try { if let v = _storage._report {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
       } }()
@@ -8738,6 +8731,12 @@ extension PBDirectDiagnosticsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Me
       } }()
       try { if let v = _storage._prefError {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 18)
+      } }()
+      try { if let v = _storage._reportText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 19)
+      } }()
+      try { if let v = _storage._effectiveFooterText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 20)
       } }()
     }
     try unknownFields.traverse(visitor: &visitor)
@@ -8761,11 +8760,12 @@ extension PBDirectDiagnosticsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Me
         if _storage._checks != rhs_storage._checks {return false}
         if _storage._groups != rhs_storage._groups {return false}
         if _storage._resultGroup != rhs_storage._resultGroup {return false}
-        if _storage._reportLines != rhs_storage._reportLines {return false}
         if _storage._report != rhs_storage._report {return false}
         if _storage._showDiagnostics != rhs_storage._showDiagnostics {return false}
         if _storage._retryLabel != rhs_storage._retryLabel {return false}
         if _storage._prefError != rhs_storage._prefError {return false}
+        if _storage._reportText != rhs_storage._reportText {return false}
+        if _storage._effectiveFooterText != rhs_storage._effectiveFooterText {return false}
         return true
       }
       if !storagesAreEqual {return false}

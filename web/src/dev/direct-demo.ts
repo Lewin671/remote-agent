@@ -89,36 +89,9 @@ function tk(key: string, params?: Record<string, string | number | Text>): Text 
   return create(TextSchema, { key, args });
 }
 
-function buildSpeedMetrics(preset: DemoPreset, speeds: string, rttMs?: number): { file?: Text; read?: Text; metric?: Text } {
-  const metric = rttMs !== undefined ? tk("transport.rtt_ms", { ms: rttMs }) : undefined;
-  if (speeds === "none") return { metric };
-  if (preset === "direct") {
-    return {
-      metric,
-      file: speeds === "relay" ? tk("transport.file_speed_relay", { relay: "9.8" }) : speeds === "direct" ? tk("transport.file_speed_direct", { direct: "24" }) : tk("transport.file_speed_both", { direct: "24", relay: "9.8" }),
-      read: speeds === "relay" ? tk("transport.read_latency_relay", { relay: rttMs ?? 185 }) : speeds === "direct" ? tk("transport.read_latency_direct", { direct: rttMs ?? 12 }) : tk("transport.read_latency_both", { direct: String(rttMs ?? 12), relay: "185" }),
-    };
-  }
-  if (preset === "relay" || preset === "relay-faster") {
-    return {
-      metric,
-      file: tk("transport.file_speed_both", { direct: "1.2", relay: "8.4" }),
-      read: tk("transport.read_latency_both", { direct: "180", relay: String(rttMs ?? 42) }),
-    };
-  }
-  if (preset === "file" || preset === "read" || preset === "file-fallback") {
-    return {
-      metric,
-      file: tk("transport.file_speed_both", { direct: preset === "file" ? "21" : "1.8", relay: "8.4" }),
-      read: tk("transport.read_latency_both", { direct: preset === "file" ? "180" : String(rttMs ?? 14), relay: "42" }),
-    };
-  }
-  return { metric };
-}
-
 function buildConnectionGroup(spec: DemoDirectSpec): ConnectionGroupView {
-  const { preset, speeds = "", rttMs, offline } = spec;
-  const m = buildSpeedMetrics(preset, speeds, rttMs);
+  const { preset, rttMs, offline } = spec;
+  const metric = rttMs !== undefined ? tk("transport.rtt_ms", { ms: rttMs }) : undefined;
   const footer = tk("transport.footer");
   if (offline) {
     return create(ConnectionGroupViewSchema, {
@@ -130,6 +103,7 @@ function buildConnectionGroup(spec: DemoDirectSpec): ConnectionGroupView {
       rowDot: MachineStatusDot.GRAY_STATIC,
       rowValueText: tk("common.ios_offline"),
       footerText: footer,
+      showStatus: false,
     });
   }
   switch (preset) {
@@ -146,6 +120,7 @@ function buildConnectionGroup(spec: DemoDirectSpec): ConnectionGroupView {
         rowDot: MachineStatusDot.ORANGE_STATIC,
         rowValueText: tk("transport.row_unavailable"),
         rowSubtitleText: tk("transport.status_unsupported"),
+        showStatus: true,
       });
     case "off":
       return create(ConnectionGroupViewSchema, {
@@ -158,6 +133,7 @@ function buildConnectionGroup(spec: DemoDirectSpec): ConnectionGroupView {
         footerText: footer,
         rowDot: MachineStatusDot.GRAY_STATIC,
         rowValueText: tk("transport.row_off"),
+        showStatus: false,
       });
     case "trying":
       return create(ConnectionGroupViewSchema, {
@@ -171,6 +147,7 @@ function buildConnectionGroup(spec: DemoDirectSpec): ConnectionGroupView {
         rowDot: MachineStatusDot.ORANGE_STATIC,
         rowSpinning: true,
         rowValueText: tk("transport.status_connecting"),
+        showStatus: true,
       });
     case "none":
       return create(ConnectionGroupViewSchema, {
@@ -185,6 +162,7 @@ function buildConnectionGroup(spec: DemoDirectSpec): ConnectionGroupView {
         rowDot: MachineStatusDot.ORANGE_STATIC,
         rowValueText: tk("transport.row_relay"),
         rowSubtitleText: tk("transport.reason_starting"),
+        showStatus: true,
       });
     case "direct":
       return create(ConnectionGroupViewSchema, {
@@ -194,12 +172,11 @@ function buildConnectionGroup(spec: DemoDirectSpec): ConnectionGroupView {
         stage: ConnectionGroupStage.DIRECT,
         tone: ConnectionGroupTone.LIVE,
         statusText: tk("transport.status_direct"),
-        metricText: m.metric,
-        fileSpeedText: m.file,
-        readLatencyText: m.read,
+        metricText: metric,
         footerText: footer,
         rowDot: MachineStatusDot.GREEN_LIVE,
         rowValueText: rttMs !== undefined ? tk("transport.row_using_direct_ms", { ms: rttMs }) : tk("transport.row_using_direct"),
+        showStatus: true,
       });
     case "file":
       return create(ConnectionGroupViewSchema, {
@@ -210,13 +187,12 @@ function buildConnectionGroup(spec: DemoDirectSpec): ConnectionGroupView {
         tone: ConnectionGroupTone.LIVE,
         statusText: tk("transport.status_direct"),
         detailText: tk("transport.use_file"),
-        metricText: m.metric,
-        fileSpeedText: m.file,
-        readLatencyText: m.read,
+        metricText: metric,
         footerText: footer,
         rowDot: MachineStatusDot.GREEN_LIVE,
         rowValueText: rttMs !== undefined ? tk("transport.row_using_direct_ms", { ms: rttMs }) : tk("transport.row_using_direct"),
         rowSubtitleText: tk("transport.use_file"),
+        showStatus: true,
       });
     case "read":
     case "file-fallback":
@@ -228,13 +204,12 @@ function buildConnectionGroup(spec: DemoDirectSpec): ConnectionGroupView {
         tone: ConnectionGroupTone.LIVE,
         statusText: tk("transport.status_direct"),
         detailText: tk("transport.use_read"),
-        metricText: m.metric,
-        fileSpeedText: m.file,
-        readLatencyText: m.read,
+        metricText: metric,
         footerText: footer,
         rowDot: MachineStatusDot.GREEN_LIVE,
         rowValueText: rttMs !== undefined ? tk("transport.row_using_direct_ms", { ms: rttMs }) : tk("transport.row_using_direct"),
         rowSubtitleText: tk("transport.use_read"),
+        showStatus: true,
       });
     case "measuring":
       return create(ConnectionGroupViewSchema, {
@@ -248,6 +223,7 @@ function buildConnectionGroup(spec: DemoDirectSpec): ConnectionGroupView {
         rowDot: MachineStatusDot.ORANGE_STATIC,
         rowSpinning: true,
         rowValueText: tk("transport.status_connecting"),
+        showStatus: true,
       });
     case "relay":
     case "relay-faster":
@@ -259,13 +235,12 @@ function buildConnectionGroup(spec: DemoDirectSpec): ConnectionGroupView {
         tone: ConnectionGroupTone.WARN,
         statusText: tk("transport.status_relay"),
         detailText: tk("transport.direct_slow"),
-        metricText: m.metric,
-        fileSpeedText: m.file,
-        readLatencyText: m.read,
+        metricText: metric,
         footerText: footer,
         rowDot: MachineStatusDot.GRAY_STATIC,
         rowValueText: rttMs !== undefined ? tk("transport.row_relay_ms", { ms: rttMs }) : tk("transport.row_relay"),
         rowSubtitleText: tk("transport.direct_slow"),
+        showStatus: true,
       });
     default: {
       const reasonKey =
@@ -291,6 +266,7 @@ function buildConnectionGroup(spec: DemoDirectSpec): ConnectionGroupView {
         rowDot: MachineStatusDot.ORANGE_STATIC,
         rowValueText: rttMs !== undefined ? tk("transport.row_relay_ms", { ms: rttMs }) : tk("transport.row_relay"),
         rowSubtitleText: tk(reasonKey),
+        showStatus: true,
       });
     }
   }
@@ -478,11 +454,15 @@ function buildDiagnostics(machineId: string, spec: DemoDirectSpec, online: boole
     bodyText,
     verdictText: tk(vKey),
     checks,
-    reportLines: [
-      tk("transport.diag_report_title"),
-      tk("transport.diag_report_verdict", { verdict: tk(vKey) }),
-      ...(dropSummary ? [dropSummary] : [tk("transport.diag_report_round", { n: 1, age: tk("machine_status.seconds_ago", { count: 4 }) })]),
-    ],
+    reportText: create(TextSchema, {
+      join: [
+        tk("transport.diag_report_title"),
+        tk("transport.diag_report_verdict", { verdict: tk(vKey) }),
+        ...(dropSummary ? [dropSummary] : [tk("transport.diag_report_round", { n: 1, age: tk("machine_status.seconds_ago", { count: 4 }) })]),
+      ],
+      separatorLiteral: "\n",
+    }),
+    effectiveFooterText: showDiagnostics ? tk("transport.diag_privacy_footer") : tk("transport.footer"),
   });
 }
 

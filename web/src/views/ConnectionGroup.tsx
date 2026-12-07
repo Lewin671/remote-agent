@@ -4,7 +4,6 @@ import { Swap, useGrow } from "../motion";
 import { useCoreHost, useDirectDiagnosticsView } from "../core/host";
 import { renderText as renderCoreMsg } from "../core/text";
 import {
-  ConnectionGroupStage,
   DiagCheckMark,
   type ConnectionGroupView,
 } from "../gen/remoteagent/core/v1/settings_view_pb";
@@ -95,14 +94,11 @@ export function DirectSettingsSheet({
   const statusText = renderCoreMsg(cg.statusText);
   const detailText = renderCoreMsg(cg.detailText);
   const metricText = renderCoreMsg(cg.metricText);
-  const footer = renderCoreMsg(cg.footerText) || t("transport.footer");
-  const showStatus =
-    cg.stage !== ConnectionGroupStage.OFFLINE &&
-    (cg.stage !== ConnectionGroupStage.DISABLED || !!detailText);
+  const footer = renderCoreMsg(diagVm.effectiveFooterText) || renderCoreMsg(cg.footerText);
   const enter = armed.current;
   const diagBody = renderCoreMsg(diagVm.bodyText);
   const showDiag = diagVm.showDiagnostics && diagVm.checks.length > 0;
-  const retryLabel = renderCoreMsg(diagVm.retryLabel) || t("transport.row_retry_direct");
+  const retryLabel = renderCoreMsg(diagVm.retryLabel);
 
   const copyDiag = () => {
     if (typeof navigator === "undefined" || !navigator.clipboard) {
@@ -110,7 +106,7 @@ export function DirectSettingsSheet({
       setLiveMsg(t("transport.diag_copy_permission"));
       return;
     }
-    const report = diagVm.reportLines.map((line) => renderCoreMsg(line)).filter(Boolean).join("\n");
+    const report = renderCoreMsg(diagVm.reportText);
     navigator.clipboard.writeText(report).then(
       () => {
         setCopied("ok");
@@ -136,7 +132,7 @@ export function DirectSettingsSheet({
             label={t("transport.row_allow_direct")}
           />
         </div>
-        {showStatus && (
+        {cg.showStatus && (
           <GroupRow className="row dx" enter={enter}>
             <span className="dx-mark">
               <StateMark kind={stageToMark(cg.stage)} />
@@ -149,7 +145,7 @@ export function DirectSettingsSheet({
           </GroupRow>
         )}
       </div>
-      {showDiag ? (
+      {showDiag && (
         <>
           <div className="fl">{t("transport.diag_section_auto")}</div>
           {diagBody && <p className="diag-body" aria-live="polite">{diagBody}</p>}
@@ -193,12 +189,10 @@ export function DirectSettingsSheet({
               </span>
             </button>
           </div>
-          <p className="gf">{t("transport.diag_privacy_footer")}</p>
           <span className="sr-only" aria-live="polite">{liveMsg}</span>
         </>
-      ) : (
-        <p className="gf">{footer}</p>
       )}
+      {footer && <p className="gf">{footer}</p>}
     </Sheet>
   );
 }

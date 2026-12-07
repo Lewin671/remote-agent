@@ -2890,14 +2890,13 @@ type ConnectionGroupView struct {
 	StatusText           *Text                  `protobuf:"bytes,6,opt,name=status_text,json=statusText,proto3" json:"status_text,omitempty"`
 	MetricText           *Text                  `protobuf:"bytes,7,opt,name=metric_text,json=metricText,proto3" json:"metric_text,omitempty"`
 	DetailText           *Text                  `protobuf:"bytes,8,opt,name=detail_text,json=detailText,proto3" json:"detail_text,omitempty"`
-	FileSpeedText        *Text                  `protobuf:"bytes,9,opt,name=file_speed_text,json=fileSpeedText,proto3" json:"file_speed_text,omitempty"`
-	ReadLatencyText      *Text                  `protobuf:"bytes,10,opt,name=read_latency_text,json=readLatencyText,proto3" json:"read_latency_text,omitempty"`
 	ShowDiagnosticsEntry bool                   `protobuf:"varint,11,opt,name=show_diagnostics_entry,json=showDiagnosticsEntry,proto3" json:"show_diagnostics_entry,omitempty"`
 	FooterText           *Text                  `protobuf:"bytes,12,opt,name=footer_text,json=footerText,proto3" json:"footer_text,omitempty"`
 	RowDot               MachineStatusDot       `protobuf:"varint,13,opt,name=row_dot,json=rowDot,proto3,enum=remoteagent.core.v1.MachineStatusDot" json:"row_dot,omitempty"`
 	RowSpinning          bool                   `protobuf:"varint,14,opt,name=row_spinning,json=rowSpinning,proto3" json:"row_spinning,omitempty"`
 	RowValueText         *Text                  `protobuf:"bytes,15,opt,name=row_value_text,json=rowValueText,proto3" json:"row_value_text,omitempty"`
 	RowSubtitleText      *Text                  `protobuf:"bytes,16,opt,name=row_subtitle_text,json=rowSubtitleText,proto3" json:"row_subtitle_text,omitempty"`
+	ShowStatus           bool                   `protobuf:"varint,17,opt,name=show_status,json=showStatus,proto3" json:"show_status,omitempty"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
 }
@@ -2988,20 +2987,6 @@ func (x *ConnectionGroupView) GetDetailText() *Text {
 	return nil
 }
 
-func (x *ConnectionGroupView) GetFileSpeedText() *Text {
-	if x != nil {
-		return x.FileSpeedText
-	}
-	return nil
-}
-
-func (x *ConnectionGroupView) GetReadLatencyText() *Text {
-	if x != nil {
-		return x.ReadLatencyText
-	}
-	return nil
-}
-
 func (x *ConnectionGroupView) GetShowDiagnosticsEntry() bool {
 	if x != nil {
 		return x.ShowDiagnosticsEntry
@@ -3042,6 +3027,13 @@ func (x *ConnectionGroupView) GetRowSubtitleText() *Text {
 		return x.RowSubtitleText
 	}
 	return nil
+}
+
+func (x *ConnectionGroupView) GetShowStatus() bool {
+	if x != nil {
+		return x.ShowStatus
+	}
+	return false
 }
 
 type CliVersionView struct {
@@ -5173,27 +5165,28 @@ func (x *DiagGroupView) GetRows() []*DiagRowView {
 }
 
 type DirectDiagnosticsViewModel struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	MachineId       string                 `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
-	Supported       bool                   `protobuf:"varint,2,opt,name=supported,proto3" json:"supported,omitempty"`
-	Enabled         bool                   `protobuf:"varint,3,opt,name=enabled,proto3" json:"enabled,omitempty"`
-	Connected       bool                   `protobuf:"varint,4,opt,name=connected,proto3" json:"connected,omitempty"`
-	PeerOutdated    bool                   `protobuf:"varint,5,opt,name=peer_outdated,json=peerOutdated,proto3" json:"peer_outdated,omitempty"`
-	Trying          bool                   `protobuf:"varint,6,opt,name=trying,proto3" json:"trying,omitempty"`
-	CanRetry        bool                   `protobuf:"varint,7,opt,name=can_retry,json=canRetry,proto3" json:"can_retry,omitempty"`
-	TitleText       *Text                  `protobuf:"bytes,8,opt,name=title_text,json=titleText,proto3" json:"title_text,omitempty"`
-	BodyText        *Text                  `protobuf:"bytes,9,opt,name=body_text,json=bodyText,proto3" json:"body_text,omitempty"`
-	VerdictText     *Text                  `protobuf:"bytes,10,opt,name=verdict_text,json=verdictText,proto3" json:"verdict_text,omitempty"`
-	Checks          []*PlainDiagCheckView  `protobuf:"bytes,11,rep,name=checks,proto3" json:"checks,omitempty"`
-	Groups          []*DiagGroupView       `protobuf:"bytes,12,rep,name=groups,proto3" json:"groups,omitempty"`
-	ResultGroup     *DiagGroupView         `protobuf:"bytes,13,opt,name=result_group,json=resultGroup,proto3" json:"result_group,omitempty"`
-	ReportLines     []*Text                `protobuf:"bytes,14,rep,name=report_lines,json=reportLines,proto3" json:"report_lines,omitempty"`
-	Report          *DirectRouteReport     `protobuf:"bytes,15,opt,name=report,proto3" json:"report,omitempty"`
-	ShowDiagnostics bool                   `protobuf:"varint,16,opt,name=show_diagnostics,json=showDiagnostics,proto3" json:"show_diagnostics,omitempty"`
-	RetryLabel      *Text                  `protobuf:"bytes,17,opt,name=retry_label,json=retryLabel,proto3" json:"retry_label,omitempty"`
-	PrefError       *Text                  `protobuf:"bytes,18,opt,name=pref_error,json=prefError,proto3" json:"pref_error,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	MachineId           string                 `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
+	Supported           bool                   `protobuf:"varint,2,opt,name=supported,proto3" json:"supported,omitempty"`
+	Enabled             bool                   `protobuf:"varint,3,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	Connected           bool                   `protobuf:"varint,4,opt,name=connected,proto3" json:"connected,omitempty"`
+	PeerOutdated        bool                   `protobuf:"varint,5,opt,name=peer_outdated,json=peerOutdated,proto3" json:"peer_outdated,omitempty"`
+	Trying              bool                   `protobuf:"varint,6,opt,name=trying,proto3" json:"trying,omitempty"`
+	CanRetry            bool                   `protobuf:"varint,7,opt,name=can_retry,json=canRetry,proto3" json:"can_retry,omitempty"`
+	TitleText           *Text                  `protobuf:"bytes,8,opt,name=title_text,json=titleText,proto3" json:"title_text,omitempty"`
+	BodyText            *Text                  `protobuf:"bytes,9,opt,name=body_text,json=bodyText,proto3" json:"body_text,omitempty"`
+	VerdictText         *Text                  `protobuf:"bytes,10,opt,name=verdict_text,json=verdictText,proto3" json:"verdict_text,omitempty"`
+	Checks              []*PlainDiagCheckView  `protobuf:"bytes,11,rep,name=checks,proto3" json:"checks,omitempty"`
+	Groups              []*DiagGroupView       `protobuf:"bytes,12,rep,name=groups,proto3" json:"groups,omitempty"`
+	ResultGroup         *DiagGroupView         `protobuf:"bytes,13,opt,name=result_group,json=resultGroup,proto3" json:"result_group,omitempty"`
+	Report              *DirectRouteReport     `protobuf:"bytes,15,opt,name=report,proto3" json:"report,omitempty"`
+	ShowDiagnostics     bool                   `protobuf:"varint,16,opt,name=show_diagnostics,json=showDiagnostics,proto3" json:"show_diagnostics,omitempty"`
+	RetryLabel          *Text                  `protobuf:"bytes,17,opt,name=retry_label,json=retryLabel,proto3" json:"retry_label,omitempty"`
+	PrefError           *Text                  `protobuf:"bytes,18,opt,name=pref_error,json=prefError,proto3" json:"pref_error,omitempty"`
+	ReportText          *Text                  `protobuf:"bytes,19,opt,name=report_text,json=reportText,proto3" json:"report_text,omitempty"`
+	EffectiveFooterText *Text                  `protobuf:"bytes,20,opt,name=effective_footer_text,json=effectiveFooterText,proto3" json:"effective_footer_text,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *DirectDiagnosticsViewModel) Reset() {
@@ -5317,13 +5310,6 @@ func (x *DirectDiagnosticsViewModel) GetResultGroup() *DiagGroupView {
 	return nil
 }
 
-func (x *DirectDiagnosticsViewModel) GetReportLines() []*Text {
-	if x != nil {
-		return x.ReportLines
-	}
-	return nil
-}
-
 func (x *DirectDiagnosticsViewModel) GetReport() *DirectRouteReport {
 	if x != nil {
 		return x.Report
@@ -5348,6 +5334,20 @@ func (x *DirectDiagnosticsViewModel) GetRetryLabel() *Text {
 func (x *DirectDiagnosticsViewModel) GetPrefError() *Text {
 	if x != nil {
 		return x.PrefError
+	}
+	return nil
+}
+
+func (x *DirectDiagnosticsViewModel) GetReportText() *Text {
+	if x != nil {
+		return x.ReportText
+	}
+	return nil
+}
+
+func (x *DirectDiagnosticsViewModel) GetEffectiveFooterText() *Text {
+	if x != nil {
+		return x.EffectiveFooterText
 	}
 	return nil
 }
@@ -7332,7 +7332,7 @@ const file_remoteagent_core_v1_settings_view_proto_rawDesc = "" +
 	"\vdetail_text\x18\x06 \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
 	"detailText\x12:\n" +
 	"\vmetric_text\x18\a \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
-	"metricText\"\xa4\a\n" +
+	"metricText\"\xeb\x06\n" +
 	"\x13ConnectionGroupView\x12%\n" +
 	"\x0etoggle_visible\x18\x01 \x01(\bR\rtoggleVisible\x12%\n" +
 	"\x0etoggle_enabled\x18\x02 \x01(\bR\rtoggleEnabled\x12%\n" +
@@ -7344,17 +7344,18 @@ const file_remoteagent_core_v1_settings_view_proto_rawDesc = "" +
 	"\vmetric_text\x18\a \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
 	"metricText\x12:\n" +
 	"\vdetail_text\x18\b \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
-	"detailText\x12A\n" +
-	"\x0ffile_speed_text\x18\t \x01(\v2\x19.remoteagent.core.v1.TextR\rfileSpeedText\x12E\n" +
-	"\x11read_latency_text\x18\n" +
-	" \x01(\v2\x19.remoteagent.core.v1.TextR\x0freadLatencyText\x124\n" +
+	"detailText\x124\n" +
 	"\x16show_diagnostics_entry\x18\v \x01(\bR\x14showDiagnosticsEntry\x12:\n" +
 	"\vfooter_text\x18\f \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
 	"footerText\x12>\n" +
 	"\arow_dot\x18\r \x01(\x0e2%.remoteagent.core.v1.MachineStatusDotR\x06rowDot\x12!\n" +
 	"\frow_spinning\x18\x0e \x01(\bR\vrowSpinning\x12?\n" +
 	"\x0erow_value_text\x18\x0f \x01(\v2\x19.remoteagent.core.v1.TextR\frowValueText\x12E\n" +
-	"\x11row_subtitle_text\x18\x10 \x01(\v2\x19.remoteagent.core.v1.TextR\x0frowSubtitleText\"\xc0\x05\n" +
+	"\x11row_subtitle_text\x18\x10 \x01(\v2\x19.remoteagent.core.v1.TextR\x0frowSubtitleText\x12\x1f\n" +
+	"\vshow_status\x18\x11 \x01(\bR\n" +
+	"showStatusJ\x04\b\t\x10\n" +
+	"J\x04\b\n" +
+	"\x10\vR\x0ffile_speed_textR\x11read_latency_text\"\xc0\x05\n" +
 	"\x0eCliVersionView\x12+\n" +
 	"\x05agent\x18\x01 \x01(\x0e2\x15.remoteagent.v1.AgentR\x05agent\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x18\n" +
@@ -7590,7 +7591,7 @@ const file_remoteagent_core_v1_settings_view_proto_rawDesc = "" +
 	"\rDiagGroupView\x128\n" +
 	"\n" +
 	"title_text\x18\x01 \x01(\v2\x19.remoteagent.core.v1.TextR\ttitleText\x124\n" +
-	"\x04rows\x18\x02 \x03(\v2 .remoteagent.core.v1.DiagRowViewR\x04rows\"\xfe\x06\n" +
+	"\x04rows\x18\x02 \x03(\v2 .remoteagent.core.v1.DiagRowViewR\x04rows\"\xdf\a\n" +
 	"\x1aDirectDiagnosticsViewModel\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12\x1c\n" +
@@ -7607,14 +7608,16 @@ const file_remoteagent_core_v1_settings_view_proto_rawDesc = "" +
 	" \x01(\v2\x19.remoteagent.core.v1.TextR\vverdictText\x12?\n" +
 	"\x06checks\x18\v \x03(\v2'.remoteagent.core.v1.PlainDiagCheckViewR\x06checks\x12:\n" +
 	"\x06groups\x18\f \x03(\v2\".remoteagent.core.v1.DiagGroupViewR\x06groups\x12E\n" +
-	"\fresult_group\x18\r \x01(\v2\".remoteagent.core.v1.DiagGroupViewR\vresultGroup\x12<\n" +
-	"\freport_lines\x18\x0e \x03(\v2\x19.remoteagent.core.v1.TextR\vreportLines\x12>\n" +
+	"\fresult_group\x18\r \x01(\v2\".remoteagent.core.v1.DiagGroupViewR\vresultGroup\x12>\n" +
 	"\x06report\x18\x0f \x01(\v2&.remoteagent.core.v1.DirectRouteReportR\x06report\x12)\n" +
 	"\x10show_diagnostics\x18\x10 \x01(\bR\x0fshowDiagnostics\x12:\n" +
 	"\vretry_label\x18\x11 \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
 	"retryLabel\x128\n" +
 	"\n" +
-	"pref_error\x18\x12 \x01(\v2\x19.remoteagent.core.v1.TextR\tprefError\"8\n" +
+	"pref_error\x18\x12 \x01(\v2\x19.remoteagent.core.v1.TextR\tprefError\x12:\n" +
+	"\vreport_text\x18\x13 \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
+	"reportText\x12M\n" +
+	"\x15effective_footer_text\x18\x14 \x01(\v2\x19.remoteagent.core.v1.TextR\x13effectiveFooterTextJ\x04\b\x0e\x10\x0fR\freport_lines\"8\n" +
 	"\x19ClientDetailScreenRequest\x12\x1b\n" +
 	"\tdevice_id\x18\x01 \x01(\tR\bdeviceId\"\xb4\t\n" +
 	"\x15ClientDetailViewModel\x12\x1b\n" +
@@ -8080,136 +8083,135 @@ var file_remoteagent_core_v1_settings_view_proto_depIdxs = []int32{
 	79,  // 88: remoteagent.core.v1.ConnectionGroupView.status_text:type_name -> remoteagent.core.v1.Text
 	79,  // 89: remoteagent.core.v1.ConnectionGroupView.metric_text:type_name -> remoteagent.core.v1.Text
 	79,  // 90: remoteagent.core.v1.ConnectionGroupView.detail_text:type_name -> remoteagent.core.v1.Text
-	79,  // 91: remoteagent.core.v1.ConnectionGroupView.file_speed_text:type_name -> remoteagent.core.v1.Text
-	79,  // 92: remoteagent.core.v1.ConnectionGroupView.read_latency_text:type_name -> remoteagent.core.v1.Text
-	79,  // 93: remoteagent.core.v1.ConnectionGroupView.footer_text:type_name -> remoteagent.core.v1.Text
-	81,  // 94: remoteagent.core.v1.ConnectionGroupView.row_dot:type_name -> remoteagent.core.v1.MachineStatusDot
-	79,  // 95: remoteagent.core.v1.ConnectionGroupView.row_value_text:type_name -> remoteagent.core.v1.Text
-	79,  // 96: remoteagent.core.v1.ConnectionGroupView.row_subtitle_text:type_name -> remoteagent.core.v1.Text
-	80,  // 97: remoteagent.core.v1.CliVersionView.agent:type_name -> remoteagent.v1.Agent
-	79,  // 98: remoteagent.core.v1.CliVersionView.unverified_label:type_name -> remoteagent.core.v1.Text
-	79,  // 99: remoteagent.core.v1.CliVersionView.default_model_label:type_name -> remoteagent.core.v1.Text
-	79,  // 100: remoteagent.core.v1.CliVersionView.default_mode_label:type_name -> remoteagent.core.v1.Text
-	79,  // 101: remoteagent.core.v1.CliVersionView.disabled_label:type_name -> remoteagent.core.v1.Text
-	37,  // 102: remoteagent.core.v1.CliVersionView.defaults:type_name -> remoteagent.core.v1.MachineAgentDefaultsView
-	79,  // 103: remoteagent.core.v1.ModelChoiceView.label:type_name -> remoteagent.core.v1.Text
-	79,  // 104: remoteagent.core.v1.EffortChoiceView.label:type_name -> remoteagent.core.v1.Text
-	86,  // 105: remoteagent.core.v1.ModeChoiceView.mode:type_name -> remoteagent.v1.ApprovalMode
-	79,  // 106: remoteagent.core.v1.ModeChoiceView.label:type_name -> remoteagent.core.v1.Text
-	79,  // 107: remoteagent.core.v1.ModeChoiceView.disabled_reason:type_name -> remoteagent.core.v1.Text
-	80,  // 108: remoteagent.core.v1.MachineAgentDefaultsView.agent:type_name -> remoteagent.v1.Agent
-	79,  // 109: remoteagent.core.v1.MachineAgentDefaultsView.selected_model_label:type_name -> remoteagent.core.v1.Text
-	34,  // 110: remoteagent.core.v1.MachineAgentDefaultsView.model_choices:type_name -> remoteagent.core.v1.ModelChoiceView
-	35,  // 111: remoteagent.core.v1.MachineAgentDefaultsView.effort_choices:type_name -> remoteagent.core.v1.EffortChoiceView
-	86,  // 112: remoteagent.core.v1.MachineAgentDefaultsView.selected_mode:type_name -> remoteagent.v1.ApprovalMode
-	36,  // 113: remoteagent.core.v1.MachineAgentDefaultsView.mode_choices:type_name -> remoteagent.core.v1.ModeChoiceView
-	79,  // 114: remoteagent.core.v1.MachineAgentDefaultsView.auto_unavailable_notice:type_name -> remoteagent.core.v1.Text
-	79,  // 115: remoteagent.core.v1.MachineAgentDefaultsView.footer_text:type_name -> remoteagent.core.v1.Text
-	79,  // 116: remoteagent.core.v1.TimeoutChoiceView.label:type_name -> remoteagent.core.v1.Text
-	79,  // 117: remoteagent.core.v1.IdleCloseChoiceView.label:type_name -> remoteagent.core.v1.Text
-	79,  // 118: remoteagent.core.v1.QuotaSizeChoiceView.label:type_name -> remoteagent.core.v1.Text
-	79,  // 119: remoteagent.core.v1.AttachmentStorageView.uploaded_text:type_name -> remoteagent.core.v1.Text
-	79,  // 120: remoteagent.core.v1.AttachmentStorageView.uploaded_detail:type_name -> remoteagent.core.v1.Text
-	40,  // 121: remoteagent.core.v1.AttachmentStorageView.quota_choices:type_name -> remoteagent.core.v1.QuotaSizeChoiceView
-	79,  // 122: remoteagent.core.v1.AttachmentStorageView.preview_cache_text:type_name -> remoteagent.core.v1.Text
-	79,  // 123: remoteagent.core.v1.AttachmentStorageView.emergency_reserve_text:type_name -> remoteagent.core.v1.Text
-	79,  // 124: remoteagent.core.v1.AttachmentStorageView.clear_button_label:type_name -> remoteagent.core.v1.Text
-	79,  // 125: remoteagent.core.v1.AttachmentStorageView.footer_text:type_name -> remoteagent.core.v1.Text
-	79,  // 126: remoteagent.core.v1.AttachmentStorageView.summary_text:type_name -> remoteagent.core.v1.Text
-	79,  // 127: remoteagent.core.v1.AttachmentStorageView.used_total_text:type_name -> remoteagent.core.v1.Text
-	79,  // 128: remoteagent.core.v1.AttachmentStorageView.limit_label:type_name -> remoteagent.core.v1.Text
-	79,  // 129: remoteagent.core.v1.MachineProjectView.last_active_text:type_name -> remoteagent.core.v1.Text
-	79,  // 130: remoteagent.core.v1.DevicesActionView.error_text:type_name -> remoteagent.core.v1.Text
-	79,  // 131: remoteagent.core.v1.DevicesActionView.succeeded_text:type_name -> remoteagent.core.v1.Text
-	79,  // 132: remoteagent.core.v1.DeviceManagementActionView.error_text:type_name -> remoteagent.core.v1.Text
-	79,  // 133: remoteagent.core.v1.DeviceManagementActionView.succeeded_text:type_name -> remoteagent.core.v1.Text
-	79,  // 134: remoteagent.core.v1.DeviceManagementActionsView.explanation_text:type_name -> remoteagent.core.v1.Text
-	79,  // 135: remoteagent.core.v1.DeviceManagementActionsView.remove_confirm_title:type_name -> remoteagent.core.v1.Text
-	79,  // 136: remoteagent.core.v1.DeviceManagementActionsView.remove_confirm_text:type_name -> remoteagent.core.v1.Text
-	79,  // 137: remoteagent.core.v1.DeviceManagementActionsView.delete_records_confirm_title:type_name -> remoteagent.core.v1.Text
-	79,  // 138: remoteagent.core.v1.DeviceManagementActionsView.delete_records_confirm_text:type_name -> remoteagent.core.v1.Text
-	79,  // 139: remoteagent.core.v1.DeviceManagementActionsView.remove_label:type_name -> remoteagent.core.v1.Text
-	79,  // 140: remoteagent.core.v1.DeviceManagementActionsView.remove_confirm_ok:type_name -> remoteagent.core.v1.Text
-	79,  // 141: remoteagent.core.v1.DeviceManagementActionsView.rejoin_label:type_name -> remoteagent.core.v1.Text
-	79,  // 142: remoteagent.core.v1.DeviceManagementActionsView.delete_records_label:type_name -> remoteagent.core.v1.Text
-	79,  // 143: remoteagent.core.v1.DeviceManagementActionsView.delete_records_confirm_ok:type_name -> remoteagent.core.v1.Text
-	44,  // 144: remoteagent.core.v1.DeviceManagementActionsView.action:type_name -> remoteagent.core.v1.DeviceManagementActionView
-	79,  // 145: remoteagent.core.v1.MachineSettingsViewModel.offline_or_mismatch_banner:type_name -> remoteagent.core.v1.Text
-	79,  // 146: remoteagent.core.v1.MachineSettingsViewModel.removed_banner:type_name -> remoteagent.core.v1.Text
-	87,  // 147: remoteagent.core.v1.MachineSettingsViewModel.status_rings:type_name -> remoteagent.core.v1.MachineRingView
-	88,  // 148: remoteagent.core.v1.MachineSettingsViewModel.quota_rows:type_name -> remoteagent.core.v1.QuotaCliSection
-	32,  // 149: remoteagent.core.v1.MachineSettingsViewModel.connection:type_name -> remoteagent.core.v1.ConnectionGroupView
-	33,  // 150: remoteagent.core.v1.MachineSettingsViewModel.cli_versions:type_name -> remoteagent.core.v1.CliVersionView
-	79,  // 151: remoteagent.core.v1.MachineSettingsViewModel.settings_error:type_name -> remoteagent.core.v1.Text
-	79,  // 152: remoteagent.core.v1.MachineSettingsViewModel.save_error:type_name -> remoteagent.core.v1.Text
-	80,  // 153: remoteagent.core.v1.MachineSettingsViewModel.available_agents:type_name -> remoteagent.v1.Agent
-	80,  // 154: remoteagent.core.v1.MachineSettingsViewModel.selected_agent:type_name -> remoteagent.v1.Agent
-	37,  // 155: remoteagent.core.v1.MachineSettingsViewModel.agent_defaults:type_name -> remoteagent.core.v1.MachineAgentDefaultsView
-	38,  // 156: remoteagent.core.v1.MachineSettingsViewModel.approval_timeout_choices:type_name -> remoteagent.core.v1.TimeoutChoiceView
-	39,  // 157: remoteagent.core.v1.MachineSettingsViewModel.idle_close_choices:type_name -> remoteagent.core.v1.IdleCloseChoiceView
-	41,  // 158: remoteagent.core.v1.MachineSettingsViewModel.attachment_storage:type_name -> remoteagent.core.v1.AttachmentStorageView
-	42,  // 159: remoteagent.core.v1.MachineSettingsViewModel.projects:type_name -> remoteagent.core.v1.MachineProjectView
-	45,  // 160: remoteagent.core.v1.MachineSettingsViewModel.management:type_name -> remoteagent.core.v1.DeviceManagementActionsView
-	79,  // 161: remoteagent.core.v1.MachineSettingsViewModel.cli_switches_disabled_reason:type_name -> remoteagent.core.v1.Text
-	79,  // 162: remoteagent.core.v1.MachineSettingsViewModel.cli_switches_conflict_banner:type_name -> remoteagent.core.v1.Text
-	79,  // 163: remoteagent.core.v1.MachineSettingsViewModel.cli_switches_footer:type_name -> remoteagent.core.v1.Text
-	81,  // 164: remoteagent.core.v1.MachineSettingsViewModel.header_dot:type_name -> remoteagent.core.v1.MachineStatusDot
-	79,  // 165: remoteagent.core.v1.MachineSettingsViewModel.header_subtitle:type_name -> remoteagent.core.v1.Text
-	81,  // 166: remoteagent.core.v1.MachineSettingsViewModel.status_card_dot:type_name -> remoteagent.core.v1.MachineStatusDot
-	79,  // 167: remoteagent.core.v1.MachineSettingsViewModel.status_card_badge:type_name -> remoteagent.core.v1.Text
-	79,  // 168: remoteagent.core.v1.MachineSettingsViewModel.usage_empty_text:type_name -> remoteagent.core.v1.Text
-	79,  // 169: remoteagent.core.v1.MachineSettingsViewModel.project_count_text:type_name -> remoteagent.core.v1.Text
-	79,  // 170: remoteagent.core.v1.MachineSettingsViewModel.usage_tokens_text:type_name -> remoteagent.core.v1.Text
-	79,  // 171: remoteagent.core.v1.MachineSettingsViewModel.usage_summary_text:type_name -> remoteagent.core.v1.Text
-	79,  // 172: remoteagent.core.v1.DevicesViewModel.add_device_hint:type_name -> remoteagent.core.v1.Text
-	21,  // 173: remoteagent.core.v1.DevicesViewModel.computers:type_name -> remoteagent.core.v1.MachineListCardView
-	22,  // 174: remoteagent.core.v1.DevicesViewModel.clients:type_name -> remoteagent.core.v1.ClientRowView
-	22,  // 175: remoteagent.core.v1.DevicesViewModel.unfinished_pairings:type_name -> remoteagent.core.v1.ClientRowView
-	79,  // 176: remoteagent.core.v1.DevicesViewModel.error_text:type_name -> remoteagent.core.v1.Text
-	79,  // 177: remoteagent.core.v1.DevicesViewModel.empty_computers_text:type_name -> remoteagent.core.v1.Text
-	79,  // 178: remoteagent.core.v1.DevicesViewModel.client_count_text:type_name -> remoteagent.core.v1.Text
-	79,  // 179: remoteagent.core.v1.DevicesViewModel.lease_end_text:type_name -> remoteagent.core.v1.Text
-	43,  // 180: remoteagent.core.v1.DevicesViewModel.device_action:type_name -> remoteagent.core.v1.DevicesActionView
-	14,  // 181: remoteagent.core.v1.PlainDiagCheckView.mark:type_name -> remoteagent.core.v1.DiagCheckMark
-	79,  // 182: remoteagent.core.v1.PlainDiagCheckView.label_text:type_name -> remoteagent.core.v1.Text
-	79,  // 183: remoteagent.core.v1.PlainDiagCheckView.detail_text:type_name -> remoteagent.core.v1.Text
-	79,  // 184: remoteagent.core.v1.PlainDiagCheckView.status_text:type_name -> remoteagent.core.v1.Text
-	79,  // 185: remoteagent.core.v1.DiagRowView.label_text:type_name -> remoteagent.core.v1.Text
-	79,  // 186: remoteagent.core.v1.DiagRowView.value_text:type_name -> remoteagent.core.v1.Text
-	79,  // 187: remoteagent.core.v1.DiagGroupView.title_text:type_name -> remoteagent.core.v1.Text
-	51,  // 188: remoteagent.core.v1.DiagGroupView.rows:type_name -> remoteagent.core.v1.DiagRowView
-	79,  // 189: remoteagent.core.v1.DirectDiagnosticsViewModel.title_text:type_name -> remoteagent.core.v1.Text
-	79,  // 190: remoteagent.core.v1.DirectDiagnosticsViewModel.body_text:type_name -> remoteagent.core.v1.Text
-	79,  // 191: remoteagent.core.v1.DirectDiagnosticsViewModel.verdict_text:type_name -> remoteagent.core.v1.Text
-	50,  // 192: remoteagent.core.v1.DirectDiagnosticsViewModel.checks:type_name -> remoteagent.core.v1.PlainDiagCheckView
-	52,  // 193: remoteagent.core.v1.DirectDiagnosticsViewModel.groups:type_name -> remoteagent.core.v1.DiagGroupView
-	52,  // 194: remoteagent.core.v1.DirectDiagnosticsViewModel.result_group:type_name -> remoteagent.core.v1.DiagGroupView
-	79,  // 195: remoteagent.core.v1.DirectDiagnosticsViewModel.report_lines:type_name -> remoteagent.core.v1.Text
-	30,  // 196: remoteagent.core.v1.DirectDiagnosticsViewModel.report:type_name -> remoteagent.core.v1.DirectRouteReport
-	79,  // 197: remoteagent.core.v1.DirectDiagnosticsViewModel.retry_label:type_name -> remoteagent.core.v1.Text
-	79,  // 198: remoteagent.core.v1.DirectDiagnosticsViewModel.pref_error:type_name -> remoteagent.core.v1.Text
-	79,  // 199: remoteagent.core.v1.ClientDetailViewModel.role_label:type_name -> remoteagent.core.v1.Text
-	79,  // 200: remoteagent.core.v1.ClientDetailViewModel.last_used_text:type_name -> remoteagent.core.v1.Text
-	79,  // 201: remoteagent.core.v1.ClientDetailViewModel.added_text:type_name -> remoteagent.core.v1.Text
-	79,  // 202: remoteagent.core.v1.ClientDetailViewModel.rename_error:type_name -> remoteagent.core.v1.Text
-	79,  // 203: remoteagent.core.v1.ClientDetailViewModel.management_hint:type_name -> remoteagent.core.v1.Text
-	79,  // 204: remoteagent.core.v1.ClientDetailViewModel.empty_text:type_name -> remoteagent.core.v1.Text
-	45,  // 205: remoteagent.core.v1.ClientDetailViewModel.management:type_name -> remoteagent.core.v1.DeviceManagementActionsView
-	80,  // 206: remoteagent.core.v1.ToggleMachineAgentEvent.agent:type_name -> remoteagent.v1.Agent
-	80,  // 207: remoteagent.core.v1.MachineSettingsSelectAgentEvent.agent:type_name -> remoteagent.v1.Agent
-	80,  // 208: remoteagent.core.v1.UpdateMachineAgentDefaultsEvent.agent:type_name -> remoteagent.v1.Agent
-	86,  // 209: remoteagent.core.v1.UpdateMachineAgentDefaultsEvent.mode:type_name -> remoteagent.v1.ApprovalMode
-	6,   // 210: remoteagent.core.v1.SetNotificationPrefEvent.permission:type_name -> remoteagent.core.v1.NotificationPermissionState
-	7,   // 211: remoteagent.core.v1.SetNotificationPrefEvent.push_state:type_name -> remoteagent.core.v1.PushRegistrationState
-	6,   // 212: remoteagent.core.v1.PushPrefsAppliedEvent.permission:type_name -> remoteagent.core.v1.NotificationPermissionState
-	7,   // 213: remoteagent.core.v1.PushPrefsAppliedEvent.push_state:type_name -> remoteagent.core.v1.PushRegistrationState
-	5,   // 214: remoteagent.core.v1.SetAppearancePrefEvent.theme:type_name -> remoteagent.core.v1.ThemePreference
-	5,   // 215: remoteagent.core.v1.PersistClientPrefsEffect.theme:type_name -> remoteagent.core.v1.ThemePreference
-	216, // [216:216] is the sub-list for method output_type
-	216, // [216:216] is the sub-list for method input_type
-	216, // [216:216] is the sub-list for extension type_name
-	216, // [216:216] is the sub-list for extension extendee
-	0,   // [0:216] is the sub-list for field type_name
+	79,  // 91: remoteagent.core.v1.ConnectionGroupView.footer_text:type_name -> remoteagent.core.v1.Text
+	81,  // 92: remoteagent.core.v1.ConnectionGroupView.row_dot:type_name -> remoteagent.core.v1.MachineStatusDot
+	79,  // 93: remoteagent.core.v1.ConnectionGroupView.row_value_text:type_name -> remoteagent.core.v1.Text
+	79,  // 94: remoteagent.core.v1.ConnectionGroupView.row_subtitle_text:type_name -> remoteagent.core.v1.Text
+	80,  // 95: remoteagent.core.v1.CliVersionView.agent:type_name -> remoteagent.v1.Agent
+	79,  // 96: remoteagent.core.v1.CliVersionView.unverified_label:type_name -> remoteagent.core.v1.Text
+	79,  // 97: remoteagent.core.v1.CliVersionView.default_model_label:type_name -> remoteagent.core.v1.Text
+	79,  // 98: remoteagent.core.v1.CliVersionView.default_mode_label:type_name -> remoteagent.core.v1.Text
+	79,  // 99: remoteagent.core.v1.CliVersionView.disabled_label:type_name -> remoteagent.core.v1.Text
+	37,  // 100: remoteagent.core.v1.CliVersionView.defaults:type_name -> remoteagent.core.v1.MachineAgentDefaultsView
+	79,  // 101: remoteagent.core.v1.ModelChoiceView.label:type_name -> remoteagent.core.v1.Text
+	79,  // 102: remoteagent.core.v1.EffortChoiceView.label:type_name -> remoteagent.core.v1.Text
+	86,  // 103: remoteagent.core.v1.ModeChoiceView.mode:type_name -> remoteagent.v1.ApprovalMode
+	79,  // 104: remoteagent.core.v1.ModeChoiceView.label:type_name -> remoteagent.core.v1.Text
+	79,  // 105: remoteagent.core.v1.ModeChoiceView.disabled_reason:type_name -> remoteagent.core.v1.Text
+	80,  // 106: remoteagent.core.v1.MachineAgentDefaultsView.agent:type_name -> remoteagent.v1.Agent
+	79,  // 107: remoteagent.core.v1.MachineAgentDefaultsView.selected_model_label:type_name -> remoteagent.core.v1.Text
+	34,  // 108: remoteagent.core.v1.MachineAgentDefaultsView.model_choices:type_name -> remoteagent.core.v1.ModelChoiceView
+	35,  // 109: remoteagent.core.v1.MachineAgentDefaultsView.effort_choices:type_name -> remoteagent.core.v1.EffortChoiceView
+	86,  // 110: remoteagent.core.v1.MachineAgentDefaultsView.selected_mode:type_name -> remoteagent.v1.ApprovalMode
+	36,  // 111: remoteagent.core.v1.MachineAgentDefaultsView.mode_choices:type_name -> remoteagent.core.v1.ModeChoiceView
+	79,  // 112: remoteagent.core.v1.MachineAgentDefaultsView.auto_unavailable_notice:type_name -> remoteagent.core.v1.Text
+	79,  // 113: remoteagent.core.v1.MachineAgentDefaultsView.footer_text:type_name -> remoteagent.core.v1.Text
+	79,  // 114: remoteagent.core.v1.TimeoutChoiceView.label:type_name -> remoteagent.core.v1.Text
+	79,  // 115: remoteagent.core.v1.IdleCloseChoiceView.label:type_name -> remoteagent.core.v1.Text
+	79,  // 116: remoteagent.core.v1.QuotaSizeChoiceView.label:type_name -> remoteagent.core.v1.Text
+	79,  // 117: remoteagent.core.v1.AttachmentStorageView.uploaded_text:type_name -> remoteagent.core.v1.Text
+	79,  // 118: remoteagent.core.v1.AttachmentStorageView.uploaded_detail:type_name -> remoteagent.core.v1.Text
+	40,  // 119: remoteagent.core.v1.AttachmentStorageView.quota_choices:type_name -> remoteagent.core.v1.QuotaSizeChoiceView
+	79,  // 120: remoteagent.core.v1.AttachmentStorageView.preview_cache_text:type_name -> remoteagent.core.v1.Text
+	79,  // 121: remoteagent.core.v1.AttachmentStorageView.emergency_reserve_text:type_name -> remoteagent.core.v1.Text
+	79,  // 122: remoteagent.core.v1.AttachmentStorageView.clear_button_label:type_name -> remoteagent.core.v1.Text
+	79,  // 123: remoteagent.core.v1.AttachmentStorageView.footer_text:type_name -> remoteagent.core.v1.Text
+	79,  // 124: remoteagent.core.v1.AttachmentStorageView.summary_text:type_name -> remoteagent.core.v1.Text
+	79,  // 125: remoteagent.core.v1.AttachmentStorageView.used_total_text:type_name -> remoteagent.core.v1.Text
+	79,  // 126: remoteagent.core.v1.AttachmentStorageView.limit_label:type_name -> remoteagent.core.v1.Text
+	79,  // 127: remoteagent.core.v1.MachineProjectView.last_active_text:type_name -> remoteagent.core.v1.Text
+	79,  // 128: remoteagent.core.v1.DevicesActionView.error_text:type_name -> remoteagent.core.v1.Text
+	79,  // 129: remoteagent.core.v1.DevicesActionView.succeeded_text:type_name -> remoteagent.core.v1.Text
+	79,  // 130: remoteagent.core.v1.DeviceManagementActionView.error_text:type_name -> remoteagent.core.v1.Text
+	79,  // 131: remoteagent.core.v1.DeviceManagementActionView.succeeded_text:type_name -> remoteagent.core.v1.Text
+	79,  // 132: remoteagent.core.v1.DeviceManagementActionsView.explanation_text:type_name -> remoteagent.core.v1.Text
+	79,  // 133: remoteagent.core.v1.DeviceManagementActionsView.remove_confirm_title:type_name -> remoteagent.core.v1.Text
+	79,  // 134: remoteagent.core.v1.DeviceManagementActionsView.remove_confirm_text:type_name -> remoteagent.core.v1.Text
+	79,  // 135: remoteagent.core.v1.DeviceManagementActionsView.delete_records_confirm_title:type_name -> remoteagent.core.v1.Text
+	79,  // 136: remoteagent.core.v1.DeviceManagementActionsView.delete_records_confirm_text:type_name -> remoteagent.core.v1.Text
+	79,  // 137: remoteagent.core.v1.DeviceManagementActionsView.remove_label:type_name -> remoteagent.core.v1.Text
+	79,  // 138: remoteagent.core.v1.DeviceManagementActionsView.remove_confirm_ok:type_name -> remoteagent.core.v1.Text
+	79,  // 139: remoteagent.core.v1.DeviceManagementActionsView.rejoin_label:type_name -> remoteagent.core.v1.Text
+	79,  // 140: remoteagent.core.v1.DeviceManagementActionsView.delete_records_label:type_name -> remoteagent.core.v1.Text
+	79,  // 141: remoteagent.core.v1.DeviceManagementActionsView.delete_records_confirm_ok:type_name -> remoteagent.core.v1.Text
+	44,  // 142: remoteagent.core.v1.DeviceManagementActionsView.action:type_name -> remoteagent.core.v1.DeviceManagementActionView
+	79,  // 143: remoteagent.core.v1.MachineSettingsViewModel.offline_or_mismatch_banner:type_name -> remoteagent.core.v1.Text
+	79,  // 144: remoteagent.core.v1.MachineSettingsViewModel.removed_banner:type_name -> remoteagent.core.v1.Text
+	87,  // 145: remoteagent.core.v1.MachineSettingsViewModel.status_rings:type_name -> remoteagent.core.v1.MachineRingView
+	88,  // 146: remoteagent.core.v1.MachineSettingsViewModel.quota_rows:type_name -> remoteagent.core.v1.QuotaCliSection
+	32,  // 147: remoteagent.core.v1.MachineSettingsViewModel.connection:type_name -> remoteagent.core.v1.ConnectionGroupView
+	33,  // 148: remoteagent.core.v1.MachineSettingsViewModel.cli_versions:type_name -> remoteagent.core.v1.CliVersionView
+	79,  // 149: remoteagent.core.v1.MachineSettingsViewModel.settings_error:type_name -> remoteagent.core.v1.Text
+	79,  // 150: remoteagent.core.v1.MachineSettingsViewModel.save_error:type_name -> remoteagent.core.v1.Text
+	80,  // 151: remoteagent.core.v1.MachineSettingsViewModel.available_agents:type_name -> remoteagent.v1.Agent
+	80,  // 152: remoteagent.core.v1.MachineSettingsViewModel.selected_agent:type_name -> remoteagent.v1.Agent
+	37,  // 153: remoteagent.core.v1.MachineSettingsViewModel.agent_defaults:type_name -> remoteagent.core.v1.MachineAgentDefaultsView
+	38,  // 154: remoteagent.core.v1.MachineSettingsViewModel.approval_timeout_choices:type_name -> remoteagent.core.v1.TimeoutChoiceView
+	39,  // 155: remoteagent.core.v1.MachineSettingsViewModel.idle_close_choices:type_name -> remoteagent.core.v1.IdleCloseChoiceView
+	41,  // 156: remoteagent.core.v1.MachineSettingsViewModel.attachment_storage:type_name -> remoteagent.core.v1.AttachmentStorageView
+	42,  // 157: remoteagent.core.v1.MachineSettingsViewModel.projects:type_name -> remoteagent.core.v1.MachineProjectView
+	45,  // 158: remoteagent.core.v1.MachineSettingsViewModel.management:type_name -> remoteagent.core.v1.DeviceManagementActionsView
+	79,  // 159: remoteagent.core.v1.MachineSettingsViewModel.cli_switches_disabled_reason:type_name -> remoteagent.core.v1.Text
+	79,  // 160: remoteagent.core.v1.MachineSettingsViewModel.cli_switches_conflict_banner:type_name -> remoteagent.core.v1.Text
+	79,  // 161: remoteagent.core.v1.MachineSettingsViewModel.cli_switches_footer:type_name -> remoteagent.core.v1.Text
+	81,  // 162: remoteagent.core.v1.MachineSettingsViewModel.header_dot:type_name -> remoteagent.core.v1.MachineStatusDot
+	79,  // 163: remoteagent.core.v1.MachineSettingsViewModel.header_subtitle:type_name -> remoteagent.core.v1.Text
+	81,  // 164: remoteagent.core.v1.MachineSettingsViewModel.status_card_dot:type_name -> remoteagent.core.v1.MachineStatusDot
+	79,  // 165: remoteagent.core.v1.MachineSettingsViewModel.status_card_badge:type_name -> remoteagent.core.v1.Text
+	79,  // 166: remoteagent.core.v1.MachineSettingsViewModel.usage_empty_text:type_name -> remoteagent.core.v1.Text
+	79,  // 167: remoteagent.core.v1.MachineSettingsViewModel.project_count_text:type_name -> remoteagent.core.v1.Text
+	79,  // 168: remoteagent.core.v1.MachineSettingsViewModel.usage_tokens_text:type_name -> remoteagent.core.v1.Text
+	79,  // 169: remoteagent.core.v1.MachineSettingsViewModel.usage_summary_text:type_name -> remoteagent.core.v1.Text
+	79,  // 170: remoteagent.core.v1.DevicesViewModel.add_device_hint:type_name -> remoteagent.core.v1.Text
+	21,  // 171: remoteagent.core.v1.DevicesViewModel.computers:type_name -> remoteagent.core.v1.MachineListCardView
+	22,  // 172: remoteagent.core.v1.DevicesViewModel.clients:type_name -> remoteagent.core.v1.ClientRowView
+	22,  // 173: remoteagent.core.v1.DevicesViewModel.unfinished_pairings:type_name -> remoteagent.core.v1.ClientRowView
+	79,  // 174: remoteagent.core.v1.DevicesViewModel.error_text:type_name -> remoteagent.core.v1.Text
+	79,  // 175: remoteagent.core.v1.DevicesViewModel.empty_computers_text:type_name -> remoteagent.core.v1.Text
+	79,  // 176: remoteagent.core.v1.DevicesViewModel.client_count_text:type_name -> remoteagent.core.v1.Text
+	79,  // 177: remoteagent.core.v1.DevicesViewModel.lease_end_text:type_name -> remoteagent.core.v1.Text
+	43,  // 178: remoteagent.core.v1.DevicesViewModel.device_action:type_name -> remoteagent.core.v1.DevicesActionView
+	14,  // 179: remoteagent.core.v1.PlainDiagCheckView.mark:type_name -> remoteagent.core.v1.DiagCheckMark
+	79,  // 180: remoteagent.core.v1.PlainDiagCheckView.label_text:type_name -> remoteagent.core.v1.Text
+	79,  // 181: remoteagent.core.v1.PlainDiagCheckView.detail_text:type_name -> remoteagent.core.v1.Text
+	79,  // 182: remoteagent.core.v1.PlainDiagCheckView.status_text:type_name -> remoteagent.core.v1.Text
+	79,  // 183: remoteagent.core.v1.DiagRowView.label_text:type_name -> remoteagent.core.v1.Text
+	79,  // 184: remoteagent.core.v1.DiagRowView.value_text:type_name -> remoteagent.core.v1.Text
+	79,  // 185: remoteagent.core.v1.DiagGroupView.title_text:type_name -> remoteagent.core.v1.Text
+	51,  // 186: remoteagent.core.v1.DiagGroupView.rows:type_name -> remoteagent.core.v1.DiagRowView
+	79,  // 187: remoteagent.core.v1.DirectDiagnosticsViewModel.title_text:type_name -> remoteagent.core.v1.Text
+	79,  // 188: remoteagent.core.v1.DirectDiagnosticsViewModel.body_text:type_name -> remoteagent.core.v1.Text
+	79,  // 189: remoteagent.core.v1.DirectDiagnosticsViewModel.verdict_text:type_name -> remoteagent.core.v1.Text
+	50,  // 190: remoteagent.core.v1.DirectDiagnosticsViewModel.checks:type_name -> remoteagent.core.v1.PlainDiagCheckView
+	52,  // 191: remoteagent.core.v1.DirectDiagnosticsViewModel.groups:type_name -> remoteagent.core.v1.DiagGroupView
+	52,  // 192: remoteagent.core.v1.DirectDiagnosticsViewModel.result_group:type_name -> remoteagent.core.v1.DiagGroupView
+	30,  // 193: remoteagent.core.v1.DirectDiagnosticsViewModel.report:type_name -> remoteagent.core.v1.DirectRouteReport
+	79,  // 194: remoteagent.core.v1.DirectDiagnosticsViewModel.retry_label:type_name -> remoteagent.core.v1.Text
+	79,  // 195: remoteagent.core.v1.DirectDiagnosticsViewModel.pref_error:type_name -> remoteagent.core.v1.Text
+	79,  // 196: remoteagent.core.v1.DirectDiagnosticsViewModel.report_text:type_name -> remoteagent.core.v1.Text
+	79,  // 197: remoteagent.core.v1.DirectDiagnosticsViewModel.effective_footer_text:type_name -> remoteagent.core.v1.Text
+	79,  // 198: remoteagent.core.v1.ClientDetailViewModel.role_label:type_name -> remoteagent.core.v1.Text
+	79,  // 199: remoteagent.core.v1.ClientDetailViewModel.last_used_text:type_name -> remoteagent.core.v1.Text
+	79,  // 200: remoteagent.core.v1.ClientDetailViewModel.added_text:type_name -> remoteagent.core.v1.Text
+	79,  // 201: remoteagent.core.v1.ClientDetailViewModel.rename_error:type_name -> remoteagent.core.v1.Text
+	79,  // 202: remoteagent.core.v1.ClientDetailViewModel.management_hint:type_name -> remoteagent.core.v1.Text
+	79,  // 203: remoteagent.core.v1.ClientDetailViewModel.empty_text:type_name -> remoteagent.core.v1.Text
+	45,  // 204: remoteagent.core.v1.ClientDetailViewModel.management:type_name -> remoteagent.core.v1.DeviceManagementActionsView
+	80,  // 205: remoteagent.core.v1.ToggleMachineAgentEvent.agent:type_name -> remoteagent.v1.Agent
+	80,  // 206: remoteagent.core.v1.MachineSettingsSelectAgentEvent.agent:type_name -> remoteagent.v1.Agent
+	80,  // 207: remoteagent.core.v1.UpdateMachineAgentDefaultsEvent.agent:type_name -> remoteagent.v1.Agent
+	86,  // 208: remoteagent.core.v1.UpdateMachineAgentDefaultsEvent.mode:type_name -> remoteagent.v1.ApprovalMode
+	6,   // 209: remoteagent.core.v1.SetNotificationPrefEvent.permission:type_name -> remoteagent.core.v1.NotificationPermissionState
+	7,   // 210: remoteagent.core.v1.SetNotificationPrefEvent.push_state:type_name -> remoteagent.core.v1.PushRegistrationState
+	6,   // 211: remoteagent.core.v1.PushPrefsAppliedEvent.permission:type_name -> remoteagent.core.v1.NotificationPermissionState
+	7,   // 212: remoteagent.core.v1.PushPrefsAppliedEvent.push_state:type_name -> remoteagent.core.v1.PushRegistrationState
+	5,   // 213: remoteagent.core.v1.SetAppearancePrefEvent.theme:type_name -> remoteagent.core.v1.ThemePreference
+	5,   // 214: remoteagent.core.v1.PersistClientPrefsEffect.theme:type_name -> remoteagent.core.v1.ThemePreference
+	215, // [215:215] is the sub-list for method output_type
+	215, // [215:215] is the sub-list for method input_type
+	215, // [215:215] is the sub-list for extension type_name
+	215, // [215:215] is the sub-list for extension extendee
+	0,   // [0:215] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_settings_view_proto_init() }

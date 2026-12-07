@@ -1780,9 +1780,6 @@ export interface MessageArgs {
   "transport.diag_verdict_unselected": { [name: string]: never };
   "transport.direct": { [name: string]: never };
   "transport.direct_slow": { [name: string]: never };
-  "transport.file_speed_both": { direct: string; relay: string };
-  "transport.file_speed_direct": { direct: string };
-  "transport.file_speed_relay": { relay: string };
   "transport.footer": { [name: string]: never };
   "transport.popover_a11y": { [name: string]: never };
   "transport.popover_direct_body": { [name: string]: never };
@@ -1796,8 +1793,6 @@ export interface MessageArgs {
   "transport.popover_stable": { [name: string]: never };
   "transport.popover_switched_relay": { [name: string]: never };
   "transport.pref_save_failed": { [name: string]: never };
-  "transport.read_latency_both": { direct: string; relay: string };
-  "transport.read_latency_direct": { direct: string };
   "transport.read_latency_relay": { relay: string };
   "transport.reason_at_cap": { [name: string]: never };
   "transport.reason_at_cap_detail": { [name: string]: never };
@@ -1823,8 +1818,6 @@ export interface MessageArgs {
   "transport.row_using_direct": { [name: string]: never };
   "transport.row_using_direct_ms": { ms: string };
   "transport.rtt_ms": { ms: string };
-  "transport.speed_file": { [name: string]: never };
-  "transport.speed_read": { [name: string]: never };
   "transport.status_connecting": { [name: string]: never };
   "transport.status_daemon_disabled": { [name: string]: never };
   "transport.status_direct": { [name: string]: never };
@@ -4152,9 +4145,6 @@ export const defaultMessages = {
   "transport.diag_verdict_unselected": "两边地址能互通，但没有选定线路",
   "transport.direct": "直连",
   "transport.direct_slow": "直连较慢，暂时改用中继",
-  "transport.file_speed_both": "直连 {direct} · 中继 {relay} MiB/s",
-  "transport.file_speed_direct": "直连 {direct} MiB/s",
-  "transport.file_speed_relay": "中继 {relay} MiB/s",
   "transport.footer": "发消息、审批和终端输入同时经直连和中继发出，以先到的为准；后台时只用中继。",
   "transport.popover_a11y": "直连已生效，点按查看连接详情",
   "transport.popover_direct_body": "加载、文件与终端走直连；发消息、审批和终端输入同时经直连和中继发出，以先到的为准。",
@@ -4168,8 +4158,6 @@ export const defaultMessages = {
   "transport.popover_stable": "连接稳定",
   "transport.popover_switched_relay": "已切回中继",
   "transport.pref_save_failed": "没能保存直连设置",
-  "transport.read_latency_both": "直连 {direct} · 中继 {relay} ms",
-  "transport.read_latency_direct": "直连 {direct} ms",
   "transport.read_latency_relay": "中继 {relay} ms",
   "transport.reason_at_cap": "同时直连的电脑已达上限",
   "transport.reason_at_cap_detail": "同时直连的电脑已达上限，进入这台电脑的会话时自动切换",
@@ -4195,8 +4183,6 @@ export const defaultMessages = {
   "transport.row_using_direct": "正在使用",
   "transport.row_using_direct_ms": "正在使用 · {ms} ms",
   "transport.rtt_ms": "{ms} ms",
-  "transport.speed_file": "文件传输",
-  "transport.speed_read": "响应时间",
   "transport.status_connecting": "正在建立直连…",
   "transport.status_daemon_disabled": "电脑上已关闭直连",
   "transport.status_direct": "正在用直连",

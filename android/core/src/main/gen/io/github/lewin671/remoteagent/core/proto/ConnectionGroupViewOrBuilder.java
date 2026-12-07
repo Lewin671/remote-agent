@@ -84,28 +84,6 @@ public interface ConnectionGroupViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getDetailText();
 
   /**
-   * <code>.remoteagent.core.v1.Text file_speed_text = 9 [json_name = "fileSpeedText"];</code>
-   * @return Whether the fileSpeedText field is set.
-   */
-  boolean hasFileSpeedText();
-  /**
-   * <code>.remoteagent.core.v1.Text file_speed_text = 9 [json_name = "fileSpeedText"];</code>
-   * @return The fileSpeedText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getFileSpeedText();
-
-  /**
-   * <code>.remoteagent.core.v1.Text read_latency_text = 10 [json_name = "readLatencyText"];</code>
-   * @return Whether the readLatencyText field is set.
-   */
-  boolean hasReadLatencyText();
-  /**
-   * <code>.remoteagent.core.v1.Text read_latency_text = 10 [json_name = "readLatencyText"];</code>
-   * @return The readLatencyText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getReadLatencyText();
-
-  /**
    * <code>bool show_diagnostics_entry = 11 [json_name = "showDiagnosticsEntry"];</code>
    * @return The showDiagnosticsEntry.
    */
@@ -160,4 +138,10 @@ public interface ConnectionGroupViewOrBuilder extends
    * @return The rowSubtitleText.
    */
   io.github.lewin671.remoteagent.core.proto.Text getRowSubtitleText();
+
+  /**
+   * <code>bool show_status = 17 [json_name = "showStatus"];</code>
+   * @return The showStatus.
+   */
+  boolean getShowStatus();
 }

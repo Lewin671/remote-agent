@@ -58,8 +58,15 @@ func TestAppDirectDiagnosticsViewAndPreferences(t *testing.T) {
 	if dd == nil || dd.MachineId != "m-1" || !dd.Supported || !dd.Enabled {
 		t.Fatalf("unexpected DirectDiagnosticsViewModel: %+v", dd)
 	}
-	if len(dd.Checks) != 3 || len(dd.ReportLines) < 2 {
-		t.Fatalf("expected 3 checks and >=2 report lines, got checks=%d lines=%d", len(dd.Checks), len(dd.ReportLines))
+	if len(dd.Checks) != 3 || dd.ReportText == nil || len(dd.ReportText.GetJoin()) < 2 {
+		t.Fatalf("expected 3 checks and >=2 joined report lines, got checks=%d report=%+v", len(dd.Checks), dd.ReportText)
+	}
+	if dd.ShowDiagnostics || dd.EffectiveFooterText.GetKey() != text.KeyTransportFooter {
+		t.Fatalf("expected transport.footer when show_diagnostics=false, got show=%v footer=%+v", dd.ShowDiagnostics, dd.EffectiveFooterText)
+	}
+	ddShown := screens.BuildDirectDiagnosticsView("m-1", transport.Status{State: transport.StateNone, Reason: transport.ReasonNoTraversal}, true, false, nil, 0, false, now, "iOS", true, nil)
+	if !ddShown.ShowDiagnostics || ddShown.EffectiveFooterText.GetKey() != text.KeyTransportDiagPrivacyFooter {
+		t.Fatalf("expected privacy footer when show_diagnostics=true, got show=%v footer=%+v", ddShown.ShowDiagnostics, ddShown.EffectiveFooterText)
 	}
 	if dd.Checks[0].GetLabelText().GetKey() != text.KeyTransportDiagCheckPeer {
 		t.Fatalf("unexpected check[0] key: %+v", dd.Checks[0].GetLabelText())
@@ -367,11 +374,7 @@ func TestDirectDiagnosticsConnectedThenDropped(t *testing.T) {
 		}
 	}
 
-	var reportOut []string
-	for _, line := range dd.ReportLines {
-		reportOut = append(reportOut, renderTextZh(dict, line))
-	}
-	joined := strings.Join(reportOut, "\n")
+	joined := renderTextZh(dict, dd.ReportText)
 	for _, want := range []string{
 		"结论：直连连上后又断开了",
 		"连上 4.2 秒后断开 · 探测连续 3 次无回应",
@@ -469,11 +472,7 @@ func TestDirectDiagnosticsRowVariants(t *testing.T) {
 			}
 			r.Pcs[0].HasMark[transport.MarkReady] = true
 			dd := screens.BuildDirectDiagnosticsView("m-1", transport.Status{State: transport.StateNone, Reason: transport.ReasonLost}, true, false, []*transport.RoundData{r}, 0, false, now, "Android", true, nil)
-			var lines []string
-			for _, l := range dd.ReportLines {
-				lines = append(lines, renderTextZh(dict, l))
-			}
-			joined := strings.Join(lines, "\n")
+			joined := renderTextZh(dict, dd.ReportText)
 			for _, w := range tc.wantLines {
 				if !strings.Contains(joined, w) {
 					t.Errorf("missing %q in:\n%s", w, joined)

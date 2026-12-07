@@ -1991,9 +1991,6 @@ public enum L10n {
     public static func transportDiagVerdictUnselected(locale: String = MessageLocale.current) -> String { f("transport_diag_verdict_unselected", locale) }
     public static func transportDirect(locale: String = MessageLocale.current) -> String { f("transport_direct", locale) }
     public static func transportDirectSlow(locale: String = MessageLocale.current) -> String { f("transport_direct_slow", locale) }
-    public static func transportFileSpeedBoth(direct: String, relay: String, locale: String = MessageLocale.current) -> String { f("transport_file_speed_both", locale, [direct, relay]) }
-    public static func transportFileSpeedDirect(direct: String, locale: String = MessageLocale.current) -> String { f("transport_file_speed_direct", locale, [direct]) }
-    public static func transportFileSpeedRelay(relay: String, locale: String = MessageLocale.current) -> String { f("transport_file_speed_relay", locale, [relay]) }
     public static func transportFooter(locale: String = MessageLocale.current) -> String { f("transport_footer", locale) }
     public static func transportPopoverA11Y(locale: String = MessageLocale.current) -> String { f("transport_popover_a11y", locale) }
     public static func transportPopoverDirectBody(locale: String = MessageLocale.current) -> String { f("transport_popover_direct_body", locale) }
@@ -2007,8 +2004,6 @@ public enum L10n {
     public static func transportPopoverStable(locale: String = MessageLocale.current) -> String { f("transport_popover_stable", locale) }
     public static func transportPopoverSwitchedRelay(locale: String = MessageLocale.current) -> String { f("transport_popover_switched_relay", locale) }
     public static func transportPrefSaveFailed(locale: String = MessageLocale.current) -> String { f("transport_pref_save_failed", locale) }
-    public static func transportReadLatencyBoth(direct: String, relay: String, locale: String = MessageLocale.current) -> String { f("transport_read_latency_both", locale, [direct, relay]) }
-    public static func transportReadLatencyDirect(direct: String, locale: String = MessageLocale.current) -> String { f("transport_read_latency_direct", locale, [direct]) }
     public static func transportReadLatencyRelay(relay: String, locale: String = MessageLocale.current) -> String { f("transport_read_latency_relay", locale, [relay]) }
     public static func transportReasonAtCap(locale: String = MessageLocale.current) -> String { f("transport_reason_at_cap", locale) }
     public static func transportReasonAtCapDetail(locale: String = MessageLocale.current) -> String { f("transport_reason_at_cap_detail", locale) }
@@ -2034,8 +2029,6 @@ public enum L10n {
     public static func transportRowUsingDirect(locale: String = MessageLocale.current) -> String { f("transport_row_using_direct", locale) }
     public static func transportRowUsingDirectMs(ms: String, locale: String = MessageLocale.current) -> String { f("transport_row_using_direct_ms", locale, [ms]) }
     public static func transportRttMs(ms: String, locale: String = MessageLocale.current) -> String { f("transport_rtt_ms", locale, [ms]) }
-    public static func transportSpeedFile(locale: String = MessageLocale.current) -> String { f("transport_speed_file", locale) }
-    public static func transportSpeedRead(locale: String = MessageLocale.current) -> String { f("transport_speed_read", locale) }
     public static func transportStatusConnecting(locale: String = MessageLocale.current) -> String { f("transport_status_connecting", locale) }
     public static func transportStatusDaemonDisabled(locale: String = MessageLocale.current) -> String { f("transport_status_daemon_disabled", locale) }
     public static func transportStatusDirect(locale: String = MessageLocale.current) -> String { f("transport_status_direct", locale) }
@@ -4052,9 +4045,6 @@ public enum L10nMessage {
     public static func transportDiagVerdictUnselected() -> LocalizedMessage { .init(key: "transport_diag_verdict_unselected") }
     public static func transportDirect() -> LocalizedMessage { .init(key: "transport_direct") }
     public static func transportDirectSlow() -> LocalizedMessage { .init(key: "transport_direct_slow") }
-    public static func transportFileSpeedBoth(direct: String, relay: String) -> LocalizedMessage { .init(key: "transport_file_speed_both", arguments: [.string(direct), .string(relay)]) }
-    public static func transportFileSpeedDirect(direct: String) -> LocalizedMessage { .init(key: "transport_file_speed_direct", arguments: [.string(direct)]) }
-    public static func transportFileSpeedRelay(relay: String) -> LocalizedMessage { .init(key: "transport_file_speed_relay", arguments: [.string(relay)]) }
     public static func transportFooter() -> LocalizedMessage { .init(key: "transport_footer") }
     public static func transportPopoverA11Y() -> LocalizedMessage { .init(key: "transport_popover_a11y") }
     public static func transportPopoverDirectBody() -> LocalizedMessage { .init(key: "transport_popover_direct_body") }
@@ -4068,8 +4058,6 @@ public enum L10nMessage {
     public static func transportPopoverStable() -> LocalizedMessage { .init(key: "transport_popover_stable") }
     public static func transportPopoverSwitchedRelay() -> LocalizedMessage { .init(key: "transport_popover_switched_relay") }
     public static func transportPrefSaveFailed() -> LocalizedMessage { .init(key: "transport_pref_save_failed") }
-    public static func transportReadLatencyBoth(direct: String, relay: String) -> LocalizedMessage { .init(key: "transport_read_latency_both", arguments: [.string(direct), .string(relay)]) }
-    public static func transportReadLatencyDirect(direct: String) -> LocalizedMessage { .init(key: "transport_read_latency_direct", arguments: [.string(direct)]) }
     public static func transportReadLatencyRelay(relay: String) -> LocalizedMessage { .init(key: "transport_read_latency_relay", arguments: [.string(relay)]) }
     public static func transportReasonAtCap() -> LocalizedMessage { .init(key: "transport_reason_at_cap") }
     public static func transportReasonAtCapDetail() -> LocalizedMessage { .init(key: "transport_reason_at_cap_detail") }
@@ -4095,8 +4083,6 @@ public enum L10nMessage {
     public static func transportRowUsingDirect() -> LocalizedMessage { .init(key: "transport_row_using_direct") }
     public static func transportRowUsingDirectMs(ms: String) -> LocalizedMessage { .init(key: "transport_row_using_direct_ms", arguments: [.string(ms)]) }
     public static func transportRttMs(ms: String) -> LocalizedMessage { .init(key: "transport_rtt_ms", arguments: [.string(ms)]) }
-    public static func transportSpeedFile() -> LocalizedMessage { .init(key: "transport_speed_file") }
-    public static func transportSpeedRead() -> LocalizedMessage { .init(key: "transport_speed_read") }
     public static func transportStatusConnecting() -> LocalizedMessage { .init(key: "transport_status_connecting") }
     public static func transportStatusDaemonDisabled() -> LocalizedMessage { .init(key: "transport_status_daemon_disabled") }
     public static func transportStatusDirect() -> LocalizedMessage { .init(key: "transport_status_direct") }
@@ -4761,16 +4747,15 @@ transport.reason_daemon_disabled,transport.reason_failed,transport.reason_failed
 transport.reason_lost_retry,transport.reason_no_response,transport.reason_no_traversal,transport.reason_peer_unsupported
 transport.reason_security_pending,transport.reason_starting,transport.row_allow_direct,transport.row_diag_copied
 transport.row_diag_copy_support,transport.row_off,transport.row_relay,transport.row_retry_direct
-transport.row_unavailable,transport.row_using_direct,transport.speed_file,transport.speed_read
-transport.status_connecting,transport.status_daemon_disabled,transport.status_direct,transport.status_relay
-transport.status_unsupported,transport.summary_off,transport.use_file,transport.use_read,usage.axis_24h
-usage.backfilling_cell,usage.col_cache,usage.col_model,usage.col_speed,usage.col_tokens,usage.col_ttft
-usage.comp_cache_read,usage.comp_cache_write,usage.comp_output,usage.comp_reasoning_label,usage.comp_uncached
-usage.custom_end_label,usage.custom_range_limit_hint,usage.custom_start_label,usage.empty_no_records
-usage.entry_last_30d,usage.entry_last_7d,usage.flat,usage.footer_note,usage.kpi_unit_tokens,usage.kpi_unit_toks
-usage.load_error_title,usage.no_sample_a11y,usage.range_30d,usage.range_7d,usage.range_custom,usage.range_today
-usage.scope_all_empty,usage.scope_clear_a11y,usage.strip_cache_hit,usage.strip_speed,usage.strip_ttft,usage.title
-usage.unsupported_title,usage.vs_yesterday
+transport.row_unavailable,transport.row_using_direct,transport.status_connecting,transport.status_daemon_disabled
+transport.status_direct,transport.status_relay,transport.status_unsupported,transport.summary_off,transport.use_file
+transport.use_read,usage.axis_24h,usage.backfilling_cell,usage.col_cache,usage.col_model,usage.col_speed
+usage.col_tokens,usage.col_ttft,usage.comp_cache_read,usage.comp_cache_write,usage.comp_output
+usage.comp_reasoning_label,usage.comp_uncached,usage.custom_end_label,usage.custom_range_limit_hint
+usage.custom_start_label,usage.empty_no_records,usage.entry_last_30d,usage.entry_last_7d,usage.flat,usage.footer_note
+usage.kpi_unit_tokens,usage.kpi_unit_toks,usage.load_error_title,usage.no_sample_a11y,usage.range_30d,usage.range_7d
+usage.range_custom,usage.range_today,usage.scope_all_empty,usage.scope_clear_a11y,usage.strip_cache_hit
+usage.strip_speed,usage.strip_ttft,usage.title,usage.unsupported_title,usage.vs_yesterday
 """
     private static let paramSpecsRaw = """
 approval.always_directory=s:path
@@ -5245,14 +5230,9 @@ transport.diag_seconds=s:seconds
 transport.diag_sig_limited=i:count
 transport.diag_sig_offline=i:count
 transport.diag_stun_error=i:code,i:count,s:family
-transport.file_speed_both=s:direct,s:relay
-transport.file_speed_direct=s:direct
-transport.file_speed_relay=s:relay
 transport.popover_direct_title=s:name
 transport.popover_direct_title_rtt=s:ms,s:name
 transport.popover_relay_title=s:name
-transport.read_latency_both=s:direct,s:relay
-transport.read_latency_direct=s:direct
 transport.read_latency_relay=s:relay
 transport.row_relay_ms=s:ms
 transport.row_using_direct_ms=s:ms

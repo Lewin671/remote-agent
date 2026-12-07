@@ -18,15 +18,17 @@ struct Btn: View {
     private let text: String
     private let kind: BtnKind
     private let enabled: Bool
+    private let busy: Bool
     private let background: Color?
     private let fill: Bool
     private let action: () -> Void
 
     /// `background` replaces a secondary button's surface, as `card` inside a grey card; `fill` takes the width offered.
-    init(_ text: String, kind: BtnKind = .secondary, enabled: Bool = true, background: Color? = nil, fill: Bool = true, action: @escaping () -> Void) {
+    init(_ text: String, kind: BtnKind = .secondary, enabled: Bool = true, busy: Bool = false, background: Color? = nil, fill: Bool = true, action: @escaping () -> Void) {
         self.text = text
         self.kind = kind
         self.enabled = enabled
+        self.busy = busy
         self.background = background
         self.fill = fill
         self.action = action
@@ -41,12 +43,17 @@ struct Btn: View {
         }
         Button(action: action) {
             // The words may wrap at large text sizes; the button grows with them (design-system §6).
-            Text(text).font(.body.weight(.semibold)).ink(fore)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 20).padding(.vertical, 10)
-                .frame(maxWidth: fill ? .infinity : nil, minHeight: 48)
-                .background(background ?? back, in: Capsule())
-                .contentShape(Capsule())
+            HStack(spacing: 8) {
+                if busy {
+                    Spinner(color: fore).frame(width: 15, height: 15).accessibilityHidden(true)
+                }
+                Text(text).font(.body.weight(.semibold)).ink(fore)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(.horizontal, 20).padding(.vertical, 10)
+            .frame(maxWidth: fill ? .infinity : nil, minHeight: 48)
+            .background(background ?? back, in: Capsule())
+            .contentShape(Capsule())
         }
         .buttonStyle(PressStyle())
         .disabled(!enabled)

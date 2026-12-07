@@ -79,7 +79,7 @@ private class UiMessageSpec(
 )
 
 private val plainUiMessages: HashMap<String, Int> by lazy {
-    HashMap<String, Int>(2081).apply {
+    HashMap<String, Int>(2078).apply {
         registerPlainUiMessages0(this)
         registerPlainUiMessages1(this)
         registerPlainUiMessages2(this)
@@ -95,7 +95,7 @@ private val plainUiMessages: HashMap<String, Int> by lazy {
 }
 
 private val formattedUiMessages: HashMap<String, UiMessageSpec> by lazy {
-    HashMap<String, UiMessageSpec>(665).apply {
+    HashMap<String, UiMessageSpec>(658).apply {
         registerFormattedUiMessages0(this)
         registerFormattedUiMessages1(this)
         registerFormattedUiMessages2(this)
@@ -1648,8 +1648,6 @@ private fun registerPlainUiMessages10(m: HashMap<String, Int>) {
     m["transport.row_retry_direct"] = R.string.transport_row_retry_direct
     m["transport.row_unavailable"] = R.string.transport_row_unavailable
     m["transport.row_using_direct"] = R.string.transport_row_using_direct
-    m["transport.speed_file"] = R.string.transport_speed_file
-    m["transport.speed_read"] = R.string.transport_speed_read
     m["transport.status_connecting"] = R.string.transport_status_connecting
     m["transport.status_daemon_disabled"] = R.string.transport_status_daemon_disabled
     m["transport.status_direct"] = R.string.transport_status_direct
@@ -2168,14 +2166,9 @@ private fun registerFormattedUiMessages3(m: HashMap<String, UiMessageSpec>) {
     m["transport.diag_sig_limited"] = UiMessageSpec(R.string.transport_diag_sig_limited, arrayOf("count"))
     m["transport.diag_sig_offline"] = UiMessageSpec(R.string.transport_diag_sig_offline, arrayOf("count"))
     m["transport.diag_stun_error"] = UiMessageSpec(R.string.transport_diag_stun_error, arrayOf("code", "count", "family"))
-    m["transport.file_speed_both"] = UiMessageSpec(R.string.transport_file_speed_both, arrayOf("direct", "relay"))
-    m["transport.file_speed_direct"] = UiMessageSpec(R.string.transport_file_speed_direct, arrayOf("direct"))
-    m["transport.file_speed_relay"] = UiMessageSpec(R.string.transport_file_speed_relay, arrayOf("relay"))
     m["transport.popover_direct_title"] = UiMessageSpec(R.string.transport_popover_direct_title, arrayOf("name"))
     m["transport.popover_direct_title_rtt"] = UiMessageSpec(R.string.transport_popover_direct_title_rtt, arrayOf("ms", "name"))
     m["transport.popover_relay_title"] = UiMessageSpec(R.string.transport_popover_relay_title, arrayOf("name"))
-    m["transport.read_latency_both"] = UiMessageSpec(R.string.transport_read_latency_both, arrayOf("direct", "relay"))
-    m["transport.read_latency_direct"] = UiMessageSpec(R.string.transport_read_latency_direct, arrayOf("direct"))
     m["transport.read_latency_relay"] = UiMessageSpec(R.string.transport_read_latency_relay, arrayOf("relay"))
     m["transport.row_relay_ms"] = UiMessageSpec(R.string.transport_row_relay_ms, arrayOf("ms"))
     m["transport.row_using_direct_ms"] = UiMessageSpec(R.string.transport_row_using_direct_ms, arrayOf("ms"))
