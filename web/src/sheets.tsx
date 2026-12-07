@@ -117,11 +117,13 @@ export function ModeSheet({
   actions,
   onClose,
   onSetMode,
+  onTerminal,
 }: {
   header?: SessionHeaderView;
   actions?: SessionActionsView;
   onClose: () => void;
   onSetMode: (mode: ApprovalMode) => void;
+  onTerminal?: () => void;
 }) {
   const [confirmFull, setConfirmFull] = useState(false);
   const initialSeq = useRef(actions?.setMode?.succeededSeq ?? 0n);
@@ -175,7 +177,11 @@ export function ModeSheet({
       </div>
       {permissionNotice && <div className="hint">{permissionNotice}</div>}
       {errorText && (
-        <Banner kind="err" action={i18n.t("session.go_terminal")} onAction={onClose}>
+        <Banner
+          kind="err"
+          action={onTerminal ? i18n.t("session.go_terminal") : undefined}
+          onAction={onTerminal}
+        >
           {errorText}
         </Banner>
       )}

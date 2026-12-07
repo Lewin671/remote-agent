@@ -410,3 +410,37 @@ describe("Sheet dirty discard confirmation & pull-to-dismiss", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("ModeSheet error banner navigation", () => {
+  it("closes the sheet and switches to terminal when clicking 去终端 on a mode-switch error", async () => {
+    const r = createDemo();
+    const origCommand = r.command.bind(r);
+    r.command = async (sid, cmd) => {
+      if (cmd?.case === "setApprovalMode") {
+        throw new CommandError("failed_precondition", "mode switch blocked");
+      }
+      return origCommand(sid, cmd);
+    };
+    await mountAsync(<SessionPage remote={r} sessionId="s-idle" onBack={() => undefined} wide={false} />);
+    await click(host.querySelector<HTMLButtonElement>(".navbar .more")!);
+    const modeItem = [...host.querySelectorAll<HTMLButtonElement>(".menu .mi")].find((b) =>
+      b.textContent?.includes(message("modes.title")),
+    )!;
+    await click(modeItem);
+    const planBtn = [...document.querySelectorAll<HTMLButtonElement>(".sheet .mi")].find((b) =>
+      b.textContent?.includes(message("modes.plan")),
+    )!;
+    await click(planBtn);
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    const goTermBtn = [...document.querySelectorAll<HTMLButtonElement>(".sheet .banner button")].find(
+      (b) => b.textContent === message("session.go_terminal"),
+    )!;
+    expect(goTermBtn).toBeTruthy();
+    await click(goTermBtn);
+    expect(document.querySelector(".sheet")).toBeNull();
+    expect(host.querySelector(".session.termmode")).not.toBeNull();
+  });
+});

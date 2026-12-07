@@ -536,6 +536,7 @@ export function SessionScreenView({
               onSimpleCommand={onSimpleCommand}
               onRename={onRename}
               onSetApprovalMode={onSetApprovalMode}
+              onTerminal={exited ? undefined : toTerminal}
               onSetModel={onSetModel}
               onRefreshModels={onRefreshModels}
               onAbandonCommand={onAbandonCommand}

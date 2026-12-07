@@ -199,6 +199,7 @@ interface SessionOverlaysProps {
   onSimpleCommand: (kind: SessionSimpleCommandKind) => void;
   onRename: (title: string) => void;
   onSetApprovalMode: (mode: ApprovalMode) => void;
+  onTerminal?: () => void;
   onSetModel: (model: string, effort: string) => void;
   onRefreshModels?: () => void;
   onAbandonCommand: (slotKey: string) => void;
@@ -232,6 +233,7 @@ export function SessionOverlays({
   onSimpleCommand,
   onRename,
   onSetApprovalMode,
+  onTerminal,
   onSetModel,
   onRefreshModels,
   onAbandonCommand,
@@ -394,6 +396,14 @@ export function SessionOverlays({
           actions={actions}
           onClose={() => onSetSheet("")}
           onSetMode={onSetApprovalMode}
+          onTerminal={
+            onTerminal
+              ? () => {
+                  onSetSheet("");
+                  onTerminal();
+                }
+              : undefined
+          }
         />
       )}
       {sheet === "model" && (
