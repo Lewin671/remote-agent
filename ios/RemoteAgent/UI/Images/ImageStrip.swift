@@ -19,44 +19,39 @@ struct ImageStrip: View {
     private var scopeKey: String { scope.debugKey }
 
     var body: some View {
-        let localNotice = center.notices[scopeKey]?.text
-        let coreNotice = draft.hasNotice ? draft.notice.rendered() : ""
-        let failureSummary = draft.hasFailureSummary ? draft.failureSummary.rendered() : ""
-        let storageError = draft.hasStorageError ? draft.storageError.rendered() : ""
+        let coreBanner = draft.hasBannerText ? draft.bannerText.rendered() : ""
+        let localNotice = center.notices[scopeKey]?.text ?? ""
+        let bannerText = !coreBanner.isEmpty ? coreBanner : localNotice
+        let bannerIsError = !coreBanner.isEmpty && draft.bannerIsError
+        let bannerCanRetry = !coreBanner.isEmpty && draft.bannerCanRetry
         let originalHint = draft.hasOriginalHint ? draft.originalHint.rendered() : ""
         let metadataNotice = draft.hasFileMetadataNotice ? draft.fileMetadataNotice.rendered() : ""
-        let displayedNotice: String? = {
-            if !failureSummary.isEmpty { return failureSummary }
-            if let localNotice, !localNotice.isEmpty { return localNotice }
-            if !coreNotice.isEmpty { return coreNotice }
-            return nil
-        }()
 
-        let thumbs = draft.items.filter { $0.kind == .image || $0.isVideo }
-        let nonVideoFiles = draft.files.filter { !$0.isVideo }
+        let thumbs = draft.thumbs
+        let nonVideoFiles = draft.fileChips
         let countText = draft.hasFileCountText ? draft.fileCountText.rendered() : ""
 
         VStack(alignment: .leading, spacing: 0) {
-            if !storageError.isEmpty {
-                Banner(storageError, tone: .error, action: L10n.commonRetry()) {
+            if bannerCanRetry, !bannerText.isEmpty {
+                Banner(bannerText, tone: .error, action: L10n.commonRetry()) {
                     Task { await host.openDraft(scope: scope) }
                 }
             }
             if thumbs.isEmpty {
-                if let text = displayedNotice {
-                    line(text, DS.orangeInk).padding(.horizontal, 2).padding(.vertical, 2)
+                if !bannerCanRetry, !bannerText.isEmpty {
+                    line(bannerText, bannerIsError ? DS.red : DS.orangeInk).padding(.horizontal, 2).padding(.vertical, 2)
                 }
             } else {
                 tray(thumbs)
                 if !draft.images.isEmpty { meta }
-                if let text = displayedNotice {
-                    line(text, DS.orangeInk)
+                if !bannerCanRetry, !bannerText.isEmpty {
+                    line(bannerText, bannerIsError ? DS.red : DS.orangeInk)
                 }
                 if draft.original, !draft.images.isEmpty, !originalHint.isEmpty {
                     line(originalHint, DS.ink2)
                 }
             }
-            if !nonVideoFiles.isEmpty || (!draft.files.isEmpty && (!metadataNotice.isEmpty || !countText.isEmpty)) {
+            if !nonVideoFiles.isEmpty || (draft.fileCount > 0 && (!metadataNotice.isEmpty || !countText.isEmpty)) {
                 VStack(alignment: .leading, spacing: 6) {
                     ForEach(nonVideoFiles, id: \.itemID) { item in
                         let itemID = item.itemID
@@ -96,11 +91,6 @@ struct ImageStrip: View {
             try? await Task.sleep(for: .seconds(4))
             if !Task.isCancelled { center.clearNotice(scopeKey, id: noticeID) }
         }
-        .task(id: coreNotice) {
-            guard !coreNotice.isEmpty else { return }
-            try? await Task.sleep(for: .seconds(4))
-            if !Task.isCancelled { await host.dismissDraftNotice(scope: scope) }
-        }
     }
 
     private func line(_ text: String, _ ink: Color) -> some View {
@@ -121,7 +111,6 @@ struct ImageStrip: View {
                         item: item,
                         thumb: thumb,
                         side: side,
-                        showProgress: draft.original || !isImage,
                         onOpen: {
                             if isImage {
                                 Task { await host.openDraftImageViewer(scope: scope, index: item.imageIndex) }
@@ -205,7 +194,6 @@ private struct DraftThumb: View {
     let item: PBAttachmentDraftItemView
     let thumb: UIImage?
     let side: CGFloat
-    let showProgress: Bool
     let onOpen: () -> Void
     let onRemove: () -> Void
 
@@ -285,7 +273,7 @@ private struct DraftThumb: View {
         case .uploading, .waitingReconnect:
             Color.black.opacity(0.25)
             Mark(Mark.progress, color: Color.white, size: 24, relativeTo: .body).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-            if showProgress || item.progress > 0 {
+            if item.showProgress {
                 VStack(spacing: 0) {
                     Spacer(minLength: 0)
                     Color.black.opacity(0.35).frame(height: 4)

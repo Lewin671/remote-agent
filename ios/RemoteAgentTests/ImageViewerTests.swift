@@ -40,9 +40,9 @@ import UIKit
         let viewerImg = PBSessionViewerImageView.with {
             $0.imageID = "i1"
             $0.displayName = "shot.png"
-            $0.fileExtension = "png"
             $0.downloadName = "shot-1.png"
             $0.hasDisplayCopy_p = true
+            $0.canSaveOrShare = true
         }
         final class Heard: @unchecked Sendable { var yes = false }
         let heard = Heard()
@@ -67,9 +67,9 @@ import UIKit
             $0.imageID = "i2"
             $0.syncState = .previewOnly
             $0.displayName = "clip.png"
-            $0.fileExtension = "png"
             $0.previewFormat = .png
             $0.hasDisplayCopy_p = false
+            $0.canSaveOrShare = true
         }
         #expect(ImageLeaving.picture(viewerImg, loader: loader) == nil)
         let picture = ImageLeaving.picture(viewerImg, previewData: previewBytes, loader: loader)

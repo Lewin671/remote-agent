@@ -36,7 +36,6 @@ import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.coreTextToMessageText
 import io.github.lewin671.remoteagent.core.draftScopeStorageKey
 import io.github.lewin671.remoteagent.core.proto.AttachmentDraftView
-import io.github.lewin671.remoteagent.core.proto.AttachmentItemState
 import io.github.lewin671.remoteagent.core.proto.DraftScope
 import io.github.lewin671.remoteagent.core.proto.SessionFileRefView
 
@@ -80,10 +79,10 @@ internal fun rememberDocumentPicker(
 @Composable
 internal fun FileChip(
     name: String,
-    sizeText: String,
-    state: AttachmentItemState? = null,
+    metaText: String,
+    errorCaption: String = "",
+    showProgress: Boolean = false,
     progress: Float = 0f,
-    statusText: String = "",
     onPause: (() -> Unit)? = null,
     onResume: (() -> Unit)? = null,
     onRetry: (() -> Unit)? = null,
@@ -97,9 +96,6 @@ internal fun FileChip(
     val density = androidx.compose.ui.platform.LocalDensity.current
     var tall by remember { mutableStateOf(false) }
     val nameStyle = T.s15.copy(fontWeight = platformWeight(androidx.compose.ui.text.font.FontWeight.Medium))
-    val isFailed = state == AttachmentItemState.ATTACHMENT_ITEM_STATE_FAILED
-    val isUploading = state == AttachmentItemState.ATTACHMENT_ITEM_STATE_UPLOADING ||
-        state == AttachmentItemState.ATTACHMENT_ITEM_STATE_WAITING_RECONNECT
     val hasTrailing = onRemove != null || onRetry != null || onPause != null || onResume != null
     Row(
         Modifier
@@ -134,17 +130,13 @@ internal fun FileChip(
                     modifier = Modifier.semantics { contentDescription = name },
                 )
             }
-            val meta = when {
-                sizeText.isNotEmpty() && statusText.isNotEmpty() && state != AttachmentItemState.ATTACHMENT_ITEM_STATE_READY ->
-                    "$sizeText · $statusText"
-                sizeText.isNotEmpty() -> sizeText
-                statusText.isNotEmpty() && state != AttachmentItemState.ATTACHMENT_ITEM_STATE_READY -> statusText
-                else -> ""
+            if (metaText.isNotEmpty()) {
+                Text(metaText, style = T.s13, color = p.ink2)
             }
-            if (meta.isNotEmpty()) {
-                Text(meta, style = T.s13, color = if (isFailed) p.red else p.ink2)
+            if (errorCaption.isNotEmpty()) {
+                Text(errorCaption, style = T.s13, color = p.red)
             }
-            if (isUploading) {
+            if (showProgress) {
                 Box(
                     Modifier
                         .padding(top = 5.dp)
@@ -172,7 +164,7 @@ internal fun FileChip(
         }
         if (onPause != null) ChipAction(copy(UiMessages.attachmentPauseUpload()), p.ink2, onPause)
         if (onResume != null) ChipAction(copy(UiMessages.attachmentResumeUpload()), p.ink, onResume)
-        if (isFailed && onRetry != null) ChipAction(copy(UiMessages.commonRetry()), p.ink, onRetry)
+        if (onRetry != null) ChipAction(copy(UiMessages.commonRetry()), p.ink, onRetry)
         if (onRemove != null) {
             val a11y = removeContentDescription.ifEmpty { copy(UiMessages.attachmentRemoveFile(name = name)) }
             Box(
@@ -195,7 +187,7 @@ internal fun FileChips(files: List<SessionFileRefView>) {
         files.forEach { f ->
             FileChip(
                 name = f.displayName.ifEmpty { f.name },
-                sizeText = if (f.hasSizeText()) uiText(f.sizeText) else "",
+                metaText = if (f.hasSizeText()) uiText(f.sizeText) else "",
                 nameHead = f.nameHead,
                 nameTail = f.nameTail,
             )
@@ -219,25 +211,17 @@ internal fun FileStrip(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
         )
     }
-    val files = draft.filesList.filterNot { it.isVideo }
-    val blocked = if (draft.hasSendBlockedReason() && draft.filesCount > 0) {
-        uiText(draft.sendBlockedReason).ifEmpty { null }
-    } else {
-        null
-    }
-    if (files.isEmpty() && blocked == null) return
+    val files = draft.fileChipsList
+    if (files.isEmpty()) return
     val metadataNotice = if (draft.hasFileMetadataNotice()) uiText(draft.fileMetadataNotice) else ""
     Column(Modifier.padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        blocked?.let {
-            Text(it, style = T.s13, color = pal.red, modifier = Modifier.padding(horizontal = 8.dp))
-        }
         files.forEach { item ->
             FileChip(
                 name = item.displayName,
-                sizeText = if (item.hasSizeText()) uiText(item.sizeText) else "",
-                state = item.state,
+                metaText = if (item.hasMetaText()) uiText(item.metaText) else "",
+                errorCaption = if (item.hasErrorCaption()) uiText(item.errorCaption) else "",
+                showProgress = item.showProgress,
                 progress = item.progress.toFloat(),
-                statusText = if (item.hasStatusText()) uiText(item.statusText) else "",
                 onPause = if (item.canPause) ({ remote.pauseAttachmentUpload(scope, item.itemId) }) else null,
                 onResume = if (item.canResume) ({ remote.resumeAttachmentUpload(scope, item.itemId) }) else null,
                 onRetry = if (item.canRetry) ({ remote.retryDraftItem(scope, item.itemId) }) else null,
@@ -247,7 +231,7 @@ internal fun FileStrip(
                 nameTail = item.nameTail,
             )
         }
-        if (files.isNotEmpty() && metadataNotice.isNotEmpty()) {
+        if (metadataNotice.isNotEmpty()) {
             Text(metadataNotice, style = T.s13, color = pal.ink2, modifier = Modifier.padding(horizontal = 8.dp))
         }
     }

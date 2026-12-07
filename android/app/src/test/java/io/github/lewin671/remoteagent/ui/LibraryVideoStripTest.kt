@@ -52,6 +52,7 @@ class LibraryVideoStripTest {
                 .build()
             builder.addItems(item)
             builder.addImages(item)
+            builder.addThumbs(item)
         }
         val draft = builder.build()
         ui.setContent { RaTheme(ThemeMode.LIGHT) { AttachmentDraftStrip(draft, scope, remote) } }
@@ -80,7 +81,6 @@ class LibraryVideoStripTest {
             .setIsVideo(true)
             .setState(AttachmentItemState.ATTACHMENT_ITEM_STATE_READY)
             .setDisplayName("clip.mp4")
-            .setSizeText(CoreText.newBuilder().setLiteral("2.0 KB"))
             .setDurationText("0:42")
             .setRemoveA11Y(CoreText.newBuilder().setLiteral("移除视频 clip.mp4"))
             .setCanRemove(true)
@@ -91,7 +91,7 @@ class LibraryVideoStripTest {
             .setIsVideo(false)
             .setState(AttachmentItemState.ATTACHMENT_ITEM_STATE_READY)
             .setDisplayName("report.pdf")
-            .setSizeText(CoreText.newBuilder().setLiteral("1.0 KB"))
+            .setMetaText(CoreText.newBuilder().setLiteral("1.0 KB"))
             .setRemoveA11Y(CoreText.newBuilder().setLiteral("移除文件 report.pdf"))
             .setCanRemove(true)
             .build()
@@ -99,8 +99,9 @@ class LibraryVideoStripTest {
             .setScope(scope)
             .addItems(video)
             .addItems(doc)
-            .addFiles(video)
-            .addFiles(doc)
+            .setFileCount(2)
+            .addThumbs(video)
+            .addFileChips(doc)
             .setFileMetadataNotice(CoreText.newBuilder().setKey(UiMessages.attachmentMetadata().key))
             .build()
         ui.setContent { RaTheme(ThemeMode.LIGHT) { AttachmentDraftStrip(draft, scope, remote) } }

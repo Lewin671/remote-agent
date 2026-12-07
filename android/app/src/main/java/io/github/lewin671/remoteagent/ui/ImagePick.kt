@@ -240,13 +240,8 @@ internal fun blockedPickReason(
     draft: AttachmentDraftView,
     copy: (io.github.lewin671.remoteagent.core.UiMessage) -> String,
 ): String {
-    val reasonText = when {
-        draft.hasGalleryBlockedReason() -> draft.galleryBlockedReason
-        draft.hasFilesPickBlockedReason() -> draft.filesPickBlockedReason
-        draft.hasImagesPickBlockedReason() -> draft.imagesPickBlockedReason
-        else -> null
-    }
-    return reasonText?.let { coreTextToMessageText(it).resolve(copy) }.orEmpty()
+    if (!draft.hasAttachBlockedReason()) return ""
+    return coreTextToMessageText(draft.attachBlockedReason).resolve(copy)
 }
 
 internal fun showAttachmentBlockedNotice(
@@ -305,19 +300,18 @@ internal fun AttachmentDraftStrip(
         return
     }
 
-    val coreNotice = uiText(draft.notice).ifEmpty { null }
-    val storageErr = uiText(draft.storageError).ifEmpty { null }
-    val summaryLine = uiText(draft.failureSummary).ifEmpty { null }
+    val coreBanner = uiText(draft.bannerText).ifEmpty { null }
+    val bannerLine = coreBanner ?: localNotice
+    val bannerColor = if (coreBanner != null && draft.bannerIsError) p.red else p.orangeInk
 
-    val thumbs = draft.itemsList.filter { it.kind == AttachmentItemKind.ATTACHMENT_ITEM_KIND_IMAGE || it.isVideo }
+    val thumbs = draft.thumbsList
     if (thumbs.isEmpty()) {
-        val line = storageErr ?: localNotice ?: coreNotice
-        if (line != null) {
+        if (bannerLine != null) {
             Text(
-                line,
+                bannerLine,
                 Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                 style = T.s13,
-                color = if (storageErr != null) p.red else p.orangeInk,
+                color = bannerColor,
             )
         }
     } else {
@@ -327,7 +321,6 @@ internal fun AttachmentDraftStrip(
                     key(item.itemId) {
                         DraftThumbCell(
                             item = item,
-                            original = draft.original,
                             onTap = {
                                 if (item.kind == AttachmentItemKind.ATTACHMENT_ITEM_KIND_IMAGE) {
                                     onOpenViewer(item.imageIndex.coerceAtLeast(0))
@@ -389,12 +382,8 @@ internal fun AttachmentDraftStrip(
                     }
                 }
             }
-            if (storageErr != null) {
-                Text(storageErr, style = T.s13, color = p.red, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
-            }
-            val line = summaryLine ?: localNotice ?: coreNotice
-            if (line != null) {
-                Text(line, style = T.s13, color = p.orangeInk, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
+            if (bannerLine != null) {
+                Text(bannerLine, style = T.s13, color = bannerColor, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
             }
             val hint = if (draft.original && draft.imagesCount > 0) uiText(draft.originalHint) else ""
             if (hint.isNotEmpty()) {
@@ -418,7 +407,6 @@ internal fun draftThumbBadgeText(
 @Composable
 private fun DraftThumbCell(
     item: AttachmentDraftItemView,
-    original: Boolean,
     onTap: () -> Unit,
     onRemove: (() -> Unit)?,
     thumbLoader: suspend (thumbRef: String, preparedRef: String) -> ImageBitmap?,
@@ -459,7 +447,7 @@ private fun DraftThumbCell(
                         strokeWidth = 3.dp,
                         trackColor = Color(0x59FFFFFF),
                     )
-                    if (item.state != AttachmentItemState.ATTACHMENT_ITEM_STATE_PREPARING && (original || !isImage)) {
+                    if (item.showProgress) {
                         Box(
                             Modifier
                                 .align(Alignment.BottomCenter)

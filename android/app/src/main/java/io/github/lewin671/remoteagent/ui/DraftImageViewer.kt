@@ -66,7 +66,7 @@ internal fun DraftImageViewer(
                 if (header.isNotEmpty()) {
                     Text(header, color = Color.White, style = T.s15b)
                 }
-                val status = uiText(img.problem.message).ifEmpty { uiText(img.statusText) }
+                val status = uiText(img.errorCaption).ifEmpty { uiText(img.statusText) }
                 if (status.isNotEmpty()) {
                     Text(status, color = Color.White, style = T.s15)
                 }

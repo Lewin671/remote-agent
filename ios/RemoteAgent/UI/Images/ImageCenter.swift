@@ -324,10 +324,11 @@ final class ImageCenter {
     // MARK: Picker triggers
 
     func plus(scope: PBDraftScope, draft: PBAttachmentDraftView) {
+        guard !draft.restoring else { return }
         let key = scope.debugKey
-        if !draft.canPickGallery && !draft.canPickFiles {
-            if draft.hasGalleryBlockedReason {
-                say(key, draft.galleryBlockedReason.rendered())
+        if !draft.canAttach {
+            if draft.hasAttachBlockedReason {
+                say(key, draft.attachBlockedReason.rendered())
             }
             return
         }
@@ -345,6 +346,7 @@ final class ImageCenter {
     }
 
     func library(scope: PBDraftScope, draft: PBAttachmentDraftView, offerPaste: Bool = false) {
+        guard !draft.restoring else { return }
         let key = scope.debugKey
         guard draft.canPickGallery else {
             if draft.hasGalleryBlockedReason {
@@ -356,6 +358,7 @@ final class ImageCenter {
     }
 
     func documents(scope: PBDraftScope, draft: PBAttachmentDraftView) {
+        guard !draft.restoring else { return }
         let key = scope.debugKey
         guard draft.canPickFiles else {
             if draft.hasFilesPickBlockedReason {

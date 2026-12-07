@@ -71,14 +71,10 @@ private struct SharedFileMenuView: View {
 
     /// Finds the latest Core item for this file in the session timeline so live progress/completion updates while the menu is open.
     private var liveItem: PBSessionSharedFileItem {
-        if let tl = context.core.sessions[request.env.session]?.timeline {
-            for entry in tl.items {
-                if case .sharedFiles(let sf)? = entry.kind,
-                   let match = sf.files.first(where: { $0.fileID == request.item.fileID })
-                {
-                    return resolvedSharedFileItem(match)
-                }
-            }
+        if let tl = context.core.sessions[request.env.session]?.timeline,
+           let match = tl.allSharedFiles.first(where: { $0.fileID == request.item.fileID })
+        {
+            return resolvedSharedFileItem(match)
         }
         return resolvedSharedFileItem(request.item)
     }

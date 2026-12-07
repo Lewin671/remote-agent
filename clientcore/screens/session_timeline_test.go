@@ -1547,3 +1547,79 @@ func TestToolGroupStatusAndRunningToolMeta(t *testing.T) {
 		}
 	})
 }
+
+func TestTimelineAllSharedFilesIncludesQuietScheduledGroup(t *testing.T) {
+	baseSec := int64(1_791_076_200)
+	st := NewState(nil)
+	st.Cal = lists.Calendar{NowMs: (baseSec + 600) * 1000, TodayStartMs: baseSec * 1000}
+	m := &lists.Machine{
+		ID:     "m1",
+		Online: true,
+		Meta:   &v1.MachineMeta{Capabilities: &v1.MachineCapabilities{SharedFiles: true}},
+	}
+	ls := &lists.Session{
+		ID:        "s1",
+		MachineID: "m1",
+		Info: &v1.Session{
+			Id:              "s1",
+			Agent:           v1.Agent_AGENT_CODEX,
+			Status:          v1.SessionStatus_SESSION_STATUS_RUNNING,
+			ScheduledTaskId: "task-1",
+		},
+	}
+	st.World.Machines = []*lists.Machine{m}
+	st.World.Sessions = []*lists.Session{ls}
+
+	quietOrigin := func(runID string) *v1.Origin {
+		return &v1.Origin{Kind: v1.OriginKind_ORIGIN_KIND_SYSTEM, ScheduledTaskId: "task-1", ScheduledRunId: runID}
+	}
+	events := []*v1.Event{
+		// Quiet run 1 with a shared file.
+		{Seq: 1, SessionId: "s1", Origin: quietOrigin("run-1"), Time: &timestamppb.Timestamp{Seconds: baseSec + 10}, Kind: &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "check 1"}}},
+		{Seq: 2, SessionId: "s1", Time: &timestamppb.Timestamp{Seconds: baseSec + 12}, Kind: &v1.Event_ToolCall{ToolCall: &v1.ToolCall{
+			CallId: "c1", Title: "share",
+			SharedFiles: []*v1.SharedFile{{FileId: "sf-quiet", Name: "report.pdf", SizeBytes: 1200}},
+		}}},
+		{Seq: 3, SessionId: "s1", Time: &timestamppb.Timestamp{Seconds: baseSec + 15}, Kind: &v1.Event_TurnEnded{TurnEnded: &v1.TurnEnded{Outcome: v1.TurnOutcome_TURN_OUTCOME_COMPLETED, ScheduledTaskId: "task-1", ScheduledRunId: "run-1"}}},
+		// Quiet run 2 (two contiguous quiet runs fold into a quiet_scheduled_group).
+		{Seq: 4, SessionId: "s1", Origin: quietOrigin("run-2"), Time: &timestamppb.Timestamp{Seconds: baseSec + 60}, Kind: &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "check 2"}}},
+		{Seq: 5, SessionId: "s1", Time: &timestamppb.Timestamp{Seconds: baseSec + 65}, Kind: &v1.Event_TurnEnded{TurnEnded: &v1.TurnEnded{Outcome: v1.TurnOutcome_TURN_OUTCOME_COMPLETED, ScheduledTaskId: "task-1", ScheduledRunId: "run-2"}}},
+		// Normal turn with a top-level shared file.
+		{Seq: 6, SessionId: "s1", Time: &timestamppb.Timestamp{Seconds: baseSec + 120}, Kind: &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "normal"}}},
+		{Seq: 7, SessionId: "s1", Time: &timestamppb.Timestamp{Seconds: baseSec + 125}, Kind: &v1.Event_ToolCall{ToolCall: &v1.ToolCall{
+			CallId: "c2", Title: "share2",
+			SharedFiles: []*v1.SharedFile{{FileId: "sf-top", Name: "notes.txt", SizeBytes: 42}},
+		}}},
+	}
+	in := world.SessionSnapshot{
+		Found:      true,
+		LiveLoaded: true,
+		Conn:       lists.ConnConnected,
+		Session:    ls,
+		Machine:    m,
+		Loaded:     true,
+		EventRev:   1,
+		Events:     events,
+		Projection: projection.Derive(events, v1.Agent_AGENT_CODEX),
+	}
+	ui := NewSessionUIState()
+	req := &corev1.SessionScreenRequest{SessionId: "s1", Window: &corev1.SessionWindowRequest{Limit: 80}}
+
+	// Verify both cold build and cached build populate all_shared_files including collapsed quiet_scheduled_group.
+	for pass := 1; pass <= 2; pass++ {
+		vm := BuildSessionView(in, st, req, ui)
+		var sawCollapsedGroup bool
+		for _, it := range vm.GetTimeline().GetItems() {
+			if q := it.GetQuietScheduledGroup(); q != nil && !q.GetExpanded() {
+				sawCollapsedGroup = true
+			}
+		}
+		if !sawCollapsedGroup {
+			t.Fatalf("pass %d: expected a collapsed quiet_scheduled_group in timeline items", pass)
+		}
+		all := vm.GetTimeline().GetAllSharedFiles()
+		if len(all) != 2 || all[0].GetFileId() != "sf-quiet" || all[1].GetFileId() != "sf-top" {
+			t.Fatalf("pass %d: expected all_shared_files=[sf-quiet, sf-top], got %+v", pass, all)
+		}
+	}
+}

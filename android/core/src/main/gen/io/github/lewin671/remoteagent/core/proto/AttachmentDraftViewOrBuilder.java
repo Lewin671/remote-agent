@@ -58,18 +58,6 @@ public interface AttachmentDraftViewOrBuilder extends
   boolean getHasPendingPicks();
 
   /**
-   * <code>int32 reserved_images = 7 [json_name = "reservedImages"];</code>
-   * @return The reservedImages.
-   */
-  int getReservedImages();
-
-  /**
-   * <code>int32 reserved_files = 8 [json_name = "reservedFiles"];</code>
-   * @return The reservedFiles.
-   */
-  int getReservedFiles();
-
-  /**
    * <code>bool original = 9 [json_name = "original"];</code>
    * @return The original.
    */
@@ -91,12 +79,6 @@ public interface AttachmentDraftViewOrBuilder extends
    * @return The originalToggleDisabledReason.
    */
   io.github.lewin671.remoteagent.core.proto.Text getOriginalToggleDisabledReason();
-
-  /**
-   * <code>int64 total_image_bytes = 12 [json_name = "totalImageBytes"];</code>
-   * @return The totalImageBytes.
-   */
-  long getTotalImageBytes();
 
   /**
    * <code>.remoteagent.core.v1.Text original_total_size_text = 13 [json_name = "originalTotalSizeText"];</code>
@@ -150,12 +132,6 @@ public interface AttachmentDraftViewOrBuilder extends
   int getMaxImages();
 
   /**
-   * <code>int32 max_files = 19 [json_name = "maxFiles"];</code>
-   * @return The maxFiles.
-   */
-  int getMaxFiles();
-
-  /**
    * <code>.remoteagent.core.v1.Text image_count_text = 20 [json_name = "imageCountText"];</code>
    * @return Whether the imageCountText field is set.
    */
@@ -206,30 +182,10 @@ public interface AttachmentDraftViewOrBuilder extends
   int getImagesCount();
 
   /**
-   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView files = 24 [json_name = "files"];</code>
-   */
-  java.util.List<io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView> 
-      getFilesList();
-  /**
-   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView files = 24 [json_name = "files"];</code>
-   */
-  io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView getFiles(int index);
-  /**
-   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView files = 24 [json_name = "files"];</code>
-   */
-  int getFilesCount();
-
-  /**
    * <code>bool busy = 25 [json_name = "busy"];</code>
    * @return The busy.
    */
   boolean getBusy();
-
-  /**
-   * <code>bool ready = 26 [json_name = "ready"];</code>
-   * @return The ready.
-   */
-  boolean getReady();
 
   /**
    * <code>bool can_send = 27 [json_name = "canSend"];</code>
@@ -253,39 +209,6 @@ public interface AttachmentDraftViewOrBuilder extends
    * @return The hasUnsavedContent.
    */
   boolean getHasUnsavedContent();
-
-  /**
-   * <code>.remoteagent.core.v1.Text notice = 30 [json_name = "notice"];</code>
-   * @return Whether the notice field is set.
-   */
-  boolean hasNotice();
-  /**
-   * <code>.remoteagent.core.v1.Text notice = 30 [json_name = "notice"];</code>
-   * @return The notice.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getNotice();
-
-  /**
-   * <code>.remoteagent.core.v1.Text failure_summary = 31 [json_name = "failureSummary"];</code>
-   * @return Whether the failureSummary field is set.
-   */
-  boolean hasFailureSummary();
-  /**
-   * <code>.remoteagent.core.v1.Text failure_summary = 31 [json_name = "failureSummary"];</code>
-   * @return The failureSummary.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getFailureSummary();
-
-  /**
-   * <code>.remoteagent.core.v1.Text storage_error = 32 [json_name = "storageError"];</code>
-   * @return Whether the storageError field is set.
-   */
-  boolean hasStorageError();
-  /**
-   * <code>.remoteagent.core.v1.Text storage_error = 32 [json_name = "storageError"];</code>
-   * @return The storageError.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getStorageError();
 
   /**
    * <code>bool can_pick_images = 33 [json_name = "canPickImages"];</code>
@@ -372,4 +295,72 @@ public interface AttachmentDraftViewOrBuilder extends
    * @return The imageViewer.
    */
   io.github.lewin671.remoteagent.core.proto.DraftImageViewerView getImageViewer();
+
+  /**
+   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView thumbs = 43 [json_name = "thumbs"];</code>
+   */
+  java.util.List<io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView> 
+      getThumbsList();
+  /**
+   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView thumbs = 43 [json_name = "thumbs"];</code>
+   */
+  io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView getThumbs(int index);
+  /**
+   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView thumbs = 43 [json_name = "thumbs"];</code>
+   */
+  int getThumbsCount();
+
+  /**
+   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView file_chips = 44 [json_name = "fileChips"];</code>
+   */
+  java.util.List<io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView> 
+      getFileChipsList();
+  /**
+   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView file_chips = 44 [json_name = "fileChips"];</code>
+   */
+  io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView getFileChips(int index);
+  /**
+   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView file_chips = 44 [json_name = "fileChips"];</code>
+   */
+  int getFileChipsCount();
+
+  /**
+   * <code>.remoteagent.core.v1.Text banner_text = 45 [json_name = "bannerText"];</code>
+   * @return Whether the bannerText field is set.
+   */
+  boolean hasBannerText();
+  /**
+   * <code>.remoteagent.core.v1.Text banner_text = 45 [json_name = "bannerText"];</code>
+   * @return The bannerText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getBannerText();
+
+  /**
+   * <code>bool banner_is_error = 46 [json_name = "bannerIsError"];</code>
+   * @return The bannerIsError.
+   */
+  boolean getBannerIsError();
+
+  /**
+   * <code>bool banner_can_retry = 47 [json_name = "bannerCanRetry"];</code>
+   * @return The bannerCanRetry.
+   */
+  boolean getBannerCanRetry();
+
+  /**
+   * <code>bool can_attach = 48 [json_name = "canAttach"];</code>
+   * @return The canAttach.
+   */
+  boolean getCanAttach();
+
+  /**
+   * <code>.remoteagent.core.v1.Text attach_blocked_reason = 49 [json_name = "attachBlockedReason"];</code>
+   * @return Whether the attachBlockedReason field is set.
+   */
+  boolean hasAttachBlockedReason();
+  /**
+   * <code>.remoteagent.core.v1.Text attach_blocked_reason = 49 [json_name = "attachBlockedReason"];</code>
+   * @return The attachBlockedReason.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getAttachBlockedReason();
 }

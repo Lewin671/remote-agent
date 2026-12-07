@@ -468,7 +468,7 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
       );
       await waitForScreen(host1, ScreenTarget.ATTACHMENT_DRAFT, () => {
         const d = host1.viewAttachmentDraft(s1).draft;
-        return d?.ready === true && d.items.length === 2;
+        return d?.canSend === true && d.items.length === 2;
       });
       expect(uploadedCmds).toContain("beginBlobWrite");
       expect(uploadedCmds).toContain("writeBlobChunk");
@@ -492,7 +492,7 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
       );
       await waitForScreen(host1, ScreenTarget.ATTACHMENT_DRAFT, () => {
         const d = host1.viewAttachmentDraft(s2).draft;
-        return d?.ready === true && d.items.length === 1;
+        return d?.canSend === true && d.items.length === 1;
       });
       await host1.attachments.whenIdle();
 
@@ -949,7 +949,8 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
       const s = sessionDraftScope("s-tab-b");
       hostB.draftOpen(s);
       const dv = hostB.viewAttachmentDraft(s).draft!;
-      expect(dv.storageError?.key).toBe("attachment.other_tab_owns_storage");
+      expect(dv.bannerText?.key).toBe("attachment.other_tab_owns_storage");
+      expect(dv.bannerIsError).toBe(true);
     } finally {
       hostB.dispose();
     }

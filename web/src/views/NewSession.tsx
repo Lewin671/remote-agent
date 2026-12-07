@@ -102,7 +102,7 @@ export function NewBoxView(p: {
   useAutoGrow(input, prompt, 240);
   useEffect(() => { if (p.autoFocus) input.current?.focus(); }, [p.autoFocus]);
 
-  const attachWhy = renderText(vm.imageUploadBlockedReason);
+  const attachWhy = renderText(activeDraft?.attachBlockedReason) || renderText(vm.imageUploadBlockedReason);
   const handlePickFiles = (entries: DraftCandidateEntry[], forceFile: boolean) => {
     onDraft?.();
     p.onPickFiles?.(entries, forceFile);

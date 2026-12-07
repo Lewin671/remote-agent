@@ -223,8 +223,9 @@ struct NewSessionContent: View {
                 if let images { images.strip(focus: $focused) }
             } plus: {
                 if let images {
-                    Button { images.pick() } label: { PlusCircle(dimmed: images.blocked != nil) }
+                    Button { images.pick() } label: { PlusCircle(dimmed: !images.canAttach) }
                         .buttonStyle(.plain)
+                        .disabled(images.restoring)
                         .accessibilityLabel(L10n.newSessionIosAttach())
                 }
             } trailing: {

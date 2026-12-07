@@ -44,17 +44,9 @@ struct FileChip: View {
         self.name = item.displayName
         self.head = item.nameHead
         self.tail = item.nameTail
-        let size = item.hasSizeText ? item.sizeText.rendered() : ""
-        let duration = item.durationText
-        let status = item.hasStatusText ? item.statusText.rendered() : ""
-        self.subtitle = [size, duration, status].filter { !$0.isEmpty }.joined(separator: " · ")
-        self.errorText = (item.state == .failed && item.hasFileErrorText) ? item.fileErrorText.rendered() : ""
-        switch item.state {
-        case .uploading, .paused, .waitingReconnect:
-            self.progress = min(max(item.progress, 0), 1)
-        default:
-            self.progress = nil
-        }
+        self.subtitle = item.hasMetaText ? item.metaText.rendered() : ""
+        self.errorText = item.hasErrorCaption ? item.errorCaption.rendered() : ""
+        self.progress = item.showProgress ? min(max(item.progress, 0), 1) : nil
         self.removeLabel = item.hasRemoveA11Y ? item.removeA11Y.rendered() : ""
         self.pause = pause
         self.resume = resume

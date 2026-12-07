@@ -203,7 +203,7 @@ fun NewSessionBox(
             onPlusBlocked = if (!draft.restoring) ({ showAttachmentBlockedNotice(draft, scope, copy = copy) }) else null,
             onFile = docPicker,
             fileMetadataNotice = if (draft.hasFileMetadataNotice()) uiText(draft.fileMetadataNotice) else "",
-            plusEnabled = !draft.restoring && (draft.canPickGallery || draft.canPickFiles),
+            plusEnabled = draft.canAttach,
             sendLabel = uiText(UiMessages.newSessionAndroidStart()),
             focusRequester = fr,
             hasDraft = text.isNotBlank() || draft.itemsCount > 0,

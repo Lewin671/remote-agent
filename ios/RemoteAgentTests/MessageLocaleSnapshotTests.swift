@@ -45,8 +45,8 @@ import UIKit
                     $0.itemID = "1"
                     $0.kind = .file
                     $0.displayName = "report.pdf"
-                    $0.sizeText = .with { $0.literal = "2.0 KB" }
                     $0.state = .preparing
+                    $0.metaText = .with { $0.literal = "2.0 KB · \(L10n.imagePreparing(locale: locale))" }
                     $0.statusText = .with { $0.literal = L10n.imagePreparing(locale: locale) }
                     $0.canRemove = true
                 }
@@ -54,9 +54,10 @@ import UIKit
                     $0.itemID = "2"
                     $0.kind = .file
                     $0.displayName = "source.zip"
-                    $0.sizeText = .with { $0.literal = "4.0 KB" }
                     $0.state = .uploading
                     $0.progress = 0.42
+                    $0.showProgress = true
+                    $0.metaText = .with { $0.literal = "4.0 KB · 42%" }
                     $0.statusText = .with { $0.literal = "42%" }
                     $0.canPause = true
                     $0.canRemove = true
@@ -65,9 +66,9 @@ import UIKit
                     $0.itemID = "3"
                     $0.kind = .file
                     $0.displayName = "notes.txt"
-                    $0.sizeText = .with { $0.literal = "256 B" }
                     $0.state = .failed
-                    $0.fileErrorText = .with { $0.literal = "fixture detail" }
+                    $0.metaText = .with { $0.literal = "256 B" }
+                    $0.errorCaption = .with { $0.literal = "fixture detail" }
                     $0.canRetry = true
                     $0.canRemove = true
                 }

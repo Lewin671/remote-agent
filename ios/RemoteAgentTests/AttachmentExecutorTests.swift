@@ -756,9 +756,9 @@ private final class FakeUploadDaemon: @unchecked Sendable {
             }])
             await h.host.drainAttachmentWorkForTesting()
             let d = h.screens.sessions["s1"]?.composer.draft
-            #expect(d?.files.isEmpty == true)
-            #expect(d?.hasNotice == true)
-            #expect(!(d?.notice.rendered().isEmpty ?? true))
+            #expect(d?.fileCount == 0)
+            #expect(d?.hasBannerText == true)
+            #expect(!(d?.bannerText.rendered().isEmpty ?? true))
 
             // Startup cleanup removes any residual staged library videos.
             let leftover = try LibraryVideos.copy(hugeFile, root: stagingRoot)
@@ -945,7 +945,6 @@ private final class FakeUploadDaemon: @unchecked Sendable {
             $0.maxImages = 6
             $0.imageCountText = .with { $0.literal = "1 / 6" }
             $0.fileCount = 1
-            $0.maxFiles = 5
             $0.fileCountText = .with { $0.literal = "1 / 5" }
             $0.images = [
                 .with {
@@ -983,32 +982,33 @@ private final class FakeUploadDaemon: @unchecked Sendable {
                     $0.removeA11Y = .with { $0.literal = "移除第 3 张图片" }
                 },
             ]
-            $0.files = [
-                .with {
-                    $0.itemID = "vid-1"
-                    $0.kind = .file
-                    $0.isVideo = true
-                    $0.state = .ready
-                    $0.thumbRef = thumbRef
-                    $0.displayName = "clip.mp4"
-                    $0.sizeText = .with { $0.literal = "4.1 MB" }
-                    $0.durationText = "0:12"
-                    $0.canRemove = true
-                    $0.removeA11Y = .with { $0.literal = "移除视频 clip.mp4" }
-                },
-                .with {
-                    $0.itemID = "file-1"
-                    $0.kind = .file
-                    $0.state = .uploading
-                    $0.progress = 0.5
-                    $0.displayName = "spec.pdf"
-                    $0.sizeText = .with { $0.literal = "12.4 MB" }
-                    $0.statusText = .with { $0.literal = "50%" }
-                    $0.canPause = true
-                    $0.canRemove = true
-                },
-            ]
-            $0.items = $0.images + $0.files
+            let video = PBAttachmentDraftItemView.with {
+                $0.itemID = "vid-1"
+                $0.kind = .file
+                $0.isVideo = true
+                $0.state = .ready
+                $0.thumbRef = thumbRef
+                $0.displayName = "clip.mp4"
+                $0.metaText = .with { $0.literal = "4.1 MB · 0:12" }
+                $0.durationText = "0:12"
+                $0.canRemove = true
+                $0.removeA11Y = .with { $0.literal = "移除视频 clip.mp4" }
+            }
+            let fileChip = PBAttachmentDraftItemView.with {
+                $0.itemID = "file-1"
+                $0.kind = .file
+                $0.state = .uploading
+                $0.progress = 0.5
+                $0.showProgress = true
+                $0.displayName = "spec.pdf"
+                $0.metaText = .with { $0.literal = "12.4 MB · 50%" }
+                $0.statusText = .with { $0.literal = "50%" }
+                $0.canPause = true
+                $0.canRemove = true
+            }
+            $0.thumbs = $0.images + [video]
+            $0.fileChips = [fileChip]
+            $0.items = $0.thumbs + $0.fileChips
         }
         let strip = ImageRenderer(content: ImageStrip(center: center, host: host, scope: .session("s1"), draft: draft).frame(width: 360))
         #expect(strip.uiImage != nil)

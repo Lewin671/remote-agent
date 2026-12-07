@@ -135,6 +135,8 @@ fun ImageViewer(sid: String, seq: Long, index: Int) {
         if (viewer.open) viewer.previewsList.firstOrNull { it.viewerIndex == page }?.preview ?: ByteString.EMPTY
         else ByteString.EMPTY
 
+    var loadedRev by remember(sid) { mutableIntStateOf(0) }
+
     PagedImageViewer(
         count = all.size,
         start = start,
@@ -147,11 +149,7 @@ fun ImageViewer(sid: String, seq: Long, index: Int) {
             }
         },
         positionLabel = { page ->
-            if (viewer.hasPositionText() && viewer.open && page == viewer.currentIndex) {
-                uiText(viewer.positionText)
-            } else {
-                ""
-            }
+            all.getOrNull(page)?.takeIf { it.hasPositionText() }?.let { uiText(it.positionText) }.orEmpty()
         },
         picture = { page ->
             val cur = all[page]
@@ -161,6 +159,7 @@ fun ImageViewer(sid: String, seq: Long, index: Int) {
                 img = cur,
                 previewBytes = previewFor(page),
                 online = vm.header.connState == CoreConnState.CONN_STATE_CONNECTED,
+                onLoaded = { loadedRev++ },
             )
         },
         info = { page ->
@@ -184,7 +183,7 @@ fun ImageViewer(sid: String, seq: Long, index: Int) {
             if (meta.isNotEmpty()) {
                 Text(meta, color = Color(0xFFB9BFC6), style = T.s13)
             }
-            ViewerActions(remote, sid, cur, previewFor(page))
+            ViewerActions(remote, sid, cur, previewFor(page), loadedRev)
         },
     )
 }
@@ -272,6 +271,7 @@ private fun ViewerPage(
     img: SessionViewerImageView,
     previewBytes: ByteString,
     online: Boolean,
+    onLoaded: () -> Unit,
 ) {
     val copy = uiText()
     val previewKey = img.imageId.ifEmpty { img.seq.toString() + ":" + img.eventImageIndex }
@@ -280,7 +280,9 @@ private fun ViewerPage(
     var big by remember(img.imageId, img.hasDisplayCopy, img.seq, img.eventImageIndex) { mutableStateOf<Big>(Big.Loading) }
     var attempt by remember { mutableIntStateOf(0) }
     LaunchedEffect(img.imageId, img.hasDisplayCopy, unsyncedCopy, attempt, online) {
-        big = load(remote, sid, img, unsyncedCopy, online)
+        val loaded = load(remote, sid, img, unsyncedCopy, online)
+        big = loaded
+        if (loaded is Big.Ready) onLoaded()
     }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val b = big
@@ -376,6 +378,7 @@ private fun ViewerActions(
     sid: String,
     img: SessionViewerImageView,
     previewBytes: ByteString,
+    loadedRev: Int,
 ) {
     val copy = uiText()
     val context = LocalContext.current
@@ -389,6 +392,11 @@ private fun ViewerActions(
         val p = previewBytes.toByteArray()
         return if (p.isEmpty()) null else p
     }
+    val hasBytes = remember(loadedRev, sid, img.imageId, previewBytes) {
+        ViewerImages.get(remote, "$sid/${img.imageId}") != null || !previewBytes.isEmpty
+    }
+    val canLeave = img.canSaveOrShare && hasBytes
+    val actionColor = if (canLeave) CardColors.link else CardColors.link.copy(alpha = 0.4f)
 
     fun doSave() {
         val data = bytes() ?: return
@@ -415,6 +423,7 @@ private fun ViewerActions(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TextButton(
+            enabled = canLeave,
             onClick = {
                 if (
                     needsStoragePermission(Build.VERSION.SDK_INT) &&
@@ -429,9 +438,10 @@ private fun ViewerActions(
                 }
             },
         ) {
-            Text(copy(UiMessages.commonSave()), style = T.s15b, color = CardColors.link)
+            Text(copy(UiMessages.commonSave()), style = T.s15b, color = actionColor)
         }
         TextButton(
+            enabled = canLeave,
             onClick = {
                 val data = bytes() ?: return@TextButton
                 scope.launch {
@@ -452,7 +462,7 @@ private fun ViewerActions(
                 }
             },
         ) {
-            Text(copy(UiMessages.imageShare()), style = T.s15b, color = CardColors.link)
+            Text(copy(UiMessages.imageShare()), style = T.s15b, color = actionColor)
         }
         if (msg.isNotEmpty()) {
             Text(msg, color = Color.White, style = T.s13)

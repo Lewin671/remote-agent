@@ -1819,7 +1819,7 @@ func (c *Core) handleRestoreTrayItem(ctx *sync.StepContext, store *sessionStore,
 		if reason, ok := c.canPutBackRequest(sid, reqID, item.ImageIds, item.FileIds); !ok {
 			scope := &corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION, Id: sid}
 			d := c.ensureDraftState(scope)
-			d.notice = reason
+			c.setDraftNotice(ctx, d, reason)
 			c.markDraftDirty(ctx, d.scope)
 			return nil
 		}

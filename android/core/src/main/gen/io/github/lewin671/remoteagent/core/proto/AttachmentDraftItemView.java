@@ -209,32 +209,6 @@ public  final class AttachmentDraftItemView extends
     progress_ = 0D;
   }
 
-  public static final int PROGRESS_PERCENT_FIELD_NUMBER = 6;
-  private int progressPercent_;
-  /**
-   * <code>int32 progress_percent = 6 [json_name = "progressPercent"];</code>
-   * @return The progressPercent.
-   */
-  @java.lang.Override
-  public int getProgressPercent() {
-    return progressPercent_;
-  }
-  /**
-   * <code>int32 progress_percent = 6 [json_name = "progressPercent"];</code>
-   * @param value The progressPercent to set.
-   */
-  private void setProgressPercent(int value) {
-    
-    progressPercent_ = value;
-  }
-  /**
-   * <code>int32 progress_percent = 6 [json_name = "progressPercent"];</code>
-   */
-  private void clearProgressPercent() {
-
-    progressPercent_ = 0;
-  }
-
   public static final int DISPLAY_NAME_FIELD_NUMBER = 7;
   private java.lang.String displayName_;
   /**
@@ -379,80 +353,6 @@ public  final class AttachmentDraftItemView extends
 
   }
 
-  public static final int SIZE_BYTES_FIELD_NUMBER = 10;
-  private long sizeBytes_;
-  /**
-   * <code>int64 size_bytes = 10 [json_name = "sizeBytes"];</code>
-   * @return The sizeBytes.
-   */
-  @java.lang.Override
-  public long getSizeBytes() {
-    return sizeBytes_;
-  }
-  /**
-   * <code>int64 size_bytes = 10 [json_name = "sizeBytes"];</code>
-   * @param value The sizeBytes to set.
-   */
-  private void setSizeBytes(long value) {
-    
-    sizeBytes_ = value;
-  }
-  /**
-   * <code>int64 size_bytes = 10 [json_name = "sizeBytes"];</code>
-   */
-  private void clearSizeBytes() {
-
-    sizeBytes_ = 0L;
-  }
-
-  public static final int SIZE_TEXT_FIELD_NUMBER = 11;
-  private io.github.lewin671.remoteagent.core.proto.Text sizeText_;
-  /**
-   * <code>.remoteagent.core.v1.Text size_text = 11 [json_name = "sizeText"];</code>
-   */
-  @java.lang.Override
-  public boolean hasSizeText() {
-    return ((bitField0_ & 0x00000001) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text size_text = 11 [json_name = "sizeText"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getSizeText() {
-    return sizeText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : sizeText_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text size_text = 11 [json_name = "sizeText"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setSizeText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    sizeText_ = value;
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text size_text = 11 [json_name = "sizeText"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeSizeText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (sizeText_ != null &&
-        sizeText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      sizeText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(sizeText_).mergeFrom(value).buildPartial();
-    } else {
-      sizeText_ = value;
-    }
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text size_text = 11 [json_name = "sizeText"];</code>
-   */
-  private void clearSizeText() {
-    sizeText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000001);
-  }
-
   public static final int DURATION_TEXT_FIELD_NUMBER = 12;
   private java.lang.String durationText_;
   /**
@@ -499,58 +399,6 @@ public  final class AttachmentDraftItemView extends
     checkByteStringIsUtf8(value);
     durationText_ = value.toStringUtf8();
 
-  }
-
-  public static final int WIDTH_FIELD_NUMBER = 13;
-  private int width_;
-  /**
-   * <code>int32 width = 13 [json_name = "width"];</code>
-   * @return The width.
-   */
-  @java.lang.Override
-  public int getWidth() {
-    return width_;
-  }
-  /**
-   * <code>int32 width = 13 [json_name = "width"];</code>
-   * @param value The width to set.
-   */
-  private void setWidth(int value) {
-    
-    width_ = value;
-  }
-  /**
-   * <code>int32 width = 13 [json_name = "width"];</code>
-   */
-  private void clearWidth() {
-
-    width_ = 0;
-  }
-
-  public static final int HEIGHT_FIELD_NUMBER = 14;
-  private int height_;
-  /**
-   * <code>int32 height = 14 [json_name = "height"];</code>
-   * @return The height.
-   */
-  @java.lang.Override
-  public int getHeight() {
-    return height_;
-  }
-  /**
-   * <code>int32 height = 14 [json_name = "height"];</code>
-   * @param value The height to set.
-   */
-  private void setHeight(int value) {
-    
-    height_ = value;
-  }
-  /**
-   * <code>int32 height = 14 [json_name = "height"];</code>
-   */
-  private void clearHeight() {
-
-    height_ = 0;
   }
 
   public static final int SOURCE_REF_FIELD_NUMBER = 15;
@@ -704,7 +552,7 @@ public  final class AttachmentDraftItemView extends
    */
   @java.lang.Override
   public boolean hasStatusText() {
-    return ((bitField0_ & 0x00000002) != 0);
+    return ((bitField0_ & 0x00000001) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text status_text = 18 [json_name = "statusText"];</code>
@@ -720,7 +568,7 @@ public  final class AttachmentDraftItemView extends
   private void setStatusText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     statusText_ = value;
-    bitField0_ |= 0x00000002;
+    bitField0_ |= 0x00000001;
   }
   /**
    * <code>.remoteagent.core.v1.Text status_text = 18 [json_name = "statusText"];</code>
@@ -735,14 +583,14 @@ public  final class AttachmentDraftItemView extends
     } else {
       statusText_ = value;
     }
-    bitField0_ |= 0x00000002;
+    bitField0_ |= 0x00000001;
   }
   /**
    * <code>.remoteagent.core.v1.Text status_text = 18 [json_name = "statusText"];</code>
    */
   private void clearStatusText() {
     statusText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000002);
+    bitField0_ = (bitField0_ & ~0x00000001);
   }
 
   public static final int PROBLEM_FIELD_NUMBER = 19;
@@ -752,7 +600,7 @@ public  final class AttachmentDraftItemView extends
    */
   @java.lang.Override
   public boolean hasProblem() {
-    return ((bitField0_ & 0x00000004) != 0);
+    return ((bitField0_ & 0x00000002) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.ImageProblemView problem = 19 [json_name = "problem"];</code>
@@ -768,7 +616,7 @@ public  final class AttachmentDraftItemView extends
   private void setProblem(io.github.lewin671.remoteagent.core.proto.ImageProblemView value) {
     value.getClass();  // minimal bytecode null check
     problem_ = value;
-    bitField0_ |= 0x00000004;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <code>.remoteagent.core.v1.ImageProblemView problem = 19 [json_name = "problem"];</code>
@@ -783,62 +631,14 @@ public  final class AttachmentDraftItemView extends
     } else {
       problem_ = value;
     }
-    bitField0_ |= 0x00000004;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <code>.remoteagent.core.v1.ImageProblemView problem = 19 [json_name = "problem"];</code>
    */
   private void clearProblem() {
     problem_ = null;
-    bitField0_ = (bitField0_ & ~0x00000004);
-  }
-
-  public static final int FILE_ERROR_TEXT_FIELD_NUMBER = 20;
-  private io.github.lewin671.remoteagent.core.proto.Text fileErrorText_;
-  /**
-   * <code>.remoteagent.core.v1.Text file_error_text = 20 [json_name = "fileErrorText"];</code>
-   */
-  @java.lang.Override
-  public boolean hasFileErrorText() {
-    return ((bitField0_ & 0x00000008) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text file_error_text = 20 [json_name = "fileErrorText"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getFileErrorText() {
-    return fileErrorText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : fileErrorText_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text file_error_text = 20 [json_name = "fileErrorText"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setFileErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    fileErrorText_ = value;
-    bitField0_ |= 0x00000008;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text file_error_text = 20 [json_name = "fileErrorText"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeFileErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (fileErrorText_ != null &&
-        fileErrorText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      fileErrorText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(fileErrorText_).mergeFrom(value).buildPartial();
-    } else {
-      fileErrorText_ = value;
-    }
-    bitField0_ |= 0x00000008;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text file_error_text = 20 [json_name = "fileErrorText"];</code>
-   */
-  private void clearFileErrorText() {
-    fileErrorText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000008);
+    bitField0_ = (bitField0_ & ~0x00000002);
   }
 
   public static final int CAN_RETRY_FIELD_NUMBER = 21;
@@ -978,7 +778,7 @@ public  final class AttachmentDraftItemView extends
    */
   @java.lang.Override
   public boolean hasPositionText() {
-    return ((bitField0_ & 0x00000010) != 0);
+    return ((bitField0_ & 0x00000004) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text position_text = 26 [json_name = "positionText"];</code>
@@ -994,7 +794,7 @@ public  final class AttachmentDraftItemView extends
   private void setPositionText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     positionText_ = value;
-    bitField0_ |= 0x00000010;
+    bitField0_ |= 0x00000004;
   }
   /**
    * <code>.remoteagent.core.v1.Text position_text = 26 [json_name = "positionText"];</code>
@@ -1009,14 +809,14 @@ public  final class AttachmentDraftItemView extends
     } else {
       positionText_ = value;
     }
-    bitField0_ |= 0x00000010;
+    bitField0_ |= 0x00000004;
   }
   /**
    * <code>.remoteagent.core.v1.Text position_text = 26 [json_name = "positionText"];</code>
    */
   private void clearPositionText() {
     positionText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000010);
+    bitField0_ = (bitField0_ & ~0x00000004);
   }
 
   public static final int POSITION_A11Y_FIELD_NUMBER = 27;
@@ -1026,7 +826,7 @@ public  final class AttachmentDraftItemView extends
    */
   @java.lang.Override
   public boolean hasPositionA11Y() {
-    return ((bitField0_ & 0x00000020) != 0);
+    return ((bitField0_ & 0x00000008) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text position_a11y = 27 [json_name = "positionA11y"];</code>
@@ -1042,7 +842,7 @@ public  final class AttachmentDraftItemView extends
   private void setPositionA11Y(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     positionA11Y_ = value;
-    bitField0_ |= 0x00000020;
+    bitField0_ |= 0x00000008;
   }
   /**
    * <code>.remoteagent.core.v1.Text position_a11y = 27 [json_name = "positionA11y"];</code>
@@ -1057,14 +857,14 @@ public  final class AttachmentDraftItemView extends
     } else {
       positionA11Y_ = value;
     }
-    bitField0_ |= 0x00000020;
+    bitField0_ |= 0x00000008;
   }
   /**
    * <code>.remoteagent.core.v1.Text position_a11y = 27 [json_name = "positionA11y"];</code>
    */
   private void clearPositionA11Y() {
     positionA11Y_ = null;
-    bitField0_ = (bitField0_ & ~0x00000020);
+    bitField0_ = (bitField0_ & ~0x00000008);
   }
 
   public static final int REMOVE_A11Y_FIELD_NUMBER = 28;
@@ -1074,7 +874,7 @@ public  final class AttachmentDraftItemView extends
    */
   @java.lang.Override
   public boolean hasRemoveA11Y() {
-    return ((bitField0_ & 0x00000040) != 0);
+    return ((bitField0_ & 0x00000010) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text remove_a11y = 28 [json_name = "removeA11y"];</code>
@@ -1090,7 +890,7 @@ public  final class AttachmentDraftItemView extends
   private void setRemoveA11Y(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     removeA11Y_ = value;
-    bitField0_ |= 0x00000040;
+    bitField0_ |= 0x00000010;
   }
   /**
    * <code>.remoteagent.core.v1.Text remove_a11y = 28 [json_name = "removeA11y"];</code>
@@ -1105,40 +905,14 @@ public  final class AttachmentDraftItemView extends
     } else {
       removeA11Y_ = value;
     }
-    bitField0_ |= 0x00000040;
+    bitField0_ |= 0x00000010;
   }
   /**
    * <code>.remoteagent.core.v1.Text remove_a11y = 28 [json_name = "removeA11y"];</code>
    */
   private void clearRemoveA11Y() {
     removeA11Y_ = null;
-    bitField0_ = (bitField0_ & ~0x00000040);
-  }
-
-  public static final int REMOTE_ONLY_FIELD_NUMBER = 29;
-  private boolean remoteOnly_;
-  /**
-   * <code>bool remote_only = 29 [json_name = "remoteOnly"];</code>
-   * @return The remoteOnly.
-   */
-  @java.lang.Override
-  public boolean getRemoteOnly() {
-    return remoteOnly_;
-  }
-  /**
-   * <code>bool remote_only = 29 [json_name = "remoteOnly"];</code>
-   * @param value The remoteOnly to set.
-   */
-  private void setRemoteOnly(boolean value) {
-    
-    remoteOnly_ = value;
-  }
-  /**
-   * <code>bool remote_only = 29 [json_name = "remoteOnly"];</code>
-   */
-  private void clearRemoteOnly() {
-
-    remoteOnly_ = false;
+    bitField0_ = (bitField0_ & ~0x00000010);
   }
 
   public static final int BADGE_TEXT_FIELD_NUMBER = 30;
@@ -1148,7 +922,7 @@ public  final class AttachmentDraftItemView extends
    */
   @java.lang.Override
   public boolean hasBadgeText() {
-    return ((bitField0_ & 0x00000080) != 0);
+    return ((bitField0_ & 0x00000020) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text badge_text = 30 [json_name = "badgeText"];</code>
@@ -1164,7 +938,7 @@ public  final class AttachmentDraftItemView extends
   private void setBadgeText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     badgeText_ = value;
-    bitField0_ |= 0x00000080;
+    bitField0_ |= 0x00000020;
   }
   /**
    * <code>.remoteagent.core.v1.Text badge_text = 30 [json_name = "badgeText"];</code>
@@ -1179,13 +953,135 @@ public  final class AttachmentDraftItemView extends
     } else {
       badgeText_ = value;
     }
-    bitField0_ |= 0x00000080;
+    bitField0_ |= 0x00000020;
   }
   /**
    * <code>.remoteagent.core.v1.Text badge_text = 30 [json_name = "badgeText"];</code>
    */
   private void clearBadgeText() {
     badgeText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000020);
+  }
+
+  public static final int SHOW_PROGRESS_FIELD_NUMBER = 31;
+  private boolean showProgress_;
+  /**
+   * <code>bool show_progress = 31 [json_name = "showProgress"];</code>
+   * @return The showProgress.
+   */
+  @java.lang.Override
+  public boolean getShowProgress() {
+    return showProgress_;
+  }
+  /**
+   * <code>bool show_progress = 31 [json_name = "showProgress"];</code>
+   * @param value The showProgress to set.
+   */
+  private void setShowProgress(boolean value) {
+    
+    showProgress_ = value;
+  }
+  /**
+   * <code>bool show_progress = 31 [json_name = "showProgress"];</code>
+   */
+  private void clearShowProgress() {
+
+    showProgress_ = false;
+  }
+
+  public static final int META_TEXT_FIELD_NUMBER = 32;
+  private io.github.lewin671.remoteagent.core.proto.Text metaText_;
+  /**
+   * <code>.remoteagent.core.v1.Text meta_text = 32 [json_name = "metaText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasMetaText() {
+    return ((bitField0_ & 0x00000040) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text meta_text = 32 [json_name = "metaText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getMetaText() {
+    return metaText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : metaText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text meta_text = 32 [json_name = "metaText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setMetaText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    metaText_ = value;
+    bitField0_ |= 0x00000040;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text meta_text = 32 [json_name = "metaText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeMetaText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (metaText_ != null &&
+        metaText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      metaText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(metaText_).mergeFrom(value).buildPartial();
+    } else {
+      metaText_ = value;
+    }
+    bitField0_ |= 0x00000040;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text meta_text = 32 [json_name = "metaText"];</code>
+   */
+  private void clearMetaText() {
+    metaText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000040);
+  }
+
+  public static final int ERROR_CAPTION_FIELD_NUMBER = 33;
+  private io.github.lewin671.remoteagent.core.proto.Text errorCaption_;
+  /**
+   * <code>.remoteagent.core.v1.Text error_caption = 33 [json_name = "errorCaption"];</code>
+   */
+  @java.lang.Override
+  public boolean hasErrorCaption() {
+    return ((bitField0_ & 0x00000080) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text error_caption = 33 [json_name = "errorCaption"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getErrorCaption() {
+    return errorCaption_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : errorCaption_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text error_caption = 33 [json_name = "errorCaption"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setErrorCaption(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    errorCaption_ = value;
+    bitField0_ |= 0x00000080;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text error_caption = 33 [json_name = "errorCaption"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeErrorCaption(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (errorCaption_ != null &&
+        errorCaption_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      errorCaption_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(errorCaption_).mergeFrom(value).buildPartial();
+    } else {
+      errorCaption_ = value;
+    }
+    bitField0_ |= 0x00000080;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text error_caption = 33 [json_name = "errorCaption"];</code>
+   */
+  private void clearErrorCaption() {
+    errorCaption_ = null;
     bitField0_ = (bitField0_ & ~0x00000080);
   }
 
@@ -1484,34 +1380,6 @@ public  final class AttachmentDraftItemView extends
     }
 
     /**
-     * <code>int32 progress_percent = 6 [json_name = "progressPercent"];</code>
-     * @return The progressPercent.
-     */
-    @java.lang.Override
-    public int getProgressPercent() {
-      return instance.getProgressPercent();
-    }
-    /**
-     * <code>int32 progress_percent = 6 [json_name = "progressPercent"];</code>
-     * @param value The progressPercent to set.
-     * @return This builder for chaining.
-     */
-    public Builder setProgressPercent(int value) {
-      copyOnWrite();
-      instance.setProgressPercent(value);
-      return this;
-    }
-    /**
-     * <code>int32 progress_percent = 6 [json_name = "progressPercent"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearProgressPercent() {
-      copyOnWrite();
-      instance.clearProgressPercent();
-      return this;
-    }
-
-    /**
      * <code>string display_name = 7 [json_name = "displayName"];</code>
      * @return The displayName.
      */
@@ -1659,81 +1527,6 @@ public  final class AttachmentDraftItemView extends
     }
 
     /**
-     * <code>int64 size_bytes = 10 [json_name = "sizeBytes"];</code>
-     * @return The sizeBytes.
-     */
-    @java.lang.Override
-    public long getSizeBytes() {
-      return instance.getSizeBytes();
-    }
-    /**
-     * <code>int64 size_bytes = 10 [json_name = "sizeBytes"];</code>
-     * @param value The sizeBytes to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSizeBytes(long value) {
-      copyOnWrite();
-      instance.setSizeBytes(value);
-      return this;
-    }
-    /**
-     * <code>int64 size_bytes = 10 [json_name = "sizeBytes"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSizeBytes() {
-      copyOnWrite();
-      instance.clearSizeBytes();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text size_text = 11 [json_name = "sizeText"];</code>
-     */
-    @java.lang.Override
-    public boolean hasSizeText() {
-      return instance.hasSizeText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text size_text = 11 [json_name = "sizeText"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getSizeText() {
-      return instance.getSizeText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text size_text = 11 [json_name = "sizeText"];</code>
-     */
-    public Builder setSizeText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setSizeText(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text size_text = 11 [json_name = "sizeText"];</code>
-     */
-    public Builder setSizeText(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setSizeText(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text size_text = 11 [json_name = "sizeText"];</code>
-     */
-    public Builder mergeSizeText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeSizeText(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text size_text = 11 [json_name = "sizeText"];</code>
-     */
-    public Builder clearSizeText() {  copyOnWrite();
-      instance.clearSizeText();
-      return this;
-    }
-
-    /**
      * <code>string duration_text = 12 [json_name = "durationText"];</code>
      * @return The durationText.
      */
@@ -1779,62 +1572,6 @@ public  final class AttachmentDraftItemView extends
         com.google.protobuf.ByteString value) {
       copyOnWrite();
       instance.setDurationTextBytes(value);
-      return this;
-    }
-
-    /**
-     * <code>int32 width = 13 [json_name = "width"];</code>
-     * @return The width.
-     */
-    @java.lang.Override
-    public int getWidth() {
-      return instance.getWidth();
-    }
-    /**
-     * <code>int32 width = 13 [json_name = "width"];</code>
-     * @param value The width to set.
-     * @return This builder for chaining.
-     */
-    public Builder setWidth(int value) {
-      copyOnWrite();
-      instance.setWidth(value);
-      return this;
-    }
-    /**
-     * <code>int32 width = 13 [json_name = "width"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearWidth() {
-      copyOnWrite();
-      instance.clearWidth();
-      return this;
-    }
-
-    /**
-     * <code>int32 height = 14 [json_name = "height"];</code>
-     * @return The height.
-     */
-    @java.lang.Override
-    public int getHeight() {
-      return instance.getHeight();
-    }
-    /**
-     * <code>int32 height = 14 [json_name = "height"];</code>
-     * @param value The height to set.
-     * @return This builder for chaining.
-     */
-    public Builder setHeight(int value) {
-      copyOnWrite();
-      instance.setHeight(value);
-      return this;
-    }
-    /**
-     * <code>int32 height = 14 [json_name = "height"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearHeight() {
-      copyOnWrite();
-      instance.clearHeight();
       return this;
     }
 
@@ -2076,53 +1813,6 @@ public  final class AttachmentDraftItemView extends
      */
     public Builder clearProblem() {  copyOnWrite();
       instance.clearProblem();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text file_error_text = 20 [json_name = "fileErrorText"];</code>
-     */
-    @java.lang.Override
-    public boolean hasFileErrorText() {
-      return instance.hasFileErrorText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text file_error_text = 20 [json_name = "fileErrorText"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getFileErrorText() {
-      return instance.getFileErrorText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text file_error_text = 20 [json_name = "fileErrorText"];</code>
-     */
-    public Builder setFileErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setFileErrorText(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text file_error_text = 20 [json_name = "fileErrorText"];</code>
-     */
-    public Builder setFileErrorText(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setFileErrorText(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text file_error_text = 20 [json_name = "fileErrorText"];</code>
-     */
-    public Builder mergeFileErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeFileErrorText(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text file_error_text = 20 [json_name = "fileErrorText"];</code>
-     */
-    public Builder clearFileErrorText() {  copyOnWrite();
-      instance.clearFileErrorText();
       return this;
     }
 
@@ -2408,34 +2098,6 @@ public  final class AttachmentDraftItemView extends
     }
 
     /**
-     * <code>bool remote_only = 29 [json_name = "remoteOnly"];</code>
-     * @return The remoteOnly.
-     */
-    @java.lang.Override
-    public boolean getRemoteOnly() {
-      return instance.getRemoteOnly();
-    }
-    /**
-     * <code>bool remote_only = 29 [json_name = "remoteOnly"];</code>
-     * @param value The remoteOnly to set.
-     * @return This builder for chaining.
-     */
-    public Builder setRemoteOnly(boolean value) {
-      copyOnWrite();
-      instance.setRemoteOnly(value);
-      return this;
-    }
-    /**
-     * <code>bool remote_only = 29 [json_name = "remoteOnly"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearRemoteOnly() {
-      copyOnWrite();
-      instance.clearRemoteOnly();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.Text badge_text = 30 [json_name = "badgeText"];</code>
      */
     @java.lang.Override
@@ -2482,6 +2144,128 @@ public  final class AttachmentDraftItemView extends
       return this;
     }
 
+    /**
+     * <code>bool show_progress = 31 [json_name = "showProgress"];</code>
+     * @return The showProgress.
+     */
+    @java.lang.Override
+    public boolean getShowProgress() {
+      return instance.getShowProgress();
+    }
+    /**
+     * <code>bool show_progress = 31 [json_name = "showProgress"];</code>
+     * @param value The showProgress to set.
+     * @return This builder for chaining.
+     */
+    public Builder setShowProgress(boolean value) {
+      copyOnWrite();
+      instance.setShowProgress(value);
+      return this;
+    }
+    /**
+     * <code>bool show_progress = 31 [json_name = "showProgress"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearShowProgress() {
+      copyOnWrite();
+      instance.clearShowProgress();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text meta_text = 32 [json_name = "metaText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasMetaText() {
+      return instance.hasMetaText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text meta_text = 32 [json_name = "metaText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getMetaText() {
+      return instance.getMetaText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text meta_text = 32 [json_name = "metaText"];</code>
+     */
+    public Builder setMetaText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setMetaText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text meta_text = 32 [json_name = "metaText"];</code>
+     */
+    public Builder setMetaText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setMetaText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text meta_text = 32 [json_name = "metaText"];</code>
+     */
+    public Builder mergeMetaText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeMetaText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text meta_text = 32 [json_name = "metaText"];</code>
+     */
+    public Builder clearMetaText() {  copyOnWrite();
+      instance.clearMetaText();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text error_caption = 33 [json_name = "errorCaption"];</code>
+     */
+    @java.lang.Override
+    public boolean hasErrorCaption() {
+      return instance.hasErrorCaption();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text error_caption = 33 [json_name = "errorCaption"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getErrorCaption() {
+      return instance.getErrorCaption();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text error_caption = 33 [json_name = "errorCaption"];</code>
+     */
+    public Builder setErrorCaption(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setErrorCaption(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text error_caption = 33 [json_name = "errorCaption"];</code>
+     */
+    public Builder setErrorCaption(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setErrorCaption(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text error_caption = 33 [json_name = "errorCaption"];</code>
+     */
+    public Builder mergeErrorCaption(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeErrorCaption(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text error_caption = 33 [json_name = "errorCaption"];</code>
+     */
+    public Builder clearErrorCaption() {  copyOnWrite();
+      instance.clearErrorCaption();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.AttachmentDraftItemView)
   }
   @java.lang.Override
@@ -2504,21 +2288,15 @@ public  final class AttachmentDraftItemView extends
             "isVideo_",
             "state_",
             "progress_",
-            "progressPercent_",
             "displayName_",
             "nameHead_",
             "nameTail_",
-            "sizeBytes_",
-            "sizeText_",
             "durationText_",
-            "width_",
-            "height_",
             "sourceRef_",
             "preparedRef_",
             "thumbRef_",
             "statusText_",
             "problem_",
-            "fileErrorText_",
             "canRetry_",
             "canPause_",
             "canResume_",
@@ -2527,16 +2305,17 @@ public  final class AttachmentDraftItemView extends
             "positionText_",
             "positionA11Y_",
             "removeA11Y_",
-            "remoteOnly_",
             "badgeText_",
+            "showProgress_",
+            "metaText_",
+            "errorCaption_",
           };
           java.lang.String info =
-              "\u0000\u001e\u0000\u0001\u0001\u001e\u001e\u0000\u0000\u0000\u0001\u0208\u0002\f" +
-              "\u0003\u0007\u0004\f\u0005\u0000\u0006\u0004\u0007\u0208\b\u0208\t\u0208\n\u0002" +
-              "\u000b\u1009\u0000\f\u0208\r\u0004\u000e\u0004\u000f\u0208\u0010\u0208\u0011\u0208" +
-              "\u0012\u1009\u0001\u0013\u1009\u0002\u0014\u1009\u0003\u0015\u0007\u0016\u0007\u0017" +
-              "\u0007\u0018\u0007\u0019\u0004\u001a\u1009\u0004\u001b\u1009\u0005\u001c\u1009\u0006" +
-              "\u001d\u0007\u001e\u1009\u0007";
+              "\u0000\u001a\u0000\u0001\u0001!\u001a\u0000\u0000\u0000\u0001\u0208\u0002\f\u0003" +
+              "\u0007\u0004\f\u0005\u0000\u0007\u0208\b\u0208\t\u0208\f\u0208\u000f\u0208\u0010" +
+              "\u0208\u0011\u0208\u0012\u1009\u0000\u0013\u1009\u0001\u0015\u0007\u0016\u0007\u0017" +
+              "\u0007\u0018\u0007\u0019\u0004\u001a\u1009\u0002\u001b\u1009\u0003\u001c\u1009\u0004" +
+              "\u001e\u1009\u0005\u001f\u0007 \u1009\u0006!\u1009\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

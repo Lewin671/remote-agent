@@ -10,6 +10,7 @@ import {
   AttachmentDraftViewSchema,
   AttachmentItemKind,
   AttachmentItemState,
+  DraftImageViewerViewSchema,
 } from "../gen/remoteagent/core/v1/attachments_pb";
 import {
   SessionPendingTrayViewSchema,
@@ -24,6 +25,7 @@ import { MemoryAttachmentStore } from "../attachment-store";
 import { PendingTray } from "./Queue";
 import { AttachButton, TrayView, useDropPaste } from "./Attach";
 import { FileChip } from "./Files";
+import { previewGeometry } from "./Images";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root | undefined;
@@ -46,10 +48,10 @@ function makeDraft(overrides: Parameters<typeof create<typeof AttachmentDraftVie
     canPickImages: true,
     canPickFiles: true,
     canPickGallery: true,
+    canAttach: true,
     galleryAllowsVideo: true,
     galleryAcceptMime: "image/*,video/*",
     maxImages: 6,
-    maxFiles: 6,
     canToggleOriginal: true,
     ...overrides,
   });
@@ -161,8 +163,8 @@ it("uses one chip for progress, pause/resume, failed retry/remove and sent files
   mount(
     <FileChip
       file={file}
-      state={AttachmentItemState.FAILED}
-      error="连接中断"
+      metaText="1.0 KB"
+      errorCaption={message("attachment.upload_failed")}
       canRetry
       canRemove
       onRetry={retry}
@@ -179,9 +181,9 @@ it("uses one chip for progress, pause/resume, failed retry/remove and sent files
     root!.render(
       <FileChip
         file={file}
-        state={AttachmentItemState.UPLOADING}
+        metaText="1.0 KB · 40%"
+        showProgress
         progress={0.4}
-        statusText="40%"
         canPause
         onPause={pause}
       />,
@@ -196,8 +198,7 @@ it("uses one chip for progress, pause/resume, failed retry/remove and sent files
     root!.render(
       <FileChip
         file={file}
-        state={AttachmentItemState.PAUSED}
-        statusText={message("attachment.upload_paused")}
+        metaText={`1.0 KB · ${message("attachment.upload_paused")}`}
         canResume
         onResume={resume}
       />,
@@ -317,7 +318,7 @@ it("draws a video among images with Core duration and falls back to filename on 
       displayName: "data.csv",
       nameHead: "data",
       nameTail: ".csv",
-      sizeText: create(TextSchema, { literal: "3 B" }),
+      metaText: create(TextSchema, { literal: "3 B" }),
       canRemove: true,
     });
     const draft = makeDraft({
@@ -328,7 +329,8 @@ it("draws a video among images with Core duration and falls back to filename on 
       imageCountText: create(TextSchema, { literal: "1 / 6" }),
       items: [imgItem, vidItem, csvItem],
       images: [imgItem],
-      files: [vidItem, csvItem],
+      thumbs: [imgItem, vidItem],
+      fileChips: [csvItem],
     });
     mount(<TrayView draft={draft} attachments={executor} />);
     await waitForDom(() => expect(host.querySelector(".att-tray .video video")).toBeTruthy());
@@ -405,4 +407,86 @@ it("does not focus a closed keyboard when the attachment menu is used", () => {
   act(() => plus.click());
   act(() => plus.click());
   expect(document.activeElement).not.toBe(host.querySelector("textarea"));
+});
+
+it("renders pause and resume actions in DraftImageViewer", async () => {
+  const onPause = vi.fn();
+  const onResume = vi.fn();
+  const uploading = create(AttachmentDraftItemViewSchema, {
+    itemId: "img-up",
+    kind: AttachmentItemKind.IMAGE,
+    state: AttachmentItemState.UPLOADING,
+    imageIndex: 0,
+    canPause: true,
+    canRemove: true,
+    positionText: create(TextSchema, { literal: "1 / 1" }),
+    statusText: create(TextSchema, { literal: "Uploading 40%" }),
+  });
+  const paused = create(AttachmentDraftItemViewSchema, {
+    itemId: "img-up",
+    kind: AttachmentItemKind.IMAGE,
+    state: AttachmentItemState.PAUSED,
+    imageIndex: 0,
+    canResume: true,
+    canRemove: true,
+    positionText: create(TextSchema, { literal: "1 / 1" }),
+    statusText: create(TextSchema, { literal: "Paused" }),
+  });
+  mount(
+    <TrayView
+      draft={makeDraft({
+        items: [uploading],
+        images: [uploading],
+        thumbs: [uploading],
+        imageViewer: create(DraftImageViewerViewSchema, {
+          open: true,
+          currentIndex: 0,
+          totalCount: 1,
+          positionText: create(TextSchema, { literal: "1 / 1" }),
+          currentImage: uploading,
+        }),
+      })}
+      onPause={onPause}
+      onResume={onResume}
+    />,
+  );
+  const pauseBtn = [...document.body.querySelectorAll<HTMLButtonElement>("button")].find(
+    (b) => b.textContent === message("attachment.pause_upload"),
+  );
+  expect(pauseBtn).toBeTruthy();
+  await act(async () => pauseBtn!.click());
+  expect(onPause).toHaveBeenCalledWith("img-up");
+
+  act(() =>
+    root!.render(
+      <TrayView
+        draft={makeDraft({
+          items: [paused],
+          images: [paused],
+          thumbs: [paused],
+          imageViewer: create(DraftImageViewerViewSchema, {
+            open: true,
+            currentIndex: 0,
+            totalCount: 1,
+            positionText: create(TextSchema, { literal: "1 / 1" }),
+            currentImage: paused,
+          }),
+        })}
+        onPause={onPause}
+        onResume={onResume}
+      />,
+    ),
+  );
+  const resumeBtn = [...document.body.querySelectorAll<HTMLButtonElement>("button")].find(
+    (b) => b.textContent === message("attachment.resume_upload"),
+  );
+  expect(resumeBtn).toBeTruthy();
+  await act(async () => resumeBtn!.click());
+  expect(onResume).toHaveBeenCalledWith("img-up");
+});
+
+it("previewGeometry clamps aspect ratio to [0.4, 2.5] matching Core", () => {
+  expect(previewGeometry(0.1, 100)).toEqual({ width: 40, height: 100 });
+  expect(previewGeometry(4.0, 100)).toEqual({ width: 250, height: 100 });
+  expect(previewGeometry(1.5, 96)).toEqual({ width: 144, height: 96 });
 });

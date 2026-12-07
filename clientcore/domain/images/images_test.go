@@ -169,16 +169,22 @@ func TestCollectViewerImagesIncludesCollapsedScheduledGroupAndToolGroupSeqs(t *t
 	if len(got) != 4 {
 		t.Fatalf("expected 4 viewer images (including collapsed scheduled group), got %d", len(got))
 	}
-	if got[0].Seq != 1 || got[0].ViewerIndex != 0 || got[0].InCollapsedGroup || got[0].DisplayPath != "~/shots/u1.png" || got[0].SizeText != "1200 × 800" {
+	if got[0].Seq != 1 || got[0].ViewerIndex != 0 || got[0].DisplayPath != "~/shots/u1.png" {
 		t.Fatalf("unexpected viewer[0]: %+v", got[0])
+	}
+	if got[0].GetPositionText().GetLiteral() != "1 / 4" || got[3].GetPositionText().GetLiteral() != "4 / 4" {
+		t.Fatalf("expected per-page position_text 1 / 4 and 4 / 4, got %+v / %+v", got[0].GetPositionText(), got[3].GetPositionText())
+	}
+	if !got[0].GetCanSaveOrShare() {
+		t.Fatalf("expected synced viewer image can_save_or_share=true")
 	}
 	if got[0].GetMetaText() == nil || got[0].GetUnsyncedNote() != nil {
 		t.Fatalf("expected meta_text and nil unsynced_note on synced viewer[0], got meta=%+v unsynced=%+v", got[0].GetMetaText(), got[0].GetUnsyncedNote())
 	}
-	if got[1].Seq != 2 || got[2].Seq != 4 || got[2].ToolTitle != "Read b.png" {
+	if got[1].Seq != 2 || got[2].Seq != 4 {
 		t.Fatalf("expected exact per-call seq in tool group, got seqs %d and %d", got[1].Seq, got[2].Seq)
 	}
-	if got[3].Seq != 6 || !got[3].InCollapsedGroup || got[3].RevisedPrompt != "a misty hill" || got[3].SourceLabel.GetKey() != text.KeyImageGeneratedBy {
+	if got[3].Seq != 6 || got[3].RevisedPrompt != "a misty hill" || got[3].SourceLabel.GetKey() != text.KeyImageGeneratedBy {
 		t.Fatalf("unexpected collapsed scheduled group image: %+v", got[3])
 	}
 
@@ -275,9 +281,6 @@ func TestAspectSizeAndFormatHelpers(t *testing.T) {
 	if len(collected) != 4 {
 		t.Fatalf("expected 4 viewer images, got %d", len(collected))
 	}
-	if collected[0].GetAspectRatio() != 2.0 {
-		t.Fatalf("expected AspectRatio 2.0 preserved from PreviewWidth/PreviewHeight, got %v", collected[0].GetAspectRatio())
-	}
 	if collected[0].GetDisplayName() != "" {
 		t.Fatalf("expected empty DisplayName when Path is empty, got %q", collected[0].GetDisplayName())
 	}
@@ -286,6 +289,10 @@ func TestAspectSizeAndFormatHelpers(t *testing.T) {
 	}
 	if collected[0].GetImageId() != "img-prev" || collected[0].GetSyncState() != corev1.SessionImageSyncState_SESSION_IMAGE_SYNC_STATE_SYNCED {
 		t.Fatalf("expected flattened ImageId/SyncState on SessionViewerImageView, got id=%q sync=%v", collected[0].GetImageId(), collected[0].GetSyncState())
+	}
+	if !collected[0].GetCanSaveOrShare() || !collected[1].GetCanSaveOrShare() || collected[2].GetCanSaveOrShare() {
+		t.Fatalf("expected can_save_or_share=[true, true, false] for synced/preview_only/name_only, got [%v, %v, %v]",
+			collected[0].GetCanSaveOrShare(), collected[1].GetCanSaveOrShare(), collected[2].GetCanSaveOrShare())
 	}
 	if collected[1].GetUnsyncedNote().GetKey() != text.KeyImageOriginalOnComputer {
 		t.Fatalf("expected original_on_computer unsynced_note for preview_only, got %+v", collected[1].GetUnsyncedNote())

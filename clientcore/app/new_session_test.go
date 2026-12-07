@@ -1444,7 +1444,7 @@ func TestNewSessionFrozenAndUnknownStartBoundaries(t *testing.T) {
 		if !ns.GetFrozen() || ns.GetPrompt() != "look at this image" || ns.GetConfig().GetMachineId() != h.machineB {
 			t.Fatalf("reopened frozen start lost state: frozen=%v prompt=%q machine=%q", ns.GetFrozen(), ns.GetPrompt(), ns.GetConfig().GetMachineId())
 		}
-		if dv := h.draftView(scope); len(dv.GetItems()) != 1 || !dv.GetReady() {
+		if dv := h.draftView(scope); len(dv.GetItems()) != 1 || !dv.GetCanSend() {
 			t.Fatalf("reopened draft lost ready image: %+v", dv)
 		}
 		c2 := submitCreate(h, h.project)

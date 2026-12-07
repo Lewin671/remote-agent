@@ -15,12 +15,9 @@ public  final class SessionViewerImageView extends
     // @@protoc_insertion_point(message_implements:remoteagent.core.v1.SessionViewerImageView)
     SessionViewerImageViewOrBuilder {
   private SessionViewerImageView() {
-    toolTitle_ = "";
     revisedPrompt_ = "";
-    sizeText_ = "";
     displayName_ = "";
     displayPath_ = "";
-    fileExtension_ = "";
     mimeType_ = "";
     downloadName_ = "";
     imageId_ = "";
@@ -102,122 +99,6 @@ public  final class SessionViewerImageView extends
   private void clearEventImageIndex() {
 
     eventImageIndex_ = 0;
-  }
-
-  public static final int TIMESTAMP_MS_FIELD_NUMBER = 4;
-  private long timestampMs_;
-  /**
-   * <code>int64 timestamp_ms = 4 [json_name = "timestampMs"];</code>
-   * @return The timestampMs.
-   */
-  @java.lang.Override
-  public long getTimestampMs() {
-    return timestampMs_;
-  }
-  /**
-   * <code>int64 timestamp_ms = 4 [json_name = "timestampMs"];</code>
-   * @param value The timestampMs to set.
-   */
-  private void setTimestampMs(long value) {
-    
-    timestampMs_ = value;
-  }
-  /**
-   * <code>int64 timestamp_ms = 4 [json_name = "timestampMs"];</code>
-   */
-  private void clearTimestampMs() {
-
-    timestampMs_ = 0L;
-  }
-
-  public static final int KIND_FIELD_NUMBER = 5;
-  private int kind_;
-  /**
-   * <code>.remoteagent.core.v1.SessionImageSourceKind kind = 5 [json_name = "kind"];</code>
-   * @return The enum numeric value on the wire for kind.
-   */
-  @java.lang.Override
-  public int getKindValue() {
-    return kind_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionImageSourceKind kind = 5 [json_name = "kind"];</code>
-   * @return The kind.
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.SessionImageSourceKind getKind() {
-    io.github.lewin671.remoteagent.core.proto.SessionImageSourceKind result = io.github.lewin671.remoteagent.core.proto.SessionImageSourceKind.forNumber(kind_);
-    return result == null ? io.github.lewin671.remoteagent.core.proto.SessionImageSourceKind.UNRECOGNIZED : result;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionImageSourceKind kind = 5 [json_name = "kind"];</code>
-   * @param value The enum numeric value on the wire for kind to set.
-   */
-  private void setKindValue(int value) {
-      kind_ = value;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionImageSourceKind kind = 5 [json_name = "kind"];</code>
-   * @param value The kind to set.
-   */
-  private void setKind(io.github.lewin671.remoteagent.core.proto.SessionImageSourceKind value) {
-    kind_ = value.getNumber();
-
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionImageSourceKind kind = 5 [json_name = "kind"];</code>
-   */
-  private void clearKind() {
-
-    kind_ = 0;
-  }
-
-  public static final int TOOL_TITLE_FIELD_NUMBER = 7;
-  private java.lang.String toolTitle_;
-  /**
-   * <code>string tool_title = 7 [json_name = "toolTitle"];</code>
-   * @return The toolTitle.
-   */
-  @java.lang.Override
-  public java.lang.String getToolTitle() {
-    return toolTitle_;
-  }
-  /**
-   * <code>string tool_title = 7 [json_name = "toolTitle"];</code>
-   * @return The bytes for toolTitle.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getToolTitleBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(toolTitle_);
-  }
-  /**
-   * <code>string tool_title = 7 [json_name = "toolTitle"];</code>
-   * @param value The toolTitle to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setToolTitle(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    toolTitle_ = value;
-  }
-  /**
-   * <code>string tool_title = 7 [json_name = "toolTitle"];</code>
-   */
-  private void clearToolTitle() {
-
-    toolTitle_ = getDefaultInstance().getToolTitle();
-  }
-  /**
-   * <code>string tool_title = 7 [json_name = "toolTitle"];</code>
-   * @param value The bytes for toolTitle to set.
-   */
-  private void setToolTitleBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    toolTitle_ = value.toStringUtf8();
-
   }
 
   public static final int REVISED_PROMPT_FIELD_NUMBER = 8;
@@ -314,106 +195,6 @@ public  final class SessionViewerImageView extends
   private void clearSourceLabel() {
     sourceLabel_ = null;
     bitField0_ = (bitField0_ & ~0x00000001);
-  }
-
-  public static final int SIZE_TEXT_FIELD_NUMBER = 10;
-  private java.lang.String sizeText_;
-  /**
-   * <code>string size_text = 10 [json_name = "sizeText"];</code>
-   * @return The sizeText.
-   */
-  @java.lang.Override
-  public java.lang.String getSizeText() {
-    return sizeText_;
-  }
-  /**
-   * <code>string size_text = 10 [json_name = "sizeText"];</code>
-   * @return The bytes for sizeText.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getSizeTextBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(sizeText_);
-  }
-  /**
-   * <code>string size_text = 10 [json_name = "sizeText"];</code>
-   * @param value The sizeText to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setSizeText(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    sizeText_ = value;
-  }
-  /**
-   * <code>string size_text = 10 [json_name = "sizeText"];</code>
-   */
-  private void clearSizeText() {
-
-    sizeText_ = getDefaultInstance().getSizeText();
-  }
-  /**
-   * <code>string size_text = 10 [json_name = "sizeText"];</code>
-   * @param value The bytes for sizeText to set.
-   */
-  private void setSizeTextBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    sizeText_ = value.toStringUtf8();
-
-  }
-
-  public static final int ASPECT_RATIO_FIELD_NUMBER = 11;
-  private double aspectRatio_;
-  /**
-   * <code>double aspect_ratio = 11 [json_name = "aspectRatio"];</code>
-   * @return The aspectRatio.
-   */
-  @java.lang.Override
-  public double getAspectRatio() {
-    return aspectRatio_;
-  }
-  /**
-   * <code>double aspect_ratio = 11 [json_name = "aspectRatio"];</code>
-   * @param value The aspectRatio to set.
-   */
-  private void setAspectRatio(double value) {
-    
-    aspectRatio_ = value;
-  }
-  /**
-   * <code>double aspect_ratio = 11 [json_name = "aspectRatio"];</code>
-   */
-  private void clearAspectRatio() {
-
-    aspectRatio_ = 0D;
-  }
-
-  public static final int CLAMPED_ASPECT_RATIO_FIELD_NUMBER = 12;
-  private double clampedAspectRatio_;
-  /**
-   * <code>double clamped_aspect_ratio = 12 [json_name = "clampedAspectRatio"];</code>
-   * @return The clampedAspectRatio.
-   */
-  @java.lang.Override
-  public double getClampedAspectRatio() {
-    return clampedAspectRatio_;
-  }
-  /**
-   * <code>double clamped_aspect_ratio = 12 [json_name = "clampedAspectRatio"];</code>
-   * @param value The clampedAspectRatio to set.
-   */
-  private void setClampedAspectRatio(double value) {
-    
-    clampedAspectRatio_ = value;
-  }
-  /**
-   * <code>double clamped_aspect_ratio = 12 [json_name = "clampedAspectRatio"];</code>
-   */
-  private void clearClampedAspectRatio() {
-
-    clampedAspectRatio_ = 0D;
   }
 
   public static final int HAS_DISPLAY_COPY_FIELD_NUMBER = 13;
@@ -538,54 +319,6 @@ public  final class SessionViewerImageView extends
 
   }
 
-  public static final int FILE_EXTENSION_FIELD_NUMBER = 16;
-  private java.lang.String fileExtension_;
-  /**
-   * <code>string file_extension = 16 [json_name = "fileExtension"];</code>
-   * @return The fileExtension.
-   */
-  @java.lang.Override
-  public java.lang.String getFileExtension() {
-    return fileExtension_;
-  }
-  /**
-   * <code>string file_extension = 16 [json_name = "fileExtension"];</code>
-   * @return The bytes for fileExtension.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getFileExtensionBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(fileExtension_);
-  }
-  /**
-   * <code>string file_extension = 16 [json_name = "fileExtension"];</code>
-   * @param value The fileExtension to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setFileExtension(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    fileExtension_ = value;
-  }
-  /**
-   * <code>string file_extension = 16 [json_name = "fileExtension"];</code>
-   */
-  private void clearFileExtension() {
-
-    fileExtension_ = getDefaultInstance().getFileExtension();
-  }
-  /**
-   * <code>string file_extension = 16 [json_name = "fileExtension"];</code>
-   * @param value The bytes for fileExtension to set.
-   */
-  private void setFileExtensionBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    fileExtension_ = value.toStringUtf8();
-
-  }
-
   public static final int MIME_TYPE_FIELD_NUMBER = 17;
   private java.lang.String mimeType_;
   /**
@@ -632,32 +365,6 @@ public  final class SessionViewerImageView extends
     checkByteStringIsUtf8(value);
     mimeType_ = value.toStringUtf8();
 
-  }
-
-  public static final int IN_COLLAPSED_GROUP_FIELD_NUMBER = 18;
-  private boolean inCollapsedGroup_;
-  /**
-   * <code>bool in_collapsed_group = 18 [json_name = "inCollapsedGroup"];</code>
-   * @return The inCollapsedGroup.
-   */
-  @java.lang.Override
-  public boolean getInCollapsedGroup() {
-    return inCollapsedGroup_;
-  }
-  /**
-   * <code>bool in_collapsed_group = 18 [json_name = "inCollapsedGroup"];</code>
-   * @param value The inCollapsedGroup to set.
-   */
-  private void setInCollapsedGroup(boolean value) {
-    
-    inCollapsedGroup_ = value;
-  }
-  /**
-   * <code>bool in_collapsed_group = 18 [json_name = "inCollapsedGroup"];</code>
-   */
-  private void clearInCollapsedGroup() {
-
-    inCollapsedGroup_ = false;
   }
 
   public static final int DOWNLOAD_NAME_FIELD_NUMBER = 19;
@@ -818,58 +525,6 @@ public  final class SessionViewerImageView extends
     syncState_ = 0;
   }
 
-  public static final int WIDTH_FIELD_NUMBER = 22;
-  private int width_;
-  /**
-   * <code>int32 width = 22 [json_name = "width"];</code>
-   * @return The width.
-   */
-  @java.lang.Override
-  public int getWidth() {
-    return width_;
-  }
-  /**
-   * <code>int32 width = 22 [json_name = "width"];</code>
-   * @param value The width to set.
-   */
-  private void setWidth(int value) {
-    
-    width_ = value;
-  }
-  /**
-   * <code>int32 width = 22 [json_name = "width"];</code>
-   */
-  private void clearWidth() {
-
-    width_ = 0;
-  }
-
-  public static final int HEIGHT_FIELD_NUMBER = 23;
-  private int height_;
-  /**
-   * <code>int32 height = 23 [json_name = "height"];</code>
-   * @return The height.
-   */
-  @java.lang.Override
-  public int getHeight() {
-    return height_;
-  }
-  /**
-   * <code>int32 height = 23 [json_name = "height"];</code>
-   * @param value The height to set.
-   */
-  private void setHeight(int value) {
-    
-    height_ = value;
-  }
-  /**
-   * <code>int32 height = 23 [json_name = "height"];</code>
-   */
-  private void clearHeight() {
-
-    height_ = 0;
-  }
-
   public static final int PREVIEW_FORMAT_FIELD_NUMBER = 25;
   private int previewFormat_;
   /**
@@ -1006,6 +661,80 @@ public  final class SessionViewerImageView extends
   private void clearUnsyncedNote() {
     unsyncedNote_ = null;
     bitField0_ = (bitField0_ & ~0x00000004);
+  }
+
+  public static final int POSITION_TEXT_FIELD_NUMBER = 28;
+  private io.github.lewin671.remoteagent.core.proto.Text positionText_;
+  /**
+   * <code>.remoteagent.core.v1.Text position_text = 28 [json_name = "positionText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasPositionText() {
+    return ((bitField0_ & 0x00000008) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text position_text = 28 [json_name = "positionText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getPositionText() {
+    return positionText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : positionText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text position_text = 28 [json_name = "positionText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setPositionText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    positionText_ = value;
+    bitField0_ |= 0x00000008;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text position_text = 28 [json_name = "positionText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergePositionText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (positionText_ != null &&
+        positionText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      positionText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(positionText_).mergeFrom(value).buildPartial();
+    } else {
+      positionText_ = value;
+    }
+    bitField0_ |= 0x00000008;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text position_text = 28 [json_name = "positionText"];</code>
+   */
+  private void clearPositionText() {
+    positionText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000008);
+  }
+
+  public static final int CAN_SAVE_OR_SHARE_FIELD_NUMBER = 29;
+  private boolean canSaveOrShare_;
+  /**
+   * <code>bool can_save_or_share = 29 [json_name = "canSaveOrShare"];</code>
+   * @return The canSaveOrShare.
+   */
+  @java.lang.Override
+  public boolean getCanSaveOrShare() {
+    return canSaveOrShare_;
+  }
+  /**
+   * <code>bool can_save_or_share = 29 [json_name = "canSaveOrShare"];</code>
+   * @param value The canSaveOrShare to set.
+   */
+  private void setCanSaveOrShare(boolean value) {
+    
+    canSaveOrShare_ = value;
+  }
+  /**
+   * <code>bool can_save_or_share = 29 [json_name = "canSaveOrShare"];</code>
+   */
+  private void clearCanSaveOrShare() {
+
+    canSaveOrShare_ = false;
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SessionViewerImageView parseFrom(
@@ -1190,129 +919,6 @@ public  final class SessionViewerImageView extends
     }
 
     /**
-     * <code>int64 timestamp_ms = 4 [json_name = "timestampMs"];</code>
-     * @return The timestampMs.
-     */
-    @java.lang.Override
-    public long getTimestampMs() {
-      return instance.getTimestampMs();
-    }
-    /**
-     * <code>int64 timestamp_ms = 4 [json_name = "timestampMs"];</code>
-     * @param value The timestampMs to set.
-     * @return This builder for chaining.
-     */
-    public Builder setTimestampMs(long value) {
-      copyOnWrite();
-      instance.setTimestampMs(value);
-      return this;
-    }
-    /**
-     * <code>int64 timestamp_ms = 4 [json_name = "timestampMs"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearTimestampMs() {
-      copyOnWrite();
-      instance.clearTimestampMs();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.SessionImageSourceKind kind = 5 [json_name = "kind"];</code>
-     * @return The enum numeric value on the wire for kind.
-     */
-    @java.lang.Override
-    public int getKindValue() {
-      return instance.getKindValue();
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionImageSourceKind kind = 5 [json_name = "kind"];</code>
-     * @param value The kind to set.
-     * @return This builder for chaining.
-     */
-    public Builder setKindValue(int value) {
-      copyOnWrite();
-      instance.setKindValue(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionImageSourceKind kind = 5 [json_name = "kind"];</code>
-     * @return The kind.
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.SessionImageSourceKind getKind() {
-      return instance.getKind();
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionImageSourceKind kind = 5 [json_name = "kind"];</code>
-     * @param value The enum numeric value on the wire for kind to set.
-     * @return This builder for chaining.
-     */
-    public Builder setKind(io.github.lewin671.remoteagent.core.proto.SessionImageSourceKind value) {
-      copyOnWrite();
-      instance.setKind(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionImageSourceKind kind = 5 [json_name = "kind"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearKind() {
-      copyOnWrite();
-      instance.clearKind();
-      return this;
-    }
-
-    /**
-     * <code>string tool_title = 7 [json_name = "toolTitle"];</code>
-     * @return The toolTitle.
-     */
-    @java.lang.Override
-    public java.lang.String getToolTitle() {
-      return instance.getToolTitle();
-    }
-    /**
-     * <code>string tool_title = 7 [json_name = "toolTitle"];</code>
-     * @return The bytes for toolTitle.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getToolTitleBytes() {
-      return instance.getToolTitleBytes();
-    }
-    /**
-     * <code>string tool_title = 7 [json_name = "toolTitle"];</code>
-     * @param value The toolTitle to set.
-     * @return This builder for chaining.
-     */
-    public Builder setToolTitle(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setToolTitle(value);
-      return this;
-    }
-    /**
-     * <code>string tool_title = 7 [json_name = "toolTitle"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearToolTitle() {
-      copyOnWrite();
-      instance.clearToolTitle();
-      return this;
-    }
-    /**
-     * <code>string tool_title = 7 [json_name = "toolTitle"];</code>
-     * @param value The bytes for toolTitle to set.
-     * @return This builder for chaining.
-     */
-    public Builder setToolTitleBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setToolTitleBytes(value);
-      return this;
-    }
-
-    /**
      * <code>string revised_prompt = 8 [json_name = "revisedPrompt"];</code>
      * @return The revisedPrompt.
      */
@@ -1405,111 +1011,6 @@ public  final class SessionViewerImageView extends
      */
     public Builder clearSourceLabel() {  copyOnWrite();
       instance.clearSourceLabel();
-      return this;
-    }
-
-    /**
-     * <code>string size_text = 10 [json_name = "sizeText"];</code>
-     * @return The sizeText.
-     */
-    @java.lang.Override
-    public java.lang.String getSizeText() {
-      return instance.getSizeText();
-    }
-    /**
-     * <code>string size_text = 10 [json_name = "sizeText"];</code>
-     * @return The bytes for sizeText.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getSizeTextBytes() {
-      return instance.getSizeTextBytes();
-    }
-    /**
-     * <code>string size_text = 10 [json_name = "sizeText"];</code>
-     * @param value The sizeText to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSizeText(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setSizeText(value);
-      return this;
-    }
-    /**
-     * <code>string size_text = 10 [json_name = "sizeText"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSizeText() {
-      copyOnWrite();
-      instance.clearSizeText();
-      return this;
-    }
-    /**
-     * <code>string size_text = 10 [json_name = "sizeText"];</code>
-     * @param value The bytes for sizeText to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSizeTextBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setSizeTextBytes(value);
-      return this;
-    }
-
-    /**
-     * <code>double aspect_ratio = 11 [json_name = "aspectRatio"];</code>
-     * @return The aspectRatio.
-     */
-    @java.lang.Override
-    public double getAspectRatio() {
-      return instance.getAspectRatio();
-    }
-    /**
-     * <code>double aspect_ratio = 11 [json_name = "aspectRatio"];</code>
-     * @param value The aspectRatio to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAspectRatio(double value) {
-      copyOnWrite();
-      instance.setAspectRatio(value);
-      return this;
-    }
-    /**
-     * <code>double aspect_ratio = 11 [json_name = "aspectRatio"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearAspectRatio() {
-      copyOnWrite();
-      instance.clearAspectRatio();
-      return this;
-    }
-
-    /**
-     * <code>double clamped_aspect_ratio = 12 [json_name = "clampedAspectRatio"];</code>
-     * @return The clampedAspectRatio.
-     */
-    @java.lang.Override
-    public double getClampedAspectRatio() {
-      return instance.getClampedAspectRatio();
-    }
-    /**
-     * <code>double clamped_aspect_ratio = 12 [json_name = "clampedAspectRatio"];</code>
-     * @param value The clampedAspectRatio to set.
-     * @return This builder for chaining.
-     */
-    public Builder setClampedAspectRatio(double value) {
-      copyOnWrite();
-      instance.setClampedAspectRatio(value);
-      return this;
-    }
-    /**
-     * <code>double clamped_aspect_ratio = 12 [json_name = "clampedAspectRatio"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearClampedAspectRatio() {
-      copyOnWrite();
-      instance.clearClampedAspectRatio();
       return this;
     }
 
@@ -1640,55 +1141,6 @@ public  final class SessionViewerImageView extends
     }
 
     /**
-     * <code>string file_extension = 16 [json_name = "fileExtension"];</code>
-     * @return The fileExtension.
-     */
-    @java.lang.Override
-    public java.lang.String getFileExtension() {
-      return instance.getFileExtension();
-    }
-    /**
-     * <code>string file_extension = 16 [json_name = "fileExtension"];</code>
-     * @return The bytes for fileExtension.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getFileExtensionBytes() {
-      return instance.getFileExtensionBytes();
-    }
-    /**
-     * <code>string file_extension = 16 [json_name = "fileExtension"];</code>
-     * @param value The fileExtension to set.
-     * @return This builder for chaining.
-     */
-    public Builder setFileExtension(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setFileExtension(value);
-      return this;
-    }
-    /**
-     * <code>string file_extension = 16 [json_name = "fileExtension"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearFileExtension() {
-      copyOnWrite();
-      instance.clearFileExtension();
-      return this;
-    }
-    /**
-     * <code>string file_extension = 16 [json_name = "fileExtension"];</code>
-     * @param value The bytes for fileExtension to set.
-     * @return This builder for chaining.
-     */
-    public Builder setFileExtensionBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setFileExtensionBytes(value);
-      return this;
-    }
-
-    /**
      * <code>string mime_type = 17 [json_name = "mimeType"];</code>
      * @return The mimeType.
      */
@@ -1734,34 +1186,6 @@ public  final class SessionViewerImageView extends
         com.google.protobuf.ByteString value) {
       copyOnWrite();
       instance.setMimeTypeBytes(value);
-      return this;
-    }
-
-    /**
-     * <code>bool in_collapsed_group = 18 [json_name = "inCollapsedGroup"];</code>
-     * @return The inCollapsedGroup.
-     */
-    @java.lang.Override
-    public boolean getInCollapsedGroup() {
-      return instance.getInCollapsedGroup();
-    }
-    /**
-     * <code>bool in_collapsed_group = 18 [json_name = "inCollapsedGroup"];</code>
-     * @param value The inCollapsedGroup to set.
-     * @return This builder for chaining.
-     */
-    public Builder setInCollapsedGroup(boolean value) {
-      copyOnWrite();
-      instance.setInCollapsedGroup(value);
-      return this;
-    }
-    /**
-     * <code>bool in_collapsed_group = 18 [json_name = "inCollapsedGroup"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearInCollapsedGroup() {
-      copyOnWrite();
-      instance.clearInCollapsedGroup();
       return this;
     }
 
@@ -1930,62 +1354,6 @@ public  final class SessionViewerImageView extends
     }
 
     /**
-     * <code>int32 width = 22 [json_name = "width"];</code>
-     * @return The width.
-     */
-    @java.lang.Override
-    public int getWidth() {
-      return instance.getWidth();
-    }
-    /**
-     * <code>int32 width = 22 [json_name = "width"];</code>
-     * @param value The width to set.
-     * @return This builder for chaining.
-     */
-    public Builder setWidth(int value) {
-      copyOnWrite();
-      instance.setWidth(value);
-      return this;
-    }
-    /**
-     * <code>int32 width = 22 [json_name = "width"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearWidth() {
-      copyOnWrite();
-      instance.clearWidth();
-      return this;
-    }
-
-    /**
-     * <code>int32 height = 23 [json_name = "height"];</code>
-     * @return The height.
-     */
-    @java.lang.Override
-    public int getHeight() {
-      return instance.getHeight();
-    }
-    /**
-     * <code>int32 height = 23 [json_name = "height"];</code>
-     * @param value The height to set.
-     * @return This builder for chaining.
-     */
-    public Builder setHeight(int value) {
-      copyOnWrite();
-      instance.setHeight(value);
-      return this;
-    }
-    /**
-     * <code>int32 height = 23 [json_name = "height"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearHeight() {
-      copyOnWrite();
-      instance.clearHeight();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.v1.ImageFormat preview_format = 25 [json_name = "previewFormat"];</code>
      * @return The enum numeric value on the wire for previewFormat.
      */
@@ -2125,6 +1493,81 @@ public  final class SessionViewerImageView extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.Text position_text = 28 [json_name = "positionText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasPositionText() {
+      return instance.hasPositionText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text position_text = 28 [json_name = "positionText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getPositionText() {
+      return instance.getPositionText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text position_text = 28 [json_name = "positionText"];</code>
+     */
+    public Builder setPositionText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setPositionText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text position_text = 28 [json_name = "positionText"];</code>
+     */
+    public Builder setPositionText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setPositionText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text position_text = 28 [json_name = "positionText"];</code>
+     */
+    public Builder mergePositionText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergePositionText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text position_text = 28 [json_name = "positionText"];</code>
+     */
+    public Builder clearPositionText() {  copyOnWrite();
+      instance.clearPositionText();
+      return this;
+    }
+
+    /**
+     * <code>bool can_save_or_share = 29 [json_name = "canSaveOrShare"];</code>
+     * @return The canSaveOrShare.
+     */
+    @java.lang.Override
+    public boolean getCanSaveOrShare() {
+      return instance.getCanSaveOrShare();
+    }
+    /**
+     * <code>bool can_save_or_share = 29 [json_name = "canSaveOrShare"];</code>
+     * @param value The canSaveOrShare to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCanSaveOrShare(boolean value) {
+      copyOnWrite();
+      instance.setCanSaveOrShare(value);
+      return this;
+    }
+    /**
+     * <code>bool can_save_or_share = 29 [json_name = "canSaveOrShare"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCanSaveOrShare() {
+      copyOnWrite();
+      instance.clearCanSaveOrShare();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionViewerImageView)
   }
   @java.lang.Override
@@ -2145,35 +1588,26 @@ public  final class SessionViewerImageView extends
             "viewerIndex_",
             "seq_",
             "eventImageIndex_",
-            "timestampMs_",
-            "kind_",
-            "toolTitle_",
             "revisedPrompt_",
             "sourceLabel_",
-            "sizeText_",
-            "aspectRatio_",
-            "clampedAspectRatio_",
             "hasDisplayCopy_",
             "displayName_",
             "displayPath_",
-            "fileExtension_",
             "mimeType_",
-            "inCollapsedGroup_",
             "downloadName_",
             "imageId_",
             "syncState_",
-            "width_",
-            "height_",
             "previewFormat_",
             "metaText_",
             "unsyncedNote_",
+            "positionText_",
+            "canSaveOrShare_",
           };
           java.lang.String info =
-              "\u0000\u0019\u0000\u0001\u0001\u001b\u0019\u0000\u0000\u0000\u0001\u0004\u0002\u0003" +
-              "\u0003\u0004\u0004\u0002\u0005\f\u0007\u0208\b\u0208\t\u1009\u0000\n\u0208\u000b" +
-              "\u0000\f\u0000\r\u0007\u000e\u0208\u000f\u0208\u0010\u0208\u0011\u0208\u0012\u0007" +
-              "\u0013\u0208\u0014\u0208\u0015\f\u0016\u0004\u0017\u0004\u0019\f\u001a\u1009\u0001" +
-              "\u001b\u1009\u0002";
+              "\u0000\u0011\u0000\u0001\u0001\u001d\u0011\u0000\u0000\u0000\u0001\u0004\u0002\u0003" +
+              "\u0003\u0004\b\u0208\t\u1009\u0000\r\u0007\u000e\u0208\u000f\u0208\u0011\u0208\u0013" +
+              "\u0208\u0014\u0208\u0015\f\u0019\f\u001a\u1009\u0001\u001b\u1009\u0002\u001c\u1009" +
+              "\u0003\u001d\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

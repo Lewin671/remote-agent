@@ -300,8 +300,8 @@ function useDisplay(
       return {
         kind: "ok",
         blob: localBlob,
-        width: local.width,
-        height: local.height,
+        width: 0,
+        height: 0,
         format: ImageFormat.UNSPECIFIED,
       };
     }
@@ -354,6 +354,8 @@ export function ImageViewer({
   onClose,
   draftViewer,
   attachments,
+  onDraftPause,
+  onDraftResume,
   onDraftRetry,
   onDraftRemove,
   sharedFile,
@@ -366,6 +368,8 @@ export function ImageViewer({
   onClose: () => void;
   draftViewer?: DraftImageViewerView;
   attachments?: AttachmentExecutor;
+  onDraftPause?: (itemId: string) => void;
+  onDraftResume?: (itemId: string) => void;
   onDraftRetry?: (itemId: string) => void;
   onDraftRemove?: (itemId: string) => void;
   sharedFile?: { blob: Blob; name: string; path: string; sizeText: string };
@@ -379,14 +383,13 @@ export function ImageViewer({
     attachments,
     local ? local.preparedRef || local.sourceRef || local.thumbRef : undefined,
   );
-  const problem = local?.state === AttachmentItemState.FAILED ? local.problem : undefined;
 
   const img = !sharedFile && !draftViewer ? viewer?.currentImage : undefined;
   const hasPrev = draftViewer ? draftViewer.hasPrev : !!viewer?.hasPrev;
   const hasNext = draftViewer ? draftViewer.hasNext : !!viewer?.hasNext;
   const positionText = draftViewer
     ? renderText(draftViewer.positionText)
-    : renderText(viewer?.positionText);
+    : renderText(img?.positionText) || renderText(viewer?.positionText);
   const activeKey = sharedFile
     ? `sf:${sharedFile.name}`
     : draftViewer
@@ -490,7 +493,9 @@ export function ImageViewer({
     a.click();
   };
   const file = blob ? new File([blob], name, { type: blob.type }) : undefined;
+  const canSave = !!full && (sharedFile ? true : !!img?.canSaveOrShare);
   const canShare =
+    canSave &&
     !!file &&
     typeof navigator.canShare === "function" &&
     navigator.canShare({ files: [file] });
@@ -518,6 +523,16 @@ export function ImageViewer({
   };
   const draftActions = local && draftViewer && (
     <>
+      {local.canPause && onDraftPause && (
+        <button type="button" className="glass" onClick={() => onDraftPause(local.itemId)}>
+          {i18n.t("attachment.pause_upload")}
+        </button>
+      )}
+      {local.canResume && onDraftResume && (
+        <button type="button" className="glass" onClick={() => onDraftResume(local.itemId)}>
+          {i18n.t("attachment.resume_upload")}
+        </button>
+      )}
       {local.canRetry && onDraftRetry && (
         <button type="button" className="glass" onClick={() => onDraftRetry(local.itemId)}>
           {i18n.t("common.retry")}
@@ -565,7 +580,7 @@ export function ImageViewer({
           className={full ? "" : "soft"}
         />
       )}
-      {load.kind === "loading" && !problem && <span className="ring" aria-label={i18n.t("common.loading")} />}
+      {load.kind === "loading" && !local?.errorCaption && <span className="ring" aria-label={i18n.t("common.loading")} />}
       {status && (
         <button
           className="vnote"
@@ -600,7 +615,7 @@ export function ImageViewer({
           <b>{renderText(draftViewer.positionA11y) || renderText(local.positionA11y)}</b>
           {local.displayName && <div>{local.displayName}</div>}
           <div>
-            {renderText(problem?.message) || renderText(local.statusText) || i18n.t("image.draft")}
+            {renderText(local.errorCaption) || renderText(local.statusText) || i18n.t("image.draft")}
           </div>
         </>
       );
@@ -658,7 +673,7 @@ export function ImageViewer({
           <span className="lb-info">{info}</span>
           {note && <span className="lb-note">{note}</span>}
           {draftViewer ? draftActions : <>
-            <button className="glass" onClick={save} disabled={!full}>
+            <button className="glass" onClick={save} disabled={!canSave}>
               {i18n.t("common.save")}
             </button>
             <button
@@ -712,7 +727,7 @@ export function ImageViewer({
       </div>
       <div className="vact">
         {draftViewer ? draftActions : <>
-          <button className="glass" onClick={save} disabled={!full}>
+          <button className="glass" onClick={save} disabled={!canSave}>
             {i18n.t("common.save")}
           </button>
           {canShare && <button className="glass" onClick={() => void share()}>{i18n.t("image.share")}</button>}
@@ -729,6 +744,8 @@ export function DraftImageViewer({
   viewer,
   attachments,
   onNavigate,
+  onPause,
+  onResume,
   onRetry,
   onRemove,
   onClose,
@@ -736,6 +753,8 @@ export function DraftImageViewer({
   viewer: DraftImageViewerView;
   attachments?: AttachmentExecutor;
   onNavigate?: (delta: number) => void;
+  onPause?: (itemId: string) => void;
+  onResume?: (itemId: string) => void;
   onRetry?: (itemId: string) => void;
   onRemove?: (itemId: string) => void;
   onClose: () => void;
@@ -746,6 +765,8 @@ export function DraftImageViewer({
       draftViewer={viewer}
       attachments={attachments}
       onNavigate={onNavigate}
+      onDraftPause={onPause}
+      onDraftResume={onResume}
       onDraftRetry={onRetry}
       onDraftRemove={onRemove}
       onClose={onClose}
@@ -768,7 +789,7 @@ async function toPng(blob: Blob): Promise<Blob> {
 /** This device's copies of images on their way: shown until the CLI
  * records the message with its own previews. */
 export function previewGeometry(aspect: number, height = 96): { width: number; height: number } {
-  return { width: Math.round(height * Math.min(3, Math.max(0.4, aspect))), height };
+  return { width: Math.round(height * Math.min(2.5, Math.max(0.4, aspect))), height };
 }
 
 export function OutboxThumbs({

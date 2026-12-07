@@ -57,12 +57,6 @@ public interface AttachmentDraftItemViewOrBuilder extends
   double getProgress();
 
   /**
-   * <code>int32 progress_percent = 6 [json_name = "progressPercent"];</code>
-   * @return The progressPercent.
-   */
-  int getProgressPercent();
-
-  /**
    * <code>string display_name = 7 [json_name = "displayName"];</code>
    * @return The displayName.
    */
@@ -99,23 +93,6 @@ public interface AttachmentDraftItemViewOrBuilder extends
       getNameTailBytes();
 
   /**
-   * <code>int64 size_bytes = 10 [json_name = "sizeBytes"];</code>
-   * @return The sizeBytes.
-   */
-  long getSizeBytes();
-
-  /**
-   * <code>.remoteagent.core.v1.Text size_text = 11 [json_name = "sizeText"];</code>
-   * @return Whether the sizeText field is set.
-   */
-  boolean hasSizeText();
-  /**
-   * <code>.remoteagent.core.v1.Text size_text = 11 [json_name = "sizeText"];</code>
-   * @return The sizeText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getSizeText();
-
-  /**
    * <code>string duration_text = 12 [json_name = "durationText"];</code>
    * @return The durationText.
    */
@@ -126,18 +103,6 @@ public interface AttachmentDraftItemViewOrBuilder extends
    */
   com.google.protobuf.ByteString
       getDurationTextBytes();
-
-  /**
-   * <code>int32 width = 13 [json_name = "width"];</code>
-   * @return The width.
-   */
-  int getWidth();
-
-  /**
-   * <code>int32 height = 14 [json_name = "height"];</code>
-   * @return The height.
-   */
-  int getHeight();
 
   /**
    * <code>string source_ref = 15 [json_name = "sourceRef"];</code>
@@ -196,17 +161,6 @@ public interface AttachmentDraftItemViewOrBuilder extends
    * @return The problem.
    */
   io.github.lewin671.remoteagent.core.proto.ImageProblemView getProblem();
-
-  /**
-   * <code>.remoteagent.core.v1.Text file_error_text = 20 [json_name = "fileErrorText"];</code>
-   * @return Whether the fileErrorText field is set.
-   */
-  boolean hasFileErrorText();
-  /**
-   * <code>.remoteagent.core.v1.Text file_error_text = 20 [json_name = "fileErrorText"];</code>
-   * @return The fileErrorText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getFileErrorText();
 
   /**
    * <code>bool can_retry = 21 [json_name = "canRetry"];</code>
@@ -272,12 +226,6 @@ public interface AttachmentDraftItemViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getRemoveA11Y();
 
   /**
-   * <code>bool remote_only = 29 [json_name = "remoteOnly"];</code>
-   * @return The remoteOnly.
-   */
-  boolean getRemoteOnly();
-
-  /**
    * <code>.remoteagent.core.v1.Text badge_text = 30 [json_name = "badgeText"];</code>
    * @return Whether the badgeText field is set.
    */
@@ -287,4 +235,32 @@ public interface AttachmentDraftItemViewOrBuilder extends
    * @return The badgeText.
    */
   io.github.lewin671.remoteagent.core.proto.Text getBadgeText();
+
+  /**
+   * <code>bool show_progress = 31 [json_name = "showProgress"];</code>
+   * @return The showProgress.
+   */
+  boolean getShowProgress();
+
+  /**
+   * <code>.remoteagent.core.v1.Text meta_text = 32 [json_name = "metaText"];</code>
+   * @return Whether the metaText field is set.
+   */
+  boolean hasMetaText();
+  /**
+   * <code>.remoteagent.core.v1.Text meta_text = 32 [json_name = "metaText"];</code>
+   * @return The metaText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getMetaText();
+
+  /**
+   * <code>.remoteagent.core.v1.Text error_caption = 33 [json_name = "errorCaption"];</code>
+   * @return Whether the errorCaption field is set.
+   */
+  boolean hasErrorCaption();
+  /**
+   * <code>.remoteagent.core.v1.Text error_caption = 33 [json_name = "errorCaption"];</code>
+   * @return The errorCaption.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getErrorCaption();
 }

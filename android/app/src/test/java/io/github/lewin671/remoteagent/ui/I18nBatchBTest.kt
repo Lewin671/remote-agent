@@ -326,8 +326,8 @@ class I18nBatchBTest(private val locale: String) {
     @Test fun renameDialog() { show { RenameDialog("s", defaultSessionVm) {} }; shot("rename") }
     @Test fun attachmentRows() {
         show { Column(Modifier.padding(16.dp)) {
-            FileChip("example.patch", "2.0 KB", AttachmentItemState.ATTACHMENT_ITEM_STATE_UPLOADING, progress = .42f, onRetry = {}, onRemove = {})
-            FileChip("notes.txt", "320 B", AttachmentItemState.ATTACHMENT_ITEM_STATE_FAILED, statusText = "Raw transport diagnostic", onRetry = {}, onRemove = {})
+            FileChip("example.patch", "2.0 KB", showProgress = true, progress = .42f, onRemove = {})
+            FileChip("notes.txt", "320 B", errorCaption = "Raw transport diagnostic", onRetry = {}, onRemove = {})
             Text(uiText(UiMessages.attachmentMetadata()))
             GeneratedCard(
                 "generated",
@@ -355,20 +355,17 @@ class I18nBatchBTest(private val locale: String) {
             .setViewerIndex(0)
             .setSeq(6)
             .setEventImageIndex(0)
-            .setKind(SessionImageSourceKind.SESSION_IMAGE_SOURCE_KIND_USER)
             .setImageId("image")
             .setSyncState(SessionImageSyncState.SESSION_IMAGE_SYNC_STATE_NAME_ONLY)
-            .setWidth(240)
-            .setHeight(160)
             .setPreviewFormat(ImageFormat.IMAGE_FORMAT_PNG)
             .setSourceLabel(Text.newBuilder().setKey(UiMessages.imageUserSource().key))
-            .setSizeText("240 × 160")
             .setMetaText(Text.newBuilder().setLiteral("240 × 160 · Example task"))
             .setUnsyncedNote(Text.newBuilder().setKey(UiMessages.imageNameOnlyNote().key))
+            .setPositionText(Text.newBuilder().setLiteral("1 / 1"))
+            .setCanSaveOrShare(false)
             .setHasDisplayCopy(false)
             .setDisplayName("example.png")
             .setDisplayPath("/example/demo/example.png")
-            .setFileExtension("png")
             .setMimeType("image/png")
             .build()
         val vm = sessionVm(items = history + imgItem).toBuilder()

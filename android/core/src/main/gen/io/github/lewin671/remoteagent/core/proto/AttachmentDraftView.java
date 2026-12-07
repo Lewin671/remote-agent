@@ -18,8 +18,9 @@ public  final class AttachmentDraftView extends
     text_ = "";
     items_ = emptyProtobufList();
     images_ = emptyProtobufList();
-    files_ = emptyProtobufList();
     galleryAcceptMime_ = "";
+    thumbs_ = emptyProtobufList();
+    fileChips_ = emptyProtobufList();
   }
   private int bitField0_;
   public static final int SCOPE_FIELD_NUMBER = 1;
@@ -222,58 +223,6 @@ public  final class AttachmentDraftView extends
     hasPendingPicks_ = false;
   }
 
-  public static final int RESERVED_IMAGES_FIELD_NUMBER = 7;
-  private int reservedImages_;
-  /**
-   * <code>int32 reserved_images = 7 [json_name = "reservedImages"];</code>
-   * @return The reservedImages.
-   */
-  @java.lang.Override
-  public int getReservedImages() {
-    return reservedImages_;
-  }
-  /**
-   * <code>int32 reserved_images = 7 [json_name = "reservedImages"];</code>
-   * @param value The reservedImages to set.
-   */
-  private void setReservedImages(int value) {
-    
-    reservedImages_ = value;
-  }
-  /**
-   * <code>int32 reserved_images = 7 [json_name = "reservedImages"];</code>
-   */
-  private void clearReservedImages() {
-
-    reservedImages_ = 0;
-  }
-
-  public static final int RESERVED_FILES_FIELD_NUMBER = 8;
-  private int reservedFiles_;
-  /**
-   * <code>int32 reserved_files = 8 [json_name = "reservedFiles"];</code>
-   * @return The reservedFiles.
-   */
-  @java.lang.Override
-  public int getReservedFiles() {
-    return reservedFiles_;
-  }
-  /**
-   * <code>int32 reserved_files = 8 [json_name = "reservedFiles"];</code>
-   * @param value The reservedFiles to set.
-   */
-  private void setReservedFiles(int value) {
-    
-    reservedFiles_ = value;
-  }
-  /**
-   * <code>int32 reserved_files = 8 [json_name = "reservedFiles"];</code>
-   */
-  private void clearReservedFiles() {
-
-    reservedFiles_ = 0;
-  }
-
   public static final int ORIGINAL_FIELD_NUMBER = 9;
   private boolean original_;
   /**
@@ -372,32 +321,6 @@ public  final class AttachmentDraftView extends
   private void clearOriginalToggleDisabledReason() {
     originalToggleDisabledReason_ = null;
     bitField0_ = (bitField0_ & ~0x00000002);
-  }
-
-  public static final int TOTAL_IMAGE_BYTES_FIELD_NUMBER = 12;
-  private long totalImageBytes_;
-  /**
-   * <code>int64 total_image_bytes = 12 [json_name = "totalImageBytes"];</code>
-   * @return The totalImageBytes.
-   */
-  @java.lang.Override
-  public long getTotalImageBytes() {
-    return totalImageBytes_;
-  }
-  /**
-   * <code>int64 total_image_bytes = 12 [json_name = "totalImageBytes"];</code>
-   * @param value The totalImageBytes to set.
-   */
-  private void setTotalImageBytes(long value) {
-    
-    totalImageBytes_ = value;
-  }
-  /**
-   * <code>int64 total_image_bytes = 12 [json_name = "totalImageBytes"];</code>
-   */
-  private void clearTotalImageBytes() {
-
-    totalImageBytes_ = 0L;
   }
 
   public static final int ORIGINAL_TOTAL_SIZE_TEXT_FIELD_NUMBER = 13;
@@ -620,32 +543,6 @@ public  final class AttachmentDraftView extends
   private void clearMaxImages() {
 
     maxImages_ = 0;
-  }
-
-  public static final int MAX_FILES_FIELD_NUMBER = 19;
-  private int maxFiles_;
-  /**
-   * <code>int32 max_files = 19 [json_name = "maxFiles"];</code>
-   * @return The maxFiles.
-   */
-  @java.lang.Override
-  public int getMaxFiles() {
-    return maxFiles_;
-  }
-  /**
-   * <code>int32 max_files = 19 [json_name = "maxFiles"];</code>
-   * @param value The maxFiles to set.
-   */
-  private void setMaxFiles(int value) {
-    
-    maxFiles_ = value;
-  }
-  /**
-   * <code>int32 max_files = 19 [json_name = "maxFiles"];</code>
-   */
-  private void clearMaxFiles() {
-
-    maxFiles_ = 0;
   }
 
   public static final int IMAGE_COUNT_TEXT_FIELD_NUMBER = 20;
@@ -938,103 +835,6 @@ public  final class AttachmentDraftView extends
     images_.remove(index);
   }
 
-  public static final int FILES_FIELD_NUMBER = 24;
-  private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView> files_;
-  /**
-   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView files = 24 [json_name = "files"];</code>
-   */
-  @java.lang.Override
-  public java.util.List<io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView> getFilesList() {
-    return files_;
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView files = 24 [json_name = "files"];</code>
-   */
-  public java.util.List<? extends io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemViewOrBuilder> 
-      getFilesOrBuilderList() {
-    return files_;
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView files = 24 [json_name = "files"];</code>
-   */
-  @java.lang.Override
-  public int getFilesCount() {
-    return files_.size();
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView files = 24 [json_name = "files"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView getFiles(int index) {
-    return files_.get(index);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView files = 24 [json_name = "files"];</code>
-   */
-  public io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemViewOrBuilder getFilesOrBuilder(
-      int index) {
-    return files_.get(index);
-  }
-  private void ensureFilesIsMutable() {
-    com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView> tmp = files_;
-    if (!tmp.isModifiable()) {
-      files_ =
-          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
-     }
-  }
-
-  /**
-   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView files = 24 [json_name = "files"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setFiles(
-      int index, io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView value) {
-    value.getClass();  // minimal bytecode null check
-    ensureFilesIsMutable();
-    files_.set(index, value);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView files = 24 [json_name = "files"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void addFiles(io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView value) {
-    value.getClass();  // minimal bytecode null check
-    ensureFilesIsMutable();
-    files_.add(value);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView files = 24 [json_name = "files"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void addFiles(
-      int index, io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView value) {
-    value.getClass();  // minimal bytecode null check
-    ensureFilesIsMutable();
-    files_.add(index, value);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView files = 24 [json_name = "files"];</code>
-   */
-  private void addAllFiles(
-      java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView> values) {
-    ensureFilesIsMutable();
-    com.google.protobuf.AbstractMessageLite.addAll(
-        values, files_);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView files = 24 [json_name = "files"];</code>
-   */
-  private void clearFiles() {
-    files_ = emptyProtobufList();
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView files = 24 [json_name = "files"];</code>
-   */
-  private void removeFiles(int index) {
-    ensureFilesIsMutable();
-    files_.remove(index);
-  }
-
   public static final int BUSY_FIELD_NUMBER = 25;
   private boolean busy_;
   /**
@@ -1059,32 +859,6 @@ public  final class AttachmentDraftView extends
   private void clearBusy() {
 
     busy_ = false;
-  }
-
-  public static final int READY_FIELD_NUMBER = 26;
-  private boolean ready_;
-  /**
-   * <code>bool ready = 26 [json_name = "ready"];</code>
-   * @return The ready.
-   */
-  @java.lang.Override
-  public boolean getReady() {
-    return ready_;
-  }
-  /**
-   * <code>bool ready = 26 [json_name = "ready"];</code>
-   * @param value The ready to set.
-   */
-  private void setReady(boolean value) {
-    
-    ready_ = value;
-  }
-  /**
-   * <code>bool ready = 26 [json_name = "ready"];</code>
-   */
-  private void clearReady() {
-
-    ready_ = false;
   }
 
   public static final int CAN_SEND_FIELD_NUMBER = 27;
@@ -1185,150 +959,6 @@ public  final class AttachmentDraftView extends
   private void clearHasUnsavedContent() {
 
     hasUnsavedContent_ = false;
-  }
-
-  public static final int NOTICE_FIELD_NUMBER = 30;
-  private io.github.lewin671.remoteagent.core.proto.Text notice_;
-  /**
-   * <code>.remoteagent.core.v1.Text notice = 30 [json_name = "notice"];</code>
-   */
-  @java.lang.Override
-  public boolean hasNotice() {
-    return ((bitField0_ & 0x00000100) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text notice = 30 [json_name = "notice"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getNotice() {
-    return notice_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : notice_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text notice = 30 [json_name = "notice"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setNotice(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    notice_ = value;
-    bitField0_ |= 0x00000100;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text notice = 30 [json_name = "notice"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeNotice(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (notice_ != null &&
-        notice_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      notice_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(notice_).mergeFrom(value).buildPartial();
-    } else {
-      notice_ = value;
-    }
-    bitField0_ |= 0x00000100;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text notice = 30 [json_name = "notice"];</code>
-   */
-  private void clearNotice() {
-    notice_ = null;
-    bitField0_ = (bitField0_ & ~0x00000100);
-  }
-
-  public static final int FAILURE_SUMMARY_FIELD_NUMBER = 31;
-  private io.github.lewin671.remoteagent.core.proto.Text failureSummary_;
-  /**
-   * <code>.remoteagent.core.v1.Text failure_summary = 31 [json_name = "failureSummary"];</code>
-   */
-  @java.lang.Override
-  public boolean hasFailureSummary() {
-    return ((bitField0_ & 0x00000200) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text failure_summary = 31 [json_name = "failureSummary"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getFailureSummary() {
-    return failureSummary_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : failureSummary_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text failure_summary = 31 [json_name = "failureSummary"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setFailureSummary(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    failureSummary_ = value;
-    bitField0_ |= 0x00000200;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text failure_summary = 31 [json_name = "failureSummary"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeFailureSummary(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (failureSummary_ != null &&
-        failureSummary_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      failureSummary_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(failureSummary_).mergeFrom(value).buildPartial();
-    } else {
-      failureSummary_ = value;
-    }
-    bitField0_ |= 0x00000200;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text failure_summary = 31 [json_name = "failureSummary"];</code>
-   */
-  private void clearFailureSummary() {
-    failureSummary_ = null;
-    bitField0_ = (bitField0_ & ~0x00000200);
-  }
-
-  public static final int STORAGE_ERROR_FIELD_NUMBER = 32;
-  private io.github.lewin671.remoteagent.core.proto.Text storageError_;
-  /**
-   * <code>.remoteagent.core.v1.Text storage_error = 32 [json_name = "storageError"];</code>
-   */
-  @java.lang.Override
-  public boolean hasStorageError() {
-    return ((bitField0_ & 0x00000400) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text storage_error = 32 [json_name = "storageError"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getStorageError() {
-    return storageError_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : storageError_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text storage_error = 32 [json_name = "storageError"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setStorageError(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    storageError_ = value;
-    bitField0_ |= 0x00000400;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text storage_error = 32 [json_name = "storageError"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeStorageError(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (storageError_ != null &&
-        storageError_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      storageError_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(storageError_).mergeFrom(value).buildPartial();
-    } else {
-      storageError_ = value;
-    }
-    bitField0_ |= 0x00000400;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text storage_error = 32 [json_name = "storageError"];</code>
-   */
-  private void clearStorageError() {
-    storageError_ = null;
-    bitField0_ = (bitField0_ & ~0x00000400);
   }
 
   public static final int CAN_PICK_IMAGES_FIELD_NUMBER = 33;
@@ -1516,7 +1146,7 @@ public  final class AttachmentDraftView extends
    */
   @java.lang.Override
   public boolean hasImagesPickBlockedReason() {
-    return ((bitField0_ & 0x00000800) != 0);
+    return ((bitField0_ & 0x00000100) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text images_pick_blocked_reason = 39 [json_name = "imagesPickBlockedReason"];</code>
@@ -1532,7 +1162,7 @@ public  final class AttachmentDraftView extends
   private void setImagesPickBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     imagesPickBlockedReason_ = value;
-    bitField0_ |= 0x00000800;
+    bitField0_ |= 0x00000100;
   }
   /**
    * <code>.remoteagent.core.v1.Text images_pick_blocked_reason = 39 [json_name = "imagesPickBlockedReason"];</code>
@@ -1547,14 +1177,14 @@ public  final class AttachmentDraftView extends
     } else {
       imagesPickBlockedReason_ = value;
     }
-    bitField0_ |= 0x00000800;
+    bitField0_ |= 0x00000100;
   }
   /**
    * <code>.remoteagent.core.v1.Text images_pick_blocked_reason = 39 [json_name = "imagesPickBlockedReason"];</code>
    */
   private void clearImagesPickBlockedReason() {
     imagesPickBlockedReason_ = null;
-    bitField0_ = (bitField0_ & ~0x00000800);
+    bitField0_ = (bitField0_ & ~0x00000100);
   }
 
   public static final int FILES_PICK_BLOCKED_REASON_FIELD_NUMBER = 40;
@@ -1564,7 +1194,7 @@ public  final class AttachmentDraftView extends
    */
   @java.lang.Override
   public boolean hasFilesPickBlockedReason() {
-    return ((bitField0_ & 0x00001000) != 0);
+    return ((bitField0_ & 0x00000200) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text files_pick_blocked_reason = 40 [json_name = "filesPickBlockedReason"];</code>
@@ -1580,7 +1210,7 @@ public  final class AttachmentDraftView extends
   private void setFilesPickBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     filesPickBlockedReason_ = value;
-    bitField0_ |= 0x00001000;
+    bitField0_ |= 0x00000200;
   }
   /**
    * <code>.remoteagent.core.v1.Text files_pick_blocked_reason = 40 [json_name = "filesPickBlockedReason"];</code>
@@ -1595,14 +1225,14 @@ public  final class AttachmentDraftView extends
     } else {
       filesPickBlockedReason_ = value;
     }
-    bitField0_ |= 0x00001000;
+    bitField0_ |= 0x00000200;
   }
   /**
    * <code>.remoteagent.core.v1.Text files_pick_blocked_reason = 40 [json_name = "filesPickBlockedReason"];</code>
    */
   private void clearFilesPickBlockedReason() {
     filesPickBlockedReason_ = null;
-    bitField0_ = (bitField0_ & ~0x00001000);
+    bitField0_ = (bitField0_ & ~0x00000200);
   }
 
   public static final int GALLERY_BLOCKED_REASON_FIELD_NUMBER = 41;
@@ -1612,7 +1242,7 @@ public  final class AttachmentDraftView extends
    */
   @java.lang.Override
   public boolean hasGalleryBlockedReason() {
-    return ((bitField0_ & 0x00002000) != 0);
+    return ((bitField0_ & 0x00000400) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text gallery_blocked_reason = 41 [json_name = "galleryBlockedReason"];</code>
@@ -1628,7 +1258,7 @@ public  final class AttachmentDraftView extends
   private void setGalleryBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     galleryBlockedReason_ = value;
-    bitField0_ |= 0x00002000;
+    bitField0_ |= 0x00000400;
   }
   /**
    * <code>.remoteagent.core.v1.Text gallery_blocked_reason = 41 [json_name = "galleryBlockedReason"];</code>
@@ -1643,14 +1273,14 @@ public  final class AttachmentDraftView extends
     } else {
       galleryBlockedReason_ = value;
     }
-    bitField0_ |= 0x00002000;
+    bitField0_ |= 0x00000400;
   }
   /**
    * <code>.remoteagent.core.v1.Text gallery_blocked_reason = 41 [json_name = "galleryBlockedReason"];</code>
    */
   private void clearGalleryBlockedReason() {
     galleryBlockedReason_ = null;
-    bitField0_ = (bitField0_ & ~0x00002000);
+    bitField0_ = (bitField0_ & ~0x00000400);
   }
 
   public static final int IMAGE_VIEWER_FIELD_NUMBER = 42;
@@ -1660,7 +1290,7 @@ public  final class AttachmentDraftView extends
    */
   @java.lang.Override
   public boolean hasImageViewer() {
-    return ((bitField0_ & 0x00004000) != 0);
+    return ((bitField0_ & 0x00000800) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.DraftImageViewerView image_viewer = 42 [json_name = "imageViewer"];</code>
@@ -1676,7 +1306,7 @@ public  final class AttachmentDraftView extends
   private void setImageViewer(io.github.lewin671.remoteagent.core.proto.DraftImageViewerView value) {
     value.getClass();  // minimal bytecode null check
     imageViewer_ = value;
-    bitField0_ |= 0x00004000;
+    bitField0_ |= 0x00000800;
   }
   /**
    * <code>.remoteagent.core.v1.DraftImageViewerView image_viewer = 42 [json_name = "imageViewer"];</code>
@@ -1691,14 +1321,382 @@ public  final class AttachmentDraftView extends
     } else {
       imageViewer_ = value;
     }
-    bitField0_ |= 0x00004000;
+    bitField0_ |= 0x00000800;
   }
   /**
    * <code>.remoteagent.core.v1.DraftImageViewerView image_viewer = 42 [json_name = "imageViewer"];</code>
    */
   private void clearImageViewer() {
     imageViewer_ = null;
-    bitField0_ = (bitField0_ & ~0x00004000);
+    bitField0_ = (bitField0_ & ~0x00000800);
+  }
+
+  public static final int THUMBS_FIELD_NUMBER = 43;
+  private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView> thumbs_;
+  /**
+   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView thumbs = 43 [json_name = "thumbs"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView> getThumbsList() {
+    return thumbs_;
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView thumbs = 43 [json_name = "thumbs"];</code>
+   */
+  public java.util.List<? extends io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemViewOrBuilder> 
+      getThumbsOrBuilderList() {
+    return thumbs_;
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView thumbs = 43 [json_name = "thumbs"];</code>
+   */
+  @java.lang.Override
+  public int getThumbsCount() {
+    return thumbs_.size();
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView thumbs = 43 [json_name = "thumbs"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView getThumbs(int index) {
+    return thumbs_.get(index);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView thumbs = 43 [json_name = "thumbs"];</code>
+   */
+  public io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemViewOrBuilder getThumbsOrBuilder(
+      int index) {
+    return thumbs_.get(index);
+  }
+  private void ensureThumbsIsMutable() {
+    com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView> tmp = thumbs_;
+    if (!tmp.isModifiable()) {
+      thumbs_ =
+          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+     }
+  }
+
+  /**
+   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView thumbs = 43 [json_name = "thumbs"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setThumbs(
+      int index, io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureThumbsIsMutable();
+    thumbs_.set(index, value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView thumbs = 43 [json_name = "thumbs"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void addThumbs(io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureThumbsIsMutable();
+    thumbs_.add(value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView thumbs = 43 [json_name = "thumbs"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void addThumbs(
+      int index, io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureThumbsIsMutable();
+    thumbs_.add(index, value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView thumbs = 43 [json_name = "thumbs"];</code>
+   */
+  private void addAllThumbs(
+      java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView> values) {
+    ensureThumbsIsMutable();
+    com.google.protobuf.AbstractMessageLite.addAll(
+        values, thumbs_);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView thumbs = 43 [json_name = "thumbs"];</code>
+   */
+  private void clearThumbs() {
+    thumbs_ = emptyProtobufList();
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView thumbs = 43 [json_name = "thumbs"];</code>
+   */
+  private void removeThumbs(int index) {
+    ensureThumbsIsMutable();
+    thumbs_.remove(index);
+  }
+
+  public static final int FILE_CHIPS_FIELD_NUMBER = 44;
+  private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView> fileChips_;
+  /**
+   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView file_chips = 44 [json_name = "fileChips"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView> getFileChipsList() {
+    return fileChips_;
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView file_chips = 44 [json_name = "fileChips"];</code>
+   */
+  public java.util.List<? extends io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemViewOrBuilder> 
+      getFileChipsOrBuilderList() {
+    return fileChips_;
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView file_chips = 44 [json_name = "fileChips"];</code>
+   */
+  @java.lang.Override
+  public int getFileChipsCount() {
+    return fileChips_.size();
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView file_chips = 44 [json_name = "fileChips"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView getFileChips(int index) {
+    return fileChips_.get(index);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView file_chips = 44 [json_name = "fileChips"];</code>
+   */
+  public io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemViewOrBuilder getFileChipsOrBuilder(
+      int index) {
+    return fileChips_.get(index);
+  }
+  private void ensureFileChipsIsMutable() {
+    com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView> tmp = fileChips_;
+    if (!tmp.isModifiable()) {
+      fileChips_ =
+          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+     }
+  }
+
+  /**
+   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView file_chips = 44 [json_name = "fileChips"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setFileChips(
+      int index, io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureFileChipsIsMutable();
+    fileChips_.set(index, value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView file_chips = 44 [json_name = "fileChips"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void addFileChips(io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureFileChipsIsMutable();
+    fileChips_.add(value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView file_chips = 44 [json_name = "fileChips"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void addFileChips(
+      int index, io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureFileChipsIsMutable();
+    fileChips_.add(index, value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView file_chips = 44 [json_name = "fileChips"];</code>
+   */
+  private void addAllFileChips(
+      java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView> values) {
+    ensureFileChipsIsMutable();
+    com.google.protobuf.AbstractMessageLite.addAll(
+        values, fileChips_);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView file_chips = 44 [json_name = "fileChips"];</code>
+   */
+  private void clearFileChips() {
+    fileChips_ = emptyProtobufList();
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView file_chips = 44 [json_name = "fileChips"];</code>
+   */
+  private void removeFileChips(int index) {
+    ensureFileChipsIsMutable();
+    fileChips_.remove(index);
+  }
+
+  public static final int BANNER_TEXT_FIELD_NUMBER = 45;
+  private io.github.lewin671.remoteagent.core.proto.Text bannerText_;
+  /**
+   * <code>.remoteagent.core.v1.Text banner_text = 45 [json_name = "bannerText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasBannerText() {
+    return ((bitField0_ & 0x00001000) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text banner_text = 45 [json_name = "bannerText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getBannerText() {
+    return bannerText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : bannerText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text banner_text = 45 [json_name = "bannerText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setBannerText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    bannerText_ = value;
+    bitField0_ |= 0x00001000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text banner_text = 45 [json_name = "bannerText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeBannerText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (bannerText_ != null &&
+        bannerText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      bannerText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(bannerText_).mergeFrom(value).buildPartial();
+    } else {
+      bannerText_ = value;
+    }
+    bitField0_ |= 0x00001000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text banner_text = 45 [json_name = "bannerText"];</code>
+   */
+  private void clearBannerText() {
+    bannerText_ = null;
+    bitField0_ = (bitField0_ & ~0x00001000);
+  }
+
+  public static final int BANNER_IS_ERROR_FIELD_NUMBER = 46;
+  private boolean bannerIsError_;
+  /**
+   * <code>bool banner_is_error = 46 [json_name = "bannerIsError"];</code>
+   * @return The bannerIsError.
+   */
+  @java.lang.Override
+  public boolean getBannerIsError() {
+    return bannerIsError_;
+  }
+  /**
+   * <code>bool banner_is_error = 46 [json_name = "bannerIsError"];</code>
+   * @param value The bannerIsError to set.
+   */
+  private void setBannerIsError(boolean value) {
+    
+    bannerIsError_ = value;
+  }
+  /**
+   * <code>bool banner_is_error = 46 [json_name = "bannerIsError"];</code>
+   */
+  private void clearBannerIsError() {
+
+    bannerIsError_ = false;
+  }
+
+  public static final int BANNER_CAN_RETRY_FIELD_NUMBER = 47;
+  private boolean bannerCanRetry_;
+  /**
+   * <code>bool banner_can_retry = 47 [json_name = "bannerCanRetry"];</code>
+   * @return The bannerCanRetry.
+   */
+  @java.lang.Override
+  public boolean getBannerCanRetry() {
+    return bannerCanRetry_;
+  }
+  /**
+   * <code>bool banner_can_retry = 47 [json_name = "bannerCanRetry"];</code>
+   * @param value The bannerCanRetry to set.
+   */
+  private void setBannerCanRetry(boolean value) {
+    
+    bannerCanRetry_ = value;
+  }
+  /**
+   * <code>bool banner_can_retry = 47 [json_name = "bannerCanRetry"];</code>
+   */
+  private void clearBannerCanRetry() {
+
+    bannerCanRetry_ = false;
+  }
+
+  public static final int CAN_ATTACH_FIELD_NUMBER = 48;
+  private boolean canAttach_;
+  /**
+   * <code>bool can_attach = 48 [json_name = "canAttach"];</code>
+   * @return The canAttach.
+   */
+  @java.lang.Override
+  public boolean getCanAttach() {
+    return canAttach_;
+  }
+  /**
+   * <code>bool can_attach = 48 [json_name = "canAttach"];</code>
+   * @param value The canAttach to set.
+   */
+  private void setCanAttach(boolean value) {
+    
+    canAttach_ = value;
+  }
+  /**
+   * <code>bool can_attach = 48 [json_name = "canAttach"];</code>
+   */
+  private void clearCanAttach() {
+
+    canAttach_ = false;
+  }
+
+  public static final int ATTACH_BLOCKED_REASON_FIELD_NUMBER = 49;
+  private io.github.lewin671.remoteagent.core.proto.Text attachBlockedReason_;
+  /**
+   * <code>.remoteagent.core.v1.Text attach_blocked_reason = 49 [json_name = "attachBlockedReason"];</code>
+   */
+  @java.lang.Override
+  public boolean hasAttachBlockedReason() {
+    return ((bitField0_ & 0x00002000) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text attach_blocked_reason = 49 [json_name = "attachBlockedReason"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getAttachBlockedReason() {
+    return attachBlockedReason_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : attachBlockedReason_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text attach_blocked_reason = 49 [json_name = "attachBlockedReason"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setAttachBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    attachBlockedReason_ = value;
+    bitField0_ |= 0x00002000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text attach_blocked_reason = 49 [json_name = "attachBlockedReason"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeAttachBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (attachBlockedReason_ != null &&
+        attachBlockedReason_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      attachBlockedReason_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(attachBlockedReason_).mergeFrom(value).buildPartial();
+    } else {
+      attachBlockedReason_ = value;
+    }
+    bitField0_ |= 0x00002000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text attach_blocked_reason = 49 [json_name = "attachBlockedReason"];</code>
+   */
+  private void clearAttachBlockedReason() {
+    attachBlockedReason_ = null;
+    bitField0_ = (bitField0_ & ~0x00002000);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.AttachmentDraftView parseFrom(
@@ -2007,62 +2005,6 @@ public  final class AttachmentDraftView extends
     }
 
     /**
-     * <code>int32 reserved_images = 7 [json_name = "reservedImages"];</code>
-     * @return The reservedImages.
-     */
-    @java.lang.Override
-    public int getReservedImages() {
-      return instance.getReservedImages();
-    }
-    /**
-     * <code>int32 reserved_images = 7 [json_name = "reservedImages"];</code>
-     * @param value The reservedImages to set.
-     * @return This builder for chaining.
-     */
-    public Builder setReservedImages(int value) {
-      copyOnWrite();
-      instance.setReservedImages(value);
-      return this;
-    }
-    /**
-     * <code>int32 reserved_images = 7 [json_name = "reservedImages"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearReservedImages() {
-      copyOnWrite();
-      instance.clearReservedImages();
-      return this;
-    }
-
-    /**
-     * <code>int32 reserved_files = 8 [json_name = "reservedFiles"];</code>
-     * @return The reservedFiles.
-     */
-    @java.lang.Override
-    public int getReservedFiles() {
-      return instance.getReservedFiles();
-    }
-    /**
-     * <code>int32 reserved_files = 8 [json_name = "reservedFiles"];</code>
-     * @param value The reservedFiles to set.
-     * @return This builder for chaining.
-     */
-    public Builder setReservedFiles(int value) {
-      copyOnWrite();
-      instance.setReservedFiles(value);
-      return this;
-    }
-    /**
-     * <code>int32 reserved_files = 8 [json_name = "reservedFiles"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearReservedFiles() {
-      copyOnWrite();
-      instance.clearReservedFiles();
-      return this;
-    }
-
-    /**
      * <code>bool original = 9 [json_name = "original"];</code>
      * @return The original.
      */
@@ -2162,34 +2104,6 @@ public  final class AttachmentDraftView extends
      */
     public Builder clearOriginalToggleDisabledReason() {  copyOnWrite();
       instance.clearOriginalToggleDisabledReason();
-      return this;
-    }
-
-    /**
-     * <code>int64 total_image_bytes = 12 [json_name = "totalImageBytes"];</code>
-     * @return The totalImageBytes.
-     */
-    @java.lang.Override
-    public long getTotalImageBytes() {
-      return instance.getTotalImageBytes();
-    }
-    /**
-     * <code>int64 total_image_bytes = 12 [json_name = "totalImageBytes"];</code>
-     * @param value The totalImageBytes to set.
-     * @return This builder for chaining.
-     */
-    public Builder setTotalImageBytes(long value) {
-      copyOnWrite();
-      instance.setTotalImageBytes(value);
-      return this;
-    }
-    /**
-     * <code>int64 total_image_bytes = 12 [json_name = "totalImageBytes"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearTotalImageBytes() {
-      copyOnWrite();
-      instance.clearTotalImageBytes();
       return this;
     }
 
@@ -2415,34 +2329,6 @@ public  final class AttachmentDraftView extends
     public Builder clearMaxImages() {
       copyOnWrite();
       instance.clearMaxImages();
-      return this;
-    }
-
-    /**
-     * <code>int32 max_files = 19 [json_name = "maxFiles"];</code>
-     * @return The maxFiles.
-     */
-    @java.lang.Override
-    public int getMaxFiles() {
-      return instance.getMaxFiles();
-    }
-    /**
-     * <code>int32 max_files = 19 [json_name = "maxFiles"];</code>
-     * @param value The maxFiles to set.
-     * @return This builder for chaining.
-     */
-    public Builder setMaxFiles(int value) {
-      copyOnWrite();
-      instance.setMaxFiles(value);
-      return this;
-    }
-    /**
-     * <code>int32 max_files = 19 [json_name = "maxFiles"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearMaxFiles() {
-      copyOnWrite();
-      instance.clearMaxFiles();
       return this;
     }
 
@@ -2745,108 +2631,6 @@ public  final class AttachmentDraftView extends
     }
 
     /**
-     * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView files = 24 [json_name = "files"];</code>
-     */
-    @java.lang.Override
-    public java.util.List<io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView> getFilesList() {
-      return java.util.Collections.unmodifiableList(
-          instance.getFilesList());
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView files = 24 [json_name = "files"];</code>
-     */
-    @java.lang.Override
-    public int getFilesCount() {
-      return instance.getFilesCount();
-    }/**
-     * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView files = 24 [json_name = "files"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView getFiles(int index) {
-      return instance.getFiles(index);
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView files = 24 [json_name = "files"];</code>
-     */
-    public Builder setFiles(
-        int index, io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView value) {
-      copyOnWrite();
-      instance.setFiles(index, value);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView files = 24 [json_name = "files"];</code>
-     */
-    public Builder setFiles(
-        int index, io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView.Builder builderForValue) {
-      copyOnWrite();
-      instance.setFiles(index,
-          builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView files = 24 [json_name = "files"];</code>
-     */
-    public Builder addFiles(io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView value) {
-      copyOnWrite();
-      instance.addFiles(value);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView files = 24 [json_name = "files"];</code>
-     */
-    public Builder addFiles(
-        int index, io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView value) {
-      copyOnWrite();
-      instance.addFiles(index, value);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView files = 24 [json_name = "files"];</code>
-     */
-    public Builder addFiles(
-        io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView.Builder builderForValue) {
-      copyOnWrite();
-      instance.addFiles(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView files = 24 [json_name = "files"];</code>
-     */
-    public Builder addFiles(
-        int index, io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView.Builder builderForValue) {
-      copyOnWrite();
-      instance.addFiles(index,
-          builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView files = 24 [json_name = "files"];</code>
-     */
-    public Builder addAllFiles(
-        java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView> values) {
-      copyOnWrite();
-      instance.addAllFiles(values);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView files = 24 [json_name = "files"];</code>
-     */
-    public Builder clearFiles() {
-      copyOnWrite();
-      instance.clearFiles();
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView files = 24 [json_name = "files"];</code>
-     */
-    public Builder removeFiles(int index) {
-      copyOnWrite();
-      instance.removeFiles(index);
-      return this;
-    }
-
-    /**
      * <code>bool busy = 25 [json_name = "busy"];</code>
      * @return The busy.
      */
@@ -2871,34 +2655,6 @@ public  final class AttachmentDraftView extends
     public Builder clearBusy() {
       copyOnWrite();
       instance.clearBusy();
-      return this;
-    }
-
-    /**
-     * <code>bool ready = 26 [json_name = "ready"];</code>
-     * @return The ready.
-     */
-    @java.lang.Override
-    public boolean getReady() {
-      return instance.getReady();
-    }
-    /**
-     * <code>bool ready = 26 [json_name = "ready"];</code>
-     * @param value The ready to set.
-     * @return This builder for chaining.
-     */
-    public Builder setReady(boolean value) {
-      copyOnWrite();
-      instance.setReady(value);
-      return this;
-    }
-    /**
-     * <code>bool ready = 26 [json_name = "ready"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearReady() {
-      copyOnWrite();
-      instance.clearReady();
       return this;
     }
 
@@ -3002,147 +2758,6 @@ public  final class AttachmentDraftView extends
     public Builder clearHasUnsavedContent() {
       copyOnWrite();
       instance.clearHasUnsavedContent();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text notice = 30 [json_name = "notice"];</code>
-     */
-    @java.lang.Override
-    public boolean hasNotice() {
-      return instance.hasNotice();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text notice = 30 [json_name = "notice"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getNotice() {
-      return instance.getNotice();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text notice = 30 [json_name = "notice"];</code>
-     */
-    public Builder setNotice(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setNotice(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text notice = 30 [json_name = "notice"];</code>
-     */
-    public Builder setNotice(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setNotice(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text notice = 30 [json_name = "notice"];</code>
-     */
-    public Builder mergeNotice(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeNotice(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text notice = 30 [json_name = "notice"];</code>
-     */
-    public Builder clearNotice() {  copyOnWrite();
-      instance.clearNotice();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text failure_summary = 31 [json_name = "failureSummary"];</code>
-     */
-    @java.lang.Override
-    public boolean hasFailureSummary() {
-      return instance.hasFailureSummary();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text failure_summary = 31 [json_name = "failureSummary"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getFailureSummary() {
-      return instance.getFailureSummary();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text failure_summary = 31 [json_name = "failureSummary"];</code>
-     */
-    public Builder setFailureSummary(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setFailureSummary(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text failure_summary = 31 [json_name = "failureSummary"];</code>
-     */
-    public Builder setFailureSummary(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setFailureSummary(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text failure_summary = 31 [json_name = "failureSummary"];</code>
-     */
-    public Builder mergeFailureSummary(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeFailureSummary(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text failure_summary = 31 [json_name = "failureSummary"];</code>
-     */
-    public Builder clearFailureSummary() {  copyOnWrite();
-      instance.clearFailureSummary();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text storage_error = 32 [json_name = "storageError"];</code>
-     */
-    @java.lang.Override
-    public boolean hasStorageError() {
-      return instance.hasStorageError();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text storage_error = 32 [json_name = "storageError"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getStorageError() {
-      return instance.getStorageError();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text storage_error = 32 [json_name = "storageError"];</code>
-     */
-    public Builder setStorageError(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setStorageError(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text storage_error = 32 [json_name = "storageError"];</code>
-     */
-    public Builder setStorageError(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setStorageError(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text storage_error = 32 [json_name = "storageError"];</code>
-     */
-    public Builder mergeStorageError(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeStorageError(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text storage_error = 32 [json_name = "storageError"];</code>
-     */
-    public Builder clearStorageError() {  copyOnWrite();
-      instance.clearStorageError();
       return this;
     }
 
@@ -3523,6 +3138,388 @@ public  final class AttachmentDraftView extends
       return this;
     }
 
+    /**
+     * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView thumbs = 43 [json_name = "thumbs"];</code>
+     */
+    @java.lang.Override
+    public java.util.List<io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView> getThumbsList() {
+      return java.util.Collections.unmodifiableList(
+          instance.getThumbsList());
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView thumbs = 43 [json_name = "thumbs"];</code>
+     */
+    @java.lang.Override
+    public int getThumbsCount() {
+      return instance.getThumbsCount();
+    }/**
+     * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView thumbs = 43 [json_name = "thumbs"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView getThumbs(int index) {
+      return instance.getThumbs(index);
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView thumbs = 43 [json_name = "thumbs"];</code>
+     */
+    public Builder setThumbs(
+        int index, io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView value) {
+      copyOnWrite();
+      instance.setThumbs(index, value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView thumbs = 43 [json_name = "thumbs"];</code>
+     */
+    public Builder setThumbs(
+        int index, io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView.Builder builderForValue) {
+      copyOnWrite();
+      instance.setThumbs(index,
+          builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView thumbs = 43 [json_name = "thumbs"];</code>
+     */
+    public Builder addThumbs(io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView value) {
+      copyOnWrite();
+      instance.addThumbs(value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView thumbs = 43 [json_name = "thumbs"];</code>
+     */
+    public Builder addThumbs(
+        int index, io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView value) {
+      copyOnWrite();
+      instance.addThumbs(index, value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView thumbs = 43 [json_name = "thumbs"];</code>
+     */
+    public Builder addThumbs(
+        io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView.Builder builderForValue) {
+      copyOnWrite();
+      instance.addThumbs(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView thumbs = 43 [json_name = "thumbs"];</code>
+     */
+    public Builder addThumbs(
+        int index, io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView.Builder builderForValue) {
+      copyOnWrite();
+      instance.addThumbs(index,
+          builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView thumbs = 43 [json_name = "thumbs"];</code>
+     */
+    public Builder addAllThumbs(
+        java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView> values) {
+      copyOnWrite();
+      instance.addAllThumbs(values);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView thumbs = 43 [json_name = "thumbs"];</code>
+     */
+    public Builder clearThumbs() {
+      copyOnWrite();
+      instance.clearThumbs();
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView thumbs = 43 [json_name = "thumbs"];</code>
+     */
+    public Builder removeThumbs(int index) {
+      copyOnWrite();
+      instance.removeThumbs(index);
+      return this;
+    }
+
+    /**
+     * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView file_chips = 44 [json_name = "fileChips"];</code>
+     */
+    @java.lang.Override
+    public java.util.List<io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView> getFileChipsList() {
+      return java.util.Collections.unmodifiableList(
+          instance.getFileChipsList());
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView file_chips = 44 [json_name = "fileChips"];</code>
+     */
+    @java.lang.Override
+    public int getFileChipsCount() {
+      return instance.getFileChipsCount();
+    }/**
+     * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView file_chips = 44 [json_name = "fileChips"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView getFileChips(int index) {
+      return instance.getFileChips(index);
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView file_chips = 44 [json_name = "fileChips"];</code>
+     */
+    public Builder setFileChips(
+        int index, io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView value) {
+      copyOnWrite();
+      instance.setFileChips(index, value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView file_chips = 44 [json_name = "fileChips"];</code>
+     */
+    public Builder setFileChips(
+        int index, io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView.Builder builderForValue) {
+      copyOnWrite();
+      instance.setFileChips(index,
+          builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView file_chips = 44 [json_name = "fileChips"];</code>
+     */
+    public Builder addFileChips(io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView value) {
+      copyOnWrite();
+      instance.addFileChips(value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView file_chips = 44 [json_name = "fileChips"];</code>
+     */
+    public Builder addFileChips(
+        int index, io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView value) {
+      copyOnWrite();
+      instance.addFileChips(index, value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView file_chips = 44 [json_name = "fileChips"];</code>
+     */
+    public Builder addFileChips(
+        io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView.Builder builderForValue) {
+      copyOnWrite();
+      instance.addFileChips(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView file_chips = 44 [json_name = "fileChips"];</code>
+     */
+    public Builder addFileChips(
+        int index, io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView.Builder builderForValue) {
+      copyOnWrite();
+      instance.addFileChips(index,
+          builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView file_chips = 44 [json_name = "fileChips"];</code>
+     */
+    public Builder addAllFileChips(
+        java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView> values) {
+      copyOnWrite();
+      instance.addAllFileChips(values);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView file_chips = 44 [json_name = "fileChips"];</code>
+     */
+    public Builder clearFileChips() {
+      copyOnWrite();
+      instance.clearFileChips();
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.AttachmentDraftItemView file_chips = 44 [json_name = "fileChips"];</code>
+     */
+    public Builder removeFileChips(int index) {
+      copyOnWrite();
+      instance.removeFileChips(index);
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text banner_text = 45 [json_name = "bannerText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasBannerText() {
+      return instance.hasBannerText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text banner_text = 45 [json_name = "bannerText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getBannerText() {
+      return instance.getBannerText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text banner_text = 45 [json_name = "bannerText"];</code>
+     */
+    public Builder setBannerText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setBannerText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text banner_text = 45 [json_name = "bannerText"];</code>
+     */
+    public Builder setBannerText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setBannerText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text banner_text = 45 [json_name = "bannerText"];</code>
+     */
+    public Builder mergeBannerText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeBannerText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text banner_text = 45 [json_name = "bannerText"];</code>
+     */
+    public Builder clearBannerText() {  copyOnWrite();
+      instance.clearBannerText();
+      return this;
+    }
+
+    /**
+     * <code>bool banner_is_error = 46 [json_name = "bannerIsError"];</code>
+     * @return The bannerIsError.
+     */
+    @java.lang.Override
+    public boolean getBannerIsError() {
+      return instance.getBannerIsError();
+    }
+    /**
+     * <code>bool banner_is_error = 46 [json_name = "bannerIsError"];</code>
+     * @param value The bannerIsError to set.
+     * @return This builder for chaining.
+     */
+    public Builder setBannerIsError(boolean value) {
+      copyOnWrite();
+      instance.setBannerIsError(value);
+      return this;
+    }
+    /**
+     * <code>bool banner_is_error = 46 [json_name = "bannerIsError"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearBannerIsError() {
+      copyOnWrite();
+      instance.clearBannerIsError();
+      return this;
+    }
+
+    /**
+     * <code>bool banner_can_retry = 47 [json_name = "bannerCanRetry"];</code>
+     * @return The bannerCanRetry.
+     */
+    @java.lang.Override
+    public boolean getBannerCanRetry() {
+      return instance.getBannerCanRetry();
+    }
+    /**
+     * <code>bool banner_can_retry = 47 [json_name = "bannerCanRetry"];</code>
+     * @param value The bannerCanRetry to set.
+     * @return This builder for chaining.
+     */
+    public Builder setBannerCanRetry(boolean value) {
+      copyOnWrite();
+      instance.setBannerCanRetry(value);
+      return this;
+    }
+    /**
+     * <code>bool banner_can_retry = 47 [json_name = "bannerCanRetry"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearBannerCanRetry() {
+      copyOnWrite();
+      instance.clearBannerCanRetry();
+      return this;
+    }
+
+    /**
+     * <code>bool can_attach = 48 [json_name = "canAttach"];</code>
+     * @return The canAttach.
+     */
+    @java.lang.Override
+    public boolean getCanAttach() {
+      return instance.getCanAttach();
+    }
+    /**
+     * <code>bool can_attach = 48 [json_name = "canAttach"];</code>
+     * @param value The canAttach to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCanAttach(boolean value) {
+      copyOnWrite();
+      instance.setCanAttach(value);
+      return this;
+    }
+    /**
+     * <code>bool can_attach = 48 [json_name = "canAttach"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCanAttach() {
+      copyOnWrite();
+      instance.clearCanAttach();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text attach_blocked_reason = 49 [json_name = "attachBlockedReason"];</code>
+     */
+    @java.lang.Override
+    public boolean hasAttachBlockedReason() {
+      return instance.hasAttachBlockedReason();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text attach_blocked_reason = 49 [json_name = "attachBlockedReason"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getAttachBlockedReason() {
+      return instance.getAttachBlockedReason();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text attach_blocked_reason = 49 [json_name = "attachBlockedReason"];</code>
+     */
+    public Builder setAttachBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setAttachBlockedReason(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text attach_blocked_reason = 49 [json_name = "attachBlockedReason"];</code>
+     */
+    public Builder setAttachBlockedReason(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setAttachBlockedReason(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text attach_blocked_reason = 49 [json_name = "attachBlockedReason"];</code>
+     */
+    public Builder mergeAttachBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeAttachBlockedReason(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text attach_blocked_reason = 49 [json_name = "attachBlockedReason"];</code>
+     */
+    public Builder clearAttachBlockedReason() {  copyOnWrite();
+      instance.clearAttachBlockedReason();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.AttachmentDraftView)
   }
   @java.lang.Override
@@ -3546,35 +3543,25 @@ public  final class AttachmentDraftView extends
             "restoring_",
             "sending_",
             "hasPendingPicks_",
-            "reservedImages_",
-            "reservedFiles_",
             "original_",
             "canToggleOriginal_",
             "originalToggleDisabledReason_",
-            "totalImageBytes_",
             "originalTotalSizeText_",
             "originalHint_",
             "fileMetadataNotice_",
             "imageCount_",
             "fileCount_",
             "maxImages_",
-            "maxFiles_",
             "imageCountText_",
             "fileCountText_",
             "items_",
             io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView.class,
             "images_",
             io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView.class,
-            "files_",
-            io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView.class,
             "busy_",
-            "ready_",
             "canSend_",
             "sendBlockedReason_",
             "hasUnsavedContent_",
-            "notice_",
-            "failureSummary_",
-            "storageError_",
             "canPickImages_",
             "canPickFiles_",
             "canPickGallery_",
@@ -3585,15 +3572,23 @@ public  final class AttachmentDraftView extends
             "filesPickBlockedReason_",
             "galleryBlockedReason_",
             "imageViewer_",
+            "thumbs_",
+            io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView.class,
+            "fileChips_",
+            io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView.class,
+            "bannerText_",
+            "bannerIsError_",
+            "bannerCanRetry_",
+            "canAttach_",
+            "attachBlockedReason_",
           };
           java.lang.String info =
-              "\u0000*\u0000\u0001\u0001**\u0000\u0003\u0000\u0001\u1009\u0000\u0002\u0208\u0003" +
-              "\u0003\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0004\b\u0004\t\u0007\n\u0007\u000b" +
-              "\u1009\u0001\f\u0002\r\u1009\u0002\u000e\u1009\u0003\u000f\u1009\u0004\u0010\u0004" +
-              "\u0011\u0004\u0012\u0004\u0013\u0004\u0014\u1009\u0005\u0015\u1009\u0006\u0016\u001b" +
-              "\u0017\u001b\u0018\u001b\u0019\u0007\u001a\u0007\u001b\u0007\u001c\u1009\u0007\u001d" +
-              "\u0007\u001e\u1009\b\u001f\u1009\t \u1009\n!\u0007\"\u0007#\u0007$\u0004%\u0007&" +
-              "\u0208\'\u1009\u000b(\u1009\f)\u1009\r*\u1009\u000e";
+              "\u0000(\u0000\u0001\u00011(\u0000\u0004\u0000\u0001\u1009\u0000\u0002\u0208\u0003" +
+              "\u0003\u0004\u0007\u0005\u0007\u0006\u0007\t\u0007\n\u0007\u000b\u1009\u0001\r\u1009" +
+              "\u0002\u000e\u1009\u0003\u000f\u1009\u0004\u0010\u0004\u0011\u0004\u0012\u0004\u0014" +
+              "\u1009\u0005\u0015\u1009\u0006\u0016\u001b\u0017\u001b\u0019\u0007\u001b\u0007\u001c" +
+              "\u1009\u0007\u001d\u0007!\u0007\"\u0007#\u0007$\u0004%\u0007&\u0208\'\u1009\b(\u1009" +
+              "\t)\u1009\n*\u1009\u000b+\u001b,\u001b-\u1009\f.\u0007/\u00070\u00071\u1009\r";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

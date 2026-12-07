@@ -45,13 +45,7 @@ struct DraftImageViewer: View {
             info: { i in
                 let img = images[i]
                 let pos = img.positionText.rendered()
-                let caption: String = {
-                    if img.state == .failed, img.hasProblem, img.problem.hasMessage {
-                        let msg = img.problem.message.rendered()
-                        if !msg.isEmpty { return msg }
-                    }
-                    return img.hasStatusText ? img.statusText.rendered() : ""
-                }()
+                let caption = img.hasErrorCaption ? img.errorCaption.rendered() : (img.hasStatusText ? img.statusText.rendered() : "")
                 return VStack(alignment: .leading, spacing: 8) {
                     Text(pos).font(.subheadline.weight(.semibold))
                     if !caption.isEmpty {

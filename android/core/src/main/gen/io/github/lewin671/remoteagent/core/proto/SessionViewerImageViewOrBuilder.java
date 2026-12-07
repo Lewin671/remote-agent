@@ -29,35 +29,6 @@ public interface SessionViewerImageViewOrBuilder extends
   int getEventImageIndex();
 
   /**
-   * <code>int64 timestamp_ms = 4 [json_name = "timestampMs"];</code>
-   * @return The timestampMs.
-   */
-  long getTimestampMs();
-
-  /**
-   * <code>.remoteagent.core.v1.SessionImageSourceKind kind = 5 [json_name = "kind"];</code>
-   * @return The enum numeric value on the wire for kind.
-   */
-  int getKindValue();
-  /**
-   * <code>.remoteagent.core.v1.SessionImageSourceKind kind = 5 [json_name = "kind"];</code>
-   * @return The kind.
-   */
-  io.github.lewin671.remoteagent.core.proto.SessionImageSourceKind getKind();
-
-  /**
-   * <code>string tool_title = 7 [json_name = "toolTitle"];</code>
-   * @return The toolTitle.
-   */
-  java.lang.String getToolTitle();
-  /**
-   * <code>string tool_title = 7 [json_name = "toolTitle"];</code>
-   * @return The bytes for toolTitle.
-   */
-  com.google.protobuf.ByteString
-      getToolTitleBytes();
-
-  /**
    * <code>string revised_prompt = 8 [json_name = "revisedPrompt"];</code>
    * @return The revisedPrompt.
    */
@@ -79,30 +50,6 @@ public interface SessionViewerImageViewOrBuilder extends
    * @return The sourceLabel.
    */
   io.github.lewin671.remoteagent.core.proto.Text getSourceLabel();
-
-  /**
-   * <code>string size_text = 10 [json_name = "sizeText"];</code>
-   * @return The sizeText.
-   */
-  java.lang.String getSizeText();
-  /**
-   * <code>string size_text = 10 [json_name = "sizeText"];</code>
-   * @return The bytes for sizeText.
-   */
-  com.google.protobuf.ByteString
-      getSizeTextBytes();
-
-  /**
-   * <code>double aspect_ratio = 11 [json_name = "aspectRatio"];</code>
-   * @return The aspectRatio.
-   */
-  double getAspectRatio();
-
-  /**
-   * <code>double clamped_aspect_ratio = 12 [json_name = "clampedAspectRatio"];</code>
-   * @return The clampedAspectRatio.
-   */
-  double getClampedAspectRatio();
 
   /**
    * <code>bool has_display_copy = 13 [json_name = "hasDisplayCopy"];</code>
@@ -135,18 +82,6 @@ public interface SessionViewerImageViewOrBuilder extends
       getDisplayPathBytes();
 
   /**
-   * <code>string file_extension = 16 [json_name = "fileExtension"];</code>
-   * @return The fileExtension.
-   */
-  java.lang.String getFileExtension();
-  /**
-   * <code>string file_extension = 16 [json_name = "fileExtension"];</code>
-   * @return The bytes for fileExtension.
-   */
-  com.google.protobuf.ByteString
-      getFileExtensionBytes();
-
-  /**
    * <code>string mime_type = 17 [json_name = "mimeType"];</code>
    * @return The mimeType.
    */
@@ -157,12 +92,6 @@ public interface SessionViewerImageViewOrBuilder extends
    */
   com.google.protobuf.ByteString
       getMimeTypeBytes();
-
-  /**
-   * <code>bool in_collapsed_group = 18 [json_name = "inCollapsedGroup"];</code>
-   * @return The inCollapsedGroup.
-   */
-  boolean getInCollapsedGroup();
 
   /**
    * <pre>
@@ -208,18 +137,6 @@ public interface SessionViewerImageViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.SessionImageSyncState getSyncState();
 
   /**
-   * <code>int32 width = 22 [json_name = "width"];</code>
-   * @return The width.
-   */
-  int getWidth();
-
-  /**
-   * <code>int32 height = 23 [json_name = "height"];</code>
-   * @return The height.
-   */
-  int getHeight();
-
-  /**
    * <code>.remoteagent.v1.ImageFormat preview_format = 25 [json_name = "previewFormat"];</code>
    * @return The enum numeric value on the wire for previewFormat.
    */
@@ -251,4 +168,21 @@ public interface SessionViewerImageViewOrBuilder extends
    * @return The unsyncedNote.
    */
   io.github.lewin671.remoteagent.core.proto.Text getUnsyncedNote();
+
+  /**
+   * <code>.remoteagent.core.v1.Text position_text = 28 [json_name = "positionText"];</code>
+   * @return Whether the positionText field is set.
+   */
+  boolean hasPositionText();
+  /**
+   * <code>.remoteagent.core.v1.Text position_text = 28 [json_name = "positionText"];</code>
+   * @return The positionText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getPositionText();
+
+  /**
+   * <code>bool can_save_or_share = 29 [json_name = "canSaveOrShare"];</code>
+   * @return The canSaveOrShare.
+   */
+  boolean getCanSaveOrShare();
 }

@@ -18,6 +18,7 @@ public  final class SessionTimelineView extends
     items_ = emptyProtobufList();
     anchorItemId_ = "";
     viewerImages_ = emptyProtobufList();
+    allSharedFiles_ = emptyProtobufList();
   }
   private int bitField0_;
   public static final int ITEMS_FIELD_NUMBER = 1;
@@ -840,6 +841,103 @@ public  final class SessionTimelineView extends
   private void clearOpeningSlowText() {
     openingSlowText_ = null;
     bitField0_ = (bitField0_ & ~0x00000020);
+  }
+
+  public static final int ALL_SHARED_FILES_FIELD_NUMBER = 36;
+  private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.SessionSharedFileItem> allSharedFiles_;
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionSharedFileItem all_shared_files = 36 [json_name = "allSharedFiles"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<io.github.lewin671.remoteagent.core.proto.SessionSharedFileItem> getAllSharedFilesList() {
+    return allSharedFiles_;
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionSharedFileItem all_shared_files = 36 [json_name = "allSharedFiles"];</code>
+   */
+  public java.util.List<? extends io.github.lewin671.remoteagent.core.proto.SessionSharedFileItemOrBuilder> 
+      getAllSharedFilesOrBuilderList() {
+    return allSharedFiles_;
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionSharedFileItem all_shared_files = 36 [json_name = "allSharedFiles"];</code>
+   */
+  @java.lang.Override
+  public int getAllSharedFilesCount() {
+    return allSharedFiles_.size();
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionSharedFileItem all_shared_files = 36 [json_name = "allSharedFiles"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.SessionSharedFileItem getAllSharedFiles(int index) {
+    return allSharedFiles_.get(index);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionSharedFileItem all_shared_files = 36 [json_name = "allSharedFiles"];</code>
+   */
+  public io.github.lewin671.remoteagent.core.proto.SessionSharedFileItemOrBuilder getAllSharedFilesOrBuilder(
+      int index) {
+    return allSharedFiles_.get(index);
+  }
+  private void ensureAllSharedFilesIsMutable() {
+    com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.SessionSharedFileItem> tmp = allSharedFiles_;
+    if (!tmp.isModifiable()) {
+      allSharedFiles_ =
+          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+     }
+  }
+
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionSharedFileItem all_shared_files = 36 [json_name = "allSharedFiles"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setAllSharedFiles(
+      int index, io.github.lewin671.remoteagent.core.proto.SessionSharedFileItem value) {
+    value.getClass();  // minimal bytecode null check
+    ensureAllSharedFilesIsMutable();
+    allSharedFiles_.set(index, value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionSharedFileItem all_shared_files = 36 [json_name = "allSharedFiles"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void addAllSharedFiles(io.github.lewin671.remoteagent.core.proto.SessionSharedFileItem value) {
+    value.getClass();  // minimal bytecode null check
+    ensureAllSharedFilesIsMutable();
+    allSharedFiles_.add(value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionSharedFileItem all_shared_files = 36 [json_name = "allSharedFiles"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void addAllSharedFiles(
+      int index, io.github.lewin671.remoteagent.core.proto.SessionSharedFileItem value) {
+    value.getClass();  // minimal bytecode null check
+    ensureAllSharedFilesIsMutable();
+    allSharedFiles_.add(index, value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionSharedFileItem all_shared_files = 36 [json_name = "allSharedFiles"];</code>
+   */
+  private void addAllAllSharedFiles(
+      java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.SessionSharedFileItem> values) {
+    ensureAllSharedFilesIsMutable();
+    com.google.protobuf.AbstractMessageLite.addAll(
+        values, allSharedFiles_);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionSharedFileItem all_shared_files = 36 [json_name = "allSharedFiles"];</code>
+   */
+  private void clearAllSharedFiles() {
+    allSharedFiles_ = emptyProtobufList();
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionSharedFileItem all_shared_files = 36 [json_name = "allSharedFiles"];</code>
+   */
+  private void removeAllSharedFiles(int index) {
+    ensureAllSharedFilesIsMutable();
+    allSharedFiles_.remove(index);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SessionTimelineView parseFrom(
@@ -1790,6 +1888,108 @@ public  final class SessionTimelineView extends
       return this;
     }
 
+    /**
+     * <code>repeated .remoteagent.core.v1.SessionSharedFileItem all_shared_files = 36 [json_name = "allSharedFiles"];</code>
+     */
+    @java.lang.Override
+    public java.util.List<io.github.lewin671.remoteagent.core.proto.SessionSharedFileItem> getAllSharedFilesList() {
+      return java.util.Collections.unmodifiableList(
+          instance.getAllSharedFilesList());
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.SessionSharedFileItem all_shared_files = 36 [json_name = "allSharedFiles"];</code>
+     */
+    @java.lang.Override
+    public int getAllSharedFilesCount() {
+      return instance.getAllSharedFilesCount();
+    }/**
+     * <code>repeated .remoteagent.core.v1.SessionSharedFileItem all_shared_files = 36 [json_name = "allSharedFiles"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.SessionSharedFileItem getAllSharedFiles(int index) {
+      return instance.getAllSharedFiles(index);
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.SessionSharedFileItem all_shared_files = 36 [json_name = "allSharedFiles"];</code>
+     */
+    public Builder setAllSharedFiles(
+        int index, io.github.lewin671.remoteagent.core.proto.SessionSharedFileItem value) {
+      copyOnWrite();
+      instance.setAllSharedFiles(index, value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.SessionSharedFileItem all_shared_files = 36 [json_name = "allSharedFiles"];</code>
+     */
+    public Builder setAllSharedFiles(
+        int index, io.github.lewin671.remoteagent.core.proto.SessionSharedFileItem.Builder builderForValue) {
+      copyOnWrite();
+      instance.setAllSharedFiles(index,
+          builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.SessionSharedFileItem all_shared_files = 36 [json_name = "allSharedFiles"];</code>
+     */
+    public Builder addAllSharedFiles(io.github.lewin671.remoteagent.core.proto.SessionSharedFileItem value) {
+      copyOnWrite();
+      instance.addAllSharedFiles(value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.SessionSharedFileItem all_shared_files = 36 [json_name = "allSharedFiles"];</code>
+     */
+    public Builder addAllSharedFiles(
+        int index, io.github.lewin671.remoteagent.core.proto.SessionSharedFileItem value) {
+      copyOnWrite();
+      instance.addAllSharedFiles(index, value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.SessionSharedFileItem all_shared_files = 36 [json_name = "allSharedFiles"];</code>
+     */
+    public Builder addAllSharedFiles(
+        io.github.lewin671.remoteagent.core.proto.SessionSharedFileItem.Builder builderForValue) {
+      copyOnWrite();
+      instance.addAllSharedFiles(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.SessionSharedFileItem all_shared_files = 36 [json_name = "allSharedFiles"];</code>
+     */
+    public Builder addAllSharedFiles(
+        int index, io.github.lewin671.remoteagent.core.proto.SessionSharedFileItem.Builder builderForValue) {
+      copyOnWrite();
+      instance.addAllSharedFiles(index,
+          builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.SessionSharedFileItem all_shared_files = 36 [json_name = "allSharedFiles"];</code>
+     */
+    public Builder addAllAllSharedFiles(
+        java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.SessionSharedFileItem> values) {
+      copyOnWrite();
+      instance.addAllAllSharedFiles(values);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.SessionSharedFileItem all_shared_files = 36 [json_name = "allSharedFiles"];</code>
+     */
+    public Builder clearAllSharedFiles() {
+      copyOnWrite();
+      instance.clearAllSharedFiles();
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.SessionSharedFileItem all_shared_files = 36 [json_name = "allSharedFiles"];</code>
+     */
+    public Builder removeAllSharedFiles(int index) {
+      copyOnWrite();
+      instance.removeAllSharedFiles(index);
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionTimelineView)
   }
   @java.lang.Override
@@ -1828,12 +2028,14 @@ public  final class SessionTimelineView extends
             "revealState_",
             "openingStage_",
             "openingSlowText_",
+            "allSharedFiles_",
+            io.github.lewin671.remoteagent.core.proto.SessionSharedFileItem.class,
           };
           java.lang.String info =
-              "\u0000\u0013\u0000\u0001\u0001#\u0013\u0000\u0002\u0000\u0001\u001b\u0004\u0003\u0005" +
+              "\u0000\u0014\u0000\u0001\u0001$\u0014\u0000\u0003\u0000\u0001\u001b\u0004\u0003\u0005" +
               "\u0003\u0006\u0004\b\u0208\t\u0007\n\u0007\u0013\u1009\u0000\u0016\u0007\u0019\u001b" +
               "\u001b\u0007\u001c\u0007\u001d\u1009\u0001\u001e\u1009\u0002\u001f\u1009\u0003 \u1009" +
-              "\u0004!\f\"\f#\u1009\u0005";
+              "\u0004!\f\"\f#\u1009\u0005$\u001b";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

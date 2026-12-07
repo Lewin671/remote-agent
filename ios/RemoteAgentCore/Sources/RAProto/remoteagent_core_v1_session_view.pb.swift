@@ -845,48 +845,6 @@ public enum PBSharedFileMenuAction: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
-public enum PBSessionImageSourceKind: SwiftProtobuf.Enum, Swift.CaseIterable {
-  public typealias RawValue = Int
-  case unspecified // = 0
-  case user // = 1
-  case tool // = 2
-  case generated // = 3
-  case UNRECOGNIZED(Int)
-
-  public init() {
-    self = .unspecified
-  }
-
-  public init?(rawValue: Int) {
-    switch rawValue {
-    case 0: self = .unspecified
-    case 1: self = .user
-    case 2: self = .tool
-    case 3: self = .generated
-    default: self = .UNRECOGNIZED(rawValue)
-    }
-  }
-
-  public var rawValue: Int {
-    switch self {
-    case .unspecified: return 0
-    case .user: return 1
-    case .tool: return 2
-    case .generated: return 3
-    case .UNRECOGNIZED(let i): return i
-    }
-  }
-
-  // The compiler won't synthesize support with the UNRECOGNIZED case.
-  public static let allCases: [PBSessionImageSourceKind] = [
-    .unspecified,
-    .user,
-    .tool,
-    .generated,
-  ]
-
-}
-
 public enum PBSessionNoteTone: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
@@ -3502,6 +3460,11 @@ public struct PBSessionTimelineView: @unchecked Sendable {
   /// Clears the value of `openingSlowText`. Subsequent reads from it will return its default value.
   public mutating func clearOpeningSlowText() {_uniqueStorage()._openingSlowText = nil}
 
+  public var allSharedFiles: [PBSessionSharedFileItem] {
+    get {return _storage._allSharedFiles}
+    set {_uniqueStorage()._allSharedFiles = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -4378,21 +4341,6 @@ public struct PBSessionViewerImageView: @unchecked Sendable {
     set {_uniqueStorage()._eventImageIndex = newValue}
   }
 
-  public var timestampMs: Int64 {
-    get {return _storage._timestampMs}
-    set {_uniqueStorage()._timestampMs = newValue}
-  }
-
-  public var kind: PBSessionImageSourceKind {
-    get {return _storage._kind}
-    set {_uniqueStorage()._kind = newValue}
-  }
-
-  public var toolTitle: String {
-    get {return _storage._toolTitle}
-    set {_uniqueStorage()._toolTitle = newValue}
-  }
-
   public var revisedPrompt: String {
     get {return _storage._revisedPrompt}
     set {_uniqueStorage()._revisedPrompt = newValue}
@@ -4406,21 +4354,6 @@ public struct PBSessionViewerImageView: @unchecked Sendable {
   public var hasSourceLabel: Bool {return _storage._sourceLabel != nil}
   /// Clears the value of `sourceLabel`. Subsequent reads from it will return its default value.
   public mutating func clearSourceLabel() {_uniqueStorage()._sourceLabel = nil}
-
-  public var sizeText: String {
-    get {return _storage._sizeText}
-    set {_uniqueStorage()._sizeText = newValue}
-  }
-
-  public var aspectRatio: Double {
-    get {return _storage._aspectRatio}
-    set {_uniqueStorage()._aspectRatio = newValue}
-  }
-
-  public var clampedAspectRatio: Double {
-    get {return _storage._clampedAspectRatio}
-    set {_uniqueStorage()._clampedAspectRatio = newValue}
-  }
 
   public var hasDisplayCopy_p: Bool {
     get {return _storage._hasDisplayCopy_p}
@@ -4437,19 +4370,9 @@ public struct PBSessionViewerImageView: @unchecked Sendable {
     set {_uniqueStorage()._displayPath = newValue}
   }
 
-  public var fileExtension: String {
-    get {return _storage._fileExtension}
-    set {_uniqueStorage()._fileExtension = newValue}
-  }
-
   public var mimeType: String {
     get {return _storage._mimeType}
     set {_uniqueStorage()._mimeType = newValue}
-  }
-
-  public var inCollapsedGroup: Bool {
-    get {return _storage._inCollapsedGroup}
-    set {_uniqueStorage()._inCollapsedGroup = newValue}
   }
 
   /// Always non-empty sanitized filename for downloading/saving/sharing (falls back to "image-<N>.<ext>").
@@ -4466,16 +4389,6 @@ public struct PBSessionViewerImageView: @unchecked Sendable {
   public var syncState: PBSessionImageSyncState {
     get {return _storage._syncState}
     set {_uniqueStorage()._syncState = newValue}
-  }
-
-  public var width: Int32 {
-    get {return _storage._width}
-    set {_uniqueStorage()._width = newValue}
-  }
-
-  public var height: Int32 {
-    get {return _storage._height}
-    set {_uniqueStorage()._height = newValue}
   }
 
   public var previewFormat: PBImageFormat {
@@ -4500,6 +4413,20 @@ public struct PBSessionViewerImageView: @unchecked Sendable {
   public var hasUnsyncedNote: Bool {return _storage._unsyncedNote != nil}
   /// Clears the value of `unsyncedNote`. Subsequent reads from it will return its default value.
   public mutating func clearUnsyncedNote() {_uniqueStorage()._unsyncedNote = nil}
+
+  public var positionText: PBCoreText {
+    get {return _storage._positionText ?? PBCoreText()}
+    set {_uniqueStorage()._positionText = newValue}
+  }
+  /// Returns true if `positionText` has been explicitly set.
+  public var hasPositionText: Bool {return _storage._positionText != nil}
+  /// Clears the value of `positionText`. Subsequent reads from it will return its default value.
+  public mutating func clearPositionText() {_uniqueStorage()._positionText = nil}
+
+  public var canSaveOrShare: Bool {
+    get {return _storage._canSaveOrShare}
+    set {_uniqueStorage()._canSaveOrShare = newValue}
+  }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -5377,10 +5304,6 @@ extension PBSharedFilePrimaryAction: SwiftProtobuf._ProtoNameProviding {
 
 extension PBSharedFileMenuAction: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0SHARED_FILE_MENU_ACTION_UNSPECIFIED\0\u{1}SHARED_FILE_MENU_ACTION_DOWNLOAD\0\u{1}SHARED_FILE_MENU_ACTION_PAUSE\0\u{1}SHARED_FILE_MENU_ACTION_RESUME\0\u{1}SHARED_FILE_MENU_ACTION_RETRY\0\u{1}SHARED_FILE_MENU_ACTION_CANCEL_DOWNLOAD\0\u{1}SHARED_FILE_MENU_ACTION_SAVE_TO_ALBUM\0\u{1}SHARED_FILE_MENU_ACTION_SAVE\0\u{1}SHARED_FILE_MENU_ACTION_SHARE\0\u{1}SHARED_FILE_MENU_ACTION_OPEN_WITH\0\u{1}SHARED_FILE_MENU_ACTION_DELETE_LOCAL\0")
-}
-
-extension PBSessionImageSourceKind: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0SESSION_IMAGE_SOURCE_KIND_UNSPECIFIED\0\u{1}SESSION_IMAGE_SOURCE_KIND_USER\0\u{1}SESSION_IMAGE_SOURCE_KIND_TOOL\0\u{1}SESSION_IMAGE_SOURCE_KIND_GENERATED\0")
 }
 
 extension PBSessionNoteTone: SwiftProtobuf._ProtoNameProviding {
@@ -8978,7 +8901,7 @@ extension PBSessionTimelineBannerView: SwiftProtobuf.Message, SwiftProtobuf._Mes
 
 extension PBSessionTimelineView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionTimelineView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}items\0\u{4}\u{3}window_first_seq\0\u{3}window_last_seq\0\u{3}total_items\0\u{4}\u{2}anchor_item_id\0\u{1}loading\0\u{1}loaded\0\u{4}\u{9}history_notice\0\u{4}\u{3}can_load_earlier\0\u{4}\u{3}viewer_images\0\u{4}\u{2}loading_earlier\0\u{3}can_auto_load_earlier\0\u{3}load_earlier_label\0\u{3}loading_earlier_label\0\u{3}top_banner\0\u{3}bottom_banner\0\u{3}reveal_state\0\u{3}opening_stage\0\u{3}opening_slow_text\0\u{b}has_earlier\0\u{b}next_before_seq\0\u{b}anchor_seq\0\u{b}awaiting_cache\0\u{b}backfilling\0\u{b}fetching\0\u{b}has_gap\0\u{b}retired\0\u{b}retrying_corrupt_cache\0\u{b}history_partial\0\u{b}unavailable_count\0\u{b}error\0\u{b}fetch_error\0\u{b}tail_requested\0\u{b}offline\0\u{b}fetch_error_is_earlier\0\u{c}\u{2}\u{1}\u{c}\u{3}\u{1}\u{c}\u{7}\u{1}\u{c}\u{b}\u{1}\u{c}\u{c}\u{1}\u{c}\u{d}\u{1}\u{c}\u{e}\u{1}\u{c}\u{f}\u{1}\u{c}\u{10}\u{1}\u{c}\u{11}\u{1}\u{c}\u{12}\u{1}\u{c}\u{14}\u{1}\u{c}\u{15}\u{1}\u{c}\u{17}\u{1}\u{c}\u{18}\u{1}\u{c}\u{1a}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}items\0\u{4}\u{3}window_first_seq\0\u{3}window_last_seq\0\u{3}total_items\0\u{4}\u{2}anchor_item_id\0\u{1}loading\0\u{1}loaded\0\u{4}\u{9}history_notice\0\u{4}\u{3}can_load_earlier\0\u{4}\u{3}viewer_images\0\u{4}\u{2}loading_earlier\0\u{3}can_auto_load_earlier\0\u{3}load_earlier_label\0\u{3}loading_earlier_label\0\u{3}top_banner\0\u{3}bottom_banner\0\u{3}reveal_state\0\u{3}opening_stage\0\u{3}opening_slow_text\0\u{3}all_shared_files\0\u{b}has_earlier\0\u{b}next_before_seq\0\u{b}anchor_seq\0\u{b}awaiting_cache\0\u{b}backfilling\0\u{b}fetching\0\u{b}has_gap\0\u{b}retired\0\u{b}retrying_corrupt_cache\0\u{b}history_partial\0\u{b}unavailable_count\0\u{b}error\0\u{b}fetch_error\0\u{b}tail_requested\0\u{b}offline\0\u{b}fetch_error_is_earlier\0\u{c}\u{2}\u{1}\u{c}\u{3}\u{1}\u{c}\u{7}\u{1}\u{c}\u{b}\u{1}\u{c}\u{c}\u{1}\u{c}\u{d}\u{1}\u{c}\u{e}\u{1}\u{c}\u{f}\u{1}\u{c}\u{10}\u{1}\u{c}\u{11}\u{1}\u{c}\u{12}\u{1}\u{c}\u{14}\u{1}\u{c}\u{15}\u{1}\u{c}\u{17}\u{1}\u{c}\u{18}\u{1}\u{c}\u{1a}\u{1}")
 
   fileprivate class _StorageClass {
     var _items: [PBSessionTimelineItem] = []
@@ -9000,6 +8923,7 @@ extension PBSessionTimelineView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     var _revealState: PBSessionTimelineRevealState = .unspecified
     var _openingStage: PBSessionOpeningStage = .unspecified
     var _openingSlowText: PBCoreText? = nil
+    var _allSharedFiles: [PBSessionSharedFileItem] = []
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -9029,6 +8953,7 @@ extension PBSessionTimelineView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       _revealState = source._revealState
       _openingStage = source._openingStage
       _openingSlowText = source._openingSlowText
+      _allSharedFiles = source._allSharedFiles
     }
   }
 
@@ -9066,6 +8991,7 @@ extension PBSessionTimelineView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         case 33: try { try decoder.decodeSingularEnumField(value: &_storage._revealState) }()
         case 34: try { try decoder.decodeSingularEnumField(value: &_storage._openingStage) }()
         case 35: try { try decoder.decodeSingularMessageField(value: &_storage._openingSlowText) }()
+        case 36: try { try decoder.decodeRepeatedMessageField(value: &_storage._allSharedFiles) }()
         default: break
         }
       }
@@ -9135,6 +9061,9 @@ extension PBSessionTimelineView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       try { if let v = _storage._openingSlowText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 35)
       } }()
+      if !_storage._allSharedFiles.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._allSharedFiles, fieldNumber: 36)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -9163,6 +9092,7 @@ extension PBSessionTimelineView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         if _storage._revealState != rhs_storage._revealState {return false}
         if _storage._openingStage != rhs_storage._openingStage {return false}
         if _storage._openingSlowText != rhs_storage._openingSlowText {return false}
+        if _storage._allSharedFiles != rhs_storage._allSharedFiles {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -10680,34 +10610,26 @@ extension PBSessionGeneratedImagesItem: SwiftProtobuf.Message, SwiftProtobuf._Me
 
 extension PBSessionViewerImageView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionViewerImageView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}viewer_index\0\u{1}seq\0\u{3}event_image_index\0\u{3}timestamp_ms\0\u{1}kind\0\u{4}\u{2}tool_title\0\u{3}revised_prompt\0\u{3}source_label\0\u{3}size_text\0\u{3}aspect_ratio\0\u{3}clamped_aspect_ratio\0\u{3}has_display_copy\0\u{3}display_name\0\u{3}display_path\0\u{3}file_extension\0\u{3}mime_type\0\u{3}in_collapsed_group\0\u{3}download_name\0\u{3}image_id\0\u{3}sync_state\0\u{1}width\0\u{1}height\0\u{4}\u{2}preview_format\0\u{3}meta_text\0\u{3}unsynced_note\0\u{b}ref\0\u{b}preview\0\u{c}\u{6}\u{1}\u{c}\u{18}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}viewer_index\0\u{1}seq\0\u{3}event_image_index\0\u{4}\u{5}revised_prompt\0\u{3}source_label\0\u{4}\u{4}has_display_copy\0\u{3}display_name\0\u{3}display_path\0\u{4}\u{2}mime_type\0\u{4}\u{2}download_name\0\u{3}image_id\0\u{3}sync_state\0\u{4}\u{4}preview_format\0\u{3}meta_text\0\u{3}unsynced_note\0\u{3}position_text\0\u{3}can_save_or_share\0\u{b}timestamp_ms\0\u{b}kind\0\u{b}ref\0\u{b}tool_title\0\u{b}size_text\0\u{b}aspect_ratio\0\u{b}clamped_aspect_ratio\0\u{b}file_extension\0\u{b}in_collapsed_group\0\u{b}width\0\u{b}height\0\u{b}preview\0\u{c}\u{4}\u{1}\u{c}\u{5}\u{1}\u{c}\u{6}\u{1}\u{c}\u{7}\u{1}\u{c}\u{a}\u{1}\u{c}\u{b}\u{1}\u{c}\u{c}\u{1}\u{c}\u{10}\u{1}\u{c}\u{12}\u{1}\u{c}\u{16}\u{1}\u{c}\u{17}\u{1}\u{c}\u{18}\u{1}")
 
   fileprivate class _StorageClass {
     var _viewerIndex: Int32 = 0
     var _seq: UInt64 = 0
     var _eventImageIndex: Int32 = 0
-    var _timestampMs: Int64 = 0
-    var _kind: PBSessionImageSourceKind = .unspecified
-    var _toolTitle: String = String()
     var _revisedPrompt: String = String()
     var _sourceLabel: PBCoreText? = nil
-    var _sizeText: String = String()
-    var _aspectRatio: Double = 0
-    var _clampedAspectRatio: Double = 0
     var _hasDisplayCopy_p: Bool = false
     var _displayName: String = String()
     var _displayPath: String = String()
-    var _fileExtension: String = String()
     var _mimeType: String = String()
-    var _inCollapsedGroup: Bool = false
     var _downloadName: String = String()
     var _imageID: String = String()
     var _syncState: PBSessionImageSyncState = .unspecified
-    var _width: Int32 = 0
-    var _height: Int32 = 0
     var _previewFormat: PBImageFormat = .unspecified
     var _metaText: PBCoreText? = nil
     var _unsyncedNote: PBCoreText? = nil
+    var _positionText: PBCoreText? = nil
+    var _canSaveOrShare: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -10721,28 +10643,20 @@ extension PBSessionViewerImageView: SwiftProtobuf.Message, SwiftProtobuf._Messag
       _viewerIndex = source._viewerIndex
       _seq = source._seq
       _eventImageIndex = source._eventImageIndex
-      _timestampMs = source._timestampMs
-      _kind = source._kind
-      _toolTitle = source._toolTitle
       _revisedPrompt = source._revisedPrompt
       _sourceLabel = source._sourceLabel
-      _sizeText = source._sizeText
-      _aspectRatio = source._aspectRatio
-      _clampedAspectRatio = source._clampedAspectRatio
       _hasDisplayCopy_p = source._hasDisplayCopy_p
       _displayName = source._displayName
       _displayPath = source._displayPath
-      _fileExtension = source._fileExtension
       _mimeType = source._mimeType
-      _inCollapsedGroup = source._inCollapsedGroup
       _downloadName = source._downloadName
       _imageID = source._imageID
       _syncState = source._syncState
-      _width = source._width
-      _height = source._height
       _previewFormat = source._previewFormat
       _metaText = source._metaText
       _unsyncedNote = source._unsyncedNote
+      _positionText = source._positionText
+      _canSaveOrShare = source._canSaveOrShare
     }
   }
 
@@ -10764,28 +10678,20 @@ extension PBSessionViewerImageView: SwiftProtobuf.Message, SwiftProtobuf._Messag
         case 1: try { try decoder.decodeSingularInt32Field(value: &_storage._viewerIndex) }()
         case 2: try { try decoder.decodeSingularUInt64Field(value: &_storage._seq) }()
         case 3: try { try decoder.decodeSingularInt32Field(value: &_storage._eventImageIndex) }()
-        case 4: try { try decoder.decodeSingularInt64Field(value: &_storage._timestampMs) }()
-        case 5: try { try decoder.decodeSingularEnumField(value: &_storage._kind) }()
-        case 7: try { try decoder.decodeSingularStringField(value: &_storage._toolTitle) }()
         case 8: try { try decoder.decodeSingularStringField(value: &_storage._revisedPrompt) }()
         case 9: try { try decoder.decodeSingularMessageField(value: &_storage._sourceLabel) }()
-        case 10: try { try decoder.decodeSingularStringField(value: &_storage._sizeText) }()
-        case 11: try { try decoder.decodeSingularDoubleField(value: &_storage._aspectRatio) }()
-        case 12: try { try decoder.decodeSingularDoubleField(value: &_storage._clampedAspectRatio) }()
         case 13: try { try decoder.decodeSingularBoolField(value: &_storage._hasDisplayCopy_p) }()
         case 14: try { try decoder.decodeSingularStringField(value: &_storage._displayName) }()
         case 15: try { try decoder.decodeSingularStringField(value: &_storage._displayPath) }()
-        case 16: try { try decoder.decodeSingularStringField(value: &_storage._fileExtension) }()
         case 17: try { try decoder.decodeSingularStringField(value: &_storage._mimeType) }()
-        case 18: try { try decoder.decodeSingularBoolField(value: &_storage._inCollapsedGroup) }()
         case 19: try { try decoder.decodeSingularStringField(value: &_storage._downloadName) }()
         case 20: try { try decoder.decodeSingularStringField(value: &_storage._imageID) }()
         case 21: try { try decoder.decodeSingularEnumField(value: &_storage._syncState) }()
-        case 22: try { try decoder.decodeSingularInt32Field(value: &_storage._width) }()
-        case 23: try { try decoder.decodeSingularInt32Field(value: &_storage._height) }()
         case 25: try { try decoder.decodeSingularEnumField(value: &_storage._previewFormat) }()
         case 26: try { try decoder.decodeSingularMessageField(value: &_storage._metaText) }()
         case 27: try { try decoder.decodeSingularMessageField(value: &_storage._unsyncedNote) }()
+        case 28: try { try decoder.decodeSingularMessageField(value: &_storage._positionText) }()
+        case 29: try { try decoder.decodeSingularBoolField(value: &_storage._canSaveOrShare) }()
         default: break
         }
       }
@@ -10807,30 +10713,12 @@ extension PBSessionViewerImageView: SwiftProtobuf.Message, SwiftProtobuf._Messag
       if _storage._eventImageIndex != 0 {
         try visitor.visitSingularInt32Field(value: _storage._eventImageIndex, fieldNumber: 3)
       }
-      if _storage._timestampMs != 0 {
-        try visitor.visitSingularInt64Field(value: _storage._timestampMs, fieldNumber: 4)
-      }
-      if _storage._kind != .unspecified {
-        try visitor.visitSingularEnumField(value: _storage._kind, fieldNumber: 5)
-      }
-      if !_storage._toolTitle.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._toolTitle, fieldNumber: 7)
-      }
       if !_storage._revisedPrompt.isEmpty {
         try visitor.visitSingularStringField(value: _storage._revisedPrompt, fieldNumber: 8)
       }
       try { if let v = _storage._sourceLabel {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
       } }()
-      if !_storage._sizeText.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._sizeText, fieldNumber: 10)
-      }
-      if _storage._aspectRatio.bitPattern != 0 {
-        try visitor.visitSingularDoubleField(value: _storage._aspectRatio, fieldNumber: 11)
-      }
-      if _storage._clampedAspectRatio.bitPattern != 0 {
-        try visitor.visitSingularDoubleField(value: _storage._clampedAspectRatio, fieldNumber: 12)
-      }
       if _storage._hasDisplayCopy_p != false {
         try visitor.visitSingularBoolField(value: _storage._hasDisplayCopy_p, fieldNumber: 13)
       }
@@ -10840,14 +10728,8 @@ extension PBSessionViewerImageView: SwiftProtobuf.Message, SwiftProtobuf._Messag
       if !_storage._displayPath.isEmpty {
         try visitor.visitSingularStringField(value: _storage._displayPath, fieldNumber: 15)
       }
-      if !_storage._fileExtension.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._fileExtension, fieldNumber: 16)
-      }
       if !_storage._mimeType.isEmpty {
         try visitor.visitSingularStringField(value: _storage._mimeType, fieldNumber: 17)
-      }
-      if _storage._inCollapsedGroup != false {
-        try visitor.visitSingularBoolField(value: _storage._inCollapsedGroup, fieldNumber: 18)
       }
       if !_storage._downloadName.isEmpty {
         try visitor.visitSingularStringField(value: _storage._downloadName, fieldNumber: 19)
@@ -10858,12 +10740,6 @@ extension PBSessionViewerImageView: SwiftProtobuf.Message, SwiftProtobuf._Messag
       if _storage._syncState != .unspecified {
         try visitor.visitSingularEnumField(value: _storage._syncState, fieldNumber: 21)
       }
-      if _storage._width != 0 {
-        try visitor.visitSingularInt32Field(value: _storage._width, fieldNumber: 22)
-      }
-      if _storage._height != 0 {
-        try visitor.visitSingularInt32Field(value: _storage._height, fieldNumber: 23)
-      }
       if _storage._previewFormat != .unspecified {
         try visitor.visitSingularEnumField(value: _storage._previewFormat, fieldNumber: 25)
       }
@@ -10873,6 +10749,12 @@ extension PBSessionViewerImageView: SwiftProtobuf.Message, SwiftProtobuf._Messag
       try { if let v = _storage._unsyncedNote {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 27)
       } }()
+      try { if let v = _storage._positionText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 28)
+      } }()
+      if _storage._canSaveOrShare != false {
+        try visitor.visitSingularBoolField(value: _storage._canSaveOrShare, fieldNumber: 29)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -10885,28 +10767,20 @@ extension PBSessionViewerImageView: SwiftProtobuf.Message, SwiftProtobuf._Messag
         if _storage._viewerIndex != rhs_storage._viewerIndex {return false}
         if _storage._seq != rhs_storage._seq {return false}
         if _storage._eventImageIndex != rhs_storage._eventImageIndex {return false}
-        if _storage._timestampMs != rhs_storage._timestampMs {return false}
-        if _storage._kind != rhs_storage._kind {return false}
-        if _storage._toolTitle != rhs_storage._toolTitle {return false}
         if _storage._revisedPrompt != rhs_storage._revisedPrompt {return false}
         if _storage._sourceLabel != rhs_storage._sourceLabel {return false}
-        if _storage._sizeText != rhs_storage._sizeText {return false}
-        if _storage._aspectRatio != rhs_storage._aspectRatio {return false}
-        if _storage._clampedAspectRatio != rhs_storage._clampedAspectRatio {return false}
         if _storage._hasDisplayCopy_p != rhs_storage._hasDisplayCopy_p {return false}
         if _storage._displayName != rhs_storage._displayName {return false}
         if _storage._displayPath != rhs_storage._displayPath {return false}
-        if _storage._fileExtension != rhs_storage._fileExtension {return false}
         if _storage._mimeType != rhs_storage._mimeType {return false}
-        if _storage._inCollapsedGroup != rhs_storage._inCollapsedGroup {return false}
         if _storage._downloadName != rhs_storage._downloadName {return false}
         if _storage._imageID != rhs_storage._imageID {return false}
         if _storage._syncState != rhs_storage._syncState {return false}
-        if _storage._width != rhs_storage._width {return false}
-        if _storage._height != rhs_storage._height {return false}
         if _storage._previewFormat != rhs_storage._previewFormat {return false}
         if _storage._metaText != rhs_storage._metaText {return false}
         if _storage._unsyncedNote != rhs_storage._unsyncedNote {return false}
+        if _storage._positionText != rhs_storage._positionText {return false}
+        if _storage._canSaveOrShare != rhs_storage._canSaveOrShare {return false}
         return true
       }
       if !storagesAreEqual {return false}

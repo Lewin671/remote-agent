@@ -47,7 +47,6 @@ class DraftImageStripTest {
                     .setState(AttachmentItemState.ATTACHMENT_ITEM_STATE_READY)
                     .setImageIndex(idx)
                     .setDisplayName("image-$idx.png")
-                    .setSizeBytes(1024)
                     .setPositionText(CoreText.newBuilder().setLiteral("${idx + 1} / ${ids.size}"))
                     .setPositionA11Y(CoreText.newBuilder().setLiteral("第 ${idx + 1} 张，共 ${ids.size} 张"))
                     .setRemoveA11Y(CoreText.newBuilder().setLiteral("移除图片 ${idx + 1}"))
@@ -55,6 +54,7 @@ class DraftImageStripTest {
                     .build()
                 builder.addItems(item)
                 builder.addImages(item)
+                builder.addThumbs(item)
             }
             if (viewerOpenIndex in ids.indices) {
                 builder.setImageViewer(

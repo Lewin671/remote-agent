@@ -115,25 +115,26 @@ func (c *Core) handleDraftSendSession(ctx *sync.StepContext, act *corev1.DraftSe
 
 	// Per docs/session-files.md: MUST verify file_upload capability before sending file_ids!
 	if len(fileIDs) > 0 && !caps.SupportsFiles {
-		d.notice = caps.FileUploadBlockedReason
-		if d.notice == nil {
-			d.notice = text.Msg(text.KeyAttachmentUpdateRequired)
+		n := caps.FileUploadBlockedReason
+		if n == nil {
+			n = text.Msg(text.KeyAttachmentUpdateRequired)
 		}
+		c.setDraftNotice(ctx, d, n)
 		c.markDraftDirty(ctx, d.scope)
 		return effects
 	}
 	if len(imageIDs) > 0 && !caps.SupportsImages {
-		d.notice = caps.ImageUploadBlockedReason
+		c.setDraftNotice(ctx, d, caps.ImageUploadBlockedReason)
 		c.markDraftDirty(ctx, d.scope)
 		return effects
 	}
 	if len(imageIDs) > int(caps.MaxImages) {
-		d.notice = text.Msg(text.KeyAttachmentMaxImages, text.Int("count", int64(caps.MaxImages)))
+		c.setDraftNotice(ctx, d, text.Msg(text.KeyAttachmentMaxImages, text.Int("count", int64(caps.MaxImages))))
 		c.markDraftDirty(ctx, d.scope)
 		return effects
 	}
 	if len(fileIDs) > int(caps.MaxFiles) {
-		d.notice = text.Msg(text.KeyAttachmentMaxFiles, text.Int("count", int64(caps.MaxFiles)))
+		c.setDraftNotice(ctx, d, text.Msg(text.KeyAttachmentMaxFiles, text.Int("count", int64(caps.MaxFiles))))
 		c.markDraftDirty(ctx, d.scope)
 		return effects
 	}
@@ -301,11 +302,11 @@ func (c *Core) onPreSendOutboxWriteResult(
 		// Abort send, delete persisted outbox record, refresh expired items if needed.
 		*effects = append(*effects, makeDraftStorageDeleteEffect(corev1.DraftStorageBucket_DRAFT_STORAGE_BUCKET_OUTBOX, pending.outboxKey))
 		if len(pending.fileIDs) > 0 && !caps.SupportsFiles {
-			d.notice = text.Msg(text.KeyAttachmentUpdateRequired)
+			c.setDraftNotice(ctx, d, text.Msg(text.KeyAttachmentUpdateRequired))
 		} else if len(pending.imageIDs) > int(caps.MaxImages) {
-			d.notice = text.Msg(text.KeyAttachmentMaxImages, text.Int("count", int64(caps.MaxImages)))
+			c.setDraftNotice(ctx, d, text.Msg(text.KeyAttachmentMaxImages, text.Int("count", int64(caps.MaxImages))))
 		} else if len(pending.fileIDs) > int(caps.MaxFiles) {
-			d.notice = text.Msg(text.KeyAttachmentMaxFiles, text.Int("count", int64(caps.MaxFiles)))
+			c.setDraftNotice(ctx, d, text.Msg(text.KeyAttachmentMaxFiles, text.Int("count", int64(caps.MaxFiles))))
 		}
 		c.refreshDraftExpiredItems(ctx, d, effects)
 		c.pumpAttachmentQueues(ctx, effects)
@@ -1026,7 +1027,7 @@ func (c *Core) applyPutBackToDraft(
 	mgr := c.m.ensureAttachments()
 
 	if reason, ok := c.canPutBackRequest(sid, reqID, imgIDs, fileIDs); !ok {
-		d.notice = reason
+		c.setDraftNotice(ctx, d, reason)
 		if alreadyCanceled {
 			// Server already canceled the message: never drop content!
 			// 1. Merge text into composer right away.
@@ -1261,7 +1262,7 @@ func (c *Core) handleDraftPutBackInput(ctx *sync.StepContext, act *corev1.DraftP
 	if reason, ok := c.canPutBackRequest(sid, reqID, imgIDs, fileIDs); !ok {
 		scope := &corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION, Id: sid}
 		d := c.ensureDraftState(scope)
-		d.notice = reason
+		c.setDraftNotice(ctx, d, reason)
 		c.markDraftDirty(ctx, d.scope)
 		return nil
 	}
@@ -1475,22 +1476,22 @@ func (c *Core) prepareNewSessionAttachments(ctx *sync.StepContext, projectKey, m
 		}
 	}
 	if len(fileIDs) > 0 && !caps.SupportsFiles {
-		d.notice = text.Msg(text.KeyAttachmentUpdateRequired)
+		c.setDraftNotice(ctx, d, text.Msg(text.KeyAttachmentUpdateRequired))
 		c.markDraftDirty(ctx, d.scope)
 		return nil, nil, true
 	}
 	if len(imageIDs) > 0 && !caps.SupportsImages {
-		d.notice = caps.ImageUploadBlockedReason
+		c.setDraftNotice(ctx, d, caps.ImageUploadBlockedReason)
 		c.markDraftDirty(ctx, d.scope)
 		return nil, nil, true
 	}
 	if len(imageIDs) > int(caps.MaxImages) {
-		d.notice = text.Msg(text.KeyAttachmentMaxImages, text.Int("count", int64(caps.MaxImages)))
+		c.setDraftNotice(ctx, d, text.Msg(text.KeyAttachmentMaxImages, text.Int("count", int64(caps.MaxImages))))
 		c.markDraftDirty(ctx, d.scope)
 		return nil, nil, true
 	}
 	if len(fileIDs) > int(caps.MaxFiles) {
-		d.notice = text.Msg(text.KeyAttachmentMaxFiles, text.Int("count", int64(caps.MaxFiles)))
+		c.setDraftNotice(ctx, d, text.Msg(text.KeyAttachmentMaxFiles, text.Int("count", int64(caps.MaxFiles))))
 		c.markDraftDirty(ctx, d.scope)
 		return nil, nil, true
 	}
@@ -1635,6 +1636,7 @@ func (c *Core) handleDraftForgetSession(ctx *sync.StepContext, act *corev1.Draft
 			refs = append(refs, r.refs...)
 		}
 		c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_DRAFT_EXPIRY, d.key)
+		c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, draftNoticeTimerPrefix+d.key)
 		delete(mgr.drafts, draftKey)
 	}
 	if mgr.persistDrafts {
@@ -1709,6 +1711,7 @@ func (c *Core) handleDraftClearAll(ctx *sync.StepContext) []*corev1.Effect {
 			}
 		}
 		c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_DRAFT_EXPIRY, d.key)
+		c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, draftNoticeTimerPrefix+d.key)
 	}
 
 	resendKeys := make([]string, 0, len(mgr.resendJobs))

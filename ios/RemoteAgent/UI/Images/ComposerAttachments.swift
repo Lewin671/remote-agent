@@ -64,9 +64,14 @@ struct ComposerAttachments {
 
     var canSend: Bool { draft.canSend && !draft.sending && !draft.restoring }
 
+    var canAttach: Bool { draft.canAttach }
+
+    var restoring: Bool { draft.restoring }
+
     var blocked: String? {
-        guard !draft.canPickGallery && !draft.canPickFiles else { return nil }
-        return draft.hasGalleryBlockedReason ? draft.galleryBlockedReason.rendered() : ""
+        guard !draft.canAttach, !draft.restoring, draft.hasAttachBlockedReason else { return nil }
+        let s = draft.attachBlockedReason.rendered()
+        return s.isEmpty ? nil : s
     }
 
     /// The computer accepts files: ＋ offers Files and the photo library includes videos.

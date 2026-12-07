@@ -185,4 +185,18 @@ public interface SessionTimelineViewOrBuilder extends
    * @return The openingSlowText.
    */
   io.github.lewin671.remoteagent.core.proto.Text getOpeningSlowText();
+
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionSharedFileItem all_shared_files = 36 [json_name = "allSharedFiles"];</code>
+   */
+  java.util.List<io.github.lewin671.remoteagent.core.proto.SessionSharedFileItem> 
+      getAllSharedFilesList();
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionSharedFileItem all_shared_files = 36 [json_name = "allSharedFiles"];</code>
+   */
+  io.github.lewin671.remoteagent.core.proto.SessionSharedFileItem getAllSharedFiles(int index);
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionSharedFileItem all_shared_files = 36 [json_name = "allSharedFiles"];</code>
+   */
+  int getAllSharedFilesCount();
 }

@@ -256,6 +256,7 @@ class AttachmentShellTest {
             .setScope(scope)
             .addItems(item)
             .addImages(item)
+            .addThumbs(item)
             .setOriginal(true)
             .setCanToggleOriginal(false)
             .setOriginalToggleDisabledReason(CoreText.newBuilder().setLiteral("Original unavailable right now"))
@@ -341,6 +342,8 @@ class AttachmentShellTest {
             .addItems(paused)
             .addItems(failed)
             .addImages(failed)
+            .addThumbs(paused)
+            .addThumbs(failed)
             .build()
         ui.setContent { RaTheme(ThemeMode.LIGHT) { AttachmentDraftStrip(draft, scope, remote) } }
         ui.onNodeWithContentDescription("Video 1").assertIsDisplayed()
@@ -410,6 +413,8 @@ class AttachmentShellTest {
                 .addItems(preparingItem)
                 .addImages(readyItem)
                 .addImages(preparingItem)
+                .addThumbs(readyItem)
+                .addThumbs(preparingItem)
                 .build(),
         )
         ui.setContent {
@@ -434,6 +439,7 @@ class AttachmentShellTest {
             .setScope(scope)
             .addItems(shiftedPreparing)
             .addImages(shiftedPreparing)
+            .addThumbs(shiftedPreparing)
             .build()
         ui.waitForIdle()
         assertEquals(

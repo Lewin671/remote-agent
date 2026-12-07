@@ -1379,7 +1379,7 @@ input.field { margin: 0; }
 .file-info progress::-moz-progress-bar { background: var(--ink); border-radius: 2px; }
 .file-chip button { flex: none; min-width: 40px; min-height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--ink2); font-size: 18px; }
 .file-chip button:not([aria-label]) { color: var(--blue); font-size: 15px; font-weight: var(--w6); border-radius: 20px; padding: 0 4px; }
-.file-chip.failed .file-info small { color: var(--red); }
+.file-info small.err { color: var(--red); }
 
 /* Agent-sent file cards (draft.html section 1) */
 .sf-files { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; margin: 0 0 12px; }

@@ -29,7 +29,6 @@ import {
   SessionOverlays,
   type SessionPageOverlay,
 } from "./SessionOverlays";
-import { EMPTY_ITEMS } from "./SessionTimeline";
 import {
   lazy,
   Suspense,
@@ -86,6 +85,7 @@ export interface SessionScreenViewProps {
   onBack: () => void;
   onDraft: (v: string) => void;
   onApprovalReasonChange?: (approvalId: string, v: string) => void;
+  onToast?: (msg: string) => void;
   onClearToast?: () => void;
   onSend: (text: string, mode: SendMode) => void;
   onEditApprovalDeny?: (approvalId: string, open: boolean) => void;
@@ -142,6 +142,7 @@ export function SessionScreenView({
   approvalReason,
   onApprovalReasonChange,
   toast = "",
+  onToast,
   onClearToast,
   sentCount = 0,
   onSend,
@@ -261,7 +262,6 @@ export function SessionScreenView({
 
   const internalComposerRef = useRef<HTMLTextAreaElement>(null);
   const composerElRef = externalComposerRef ?? internalComposerRef;
-  const items = timeline?.items ?? EMPTY_ITEMS;
   const openImage = useCallback(
     (anchor: ImageAnchor) => {
       onOpenImageViewer?.(anchor);
@@ -288,15 +288,12 @@ export function SessionScreenView({
     });
   }, []);
 
+  const allSharedFiles = timeline?.allSharedFiles;
   const sharedItemsById = useMemo(() => {
     const map = new Map<string, SessionSharedFileItem>();
-    for (const item of items) {
-      if (item.kind.case === "sharedFiles") {
-        for (const f of item.kind.value.files) map.set(f.fileId, f);
-      }
-    }
+    for (const f of allSharedFiles ?? []) map.set(f.fileId, f);
     return map;
-  }, [items]);
+  }, [allSharedFiles]);
   const sharedItemsRef = useRef(sharedItemsById);
   sharedItemsRef.current = sharedItemsById;
   const [pendingAutoOpen, setPendingAutoOpen] = useState<{ sessionId: string; fileId: string; blob: Blob } | undefined>(undefined);
@@ -331,9 +328,9 @@ export function SessionScreenView({
   const sharedFileCtx = useMemo(
     () => ({
       openFile: openSharedFile,
-      onToast: (_msg: string) => undefined,
+      onToast: (msg: string) => onToast?.(msg),
     }),
-    [openSharedFile],
+    [openSharedFile, onToast],
   );
   const outboxAttachments = useMemo(() => {
     const map = new Map<string, readonly OutboxAttachmentSummary[]>();

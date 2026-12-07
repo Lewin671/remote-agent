@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/attachments"
@@ -621,7 +622,7 @@ func TestAttachments_ImageUpload_ChunkedAndReceivingPoll(t *testing.T) {
 	put1 := findDispatchedCmds(eff)[0]
 	eff = h.settleCmdOK(put1.dc, putOK(tid, 4))
 	dv := h.draftView(scope)
-	if len(dv.Images) != 1 || dv.Images[0].ProgressPercent <= 0 {
+	if len(dv.Images) != 1 || dv.Images[0].Progress <= 0 {
 		t.Fatalf("expected progress > 0 after chunk 1, got %+v", dv.Images)
 	}
 
@@ -686,8 +687,8 @@ func TestAttachments_ImageUpload_ChunkedAndReceivingPoll(t *testing.T) {
 		t.Fatalf("expected DRAFT_EXPIRY timer scheduled on READY, got %+v", expTimers)
 	}
 	dv = h.draftView(scope)
-	if !dv.Ready || !dv.CanSend || dv.Images[0].State != corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_READY {
-		t.Fatalf("expected ready draft, got ready=%v canSend=%v state=%v", dv.Ready, dv.CanSend, dv.Images[0].State)
+	if !dv.CanSend || dv.Images[0].State != corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_READY {
+		t.Fatalf("expected ready draft, got canSend=%v state=%v", dv.CanSend, dv.Images[0].State)
 	}
 }
 
@@ -857,11 +858,11 @@ func TestAttachments_MonotonicProgressGuard_RetryReset_AndAutoRestart(t *testing
 	putRestart := findDispatchedCmds(eff)[0]
 	h.settleCmdOK(putRestart.dc, putOK(tid2, 0)) // did NOT advance!
 	dv := h.draftView(scope)
-	if dv.Files[0].State != corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_FAILED {
-		t.Fatalf("expected FAILED on non-advancing persisted_bytes, got %v", dv.Files[0].State)
+	if dv.FileChips[0].State != corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_FAILED {
+		t.Fatalf("expected FAILED on non-advancing persisted_bytes, got %v", dv.FileChips[0].State)
 	}
-	if dv.Files[0].FileErrorText.GetKey() != text.KeyErrorsUploadMadeNoProgress {
-		t.Fatalf("expected KeyErrorsUploadMadeNoProgress, got %+v", dv.Files[0].FileErrorText)
+	if dv.FileChips[0].ErrorCaption.GetKey() != text.KeyErrorsUploadMadeNoProgress {
+		t.Fatalf("expected KeyErrorsUploadMadeNoProgress, got %+v", dv.FileChips[0].ErrorCaption)
 	}
 }
 
@@ -900,7 +901,7 @@ func TestAttachments_PauseDisconnectAnd30sReconnectResume(t *testing.T) {
 	p1 := findDispatchedCmds(eff)[0]
 	eff = h.settleCmdOK(p1.dc, putOK(origTID, 4))
 	// Pause while chunk 2 read is in-flight!
-	itemID := h.draftView(scope).Files[0].ItemId
+	itemID := h.draftView(scope).FileChips[0].ItemId
 	pauseEff := h.dispatch(&corev1.Event{
 		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentPauseUpload{
 			AttachmentPauseUpload: &corev1.AttachmentPauseUploadAction{Scope: scope, ItemId: itemID},
@@ -912,8 +913,8 @@ func TestAttachments_PauseDisconnectAnd30sReconnectResume(t *testing.T) {
 		}
 	}
 	dv := h.draftView(scope)
-	if dv.Files[0].State != corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_PAUSED || !dv.Files[0].CanResume {
-		t.Fatalf("expected PAUSED with CanResume=true, got state=%v canResume=%v", dv.Files[0].State, dv.Files[0].CanResume)
+	if dv.FileChips[0].State != corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_PAUSED || !dv.FileChips[0].CanResume {
+		t.Fatalf("expected PAUSED with CanResume=true, got state=%v canResume=%v", dv.FileChips[0].State, dv.FileChips[0].CanResume)
 	}
 
 	// Resume -> probes GetImageUploadStatus with SAME transfer_id!
@@ -942,8 +943,8 @@ func TestAttachments_PauseDisconnectAnd30sReconnectResume(t *testing.T) {
 	h.pushMachineA(false, 2)
 	eff = h.settleCmdTransportDrop(p2.dc, "machine_offline")
 	dv = h.draftView(scope)
-	if dv.Files[0].State != corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_WAITING_RECONNECT {
-		t.Fatalf("expected WAITING_RECONNECT, got state=%v", dv.Files[0].State)
+	if dv.FileChips[0].State != corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_WAITING_RECONNECT {
+		t.Fatalf("expected WAITING_RECONNECT, got state=%v", dv.FileChips[0].State)
 	}
 	recTimers := findTimers(eff, corev1.TimerKind_TIMER_KIND_ATTACHMENT_UPLOAD_RECONNECT)
 	if len(recTimers) != 1 || recTimers[0].DelayMs != 30_000 {
@@ -969,7 +970,7 @@ func TestAttachments_PauseDisconnectAnd30sReconnectResume(t *testing.T) {
 			t.Fatalf("SYNC_LIFECYCLE_KIND_STOP must NOT abort uploads")
 		}
 	}
-	if h.draftView(scope).Files[0].State != corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_PAUSED {
+	if h.draftView(scope).FileChips[0].State != corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_PAUSED {
 		t.Fatalf("expected PAUSED after SYNC_LIFECYCLE_KIND_STOP")
 	}
 }
@@ -1020,8 +1021,8 @@ func TestAttachments_MachineSwitchRapidABA_AndCapabilityRecheck(t *testing.T) {
 		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSelectMachine{NewSessionSelectMachine: &corev1.NewSessionSelectMachineAction{MachineId: h.machineB}}}},
 	})
 	dvB := h.draftView(scope)
-	if dvB.Files[0].State != corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_FAILED {
-		t.Fatalf("expected file failed on machineB without FileUpload, got %v", dvB.Files[0].State)
+	if dvB.FileChips[0].State != corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_FAILED {
+		t.Fatalf("expected file failed on machineB without FileUpload, got %v", dvB.FileChips[0].State)
 	}
 	if !h.core.m.state.NewSessions[h.project].AttachmentsMoved {
 		t.Fatalf("expected NewSession.AttachmentsMoved == true after machine switch")
@@ -1121,8 +1122,8 @@ func TestAttachments_OriginalToggle_3AGaps_AndDraftImageViewer(t *testing.T) {
 	h.driveImageUploadReady(eff, "prep-comp-1", "thumb-1", 4, attTestHash(0x55), "img-comp-1", h.nowMs+600_000)
 
 	dv = h.draftView(scope)
-	if !dv.CanToggleOriginal || !dv.Ready {
-		t.Fatalf("expected CanToggleOriginal=true and Ready=true")
+	if !dv.CanToggleOriginal || !dv.CanSend {
+		t.Fatalf("expected CanToggleOriginal=true and CanSend=true")
 	}
 
 	// Toggle original=true -> invalidates compressed image and emits prepare with Original=true!
@@ -1146,7 +1147,7 @@ func TestAttachments_OriginalToggle_3AGaps_AndDraftImageViewer(t *testing.T) {
 		}}},
 	})
 	dv = h.draftView(scope)
-	if dv.CanSend || dv.Ready || dv.Images[0].State != corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_FAILED || dv.Images[0].CanRetry {
+	if dv.CanSend || dv.Images[0].State != corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_FAILED || dv.Images[0].CanRetry {
 		t.Fatalf("old compressed bytes must not remain sendable after original prepare failed: canSend=%v state=%v canRetry=%v", dv.CanSend, dv.Images[0].State, dv.Images[0].CanRetry)
 	}
 
@@ -1214,8 +1215,8 @@ func TestAttachments_ReservedSlots_AndDraftExpiry(t *testing.T) {
 		}}},
 	})
 	dv = h.draftView(scope)
-	if dv.HasPendingPicks || dv.ReservedImages != 0 {
-		t.Fatalf("expected reservation released atomically, got pending=%v reserved=%d", dv.HasPendingPicks, dv.ReservedImages)
+	if dv.HasPendingPicks {
+		t.Fatalf("expected reservation released atomically, got pending=%v", dv.HasPendingPicks)
 	}
 
 	expAt := h.nowMs + 5000
@@ -1375,7 +1376,7 @@ func TestAttachments_SendPersistOutbox_CancelPutBack_AndWhenKeptBarrier(t *testi
 	if dv.Text != "already typed\nfirst message" {
 		t.Fatalf("unexpected merged put-back text: %q", dv.Text)
 	}
-	if dv.Ready || dv.Images[0].State == corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_READY {
+	if dv.CanSend || dv.Images[0].State == corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_READY {
 		t.Fatalf("put-back attachment must invalidate old remote_id and re-upload, got state=%v", dv.Images[0].State)
 	}
 	// whenKept barrier: DraftStorageWrite(DRAFT) emitted, DraftStorageDelete(OUTBOX) NOT emitted yet!
@@ -1867,7 +1868,7 @@ func TestAttachments_PutFailsStatusProbeNoAdvance_DoesNotLoopInfinitely(t *testi
 	failed := false
 	for iter := 0; iter < 15; iter++ {
 		dv := h.draftView(scope)
-		if dv.Files[0].State == corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_FAILED {
+		if dv.FileChips[0].State == corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_FAILED {
 			failed = true
 			break
 		}
@@ -1902,7 +1903,7 @@ func TestAttachments_PutFailsStatusProbeNoAdvance_DoesNotLoopInfinitely(t *testi
 			}
 			continue
 		}
-		t.Fatalf("iter=%d: unexpected stall in state %v", iter, dv.Files[0].State)
+		t.Fatalf("iter=%d: unexpected stall in state %v", iter, dv.FileChips[0].State)
 	}
 	if !failed {
 		t.Fatalf("expected upload to terminate in FAILED instead of looping infinitely")
@@ -2196,14 +2197,14 @@ func TestAttachments_FileRetryRecomputesHash(t *testing.T) {
 	// Fail upload permanently on daemon.
 	h.settleCmdDaemonErr(begin1.dc, "resource_exhausted")
 	dv := h.draftView(scope)
-	if dv.Files[0].State != corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_FAILED {
-		t.Fatalf("expected FAILED file, got %v", dv.Files[0].State)
+	if dv.FileChips[0].State != corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_FAILED {
+		t.Fatalf("expected FAILED file, got %v", dv.FileChips[0].State)
 	}
 
 	// Retry file -> MUST emit AttachmentHashFileEffect to recompute sha256 & sizeBytes!
 	retryEff := h.dispatch(&corev1.Event{
 		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftRetryItem{
-			DraftRetryItem: &corev1.DraftRetryItemAction{Scope: scope, ItemId: dv.Files[0].ItemId},
+			DraftRetryItem: &corev1.DraftRetryItemAction{Scope: scope, ItemId: dv.FileChips[0].ItemId},
 		}}},
 	})
 	hashes := findHashEffects(retryEff)
@@ -2281,8 +2282,8 @@ func TestAttachments_ServerCanceledPutBackPreCheckFails_PreservesTextAndOutbox(t
 	if dv.Text != "important text" {
 		t.Fatalf("expected text merged even when attachment put-back failed after server cancel, got %q", dv.Text)
 	}
-	if dv.Notice == nil {
-		t.Fatalf("expected notice explaining why attachments could not fit")
+	if dv.BannerText == nil {
+		t.Fatalf("expected banner explaining why attachments could not fit")
 	}
 	if h.core.m.attachments.outbox[reqID] == nil {
 		t.Fatalf("expected outbox record preserved when attachment put-back failed after server cancel")
@@ -2544,11 +2545,11 @@ func TestAttachments_AddItemsWhileDraftLoading_ReleasesPickedHandlesAndReservati
 		}}},
 	})
 	dv := h.draftView(scope)
-	if dv.ReservedImages != 0 || dv.HasPendingPicks {
-		t.Fatalf("expected reservation released even when add rejected during load, got reserved=%d pending=%v", dv.ReservedImages, dv.HasPendingPicks)
+	if dv.HasPendingPicks {
+		t.Fatalf("expected reservation released even when add rejected during load, got pending=%v", dv.HasPendingPicks)
 	}
-	if dv.Notice == nil || dv.Notice.GetKey() != text.KeyAttachmentRestoreWait {
-		t.Fatalf("expected attachment.restore_wait notice, got %+v", dv.Notice)
+	if dv.BannerText == nil || dv.BannerText.GetKey() != text.KeyAttachmentRestoreWait {
+		t.Fatalf("expected attachment.restore_wait banner, got %+v", dv.BannerText)
 	}
 	rels := findReleaseLocalEffects(addEff)
 	if len(rels) != 1 || len(rels[0].Refs) != 2 {
@@ -2623,7 +2624,7 @@ func TestAttachments_StaleReadChunkPutAndHashAfterPauseCancelRestart(t *testing.
 		}}},
 	})
 	hashOp := findHashEffects(eff1)[0].OpId
-	item1ID := h.draftView(scope).Files[0].ItemId
+	item1ID := h.draftView(scope).FileChips[0].ItemId
 	h.dispatch(&corev1.Event{Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftRemoveItem{DraftRemoveItem: &corev1.DraftRemoveItemAction{Scope: scope, ItemId: item1ID}}}}})
 	lateHash := h.dispatch(&corev1.Event{
 		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentHashFileResult{
@@ -2653,7 +2654,7 @@ func TestAttachments_StaleReadChunkPutAndHashAfterPauseCancelRestart(t *testing.
 	tid := bCmd.cmd.GetBeginBlobWrite().TransferId
 	eff2 = h.settleCmdOK(bCmd.dc, beginOK(tid, 0, 4, 0))
 	staleReadOp := findReadChunkEffects(eff2)[0].OpId
-	item2ID := h.draftView(scope).Files[0].ItemId
+	item2ID := h.draftView(scope).FileChips[0].ItemId
 
 	// Pause BEFORE ReadChunkResult arrives.
 	h.dispatch(&corev1.Event{Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentPauseUpload{AttachmentPauseUpload: &corev1.AttachmentPauseUploadAction{Scope: scope, ItemId: item2ID}}}}})
@@ -2686,8 +2687,8 @@ func TestAttachments_StaleReadChunkPutAndHashAfterPauseCancelRestart(t *testing.
 	if len(findReadChunkEffects(latePut)) != 0 || len(findDispatchedCmds(latePut)) != 0 {
 		t.Fatalf("stale PutImageChunk outcome after restart must be ignored, got reads=%d cmds=%d", len(findReadChunkEffects(latePut)), len(findDispatchedCmds(latePut)))
 	}
-	if h.draftView(scope).Files[0].ProgressPercent != 0 {
-		t.Fatalf("stale PutImageChunk must NOT pollute restarted upload progress, got %d%%", h.draftView(scope).Files[0].ProgressPercent)
+	if h.draftView(scope).FileChips[0].Progress != 0 {
+		t.Fatalf("stale PutImageChunk must NOT pollute restarted upload progress, got %v", h.draftView(scope).FileChips[0].Progress)
 	}
 }
 
@@ -3020,7 +3021,7 @@ func TestAttachments_NewSessionSubmitInFlightImageAppend_SelectivelyClearsCarrie
 	})
 	ackDraftWrites(add1)
 	h.driveImageUploadReady(add1, "prep-1", "thumb-1", 8, attTestHash(0x01), "img-remote-1", expiresMs)
-	if dv := h.draftView(scope); !dv.GetReady() || len(dv.GetItems()) != 1 || dv.GetItems()[0].GetDisplayName() != "first.png" {
+	if dv := h.draftView(scope); !dv.GetCanSend() || len(dv.GetItems()) != 1 || dv.GetItems()[0].GetDisplayName() != "first.png" {
 		t.Fatalf("expected 1 ready item first.png, got %+v", dv)
 	}
 
@@ -3046,7 +3047,7 @@ func TestAttachments_NewSessionSubmitInFlightImageAppend_SelectivelyClearsCarrie
 			DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "next draft prompt"},
 		}}},
 	}))
-	if dv := h.draftView(scope); !dv.GetReady() || len(dv.GetItems()) != 2 {
+	if dv := h.draftView(scope); !dv.GetCanSend() || len(dv.GetItems()) != 2 {
 		t.Fatalf("expected 2 ready items while CreateSession #1 in flight, got %+v", dv)
 	}
 
@@ -3309,8 +3310,8 @@ func TestAttachments_LoweredAttachmentLimits_BlockCanSendAndSendActions(t *testi
 	// 2. Lower max_images_per_message to 1 -> CanSend becomes false with attachment.max_images reason, and DraftSendSession is blocked.
 	setLimits(1, 6)
 	dv := h.draftView(scope)
-	if dv.CanSend || dv.Ready {
-		t.Fatalf("expected CanSend=false and Ready=false when images exceed lowered limit, got canSend=%v ready=%v", dv.CanSend, dv.Ready)
+	if dv.CanSend {
+		t.Fatalf("expected CanSend=false when images exceed lowered limit, got canSend=%v", dv.CanSend)
 	}
 	if dv.SendBlockedReason == nil || dv.SendBlockedReason.GetKey() != text.KeyAttachmentMaxImages {
 		t.Fatalf("expected SendBlockedReason attachment.max_images, got %+v", dv.SendBlockedReason)
@@ -3323,8 +3324,8 @@ func TestAttachments_LoweredAttachmentLimits_BlockCanSendAndSendActions(t *testi
 	if len(findDispatchedCmds(blockedSend)) != 0 || len(findDraftWriteEffects(blockedSend)) != 0 {
 		t.Fatalf("DraftSendSession must be blocked when images exceed limit, got cmds=%d writes=%d", len(findDispatchedCmds(blockedSend)), len(findDraftWriteEffects(blockedSend)))
 	}
-	if dv = h.draftView(scope); dv.Notice == nil || dv.Notice.GetKey() != text.KeyAttachmentMaxImages {
-		t.Fatalf("expected draft notice attachment.max_images on blocked send, got %+v", dv.Notice)
+	if dv = h.draftView(scope); dv.BannerText == nil || dv.BannerText.GetKey() != text.KeyAttachmentMaxImages {
+		t.Fatalf("expected draft banner attachment.max_images on blocked send, got %+v", dv.BannerText)
 	}
 
 	// 3. Raise limit back to 6, start pre-send outbox write, then lower max_images_per_message to 1 BEFORE write completes -> recheck must abort & delete orphan outbox!
@@ -3349,8 +3350,8 @@ func TestAttachments_LoweredAttachmentLimits_BlockCanSendAndSendActions(t *testi
 	if dels := findDraftDeleteEffects(postWrite); len(dels) != 1 || dels[0].Bucket != corev1.DraftStorageBucket_DRAFT_STORAGE_BUCKET_OUTBOX {
 		t.Fatalf("expected orphan outbox deleted after limit recheck failure, got %+v", dels)
 	}
-	if dv = h.draftView(scope); dv.Notice == nil || dv.Notice.GetKey() != text.KeyAttachmentMaxImages {
-		t.Fatalf("expected notice attachment.max_images after outbox recheck failure, got %+v", dv.Notice)
+	if dv = h.draftView(scope); dv.BannerText == nil || dv.BannerText.GetKey() != text.KeyAttachmentMaxImages {
+		t.Fatalf("expected banner attachment.max_images after outbox recheck failure, got %+v", dv.BannerText)
 	}
 
 	// 4. Clear images, add 2 ready files, lower max_files_per_message to 1 -> CanSend becomes false and DraftSendSession is blocked with attachment.max_files.
@@ -3378,8 +3379,8 @@ func TestAttachments_LoweredAttachmentLimits_BlockCanSendAndSendActions(t *testi
 	}
 	setLimits(6, 1)
 	dv = h.draftView(scope)
-	if dv.CanSend || dv.Ready {
-		t.Fatalf("expected CanSend=false and Ready=false when files exceed lowered limit")
+	if dv.CanSend {
+		t.Fatalf("expected CanSend=false when files exceed lowered limit")
 	}
 	if dv.SendBlockedReason == nil || dv.SendBlockedReason.GetKey() != text.KeyAttachmentMaxFiles {
 		t.Fatalf("expected SendBlockedReason attachment.max_files, got %+v", dv.SendBlockedReason)
@@ -3392,8 +3393,8 @@ func TestAttachments_LoweredAttachmentLimits_BlockCanSendAndSendActions(t *testi
 	if len(findDispatchedCmds(blockedFileSend)) != 0 || len(findDraftWriteEffects(blockedFileSend)) != 0 {
 		t.Fatalf("DraftSendSession must be blocked when files exceed limit")
 	}
-	if dv = h.draftView(scope); dv.Notice == nil || dv.Notice.GetKey() != text.KeyAttachmentMaxFiles {
-		t.Fatalf("expected notice attachment.max_files on blocked file send, got %+v", dv.Notice)
+	if dv = h.draftView(scope); dv.BannerText == nil || dv.BannerText.GetKey() != text.KeyAttachmentMaxFiles {
+		t.Fatalf("expected banner attachment.max_files on blocked file send, got %+v", dv.BannerText)
 	}
 
 	// 5. NewSessionSubmit also respects lowered max_images_per_message.
@@ -3459,9 +3460,9 @@ func TestAttachments_StorageLockedByOther_AndConfigUpdate_AndBadgeText(t *testin
 	if err != nil {
 		t.Fatal(err)
 	}
-	se := vm.GetAttachmentDraft().GetDraft().GetStorageError()
-	if se == nil || se.GetKey() != text.KeyAttachmentOtherTabOwnsStorage {
-		t.Fatalf("expected StorageError attachment.other_tab_owns_storage, got %+v", se)
+	se := vm.GetAttachmentDraft().GetDraft().GetBannerText()
+	if se == nil || se.GetKey() != text.KeyAttachmentOtherTabOwnsStorage || !vm.GetAttachmentDraft().GetDraft().GetBannerIsError() || vm.GetAttachmentDraft().GetDraft().GetBannerCanRetry() {
+		t.Fatalf("expected BannerText attachment.other_tab_owns_storage error without retry, got %+v", vm.GetAttachmentDraft().GetDraft())
 	}
 
 	// 2. Runtime AttachmentConfig update (e.g. OPFS degradation) updates HasPersistedPreparedImages without rescanning.
@@ -3530,15 +3531,15 @@ func TestAttachments_StorageLockedByOther_AndConfigUpdate_AndBadgeText(t *testin
 			},
 		}}},
 	})
-	fileID := h.draftView(sessScope).Files[0].ItemId
+	fileID := h.draftView(sessScope).FileChips[0].ItemId
 	h.dispatch(&corev1.Event{
 		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentPauseUpload{
 			AttachmentPauseUpload: &corev1.AttachmentPauseUploadAction{Scope: sessScope, ItemId: fileID},
 		}}},
 	})
 	dv = h.draftView(sessScope)
-	if dv.Files[0].BadgeText == nil || dv.Files[0].BadgeText.GetKey() != text.KeyAttachmentResumeUpload {
-		t.Fatalf("expected resumable paused file BadgeText attachment.resume_upload, got %+v", dv.Files[0].BadgeText)
+	if dv.FileChips[0].BadgeText == nil || dv.FileChips[0].BadgeText.GetKey() != text.KeyAttachmentResumeUpload {
+		t.Fatalf("expected resumable paused file BadgeText attachment.resume_upload, got %+v", dv.FileChips[0].BadgeText)
 	}
 	bCmd := findDispatchedCmds(hEff)[0]
 	h.dispatch(&corev1.Event{
@@ -3565,8 +3566,8 @@ func TestAttachments_StorageLockedByOther_AndConfigUpdate_AndBadgeText(t *testin
 		}}},
 	})
 	dv = h.draftView(sessScope)
-	if dv.Files[1].BadgeText == nil || dv.Files[1].BadgeText.GetKey() != text.KeyCommonRetry {
-		t.Fatalf("expected retryable failed file BadgeText common.retry, got %+v", dv.Files[1].BadgeText)
+	if dv.FileChips[1].BadgeText == nil || dv.FileChips[1].BadgeText.GetKey() != text.KeyCommonRetry {
+		t.Fatalf("expected retryable failed file BadgeText common.retry, got %+v", dv.FileChips[1].BadgeText)
 	}
 }
 
@@ -4129,8 +4130,8 @@ func TestAttachments_ZeroByteFileUploadSendsSingleZeroPaddedChunk(t *testing.T) 
 	}
 	h.settleCmdOK(compCmds[0].dc, completeStatusOK(tid, v1.BlobWriteState_BLOB_WRITE_STATE_COMPLETE, "", "file-empty-1", 0, h.nowMs+600_000))
 	dv := h.draftView(scope)
-	if len(dv.Files) != 1 || dv.Files[0].State != corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_READY {
-		t.Fatalf("expected 0-byte file READY, got %+v", dv.Files)
+	if len(dv.FileChips) != 1 || dv.FileChips[0].State != corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_READY {
+		t.Fatalf("expected 0-byte file READY, got %+v", dv.FileChips)
 	}
 }
 
@@ -4183,5 +4184,157 @@ func TestAttachments_ExitedSessionBlocksCanSendAndTrimUnsavedContent(t *testing.
 	})
 	if len(findDispatchedCmds(sendEff)) != 0 || len(findDraftWriteEffects(sendEff)) != 0 {
 		t.Fatalf("DraftSendSession must be rejected on exited session, got %d cmds", len(findDispatchedCmds(sendEff)))
+	}
+}
+
+func TestAttachments_BucketsBannerAttachGatingAndFileChipFields(t *testing.T) {
+	// 1. Restoring draft must report CanAttach=false with nil AttachBlockedReason.
+	hPersist := newAttHarness(t, true, false)
+	pScope := hPersist.sessionScope()
+	hPersist.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftOpen{
+			DraftOpen: &corev1.DraftOpenAction{Scope: pScope},
+		}}},
+	})
+	if dv := hPersist.draftView(pScope); !dv.Restoring || dv.CanAttach || dv.AttachBlockedReason != nil {
+		t.Fatalf("restoring draft must have CanAttach=false and nil AttachBlockedReason, got restoring=%v canAttach=%v reason=%+v",
+			dv.Restoring, dv.CanAttach, dv.AttachBlockedReason)
+	}
+
+	// 2. Bucketing, FileChip show_progress/meta_text/error_caption, single-error non-duplication, and 4s notice timer.
+	h := newAttHarness(t, false, false)
+	scope := h.sessionScope()
+	if dv := h.draftView(scope); !dv.CanAttach || dv.AttachBlockedReason != nil {
+		t.Fatalf("empty active draft must have CanAttach=true and nil reason, got %v / %+v", dv.CanAttach, dv.AttachBlockedReason)
+	}
+
+	// Rejected directory sets transient notice + schedules 4s TIMER_KIND_UI_TRANSIENT.
+	dirEff := h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
+			DraftAddItems: &corev1.DraftAddItemsAction{
+				Scope: scope,
+				Items: []*corev1.DraftPickedItem{{
+					Candidate: &corev1.AttachmentCandidateInput{Name: "folder", IsDirectory: true},
+				}},
+			},
+		}}},
+	})
+	dv := h.draftView(scope)
+	if dv.BannerText == nil || dv.BannerIsError || dv.BannerCanRetry {
+		t.Fatalf("expected non-error banner with CanRetry=false for transient notice, got text=%+v err=%v retry=%v",
+			dv.BannerText, dv.BannerIsError, dv.BannerCanRetry)
+	}
+	var noticeTimer *corev1.ScheduleTimerEffect
+	for _, ef := range dirEff.GetEffects() {
+		if st := ef.GetLifecycle().GetScheduleTimer(); st != nil && st.Kind == corev1.TimerKind_TIMER_KIND_UI_TRANSIENT && strings.HasPrefix(st.Key, "draft_notice:") {
+			noticeTimer = st
+		}
+	}
+	if noticeTimer == nil || noticeTimer.DelayMs != 4000 {
+		t.Fatalf("expected 4000ms draft_notice UI_TRANSIENT timer, got %+v", noticeTimer)
+	}
+	// Firing the 4s timer dismisses the notice and clears banner.
+	h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+			TimerFired: &corev1.TimerFiredEvent{TimerId: noticeTimer.TimerId, Kind: noticeTimer.Kind, Key: noticeTimer.Key},
+		}}},
+	})
+	if dv = h.draftView(scope); dv.BannerText != nil || dv.BannerIsError {
+		t.Fatalf("expected banner cleared after 4s timer, got banner=%+v err=%v", dv.BannerText, dv.BannerIsError)
+	}
+
+	// Add 1 image, 1 gallery video, 1 PDF file -> Thumbs=[image, video], FileChips=[pdf].
+	addImgEff := h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
+			DraftAddItems: &corev1.DraftAddItemsAction{
+				Scope: scope,
+				Items: []*corev1.DraftPickedItem{pickedImage("a.jpg", 1024, "src-img-1", true)},
+			},
+		}}},
+	})
+	h.driveImageUploadReady(addImgEff, "prep-img-1", "thumb-img-1", 1024, attTestHash(0x01), "img-ok-1", h.nowMs+600_000)
+
+	addVidEff := h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
+			DraftAddItems: &corev1.DraftAddItemsAction{
+				Scope: scope,
+				Items: []*corev1.DraftPickedItem{
+					{
+						Candidate: &corev1.AttachmentCandidateInput{Name: "clip.mp4", MimeType: "video/mp4", SizeBytes: 2048, ForceFile: false},
+						SourceRef: "src-vid-1",
+					},
+					pickedFile("doc.pdf", "application/pdf", 4096, "src-pdf-1"),
+				},
+			},
+		}}},
+	})
+	dv = h.draftView(scope)
+	if len(dv.Thumbs) != 2 || dv.Thumbs[0].Kind != corev1.AttachmentItemKind_ATTACHMENT_ITEM_KIND_IMAGE || !dv.Thumbs[1].IsVideo {
+		t.Fatalf("expected Thumbs=[image, video], got %+v", dv.Thumbs)
+	}
+	if len(dv.FileChips) != 1 || dv.FileChips[0].DisplayName != "doc.pdf" {
+		t.Fatalf("expected FileChips=[doc.pdf], got %+v", dv.FileChips)
+	}
+	// Preparing file chip must have ShowProgress=false and nil ErrorCaption.
+	pdfChip := dv.FileChips[0]
+	if pdfChip.ShowProgress || pdfChip.ErrorCaption != nil || pdfChip.MetaText == nil {
+		t.Fatalf("preparing file chip unexpected fields: showProgress=%v err=%+v meta=%+v", pdfChip.ShowProgress, pdfChip.ErrorCaption, pdfChip.MetaText)
+	}
+
+	// Complete video hash -> while video is uploading, ShowProgress=true; next hash is PDF.
+	vidHash := findHashEffects(addVidEff)
+	if len(vidHash) != 1 {
+		t.Fatalf("expected 1 video hash effect, got %d", len(vidHash))
+	}
+	vidDoneEff := h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentHashFileResult{
+			AttachmentHashFileResult: &corev1.AttachmentHashFileResultEvent{
+				OpId: vidHash[0].OpId, Ok: true, SizeBytes: 2048, Sha256: attTestHash(0x02),
+			},
+		}}},
+	})
+	if dv = h.draftView(scope); !dv.Thumbs[1].ShowProgress {
+		t.Fatalf("uploading video thumb must have ShowProgress=true")
+	}
+	bCmd := findDispatchedCmds(vidDoneEff)[0]
+	h.settleCmdOK(bCmd.dc, beginCompleteOK(bCmd.cmd.GetBeginBlobWrite().TransferId, "", "vid-ok-1", h.nowMs+600_000))
+
+	pdfHashes := findHashEffects(vidDoneEff)
+	if len(pdfHashes) != 1 {
+		t.Fatalf("expected 1 PDF hash effect, got %d", len(pdfHashes))
+	}
+	h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentHashFileResult{
+			AttachmentHashFileResult: &corev1.AttachmentHashFileResultEvent{
+				OpId: pdfHashes[0].OpId, Ok: false, ErrorKind: corev1.AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_SOURCE_MISSING,
+			},
+		}}},
+	})
+	dv = h.draftView(scope)
+	pdfChip = dv.FileChips[0]
+	if pdfChip.State != corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_FAILED {
+		t.Fatalf("expected PDF failed, got %v", pdfChip.State)
+	}
+	if pdfChip.ShowProgress {
+		t.Fatalf("failed file chip must have ShowProgress=false")
+	}
+	if pdfChip.ErrorCaption == nil || pdfChip.ErrorCaption.GetKey() != text.KeyAttachmentFileMissing {
+		t.Fatalf("expected PDF ErrorCaption attachment.file_missing, got %+v", pdfChip.ErrorCaption)
+	}
+	if pdfChip.MetaText == nil || pdfChip.MetaText.GetLiteral() != "4.0 KB" {
+		t.Fatalf("failed file chip MetaText must only contain size without duplicating error, got %+v", pdfChip.MetaText)
+	}
+	if dv.BannerText != nil {
+		t.Fatalf("single failed file chip must NOT duplicate error into draft BannerText, got %+v", dv.BannerText)
+	}
+
+	// Lower limits so both images and files are full -> CanAttach=false with AttachBlockedReason.
+	lm := h.core.m.findMachine(h.machineA)
+	lm.Meta.Capabilities.MaxImagesPerMessage = 1
+	lm.Meta.Capabilities.MaxFilesPerMessage = 2
+	dv = h.draftView(scope)
+	if dv.CanAttach || dv.AttachBlockedReason == nil {
+		t.Fatalf("expected CanAttach=false with AttachBlockedReason when both image and file slots full, got canAttach=%v reason=%+v",
+			dv.CanAttach, dv.AttachBlockedReason)
 	}
 }

@@ -515,6 +515,7 @@ func buildSessionTimeline(
 					headerTitle = header.Title
 				}
 				out.ViewerImages = images.CollectViewerImages(folded, ui.timeline.refsBySeq, caps.Name, home, headerTitle)
+				out.AllSharedFiles = collectTimelineSharedFiles(folded)
 				return out, ui.timeline.refsBySeq
 			}
 		}
@@ -944,7 +945,7 @@ func buildSessionTimeline(
 				Kind: &corev1.SessionTimelineItem_GeneratedImages{
 					GeneratedImages: &corev1.SessionGeneratedImagesItem{
 						RevisedPrompt: k.ImageGenerated.RevisedPrompt,
-						SourceLabel:   images.SourceLabel(corev1.SessionImageSourceKind_SESSION_IMAGE_SOURCE_KIND_GENERATED, caps.Name),
+						SourceLabel:   images.SourceLabel(images.SourceGenerated, caps.Name),
 						ImageViews:    images.BuildImageViews(k.ImageGenerated.Images),
 					},
 				},
@@ -1155,7 +1156,32 @@ func buildSessionTimeline(
 		headerTitle = header.Title
 	}
 	out.ViewerImages = images.CollectViewerImages(folded, refsBySeq, caps.Name, home, headerTitle)
+	out.AllSharedFiles = collectTimelineSharedFiles(folded)
 	return out, refsBySeq
+}
+
+func collectTimelineSharedFiles(items []*corev1.SessionTimelineItem) []*corev1.SessionSharedFileItem {
+	var out []*corev1.SessionSharedFileItem
+	var visit func(list []*corev1.SessionTimelineItem)
+	visit = func(list []*corev1.SessionTimelineItem) {
+		for _, item := range list {
+			if item == nil {
+				continue
+			}
+			switch k := item.Kind.(type) {
+			case *corev1.SessionTimelineItem_SharedFiles:
+				if k.SharedFiles != nil {
+					out = append(out, k.SharedFiles.Files...)
+				}
+			case *corev1.SessionTimelineItem_QuietScheduledGroup:
+				if k.QuietScheduledGroup != nil {
+					visit(k.QuietScheduledGroup.Items)
+				}
+			}
+		}
+	}
+	visit(items)
+	return out
 }
 
 // CollectSessionViewerAnchors computes the full chronological sequence of viewer image anchors

@@ -31,16 +31,15 @@ class FilesLayoutTest {
                     Column(Modifier.width(320.dp)) {
                         FileChip(
                             name = name,
-                            sizeText = "1.0 KB",
-                            state = io.github.lewin671.remoteagent.core.proto.AttachmentItemState.ATTACHMENT_ITEM_STATE_UPLOADING,
+                            metaText = "1.0 KB",
+                            showProgress = true,
                             progress = .4f,
                             onRemove = { removals++ },
                         )
                         FileChip(
                             name = "data.csv",
-                            sizeText = "0 B",
-                            state = io.github.lewin671.remoteagent.core.proto.AttachmentItemState.ATTACHMENT_ITEM_STATE_FAILED,
-                            statusText = "Missing file",
+                            metaText = "0 B",
+                            errorCaption = "Missing file",
                             onRetry = {},
                             onRemove = {},
                         )

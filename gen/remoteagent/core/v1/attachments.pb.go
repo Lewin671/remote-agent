@@ -909,39 +909,35 @@ func (x *OutboxAttachmentSummary) GetHasLocalCopy() bool {
 }
 
 type AttachmentDraftItemView struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	ItemId          string                 `protobuf:"bytes,1,opt,name=item_id,json=itemId,proto3" json:"item_id,omitempty"`
-	Kind            AttachmentItemKind     `protobuf:"varint,2,opt,name=kind,proto3,enum=remoteagent.core.v1.AttachmentItemKind" json:"kind,omitempty"`
-	IsVideo         bool                   `protobuf:"varint,3,opt,name=is_video,json=isVideo,proto3" json:"is_video,omitempty"`
-	State           AttachmentItemState    `protobuf:"varint,4,opt,name=state,proto3,enum=remoteagent.core.v1.AttachmentItemState" json:"state,omitempty"`
-	Progress        float64                `protobuf:"fixed64,5,opt,name=progress,proto3" json:"progress,omitempty"`
-	ProgressPercent int32                  `protobuf:"varint,6,opt,name=progress_percent,json=progressPercent,proto3" json:"progress_percent,omitempty"`
-	DisplayName     string                 `protobuf:"bytes,7,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
-	NameHead        string                 `protobuf:"bytes,8,opt,name=name_head,json=nameHead,proto3" json:"name_head,omitempty"`
-	NameTail        string                 `protobuf:"bytes,9,opt,name=name_tail,json=nameTail,proto3" json:"name_tail,omitempty"`
-	SizeBytes       int64                  `protobuf:"varint,10,opt,name=size_bytes,json=sizeBytes,proto3" json:"size_bytes,omitempty"`
-	SizeText        *Text                  `protobuf:"bytes,11,opt,name=size_text,json=sizeText,proto3" json:"size_text,omitempty"`
-	DurationText    string                 `protobuf:"bytes,12,opt,name=duration_text,json=durationText,proto3" json:"duration_text,omitempty"`
-	Width           int32                  `protobuf:"varint,13,opt,name=width,proto3" json:"width,omitempty"`
-	Height          int32                  `protobuf:"varint,14,opt,name=height,proto3" json:"height,omitempty"`
-	SourceRef       string                 `protobuf:"bytes,15,opt,name=source_ref,json=sourceRef,proto3" json:"source_ref,omitempty"`
-	PreparedRef     string                 `protobuf:"bytes,16,opt,name=prepared_ref,json=preparedRef,proto3" json:"prepared_ref,omitempty"`
-	ThumbRef        string                 `protobuf:"bytes,17,opt,name=thumb_ref,json=thumbRef,proto3" json:"thumb_ref,omitempty"`
-	StatusText      *Text                  `protobuf:"bytes,18,opt,name=status_text,json=statusText,proto3" json:"status_text,omitempty"`
-	Problem         *ImageProblemView      `protobuf:"bytes,19,opt,name=problem,proto3" json:"problem,omitempty"`
-	FileErrorText   *Text                  `protobuf:"bytes,20,opt,name=file_error_text,json=fileErrorText,proto3" json:"file_error_text,omitempty"`
-	CanRetry        bool                   `protobuf:"varint,21,opt,name=can_retry,json=canRetry,proto3" json:"can_retry,omitempty"`
-	CanPause        bool                   `protobuf:"varint,22,opt,name=can_pause,json=canPause,proto3" json:"can_pause,omitempty"`
-	CanResume       bool                   `protobuf:"varint,23,opt,name=can_resume,json=canResume,proto3" json:"can_resume,omitempty"`
-	CanRemove       bool                   `protobuf:"varint,24,opt,name=can_remove,json=canRemove,proto3" json:"can_remove,omitempty"`
-	ImageIndex      int32                  `protobuf:"varint,25,opt,name=image_index,json=imageIndex,proto3" json:"image_index,omitempty"`
-	PositionText    *Text                  `protobuf:"bytes,26,opt,name=position_text,json=positionText,proto3" json:"position_text,omitempty"`
-	PositionA11Y    *Text                  `protobuf:"bytes,27,opt,name=position_a11y,json=positionA11y,proto3" json:"position_a11y,omitempty"`
-	RemoveA11Y      *Text                  `protobuf:"bytes,28,opt,name=remove_a11y,json=removeA11y,proto3" json:"remove_a11y,omitempty"`
-	RemoteOnly      bool                   `protobuf:"varint,29,opt,name=remote_only,json=remoteOnly,proto3" json:"remote_only,omitempty"`
-	BadgeText       *Text                  `protobuf:"bytes,30,opt,name=badge_text,json=badgeText,proto3" json:"badge_text,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ItemId        string                 `protobuf:"bytes,1,opt,name=item_id,json=itemId,proto3" json:"item_id,omitempty"`
+	Kind          AttachmentItemKind     `protobuf:"varint,2,opt,name=kind,proto3,enum=remoteagent.core.v1.AttachmentItemKind" json:"kind,omitempty"`
+	IsVideo       bool                   `protobuf:"varint,3,opt,name=is_video,json=isVideo,proto3" json:"is_video,omitempty"`
+	State         AttachmentItemState    `protobuf:"varint,4,opt,name=state,proto3,enum=remoteagent.core.v1.AttachmentItemState" json:"state,omitempty"`
+	Progress      float64                `protobuf:"fixed64,5,opt,name=progress,proto3" json:"progress,omitempty"`
+	DisplayName   string                 `protobuf:"bytes,7,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	NameHead      string                 `protobuf:"bytes,8,opt,name=name_head,json=nameHead,proto3" json:"name_head,omitempty"`
+	NameTail      string                 `protobuf:"bytes,9,opt,name=name_tail,json=nameTail,proto3" json:"name_tail,omitempty"`
+	DurationText  string                 `protobuf:"bytes,12,opt,name=duration_text,json=durationText,proto3" json:"duration_text,omitempty"`
+	SourceRef     string                 `protobuf:"bytes,15,opt,name=source_ref,json=sourceRef,proto3" json:"source_ref,omitempty"`
+	PreparedRef   string                 `protobuf:"bytes,16,opt,name=prepared_ref,json=preparedRef,proto3" json:"prepared_ref,omitempty"`
+	ThumbRef      string                 `protobuf:"bytes,17,opt,name=thumb_ref,json=thumbRef,proto3" json:"thumb_ref,omitempty"`
+	StatusText    *Text                  `protobuf:"bytes,18,opt,name=status_text,json=statusText,proto3" json:"status_text,omitempty"`
+	Problem       *ImageProblemView      `protobuf:"bytes,19,opt,name=problem,proto3" json:"problem,omitempty"`
+	CanRetry      bool                   `protobuf:"varint,21,opt,name=can_retry,json=canRetry,proto3" json:"can_retry,omitempty"`
+	CanPause      bool                   `protobuf:"varint,22,opt,name=can_pause,json=canPause,proto3" json:"can_pause,omitempty"`
+	CanResume     bool                   `protobuf:"varint,23,opt,name=can_resume,json=canResume,proto3" json:"can_resume,omitempty"`
+	CanRemove     bool                   `protobuf:"varint,24,opt,name=can_remove,json=canRemove,proto3" json:"can_remove,omitempty"`
+	ImageIndex    int32                  `protobuf:"varint,25,opt,name=image_index,json=imageIndex,proto3" json:"image_index,omitempty"`
+	PositionText  *Text                  `protobuf:"bytes,26,opt,name=position_text,json=positionText,proto3" json:"position_text,omitempty"`
+	PositionA11Y  *Text                  `protobuf:"bytes,27,opt,name=position_a11y,json=positionA11y,proto3" json:"position_a11y,omitempty"`
+	RemoveA11Y    *Text                  `protobuf:"bytes,28,opt,name=remove_a11y,json=removeA11y,proto3" json:"remove_a11y,omitempty"`
+	BadgeText     *Text                  `protobuf:"bytes,30,opt,name=badge_text,json=badgeText,proto3" json:"badge_text,omitempty"`
+	ShowProgress  bool                   `protobuf:"varint,31,opt,name=show_progress,json=showProgress,proto3" json:"show_progress,omitempty"`
+	MetaText      *Text                  `protobuf:"bytes,32,opt,name=meta_text,json=metaText,proto3" json:"meta_text,omitempty"`
+	ErrorCaption  *Text                  `protobuf:"bytes,33,opt,name=error_caption,json=errorCaption,proto3" json:"error_caption,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *AttachmentDraftItemView) Reset() {
@@ -1009,13 +1005,6 @@ func (x *AttachmentDraftItemView) GetProgress() float64 {
 	return 0
 }
 
-func (x *AttachmentDraftItemView) GetProgressPercent() int32 {
-	if x != nil {
-		return x.ProgressPercent
-	}
-	return 0
-}
-
 func (x *AttachmentDraftItemView) GetDisplayName() string {
 	if x != nil {
 		return x.DisplayName
@@ -1037,39 +1026,11 @@ func (x *AttachmentDraftItemView) GetNameTail() string {
 	return ""
 }
 
-func (x *AttachmentDraftItemView) GetSizeBytes() int64 {
-	if x != nil {
-		return x.SizeBytes
-	}
-	return 0
-}
-
-func (x *AttachmentDraftItemView) GetSizeText() *Text {
-	if x != nil {
-		return x.SizeText
-	}
-	return nil
-}
-
 func (x *AttachmentDraftItemView) GetDurationText() string {
 	if x != nil {
 		return x.DurationText
 	}
 	return ""
-}
-
-func (x *AttachmentDraftItemView) GetWidth() int32 {
-	if x != nil {
-		return x.Width
-	}
-	return 0
-}
-
-func (x *AttachmentDraftItemView) GetHeight() int32 {
-	if x != nil {
-		return x.Height
-	}
-	return 0
 }
 
 func (x *AttachmentDraftItemView) GetSourceRef() string {
@@ -1103,13 +1064,6 @@ func (x *AttachmentDraftItemView) GetStatusText() *Text {
 func (x *AttachmentDraftItemView) GetProblem() *ImageProblemView {
 	if x != nil {
 		return x.Problem
-	}
-	return nil
-}
-
-func (x *AttachmentDraftItemView) GetFileErrorText() *Text {
-	if x != nil {
-		return x.FileErrorText
 	}
 	return nil
 }
@@ -1170,16 +1124,30 @@ func (x *AttachmentDraftItemView) GetRemoveA11Y() *Text {
 	return nil
 }
 
-func (x *AttachmentDraftItemView) GetRemoteOnly() bool {
+func (x *AttachmentDraftItemView) GetBadgeText() *Text {
 	if x != nil {
-		return x.RemoteOnly
+		return x.BadgeText
+	}
+	return nil
+}
+
+func (x *AttachmentDraftItemView) GetShowProgress() bool {
+	if x != nil {
+		return x.ShowProgress
 	}
 	return false
 }
 
-func (x *AttachmentDraftItemView) GetBadgeText() *Text {
+func (x *AttachmentDraftItemView) GetMetaText() *Text {
 	if x != nil {
-		return x.BadgeText
+		return x.MetaText
+	}
+	return nil
+}
+
+func (x *AttachmentDraftItemView) GetErrorCaption() *Text {
+	if x != nil {
+		return x.ErrorCaption
 	}
 	return nil
 }
@@ -1300,32 +1268,23 @@ type AttachmentDraftView struct {
 	Restoring                    bool                       `protobuf:"varint,4,opt,name=restoring,proto3" json:"restoring,omitempty"`
 	Sending                      bool                       `protobuf:"varint,5,opt,name=sending,proto3" json:"sending,omitempty"`
 	HasPendingPicks              bool                       `protobuf:"varint,6,opt,name=has_pending_picks,json=hasPendingPicks,proto3" json:"has_pending_picks,omitempty"`
-	ReservedImages               int32                      `protobuf:"varint,7,opt,name=reserved_images,json=reservedImages,proto3" json:"reserved_images,omitempty"`
-	ReservedFiles                int32                      `protobuf:"varint,8,opt,name=reserved_files,json=reservedFiles,proto3" json:"reserved_files,omitempty"`
 	Original                     bool                       `protobuf:"varint,9,opt,name=original,proto3" json:"original,omitempty"`
 	CanToggleOriginal            bool                       `protobuf:"varint,10,opt,name=can_toggle_original,json=canToggleOriginal,proto3" json:"can_toggle_original,omitempty"`
 	OriginalToggleDisabledReason *Text                      `protobuf:"bytes,11,opt,name=original_toggle_disabled_reason,json=originalToggleDisabledReason,proto3" json:"original_toggle_disabled_reason,omitempty"`
-	TotalImageBytes              int64                      `protobuf:"varint,12,opt,name=total_image_bytes,json=totalImageBytes,proto3" json:"total_image_bytes,omitempty"`
 	OriginalTotalSizeText        *Text                      `protobuf:"bytes,13,opt,name=original_total_size_text,json=originalTotalSizeText,proto3" json:"original_total_size_text,omitempty"`
 	OriginalHint                 *Text                      `protobuf:"bytes,14,opt,name=original_hint,json=originalHint,proto3" json:"original_hint,omitempty"`
 	FileMetadataNotice           *Text                      `protobuf:"bytes,15,opt,name=file_metadata_notice,json=fileMetadataNotice,proto3" json:"file_metadata_notice,omitempty"`
 	ImageCount                   int32                      `protobuf:"varint,16,opt,name=image_count,json=imageCount,proto3" json:"image_count,omitempty"`
 	FileCount                    int32                      `protobuf:"varint,17,opt,name=file_count,json=fileCount,proto3" json:"file_count,omitempty"`
 	MaxImages                    int32                      `protobuf:"varint,18,opt,name=max_images,json=maxImages,proto3" json:"max_images,omitempty"`
-	MaxFiles                     int32                      `protobuf:"varint,19,opt,name=max_files,json=maxFiles,proto3" json:"max_files,omitempty"`
 	ImageCountText               *Text                      `protobuf:"bytes,20,opt,name=image_count_text,json=imageCountText,proto3" json:"image_count_text,omitempty"`
 	FileCountText                *Text                      `protobuf:"bytes,21,opt,name=file_count_text,json=fileCountText,proto3" json:"file_count_text,omitempty"`
 	Items                        []*AttachmentDraftItemView `protobuf:"bytes,22,rep,name=items,proto3" json:"items,omitempty"`
 	Images                       []*AttachmentDraftItemView `protobuf:"bytes,23,rep,name=images,proto3" json:"images,omitempty"`
-	Files                        []*AttachmentDraftItemView `protobuf:"bytes,24,rep,name=files,proto3" json:"files,omitempty"`
 	Busy                         bool                       `protobuf:"varint,25,opt,name=busy,proto3" json:"busy,omitempty"`
-	Ready                        bool                       `protobuf:"varint,26,opt,name=ready,proto3" json:"ready,omitempty"`
 	CanSend                      bool                       `protobuf:"varint,27,opt,name=can_send,json=canSend,proto3" json:"can_send,omitempty"`
 	SendBlockedReason            *Text                      `protobuf:"bytes,28,opt,name=send_blocked_reason,json=sendBlockedReason,proto3" json:"send_blocked_reason,omitempty"`
 	HasUnsavedContent            bool                       `protobuf:"varint,29,opt,name=has_unsaved_content,json=hasUnsavedContent,proto3" json:"has_unsaved_content,omitempty"`
-	Notice                       *Text                      `protobuf:"bytes,30,opt,name=notice,proto3" json:"notice,omitempty"`
-	FailureSummary               *Text                      `protobuf:"bytes,31,opt,name=failure_summary,json=failureSummary,proto3" json:"failure_summary,omitempty"`
-	StorageError                 *Text                      `protobuf:"bytes,32,opt,name=storage_error,json=storageError,proto3" json:"storage_error,omitempty"`
 	CanPickImages                bool                       `protobuf:"varint,33,opt,name=can_pick_images,json=canPickImages,proto3" json:"can_pick_images,omitempty"`
 	CanPickFiles                 bool                       `protobuf:"varint,34,opt,name=can_pick_files,json=canPickFiles,proto3" json:"can_pick_files,omitempty"`
 	CanPickGallery               bool                       `protobuf:"varint,35,opt,name=can_pick_gallery,json=canPickGallery,proto3" json:"can_pick_gallery,omitempty"`
@@ -1336,6 +1295,13 @@ type AttachmentDraftView struct {
 	FilesPickBlockedReason       *Text                      `protobuf:"bytes,40,opt,name=files_pick_blocked_reason,json=filesPickBlockedReason,proto3" json:"files_pick_blocked_reason,omitempty"`
 	GalleryBlockedReason         *Text                      `protobuf:"bytes,41,opt,name=gallery_blocked_reason,json=galleryBlockedReason,proto3" json:"gallery_blocked_reason,omitempty"`
 	ImageViewer                  *DraftImageViewerView      `protobuf:"bytes,42,opt,name=image_viewer,json=imageViewer,proto3" json:"image_viewer,omitempty"`
+	Thumbs                       []*AttachmentDraftItemView `protobuf:"bytes,43,rep,name=thumbs,proto3" json:"thumbs,omitempty"`
+	FileChips                    []*AttachmentDraftItemView `protobuf:"bytes,44,rep,name=file_chips,json=fileChips,proto3" json:"file_chips,omitempty"`
+	BannerText                   *Text                      `protobuf:"bytes,45,opt,name=banner_text,json=bannerText,proto3" json:"banner_text,omitempty"`
+	BannerIsError                bool                       `protobuf:"varint,46,opt,name=banner_is_error,json=bannerIsError,proto3" json:"banner_is_error,omitempty"`
+	BannerCanRetry               bool                       `protobuf:"varint,47,opt,name=banner_can_retry,json=bannerCanRetry,proto3" json:"banner_can_retry,omitempty"`
+	CanAttach                    bool                       `protobuf:"varint,48,opt,name=can_attach,json=canAttach,proto3" json:"can_attach,omitempty"`
+	AttachBlockedReason          *Text                      `protobuf:"bytes,49,opt,name=attach_blocked_reason,json=attachBlockedReason,proto3" json:"attach_blocked_reason,omitempty"`
 	unknownFields                protoimpl.UnknownFields
 	sizeCache                    protoimpl.SizeCache
 }
@@ -1412,20 +1378,6 @@ func (x *AttachmentDraftView) GetHasPendingPicks() bool {
 	return false
 }
 
-func (x *AttachmentDraftView) GetReservedImages() int32 {
-	if x != nil {
-		return x.ReservedImages
-	}
-	return 0
-}
-
-func (x *AttachmentDraftView) GetReservedFiles() int32 {
-	if x != nil {
-		return x.ReservedFiles
-	}
-	return 0
-}
-
 func (x *AttachmentDraftView) GetOriginal() bool {
 	if x != nil {
 		return x.Original
@@ -1445,13 +1397,6 @@ func (x *AttachmentDraftView) GetOriginalToggleDisabledReason() *Text {
 		return x.OriginalToggleDisabledReason
 	}
 	return nil
-}
-
-func (x *AttachmentDraftView) GetTotalImageBytes() int64 {
-	if x != nil {
-		return x.TotalImageBytes
-	}
-	return 0
 }
 
 func (x *AttachmentDraftView) GetOriginalTotalSizeText() *Text {
@@ -1496,13 +1441,6 @@ func (x *AttachmentDraftView) GetMaxImages() int32 {
 	return 0
 }
 
-func (x *AttachmentDraftView) GetMaxFiles() int32 {
-	if x != nil {
-		return x.MaxFiles
-	}
-	return 0
-}
-
 func (x *AttachmentDraftView) GetImageCountText() *Text {
 	if x != nil {
 		return x.ImageCountText
@@ -1531,23 +1469,9 @@ func (x *AttachmentDraftView) GetImages() []*AttachmentDraftItemView {
 	return nil
 }
 
-func (x *AttachmentDraftView) GetFiles() []*AttachmentDraftItemView {
-	if x != nil {
-		return x.Files
-	}
-	return nil
-}
-
 func (x *AttachmentDraftView) GetBusy() bool {
 	if x != nil {
 		return x.Busy
-	}
-	return false
-}
-
-func (x *AttachmentDraftView) GetReady() bool {
-	if x != nil {
-		return x.Ready
 	}
 	return false
 }
@@ -1571,27 +1495,6 @@ func (x *AttachmentDraftView) GetHasUnsavedContent() bool {
 		return x.HasUnsavedContent
 	}
 	return false
-}
-
-func (x *AttachmentDraftView) GetNotice() *Text {
-	if x != nil {
-		return x.Notice
-	}
-	return nil
-}
-
-func (x *AttachmentDraftView) GetFailureSummary() *Text {
-	if x != nil {
-		return x.FailureSummary
-	}
-	return nil
-}
-
-func (x *AttachmentDraftView) GetStorageError() *Text {
-	if x != nil {
-		return x.StorageError
-	}
-	return nil
 }
 
 func (x *AttachmentDraftView) GetCanPickImages() bool {
@@ -1660,6 +1563,55 @@ func (x *AttachmentDraftView) GetGalleryBlockedReason() *Text {
 func (x *AttachmentDraftView) GetImageViewer() *DraftImageViewerView {
 	if x != nil {
 		return x.ImageViewer
+	}
+	return nil
+}
+
+func (x *AttachmentDraftView) GetThumbs() []*AttachmentDraftItemView {
+	if x != nil {
+		return x.Thumbs
+	}
+	return nil
+}
+
+func (x *AttachmentDraftView) GetFileChips() []*AttachmentDraftItemView {
+	if x != nil {
+		return x.FileChips
+	}
+	return nil
+}
+
+func (x *AttachmentDraftView) GetBannerText() *Text {
+	if x != nil {
+		return x.BannerText
+	}
+	return nil
+}
+
+func (x *AttachmentDraftView) GetBannerIsError() bool {
+	if x != nil {
+		return x.BannerIsError
+	}
+	return false
+}
+
+func (x *AttachmentDraftView) GetBannerCanRetry() bool {
+	if x != nil {
+		return x.BannerCanRetry
+	}
+	return false
+}
+
+func (x *AttachmentDraftView) GetCanAttach() bool {
+	if x != nil {
+		return x.CanAttach
+	}
+	return false
+}
+
+func (x *AttachmentDraftView) GetAttachBlockedReason() *Text {
+	if x != nil {
+		return x.AttachBlockedReason
 	}
 	return nil
 }
@@ -4549,32 +4501,24 @@ const file_remoteagent_core_v1_attachments_proto_rawDesc = "" +
 	"\tthumb_ref\x18\t \x01(\tR\bthumbRef\x12\x1b\n" +
 	"\tremote_id\x18\n" +
 	" \x01(\tR\bremoteId\x12$\n" +
-	"\x0ehas_local_copy\x18\v \x01(\bR\fhasLocalCopy\"\xe7\t\n" +
+	"\x0ehas_local_copy\x18\v \x01(\bR\fhasLocalCopy\"\xf0\t\n" +
 	"\x17AttachmentDraftItemView\x12\x17\n" +
 	"\aitem_id\x18\x01 \x01(\tR\x06itemId\x12;\n" +
 	"\x04kind\x18\x02 \x01(\x0e2'.remoteagent.core.v1.AttachmentItemKindR\x04kind\x12\x19\n" +
 	"\bis_video\x18\x03 \x01(\bR\aisVideo\x12>\n" +
 	"\x05state\x18\x04 \x01(\x0e2(.remoteagent.core.v1.AttachmentItemStateR\x05state\x12\x1a\n" +
-	"\bprogress\x18\x05 \x01(\x01R\bprogress\x12)\n" +
-	"\x10progress_percent\x18\x06 \x01(\x05R\x0fprogressPercent\x12!\n" +
+	"\bprogress\x18\x05 \x01(\x01R\bprogress\x12!\n" +
 	"\fdisplay_name\x18\a \x01(\tR\vdisplayName\x12\x1b\n" +
 	"\tname_head\x18\b \x01(\tR\bnameHead\x12\x1b\n" +
-	"\tname_tail\x18\t \x01(\tR\bnameTail\x12\x1d\n" +
-	"\n" +
-	"size_bytes\x18\n" +
-	" \x01(\x03R\tsizeBytes\x126\n" +
-	"\tsize_text\x18\v \x01(\v2\x19.remoteagent.core.v1.TextR\bsizeText\x12#\n" +
-	"\rduration_text\x18\f \x01(\tR\fdurationText\x12\x14\n" +
-	"\x05width\x18\r \x01(\x05R\x05width\x12\x16\n" +
-	"\x06height\x18\x0e \x01(\x05R\x06height\x12\x1d\n" +
+	"\tname_tail\x18\t \x01(\tR\bnameTail\x12#\n" +
+	"\rduration_text\x18\f \x01(\tR\fdurationText\x12\x1d\n" +
 	"\n" +
 	"source_ref\x18\x0f \x01(\tR\tsourceRef\x12!\n" +
 	"\fprepared_ref\x18\x10 \x01(\tR\vpreparedRef\x12\x1b\n" +
 	"\tthumb_ref\x18\x11 \x01(\tR\bthumbRef\x12:\n" +
 	"\vstatus_text\x18\x12 \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
 	"statusText\x12?\n" +
-	"\aproblem\x18\x13 \x01(\v2%.remoteagent.core.v1.ImageProblemViewR\aproblem\x12A\n" +
-	"\x0ffile_error_text\x18\x14 \x01(\v2\x19.remoteagent.core.v1.TextR\rfileErrorText\x12\x1b\n" +
+	"\aproblem\x18\x13 \x01(\v2%.remoteagent.core.v1.ImageProblemViewR\aproblem\x12\x1b\n" +
 	"\tcan_retry\x18\x15 \x01(\bR\bcanRetry\x12\x1b\n" +
 	"\tcan_pause\x18\x16 \x01(\bR\bcanPause\x12\x1d\n" +
 	"\n" +
@@ -4586,11 +4530,14 @@ const file_remoteagent_core_v1_attachments_proto_rawDesc = "" +
 	"\rposition_text\x18\x1a \x01(\v2\x19.remoteagent.core.v1.TextR\fpositionText\x12>\n" +
 	"\rposition_a11y\x18\x1b \x01(\v2\x19.remoteagent.core.v1.TextR\fpositionA11y\x12:\n" +
 	"\vremove_a11y\x18\x1c \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
-	"removeA11y\x12\x1f\n" +
-	"\vremote_only\x18\x1d \x01(\bR\n" +
-	"remoteOnly\x128\n" +
+	"removeA11y\x128\n" +
 	"\n" +
-	"badge_text\x18\x1e \x01(\v2\x19.remoteagent.core.v1.TextR\tbadgeText\"\xb3\x03\n" +
+	"badge_text\x18\x1e \x01(\v2\x19.remoteagent.core.v1.TextR\tbadgeText\x12#\n" +
+	"\rshow_progress\x18\x1f \x01(\bR\fshowProgress\x126\n" +
+	"\tmeta_text\x18  \x01(\v2\x19.remoteagent.core.v1.TextR\bmetaText\x12>\n" +
+	"\rerror_caption\x18! \x01(\v2\x19.remoteagent.core.v1.TextR\ferrorCaptionJ\x04\b\x06\x10\aJ\x04\b\n" +
+	"\x10\vJ\x04\b\v\x10\fJ\x04\b\r\x10\x0eJ\x04\b\x0e\x10\x0fJ\x04\b\x14\x10\x15J\x04\b\x1d\x10\x1eR\x10progress_percentR\n" +
+	"size_bytesR\tsize_textR\x05widthR\x06heightR\x0ffile_error_textR\vremote_only\"\xb3\x03\n" +
 	"\x14DraftImageViewerView\x12\x12\n" +
 	"\x04open\x18\x01 \x01(\bR\x04open\x12#\n" +
 	"\rcurrent_index\x18\x02 \x01(\x05R\fcurrentIndex\x12\x1f\n" +
@@ -4602,21 +4549,18 @@ const file_remoteagent_core_v1_attachments_proto_rawDesc = "" +
 	"\rposition_a11y\x18\a \x01(\v2\x19.remoteagent.core.v1.TextR\fpositionA11y\x12Q\n" +
 	"\rcurrent_image\x18\b \x01(\v2,.remoteagent.core.v1.AttachmentDraftItemViewR\fcurrentImage\x128\n" +
 	"\n" +
-	"empty_text\x18\t \x01(\v2\x19.remoteagent.core.v1.TextR\temptyText\"\x87\x11\n" +
+	"empty_text\x18\t \x01(\v2\x19.remoteagent.core.v1.TextR\temptyText\"\x97\x12\n" +
 	"\x13AttachmentDraftView\x125\n" +
 	"\x05scope\x18\x01 \x01(\v2\x1f.remoteagent.core.v1.DraftScopeR\x05scope\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12#\n" +
 	"\rtext_revision\x18\x03 \x01(\x04R\ftextRevision\x12\x1c\n" +
 	"\trestoring\x18\x04 \x01(\bR\trestoring\x12\x18\n" +
 	"\asending\x18\x05 \x01(\bR\asending\x12*\n" +
-	"\x11has_pending_picks\x18\x06 \x01(\bR\x0fhasPendingPicks\x12'\n" +
-	"\x0freserved_images\x18\a \x01(\x05R\x0ereservedImages\x12%\n" +
-	"\x0ereserved_files\x18\b \x01(\x05R\rreservedFiles\x12\x1a\n" +
+	"\x11has_pending_picks\x18\x06 \x01(\bR\x0fhasPendingPicks\x12\x1a\n" +
 	"\boriginal\x18\t \x01(\bR\boriginal\x12.\n" +
 	"\x13can_toggle_original\x18\n" +
 	" \x01(\bR\x11canToggleOriginal\x12`\n" +
-	"\x1foriginal_toggle_disabled_reason\x18\v \x01(\v2\x19.remoteagent.core.v1.TextR\x1coriginalToggleDisabledReason\x12*\n" +
-	"\x11total_image_bytes\x18\f \x01(\x03R\x0ftotalImageBytes\x12R\n" +
+	"\x1foriginal_toggle_disabled_reason\x18\v \x01(\v2\x19.remoteagent.core.v1.TextR\x1coriginalToggleDisabledReason\x12R\n" +
 	"\x18original_total_size_text\x18\r \x01(\v2\x19.remoteagent.core.v1.TextR\x15originalTotalSizeText\x12>\n" +
 	"\roriginal_hint\x18\x0e \x01(\v2\x19.remoteagent.core.v1.TextR\foriginalHint\x12K\n" +
 	"\x14file_metadata_notice\x18\x0f \x01(\v2\x19.remoteagent.core.v1.TextR\x12fileMetadataNotice\x12\x1f\n" +
@@ -4625,21 +4569,15 @@ const file_remoteagent_core_v1_attachments_proto_rawDesc = "" +
 	"\n" +
 	"file_count\x18\x11 \x01(\x05R\tfileCount\x12\x1d\n" +
 	"\n" +
-	"max_images\x18\x12 \x01(\x05R\tmaxImages\x12\x1b\n" +
-	"\tmax_files\x18\x13 \x01(\x05R\bmaxFiles\x12C\n" +
+	"max_images\x18\x12 \x01(\x05R\tmaxImages\x12C\n" +
 	"\x10image_count_text\x18\x14 \x01(\v2\x19.remoteagent.core.v1.TextR\x0eimageCountText\x12A\n" +
 	"\x0ffile_count_text\x18\x15 \x01(\v2\x19.remoteagent.core.v1.TextR\rfileCountText\x12B\n" +
 	"\x05items\x18\x16 \x03(\v2,.remoteagent.core.v1.AttachmentDraftItemViewR\x05items\x12D\n" +
-	"\x06images\x18\x17 \x03(\v2,.remoteagent.core.v1.AttachmentDraftItemViewR\x06images\x12B\n" +
-	"\x05files\x18\x18 \x03(\v2,.remoteagent.core.v1.AttachmentDraftItemViewR\x05files\x12\x12\n" +
-	"\x04busy\x18\x19 \x01(\bR\x04busy\x12\x14\n" +
-	"\x05ready\x18\x1a \x01(\bR\x05ready\x12\x19\n" +
+	"\x06images\x18\x17 \x03(\v2,.remoteagent.core.v1.AttachmentDraftItemViewR\x06images\x12\x12\n" +
+	"\x04busy\x18\x19 \x01(\bR\x04busy\x12\x19\n" +
 	"\bcan_send\x18\x1b \x01(\bR\acanSend\x12I\n" +
 	"\x13send_blocked_reason\x18\x1c \x01(\v2\x19.remoteagent.core.v1.TextR\x11sendBlockedReason\x12.\n" +
-	"\x13has_unsaved_content\x18\x1d \x01(\bR\x11hasUnsavedContent\x121\n" +
-	"\x06notice\x18\x1e \x01(\v2\x19.remoteagent.core.v1.TextR\x06notice\x12B\n" +
-	"\x0ffailure_summary\x18\x1f \x01(\v2\x19.remoteagent.core.v1.TextR\x0efailureSummary\x12>\n" +
-	"\rstorage_error\x18  \x01(\v2\x19.remoteagent.core.v1.TextR\fstorageError\x12&\n" +
+	"\x13has_unsaved_content\x18\x1d \x01(\bR\x11hasUnsavedContent\x12&\n" +
 	"\x0fcan_pick_images\x18! \x01(\bR\rcanPickImages\x12$\n" +
 	"\x0ecan_pick_files\x18\" \x01(\bR\fcanPickFiles\x12(\n" +
 	"\x10can_pick_gallery\x18# \x01(\bR\x0ecanPickGallery\x12!\n" +
@@ -4649,7 +4587,17 @@ const file_remoteagent_core_v1_attachments_proto_rawDesc = "" +
 	"\x1aimages_pick_blocked_reason\x18' \x01(\v2\x19.remoteagent.core.v1.TextR\x17imagesPickBlockedReason\x12T\n" +
 	"\x19files_pick_blocked_reason\x18( \x01(\v2\x19.remoteagent.core.v1.TextR\x16filesPickBlockedReason\x12O\n" +
 	"\x16gallery_blocked_reason\x18) \x01(\v2\x19.remoteagent.core.v1.TextR\x14galleryBlockedReason\x12L\n" +
-	"\fimage_viewer\x18* \x01(\v2).remoteagent.core.v1.DraftImageViewerViewR\vimageViewer\"U\n" +
+	"\fimage_viewer\x18* \x01(\v2).remoteagent.core.v1.DraftImageViewerViewR\vimageViewer\x12D\n" +
+	"\x06thumbs\x18+ \x03(\v2,.remoteagent.core.v1.AttachmentDraftItemViewR\x06thumbs\x12K\n" +
+	"\n" +
+	"file_chips\x18, \x03(\v2,.remoteagent.core.v1.AttachmentDraftItemViewR\tfileChips\x12:\n" +
+	"\vbanner_text\x18- \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
+	"bannerText\x12&\n" +
+	"\x0fbanner_is_error\x18. \x01(\bR\rbannerIsError\x12(\n" +
+	"\x10banner_can_retry\x18/ \x01(\bR\x0ebannerCanRetry\x12\x1d\n" +
+	"\n" +
+	"can_attach\x180 \x01(\bR\tcanAttach\x12M\n" +
+	"\x15attach_blocked_reason\x181 \x01(\v2\x19.remoteagent.core.v1.TextR\x13attachBlockedReasonJ\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\f\x10\rJ\x04\b\x13\x10\x14J\x04\b\x18\x10\x19J\x04\b\x1a\x10\x1bJ\x04\b\x1e\x10\x1fJ\x04\b\x1f\x10 J\x04\b \x10!R\x0freserved_imagesR\x0ereserved_filesR\x11total_image_bytesR\tmax_filesR\x05filesR\x05readyR\x06noticeR\x0ffailure_summaryR\rstorage_error\"U\n" +
 	"\x1cAttachmentDraftScreenRequest\x125\n" +
 	"\x05scope\x18\x01 \x01(\v2\x1f.remoteagent.core.v1.DraftScopeR\x05scope\"Z\n" +
 	"\x18AttachmentDraftViewModel\x12>\n" +
@@ -5005,14 +4953,14 @@ var file_remoteagent_core_v1_attachments_proto_depIdxs = []int32{
 	56, // 8: remoteagent.core.v1.OutboxAttachmentSummary.size_text:type_name -> remoteagent.core.v1.Text
 	1,  // 9: remoteagent.core.v1.AttachmentDraftItemView.kind:type_name -> remoteagent.core.v1.AttachmentItemKind
 	2,  // 10: remoteagent.core.v1.AttachmentDraftItemView.state:type_name -> remoteagent.core.v1.AttachmentItemState
-	56, // 11: remoteagent.core.v1.AttachmentDraftItemView.size_text:type_name -> remoteagent.core.v1.Text
-	56, // 12: remoteagent.core.v1.AttachmentDraftItemView.status_text:type_name -> remoteagent.core.v1.Text
-	57, // 13: remoteagent.core.v1.AttachmentDraftItemView.problem:type_name -> remoteagent.core.v1.ImageProblemView
-	56, // 14: remoteagent.core.v1.AttachmentDraftItemView.file_error_text:type_name -> remoteagent.core.v1.Text
-	56, // 15: remoteagent.core.v1.AttachmentDraftItemView.position_text:type_name -> remoteagent.core.v1.Text
-	56, // 16: remoteagent.core.v1.AttachmentDraftItemView.position_a11y:type_name -> remoteagent.core.v1.Text
-	56, // 17: remoteagent.core.v1.AttachmentDraftItemView.remove_a11y:type_name -> remoteagent.core.v1.Text
-	56, // 18: remoteagent.core.v1.AttachmentDraftItemView.badge_text:type_name -> remoteagent.core.v1.Text
+	56, // 11: remoteagent.core.v1.AttachmentDraftItemView.status_text:type_name -> remoteagent.core.v1.Text
+	57, // 12: remoteagent.core.v1.AttachmentDraftItemView.problem:type_name -> remoteagent.core.v1.ImageProblemView
+	56, // 13: remoteagent.core.v1.AttachmentDraftItemView.position_text:type_name -> remoteagent.core.v1.Text
+	56, // 14: remoteagent.core.v1.AttachmentDraftItemView.position_a11y:type_name -> remoteagent.core.v1.Text
+	56, // 15: remoteagent.core.v1.AttachmentDraftItemView.remove_a11y:type_name -> remoteagent.core.v1.Text
+	56, // 16: remoteagent.core.v1.AttachmentDraftItemView.badge_text:type_name -> remoteagent.core.v1.Text
+	56, // 17: remoteagent.core.v1.AttachmentDraftItemView.meta_text:type_name -> remoteagent.core.v1.Text
+	56, // 18: remoteagent.core.v1.AttachmentDraftItemView.error_caption:type_name -> remoteagent.core.v1.Text
 	56, // 19: remoteagent.core.v1.DraftImageViewerView.position_text:type_name -> remoteagent.core.v1.Text
 	56, // 20: remoteagent.core.v1.DraftImageViewerView.position_a11y:type_name -> remoteagent.core.v1.Text
 	10, // 21: remoteagent.core.v1.DraftImageViewerView.current_image:type_name -> remoteagent.core.v1.AttachmentDraftItemView
@@ -5026,15 +4974,15 @@ var file_remoteagent_core_v1_attachments_proto_depIdxs = []int32{
 	56, // 29: remoteagent.core.v1.AttachmentDraftView.file_count_text:type_name -> remoteagent.core.v1.Text
 	10, // 30: remoteagent.core.v1.AttachmentDraftView.items:type_name -> remoteagent.core.v1.AttachmentDraftItemView
 	10, // 31: remoteagent.core.v1.AttachmentDraftView.images:type_name -> remoteagent.core.v1.AttachmentDraftItemView
-	10, // 32: remoteagent.core.v1.AttachmentDraftView.files:type_name -> remoteagent.core.v1.AttachmentDraftItemView
-	56, // 33: remoteagent.core.v1.AttachmentDraftView.send_blocked_reason:type_name -> remoteagent.core.v1.Text
-	56, // 34: remoteagent.core.v1.AttachmentDraftView.notice:type_name -> remoteagent.core.v1.Text
-	56, // 35: remoteagent.core.v1.AttachmentDraftView.failure_summary:type_name -> remoteagent.core.v1.Text
-	56, // 36: remoteagent.core.v1.AttachmentDraftView.storage_error:type_name -> remoteagent.core.v1.Text
-	56, // 37: remoteagent.core.v1.AttachmentDraftView.images_pick_blocked_reason:type_name -> remoteagent.core.v1.Text
-	56, // 38: remoteagent.core.v1.AttachmentDraftView.files_pick_blocked_reason:type_name -> remoteagent.core.v1.Text
-	56, // 39: remoteagent.core.v1.AttachmentDraftView.gallery_blocked_reason:type_name -> remoteagent.core.v1.Text
-	11, // 40: remoteagent.core.v1.AttachmentDraftView.image_viewer:type_name -> remoteagent.core.v1.DraftImageViewerView
+	56, // 32: remoteagent.core.v1.AttachmentDraftView.send_blocked_reason:type_name -> remoteagent.core.v1.Text
+	56, // 33: remoteagent.core.v1.AttachmentDraftView.images_pick_blocked_reason:type_name -> remoteagent.core.v1.Text
+	56, // 34: remoteagent.core.v1.AttachmentDraftView.files_pick_blocked_reason:type_name -> remoteagent.core.v1.Text
+	56, // 35: remoteagent.core.v1.AttachmentDraftView.gallery_blocked_reason:type_name -> remoteagent.core.v1.Text
+	11, // 36: remoteagent.core.v1.AttachmentDraftView.image_viewer:type_name -> remoteagent.core.v1.DraftImageViewerView
+	10, // 37: remoteagent.core.v1.AttachmentDraftView.thumbs:type_name -> remoteagent.core.v1.AttachmentDraftItemView
+	10, // 38: remoteagent.core.v1.AttachmentDraftView.file_chips:type_name -> remoteagent.core.v1.AttachmentDraftItemView
+	56, // 39: remoteagent.core.v1.AttachmentDraftView.banner_text:type_name -> remoteagent.core.v1.Text
+	56, // 40: remoteagent.core.v1.AttachmentDraftView.attach_blocked_reason:type_name -> remoteagent.core.v1.Text
 	5,  // 41: remoteagent.core.v1.AttachmentDraftScreenRequest.scope:type_name -> remoteagent.core.v1.DraftScope
 	12, // 42: remoteagent.core.v1.AttachmentDraftViewModel.draft:type_name -> remoteagent.core.v1.AttachmentDraftView
 	4,  // 43: remoteagent.core.v1.DraftStorageEntry.bucket:type_name -> remoteagent.core.v1.DraftStorageBucket

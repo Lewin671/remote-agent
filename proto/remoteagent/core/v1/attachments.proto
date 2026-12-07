@@ -131,26 +131,22 @@ message OutboxAttachmentSummary {
 }
 
 message AttachmentDraftItemView {
+  reserved 6, 10, 11, 13, 14, 20, 29;
+  reserved "progress_percent", "size_bytes", "size_text", "width", "height", "file_error_text", "remote_only";
   string item_id = 1;
   AttachmentItemKind kind = 2;
   bool is_video = 3;
   AttachmentItemState state = 4;
   double progress = 5;
-  int32 progress_percent = 6;
   string display_name = 7;
   string name_head = 8;
   string name_tail = 9;
-  int64 size_bytes = 10;
-  Text size_text = 11;
   string duration_text = 12;
-  int32 width = 13;
-  int32 height = 14;
   string source_ref = 15;
   string prepared_ref = 16;
   string thumb_ref = 17;
   Text status_text = 18;
   ImageProblemView problem = 19;
-  Text file_error_text = 20;
   bool can_retry = 21;
   bool can_pause = 22;
   bool can_resume = 23;
@@ -159,8 +155,10 @@ message AttachmentDraftItemView {
   Text position_text = 26;
   Text position_a11y = 27;
   Text remove_a11y = 28;
-  bool remote_only = 29;
   Text badge_text = 30;
+  bool show_progress = 31;
+  Text meta_text = 32;
+  Text error_caption = 33;
 }
 
 message DraftImageViewerView {
@@ -176,38 +174,31 @@ message DraftImageViewerView {
 }
 
 message AttachmentDraftView {
+  reserved 7, 8, 12, 19, 24, 26, 30, 31, 32;
+  reserved "reserved_images", "reserved_files", "total_image_bytes", "max_files", "files", "ready", "notice", "failure_summary", "storage_error";
   DraftScope scope = 1;
   string text = 2;
   uint64 text_revision = 3;
   bool restoring = 4;
   bool sending = 5;
   bool has_pending_picks = 6;
-  int32 reserved_images = 7;
-  int32 reserved_files = 8;
   bool original = 9;
   bool can_toggle_original = 10;
   Text original_toggle_disabled_reason = 11;
-  int64 total_image_bytes = 12;
   Text original_total_size_text = 13;
   Text original_hint = 14;
   Text file_metadata_notice = 15;
   int32 image_count = 16;
   int32 file_count = 17;
   int32 max_images = 18;
-  int32 max_files = 19;
   Text image_count_text = 20;
   Text file_count_text = 21;
   repeated AttachmentDraftItemView items = 22;
   repeated AttachmentDraftItemView images = 23;
-  repeated AttachmentDraftItemView files = 24;
   bool busy = 25;
-  bool ready = 26;
   bool can_send = 27;
   Text send_blocked_reason = 28;
   bool has_unsaved_content = 29;
-  Text notice = 30;
-  Text failure_summary = 31;
-  Text storage_error = 32;
   bool can_pick_images = 33;
   bool can_pick_files = 34;
   bool can_pick_gallery = 35;
@@ -218,6 +209,13 @@ message AttachmentDraftView {
   Text files_pick_blocked_reason = 40;
   Text gallery_blocked_reason = 41;
   DraftImageViewerView image_viewer = 42;
+  repeated AttachmentDraftItemView thumbs = 43;
+  repeated AttachmentDraftItemView file_chips = 44;
+  Text banner_text = 45;
+  bool banner_is_error = 46;
+  bool banner_can_retry = 47;
+  bool can_attach = 48;
+  Text attach_blocked_reason = 49;
 }
 
 message AttachmentDraftScreenRequest {

@@ -1,5 +1,4 @@
 import { renderText } from "../core/text";
-import { AttachmentItemState } from "../gen/remoteagent/core/v1/attachments_pb";
 import type { SessionFileRefView } from "../gen/remoteagent/core/v1/session_view_pb";
 import * as i18n from "../i18n";
 import { FileIcon, X } from "../icons";
@@ -15,10 +14,10 @@ export interface FileChipInfo {
 /** One chip in drafts, pending messages and recorded user messages. */
 export function FileChip({
   file,
-  state,
+  metaText,
+  errorCaption,
+  showProgress = false,
   progress = 0,
-  statusText,
-  error,
   removeA11y,
   canPause,
   canResume,
@@ -30,10 +29,10 @@ export function FileChip({
   onRemove,
 }: {
   file: FileChipInfo;
-  state?: AttachmentItemState;
+  metaText?: string;
+  errorCaption?: string;
+  showProgress?: boolean;
   progress?: number;
-  statusText?: string;
-  error?: string;
   removeA11y?: string;
   canPause?: boolean;
   canResume?: boolean;
@@ -47,16 +46,10 @@ export function FileChip({
   const label = file.displayName || file.name;
   const head = file.nameHead || label;
   const tail = file.nameTail ?? "";
-  const size = file.sizeText ?? "";
-  const busy =
-    state === AttachmentItemState.PREPARING ||
-    state === AttachmentItemState.UPLOADING ||
-    state === AttachmentItemState.WAITING_RECONNECT;
-  const failed = state === AttachmentItemState.FAILED;
-  const status = statusText || (failed ? i18n.t("attachment.upload_failed") : "");
-  const meta = size && status ? `${size} · ${status}` : size || status;
+  const meta = metaText ?? (file.sizeText ?? "");
+  const failed = !!errorCaption;
   return (
-    <span className={"file-chip" + (failed ? " failed" : "")} title={error || status || label}>
+    <span className={"file-chip" + (failed ? " failed" : "")} title={errorCaption || meta || label}>
       <FileIcon />
       <span className="file-info">
         <span className="file-name" aria-label={label}>
@@ -64,11 +57,12 @@ export function FileChip({
           <span>{tail && <bdi dir="ltr">{tail}</bdi>}</span>
         </span>
         {meta && <small>{meta}</small>}
-        {busy && <progress max={1} value={progress} aria-label={i18n.t("attachment.file_progress")} />}
+        {errorCaption && <small className="err">{errorCaption}</small>}
+        {showProgress && <progress max={1} value={progress} aria-label={i18n.t("attachment.file_progress")} />}
       </span>
       {canPause && onPause && <button type="button" onClick={onPause}>{i18n.t("attachment.pause_upload")}</button>}
       {canResume && onResume && <button type="button" onClick={onResume}>{i18n.t("attachment.resume_upload")}</button>}
-      {(canRetry ?? failed) && onRetry && <button type="button" onClick={onRetry}>{i18n.t("common.retry")}</button>}
+      {canRetry && onRetry && <button type="button" onClick={onRetry}>{i18n.t("common.retry")}</button>}
       {canRemove && onRemove && (
         <button type="button" onClick={onRemove} aria-label={removeA11y || i18n.t("attachment.remove_file", { name: label })}>
           <X />

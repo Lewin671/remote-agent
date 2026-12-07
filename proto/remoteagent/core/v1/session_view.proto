@@ -574,6 +574,7 @@ message SessionTimelineView {
   SessionTimelineRevealState reveal_state = 33;
   SessionOpeningStage opening_stage = 34;
   Text opening_slow_text = 35;
+  repeated SessionSharedFileItem all_shared_files = 36;
 }
 
 message SessionTimelineItem {
@@ -829,42 +830,27 @@ message SessionGeneratedImagesItem {
   repeated SessionImageView image_views = 20;
 }
 
-enum SessionImageSourceKind {
-  SESSION_IMAGE_SOURCE_KIND_UNSPECIFIED = 0;
-  SESSION_IMAGE_SOURCE_KIND_USER = 1;
-  SESSION_IMAGE_SOURCE_KIND_TOOL = 2;
-  SESSION_IMAGE_SOURCE_KIND_GENERATED = 3;
-}
-
 message SessionViewerImageView {
-  reserved 6, 24;
-  reserved "ref", "preview";
+  reserved 4, 5, 6, 7, 10, 11, 12, 16, 18, 22, 23, 24;
+  reserved "timestamp_ms", "kind", "ref", "tool_title", "size_text", "aspect_ratio", "clamped_aspect_ratio", "file_extension", "in_collapsed_group", "width", "height", "preview";
   int32 viewer_index = 1;
   uint64 seq = 2;
   int32 event_image_index = 3;
-  int64 timestamp_ms = 4;
-  SessionImageSourceKind kind = 5;
-  string tool_title = 7;
   string revised_prompt = 8;
   Text source_label = 9;
-  string size_text = 10;
-  double aspect_ratio = 11;
-  double clamped_aspect_ratio = 12;
   bool has_display_copy = 13;
   string display_name = 14;
   string display_path = 15;
-  string file_extension = 16;
   string mime_type = 17;
-  bool in_collapsed_group = 18;
   // Always non-empty sanitized filename for downloading/saving/sharing (falls back to "image-<N>.<ext>").
   string download_name = 19;
   string image_id = 20;
   SessionImageSyncState sync_state = 21;
-  int32 width = 22;
-  int32 height = 23;
   remoteagent.v1.ImageFormat preview_format = 25;
   Text meta_text = 26;
   Text unsynced_note = 27;
+  Text position_text = 28;
+  bool can_save_or_share = 29;
 }
 
 message SessionViewerPreviewEntry {

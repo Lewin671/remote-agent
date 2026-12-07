@@ -79,13 +79,14 @@ export function AttachButton({
   const restoring = !!draft?.restoring;
   const accept = draft?.galleryAcceptMime || (fileSupported ? "image/*,video/*" : "image/*");
   const fileMetadataNotice = renderText(draft?.fileMetadataNotice);
-  const imagesFull = !!draft && !fileSupported && !draft.canPickGallery && !draft.canPickImages;
+  const canAttach = draft ? draft.canAttach : !blocked;
+  const attachBlocked = draft ? renderText(draft.attachBlockedReason) : blocked;
 
   const pick = (forFiles: boolean) => {
     setOpen(false);
     if (forFiles) {
       if (draft && !draft.canPickFiles) {
-        onBlocked(renderText(draft.filesPickBlockedReason) || blocked);
+        onBlocked(renderText(draft.filesPickBlockedReason) || attachBlocked);
         return;
       }
       if (!draft && blocked) {
@@ -96,7 +97,7 @@ export function AttachButton({
       return;
     }
     if (draft && !draft.canPickGallery) {
-      onBlocked(renderText(draft.galleryBlockedReason) || renderText(draft.imagesPickBlockedReason) || blocked);
+      onBlocked(renderText(draft.galleryBlockedReason) || renderText(draft.imagesPickBlockedReason) || attachBlocked);
       return;
     }
     if (!draft && blocked) {
@@ -111,12 +112,12 @@ export function AttachButton({
       <button
         type="button"
         disabled={restoring}
-        className={className + (blocked || imagesFull ? " off" : "")}
+        className={className + (!canAttach && !restoring ? " off" : "")}
         aria-label={fileSupported ? i18n.t("new_session.ios_attach") : i18n.t("image.add")}
         aria-expanded={fileSupported ? open : undefined}
         onPointerDown={keepComposerFocus}
         onMouseDown={keepComposerFocus}
-        onClick={() => (blocked ? onBlocked(blocked) : fileSupported ? setOpen(!open) : pick(false))}
+        onClick={() => (!canAttach ? (attachBlocked && onBlocked(attachBlocked)) : fileSupported ? setOpen(!open) : pick(false))}
       >
         {label}
       </button>
@@ -202,8 +203,9 @@ function Thumb({
     item.state === AttachmentItemState.WAITING_RECONNECT;
   const failed = item.state === AttachmentItemState.FAILED;
   const statusText = renderText(item.statusText);
+  const errorCaption = renderText(item.errorCaption);
   const badgeText = renderText(item.badgeText);
-  const stateLabel = failed ? i18n.t("attachment.failure", { reason: renderText(item.problem?.message) || statusText }) : statusText;
+  const stateLabel = failed ? i18n.t("attachment.failure", { reason: errorCaption || statusText }) : statusText;
   const index = item.imageIndex >= 0 ? item.imageIndex + 1 : 1;
   return (
     <span className="draft-thumb">
@@ -214,9 +216,9 @@ function Thumb({
         aria-label={i18n.t("image.position_state", { index, count, state: stateLabel })}
       >
         {url && <img src={url} alt="" />}
-        {busy && item.progress > 0 && item.progress < 1 ? (
+        {item.showProgress && item.progress > 0 && item.progress < 1 ? (
           <span className="pct">
-            <b style={{ width: `${item.progressPercent}%` }} />
+            <b style={{ width: `${Math.round(item.progress * 100)}%` }} />
           </span>
         ) : (
           busy && <span className="ring spin" aria-label={statusText} />
@@ -267,7 +269,7 @@ function VideoThumb({
     item.state === AttachmentItemState.WAITING_RECONNECT;
   const failed = item.state === AttachmentItemState.FAILED;
   const label = item.displayName;
-  const errText = renderText(item.fileErrorText) || renderText(item.statusText);
+  const errText = renderText(item.errorCaption) || renderText(item.statusText);
   return (
     <span className={"pic tthumb video" + (unreadable ? " plain" : "")} title={errText || label}>
       {url && !unreadable && (
@@ -287,7 +289,7 @@ function VideoThumb({
         </span>
       )}
       {!unreadable && item.durationText && <span className="dur">{item.durationText}</span>}
-      {busy && item.progress > 0 && item.progress < 1 ? (
+      {item.showProgress && item.progress > 0 && item.progress < 1 ? (
         <span className="pct">
           <b style={{ width: `${Math.round(item.progress * 100)}%` }} />
         </span>
@@ -345,10 +347,8 @@ const noop = () => undefined;
 /** The chosen attachments above the text, rendered purely from Core's AttachmentDraftView. */
 export function TrayView(props: TrayViewProps) {
   const { draft, note } = props;
-  const noticeText = renderText(draft?.notice);
-  const storageError = renderText(draft?.storageError);
-  const failureSummary = renderText(draft?.failureSummary);
-  if (!draft || (draft.items.length === 0 && !noticeText && !storageError && !failureSummary)) {
+  const bannerText = renderText(draft?.bannerText);
+  if (!draft || (draft.items.length === 0 && !bannerText)) {
     return <>{note}</>;
   }
   return <Attachments {...props} draft={draft} />;
@@ -369,16 +369,12 @@ function Attachments({
   onCloseViewer = noop,
   note,
 }: TrayViewProps & { draft: AttachmentDraftView }) {
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef(null as HTMLDivElement | null);
   useGrow(ref);
   const images = draft.images;
-  // Videos from the library sit among the images, in the order chosen;
-  // other files are chips.
-  const thumbs = draft.items.filter((i) => i.kind === AttachmentItemKind.IMAGE || i.isVideo);
-  const files = draft.files.filter((i) => !i.isVideo);
-  const failureSummary = renderText(draft.failureSummary);
-  const storageError = renderText(draft.storageError);
-  const noticeText = renderText(draft.notice);
+  const thumbs = draft.thumbs;
+  const files = draft.fileChips;
+  const bannerText = renderText(draft.bannerText);
   const originalHint = renderText(draft.originalHint);
   const fileMetadataNotice = renderText(draft.fileMetadataNotice);
   const originalTotalSizeText = renderText(draft.originalTotalSizeText);
@@ -441,12 +437,11 @@ function Attachments({
                 displayName: i.displayName,
                 nameHead: i.nameHead,
                 nameTail: i.nameTail,
-                sizeText: renderText(i.sizeText),
               }}
-              state={i.state}
+              metaText={renderText(i.metaText)}
+              errorCaption={renderText(i.errorCaption)}
+              showProgress={i.showProgress}
               progress={i.progress}
-              statusText={renderText(i.statusText)}
-              error={renderText(i.fileErrorText)}
               removeA11y={renderText(i.removeA11y)}
               canPause={i.canPause}
               canResume={i.canResume}
@@ -460,10 +455,8 @@ function Attachments({
           ))}
         </div>
       )}
-      {draft.files.length > 0 && fileMetadataNotice && <div className="att-hint">{fileMetadataNotice}</div>}
-      {storageError && <Banner kind="err">{storageError}</Banner>}
-      {failureSummary && <Banner kind="err">{failureSummary}</Banner>}
-      {noticeText && <Banner>{noticeText}</Banner>}
+      {draft.fileCount > 0 && fileMetadataNotice && <div className="att-hint">{fileMetadataNotice}</div>}
+      {bannerText && <Banner kind={draft.bannerIsError ? "err" : undefined}>{bannerText}</Banner>}
       {note}
       {draft.imageViewer?.open &&
         createPortal(
@@ -471,6 +464,8 @@ function Attachments({
             viewer={draft.imageViewer}
             attachments={attachments}
             onNavigate={onNavigateViewer}
+            onPause={onPause}
+            onResume={onResume}
             onRetry={onRetry}
             onRemove={onRemove}
             onClose={onCloseViewer}

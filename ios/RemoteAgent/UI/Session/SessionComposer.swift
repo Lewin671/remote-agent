@@ -112,9 +112,10 @@ struct AttachMenu: View {
     var body: some View {
         let files = images.filesOffered
         let paste = images.clipboardHasImage
-        if images.blocked != nil || (!files && !paste) {
-            Button { images.pickLibrary() } label: { PlusCircle(dimmed: images.blocked != nil) }
+        if !images.canAttach || (!files && !paste) {
+            Button { images.pickLibrary() } label: { PlusCircle(dimmed: !images.canAttach) }
                 .buttonStyle(.plain)
+                .disabled(images.restoring)
                 .accessibilityLabel(L10n.imageAdd())
         } else {
             Menu {

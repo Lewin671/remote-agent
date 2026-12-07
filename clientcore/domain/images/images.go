@@ -272,12 +272,21 @@ func BuildImageViews(refs []*v1.ImageRef) []*corev1.SessionImageView {
 	return out
 }
 
+// SourceKind identifies where a session image came from for localized source labels.
+type SourceKind uint8
+
+const (
+	SourceUser SourceKind = iota
+	SourceTool
+	SourceGenerated
+)
+
 // SourceLabel returns the localized caption describing where an image came from.
-func SourceLabel(kind corev1.SessionImageSourceKind, agentName string) *corev1.Text {
+func SourceLabel(kind SourceKind, agentName string) *corev1.Text {
 	switch kind {
-	case corev1.SessionImageSourceKind_SESSION_IMAGE_SOURCE_KIND_TOOL:
+	case SourceTool:
 		return text.Msg(text.KeyImageToolSource, text.Str("agent", agentName))
-	case corev1.SessionImageSourceKind_SESSION_IMAGE_SOURCE_KIND_GENERATED:
+	case SourceGenerated:
 		return text.Msg(text.KeyImageGeneratedBy, text.Str("agent", agentName))
 	default:
 		return text.Msg(text.KeyImageUserSource)
@@ -334,10 +343,9 @@ func CollectViewerImages(
 		seq uint64,
 		evIdx int32,
 		ts int64,
-		kind corev1.SessionImageSourceKind,
+		kind SourceKind,
 		ref *v1.ImageRef,
-		toolTitle, revisedPrompt string,
-		inCollapsed bool,
+		revisedPrompt string,
 	) {
 		if ref == nil {
 			return
@@ -371,36 +379,27 @@ func CollectViewerImages(
 			}
 		}
 		out = append(out, &corev1.SessionViewerImageView{
-			ViewerIndex:        viewerIdx,
-			Seq:                seq,
-			EventImageIndex:    evIdx,
-			TimestampMs:        ts,
-			Kind:               kind,
-			ToolTitle:          toolTitle,
-			RevisedPrompt:      revisedPrompt,
-			SourceLabel:        SourceLabel(kind, agentName),
-			SizeText:           sizeText,
-			AspectRatio:        AspectRatio(ref),
-			ClampedAspectRatio: ClampedAspectRatio(ref),
-			HasDisplayCopy:     hasDisplay,
-			DisplayName:        dispName,
-			DisplayPath:        dispPath,
-			FileExtension:      ext,
-			MimeType:           FormatMime(ref.Format),
-			InCollapsedGroup:   inCollapsed,
-			DownloadName:       DownloadName(dispName, ext, viewerIdx),
-			ImageId:            ref.ImageId,
-			SyncState:          syncState,
-			Width:              ref.Width,
-			Height:             ref.Height,
-			PreviewFormat:      ref.PreviewFormat,
-			MetaText:           text.JoinLiteral(" · ", metaParts...),
-			UnsyncedNote:       unsyncedNote,
+			ViewerIndex:     viewerIdx,
+			Seq:             seq,
+			EventImageIndex: evIdx,
+			RevisedPrompt:   revisedPrompt,
+			SourceLabel:     SourceLabel(kind, agentName),
+			HasDisplayCopy:  hasDisplay,
+			DisplayName:     dispName,
+			DisplayPath:     dispPath,
+			MimeType:        FormatMime(ref.Format),
+			DownloadName:    DownloadName(dispName, ext, viewerIdx),
+			ImageId:         ref.ImageId,
+			SyncState:       syncState,
+			PreviewFormat:   ref.PreviewFormat,
+			MetaText:        text.JoinLiteral(" · ", metaParts...),
+			UnsyncedNote:    unsyncedNote,
+			CanSaveOrShare:  hasDisplay || len(ref.Preview) > 0,
 		})
 	}
 
-	var visit func(list []*corev1.SessionTimelineItem, inCollapsed bool)
-	visit = func(list []*corev1.SessionTimelineItem, inCollapsed bool) {
+	var visit func(list []*corev1.SessionTimelineItem)
+	visit = func(list []*corev1.SessionTimelineItem) {
 		for _, item := range list {
 			if item == nil {
 				continue
@@ -411,16 +410,16 @@ func CollectViewerImages(
 					continue
 				}
 				for i, ref := range refsBySeq[item.Seq] {
-					src := corev1.SessionImageSourceKind_SESSION_IMAGE_SOURCE_KIND_USER
+					src := SourceUser
 					if ref != nil {
 						switch ref.Source {
 						case v1.ImageSource_IMAGE_SOURCE_TOOL:
-							src = corev1.SessionImageSourceKind_SESSION_IMAGE_SOURCE_KIND_TOOL
+							src = SourceTool
 						case v1.ImageSource_IMAGE_SOURCE_GENERATED:
-							src = corev1.SessionImageSourceKind_SESSION_IMAGE_SOURCE_KIND_GENERATED
+							src = SourceGenerated
 						}
 					}
-					appendRef(item.Seq, int32(i), item.TimestampMs, src, ref, "", "", inCollapsed)
+					appendRef(item.Seq, int32(i), item.TimestampMs, src, ref, "")
 				}
 			case *corev1.SessionTimelineItem_ToolCall:
 				if k.ToolCall == nil {
@@ -431,7 +430,7 @@ func CollectViewerImages(
 					seq = item.Seq
 				}
 				for i, ref := range refsBySeq[seq] {
-					appendRef(seq, int32(i), item.TimestampMs, corev1.SessionImageSourceKind_SESSION_IMAGE_SOURCE_KIND_TOOL, ref, k.ToolCall.Title, "", inCollapsed)
+					appendRef(seq, int32(i), item.TimestampMs, SourceTool, ref, "")
 				}
 			case *corev1.SessionTimelineItem_ToolGroup:
 				if k.ToolGroup == nil {
@@ -446,7 +445,7 @@ func CollectViewerImages(
 						seq = item.Seq
 					}
 					for i, ref := range refsBySeq[seq] {
-						appendRef(seq, int32(i), item.TimestampMs, corev1.SessionImageSourceKind_SESSION_IMAGE_SOURCE_KIND_TOOL, ref, call.Title, "", inCollapsed)
+						appendRef(seq, int32(i), item.TimestampMs, SourceTool, ref, "")
 					}
 				}
 			case *corev1.SessionTimelineItem_GeneratedImages:
@@ -454,17 +453,23 @@ func CollectViewerImages(
 					continue
 				}
 				for i, ref := range refsBySeq[item.Seq] {
-					appendRef(item.Seq, int32(i), item.TimestampMs, corev1.SessionImageSourceKind_SESSION_IMAGE_SOURCE_KIND_GENERATED, ref, "", k.GeneratedImages.RevisedPrompt, inCollapsed)
+					appendRef(item.Seq, int32(i), item.TimestampMs, SourceGenerated, ref, k.GeneratedImages.RevisedPrompt)
 				}
 			case *corev1.SessionTimelineItem_QuietScheduledGroup:
 				if k.QuietScheduledGroup == nil {
 					continue
 				}
-				visit(k.QuietScheduledGroup.Items, inCollapsed || !k.QuietScheduledGroup.Expanded)
+				visit(k.QuietScheduledGroup.Items)
 			}
 		}
 	}
-	visit(items, false)
+	visit(items)
+	if n := len(out); n > 0 {
+		totalStr := strconv.Itoa(n)
+		for i, img := range out {
+			img.PositionText = text.Plain(strconv.Itoa(i+1) + " / " + totalStr)
+		}
+	}
 	return out
 }
 

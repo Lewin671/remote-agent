@@ -89,7 +89,6 @@ export function SessionPage({
     return () => onRouteMeta(null);
   }, [onRouteMeta, sessionId, headerFound, headerScheduleRoute]);
   const machineId = header?.machineId ?? "";
-  const caps = header?.capabilities;
   const scope = useMemo(() => sessionDraftScope(sessionId), [sessionId]);
   const draftVm = useAttachmentDraftView(host, scope);
   const draft = vm.composer?.draft ?? draftVm.draft;
@@ -105,9 +104,7 @@ export function SessionPage({
   const [composerKey, setComposerKey] = useState(0);
   const composerRef = useRef<HTMLTextAreaElement>(null);
 
-  const imageBlocked = renderText(caps?.imageUploadBlockedReason);
-  const fileBlocked = renderText(caps?.fileUploadBlockedReason);
-  const attachWhy = imageBlocked && fileBlocked ? imageBlocked : "";
+  const attachWhy = renderText(draft?.attachBlockedReason);
   const onPickFiles = useCallback(
     (entries: DraftCandidateEntry[], forceFile: boolean) => {
       host.stageAndAddDraftItems(scope, entries, forceFile);
@@ -249,7 +246,7 @@ export function SessionPage({
           onCloseViewer={() => host.draftImageViewerClose(scope)}
         />
       }
-      attach={<AttachButton draft={draft} supportsFiles={!!caps?.supportsFiles} blocked={attachWhy} onPickFiles={onPickFiles} onBlocked={setToast} />}
+      attach={<AttachButton draft={draft} onPickFiles={onPickFiles} onBlocked={setToast} />}
       cardProps={wide ? drop.props : { onPaste: drop.props.onPaste }}
       dropping={drop.over}
       composerRef={composerRef}
@@ -261,6 +258,7 @@ export function SessionPage({
         remote.touch();
       }}
       toast={toast}
+      onToast={setToast}
       onClearToast={() => setToast("")}
       sentCount={sent}
       onSend={handleSend}

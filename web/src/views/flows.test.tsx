@@ -2173,7 +2173,7 @@ it("rejects restoring a failed file message before changing draft or dismissing 
   });
   const core = getCoreHost(r);
   const scope = sessionDraftScope(s.id);
-  await waitForDom(() => expect(core.viewAttachmentDraft(scope).draft?.ready).toBe(true));
+  await waitForDom(() => expect(core.viewAttachmentDraft(scope).draft?.canSend).toBe(true));
   await act(async () => {
     const input = host.querySelector<HTMLTextAreaElement>("textarea.draft")!;
     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(input, "keep this text");
@@ -2237,7 +2237,7 @@ it("keeps focus while clicking 做完再发, and supports promoting and re-uploa
     Object.defineProperty(picker, "files", { value: [f1], configurable: true });
     picker.dispatchEvent(new Event("change", { bubbles: true }));
   });
-  await waitForDom(() => expect(getCoreHost(r).viewAttachmentDraft(sessionDraftScope("s-run")).draft?.ready).toBe(true));
+  await waitForDom(() => expect(getCoreHost(r).viewAttachmentDraft(sessionDraftScope("s-run")).draft?.canSend).toBe(true));
   const input = host.querySelector<HTMLTextAreaElement>(".draft")!;
   await act(async () => {
     input.focus();
@@ -2329,15 +2329,7 @@ it("blocks opening pickers at the image and file limits", async () => {
   await mountAsync(<SessionPage remote={r} sessionId={s.id} onBack={() => undefined} wide={false} />);
   await act(async () => { await getCoreHost(r).attachments.whenIdle(); });
 
-  // Fill both image (2/2) and file (1/1) trays.
-  await act(async () => {
-    const gallery = host.querySelector<HTMLInputElement>("input[type=file][accept]")!;
-    Object.defineProperty(gallery, "files", {
-      value: [new File(["a"], "a.png", { type: "image/png" }), new File(["b"], "b.png", { type: "image/png" })],
-      configurable: true,
-    });
-    gallery.dispatchEvent(new Event("change", { bubbles: true }));
-  });
+  // Fill file (1/1) first: menu still opens because images (0/2) have room, and 文件 shows Core's limit reason.
   await act(async () => {
     const filesInput = host.querySelector<HTMLInputElement>("input[type=file]:not([accept])")!;
     Object.defineProperty(filesInput, "files", {
@@ -2350,20 +2342,35 @@ it("blocks opening pickers at the image and file limits", async () => {
   const scope = sessionDraftScope(s.id);
   await waitForDom(() => {
     const d = core.viewAttachmentDraft(scope).draft;
-    expect(d?.ready).toBe(true);
-    expect(d?.items).toHaveLength(3);
+    expect(d?.canSend).toBe(true);
+    expect(d?.items).toHaveLength(1);
   });
-
-  // Clicking 文件 and 照片和视频 at their limits shows Core's blocked reasons without opening pickers.
   const plus = () => host.querySelector<HTMLButtonElement>(`button[aria-label="${message("new_session.ios_attach")}"]`)!;
   const clicks = [...host.querySelectorAll<HTMLInputElement>("input[type=file]")].map((el) =>
     vi.spyOn(el, "click").mockImplementation(() => undefined),
   );
+  expect(plus().classList.contains("off")).toBe(false);
   await click(plus());
   await click([...host.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((b) => b.textContent === message("attachment.file"))!);
   expect(host.querySelector(".toast")?.textContent).toBe(message("attachment.max_files", { count: 1 }));
+
+  // Now also fill image (2/2): both buckets are full -> + dims and clicking + reports Core's blocked reason directly without opening pickers.
+  await act(async () => {
+    const gallery = host.querySelector<HTMLInputElement>("input[type=file][accept]")!;
+    Object.defineProperty(gallery, "files", {
+      value: [new File(["a"], "a.png", { type: "image/png" }), new File(["b"], "b.png", { type: "image/png" })],
+      configurable: true,
+    });
+    gallery.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await waitForDom(() => {
+    const d = core.viewAttachmentDraft(scope).draft;
+    expect(d?.canSend).toBe(true);
+    expect(d?.items).toHaveLength(3);
+  });
+  expect(plus().classList.contains("off")).toBe(true);
   await click(plus());
-  await click([...host.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((b) => b.textContent === message("attachment.photos_videos"))!);
+  expect(host.querySelector('[role="menu"]')).toBeNull();
   expect(host.querySelector(".toast")?.textContent).toBe(message("attachment.max_images", { count: 2 }));
   expect(clicks.every((c) => c.mock.calls.length === 0)).toBe(true);
 });

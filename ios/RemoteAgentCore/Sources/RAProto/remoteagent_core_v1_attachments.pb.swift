@@ -569,11 +569,6 @@ public struct PBAttachmentDraftItemView: @unchecked Sendable {
     set {_uniqueStorage()._progress = newValue}
   }
 
-  public var progressPercent: Int32 {
-    get {return _storage._progressPercent}
-    set {_uniqueStorage()._progressPercent = newValue}
-  }
-
   public var displayName: String {
     get {return _storage._displayName}
     set {_uniqueStorage()._displayName = newValue}
@@ -589,33 +584,9 @@ public struct PBAttachmentDraftItemView: @unchecked Sendable {
     set {_uniqueStorage()._nameTail = newValue}
   }
 
-  public var sizeBytes: Int64 {
-    get {return _storage._sizeBytes}
-    set {_uniqueStorage()._sizeBytes = newValue}
-  }
-
-  public var sizeText: PBCoreText {
-    get {return _storage._sizeText ?? PBCoreText()}
-    set {_uniqueStorage()._sizeText = newValue}
-  }
-  /// Returns true if `sizeText` has been explicitly set.
-  public var hasSizeText: Bool {return _storage._sizeText != nil}
-  /// Clears the value of `sizeText`. Subsequent reads from it will return its default value.
-  public mutating func clearSizeText() {_uniqueStorage()._sizeText = nil}
-
   public var durationText: String {
     get {return _storage._durationText}
     set {_uniqueStorage()._durationText = newValue}
-  }
-
-  public var width: Int32 {
-    get {return _storage._width}
-    set {_uniqueStorage()._width = newValue}
-  }
-
-  public var height: Int32 {
-    get {return _storage._height}
-    set {_uniqueStorage()._height = newValue}
   }
 
   public var sourceRef: String {
@@ -650,15 +621,6 @@ public struct PBAttachmentDraftItemView: @unchecked Sendable {
   public var hasProblem: Bool {return _storage._problem != nil}
   /// Clears the value of `problem`. Subsequent reads from it will return its default value.
   public mutating func clearProblem() {_uniqueStorage()._problem = nil}
-
-  public var fileErrorText: PBCoreText {
-    get {return _storage._fileErrorText ?? PBCoreText()}
-    set {_uniqueStorage()._fileErrorText = newValue}
-  }
-  /// Returns true if `fileErrorText` has been explicitly set.
-  public var hasFileErrorText: Bool {return _storage._fileErrorText != nil}
-  /// Clears the value of `fileErrorText`. Subsequent reads from it will return its default value.
-  public mutating func clearFileErrorText() {_uniqueStorage()._fileErrorText = nil}
 
   public var canRetry: Bool {
     get {return _storage._canRetry}
@@ -712,11 +674,6 @@ public struct PBAttachmentDraftItemView: @unchecked Sendable {
   /// Clears the value of `removeA11Y`. Subsequent reads from it will return its default value.
   public mutating func clearRemoveA11Y() {_uniqueStorage()._removeA11Y = nil}
 
-  public var remoteOnly: Bool {
-    get {return _storage._remoteOnly}
-    set {_uniqueStorage()._remoteOnly = newValue}
-  }
-
   public var badgeText: PBCoreText {
     get {return _storage._badgeText ?? PBCoreText()}
     set {_uniqueStorage()._badgeText = newValue}
@@ -725,6 +682,29 @@ public struct PBAttachmentDraftItemView: @unchecked Sendable {
   public var hasBadgeText: Bool {return _storage._badgeText != nil}
   /// Clears the value of `badgeText`. Subsequent reads from it will return its default value.
   public mutating func clearBadgeText() {_uniqueStorage()._badgeText = nil}
+
+  public var showProgress: Bool {
+    get {return _storage._showProgress}
+    set {_uniqueStorage()._showProgress = newValue}
+  }
+
+  public var metaText: PBCoreText {
+    get {return _storage._metaText ?? PBCoreText()}
+    set {_uniqueStorage()._metaText = newValue}
+  }
+  /// Returns true if `metaText` has been explicitly set.
+  public var hasMetaText: Bool {return _storage._metaText != nil}
+  /// Clears the value of `metaText`. Subsequent reads from it will return its default value.
+  public mutating func clearMetaText() {_uniqueStorage()._metaText = nil}
+
+  public var errorCaption: PBCoreText {
+    get {return _storage._errorCaption ?? PBCoreText()}
+    set {_uniqueStorage()._errorCaption = newValue}
+  }
+  /// Returns true if `errorCaption` has been explicitly set.
+  public var hasErrorCaption: Bool {return _storage._errorCaption != nil}
+  /// Clears the value of `errorCaption`. Subsequent reads from it will return its default value.
+  public mutating func clearErrorCaption() {_uniqueStorage()._errorCaption = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -845,16 +825,6 @@ public struct PBAttachmentDraftView: @unchecked Sendable {
     set {_uniqueStorage()._hasPendingPicks_p = newValue}
   }
 
-  public var reservedImages: Int32 {
-    get {return _storage._reservedImages}
-    set {_uniqueStorage()._reservedImages = newValue}
-  }
-
-  public var reservedFiles: Int32 {
-    get {return _storage._reservedFiles}
-    set {_uniqueStorage()._reservedFiles = newValue}
-  }
-
   public var original: Bool {
     get {return _storage._original}
     set {_uniqueStorage()._original = newValue}
@@ -873,11 +843,6 @@ public struct PBAttachmentDraftView: @unchecked Sendable {
   public var hasOriginalToggleDisabledReason: Bool {return _storage._originalToggleDisabledReason != nil}
   /// Clears the value of `originalToggleDisabledReason`. Subsequent reads from it will return its default value.
   public mutating func clearOriginalToggleDisabledReason() {_uniqueStorage()._originalToggleDisabledReason = nil}
-
-  public var totalImageBytes: Int64 {
-    get {return _storage._totalImageBytes}
-    set {_uniqueStorage()._totalImageBytes = newValue}
-  }
 
   public var originalTotalSizeText: PBCoreText {
     get {return _storage._originalTotalSizeText ?? PBCoreText()}
@@ -921,11 +886,6 @@ public struct PBAttachmentDraftView: @unchecked Sendable {
     set {_uniqueStorage()._maxImages = newValue}
   }
 
-  public var maxFiles: Int32 {
-    get {return _storage._maxFiles}
-    set {_uniqueStorage()._maxFiles = newValue}
-  }
-
   public var imageCountText: PBCoreText {
     get {return _storage._imageCountText ?? PBCoreText()}
     set {_uniqueStorage()._imageCountText = newValue}
@@ -954,19 +914,9 @@ public struct PBAttachmentDraftView: @unchecked Sendable {
     set {_uniqueStorage()._images = newValue}
   }
 
-  public var files: [PBAttachmentDraftItemView] {
-    get {return _storage._files}
-    set {_uniqueStorage()._files = newValue}
-  }
-
   public var busy: Bool {
     get {return _storage._busy}
     set {_uniqueStorage()._busy = newValue}
-  }
-
-  public var ready: Bool {
-    get {return _storage._ready}
-    set {_uniqueStorage()._ready = newValue}
   }
 
   public var canSend: Bool {
@@ -987,33 +937,6 @@ public struct PBAttachmentDraftView: @unchecked Sendable {
     get {return _storage._hasUnsavedContent_p}
     set {_uniqueStorage()._hasUnsavedContent_p = newValue}
   }
-
-  public var notice: PBCoreText {
-    get {return _storage._notice ?? PBCoreText()}
-    set {_uniqueStorage()._notice = newValue}
-  }
-  /// Returns true if `notice` has been explicitly set.
-  public var hasNotice: Bool {return _storage._notice != nil}
-  /// Clears the value of `notice`. Subsequent reads from it will return its default value.
-  public mutating func clearNotice() {_uniqueStorage()._notice = nil}
-
-  public var failureSummary: PBCoreText {
-    get {return _storage._failureSummary ?? PBCoreText()}
-    set {_uniqueStorage()._failureSummary = newValue}
-  }
-  /// Returns true if `failureSummary` has been explicitly set.
-  public var hasFailureSummary: Bool {return _storage._failureSummary != nil}
-  /// Clears the value of `failureSummary`. Subsequent reads from it will return its default value.
-  public mutating func clearFailureSummary() {_uniqueStorage()._failureSummary = nil}
-
-  public var storageError: PBCoreText {
-    get {return _storage._storageError ?? PBCoreText()}
-    set {_uniqueStorage()._storageError = newValue}
-  }
-  /// Returns true if `storageError` has been explicitly set.
-  public var hasStorageError: Bool {return _storage._storageError != nil}
-  /// Clears the value of `storageError`. Subsequent reads from it will return its default value.
-  public mutating func clearStorageError() {_uniqueStorage()._storageError = nil}
 
   public var canPickImages: Bool {
     get {return _storage._canPickImages}
@@ -1080,6 +1003,49 @@ public struct PBAttachmentDraftView: @unchecked Sendable {
   public var hasImageViewer: Bool {return _storage._imageViewer != nil}
   /// Clears the value of `imageViewer`. Subsequent reads from it will return its default value.
   public mutating func clearImageViewer() {_uniqueStorage()._imageViewer = nil}
+
+  public var thumbs: [PBAttachmentDraftItemView] {
+    get {return _storage._thumbs}
+    set {_uniqueStorage()._thumbs = newValue}
+  }
+
+  public var fileChips: [PBAttachmentDraftItemView] {
+    get {return _storage._fileChips}
+    set {_uniqueStorage()._fileChips = newValue}
+  }
+
+  public var bannerText: PBCoreText {
+    get {return _storage._bannerText ?? PBCoreText()}
+    set {_uniqueStorage()._bannerText = newValue}
+  }
+  /// Returns true if `bannerText` has been explicitly set.
+  public var hasBannerText: Bool {return _storage._bannerText != nil}
+  /// Clears the value of `bannerText`. Subsequent reads from it will return its default value.
+  public mutating func clearBannerText() {_uniqueStorage()._bannerText = nil}
+
+  public var bannerIsError: Bool {
+    get {return _storage._bannerIsError}
+    set {_uniqueStorage()._bannerIsError = newValue}
+  }
+
+  public var bannerCanRetry: Bool {
+    get {return _storage._bannerCanRetry}
+    set {_uniqueStorage()._bannerCanRetry = newValue}
+  }
+
+  public var canAttach: Bool {
+    get {return _storage._canAttach}
+    set {_uniqueStorage()._canAttach = newValue}
+  }
+
+  public var attachBlockedReason: PBCoreText {
+    get {return _storage._attachBlockedReason ?? PBCoreText()}
+    set {_uniqueStorage()._attachBlockedReason = newValue}
+  }
+  /// Returns true if `attachBlockedReason` has been explicitly set.
+  public var hasAttachBlockedReason: Bool {return _storage._attachBlockedReason != nil}
+  /// Clears the value of `attachBlockedReason`. Subsequent reads from it will return its default value.
+  public mutating func clearAttachBlockedReason() {_uniqueStorage()._attachBlockedReason = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -2696,7 +2662,7 @@ extension PBOutboxAttachmentSummary: SwiftProtobuf.Message, SwiftProtobuf._Messa
 
 extension PBAttachmentDraftItemView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".AttachmentDraftItemView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}item_id\0\u{1}kind\0\u{3}is_video\0\u{1}state\0\u{1}progress\0\u{3}progress_percent\0\u{3}display_name\0\u{3}name_head\0\u{3}name_tail\0\u{3}size_bytes\0\u{3}size_text\0\u{3}duration_text\0\u{1}width\0\u{1}height\0\u{3}source_ref\0\u{3}prepared_ref\0\u{3}thumb_ref\0\u{3}status_text\0\u{1}problem\0\u{3}file_error_text\0\u{3}can_retry\0\u{3}can_pause\0\u{3}can_resume\0\u{3}can_remove\0\u{3}image_index\0\u{3}position_text\0\u{3}position_a11y\0\u{3}remove_a11y\0\u{3}remote_only\0\u{3}badge_text\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}item_id\0\u{1}kind\0\u{3}is_video\0\u{1}state\0\u{1}progress\0\u{4}\u{2}display_name\0\u{3}name_head\0\u{3}name_tail\0\u{4}\u{3}duration_text\0\u{4}\u{3}source_ref\0\u{3}prepared_ref\0\u{3}thumb_ref\0\u{3}status_text\0\u{1}problem\0\u{4}\u{2}can_retry\0\u{3}can_pause\0\u{3}can_resume\0\u{3}can_remove\0\u{3}image_index\0\u{3}position_text\0\u{3}position_a11y\0\u{3}remove_a11y\0\u{4}\u{2}badge_text\0\u{3}show_progress\0\u{3}meta_text\0\u{3}error_caption\0\u{b}progress_percent\0\u{b}size_bytes\0\u{b}size_text\0\u{b}width\0\u{b}height\0\u{b}file_error_text\0\u{b}remote_only\0\u{c}\u{6}\u{1}\u{c}\u{a}\u{1}\u{c}\u{b}\u{1}\u{c}\u{d}\u{1}\u{c}\u{e}\u{1}\u{c}\u{14}\u{1}\u{c}\u{1d}\u{1}")
 
   fileprivate class _StorageClass {
     var _itemID: String = String()
@@ -2704,21 +2670,15 @@ extension PBAttachmentDraftItemView: SwiftProtobuf.Message, SwiftProtobuf._Messa
     var _isVideo: Bool = false
     var _state: PBAttachmentItemState = .unspecified
     var _progress: Double = 0
-    var _progressPercent: Int32 = 0
     var _displayName: String = String()
     var _nameHead: String = String()
     var _nameTail: String = String()
-    var _sizeBytes: Int64 = 0
-    var _sizeText: PBCoreText? = nil
     var _durationText: String = String()
-    var _width: Int32 = 0
-    var _height: Int32 = 0
     var _sourceRef: String = String()
     var _preparedRef: String = String()
     var _thumbRef: String = String()
     var _statusText: PBCoreText? = nil
     var _problem: PBImageProblemView? = nil
-    var _fileErrorText: PBCoreText? = nil
     var _canRetry: Bool = false
     var _canPause: Bool = false
     var _canResume: Bool = false
@@ -2727,8 +2687,10 @@ extension PBAttachmentDraftItemView: SwiftProtobuf.Message, SwiftProtobuf._Messa
     var _positionText: PBCoreText? = nil
     var _positionA11Y: PBCoreText? = nil
     var _removeA11Y: PBCoreText? = nil
-    var _remoteOnly: Bool = false
     var _badgeText: PBCoreText? = nil
+    var _showProgress: Bool = false
+    var _metaText: PBCoreText? = nil
+    var _errorCaption: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -2744,21 +2706,15 @@ extension PBAttachmentDraftItemView: SwiftProtobuf.Message, SwiftProtobuf._Messa
       _isVideo = source._isVideo
       _state = source._state
       _progress = source._progress
-      _progressPercent = source._progressPercent
       _displayName = source._displayName
       _nameHead = source._nameHead
       _nameTail = source._nameTail
-      _sizeBytes = source._sizeBytes
-      _sizeText = source._sizeText
       _durationText = source._durationText
-      _width = source._width
-      _height = source._height
       _sourceRef = source._sourceRef
       _preparedRef = source._preparedRef
       _thumbRef = source._thumbRef
       _statusText = source._statusText
       _problem = source._problem
-      _fileErrorText = source._fileErrorText
       _canRetry = source._canRetry
       _canPause = source._canPause
       _canResume = source._canResume
@@ -2767,8 +2723,10 @@ extension PBAttachmentDraftItemView: SwiftProtobuf.Message, SwiftProtobuf._Messa
       _positionText = source._positionText
       _positionA11Y = source._positionA11Y
       _removeA11Y = source._removeA11Y
-      _remoteOnly = source._remoteOnly
       _badgeText = source._badgeText
+      _showProgress = source._showProgress
+      _metaText = source._metaText
+      _errorCaption = source._errorCaption
     }
   }
 
@@ -2792,21 +2750,15 @@ extension PBAttachmentDraftItemView: SwiftProtobuf.Message, SwiftProtobuf._Messa
         case 3: try { try decoder.decodeSingularBoolField(value: &_storage._isVideo) }()
         case 4: try { try decoder.decodeSingularEnumField(value: &_storage._state) }()
         case 5: try { try decoder.decodeSingularDoubleField(value: &_storage._progress) }()
-        case 6: try { try decoder.decodeSingularInt32Field(value: &_storage._progressPercent) }()
         case 7: try { try decoder.decodeSingularStringField(value: &_storage._displayName) }()
         case 8: try { try decoder.decodeSingularStringField(value: &_storage._nameHead) }()
         case 9: try { try decoder.decodeSingularStringField(value: &_storage._nameTail) }()
-        case 10: try { try decoder.decodeSingularInt64Field(value: &_storage._sizeBytes) }()
-        case 11: try { try decoder.decodeSingularMessageField(value: &_storage._sizeText) }()
         case 12: try { try decoder.decodeSingularStringField(value: &_storage._durationText) }()
-        case 13: try { try decoder.decodeSingularInt32Field(value: &_storage._width) }()
-        case 14: try { try decoder.decodeSingularInt32Field(value: &_storage._height) }()
         case 15: try { try decoder.decodeSingularStringField(value: &_storage._sourceRef) }()
         case 16: try { try decoder.decodeSingularStringField(value: &_storage._preparedRef) }()
         case 17: try { try decoder.decodeSingularStringField(value: &_storage._thumbRef) }()
         case 18: try { try decoder.decodeSingularMessageField(value: &_storage._statusText) }()
         case 19: try { try decoder.decodeSingularMessageField(value: &_storage._problem) }()
-        case 20: try { try decoder.decodeSingularMessageField(value: &_storage._fileErrorText) }()
         case 21: try { try decoder.decodeSingularBoolField(value: &_storage._canRetry) }()
         case 22: try { try decoder.decodeSingularBoolField(value: &_storage._canPause) }()
         case 23: try { try decoder.decodeSingularBoolField(value: &_storage._canResume) }()
@@ -2815,8 +2767,10 @@ extension PBAttachmentDraftItemView: SwiftProtobuf.Message, SwiftProtobuf._Messa
         case 26: try { try decoder.decodeSingularMessageField(value: &_storage._positionText) }()
         case 27: try { try decoder.decodeSingularMessageField(value: &_storage._positionA11Y) }()
         case 28: try { try decoder.decodeSingularMessageField(value: &_storage._removeA11Y) }()
-        case 29: try { try decoder.decodeSingularBoolField(value: &_storage._remoteOnly) }()
         case 30: try { try decoder.decodeSingularMessageField(value: &_storage._badgeText) }()
+        case 31: try { try decoder.decodeSingularBoolField(value: &_storage._showProgress) }()
+        case 32: try { try decoder.decodeSingularMessageField(value: &_storage._metaText) }()
+        case 33: try { try decoder.decodeSingularMessageField(value: &_storage._errorCaption) }()
         default: break
         }
       }
@@ -2844,9 +2798,6 @@ extension PBAttachmentDraftItemView: SwiftProtobuf.Message, SwiftProtobuf._Messa
       if _storage._progress.bitPattern != 0 {
         try visitor.visitSingularDoubleField(value: _storage._progress, fieldNumber: 5)
       }
-      if _storage._progressPercent != 0 {
-        try visitor.visitSingularInt32Field(value: _storage._progressPercent, fieldNumber: 6)
-      }
       if !_storage._displayName.isEmpty {
         try visitor.visitSingularStringField(value: _storage._displayName, fieldNumber: 7)
       }
@@ -2856,20 +2807,8 @@ extension PBAttachmentDraftItemView: SwiftProtobuf.Message, SwiftProtobuf._Messa
       if !_storage._nameTail.isEmpty {
         try visitor.visitSingularStringField(value: _storage._nameTail, fieldNumber: 9)
       }
-      if _storage._sizeBytes != 0 {
-        try visitor.visitSingularInt64Field(value: _storage._sizeBytes, fieldNumber: 10)
-      }
-      try { if let v = _storage._sizeText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
-      } }()
       if !_storage._durationText.isEmpty {
         try visitor.visitSingularStringField(value: _storage._durationText, fieldNumber: 12)
-      }
-      if _storage._width != 0 {
-        try visitor.visitSingularInt32Field(value: _storage._width, fieldNumber: 13)
-      }
-      if _storage._height != 0 {
-        try visitor.visitSingularInt32Field(value: _storage._height, fieldNumber: 14)
       }
       if !_storage._sourceRef.isEmpty {
         try visitor.visitSingularStringField(value: _storage._sourceRef, fieldNumber: 15)
@@ -2885,9 +2824,6 @@ extension PBAttachmentDraftItemView: SwiftProtobuf.Message, SwiftProtobuf._Messa
       } }()
       try { if let v = _storage._problem {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 19)
-      } }()
-      try { if let v = _storage._fileErrorText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 20)
       } }()
       if _storage._canRetry != false {
         try visitor.visitSingularBoolField(value: _storage._canRetry, fieldNumber: 21)
@@ -2913,11 +2849,17 @@ extension PBAttachmentDraftItemView: SwiftProtobuf.Message, SwiftProtobuf._Messa
       try { if let v = _storage._removeA11Y {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 28)
       } }()
-      if _storage._remoteOnly != false {
-        try visitor.visitSingularBoolField(value: _storage._remoteOnly, fieldNumber: 29)
-      }
       try { if let v = _storage._badgeText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 30)
+      } }()
+      if _storage._showProgress != false {
+        try visitor.visitSingularBoolField(value: _storage._showProgress, fieldNumber: 31)
+      }
+      try { if let v = _storage._metaText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 32)
+      } }()
+      try { if let v = _storage._errorCaption {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 33)
       } }()
     }
     try unknownFields.traverse(visitor: &visitor)
@@ -2933,21 +2875,15 @@ extension PBAttachmentDraftItemView: SwiftProtobuf.Message, SwiftProtobuf._Messa
         if _storage._isVideo != rhs_storage._isVideo {return false}
         if _storage._state != rhs_storage._state {return false}
         if _storage._progress != rhs_storage._progress {return false}
-        if _storage._progressPercent != rhs_storage._progressPercent {return false}
         if _storage._displayName != rhs_storage._displayName {return false}
         if _storage._nameHead != rhs_storage._nameHead {return false}
         if _storage._nameTail != rhs_storage._nameTail {return false}
-        if _storage._sizeBytes != rhs_storage._sizeBytes {return false}
-        if _storage._sizeText != rhs_storage._sizeText {return false}
         if _storage._durationText != rhs_storage._durationText {return false}
-        if _storage._width != rhs_storage._width {return false}
-        if _storage._height != rhs_storage._height {return false}
         if _storage._sourceRef != rhs_storage._sourceRef {return false}
         if _storage._preparedRef != rhs_storage._preparedRef {return false}
         if _storage._thumbRef != rhs_storage._thumbRef {return false}
         if _storage._statusText != rhs_storage._statusText {return false}
         if _storage._problem != rhs_storage._problem {return false}
-        if _storage._fileErrorText != rhs_storage._fileErrorText {return false}
         if _storage._canRetry != rhs_storage._canRetry {return false}
         if _storage._canPause != rhs_storage._canPause {return false}
         if _storage._canResume != rhs_storage._canResume {return false}
@@ -2956,8 +2892,10 @@ extension PBAttachmentDraftItemView: SwiftProtobuf.Message, SwiftProtobuf._Messa
         if _storage._positionText != rhs_storage._positionText {return false}
         if _storage._positionA11Y != rhs_storage._positionA11Y {return false}
         if _storage._removeA11Y != rhs_storage._removeA11Y {return false}
-        if _storage._remoteOnly != rhs_storage._remoteOnly {return false}
         if _storage._badgeText != rhs_storage._badgeText {return false}
+        if _storage._showProgress != rhs_storage._showProgress {return false}
+        if _storage._metaText != rhs_storage._metaText {return false}
+        if _storage._errorCaption != rhs_storage._errorCaption {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -3095,7 +3033,7 @@ extension PBDraftImageViewerView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
 extension PBAttachmentDraftView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".AttachmentDraftView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}scope\0\u{1}text\0\u{3}text_revision\0\u{1}restoring\0\u{1}sending\0\u{3}has_pending_picks\0\u{3}reserved_images\0\u{3}reserved_files\0\u{1}original\0\u{3}can_toggle_original\0\u{3}original_toggle_disabled_reason\0\u{3}total_image_bytes\0\u{3}original_total_size_text\0\u{3}original_hint\0\u{3}file_metadata_notice\0\u{3}image_count\0\u{3}file_count\0\u{3}max_images\0\u{3}max_files\0\u{3}image_count_text\0\u{3}file_count_text\0\u{1}items\0\u{1}images\0\u{1}files\0\u{1}busy\0\u{1}ready\0\u{3}can_send\0\u{3}send_blocked_reason\0\u{3}has_unsaved_content\0\u{1}notice\0\u{3}failure_summary\0\u{3}storage_error\0\u{3}can_pick_images\0\u{3}can_pick_files\0\u{3}can_pick_gallery\0\u{3}library_room\0\u{3}gallery_allows_video\0\u{3}gallery_accept_mime\0\u{3}images_pick_blocked_reason\0\u{3}files_pick_blocked_reason\0\u{3}gallery_blocked_reason\0\u{3}image_viewer\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}scope\0\u{1}text\0\u{3}text_revision\0\u{1}restoring\0\u{1}sending\0\u{3}has_pending_picks\0\u{2}\u{3}original\0\u{3}can_toggle_original\0\u{3}original_toggle_disabled_reason\0\u{4}\u{2}original_total_size_text\0\u{3}original_hint\0\u{3}file_metadata_notice\0\u{3}image_count\0\u{3}file_count\0\u{3}max_images\0\u{4}\u{2}image_count_text\0\u{3}file_count_text\0\u{1}items\0\u{1}images\0\u{2}\u{2}busy\0\u{4}\u{2}can_send\0\u{3}send_blocked_reason\0\u{3}has_unsaved_content\0\u{4}\u{4}can_pick_images\0\u{3}can_pick_files\0\u{3}can_pick_gallery\0\u{3}library_room\0\u{3}gallery_allows_video\0\u{3}gallery_accept_mime\0\u{3}images_pick_blocked_reason\0\u{3}files_pick_blocked_reason\0\u{3}gallery_blocked_reason\0\u{3}image_viewer\0\u{1}thumbs\0\u{3}file_chips\0\u{3}banner_text\0\u{3}banner_is_error\0\u{3}banner_can_retry\0\u{3}can_attach\0\u{3}attach_blocked_reason\0\u{b}reserved_images\0\u{b}reserved_files\0\u{b}total_image_bytes\0\u{b}max_files\0\u{b}files\0\u{b}ready\0\u{b}notice\0\u{b}failure_summary\0\u{b}storage_error\0\u{c}\u{7}\u{1}\u{c}\u{8}\u{1}\u{c}\u{c}\u{1}\u{c}\u{13}\u{1}\u{c}\u{18}\u{1}\u{c}\u{1a}\u{1}\u{c}\u{1e}\u{1}\u{c}\u{1f}\u{1}\u{c} \u{1}")
 
   fileprivate class _StorageClass {
     var _scope: PBDraftScope? = nil
@@ -3104,32 +3042,23 @@ extension PBAttachmentDraftView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     var _restoring: Bool = false
     var _sending: Bool = false
     var _hasPendingPicks_p: Bool = false
-    var _reservedImages: Int32 = 0
-    var _reservedFiles: Int32 = 0
     var _original: Bool = false
     var _canToggleOriginal: Bool = false
     var _originalToggleDisabledReason: PBCoreText? = nil
-    var _totalImageBytes: Int64 = 0
     var _originalTotalSizeText: PBCoreText? = nil
     var _originalHint: PBCoreText? = nil
     var _fileMetadataNotice: PBCoreText? = nil
     var _imageCount: Int32 = 0
     var _fileCount: Int32 = 0
     var _maxImages: Int32 = 0
-    var _maxFiles: Int32 = 0
     var _imageCountText: PBCoreText? = nil
     var _fileCountText: PBCoreText? = nil
     var _items: [PBAttachmentDraftItemView] = []
     var _images: [PBAttachmentDraftItemView] = []
-    var _files: [PBAttachmentDraftItemView] = []
     var _busy: Bool = false
-    var _ready: Bool = false
     var _canSend: Bool = false
     var _sendBlockedReason: PBCoreText? = nil
     var _hasUnsavedContent_p: Bool = false
-    var _notice: PBCoreText? = nil
-    var _failureSummary: PBCoreText? = nil
-    var _storageError: PBCoreText? = nil
     var _canPickImages: Bool = false
     var _canPickFiles: Bool = false
     var _canPickGallery: Bool = false
@@ -3140,6 +3069,13 @@ extension PBAttachmentDraftView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     var _filesPickBlockedReason: PBCoreText? = nil
     var _galleryBlockedReason: PBCoreText? = nil
     var _imageViewer: PBDraftImageViewerView? = nil
+    var _thumbs: [PBAttachmentDraftItemView] = []
+    var _fileChips: [PBAttachmentDraftItemView] = []
+    var _bannerText: PBCoreText? = nil
+    var _bannerIsError: Bool = false
+    var _bannerCanRetry: Bool = false
+    var _canAttach: Bool = false
+    var _attachBlockedReason: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -3156,32 +3092,23 @@ extension PBAttachmentDraftView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       _restoring = source._restoring
       _sending = source._sending
       _hasPendingPicks_p = source._hasPendingPicks_p
-      _reservedImages = source._reservedImages
-      _reservedFiles = source._reservedFiles
       _original = source._original
       _canToggleOriginal = source._canToggleOriginal
       _originalToggleDisabledReason = source._originalToggleDisabledReason
-      _totalImageBytes = source._totalImageBytes
       _originalTotalSizeText = source._originalTotalSizeText
       _originalHint = source._originalHint
       _fileMetadataNotice = source._fileMetadataNotice
       _imageCount = source._imageCount
       _fileCount = source._fileCount
       _maxImages = source._maxImages
-      _maxFiles = source._maxFiles
       _imageCountText = source._imageCountText
       _fileCountText = source._fileCountText
       _items = source._items
       _images = source._images
-      _files = source._files
       _busy = source._busy
-      _ready = source._ready
       _canSend = source._canSend
       _sendBlockedReason = source._sendBlockedReason
       _hasUnsavedContent_p = source._hasUnsavedContent_p
-      _notice = source._notice
-      _failureSummary = source._failureSummary
-      _storageError = source._storageError
       _canPickImages = source._canPickImages
       _canPickFiles = source._canPickFiles
       _canPickGallery = source._canPickGallery
@@ -3192,6 +3119,13 @@ extension PBAttachmentDraftView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       _filesPickBlockedReason = source._filesPickBlockedReason
       _galleryBlockedReason = source._galleryBlockedReason
       _imageViewer = source._imageViewer
+      _thumbs = source._thumbs
+      _fileChips = source._fileChips
+      _bannerText = source._bannerText
+      _bannerIsError = source._bannerIsError
+      _bannerCanRetry = source._bannerCanRetry
+      _canAttach = source._canAttach
+      _attachBlockedReason = source._attachBlockedReason
     }
   }
 
@@ -3216,32 +3150,23 @@ extension PBAttachmentDraftView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         case 4: try { try decoder.decodeSingularBoolField(value: &_storage._restoring) }()
         case 5: try { try decoder.decodeSingularBoolField(value: &_storage._sending) }()
         case 6: try { try decoder.decodeSingularBoolField(value: &_storage._hasPendingPicks_p) }()
-        case 7: try { try decoder.decodeSingularInt32Field(value: &_storage._reservedImages) }()
-        case 8: try { try decoder.decodeSingularInt32Field(value: &_storage._reservedFiles) }()
         case 9: try { try decoder.decodeSingularBoolField(value: &_storage._original) }()
         case 10: try { try decoder.decodeSingularBoolField(value: &_storage._canToggleOriginal) }()
         case 11: try { try decoder.decodeSingularMessageField(value: &_storage._originalToggleDisabledReason) }()
-        case 12: try { try decoder.decodeSingularInt64Field(value: &_storage._totalImageBytes) }()
         case 13: try { try decoder.decodeSingularMessageField(value: &_storage._originalTotalSizeText) }()
         case 14: try { try decoder.decodeSingularMessageField(value: &_storage._originalHint) }()
         case 15: try { try decoder.decodeSingularMessageField(value: &_storage._fileMetadataNotice) }()
         case 16: try { try decoder.decodeSingularInt32Field(value: &_storage._imageCount) }()
         case 17: try { try decoder.decodeSingularInt32Field(value: &_storage._fileCount) }()
         case 18: try { try decoder.decodeSingularInt32Field(value: &_storage._maxImages) }()
-        case 19: try { try decoder.decodeSingularInt32Field(value: &_storage._maxFiles) }()
         case 20: try { try decoder.decodeSingularMessageField(value: &_storage._imageCountText) }()
         case 21: try { try decoder.decodeSingularMessageField(value: &_storage._fileCountText) }()
         case 22: try { try decoder.decodeRepeatedMessageField(value: &_storage._items) }()
         case 23: try { try decoder.decodeRepeatedMessageField(value: &_storage._images) }()
-        case 24: try { try decoder.decodeRepeatedMessageField(value: &_storage._files) }()
         case 25: try { try decoder.decodeSingularBoolField(value: &_storage._busy) }()
-        case 26: try { try decoder.decodeSingularBoolField(value: &_storage._ready) }()
         case 27: try { try decoder.decodeSingularBoolField(value: &_storage._canSend) }()
         case 28: try { try decoder.decodeSingularMessageField(value: &_storage._sendBlockedReason) }()
         case 29: try { try decoder.decodeSingularBoolField(value: &_storage._hasUnsavedContent_p) }()
-        case 30: try { try decoder.decodeSingularMessageField(value: &_storage._notice) }()
-        case 31: try { try decoder.decodeSingularMessageField(value: &_storage._failureSummary) }()
-        case 32: try { try decoder.decodeSingularMessageField(value: &_storage._storageError) }()
         case 33: try { try decoder.decodeSingularBoolField(value: &_storage._canPickImages) }()
         case 34: try { try decoder.decodeSingularBoolField(value: &_storage._canPickFiles) }()
         case 35: try { try decoder.decodeSingularBoolField(value: &_storage._canPickGallery) }()
@@ -3252,6 +3177,13 @@ extension PBAttachmentDraftView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         case 40: try { try decoder.decodeSingularMessageField(value: &_storage._filesPickBlockedReason) }()
         case 41: try { try decoder.decodeSingularMessageField(value: &_storage._galleryBlockedReason) }()
         case 42: try { try decoder.decodeSingularMessageField(value: &_storage._imageViewer) }()
+        case 43: try { try decoder.decodeRepeatedMessageField(value: &_storage._thumbs) }()
+        case 44: try { try decoder.decodeRepeatedMessageField(value: &_storage._fileChips) }()
+        case 45: try { try decoder.decodeSingularMessageField(value: &_storage._bannerText) }()
+        case 46: try { try decoder.decodeSingularBoolField(value: &_storage._bannerIsError) }()
+        case 47: try { try decoder.decodeSingularBoolField(value: &_storage._bannerCanRetry) }()
+        case 48: try { try decoder.decodeSingularBoolField(value: &_storage._canAttach) }()
+        case 49: try { try decoder.decodeSingularMessageField(value: &_storage._attachBlockedReason) }()
         default: break
         }
       }
@@ -3282,12 +3214,6 @@ extension PBAttachmentDraftView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       if _storage._hasPendingPicks_p != false {
         try visitor.visitSingularBoolField(value: _storage._hasPendingPicks_p, fieldNumber: 6)
       }
-      if _storage._reservedImages != 0 {
-        try visitor.visitSingularInt32Field(value: _storage._reservedImages, fieldNumber: 7)
-      }
-      if _storage._reservedFiles != 0 {
-        try visitor.visitSingularInt32Field(value: _storage._reservedFiles, fieldNumber: 8)
-      }
       if _storage._original != false {
         try visitor.visitSingularBoolField(value: _storage._original, fieldNumber: 9)
       }
@@ -3297,9 +3223,6 @@ extension PBAttachmentDraftView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       try { if let v = _storage._originalToggleDisabledReason {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
       } }()
-      if _storage._totalImageBytes != 0 {
-        try visitor.visitSingularInt64Field(value: _storage._totalImageBytes, fieldNumber: 12)
-      }
       try { if let v = _storage._originalTotalSizeText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
       } }()
@@ -3318,9 +3241,6 @@ extension PBAttachmentDraftView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       if _storage._maxImages != 0 {
         try visitor.visitSingularInt32Field(value: _storage._maxImages, fieldNumber: 18)
       }
-      if _storage._maxFiles != 0 {
-        try visitor.visitSingularInt32Field(value: _storage._maxFiles, fieldNumber: 19)
-      }
       try { if let v = _storage._imageCountText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 20)
       } }()
@@ -3333,14 +3253,8 @@ extension PBAttachmentDraftView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       if !_storage._images.isEmpty {
         try visitor.visitRepeatedMessageField(value: _storage._images, fieldNumber: 23)
       }
-      if !_storage._files.isEmpty {
-        try visitor.visitRepeatedMessageField(value: _storage._files, fieldNumber: 24)
-      }
       if _storage._busy != false {
         try visitor.visitSingularBoolField(value: _storage._busy, fieldNumber: 25)
-      }
-      if _storage._ready != false {
-        try visitor.visitSingularBoolField(value: _storage._ready, fieldNumber: 26)
       }
       if _storage._canSend != false {
         try visitor.visitSingularBoolField(value: _storage._canSend, fieldNumber: 27)
@@ -3351,15 +3265,6 @@ extension PBAttachmentDraftView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       if _storage._hasUnsavedContent_p != false {
         try visitor.visitSingularBoolField(value: _storage._hasUnsavedContent_p, fieldNumber: 29)
       }
-      try { if let v = _storage._notice {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 30)
-      } }()
-      try { if let v = _storage._failureSummary {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 31)
-      } }()
-      try { if let v = _storage._storageError {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 32)
-      } }()
       if _storage._canPickImages != false {
         try visitor.visitSingularBoolField(value: _storage._canPickImages, fieldNumber: 33)
       }
@@ -3390,6 +3295,27 @@ extension PBAttachmentDraftView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       try { if let v = _storage._imageViewer {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 42)
       } }()
+      if !_storage._thumbs.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._thumbs, fieldNumber: 43)
+      }
+      if !_storage._fileChips.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._fileChips, fieldNumber: 44)
+      }
+      try { if let v = _storage._bannerText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 45)
+      } }()
+      if _storage._bannerIsError != false {
+        try visitor.visitSingularBoolField(value: _storage._bannerIsError, fieldNumber: 46)
+      }
+      if _storage._bannerCanRetry != false {
+        try visitor.visitSingularBoolField(value: _storage._bannerCanRetry, fieldNumber: 47)
+      }
+      if _storage._canAttach != false {
+        try visitor.visitSingularBoolField(value: _storage._canAttach, fieldNumber: 48)
+      }
+      try { if let v = _storage._attachBlockedReason {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 49)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -3405,32 +3331,23 @@ extension PBAttachmentDraftView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         if _storage._restoring != rhs_storage._restoring {return false}
         if _storage._sending != rhs_storage._sending {return false}
         if _storage._hasPendingPicks_p != rhs_storage._hasPendingPicks_p {return false}
-        if _storage._reservedImages != rhs_storage._reservedImages {return false}
-        if _storage._reservedFiles != rhs_storage._reservedFiles {return false}
         if _storage._original != rhs_storage._original {return false}
         if _storage._canToggleOriginal != rhs_storage._canToggleOriginal {return false}
         if _storage._originalToggleDisabledReason != rhs_storage._originalToggleDisabledReason {return false}
-        if _storage._totalImageBytes != rhs_storage._totalImageBytes {return false}
         if _storage._originalTotalSizeText != rhs_storage._originalTotalSizeText {return false}
         if _storage._originalHint != rhs_storage._originalHint {return false}
         if _storage._fileMetadataNotice != rhs_storage._fileMetadataNotice {return false}
         if _storage._imageCount != rhs_storage._imageCount {return false}
         if _storage._fileCount != rhs_storage._fileCount {return false}
         if _storage._maxImages != rhs_storage._maxImages {return false}
-        if _storage._maxFiles != rhs_storage._maxFiles {return false}
         if _storage._imageCountText != rhs_storage._imageCountText {return false}
         if _storage._fileCountText != rhs_storage._fileCountText {return false}
         if _storage._items != rhs_storage._items {return false}
         if _storage._images != rhs_storage._images {return false}
-        if _storage._files != rhs_storage._files {return false}
         if _storage._busy != rhs_storage._busy {return false}
-        if _storage._ready != rhs_storage._ready {return false}
         if _storage._canSend != rhs_storage._canSend {return false}
         if _storage._sendBlockedReason != rhs_storage._sendBlockedReason {return false}
         if _storage._hasUnsavedContent_p != rhs_storage._hasUnsavedContent_p {return false}
-        if _storage._notice != rhs_storage._notice {return false}
-        if _storage._failureSummary != rhs_storage._failureSummary {return false}
-        if _storage._storageError != rhs_storage._storageError {return false}
         if _storage._canPickImages != rhs_storage._canPickImages {return false}
         if _storage._canPickFiles != rhs_storage._canPickFiles {return false}
         if _storage._canPickGallery != rhs_storage._canPickGallery {return false}
@@ -3441,6 +3358,13 @@ extension PBAttachmentDraftView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         if _storage._filesPickBlockedReason != rhs_storage._filesPickBlockedReason {return false}
         if _storage._galleryBlockedReason != rhs_storage._galleryBlockedReason {return false}
         if _storage._imageViewer != rhs_storage._imageViewer {return false}
+        if _storage._thumbs != rhs_storage._thumbs {return false}
+        if _storage._fileChips != rhs_storage._fileChips {return false}
+        if _storage._bannerText != rhs_storage._bannerText {return false}
+        if _storage._bannerIsError != rhs_storage._bannerIsError {return false}
+        if _storage._bannerCanRetry != rhs_storage._bannerCanRetry {return false}
+        if _storage._canAttach != rhs_storage._canAttach {return false}
+        if _storage._attachBlockedReason != rhs_storage._attachBlockedReason {return false}
         return true
       }
       if !storagesAreEqual {return false}

@@ -652,21 +652,8 @@ internal fun ChatPane(
     val dockMax = with(density) { maxOf(240.dp, (shownHeight * 0.6f).toDp()) }
 
     Column(modifier.clipToBounds().onSizeChanged { shownHeight = it.height }) {
-        val sharedItemsById = remember(items) {
-            buildMap<String, SessionSharedFileItem> {
-                fun visit(list: List<SessionTimelineItem>) {
-                    for (it in list) {
-                        when (it.kindCase) {
-                            SessionTimelineItem.KindCase.SHARED_FILES ->
-                                it.sharedFiles.filesList.forEach { f -> put(f.fileId, f) }
-                            SessionTimelineItem.KindCase.QUIET_SCHEDULED_GROUP ->
-                                visit(it.quietScheduledGroup.itemsList)
-                            else -> Unit
-                        }
-                    }
-                }
-                visit(items)
-            }
+        val sharedItemsById = remember(tl.allSharedFilesList) {
+            tl.allSharedFilesList.associateBy { it.fileId }
         }
         SharedFileHost(
             sessionId = sid,
@@ -947,7 +934,7 @@ internal fun Composer(
         onPlusBlocked = if (!draft.restoring) ({ showAttachmentBlockedNotice(draft, scope, copy = copy) }) else null,
         onFile = docPicker,
         fileMetadataNotice = uiText(draft.fileMetadataNotice),
-        plusEnabled = !draft.restoring && (draft.canPickGallery || draft.canPickFiles),
+        plusEnabled = draft.canAttach,
         focusRequester = composerFocus,
         onQueue = if (composer.supportsQueueMode && composer.hasActiveTurn) ({ send(SendMode.SEND_MODE_QUEUE) }) else null,
         onInterrupt = if (composer.interruptVisible) ({
