@@ -6,6 +6,7 @@ import (
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
+	"github.com/Lewin671/remote-agent/clientcore/sync"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/sessionproj"
@@ -1219,4 +1220,49 @@ func TestApprovalActionStateMachine(t *testing.T) {
 			})
 		}
 	})
+}
+
+// Core refuses "always allow" for an agent whose computer cannot record it,
+// even when plain allow is open on the same surface.
+func TestApprovalAlwaysAllowNeedsCapability(t *testing.T) {
+	const baseNow int64 = 1_791_078_060_000
+	ev := &v1.Event{Seq: 1, Kind: &v1.Event_ApprovalRequested{ApprovalRequested: &v1.ApprovalRequested{
+		ApprovalId: "ap-c", ToolName: "Bash", Description: "allow tool", InputDigest: "dig-c",
+	}}}
+	sess := testrelay.DemoSession("s-cap", "m-on", 1, baseNow, 0, &v1.Session{
+		Id: "s-cap", Cwd: "/Users/me/proj", Agent: v1.Agent_AGENT_CLAUDE, Status: v1.SessionStatus_SESSION_STATUS_RUNNING,
+	}, &v1.LiveSnapshot{Actions: []*v1.Event{ev}})
+	for _, tc := range []struct {
+		name     string
+		always   bool
+		wantSent bool
+	}{
+		{"allow_sent", false, true},
+		{"always_rejected_without_capability", true, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := bootstrapReadyApp(t, []*corev1.DemoMachine{
+				testrelay.DemoMachine("m-on", true, 0, &v1.MachineMeta{
+					Hostname:        "DevBox",
+					ProtocolVersion: sync.PeerVersion,
+					Capabilities:    &v1.MachineCapabilities{},
+					Agents:          []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CLAUDE, DefaultMode: v1.ApprovalMode_APPROVAL_MODE_ASK}},
+				}),
+			}, []*corev1.DemoSession{sess})
+			c.Dispatch(&corev1.Event{NowMs: baseNow + 110, Domain: testrelay.DemoEventsEvent("s-cap", ev)})
+			if card := homeApprovalView(t, c); !card.GetActions().GetAllowEnabled() || card.GetActions().GetShowAlwaysAllow() {
+				t.Fatalf("fixture: want allow enabled without always, got %+v", card.GetActions())
+			}
+			b := c.Dispatch(&corev1.Event{
+				NowMs: baseNow + 200,
+				Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_HomeResolveApproval{
+					HomeResolveApproval: &corev1.HomeResolveApprovalAction{SessionId: "s-cap", ApprovalId: "ap-c", Allow: true, Always: tc.always},
+				}}},
+			})
+			_, cmds := decodeDispatchedCommands(t, b)
+			if sent := len(cmds) == 1 && cmds[0].GetResolveApproval() != nil; sent != tc.wantSent {
+				t.Fatalf("sent=%v, want %v (cmds=%+v)", sent, tc.wantSent, cmds)
+			}
+		})
+	}
 }

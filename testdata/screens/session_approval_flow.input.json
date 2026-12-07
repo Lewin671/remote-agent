@@ -255,7 +255,6 @@
         "session": {
           "sessionResolveApproval": {
             "allow": true,
-            "always": true,
             "approvalId": "ap-1",
             "sessionId": "s-ap"
           }

@@ -658,7 +658,7 @@ func buildApprovalActionsView(
 
 // CanAllowApproval recomputes the approval gate for (sid, aid) on the specified
 // surface (Home, Page, or Dock) using the same ViewModel rules as the screen builders.
-func CanAllowApproval(in world.SessionSnapshot, st *State, ui *SessionUIState, sid, aid string, fromHome, fromPage bool) bool {
+func CanAllowApproval(in world.SessionSnapshot, st *State, ui *SessionUIState, sid, aid string, fromHome, fromPage, always bool) bool {
 	if sid == "" || aid == "" || !in.Found {
 		return false
 	}
@@ -668,7 +668,7 @@ func CanAllowApproval(in world.SessionSnapshot, st *State, ui *SessionUIState, s
 			return false
 		}
 		card := buildAttentionCardView(&lists.SessionItem{ID: ls.ID, MachineID: ls.MachineID, Session: ls}, st)
-		return card.GetActions().GetAllowEnabled()
+		return actionsAllow(card.GetActions(), always)
 	}
 	lm := findListMachine(st, ls, in.Machine)
 	caps := lists.AgentInfo(sessionEffectiveAgent(ls, in.Session))
@@ -682,9 +682,18 @@ func CanAllowApproval(in world.SessionSnapshot, st *State, ui *SessionUIState, s
 		return false
 	}
 	if fromPage {
-		return ap.GetPageActions().GetAllowEnabled()
+		return actionsAllow(ap.GetPageActions(), always)
 	}
-	return ap.GetDockActions().GetAllowEnabled()
+	return actionsAllow(ap.GetDockActions(), always)
+}
+
+// actionsAllow reports whether the shown actions let the user allow; always
+// additionally needs the always-allow button, which only agents that support it get.
+func actionsAllow(a *corev1.ApprovalActionsView, always bool) bool {
+	if always {
+		return a.GetShowAlwaysAllow()
+	}
+	return a.GetAllowEnabled()
 }
 
 const (
