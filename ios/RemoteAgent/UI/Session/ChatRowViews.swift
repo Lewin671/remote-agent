@@ -76,7 +76,14 @@ struct ChatRowView: View, Equatable {
             let caption: String? = m.hasOriginCaption ? { let s = m.originCaption.rendered(); return s.isEmpty ? nil : s }() : nil
             let displayText = userMessageDisplayText(m)
             if !m.scheduledRunID.isEmpty {
-                ScheduledUserMessage(text: displayText ?? m.text, caption: caption)
+                ScheduledUserMessage(
+                    text: displayText,
+                    rawText: m.text,
+                    caption: caption,
+                    files: m.files,
+                    images: m.imageViews,
+                    seq: tlItem.seq
+                )
             } else {
                 ChatBubble(displayText, caption: caption) {
                     FileChips(refs: m.files)
@@ -826,16 +833,33 @@ private struct PlanCard: View {
 private func firstLine(_ s: String) -> String { String(s.prefix(while: { !$0.isNewline })) }
 
 struct ScheduledUserMessage: View {
-    let text: String
+    let text: String?
+    let rawText: String
     var caption: String? = nil
+    var files: [PBSessionFileRefView] = []
+    var images: [PBSessionImageView] = []
+    var seq: UInt64 = 0
     @Environment(\.chatActions) private var actions
     @Environment(\.dynamicTypeSize) private var typeSize
     var body: some View {
         VStack(alignment: .trailing, spacing: 0) {
-            TrailingFraction(fraction: 0.8, whole: typeSize.isAccessibilitySize) {
-                ScheduleMessageText(text: text, caption: caption, bubble: true)
+            FileChips(refs: files)
+            if !images.isEmpty {
+                ChatImageRow(images) { actions.image(seq, $0) }.padding(.bottom, 4)
             }
-        }.frame(maxWidth: .infinity, alignment: .trailing).padding(.horizontal, chatMargin).padding(.vertical, 8)
-            .messageMenu(text, actions: actions)
+            if let text, !text.isEmpty {
+                TrailingFraction(fraction: 0.8, whole: typeSize.isAccessibilitySize) {
+                    ScheduleMessageText(text: text, caption: caption, bubble: true)
+                }
+            } else if let caption {
+                Text(caption).font(.footnote).ink(DS.ink2).padding(.top, 4)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .padding(.horizontal, chatMargin).padding(.vertical, 8)
+        .messageMenu(rawText, actions: actions)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel((text ?? rawText).isEmpty ? (files.isEmpty ? L10n.imageTitle() : L10n.attachmentFile()) : (text ?? rawText))
+        .accessibilityValue(caption ?? L10n.sessionIosYourMessage())
     }
 }
