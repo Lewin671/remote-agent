@@ -238,14 +238,6 @@ class ApprovalReply internal constructor(
 }
 
 @Composable
-private fun commandErrorReason(st: SessionCommandState?): String {
-    val copy = uiText()
-    return st?.let { uiText(it.errorText).ifEmpty { it.errorCode } }
-        ?.ifEmpty { null }
-        ?: copy(UiMessages.approvalAndroidUnknownResult())
-}
-
-@Composable
 fun rememberApprovalReply(
     sessionId: String,
     approvalId: String,

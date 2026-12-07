@@ -526,6 +526,9 @@ private struct ApprovalDockHarnessView: View {
             var q = baseQuestion
             q.phase = phase
             q.pickedOptionNum = phase == .submitting || phase == .failed ? 1 : 0
+            q.highlightedOptionNum = phase == .submitting || phase == .failed ? 1 : 0
+            q.canRetry = phase == .failed
+            q.errorText = .with { $0.literal = phase == .failed ? "network error" : "" }
             q.resolutionText = .with { $0.literal = "已回答" }
             q.command = .with {
                 $0.canRetry = true

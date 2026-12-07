@@ -155,6 +155,7 @@ class V63UiInteractionsTest {
                 cardState.value = sampleQuestion(canAnswer = true).toBuilder()
                     .setPhase(HomeFocusPhase.HOME_FOCUS_PHASE_SUBMITTING)
                     .setPickedOptionNum(1)
+                    .setHighlightedOptionNum(1)
                     .build()
             }
             ui.mainClock.advanceTimeBy(160)
@@ -166,6 +167,9 @@ class V63UiInteractionsTest {
                 cardState.value = sampleQuestion(canAnswer = true).toBuilder()
                     .setPhase(HomeFocusPhase.HOME_FOCUS_PHASE_FAILED)
                     .setPickedOptionNum(1)
+                    .setHighlightedOptionNum(1)
+                    .setCanRetry(true)
+                    .setErrorText(coreLit("网络超时"))
                     .setCommand(
                         SessionCommandState.newBuilder()
                             .setBusy(false)
