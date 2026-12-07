@@ -653,8 +653,10 @@ actor CoreHost {
 
     private func dispatch(_ event: PBCoreEvent, flushRenders: Bool) async {
         guard !closed else { return }
-        if case .schedules(let sched)? = event.domain, case .scheduleFormClose? = sched.event {
-            activeSubscreens.remove(.scheduleForm)
+        let isScheduleFormClose: Bool = if case .schedules(let sched)? = event.domain, case .scheduleFormClose? = sched.event {
+            true
+        } else {
+            false
         }
         #if DEBUG
         debugEventObserver?(event)
@@ -666,6 +668,9 @@ actor CoreHost {
             await handleEffects(batch.effects, flushRenders: flushRenders)
         } catch {
             // Core rejects malformed events; keep host loop alive.
+        }
+        if isScheduleFormClose {
+            activeSubscreens.remove(.scheduleForm)
         }
     }
 

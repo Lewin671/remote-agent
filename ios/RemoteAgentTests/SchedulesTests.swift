@@ -82,6 +82,65 @@ import UIKit
         await context.coreHost.closeScheduleDetail(machineID: "mac", taskID: "ci")
     }
 
+    @Test func recoveringSystemCancelledOneShotTaskOpensTimingForm() async throws {
+        let defaults = UserDefaults(suiteName: "schedules-recover-" + UUID().uuidString)!
+        let model = AppModel(settings: SettingsStore(defaults: defaults))
+        let remote = Demo.remote()
+        let now: Int64 = 1_791_000_000_000
+        let world = Demo.world(.everyday, now: now)
+        let listJSON = Data("""
+        {"tasks":[{"id":"oneshot","revision":2,"status":"cancelled","reason":"missed_window","source":"user",\
+        "created_at":"2026-10-01T00:00:00Z","updated_at":"2026-10-01T01:00:00Z",\
+        "spec":{"title":"Deploy check","message":"Check deploy","trigger":{"type":"at","at":"2026-10-01T02:00:00Z"},\
+        "target":{"type":"new_session","cwd":"/tmp/demo","agent":"codex","mode":"ask"},"notify":"agent"},"runs":[]}]}
+        """.utf8)
+        model.showDemo(
+            account: Demo.account,
+            remote: remote,
+            world: world,
+            events: [:],
+            schedules: ["mac": listJSON],
+            scheduleSeen: [:]
+        )
+        defer { ImageCenter.remove(remote) }
+        let context = try #require(model.context)
+
+        var navRoutes: [PBScheduleNavigateRoute] = []
+        await context.coreHost.setScheduleNavigateHandler { eff in
+            navRoutes.append(eff.route)
+        }
+        await context.coreHost.openScheduleDetail(machineID: "mac", taskID: "oneshot")
+        try await awaitObservable("detail view loads cancelled one-shot task") {
+            context.core.scheduleDetail.found && context.core.scheduleDetail.taskID == "oneshot"
+        }
+
+        context.dispatch {
+            $0.schedules.scheduleOperate = .with {
+                $0.machineID = "mac"
+                $0.taskID = "oneshot"
+                $0.operation = .recover
+            }
+        }
+        try await awaitObservable("recover opens timing form in core host") {
+            context.core.scheduleForm.open
+                && context.core.scheduleForm.mode == .editTiming
+                && context.core.scheduleForm.machineID == "mac"
+                && context.core.scheduleForm.taskID == "oneshot"
+        }
+        #expect(navRoutes.contains(.formTiming))
+
+        let formKey = context.core.scheduleForm.formKey
+        context.dispatch {
+            $0.schedules.scheduleFormClose = .with {
+                $0.formKey = formKey
+                $0.value = true
+            }
+        }
+        try await awaitObservable("closing timing form updates scheduleForm state") {
+            !context.core.scheduleForm.open
+        }
+    }
+
     @Test func seenStoreScopesKeysAcrossAccountScopeAndMachine() {
         let defaults = UserDefaults(suiteName: "schedules-seen-" + UUID().uuidString)!
         let a = ScopeDefaults(defaults, scope: ["https://s1.example", "dev-1"])

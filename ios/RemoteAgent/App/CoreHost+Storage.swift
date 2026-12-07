@@ -914,6 +914,9 @@ extension CoreHost {
         case .scheduleNavigate(let n):
             if n.route == .detail, !n.machineID.isEmpty, !n.taskID.isEmpty {
                 activeScheduleDetail = (n.machineID, n.taskID)
+            } else if n.route == .formTiming {
+                activeSubscreens.insert(.scheduleForm)
+                pendingRenderTargets.insert(.scheduleForm)
             }
             let handler = onScheduleNavigate
             await MainActor.run { handler(n) }

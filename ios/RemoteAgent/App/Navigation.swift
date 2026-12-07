@@ -391,7 +391,12 @@ struct MainView: View {
                     if case .newSchedule? = nav.path.last {
                         nav.back()
                     }
-                case .formTiming, .unspecified, .UNRECOGNIZED:
+                case .formTiming:
+                    if !effect.machineID.isEmpty, !effect.taskID.isEmpty,
+                       nav.path.last != .schedule(machine: effect.machineID, id: effect.taskID) {
+                        nav.open(.schedule(machine: effect.machineID, id: effect.taskID))
+                    }
+                case .unspecified, .UNRECOGNIZED:
                     break
                 }
             }

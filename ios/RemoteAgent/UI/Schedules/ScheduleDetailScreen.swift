@@ -24,6 +24,17 @@ struct ScheduleDetailScreen: View {
     private func closeForm(_ formKey: String) {
         context.dispatch { $0.schedules.scheduleFormClose = .with { $0.formKey = formKey; $0.value = true } }
     }
+    private func formEditor(_ form: PBScheduleFormViewModel) -> ScheduleDetailEditor? {
+        guard form.open, form.machineID == machine, form.taskID == id else { return nil }
+        switch form.mode {
+        case .editMessage: return .message
+        case .editTiming: return .timing
+        case .editTarget: return .target
+        case .editMode: return .mode
+        case .editRename: return .rename
+        case .createNew, .createForSession, .unspecified, .UNRECOGNIZED: return nil
+        }
+    }
     private func openSession(_ sid: String, runID: String = "", seq: UInt64 = 0) {
         guard !sid.isEmpty else { return }
         if seq > 0 || !runID.isEmpty { context.sessionStore.jumpToScheduledRun(sid, runID: runID, seq: seq) }
@@ -92,8 +103,13 @@ struct ScheduleDetailScreen: View {
         .confirm(isPresented: $delete, title: L10n.scheduleIosDeleteThisTask(),
                  text: L10n.scheduleIosStopsFutureAutomaticRunsMessagesAlreadySentAndConversations(),
                  confirm: L10n.scheduleDelete(), danger: true) { operate(.cancel) }
-        .onChange(of: form.open) { wasOpen, isOpen in
-            if wasOpen && !isOpen { if editor == .rename && !form.mutation.hasError { Haptics.confirm() }; editor = nil }
+        .onChange(of: formEditor(form), initial: true) { oldEditor, newEditor in
+            if let newEditor {
+                editor = newEditor
+            } else if oldEditor != nil {
+                if editor == .rename && !form.mutation.hasError { Haptics.confirm() }
+                editor = nil
+            }
         }
         .debugSignal("schedule.more") { menu = true }
         .debugSignal("schedule.result.latest") { context.dispatch { $0.schedules.scheduleDetailShowLatestResult = taskRef } }
