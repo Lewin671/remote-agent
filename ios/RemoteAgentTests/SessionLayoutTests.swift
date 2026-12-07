@@ -28,9 +28,8 @@ import UIKit
 
     private func dock(more: Int, size: DynamicTypeSize, brief: String, open: Bool = false, note: String = "", title: String? = nil) -> some View {
         PendingDock(
-            label: L10n.listStateAgentAsking(agent: "Claude Code"),
+            label: title ?? L10n.listStateAgentAsking(agent: "Claude Code"),
             brief: brief,
-            openTitle: title,
             more: more,
             note: DockNote(text: note),
             open: .constant(open),

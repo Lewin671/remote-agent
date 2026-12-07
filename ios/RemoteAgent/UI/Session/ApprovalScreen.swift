@@ -110,7 +110,7 @@ struct ApprovalScreen: View {
                         ApprovalSubmitted(target: target, floating: false)
                     } else {
                         DarkCard {
-                            DarkCardHead(kind: dock.approval.commandPreview.isEmpty ? dock.approval.toolName : dock.approval.commandPreview)
+                            DarkCardHead(kind: dock.title.rendered())
                             ApprovalContent(approval: dock.approval, isSkeleton: dock.isSkeleton, denying: actions.showDenyForm)
                                 .textSelection(.enabled)
                                 .padding(.top, 14)

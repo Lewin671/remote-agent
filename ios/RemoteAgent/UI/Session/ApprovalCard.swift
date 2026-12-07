@@ -55,7 +55,7 @@ struct ApprovalTarget {
         self.isHome = false
         self.sessionId = sessionId
         self.approvalId = a.approvalID
-        self.head = a.commandPreview.isEmpty ? a.toolName : a.commandPreview
+        self.head = dock.title.rendered()
         self.isSkeleton = dock.isSkeleton
         self.locked = dock.locked
         self.commandState = dock.hasCommand ? dock.command : nil
@@ -68,7 +68,7 @@ struct ApprovalTarget {
         self.isHome = true
         self.sessionId = card.sessionID
         self.approvalId = card.approvalID
-        self.head = card.toolName.isEmpty ? card.kindText.rendered() : card.toolName
+        self.head = card.kindText.rendered()
         self.isSkeleton = card.isSkeleton
         self.locked = card.locked
         self.commandState = card.hasCommand ? card.command : nil

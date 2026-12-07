@@ -77,7 +77,6 @@ private let pendingDockBottomAnchorID = "pendingDockBottom"
 struct PendingDock<Content: View, Actions: View>: View {
     private let summaryLabel: String
     private let summaryBrief: String
-    private let openTitle: String?
     private let more: Int
     private let note: DockNote
     @Binding private var open: Bool
@@ -97,7 +96,7 @@ struct PendingDock<Content: View, Actions: View>: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     init(
-        label: String, brief: String, openTitle: String? = nil, more: Int, note: DockNote = DockNote(),
+        label: String, brief: String, more: Int, note: DockNote = DockNote(),
         open: Binding<Bool>, onOpen: @escaping () -> Void, extra: AnyView? = nil,
         scrollResetID: String? = nil, scrollToBottomToken: Int = 0,
         onScrollStateChange: ((DockScrollState) -> Void)? = nil,
@@ -105,7 +104,6 @@ struct PendingDock<Content: View, Actions: View>: View {
     ) {
         self.summaryLabel = label
         self.summaryBrief = brief
-        self.openTitle = openTitle
         self.more = more
         self.note = note
         _open = open
@@ -139,7 +137,7 @@ struct PendingDock<Content: View, Actions: View>: View {
 
     private func head(withToggle: Bool = true) -> some View {
         let dot = StatusMark(.waiting)
-        let label = Text(open ? (openTitle ?? summaryLabel) : summaryLabel).font(.footnote.weight(.semibold)).foregroundStyle(DS.orange)
+        let label = Text(summaryLabel).font(.footnote.weight(.semibold)).foregroundStyle(DS.orange)
         let toggle = Group { if withToggle { toggleText } }
         return ViewThatFits(in: .horizontal) {
             HStack(spacing: 6) {
@@ -438,11 +436,9 @@ struct ApprovalDock: View {
                     .transition(Motion.roomy())
             } else {
                 let timeText = dock.hasTimeLeftPlain ? dock.timeLeftPlain.rendered() : ""
-                let openTitle = approval.commandPreview.isEmpty ? approval.toolName : approval.commandPreview
                 PendingDock(
                     label: dock.title.rendered(),
                     brief: dock.summary.rendered(),
-                    openTitle: openTitle.isEmpty ? nil : openTitle,
                     more: Int(dock.moreCount),
                     note: DockNote(text: timeText, urgent: dock.urgent),
                     open: $open,
