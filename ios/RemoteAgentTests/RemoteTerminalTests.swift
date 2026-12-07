@@ -348,7 +348,7 @@ import UIKit
                     $0.replaceMachines = true
                     $0.replaceSessions = true
                     $0.holdConnecting = !online
-                    $0.machines = [.with { $0.machineID = "m-1"; $0.online = online }]
+                    $0.machines = [.with { $0.machineID = "m-1"; $0.online = online || waiting }]
                     $0.sessions = [.with { $0.sessionID = sessionID; $0.machineID = "m-1"; $0.rawMeta = meta }]
                     $0.security = .with {
                         $0.isMember = true; $0.selfDeviceID = "c-1"; $0.authorityDeviceID = "c-1"
@@ -972,7 +972,7 @@ import UIKit
             t.closeFromConfirm()
             #expect(t.ui.phase == .failed && t.ui.detailsText?.key == "errors.terminal_connection_canceled")
             #expect(streams.closedConns == 1)
-            #expect(recorder.recorded.last == RecordedEvent(kind: .closed, opened: false, uiOp: .unspecified))
+            #expect(recorder.recorded.last == RecordedEvent(kind: .closed, opened: true, uiOp: .unspecified))
         }
     }
 

@@ -31,6 +31,7 @@
 //   -termRead                   the reader over the sample, with sample history
 //   -termOpening <reading|failed>   the live sample under the opening line
 import RACore
+import RAProto
 import SwiftUI
 
 #if DEBUG
