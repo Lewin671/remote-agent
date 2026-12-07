@@ -77,8 +77,11 @@ class SchedulesGoldenUiTest {
                 }
             }
         }
-        // While resultLoading is true, interim summary is held behind Skeleton so card height never jumps.
+        // While resultLoading is true, interim summary is held behind an inline loader inside the result card
+        // without hiding the rest of the detail page (settings, message, history).
         ui.onNodeWithText("2 PRs merged").assertDoesNotExist()
+        ui.onNodeWithText(messageTextForTest(UiMessages.scheduleReadingTasks())).assertExists()
+        ui.onNodeWithText("任务名").assertExists()
 
         ui.runOnIdle {
             currentDetail = detail4.toBuilder()
@@ -137,6 +140,7 @@ class SchedulesGoldenUiTest {
                 }
             }
         }
+        ui.onNodeWithText(messageTextForTest(UiMessages.homeNewSchedule())).assertExists()
         ui.onNodeWithText(messageTextForTest(UiMessages.scheduleCreate())).performScrollTo().assertIsNotEnabled()
 
         ui.runOnIdle { currentForm = form2 }

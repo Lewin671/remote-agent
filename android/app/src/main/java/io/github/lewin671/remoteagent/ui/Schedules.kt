@@ -409,15 +409,6 @@ internal fun ScheduleDetailScreenContent(
             return@Column
         }
         Column(Modifier.weight(1f).fillMaxWidth().readableColumn().verticalScrollFaded()) {
-            if (vm.resultCard.hasResult && vm.resultCard.resultLoading) {
-                var showSkeleton by remember(vm.machineId, vm.taskId) { mutableStateOf(false) }
-                LaunchedEffect(vm.machineId, vm.taskId) {
-                    kotlinx.coroutines.delay(300)
-                    showSkeleton = true
-                }
-                if (showSkeleton) Skeleton()
-                return@Column
-            }
             if (vm.machineError.isCoreTextNotEmpty()) {
                 Notice(
                     uiText(vm.machineError),
@@ -633,7 +624,16 @@ internal fun ScheduleLatestResult(card: ScheduleResultCardView, open: () -> Unit
                 if (card.showConversationAction && card.sessionId.isNotEmpty()) TextAction(copy(UiMessages.scheduleConversation()), open, style = T.s13, arrow = true)
             }
             if (card.resultTitle.isNotBlank()) Text(card.resultTitle, style = T.s15b, color = pal.ink, modifier = Modifier.padding(bottom = 8.dp))
-            if (card.markdownBody.isNotBlank()) {
+            if (card.resultLoading) {
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Spinner(pal.ink2, size = 14.dp)
+                    Text(copy(UiMessages.scheduleReadingTasks()), style = T.s13, color = pal.ink2)
+                }
+            } else if (card.markdownBody.isNotBlank()) {
                 ScheduleResultMarkdown(rememberResolvedMarkdown(card.markdownDocument, card.hasMarkdownDocument(), card.markdownBody))
             } else {
                 val fallback = uiText(card.fallbackReasonText)
@@ -839,7 +839,7 @@ internal fun ScheduleEditorContent(
 
     Column(Modifier.fillMaxSize().background(pal.paper)) {
         if (current) SheetHead(copy(UiMessages.scheduleScheduleMessagesToThisConversation()), copy(UiMessages.commonCancel()), onClose)
-        else PageBar(copy(UiMessages.homeNewTask()), onClose)
+        else PageBar(copy(UiMessages.homeNewSchedule()), onClose)
         connBanner()
         FormColumn(Modifier.weight(1f).fillMaxWidth().readableColumn().imePadding().verticalScrollFaded()) {
             ScheduleMutationBanner(vm.mutation, ScheduleMutationRef.newBuilder().setFormKey(vm.formKey).build(), onEvent, Modifier.fillMaxWidth())
