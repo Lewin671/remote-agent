@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"connectrpc.com/connect"
@@ -471,25 +472,27 @@ func TestShellReportIsLearned(t *testing.T) {
 // A shell whose configuration never starts the CLI must not leave the
 // session starting forever.
 func TestStuckLoginShellEndsTheSession(t *testing.T) {
-	h := newHarness(t, Config{Exe: "remote-agent-test", Agents: testEchoCodexConfig(), ShellStartTimeout: 20 * time.Millisecond})
-	h.s.mu.Lock()
-	h.s.meta.Shell = true
-	h.s.mu.Unlock()
-	h.s.noteShellLaunch()
-	time.Sleep(30 * time.Millisecond)
+	synctest.Test(t, func(t *testing.T) {
+		h := newHarness(t, Config{Exe: "remote-agent-test", Agents: testEchoCodexConfig(), ShellStartTimeout: time.Second})
+		h.s.mu.Lock()
+		h.s.meta.Shell = true
+		h.s.mu.Unlock()
+		h.s.noteShellLaunch()
+		time.Sleep(time.Second + time.Millisecond)
 
-	if h.s.checkShellStart(context.Background()) {
-		t.Fatal("a shell that never started the CLI did not end the session")
-	}
-	if !h.s.meta.Exited {
-		t.Fatal("the session is not marked exited")
-	}
-	if h.term.Alive() {
-		t.Fatal("the session's terminal was left running")
-	}
-	if detail := h.s.info().StatusDetail; !strings.Contains(detail, "the login shell did not start the CLI") {
-		t.Fatalf("the session ended without a reason: %q", detail)
-	}
+		if h.s.checkShellStart(context.Background()) {
+			t.Fatal("a shell that never started the CLI did not end the session")
+		}
+		if !h.s.meta.Exited {
+			t.Fatal("the session is not marked exited")
+		}
+		if h.term.Alive() {
+			t.Fatal("the session's terminal was left running")
+		}
+		if detail := h.s.info().StatusDetail; !strings.Contains(detail, "the login shell did not start the CLI") {
+			t.Fatalf("the session ended without a reason: %q", detail)
+		}
+	})
 }
 
 // A shell that fails to find the CLI reports why; the client sees that

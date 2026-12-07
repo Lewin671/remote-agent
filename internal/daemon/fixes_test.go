@@ -316,40 +316,43 @@ func TestApprovalReplyRacingTimeout(t *testing.T) {
 // A reply after the deadline is refused even if the timer has not fired,
 // e.g. when the machine was asleep.
 func TestApprovalReplyAfterDeadline(t *testing.T) {
-	h := newHarness(t, Config{ApprovalTimeout: time.Minute})
-	h.writeRollout(turnContextLine("user"))
-	out := make(chan []byte, 1)
-	ctx, cancel := context.WithCancel(context.Background())
-	// The request's timer still has a minute to run: changing a.deadline
-	// below only changes the reply check. Cancel and join the hook before
-	// the harness removes its files, including on an assertion failure.
-	t.Cleanup(func() {
-		cancel()
-		<-out
-	})
-	go func() {
-		b, _ := h.s.hook(ctx, permissionPayload(h))
-		out <- b
-	}()
-	var id string
-	for id == "" {
+	synctest.Test(t, func(t *testing.T) {
+		h := newHarness(t, Config{ApprovalTimeout: time.Minute})
+		h.writeRollout(turnContextLine("user"))
+		out := make(chan []byte, 1)
+		ctx, cancel := context.WithCancel(context.Background())
+		// The request's timer still has a minute to run: changing a.deadline
+		// below only changes the reply check. Cancel and join the hook before
+		// the harness removes its files, including on an assertion failure.
+		t.Cleanup(func() {
+			cancel()
+			<-out
+		})
+		go func() {
+			b, _ := h.s.hook(ctx, permissionPayload(h))
+			out <- b
+		}()
+		synctest.Wait()
+		var id string
 		h.s.mu.Lock()
 		for k, a := range h.s.approvals {
 			id = k
 			a.deadline = time.Now().Add(-time.Second)
 		}
 		h.s.mu.Unlock()
-		time.Sleep(time.Millisecond)
-	}
-	if err := h.s.resolve(id, true, ""); !errors.Is(err, errExpired) {
-		t.Fatalf("late reply: %v", err)
-	}
-	h.s.mu.Lock()
-	a := h.s.approvals[id]
-	h.s.mu.Unlock()
-	if a == nil || a.claimed {
-		t.Fatal("a refused late reply must leave the approval to the timer")
-	}
+		if id == "" {
+			t.Fatal("hook did not register approval")
+		}
+		if err := h.s.resolve(id, true, ""); !errors.Is(err, errExpired) {
+			t.Fatalf("late reply: %v", err)
+		}
+		h.s.mu.Lock()
+		a := h.s.approvals[id]
+		h.s.mu.Unlock()
+		if a == nil || a.claimed {
+			t.Fatal("a refused late reply must leave the approval to the timer")
+		}
+	})
 }
 
 type heldControlTerminal struct {

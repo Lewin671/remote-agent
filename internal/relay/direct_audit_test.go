@@ -527,10 +527,24 @@ func TestInvalidChallengeDoesNotPollutePeerRoutingIdentity(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	processed := make(chan struct{}, 1)
+	env.m.inMu.Lock()
+	env.m.onIncomingDone = func() {
+		select {
+		case processed <- struct{}{}:
+		default:
+		}
+	}
+	env.m.inMu.Unlock()
+
 	env.m.receive(rawChallenge)
 
-	// Wait briefly for readLoop + session to process the invalid Challenge.
-	time.Sleep(100 * time.Millisecond)
+	// Wait deterministically for readLoop + processIncoming to finish the invalid Challenge.
+	select {
+	case <-processed:
+	case <-time.After(5 * time.Second):
+		t.Fatal("timed out waiting for invalid Challenge to be processed")
+	}
 
 	env.m.mu.Lock()
 	gotPeerBoot := append([]byte(nil), target.peer.Boot...)
@@ -576,7 +590,7 @@ func TestWriteLoopControlRateLimitDoesNotStarveSignalQueue(t *testing.T) {
 
 	select {
 	case <-fp.notify:
-	case <-time.After(300 * time.Millisecond):
+	case <-time.After(5 * time.Second):
 		t.Fatal("Signal frame was starved by rate-limited Control queue")
 	}
 	fp.mu.Lock()

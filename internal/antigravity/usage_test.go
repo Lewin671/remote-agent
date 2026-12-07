@@ -221,8 +221,19 @@ dd if=/dev/zero bs=1024 count=1100 2>/dev/null | tr '\0' 'a'
 }
 
 func TestProbeUsageBrowserPopupReturnsNotLoggedIn(t *testing.T) {
-	script := writeFakeAgyScript(t, `#!/bin/sh
-open https://accounts.example.com/oauth
+	script := writeTrackedFakeAgyScript(t, `open https://accounts.example.com/oauth
+exit 1
+`)
+	a := New(script, t.TempDir())
+	_, err := a.ProbeUsage(context.Background())
+	if !errors.Is(err, ErrUsageNotLoggedIn) {
+		t.Fatalf("got %v, want ErrUsageNotLoggedIn", err)
+	}
+}
+
+func TestProbeUsageBrowserPopupBackgroundOpenDoesNotLeakOrphan(t *testing.T) {
+	script := writeTrackedFakeAgyScript(t, `open https://accounts.example.com/oauth &
+wait
 exit 1
 `)
 	a := New(script, t.TempDir())
@@ -233,8 +244,7 @@ exit 1
 }
 
 func TestProbeUsageBrowserPopupAbortsHangingOAuthImmediately(t *testing.T) {
-	script := writeFakeAgyScript(t, `#!/bin/sh
-open https://accounts.example.com/oauth
+	script := writeTrackedFakeAgyScript(t, `open https://accounts.example.com/oauth
 exec sleep 3600
 `)
 	a := New(script, t.TempDir())
@@ -248,8 +258,7 @@ exec sleep 3600
 }
 
 func TestProbeUsageStderrAuthErrorAbortsImmediately(t *testing.T) {
-	script := writeFakeAgyScript(t, `#!/bin/sh
-echo "Authentication required: please sign in" >&2
+	script := writeTrackedFakeAgyScript(t, `echo "Authentication required: please sign in" >&2
 exec sleep 3600
 `)
 	a := New(script, t.TempDir())
@@ -334,4 +343,78 @@ func writeFakeAgyScript(t *testing.T, body string) string {
 		t.Fatal(err)
 	}
 	return p
+}
+
+// writeTrackedFakeAgyScript records each invocation's process group ($$) and
+// verifies in t.Cleanup that no live process in those groups survives after
+// ProbeUsage returns, defensively SIGKILLing any survivor on failure.
+func writeTrackedFakeAgyScript(t *testing.T, body string) string {
+	t.Helper()
+	pgidFile := filepath.Join(t.TempDir(), "pgids.txt")
+	t.Cleanup(func() {
+		assertProcessGroupsExited(t, pgidFile)
+	})
+	return writeFakeAgyScript(t, fmt.Sprintf("#!/bin/sh\nprintf '%%s\\n' \"$$\" >> %s\n%s", shellQuote(pgidFile), body))
+}
+
+func assertProcessGroupsExited(t *testing.T, pgidFile string) {
+	t.Helper()
+	b, err := os.ReadFile(pgidFile)
+	if os.IsNotExist(err) {
+		return
+	}
+	if err != nil {
+		t.Errorf("read recorded pgids: %v", err)
+		return
+	}
+	seen := map[int]bool{}
+	var pgids []int
+	for _, line := range strings.Fields(string(b)) {
+		pgid, err := strconv.Atoi(line)
+		if err != nil || pgid <= 0 || seen[pgid] {
+			continue
+		}
+		seen[pgid] = true
+		pgids = append(pgids, pgid)
+	}
+	if len(pgids) == 0 {
+		return
+	}
+	findAlive := func() []string {
+		out, err := exec.Command("ps", "-axo", "pgid=,pid=,stat=,comm=").Output()
+		if err != nil {
+			return nil
+		}
+		var alive []string
+		for _, line := range strings.Split(string(out), "\n") {
+			fields := strings.Fields(line)
+			if len(fields) < 3 {
+				continue
+			}
+			pgid, err := strconv.Atoi(fields[0])
+			if err != nil || !seen[pgid] {
+				continue
+			}
+			if strings.HasPrefix(fields[2], "Z") {
+				continue
+			}
+			alive = append(alive, strings.TrimSpace(line))
+		}
+		return alive
+	}
+	deadline := time.Now().Add(2 * time.Second)
+	var alive []string
+	for {
+		alive = findAlive()
+		if len(alive) == 0 || time.Now().After(deadline) {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if len(alive) > 0 {
+		for _, pgid := range pgids {
+			_ = syscall.Kill(-pgid, syscall.SIGKILL)
+		}
+		t.Errorf("probe left surviving child processes: %s", strings.Join(alive, "; "))
+	}
 }

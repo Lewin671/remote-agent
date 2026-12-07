@@ -130,6 +130,7 @@ type Endpoint struct {
 	waiters              int
 	externalWaiters      map[string]int
 	externalWaitersTotal int
+	beforeFinalLock      func() // optional test hook called right before finalization locks e.mu
 	// Tests can shorten the production wait bound without sleeping.
 	waitTimeout time.Duration
 	floorStop   chan struct{}

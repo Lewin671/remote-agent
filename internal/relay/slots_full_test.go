@@ -3,6 +3,8 @@ package relay_test
 import (
 	"context"
 	"fmt"
+	"net/http"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -14,7 +16,15 @@ import (
 
 // Real local server + encrypted WS + production admission and execution pools.
 func TestFullOrdinaryPoolLeavesInteractionsAndCoalescesDuplicate(t *testing.T) {
-	e := setup(t)
+	var forwards atomic.Int32
+	e := setupWithHandler(t, func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if strings.HasSuffix(r.URL.Path, "/Forward") {
+				forwards.Add(1)
+			}
+			next.ServeHTTP(w, r)
+		})
+	})
 	e.backend.add(t, "sess1")
 	entered := make(chan struct{}, 9)
 	release := make(chan struct{})
@@ -62,14 +72,9 @@ func TestFullOrdinaryPoolLeavesInteractionsAndCoalescesDuplicate(t *testing.T) {
 		go forward(i)
 	}
 	go forward(0)
-	select {
-	case err := <-results:
-		t.Fatalf("full slots returned before release: %v", err)
-	case <-time.After(150 * time.Millisecond):
-	}
-	if n := executions.Load(); n != 4 {
-		t.Fatalf("executed while full: %d", n)
-	}
+	// Wait until all 10 ordinary Forward calls have entered the server before
+	// sending interactive commands through the same stream as a round-trip barrier.
+	waitFor(t, "all 10 ordinary forwards entered server", func() bool { return forwards.Load() >= 10 })
 	for _, command := range []*pb.Command{
 		{Kind: &pb.Command_Send{Send: &pb.SendRequest{SessionId: s.ID, Text: "interactive"}}},
 		{Kind: &pb.Command_ResolveApproval{ResolveApproval: &pb.ResolveApprovalRequest{SessionId: s.ID, ApprovalId: "fixture-approval", Allow: true}}},
@@ -77,6 +82,14 @@ func TestFullOrdinaryPoolLeavesInteractionsAndCoalescesDuplicate(t *testing.T) {
 		if _, err := e.client.Do(ctx, s, command); err != nil {
 			t.Fatalf("ordinary saturation blocked interaction: %v", err)
 		}
+	}
+	select {
+	case err := <-results:
+		t.Fatalf("full slots returned before release: %v", err)
+	default:
+	}
+	if n := executions.Load(); n != 4 {
+		t.Fatalf("executed while full: %d", n)
 	}
 	once.Do(func() { close(release) })
 	for range 10 {

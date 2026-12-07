@@ -110,6 +110,7 @@ type directManager struct {
 	inMu             sync.Mutex
 	inClosed         bool
 	inFlightPeers    map[string]struct{}
+	onIncomingDone   func() // optional test hook called after finishIncoming
 	inboundPeers     map[string]*peerRates
 	inboundAccount   [2]linkcore.Tokens
 
@@ -362,7 +363,11 @@ func (m *directManager) finishIncoming(peer string) {
 	if m.incoming.Len() > 0 {
 		notify(m.readWake)
 	}
+	onDone := m.onIncomingDone
 	m.inMu.Unlock()
+	if onDone != nil {
+		onDone()
+	}
 }
 
 func (m *directManager) readLoop() {

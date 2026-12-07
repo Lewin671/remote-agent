@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -235,12 +236,17 @@ func TestSessionRetentionEndToEndThroughRelay(t *testing.T) {
 				t.Fatal("timed out waiting for daemon socket")
 			}
 		}
-		return d, r, func() {
-			dCancel()
-			if err := <-done; err != nil && !errors.Is(err, context.Canceled) {
-				t.Fatalf("daemon shutdown error: %v", err)
-			}
+		var stopOnce sync.Once
+		stop := func() {
+			stopOnce.Do(func() {
+				dCancel()
+				if err := <-done; err != nil && !errors.Is(err, context.Canceled) {
+					t.Errorf("daemon shutdown error: %v", err)
+				}
+			})
 		}
+		t.Cleanup(stop)
+		return d, r, stop
 	}
 
 	d, _, stop := startDaemon(50*time.Millisecond, 50*time.Millisecond)

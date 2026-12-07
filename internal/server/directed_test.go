@@ -156,9 +156,8 @@ func TestDirectedRateAndGlobalBudgets(t *testing.T) {
 		t.Fatal("tokens not refilled")
 	}
 	// A reconnect cannot reset the per-device bucket.
-	copy := *c
-	copy.direct = directedQueue{}
-	if h.direct.allow(&copy, 0, 100, now.Add(time.Second/256)) {
+	reconnected := &peer{dev: c.dev}
+	if h.direct.allow(reconnected, 0, 100, now.Add(time.Second/256)) {
 		t.Fatal("reconnect reset rate")
 	}
 	h.direct.bytes = [2]int{directedSignalBytes, 0}

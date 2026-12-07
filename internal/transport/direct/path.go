@@ -24,7 +24,7 @@ import (
 const maxFrame = 16 << 10
 const fragmentPayload = maxFrame - 128
 
-var disconnectGrace = 3 * time.Second
+const disconnectGrace = 3 * time.Second
 
 // iceCheckBudget is how many checks Pion sends a candidate pair before giving
 // it up for good; its default of 7 (about 1.4 s at the 200 ms check interval)

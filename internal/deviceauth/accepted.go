@@ -783,6 +783,9 @@ func (e *Endpoint) AcceptAuthenticated(ctx context.Context, a *Authenticated, no
 	defer func() { e.mu.Lock(); delete(e.running, key); run.notify.Do(func() { close(run.done) }); e.mu.Unlock() }()
 	c, _ := fn(h, bytes.Clone(plain))
 	if !persist {
+		if e.beforeFinalLock != nil {
+			e.beforeFinalLock()
+		}
 		e.mu.Lock()
 		defer e.mu.Unlock()
 		c = run.decide(c)
@@ -808,6 +811,9 @@ func (e *Endpoint) AcceptAuthenticated(ctx context.Context, a *Authenticated, no
 	// Persistent completion: serialize SQLite fsync with persistMu outside e.mu.
 	e.persistMu.Lock()
 	defer e.persistMu.Unlock()
+	if e.beforeFinalLock != nil {
+		e.beforeFinalLock()
+	}
 	e.mu.Lock()
 	c = run.decide(c)
 	finished := max(clock+uint64(time.Since(clockAt)/time.Millisecond), e.data.Floor)

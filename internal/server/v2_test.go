@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -386,14 +387,25 @@ func TestStreamSurvivesPongDelayWithinTimeout(t *testing.T) {
 	ts := newTestServer(t)
 	ts.srv.cfg.PingInterval = 10 * time.Millisecond
 	ts.srv.cfg.PongTimeout = time.Minute
+	var sent atomic.Int32
+	thirtySent := make(chan struct{})
+	ts.srv.hub.onHeartbeat = func() {
+		if sent.Add(1) == 30 {
+			close(thirtySent)
+		}
+	}
 	priv, id, err := ts.register(t, ts.keys, pb.DeviceKind_DEVICE_KIND_CLIENT, "setup")
 	if err != nil {
 		t.Fatal(err)
 	}
 	stream := ts.stream(t, ts.login(t, priv, id))
-	// The stimulus, not a wait for a condition: a longer pause only makes the
-	// check stricter. Pongs are sent only while the client reads.
-	time.Sleep(300 * time.Millisecond) // 30 ping intervals without a Pong
+	// Wait until 30 ping intervals of heartbeats have been sent without the
+	// client reading (so no Pongs have been sent yet).
+	select {
+	case <-thirtySent:
+	case <-time.After(5 * time.Second):
+		t.Fatalf("server sent only %d heartbeats before timeout", sent.Load())
+	}
 	for range 40 {
 		stream.next(t, func(f *pb.ServerFrame) bool { return f.GetHeartbeat() != nil })
 	}

@@ -17,7 +17,13 @@ import (
 
 type diskLifetimeBackend struct {
 	*fakeBackend
-	acked atomic.Bool
+	acked     atomic.Bool
+	metaTicks atomic.Int32
+}
+
+func (b *diskLifetimeBackend) MachineMeta() *pb.MachineMeta {
+	b.metaTicks.Add(1)
+	return b.fakeBackend.MachineMeta()
 }
 
 func (b *diskLifetimeBackend) MachineDiskAlerts() []*pb.DiskStatus {
@@ -57,7 +63,10 @@ func TestDiskAlertRetryAndOwnerSurviveMainWSReplacement(t *testing.T) {
 		return err == nil || errors.As(err, &ce) && ce.FromDaemon
 	})
 	now.Add(int64(59 * time.Second))
-	time.Sleep(80 * time.Millisecond)
+	// syncLoop calls syncDiskAlerts immediately before MachineMeta on every tick.
+	// Waiting for two ticks guarantees a full syncDiskAlerts pass ran with the +59s clock.
+	beforeTicks := b.metaTicks.Load()
+	waitFor(t, "syncLoop tick after +59s", func() bool { return b.metaTicks.Load() >= beforeTicks+2 })
 	if calls.Load() != 1 || b.acked.Load() {
 		t.Fatal("socket replacement reset the notification retry deadline")
 	}

@@ -70,7 +70,9 @@ type Config struct {
 	// RelaySessionSynced, if set, reports whether a session's events and
 	// metadata have converged on the relay with no pending work.
 	RelaySessionSynced func(*pb.Session) bool
-	Width, Height      int // size of new sessions until attached
+	// Logger overrides slog.Default() for session diagnostics when set.
+	Logger        *slog.Logger
+	Width, Height int // size of new sessions until attached
 
 	// OnLocked, if set, runs once the daemon holds its state lock and before
 	// startup logging or session restoration. Its returned cleanup runs on exit.
@@ -257,6 +259,13 @@ func (d *Daemon) agentID(k pb.Agent) string {
 		return spec.ID
 	}
 	return "unknown"
+}
+
+func (d *Daemon) logger() *slog.Logger {
+	if d != nil && d.cfg.Logger != nil {
+		return d.cfg.Logger
+	}
+	return slog.Default()
 }
 
 // Run takes the daemon lock, restores sessions, and serves the local API on

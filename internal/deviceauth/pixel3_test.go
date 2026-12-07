@@ -3,6 +3,7 @@ package deviceauth
 import (
 	"errors"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -30,8 +31,16 @@ func TestUserIOCallbackDoesNotHoldSecurityGate(t *testing.T) {
 				t.Fatal(err)
 			}
 			entered, release := make(chan struct{}), make(chan struct{})
+			var releaseOnce sync.Once
+			releaseCallback := func() { releaseOnce.Do(func() { close(release) }) }
 			finished := make(chan error, 1)
+			callbackDone := make(chan struct{})
+			t.Cleanup(func() {
+				releaseCallback()
+				<-callbackDone
+			})
 			go func() {
+				defer close(callbackDone)
 				_, err := endpoint.Accept(wire, nil, now, func(devicesec.Header, []byte) (Completion, error) {
 					close(entered)
 					<-release
@@ -45,28 +54,28 @@ func TestUserIOCallbackDoesNotHoldSecurityGate(t *testing.T) {
 			select {
 			case err := <-installed:
 				if err != nil {
-					t.Error(err)
+					t.Fatal(err)
 				}
-			case <-time.After(200 * time.Millisecond):
-				t.Error("Install waited for user I/O")
+			case <-time.After(5 * time.Second):
+				t.Fatal("Install waited for user I/O")
 			}
 			closed := make(chan error, 1)
 			go func() { closed <- endpoint.Close() }()
 			select {
 			case err := <-closed:
 				if err != nil {
-					t.Error(err)
+					t.Fatal(err)
 				}
-			case <-time.After(200 * time.Millisecond):
-				t.Error("Close waited for user I/O")
+			case <-time.After(5 * time.Second):
+				t.Fatal("Close waited for user I/O")
 			}
-			close(release)
+			releaseCallback()
 			select {
 			case err := <-finished:
 				if err != nil && !errors.Is(err, ErrOutcomeUnknown) {
 					t.Error(err)
 				}
-			case <-time.After(time.Second):
+			case <-time.After(5 * time.Second):
 				t.Fatal("callback did not finish")
 			}
 			if !readOnly {

@@ -83,6 +83,7 @@ type hub struct {
 	calls    map[uint64]*call
 
 	// changeLocks puts reading whether a machine is online and broadcasting
+	onHeartbeat func() // optional test hook called after each heartbeat send
 	// it in one step per account, so broadcasts within an account leave in
 	// order without one account's SQLite write blocking others.
 	changeLocks keyLocker
@@ -274,6 +275,9 @@ func (h *hub) heartbeat(ctx context.Context, p *peer) {
 			return
 		case <-t.C:
 			h.sendFrame(p, heartbeatFrame)
+			if h.onHeartbeat != nil {
+				h.onHeartbeat()
+			}
 		}
 	}
 }

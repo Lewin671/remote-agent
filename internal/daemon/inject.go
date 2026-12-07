@@ -342,7 +342,7 @@ func (s *session) injectLoop(ctx context.Context) {
 				outcome, err = s.inject(next)
 			}
 			if err != nil && !errors.Is(err, errEventCommit) && !errors.Is(err, errQueueCommit) {
-				slog.Warn("inject", "session", s.meta.ID, "err", errClass(err))
+				s.d.logger().Warn("inject", "session", s.meta.ID, "err", errClass(err))
 			}
 			switch outcome {
 			case notWritten:

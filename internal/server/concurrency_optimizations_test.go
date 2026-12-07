@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"runtime"
 	"sync"
 	"testing"
 	"time"
@@ -244,6 +245,7 @@ func TestBeginStreamConcurrentWithRevokeStreams(t *testing.T) {
 
 		bctx, bcancel := context.WithCancel(ctx)
 		defer bcancel()
+		waitBefore := ts.srv.store.reader.Stats().WaitCount
 		done := make(chan error, 1)
 		go func() {
 			_, _, rel, err := ts.srv.beginStream(bctx, token)
@@ -253,9 +255,15 @@ func TestBeginStreamConcurrentWithRevokeStreams(t *testing.T) {
 			done <- err
 		}()
 
-		// Give beginStream a moment to enter reader.QueryRowContext, then verify
-		// streamMu is freely acquirable by streamDevices and revokeStreams.
-		time.Sleep(20 * time.Millisecond)
+		// Wait until beginStream is deterministically blocked on the reader pool
+		// inside reader.QueryRowContext, then verify streamMu is freely acquirable.
+		waitDeadline := time.Now().Add(5 * time.Second)
+		for ts.srv.store.reader.Stats().WaitCount <= waitBefore {
+			if time.Now().After(waitDeadline) {
+				t.Fatal("beginStream did not block waiting for SQLite reader connection")
+			}
+			runtime.Gosched()
+		}
 		lockDone := make(chan struct{})
 		go func() {
 			_ = ts.srv.streamDevices()

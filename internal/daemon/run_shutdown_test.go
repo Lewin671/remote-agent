@@ -50,13 +50,25 @@ func TestRunWaitsForStartedBeforeUnlock(t *testing.T) {
 	case err := <-done:
 		t.Fatalf("startup: %v", err)
 	}
+	sock := filepath.Join(r.d.dir, "daemon.sock")
+	eventually(t, "daemon socket to listen", func() bool {
+		_, err := os.Stat(sock)
+		return err == nil
+	})
 	cancel()
 	<-canceled
+	// Run removes daemon.sock right after serveLocal exits and before the
+	// deferred background.Wait() / lock.Close(). Observing sock removal proves
+	// Run has reached the worker-wait barrier.
+	eventually(t, "daemon socket removed during shutdown", func() bool {
+		_, err := os.Stat(sock)
+		return os.IsNotExist(err)
+	})
 	select {
 	case err := <-done:
 		close(release)
 		t.Fatalf("Run returned before Started finished: %v", err)
-	case <-time.After(100 * time.Millisecond):
+	default:
 	}
 	lock, err := os.OpenFile(filepath.Join(r.d.dir, "daemon.lock"), os.O_RDWR, 0)
 	if err != nil {
@@ -144,12 +156,21 @@ func TestRunWaitsForSessionWorkers(t *testing.T) {
 	done := make(chan error, 1)
 	go func() { done <- r.d.Run(ctx) }()
 	<-term.entered
+	sock := filepath.Join(r.d.dir, "daemon.sock")
+	eventually(t, "daemon socket to listen", func() bool {
+		_, err := os.Stat(sock)
+		return err == nil
+	})
 	cancel()
+	eventually(t, "daemon socket removed during shutdown", func() bool {
+		_, err := os.Stat(sock)
+		return os.IsNotExist(err)
+	})
 	select {
 	case err := <-done:
 		close(term.release)
 		t.Fatalf("Run returned before poll worker finished: %v", err)
-	case <-time.After(100 * time.Millisecond):
+	default:
 	}
 	close(term.release)
 	if err := <-done; err != nil {
@@ -190,11 +211,22 @@ func TestServeLocalWaitsForHTTPDrain(t *testing.T) {
 	<-entered
 	cancel()
 	<-canceled
+	// srv.Shutdown closes the listener before waiting for active HTTP handlers
+	// to drain, so a refused dial proves Serve has exited and serveLocal is
+	// blocked on <-drained.
+	eventually(t, "listener closed during HTTP drain", func() bool {
+		c, err := net.DialTimeout("tcp", ln.Addr().String(), 100*time.Millisecond)
+		if err == nil {
+			c.Close()
+			return false
+		}
+		return true
+	})
 	select {
 	case err := <-done:
 		close(release)
 		t.Fatalf("Serve returned before HTTP drain: %v", err)
-	case <-time.After(100 * time.Millisecond):
+	default:
 	}
 	close(release)
 	if err := <-done; err != nil {

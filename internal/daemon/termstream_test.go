@@ -119,6 +119,7 @@ func TestTerminalHistoryThroughRelay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() { _ = log.Close() })
 	d := New(t.TempDir(), Config{Tmux: tc})
 	d.sessions["history"] = &session{d: d, ag: codex.New("", "", ""), dir: dir, log: log,
 		queue: &queueState{}, status: pb.SessionStatus_SESSION_STATUS_IDLE,
@@ -181,6 +182,7 @@ func TestTerminalHistoryThroughRelay(t *testing.T) {
 		t.Fatal(err)
 	}
 	client := enrolled.Client(authority)
+	t.Cleanup(func() { _ = client.Close() })
 
 	var listed []remoteclient.Session
 	for ctx.Err() == nil {
@@ -194,90 +196,87 @@ func TestTerminalHistoryThroughRelay(t *testing.T) {
 		t.Fatalf("session was not synced: %v", err)
 	}
 	for attempt := 0; attempt < 2; attempt++ {
-		terminal, err := client.OpenTerminal(ctx, listed[0])
-		if err != nil {
-			t.Fatal(err)
-		}
-		frame, err := terminal.Read(ctx)
-		if err != nil {
-			terminal.Close()
-			t.Fatal(err)
-		}
-		data := string(frame.GetSnapshot().GetData())
-		if !strings.Contains(data, "history-2500") || strings.Contains(data, "history-001") {
-			terminal.Close()
-			t.Fatalf("history missing from encrypted snapshot: %q", data)
-		}
-		var all []string
-		cursor := ""
-		for pageNumber := 0; ; pageNumber++ {
-			id := fmt.Sprintf("page-%d", pageNumber)
-			if err := terminal.Send(ctx, &pb.TerminalFrame{Kind: &pb.TerminalFrame_HistoryRequest{HistoryRequest: &pb.TerminalHistoryRequest{RequestId: id, Cursor: cursor}}}); err != nil {
+		func() {
+			terminal, err := client.OpenTerminal(ctx, listed[0])
+			if err != nil {
 				t.Fatal(err)
 			}
-			var page *pb.TerminalHistoryPage
-			for page == nil {
-				frame, err := terminal.Read(ctx)
-				if err != nil {
+			defer terminal.Close()
+			frame, err := terminal.Read(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			data := string(frame.GetSnapshot().GetData())
+			if !strings.Contains(data, "history-2500") || strings.Contains(data, "history-001") {
+				t.Fatalf("history missing from encrypted snapshot: %q", data)
+			}
+			var all []string
+			cursor := ""
+			for pageNumber := 0; ; pageNumber++ {
+				id := fmt.Sprintf("page-%d", pageNumber)
+				if err := terminal.Send(ctx, &pb.TerminalFrame{Kind: &pb.TerminalFrame_HistoryRequest{HistoryRequest: &pb.TerminalHistoryRequest{RequestId: id, Cursor: cursor}}}); err != nil {
 					t.Fatal(err)
 				}
-				page = frame.GetHistoryPage()
-			}
-			if page.RequestId != id || page.Error != "" || len(page.Lines) > historyPageLines {
-				t.Fatalf("invalid page: %v", page)
-			}
-			all = append(append([]string{}, page.Lines...), all...)
-			if attempt == 0 && pageNumber == 0 {
-				if err := terminal.Send(ctx, &pb.TerminalFrame{Kind: &pb.TerminalFrame_Input{Input: []byte("live-history-check\r")}}); err != nil {
-					t.Fatal(err)
-				}
-				var live strings.Builder
-				for !strings.Contains(live.String(), "live-history-check") {
-					next, err := terminal.Read(ctx)
+				var page *pb.TerminalHistoryPage
+				for page == nil {
+					frame, err := terminal.Read(ctx)
 					if err != nil {
 						t.Fatal(err)
 					}
-					live.Write(next.GetOutput())
+					page = frame.GetHistoryPage()
 				}
-				if err := terminal.Send(ctx, &pb.TerminalFrame{Kind: &pb.TerminalFrame_Resize{Resize: &pb.TerminalResize{Cols: 70, Rows: 12, Fit: true}}}); err != nil {
-					t.Fatal(err)
+				if page.RequestId != id || page.Error != "" || len(page.Lines) > historyPageLines {
+					t.Fatalf("invalid page: %v", page)
+				}
+				all = append(append([]string{}, page.Lines...), all...)
+				if attempt == 0 && pageNumber == 0 {
+					if err := terminal.Send(ctx, &pb.TerminalFrame{Kind: &pb.TerminalFrame_Input{Input: []byte("live-history-check\r")}}); err != nil {
+						t.Fatal(err)
+					}
+					var live strings.Builder
+					for !strings.Contains(live.String(), "live-history-check") {
+						next, err := terminal.Read(ctx)
+						if err != nil {
+							t.Fatal(err)
+						}
+						live.Write(next.GetOutput())
+					}
+					if err := terminal.Send(ctx, &pb.TerminalFrame{Kind: &pb.TerminalFrame_Resize{Resize: &pb.TerminalResize{Cols: 70, Rows: 12, Fit: true}}}); err != nil {
+						t.Fatal(err)
+					}
+				}
+				cursor = page.NextCursor
+				if cursor == "" {
+					break
 				}
 			}
-			cursor = page.NextCursor
-			if cursor == "" {
-				break
+			numbered := make([]string, 0)
+			for _, line := range all {
+				if strings.HasPrefix(line, "history-") {
+					numbered = append(numbered, line)
+				}
 			}
-		}
-		numbered := make([]string, 0)
-		for _, line := range all {
-			if strings.HasPrefix(line, "history-") {
-				numbered = append(numbered, line)
+			if len(numbered) != 2500 || numbered[0] != "history-001" || numbered[2499] != "history-2500" {
+				t.Fatalf("paged history missing, duplicated, or out of order: %d lines", len(numbered))
 			}
-		}
-		if len(numbered) != 2500 || numbered[0] != "history-001" || numbered[2499] != "history-2500" {
-			t.Fatalf("paged history missing, duplicated, or out of order: %d lines", len(numbered))
-		}
 
-		if attempt == 0 {
-			err = terminal.Send(ctx, &pb.TerminalFrame{Kind: &pb.TerminalFrame_Input{Input: []byte("live-history-check\r")}})
-			if err != nil {
-				terminal.Close()
-				t.Fatal(err)
-			}
-			var output strings.Builder
-			for !strings.Contains(output.String(), "live-history-check") {
-				frame, err = terminal.Read(ctx)
+			if attempt == 0 {
+				err = terminal.Send(ctx, &pb.TerminalFrame{Kind: &pb.TerminalFrame_Input{Input: []byte("live-history-check\r")}})
 				if err != nil {
-					terminal.Close()
 					t.Fatal(err)
 				}
-				output.Write(frame.GetOutput())
+				var output strings.Builder
+				for !strings.Contains(output.String(), "live-history-check") {
+					frame, err = terminal.Read(ctx)
+					if err != nil {
+						t.Fatal(err)
+					}
+					output.Write(frame.GetOutput())
+				}
+			} else if !strings.Contains(data, "live-history-check") {
+				t.Fatal("reconnect lost the output sent through the terminal")
 			}
-		} else if !strings.Contains(data, "live-history-check") {
-			terminal.Close()
-			t.Fatal("reconnect lost the output sent through the terminal")
-		}
-		terminal.Close()
+		}()
 	}
 }
 

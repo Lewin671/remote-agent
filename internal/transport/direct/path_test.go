@@ -9,6 +9,7 @@ import (
 	"runtime"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
@@ -418,79 +419,92 @@ func TestReceiveDoesNotDoubleChargeBudgetOnReassembly(t *testing.T) {
 }
 
 func TestTransientPeerConnectionDisconnectedDoesNotCloseImmediately(t *testing.T) {
-	prevGrace := disconnectGrace
-	disconnectGrace = 60 * time.Millisecond
-	t.Cleanup(func() { disconnectGrace = prevGrace })
+	t.Parallel()
+	newGracePath := func(t *testing.T, onState func(webrtc.PeerConnectionState)) *Path {
+		t.Helper()
+		pool := NewPool(8)
+		if !pool.acquire("peer", "test", 1) {
+			t.Fatal("acquire")
+		}
+		ctx, cancel := context.WithCancel(context.Background())
+		confirmed := make(chan struct{})
+		close(confirmed)
+		p := &Path{
+			ctx:          ctx,
+			cancel:       cancel,
+			cfg:          Config{Use: 1, Owner: "test", Peer: "peer", Pool: pool, Generation: 1, Allow: func() bool { return true }, State: onState},
+			confirmed:    true,
+			confirmation: confirmed,
+			pending:      map[string]*partial{},
+			received:     make(chan message, 128),
+			ready:        make(chan struct{}, 1),
+			low:          make(chan struct{}, 1),
+			sendMu:       make(chan struct{}, 1),
+			closed:       make(chan struct{}),
+		}
+		t.Cleanup(func() { p.Close(); p.Wait() })
+		return p
+	}
 
 	t.Run("recovers to Connected within grace window", func(t *testing.T) {
-		pool := NewPool(8)
-		var states []webrtc.PeerConnectionState
-		p, err := New(context.Background(), Config{
-			Use:          1,
-			Owner:        "test",
-			Peer:         "peer",
-			Generation:   1,
-			Pool:         pool,
-			Allow:        func() bool { return true },
-			LoopbackOnly: true,
-			State:        func(s webrtc.PeerConnectionState) { states = append(states, s) },
-		})
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer func() { p.Close(); p.Wait() }()
+		t.Parallel()
+		synctest.Test(t, func(t *testing.T) {
+			var states []webrtc.PeerConnectionState
+			p := newGracePath(t, func(s webrtc.PeerConnectionState) { states = append(states, s) })
 
-		p.onConnectionState(webrtc.PeerConnectionStateDisconnected)
-		select {
-		case <-p.Done():
-			t.Fatal("transient Disconnected closed path immediately")
-		default:
-		}
-		p.onConnectionState(webrtc.PeerConnectionStateConnected)
-		time.Sleep(100 * time.Millisecond)
-		select {
-		case <-p.Done():
-			t.Fatal("path closed after recovering to Connected")
-		default:
-		}
-		for _, s := range states {
-			if s == webrtc.PeerConnectionStateDisconnected {
-				t.Fatal("transient Disconnected was forwarded before grace elapsed")
+			p.onConnectionState(webrtc.PeerConnectionStateDisconnected)
+			select {
+			case <-p.Done():
+				t.Fatal("transient Disconnected closed path immediately")
+			default:
 			}
-		}
+			time.Sleep(disconnectGrace / 2)
+			synctest.Wait()
+			p.onConnectionState(webrtc.PeerConnectionStateConnected)
+			time.Sleep(disconnectGrace + time.Second)
+			synctest.Wait()
+			select {
+			case <-p.Done():
+				t.Fatal("path closed after recovering to Connected")
+			default:
+			}
+			for _, s := range states {
+				if s == webrtc.PeerConnectionStateDisconnected {
+					t.Fatal("transient Disconnected was forwarded before grace elapsed")
+				}
+			}
+		})
 	})
 
 	t.Run("closes after grace expires without recovery", func(t *testing.T) {
-		pool := NewPool(8)
-		var sawDisconnected atomic.Bool
-		p, err := New(context.Background(), Config{
-			Use:          1,
-			Owner:        "test",
-			Peer:         "peer",
-			Generation:   1,
-			Pool:         pool,
-			Allow:        func() bool { return true },
-			LoopbackOnly: true,
-			State: func(s webrtc.PeerConnectionState) {
+		t.Parallel()
+		synctest.Test(t, func(t *testing.T) {
+			var sawDisconnected atomic.Bool
+			p := newGracePath(t, func(s webrtc.PeerConnectionState) {
 				if s == webrtc.PeerConnectionStateDisconnected {
 					sawDisconnected.Store(true)
 				}
-			},
-		})
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer func() { p.Close(); p.Wait() }()
+			})
 
-		p.onConnectionState(webrtc.PeerConnectionStateDisconnected)
-		select {
-		case <-p.Done():
-		case <-time.After(time.Second):
-			t.Fatal("persistent Disconnected did not close path after grace")
-		}
-		if !sawDisconnected.Load() {
-			t.Fatal("Disconnected state was not forwarded after grace expiry")
-		}
+			p.onConnectionState(webrtc.PeerConnectionStateDisconnected)
+			time.Sleep(disconnectGrace - time.Millisecond)
+			synctest.Wait()
+			select {
+			case <-p.Done():
+				t.Fatal("Disconnected closed path before grace elapsed")
+			default:
+			}
+			time.Sleep(time.Millisecond)
+			synctest.Wait()
+			select {
+			case <-p.Done():
+			default:
+				t.Fatal("persistent Disconnected did not close path after grace")
+			}
+			if !sawDisconnected.Load() {
+				t.Fatal("Disconnected state was not forwarded after grace expiry")
+			}
+		})
 	})
 }
 

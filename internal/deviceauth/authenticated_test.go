@@ -9,8 +9,6 @@ import (
 	"github.com/Lewin671/remote-agent/shared/devicesec"
 	"google.golang.org/protobuf/proto"
 	"path/filepath"
-	"runtime"
-	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -274,7 +272,9 @@ func TestAbandonWhileFinalizationWaitsOnEndpointLock(t *testing.T) {
 			}
 			ready := make(chan func(), 1)
 			release := make(chan struct{})
+			reachedFinalLock := make(chan struct{})
 			result := make(chan error, 1)
+			e.beforeFinalLock = func() { close(reachedFinalLock) }
 			go func() {
 				_, err := e.AcceptAuthenticated(context.Background(), a, now, AcceptOptions{Running: func(f func()) { ready <- f }}, func(devicesec.Header, []byte) (Completion, error) { <-release; return Final([]byte("success")), nil })
 				result <- err
@@ -289,23 +289,7 @@ func TestAbandonWhileFinalizationWaitsOnEndpointLock(t *testing.T) {
 			defer wait.Cancel()
 			e.mu.Lock()
 			close(release)
-			// One bounded scheduling interval, followed by a stack-state assertion;
-			// there is no poll loop or assumption that sleep alone establishes order.
-			time.Sleep(50 * time.Millisecond)
-			stack := make([]byte, 1<<20)
-			n := runtime.Stack(stack, true)
-			blocked := false
-			for _, g := range strings.Split(string(stack[:n]), "\n\n") {
-				if strings.Contains(g, ".(*Endpoint).AcceptAuthenticated") && strings.Contains(g, ".(*Mutex).") {
-					blocked = true
-				}
-			}
-			if !blocked {
-				e.mu.Unlock()
-				<-result
-				_, _ = wait.Wait()
-				t.Fatal("finalizer did not block on the held endpoint lock")
-			}
+			<-reachedFinalLock
 			abandon()
 			e.mu.Unlock()
 			if err := <-result; !errors.Is(err, ErrOutcomeUnknown) {

@@ -1566,15 +1566,30 @@ func TestSlowStartupPublicationKeepsReadingStream(t *testing.T) {
 			}
 			next.ServeHTTP(w, r)
 		})
-	}, func(c *server.Config) { c.PingInterval = 100 * time.Millisecond })
+	}, func(c *server.Config) {
+		c.PingInterval = 50 * time.Millisecond
+		c.PongTimeout = 200 * time.Millisecond
+	})
 	defer close(release)
-	r := e.startRelay()
+	var heartbeats atomic.Int32
+	r := e.startRelayBackend(e.backend, func(r *relay.Relay) {
+		relay.SetOnFrameForTest(r, func(isHeartbeat bool) {
+			if isHeartbeat {
+				heartbeats.Add(1)
+			}
+		})
+	})
 	select {
 	case <-entered:
 	case <-time.After(5 * time.Second):
 		t.Fatal("publication did not start")
 	}
-	time.Sleep(600 * time.Millisecond)
+	// Waiting for 6 heartbeats at 50ms intervals exercises Ping/Pong well past
+	// the 200ms PongTimeout while PutMachine remains blocked.
+	hbBefore := heartbeats.Load()
+	waitFor(t, "stream heartbeats while publication blocked", func() bool {
+		return heartbeats.Load()-hbBefore >= 6
+	})
 	if !r.Connected() {
 		t.Fatal("startup publication delayed stream reader/readiness past ping deadline")
 	}

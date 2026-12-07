@@ -3,7 +3,6 @@ package daemon
 import (
 	"errors"
 	"fmt"
-	"log/slog"
 	"time"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
@@ -203,7 +202,7 @@ func (s *session) noteStorageLocked(err error) {
 		// remains the fallback; never put this state in shared Session metadata.
 		saved := s.saveStorageDiagnostic() == nil
 		if s.storageWarnAt.IsZero() || time.Since(s.storageWarnAt) >= time.Minute {
-			slog.Error("session storage failure", "session", s.meta.ID, "err", errClass(err), "local_diagnostic_saved", saved)
+			s.d.logger().Error("session storage failure", "session", s.meta.ID, "err", errClass(err), "local_diagnostic_saved", saved)
 			s.storageWarnAt = time.Now()
 		}
 	}

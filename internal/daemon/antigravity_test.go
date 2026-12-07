@@ -584,30 +584,32 @@ func TestAgyMCPReadinessWaitsWarnsOnTimeoutAndResetsOnResume(t *testing.T) {
 	})
 
 	t.Run("timeout falls back to delivering input", func(t *testing.T) {
-		h := newHarness(t, Config{MCPReadyTimeout: 40 * time.Millisecond})
-		a := antigravity.New("/bin/true", t.TempDir())
-		h.d.agents[a.Kind()] = a
-		h.s.ag = a
-		h.s.parser = a.NewParser()
-		h.s.meta.Agent = a.Kind()
-		h.s.meta.MCPPending = true
-		h.s.status = pb.SessionStatus_SESSION_STATUS_IDLE
-		h.term.setScreen(agyScreen(t, "idle-empty-box.txt"))
-		if _, err := h.s.enqueue("hello", "req-timeout", nil, originLocal); err != nil {
-			t.Fatal(err)
-		}
-		// Before deadline: held without writing to CLI.
-		if result, err := h.s.inject(h.s.queue.Queue[0]); err != nil || result != notWritten || len(h.term.written()) != 0 {
-			t.Fatalf("injected before MCPReadyTimeout: %v %v %q", result, err, h.term.written())
-		}
-		time.Sleep(50 * time.Millisecond)
-		// Past deadline: diagnostic logged, MCPPending cleared, input delivered normally.
-		if result, err := h.s.inject(h.s.queue.Queue[0]); err != nil || result != written {
-			t.Fatalf("blocked past MCPReadyTimeout: %v %v", result, err)
-		}
-		if h.s.meta.MCPPending {
-			t.Fatal("MCPPending stayed true after timeout fallback")
-		}
+		synctest.Test(t, func(t *testing.T) {
+			h := newHarness(t, Config{MCPReadyTimeout: time.Second})
+			a := antigravity.New("/bin/true", t.TempDir())
+			h.d.agents[a.Kind()] = a
+			h.s.ag = a
+			h.s.parser = a.NewParser()
+			h.s.meta.Agent = a.Kind()
+			h.s.meta.MCPPending = true
+			h.s.status = pb.SessionStatus_SESSION_STATUS_IDLE
+			h.term.setScreen(agyScreen(t, "idle-empty-box.txt"))
+			if _, err := h.s.enqueue("hello", "req-timeout", nil, originLocal); err != nil {
+				t.Fatal(err)
+			}
+			// Before deadline: held without writing to CLI.
+			if result, err := h.s.inject(h.s.queue.Queue[0]); err != nil || result != notWritten || len(h.term.written()) != 0 {
+				t.Fatalf("injected before MCPReadyTimeout: %v %v %q", result, err, h.term.written())
+			}
+			time.Sleep(time.Second + time.Millisecond)
+			// Past deadline: diagnostic logged, MCPPending cleared, input delivered normally.
+			if result, err := h.s.inject(h.s.queue.Queue[0]); err != nil || result != written {
+				t.Fatalf("blocked past MCPReadyTimeout: %v %v", result, err)
+			}
+			if h.s.meta.MCPPending {
+				t.Fatal("MCPPending stayed true after timeout fallback")
+			}
+		})
 	})
 
 	t.Run("resume resets MCPPending and warmup state", func(t *testing.T) {
