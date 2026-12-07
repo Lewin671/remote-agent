@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertTextEquals
@@ -274,7 +275,8 @@ class UnauthenticatedScreensTest {
             }
         }
         ui.onNodeWithText("新恢复码尚未确认备份，请立即换码并离线保存。").assertExists()
-        ui.onNodeWithText("恢复码").assertExists().performClick()
+        ui.onAllNodesWithText("恢复码").assertCountEquals(2)
+        ui.onAllNodesWithText("恢复码")[0].performClick()
         assertTrue(openedRecovery)
     }
 

@@ -145,6 +145,14 @@ class SettingsRedesignTest {
                 CompositionLocalProvider(LocalChartFrozen provides true) {
                     SettingsScreenContent(
                         vm = vm,
+                        connView = io.github.lewin671.remoteagent.core.proto.ConnectionViewModel.newBuilder()
+                            .setBanner(
+                                io.github.lewin671.remoteagent.core.proto.ConnBannerView.newBuilder()
+                                    .setKind(io.github.lewin671.remoteagent.core.proto.ConnBannerKind.CONN_BANNER_KIND_CLOCK_SKEW)
+                                    .setVisible(true)
+                                    .setText(lit("设备时钟落后")),
+                            )
+                            .build(),
                         serverDisplay = "example.com",
                         localCacheText = "8.4 MiB",
                     )
@@ -152,8 +160,9 @@ class SettingsRedesignTest {
             }
         }
 
-        // Top banners present; long push troubleshooting absent from main Settings screen.
+        // Top banners present (single clock-skew banner via ConnBanner); long push troubleshooting absent.
         ui.onNodeWithText("待处理的管理权恢复请求").assertIsDisplayed()
+        ui.onAllNodesWithText("设备时钟落后").assertCountEquals(1)
         ui.onNodeWithText("设备时钟落后").assertIsDisplayed()
         ui.onNodeWithText("此客户端已解除配对").assertIsDisplayed()
         ui.onAllNodesWithText("系统通知权限已关闭", substring = true).assertCountEquals(0)
