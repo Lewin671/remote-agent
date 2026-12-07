@@ -316,14 +316,14 @@ private fun SessionTopBar(
     BackHandler(enabled = taskOwned && !dark) { nav.task(header.machineId, header.scheduledTaskId) }
     val back = { if (taskOwned) nav.task(header.machineId, header.scheduledTaskId) else nav.back() }
 
-    val online = header.computerOnline && !header.computerUnlinked
     val chip = if (header.hasDirectChip()) header.directChip else null
-    val directActive = !header.exited && online && chip != null && chip.active
+    val canKeepDirect = !dark && chip?.canKeepPopoverOpen == true
+    val directActive = chip?.active == true
     var directOpen by remember(sid) { mutableStateOf(false) }
-    LaunchedEffect(header.exited, online) {
-        if (header.exited || !online) directOpen = false
+    LaunchedEffect(canKeepDirect) {
+        if (!canKeepDirect) directOpen = false
     }
-    val showDirectBadge = !dark && ((!header.exited && online && chip?.visible == true) || directOpen)
+    val showDirectBadge = !dark && (chip?.visible == true || directOpen)
     val computer = uiText(header.computerName)
 
     Box(Modifier.fillMaxWidth()) {
@@ -366,15 +366,14 @@ private fun SessionTopBar(
                             Text(" · ", style = T.s12, color = sub)
                             Ic(Lucide.Zap, 12.dp, sub)
                             Spacer(Modifier.width(3.dp))
-                            val label = if (chip != null) uiText(chip.labelText) else copy(UiMessages.transportDirect())
-                            Text(label, style = T.s12, color = sub, maxLines = 1)
+                            Text(chip?.let { uiText(it.labelText) }.orEmpty(), style = T.s12, color = sub, maxLines = 1)
                         }
                     }
                 }
             }
             GlassButton(Lucide.Ellipsis, copy(UiMessages.commonAndroidMore()), { menu = true }, dot = high, dark = dark)
         }
-        if (directOpen && !dark) {
+        if (directOpen && !dark && chip != null) {
             Popup(
                 alignment = Alignment.TopCenter,
                 onDismissRequest = { directOpen = false },
@@ -399,20 +398,10 @@ private fun SessionTopBar(
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 StatusMark(if (isDirect) MarkKind.ONLINE else MarkKind.OFF, color = if (isDirect) p.green else p.faint)
-                                val title = when {
-                                    chip != null && (isDirect || !chip.active) -> uiText(chip.popoverTitle)
-                                    isDirect -> copy(UiMessages.transportPopoverDirectTitle(name = computer))
-                                    else -> copy(UiMessages.transportPopoverRelayTitle(name = computer))
-                                }
-                                Text(title, style = T.s15b.digits(), color = p.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            }
-                            val body = when {
-                                chip != null && (isDirect || !chip.active) -> uiText(chip.popoverBody)
-                                isDirect -> copy(UiMessages.transportPopoverDirectBody())
-                                else -> copy(UiMessages.transportPopoverRelayBody())
+                                Text(uiText(chip.popoverTitle), style = T.s15b.digits(), color = p.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             }
                             Text(
-                                body,
+                                uiText(chip.popoverBody),
                                 style = T.s13,
                                 color = p.ink2,
                                 modifier = Modifier.padding(top = 6.dp),
@@ -424,12 +413,7 @@ private fun SessionTopBar(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        val footerStatus = when {
-                            chip != null && (directActive || !chip.active) -> uiText(chip.popoverFoot)
-                            directActive -> copy(UiMessages.transportPopoverStable())
-                            else -> copy(UiMessages.transportPopoverSwitchedRelay())
-                        }
-                        Text(footerStatus, style = T.s13, color = p.ink2, modifier = Modifier.weight(1f, fill = false))
+                        Text(uiText(chip.popoverFoot), style = T.s13, color = p.ink2, modifier = Modifier.weight(1f, fill = false))
                         TextAction(
                             copy(UiMessages.transportPopoverSettings()),
                             onClick = {

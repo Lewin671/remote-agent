@@ -277,6 +277,10 @@ export function SessionOverlays({
   const forkCmd = actions?.fork;
   const chip = header?.directChip;
   const directActive = !!chip?.active;
+  const chipLabel = renderText(chip?.labelText);
+  const chipTitle = renderText(chip?.popoverTitle);
+  const chipBody = renderText(chip?.popoverBody);
+  const chipFoot = renderText(chip?.popoverFoot);
 
   const menuActions = (actions?.menuItems ?? [])
     .filter((item) => {
@@ -444,30 +448,22 @@ export function SessionOverlays({
           onClose={onCloseViewingShared}
         />
       )}
-      {directOpen && header && typeof document !== "undefined" && createPortal(
+      {directOpen && header && chip && typeof document !== "undefined" && createPortal(
         <>
           <div className="dpop-back" onClick={onCloseDirect} />
           <div
             className="dpop"
             role="dialog"
-            aria-label={i18n.t("transport.direct")}
+            aria-label={chipLabel}
             style={popStyle}
           >
             <div className="dpop-hd">
               <StateMark kind={directActive ? "online" : "off"} />
-              <span>
-                {renderText(chip?.popoverTitle) ||
-                  (directActive ? i18n.t("transport.popover_direct_title", { name: mname }) : i18n.t("transport.popover_relay_title", { name: mname }))}
-              </span>
+              <span>{chipTitle}</span>
             </div>
-            <p className="dpop-body">
-              {renderText(chip?.popoverBody) ||
-                (directActive ? i18n.t("transport.popover_direct_body") : i18n.t("transport.popover_relay_body"))}
-            </p>
+            <p className="dpop-body">{chipBody}</p>
             <div className="dpop-foot">
-              <span>
-                {renderText(chip?.popoverFoot) || i18n.t("transport.popover_switched_relay")}
-              </span>
+              <span>{chipFoot}</span>
               {go && (
                 <button
                   type="button"

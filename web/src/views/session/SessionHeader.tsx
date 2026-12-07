@@ -111,7 +111,7 @@ export function SessionHeader({
   onOpenMenu: () => void;
 }) {
   const chip = header?.directChip;
-  const showDirectChip = (!exited && !!chip?.visible) || directOpen;
+  const showDirectChip = tab !== "term" && (!!chip?.visible || directOpen);
   const modeLabel = renderText(header?.approvalModeLabel);
   const statusText = pending ? i18n.t("common.loading") : renderText(header?.statusText);
   const renderModeTail = () => {
@@ -137,7 +137,7 @@ export function SessionHeader({
           onClick={onToggleDirect}
         >
           <Zap />
-          <span>{renderText(chip?.labelText) || i18n.t("transport.direct")}</span>
+          <span>{renderText(chip?.labelText)}</span>
         </button>
       </span>
     );

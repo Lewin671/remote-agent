@@ -83,4 +83,10 @@ public interface SessionDirectChipViewOrBuilder extends
    * @return The terminalDirect.
    */
   boolean getTerminalDirect();
+
+  /**
+   * <code>bool can_keep_popover_open = 10 [json_name = "canKeepPopoverOpen"];</code>
+   * @return The canKeepPopoverOpen.
+   */
+  boolean getCanKeepPopoverOpen();
 }

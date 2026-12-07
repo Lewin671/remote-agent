@@ -2284,18 +2284,19 @@ func (x *SessionHeaderView) GetFrozenAtMs() int64 {
 }
 
 type SessionDirectChipView struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	Visible        bool                   `protobuf:"varint,1,opt,name=visible,proto3" json:"visible,omitempty"`
-	Active         bool                   `protobuf:"varint,2,opt,name=active,proto3" json:"active,omitempty"`
-	ReadDirect     bool                   `protobuf:"varint,3,opt,name=read_direct,json=readDirect,proto3" json:"read_direct,omitempty"`
-	FileDirect     bool                   `protobuf:"varint,4,opt,name=file_direct,json=fileDirect,proto3" json:"file_direct,omitempty"`
-	LabelText      *Text                  `protobuf:"bytes,5,opt,name=label_text,json=labelText,proto3" json:"label_text,omitempty"`
-	PopoverTitle   *Text                  `protobuf:"bytes,6,opt,name=popover_title,json=popoverTitle,proto3" json:"popover_title,omitempty"`
-	PopoverBody    *Text                  `protobuf:"bytes,7,opt,name=popover_body,json=popoverBody,proto3" json:"popover_body,omitempty"`
-	PopoverFoot    *Text                  `protobuf:"bytes,8,opt,name=popover_foot,json=popoverFoot,proto3" json:"popover_foot,omitempty"`
-	TerminalDirect bool                   `protobuf:"varint,9,opt,name=terminal_direct,json=terminalDirect,proto3" json:"terminal_direct,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	Visible            bool                   `protobuf:"varint,1,opt,name=visible,proto3" json:"visible,omitempty"`
+	Active             bool                   `protobuf:"varint,2,opt,name=active,proto3" json:"active,omitempty"`
+	ReadDirect         bool                   `protobuf:"varint,3,opt,name=read_direct,json=readDirect,proto3" json:"read_direct,omitempty"`
+	FileDirect         bool                   `protobuf:"varint,4,opt,name=file_direct,json=fileDirect,proto3" json:"file_direct,omitempty"`
+	LabelText          *Text                  `protobuf:"bytes,5,opt,name=label_text,json=labelText,proto3" json:"label_text,omitempty"`
+	PopoverTitle       *Text                  `protobuf:"bytes,6,opt,name=popover_title,json=popoverTitle,proto3" json:"popover_title,omitempty"`
+	PopoverBody        *Text                  `protobuf:"bytes,7,opt,name=popover_body,json=popoverBody,proto3" json:"popover_body,omitempty"`
+	PopoverFoot        *Text                  `protobuf:"bytes,8,opt,name=popover_foot,json=popoverFoot,proto3" json:"popover_foot,omitempty"`
+	TerminalDirect     bool                   `protobuf:"varint,9,opt,name=terminal_direct,json=terminalDirect,proto3" json:"terminal_direct,omitempty"`
+	CanKeepPopoverOpen bool                   `protobuf:"varint,10,opt,name=can_keep_popover_open,json=canKeepPopoverOpen,proto3" json:"can_keep_popover_open,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *SessionDirectChipView) Reset() {
@@ -2387,6 +2388,13 @@ func (x *SessionDirectChipView) GetPopoverFoot() *Text {
 func (x *SessionDirectChipView) GetTerminalDirect() bool {
 	if x != nil {
 		return x.TerminalDirect
+	}
+	return false
+}
+
+func (x *SessionDirectChipView) GetCanKeepPopoverOpen() bool {
+	if x != nil {
+		return x.CanKeepPopoverOpen
 	}
 	return false
 }
@@ -9560,7 +9568,7 @@ const file_remoteagent_core_v1_session_view_proto_rawDesc = "" +
 	"\x10terminal_waiting\x18> \x01(\bR\x0fterminalWaiting\x12 \n" +
 	"\ffrozen_at_ms\x18? \x01(\x03R\n" +
 	"frozenAtMsJ\x04\b\x10\x10\x11J\x04\b\x12\x10\x13J\x04\b$\x10%J\x04\b,\x10-R\x11approval_mode_rawR\x16terminal_mode_overrideR\foffline_textR\n" +
-	"ended_text\"\xaa\x03\n" +
+	"ended_text\"\xdd\x03\n" +
 	"\x15SessionDirectChipView\x12\x18\n" +
 	"\avisible\x18\x01 \x01(\bR\avisible\x12\x16\n" +
 	"\x06active\x18\x02 \x01(\bR\x06active\x12\x1f\n" +
@@ -9573,7 +9581,9 @@ const file_remoteagent_core_v1_session_view_proto_rawDesc = "" +
 	"\rpopover_title\x18\x06 \x01(\v2\x19.remoteagent.core.v1.TextR\fpopoverTitle\x12<\n" +
 	"\fpopover_body\x18\a \x01(\v2\x19.remoteagent.core.v1.TextR\vpopoverBody\x12<\n" +
 	"\fpopover_foot\x18\b \x01(\v2\x19.remoteagent.core.v1.TextR\vpopoverFoot\x12'\n" +
-	"\x0fterminal_direct\x18\t \x01(\bR\x0eterminalDirect\"\x9f\x02\n" +
+	"\x0fterminal_direct\x18\t \x01(\bR\x0eterminalDirect\x121\n" +
+	"\x15can_keep_popover_open\x18\n" +
+	" \x01(\bR\x12canKeepPopoverOpen\"\x9f\x02\n" +
 	"\x16SessionModelChoiceView\x12\x12\n" +
 	"\x04slug\x18\x01 \x01(\tR\x04slug\x12!\n" +
 	"\fdisplay_name\x18\x02 \x01(\tR\vdisplayName\x12\x1a\n" +

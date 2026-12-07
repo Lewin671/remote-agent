@@ -179,6 +179,7 @@ message SessionDirectChipView {
   Text popover_body = 7;
   Text popover_foot = 8;
   bool terminal_direct = 9;
+  bool can_keep_popover_open = 10;
 }
 
 message SessionModelChoiceView {

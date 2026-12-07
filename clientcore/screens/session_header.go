@@ -280,11 +280,13 @@ func buildSessionHeader(
 		OriginalImageHint:        text.Msg(text.KeyImageOriginalHint),
 		FileMetadataNotice:       text.Msg(text.KeyAttachmentMetadata),
 	}
+	var directReport *corev1.DirectRouteReport
 	if st != nil && st.DirectReportFn != nil && machineID != "" {
 		if _, report, ok := st.DirectReportFn(machineID); ok {
-			out.DirectChip = BuildSessionDirectChip(report, out.ComputerName, out.ComputerOnline, out.ComputerUnlinked, out.Exited)
+			directReport = report
 		}
 	}
+	out.DirectChip = BuildSessionDirectChip(directReport, out.ComputerName, out.ComputerOnline, out.ComputerUnlinked, out.Exited)
 
 	return out
 }

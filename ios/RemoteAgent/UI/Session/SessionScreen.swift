@@ -222,35 +222,32 @@ struct SessionScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationTitle(titleText)
         .toolbarRole(.editor)
-        .onChange(of: header.exited) { _, exited in
-            if exited { directPopoverOpen = false }
-        }
-        .onChange(of: header.computerOnline) { _, online in
-            if !online { directPopoverOpen = false }
-        }
-        .onChange(of: header.computerUnlinked) { _, unlinked in
-            if unlinked { directPopoverOpen = false }
+        .onChange(of: term || !(header.hasDirectChip && header.directChip.canKeepPopoverOpen)) { _, shouldClose in
+            if shouldClose { directPopoverOpen = false }
         }
         .toolbar {
             ToolbarItem(placement: .principal) {
-                let computer = header.hasComputerName ? header.computerName.rendered() : L10n.commonUnknownComputer()
                 let demoChip: PBSessionDirectChipView? = {
                     #if DEBUG
                     if model.isDemo && SessionDebug.shows("direct") {
+                        let computer = header.hasComputerName ? header.computerName.rendered() : L10n.commonUnknownComputer()
                         return PBSessionDirectChipView.with {
                             $0.visible = true
                             $0.active = true
                             $0.readDirect = true
                             $0.fileDirect = true
+                            $0.canKeepPopoverOpen = true
+                            $0.labelText = PBCoreText.with { $0.literal = L10n.transportDirect() }
+                            $0.popoverTitle = PBCoreText.with { $0.literal = L10n.transportPopoverDirectTitle(name: computer) }
+                            $0.popoverBody = PBCoreText.with { $0.literal = L10n.transportPopoverDirectBody() }
+                            $0.popoverFoot = PBCoreText.with { $0.literal = L10n.transportPopoverStable() }
                         }
                     }
                     #endif
                     return nil
                 }()
                 let chip = demoChip ?? (header.hasDirectChip ? header.directChip : nil)
-                let directActive = !term && !header.exited && header.computerOnline && !header.computerUnlinked
-                    && chip?.visible == true && chip?.active == true
-                let showDirectChip = !term && (directActive || directPopoverOpen)
+                let showDirectChip = !term && (chip?.visible == true || directPopoverOpen)
                 let chipLabel = chip?.hasLabelText == true ? chip!.labelText.rendered() : ""
                 let titleView = SessionTitle(
                     title: titleText,
@@ -261,7 +258,7 @@ struct SessionScreen: View {
                     showDirect: showDirectChip,
                     directLabel: chipLabel
                 )
-                if showDirectChip {
+                if showDirectChip, let chip {
                     Button {
                         directPopoverOpen.toggle()
                     } label: {
@@ -271,8 +268,6 @@ struct SessionScreen: View {
                     .accessibilityLabel(L10n.transportPopoverA11Y())
                     .popover(isPresented: $directPopoverOpen, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
                         SessionDirectPopover(
-                            computerName: computer,
-                            directActive: directActive,
                             chip: chip,
                             onSettings: {
                                 directPopoverOpen = false
@@ -527,7 +522,7 @@ private struct SessionTitle: View {
                     HStack(spacing: 3) {
                         Text("·").foregroundStyle(DS.ink2)
                         SymbolImage(directChipSymbol, style: .caption2, color: DS.ink2)
-                        Text(directLabel.or(L10n.transportDirect())).foregroundStyle(DS.ink2)
+                        Text(directLabel).foregroundStyle(DS.ink2)
                     }
                     .font(.caption)
                     .lineLimit(1)
@@ -542,45 +537,19 @@ private struct SessionTitle: View {
 }
 
 private struct SessionDirectPopover: View {
-    let computerName: String
-    let directActive: Bool
-    let chip: PBSessionDirectChipView?
+    let chip: PBSessionDirectChipView
     let onSettings: () -> Void
 
     var body: some View {
-        let titleText: String = {
-            if let chip, chip.hasPopoverTitle {
-                let text = chip.popoverTitle.rendered()
-                if !text.isEmpty && (directActive || !chip.active) { return text }
-            }
-            return directActive
-                ? L10n.transportPopoverDirectTitle(name: computerName)
-                : L10n.transportPopoverRelayTitle(name: computerName)
-        }()
-        let bodyText: String = {
-            if let chip, chip.hasPopoverBody {
-                let text = chip.popoverBody.rendered()
-                if !text.isEmpty && (directActive || !chip.active) { return text }
-            }
-            return directActive ? L10n.transportPopoverDirectBody() : L10n.transportPopoverRelayBody()
-        }()
-        let footerStatus: String = {
-            if let chip, chip.hasPopoverFoot {
-                let text = chip.popoverFoot.rendered()
-                if !text.isEmpty && (directActive || !chip.active) { return text }
-            }
-            return directActive ? L10n.transportPopoverStable() : L10n.transportPopoverSwitchedRelay()
-        }()
-
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                Dot(directActive ? DS.green : DS.ink3, size: 8)
-                Text(titleText)
+                Dot(chip.active ? DS.green : DS.ink3, size: 8)
+                Text(chip.popoverTitle.rendered())
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(DS.ink)
                     .monospacedDigit()
             }
-            Text(bodyText)
+            Text(chip.popoverBody.rendered())
                 .font(.footnote)
                 .foregroundStyle(DS.ink2)
                 .fixedSize(horizontal: false, vertical: true)
@@ -589,7 +558,7 @@ private struct SessionDirectPopover: View {
                 .frame(height: 1)
                 .accessibilityHidden(true)
             HStack(spacing: 10) {
-                Text(footerStatus)
+                Text(chip.popoverFoot.rendered())
                     .font(.footnote)
                     .foregroundStyle(DS.ink2)
                 Spacer(minLength: 8)

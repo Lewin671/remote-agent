@@ -114,53 +114,56 @@ func BuildDirectRouteReport(status transport.Status, enabled, daemonDisabled boo
 	}
 }
 
-// BuildSessionDirectChip constructs SessionHeaderView.DirectChip from a machine's DirectRouteReport.
+// BuildSessionDirectChip constructs SessionHeaderView.DirectChip from a machine's DirectRouteReport,
+// including relay fallback copy when direct is inactive so shells never duplicate popover strings.
 func BuildSessionDirectChip(report *corev1.DirectRouteReport, computerName *corev1.Text, online, unlinked, exited bool) *corev1.SessionDirectChipView {
-	if !online || unlinked || exited || report == nil || !report.Capable || report.State != corev1.DirectRouteState_DIRECT_ROUTE_STATE_CONNECTED {
-		return nil
-	}
-	readDirect := report.ReadRoute == corev1.DirectPathChoice_DIRECT_PATH_CHOICE_DIRECT
-	fileDirect := report.FileRoute == corev1.DirectPathChoice_DIRECT_PATH_CHOICE_DIRECT
-	terminalDirect := report.TerminalRoute == corev1.DirectPathChoice_DIRECT_PATH_CHOICE_DIRECT
-	active := readDirect || fileDirect || terminalDirect
-	if !active {
-		return nil
-	}
-
 	nameArg := computerName
 	if nameArg == nil {
 		nameArg = text.Msg(text.KeyCommonUnknownComputer)
 	}
+	canKeepOpen := online && !unlinked && !exited
+	connected := canKeepOpen && report != nil && report.Capable && report.State == corev1.DirectRouteState_DIRECT_ROUTE_STATE_CONNECTED
+	readDirect := connected && report.ReadRoute == corev1.DirectPathChoice_DIRECT_PATH_CHOICE_DIRECT
+	fileDirect := connected && report.FileRoute == corev1.DirectPathChoice_DIRECT_PATH_CHOICE_DIRECT
+	terminalDirect := connected && report.TerminalRoute == corev1.DirectPathChoice_DIRECT_PATH_CHOICE_DIRECT
+	active := readDirect || fileDirect || terminalDirect
 
 	var title, body, foot *corev1.Text
-	if report.HasActiveRttMs && report.ActiveRttMs >= 0 {
-		title = text.Msg(text.KeyTransportPopoverDirectTitleRtt,
-			text.ArgText("name", nameArg),
-			text.Str("ms", strconv.FormatInt(int64(report.ActiveRttMs), 10)),
-		)
+	if active {
+		if report.HasActiveRttMs && report.ActiveRttMs >= 0 {
+			title = text.Msg(text.KeyTransportPopoverDirectTitleRtt,
+				text.ArgText("name", nameArg),
+				text.Str("ms", strconv.FormatInt(int64(report.ActiveRttMs), 10)),
+			)
+		} else {
+			title = text.Msg(text.KeyTransportPopoverDirectTitle, text.ArgText("name", nameArg))
+		}
+		body = text.Msg(text.KeyTransportPopoverDirectBody)
+		switch {
+		case (readDirect || terminalDirect) && fileDirect:
+			foot = text.Msg(text.KeyTransportPopoverStable)
+		case readDirect || terminalDirect:
+			foot = text.Msg(text.KeyTransportPopoverReadOnly)
+		default:
+			foot = text.Msg(text.KeyTransportPopoverFileOnly)
+		}
 	} else {
-		title = text.Msg(text.KeyTransportPopoverDirectTitle, text.ArgText("name", nameArg))
-	}
-	body = text.Msg(text.KeyTransportPopoverDirectBody)
-	switch {
-	case (readDirect || terminalDirect) && fileDirect:
-		foot = text.Msg(text.KeyTransportPopoverStable)
-	case readDirect || terminalDirect:
-		foot = text.Msg(text.KeyTransportPopoverReadOnly)
-	default:
-		foot = text.Msg(text.KeyTransportPopoverFileOnly)
+		title = text.Msg(text.KeyTransportPopoverRelayTitle, text.ArgText("name", nameArg))
+		body = text.Msg(text.KeyTransportPopoverRelayBody)
+		foot = text.Msg(text.KeyTransportPopoverSwitchedRelay)
 	}
 
 	return &corev1.SessionDirectChipView{
-		Visible:        true,
-		Active:         true,
-		ReadDirect:     readDirect,
-		FileDirect:     fileDirect,
-		TerminalDirect: terminalDirect,
-		LabelText:      text.Msg(text.KeyTransportDirect),
-		PopoverTitle:   title,
-		PopoverBody:    body,
-		PopoverFoot:    foot,
+		Visible:            active,
+		Active:             active,
+		ReadDirect:         readDirect,
+		FileDirect:         fileDirect,
+		TerminalDirect:     terminalDirect,
+		CanKeepPopoverOpen: canKeepOpen,
+		LabelText:          text.Msg(text.KeyTransportDirect),
+		PopoverTitle:       title,
+		PopoverBody:        body,
+		PopoverFoot:        foot,
 	}
 }
 

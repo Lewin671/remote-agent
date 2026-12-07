@@ -339,6 +339,32 @@ public  final class SessionDirectChipView extends
     terminalDirect_ = false;
   }
 
+  public static final int CAN_KEEP_POPOVER_OPEN_FIELD_NUMBER = 10;
+  private boolean canKeepPopoverOpen_;
+  /**
+   * <code>bool can_keep_popover_open = 10 [json_name = "canKeepPopoverOpen"];</code>
+   * @return The canKeepPopoverOpen.
+   */
+  @java.lang.Override
+  public boolean getCanKeepPopoverOpen() {
+    return canKeepPopoverOpen_;
+  }
+  /**
+   * <code>bool can_keep_popover_open = 10 [json_name = "canKeepPopoverOpen"];</code>
+   * @param value The canKeepPopoverOpen to set.
+   */
+  private void setCanKeepPopoverOpen(boolean value) {
+    
+    canKeepPopoverOpen_ = value;
+  }
+  /**
+   * <code>bool can_keep_popover_open = 10 [json_name = "canKeepPopoverOpen"];</code>
+   */
+  private void clearCanKeepPopoverOpen() {
+
+    canKeepPopoverOpen_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SessionDirectChipView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -764,6 +790,34 @@ public  final class SessionDirectChipView extends
       return this;
     }
 
+    /**
+     * <code>bool can_keep_popover_open = 10 [json_name = "canKeepPopoverOpen"];</code>
+     * @return The canKeepPopoverOpen.
+     */
+    @java.lang.Override
+    public boolean getCanKeepPopoverOpen() {
+      return instance.getCanKeepPopoverOpen();
+    }
+    /**
+     * <code>bool can_keep_popover_open = 10 [json_name = "canKeepPopoverOpen"];</code>
+     * @param value The canKeepPopoverOpen to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCanKeepPopoverOpen(boolean value) {
+      copyOnWrite();
+      instance.setCanKeepPopoverOpen(value);
+      return this;
+    }
+    /**
+     * <code>bool can_keep_popover_open = 10 [json_name = "canKeepPopoverOpen"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCanKeepPopoverOpen() {
+      copyOnWrite();
+      instance.clearCanKeepPopoverOpen();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionDirectChipView)
   }
   @java.lang.Override
@@ -790,11 +844,12 @@ public  final class SessionDirectChipView extends
             "popoverBody_",
             "popoverFoot_",
             "terminalDirect_",
+            "canKeepPopoverOpen_",
           };
           java.lang.String info =
-              "\u0000\t\u0000\u0001\u0001\t\t\u0000\u0000\u0000\u0001\u0007\u0002\u0007\u0003\u0007" +
+              "\u0000\n\u0000\u0001\u0001\n\n\u0000\u0000\u0000\u0001\u0007\u0002\u0007\u0003\u0007" +
               "\u0004\u0007\u0005\u1009\u0000\u0006\u1009\u0001\u0007\u1009\u0002\b\u1009\u0003" +
-              "\t\u0007";
+              "\t\u0007\n\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

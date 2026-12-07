@@ -138,8 +138,34 @@ func TestAppDirectDiagnosticsViewAndPreferences(t *testing.T) {
 		Terminal: transport.Direct,
 	}, true, false, 0)
 	termOnlyChip := screens.BuildSessionDirectChip(termOnlyRep, text.Plain("MacBook"), true, false, false)
-	if termOnlyChip == nil || !termOnlyChip.Visible || !termOnlyChip.Active || !termOnlyChip.TerminalDirect || termOnlyChip.ReadDirect || termOnlyChip.FileDirect {
+	if termOnlyChip == nil || !termOnlyChip.Visible || !termOnlyChip.Active || !termOnlyChip.TerminalDirect || termOnlyChip.ReadDirect || termOnlyChip.FileDirect || !termOnlyChip.CanKeepPopoverOpen {
 		t.Fatalf("expected terminal-only direct chip active, got %+v", termOnlyChip)
+	}
+	// Dropped to relay while online/unexited: chip hidden, popover stays open with relay fallback copy.
+	relayChip := screens.BuildSessionDirectChip(nil, text.Plain("MacBook"), true, false, false)
+	if relayChip == nil || relayChip.Visible || relayChip.Active || !relayChip.CanKeepPopoverOpen {
+		t.Fatalf("expected relay fallback chip with CanKeepPopoverOpen=true, got %+v", relayChip)
+	}
+	if relayChip.PopoverTitle.GetKey() != text.KeyTransportPopoverRelayTitle ||
+		relayChip.PopoverBody.GetKey() != text.KeyTransportPopoverRelayBody ||
+		relayChip.PopoverFoot.GetKey() != text.KeyTransportPopoverSwitchedRelay {
+		t.Fatalf("unexpected relay fallback keys: title=%v body=%v foot=%v", relayChip.PopoverTitle, relayChip.PopoverBody, relayChip.PopoverFoot)
+	}
+	// Offline / unlinked / exited: popover must auto-close (CanKeepPopoverOpen=false).
+	for _, tc := range []struct {
+		name     string
+		online   bool
+		unlinked bool
+		exited   bool
+	}{
+		{"offline", false, false, false},
+		{"unlinked", true, true, false},
+		{"exited", true, false, true},
+	} {
+		closed := screens.BuildSessionDirectChip(rep, text.Plain("MacBook"), tc.online, tc.unlinked, tc.exited)
+		if closed == nil || closed.Visible || closed.Active || closed.CanKeepPopoverOpen {
+			t.Fatalf("%s: expected Visible=false Active=false CanKeepPopoverOpen=false, got %+v", tc.name, closed)
+		}
 	}
 	_ = v1.Session{}
 }

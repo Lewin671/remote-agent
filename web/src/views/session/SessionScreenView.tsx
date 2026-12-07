@@ -240,6 +240,10 @@ export function SessionScreenView({
 
   const closeDirect = useCallback(() => setDirectOpen(false), []);
   const toggleDirect = useCallback(() => setDirectOpen((v) => !v), []);
+  const canKeepDirect = tab !== "term" && !!header?.directChip?.canKeepPopoverOpen;
+  useEffect(() => {
+    if (!canKeepDirect) setDirectOpen(false);
+  }, [canKeepDirect]);
 
   const forkCmd = actions?.fork;
   const forkErr = commandErrorText(forkCmd);

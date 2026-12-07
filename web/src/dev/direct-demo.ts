@@ -510,6 +510,7 @@ function buildChip(spec: DemoDirectSpec, machineName: string) {
     popoverTitle: header,
     popoverBody: body,
     popoverFoot: tk("transport.popover_settings"),
+    canKeepPopoverOpen: true,
   });
 }
 

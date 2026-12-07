@@ -1828,6 +1828,11 @@ public struct PBSessionDirectChipView: @unchecked Sendable {
     set {_uniqueStorage()._terminalDirect = newValue}
   }
 
+  public var canKeepPopoverOpen: Bool {
+    get {return _storage._canKeepPopoverOpen}
+    set {_uniqueStorage()._canKeepPopoverOpen = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -6541,7 +6546,7 @@ extension PBSessionHeaderView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
 
 extension PBSessionDirectChipView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionDirectChipView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}visible\0\u{1}active\0\u{3}read_direct\0\u{3}file_direct\0\u{3}label_text\0\u{3}popover_title\0\u{3}popover_body\0\u{3}popover_foot\0\u{3}terminal_direct\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}visible\0\u{1}active\0\u{3}read_direct\0\u{3}file_direct\0\u{3}label_text\0\u{3}popover_title\0\u{3}popover_body\0\u{3}popover_foot\0\u{3}terminal_direct\0\u{3}can_keep_popover_open\0")
 
   fileprivate class _StorageClass {
     var _visible: Bool = false
@@ -6553,6 +6558,7 @@ extension PBSessionDirectChipView: SwiftProtobuf.Message, SwiftProtobuf._Message
     var _popoverBody: PBCoreText? = nil
     var _popoverFoot: PBCoreText? = nil
     var _terminalDirect: Bool = false
+    var _canKeepPopoverOpen: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -6572,6 +6578,7 @@ extension PBSessionDirectChipView: SwiftProtobuf.Message, SwiftProtobuf._Message
       _popoverBody = source._popoverBody
       _popoverFoot = source._popoverFoot
       _terminalDirect = source._terminalDirect
+      _canKeepPopoverOpen = source._canKeepPopoverOpen
     }
   }
 
@@ -6599,6 +6606,7 @@ extension PBSessionDirectChipView: SwiftProtobuf.Message, SwiftProtobuf._Message
         case 7: try { try decoder.decodeSingularMessageField(value: &_storage._popoverBody) }()
         case 8: try { try decoder.decodeSingularMessageField(value: &_storage._popoverFoot) }()
         case 9: try { try decoder.decodeSingularBoolField(value: &_storage._terminalDirect) }()
+        case 10: try { try decoder.decodeSingularBoolField(value: &_storage._canKeepPopoverOpen) }()
         default: break
         }
       }
@@ -6638,6 +6646,9 @@ extension PBSessionDirectChipView: SwiftProtobuf.Message, SwiftProtobuf._Message
       if _storage._terminalDirect != false {
         try visitor.visitSingularBoolField(value: _storage._terminalDirect, fieldNumber: 9)
       }
+      if _storage._canKeepPopoverOpen != false {
+        try visitor.visitSingularBoolField(value: _storage._canKeepPopoverOpen, fieldNumber: 10)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -6656,6 +6667,7 @@ extension PBSessionDirectChipView: SwiftProtobuf.Message, SwiftProtobuf._Message
         if _storage._popoverBody != rhs_storage._popoverBody {return false}
         if _storage._popoverFoot != rhs_storage._popoverFoot {return false}
         if _storage._terminalDirect != rhs_storage._terminalDirect {return false}
+        if _storage._canKeepPopoverOpen != rhs_storage._canKeepPopoverOpen {return false}
         return true
       }
       if !storagesAreEqual {return false}
