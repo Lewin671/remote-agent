@@ -9,9 +9,10 @@ import { TimerKind } from "../gen/remoteagent/core/v1/app_pb";
 import { TermConfirmKind, type Remote } from "../remote";
 import { TerminalView } from "./Terminal";
 
-const terminal = vi.hoisted(() => ({ writes: vi.fn(), resize: vi.fn(), dataHandler: undefined as ((s: string) => void) | undefined }));
+const terminal = vi.hoisted(() => ({ writes: vi.fn(), resize: vi.fn(), appCursor: false, dataHandler: undefined as ((s: string) => void) | undefined }));
 vi.mock("@xterm/xterm", () => ({ Terminal: class {
   cols = 80; rows = 24; element?: HTMLElement;
+  get modes() { return { applicationCursorKeysMode: terminal.appCursor }; }
   constructor(readonly options: { fontSize: number }) {}
   open(el: HTMLElement) { this.element = el; }
   attachCustomWheelEventHandler() {}
@@ -56,7 +57,7 @@ async function mount() {
     constructor(callback: (entries: unknown[]) => void) { this.observation = { callback, elements: [] }; observers.push(this.observation); }
     observe(el: Element) { this.observation.elements.push(el); } disconnect() {}
   });
-  terminal.writes.mockClear(); terminal.resize.mockClear();
+  terminal.writes.mockClear(); terminal.resize.mockClear(); terminal.appCursor = false;
   const remote = track(DemoRemote.create(new URLSearchParams())); remote.start();
   let frame!: Parameters<Remote["openTerminal"]>[1];
   let end!: Parameters<Remote["openTerminal"]>[2];
@@ -476,4 +477,72 @@ it("shows unsent input banner on drafts, copies concatenated UTF-8 text, and dis
   expect(rebuildBtn).not.toBeNull();
   await act(async () => { rebuildBtn.click(); });
   expect(host.querySelector(".tdraft")).toBeNull();
+});
+
+it("encodes virtual arrow keys with SS3 when DECCKM application cursor mode is active", async () => {
+  const vm = await mount();
+  const upBtn = host.querySelector<HTMLButtonElement>(".keys button[aria-label='上']")!;
+  const leftBtn = host.querySelector<HTMLButtonElement>(".keys button[aria-label='左']")!;
+  expect(upBtn).not.toBeNull();
+  expect(leftBtn).not.toBeNull();
+
+  terminal.appCursor = false;
+  await act(async () => { upBtn.click(); leftBtn.click(); });
+  expect(vm.sendInput.mock.calls.map(([b]) => new TextDecoder().decode(b))).toEqual(["\x1b[A", "\x1b[D"]);
+
+  vm.sendInput.mockClear();
+  terminal.appCursor = true;
+  await act(async () => { upBtn.click(); leftBtn.click(); });
+  expect(vm.sendInput.mock.calls.map(([b]) => new TextDecoder().decode(b))).toEqual(["\x1bOA", "\x1bOD"]);
+});
+
+it("ignores scroll-up history open while not live and sends RETRY when retrying opening failure", async () => {
+  const vm = await mount();
+  const termEl = host.querySelector<HTMLElement>(".term")!;
+  const coreHost = getCoreHost(vm.remote);
+  const sendHistorySpy = vi.spyOn(coreHost, "sendTerminalHistory");
+
+  // During confirmRebuild (conn is still non-null, but terminal is NOT live), wheel-up must not open history.
+  await act(async () => {
+    vm.onStateChange?.({ kind: "confirm", confirmKind: TermConfirmKind.Input });
+  });
+  sendHistorySpy.mockClear();
+  await act(async () => {
+    termEl.dispatchEvent(new WheelEvent("wheel", { deltaY: -40, bubbles: true, cancelable: true }));
+  });
+  expect(vm.sendHistory).not.toHaveBeenCalled();
+  expect(sendHistorySpy).not.toHaveBeenCalled();
+
+  // Rebuild back to live, then open history and fail the first capture.
+  await act(async () => { vm.onStateChange?.({ kind: "rebuild" }); });
+  await act(async () => {
+    await vm.frame({ kind: { case: "snapshot", value: { cols: 80, rows: 24, data: new Uint8Array([65]) } } } as never);
+  });
+  sendHistorySpy.mockClear();
+  vm.sendHistory.mockClear();
+  await act(async () => {
+    termEl.dispatchEvent(new WheelEvent("wheel", { deltaY: -40, bubbles: true, cancelable: true }));
+  });
+  const reqId = vm.sendHistory.mock.calls[0]?.[0] as string;
+  expect(reqId).toBeTruthy();
+
+  const { create, toBinary } = await import("@bufbuild/protobuf");
+  const { TerminalHistoryEventKind } = await import("../gen/remoteagent/core/v1/terminal_history_pb");
+  const { TerminalHistoryPageSchema } = await import("../gen/remoteagent/v1/remote_pb");
+  const tid = vm.open.mock.calls[0]?.[5] as string;
+  await act(async () => {
+    coreHost.sendTerminalHistory(
+      tid,
+      TerminalHistoryEventKind.PAGE_RECEIVED,
+      toBinary(
+        TerminalHistoryPageSchema,
+        create(TerminalHistoryPageSchema, { requestId: reqId, error: "failed" }),
+      ) as Uint8Array<ArrayBuffer>,
+    );
+  });
+  const retryBtn = host.querySelector<HTMLButtonElement>(".thint button")!;
+  expect(retryBtn).not.toBeNull();
+  sendHistorySpy.mockClear();
+  await act(async () => { retryBtn.click(); });
+  expect(sendHistorySpy).toHaveBeenCalledWith(tid, TerminalHistoryEventKind.RETRY);
 });

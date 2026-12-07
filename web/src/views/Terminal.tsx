@@ -56,19 +56,27 @@ function cellHeight(t: XTerm): number {
   return (t.options.fontSize ?? 12) * 1.2;
 }
 
+type TermKey =
+  | { label: ReactNode; seq: string; name: string }
+  | { label: ReactNode; arrow: string; name: string };
+
+function keySequence(k: TermKey, appCursor: boolean): string {
+  return "arrow" in k ? (appCursor ? "\x1bO" : "\x1b[") + k.arrow : k.seq;
+}
+
 // Special keys for phones, in two rows as in the mockup: the arrows and
 // Enter first, then Tab, Ctrl+C and the keyboard. None hides in a scroll.
-function keys(): [ReactNode, string, string][] { return [
-  ["Esc", "\x1b", "Esc"],
-  [<ArrowLeft />, "\x1b[D", i18n.t("terminal.left")],
-  [<ArrowUp />, "\x1b[A", i18n.t("terminal.up")],
-  [<ArrowDown />, "\x1b[B", i18n.t("terminal.down")],
-  [<ArrowRight />, "\x1b[C", i18n.t("terminal.right")],
-  [<CornerDownLeft />, "\r", i18n.t("terminal.enter")],
+function keys(): TermKey[] { return [
+  { label: "Esc", seq: "\x1b", name: "Esc" },
+  { label: <ArrowLeft />, arrow: "D", name: i18n.t("terminal.left") },
+  { label: <ArrowUp />, arrow: "A", name: i18n.t("terminal.up") },
+  { label: <ArrowDown />, arrow: "B", name: i18n.t("terminal.down") },
+  { label: <ArrowRight />, arrow: "C", name: i18n.t("terminal.right") },
+  { label: <CornerDownLeft />, seq: "\r", name: i18n.t("terminal.enter") },
 ]; }
-const keys2: [ReactNode, string, string][] = [
-  ["Tab", "\t", "Tab"],
-  ["Ctrl+C", "\x03", "Ctrl+C"],
+const keys2: TermKey[] = [
+  { label: "Tab", seq: "\t", name: "Tab" },
+  { label: "Ctrl+C", seq: "\x03", name: "Ctrl+C" },
 ];
 
 /** The session's terminal, streamed live. Typing goes to the session like
@@ -136,9 +144,11 @@ export function TerminalView({
   const [history, setHistory] = useState(EMPTY_TERMINAL_HISTORY);
   const historyRef = useRef(EMPTY_TERMINAL_HISTORY);
   const loadEarlierHistory = () => {
+    if (stateRef.current !== "live") return;
     coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.LOAD_EARLIER);
   };
   const retryHistory = () => {
+    if (stateRef.current !== "live") return;
     coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.RETRY);
   };
   // How the reader shows text, and how far up the first page opens: taken
@@ -148,7 +158,7 @@ export function TerminalView({
   const beginReading = (distance: number) => {
     const t = term.current;
     const h = historyRef.current;
-    if (h.phase === TerminalHistoryPhase.OPEN || h.pending || !conn.current || !t) return;
+    if (stateRef.current !== "live" || h.phase === TerminalHistoryPhase.OPEN || h.pending || !conn.current || !t) return;
     setNewOutput(false);
     setReader({ font: t.options.fontSize ?? 12, height: cellHeight(t), offset: distance, left: pan.current?.scrollLeft ?? 0, grid: host.current?.offsetWidth ?? 0 });
     // Reading is passive: any open keyboard goes away.
@@ -570,9 +580,9 @@ export function TerminalView({
 
   const send = (s: string) => conn.current?.sendInput(enc.encode(s));
   // Any key leaves the reader first, then goes to the session as before.
-  const press = (s: string) => {
+  const press = (k: TermKey) => {
     if (historyRef.current.phase !== TerminalHistoryPhase.IDLE) leaveReading();
-    send(s);
+    send(keySequence(k, term.current?.modes.applicationCursorKeysMode === true));
   };
   const openKeyboard = () => {
     if (historyRef.current.phase !== TerminalHistoryPhase.IDLE) leaveReading();
@@ -658,7 +668,7 @@ export function TerminalView({
         <div className={"tpan" + (shown || state === "closed" || state === "confirm" ? "" : " unfit")} ref={pan}>
           <div ref={host} className={state === "closed" || state === "confirm" ? "stale" : ""} />
         </div>
-        {openingHistory && <div className="thint">{renderText(history.statusText)}{history.canRetry && <button onClick={() => beginRef.current(0)}>{i18n.t("common.retry")}</button>}</div>}
+        {openingHistory && <div className="thint">{renderText(history.statusText)}{history.canRetry && <button disabled={!live} onClick={retryHistory}>{i18n.t("common.retry")}</button>}</div>}
         {reading && reader && <TerminalReader history={history} load={loadEarlierHistory} retry={retryHistory} online={live} font={reader.font} height={reader.height} offset={Math.max(reader.offset, reader.height * 3)} left={reader.left} grid={reader.grid} onLeave={leaveReading} />}
         {reading && <BackToLive fresh={newOutput} onLeave={leaveReading} />}
         {changed && state === "live" && !reading && (
@@ -718,16 +728,16 @@ export function TerminalView({
       {!compact && !(wide && fine) && (
         <div className={"keys glass" + (live ? "" : " off")}>
           <div className="keyrow">
-            {keys().map(([label, seq, name]) => (
-              <button key={name} onClick={() => press(seq)} disabled={!live} aria-label={name}>
-                {label}
+            {keys().map((k) => (
+              <button key={k.name} onClick={() => press(k)} disabled={!live} aria-label={k.name}>
+                {k.label}
               </button>
             ))}
           </div>
           <div className="keyrow">
-            {keys2.map(([label, seq, name]) => (
-              <button key={name} onClick={() => press(seq)} disabled={!live} aria-label={name}>
-                {label}
+            {keys2.map((k) => (
+              <button key={k.name} onClick={() => press(k)} disabled={!live} aria-label={k.name}>
+                {k.label}
               </button>
             ))}
             <button className="kb" onClick={openKeyboard} disabled={!live} aria-label={i18n.t("terminal.keyboard")}>
