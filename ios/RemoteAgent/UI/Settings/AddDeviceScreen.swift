@@ -38,7 +38,7 @@ struct AddDeviceScreen: View {
                 }
             }
         }
-        .navBar(L10n.homeAddDevice())
+        .navBar(replacing.isEmpty ? L10n.homeAddDevice() : L10n.securityRejoinAndResumeSessions())
         .debugSignal("schedule.pair.start") {
             #if DEBUG
             guard URL(string: context.account.server)?.host == "127.0.0.1" else { return }

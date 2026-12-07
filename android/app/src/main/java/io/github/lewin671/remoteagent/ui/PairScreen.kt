@@ -139,7 +139,10 @@ internal fun PairScreenContent(
 ) {
     val copy = uiText()
     val p = pal
-    PageScaffold(copy(UiMessages.homeAddDevice())) {
+    PageScaffold(
+        if (replacesDeviceId.isNotEmpty()) copy(UiMessages.securityRejoinAndResumeSessions())
+        else copy(UiMessages.homeAddDevice()),
+    ) {
         FormColumn(
             Modifier.fillMaxWidth()
                 .verticalScrollFaded(),

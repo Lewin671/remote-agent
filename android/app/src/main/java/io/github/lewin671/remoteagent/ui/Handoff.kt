@@ -136,7 +136,7 @@ internal fun HandoffPreparationContent(
                 }
             }
             if (msg.isNotEmpty()) Notice(msg, Modifier.padding(top = 12.dp), NoticeTone.PLAIN)
-            if (err.isNotEmpty()) Notice(err, Modifier.padding(top = 12.dp), NoticeTone.ERROR)
+            if (err.isNotEmpty()) Notice(err, Modifier.padding(top = 12.dp), bannerTone(vm.errorBanner.tone))
         }
     }
 }
@@ -191,7 +191,7 @@ internal fun HandoffControlsContent(
         TextAction(copy(UiMessages.securityRefreshSuccessorDevices()), onRefresh, enabled = !vm.busy)
     }
     if (msg.isNotEmpty()) Notice(msg, Modifier.padding(vertical = 8.dp), NoticeTone.PLAIN)
-    if (err.isNotEmpty()) Notice(err, Modifier.padding(vertical = 8.dp), NoticeTone.ERROR)
+    if (err.isNotEmpty()) Notice(err, Modifier.padding(vertical = 8.dp), bannerTone(vm.errorBanner.tone))
     if (vm.confirmingTargetId.isNotEmpty()) {
         val targetId = vm.confirmingTargetId
         Alert(

@@ -363,7 +363,7 @@ fun CreateAccountScreen(
                     color = p.ink2,
                     modifier = Modifier.padding(vertical = 10.dp),
                 )
-                if (err.isNotEmpty()) Notice(err, Modifier.padding(bottom = 10.dp), NoticeTone.ERROR)
+                if (err.isNotEmpty()) Notice(err, Modifier.padding(bottom = 10.dp), bannerTone(cv.banner.tone))
                 SecurityField(
                     copy(UiMessages.securityServer()),
                     cv.serverInput,
@@ -388,7 +388,7 @@ fun CreateAccountScreen(
                     Hint(copy(UiMessages.securityTheOriginalCreationDraftIsPreservedContinueWithThe()), Modifier)
                 }
                 SecurityField(copy(UiMessages.securityAndroidSetupTokenIfRequiredByTheServer()), setupToken, { setupToken = it }, copy(UiMessages.securityAndroidOptional()))
-                if (err.isNotEmpty()) Notice(err, Modifier.padding(vertical = 8.dp), NoticeTone.ERROR)
+                if (err.isNotEmpty()) Notice(err, Modifier.padding(vertical = 8.dp), bannerTone(cv.banner.tone))
                 PillButton(
                     if (cv.busy) copy(UiMessages.securityAndroidSaving()) else copy(UiMessages.securityAndroidISavedItStartUsingTheApp()),
                     { coreHost.onboardingCreateSubmit(serverInput = cv.serverInput.trim(), setupToken = setupToken.trim(), confirmCodeSaved = true) },
@@ -453,7 +453,7 @@ internal fun RotateRecoveryContent(
                     color = p.ink2,
                     modifier = Modifier.padding(vertical = 10.dp),
                 )
-                if (err.isNotEmpty()) Notice(err, Modifier.padding(vertical = 8.dp), NoticeTone.ERROR)
+                if (err.isNotEmpty()) Notice(err, Modifier.padding(vertical = 8.dp), bannerTone(vm.errorBanner.tone))
                 PillButton(
                     if (vm.busy) copy(UiMessages.securityAndroidGenerating()) else copy(UiMessages.securityGenerateNewRecoveryCode()),
                     onPrepare,
@@ -465,7 +465,7 @@ internal fun RotateRecoveryContent(
                 GLabel(copy(UiMessages.securityNewRecoveryCodeShownOnlyOnce()))
                 RecoveryCodeFigure(vm.preparedCode)
                 Hint(copy(UiMessages.securityAndroidWriteItDownOrPhotographItBeforePublishingPublishingImmediately()), Modifier)
-                if (err.isNotEmpty()) Notice(err, Modifier.padding(vertical = 8.dp), NoticeTone.ERROR)
+                if (err.isNotEmpty()) Notice(err, Modifier.padding(vertical = 8.dp), bannerTone(vm.errorBanner.tone))
                 PillButton(
                     if (vm.busy) copy(UiMessages.securityAndroidPublishing()) else copy(UiMessages.securitySavedPublishReplacement()),
                     onPublish,
