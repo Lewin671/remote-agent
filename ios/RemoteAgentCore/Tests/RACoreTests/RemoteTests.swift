@@ -205,15 +205,15 @@ extension SyncServerTests {
                 // Hold the openTerminal command reply so the duplicate+conflicting seq=2 frames
                 // arrive before Core sets openConfirmed; openTerminal itself must fail with the
                 // out-of-order error instead of delivering via heard.closes.
-                let answerHold = AsyncSignal()
+                let answerHold = Signal()
                 await w.daemon.setReplayTerminal(true, gated: false)
                 await w.daemon.setAnswer { _, cmd in
                     if case .openTerminal? = cmd.kind {
-                        await answerHold.wait(ms: 30_000)
+                        _ = await answerHold.wait()
                     }
                     return FakeDaemon.defaultResult(cmd)
                 }
-                defer { answerHold.signal() }
+                defer { answerHold.set() }
                 let heard = Frames()
                 do {
                     _ = try await r.openTerminal("s1", listener: heard)

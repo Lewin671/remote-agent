@@ -469,9 +469,7 @@ final class TestCoreDriver: @unchecked Sendable {
         onStatusSnapshot: (@Sendable (PBSecurityWorkflowStatus) -> Void)? = nil,
         onTokenUpdated: (@Sendable (PBSecurityTokenUpdatedEffect) -> Void)? = nil,
         onTerminalEffect: (@Sendable (PBCoreEffect) -> Void)? = nil,
-        onSessionImageLoaded: (@Sendable (PBSessionImageLoadedEffect) -> Void)? = nil,
-        initialConfig: PBSecurityConfigEvent? = nil,
-        startSync: Bool = false
+        onSessionImageLoaded: (@Sendable (PBSessionImageLoadedEffect) -> Void)? = nil
     ) throws {
         self.core = try CoreClient()
         self.executor = executor
@@ -485,23 +483,21 @@ final class TestCoreDriver: @unchecked Sendable {
         enqueueEvent(PBCoreEvent.with {
             $0.lifecycle.entropyProvided = Self.buildEntropy(minIds: 16, minFloats: 16, minRandomBytes: 4096)
         })
-        if let initialConfig {
-            enqueueEvent(PBCoreEvent.with { $0.security.securityConfig = initialConfig })
-        }
-        if startSync {
-            enqueueEvent(PBCoreEvent.with {
-                $0.transport.transportConfig = .with {
-                    $0.supported = false
-                    $0.protocolVersion = UInt32(peerProtocolVersion)
-                    $0.platformAgent = "ios"
-                }
-            })
-            enqueueEvent(PBCoreEvent.with {
-                $0.lifecycle.syncLifecycle = .with {
-                    $0.kind = .start
-                }
-            })
-        }
+    }
+
+    func startSync() {
+        enqueueEvent(PBCoreEvent.with {
+            $0.transport.transportConfig = .with {
+                $0.supported = false
+                $0.protocolVersion = UInt32(peerProtocolVersion)
+                $0.platformAgent = "ios"
+            }
+        })
+        enqueueEvent(PBCoreEvent.with {
+            $0.lifecycle.syncLifecycle = .with {
+                $0.kind = .start
+            }
+        })
     }
 
     private func isClosed() -> Bool { lock.withLock { closed } }
@@ -591,27 +587,32 @@ final class TestCoreDriver: @unchecked Sendable {
                 })
             case .scheduleTimer(let st):
                 let tk = "\(st.kind.rawValue):\(st.key)"
-                lock.withLock { timers.removeValue(forKey: tk)?.task.cancel() }
                 let delayMs = max(0, st.delayMs)
                 let sleep = self.sleep
-                let task = Task { [weak self] in
-                    if delayMs > 0 { try? await sleep(delayMs) }
-                    guard let self, !Task.isCancelled, !self.isClosed() else { return }
-                    let matches = self.lock.withLock { () -> Bool in
-                        guard let cur = self.timers[tk], cur.id == st.timerID else { return false }
-                        self.timers.removeValue(forKey: tk)
-                        return true
-                    }
-                    guard matches else { return }
-                    self.enqueueEvent(PBCoreEvent.with {
-                        $0.lifecycle.timerFired = .with {
-                            $0.timerID = st.timerID
-                            $0.kind = st.kind
-                            $0.key = st.key
+                let previous = lock.withLock { () -> Task<Void, Never>? in
+                    let prev = timers.removeValue(forKey: tk)?.task
+                    guard !closed else { return prev }
+                    let task = Task { [weak self] in
+                        if delayMs > 0 { try? await sleep(delayMs) }
+                        guard let self, !Task.isCancelled, !self.isClosed() else { return }
+                        let matches = self.lock.withLock { () -> Bool in
+                            guard !self.closed, let cur = self.timers[tk], cur.id == st.timerID else { return false }
+                            self.timers.removeValue(forKey: tk)
+                            return true
                         }
-                    })
+                        guard matches else { return }
+                        self.enqueueEvent(PBCoreEvent.with {
+                            $0.lifecycle.timerFired = .with {
+                                $0.timerID = st.timerID
+                                $0.kind = st.kind
+                                $0.key = st.key
+                            }
+                        })
+                    }
+                    timers[tk] = (st.timerID, task)
+                    return prev
                 }
-                lock.withLock { timers[tk] = (st.timerID, task) }
+                previous?.cancel()
             case .cancelTimer(let ct):
                 let tk = "\(ct.kind.rawValue):\(ct.key)"
                 let task = lock.withLock { () -> Task<Void, Never>? in
@@ -759,8 +760,7 @@ func attachTestCoreDriver(
         },
         onSessionImageLoaded: { [weak remote] eff in
             remote?.handleSessionImageLoaded(eff)
-        },
-        startSync: true
+        }
     )
     TestCoreDriverRegistry.register(remote: remote, driver: driver, client: client)
     await remote.installCoreHooks(.init(
@@ -774,6 +774,7 @@ func attachTestCoreDriver(
             driver.close()
         }
     ))
+    driver.startSync()
 }
 
 private enum TestCoreDriverRegistry {
@@ -986,13 +987,15 @@ final class TestSecurityNode: @unchecked Sendable {
             executor: executor,
             client: client,
             clock: clock,
-            sleep: sleep,
-            initialConfig: .with {
+            sleep: sleep
+        )
+        box.lock.withLock { box.driver = driver }
+        driver.enqueueEvent(PBCoreEvent.with {
+            $0.security.securityConfig = .with {
                 $0.inlineCrypto = true
                 $0.foreground = true
             }
-        )
-        box.lock.withLock { box.driver = driver }
+        })
         self.executor = executor
         self.client = client
         self.driver = driver
