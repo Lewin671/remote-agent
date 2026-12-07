@@ -503,17 +503,16 @@ private fun JoinBannerNotice(
     j: io.github.lewin671.remoteagent.core.proto.JoinPairingView,
     coreHost: CoreHost,
     modifier: Modifier,
-): Boolean {
-    if (!j.banner.visible) return false
+) {
+    if (!j.banner.visible) return
     val text = uiText(j.banner.text)
-    if (text.isEmpty()) return false
+    if (text.isEmpty()) return
     val actionLabel = uiText(j.banner.actionLabel)
     Notice(
         text, modifier, tone = bannerTone(j.banner.tone),
         action = actionLabel.ifEmpty { null },
         onAction = if (actionLabel.isNotEmpty()) ({ coreHost.onboardingJoinBannerAction() }) else null,
     )
-    return true
 }
 
 /**

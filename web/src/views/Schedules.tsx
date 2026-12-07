@@ -376,11 +376,14 @@ export function TimingSheetView({ draft, mutation, editable = true, onUpdate, on
     if (draft.untilMs > 0n && isValidZone(draft.zone)) {
       setUntilLocal(formatZonedDatetimeLocal(draft.untilMs, draft.zone));
       setUntilDirty(false);
-    } else if (draft.untilMs === 0n) {
-      setUntilLocal(draft.untilDate ? `${draft.untilDate}T23:59` : "");
-      setUntilDirty(false);
     }
   }, [draft.untilMs, draft.zone]);
+  useEffect(() => {
+    if (draft.untilMs === 0n && !draft.untilDate) {
+      setUntilLocal("");
+      setUntilDirty(false);
+    }
+  }, [draft.untilMs, draft.untilDate]);
   useEffect(() => {
     if (draft.appliedSeq > openSeq.current) {
       openSeq.current = draft.appliedSeq;

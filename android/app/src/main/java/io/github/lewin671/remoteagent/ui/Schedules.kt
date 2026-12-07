@@ -135,6 +135,8 @@ internal fun SchedulesScreenContent(
         )
     }
 
+    fun toggleMark(item: ScheduleTaskItemView) = if (item.actions.canMarkRead) markRead(item) else markUnread(item)
+
     ShellPage(Modifier.fillMaxSize(), bottom = bottom) {
         LazyColumn(Modifier.fillMaxSize().readableColumn(), contentPadding = shellPadding(top = false)) {
             item("headline") {
@@ -172,7 +174,7 @@ internal fun SchedulesScreenContent(
                 }
             }
             items(attention, key = { schedItemKey("stop", it) }) { item ->
-                ScheduleCard(item, warn = true, onMark = { if (item.actions.canMarkRead) markRead(item) else markUnread(item) }) { onOpenTask(item) }
+                ScheduleCard(item, warn = true, onMark = { toggleMark(item) }) { onOpenTask(item) }
             }
             if (fresh.isNotEmpty()) {
                 item("fresh") {
@@ -187,7 +189,7 @@ internal fun SchedulesScreenContent(
             }
             if (others.isNotEmpty()) item("others") { ScheduleSection(uiText(vm.othersSectionTitle)) }
             items(others, key = { schedItemKey("o", it) }) { item ->
-                TaskRow(item, last = item == others.last(), onMark = { if (item.actions.canMarkRead) markRead(item) else markUnread(item) }) { onOpenTask(item) }
+                TaskRow(item, last = item == others.last(), onMark = { toggleMark(item) }) { onOpenTask(item) }
             }
             if (vm.totalEnded > 0 || ended.isNotEmpty()) {
                 item("ended") {
@@ -200,7 +202,7 @@ internal fun SchedulesScreenContent(
                 }
                 if (vm.endedExpanded) {
                     items(ended, key = { schedItemKey("end", it) }) { item ->
-                        TaskRow(item, last = item == ended.last(), onMark = { if (item.actions.canMarkRead) markRead(item) else markUnread(item) }) { onOpenTask(item) }
+                        TaskRow(item, last = item == ended.last(), onMark = { toggleMark(item) }) { onOpenTask(item) }
                     }
                 }
             }
