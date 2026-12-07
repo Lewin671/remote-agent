@@ -230,6 +230,7 @@ describe("Running Composer two-button actions, DOM identity, and dock demotion",
     const baseComposer = (supportsQueueMode: boolean) =>
       create(SessionComposerViewSchema, {
         enabled: true,
+        canSend: true,
         hasActiveTurn: true,
         supportsQueueMode,
         defaultSendMode: supportsQueueMode ? SendMode.STEER : SendMode.QUEUE,

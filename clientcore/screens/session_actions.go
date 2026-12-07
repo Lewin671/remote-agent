@@ -62,7 +62,8 @@ func buildSessionActions(
 		return s.ErrorText
 	}
 
-	out.CanInterrupt = onlineReady && !exited && runningTurn && !slotBlocked(out.Interrupt)
+	interruptBusy := isCommandBusy(out.Interrupt)
+	out.CanInterrupt = onlineReady && !exited && runningTurn && !slotBlocked(out.Interrupt) && !interruptBusy
 	canEnd := onlineReady && !exited && !slotBlocked(out.End)
 	machineDisplay := lists.MachineName(lm, "")
 	if machineDisplay != "" {
@@ -533,6 +534,15 @@ func buildSessionMenuItems(
 				Group:   1,
 				Label:   text.Msg(text.KeySessionInterruptTurn),
 				Enabled: !forking,
+				Danger:  true,
+			})
+		} else if isCommandBusy(actions.Interrupt) {
+			items = append(items, &corev1.SessionMenuItemView{
+				Kind:    corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_INTERRUPT,
+				Group:   1,
+				Label:   text.Msg(text.KeySessionInterruptTurn),
+				Enabled: false,
+				Busy:    true,
 				Danger:  true,
 			})
 		} else {

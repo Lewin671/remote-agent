@@ -152,13 +152,13 @@ type attItem struct {
 	remoteID          string
 	expiresMs         int64
 
-	chunkBytes              int32
-	persistedBytes          int64
-	progress                float64
-	progressPct             int32
-	beginDone               bool
-	stepRetries             int
-	completePolls           int
+	chunkBytes             int32
+	persistedBytes         int64
+	progress               float64
+	progressPct            int32
+	beginDone              bool
+	stepRetries            int
+	completePolls          int
 	restartedOnce          bool
 	retriedReconnect       bool
 	reconnect              blobtransfer.ReconnectWindow
@@ -386,6 +386,16 @@ func (c *Core) resolveDraftMachineID(d *attDraft) string {
 		}
 	}
 	return d.targetMachineID
+}
+
+func (c *Core) draftSessionExited(d *attDraft) bool {
+	if d == nil || d.scope == nil || d.scope.Kind != corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION {
+		return false
+	}
+	if se := c.m.sync.SessionEntry(d.scope.Id); se != nil && se.Info != nil {
+		return se.Info.Status == v1.SessionStatus_SESSION_STATUS_EXITED
+	}
+	return false
 }
 
 func (c *Core) resolveAttachmentCaps(machineID string, putBack bool) (attachments.ResolvedCaps, bool) {
@@ -1918,7 +1928,7 @@ func (c *Core) buildAttachmentDraftView(scope *corev1.DraftScope, alwaysBuild bo
 	} else if !allReady && failureSummary != nil {
 		sendBlocked = failureSummary
 	}
-	canSend := onlineReady && allReady && hasContent && sendBlocked == nil
+	canSend := onlineReady && !c.draftSessionExited(d) && allReady && hasContent && sendBlocked == nil
 
 	viewer := buildDraftImageViewerView(d.viewerOpen, d.viewerIndex, imgViews)
 
@@ -1956,7 +1966,7 @@ func (c *Core) buildAttachmentDraftView(scope *corev1.DraftScope, alwaysBuild bo
 		Ready:                        allReady,
 		CanSend:                      canSend,
 		SendBlockedReason:            sendBlocked,
-		HasUnsavedContent:            d.text != "" || len(d.items) > 0 || hasPendingPicks,
+		HasUnsavedContent:            strings.TrimSpace(d.text) != "" || len(d.items) > 0 || hasPendingPicks,
 		Notice:                       d.notice,
 		FailureSummary:               failureSummary,
 		StorageError:                 storageErr,

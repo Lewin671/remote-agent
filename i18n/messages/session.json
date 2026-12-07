@@ -77,8 +77,8 @@
   },
   {
     "en": "Could not interrupt: {reason}",
-    "key": "session.android_interrupt_failed",
-    "notes": "Android 批次 B：Session.kt 的现有显示文案，保留原中文措辞与标点。参数：reason 为显示值/原始内容，不翻译用户或 CLI 内容。短标签保持紧凑；说明正文可多行。英文初稿待审。",
+    "key": "session.interrupt_failed",
+    "notes": "会话输入框中断失败提示，三端共用。参数：reason 为失败原因，保持原文。",
     "params": {
       "reason": {
         "example": "Example",
@@ -86,7 +86,9 @@
       }
     },
     "platforms": [
-      "android"
+      "web",
+      "android",
+      "ios"
     ],
     "status": {
       "en": "draft",
@@ -817,25 +819,6 @@
       "zh-CN": "source"
     },
     "zh-CN": "展开"
-  },
-  {
-    "en": "Could not interrupt: {reason}",
-    "key": "session.ios_interrupt_failed",
-    "notes": "SessionComposer.swift。 iOS 会话批次 B，保留原中文。界面或 VoiceOver 文案；沿用现有组件空间和换行，按钮保持紧凑。 参数：reason 为调用处的显示值；用户、CLI 内容和错误详情保持原文。",
-    "params": {
-      "reason": {
-        "example": "Example",
-        "type": "string"
-      }
-    },
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "没能中断：{reason}"
   },
   {
     "en": "Go to latest message",

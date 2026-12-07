@@ -10,7 +10,7 @@ import type { SessionComposerView } from "../gen/remoteagent/core/v1/session_vie
 import { SendMode } from "../gen/remoteagent/v1/event_pb";
 import { ArrowUp, Square } from "../icons";
 import { easeBetween, easing, heightNow, stopEasing, Swap } from "../motion";
-import { Alert, queueKeys, sendKeys, usePointerFine } from "../ui";
+import { Alert, Banner, queueKeys, sendKeys, usePointerFine } from "../ui";
 import { keepComposerFocus } from "./ComposerPicker";
 
 /** The draft grows to about six lines (17 / 1.4, and its padding), then
@@ -67,7 +67,6 @@ export function Composer({
   attach,
   cardProps,
   dropping,
-  interruptDisabled = false,
   demoted = false,
   wide = false,
   onFocusChange,
@@ -84,7 +83,6 @@ export function Composer({
   attach?: ReactNode;
   cardProps?: HTMLAttributes<HTMLDivElement>;
   dropping?: boolean;
-  interruptDisabled?: boolean;
   demoted?: boolean;
   wide?: boolean;
   onFocusChange?: (focused: boolean) => void;
@@ -104,14 +102,11 @@ export function Composer({
   const input = ref;
   useAutoGrow(input, text);
 
-  const online = composer?.enabled ?? false;
   const offline = composer ? !composer.enabled : false;
   const t = text.trim();
   const itemCount = draftView?.items.length ?? 0;
   const hasDraft = !!(t || itemCount || draftView?.hasPendingPicks);
-  const canSend = draftView
-    ? online && draftView.canSend && !draftView.sending && !draftView.restoring
-    : online && !!t;
+  const canSend = !!composer?.canSend;
   const showSendAfter = running && hasDraft && supportsQueueMode;
   const twoRow = showSendAfter || t.length > 20 || text.includes("\n");
 
@@ -125,6 +120,7 @@ export function Composer({
 
   const keys = sendKeys(fine);
   const qKeys = wide ? queueKeys(fine) : "";
+  const interruptError = renderText(composer?.interruptError);
   const corePlaceholder = renderText(composer?.placeholder);
   const placeholder =
     corePlaceholder && !composer?.isDefaultPlaceholder
@@ -133,9 +129,9 @@ export function Composer({
         ? i18n.t("composer.shortcut", { keys })
         : corePlaceholder || i18n.t("composer.message");
 
-  const stopping = running && !hasDraft;
-  const stopEnabled = (composer?.interruptVisible ?? online) && !interruptDisabled;
   const demoteCls = demoted ? " demote" : "";
+  const stopping = !!composer?.interruptVisible && !hasDraft;
+  const stopEnabled = !!composer?.canInterrupt;
 
   const send = stopping ? (
     <button
@@ -171,6 +167,7 @@ export function Composer({
     >
       {pendingTray}
       {trayView}
+      {interruptError && <Banner kind="err">{interruptError}</Banner>}
       <div className={"cline" + (showSendAfter ? " two" : twoRow ? " wrap" : "")}>
         {attach}
         <textarea

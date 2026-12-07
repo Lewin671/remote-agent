@@ -904,7 +904,6 @@ internal fun Composer(
     val view = LocalView.current
     val header = vm.header
     val composer = vm.composer
-    val online = header.computerOnline && !header.computerUnlinked
     val scope = remember(sid) { sessionDraftScope(sid) }
     val scopeKey = remember(scope) { draftScopeStorageKey(scope) }
     val draft = if (composer.hasDraft()) composer.draft else AttachmentDraftView.getDefaultInstance()
@@ -923,30 +922,26 @@ internal fun Composer(
     val docPicker = rememberDocumentPicker(draft, scope, remote, supportsFiles = header.capabilities.supportsFiles)
 
     fun send(requestedMode: SendMode? = null) {
-        val mode = requestedMode
-            ?: composer.defaultSendMode.takeIf { it != SendMode.SEND_MODE_UNSPECIFIED }
-            ?: SendMode.SEND_MODE_STEER
-        if (!draft.canSend) return
+        val mode = requestedMode ?: composer.defaultSendMode
+        if (!composer.canSend) return
         Motion.tap(view)
         remote.sendDraftSession(sid, mode)
         onSent()
     }
 
-    val interruptSlot = vm.actions.interrupt
-    val interruptBusy = interruptSlot.busy || interruptSlot.status == SessionCommandStatus.SESSION_COMMAND_STATUS_PENDING
     val placeholder = uiText(composer.placeholder)
-    val hasPendingTray = composer.hasPendingTray() && (composer.pendingTray.totalCount > 0 || (composer.pendingTray.hasUndo() && composer.pendingTray.undo.visible))
+    val hasPendingTray = composer.hasPendingTray
     val ime = WindowInsets.ime
     val density = LocalDensity.current
     val imeOpen by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
     val compactWidth = LocalConfiguration.current.screenWidthDp < 600
-    val hasDraftContent = text.isNotBlank() || draft.itemsCount > 0
+    val hasDraftContent = text.isNotBlank() || draft.itemsCount > 0 || draft.hasPendingPicks
 
     ComposeBox(
         text = text,
         onText = onText,
         placeholder = placeholder,
-        canSend = composer.enabled && draft.canSend,
+        canSend = composer.canSend,
         onSend = { send() },
         onPlus = pick,
         onPlusBlocked = if (!draft.restoring) ({ showAttachmentBlockedNotice(draft, scope, copy = copy) }) else null,
@@ -958,7 +953,7 @@ internal fun Composer(
         onInterrupt = if (composer.interruptVisible) ({
             remote.sessionSimpleCommand(sid, SessionSimpleCommandKind.SESSION_SIMPLE_COMMAND_KIND_INTERRUPT)
         }) else null,
-        canInterrupt = online && vm.actions.canInterrupt && !interruptBusy,
+        canInterrupt = composer.canInterrupt,
         hasDraft = hasDraftContent,
         demoted = demoted,
         onFocus = onFocus,
@@ -980,10 +975,10 @@ internal fun Composer(
         }) else null,
         top = { AttachmentDraftStrip(draft = draft, scope = scope, remote = remote) },
     )
-    if (interruptSlot.hasErrorText()) {
-        Notice(copy(UiMessages.sessionAndroidInterruptFailed(reason = uiText(interruptSlot.errorText))), Modifier.padding(horizontal = 12.dp).padding(bottom = 8.dp), NoticeTone.ERROR)
+    if (composer.hasInterruptError()) {
+        Notice(uiText(composer.interruptError), Modifier.padding(horizontal = 12.dp).padding(bottom = 8.dp), NoticeTone.ERROR)
     }
-    if (composer.hasDisabledReason() && !composer.enabled && !hasPendingTray) {
+    if (composer.showDisabledReason && composer.hasDisabledReason()) {
         Hint(uiText(composer.disabledReason), Modifier.padding(horizontal = ChatSide), inset = 0.dp)
     }
     if (text.trimStart().startsWith("/")) {

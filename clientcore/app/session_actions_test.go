@@ -2795,3 +2795,98 @@ func TestReconcileSessionTimersGatingAndNoLRU(t *testing.T) {
 		t.Fatalf("reconcile timers bumped LRU seq from %d to %d", lruBefore, got)
 	}
 }
+
+func TestSessionComposerGatingAndInterruptError(t *testing.T) {
+	runSess := testrelay.DemoSession("s-int", "m-on", 0, 1_791_078_060_000, 0,
+		&v1.Session{
+			Id:     "s-int",
+			Cwd:    "/Users/me/proj",
+			Agent:  v1.Agent_AGENT_CLAUDE,
+			Status: v1.SessionStatus_SESSION_STATUS_RUNNING,
+		},
+		&v1.LiveSnapshot{Running: true},
+	)
+	c := makeSemanticTestCore(t, runSess, nil)
+	viewSess := func(sid string) *corev1.SessionViewModel {
+		t.Helper()
+		vm, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: sid}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return vm.GetSession()
+	}
+
+	// Missing session still sets non-UNSPECIFIED default send mode and shows disabled reason.
+	missingComp := viewSess("s-missing").GetComposer()
+	if missingComp.GetDefaultSendMode() == v1.SendMode_SEND_MODE_UNSPECIFIED {
+		t.Fatalf("expected non-UNSPECIFIED default_send_mode for missing session")
+	}
+	if !missingComp.GetShowDisabledReason() {
+		t.Fatalf("expected show_disabled_reason=true for missing session")
+	}
+
+	// Running session: interrupt is visible and enabled with no error.
+	svm := viewSess("s-int")
+	if !svm.GetActions().GetCanInterrupt() || !svm.GetComposer().GetCanInterrupt() || !svm.GetComposer().GetInterruptVisible() {
+		t.Fatalf("expected CanInterrupt=true and InterruptVisible=true, got actions=%v comp=%v vis=%v",
+			svm.GetActions().GetCanInterrupt(), svm.GetComposer().GetCanInterrupt(), svm.GetComposer().GetInterruptVisible())
+	}
+	if svm.GetComposer().GetInterruptError() != nil {
+		t.Fatalf("expected nil interrupt_error initially, got %+v", svm.GetComposer().GetInterruptError())
+	}
+
+	// Dispatch INTERRUPT -> while busy, CanInterrupt must become false and InterruptError stays nil.
+	b1 := c.Dispatch(&corev1.Event{
+		NowMs: 1_791_078_061_000,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionSimpleCommand{
+			SessionSimpleCommand: &corev1.SessionSimpleCommandAction{
+				SessionId: "s-int",
+				Kind:      corev1.SessionSimpleCommandKind_SESSION_SIMPLE_COMMAND_KIND_INTERRUPT,
+			},
+		}}},
+	})
+	cmds1, _ := decodeDispatchedCommands(t, b1)
+	if len(cmds1) != 1 {
+		t.Fatalf("expected 1 interrupt command, got %d", len(cmds1))
+	}
+	svm = viewSess("s-int")
+	if svm.GetActions().GetCanInterrupt() || svm.GetComposer().GetCanInterrupt() {
+		t.Fatalf("expected CanInterrupt=false while interrupt is busy, got actions=%v comp=%v",
+			svm.GetActions().GetCanInterrupt(), svm.GetComposer().GetCanInterrupt())
+	}
+	if svm.GetComposer().GetInterruptError() != nil {
+		t.Fatalf("expected nil interrupt_error while busy, got %+v", svm.GetComposer().GetInterruptError())
+	}
+
+	// Settle INTERRUPT failed -> CanInterrupt becomes true again and InterruptError carries session.interrupt_failed.
+	settleCommandFailed(c, 1_791_078_061_100, cmds1[0], "failed_precondition")
+	svm = viewSess("s-int")
+	if !svm.GetActions().GetCanInterrupt() || !svm.GetComposer().GetCanInterrupt() {
+		t.Fatalf("expected CanInterrupt=true after failure settle")
+	}
+	if errTxt := svm.GetComposer().GetInterruptError(); errTxt == nil || errTxt.GetKey() != text.KeySessionInterruptFailed {
+		t.Fatalf("expected composer.interrupt_error key %q, got %+v", text.KeySessionInterruptFailed, errTxt)
+	}
+
+	// Retry INTERRUPT -> while retrying, stale InterruptError must clear and CanInterrupt becomes false again.
+	b2 := c.Dispatch(&corev1.Event{
+		NowMs: 1_791_078_061_200,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionSimpleCommand{
+			SessionSimpleCommand: &corev1.SessionSimpleCommandAction{
+				SessionId: "s-int",
+				Kind:      corev1.SessionSimpleCommandKind_SESSION_SIMPLE_COMMAND_KIND_INTERRUPT,
+			},
+		}}},
+	})
+	cmds2, _ := decodeDispatchedCommands(t, b2)
+	if len(cmds2) != 1 {
+		t.Fatalf("expected 1 retry interrupt command, got %d", len(cmds2))
+	}
+	svm = viewSess("s-int")
+	if svm.GetComposer().GetInterruptError() != nil {
+		t.Fatalf("expected stale interrupt_error hidden while retrying, got %+v", svm.GetComposer().GetInterruptError())
+	}
+	if svm.GetComposer().GetCanInterrupt() {
+		t.Fatalf("expected CanInterrupt=false while retrying")
+	}
+}

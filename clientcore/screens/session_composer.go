@@ -17,17 +17,21 @@ func buildSessionComposer(
 	ls *lists.Session,
 	lm *lists.Machine,
 	header *corev1.SessionHeaderView,
+	actions *corev1.SessionActionsView,
 	caps lists.AgentCapabilities,
 	dock *corev1.SessionDockView,
 	ui *SessionUIState,
 ) *corev1.SessionComposerView {
-	out := &corev1.SessionComposerView{}
+	out := &corev1.SessionComposerView{
+		DefaultSendMode: v1.SendMode_SEND_MODE_STEER,
+	}
 	if !in.Found {
 		if header.AbsentStage == corev1.SessionOpeningStage_SESSION_OPENING_STAGE_MISSING && header.AbsentTitle != nil {
 			out.DisabledReason = header.AbsentTitle
 		} else {
 			out.DisabledReason = text.Msg(text.KeyCommonLoading)
 		}
+		out.ShowDisabledReason = out.DisabledReason != nil
 		return out
 	}
 
@@ -44,7 +48,15 @@ func buildSessionComposer(
 	out.DefaultSendMode = lists.SendModeFor(caps.Agent, v1.SendMode_SEND_MODE_STEER, runningTurn)
 	out.CanAttachImages = onlineReady && header.Capabilities.SupportsImages
 	out.CanAttachFiles = onlineReady && header.Capabilities.SupportsFiles
-	out.InterruptVisible = runningTurn && header.ComputerOnline && !header.ComputerUnlinked && (in.Conn == lists.ConnConnected || st.DisplayGrace)
+	out.InterruptVisible = runningTurn && !header.Exited && header.ComputerOnline && !header.ComputerUnlinked && (in.Conn == lists.ConnConnected || st.DisplayGrace)
+	if actions != nil {
+		out.CanInterrupt = actions.CanInterrupt
+		if actions.Interrupt != nil && !isCommandBusy(actions.Interrupt) {
+			if reason := commandFailedReason(actions.Interrupt); reason != nil {
+				out.InterruptError = text.Msg(text.KeySessionInterruptFailed, text.ArgText("reason", reason))
+			}
+		}
+	}
 	out.SlashWarningTitle = text.Msg(text.KeyComposerSlashTitle)
 	out.SlashWarningText = text.Msg(text.KeyComposerSlashNote)
 
@@ -95,6 +107,8 @@ func buildSessionComposer(
 		waitingAnswer: hasApproval || hasQuestion,
 		nowMs:         nowMs,
 	})
+	out.HasPendingTray = out.PendingTray != nil && (out.PendingTray.TotalCount > 0 || (out.PendingTray.Undo != nil && out.PendingTray.Undo.Visible))
+	out.ShowDisabledReason = !out.Enabled && out.DisabledReason != nil && !out.HasPendingTray
 	out.RetainedAttachmentRequestIds = collectRetainedAttachmentIDs(in.Projection, ui)
 	if st != nil && st.DraftViewFn != nil && sid != "" {
 		out.Draft = st.DraftViewFn(&corev1.DraftScope{
@@ -102,6 +116,7 @@ func buildSessionComposer(
 			Id:   sid,
 		})
 	}
+	out.CanSend = out.Enabled && out.Draft != nil && out.Draft.CanSend && !out.Draft.Sending && !out.Draft.Restoring
 	return out
 }
 

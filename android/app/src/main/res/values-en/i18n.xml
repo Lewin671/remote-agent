@@ -1516,7 +1516,6 @@
     <string name="session_android_collapse_title">"Collapse %1$s"</string>
     <string name="session_android_compacted_usage">"Context compacted · %2$s%% → %1$s%%"</string>
     <string name="session_android_fork_connected" formatted="false">"Available after connecting to the server"</string>
-    <string name="session_android_interrupt_failed">"Could not interrupt: %1$s"</string>
     <string name="session_android_interrupted_by">"Interrupted (%1$s)"</string>
     <string name="session_android_thinking" formatted="false">"Thought process"</string>
     <string name="session_approval_resolved" formatted="false">"This approval has already been handled."</string>
@@ -1554,6 +1553,7 @@
     </plurals>
     <string name="session_history_unreadable" formatted="false">"A record could not be read. History stops here; later content and status may be incomplete."</string>
     <string name="session_interrupt" formatted="false">"Interrupt"</string>
+    <string name="session_interrupt_failed">"Could not interrupt: %1$s"</string>
     <string name="session_interrupt_turn" formatted="false">"Interrupt turn"</string>
     <string name="session_interrupted" formatted="false">"Interrupted"</string>
     <string name="session_ios_connect_read" formatted="false">"Connect to the server to read this session"</string>

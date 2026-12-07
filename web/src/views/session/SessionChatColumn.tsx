@@ -155,7 +155,6 @@ export function SessionChatColumn({
 }: SessionChatColumnProps) {
   const sid = vm.sessionId;
   const header = vm.header;
-  const actions = vm.actions;
   const dock = vm.dock;
   const composer = vm.composer;
   const timeline = vm.timeline;
@@ -266,7 +265,6 @@ export function SessionChatColumn({
     prevTraySnapRef.current = nextSnap;
   }, [sid, timeline?.items, pendingTray?.orderedItems, colRef]);
 
-  const interruptCmd = actions?.interrupt;
   const activeDraft = draftView ?? composer?.draft;
   let resolvedTrayView: ReactNode = trayView;
   if (resolvedTrayView === undefined && activeDraft) {
@@ -355,7 +353,6 @@ export function SessionChatColumn({
           attach={attach}
           cardProps={cardProps}
           dropping={dropping}
-          interruptDisabled={!!interruptCmd?.busy}
           demoted={dockOpen}
           wide={wide}
           onFocusChange={setComposerFocused}

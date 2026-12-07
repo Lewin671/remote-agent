@@ -167,9 +167,7 @@ struct SessionComposer: View {
     }
 
     private func send(_ mode: PBSendMode) {
-        guard composer.enabled && !header.protocolMismatch else { return }
-        let draft = self.draft
-        guard draft.canSend && !draft.sending && !draft.restoring else { return }
+        guard composer.canSend else { return }
         let currentText = text
         SessionHaptics.tap()
         onSent()
@@ -192,14 +190,9 @@ struct SessionComposer: View {
         let draft = self.draft
         let images = self.images
         let hasDraft = draft.hasUnsavedContent_p || !text.allSatisfy(\.isWhitespace)
-        let canSend = composer.enabled && !header.protocolMismatch && draft.canSend && !draft.sending && !draft.restoring
+        let canSend = composer.canSend
         let placeholder = composer.hasPlaceholder ? composer.placeholder.rendered() : L10n.composerMessage()
-        let interruptBusy = actions.interrupt.isRunning
-        let interruptError: String = {
-            let s = actions.interrupt
-            if s.isRunning { return "" }
-            return s.hasErrorText ? s.errorText.rendered() : s.errorCode
-        }()
+        let interruptError = composer.hasInterruptError ? composer.interruptError.rendered() : ""
         let sendHint: String = {
             if !composer.enabled {
                 return composer.hasDisabledReason ? composer.disabledReason.rendered() : L10n.composerIosConnectSend()
@@ -210,7 +203,7 @@ struct SessionComposer: View {
             return ""
         }()
         let tray = composer.pendingTray
-        let showTray = tray.totalCount > 0 || (tray.hasUndo && tray.undo.visible)
+        let showTray = composer.hasPendingTray
         VStack(spacing: 0) {
             SessionComposeBox(
                 text: Binding(get: { text }, set: { setDraftInput($0) }),
@@ -220,7 +213,7 @@ struct SessionComposer: View {
                 attach: AttachMenu(images: images),
                 onQueue: composer.hasActiveTurn_p && composer.supportsQueueMode ? { send(.queue) } : nil,
                 onInterrupt: composer.interruptVisible ? { sendInterrupt() } : nil,
-                canInterrupt: actions.canInterrupt && !interruptBusy,
+                canInterrupt: composer.canInterrupt,
                 hasDraft: hasDraft,
                 hasTray: showTray,
                 focus: focus,
@@ -244,7 +237,7 @@ struct SessionComposer: View {
                 }
                 .debugSignal("session.interrupt") { sendInterrupt() }
             if !interruptError.isEmpty {
-                Notice(L10n.sessionIosInterruptFailed(reason: interruptError), tone: .error).padding(.horizontal, DS.Space.m).padding(.bottom, 6)
+                Notice(interruptError, tone: .error).padding(.horizontal, DS.Space.m).padding(.bottom, 6)
             }
             if slashWarning(text) {
                 let warningText = composer.hasSlashWarningText ? composer.slashWarningText.rendered() : L10n.composerSlashNote()

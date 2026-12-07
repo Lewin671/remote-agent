@@ -1216,6 +1216,7 @@
 "session_go_terminal" = "去终端";
 "session_history_unreadable" = "有一条记录读不出来，历史停在这里，后面的内容和状态可能不全";
 "session_interrupt" = "中断";
+"session_interrupt_failed" = "没能中断：%1$@";
 "session_interrupt_turn" = "中断本轮";
 "session_interrupted" = "已中断";
 "session_ios_agent_reply" = "%1$@ 的回复";
@@ -1223,7 +1224,6 @@
 "session_ios_collapsed" = "已收起";
 "session_ios_connect_read" = "连上服务器后读取这个会话";
 "session_ios_expand" = "展开";
-"session_ios_interrupt_failed" = "没能中断：%1$@";
 "session_ios_latest" = "回到最新消息";
 "session_ios_message_text" = "消息文字";
 "session_ios_reasoning" = "思考过程";

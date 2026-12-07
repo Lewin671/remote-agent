@@ -1213,6 +1213,7 @@ export interface MessageArgs {
   "session.history_unavailable": { count: number };
   "session.history_unreadable": { [name: string]: never };
   "session.interrupt": { [name: string]: never };
+  "session.interrupt_failed": { reason: string };
   "session.interrupt_turn": { [name: string]: never };
   "session.interrupted": { [name: string]: never };
   "session.ios_connect_read": { [name: string]: never };
@@ -3491,6 +3492,7 @@ export const defaultMessages = {
   },
   "session.history_unreadable": "有一条记录读不出来，历史停在这里，后面的内容和状态可能不全",
   "session.interrupt": "中断",
+  "session.interrupt_failed": "没能中断：{reason}",
   "session.interrupt_turn": "中断本轮",
   "session.interrupted": "已中断",
   "session.ios_connect_read": "连上服务器后读取这个会话",

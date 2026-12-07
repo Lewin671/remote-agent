@@ -4133,3 +4133,55 @@ func TestAttachments_ZeroByteFileUploadSendsSingleZeroPaddedChunk(t *testing.T) 
 		t.Fatalf("expected 0-byte file READY, got %+v", dv.Files)
 	}
 }
+
+func TestAttachments_ExitedSessionBlocksCanSendAndTrimUnsavedContent(t *testing.T) {
+	h := newAttHarness(t, false, false)
+	scope := h.sessionScope()
+
+	// Whitespace-only draft must not count as unsaved content (keeps interrupt button visible).
+	h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{
+			DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "   \t\n "},
+		}}},
+	})
+	if dv := h.draftView(scope); dv.HasUnsavedContent {
+		t.Fatalf("whitespace-only text must have HasUnsavedContent=false, got true")
+	}
+
+	// Non-empty text on active session is sendable.
+	h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{
+			DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "hello"},
+		}}},
+	})
+	if dv := h.draftView(scope); !dv.CanSend || !dv.HasUnsavedContent {
+		t.Fatalf("expected CanSend=true and HasUnsavedContent=true on active session, got canSend=%v unsaved=%v", dv.CanSend, dv.HasUnsavedContent)
+	}
+
+	// Mark session EXITED while machine stays online.
+	se := h.core.m.sync.SessionEntry(h.sessionID)
+	if se == nil || se.Info == nil {
+		t.Fatalf("missing session entry %q", h.sessionID)
+	}
+	se.Info.Status = v1.SessionStatus_SESSION_STATUS_EXITED
+
+	dv := h.draftView(scope)
+	if dv.CanSend {
+		t.Fatalf("exited session must have draft.CanSend=false even when machine is online")
+	}
+	svm, err := h.core.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: h.sessionID}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if svm.GetSession().GetComposer().GetCanSend() {
+		t.Fatalf("exited session must have composer.CanSend=false")
+	}
+	sendEff := h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSendSession{
+			DraftSendSession: &corev1.DraftSendSessionAction{SessionId: h.sessionID, Mode: v1.SendMode_SEND_MODE_STEER},
+		}}},
+	})
+	if len(findDispatchedCmds(sendEff)) != 0 || len(findDraftWriteEffects(sendEff)) != 0 {
+		t.Fatalf("DraftSendSession must be rejected on exited session, got %d cmds", len(findDispatchedCmds(sendEff)))
+	}
+}

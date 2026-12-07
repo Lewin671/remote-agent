@@ -153,4 +153,39 @@ public interface SessionComposerViewOrBuilder extends
    * @return The draft.
    */
   io.github.lewin671.remoteagent.core.proto.AttachmentDraftView getDraft();
+
+  /**
+   * <code>bool can_send = 16 [json_name = "canSend"];</code>
+   * @return The canSend.
+   */
+  boolean getCanSend();
+
+  /**
+   * <code>bool can_interrupt = 17 [json_name = "canInterrupt"];</code>
+   * @return The canInterrupt.
+   */
+  boolean getCanInterrupt();
+
+  /**
+   * <code>.remoteagent.core.v1.Text interrupt_error = 18 [json_name = "interruptError"];</code>
+   * @return Whether the interruptError field is set.
+   */
+  boolean hasInterruptError();
+  /**
+   * <code>.remoteagent.core.v1.Text interrupt_error = 18 [json_name = "interruptError"];</code>
+   * @return The interruptError.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getInterruptError();
+
+  /**
+   * <code>bool has_pending_tray = 19 [json_name = "hasPendingTray"];</code>
+   * @return The hasPendingTray.
+   */
+  boolean getHasPendingTray();
+
+  /**
+   * <code>bool show_disabled_reason = 20 [json_name = "showDisabledReason"];</code>
+   * @return The showDisabledReason.
+   */
+  boolean getShowDisabledReason();
 }

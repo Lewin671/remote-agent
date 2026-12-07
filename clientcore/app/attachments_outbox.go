@@ -72,7 +72,7 @@ func (c *Core) handleDraftSendSession(ctx *sync.StepContext, act *corev1.DraftSe
 	var effects []*corev1.Effect
 	machineID := c.resolveDraftMachineID(d)
 	caps, onlineReady := c.resolveAttachmentCaps(machineID, false)
-	if !onlineReady || machineID == "" {
+	if !onlineReady || machineID == "" || c.draftSessionExited(d) {
 		return nil
 	}
 
@@ -276,6 +276,7 @@ func (c *Core) onPreSendOutboxWriteResult(
 	caps, onlineReady := c.resolveAttachmentCaps(pending.machineID, false)
 	nowMs := c.m.sync.NowMs()
 	recheckOK := onlineReady &&
+		!c.draftSessionExited(d) &&
 		curMachineID == pending.machineID &&
 		d.original == pending.original &&
 		(len(pending.fileIDs) == 0 || (caps.SupportsFiles && len(pending.fileIDs) <= int(caps.MaxFiles))) &&

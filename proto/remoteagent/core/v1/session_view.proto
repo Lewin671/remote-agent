@@ -526,6 +526,11 @@ message SessionComposerView {
   Text slash_warning_title = 13;
   Text slash_warning_text = 14;
   AttachmentDraftView draft = 15;
+  bool can_send = 16;
+  bool can_interrupt = 17;
+  Text interrupt_error = 18;
+  bool has_pending_tray = 19;
+  bool show_disabled_reason = 20;
 }
 
 message SessionTimelineBannerView {

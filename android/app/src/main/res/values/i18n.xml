@@ -1432,7 +1432,6 @@
     <string name="session_android_collapse_title">"收起%1$s"</string>
     <string name="session_android_compacted_usage">"上下文已压缩 · %2$s%% → %1$s%%"</string>
     <string name="session_android_fork_connected" formatted="false">"连上服务器后可用"</string>
-    <string name="session_android_interrupt_failed">"没能中断：%1$s"</string>
     <string name="session_android_interrupted_by">"已中断（%1$s）"</string>
     <string name="session_android_thinking" formatted="false">"思考过程"</string>
     <string name="session_approval_resolved" formatted="false">"这条审批已经处理了。"</string>
@@ -1469,6 +1468,7 @@
     </plurals>
     <string name="session_history_unreadable" formatted="false">"有一条记录读不出来，历史停在这里，后面的内容和状态可能不全"</string>
     <string name="session_interrupt" formatted="false">"中断"</string>
+    <string name="session_interrupt_failed">"没能中断：%1$s"</string>
     <string name="session_interrupt_turn" formatted="false">"中断本轮"</string>
     <string name="session_interrupted" formatted="false">"已中断"</string>
     <string name="session_ios_connect_read" formatted="false">"连上服务器后读取这个会话"</string>

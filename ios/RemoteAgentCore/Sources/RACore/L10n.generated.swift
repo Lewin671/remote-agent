@@ -1352,6 +1352,7 @@ public enum L10n {
     public static func sessionHistoryUnavailable(count: Int, locale: String = MessageLocale.current) -> String { f("session_history_unavailable", locale, [Int64(count)]) }
     public static func sessionHistoryUnreadable(locale: String = MessageLocale.current) -> String { f("session_history_unreadable", locale) }
     public static func sessionInterrupt(locale: String = MessageLocale.current) -> String { f("session_interrupt", locale) }
+    public static func sessionInterruptFailed(reason: String, locale: String = MessageLocale.current) -> String { f("session_interrupt_failed", locale, [reason]) }
     public static func sessionInterruptTurn(locale: String = MessageLocale.current) -> String { f("session_interrupt_turn", locale) }
     public static func sessionInterrupted(locale: String = MessageLocale.current) -> String { f("session_interrupted", locale) }
     public static func sessionIosAgentReply(agent: String, locale: String = MessageLocale.current) -> String { f("session_ios_agent_reply", locale, [agent]) }
@@ -1359,7 +1360,6 @@ public enum L10n {
     public static func sessionIosCollapsed(locale: String = MessageLocale.current) -> String { f("session_ios_collapsed", locale) }
     public static func sessionIosConnectRead(locale: String = MessageLocale.current) -> String { f("session_ios_connect_read", locale) }
     public static func sessionIosExpand(locale: String = MessageLocale.current) -> String { f("session_ios_expand", locale) }
-    public static func sessionIosInterruptFailed(reason: String, locale: String = MessageLocale.current) -> String { f("session_ios_interrupt_failed", locale, [reason]) }
     public static func sessionIosLatest(locale: String = MessageLocale.current) -> String { f("session_ios_latest", locale) }
     public static func sessionIosMessageText(locale: String = MessageLocale.current) -> String { f("session_ios_message_text", locale) }
     public static func sessionIosReasoning(locale: String = MessageLocale.current) -> String { f("session_ios_reasoning", locale) }
@@ -3404,6 +3404,7 @@ public enum L10nMessage {
     public static func sessionHistoryUnavailable(count: Int) -> LocalizedMessage { .init(key: "session_history_unavailable", arguments: [.integer(Int64(count))]) }
     public static func sessionHistoryUnreadable() -> LocalizedMessage { .init(key: "session_history_unreadable") }
     public static func sessionInterrupt() -> LocalizedMessage { .init(key: "session_interrupt") }
+    public static func sessionInterruptFailed(reason: String) -> LocalizedMessage { .init(key: "session_interrupt_failed", arguments: [.string(reason)]) }
     public static func sessionInterruptTurn() -> LocalizedMessage { .init(key: "session_interrupt_turn") }
     public static func sessionInterrupted() -> LocalizedMessage { .init(key: "session_interrupted") }
     public static func sessionIosAgentReply(agent: String) -> LocalizedMessage { .init(key: "session_ios_agent_reply", arguments: [.string(agent)]) }
@@ -3411,7 +3412,6 @@ public enum L10nMessage {
     public static func sessionIosCollapsed() -> LocalizedMessage { .init(key: "session_ios_collapsed") }
     public static func sessionIosConnectRead() -> LocalizedMessage { .init(key: "session_ios_connect_read") }
     public static func sessionIosExpand() -> LocalizedMessage { .init(key: "session_ios_expand") }
-    public static func sessionIosInterruptFailed(reason: String) -> LocalizedMessage { .init(key: "session_ios_interrupt_failed", arguments: [.string(reason)]) }
     public static func sessionIosLatest() -> LocalizedMessage { .init(key: "session_ios_latest") }
     public static func sessionIosMessageText() -> LocalizedMessage { .init(key: "session_ios_message_text") }
     public static func sessionIosReasoning() -> LocalizedMessage { .init(key: "session_ios_reasoning") }
@@ -5080,9 +5080,9 @@ session.ended_at=s:time
 session.fork_failed=s:reason
 session.forked_from=s:source,s:time
 session.history_unavailable=i:count
+session.interrupt_failed=s:reason
 session.ios_agent_reply=s:agent
 session.ios_collapse_title=s:title
-session.ios_interrupt_failed=s:reason
 session.ios_reply_arrived=s:agent
 session.ios_turn_k_tokens=i:count
 session.ios_turn_tokens=i:count

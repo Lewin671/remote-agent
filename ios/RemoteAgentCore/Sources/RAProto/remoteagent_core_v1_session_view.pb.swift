@@ -3307,6 +3307,35 @@ public struct PBSessionComposerView: @unchecked Sendable {
   /// Clears the value of `draft`. Subsequent reads from it will return its default value.
   public mutating func clearDraft() {_uniqueStorage()._draft = nil}
 
+  public var canSend: Bool {
+    get {return _storage._canSend}
+    set {_uniqueStorage()._canSend = newValue}
+  }
+
+  public var canInterrupt: Bool {
+    get {return _storage._canInterrupt}
+    set {_uniqueStorage()._canInterrupt = newValue}
+  }
+
+  public var interruptError: PBCoreText {
+    get {return _storage._interruptError ?? PBCoreText()}
+    set {_uniqueStorage()._interruptError = newValue}
+  }
+  /// Returns true if `interruptError` has been explicitly set.
+  public var hasInterruptError: Bool {return _storage._interruptError != nil}
+  /// Clears the value of `interruptError`. Subsequent reads from it will return its default value.
+  public mutating func clearInterruptError() {_uniqueStorage()._interruptError = nil}
+
+  public var hasPendingTray_p: Bool {
+    get {return _storage._hasPendingTray_p}
+    set {_uniqueStorage()._hasPendingTray_p = newValue}
+  }
+
+  public var showDisabledReason: Bool {
+    get {return _storage._showDisabledReason}
+    set {_uniqueStorage()._showDisabledReason = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -8662,7 +8691,7 @@ extension PBSessionPendingTrayView: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
 extension PBSessionComposerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionComposerView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}enabled\0\u{3}disabled_reason\0\u{1}placeholder\0\u{3}has_active_turn\0\u{3}supports_queue_mode\0\u{3}can_attach_images\0\u{3}can_attach_files\0\u{3}interrupt_visible\0\u{3}pending_tray\0\u{3}retained_attachment_request_ids\0\u{3}default_send_mode\0\u{3}is_default_placeholder\0\u{3}slash_warning_title\0\u{3}slash_warning_text\0\u{1}draft\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}enabled\0\u{3}disabled_reason\0\u{1}placeholder\0\u{3}has_active_turn\0\u{3}supports_queue_mode\0\u{3}can_attach_images\0\u{3}can_attach_files\0\u{3}interrupt_visible\0\u{3}pending_tray\0\u{3}retained_attachment_request_ids\0\u{3}default_send_mode\0\u{3}is_default_placeholder\0\u{3}slash_warning_title\0\u{3}slash_warning_text\0\u{1}draft\0\u{3}can_send\0\u{3}can_interrupt\0\u{3}interrupt_error\0\u{3}has_pending_tray\0\u{3}show_disabled_reason\0")
 
   fileprivate class _StorageClass {
     var _enabled: Bool = false
@@ -8680,6 +8709,11 @@ extension PBSessionComposerView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     var _slashWarningTitle: PBCoreText? = nil
     var _slashWarningText: PBCoreText? = nil
     var _draft: PBAttachmentDraftView? = nil
+    var _canSend: Bool = false
+    var _canInterrupt: Bool = false
+    var _interruptError: PBCoreText? = nil
+    var _hasPendingTray_p: Bool = false
+    var _showDisabledReason: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -8705,6 +8739,11 @@ extension PBSessionComposerView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       _slashWarningTitle = source._slashWarningTitle
       _slashWarningText = source._slashWarningText
       _draft = source._draft
+      _canSend = source._canSend
+      _canInterrupt = source._canInterrupt
+      _interruptError = source._interruptError
+      _hasPendingTray_p = source._hasPendingTray_p
+      _showDisabledReason = source._showDisabledReason
     }
   }
 
@@ -8738,6 +8777,11 @@ extension PBSessionComposerView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         case 13: try { try decoder.decodeSingularMessageField(value: &_storage._slashWarningTitle) }()
         case 14: try { try decoder.decodeSingularMessageField(value: &_storage._slashWarningText) }()
         case 15: try { try decoder.decodeSingularMessageField(value: &_storage._draft) }()
+        case 16: try { try decoder.decodeSingularBoolField(value: &_storage._canSend) }()
+        case 17: try { try decoder.decodeSingularBoolField(value: &_storage._canInterrupt) }()
+        case 18: try { try decoder.decodeSingularMessageField(value: &_storage._interruptError) }()
+        case 19: try { try decoder.decodeSingularBoolField(value: &_storage._hasPendingTray_p) }()
+        case 20: try { try decoder.decodeSingularBoolField(value: &_storage._showDisabledReason) }()
         default: break
         }
       }
@@ -8795,6 +8839,21 @@ extension PBSessionComposerView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       try { if let v = _storage._draft {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
       } }()
+      if _storage._canSend != false {
+        try visitor.visitSingularBoolField(value: _storage._canSend, fieldNumber: 16)
+      }
+      if _storage._canInterrupt != false {
+        try visitor.visitSingularBoolField(value: _storage._canInterrupt, fieldNumber: 17)
+      }
+      try { if let v = _storage._interruptError {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 18)
+      } }()
+      if _storage._hasPendingTray_p != false {
+        try visitor.visitSingularBoolField(value: _storage._hasPendingTray_p, fieldNumber: 19)
+      }
+      if _storage._showDisabledReason != false {
+        try visitor.visitSingularBoolField(value: _storage._showDisabledReason, fieldNumber: 20)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -8819,6 +8878,11 @@ extension PBSessionComposerView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         if _storage._slashWarningTitle != rhs_storage._slashWarningTitle {return false}
         if _storage._slashWarningText != rhs_storage._slashWarningText {return false}
         if _storage._draft != rhs_storage._draft {return false}
+        if _storage._canSend != rhs_storage._canSend {return false}
+        if _storage._canInterrupt != rhs_storage._canInterrupt {return false}
+        if _storage._interruptError != rhs_storage._interruptError {return false}
+        if _storage._hasPendingTray_p != rhs_storage._hasPendingTray_p {return false}
+        if _storage._showDisabledReason != rhs_storage._showDisabledReason {return false}
         return true
       }
       if !storagesAreEqual {return false}

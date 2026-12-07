@@ -1680,6 +1680,7 @@ export const messages = {
   },
   "session.history_unreadable": "A record could not be read. History stops here; later content and status may be incomplete.",
   "session.interrupt": "Interrupt",
+  "session.interrupt_failed": "Could not interrupt: {reason}",
   "session.interrupt_turn": "Interrupt turn",
   "session.interrupted": "Interrupted",
   "session.ios_connect_read": "Connect to the server to read this session",

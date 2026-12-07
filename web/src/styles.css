@@ -531,6 +531,7 @@ h1, h2, h3 { font-weight: var(--w7); }
   transition: border-radius var(--m-size) var(--ease-out); }
 .cbar:has(.attachments) { border-radius: 24px; }
 .cbar > .attachments { padding: 8px 8px 0; }
+.cbar > .banner { margin: 8px 8px 0; }
 .ptray { border-bottom: .5px solid var(--sep); padding: 4px 0; max-height: 50vh; overflow-y: auto; overscroll-behavior: contain; }
 .ptray-gl { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 8px 16px 1px; font-size: 12px; font-weight: var(--w5); color: var(--ink2); letter-spacing: .1px; }
 .ptray-gl.red { color: var(--red); }

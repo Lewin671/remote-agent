@@ -273,7 +273,7 @@ func BuildSessionView(
 	header := buildSessionHeader(in, st, ls, lm, caps, modelsResp, hasModels)
 	actions := buildSessionActions(in, st, ls, lm, header, caps, modelsResp, hasModels, modelsLoading, modelsErrText, modelsErr, ui)
 	dock := buildSessionDock(in, st, ls, lm, header, caps, ui)
-	composer := buildSessionComposer(in, st, ls, lm, header, caps, dock, ui)
+	composer := buildSessionComposer(in, st, ls, lm, header, actions, caps, dock, ui)
 	bottomCard := buildSessionBottomCard(in, st, lm, header, composer, ui, sid)
 	timeline, refsBySeq := buildSessionTimeline(in, st, ls, lm, header, caps, win, ui)
 	if stage := effectiveOpeningStage(in, ui); stage != corev1.SessionOpeningStage_SESSION_OPENING_STAGE_UNSPECIFIED {

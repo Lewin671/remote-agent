@@ -625,6 +625,158 @@ public  final class SessionComposerView extends
     bitField0_ = (bitField0_ & ~0x00000020);
   }
 
+  public static final int CAN_SEND_FIELD_NUMBER = 16;
+  private boolean canSend_;
+  /**
+   * <code>bool can_send = 16 [json_name = "canSend"];</code>
+   * @return The canSend.
+   */
+  @java.lang.Override
+  public boolean getCanSend() {
+    return canSend_;
+  }
+  /**
+   * <code>bool can_send = 16 [json_name = "canSend"];</code>
+   * @param value The canSend to set.
+   */
+  private void setCanSend(boolean value) {
+    
+    canSend_ = value;
+  }
+  /**
+   * <code>bool can_send = 16 [json_name = "canSend"];</code>
+   */
+  private void clearCanSend() {
+
+    canSend_ = false;
+  }
+
+  public static final int CAN_INTERRUPT_FIELD_NUMBER = 17;
+  private boolean canInterrupt_;
+  /**
+   * <code>bool can_interrupt = 17 [json_name = "canInterrupt"];</code>
+   * @return The canInterrupt.
+   */
+  @java.lang.Override
+  public boolean getCanInterrupt() {
+    return canInterrupt_;
+  }
+  /**
+   * <code>bool can_interrupt = 17 [json_name = "canInterrupt"];</code>
+   * @param value The canInterrupt to set.
+   */
+  private void setCanInterrupt(boolean value) {
+    
+    canInterrupt_ = value;
+  }
+  /**
+   * <code>bool can_interrupt = 17 [json_name = "canInterrupt"];</code>
+   */
+  private void clearCanInterrupt() {
+
+    canInterrupt_ = false;
+  }
+
+  public static final int INTERRUPT_ERROR_FIELD_NUMBER = 18;
+  private io.github.lewin671.remoteagent.core.proto.Text interruptError_;
+  /**
+   * <code>.remoteagent.core.v1.Text interrupt_error = 18 [json_name = "interruptError"];</code>
+   */
+  @java.lang.Override
+  public boolean hasInterruptError() {
+    return ((bitField0_ & 0x00000040) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text interrupt_error = 18 [json_name = "interruptError"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getInterruptError() {
+    return interruptError_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : interruptError_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text interrupt_error = 18 [json_name = "interruptError"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setInterruptError(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    interruptError_ = value;
+    bitField0_ |= 0x00000040;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text interrupt_error = 18 [json_name = "interruptError"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeInterruptError(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (interruptError_ != null &&
+        interruptError_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      interruptError_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(interruptError_).mergeFrom(value).buildPartial();
+    } else {
+      interruptError_ = value;
+    }
+    bitField0_ |= 0x00000040;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text interrupt_error = 18 [json_name = "interruptError"];</code>
+   */
+  private void clearInterruptError() {
+    interruptError_ = null;
+    bitField0_ = (bitField0_ & ~0x00000040);
+  }
+
+  public static final int HAS_PENDING_TRAY_FIELD_NUMBER = 19;
+  private boolean hasPendingTray_;
+  /**
+   * <code>bool has_pending_tray = 19 [json_name = "hasPendingTray"];</code>
+   * @return The hasPendingTray.
+   */
+  @java.lang.Override
+  public boolean getHasPendingTray() {
+    return hasPendingTray_;
+  }
+  /**
+   * <code>bool has_pending_tray = 19 [json_name = "hasPendingTray"];</code>
+   * @param value The hasPendingTray to set.
+   */
+  private void setHasPendingTray(boolean value) {
+    
+    hasPendingTray_ = value;
+  }
+  /**
+   * <code>bool has_pending_tray = 19 [json_name = "hasPendingTray"];</code>
+   */
+  private void clearHasPendingTray() {
+
+    hasPendingTray_ = false;
+  }
+
+  public static final int SHOW_DISABLED_REASON_FIELD_NUMBER = 20;
+  private boolean showDisabledReason_;
+  /**
+   * <code>bool show_disabled_reason = 20 [json_name = "showDisabledReason"];</code>
+   * @return The showDisabledReason.
+   */
+  @java.lang.Override
+  public boolean getShowDisabledReason() {
+    return showDisabledReason_;
+  }
+  /**
+   * <code>bool show_disabled_reason = 20 [json_name = "showDisabledReason"];</code>
+   * @param value The showDisabledReason to set.
+   */
+  private void setShowDisabledReason(boolean value) {
+    
+    showDisabledReason_ = value;
+  }
+  /**
+   * <code>bool show_disabled_reason = 20 [json_name = "showDisabledReason"];</code>
+   */
+  private void clearShowDisabledReason() {
+
+    showDisabledReason_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SessionComposerView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1338,6 +1490,165 @@ public  final class SessionComposerView extends
       return this;
     }
 
+    /**
+     * <code>bool can_send = 16 [json_name = "canSend"];</code>
+     * @return The canSend.
+     */
+    @java.lang.Override
+    public boolean getCanSend() {
+      return instance.getCanSend();
+    }
+    /**
+     * <code>bool can_send = 16 [json_name = "canSend"];</code>
+     * @param value The canSend to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCanSend(boolean value) {
+      copyOnWrite();
+      instance.setCanSend(value);
+      return this;
+    }
+    /**
+     * <code>bool can_send = 16 [json_name = "canSend"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCanSend() {
+      copyOnWrite();
+      instance.clearCanSend();
+      return this;
+    }
+
+    /**
+     * <code>bool can_interrupt = 17 [json_name = "canInterrupt"];</code>
+     * @return The canInterrupt.
+     */
+    @java.lang.Override
+    public boolean getCanInterrupt() {
+      return instance.getCanInterrupt();
+    }
+    /**
+     * <code>bool can_interrupt = 17 [json_name = "canInterrupt"];</code>
+     * @param value The canInterrupt to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCanInterrupt(boolean value) {
+      copyOnWrite();
+      instance.setCanInterrupt(value);
+      return this;
+    }
+    /**
+     * <code>bool can_interrupt = 17 [json_name = "canInterrupt"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCanInterrupt() {
+      copyOnWrite();
+      instance.clearCanInterrupt();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text interrupt_error = 18 [json_name = "interruptError"];</code>
+     */
+    @java.lang.Override
+    public boolean hasInterruptError() {
+      return instance.hasInterruptError();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text interrupt_error = 18 [json_name = "interruptError"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getInterruptError() {
+      return instance.getInterruptError();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text interrupt_error = 18 [json_name = "interruptError"];</code>
+     */
+    public Builder setInterruptError(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setInterruptError(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text interrupt_error = 18 [json_name = "interruptError"];</code>
+     */
+    public Builder setInterruptError(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setInterruptError(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text interrupt_error = 18 [json_name = "interruptError"];</code>
+     */
+    public Builder mergeInterruptError(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeInterruptError(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text interrupt_error = 18 [json_name = "interruptError"];</code>
+     */
+    public Builder clearInterruptError() {  copyOnWrite();
+      instance.clearInterruptError();
+      return this;
+    }
+
+    /**
+     * <code>bool has_pending_tray = 19 [json_name = "hasPendingTray"];</code>
+     * @return The hasPendingTray.
+     */
+    @java.lang.Override
+    public boolean getHasPendingTray() {
+      return instance.getHasPendingTray();
+    }
+    /**
+     * <code>bool has_pending_tray = 19 [json_name = "hasPendingTray"];</code>
+     * @param value The hasPendingTray to set.
+     * @return This builder for chaining.
+     */
+    public Builder setHasPendingTray(boolean value) {
+      copyOnWrite();
+      instance.setHasPendingTray(value);
+      return this;
+    }
+    /**
+     * <code>bool has_pending_tray = 19 [json_name = "hasPendingTray"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearHasPendingTray() {
+      copyOnWrite();
+      instance.clearHasPendingTray();
+      return this;
+    }
+
+    /**
+     * <code>bool show_disabled_reason = 20 [json_name = "showDisabledReason"];</code>
+     * @return The showDisabledReason.
+     */
+    @java.lang.Override
+    public boolean getShowDisabledReason() {
+      return instance.getShowDisabledReason();
+    }
+    /**
+     * <code>bool show_disabled_reason = 20 [json_name = "showDisabledReason"];</code>
+     * @param value The showDisabledReason to set.
+     * @return This builder for chaining.
+     */
+    public Builder setShowDisabledReason(boolean value) {
+      copyOnWrite();
+      instance.setShowDisabledReason(value);
+      return this;
+    }
+    /**
+     * <code>bool show_disabled_reason = 20 [json_name = "showDisabledReason"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearShowDisabledReason() {
+      copyOnWrite();
+      instance.clearShowDisabledReason();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionComposerView)
   }
   @java.lang.Override
@@ -1370,12 +1681,17 @@ public  final class SessionComposerView extends
             "slashWarningTitle_",
             "slashWarningText_",
             "draft_",
+            "canSend_",
+            "canInterrupt_",
+            "interruptError_",
+            "hasPendingTray_",
+            "showDisabledReason_",
           };
           java.lang.String info =
-              "\u0000\u000f\u0000\u0001\u0001\u000f\u000f\u0000\u0001\u0000\u0001\u0007\u0002\u1009" +
+              "\u0000\u0014\u0000\u0001\u0001\u0014\u0014\u0000\u0001\u0000\u0001\u0007\u0002\u1009" +
               "\u0000\u0003\u1009\u0001\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0007\b\u0007" +
               "\t\u1009\u0002\n\u021a\u000b\f\f\u0007\r\u1009\u0003\u000e\u1009\u0004\u000f\u1009" +
-              "\u0005";
+              "\u0005\u0010\u0007\u0011\u0007\u0012\u1009\u0006\u0013\u0007\u0014\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

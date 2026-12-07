@@ -164,12 +164,11 @@ struct SessionScreen: View {
         let popup = header.status == .popup
         let machineID = header.machineID
         let actionError: String = {
-            for cmd in [actions.interrupt, actions.end] where !cmd.isRunning {
-                let s = cmd.hasErrorText ? cmd.errorText.rendered() : ""
-                if !s.isEmpty { return s }
-                if !cmd.errorCode.isEmpty { return cmd.errorCode }
-            }
-            return ""
+            let cmd = actions.end
+            guard !cmd.isRunning else { return "" }
+            let s = cmd.hasErrorText ? cmd.errorText.rendered() : ""
+            if !s.isEmpty { return s }
+            return cmd.errorCode
         }()
 
         Group {

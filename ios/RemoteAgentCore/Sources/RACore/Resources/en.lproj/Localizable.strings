@@ -1216,6 +1216,7 @@
 "session_go_terminal" = "Go to terminal";
 "session_history_unreadable" = "A record could not be read. History stops here; later content and status may be incomplete.";
 "session_interrupt" = "Interrupt";
+"session_interrupt_failed" = "Could not interrupt: %1$@";
 "session_interrupt_turn" = "Interrupt turn";
 "session_interrupted" = "Interrupted";
 "session_ios_agent_reply" = "Reply from %1$@";
@@ -1223,7 +1224,6 @@
 "session_ios_collapsed" = "Collapsed";
 "session_ios_connect_read" = "Connect to the server to read this session";
 "session_ios_expand" = "Expand";
-"session_ios_interrupt_failed" = "Could not interrupt: %1$@";
 "session_ios_latest" = "Go to latest message";
 "session_ios_message_text" = "Message text";
 "session_ios_reasoning" = "Reasoning";
