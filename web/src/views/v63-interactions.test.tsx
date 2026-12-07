@@ -5,12 +5,15 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { waitForDom } from "../test/wait";
+import { create } from "@bufbuild/protobuf";
 import { DemoRemote } from "../dev/demo";
+import { SessionComposerViewSchema } from "../gen/remoteagent/core/v1/session_view_pb";
 import { localeStore, t as message } from "../i18n";
 import { CommandError } from "../dev/demo";
 import { OriginKind, SendMode } from "../gen/remoteagent/v1/event_pb";
 import { setDemoDirect } from "../dev/direct-demo";
 import { Sheet } from "../ui";
+import { Composer } from "./Composer";
 import { Home } from "./Home";
 import { SessionPage } from "./Session";
 
@@ -219,6 +222,51 @@ describe("Running Composer two-button actions, DOM identity, and dock demotion",
     )!;
     await click(denyBtn);
     expect(host.querySelector(".composer")).toBeNull();
+  });
+
+  it("ignores Alt+Enter queue shortcut when Core marks supportsQueueMode false", async () => {
+    const onSend = vi.fn();
+    const ref = { current: null as HTMLTextAreaElement | null };
+    const baseComposer = (supportsQueueMode: boolean) =>
+      create(SessionComposerViewSchema, {
+        enabled: true,
+        hasActiveTurn: true,
+        supportsQueueMode,
+        defaultSendMode: supportsQueueMode ? SendMode.STEER : SendMode.QUEUE,
+      });
+
+    mount(
+      <Composer
+        ref={ref}
+        draft="hello"
+        onDraft={() => undefined}
+        composer={baseComposer(false)}
+        onSend={onSend}
+        onInterrupt={() => undefined}
+      />,
+    );
+    const ta = host.querySelector<HTMLTextAreaElement>("textarea.draft")!;
+    await act(async () => {
+      ta.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", altKey: true, bubbles: true, cancelable: true }));
+    });
+    expect(onSend).not.toHaveBeenCalled();
+
+    await act(async () => {
+      root!.render(
+        <Composer
+          ref={ref}
+          draft="hello"
+          onDraft={() => undefined}
+          composer={baseComposer(true)}
+          onSend={onSend}
+          onInterrupt={() => undefined}
+        />,
+      );
+    });
+    await act(async () => {
+      ta.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", altKey: true, bubbles: true, cancelable: true }));
+    });
+    expect(onSend).toHaveBeenCalledWith("hello", SendMode.QUEUE);
   });
 });
 

@@ -186,7 +186,7 @@ export function Composer({
             if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) {
               e.preventDefault();
               submit(false, defaultMode);
-            } else if (e.key === "Enter" && e.altKey && running && !e.nativeEvent.isComposing) {
+            } else if (e.key === "Enter" && e.altKey && running && supportsQueueMode && !e.nativeEvent.isComposing) {
               e.preventDefault();
               submit(false, SendMode.QUEUE);
             }
