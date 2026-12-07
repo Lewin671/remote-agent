@@ -3,6 +3,7 @@ import CryptoKit
 import Foundation
 import RACore
 import RAProto
+import UIKit
 
 /// Process-wide single FIFO queue serializing all shared-file disk operations across
 /// CoreHost lifetimes (e.g., logout ClearAll followed by a new account's ScanLocal).
@@ -1042,5 +1043,21 @@ extension CoreHost {
         let seconds = CMTimeGetSeconds(duration)
         guard seconds.isFinite && seconds > 0 else { return 0 }
         return Int64((seconds * 1000).rounded())
+    }
+
+    static func probeVideoMedia(at url: URL, securityScoped: Bool) async -> (durationMs: Int64, thumbJPEG: Data?) {
+        let scoped = securityScoped ? url.startAccessingSecurityScopedResource() : false
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let asset = AVURLAsset(url: url)
+        let duration = try? await asset.load(.duration)
+        let seconds = duration.map(CMTimeGetSeconds) ?? 0
+        let durationMs = (seconds.isFinite && seconds > 0) ? Int64((seconds * 1000).rounded()) : 0
+        let generator = AVAssetImageGenerator(asset: asset)
+        generator.appliesPreferredTrackTransform = true
+        generator.maximumSize = CGSize(width: 240, height: 240)
+        let at = CMTime(seconds: min(0.5, max(0, seconds.isFinite ? seconds / 2 : 0)), preferredTimescale: 600)
+        let frame = (try? await generator.image(at: at))?.image
+        let jpeg = frame.flatMap { UIImage(cgImage: $0).jpegData(compressionQuality: 0.78) }
+        return (durationMs, jpeg)
     }
 }

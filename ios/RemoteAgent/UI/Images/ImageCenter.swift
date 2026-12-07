@@ -482,15 +482,18 @@ final class ImageCenter {
                             })
                         case .copied(let info, let copiedURL):
                             defer { LibraryVideos.discard(copiedURL) }
-                            let (ref, durationMs) = try await Task.detached(priority: .userInitiated) {
-                                let dur = await CoreHost.probeVideoDurationMs(at: copiedURL, securityScoped: false)
+                            let (ref, thumbRef, durationMs) = try await Task.detached(priority: .userInitiated) {
+                                let media = await CoreHost.probeVideoMedia(at: copiedURL, securityScoped: false)
                                 let ref = try store.storeBlob(from: copiedURL, prefix: "vid")
-                                return (ref, dur)
+                                let thumbRef = media.thumbJPEG.flatMap { try? store.storeBlob($0, prefix: "thumb") } ?? ""
+                                return (ref, thumbRef, media.durationMs)
                             }.value
                             createdRefs.append(ref)
+                            if !thumbRef.isEmpty { createdRefs.append(thumbRef) }
                             picked.append(.with {
                                 $0.candidate = info.candidate(forceFile: false)
                                 $0.sourceRef = ref
+                                $0.thumbRef = thumbRef
                                 if durationMs > 0 {
                                     $0.hasDuration_p = true
                                     $0.durationMs = durationMs

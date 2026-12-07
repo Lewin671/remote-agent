@@ -32,29 +32,33 @@ struct ImageStrip: View {
             return nil
         }()
 
+        let thumbs = draft.items.filter { $0.kind == .image || $0.isVideo }
+        let nonVideoFiles = draft.files.filter { !$0.isVideo }
+        let countText = draft.hasFileCountText ? draft.fileCountText.rendered() : ""
+
         VStack(alignment: .leading, spacing: 0) {
             if !storageError.isEmpty {
                 Banner(storageError, tone: .error, action: L10n.commonRetry()) {
                     Task { await host.openDraft(scope: scope) }
                 }
             }
-            if draft.images.isEmpty {
+            if thumbs.isEmpty {
                 if let text = displayedNotice {
                     line(text, DS.orangeInk).padding(.horizontal, 2).padding(.vertical, 2)
                 }
             } else {
-                tray
-                meta
+                tray(thumbs)
+                if !draft.images.isEmpty { meta }
                 if let text = displayedNotice {
                     line(text, DS.orangeInk)
                 }
-                if draft.original, !originalHint.isEmpty {
+                if draft.original, !draft.images.isEmpty, !originalHint.isEmpty {
                     line(originalHint, DS.ink2)
                 }
             }
-            if !draft.files.isEmpty {
+            if !nonVideoFiles.isEmpty || (!draft.files.isEmpty && (!metadataNotice.isEmpty || !countText.isEmpty)) {
                 VStack(alignment: .leading, spacing: 6) {
-                    ForEach(draft.files, id: \.itemID) { item in
+                    ForEach(nonVideoFiles, id: \.itemID) { item in
                         let itemID = item.itemID
                         FileChip(
                             item: item,
@@ -67,7 +71,6 @@ struct ImageStrip: View {
                     if !metadataNotice.isEmpty {
                         Text(metadataNotice).font(.footnote).ink(DS.ink2)
                     }
-                    let countText = draft.hasFileCountText ? draft.fileCountText.rendered() : ""
                     if !countText.isEmpty {
                         Text(countText).font(.footnote).ink(DS.ink2)
                     }
@@ -106,19 +109,29 @@ struct ImageStrip: View {
             .padding(.horizontal, 10).padding(.vertical, 2)
     }
 
-    private var tray: some View {
+    private func tray(_ thumbs: [PBAttachmentDraftItemView]) -> some View {
         let side = min(scaledSide, 80)
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 0) {
-                ForEach(draft.images, id: \.itemID) { item in
-                    let thumb = center.localImage(for: item.thumbRef.isEmpty ? item.preparedRef : item.thumbRef)
+                ForEach(thumbs, id: \.itemID) { item in
+                    let isImage = item.kind == .image
+                    let ref = item.thumbRef.isEmpty ? (isImage ? item.preparedRef : "") : item.thumbRef
+                    let thumb = ref.isEmpty ? nil : center.localImage(for: ref)
                     DraftThumb(
                         item: item,
                         thumb: thumb,
                         side: side,
-                        showProgress: draft.original,
+                        showProgress: draft.original || !isImage,
                         onOpen: {
-                            Task { await host.openDraftImageViewer(scope: scope, index: item.imageIndex) }
+                            if isImage {
+                                Task { await host.openDraftImageViewer(scope: scope, index: item.imageIndex) }
+                            } else if item.canRetry {
+                                Task { await host.retryDraftItem(scope: scope, itemID: item.itemID) }
+                            } else if item.canResume {
+                                Task { await host.resumeAttachmentUpload(scope: scope, itemID: item.itemID) }
+                            } else if item.canPause {
+                                Task { await host.pauseAttachmentUpload(scope: scope, itemID: item.itemID) }
+                            }
                         },
                         onRemove: {
                             Haptics.selection()
@@ -187,7 +200,7 @@ struct DraftThumbGeometry {
     var cell: CGSize { CGSize(width: side + hit / 2, height: side + hit / 2) }
 }
 
-/// One picked image in the draft strip.
+/// One picked image or gallery video in the draft strip.
 private struct DraftThumb: View {
     let item: PBAttachmentDraftItemView
     let thumb: UIImage?
@@ -197,17 +210,48 @@ private struct DraftThumb: View {
     let onRemove: () -> Void
 
     private var failed: Bool { item.state == .failed }
+    private var isImage: Bool { item.kind == .image }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: DS.Radius.small, style: .continuous)
         let geometry = DraftThumbGeometry(side: side)
-        let posLabel = item.hasPositionA11Y ? item.positionA11Y.rendered() : item.positionText.rendered()
+        let posLabel = item.hasPositionA11Y
+            ? item.positionA11Y.rendered()
+            : (item.hasPositionText ? item.positionText.rendered() : item.displayName)
         let statusVal = item.hasStatusText ? item.statusText.rendered() : ""
         let removeLabel = item.hasRemoveA11Y ? item.removeA11Y.rendered() : ""
         ZStack(alignment: .topLeading) {
             Button(action: onOpen) {
                 DS.fill
-                    .overlay { if let thumb { Image(uiImage: thumb).resizable().scaledToFill() } }
+                    .overlay {
+                        if let thumb {
+                            Image(uiImage: thumb).resizable().scaledToFill()
+                        } else if item.isVideo {
+                            VStack(spacing: 2) {
+                                SymbolImage("doc", size: 16, color: DS.ink2)
+                                Text(item.displayName)
+                                    .font(.caption2)
+                                    .ink(DS.ink2)
+                                    .lineLimit(2)
+                                    .truncationMode(.middle)
+                                    .multilineTextAlignment(.center)
+                            }
+                            .padding(4)
+                        }
+                    }
+                    .overlay(alignment: .bottomLeading) {
+                        if item.isVideo, !item.durationText.isEmpty {
+                            Text(item.durationText)
+                                .font(.caption2.weight(.semibold))
+                                .monospacedDigit()
+                                .ink(Color.white)
+                                .padding(.horizontal, 4)
+                                .padding(.vertical, 1)
+                                .background(Color.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                                .padding(4)
+                                .accessibilityHidden(true)
+                        }
+                    }
                     .overlay { stateOverlay }
                     .frame(width: side, height: side).clipShape(shape)
                     .overlay { shape.strokeBorder(Color.black.opacity(0.1), lineWidth: 1) }
@@ -217,7 +261,7 @@ private struct DraftThumb: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(posLabel)
             .accessibilityValue(statusVal)
-            .accessibilityHint(failed ? L10n.imageIosActionsHint() : L10n.imageIosViewFull())
+            .accessibilityHint(isImage ? (failed ? L10n.imageIosActionsHint() : L10n.imageIosViewFull()) : "")
             .accessibilityAction(named: removeLabel, onRemove)
             if item.canRemove {
                 Button(action: onRemove) {

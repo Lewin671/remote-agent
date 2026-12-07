@@ -983,18 +983,32 @@ private final class FakeUploadDaemon: @unchecked Sendable {
                     $0.removeA11Y = .with { $0.literal = "移除第 3 张图片" }
                 },
             ]
-            $0.files = [.with {
-                $0.itemID = "file-1"
-                $0.kind = .file
-                $0.state = .uploading
-                $0.progress = 0.5
-                $0.displayName = "demo.mp4"
-                $0.sizeText = .with { $0.literal = "12.4 MB" }
-                $0.durationText = "0:15"
-                $0.statusText = .with { $0.literal = "50%" }
-                $0.canPause = true
-                $0.canRemove = true
-            }]
+            $0.files = [
+                .with {
+                    $0.itemID = "vid-1"
+                    $0.kind = .file
+                    $0.isVideo = true
+                    $0.state = .ready
+                    $0.thumbRef = thumbRef
+                    $0.displayName = "clip.mp4"
+                    $0.sizeText = .with { $0.literal = "4.1 MB" }
+                    $0.durationText = "0:12"
+                    $0.canRemove = true
+                    $0.removeA11Y = .with { $0.literal = "移除视频 clip.mp4" }
+                },
+                .with {
+                    $0.itemID = "file-1"
+                    $0.kind = .file
+                    $0.state = .uploading
+                    $0.progress = 0.5
+                    $0.displayName = "spec.pdf"
+                    $0.sizeText = .with { $0.literal = "12.4 MB" }
+                    $0.statusText = .with { $0.literal = "50%" }
+                    $0.canPause = true
+                    $0.canRemove = true
+                },
+            ]
+            $0.items = $0.images + $0.files
         }
         let strip = ImageRenderer(content: ImageStrip(center: center, host: host, scope: .session("s1"), draft: draft).frame(width: 360))
         #expect(strip.uiImage != nil)
