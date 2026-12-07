@@ -108,7 +108,7 @@ struct CoreProjectSettingsSheet: View {
                         choice.name,
                         desc: note.isEmpty ? nil : note,
                         checked: choice.selected,
-                        enabled: blocked == nil && vm.settled,
+                        enabled: choice.online && blocked == nil && vm.settled,
                         small: choice.disambiguator.isEmpty ? nil : choice.disambiguator,
                         last: idx == panel.machineChoices.count - 1
                     ) {
