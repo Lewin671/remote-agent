@@ -298,7 +298,7 @@ class AttachmentShellTest {
         ui.setContent { RaTheme(ThemeMode.LIGHT) { DraftImageViewer(draft, scope, remote) } }
         ui.onNodeWithText("1 / 3").assertIsDisplayed()
         ui.onNodeWithText("Paused at 42%").assertIsDisplayed()
-        ui.onNodeWithText("恢复").assertIsDisplayed()
+        ui.onNodeWithText("继续").assertIsDisplayed()
         ui.onNodeWithText("重试").assertIsDisplayed()
     }
 
