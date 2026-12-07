@@ -519,6 +519,26 @@ describe("golden SessionScreenView layout and interaction", () => {
     expect([...host.querySelectorAll(".me")].filter((m) => m.textContent?.includes("Check health"))).toHaveLength(4);
   });
 
+  it("restores saved view preference after cold mount when header becomes found", () => {
+    localStorage.setItem("ra-view", "term");
+    try {
+      const readyVm = sessionGoldenView(sessionApprovalGolden as GoldenDoc, "pendingApprovalDock");
+      const loadingVm = {
+        ...readyVm,
+        header: readyVm.header ? { ...readyVm.header, found: false } : undefined,
+        timeline: undefined,
+        composer: undefined,
+      } as SessionViewModel;
+      renderSessionGolden(loadingVm, { wide: false });
+      expect(host.querySelector(".seg button[aria-selected='true']")?.textContent).toBe(t("session.chat"));
+
+      renderSessionGolden(readyVm, { wide: false });
+      expect(host.querySelector(".seg button[aria-selected='true']")?.textContent).toBe(t("session.terminal"));
+    } finally {
+      localStorage.removeItem("ra-view");
+    }
+  });
+
   it("renders schedules list, detail, and session strip from schedules_inbox_detail.golden.pb", () => {
     const listVm = goldenView(schedulesInboxDetailGolden as GoldenDoc, "schedules_1");
     expect(listVm.view.case).toBe("schedules");

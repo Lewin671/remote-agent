@@ -208,17 +208,36 @@ export function SessionScreenView({
     return out.length > 0 ? out : EMPTY_REASONS;
   }, [remote, timeline?.loaded, currentApprovalId, remote?.approvalReasons.size]);
 
+  const internalComposerRef = useRef<HTMLTextAreaElement>(null);
+  const composerElRef = externalComposerRef ?? internalComposerRef;
+  const waitingForHeader = pending || !header?.found;
+  const keepChatAfterLoadRef = useRef(false);
+  const wasWaitingRef = useRef(waitingForHeader);
+  const composerActive =
+    draft.length > 0 ||
+    (typeof document !== "undefined" &&
+      composerElRef.current !== null &&
+      document.activeElement === composerElRef.current);
+  if ((waitingForHeader || wasWaitingRef.current) && composerActive) {
+    keepChatAfterLoadRef.current = true;
+  }
+  wasWaitingRef.current = waitingForHeader;
+
   const [tabPick, setTab] = useState<Tab>(() => {
     if (remote?.termFirst.delete(sid)) return wide ? "split" : "term";
-    return !header?.found ? "chat" : getView();
+    return getView();
   });
   const pickTab = (t: Tab) => {
+    keepChatAfterLoadRef.current = false;
     setTab(t);
     if (remote) setView(t);
   };
   let tab: Tab = tabPick === "split" && !canSplit ? "chat" : tabPick;
-  if ((exited || pending) && tab !== "chat") tab = "chat";
-  const toTerminal = useCallback(() => setTab(canSplit ? "split" : "term"), [canSplit]);
+  if ((exited || waitingForHeader || (tab === "term" && keepChatAfterLoadRef.current)) && tab !== "chat") tab = "chat";
+  const toTerminal = useCallback(() => {
+    keepChatAfterLoadRef.current = false;
+    setTab(canSplit ? "split" : "term");
+  }, [canSplit]);
 
   const [sheet, setSheet] = useState("" as "" | "mode" | "model");
   const [menu, setMenu] = useState(false);
@@ -231,6 +250,7 @@ export function SessionScreenView({
   const directBtnRef = useRef(null as HTMLButtonElement | null);
   const [page, setPage] = useState("" as SessionPageOverlay);
   useEffect(() => {
+    keepChatAfterLoadRef.current = false;
     setMenu(false);
     setDirectOpen(false);
     setDockDenying(false);
@@ -260,8 +280,6 @@ export function SessionScreenView({
     }
   }, [forkCmd?.busy, forkCmd?.status, forkCmd?.expired, forkErr]);
 
-  const internalComposerRef = useRef<HTMLTextAreaElement>(null);
-  const composerElRef = externalComposerRef ?? internalComposerRef;
   const openImage = useCallback(
     (anchor: ImageAnchor) => {
       onOpenImageViewer?.(anchor);
