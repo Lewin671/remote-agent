@@ -176,7 +176,7 @@ private struct InputDialog: View {
             .onChange(of: value) { _, new in typed(new) }
             .padding(.bottom, 8)
             if !errorMessage.isEmpty {
-                Text(L10n.commonIosSaveFailed(reason: errorMessage)).font(.subheadline).ink(DS.red).multilineTextAlignment(.center).padding(.bottom, 8)
+                Text(errorMessage).font(.subheadline).ink(DS.red).multilineTextAlignment(.center).padding(.bottom, 8)
             } else if let text {
                 Text(text).font(.subheadline).ink(DS.ink2).multilineTextAlignment(.center).padding(.bottom, 8)
             }
