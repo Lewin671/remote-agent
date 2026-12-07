@@ -331,16 +331,16 @@ object Notifier {
                         (valid.deadlineMs == 0L || valid.deadlineMs > System.currentTimeMillis())
                 ) {
                     b.addAction(action(context, valid, false, nid, copy = copy))
-                    // A command not shown in full is allowed from the full page.
+                    // The notification shade cannot guarantee full command visibility (collapsed 1-line
+                    // and BigTextStyle line caps) and runs without a measured UI surface, so allowing
+                    // always opens the approval page to go through Core's scroll-to-bottom gate.
                     b.addAction(
-                        if (valid.truncated)
-                            NotificationCompat.Action.Builder(
-                                    0,
-                                    copy(UiMessages.notificationsAndroidViewFullText()),
-                                    openIntent(context, session, approvalId, nid + 1),
-                                )
-                                .build()
-                        else action(context, valid, true, nid, copy = copy),
+                        NotificationCompat.Action.Builder(
+                            0,
+                            copy(UiMessages.notificationsAndroidViewFullText()),
+                            openIntent(context, session, approvalId, nid + 1),
+                        )
+                            .build(),
                     )
                 }
             }
