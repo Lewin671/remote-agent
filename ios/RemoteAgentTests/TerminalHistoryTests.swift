@@ -340,6 +340,23 @@ import UIKit
         #expect(abs(offset(200) - 200) < 1)
     }
 
+    @Test func offlineRetryStatusLineHasNoClickableLink() {
+        let statusText = PBCoreText.with { $0.key = "terminal.read_failed" }
+        let online = TerminalHistoryText.statusLine(text: statusText, canRetry: true, online: true)
+        let offline = TerminalHistoryText.statusLine(text: statusText, canRetry: true, online: false)
+
+        func links(in text: NSAttributedString) -> [URL] {
+            var found: [URL] = []
+            text.enumerateAttribute(.link, in: NSRange(location: 0, length: text.length)) { value, _, _ in
+                if let url = value as? URL { found.append(url) }
+            }
+            return found
+        }
+
+        #expect(links(in: online) == [TerminalHistoryText.retryURL])
+        #expect(links(in: offline).isEmpty)
+    }
+
     /// What the pane's representable does, without SwiftUI.
     private func show(
         _ view: TerminalHistoryTextView,

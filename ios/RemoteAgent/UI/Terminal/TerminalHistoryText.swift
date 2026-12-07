@@ -129,7 +129,9 @@ enum TerminalHistoryText {
         out.append(NSAttributedString(string: " ", attributes: attributes))
         var linkAttributes = attributes
         linkAttributes[.foregroundColor] = online ? link : self.status
-        linkAttributes[.link] = retryURL
+        if online {
+            linkAttributes[.link] = retryURL
+        }
         out.append(NSAttributedString(string: L10n.commonRetry(), attributes: linkAttributes))
         return out
     }

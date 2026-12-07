@@ -375,6 +375,7 @@ final class RemoteTerminal {
         switch step {
         case .snapshot(let cols, let rows, let data):
             recovering = false
+            if history.reading { hasNewOutput = true }
             host.snapshot(cols: cols, rows: rows, data: data)
             size = TerminalSize(cols, rows)
             if fit.onSnapshot(size) { resizedElsewhere = true }

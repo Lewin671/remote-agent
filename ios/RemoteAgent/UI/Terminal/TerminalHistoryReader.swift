@@ -276,7 +276,10 @@ final class TerminalHistoryTextView: UITextView, UITextViewDelegate {
     /// The one link there is: 重试, after a failed page.
     func textView(_ textView: UITextView, primaryActionFor textItem: UITextItem, defaultAction: UIAction) -> UIAction? {
         guard case .link(let url) = textItem.content, url == TerminalHistoryText.retryURL else { return defaultAction }
-        return UIAction { [weak self] _ in self?.onRetry() }
+        return UIAction { [weak self] _ in
+            guard let self, self.content.online else { return }
+            self.onRetry()
+        }
     }
 
     /// A tap does nothing else: the keyboard belongs to the live screen, not here.

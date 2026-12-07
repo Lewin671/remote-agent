@@ -986,4 +986,32 @@ import UIKit
         t.connect()
         #expect(t.unsentDraft == nil)
     }
+
+    @Test func snapshotWhileReadingMarksHasNewOutput() async throws {
+        let streams = Streams(), scheduler = TestMainScheduler()
+        let t = terminal(streams, scheduler: scheduler)
+        defer { t.close() }
+        t.connect()
+        try await streams.waitForCount(1)
+        await t.openTask?.value
+        streams.listener(0).onFrame(snapshot("live"))
+        scheduler.drain()
+        #expect(t.state == .live)
+
+        t.readUp(40)
+        try await streams.waitForSent { $0.last?.historyRequest?.requestId.isEmpty == false }
+        let request = try #require(streams.sent.last?.historyRequest)
+        streams.deliverHistory(
+            .with {
+                $0.requestID = request.requestId
+                $0.lines = ["older"]
+                $0.nextCursor = "capture:200"
+            })
+        try await awaitObservable("history open") { t.history.open }
+        #expect(!t.hasNewOutput)
+
+        streams.listener(0).onFrame(snapshot("refreshed"))
+        scheduler.drain()
+        #expect(t.hasNewOutput)
+    }
 }
