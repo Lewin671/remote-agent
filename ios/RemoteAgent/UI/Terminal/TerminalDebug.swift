@@ -55,9 +55,9 @@ enum TerminalDebug {
     static func sample(_ terminal: RemoteTerminal, demo: Bool) -> Bool {
         guard demo else { return false }
         switch value("-termState") ?? "live" {
-        case "connecting": terminal.show(.connecting)
+        case "connecting": terminal.showConnecting()
         case "closed", "offline", "ended":
-            screen(terminal, then: .closed("终端连接断开：NSURLErrorDomain -1005"))
+            screen(terminal, closedReason: "终端连接断开：NSURLErrorDomain -1005")
         default: screen(terminal)
         }
         if args.contains("-termRead") { terminal.showHistory(history()) }
@@ -87,13 +87,12 @@ enum TerminalDebug {
         ]
     }
 
-    private static func screen(_ terminal: RemoteTerminal, then state: RemoteTerminal.State? = nil) {
+    private static func screen(_ terminal: RemoteTerminal, closedReason: String? = nil) {
         let room = terminal.host.capacity
         if room.cols == 0 {
-            // Not laid out yet: the sample is as large as the area.
             Task {
                 try? await Task.sleep(for: .milliseconds(50))
-                screen(terminal, then: state)
+                screen(terminal, closedReason: closedReason)
             }
             return
         }
@@ -104,7 +103,7 @@ enum TerminalDebug {
             fitted = false
         }
         terminal.show(cols: size.cols, rows: size.rows, data: Data(text(size).utf8), fitted: fitted)
-        if let state { terminal.show(state) }
+        if let closedReason { terminal.showClosed(closedReason) }
     }
 
     /// A screen as Codex draws one: colours, a box, Chinese, wide and combined characters.
@@ -136,8 +135,8 @@ enum TerminalDebug {
         let host = terminal.host
         let emulator = host.terminal.getTerminal()
         let dump = """
-            state: \(terminal.state)
-            remote: \(terminal.size.cols)x\(terminal.size.rows) fitted=\(terminal.fitted) resized=\(terminal.resizedElsewhere)
+            state: \(terminal.ui.phase)
+            remote: \(terminal.size.cols)x\(terminal.size.rows) fitted=\(terminal.ui.fitted) resized=\(terminal.ui.resizedElsewhere)
             emulator: \(emulator.cols)x\(emulator.rows)
             room: \(host.capacity.cols)x\(host.capacity.rows) font=\(font) drawn=\(host.terminal.font.pointSize)
             pan: \(Int(host.horizontalOffset))/\(Int(host.maxHorizontalOffset))
@@ -155,7 +154,6 @@ enum TerminalDebug {
 private struct TerminalDebugSignals: ViewModifier {
     let terminal: RemoteTerminal
     @Binding var font: Int
-    @Binding var details: Bool
     let reconnect: () -> Void
 
     private func key(_ kind: TerminalKey.Kind) {
@@ -197,18 +195,18 @@ private struct TerminalDebugSignals: ViewModifier {
             .debugSignal("term.earlier") { terminal.loadEarlier() }
             .debugSignal("term.leave") { terminal.leaveReading() }
             .debugSignal("term.reconnect") { reconnect() }
-            .debugSignal("term.details") { details.toggle() }
+            .debugSignal("term.details") { terminal.toggleDetails() }
             .debugSignal("term.dump") { TerminalDebug.dump(terminal, font: font) }
     }
 }
 
 extension View {
-    func terminalDebug(_ terminal: RemoteTerminal, font: Binding<Int>, details: Binding<Bool>, reconnect: @escaping () -> Void) -> some View {
-        modifier(TerminalDebugSignals(terminal: terminal, font: font, details: details, reconnect: reconnect))
+    func terminalDebug(_ terminal: RemoteTerminal, font: Binding<Int>, reconnect: @escaping () -> Void) -> some View {
+        modifier(TerminalDebugSignals(terminal: terminal, font: font, reconnect: reconnect))
     }
 }
 #else
 extension View {
-    func terminalDebug(_ terminal: RemoteTerminal, font: Binding<Int>, details: Binding<Bool>, reconnect: @escaping () -> Void) -> some View { self }
+    func terminalDebug(_ terminal: RemoteTerminal, font: Binding<Int>, reconnect: @escaping () -> Void) -> some View { self }
 }
 #endif

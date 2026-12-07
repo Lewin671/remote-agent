@@ -6,9 +6,6 @@ import Testing
 
 /// Android's term/KeysTest.
 @Suite(.timeLimit(.minutes(2))) struct TerminalKeysTests {
-    /// A snapshot of that size arrives; whether it changed without this screen asking.
-    private func snapshot(_ f: inout FitTracker, _ size: TerminalSize) -> Bool { f.onSnapshot(size) }
-
     @Test func arrowsFollowTheCursorKeyMode() throws {
         let left = try #require(terminalKeyRows[0].first { $0.label == L10n.terminalLeft() })
         let right = try #require(terminalKeyRows[0].first { $0.label == L10n.terminalRight() })
@@ -20,40 +17,6 @@ import Testing
     @Test func theFirstRowHasEscArrowsAndEnter() {
         #expect(terminalKeyRows[0].map(\.label) == ["Esc", L10n.terminalLeft(), L10n.terminalUp(), L10n.terminalDown(), L10n.terminalRight(), L10n.terminalEnter()])
         #expect(terminalKeyRows[1].map(\.label) == ["Tab", "Ctrl+C"])
-    }
-
-    @Test func fittedOnlyWhileTheWindowKeepsTheRequestedSize() {
-        var f = FitTracker()
-        #expect(!snapshot(&f, TerminalSize(120, 40)))
-        f.request(TerminalSize(42, 30))
-        #expect(f.fitted)
-        // The old size still in flight does not undo the request.
-        #expect(!snapshot(&f, TerminalSize(120, 40)))
-        #expect(f.fitted)
-        #expect(!snapshot(&f, TerminalSize(42, 30)))
-        #expect(f.fitted)
-        // Someone else resized it: no longer fitted, and it says so.
-        #expect(snapshot(&f, TerminalSize(80, 30)))
-        #expect(!f.fitted)
-    }
-
-    @Test func fittingToTheSizeItAlreadyHasNeedsNoNewSnapshot() {
-        var f = FitTracker()
-        _ = f.onSnapshot(TerminalSize(42, 30))
-        f.request(TerminalSize(42, 30))
-        #expect(snapshot(&f, TerminalSize(80, 30)))
-        #expect(!f.fitted)
-    }
-
-    @Test func releasingIsNotAChangeFromElsewhere() {
-        var f = FitTracker()
-        _ = f.onSnapshot(TerminalSize(120, 40))
-        f.request(TerminalSize(42, 30))
-        _ = f.onSnapshot(TerminalSize(42, 30))
-        f.release()
-        #expect(!f.fitted)
-        #expect(!snapshot(&f, TerminalSize(120, 40)))
-        #expect(snapshot(&f, TerminalSize(100, 40)))
     }
 
     // --- not in Android's tests ---

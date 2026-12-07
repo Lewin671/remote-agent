@@ -67,13 +67,23 @@ extension CoreHost {
         }
     }
 
-    func sendTerminalStream(terminalID: String, kind: PBCoreTerminalStreamEventKind, opened: Bool) async {
-        guard !closed, !demoMode, !terminalID.isEmpty else { return }
+    func sendTerminalStream(
+        terminalID: String,
+        kind: PBCoreTerminalStreamEventKind,
+        opened: Bool,
+        uiArg: UInt32 = 0,
+        uiStr: String = "",
+        uiDrafts: [Data] = []
+    ) async {
+        guard !closed, !terminalID.isEmpty else { return }
         await dispatch {
             $0.transport.terminalStream = .with {
                 $0.terminalID = terminalID
                 $0.kind = kind
                 $0.opened = opened
+                if uiArg != 0 { $0.uiArg = uiArg }
+                if !uiStr.isEmpty { $0.uiStr = uiStr }
+                if !uiDrafts.isEmpty { $0.uiDrafts = uiDrafts }
             }
         }
     }
