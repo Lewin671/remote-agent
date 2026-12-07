@@ -110,7 +110,7 @@ struct ClientScreen: View {
             GRow(
                 L10n.settingsName(),
                 value: renameSaving ? L10n.commonIosSaving() : vm.customName.or(L10n.settingsUnnamed()),
-                chevron: vm.isSelf,
+                chevron: vm.canRename,
                 enabled: vm.canRename && !renameSaving
             ) { if vm.canRename { editing = true } }
             if vm.canRestoreDefault {
@@ -127,7 +127,7 @@ struct ClientScreen: View {
                 GRow(L10n.settingsIosType(), value: vm.description_p)
             }
             GRow(L10n.settingsLastUsed(), value: vm.lastUsedText.rendered().or(L10n.settingsNoRecord()))
-            if vm.hasAddedText, vm.addedText.key != "settings.no_record" {
+            if vm.hasAddedText {
                 let added = vm.addedText.rendered()
                 if !added.isEmpty {
                     GRow(L10n.settingsAdded(), value: added)

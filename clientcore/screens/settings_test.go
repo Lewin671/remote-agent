@@ -72,6 +72,9 @@ func TestBuildDevicesAndSettingsExcludeMachinesFromClientRows(t *testing.T) {
 	if !unnamedDetail.Found || unnamedDetail.DisplayName != "…fc04" || unnamedDetail.ShortId != "…fc04" {
 		t.Fatalf("expected unnamed unfinished pairing DisplayName to fall back to ShortId, got %+v", unnamedDetail)
 	}
+	if unnamedDetail.AddedText != nil {
+		t.Fatalf("expected nil AddedText when CreatedMs == 0, got %+v", unnamedDetail.AddedText)
+	}
 
 	svm := BuildSettings(st, sv, nil)
 	if len(svm.RecentClients) != 1 || svm.RecentClients[0].DeviceId != "c1" {

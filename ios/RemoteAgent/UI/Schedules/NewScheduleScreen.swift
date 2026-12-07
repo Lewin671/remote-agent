@@ -149,13 +149,15 @@ struct NewScheduleContent: View {
                             GRow(L10n.scheduleProject(), value: vm.hasProject_p ? vm.projectName.rendered() : L10n.newSessionIosChooseProject(), chevron: true) {
                                 if vm.editable && !busy { onOpenProject() }
                             }
-                            ScheduleAgentRow(availableAgents: vm.availableAgents, selected: vm.agent, enabled: vm.editable && !busy, onSelect: onSelectAgent)
-                            GRow(L10n.newSessionPermissions(), value: vm.hasApprovalModeLabel ? vm.approvalModeLabel.rendered() : L10n.newSessionFollowCli(),
-                                 chevron: true, valueColor: vm.approvalModeIsDanger ? DS.red : nil) { if vm.editable && !busy { onOpenMode() } }
-                            let modelValue = [vm.machineChoices.count > 1 ? vm.machineName : "", vm.hasModelLabel ? vm.modelLabel.rendered() : "", vm.effortLabel]
-                                .filter { !$0.isEmpty }.joined(separator: " · ")
-                            GRow(vm.machineChoices.count > 1 ? L10n.scheduleComputerAndModel() : L10n.modelsTitle(), value: modelValue, chevron: true) {
-                                if vm.editable && !busy { onOpenModels() }
+                            if vm.hasProject_p {
+                                ScheduleAgentRow(availableAgents: vm.availableAgents, selected: vm.agent, enabled: vm.editable && !busy, onSelect: onSelectAgent)
+                                GRow(L10n.newSessionPermissions(), value: vm.hasApprovalModeLabel ? vm.approvalModeLabel.rendered() : L10n.newSessionFollowCli(),
+                                     chevron: true, valueColor: vm.approvalModeIsDanger ? DS.red : nil) { if vm.editable && !busy { onOpenMode() } }
+                                let modelValue = [vm.machineChoices.count > 1 ? vm.machineName : "", vm.hasModelLabel ? vm.modelLabel.rendered() : "", vm.effortLabel]
+                                    .filter { !$0.isEmpty }.joined(separator: " · ")
+                                GRow(vm.machineChoices.count > 1 ? L10n.scheduleComputerAndModel() : L10n.modelsTitle(), value: modelValue, chevron: true) {
+                                    if vm.editable && !busy { onOpenModels() }
+                                }
                             }
                         }
                     }

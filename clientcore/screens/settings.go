@@ -594,7 +594,7 @@ func buildClientRows(st *State, syncView *world.SyncState) (rows []*corev1.Clien
 
 func formatCalendarDay(ms int64, cal lists.Calendar) *corev1.Text {
 	if ms <= 0 {
-		return text.Msg(text.KeySettingsNoRecord)
+		return nil
 	}
 	y, m, d, _, _, _ := lists.CivilFromUnixMs(ms, cal.UTCOffsetMinutes)
 	if cal.NowMs > 0 {
