@@ -341,14 +341,15 @@ func TestScheduleInboxDetailPinnedResultAndFinalAnswer(t *testing.T) {
 		t.Fatalf("inbox groups = attention:%d fresh:%d ended:%d", len(vm.Attention), len(vm.Fresh), len(vm.Ended))
 	}
 	att := vm.Attention[0]
-	if att.AttentionLead.GetKey() != text.KeyScheduleCouldNotRun {
-		t.Fatalf("attention_lead = %v, want %q", att.AttentionLead, text.KeyScheduleCouldNotRun)
+	dict := map[string]string{
+		text.KeyScheduleCouldNotRun:     "没能运行",
+		text.KeyScheduleExecutionFailed: "执行失败",
 	}
-	if len(att.AttentionReason.GetJoin()) != 2 || att.AttentionReason.GetJoin()[0].GetLiteral() != " · " || att.AttentionReason.GetSeparatorLiteral() != "" {
-		t.Fatalf("attention_reason should carry leading \" · \" separator from Core, got %+v", att.AttentionReason)
-	}
-	if att.Preview.GetSeparatorLiteral() != " · " || len(att.Preview.GetJoin()) != 2 || att.Preview.GetJoin()[1].GetLiteral() == " · " {
-		t.Fatalf("preview should join lead and raw reason with single \" · \", got %+v", att.Preview)
+	gotLead := renderTextZh(dict, att.AttentionLead)
+	gotReason := renderTextZh(dict, att.AttentionReason)
+	gotPreview := renderTextZh(dict, att.Preview)
+	if gotLead != "没能运行 · " || gotReason != "执行失败" || gotLead+gotReason != gotPreview {
+		t.Fatalf("attention rendered texts = lead:%q reason:%q preview:%q, want lead with trailing separator and verbatim reason", gotLead, gotReason, gotPreview)
 	}
 
 	// SessionStrip for s-resume shows t1!

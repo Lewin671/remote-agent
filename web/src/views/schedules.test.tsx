@@ -922,13 +922,15 @@ it("marks only the recent group read, retains the attention dot, and exposes key
   const r = remote([]);
   const core = getCoreHost(r);
   await setTasks(r, []);
-  const t0 = task({ id: "attention", status: "failed", runs: [run("a", { notified: true })] });
+  const t0 = task({ id: "attention", status: "failed", reason: "execution_failed", runs: [run("a", { notified: true })] });
   const t1 = task({ id: "recent", runs: [run("r", { notified: true })] });
   const t2 = task({ id: "recent-2", runs: [run("r2", { notified: true })] });
   await setTasks(r, [t0, t1, t2]);
   const go = vi.fn();
   await mount(<SchedulesPage remote={r} go={go} />);
   expect(host.querySelector('.attention .row1 [aria-label="需要你处理"]')).not.toBeNull();
+  expect(host.querySelector(".attention .pv strong")?.textContent).toBe(`${message("schedule.stopped")} · `);
+  expect(host.querySelector(".attention .pv")?.textContent).toBe(`${message("schedule.stopped")} · ${message("schedule.execution_failed")}`);
   expect(host.querySelector(".hl-sub")?.textContent).toBe("另有 2 个新结果");
   expect(host.querySelectorAll(".attention .schedule-unread-dot")).toHaveLength(1);
   await click(message("schedule.mark_all_as_read"));
