@@ -1751,17 +1751,13 @@ public enum L10n {
     public static func terminalIosFontLarger(locale: String = MessageLocale.current) -> String { f("terminal_ios_font_larger", locale) }
     public static func terminalIosFontSmaller(locale: String = MessageLocale.current) -> String { f("terminal_ios_font_smaller", locale) }
     public static func terminalIosFontValue(size: Int, locale: String = MessageLocale.current) -> String { f("terminal_ios_font_value", locale, [Int64(size)]) }
-    public static func terminalIosHideDetails(locale: String = MessageLocale.current) -> String { f("terminal_ios_hide_details", locale) }
     public static func terminalIosKeyboardHint(locale: String = MessageLocale.current) -> String { f("terminal_ios_keyboard_hint", locale) }
     public static func terminalIosKeys(locale: String = MessageLocale.current) -> String { f("terminal_ios_keys", locale) }
     public static func terminalIosLeaveHistory(locale: String = MessageLocale.current) -> String { f("terminal_ios_leave_history", locale) }
-    public static func terminalIosPaused(locale: String = MessageLocale.current) -> String { f("terminal_ios_paused", locale) }
     public static func terminalIosRestoreHint(locale: String = MessageLocale.current) -> String { f("terminal_ios_restore_hint", locale) }
     public static func terminalIosRetryHistory(locale: String = MessageLocale.current) -> String { f("terminal_ios_retry_history", locale) }
     public static func terminalIosScreen(locale: String = MessageLocale.current) -> String { f("terminal_ios_screen", locale) }
     public static func terminalIosScreenHint(locale: String = MessageLocale.current) -> String { f("terminal_ios_screen_hint", locale) }
-    public static func terminalIosSizeChanged(size: String, locale: String = MessageLocale.current) -> String { f("terminal_ios_size_changed", locale, [size]) }
-    public static func terminalIosWaitConnection(locale: String = MessageLocale.current) -> String { f("terminal_ios_wait_connection", locale) }
     public static func terminalKeyboard(locale: String = MessageLocale.current) -> String { f("terminal_keyboard", locale) }
     public static func terminalLeft(locale: String = MessageLocale.current) -> String { f("terminal_left", locale) }
     public static func terminalLive(locale: String = MessageLocale.current) -> String { f("terminal_live", locale) }
@@ -1769,12 +1765,9 @@ public enum L10n {
     public static func terminalReading(locale: String = MessageLocale.current) -> String { f("terminal_reading", locale) }
     public static func terminalReadonly(locale: String = MessageLocale.current) -> String { f("terminal_readonly", locale) }
     public static func terminalReconnect(locale: String = MessageLocale.current) -> String { f("terminal_reconnect", locale) }
-    public static func terminalRemoteDimensions(cols: Int, rows: Int, locale: String = MessageLocale.current) -> String { f("terminal_remote_dimensions", locale, [Int64(cols), Int64(rows)]) }
     public static func terminalReplayOverflow(locale: String = MessageLocale.current) -> String { f("terminal_replay_overflow", locale) }
     public static func terminalRestore(locale: String = MessageLocale.current) -> String { f("terminal_restore", locale) }
     public static func terminalRight(locale: String = MessageLocale.current) -> String { f("terminal_right", locale) }
-    public static func terminalSizeChanged(locale: String = MessageLocale.current) -> String { f("terminal_size_changed", locale) }
-    public static func terminalSizeNote(locale: String = MessageLocale.current) -> String { f("terminal_size_note", locale) }
     public static func terminalUnsentInputNotice(count: Int, locale: String = MessageLocale.current) -> String { f("terminal_unsent_input_notice", locale, [Int64(count)]) }
     public static func terminalUp(locale: String = MessageLocale.current) -> String { f("terminal_up", locale) }
     public static func terminalViewDetails(locale: String = MessageLocale.current) -> String { f("terminal_view_details", locale) }
@@ -3811,17 +3804,13 @@ public enum L10nMessage {
     public static func terminalIosFontLarger() -> LocalizedMessage { .init(key: "terminal_ios_font_larger") }
     public static func terminalIosFontSmaller() -> LocalizedMessage { .init(key: "terminal_ios_font_smaller") }
     public static func terminalIosFontValue(size: Int) -> LocalizedMessage { .init(key: "terminal_ios_font_value", arguments: [.integer(Int64(size))]) }
-    public static func terminalIosHideDetails() -> LocalizedMessage { .init(key: "terminal_ios_hide_details") }
     public static func terminalIosKeyboardHint() -> LocalizedMessage { .init(key: "terminal_ios_keyboard_hint") }
     public static func terminalIosKeys() -> LocalizedMessage { .init(key: "terminal_ios_keys") }
     public static func terminalIosLeaveHistory() -> LocalizedMessage { .init(key: "terminal_ios_leave_history") }
-    public static func terminalIosPaused() -> LocalizedMessage { .init(key: "terminal_ios_paused") }
     public static func terminalIosRestoreHint() -> LocalizedMessage { .init(key: "terminal_ios_restore_hint") }
     public static func terminalIosRetryHistory() -> LocalizedMessage { .init(key: "terminal_ios_retry_history") }
     public static func terminalIosScreen() -> LocalizedMessage { .init(key: "terminal_ios_screen") }
     public static func terminalIosScreenHint() -> LocalizedMessage { .init(key: "terminal_ios_screen_hint") }
-    public static func terminalIosSizeChanged(size: String) -> LocalizedMessage { .init(key: "terminal_ios_size_changed", arguments: [.string(size)]) }
-    public static func terminalIosWaitConnection() -> LocalizedMessage { .init(key: "terminal_ios_wait_connection") }
     public static func terminalKeyboard() -> LocalizedMessage { .init(key: "terminal_keyboard") }
     public static func terminalLeft() -> LocalizedMessage { .init(key: "terminal_left") }
     public static func terminalLive() -> LocalizedMessage { .init(key: "terminal_live") }
@@ -3829,12 +3818,9 @@ public enum L10nMessage {
     public static func terminalReading() -> LocalizedMessage { .init(key: "terminal_reading") }
     public static func terminalReadonly() -> LocalizedMessage { .init(key: "terminal_readonly") }
     public static func terminalReconnect() -> LocalizedMessage { .init(key: "terminal_reconnect") }
-    public static func terminalRemoteDimensions(cols: Int, rows: Int) -> LocalizedMessage { .init(key: "terminal_remote_dimensions", arguments: [.integer(Int64(cols)), .integer(Int64(rows))]) }
     public static func terminalReplayOverflow() -> LocalizedMessage { .init(key: "terminal_replay_overflow") }
     public static func terminalRestore() -> LocalizedMessage { .init(key: "terminal_restore") }
     public static func terminalRight() -> LocalizedMessage { .init(key: "terminal_right") }
-    public static func terminalSizeChanged() -> LocalizedMessage { .init(key: "terminal_size_changed") }
-    public static func terminalSizeNote() -> LocalizedMessage { .init(key: "terminal_size_note") }
     public static func terminalUnsentInputNotice(count: Int) -> LocalizedMessage { .init(key: "terminal_unsent_input_notice", arguments: [.integer(Int64(count))]) }
     public static func terminalUp() -> LocalizedMessage { .init(key: "terminal_up") }
     public static func terminalViewDetails() -> LocalizedMessage { .init(key: "terminal_view_details") }
@@ -4707,12 +4693,11 @@ terminal.confirm_rebuild_input_body,terminal.confirm_rebuild_restart_body,termin
 terminal.connecting,terminal.disconnected,terminal.down,terminal.earlier,terminal.enter,terminal.fit,terminal.fit_short
 terminal.fresh,terminal.fresh_live,terminal.history,terminal.history_closed,terminal.history_expired
 terminal.history_start,terminal.ios_fit_hint,terminal.ios_font,terminal.ios_font_larger,terminal.ios_font_smaller
-terminal.ios_hide_details,terminal.ios_keyboard_hint,terminal.ios_keys,terminal.ios_leave_history,terminal.ios_paused
-terminal.ios_restore_hint,terminal.ios_retry_history,terminal.ios_screen,terminal.ios_screen_hint
-terminal.ios_wait_connection,terminal.keyboard,terminal.left,terminal.live,terminal.read_failed,terminal.reading
-terminal.readonly,terminal.reconnect,terminal.replay_overflow,terminal.restore,terminal.right,terminal.size_changed
-terminal.size_note,terminal.up,terminal.view_details,time.just_now,time.today,time.tomorrow,time.yesterday
-tools.background,tools.background_agent,tools.background_returned,tools.background_terminal,tools.background_timeout
+terminal.ios_keyboard_hint,terminal.ios_keys,terminal.ios_leave_history,terminal.ios_restore_hint
+terminal.ios_retry_history,terminal.ios_screen,terminal.ios_screen_hint,terminal.keyboard,terminal.left,terminal.live
+terminal.read_failed,terminal.reading,terminal.readonly,terminal.reconnect,terminal.replay_overflow,terminal.restore
+terminal.right,terminal.up,terminal.view_details,time.just_now,time.today,time.tomorrow,time.yesterday,tools.background
+tools.background_agent,tools.background_returned,tools.background_terminal,tools.background_timeout
 tools.background_turn,tools.command,tools.ios_edit,tools.status_unknown,tools.tool,tools.waiting_sync
 transport.card_relay,transport.conn_footer_unsupported_app,transport.conn_footer_unsupported_browser
 transport.detail_daemon_disabled,transport.detail_relay_only,transport.diag_active_path,transport.diag_channel
@@ -5180,8 +5165,6 @@ terminal.android_size_changed=i:cols,i:rows
 terminal.computer_dimensions=i:cols,i:rows
 terminal.fitted_size=i:cols,i:rows
 terminal.ios_font_value=i:size
-terminal.ios_size_changed=s:size
-terminal.remote_dimensions=i:cols,i:rows
 terminal.unsent_input_notice=i:count
 time.calendar_date_year=i:day,i:month,i:year
 time.day_clock=s:clock,s:day

@@ -1882,7 +1882,6 @@
     <string name="terminal_android_font_size">"字号 %1$s"</string>
     <string name="terminal_android_font_smaller" formatted="false">"减小字号"</string>
     <string name="terminal_android_hide_details" formatted="false">"收起详情"</string>
-    <string name="terminal_android_not_running" formatted="false">"会话不在运行。"</string>
     <string name="terminal_android_paused" formatted="false">"终端已暂停，连接恢复后会重新获取画面"</string>
     <string name="terminal_android_reconnect_note" formatted="false">"等待服务器连接恢复后，会重新获取终端画面。"</string>
     <string name="terminal_android_selection_copy" formatted="false">"Copy"</string>
@@ -1919,12 +1918,9 @@
     <string name="terminal_reading" formatted="false">"读取记录…"</string>
     <string name="terminal_readonly" formatted="false">"回看中 · 只读"</string>
     <string name="terminal_reconnect" formatted="false">"重新连接"</string>
-    <string name="terminal_remote_dimensions">"远端 %1$d×%2$d"</string>
     <string name="terminal_replay_overflow" formatted="false">"终端输出超出补发缓冲，请重新连接获取最新画面。"</string>
     <string name="terminal_restore" formatted="false">"还原"</string>
     <string name="terminal_right" formatted="false">"右"</string>
-    <string name="terminal_size_changed" formatted="false">"远端尺寸已变化"</string>
-    <string name="terminal_size_note" formatted="false">"窗口尺寸已变化，可能来自电脑或另一客户端。这里按最新尺寸显示；打开键盘不改远端尺寸。"</string>
     <plurals name="terminal_unsent_input_notice">
         <item quantity="other">"有 %1$d 字节输入未发送，不会自动重发"</item>
     </plurals>

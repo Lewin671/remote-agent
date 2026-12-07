@@ -20,7 +20,9 @@ export const TERM_FONT = 'ui-monospace, Menlo, "SF Mono", monospace';
 
 export const enum TermUiPhase { CONNECTING = 0, LIVE = 1, CONFIRM = 2, CLOSED = 3 }
 export const TERM_UI_OP = { ATTACH: 1, CONNECTING: 2, RECOVERING: 18, CONFIRM_INPUT: 3, CONFIRM_RESTART: 19, PAUSED: 4, SNAPSHOT_DIMS: 5, FIT: 6, DRAFTS: 7, TOGGLE_DETAILS: 8 } as const;
-export const packTermUiDims = (op: number, cols: number, rows: number) => (((cols & 0xfff) << 16) | ((rows & 0xfff) << 4) | (op & 0xf)) >>> 0;
+export function packTermUiDims(op: number, cols: number, rows: number): number {
+  return (((cols & 0xfff) << 16) | ((rows & 0xfff) << 4) | (op & 0xf)) >>> 0;
+}
 
 export interface TerminalUiState {
   hasUi: boolean; phase: TermUiPhase; online: boolean; waiting: boolean;

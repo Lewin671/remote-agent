@@ -1974,7 +1974,6 @@
     <string name="terminal_android_font_size">"Font size %1$s"</string>
     <string name="terminal_android_font_smaller" formatted="false">"Decrease font size"</string>
     <string name="terminal_android_hide_details" formatted="false">"Hide details"</string>
-    <string name="terminal_android_not_running" formatted="false">"The session is not running."</string>
     <string name="terminal_android_paused" formatted="false">"Terminal paused; the screen will reload when the connection returns"</string>
     <string name="terminal_android_reconnect_note" formatted="false">"The terminal screen will reload when the server connection returns."</string>
     <string name="terminal_android_selection_copy" formatted="false">"Copy"</string>
@@ -2011,12 +2010,9 @@
     <string name="terminal_reading" formatted="false">"Loading history…"</string>
     <string name="terminal_readonly" formatted="false">"Reviewing history · Read only"</string>
     <string name="terminal_reconnect" formatted="false">"Reconnect"</string>
-    <string name="terminal_remote_dimensions">"Remote %1$d×%2$d"</string>
     <string name="terminal_replay_overflow" formatted="false">"Terminal output exceeded the replay buffer. Reconnect for the latest screen."</string>
     <string name="terminal_restore" formatted="false">"Restore"</string>
     <string name="terminal_right" formatted="false">"Right"</string>
-    <string name="terminal_size_changed" formatted="false">"Remote size changed"</string>
-    <string name="terminal_size_note" formatted="false">"The window size changed, possibly from the computer or another client. The latest size is shown here; opening the keyboard does not resize the remote terminal."</string>
     <plurals name="terminal_unsent_input_notice">
         <item quantity="one">"%1$d byte of input wasn’t sent and won’t be resent automatically"</item>
         <item quantity="other">"%1$d bytes of input weren’t sent and won’t be resent automatically"</item>

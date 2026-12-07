@@ -79,7 +79,7 @@ private class UiMessageSpec(
 )
 
 private val plainUiMessages: HashMap<String, Int> by lazy {
-    HashMap<String, Int>(2093).apply {
+    HashMap<String, Int>(2089).apply {
         registerPlainUiMessages0(this)
         registerPlainUiMessages1(this)
         registerPlainUiMessages2(this)
@@ -95,7 +95,7 @@ private val plainUiMessages: HashMap<String, Int> by lazy {
 }
 
 private val formattedUiMessages: HashMap<String, UiMessageSpec> by lazy {
-    HashMap<String, UiMessageSpec>(666).apply {
+    HashMap<String, UiMessageSpec>(665).apply {
         registerFormattedUiMessages0(this)
         registerFormattedUiMessages1(this)
         registerFormattedUiMessages2(this)
@@ -1420,7 +1420,6 @@ private fun registerPlainUiMessages8(m: HashMap<String, Int>) {
     m["terminal.android_font_larger"] = R.string.terminal_android_font_larger
     m["terminal.android_font_smaller"] = R.string.terminal_android_font_smaller
     m["terminal.android_hide_details"] = R.string.terminal_android_hide_details
-    m["terminal.android_not_running"] = R.string.terminal_android_not_running
     m["terminal.android_paused"] = R.string.terminal_android_paused
     m["terminal.android_reconnect_note"] = R.string.terminal_android_reconnect_note
     m["terminal.android_selection_copy"] = R.string.terminal_android_selection_copy
@@ -1457,8 +1456,6 @@ private fun registerPlainUiMessages8(m: HashMap<String, Int>) {
     m["terminal.replay_overflow"] = R.string.terminal_replay_overflow
     m["terminal.restore"] = R.string.terminal_restore
     m["terminal.right"] = R.string.terminal_right
-    m["terminal.size_changed"] = R.string.terminal_size_changed
-    m["terminal.size_note"] = R.string.terminal_size_note
     m["terminal.up"] = R.string.terminal_up
     m["terminal.view_details"] = R.string.terminal_view_details
     m["time.just_now"] = R.string.time_just_now
@@ -1478,12 +1475,12 @@ private fun registerPlainUiMessages8(m: HashMap<String, Int>) {
     m["tools.command"] = R.string.tools_command
     m["tools.status_unknown"] = R.string.tools_status_unknown
     m["tools.tool"] = R.string.tools_tool
-}
-
-private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
     m["tools.waiting_sync"] = R.string.tools_waiting_sync
     m["transport.card_relay"] = R.string.transport_card_relay
     m["transport.conn_footer_unsupported_app"] = R.string.transport_conn_footer_unsupported_app
+}
+
+private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
     m["transport.conn_footer_unsupported_browser"] = R.string.transport_conn_footer_unsupported_browser
     m["transport.detail_daemon_disabled"] = R.string.transport_detail_daemon_disabled
     m["transport.detail_relay_only"] = R.string.transport_detail_relay_only
@@ -1631,12 +1628,12 @@ private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
     m["transport.popover_relay_body"] = R.string.transport_popover_relay_body
     m["transport.popover_settings"] = R.string.transport_popover_settings
     m["transport.popover_stable"] = R.string.transport_popover_stable
-}
-
-private fun registerPlainUiMessages10(m: HashMap<String, Int>) {
     m["transport.popover_switched_relay"] = R.string.transport_popover_switched_relay
     m["transport.pref_save_failed"] = R.string.transport_pref_save_failed
     m["transport.reason_at_cap"] = R.string.transport_reason_at_cap
+}
+
+private fun registerPlainUiMessages10(m: HashMap<String, Int>) {
     m["transport.reason_at_cap_detail"] = R.string.transport_reason_at_cap_detail
     m["transport.reason_channel_pending"] = R.string.transport_reason_channel_pending
     m["transport.reason_daemon_disabled"] = R.string.transport_reason_daemon_disabled
@@ -2120,7 +2117,6 @@ private fun registerFormattedUiMessages2(m: HashMap<String, UiMessageSpec>) {
     m["terminal.android_size_changed"] = UiMessageSpec(R.string.terminal_android_size_changed, arrayOf("cols", "rows"))
     m["terminal.computer_dimensions"] = UiMessageSpec(R.string.terminal_computer_dimensions, arrayOf("cols", "rows"))
     m["terminal.fitted_size"] = UiMessageSpec(R.string.terminal_fitted_size, arrayOf("cols", "rows"))
-    m["terminal.remote_dimensions"] = UiMessageSpec(R.string.terminal_remote_dimensions, arrayOf("cols", "rows"))
     m["terminal.unsent_input_notice"] = UiMessageSpec(R.plurals.terminal_unsent_input_notice, arrayOf("count"), pluralParam = "count")
     m["time.calendar_date_year"] = UiMessageSpec(R.string.time_calendar_date_year, arrayOf("day", "month", "year"))
     m["time.day_clock"] = UiMessageSpec(R.string.time_day_clock, arrayOf("clock", "day"))
@@ -2162,10 +2158,10 @@ private fun registerFormattedUiMessages2(m: HashMap<String, UiMessageSpec>) {
     m["transport.diag_probe_ontime"] = UiMessageSpec(R.string.transport_diag_probe_ontime, arrayOf("count"))
     m["transport.diag_probe_ontime_max"] = UiMessageSpec(R.string.transport_diag_probe_ontime_max, arrayOf("count", "max"))
     m["transport.diag_probe_sent"] = UiMessageSpec(R.string.transport_diag_probe_sent, arrayOf("count"))
+    m["transport.diag_probe_unmatched"] = UiMessageSpec(R.string.transport_diag_probe_unmatched, arrayOf("count"))
 }
 
 private fun registerFormattedUiMessages3(m: HashMap<String, UiMessageSpec>) {
-    m["transport.diag_probe_unmatched"] = UiMessageSpec(R.string.transport_diag_probe_unmatched, arrayOf("count"))
     m["transport.diag_rej_value"] = UiMessageSpec(R.string.transport_diag_rej_value, arrayOf("count", "kind", "reason"))
     m["transport.diag_report_browser"] = UiMessageSpec(R.string.transport_diag_report_browser, arrayOf("value"))
     m["transport.diag_report_round"] = UiMessageSpec(R.string.transport_diag_report_round, arrayOf("age", "n"))

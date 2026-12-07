@@ -1560,12 +1560,9 @@ export interface MessageArgs {
   "terminal.reading": { [name: string]: never };
   "terminal.readonly": { [name: string]: never };
   "terminal.reconnect": { [name: string]: never };
-  "terminal.remote_dimensions": { cols: number; rows: number };
   "terminal.replay_overflow": { [name: string]: never };
   "terminal.restore": { [name: string]: never };
   "terminal.right": { [name: string]: never };
-  "terminal.size_changed": { [name: string]: never };
-  "terminal.size_note": { [name: string]: never };
   "terminal.unsent_input_notice": { count: number };
   "terminal.up": { [name: string]: never };
   "terminal.view_details": { [name: string]: never };
@@ -3873,12 +3870,9 @@ export const defaultMessages = {
   "terminal.reading": "读取记录…",
   "terminal.readonly": "回看中 · 只读",
   "terminal.reconnect": "重新连接",
-  "terminal.remote_dimensions": "远端 {cols}×{rows}",
   "terminal.replay_overflow": "终端输出超出补发缓冲，请重新连接获取最新画面。",
   "terminal.restore": "还原",
   "terminal.right": "右",
-  "terminal.size_changed": "远端尺寸已变化",
-  "terminal.size_note": "窗口尺寸已变化，可能来自电脑或另一客户端。这里按最新尺寸显示；打开键盘不改远端尺寸。",
   "terminal.unsent_input_notice": {
     "forms": {
       "other": "有 {count} 字节输入未发送，不会自动重发"

@@ -20,7 +20,7 @@ import {
   TerminalStreamEventKind,
   useCoreHost,
 } from "../core/host";
-import { renderText } from "../core/text";
+import { renderText as fmt } from "../core/text";
 import { errorText, TermConfirmKind, type Remote, type TermConn } from "../remote";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CornerDownLeft, Keyboard, Maximize2 } from "../icons";
 
@@ -540,8 +540,8 @@ export function TerminalView({
   const stale = ui.phase === TermUiPhase.CLOSED || ui.phase === TermUiPhase.CONFIRM;
   const reading = history.phase === TerminalHistoryPhase.OPEN;
   const openingHistory = history.phase === TerminalHistoryPhase.OPENING || history.phase === TerminalHistoryPhase.OPENING_FAILED;
-  const fitLabel = renderText(ui.fitButtonLabel);
-  const detailsToggle = renderText(ui.detailsToggleLabel);
+  const fitLabel = fmt(ui.fitButtonLabel);
+  const detailsToggle = fmt(ui.detailsToggleLabel);
   const copyUnsentDraft = () => {
     if (!ui.unsentDraftText || typeof navigator === "undefined" || !navigator.clipboard) return;
     void navigator.clipboard.writeText(ui.unsentDraftText).then(() => setDraftCopied(true)).catch(() => undefined);
@@ -555,13 +555,13 @@ export function TerminalView({
       {/* The size capsule, dark glass over the terminal in either theme. */}
       <div className="ttool">
         <div className="tchip glass">
-          <span>{renderText(ui.toolbarText)}</span>
+          <span>{fmt(ui.toolbarText)}</span>
           {fitLabel && <button onClick={toggleFit}>{ui.fitted ? fitLabel : <><Maximize2 /> {fitLabel}</>}</button>}
         </div>
       </div>
       {ui.unsentDraftText && (
         <div className="tdraft glass" role="status">
-          <span>{renderText(ui.unsentDraftNotice)}</span>
+          <span>{fmt(ui.unsentDraftNotice)}</span>
           <div className="tdraft-acts">
             <button type="button" className="btn pri" onClick={copyUnsentDraft}>
               {draftCopied ? i18n.t("common.copied") : i18n.t("common.copy")}
@@ -576,13 +576,13 @@ export function TerminalView({
         <div className={"tpan" + (shown || stale ? "" : " unfit")} ref={pan}>
           <div ref={host} className={stale ? "stale" : ""} />
         </div>
-        {openingHistory && <div className="thint">{renderText(history.statusText)}{history.canRetry && <button disabled={!live} onClick={retryHistory}>{i18n.t("common.retry")}</button>}</div>}
+        {openingHistory && <div className="thint">{fmt(history.statusText)}{history.canRetry && <button disabled={!live} onClick={retryHistory}>{i18n.t("common.retry")}</button>}</div>}
         {reading && reader && <TerminalReader history={history} load={loadEarlierHistory} retry={retryHistory} online={live} font={reader.font} height={reader.height} offset={Math.max(reader.offset, reader.height * 3)} left={reader.left} grid={reader.grid} onLeave={leaveReading} />}
         {reading && <BackToLive fresh={newOutput} onLeave={leaveReading} />}
         {ui.phase === TermUiPhase.CONFIRM && (
           <div className="tstate glass">
-            <b>{renderText(ui.cardTitle)}</b>
-            <p>{renderText(ui.cardBody)}</p>
+            <b>{fmt(ui.cardTitle)}</b>
+            <p>{fmt(ui.cardBody)}</p>
             <div className="btns">
               <button className="btn" onClick={() => {
                 dismissUnsentDraft();
@@ -602,8 +602,8 @@ export function TerminalView({
         )}
         {ui.phase === TermUiPhase.CLOSED && (
           <div className="tstate glass">
-            <b>{renderText(ui.cardTitle)}</b>
-            <p>{renderText(ui.cardBody)}</p>
+            <b>{fmt(ui.cardTitle)}</b>
+            <p>{fmt(ui.cardBody)}</p>
             <div className="btns">
               <button className="btn pri" disabled={!ui.cardActionEnabled} onClick={() => {
                 if (!ui.cardActionEnabled) return;
@@ -616,7 +616,7 @@ export function TerminalView({
               <>
                 <button className="det" onClick={() => uiOp(TERM_UI_OP.TOGGLE_DETAILS)}>
                   {detailsToggle}</button>
-                {ui.detailsOpen && <span className="det mono">{renderText(ui.detailsText)}</span>}
+                {ui.detailsOpen && <span className="det mono">{fmt(ui.detailsText)}</span>}
               </>
             )}
           </div>

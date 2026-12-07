@@ -79,20 +79,6 @@
     }
   },
   {
-    "key": "terminal.android_not_running",
-    "zh-CN": "会话不在运行。",
-    "en": "The session is not running.",
-    "notes": "Android 批次 B：TerminalPane.kt 的现有显示文案，保留原中文措辞与标点。无变量。短标签保持紧凑；说明正文可多行。英文初稿待审。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "terminal.android_paused",
     "zh-CN": "终端已暂停，连接恢复后会重新获取画面",
     "en": "Terminal paused; the screen will reload when the connection returns",
@@ -655,20 +641,6 @@
     }
   },
   {
-    "key": "terminal.ios_hide_details",
-    "zh-CN": "收起详情",
-    "en": "Hide details",
-    "notes": "TerminalPane.swift。 iOS 会话批次 B，保留原中文。界面或 VoiceOver 文案；沿用现有组件空间和换行，按钮保持紧凑。 无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "terminal.ios_keyboard_hint",
     "zh-CN": "显示或收起键盘",
     "en": "Show or hide keyboard",
@@ -701,20 +673,6 @@
     "zh-CN": "离开回看，回到实时画面",
     "en": "Leave history and return to the live screen",
     "notes": "TerminalPane.swift。 iOS 会话批次 B，保留原中文。界面或 VoiceOver 文案；沿用现有组件空间和换行，按钮保持紧凑。 无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "terminal.ios_paused",
-    "zh-CN": "终端已暂停，连接恢复后会重新获取画面",
-    "en": "Terminal paused. The screen will reload when the connection recovers.",
-    "notes": "RemoteTerminal.swift。 iOS 会话批次 B，保留原中文。界面或 VoiceOver 文案；沿用现有组件空间和换行，按钮保持紧凑。 无变量。",
     "params": {},
     "platforms": [
       "ios"
@@ -771,39 +729,6 @@
     "zh-CN": "轻点两下调出键盘。方向键、回车和 Ctrl+C 在下面的按键栏",
     "en": "Double-tap to show the keyboard. Arrow keys, Enter, and Ctrl+C are in the key bar below.",
     "notes": "TerminalHostView.swift。 iOS 会话批次 B，保留原中文。界面或 VoiceOver 文案；沿用现有组件空间和换行，按钮保持紧凑。 无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "terminal.ios_size_changed",
-    "zh-CN": "远端尺寸已变化 · {size}",
-    "en": "Remote size changed · {size}",
-    "notes": "TerminalPane.swift。 iOS 会话批次 B，保留原中文。界面或 VoiceOver 文案；沿用现有组件空间和换行，按钮保持紧凑。 参数：size 为调用处的显示值；用户、CLI 内容和错误详情保持原文。",
-    "params": {
-      "size": {
-        "type": "string",
-        "example": "Example"
-      }
-    },
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "terminal.ios_wait_connection",
-    "zh-CN": "等待服务器连接恢复后，会重新获取终端画面。",
-    "en": "The terminal screen will reload when the server connection recovers.",
-    "notes": "TerminalPane.swift。 iOS 会话批次 B，保留原中文。界面或 VoiceOver 文案；沿用现有组件空间和换行，按钮保持紧凑。 无变量。",
     "params": {},
     "platforms": [
       "ios"
@@ -926,31 +851,6 @@
     }
   },
   {
-    "key": "terminal.remote_dimensions",
-    "zh-CN": "远端 {cols}×{rows}",
-    "en": "Remote {cols}×{rows}",
-    "notes": "会话终端视图与记录阅读器。终端顶栏远端列数和行数。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 参数：cols 为终端列数；rows 为终端行数。",
-    "params": {
-      "rows": {
-        "type": "integer",
-        "example": 2
-      },
-      "cols": {
-        "type": "integer",
-        "example": 2
-      }
-    },
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "terminal.restore",
     "zh-CN": "还原",
     "en": "Restore",
@@ -971,38 +871,6 @@
     "zh-CN": "右",
     "en": "Right",
     "notes": "终端视图或记录阅读器的状态/操作文字。读屏标签；在对应控件或图片上使用。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "terminal.size_changed",
-    "zh-CN": "远端尺寸已变化",
-    "en": "Remote size changed",
-    "notes": "终端视图或记录阅读器的状态/操作文字。可视短标签/状态提示。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "terminal.size_note",
-    "zh-CN": "窗口尺寸已变化，可能来自电脑或另一客户端。这里按最新尺寸显示；打开键盘不改远端尺寸。",
-    "en": "The window size changed, possibly from the computer or another client. The latest size is shown here; opening the keyboard does not resize the remote terminal.",
-    "notes": "终端视图或记录阅读器的状态/操作文字。说明/反馈正文，允许多行。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",
     "params": {},
     "platforms": [
       "web",

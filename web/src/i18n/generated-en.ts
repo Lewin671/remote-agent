@@ -2069,12 +2069,9 @@ export const messages = {
   "terminal.reading": "Loading history…",
   "terminal.readonly": "Reviewing history · Read only",
   "terminal.reconnect": "Reconnect",
-  "terminal.remote_dimensions": "Remote {cols}×{rows}",
   "terminal.replay_overflow": "Terminal output exceeded the replay buffer. Reconnect for the latest screen.",
   "terminal.restore": "Restore",
   "terminal.right": "Right",
-  "terminal.size_changed": "Remote size changed",
-  "terminal.size_note": "The window size changed, possibly from the computer or another client. The latest size is shown here; opening the keyboard does not resize the remote terminal.",
   "terminal.unsent_input_notice": {
     "forms": {
       "one": "{count} byte of input wasn’t sent and won’t be resent automatically",
