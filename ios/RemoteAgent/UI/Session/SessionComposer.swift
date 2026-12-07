@@ -151,25 +151,24 @@ struct SessionComposer: View {
     /// A message is being sent from this box, with or without attachments.
     var onSent: () -> Void = {}
     @Environment(AccountContext.self) private var context
-    @State private var text = ""
+    @State private var textSync = DraftTextSync()
     @State private var textRelay = DraftTextRelay()
 
     private var scope: PBDraftScope { .session(sessionID) }
-    private var draft: PBAttachmentDraftView { composer.draft }
+    private var draft: PBAttachmentDraftView { context.core.sessionDrafts[sessionID] ?? composer.draft }
 
     private var images: ComposerAttachments {
         ComposerAttachments(context: context, scope: scope, draft: draft)
     }
 
     private func setDraftInput(_ next: String) {
-        guard next != text else { return }
-        text = next
+        guard textSync.applyLocalEdit(next) else { return }
         textRelay.send(scope: scope, text: next, host: context.coreHost)
     }
 
     private func send(_ mode: PBSendMode) {
         guard composer.canSend else { return }
-        let currentText = text
+        let currentText = textSync.text
         SessionHaptics.tap()
         onSent()
         let host = context.coreHost
@@ -190,6 +189,7 @@ struct SessionComposer: View {
     var body: some View {
         let draft = self.draft
         let images = self.images
+        let text = textSync.text
         let hasDraft = draft.hasUnsavedContent_p || !text.allSatisfy(\.isWhitespace)
         let canSend = composer.canSend
         let placeholder = composer.hasPlaceholder ? composer.placeholder.rendered() : L10n.composerMessage()
@@ -207,7 +207,7 @@ struct SessionComposer: View {
         let showTray = composer.trayVisible
         VStack(spacing: 0) {
             SessionComposeBox(
-                text: Binding(get: { text }, set: { setDraftInput($0) }),
+                text: Binding(get: { textSync.text }, set: { setDraftInput($0) }),
                 placeholder: placeholder,
                 canSend: canSend,
                 onSend: { send(composer.defaultSendMode) },
@@ -248,23 +248,25 @@ struct SessionComposer: View {
             }
         }
         .onAppear {
-            if textRelay.pendingCount == 0 && text != draft.text {
-                text = draft.text
-            }
+            textSync.seed(coreText: draft.text, coreRevision: draft.textRevision)
+        }
+        .onChange(of: sessionID) { _, _ in
+            textSync = DraftTextSync()
+            textSync.seed(coreText: draft.text, coreRevision: draft.textRevision)
         }
         .onChange(of: draft.textRevision) { _, _ in
-            if textRelay.pendingCount == 0 && text != draft.text {
-                text = draft.text
-            }
+            textSync.reconcile(coreText: draft.text, coreRevision: draft.textRevision)
         }
         .onChange(of: draft.text) { _, coreText in
-            if textRelay.pendingCount == 0 && text != coreText {
-                text = coreText
-            }
+            textSync.reconcile(coreText: coreText, coreRevision: draft.textRevision)
         }
-        .onChange(of: textRelay.pendingCount) { _, pending in
-            if pending == 0 && text != draft.text {
-                text = draft.text
+        .onChange(of: focus.wrappedValue) { _, isFocused in
+            if !isFocused {
+                let host = context.coreHost
+                let scope = self.scope
+                textRelay.flushAndRun {
+                    await host.flushDraft(scope: scope)
+                }
             }
         }
     }

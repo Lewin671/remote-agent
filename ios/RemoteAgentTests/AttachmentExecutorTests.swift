@@ -1022,4 +1022,72 @@ private final class FakeUploadDaemon: @unchecked Sendable {
         await host.closeAsync()
         ImageCenter.remove(remote)
     }
+
+    @Test func continuousSessionTypingUpdatesDraftScreenWithoutRollback() async throws {
+        let store = PendingStore.ephemeral()
+        let daemon = FakeUploadDaemon()
+        try await withHarness(store: store, daemon: daemon, persist: false) { h in
+            let scope = PBDraftScope.session("s1")
+            await h.host.openDraft(scope: scope, machineID: "m1")
+
+            var sync = DraftTextSync()
+            let initial = h.screens.sessionDrafts["s1"] ?? h.screens.sessions["s1"]?.composer.draft ?? PBAttachmentDraftView()
+            sync.seed(coreText: initial.text, coreRevision: initial.textRevision)
+
+            let relay = DraftTextRelay()
+            let keystrokes = ["h", "he", "hel", "hell", "hello"]
+            for step in keystrokes {
+                #expect(sync.applyLocalEdit(step) == true)
+                relay.send(scope: scope, text: step, host: h.host)
+                // Reconcile against live draft screen (or stale session VM) mid-flight: must never roll back.
+                if let live = h.screens.sessionDrafts["s1"] {
+                    sync.reconcile(coreText: live.text, coreRevision: live.textRevision)
+                }
+                #expect(sync.text == step)
+            }
+            await relay.flush()
+            #expect(relay.pendingCount == 0)
+
+            // Session VM stayed on the empty->non-empty transition ("h"), while the
+            // lightweight draft screen tracked every keystroke up to "hello".
+            let sessionDraft = h.screens.sessions["s1"]?.composer.draft
+            let liveDraft = h.screens.sessionDrafts["s1"]
+            #expect(sessionDraft?.text == "h")
+            #expect(liveDraft?.text == "hello")
+
+            if let liveDraft {
+                sync.reconcile(coreText: liveDraft.text, coreRevision: liveDraft.textRevision)
+            }
+            #expect(sync.text == "hello")
+
+            // Even if a stale session snapshot is reconciled later, unchanged/stale text does not roll back.
+            if let sessionDraft {
+                var staleCheck = DraftTextSync()
+                staleCheck.seed(coreText: sessionDraft.text, coreRevision: sessionDraft.textRevision)
+                staleCheck.applyLocalEdit("he")
+                staleCheck.applyLocalEdit("hel")
+                staleCheck.reconcile(coreText: sessionDraft.text, coreRevision: sessionDraft.textRevision)
+                #expect(staleCheck.text == "hel")
+            }
+
+            // External Core mutation (appendDraftText) and send clear must apply immediately.
+            await h.host.appendDraftText(scope: scope, text: "world", machineID: "m1")
+            if let appended = h.screens.sessionDrafts["s1"] {
+                sync.reconcile(coreText: appended.text, coreRevision: appended.textRevision)
+                #expect(sync.text == appended.text)
+                #expect(sync.text.contains("world"))
+            } else {
+                Issue.record("expected live session draft after append")
+            }
+
+            await h.host.sendSessionDraft(sessionID: "s1", mode: .steer)
+            await h.host.drainAttachmentWorkForTesting()
+            if let cleared = h.screens.sessionDrafts["s1"] {
+                sync.reconcile(coreText: cleared.text, coreRevision: cleared.textRevision)
+                #expect(sync.text.isEmpty)
+            } else {
+                Issue.record("expected live session draft after send")
+            }
+        }
+    }
 }

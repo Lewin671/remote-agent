@@ -4,6 +4,55 @@ import RAProto
 import SwiftUI
 import UIKit
 
+/// Synchronizes local composer text with Core's `(text, textRevision)` without
+/// rolling back in-flight keystrokes when a stale or echoed snapshot arrives.
+/// Mirrors Android's `rememberDraftTextState`.
+struct DraftTextSync: Equatable, Sendable {
+    private(set) var text = ""
+    private(set) var lastCoreText = ""
+    private(set) var lastCoreRev: UInt64 = 0
+    private var pendingEdits: [String] = []
+    private var seeded = false
+
+    mutating func seed(coreText: String, coreRevision: UInt64) {
+        if seeded {
+            reconcile(coreText: coreText, coreRevision: coreRevision)
+            return
+        }
+        seeded = true
+        lastCoreText = coreText
+        lastCoreRev = coreRevision
+        if pendingEdits.isEmpty {
+            text = coreText
+        }
+    }
+
+    @discardableResult
+    mutating func applyLocalEdit(_ next: String) -> Bool {
+        guard next != text else { return false }
+        seeded = true
+        text = next
+        pendingEdits.append(next)
+        return true
+    }
+
+    mutating func reconcile(coreText: String, coreRevision: UInt64) {
+        if !seeded {
+            seed(coreText: coreText, coreRevision: coreRevision)
+            return
+        }
+        guard coreText != lastCoreText || coreRevision != lastCoreRev else { return }
+        lastCoreText = coreText
+        lastCoreRev = coreRevision
+        if let idx = pendingEdits.firstIndex(of: coreText) {
+            pendingEdits.removeFirst(idx + 1)
+        } else {
+            pendingEdits.removeAll()
+            text = coreText
+        }
+    }
+}
+
 /// Serializes composer keystrokes to `CoreHost.setDraftText` in strict FIFO order
 /// without spawning unordered per-keystroke tasks.
 @MainActor

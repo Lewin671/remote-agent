@@ -216,7 +216,6 @@ export function SessionPage({
       go={go}
       remote={remote}
       scheduleTaskCount={stripVm.visible ? stripVm.tasks.length : 0}
-      draft={vm.composer?.draft?.text ?? ""}
       onDraft={onDraft}
       attachments={host.attachments}
       composerRef={composerRef}

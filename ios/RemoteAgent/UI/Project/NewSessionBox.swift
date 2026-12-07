@@ -24,12 +24,11 @@ struct NewSessionBox: View {
 
     @Environment(AccountContext.self) private var context
     @Environment(\.scenePhase) private var scenePhase
-    @State private var text = ""
+    @State private var textSync = DraftTextSync()
     @State private var textRelay = DraftTextRelay()
 
     private func updateText(scope: PBDraftScope, next: String) {
-        guard next != text else { return }
-        text = next
+        guard textSync.applyLocalEdit(next) else { return }
         textRelay.send(scope: scope, text: next, host: context.coreHost)
     }
 
@@ -41,7 +40,7 @@ struct NewSessionBox: View {
         let images = ComposerAttachments(context: context, scope: scope, draft: draft)
         NewSessionContent(
             vm: vm,
-            text: Binding(get: { text }, set: { updateText(scope: scope, next: $0) }),
+            text: Binding(get: { textSync.text }, set: { updateText(scope: scope, next: $0) }),
             focus: focus,
             images: images,
             onPromptChanged: { prompt in
@@ -76,7 +75,7 @@ struct NewSessionBox: View {
             },
             onSubmit: {
                 guard vm.canStart else { return }
-                let promptText = text
+                let promptText = textSync.text
                 let autoModeSupported = vm.modelPanel.canSelectAutoMode
                 Haptics.confirm()
                 let host = context.coreHost
@@ -101,28 +100,17 @@ struct NewSessionBox: View {
         }
         .onAppear {
             let coreText = draft.text.isEmpty ? vm.prompt : draft.text
-            if textRelay.pendingCount == 0 && text != coreText {
-                text = coreText
-            }
+            textSync.seed(coreText: coreText, coreRevision: draft.textRevision)
         }
         .onChange(of: draft.textRevision) { _, _ in
-            if textRelay.pendingCount == 0 && text != draft.text {
-                text = draft.text
-            }
+            textSync.reconcile(coreText: draft.text, coreRevision: draft.textRevision)
         }
         .onChange(of: draft.text) { _, coreText in
-            if textRelay.pendingCount == 0 && text != coreText {
-                text = coreText
-            }
+            textSync.reconcile(coreText: coreText, coreRevision: draft.textRevision)
         }
         .onChange(of: vm.prompt) { _, serverPrompt in
-            if textRelay.pendingCount == 0 && draft.text == serverPrompt && text != serverPrompt {
-                text = serverPrompt
-            }
-        }
-        .onChange(of: textRelay.pendingCount) { _, pending in
-            if pending == 0 && text != draft.text {
-                text = draft.text
+            if draft.text == serverPrompt {
+                textSync.reconcile(coreText: serverPrompt, coreRevision: draft.textRevision)
             }
         }
     }

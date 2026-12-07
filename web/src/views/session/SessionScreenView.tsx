@@ -1,6 +1,6 @@
 import * as i18n from "../../i18n";
 import type { AttachmentExecutor } from "../../attachment-executor";
-import { getCoreHost, type Go } from "../../core/host";
+import { getCoreHost, sessionDraftScope, type Go } from "../../core/host";
 import { renderText } from "../../core/text";
 import type { AttachmentDraftView, OutboxAttachmentSummary } from "../../gen/remoteagent/core/v1/attachments_pb";
 import { SessionCommandStatus } from "../../gen/remoteagent/core/v1/home_view_pb";
@@ -70,7 +70,7 @@ export interface SessionScreenViewProps {
   go?: Go;
   remote?: Remote;
   scheduleTaskCount?: number;
-  draft: string;
+  draft?: string;
   draftView?: AttachmentDraftView;
   attachments?: AttachmentExecutor;
   trayView?: ReactNode;
@@ -137,7 +137,7 @@ export function SessionScreenView({
   go,
   remote,
   scheduleTaskCount = 0,
-  draft,
+  draft = "",
   onDraft,
   draftView,
   attachments,
@@ -222,8 +222,12 @@ export function SessionScreenView({
   const waitingForHeader = pending || !header?.found;
   const keepChatAfterLoadRef = useRef(false);
   const wasWaitingRef = useRef(waitingForHeader);
+  const liveDraftText =
+    remote && (waitingForHeader || wasWaitingRef.current)
+      ? (getCoreHost(remote).viewAttachmentDraft(sessionDraftScope(sid)).draft?.text ?? "")
+      : draft;
   const composerActive =
-    draft.length > 0 ||
+    liveDraftText.length > 0 ||
     (typeof document !== "undefined" &&
       composerElRef.current !== null &&
       document.activeElement === composerElRef.current);

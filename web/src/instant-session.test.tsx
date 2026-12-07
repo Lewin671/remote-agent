@@ -63,6 +63,43 @@ it("keeps the same input, draft and focus across Core session updates", async ()
   expect(document.activeElement).toBe(input);
 });
 
+it("keeps chat tab after lookup resolves when draft was typed and blurred during lookup", async () => {
+  setView("term");
+  const remote = await SyntheticRemote.create();
+  const openingId = "opening-blurred-draft";
+  const pendingTitle = "Resolved blurred draft";
+  const resolvedRow = await remote.sessionRow(openingId, pendingTitle);
+  let releaseLookup!: () => void;
+  (remote as unknown as { api: Record<string, unknown> }).api = {
+    listRemoteSessions: async (req: { sessionIds?: string[] }) => {
+      if (req.sessionIds?.length) {
+        await new Promise<void>((res) => {
+          releaseLookup = res;
+        });
+        return { sessions: [resolvedRow] };
+      }
+      return { sessions: [] };
+    },
+  };
+  patchSyncState(remote, { conn: "online" });
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  await act(async () => root!.render(<SessionPage remote={remote} sessionId={openingId} wide={false} onBack={() => undefined} />));
+  const input = host.querySelector<HTMLTextAreaElement>(".draft")!;
+  await act(async () => {
+    getCoreHost(remote).draftSetText(sessionDraftScope(openingId), "a");
+    getCoreHost(remote).draftSetText(sessionDraftScope(openingId), "ab");
+  });
+  input.blur();
+  expect(document.activeElement).not.toBe(input);
+  await act(async () => {
+    releaseLookup();
+  });
+  await waitForDom(() => expect(host.querySelector(".navbar")?.textContent).toContain(pendingTitle));
+  expect(host.querySelector<HTMLTextAreaElement>(".draft")?.value).toBe("ab");
+});
+
 it("draws an unresolved link as a chat page before lookup returns", async () => {
   const remote = await SyntheticRemote.create();
   (remote as unknown as { api: Record<string, unknown> }).api = {

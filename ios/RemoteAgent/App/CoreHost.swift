@@ -37,6 +37,7 @@ final class CoreScreens {
     var dirPickers: [String: PBCoreDirPickerView] = [:]
     var newSession = PBCoreNewSessionViewModel()
     var sessions: [String: PBSessionViewModel] = [:]
+    var sessionDrafts: [String: PBAttachmentDraftView] = [:]
     var schedules = PBSchedulesViewModel()
     var scheduleDetail = PBScheduleDetailViewModel()
     var scheduleForm = PBScheduleFormViewModel()
@@ -77,6 +78,7 @@ final class CoreScreens {
         case clientDetail
         case directDiagnostics
         case session(String)
+        case sessionDraft(String)
         case scheduleStrip(String)
     }
 
@@ -102,6 +104,7 @@ final class CoreScreens {
         dirPickers.removeAll()
         newSession = PBCoreNewSessionViewModel()
         sessions.removeAll()
+        sessionDrafts.removeAll()
         schedules = PBSchedulesViewModel()
         scheduleDetail = PBScheduleDetailViewModel()
         scheduleForm = PBScheduleFormViewModel()
@@ -838,6 +841,7 @@ actor CoreHost {
         var directDiagnosticsVM: PBDirectDiagnosticsViewModel?
         var dirPickerVMs: [String: PBCoreDirPickerView] = [:]
         var sessionVMs: [String: PBSessionViewModel] = [:]
+        var sessionDraftVMs: [String: PBAttachmentDraftView] = [:]
         var scheduleStripVMs: [String: PBScheduleSessionStripViewModel] = [:]
 
         if targets.contains(.home) {
@@ -961,9 +965,7 @@ actor CoreHost {
                 $0.directDiagnostics = .with { $0.machineID = activeDirectDiagnosticsID }
             }).directDiagnostics
         }
-        let refreshSessions = targets.contains(.session)
-            || (targets.contains(.attachmentDraft) && !sessionWatches.isEmpty)
-        if refreshSessions {
+        if targets.contains(.session) {
             let watchedIDs = Set(sessionWatches.values.map(\.sessionID))
             for sid in watchedIDs {
                 guard let window = effectiveSessionWindow(for: sid) else { continue }
@@ -971,6 +973,19 @@ actor CoreHost {
                     $0.session = .with { $0.sessionID = sid; $0.window = window }
                 }).session, !vm.sessionID.isEmpty {
                     sessionVMs[sid] = vm
+                    if vm.composer.hasDraft {
+                        sessionDraftVMs[sid] = vm.composer.draft
+                    }
+                }
+            }
+        }
+        if targets.contains(.attachmentDraft), !sessionWatches.isEmpty {
+            let watchedIDs = Set(sessionWatches.values.map(\.sessionID))
+            for sid in watchedIDs where sessionDraftVMs[sid] == nil {
+                if let vm = try? client.view(PBCoreScreen.with {
+                    $0.attachmentDraft = .with { $0.scope = .session(sid) }
+                }).attachmentDraft, vm.hasDraft {
+                    sessionDraftVMs[sid] = vm.draft
                 }
             }
         }
@@ -982,7 +997,7 @@ actor CoreHost {
             accountSecurityVM, handoffVM, exitConfirmVM, projectVM, dirPickerVMs, newSessionVM,
             schedulesVM, scheduleDetailVM, scheduleFormVM,
             settingsVM, machineStatusVM, machineSettingsVM, quotaVM, usageVM, devicesVM, clientDetailVM,
-            directDiagnosticsVM, sessionVMs, scheduleStripVMs
+            directDiagnosticsVM, sessionVMs, sessionDraftVMs, scheduleStripVMs
         ] in
             if let homeVM, screens.acceptRender(.home, seq: seq) { screens.home = homeVM }
             if let connectionVM, screens.acceptRender(.connection, seq: seq) { screens.connection = connectionVM }
@@ -1013,6 +1028,9 @@ actor CoreHost {
             if let directDiagnosticsVM, screens.acceptRender(.directDiagnostics, seq: seq) { screens.directDiagnostics = directDiagnosticsVM }
             for (sid, vm) in sessionVMs where screens.acceptRender(.session(sid), seq: seq) {
                 screens.sessions[sid] = vm
+            }
+            for (sid, vm) in sessionDraftVMs where screens.acceptRender(.sessionDraft(sid), seq: seq) {
+                screens.sessionDrafts[sid] = vm
             }
             for (sid, vm) in scheduleStripVMs where screens.acceptRender(.scheduleStrip(sid), seq: seq) {
                 screens.scheduleStrips[sid] = vm
@@ -1059,6 +1077,9 @@ actor CoreHost {
         await MainActor.run { [screens, seq, updates] in
             for (sid, vm) in updates where screens.acceptRender(.session(sid), seq: seq) {
                 screens.sessions[sid] = vm
+                if vm.composer.hasDraft, screens.acceptRender(.sessionDraft(sid), seq: seq) {
+                    screens.sessionDrafts[sid] = vm.composer.draft
+                }
             }
         }
     }

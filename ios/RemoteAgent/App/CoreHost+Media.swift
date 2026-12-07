@@ -522,6 +522,11 @@ extension CoreHost {
         await dispatch { $0.media.draftSetText = .with { $0.scope = scope; $0.text = text } }
     }
 
+    func flushDraft(scope: PBDraftScope) async {
+        guard !closed else { return }
+        await dispatch { $0.media.draftSetText = .with { $0.scope = scope; $0.flushOnly = true } }
+    }
+
     func appendDraftText(scope: PBDraftScope, text: String, machineID: String = "") async {
         guard !closed, !text.isEmpty else { return }
         await dispatch {
