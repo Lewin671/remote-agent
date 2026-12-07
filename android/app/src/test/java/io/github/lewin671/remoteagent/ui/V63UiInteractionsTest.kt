@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -26,6 +27,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -33,6 +35,8 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import io.github.lewin671.remoteagent.RaAppTestRule
 import io.github.lewin671.remoteagent.core.Account
 import io.github.lewin671.remoteagent.core.Api
@@ -44,6 +48,7 @@ import io.github.lewin671.remoteagent.core.RemoteState
 import io.github.lewin671.remoteagent.core.proto.HomeFocusPhase
 import io.github.lewin671.remoteagent.core.proto.HomeQuestionCardView
 import io.github.lewin671.remoteagent.core.proto.HomeQuestionOptionView
+import io.github.lewin671.remoteagent.core.proto.SessionApprovalDockView
 import io.github.lewin671.remoteagent.core.proto.SessionCommandState
 import io.github.lewin671.remoteagent.core.proto.SessionCommandStatus
 import io.github.lewin671.remoteagent.core.proto.SessionDockKind
@@ -444,5 +449,55 @@ class V63UiInteractionsTest {
         ui.waitForIdle()
         ui.onNodeWithText("放弃修改").performClick()
         assertEquals(1, closes)
+    }
+
+    @Test
+    fun approvalDockShowsAllLinesOfShortMultilineCommandAndGatesOverflow() {
+        DockFolds.clear()
+        val sixShortLines = "echo line1\necho line2\necho line3\necho line4\necho line5\nrm -rf /tmp/danger"
+        assertTrue(sixShortLines.length <= 240)
+        val vm = SessionViewModel.newBuilder()
+            .setSessionId("s-short-multi")
+            .setDock(
+                SessionDockView.newBuilder()
+                    .setHasItem(true)
+                    .setKind(SessionDockKind.SESSION_DOCK_KIND_APPROVAL)
+                    .setItemId("a-short-multi")
+                    .setFoldKey("s-short-multi|approval|a-short-multi")
+                    .setTitle(coreLit("审批"))
+                    .setApproval(
+                        SessionApprovalDockView.newBuilder()
+                            .setApprovalId("a-short-multi")
+                            .setToolName("Bash")
+                            .setCommandPreview("echo line1")
+                            .setBody(sixShortLines)
+                            .setDenyReasonPlaceholder(coreLit("原因")),
+                    ),
+            )
+            .build()
+        val remote = Remote(Account("http://127.0.0.1:1", "test"), Api.defaultHttp())
+        var fullOpened = ""
+        try {
+            ui.setContent {
+                RaTheme(ThemeMode.LIGHT) {
+                    CompositionLocalProvider(LocalRemote provides remote, LocalDockMax provides 140.dp) {
+                        ApprovalDock(sid = "s-short-multi", vm = vm, onFull = { fullOpened = it })
+                    }
+                }
+            }
+            ui.waitForIdle()
+            val layouts = mutableListOf<TextLayoutResult>()
+            ui.onNodeWithTag("command").fetchSemanticsNode()
+                .config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+            assertTrue("expected text layout result", layouts.isNotEmpty())
+            assertFalse("6th line must not be truncated by CARD_LINES", layouts.first().hasVisualOverflow)
+            assertTrue("all 6 lines must be laid out", layouts.first().lineCount >= 6)
+            // Overflowing dock must engage scroll-to-bottom gate and offer 展开 even when body <= 240 chars.
+            ui.onNodeWithText("往下看完整命令").assertIsDisplayed()
+            ui.onNodeWithText("展开全文").assertIsDisplayed().performClick()
+            assertEquals("a-short-multi", fullOpened)
+        } finally {
+            remote.close()
+        }
     }
 }

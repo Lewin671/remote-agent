@@ -29,6 +29,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -295,7 +296,7 @@ internal fun ApprovalDock(
     val d = rememberApprovalReply(sid, a.approvalId, dock.command, isHome = false)
     val denying = a.denyingOpen
     var dockOpen by remember { mutableStateOf(true) }
-    val scrollState = rememberScrollState()
+    val scrollState = key(a.approvalId) { rememberScrollState() }
     var seenBottom by rememberSaveable(a.approvalId) { mutableStateOf(false) }
     var scrollMeasured by remember(a.approvalId) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -318,7 +319,9 @@ internal fun ApprovalDock(
         else PendingCoreDock(
             sid,
             dock,
-            headExtra = if (a.body.length > 240) { { CardLink(copy(UiMessages.markdownExpand()), { onFull(a.approvalId) }) } } else null,
+            headExtra = if (a.body.length > 240 || (scrollMeasured && scrollState.maxValue > 0)) {
+                { CardLink(copy(UiMessages.markdownExpand()), { onFull(a.approvalId) }) }
+            } else null,
             scrollState = scrollState,
             scrollMinHeight = if (denying) 120.dp else 0.dp,
             onOpenChange = {
@@ -326,7 +329,7 @@ internal fun ApprovalDock(
                 onOpenChange(it)
             },
             onScrollMeasured = { scrollMeasured = true },
-            body = { ApprovalContent(a, maxLines = if (denying) Int.MAX_VALUE else CARD_LINES) },
+            body = { ApprovalContent(a) },
         ) {
             ApprovalButtons(
                 approvalId = a.approvalId,
@@ -339,7 +342,7 @@ internal fun ApprovalDock(
                 always = a.canAlwaysAllow,
                 alwaysLabel = uiText(a.alwaysLabel),
                 denyPlaceholder = uiText(a.denyReasonPlaceholder),
-                scrollToBottomNeeded = !denying && scrollState.maxValue > 0 && !seenBottom,
+                scrollToBottomNeeded = !denying && !a.bodyTruncated && scrollState.maxValue > 0 && !seenBottom,
                 onScrollToBottom = { scope.launch { scrollState.animateScrollTo(scrollState.maxValue) } },
             )
         }
