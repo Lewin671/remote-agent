@@ -6,22 +6,20 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
-	"testing"
 )
 
-// AssertExited verifies that every recorded process group ID in pgidFile has no
+// CheckExited verifies that every recorded process group ID in pgidFile has no
 // surviving non-zombie processes. Each recorded ID must belong to a child
 // started with Setpgid: true (so $$ is its process group leader). If any live
-// process remains, AssertExited defensively SIGKILLs the recorded process groups
-// before failing the test.
-func AssertExited(t testing.TB, pgidFile string) {
-	t.Helper()
+// process remains, CheckExited defensively SIGKILLs the recorded process groups
+// and returns the matching ps lines.
+func CheckExited(pgidFile string) ([]string, error) {
 	b, err := os.ReadFile(pgidFile)
 	if os.IsNotExist(err) {
-		return
+		return nil, nil
 	}
 	if err != nil {
-		t.Fatalf("read recorded pgids: %v", err)
+		return nil, err
 	}
 	seen := map[int]bool{}
 	var pgids []int
@@ -34,11 +32,11 @@ func AssertExited(t testing.TB, pgidFile string) {
 		pgids = append(pgids, pgid)
 	}
 	if len(pgids) == 0 {
-		return
+		return nil, nil
 	}
 	out, err := exec.Command("ps", "-axo", "pgid=,pid=,stat=,comm=").Output()
 	if err != nil {
-		t.Fatalf("ps failed while checking probe process groups: %v", err)
+		return nil, err
 	}
 	var alive []string
 	for _, line := range strings.Split(string(out), "\n") {
@@ -59,6 +57,6 @@ func AssertExited(t testing.TB, pgidFile string) {
 		for _, pgid := range pgids {
 			_ = syscall.Kill(-pgid, syscall.SIGKILL)
 		}
-		t.Errorf("probe left surviving child processes: %s", strings.Join(alive, "; "))
 	}
+	return alive, nil
 }

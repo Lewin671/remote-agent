@@ -354,7 +354,13 @@ func writeTrackedFakeAgyScript(t *testing.T, body string) string {
 	t.Helper()
 	pgidFile := filepath.Join(t.TempDir(), "pgids.txt")
 	t.Cleanup(func() {
-		procgroup.AssertExited(t, pgidFile)
+		alive, err := procgroup.CheckExited(pgidFile)
+		if err != nil {
+			t.Fatalf("check probe process groups: %v", err)
+		}
+		if len(alive) > 0 {
+			t.Errorf("probe left surviving child processes: %s", strings.Join(alive, "; "))
+		}
 	})
 	return writeFakeAgyScript(t, fmt.Sprintf("#!/bin/sh\nprintf '%%s\\n' \"$$\" >> %s\n%s", shellQuote(pgidFile), body))
 }

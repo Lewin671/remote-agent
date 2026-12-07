@@ -28,7 +28,13 @@ func writeFakeDaemonAgy(t *testing.T, logDir, countFile, modeFile string) string
 	t.Helper()
 	pgidFile := filepath.Join(t.TempDir(), "pgids.txt")
 	t.Cleanup(func() {
-		procgroup.AssertExited(t, pgidFile)
+		alive, err := procgroup.CheckExited(pgidFile)
+		if err != nil {
+			t.Fatalf("check probe process groups: %v", err)
+		}
+		if len(alive) > 0 {
+			t.Errorf("probe left surviving child processes: %s", strings.Join(alive, "; "))
+		}
 	})
 	script := filepath.Join(t.TempDir(), "agy")
 	body := fmt.Sprintf(`#!/bin/sh
