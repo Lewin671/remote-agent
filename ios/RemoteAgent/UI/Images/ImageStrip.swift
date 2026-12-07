@@ -394,17 +394,45 @@ private struct ImagePickerHost: ViewModifier {
             ), onDismiss: restoreEditor) { picker in
                 switch picker {
                 case .photos:
+                    #if DEBUG
+                    if HomeLaunch.flag("-stubSystemPickers") {
+                        DebugStubPicker(kind: "photos", limit: room, videos: videos) {
+                            center.picking[key] = nil
+                        }
+                    } else {
+                        LibraryPicker(limit: room, videos: videos) { items in
+                            center.picking[key] = nil
+                            if !items.isEmpty {
+                                center.addLibraryItems(scope: scope, items.map(\.itemProvider))
+                            }
+                        }.ignoresSafeArea()
+                    }
+                    #else
                     LibraryPicker(limit: room, videos: videos) { items in
                         center.picking[key] = nil
                         if !items.isEmpty {
                             center.addLibraryItems(scope: scope, items.map(\.itemProvider))
                         }
                     }.ignoresSafeArea()
+                    #endif
                 case .documents:
+                    #if DEBUG
+                    if HomeLaunch.flag("-stubSystemPickers") {
+                        DebugStubPicker(kind: "documents", limit: 0, videos: false) {
+                            center.picking[key] = nil
+                        }
+                    } else {
+                        DocumentPicker { urls in
+                            center.picking[key] = nil
+                            if !urls.isEmpty { center.addFiles(scope: scope, urls) }
+                        }.ignoresSafeArea()
+                    }
+                    #else
                     DocumentPicker { urls in
                         center.picking[key] = nil
                         if !urls.isEmpty { center.addFiles(scope: scope, urls) }
                     }.ignoresSafeArea()
+                    #endif
                 }
             }
     }
@@ -492,3 +520,23 @@ private struct DocumentPicker: UIViewControllerRepresentable {
         func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { picked([]) }
     }
 }
+
+#if DEBUG
+private struct DebugStubPicker: View {
+    let kind: String
+    let limit: Int
+    let videos: Bool
+    let onCancel: () -> Void
+
+    var body: some View {
+        let meta = kind == "photos" ? "limit=\(limit),videos=\(videos)" : "documents"
+        VStack(spacing: 16) {
+            Button(L10n.commonCancel(), action: onCancel)
+                .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("debug-picker-\(kind)-cancel")
+                .accessibilityValue(meta)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+#endif

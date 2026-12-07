@@ -166,7 +166,7 @@ final class ComposerHitTests: XCTestCase {
         let draft = try XCTUnwrap(scenarios.first).draft
         let app = XCUIApplication()
         app.launchArguments = ["-demo", "-demoRoute", "session/sample-queue", "-fileUploads", "-messageLocale", "zh-CN", "-debug.sessionText", draft.debugDescription]
-        if scenarios.contains(.short) { app.launchArguments += ["-imageDraft", "ready"] }
+        if scenarios.contains(.short) { app.launchArguments += ["-imageDraft", "ready", "-stubSystemPickers"] }
         app.launch()
         defer { app.terminate() }
         if scenarios.contains(.short) {
@@ -272,24 +272,27 @@ final class ComposerHitTests: XCTestCase {
         XCTAssertTrue(app.buttons["照片和视频"].absent(timeout: 15))
         checkRestored("ios-attach-closed")
 
-        // Hit each native menu item and verify its destination, then cancel
-        // without selecting anything: the existing draft must remain intact.
+        // Hit each native menu item and verify its sheet presentation and parameters,
+        // then cancel without selecting anything: the existing draft must remain intact.
+        // Uses -stubSystemPickers so UI tests do not depend on out-of-process Photos/Files
+        // XPC extensions whose cold start exceeds 30s on loaded or fresh simulators.
         openMenu()
         app.buttons["照片和视频"].tap()
-        let photos = app.navigationBars["Photos"]
-        XCTAssertTrue(photos.present(timeout: 30))
+        let photosCancel = app.buttons["debug-picker-photos-cancel"]
+        XCTAssertTrue(photosCancel.present(timeout: 15))
+        XCTAssertEqual(photosCancel.value as? String, "limit=4,videos=true")
         capture(app, name: "ios-attach-photos-picker")
-        app.buttons["Cancel"].tap()
-        XCTAssertTrue(photos.absent(timeout: 15))
+        photosCancel.tap()
+        XCTAssertTrue(photosCancel.absent(timeout: 15))
         checkRestored("ios-attach-photos-cancelled")
 
         openMenu()
         app.buttons["文件"].tap()
-        let files = app.otherElements["Browse View (Picker)"]
-        XCTAssertTrue(files.present(timeout: 30))
+        let filesCancel = app.buttons["debug-picker-documents-cancel"]
+        XCTAssertTrue(filesCancel.present(timeout: 15))
         capture(app, name: "ios-attach-files-picker")
-        files.buttons["Cancel"].tap()
-        XCTAssertTrue(files.absent(timeout: 15))
+        filesCancel.tap()
+        XCTAssertTrue(filesCancel.absent(timeout: 15))
         checkRestored("ios-attach-files-cancelled")
     }
 
