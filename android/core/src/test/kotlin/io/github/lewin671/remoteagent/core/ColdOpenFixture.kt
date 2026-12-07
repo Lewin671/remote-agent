@@ -210,7 +210,7 @@ internal class ColdOpenFixture(val historySize: Int = 501) {
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-internal class ColdOpenPeer(val fixture: ColdOpenFixture, val test: TestScope) : WebSocket.Factory {
+internal class ColdOpenPeer(val fixture: ColdOpenFixture, val test: TestScope) : WebSocket.Factory, AutoCloseable {
     val calls = mutableListOf<String>()
     val after = mutableListOf<Long>()
     var machineRows = listOf(Machine.newBuilder().setId(fixture.machineId).setOnline(true).build())
@@ -228,6 +228,7 @@ internal class ColdOpenPeer(val fixture: ColdOpenFixture, val test: TestScope) :
     private var minted = 0
     private var token = "saved-credential"
     private val sockets = mutableListOf<Socket>()
+    private val inFlight = java.util.concurrent.ConcurrentHashMap<Call, Pair<Job, java.util.concurrent.CompletableFuture<Response>>>()
     private val workerPool = java.util.concurrent.Executors.newCachedThreadPool { r ->
         Thread(r, "cold-open-http").apply { isDaemon = true }
     }
@@ -235,14 +236,14 @@ internal class ColdOpenPeer(val fixture: ColdOpenFixture, val test: TestScope) :
 
     private fun buildVirtualHttp(): OkHttpClient {
         val callLatches = ThreadLocal<Pair<java.util.concurrent.CountDownLatch, java.util.concurrent.CountDownLatch>>()
-        val inFlight = java.util.concurrent.ConcurrentHashMap<Call, Pair<Job, java.util.concurrent.CompletableFuture<Response>>>()
         val dispatcher = Dispatcher(
             object : java.util.concurrent.AbstractExecutorService() {
-                override fun shutdown() {}
-                override fun shutdownNow(): MutableList<Runnable> = mutableListOf()
-                override fun isShutdown() = false
-                override fun isTerminated() = false
-                override fun awaitTermination(timeout: Long, unit: java.util.concurrent.TimeUnit) = true
+                override fun shutdown() { workerPool.shutdown() }
+                override fun shutdownNow(): MutableList<Runnable> = workerPool.shutdownNow()
+                override fun isShutdown() = workerPool.isShutdown
+                override fun isTerminated() = workerPool.isTerminated
+                override fun awaitTermination(timeout: Long, unit: java.util.concurrent.TimeUnit) =
+                    workerPool.awaitTermination(timeout, unit)
                 override fun execute(command: Runnable) {
                     val entered = java.util.concurrent.CountDownLatch(1)
                     val finished = java.util.concurrent.CountDownLatch(1)
@@ -414,6 +415,18 @@ internal class ColdOpenPeer(val fixture: ColdOpenFixture, val test: TestScope) :
 
     fun frame(frame: ServerFrame) { sockets.last().emit(frame) }
     fun disconnect() { sockets.toList().forEach { it.close(1001, "disconnected"); it.cancel() } }
+
+    override fun close() {
+        disconnect()
+        http.dispatcher.cancelAll()
+        inFlight.values.forEach { (job, done) ->
+            job.cancel()
+            done.completeExceptionally(java.io.IOException("Closed"))
+        }
+        inFlight.clear()
+        http.connectionPool.evictAll()
+        workerPool.shutdownNow()
+    }
 
     fun push(event: StoredEvent) {
         sockets.last().emit(

@@ -5,6 +5,8 @@ import io.github.lewin671.remoteagent.core.CommandException
 import io.github.lewin671.remoteagent.core.proto.MachineChartPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -24,14 +26,19 @@ class MachineStatusLogicTest {
         MachineChartPoint.newBuilder().setTimeMs(timeMs).setValue(value).build()
 
     @Test fun actionFormatsDiskErrorsInPlainWords() {
-        val action = Action(CoroutineScope(Dispatchers.Unconfined))
-        action.run({ throw CommandException("disk_full", "mkdir /Users/x/.state: no space left on device") })
-        // Said in plain words; the raw error never reaches the screen.
-        assertEquals("这台电脑磁盘满了", action.error)
-        action.run({ throw CommandException("storage_exhausted", "write: quota") })
-        assertEquals("存储配额已用尽，或写入目标的空间不足", action.error)
-        action.run({ throw CommandException("internal", "boom") })
-        assertEquals("boom", action.error)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val action = Action(scope)
+            action.run({ throw CommandException("disk_full", "mkdir /Users/x/.state: no space left on device") })
+            // Said in plain words; the raw error never reaches the screen.
+            assertEquals("这台电脑磁盘满了", action.error)
+            action.run({ throw CommandException("storage_exhausted", "write: quota") })
+            assertEquals("存储配额已用尽，或写入目标的空间不足", action.error)
+            action.run({ throw CommandException("internal", "boom") })
+            assertEquals("boom", action.error)
+        } finally {
+            scope.cancel()
+        }
     }
 
     @Test fun otherFailuresKeepTheirPrefixAroundThePlainWords() {

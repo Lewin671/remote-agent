@@ -93,7 +93,7 @@ class TerminalOpenCleanupTest {
             assertEquals("reader retained after $mode", baseline, children(remote))
             socket?.let { assertTrue(it.cancelled) }
             assertEquals("open failure ($mode) must not invoke listener.onClose", 0, closes)
-        } finally { remote.close(); runCurrent() }
+        } finally { remote.close(); runCurrent(); peer.close() }
     }
 
     @Test fun throwingCancelStillSettlesOpeningAndUnregistersStream() = runTest {
@@ -119,7 +119,7 @@ class TerminalOpenCleanupTest {
             assertTrue(socket.cancelled)
             assertEquals(baseline, children(remote))
             assertTrue(runCatching { remote.deviceLink.closeStreams() }.isSuccess)
-        } finally { remote.close(); runCurrent() }
+        } finally { remote.close(); runCurrent(); peer.close() }
     }
 
     @Test fun throwingCancelDuringCoreTimeoutStillSettlesAndKeepsCoreHostAlive() = runTest {
@@ -147,7 +147,7 @@ class TerminalOpenCleanupTest {
             assertEquals(0, closes)
             assertEquals(baseline, children(remote))
             assertTrue(runCatching { remote.deviceLink.closeStreams() }.isSuccess)
-        } finally { remote.close(); runCurrent() }
+        } finally { remote.close(); runCurrent(); peer.close() }
     }
 
     @Test fun perLegRoutingExplicitCloseAndStructuredRecoveringStates() = runTest {
@@ -261,7 +261,7 @@ class TerminalOpenCleanupTest {
             )
             assertTrue(sockets[1].first.cancelled)
             conn.close(); runCurrent()
-        } finally { remote.close(); runCurrent() }
+        } finally { remote.close(); runCurrent(); peer.close() }
     }
 
     @Test fun duplicateLegIdClosesExistingSocketBeforeOverwritingWithoutStaleClose() = runTest {
@@ -338,7 +338,7 @@ class TerminalOpenCleanupTest {
             assertEquals(1, sockets[0].first.sent.size)
             assertEquals(2, sockets[1].first.sent.size)
             conn.close(); runCurrent()
-        } finally { remote.close(); runCurrent() }
+        } finally { remote.close(); runCurrent(); peer.close() }
     }
 
     @Test fun inboundBackpressureUsesCoreDeliveredLimits() = runTest {
@@ -411,7 +411,7 @@ class TerminalOpenCleanupTest {
                 closeReason,
             )
             conn.close(); runCurrent()
-        } finally { remote.close(); runCurrent() }
+        } finally { remote.close(); runCurrent(); peer.close() }
     }
 
     @Test fun unsentInputDraftsDeliveredBeforeRebuildAndClosed() = runTest {
@@ -508,7 +508,7 @@ class TerminalOpenCleanupTest {
             )
             assertEquals(listOf("drafts", "close"), events)
             assertEquals(listOf("tail"), receivedDrafts.single().map { String(it, Charsets.UTF_8) })
-        } finally { remote.close(); runCurrent() }
+        } finally { remote.close(); runCurrent(); peer.close() }
     }
 
     @Test fun openFailureRejectsWithoutCallingOnClose() = runTest {
@@ -553,7 +553,7 @@ class TerminalOpenCleanupTest {
             val err = opening.await().exceptionOrNull()
             assertTrue("expected TerminalOpenException(NOT_FOUND), got $err", err is TerminalOpenException && err.reason == TerminalStateReason.TERMINAL_STATE_REASON_NOT_FOUND)
             assertEquals("open failure must not trigger listener.onClose", 0, closes)
-        } finally { remote.close(); runCurrent() }
+        } finally { remote.close(); runCurrent(); peer.close() }
     }
 
     @Test fun factoryFailureReleasesReader() = checkFailure("factory")

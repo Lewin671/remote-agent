@@ -40,7 +40,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -98,23 +100,29 @@ class AccountLogoutTest {
         }
     }
 
-    private fun <T> awaitFlow(flow: StateFlow<T>, predicate: (T) -> Boolean) {
+    private fun <T> awaitFlow(flow: StateFlow<T>, timeoutMs: Long = 10_000L, predicate: (T) -> Boolean) {
         val signal = LinkedBlockingQueue<Unit>()
         val done = AtomicBoolean(false)
-        val job = CoroutineScope(Dispatchers.Default).launch {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val job = scope.launch {
             flow.collect { v ->
                 if (predicate(v)) done.set(true)
                 signal.offer(Unit)
             }
         }
+        val deadlineNs = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs)
         try {
             while (!done.get()) {
                 org.robolectric.shadows.ShadowLooper.idleMainLooper()
                 if (done.get()) break
+                if (System.nanoTime() >= deadlineNs) {
+                    fail("Timed out after ${timeoutMs}ms waiting for StateFlow condition (last=${flow.value})")
+                }
                 signal.poll(20L, TimeUnit.MILLISECONDS)
             }
         } finally {
             job.cancel()
+            scope.cancel()
         }
     }
 
@@ -186,19 +194,25 @@ class AccountLogoutTest {
         }
     }
 
-    private fun <T> runAwaitingMainLooper(block: suspend () -> T): T {
+    private fun <T> runAwaitingMainLooper(timeoutMs: Long = 10_000L, block: suspend () -> T): T {
         val resultQueue = LinkedBlockingQueue<Result<T>>()
-        val job = CoroutineScope(Dispatchers.Default).launch {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val job = scope.launch {
             resultQueue.offer(runCatching { block() })
         }
+        val deadlineNs = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs)
         try {
             while (true) {
                 org.robolectric.shadows.ShadowLooper.idleMainLooper()
                 val res = resultQueue.poll(10L, TimeUnit.MILLISECONDS)
                 if (res != null) return res.getOrThrow()
+                if (System.nanoTime() >= deadlineNs) {
+                    throw AssertionError("Timed out after ${timeoutMs}ms awaiting main looper task")
+                }
             }
         } finally {
             job.cancel()
+            scope.cancel()
         }
     }
 

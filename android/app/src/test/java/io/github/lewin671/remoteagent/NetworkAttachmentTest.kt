@@ -22,16 +22,19 @@ class NetworkAttachmentTest {
         val app=fixture.app
         app.observeNetwork("wifi",true)
         var challenges=0
-        val workerPool = java.util.concurrent.Executors.newCachedThreadPool()
+        val workerPool = java.util.concurrent.Executors.newCachedThreadPool { r ->
+            Thread(r, "network-attachment-http").apply { isDaemon = true }
+        }
         val callLatches = ThreadLocal<Pair<java.util.concurrent.CountDownLatch, java.util.concurrent.CountDownLatch>>()
         val inFlight = java.util.concurrent.ConcurrentHashMap<okhttp3.Call, Pair<Job, java.util.concurrent.CompletableFuture<Response>>>()
         val dispatcher = okhttp3.Dispatcher(
             object : java.util.concurrent.AbstractExecutorService() {
-                override fun shutdown() {}
-                override fun shutdownNow(): MutableList<Runnable> = mutableListOf()
-                override fun isShutdown() = false
-                override fun isTerminated() = false
-                override fun awaitTermination(timeout: Long, unit: java.util.concurrent.TimeUnit) = true
+                override fun shutdown() { workerPool.shutdown() }
+                override fun shutdownNow(): MutableList<Runnable> = workerPool.shutdownNow()
+                override fun isShutdown() = workerPool.isShutdown
+                override fun isTerminated() = workerPool.isTerminated
+                override fun awaitTermination(timeout: Long, unit: java.util.concurrent.TimeUnit) =
+                    workerPool.awaitTermination(timeout, unit)
                 override fun execute(command: Runnable) {
                     val entered = java.util.concurrent.CountDownLatch(1)
                     val finished = java.util.concurrent.CountDownLatch(1)
@@ -52,6 +55,7 @@ class NetworkAttachmentTest {
             maxRequests = 128
             maxRequestsPerHost = 64
         }
+        val baseNowMs = 1_763_200_000_000L
         val testHttp = Api.defaultHttp().newBuilder()
             .dispatcher(dispatcher)
             .eventListenerFactory {
@@ -76,7 +80,7 @@ class NetworkAttachmentTest {
                         val response = if (method == "GetChallenge") {
                             GetChallengeResponse.newBuilder().setChallenge(ByteString.copyFrom(ByteArray(32))).build()
                         } else {
-                            LoginResponse.newBuilder().setToken("fresh-token").setExpiresMs(System.currentTimeMillis() + 3 * 86_400_000L).build()
+                            LoginResponse.newBuilder().setToken("fresh-token").setExpiresMs(baseNowMs + testScheduler.currentTime + 3 * 86_400_000L).build()
                         }
                         val httpRes = Response.Builder()
                             .request(req)
@@ -124,7 +128,15 @@ class NetworkAttachmentTest {
                 override fun cancel() {}
             }
         }
-        val r=Remote(Account("https://example.com","fixture-device"),testHttp,securityStore=store,dispatcher=StandardTestDispatcher(testScheduler),socketFactory=dummySocketFactory)
+        val r = Remote(
+            Account("https://example.com", "fixture-device"),
+            testHttp,
+            clock = { baseNowMs + testScheduler.currentTime },
+            securityStore = store,
+            dispatcher = StandardTestDispatcher(testScheduler),
+            socketFactory = dummySocketFactory,
+            monotonic = { testScheduler.currentTime },
+        )
         try {
             app.attachNetwork(r);runCurrent()
             r.start();runCurrent();assertEquals(1,challenges)
@@ -134,7 +146,13 @@ class NetworkAttachmentTest {
             // A real change before any Ready retires the blocked cold login.
             r.networkChanged("cellular",true);runCurrent()
             assertEquals("fresh-token",r.currentToken());assertEquals(2,challenges)
-        }finally{r.close();runCurrent();workerPool.shutdownNow()}
+        } finally {
+            r.close()
+            runCurrent()
+            testHttp.dispatcher.cancelAll()
+            testHttp.connectionPool.evictAll()
+            workerPool.shutdownNow()
+        }
     }
 
     @Test fun foregroundPrewarmRunsOffMainOnlyWhenForegroundAndAccountExists() = runBlocking {

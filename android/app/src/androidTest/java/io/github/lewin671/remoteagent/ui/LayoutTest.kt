@@ -44,16 +44,20 @@ class LayoutTest {
             val liveCheck by Updater.checking.collectAsState()
             val updateView = remember(liveState, liveCheck) {
                 val host = io.github.lewin671.remoteagent.core.CoreHost()
-                host.sendTransportConfig(
-                    supported = false,
-                    account = "",
-                    protocolVersion = PEER_PROTOCOL_VERSION,
-                    serverHost = "",
-                    configuredStun = "",
-                )
-                host.openSettings()
-                host.reportClientUpdateState(SettingsExecutor.buildUpdateStateEvent(RaApp.instance, liveState, liveCheck))
-                host.snapshotSettingsView().update.also { host.close() }
+                try {
+                    host.sendTransportConfig(
+                        supported = false,
+                        account = "",
+                        protocolVersion = PEER_PROTOCOL_VERSION,
+                        serverHost = "",
+                        configuredStun = "",
+                    )
+                    host.openSettings()
+                    host.reportClientUpdateState(SettingsExecutor.buildUpdateStateEvent(RaApp.instance, liveState, liveCheck))
+                    host.snapshotSettingsView().update
+                } finally {
+                    host.close()
+                }
             }
             RaTheme(if (dark) ThemeMode.DARK else ThemeMode.LIGHT) {
                 CompositionLocalProvider(LocalDensity provides Density(base.density, fontScale)) {

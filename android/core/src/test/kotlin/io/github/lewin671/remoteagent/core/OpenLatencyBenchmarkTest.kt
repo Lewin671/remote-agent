@@ -29,6 +29,6 @@ class OpenLatencyBenchmarkTest {
             assertEquals(0, peer.calls.count { it == "Login" || it == "GetChallenge" })
             // Upgrade, parallel lists/security, then newest history: three dependent 50 ms waits.
             assertEquals(150L, testScheduler.currentTime)
-        } finally { r.close(); runCurrent() }
+        } finally { r.close(); runCurrent(); peer.close() }
     }
 }
