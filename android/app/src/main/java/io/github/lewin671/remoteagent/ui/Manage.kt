@@ -248,7 +248,7 @@ internal fun ManageProjectsScreenContent(
                     ) {
                         val name = uiText(pr.name)
                         Box(
-                            Modifier.size(44.dp).clickable(enabled = manage.canEdit && !pr.syncing) { menu = pr },
+                            Modifier.size(44.dp).clickable(enabled = !pr.syncing) { menu = pr },
                             contentAlignment = Alignment.Center,
                         ) {
                             Ic(Lucide.Ellipsis, 20.dp, if (manage.canEdit) p.blue else p.ink3, contentDescription = uiText(UiMessages.projectsManageNamed(name = name)))
