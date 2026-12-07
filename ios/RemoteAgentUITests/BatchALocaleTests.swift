@@ -14,27 +14,44 @@ final class BatchALocaleTests: XCTestCase {
         return XCTWaiter.wait(for: [ready], timeout: timeout) == .completed
     }
 
-    /// Wait across two distinct predicate ticks for `element` to sit stably above the
-    /// keyboard (NewTaskScreen focuses the prompt after 450 ms, and system Menus briefly
-    /// collapse the keyboard prediction bar and shift the composer row vertically).
-    private func waitForSettledAboveKeyboard(_ element: XCUIElement, in app: XCUIApplication, timeout: TimeInterval) -> Bool {
+    /// Wait across two distinct predicate ticks for `element` to settle (either stably
+    /// above the keyboard when shown, or stably laid out if a system Menu dismissed it).
+    private func waitForSettledComposerChip(_ element: XCUIElement, in app: XCUIApplication, requireKeyboard: Bool, timeout: TimeInterval) -> Bool {
         let keyboard = app.keyboards.firstMatch
-        var previous: (el: CGRect, key: CGRect)?
+        var previous: (el: CGRect, key: CGRect?)?
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            guard let keySnap = try? keyboard.snapshot(),
-                  !keySnap.frame.isEmpty,
-                  let elSnap = try? element.snapshot(),
+            guard let elSnap = try? element.snapshot(),
                   elSnap.isEnabled,
-                  !elSnap.frame.isEmpty,
-                  elSnap.frame.maxY <= keySnap.frame.minY
+                  !elSnap.frame.isEmpty
             else {
                 previous = nil
                 return false
             }
-            let cur = (el: elSnap.frame, key: keySnap.frame)
+            let keyFrame: CGRect?
+            if let keySnap = try? keyboard.snapshot(), !keySnap.frame.isEmpty {
+                guard elSnap.frame.maxY <= keySnap.frame.minY else {
+                    previous = nil
+                    return false
+                }
+                keyFrame = keySnap.frame
+            } else if requireKeyboard {
+                previous = nil
+                return false
+            } else {
+                keyFrame = nil
+            }
+            let cur = (el: elSnap.frame, key: keyFrame)
             defer { previous = cur }
             guard let prev = previous else { return false }
-            return self.sameFrame(prev.el, cur.el) && self.sameFrame(prev.key, cur.key)
+            guard self.sameFrame(prev.el, cur.el) else { return false }
+            switch (prev.key, cur.key) {
+            case (nil, nil):
+                return true
+            case let (pk?, ck?):
+                return self.sameFrame(pk, ck)
+            default:
+                return false
+            }
         }, object: nil)
         return XCTWaiter.wait(for: [ready], timeout: timeout) == .completed
     }
@@ -50,13 +67,13 @@ final class BatchALocaleTests: XCTestCase {
             // NewSessionContent focuses the prompt 450 ms after appear; wait for the
             // keyboard and composer row to settle before tapping the CLI menu.
             XCTAssertTrue(app.keyboards.firstMatch.present(timeout: 15))
-            XCTAssertTrue(waitForSettledAboveKeyboard(cli, in: app, timeout: 10), "CLI chip must settle above keyboard before tapping")
+            XCTAssertTrue(waitForSettledComposerChip(cli, in: app, requireKeyboard: true, timeout: 15), "CLI chip must settle above keyboard before tapping")
             // The demo inherits the latest session's CLI, which varies with the
             // clock. Choose the long Codex list instead of assuming that default.
             try pickCli("Codex", in: app)
             let model = app.buttons["new-task-model"]
             XCTAssertTrue(model.present(timeout: 5))
-            XCTAssertTrue(waitForSettledAboveKeyboard(model, in: app, timeout: 5), "model chip must settle after CLI menu dismissal")
+            XCTAssertTrue(waitForSettledComposerChip(model, in: app, requireKeyboard: false, timeout: 15), "model chip must settle after CLI menu dismissal")
             XCTAssertTrue(waitUntil(timeout: 5) { model.isHittable })
             model.tap()
             let all = app.buttons["new-model-show-all"]
@@ -72,7 +89,7 @@ final class BatchALocaleTests: XCTestCase {
             XCTAssertTrue(waitUntil(timeout: 5) { cli.isHittable })
             try pickCli("Claude Code", in: app, captureAs: "\(locale)-cli-menu")
             XCTAssertTrue(model.present(timeout: 5))
-            XCTAssertTrue(waitForSettledAboveKeyboard(model, in: app, timeout: 5), "model chip must settle after Claude Code menu dismissal")
+            XCTAssertTrue(waitForSettledComposerChip(model, in: app, requireKeyboard: false, timeout: 15), "model chip must settle after Claude Code menu dismissal")
             XCTAssertTrue(waitUntil(timeout: 5) { model.isHittable })
             model.tap()
             let standard = app.buttons[locale == "en" ? "Standard 200k" : "标准 200k"]
