@@ -108,4 +108,21 @@ public interface TerminalStreamEventOrBuilder extends
    * @return The unsentDrafts at the given index.
    */
   com.google.protobuf.ByteString getUnsentDrafts(int index);
+
+  /**
+   * <code>.remoteagent.core.v1.TerminalStateReason close_reason = 11 [json_name = "closeReason"];</code>
+   * @return The enum numeric value on the wire for closeReason.
+   */
+  int getCloseReasonValue();
+  /**
+   * <code>.remoteagent.core.v1.TerminalStateReason close_reason = 11 [json_name = "closeReason"];</code>
+   * @return The closeReason.
+   */
+  io.github.lewin671.remoteagent.core.proto.TerminalStateReason getCloseReason();
+
+  /**
+   * <code>bool frame_received = 12 [json_name = "frameReceived"];</code>
+   * @return The frameReceived.
+   */
+  boolean getFrameReceived();
 }

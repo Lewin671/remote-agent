@@ -424,6 +424,74 @@ public  final class TerminalStreamEvent extends
     unsentDrafts_ = emptyProtobufList();
   }
 
+  public static final int CLOSE_REASON_FIELD_NUMBER = 11;
+  private int closeReason_;
+  /**
+   * <code>.remoteagent.core.v1.TerminalStateReason close_reason = 11 [json_name = "closeReason"];</code>
+   * @return The enum numeric value on the wire for closeReason.
+   */
+  @java.lang.Override
+  public int getCloseReasonValue() {
+    return closeReason_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.TerminalStateReason close_reason = 11 [json_name = "closeReason"];</code>
+   * @return The closeReason.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.TerminalStateReason getCloseReason() {
+    io.github.lewin671.remoteagent.core.proto.TerminalStateReason result = io.github.lewin671.remoteagent.core.proto.TerminalStateReason.forNumber(closeReason_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.TerminalStateReason.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.core.v1.TerminalStateReason close_reason = 11 [json_name = "closeReason"];</code>
+   * @param value The enum numeric value on the wire for closeReason to set.
+   */
+  private void setCloseReasonValue(int value) {
+      closeReason_ = value;
+  }
+  /**
+   * <code>.remoteagent.core.v1.TerminalStateReason close_reason = 11 [json_name = "closeReason"];</code>
+   * @param value The closeReason to set.
+   */
+  private void setCloseReason(io.github.lewin671.remoteagent.core.proto.TerminalStateReason value) {
+    closeReason_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.core.v1.TerminalStateReason close_reason = 11 [json_name = "closeReason"];</code>
+   */
+  private void clearCloseReason() {
+
+    closeReason_ = 0;
+  }
+
+  public static final int FRAME_RECEIVED_FIELD_NUMBER = 12;
+  private boolean frameReceived_;
+  /**
+   * <code>bool frame_received = 12 [json_name = "frameReceived"];</code>
+   * @return The frameReceived.
+   */
+  @java.lang.Override
+  public boolean getFrameReceived() {
+    return frameReceived_;
+  }
+  /**
+   * <code>bool frame_received = 12 [json_name = "frameReceived"];</code>
+   * @param value The frameReceived to set.
+   */
+  private void setFrameReceived(boolean value) {
+    
+    frameReceived_ = value;
+  }
+  /**
+   * <code>bool frame_received = 12 [json_name = "frameReceived"];</code>
+   */
+  private void clearFrameReceived() {
+
+    frameReceived_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.TerminalStreamEvent parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -941,6 +1009,80 @@ public  final class TerminalStreamEvent extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.TerminalStateReason close_reason = 11 [json_name = "closeReason"];</code>
+     * @return The enum numeric value on the wire for closeReason.
+     */
+    @java.lang.Override
+    public int getCloseReasonValue() {
+      return instance.getCloseReasonValue();
+    }
+    /**
+     * <code>.remoteagent.core.v1.TerminalStateReason close_reason = 11 [json_name = "closeReason"];</code>
+     * @param value The closeReason to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCloseReasonValue(int value) {
+      copyOnWrite();
+      instance.setCloseReasonValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.TerminalStateReason close_reason = 11 [json_name = "closeReason"];</code>
+     * @return The closeReason.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.TerminalStateReason getCloseReason() {
+      return instance.getCloseReason();
+    }
+    /**
+     * <code>.remoteagent.core.v1.TerminalStateReason close_reason = 11 [json_name = "closeReason"];</code>
+     * @param value The enum numeric value on the wire for closeReason to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCloseReason(io.github.lewin671.remoteagent.core.proto.TerminalStateReason value) {
+      copyOnWrite();
+      instance.setCloseReason(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.TerminalStateReason close_reason = 11 [json_name = "closeReason"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCloseReason() {
+      copyOnWrite();
+      instance.clearCloseReason();
+      return this;
+    }
+
+    /**
+     * <code>bool frame_received = 12 [json_name = "frameReceived"];</code>
+     * @return The frameReceived.
+     */
+    @java.lang.Override
+    public boolean getFrameReceived() {
+      return instance.getFrameReceived();
+    }
+    /**
+     * <code>bool frame_received = 12 [json_name = "frameReceived"];</code>
+     * @param value The frameReceived to set.
+     * @return This builder for chaining.
+     */
+    public Builder setFrameReceived(boolean value) {
+      copyOnWrite();
+      instance.setFrameReceived(value);
+      return this;
+    }
+    /**
+     * <code>bool frame_received = 12 [json_name = "frameReceived"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearFrameReceived() {
+      copyOnWrite();
+      instance.clearFrameReceived();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.TerminalStreamEvent)
   }
   @java.lang.Override
@@ -967,10 +1109,13 @@ public  final class TerminalStreamEvent extends
             "cols_",
             "rows_",
             "unsentDrafts_",
+            "closeReason_",
+            "frameReceived_",
           };
           java.lang.String info =
-              "\u0000\n\u0000\u0000\u0001\n\n\u0000\u0001\u0000\u0001\u0208\u0002\f\u0003\u0007" +
-              "\u0004\f\u0005\u0208\u0006\u0208\u0007\u0007\b\u0004\t\u0004\n\u001c";
+              "\u0000\f\u0000\u0000\u0001\f\f\u0000\u0001\u0000\u0001\u0208\u0002\f\u0003\u0007" +
+              "\u0004\f\u0005\u0208\u0006\u0208\u0007\u0007\b\u0004\t\u0004\n\u001c\u000b\f\f\u0007" +
+              "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

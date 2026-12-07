@@ -370,6 +370,9 @@ public enum PBTerminalStateReason: SwiftProtobuf.Enum, Swift.CaseIterable {
   case rebuildConfirmed // = 17
   case recovering // = 18
   case reconciled // = 19
+  case protocolMismatch // = 20
+  case sessionExited // = 21
+  case terminalClosed // = 22
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -398,6 +401,9 @@ public enum PBTerminalStateReason: SwiftProtobuf.Enum, Swift.CaseIterable {
     case 17: self = .rebuildConfirmed
     case 18: self = .recovering
     case 19: self = .reconciled
+    case 20: self = .protocolMismatch
+    case 21: self = .sessionExited
+    case 22: self = .terminalClosed
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -424,6 +430,9 @@ public enum PBTerminalStateReason: SwiftProtobuf.Enum, Swift.CaseIterable {
     case .rebuildConfirmed: return 17
     case .recovering: return 18
     case .reconciled: return 19
+    case .protocolMismatch: return 20
+    case .sessionExited: return 21
+    case .terminalClosed: return 22
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -450,6 +459,9 @@ public enum PBTerminalStateReason: SwiftProtobuf.Enum, Swift.CaseIterable {
     .rebuildConfirmed,
     .recovering,
     .reconciled,
+    .protocolMismatch,
+    .sessionExited,
+    .terminalClosed,
   ]
 
 }
@@ -1145,7 +1157,7 @@ extension PBTerminalLifecycleState: SwiftProtobuf._ProtoNameProviding {
 }
 
 extension PBTerminalStateReason: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0TERMINAL_STATE_REASON_UNSPECIFIED\0\u{1}TERMINAL_STATE_REASON_CLOSED\0\u{1}TERMINAL_STATE_REASON_DROPPED\0\u{1}TERMINAL_STATE_REASON_SOCKET_ERROR\0\u{1}TERMINAL_STATE_REASON_TIMEOUT\0\u{1}TERMINAL_STATE_REASON_CANCELED\0\u{1}TERMINAL_STATE_REASON_NOT_FOUND\0\u{1}TERMINAL_STATE_REASON_UNAVAILABLE\0\u{1}TERMINAL_STATE_REASON_UNAUTHENTICATED\0\u{1}TERMINAL_STATE_REASON_LEASE_EXPIRED\0\u{1}TERMINAL_STATE_REASON_INVALID\0\u{1}TERMINAL_STATE_REASON_CONFLICT\0\u{1}TERMINAL_STATE_REASON_REPLAY_OVERFLOW\0\u{1}TERMINAL_STATE_REASON_OUTPUT_BACKLOG\0\u{1}TERMINAL_STATE_REASON_INPUT_BACKLOG\0\u{1}TERMINAL_STATE_REASON_INPUT_FAIL_STOP\0\u{1}TERMINAL_STATE_REASON_INSTANCE_CHANGED\0\u{1}TERMINAL_STATE_REASON_REBUILD_CONFIRMED\0\u{1}TERMINAL_STATE_REASON_RECOVERING\0\u{1}TERMINAL_STATE_REASON_RECONCILED\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0TERMINAL_STATE_REASON_UNSPECIFIED\0\u{1}TERMINAL_STATE_REASON_CLOSED\0\u{1}TERMINAL_STATE_REASON_DROPPED\0\u{1}TERMINAL_STATE_REASON_SOCKET_ERROR\0\u{1}TERMINAL_STATE_REASON_TIMEOUT\0\u{1}TERMINAL_STATE_REASON_CANCELED\0\u{1}TERMINAL_STATE_REASON_NOT_FOUND\0\u{1}TERMINAL_STATE_REASON_UNAVAILABLE\0\u{1}TERMINAL_STATE_REASON_UNAUTHENTICATED\0\u{1}TERMINAL_STATE_REASON_LEASE_EXPIRED\0\u{1}TERMINAL_STATE_REASON_INVALID\0\u{1}TERMINAL_STATE_REASON_CONFLICT\0\u{1}TERMINAL_STATE_REASON_REPLAY_OVERFLOW\0\u{1}TERMINAL_STATE_REASON_OUTPUT_BACKLOG\0\u{1}TERMINAL_STATE_REASON_INPUT_BACKLOG\0\u{1}TERMINAL_STATE_REASON_INPUT_FAIL_STOP\0\u{1}TERMINAL_STATE_REASON_INSTANCE_CHANGED\0\u{1}TERMINAL_STATE_REASON_REBUILD_CONFIRMED\0\u{1}TERMINAL_STATE_REASON_RECOVERING\0\u{1}TERMINAL_STATE_REASON_RECONCILED\0\u{1}TERMINAL_STATE_REASON_PROTOCOL_MISMATCH\0\u{1}TERMINAL_STATE_REASON_SESSION_EXITED\0\u{1}TERMINAL_STATE_REASON_TERMINAL_CLOSED\0")
 }
 
 extension PBRelayRpcEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {

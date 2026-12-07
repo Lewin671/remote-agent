@@ -1725,12 +1725,7 @@ public enum L10n {
     public static func startupThisPartCouldNotBeFetchedReloadToContinue(locale: String = MessageLocale.current) -> String { f("startup_this_part_could_not_be_fetched_reload_to_continue", locale) }
     public static func terminalAndroidClosed(locale: String = MessageLocale.current) -> String { f("terminal_android_closed", locale) }
     public static func terminalAndroidHideDetails(locale: String = MessageLocale.current) -> String { f("terminal_android_hide_details", locale) }
-    public static func terminalAndroidPaused(locale: String = MessageLocale.current) -> String { f("terminal_android_paused", locale) }
-    public static func terminalAndroidReconnectNote(locale: String = MessageLocale.current) -> String { f("terminal_android_reconnect_note", locale) }
     public static func terminalAndroidSizeChanged(cols: Int, rows: Int, locale: String = MessageLocale.current) -> String { f("terminal_android_size_changed", locale, [Int64(cols), Int64(rows)]) }
-    public static func terminalClosed(locale: String = MessageLocale.current) -> String { f("terminal_closed", locale) }
-    public static func terminalClosedEndedNote(locale: String = MessageLocale.current) -> String { f("terminal_closed_ended_note", locale) }
-    public static func terminalClosedRunningNote(locale: String = MessageLocale.current) -> String { f("terminal_closed_running_note", locale) }
     public static func terminalComputerDimensions(cols: Int, rows: Int, locale: String = MessageLocale.current) -> String { f("terminal_computer_dimensions", locale, [Int64(cols), Int64(rows)]) }
     public static func terminalConfirmCloseAction(locale: String = MessageLocale.current) -> String { f("terminal_confirm_close_action", locale) }
     public static func terminalConfirmRebuildAction(locale: String = MessageLocale.current) -> String { f("terminal_confirm_rebuild_action", locale) }
@@ -1738,10 +1733,12 @@ public enum L10n {
     public static func terminalConfirmRebuildRestartBody(locale: String = MessageLocale.current) -> String { f("terminal_confirm_rebuild_restart_body", locale) }
     public static func terminalConfirmRebuildTitle(locale: String = MessageLocale.current) -> String { f("terminal_confirm_rebuild_title", locale) }
     public static func terminalConnecting(locale: String = MessageLocale.current) -> String { f("terminal_connecting", locale) }
-    public static func terminalDisconnected(locale: String = MessageLocale.current) -> String { f("terminal_disconnected", locale) }
+    public static func terminalDetails(locale: String = MessageLocale.current) -> String { f("terminal_details", locale) }
     public static func terminalDown(locale: String = MessageLocale.current) -> String { f("terminal_down", locale) }
     public static func terminalEarlier(locale: String = MessageLocale.current) -> String { f("terminal_earlier", locale) }
     public static func terminalEnter(locale: String = MessageLocale.current) -> String { f("terminal_enter", locale) }
+    public static func terminalFailedRetriesExhausted(locale: String = MessageLocale.current) -> String { f("terminal_failed_retries_exhausted", locale) }
+    public static func terminalFailedTitle(locale: String = MessageLocale.current) -> String { f("terminal_failed_title", locale) }
     public static func terminalFit(locale: String = MessageLocale.current) -> String { f("terminal_fit", locale) }
     public static func terminalFitShort(locale: String = MessageLocale.current) -> String { f("terminal_fit_short", locale) }
     public static func terminalFittedSize(cols: Int, rows: Int, locale: String = MessageLocale.current) -> String { f("terminal_fitted_size", locale, [Int64(cols), Int64(rows)]) }
@@ -1766,16 +1763,18 @@ public enum L10n {
     public static func terminalKeyboard(locale: String = MessageLocale.current) -> String { f("terminal_keyboard", locale) }
     public static func terminalLeft(locale: String = MessageLocale.current) -> String { f("terminal_left", locale) }
     public static func terminalLive(locale: String = MessageLocale.current) -> String { f("terminal_live", locale) }
+    public static func terminalProtocolMismatch(locale: String = MessageLocale.current) -> String { f("terminal_protocol_mismatch", locale) }
     public static func terminalReadFailed(locale: String = MessageLocale.current) -> String { f("terminal_read_failed", locale) }
     public static func terminalReading(locale: String = MessageLocale.current) -> String { f("terminal_reading", locale) }
     public static func terminalReadonly(locale: String = MessageLocale.current) -> String { f("terminal_readonly", locale) }
-    public static func terminalReconnect(locale: String = MessageLocale.current) -> String { f("terminal_reconnect", locale) }
+    public static func terminalReconnecting(locale: String = MessageLocale.current) -> String { f("terminal_reconnecting", locale) }
     public static func terminalReplayOverflow(locale: String = MessageLocale.current) -> String { f("terminal_replay_overflow", locale) }
     public static func terminalRestore(locale: String = MessageLocale.current) -> String { f("terminal_restore", locale) }
     public static func terminalRight(locale: String = MessageLocale.current) -> String { f("terminal_right", locale) }
+    public static func terminalSessionEnded(locale: String = MessageLocale.current) -> String { f("terminal_session_ended", locale) }
     public static func terminalUnsentInputNotice(count: Int, locale: String = MessageLocale.current) -> String { f("terminal_unsent_input_notice", locale, [Int64(count)]) }
     public static func terminalUp(locale: String = MessageLocale.current) -> String { f("terminal_up", locale) }
-    public static func terminalViewDetails(locale: String = MessageLocale.current) -> String { f("terminal_view_details", locale) }
+    public static func terminalWaitingMachine(locale: String = MessageLocale.current) -> String { f("terminal_waiting_machine", locale) }
     public static func timeCalendarDateYear(day: Int, month: Int, year: Int, locale: String = MessageLocale.current) -> String { f("time_calendar_date_year", locale, [Int64(day), Int64(month), Int64(year)]) }
     public static func timeDayClock(clock: String, day: String, locale: String = MessageLocale.current) -> String { f("time_day_clock", locale, [clock, day]) }
     public static func timeDurationHoursMinutes(hours: Int, minutes: Int, locale: String = MessageLocale.current) -> String { f("time_duration_hours_minutes", locale, [Int64(hours), Int64(minutes)]) }
@@ -3775,12 +3774,7 @@ public enum L10nMessage {
     public static func startupThisPartCouldNotBeFetchedReloadToContinue() -> LocalizedMessage { .init(key: "startup_this_part_could_not_be_fetched_reload_to_continue") }
     public static func terminalAndroidClosed() -> LocalizedMessage { .init(key: "terminal_android_closed") }
     public static func terminalAndroidHideDetails() -> LocalizedMessage { .init(key: "terminal_android_hide_details") }
-    public static func terminalAndroidPaused() -> LocalizedMessage { .init(key: "terminal_android_paused") }
-    public static func terminalAndroidReconnectNote() -> LocalizedMessage { .init(key: "terminal_android_reconnect_note") }
     public static func terminalAndroidSizeChanged(cols: Int, rows: Int) -> LocalizedMessage { .init(key: "terminal_android_size_changed", arguments: [.integer(Int64(cols)), .integer(Int64(rows))]) }
-    public static func terminalClosed() -> LocalizedMessage { .init(key: "terminal_closed") }
-    public static func terminalClosedEndedNote() -> LocalizedMessage { .init(key: "terminal_closed_ended_note") }
-    public static func terminalClosedRunningNote() -> LocalizedMessage { .init(key: "terminal_closed_running_note") }
     public static func terminalComputerDimensions(cols: Int, rows: Int) -> LocalizedMessage { .init(key: "terminal_computer_dimensions", arguments: [.integer(Int64(cols)), .integer(Int64(rows))]) }
     public static func terminalConfirmCloseAction() -> LocalizedMessage { .init(key: "terminal_confirm_close_action") }
     public static func terminalConfirmRebuildAction() -> LocalizedMessage { .init(key: "terminal_confirm_rebuild_action") }
@@ -3788,10 +3782,12 @@ public enum L10nMessage {
     public static func terminalConfirmRebuildRestartBody() -> LocalizedMessage { .init(key: "terminal_confirm_rebuild_restart_body") }
     public static func terminalConfirmRebuildTitle() -> LocalizedMessage { .init(key: "terminal_confirm_rebuild_title") }
     public static func terminalConnecting() -> LocalizedMessage { .init(key: "terminal_connecting") }
-    public static func terminalDisconnected() -> LocalizedMessage { .init(key: "terminal_disconnected") }
+    public static func terminalDetails() -> LocalizedMessage { .init(key: "terminal_details") }
     public static func terminalDown() -> LocalizedMessage { .init(key: "terminal_down") }
     public static func terminalEarlier() -> LocalizedMessage { .init(key: "terminal_earlier") }
     public static func terminalEnter() -> LocalizedMessage { .init(key: "terminal_enter") }
+    public static func terminalFailedRetriesExhausted() -> LocalizedMessage { .init(key: "terminal_failed_retries_exhausted") }
+    public static func terminalFailedTitle() -> LocalizedMessage { .init(key: "terminal_failed_title") }
     public static func terminalFit() -> LocalizedMessage { .init(key: "terminal_fit") }
     public static func terminalFitShort() -> LocalizedMessage { .init(key: "terminal_fit_short") }
     public static func terminalFittedSize(cols: Int, rows: Int) -> LocalizedMessage { .init(key: "terminal_fitted_size", arguments: [.integer(Int64(cols)), .integer(Int64(rows))]) }
@@ -3816,16 +3812,18 @@ public enum L10nMessage {
     public static func terminalKeyboard() -> LocalizedMessage { .init(key: "terminal_keyboard") }
     public static func terminalLeft() -> LocalizedMessage { .init(key: "terminal_left") }
     public static func terminalLive() -> LocalizedMessage { .init(key: "terminal_live") }
+    public static func terminalProtocolMismatch() -> LocalizedMessage { .init(key: "terminal_protocol_mismatch") }
     public static func terminalReadFailed() -> LocalizedMessage { .init(key: "terminal_read_failed") }
     public static func terminalReading() -> LocalizedMessage { .init(key: "terminal_reading") }
     public static func terminalReadonly() -> LocalizedMessage { .init(key: "terminal_readonly") }
-    public static func terminalReconnect() -> LocalizedMessage { .init(key: "terminal_reconnect") }
+    public static func terminalReconnecting() -> LocalizedMessage { .init(key: "terminal_reconnecting") }
     public static func terminalReplayOverflow() -> LocalizedMessage { .init(key: "terminal_replay_overflow") }
     public static func terminalRestore() -> LocalizedMessage { .init(key: "terminal_restore") }
     public static func terminalRight() -> LocalizedMessage { .init(key: "terminal_right") }
+    public static func terminalSessionEnded() -> LocalizedMessage { .init(key: "terminal_session_ended") }
     public static func terminalUnsentInputNotice(count: Int) -> LocalizedMessage { .init(key: "terminal_unsent_input_notice", arguments: [.integer(Int64(count))]) }
     public static func terminalUp() -> LocalizedMessage { .init(key: "terminal_up") }
-    public static func terminalViewDetails() -> LocalizedMessage { .init(key: "terminal_view_details") }
+    public static func terminalWaitingMachine() -> LocalizedMessage { .init(key: "terminal_waiting_machine") }
     public static func timeCalendarDateYear(day: Int, month: Int, year: Int) -> LocalizedMessage { .init(key: "time_calendar_date_year", arguments: [.integer(Int64(day)), .integer(Int64(month)), .integer(Int64(year))]) }
     public static func timeDayClock(clock: String, day: String) -> LocalizedMessage { .init(key: "time_day_clock", arguments: [.string(clock), .string(day)]) }
     public static func timeDurationHoursMinutes(hours: Int, minutes: Int) -> LocalizedMessage { .init(key: "time_duration_hours_minutes", arguments: [.integer(Int64(hours)), .integer(Int64(minutes))]) }
@@ -4684,43 +4682,43 @@ shared_file.type_other,shared_file.type_pdf,shared_file.type_video,startup.insta
 startup.ios_photo_library_add_usage,startup.javascript_required,startup.opening,startup.opening_remote_agent
 startup.page_updated,startup.the_page_could_not_load_check_your_connection_and
 startup.this_part_could_not_be_fetched_reload_to_continue,terminal.android_closed,terminal.android_hide_details
-terminal.android_paused,terminal.android_reconnect_note,terminal.closed,terminal.closed_ended_note
-terminal.closed_running_note,terminal.confirm_close_action,terminal.confirm_rebuild_action
-terminal.confirm_rebuild_input_body,terminal.confirm_rebuild_restart_body,terminal.confirm_rebuild_title
-terminal.connecting,terminal.disconnected,terminal.down,terminal.earlier,terminal.enter,terminal.fit,terminal.fit_short
+terminal.confirm_close_action,terminal.confirm_rebuild_action,terminal.confirm_rebuild_input_body
+terminal.confirm_rebuild_restart_body,terminal.confirm_rebuild_title,terminal.connecting,terminal.details,terminal.down
+terminal.earlier,terminal.enter,terminal.failed_retries_exhausted,terminal.failed_title,terminal.fit,terminal.fit_short
 terminal.fresh,terminal.fresh_live,terminal.history,terminal.history_closed,terminal.history_expired
 terminal.history_start,terminal.ios_fit_hint,terminal.ios_font,terminal.ios_font_larger,terminal.ios_font_smaller
 terminal.ios_keyboard_hint,terminal.ios_keys,terminal.ios_leave_history,terminal.ios_restore_hint
 terminal.ios_retry_history,terminal.ios_screen,terminal.ios_screen_hint,terminal.keyboard,terminal.left,terminal.live
-terminal.read_failed,terminal.reading,terminal.readonly,terminal.reconnect,terminal.replay_overflow,terminal.restore
-terminal.right,terminal.up,terminal.view_details,time.just_now,time.today,time.tomorrow,time.yesterday,tools.background
-tools.background_agent,tools.background_returned,tools.background_terminal,tools.background_timeout
-tools.background_turn,tools.command,tools.ios_edit,tools.status_unknown,tools.tool,tools.waiting_sync
-transport.card_relay,transport.conn_footer_unsupported_app,transport.conn_footer_unsupported_browser
-transport.detail_daemon_disabled,transport.detail_relay_only,transport.diag_active_path,transport.diag_channel
-transport.diag_check_path,transport.diag_check_peer,transport.diag_check_retry,transport.diag_close_background
-transport.diag_close_dc_closed,transport.diag_close_disabled,transport.diag_close_engine
-transport.diag_close_network_changed,transport.diag_close_pc_disconnected,transport.diag_close_pc_failed
-transport.diag_close_peer_closed,transport.diag_close_timeout,transport.diag_connected_body
-transport.diag_connected_title,transport.diag_copy_permission,transport.diag_dtls,transport.diag_explain_generic
-transport.diag_explain_lost,transport.diag_explain_nat,transport.diag_explain_no_reply,transport.diag_explain_peer_old
-transport.diag_explain_probe_blocked,transport.diag_family_unknown,transport.diag_g_checks,transport.diag_g_local
-transport.diag_g_peer,transport.diag_g_result,transport.diag_gather,transport.diag_hidden,transport.diag_ice
-transport.diag_ipv4,transport.diag_ipv6,transport.diag_no_attempt,transport.diag_none,transport.diag_not_sampled
-transport.diag_outcome,transport.diag_path_failed,transport.diag_path_nat,transport.diag_path_udp_blocked
-transport.diag_peer_no_reply_desc,transport.diag_peer_old_desc,transport.diag_privacy_footer,transport.diag_probes
-transport.diag_range_cgnat,transport.diag_range_global,transport.diag_range_link_local,transport.diag_range_loopback
-transport.diag_range_other,transport.diag_range_private,transport.diag_range_public,transport.diag_range_ula
-transport.diag_rej_browser,transport.diag_rej_candidates,transport.diag_rej_confirm,transport.diag_rej_end
-transport.diag_rej_sdp,transport.diag_rej_signal,transport.diag_rejected,transport.diag_report_title
-transport.diag_result_cancelled,transport.diag_result_lost,transport.diag_result_no_response,transport.diag_result_ok
-transport.diag_result_refused,transport.diag_result_retired,transport.diag_result_timeout,transport.diag_result_trying
-transport.diag_retry_auto_desc,transport.diag_retry_cooldown,transport.diag_retry_wait_desc,transport.diag_retrying
-transport.diag_rx,transport.diag_section_auto,transport.diag_sig_refused,transport.diag_signal,transport.diag_stage
-transport.diag_stage_channel,transport.diag_stage_confirm,transport.diag_stage_dtls,transport.diag_stage_handshake
-transport.diag_stage_ice,transport.diag_stage_ready,transport.diag_stage_sdp,transport.diag_state_closed
-transport.diag_state_doing,transport.diag_state_dropped,transport.diag_state_failed,transport.diag_state_none
-transport.diag_state_ok,transport.diag_status_blocked,transport.diag_status_checking,transport.diag_status_connected
+terminal.protocol_mismatch,terminal.read_failed,terminal.reading,terminal.readonly,terminal.reconnecting
+terminal.replay_overflow,terminal.restore,terminal.right,terminal.session_ended,terminal.up,terminal.waiting_machine
+time.just_now,time.today,time.tomorrow,time.yesterday,tools.background,tools.background_agent,tools.background_returned
+tools.background_terminal,tools.background_timeout,tools.background_turn,tools.command,tools.ios_edit
+tools.status_unknown,tools.tool,tools.waiting_sync,transport.card_relay,transport.conn_footer_unsupported_app
+transport.conn_footer_unsupported_browser,transport.detail_daemon_disabled,transport.detail_relay_only
+transport.diag_active_path,transport.diag_channel,transport.diag_check_path,transport.diag_check_peer
+transport.diag_check_retry,transport.diag_close_background,transport.diag_close_dc_closed,transport.diag_close_disabled
+transport.diag_close_engine,transport.diag_close_network_changed,transport.diag_close_pc_disconnected
+transport.diag_close_pc_failed,transport.diag_close_peer_closed,transport.diag_close_timeout
+transport.diag_connected_body,transport.diag_connected_title,transport.diag_copy_permission,transport.diag_dtls
+transport.diag_explain_generic,transport.diag_explain_lost,transport.diag_explain_nat,transport.diag_explain_no_reply
+transport.diag_explain_peer_old,transport.diag_explain_probe_blocked,transport.diag_family_unknown
+transport.diag_g_checks,transport.diag_g_local,transport.diag_g_peer,transport.diag_g_result,transport.diag_gather
+transport.diag_hidden,transport.diag_ice,transport.diag_ipv4,transport.diag_ipv6,transport.diag_no_attempt
+transport.diag_none,transport.diag_not_sampled,transport.diag_outcome,transport.diag_path_failed,transport.diag_path_nat
+transport.diag_path_udp_blocked,transport.diag_peer_no_reply_desc,transport.diag_peer_old_desc
+transport.diag_privacy_footer,transport.diag_probes,transport.diag_range_cgnat,transport.diag_range_global
+transport.diag_range_link_local,transport.diag_range_loopback,transport.diag_range_other,transport.diag_range_private
+transport.diag_range_public,transport.diag_range_ula,transport.diag_rej_browser,transport.diag_rej_candidates
+transport.diag_rej_confirm,transport.diag_rej_end,transport.diag_rej_sdp,transport.diag_rej_signal
+transport.diag_rejected,transport.diag_report_title,transport.diag_result_cancelled,transport.diag_result_lost
+transport.diag_result_no_response,transport.diag_result_ok,transport.diag_result_refused,transport.diag_result_retired
+transport.diag_result_timeout,transport.diag_result_trying,transport.diag_retry_auto_desc,transport.diag_retry_cooldown
+transport.diag_retry_wait_desc,transport.diag_retrying,transport.diag_rx,transport.diag_section_auto
+transport.diag_sig_refused,transport.diag_signal,transport.diag_stage,transport.diag_stage_channel
+transport.diag_stage_confirm,transport.diag_stage_dtls,transport.diag_stage_handshake,transport.diag_stage_ice
+transport.diag_stage_ready,transport.diag_stage_sdp,transport.diag_state_closed,transport.diag_state_doing
+transport.diag_state_dropped,transport.diag_state_failed,transport.diag_state_none,transport.diag_state_ok
+transport.diag_status_blocked,transport.diag_status_checking,transport.diag_status_connected
 transport.diag_status_dropped,transport.diag_status_enabled,transport.diag_status_no_reply
 transport.diag_status_not_started,transport.diag_status_ok,transport.diag_status_peer_old
 transport.diag_status_wait_update,transport.diag_stun_errors,transport.diag_title_generic,transport.diag_title_lost

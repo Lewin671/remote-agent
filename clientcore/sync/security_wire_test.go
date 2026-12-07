@@ -956,7 +956,7 @@ func TestSyncWireDirectEventsSenderVerification(t *testing.T) {
 			}
 		}
 		h.now += 25
-		engAt, engOK, sessAt, sessOK, _, _ := h.eng.ensureTransportCoord().NextTimers(h.now)
+		engAt, engOK, sessAt, sessOK := h.eng.ensureTransportCoord().NextTimers(h.now)
 		if engOK && h.now >= engAt {
 			drainEffects(h.step(&corev1.Event{
 				Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{TimerFired: &corev1.TimerFiredEvent{

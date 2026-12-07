@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package remoteagent.core.v1;
 
+import "remoteagent/core/v1/relay_pipe.proto";
+
 enum DirectStateKind {
   DIRECT_STATE_KIND_UNSPECIFIED = 0;
   DIRECT_STATE_KIND_GATHER = 1;
@@ -180,6 +182,8 @@ message TerminalStreamEvent {
   int32 cols = 8;
   int32 rows = 9;
   repeated bytes unsent_drafts = 10;
+  TerminalStateReason close_reason = 11;
+  bool frame_received = 12;
 }
 
 message DirectPreferencesLoadedEvent {

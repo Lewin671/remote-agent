@@ -5,7 +5,6 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/transport"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
@@ -326,30 +325,6 @@ func (e *Engine) handleDirectRetryNow(ctx *StepContext, act *corev1.DirectRetryN
 	e.emitCoordEffects(ctx, e.ensureTransportCoord().RetryNow(e.nowMs, act.MachineId))
 }
 
-func (e *Engine) handleTerminalStream(ctx *StepContext, ev *corev1.TerminalStreamEvent) {
-	if ev == nil || ev.TerminalId == "" {
-		return
-	}
-	c := e.ensureTransportCoord()
-	switch ev.Kind {
-	case corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_LIVE:
-		e.emitCoordEffects(ctx, c.TerminalLive(e.nowMs, ev.TerminalId))
-	case corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_CLOSED:
-		online := e.w.World.Connection == lists.ConnConnected
-		e.emitCoordEffects(ctx, c.TerminalClosed(e.nowMs, ev.TerminalId, ev.Opened, online))
-	case corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_MANUAL_RECONNECT:
-		e.emitCoordEffects(ctx, c.TerminalManual(ev.TerminalId))
-	case corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_DISPOSED:
-		c.ClearTerminal(ev.TerminalId)
-		e.syncDirectTimers(ctx)
-	default:
-		if ev.UiOp == corev1.TerminalUiOp_TERMINAL_UI_OP_PAUSED {
-			c.ClearTerminal(ev.TerminalId)
-			e.syncDirectTimers(ctx)
-		}
-	}
-}
-
 func (e *Engine) syncDirectWatched(ctx *StepContext) {
 	if e.transportCoord == nil {
 		return
@@ -536,14 +511,6 @@ func (e *Engine) emitCoordEffects(ctx *StepContext, effs []transport.CoordEffect
 			}}),
 			)
 
-		case transport.CoordTerminalOpen:
-			ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_TerminalReopen{
-				TerminalReopen: &corev1.TerminalReopenEffect{
-					TerminalId: eff.TerminalID,
-				},
-			}}),
-			)
-
 		case transport.CoordTerminalSend:
 			if eff.SendRelay && len(eff.RelayLegID) > 0 {
 				ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_TerminalRelaySend{
@@ -655,10 +622,9 @@ func (e *Engine) syncDirectTimers(ctx *StepContext) {
 	if e.transportCoord == nil {
 		return
 	}
-	engAt, engOK, sessAt, sessOK, termAt, termOK := e.transportCoord.NextTimers(e.nowMs)
+	engAt, engOK, sessAt, sessOK := e.transportCoord.NextTimers(e.nowMs)
 	e.syncOneDirectTimer(ctx, corev1.TimerKind_TIMER_KIND_DIRECT_ENGINE, engOK, engAt, &e.directEngineScheduled, &e.directEngineAt)
 	e.syncOneDirectTimer(ctx, corev1.TimerKind_TIMER_KIND_DIRECT_SESSION, sessOK, sessAt, &e.directSessionScheduled, &e.directSessionAt)
-	e.syncOneDirectTimer(ctx, corev1.TimerKind_TIMER_KIND_TERMINAL_REOPEN, termOK, termAt, &e.directTermScheduled, &e.directTermAt)
 }
 
 func (e *Engine) clearDirectTimerTracking() {
@@ -666,8 +632,6 @@ func (e *Engine) clearDirectTimerTracking() {
 	e.directEngineAt = 0
 	e.directSessionScheduled = false
 	e.directSessionAt = 0
-	e.directTermScheduled = false
-	e.directTermAt = 0
 }
 
 // isLegacyInteractiveCommand matches the 7 interactive commands accepted on

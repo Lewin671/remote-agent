@@ -1673,6 +1673,9 @@ func (c *Core) handleUITransientTimer(ctx *sync.StepContext, store *sessionStore
 		}
 		return nil
 	}
+	if tid, ok := strings.CutPrefix(key, termUIReopenPrefix); ok {
+		return c.handleTermUIReopenTimer(ctx, tid)
+	}
 	if strings.HasPrefix(key, "direct:") {
 		if c.m.settings != nil {
 			var id string

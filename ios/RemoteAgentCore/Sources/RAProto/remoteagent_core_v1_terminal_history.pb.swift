@@ -292,7 +292,11 @@ public enum PBCoreTerminalUiPhase: SwiftProtobuf.Enum, Swift.CaseIterable {
   case connecting // = 0
   case live // = 1
   case confirmRebuild // = 2
-  case closed // = 3
+  case waitingMachine // = 3
+  case reconnecting // = 4
+  case failed // = 5
+  case ended // = 6
+  case paused // = 7
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -304,7 +308,11 @@ public enum PBCoreTerminalUiPhase: SwiftProtobuf.Enum, Swift.CaseIterable {
     case 0: self = .connecting
     case 1: self = .live
     case 2: self = .confirmRebuild
-    case 3: self = .closed
+    case 3: self = .waitingMachine
+    case 4: self = .reconnecting
+    case 5: self = .failed
+    case 6: self = .ended
+    case 7: self = .paused
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -314,7 +322,11 @@ public enum PBCoreTerminalUiPhase: SwiftProtobuf.Enum, Swift.CaseIterable {
     case .connecting: return 0
     case .live: return 1
     case .confirmRebuild: return 2
-    case .closed: return 3
+    case .waitingMachine: return 3
+    case .reconnecting: return 4
+    case .failed: return 5
+    case .ended: return 6
+    case .paused: return 7
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -324,7 +336,11 @@ public enum PBCoreTerminalUiPhase: SwiftProtobuf.Enum, Swift.CaseIterable {
     .connecting,
     .live,
     .confirmRebuild,
-    .closed,
+    .waitingMachine,
+    .reconnecting,
+    .failed,
+    .ended,
+    .paused,
   ]
 
 }
@@ -425,8 +441,8 @@ public struct PBCoreTerminalHistorySendRequestEffect: Sendable {
   public init() {}
 }
 
-/// Non-hot-path terminal UI state projected by Core (cards, toolbar, fit tracking,
-/// reachability, close details, and unsent input draft banner).
+/// Non-hot-path terminal UI state projected by Core (panel status, toolbar,
+/// fit tracking, reachability, close details, and unsent input draft banner).
 public struct PBCoreTerminalUiState: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -447,6 +463,11 @@ public struct PBCoreTerminalUiState: @unchecked Sendable {
     set {_uniqueStorage()._waiting = newValue}
   }
 
+  public var frameReceived: Bool {
+    get {return _storage._frameReceived}
+    set {_uniqueStorage()._frameReceived = newValue}
+  }
+
   public var fitted: Bool {
     get {return _storage._fitted}
     set {_uniqueStorage()._fitted = newValue}
@@ -462,9 +483,9 @@ public struct PBCoreTerminalUiState: @unchecked Sendable {
     set {_uniqueStorage()._resizedElsewhere = newValue}
   }
 
-  public var cardActionEnabled: Bool {
-    get {return _storage._cardActionEnabled}
-    set {_uniqueStorage()._cardActionEnabled = newValue}
+  public var actionEnabled: Bool {
+    get {return _storage._actionEnabled}
+    set {_uniqueStorage()._actionEnabled = newValue}
   }
 
   public var detailsOpen: Bool {
@@ -490,23 +511,23 @@ public struct PBCoreTerminalUiState: @unchecked Sendable {
   /// Clears the value of `fitButtonLabel`. Subsequent reads from it will return its default value.
   public mutating func clearFitButtonLabel() {_uniqueStorage()._fitButtonLabel = nil}
 
-  public var cardTitle: PBCoreText {
-    get {return _storage._cardTitle ?? PBCoreText()}
-    set {_uniqueStorage()._cardTitle = newValue}
+  public var statusTitle: PBCoreText {
+    get {return _storage._statusTitle ?? PBCoreText()}
+    set {_uniqueStorage()._statusTitle = newValue}
   }
-  /// Returns true if `cardTitle` has been explicitly set.
-  public var hasCardTitle: Bool {return _storage._cardTitle != nil}
-  /// Clears the value of `cardTitle`. Subsequent reads from it will return its default value.
-  public mutating func clearCardTitle() {_uniqueStorage()._cardTitle = nil}
+  /// Returns true if `statusTitle` has been explicitly set.
+  public var hasStatusTitle: Bool {return _storage._statusTitle != nil}
+  /// Clears the value of `statusTitle`. Subsequent reads from it will return its default value.
+  public mutating func clearStatusTitle() {_uniqueStorage()._statusTitle = nil}
 
-  public var cardBody: PBCoreText {
-    get {return _storage._cardBody ?? PBCoreText()}
-    set {_uniqueStorage()._cardBody = newValue}
+  public var statusMessage: PBCoreText {
+    get {return _storage._statusMessage ?? PBCoreText()}
+    set {_uniqueStorage()._statusMessage = newValue}
   }
-  /// Returns true if `cardBody` has been explicitly set.
-  public var hasCardBody: Bool {return _storage._cardBody != nil}
-  /// Clears the value of `cardBody`. Subsequent reads from it will return its default value.
-  public mutating func clearCardBody() {_uniqueStorage()._cardBody = nil}
+  /// Returns true if `statusMessage` has been explicitly set.
+  public var hasStatusMessage: Bool {return _storage._statusMessage != nil}
+  /// Clears the value of `statusMessage`. Subsequent reads from it will return its default value.
+  public mutating func clearStatusMessage() {_uniqueStorage()._statusMessage = nil}
 
   public var detailsText: PBCoreText {
     get {return _storage._detailsText ?? PBCoreText()}
@@ -660,7 +681,7 @@ extension PBCoreTerminalRunWidth: SwiftProtobuf._ProtoNameProviding {
 }
 
 extension PBCoreTerminalUiPhase: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0TERMINAL_UI_PHASE_CONNECTING\0\u{1}TERMINAL_UI_PHASE_LIVE\0\u{1}TERMINAL_UI_PHASE_CONFIRM_REBUILD\0\u{1}TERMINAL_UI_PHASE_CLOSED\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0TERMINAL_UI_PHASE_CONNECTING\0\u{1}TERMINAL_UI_PHASE_LIVE\0\u{1}TERMINAL_UI_PHASE_CONFIRM_REBUILD\0\u{1}TERMINAL_UI_PHASE_WAITING_MACHINE\0\u{1}TERMINAL_UI_PHASE_RECONNECTING\0\u{1}TERMINAL_UI_PHASE_FAILED\0\u{1}TERMINAL_UI_PHASE_ENDED\0\u{1}TERMINAL_UI_PHASE_PAUSED\0")
 }
 
 extension PBCoreTerminalHistoryEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
@@ -895,21 +916,22 @@ extension PBCoreTerminalHistorySendRequestEffect: SwiftProtobuf.Message, SwiftPr
 
 extension PBCoreTerminalUiState: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".TerminalUiState"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}phase\0\u{1}online\0\u{1}waiting\0\u{1}fitted\0\u{3}fit_confirmed\0\u{3}resized_elsewhere\0\u{3}card_action_enabled\0\u{3}details_open\0\u{3}toolbar_text\0\u{3}fit_button_label\0\u{3}card_title\0\u{3}card_body\0\u{3}details_text\0\u{3}details_toggle_label\0\u{3}unsent_draft_notice\0\u{3}unsent_draft_text\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}phase\0\u{1}online\0\u{1}waiting\0\u{3}frame_received\0\u{1}fitted\0\u{3}fit_confirmed\0\u{3}resized_elsewhere\0\u{3}action_enabled\0\u{3}details_open\0\u{3}toolbar_text\0\u{3}fit_button_label\0\u{3}status_title\0\u{3}status_message\0\u{3}details_text\0\u{3}details_toggle_label\0\u{3}unsent_draft_notice\0\u{3}unsent_draft_text\0")
 
   fileprivate class _StorageClass {
     var _phase: PBCoreTerminalUiPhase = .connecting
     var _online: Bool = false
     var _waiting: Bool = false
+    var _frameReceived: Bool = false
     var _fitted: Bool = false
     var _fitConfirmed: Bool = false
     var _resizedElsewhere: Bool = false
-    var _cardActionEnabled: Bool = false
+    var _actionEnabled: Bool = false
     var _detailsOpen: Bool = false
     var _toolbarText: PBCoreText? = nil
     var _fitButtonLabel: PBCoreText? = nil
-    var _cardTitle: PBCoreText? = nil
-    var _cardBody: PBCoreText? = nil
+    var _statusTitle: PBCoreText? = nil
+    var _statusMessage: PBCoreText? = nil
     var _detailsText: PBCoreText? = nil
     var _detailsToggleLabel: PBCoreText? = nil
     var _unsentDraftNotice: PBCoreText? = nil
@@ -927,15 +949,16 @@ extension PBCoreTerminalUiState: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       _phase = source._phase
       _online = source._online
       _waiting = source._waiting
+      _frameReceived = source._frameReceived
       _fitted = source._fitted
       _fitConfirmed = source._fitConfirmed
       _resizedElsewhere = source._resizedElsewhere
-      _cardActionEnabled = source._cardActionEnabled
+      _actionEnabled = source._actionEnabled
       _detailsOpen = source._detailsOpen
       _toolbarText = source._toolbarText
       _fitButtonLabel = source._fitButtonLabel
-      _cardTitle = source._cardTitle
-      _cardBody = source._cardBody
+      _statusTitle = source._statusTitle
+      _statusMessage = source._statusMessage
       _detailsText = source._detailsText
       _detailsToggleLabel = source._detailsToggleLabel
       _unsentDraftNotice = source._unsentDraftNotice
@@ -961,19 +984,20 @@ extension PBCoreTerminalUiState: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         case 1: try { try decoder.decodeSingularEnumField(value: &_storage._phase) }()
         case 2: try { try decoder.decodeSingularBoolField(value: &_storage._online) }()
         case 3: try { try decoder.decodeSingularBoolField(value: &_storage._waiting) }()
-        case 4: try { try decoder.decodeSingularBoolField(value: &_storage._fitted) }()
-        case 5: try { try decoder.decodeSingularBoolField(value: &_storage._fitConfirmed) }()
-        case 6: try { try decoder.decodeSingularBoolField(value: &_storage._resizedElsewhere) }()
-        case 7: try { try decoder.decodeSingularBoolField(value: &_storage._cardActionEnabled) }()
-        case 8: try { try decoder.decodeSingularBoolField(value: &_storage._detailsOpen) }()
-        case 9: try { try decoder.decodeSingularMessageField(value: &_storage._toolbarText) }()
-        case 10: try { try decoder.decodeSingularMessageField(value: &_storage._fitButtonLabel) }()
-        case 11: try { try decoder.decodeSingularMessageField(value: &_storage._cardTitle) }()
-        case 12: try { try decoder.decodeSingularMessageField(value: &_storage._cardBody) }()
-        case 13: try { try decoder.decodeSingularMessageField(value: &_storage._detailsText) }()
-        case 14: try { try decoder.decodeSingularMessageField(value: &_storage._detailsToggleLabel) }()
-        case 15: try { try decoder.decodeSingularMessageField(value: &_storage._unsentDraftNotice) }()
-        case 16: try { try decoder.decodeSingularStringField(value: &_storage._unsentDraftText) }()
+        case 4: try { try decoder.decodeSingularBoolField(value: &_storage._frameReceived) }()
+        case 5: try { try decoder.decodeSingularBoolField(value: &_storage._fitted) }()
+        case 6: try { try decoder.decodeSingularBoolField(value: &_storage._fitConfirmed) }()
+        case 7: try { try decoder.decodeSingularBoolField(value: &_storage._resizedElsewhere) }()
+        case 8: try { try decoder.decodeSingularBoolField(value: &_storage._actionEnabled) }()
+        case 9: try { try decoder.decodeSingularBoolField(value: &_storage._detailsOpen) }()
+        case 10: try { try decoder.decodeSingularMessageField(value: &_storage._toolbarText) }()
+        case 11: try { try decoder.decodeSingularMessageField(value: &_storage._fitButtonLabel) }()
+        case 12: try { try decoder.decodeSingularMessageField(value: &_storage._statusTitle) }()
+        case 13: try { try decoder.decodeSingularMessageField(value: &_storage._statusMessage) }()
+        case 14: try { try decoder.decodeSingularMessageField(value: &_storage._detailsText) }()
+        case 15: try { try decoder.decodeSingularMessageField(value: &_storage._detailsToggleLabel) }()
+        case 16: try { try decoder.decodeSingularMessageField(value: &_storage._unsentDraftNotice) }()
+        case 17: try { try decoder.decodeSingularStringField(value: &_storage._unsentDraftText) }()
         default: break
         }
       }
@@ -995,44 +1019,47 @@ extension PBCoreTerminalUiState: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       if _storage._waiting != false {
         try visitor.visitSingularBoolField(value: _storage._waiting, fieldNumber: 3)
       }
+      if _storage._frameReceived != false {
+        try visitor.visitSingularBoolField(value: _storage._frameReceived, fieldNumber: 4)
+      }
       if _storage._fitted != false {
-        try visitor.visitSingularBoolField(value: _storage._fitted, fieldNumber: 4)
+        try visitor.visitSingularBoolField(value: _storage._fitted, fieldNumber: 5)
       }
       if _storage._fitConfirmed != false {
-        try visitor.visitSingularBoolField(value: _storage._fitConfirmed, fieldNumber: 5)
+        try visitor.visitSingularBoolField(value: _storage._fitConfirmed, fieldNumber: 6)
       }
       if _storage._resizedElsewhere != false {
-        try visitor.visitSingularBoolField(value: _storage._resizedElsewhere, fieldNumber: 6)
+        try visitor.visitSingularBoolField(value: _storage._resizedElsewhere, fieldNumber: 7)
       }
-      if _storage._cardActionEnabled != false {
-        try visitor.visitSingularBoolField(value: _storage._cardActionEnabled, fieldNumber: 7)
+      if _storage._actionEnabled != false {
+        try visitor.visitSingularBoolField(value: _storage._actionEnabled, fieldNumber: 8)
       }
       if _storage._detailsOpen != false {
-        try visitor.visitSingularBoolField(value: _storage._detailsOpen, fieldNumber: 8)
+        try visitor.visitSingularBoolField(value: _storage._detailsOpen, fieldNumber: 9)
       }
       try { if let v = _storage._toolbarText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
-      } }()
-      try { if let v = _storage._fitButtonLabel {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
       } }()
-      try { if let v = _storage._cardTitle {
+      try { if let v = _storage._fitButtonLabel {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
       } }()
-      try { if let v = _storage._cardBody {
+      try { if let v = _storage._statusTitle {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
       } }()
-      try { if let v = _storage._detailsText {
+      try { if let v = _storage._statusMessage {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
       } }()
-      try { if let v = _storage._detailsToggleLabel {
+      try { if let v = _storage._detailsText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
       } }()
-      try { if let v = _storage._unsentDraftNotice {
+      try { if let v = _storage._detailsToggleLabel {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
       } }()
+      try { if let v = _storage._unsentDraftNotice {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 16)
+      } }()
       if !_storage._unsentDraftText.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._unsentDraftText, fieldNumber: 16)
+        try visitor.visitSingularStringField(value: _storage._unsentDraftText, fieldNumber: 17)
       }
     }
     try unknownFields.traverse(visitor: &visitor)
@@ -1046,15 +1073,16 @@ extension PBCoreTerminalUiState: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         if _storage._phase != rhs_storage._phase {return false}
         if _storage._online != rhs_storage._online {return false}
         if _storage._waiting != rhs_storage._waiting {return false}
+        if _storage._frameReceived != rhs_storage._frameReceived {return false}
         if _storage._fitted != rhs_storage._fitted {return false}
         if _storage._fitConfirmed != rhs_storage._fitConfirmed {return false}
         if _storage._resizedElsewhere != rhs_storage._resizedElsewhere {return false}
-        if _storage._cardActionEnabled != rhs_storage._cardActionEnabled {return false}
+        if _storage._actionEnabled != rhs_storage._actionEnabled {return false}
         if _storage._detailsOpen != rhs_storage._detailsOpen {return false}
         if _storage._toolbarText != rhs_storage._toolbarText {return false}
         if _storage._fitButtonLabel != rhs_storage._fitButtonLabel {return false}
-        if _storage._cardTitle != rhs_storage._cardTitle {return false}
-        if _storage._cardBody != rhs_storage._cardBody {return false}
+        if _storage._statusTitle != rhs_storage._statusTitle {return false}
+        if _storage._statusMessage != rhs_storage._statusMessage {return false}
         if _storage._detailsText != rhs_storage._detailsText {return false}
         if _storage._detailsToggleLabel != rhs_storage._detailsToggleLabel {return false}
         if _storage._unsentDraftNotice != rhs_storage._unsentDraftNotice {return false}

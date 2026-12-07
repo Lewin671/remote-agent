@@ -310,7 +310,7 @@ func TestCoordinatorLoopbackHandshakeControlAndDiagnostics(t *testing.T) {
 			}
 		}
 		now += 25
-		if engAt, ok, _, _, _, _ := coord.NextTimers(now); ok && now >= engAt {
+		if engAt, ok, _, _ := coord.NextTimers(now); ok && now >= engAt {
 			handleCoordEffs(coord.OnEngineTimer(now))
 		}
 		handleCoordEffs(coord.OnSessionTimer(now))
@@ -395,23 +395,6 @@ func TestCoordinatorUnsupportedAndTerminalReopen(t *testing.T) {
 	rounds, _, _ := coord.Diagnostics(daemon.id)
 	if len(rounds) != 1 || rounds[0].Offline != 1 {
 		t.Fatalf("expected Offline count 1 in diag, got %+v", rounds)
-	}
-
-	// Terminal reopen flows through shared budget & NextTimers.
-	effs = coord.TerminalClosed(now, "term-1", true, true)
-	if len(effs) != 1 {
-		t.Fatalf("expected immediate CoordTerminalOpen on first close after live, got %+v", effs)
-	}
-	if effs := coord.TerminalClosed(now+1, "term-1", true, true); len(effs) != 0 {
-		t.Fatalf("expected backoff before second reopen, got %+v", effs)
-	}
-	_, _, _, _, termAt, termOK := coord.NextTimers(now + 1)
-	if !termOK || termAt <= now+1 {
-		t.Fatalf("expected terminal timer scheduled, got ok=%v at=%d", termOK, termAt)
-	}
-	effs = coord.OnTerminalTimer(termAt)
-	if len(effs) != 1 {
-		t.Fatalf("expected CoordTerminalOpen when timer fires, got %+v", effs)
 	}
 	_ = codec
 }
@@ -704,21 +687,21 @@ func TestCoordinatorNextTimersNoBusyLoopAfterDeadline(t *testing.T) {
 	// Advance past RoundMs deadline AND past RetainUntil (Deadline + 300_000 ms).
 	afterDeadline := int64(r.session.Deadline()) + 100
 	coord.OnSessionTimer(afterDeadline)
-	_, _, sessAt, sessOK, _, _ := coord.NextTimers(afterDeadline)
+	_, _, sessAt, sessOK := coord.NextTimers(afterDeadline)
 	if sessOK && sessAt <= afterDeadline {
 		t.Fatalf("established live round past Deadline must not spin NextTimers, got sessOK=%v sessAt=%d (now=%d)", sessOK, sessAt, afterDeadline)
 	}
 
 	pastRetain := int64(r.session.RetainUntil()) + 100
 	coord.OnSessionTimer(pastRetain)
-	_, _, sessAt, sessOK, _, _ = coord.NextTimers(pastRetain)
+	_, _, sessAt, sessOK = coord.NextTimers(pastRetain)
 	if sessOK && sessAt <= pastRetain {
 		t.Fatalf("unretired live round past RetainUntil must not spin NextTimers, got sessOK=%v sessAt=%d (now=%d)", sessOK, sessAt, pastRetain)
 	}
 
 	// Closing all remaining PCs after deadlineTicked ends the session immediately.
 	coord.OnPcClosed(pastRetain+10, readPC, "")
-	if _, _, _, sessOK, _, _ = coord.NextTimers(pastRetain + 10); sessOK {
+	if _, _, _, sessOK = coord.NextTimers(pastRetain + 10); sessOK {
 		t.Fatalf("expected no session timers after live PCs close")
 	}
 	for id, rem := range coord.rounds {
@@ -763,7 +746,7 @@ func TestCoordinatorNextTimersNoBusyLoopAfterDeadline(t *testing.T) {
 	if !r2.session.View().Retired || r2.ended {
 		t.Fatalf("expected unconfirmed round retired without ending, retired=%v ended=%v", r2.session.View().Retired, r2.ended)
 	}
-	_, _, retAt, retOK, _, _ := coord2.NextTimers(retireAt)
+	_, _, retAt, retOK := coord2.NextTimers(retireAt)
 	if !retOK || retAt != int64(r2.session.RetainUntil()) {
 		t.Fatalf("expected retired round NextTimers at RetainUntil=%d, got ok=%v at=%d", r2.session.RetainUntil(), retOK, retAt)
 	}
@@ -900,7 +883,7 @@ func TestCoordinatorProbeLivenessAndTimeout(t *testing.T) {
 		t.Fatal("expected read PC")
 	}
 	// Ensure probe tracker started once DC opened + confirmed.
-	_, _, sessAt, sessOK, _, _ := coord.NextTimers(now)
+	_, _, sessAt, sessOK := coord.NextTimers(now)
 	if !sessOK || sessAt > now+int64(linkcore.ProbeIntervalMs) {
 		t.Fatalf("expected probe timer scheduled within %dms, got ok=%v at=%d (now=%d)", linkcore.ProbeIntervalMs, sessOK, sessAt, now)
 	}
@@ -1038,7 +1021,7 @@ func TestCoordinatorLastPCCloseRetainsSessionWindow(t *testing.T) {
 	if r.ended {
 		t.Fatal("B4: round was immediately ended instead of retained after last PC closed")
 	}
-	_, _, sessAt, sessOK, _, _ := coord.NextTimers(now + 2)
+	_, _, sessAt, sessOK := coord.NextTimers(now + 2)
 	if !sessOK || sessAt < int64(r.session.RetainUntil()) {
 		t.Fatalf("B4: expected retained replay window timer >= %d, got ok=%v at=%d", r.session.RetainUntil(), sessOK, sessAt)
 	}
@@ -1219,7 +1202,7 @@ func TestCoordinatorSamplesUnconfirmedSiblingPC(t *testing.T) {
 
 	// Advance to deadline - lateStatsSampleLeadMs: UseBulk must still be scheduled & sampled even though the round is Established.
 	lateAt := int64(r.session.Deadline()) - lateStatsSampleLeadMs
-	_, _, sessAt, sessOK, _, _ := coord.NextTimers(now)
+	_, _, sessAt, sessOK := coord.NextTimers(now)
 	if !sessOK || sessAt > lateAt {
 		t.Fatalf("expected late sample timer <= %d for unconfirmed UseBulk, got ok=%v at=%d", lateAt, sessOK, sessAt)
 	}
@@ -1396,7 +1379,7 @@ func TestCoordinatorDirectPcFailureTeardown(t *testing.T) {
 				if coord.Ready(tFail, machineID, Hint{Use: UseRead}) {
 					t.Fatalf("failed PC must stop accepting direct routing while awaiting stats")
 				}
-				_, _, sessAt, sessOK, _, _ := coord.NextTimers(tFail)
+				_, _, sessAt, sessOK := coord.NextTimers(tFail)
 				if !sessOK || sessAt > tFail+failedStatsTimeoutMs {
 					t.Fatalf("expected session timer <= %d, got ok=%v at=%d", tFail+failedStatsTimeoutMs, sessOK, sessAt)
 				}
@@ -1843,7 +1826,7 @@ func TestCoordinatorKeyAgreeFailureReclaimsPendingRoundAndBacksOff(t *testing.T)
 	if len(coord.engine.rounds) != 0 || coord.engine.peers[daemon.id] != nil {
 		t.Fatalf("expected engine round/peer cleared immediately, rounds=%d peer=%v", len(coord.engine.rounds), coord.engine.peers[daemon.id])
 	}
-	if _, _, _, sessOK, _, _ := coord.NextTimers(t1); sessOK {
+	if _, _, _, sessOK := coord.NextTimers(t1); sessOK {
 		t.Fatal("expected no lingering 10s session timer after pendingStart was reclaimed")
 	}
 	sawChanged := false

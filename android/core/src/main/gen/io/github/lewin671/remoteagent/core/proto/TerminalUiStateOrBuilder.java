@@ -34,119 +34,125 @@ public interface TerminalUiStateOrBuilder extends
   boolean getWaiting();
 
   /**
-   * <code>bool fitted = 4 [json_name = "fitted"];</code>
+   * <code>bool frame_received = 4 [json_name = "frameReceived"];</code>
+   * @return The frameReceived.
+   */
+  boolean getFrameReceived();
+
+  /**
+   * <code>bool fitted = 5 [json_name = "fitted"];</code>
    * @return The fitted.
    */
   boolean getFitted();
 
   /**
-   * <code>bool fit_confirmed = 5 [json_name = "fitConfirmed"];</code>
+   * <code>bool fit_confirmed = 6 [json_name = "fitConfirmed"];</code>
    * @return The fitConfirmed.
    */
   boolean getFitConfirmed();
 
   /**
-   * <code>bool resized_elsewhere = 6 [json_name = "resizedElsewhere"];</code>
+   * <code>bool resized_elsewhere = 7 [json_name = "resizedElsewhere"];</code>
    * @return The resizedElsewhere.
    */
   boolean getResizedElsewhere();
 
   /**
-   * <code>bool card_action_enabled = 7 [json_name = "cardActionEnabled"];</code>
-   * @return The cardActionEnabled.
+   * <code>bool action_enabled = 8 [json_name = "actionEnabled"];</code>
+   * @return The actionEnabled.
    */
-  boolean getCardActionEnabled();
+  boolean getActionEnabled();
 
   /**
-   * <code>bool details_open = 8 [json_name = "detailsOpen"];</code>
+   * <code>bool details_open = 9 [json_name = "detailsOpen"];</code>
    * @return The detailsOpen.
    */
   boolean getDetailsOpen();
 
   /**
-   * <code>.remoteagent.core.v1.Text toolbar_text = 9 [json_name = "toolbarText"];</code>
+   * <code>.remoteagent.core.v1.Text toolbar_text = 10 [json_name = "toolbarText"];</code>
    * @return Whether the toolbarText field is set.
    */
   boolean hasToolbarText();
   /**
-   * <code>.remoteagent.core.v1.Text toolbar_text = 9 [json_name = "toolbarText"];</code>
+   * <code>.remoteagent.core.v1.Text toolbar_text = 10 [json_name = "toolbarText"];</code>
    * @return The toolbarText.
    */
   io.github.lewin671.remoteagent.core.proto.Text getToolbarText();
 
   /**
-   * <code>.remoteagent.core.v1.Text fit_button_label = 10 [json_name = "fitButtonLabel"];</code>
+   * <code>.remoteagent.core.v1.Text fit_button_label = 11 [json_name = "fitButtonLabel"];</code>
    * @return Whether the fitButtonLabel field is set.
    */
   boolean hasFitButtonLabel();
   /**
-   * <code>.remoteagent.core.v1.Text fit_button_label = 10 [json_name = "fitButtonLabel"];</code>
+   * <code>.remoteagent.core.v1.Text fit_button_label = 11 [json_name = "fitButtonLabel"];</code>
    * @return The fitButtonLabel.
    */
   io.github.lewin671.remoteagent.core.proto.Text getFitButtonLabel();
 
   /**
-   * <code>.remoteagent.core.v1.Text card_title = 11 [json_name = "cardTitle"];</code>
-   * @return Whether the cardTitle field is set.
+   * <code>.remoteagent.core.v1.Text status_title = 12 [json_name = "statusTitle"];</code>
+   * @return Whether the statusTitle field is set.
    */
-  boolean hasCardTitle();
+  boolean hasStatusTitle();
   /**
-   * <code>.remoteagent.core.v1.Text card_title = 11 [json_name = "cardTitle"];</code>
-   * @return The cardTitle.
+   * <code>.remoteagent.core.v1.Text status_title = 12 [json_name = "statusTitle"];</code>
+   * @return The statusTitle.
    */
-  io.github.lewin671.remoteagent.core.proto.Text getCardTitle();
+  io.github.lewin671.remoteagent.core.proto.Text getStatusTitle();
 
   /**
-   * <code>.remoteagent.core.v1.Text card_body = 12 [json_name = "cardBody"];</code>
-   * @return Whether the cardBody field is set.
+   * <code>.remoteagent.core.v1.Text status_message = 13 [json_name = "statusMessage"];</code>
+   * @return Whether the statusMessage field is set.
    */
-  boolean hasCardBody();
+  boolean hasStatusMessage();
   /**
-   * <code>.remoteagent.core.v1.Text card_body = 12 [json_name = "cardBody"];</code>
-   * @return The cardBody.
+   * <code>.remoteagent.core.v1.Text status_message = 13 [json_name = "statusMessage"];</code>
+   * @return The statusMessage.
    */
-  io.github.lewin671.remoteagent.core.proto.Text getCardBody();
+  io.github.lewin671.remoteagent.core.proto.Text getStatusMessage();
 
   /**
-   * <code>.remoteagent.core.v1.Text details_text = 13 [json_name = "detailsText"];</code>
+   * <code>.remoteagent.core.v1.Text details_text = 14 [json_name = "detailsText"];</code>
    * @return Whether the detailsText field is set.
    */
   boolean hasDetailsText();
   /**
-   * <code>.remoteagent.core.v1.Text details_text = 13 [json_name = "detailsText"];</code>
+   * <code>.remoteagent.core.v1.Text details_text = 14 [json_name = "detailsText"];</code>
    * @return The detailsText.
    */
   io.github.lewin671.remoteagent.core.proto.Text getDetailsText();
 
   /**
-   * <code>.remoteagent.core.v1.Text details_toggle_label = 14 [json_name = "detailsToggleLabel"];</code>
+   * <code>.remoteagent.core.v1.Text details_toggle_label = 15 [json_name = "detailsToggleLabel"];</code>
    * @return Whether the detailsToggleLabel field is set.
    */
   boolean hasDetailsToggleLabel();
   /**
-   * <code>.remoteagent.core.v1.Text details_toggle_label = 14 [json_name = "detailsToggleLabel"];</code>
+   * <code>.remoteagent.core.v1.Text details_toggle_label = 15 [json_name = "detailsToggleLabel"];</code>
    * @return The detailsToggleLabel.
    */
   io.github.lewin671.remoteagent.core.proto.Text getDetailsToggleLabel();
 
   /**
-   * <code>.remoteagent.core.v1.Text unsent_draft_notice = 15 [json_name = "unsentDraftNotice"];</code>
+   * <code>.remoteagent.core.v1.Text unsent_draft_notice = 16 [json_name = "unsentDraftNotice"];</code>
    * @return Whether the unsentDraftNotice field is set.
    */
   boolean hasUnsentDraftNotice();
   /**
-   * <code>.remoteagent.core.v1.Text unsent_draft_notice = 15 [json_name = "unsentDraftNotice"];</code>
+   * <code>.remoteagent.core.v1.Text unsent_draft_notice = 16 [json_name = "unsentDraftNotice"];</code>
    * @return The unsentDraftNotice.
    */
   io.github.lewin671.remoteagent.core.proto.Text getUnsentDraftNotice();
 
   /**
-   * <code>string unsent_draft_text = 16 [json_name = "unsentDraftText"];</code>
+   * <code>string unsent_draft_text = 17 [json_name = "unsentDraftText"];</code>
    * @return The unsentDraftText.
    */
   java.lang.String getUnsentDraftText();
   /**
-   * <code>string unsent_draft_text = 16 [json_name = "unsentDraftText"];</code>
+   * <code>string unsent_draft_text = 17 [json_name = "unsentDraftText"];</code>
    * @return The bytes for unsentDraftText.
    */
   com.google.protobuf.ByteString

@@ -79,38 +79,6 @@
     }
   },
   {
-    "key": "terminal.android_paused",
-    "zh-CN": "终端已暂停，连接恢复后会重新获取画面",
-    "en": "Terminal paused; the screen will reload when the connection returns",
-    "notes": "Android 批次 B：RemoteTerminal.kt 的现有显示文案，保留原中文措辞与标点。无变量。短标签保持紧凑；说明正文可多行。英文初稿待审。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "terminal.android_reconnect_note",
-    "zh-CN": "等待服务器连接恢复后，会重新获取终端画面。",
-    "en": "The terminal screen will reload when the server connection returns.",
-    "notes": "Android 批次 B：TerminalPane.kt 的现有显示文案，保留原中文措辞与标点。无变量。短标签保持紧凑；说明正文可多行。英文初稿待审。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "terminal.android_selection_copy",
     "zh-CN": "Copy",
     "en": "Copy",
@@ -167,54 +135,6 @@
         "example": 2
       }
     },
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "terminal.closed",
-    "zh-CN": "终端连接断开了",
-    "en": "Terminal connection lost",
-    "notes": "终端视图或记录阅读器的状态/操作文字。说明/反馈正文，允许多行。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "terminal.closed_ended_note",
-    "zh-CN": "下面是断开前的画面。会话已经结束。",
-    "en": "The last frame before disconnection is shown below. The session has ended.",
-    "notes": "会话终端视图与记录阅读器。终端连接断开说明正文，可多行。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "terminal.closed_running_note",
-    "zh-CN": "下面是断开前的画面。会话还在运行，聊天照常更新。",
-    "en": "The last frame before disconnection is shown below. The session is still running; chat updates continue.",
-    "notes": "会话终端视图与记录阅读器。终端连接断开说明正文，可多行。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",
-    "params": {},
     "platforms": [
       "web",
       "android",
@@ -334,9 +254,9 @@
   },
   {
     "key": "terminal.connecting",
-    "zh-CN": "连接终端…",
+    "zh-CN": "正在连接终端…",
     "en": "Connecting to terminal…",
-    "notes": "终端视图或记录阅读器的状态/操作文字。可视短标签/状态提示。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",
+    "notes": "终端首次连接中（尚未收到任何画面）的面板中央状态提示。简短紧凑，无变量。",
     "params": {},
     "platforms": [
       "web",
@@ -349,10 +269,10 @@
     }
   },
   {
-    "key": "terminal.disconnected",
-    "zh-CN": "终端已断开",
-    "en": "Terminal disconnected",
-    "notes": "终端视图或记录阅读器的状态/操作文字。说明/反馈正文，允许多行。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",
+    "key": "terminal.details",
+    "zh-CN": "详情",
+    "en": "Details",
+    "notes": "终端连接失败空状态中展开完整错误原因的文字按钮。简短紧凑，无变量。",
     "params": {},
     "platforms": [
       "web",
@@ -401,6 +321,38 @@
     "zh-CN": "回车",
     "en": "Enter",
     "notes": "终端视图或记录阅读器的状态/操作文字。读屏标签；在对应控件或图片上使用。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "terminal.failed_retries_exhausted",
+    "zh-CN": "多次重连未成功",
+    "en": "Reconnection failed after several attempts",
+    "notes": "终端自动重连达到上限后显示的一行原因说明。简短紧凑，无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "terminal.failed_title",
+    "zh-CN": "终端没连上",
+    "en": "Couldn’t connect to terminal",
+    "notes": "终端未能建立连接时的空状态主标题。简短紧凑，无变量。",
     "params": {},
     "platforms": [
       "web",
@@ -787,6 +739,22 @@
     }
   },
   {
+    "key": "terminal.protocol_mismatch",
+    "zh-CN": "电脑端与客户端版本不兼容",
+    "en": "Computer and client versions are incompatible",
+    "notes": "终端打开因电脑端与客户端协议版本不匹配而失败时显示的一行原因。简短清晰，无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
     "key": "terminal.read_failed",
     "zh-CN": "读取失败",
     "en": "Could not load",
@@ -835,10 +803,10 @@
     }
   },
   {
-    "key": "terminal.reconnect",
-    "zh-CN": "重新连接",
-    "en": "Reconnect",
-    "notes": "终端视图或记录阅读器的状态/操作文字。可视短标签/状态提示。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",
+    "key": "terminal.reconnecting",
+    "zh-CN": "正在重新连接…",
+    "en": "Reconnecting…",
+    "notes": "终端曾收到过画面、断开后自动重连时顶部居中胶囊里的短文案。简短紧凑，无变量。",
     "params": {},
     "platforms": [
       "web",
@@ -871,6 +839,22 @@
     "zh-CN": "右",
     "en": "Right",
     "notes": "终端视图或记录阅读器的状态/操作文字。读屏标签；在对应控件或图片上使用。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "terminal.session_ended",
+    "zh-CN": "会话已结束",
+    "en": "Session ended",
+    "notes": "会话退出后终端面板顶部的只读状态胶囊文案。简短紧凑，无变量。",
     "params": {},
     "platforms": [
       "web",
@@ -948,10 +932,10 @@
     }
   },
   {
-    "key": "terminal.view_details",
-    "zh-CN": "查看详情",
-    "en": "View details",
-    "notes": "终端视图或记录阅读器的状态/操作文字。可视短标签/状态提示。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",
+    "key": "terminal.waiting_machine",
+    "zh-CN": "电脑离线，恢复后自动连上",
+    "en": "Computer offline; will reconnect automatically",
+    "notes": "机器不可达（离线或宽限期外）时终端面板显示的提示文案，用于顶部胶囊或面板中央。简短紧凑，无变量。",
     "params": {},
     "platforms": [
       "web",

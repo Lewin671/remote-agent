@@ -1969,15 +1969,10 @@
     <string name="terminal_android_font_size">"Font size %1$s"</string>
     <string name="terminal_android_font_smaller" formatted="false">"Decrease font size"</string>
     <string name="terminal_android_hide_details" formatted="false">"Hide details"</string>
-    <string name="terminal_android_paused" formatted="false">"Terminal paused; the screen will reload when the connection returns"</string>
-    <string name="terminal_android_reconnect_note" formatted="false">"The terminal screen will reload when the server connection returns."</string>
     <string name="terminal_android_selection_copy" formatted="false">"Copy"</string>
     <string name="terminal_android_selection_more" formatted="false">"More…"</string>
     <string name="terminal_android_selection_paste" formatted="false">"Paste"</string>
     <string name="terminal_android_size_changed">"Remote size changed · %1$d×%2$d"</string>
-    <string name="terminal_closed" formatted="false">"Terminal connection lost"</string>
-    <string name="terminal_closed_ended_note" formatted="false">"The last frame before disconnection is shown below. The session has ended."</string>
-    <string name="terminal_closed_running_note" formatted="false">"The last frame before disconnection is shown below. The session is still running; chat updates continue."</string>
     <string name="terminal_computer_dimensions">"On computer %1$d×%2$d"</string>
     <string name="terminal_confirm_close_action" formatted="false">"Close terminal"</string>
     <string name="terminal_confirm_rebuild_action" formatted="false">"Rebuild terminal"</string>
@@ -1985,10 +1980,12 @@
     <string name="terminal_confirm_rebuild_restart_body" formatted="false">"The computer restarted or the terminal stream is no longer available, so unconfirmed input cannot be verified. Check the status, then rebuild or close the terminal."</string>
     <string name="terminal_confirm_rebuild_title" formatted="false">"Confirm before rebuilding terminal"</string>
     <string name="terminal_connecting" formatted="false">"Connecting to terminal…"</string>
-    <string name="terminal_disconnected" formatted="false">"Terminal disconnected"</string>
+    <string name="terminal_details" formatted="false">"Details"</string>
     <string name="terminal_down" formatted="false">"Down"</string>
     <string name="terminal_earlier" formatted="false">"Loading earlier history…"</string>
     <string name="terminal_enter" formatted="false">"Enter"</string>
+    <string name="terminal_failed_retries_exhausted" formatted="false">"Reconnection failed after several attempts"</string>
+    <string name="terminal_failed_title" formatted="false">"Couldn’t connect to terminal"</string>
     <string name="terminal_fit" formatted="false">"Fit my screen"</string>
     <string name="terminal_fit_short" formatted="false">"Fit"</string>
     <string name="terminal_fitted_size">"Fitted to this screen · %1$d×%2$d"</string>
@@ -2001,19 +1998,21 @@
     <string name="terminal_keyboard" formatted="false">"Keyboard"</string>
     <string name="terminal_left" formatted="false">"Left"</string>
     <string name="terminal_live" formatted="false">"Back to live"</string>
+    <string name="terminal_protocol_mismatch" formatted="false">"Computer and client versions are incompatible"</string>
     <string name="terminal_read_failed" formatted="false">"Could not load"</string>
     <string name="terminal_reading" formatted="false">"Loading history…"</string>
     <string name="terminal_readonly" formatted="false">"Reviewing history · Read only"</string>
-    <string name="terminal_reconnect" formatted="false">"Reconnect"</string>
+    <string name="terminal_reconnecting" formatted="false">"Reconnecting…"</string>
     <string name="terminal_replay_overflow" formatted="false">"Terminal output exceeded the replay buffer. Reconnect for the latest screen."</string>
     <string name="terminal_restore" formatted="false">"Restore"</string>
     <string name="terminal_right" formatted="false">"Right"</string>
+    <string name="terminal_session_ended" formatted="false">"Session ended"</string>
     <plurals name="terminal_unsent_input_notice">
         <item quantity="one">"%1$d byte of input wasn’t sent and won’t be resent automatically"</item>
         <item quantity="other">"%1$d bytes of input weren’t sent and won’t be resent automatically"</item>
     </plurals>
     <string name="terminal_up" formatted="false">"Up"</string>
-    <string name="terminal_view_details" formatted="false">"View details"</string>
+    <string name="terminal_waiting_machine" formatted="false">"Computer offline; will reconnect automatically"</string>
     <string name="time_calendar_date_year">"%3$d/%2$d/%1$d"</string>
     <string name="time_day_clock">"%2$s %1$s"</string>
     <string name="time_duration_hours_minutes">"%1$d hr %2$d min"</string>

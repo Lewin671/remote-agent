@@ -95,6 +95,18 @@ public enum TerminalStateReason
    * <code>TERMINAL_STATE_REASON_RECONCILED = 19;</code>
    */
   TERMINAL_STATE_REASON_RECONCILED(19),
+  /**
+   * <code>TERMINAL_STATE_REASON_PROTOCOL_MISMATCH = 20;</code>
+   */
+  TERMINAL_STATE_REASON_PROTOCOL_MISMATCH(20),
+  /**
+   * <code>TERMINAL_STATE_REASON_SESSION_EXITED = 21;</code>
+   */
+  TERMINAL_STATE_REASON_SESSION_EXITED(21),
+  /**
+   * <code>TERMINAL_STATE_REASON_TERMINAL_CLOSED = 22;</code>
+   */
+  TERMINAL_STATE_REASON_TERMINAL_CLOSED(22),
   UNRECOGNIZED(-1),
   ;
 
@@ -178,6 +190,18 @@ public enum TerminalStateReason
    * <code>TERMINAL_STATE_REASON_RECONCILED = 19;</code>
    */
   public static final int TERMINAL_STATE_REASON_RECONCILED_VALUE = 19;
+  /**
+   * <code>TERMINAL_STATE_REASON_PROTOCOL_MISMATCH = 20;</code>
+   */
+  public static final int TERMINAL_STATE_REASON_PROTOCOL_MISMATCH_VALUE = 20;
+  /**
+   * <code>TERMINAL_STATE_REASON_SESSION_EXITED = 21;</code>
+   */
+  public static final int TERMINAL_STATE_REASON_SESSION_EXITED_VALUE = 21;
+  /**
+   * <code>TERMINAL_STATE_REASON_TERMINAL_CLOSED = 22;</code>
+   */
+  public static final int TERMINAL_STATE_REASON_TERMINAL_CLOSED_VALUE = 22;
 
 
   @java.lang.Override
@@ -221,6 +245,9 @@ public enum TerminalStateReason
       case 17: return TERMINAL_STATE_REASON_REBUILD_CONFIRMED;
       case 18: return TERMINAL_STATE_REASON_RECOVERING;
       case 19: return TERMINAL_STATE_REASON_RECONCILED;
+      case 20: return TERMINAL_STATE_REASON_PROTOCOL_MISMATCH;
+      case 21: return TERMINAL_STATE_REASON_SESSION_EXITED;
+      case 22: return TERMINAL_STATE_REASON_TERMINAL_CLOSED;
       default: return null;
     }
   }

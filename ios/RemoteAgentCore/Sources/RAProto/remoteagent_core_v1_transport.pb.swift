@@ -615,6 +615,10 @@ public struct PBCoreTerminalStreamEvent: Sendable {
 
   public var unsentDrafts: [Data] = []
 
+  public var closeReason: PBTerminalStateReason = .unspecified
+
+  public var frameReceived: Bool = false
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1669,7 +1673,7 @@ extension PBCoreDirectDiagnosticsWatchEvent: SwiftProtobuf.Message, SwiftProtobu
 
 extension PBCoreTerminalStreamEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".TerminalStreamEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}terminal_id\0\u{1}kind\0\u{1}opened\0\u{3}ui_op\0\u{3}session_id\0\u{1}reason\0\u{3}reason_is_key\0\u{1}cols\0\u{1}rows\0\u{3}unsent_drafts\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}terminal_id\0\u{1}kind\0\u{1}opened\0\u{3}ui_op\0\u{3}session_id\0\u{1}reason\0\u{3}reason_is_key\0\u{1}cols\0\u{1}rows\0\u{3}unsent_drafts\0\u{3}close_reason\0\u{3}frame_received\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1687,6 +1691,8 @@ extension PBCoreTerminalStreamEvent: SwiftProtobuf.Message, SwiftProtobuf._Messa
       case 8: try { try decoder.decodeSingularInt32Field(value: &self.cols) }()
       case 9: try { try decoder.decodeSingularInt32Field(value: &self.rows) }()
       case 10: try { try decoder.decodeRepeatedBytesField(value: &self.unsentDrafts) }()
+      case 11: try { try decoder.decodeSingularEnumField(value: &self.closeReason) }()
+      case 12: try { try decoder.decodeSingularBoolField(value: &self.frameReceived) }()
       default: break
       }
     }
@@ -1723,6 +1729,12 @@ extension PBCoreTerminalStreamEvent: SwiftProtobuf.Message, SwiftProtobuf._Messa
     if !self.unsentDrafts.isEmpty {
       try visitor.visitRepeatedBytesField(value: self.unsentDrafts, fieldNumber: 10)
     }
+    if self.closeReason != .unspecified {
+      try visitor.visitSingularEnumField(value: self.closeReason, fieldNumber: 11)
+    }
+    if self.frameReceived != false {
+      try visitor.visitSingularBoolField(value: self.frameReceived, fieldNumber: 12)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1737,6 +1749,8 @@ extension PBCoreTerminalStreamEvent: SwiftProtobuf.Message, SwiftProtobuf._Messa
     if lhs.cols != rhs.cols {return false}
     if lhs.rows != rhs.rows {return false}
     if lhs.unsentDrafts != rhs.unsentDrafts {return false}
+    if lhs.closeReason != rhs.closeReason {return false}
+    if lhs.frameReceived != rhs.frameReceived {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

@@ -9,23 +9,36 @@ import (
 
 // TerminalReachability describes a session's terminal connection reachability and lifecycle state.
 type TerminalReachability struct {
-	Ready   bool
-	Waiting bool
-	Exited  bool
+	Ready       bool
+	Waiting     bool
+	Exited      bool
+	SeedPending bool
 }
 
 // TerminalReach returns the current terminal reachability and session exit state for sessionID.
 func (e *Engine) TerminalReach(sessionID string) TerminalReachability {
 	ready := e.w.World.Connection == lists.ConnConnected
+	machineOffline := false
 	exited := false
+	seedPending := false
 	if s := e.sessions[sessionID]; s != nil {
 		ready = e.machineTerminalReady(s.MachineID)
+		if m := e.machines[s.MachineID]; m != nil && !m.Online && !e.directReady[s.MachineID] {
+			machineOffline = true
+			ready = false
+		}
 		exited = lists.Exited(&s.Session)
+		if !exited && !e.demoMode && e.secEngine != nil && !s.OpenFailed {
+			if _, ok := e.secEngine.SessionSeed(sessionID); !ok {
+				seedPending = true
+			}
+		}
 	}
 	return TerminalReachability{
-		Ready:   ready,
-		Waiting: !ready && (e.coldStartGraceActive() || e.displayGraceActive()),
-		Exited:  exited,
+		Ready:       ready,
+		Waiting:     !ready && !machineOffline && (e.coldStartGraceActive() || e.displayGraceActive()),
+		Exited:      exited,
+		SeedPending: seedPending,
 	}
 }
 
@@ -60,7 +73,10 @@ func (e *Engine) SessionHasRunningTool(sessionID string) bool {
 func (e *Engine) SessionSnapshot(sessionID string) world.SessionSnapshot {
 	e.snapshotCalls++
 	reachUnknown := e.coldStartGraceActive()
-	termReach := e.TerminalReach(sessionID)
+	snapTermReady := e.w.World.Connection == lists.ConnConnected
+	if s := e.sessions[sessionID]; s != nil {
+		snapTermReady = e.machineTerminalReady(s.MachineID)
+	}
 	out := world.SessionSnapshot{
 		SessionsListed:      e.w.World.SessionsListed,
 		LiveLoaded:          e.w.World.LiveLoaded,
@@ -70,8 +86,8 @@ func (e *Engine) SessionSnapshot(sessionID string) world.SessionSnapshot {
 		Conn:                e.w.World.Connection,
 		Unlinked:            e.worldUnlinked(),
 		ReachabilityUnknown: reachUnknown,
-		TerminalReady:       termReach.Ready,
-		TerminalWaiting:     termReach.Waiting,
+		TerminalReady:       snapTermReady,
+		TerminalWaiting:     !snapTermReady && (e.coldStartGraceActive() || e.displayGraceActive()),
 		DisconnectedAtMs:    e.w.DisconnectedAtMs,
 		ProtocolVersion:     PeerVersion,
 		DeviceNames:         makeDeviceNameMap(e.devices),

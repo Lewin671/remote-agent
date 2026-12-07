@@ -323,7 +323,11 @@ const (
 	TerminalUiPhase_TERMINAL_UI_PHASE_CONNECTING      TerminalUiPhase = 0
 	TerminalUiPhase_TERMINAL_UI_PHASE_LIVE            TerminalUiPhase = 1
 	TerminalUiPhase_TERMINAL_UI_PHASE_CONFIRM_REBUILD TerminalUiPhase = 2
-	TerminalUiPhase_TERMINAL_UI_PHASE_CLOSED          TerminalUiPhase = 3
+	TerminalUiPhase_TERMINAL_UI_PHASE_WAITING_MACHINE TerminalUiPhase = 3
+	TerminalUiPhase_TERMINAL_UI_PHASE_RECONNECTING    TerminalUiPhase = 4
+	TerminalUiPhase_TERMINAL_UI_PHASE_FAILED          TerminalUiPhase = 5
+	TerminalUiPhase_TERMINAL_UI_PHASE_ENDED           TerminalUiPhase = 6
+	TerminalUiPhase_TERMINAL_UI_PHASE_PAUSED          TerminalUiPhase = 7
 )
 
 // Enum value maps for TerminalUiPhase.
@@ -332,13 +336,21 @@ var (
 		0: "TERMINAL_UI_PHASE_CONNECTING",
 		1: "TERMINAL_UI_PHASE_LIVE",
 		2: "TERMINAL_UI_PHASE_CONFIRM_REBUILD",
-		3: "TERMINAL_UI_PHASE_CLOSED",
+		3: "TERMINAL_UI_PHASE_WAITING_MACHINE",
+		4: "TERMINAL_UI_PHASE_RECONNECTING",
+		5: "TERMINAL_UI_PHASE_FAILED",
+		6: "TERMINAL_UI_PHASE_ENDED",
+		7: "TERMINAL_UI_PHASE_PAUSED",
 	}
 	TerminalUiPhase_value = map[string]int32{
 		"TERMINAL_UI_PHASE_CONNECTING":      0,
 		"TERMINAL_UI_PHASE_LIVE":            1,
 		"TERMINAL_UI_PHASE_CONFIRM_REBUILD": 2,
-		"TERMINAL_UI_PHASE_CLOSED":          3,
+		"TERMINAL_UI_PHASE_WAITING_MACHINE": 3,
+		"TERMINAL_UI_PHASE_RECONNECTING":    4,
+		"TERMINAL_UI_PHASE_FAILED":          5,
+		"TERMINAL_UI_PHASE_ENDED":           6,
+		"TERMINAL_UI_PHASE_PAUSED":          7,
 	}
 )
 
@@ -721,26 +733,27 @@ func (x *TerminalHistorySendRequestEffect) GetCursor() string {
 	return ""
 }
 
-// Non-hot-path terminal UI state projected by Core (cards, toolbar, fit tracking,
-// reachability, close details, and unsent input draft banner).
+// Non-hot-path terminal UI state projected by Core (panel status, toolbar,
+// fit tracking, reachability, close details, and unsent input draft banner).
 type TerminalUiState struct {
 	state              protoimpl.MessageState `protogen:"open.v1"`
 	Phase              TerminalUiPhase        `protobuf:"varint,1,opt,name=phase,proto3,enum=remoteagent.core.v1.TerminalUiPhase" json:"phase,omitempty"`
 	Online             bool                   `protobuf:"varint,2,opt,name=online,proto3" json:"online,omitempty"`
 	Waiting            bool                   `protobuf:"varint,3,opt,name=waiting,proto3" json:"waiting,omitempty"`
-	Fitted             bool                   `protobuf:"varint,4,opt,name=fitted,proto3" json:"fitted,omitempty"`
-	FitConfirmed       bool                   `protobuf:"varint,5,opt,name=fit_confirmed,json=fitConfirmed,proto3" json:"fit_confirmed,omitempty"`
-	ResizedElsewhere   bool                   `protobuf:"varint,6,opt,name=resized_elsewhere,json=resizedElsewhere,proto3" json:"resized_elsewhere,omitempty"`
-	CardActionEnabled  bool                   `protobuf:"varint,7,opt,name=card_action_enabled,json=cardActionEnabled,proto3" json:"card_action_enabled,omitempty"`
-	DetailsOpen        bool                   `protobuf:"varint,8,opt,name=details_open,json=detailsOpen,proto3" json:"details_open,omitempty"`
-	ToolbarText        *Text                  `protobuf:"bytes,9,opt,name=toolbar_text,json=toolbarText,proto3" json:"toolbar_text,omitempty"`
-	FitButtonLabel     *Text                  `protobuf:"bytes,10,opt,name=fit_button_label,json=fitButtonLabel,proto3" json:"fit_button_label,omitempty"`
-	CardTitle          *Text                  `protobuf:"bytes,11,opt,name=card_title,json=cardTitle,proto3" json:"card_title,omitempty"`
-	CardBody           *Text                  `protobuf:"bytes,12,opt,name=card_body,json=cardBody,proto3" json:"card_body,omitempty"`
-	DetailsText        *Text                  `protobuf:"bytes,13,opt,name=details_text,json=detailsText,proto3" json:"details_text,omitempty"`
-	DetailsToggleLabel *Text                  `protobuf:"bytes,14,opt,name=details_toggle_label,json=detailsToggleLabel,proto3" json:"details_toggle_label,omitempty"`
-	UnsentDraftNotice  *Text                  `protobuf:"bytes,15,opt,name=unsent_draft_notice,json=unsentDraftNotice,proto3" json:"unsent_draft_notice,omitempty"`
-	UnsentDraftText    string                 `protobuf:"bytes,16,opt,name=unsent_draft_text,json=unsentDraftText,proto3" json:"unsent_draft_text,omitempty"`
+	FrameReceived      bool                   `protobuf:"varint,4,opt,name=frame_received,json=frameReceived,proto3" json:"frame_received,omitempty"`
+	Fitted             bool                   `protobuf:"varint,5,opt,name=fitted,proto3" json:"fitted,omitempty"`
+	FitConfirmed       bool                   `protobuf:"varint,6,opt,name=fit_confirmed,json=fitConfirmed,proto3" json:"fit_confirmed,omitempty"`
+	ResizedElsewhere   bool                   `protobuf:"varint,7,opt,name=resized_elsewhere,json=resizedElsewhere,proto3" json:"resized_elsewhere,omitempty"`
+	ActionEnabled      bool                   `protobuf:"varint,8,opt,name=action_enabled,json=actionEnabled,proto3" json:"action_enabled,omitempty"`
+	DetailsOpen        bool                   `protobuf:"varint,9,opt,name=details_open,json=detailsOpen,proto3" json:"details_open,omitempty"`
+	ToolbarText        *Text                  `protobuf:"bytes,10,opt,name=toolbar_text,json=toolbarText,proto3" json:"toolbar_text,omitempty"`
+	FitButtonLabel     *Text                  `protobuf:"bytes,11,opt,name=fit_button_label,json=fitButtonLabel,proto3" json:"fit_button_label,omitempty"`
+	StatusTitle        *Text                  `protobuf:"bytes,12,opt,name=status_title,json=statusTitle,proto3" json:"status_title,omitempty"`
+	StatusMessage      *Text                  `protobuf:"bytes,13,opt,name=status_message,json=statusMessage,proto3" json:"status_message,omitempty"`
+	DetailsText        *Text                  `protobuf:"bytes,14,opt,name=details_text,json=detailsText,proto3" json:"details_text,omitempty"`
+	DetailsToggleLabel *Text                  `protobuf:"bytes,15,opt,name=details_toggle_label,json=detailsToggleLabel,proto3" json:"details_toggle_label,omitempty"`
+	UnsentDraftNotice  *Text                  `protobuf:"bytes,16,opt,name=unsent_draft_notice,json=unsentDraftNotice,proto3" json:"unsent_draft_notice,omitempty"`
+	UnsentDraftText    string                 `protobuf:"bytes,17,opt,name=unsent_draft_text,json=unsentDraftText,proto3" json:"unsent_draft_text,omitempty"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -796,6 +809,13 @@ func (x *TerminalUiState) GetWaiting() bool {
 	return false
 }
 
+func (x *TerminalUiState) GetFrameReceived() bool {
+	if x != nil {
+		return x.FrameReceived
+	}
+	return false
+}
+
 func (x *TerminalUiState) GetFitted() bool {
 	if x != nil {
 		return x.Fitted
@@ -817,9 +837,9 @@ func (x *TerminalUiState) GetResizedElsewhere() bool {
 	return false
 }
 
-func (x *TerminalUiState) GetCardActionEnabled() bool {
+func (x *TerminalUiState) GetActionEnabled() bool {
 	if x != nil {
-		return x.CardActionEnabled
+		return x.ActionEnabled
 	}
 	return false
 }
@@ -845,16 +865,16 @@ func (x *TerminalUiState) GetFitButtonLabel() *Text {
 	return nil
 }
 
-func (x *TerminalUiState) GetCardTitle() *Text {
+func (x *TerminalUiState) GetStatusTitle() *Text {
 	if x != nil {
-		return x.CardTitle
+		return x.StatusTitle
 	}
 	return nil
 }
 
-func (x *TerminalUiState) GetCardBody() *Text {
+func (x *TerminalUiState) GetStatusMessage() *Text {
 	if x != nil {
-		return x.CardBody
+		return x.StatusMessage
 	}
 	return nil
 }
@@ -1057,26 +1077,26 @@ const file_remoteagent_core_v1_terminal_history_proto_rawDesc = "" +
 	"terminalId\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x02 \x01(\tR\trequestId\x12\x16\n" +
-	"\x06cursor\x18\x03 \x01(\tR\x06cursor\"\xb3\x06\n" +
+	"\x06cursor\x18\x03 \x01(\tR\x06cursor\"\xdf\x06\n" +
 	"\x0fTerminalUiState\x12:\n" +
 	"\x05phase\x18\x01 \x01(\x0e2$.remoteagent.core.v1.TerminalUiPhaseR\x05phase\x12\x16\n" +
 	"\x06online\x18\x02 \x01(\bR\x06online\x12\x18\n" +
-	"\awaiting\x18\x03 \x01(\bR\awaiting\x12\x16\n" +
-	"\x06fitted\x18\x04 \x01(\bR\x06fitted\x12#\n" +
-	"\rfit_confirmed\x18\x05 \x01(\bR\ffitConfirmed\x12+\n" +
-	"\x11resized_elsewhere\x18\x06 \x01(\bR\x10resizedElsewhere\x12.\n" +
-	"\x13card_action_enabled\x18\a \x01(\bR\x11cardActionEnabled\x12!\n" +
-	"\fdetails_open\x18\b \x01(\bR\vdetailsOpen\x12<\n" +
-	"\ftoolbar_text\x18\t \x01(\v2\x19.remoteagent.core.v1.TextR\vtoolbarText\x12C\n" +
-	"\x10fit_button_label\x18\n" +
-	" \x01(\v2\x19.remoteagent.core.v1.TextR\x0efitButtonLabel\x128\n" +
-	"\n" +
-	"card_title\x18\v \x01(\v2\x19.remoteagent.core.v1.TextR\tcardTitle\x126\n" +
-	"\tcard_body\x18\f \x01(\v2\x19.remoteagent.core.v1.TextR\bcardBody\x12<\n" +
-	"\fdetails_text\x18\r \x01(\v2\x19.remoteagent.core.v1.TextR\vdetailsText\x12K\n" +
-	"\x14details_toggle_label\x18\x0e \x01(\v2\x19.remoteagent.core.v1.TextR\x12detailsToggleLabel\x12I\n" +
-	"\x13unsent_draft_notice\x18\x0f \x01(\v2\x19.remoteagent.core.v1.TextR\x11unsentDraftNotice\x12*\n" +
-	"\x11unsent_draft_text\x18\x10 \x01(\tR\x0funsentDraftText\"\xbf\x04\n" +
+	"\awaiting\x18\x03 \x01(\bR\awaiting\x12%\n" +
+	"\x0eframe_received\x18\x04 \x01(\bR\rframeReceived\x12\x16\n" +
+	"\x06fitted\x18\x05 \x01(\bR\x06fitted\x12#\n" +
+	"\rfit_confirmed\x18\x06 \x01(\bR\ffitConfirmed\x12+\n" +
+	"\x11resized_elsewhere\x18\a \x01(\bR\x10resizedElsewhere\x12%\n" +
+	"\x0eaction_enabled\x18\b \x01(\bR\ractionEnabled\x12!\n" +
+	"\fdetails_open\x18\t \x01(\bR\vdetailsOpen\x12<\n" +
+	"\ftoolbar_text\x18\n" +
+	" \x01(\v2\x19.remoteagent.core.v1.TextR\vtoolbarText\x12C\n" +
+	"\x10fit_button_label\x18\v \x01(\v2\x19.remoteagent.core.v1.TextR\x0efitButtonLabel\x12<\n" +
+	"\fstatus_title\x18\f \x01(\v2\x19.remoteagent.core.v1.TextR\vstatusTitle\x12@\n" +
+	"\x0estatus_message\x18\r \x01(\v2\x19.remoteagent.core.v1.TextR\rstatusMessage\x12<\n" +
+	"\fdetails_text\x18\x0e \x01(\v2\x19.remoteagent.core.v1.TextR\vdetailsText\x12K\n" +
+	"\x14details_toggle_label\x18\x0f \x01(\v2\x19.remoteagent.core.v1.TextR\x12detailsToggleLabel\x12I\n" +
+	"\x13unsent_draft_notice\x18\x10 \x01(\v2\x19.remoteagent.core.v1.TextR\x11unsentDraftNotice\x12*\n" +
+	"\x11unsent_draft_text\x18\x11 \x01(\tR\x0funsentDraftText\"\xbf\x04\n" +
 	"\x1cTerminalHistoryUpdatedEffect\x12\x1f\n" +
 	"\vterminal_id\x18\x01 \x01(\tR\n" +
 	"terminalId\x12?\n" +
@@ -1127,12 +1147,16 @@ const file_remoteagent_core_v1_terminal_history_proto_rawDesc = "" +
 	"\x17TERMINAL_RUN_WIDTH_WIDE\x10\x01\x12%\n" +
 	"!TERMINAL_RUN_WIDTH_CLUSTER_NARROW\x10\x02\x12#\n" +
 	"\x1fTERMINAL_RUN_WIDTH_CLUSTER_WIDE\x10\x03\x12\x1b\n" +
-	"\x17TERMINAL_RUN_WIDTH_ZERO\x10\x04*\x94\x01\n" +
+	"\x17TERMINAL_RUN_WIDTH_ZERO\x10\x04*\x9a\x02\n" +
 	"\x0fTerminalUiPhase\x12 \n" +
 	"\x1cTERMINAL_UI_PHASE_CONNECTING\x10\x00\x12\x1a\n" +
 	"\x16TERMINAL_UI_PHASE_LIVE\x10\x01\x12%\n" +
-	"!TERMINAL_UI_PHASE_CONFIRM_REBUILD\x10\x02\x12\x1c\n" +
-	"\x18TERMINAL_UI_PHASE_CLOSED\x10\x03B\xde\x01\n" +
+	"!TERMINAL_UI_PHASE_CONFIRM_REBUILD\x10\x02\x12%\n" +
+	"!TERMINAL_UI_PHASE_WAITING_MACHINE\x10\x03\x12\"\n" +
+	"\x1eTERMINAL_UI_PHASE_RECONNECTING\x10\x04\x12\x1c\n" +
+	"\x18TERMINAL_UI_PHASE_FAILED\x10\x05\x12\x1b\n" +
+	"\x17TERMINAL_UI_PHASE_ENDED\x10\x06\x12\x1c\n" +
+	"\x18TERMINAL_UI_PHASE_PAUSED\x10\aB\xde\x01\n" +
 	"\x17com.remoteagent.core.v1B\x14TerminalHistoryProtoP\x01Z?github.com/Lewin671/remote-agent/gen/remoteagent/core/v1;corev1\xa2\x02\x03RCX\xaa\x02\x13Remoteagent.Core.V1\xca\x02\x13Remoteagent\\Core\\V1\xe2\x02\x1fRemoteagent\\Core\\V1\\GPBMetadata\xea\x02\x15Remoteagent::Core::V1b\x06proto3"
 
 var (
@@ -1175,8 +1199,8 @@ var file_remoteagent_core_v1_terminal_history_proto_depIdxs = []int32{
 	5,  // 6: remoteagent.core.v1.TerminalUiState.phase:type_name -> remoteagent.core.v1.TerminalUiPhase
 	13, // 7: remoteagent.core.v1.TerminalUiState.toolbar_text:type_name -> remoteagent.core.v1.Text
 	13, // 8: remoteagent.core.v1.TerminalUiState.fit_button_label:type_name -> remoteagent.core.v1.Text
-	13, // 9: remoteagent.core.v1.TerminalUiState.card_title:type_name -> remoteagent.core.v1.Text
-	13, // 10: remoteagent.core.v1.TerminalUiState.card_body:type_name -> remoteagent.core.v1.Text
+	13, // 9: remoteagent.core.v1.TerminalUiState.status_title:type_name -> remoteagent.core.v1.Text
+	13, // 10: remoteagent.core.v1.TerminalUiState.status_message:type_name -> remoteagent.core.v1.Text
 	13, // 11: remoteagent.core.v1.TerminalUiState.details_text:type_name -> remoteagent.core.v1.Text
 	13, // 12: remoteagent.core.v1.TerminalUiState.details_toggle_label:type_name -> remoteagent.core.v1.Text
 	13, // 13: remoteagent.core.v1.TerminalUiState.unsent_draft_notice:type_name -> remoteagent.core.v1.Text

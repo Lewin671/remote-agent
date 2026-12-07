@@ -1459,6 +1459,8 @@ type TerminalStreamEvent struct {
 	Cols          int32                   `protobuf:"varint,8,opt,name=cols,proto3" json:"cols,omitempty"`
 	Rows          int32                   `protobuf:"varint,9,opt,name=rows,proto3" json:"rows,omitempty"`
 	UnsentDrafts  [][]byte                `protobuf:"bytes,10,rep,name=unsent_drafts,json=unsentDrafts,proto3" json:"unsent_drafts,omitempty"`
+	CloseReason   TerminalStateReason     `protobuf:"varint,11,opt,name=close_reason,json=closeReason,proto3,enum=remoteagent.core.v1.TerminalStateReason" json:"close_reason,omitempty"`
+	FrameReceived bool                    `protobuf:"varint,12,opt,name=frame_received,json=frameReceived,proto3" json:"frame_received,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1561,6 +1563,20 @@ func (x *TerminalStreamEvent) GetUnsentDrafts() [][]byte {
 		return x.UnsentDrafts
 	}
 	return nil
+}
+
+func (x *TerminalStreamEvent) GetCloseReason() TerminalStateReason {
+	if x != nil {
+		return x.CloseReason
+	}
+	return TerminalStateReason_TERMINAL_STATE_REASON_UNSPECIFIED
+}
+
+func (x *TerminalStreamEvent) GetFrameReceived() bool {
+	if x != nil {
+		return x.FrameReceived
+	}
+	return false
 }
 
 type DirectPreferencesLoadedEvent struct {
@@ -2530,7 +2546,7 @@ var File_remoteagent_core_v1_transport_proto protoreflect.FileDescriptor
 
 const file_remoteagent_core_v1_transport_proto_rawDesc = "" +
 	"\n" +
-	"#remoteagent/core/v1/transport.proto\x12\x13remoteagent.core.v1\"q\n" +
+	"#remoteagent/core/v1/transport.proto\x12\x13remoteagent.core.v1\x1a$remoteagent/core/v1/relay_pipe.proto\"q\n" +
 	"\x12DirectIceCandidate\x12\x12\n" +
 	"\x04line\x18\x01 \x01(\fR\x04line\x12\x14\n" +
 	"\x05ufrag\x18\x02 \x01(\fR\x05ufrag\x12\x10\n" +
@@ -2617,7 +2633,7 @@ const file_remoteagent_core_v1_transport_proto_rawDesc = "" +
 	"\x1bDirectDiagnosticsWatchEvent\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12\x12\n" +
-	"\x04open\x18\x02 \x01(\bR\x04open\"\xf0\x02\n" +
+	"\x04open\x18\x02 \x01(\bR\x04open\"\xe4\x03\n" +
 	"\x13TerminalStreamEvent\x12\x1f\n" +
 	"\vterminal_id\x18\x01 \x01(\tR\n" +
 	"terminalId\x12@\n" +
@@ -2631,7 +2647,9 @@ const file_remoteagent_core_v1_transport_proto_rawDesc = "" +
 	"\x04cols\x18\b \x01(\x05R\x04cols\x12\x12\n" +
 	"\x04rows\x18\t \x01(\x05R\x04rows\x12#\n" +
 	"\runsent_drafts\x18\n" +
-	" \x03(\fR\funsentDrafts\"d\n" +
+	" \x03(\fR\funsentDrafts\x12K\n" +
+	"\fclose_reason\x18\v \x01(\x0e2(.remoteagent.core.v1.TerminalStateReasonR\vcloseReason\x12%\n" +
+	"\x0eframe_received\x18\f \x01(\bR\rframeReceived\"d\n" +
 	"\x1cDirectPreferencesLoadedEvent\x12D\n" +
 	"\aentries\x18\x01 \x03(\v2*.remoteagent.core.v1.DirectPreferenceEntryR\aentries\"C\n" +
 	"\x1aDirectPcProbeReceivedEvent\x12\x13\n" +
@@ -2797,6 +2815,7 @@ var file_remoteagent_core_v1_transport_proto_goTypes = []any{
 	(*DirectPcSendProbeEffect)(nil),      // 38: remoteagent.core.v1.DirectPcSendProbeEffect
 	(*DirectDcSendMessageEffect)(nil),    // 39: remoteagent.core.v1.DirectDcSendMessageEffect
 	(*DirectDcCancelSendEffect)(nil),     // 40: remoteagent.core.v1.DirectDcCancelSendEffect
+	(TerminalStateReason)(0),             // 41: remoteagent.core.v1.TerminalStateReason
 }
 var file_remoteagent_core_v1_transport_proto_depIdxs = []int32{
 	1,  // 0: remoteagent.core.v1.DirectStatsPair.local_type:type_name -> remoteagent.core.v1.DirectCandType
@@ -2808,13 +2827,14 @@ var file_remoteagent_core_v1_transport_proto_depIdxs = []int32{
 	8,  // 6: remoteagent.core.v1.DirectDcStatsEvent.report:type_name -> remoteagent.core.v1.DirectStatsReport
 	3,  // 7: remoteagent.core.v1.TerminalStreamEvent.kind:type_name -> remoteagent.core.v1.TerminalStreamEventKind
 	4,  // 8: remoteagent.core.v1.TerminalStreamEvent.ui_op:type_name -> remoteagent.core.v1.TerminalUiOp
-	6,  // 9: remoteagent.core.v1.DirectPreferencesLoadedEvent.entries:type_name -> remoteagent.core.v1.DirectPreferenceEntry
-	5,  // 10: remoteagent.core.v1.DirectPcAddCandidatesEffect.candidates:type_name -> remoteagent.core.v1.DirectIceCandidate
-	11, // [11:11] is the sub-list for method output_type
-	11, // [11:11] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	41, // 9: remoteagent.core.v1.TerminalStreamEvent.close_reason:type_name -> remoteagent.core.v1.TerminalStateReason
+	6,  // 10: remoteagent.core.v1.DirectPreferencesLoadedEvent.entries:type_name -> remoteagent.core.v1.DirectPreferenceEntry
+	5,  // 11: remoteagent.core.v1.DirectPcAddCandidatesEffect.candidates:type_name -> remoteagent.core.v1.DirectIceCandidate
+	12, // [12:12] is the sub-list for method output_type
+	12, // [12:12] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_transport_proto_init() }
@@ -2822,6 +2842,7 @@ func file_remoteagent_core_v1_transport_proto_init() {
 	if File_remoteagent_core_v1_transport_proto != nil {
 		return
 	}
+	file_remoteagent_core_v1_relay_pipe_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

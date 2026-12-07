@@ -79,7 +79,7 @@ private class UiMessageSpec(
 )
 
 private val plainUiMessages: HashMap<String, Int> by lazy {
-    HashMap<String, Int>(2075).apply {
+    HashMap<String, Int>(2074).apply {
         registerPlainUiMessages0(this)
         registerPlainUiMessages1(this)
         registerPlainUiMessages2(this)
@@ -1414,24 +1414,21 @@ private fun registerPlainUiMessages8(m: HashMap<String, Int>) {
     m["terminal.android_font_larger"] = R.string.terminal_android_font_larger
     m["terminal.android_font_smaller"] = R.string.terminal_android_font_smaller
     m["terminal.android_hide_details"] = R.string.terminal_android_hide_details
-    m["terminal.android_paused"] = R.string.terminal_android_paused
-    m["terminal.android_reconnect_note"] = R.string.terminal_android_reconnect_note
     m["terminal.android_selection_copy"] = R.string.terminal_android_selection_copy
     m["terminal.android_selection_more"] = R.string.terminal_android_selection_more
     m["terminal.android_selection_paste"] = R.string.terminal_android_selection_paste
-    m["terminal.closed"] = R.string.terminal_closed
-    m["terminal.closed_ended_note"] = R.string.terminal_closed_ended_note
-    m["terminal.closed_running_note"] = R.string.terminal_closed_running_note
     m["terminal.confirm_close_action"] = R.string.terminal_confirm_close_action
     m["terminal.confirm_rebuild_action"] = R.string.terminal_confirm_rebuild_action
     m["terminal.confirm_rebuild_input_body"] = R.string.terminal_confirm_rebuild_input_body
     m["terminal.confirm_rebuild_restart_body"] = R.string.terminal_confirm_rebuild_restart_body
     m["terminal.confirm_rebuild_title"] = R.string.terminal_confirm_rebuild_title
     m["terminal.connecting"] = R.string.terminal_connecting
-    m["terminal.disconnected"] = R.string.terminal_disconnected
+    m["terminal.details"] = R.string.terminal_details
     m["terminal.down"] = R.string.terminal_down
     m["terminal.earlier"] = R.string.terminal_earlier
     m["terminal.enter"] = R.string.terminal_enter
+    m["terminal.failed_retries_exhausted"] = R.string.terminal_failed_retries_exhausted
+    m["terminal.failed_title"] = R.string.terminal_failed_title
     m["terminal.fit"] = R.string.terminal_fit
     m["terminal.fit_short"] = R.string.terminal_fit_short
     m["terminal.fresh"] = R.string.terminal_fresh
@@ -1443,15 +1440,17 @@ private fun registerPlainUiMessages8(m: HashMap<String, Int>) {
     m["terminal.keyboard"] = R.string.terminal_keyboard
     m["terminal.left"] = R.string.terminal_left
     m["terminal.live"] = R.string.terminal_live
+    m["terminal.protocol_mismatch"] = R.string.terminal_protocol_mismatch
     m["terminal.read_failed"] = R.string.terminal_read_failed
     m["terminal.reading"] = R.string.terminal_reading
     m["terminal.readonly"] = R.string.terminal_readonly
-    m["terminal.reconnect"] = R.string.terminal_reconnect
+    m["terminal.reconnecting"] = R.string.terminal_reconnecting
     m["terminal.replay_overflow"] = R.string.terminal_replay_overflow
     m["terminal.restore"] = R.string.terminal_restore
     m["terminal.right"] = R.string.terminal_right
+    m["terminal.session_ended"] = R.string.terminal_session_ended
     m["terminal.up"] = R.string.terminal_up
-    m["terminal.view_details"] = R.string.terminal_view_details
+    m["terminal.waiting_machine"] = R.string.terminal_waiting_machine
     m["time.just_now"] = R.string.time_just_now
     m["time.today"] = R.string.time_today
     m["time.tomorrow"] = R.string.time_tomorrow
@@ -1478,10 +1477,10 @@ private fun registerPlainUiMessages8(m: HashMap<String, Int>) {
     m["transport.diag_check_path"] = R.string.transport_diag_check_path
     m["transport.diag_check_peer"] = R.string.transport_diag_check_peer
     m["transport.diag_check_retry"] = R.string.transport_diag_check_retry
+    m["transport.diag_close_background"] = R.string.transport_diag_close_background
 }
 
 private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
-    m["transport.diag_close_background"] = R.string.transport_diag_close_background
     m["transport.diag_close_dc_closed"] = R.string.transport_diag_close_dc_closed
     m["transport.diag_close_disabled"] = R.string.transport_diag_close_disabled
     m["transport.diag_close_engine"] = R.string.transport_diag_close_engine
@@ -1631,10 +1630,10 @@ private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
     m["transport.reason_lost"] = R.string.transport_reason_lost
     m["transport.reason_lost_retry"] = R.string.transport_reason_lost_retry
     m["transport.reason_no_response"] = R.string.transport_reason_no_response
+    m["transport.reason_no_traversal"] = R.string.transport_reason_no_traversal
 }
 
 private fun registerPlainUiMessages10(m: HashMap<String, Int>) {
-    m["transport.reason_no_traversal"] = R.string.transport_reason_no_traversal
     m["transport.reason_peer_unsupported"] = R.string.transport_reason_peer_unsupported
     m["transport.reason_security_pending"] = R.string.transport_reason_security_pending
     m["transport.reason_starting"] = R.string.transport_reason_starting

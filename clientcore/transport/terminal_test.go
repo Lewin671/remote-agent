@@ -687,7 +687,7 @@ func TestReview2_N3_N5_N7_N8_N9_ClientCore(t *testing.T) {
 
 	// Report dial failure for leg1 -> Core schedules retry at now+25+1000.
 	_ = coord.TerminalDirectLeg(now+25, streamID, leg1, false, false, 0)
-	_, _, sessAt, sessOK, _, _ := coord.NextTimers(now + 25)
+	_, _, sessAt, sessOK := coord.NextTimers(now + 25)
 	if !sessOK || sessAt > now+1025 {
 		t.Fatalf("N5: expected retry timer <= %d, got ok=%v at=%d", now+1025, sessOK, sessAt)
 	}
@@ -932,7 +932,7 @@ func TestTerminalRecoveryControlTimeoutsAndReplay(t *testing.T) {
 	// Deliver seq=2 (missing seq=1 -> output gap opens).
 	h2 := sha256.Sum256([]byte("out2"))
 	_ = coord.TerminalDirectOutput(now+10, sGap, 2, 0, h2[:], []byte("out2"), true, r.globalPC[UseRead])
-	_, _, sessAt, sessOK, _, _ := coord.NextTimers(now + 10)
+	_, _, sessAt, sessOK := coord.NextTimers(now + 10)
 	if !sessOK || sessAt > now+10+termReplayDebounceMs {
 		t.Fatalf("B8: output gap NextTimers scheduled at %d (expected Replay at <= %d)",
 			sessAt, now+10+termReplayDebounceMs)

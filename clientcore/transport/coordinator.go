@@ -156,8 +156,6 @@ type (
 	}
 	// CoordChanged notifies sync that direct status or diagnostics changed.
 	CoordChanged struct{}
-	// CoordTerminalOpen asks the shell to reopen a closed relay terminal stream.
-	CoordTerminalOpen struct{ TerminalID string }
 )
 
 func (CoordNeedEntropy) coordEffect()     {}
@@ -176,7 +174,6 @@ func (CoordPcClose) coordEffect()         {}
 func (CoordDcReadStats) coordEffect()     {}
 func (CoordPcSendProbe) coordEffect()     {}
 func (CoordChanged) coordEffect()         {}
-func (CoordTerminalOpen) coordEffect()    {}
 
 // RouteDecision describes how an attempt for a command/transfer should be routed.
 type RouteDecision struct {
@@ -350,13 +347,6 @@ type trackedTicket struct {
 	deadlineMs int64
 }
 
-type termState struct {
-	terminalID string
-	reopen     Reopen
-	nextAt     int64
-	hasTimer   bool
-}
-
 // coordEntropyReader adapts the shared *entropy.Pool to linkcore.Session's io.Reader,
 // mapping entropy.ErrNeedEntropy to linkcore.ErrNeedEntropy.
 type coordEntropyReader struct {
@@ -413,8 +403,6 @@ type Coordinator struct {
 	tickets      map[uint64]trackedTicket
 	nextTicketID uint64
 
-	termBudget       linkcore.Budget
-	terms            map[string]*termState
 	termStreams      map[string]*clientTermStream
 	earlyOutputs     map[string][]earlyTermOutput
 	earlyOutputBytes int
@@ -444,7 +432,6 @@ func NewCoordinator(cfg CoordConfig) *Coordinator {
 		roundsByConn:  map[string]RoundID{},
 		pendingStarts: map[RoundID]*pendingRoundStart{},
 		tickets:       map[uint64]trackedTicket{},
-		terms:         map[string]*termState{},
 	}
 }
 
@@ -554,18 +541,10 @@ func (c *Coordinator) SetLifecycle(now int64, foreground bool) []CoordEffect {
 	return c.take()
 }
 
-// SetMainLeg forwards main WebSocket stream readiness and notifies terminal reopeners.
+// SetMainLeg forwards main WebSocket stream readiness.
 func (c *Coordinator) SetMainLeg(now int64, ready bool) []CoordEffect {
-	prev := c.mainOnline
 	c.mainOnline = ready
 	c.handleEngine(now, MainLeg{Ready: ready})
-	if ready && !prev {
-		for _, id := range c.sortedTermIDs() {
-			ts := c.terms[id]
-			w := ts.reopen.MainOnline(now, true, &c.termBudget)
-			c.applyTermWake(ts, w)
-		}
-	}
 	return c.take()
 }
 
@@ -1622,92 +1601,8 @@ func (c *Coordinator) PendingTicketCount() int {
 	return len(c.tickets)
 }
 
-// TerminalLive notifies Coordinator that a relay terminal WebSocket became live.
-func (c *Coordinator) TerminalLive(now int64, id string) []CoordEffect {
-	ts := c.termFor(id)
-	w := ts.reopen.Live(now)
-	c.applyTermWake(ts, w)
-	return c.take()
-}
-
-// TerminalClosed notifies Coordinator that a relay terminal WebSocket closed or failed to open.
-func (c *Coordinator) TerminalClosed(now int64, id string, opened, online bool) []CoordEffect {
-	if id == "" {
-		return nil
-	}
-	ts := c.termFor(id)
-	if !online && !opened {
-		ts.reopen.OfflineClosed()
-		ts.hasTimer = false
-		return nil
-	}
-	unit := 1.0
-	if u, ok := c.randPool.TakeUnitFloat(); ok {
-		unit = u
-		c.maybeLowWater()
-	} else {
-		c.maybeNeedEntropy(CoordEntropyRefillBytes)
-	}
-	w := ts.reopen.Closed(now, opened, online, unit, &c.termBudget)
-	c.applyTermWake(ts, w)
-	return c.take()
-}
-
-// TerminalManual handles a user-triggered reconnect for a relay terminal stream.
-func (c *Coordinator) TerminalManual(id string) []CoordEffect {
-	ts := c.termFor(id)
-	w := ts.reopen.Manual()
-	c.applyTermWake(ts, w)
-	return c.take()
-}
-
-// OnTerminalTimer evaluates due terminal reopen timers.
-func (c *Coordinator) OnTerminalTimer(now int64) []CoordEffect {
-	for _, id := range c.sortedTermIDs() {
-		ts := c.terms[id]
-		if ts.hasTimer && now >= ts.nextAt {
-			ts.hasTimer = false
-			w := ts.reopen.Timer(now, c.mainOnline, &c.termBudget)
-			c.applyTermWake(ts, w)
-		}
-	}
-	return c.take()
-}
-
-func (c *Coordinator) sortedTermIDs() []string {
-	ids := make([]string, 0, len(c.terms))
-	for id := range c.terms {
-		ids = append(ids, id)
-	}
-	slices.Sort(ids)
-	return ids
-}
-
-// ClearTerminal removes terminal state when a terminal UI disconnects/disposes.
-func (c *Coordinator) ClearTerminal(id string) {
-	delete(c.terms, id)
-}
-
-func (c *Coordinator) termFor(id string) *termState {
-	ts := c.terms[id]
-	if ts == nil {
-		ts = &termState{terminalID: id}
-		c.terms[id] = ts
-	}
-	return ts
-}
-
-func (c *Coordinator) applyTermWake(ts *termState, w Wake) {
-	ts.hasTimer = w.Set
-	ts.nextAt = w.At
-	if w.Open {
-		c.emit(CoordTerminalOpen{TerminalID: ts.terminalID})
-	}
-}
-
-// NextTimers returns the next due wall/mono timestamps for engine tick, direct session tick,
-// and terminal reopeners.
-func (c *Coordinator) NextTimers(now int64) (engineAt int64, engineOK bool, sessionAt int64, sessionOK bool, termAt int64, termOK bool) {
+// NextTimers returns the next due wall/mono timestamps for engine tick and direct session tick.
+func (c *Coordinator) NextTimers(now int64) (engineAt int64, engineOK bool, sessionAt int64, sessionOK bool) {
 	if c.hasEngineTick {
 		engineAt, engineOK = c.engineTickAt, true
 	}
@@ -1810,11 +1705,6 @@ func (c *Coordinator) NextTimers(now int64) (engineAt int64, engineOK bool, sess
 				d = now
 			}
 			addSess(d)
-		}
-	}
-	for _, ts := range c.terms {
-		if ts.hasTimer && (!termOK || ts.nextAt < termAt) {
-			termAt, termOK = ts.nextAt, true
 		}
 	}
 	return

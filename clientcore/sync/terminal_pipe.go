@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"errors"
 	"slices"
+	"strings"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
@@ -481,6 +482,24 @@ func (e *Engine) onTerminalOpenCmdSettled(
 	var errText *corev1.Text
 	if errReason.Kind == world.ReasonPlain && errReason.Param != "" {
 		errText = &corev1.Text{Literal: errReason.Param}
+	}
+	switch errReason.Kind {
+	case world.ReasonDaemonOutOfDate, world.ReasonClientOutOfDate:
+		e.failTerminalOpenWithReason(ctx, ts, corev1.TerminalStateReason_TERMINAL_STATE_REASON_PROTOCOL_MISMATCH, errText)
+		return
+	case world.ReasonRemoteControlExpired:
+		e.failTerminalOpenWithReason(ctx, ts, corev1.TerminalStateReason_TERMINAL_STATE_REASON_LEASE_EXPIRED, errText)
+		return
+	case world.ReasonPlain:
+		lower := strings.ToLower(errReason.Param)
+		if strings.Contains(lower, "session has exited") || lower == "the session ended" {
+			e.failTerminalOpenWithReason(ctx, ts, corev1.TerminalStateReason_TERMINAL_STATE_REASON_SESSION_EXITED, errText)
+			return
+		}
+		if lower == "the terminal closed" {
+			e.failTerminalOpenWithReason(ctx, ts, corev1.TerminalStateReason_TERMINAL_STATE_REASON_TERMINAL_CLOSED, errText)
+			return
+		}
 	}
 	code := errCode
 	if code == "" {

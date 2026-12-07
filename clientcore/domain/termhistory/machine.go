@@ -18,29 +18,36 @@ type Machine struct {
 	MaxCells int32
 
 	// Non-hot-path terminal UI state.
-	HasUI            bool
-	SessionID        string
-	UIPhase          corev1.TerminalUiPhase
-	Fitted           bool
-	FitConfirmed     bool
-	ResizedElsewhere bool
-	DetailsOpen      bool
-	ConfirmRestart   bool
-	ReleasingFit     bool
-	Cols             int32
-	Rows             int32
-	FitLastC         int32
-	FitLastR         int32
-	FitReqC          int32
-	FitReqR          int32
-	ReasonKey        string
-	ReasonLit        string
-	DraftText        string
-	DraftBytes       int
-	LastReachValid   bool
-	LastReachReady   bool
-	LastReachWaiting bool
-	LastReachExited  bool
+	HasUI                bool
+	SessionID            string
+	UIPhase              corev1.TerminalUiPhase
+	FrameReceived        bool
+	Fitted               bool
+	FitConfirmed         bool
+	ResizedElsewhere     bool
+	DetailsOpen          bool
+	ConfirmRestart       bool
+	ReleasingFit         bool
+	Cols                 int32
+	Rows                 int32
+	FitLastC             int32
+	FitLastR             int32
+	FitReqC              int32
+	FitReqR              int32
+	CloseReason          corev1.TerminalStateReason
+	ReasonKey            string
+	ReasonLit            string
+	DraftText            string
+	DraftBytes           int
+	ReopenAttempts       int
+	ReopenTimerActive    bool
+	NeedOpenOnReady      bool
+	RetryableFailure     bool
+	LastReachValid       bool
+	LastReachReady       bool
+	LastReachWaiting     bool
+	LastReachExited      bool
+	LastReachSeedPending bool
 }
 
 // Transition describes the side effects and incremental page delta produced by

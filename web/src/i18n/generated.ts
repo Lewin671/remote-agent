@@ -1537,12 +1537,7 @@ export interface MessageArgs {
   "startup.this_part_could_not_be_fetched_reload_to_continue": { [name: string]: never };
   "terminal.android_closed": { [name: string]: never };
   "terminal.android_hide_details": { [name: string]: never };
-  "terminal.android_paused": { [name: string]: never };
-  "terminal.android_reconnect_note": { [name: string]: never };
   "terminal.android_size_changed": { cols: number; rows: number };
-  "terminal.closed": { [name: string]: never };
-  "terminal.closed_ended_note": { [name: string]: never };
-  "terminal.closed_running_note": { [name: string]: never };
   "terminal.computer_dimensions": { cols: number; rows: number };
   "terminal.confirm_close_action": { [name: string]: never };
   "terminal.confirm_rebuild_action": { [name: string]: never };
@@ -1550,10 +1545,12 @@ export interface MessageArgs {
   "terminal.confirm_rebuild_restart_body": { [name: string]: never };
   "terminal.confirm_rebuild_title": { [name: string]: never };
   "terminal.connecting": { [name: string]: never };
-  "terminal.disconnected": { [name: string]: never };
+  "terminal.details": { [name: string]: never };
   "terminal.down": { [name: string]: never };
   "terminal.earlier": { [name: string]: never };
   "terminal.enter": { [name: string]: never };
+  "terminal.failed_retries_exhausted": { [name: string]: never };
+  "terminal.failed_title": { [name: string]: never };
   "terminal.fit": { [name: string]: never };
   "terminal.fit_short": { [name: string]: never };
   "terminal.fitted_size": { cols: number; rows: number };
@@ -1566,16 +1563,18 @@ export interface MessageArgs {
   "terminal.keyboard": { [name: string]: never };
   "terminal.left": { [name: string]: never };
   "terminal.live": { [name: string]: never };
+  "terminal.protocol_mismatch": { [name: string]: never };
   "terminal.read_failed": { [name: string]: never };
   "terminal.reading": { [name: string]: never };
   "terminal.readonly": { [name: string]: never };
-  "terminal.reconnect": { [name: string]: never };
+  "terminal.reconnecting": { [name: string]: never };
   "terminal.replay_overflow": { [name: string]: never };
   "terminal.restore": { [name: string]: never };
   "terminal.right": { [name: string]: never };
+  "terminal.session_ended": { [name: string]: never };
   "terminal.unsent_input_notice": { count: number };
   "terminal.up": { [name: string]: never };
-  "terminal.view_details": { [name: string]: never };
+  "terminal.waiting_machine": { [name: string]: never };
   "time.calendar_date_year": { day: number; month: number; year: number };
   "time.day_clock": { clock: string; day: string };
   "time.duration_hours_minutes": { hours: number; minutes: number };
@@ -3849,23 +3848,20 @@ export const defaultMessages = {
   "startup.this_part_could_not_be_fetched_reload_to_continue": "这一部分没能取到，重新加载就好。",
   "terminal.android_closed": "终端连接已关闭",
   "terminal.android_hide_details": "收起详情",
-  "terminal.android_paused": "终端已暂停，连接恢复后会重新获取画面",
-  "terminal.android_reconnect_note": "等待服务器连接恢复后，会重新获取终端画面。",
   "terminal.android_size_changed": "远端尺寸已变化 · {cols}×{rows}",
-  "terminal.closed": "终端连接断开了",
-  "terminal.closed_ended_note": "下面是断开前的画面。会话已经结束。",
-  "terminal.closed_running_note": "下面是断开前的画面。会话还在运行，聊天照常更新。",
   "terminal.computer_dimensions": "电脑上 {cols}×{rows}",
   "terminal.confirm_close_action": "关闭终端",
   "terminal.confirm_rebuild_action": "重建终端",
   "terminal.confirm_rebuild_input_body": "有输入可能未完整送达或已过期，已暂停自动续发以避免重复执行。请核对屏幕内容后选择重建终端或关闭。",
   "terminal.confirm_rebuild_restart_body": "电脑端已重启或原终端会话已失效，无法确认未送达的输入是否已执行。请核对状态后选择重建终端或关闭。",
   "terminal.confirm_rebuild_title": "需要确认后重建终端",
-  "terminal.connecting": "连接终端…",
-  "terminal.disconnected": "终端已断开",
+  "terminal.connecting": "正在连接终端…",
+  "terminal.details": "详情",
   "terminal.down": "下",
   "terminal.earlier": "读取更早的记录…",
   "terminal.enter": "回车",
+  "terminal.failed_retries_exhausted": "多次重连未成功",
+  "terminal.failed_title": "终端没连上",
   "terminal.fit": "适配我的屏幕",
   "terminal.fit_short": "适配",
   "terminal.fitted_size": "已适配这块屏幕 · {cols}×{rows}",
@@ -3878,13 +3874,15 @@ export const defaultMessages = {
   "terminal.keyboard": "键盘",
   "terminal.left": "左",
   "terminal.live": "回到实时",
+  "terminal.protocol_mismatch": "电脑端与客户端版本不兼容",
   "terminal.read_failed": "读取失败",
   "terminal.reading": "读取记录…",
   "terminal.readonly": "回看中 · 只读",
-  "terminal.reconnect": "重新连接",
+  "terminal.reconnecting": "正在重新连接…",
   "terminal.replay_overflow": "终端输出超出补发缓冲，请重新连接获取最新画面。",
   "terminal.restore": "还原",
   "terminal.right": "右",
+  "terminal.session_ended": "会话已结束",
   "terminal.unsent_input_notice": {
     "forms": {
       "other": "有 {count} 字节输入未发送，不会自动重发"
@@ -3892,7 +3890,7 @@ export const defaultMessages = {
     "plural": "count"
   },
   "terminal.up": "上",
-  "terminal.view_details": "查看详情",
+  "terminal.waiting_machine": "电脑离线，恢复后自动连上",
   "time.calendar_date_year": "{year}年{month}月{day}日",
   "time.day_clock": "{day} {clock}",
   "time.duration_hours_minutes": "{hours} 小时 {minutes} 分",

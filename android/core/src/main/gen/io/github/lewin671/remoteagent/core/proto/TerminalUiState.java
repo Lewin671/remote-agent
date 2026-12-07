@@ -7,8 +7,8 @@ package io.github.lewin671.remoteagent.core.proto;
 
 /**
  * <pre>
- * Non-hot-path terminal UI state projected by Core (cards, toolbar, fit tracking,
- * reachability, close details, and unsent input draft banner).
+ * Non-hot-path terminal UI state projected by Core (panel status, toolbar,
+ * fit tracking, reachability, close details, and unsent input draft banner).
  * </pre>
  *
  * Protobuf type {@code remoteagent.core.v1.TerminalUiState}
@@ -117,10 +117,36 @@ public  final class TerminalUiState extends
     waiting_ = false;
   }
 
-  public static final int FITTED_FIELD_NUMBER = 4;
+  public static final int FRAME_RECEIVED_FIELD_NUMBER = 4;
+  private boolean frameReceived_;
+  /**
+   * <code>bool frame_received = 4 [json_name = "frameReceived"];</code>
+   * @return The frameReceived.
+   */
+  @java.lang.Override
+  public boolean getFrameReceived() {
+    return frameReceived_;
+  }
+  /**
+   * <code>bool frame_received = 4 [json_name = "frameReceived"];</code>
+   * @param value The frameReceived to set.
+   */
+  private void setFrameReceived(boolean value) {
+    
+    frameReceived_ = value;
+  }
+  /**
+   * <code>bool frame_received = 4 [json_name = "frameReceived"];</code>
+   */
+  private void clearFrameReceived() {
+
+    frameReceived_ = false;
+  }
+
+  public static final int FITTED_FIELD_NUMBER = 5;
   private boolean fitted_;
   /**
-   * <code>bool fitted = 4 [json_name = "fitted"];</code>
+   * <code>bool fitted = 5 [json_name = "fitted"];</code>
    * @return The fitted.
    */
   @java.lang.Override
@@ -128,7 +154,7 @@ public  final class TerminalUiState extends
     return fitted_;
   }
   /**
-   * <code>bool fitted = 4 [json_name = "fitted"];</code>
+   * <code>bool fitted = 5 [json_name = "fitted"];</code>
    * @param value The fitted to set.
    */
   private void setFitted(boolean value) {
@@ -136,17 +162,17 @@ public  final class TerminalUiState extends
     fitted_ = value;
   }
   /**
-   * <code>bool fitted = 4 [json_name = "fitted"];</code>
+   * <code>bool fitted = 5 [json_name = "fitted"];</code>
    */
   private void clearFitted() {
 
     fitted_ = false;
   }
 
-  public static final int FIT_CONFIRMED_FIELD_NUMBER = 5;
+  public static final int FIT_CONFIRMED_FIELD_NUMBER = 6;
   private boolean fitConfirmed_;
   /**
-   * <code>bool fit_confirmed = 5 [json_name = "fitConfirmed"];</code>
+   * <code>bool fit_confirmed = 6 [json_name = "fitConfirmed"];</code>
    * @return The fitConfirmed.
    */
   @java.lang.Override
@@ -154,7 +180,7 @@ public  final class TerminalUiState extends
     return fitConfirmed_;
   }
   /**
-   * <code>bool fit_confirmed = 5 [json_name = "fitConfirmed"];</code>
+   * <code>bool fit_confirmed = 6 [json_name = "fitConfirmed"];</code>
    * @param value The fitConfirmed to set.
    */
   private void setFitConfirmed(boolean value) {
@@ -162,17 +188,17 @@ public  final class TerminalUiState extends
     fitConfirmed_ = value;
   }
   /**
-   * <code>bool fit_confirmed = 5 [json_name = "fitConfirmed"];</code>
+   * <code>bool fit_confirmed = 6 [json_name = "fitConfirmed"];</code>
    */
   private void clearFitConfirmed() {
 
     fitConfirmed_ = false;
   }
 
-  public static final int RESIZED_ELSEWHERE_FIELD_NUMBER = 6;
+  public static final int RESIZED_ELSEWHERE_FIELD_NUMBER = 7;
   private boolean resizedElsewhere_;
   /**
-   * <code>bool resized_elsewhere = 6 [json_name = "resizedElsewhere"];</code>
+   * <code>bool resized_elsewhere = 7 [json_name = "resizedElsewhere"];</code>
    * @return The resizedElsewhere.
    */
   @java.lang.Override
@@ -180,7 +206,7 @@ public  final class TerminalUiState extends
     return resizedElsewhere_;
   }
   /**
-   * <code>bool resized_elsewhere = 6 [json_name = "resizedElsewhere"];</code>
+   * <code>bool resized_elsewhere = 7 [json_name = "resizedElsewhere"];</code>
    * @param value The resizedElsewhere to set.
    */
   private void setResizedElsewhere(boolean value) {
@@ -188,43 +214,43 @@ public  final class TerminalUiState extends
     resizedElsewhere_ = value;
   }
   /**
-   * <code>bool resized_elsewhere = 6 [json_name = "resizedElsewhere"];</code>
+   * <code>bool resized_elsewhere = 7 [json_name = "resizedElsewhere"];</code>
    */
   private void clearResizedElsewhere() {
 
     resizedElsewhere_ = false;
   }
 
-  public static final int CARD_ACTION_ENABLED_FIELD_NUMBER = 7;
-  private boolean cardActionEnabled_;
+  public static final int ACTION_ENABLED_FIELD_NUMBER = 8;
+  private boolean actionEnabled_;
   /**
-   * <code>bool card_action_enabled = 7 [json_name = "cardActionEnabled"];</code>
-   * @return The cardActionEnabled.
+   * <code>bool action_enabled = 8 [json_name = "actionEnabled"];</code>
+   * @return The actionEnabled.
    */
   @java.lang.Override
-  public boolean getCardActionEnabled() {
-    return cardActionEnabled_;
+  public boolean getActionEnabled() {
+    return actionEnabled_;
   }
   /**
-   * <code>bool card_action_enabled = 7 [json_name = "cardActionEnabled"];</code>
-   * @param value The cardActionEnabled to set.
+   * <code>bool action_enabled = 8 [json_name = "actionEnabled"];</code>
+   * @param value The actionEnabled to set.
    */
-  private void setCardActionEnabled(boolean value) {
+  private void setActionEnabled(boolean value) {
     
-    cardActionEnabled_ = value;
+    actionEnabled_ = value;
   }
   /**
-   * <code>bool card_action_enabled = 7 [json_name = "cardActionEnabled"];</code>
+   * <code>bool action_enabled = 8 [json_name = "actionEnabled"];</code>
    */
-  private void clearCardActionEnabled() {
+  private void clearActionEnabled() {
 
-    cardActionEnabled_ = false;
+    actionEnabled_ = false;
   }
 
-  public static final int DETAILS_OPEN_FIELD_NUMBER = 8;
+  public static final int DETAILS_OPEN_FIELD_NUMBER = 9;
   private boolean detailsOpen_;
   /**
-   * <code>bool details_open = 8 [json_name = "detailsOpen"];</code>
+   * <code>bool details_open = 9 [json_name = "detailsOpen"];</code>
    * @return The detailsOpen.
    */
   @java.lang.Override
@@ -232,7 +258,7 @@ public  final class TerminalUiState extends
     return detailsOpen_;
   }
   /**
-   * <code>bool details_open = 8 [json_name = "detailsOpen"];</code>
+   * <code>bool details_open = 9 [json_name = "detailsOpen"];</code>
    * @param value The detailsOpen to set.
    */
   private void setDetailsOpen(boolean value) {
@@ -240,31 +266,31 @@ public  final class TerminalUiState extends
     detailsOpen_ = value;
   }
   /**
-   * <code>bool details_open = 8 [json_name = "detailsOpen"];</code>
+   * <code>bool details_open = 9 [json_name = "detailsOpen"];</code>
    */
   private void clearDetailsOpen() {
 
     detailsOpen_ = false;
   }
 
-  public static final int TOOLBAR_TEXT_FIELD_NUMBER = 9;
+  public static final int TOOLBAR_TEXT_FIELD_NUMBER = 10;
   private io.github.lewin671.remoteagent.core.proto.Text toolbarText_;
   /**
-   * <code>.remoteagent.core.v1.Text toolbar_text = 9 [json_name = "toolbarText"];</code>
+   * <code>.remoteagent.core.v1.Text toolbar_text = 10 [json_name = "toolbarText"];</code>
    */
   @java.lang.Override
   public boolean hasToolbarText() {
     return ((bitField0_ & 0x00000001) != 0);
   }
   /**
-   * <code>.remoteagent.core.v1.Text toolbar_text = 9 [json_name = "toolbarText"];</code>
+   * <code>.remoteagent.core.v1.Text toolbar_text = 10 [json_name = "toolbarText"];</code>
    */
   @java.lang.Override
   public io.github.lewin671.remoteagent.core.proto.Text getToolbarText() {
     return toolbarText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : toolbarText_;
   }
   /**
-   * <code>.remoteagent.core.v1.Text toolbar_text = 9 [json_name = "toolbarText"];</code>
+   * <code>.remoteagent.core.v1.Text toolbar_text = 10 [json_name = "toolbarText"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
   private void setToolbarText(io.github.lewin671.remoteagent.core.proto.Text value) {
@@ -273,7 +299,7 @@ public  final class TerminalUiState extends
     bitField0_ |= 0x00000001;
   }
   /**
-   * <code>.remoteagent.core.v1.Text toolbar_text = 9 [json_name = "toolbarText"];</code>
+   * <code>.remoteagent.core.v1.Text toolbar_text = 10 [json_name = "toolbarText"];</code>
    */
   @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
   private void mergeToolbarText(io.github.lewin671.remoteagent.core.proto.Text value) {
@@ -288,31 +314,31 @@ public  final class TerminalUiState extends
     bitField0_ |= 0x00000001;
   }
   /**
-   * <code>.remoteagent.core.v1.Text toolbar_text = 9 [json_name = "toolbarText"];</code>
+   * <code>.remoteagent.core.v1.Text toolbar_text = 10 [json_name = "toolbarText"];</code>
    */
   private void clearToolbarText() {
     toolbarText_ = null;
     bitField0_ = (bitField0_ & ~0x00000001);
   }
 
-  public static final int FIT_BUTTON_LABEL_FIELD_NUMBER = 10;
+  public static final int FIT_BUTTON_LABEL_FIELD_NUMBER = 11;
   private io.github.lewin671.remoteagent.core.proto.Text fitButtonLabel_;
   /**
-   * <code>.remoteagent.core.v1.Text fit_button_label = 10 [json_name = "fitButtonLabel"];</code>
+   * <code>.remoteagent.core.v1.Text fit_button_label = 11 [json_name = "fitButtonLabel"];</code>
    */
   @java.lang.Override
   public boolean hasFitButtonLabel() {
     return ((bitField0_ & 0x00000002) != 0);
   }
   /**
-   * <code>.remoteagent.core.v1.Text fit_button_label = 10 [json_name = "fitButtonLabel"];</code>
+   * <code>.remoteagent.core.v1.Text fit_button_label = 11 [json_name = "fitButtonLabel"];</code>
    */
   @java.lang.Override
   public io.github.lewin671.remoteagent.core.proto.Text getFitButtonLabel() {
     return fitButtonLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : fitButtonLabel_;
   }
   /**
-   * <code>.remoteagent.core.v1.Text fit_button_label = 10 [json_name = "fitButtonLabel"];</code>
+   * <code>.remoteagent.core.v1.Text fit_button_label = 11 [json_name = "fitButtonLabel"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
   private void setFitButtonLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
@@ -321,7 +347,7 @@ public  final class TerminalUiState extends
     bitField0_ |= 0x00000002;
   }
   /**
-   * <code>.remoteagent.core.v1.Text fit_button_label = 10 [json_name = "fitButtonLabel"];</code>
+   * <code>.remoteagent.core.v1.Text fit_button_label = 11 [json_name = "fitButtonLabel"];</code>
    */
   @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
   private void mergeFitButtonLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
@@ -336,127 +362,127 @@ public  final class TerminalUiState extends
     bitField0_ |= 0x00000002;
   }
   /**
-   * <code>.remoteagent.core.v1.Text fit_button_label = 10 [json_name = "fitButtonLabel"];</code>
+   * <code>.remoteagent.core.v1.Text fit_button_label = 11 [json_name = "fitButtonLabel"];</code>
    */
   private void clearFitButtonLabel() {
     fitButtonLabel_ = null;
     bitField0_ = (bitField0_ & ~0x00000002);
   }
 
-  public static final int CARD_TITLE_FIELD_NUMBER = 11;
-  private io.github.lewin671.remoteagent.core.proto.Text cardTitle_;
+  public static final int STATUS_TITLE_FIELD_NUMBER = 12;
+  private io.github.lewin671.remoteagent.core.proto.Text statusTitle_;
   /**
-   * <code>.remoteagent.core.v1.Text card_title = 11 [json_name = "cardTitle"];</code>
+   * <code>.remoteagent.core.v1.Text status_title = 12 [json_name = "statusTitle"];</code>
    */
   @java.lang.Override
-  public boolean hasCardTitle() {
+  public boolean hasStatusTitle() {
     return ((bitField0_ & 0x00000004) != 0);
   }
   /**
-   * <code>.remoteagent.core.v1.Text card_title = 11 [json_name = "cardTitle"];</code>
+   * <code>.remoteagent.core.v1.Text status_title = 12 [json_name = "statusTitle"];</code>
    */
   @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getCardTitle() {
-    return cardTitle_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : cardTitle_;
+  public io.github.lewin671.remoteagent.core.proto.Text getStatusTitle() {
+    return statusTitle_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : statusTitle_;
   }
   /**
-   * <code>.remoteagent.core.v1.Text card_title = 11 [json_name = "cardTitle"];</code>
+   * <code>.remoteagent.core.v1.Text status_title = 12 [json_name = "statusTitle"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setCardTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+  private void setStatusTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
-    cardTitle_ = value;
+    statusTitle_ = value;
     bitField0_ |= 0x00000004;
   }
   /**
-   * <code>.remoteagent.core.v1.Text card_title = 11 [json_name = "cardTitle"];</code>
+   * <code>.remoteagent.core.v1.Text status_title = 12 [json_name = "statusTitle"];</code>
    */
   @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeCardTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+  private void mergeStatusTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
-    if (cardTitle_ != null &&
-        cardTitle_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      cardTitle_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(cardTitle_).mergeFrom(value).buildPartial();
+    if (statusTitle_ != null &&
+        statusTitle_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      statusTitle_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(statusTitle_).mergeFrom(value).buildPartial();
     } else {
-      cardTitle_ = value;
+      statusTitle_ = value;
     }
     bitField0_ |= 0x00000004;
   }
   /**
-   * <code>.remoteagent.core.v1.Text card_title = 11 [json_name = "cardTitle"];</code>
+   * <code>.remoteagent.core.v1.Text status_title = 12 [json_name = "statusTitle"];</code>
    */
-  private void clearCardTitle() {
-    cardTitle_ = null;
+  private void clearStatusTitle() {
+    statusTitle_ = null;
     bitField0_ = (bitField0_ & ~0x00000004);
   }
 
-  public static final int CARD_BODY_FIELD_NUMBER = 12;
-  private io.github.lewin671.remoteagent.core.proto.Text cardBody_;
+  public static final int STATUS_MESSAGE_FIELD_NUMBER = 13;
+  private io.github.lewin671.remoteagent.core.proto.Text statusMessage_;
   /**
-   * <code>.remoteagent.core.v1.Text card_body = 12 [json_name = "cardBody"];</code>
+   * <code>.remoteagent.core.v1.Text status_message = 13 [json_name = "statusMessage"];</code>
    */
   @java.lang.Override
-  public boolean hasCardBody() {
+  public boolean hasStatusMessage() {
     return ((bitField0_ & 0x00000008) != 0);
   }
   /**
-   * <code>.remoteagent.core.v1.Text card_body = 12 [json_name = "cardBody"];</code>
+   * <code>.remoteagent.core.v1.Text status_message = 13 [json_name = "statusMessage"];</code>
    */
   @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getCardBody() {
-    return cardBody_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : cardBody_;
+  public io.github.lewin671.remoteagent.core.proto.Text getStatusMessage() {
+    return statusMessage_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : statusMessage_;
   }
   /**
-   * <code>.remoteagent.core.v1.Text card_body = 12 [json_name = "cardBody"];</code>
+   * <code>.remoteagent.core.v1.Text status_message = 13 [json_name = "statusMessage"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setCardBody(io.github.lewin671.remoteagent.core.proto.Text value) {
+  private void setStatusMessage(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
-    cardBody_ = value;
+    statusMessage_ = value;
     bitField0_ |= 0x00000008;
   }
   /**
-   * <code>.remoteagent.core.v1.Text card_body = 12 [json_name = "cardBody"];</code>
+   * <code>.remoteagent.core.v1.Text status_message = 13 [json_name = "statusMessage"];</code>
    */
   @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeCardBody(io.github.lewin671.remoteagent.core.proto.Text value) {
+  private void mergeStatusMessage(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
-    if (cardBody_ != null &&
-        cardBody_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      cardBody_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(cardBody_).mergeFrom(value).buildPartial();
+    if (statusMessage_ != null &&
+        statusMessage_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      statusMessage_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(statusMessage_).mergeFrom(value).buildPartial();
     } else {
-      cardBody_ = value;
+      statusMessage_ = value;
     }
     bitField0_ |= 0x00000008;
   }
   /**
-   * <code>.remoteagent.core.v1.Text card_body = 12 [json_name = "cardBody"];</code>
+   * <code>.remoteagent.core.v1.Text status_message = 13 [json_name = "statusMessage"];</code>
    */
-  private void clearCardBody() {
-    cardBody_ = null;
+  private void clearStatusMessage() {
+    statusMessage_ = null;
     bitField0_ = (bitField0_ & ~0x00000008);
   }
 
-  public static final int DETAILS_TEXT_FIELD_NUMBER = 13;
+  public static final int DETAILS_TEXT_FIELD_NUMBER = 14;
   private io.github.lewin671.remoteagent.core.proto.Text detailsText_;
   /**
-   * <code>.remoteagent.core.v1.Text details_text = 13 [json_name = "detailsText"];</code>
+   * <code>.remoteagent.core.v1.Text details_text = 14 [json_name = "detailsText"];</code>
    */
   @java.lang.Override
   public boolean hasDetailsText() {
     return ((bitField0_ & 0x00000010) != 0);
   }
   /**
-   * <code>.remoteagent.core.v1.Text details_text = 13 [json_name = "detailsText"];</code>
+   * <code>.remoteagent.core.v1.Text details_text = 14 [json_name = "detailsText"];</code>
    */
   @java.lang.Override
   public io.github.lewin671.remoteagent.core.proto.Text getDetailsText() {
     return detailsText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : detailsText_;
   }
   /**
-   * <code>.remoteagent.core.v1.Text details_text = 13 [json_name = "detailsText"];</code>
+   * <code>.remoteagent.core.v1.Text details_text = 14 [json_name = "detailsText"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
   private void setDetailsText(io.github.lewin671.remoteagent.core.proto.Text value) {
@@ -465,7 +491,7 @@ public  final class TerminalUiState extends
     bitField0_ |= 0x00000010;
   }
   /**
-   * <code>.remoteagent.core.v1.Text details_text = 13 [json_name = "detailsText"];</code>
+   * <code>.remoteagent.core.v1.Text details_text = 14 [json_name = "detailsText"];</code>
    */
   @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
   private void mergeDetailsText(io.github.lewin671.remoteagent.core.proto.Text value) {
@@ -480,31 +506,31 @@ public  final class TerminalUiState extends
     bitField0_ |= 0x00000010;
   }
   /**
-   * <code>.remoteagent.core.v1.Text details_text = 13 [json_name = "detailsText"];</code>
+   * <code>.remoteagent.core.v1.Text details_text = 14 [json_name = "detailsText"];</code>
    */
   private void clearDetailsText() {
     detailsText_ = null;
     bitField0_ = (bitField0_ & ~0x00000010);
   }
 
-  public static final int DETAILS_TOGGLE_LABEL_FIELD_NUMBER = 14;
+  public static final int DETAILS_TOGGLE_LABEL_FIELD_NUMBER = 15;
   private io.github.lewin671.remoteagent.core.proto.Text detailsToggleLabel_;
   /**
-   * <code>.remoteagent.core.v1.Text details_toggle_label = 14 [json_name = "detailsToggleLabel"];</code>
+   * <code>.remoteagent.core.v1.Text details_toggle_label = 15 [json_name = "detailsToggleLabel"];</code>
    */
   @java.lang.Override
   public boolean hasDetailsToggleLabel() {
     return ((bitField0_ & 0x00000020) != 0);
   }
   /**
-   * <code>.remoteagent.core.v1.Text details_toggle_label = 14 [json_name = "detailsToggleLabel"];</code>
+   * <code>.remoteagent.core.v1.Text details_toggle_label = 15 [json_name = "detailsToggleLabel"];</code>
    */
   @java.lang.Override
   public io.github.lewin671.remoteagent.core.proto.Text getDetailsToggleLabel() {
     return detailsToggleLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : detailsToggleLabel_;
   }
   /**
-   * <code>.remoteagent.core.v1.Text details_toggle_label = 14 [json_name = "detailsToggleLabel"];</code>
+   * <code>.remoteagent.core.v1.Text details_toggle_label = 15 [json_name = "detailsToggleLabel"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
   private void setDetailsToggleLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
@@ -513,7 +539,7 @@ public  final class TerminalUiState extends
     bitField0_ |= 0x00000020;
   }
   /**
-   * <code>.remoteagent.core.v1.Text details_toggle_label = 14 [json_name = "detailsToggleLabel"];</code>
+   * <code>.remoteagent.core.v1.Text details_toggle_label = 15 [json_name = "detailsToggleLabel"];</code>
    */
   @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
   private void mergeDetailsToggleLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
@@ -528,31 +554,31 @@ public  final class TerminalUiState extends
     bitField0_ |= 0x00000020;
   }
   /**
-   * <code>.remoteagent.core.v1.Text details_toggle_label = 14 [json_name = "detailsToggleLabel"];</code>
+   * <code>.remoteagent.core.v1.Text details_toggle_label = 15 [json_name = "detailsToggleLabel"];</code>
    */
   private void clearDetailsToggleLabel() {
     detailsToggleLabel_ = null;
     bitField0_ = (bitField0_ & ~0x00000020);
   }
 
-  public static final int UNSENT_DRAFT_NOTICE_FIELD_NUMBER = 15;
+  public static final int UNSENT_DRAFT_NOTICE_FIELD_NUMBER = 16;
   private io.github.lewin671.remoteagent.core.proto.Text unsentDraftNotice_;
   /**
-   * <code>.remoteagent.core.v1.Text unsent_draft_notice = 15 [json_name = "unsentDraftNotice"];</code>
+   * <code>.remoteagent.core.v1.Text unsent_draft_notice = 16 [json_name = "unsentDraftNotice"];</code>
    */
   @java.lang.Override
   public boolean hasUnsentDraftNotice() {
     return ((bitField0_ & 0x00000040) != 0);
   }
   /**
-   * <code>.remoteagent.core.v1.Text unsent_draft_notice = 15 [json_name = "unsentDraftNotice"];</code>
+   * <code>.remoteagent.core.v1.Text unsent_draft_notice = 16 [json_name = "unsentDraftNotice"];</code>
    */
   @java.lang.Override
   public io.github.lewin671.remoteagent.core.proto.Text getUnsentDraftNotice() {
     return unsentDraftNotice_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : unsentDraftNotice_;
   }
   /**
-   * <code>.remoteagent.core.v1.Text unsent_draft_notice = 15 [json_name = "unsentDraftNotice"];</code>
+   * <code>.remoteagent.core.v1.Text unsent_draft_notice = 16 [json_name = "unsentDraftNotice"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
   private void setUnsentDraftNotice(io.github.lewin671.remoteagent.core.proto.Text value) {
@@ -561,7 +587,7 @@ public  final class TerminalUiState extends
     bitField0_ |= 0x00000040;
   }
   /**
-   * <code>.remoteagent.core.v1.Text unsent_draft_notice = 15 [json_name = "unsentDraftNotice"];</code>
+   * <code>.remoteagent.core.v1.Text unsent_draft_notice = 16 [json_name = "unsentDraftNotice"];</code>
    */
   @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
   private void mergeUnsentDraftNotice(io.github.lewin671.remoteagent.core.proto.Text value) {
@@ -576,17 +602,17 @@ public  final class TerminalUiState extends
     bitField0_ |= 0x00000040;
   }
   /**
-   * <code>.remoteagent.core.v1.Text unsent_draft_notice = 15 [json_name = "unsentDraftNotice"];</code>
+   * <code>.remoteagent.core.v1.Text unsent_draft_notice = 16 [json_name = "unsentDraftNotice"];</code>
    */
   private void clearUnsentDraftNotice() {
     unsentDraftNotice_ = null;
     bitField0_ = (bitField0_ & ~0x00000040);
   }
 
-  public static final int UNSENT_DRAFT_TEXT_FIELD_NUMBER = 16;
+  public static final int UNSENT_DRAFT_TEXT_FIELD_NUMBER = 17;
   private java.lang.String unsentDraftText_;
   /**
-   * <code>string unsent_draft_text = 16 [json_name = "unsentDraftText"];</code>
+   * <code>string unsent_draft_text = 17 [json_name = "unsentDraftText"];</code>
    * @return The unsentDraftText.
    */
   @java.lang.Override
@@ -594,7 +620,7 @@ public  final class TerminalUiState extends
     return unsentDraftText_;
   }
   /**
-   * <code>string unsent_draft_text = 16 [json_name = "unsentDraftText"];</code>
+   * <code>string unsent_draft_text = 17 [json_name = "unsentDraftText"];</code>
    * @return The bytes for unsentDraftText.
    */
   @java.lang.Override
@@ -603,7 +629,7 @@ public  final class TerminalUiState extends
     return com.google.protobuf.ByteString.copyFromUtf8(unsentDraftText_);
   }
   /**
-   * <code>string unsent_draft_text = 16 [json_name = "unsentDraftText"];</code>
+   * <code>string unsent_draft_text = 17 [json_name = "unsentDraftText"];</code>
    * @param value The unsentDraftText to set.
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
@@ -614,14 +640,14 @@ public  final class TerminalUiState extends
     unsentDraftText_ = value;
   }
   /**
-   * <code>string unsent_draft_text = 16 [json_name = "unsentDraftText"];</code>
+   * <code>string unsent_draft_text = 17 [json_name = "unsentDraftText"];</code>
    */
   private void clearUnsentDraftText() {
 
     unsentDraftText_ = getDefaultInstance().getUnsentDraftText();
   }
   /**
-   * <code>string unsent_draft_text = 16 [json_name = "unsentDraftText"];</code>
+   * <code>string unsent_draft_text = 17 [json_name = "unsentDraftText"];</code>
    * @param value The bytes for unsentDraftText to set.
    */
   private void setUnsentDraftTextBytes(
@@ -716,8 +742,8 @@ public  final class TerminalUiState extends
 
   /**
    * <pre>
-   * Non-hot-path terminal UI state projected by Core (cards, toolbar, fit tracking,
-   * reachability, close details, and unsent input draft banner).
+   * Non-hot-path terminal UI state projected by Core (panel status, toolbar,
+   * fit tracking, reachability, close details, and unsent input draft banner).
    * </pre>
    *
    * Protobuf type {@code remoteagent.core.v1.TerminalUiState}
@@ -836,7 +862,35 @@ public  final class TerminalUiState extends
     }
 
     /**
-     * <code>bool fitted = 4 [json_name = "fitted"];</code>
+     * <code>bool frame_received = 4 [json_name = "frameReceived"];</code>
+     * @return The frameReceived.
+     */
+    @java.lang.Override
+    public boolean getFrameReceived() {
+      return instance.getFrameReceived();
+    }
+    /**
+     * <code>bool frame_received = 4 [json_name = "frameReceived"];</code>
+     * @param value The frameReceived to set.
+     * @return This builder for chaining.
+     */
+    public Builder setFrameReceived(boolean value) {
+      copyOnWrite();
+      instance.setFrameReceived(value);
+      return this;
+    }
+    /**
+     * <code>bool frame_received = 4 [json_name = "frameReceived"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearFrameReceived() {
+      copyOnWrite();
+      instance.clearFrameReceived();
+      return this;
+    }
+
+    /**
+     * <code>bool fitted = 5 [json_name = "fitted"];</code>
      * @return The fitted.
      */
     @java.lang.Override
@@ -844,7 +898,7 @@ public  final class TerminalUiState extends
       return instance.getFitted();
     }
     /**
-     * <code>bool fitted = 4 [json_name = "fitted"];</code>
+     * <code>bool fitted = 5 [json_name = "fitted"];</code>
      * @param value The fitted to set.
      * @return This builder for chaining.
      */
@@ -854,7 +908,7 @@ public  final class TerminalUiState extends
       return this;
     }
     /**
-     * <code>bool fitted = 4 [json_name = "fitted"];</code>
+     * <code>bool fitted = 5 [json_name = "fitted"];</code>
      * @return This builder for chaining.
      */
     public Builder clearFitted() {
@@ -864,7 +918,7 @@ public  final class TerminalUiState extends
     }
 
     /**
-     * <code>bool fit_confirmed = 5 [json_name = "fitConfirmed"];</code>
+     * <code>bool fit_confirmed = 6 [json_name = "fitConfirmed"];</code>
      * @return The fitConfirmed.
      */
     @java.lang.Override
@@ -872,7 +926,7 @@ public  final class TerminalUiState extends
       return instance.getFitConfirmed();
     }
     /**
-     * <code>bool fit_confirmed = 5 [json_name = "fitConfirmed"];</code>
+     * <code>bool fit_confirmed = 6 [json_name = "fitConfirmed"];</code>
      * @param value The fitConfirmed to set.
      * @return This builder for chaining.
      */
@@ -882,7 +936,7 @@ public  final class TerminalUiState extends
       return this;
     }
     /**
-     * <code>bool fit_confirmed = 5 [json_name = "fitConfirmed"];</code>
+     * <code>bool fit_confirmed = 6 [json_name = "fitConfirmed"];</code>
      * @return This builder for chaining.
      */
     public Builder clearFitConfirmed() {
@@ -892,7 +946,7 @@ public  final class TerminalUiState extends
     }
 
     /**
-     * <code>bool resized_elsewhere = 6 [json_name = "resizedElsewhere"];</code>
+     * <code>bool resized_elsewhere = 7 [json_name = "resizedElsewhere"];</code>
      * @return The resizedElsewhere.
      */
     @java.lang.Override
@@ -900,7 +954,7 @@ public  final class TerminalUiState extends
       return instance.getResizedElsewhere();
     }
     /**
-     * <code>bool resized_elsewhere = 6 [json_name = "resizedElsewhere"];</code>
+     * <code>bool resized_elsewhere = 7 [json_name = "resizedElsewhere"];</code>
      * @param value The resizedElsewhere to set.
      * @return This builder for chaining.
      */
@@ -910,7 +964,7 @@ public  final class TerminalUiState extends
       return this;
     }
     /**
-     * <code>bool resized_elsewhere = 6 [json_name = "resizedElsewhere"];</code>
+     * <code>bool resized_elsewhere = 7 [json_name = "resizedElsewhere"];</code>
      * @return This builder for chaining.
      */
     public Builder clearResizedElsewhere() {
@@ -920,35 +974,35 @@ public  final class TerminalUiState extends
     }
 
     /**
-     * <code>bool card_action_enabled = 7 [json_name = "cardActionEnabled"];</code>
-     * @return The cardActionEnabled.
+     * <code>bool action_enabled = 8 [json_name = "actionEnabled"];</code>
+     * @return The actionEnabled.
      */
     @java.lang.Override
-    public boolean getCardActionEnabled() {
-      return instance.getCardActionEnabled();
+    public boolean getActionEnabled() {
+      return instance.getActionEnabled();
     }
     /**
-     * <code>bool card_action_enabled = 7 [json_name = "cardActionEnabled"];</code>
-     * @param value The cardActionEnabled to set.
+     * <code>bool action_enabled = 8 [json_name = "actionEnabled"];</code>
+     * @param value The actionEnabled to set.
      * @return This builder for chaining.
      */
-    public Builder setCardActionEnabled(boolean value) {
+    public Builder setActionEnabled(boolean value) {
       copyOnWrite();
-      instance.setCardActionEnabled(value);
+      instance.setActionEnabled(value);
       return this;
     }
     /**
-     * <code>bool card_action_enabled = 7 [json_name = "cardActionEnabled"];</code>
+     * <code>bool action_enabled = 8 [json_name = "actionEnabled"];</code>
      * @return This builder for chaining.
      */
-    public Builder clearCardActionEnabled() {
+    public Builder clearActionEnabled() {
       copyOnWrite();
-      instance.clearCardActionEnabled();
+      instance.clearActionEnabled();
       return this;
     }
 
     /**
-     * <code>bool details_open = 8 [json_name = "detailsOpen"];</code>
+     * <code>bool details_open = 9 [json_name = "detailsOpen"];</code>
      * @return The detailsOpen.
      */
     @java.lang.Override
@@ -956,7 +1010,7 @@ public  final class TerminalUiState extends
       return instance.getDetailsOpen();
     }
     /**
-     * <code>bool details_open = 8 [json_name = "detailsOpen"];</code>
+     * <code>bool details_open = 9 [json_name = "detailsOpen"];</code>
      * @param value The detailsOpen to set.
      * @return This builder for chaining.
      */
@@ -966,7 +1020,7 @@ public  final class TerminalUiState extends
       return this;
     }
     /**
-     * <code>bool details_open = 8 [json_name = "detailsOpen"];</code>
+     * <code>bool details_open = 9 [json_name = "detailsOpen"];</code>
      * @return This builder for chaining.
      */
     public Builder clearDetailsOpen() {
@@ -976,21 +1030,21 @@ public  final class TerminalUiState extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text toolbar_text = 9 [json_name = "toolbarText"];</code>
+     * <code>.remoteagent.core.v1.Text toolbar_text = 10 [json_name = "toolbarText"];</code>
      */
     @java.lang.Override
     public boolean hasToolbarText() {
       return instance.hasToolbarText();
     }
     /**
-     * <code>.remoteagent.core.v1.Text toolbar_text = 9 [json_name = "toolbarText"];</code>
+     * <code>.remoteagent.core.v1.Text toolbar_text = 10 [json_name = "toolbarText"];</code>
      */
     @java.lang.Override
     public io.github.lewin671.remoteagent.core.proto.Text getToolbarText() {
       return instance.getToolbarText();
     }
     /**
-     * <code>.remoteagent.core.v1.Text toolbar_text = 9 [json_name = "toolbarText"];</code>
+     * <code>.remoteagent.core.v1.Text toolbar_text = 10 [json_name = "toolbarText"];</code>
      */
     public Builder setToolbarText(io.github.lewin671.remoteagent.core.proto.Text value) {
       copyOnWrite();
@@ -998,7 +1052,7 @@ public  final class TerminalUiState extends
       return this;
       }
     /**
-     * <code>.remoteagent.core.v1.Text toolbar_text = 9 [json_name = "toolbarText"];</code>
+     * <code>.remoteagent.core.v1.Text toolbar_text = 10 [json_name = "toolbarText"];</code>
      */
     public Builder setToolbarText(
         io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
@@ -1007,7 +1061,7 @@ public  final class TerminalUiState extends
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.Text toolbar_text = 9 [json_name = "toolbarText"];</code>
+     * <code>.remoteagent.core.v1.Text toolbar_text = 10 [json_name = "toolbarText"];</code>
      */
     public Builder mergeToolbarText(io.github.lewin671.remoteagent.core.proto.Text value) {
       copyOnWrite();
@@ -1015,7 +1069,7 @@ public  final class TerminalUiState extends
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.Text toolbar_text = 9 [json_name = "toolbarText"];</code>
+     * <code>.remoteagent.core.v1.Text toolbar_text = 10 [json_name = "toolbarText"];</code>
      */
     public Builder clearToolbarText() {  copyOnWrite();
       instance.clearToolbarText();
@@ -1023,21 +1077,21 @@ public  final class TerminalUiState extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text fit_button_label = 10 [json_name = "fitButtonLabel"];</code>
+     * <code>.remoteagent.core.v1.Text fit_button_label = 11 [json_name = "fitButtonLabel"];</code>
      */
     @java.lang.Override
     public boolean hasFitButtonLabel() {
       return instance.hasFitButtonLabel();
     }
     /**
-     * <code>.remoteagent.core.v1.Text fit_button_label = 10 [json_name = "fitButtonLabel"];</code>
+     * <code>.remoteagent.core.v1.Text fit_button_label = 11 [json_name = "fitButtonLabel"];</code>
      */
     @java.lang.Override
     public io.github.lewin671.remoteagent.core.proto.Text getFitButtonLabel() {
       return instance.getFitButtonLabel();
     }
     /**
-     * <code>.remoteagent.core.v1.Text fit_button_label = 10 [json_name = "fitButtonLabel"];</code>
+     * <code>.remoteagent.core.v1.Text fit_button_label = 11 [json_name = "fitButtonLabel"];</code>
      */
     public Builder setFitButtonLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
       copyOnWrite();
@@ -1045,7 +1099,7 @@ public  final class TerminalUiState extends
       return this;
       }
     /**
-     * <code>.remoteagent.core.v1.Text fit_button_label = 10 [json_name = "fitButtonLabel"];</code>
+     * <code>.remoteagent.core.v1.Text fit_button_label = 11 [json_name = "fitButtonLabel"];</code>
      */
     public Builder setFitButtonLabel(
         io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
@@ -1054,7 +1108,7 @@ public  final class TerminalUiState extends
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.Text fit_button_label = 10 [json_name = "fitButtonLabel"];</code>
+     * <code>.remoteagent.core.v1.Text fit_button_label = 11 [json_name = "fitButtonLabel"];</code>
      */
     public Builder mergeFitButtonLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
       copyOnWrite();
@@ -1062,7 +1116,7 @@ public  final class TerminalUiState extends
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.Text fit_button_label = 10 [json_name = "fitButtonLabel"];</code>
+     * <code>.remoteagent.core.v1.Text fit_button_label = 11 [json_name = "fitButtonLabel"];</code>
      */
     public Builder clearFitButtonLabel() {  copyOnWrite();
       instance.clearFitButtonLabel();
@@ -1070,115 +1124,115 @@ public  final class TerminalUiState extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text card_title = 11 [json_name = "cardTitle"];</code>
+     * <code>.remoteagent.core.v1.Text status_title = 12 [json_name = "statusTitle"];</code>
      */
     @java.lang.Override
-    public boolean hasCardTitle() {
-      return instance.hasCardTitle();
+    public boolean hasStatusTitle() {
+      return instance.hasStatusTitle();
     }
     /**
-     * <code>.remoteagent.core.v1.Text card_title = 11 [json_name = "cardTitle"];</code>
+     * <code>.remoteagent.core.v1.Text status_title = 12 [json_name = "statusTitle"];</code>
      */
     @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getCardTitle() {
-      return instance.getCardTitle();
+    public io.github.lewin671.remoteagent.core.proto.Text getStatusTitle() {
+      return instance.getStatusTitle();
     }
     /**
-     * <code>.remoteagent.core.v1.Text card_title = 11 [json_name = "cardTitle"];</code>
+     * <code>.remoteagent.core.v1.Text status_title = 12 [json_name = "statusTitle"];</code>
      */
-    public Builder setCardTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    public Builder setStatusTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
       copyOnWrite();
-      instance.setCardTitle(value);
+      instance.setStatusTitle(value);
       return this;
       }
     /**
-     * <code>.remoteagent.core.v1.Text card_title = 11 [json_name = "cardTitle"];</code>
+     * <code>.remoteagent.core.v1.Text status_title = 12 [json_name = "statusTitle"];</code>
      */
-    public Builder setCardTitle(
+    public Builder setStatusTitle(
         io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
       copyOnWrite();
-      instance.setCardTitle(builderForValue.build());
+      instance.setStatusTitle(builderForValue.build());
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.Text card_title = 11 [json_name = "cardTitle"];</code>
+     * <code>.remoteagent.core.v1.Text status_title = 12 [json_name = "statusTitle"];</code>
      */
-    public Builder mergeCardTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    public Builder mergeStatusTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
       copyOnWrite();
-      instance.mergeCardTitle(value);
+      instance.mergeStatusTitle(value);
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.Text card_title = 11 [json_name = "cardTitle"];</code>
+     * <code>.remoteagent.core.v1.Text status_title = 12 [json_name = "statusTitle"];</code>
      */
-    public Builder clearCardTitle() {  copyOnWrite();
-      instance.clearCardTitle();
+    public Builder clearStatusTitle() {  copyOnWrite();
+      instance.clearStatusTitle();
       return this;
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text card_body = 12 [json_name = "cardBody"];</code>
+     * <code>.remoteagent.core.v1.Text status_message = 13 [json_name = "statusMessage"];</code>
      */
     @java.lang.Override
-    public boolean hasCardBody() {
-      return instance.hasCardBody();
+    public boolean hasStatusMessage() {
+      return instance.hasStatusMessage();
     }
     /**
-     * <code>.remoteagent.core.v1.Text card_body = 12 [json_name = "cardBody"];</code>
+     * <code>.remoteagent.core.v1.Text status_message = 13 [json_name = "statusMessage"];</code>
      */
     @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getCardBody() {
-      return instance.getCardBody();
+    public io.github.lewin671.remoteagent.core.proto.Text getStatusMessage() {
+      return instance.getStatusMessage();
     }
     /**
-     * <code>.remoteagent.core.v1.Text card_body = 12 [json_name = "cardBody"];</code>
+     * <code>.remoteagent.core.v1.Text status_message = 13 [json_name = "statusMessage"];</code>
      */
-    public Builder setCardBody(io.github.lewin671.remoteagent.core.proto.Text value) {
+    public Builder setStatusMessage(io.github.lewin671.remoteagent.core.proto.Text value) {
       copyOnWrite();
-      instance.setCardBody(value);
+      instance.setStatusMessage(value);
       return this;
       }
     /**
-     * <code>.remoteagent.core.v1.Text card_body = 12 [json_name = "cardBody"];</code>
+     * <code>.remoteagent.core.v1.Text status_message = 13 [json_name = "statusMessage"];</code>
      */
-    public Builder setCardBody(
+    public Builder setStatusMessage(
         io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
       copyOnWrite();
-      instance.setCardBody(builderForValue.build());
+      instance.setStatusMessage(builderForValue.build());
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.Text card_body = 12 [json_name = "cardBody"];</code>
+     * <code>.remoteagent.core.v1.Text status_message = 13 [json_name = "statusMessage"];</code>
      */
-    public Builder mergeCardBody(io.github.lewin671.remoteagent.core.proto.Text value) {
+    public Builder mergeStatusMessage(io.github.lewin671.remoteagent.core.proto.Text value) {
       copyOnWrite();
-      instance.mergeCardBody(value);
+      instance.mergeStatusMessage(value);
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.Text card_body = 12 [json_name = "cardBody"];</code>
+     * <code>.remoteagent.core.v1.Text status_message = 13 [json_name = "statusMessage"];</code>
      */
-    public Builder clearCardBody() {  copyOnWrite();
-      instance.clearCardBody();
+    public Builder clearStatusMessage() {  copyOnWrite();
+      instance.clearStatusMessage();
       return this;
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text details_text = 13 [json_name = "detailsText"];</code>
+     * <code>.remoteagent.core.v1.Text details_text = 14 [json_name = "detailsText"];</code>
      */
     @java.lang.Override
     public boolean hasDetailsText() {
       return instance.hasDetailsText();
     }
     /**
-     * <code>.remoteagent.core.v1.Text details_text = 13 [json_name = "detailsText"];</code>
+     * <code>.remoteagent.core.v1.Text details_text = 14 [json_name = "detailsText"];</code>
      */
     @java.lang.Override
     public io.github.lewin671.remoteagent.core.proto.Text getDetailsText() {
       return instance.getDetailsText();
     }
     /**
-     * <code>.remoteagent.core.v1.Text details_text = 13 [json_name = "detailsText"];</code>
+     * <code>.remoteagent.core.v1.Text details_text = 14 [json_name = "detailsText"];</code>
      */
     public Builder setDetailsText(io.github.lewin671.remoteagent.core.proto.Text value) {
       copyOnWrite();
@@ -1186,7 +1240,7 @@ public  final class TerminalUiState extends
       return this;
       }
     /**
-     * <code>.remoteagent.core.v1.Text details_text = 13 [json_name = "detailsText"];</code>
+     * <code>.remoteagent.core.v1.Text details_text = 14 [json_name = "detailsText"];</code>
      */
     public Builder setDetailsText(
         io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
@@ -1195,7 +1249,7 @@ public  final class TerminalUiState extends
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.Text details_text = 13 [json_name = "detailsText"];</code>
+     * <code>.remoteagent.core.v1.Text details_text = 14 [json_name = "detailsText"];</code>
      */
     public Builder mergeDetailsText(io.github.lewin671.remoteagent.core.proto.Text value) {
       copyOnWrite();
@@ -1203,7 +1257,7 @@ public  final class TerminalUiState extends
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.Text details_text = 13 [json_name = "detailsText"];</code>
+     * <code>.remoteagent.core.v1.Text details_text = 14 [json_name = "detailsText"];</code>
      */
     public Builder clearDetailsText() {  copyOnWrite();
       instance.clearDetailsText();
@@ -1211,21 +1265,21 @@ public  final class TerminalUiState extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text details_toggle_label = 14 [json_name = "detailsToggleLabel"];</code>
+     * <code>.remoteagent.core.v1.Text details_toggle_label = 15 [json_name = "detailsToggleLabel"];</code>
      */
     @java.lang.Override
     public boolean hasDetailsToggleLabel() {
       return instance.hasDetailsToggleLabel();
     }
     /**
-     * <code>.remoteagent.core.v1.Text details_toggle_label = 14 [json_name = "detailsToggleLabel"];</code>
+     * <code>.remoteagent.core.v1.Text details_toggle_label = 15 [json_name = "detailsToggleLabel"];</code>
      */
     @java.lang.Override
     public io.github.lewin671.remoteagent.core.proto.Text getDetailsToggleLabel() {
       return instance.getDetailsToggleLabel();
     }
     /**
-     * <code>.remoteagent.core.v1.Text details_toggle_label = 14 [json_name = "detailsToggleLabel"];</code>
+     * <code>.remoteagent.core.v1.Text details_toggle_label = 15 [json_name = "detailsToggleLabel"];</code>
      */
     public Builder setDetailsToggleLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
       copyOnWrite();
@@ -1233,7 +1287,7 @@ public  final class TerminalUiState extends
       return this;
       }
     /**
-     * <code>.remoteagent.core.v1.Text details_toggle_label = 14 [json_name = "detailsToggleLabel"];</code>
+     * <code>.remoteagent.core.v1.Text details_toggle_label = 15 [json_name = "detailsToggleLabel"];</code>
      */
     public Builder setDetailsToggleLabel(
         io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
@@ -1242,7 +1296,7 @@ public  final class TerminalUiState extends
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.Text details_toggle_label = 14 [json_name = "detailsToggleLabel"];</code>
+     * <code>.remoteagent.core.v1.Text details_toggle_label = 15 [json_name = "detailsToggleLabel"];</code>
      */
     public Builder mergeDetailsToggleLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
       copyOnWrite();
@@ -1250,7 +1304,7 @@ public  final class TerminalUiState extends
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.Text details_toggle_label = 14 [json_name = "detailsToggleLabel"];</code>
+     * <code>.remoteagent.core.v1.Text details_toggle_label = 15 [json_name = "detailsToggleLabel"];</code>
      */
     public Builder clearDetailsToggleLabel() {  copyOnWrite();
       instance.clearDetailsToggleLabel();
@@ -1258,21 +1312,21 @@ public  final class TerminalUiState extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text unsent_draft_notice = 15 [json_name = "unsentDraftNotice"];</code>
+     * <code>.remoteagent.core.v1.Text unsent_draft_notice = 16 [json_name = "unsentDraftNotice"];</code>
      */
     @java.lang.Override
     public boolean hasUnsentDraftNotice() {
       return instance.hasUnsentDraftNotice();
     }
     /**
-     * <code>.remoteagent.core.v1.Text unsent_draft_notice = 15 [json_name = "unsentDraftNotice"];</code>
+     * <code>.remoteagent.core.v1.Text unsent_draft_notice = 16 [json_name = "unsentDraftNotice"];</code>
      */
     @java.lang.Override
     public io.github.lewin671.remoteagent.core.proto.Text getUnsentDraftNotice() {
       return instance.getUnsentDraftNotice();
     }
     /**
-     * <code>.remoteagent.core.v1.Text unsent_draft_notice = 15 [json_name = "unsentDraftNotice"];</code>
+     * <code>.remoteagent.core.v1.Text unsent_draft_notice = 16 [json_name = "unsentDraftNotice"];</code>
      */
     public Builder setUnsentDraftNotice(io.github.lewin671.remoteagent.core.proto.Text value) {
       copyOnWrite();
@@ -1280,7 +1334,7 @@ public  final class TerminalUiState extends
       return this;
       }
     /**
-     * <code>.remoteagent.core.v1.Text unsent_draft_notice = 15 [json_name = "unsentDraftNotice"];</code>
+     * <code>.remoteagent.core.v1.Text unsent_draft_notice = 16 [json_name = "unsentDraftNotice"];</code>
      */
     public Builder setUnsentDraftNotice(
         io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
@@ -1289,7 +1343,7 @@ public  final class TerminalUiState extends
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.Text unsent_draft_notice = 15 [json_name = "unsentDraftNotice"];</code>
+     * <code>.remoteagent.core.v1.Text unsent_draft_notice = 16 [json_name = "unsentDraftNotice"];</code>
      */
     public Builder mergeUnsentDraftNotice(io.github.lewin671.remoteagent.core.proto.Text value) {
       copyOnWrite();
@@ -1297,7 +1351,7 @@ public  final class TerminalUiState extends
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.Text unsent_draft_notice = 15 [json_name = "unsentDraftNotice"];</code>
+     * <code>.remoteagent.core.v1.Text unsent_draft_notice = 16 [json_name = "unsentDraftNotice"];</code>
      */
     public Builder clearUnsentDraftNotice() {  copyOnWrite();
       instance.clearUnsentDraftNotice();
@@ -1305,7 +1359,7 @@ public  final class TerminalUiState extends
     }
 
     /**
-     * <code>string unsent_draft_text = 16 [json_name = "unsentDraftText"];</code>
+     * <code>string unsent_draft_text = 17 [json_name = "unsentDraftText"];</code>
      * @return The unsentDraftText.
      */
     @java.lang.Override
@@ -1313,7 +1367,7 @@ public  final class TerminalUiState extends
       return instance.getUnsentDraftText();
     }
     /**
-     * <code>string unsent_draft_text = 16 [json_name = "unsentDraftText"];</code>
+     * <code>string unsent_draft_text = 17 [json_name = "unsentDraftText"];</code>
      * @return The bytes for unsentDraftText.
      */
     @java.lang.Override
@@ -1322,7 +1376,7 @@ public  final class TerminalUiState extends
       return instance.getUnsentDraftTextBytes();
     }
     /**
-     * <code>string unsent_draft_text = 16 [json_name = "unsentDraftText"];</code>
+     * <code>string unsent_draft_text = 17 [json_name = "unsentDraftText"];</code>
      * @param value The unsentDraftText to set.
      * @return This builder for chaining.
      */
@@ -1333,7 +1387,7 @@ public  final class TerminalUiState extends
       return this;
     }
     /**
-     * <code>string unsent_draft_text = 16 [json_name = "unsentDraftText"];</code>
+     * <code>string unsent_draft_text = 17 [json_name = "unsentDraftText"];</code>
      * @return This builder for chaining.
      */
     public Builder clearUnsentDraftText() {
@@ -1342,7 +1396,7 @@ public  final class TerminalUiState extends
       return this;
     }
     /**
-     * <code>string unsent_draft_text = 16 [json_name = "unsentDraftText"];</code>
+     * <code>string unsent_draft_text = 17 [json_name = "unsentDraftText"];</code>
      * @param value The bytes for unsentDraftText to set.
      * @return This builder for chaining.
      */
@@ -1373,25 +1427,26 @@ public  final class TerminalUiState extends
             "phase_",
             "online_",
             "waiting_",
+            "frameReceived_",
             "fitted_",
             "fitConfirmed_",
             "resizedElsewhere_",
-            "cardActionEnabled_",
+            "actionEnabled_",
             "detailsOpen_",
             "toolbarText_",
             "fitButtonLabel_",
-            "cardTitle_",
-            "cardBody_",
+            "statusTitle_",
+            "statusMessage_",
             "detailsText_",
             "detailsToggleLabel_",
             "unsentDraftNotice_",
             "unsentDraftText_",
           };
           java.lang.String info =
-              "\u0000\u0010\u0000\u0001\u0001\u0010\u0010\u0000\u0000\u0000\u0001\f\u0002\u0007" +
-              "\u0003\u0007\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0007\b\u0007\t\u1009\u0000" +
-              "\n\u1009\u0001\u000b\u1009\u0002\f\u1009\u0003\r\u1009\u0004\u000e\u1009\u0005\u000f" +
-              "\u1009\u0006\u0010\u0208";
+              "\u0000\u0011\u0000\u0001\u0001\u0011\u0011\u0000\u0000\u0000\u0001\f\u0002\u0007" +
+              "\u0003\u0007\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0007\b\u0007\t\u0007\n\u1009" +
+              "\u0000\u000b\u1009\u0001\f\u1009\u0002\r\u1009\u0003\u000e\u1009\u0004\u000f\u1009" +
+              "\u0005\u0010\u1009\u0006\u0011\u0208";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

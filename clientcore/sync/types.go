@@ -683,8 +683,6 @@ type Engine struct {
 	directEngineScheduled    bool
 	directSessionAt          int64
 	directSessionScheduled   bool
-	directTermAt             int64
-	directTermScheduled      bool
 
 	selfPlatform               string
 	selfDescription            string
@@ -1088,8 +1086,6 @@ func (e *Engine) handleEvent(ev *corev1.Event) (consumed bool, res StepResult) {
 			e.handleDirectDcStats(ctx, k.DirectDcStats)
 		case *corev1.TransportEvent_DirectRetryNow:
 			e.handleDirectRetryNow(ctx, k.DirectRetryNow)
-		case *corev1.TransportEvent_TerminalStream:
-			e.handleTerminalStream(ctx, k.TerminalStream)
 		case *corev1.TransportEvent_TerminalOpen:
 			e.handleTerminalOpen(ctx, k.TerminalOpen)
 		case *corev1.TransportEvent_TerminalClose:

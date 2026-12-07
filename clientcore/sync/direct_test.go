@@ -758,7 +758,7 @@ func (h *directSyncHarness) driveDirectHandshake() {
 			}
 		}
 		h.now += 25
-		engAt, engOK, sessAt, sessOK, _, _ := h.eng.ensureTransportCoord().NextTimers(h.now)
+		engAt, engOK, sessAt, sessOK := h.eng.ensureTransportCoord().NextTimers(h.now)
 		if engOK && h.now >= engAt {
 			drainEffects(h.step(&corev1.Event{
 				Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{TimerFired: &corev1.TimerFiredEvent{
@@ -960,62 +960,6 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 	})
 	if len(bothFail.Settled) != 1 || bothFail.Settled[0].Category != outcome.Unknown {
 		t.Fatalf("expected Unknown when direct handed off before both failed, got %+v", bothFail.Settled)
-	}
-
-	// 6) TerminalStreamEvent first close reopens immediately; second close backs off via TIMER_KIND_TERMINAL_REOPEN.
-	termClosed1 := h.step(&corev1.Event{
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalStream{
-			TerminalStream: &corev1.TerminalStreamEvent{
-				TerminalId: "term-1",
-				Kind:       corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_CLOSED,
-				Opened:     true,
-			},
-		}}},
-	})
-	var immediateReopen bool
-	for _, eff := range termClosed1.Effects {
-		if tr := eff.GetTransport().GetTerminalReopen(); tr != nil && tr.TerminalId == "term-1" {
-			immediateReopen = true
-		}
-	}
-	if !immediateReopen {
-		t.Fatal("expected immediate TerminalReopenEffect on first terminal close")
-	}
-	termClosed := h.step(&corev1.Event{
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalStream{
-			TerminalStream: &corev1.TerminalStreamEvent{
-				TerminalId: "term-1",
-				Kind:       corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_CLOSED,
-				Opened:     true,
-			},
-		}}},
-	})
-	var termTimerID uint64
-	for _, eff := range termClosed.Effects {
-		if st := eff.GetLifecycle().GetScheduleTimer(); st != nil && st.Kind == corev1.TimerKind_TIMER_KIND_TERMINAL_REOPEN {
-			termTimerID = st.TimerId
-			h.now += st.DelayMs
-		}
-	}
-	if termTimerID == 0 {
-		t.Fatal("expected TIMER_KIND_TERMINAL_REOPEN scheduled after repeated terminal close")
-	}
-	termFired := h.step(&corev1.Event{
-		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
-			TimerFired: &corev1.TimerFiredEvent{
-				TimerId: termTimerID,
-				Kind:    corev1.TimerKind_TIMER_KIND_TERMINAL_REOPEN,
-			},
-		}}},
-	})
-	var reopened bool
-	for _, eff := range termFired.Effects {
-		if tr := eff.GetTransport().GetTerminalReopen(); tr != nil && tr.TerminalId == "term-1" {
-			reopened = true
-		}
-	}
-	if !reopened {
-		t.Fatal("expected TerminalReopenEffect after timer fired")
 	}
 
 	// 7) D.5: PcId == 0 must be rejected even for trusted machine & valid seq.

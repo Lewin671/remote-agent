@@ -24,9 +24,25 @@ public enum TerminalUiPhase
    */
   TERMINAL_UI_PHASE_CONFIRM_REBUILD(2),
   /**
-   * <code>TERMINAL_UI_PHASE_CLOSED = 3;</code>
+   * <code>TERMINAL_UI_PHASE_WAITING_MACHINE = 3;</code>
    */
-  TERMINAL_UI_PHASE_CLOSED(3),
+  TERMINAL_UI_PHASE_WAITING_MACHINE(3),
+  /**
+   * <code>TERMINAL_UI_PHASE_RECONNECTING = 4;</code>
+   */
+  TERMINAL_UI_PHASE_RECONNECTING(4),
+  /**
+   * <code>TERMINAL_UI_PHASE_FAILED = 5;</code>
+   */
+  TERMINAL_UI_PHASE_FAILED(5),
+  /**
+   * <code>TERMINAL_UI_PHASE_ENDED = 6;</code>
+   */
+  TERMINAL_UI_PHASE_ENDED(6),
+  /**
+   * <code>TERMINAL_UI_PHASE_PAUSED = 7;</code>
+   */
+  TERMINAL_UI_PHASE_PAUSED(7),
   UNRECOGNIZED(-1),
   ;
 
@@ -43,9 +59,25 @@ public enum TerminalUiPhase
    */
   public static final int TERMINAL_UI_PHASE_CONFIRM_REBUILD_VALUE = 2;
   /**
-   * <code>TERMINAL_UI_PHASE_CLOSED = 3;</code>
+   * <code>TERMINAL_UI_PHASE_WAITING_MACHINE = 3;</code>
    */
-  public static final int TERMINAL_UI_PHASE_CLOSED_VALUE = 3;
+  public static final int TERMINAL_UI_PHASE_WAITING_MACHINE_VALUE = 3;
+  /**
+   * <code>TERMINAL_UI_PHASE_RECONNECTING = 4;</code>
+   */
+  public static final int TERMINAL_UI_PHASE_RECONNECTING_VALUE = 4;
+  /**
+   * <code>TERMINAL_UI_PHASE_FAILED = 5;</code>
+   */
+  public static final int TERMINAL_UI_PHASE_FAILED_VALUE = 5;
+  /**
+   * <code>TERMINAL_UI_PHASE_ENDED = 6;</code>
+   */
+  public static final int TERMINAL_UI_PHASE_ENDED_VALUE = 6;
+  /**
+   * <code>TERMINAL_UI_PHASE_PAUSED = 7;</code>
+   */
+  public static final int TERMINAL_UI_PHASE_PAUSED_VALUE = 7;
 
 
   @java.lang.Override
@@ -72,7 +104,11 @@ public enum TerminalUiPhase
       case 0: return TERMINAL_UI_PHASE_CONNECTING;
       case 1: return TERMINAL_UI_PHASE_LIVE;
       case 2: return TERMINAL_UI_PHASE_CONFIRM_REBUILD;
-      case 3: return TERMINAL_UI_PHASE_CLOSED;
+      case 3: return TERMINAL_UI_PHASE_WAITING_MACHINE;
+      case 4: return TERMINAL_UI_PHASE_RECONNECTING;
+      case 5: return TERMINAL_UI_PHASE_FAILED;
+      case 6: return TERMINAL_UI_PHASE_ENDED;
+      case 7: return TERMINAL_UI_PHASE_PAUSED;
       default: return null;
     }
   }

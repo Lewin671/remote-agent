@@ -105,28 +105,33 @@ enum TerminalUiPhase {
   TERMINAL_UI_PHASE_CONNECTING = 0;
   TERMINAL_UI_PHASE_LIVE = 1;
   TERMINAL_UI_PHASE_CONFIRM_REBUILD = 2;
-  TERMINAL_UI_PHASE_CLOSED = 3;
+  TERMINAL_UI_PHASE_WAITING_MACHINE = 3;
+  TERMINAL_UI_PHASE_RECONNECTING = 4;
+  TERMINAL_UI_PHASE_FAILED = 5;
+  TERMINAL_UI_PHASE_ENDED = 6;
+  TERMINAL_UI_PHASE_PAUSED = 7;
 }
 
-// Non-hot-path terminal UI state projected by Core (cards, toolbar, fit tracking,
-// reachability, close details, and unsent input draft banner).
+// Non-hot-path terminal UI state projected by Core (panel status, toolbar,
+// fit tracking, reachability, close details, and unsent input draft banner).
 message TerminalUiState {
   TerminalUiPhase phase = 1;
   bool online = 2;
   bool waiting = 3;
-  bool fitted = 4;
-  bool fit_confirmed = 5;
-  bool resized_elsewhere = 6;
-  bool card_action_enabled = 7;
-  bool details_open = 8;
-  Text toolbar_text = 9;
-  Text fit_button_label = 10;
-  Text card_title = 11;
-  Text card_body = 12;
-  Text details_text = 13;
-  Text details_toggle_label = 14;
-  Text unsent_draft_notice = 15;
-  string unsent_draft_text = 16;
+  bool frame_received = 4;
+  bool fitted = 5;
+  bool fit_confirmed = 6;
+  bool resized_elsewhere = 7;
+  bool action_enabled = 8;
+  bool details_open = 9;
+  Text toolbar_text = 10;
+  Text fit_button_label = 11;
+  Text status_title = 12;
+  Text status_message = 13;
+  Text details_text = 14;
+  Text details_toggle_label = 15;
+  Text unsent_draft_notice = 16;
+  string unsent_draft_text = 17;
 }
 
 // Emitted by Core whenever a terminal's history or non-hot-path UI state transitions.

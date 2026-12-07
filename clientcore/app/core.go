@@ -220,11 +220,6 @@ func (c *Core) Dispatch(ev *corev1.Event) *corev1.EffectBatch {
 	if consumed {
 		c.onSyncEventConsumed(ev, stepRes, &tailEffects)
 		c.onSessionSyncEvent(ev)
-		if ts := ev.GetTransport().GetTerminalStream(); ts != nil {
-			stepPrev, stepCtx := c.m.sync.BeginStep()
-			tailEffects = append(tailEffects, c.handleTerminalStreamUI(stepCtx, ts)...)
-			stepRes.Merge(c.m.sync.EndStep(stepPrev, stepCtx))
-		}
 	} else {
 		stepPrev, stepCtx := c.m.sync.BeginStep()
 		tailEffects = c.dispatchUI(stepCtx, ev)
@@ -250,7 +245,11 @@ func (c *Core) Dispatch(ev *corev1.Event) *corev1.EffectBatch {
 	stepRes.Merge(secRes)
 	c.pruneRemovedWatchesAndVisibleSessions(stepRes, &effects)
 	if stepRes.Dirty.Connection || stepRes.Dirty.Machines || stepRes.Dirty.Sessions || stepRes.Dirty.Direct || stepRes.Dirty.Security {
-		c.refreshTerminalUIs(&effects)
+		refPrev, refCtx := c.m.sync.BeginStep()
+		c.refreshTerminalUIs(refCtx, &effects)
+		refRes := c.m.sync.EndStep(refPrev, refCtx)
+		effects = append(effects, refRes.Effects...)
+		stepRes.Merge(refRes)
 	}
 	if secRes.Dirty.Machines || secRes.Dirty.Security {
 		c.reconcileWatchedMachinePolls(&effects)
@@ -445,6 +444,12 @@ func decorateTerminalStateEffects(effects []*corev1.Effect) {
 					st.ReasonText = text.Msg(text.KeyErrorsWaitingForTheOwningComputerToUpdateTheCurrentRemote)
 				case corev1.TerminalStateReason_TERMINAL_STATE_REASON_INVALID:
 					st.ReasonText = text.Msg(text.KeyErrorsInvalidCiphertextSignatureKeyOrContentVerificationFailed)
+				case corev1.TerminalStateReason_TERMINAL_STATE_REASON_PROTOCOL_MISMATCH:
+					st.ReasonText = text.Msg(text.KeyTerminalProtocolMismatch)
+				case corev1.TerminalStateReason_TERMINAL_STATE_REASON_SESSION_EXITED:
+					st.ReasonText = text.Msg(text.KeyTerminalSessionEnded)
+				case corev1.TerminalStateReason_TERMINAL_STATE_REASON_TERMINAL_CLOSED:
+					st.ReasonText = text.Msg(text.KeyErrorsTerminalConnectionClosed)
 				default:
 					st.ReasonText = text.Msg(text.KeyErrorsTerminalConnectionDropped)
 				}
@@ -939,6 +944,9 @@ func (c *Core) dispatchSettingsDomainUI(ctx *sync.StepContext, ev *corev1.Settin
 func (c *Core) dispatchTransportUI(ctx *sync.StepContext, ev *corev1.TransportEvent) []*corev1.Effect {
 	if th := ev.GetTerminalHistory(); th != nil {
 		return c.handleTerminalHistoryEvent(ctx, th)
+	}
+	if ts := ev.GetTerminalStream(); ts != nil {
+		return c.handleTerminalStreamUI(ctx, ts)
 	}
 	if dw := ev.GetDirectDiagnosticsWatch(); dw != nil && dw.MachineId != "" && (dw.Open || (c.m.settings != nil && c.m.settings.Machines[dw.MachineId] != nil)) {
 		me := c.m.ensureSettings().EnsureMachine(dw.MachineId)
