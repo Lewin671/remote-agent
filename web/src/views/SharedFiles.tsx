@@ -496,8 +496,7 @@ export function SharedFileCard({
     if (
       m.action === SharedFileMenuAction.SAVE_TO_ALBUM ||
       m.action === SharedFileMenuAction.OPEN_WITH ||
-      (m.action === SharedFileMenuAction.SHARE && !canShare) ||
-      (m.action === SharedFileMenuAction.SAVE && !blob)
+      (m.action === SharedFileMenuAction.SHARE && !canShare)
     ) {
       continue;
     }

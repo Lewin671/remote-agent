@@ -129,11 +129,11 @@ final class SharedFileCenter {
     func handleCompleted(_ effect: PBSharedFileCompletedEffect) {
         guard !effect.deliverOnly else { return }
         let key = SharedFileKey(sessionId: effect.sessionID, fileId: effect.fileID)
+        Haptics.light()
+        if UIAccessibility.isVoiceOverRunning {
+            AccessibilityNotification.Announcement(L10n.sharedFileA11YDownloadedAnnounce(name: effect.displayName)).post()
+        }
         if effect.autoOpen {
-            Haptics.light()
-            if UIAccessibility.isVoiceOverRunning {
-                AccessibilityNotification.Announcement(L10n.sharedFileA11YDownloadedAnnounce(name: effect.displayName)).post()
-            }
             open(key, name: effect.displayName)
         }
         let hasMediaDuration = effect.kind == .video || effect.kind == .audio
