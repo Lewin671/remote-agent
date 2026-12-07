@@ -280,7 +280,10 @@ final class ComposerHitTests: XCTestCase {
         app.buttons["照片和视频"].tap()
         let photosCancel = app.buttons["debug-picker-photos-cancel"]
         XCTAssertTrue(photosCancel.present(timeout: 15))
-        XCTAssertEqual(photosCancel.value as? String, "limit=10,videos=true")
+        // Core LibraryRoom (clientcore/domain/attachments/limits.go):
+        // (maxImages - currentImages) + (maxFiles - currentFiles) = (6 - 2) + (6 - 0) = 10.
+        let expectedLibraryRoom = (6 - 2) + (6 - 0)
+        XCTAssertEqual(photosCancel.value as? String, "limit=\(expectedLibraryRoom),videos=true")
         capture(app, name: "ios-attach-photos-picker")
         photosCancel.tap()
         XCTAssertTrue(photosCancel.absent(timeout: 15))
