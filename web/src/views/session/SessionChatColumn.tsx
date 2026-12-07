@@ -87,7 +87,7 @@ interface SessionChatColumnProps {
     atBottom: boolean,
   ) => void;
   onSetDockFold?: (foldKey: string, folded: boolean) => void;
-  onResolveApproval: (approvalId: string, allow: boolean, always: boolean, denyReason: string) => void;
+  onResolveApproval: (approvalId: string, allow: boolean, always: boolean, denyReason: string, fromPage?: boolean) => void;
   onToggleQuestionOption?: (questionId: string, optionNum: number) => void;
   onAnswerQuestion: (questionId: string, optionNum: number, optionNums?: number[]) => void;
   onAnswerPlan: (choice: PlanChoice) => void;

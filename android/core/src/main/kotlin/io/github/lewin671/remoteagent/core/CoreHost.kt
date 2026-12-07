@@ -200,6 +200,7 @@ class CoreHost(
 
     internal val nextPushRpcOpId = AtomicLong(1L)
     internal val nextImageFetchOpId = AtomicLong(1L)
+    internal val nextApprovalLayoutSeq = AtomicLong(0L)
     internal val nextOnboardingEditSeq = AtomicLong(0L)
     internal val processedOnboardingEditSeq = AtomicLong(0L)
     private val _settledOnboardingEditSeq = MutableStateFlow(0L)

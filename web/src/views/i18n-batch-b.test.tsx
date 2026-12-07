@@ -45,7 +45,7 @@ it.each(["zh-CN", "en"] as const)("keeps Full access red and sends the original 
   const allow = [...host.querySelectorAll<HTMLButtonElement>("button")].find(b => b.textContent === t("approval.allow"))!;
   expect(allow.disabled).toBe(false);
   await act(async () => allow.click());
-  expect(resolve).toHaveBeenCalledWith(session.id, "a1", true, false, "");
+  expect(resolve).toHaveBeenCalledWith(session.id, "a1", true, false, "", false);
 });
 
 it("updates existing history and preserves the draft and structured changes on locale override", async () => {

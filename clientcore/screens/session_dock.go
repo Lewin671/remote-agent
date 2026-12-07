@@ -143,8 +143,6 @@ func buildSessionDock(
 		out.Detail = &corev1.SessionDockView_Approval{
 			Approval: &corev1.SessionApprovalDockView{
 				ApprovalId:            pa.ApprovalId,
-				ToolName:              toolName,
-				CommandPreview:        cmdPreview,
 				Body:                  body,
 				BodyTruncated:         truncated,
 				Description:           desc,
@@ -642,7 +640,7 @@ func buildApprovalActionsView(
 	needScroll := !showSubmitted && !showDenyForm && !showFullCommand && scrollNeeded
 	allowEnabled := !showSubmitted && !showDenyForm && !showFullCommand && !needScroll &&
 		!isSkeleton && !locked && !truncated && seenComplete
-	showExpand := clamped || (surface == approvalSurfaceDock && !isSkeleton && (len(body) > 240 || overflows))
+	showExpand := clamped || (surface == approvalSurfaceDock && !isSkeleton && (utf8.RuneCountInString(body) > 240 || overflows))
 
 	return &corev1.ApprovalActionsView{
 		BodyVersion:       bodyVersion,
@@ -656,6 +654,37 @@ func buildApprovalActionsView(
 		ShowCollapse:      showCollapse,
 		DenySubmitEnabled: !denySubmitDisabled(baseLocked, cmd),
 	}
+}
+
+// CanAllowApproval recomputes the approval gate for (sid, aid) on the specified
+// surface (Home, Page, or Dock) using the same ViewModel rules as the screen builders.
+func CanAllowApproval(in world.SessionSnapshot, st *State, ui *SessionUIState, sid, aid string, fromHome, fromPage bool) bool {
+	if sid == "" || aid == "" || !in.Found {
+		return false
+	}
+	ls := findListSession(st, sid, in.Session)
+	if fromHome {
+		if ls == nil || !ls.Pending.HasApproval || ls.Pending.ApprovalID != aid {
+			return false
+		}
+		card := buildAttentionCardView(&lists.SessionItem{ID: ls.ID, MachineID: ls.MachineID, Session: ls}, st)
+		return card.GetActions().GetAllowEnabled()
+	}
+	lm := findListMachine(st, ls, in.Machine)
+	caps := lists.AgentInfo(sessionEffectiveAgent(ls, in.Session))
+	header := buildSessionHeader(in, st, ls, lm, caps, nil, false)
+	dock := buildSessionDock(in, st, ls, lm, header, caps, ui)
+	if !dock.GetHasItem() || dock.GetKind() != corev1.SessionDockKind_SESSION_DOCK_KIND_APPROVAL {
+		return false
+	}
+	ap := dock.GetApproval()
+	if ap == nil || ap.GetApprovalId() != aid {
+		return false
+	}
+	if fromPage {
+		return ap.GetPageActions().GetAllowEnabled()
+	}
+	return ap.GetDockActions().GetAllowEnabled()
 }
 
 func fnv64aHex(s string) string {

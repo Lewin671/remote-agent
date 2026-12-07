@@ -35,7 +35,12 @@ public interface SessionApprovalUiActionOrBuilder extends
       getApprovalIdBytes();
 
   /**
-   * <code>bool denying_open = 3 [json_name = "denyingOpen"];</code>
+   * <code>optional bool denying_open = 3 [json_name = "denyingOpen"];</code>
+   * @return Whether the denyingOpen field is set.
+   */
+  boolean hasDenyingOpen();
+  /**
+   * <code>optional bool denying_open = 3 [json_name = "denyingOpen"];</code>
    * @return The denyingOpen.
    */
   boolean getDenyingOpen();
@@ -47,62 +52,60 @@ public interface SessionApprovalUiActionOrBuilder extends
   boolean getFromHome();
 
   /**
-   * <code>bool set_denying_open = 5 [json_name = "setDenyingOpen"];</code>
-   * @return The setDenyingOpen.
-   */
-  boolean getSetDenyingOpen();
-
-  /**
-   * <code>bool set_layout = 6 [json_name = "setLayout"];</code>
-   * @return The setLayout.
-   */
-  boolean getSetLayout();
-
-  /**
-   * <code>bool is_page = 7 [json_name = "isPage"];</code>
+   * <code>bool is_page = 5 [json_name = "isPage"];</code>
    * @return The isPage.
    */
   boolean getIsPage();
 
   /**
-   * <code>string body_version = 8 [json_name = "bodyVersion"];</code>
+   * <code>optional string body_version = 6 [json_name = "bodyVersion"];</code>
+   * @return Whether the bodyVersion field is set.
+   */
+  boolean hasBodyVersion();
+  /**
+   * <code>optional string body_version = 6 [json_name = "bodyVersion"];</code>
    * @return The bodyVersion.
    */
   java.lang.String getBodyVersion();
   /**
-   * <code>string body_version = 8 [json_name = "bodyVersion"];</code>
+   * <code>optional string body_version = 6 [json_name = "bodyVersion"];</code>
    * @return The bytes for bodyVersion.
    */
   com.google.protobuf.ByteString
       getBodyVersionBytes();
 
   /**
-   * <code>bool measured = 9 [json_name = "measured"];</code>
+   * <code>bool measured = 7 [json_name = "measured"];</code>
    * @return The measured.
    */
   boolean getMeasured();
 
   /**
-   * <code>bool overflows = 10 [json_name = "overflows"];</code>
+   * <code>bool overflows = 8 [json_name = "overflows"];</code>
    * @return The overflows.
    */
   boolean getOverflows();
 
   /**
-   * <code>bool at_bottom = 11 [json_name = "atBottom"];</code>
+   * <code>bool at_bottom = 9 [json_name = "atBottom"];</code>
    * @return The atBottom.
    */
   boolean getAtBottom();
 
   /**
-   * <code>bool set_expanded = 12 [json_name = "setExpanded"];</code>
-   * @return The setExpanded.
+   * <code>optional bool expanded = 10 [json_name = "expanded"];</code>
+   * @return Whether the expanded field is set.
    */
-  boolean getSetExpanded();
-
+  boolean hasExpanded();
   /**
-   * <code>bool expanded = 13 [json_name = "expanded"];</code>
+   * <code>optional bool expanded = 10 [json_name = "expanded"];</code>
    * @return The expanded.
    */
   boolean getExpanded();
+
+  /**
+   * <code>uint64 report_seq = 11 [json_name = "reportSeq"];</code>
+   * @return The reportSeq.
+   */
+  long getReportSeq();
 }

@@ -40,6 +40,7 @@ func shouldDismissQuestionScreen(baseline: UInt64?, current: UInt64, isLastStep:
 /// Approval metadata + Core command/action state needed to decide or render a submitted decision line.
 struct ApprovalTarget {
     let isHome: Bool
+    let isPage: Bool
     let sessionId: String
     let approvalId: String
     let head: String
@@ -53,6 +54,7 @@ struct ApprovalTarget {
     init(sessionId: String, dock: PBSessionDockView, isPage: Bool = false) {
         let a = dock.approval
         self.isHome = false
+        self.isPage = isPage
         self.sessionId = sessionId
         self.approvalId = a.approvalID
         self.head = dock.title.rendered()
@@ -66,6 +68,7 @@ struct ApprovalTarget {
 
     init(card: PBCoreAttentionCardView) {
         self.isHome = true
+        self.isPage = false
         self.sessionId = card.sessionID
         self.approvalId = card.approvalID
         self.head = card.kindText.rendered()
@@ -93,7 +96,7 @@ struct ApprovalTarget {
         if isHome {
             await host.homeResolveApproval(sessionID: sessionId, approvalID: approvalId, allow: allow, always: always, denyReason: denyReason)
         } else {
-            await host.resolveApproval(sessionID: sessionId, approvalID: approvalId, allow: allow, always: always, denyReason: denyReason)
+            await host.resolveApproval(sessionID: sessionId, approvalID: approvalId, allow: allow, always: always, denyReason: denyReason, fromPage: isPage)
         }
     }
 

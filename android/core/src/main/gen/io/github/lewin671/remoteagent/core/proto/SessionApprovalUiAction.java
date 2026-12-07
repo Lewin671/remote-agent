@@ -8,8 +8,8 @@ package io.github.lewin671.remoteagent.core.proto;
 /**
  * <pre>
  * SessionApprovalUiAction updates local UI state for an approval card:
- * toggling the deny reason form (set_denying_open=true) or reporting discrete
- * layout/scroll measurements and Home expand state (set_layout=true).
+ * toggling the deny reason form (denying_open present) or reporting discrete
+ * layout/scroll measurements and Home expand state (body_version present).
  * </pre>
  *
  * Protobuf type {@code remoteagent.core.v1.SessionApprovalUiAction}
@@ -25,6 +25,7 @@ public  final class SessionApprovalUiAction extends
     approvalId_ = "";
     bodyVersion_ = "";
   }
+  private int bitField0_;
   public static final int SESSION_ID_FIELD_NUMBER = 1;
   private java.lang.String sessionId_;
   /**
@@ -124,7 +125,15 @@ public  final class SessionApprovalUiAction extends
   public static final int DENYING_OPEN_FIELD_NUMBER = 3;
   private boolean denyingOpen_;
   /**
-   * <code>bool denying_open = 3 [json_name = "denyingOpen"];</code>
+   * <code>optional bool denying_open = 3 [json_name = "denyingOpen"];</code>
+   * @return Whether the denyingOpen field is set.
+   */
+  @java.lang.Override
+  public boolean hasDenyingOpen() {
+    return ((bitField0_ & 0x00000001) != 0);
+  }
+  /**
+   * <code>optional bool denying_open = 3 [json_name = "denyingOpen"];</code>
    * @return The denyingOpen.
    */
   @java.lang.Override
@@ -132,18 +141,18 @@ public  final class SessionApprovalUiAction extends
     return denyingOpen_;
   }
   /**
-   * <code>bool denying_open = 3 [json_name = "denyingOpen"];</code>
+   * <code>optional bool denying_open = 3 [json_name = "denyingOpen"];</code>
    * @param value The denyingOpen to set.
    */
   private void setDenyingOpen(boolean value) {
-    
+    bitField0_ |= 0x00000001;
     denyingOpen_ = value;
   }
   /**
-   * <code>bool denying_open = 3 [json_name = "denyingOpen"];</code>
+   * <code>optional bool denying_open = 3 [json_name = "denyingOpen"];</code>
    */
   private void clearDenyingOpen() {
-
+    bitField0_ = (bitField0_ & ~0x00000001);
     denyingOpen_ = false;
   }
 
@@ -173,62 +182,10 @@ public  final class SessionApprovalUiAction extends
     fromHome_ = false;
   }
 
-  public static final int SET_DENYING_OPEN_FIELD_NUMBER = 5;
-  private boolean setDenyingOpen_;
-  /**
-   * <code>bool set_denying_open = 5 [json_name = "setDenyingOpen"];</code>
-   * @return The setDenyingOpen.
-   */
-  @java.lang.Override
-  public boolean getSetDenyingOpen() {
-    return setDenyingOpen_;
-  }
-  /**
-   * <code>bool set_denying_open = 5 [json_name = "setDenyingOpen"];</code>
-   * @param value The setDenyingOpen to set.
-   */
-  private void setSetDenyingOpen(boolean value) {
-    
-    setDenyingOpen_ = value;
-  }
-  /**
-   * <code>bool set_denying_open = 5 [json_name = "setDenyingOpen"];</code>
-   */
-  private void clearSetDenyingOpen() {
-
-    setDenyingOpen_ = false;
-  }
-
-  public static final int SET_LAYOUT_FIELD_NUMBER = 6;
-  private boolean setLayout_;
-  /**
-   * <code>bool set_layout = 6 [json_name = "setLayout"];</code>
-   * @return The setLayout.
-   */
-  @java.lang.Override
-  public boolean getSetLayout() {
-    return setLayout_;
-  }
-  /**
-   * <code>bool set_layout = 6 [json_name = "setLayout"];</code>
-   * @param value The setLayout to set.
-   */
-  private void setSetLayout(boolean value) {
-    
-    setLayout_ = value;
-  }
-  /**
-   * <code>bool set_layout = 6 [json_name = "setLayout"];</code>
-   */
-  private void clearSetLayout() {
-
-    setLayout_ = false;
-  }
-
-  public static final int IS_PAGE_FIELD_NUMBER = 7;
+  public static final int IS_PAGE_FIELD_NUMBER = 5;
   private boolean isPage_;
   /**
-   * <code>bool is_page = 7 [json_name = "isPage"];</code>
+   * <code>bool is_page = 5 [json_name = "isPage"];</code>
    * @return The isPage.
    */
   @java.lang.Override
@@ -236,7 +193,7 @@ public  final class SessionApprovalUiAction extends
     return isPage_;
   }
   /**
-   * <code>bool is_page = 7 [json_name = "isPage"];</code>
+   * <code>bool is_page = 5 [json_name = "isPage"];</code>
    * @param value The isPage to set.
    */
   private void setIsPage(boolean value) {
@@ -244,17 +201,25 @@ public  final class SessionApprovalUiAction extends
     isPage_ = value;
   }
   /**
-   * <code>bool is_page = 7 [json_name = "isPage"];</code>
+   * <code>bool is_page = 5 [json_name = "isPage"];</code>
    */
   private void clearIsPage() {
 
     isPage_ = false;
   }
 
-  public static final int BODY_VERSION_FIELD_NUMBER = 8;
+  public static final int BODY_VERSION_FIELD_NUMBER = 6;
   private java.lang.String bodyVersion_;
   /**
-   * <code>string body_version = 8 [json_name = "bodyVersion"];</code>
+   * <code>optional string body_version = 6 [json_name = "bodyVersion"];</code>
+   * @return Whether the bodyVersion field is set.
+   */
+  @java.lang.Override
+  public boolean hasBodyVersion() {
+    return ((bitField0_ & 0x00000002) != 0);
+  }
+  /**
+   * <code>optional string body_version = 6 [json_name = "bodyVersion"];</code>
    * @return The bodyVersion.
    */
   @java.lang.Override
@@ -262,7 +227,7 @@ public  final class SessionApprovalUiAction extends
     return bodyVersion_;
   }
   /**
-   * <code>string body_version = 8 [json_name = "bodyVersion"];</code>
+   * <code>optional string body_version = 6 [json_name = "bodyVersion"];</code>
    * @return The bytes for bodyVersion.
    */
   @java.lang.Override
@@ -271,38 +236,38 @@ public  final class SessionApprovalUiAction extends
     return com.google.protobuf.ByteString.copyFromUtf8(bodyVersion_);
   }
   /**
-   * <code>string body_version = 8 [json_name = "bodyVersion"];</code>
+   * <code>optional string body_version = 6 [json_name = "bodyVersion"];</code>
    * @param value The bodyVersion to set.
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
   private void setBodyVersion(
       java.lang.String value) {
     value.getClass();  // minimal bytecode null check
-
+    bitField0_ |= 0x00000002;
     bodyVersion_ = value;
   }
   /**
-   * <code>string body_version = 8 [json_name = "bodyVersion"];</code>
+   * <code>optional string body_version = 6 [json_name = "bodyVersion"];</code>
    */
   private void clearBodyVersion() {
-
+    bitField0_ = (bitField0_ & ~0x00000002);
     bodyVersion_ = getDefaultInstance().getBodyVersion();
   }
   /**
-   * <code>string body_version = 8 [json_name = "bodyVersion"];</code>
+   * <code>optional string body_version = 6 [json_name = "bodyVersion"];</code>
    * @param value The bytes for bodyVersion to set.
    */
   private void setBodyVersionBytes(
       com.google.protobuf.ByteString value) {
     checkByteStringIsUtf8(value);
     bodyVersion_ = value.toStringUtf8();
-
+    bitField0_ |= 0x00000002;
   }
 
-  public static final int MEASURED_FIELD_NUMBER = 9;
+  public static final int MEASURED_FIELD_NUMBER = 7;
   private boolean measured_;
   /**
-   * <code>bool measured = 9 [json_name = "measured"];</code>
+   * <code>bool measured = 7 [json_name = "measured"];</code>
    * @return The measured.
    */
   @java.lang.Override
@@ -310,7 +275,7 @@ public  final class SessionApprovalUiAction extends
     return measured_;
   }
   /**
-   * <code>bool measured = 9 [json_name = "measured"];</code>
+   * <code>bool measured = 7 [json_name = "measured"];</code>
    * @param value The measured to set.
    */
   private void setMeasured(boolean value) {
@@ -318,17 +283,17 @@ public  final class SessionApprovalUiAction extends
     measured_ = value;
   }
   /**
-   * <code>bool measured = 9 [json_name = "measured"];</code>
+   * <code>bool measured = 7 [json_name = "measured"];</code>
    */
   private void clearMeasured() {
 
     measured_ = false;
   }
 
-  public static final int OVERFLOWS_FIELD_NUMBER = 10;
+  public static final int OVERFLOWS_FIELD_NUMBER = 8;
   private boolean overflows_;
   /**
-   * <code>bool overflows = 10 [json_name = "overflows"];</code>
+   * <code>bool overflows = 8 [json_name = "overflows"];</code>
    * @return The overflows.
    */
   @java.lang.Override
@@ -336,7 +301,7 @@ public  final class SessionApprovalUiAction extends
     return overflows_;
   }
   /**
-   * <code>bool overflows = 10 [json_name = "overflows"];</code>
+   * <code>bool overflows = 8 [json_name = "overflows"];</code>
    * @param value The overflows to set.
    */
   private void setOverflows(boolean value) {
@@ -344,17 +309,17 @@ public  final class SessionApprovalUiAction extends
     overflows_ = value;
   }
   /**
-   * <code>bool overflows = 10 [json_name = "overflows"];</code>
+   * <code>bool overflows = 8 [json_name = "overflows"];</code>
    */
   private void clearOverflows() {
 
     overflows_ = false;
   }
 
-  public static final int AT_BOTTOM_FIELD_NUMBER = 11;
+  public static final int AT_BOTTOM_FIELD_NUMBER = 9;
   private boolean atBottom_;
   /**
-   * <code>bool at_bottom = 11 [json_name = "atBottom"];</code>
+   * <code>bool at_bottom = 9 [json_name = "atBottom"];</code>
    * @return The atBottom.
    */
   @java.lang.Override
@@ -362,7 +327,7 @@ public  final class SessionApprovalUiAction extends
     return atBottom_;
   }
   /**
-   * <code>bool at_bottom = 11 [json_name = "atBottom"];</code>
+   * <code>bool at_bottom = 9 [json_name = "atBottom"];</code>
    * @param value The atBottom to set.
    */
   private void setAtBottom(boolean value) {
@@ -370,43 +335,25 @@ public  final class SessionApprovalUiAction extends
     atBottom_ = value;
   }
   /**
-   * <code>bool at_bottom = 11 [json_name = "atBottom"];</code>
+   * <code>bool at_bottom = 9 [json_name = "atBottom"];</code>
    */
   private void clearAtBottom() {
 
     atBottom_ = false;
   }
 
-  public static final int SET_EXPANDED_FIELD_NUMBER = 12;
-  private boolean setExpanded_;
-  /**
-   * <code>bool set_expanded = 12 [json_name = "setExpanded"];</code>
-   * @return The setExpanded.
-   */
-  @java.lang.Override
-  public boolean getSetExpanded() {
-    return setExpanded_;
-  }
-  /**
-   * <code>bool set_expanded = 12 [json_name = "setExpanded"];</code>
-   * @param value The setExpanded to set.
-   */
-  private void setSetExpanded(boolean value) {
-    
-    setExpanded_ = value;
-  }
-  /**
-   * <code>bool set_expanded = 12 [json_name = "setExpanded"];</code>
-   */
-  private void clearSetExpanded() {
-
-    setExpanded_ = false;
-  }
-
-  public static final int EXPANDED_FIELD_NUMBER = 13;
+  public static final int EXPANDED_FIELD_NUMBER = 10;
   private boolean expanded_;
   /**
-   * <code>bool expanded = 13 [json_name = "expanded"];</code>
+   * <code>optional bool expanded = 10 [json_name = "expanded"];</code>
+   * @return Whether the expanded field is set.
+   */
+  @java.lang.Override
+  public boolean hasExpanded() {
+    return ((bitField0_ & 0x00000004) != 0);
+  }
+  /**
+   * <code>optional bool expanded = 10 [json_name = "expanded"];</code>
    * @return The expanded.
    */
   @java.lang.Override
@@ -414,19 +361,45 @@ public  final class SessionApprovalUiAction extends
     return expanded_;
   }
   /**
-   * <code>bool expanded = 13 [json_name = "expanded"];</code>
+   * <code>optional bool expanded = 10 [json_name = "expanded"];</code>
    * @param value The expanded to set.
    */
   private void setExpanded(boolean value) {
-    
+    bitField0_ |= 0x00000004;
     expanded_ = value;
   }
   /**
-   * <code>bool expanded = 13 [json_name = "expanded"];</code>
+   * <code>optional bool expanded = 10 [json_name = "expanded"];</code>
    */
   private void clearExpanded() {
-
+    bitField0_ = (bitField0_ & ~0x00000004);
     expanded_ = false;
+  }
+
+  public static final int REPORT_SEQ_FIELD_NUMBER = 11;
+  private long reportSeq_;
+  /**
+   * <code>uint64 report_seq = 11 [json_name = "reportSeq"];</code>
+   * @return The reportSeq.
+   */
+  @java.lang.Override
+  public long getReportSeq() {
+    return reportSeq_;
+  }
+  /**
+   * <code>uint64 report_seq = 11 [json_name = "reportSeq"];</code>
+   * @param value The reportSeq to set.
+   */
+  private void setReportSeq(long value) {
+    
+    reportSeq_ = value;
+  }
+  /**
+   * <code>uint64 report_seq = 11 [json_name = "reportSeq"];</code>
+   */
+  private void clearReportSeq() {
+
+    reportSeq_ = 0L;
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SessionApprovalUiAction parseFrom(
@@ -515,8 +488,8 @@ public  final class SessionApprovalUiAction extends
   /**
    * <pre>
    * SessionApprovalUiAction updates local UI state for an approval card:
-   * toggling the deny reason form (set_denying_open=true) or reporting discrete
-   * layout/scroll measurements and Home expand state (set_layout=true).
+   * toggling the deny reason form (denying_open present) or reporting discrete
+   * layout/scroll measurements and Home expand state (body_version present).
    * </pre>
    *
    * Protobuf type {@code remoteagent.core.v1.SessionApprovalUiAction}
@@ -631,7 +604,15 @@ public  final class SessionApprovalUiAction extends
     }
 
     /**
-     * <code>bool denying_open = 3 [json_name = "denyingOpen"];</code>
+     * <code>optional bool denying_open = 3 [json_name = "denyingOpen"];</code>
+     * @return Whether the denyingOpen field is set.
+     */
+    @java.lang.Override
+    public boolean hasDenyingOpen() {
+      return instance.hasDenyingOpen();
+    }
+    /**
+     * <code>optional bool denying_open = 3 [json_name = "denyingOpen"];</code>
      * @return The denyingOpen.
      */
     @java.lang.Override
@@ -639,7 +620,7 @@ public  final class SessionApprovalUiAction extends
       return instance.getDenyingOpen();
     }
     /**
-     * <code>bool denying_open = 3 [json_name = "denyingOpen"];</code>
+     * <code>optional bool denying_open = 3 [json_name = "denyingOpen"];</code>
      * @param value The denyingOpen to set.
      * @return This builder for chaining.
      */
@@ -649,7 +630,7 @@ public  final class SessionApprovalUiAction extends
       return this;
     }
     /**
-     * <code>bool denying_open = 3 [json_name = "denyingOpen"];</code>
+     * <code>optional bool denying_open = 3 [json_name = "denyingOpen"];</code>
      * @return This builder for chaining.
      */
     public Builder clearDenyingOpen() {
@@ -687,63 +668,7 @@ public  final class SessionApprovalUiAction extends
     }
 
     /**
-     * <code>bool set_denying_open = 5 [json_name = "setDenyingOpen"];</code>
-     * @return The setDenyingOpen.
-     */
-    @java.lang.Override
-    public boolean getSetDenyingOpen() {
-      return instance.getSetDenyingOpen();
-    }
-    /**
-     * <code>bool set_denying_open = 5 [json_name = "setDenyingOpen"];</code>
-     * @param value The setDenyingOpen to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSetDenyingOpen(boolean value) {
-      copyOnWrite();
-      instance.setSetDenyingOpen(value);
-      return this;
-    }
-    /**
-     * <code>bool set_denying_open = 5 [json_name = "setDenyingOpen"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSetDenyingOpen() {
-      copyOnWrite();
-      instance.clearSetDenyingOpen();
-      return this;
-    }
-
-    /**
-     * <code>bool set_layout = 6 [json_name = "setLayout"];</code>
-     * @return The setLayout.
-     */
-    @java.lang.Override
-    public boolean getSetLayout() {
-      return instance.getSetLayout();
-    }
-    /**
-     * <code>bool set_layout = 6 [json_name = "setLayout"];</code>
-     * @param value The setLayout to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSetLayout(boolean value) {
-      copyOnWrite();
-      instance.setSetLayout(value);
-      return this;
-    }
-    /**
-     * <code>bool set_layout = 6 [json_name = "setLayout"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSetLayout() {
-      copyOnWrite();
-      instance.clearSetLayout();
-      return this;
-    }
-
-    /**
-     * <code>bool is_page = 7 [json_name = "isPage"];</code>
+     * <code>bool is_page = 5 [json_name = "isPage"];</code>
      * @return The isPage.
      */
     @java.lang.Override
@@ -751,7 +676,7 @@ public  final class SessionApprovalUiAction extends
       return instance.getIsPage();
     }
     /**
-     * <code>bool is_page = 7 [json_name = "isPage"];</code>
+     * <code>bool is_page = 5 [json_name = "isPage"];</code>
      * @param value The isPage to set.
      * @return This builder for chaining.
      */
@@ -761,7 +686,7 @@ public  final class SessionApprovalUiAction extends
       return this;
     }
     /**
-     * <code>bool is_page = 7 [json_name = "isPage"];</code>
+     * <code>bool is_page = 5 [json_name = "isPage"];</code>
      * @return This builder for chaining.
      */
     public Builder clearIsPage() {
@@ -771,7 +696,15 @@ public  final class SessionApprovalUiAction extends
     }
 
     /**
-     * <code>string body_version = 8 [json_name = "bodyVersion"];</code>
+     * <code>optional string body_version = 6 [json_name = "bodyVersion"];</code>
+     * @return Whether the bodyVersion field is set.
+     */
+    @java.lang.Override
+    public boolean hasBodyVersion() {
+      return instance.hasBodyVersion();
+    }
+    /**
+     * <code>optional string body_version = 6 [json_name = "bodyVersion"];</code>
      * @return The bodyVersion.
      */
     @java.lang.Override
@@ -779,7 +712,7 @@ public  final class SessionApprovalUiAction extends
       return instance.getBodyVersion();
     }
     /**
-     * <code>string body_version = 8 [json_name = "bodyVersion"];</code>
+     * <code>optional string body_version = 6 [json_name = "bodyVersion"];</code>
      * @return The bytes for bodyVersion.
      */
     @java.lang.Override
@@ -788,7 +721,7 @@ public  final class SessionApprovalUiAction extends
       return instance.getBodyVersionBytes();
     }
     /**
-     * <code>string body_version = 8 [json_name = "bodyVersion"];</code>
+     * <code>optional string body_version = 6 [json_name = "bodyVersion"];</code>
      * @param value The bodyVersion to set.
      * @return This builder for chaining.
      */
@@ -799,7 +732,7 @@ public  final class SessionApprovalUiAction extends
       return this;
     }
     /**
-     * <code>string body_version = 8 [json_name = "bodyVersion"];</code>
+     * <code>optional string body_version = 6 [json_name = "bodyVersion"];</code>
      * @return This builder for chaining.
      */
     public Builder clearBodyVersion() {
@@ -808,7 +741,7 @@ public  final class SessionApprovalUiAction extends
       return this;
     }
     /**
-     * <code>string body_version = 8 [json_name = "bodyVersion"];</code>
+     * <code>optional string body_version = 6 [json_name = "bodyVersion"];</code>
      * @param value The bytes for bodyVersion to set.
      * @return This builder for chaining.
      */
@@ -820,7 +753,7 @@ public  final class SessionApprovalUiAction extends
     }
 
     /**
-     * <code>bool measured = 9 [json_name = "measured"];</code>
+     * <code>bool measured = 7 [json_name = "measured"];</code>
      * @return The measured.
      */
     @java.lang.Override
@@ -828,7 +761,7 @@ public  final class SessionApprovalUiAction extends
       return instance.getMeasured();
     }
     /**
-     * <code>bool measured = 9 [json_name = "measured"];</code>
+     * <code>bool measured = 7 [json_name = "measured"];</code>
      * @param value The measured to set.
      * @return This builder for chaining.
      */
@@ -838,7 +771,7 @@ public  final class SessionApprovalUiAction extends
       return this;
     }
     /**
-     * <code>bool measured = 9 [json_name = "measured"];</code>
+     * <code>bool measured = 7 [json_name = "measured"];</code>
      * @return This builder for chaining.
      */
     public Builder clearMeasured() {
@@ -848,7 +781,7 @@ public  final class SessionApprovalUiAction extends
     }
 
     /**
-     * <code>bool overflows = 10 [json_name = "overflows"];</code>
+     * <code>bool overflows = 8 [json_name = "overflows"];</code>
      * @return The overflows.
      */
     @java.lang.Override
@@ -856,7 +789,7 @@ public  final class SessionApprovalUiAction extends
       return instance.getOverflows();
     }
     /**
-     * <code>bool overflows = 10 [json_name = "overflows"];</code>
+     * <code>bool overflows = 8 [json_name = "overflows"];</code>
      * @param value The overflows to set.
      * @return This builder for chaining.
      */
@@ -866,7 +799,7 @@ public  final class SessionApprovalUiAction extends
       return this;
     }
     /**
-     * <code>bool overflows = 10 [json_name = "overflows"];</code>
+     * <code>bool overflows = 8 [json_name = "overflows"];</code>
      * @return This builder for chaining.
      */
     public Builder clearOverflows() {
@@ -876,7 +809,7 @@ public  final class SessionApprovalUiAction extends
     }
 
     /**
-     * <code>bool at_bottom = 11 [json_name = "atBottom"];</code>
+     * <code>bool at_bottom = 9 [json_name = "atBottom"];</code>
      * @return The atBottom.
      */
     @java.lang.Override
@@ -884,7 +817,7 @@ public  final class SessionApprovalUiAction extends
       return instance.getAtBottom();
     }
     /**
-     * <code>bool at_bottom = 11 [json_name = "atBottom"];</code>
+     * <code>bool at_bottom = 9 [json_name = "atBottom"];</code>
      * @param value The atBottom to set.
      * @return This builder for chaining.
      */
@@ -894,7 +827,7 @@ public  final class SessionApprovalUiAction extends
       return this;
     }
     /**
-     * <code>bool at_bottom = 11 [json_name = "atBottom"];</code>
+     * <code>bool at_bottom = 9 [json_name = "atBottom"];</code>
      * @return This builder for chaining.
      */
     public Builder clearAtBottom() {
@@ -904,35 +837,15 @@ public  final class SessionApprovalUiAction extends
     }
 
     /**
-     * <code>bool set_expanded = 12 [json_name = "setExpanded"];</code>
-     * @return The setExpanded.
+     * <code>optional bool expanded = 10 [json_name = "expanded"];</code>
+     * @return Whether the expanded field is set.
      */
     @java.lang.Override
-    public boolean getSetExpanded() {
-      return instance.getSetExpanded();
+    public boolean hasExpanded() {
+      return instance.hasExpanded();
     }
     /**
-     * <code>bool set_expanded = 12 [json_name = "setExpanded"];</code>
-     * @param value The setExpanded to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSetExpanded(boolean value) {
-      copyOnWrite();
-      instance.setSetExpanded(value);
-      return this;
-    }
-    /**
-     * <code>bool set_expanded = 12 [json_name = "setExpanded"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSetExpanded() {
-      copyOnWrite();
-      instance.clearSetExpanded();
-      return this;
-    }
-
-    /**
-     * <code>bool expanded = 13 [json_name = "expanded"];</code>
+     * <code>optional bool expanded = 10 [json_name = "expanded"];</code>
      * @return The expanded.
      */
     @java.lang.Override
@@ -940,7 +853,7 @@ public  final class SessionApprovalUiAction extends
       return instance.getExpanded();
     }
     /**
-     * <code>bool expanded = 13 [json_name = "expanded"];</code>
+     * <code>optional bool expanded = 10 [json_name = "expanded"];</code>
      * @param value The expanded to set.
      * @return This builder for chaining.
      */
@@ -950,12 +863,40 @@ public  final class SessionApprovalUiAction extends
       return this;
     }
     /**
-     * <code>bool expanded = 13 [json_name = "expanded"];</code>
+     * <code>optional bool expanded = 10 [json_name = "expanded"];</code>
      * @return This builder for chaining.
      */
     public Builder clearExpanded() {
       copyOnWrite();
       instance.clearExpanded();
+      return this;
+    }
+
+    /**
+     * <code>uint64 report_seq = 11 [json_name = "reportSeq"];</code>
+     * @return The reportSeq.
+     */
+    @java.lang.Override
+    public long getReportSeq() {
+      return instance.getReportSeq();
+    }
+    /**
+     * <code>uint64 report_seq = 11 [json_name = "reportSeq"];</code>
+     * @param value The reportSeq to set.
+     * @return This builder for chaining.
+     */
+    public Builder setReportSeq(long value) {
+      copyOnWrite();
+      instance.setReportSeq(value);
+      return this;
+    }
+    /**
+     * <code>uint64 report_seq = 11 [json_name = "reportSeq"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearReportSeq() {
+      copyOnWrite();
+      instance.clearReportSeq();
       return this;
     }
 
@@ -975,24 +916,23 @@ public  final class SessionApprovalUiAction extends
       }
       case BUILD_MESSAGE_INFO: {
           java.lang.Object[] objects = new java.lang.Object[] {
+            "bitField0_",
             "sessionId_",
             "approvalId_",
             "denyingOpen_",
             "fromHome_",
-            "setDenyingOpen_",
-            "setLayout_",
             "isPage_",
             "bodyVersion_",
             "measured_",
             "overflows_",
             "atBottom_",
-            "setExpanded_",
             "expanded_",
+            "reportSeq_",
           };
           java.lang.String info =
-              "\u0000\r\u0000\u0000\u0001\r\r\u0000\u0000\u0000\u0001\u0208\u0002\u0208\u0003\u0007" +
-              "\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0007\b\u0208\t\u0007\n\u0007\u000b\u0007" +
-              "\f\u0007\r\u0007";
+              "\u0000\u000b\u0000\u0001\u0001\u000b\u000b\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
+              "\u0003\u1007\u0000\u0004\u0007\u0005\u0007\u0006\u1208\u0001\u0007\u0007\b\u0007" +
+              "\t\u0007\n\u1007\u0002\u000b\u0003";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

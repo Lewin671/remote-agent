@@ -226,6 +226,14 @@ actor CoreHost {
     var renderInFlight = false
     var renderWaiters: [CheckedContinuation<Void, Never>] = []
     var hooksInstalled = false
+    private let approvalLayoutSeqLock = OSAllocatedUnfairLock<UInt64>(initialState: 0)
+
+    nonisolated func nextApprovalLayoutSeq() -> UInt64 {
+        approvalLayoutSeqLock.withLock { seq in
+            seq &+= 1
+            return seq
+        }
+    }
     var retryNowWaiters: [String: [CheckedContinuation<Bool, Never>]] = [:]
     var terminalReopenListeners: [String: (token: UUID, handler: @MainActor @Sendable () -> Void)] = [:]
     var terminalHistoryRequestListeners: [String: (token: UUID, handler: @MainActor @Sendable (PBCoreTerminalHistorySendRequestEffect) -> Void)] = [:]

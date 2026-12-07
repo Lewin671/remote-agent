@@ -336,7 +336,7 @@ private struct ComposerWrapper: View {
 
         #expect(evs.contains {
             if case .sessionApprovalUi(let a)? = $0.session.event {
-                return a.sessionID == "s1" && a.approvalID == "a1" && a.setDenyingOpen && a.denyingOpen && !a.fromHome
+                return a.sessionID == "s1" && a.approvalID == "a1" && a.hasDenyingOpen && a.denyingOpen && !a.fromHome
             }
             return false
         })
@@ -384,7 +384,7 @@ private struct ComposerWrapper: View {
         })
         #expect(evs.contains {
             if case .sessionApprovalUi(let h)? = $0.session.event {
-                return h.sessionID == "s2" && h.approvalID == "a2" && h.setDenyingOpen && h.denyingOpen && h.fromHome
+                return h.sessionID == "s2" && h.approvalID == "a2" && h.hasDenyingOpen && h.denyingOpen && h.fromHome
             }
             return false
         })

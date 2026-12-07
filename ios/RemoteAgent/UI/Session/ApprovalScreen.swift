@@ -24,6 +24,7 @@ struct ApprovalScreen: View {
         let host = context.coreHost
         let sid = session
         let aid = approval
+        let seq = host.nextApprovalLayoutSeq()
         Task {
             await host.reportApprovalLayout(
                 sessionID: sid,
@@ -33,7 +34,8 @@ struct ApprovalScreen: View {
                 bodyVersion: bodyVersion,
                 measured: measured,
                 overflows: overflows,
-                atBottom: atBottom
+                atBottom: atBottom,
+                reportSeq: seq
             )
         }
     }

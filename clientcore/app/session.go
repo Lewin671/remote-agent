@@ -182,6 +182,7 @@ func (c *Core) hasRetainedSessionUIState(sid string, ui *screens.SessionUIState)
 		ui.Undo != nil ||
 		ui.PendingStartPrompt != nil ||
 		len(ui.ApprovalDenyOpen) > 0 ||
+		len(ui.ApprovalGate) > 0 ||
 		len(ui.QuestionDraftByKey) > 0 ||
 		len(ui.QuestionCompleted) > 0 ||
 		len(ui.QuestionIndexByID) > 0 ||
@@ -552,7 +553,7 @@ func pruneSessionResolvedTracking(sid string, snap world.SessionSnapshot, ui *sc
 	}
 	for k := range ui.ApprovalGate {
 		aid, _, _ := strings.Cut(k, "\x00")
-		if !isApprovalPendingInSnapshot(snap, aid) && ui.Commands["approval:"+sid+":"+aid] == nil && !(keepHomeSID == sid && keepHomeItemID == aid) {
+		if !isApprovalPendingInSnapshot(snap, aid) {
 			delete(ui.ApprovalGate, k)
 		}
 	}
@@ -1345,7 +1346,7 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.SessionEvent)
 		return nil
 
 	case *corev1.SessionEvent_SessionResolveApproval:
-		eff, _ := c.handleSessionResolveApproval(ctx, store, k.SessionResolveApproval)
+		eff, _ := c.handleSessionResolveApproval(ctx, store, k.SessionResolveApproval, false)
 		return eff
 
 	case *corev1.SessionEvent_SessionToggleQuestionOption:
@@ -1401,7 +1402,7 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.SessionEvent)
 					prefix := aid + "\x00"
 					for k, gate := range ui.ApprovalGate {
 						if strings.HasPrefix(k, prefix) && gate != nil {
-							gate.Dock = screens.ApprovalSurfaceMeasurement{}
+							gate.Dock = screens.ApprovalSurfaceMeasurement{LastSeq: gate.Dock.LastSeq}
 						}
 					}
 				}

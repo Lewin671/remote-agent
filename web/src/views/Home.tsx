@@ -1,7 +1,7 @@
 // The home screen: scope, headline, what waits, what runs, what ended,
 // sidebar, and wide main area — all rendered straight from HomeViewModel.
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { AgentMark } from "../agent-mark";
 import { getCoreHost, useCoreHost, useHomeView, useNewSessionView, useProjectView, useSchedulesView, type Go } from "../core/host";
 import { renderText } from "../core/text";
@@ -278,6 +278,12 @@ function TopApproval({ card, remote, onOpen }: { card: AttentionCardView; remote
   if (!remote) return <TopApprovalPreview card={card} onOpen={onOpen} />;
   const host = getCoreHost(remote);
   const reason = remote.approvalReasons.get(card.approvalId) ?? "";
+  const handleHomeLayout = useCallback(
+    (aid: string, ver: string, measured: boolean, overflows: boolean, atBottom: boolean, expanded?: boolean) => {
+      host.sessionReportApprovalLayout(card.sessionId, aid, true, false, ver, measured, overflows, atBottom, expanded);
+    },
+    [host, card.sessionId],
+  );
   return (
     <ApprovalCard
       approvalId={card.approvalId}
@@ -302,9 +308,7 @@ function TopApproval({ card, remote, onOpen }: { card: AttentionCardView; remote
       title={renderText(card.title)}
       where={renderText(card.where)}
       onOpen={onOpen}
-      onReportLayout={(ver, measured, overflows, atBottom, expanded) =>
-        host.sessionReportApprovalLayout(card.sessionId, card.approvalId, true, false, ver, measured, overflows, atBottom, expanded)
-      }
+      onReportLayout={handleHomeLayout}
       onDenying={(open) => host.homeEditApprovalDeny(card.sessionId, card.approvalId, open)}
       onResolve={(allow, why, always) => host.homeResolveApproval(card.sessionId, card.approvalId, allow, always, why)}
       onRetry={() => host.homeRetryAttention(card.sessionId, card.approvalId)}

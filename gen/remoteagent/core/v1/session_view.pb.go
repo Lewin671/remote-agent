@@ -3426,8 +3426,6 @@ func (*SessionDockView_TerminalPopup) isSessionDockView_Detail() {}
 type SessionApprovalDockView struct {
 	state                 protoimpl.MessageState `protogen:"open.v1"`
 	ApprovalId            string                 `protobuf:"bytes,1,opt,name=approval_id,json=approvalId,proto3" json:"approval_id,omitempty"`
-	ToolName              string                 `protobuf:"bytes,2,opt,name=tool_name,json=toolName,proto3" json:"tool_name,omitempty"`
-	CommandPreview        string                 `protobuf:"bytes,3,opt,name=command_preview,json=commandPreview,proto3" json:"command_preview,omitempty"`
 	Body                  string                 `protobuf:"bytes,4,opt,name=body,proto3" json:"body,omitempty"`
 	BodyTruncated         bool                   `protobuf:"varint,5,opt,name=body_truncated,json=bodyTruncated,proto3" json:"body_truncated,omitempty"`
 	Description           string                 `protobuf:"bytes,7,opt,name=description,proto3" json:"description,omitempty"`
@@ -3472,20 +3470,6 @@ func (*SessionApprovalDockView) Descriptor() ([]byte, []int) {
 func (x *SessionApprovalDockView) GetApprovalId() string {
 	if x != nil {
 		return x.ApprovalId
-	}
-	return ""
-}
-
-func (x *SessionApprovalDockView) GetToolName() string {
-	if x != nil {
-		return x.ToolName
-	}
-	return ""
-}
-
-func (x *SessionApprovalDockView) GetCommandPreview() string {
-	if x != nil {
-		return x.CommandPreview
 	}
 	return ""
 }
@@ -8356,25 +8340,23 @@ func (x *SessionRestoreComposerEffect) GetRequestId() string {
 }
 
 // SessionApprovalUiAction updates local UI state for an approval card:
-// toggling the deny reason form (set_denying_open=true) or reporting discrete
-// layout/scroll measurements and Home expand state (set_layout=true).
+// toggling the deny reason form (denying_open present) or reporting discrete
+// layout/scroll measurements and Home expand state (body_version present).
 type SessionApprovalUiAction struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	SessionId      string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
-	ApprovalId     string                 `protobuf:"bytes,2,opt,name=approval_id,json=approvalId,proto3" json:"approval_id,omitempty"`
-	DenyingOpen    bool                   `protobuf:"varint,3,opt,name=denying_open,json=denyingOpen,proto3" json:"denying_open,omitempty"`
-	FromHome       bool                   `protobuf:"varint,4,opt,name=from_home,json=fromHome,proto3" json:"from_home,omitempty"`
-	SetDenyingOpen bool                   `protobuf:"varint,5,opt,name=set_denying_open,json=setDenyingOpen,proto3" json:"set_denying_open,omitempty"`
-	SetLayout      bool                   `protobuf:"varint,6,opt,name=set_layout,json=setLayout,proto3" json:"set_layout,omitempty"`
-	IsPage         bool                   `protobuf:"varint,7,opt,name=is_page,json=isPage,proto3" json:"is_page,omitempty"`
-	BodyVersion    string                 `protobuf:"bytes,8,opt,name=body_version,json=bodyVersion,proto3" json:"body_version,omitempty"`
-	Measured       bool                   `protobuf:"varint,9,opt,name=measured,proto3" json:"measured,omitempty"`
-	Overflows      bool                   `protobuf:"varint,10,opt,name=overflows,proto3" json:"overflows,omitempty"`
-	AtBottom       bool                   `protobuf:"varint,11,opt,name=at_bottom,json=atBottom,proto3" json:"at_bottom,omitempty"`
-	SetExpanded    bool                   `protobuf:"varint,12,opt,name=set_expanded,json=setExpanded,proto3" json:"set_expanded,omitempty"`
-	Expanded       bool                   `protobuf:"varint,13,opt,name=expanded,proto3" json:"expanded,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SessionId     string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	ApprovalId    string                 `protobuf:"bytes,2,opt,name=approval_id,json=approvalId,proto3" json:"approval_id,omitempty"`
+	DenyingOpen   *bool                  `protobuf:"varint,3,opt,name=denying_open,json=denyingOpen,proto3,oneof" json:"denying_open,omitempty"`
+	FromHome      bool                   `protobuf:"varint,4,opt,name=from_home,json=fromHome,proto3" json:"from_home,omitempty"`
+	IsPage        bool                   `protobuf:"varint,5,opt,name=is_page,json=isPage,proto3" json:"is_page,omitempty"`
+	BodyVersion   *string                `protobuf:"bytes,6,opt,name=body_version,json=bodyVersion,proto3,oneof" json:"body_version,omitempty"`
+	Measured      bool                   `protobuf:"varint,7,opt,name=measured,proto3" json:"measured,omitempty"`
+	Overflows     bool                   `protobuf:"varint,8,opt,name=overflows,proto3" json:"overflows,omitempty"`
+	AtBottom      bool                   `protobuf:"varint,9,opt,name=at_bottom,json=atBottom,proto3" json:"at_bottom,omitempty"`
+	Expanded      *bool                  `protobuf:"varint,10,opt,name=expanded,proto3,oneof" json:"expanded,omitempty"`
+	ReportSeq     uint64                 `protobuf:"varint,11,opt,name=report_seq,json=reportSeq,proto3" json:"report_seq,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SessionApprovalUiAction) Reset() {
@@ -8422,8 +8404,8 @@ func (x *SessionApprovalUiAction) GetApprovalId() string {
 }
 
 func (x *SessionApprovalUiAction) GetDenyingOpen() bool {
-	if x != nil {
-		return x.DenyingOpen
+	if x != nil && x.DenyingOpen != nil {
+		return *x.DenyingOpen
 	}
 	return false
 }
@@ -8431,20 +8413,6 @@ func (x *SessionApprovalUiAction) GetDenyingOpen() bool {
 func (x *SessionApprovalUiAction) GetFromHome() bool {
 	if x != nil {
 		return x.FromHome
-	}
-	return false
-}
-
-func (x *SessionApprovalUiAction) GetSetDenyingOpen() bool {
-	if x != nil {
-		return x.SetDenyingOpen
-	}
-	return false
-}
-
-func (x *SessionApprovalUiAction) GetSetLayout() bool {
-	if x != nil {
-		return x.SetLayout
 	}
 	return false
 }
@@ -8457,8 +8425,8 @@ func (x *SessionApprovalUiAction) GetIsPage() bool {
 }
 
 func (x *SessionApprovalUiAction) GetBodyVersion() string {
-	if x != nil {
-		return x.BodyVersion
+	if x != nil && x.BodyVersion != nil {
+		return *x.BodyVersion
 	}
 	return ""
 }
@@ -8484,18 +8452,18 @@ func (x *SessionApprovalUiAction) GetAtBottom() bool {
 	return false
 }
 
-func (x *SessionApprovalUiAction) GetSetExpanded() bool {
-	if x != nil {
-		return x.SetExpanded
+func (x *SessionApprovalUiAction) GetExpanded() bool {
+	if x != nil && x.Expanded != nil {
+		return *x.Expanded
 	}
 	return false
 }
 
-func (x *SessionApprovalUiAction) GetExpanded() bool {
+func (x *SessionApprovalUiAction) GetReportSeq() uint64 {
 	if x != nil {
-		return x.Expanded
+		return x.ReportSeq
 	}
-	return false
+	return 0
 }
 
 // SessionResolveApprovalAction resolves a pending approval on a session.
@@ -8507,6 +8475,7 @@ type SessionResolveApprovalAction struct {
 	Always           bool                   `protobuf:"varint,4,opt,name=always,proto3" json:"always,omitempty"`
 	DenyReason       string                 `protobuf:"bytes,5,opt,name=deny_reason,json=denyReason,proto3" json:"deny_reason,omitempty"`
 	ObservedEventSeq uint64                 `protobuf:"varint,6,opt,name=observed_event_seq,json=observedEventSeq,proto3" json:"observed_event_seq,omitempty"`
+	FromPage         bool                   `protobuf:"varint,7,opt,name=from_page,json=fromPage,proto3" json:"from_page,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -8581,6 +8550,13 @@ func (x *SessionResolveApprovalAction) GetObservedEventSeq() uint64 {
 		return x.ObservedEventSeq
 	}
 	return 0
+}
+
+func (x *SessionResolveApprovalAction) GetFromPage() bool {
+	if x != nil {
+		return x.FromPage
+	}
+	return false
 }
 
 // SessionToggleQuestionOptionAction toggles one option in a multi-select question step.
@@ -9428,21 +9404,19 @@ const file_remoteagent_core_v1_session_view_proto_rawDesc = "" +
 	"\x0eterminal_popup\x18\x17 \x01(\v21.remoteagent.core.v1.SessionTerminalPopupDockViewH\x00R\rterminalPopupB\b\n" +
 	"\x06detailJ\x04\b\t\x10\n" +
 	"J\x04\b\n" +
-	"\x10\vJ\x04\b\v\x10\fR\ttime_leftR\vdeadline_msR\x14waiting_confirmation\"\xc9\x05\n" +
+	"\x10\vJ\x04\b\v\x10\fR\ttime_leftR\vdeadline_msR\x14waiting_confirmation\"\xab\x05\n" +
 	"\x17SessionApprovalDockView\x12\x1f\n" +
 	"\vapproval_id\x18\x01 \x01(\tR\n" +
-	"approvalId\x12\x1b\n" +
-	"\ttool_name\x18\x02 \x01(\tR\btoolName\x12'\n" +
-	"\x0fcommand_preview\x18\x03 \x01(\tR\x0ecommandPreview\x12\x12\n" +
+	"approvalId\x12\x12\n" +
 	"\x04body\x18\x04 \x01(\tR\x04body\x12%\n" +
 	"\x0ebody_truncated\x18\x05 \x01(\bR\rbodyTruncated\x12 \n" +
 	"\vdescription\x18\a \x01(\tR\vdescription\x12<\n" +
 	"\falways_label\x18\v \x01(\v2\x19.remoteagent.core.v1.TextR\valwaysLabel\x12Q\n" +
 	"\x17deny_reason_placeholder\x18\f \x01(\v2\x19.remoteagent.core.v1.TextR\x15denyReasonPlaceholder\x12K\n" +
 	"\fdock_actions\x18\x13 \x01(\v2(.remoteagent.core.v1.ApprovalActionsViewR\vdockActions\x12K\n" +
-	"\fpage_actions\x18\x14 \x01(\v2(.remoteagent.core.v1.ApprovalActionsViewR\vpageActionsJ\x04\b\x06\x10\aJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
+	"\fpage_actions\x18\x14 \x01(\v2(.remoteagent.core.v1.ApprovalActionsViewR\vpageActionsJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04J\x04\b\x06\x10\aJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
 	"J\x04\b\n" +
-	"\x10\vJ\x04\b\r\x10\x0eJ\x04\b\x0e\x10\x0fJ\x04\b\x0f\x10\x10J\x04\b\x10\x10\x11J\x04\b\x11\x10\x12J\x04\b\x12\x10\x13R\vis_skeletonR\x10can_always_allowR\valways_kindR\ralways_targetR\x14delivery_failed_noteR\fdenying_openR\x0ehold_open_cardR\x14deny_submit_disabled\"\x94\x01\n" +
+	"\x10\vJ\x04\b\r\x10\x0eJ\x04\b\x0e\x10\x0fJ\x04\b\x0f\x10\x10J\x04\b\x10\x10\x11J\x04\b\x11\x10\x12J\x04\b\x12\x10\x13R\ttool_nameR\x0fcommand_previewR\vis_skeletonR\x10can_always_allowR\valways_kindR\ralways_targetR\x14delivery_failed_noteR\fdenying_openR\x0ehold_open_cardR\x14deny_submit_disabled\"\x94\x01\n" +
 	"\x19SessionQuestionOptionView\x12\x1d\n" +
 	"\n" +
 	"option_num\x18\x01 \x01(\x05R\toptionNum\x12\x14\n" +
@@ -9924,25 +9898,26 @@ const file_remoteagent_core_v1_session_view_proto_rawDesc = "" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x1d\n" +
 	"\n" +
-	"request_id\x18\x02 \x01(\tR\trequestIdJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\x06\x10\aR\x04textR\timage_idsR\bfile_idsR\x0fhandled_by_core\"\xb4\x03\n" +
+	"request_id\x18\x02 \x01(\tR\trequestIdJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\x06\x10\aR\x04textR\timage_idsR\bfile_idsR\x0fhandled_by_core\"\xa5\x03\n" +
 	"\x17SessionApprovalUiAction\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x1f\n" +
 	"\vapproval_id\x18\x02 \x01(\tR\n" +
-	"approvalId\x12!\n" +
-	"\fdenying_open\x18\x03 \x01(\bR\vdenyingOpen\x12\x1b\n" +
-	"\tfrom_home\x18\x04 \x01(\bR\bfromHome\x12(\n" +
-	"\x10set_denying_open\x18\x05 \x01(\bR\x0esetDenyingOpen\x12\x1d\n" +
+	"approvalId\x12&\n" +
+	"\fdenying_open\x18\x03 \x01(\bH\x00R\vdenyingOpen\x88\x01\x01\x12\x1b\n" +
+	"\tfrom_home\x18\x04 \x01(\bR\bfromHome\x12\x17\n" +
+	"\ais_page\x18\x05 \x01(\bR\x06isPage\x12&\n" +
+	"\fbody_version\x18\x06 \x01(\tH\x01R\vbodyVersion\x88\x01\x01\x12\x1a\n" +
+	"\bmeasured\x18\a \x01(\bR\bmeasured\x12\x1c\n" +
+	"\toverflows\x18\b \x01(\bR\toverflows\x12\x1b\n" +
+	"\tat_bottom\x18\t \x01(\bR\batBottom\x12\x1f\n" +
+	"\bexpanded\x18\n" +
+	" \x01(\bH\x02R\bexpanded\x88\x01\x01\x12\x1d\n" +
 	"\n" +
-	"set_layout\x18\x06 \x01(\bR\tsetLayout\x12\x17\n" +
-	"\ais_page\x18\a \x01(\bR\x06isPage\x12!\n" +
-	"\fbody_version\x18\b \x01(\tR\vbodyVersion\x12\x1a\n" +
-	"\bmeasured\x18\t \x01(\bR\bmeasured\x12\x1c\n" +
-	"\toverflows\x18\n" +
-	" \x01(\bR\toverflows\x12\x1b\n" +
-	"\tat_bottom\x18\v \x01(\bR\batBottom\x12!\n" +
-	"\fset_expanded\x18\f \x01(\bR\vsetExpanded\x12\x1a\n" +
-	"\bexpanded\x18\r \x01(\bR\bexpanded\"\xdb\x01\n" +
+	"report_seq\x18\v \x01(\x04R\treportSeqB\x0f\n" +
+	"\r_denying_openB\x0f\n" +
+	"\r_body_versionB\v\n" +
+	"\t_expanded\"\xf8\x01\n" +
 	"\x1cSessionResolveApprovalAction\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x1f\n" +
@@ -9952,7 +9927,8 @@ const file_remoteagent_core_v1_session_view_proto_rawDesc = "" +
 	"\x06always\x18\x04 \x01(\bR\x06always\x12\x1f\n" +
 	"\vdeny_reason\x18\x05 \x01(\tR\n" +
 	"denyReason\x12,\n" +
-	"\x12observed_event_seq\x18\x06 \x01(\x04R\x10observedEventSeq\"\x82\x01\n" +
+	"\x12observed_event_seq\x18\x06 \x01(\x04R\x10observedEventSeq\x12\x1b\n" +
+	"\tfrom_page\x18\a \x01(\bR\bfromPage\"\x82\x01\n" +
 	"!SessionToggleQuestionOptionAction\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x1f\n" +
@@ -10574,6 +10550,7 @@ func file_remoteagent_core_v1_session_view_proto_init() {
 		(*SessionMessageTextSegment_Text)(nil),
 		(*SessionMessageTextSegment_ImageIndex)(nil),
 	}
+	file_remoteagent_core_v1_session_view_proto_msgTypes[66].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

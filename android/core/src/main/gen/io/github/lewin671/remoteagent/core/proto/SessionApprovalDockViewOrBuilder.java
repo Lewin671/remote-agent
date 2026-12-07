@@ -23,30 +23,6 @@ public interface SessionApprovalDockViewOrBuilder extends
       getApprovalIdBytes();
 
   /**
-   * <code>string tool_name = 2 [json_name = "toolName"];</code>
-   * @return The toolName.
-   */
-  java.lang.String getToolName();
-  /**
-   * <code>string tool_name = 2 [json_name = "toolName"];</code>
-   * @return The bytes for toolName.
-   */
-  com.google.protobuf.ByteString
-      getToolNameBytes();
-
-  /**
-   * <code>string command_preview = 3 [json_name = "commandPreview"];</code>
-   * @return The commandPreview.
-   */
-  java.lang.String getCommandPreview();
-  /**
-   * <code>string command_preview = 3 [json_name = "commandPreview"];</code>
-   * @return The bytes for commandPreview.
-   */
-  com.google.protobuf.ByteString
-      getCommandPreviewBytes();
-
-  /**
    * <code>string body = 4 [json_name = "body"];</code>
    * @return The body.
    */

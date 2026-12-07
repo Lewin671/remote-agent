@@ -126,6 +126,7 @@ struct HomeApprovalCard: View {
         let host = context.coreHost
         let sid = card.sessionID
         let aid = card.approvalID
+        let seq = host.nextApprovalLayoutSeq()
         Task {
             await host.reportApprovalLayout(
                 sessionID: sid,
@@ -137,7 +138,8 @@ struct HomeApprovalCard: View {
                 overflows: overflows,
                 atBottom: atBottom,
                 setExpanded: setExpanded,
-                expanded: expanded
+                expanded: expanded,
+                reportSeq: seq
             )
         }
     }

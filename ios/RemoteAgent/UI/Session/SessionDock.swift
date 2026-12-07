@@ -408,6 +408,7 @@ struct ApprovalDock: View {
         lastReport = key
         let host = context.coreHost
         let sid = sessionID
+        let seq = host.nextApprovalLayoutSeq()
         Task {
             await host.reportApprovalLayout(
                 sessionID: sid,
@@ -417,7 +418,8 @@ struct ApprovalDock: View {
                 bodyVersion: bodyVersion,
                 measured: measured,
                 overflows: overflows,
-                atBottom: atBottom
+                atBottom: atBottom,
+                reportSeq: seq
             )
         }
     }

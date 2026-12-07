@@ -4,7 +4,7 @@ import * as i18n from "../i18n";
 // shell. Only the first item is docked, open or folded to one dark line;
 // what has no room opens as a page, and the buttons stay in view.
 
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { renderText } from "../core/text";
 import {
   PlanRecoveryLayout,
@@ -127,10 +127,16 @@ function ApprovalDock({
     overflows: boolean,
     atBottom: boolean,
   ) => void;
-  onResolveApproval: (approvalId: string, allow: boolean, always: boolean, denyReason: string) => void;
+  onResolveApproval: (approvalId: string, allow: boolean, always: boolean, denyReason: string, fromPage?: boolean) => void;
   onRetryCommand?: (slotKey: string) => void;
   onAbandonCommand: (slotKey: string) => void;
 }) {
+  const handleDockLayout = useCallback(
+    (aid: string, ver: string, measured: boolean, overflows: boolean, atBottom: boolean) => {
+      onReportApprovalLayout?.(aid, false, ver, measured, overflows, atBottom);
+    },
+    [onReportApprovalLayout],
+  );
   if (dock.isSkeleton) {
     return (
       <div className="dock pending">
@@ -167,12 +173,7 @@ function ApprovalDock({
         reason={reason}
         onReasonChange={onReasonChange}
         docked
-        onReportLayout={
-          onReportApprovalLayout
-            ? (ver, measured, overflows, atBottom) =>
-                onReportApprovalLayout(approval.approvalId, false, ver, measured, overflows, atBottom)
-            : undefined
-        }
+        onReportLayout={onReportApprovalLayout ? handleDockLayout : undefined}
         onDenying={onEditApprovalDeny ? (open) => onEditApprovalDeny(approval.approvalId, open) : undefined}
         onResolve={(allow, why, always) => onResolveApproval(approval.approvalId, allow, always, why)}
         onRetry={slotKey && onRetryCommand ? () => onRetryCommand(slotKey) : undefined}
@@ -570,7 +571,7 @@ export interface DockProps {
     atBottom: boolean,
   ) => void;
   onSetDockFold?: (foldKey: string, folded: boolean) => void;
-  onResolveApproval: (approvalId: string, allow: boolean, always: boolean, denyReason: string) => void;
+  onResolveApproval: (approvalId: string, allow: boolean, always: boolean, denyReason: string, fromPage?: boolean) => void;
   onToggleQuestionOption?: (questionId: string, optionNum: number) => void;
   onAnswerQuestion: (questionId: string, optionNum: number, optionNums?: number[]) => void;
   onAnswerPlan: (choice: PlanChoice) => void;
@@ -809,10 +810,16 @@ export function ApprovalPage({
     overflows: boolean,
     atBottom: boolean,
   ) => void;
-  onResolveApproval: (approvalId: string, allow: boolean, always: boolean, denyReason: string) => void;
+  onResolveApproval: (approvalId: string, allow: boolean, always: boolean, denyReason: string, fromPage?: boolean) => void;
   onRetryCommand?: (slotKey: string) => void;
   onAbandonCommand: (slotKey: string) => void;
 }) {
+  const handlePageLayout = useCallback(
+    (aid: string, ver: string, measured: boolean, overflows: boolean, atBottom: boolean) => {
+      onReportApprovalLayout?.(aid, true, ver, measured, overflows, atBottom);
+    },
+    [onReportApprovalLayout],
+  );
   if (dock.isSkeleton) {
     return (
       <div className="page dpage">
@@ -846,14 +853,9 @@ export function ApprovalPage({
         reason={reason}
         onReasonChange={onReasonChange}
         docked
-        onReportLayout={
-          onReportApprovalLayout
-            ? (ver, measured, overflows, atBottom) =>
-                onReportApprovalLayout(approval.approvalId, true, ver, measured, overflows, atBottom)
-            : undefined
-        }
+        onReportLayout={onReportApprovalLayout ? handlePageLayout : undefined}
         onDenying={onEditApprovalDeny ? (open) => onEditApprovalDeny(approval.approvalId, open) : undefined}
-        onResolve={(allow, why, always) => onResolveApproval(approval.approvalId, allow, always, why)}
+        onResolve={(allow, why, always) => onResolveApproval(approval.approvalId, allow, always, why, true)}
         onRetry={slotKey && onRetryCommand ? () => onRetryCommand(slotKey) : undefined}
         onAbandon={slotKey ? () => onAbandonCommand(slotKey) : undefined}
       />

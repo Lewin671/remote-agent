@@ -155,8 +155,8 @@ export function SessionPage({
     [host, sessionId],
   );
   const onResolveApproval = useCallback(
-    (approvalId: string, allow: boolean, always: boolean, denyReason: string) =>
-      host.sessionResolveApproval(sessionId, approvalId, allow, always, denyReason),
+    (approvalId: string, allow: boolean, always: boolean, denyReason: string, fromPage = false) =>
+      host.sessionResolveApproval(sessionId, approvalId, allow, always, denyReason, fromPage),
     [host, sessionId],
   );
   const onToggleQuestionOption = useCallback(

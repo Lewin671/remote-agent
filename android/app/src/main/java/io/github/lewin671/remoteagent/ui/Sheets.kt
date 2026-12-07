@@ -453,7 +453,7 @@ fun ApprovalPage(sid: String, aid: String) {
             }
             return@PageScaffold
         }
-        val decision = rememberApprovalReply(sid, a.approvalId, dock.command, isHome = false)
+        val decision = rememberApprovalReply(sid, a.approvalId, dock.command, isHome = false, fromPage = true)
         val actions = a.pageActions
         val bodyVersion = actions.bodyVersion
         val card = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)

@@ -152,6 +152,7 @@ type ApprovalSurfaceMeasurement struct {
 	Overflows bool
 	AtBottom  bool
 	Expanded  bool
+	LastSeq   uint64
 }
 
 // ApprovalGateState holds Core's safety gate state for one (approval_id, body_version):

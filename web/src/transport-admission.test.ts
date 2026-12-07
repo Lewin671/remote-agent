@@ -41,6 +41,9 @@ test.skipIf(!process.env.RA_1B_FLOW_ROOT)("full snapshot and approval flow under
       resolve: () => { clearTimeout(timer); resolve(); },
       cancel: () => { clearTimeout(timer); },
     });
+    const dock = host.viewSession(sid).dock;
+    const ver = dock?.detail.case === "approval" ? dock.detail.value.dockActions?.bodyVersion ?? "" : "";
+    if (ver) host.sessionReportApprovalLayout(sid, approvalId, false, false, ver, true, false, true);
     host.sessionResolveApproval(sid, approvalId, true, false);
   });
   let loaded = false;

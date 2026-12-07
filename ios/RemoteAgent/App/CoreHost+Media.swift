@@ -312,7 +312,6 @@ extension CoreHost {
             $0.session.sessionApprovalUi = .with {
                 $0.sessionID = sessionID
                 $0.approvalID = approvalID
-                $0.setDenyingOpen = true
                 $0.denyingOpen = denyingOpen
                 $0.fromHome = fromHome
             }
@@ -329,21 +328,24 @@ extension CoreHost {
         overflows: Bool,
         atBottom: Bool,
         setExpanded: Bool = false,
-        expanded: Bool = false
+        expanded: Bool = false,
+        reportSeq: UInt64 = 0
     ) async {
+        let seq = reportSeq > 0 ? reportSeq : nextApprovalLayoutSeq()
         await dispatch {
             $0.session.sessionApprovalUi = .with {
                 $0.sessionID = sessionID
                 $0.approvalID = approvalID
-                $0.setLayout = true
                 $0.fromHome = isHome
                 $0.isPage = isPage
                 $0.bodyVersion = bodyVersion
                 $0.measured = measured
                 $0.overflows = overflows
                 $0.atBottom = atBottom
-                $0.setExpanded = setExpanded
-                $0.expanded = expanded
+                if setExpanded {
+                    $0.expanded = expanded
+                }
+                $0.reportSeq = seq
             }
         }
     }
@@ -358,7 +360,7 @@ extension CoreHost {
         }
     }
 
-    func resolveApproval(sessionID: String, approvalID: String, allow: Bool, always: Bool = false, denyReason: String = "") async {
+    func resolveApproval(sessionID: String, approvalID: String, allow: Bool, always: Bool = false, denyReason: String = "", fromPage: Bool = false) async {
         await dispatch {
             $0.session.sessionResolveApproval = .with {
                 $0.sessionID = sessionID
@@ -366,6 +368,7 @@ extension CoreHost {
                 $0.allow = allow
                 $0.always = always
                 $0.denyReason = denyReason
+                $0.fromPage = fromPage
             }
         }
     }

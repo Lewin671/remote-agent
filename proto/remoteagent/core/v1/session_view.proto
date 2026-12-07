@@ -347,11 +347,9 @@ message SessionDockView {
 }
 
 message SessionApprovalDockView {
-  reserved 6, 8, 9, 10, 13, 14, 15, 16, 17, 18;
-  reserved "is_skeleton", "can_always_allow", "always_kind", "always_target", "delivery_failed_note", "denying_open", "hold_open_card", "deny_submit_disabled";
+  reserved 2, 3, 6, 8, 9, 10, 13, 14, 15, 16, 17, 18;
+  reserved "tool_name", "command_preview", "is_skeleton", "can_always_allow", "always_kind", "always_target", "delivery_failed_note", "denying_open", "hold_open_card", "deny_submit_disabled";
   string approval_id = 1;
-  string tool_name = 2;
-  string command_preview = 3;
   string body = 4;
   bool body_truncated = 5;
   string description = 7;
@@ -1079,22 +1077,20 @@ message SessionRestoreComposerEffect {
 }
 
 // SessionApprovalUiAction updates local UI state for an approval card:
-// toggling the deny reason form (set_denying_open=true) or reporting discrete
-// layout/scroll measurements and Home expand state (set_layout=true).
+// toggling the deny reason form (denying_open present) or reporting discrete
+// layout/scroll measurements and Home expand state (body_version present).
 message SessionApprovalUiAction {
   string session_id = 1;
   string approval_id = 2;
-  bool denying_open = 3;
+  optional bool denying_open = 3;
   bool from_home = 4;
-  bool set_denying_open = 5;
-  bool set_layout = 6;
-  bool is_page = 7;
-  string body_version = 8;
-  bool measured = 9;
-  bool overflows = 10;
-  bool at_bottom = 11;
-  bool set_expanded = 12;
-  bool expanded = 13;
+  bool is_page = 5;
+  optional string body_version = 6;
+  bool measured = 7;
+  bool overflows = 8;
+  bool at_bottom = 9;
+  optional bool expanded = 10;
+  uint64 report_seq = 11;
 }
 
 // SessionResolveApprovalAction resolves a pending approval on a session.
@@ -1105,6 +1101,7 @@ message SessionResolveApprovalAction {
   bool always = 4;
   string deny_reason = 5;
   uint64 observed_event_seq = 6;
+  bool from_page = 7;
 }
 
 // SessionToggleQuestionOptionAction toggles one option in a multi-select question step.

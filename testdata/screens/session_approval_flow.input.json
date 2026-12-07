@@ -232,8 +232,8 @@
             "bodyVersion": "c83553211c60988d",
             "measured": true,
             "overflows": false,
-            "sessionId": "s-ap",
-            "setLayout": true
+            "reportSeq": "1",
+            "sessionId": "s-ap"
           }
         }
       },

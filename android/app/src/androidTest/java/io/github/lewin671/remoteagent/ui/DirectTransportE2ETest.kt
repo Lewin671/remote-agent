@@ -438,6 +438,24 @@ class DirectTransportE2ETest {
                     }
                 }
                 val approvalId = liveVm.dock.approval.approvalId
+                val bodyVersion = liveVm.dock.approval.dockActions.bodyVersion
+                if (bodyVersion.isNotEmpty()) {
+                    remote.coreHost.reportApprovalLayout(
+                        sessionId,
+                        approvalId,
+                        isHome = false,
+                        isPage = false,
+                        bodyVersion = bodyVersion,
+                        measured = true,
+                        overflows = false,
+                        atBottom = true,
+                    )
+                    withTimeout(5_000) {
+                        remote.watchSession(sessionId).first { vm ->
+                            vm.dock.hasItem && vm.dock.approval.approvalId == approvalId && vm.dock.approval.dockActions.allowEnabled
+                        }
+                    }
+                }
                 delay(30)
                 val observedSeq = liveVm.dock.observedSeq
                 val t0 = System.nanoTime()

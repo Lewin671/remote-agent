@@ -63,4 +63,10 @@ public interface SessionResolveApprovalActionOrBuilder extends
    * @return The observedEventSeq.
    */
   long getObservedEventSeq();
+
+  /**
+   * <code>bool from_page = 7 [json_name = "fromPage"];</code>
+   * @return The fromPage.
+   */
+  boolean getFromPage();
 }

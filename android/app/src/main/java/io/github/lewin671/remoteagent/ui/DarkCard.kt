@@ -243,6 +243,7 @@ fun rememberApprovalReply(
     approvalId: String,
     cmdState: SessionCommandState?,
     isHome: Boolean = false,
+    fromPage: Boolean = false,
 ): ApprovalReply {
     val remote = LocalRemote.current
     val view = androidx.compose.ui.platform.LocalView.current
@@ -262,7 +263,7 @@ fun rememberApprovalReply(
         send = { allow, message, always ->
             Motion.tap(view)
             if (isHome) remote.homeResolveApproval(sessionId, approvalId, allow, always, message)
-            else remote.resolveApproval(sessionId, approvalId, allow, always, message)
+            else remote.resolveApproval(sessionId, approvalId, allow, always, message, fromPage = fromPage)
         },
         retryAction = retry,
         abandonAction = abandon,
@@ -335,11 +336,13 @@ fun ApprovalButtons(
         when {
             actions.showFullCommand -> CardButton(copy(UiMessages.approvalFullCommand()), onFull, Modifier.weight(1f), primary = true)
             actions.needScrollToView -> CardButton(copy(UiMessages.approvalScrollToView()), onScrollToBottom, Modifier.weight(1f), primary = true, enabled = !locked)
-            else -> CardButton(copy(UiMessages.approvalAllow()), { d.resolve(true) }, Modifier.weight(1f), primary = true, enabled = actions.allowEnabled)
+            else -> CardButton(copy(UiMessages.approvalAllow()), { if (actions.allowEnabled) d.resolve(true) }, Modifier.weight(1f), primary = true, enabled = actions.allowEnabled)
         }
     }
     if (actions.showAlwaysAllow) Box(
-        Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(top = 4.dp).clickable(role = Role.Button) { d.resolve(true, always = true) },
+        Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(top = 4.dp).clickable(role = Role.Button) {
+            if (actions.allowEnabled && actions.showAlwaysAllow) d.resolve(true, always = true)
+        },
         contentAlignment = Alignment.Center,
     ) { Text(alwaysLabel, style = T.s15, color = CardColors.link) }
 }

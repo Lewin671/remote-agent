@@ -227,6 +227,7 @@ export class CoreHost {
   private calendarMonthHistory = 0;
   private calendarDayHistory = 0;
   private nextVisibleSessionOwner = 1;
+  private approvalLayoutSeq = 0;
 
   constructor(remote?: Remote, opts: CoreHostOptions = {}) {
     this.core = getCore().newAppCore();
@@ -448,7 +449,7 @@ export class CoreHost {
   homeResolveApproval = (sessionId: string, approvalId: string, allow: boolean, always: boolean, denyReason = "") =>
     this.dispatchNavigation({ case: "homeResolveApproval", value: create(HomeResolveApprovalActionSchema, { sessionId, approvalId, allow, always, denyReason }) });
   homeEditApprovalDeny = (sessionId: string, approvalId: string, denyingOpen: boolean) =>
-    this.dispatchSession({ case: "sessionApprovalUi", value: create(SessionApprovalUiActionSchema, { sessionId, approvalId, setDenyingOpen: true, denyingOpen, fromHome: true }) });
+    this.dispatchSession({ case: "sessionApprovalUi", value: create(SessionApprovalUiActionSchema, { sessionId, approvalId, denyingOpen, fromHome: true }) });
   homeAnswerQuestion = (sessionId: string, questionId: string, optionNum: number) =>
     this.dispatchNavigation({ case: "homeAnswerQuestion", value: create(HomeAnswerQuestionActionSchema, { sessionId, questionId, optionNum }) });
   homeRetryAttention = (sessionId: string, itemId: string) =>
@@ -753,7 +754,7 @@ export class CoreHost {
     if (sessionId) this.dispatchSession({ case: "sessionOpen", value: create(SessionOpenActionSchema, { sessionId, refreshModels, refreshSettings }) });
   }
   sessionEditApprovalDeny(sessionId: string, approvalId: string, denyingOpen: boolean): void {
-    this.dispatchSession({ case: "sessionApprovalUi", value: create(SessionApprovalUiActionSchema, { sessionId, approvalId, setDenyingOpen: true, denyingOpen }) });
+    this.dispatchSession({ case: "sessionApprovalUi", value: create(SessionApprovalUiActionSchema, { sessionId, approvalId, denyingOpen }) });
   }
   sessionReportApprovalLayout(
     sessionId: string,
@@ -766,28 +767,28 @@ export class CoreHost {
     atBottom: boolean,
     expanded?: boolean,
   ): void {
+    const seq = BigInt(++this.approvalLayoutSeq);
     this.dispatchSession({
       case: "sessionApprovalUi",
       value: create(SessionApprovalUiActionSchema, {
         sessionId,
         approvalId,
-        setLayout: true,
         fromHome: isHome,
         isPage,
         bodyVersion,
         measured,
         overflows,
         atBottom,
-        setExpanded: expanded !== undefined,
-        expanded: expanded ?? false,
+        ...(expanded !== undefined ? { expanded } : {}),
+        reportSeq: seq,
       }),
     });
   }
   sessionSetDockFold(sessionId: string, foldKey: string, folded: boolean): void {
     this.dispatchSession({ case: "sessionSetDockFold", value: create(SessionSetDockFoldActionSchema, { sessionId, foldKey, folded }) });
   }
-  sessionResolveApproval(sessionId: string, approvalId: string, allow: boolean, always: boolean, denyReason = ""): void {
-    this.dispatchSession({ case: "sessionResolveApproval", value: create(SessionResolveApprovalActionSchema, { sessionId, approvalId, allow, always, denyReason }) });
+  sessionResolveApproval(sessionId: string, approvalId: string, allow: boolean, always: boolean, denyReason = "", fromPage = false): void {
+    this.dispatchSession({ case: "sessionResolveApproval", value: create(SessionResolveApprovalActionSchema, { sessionId, approvalId, allow, always, denyReason, fromPage }) });
   }
   sessionToggleQuestionOption(sessionId: string, questionId: string, optionNum: number): void {
     this.dispatchSession({ case: "sessionToggleQuestionOption", value: create(SessionToggleQuestionOptionActionSchema, { sessionId, questionId, optionNum }) });

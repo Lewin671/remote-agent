@@ -192,6 +192,24 @@ class ApprovalLatencyE2ETest {
                     }
                 }
                 val id = liveVm.dock.approval.approvalId
+                val bodyVersion = liveVm.dock.approval.dockActions.bodyVersion
+                if (bodyVersion.isNotEmpty()) {
+                    remote.coreHost.reportApprovalLayout(
+                        sessionId,
+                        id,
+                        isHome = false,
+                        isPage = false,
+                        bodyVersion = bodyVersion,
+                        measured = true,
+                        overflows = false,
+                        atBottom = true,
+                    )
+                    withTimeout(5_000) {
+                        remote.watchSession(sessionId).first { vm ->
+                            vm.dock.hasItem && vm.dock.approval.approvalId == id && vm.dock.approval.dockActions.allowEnabled
+                        }
+                    }
+                }
                 delay(30) // let the first loadEvents / live pollers settle before timing
                 val observedSeq = liveVm.dock.observedSeq
                 mark("t0 $caseName $i")

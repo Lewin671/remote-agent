@@ -59,6 +59,7 @@ export interface ApprovalCardProps {
   head?: ReactNode;
   /** Report discrete layout measurements (and optional Home expand/collapse toggle) to Core. */
   onReportLayout?: (
+    approvalId: string,
     bodyVersion: string,
     measured: boolean,
     overflows: boolean,
@@ -105,8 +106,6 @@ export function ApprovalCard({
   const cmd = useRef(null as HTMLPreElement | null);
   const [lines, setLines] = useState(() => linesOf(null, "❯ " + body));
   const lastReport = useRef("");
-  const onReportLayoutRef = useRef(onReportLayout);
-  onReportLayoutRef.current = onReportLayout;
 
   const bodyVersion = actions?.bodyVersion ?? "";
   const denying = !!actions?.showDenyForm;
@@ -117,14 +116,14 @@ export function ApprovalCard({
   const showCollapse = !!actions?.showCollapse;
 
   const emitLayout = useCallback(
-    (ver: string, measured: boolean, overflows: boolean, atBottom: boolean, expanded?: boolean) => {
-      if (!ver || !onReportLayoutRef.current) return;
-      const key = `${approvalId}|${ver}|${measured ? 1 : 0}|${overflows ? 1 : 0}|${atBottom ? 1 : 0}|${expanded === undefined ? "-" : expanded ? 1 : 0}`;
+    (aid: string, ver: string, measured: boolean, overflows: boolean, atBottom: boolean, expanded?: boolean) => {
+      if (!ver || !onReportLayout) return;
+      const key = `${aid}|${ver}|${measured ? 1 : 0}|${overflows ? 1 : 0}|${atBottom ? 1 : 0}|${expanded === undefined ? "-" : expanded ? 1 : 0}`;
       if (expanded === undefined && lastReport.current === key) return;
       lastReport.current = key;
-      onReportLayoutRef.current(ver, measured, overflows, atBottom, expanded);
+      onReportLayout(aid, ver, measured, overflows, atBottom, expanded);
     },
-    [approvalId],
+    [onReportLayout],
   );
 
   const measureScroll = useCallback(() => {
@@ -133,28 +132,39 @@ export function ApprovalCard({
     if (!el) return;
     const overflows = approvalNeedsScroll(el);
     const atBottom = isApprovalAtBottom(el);
-    emitLayout(bodyVersion, true, overflows, atBottom);
-  }, [docked, isSkeleton, submitted, bodyVersion, emitLayout]);
+    emitLayout(approvalId, bodyVersion, true, overflows, atBottom);
+  }, [docked, isSkeleton, submitted, approvalId, bodyVersion, emitLayout]);
 
   useLayoutEffect(() => {
     if (docked || isSkeleton || submitted) return;
+    const capturedApprovalId = approvalId;
+    const capturedVersion = bodyVersion;
+    const capturedReport = onReportLayout;
     const measure = () => {
       const count = linesOf(cmd.current, "❯ " + body);
       setLines(count);
-      if (bodyVersion) {
+      if (capturedVersion) {
         const overflows = count > CARD_LINES;
-        emitLayout(bodyVersion, true, overflows, !overflows);
+        emitLayout(capturedApprovalId, capturedVersion, true, overflows, !overflows);
       }
     };
     measure();
-    if (typeof ResizeObserver === "undefined" || !cmd.current) return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(cmd.current);
-    return () => ro.disconnect();
-  }, [docked, isSkeleton, submitted, body, bodyVersion, emitLayout]);
+    const ro = typeof ResizeObserver !== "undefined" && cmd.current ? new ResizeObserver(measure) : null;
+    if (ro && cmd.current) ro.observe(cmd.current);
+    return () => {
+      ro?.disconnect();
+      if (capturedVersion) {
+        lastReport.current = "";
+        capturedReport?.(capturedApprovalId, capturedVersion, false, false, false);
+      }
+    };
+  }, [docked, isSkeleton, submitted, approvalId, body, bodyVersion, onReportLayout, emitLayout]);
 
   useLayoutEffect(() => {
     if (!docked || isSkeleton || submitted || !bodyVersion) return;
+    const capturedApprovalId = approvalId;
+    const capturedVersion = bodyVersion;
+    const capturedReport = onReportLayout;
     measureScroll();
     const el = scrollRef.current;
     const ro = el && typeof ResizeObserver !== "undefined" ? new ResizeObserver(measureScroll) : null;
@@ -162,9 +172,9 @@ export function ApprovalCard({
     return () => {
       ro?.disconnect();
       lastReport.current = "";
-      onReportLayoutRef.current?.(bodyVersion, false, false, false);
+      capturedReport?.(capturedApprovalId, capturedVersion, false, false, false);
     };
-  }, [docked, isSkeleton, submitted, approvalId, bodyVersion, measureScroll]);
+  }, [docked, isSkeleton, submitted, approvalId, bodyVersion, onReportLayout, measureScroll]);
 
   useEffect(() => {
     if (!docked || !denying || typeof window === "undefined") {
@@ -229,6 +239,7 @@ export function ApprovalCard({
   }
 
   const submit = (allow: boolean, why = "", always = false) => {
+    if (allow && !actions?.allowEnabled) return;
     onResolve(allow, why, always);
   };
 
@@ -245,7 +256,7 @@ export function ApprovalCard({
 
   const setExpanded = (expanded: boolean) => {
     if (!bodyVersion) return;
-    emitLayout(bodyVersion, true, true, false, expanded);
+    emitLayout(approvalId, bodyVersion, true, true, false, expanded);
   };
 
   const more = Math.max(0, lines - CARD_LINES);

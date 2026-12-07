@@ -687,10 +687,9 @@ func TestSessionApprovalExternalResolutionByOrigin(t *testing.T) {
 				NowMs: 1_791_078_060_200,
 				Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionApprovalUi{
 					SessionApprovalUi: &corev1.SessionApprovalUiAction{
-						SessionId:      "s-ap",
-						ApprovalId:     "ap-1",
-						SetDenyingOpen: true,
-						DenyingOpen:    true,
+						SessionId:   "s-ap",
+						ApprovalId:  "ap-1",
+						DenyingOpen: boolPtr(true),
 					},
 				}}},
 			})
@@ -897,6 +896,9 @@ func TestHomeApprovalFailureAndUnknownLockOppositeAndRetrySameID(t *testing.T) {
 			t.Fatalf("expected unlocked IDLE top approval card, got %+v", card0)
 		}
 
+		// Measure Home approval card (fits without overflow) before allowing.
+		reportApprovalLayoutSeq(c, 1_791_078_060_990, "s-ha", "ap-1", testSurfaceHome, card0.GetActions().GetBodyVersion(), true, false, true, nil, 1)
+
 		// Allow from Home top card -> SUBMITTING and Locked.
 		bAllow := c.Dispatch(&corev1.Event{
 			NowMs: 1_791_078_061_000,
@@ -949,6 +951,8 @@ func TestHomeApprovalFailureAndUnknownLockOppositeAndRetrySameID(t *testing.T) {
 
 	t.Run("DefiniteFailureStaysInFailedPhaseAndRetriesSameChoice", func(t *testing.T) {
 		c := makeApprovalCore()
+		card0 := viewTopApproval(c)
+		reportApprovalLayoutSeq(c, 1_791_078_060_990, "s-ha", "ap-1", testSurfaceHome, card0.GetActions().GetBodyVersion(), true, false, true, nil, 1)
 		bAllow := c.Dispatch(&corev1.Event{
 			NowMs: 1_791_078_061_000,
 			Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_HomeResolveApproval{
@@ -1004,7 +1008,7 @@ func TestSessionFrozenDenyReasonChangeAutoAbandons(t *testing.T) {
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_000,
 		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionApprovalUi{
-			SessionApprovalUi: &corev1.SessionApprovalUiAction{SessionId: "s-deny", ApprovalId: "ap-d", SetDenyingOpen: true, DenyingOpen: true},
+			SessionApprovalUi: &corev1.SessionApprovalUiAction{SessionId: "s-deny", ApprovalId: "ap-d", DenyingOpen: boolPtr(true)},
 		}}},
 	})
 	b1 := c.Dispatch(&corev1.Event{
@@ -1295,6 +1299,11 @@ func TestHomeFocusStateMachineEdgeCases(t *testing.T) {
 	}
 
 	// User starts submitting ap-2 on Home BEFORE ap-1's stale timer fires.
+	// Measure ap-2 on Home first so the Core gate allows it.
+	if snap2 := c.m.sync.SessionSnapshot("s-hf2"); snap2.Session != nil {
+		ver2 := screens.ApprovalBodyVersion(snap2.Session.Pending.ApprovalCommand, snap2.Session.Pending.ApprovalDescription, snap2.Session.Pending.ApprovalSkeleton)
+		reportApprovalLayoutSeq(c, 1_791_078_061_190, "s-hf2", "ap-2", testSurfaceHome, ver2, true, false, true, nil, 1)
+	}
 	bAllow2 := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_200,
 		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_HomeResolveApproval{
@@ -1439,6 +1448,9 @@ func TestSessionTrackingMapsStayBounded(t *testing.T) {
 		})
 		seq++
 
+		now += 10
+		_, apView := sessionApprovalView(t, c, "s-bnd")
+		reportApprovalLayoutSeq(c, now, "s-bnd", aid, testSurfaceDock, apView.GetDockActions().GetBodyVersion(), true, false, true, nil, seq)
 		now += 10
 		b := c.Dispatch(&corev1.Event{
 			NowMs: now,
@@ -1765,7 +1777,7 @@ func TestSessionResolveApprovalPreservesExplicitObservedEventSeq(t *testing.T) {
 			SessionResolveApproval: &corev1.SessionResolveApprovalAction{
 				SessionId:        "s-notif",
 				ApprovalId:       "ap-bg-1",
-				Allow:            true,
+				Allow:            false,
 				ObservedEventSeq: 41,
 			},
 		}}},
@@ -1781,7 +1793,7 @@ func TestSessionResolveApprovalPreservesExplicitObservedEventSeq(t *testing.T) {
 			SessionResolveApproval: &corev1.SessionResolveApprovalAction{
 				SessionId:        "s-notif",
 				ApprovalId:       "ap-bg-1",
-				Allow:            true,
+				Allow:            false,
 				ObservedEventSeq: 42,
 			},
 		}}},
@@ -1791,7 +1803,7 @@ func TestSessionResolveApprovalPreservesExplicitObservedEventSeq(t *testing.T) {
 		t.Fatalf("expected 1 ResolveApproval command, got %+v", cmds)
 	}
 	ra := cmds[0].GetResolveApproval()
-	if ra.ApprovalId != "ap-bg-1" || !ra.Allow || ra.ObservedEventSeq != 42 {
+	if ra.ApprovalId != "ap-bg-1" || ra.Allow || ra.ObservedEventSeq != 42 {
 		t.Fatalf("unexpected ResolveApproval payload: %+v", ra)
 	}
 }

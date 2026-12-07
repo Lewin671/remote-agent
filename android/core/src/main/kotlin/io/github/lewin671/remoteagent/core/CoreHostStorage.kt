@@ -276,7 +276,6 @@ sealed interface CoreHostStorageOps {
             SessionApprovalUiAction.newBuilder()
                 .setSessionId(sessionId)
                 .setApprovalId(approvalId)
-                .setSetDenyingOpen(true)
                 .setDenyingOpen(denyingOpen)
                 .setFromHome(true),
         ))

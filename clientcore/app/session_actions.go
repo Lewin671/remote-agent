@@ -333,11 +333,15 @@ func (c *Core) handleSessionApprovalUi(ctx *sync.StepContext, store *sessionStor
 	if act == nil || act.ApprovalId == "" {
 		return
 	}
-	if act.SetLayout && act.SessionId != "" && act.BodyVersion != "" && act.BodyVersion != "skeleton" {
+	if act.BodyVersion != nil && act.SessionId != "" && *act.BodyVersion != "" && *act.BodyVersion != "skeleton" {
+		snap := c.m.sync.SessionSnapshot(act.SessionId)
+		if !isApprovalPendingInSnapshot(snap, act.ApprovalId) {
+			return
+		}
 		ui := store.ensureUI(act.SessionId)
-		key := act.ApprovalId + "\x00" + act.BodyVersion
+		key := act.ApprovalId + "\x00" + *act.BodyVersion
 		gate := ui.ApprovalGate[key]
-		if gate == nil && act.Measured {
+		if gate == nil && (act.Measured || act.ReportSeq > 0) {
 			if ui.ApprovalGate == nil {
 				ui.ApprovalGate = make(map[string]*screens.ApprovalGateState)
 			}
@@ -346,18 +350,23 @@ func (c *Core) handleSessionApprovalUi(ctx *sync.StepContext, store *sessionStor
 		}
 		if gate != nil {
 			target := gate.SurfaceSlot(act.FromHome, act.IsPage)
+			if target.LastSeq > 0 && act.ReportSeq <= target.LastSeq {
+				return
+			}
 			prevSurf, prevLatch := *target, gate.SeenBottom
+			nextSeq := max(target.LastSeq, act.ReportSeq)
 			if !act.Measured {
-				*target = screens.ApprovalSurfaceMeasurement{}
+				*target = screens.ApprovalSurfaceMeasurement{LastSeq: nextSeq}
 			} else {
 				next := screens.ApprovalSurfaceMeasurement{
 					Measured:  true,
 					Overflows: act.Overflows,
 					AtBottom:  act.AtBottom,
+					LastSeq:   nextSeq,
 				}
 				if act.FromHome {
-					if act.SetExpanded {
-						next.Expanded = act.Expanded
+					if act.Expanded != nil {
+						next.Expanded = *act.Expanded
 					} else if prevSurf.Measured {
 						next.Expanded = prevSurf.Expanded
 					}
@@ -369,6 +378,7 @@ func (c *Core) handleSessionApprovalUi(ctx *sync.StepContext, store *sessionStor
 					gate.SeenBottom = true
 				}
 			}
+			prevSurf.LastSeq = nextSeq
 			if *target != prevSurf || gate.SeenBottom != prevLatch {
 				if act.FromHome {
 					ctx.Dirty.Add(true, false, false)
@@ -378,7 +388,8 @@ func (c *Core) handleSessionApprovalUi(ctx *sync.StepContext, store *sessionStor
 			}
 		}
 	}
-	if act.SetDenyingOpen {
+	if act.DenyingOpen != nil {
+		denyingOpen := *act.DenyingOpen
 		sid := act.SessionId
 		if sid == "" && act.FromHome {
 			if c.m.state.HomeLastTopKind == screens.HomeFocusApproval && c.m.state.HomeLastTopItemID == act.ApprovalId {
@@ -391,15 +402,15 @@ func (c *Core) handleSessionApprovalUi(ctx *sync.StepContext, store *sessionStor
 			return
 		}
 		ui := store.ensureUI(sid)
-		if act.DenyingOpen {
+		if denyingOpen {
 			ui.ApprovalDenyOpen[act.ApprovalId] = true
 		} else {
 			delete(ui.ApprovalDenyOpen, act.ApprovalId)
 		}
 		if hf := c.m.state.HomeFocus; hf != nil && hf.Kind == screens.HomeFocusApproval &&
 			hf.SessionID == sid && hf.ItemID == act.ApprovalId {
-			hf.DenyingOpen = act.DenyingOpen
-		} else if act.FromHome && act.DenyingOpen {
+			hf.DenyingOpen = denyingOpen
+		} else if act.FromHome && denyingOpen {
 			_, _, _, topApproval, _ := screens.CurrentHomeTopAttention(c.m.state)
 			c.m.state.HomeFocus = &screens.HomeFocusState{
 				Kind:         screens.HomeFocusApproval,
@@ -415,12 +426,21 @@ func (c *Core) handleSessionApprovalUi(ctx *sync.StepContext, store *sessionStor
 	}
 }
 
-func (c *Core) handleSessionResolveApproval(ctx *sync.StepContext, store *sessionStore, act *corev1.SessionResolveApprovalAction) ([]*corev1.Effect, bool) {
+func (c *Core) handleSessionResolveApproval(ctx *sync.StepContext, store *sessionStore, act *corev1.SessionResolveApprovalAction, fromHome bool) ([]*corev1.Effect, bool) {
 	if act == nil || act.SessionId == "" || act.ApprovalId == "" {
 		return nil, false
 	}
 	machineID, snap, ui, ok := c.resolveSessionActionTarget(store, act.SessionId)
-	if !ok || isPendingApprovalSkeleton(snap, act.ApprovalId) {
+	if !ok || isPendingApprovalSkeleton(snap, act.ApprovalId) ||
+		!isApprovalPendingInSnapshot(snap, act.ApprovalId) ||
+		(act.Allow && !screens.CanAllowApproval(snap, c.m.state, ui, act.SessionId, act.ApprovalId, fromHome, act.FromPage)) {
+		if act.Allow {
+			if fromHome {
+				ctx.Dirty.Add(true, false, false)
+			} else {
+				store.pendingDirty = true
+			}
+		}
 		return nil, false
 	}
 	slotKey := "approval:" + act.SessionId + ":" + act.ApprovalId
@@ -914,7 +934,7 @@ func (c *Core) handleHomeResolveApproval(ctx *sync.StepContext, act *corev1.Home
 		Allow:      act.Allow,
 		Always:     act.Always,
 		DenyReason: act.DenyReason,
-	})
+	}, true)
 	if !submitted {
 		return eff
 	}
@@ -1266,7 +1286,7 @@ func hasSessionTrackingToPrune(store *sessionStore) bool {
 		return false
 	}
 	for _, ui := range store.uiBySession {
-		if ui != nil && (len(ui.LocalResolvedRequestID) > 0 || len(ui.LocalSucceededItems) > 0 || len(ui.QuestionCompleted) > 0 || len(ui.QuestionIndexByID) > 0 || len(ui.DockFolded) > 0) {
+		if ui != nil && (len(ui.LocalResolvedRequestID) > 0 || len(ui.LocalSucceededItems) > 0 || len(ui.QuestionCompleted) > 0 || len(ui.QuestionIndexByID) > 0 || len(ui.DockFolded) > 0 || len(ui.ApprovalGate) > 0) {
 			return true
 		}
 	}
@@ -1290,7 +1310,8 @@ func (c *Core) pruneAllSessionResolvedTracking() {
 			continue
 		}
 		if len(ui.LocalResolvedRequestID) == 0 && len(ui.LocalSucceededItems) == 0 &&
-			len(ui.QuestionCompleted) == 0 && len(ui.QuestionIndexByID) == 0 && len(ui.SlotSucceededSeq) == 0 && len(ui.DockFolded) == 0 {
+			len(ui.QuestionCompleted) == 0 && len(ui.QuestionIndexByID) == 0 &&
+			len(ui.SlotSucceededSeq) == 0 && len(ui.DockFolded) == 0 && len(ui.ApprovalGate) == 0 {
 			continue
 		}
 		snap := c.m.sync.SessionSnapshot(sid)
@@ -1370,12 +1391,6 @@ func (c *Core) reconcileSessionExternalResolutions(ctx *sync.StepContext) {
 		}
 		sortStringsDet(aids)
 		for _, aid := range aids {
-			open := ui.ApprovalDenyOpen[aid]
-			if !open {
-				delete(ui.ApprovalDenyOpen, aid)
-				deleteApprovalGates(ui, aid)
-				continue
-			}
 			stillPending := false
 			for _, pa := range snap.Projection.Approvals {
 				if pa != nil && pa.ApprovalId == aid {

@@ -372,7 +372,6 @@ sealed interface CoreHostMediaOps {
             SessionApprovalUiAction.newBuilder()
                 .setSessionId(sessionId)
                 .setApprovalId(approvalId)
-                .setSetDenyingOpen(true)
                 .setDenyingOpen(denyingOpen)
                 .setFromHome(fromHome),
         ))
@@ -389,21 +388,22 @@ sealed interface CoreHostMediaOps {
         atBottom: Boolean,
         setExpanded: Boolean = false,
         expanded: Boolean = false,
-    ) = host.send {
-        setSession(SessionEvent.newBuilder().setSessionApprovalUi(
-            SessionApprovalUiAction.newBuilder()
+    ) {
+        val seq = host.nextApprovalLayoutSeq.incrementAndGet()
+        host.send {
+            val b = SessionApprovalUiAction.newBuilder()
                 .setSessionId(sessionId)
                 .setApprovalId(approvalId)
-                .setSetLayout(true)
                 .setFromHome(isHome)
                 .setIsPage(isPage)
                 .setBodyVersion(bodyVersion)
                 .setMeasured(measured)
                 .setOverflows(overflows)
                 .setAtBottom(atBottom)
-                .setSetExpanded(setExpanded)
-                .setExpanded(expanded),
-        ))
+                .setReportSeq(seq)
+            if (setExpanded) b.setExpanded(expanded)
+            setSession(SessionEvent.newBuilder().setSessionApprovalUi(b))
+        }
     }
 
     fun setSessionDockFold(sessionId: String, foldKey: String, folded: Boolean) = host.send {
@@ -422,6 +422,7 @@ sealed interface CoreHostMediaOps {
         always: Boolean = false,
         denyReason: String = "",
         observedEventSeq: Long = 0L,
+        fromPage: Boolean = false,
     ) = host.send {
         setSession(SessionEvent.newBuilder().setSessionResolveApproval(
             SessionResolveApprovalAction.newBuilder()
@@ -430,7 +431,8 @@ sealed interface CoreHostMediaOps {
                 .setAllow(allow)
                 .setAlways(always)
                 .setDenyReason(denyReason)
-                .setObservedEventSeq(observedEventSeq),
+                .setObservedEventSeq(observedEventSeq)
+                .setFromPage(fromPage),
         ))
     }
 

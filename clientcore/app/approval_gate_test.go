@@ -21,6 +21,38 @@ const (
 	testSurfaceHome
 )
 
+func strPtr(v string) *string { return &v }
+
+func reportApprovalLayoutSeq(
+	c *Core,
+	nowMs int64,
+	sid, aid string,
+	surface testApprovalSurface,
+	bodyVersion string,
+	measured, overflows, atBottom bool,
+	expanded *bool,
+	seq uint64,
+) *corev1.EffectBatch {
+	req := &corev1.SessionApprovalUiAction{
+		SessionId:   sid,
+		ApprovalId:  aid,
+		FromHome:    surface == testSurfaceHome,
+		IsPage:      surface == testSurfacePage,
+		BodyVersion: strPtr(bodyVersion),
+		Measured:    measured,
+		Overflows:   overflows,
+		AtBottom:    atBottom,
+		Expanded:    expanded,
+		ReportSeq:   seq,
+	}
+	return c.Dispatch(&corev1.Event{
+		NowMs: nowMs,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionApprovalUi{
+			SessionApprovalUi: req,
+		}}},
+	})
+}
+
 func reportApprovalLayout(
 	c *Core,
 	nowMs int64,
@@ -30,27 +62,7 @@ func reportApprovalLayout(
 	measured, overflows, atBottom bool,
 	expanded *bool,
 ) *corev1.EffectBatch {
-	req := &corev1.SessionApprovalUiAction{
-		SessionId:   sid,
-		ApprovalId:  aid,
-		SetLayout:   true,
-		FromHome:    surface == testSurfaceHome,
-		IsPage:      surface == testSurfacePage,
-		BodyVersion: bodyVersion,
-		Measured:    measured,
-		Overflows:   overflows,
-		AtBottom:    atBottom,
-	}
-	if expanded != nil {
-		req.SetExpanded = true
-		req.Expanded = *expanded
-	}
-	return c.Dispatch(&corev1.Event{
-		NowMs: nowMs,
-		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionApprovalUi{
-			SessionApprovalUi: req,
-		}}},
-	})
+	return reportApprovalLayoutSeq(c, nowMs, sid, aid, surface, bodyVersion, measured, overflows, atBottom, expanded, 0)
 }
 
 func sessionApprovalView(t *testing.T, c *Core, sid string) (*corev1.SessionDockView, *corev1.SessionApprovalDockView) {
@@ -535,7 +547,7 @@ func TestApprovalActionStateMachine(t *testing.T) {
 		c.Dispatch(&corev1.Event{
 			NowMs: baseNow + 20,
 			Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionApprovalUi{
-				SessionApprovalUi: &corev1.SessionApprovalUiAction{SessionId: "s-tr", ApprovalId: "ap-t", SetDenyingOpen: true, DenyingOpen: true},
+				SessionApprovalUi: &corev1.SessionApprovalUiAction{SessionId: "s-tr", ApprovalId: "ap-t", DenyingOpen: boolPtr(true)},
 			}}},
 		})
 		_, ap = sessionApprovalView(t, c, "s-tr")
@@ -573,7 +585,7 @@ func TestApprovalActionStateMachine(t *testing.T) {
 		c.Dispatch(&corev1.Event{
 			NowMs: baseNow + 50,
 			Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionApprovalUi{
-				SessionApprovalUi: &corev1.SessionApprovalUiAction{SessionId: "s-tr", ApprovalId: "ap-t", SetDenyingOpen: true, DenyingOpen: false},
+				SessionApprovalUi: &corev1.SessionApprovalUiAction{SessionId: "s-tr", ApprovalId: "ap-t", DenyingOpen: boolPtr(false)},
 			}}},
 		})
 		_, ap = sessionApprovalView(t, c, "s-tr")
@@ -582,5 +594,425 @@ func TestApprovalActionStateMachine(t *testing.T) {
 			showExpand:        true,
 			denySubmitEnabled: true,
 		})
+	})
+
+	t.Run("core_action_entry_enforces_gate_across_surfaces", func(t *testing.T) {
+		dispatchResolve := func(c *Core, nowMs int64, sid, aid string, surface testApprovalSurface, allow, always bool) *corev1.EffectBatch {
+			if surface == testSurfaceHome {
+				return c.Dispatch(&corev1.Event{
+					NowMs: nowMs,
+					Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_HomeResolveApproval{
+						HomeResolveApproval: &corev1.HomeResolveApprovalAction{
+							SessionId:  sid,
+							ApprovalId: aid,
+							Allow:      allow,
+							Always:     always,
+						},
+					}}},
+				})
+			}
+			return c.Dispatch(&corev1.Event{
+				NowMs: nowMs,
+				Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionResolveApproval{
+					SessionResolveApproval: &corev1.SessionResolveApprovalAction{
+						SessionId:  sid,
+						ApprovalId: aid,
+						Allow:      allow,
+						Always:     always,
+						FromPage:   surface == testSurfacePage,
+					},
+				}}},
+			})
+		}
+
+		cases := []struct {
+			name       string
+			surface    testApprovalSurface
+			setup      func(t *testing.T, c *Core, sid, aid string)
+			resolveAid string
+			allow      bool
+			always     bool
+			wantSent   bool
+			wantDirty  corev1.ScreenTarget
+		}{
+			{
+				name:       "dock_unmeasured_rejects_allow",
+				surface:    testSurfaceDock,
+				resolveAid: "ap-g",
+				allow:      true,
+				wantSent:   false,
+				wantDirty:  corev1.ScreenTarget_SCREEN_TARGET_SESSION,
+			},
+			{
+				name:       "dock_unmeasured_rejects_always_allow",
+				surface:    testSurfaceDock,
+				resolveAid: "ap-g",
+				allow:      true,
+				always:     true,
+				wantSent:   false,
+				wantDirty:  corev1.ScreenTarget_SCREEN_TARGET_SESSION,
+			},
+			{
+				name:       "page_unmeasured_rejects_allow",
+				surface:    testSurfacePage,
+				resolveAid: "ap-g",
+				allow:      true,
+				wantSent:   false,
+				wantDirty:  corev1.ScreenTarget_SCREEN_TARGET_SESSION,
+			},
+			{
+				name:       "home_unmeasured_rejects_allow",
+				surface:    testSurfaceHome,
+				resolveAid: "ap-g",
+				allow:      true,
+				wantSent:   false,
+				wantDirty:  corev1.ScreenTarget_SCREEN_TARGET_HOME,
+			},
+			{
+				name:    "dock_overflow_needs_scroll_rejects_allow",
+				surface: testSurfaceDock,
+				setup: func(t *testing.T, c *Core, sid, aid string) {
+					_, ap := sessionApprovalView(t, c, sid)
+					reportApprovalLayoutSeq(c, baseNow+10, sid, aid, testSurfaceDock, ap.GetDockActions().GetBodyVersion(), true, true, false, nil, 1)
+				},
+				resolveAid: "ap-g",
+				allow:      true,
+				wantSent:   false,
+				wantDirty:  corev1.ScreenTarget_SCREEN_TARGET_SESSION,
+			},
+			{
+				name:    "dock_after_bottom_latch_and_scroll_up_allows",
+				surface: testSurfaceDock,
+				setup: func(t *testing.T, c *Core, sid, aid string) {
+					_, ap := sessionApprovalView(t, c, sid)
+					ver := ap.GetDockActions().GetBodyVersion()
+					reportApprovalLayoutSeq(c, baseNow+10, sid, aid, testSurfaceDock, ver, true, true, true, nil, 1)
+					reportApprovalLayoutSeq(c, baseNow+20, sid, aid, testSurfaceDock, ver, true, true, false, nil, 2)
+				},
+				resolveAid: "ap-g",
+				allow:      true,
+				wantSent:   true,
+			},
+			{
+				name:    "page_short_fit_allows_page_but_not_unmeasured_dock",
+				surface: testSurfaceDock,
+				setup: func(t *testing.T, c *Core, sid, aid string) {
+					_, ap := sessionApprovalView(t, c, sid)
+					ver := ap.GetPageActions().GetBodyVersion()
+					reportApprovalLayoutSeq(c, baseNow+10, sid, aid, testSurfacePage, ver, true, false, true, nil, 1)
+				},
+				resolveAid: "ap-g",
+				allow:      true,
+				wantSent:   false,
+				wantDirty:  corev1.ScreenTarget_SCREEN_TARGET_SESSION,
+			},
+			{
+				name:    "page_short_fit_allows_on_page",
+				surface: testSurfacePage,
+				setup: func(t *testing.T, c *Core, sid, aid string) {
+					_, ap := sessionApprovalView(t, c, sid)
+					ver := ap.GetPageActions().GetBodyVersion()
+					reportApprovalLayoutSeq(c, baseNow+10, sid, aid, testSurfacePage, ver, true, false, true, nil, 1)
+				},
+				resolveAid: "ap-g",
+				allow:      true,
+				wantSent:   true,
+			},
+			{
+				name:    "home_clamped_rejects_then_expanded_allows",
+				surface: testSurfaceHome,
+				setup: func(t *testing.T, c *Core, sid, aid string) {
+					card := homeApprovalView(t, c)
+					ver := card.GetActions().GetBodyVersion()
+					reportApprovalLayoutSeq(c, baseNow+10, sid, aid, testSurfaceHome, ver, true, true, false, nil, 1)
+					bRej := dispatchResolve(c, baseNow+15, sid, aid, testSurfaceHome, true, false)
+					if _, cmds := decodeDispatchedCommands(t, bRej); len(cmds) != 0 {
+						t.Fatalf("clamped home allow must be rejected, got %+v", cmds)
+					}
+					reportApprovalLayoutSeq(c, baseNow+20, sid, aid, testSurfaceHome, ver, true, true, true, boolPtr(true), 2)
+				},
+				resolveAid: "ap-g",
+				allow:      true,
+				wantSent:   true,
+			},
+			{
+				name:    "body_version_change_rejects_allow_until_remeasured",
+				surface: testSurfaceDock,
+				setup: func(t *testing.T, c *Core, sid, aid string) {
+					_, ap := sessionApprovalView(t, c, sid)
+					ver1 := ap.GetDockActions().GetBodyVersion()
+					reportApprovalLayoutSeq(c, baseNow+10, sid, aid, testSurfaceDock, ver1, true, true, true, nil, 1)
+					// Body grows -> new body_version.
+					evGrown := &v1.Event{Seq: 2, Kind: &v1.Event_ApprovalRequested{ApprovalRequested: &v1.ApprovalRequested{
+						ApprovalId: aid, ToolName: "Bash", Command: "echo hi && rm -rf /tmp/x", Description: "desc", InputDigest: "d2",
+					}}}
+					c.Dispatch(&corev1.Event{
+						NowMs: baseNow + 20,
+						Domain: testrelay.DemoSessionEvent(testrelay.DemoSession(sid, "m-on", 2, baseNow+20, 0, &v1.Session{
+							Id: sid, Cwd: "/Users/me/proj", Agent: v1.Agent_AGENT_CLAUDE, Status: v1.SessionStatus_SESSION_STATUS_RUNNING,
+						}, &v1.LiveSnapshot{Actions: []*v1.Event{evGrown}})),
+					})
+					c.Dispatch(&corev1.Event{
+						NowMs:  baseNow + 20,
+						Domain: testrelay.DemoEventsEvent(sid, evGrown),
+					})
+					_, ap2 := sessionApprovalView(t, c, sid)
+					if ap2.GetDockActions().GetBodyVersion() == ver1 {
+						t.Fatalf("expected body_version to change after command grew")
+					}
+				},
+				resolveAid: "ap-g",
+				allow:      true,
+				wantSent:   false,
+				wantDirty:  corev1.ScreenTarget_SCREEN_TARGET_SESSION,
+			},
+			{
+				name:    "stale_approval_id_rejects_allow",
+				surface: testSurfaceDock,
+				setup: func(t *testing.T, c *Core, sid, aid string) {
+					_, ap := sessionApprovalView(t, c, sid)
+					reportApprovalLayoutSeq(c, baseNow+10, sid, aid, testSurfaceDock, ap.GetDockActions().GetBodyVersion(), true, false, true, nil, 1)
+				},
+				resolveAid: "ap-stale-other",
+				allow:      true,
+				wantSent:   false,
+				wantDirty:  corev1.ScreenTarget_SCREEN_TARGET_SESSION,
+			},
+			{
+				name:       "unmeasured_deny_is_still_allowed",
+				surface:    testSurfaceDock,
+				resolveAid: "ap-g",
+				allow:      false,
+				wantSent:   true,
+			},
+		}
+
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				c := seedApprovalSession(t, "s-gate", "ap-g", "echo hi", "desc", false, false)
+				if tc.setup != nil {
+					tc.setup(t, c, "s-gate", "ap-g")
+				}
+				b := dispatchResolve(c, baseNow+100, "s-gate", tc.resolveAid, tc.surface, tc.allow, tc.always)
+				_, cmds := decodeDispatchedCommands(t, b)
+				if tc.wantSent {
+					if len(cmds) != 1 || cmds[0].GetResolveApproval() == nil {
+						t.Fatalf("expected 1 ResolveApproval command, got %+v", cmds)
+					}
+				} else {
+					if len(cmds) != 0 {
+						t.Fatalf("expected allow to be rejected (0 commands), got %+v", cmds)
+					}
+					if tc.wantDirty != 0 && !hasRenderTarget(b, tc.wantDirty) {
+						t.Fatalf("expected rejected allow to dirty %v", tc.wantDirty)
+					}
+				}
+			})
+		}
+	})
+
+	t.Run("gate_cleanup_no_rebuild_and_same_id_reappearance", func(t *testing.T) {
+		resolveCases := []struct {
+			name     string
+			decision v1.ApprovalDecision
+			origin   *v1.Origin
+		}{
+			{
+				name:     "external_resolution_prunes_gate",
+				decision: v1.ApprovalDecision_APPROVAL_DECISION_ALLOW,
+				origin:   &v1.Origin{Kind: v1.OriginKind_ORIGIN_KIND_LOCAL},
+			},
+			{
+				name:     "timeout_resolution_prunes_gate",
+				decision: v1.ApprovalDecision_APPROVAL_DECISION_TIMEOUT,
+				origin:   &v1.Origin{Kind: v1.OriginKind_ORIGIN_KIND_SYSTEM},
+			},
+		}
+
+		for _, tc := range resolveCases {
+			t.Run(tc.name, func(t *testing.T) {
+				evReq := &v1.Event{
+					Seq: 1,
+					Kind: &v1.Event_ApprovalRequested{
+						ApprovalRequested: &v1.ApprovalRequested{
+							ApprovalId: "ap-clean", ToolName: "Bash", Command: "echo cleanup", Description: "desc", InputDigest: "d1",
+						},
+					},
+				}
+				sess := testrelay.DemoSession("s-clean", "m-on", 1, baseNow, 0, &v1.Session{
+					Id: "s-clean", Cwd: "/Users/me/proj", Agent: v1.Agent_AGENT_CLAUDE, Status: v1.SessionStatus_SESSION_STATUS_RUNNING,
+				}, nil)
+				c := makeSemanticTestCore(t, sess, nil)
+				c.Dispatch(&corev1.Event{
+					NowMs: baseNow + 1,
+					Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionOpen{
+						SessionOpen: &corev1.SessionOpenAction{SessionId: "s-clean"},
+					}}},
+				})
+				c.Dispatch(&corev1.Event{NowMs: baseNow + 2, Domain: testrelay.DemoEventsEvent("s-clean", evReq)})
+				_, ap := sessionApprovalView(t, c, "s-clean")
+				ver := ap.GetDockActions().GetBodyVersion()
+				// Latch seen_bottom while pending.
+				reportApprovalLayoutSeq(c, baseNow+10, "s-clean", "ap-clean", testSurfaceDock, ver, true, true, true, nil, 1)
+				ui := c.m.sessions.uiBySession["s-clean"]
+				if len(ui.ApprovalGate) == 0 {
+					t.Fatal("expected ApprovalGate entry while pending")
+				}
+
+				// Resolve externally / timeout -> gate entry MUST be pruned.
+				evRes := &v1.Event{
+					Seq:    2,
+					Origin: tc.origin,
+					Kind: &v1.Event_ApprovalResolved{
+						ApprovalResolved: &v1.ApprovalResolved{ApprovalId: "ap-clean", Decision: tc.decision},
+					},
+				}
+				c.Dispatch(&corev1.Event{NowMs: baseNow + 20, Domain: testrelay.DemoEventsEvent("s-clean", evReq, evRes)})
+				if len(ui.ApprovalGate) != 0 {
+					t.Fatalf("expected ApprovalGate to be pruned after %s, still has %d entries", tc.name, len(ui.ApprovalGate))
+				}
+
+				// Late layout report arriving AFTER settlement must NOT rebuild ApprovalGate.
+				reportApprovalLayoutSeq(c, baseNow+30, "s-clean", "ap-clean", testSurfaceDock, ver, true, true, true, nil, 2)
+				if len(ui.ApprovalGate) != 0 {
+					t.Fatalf("late layout report must not recreate ApprovalGate, got %d entries", len(ui.ApprovalGate))
+				}
+
+				// Same approvalId + same body reappears later -> MUST start fail-closed without inherited latch!
+				evReappear := &v1.Event{
+					Seq: 3,
+					Kind: &v1.Event_ApprovalRequested{
+						ApprovalRequested: &v1.ApprovalRequested{
+							ApprovalId: "ap-clean", ToolName: "Bash", Command: "echo cleanup", Description: "desc", InputDigest: "d2",
+						},
+					},
+				}
+				c.Dispatch(&corev1.Event{NowMs: baseNow + 40, Domain: testrelay.DemoEventsEvent("s-clean", evReq, evRes, evReappear)})
+				_, ap2 := sessionApprovalView(t, c, "s-clean")
+				assertActions(t, "reappeared-unmeasured", ap2.GetDockActions(), wantActions{
+					allowEnabled:      false,
+					denySubmitEnabled: true,
+				})
+				// Even after measuring overflowing=true atBottom=false, must stay gated (old latch was pruned!).
+				reportApprovalLayoutSeq(c, baseNow+50, "s-clean", "ap-clean", testSurfaceDock, ver, true, true, false, nil, 3)
+				_, ap2 = sessionApprovalView(t, c, "s-clean")
+				assertActions(t, "reappeared-overflow-gated", ap2.GetDockActions(), wantActions{
+					needScroll:        true,
+					allowEnabled:      false,
+					showExpand:        true,
+					denySubmitEnabled: true,
+				})
+			})
+		}
+	})
+
+	t.Run("out_of_order_layout_reports_dropped_by_monotonic_seq", func(t *testing.T) {
+		cases := []struct {
+			name  string
+			first struct {
+				seq                           uint64
+				measured, overflows, atBottom bool
+			}
+			second struct {
+				seq                           uint64
+				measured, overflows, atBottom bool
+			}
+			want wantActions
+		}{
+			{
+				name: "swapped_overflow_then_stale_short_fit_does_not_unlock",
+				first: struct {
+					seq                           uint64
+					measured, overflows, atBottom bool
+				}{2, true, true, false},
+				second: struct {
+					seq                           uint64
+					measured, overflows, atBottom bool
+				}{1, true, false, true},
+				want: wantActions{
+					needScroll:        true,
+					allowEnabled:      false,
+					showExpand:        true,
+					denySubmitEnabled: true,
+				},
+			},
+			{
+				name: "unmount_seq2_then_stale_short_fit_seq1_stays_unmeasured",
+				first: struct {
+					seq                           uint64
+					measured, overflows, atBottom bool
+				}{2, false, false, false},
+				second: struct {
+					seq                           uint64
+					measured, overflows, atBottom bool
+				}{1, true, false, true},
+				want: wantActions{
+					allowEnabled:      false,
+					denySubmitEnabled: true,
+				},
+			},
+			{
+				name: "swapped_overflow_then_stale_bottom_latch_does_not_latch",
+				first: struct {
+					seq                           uint64
+					measured, overflows, atBottom bool
+				}{5, true, true, false},
+				second: struct {
+					seq                           uint64
+					measured, overflows, atBottom bool
+				}{4, true, true, true},
+				want: wantActions{
+					needScroll:        true,
+					allowEnabled:      false,
+					showExpand:        true,
+					denySubmitEnabled: true,
+				},
+			},
+		}
+
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				c := seedApprovalSession(t, "s-seq", "ap-seq", "echo seq", "desc", false, false)
+				_, ap := sessionApprovalView(t, c, "s-seq")
+				ver := ap.GetDockActions().GetBodyVersion()
+				reportApprovalLayoutSeq(c, baseNow+10, "s-seq", "ap-seq", testSurfaceDock, ver, tc.first.measured, tc.first.overflows, tc.first.atBottom, nil, tc.first.seq)
+				reportApprovalLayoutSeq(c, baseNow+20, "s-seq", "ap-seq", testSurfaceDock, ver, tc.second.measured, tc.second.overflows, tc.second.atBottom, nil, tc.second.seq)
+				_, ap = sessionApprovalView(t, c, "s-seq")
+				assertActions(t, tc.name, ap.GetDockActions(), tc.want)
+			})
+		}
+	})
+
+	t.Run("dock_show_expand_counts_utf8_runes_not_bytes", func(t *testing.T) {
+		cases := []struct {
+			name       string
+			cmd        string
+			wantExpand bool
+		}{
+			{
+				name:       "100_cjk_chars_300_bytes_not_expanded",
+				cmd:        strings.Repeat("测", 100), // 300 bytes, 100 runes <= 240
+				wantExpand: false,
+			},
+			{
+				name:       "241_cjk_chars_expanded",
+				cmd:        strings.Repeat("测", 241), // 723 bytes, 241 runes > 240
+				wantExpand: true,
+			},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				c := seedApprovalSession(t, "s-rune", "ap-r", tc.cmd, "", false, false)
+				_, ap := sessionApprovalView(t, c, "s-rune")
+				ver := ap.GetDockActions().GetBodyVersion()
+				reportApprovalLayoutSeq(c, baseNow+10, "s-rune", "ap-r", testSurfaceDock, ver, true, false, true, nil, 1)
+				_, ap = sessionApprovalView(t, c, "s-rune")
+				assertActions(t, tc.name, ap.GetDockActions(), wantActions{
+					allowEnabled:      true,
+					showExpand:        tc.wantExpand,
+					denySubmitEnabled: true,
+				})
+			})
+		}
 	})
 }

@@ -245,6 +245,32 @@ public  final class SessionResolveApprovalAction extends
     observedEventSeq_ = 0L;
   }
 
+  public static final int FROM_PAGE_FIELD_NUMBER = 7;
+  private boolean fromPage_;
+  /**
+   * <code>bool from_page = 7 [json_name = "fromPage"];</code>
+   * @return The fromPage.
+   */
+  @java.lang.Override
+  public boolean getFromPage() {
+    return fromPage_;
+  }
+  /**
+   * <code>bool from_page = 7 [json_name = "fromPage"];</code>
+   * @param value The fromPage to set.
+   */
+  private void setFromPage(boolean value) {
+    
+    fromPage_ = value;
+  }
+  /**
+   * <code>bool from_page = 7 [json_name = "fromPage"];</code>
+   */
+  private void clearFromPage() {
+
+    fromPage_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SessionResolveApprovalAction parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -577,6 +603,34 @@ public  final class SessionResolveApprovalAction extends
       return this;
     }
 
+    /**
+     * <code>bool from_page = 7 [json_name = "fromPage"];</code>
+     * @return The fromPage.
+     */
+    @java.lang.Override
+    public boolean getFromPage() {
+      return instance.getFromPage();
+    }
+    /**
+     * <code>bool from_page = 7 [json_name = "fromPage"];</code>
+     * @param value The fromPage to set.
+     * @return This builder for chaining.
+     */
+    public Builder setFromPage(boolean value) {
+      copyOnWrite();
+      instance.setFromPage(value);
+      return this;
+    }
+    /**
+     * <code>bool from_page = 7 [json_name = "fromPage"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearFromPage() {
+      copyOnWrite();
+      instance.clearFromPage();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionResolveApprovalAction)
   }
   @java.lang.Override
@@ -599,10 +653,11 @@ public  final class SessionResolveApprovalAction extends
             "always_",
             "denyReason_",
             "observedEventSeq_",
+            "fromPage_",
           };
           java.lang.String info =
-              "\u0000\u0006\u0000\u0000\u0001\u0006\u0006\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
-              "\u0003\u0007\u0004\u0007\u0005\u0208\u0006\u0003";
+              "\u0000\u0007\u0000\u0000\u0001\u0007\u0007\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
+              "\u0003\u0007\u0004\u0007\u0005\u0208\u0006\u0003\u0007\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

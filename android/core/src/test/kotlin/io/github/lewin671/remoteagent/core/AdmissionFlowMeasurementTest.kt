@@ -70,6 +70,11 @@ class AdmissionFlowMeasurementTest {
         val sid = "flow-android"
         suspend fun resolveApproval(i: Int, timeoutMs: Long = 1500) {
             val approvalId = "$sid-approval-${i.toString().padStart(3, '0')}"
+            val dock = remote.coreHost.viewSession(sid).dock
+            val ver = if (dock.hasApproval()) dock.approval.dockActions.bodyVersion else ""
+            if (ver.isNotEmpty()) {
+                remote.coreHost.reportApprovalLayout(sid, approvalId, isHome = false, isPage = false, bodyVersion = ver, measured = true, overflows = false, atBottom = true)
+            }
             remote.coreHost.resolveApproval(sid, approvalId, allow = true)
             withTimeout(timeoutMs) {
                 remote.watchSession(sid).first { vm ->

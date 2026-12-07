@@ -16,8 +16,6 @@ public  final class SessionApprovalDockView extends
     SessionApprovalDockViewOrBuilder {
   private SessionApprovalDockView() {
     approvalId_ = "";
-    toolName_ = "";
-    commandPreview_ = "";
     body_ = "";
     description_ = "";
   }
@@ -67,102 +65,6 @@ public  final class SessionApprovalDockView extends
       com.google.protobuf.ByteString value) {
     checkByteStringIsUtf8(value);
     approvalId_ = value.toStringUtf8();
-
-  }
-
-  public static final int TOOL_NAME_FIELD_NUMBER = 2;
-  private java.lang.String toolName_;
-  /**
-   * <code>string tool_name = 2 [json_name = "toolName"];</code>
-   * @return The toolName.
-   */
-  @java.lang.Override
-  public java.lang.String getToolName() {
-    return toolName_;
-  }
-  /**
-   * <code>string tool_name = 2 [json_name = "toolName"];</code>
-   * @return The bytes for toolName.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getToolNameBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(toolName_);
-  }
-  /**
-   * <code>string tool_name = 2 [json_name = "toolName"];</code>
-   * @param value The toolName to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setToolName(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    toolName_ = value;
-  }
-  /**
-   * <code>string tool_name = 2 [json_name = "toolName"];</code>
-   */
-  private void clearToolName() {
-
-    toolName_ = getDefaultInstance().getToolName();
-  }
-  /**
-   * <code>string tool_name = 2 [json_name = "toolName"];</code>
-   * @param value The bytes for toolName to set.
-   */
-  private void setToolNameBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    toolName_ = value.toStringUtf8();
-
-  }
-
-  public static final int COMMAND_PREVIEW_FIELD_NUMBER = 3;
-  private java.lang.String commandPreview_;
-  /**
-   * <code>string command_preview = 3 [json_name = "commandPreview"];</code>
-   * @return The commandPreview.
-   */
-  @java.lang.Override
-  public java.lang.String getCommandPreview() {
-    return commandPreview_;
-  }
-  /**
-   * <code>string command_preview = 3 [json_name = "commandPreview"];</code>
-   * @return The bytes for commandPreview.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getCommandPreviewBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(commandPreview_);
-  }
-  /**
-   * <code>string command_preview = 3 [json_name = "commandPreview"];</code>
-   * @param value The commandPreview to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setCommandPreview(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    commandPreview_ = value;
-  }
-  /**
-   * <code>string command_preview = 3 [json_name = "commandPreview"];</code>
-   */
-  private void clearCommandPreview() {
-
-    commandPreview_ = getDefaultInstance().getCommandPreview();
-  }
-  /**
-   * <code>string command_preview = 3 [json_name = "commandPreview"];</code>
-   * @param value The bytes for commandPreview to set.
-   */
-  private void setCommandPreviewBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    commandPreview_ = value.toStringUtf8();
 
   }
 
@@ -627,104 +529,6 @@ public  final class SessionApprovalDockView extends
     }
 
     /**
-     * <code>string tool_name = 2 [json_name = "toolName"];</code>
-     * @return The toolName.
-     */
-    @java.lang.Override
-    public java.lang.String getToolName() {
-      return instance.getToolName();
-    }
-    /**
-     * <code>string tool_name = 2 [json_name = "toolName"];</code>
-     * @return The bytes for toolName.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getToolNameBytes() {
-      return instance.getToolNameBytes();
-    }
-    /**
-     * <code>string tool_name = 2 [json_name = "toolName"];</code>
-     * @param value The toolName to set.
-     * @return This builder for chaining.
-     */
-    public Builder setToolName(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setToolName(value);
-      return this;
-    }
-    /**
-     * <code>string tool_name = 2 [json_name = "toolName"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearToolName() {
-      copyOnWrite();
-      instance.clearToolName();
-      return this;
-    }
-    /**
-     * <code>string tool_name = 2 [json_name = "toolName"];</code>
-     * @param value The bytes for toolName to set.
-     * @return This builder for chaining.
-     */
-    public Builder setToolNameBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setToolNameBytes(value);
-      return this;
-    }
-
-    /**
-     * <code>string command_preview = 3 [json_name = "commandPreview"];</code>
-     * @return The commandPreview.
-     */
-    @java.lang.Override
-    public java.lang.String getCommandPreview() {
-      return instance.getCommandPreview();
-    }
-    /**
-     * <code>string command_preview = 3 [json_name = "commandPreview"];</code>
-     * @return The bytes for commandPreview.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getCommandPreviewBytes() {
-      return instance.getCommandPreviewBytes();
-    }
-    /**
-     * <code>string command_preview = 3 [json_name = "commandPreview"];</code>
-     * @param value The commandPreview to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCommandPreview(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setCommandPreview(value);
-      return this;
-    }
-    /**
-     * <code>string command_preview = 3 [json_name = "commandPreview"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCommandPreview() {
-      copyOnWrite();
-      instance.clearCommandPreview();
-      return this;
-    }
-    /**
-     * <code>string command_preview = 3 [json_name = "commandPreview"];</code>
-     * @param value The bytes for commandPreview to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCommandPreviewBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setCommandPreviewBytes(value);
-      return this;
-    }
-
-    /**
      * <code>string body = 4 [json_name = "body"];</code>
      * @return The body.
      */
@@ -1056,8 +860,6 @@ public  final class SessionApprovalDockView extends
           java.lang.Object[] objects = new java.lang.Object[] {
             "bitField0_",
             "approvalId_",
-            "toolName_",
-            "commandPreview_",
             "body_",
             "bodyTruncated_",
             "description_",
@@ -1067,9 +869,9 @@ public  final class SessionApprovalDockView extends
             "pageActions_",
           };
           java.lang.String info =
-              "\u0000\n\u0000\u0001\u0001\u0014\n\u0000\u0000\u0000\u0001\u0208\u0002\u0208\u0003" +
-              "\u0208\u0004\u0208\u0005\u0007\u0007\u0208\u000b\u1009\u0000\f\u1009\u0001\u0013" +
-              "\u1009\u0002\u0014\u1009\u0003";
+              "\u0000\b\u0000\u0001\u0001\u0014\b\u0000\u0000\u0000\u0001\u0208\u0004\u0208\u0005" +
+              "\u0007\u0007\u0208\u000b\u1009\u0000\f\u1009\u0001\u0013\u1009\u0002\u0014\u1009" +
+              "\u0003";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

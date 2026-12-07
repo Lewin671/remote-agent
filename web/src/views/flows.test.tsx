@@ -3,7 +3,7 @@ import { t as message } from "../i18n";
 // Interaction regressions: the pages rendered against the demo Remote,
 // clicked through as a user would.
 
-import { act } from "react";
+import { act, useCallback } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { waitForDom } from "../test/wait";
@@ -138,6 +138,11 @@ function HostDock({
   useRemote(r);
   const host = useCoreHost(r);
   const vm = useSessionView(host, sid);
+  const handleReportApprovalLayout = useCallback(
+    (approvalId: string, isPage: boolean, bodyVersion: string, measured: boolean, overflows: boolean, atBottom: boolean) =>
+      host.sessionReportApprovalLayout(sid, approvalId, false, isPage, bodyVersion, measured, overflows, atBottom),
+    [host, sid],
+  );
   return (
     <Dock
       dock={dockOverride ?? vm.dock}
@@ -147,11 +152,9 @@ function HostDock({
       onPlan={onPlan}
       onTerminal={onTerminal}
       onEditApprovalDeny={(approvalId, open) => host.sessionEditApprovalDeny(sid, approvalId, open)}
-      onReportApprovalLayout={(approvalId, isPage, bodyVersion, measured, overflows, atBottom) =>
-        host.sessionReportApprovalLayout(sid, approvalId, false, isPage, bodyVersion, measured, overflows, atBottom)
-      }
+      onReportApprovalLayout={handleReportApprovalLayout}
       onSetDockFold={(foldKey, folded) => host.sessionSetDockFold(sid, foldKey, folded)}
-      onResolveApproval={(approvalId, allow, always, reason) => host.sessionResolveApproval(sid, approvalId, allow, always, reason)}
+      onResolveApproval={(approvalId, allow, always, reason, fromPage) => host.sessionResolveApproval(sid, approvalId, allow, always, reason, fromPage)}
       onToggleQuestionOption={(questionId, optionNum) => host.sessionToggleQuestionOption(sid, questionId, optionNum)}
       onAnswerQuestion={(questionId, optionNum, optionNums) => host.sessionAnswerQuestion(sid, questionId, optionNum, optionNums ?? [])}
       onAnswerPlan={(choice) => host.sessionAnswerPlan(sid, choice)}

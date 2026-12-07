@@ -63,7 +63,7 @@ it("renders core-escaped approval text and submits allow decision with observed 
     expect(host.textContent).not.toContain("以后不再问");
     act(() => [...host.querySelectorAll("button")].find((b) => b.textContent === message("approval.allow"))!.click());
     expect(onResolveApproval).toHaveBeenCalledTimes(1);
-    expect(onResolveApproval).toHaveBeenCalledWith(approval.approvalId, true, false, "");
+    expect(onResolveApproval).toHaveBeenCalledWith(approval.approvalId, true, false, "", true);
   } finally {
     act(() => root.unmount());
     host.remove();
