@@ -156,28 +156,29 @@ fun SepLine(text: String) {
 }
 
 @Composable
-fun ForkLine(label: String, title: String, onOpen: (() -> Unit)?) {
+fun ForkLine(label: String, onOpen: (() -> Unit)?) {
     val p = pal
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = ChatSide)) {
         val room = (maxWidth - 32.dp).coerceAtLeast(0.dp)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f).height(0.5.dp).background(p.sep))
-            Row(Modifier.widthIn(max = room).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (title.isEmpty()) {
-                    Text(label, style = T.s13, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                } else {
-                    Text(label, style = T.s13, color = p.ink2, maxLines = 1, softWrap = false)
+            Row(
+                Modifier.widthIn(max = room)
+                    .padding(horizontal = 8.dp)
+                    .then(if (onOpen != null) Modifier.tap(onClick = onOpen).padding(vertical = 12.dp) else Modifier),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    label,
+                    style = T.s13,
+                    color = if (onOpen != null) p.blue else p.ink2,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (onOpen != null) {
                     Spacer(Modifier.width(4.dp))
-                    Row(
-                        Modifier.weight(1f, fill = false).then(if (onOpen != null) Modifier.tap(onClick = onOpen) else Modifier).padding(vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(title, style = T.s13, color = if (onOpen != null) p.blue else p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                        if (onOpen != null) {
-                            Spacer(Modifier.width(4.dp))
-                            Arrow(p.blue, T.s13)
-                        }
-                    }
+                    Arrow(p.blue, T.s13)
                 }
             }
             Box(Modifier.weight(1f).height(0.5.dp).background(p.sep))
@@ -450,11 +451,9 @@ internal fun TimelineItemView(
                 else -> p.ink2
             }
             val meta = if (n.hasMeta()) uiText(n.meta) else ""
-            val emph = if (n.hasEmphasis()) uiText(n.emphasis) else ""
             val click = if (n.kind == SessionNoteKind.SESSION_NOTE_KIND_TERMINAL_CHANGES && onTerminalPopup != null) onTerminalPopup else null
             Column(Modifier.fillMaxWidth().then(if (click != null) Modifier.clickable(onClick = click) else Modifier).padding(horizontal = ChatSide, vertical = 5.dp)) {
                 Text(uiText(n.text), style = T.s13, color = color)
-                if (emph.isNotEmpty()) Text(emph, style = T.s15b, color = p.ink, modifier = Modifier.padding(top = 2.dp))
                 if (meta.isNotEmpty()) Text(meta, style = T.s13, color = p.ink2, modifier = Modifier.padding(top = 2.dp))
             }
         }
@@ -471,7 +470,6 @@ internal fun TimelineItemView(
             val src = f.sourceSessionId.takeIf { it.isNotEmpty() }
             ForkLine(
                 uiText(f.text),
-                uiText(f.sourceTitle),
                 if (chat != null && src != null) ({ chat.onSession(src) }) else null,
             )
         }

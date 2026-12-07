@@ -405,26 +405,23 @@ private struct ForkRow: View {
     @Environment(\.chatActions) private var actions
 
     var body: some View {
-        let title = item.hasSourceTitle ? item.sourceTitle.rendered() : ""
+        let label = item.text.rendered()
         HStack(spacing: 8) {
             Rule().frame(minWidth: 16)
-            HStack(spacing: 4) {
-                Text(item.text.rendered()).font(.footnote).foregroundStyle(DS.ink2).lineLimit(1).fixedSize()
-                if !title.isEmpty {
-                    if item.sourceSessionID.isEmpty {
-                        Text(title).font(.footnote).foregroundStyle(DS.ink2).lineLimit(1)
-                    } else {
-                        Button {
-                            actions.session(item.sourceSessionID)
-                        } label: {
-                            HStack(spacing: 4) {
-                                Text(title).font(.footnote).foregroundStyle(DS.blue).lineLimit(1)
-                                Image(systemName: "chevron.right").font(.caption2.weight(.semibold)).foregroundStyle(DS.blue)
-                            }
-                            .padding(.vertical, 12).frame(minHeight: DS.minHit).contentShape(Rectangle())
+            Group {
+                if item.sourceSessionID.isEmpty {
+                    Text(label).font(.footnote).foregroundStyle(DS.ink2).lineLimit(1)
+                } else {
+                    Button {
+                        actions.session(item.sourceSessionID)
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(label).font(.footnote).foregroundStyle(DS.blue).lineLimit(1)
+                            Image(systemName: "chevron.right").font(.caption2.weight(.semibold)).foregroundStyle(DS.blue)
                         }
-                        .buttonStyle(PressStyle())
+                        .padding(.vertical, 12).frame(minHeight: DS.minHit).contentShape(Rectangle())
                     }
+                    .buttonStyle(PressStyle())
                 }
             }
             .layoutPriority(1)
