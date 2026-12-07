@@ -315,6 +315,58 @@ func (SessionDockKind) EnumDescriptor() ([]byte, []int) {
 	return file_remoteagent_core_v1_session_view_proto_rawDescGZIP(), []int{4}
 }
 
+type PlanRecoveryLayout int32
+
+const (
+	PlanRecoveryLayout_PLAN_RECOVERY_LAYOUT_UNSPECIFIED   PlanRecoveryLayout = 0
+	PlanRecoveryLayout_PLAN_RECOVERY_LAYOUT_BANNER_ONLY   PlanRecoveryLayout = 1
+	PlanRecoveryLayout_PLAN_RECOVERY_LAYOUT_INLINE_ACTION PlanRecoveryLayout = 2
+	PlanRecoveryLayout_PLAN_RECOVERY_LAYOUT_ACTION_ROW    PlanRecoveryLayout = 3
+)
+
+// Enum value maps for PlanRecoveryLayout.
+var (
+	PlanRecoveryLayout_name = map[int32]string{
+		0: "PLAN_RECOVERY_LAYOUT_UNSPECIFIED",
+		1: "PLAN_RECOVERY_LAYOUT_BANNER_ONLY",
+		2: "PLAN_RECOVERY_LAYOUT_INLINE_ACTION",
+		3: "PLAN_RECOVERY_LAYOUT_ACTION_ROW",
+	}
+	PlanRecoveryLayout_value = map[string]int32{
+		"PLAN_RECOVERY_LAYOUT_UNSPECIFIED":   0,
+		"PLAN_RECOVERY_LAYOUT_BANNER_ONLY":   1,
+		"PLAN_RECOVERY_LAYOUT_INLINE_ACTION": 2,
+		"PLAN_RECOVERY_LAYOUT_ACTION_ROW":    3,
+	}
+)
+
+func (x PlanRecoveryLayout) Enum() *PlanRecoveryLayout {
+	p := new(PlanRecoveryLayout)
+	*p = x
+	return p
+}
+
+func (x PlanRecoveryLayout) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (PlanRecoveryLayout) Descriptor() protoreflect.EnumDescriptor {
+	return file_remoteagent_core_v1_session_view_proto_enumTypes[5].Descriptor()
+}
+
+func (PlanRecoveryLayout) Type() protoreflect.EnumType {
+	return &file_remoteagent_core_v1_session_view_proto_enumTypes[5]
+}
+
+func (x PlanRecoveryLayout) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use PlanRecoveryLayout.Descriptor instead.
+func (PlanRecoveryLayout) EnumDescriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_session_view_proto_rawDescGZIP(), []int{5}
+}
+
 type SessionTrayGroupKind int32
 
 const (
@@ -363,11 +415,11 @@ func (x SessionTrayGroupKind) String() string {
 }
 
 func (SessionTrayGroupKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_session_view_proto_enumTypes[5].Descriptor()
+	return file_remoteagent_core_v1_session_view_proto_enumTypes[6].Descriptor()
 }
 
 func (SessionTrayGroupKind) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_session_view_proto_enumTypes[5]
+	return &file_remoteagent_core_v1_session_view_proto_enumTypes[6]
 }
 
 func (x SessionTrayGroupKind) Number() protoreflect.EnumNumber {
@@ -376,7 +428,7 @@ func (x SessionTrayGroupKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SessionTrayGroupKind.Descriptor instead.
 func (SessionTrayGroupKind) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_session_view_proto_rawDescGZIP(), []int{5}
+	return file_remoteagent_core_v1_session_view_proto_rawDescGZIP(), []int{6}
 }
 
 type SessionTrayTone int32
@@ -415,11 +467,11 @@ func (x SessionTrayTone) String() string {
 }
 
 func (SessionTrayTone) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_session_view_proto_enumTypes[6].Descriptor()
+	return file_remoteagent_core_v1_session_view_proto_enumTypes[7].Descriptor()
 }
 
 func (SessionTrayTone) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_session_view_proto_enumTypes[6]
+	return &file_remoteagent_core_v1_session_view_proto_enumTypes[7]
 }
 
 func (x SessionTrayTone) Number() protoreflect.EnumNumber {
@@ -428,7 +480,7 @@ func (x SessionTrayTone) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SessionTrayTone.Descriptor instead.
 func (SessionTrayTone) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_session_view_proto_rawDescGZIP(), []int{6}
+	return file_remoteagent_core_v1_session_view_proto_rawDescGZIP(), []int{7}
 }
 
 type SessionTimelineRevealState int32
@@ -470,11 +522,11 @@ func (x SessionTimelineRevealState) String() string {
 }
 
 func (SessionTimelineRevealState) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_session_view_proto_enumTypes[7].Descriptor()
+	return file_remoteagent_core_v1_session_view_proto_enumTypes[8].Descriptor()
 }
 
 func (SessionTimelineRevealState) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_session_view_proto_enumTypes[7]
+	return &file_remoteagent_core_v1_session_view_proto_enumTypes[8]
 }
 
 func (x SessionTimelineRevealState) Number() protoreflect.EnumNumber {
@@ -483,7 +535,7 @@ func (x SessionTimelineRevealState) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SessionTimelineRevealState.Descriptor instead.
 func (SessionTimelineRevealState) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_session_view_proto_rawDescGZIP(), []int{7}
+	return file_remoteagent_core_v1_session_view_proto_rawDescGZIP(), []int{8}
 }
 
 type SessionImageSyncState int32
@@ -522,11 +574,11 @@ func (x SessionImageSyncState) String() string {
 }
 
 func (SessionImageSyncState) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_session_view_proto_enumTypes[8].Descriptor()
+	return file_remoteagent_core_v1_session_view_proto_enumTypes[9].Descriptor()
 }
 
 func (SessionImageSyncState) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_session_view_proto_enumTypes[8]
+	return &file_remoteagent_core_v1_session_view_proto_enumTypes[9]
 }
 
 func (x SessionImageSyncState) Number() protoreflect.EnumNumber {
@@ -535,7 +587,7 @@ func (x SessionImageSyncState) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SessionImageSyncState.Descriptor instead.
 func (SessionImageSyncState) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_session_view_proto_rawDescGZIP(), []int{8}
+	return file_remoteagent_core_v1_session_view_proto_rawDescGZIP(), []int{9}
 }
 
 type SessionToolStatus int32
@@ -583,11 +635,11 @@ func (x SessionToolStatus) String() string {
 }
 
 func (SessionToolStatus) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_session_view_proto_enumTypes[9].Descriptor()
+	return file_remoteagent_core_v1_session_view_proto_enumTypes[10].Descriptor()
 }
 
 func (SessionToolStatus) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_session_view_proto_enumTypes[9]
+	return &file_remoteagent_core_v1_session_view_proto_enumTypes[10]
 }
 
 func (x SessionToolStatus) Number() protoreflect.EnumNumber {
@@ -596,7 +648,7 @@ func (x SessionToolStatus) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SessionToolStatus.Descriptor instead.
 func (SessionToolStatus) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_session_view_proto_rawDescGZIP(), []int{9}
+	return file_remoteagent_core_v1_session_view_proto_rawDescGZIP(), []int{10}
 }
 
 type SharedFileKind int32
@@ -647,11 +699,11 @@ func (x SharedFileKind) String() string {
 }
 
 func (SharedFileKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_session_view_proto_enumTypes[10].Descriptor()
+	return file_remoteagent_core_v1_session_view_proto_enumTypes[11].Descriptor()
 }
 
 func (SharedFileKind) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_session_view_proto_enumTypes[10]
+	return &file_remoteagent_core_v1_session_view_proto_enumTypes[11]
 }
 
 func (x SharedFileKind) Number() protoreflect.EnumNumber {
@@ -660,7 +712,7 @@ func (x SharedFileKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SharedFileKind.Descriptor instead.
 func (SharedFileKind) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_session_view_proto_rawDescGZIP(), []int{10}
+	return file_remoteagent_core_v1_session_view_proto_rawDescGZIP(), []int{11}
 }
 
 type SharedFileWebPreviewKind int32
@@ -699,11 +751,11 @@ func (x SharedFileWebPreviewKind) String() string {
 }
 
 func (SharedFileWebPreviewKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_session_view_proto_enumTypes[11].Descriptor()
+	return file_remoteagent_core_v1_session_view_proto_enumTypes[12].Descriptor()
 }
 
 func (SharedFileWebPreviewKind) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_session_view_proto_enumTypes[11]
+	return &file_remoteagent_core_v1_session_view_proto_enumTypes[12]
 }
 
 func (x SharedFileWebPreviewKind) Number() protoreflect.EnumNumber {
@@ -712,7 +764,7 @@ func (x SharedFileWebPreviewKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SharedFileWebPreviewKind.Descriptor instead.
 func (SharedFileWebPreviewKind) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_session_view_proto_rawDescGZIP(), []int{11}
+	return file_remoteagent_core_v1_session_view_proto_rawDescGZIP(), []int{12}
 }
 
 type SharedFileFailureKind int32
@@ -757,11 +809,11 @@ func (x SharedFileFailureKind) String() string {
 }
 
 func (SharedFileFailureKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_session_view_proto_enumTypes[12].Descriptor()
+	return file_remoteagent_core_v1_session_view_proto_enumTypes[13].Descriptor()
 }
 
 func (SharedFileFailureKind) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_session_view_proto_enumTypes[12]
+	return &file_remoteagent_core_v1_session_view_proto_enumTypes[13]
 }
 
 func (x SharedFileFailureKind) Number() protoreflect.EnumNumber {
@@ -770,7 +822,7 @@ func (x SharedFileFailureKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SharedFileFailureKind.Descriptor instead.
 func (SharedFileFailureKind) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_session_view_proto_rawDescGZIP(), []int{12}
+	return file_remoteagent_core_v1_session_view_proto_rawDescGZIP(), []int{13}
 }
 
 type SharedFileCardStatus int32
@@ -821,11 +873,11 @@ func (x SharedFileCardStatus) String() string {
 }
 
 func (SharedFileCardStatus) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_session_view_proto_enumTypes[13].Descriptor()
+	return file_remoteagent_core_v1_session_view_proto_enumTypes[14].Descriptor()
 }
 
 func (SharedFileCardStatus) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_session_view_proto_enumTypes[13]
+	return &file_remoteagent_core_v1_session_view_proto_enumTypes[14]
 }
 
 func (x SharedFileCardStatus) Number() protoreflect.EnumNumber {
@@ -834,7 +886,7 @@ func (x SharedFileCardStatus) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SharedFileCardStatus.Descriptor instead.
 func (SharedFileCardStatus) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_session_view_proto_rawDescGZIP(), []int{13}
+	return file_remoteagent_core_v1_session_view_proto_rawDescGZIP(), []int{14}
 }
 
 type SharedFilePrimaryAction int32
@@ -879,11 +931,11 @@ func (x SharedFilePrimaryAction) String() string {
 }
 
 func (SharedFilePrimaryAction) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_session_view_proto_enumTypes[14].Descriptor()
+	return file_remoteagent_core_v1_session_view_proto_enumTypes[15].Descriptor()
 }
 
 func (SharedFilePrimaryAction) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_session_view_proto_enumTypes[14]
+	return &file_remoteagent_core_v1_session_view_proto_enumTypes[15]
 }
 
 func (x SharedFilePrimaryAction) Number() protoreflect.EnumNumber {
@@ -892,7 +944,7 @@ func (x SharedFilePrimaryAction) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SharedFilePrimaryAction.Descriptor instead.
 func (SharedFilePrimaryAction) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_session_view_proto_rawDescGZIP(), []int{14}
+	return file_remoteagent_core_v1_session_view_proto_rawDescGZIP(), []int{15}
 }
 
 type SharedFileMenuAction int32
@@ -952,11 +1004,11 @@ func (x SharedFileMenuAction) String() string {
 }
 
 func (SharedFileMenuAction) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_session_view_proto_enumTypes[15].Descriptor()
+	return file_remoteagent_core_v1_session_view_proto_enumTypes[16].Descriptor()
 }
 
 func (SharedFileMenuAction) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_session_view_proto_enumTypes[15]
+	return &file_remoteagent_core_v1_session_view_proto_enumTypes[16]
 }
 
 func (x SharedFileMenuAction) Number() protoreflect.EnumNumber {
@@ -965,7 +1017,7 @@ func (x SharedFileMenuAction) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SharedFileMenuAction.Descriptor instead.
 func (SharedFileMenuAction) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_session_view_proto_rawDescGZIP(), []int{15}
+	return file_remoteagent_core_v1_session_view_proto_rawDescGZIP(), []int{16}
 }
 
 type SessionNoteTone int32
@@ -1007,11 +1059,11 @@ func (x SessionNoteTone) String() string {
 }
 
 func (SessionNoteTone) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_session_view_proto_enumTypes[16].Descriptor()
+	return file_remoteagent_core_v1_session_view_proto_enumTypes[17].Descriptor()
 }
 
 func (SessionNoteTone) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_session_view_proto_enumTypes[16]
+	return &file_remoteagent_core_v1_session_view_proto_enumTypes[17]
 }
 
 func (x SessionNoteTone) Number() protoreflect.EnumNumber {
@@ -1020,7 +1072,7 @@ func (x SessionNoteTone) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SessionNoteTone.Descriptor instead.
 func (SessionNoteTone) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_session_view_proto_rawDescGZIP(), []int{16}
+	return file_remoteagent_core_v1_session_view_proto_rawDescGZIP(), []int{17}
 }
 
 type SessionNoteKind int32
@@ -1071,11 +1123,11 @@ func (x SessionNoteKind) String() string {
 }
 
 func (SessionNoteKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_session_view_proto_enumTypes[17].Descriptor()
+	return file_remoteagent_core_v1_session_view_proto_enumTypes[18].Descriptor()
 }
 
 func (SessionNoteKind) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_session_view_proto_enumTypes[17]
+	return &file_remoteagent_core_v1_session_view_proto_enumTypes[18]
 }
 
 func (x SessionNoteKind) Number() protoreflect.EnumNumber {
@@ -1084,7 +1136,7 @@ func (x SessionNoteKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SessionNoteKind.Descriptor instead.
 func (SessionNoteKind) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_session_view_proto_rawDescGZIP(), []int{17}
+	return file_remoteagent_core_v1_session_view_proto_rawDescGZIP(), []int{18}
 }
 
 type SessionInputNoticeKind int32
@@ -1126,11 +1178,11 @@ func (x SessionInputNoticeKind) String() string {
 }
 
 func (SessionInputNoticeKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_session_view_proto_enumTypes[18].Descriptor()
+	return file_remoteagent_core_v1_session_view_proto_enumTypes[19].Descriptor()
 }
 
 func (SessionInputNoticeKind) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_session_view_proto_enumTypes[18]
+	return &file_remoteagent_core_v1_session_view_proto_enumTypes[19]
 }
 
 func (x SessionInputNoticeKind) Number() protoreflect.EnumNumber {
@@ -1139,7 +1191,7 @@ func (x SessionInputNoticeKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SessionInputNoticeKind.Descriptor instead.
 func (SessionInputNoticeKind) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_session_view_proto_rawDescGZIP(), []int{18}
+	return file_remoteagent_core_v1_session_view_proto_rawDescGZIP(), []int{19}
 }
 
 type SessionSimpleCommandKind int32
@@ -1184,11 +1236,11 @@ func (x SessionSimpleCommandKind) String() string {
 }
 
 func (SessionSimpleCommandKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_session_view_proto_enumTypes[19].Descriptor()
+	return file_remoteagent_core_v1_session_view_proto_enumTypes[20].Descriptor()
 }
 
 func (SessionSimpleCommandKind) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_session_view_proto_enumTypes[19]
+	return &file_remoteagent_core_v1_session_view_proto_enumTypes[20]
 }
 
 func (x SessionSimpleCommandKind) Number() protoreflect.EnumNumber {
@@ -1197,7 +1249,7 @@ func (x SessionSimpleCommandKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SessionSimpleCommandKind.Descriptor instead.
 func (SessionSimpleCommandKind) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_session_view_proto_rawDescGZIP(), []int{19}
+	return file_remoteagent_core_v1_session_view_proto_rawDescGZIP(), []int{20}
 }
 
 // SessionScreenRequest requests the computed view model for one session.
@@ -3840,15 +3892,20 @@ func (x *SessionPlanChoiceOptionView) GetFullOnly() bool {
 }
 
 type SessionPlanDockView struct {
-	state         protoimpl.MessageState         `protogen:"open.v1"`
-	Markdown      string                         `protobuf:"bytes,1,opt,name=markdown,proto3" json:"markdown,omitempty"`
-	ScreenHash    []byte                         `protobuf:"bytes,2,opt,name=screen_hash,json=screenHash,proto3" json:"screen_hash,omitempty"`
-	Note          *Text                          `protobuf:"bytes,3,opt,name=note,proto3" json:"note,omitempty"`
-	Choices       []*SessionPlanChoiceOptionView `protobuf:"bytes,5,rep,name=choices,proto3" json:"choices,omitempty"`
-	Document      *MarkdownDocument              `protobuf:"bytes,7,opt,name=document,proto3" json:"document,omitempty"`
-	PlainPreview  string                         `protobuf:"bytes,8,opt,name=plain_preview,json=plainPreview,proto3" json:"plain_preview,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState         `protogen:"open.v1"`
+	Markdown       string                         `protobuf:"bytes,1,opt,name=markdown,proto3" json:"markdown,omitempty"`
+	ScreenHash     []byte                         `protobuf:"bytes,2,opt,name=screen_hash,json=screenHash,proto3" json:"screen_hash,omitempty"`
+	Note           *Text                          `protobuf:"bytes,3,opt,name=note,proto3" json:"note,omitempty"`
+	Choices        []*SessionPlanChoiceOptionView `protobuf:"bytes,5,rep,name=choices,proto3" json:"choices,omitempty"`
+	Document       *MarkdownDocument              `protobuf:"bytes,7,opt,name=document,proto3" json:"document,omitempty"`
+	PlainPreview   string                         `protobuf:"bytes,8,opt,name=plain_preview,json=plainPreview,proto3" json:"plain_preview,omitempty"`
+	RecoveryLayout PlanRecoveryLayout             `protobuf:"varint,9,opt,name=recovery_layout,json=recoveryLayout,proto3,enum=remoteagent.core.v1.PlanRecoveryLayout" json:"recovery_layout,omitempty"`
+	ShowRetry      bool                           `protobuf:"varint,10,opt,name=show_retry,json=showRetry,proto3" json:"show_retry,omitempty"`
+	RetryEnabled   bool                           `protobuf:"varint,11,opt,name=retry_enabled,json=retryEnabled,proto3" json:"retry_enabled,omitempty"`
+	ShowAbandon    bool                           `protobuf:"varint,12,opt,name=show_abandon,json=showAbandon,proto3" json:"show_abandon,omitempty"`
+	AbandonEnabled bool                           `protobuf:"varint,13,opt,name=abandon_enabled,json=abandonEnabled,proto3" json:"abandon_enabled,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *SessionPlanDockView) Reset() {
@@ -3921,6 +3978,41 @@ func (x *SessionPlanDockView) GetPlainPreview() string {
 		return x.PlainPreview
 	}
 	return ""
+}
+
+func (x *SessionPlanDockView) GetRecoveryLayout() PlanRecoveryLayout {
+	if x != nil {
+		return x.RecoveryLayout
+	}
+	return PlanRecoveryLayout_PLAN_RECOVERY_LAYOUT_UNSPECIFIED
+}
+
+func (x *SessionPlanDockView) GetShowRetry() bool {
+	if x != nil {
+		return x.ShowRetry
+	}
+	return false
+}
+
+func (x *SessionPlanDockView) GetRetryEnabled() bool {
+	if x != nil {
+		return x.RetryEnabled
+	}
+	return false
+}
+
+func (x *SessionPlanDockView) GetShowAbandon() bool {
+	if x != nil {
+		return x.ShowAbandon
+	}
+	return false
+}
+
+func (x *SessionPlanDockView) GetAbandonEnabled() bool {
+	if x != nil {
+		return x.AbandonEnabled
+	}
+	return false
 }
 
 type SessionTerminalPopupDockView struct {
@@ -9400,7 +9492,7 @@ const file_remoteagent_core_v1_session_view_proto_rawDesc = "" +
 	"\x06choice\x18\x01 \x01(\x0e2\x1a.remoteagent.v1.PlanChoiceR\x06choice\x12/\n" +
 	"\x05label\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\x05label\x12 \n" +
 	"\vrecommended\x18\x03 \x01(\bR\vrecommended\x12\x1b\n" +
-	"\tfull_only\x18\x04 \x01(\bR\bfullOnly\"\xec\x02\n" +
+	"\tfull_only\x18\x04 \x01(\bR\bfullOnly\"\xce\x04\n" +
 	"\x13SessionPlanDockView\x12\x1a\n" +
 	"\bmarkdown\x18\x01 \x01(\tR\bmarkdown\x12\x1f\n" +
 	"\vscreen_hash\x18\x02 \x01(\fR\n" +
@@ -9408,7 +9500,14 @@ const file_remoteagent_core_v1_session_view_proto_rawDesc = "" +
 	"\x04note\x18\x03 \x01(\v2\x19.remoteagent.core.v1.TextR\x04note\x12J\n" +
 	"\achoices\x18\x05 \x03(\v20.remoteagent.core.v1.SessionPlanChoiceOptionViewR\achoices\x12A\n" +
 	"\bdocument\x18\a \x01(\v2%.remoteagent.core.v1.MarkdownDocumentR\bdocument\x12#\n" +
-	"\rplain_preview\x18\b \x01(\tR\fplainPreviewJ\x04\b\x04\x10\x05J\x04\b\x06\x10\aR\x17clear_context_availableR\x10submitted_choice\"\xc8\x01\n" +
+	"\rplain_preview\x18\b \x01(\tR\fplainPreview\x12P\n" +
+	"\x0frecovery_layout\x18\t \x01(\x0e2'.remoteagent.core.v1.PlanRecoveryLayoutR\x0erecoveryLayout\x12\x1d\n" +
+	"\n" +
+	"show_retry\x18\n" +
+	" \x01(\bR\tshowRetry\x12#\n" +
+	"\rretry_enabled\x18\v \x01(\bR\fretryEnabled\x12!\n" +
+	"\fshow_abandon\x18\f \x01(\bR\vshowAbandon\x12'\n" +
+	"\x0fabandon_enabled\x18\r \x01(\bR\x0eabandonEnabledJ\x04\b\x04\x10\x05J\x04\b\x06\x10\aR\x17clear_context_availableR\x10submitted_choice\"\xc8\x01\n" +
 	"\x1cSessionTerminalPopupDockView\x12:\n" +
 	"\vpopup_title\x18\x01 \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
 	"popupTitle\x12-\n" +
@@ -9958,7 +10057,12 @@ const file_remoteagent_core_v1_session_view_proto_rawDesc = "" +
 	"\x1aSESSION_DOCK_KIND_APPROVAL\x10\x01\x12\x1e\n" +
 	"\x1aSESSION_DOCK_KIND_QUESTION\x10\x02\x12\x1a\n" +
 	"\x16SESSION_DOCK_KIND_PLAN\x10\x03\x12$\n" +
-	" SESSION_DOCK_KIND_TERMINAL_POPUP\x10\x04*\xc2\x02\n" +
+	" SESSION_DOCK_KIND_TERMINAL_POPUP\x10\x04*\xad\x01\n" +
+	"\x12PlanRecoveryLayout\x12$\n" +
+	" PLAN_RECOVERY_LAYOUT_UNSPECIFIED\x10\x00\x12$\n" +
+	" PLAN_RECOVERY_LAYOUT_BANNER_ONLY\x10\x01\x12&\n" +
+	"\"PLAN_RECOVERY_LAYOUT_INLINE_ACTION\x10\x02\x12#\n" +
+	"\x1fPLAN_RECOVERY_LAYOUT_ACTION_ROW\x10\x03*\xc2\x02\n" +
 	"\x14SessionTrayGroupKind\x12'\n" +
 	"#SESSION_TRAY_GROUP_KIND_UNSPECIFIED\x10\x00\x12\"\n" +
 	"\x1eSESSION_TRAY_GROUP_KIND_FAILED\x10\x01\x12\"\n" +
@@ -10084,7 +10188,7 @@ func file_remoteagent_core_v1_session_view_proto_rawDescGZIP() []byte {
 	return file_remoteagent_core_v1_session_view_proto_rawDescData
 }
 
-var file_remoteagent_core_v1_session_view_proto_enumTypes = make([]protoimpl.EnumInfo, 20)
+var file_remoteagent_core_v1_session_view_proto_enumTypes = make([]protoimpl.EnumInfo, 21)
 var file_remoteagent_core_v1_session_view_proto_msgTypes = make([]protoimpl.MessageInfo, 78)
 var file_remoteagent_core_v1_session_view_proto_goTypes = []any{
 	(ComputerReachability)(0),                 // 0: remoteagent.core.v1.ComputerReachability
@@ -10092,362 +10196,364 @@ var file_remoteagent_core_v1_session_view_proto_goTypes = []any{
 	(SessionModelSheetState)(0),               // 2: remoteagent.core.v1.SessionModelSheetState
 	(SessionMenuItemKind)(0),                  // 3: remoteagent.core.v1.SessionMenuItemKind
 	(SessionDockKind)(0),                      // 4: remoteagent.core.v1.SessionDockKind
-	(SessionTrayGroupKind)(0),                 // 5: remoteagent.core.v1.SessionTrayGroupKind
-	(SessionTrayTone)(0),                      // 6: remoteagent.core.v1.SessionTrayTone
-	(SessionTimelineRevealState)(0),           // 7: remoteagent.core.v1.SessionTimelineRevealState
-	(SessionImageSyncState)(0),                // 8: remoteagent.core.v1.SessionImageSyncState
-	(SessionToolStatus)(0),                    // 9: remoteagent.core.v1.SessionToolStatus
-	(SharedFileKind)(0),                       // 10: remoteagent.core.v1.SharedFileKind
-	(SharedFileWebPreviewKind)(0),             // 11: remoteagent.core.v1.SharedFileWebPreviewKind
-	(SharedFileFailureKind)(0),                // 12: remoteagent.core.v1.SharedFileFailureKind
-	(SharedFileCardStatus)(0),                 // 13: remoteagent.core.v1.SharedFileCardStatus
-	(SharedFilePrimaryAction)(0),              // 14: remoteagent.core.v1.SharedFilePrimaryAction
-	(SharedFileMenuAction)(0),                 // 15: remoteagent.core.v1.SharedFileMenuAction
-	(SessionNoteTone)(0),                      // 16: remoteagent.core.v1.SessionNoteTone
-	(SessionNoteKind)(0),                      // 17: remoteagent.core.v1.SessionNoteKind
-	(SessionInputNoticeKind)(0),               // 18: remoteagent.core.v1.SessionInputNoticeKind
-	(SessionSimpleCommandKind)(0),             // 19: remoteagent.core.v1.SessionSimpleCommandKind
-	(*SessionScreenRequest)(nil),              // 20: remoteagent.core.v1.SessionScreenRequest
-	(*SessionWindowRequest)(nil),              // 21: remoteagent.core.v1.SessionWindowRequest
-	(*SessionViewModel)(nil),                  // 22: remoteagent.core.v1.SessionViewModel
-	(*SessionBottomCardView)(nil),             // 23: remoteagent.core.v1.SessionBottomCardView
-	(*SessionCapabilitiesView)(nil),           // 24: remoteagent.core.v1.SessionCapabilitiesView
-	(*SessionHeaderView)(nil),                 // 25: remoteagent.core.v1.SessionHeaderView
-	(*SessionDirectChipView)(nil),             // 26: remoteagent.core.v1.SessionDirectChipView
-	(*SessionModelChoiceView)(nil),            // 27: remoteagent.core.v1.SessionModelChoiceView
-	(*SessionEffortChoiceView)(nil),           // 28: remoteagent.core.v1.SessionEffortChoiceView
-	(*SessionModeChoiceView)(nil),             // 29: remoteagent.core.v1.SessionModeChoiceView
-	(*SessionUsageEntryView)(nil),             // 30: remoteagent.core.v1.SessionUsageEntryView
-	(*SessionMenuItemView)(nil),               // 31: remoteagent.core.v1.SessionMenuItemView
-	(*SessionActionsView)(nil),                // 32: remoteagent.core.v1.SessionActionsView
-	(*SessionResolutionNoticeView)(nil),       // 33: remoteagent.core.v1.SessionResolutionNoticeView
-	(*SessionDockView)(nil),                   // 34: remoteagent.core.v1.SessionDockView
-	(*SessionApprovalDockView)(nil),           // 35: remoteagent.core.v1.SessionApprovalDockView
-	(*SessionQuestionOptionView)(nil),         // 36: remoteagent.core.v1.SessionQuestionOptionView
-	(*SessionQuestionStepView)(nil),           // 37: remoteagent.core.v1.SessionQuestionStepView
-	(*SessionQuestionDockView)(nil),           // 38: remoteagent.core.v1.SessionQuestionDockView
-	(*SessionPlanChoiceOptionView)(nil),       // 39: remoteagent.core.v1.SessionPlanChoiceOptionView
-	(*SessionPlanDockView)(nil),               // 40: remoteagent.core.v1.SessionPlanDockView
-	(*SessionTerminalPopupDockView)(nil),      // 41: remoteagent.core.v1.SessionTerminalPopupDockView
-	(*SessionTrayItemView)(nil),               // 42: remoteagent.core.v1.SessionTrayItemView
-	(*SessionTrayGroupView)(nil),              // 43: remoteagent.core.v1.SessionTrayGroupView
-	(*SessionTrayUndoView)(nil),               // 44: remoteagent.core.v1.SessionTrayUndoView
-	(*SessionPendingTrayView)(nil),            // 45: remoteagent.core.v1.SessionPendingTrayView
-	(*SessionComposerView)(nil),               // 46: remoteagent.core.v1.SessionComposerView
-	(*SessionTimelineBannerView)(nil),         // 47: remoteagent.core.v1.SessionTimelineBannerView
-	(*SessionTimelineView)(nil),               // 48: remoteagent.core.v1.SessionTimelineView
-	(*SessionTimelineItem)(nil),               // 49: remoteagent.core.v1.SessionTimelineItem
-	(*SessionFileRefView)(nil),                // 50: remoteagent.core.v1.SessionFileRefView
-	(*SessionMessageTextSegment)(nil),         // 51: remoteagent.core.v1.SessionMessageTextSegment
-	(*SessionImageView)(nil),                  // 52: remoteagent.core.v1.SessionImageView
-	(*SessionUserMessageItem)(nil),            // 53: remoteagent.core.v1.SessionUserMessageItem
-	(*SessionAgentMessageItem)(nil),           // 54: remoteagent.core.v1.SessionAgentMessageItem
-	(*SessionReasoningItem)(nil),              // 55: remoteagent.core.v1.SessionReasoningItem
-	(*SessionToolCallItem)(nil),               // 56: remoteagent.core.v1.SessionToolCallItem
-	(*SessionToolGroupItem)(nil),              // 57: remoteagent.core.v1.SessionToolGroupItem
-	(*SharedFileMenuItemView)(nil),            // 58: remoteagent.core.v1.SharedFileMenuItemView
-	(*SessionSharedFileItem)(nil),             // 59: remoteagent.core.v1.SessionSharedFileItem
-	(*SessionSharedFilesItem)(nil),            // 60: remoteagent.core.v1.SessionSharedFilesItem
-	(*SessionGeneratedImagesItem)(nil),        // 61: remoteagent.core.v1.SessionGeneratedImagesItem
-	(*SessionViewerImageView)(nil),            // 62: remoteagent.core.v1.SessionViewerImageView
-	(*SessionViewerPreviewEntry)(nil),         // 63: remoteagent.core.v1.SessionViewerPreviewEntry
-	(*SessionImageViewerView)(nil),            // 64: remoteagent.core.v1.SessionImageViewerView
-	(*SessionAsyncQuestionItem)(nil),          // 65: remoteagent.core.v1.SessionAsyncQuestionItem
-	(*SessionPlanItem)(nil),                   // 66: remoteagent.core.v1.SessionPlanItem
-	(*SessionNoteItem)(nil),                   // 67: remoteagent.core.v1.SessionNoteItem
-	(*SessionNotifyReceiptItem)(nil),          // 68: remoteagent.core.v1.SessionNotifyReceiptItem
-	(*SessionTurnEndItem)(nil),                // 69: remoteagent.core.v1.SessionTurnEndItem
-	(*SessionErrorLineItem)(nil),              // 70: remoteagent.core.v1.SessionErrorLineItem
-	(*SessionForkItem)(nil),                   // 71: remoteagent.core.v1.SessionForkItem
-	(*SessionInputStateItem)(nil),             // 72: remoteagent.core.v1.SessionInputStateItem
-	(*SessionQuietScheduledGroupItem)(nil),    // 73: remoteagent.core.v1.SessionQuietScheduledGroupItem
-	(*SessionSkeletonItem)(nil),               // 74: remoteagent.core.v1.SessionSkeletonItem
-	(*SessionSlotAction)(nil),                 // 75: remoteagent.core.v1.SessionSlotAction
-	(*SessionOpenAction)(nil),                 // 76: remoteagent.core.v1.SessionOpenAction
-	(*SessionTrayItemAction)(nil),             // 77: remoteagent.core.v1.SessionTrayItemAction
-	(*SessionTraySessionAction)(nil),          // 78: remoteagent.core.v1.SessionTraySessionAction
-	(*SessionQuestionStepAction)(nil),         // 79: remoteagent.core.v1.SessionQuestionStepAction
-	(*SessionLoadEarlierAction)(nil),          // 80: remoteagent.core.v1.SessionLoadEarlierAction
-	(*SessionRetryLoadAction)(nil),            // 81: remoteagent.core.v1.SessionRetryLoadAction
-	(*SessionImageViewerOpenAction)(nil),      // 82: remoteagent.core.v1.SessionImageViewerOpenAction
-	(*SessionImageViewerNavigateAction)(nil),  // 83: remoteagent.core.v1.SessionImageViewerNavigateAction
-	(*SessionImageViewerCloseAction)(nil),     // 84: remoteagent.core.v1.SessionImageViewerCloseAction
-	(*SessionRestoreComposerEffect)(nil),      // 85: remoteagent.core.v1.SessionRestoreComposerEffect
-	(*SessionApprovalUiAction)(nil),           // 86: remoteagent.core.v1.SessionApprovalUiAction
-	(*SessionResolveApprovalAction)(nil),      // 87: remoteagent.core.v1.SessionResolveApprovalAction
-	(*SessionToggleQuestionOptionAction)(nil), // 88: remoteagent.core.v1.SessionToggleQuestionOptionAction
-	(*SessionAnswerQuestionAction)(nil),       // 89: remoteagent.core.v1.SessionAnswerQuestionAction
-	(*SessionAnswerPlanAction)(nil),           // 90: remoteagent.core.v1.SessionAnswerPlanAction
-	(*SessionSimpleCommandAction)(nil),        // 91: remoteagent.core.v1.SessionSimpleCommandAction
-	(*SessionRenameAction)(nil),               // 92: remoteagent.core.v1.SessionRenameAction
-	(*SessionSetApprovalModeAction)(nil),      // 93: remoteagent.core.v1.SessionSetApprovalModeAction
-	(*SessionSetModelAction)(nil),             // 94: remoteagent.core.v1.SessionSetModelAction
-	(*SessionRetryCommandAction)(nil),         // 95: remoteagent.core.v1.SessionRetryCommandAction
-	(*SetVisibleSessionAction)(nil),           // 96: remoteagent.core.v1.SetVisibleSessionAction
-	(*SessionSetDockFoldAction)(nil),          // 97: remoteagent.core.v1.SessionSetDockFoldAction
-	(*Text)(nil),                              // 98: remoteagent.core.v1.Text
-	(v1.Agent)(0),                             // 99: remoteagent.v1.Agent
-	(SessionDisplayStatus)(0),                 // 100: remoteagent.core.v1.SessionDisplayStatus
-	(SessionTone)(0),                          // 101: remoteagent.core.v1.SessionTone
-	(v1.ApprovalMode)(0),                      // 102: remoteagent.v1.ApprovalMode
-	(ConnState)(0),                            // 103: remoteagent.core.v1.ConnState
-	(*SessionCommandState)(nil),               // 104: remoteagent.core.v1.SessionCommandState
-	(ResolutionOutcome)(0),                    // 105: remoteagent.core.v1.ResolutionOutcome
-	(*ApprovalActionsView)(nil),               // 106: remoteagent.core.v1.ApprovalActionsView
-	(*MarkdownDocument)(nil),                  // 107: remoteagent.core.v1.MarkdownDocument
-	(v1.PlanChoice)(0),                        // 108: remoteagent.v1.PlanChoice
-	(v1.SendMode)(0),                          // 109: remoteagent.v1.SendMode
-	(*OutboxAttachmentSummary)(nil),           // 110: remoteagent.core.v1.OutboxAttachmentSummary
-	(*AttachmentDraftView)(nil),               // 111: remoteagent.core.v1.AttachmentDraftView
-	(v1.ImageFormat)(0),                       // 112: remoteagent.v1.ImageFormat
-	(v1.ToolKind)(0),                          // 113: remoteagent.v1.ToolKind
-	(v1.TurnOutcome)(0),                       // 114: remoteagent.v1.TurnOutcome
+	(PlanRecoveryLayout)(0),                   // 5: remoteagent.core.v1.PlanRecoveryLayout
+	(SessionTrayGroupKind)(0),                 // 6: remoteagent.core.v1.SessionTrayGroupKind
+	(SessionTrayTone)(0),                      // 7: remoteagent.core.v1.SessionTrayTone
+	(SessionTimelineRevealState)(0),           // 8: remoteagent.core.v1.SessionTimelineRevealState
+	(SessionImageSyncState)(0),                // 9: remoteagent.core.v1.SessionImageSyncState
+	(SessionToolStatus)(0),                    // 10: remoteagent.core.v1.SessionToolStatus
+	(SharedFileKind)(0),                       // 11: remoteagent.core.v1.SharedFileKind
+	(SharedFileWebPreviewKind)(0),             // 12: remoteagent.core.v1.SharedFileWebPreviewKind
+	(SharedFileFailureKind)(0),                // 13: remoteagent.core.v1.SharedFileFailureKind
+	(SharedFileCardStatus)(0),                 // 14: remoteagent.core.v1.SharedFileCardStatus
+	(SharedFilePrimaryAction)(0),              // 15: remoteagent.core.v1.SharedFilePrimaryAction
+	(SharedFileMenuAction)(0),                 // 16: remoteagent.core.v1.SharedFileMenuAction
+	(SessionNoteTone)(0),                      // 17: remoteagent.core.v1.SessionNoteTone
+	(SessionNoteKind)(0),                      // 18: remoteagent.core.v1.SessionNoteKind
+	(SessionInputNoticeKind)(0),               // 19: remoteagent.core.v1.SessionInputNoticeKind
+	(SessionSimpleCommandKind)(0),             // 20: remoteagent.core.v1.SessionSimpleCommandKind
+	(*SessionScreenRequest)(nil),              // 21: remoteagent.core.v1.SessionScreenRequest
+	(*SessionWindowRequest)(nil),              // 22: remoteagent.core.v1.SessionWindowRequest
+	(*SessionViewModel)(nil),                  // 23: remoteagent.core.v1.SessionViewModel
+	(*SessionBottomCardView)(nil),             // 24: remoteagent.core.v1.SessionBottomCardView
+	(*SessionCapabilitiesView)(nil),           // 25: remoteagent.core.v1.SessionCapabilitiesView
+	(*SessionHeaderView)(nil),                 // 26: remoteagent.core.v1.SessionHeaderView
+	(*SessionDirectChipView)(nil),             // 27: remoteagent.core.v1.SessionDirectChipView
+	(*SessionModelChoiceView)(nil),            // 28: remoteagent.core.v1.SessionModelChoiceView
+	(*SessionEffortChoiceView)(nil),           // 29: remoteagent.core.v1.SessionEffortChoiceView
+	(*SessionModeChoiceView)(nil),             // 30: remoteagent.core.v1.SessionModeChoiceView
+	(*SessionUsageEntryView)(nil),             // 31: remoteagent.core.v1.SessionUsageEntryView
+	(*SessionMenuItemView)(nil),               // 32: remoteagent.core.v1.SessionMenuItemView
+	(*SessionActionsView)(nil),                // 33: remoteagent.core.v1.SessionActionsView
+	(*SessionResolutionNoticeView)(nil),       // 34: remoteagent.core.v1.SessionResolutionNoticeView
+	(*SessionDockView)(nil),                   // 35: remoteagent.core.v1.SessionDockView
+	(*SessionApprovalDockView)(nil),           // 36: remoteagent.core.v1.SessionApprovalDockView
+	(*SessionQuestionOptionView)(nil),         // 37: remoteagent.core.v1.SessionQuestionOptionView
+	(*SessionQuestionStepView)(nil),           // 38: remoteagent.core.v1.SessionQuestionStepView
+	(*SessionQuestionDockView)(nil),           // 39: remoteagent.core.v1.SessionQuestionDockView
+	(*SessionPlanChoiceOptionView)(nil),       // 40: remoteagent.core.v1.SessionPlanChoiceOptionView
+	(*SessionPlanDockView)(nil),               // 41: remoteagent.core.v1.SessionPlanDockView
+	(*SessionTerminalPopupDockView)(nil),      // 42: remoteagent.core.v1.SessionTerminalPopupDockView
+	(*SessionTrayItemView)(nil),               // 43: remoteagent.core.v1.SessionTrayItemView
+	(*SessionTrayGroupView)(nil),              // 44: remoteagent.core.v1.SessionTrayGroupView
+	(*SessionTrayUndoView)(nil),               // 45: remoteagent.core.v1.SessionTrayUndoView
+	(*SessionPendingTrayView)(nil),            // 46: remoteagent.core.v1.SessionPendingTrayView
+	(*SessionComposerView)(nil),               // 47: remoteagent.core.v1.SessionComposerView
+	(*SessionTimelineBannerView)(nil),         // 48: remoteagent.core.v1.SessionTimelineBannerView
+	(*SessionTimelineView)(nil),               // 49: remoteagent.core.v1.SessionTimelineView
+	(*SessionTimelineItem)(nil),               // 50: remoteagent.core.v1.SessionTimelineItem
+	(*SessionFileRefView)(nil),                // 51: remoteagent.core.v1.SessionFileRefView
+	(*SessionMessageTextSegment)(nil),         // 52: remoteagent.core.v1.SessionMessageTextSegment
+	(*SessionImageView)(nil),                  // 53: remoteagent.core.v1.SessionImageView
+	(*SessionUserMessageItem)(nil),            // 54: remoteagent.core.v1.SessionUserMessageItem
+	(*SessionAgentMessageItem)(nil),           // 55: remoteagent.core.v1.SessionAgentMessageItem
+	(*SessionReasoningItem)(nil),              // 56: remoteagent.core.v1.SessionReasoningItem
+	(*SessionToolCallItem)(nil),               // 57: remoteagent.core.v1.SessionToolCallItem
+	(*SessionToolGroupItem)(nil),              // 58: remoteagent.core.v1.SessionToolGroupItem
+	(*SharedFileMenuItemView)(nil),            // 59: remoteagent.core.v1.SharedFileMenuItemView
+	(*SessionSharedFileItem)(nil),             // 60: remoteagent.core.v1.SessionSharedFileItem
+	(*SessionSharedFilesItem)(nil),            // 61: remoteagent.core.v1.SessionSharedFilesItem
+	(*SessionGeneratedImagesItem)(nil),        // 62: remoteagent.core.v1.SessionGeneratedImagesItem
+	(*SessionViewerImageView)(nil),            // 63: remoteagent.core.v1.SessionViewerImageView
+	(*SessionViewerPreviewEntry)(nil),         // 64: remoteagent.core.v1.SessionViewerPreviewEntry
+	(*SessionImageViewerView)(nil),            // 65: remoteagent.core.v1.SessionImageViewerView
+	(*SessionAsyncQuestionItem)(nil),          // 66: remoteagent.core.v1.SessionAsyncQuestionItem
+	(*SessionPlanItem)(nil),                   // 67: remoteagent.core.v1.SessionPlanItem
+	(*SessionNoteItem)(nil),                   // 68: remoteagent.core.v1.SessionNoteItem
+	(*SessionNotifyReceiptItem)(nil),          // 69: remoteagent.core.v1.SessionNotifyReceiptItem
+	(*SessionTurnEndItem)(nil),                // 70: remoteagent.core.v1.SessionTurnEndItem
+	(*SessionErrorLineItem)(nil),              // 71: remoteagent.core.v1.SessionErrorLineItem
+	(*SessionForkItem)(nil),                   // 72: remoteagent.core.v1.SessionForkItem
+	(*SessionInputStateItem)(nil),             // 73: remoteagent.core.v1.SessionInputStateItem
+	(*SessionQuietScheduledGroupItem)(nil),    // 74: remoteagent.core.v1.SessionQuietScheduledGroupItem
+	(*SessionSkeletonItem)(nil),               // 75: remoteagent.core.v1.SessionSkeletonItem
+	(*SessionSlotAction)(nil),                 // 76: remoteagent.core.v1.SessionSlotAction
+	(*SessionOpenAction)(nil),                 // 77: remoteagent.core.v1.SessionOpenAction
+	(*SessionTrayItemAction)(nil),             // 78: remoteagent.core.v1.SessionTrayItemAction
+	(*SessionTraySessionAction)(nil),          // 79: remoteagent.core.v1.SessionTraySessionAction
+	(*SessionQuestionStepAction)(nil),         // 80: remoteagent.core.v1.SessionQuestionStepAction
+	(*SessionLoadEarlierAction)(nil),          // 81: remoteagent.core.v1.SessionLoadEarlierAction
+	(*SessionRetryLoadAction)(nil),            // 82: remoteagent.core.v1.SessionRetryLoadAction
+	(*SessionImageViewerOpenAction)(nil),      // 83: remoteagent.core.v1.SessionImageViewerOpenAction
+	(*SessionImageViewerNavigateAction)(nil),  // 84: remoteagent.core.v1.SessionImageViewerNavigateAction
+	(*SessionImageViewerCloseAction)(nil),     // 85: remoteagent.core.v1.SessionImageViewerCloseAction
+	(*SessionRestoreComposerEffect)(nil),      // 86: remoteagent.core.v1.SessionRestoreComposerEffect
+	(*SessionApprovalUiAction)(nil),           // 87: remoteagent.core.v1.SessionApprovalUiAction
+	(*SessionResolveApprovalAction)(nil),      // 88: remoteagent.core.v1.SessionResolveApprovalAction
+	(*SessionToggleQuestionOptionAction)(nil), // 89: remoteagent.core.v1.SessionToggleQuestionOptionAction
+	(*SessionAnswerQuestionAction)(nil),       // 90: remoteagent.core.v1.SessionAnswerQuestionAction
+	(*SessionAnswerPlanAction)(nil),           // 91: remoteagent.core.v1.SessionAnswerPlanAction
+	(*SessionSimpleCommandAction)(nil),        // 92: remoteagent.core.v1.SessionSimpleCommandAction
+	(*SessionRenameAction)(nil),               // 93: remoteagent.core.v1.SessionRenameAction
+	(*SessionSetApprovalModeAction)(nil),      // 94: remoteagent.core.v1.SessionSetApprovalModeAction
+	(*SessionSetModelAction)(nil),             // 95: remoteagent.core.v1.SessionSetModelAction
+	(*SessionRetryCommandAction)(nil),         // 96: remoteagent.core.v1.SessionRetryCommandAction
+	(*SetVisibleSessionAction)(nil),           // 97: remoteagent.core.v1.SetVisibleSessionAction
+	(*SessionSetDockFoldAction)(nil),          // 98: remoteagent.core.v1.SessionSetDockFoldAction
+	(*Text)(nil),                              // 99: remoteagent.core.v1.Text
+	(v1.Agent)(0),                             // 100: remoteagent.v1.Agent
+	(SessionDisplayStatus)(0),                 // 101: remoteagent.core.v1.SessionDisplayStatus
+	(SessionTone)(0),                          // 102: remoteagent.core.v1.SessionTone
+	(v1.ApprovalMode)(0),                      // 103: remoteagent.v1.ApprovalMode
+	(ConnState)(0),                            // 104: remoteagent.core.v1.ConnState
+	(*SessionCommandState)(nil),               // 105: remoteagent.core.v1.SessionCommandState
+	(ResolutionOutcome)(0),                    // 106: remoteagent.core.v1.ResolutionOutcome
+	(*ApprovalActionsView)(nil),               // 107: remoteagent.core.v1.ApprovalActionsView
+	(*MarkdownDocument)(nil),                  // 108: remoteagent.core.v1.MarkdownDocument
+	(v1.PlanChoice)(0),                        // 109: remoteagent.v1.PlanChoice
+	(v1.SendMode)(0),                          // 110: remoteagent.v1.SendMode
+	(*OutboxAttachmentSummary)(nil),           // 111: remoteagent.core.v1.OutboxAttachmentSummary
+	(*AttachmentDraftView)(nil),               // 112: remoteagent.core.v1.AttachmentDraftView
+	(v1.ImageFormat)(0),                       // 113: remoteagent.v1.ImageFormat
+	(v1.ToolKind)(0),                          // 114: remoteagent.v1.ToolKind
+	(v1.TurnOutcome)(0),                       // 115: remoteagent.v1.TurnOutcome
 }
 var file_remoteagent_core_v1_session_view_proto_depIdxs = []int32{
-	21,  // 0: remoteagent.core.v1.SessionScreenRequest.window:type_name -> remoteagent.core.v1.SessionWindowRequest
-	25,  // 1: remoteagent.core.v1.SessionViewModel.header:type_name -> remoteagent.core.v1.SessionHeaderView
-	32,  // 2: remoteagent.core.v1.SessionViewModel.actions:type_name -> remoteagent.core.v1.SessionActionsView
-	34,  // 3: remoteagent.core.v1.SessionViewModel.dock:type_name -> remoteagent.core.v1.SessionDockView
-	46,  // 4: remoteagent.core.v1.SessionViewModel.composer:type_name -> remoteagent.core.v1.SessionComposerView
-	48,  // 5: remoteagent.core.v1.SessionViewModel.timeline:type_name -> remoteagent.core.v1.SessionTimelineView
-	64,  // 6: remoteagent.core.v1.SessionViewModel.image_viewer:type_name -> remoteagent.core.v1.SessionImageViewerView
-	23,  // 7: remoteagent.core.v1.SessionViewModel.bottom_card:type_name -> remoteagent.core.v1.SessionBottomCardView
-	98,  // 8: remoteagent.core.v1.SessionBottomCardView.title:type_name -> remoteagent.core.v1.Text
-	98,  // 9: remoteagent.core.v1.SessionBottomCardView.body:type_name -> remoteagent.core.v1.Text
-	98,  // 10: remoteagent.core.v1.SessionBottomCardView.resume_label:type_name -> remoteagent.core.v1.Text
-	98,  // 11: remoteagent.core.v1.SessionBottomCardView.error_text:type_name -> remoteagent.core.v1.Text
-	98,  // 12: remoteagent.core.v1.SessionCapabilitiesView.terminal_hint:type_name -> remoteagent.core.v1.Text
-	98,  // 13: remoteagent.core.v1.SessionCapabilitiesView.image_upload_blocked_reason:type_name -> remoteagent.core.v1.Text
-	98,  // 14: remoteagent.core.v1.SessionCapabilitiesView.file_upload_blocked_reason:type_name -> remoteagent.core.v1.Text
-	98,  // 15: remoteagent.core.v1.SessionCapabilitiesView.original_image_hint:type_name -> remoteagent.core.v1.Text
-	98,  // 16: remoteagent.core.v1.SessionCapabilitiesView.file_metadata_notice:type_name -> remoteagent.core.v1.Text
-	98,  // 17: remoteagent.core.v1.SessionHeaderView.title:type_name -> remoteagent.core.v1.Text
-	98,  // 18: remoteagent.core.v1.SessionHeaderView.project_name:type_name -> remoteagent.core.v1.Text
-	99,  // 19: remoteagent.core.v1.SessionHeaderView.agent:type_name -> remoteagent.v1.Agent
-	100, // 20: remoteagent.core.v1.SessionHeaderView.status:type_name -> remoteagent.core.v1.SessionDisplayStatus
-	101, // 21: remoteagent.core.v1.SessionHeaderView.tone:type_name -> remoteagent.core.v1.SessionTone
-	98,  // 22: remoteagent.core.v1.SessionHeaderView.status_text:type_name -> remoteagent.core.v1.Text
-	102, // 23: remoteagent.core.v1.SessionHeaderView.approval_mode:type_name -> remoteagent.v1.ApprovalMode
-	98,  // 24: remoteagent.core.v1.SessionHeaderView.approval_mode_label:type_name -> remoteagent.core.v1.Text
-	98,  // 25: remoteagent.core.v1.SessionHeaderView.effort_label:type_name -> remoteagent.core.v1.Text
-	98,  // 26: remoteagent.core.v1.SessionHeaderView.context_text:type_name -> remoteagent.core.v1.Text
-	98,  // 27: remoteagent.core.v1.SessionHeaderView.computer_name:type_name -> remoteagent.core.v1.Text
-	103, // 28: remoteagent.core.v1.SessionHeaderView.conn_state:type_name -> remoteagent.core.v1.ConnState
-	98,  // 29: remoteagent.core.v1.SessionHeaderView.protocol_mismatch_text:type_name -> remoteagent.core.v1.Text
-	98,  // 30: remoteagent.core.v1.SessionHeaderView.forked_from_title:type_name -> remoteagent.core.v1.Text
-	24,  // 31: remoteagent.core.v1.SessionHeaderView.capabilities:type_name -> remoteagent.core.v1.SessionCapabilitiesView
+	22,  // 0: remoteagent.core.v1.SessionScreenRequest.window:type_name -> remoteagent.core.v1.SessionWindowRequest
+	26,  // 1: remoteagent.core.v1.SessionViewModel.header:type_name -> remoteagent.core.v1.SessionHeaderView
+	33,  // 2: remoteagent.core.v1.SessionViewModel.actions:type_name -> remoteagent.core.v1.SessionActionsView
+	35,  // 3: remoteagent.core.v1.SessionViewModel.dock:type_name -> remoteagent.core.v1.SessionDockView
+	47,  // 4: remoteagent.core.v1.SessionViewModel.composer:type_name -> remoteagent.core.v1.SessionComposerView
+	49,  // 5: remoteagent.core.v1.SessionViewModel.timeline:type_name -> remoteagent.core.v1.SessionTimelineView
+	65,  // 6: remoteagent.core.v1.SessionViewModel.image_viewer:type_name -> remoteagent.core.v1.SessionImageViewerView
+	24,  // 7: remoteagent.core.v1.SessionViewModel.bottom_card:type_name -> remoteagent.core.v1.SessionBottomCardView
+	99,  // 8: remoteagent.core.v1.SessionBottomCardView.title:type_name -> remoteagent.core.v1.Text
+	99,  // 9: remoteagent.core.v1.SessionBottomCardView.body:type_name -> remoteagent.core.v1.Text
+	99,  // 10: remoteagent.core.v1.SessionBottomCardView.resume_label:type_name -> remoteagent.core.v1.Text
+	99,  // 11: remoteagent.core.v1.SessionBottomCardView.error_text:type_name -> remoteagent.core.v1.Text
+	99,  // 12: remoteagent.core.v1.SessionCapabilitiesView.terminal_hint:type_name -> remoteagent.core.v1.Text
+	99,  // 13: remoteagent.core.v1.SessionCapabilitiesView.image_upload_blocked_reason:type_name -> remoteagent.core.v1.Text
+	99,  // 14: remoteagent.core.v1.SessionCapabilitiesView.file_upload_blocked_reason:type_name -> remoteagent.core.v1.Text
+	99,  // 15: remoteagent.core.v1.SessionCapabilitiesView.original_image_hint:type_name -> remoteagent.core.v1.Text
+	99,  // 16: remoteagent.core.v1.SessionCapabilitiesView.file_metadata_notice:type_name -> remoteagent.core.v1.Text
+	99,  // 17: remoteagent.core.v1.SessionHeaderView.title:type_name -> remoteagent.core.v1.Text
+	99,  // 18: remoteagent.core.v1.SessionHeaderView.project_name:type_name -> remoteagent.core.v1.Text
+	100, // 19: remoteagent.core.v1.SessionHeaderView.agent:type_name -> remoteagent.v1.Agent
+	101, // 20: remoteagent.core.v1.SessionHeaderView.status:type_name -> remoteagent.core.v1.SessionDisplayStatus
+	102, // 21: remoteagent.core.v1.SessionHeaderView.tone:type_name -> remoteagent.core.v1.SessionTone
+	99,  // 22: remoteagent.core.v1.SessionHeaderView.status_text:type_name -> remoteagent.core.v1.Text
+	103, // 23: remoteagent.core.v1.SessionHeaderView.approval_mode:type_name -> remoteagent.v1.ApprovalMode
+	99,  // 24: remoteagent.core.v1.SessionHeaderView.approval_mode_label:type_name -> remoteagent.core.v1.Text
+	99,  // 25: remoteagent.core.v1.SessionHeaderView.effort_label:type_name -> remoteagent.core.v1.Text
+	99,  // 26: remoteagent.core.v1.SessionHeaderView.context_text:type_name -> remoteagent.core.v1.Text
+	99,  // 27: remoteagent.core.v1.SessionHeaderView.computer_name:type_name -> remoteagent.core.v1.Text
+	104, // 28: remoteagent.core.v1.SessionHeaderView.conn_state:type_name -> remoteagent.core.v1.ConnState
+	99,  // 29: remoteagent.core.v1.SessionHeaderView.protocol_mismatch_text:type_name -> remoteagent.core.v1.Text
+	99,  // 30: remoteagent.core.v1.SessionHeaderView.forked_from_title:type_name -> remoteagent.core.v1.Text
+	25,  // 31: remoteagent.core.v1.SessionHeaderView.capabilities:type_name -> remoteagent.core.v1.SessionCapabilitiesView
 	0,   // 32: remoteagent.core.v1.SessionHeaderView.computer_reachability:type_name -> remoteagent.core.v1.ComputerReachability
-	26,  // 33: remoteagent.core.v1.SessionHeaderView.direct_chip:type_name -> remoteagent.core.v1.SessionDirectChipView
+	27,  // 33: remoteagent.core.v1.SessionHeaderView.direct_chip:type_name -> remoteagent.core.v1.SessionDirectChipView
 	1,   // 34: remoteagent.core.v1.SessionHeaderView.absent_stage:type_name -> remoteagent.core.v1.SessionOpeningStage
-	98,  // 35: remoteagent.core.v1.SessionHeaderView.absent_title:type_name -> remoteagent.core.v1.Text
-	98,  // 36: remoteagent.core.v1.SessionHeaderView.absent_body:type_name -> remoteagent.core.v1.Text
-	98,  // 37: remoteagent.core.v1.SessionDirectChipView.label_text:type_name -> remoteagent.core.v1.Text
-	98,  // 38: remoteagent.core.v1.SessionDirectChipView.popover_title:type_name -> remoteagent.core.v1.Text
-	98,  // 39: remoteagent.core.v1.SessionDirectChipView.popover_body:type_name -> remoteagent.core.v1.Text
-	98,  // 40: remoteagent.core.v1.SessionDirectChipView.popover_foot:type_name -> remoteagent.core.v1.Text
-	98,  // 41: remoteagent.core.v1.SessionModelChoiceView.note:type_name -> remoteagent.core.v1.Text
-	98,  // 42: remoteagent.core.v1.SessionEffortChoiceView.label:type_name -> remoteagent.core.v1.Text
-	102, // 43: remoteagent.core.v1.SessionModeChoiceView.mode:type_name -> remoteagent.v1.ApprovalMode
-	98,  // 44: remoteagent.core.v1.SessionModeChoiceView.label:type_name -> remoteagent.core.v1.Text
-	98,  // 45: remoteagent.core.v1.SessionModeChoiceView.note:type_name -> remoteagent.core.v1.Text
-	98,  // 46: remoteagent.core.v1.SessionUsageEntryView.subtitle:type_name -> remoteagent.core.v1.Text
-	98,  // 47: remoteagent.core.v1.SessionUsageEntryView.value_text:type_name -> remoteagent.core.v1.Text
-	98,  // 48: remoteagent.core.v1.SessionUsageEntryView.footnote:type_name -> remoteagent.core.v1.Text
+	99,  // 35: remoteagent.core.v1.SessionHeaderView.absent_title:type_name -> remoteagent.core.v1.Text
+	99,  // 36: remoteagent.core.v1.SessionHeaderView.absent_body:type_name -> remoteagent.core.v1.Text
+	99,  // 37: remoteagent.core.v1.SessionDirectChipView.label_text:type_name -> remoteagent.core.v1.Text
+	99,  // 38: remoteagent.core.v1.SessionDirectChipView.popover_title:type_name -> remoteagent.core.v1.Text
+	99,  // 39: remoteagent.core.v1.SessionDirectChipView.popover_body:type_name -> remoteagent.core.v1.Text
+	99,  // 40: remoteagent.core.v1.SessionDirectChipView.popover_foot:type_name -> remoteagent.core.v1.Text
+	99,  // 41: remoteagent.core.v1.SessionModelChoiceView.note:type_name -> remoteagent.core.v1.Text
+	99,  // 42: remoteagent.core.v1.SessionEffortChoiceView.label:type_name -> remoteagent.core.v1.Text
+	103, // 43: remoteagent.core.v1.SessionModeChoiceView.mode:type_name -> remoteagent.v1.ApprovalMode
+	99,  // 44: remoteagent.core.v1.SessionModeChoiceView.label:type_name -> remoteagent.core.v1.Text
+	99,  // 45: remoteagent.core.v1.SessionModeChoiceView.note:type_name -> remoteagent.core.v1.Text
+	99,  // 46: remoteagent.core.v1.SessionUsageEntryView.subtitle:type_name -> remoteagent.core.v1.Text
+	99,  // 47: remoteagent.core.v1.SessionUsageEntryView.value_text:type_name -> remoteagent.core.v1.Text
+	99,  // 48: remoteagent.core.v1.SessionUsageEntryView.footnote:type_name -> remoteagent.core.v1.Text
 	3,   // 49: remoteagent.core.v1.SessionMenuItemView.kind:type_name -> remoteagent.core.v1.SessionMenuItemKind
-	98,  // 50: remoteagent.core.v1.SessionMenuItemView.label:type_name -> remoteagent.core.v1.Text
-	98,  // 51: remoteagent.core.v1.SessionMenuItemView.value_text:type_name -> remoteagent.core.v1.Text
-	98,  // 52: remoteagent.core.v1.SessionMenuItemView.note_text:type_name -> remoteagent.core.v1.Text
-	104, // 53: remoteagent.core.v1.SessionActionsView.interrupt:type_name -> remoteagent.core.v1.SessionCommandState
-	104, // 54: remoteagent.core.v1.SessionActionsView.end:type_name -> remoteagent.core.v1.SessionCommandState
-	98,  // 55: remoteagent.core.v1.SessionActionsView.end_confirm_note:type_name -> remoteagent.core.v1.Text
-	104, // 56: remoteagent.core.v1.SessionActionsView.rename:type_name -> remoteagent.core.v1.SessionCommandState
-	104, // 57: remoteagent.core.v1.SessionActionsView.fork:type_name -> remoteagent.core.v1.SessionCommandState
-	104, // 58: remoteagent.core.v1.SessionActionsView.compact:type_name -> remoteagent.core.v1.SessionCommandState
-	104, // 59: remoteagent.core.v1.SessionActionsView.set_model:type_name -> remoteagent.core.v1.SessionCommandState
-	98,  // 60: remoteagent.core.v1.SessionActionsView.models_error:type_name -> remoteagent.core.v1.Text
-	27,  // 61: remoteagent.core.v1.SessionActionsView.model_choices:type_name -> remoteagent.core.v1.SessionModelChoiceView
-	28,  // 62: remoteagent.core.v1.SessionActionsView.effort_choices:type_name -> remoteagent.core.v1.SessionEffortChoiceView
-	104, // 63: remoteagent.core.v1.SessionActionsView.set_mode:type_name -> remoteagent.core.v1.SessionCommandState
-	29,  // 64: remoteagent.core.v1.SessionActionsView.mode_choices:type_name -> remoteagent.core.v1.SessionModeChoiceView
-	30,  // 65: remoteagent.core.v1.SessionActionsView.usage_entry:type_name -> remoteagent.core.v1.SessionUsageEntryView
-	98,  // 66: remoteagent.core.v1.SessionActionsView.mode_permission_notice:type_name -> remoteagent.core.v1.Text
-	31,  // 67: remoteagent.core.v1.SessionActionsView.menu_items:type_name -> remoteagent.core.v1.SessionMenuItemView
-	27,  // 68: remoteagent.core.v1.SessionActionsView.folded_model_choices:type_name -> remoteagent.core.v1.SessionModelChoiceView
-	98,  // 69: remoteagent.core.v1.SessionActionsView.mode_terminal_notice:type_name -> remoteagent.core.v1.Text
-	98,  // 70: remoteagent.core.v1.SessionActionsView.mode_footer_text:type_name -> remoteagent.core.v1.Text
-	98,  // 71: remoteagent.core.v1.SessionActionsView.mode_error_text:type_name -> remoteagent.core.v1.Text
+	99,  // 50: remoteagent.core.v1.SessionMenuItemView.label:type_name -> remoteagent.core.v1.Text
+	99,  // 51: remoteagent.core.v1.SessionMenuItemView.value_text:type_name -> remoteagent.core.v1.Text
+	99,  // 52: remoteagent.core.v1.SessionMenuItemView.note_text:type_name -> remoteagent.core.v1.Text
+	105, // 53: remoteagent.core.v1.SessionActionsView.interrupt:type_name -> remoteagent.core.v1.SessionCommandState
+	105, // 54: remoteagent.core.v1.SessionActionsView.end:type_name -> remoteagent.core.v1.SessionCommandState
+	99,  // 55: remoteagent.core.v1.SessionActionsView.end_confirm_note:type_name -> remoteagent.core.v1.Text
+	105, // 56: remoteagent.core.v1.SessionActionsView.rename:type_name -> remoteagent.core.v1.SessionCommandState
+	105, // 57: remoteagent.core.v1.SessionActionsView.fork:type_name -> remoteagent.core.v1.SessionCommandState
+	105, // 58: remoteagent.core.v1.SessionActionsView.compact:type_name -> remoteagent.core.v1.SessionCommandState
+	105, // 59: remoteagent.core.v1.SessionActionsView.set_model:type_name -> remoteagent.core.v1.SessionCommandState
+	99,  // 60: remoteagent.core.v1.SessionActionsView.models_error:type_name -> remoteagent.core.v1.Text
+	28,  // 61: remoteagent.core.v1.SessionActionsView.model_choices:type_name -> remoteagent.core.v1.SessionModelChoiceView
+	29,  // 62: remoteagent.core.v1.SessionActionsView.effort_choices:type_name -> remoteagent.core.v1.SessionEffortChoiceView
+	105, // 63: remoteagent.core.v1.SessionActionsView.set_mode:type_name -> remoteagent.core.v1.SessionCommandState
+	30,  // 64: remoteagent.core.v1.SessionActionsView.mode_choices:type_name -> remoteagent.core.v1.SessionModeChoiceView
+	31,  // 65: remoteagent.core.v1.SessionActionsView.usage_entry:type_name -> remoteagent.core.v1.SessionUsageEntryView
+	99,  // 66: remoteagent.core.v1.SessionActionsView.mode_permission_notice:type_name -> remoteagent.core.v1.Text
+	32,  // 67: remoteagent.core.v1.SessionActionsView.menu_items:type_name -> remoteagent.core.v1.SessionMenuItemView
+	28,  // 68: remoteagent.core.v1.SessionActionsView.folded_model_choices:type_name -> remoteagent.core.v1.SessionModelChoiceView
+	99,  // 69: remoteagent.core.v1.SessionActionsView.mode_terminal_notice:type_name -> remoteagent.core.v1.Text
+	99,  // 70: remoteagent.core.v1.SessionActionsView.mode_footer_text:type_name -> remoteagent.core.v1.Text
+	99,  // 71: remoteagent.core.v1.SessionActionsView.mode_error_text:type_name -> remoteagent.core.v1.Text
 	2,   // 72: remoteagent.core.v1.SessionActionsView.model_sheet_state:type_name -> remoteagent.core.v1.SessionModelSheetState
-	98,  // 73: remoteagent.core.v1.SessionActionsView.locked_model_label:type_name -> remoteagent.core.v1.Text
-	98,  // 74: remoteagent.core.v1.SessionActionsView.locked_effort_label:type_name -> remoteagent.core.v1.Text
-	98,  // 75: remoteagent.core.v1.SessionActionsView.effort_note:type_name -> remoteagent.core.v1.Text
-	98,  // 76: remoteagent.core.v1.SessionActionsView.model_footer_text:type_name -> remoteagent.core.v1.Text
-	98,  // 77: remoteagent.core.v1.SessionActionsView.model_switching_text:type_name -> remoteagent.core.v1.Text
-	98,  // 78: remoteagent.core.v1.SessionActionsView.model_error_text:type_name -> remoteagent.core.v1.Text
-	98,  // 79: remoteagent.core.v1.SessionActionsView.compact_error_text:type_name -> remoteagent.core.v1.Text
-	98,  // 80: remoteagent.core.v1.SessionActionsView.compact_note_text:type_name -> remoteagent.core.v1.Text
-	98,  // 81: remoteagent.core.v1.SessionActionsView.rename_error_text:type_name -> remoteagent.core.v1.Text
-	105, // 82: remoteagent.core.v1.SessionResolutionNoticeView.outcome:type_name -> remoteagent.core.v1.ResolutionOutcome
-	98,  // 83: remoteagent.core.v1.SessionResolutionNoticeView.text:type_name -> remoteagent.core.v1.Text
+	99,  // 73: remoteagent.core.v1.SessionActionsView.locked_model_label:type_name -> remoteagent.core.v1.Text
+	99,  // 74: remoteagent.core.v1.SessionActionsView.locked_effort_label:type_name -> remoteagent.core.v1.Text
+	99,  // 75: remoteagent.core.v1.SessionActionsView.effort_note:type_name -> remoteagent.core.v1.Text
+	99,  // 76: remoteagent.core.v1.SessionActionsView.model_footer_text:type_name -> remoteagent.core.v1.Text
+	99,  // 77: remoteagent.core.v1.SessionActionsView.model_switching_text:type_name -> remoteagent.core.v1.Text
+	99,  // 78: remoteagent.core.v1.SessionActionsView.model_error_text:type_name -> remoteagent.core.v1.Text
+	99,  // 79: remoteagent.core.v1.SessionActionsView.compact_error_text:type_name -> remoteagent.core.v1.Text
+	99,  // 80: remoteagent.core.v1.SessionActionsView.compact_note_text:type_name -> remoteagent.core.v1.Text
+	99,  // 81: remoteagent.core.v1.SessionActionsView.rename_error_text:type_name -> remoteagent.core.v1.Text
+	106, // 82: remoteagent.core.v1.SessionResolutionNoticeView.outcome:type_name -> remoteagent.core.v1.ResolutionOutcome
+	99,  // 83: remoteagent.core.v1.SessionResolutionNoticeView.text:type_name -> remoteagent.core.v1.Text
 	4,   // 84: remoteagent.core.v1.SessionDockView.kind:type_name -> remoteagent.core.v1.SessionDockKind
-	98,  // 85: remoteagent.core.v1.SessionDockView.title:type_name -> remoteagent.core.v1.Text
-	98,  // 86: remoteagent.core.v1.SessionDockView.summary:type_name -> remoteagent.core.v1.Text
-	98,  // 87: remoteagent.core.v1.SessionDockView.meta:type_name -> remoteagent.core.v1.Text
-	104, // 88: remoteagent.core.v1.SessionDockView.command:type_name -> remoteagent.core.v1.SessionCommandState
-	98,  // 89: remoteagent.core.v1.SessionDockView.time_left_plain:type_name -> remoteagent.core.v1.Text
-	33,  // 90: remoteagent.core.v1.SessionDockView.external_resolution:type_name -> remoteagent.core.v1.SessionResolutionNoticeView
-	35,  // 91: remoteagent.core.v1.SessionDockView.approval:type_name -> remoteagent.core.v1.SessionApprovalDockView
-	38,  // 92: remoteagent.core.v1.SessionDockView.question:type_name -> remoteagent.core.v1.SessionQuestionDockView
-	40,  // 93: remoteagent.core.v1.SessionDockView.plan:type_name -> remoteagent.core.v1.SessionPlanDockView
-	41,  // 94: remoteagent.core.v1.SessionDockView.terminal_popup:type_name -> remoteagent.core.v1.SessionTerminalPopupDockView
-	98,  // 95: remoteagent.core.v1.SessionApprovalDockView.always_label:type_name -> remoteagent.core.v1.Text
-	98,  // 96: remoteagent.core.v1.SessionApprovalDockView.deny_reason_placeholder:type_name -> remoteagent.core.v1.Text
-	106, // 97: remoteagent.core.v1.SessionApprovalDockView.dock_actions:type_name -> remoteagent.core.v1.ApprovalActionsView
-	106, // 98: remoteagent.core.v1.SessionApprovalDockView.page_actions:type_name -> remoteagent.core.v1.ApprovalActionsView
-	36,  // 99: remoteagent.core.v1.SessionQuestionStepView.options:type_name -> remoteagent.core.v1.SessionQuestionOptionView
-	107, // 100: remoteagent.core.v1.SessionQuestionStepView.question_document:type_name -> remoteagent.core.v1.MarkdownDocument
-	98,  // 101: remoteagent.core.v1.SessionQuestionDockView.progress_text:type_name -> remoteagent.core.v1.Text
-	37,  // 102: remoteagent.core.v1.SessionQuestionDockView.question:type_name -> remoteagent.core.v1.SessionQuestionStepView
-	98,  // 103: remoteagent.core.v1.SessionQuestionDockView.submit_button_label:type_name -> remoteagent.core.v1.Text
-	98,  // 104: remoteagent.core.v1.SessionQuestionDockView.answered_text:type_name -> remoteagent.core.v1.Text
-	108, // 105: remoteagent.core.v1.SessionPlanChoiceOptionView.choice:type_name -> remoteagent.v1.PlanChoice
-	98,  // 106: remoteagent.core.v1.SessionPlanChoiceOptionView.label:type_name -> remoteagent.core.v1.Text
-	98,  // 107: remoteagent.core.v1.SessionPlanDockView.note:type_name -> remoteagent.core.v1.Text
-	39,  // 108: remoteagent.core.v1.SessionPlanDockView.choices:type_name -> remoteagent.core.v1.SessionPlanChoiceOptionView
-	107, // 109: remoteagent.core.v1.SessionPlanDockView.document:type_name -> remoteagent.core.v1.MarkdownDocument
-	98,  // 110: remoteagent.core.v1.SessionTerminalPopupDockView.popup_title:type_name -> remoteagent.core.v1.Text
-	98,  // 111: remoteagent.core.v1.SessionTerminalPopupDockView.hint:type_name -> remoteagent.core.v1.Text
-	5,   // 112: remoteagent.core.v1.SessionTrayItemView.group:type_name -> remoteagent.core.v1.SessionTrayGroupKind
-	6,   // 113: remoteagent.core.v1.SessionTrayItemView.tone:type_name -> remoteagent.core.v1.SessionTrayTone
-	98,  // 114: remoteagent.core.v1.SessionTrayItemView.source_label:type_name -> remoteagent.core.v1.Text
-	109, // 115: remoteagent.core.v1.SessionTrayItemView.mode:type_name -> remoteagent.v1.SendMode
-	98,  // 116: remoteagent.core.v1.SessionTrayItemView.reason_text:type_name -> remoteagent.core.v1.Text
-	110, // 117: remoteagent.core.v1.SessionTrayItemView.local_attachments:type_name -> remoteagent.core.v1.OutboxAttachmentSummary
-	98,  // 118: remoteagent.core.v1.SessionTrayItemView.body_text:type_name -> remoteagent.core.v1.Text
-	98,  // 119: remoteagent.core.v1.SessionTrayItemView.activity_text:type_name -> remoteagent.core.v1.Text
-	5,   // 120: remoteagent.core.v1.SessionTrayGroupView.kind:type_name -> remoteagent.core.v1.SessionTrayGroupKind
-	6,   // 121: remoteagent.core.v1.SessionTrayGroupView.tone:type_name -> remoteagent.core.v1.SessionTrayTone
-	98,  // 122: remoteagent.core.v1.SessionTrayGroupView.title:type_name -> remoteagent.core.v1.Text
-	98,  // 123: remoteagent.core.v1.SessionTrayGroupView.header_text:type_name -> remoteagent.core.v1.Text
-	42,  // 124: remoteagent.core.v1.SessionTrayGroupView.items:type_name -> remoteagent.core.v1.SessionTrayItemView
-	98,  // 125: remoteagent.core.v1.SessionTrayUndoView.label:type_name -> remoteagent.core.v1.Text
-	43,  // 126: remoteagent.core.v1.SessionPendingTrayView.groups:type_name -> remoteagent.core.v1.SessionTrayGroupView
-	42,  // 127: remoteagent.core.v1.SessionPendingTrayView.ordered_items:type_name -> remoteagent.core.v1.SessionTrayItemView
-	44,  // 128: remoteagent.core.v1.SessionPendingTrayView.undo:type_name -> remoteagent.core.v1.SessionTrayUndoView
-	98,  // 129: remoteagent.core.v1.SessionComposerView.disabled_reason:type_name -> remoteagent.core.v1.Text
-	98,  // 130: remoteagent.core.v1.SessionComposerView.placeholder:type_name -> remoteagent.core.v1.Text
-	45,  // 131: remoteagent.core.v1.SessionComposerView.pending_tray:type_name -> remoteagent.core.v1.SessionPendingTrayView
-	109, // 132: remoteagent.core.v1.SessionComposerView.default_send_mode:type_name -> remoteagent.v1.SendMode
-	98,  // 133: remoteagent.core.v1.SessionComposerView.slash_warning_title:type_name -> remoteagent.core.v1.Text
-	98,  // 134: remoteagent.core.v1.SessionComposerView.slash_warning_text:type_name -> remoteagent.core.v1.Text
-	111, // 135: remoteagent.core.v1.SessionComposerView.draft:type_name -> remoteagent.core.v1.AttachmentDraftView
-	98,  // 136: remoteagent.core.v1.SessionComposerView.interrupt_error:type_name -> remoteagent.core.v1.Text
-	98,  // 137: remoteagent.core.v1.SessionTimelineBannerView.text:type_name -> remoteagent.core.v1.Text
-	98,  // 138: remoteagent.core.v1.SessionTimelineBannerView.retry_label:type_name -> remoteagent.core.v1.Text
-	49,  // 139: remoteagent.core.v1.SessionTimelineView.items:type_name -> remoteagent.core.v1.SessionTimelineItem
-	98,  // 140: remoteagent.core.v1.SessionTimelineView.history_notice:type_name -> remoteagent.core.v1.Text
-	62,  // 141: remoteagent.core.v1.SessionTimelineView.viewer_images:type_name -> remoteagent.core.v1.SessionViewerImageView
-	98,  // 142: remoteagent.core.v1.SessionTimelineView.load_earlier_label:type_name -> remoteagent.core.v1.Text
-	98,  // 143: remoteagent.core.v1.SessionTimelineView.loading_earlier_label:type_name -> remoteagent.core.v1.Text
-	47,  // 144: remoteagent.core.v1.SessionTimelineView.top_banner:type_name -> remoteagent.core.v1.SessionTimelineBannerView
-	47,  // 145: remoteagent.core.v1.SessionTimelineView.bottom_banner:type_name -> remoteagent.core.v1.SessionTimelineBannerView
-	7,   // 146: remoteagent.core.v1.SessionTimelineView.reveal_state:type_name -> remoteagent.core.v1.SessionTimelineRevealState
-	1,   // 147: remoteagent.core.v1.SessionTimelineView.opening_stage:type_name -> remoteagent.core.v1.SessionOpeningStage
-	98,  // 148: remoteagent.core.v1.SessionTimelineView.opening_slow_text:type_name -> remoteagent.core.v1.Text
-	59,  // 149: remoteagent.core.v1.SessionTimelineView.all_shared_files:type_name -> remoteagent.core.v1.SessionSharedFileItem
-	53,  // 150: remoteagent.core.v1.SessionTimelineItem.user_message:type_name -> remoteagent.core.v1.SessionUserMessageItem
-	54,  // 151: remoteagent.core.v1.SessionTimelineItem.agent_message:type_name -> remoteagent.core.v1.SessionAgentMessageItem
-	55,  // 152: remoteagent.core.v1.SessionTimelineItem.reasoning:type_name -> remoteagent.core.v1.SessionReasoningItem
-	56,  // 153: remoteagent.core.v1.SessionTimelineItem.tool_call:type_name -> remoteagent.core.v1.SessionToolCallItem
-	57,  // 154: remoteagent.core.v1.SessionTimelineItem.tool_group:type_name -> remoteagent.core.v1.SessionToolGroupItem
-	60,  // 155: remoteagent.core.v1.SessionTimelineItem.shared_files:type_name -> remoteagent.core.v1.SessionSharedFilesItem
-	61,  // 156: remoteagent.core.v1.SessionTimelineItem.generated_images:type_name -> remoteagent.core.v1.SessionGeneratedImagesItem
-	65,  // 157: remoteagent.core.v1.SessionTimelineItem.async_question:type_name -> remoteagent.core.v1.SessionAsyncQuestionItem
-	66,  // 158: remoteagent.core.v1.SessionTimelineItem.plan:type_name -> remoteagent.core.v1.SessionPlanItem
-	67,  // 159: remoteagent.core.v1.SessionTimelineItem.note:type_name -> remoteagent.core.v1.SessionNoteItem
-	69,  // 160: remoteagent.core.v1.SessionTimelineItem.turn_end:type_name -> remoteagent.core.v1.SessionTurnEndItem
-	70,  // 161: remoteagent.core.v1.SessionTimelineItem.error_line:type_name -> remoteagent.core.v1.SessionErrorLineItem
-	71,  // 162: remoteagent.core.v1.SessionTimelineItem.fork_marker:type_name -> remoteagent.core.v1.SessionForkItem
-	72,  // 163: remoteagent.core.v1.SessionTimelineItem.input_state:type_name -> remoteagent.core.v1.SessionInputStateItem
-	73,  // 164: remoteagent.core.v1.SessionTimelineItem.quiet_scheduled_group:type_name -> remoteagent.core.v1.SessionQuietScheduledGroupItem
-	74,  // 165: remoteagent.core.v1.SessionTimelineItem.skeleton:type_name -> remoteagent.core.v1.SessionSkeletonItem
-	68,  // 166: remoteagent.core.v1.SessionTimelineItem.notify_receipt:type_name -> remoteagent.core.v1.SessionNotifyReceiptItem
-	98,  // 167: remoteagent.core.v1.SessionFileRefView.size_text:type_name -> remoteagent.core.v1.Text
-	98,  // 168: remoteagent.core.v1.SessionMessageTextSegment.image_label:type_name -> remoteagent.core.v1.Text
-	8,   // 169: remoteagent.core.v1.SessionImageView.sync_state:type_name -> remoteagent.core.v1.SessionImageSyncState
-	112, // 170: remoteagent.core.v1.SessionImageView.preview_format:type_name -> remoteagent.v1.ImageFormat
-	50,  // 171: remoteagent.core.v1.SessionUserMessageItem.files:type_name -> remoteagent.core.v1.SessionFileRefView
-	98,  // 172: remoteagent.core.v1.SessionUserMessageItem.origin_caption:type_name -> remoteagent.core.v1.Text
-	51,  // 173: remoteagent.core.v1.SessionUserMessageItem.text_segments:type_name -> remoteagent.core.v1.SessionMessageTextSegment
-	52,  // 174: remoteagent.core.v1.SessionUserMessageItem.image_views:type_name -> remoteagent.core.v1.SessionImageView
-	107, // 175: remoteagent.core.v1.SessionAgentMessageItem.document:type_name -> remoteagent.core.v1.MarkdownDocument
-	107, // 176: remoteagent.core.v1.SessionReasoningItem.document:type_name -> remoteagent.core.v1.MarkdownDocument
-	113, // 177: remoteagent.core.v1.SessionToolCallItem.tool_kind:type_name -> remoteagent.v1.ToolKind
-	9,   // 178: remoteagent.core.v1.SessionToolCallItem.status:type_name -> remoteagent.core.v1.SessionToolStatus
-	98,  // 179: remoteagent.core.v1.SessionToolCallItem.background_label:type_name -> remoteagent.core.v1.Text
-	98,  // 180: remoteagent.core.v1.SessionToolCallItem.decision_label:type_name -> remoteagent.core.v1.Text
-	52,  // 181: remoteagent.core.v1.SessionToolCallItem.image_views:type_name -> remoteagent.core.v1.SessionImageView
-	98,  // 182: remoteagent.core.v1.SessionToolCallItem.status_label:type_name -> remoteagent.core.v1.Text
-	98,  // 183: remoteagent.core.v1.SessionToolCallItem.running_preview:type_name -> remoteagent.core.v1.Text
-	98,  // 184: remoteagent.core.v1.SessionToolCallItem.completed_meta_text:type_name -> remoteagent.core.v1.Text
-	98,  // 185: remoteagent.core.v1.SessionToolCallItem.running_meta_text:type_name -> remoteagent.core.v1.Text
-	56,  // 186: remoteagent.core.v1.SessionToolGroupItem.calls:type_name -> remoteagent.core.v1.SessionToolCallItem
-	98,  // 187: remoteagent.core.v1.SessionToolGroupItem.summary:type_name -> remoteagent.core.v1.Text
-	9,   // 188: remoteagent.core.v1.SessionToolGroupItem.status:type_name -> remoteagent.core.v1.SessionToolStatus
-	15,  // 189: remoteagent.core.v1.SharedFileMenuItemView.action:type_name -> remoteagent.core.v1.SharedFileMenuAction
-	98,  // 190: remoteagent.core.v1.SharedFileMenuItemView.label:type_name -> remoteagent.core.v1.Text
-	98,  // 191: remoteagent.core.v1.SharedFileMenuItemView.disabled_reason:type_name -> remoteagent.core.v1.Text
-	10,  // 192: remoteagent.core.v1.SessionSharedFileItem.kind:type_name -> remoteagent.core.v1.SharedFileKind
-	98,  // 193: remoteagent.core.v1.SessionSharedFileItem.kind_label:type_name -> remoteagent.core.v1.Text
-	98,  // 194: remoteagent.core.v1.SessionSharedFileItem.size_text:type_name -> remoteagent.core.v1.Text
-	98,  // 195: remoteagent.core.v1.SessionSharedFileItem.source_caption:type_name -> remoteagent.core.v1.Text
-	13,  // 196: remoteagent.core.v1.SessionSharedFileItem.status:type_name -> remoteagent.core.v1.SharedFileCardStatus
-	98,  // 197: remoteagent.core.v1.SessionSharedFileItem.subtitle:type_name -> remoteagent.core.v1.Text
-	98,  // 198: remoteagent.core.v1.SessionSharedFileItem.a11y_label:type_name -> remoteagent.core.v1.Text
-	14,  // 199: remoteagent.core.v1.SessionSharedFileItem.primary_action:type_name -> remoteagent.core.v1.SharedFilePrimaryAction
-	98,  // 200: remoteagent.core.v1.SessionSharedFileItem.primary_label:type_name -> remoteagent.core.v1.Text
-	98,  // 201: remoteagent.core.v1.SessionSharedFileItem.primary_disabled_reason:type_name -> remoteagent.core.v1.Text
-	58,  // 202: remoteagent.core.v1.SessionSharedFileItem.menu_items:type_name -> remoteagent.core.v1.SharedFileMenuItemView
-	11,  // 203: remoteagent.core.v1.SessionSharedFileItem.web_preview_kind:type_name -> remoteagent.core.v1.SharedFileWebPreviewKind
-	59,  // 204: remoteagent.core.v1.SessionSharedFilesItem.files:type_name -> remoteagent.core.v1.SessionSharedFileItem
-	98,  // 205: remoteagent.core.v1.SessionGeneratedImagesItem.source_label:type_name -> remoteagent.core.v1.Text
-	52,  // 206: remoteagent.core.v1.SessionGeneratedImagesItem.image_views:type_name -> remoteagent.core.v1.SessionImageView
-	98,  // 207: remoteagent.core.v1.SessionViewerImageView.source_label:type_name -> remoteagent.core.v1.Text
-	8,   // 208: remoteagent.core.v1.SessionViewerImageView.sync_state:type_name -> remoteagent.core.v1.SessionImageSyncState
-	112, // 209: remoteagent.core.v1.SessionViewerImageView.preview_format:type_name -> remoteagent.v1.ImageFormat
-	98,  // 210: remoteagent.core.v1.SessionViewerImageView.meta_text:type_name -> remoteagent.core.v1.Text
-	98,  // 211: remoteagent.core.v1.SessionViewerImageView.unsynced_note:type_name -> remoteagent.core.v1.Text
-	98,  // 212: remoteagent.core.v1.SessionViewerImageView.position_text:type_name -> remoteagent.core.v1.Text
-	62,  // 213: remoteagent.core.v1.SessionImageViewerView.current_image:type_name -> remoteagent.core.v1.SessionViewerImageView
-	98,  // 214: remoteagent.core.v1.SessionImageViewerView.empty_text:type_name -> remoteagent.core.v1.Text
-	63,  // 215: remoteagent.core.v1.SessionImageViewerView.previews:type_name -> remoteagent.core.v1.SessionViewerPreviewEntry
-	37,  // 216: remoteagent.core.v1.SessionAsyncQuestionItem.questions:type_name -> remoteagent.core.v1.SessionQuestionStepView
-	107, // 217: remoteagent.core.v1.SessionPlanItem.document:type_name -> remoteagent.core.v1.MarkdownDocument
-	107, // 218: remoteagent.core.v1.SessionPlanItem.folded_document:type_name -> remoteagent.core.v1.MarkdownDocument
-	17,  // 219: remoteagent.core.v1.SessionNoteItem.kind:type_name -> remoteagent.core.v1.SessionNoteKind
-	16,  // 220: remoteagent.core.v1.SessionNoteItem.tone:type_name -> remoteagent.core.v1.SessionNoteTone
-	98,  // 221: remoteagent.core.v1.SessionNoteItem.text:type_name -> remoteagent.core.v1.Text
-	98,  // 222: remoteagent.core.v1.SessionNoteItem.meta:type_name -> remoteagent.core.v1.Text
-	98,  // 223: remoteagent.core.v1.SessionNoteItem.emphasis:type_name -> remoteagent.core.v1.Text
-	98,  // 224: remoteagent.core.v1.SessionNotifyReceiptItem.label:type_name -> remoteagent.core.v1.Text
-	98,  // 225: remoteagent.core.v1.SessionNotifyReceiptItem.time:type_name -> remoteagent.core.v1.Text
-	114, // 226: remoteagent.core.v1.SessionTurnEndItem.outcome:type_name -> remoteagent.v1.TurnOutcome
-	98,  // 227: remoteagent.core.v1.SessionTurnEndItem.label:type_name -> remoteagent.core.v1.Text
-	98,  // 228: remoteagent.core.v1.SessionErrorLineItem.text:type_name -> remoteagent.core.v1.Text
-	98,  // 229: remoteagent.core.v1.SessionForkItem.source_title:type_name -> remoteagent.core.v1.Text
-	98,  // 230: remoteagent.core.v1.SessionForkItem.text:type_name -> remoteagent.core.v1.Text
-	18,  // 231: remoteagent.core.v1.SessionInputStateItem.kind:type_name -> remoteagent.core.v1.SessionInputNoticeKind
-	98,  // 232: remoteagent.core.v1.SessionInputStateItem.status_text:type_name -> remoteagent.core.v1.Text
-	98,  // 233: remoteagent.core.v1.SessionQuietScheduledGroupItem.title:type_name -> remoteagent.core.v1.Text
-	49,  // 234: remoteagent.core.v1.SessionQuietScheduledGroupItem.items:type_name -> remoteagent.core.v1.SessionTimelineItem
-	98,  // 235: remoteagent.core.v1.SessionSkeletonItem.text:type_name -> remoteagent.core.v1.Text
-	108, // 236: remoteagent.core.v1.SessionAnswerPlanAction.choice:type_name -> remoteagent.v1.PlanChoice
-	19,  // 237: remoteagent.core.v1.SessionSimpleCommandAction.kind:type_name -> remoteagent.core.v1.SessionSimpleCommandKind
-	102, // 238: remoteagent.core.v1.SessionSetApprovalModeAction.mode:type_name -> remoteagent.v1.ApprovalMode
-	239, // [239:239] is the sub-list for method output_type
-	239, // [239:239] is the sub-list for method input_type
-	239, // [239:239] is the sub-list for extension type_name
-	239, // [239:239] is the sub-list for extension extendee
-	0,   // [0:239] is the sub-list for field type_name
+	99,  // 85: remoteagent.core.v1.SessionDockView.title:type_name -> remoteagent.core.v1.Text
+	99,  // 86: remoteagent.core.v1.SessionDockView.summary:type_name -> remoteagent.core.v1.Text
+	99,  // 87: remoteagent.core.v1.SessionDockView.meta:type_name -> remoteagent.core.v1.Text
+	105, // 88: remoteagent.core.v1.SessionDockView.command:type_name -> remoteagent.core.v1.SessionCommandState
+	99,  // 89: remoteagent.core.v1.SessionDockView.time_left_plain:type_name -> remoteagent.core.v1.Text
+	34,  // 90: remoteagent.core.v1.SessionDockView.external_resolution:type_name -> remoteagent.core.v1.SessionResolutionNoticeView
+	36,  // 91: remoteagent.core.v1.SessionDockView.approval:type_name -> remoteagent.core.v1.SessionApprovalDockView
+	39,  // 92: remoteagent.core.v1.SessionDockView.question:type_name -> remoteagent.core.v1.SessionQuestionDockView
+	41,  // 93: remoteagent.core.v1.SessionDockView.plan:type_name -> remoteagent.core.v1.SessionPlanDockView
+	42,  // 94: remoteagent.core.v1.SessionDockView.terminal_popup:type_name -> remoteagent.core.v1.SessionTerminalPopupDockView
+	99,  // 95: remoteagent.core.v1.SessionApprovalDockView.always_label:type_name -> remoteagent.core.v1.Text
+	99,  // 96: remoteagent.core.v1.SessionApprovalDockView.deny_reason_placeholder:type_name -> remoteagent.core.v1.Text
+	107, // 97: remoteagent.core.v1.SessionApprovalDockView.dock_actions:type_name -> remoteagent.core.v1.ApprovalActionsView
+	107, // 98: remoteagent.core.v1.SessionApprovalDockView.page_actions:type_name -> remoteagent.core.v1.ApprovalActionsView
+	37,  // 99: remoteagent.core.v1.SessionQuestionStepView.options:type_name -> remoteagent.core.v1.SessionQuestionOptionView
+	108, // 100: remoteagent.core.v1.SessionQuestionStepView.question_document:type_name -> remoteagent.core.v1.MarkdownDocument
+	99,  // 101: remoteagent.core.v1.SessionQuestionDockView.progress_text:type_name -> remoteagent.core.v1.Text
+	38,  // 102: remoteagent.core.v1.SessionQuestionDockView.question:type_name -> remoteagent.core.v1.SessionQuestionStepView
+	99,  // 103: remoteagent.core.v1.SessionQuestionDockView.submit_button_label:type_name -> remoteagent.core.v1.Text
+	99,  // 104: remoteagent.core.v1.SessionQuestionDockView.answered_text:type_name -> remoteagent.core.v1.Text
+	109, // 105: remoteagent.core.v1.SessionPlanChoiceOptionView.choice:type_name -> remoteagent.v1.PlanChoice
+	99,  // 106: remoteagent.core.v1.SessionPlanChoiceOptionView.label:type_name -> remoteagent.core.v1.Text
+	99,  // 107: remoteagent.core.v1.SessionPlanDockView.note:type_name -> remoteagent.core.v1.Text
+	40,  // 108: remoteagent.core.v1.SessionPlanDockView.choices:type_name -> remoteagent.core.v1.SessionPlanChoiceOptionView
+	108, // 109: remoteagent.core.v1.SessionPlanDockView.document:type_name -> remoteagent.core.v1.MarkdownDocument
+	5,   // 110: remoteagent.core.v1.SessionPlanDockView.recovery_layout:type_name -> remoteagent.core.v1.PlanRecoveryLayout
+	99,  // 111: remoteagent.core.v1.SessionTerminalPopupDockView.popup_title:type_name -> remoteagent.core.v1.Text
+	99,  // 112: remoteagent.core.v1.SessionTerminalPopupDockView.hint:type_name -> remoteagent.core.v1.Text
+	6,   // 113: remoteagent.core.v1.SessionTrayItemView.group:type_name -> remoteagent.core.v1.SessionTrayGroupKind
+	7,   // 114: remoteagent.core.v1.SessionTrayItemView.tone:type_name -> remoteagent.core.v1.SessionTrayTone
+	99,  // 115: remoteagent.core.v1.SessionTrayItemView.source_label:type_name -> remoteagent.core.v1.Text
+	110, // 116: remoteagent.core.v1.SessionTrayItemView.mode:type_name -> remoteagent.v1.SendMode
+	99,  // 117: remoteagent.core.v1.SessionTrayItemView.reason_text:type_name -> remoteagent.core.v1.Text
+	111, // 118: remoteagent.core.v1.SessionTrayItemView.local_attachments:type_name -> remoteagent.core.v1.OutboxAttachmentSummary
+	99,  // 119: remoteagent.core.v1.SessionTrayItemView.body_text:type_name -> remoteagent.core.v1.Text
+	99,  // 120: remoteagent.core.v1.SessionTrayItemView.activity_text:type_name -> remoteagent.core.v1.Text
+	6,   // 121: remoteagent.core.v1.SessionTrayGroupView.kind:type_name -> remoteagent.core.v1.SessionTrayGroupKind
+	7,   // 122: remoteagent.core.v1.SessionTrayGroupView.tone:type_name -> remoteagent.core.v1.SessionTrayTone
+	99,  // 123: remoteagent.core.v1.SessionTrayGroupView.title:type_name -> remoteagent.core.v1.Text
+	99,  // 124: remoteagent.core.v1.SessionTrayGroupView.header_text:type_name -> remoteagent.core.v1.Text
+	43,  // 125: remoteagent.core.v1.SessionTrayGroupView.items:type_name -> remoteagent.core.v1.SessionTrayItemView
+	99,  // 126: remoteagent.core.v1.SessionTrayUndoView.label:type_name -> remoteagent.core.v1.Text
+	44,  // 127: remoteagent.core.v1.SessionPendingTrayView.groups:type_name -> remoteagent.core.v1.SessionTrayGroupView
+	43,  // 128: remoteagent.core.v1.SessionPendingTrayView.ordered_items:type_name -> remoteagent.core.v1.SessionTrayItemView
+	45,  // 129: remoteagent.core.v1.SessionPendingTrayView.undo:type_name -> remoteagent.core.v1.SessionTrayUndoView
+	99,  // 130: remoteagent.core.v1.SessionComposerView.disabled_reason:type_name -> remoteagent.core.v1.Text
+	99,  // 131: remoteagent.core.v1.SessionComposerView.placeholder:type_name -> remoteagent.core.v1.Text
+	46,  // 132: remoteagent.core.v1.SessionComposerView.pending_tray:type_name -> remoteagent.core.v1.SessionPendingTrayView
+	110, // 133: remoteagent.core.v1.SessionComposerView.default_send_mode:type_name -> remoteagent.v1.SendMode
+	99,  // 134: remoteagent.core.v1.SessionComposerView.slash_warning_title:type_name -> remoteagent.core.v1.Text
+	99,  // 135: remoteagent.core.v1.SessionComposerView.slash_warning_text:type_name -> remoteagent.core.v1.Text
+	112, // 136: remoteagent.core.v1.SessionComposerView.draft:type_name -> remoteagent.core.v1.AttachmentDraftView
+	99,  // 137: remoteagent.core.v1.SessionComposerView.interrupt_error:type_name -> remoteagent.core.v1.Text
+	99,  // 138: remoteagent.core.v1.SessionTimelineBannerView.text:type_name -> remoteagent.core.v1.Text
+	99,  // 139: remoteagent.core.v1.SessionTimelineBannerView.retry_label:type_name -> remoteagent.core.v1.Text
+	50,  // 140: remoteagent.core.v1.SessionTimelineView.items:type_name -> remoteagent.core.v1.SessionTimelineItem
+	99,  // 141: remoteagent.core.v1.SessionTimelineView.history_notice:type_name -> remoteagent.core.v1.Text
+	63,  // 142: remoteagent.core.v1.SessionTimelineView.viewer_images:type_name -> remoteagent.core.v1.SessionViewerImageView
+	99,  // 143: remoteagent.core.v1.SessionTimelineView.load_earlier_label:type_name -> remoteagent.core.v1.Text
+	99,  // 144: remoteagent.core.v1.SessionTimelineView.loading_earlier_label:type_name -> remoteagent.core.v1.Text
+	48,  // 145: remoteagent.core.v1.SessionTimelineView.top_banner:type_name -> remoteagent.core.v1.SessionTimelineBannerView
+	48,  // 146: remoteagent.core.v1.SessionTimelineView.bottom_banner:type_name -> remoteagent.core.v1.SessionTimelineBannerView
+	8,   // 147: remoteagent.core.v1.SessionTimelineView.reveal_state:type_name -> remoteagent.core.v1.SessionTimelineRevealState
+	1,   // 148: remoteagent.core.v1.SessionTimelineView.opening_stage:type_name -> remoteagent.core.v1.SessionOpeningStage
+	99,  // 149: remoteagent.core.v1.SessionTimelineView.opening_slow_text:type_name -> remoteagent.core.v1.Text
+	60,  // 150: remoteagent.core.v1.SessionTimelineView.all_shared_files:type_name -> remoteagent.core.v1.SessionSharedFileItem
+	54,  // 151: remoteagent.core.v1.SessionTimelineItem.user_message:type_name -> remoteagent.core.v1.SessionUserMessageItem
+	55,  // 152: remoteagent.core.v1.SessionTimelineItem.agent_message:type_name -> remoteagent.core.v1.SessionAgentMessageItem
+	56,  // 153: remoteagent.core.v1.SessionTimelineItem.reasoning:type_name -> remoteagent.core.v1.SessionReasoningItem
+	57,  // 154: remoteagent.core.v1.SessionTimelineItem.tool_call:type_name -> remoteagent.core.v1.SessionToolCallItem
+	58,  // 155: remoteagent.core.v1.SessionTimelineItem.tool_group:type_name -> remoteagent.core.v1.SessionToolGroupItem
+	61,  // 156: remoteagent.core.v1.SessionTimelineItem.shared_files:type_name -> remoteagent.core.v1.SessionSharedFilesItem
+	62,  // 157: remoteagent.core.v1.SessionTimelineItem.generated_images:type_name -> remoteagent.core.v1.SessionGeneratedImagesItem
+	66,  // 158: remoteagent.core.v1.SessionTimelineItem.async_question:type_name -> remoteagent.core.v1.SessionAsyncQuestionItem
+	67,  // 159: remoteagent.core.v1.SessionTimelineItem.plan:type_name -> remoteagent.core.v1.SessionPlanItem
+	68,  // 160: remoteagent.core.v1.SessionTimelineItem.note:type_name -> remoteagent.core.v1.SessionNoteItem
+	70,  // 161: remoteagent.core.v1.SessionTimelineItem.turn_end:type_name -> remoteagent.core.v1.SessionTurnEndItem
+	71,  // 162: remoteagent.core.v1.SessionTimelineItem.error_line:type_name -> remoteagent.core.v1.SessionErrorLineItem
+	72,  // 163: remoteagent.core.v1.SessionTimelineItem.fork_marker:type_name -> remoteagent.core.v1.SessionForkItem
+	73,  // 164: remoteagent.core.v1.SessionTimelineItem.input_state:type_name -> remoteagent.core.v1.SessionInputStateItem
+	74,  // 165: remoteagent.core.v1.SessionTimelineItem.quiet_scheduled_group:type_name -> remoteagent.core.v1.SessionQuietScheduledGroupItem
+	75,  // 166: remoteagent.core.v1.SessionTimelineItem.skeleton:type_name -> remoteagent.core.v1.SessionSkeletonItem
+	69,  // 167: remoteagent.core.v1.SessionTimelineItem.notify_receipt:type_name -> remoteagent.core.v1.SessionNotifyReceiptItem
+	99,  // 168: remoteagent.core.v1.SessionFileRefView.size_text:type_name -> remoteagent.core.v1.Text
+	99,  // 169: remoteagent.core.v1.SessionMessageTextSegment.image_label:type_name -> remoteagent.core.v1.Text
+	9,   // 170: remoteagent.core.v1.SessionImageView.sync_state:type_name -> remoteagent.core.v1.SessionImageSyncState
+	113, // 171: remoteagent.core.v1.SessionImageView.preview_format:type_name -> remoteagent.v1.ImageFormat
+	51,  // 172: remoteagent.core.v1.SessionUserMessageItem.files:type_name -> remoteagent.core.v1.SessionFileRefView
+	99,  // 173: remoteagent.core.v1.SessionUserMessageItem.origin_caption:type_name -> remoteagent.core.v1.Text
+	52,  // 174: remoteagent.core.v1.SessionUserMessageItem.text_segments:type_name -> remoteagent.core.v1.SessionMessageTextSegment
+	53,  // 175: remoteagent.core.v1.SessionUserMessageItem.image_views:type_name -> remoteagent.core.v1.SessionImageView
+	108, // 176: remoteagent.core.v1.SessionAgentMessageItem.document:type_name -> remoteagent.core.v1.MarkdownDocument
+	108, // 177: remoteagent.core.v1.SessionReasoningItem.document:type_name -> remoteagent.core.v1.MarkdownDocument
+	114, // 178: remoteagent.core.v1.SessionToolCallItem.tool_kind:type_name -> remoteagent.v1.ToolKind
+	10,  // 179: remoteagent.core.v1.SessionToolCallItem.status:type_name -> remoteagent.core.v1.SessionToolStatus
+	99,  // 180: remoteagent.core.v1.SessionToolCallItem.background_label:type_name -> remoteagent.core.v1.Text
+	99,  // 181: remoteagent.core.v1.SessionToolCallItem.decision_label:type_name -> remoteagent.core.v1.Text
+	53,  // 182: remoteagent.core.v1.SessionToolCallItem.image_views:type_name -> remoteagent.core.v1.SessionImageView
+	99,  // 183: remoteagent.core.v1.SessionToolCallItem.status_label:type_name -> remoteagent.core.v1.Text
+	99,  // 184: remoteagent.core.v1.SessionToolCallItem.running_preview:type_name -> remoteagent.core.v1.Text
+	99,  // 185: remoteagent.core.v1.SessionToolCallItem.completed_meta_text:type_name -> remoteagent.core.v1.Text
+	99,  // 186: remoteagent.core.v1.SessionToolCallItem.running_meta_text:type_name -> remoteagent.core.v1.Text
+	57,  // 187: remoteagent.core.v1.SessionToolGroupItem.calls:type_name -> remoteagent.core.v1.SessionToolCallItem
+	99,  // 188: remoteagent.core.v1.SessionToolGroupItem.summary:type_name -> remoteagent.core.v1.Text
+	10,  // 189: remoteagent.core.v1.SessionToolGroupItem.status:type_name -> remoteagent.core.v1.SessionToolStatus
+	16,  // 190: remoteagent.core.v1.SharedFileMenuItemView.action:type_name -> remoteagent.core.v1.SharedFileMenuAction
+	99,  // 191: remoteagent.core.v1.SharedFileMenuItemView.label:type_name -> remoteagent.core.v1.Text
+	99,  // 192: remoteagent.core.v1.SharedFileMenuItemView.disabled_reason:type_name -> remoteagent.core.v1.Text
+	11,  // 193: remoteagent.core.v1.SessionSharedFileItem.kind:type_name -> remoteagent.core.v1.SharedFileKind
+	99,  // 194: remoteagent.core.v1.SessionSharedFileItem.kind_label:type_name -> remoteagent.core.v1.Text
+	99,  // 195: remoteagent.core.v1.SessionSharedFileItem.size_text:type_name -> remoteagent.core.v1.Text
+	99,  // 196: remoteagent.core.v1.SessionSharedFileItem.source_caption:type_name -> remoteagent.core.v1.Text
+	14,  // 197: remoteagent.core.v1.SessionSharedFileItem.status:type_name -> remoteagent.core.v1.SharedFileCardStatus
+	99,  // 198: remoteagent.core.v1.SessionSharedFileItem.subtitle:type_name -> remoteagent.core.v1.Text
+	99,  // 199: remoteagent.core.v1.SessionSharedFileItem.a11y_label:type_name -> remoteagent.core.v1.Text
+	15,  // 200: remoteagent.core.v1.SessionSharedFileItem.primary_action:type_name -> remoteagent.core.v1.SharedFilePrimaryAction
+	99,  // 201: remoteagent.core.v1.SessionSharedFileItem.primary_label:type_name -> remoteagent.core.v1.Text
+	99,  // 202: remoteagent.core.v1.SessionSharedFileItem.primary_disabled_reason:type_name -> remoteagent.core.v1.Text
+	59,  // 203: remoteagent.core.v1.SessionSharedFileItem.menu_items:type_name -> remoteagent.core.v1.SharedFileMenuItemView
+	12,  // 204: remoteagent.core.v1.SessionSharedFileItem.web_preview_kind:type_name -> remoteagent.core.v1.SharedFileWebPreviewKind
+	60,  // 205: remoteagent.core.v1.SessionSharedFilesItem.files:type_name -> remoteagent.core.v1.SessionSharedFileItem
+	99,  // 206: remoteagent.core.v1.SessionGeneratedImagesItem.source_label:type_name -> remoteagent.core.v1.Text
+	53,  // 207: remoteagent.core.v1.SessionGeneratedImagesItem.image_views:type_name -> remoteagent.core.v1.SessionImageView
+	99,  // 208: remoteagent.core.v1.SessionViewerImageView.source_label:type_name -> remoteagent.core.v1.Text
+	9,   // 209: remoteagent.core.v1.SessionViewerImageView.sync_state:type_name -> remoteagent.core.v1.SessionImageSyncState
+	113, // 210: remoteagent.core.v1.SessionViewerImageView.preview_format:type_name -> remoteagent.v1.ImageFormat
+	99,  // 211: remoteagent.core.v1.SessionViewerImageView.meta_text:type_name -> remoteagent.core.v1.Text
+	99,  // 212: remoteagent.core.v1.SessionViewerImageView.unsynced_note:type_name -> remoteagent.core.v1.Text
+	99,  // 213: remoteagent.core.v1.SessionViewerImageView.position_text:type_name -> remoteagent.core.v1.Text
+	63,  // 214: remoteagent.core.v1.SessionImageViewerView.current_image:type_name -> remoteagent.core.v1.SessionViewerImageView
+	99,  // 215: remoteagent.core.v1.SessionImageViewerView.empty_text:type_name -> remoteagent.core.v1.Text
+	64,  // 216: remoteagent.core.v1.SessionImageViewerView.previews:type_name -> remoteagent.core.v1.SessionViewerPreviewEntry
+	38,  // 217: remoteagent.core.v1.SessionAsyncQuestionItem.questions:type_name -> remoteagent.core.v1.SessionQuestionStepView
+	108, // 218: remoteagent.core.v1.SessionPlanItem.document:type_name -> remoteagent.core.v1.MarkdownDocument
+	108, // 219: remoteagent.core.v1.SessionPlanItem.folded_document:type_name -> remoteagent.core.v1.MarkdownDocument
+	18,  // 220: remoteagent.core.v1.SessionNoteItem.kind:type_name -> remoteagent.core.v1.SessionNoteKind
+	17,  // 221: remoteagent.core.v1.SessionNoteItem.tone:type_name -> remoteagent.core.v1.SessionNoteTone
+	99,  // 222: remoteagent.core.v1.SessionNoteItem.text:type_name -> remoteagent.core.v1.Text
+	99,  // 223: remoteagent.core.v1.SessionNoteItem.meta:type_name -> remoteagent.core.v1.Text
+	99,  // 224: remoteagent.core.v1.SessionNoteItem.emphasis:type_name -> remoteagent.core.v1.Text
+	99,  // 225: remoteagent.core.v1.SessionNotifyReceiptItem.label:type_name -> remoteagent.core.v1.Text
+	99,  // 226: remoteagent.core.v1.SessionNotifyReceiptItem.time:type_name -> remoteagent.core.v1.Text
+	115, // 227: remoteagent.core.v1.SessionTurnEndItem.outcome:type_name -> remoteagent.v1.TurnOutcome
+	99,  // 228: remoteagent.core.v1.SessionTurnEndItem.label:type_name -> remoteagent.core.v1.Text
+	99,  // 229: remoteagent.core.v1.SessionErrorLineItem.text:type_name -> remoteagent.core.v1.Text
+	99,  // 230: remoteagent.core.v1.SessionForkItem.source_title:type_name -> remoteagent.core.v1.Text
+	99,  // 231: remoteagent.core.v1.SessionForkItem.text:type_name -> remoteagent.core.v1.Text
+	19,  // 232: remoteagent.core.v1.SessionInputStateItem.kind:type_name -> remoteagent.core.v1.SessionInputNoticeKind
+	99,  // 233: remoteagent.core.v1.SessionInputStateItem.status_text:type_name -> remoteagent.core.v1.Text
+	99,  // 234: remoteagent.core.v1.SessionQuietScheduledGroupItem.title:type_name -> remoteagent.core.v1.Text
+	50,  // 235: remoteagent.core.v1.SessionQuietScheduledGroupItem.items:type_name -> remoteagent.core.v1.SessionTimelineItem
+	99,  // 236: remoteagent.core.v1.SessionSkeletonItem.text:type_name -> remoteagent.core.v1.Text
+	109, // 237: remoteagent.core.v1.SessionAnswerPlanAction.choice:type_name -> remoteagent.v1.PlanChoice
+	20,  // 238: remoteagent.core.v1.SessionSimpleCommandAction.kind:type_name -> remoteagent.core.v1.SessionSimpleCommandKind
+	103, // 239: remoteagent.core.v1.SessionSetApprovalModeAction.mode:type_name -> remoteagent.v1.ApprovalMode
+	240, // [240:240] is the sub-list for method output_type
+	240, // [240:240] is the sub-list for method input_type
+	240, // [240:240] is the sub-list for extension type_name
+	240, // [240:240] is the sub-list for extension extendee
+	0,   // [0:240] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_session_view_proto_init() }
@@ -10493,7 +10599,7 @@ func file_remoteagent_core_v1_session_view_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_remoteagent_core_v1_session_view_proto_rawDesc), len(file_remoteagent_core_v1_session_view_proto_rawDesc)),
-			NumEnums:      20,
+			NumEnums:      21,
 			NumMessages:   78,
 			NumExtensions: 0,
 			NumServices:   0,

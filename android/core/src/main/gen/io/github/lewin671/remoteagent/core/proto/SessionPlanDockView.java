@@ -337,6 +337,152 @@ public  final class SessionPlanDockView extends
 
   }
 
+  public static final int RECOVERY_LAYOUT_FIELD_NUMBER = 9;
+  private int recoveryLayout_;
+  /**
+   * <code>.remoteagent.core.v1.PlanRecoveryLayout recovery_layout = 9 [json_name = "recoveryLayout"];</code>
+   * @return The enum numeric value on the wire for recoveryLayout.
+   */
+  @java.lang.Override
+  public int getRecoveryLayoutValue() {
+    return recoveryLayout_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.PlanRecoveryLayout recovery_layout = 9 [json_name = "recoveryLayout"];</code>
+   * @return The recoveryLayout.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.PlanRecoveryLayout getRecoveryLayout() {
+    io.github.lewin671.remoteagent.core.proto.PlanRecoveryLayout result = io.github.lewin671.remoteagent.core.proto.PlanRecoveryLayout.forNumber(recoveryLayout_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.PlanRecoveryLayout.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.core.v1.PlanRecoveryLayout recovery_layout = 9 [json_name = "recoveryLayout"];</code>
+   * @param value The enum numeric value on the wire for recoveryLayout to set.
+   */
+  private void setRecoveryLayoutValue(int value) {
+      recoveryLayout_ = value;
+  }
+  /**
+   * <code>.remoteagent.core.v1.PlanRecoveryLayout recovery_layout = 9 [json_name = "recoveryLayout"];</code>
+   * @param value The recoveryLayout to set.
+   */
+  private void setRecoveryLayout(io.github.lewin671.remoteagent.core.proto.PlanRecoveryLayout value) {
+    recoveryLayout_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.core.v1.PlanRecoveryLayout recovery_layout = 9 [json_name = "recoveryLayout"];</code>
+   */
+  private void clearRecoveryLayout() {
+
+    recoveryLayout_ = 0;
+  }
+
+  public static final int SHOW_RETRY_FIELD_NUMBER = 10;
+  private boolean showRetry_;
+  /**
+   * <code>bool show_retry = 10 [json_name = "showRetry"];</code>
+   * @return The showRetry.
+   */
+  @java.lang.Override
+  public boolean getShowRetry() {
+    return showRetry_;
+  }
+  /**
+   * <code>bool show_retry = 10 [json_name = "showRetry"];</code>
+   * @param value The showRetry to set.
+   */
+  private void setShowRetry(boolean value) {
+    
+    showRetry_ = value;
+  }
+  /**
+   * <code>bool show_retry = 10 [json_name = "showRetry"];</code>
+   */
+  private void clearShowRetry() {
+
+    showRetry_ = false;
+  }
+
+  public static final int RETRY_ENABLED_FIELD_NUMBER = 11;
+  private boolean retryEnabled_;
+  /**
+   * <code>bool retry_enabled = 11 [json_name = "retryEnabled"];</code>
+   * @return The retryEnabled.
+   */
+  @java.lang.Override
+  public boolean getRetryEnabled() {
+    return retryEnabled_;
+  }
+  /**
+   * <code>bool retry_enabled = 11 [json_name = "retryEnabled"];</code>
+   * @param value The retryEnabled to set.
+   */
+  private void setRetryEnabled(boolean value) {
+    
+    retryEnabled_ = value;
+  }
+  /**
+   * <code>bool retry_enabled = 11 [json_name = "retryEnabled"];</code>
+   */
+  private void clearRetryEnabled() {
+
+    retryEnabled_ = false;
+  }
+
+  public static final int SHOW_ABANDON_FIELD_NUMBER = 12;
+  private boolean showAbandon_;
+  /**
+   * <code>bool show_abandon = 12 [json_name = "showAbandon"];</code>
+   * @return The showAbandon.
+   */
+  @java.lang.Override
+  public boolean getShowAbandon() {
+    return showAbandon_;
+  }
+  /**
+   * <code>bool show_abandon = 12 [json_name = "showAbandon"];</code>
+   * @param value The showAbandon to set.
+   */
+  private void setShowAbandon(boolean value) {
+    
+    showAbandon_ = value;
+  }
+  /**
+   * <code>bool show_abandon = 12 [json_name = "showAbandon"];</code>
+   */
+  private void clearShowAbandon() {
+
+    showAbandon_ = false;
+  }
+
+  public static final int ABANDON_ENABLED_FIELD_NUMBER = 13;
+  private boolean abandonEnabled_;
+  /**
+   * <code>bool abandon_enabled = 13 [json_name = "abandonEnabled"];</code>
+   * @return The abandonEnabled.
+   */
+  @java.lang.Override
+  public boolean getAbandonEnabled() {
+    return abandonEnabled_;
+  }
+  /**
+   * <code>bool abandon_enabled = 13 [json_name = "abandonEnabled"];</code>
+   * @param value The abandonEnabled to set.
+   */
+  private void setAbandonEnabled(boolean value) {
+    
+    abandonEnabled_ = value;
+  }
+  /**
+   * <code>bool abandon_enabled = 13 [json_name = "abandonEnabled"];</code>
+   */
+  private void clearAbandonEnabled() {
+
+    abandonEnabled_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SessionPlanDockView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -756,6 +902,164 @@ public  final class SessionPlanDockView extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.PlanRecoveryLayout recovery_layout = 9 [json_name = "recoveryLayout"];</code>
+     * @return The enum numeric value on the wire for recoveryLayout.
+     */
+    @java.lang.Override
+    public int getRecoveryLayoutValue() {
+      return instance.getRecoveryLayoutValue();
+    }
+    /**
+     * <code>.remoteagent.core.v1.PlanRecoveryLayout recovery_layout = 9 [json_name = "recoveryLayout"];</code>
+     * @param value The recoveryLayout to set.
+     * @return This builder for chaining.
+     */
+    public Builder setRecoveryLayoutValue(int value) {
+      copyOnWrite();
+      instance.setRecoveryLayoutValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.PlanRecoveryLayout recovery_layout = 9 [json_name = "recoveryLayout"];</code>
+     * @return The recoveryLayout.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.PlanRecoveryLayout getRecoveryLayout() {
+      return instance.getRecoveryLayout();
+    }
+    /**
+     * <code>.remoteagent.core.v1.PlanRecoveryLayout recovery_layout = 9 [json_name = "recoveryLayout"];</code>
+     * @param value The enum numeric value on the wire for recoveryLayout to set.
+     * @return This builder for chaining.
+     */
+    public Builder setRecoveryLayout(io.github.lewin671.remoteagent.core.proto.PlanRecoveryLayout value) {
+      copyOnWrite();
+      instance.setRecoveryLayout(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.PlanRecoveryLayout recovery_layout = 9 [json_name = "recoveryLayout"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearRecoveryLayout() {
+      copyOnWrite();
+      instance.clearRecoveryLayout();
+      return this;
+    }
+
+    /**
+     * <code>bool show_retry = 10 [json_name = "showRetry"];</code>
+     * @return The showRetry.
+     */
+    @java.lang.Override
+    public boolean getShowRetry() {
+      return instance.getShowRetry();
+    }
+    /**
+     * <code>bool show_retry = 10 [json_name = "showRetry"];</code>
+     * @param value The showRetry to set.
+     * @return This builder for chaining.
+     */
+    public Builder setShowRetry(boolean value) {
+      copyOnWrite();
+      instance.setShowRetry(value);
+      return this;
+    }
+    /**
+     * <code>bool show_retry = 10 [json_name = "showRetry"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearShowRetry() {
+      copyOnWrite();
+      instance.clearShowRetry();
+      return this;
+    }
+
+    /**
+     * <code>bool retry_enabled = 11 [json_name = "retryEnabled"];</code>
+     * @return The retryEnabled.
+     */
+    @java.lang.Override
+    public boolean getRetryEnabled() {
+      return instance.getRetryEnabled();
+    }
+    /**
+     * <code>bool retry_enabled = 11 [json_name = "retryEnabled"];</code>
+     * @param value The retryEnabled to set.
+     * @return This builder for chaining.
+     */
+    public Builder setRetryEnabled(boolean value) {
+      copyOnWrite();
+      instance.setRetryEnabled(value);
+      return this;
+    }
+    /**
+     * <code>bool retry_enabled = 11 [json_name = "retryEnabled"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearRetryEnabled() {
+      copyOnWrite();
+      instance.clearRetryEnabled();
+      return this;
+    }
+
+    /**
+     * <code>bool show_abandon = 12 [json_name = "showAbandon"];</code>
+     * @return The showAbandon.
+     */
+    @java.lang.Override
+    public boolean getShowAbandon() {
+      return instance.getShowAbandon();
+    }
+    /**
+     * <code>bool show_abandon = 12 [json_name = "showAbandon"];</code>
+     * @param value The showAbandon to set.
+     * @return This builder for chaining.
+     */
+    public Builder setShowAbandon(boolean value) {
+      copyOnWrite();
+      instance.setShowAbandon(value);
+      return this;
+    }
+    /**
+     * <code>bool show_abandon = 12 [json_name = "showAbandon"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearShowAbandon() {
+      copyOnWrite();
+      instance.clearShowAbandon();
+      return this;
+    }
+
+    /**
+     * <code>bool abandon_enabled = 13 [json_name = "abandonEnabled"];</code>
+     * @return The abandonEnabled.
+     */
+    @java.lang.Override
+    public boolean getAbandonEnabled() {
+      return instance.getAbandonEnabled();
+    }
+    /**
+     * <code>bool abandon_enabled = 13 [json_name = "abandonEnabled"];</code>
+     * @param value The abandonEnabled to set.
+     * @return This builder for chaining.
+     */
+    public Builder setAbandonEnabled(boolean value) {
+      copyOnWrite();
+      instance.setAbandonEnabled(value);
+      return this;
+    }
+    /**
+     * <code>bool abandon_enabled = 13 [json_name = "abandonEnabled"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearAbandonEnabled() {
+      copyOnWrite();
+      instance.clearAbandonEnabled();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionPlanDockView)
   }
   @java.lang.Override
@@ -780,10 +1084,16 @@ public  final class SessionPlanDockView extends
             io.github.lewin671.remoteagent.core.proto.SessionPlanChoiceOptionView.class,
             "document_",
             "plainPreview_",
+            "recoveryLayout_",
+            "showRetry_",
+            "retryEnabled_",
+            "showAbandon_",
+            "abandonEnabled_",
           };
           java.lang.String info =
-              "\u0000\u0006\u0000\u0001\u0001\b\u0006\u0000\u0001\u0000\u0001\u0208\u0002\n\u0003" +
-              "\u1009\u0000\u0005\u001b\u0007\u1009\u0001\b\u0208";
+              "\u0000\u000b\u0000\u0001\u0001\r\u000b\u0000\u0001\u0000\u0001\u0208\u0002\n\u0003" +
+              "\u1009\u0000\u0005\u001b\u0007\u1009\u0001\b\u0208\t\f\n\u0007\u000b\u0007\f\u0007" +
+              "\r\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

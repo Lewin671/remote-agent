@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import io.github.lewin671.remoteagent.core.UiMessages
+import io.github.lewin671.remoteagent.core.proto.PlanRecoveryLayout
 import io.github.lewin671.remoteagent.core.proto.SessionApprovalDockView
 import io.github.lewin671.remoteagent.core.proto.SessionDockKind
 import io.github.lewin671.remoteagent.core.proto.SessionDockView
@@ -109,17 +110,25 @@ fun CardLink(
     down: Boolean = false,
     arrow: Boolean = true,
     lead: androidx.compose.ui.unit.Dp = 12.dp,
+    enabled: Boolean = true,
 ) {
-    Box(modifier.heightIn(min = 44.dp).clickable(role = Role.Button, onClick = onClick).padding(start = lead), contentAlignment = Alignment.CenterEnd) {
-        if (arrow) ArrowText(text, CardColors.link, T.s13, down = down, up = up) else Text(text, style = T.s13, color = CardColors.link)
+    val linkColor = if (enabled) CardColors.link else CardColors.text2.copy(alpha = 0.45f)
+    Box(modifier.heightIn(min = 44.dp).clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(start = lead), contentAlignment = Alignment.CenterEnd) {
+        if (arrow) ArrowText(text, linkColor, T.s13, down = down, up = up) else Text(text, style = T.s13, color = linkColor)
     }
 }
 
 @Composable
-fun CardNote(text: String, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) {
+fun CardNote(
+    text: String,
+    modifier: Modifier = Modifier,
+    action: String? = null,
+    actionEnabled: Boolean = true,
+    onAction: () -> Unit = {},
+) {
     Row(modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(text, style = T.s13, color = CardColors.red, modifier = Modifier.weight(1f))
-        if (action != null) CardLink(action, onAction, arrow = false)
+        if (action != null) CardLink(action, onAction, arrow = false, enabled = actionEnabled)
     }
 }
 
@@ -546,7 +555,6 @@ internal fun PlanButtons(
     val dock = vm.dock
     val plan = dock.plan
     val cmd = dock.command
-    val failed = cmd.failed
     val resultText = uiText(cmd.resultText)
     val initialSeq = remember(sid, plan.screenHash) { cmd.succeededSeq }
     LaunchedEffect(cmd.succeededSeq) {
@@ -563,28 +571,9 @@ internal fun PlanButtons(
         else PillButton(text, onClick, modifier, if (primary) ButtonKind.INK else ButtonKind.SECONDARY, enabled)
 
     @Composable
-    fun Note(text: String) =
-        if (onCard) CardNote(text) else Notice(text, Modifier.padding(top = 10.dp), NoticeTone.ERROR)
-
-    @Composable
-    fun RecoveryButtons() {
-        if ((cmd.canAbandon || cmd.canRetry) && cmd.slotKey.isNotEmpty()) {
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (cmd.canAbandon) {
-                    Choice(copy(UiMessages.newSessionAndroidAbandon()), { remote.abandonSessionCommand(sid, cmd.slotKey) }, Modifier.weight(1f))
-                }
-                if (cmd.canRetry) {
-                    Choice(copy(UiMessages.commonRetry()), { remote.retrySessionCommand(sid, cmd.slotKey) }, Modifier.weight(1f), primary = true)
-                }
-            }
-        }
-    }
-
-    if (failed && cmd.frozen) {
-        if (resultText.isNotEmpty()) Note(resultText)
-        RecoveryButtons()
-        return
-    }
+    fun Note(text: String, action: String? = null, actionEnabled: Boolean = true, onAction: () -> Unit = {}) =
+        if (onCard) CardNote(text, action = action, onAction = onAction, actionEnabled = actionEnabled)
+        else Notice(text, Modifier.padding(top = 10.dp), NoticeTone.ERROR, action = action, onAction = onAction, actionEnabled = actionEnabled)
 
     val mainRow = plan.choicesList.filter { !it.fullOnly }
     val fullChoices = if (full) plan.choicesList.filter { it.fullOnly } else emptyList()
@@ -602,9 +591,32 @@ internal fun PlanButtons(
             else TextLink(clearLabel, clear, Modifier.fillMaxWidth())
         }
     }
-    if (failed) {
-        if (resultText.isNotEmpty()) Note(resultText)
-        RecoveryButtons()
+    when (plan.recoveryLayout) {
+        PlanRecoveryLayout.PLAN_RECOVERY_LAYOUT_BANNER_ONLY -> {
+            if (resultText.isNotEmpty()) Note(resultText)
+        }
+        PlanRecoveryLayout.PLAN_RECOVERY_LAYOUT_INLINE_ACTION -> {
+            if (resultText.isNotEmpty()) {
+                val actionLabel = if (plan.showRetry) copy(UiMessages.commonRetry()) else copy(UiMessages.newSessionAndroidAbandon())
+                val actionEnabled = if (plan.showRetry) plan.retryEnabled else plan.abandonEnabled
+                Note(resultText, action = actionLabel, actionEnabled = actionEnabled) {
+                    if (plan.showRetry) remote.retrySessionCommand(sid, cmd.slotKey)
+                    else remote.abandonSessionCommand(sid, cmd.slotKey)
+                }
+            }
+        }
+        PlanRecoveryLayout.PLAN_RECOVERY_LAYOUT_ACTION_ROW -> {
+            if (resultText.isNotEmpty()) Note(resultText)
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (plan.showAbandon) {
+                    Choice(copy(UiMessages.newSessionAndroidAbandon()), { remote.abandonSessionCommand(sid, cmd.slotKey) }, Modifier.weight(1f), enabled = plan.abandonEnabled)
+                }
+                if (plan.showRetry) {
+                    Choice(copy(UiMessages.commonRetry()), { remote.retrySessionCommand(sid, cmd.slotKey) }, Modifier.weight(1f), primary = true, enabled = plan.retryEnabled)
+                }
+            }
+        }
+        else -> Unit
     }
 }
 

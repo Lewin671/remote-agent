@@ -1623,3 +1623,203 @@ func TestTimelineAllSharedFilesIncludesQuietScheduledGroup(t *testing.T) {
 		}
 	}
 }
+
+func TestPlanRecoveryLayout(t *testing.T) {
+	cases := []struct {
+		name          string
+		online        bool
+		rec           *SessionCommandRecord
+		wantLayout    corev1.PlanRecoveryLayout
+		wantShowRetry bool
+		wantRetryEn   bool
+		wantShowAband bool
+		wantAbandEn   bool
+	}{
+		{
+			name:       "idle_not_failed",
+			online:     true,
+			wantLayout: corev1.PlanRecoveryLayout_PLAN_RECOVERY_LAYOUT_UNSPECIFIED,
+		},
+		{
+			name:   "pending_busy",
+			online: true,
+			rec: &SessionCommandRecord{
+				Status: corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_PENDING,
+				Busy:   true,
+			},
+			wantLayout: corev1.PlanRecoveryLayout_PLAN_RECOVERY_LAYOUT_UNSPECIFIED,
+		},
+		{
+			name:   "failed_retry_only_online_inline",
+			online: true,
+			rec: &SessionCommandRecord{
+				Status:    corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_FAILED,
+				ErrorCode: "network_error",
+			},
+			wantLayout:    corev1.PlanRecoveryLayout_PLAN_RECOVERY_LAYOUT_INLINE_ACTION,
+			wantShowRetry: true,
+			wantRetryEn:   true,
+		},
+		{
+			name:   "failed_retry_only_offline_inline_disabled",
+			online: false,
+			rec: &SessionCommandRecord{
+				Status:    corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_FAILED,
+				ErrorCode: "network_error",
+			},
+			wantLayout:    corev1.PlanRecoveryLayout_PLAN_RECOVERY_LAYOUT_INLINE_ACTION,
+			wantShowRetry: true,
+			wantRetryEn:   false,
+		},
+		{
+			name:   "failed_expired_abandon_only_inline",
+			online: false,
+			rec: &SessionCommandRecord{
+				Status:  corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_UNKNOWN,
+				Frozen:  true,
+				Expired: true,
+			},
+			wantLayout:    corev1.PlanRecoveryLayout_PLAN_RECOVERY_LAYOUT_INLINE_ACTION,
+			wantShowAband: true,
+			wantAbandEn:   true,
+		},
+		{
+			name:   "failed_unknown_both_online_action_row",
+			online: true,
+			rec: &SessionCommandRecord{
+				Status: corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_UNKNOWN,
+				Frozen: true,
+			},
+			wantLayout:    corev1.PlanRecoveryLayout_PLAN_RECOVERY_LAYOUT_ACTION_ROW,
+			wantShowRetry: true,
+			wantRetryEn:   true,
+			wantShowAband: true,
+			wantAbandEn:   true,
+		},
+		{
+			name:   "failed_unknown_both_offline_retry_disabled",
+			online: false,
+			rec: &SessionCommandRecord{
+				Status: corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_UNKNOWN,
+				Frozen: true,
+			},
+			wantLayout:    corev1.PlanRecoveryLayout_PLAN_RECOVERY_LAYOUT_ACTION_ROW,
+			wantShowRetry: true,
+			wantRetryEn:   false,
+			wantShowAband: true,
+			wantAbandEn:   true,
+		},
+		{
+			name:   "failed_banner_only_no_actions",
+			online: true,
+			rec: &SessionCommandRecord{
+				Status:    corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_IDLE,
+				Frozen:    true,
+				ErrorCode: "rejected",
+			},
+			wantLayout: corev1.PlanRecoveryLayout_PLAN_RECOVERY_LAYOUT_BANNER_ONLY,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			st := NewState(nil)
+			m := &lists.Machine{ID: "m1", Online: tc.online, Meta: &v1.MachineMeta{Hostname: "Mac"}}
+			ls := &lists.Session{
+				ID:        "s-plan",
+				MachineID: "m1",
+				Info: &v1.Session{
+					Id:     "s-plan",
+					Agent:  v1.Agent_AGENT_CLAUDE,
+					Status: v1.SessionStatus_SESSION_STATUS_RUNNING,
+				},
+			}
+			st.World.Machines = []*lists.Machine{m}
+			st.World.Sessions = []*lists.Session{ls}
+			events := []*v1.Event{
+				{Seq: 1, SessionId: "s-plan", Kind: &v1.Event_PlanProposed{PlanProposed: &v1.PlanProposed{Text: "# Plan\n1. Do work"}}},
+			}
+			conn := lists.ConnConnected
+			if !tc.online {
+				conn = lists.ConnOffline
+			}
+			in := world.SessionSnapshot{
+				Found:      true,
+				LiveLoaded: true,
+				Conn:       conn,
+				Session:    ls,
+				Machine:    m,
+				Loaded:     true,
+				EventRev:   1,
+				Events:     events,
+				Projection: projection.Derive(events, v1.Agent_AGENT_CLAUDE),
+			}
+			ui := NewSessionUIState()
+			if tc.rec != nil {
+				ui.Commands["plan:s-plan"] = tc.rec
+			}
+			vm := BuildSessionView(in, st, &corev1.SessionScreenRequest{SessionId: "s-plan"}, ui)
+			plan := vm.GetDock().GetPlan()
+			if plan == nil {
+				t.Fatal("expected plan dock")
+			}
+			if plan.RecoveryLayout != tc.wantLayout ||
+				plan.ShowRetry != tc.wantShowRetry ||
+				plan.RetryEnabled != tc.wantRetryEn ||
+				plan.ShowAbandon != tc.wantShowAband ||
+				plan.AbandonEnabled != tc.wantAbandEn {
+				t.Fatalf("got layout=%v retry=(%v,%v) abandon=(%v,%v); want layout=%v retry=(%v,%v) abandon=(%v,%v)",
+					plan.RecoveryLayout, plan.ShowRetry, plan.RetryEnabled, plan.ShowAbandon, plan.AbandonEnabled,
+					tc.wantLayout, tc.wantShowRetry, tc.wantRetryEn, tc.wantShowAband, tc.wantAbandEn)
+			}
+		})
+	}
+
+	// Direct edge cases for applyPlanRecovery (empty message / empty slotKey).
+	edgeCases := []struct {
+		name          string
+		cmd           *corev1.SessionCommandState
+		canSend       bool
+		wantLayout    corev1.PlanRecoveryLayout
+		wantShowRetry bool
+		wantRetryEn   bool
+		wantShowAband bool
+		wantAbandEn   bool
+	}{
+		{
+			name:          "no_message_retry_only_uses_action_row",
+			cmd:           &corev1.SessionCommandState{Failed: true, SlotKey: "plan:s1", CanRetry: true},
+			canSend:       true,
+			wantLayout:    corev1.PlanRecoveryLayout_PLAN_RECOVERY_LAYOUT_ACTION_ROW,
+			wantShowRetry: true,
+			wantRetryEn:   true,
+		},
+		{
+			name:       "no_message_no_actions_unspecified",
+			cmd:        &corev1.SessionCommandState{Failed: true, SlotKey: "plan:s1"},
+			canSend:    true,
+			wantLayout: corev1.PlanRecoveryLayout_PLAN_RECOVERY_LAYOUT_UNSPECIFIED,
+		},
+		{
+			name:       "empty_slot_key_blocks_actions_keeps_banner",
+			cmd:        &corev1.SessionCommandState{Failed: true, CanRetry: true, CanAbandon: true, ResultText: &corev1.Text{Literal: "err"}},
+			canSend:    true,
+			wantLayout: corev1.PlanRecoveryLayout_PLAN_RECOVERY_LAYOUT_BANNER_ONLY,
+		},
+	}
+	for _, tc := range edgeCases {
+		t.Run(tc.name, func(t *testing.T) {
+			var p corev1.SessionPlanDockView
+			applyPlanRecovery(&p, tc.cmd, tc.canSend)
+			if p.RecoveryLayout != tc.wantLayout ||
+				p.ShowRetry != tc.wantShowRetry ||
+				p.RetryEnabled != tc.wantRetryEn ||
+				p.ShowAbandon != tc.wantShowAband ||
+				p.AbandonEnabled != tc.wantAbandEn {
+				t.Fatalf("got layout=%v retry=(%v,%v) abandon=(%v,%v); want layout=%v retry=(%v,%v) abandon=(%v,%v)",
+					p.RecoveryLayout, p.ShowRetry, p.RetryEnabled, p.ShowAbandon, p.AbandonEnabled,
+					tc.wantLayout, tc.wantShowRetry, tc.wantRetryEn, tc.wantShowAband, tc.wantAbandEn)
+			}
+		})
+	}
+}

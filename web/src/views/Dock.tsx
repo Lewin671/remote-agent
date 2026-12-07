@@ -7,6 +7,7 @@ import * as i18n from "../i18n";
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { renderText } from "../core/text";
 import {
+  PlanRecoveryLayout,
   SessionDockKind,
   type SessionApprovalDockView,
   type SessionDockView,
@@ -368,13 +369,13 @@ function PlanButtons({
 }) {
   const cmd = dock.command;
   const slotKey = cmd?.slotKey ?? "";
-  const failed = !!cmd?.failed;
   const resultMsg = renderText(cmd?.resultText);
 
   if (dock.isSkeleton || plan.choices.length === 0) return <div className="muted">{i18n.t("session.skeleton")}</div>;
 
   const fullChoices = full ? plan.choices.filter((c) => { return c.fullOnly; }) : [];
   const mainChoices = plan.choices.filter((c) => { return !c.fullOnly; });
+  const recovery = plan.recoveryLayout;
 
   return (
     <>
@@ -399,39 +400,39 @@ function PlanButtons({
           </button>
         ))}
       </div>
-      {(() => {
-        if (!failed) return null;
-        const retryable = !!(cmd?.canRetry && slotKey && onRetryCommand);
-        const abandonable = !!(cmd?.canAbandon && slotKey);
-        const singleAction = !!resultMsg && retryable !== abandonable;
-        return (
-          <>
-            {resultMsg && (
-              <Banner
-                kind="err"
-                action={singleAction ? (retryable ? i18n.t("common.retry") : i18n.t("new_session.android_abandon")) : undefined}
-                onAction={singleAction ? (retryable ? () => onRetryCommand!(slotKey) : () => onAbandonCommand(slotKey)) : undefined}
-              >
-                {resultMsg}
-              </Banner>
+      {recovery === PlanRecoveryLayout.BANNER_ONLY && resultMsg && (
+        <Banner kind="err">{resultMsg}</Banner>
+      )}
+      {recovery === PlanRecoveryLayout.INLINE_ACTION && resultMsg && (
+        <Banner
+          kind="err"
+          action={plan.showRetry ? i18n.t("common.retry") : i18n.t("new_session.android_abandon")}
+          onAction={
+            plan.showRetry
+              ? (plan.retryEnabled && onRetryCommand ? () => onRetryCommand(slotKey) : undefined)
+              : (plan.abandonEnabled ? () => onAbandonCommand(slotKey) : undefined)
+          }
+        >
+          {resultMsg}
+        </Banner>
+      )}
+      {recovery === PlanRecoveryLayout.ACTION_ROW && (
+        <>
+          {resultMsg && <Banner kind="err">{resultMsg}</Banner>}
+          <div className="btns decide">
+            {plan.showAbandon && (
+              <button type="button" className="btn" disabled={!plan.abandonEnabled} onClick={() => onAbandonCommand(slotKey)}>
+                {i18n.t("new_session.android_abandon")}
+              </button>
             )}
-            {((retryable && abandonable) || (!resultMsg && (retryable || abandonable))) && (
-              <div className="btns decide">
-                {abandonable && (
-                  <button type="button" className="btn" onClick={() => onAbandonCommand(slotKey)}>
-                    {i18n.t("new_session.android_abandon")}
-                  </button>
-                )}
-                {retryable && (
-                  <button type="button" className="btn pri" onClick={() => onRetryCommand!(slotKey)}>
-                    {i18n.t("common.retry")}
-                  </button>
-                )}
-              </div>
+            {plan.showRetry && (
+              <button type="button" className="btn pri" disabled={!plan.retryEnabled || !onRetryCommand} onClick={() => onRetryCommand?.(slotKey)}>
+                {i18n.t("common.retry")}
+              </button>
             )}
-          </>
-        );
-      })()}
+          </div>
+        </>
+      )}
     </>
   );
 }

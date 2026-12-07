@@ -314,16 +314,16 @@ func buildSessionDock(
 		if rec != nil {
 			submittedChoice = rec.SubmittedPlanChoice
 		}
-		out.Detail = &corev1.SessionDockView_Plan{
-			Plan: &corev1.SessionPlanDockView{
-				Markdown:     p.Plan.Text,
-				ScreenHash:   screenHash,
-				Note:         note,
-				Choices:      buildPlanChoices(caps, out.Command != nil && out.Command.Busy, submittedChoice),
-				Document:     parseScreenMarkdown(st, p.Plan.Text),
-				PlainPreview: lists.PlainMultiline(p.Plan.Text),
-			},
+		planView := &corev1.SessionPlanDockView{
+			Markdown:     p.Plan.Text,
+			ScreenHash:   screenHash,
+			Note:         note,
+			Choices:      buildPlanChoices(caps, out.Command != nil && out.Command.Busy, submittedChoice),
+			Document:     parseScreenMarkdown(st, p.Plan.Text),
+			PlainPreview: lists.PlainMultiline(p.Plan.Text),
 		}
+		applyPlanRecovery(planView, out.Command, canSend)
+		out.Detail = &corev1.SessionDockView_Plan{Plan: planView}
 		applyDockFold(out, st, ui, sid)
 		return out
 	}
@@ -558,6 +558,34 @@ func planChoiceText(rec *SessionCommandRecord) *corev1.Text {
 		ch = rec.Command.GetAnswerPlan().GetChoice()
 	}
 	return firstText(PlanChoiceLabel(ch), text.Plain(""))
+}
+
+func hasRenderableText(t *corev1.Text) bool {
+	return t != nil && (t.Key != "" || t.Literal != "" || len(t.Join) > 0 || t.Timestamp != nil)
+}
+
+func applyPlanRecovery(plan *corev1.SessionPlanDockView, cmd *corev1.SessionCommandState, canSend bool) {
+	if plan == nil || cmd == nil || !cmd.Failed {
+		return
+	}
+	hasMsg := hasRenderableText(cmd.ResultText)
+	hasSlot := cmd.SlotKey != ""
+	showRetry := hasSlot && cmd.CanRetry
+	showAbandon := hasSlot && cmd.CanAbandon
+	plan.ShowRetry = showRetry
+	plan.RetryEnabled = showRetry && canSend
+	plan.ShowAbandon = showAbandon
+	plan.AbandonEnabled = showAbandon
+	switch {
+	case !hasMsg && !showRetry && !showAbandon:
+		plan.RecoveryLayout = corev1.PlanRecoveryLayout_PLAN_RECOVERY_LAYOUT_UNSPECIFIED
+	case !showRetry && !showAbandon:
+		plan.RecoveryLayout = corev1.PlanRecoveryLayout_PLAN_RECOVERY_LAYOUT_BANNER_ONLY
+	case hasMsg && showRetry != showAbandon:
+		plan.RecoveryLayout = corev1.PlanRecoveryLayout_PLAN_RECOVERY_LAYOUT_INLINE_ACTION
+	default:
+		plan.RecoveryLayout = corev1.PlanRecoveryLayout_PLAN_RECOVERY_LAYOUT_ACTION_ROW
+	}
 }
 
 type approvalSurfaceKind uint8

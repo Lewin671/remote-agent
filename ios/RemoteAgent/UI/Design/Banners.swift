@@ -10,13 +10,15 @@ struct Banner: View {
     private let text: String
     private let tone: BannerTone
     private let action: String?
+    private let actionEnabled: Bool
     private let onAction: (() -> Void)?
     private let icon: String?
 
-    init(_ text: String, tone: BannerTone = .plain, action: String? = nil, onAction: (() -> Void)? = nil, icon: String? = nil) {
+    init(_ text: String, tone: BannerTone = .plain, action: String? = nil, actionEnabled: Bool = true, onAction: (() -> Void)? = nil, icon: String? = nil) {
         self.text = text
         self.tone = tone
         self.action = action
+        self.actionEnabled = actionEnabled
         self.onAction = onAction
         self.icon = icon
     }
@@ -32,9 +34,10 @@ struct Banner: View {
             Text(text).font(.subheadline).ink(ink).padding(.vertical, 9).frame(maxWidth: .infinity, alignment: .leading)
             if let action, let onAction {
                 Button(action: onAction) {
-                    Text(action).font(.subheadline.weight(.semibold)).ink(DS.blue).lineLimit(1).fixedSize().padding(.horizontal, 8).hitTarget()
+                    Text(action).font(.subheadline.weight(.semibold)).ink(actionEnabled ? DS.blue : DS.ink3).lineLimit(1).fixedSize().padding(.horizontal, 8).hitTarget()
                 }
                 .buttonStyle(PressStyle())
+                .disabled(!actionEnabled)
             }
         }
         .padding(.leading, 12).padding(.trailing, action != nil && onAction != nil ? 4 : 12)

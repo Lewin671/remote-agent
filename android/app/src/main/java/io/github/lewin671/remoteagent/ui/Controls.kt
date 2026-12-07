@@ -165,6 +165,7 @@ fun Notice(
     action: String? = null,
     onAction: (() -> Unit)? = null,
     icon: ImageVector? = null,
+    actionEnabled: Boolean = true,
 ) {
     val p = pal
     val ink = when (tone) {
@@ -181,9 +182,9 @@ fun Notice(
         if (icon != null) Ic(icon, 16.dp, ink)
         Text(text, style = T.s13, color = ink, modifier = Modifier.weight(1f).padding(vertical = 12.dp))
         if (action != null) Box(
-            Modifier.heightIn(min = 44.dp).widthIn(min = 44.dp).clickable(role = Role.Button) { onAction?.invoke() }.padding(horizontal = 8.dp),
+            Modifier.heightIn(min = 44.dp).widthIn(min = 44.dp).clickable(enabled = actionEnabled, role = Role.Button) { onAction?.invoke() }.padding(horizontal = 8.dp),
             contentAlignment = Alignment.Center,
-        ) { Text(action, style = T.s13b, color = p.blue, maxLines = 1) }
+        ) { Text(action, style = T.s13b, color = if (actionEnabled) p.blue else p.ink3, maxLines = 1) }
     }
 }
 

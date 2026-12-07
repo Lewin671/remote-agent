@@ -75,4 +75,39 @@ public interface SessionPlanDockViewOrBuilder extends
    */
   com.google.protobuf.ByteString
       getPlainPreviewBytes();
+
+  /**
+   * <code>.remoteagent.core.v1.PlanRecoveryLayout recovery_layout = 9 [json_name = "recoveryLayout"];</code>
+   * @return The enum numeric value on the wire for recoveryLayout.
+   */
+  int getRecoveryLayoutValue();
+  /**
+   * <code>.remoteagent.core.v1.PlanRecoveryLayout recovery_layout = 9 [json_name = "recoveryLayout"];</code>
+   * @return The recoveryLayout.
+   */
+  io.github.lewin671.remoteagent.core.proto.PlanRecoveryLayout getRecoveryLayout();
+
+  /**
+   * <code>bool show_retry = 10 [json_name = "showRetry"];</code>
+   * @return The showRetry.
+   */
+  boolean getShowRetry();
+
+  /**
+   * <code>bool retry_enabled = 11 [json_name = "retryEnabled"];</code>
+   * @return The retryEnabled.
+   */
+  boolean getRetryEnabled();
+
+  /**
+   * <code>bool show_abandon = 12 [json_name = "showAbandon"];</code>
+   * @return The showAbandon.
+   */
+  boolean getShowAbandon();
+
+  /**
+   * <code>bool abandon_enabled = 13 [json_name = "abandonEnabled"];</code>
+   * @return The abandonEnabled.
+   */
+  boolean getAbandonEnabled();
 }

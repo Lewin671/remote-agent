@@ -403,6 +403,13 @@ message SessionPlanChoiceOptionView {
   bool full_only = 4;
 }
 
+enum PlanRecoveryLayout {
+  PLAN_RECOVERY_LAYOUT_UNSPECIFIED = 0;
+  PLAN_RECOVERY_LAYOUT_BANNER_ONLY = 1;
+  PLAN_RECOVERY_LAYOUT_INLINE_ACTION = 2;
+  PLAN_RECOVERY_LAYOUT_ACTION_ROW = 3;
+}
+
 message SessionPlanDockView {
   reserved 4, 6;
   reserved "clear_context_available", "submitted_choice";
@@ -412,6 +419,11 @@ message SessionPlanDockView {
   repeated SessionPlanChoiceOptionView choices = 5;
   MarkdownDocument document = 7;
   string plain_preview = 8;
+  PlanRecoveryLayout recovery_layout = 9;
+  bool show_retry = 10;
+  bool retry_enabled = 11;
+  bool show_abandon = 12;
+  bool abandon_enabled = 13;
 }
 
 message SessionTerminalPopupDockView {

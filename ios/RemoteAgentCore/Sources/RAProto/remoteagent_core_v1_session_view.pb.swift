@@ -275,6 +275,48 @@ public enum PBSessionDockKind: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
+public enum PBPlanRecoveryLayout: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+  case unspecified // = 0
+  case bannerOnly // = 1
+  case inlineAction // = 2
+  case actionRow // = 3
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .unspecified
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .bannerOnly
+    case 2: self = .inlineAction
+    case 3: self = .actionRow
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .bannerOnly: return 1
+    case .inlineAction: return 2
+    case .actionRow: return 3
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [PBPlanRecoveryLayout] = [
+    .unspecified,
+    .bannerOnly,
+    .inlineAction,
+    .actionRow,
+  ]
+
+}
+
 public enum PBSessionTrayGroupKind: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
@@ -2741,43 +2783,79 @@ public struct PBSessionPlanChoiceOptionView: Sendable {
   fileprivate var _label: PBCoreText? = nil
 }
 
-public struct PBSessionPlanDockView: Sendable {
+public struct PBSessionPlanDockView: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var markdown: String = String()
+  public var markdown: String {
+    get {return _storage._markdown}
+    set {_uniqueStorage()._markdown = newValue}
+  }
 
-  public var screenHash: Data = Data()
+  public var screenHash: Data {
+    get {return _storage._screenHash}
+    set {_uniqueStorage()._screenHash = newValue}
+  }
 
   public var note: PBCoreText {
-    get {return _note ?? PBCoreText()}
-    set {_note = newValue}
+    get {return _storage._note ?? PBCoreText()}
+    set {_uniqueStorage()._note = newValue}
   }
   /// Returns true if `note` has been explicitly set.
-  public var hasNote: Bool {return self._note != nil}
+  public var hasNote: Bool {return _storage._note != nil}
   /// Clears the value of `note`. Subsequent reads from it will return its default value.
-  public mutating func clearNote() {self._note = nil}
+  public mutating func clearNote() {_uniqueStorage()._note = nil}
 
-  public var choices: [PBSessionPlanChoiceOptionView] = []
+  public var choices: [PBSessionPlanChoiceOptionView] {
+    get {return _storage._choices}
+    set {_uniqueStorage()._choices = newValue}
+  }
 
   public var document: PBMarkdownDocument {
-    get {return _document ?? PBMarkdownDocument()}
-    set {_document = newValue}
+    get {return _storage._document ?? PBMarkdownDocument()}
+    set {_uniqueStorage()._document = newValue}
   }
   /// Returns true if `document` has been explicitly set.
-  public var hasDocument: Bool {return self._document != nil}
+  public var hasDocument: Bool {return _storage._document != nil}
   /// Clears the value of `document`. Subsequent reads from it will return its default value.
-  public mutating func clearDocument() {self._document = nil}
+  public mutating func clearDocument() {_uniqueStorage()._document = nil}
 
-  public var plainPreview: String = String()
+  public var plainPreview: String {
+    get {return _storage._plainPreview}
+    set {_uniqueStorage()._plainPreview = newValue}
+  }
+
+  public var recoveryLayout: PBPlanRecoveryLayout {
+    get {return _storage._recoveryLayout}
+    set {_uniqueStorage()._recoveryLayout = newValue}
+  }
+
+  public var showRetry: Bool {
+    get {return _storage._showRetry}
+    set {_uniqueStorage()._showRetry = newValue}
+  }
+
+  public var retryEnabled: Bool {
+    get {return _storage._retryEnabled}
+    set {_uniqueStorage()._retryEnabled = newValue}
+  }
+
+  public var showAbandon: Bool {
+    get {return _storage._showAbandon}
+    set {_uniqueStorage()._showAbandon = newValue}
+  }
+
+  public var abandonEnabled: Bool {
+    get {return _storage._abandonEnabled}
+    set {_uniqueStorage()._abandonEnabled = newValue}
+  }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
-  fileprivate var _note: PBCoreText? = nil
-  fileprivate var _document: PBMarkdownDocument? = nil
+  fileprivate var _storage = _StorageClass.defaultInstance
 }
 
 public struct PBSessionTerminalPopupDockView: @unchecked Sendable {
@@ -5251,6 +5329,10 @@ extension PBSessionMenuItemKind: SwiftProtobuf._ProtoNameProviding {
 
 extension PBSessionDockKind: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0SESSION_DOCK_KIND_UNSPECIFIED\0\u{1}SESSION_DOCK_KIND_APPROVAL\0\u{1}SESSION_DOCK_KIND_QUESTION\0\u{1}SESSION_DOCK_KIND_PLAN\0\u{1}SESSION_DOCK_KIND_TERMINAL_POPUP\0")
+}
+
+extension PBPlanRecoveryLayout: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0PLAN_RECOVERY_LAYOUT_UNSPECIFIED\0\u{1}PLAN_RECOVERY_LAYOUT_BANNER_ONLY\0\u{1}PLAN_RECOVERY_LAYOUT_INLINE_ACTION\0\u{1}PLAN_RECOVERY_LAYOUT_ACTION_ROW\0")
 }
 
 extension PBSessionTrayGroupKind: SwiftProtobuf._ProtoNameProviding {
@@ -7910,58 +7992,139 @@ extension PBSessionPlanChoiceOptionView: SwiftProtobuf.Message, SwiftProtobuf._M
 
 extension PBSessionPlanDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionPlanDockView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}markdown\0\u{3}screen_hash\0\u{1}note\0\u{2}\u{2}choices\0\u{2}\u{2}document\0\u{3}plain_preview\0\u{b}clear_context_available\0\u{b}submitted_choice\0\u{c}\u{4}\u{1}\u{c}\u{6}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}markdown\0\u{3}screen_hash\0\u{1}note\0\u{2}\u{2}choices\0\u{2}\u{2}document\0\u{3}plain_preview\0\u{3}recovery_layout\0\u{3}show_retry\0\u{3}retry_enabled\0\u{3}show_abandon\0\u{3}abandon_enabled\0\u{b}clear_context_available\0\u{b}submitted_choice\0\u{c}\u{4}\u{1}\u{c}\u{6}\u{1}")
+
+  fileprivate class _StorageClass {
+    var _markdown: String = String()
+    var _screenHash: Data = Data()
+    var _note: PBCoreText? = nil
+    var _choices: [PBSessionPlanChoiceOptionView] = []
+    var _document: PBMarkdownDocument? = nil
+    var _plainPreview: String = String()
+    var _recoveryLayout: PBPlanRecoveryLayout = .unspecified
+    var _showRetry: Bool = false
+    var _retryEnabled: Bool = false
+    var _showAbandon: Bool = false
+    var _abandonEnabled: Bool = false
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _markdown = source._markdown
+      _screenHash = source._screenHash
+      _note = source._note
+      _choices = source._choices
+      _document = source._document
+      _plainPreview = source._plainPreview
+      _recoveryLayout = source._recoveryLayout
+      _showRetry = source._showRetry
+      _retryEnabled = source._retryEnabled
+      _showAbandon = source._showAbandon
+      _abandonEnabled = source._abandonEnabled
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.markdown) }()
-      case 2: try { try decoder.decodeSingularBytesField(value: &self.screenHash) }()
-      case 3: try { try decoder.decodeSingularMessageField(value: &self._note) }()
-      case 5: try { try decoder.decodeRepeatedMessageField(value: &self.choices) }()
-      case 7: try { try decoder.decodeSingularMessageField(value: &self._document) }()
-      case 8: try { try decoder.decodeSingularStringField(value: &self.plainPreview) }()
-      default: break
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularStringField(value: &_storage._markdown) }()
+        case 2: try { try decoder.decodeSingularBytesField(value: &_storage._screenHash) }()
+        case 3: try { try decoder.decodeSingularMessageField(value: &_storage._note) }()
+        case 5: try { try decoder.decodeRepeatedMessageField(value: &_storage._choices) }()
+        case 7: try { try decoder.decodeSingularMessageField(value: &_storage._document) }()
+        case 8: try { try decoder.decodeSingularStringField(value: &_storage._plainPreview) }()
+        case 9: try { try decoder.decodeSingularEnumField(value: &_storage._recoveryLayout) }()
+        case 10: try { try decoder.decodeSingularBoolField(value: &_storage._showRetry) }()
+        case 11: try { try decoder.decodeSingularBoolField(value: &_storage._retryEnabled) }()
+        case 12: try { try decoder.decodeSingularBoolField(value: &_storage._showAbandon) }()
+        case 13: try { try decoder.decodeSingularBoolField(value: &_storage._abandonEnabled) }()
+        default: break
+        }
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    if !self.markdown.isEmpty {
-      try visitor.visitSingularStringField(value: self.markdown, fieldNumber: 1)
-    }
-    if !self.screenHash.isEmpty {
-      try visitor.visitSingularBytesField(value: self.screenHash, fieldNumber: 2)
-    }
-    try { if let v = self._note {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
-    } }()
-    if !self.choices.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.choices, fieldNumber: 5)
-    }
-    try { if let v = self._document {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
-    } }()
-    if !self.plainPreview.isEmpty {
-      try visitor.visitSingularStringField(value: self.plainPreview, fieldNumber: 8)
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      if !_storage._markdown.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._markdown, fieldNumber: 1)
+      }
+      if !_storage._screenHash.isEmpty {
+        try visitor.visitSingularBytesField(value: _storage._screenHash, fieldNumber: 2)
+      }
+      try { if let v = _storage._note {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+      } }()
+      if !_storage._choices.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._choices, fieldNumber: 5)
+      }
+      try { if let v = _storage._document {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+      } }()
+      if !_storage._plainPreview.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._plainPreview, fieldNumber: 8)
+      }
+      if _storage._recoveryLayout != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._recoveryLayout, fieldNumber: 9)
+      }
+      if _storage._showRetry != false {
+        try visitor.visitSingularBoolField(value: _storage._showRetry, fieldNumber: 10)
+      }
+      if _storage._retryEnabled != false {
+        try visitor.visitSingularBoolField(value: _storage._retryEnabled, fieldNumber: 11)
+      }
+      if _storage._showAbandon != false {
+        try visitor.visitSingularBoolField(value: _storage._showAbandon, fieldNumber: 12)
+      }
+      if _storage._abandonEnabled != false {
+        try visitor.visitSingularBoolField(value: _storage._abandonEnabled, fieldNumber: 13)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBSessionPlanDockView, rhs: PBSessionPlanDockView) -> Bool {
-    if lhs.markdown != rhs.markdown {return false}
-    if lhs.screenHash != rhs.screenHash {return false}
-    if lhs._note != rhs._note {return false}
-    if lhs.choices != rhs.choices {return false}
-    if lhs._document != rhs._document {return false}
-    if lhs.plainPreview != rhs.plainPreview {return false}
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._markdown != rhs_storage._markdown {return false}
+        if _storage._screenHash != rhs_storage._screenHash {return false}
+        if _storage._note != rhs_storage._note {return false}
+        if _storage._choices != rhs_storage._choices {return false}
+        if _storage._document != rhs_storage._document {return false}
+        if _storage._plainPreview != rhs_storage._plainPreview {return false}
+        if _storage._recoveryLayout != rhs_storage._recoveryLayout {return false}
+        if _storage._showRetry != rhs_storage._showRetry {return false}
+        if _storage._retryEnabled != rhs_storage._retryEnabled {return false}
+        if _storage._showAbandon != rhs_storage._showAbandon {return false}
+        if _storage._abandonEnabled != rhs_storage._abandonEnabled {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

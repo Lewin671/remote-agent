@@ -827,56 +827,66 @@ struct PlanButtons: View {
             DockFoot("", link: opt.label.rendered()) { answer(opt.choice) }
                 .disabled(locked)
         }
-        if cmd.failed {
-            let msg = cmd.resultText.rendered()
-            let retryable = cmd.canRetry && !cmd.slotKey.isEmpty
-            let abandonable = cmd.canAbandon && !cmd.slotKey.isEmpty
-            let singleAction = !msg.isEmpty && (retryable != abandonable)
+        let msg = cmd.resultText.rendered()
+        switch plan.recoveryLayout {
+        case .bannerOnly:
             if !msg.isEmpty {
-                let actionTitle: String? = singleAction ? (retryable ? L10n.commonRetry() : L10n.newSessionIosAbandon()) : nil
+                Banner(msg, tone: .error).padding(.top, 8)
+            }
+        case .inlineAction:
+            if !msg.isEmpty {
+                let actionTitle = plan.showRetry ? L10n.commonRetry() : L10n.newSessionIosAbandon()
+                let actionEnabled = plan.showRetry ? plan.retryEnabled : plan.abandonEnabled
                 Banner(
                     msg,
                     tone: .error,
                     action: actionTitle,
-                    onAction: singleAction ? {
-                        if retryable {
+                    actionEnabled: actionEnabled,
+                    onAction: {
+                        if plan.showRetry {
                             Task { await context.coreHost.retrySessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
-                        } else if abandonable {
+                        } else if plan.showAbandon {
                             Task { await context.coreHost.abandonSessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
                         }
-                    } : nil
+                    }
                 )
                 .padding(.top, 8)
             }
-            if (retryable && abandonable) || (msg.isEmpty && (retryable || abandonable)) {
-                HStack(spacing: 8) {
-                    if abandonable {
-                        if full {
-                            Btn(L10n.newSessionIosAbandon()) {
-                                Task { await context.coreHost.abandonSessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
-                            }
-                        } else {
-                            Button(L10n.newSessionIosAbandon()) {
-                                Task { await context.coreHost.abandonSessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
-                            }
-                            .buttonStyle(.darkCard())
+        case .actionRow:
+            if !msg.isEmpty {
+                Banner(msg, tone: .error).padding(.top, 8)
+            }
+            HStack(spacing: 8) {
+                if plan.showAbandon {
+                    if full {
+                        Btn(L10n.newSessionIosAbandon(), enabled: plan.abandonEnabled) {
+                            Task { await context.coreHost.abandonSessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
                         }
-                    }
-                    if retryable {
-                        if full {
-                            Btn(L10n.commonRetry(), kind: .primary) {
-                                Task { await context.coreHost.retrySessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
-                            }
-                        } else {
-                            Button(L10n.commonRetry()) {
-                                Task { await context.coreHost.retrySessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
-                            }
-                            .buttonStyle(.darkCard(primary: true))
+                    } else {
+                        Button(L10n.newSessionIosAbandon()) {
+                            Task { await context.coreHost.abandonSessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
                         }
+                        .buttonStyle(.darkCard())
+                        .disabled(!plan.abandonEnabled)
                     }
                 }
-                .padding(.top, 8)
+                if plan.showRetry {
+                    if full {
+                        Btn(L10n.commonRetry(), kind: .primary, enabled: plan.retryEnabled) {
+                            Task { await context.coreHost.retrySessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
+                        }
+                    } else {
+                        Button(L10n.commonRetry()) {
+                            Task { await context.coreHost.retrySessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
+                        }
+                        .buttonStyle(.darkCard(primary: true))
+                        .disabled(!plan.retryEnabled)
+                    }
+                }
             }
+            .padding(.top, 8)
+        default:
+            EmptyView()
         }
     }
 
