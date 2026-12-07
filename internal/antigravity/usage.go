@@ -169,7 +169,8 @@ func (a *Adapter) ProbeUsage(ctx context.Context) (*pb.AgentQuota, error) {
 	fifoLine := ""
 	if err := syscall.Mkfifo(browserFIFO, 0o600); err == nil {
 		if fifo, err := os.OpenFile(browserFIFO, os.O_RDWR, 0); err == nil {
-			fifoLine = "\nprintf '1' > " + shellQuote(browserFIFO) + " 2>/dev/null || true"
+			// Open read-write so the shim never blocks if the probe is gone (no reader) and lingers.
+			fifoLine = "\nprintf '1' 1<> " + shellQuote(browserFIFO) + " 2>/dev/null || true"
 			watchDone := make(chan struct{})
 			go func() {
 				defer close(watchDone)
