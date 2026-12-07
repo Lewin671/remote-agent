@@ -150,7 +150,7 @@ struct DirectE2ETests {
         throw UserError("timed out waiting for \(what)")
     }
 
-    func make() async throws -> (Remote, CoreHost, CoreScreens, String, E2EFactory) {
+    func make() async throws -> (Remote, CoreHost, CoreScreens, String, E2EFactory, () -> Void) {
         let server = try read("url"), token = try read("setup-token")
         let vault = Vault(service: "io.github.lewin671.remoteagent.e2e.\(UUID().uuidString)")
         let http = HTTP()
@@ -161,87 +161,111 @@ struct DirectE2ETests {
             allowPlainHttp: true,
             screens: screens
         )
-        await host.clientInit(
-            platform: "ios",
-            deviceDescription: "iOS E2E",
-            foreground: true,
-            networkAvailable: true,
-            networkSignature: "wifi",
-            defaultServer: server
-        )
-        _ = try await wait("onboarding ready", seconds: 15) {
-            screens.appRoot.stage == .onboarding
-        }
-        await host.onboardingSetMode(.create)
-        await host.onboardingCreateEdit(serverInput: server)
-        await host.onboardingCreateSubmit(serverInput: server)
-        _ = try await wait("recovery code prepared", seconds: 15) {
-            !screens.onboarding.create.recoveryCode.isEmpty
-        }
-        await host.onboardingCreateEdit(codeSavedChecked: true)
-        await host.onboardingCreateSubmit(serverInput: server, setupToken: token, confirmCodeSaved: true)
-        _ = try await wait("account created", seconds: 30) {
-            screens.appRoot.stage == .ready && !screens.appRoot.deviceID.isEmpty
-        }
-        let account = await MainActor.run {
-            Account(
-                server: screens.appRoot.server.isEmpty ? server : screens.appRoot.server,
-                deviceId: screens.appRoot.deviceID,
-                accountId: screens.appRoot.accountID
-            )
-        }
-        say("account made")
-        let factory = E2EFactory()
-        factory.log = { [dir, started] in e2eSay(dir, started, $0) }
-        factory.swallow = E2E.scenario == "udpdrop"
-        let prefs: any DirectPreferenceStore = E2E.scenario == "switchoff" ? E2EOff() : UserDefaultsDirectPreferences(UserDefaults(suiteName: "e2e-\(UUID().uuidString)")!)
-        let remote = try Remote(
-            account: account,
-            http: http,
-            securityStore: vault,
-            securityExecutor: host.sharedSecurityExecutor,
-            allowPlainHttp: true,
-            rtc: factory,
-            directPreferences: prefs,
-            directStun: [try read("stun-url")]
-        )
-        let pendingDir = FileManager.default.temporaryDirectory.appendingPathComponent("e2e-pending-\(UUID().uuidString)")
-        let pendingStore = PendingStore(directory: pendingDir, vault: vault)
-        await host.attachAccount(
-            executor: remote,
-            account: account,
-            defaults: ScopeDefaults(.standard),
-            pendingStore: pendingStore.scoped(),
-            sharedFileStore: SharedFileStore(root: SharedFileCenter.defaultRoot)
-        )
-        await host.startAsync()
-        await host.addDeviceOpen(webOrigin: "https://example.com", autoStart: true)
-        _ = try await wait("pairing code generated", seconds: 30) {
-            screens.addDevice.step == .waitingJoiner && !screens.addDevice.qrURL.isEmpty
-        }
-        let qrURL = await MainActor.run { screens.addDevice.qrURL }
-        try qrURL.write(toFile: dir + "/link", atomically: true, encoding: .utf8)
-        say("pairing code written")
-        _ = try await wait("a joining computer", seconds: 90) {
-            screens.addDevice.step == .compareSas
-        }
-        await host.addDeviceAction(.setSasConfirmed, flag: true)
-        await host.addDeviceAction(.approve)
-        _ = try await wait("pairing approved", seconds: 30) {
-            screens.addDevice.step == .done
-        }
-        await host.addDeviceClose()
-        say("paired")
-        var machine = ""
-        _ = try await wait("the computer online", seconds: 90) {
-            if let m = await MainActor.run(body: { screens.settings.machines.first(where: { $0.online && $0.member }) }) {
-                machine = m.machineID
-                return true
+        var prefsSuite: String?
+        var pendingDir: URL?
+        let cleanupFiles: () -> Void = {
+            if let dir = pendingDir {
+                try? FileManager.default.removeItem(at: dir)
             }
-            return false
+            if let suite = prefsSuite {
+                UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+            }
         }
-        say("computer online \(machine.prefix(8))")
-        return (remote, host, screens, machine, factory)
+        do {
+            await host.clientInit(
+                platform: "ios",
+                deviceDescription: "iOS E2E",
+                foreground: true,
+                networkAvailable: true,
+                networkSignature: "wifi",
+                defaultServer: server
+            )
+            _ = try await wait("onboarding ready", seconds: 15) {
+                screens.appRoot.stage == .onboarding
+            }
+            await host.onboardingSetMode(.create)
+            await host.onboardingCreateEdit(serverInput: server)
+            await host.onboardingCreateSubmit(serverInput: server)
+            _ = try await wait("recovery code prepared", seconds: 15) {
+                !screens.onboarding.create.recoveryCode.isEmpty
+            }
+            await host.onboardingCreateEdit(codeSavedChecked: true)
+            await host.onboardingCreateSubmit(serverInput: server, setupToken: token, confirmCodeSaved: true)
+            _ = try await wait("account created", seconds: 30) {
+                screens.appRoot.stage == .ready && !screens.appRoot.deviceID.isEmpty
+            }
+            let account = await MainActor.run {
+                Account(
+                    server: screens.appRoot.server.isEmpty ? server : screens.appRoot.server,
+                    deviceId: screens.appRoot.deviceID,
+                    accountId: screens.appRoot.accountID
+                )
+            }
+            say("account made")
+            let factory = E2EFactory()
+            factory.log = { [dir, started] in e2eSay(dir, started, $0) }
+            factory.swallow = E2E.scenario == "udpdrop"
+            let prefs: any DirectPreferenceStore
+            if E2E.scenario == "switchoff" {
+                prefs = E2EOff()
+            } else {
+                let suite = "e2e-\(UUID().uuidString)"
+                prefsSuite = suite
+                prefs = UserDefaultsDirectPreferences(UserDefaults(suiteName: suite)!)
+            }
+            let remote = try Remote(
+                account: account,
+                http: http,
+                securityStore: vault,
+                securityExecutor: host.sharedSecurityExecutor,
+                allowPlainHttp: true,
+                rtc: factory,
+                directPreferences: prefs,
+                directStun: [try read("stun-url")]
+            )
+            let pDir = FileManager.default.temporaryDirectory.appendingPathComponent("e2e-pending-\(UUID().uuidString)")
+            pendingDir = pDir
+            let pendingStore = PendingStore(directory: pDir, vault: vault)
+            await host.attachAccount(
+                executor: remote,
+                account: account,
+                defaults: ScopeDefaults(.standard),
+                pendingStore: pendingStore.scoped(),
+                sharedFileStore: SharedFileStore(root: SharedFileCenter.defaultRoot)
+            )
+            await host.startAsync()
+            await host.addDeviceOpen(webOrigin: "https://example.com", autoStart: true)
+            _ = try await wait("pairing code generated", seconds: 30) {
+                screens.addDevice.step == .waitingJoiner && !screens.addDevice.qrURL.isEmpty
+            }
+            let qrURL = await MainActor.run { screens.addDevice.qrURL }
+            try qrURL.write(toFile: dir + "/link", atomically: true, encoding: .utf8)
+            say("pairing code written")
+            _ = try await wait("a joining computer", seconds: 90) {
+                screens.addDevice.step == .compareSas
+            }
+            await host.addDeviceAction(.setSasConfirmed, flag: true)
+            await host.addDeviceAction(.approve)
+            _ = try await wait("pairing approved", seconds: 30) {
+                screens.addDevice.step == .done
+            }
+            await host.addDeviceClose()
+            say("paired")
+            var machine = ""
+            _ = try await wait("the computer online", seconds: 90) {
+                if let m = await MainActor.run(body: { screens.settings.machines.first(where: { $0.online && $0.member }) }) {
+                    machine = m.machineID
+                    return true
+                }
+                return false
+            }
+            say("computer online \(machine.prefix(8))")
+            return (remote, host, screens, machine, factory, cleanupFiles)
+        } catch {
+            await host.closeAsync()
+            cleanupFiles()
+            throw error
+        }
     }
 
     func report(_ host: CoreHost, _ screens: CoreScreens, _ machine: String) async -> PBDirectRouteReport {
@@ -286,8 +310,7 @@ struct DirectE2ETests {
     }
 
     func run() async throws {
-        let (remote, host, screens, machine, factory) = try await make()
-        defer { Task { await host.stopAsync() } }
+        let (remote, host, screens, machine, factory, cleanupFiles) = try await make()
         var r: [String: Any] = ["scenario": E2E.scenario]
         defer { save(r) }
         let watcher = Task {
@@ -301,20 +324,26 @@ struct DirectE2ETests {
                 try? await Task.sleep(nanoseconds: 250_000_000)
             }
         }
-        defer { watcher.cancel() }
-        switch E2E.scenario {
-        case "positive": try await positive(remote, host, screens, machine, factory, &r)
-        case "cut": try await cutOnly(remote, host, screens, machine, factory, &r)
-        case "p99":
-            try setRelayDelay(ms: 60)
-            await host.retryDirectNow(machineID: machine)
-            _ = try await wait("direct to establish", seconds: 120) { await self.report(host, screens, machine).state == .connected }
-            try await download(remote, host, screens, machine, rounds: 3, &r)
-            try setRelayDelay(ms: 0)
-            try await approvals(remote, host, screens, machine, &r)
-        default: try await negative(remote, host, screens, machine, factory, &r)
+        try await withAsyncCleanup({
+            watcher.cancel()
+            await watcher.value
+            await host.closeAsync()
+            cleanupFiles()
+        }) {
+            switch E2E.scenario {
+            case "positive": try await positive(remote, host, screens, machine, factory, &r)
+            case "cut": try await cutOnly(remote, host, screens, machine, factory, &r)
+            case "p99":
+                try setRelayDelay(ms: 60)
+                await host.retryDirectNow(machineID: machine)
+                _ = try await wait("direct to establish", seconds: 120) { await self.report(host, screens, machine).state == .connected }
+                try await download(remote, host, screens, machine, rounds: 3, &r)
+                try setRelayDelay(ms: 0)
+                try await approvals(remote, host, screens, machine, &r)
+            default: try await negative(remote, host, screens, machine, factory, &r)
+            }
+            say("done")
         }
-        say("done")
     }
 
     // MARK: staying on the relay

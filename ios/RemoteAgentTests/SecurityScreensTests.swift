@@ -282,64 +282,64 @@ private enum SwiftUIViewInspector {
                 handoffDispatched.signal()
             }
         }
-        defer { Task { await host.setDebugEventObserver(nil) } }
+        try await withAsyncCleanup({ await host.setDebugEventObserver(nil) }) {
+            let exitVM = PBExitConfirmView.with {
+                $0.step = .awaitingConfirm
+                $0.intent = .leaveAccount
+                $0.showDialog = true
+                $0.canConfirm = true
+                $0.canDismiss = true
+                $0.title = .with { $0.key = "security.exit_and_delete_local_keys" }
+                $0.confirmLabel = .with { $0.key = "security.exit" }
+                $0.warningBody = .with { $0.literal = "Sole manager warning" }
+            }
+            h.model.screens.exitConfirm = exitVM
+            let exitModified = ExitConfirmOverlay.apply(to: Color.clear, vm: exitVM, coreHost: host)
+            let exitHostVC = UIHostingController(rootView: exitModified)
+            exitHostVC.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+            exitHostVC.view.layoutIfNeeded()
 
-        let exitVM = PBExitConfirmView.with {
-            $0.step = .awaitingConfirm
-            $0.intent = .leaveAccount
-            $0.showDialog = true
-            $0.canConfirm = true
-            $0.canDismiss = true
-            $0.title = .with { $0.key = "security.exit_and_delete_local_keys" }
-            $0.confirmLabel = .with { $0.key = "security.exit" }
-            $0.warningBody = .with { $0.literal = "Sole manager warning" }
+            let exitDialog = SwiftUIViewInspector.findConfirmButtons(in: exitModified)
+            #expect(exitDialog.isPresented)
+            let exitConfirmBtn = try #require(exitDialog.buttons.first(where: { $0.text == L10n.securityExit() }))
+            #expect(exitConfirmBtn.enabled)
+            exitConfirmBtn.action()
+
+            try await exitDispatched.wait(atLeast: 1)
+            await Task.yield()
+            let exitEvents = recorded.withLock { $0 }.compactMap { ev -> PBExitConfirmAction? in
+                if case .exitConfirm(let c)? = ev.security.event { return c } else { return nil }
+            }
+            #expect(exitEvents.count == 1)
+            #expect(exitEvents.first?.confirm == true)
+
+            // 2. Render real HandoffScreen confirm modifier inside UIHostingController AND invoke its
+            //    production confirm Btn closure; verify ONLY confirmTransfer fires and ZERO cancelTransfer.
+            let handoffVM = PBHandoffViewModel.with {
+                $0.role = .outgoingManager
+                $0.confirmingTargetID = "successor-device-id"
+                $0.confirmDialogBody = .with { $0.literal = "Confirm transfer to successor" }
+            }
+            recorded.withLock { $0.removeAll() }
+            let handoffModified = HandoffScreen.applyTransferConfirm(to: EmptyView(), vm: handoffVM, coreHost: host)
+            let handoffHostVC = UIHostingController(rootView: handoffModified)
+            handoffHostVC.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+            handoffHostVC.view.layoutIfNeeded()
+
+            let handoffDialog = SwiftUIViewInspector.findConfirmButtons(in: handoffModified)
+            #expect(handoffDialog.isPresented)
+            let handoffConfirmBtn = try #require(handoffDialog.buttons.first(where: { $0.text == L10n.securityConfirmTransfer() }))
+            #expect(handoffConfirmBtn.enabled)
+            handoffConfirmBtn.action()
+
+            try await handoffDispatched.wait(atLeast: 1)
+            await Task.yield()
+            let handoffEvents = recorded.withLock { $0 }.compactMap { ev -> PBHandoffAction? in
+                if case .handoffAction(let a)? = ev.security.event { return a } else { return nil }
+            }
+            #expect(handoffEvents.contains { $0.kind == .confirmTransfer && $0.targetDeviceID == "successor-device-id" })
+            #expect(!handoffEvents.contains { $0.kind == .cancelTransfer })
         }
-        h.model.screens.exitConfirm = exitVM
-        let exitModified = ExitConfirmOverlay.apply(to: Color.clear, vm: exitVM, coreHost: host)
-        let exitHostVC = UIHostingController(rootView: exitModified)
-        exitHostVC.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
-        exitHostVC.view.layoutIfNeeded()
-
-        let exitDialog = SwiftUIViewInspector.findConfirmButtons(in: exitModified)
-        #expect(exitDialog.isPresented)
-        let exitConfirmBtn = try #require(exitDialog.buttons.first(where: { $0.text == L10n.securityExit() }))
-        #expect(exitConfirmBtn.enabled)
-        exitConfirmBtn.action()
-
-        try await exitDispatched.wait(atLeast: 1)
-        await Task.yield()
-        let exitEvents = recorded.withLock { $0 }.compactMap { ev -> PBExitConfirmAction? in
-            if case .exitConfirm(let c)? = ev.security.event { return c } else { return nil }
-        }
-        #expect(exitEvents.count == 1)
-        #expect(exitEvents.first?.confirm == true)
-
-        // 2. Render real HandoffScreen confirm modifier inside UIHostingController AND invoke its
-        //    production confirm Btn closure; verify ONLY confirmTransfer fires and ZERO cancelTransfer.
-        let handoffVM = PBHandoffViewModel.with {
-            $0.role = .outgoingManager
-            $0.confirmingTargetID = "successor-device-id"
-            $0.confirmDialogBody = .with { $0.literal = "Confirm transfer to successor" }
-        }
-        recorded.withLock { $0.removeAll() }
-        let handoffModified = HandoffScreen.applyTransferConfirm(to: EmptyView(), vm: handoffVM, coreHost: host)
-        let handoffHostVC = UIHostingController(rootView: handoffModified)
-        handoffHostVC.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
-        handoffHostVC.view.layoutIfNeeded()
-
-        let handoffDialog = SwiftUIViewInspector.findConfirmButtons(in: handoffModified)
-        #expect(handoffDialog.isPresented)
-        let handoffConfirmBtn = try #require(handoffDialog.buttons.first(where: { $0.text == L10n.securityConfirmTransfer() }))
-        #expect(handoffConfirmBtn.enabled)
-        handoffConfirmBtn.action()
-
-        try await handoffDispatched.wait(atLeast: 1)
-        await Task.yield()
-        let handoffEvents = recorded.withLock { $0 }.compactMap { ev -> PBHandoffAction? in
-            if case .handoffAction(let a)? = ev.security.event { return a } else { return nil }
-        }
-        #expect(handoffEvents.contains { $0.kind == .confirmTransfer && $0.targetDeviceID == "successor-device-id" })
-        #expect(!handoffEvents.contains { $0.kind == .cancelTransfer })
     }
 
     @Test func lateSecurityTokenEffectDoesNotPersistWithoutAttachedExecutor() async throws {

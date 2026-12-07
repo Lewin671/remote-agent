@@ -325,7 +325,9 @@ actor FakeDaemon {
     private var readyFailure: Error?
     private var readyWaiters: [CheckedContinuation<Void, Error>] = []
     private var ws: Socket?
+    private var streamTask: Task<Void, Never>?
     private var termSockets: [Socket] = []
+    private var termTasks: [Task<Void, Never>] = []
     private var metaRev: UInt64 = 0
     private(set) var sessionKeys: [String: Data] = [:]
     private var sessionRevs: [String: UInt64] = [:]
@@ -506,11 +508,12 @@ actor FakeDaemon {
         readyFailure = nil
         var hello = PBPeerFrame()
         hello.hello.token = token
+        streamTask?.cancel()
         let socket = Socket(
             http: http, url: rpc.socketURL("/v1/stream"), hello: try hello.serializedData(),
             sleep: { _ in try await Task.sleep(for: .seconds(3600)) })
         ws = socket
-        Task {
+        streamTask = Task {
             while let bytes = try? await socket.receive() {
                 guard let f = try? PBServerFrame(serializedBytes: bytes) else { continue }
                 if case .ready? = f.kind {
@@ -565,8 +568,12 @@ actor FakeDaemon {
         failReady(TestFailure("synthetic authority stream disconnected"))
         releaseTerminalReplay()
         ready = false
+        streamTask?.cancel()
+        streamTask = nil
         ws?.cancel()
         ws = nil
+        for task in termTasks { task.cancel() }
+        termTasks.removeAll()
         for sock in termSockets { sock.cancel() }
         termSockets.removeAll()
     }
@@ -586,7 +593,7 @@ actor FakeDaemon {
         let input = termInput
         let replay = replayTerminal
         let gated = replayGated
-        Task {
+        let task = Task {
             guard await socket.opened() else {
                 let end = await socket.ended()
                 input.fail(TestFailure("fake daemon /v1/term failed to open (code=\(String(describing: end.closeCode)), error=\(String(describing: end.error)))"))
@@ -629,6 +636,7 @@ actor FakeDaemon {
             let end = await socket.ended()
             input.fail(TestFailure("fake daemon /v1/term ended (code=\(String(describing: end.closeCode)), error=\(String(describing: end.error)))"))
         }
+        termTasks.append(task)
     }
 
     static func defaultResult(_ c: PBCommand) -> PBCommandResult {

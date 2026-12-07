@@ -277,27 +277,27 @@ private struct ApprovalDockHarnessView: View {
         await context.coreHost.setDebugEventObserver { ev in
             captured.withLock { $0.append(ev) }
         }
-        defer { Task { await context.coreHost.setDebugEventObserver(nil) } }
+        await withAsyncCleanup({ await context.coreHost.setDebugEventObserver(nil) }) {
+            await context.coreHost.setDraftText(scope: .session(sid), text: "ping")
+            await context.coreHost.sendSessionDraft(sessionID: sid, mode: .steer)
+            await context.coreHost.renameSession(sessionID: sid, title: "Renamed in test")
+            await context.coreHost.setApprovalMode(sessionID: sid, mode: .auto)
+            await context.coreHost.sessionSimpleCommand(sessionID: sid, kind: .interrupt)
 
-        await context.coreHost.setDraftText(scope: .session(sid), text: "ping")
-        await context.coreHost.sendSessionDraft(sessionID: sid, mode: .steer)
-        await context.coreHost.renameSession(sessionID: sid, title: "Renamed in test")
-        await context.coreHost.setApprovalMode(sessionID: sid, mode: .auto)
-        await context.coreHost.sessionSimpleCommand(sessionID: sid, kind: .interrupt)
-
-        let events = captured.withLock { $0 }
-        #expect(events.contains {
-            if case .sessionRename(let r)? = $0.session.event { return r.sessionID == sid && r.title == "Renamed in test" }
-            return false
-        })
-        #expect(events.contains {
-            if case .sessionSetApprovalMode(let m)? = $0.session.event { return m.sessionID == sid && m.mode == .auto }
-            return false
-        })
-        #expect(events.contains {
-            if case .sessionSimpleCommand(let s)? = $0.session.event { return s.sessionID == sid && s.kind == .interrupt }
-            return false
-        })
+            let events = captured.withLock { $0 }
+            #expect(events.contains {
+                if case .sessionRename(let r)? = $0.session.event { return r.sessionID == sid && r.title == "Renamed in test" }
+                return false
+            })
+            #expect(events.contains {
+                if case .sessionSetApprovalMode(let m)? = $0.session.event { return m.sessionID == sid && m.mode == .auto }
+                return false
+            })
+            #expect(events.contains {
+                if case .sessionSimpleCommand(let s)? = $0.session.event { return s.sessionID == sid && s.kind == .interrupt }
+                return false
+            })
+        }
 
         await context.coreHost.releaseSessionWatch(t2)
         await model.logout()

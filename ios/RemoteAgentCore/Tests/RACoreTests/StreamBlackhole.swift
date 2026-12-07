@@ -107,6 +107,9 @@ func acceptUpgrade(_ fd: Int32, _ head: [String]) -> Bool {
 /// closed with `firstClose` as its close code; the ones after it get Ready.
 final class StreamBlackhole: @unchecked Sendable {
     private let listener: Listener
+    private let stopSignal = DispatchSemaphore(value: 0)
+    private let stopLock = NSLock()
+    private var stopped = false
     let url: String
     let attempts = Counter()
 
@@ -120,6 +123,8 @@ final class StreamBlackhole: @unchecked Sendable {
         listener = try Listener()
         url = "http://127.0.0.1:\(listener.port)"
         let attempts = self.attempts
+        let stopSignal = self.stopSignal
+        let isStopped: @Sendable () -> Bool = { [self] in self.stopLock.withLock { self.stopped } }
         listener.serve { fd in
             guard let head = readHead(fd), acceptUpgrade(fd, head) else { return }
             let attempt = attempts.increment()
@@ -127,21 +132,25 @@ final class StreamBlackhole: @unchecked Sendable {
                 var ready = PBServerFrame()
                 ready.ready = PBReady.with { $0.serverTimeMs = Int64(Date().timeIntervalSince1970 * 1000) }
                 let bytes: Data = (try? ready.serializedData()) ?? Data()
-                writeAll(fd, Data([0x82, UInt8(bytes.count)]) + bytes)
+                guard writeAll(fd, Data([0x82, UInt8(bytes.count)]) + bytes) else { return }
             }
             if attempt == 1 && firstReady && firstHeartbeats > 0 {
                 for index in 0..<firstHeartbeats {
                     if index > 0 && firstHeartbeatIntervalMs > 0 {
-                        Thread.sleep(forTimeInterval: Double(firstHeartbeatIntervalMs) / 1000.0)
+                        if isStopped() || stopSignal.wait(timeout: .now() + .milliseconds(firstHeartbeatIntervalMs)) == .success {
+                            return
+                        }
                     }
+                    if isStopped() { return }
                     var hb = PBServerFrame()
                     hb.heartbeat = PBHeartbeat()
                     let bytes: Data = (try? hb.serializedData()) ?? Data()
-                    _ = writeAll(fd, Data([0x82, UInt8(bytes.count)]) + bytes)
+                    guard writeAll(fd, Data([0x82, UInt8(bytes.count)]) + bytes) else { return }
                 }
             }
             if attempt == 1, let code = firstClose {
                 _ = firstCloseAfter?.wait(timeout: .now()+10)
+                if isStopped() { return }
                 // A close frame: its payload is the code.
                 writeAll(fd, Data([0x88, 2, UInt8(code >> 8), UInt8(code & 0xff)]))
             }
@@ -152,7 +161,11 @@ final class StreamBlackhole: @unchecked Sendable {
         }
     }
 
-    func close() { listener.close() }
+    func close() {
+        stopLock.withLock { stopped = true }
+        stopSignal.signal()
+        listener.close()
+    }
 }
 
 /// Stands in front of a server and passes every byte along, counting the

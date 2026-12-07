@@ -67,46 +67,48 @@ import Testing
             defaults: defaults,
             connQualityFiles: files
         )
-        defer { Task { await host.closeAsync() } }
-
-        let loadedPayloads = OSAllocatedUnfairLock<[Data]>(initialState: [])
-        await host.setDebugEventObserver { ev in
-            if case .settings(let s)? = ev.domain, case .connectionQualityLoaded(let loaded)? = s.event {
-                loadedPayloads.withLock { $0.append(loaded.payload) }
-            }
-        }
-        defer { Task { await host.setDebugEventObserver(nil) } }
-
-        func storeEffect(op: UInt32, payload: Data = Data()) -> PBCoreEffect {
-            .with {
-                $0.storage.connectionQualityStore = .with {
-                    $0.op = op
-                    $0.payload = payload
+        try await withAsyncCleanup({
+            await host.setDebugEventObserver(nil)
+            await host.closeAsync()
+        }) {
+            let loadedPayloads = OSAllocatedUnfairLock<[Data]>(initialState: [])
+            await host.setDebugEventObserver { ev in
+                if case .settings(let s)? = ev.domain, case .connectionQualityLoaded(let loaded)? = s.event {
+                    loadedPayloads.withLock { $0.append(loaded.payload) }
                 }
             }
+
+            func storeEffect(op: UInt32, payload: Data = Data()) -> PBCoreEffect {
+                .with {
+                    $0.storage.connectionQualityStore = .with {
+                        $0.op = op
+                        $0.payload = payload
+                    }
+                }
+            }
+
+            // 1. LOAD on missing file replies with empty payload.
+            await host.processEffectBatchForTesting([storeEffect(op: 1)])
+            #expect(loadedPayloads.withLock { $0 } == [Data()])
+
+            // 2. SAVE persists payload, subsequent LOAD replies with exact bytes.
+            let sample = Data("{\"v\":1,\"days\":[]}".utf8)
+            await host.processEffectBatchForTesting([storeEffect(op: 2, payload: sample)])
+            #expect(try Data(contentsOf: files.fileURL) == sample)
+            await host.processEffectBatchForTesting([storeEffect(op: 1)])
+            #expect(loadedPayloads.withLock { $0 } == [Data(), sample])
+
+            // 3. DELETE removes file, subsequent LOAD replies empty.
+            await host.processEffectBatchForTesting([storeEffect(op: 3)])
+            #expect(!FileManager.default.fileExists(atPath: files.fileURL.path))
+            await host.processEffectBatchForTesting([storeEffect(op: 1)])
+            #expect(loadedPayloads.withLock { $0 } == [Data(), sample, Data()])
+
+            // 4. Read failure (path is a directory) still replies with empty payload.
+            try FileManager.default.createDirectory(at: files.fileURL, withIntermediateDirectories: true)
+            await host.processEffectBatchForTesting([storeEffect(op: 1)])
+            #expect(loadedPayloads.withLock { $0 } == [Data(), sample, Data(), Data()])
         }
-
-        // 1. LOAD on missing file replies with empty payload.
-        await host.processEffectBatchForTesting([storeEffect(op: 1)])
-        #expect(loadedPayloads.withLock { $0 } == [Data()])
-
-        // 2. SAVE persists payload, subsequent LOAD replies with exact bytes.
-        let sample = Data("{\"v\":1,\"days\":[]}".utf8)
-        await host.processEffectBatchForTesting([storeEffect(op: 2, payload: sample)])
-        #expect(try Data(contentsOf: files.fileURL) == sample)
-        await host.processEffectBatchForTesting([storeEffect(op: 1)])
-        #expect(loadedPayloads.withLock { $0 } == [Data(), sample])
-
-        // 3. DELETE removes file, subsequent LOAD replies empty.
-        await host.processEffectBatchForTesting([storeEffect(op: 3)])
-        #expect(!FileManager.default.fileExists(atPath: files.fileURL.path))
-        await host.processEffectBatchForTesting([storeEffect(op: 1)])
-        #expect(loadedPayloads.withLock { $0 } == [Data(), sample, Data()])
-
-        // 4. Read failure (path is a directory) still replies with empty payload.
-        try FileManager.default.createDirectory(at: files.fileURL, withIntermediateDirectories: true)
-        await host.processEffectBatchForTesting([storeEffect(op: 1)])
-        #expect(loadedPayloads.withLock { $0 } == [Data(), sample, Data(), Data()])
     }
 
     @Test func formatConnectionQualitySummaryJoinsRenderedGroups() {

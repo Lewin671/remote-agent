@@ -375,24 +375,24 @@ final class Harness {
         await host.lifecycleIdleForTesting()
         let events = OSAllocatedUnfairLock<[PBCoreEvent]>(initialState: [])
         await host.setDebugEventObserver { ev in events.withLock { $0.append(ev) } }
-        defer { Task { await host.setDebugEventObserver(nil) } }
-
-        h.model.scenePhase(.background)
-        #expect(!h.model.foreground)
-        await host.lifecycleIdleForTesting()
-        #expect(events.withLock { list in
-            list.contains { if case .syncLifecycle(let lc)? = $0.lifecycle.event { return lc.kind == .stop } else { return false } }
-        })
-        // Inactive stays in the foreground: the app switcher does not drop the stream.
-        events.withLock { $0.removeAll() }
-        h.model.scenePhase(.inactive)
-        h.model.scenePhase(.active)
-        #expect(h.model.foreground)
-        await host.lifecycleIdleForTesting()
-        #expect(events.withLock { list in
-            list.contains { if case .syncLifecycle(let lc)? = $0.lifecycle.event { return lc.kind == .start } else { return false } }
-        })
-        #expect(h.executors.count == 1)
+        await withAsyncCleanup({ await host.setDebugEventObserver(nil) }) {
+            h.model.scenePhase(.background)
+            #expect(!h.model.foreground)
+            await host.lifecycleIdleForTesting()
+            #expect(events.withLock { list in
+                list.contains { if case .syncLifecycle(let lc)? = $0.lifecycle.event { return lc.kind == .stop } else { return false } }
+            })
+            // Inactive stays in the foreground: the app switcher does not drop the stream.
+            events.withLock { $0.removeAll() }
+            h.model.scenePhase(.inactive)
+            h.model.scenePhase(.active)
+            #expect(h.model.foreground)
+            await host.lifecycleIdleForTesting()
+            #expect(events.withLock { list in
+                list.contains { if case .syncLifecycle(let lc)? = $0.lifecycle.event { return lc.kind == .start } else { return false } }
+            })
+            #expect(h.executors.count == 1)
+        }
     }
 
     @Test func aNetworkThatComesOrChangesIsForwardedToCore() async throws {
@@ -406,20 +406,20 @@ final class Harness {
                 netEvents.withLock { $0.append((n.available, n.signature)) }
             }
         }
-        defer { Task { await host.setDebugEventObserver(nil) } }
-
-        let wifi = NetworkPath(available: true, interface: "en0")
-        let none = NetworkPath(available: false, interface: "")
-        let cell = NetworkPath(available: true, interface: "pdp_ip0")
-        h.model.networkChanged(wifi)
-        h.model.networkChanged(wifi) // forwarded to Core; clientcore/sync/connection.go deduplicates signatures
-        h.model.networkChanged(none)
-        h.model.networkChanged(cell)
-        h.model.networkChanged(wifi)
-        await host.lifecycleIdleForTesting()
-        let recorded = netEvents.withLock { $0 }
-        #expect(recorded.map(\.0) == [true, true, false, true, true])
-        #expect(recorded.map(\.1) == [wifi.signature, wifi.signature, none.signature, cell.signature, wifi.signature])
+        await withAsyncCleanup({ await host.setDebugEventObserver(nil) }) {
+            let wifi = NetworkPath(available: true, interface: "en0")
+            let none = NetworkPath(available: false, interface: "")
+            let cell = NetworkPath(available: true, interface: "pdp_ip0")
+            h.model.networkChanged(wifi)
+            h.model.networkChanged(wifi) // forwarded to Core; clientcore/sync/connection.go deduplicates signatures
+            h.model.networkChanged(none)
+            h.model.networkChanged(cell)
+            h.model.networkChanged(wifi)
+            await host.lifecycleIdleForTesting()
+            let recorded = netEvents.withLock { $0 }
+            #expect(recorded.map(\.0) == [true, true, false, true, true])
+            #expect(recorded.map(\.1) == [wifi.signature, wifi.signature, none.signature, cell.signature, wifi.signature])
+        }
     }
 
     @Test func engineReceivesTheNetworkObservedBeforeAccountLoading() async throws {
@@ -442,29 +442,29 @@ final class Harness {
                 break
             }
         }
-        defer { Task { await host.setDebugEventObserver(nil) } }
-
-        await host.processEffectBatchForTesting([
-            PBCoreEffect.with {
-                $0.security.accountRuntimeChanged = .with {
-                    $0.active = true
-                    $0.server = h.account.server
-                    $0.deviceID = h.account.deviceId
-                    $0.accountID = h.account.accountId
+        try await withAsyncCleanup({ await host.setDebugEventObserver(nil) }) {
+            await host.processEffectBatchForTesting([
+                PBCoreEffect.with {
+                    $0.security.accountRuntimeChanged = .with {
+                        $0.active = true
+                        $0.server = h.account.server
+                        $0.deviceID = h.account.deviceId
+                        $0.accountID = h.account.accountId
+                    }
                 }
-            }
-        ])
-        try await awaitObservation { h.model.context != nil }
-        await host.lifecycleIdleForTesting()
-        // Pre-load wifi must arrive strictly before syncLifecycle(.start).
-        let afterAttach = trace.withLock { $0 }
-        let wifiIdx = try #require(afterAttach.firstIndex(of: "net:true:\(wifi.signature)"))
-        let startIdx = try #require(afterAttach.firstIndex(of: "start"))
-        #expect(wifiIdx < startIdx)
+            ])
+            try await awaitObservation { h.model.context != nil }
+            await host.lifecycleIdleForTesting()
+            // Pre-load wifi must arrive strictly before syncLifecycle(.start).
+            let afterAttach = trace.withLock { $0 }
+            let wifiIdx = try #require(afterAttach.firstIndex(of: "net:true:\(wifi.signature)"))
+            let startIdx = try #require(afterAttach.firstIndex(of: "start"))
+            #expect(wifiIdx < startIdx)
 
-        h.model.networkChanged(cell)
-        await host.lifecycleIdleForTesting()
-        #expect(trace.withLock { $0 }.contains("net:true:\(cell.signature)"))
+            h.model.networkChanged(cell)
+            await host.lifecycleIdleForTesting()
+            #expect(trace.withLock { $0 }.contains("net:true:\(cell.signature)"))
+        }
     }
 
     @Test func firstObservationAfterEngineAttachmentIsForwardedAsItsBaseline() async throws {
@@ -478,16 +478,16 @@ final class Harness {
                 netEvents.withLock { $0.append((n.available, n.signature)) }
             }
         }
-        defer { Task { await host.setDebugEventObserver(nil) } }
-
-        let wifi = NetworkPath(available: true, interface: "en0")
-        let cell = NetworkPath(available: true, interface: "pdp_ip0")
-        h.model.networkChanged(wifi)
-        await host.lifecycleIdleForTesting()
-        #expect(netEvents.withLock { $0.count == 1 && $0[0] == (true, wifi.signature) })
-        h.model.networkChanged(cell)
-        await host.lifecycleIdleForTesting()
-        #expect(netEvents.withLock { $0.count == 2 && $0[1] == (true, cell.signature) })
+        await withAsyncCleanup({ await host.setDebugEventObserver(nil) }) {
+            let wifi = NetworkPath(available: true, interface: "en0")
+            let cell = NetworkPath(available: true, interface: "pdp_ip0")
+            h.model.networkChanged(wifi)
+            await host.lifecycleIdleForTesting()
+            #expect(netEvents.withLock { $0.count == 1 && $0[0] == (true, wifi.signature) })
+            h.model.networkChanged(cell)
+            await host.lifecycleIdleForTesting()
+            #expect(netEvents.withLock { $0.count == 2 && $0[1] == (true, cell.signature) })
+        }
     }
 
     @Test func aDeviceTheServerTurnedAwayKeepsLocalKeysAndCanRetryLogin() async throws {
@@ -497,18 +497,18 @@ final class Harness {
         await host.lifecycleIdleForTesting()
         let events = OSAllocatedUnfairLock<[PBCoreEvent]>(initialState: [])
         await host.setDebugEventObserver { ev in events.withLock { $0.append(ev) } }
-        defer { Task { await host.setDebugEventObserver(nil) } }
-
-        h.model.screens.appRoot = .with {
-            $0.stage = .removed
-            $0.removed = .with { $0.canRetryLogin = true; $0.server = h.account.server }
+        await withAsyncCleanup({ await host.setDebugEventObserver(nil) }) {
+            h.model.screens.appRoot = .with {
+                $0.stage = .removed
+                $0.removed = .with { $0.canRetryLogin = true; $0.server = h.account.server }
+            }
+            #expect(h.model.screens.appRoot.stage == .removed)
+            h.model.retryLogin()
+            await host.lifecycleIdleForTesting()
+            #expect(events.withLock { list in
+                list.contains { if case .syncLifecycle(let lc)? = $0.lifecycle.event { return lc.kind == .retryLogin } else { return false } }
+            })
         }
-        #expect(h.model.screens.appRoot.stage == .removed)
-        h.model.retryLogin()
-        await host.lifecycleIdleForTesting()
-        #expect(events.withLock { list in
-            list.contains { if case .syncLifecycle(let lc)? = $0.lifecycle.event { return lc.kind == .retryLogin } else { return false } }
-        })
     }
 
     @Test func corruptRegistrationIntentSurfacesBootstrapErrorAndSetupResetRecoversInPlace() async throws {
@@ -781,27 +781,27 @@ final class Harness {
                 netEvents.withLock { $0.append((n.available, n.signature)) }
             }
         }
-        defer { Task { await host.setDebugEventObserver(nil) } }
-
-        let sequence = [
-            NetworkPath(available: true, interface: "en0"),
-            NetworkPath(available: false, interface: ""),
-            NetworkPath(available: true, interface: "pdp_ip0"),
-            NetworkPath(available: true, interface: "en0"),
-        ]
-        var expected: [(Bool, String)] = []
-        for round in 0..<5 {
-            for item in sequence {
-                var p = item
-                if round % 2 == 1 { p.ipv6 = true }
-                h.model.networkChanged(p)
-                expected.append((p.available, p.signature))
+        await withAsyncCleanup({ await host.setDebugEventObserver(nil) }) {
+            let sequence = [
+                NetworkPath(available: true, interface: "en0"),
+                NetworkPath(available: false, interface: ""),
+                NetworkPath(available: true, interface: "pdp_ip0"),
+                NetworkPath(available: true, interface: "en0"),
+            ]
+            var expected: [(Bool, String)] = []
+            for round in 0..<5 {
+                for item in sequence {
+                    var p = item
+                    if round % 2 == 1 { p.ipv6 = true }
+                    h.model.networkChanged(p)
+                    expected.append((p.available, p.signature))
+                }
             }
+            await host.lifecycleIdleForTesting()
+            let recorded = netEvents.withLock { $0 }
+            #expect(recorded.map(\.0) == expected.map(\.0))
+            #expect(recorded.map(\.1) == expected.map(\.1))
         }
-        await host.lifecycleIdleForTesting()
-        let recorded = netEvents.withLock { $0 }
-        #expect(recorded.map(\.0) == expected.map(\.0))
-        #expect(recorded.map(\.1) == expected.map(\.1))
     }
 
     @Test func coldStartAndForegroundTogglesPreserveLifecycleOrder() async throws {
@@ -819,13 +819,13 @@ final class Harness {
                 break
             }
         }
-        defer { Task { await host.setDebugEventObserver(nil) } }
-
-        h.model.setForeground(true)
-        h.model.setForeground(false)
-        h.model.setForeground(true)
-        await host.lifecycleIdleForTesting()
-        #expect(log.withLock { $0 } == ["clientInit", "fg:true", "fg:false", "fg:true"])
+        await withAsyncCleanup({ await host.setDebugEventObserver(nil) }) {
+            h.model.setForeground(true)
+            h.model.setForeground(false)
+            h.model.setForeground(true)
+            await host.lifecycleIdleForTesting()
+            #expect(log.withLock { $0 } == ["clientInit", "fg:true", "fg:false", "fg:true"])
+        }
     }
 
     @Test func startupBeforeFirstNetworkObservationSendsEmptySignature() async throws {
@@ -840,25 +840,25 @@ final class Harness {
                 netEvents.withLock { $0.append((n.available, n.signature)) }
             }
         }
-        defer { Task { await host.setDebugEventObserver(nil) } }
-
-        await host.processEffectBatchForTesting([
-            PBCoreEffect.with {
-                $0.security.accountRuntimeChanged = .with {
-                    $0.active = true
-                    $0.server = h.account.server
-                    $0.deviceID = h.account.deviceId
-                    $0.accountID = h.account.accountId
+        try await withAsyncCleanup({ await host.setDebugEventObserver(nil) }) {
+            await host.processEffectBatchForTesting([
+                PBCoreEffect.with {
+                    $0.security.accountRuntimeChanged = .with {
+                        $0.active = true
+                        $0.server = h.account.server
+                        $0.deviceID = h.account.deviceId
+                        $0.accountID = h.account.accountId
+                    }
                 }
-            }
-        ])
-        try await awaitObservation { h.model.context != nil }
-        await host.lifecycleIdleForTesting()
-        // Before any real NWPathMonitor observation, signature must be empty (never fabricated "up"/"down").
-        let initial = netEvents.withLock { $0 }
-        #expect(initial.count == 1)
-        #expect(initial[0].0 == true)
-        #expect(initial[0].1 == "")
+            ])
+            try await awaitObservation { h.model.context != nil }
+            await host.lifecycleIdleForTesting()
+            // Before any real NWPathMonitor observation, signature must be empty (never fabricated "up"/"down").
+            let initial = netEvents.withLock { $0 }
+            #expect(initial.count == 1)
+            #expect(initial[0].0 == true)
+            #expect(initial[0].1 == "")
+        }
     }
 
     @Test func backgroundNetworkMonitorCallbacksPreserveFifoOrder() async throws {
@@ -874,28 +874,28 @@ final class Harness {
                 delivered.signal()
             }
         }
-        defer { Task { await host.setDebugEventObserver(nil) } }
-
-        let sequence = [
-            NetworkPath(available: true, interface: "en0"),
-            NetworkPath(available: false, interface: ""),
-            NetworkPath(available: true, interface: "pdp_ip0"),
-            NetworkPath(available: true, interface: "en0", ipv6: true),
-            NetworkPath(available: false, interface: ""),
-            NetworkPath(available: true, interface: "en0", ipv6: false),
-        ]
-        // Emit from a background serial queue (matching NWPathMonitor's ra.network queue).
-        let bgQueue = DispatchQueue(label: "test.ra.network")
-        bgQueue.sync {
-            for path in sequence {
-                h.network.emit(path)
+        try await withAsyncCleanup({ await host.setDebugEventObserver(nil) }) {
+            let sequence = [
+                NetworkPath(available: true, interface: "en0"),
+                NetworkPath(available: false, interface: ""),
+                NetworkPath(available: true, interface: "pdp_ip0"),
+                NetworkPath(available: true, interface: "en0", ipv6: true),
+                NetworkPath(available: false, interface: ""),
+                NetworkPath(available: true, interface: "en0", ipv6: false),
+            ]
+            // Emit from a background serial queue (matching NWPathMonitor's ra.network queue).
+            let bgQueue = DispatchQueue(label: "test.ra.network")
+            bgQueue.sync {
+                for path in sequence {
+                    h.network.emit(path)
+                }
             }
+            try await delivered.wait(atLeast: sequence.count)
+            await host.lifecycleIdleForTesting()
+            let recorded = netEvents.withLock { $0 }
+            #expect(recorded.map(\.0) == sequence.map(\.available))
+            #expect(recorded.map(\.1) == sequence.map(\.signature))
         }
-        try await delivered.wait(atLeast: sequence.count)
-        await host.lifecycleIdleForTesting()
-        let recorded = netEvents.withLock { $0 }
-        #expect(recorded.map(\.0) == sequence.map(\.available))
-        #expect(recorded.map(\.1) == sequence.map(\.signature))
     }
 
     @Test func demoLogoutUnloadsContextAndAllowsInertMediaCenterLookup() async throws {

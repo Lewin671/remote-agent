@@ -179,3 +179,21 @@ func awaitObservable(_ label: String = "", _ condition: @MainActor () -> Bool) a
     }
     _ = label
 }
+
+/// Awaits `cleanup` deterministically on both normal return and thrown error,
+/// replacing fire-and-forget `defer { Task { await ... } }` blocks.
+func withAsyncCleanup<T>(
+    isolation: isolated (any Actor)? = #isolation,
+    _ cleanup: () async -> Void,
+    body: () async throws -> T
+) async rethrows -> T {
+    _ = isolation
+    do {
+        let result = try await body()
+        await cleanup()
+        return result
+    } catch {
+        await cleanup()
+        throw error
+    }
+}

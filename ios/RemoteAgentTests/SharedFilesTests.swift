@@ -57,6 +57,7 @@ private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
         let center: SharedFileCenter
         let store: SharedFileStore
         let root: URL
+        let defaultsSuite: String
         let opened: Opened
 
         @MainActor func item(sessionID: String = "s1", fileID: String = "f1") -> PBSessionSharedFileItem? {
@@ -75,6 +76,7 @@ private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
             await MainActor.run { center.close() }
             await host.closeAsync()
             try? FileManager.default.removeItem(at: root)
+            UserDefaults(suiteName: defaultsSuite)?.removePersistentDomain(forName: defaultsSuite)
         }
     }
 
@@ -84,6 +86,7 @@ private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
         server: FakeChunkServer
     ) async throws -> Harness {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("sf-smoke-\(UUID().uuidString)")
+        let suite = "sf-test-\(UUID().uuidString)"
         let screens = CoreScreens()
         let store = SharedFileStore(root: root)
         let host = try CoreHost.singleCore(
@@ -91,7 +94,7 @@ private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
             http: HTTP(),
             allowPlainHttp: true,
             screens: screens,
-            defaults: UserDefaults(suiteName: "sf-test-\(UUID().uuidString)")!,
+            defaults: UserDefaults(suiteName: suite)!,
             sharedFileStore: store,
             sharedFileQueue: SharedFileStorageQueue(),
             demoMode: true
@@ -164,7 +167,7 @@ private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
         })
         await host.drainSharedFileQueue()
         _ = await host.acquireSessionWatch("s1")
-        return Harness(host: host, screens: screens, center: center, store: store, root: root, opened: opened)
+        return Harness(host: host, screens: screens, center: center, store: store, root: root, defaultsSuite: suite, opened: opened)
     }
 
     private func cardVM(
@@ -195,38 +198,41 @@ private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
     @Test func coreDrivenDownloadAutoOpensWhenSessionVisibleAndOpensOnLaterTap() async throws {
         let server = FakeChunkServer(content)
         let h = try await makeHarness(content: content, server: server)
-        defer { Task { await h.tearDown() } }
+        try await withAsyncCleanup({ await h.tearDown() }) {
+            let visibleToken = await h.host.enterVisibleSession("s1")
+            let initial = try #require(h.item())
+            #expect(initial.status == .available)
 
-        let visibleToken = await h.host.enterVisibleSession("s1")
-        let initial = try #require(h.item())
-        #expect(initial.status == .available)
+            h.center.tap(initial, sessionId: "s1")
+            let openedURL = try #require(await h.opened.next())
+            #expect(try Data(contentsOf: openedURL) == content)
+            #expect(h.opened.urls.count == 1)
 
-        h.center.tap(initial, sessionId: "s1")
-        let openedURL = try #require(await h.opened.next())
-        #expect(try Data(contentsOf: openedURL) == content)
-        #expect(h.opened.urls.count == 1)
+            try await awaitObservable("downloaded in Core VM") { h.item()?.status == .downloaded }
+            let downloaded = try #require(h.item())
+            #expect(downloaded.primaryAction == .open)
 
-        try await awaitObservable("downloaded in Core VM") { h.item()?.status == .downloaded }
-        let downloaded = try #require(h.item())
-        #expect(downloaded.primaryAction == .open)
+            // Tapping 打开 later opens the committed copy again.
+            h.center.tap(downloaded, sessionId: "s1")
+            #expect(h.opened.urls.count == 2)
 
-        // Tapping 打开 later opens the committed copy again.
-        h.center.tap(downloaded, sessionId: "s1")
-        #expect(h.opened.urls.count == 2)
+            // If the OS reclaims the cached file, opening reports SharedFileLocalMissingEvent back to Core.
+            try FileManager.default.removeItem(at: openedURL)
+            h.center.open(key, name: "cover.png")
+            try await awaitObservable("reverted to available after OS purge") { h.item()?.status == .available }
+            #expect(h.opened.urls.count == 2)
 
-        // If the OS reclaims the cached file, opening reports SharedFileLocalMissingEvent back to Core.
-        try FileManager.default.removeItem(at: openedURL)
-        h.center.open(key, name: "cover.png")
-        try await awaitObservable("reverted to available after OS purge") { h.item()?.status == .available }
-        #expect(h.opened.urls.count == 2)
-
-        // Leaving session clears visible session cleanly.
-        await h.host.leaveVisibleSession(visibleToken)
+            // Leaving session clears visible session cleanly.
+            await h.host.leaveVisibleSession(visibleToken)
+        }
     }
 
     @Test func sharedFileStorageEffectsEnqueueInBatchOrderAcrossActorReentrancy() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("sf-order-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
+        let suite = "sf-order-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
         let screens = CoreScreens()
         let store = SharedFileStore(root: root)
 
@@ -239,83 +245,84 @@ private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
             http: HTTP(),
             allowPlainHttp: true,
             screens: screens,
-            defaults: UserDefaults(suiteName: "sf-order-\(UUID().uuidString)")!,
+            defaults: defaults,
             sharedFileStore: store,
             sharedFileQueue: SharedFileStorageQueue(),
             demoMode: true
         )
-        defer { Task { await host.closeAsync() } }
-        await host.setNavigateSuspendHookForTesting {
-            navEntered.continuation.yield(())
-            var it = resumeBatch1.stream.makeAsyncIterator()
-            _ = await it.next()
+        try await withAsyncCleanup({ await host.closeAsync() }) {
+            await host.setNavigateSuspendHookForTesting {
+                navEntered.continuation.yield(())
+                var it = resumeBatch1.stream.makeAsyncIterator()
+                _ = await it.next()
+            }
+
+            // Seed an initial partial file so Batch 1's DeletePartial has real work to remove.
+            let seedWrite = PBSharedFileWriteChunkEffect.with {
+                $0.opID = 1
+                $0.sessionID = "s1"
+                $0.fileID = "f1"
+                $0.displayName = "note.txt"
+                $0.offset = 0
+                $0.data = Data("stale-first".utf8)
+                $0.totalSizeBytes = Int64(payload.count)
+                $0.chunkBytes = 100
+                $0.committedOffset = Int64("stale-first".utf8.count)
+                $0.expectedSha256 = hash
+                $0.resetPartial = true
+            }
+            #expect(store.writeChunk(seedWrite).ok)
+
+            // Batch 1 contains an effect that suspends (.navigate) BEFORE .sharedFileDeletePartial.
+            let batch1: [PBCoreEffect] = [
+                .with {
+                    $0.lifecycle.navigate = .with {
+                        $0.route = .session
+                        $0.sessionID = "s1"
+                    }
+                },
+                .with {
+                    $0.media.sharedFileDeletePartial = .with {
+                        $0.sessionID = "s1"
+                        $0.fileID = "f1"
+                    }
+                },
+            ]
+            let batch2: [PBCoreEffect] = [
+                .with {
+                    $0.media.sharedFileWriteChunk = .with {
+                        $0.opID = 2
+                        $0.sessionID = "s1"
+                        $0.fileID = "f1"
+                        $0.displayName = "note.txt"
+                        $0.offset = 0
+                        $0.data = payload
+                        $0.totalSizeBytes = Int64(payload.count)
+                        $0.chunkBytes = 100
+                        $0.committedOffset = Int64(payload.count)
+                        $0.expectedSha256 = hash
+                        $0.resetPartial = true
+                    }
+                },
+            ]
+
+            // Start Batch 1 and hold it deterministically mid-loop at .navigate's await;
+            // while Batch 1 is suspended, run Batch 2 to completion, then release Batch 1.
+            // Because Batch 1 enqueued DeletePartial synchronously before any await,
+            // DeletePartial runs BEFORE Batch 2's WriteChunk and the new partial survives.
+            let task1 = Task { await host.processEffectBatchForTesting(batch1) }
+            _ = await nextEvent(navEntered.stream)
+            await host.processEffectBatchForTesting(batch2)
+            resumeBatch1.continuation.yield(())
+            await task1.value
+            await host.drainSharedFileQueue()
+
+            let scanned = store.scanLocal(opID: 99)
+            let entry = try #require(scanned.entries.first)
+            #expect(!entry.completed)
+            #expect(entry.committedOffset == Int64(payload.count))
+            #expect(entry.bytesOnDisk == Int64(payload.count))
         }
-
-        // Seed an initial partial file so Batch 1's DeletePartial has real work to remove.
-        let seedWrite = PBSharedFileWriteChunkEffect.with {
-            $0.opID = 1
-            $0.sessionID = "s1"
-            $0.fileID = "f1"
-            $0.displayName = "note.txt"
-            $0.offset = 0
-            $0.data = Data("stale-first".utf8)
-            $0.totalSizeBytes = Int64(payload.count)
-            $0.chunkBytes = 100
-            $0.committedOffset = Int64("stale-first".utf8.count)
-            $0.expectedSha256 = hash
-            $0.resetPartial = true
-        }
-        #expect(store.writeChunk(seedWrite).ok)
-
-        // Batch 1 contains an effect that suspends (.navigate) BEFORE .sharedFileDeletePartial.
-        let batch1: [PBCoreEffect] = [
-            .with {
-                $0.lifecycle.navigate = .with {
-                    $0.route = .session
-                    $0.sessionID = "s1"
-                }
-            },
-            .with {
-                $0.media.sharedFileDeletePartial = .with {
-                    $0.sessionID = "s1"
-                    $0.fileID = "f1"
-                }
-            },
-        ]
-        let batch2: [PBCoreEffect] = [
-            .with {
-                $0.media.sharedFileWriteChunk = .with {
-                    $0.opID = 2
-                    $0.sessionID = "s1"
-                    $0.fileID = "f1"
-                    $0.displayName = "note.txt"
-                    $0.offset = 0
-                    $0.data = payload
-                    $0.totalSizeBytes = Int64(payload.count)
-                    $0.chunkBytes = 100
-                    $0.committedOffset = Int64(payload.count)
-                    $0.expectedSha256 = hash
-                    $0.resetPartial = true
-                }
-            },
-        ]
-
-        // Start Batch 1 and hold it deterministically mid-loop at .navigate's await;
-        // while Batch 1 is suspended, run Batch 2 to completion, then release Batch 1.
-        // Because Batch 1 enqueued DeletePartial synchronously before any await,
-        // DeletePartial runs BEFORE Batch 2's WriteChunk and the new partial survives.
-        let task1 = Task { await host.processEffectBatchForTesting(batch1) }
-        _ = await nextEvent(navEntered.stream)
-        await host.processEffectBatchForTesting(batch2)
-        resumeBatch1.continuation.yield(())
-        await task1.value
-        await host.drainSharedFileQueue()
-
-        let scanned = store.scanLocal(opID: 99)
-        let entry = try #require(scanned.entries.first)
-        #expect(!entry.completed)
-        #expect(entry.committedOffset == Int64(payload.count))
-        #expect(entry.bytesOnDisk == Int64(payload.count))
     }
 
     @Test func sharedQueueSerializesLogoutClearAllBeforeNextHostScanLocal() async throws {
@@ -349,14 +356,22 @@ private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
         }).ok)
         #expect(store.usedBytes() > 0)
 
+        var suites: [String] = []
+        defer {
+            for suite in suites {
+                UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+            }
+        }
         let makeHost: () throws -> (CoreHost, CoreScreens) = {
             let screens = CoreScreens()
+            let suite = "sf-cross-\(UUID().uuidString)"
+            suites.append(suite)
             let host = try CoreHost.singleCore(
                 store: MemorySecurityStoreV4(),
                 http: HTTP(),
                 allowPlainHttp: true,
                 screens: screens,
-                defaults: UserDefaults(suiteName: "sf-cross-\(UUID().uuidString)")!,
+                defaults: UserDefaults(suiteName: suite)!,
                 sharedFileStore: store,
                 sharedFileQueue: sharedQueue,
                 demoMode: true
@@ -366,40 +381,38 @@ private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
 
         let (host1, _) = try makeHost()
         let (host2, _) = try makeHost()
-        defer {
-            Task {
-                await host1.closeAsync()
-                await host2.closeAsync()
+        await withAsyncCleanup({
+            await host1.closeAsync()
+            await host2.closeAsync()
+        }) {
+            // Hold the shared queue with a blocker so host1's ClearAll is queued behind it.
+            let gateStarted = AsyncStream<Void>.makeStream()
+            let gateRelease = AsyncStream<Void>.makeStream()
+            sharedQueue.enqueue {
+                gateStarted.continuation.yield(())
+                var it = gateRelease.stream.makeAsyncIterator()
+                _ = await it.next()
             }
+            _ = await nextEvent(gateStarted.stream)
+
+            // Dispatch host1's ClearAll while the shared queue is held (so ClearAll is enqueued
+            // behind the blocker), close host1 immediately, and enqueue host2's ScanLocal next.
+            // Closing host1 must NOT drop the queued ClearAll, and host2's scan must run strictly after it.
+            await host1.dispatch(PBCoreEvent.with { $0.media.sharedFileClearAll = PBSharedFileClearAllAction() })
+            await host1.closeAsync()
+
+            let scanDone = AsyncStream<Int>.makeStream()
+            sharedQueue.enqueue {
+                let scanned = store.scanLocal(opID: 77)
+                scanDone.continuation.yield(scanned.entries.count)
+            }
+
+            gateRelease.continuation.yield(())
+            await host2.drainSharedFileQueue()
+            let scannedCount = await nextEvent(scanDone.stream)
+            #expect(scannedCount == 0)
+            #expect(store.usedBytes() == 0)
         }
-
-        // Hold the shared queue with a blocker so host1's ClearAll is queued behind it.
-        let gateStarted = AsyncStream<Void>.makeStream()
-        let gateRelease = AsyncStream<Void>.makeStream()
-        sharedQueue.enqueue {
-            gateStarted.continuation.yield(())
-            var it = gateRelease.stream.makeAsyncIterator()
-            _ = await it.next()
-        }
-        _ = await nextEvent(gateStarted.stream)
-
-        // Dispatch host1's ClearAll while the shared queue is held (so ClearAll is enqueued
-        // behind the blocker), close host1 immediately, and enqueue host2's ScanLocal next.
-        // Closing host1 must NOT drop the queued ClearAll, and host2's scan must run strictly after it.
-        await host1.dispatch(PBCoreEvent.with { $0.media.sharedFileClearAll = PBSharedFileClearAllAction() })
-        await host1.closeAsync()
-
-        let scanDone = AsyncStream<Int>.makeStream()
-        sharedQueue.enqueue {
-            let scanned = store.scanLocal(opID: 77)
-            scanDone.continuation.yield(scanned.entries.count)
-        }
-
-        gateRelease.continuation.yield(())
-        await host2.drainSharedFileQueue()
-        let scannedCount = await nextEvent(scanDone.stream)
-        #expect(scannedCount == 0)
-        #expect(store.usedBytes() == 0)
     }
 
     @Test func aThumbnailIsMadeFromTheCopy() async throws {
@@ -408,21 +421,21 @@ private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
         }.pngData()!
         let server = FakeChunkServer(png)
         let h = try await makeHarness(content: png, fileName: "cover.png", server: server)
-        defer { Task { await h.tearDown() } }
+        try await withAsyncCleanup({ await h.tearDown() }) {
+            h.center.startDownload(key, autoOpenIfStaying: false)
+            try await awaitObservable("downloaded") { h.item()?.status == .downloaded }
+            await h.center.loadMedia(key, name: "cover.png", kind: .image)
+            #expect(h.center.thumbnail(key) != nil)
+            let missing = await SharedFileMedia.read(URL(fileURLWithPath: "/nonexistent"), kind: .image)
+            #expect(missing.thumbnail == nil)
 
-        h.center.startDownload(key, autoOpenIfStaying: false)
-        try await awaitObservable("downloaded") { h.item()?.status == .downloaded }
-        await h.center.loadMedia(key, name: "cover.png", kind: .image)
-        #expect(h.center.thumbnail(key) != nil)
-        let missing = await SharedFileMedia.read(URL(fileURLWithPath: "/nonexistent"), kind: .image)
-        #expect(missing.thumbnail == nil)
-
-        // Deleting local copy clears thumbnail and disk.
-        h.center.deleteLocal(key)
-        try await awaitObservable("deleted") { h.item()?.status == .available }
-        await h.host.drainSharedFileQueue()
-        #expect(h.center.thumbnail(key) == nil)
-        #expect(h.center.store.usedBytes() == 0)
+            // Deleting local copy clears thumbnail and disk.
+            h.center.deleteLocal(key)
+            try await awaitObservable("deleted") { h.item()?.status == .available }
+            await h.host.drainSharedFileQueue()
+            #expect(h.center.thumbnail(key) == nil)
+            #expect(h.center.store.usedBytes() == 0)
+        }
     }
 
     @Test func concurrentLoadMediaNeverSpawnsOverlappingTasks() async throws {
@@ -492,11 +505,21 @@ private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
 
         let t1 = Task { await center.loadMedia(key, name: "pic.png", kind: .image) }
         _ = await nextEvent(gate.started1.stream)
-        let t2 = Task { await center.loadMedia(key, name: "pic.png", kind: .image) }
-        let t3 = Task { await center.loadMedia(key, name: "pic.png", kind: .image) }
-        // Yield so both t2 and t3 enter `while let existing = loadingTasks[key]`.
-        await Task.yield()
-        await Task.yield()
+        // Both t2, t3 and center.loadMedia are @MainActor: yielding right before calling
+        // loadMedia guarantees each task synchronously enters `while let existing = loadingTasks[key]`
+        // and suspends on `existing.task.value` before this @MainActor test resumes from the stream.
+        let waitersEntered = AsyncStream<Void>.makeStream()
+        let t2 = Task { @MainActor in
+            waitersEntered.continuation.yield(())
+            await center.loadMedia(key, name: "pic.png", kind: .image)
+        }
+        let t3 = Task { @MainActor in
+            waitersEntered.continuation.yield(())
+            await center.loadMedia(key, name: "pic.png", kind: .image)
+        }
+        var enteredIt = waitersEntered.stream.makeAsyncIterator()
+        _ = await enteredIt.next()
+        _ = await enteredIt.next()
 
         gate.release1.continuation.yield(())
         _ = await nextEvent(gate.started2.stream)

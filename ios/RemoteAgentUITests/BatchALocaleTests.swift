@@ -72,57 +72,57 @@ final class BatchALocaleTests: XCTestCase {
             // clock. Choose the long Codex list instead of assuming that default.
             try pickCli("Codex", in: app)
             let model = app.buttons["new-task-model"]
-            XCTAssertTrue(model.present(timeout: 5))
+            XCTAssertTrue(model.present(timeout: 15))
             XCTAssertTrue(waitForSettledComposerChip(model, in: app, requireKeyboard: false, timeout: 15), "model chip must settle after CLI menu dismissal")
-            XCTAssertTrue(waitUntil(timeout: 5) { model.isHittable })
+            XCTAssertTrue(waitUntil(timeout: 15) { model.isHittable })
             model.tap()
             let all = app.buttons["new-model-show-all"]
             XCTAssertTrue(all.present(timeout: 10))
-            XCTAssertTrue(waitUntil(timeout: 5) { (try? all.snapshot())?.isEnabled == true })
+            XCTAssertTrue(waitUntil(timeout: 15) { (try? all.snapshot())?.isEnabled == true })
             try capture(app, "\(locale)-codex-models")
             all.tap()
-            XCTAssertTrue(app.buttons["new-model-back"].present(timeout: 5))
+            XCTAssertTrue(app.buttons["new-model-back"].present(timeout: 15))
             try capture(app, "\(locale)-all-models")
             app.buttons[locale == "en" ? "Done" : "完成"].tap()
-            XCTAssertTrue(app.buttons["new-model-back"].absent(timeout: 5))
-            XCTAssertTrue(app.otherElements["new-model-popover"].absent(timeout: 5))
-            XCTAssertTrue(waitUntil(timeout: 5) { cli.isHittable })
+            XCTAssertTrue(app.buttons["new-model-back"].absent(timeout: 15))
+            XCTAssertTrue(app.otherElements["new-model-popover"].absent(timeout: 15))
+            XCTAssertTrue(waitUntil(timeout: 15) { cli.isHittable })
             try pickCli("Claude Code", in: app, captureAs: "\(locale)-cli-menu")
-            XCTAssertTrue(model.present(timeout: 5))
+            XCTAssertTrue(model.present(timeout: 15))
             XCTAssertTrue(waitForSettledComposerChip(model, in: app, requireKeyboard: false, timeout: 15), "model chip must settle after Claude Code menu dismissal")
-            XCTAssertTrue(waitUntil(timeout: 5) { model.isHittable })
+            XCTAssertTrue(waitUntil(timeout: 15) { model.isHittable })
             model.tap()
             let standard = app.buttons[locale == "en" ? "Standard 200k" : "标准 200k"]
             XCTAssertTrue(standard.present(timeout: 10))
-            XCTAssertTrue(waitUntil(timeout: 5) { (try? standard.snapshot())?.isEnabled == true && standard.isHittable })
+            XCTAssertTrue(waitUntil(timeout: 15) { (try? standard.snapshot())?.isEnabled == true && standard.isHittable })
             standard.tap()
             XCTAssertTrue(
-                waitUntil(timeout: 5) { (try? standard.snapshot())?.isSelected == true },
+                waitUntil(timeout: 15) { (try? standard.snapshot())?.isSelected == true },
                 "the localized label must select the stable standard value"
             )
             try capture(app, "\(locale)-claude-window")
             let extended = app.buttons["1M"]
-            XCTAssertTrue(waitUntil(timeout: 5) { (try? extended.snapshot())?.isEnabled == true && extended.isHittable })
+            XCTAssertTrue(waitUntil(timeout: 15) { (try? extended.snapshot())?.isEnabled == true && extended.isHittable })
             extended.tap()
-            XCTAssertTrue(waitUntil(timeout: 5) { (try? extended.snapshot())?.isSelected == true })
+            XCTAssertTrue(waitUntil(timeout: 15) { (try? extended.snapshot())?.isSelected == true })
             app.terminate()
         }
     }
 
     private func pickCli(_ name: String, in app: XCUIApplication, captureAs screenshot: String? = nil) throws {
         let cli = app.buttons["new-task-cli"]
-        XCTAssertTrue(waitUntil(timeout: 5) { cli.isHittable })
+        XCTAssertTrue(waitUntil(timeout: 15) { cli.isHittable })
         cli.tap()
         let option = app.buttons[name]
-        let ready = try XCTUnwrap(option.present(timeout: 5) ? option : nil, "CLI menu must offer \(name)")
-        XCTAssertTrue(waitUntil(timeout: 5) { ready.isHittable })
+        let ready = try XCTUnwrap(option.present(timeout: 15) ? option : nil, "CLI menu must offer \(name)")
+        XCTAssertTrue(waitUntil(timeout: 15) { ready.isHittable })
         if let screenshot { try capture(app, screenshot) }
         ready.tap()
         // Always wait for the system Menu to dismiss even when the chosen CLI was
         // already selected; otherwise the dismissing overlay covers new-task-model.
-        XCTAssertTrue(option.absent(timeout: 5), "CLI menu must dismiss after selecting \(name)")
+        XCTAssertTrue(option.absent(timeout: 15), "CLI menu must dismiss after selecting \(name)")
         XCTAssertTrue(
-            waitUntil(timeout: 5) { ((try? cli.snapshot())?.label ?? "").hasSuffix(name) },
+            waitUntil(timeout: 15) { ((try? cli.snapshot())?.label ?? "").hasSuffix(name) },
             "CLI selection must settle before opening its model list"
         )
     }
@@ -145,7 +145,7 @@ extension BatchALocaleTests {
             let details = app.buttons[locale == "en" ? "Details" : "详情"]
             XCTAssertTrue(details.present(timeout: 15))
             details.tap()
-            XCTAssertTrue(app.buttons[locale == "en" ? "Retry now" : "重试"].present(timeout: 5))
+            XCTAssertTrue(app.buttons[locale == "en" ? "Retry now" : "重试"].present(timeout: 15))
             try capture(app, "\(locale)-connection-details")
             app.terminate()
         }

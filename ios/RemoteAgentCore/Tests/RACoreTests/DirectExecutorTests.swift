@@ -781,38 +781,43 @@ import Testing
                 onClosed: { _ in }
             )
         )
-        defer {
-            Task { await normalGate.open() }
-            Task { await signalHoldGate.open() }
+        let cleanupGates: () async -> Void = {
+            await normalGate.open()
+            await signalHoldGate.open()
         }
+        do {
+            // Push a normal frame that blocks processStream's consumer, followed by signaling frames.
+            path.stream.push(heartbeatBytes)
+            try await normalEntered.wait()
 
-        // Push a normal frame that blocks processStream's consumer, followed by signaling frames.
-        path.stream.push(heartbeatBytes)
-        try await normalEntered.wait()
+            path.stream.push(deliveryBytes)
+            path.stream.push(resultBytes)
 
-        path.stream.push(deliveryBytes)
-        path.stream.push(resultBytes)
+            try await deliveredSignals.wait { $0.count == 2 }
+            #expect(deliveredSignals.items == [deliveryBytes, resultBytes])
 
-        try await deliveredSignals.wait { $0.count == 2 }
-        #expect(deliveredSignals.items == [deliveryBytes, resultBytes])
+            // Closing Remote must finish signalQueue and cancel signalTask just like closeStream.
+            path.stream.push(deliveryBytes)
+            try await signalHoldEntered.wait()
+            remote.close()
+            try await signalHoldCancelled.wait()
 
-        // Closing Remote must finish signalQueue and cancel signalTask just like closeStream.
-        path.stream.push(deliveryBytes)
-        try await signalHoldEntered.wait()
-        remote.close()
-        try await signalHoldCancelled.wait()
-
-        // Opening a stream after close must be a no-op and must not spawn leaked signal/receive tasks.
-        let postCloseClosed = Recorder<PBCoreStreamClosedEvent>()
-        await remote.openStream(
-            legId: 8,
-            helloFrame: Data(),
-            callbacks: Remote.StreamCallbacks(
-                onRawFrame: { _, _ in },
-                onClosed: { postCloseClosed.append($0) }
+            // Opening a stream after close must be a no-op and must not spawn leaked signal/receive tasks.
+            let postCloseClosed = Recorder<PBCoreStreamClosedEvent>()
+            await remote.openStream(
+                legId: 8,
+                helloFrame: Data(),
+                callbacks: Remote.StreamCallbacks(
+                    onRawFrame: { _, _ in },
+                    onClosed: { postCloseClosed.append($0) }
+                )
             )
-        )
-        #expect(postCloseClosed.items.isEmpty)
+            #expect(postCloseClosed.items.isEmpty)
+            await cleanupGates()
+        } catch {
+            await cleanupGates()
+            throw error
+        }
     }
 
     @Test(.timeLimit(.minutes(1))) func openStreamMapsPlatformCloseEventsToStructuredReason() async throws {
