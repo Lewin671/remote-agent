@@ -170,8 +170,8 @@ internal fun FileChip(
                 contentAlignment = Alignment.Center,
             ) { Text(label, style = T.s15b, color = color) }
         }
-        if (onPause != null) ChipAction(copy(UiMessages.schedulePause()), p.ink2, onPause)
-        if (onResume != null) ChipAction(copy(UiMessages.scheduleResume()), p.ink, onResume)
+        if (onPause != null) ChipAction(copy(UiMessages.attachmentPauseUpload()), p.ink2, onPause)
+        if (onResume != null) ChipAction(copy(UiMessages.attachmentResumeUpload()), p.ink, onResume)
         if (isFailed && onRetry != null) ChipAction(copy(UiMessages.commonRetry()), p.ink, onRetry)
         if (onRemove != null) {
             val a11y = removeContentDescription.ifEmpty { copy(UiMessages.attachmentRemoveFile(name = name)) }

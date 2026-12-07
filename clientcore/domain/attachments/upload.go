@@ -353,7 +353,7 @@ func DraftItemBadgeText(
 	switch state {
 	case corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_PAUSED:
 		if canResume {
-			return text.Msg(text.KeyScheduleResume)
+			return text.Msg(text.KeyAttachmentResumeUpload)
 		}
 		return text.Msg(text.KeyAttachmentUploadPaused)
 	case corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_FAILED:

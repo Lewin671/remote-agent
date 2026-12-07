@@ -67,6 +67,7 @@
     <string name="attachment_other_tab_owns_storage" formatted="false">"Another tab is managing local drafts and outgoing messages. Edits here stay in memory only."</string>
     <string name="attachment_outbox_restarted_unconfirmed" formatted="false">"The app restarted. Delivery of this message is unconfirmed."</string>
     <string name="attachment_path_spaces">"The remote-agent directory path on %1$s contains spaces, so images cannot be sent."</string>
+    <string name="attachment_pause_upload" formatted="false">"Pause"</string>
     <string name="attachment_photos_videos" formatted="false">"Photos and videos"</string>
     <string name="attachment_preparing" formatted="false">"Preparing"</string>
     <string name="attachment_read_failed" formatted="false">"Cannot read this file. Compress folders before selecting them, or select a readable file again."</string>
@@ -74,6 +75,7 @@
     <string name="attachment_remove_file">"Remove file %1$s"</string>
     <string name="attachment_remove_video">"Remove video %1$s"</string>
     <string name="attachment_restore_wait" formatted="false">"Restoring pending attachments. Wait before putting them back."</string>
+    <string name="attachment_resume_upload" formatted="false">"Resume"</string>
     <string name="attachment_size_limit">"A file cannot exceed %1$d MB"</string>
     <string name="attachment_size_unreadable" formatted="false">"Could not read the file size. Select the file again."</string>
     <string name="attachment_update_required" formatted="false">"This computer does not support file uploads. Update remote-agent on the computer."</string>
@@ -1065,7 +1067,6 @@
     <string name="schedule_enable_cli" formatted="false">"Enable CLI"</string>
     <string name="schedule_end_date" formatted="false">"End date"</string>
     <string name="schedule_end_time" formatted="false">"End time"</string>
-    <string name="schedule_ended" formatted="false">"Ended "</string>
     <string name="schedule_ended_cannot_run" formatted="false">"Ended tasks cannot run"</string>
     <plurals name="schedule_ended_count">
         <item quantity="one">"Ended %1$d"</item>

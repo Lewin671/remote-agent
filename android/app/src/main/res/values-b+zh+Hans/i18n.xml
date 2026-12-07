@@ -63,6 +63,7 @@
     <string name="attachment_other_tab_owns_storage" formatted="false">"另一个标签页正在管理本地草稿和待发消息，本标签页的编辑只保存在当前页面"</string>
     <string name="attachment_outbox_restarted_unconfirmed" formatted="false">"应用重启过，不确定这条有没有送到"</string>
     <string name="attachment_path_spaces">"%1$s 上 remote-agent 的目录路径带空格，不能发图片"</string>
+    <string name="attachment_pause_upload" formatted="false">"暂停"</string>
     <string name="attachment_photos_videos" formatted="false">"照片和视频"</string>
     <string name="attachment_preparing" formatted="false">"准备中"</string>
     <string name="attachment_read_failed" formatted="false">"无法读取这个文件；文件夹不能直接发送，请压缩后选择，或重新选择可读取的文件"</string>
@@ -70,6 +71,7 @@
     <string name="attachment_remove_file">"移除文件 %1$s"</string>
     <string name="attachment_remove_video">"移除视频 %1$s"</string>
     <string name="attachment_restore_wait" formatted="false">"正在恢复待发附件，请稍后再放回"</string>
+    <string name="attachment_resume_upload" formatted="false">"继续"</string>
     <string name="attachment_size_limit">"单个文件不能超过 %1$d MB"</string>
     <string name="attachment_size_unreadable" formatted="false">"读不到文件大小，请重新选择"</string>
     <string name="attachment_update_required" formatted="false">"这台电脑不支持发送文件，请更新电脑上的 remote-agent"</string>
@@ -998,7 +1000,6 @@
     <string name="schedule_enable_cli" formatted="false">"去启用 CLI"</string>
     <string name="schedule_end_date" formatted="false">"截止日期"</string>
     <string name="schedule_end_time" formatted="false">"截止时间"</string>
-    <string name="schedule_ended" formatted="false">"已结束 "</string>
     <string name="schedule_ended_cannot_run" formatted="false">"已结束的任务不能运行"</string>
     <plurals name="schedule_ended_count">
         <item quantity="other">"已结束 %1$d"</item>

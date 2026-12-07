@@ -66,8 +66,8 @@ export function FileChip({
         {meta && <small>{meta}</small>}
         {busy && <progress max={1} value={progress} aria-label={i18n.t("attachment.file_progress")} />}
       </span>
-      {canPause && onPause && <button type="button" onClick={onPause}>{i18n.t("shared_file.action_pause")}</button>}
-      {canResume && onResume && <button type="button" onClick={onResume}>{i18n.t("schedule.resume")}</button>}
+      {canPause && onPause && <button type="button" onClick={onPause}>{i18n.t("attachment.pause_upload")}</button>}
+      {canResume && onResume && <button type="button" onClick={onResume}>{i18n.t("attachment.resume_upload")}</button>}
       {(canRetry ?? failed) && onRetry && <button type="button" onClick={onRetry}>{i18n.t("common.retry")}</button>}
       {canRemove && onRemove && (
         <button type="button" onClick={onRemove} aria-label={removeA11y || i18n.t("attachment.remove_file", { name: label })}>

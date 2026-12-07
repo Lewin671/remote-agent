@@ -59,12 +59,12 @@ struct DraftImageViewer: View {
                     }
                     HStack(spacing: 24) {
                         if img.canPause {
-                            action(L10n.sharedFileActionPause()) {
+                            action(L10n.attachmentPauseUpload()) {
                                 Task { await host.pauseAttachmentUpload(scope: scope, itemID: img.itemID) }
                             }
                         }
                         if img.canResume {
-                            action(L10n.sharedFileActionResume()) {
+                            action(L10n.attachmentResumeUpload()) {
                                 Task { await host.resumeAttachmentUpload(scope: scope, itemID: img.itemID) }
                             }
                         }

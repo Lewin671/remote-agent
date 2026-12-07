@@ -87,11 +87,11 @@ struct FileChip: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if let pause {
-                Button(L10n.sharedFileActionPause(), action: pause)
+                Button(L10n.attachmentPauseUpload(), action: pause)
                     .font(.footnote).ink(DS.blue).frame(minWidth: DS.minHit, minHeight: DS.minHit)
             }
             if let resume {
-                Button(L10n.sharedFileActionResume(), action: resume)
+                Button(L10n.attachmentResumeUpload(), action: resume)
                     .font(.footnote).ink(DS.blue).frame(minWidth: DS.minHit, minHeight: DS.minHit)
             }
             if let retry {

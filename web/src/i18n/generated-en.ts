@@ -76,6 +76,7 @@ export const messages = {
   "attachment.other_tab_owns_storage": "Another tab is managing local drafts and outgoing messages. Edits here stay in memory only.",
   "attachment.outbox_restarted_unconfirmed": "The app restarted. Delivery of this message is unconfirmed.",
   "attachment.path_spaces": "The remote-agent directory path on {name} contains spaces, so images cannot be sent.",
+  "attachment.pause_upload": "Pause",
   "attachment.photos_videos": "Photos and videos",
   "attachment.preparing": "Preparing",
   "attachment.read_failed": "Cannot read this file. Compress folders before selecting them, or select a readable file again.",
@@ -83,6 +84,7 @@ export const messages = {
   "attachment.remove_file": "Remove file {name}",
   "attachment.remove_video": "Remove video {name}",
   "attachment.restore_wait": "Restoring pending attachments. Wait before putting them back.",
+  "attachment.resume_upload": "Resume",
   "attachment.size_limit": "A file cannot exceed {limit} MB",
   "attachment.size_unreadable": "Could not read the file size. Select the file again.",
   "attachment.update_required": "This computer does not support file uploads. Update remote-agent on the computer.",
@@ -1170,7 +1172,6 @@ export const messages = {
   "schedule.enable_cli": "Enable CLI",
   "schedule.end_date": "End date",
   "schedule.end_time": "End time",
-  "schedule.ended": "Ended ",
   "schedule.ended_cannot_run": "Ended tasks cannot run",
   "schedule.ended_count": {
     "forms": {

@@ -934,6 +934,38 @@
     }
   },
   {
+    "key": "attachment.pause_upload",
+    "zh-CN": "暂停",
+    "en": "Pause",
+    "notes": "草稿附件上传条目（文件胶囊、缩略图或大图查看器）的暂停上传按钮文案。简短动词，空间紧凑，无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "attachment.resume_upload",
+    "zh-CN": "继续",
+    "en": "Resume",
+    "notes": "草稿附件上传条目处于暂停状态时的继续上传按钮与角标文案。简短动词，空间紧凑，无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
     "key": "attachment.upload_waiting_reconnect",
     "zh-CN": "等待重连…",
     "en": "Waiting to reconnect…",

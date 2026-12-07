@@ -296,12 +296,12 @@ function VideoThumb({
       )}
       {item.canPause && onPause && (
         <button type="button" className="badge" onClick={onPause}>
-          {i18n.t("shared_file.action_pause")}
+          {i18n.t("attachment.pause_upload")}
         </button>
       )}
       {item.canResume && onResume && (
         <button type="button" className="badge" onClick={onResume}>
-          {i18n.t("schedule.resume")}
+          {i18n.t("attachment.resume_upload")}
         </button>
       )}
       {failed && item.canRetry && (

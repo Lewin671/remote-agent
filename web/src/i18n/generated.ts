@@ -89,6 +89,7 @@ export interface MessageArgs {
   "attachment.other_tab_owns_storage": { [name: string]: never };
   "attachment.outbox_restarted_unconfirmed": { [name: string]: never };
   "attachment.path_spaces": { name: string };
+  "attachment.pause_upload": { [name: string]: never };
   "attachment.photos_videos": { [name: string]: never };
   "attachment.preparing": { [name: string]: never };
   "attachment.read_failed": { [name: string]: never };
@@ -96,6 +97,7 @@ export interface MessageArgs {
   "attachment.remove_file": { name: string };
   "attachment.remove_video": { name: string };
   "attachment.restore_wait": { [name: string]: never };
+  "attachment.resume_upload": { [name: string]: never };
   "attachment.size_limit": { limit: number };
   "attachment.size_unreadable": { [name: string]: never };
   "attachment.update_required": { [name: string]: never };
@@ -811,7 +813,6 @@ export interface MessageArgs {
   "schedule.enable_cli": { [name: string]: never };
   "schedule.end_date": { [name: string]: never };
   "schedule.end_time": { [name: string]: never };
-  "schedule.ended": { [name: string]: never };
   "schedule.ended_cannot_run": { [name: string]: never };
   "schedule.ended_count": { count: number };
   "schedule.every": { [name: string]: never };
@@ -1961,6 +1962,7 @@ export const defaultMessages = {
   "attachment.other_tab_owns_storage": "另一个标签页正在管理本地草稿和待发消息，本标签页的编辑只保存在当前页面",
   "attachment.outbox_restarted_unconfirmed": "应用重启过，不确定这条有没有送到",
   "attachment.path_spaces": "{name} 上 remote-agent 的目录路径带空格，不能发图片",
+  "attachment.pause_upload": "暂停",
   "attachment.photos_videos": "照片和视频",
   "attachment.preparing": "准备中",
   "attachment.read_failed": "无法读取这个文件；文件夹不能直接发送，请压缩后选择，或重新选择可读取的文件",
@@ -1968,6 +1970,7 @@ export const defaultMessages = {
   "attachment.remove_file": "移除文件 {name}",
   "attachment.remove_video": "移除视频 {name}",
   "attachment.restore_wait": "正在恢复待发附件，请稍后再放回",
+  "attachment.resume_upload": "继续",
   "attachment.size_limit": "单个文件不能超过 {limit} MB",
   "attachment.size_unreadable": "读不到文件大小，请重新选择",
   "attachment.update_required": "这台电脑不支持发送文件，请更新电脑上的 remote-agent",
@@ -2993,7 +2996,6 @@ export const defaultMessages = {
   "schedule.enable_cli": "去启用 CLI",
   "schedule.end_date": "截止日期",
   "schedule.end_time": "截止时间",
-  "schedule.ended": "已结束 ",
   "schedule.ended_cannot_run": "已结束的任务不能运行",
   "schedule.ended_count": {
     "forms": {

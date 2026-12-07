@@ -2523,22 +2523,6 @@
     }
   },
   {
-    "key": "schedule.ended",
-    "zh-CN": "已结束 ",
-    "en": "Ended ",
-    "notes": "Schedules 页面或对应功能的界面正文/短标签。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "schedule.select_at_least_one_day",
     "zh-CN": "请至少选择一天",
     "en": "Select at least one day",

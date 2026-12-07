@@ -78,12 +78,12 @@ internal fun DraftImageViewer(
                     }
                     if (img.canPause) {
                         TextButton(onClick = { remote.pauseAttachmentUpload(scope, img.itemId) }) {
-                            Text(copy(UiMessages.schedulePause()), color = Color(0xFF9EC1FF))
+                            Text(copy(UiMessages.attachmentPauseUpload()), color = Color(0xFF9EC1FF))
                         }
                     }
                     if (img.canResume) {
                         TextButton(onClick = { remote.resumeAttachmentUpload(scope, img.itemId) }) {
-                            Text(copy(UiMessages.scheduleResume()), color = Color(0xFF9EC1FF))
+                            Text(copy(UiMessages.attachmentResumeUpload()), color = Color(0xFF9EC1FF))
                         }
                     }
                     if (img.canRemove) {

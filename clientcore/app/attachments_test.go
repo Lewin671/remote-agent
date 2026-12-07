@@ -3537,8 +3537,8 @@ func TestAttachments_StorageLockedByOther_AndConfigUpdate_AndBadgeText(t *testin
 		}}},
 	})
 	dv = h.draftView(sessScope)
-	if dv.Files[0].BadgeText == nil || dv.Files[0].BadgeText.GetKey() != text.KeyScheduleResume {
-		t.Fatalf("expected resumable paused file BadgeText schedule.resume, got %+v", dv.Files[0].BadgeText)
+	if dv.Files[0].BadgeText == nil || dv.Files[0].BadgeText.GetKey() != text.KeyAttachmentResumeUpload {
+		t.Fatalf("expected resumable paused file BadgeText attachment.resume_upload, got %+v", dv.Files[0].BadgeText)
 	}
 	bCmd := findDispatchedCmds(hEff)[0]
 	h.dispatch(&corev1.Event{

@@ -104,6 +104,7 @@ public enum L10n {
     public static func attachmentOtherTabOwnsStorage(locale: String = MessageLocale.current) -> String { f("attachment_other_tab_owns_storage", locale) }
     public static func attachmentOutboxRestartedUnconfirmed(locale: String = MessageLocale.current) -> String { f("attachment_outbox_restarted_unconfirmed", locale) }
     public static func attachmentPathSpaces(name: String, locale: String = MessageLocale.current) -> String { f("attachment_path_spaces", locale, [name]) }
+    public static func attachmentPauseUpload(locale: String = MessageLocale.current) -> String { f("attachment_pause_upload", locale) }
     public static func attachmentPhotosVideos(locale: String = MessageLocale.current) -> String { f("attachment_photos_videos", locale) }
     public static func attachmentPreparing(locale: String = MessageLocale.current) -> String { f("attachment_preparing", locale) }
     public static func attachmentReadFailed(locale: String = MessageLocale.current) -> String { f("attachment_read_failed", locale) }
@@ -111,6 +112,7 @@ public enum L10n {
     public static func attachmentRemoveFile(name: String, locale: String = MessageLocale.current) -> String { f("attachment_remove_file", locale, [name]) }
     public static func attachmentRemoveVideo(name: String, locale: String = MessageLocale.current) -> String { f("attachment_remove_video", locale, [name]) }
     public static func attachmentRestoreWait(locale: String = MessageLocale.current) -> String { f("attachment_restore_wait", locale) }
+    public static func attachmentResumeUpload(locale: String = MessageLocale.current) -> String { f("attachment_resume_upload", locale) }
     public static func attachmentSizeLimit(limit: Int, locale: String = MessageLocale.current) -> String { f("attachment_size_limit", locale, [Int64(limit)]) }
     public static func attachmentSizeUnreadable(locale: String = MessageLocale.current) -> String { f("attachment_size_unreadable", locale) }
     public static func attachmentUpdateRequired(locale: String = MessageLocale.current) -> String { f("attachment_update_required", locale) }
@@ -888,7 +890,6 @@ public enum L10n {
     public static func scheduleEarlier(locale: String = MessageLocale.current) -> String { f("schedule_earlier", locale) }
     public static func scheduleEnableCli(locale: String = MessageLocale.current) -> String { f("schedule_enable_cli", locale) }
     public static func scheduleEndDate(locale: String = MessageLocale.current) -> String { f("schedule_end_date", locale) }
-    public static func scheduleEnded(locale: String = MessageLocale.current) -> String { f("schedule_ended", locale) }
     public static func scheduleEndedCannotRun(locale: String = MessageLocale.current) -> String { f("schedule_ended_cannot_run", locale) }
     public static func scheduleEndedCount(count: Int, locale: String = MessageLocale.current) -> String { f("schedule_ended_count", locale, [Int64(count)]) }
     public static func scheduleEvery(locale: String = MessageLocale.current) -> String { f("schedule_every", locale) }
@@ -1545,7 +1546,6 @@ public enum L10n {
     public static func settingsIosTheAndroidAppAndHomeScreenWebAppCan(locale: String = MessageLocale.current) -> String { f("settings_ios_the_android_app_and_home_screen_web_app_can", locale) }
     public static func settingsIosTheNumberOnTheSessionsTab(locale: String = MessageLocale.current) -> String { f("settings_ios_the_number_on_the_sessions_tab", locale) }
     public static func settingsIosTheseLibrariesAreUsedByOptionalPartsOfConnect(locale: String = MessageLocale.current) -> String { f("settings_ios_these_libraries_are_used_by_optional_parts_of_connect", locale) }
-    public static func settingsIosThisComputerIsNotInTheCurrentTrustedDirectory(locale: String = MessageLocale.current) -> String { f("settings_ios_this_computer_is_not_in_the_current_trusted_directory", locale) }
     public static func settingsIosThisIosVersionCannotSendAlertsYetYouWill(locale: String = MessageLocale.current) -> String { f("settings_ios_this_ios_version_cannot_send_alerts_yet_you_will", locale) }
     public static func settingsIosType(locale: String = MessageLocale.current) -> String { f("settings_ios_type", locale) }
     public static func settingsIosUnknown(locale: String = MessageLocale.current) -> String { f("settings_ios_unknown", locale) }
@@ -2161,6 +2161,7 @@ public enum L10nMessage {
     public static func attachmentOtherTabOwnsStorage() -> LocalizedMessage { .init(key: "attachment_other_tab_owns_storage") }
     public static func attachmentOutboxRestartedUnconfirmed() -> LocalizedMessage { .init(key: "attachment_outbox_restarted_unconfirmed") }
     public static func attachmentPathSpaces(name: String) -> LocalizedMessage { .init(key: "attachment_path_spaces", arguments: [.string(name)]) }
+    public static func attachmentPauseUpload() -> LocalizedMessage { .init(key: "attachment_pause_upload") }
     public static func attachmentPhotosVideos() -> LocalizedMessage { .init(key: "attachment_photos_videos") }
     public static func attachmentPreparing() -> LocalizedMessage { .init(key: "attachment_preparing") }
     public static func attachmentReadFailed() -> LocalizedMessage { .init(key: "attachment_read_failed") }
@@ -2168,6 +2169,7 @@ public enum L10nMessage {
     public static func attachmentRemoveFile(name: String) -> LocalizedMessage { .init(key: "attachment_remove_file", arguments: [.string(name)]) }
     public static func attachmentRemoveVideo(name: String) -> LocalizedMessage { .init(key: "attachment_remove_video", arguments: [.string(name)]) }
     public static func attachmentRestoreWait() -> LocalizedMessage { .init(key: "attachment_restore_wait") }
+    public static func attachmentResumeUpload() -> LocalizedMessage { .init(key: "attachment_resume_upload") }
     public static func attachmentSizeLimit(limit: Int) -> LocalizedMessage { .init(key: "attachment_size_limit", arguments: [.integer(Int64(limit))]) }
     public static func attachmentSizeUnreadable() -> LocalizedMessage { .init(key: "attachment_size_unreadable") }
     public static func attachmentUpdateRequired() -> LocalizedMessage { .init(key: "attachment_update_required") }
@@ -2945,7 +2947,6 @@ public enum L10nMessage {
     public static func scheduleEarlier() -> LocalizedMessage { .init(key: "schedule_earlier") }
     public static func scheduleEnableCli() -> LocalizedMessage { .init(key: "schedule_enable_cli") }
     public static func scheduleEndDate() -> LocalizedMessage { .init(key: "schedule_end_date") }
-    public static func scheduleEnded() -> LocalizedMessage { .init(key: "schedule_ended") }
     public static func scheduleEndedCannotRun() -> LocalizedMessage { .init(key: "schedule_ended_cannot_run") }
     public static func scheduleEndedCount(count: Int) -> LocalizedMessage { .init(key: "schedule_ended_count", arguments: [.integer(Int64(count))]) }
     public static func scheduleEvery() -> LocalizedMessage { .init(key: "schedule_every") }
@@ -3602,7 +3603,6 @@ public enum L10nMessage {
     public static func settingsIosTheAndroidAppAndHomeScreenWebAppCan() -> LocalizedMessage { .init(key: "settings_ios_the_android_app_and_home_screen_web_app_can") }
     public static func settingsIosTheNumberOnTheSessionsTab() -> LocalizedMessage { .init(key: "settings_ios_the_number_on_the_sessions_tab") }
     public static func settingsIosTheseLibrariesAreUsedByOptionalPartsOfConnect() -> LocalizedMessage { .init(key: "settings_ios_these_libraries_are_used_by_optional_parts_of_connect") }
-    public static func settingsIosThisComputerIsNotInTheCurrentTrustedDirectory() -> LocalizedMessage { .init(key: "settings_ios_this_computer_is_not_in_the_current_trusted_directory") }
     public static func settingsIosThisIosVersionCannotSendAlertsYetYouWill() -> LocalizedMessage { .init(key: "settings_ios_this_ios_version_cannot_send_alerts_yet_you_will") }
     public static func settingsIosType() -> LocalizedMessage { .init(key: "settings_ios_type") }
     public static func settingsIosUnknown() -> LocalizedMessage { .init(key: "settings_ios_unknown") }
@@ -4293,45 +4293,46 @@ attachment.file,attachment.file_changed,attachment.file_missing,attachment.file_
 attachment.file_upload_unauthorized,attachment.file_verify_failed,attachment.filename_limit,attachment.ios_choose_photos
 attachment.ios_clipboard_empty,attachment.ios_paste_clipboard,attachment.ios_paste_image,attachment.ios_photos
 attachment.local_storage_full,attachment.metadata,attachment.other_tab_owns_storage
-attachment.outbox_restarted_unconfirmed,attachment.photos_videos,attachment.preparing,attachment.read_failed
-attachment.release_to_add,attachment.restore_wait,attachment.size_unreadable,attachment.update_required
-attachment.upload_failed,attachment.upload_incomplete,attachment.upload_paused,attachment.upload_progress_invalid
-attachment.upload_waiting_reconnect,attachment.uploading,attachment.zip_folder,common.all_projects_avatar
-common.android_this_app_version_is_old_update_and_retry,common.back,common.cancel,common.cannot_find_this_session
-common.clear_search,common.close,common.copied,common.copy,common.details,common.done,common.got_it,common.ios_attention
-common.ios_list_separator,common.ios_loading,common.ios_more,common.ios_offline,common.ios_online,common.ios_saving
-common.ios_spoken_separator,common.list_separator,common.loading,common.machine,common.note_separator,common.offline
-common.online,common.reload,common.remove,common.retry,common.save,common.saving,common.settings,common.unknown_computer
-composer.android_unknown_reason,composer.answer_first_placeholder,composer.computer_restarted,composer.input_unconfirmed
-composer.ios_connect_send,composer.message,composer.message_fallback,composer.message_unconfirmed,composer.not_written
-composer.plan_placeholder,composer.ready_timeout,composer.restore,composer.running_placeholder,composer.send
-composer.send_after,composer.slash_note,composer.slash_title,composer.unconfirmed,composer.write_failed
-connection.checking,connection.connected,connection.connecting,connection.connecting_conn_check
-connection.connecting_conn_check_label,connection.ios_explanation,connection.ios_retry_now,connection.latency_computer
-connection.latency_computer_no_reply,connection.latency_footer_breakdown
-connection.latency_is_one_round_trip_the_server_row_measures,connection.latency_local,connection.latency_network
-connection.latency_no_reply,connection.latency_outdated,connection.latency_outdated_all
-connection.latency_outdated_computer,connection.latency_pending,connection.latency_rerouted,connection.latency_slow
-connection.latency_wait_direct,connection.live_push,connection.live_push_is_not_connected,connection.local_network
-connection.network_required,connection.no_network,connection.no_network_empty,connection.no_network_previous
-connection.no_response,connection.no_server,connection.not_checked,connection.previous_below
-connection.quality_approval_routes,connection.quality_clear,connection.quality_clear_confirm,connection.quality_copy
-connection.quality_direct_attempts,connection.quality_direct_fails,connection.quality_direct_pairs
-connection.quality_fg_resume,connection.quality_net_recovery,connection.quality_relay_drops
-connection.quality_relay_reasons,connection.quality_relay_recovery,connection.reconnect_now,connection.reconnecting
-connection.reconnecting_conn_check,connection.reconnecting_conn_check_label,connection.server_retrying,connection.slow
-connection.test_again,connection.this_device_has_no_network_it_will_reconnect_when,connection.unavailable
-connection.unreachable,connection.working,dock.agy_plan_note,dock.answer_title,dock.claude_plan_note,dock.handle
-dock.handle_terminal,dock.ios_question_answered,dock.multiselect,dock.none_fit,dock.other_terminal
-dock.plan_clear_record,dock.plan_full,dock.plan_implement_record,dock.plan_keep,dock.plan_unread,dock.question_answered
-dock.question_changed,dock.recommended,dock.select_then_submit,dock.submitting,dock.trust_folder
-dock.waiting_confirmation,errors.cannot_connect_to_terminal,errors.client_out_of_date,errors.command_failed
-errors.connection_timed_out,errors.connection_timed_out_reconnecting,errors.disconnected_from_server
-errors.establishing_push_connection,errors.executed_result_unavailable,errors.history_could_not_continue_loading_retry
-errors.history_has_a_gap_retry,errors.history_keys_unavailable_records_from_before_recovery_cannot_be
-errors.image_content_does_not_match_its_format,errors.invalid_ciphertext_signature_key_or_content_verification_failed
-errors.invalid_command,errors.ios_cannot_find_the_server_check_your_network,errors.ios_invalid_server_address
-errors.ios_terminal_closed,errors.it_may_have_been_deleted_or_belong_to_a
+attachment.outbox_restarted_unconfirmed,attachment.pause_upload,attachment.photos_videos,attachment.preparing
+attachment.read_failed,attachment.release_to_add,attachment.restore_wait,attachment.resume_upload
+attachment.size_unreadable,attachment.update_required,attachment.upload_failed,attachment.upload_incomplete
+attachment.upload_paused,attachment.upload_progress_invalid,attachment.upload_waiting_reconnect,attachment.uploading
+attachment.zip_folder,common.all_projects_avatar,common.android_this_app_version_is_old_update_and_retry,common.back
+common.cancel,common.cannot_find_this_session,common.clear_search,common.close,common.copied,common.copy,common.details
+common.done,common.got_it,common.ios_attention,common.ios_list_separator,common.ios_loading,common.ios_more
+common.ios_offline,common.ios_online,common.ios_saving,common.ios_spoken_separator,common.list_separator,common.loading
+common.machine,common.note_separator,common.offline,common.online,common.reload,common.remove,common.retry,common.save
+common.saving,common.settings,common.unknown_computer,composer.android_unknown_reason,composer.answer_first_placeholder
+composer.computer_restarted,composer.input_unconfirmed,composer.ios_connect_send,composer.message
+composer.message_fallback,composer.message_unconfirmed,composer.not_written,composer.plan_placeholder
+composer.ready_timeout,composer.restore,composer.running_placeholder,composer.send,composer.send_after
+composer.slash_note,composer.slash_title,composer.unconfirmed,composer.write_failed,connection.checking
+connection.connected,connection.connecting,connection.connecting_conn_check,connection.connecting_conn_check_label
+connection.ios_explanation,connection.ios_retry_now,connection.latency_computer,connection.latency_computer_no_reply
+connection.latency_footer_breakdown,connection.latency_is_one_round_trip_the_server_row_measures
+connection.latency_local,connection.latency_network,connection.latency_no_reply,connection.latency_outdated
+connection.latency_outdated_all,connection.latency_outdated_computer,connection.latency_pending
+connection.latency_rerouted,connection.latency_slow,connection.latency_wait_direct,connection.live_push
+connection.live_push_is_not_connected,connection.local_network,connection.network_required,connection.no_network
+connection.no_network_empty,connection.no_network_previous,connection.no_response,connection.no_server
+connection.not_checked,connection.previous_below,connection.quality_approval_routes,connection.quality_clear
+connection.quality_clear_confirm,connection.quality_copy,connection.quality_direct_attempts
+connection.quality_direct_fails,connection.quality_direct_pairs,connection.quality_fg_resume
+connection.quality_net_recovery,connection.quality_relay_drops,connection.quality_relay_reasons
+connection.quality_relay_recovery,connection.reconnect_now,connection.reconnecting,connection.reconnecting_conn_check
+connection.reconnecting_conn_check_label,connection.server_retrying,connection.slow,connection.test_again
+connection.this_device_has_no_network_it_will_reconnect_when,connection.unavailable,connection.unreachable
+connection.working,dock.agy_plan_note,dock.answer_title,dock.claude_plan_note,dock.handle,dock.handle_terminal
+dock.ios_question_answered,dock.multiselect,dock.none_fit,dock.other_terminal,dock.plan_clear_record,dock.plan_full
+dock.plan_implement_record,dock.plan_keep,dock.plan_unread,dock.question_answered,dock.question_changed,dock.recommended
+dock.select_then_submit,dock.submitting,dock.trust_folder,dock.waiting_confirmation,errors.cannot_connect_to_terminal
+errors.client_out_of_date,errors.command_failed,errors.connection_timed_out,errors.connection_timed_out_reconnecting
+errors.disconnected_from_server,errors.establishing_push_connection,errors.executed_result_unavailable
+errors.history_could_not_continue_loading_retry,errors.history_has_a_gap_retry
+errors.history_keys_unavailable_records_from_before_recovery_cannot_be,errors.image_content_does_not_match_its_format
+errors.invalid_ciphertext_signature_key_or_content_verification_failed,errors.invalid_command
+errors.ios_cannot_find_the_server_check_your_network,errors.ios_invalid_server_address,errors.ios_terminal_closed
+errors.it_may_have_been_deleted_or_belong_to_a
 errors.membership_chain_conflict_security_operations_stopped_verify_devices_and
 errors.names_can_only_be_changed_on_that_device,errors.not_connected
 errors.other_clients_kept_changing_the_project_list_changes_could,errors.push_backlog_reconnecting
@@ -4434,7 +4435,7 @@ schedule.daylight_saving_time_skips_this_time_in_the_selected,schedule.delete,sc
 schedule.delivery_before_the_computer_restarted_could_not_be_confirmed,schedule.discard_changes
 schedule.each_run_opens_a_new_conversation_grouped_under_this
 schedule.each_run_opens_a_new_conversation_grouped_under_this_schedules,schedule.earlier,schedule.enable_cli
-schedule.end_date,schedule.ended,schedule.ended_cannot_run,schedule.every,schedule.execution_failed
+schedule.end_date,schedule.ended_cannot_run,schedule.every,schedule.execution_failed
 schedule.execution_failed_the_task_stopped,schedule.execution_interrupted
 schedule.execution_interrupted_the_task_stopped,schedule.execution_outcome_is_unconfirmed,schedule.frequency
 schedule.fri,schedule.has_not_run_yet,schedule.hong_kong_time,schedule.hourly,schedule.in_conversation
@@ -4647,7 +4648,6 @@ settings.ios_protocol_message_encoding,settings.ios_reload,settings.ios_saving
 settings.ios_sessions_end_automatically_after_this_much_inactivity_not_running,settings.ios_shared_core_message_encoding
 settings.ios_support_and_feedback,settings.ios_the_android_app_and_home_screen_web_app_can
 settings.ios_the_number_on_the_sessions_tab,settings.ios_these_libraries_are_used_by_optional_parts_of_connect
-settings.ios_this_computer_is_not_in_the_current_trusted_directory
 settings.ios_this_ios_version_cannot_send_alerts_yet_you_will,settings.ios_type,settings.ios_unknown
 settings.ios_unsure_whether_the_computer_saved_this_change_reload_to,settings.ios_while_the_app_is_open
 settings.iphone_push_help,settings.last_used,settings.less_than_0_1_mib,settings.licenses_view_full
