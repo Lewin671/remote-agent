@@ -4,7 +4,6 @@ import * as i18n from "./i18n";
 
 import { useEffect, useRef, useState } from "react";
 import { renderText } from "./core/text";
-import { commandErrorText } from "./views/session/SessionHeader";
 import {
   SessionModelSheetState,
   type SessionActionsView,
@@ -38,9 +37,6 @@ function FullAccessAlert({ onOk, onCancel, forNew }: { onOk: () => void; onCance
   );
 }
 
-/** The longest title a session can be given; Core enforces it canonically on submit. */
-const TITLE_MAX = 60;
-
 /** Renames a session. The title the user gives wins over the automatic
  * one; an empty one goes back to it. */
 export function RenameDialog({
@@ -54,8 +50,14 @@ export function RenameDialog({
   onClose: () => void;
   onRename: (title: string) => void;
 }) {
+  const maxLen = actions?.renameMaxCodePoints ?? 0;
+  const clamp = (s: string) => {
+    return maxLen > 0 ? [...s].slice(0, maxLen).join("") : s;
+  };
   const current = renderText(header?.title).trim();
-  const [title, setTitle] = useState(() => [...current].slice(0, TITLE_MAX).join(""));
+  const [title, setTitle] = useState(() => {
+    return clamp(current);
+  });
   const initialSeq = useRef(actions?.rename?.succeededSeq ?? 0n);
   const input = useRef<HTMLInputElement>(null);
   useEscape(onClose);
@@ -69,7 +71,7 @@ export function RenameDialog({
 
   const cmd = actions?.rename;
   const busy = !!cmd?.busy;
-  const error = commandErrorText(cmd);
+  const error = renderText(actions?.renameErrorText);
   const succeededSeq = cmd?.succeededSeq ?? 0n;
 
   useEffect(() => {
@@ -96,9 +98,9 @@ export function RenameDialog({
           aria-label={i18n.t("session.title_label")}
           value={title}
           enterKeyHint="done"
-          onChange={(e) => setTitle([...e.target.value].slice(0, TITLE_MAX).join(""))}
+          onChange={(e) => setTitle(clamp(e.target.value))}
         />
-        {error ? <p className="red">{i18n.t("common.ios_save_failed", { reason: error })}</p> : <p>{i18n.t("session.auto_title_hint")}</p>}
+        {error ? <p className="red">{error}</p> : <p>{i18n.t("session.auto_title_hint")}</p>}
         <div className="btns">
           <button type="button" className="btn" disabled={busy} onClick={onClose}>
             {i18n.t("common.cancel")}

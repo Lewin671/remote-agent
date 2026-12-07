@@ -18,8 +18,8 @@ public func clock(_ ms: Int64) -> String {
 /// The most a session's title holds, counted in code points as the daemon counts them.
 public let titleMax = 60
 
-/// What the rename field takes of `text`: one line, and nothing past `titleMax`.
-public func titleInput(_ text: String) -> String {
+/// What the rename field takes of `text`: one line, and nothing past `limit` code points.
+public func titleInput(_ text: String, limit: Int = titleMax) -> String {
     // By code point: Swift's Character would take \r\n for one, and an emoji sequence for one.
     var line = String.UnicodeScalarView()
     var inBreak = false
@@ -32,7 +32,8 @@ public func titleInput(_ text: String) -> String {
             inBreak = false
         }
     }
-    return line.count <= titleMax ? String(line) : String(String.UnicodeScalarView(line.prefix(titleMax)))
+    guard limit > 0 else { return String(line) }
+    return line.count <= limit ? String(line) : String(String.UnicodeScalarView(line.prefix(limit)))
 }
 
 /// Short relative time, like the mockup: 刚刚, 3 分钟前, 9:12, 昨天, 9月27日.

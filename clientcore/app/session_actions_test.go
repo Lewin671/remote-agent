@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
 	"github.com/Lewin671/remote-agent/clientcore/screens"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
@@ -2306,5 +2307,37 @@ func TestSessionModelSheetProjection(t *testing.T) {
 	}
 	if actsAgy.GetModelFooterText() != nil {
 		t.Fatalf("expected nil model_footer_text for LOCKED state, got %+v", actsAgy.GetModelFooterText())
+	}
+}
+
+func TestSessionRenameProjection(t *testing.T) {
+	sess := testrelay.DemoSession("s-ren-proj", "m-on", 0, 1_791_078_060_000, 0, &v1.Session{
+		Id: "s-ren-proj", Cwd: "/work/app", Agent: v1.Agent_AGENT_CODEX,
+	}, nil)
+	c := makeSemanticTestCore(t, sess, nil)
+	vm, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-ren-proj"}}})
+	acts := vm.GetSession().GetActions()
+	if acts.GetRenameMaxCodePoints() != lists.TitleMaxCodePoints {
+		t.Fatalf("RenameMaxCodePoints = %d, want %d", acts.GetRenameMaxCodePoints(), lists.TitleMaxCodePoints)
+	}
+	if acts.GetRenameErrorText() != nil {
+		t.Fatalf("idle rename must have nil rename_error_text, got %+v", acts.GetRenameErrorText())
+	}
+
+	b := c.Dispatch(&corev1.Event{
+		NowMs: 1_791_078_061_000,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRename{
+			SessionRename: &corev1.SessionRenameAction{SessionId: "s-ren-proj", Title: "Renamed"},
+		}}},
+	})
+	effs, _ := decodeDispatchedCommands(t, b)
+	if len(effs) != 1 {
+		t.Fatalf("expected 1 rename command, got %d", len(effs))
+	}
+	settleCommandFailed(c, 1_791_078_061_100, effs[0], "rejected")
+	vmFail, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-ren-proj"}}})
+	errTxt := vmFail.GetSession().GetActions().GetRenameErrorText()
+	if errTxt.GetKey() != text.KeyCommonSaveFailed {
+		t.Fatalf("RenameErrorText key = %q, want %q (%+v)", errTxt.GetKey(), text.KeyCommonSaveFailed, errTxt)
 	}
 }

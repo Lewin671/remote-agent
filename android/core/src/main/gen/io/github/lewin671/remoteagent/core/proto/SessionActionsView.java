@@ -1883,6 +1883,80 @@ public  final class SessionActionsView extends
     bitField0_ = (bitField0_ & ~0x00800000);
   }
 
+  public static final int RENAME_MAX_CODE_POINTS_FIELD_NUMBER = 48;
+  private int renameMaxCodePoints_;
+  /**
+   * <code>int32 rename_max_code_points = 48 [json_name = "renameMaxCodePoints"];</code>
+   * @return The renameMaxCodePoints.
+   */
+  @java.lang.Override
+  public int getRenameMaxCodePoints() {
+    return renameMaxCodePoints_;
+  }
+  /**
+   * <code>int32 rename_max_code_points = 48 [json_name = "renameMaxCodePoints"];</code>
+   * @param value The renameMaxCodePoints to set.
+   */
+  private void setRenameMaxCodePoints(int value) {
+    
+    renameMaxCodePoints_ = value;
+  }
+  /**
+   * <code>int32 rename_max_code_points = 48 [json_name = "renameMaxCodePoints"];</code>
+   */
+  private void clearRenameMaxCodePoints() {
+
+    renameMaxCodePoints_ = 0;
+  }
+
+  public static final int RENAME_ERROR_TEXT_FIELD_NUMBER = 49;
+  private io.github.lewin671.remoteagent.core.proto.Text renameErrorText_;
+  /**
+   * <code>.remoteagent.core.v1.Text rename_error_text = 49 [json_name = "renameErrorText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasRenameErrorText() {
+    return ((bitField0_ & 0x01000000) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text rename_error_text = 49 [json_name = "renameErrorText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getRenameErrorText() {
+    return renameErrorText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : renameErrorText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text rename_error_text = 49 [json_name = "renameErrorText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setRenameErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    renameErrorText_ = value;
+    bitField0_ |= 0x01000000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text rename_error_text = 49 [json_name = "renameErrorText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeRenameErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (renameErrorText_ != null &&
+        renameErrorText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      renameErrorText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(renameErrorText_).mergeFrom(value).buildPartial();
+    } else {
+      renameErrorText_ = value;
+    }
+    bitField0_ |= 0x01000000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text rename_error_text = 49 [json_name = "renameErrorText"];</code>
+   */
+  private void clearRenameErrorText() {
+    renameErrorText_ = null;
+    bitField0_ = (bitField0_ & ~0x01000000);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SessionActionsView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -3860,6 +3934,81 @@ public  final class SessionActionsView extends
       return this;
     }
 
+    /**
+     * <code>int32 rename_max_code_points = 48 [json_name = "renameMaxCodePoints"];</code>
+     * @return The renameMaxCodePoints.
+     */
+    @java.lang.Override
+    public int getRenameMaxCodePoints() {
+      return instance.getRenameMaxCodePoints();
+    }
+    /**
+     * <code>int32 rename_max_code_points = 48 [json_name = "renameMaxCodePoints"];</code>
+     * @param value The renameMaxCodePoints to set.
+     * @return This builder for chaining.
+     */
+    public Builder setRenameMaxCodePoints(int value) {
+      copyOnWrite();
+      instance.setRenameMaxCodePoints(value);
+      return this;
+    }
+    /**
+     * <code>int32 rename_max_code_points = 48 [json_name = "renameMaxCodePoints"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearRenameMaxCodePoints() {
+      copyOnWrite();
+      instance.clearRenameMaxCodePoints();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text rename_error_text = 49 [json_name = "renameErrorText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasRenameErrorText() {
+      return instance.hasRenameErrorText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text rename_error_text = 49 [json_name = "renameErrorText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getRenameErrorText() {
+      return instance.getRenameErrorText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text rename_error_text = 49 [json_name = "renameErrorText"];</code>
+     */
+    public Builder setRenameErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setRenameErrorText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text rename_error_text = 49 [json_name = "renameErrorText"];</code>
+     */
+    public Builder setRenameErrorText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setRenameErrorText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text rename_error_text = 49 [json_name = "renameErrorText"];</code>
+     */
+    public Builder mergeRenameErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeRenameErrorText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text rename_error_text = 49 [json_name = "renameErrorText"];</code>
+     */
+    public Builder clearRenameErrorText() {  copyOnWrite();
+      instance.clearRenameErrorText();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionActionsView)
   }
   @java.lang.Override
@@ -3919,15 +4068,17 @@ public  final class SessionActionsView extends
             "modelErrorText_",
             "compactErrorText_",
             "compactNoteText_",
+            "renameMaxCodePoints_",
+            "renameErrorText_",
           };
           java.lang.String info =
-              "\u0000%\u0000\u0001\u0001/%\u0000\u0005\u0000\u0001\u0007\u0002\u1009\u0000\u0003" +
+              "\u0000\'\u0000\u0001\u00011\'\u0000\u0005\u0000\u0001\u0007\u0002\u1009\u0000\u0003" +
               "\u0007\u0004\u1009\u0001\u0005\u1009\u0002\t\u0007\n\u1009\u0003\u000b\u0007\f\u1009" +
               "\u0004\r\u1009\u0005\u000e\u0007\u0010\u1009\u0006\u0011\u0007\u0013\u1009\u0007" +
               "\u0016\u1009\b\u0017\u001b\u0018\u001b\u001b\u1009\t\u001c\u001b\u001d\u1009\n\u001e" +
               "\u1009\u000b \u1009\f!\u001b\"\u001b#\u0007$\u1009\r%\u1009\u000e&\u1009\u000f\'" +
               "\f(\u1009\u0010)\u1009\u0011*\u1009\u0012+\u1009\u0013,\u1009\u0014-\u1009\u0015" +
-              ".\u1009\u0016/\u1009\u0017";
+              ".\u1009\u0016/\u1009\u00170\u00041\u1009\u0018";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

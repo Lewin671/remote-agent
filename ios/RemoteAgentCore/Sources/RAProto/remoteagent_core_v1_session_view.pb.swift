@@ -2476,6 +2476,20 @@ public struct PBSessionActionsView: @unchecked Sendable {
   /// Clears the value of `compactNoteText`. Subsequent reads from it will return its default value.
   public mutating func clearCompactNoteText() {_uniqueStorage()._compactNoteText = nil}
 
+  public var renameMaxCodePoints: Int32 {
+    get {return _storage._renameMaxCodePoints}
+    set {_uniqueStorage()._renameMaxCodePoints = newValue}
+  }
+
+  public var renameErrorText: PBCoreText {
+    get {return _storage._renameErrorText ?? PBCoreText()}
+    set {_uniqueStorage()._renameErrorText = newValue}
+  }
+  /// Returns true if `renameErrorText` has been explicitly set.
+  public var hasRenameErrorText: Bool {return _storage._renameErrorText != nil}
+  /// Clears the value of `renameErrorText`. Subsequent reads from it will return its default value.
+  public mutating func clearRenameErrorText() {_uniqueStorage()._renameErrorText = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -7272,7 +7286,7 @@ extension PBSessionMenuItemView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
 
 extension PBSessionActionsView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionActionsView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}can_interrupt\0\u{1}interrupt\0\u{3}can_end\0\u{1}end\0\u{3}end_confirm_note\0\u{4}\u{4}can_rename\0\u{1}rename\0\u{3}can_fork\0\u{3}fork_blocked_reason\0\u{1}fork\0\u{3}can_compact\0\u{2}\u{2}compact\0\u{3}can_switch_model\0\u{4}\u{2}set_model\0\u{4}\u{3}models_error\0\u{3}model_choices\0\u{3}effort_choices\0\u{4}\u{3}set_mode\0\u{3}mode_choices\0\u{3}usage_entry\0\u{3}fork_action\0\u{4}\u{2}mode_permission_notice\0\u{3}menu_items\0\u{3}folded_model_choices\0\u{3}has_more_models\0\u{3}mode_terminal_notice\0\u{3}mode_footer_text\0\u{3}mode_error_text\0\u{3}model_sheet_state\0\u{3}locked_model_label\0\u{3}locked_effort_label\0\u{3}effort_note\0\u{3}model_footer_text\0\u{3}model_switching_text\0\u{3}model_error_text\0\u{3}compact_error_text\0\u{3}compact_note_text\0\u{b}can_resume\0\u{b}resume\0\u{b}resume_note\0\u{b}compact_blocked_reason\0\u{b}model_switch_blocked_reason\0\u{b}models_loading\0\u{b}models_loaded\0\u{b}can_switch_mode\0\u{b}mode_switch_blocked_reason\0\u{b}mode_locked\0\u{c}\u{6}\u{1}\u{c}\u{7}\u{1}\u{c}\u{8}\u{1}\u{c}\u{f}\u{1}\u{c}\u{12}\u{1}\u{c}\u{14}\u{1}\u{c}\u{15}\u{1}\u{c}\u{19}\u{1}\u{c}\u{1a}\u{1}\u{c}\u{1f}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}can_interrupt\0\u{1}interrupt\0\u{3}can_end\0\u{1}end\0\u{3}end_confirm_note\0\u{4}\u{4}can_rename\0\u{1}rename\0\u{3}can_fork\0\u{3}fork_blocked_reason\0\u{1}fork\0\u{3}can_compact\0\u{2}\u{2}compact\0\u{3}can_switch_model\0\u{4}\u{2}set_model\0\u{4}\u{3}models_error\0\u{3}model_choices\0\u{3}effort_choices\0\u{4}\u{3}set_mode\0\u{3}mode_choices\0\u{3}usage_entry\0\u{3}fork_action\0\u{4}\u{2}mode_permission_notice\0\u{3}menu_items\0\u{3}folded_model_choices\0\u{3}has_more_models\0\u{3}mode_terminal_notice\0\u{3}mode_footer_text\0\u{3}mode_error_text\0\u{3}model_sheet_state\0\u{3}locked_model_label\0\u{3}locked_effort_label\0\u{3}effort_note\0\u{3}model_footer_text\0\u{3}model_switching_text\0\u{3}model_error_text\0\u{3}compact_error_text\0\u{3}compact_note_text\0\u{3}rename_max_code_points\0\u{3}rename_error_text\0\u{b}can_resume\0\u{b}resume\0\u{b}resume_note\0\u{b}compact_blocked_reason\0\u{b}model_switch_blocked_reason\0\u{b}models_loading\0\u{b}models_loaded\0\u{b}can_switch_mode\0\u{b}mode_switch_blocked_reason\0\u{b}mode_locked\0\u{c}\u{6}\u{1}\u{c}\u{7}\u{1}\u{c}\u{8}\u{1}\u{c}\u{f}\u{1}\u{c}\u{12}\u{1}\u{c}\u{14}\u{1}\u{c}\u{15}\u{1}\u{c}\u{19}\u{1}\u{c}\u{1a}\u{1}\u{c}\u{1f}\u{1}")
 
   fileprivate class _StorageClass {
     var _canInterrupt: Bool = false
@@ -7312,6 +7326,8 @@ extension PBSessionActionsView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
     var _modelErrorText: PBCoreText? = nil
     var _compactErrorText: PBCoreText? = nil
     var _compactNoteText: PBCoreText? = nil
+    var _renameMaxCodePoints: Int32 = 0
+    var _renameErrorText: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -7359,6 +7375,8 @@ extension PBSessionActionsView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       _modelErrorText = source._modelErrorText
       _compactErrorText = source._compactErrorText
       _compactNoteText = source._compactNoteText
+      _renameMaxCodePoints = source._renameMaxCodePoints
+      _renameErrorText = source._renameErrorText
     }
   }
 
@@ -7414,6 +7432,8 @@ extension PBSessionActionsView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         case 45: try { try decoder.decodeSingularMessageField(value: &_storage._modelErrorText) }()
         case 46: try { try decoder.decodeSingularMessageField(value: &_storage._compactErrorText) }()
         case 47: try { try decoder.decodeSingularMessageField(value: &_storage._compactNoteText) }()
+        case 48: try { try decoder.decodeSingularInt32Field(value: &_storage._renameMaxCodePoints) }()
+        case 49: try { try decoder.decodeSingularMessageField(value: &_storage._renameErrorText) }()
         default: break
         }
       }
@@ -7537,6 +7557,12 @@ extension PBSessionActionsView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       try { if let v = _storage._compactNoteText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 47)
       } }()
+      if _storage._renameMaxCodePoints != 0 {
+        try visitor.visitSingularInt32Field(value: _storage._renameMaxCodePoints, fieldNumber: 48)
+      }
+      try { if let v = _storage._renameErrorText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 49)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -7583,6 +7609,8 @@ extension PBSessionActionsView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         if _storage._modelErrorText != rhs_storage._modelErrorText {return false}
         if _storage._compactErrorText != rhs_storage._compactErrorText {return false}
         if _storage._compactNoteText != rhs_storage._compactNoteText {return false}
+        if _storage._renameMaxCodePoints != rhs_storage._renameMaxCodePoints {return false}
+        if _storage._renameErrorText != rhs_storage._renameErrorText {return false}
         return true
       }
       if !storagesAreEqual {return false}

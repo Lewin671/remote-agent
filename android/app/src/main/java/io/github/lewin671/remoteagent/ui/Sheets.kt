@@ -115,9 +115,8 @@ fun ModeSheet(sid: String, vm: SessionViewModel, onClose: () -> Unit) {
     }
 }
 
-private const val SESSION_TITLE_MAX_CODE_POINTS = 60
-
 private fun limitCodePoints(text: String, max: Int): String {
+    if (max <= 0) return text
     var count = 0
     var i = 0
     while (i < text.length && count < max) {
@@ -132,8 +131,9 @@ fun RenameDialog(sid: String, vm: SessionViewModel, onClose: () -> Unit) {
     val copy = uiText()
     val p = pal
     val remote = LocalRemote.current
+    val maxLen = vm.actions.renameMaxCodePoints
     val titleText = uiText(vm.header.title)
-    val initial = remember(sid) { limitCodePoints(titleText.trim(), SESSION_TITLE_MAX_CODE_POINTS) }
+    val initial = remember(sid) { limitCodePoints(titleText.trim(), maxLen) }
     var value by remember { mutableStateOf(TextFieldValue(initial, TextRange(0, initial.length))) }
     val slot = vm.actions.rename
     val initialSeq = remember(sid) { slot.succeededSeq }
@@ -164,7 +164,7 @@ fun RenameDialog(sid: String, vm: SessionViewModel, onClose: () -> Unit) {
                 BasicTextField(
                     value,
                     { next ->
-                        val capped = limitCodePoints(next.text, SESSION_TITLE_MAX_CODE_POINTS)
+                        val capped = limitCodePoints(next.text, maxLen)
                         value = if (capped == next.text) next else next.copy(
                             text = capped,
                             selection = TextRange(
@@ -186,9 +186,9 @@ fun RenameDialog(sid: String, vm: SessionViewModel, onClose: () -> Unit) {
                     keyboardActions = KeyboardActions(onDone = { save() }),
                     decorationBox = { inner -> FieldBox { inner() } },
                 )
-                val err = if (slot.hasErrorText()) uiText(slot.errorText) else ""
+                val err = if (vm.actions.hasRenameErrorText()) uiText(vm.actions.renameErrorText) else ""
                 Text(
-                    if (err.isNotEmpty()) copy(UiMessages.projectsAndroidSaveFailed(reason = err)) else copy(UiMessages.sessionAutoTitleHint()),
+                    err.ifEmpty { copy(UiMessages.sessionAutoTitleHint()) },
                     style = T.s13,
                     color = if (err.isNotEmpty()) p.red else p.ink2,
                     textAlign = TextAlign.Center,

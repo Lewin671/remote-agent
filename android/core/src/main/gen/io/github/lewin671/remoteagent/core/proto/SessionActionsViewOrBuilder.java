@@ -396,4 +396,21 @@ public interface SessionActionsViewOrBuilder extends
    * @return The compactNoteText.
    */
   io.github.lewin671.remoteagent.core.proto.Text getCompactNoteText();
+
+  /**
+   * <code>int32 rename_max_code_points = 48 [json_name = "renameMaxCodePoints"];</code>
+   * @return The renameMaxCodePoints.
+   */
+  int getRenameMaxCodePoints();
+
+  /**
+   * <code>.remoteagent.core.v1.Text rename_error_text = 49 [json_name = "renameErrorText"];</code>
+   * @return Whether the renameErrorText field is set.
+   */
+  boolean hasRenameErrorText();
+  /**
+   * <code>.remoteagent.core.v1.Text rename_error_text = 49 [json_name = "renameErrorText"];</code>
+   * @return The renameErrorText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getRenameErrorText();
 }

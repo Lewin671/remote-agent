@@ -261,19 +261,21 @@ private struct SessionRename: ViewModifier {
     func body(content: Content) -> some View {
         let vm = context.core.sessions[sessionID]
         let rawTitle = vm?.header.found == true ? vm!.header.title.rendered().trimmingCharacters(in: .whitespacesAndNewlines) : ""
-        let cmd = vm?.actions.rename ?? PBCoreSessionCommandState()
+        let actions = vm?.actions
+        let cmd = actions?.rename ?? PBCoreSessionCommandState()
+        let maxLen = Int(actions?.renameMaxCodePoints ?? 0)
         let running = cmd.isRunning
-        let errorText = running ? "" : cmd.renderedErrorText
+        let errorText = actions?.hasRenameErrorText == true ? actions!.renameErrorText.rendered() : ""
         content
             .inputAlert(
                 isPresented: $isPresented,
                 title: L10n.sessionRenameTitle(),
-                initial: titleInput(rawTitle),
+                initial: titleInput(rawTitle, limit: maxLen),
                 placeholder: L10n.sessionIosTitleField(),
                 text: L10n.sessionAutoTitleHint(),
-                limit: titleMax,
+                limit: maxLen,
                 lines: 1...1,
-                filter: titleInput,
+                filter: { titleInput($0, limit: maxLen) },
                 debugSignal: "session.rename.save",
                 debugText: { SessionDebug.text },
                 running: running,

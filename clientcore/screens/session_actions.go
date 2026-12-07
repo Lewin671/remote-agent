@@ -27,13 +27,14 @@ func buildSessionActions(
 		sid = ls.ID
 	}
 	out := &corev1.SessionActionsView{
-		Interrupt: commandSlotState(ui, "interrupt:"+sid, nil, nil),
-		End:       commandSlotState(ui, "stop:"+sid, nil, nil),
-		Rename:    commandSlotState(ui, "rename:"+sid, nil, nil),
-		Fork:      commandSlotState(ui, "fork:"+sid, text.Msg(text.KeySessionForkExpired), text.Msg(text.KeySessionForkUnknown)),
-		Compact:   commandSlotState(ui, "compact:"+sid, nil, nil),
-		SetModel:  commandSlotState(ui, "set_model:"+sid, nil, nil),
-		SetMode:   commandSlotState(ui, "set_mode:"+sid, nil, nil),
+		Interrupt:           commandSlotState(ui, "interrupt:"+sid, nil, nil),
+		End:                 commandSlotState(ui, "stop:"+sid, nil, nil),
+		Rename:              commandSlotState(ui, "rename:"+sid, nil, nil),
+		Fork:                commandSlotState(ui, "fork:"+sid, text.Msg(text.KeySessionForkExpired), text.Msg(text.KeySessionForkUnknown)),
+		Compact:             commandSlotState(ui, "compact:"+sid, nil, nil),
+		SetModel:            commandSlotState(ui, "set_model:"+sid, nil, nil),
+		SetMode:             commandSlotState(ui, "set_mode:"+sid, nil, nil),
+		RenameMaxCodePoints: lists.TitleMaxCodePoints,
 	}
 	if !in.Found {
 		return out
@@ -68,6 +69,9 @@ func buildSessionActions(
 		out.EndConfirmNote = text.Msg(text.KeySessionEndNote, text.Str("agent", caps.Name), text.Str("name", machineDisplay))
 	}
 	out.CanRename = onlineReady && !slotBlocked(out.Rename)
+	if reason := commandFailedReason(out.Rename); reason != nil {
+		out.RenameErrorText = text.Msg(text.KeyCommonSaveFailed, text.ArgText("reason", reason))
+	}
 
 	// Fork rules: Claude/Codex only, idle, no pending inputs, online.
 	out.CanFork = caps.Forks && onlineReady && !runningTurn && !hasPendingInputs
