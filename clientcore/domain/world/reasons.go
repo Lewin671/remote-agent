@@ -45,6 +45,7 @@ const (
 
 	// Project preferences CAS errors.
 	ReasonPrefsConflict
+	ReasonPrefsChangedElsewhere
 )
 
 // Reason is a structured sync failure or status cause with an optional parameter.

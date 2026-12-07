@@ -1,6 +1,8 @@
 package sync
 
 import (
+	"slices"
+
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
@@ -48,8 +50,8 @@ func (e *Engine) DismissProjectChangedElsewhere(ctx *StepContext) {
 	e.refreshWorld()
 }
 
-// RetryPrefs retries loading failed account prefs (forSave=false) or re-enqueues a failed
-// project prefs mutation for savePath (or the most recent failed op when savePath is empty).
+// RetryPrefs retries loading failed account prefs (forSave=false) or re-enqueues failed
+// project prefs mutations: for savePath when non-empty, or all failed ops when savePath is empty.
 func (e *Engine) RetryPrefs(ctx *StepContext, savePath string, forSave bool) bool {
 	if !forSave {
 		if e.running && e.w.LivePushConnected && !e.prefs.Loaded && e.prefsLoadOpID == 0 && (e.prefs.LoadFailed || e.prefs.Broken) {
@@ -57,9 +59,24 @@ func (e *Engine) RetryPrefs(ctx *StepContext, savePath string, forSave bool) boo
 		}
 		return false
 	}
+	if savePath == "" {
+		if len(e.w.PrefsFailedOps) == 0 {
+			return false
+		}
+		any := false
+		for _, op := range slices.Clone(e.w.PrefsFailedOps) {
+			opCopy := op
+			if e.enqueuePrefsOp(ctx, &opCopy, false, "") {
+				any = true
+			}
+		}
+		e.refreshWorld()
+		return any
+	}
 	for i := len(e.w.PrefsFailedOps) - 1; i >= 0; i-- {
-		if op := e.w.PrefsFailedOps[i]; savePath == "" || op.Path == savePath {
-			return e.EnqueuePrefsOp(ctx, &op, false, "")
+		if op := e.w.PrefsFailedOps[i]; op.Path == savePath {
+			opCopy := op
+			return e.EnqueuePrefsOp(ctx, &opCopy, false, "")
 		}
 	}
 	return false
@@ -110,12 +127,12 @@ func (e *Engine) enqueuePrefsOp(ctx *StepContext, op *lists.FullPrefsOp, forSett
 	if op == nil {
 		return false
 	}
-	e.w.PrefsGlobalError = world.Reason{}
 	if forSettings {
 		delete(e.w.PrefsSettingsError, op.Path)
 	} else {
 		delete(e.w.PrefsSaveErrorByPath, op.Path)
 		e.w.PrefsFailedOps = removeFailedOp(e.w.PrefsFailedOps, op.Path)
+		e.syncGlobalPrefsError()
 	}
 
 	if errReason := e.prefsMutationGuardError(); !errReason.IsZero() {
@@ -314,7 +331,7 @@ func (e *Engine) finishPrefsOp(ctx *StepContext, errReason world.Reason) {
 			e.w.PrefsGlobalError = errReason
 		} else {
 			delete(e.w.PrefsSaveErrorByPath, done.Path)
-			e.w.PrefsGlobalError = world.Reason{}
+			e.syncGlobalPrefsError()
 		}
 	}
 
@@ -322,6 +339,69 @@ func (e *Engine) finishPrefsOp(ctx *StepContext, errReason world.Reason) {
 		e.startNextPrefsOp(ctx)
 	}
 	ctx.Dirty.MarkAll()
+}
+
+func (e *Engine) syncGlobalPrefsError() {
+	for i := len(e.w.PrefsFailedOps) - 1; i >= 0; i-- {
+		if r := e.w.PrefsSaveErrorByPath[e.w.PrefsFailedOps[i].Path]; !r.IsZero() {
+			e.w.PrefsGlobalError = r
+			return
+		}
+	}
+	for _, r := range e.w.PrefsSaveErrorByPath {
+		if !r.IsZero() {
+			e.w.PrefsGlobalError = r
+			return
+		}
+	}
+	e.w.PrefsGlobalError = world.Reason{}
+}
+
+func prefsOpSatisfied(prefs *v1.ProjectPrefs, op lists.FullPrefsOp) bool {
+	pinned := lists.IsPinned(prefs, op.Path)
+	hidden := lists.IsHidden(prefs, op.Path)
+	switch op.Kind {
+	case lists.PrefsOpPin:
+		return pinned && !hidden
+	case lists.PrefsOpUnpin:
+		return !pinned
+	case lists.PrefsOpHide:
+		return hidden && !pinned
+	case lists.PrefsOpUnhide, lists.PrefsOpAdd:
+		return !hidden
+	case lists.PrefsOpSetSettings:
+		if hidden || op.SetSettings == nil {
+			return false
+		}
+		saved := lists.SavedSettings(prefs, op.Path)
+		return saved != nil && (op.SetSettings.MachineID == "" || saved.MachineId == op.SetSettings.MachineID)
+	}
+	return false
+}
+
+func (e *Engine) reconcileFailedPrefsOps(prevPrefs, nextPrefs *v1.ProjectPrefs) {
+	if len(e.w.PrefsFailedOps) == 0 {
+		return
+	}
+	kept := e.w.PrefsFailedOps[:0]
+	for _, op := range e.w.PrefsFailedOps {
+		if prefsOpSatisfied(nextPrefs, op) {
+			delete(e.w.PrefsSaveErrorByPath, op.Path)
+			continue
+		}
+		if lists.IsPinned(prevPrefs, op.Path) != lists.IsPinned(nextPrefs, op.Path) ||
+			lists.IsHidden(prevPrefs, op.Path) != lists.IsHidden(nextPrefs, op.Path) {
+			e.w.PrefsSaveErrorByPath[op.Path] = world.Reason{Kind: world.ReasonPrefsChangedElsewhere}
+			e.w.ProjectChangedElsewhere = true
+		}
+		kept = append(kept, op)
+	}
+	if len(kept) == 0 {
+		e.w.PrefsFailedOps = nil
+	} else {
+		e.w.PrefsFailedOps = kept
+	}
+	e.syncGlobalPrefsError()
 }
 
 func (e *Engine) applyAccountPrefsDecoded(in *decodedPrefs, forceAccept bool) {
@@ -338,6 +418,7 @@ func (e *Engine) applyAccountPrefsDecoded(in *decodedPrefs, forceAccept bool) {
 		return
 	}
 	if !e.prefs.Loaded || in.Revision > e.prefs.Revision || (forceAccept && in.Revision == e.prefs.Revision) {
+		prevPrefs := e.prefs.Prefs
 		var clone *v1.ProjectPrefs
 		if in.Prefs != nil {
 			clone = proto.CloneOf(in.Prefs)
@@ -347,5 +428,6 @@ func (e *Engine) applyAccountPrefsDecoded(in *decodedPrefs, forceAccept bool) {
 			Revision: in.Revision,
 			Prefs:    clone,
 		}
+		e.reconcileFailedPrefsOps(prevPrefs, clone)
 	}
 }

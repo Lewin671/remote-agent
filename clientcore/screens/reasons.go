@@ -79,6 +79,8 @@ func ReasonText(r world.Reason) *corev1.Text {
 		return text.Msg(text.KeyErrorsHistoryHasAGapRetry)
 	case world.ReasonPrefsConflict:
 		return text.Msg(text.KeyErrorsOtherClientsKeptChangingTheProjectListChangesCould)
+	case world.ReasonPrefsChangedElsewhere:
+		return text.Msg(text.KeyProjectsChangedElsewhere)
 	default:
 		if r.Param != "" {
 			return text.Plain(r.Param)

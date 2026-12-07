@@ -661,6 +661,250 @@ func TestManageProjectsDismissChangedElsewhere(t *testing.T) {
 	}
 }
 
+func TestManageProjectsTopBannerRetryReplaysAllFailedOps(t *testing.T) {
+	c := New()
+	defer c.Close()
+	c.Dispatch(&corev1.Event{
+		NowMs: 1000,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
+			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
+				Machines: []*corev1.DemoMachine{{MachineId: "m-1", Online: true, RawMeta: testrelay.MustRaw(&v1.MachineMeta{Hostname: "Mac1", Home: "/Users/alice"})}},
+				Sessions: []*corev1.DemoSession{
+					testrelay.DemoSession("s-1", "m-1", 1, 0, 1000, &v1.Session{Id: "s-1", Cwd: "/work/alpha", Status: v1.SessionStatus_SESSION_STATUS_EXITED}, nil),
+					testrelay.DemoSession("s-2", "m-1", 1, 0, 900, &v1.Session{Id: "s-2", Cwd: "/work/beta", Status: v1.SessionStatus_SESSION_STATUS_EXITED}, nil),
+					testrelay.DemoSession("s-3", "m-1", 1, 0, 800, &v1.Session{Id: "s-3", Cwd: "/work/gamma", Status: v1.SessionStatus_SESSION_STATUS_EXITED}, nil),
+				},
+				Security: &corev1.DemoSecurity{
+					IsMember: true, SelfDeviceId: "dev-1", AuthorityDeviceId: "dev-1",
+					LeaseEndMs: 99_999_999, TrustedMachineIds: []string{"m-1"},
+				},
+				PrefsError: "server busy",
+			},
+		}}},
+	})
+	c.Dispatch(&corev1.Event{
+		NowMs: 1005,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+		}}},
+	})
+
+	// Fail Pin(/work/alpha) and Hide(/work/beta).
+	c.Dispatch(&corev1.Event{
+		NowMs: 1010,
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_ProjectTogglePin{
+			ProjectTogglePin: &corev1.ProjectKeyAction{ProjectKey: "/work/alpha"},
+		}}},
+	})
+	c.Dispatch(&corev1.Event{
+		NowMs: 1015,
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_ProjectToggleHide{
+			ProjectToggleHide: &corev1.ProjectKeyAction{ProjectKey: "/work/beta"},
+		}}},
+	})
+
+	// Recover and retry ONLY /work/alpha: /work/beta is still failed so top save_error banner must remain!
+	c.Dispatch(&corev1.Event{
+		NowMs: 1020,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
+			SeedDemoWorld: &corev1.SeedDemoWorldEvent{ClearPrefsError: true},
+		}}},
+	})
+	c.Dispatch(&corev1.Event{
+		NowMs: 1025,
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_HomeRetryLoad{
+			HomeRetryLoad: &corev1.HomeRetryLoadAction{RetrySave: true, ProjectKey: "/work/alpha"},
+		}}},
+	})
+	vmPartial, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Project{Project: &corev1.ProjectScreenRequest{Manage: true}}})
+	hasSaveBanner := false
+	for _, b := range vmPartial.GetProject().GetManage().GetBanners() {
+		if b.GetAction() == corev1.BannerAction_BANNER_ACTION_RETRY_SAVE {
+			hasSaveBanner = true
+		}
+	}
+	if !hasSaveBanner {
+		t.Fatalf("expected top save_error banner to remain while /work/beta is still failed, got banners=%+v", vmPartial.GetProject().GetManage().GetBanners())
+	}
+
+	// Now fail /work/gamma too so two ops (/work/beta hide + /work/gamma pin) are failed, then click top banner Retry (project_key="").
+	c.Dispatch(&corev1.Event{
+		NowMs: 1030,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
+			SeedDemoWorld: &corev1.SeedDemoWorldEvent{PrefsError: "server busy"},
+		}}},
+	})
+	c.Dispatch(&corev1.Event{
+		NowMs: 1035,
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_ProjectTogglePin{
+			ProjectTogglePin: &corev1.ProjectKeyAction{ProjectKey: "/work/gamma"},
+		}}},
+	})
+	c.Dispatch(&corev1.Event{
+		NowMs: 1040,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
+			SeedDemoWorld: &corev1.SeedDemoWorldEvent{ClearPrefsError: true},
+		}}},
+	})
+	c.Dispatch(&corev1.Event{
+		NowMs: 1045,
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_HomeRetryLoad{
+			HomeRetryLoad: &corev1.HomeRetryLoadAction{RetrySave: true},
+		}}},
+	})
+	vmAll, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Project{Project: &corev1.ProjectScreenRequest{Manage: true}}})
+	listing := vmAll.GetProject().GetManage().GetListing()
+	if len(listing.GetPinned()) != 2 || len(listing.GetOthers()) != 0 {
+		t.Fatalf("top banner retry must replay ALL failed ops (hide beta + pin gamma), got pinned=%d others=%d", len(listing.GetPinned()), len(listing.GetOthers()))
+	}
+	for _, b := range vmAll.GetProject().GetManage().GetBanners() {
+		if b.GetAction() == corev1.BannerAction_BANNER_ACTION_RETRY_SAVE {
+			t.Fatalf("expected save_error banner cleared after all retries succeeded, got %+v", b)
+		}
+	}
+}
+
+func TestFailedProjectPrefsReconciledOnRemoteUpdate(t *testing.T) {
+	nowMs := int64(1_790_000_000_000)
+	c := New()
+	defer c.Close()
+	fx := testrelay.New(t, nowMs)
+	fx.Bootstrap(func(ev *corev1.Event) []*corev1.Effect { return c.Dispatch(ev).GetEffects() }, nowMs)
+	c.m.sync.SecurityEngine().SetAuthToken("tok-rec", nowMs+7*86_400_000)
+	bStart := c.Dispatch(&corev1.Event{
+		NowMs: nowMs + 10, MonoMs: 1_010,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+		}}},
+	})
+	leg := testrelay.FindOpenStreamLeg(bStart.Effects)
+	bReady := c.Dispatch(&corev1.Event{
+		NowMs: nowMs + 20, MonoMs: 1_020,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{
+			StreamReady: &corev1.StreamReadyEvent{LegId: leg, ServerTimeMs: nowMs + 20},
+		}}},
+	})
+	g := newRenderCompletenessGuard(c)
+	ops := testrelay.MustFindRefreshOps(t, bReady.Effects)
+	deliverAppRefreshGuarded(t, g, nowMs+30, ops,
+		[]*v1.Machine{fx.MachineWire(fx.M1, true, 0, &v1.MachineMeta{Hostname: "Mac1", ProtocolVersion: 18})},
+		[]*v1.RemoteSession{
+			fx.SessionWire("s1", fx.M1, 1, 0, 0, &v1.Session{Id: "s1", Cwd: "/work/alpha", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_EXITED}, nil),
+			fx.SessionWire("s2", fx.M1, 1, 0, 0, &v1.Session{Id: "s2", Cwd: "/work/beta", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_EXITED}, nil),
+			fx.SessionWire("s3", fx.M1, 1, 0, 0, &v1.Session{Id: "s3", Cwd: "/work/gamma", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_EXITED}, nil),
+		},
+		nil,
+		nil,
+	)
+	if ops.Prefs != 0 {
+		b := c.Dispatch(&corev1.Event{
+			NowMs: nowMs + 32, MonoMs: 1_032,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+				RelayRpcResult: &corev1.RelayRpcResultEvent{
+					OpId:          ops.Prefs,
+					ResponseBytes: testrelay.MarshalGetPrefsResp(fx.PrefsWire(1, &v1.ProjectPrefs{Schema: 1})),
+				},
+			}}},
+		})
+		fx.Pump(func(ev *corev1.Event) []*corev1.Effect { return c.Dispatch(ev).GetEffects() }, nowMs+32, b.GetEffects())
+	}
+
+	failOp := func(ts int64, ev *corev1.NavigationEvent) {
+		b := c.Dispatch(&corev1.Event{NowMs: ts, MonoMs: ts - nowMs + 1000, Domain: &corev1.Event_Navigation{Navigation: ev}})
+		var opID uint64
+		for _, eff := range b.GetEffects() {
+			if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_ACCOUNT_PREFS {
+				opID = rpc.OpId
+			}
+		}
+		if opID == 0 {
+			t.Fatalf("expected GET_ACCOUNT_PREFS RPC for %+v", ev)
+		}
+		c.Dispatch(&corev1.Event{
+			NowMs: ts + 5, MonoMs: ts - nowMs + 1005,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+				RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: opID, TransportErrorKind: corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_TIMEOUT, DiagnosticMessage: "network timeout"},
+			}}},
+		})
+	}
+
+	// Fail Pin(/work/alpha), Hide(/work/beta), and Pin(/work/gamma).
+	failOp(nowMs+40, &corev1.NavigationEvent{Event: &corev1.NavigationEvent_ProjectTogglePin{ProjectTogglePin: &corev1.ProjectKeyAction{ProjectKey: "/work/alpha"}}})
+	failOp(nowMs+50, &corev1.NavigationEvent{Event: &corev1.NavigationEvent_ProjectToggleHide{ProjectToggleHide: &corev1.ProjectKeyAction{ProjectKey: "/work/beta"}}})
+	failOp(nowMs+60, &corev1.NavigationEvent{Event: &corev1.NavigationEvent_ProjectTogglePin{ProjectTogglePin: &corev1.ProjectKeyAction{ProjectKey: "/work/gamma"}}})
+
+	// Another device pushes rev 2: pins /work/alpha (same as failed Pin) and pins /work/beta (opposite to failed Hide); /work/gamma untouched.
+	pushWire := fx.PrefsWire(2, &v1.ProjectPrefs{
+		Schema: 1,
+		Pinned: []*v1.ProjectPref{{Path: "/work/alpha", SinceMs: nowMs + 70}, {Path: "/work/beta", SinceMs: nowMs + 70}},
+	})
+	bPush := c.Dispatch(&corev1.Event{
+		NowMs: nowMs + 70, MonoMs: 1_070,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamRawFrame{
+			StreamRawFrame: &corev1.StreamRawFrameEvent{
+				LegId: leg,
+				RawServerFrame: testrelay.MarshalStd(&v1.ServerFrame{
+					Kind: &v1.ServerFrame_AccountPrefsUpdated{AccountPrefsUpdated: &v1.AccountPrefsUpdated{Object: pushWire}},
+				}),
+			},
+		}}},
+	})
+	fx.Pump(func(ev *corev1.Event) []*corev1.Effect { return c.Dispatch(ev).GetEffects() }, nowMs+70, bPush.GetEffects())
+
+	vm, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Project{Project: &corev1.ProjectScreenRequest{Manage: true}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	manage := vm.GetProject().GetManage()
+	findRow := func(key string) *corev1.ProjectRowView {
+		for _, r := range append(append([]*corev1.ProjectRowView{}, manage.GetListing().GetPinned()...), manage.GetListing().GetOthers()...) {
+			if r.GetKey() == key {
+				return r
+			}
+		}
+		return nil
+	}
+
+	// /work/alpha: remote state matches failed Pin -> error auto-cleared.
+	if alpha := findRow("/work/alpha"); alpha == nil || !alpha.GetPinned() || alpha.GetSaveError() != nil || alpha.GetCanRetrySave() {
+		t.Fatalf("/work/alpha should be pinned with saveError auto-cleared, got %+v", alpha)
+	}
+	// /work/beta: remote state is opposite (pinned vs failed Hide) -> error retained with changed_elsewhere text and still retryable.
+	beta := findRow("/work/beta")
+	if beta == nil || !beta.GetPinned() || beta.GetSaveError() == nil || !beta.GetCanRetrySave() {
+		t.Fatalf("/work/beta should keep retryable saveError on opposite remote state, got %+v", beta)
+	}
+	var betaReasonKey string
+	for _, a := range beta.GetSaveError().GetArgs() {
+		if a.GetName() == "reason" {
+			betaReasonKey = a.GetTextValue().GetKey()
+		}
+	}
+	if betaReasonKey != text.KeyProjectsChangedElsewhere {
+		t.Fatalf("/work/beta saveError reason key = %q, want %q", betaReasonKey, text.KeyProjectsChangedElsewhere)
+	}
+	// /work/gamma: untouched remotely -> keeps original error, NOT replaced with changed_elsewhere.
+	gamma := findRow("/work/gamma")
+	if gamma == nil || gamma.GetSaveError() == nil || !gamma.GetCanRetrySave() {
+		t.Fatalf("/work/gamma should retain original saveError, got %+v", gamma)
+	}
+	for _, a := range gamma.GetSaveError().GetArgs() {
+		if a.GetName() == "reason" && a.GetTextValue().GetKey() == text.KeyProjectsChangedElsewhere {
+			t.Fatalf("/work/gamma was untouched remotely and must not be marked changed_elsewhere: %+v", gamma.GetSaveError())
+		}
+	}
+	// Top banner should include dismissible changed_elsewhere banner.
+	hasChangedBanner := false
+	for _, b := range manage.GetBanners() {
+		if b.GetDismissible() && b.GetAction() == corev1.BannerAction_BANNER_ACTION_DISMISS {
+			hasChangedBanner = true
+		}
+	}
+	if !hasChangedBanner {
+		t.Fatalf("expected changed_elsewhere banner on opposite remote update, got %+v", manage.GetBanners())
+	}
+}
+
 func TestNewSessionCreateSessionDiskFullLifecycle(t *testing.T) {
 	c := New()
 	defer c.Close()
