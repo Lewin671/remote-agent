@@ -143,6 +143,8 @@ export function AccountEntry({ host }: { host: CoreHost }) {
               <label className="field">
                 <small>{l10n.t("security.server")}</small>
                 <input
+                  name="server"
+                  autoComplete="off"
                   aria-label={l10n.t("security.server")}
                   placeholder="https://ra.example.com"
                   value={createVm.serverInput}
@@ -169,9 +171,10 @@ export function AccountEntry({ host }: { host: CoreHost }) {
               <label className="field">
                 <small>{l10n.t("security.setup_token_optional_with_open_registration")}</small>
                 <input
+                  name="setup-token"
                   aria-label="Setup token"
                   type="password"
-                  autoComplete="off"
+                  autoComplete="new-password"
                   value={token}
                   onChange={(e) => setToken(e.target.value)}
                 />
@@ -216,6 +219,8 @@ export function AccountEntry({ host }: { host: CoreHost }) {
               <label className="field">
                 <small>{l10n.t("security.server")}</small>
                 <input
+                  name="server"
+                  autoComplete="off"
                   aria-label={l10n.t("security.server")}
                   placeholder="https://ra.example.com"
                   value={recVm.serverInput}
