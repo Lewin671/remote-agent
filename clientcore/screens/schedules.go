@@ -1071,7 +1071,7 @@ func BuildScheduleDetail(st *State, machineID, taskID string, earlierLimit int) 
 		}
 	} else if disabledAgentName != "" {
 		// Pre-run notice when target new_session CLI is already disabled before the next run fires.
-		attView.Show = false
+		attView.Show = true
 		attView.Message = text.Msg(text.KeyScheduleAgentDisabledPreRun, text.Str("machine", lists.MachineName(mac, machineID)), text.Str("agent", disabledAgentName))
 	}
 

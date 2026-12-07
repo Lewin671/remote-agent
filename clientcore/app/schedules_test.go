@@ -1549,6 +1549,99 @@ func TestScheduleFullAccessConfirmFrozenBannerAndRenameForm(t *testing.T) {
 	}
 }
 
+func TestScheduleDetailAttentionPreRunDisabledCLI(t *testing.T) {
+	cases := []struct {
+		name               string
+		disabledAgents     []v1.Agent
+		status             string
+		reason             string
+		wantShow           bool
+		wantPrimaryAction  bool
+		wantEnableCli      bool
+		wantDisabledAgent  v1.Agent
+		wantMessageKey     string
+	}{
+		{
+			name:              "active task with disabled CLI shows pre-run warning without recovery button",
+			disabledAgents:    []v1.Agent{v1.Agent_AGENT_CODEX},
+			status:            "active",
+			wantShow:          true,
+			wantPrimaryAction: false,
+			wantEnableCli:     true,
+			wantDisabledAgent: v1.Agent_AGENT_CODEX,
+			wantMessageKey:    text.KeyScheduleAgentDisabledPreRun,
+		},
+		{
+			name:              "stopped task due to disabled CLI shows warning with recovery and enable CLI",
+			disabledAgents:    []v1.Agent{v1.Agent_AGENT_CODEX},
+			status:            "paused",
+			reason:            "agent_disabled:codex",
+			wantShow:          true,
+			wantPrimaryAction: true,
+			wantEnableCli:     true,
+			wantDisabledAgent: v1.Agent_AGENT_CODEX,
+			wantMessageKey:    text.KeyScheduleAgentDisabledPreRun,
+		},
+		{
+			name:              "active task with enabled CLI hides attention banner",
+			disabledAgents:    nil,
+			status:            "active",
+			wantShow:          false,
+			wantPrimaryAction: false,
+			wantEnableCli:     false,
+			wantDisabledAgent: v1.Agent_AGENT_UNSPECIFIED,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			c, batch := bootConnectedScheduleHost(t, true, 1, v1.ApprovalMode_APPROVAL_MODE_ASK)
+			defer c.Close()
+			if len(tc.disabledAgents) > 0 {
+				c.Dispatch(&corev1.Event{
+					NowMs: 1791633600045,
+					Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
+						SeedDemoWorld: &corev1.SeedDemoWorldEvent{
+							Machines: []*corev1.DemoMachine{
+								testrelay.DemoMachine("m-1", true, 0, &v1.MachineMeta{
+									Hostname:         "MacStudio",
+									ProtocolVersion:  18,
+									ScheduleRevision: 1,
+									Capabilities:     &v1.MachineCapabilities{ScheduledTasks: true},
+									DisabledAgents:   tc.disabledAgents,
+								}),
+							},
+						},
+					}}},
+				})
+			}
+			listCmds := findScheduleDispatches(batch, "list")
+			if len(listCmds) != 1 {
+				t.Fatalf("expected 1 list dispatch, got %d", len(listCmds))
+			}
+			listJSON := []byte(`{"tasks":[{"id":"t-1","revision":1,"status":"` + tc.status + `","reason":"` + tc.reason + `","source":"client","created_at":"2026-10-09T08:00:00Z","updated_at":"2026-10-10T08:00:00Z","spec":{"title":"Check","message":"run check","trigger":{"type":"calendar","time":"08:00","timezone":"UTC"},"target":{"type":"new_session","cwd":"/Users/me/app","agent":"codex","mode":"ask"}}}]}`)
+			settleScheduleCommand(t, c, listCmds[0], 1791633600050, listJSON, "", "")
+			dvm := viewDetailVM(t, c, "m-1", "t-1")
+			att := dvm.GetAttention()
+			if att.GetShow() != tc.wantShow {
+				t.Fatalf("Show = %v, want %v (att=%+v)", att.GetShow(), tc.wantShow, att)
+			}
+			if att.GetShowPrimaryAction() != tc.wantPrimaryAction {
+				t.Fatalf("ShowPrimaryAction = %v, want %v", att.GetShowPrimaryAction(), tc.wantPrimaryAction)
+			}
+			if att.GetShowEnableCliAction() != tc.wantEnableCli {
+				t.Fatalf("ShowEnableCliAction = %v, want %v", att.GetShowEnableCliAction(), tc.wantEnableCli)
+			}
+			if att.GetDisabledAgent() != tc.wantDisabledAgent {
+				t.Fatalf("DisabledAgent = %v, want %v", att.GetDisabledAgent(), tc.wantDisabledAgent)
+			}
+			if tc.wantMessageKey != "" && att.GetMessage().GetKey() != tc.wantMessageKey {
+				t.Fatalf("Message.Key = %q, want %q", att.GetMessage().GetKey(), tc.wantMessageKey)
+			}
+		})
+	}
+}
+
 func containsAll(s string, subs ...string) bool {
 	for _, sub := range subs {
 		found := false

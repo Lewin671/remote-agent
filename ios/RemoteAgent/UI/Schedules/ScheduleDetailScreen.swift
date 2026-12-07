@@ -215,7 +215,7 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
                     recovery: vm.attention.showPrimaryAction ? vm.attention.primaryActionLabel.rendered() : nil,
                     enabled: vm.attention.primaryActionEnabled,
                     action: onRecover,
-                    enableCli: vm.attention.showEnableCliAction ? L10n.newSessionEnableAgent() : nil,
+                    enableCli: vm.attention.showEnableCliAction ? L10n.scheduleEnableCli() : nil,
                     onEnableCli: { onEnableCli(vm.attention.disabledAgent) }
                 )
             }

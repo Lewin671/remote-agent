@@ -233,7 +233,7 @@ describe("Per-machine CLI switches and entry points", () => {
       taskId: "t1",
       title: "nightly",
       attention: {
-        show: false,
+        show: true,
         showEnableCliAction: true,
         disabledAgent: Agent.CLAUDE,
         message: create(TextSchema, {

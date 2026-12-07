@@ -889,22 +889,22 @@ export function ScheduleDetailView({ vm, actions }: { vm: ScheduleDetailViewMode
           {vm.readOnly && vm.readOnlyNotice && <Banner kind="warn">{renderText(vm.readOnlyNotice)}</Banner>}
           {machineErr && <Banner kind="err" action={vm.canRetryMachineList ? t("common.retry") : undefined} onAction={actions.onRetryMachine}>{machineErr}</Banner>}
           <ScheduleMutationBanner mutation={vm.mutation} onRetry={actions.onRetryMutation} onAbandon={actions.onAbandonMutation} />
-          {(vm.attention?.show || renderText(vm.attention?.message)) && (
+          {vm.attention?.show && (
             <>
               <div className={ATTN_BANNER_CLS}>
                 <Banner
                   kind="warn"
-                  action={vm.attention?.showEnableCliAction && actions.onOpenMachineSettings ? t("schedule.enable_cli") : undefined}
+                  action={vm.attention.showEnableCliAction && actions.onOpenMachineSettings ? t("schedule.enable_cli") : undefined}
                   onAction={
-                    vm.attention?.showEnableCliAction && actions.onOpenMachineSettings
+                    vm.attention.showEnableCliAction && actions.onOpenMachineSettings
                       ? () => actions.onOpenMachineSettings!(vm.attention?.disabledAgent || undefined)
                       : undefined
                   }
                 >
-                  <Info className="lead" />{renderText(vm.attention?.message)}
+                  <Info className="lead" />{renderText(vm.attention.message)}
                 </Banner>
               </div>
-              {vm.attention?.show && vm.attention.showPrimaryAction && (
+              {vm.attention.showPrimaryAction && (
                 <div className="schedule-recovery">
                   <button className="btn pri" disabled={!vm.attention.primaryActionEnabled} onClick={() => actions.onOperate(ScheduleOperationKind.RECOVER)}>
                     {renderText(vm.attention.primaryActionLabel)}
