@@ -55,17 +55,6 @@ public interface SessionNoteItemOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getMeta();
 
   /**
-   * <code>.remoteagent.core.v1.Text emphasis = 5 [json_name = "emphasis"];</code>
-   * @return Whether the emphasis field is set.
-   */
-  boolean hasEmphasis();
-  /**
-   * <code>.remoteagent.core.v1.Text emphasis = 5 [json_name = "emphasis"];</code>
-   * @return The emphasis.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getEmphasis();
-
-  /**
    * <code>string scheduled_run_id = 6 [json_name = "scheduledRunId"];</code>
    * @return The scheduledRunId.
    */

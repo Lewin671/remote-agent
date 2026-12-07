@@ -66,54 +66,6 @@ public  final class SessionForkItem extends
 
   }
 
-  public static final int SOURCE_TITLE_FIELD_NUMBER = 2;
-  private io.github.lewin671.remoteagent.core.proto.Text sourceTitle_;
-  /**
-   * <code>.remoteagent.core.v1.Text source_title = 2 [json_name = "sourceTitle"];</code>
-   */
-  @java.lang.Override
-  public boolean hasSourceTitle() {
-    return ((bitField0_ & 0x00000001) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text source_title = 2 [json_name = "sourceTitle"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getSourceTitle() {
-    return sourceTitle_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : sourceTitle_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text source_title = 2 [json_name = "sourceTitle"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setSourceTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    sourceTitle_ = value;
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text source_title = 2 [json_name = "sourceTitle"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeSourceTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (sourceTitle_ != null &&
-        sourceTitle_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      sourceTitle_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(sourceTitle_).mergeFrom(value).buildPartial();
-    } else {
-      sourceTitle_ = value;
-    }
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text source_title = 2 [json_name = "sourceTitle"];</code>
-   */
-  private void clearSourceTitle() {
-    sourceTitle_ = null;
-    bitField0_ = (bitField0_ & ~0x00000001);
-  }
-
   public static final int TEXT_FIELD_NUMBER = 3;
   private io.github.lewin671.remoteagent.core.proto.Text text_;
   /**
@@ -121,7 +73,7 @@ public  final class SessionForkItem extends
    */
   @java.lang.Override
   public boolean hasText() {
-    return ((bitField0_ & 0x00000002) != 0);
+    return ((bitField0_ & 0x00000001) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text text = 3 [json_name = "text"];</code>
@@ -137,7 +89,7 @@ public  final class SessionForkItem extends
   private void setText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     text_ = value;
-    bitField0_ |= 0x00000002;
+    bitField0_ |= 0x00000001;
   }
   /**
    * <code>.remoteagent.core.v1.Text text = 3 [json_name = "text"];</code>
@@ -152,14 +104,14 @@ public  final class SessionForkItem extends
     } else {
       text_ = value;
     }
-    bitField0_ |= 0x00000002;
+    bitField0_ |= 0x00000001;
   }
   /**
    * <code>.remoteagent.core.v1.Text text = 3 [json_name = "text"];</code>
    */
   private void clearText() {
     text_ = null;
-    bitField0_ = (bitField0_ & ~0x00000002);
+    bitField0_ = (bitField0_ & ~0x00000001);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SessionForkItem parseFrom(
@@ -309,53 +261,6 @@ public  final class SessionForkItem extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text source_title = 2 [json_name = "sourceTitle"];</code>
-     */
-    @java.lang.Override
-    public boolean hasSourceTitle() {
-      return instance.hasSourceTitle();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text source_title = 2 [json_name = "sourceTitle"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getSourceTitle() {
-      return instance.getSourceTitle();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text source_title = 2 [json_name = "sourceTitle"];</code>
-     */
-    public Builder setSourceTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setSourceTitle(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text source_title = 2 [json_name = "sourceTitle"];</code>
-     */
-    public Builder setSourceTitle(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setSourceTitle(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text source_title = 2 [json_name = "sourceTitle"];</code>
-     */
-    public Builder mergeSourceTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeSourceTitle(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text source_title = 2 [json_name = "sourceTitle"];</code>
-     */
-    public Builder clearSourceTitle() {  copyOnWrite();
-      instance.clearSourceTitle();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.Text text = 3 [json_name = "text"];</code>
      */
     @java.lang.Override
@@ -420,12 +325,11 @@ public  final class SessionForkItem extends
           java.lang.Object[] objects = new java.lang.Object[] {
             "bitField0_",
             "sourceSessionId_",
-            "sourceTitle_",
             "text_",
           };
           java.lang.String info =
-              "\u0000\u0003\u0000\u0001\u0001\u0003\u0003\u0000\u0000\u0000\u0001\u0208\u0002\u1009" +
-              "\u0000\u0003\u1009\u0001";
+              "\u0000\u0002\u0000\u0001\u0001\u0003\u0002\u0000\u0000\u0000\u0001\u0208\u0003\u1009" +
+              "\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

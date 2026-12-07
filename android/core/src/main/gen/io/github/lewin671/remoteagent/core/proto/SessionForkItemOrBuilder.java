@@ -23,17 +23,6 @@ public interface SessionForkItemOrBuilder extends
       getSourceSessionIdBytes();
 
   /**
-   * <code>.remoteagent.core.v1.Text source_title = 2 [json_name = "sourceTitle"];</code>
-   * @return Whether the sourceTitle field is set.
-   */
-  boolean hasSourceTitle();
-  /**
-   * <code>.remoteagent.core.v1.Text source_title = 2 [json_name = "sourceTitle"];</code>
-   * @return The sourceTitle.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getSourceTitle();
-
-  /**
    * <code>.remoteagent.core.v1.Text text = 3 [json_name = "text"];</code>
    * @return Whether the text field is set.
    */

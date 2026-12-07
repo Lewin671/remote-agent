@@ -1111,7 +1111,6 @@ func buildSessionTimeline(
 					Kind: &corev1.SessionTimelineItem_ForkMarker{
 						ForkMarker: &corev1.SessionForkItem{
 							SourceSessionId: sf.SourceSessionId,
-							SourceTitle:     srcTitle,
 							Text:            text.Msg(text.KeySessionForkedFrom, text.ArgTimestamp("time", ts, corev1.TimestampStyle_TIMESTAMP_STYLE_DATE_TIME), text.ArgText("source", srcTitle)),
 						},
 					},
@@ -1797,10 +1796,9 @@ func buildSettingsChangedNote(
 			txt = text.Msg(text.KeySessionModeChanged, text.ArgText("value", mName))
 		}
 		return &corev1.SessionNoteItem{
-			Kind:     corev1.SessionNoteKind_SESSION_NOTE_KIND_MODE_CHANGED,
-			Tone:     corev1.SessionNoteTone_SESSION_NOTE_TONE_NEUTRAL,
-			Text:     txt,
-			Emphasis: mName,
+			Kind: corev1.SessionNoteKind_SESSION_NOTE_KIND_MODE_CHANGED,
+			Tone: corev1.SessionNoteTone_SESSION_NOTE_TONE_NEUTRAL,
+			Text: txt,
 		}
 	}
 	return nil

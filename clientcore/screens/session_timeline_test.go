@@ -103,8 +103,16 @@ func TestTimelineCacheForkedSessionReuseAndSourceRenameInvalidation(t *testing.T
 	if ui.timeline == nil || len(vm1.Timeline.Items) != 3 {
 		t.Fatalf("expected 3 items and populated cache, got %d", len(vm1.Timeline.Items))
 	}
+	forkSourceLiteral := func(f *corev1.SessionForkItem) string {
+		for _, a := range f.GetText().GetArgs() {
+			if a.GetName() == "source" {
+				return a.GetTextValue().GetLiteral()
+			}
+		}
+		return ""
+	}
 	forkItem1 := vm1.Timeline.Items[1].GetForkMarker()
-	if forkItem1 == nil || forkItem1.SourceTitle.GetLiteral() != "Original Source" {
+	if forkItem1 == nil || forkSourceLiteral(forkItem1) != "Original Source" {
 		t.Fatalf("expected fork marker source title Original Source, got %+v", forkItem1)
 	}
 	firstPtr := ui.timeline.rawItems[0]
@@ -114,7 +122,7 @@ func TestTimelineCacheForkedSessionReuseAndSourceRenameInvalidation(t *testing.T
 	if ui.timeline.rawItems[0] != firstPtr {
 		t.Fatal("expected forked session to hit timelineCache on unchanged inputs")
 	}
-	if vm2.Timeline.Items[1].GetForkMarker().SourceTitle.GetLiteral() != "Original Source" {
+	if forkSourceLiteral(vm2.Timeline.Items[1].GetForkMarker()) != "Original Source" {
 		t.Fatalf("unexpected cached fork marker title: %+v", vm2.Timeline.Items[1].GetForkMarker())
 	}
 
@@ -124,7 +132,7 @@ func TestTimelineCacheForkedSessionReuseAndSourceRenameInvalidation(t *testing.T
 	if ui.timeline.rawItems[0] == firstPtr {
 		t.Fatal("expected source session rename to invalidate forked timelineCache")
 	}
-	if got := vm3.Timeline.Items[1].GetForkMarker().SourceTitle.GetLiteral(); got != "Renamed Source" {
+	if got := forkSourceLiteral(vm3.Timeline.Items[1].GetForkMarker()); got != "Renamed Source" {
 		t.Fatalf("expected updated fork source title Renamed Source, got %q", got)
 	}
 

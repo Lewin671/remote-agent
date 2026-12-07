@@ -198,54 +198,6 @@ public  final class SessionNoteItem extends
     bitField0_ = (bitField0_ & ~0x00000002);
   }
 
-  public static final int EMPHASIS_FIELD_NUMBER = 5;
-  private io.github.lewin671.remoteagent.core.proto.Text emphasis_;
-  /**
-   * <code>.remoteagent.core.v1.Text emphasis = 5 [json_name = "emphasis"];</code>
-   */
-  @java.lang.Override
-  public boolean hasEmphasis() {
-    return ((bitField0_ & 0x00000004) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text emphasis = 5 [json_name = "emphasis"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getEmphasis() {
-    return emphasis_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : emphasis_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text emphasis = 5 [json_name = "emphasis"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setEmphasis(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    emphasis_ = value;
-    bitField0_ |= 0x00000004;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text emphasis = 5 [json_name = "emphasis"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeEmphasis(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (emphasis_ != null &&
-        emphasis_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      emphasis_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(emphasis_).mergeFrom(value).buildPartial();
-    } else {
-      emphasis_ = value;
-    }
-    bitField0_ |= 0x00000004;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text emphasis = 5 [json_name = "emphasis"];</code>
-   */
-  private void clearEmphasis() {
-    emphasis_ = null;
-    bitField0_ = (bitField0_ & ~0x00000004);
-  }
-
   public static final int SCHEDULED_RUN_ID_FIELD_NUMBER = 6;
   private java.lang.String scheduledRunId_;
   /**
@@ -578,53 +530,6 @@ public  final class SessionNoteItem extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text emphasis = 5 [json_name = "emphasis"];</code>
-     */
-    @java.lang.Override
-    public boolean hasEmphasis() {
-      return instance.hasEmphasis();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text emphasis = 5 [json_name = "emphasis"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getEmphasis() {
-      return instance.getEmphasis();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text emphasis = 5 [json_name = "emphasis"];</code>
-     */
-    public Builder setEmphasis(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setEmphasis(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text emphasis = 5 [json_name = "emphasis"];</code>
-     */
-    public Builder setEmphasis(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setEmphasis(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text emphasis = 5 [json_name = "emphasis"];</code>
-     */
-    public Builder mergeEmphasis(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeEmphasis(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text emphasis = 5 [json_name = "emphasis"];</code>
-     */
-    public Builder clearEmphasis() {  copyOnWrite();
-      instance.clearEmphasis();
-      return this;
-    }
-
-    /**
      * <code>string scheduled_run_id = 6 [json_name = "scheduledRunId"];</code>
      * @return The scheduledRunId.
      */
@@ -694,12 +599,11 @@ public  final class SessionNoteItem extends
             "tone_",
             "text_",
             "meta_",
-            "emphasis_",
             "scheduledRunId_",
           };
           java.lang.String info =
-              "\u0000\u0006\u0000\u0001\u0001\u0006\u0006\u0000\u0000\u0000\u0001\f\u0002\f\u0003" +
-              "\u1009\u0000\u0004\u1009\u0001\u0005\u1009\u0002\u0006\u0208";
+              "\u0000\u0005\u0000\u0001\u0001\u0006\u0005\u0000\u0000\u0000\u0001\f\u0002\f\u0003" +
+              "\u1009\u0000\u0004\u1009\u0001\u0006\u0208";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

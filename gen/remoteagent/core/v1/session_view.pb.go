@@ -7165,7 +7165,6 @@ type SessionNoteItem struct {
 	Tone           SessionNoteTone        `protobuf:"varint,2,opt,name=tone,proto3,enum=remoteagent.core.v1.SessionNoteTone" json:"tone,omitempty"`
 	Text           *Text                  `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
 	Meta           *Text                  `protobuf:"bytes,4,opt,name=meta,proto3" json:"meta,omitempty"`
-	Emphasis       *Text                  `protobuf:"bytes,5,opt,name=emphasis,proto3" json:"emphasis,omitempty"`
 	ScheduledRunId string                 `protobuf:"bytes,6,opt,name=scheduled_run_id,json=scheduledRunId,proto3" json:"scheduled_run_id,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
@@ -7225,13 +7224,6 @@ func (x *SessionNoteItem) GetText() *Text {
 func (x *SessionNoteItem) GetMeta() *Text {
 	if x != nil {
 		return x.Meta
-	}
-	return nil
-}
-
-func (x *SessionNoteItem) GetEmphasis() *Text {
-	if x != nil {
-		return x.Emphasis
 	}
 	return nil
 }
@@ -7468,7 +7460,6 @@ func (x *SessionErrorLineItem) GetText() *Text {
 type SessionForkItem struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	SourceSessionId string                 `protobuf:"bytes,1,opt,name=source_session_id,json=sourceSessionId,proto3" json:"source_session_id,omitempty"`
-	SourceTitle     *Text                  `protobuf:"bytes,2,opt,name=source_title,json=sourceTitle,proto3" json:"source_title,omitempty"`
 	Text            *Text                  `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
@@ -7509,13 +7500,6 @@ func (x *SessionForkItem) GetSourceSessionId() string {
 		return x.SourceSessionId
 	}
 	return ""
-}
-
-func (x *SessionForkItem) GetSourceTitle() *Text {
-	if x != nil {
-		return x.SourceTitle
-	}
-	return nil
 }
 
 func (x *SessionForkItem) GetText() *Text {
@@ -9838,14 +9822,13 @@ const file_remoteagent_core_v1_session_view_proto_rawDesc = "" +
 	"\x0fSessionPlanItem\x12\x1a\n" +
 	"\bmarkdown\x18\x01 \x01(\tR\bmarkdown\x12A\n" +
 	"\bdocument\x18\x02 \x01(\v2%.remoteagent.core.v1.MarkdownDocumentR\bdocument\x12N\n" +
-	"\x0ffolded_document\x18\x03 \x01(\v2%.remoteagent.core.v1.MarkdownDocumentR\x0efoldedDocument\"\xc4\x02\n" +
+	"\x0ffolded_document\x18\x03 \x01(\v2%.remoteagent.core.v1.MarkdownDocumentR\x0efoldedDocument\"\x9d\x02\n" +
 	"\x0fSessionNoteItem\x128\n" +
 	"\x04kind\x18\x01 \x01(\x0e2$.remoteagent.core.v1.SessionNoteKindR\x04kind\x128\n" +
 	"\x04tone\x18\x02 \x01(\x0e2$.remoteagent.core.v1.SessionNoteToneR\x04tone\x12-\n" +
 	"\x04text\x18\x03 \x01(\v2\x19.remoteagent.core.v1.TextR\x04text\x12-\n" +
-	"\x04meta\x18\x04 \x01(\v2\x19.remoteagent.core.v1.TextR\x04meta\x125\n" +
-	"\bemphasis\x18\x05 \x01(\v2\x19.remoteagent.core.v1.TextR\bemphasis\x12(\n" +
-	"\x10scheduled_run_id\x18\x06 \x01(\tR\x0escheduledRunId\"\xf2\x01\n" +
+	"\x04meta\x18\x04 \x01(\v2\x19.remoteagent.core.v1.TextR\x04meta\x12(\n" +
+	"\x10scheduled_run_id\x18\x06 \x01(\tR\x0escheduledRunIdJ\x04\b\x05\x10\x06R\bemphasis\"\xf2\x01\n" +
 	"\x18SessionNotifyReceiptItem\x12/\n" +
 	"\x05label\x18\x01 \x01(\v2\x19.remoteagent.core.v1.TextR\x05label\x12-\n" +
 	"\x04time\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\x04time\x12\x18\n" +
@@ -9865,11 +9848,10 @@ const file_remoteagent_core_v1_session_view_proto_rawDesc = "" +
 	"\x14SessionErrorLineItem\x12\x1d\n" +
 	"\n" +
 	"raw_reason\x18\x01 \x01(\tR\trawReason\x12-\n" +
-	"\x04text\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\x04text\"\xaa\x01\n" +
+	"\x04text\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\x04text\"\x80\x01\n" +
 	"\x0fSessionForkItem\x12*\n" +
-	"\x11source_session_id\x18\x01 \x01(\tR\x0fsourceSessionId\x12<\n" +
-	"\fsource_title\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\vsourceTitle\x12-\n" +
-	"\x04text\x18\x03 \x01(\v2\x19.remoteagent.core.v1.TextR\x04text\"\xc8\x02\n" +
+	"\x11source_session_id\x18\x01 \x01(\tR\x0fsourceSessionId\x12-\n" +
+	"\x04text\x18\x03 \x01(\v2\x19.remoteagent.core.v1.TextR\x04textJ\x04\b\x02\x10\x03R\fsource_title\"\xc8\x02\n" +
 	"\x15SessionInputStateItem\x12?\n" +
 	"\x04kind\x18\x01 \x01(\x0e2+.remoteagent.core.v1.SessionInputNoticeKindR\x04kind\x12\x1d\n" +
 	"\n" +
@@ -10533,27 +10515,25 @@ var file_remoteagent_core_v1_session_view_proto_depIdxs = []int32{
 	17,  // 221: remoteagent.core.v1.SessionNoteItem.tone:type_name -> remoteagent.core.v1.SessionNoteTone
 	99,  // 222: remoteagent.core.v1.SessionNoteItem.text:type_name -> remoteagent.core.v1.Text
 	99,  // 223: remoteagent.core.v1.SessionNoteItem.meta:type_name -> remoteagent.core.v1.Text
-	99,  // 224: remoteagent.core.v1.SessionNoteItem.emphasis:type_name -> remoteagent.core.v1.Text
-	99,  // 225: remoteagent.core.v1.SessionNotifyReceiptItem.label:type_name -> remoteagent.core.v1.Text
-	99,  // 226: remoteagent.core.v1.SessionNotifyReceiptItem.time:type_name -> remoteagent.core.v1.Text
-	115, // 227: remoteagent.core.v1.SessionTurnEndItem.outcome:type_name -> remoteagent.v1.TurnOutcome
-	99,  // 228: remoteagent.core.v1.SessionTurnEndItem.label:type_name -> remoteagent.core.v1.Text
-	99,  // 229: remoteagent.core.v1.SessionErrorLineItem.text:type_name -> remoteagent.core.v1.Text
-	99,  // 230: remoteagent.core.v1.SessionForkItem.source_title:type_name -> remoteagent.core.v1.Text
-	99,  // 231: remoteagent.core.v1.SessionForkItem.text:type_name -> remoteagent.core.v1.Text
-	19,  // 232: remoteagent.core.v1.SessionInputStateItem.kind:type_name -> remoteagent.core.v1.SessionInputNoticeKind
-	99,  // 233: remoteagent.core.v1.SessionInputStateItem.status_text:type_name -> remoteagent.core.v1.Text
-	99,  // 234: remoteagent.core.v1.SessionQuietScheduledGroupItem.title:type_name -> remoteagent.core.v1.Text
-	50,  // 235: remoteagent.core.v1.SessionQuietScheduledGroupItem.items:type_name -> remoteagent.core.v1.SessionTimelineItem
-	99,  // 236: remoteagent.core.v1.SessionSkeletonItem.text:type_name -> remoteagent.core.v1.Text
-	109, // 237: remoteagent.core.v1.SessionAnswerPlanAction.choice:type_name -> remoteagent.v1.PlanChoice
-	20,  // 238: remoteagent.core.v1.SessionSimpleCommandAction.kind:type_name -> remoteagent.core.v1.SessionSimpleCommandKind
-	103, // 239: remoteagent.core.v1.SessionSetApprovalModeAction.mode:type_name -> remoteagent.v1.ApprovalMode
-	240, // [240:240] is the sub-list for method output_type
-	240, // [240:240] is the sub-list for method input_type
-	240, // [240:240] is the sub-list for extension type_name
-	240, // [240:240] is the sub-list for extension extendee
-	0,   // [0:240] is the sub-list for field type_name
+	99,  // 224: remoteagent.core.v1.SessionNotifyReceiptItem.label:type_name -> remoteagent.core.v1.Text
+	99,  // 225: remoteagent.core.v1.SessionNotifyReceiptItem.time:type_name -> remoteagent.core.v1.Text
+	115, // 226: remoteagent.core.v1.SessionTurnEndItem.outcome:type_name -> remoteagent.v1.TurnOutcome
+	99,  // 227: remoteagent.core.v1.SessionTurnEndItem.label:type_name -> remoteagent.core.v1.Text
+	99,  // 228: remoteagent.core.v1.SessionErrorLineItem.text:type_name -> remoteagent.core.v1.Text
+	99,  // 229: remoteagent.core.v1.SessionForkItem.text:type_name -> remoteagent.core.v1.Text
+	19,  // 230: remoteagent.core.v1.SessionInputStateItem.kind:type_name -> remoteagent.core.v1.SessionInputNoticeKind
+	99,  // 231: remoteagent.core.v1.SessionInputStateItem.status_text:type_name -> remoteagent.core.v1.Text
+	99,  // 232: remoteagent.core.v1.SessionQuietScheduledGroupItem.title:type_name -> remoteagent.core.v1.Text
+	50,  // 233: remoteagent.core.v1.SessionQuietScheduledGroupItem.items:type_name -> remoteagent.core.v1.SessionTimelineItem
+	99,  // 234: remoteagent.core.v1.SessionSkeletonItem.text:type_name -> remoteagent.core.v1.Text
+	109, // 235: remoteagent.core.v1.SessionAnswerPlanAction.choice:type_name -> remoteagent.v1.PlanChoice
+	20,  // 236: remoteagent.core.v1.SessionSimpleCommandAction.kind:type_name -> remoteagent.core.v1.SessionSimpleCommandKind
+	103, // 237: remoteagent.core.v1.SessionSetApprovalModeAction.mode:type_name -> remoteagent.v1.ApprovalMode
+	238, // [238:238] is the sub-list for method output_type
+	238, // [238:238] is the sub-list for method input_type
+	238, // [238:238] is the sub-list for extension type_name
+	238, // [238:238] is the sub-list for extension extendee
+	0,   // [0:238] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_session_view_proto_init() }

@@ -915,11 +915,12 @@ enum SessionNoteKind {
 }
 
 message SessionNoteItem {
+  reserved 5;
+  reserved "emphasis";
   SessionNoteKind kind = 1;
   SessionNoteTone tone = 2;
   Text text = 3;
   Text meta = 4;
-  Text emphasis = 5;
   string scheduled_run_id = 6;
 }
 
@@ -958,8 +959,9 @@ message SessionErrorLineItem {
 }
 
 message SessionForkItem {
+  reserved 2;
+  reserved "source_title";
   string source_session_id = 1;
-  Text source_title = 2;
   Text text = 3;
 }
 

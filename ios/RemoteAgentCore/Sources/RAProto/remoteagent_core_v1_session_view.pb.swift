@@ -4648,15 +4648,6 @@ public struct PBSessionNoteItem: @unchecked Sendable {
   /// Clears the value of `meta`. Subsequent reads from it will return its default value.
   public mutating func clearMeta() {_uniqueStorage()._meta = nil}
 
-  public var emphasis: PBCoreText {
-    get {return _storage._emphasis ?? PBCoreText()}
-    set {_uniqueStorage()._emphasis = newValue}
-  }
-  /// Returns true if `emphasis` has been explicitly set.
-  public var hasEmphasis: Bool {return _storage._emphasis != nil}
-  /// Clears the value of `emphasis`. Subsequent reads from it will return its default value.
-  public mutating func clearEmphasis() {_uniqueStorage()._emphasis = nil}
-
   public var scheduledRunID: String {
     get {return _storage._scheduledRunID}
     set {_uniqueStorage()._scheduledRunID = newValue}
@@ -4781,39 +4772,27 @@ public struct PBSessionErrorLineItem: Sendable {
   fileprivate var _text: PBCoreText? = nil
 }
 
-public struct PBSessionForkItem: @unchecked Sendable {
+public struct PBSessionForkItem: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var sourceSessionID: String {
-    get {return _storage._sourceSessionID}
-    set {_uniqueStorage()._sourceSessionID = newValue}
-  }
-
-  public var sourceTitle: PBCoreText {
-    get {return _storage._sourceTitle ?? PBCoreText()}
-    set {_uniqueStorage()._sourceTitle = newValue}
-  }
-  /// Returns true if `sourceTitle` has been explicitly set.
-  public var hasSourceTitle: Bool {return _storage._sourceTitle != nil}
-  /// Clears the value of `sourceTitle`. Subsequent reads from it will return its default value.
-  public mutating func clearSourceTitle() {_uniqueStorage()._sourceTitle = nil}
+  public var sourceSessionID: String = String()
 
   public var text: PBCoreText {
-    get {return _storage._text ?? PBCoreText()}
-    set {_uniqueStorage()._text = newValue}
+    get {return _text ?? PBCoreText()}
+    set {_text = newValue}
   }
   /// Returns true if `text` has been explicitly set.
-  public var hasText: Bool {return _storage._text != nil}
+  public var hasText: Bool {return self._text != nil}
   /// Clears the value of `text`. Subsequent reads from it will return its default value.
-  public mutating func clearText() {_uniqueStorage()._text = nil}
+  public mutating func clearText() {self._text = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
-  fileprivate var _storage = _StorageClass.defaultInstance
+  fileprivate var _text: PBCoreText? = nil
 }
 
 public struct PBSessionInputStateItem: Sendable {
@@ -11165,14 +11144,13 @@ extension PBSessionPlanItem: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
 
 extension PBSessionNoteItem: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionNoteItem"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}tone\0\u{1}text\0\u{1}meta\0\u{1}emphasis\0\u{3}scheduled_run_id\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}tone\0\u{1}text\0\u{1}meta\0\u{4}\u{2}scheduled_run_id\0\u{b}emphasis\0\u{c}\u{5}\u{1}")
 
   fileprivate class _StorageClass {
     var _kind: PBSessionNoteKind = .unspecified
     var _tone: PBSessionNoteTone = .unspecified
     var _text: PBCoreText? = nil
     var _meta: PBCoreText? = nil
-    var _emphasis: PBCoreText? = nil
     var _scheduledRunID: String = String()
 
       // This property is used as the initial default value for new instances of the type.
@@ -11188,7 +11166,6 @@ extension PBSessionNoteItem: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
       _tone = source._tone
       _text = source._text
       _meta = source._meta
-      _emphasis = source._emphasis
       _scheduledRunID = source._scheduledRunID
     }
   }
@@ -11212,7 +11189,6 @@ extension PBSessionNoteItem: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
         case 2: try { try decoder.decodeSingularEnumField(value: &_storage._tone) }()
         case 3: try { try decoder.decodeSingularMessageField(value: &_storage._text) }()
         case 4: try { try decoder.decodeSingularMessageField(value: &_storage._meta) }()
-        case 5: try { try decoder.decodeSingularMessageField(value: &_storage._emphasis) }()
         case 6: try { try decoder.decodeSingularStringField(value: &_storage._scheduledRunID) }()
         default: break
         }
@@ -11238,9 +11214,6 @@ extension PBSessionNoteItem: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
       try { if let v = _storage._meta {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
       } }()
-      try { if let v = _storage._emphasis {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
-      } }()
       if !_storage._scheduledRunID.isEmpty {
         try visitor.visitSingularStringField(value: _storage._scheduledRunID, fieldNumber: 6)
       }
@@ -11257,7 +11230,6 @@ extension PBSessionNoteItem: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
         if _storage._tone != rhs_storage._tone {return false}
         if _storage._text != rhs_storage._text {return false}
         if _storage._meta != rhs_storage._meta {return false}
-        if _storage._emphasis != rhs_storage._emphasis {return false}
         if _storage._scheduledRunID != rhs_storage._scheduledRunID {return false}
         return true
       }
@@ -11468,83 +11440,38 @@ extension PBSessionErrorLineItem: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
 extension PBSessionForkItem: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionForkItem"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}source_session_id\0\u{3}source_title\0\u{1}text\0")
-
-  fileprivate class _StorageClass {
-    var _sourceSessionID: String = String()
-    var _sourceTitle: PBCoreText? = nil
-    var _text: PBCoreText? = nil
-
-      // This property is used as the initial default value for new instances of the type.
-      // The type itself is protecting the reference to its storage via CoW semantics.
-      // This will force a copy to be made of this reference when the first mutation occurs;
-      // hence, it is safe to mark this as `nonisolated(unsafe)`.
-      static nonisolated(unsafe) let defaultInstance = _StorageClass()
-
-    private init() {}
-
-    init(copying source: _StorageClass) {
-      _sourceSessionID = source._sourceSessionID
-      _sourceTitle = source._sourceTitle
-      _text = source._text
-    }
-  }
-
-  fileprivate mutating func _uniqueStorage() -> _StorageClass {
-    if !isKnownUniquelyReferenced(&_storage) {
-      _storage = _StorageClass(copying: _storage)
-    }
-    return _storage
-  }
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}source_session_id\0\u{2}\u{2}text\0\u{b}source_title\0\u{c}\u{2}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    _ = _uniqueStorage()
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      while let fieldNumber = try decoder.nextFieldNumber() {
-        // The use of inline closures is to circumvent an issue where the compiler
-        // allocates stack space for every case branch when no optimizations are
-        // enabled. https://github.com/apple/swift-protobuf/issues/1034
-        switch fieldNumber {
-        case 1: try { try decoder.decodeSingularStringField(value: &_storage._sourceSessionID) }()
-        case 2: try { try decoder.decodeSingularMessageField(value: &_storage._sourceTitle) }()
-        case 3: try { try decoder.decodeSingularMessageField(value: &_storage._text) }()
-        default: break
-        }
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.sourceSessionID) }()
+      case 3: try { try decoder.decodeSingularMessageField(value: &self._text) }()
+      default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every if/case branch local when no optimizations
-      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-      // https://github.com/apple/swift-protobuf/issues/1182
-      if !_storage._sourceSessionID.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._sourceSessionID, fieldNumber: 1)
-      }
-      try { if let v = _storage._sourceTitle {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
-      } }()
-      try { if let v = _storage._text {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
-      } }()
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if !self.sourceSessionID.isEmpty {
+      try visitor.visitSingularStringField(value: self.sourceSessionID, fieldNumber: 1)
     }
+    try { if let v = self._text {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBSessionForkItem, rhs: PBSessionForkItem) -> Bool {
-    if lhs._storage !== rhs._storage {
-      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
-        let _storage = _args.0
-        let rhs_storage = _args.1
-        if _storage._sourceSessionID != rhs_storage._sourceSessionID {return false}
-        if _storage._sourceTitle != rhs_storage._sourceTitle {return false}
-        if _storage._text != rhs_storage._text {return false}
-        return true
-      }
-      if !storagesAreEqual {return false}
-    }
+    if lhs.sourceSessionID != rhs.sourceSessionID {return false}
+    if lhs._text != rhs._text {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
