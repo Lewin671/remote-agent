@@ -51,22 +51,37 @@ export const OpenImage = createContext<(anchor: ImageAnchor) => void>(
   () => undefined,
 );
 
+function bytesEqual(a: Uint8Array | undefined, b: Uint8Array | undefined): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.byteLength !== b.byteLength) return false;
+  for (let i = 0; i < a.byteLength; i++) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
 /** A blob: URL for bytes, made while mounted and revoked after. Made in
- * an effect, not during render, so no URL outlives what shows it. */
+ * an effect, not during render, so no URL outlives what shows it. Equal
+ * byte slices across view refreshes reuse the same URL without flashing. */
 export function useBlobUrl(
   bytes: Uint8Array | undefined,
   type: string,
 ): string | undefined {
+  const stableRef = useRef<Uint8Array | undefined>(undefined);
+  if (!bytesEqual(stableRef.current, bytes)) {
+    stableRef.current = bytes;
+  }
+  const stableBytes = stableRef.current;
   const [shown, setShown] = useState<{ bytes: Uint8Array; type: string; url: string }>();
   useEffect(() => {
-    if (!bytes || !bytes.length || !type) return setShown(undefined);
+    if (!stableBytes || !stableBytes.length || !type) return setShown(undefined);
     const u = URL.createObjectURL(
-      new Blob([bytes as Uint8Array<ArrayBuffer>], { type }),
+      new Blob([stableBytes as Uint8Array<ArrayBuffer>], { type }),
     );
-    setShown({ bytes, type, url: u });
+    setShown({ bytes: stableBytes, type, url: u });
     return () => URL.revokeObjectURL(u);
-  }, [bytes, type]);
-  return shown && shown.bytes === bytes && shown.type === type ? shown.url : undefined;
+  }, [stableBytes, type]);
+  return shown && shown.bytes === stableBytes && shown.type === type ? shown.url : undefined;
 }
 
 /** The URL of a blob while mounted. */

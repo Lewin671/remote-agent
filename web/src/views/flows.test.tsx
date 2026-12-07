@@ -1304,9 +1304,16 @@ it("revokes every blob: URL made for a picture once nothing shows it", async () 
   const revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation((u) => void revoked.push(u));
   try {
     const { Pic } = await import("./Images");
-    const ref = create(SessionImageViewSchema, { syncState: SessionImageSyncState.SYNCED, previewFormat: ImageFormat.PNG, preview: Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), width: 10, height: 10 });
+    const pngBytes = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const ref = create(SessionImageViewSchema, { syncState: SessionImageSyncState.SYNCED, previewFormat: ImageFormat.PNG, preview: pngBytes, width: 10, height: 10 });
     mount(<Pic image={ref} />);
     expect(made.length).toBe(1);
+    expect(host.querySelector("img")?.getAttribute("src")).toBe(made[0]);
+    // Re-rendering with a freshly deserialized Uint8Array of identical bytes keeps the existing blob URL without revoking or recreating it.
+    const refreshed = create(SessionImageViewSchema, { syncState: SessionImageSyncState.SYNCED, previewFormat: ImageFormat.PNG, preview: new Uint8Array(pngBytes), width: 10, height: 10 });
+    act(() => root!.render(<Pic image={refreshed} />));
+    expect(made.length).toBe(1);
+    expect(revoked).toEqual([]);
     expect(host.querySelector("img")?.getAttribute("src")).toBe(made[0]);
     act(() => root!.unmount());
     root = undefined;
