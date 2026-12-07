@@ -10,6 +10,7 @@ import (
 	"crypto/sha256"
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/entropy"
@@ -1345,5 +1346,59 @@ func TestPairingUnknownFieldBoundaries(t *testing.T) {
 	}
 	if err := task.handleApproved(eng, &v1.GetPairingResponse{Payload: &payloadEnvOuterUnknown}); !errors.Is(err, devicesec.ErrInvalid) {
 		t.Fatalf("expected outer PairingPayload Envelope with unknown field to fail with ErrInvalid, got %v", err)
+	}
+}
+
+func TestDefaultWebOriginAndFormatPairLink(t *testing.T) {
+	cases := []struct {
+		name      string
+		webOrigin string
+		server    string
+		wantBase  string
+	}{
+		{
+			name:     "official relay maps to official web",
+			server:   "https://relay.remote-agent.top",
+			wantBase: "https://remote-agent.top",
+		},
+		{
+			name:     "official relay uppercase host maps to official web",
+			server:   "https://RELAY.REMOTE-AGENT.TOP/",
+			wantBase: "https://remote-agent.top",
+		},
+		{
+			name:     "self-hosted ra subdomain maps to app subdomain",
+			server:   "https://ra.example.com",
+			wantBase: "https://app.example.com",
+		},
+		{
+			name:     "other self-hosted domain keeps server origin",
+			server:   "https://relay.example.com:8443",
+			wantBase: "https://relay.example.com:8443",
+		},
+		{
+			name:      "explicit webOrigin takes precedence",
+			webOrigin: "https://custom.example.com/sub/",
+			server:    "https://relay.remote-agent.top",
+			wantBase:  "https://custom.example.com/sub",
+		},
+	}
+	var commit [32]byte
+	for i := range commit {
+		commit[i] = byte(i + 1)
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if tc.webOrigin == "" {
+				if got := DefaultWebOrigin(tc.server); got != tc.wantBase {
+					t.Fatalf("DefaultWebOrigin(%q) = %q, want %q", tc.server, got, tc.wantBase)
+				}
+			}
+			link := FormatPairLink(tc.webOrigin, tc.server, "12345678", commit)
+			prefix := tc.wantBase + "/#/pair?"
+			if !strings.HasPrefix(link, prefix) {
+				t.Fatalf("FormatPairLink(%q, %q) = %q, want prefix %q", tc.webOrigin, tc.server, link, prefix)
+			}
+		})
 	}
 }

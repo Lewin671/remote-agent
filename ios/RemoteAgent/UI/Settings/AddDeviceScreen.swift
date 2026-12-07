@@ -79,7 +79,6 @@ struct AddDeviceScreen: View {
             guard !app.isDemo else { return }
             await context.coreHost.addDeviceOpen(
                 replacesDeviceID: replacing,
-                webOrigin: webOrigin(server: context.account.server, preferred: ""),
                 autoStart: false
             )
         }

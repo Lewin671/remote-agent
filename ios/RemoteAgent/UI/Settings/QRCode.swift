@@ -39,10 +39,3 @@ struct QRCodeView: View {
         .accessibilityAddTraits(.isImage)
     }
 }
-
-/// The web client's address for the QR code: app.<domain> next to ra.<domain>, unless one is set.
-func webOrigin(server: String, preferred: String) -> String {
-    if !preferred.isEmpty { return preferred }
-    guard let host = URLComponents(string: server)?.host, host.hasPrefix("ra.") else { return server }
-    return "https://app." + host.dropFirst(3)
-}

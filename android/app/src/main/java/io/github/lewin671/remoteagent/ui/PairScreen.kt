@@ -40,7 +40,6 @@ import io.github.lewin671.remoteagent.core.proto.AddDeviceActionKind
 import io.github.lewin671.remoteagent.core.proto.AddDeviceStep
 import io.github.lewin671.remoteagent.core.proto.AddDeviceViewModel
 import io.github.lewin671.remoteagent.proto.DeviceKind
-import java.net.URI
 
 fun qrBitmap(text: String, size: Int = 512): Bitmap {
     val m =
@@ -91,22 +90,14 @@ fun RecoveryCodeFigure(code: String) {
     Hint(copy(UiMessages.securitySaveTheRecoveryCodeOfflineAnyoneWithItCan()))
 }
 
-/** The web client's address for the QR code: app.<domain> next to ra.<domain>. */
-fun webOrigin(server: String): String {
-    val u = URI(server)
-    val host = u.host ?: return server
-    return if (host.startsWith("ra.")) "https://app." + host.removePrefix("ra.") else server
-}
-
 /** 添加设备: Core drives AddDeviceViewModel (code, QR, SAS, replacement candidates, delivery). */
 @Composable
 fun PairScreen(replacesDeviceId: String = "") {
     val remote = LocalRemote.current
     val nav = LocalNav.current
-    val origin = remember(remote.account.server) { webOrigin(remote.account.server) }
     val vm by remote.coreHost.addDeviceView.collectAsState()
-    AuthorityStartEffect(Pair(replacesDeviceId, origin)) {
-        remote.coreHost.addDeviceOpen(replacesDeviceId = replacesDeviceId, webOrigin = origin, autoStart = true)
+    AuthorityStartEffect(replacesDeviceId) {
+        remote.coreHost.addDeviceOpen(replacesDeviceId = replacesDeviceId, autoStart = true)
     }
     DisposableEffect(replacesDeviceId) {
         onDispose { remote.coreHost.addDeviceClose(replacesDeviceId) }

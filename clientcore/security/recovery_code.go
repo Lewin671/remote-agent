@@ -198,8 +198,42 @@ func is8Digits(s string) bool {
 	return true
 }
 
+// DefaultWebOrigin maps a relay server URL to its paired web client origin when
+// the caller does not provide an explicit browser origin.
+func DefaultWebOrigin(server string) string {
+	s := strings.TrimSpace(server)
+	schemeEnd := strings.Index(s, "://")
+	if schemeEnd <= 0 {
+		return s
+	}
+	rest := s[schemeEnd+3:]
+	if i := strings.IndexAny(rest, "/?#"); i >= 0 {
+		rest = rest[:i]
+	}
+	host := rest
+	if strings.HasPrefix(host, "[") {
+		if end := strings.IndexByte(host, ']'); end >= 0 {
+			host = host[:end+1]
+		}
+	} else if colon := strings.LastIndexByte(host, ':'); colon >= 0 {
+		host = host[:colon]
+	}
+	hostLower := strings.ToLower(host)
+	switch {
+	case hostLower == "relay.remote-agent.top":
+		return "https://remote-agent.top"
+	case strings.HasPrefix(hostLower, "ra.") && len(hostLower) > 3:
+		return "https://app." + hostLower[3:]
+	default:
+		return strings.TrimRight(s, "/")
+	}
+}
+
 // FormatPairLink formats a pairing deep link URL using webOrigin, server, 8-digit code, and 32-byte commit.
 func FormatPairLink(webOrigin, server, code string, commit [32]byte) string {
+	if strings.TrimSpace(webOrigin) == "" {
+		webOrigin = DefaultWebOrigin(server)
+	}
 	base := strings.TrimRight(webOrigin, "/")
 	return base + "/#/pair?code=" + urlQueryEscape(code) + "&c=" + b64urlEncode(commit[:]) + "&s=" + urlQueryEscape(server)
 }
