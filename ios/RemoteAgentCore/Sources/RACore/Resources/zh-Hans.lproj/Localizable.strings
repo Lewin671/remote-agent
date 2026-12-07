@@ -1630,6 +1630,7 @@
 "terminal_right" = "右";
 "terminal_session_ended" = "会话已结束";
 "terminal_up" = "上";
+"terminal_waiting_connection" = "连接中断，恢复后自动连上";
 "terminal_waiting_machine" = "电脑离线，恢复后自动连上";
 "time_calendar_date_year" = "%3$lld年%2$lld月%1$lld日";
 "time_day_clock" = "%2$@ %1$@";

@@ -1736,6 +1736,7 @@ object UiMessages {
     fun terminalSessionEnded(): UiMessage = UiMessage("terminal.session_ended")
     fun terminalUnsentInputNotice(count: Int): UiMessage = UiMessage("terminal.unsent_input_notice", mapOf("count" to count))
     fun terminalUp(): UiMessage = UiMessage("terminal.up")
+    fun terminalWaitingConnection(): UiMessage = UiMessage("terminal.waiting_connection")
     fun terminalWaitingMachine(): UiMessage = UiMessage("terminal.waiting_machine")
     fun timeCalendarDateYear(day: Int, month: Int, year: Int): UiMessage = UiMessage("time.calendar_date_year", mapOf("day" to day, "month" to month, "year" to year))
     fun timeDayClock(clock: String, day: String): UiMessage = UiMessage("time.day_clock", mapOf("clock" to clock, "day" to day))

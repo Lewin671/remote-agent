@@ -9,10 +9,11 @@ import (
 
 // TerminalReachability describes a session's terminal connection reachability and lifecycle state.
 type TerminalReachability struct {
-	Ready       bool
-	Waiting     bool
-	Exited      bool
-	SeedPending bool
+	Ready          bool
+	Waiting        bool
+	Exited         bool
+	SeedPending    bool
+	MachineOffline bool
 }
 
 // TerminalReach returns the current terminal reachability and session exit state for sessionID.
@@ -35,10 +36,11 @@ func (e *Engine) TerminalReach(sessionID string) TerminalReachability {
 		}
 	}
 	return TerminalReachability{
-		Ready:       ready,
-		Waiting:     !ready && !machineOffline && (e.coldStartGraceActive() || e.displayGraceActive()),
-		Exited:      exited,
-		SeedPending: seedPending,
+		Ready:          ready,
+		Waiting:        !ready && !machineOffline && (e.coldStartGraceActive() || e.displayGraceActive()),
+		Exited:         exited,
+		SeedPending:    seedPending,
+		MachineOffline: machineOffline,
 	}
 }
 

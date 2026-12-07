@@ -49,6 +49,7 @@ enum TerminalUiOp {
   TERMINAL_UI_OP_FIT = 8;
   TERMINAL_UI_OP_DRAFTS = 9;
   TERMINAL_UI_OP_TOGGLE_DETAILS = 10;
+  TERMINAL_UI_OP_RESUME = 11;
 }
 
 message DirectIceCandidate {

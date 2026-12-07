@@ -1574,6 +1574,7 @@ export interface MessageArgs {
   "terminal.session_ended": { [name: string]: never };
   "terminal.unsent_input_notice": { count: number };
   "terminal.up": { [name: string]: never };
+  "terminal.waiting_connection": { [name: string]: never };
   "terminal.waiting_machine": { [name: string]: never };
   "time.calendar_date_year": { day: number; month: number; year: number };
   "time.day_clock": { clock: string; day: string };
@@ -3890,6 +3891,7 @@ export const defaultMessages = {
     "plural": "count"
   },
   "terminal.up": "上",
+  "terminal.waiting_connection": "连接中断，恢复后自动连上",
   "terminal.waiting_machine": "电脑离线，恢复后自动连上",
   "time.calendar_date_year": "{year}年{month}月{day}日",
   "time.day_clock": "{day} {clock}",

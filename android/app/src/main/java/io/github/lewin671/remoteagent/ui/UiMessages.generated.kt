@@ -79,7 +79,7 @@ private class UiMessageSpec(
 )
 
 private val plainUiMessages: HashMap<String, Int> by lazy {
-    HashMap<String, Int>(2074).apply {
+    HashMap<String, Int>(2075).apply {
         registerPlainUiMessages0(this)
         registerPlainUiMessages1(this)
         registerPlainUiMessages2(this)
@@ -1450,6 +1450,7 @@ private fun registerPlainUiMessages8(m: HashMap<String, Int>) {
     m["terminal.right"] = R.string.terminal_right
     m["terminal.session_ended"] = R.string.terminal_session_ended
     m["terminal.up"] = R.string.terminal_up
+    m["terminal.waiting_connection"] = R.string.terminal_waiting_connection
     m["terminal.waiting_machine"] = R.string.terminal_waiting_machine
     m["time.just_now"] = R.string.time_just_now
     m["time.today"] = R.string.time_today
@@ -1477,10 +1478,10 @@ private fun registerPlainUiMessages8(m: HashMap<String, Int>) {
     m["transport.diag_check_path"] = R.string.transport_diag_check_path
     m["transport.diag_check_peer"] = R.string.transport_diag_check_peer
     m["transport.diag_check_retry"] = R.string.transport_diag_check_retry
-    m["transport.diag_close_background"] = R.string.transport_diag_close_background
 }
 
 private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
+    m["transport.diag_close_background"] = R.string.transport_diag_close_background
     m["transport.diag_close_dc_closed"] = R.string.transport_diag_close_dc_closed
     m["transport.diag_close_disabled"] = R.string.transport_diag_close_disabled
     m["transport.diag_close_engine"] = R.string.transport_diag_close_engine
@@ -1630,10 +1631,10 @@ private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
     m["transport.reason_lost"] = R.string.transport_reason_lost
     m["transport.reason_lost_retry"] = R.string.transport_reason_lost_retry
     m["transport.reason_no_response"] = R.string.transport_reason_no_response
-    m["transport.reason_no_traversal"] = R.string.transport_reason_no_traversal
 }
 
 private fun registerPlainUiMessages10(m: HashMap<String, Int>) {
+    m["transport.reason_no_traversal"] = R.string.transport_reason_no_traversal
     m["transport.reason_peer_unsupported"] = R.string.transport_reason_peer_unsupported
     m["transport.reason_security_pending"] = R.string.transport_reason_security_pending
     m["transport.reason_starting"] = R.string.transport_reason_starting

@@ -1919,6 +1919,7 @@
         <item quantity="other">"有 %1$d 字节输入未发送，不会自动重发"</item>
     </plurals>
     <string name="terminal_up" formatted="false">"上"</string>
+    <string name="terminal_waiting_connection" formatted="false">"连接中断，恢复后自动连上"</string>
     <string name="terminal_waiting_machine" formatted="false">"电脑离线，恢复后自动连上"</string>
     <string name="time_calendar_date_year">"%3$d年%2$d月%1$d日"</string>
     <string name="time_day_clock">"%2$s %1$s"</string>

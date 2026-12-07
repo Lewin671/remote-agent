@@ -2089,6 +2089,7 @@ export const messages = {
     "plural": "count"
   },
   "terminal.up": "Up",
+  "terminal.waiting_connection": "Connection lost; will reconnect automatically",
   "terminal.waiting_machine": "Computer offline; will reconnect automatically",
   "time.calendar_date_year": "{year}/{month}/{day}",
   "time.day_clock": "{day} {clock}",

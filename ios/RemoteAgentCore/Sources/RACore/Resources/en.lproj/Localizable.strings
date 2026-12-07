@@ -1630,6 +1630,7 @@
 "terminal_right" = "Right";
 "terminal_session_ended" = "Session ended";
 "terminal_up" = "Up";
+"terminal_waiting_connection" = "Connection lost; will reconnect automatically";
 "terminal_waiting_machine" = "Computer offline; will reconnect automatically";
 "time_calendar_date_year" = "%3$lld/%2$lld/%1$lld";
 "time_day_clock" = "%2$@ %1$@";

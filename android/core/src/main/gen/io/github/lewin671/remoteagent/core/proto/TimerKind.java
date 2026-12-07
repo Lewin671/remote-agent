@@ -68,10 +68,6 @@ public enum TimerKind
    */
   TIMER_KIND_DIRECT_SESSION(13),
   /**
-   * <code>TIMER_KIND_TERMINAL_REOPEN = 14;</code>
-   */
-  TIMER_KIND_TERMINAL_REOPEN(14),
-  /**
    * <code>TIMER_KIND_SECURITY_POLL = 15;</code>
    */
   TIMER_KIND_SECURITY_POLL(15),
@@ -171,10 +167,6 @@ public enum TimerKind
    */
   public static final int TIMER_KIND_DIRECT_SESSION_VALUE = 13;
   /**
-   * <code>TIMER_KIND_TERMINAL_REOPEN = 14;</code>
-   */
-  public static final int TIMER_KIND_TERMINAL_REOPEN_VALUE = 14;
-  /**
    * <code>TIMER_KIND_SECURITY_POLL = 15;</code>
    */
   public static final int TIMER_KIND_SECURITY_POLL_VALUE = 15;
@@ -251,7 +243,6 @@ public enum TimerKind
       case 11: return TIMER_KIND_SESSION_STEER_GRACE;
       case 12: return TIMER_KIND_DIRECT_ENGINE;
       case 13: return TIMER_KIND_DIRECT_SESSION;
-      case 14: return TIMER_KIND_TERMINAL_REOPEN;
       case 15: return TIMER_KIND_SECURITY_POLL;
       case 16: return TIMER_KIND_SHARED_FILE_RECONNECT;
       case 17: return TIMER_KIND_ATTACHMENT_UPLOAD_POLL;

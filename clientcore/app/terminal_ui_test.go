@@ -49,9 +49,21 @@ func findTerminalReopen(batch *corev1.EffectBatch, tid string) int {
 }
 
 func dispatchTermUi(c *Core, ev *corev1.TerminalStreamEvent) *corev1.EffectBatch {
+	testMonoMs += 10
 	return c.Dispatch(&corev1.Event{
-		NowMs:  1_700_000_000_000,
-		MonoMs: 1_000,
+		NowMs:  1_700_000_000_000 + testMonoMs,
+		MonoMs: testMonoMs,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalStream{
+			TerminalStream: ev,
+		}}},
+	})
+}
+
+func dispatchTermUiWithUnit(c *Core, ev *corev1.TerminalStreamEvent, unit float64) *corev1.EffectBatch {
+	return c.Dispatch(&corev1.Event{
+		NowMs:      1_700_000_000_000 + testMonoMs,
+		MonoMs:     testMonoMs,
+		UnitFloats: []float64{unit},
 		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalStream{
 			TerminalStream: ev,
 		}}},
@@ -278,13 +290,13 @@ func TestTerminalUiAutoReopenBackoffAndExhaustion(t *testing.T) {
 
 			wantDelays := []int64{1_000, 2_000, 5_000, 10_000}
 			for i, wantDelay := range wantDelays {
-				b := dispatchTermUi(c, &corev1.TerminalStreamEvent{
+				b := dispatchTermUiWithUnit(c, &corev1.TerminalStreamEvent{
 					TerminalId:  tid,
 					Kind:        corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_CLOSED,
 					Opened:      tc.hadFrame,
 					CloseReason: corev1.TerminalStateReason_TERMINAL_STATE_REASON_DROPPED,
 					Reason:      "socket drop",
-				})
+				}, 0.5)
 				u := findTermUiUpdated(b).GetUi()
 				if u == nil || u.Phase != tc.wantRetryPh || u.StatusMessage.GetKey() != tc.wantRetryMsg || u.FrameReceived != tc.hadFrame || u.ToolbarText != nil {
 					t.Fatalf("attempt %d: unexpected UI state %+v", i, u)
@@ -369,11 +381,11 @@ func TestTerminalUiAutoReopenBackoffAndExhaustion(t *testing.T) {
 			if uManual == nil || uManual.Phase != tc.wantRetryPh || uManual.DetailsOpen {
 				t.Fatalf("expected manual retry to enter %v and close details, got %+v", tc.wantRetryPh, uManual)
 			}
-			bAfterManual := dispatchTermUi(c, &corev1.TerminalStreamEvent{
+			bAfterManual := dispatchTermUiWithUnit(c, &corev1.TerminalStreamEvent{
 				TerminalId:  tid,
 				Kind:        corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_CLOSED,
 				CloseReason: corev1.TerminalStateReason_TERMINAL_STATE_REASON_DROPPED,
-			})
+			}, 0.5)
 			tmrReset := findUiTimer(bAfterManual, "term-ui:reopen:"+tid)
 			if tmrReset == nil || tmrReset.DelayMs != 1_000 {
 				t.Fatalf("expected backoff reset to 1000ms after manual reconnect, got %+v", tmrReset)
@@ -410,12 +422,6 @@ func TestTerminalUiNonRetryableReasonsAndEnded(t *testing.T) {
 			reason:     "the session ended",
 			wantPhase:  corev1.TerminalUiPhase_TERMINAL_UI_PHASE_ENDED,
 			wantMsgKey: text.KeyTerminalSessionEnded,
-		},
-		{
-			name:       "daemon_terminal_closed_string",
-			reason:     "the terminal closed",
-			wantPhase:  corev1.TerminalUiPhase_TERMINAL_UI_PHASE_FAILED,
-			wantMsgKey: text.KeyErrorsTerminalConnectionClosed,
 		},
 		{
 			name:        "unauthenticated",
@@ -554,7 +560,41 @@ func TestTerminalUiWaitingMachineAndImmediateRecovery(t *testing.T) {
 		t.Fatalf("expected 1 TerminalReopenEffect on recovery with frame, got %d", got)
 	}
 
-	// Relay stays connected while the computer itself goes offline: must enter WAITING_MACHINE immediately on close, not spin RECONNECTING.
+	// Client/relay disconnect (not computer offline) past display grace -> WAITING_MACHINE with waiting_connection copy.
+	cLink, legLink := setupNonDemoSeedPendingCore(t, "s-link")
+	cLink.m.sync.SecurityEngine().SeedSessionKey("s-link", bytes.Repeat([]byte{0x42}, 32))
+	dispatchTermUi(cLink, &corev1.TerminalStreamEvent{
+		TerminalId: "t-link", UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_ATTACH, SessionId: "s-link",
+	})
+	dispatchTermUi(cLink, &corev1.TerminalStreamEvent{
+		TerminalId: "t-link", Kind: corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_LIVE, Opened: true,
+	})
+	testMonoMs += 1_000
+	bStreamClosed := cLink.Dispatch(&corev1.Event{
+		NowMs: 1_700_000_000_000 + testMonoMs, MonoMs: testMonoMs,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamClosed{
+			StreamClosed: &corev1.StreamClosedEvent{LegId: legLink, Reason: corev1.StreamCloseReason_STREAM_CLOSE_REASON_DISCONNECTED, DiagnosticDetail: "drop"},
+		}}},
+	})
+	for _, ef := range bStreamClosed.GetEffects() {
+		if tmr := ef.GetLifecycle().GetScheduleTimer(); tmr != nil && tmr.Kind == corev1.TimerKind_TIMER_KIND_LINK_GRACE {
+			fireUiTimer(cLink, tmr)
+		}
+	}
+	testMonoMs += 20_000
+	bNetOff := dispatchTermUi(cLink, &corev1.TerminalStreamEvent{
+		TerminalId:  "t-link",
+		Kind:        corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_CLOSED,
+		Opened:      true,
+		CloseReason: corev1.TerminalStateReason_TERMINAL_STATE_REASON_DROPPED,
+	})
+	uNetOff := findTermUiUpdated(bNetOff).GetUi()
+	if uNetOff == nil || uNetOff.Phase != corev1.TerminalUiPhase_TERMINAL_UI_PHASE_WAITING_MACHINE ||
+		uNetOff.StatusMessage.GetKey() != text.KeyTerminalWaitingConnection {
+		t.Fatalf("expected waiting_connection copy when client/relay is down (not computer offline), got %+v", uNetOff)
+	}
+
+	// Relay stays connected while the computer itself goes offline: must enter WAITING_MACHINE with waiting_machine copy.
 	dispatchTermUi(c, &corev1.TerminalStreamEvent{
 		TerminalId: tid, Kind: corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_LIVE, Opened: true,
 	})
@@ -578,8 +618,9 @@ func TestTerminalUiWaitingMachineAndImmediateRecovery(t *testing.T) {
 		CloseReason: corev1.TerminalStateReason_TERMINAL_STATE_REASON_DROPPED,
 	})
 	uMachineOff := findTermUiUpdated(bMachineOff).GetUi()
-	if uMachineOff == nil || uMachineOff.Phase != corev1.TerminalUiPhase_TERMINAL_UI_PHASE_WAITING_MACHINE || uMachineOff.Online {
-		t.Fatalf("expected WAITING_MACHINE when relay is up but machine is offline, got %+v", uMachineOff)
+	if uMachineOff == nil || uMachineOff.Phase != corev1.TerminalUiPhase_TERMINAL_UI_PHASE_WAITING_MACHINE ||
+		uMachineOff.StatusMessage.GetKey() != text.KeyTerminalWaitingMachine || uMachineOff.Online {
+		t.Fatalf("expected WAITING_MACHINE with waiting_machine copy when computer is offline, got %+v", uMachineOff)
 	}
 	if findUiTimer(bMachineOff, termUIReopenPrefix+tid) != nil {
 		t.Fatalf("must not schedule backoff retry timer while machine is offline")
@@ -590,19 +631,24 @@ func TestTerminalUiWaitingMachineAndImmediateRecovery(t *testing.T) {
 	}
 }
 
-func TestTerminalUiSeedPendingWaitsThenAutoOpensOnSessionKey(t *testing.T) {
+func setupNonDemoSeedPendingCore(t *testing.T, sid string) (*Core, uint64) {
+	t.Helper()
 	c := New()
-	defer c.Close()
-	const tid = "term-new-session"
-	const sid = "s-brand-new"
-
-	// Non-demo Core with a connected relay and a freshly seeded session (before SessionKey arrives).
+	t.Cleanup(c.Close)
+	testMonoMs += 10_000
+	now := 1_700_000_000_000 + testMonoMs
+	c.m.sync.SecurityEngine().SetAuthToken("tok-seed", now+7*86_400_000)
 	prev, ctx := c.m.sync.BeginStep()
 	c.m.sync.SeedSession(ctx, "m-1", &v1.Session{Id: sid, Status: v1.SessionStatus_SESSION_STATUS_STARTING})
 	c.m.sync.EndStep(prev, ctx)
-	// Connect relay via StreamReady in non-demo mode.
+	c.Dispatch(&corev1.Event{
+		NowMs: now, MonoMs: testMonoMs,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_NetworkChanged{
+			NetworkChanged: &corev1.NetworkChangedEvent{Available: true},
+		}}},
+	})
 	bStart := c.Dispatch(&corev1.Event{
-		NowMs: 1_700_000_000_000, MonoMs: 1_000,
+		NowMs: now, MonoMs: testMonoMs,
 		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
 			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
 		}}},
@@ -612,13 +658,23 @@ func TestTerminalUiSeedPendingWaitsThenAutoOpensOnSessionKey(t *testing.T) {
 		if os := ef.GetTransport().GetOpenStream(); os != nil {
 			legID = os.LegId
 			c.Dispatch(&corev1.Event{
-				NowMs: 1_700_000_000_010, MonoMs: 1_010,
+				NowMs: now + 10, MonoMs: testMonoMs + 10,
 				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{
-					StreamReady: &corev1.StreamReadyEvent{LegId: os.LegId, ServerTimeMs: 1_700_000_000_010},
+					StreamReady: &corev1.StreamReadyEvent{LegId: os.LegId, ServerTimeMs: now + 10},
 				}}},
 			})
 		}
 	}
+	if legID == 0 {
+		t.Fatalf("expected OpenStream effect when starting non-demo Core")
+	}
+	return c, legID
+}
+
+func TestTerminalUiSeedPendingWaitsThenAutoOpensOnSessionKey(t *testing.T) {
+	const tid = "term-new-session"
+	const sid = "s-brand-new"
+	c, legID := setupNonDemoSeedPendingCore(t, sid)
 
 	// Attaching terminal before SessionSeed arrives must stay in CONNECTING (Waiting=true, Online=false), NOT FAILED.
 	bAttach := dispatchTermUi(c, &corev1.TerminalStreamEvent{
@@ -634,12 +690,13 @@ func TestTerminalUiSeedPendingWaitsThenAutoOpensOnSessionKey(t *testing.T) {
 	rawFrame, _ := proto.Marshal(&v1.ServerFrame{
 		Kind: &v1.ServerFrame_SessionUpdated{
 			SessionUpdated: &v1.SessionUpdated{
-				Session: &v1.RemoteSession{SessionId: sid, MachineId: "m-1", UpdatedMs: 1_700_000_000_050},
+				Session: &v1.RemoteSession{SessionId: sid, MachineId: "m-1", UpdatedMs: 1_700_000_000_050 + testMonoMs},
 			},
 		},
 	})
+	testMonoMs += 50
 	bRefresh := c.Dispatch(&corev1.Event{
-		NowMs: 1_700_000_000_050, MonoMs: 1_050,
+		NowMs: 1_700_000_000_000 + testMonoMs, MonoMs: testMonoMs,
 		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamRawFrame{
 			StreamRawFrame: &corev1.StreamRawFrameEvent{LegId: legID, RawServerFrame: rawFrame},
 		}}},
@@ -650,6 +707,269 @@ func TestTerminalUiSeedPendingWaitsThenAutoOpensOnSessionKey(t *testing.T) {
 	}
 	if got := findTerminalReopen(bRefresh, tid); got != 1 {
 		t.Fatalf("expected 1 TerminalReopenEffect once SessionSeed arrives, got %d", got)
+	}
+	if !findCancelUiTimer(bRefresh, termUISeedPrefix+tid) {
+		t.Fatalf("expected SeedPending timeout timer to be cancelled once SessionSeed arrives")
+	}
+}
+
+func TestTerminalUiSeedPendingNotFoundProtectedAndBoundedTimeout(t *testing.T) {
+	const tid = "term-seed-timeout"
+	const sid = "s-never-seeded"
+	c, _ := setupNonDemoSeedPendingCore(t, sid)
+
+	bAttach := dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_ATTACH, SessionId: sid,
+	})
+	seedTmr := findUiTimer(bAttach, termUISeedPrefix+tid)
+	if seedTmr == nil || seedTmr.DelayMs != termUISeedTimeoutMs {
+		t.Fatalf("expected bounded %dms SeedPending timer on attach, got %+v", termUISeedTimeoutMs, seedTmr)
+	}
+
+	// Explicit protection: an early NOT_FOUND during SeedPending must NOT enter FAILED.
+	bEarlyNF := dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId:  tid,
+		Kind:        corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_CLOSED,
+		CloseReason: corev1.TerminalStateReason_TERMINAL_STATE_REASON_NOT_FOUND,
+		Reason:      text.KeyCommonCannotFindThisSession,
+		ReasonIsKey: true,
+	})
+	uEarlyNF := findTermUiUpdated(bEarlyNF).GetUi()
+	if uEarlyNF == nil || uEarlyNF.Phase != corev1.TerminalUiPhase_TERMINAL_UI_PHASE_CONNECTING {
+		t.Fatalf("early NOT_FOUND during SeedPending must stay CONNECTING, got %+v", uEarlyNF)
+	}
+
+	// When SeedPending timer expires without SessionSeed arriving, transition to FAILED (with Retry enabled).
+	bTimeout := fireUiTimer(c, seedTmr)
+	uTimeout := findTermUiUpdated(bTimeout).GetUi()
+	if uTimeout == nil || uTimeout.Phase != corev1.TerminalUiPhase_TERMINAL_UI_PHASE_FAILED ||
+		!uTimeout.ActionEnabled || uTimeout.StatusMessage.GetKey() != text.KeyCommonCannotFindThisSession {
+		t.Fatalf("expected FAILED with Retry enabled on SeedPending timeout, got %+v", uTimeout)
+	}
+
+	// Manual retry re-enters CONNECTING with a fresh bounded SeedPending timer.
+	bRetry := dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, Kind: corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_MANUAL_RECONNECT,
+	})
+	uRetry := findTermUiUpdated(bRetry).GetUi()
+	if uRetry == nil || uRetry.Phase != corev1.TerminalUiPhase_TERMINAL_UI_PHASE_CONNECTING {
+		t.Fatalf("expected CONNECTING after manual retry, got %+v", uRetry)
+	}
+	if findUiTimer(bRetry, termUISeedPrefix+tid) == nil {
+		t.Fatalf("expected fresh SeedPending timer after manual retry")
+	}
+}
+
+func TestTerminalUiFlapLoopStableWindowBudgetAndJitter(t *testing.T) {
+	c := New()
+	defer c.Close()
+	seedTermSession(c, "s-1", true, v1.SessionStatus_SESSION_STATUS_RUNNING)
+
+	// 1. CLOSED -> LIVE -> (<5s) CLOSED flapping loop must escalate backoff and enter FAILED.
+	const flapTid = "term-flap"
+	dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: flapTid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_ATTACH, SessionId: "s-1",
+	})
+	dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: flapTid, Kind: corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_LIVE, Opened: true,
+	})
+
+	var prevDelay int64
+	for i := 0; i < len(termUIReopenDelaysMs); i++ {
+		bClose := dispatchTermUiWithUnit(c, &corev1.TerminalStreamEvent{
+			TerminalId:  flapTid,
+			Kind:        corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_CLOSED,
+			Opened:      true,
+			CloseReason: corev1.TerminalStateReason_TERMINAL_STATE_REASON_DROPPED,
+		}, 0.5)
+		tmr := findUiTimer(bClose, termUIReopenPrefix+flapTid)
+		if tmr == nil {
+			t.Fatalf("flap %d: expected reopen timer", i)
+		}
+		if tmr.DelayMs <= prevDelay {
+			t.Fatalf("flap %d: expected strictly increasing delay > %d, got %d", i, prevDelay, tmr.DelayMs)
+		}
+		prevDelay = tmr.DelayMs
+		fired := fireUiTimer(c, tmr)
+		if findTerminalReopen(fired, flapTid) != 1 {
+			t.Fatalf("flap %d: expected TerminalReopenEffect", i)
+		}
+		// Immediately goes LIVE, which must arm the 5s stable timer instead of resetting attempts.
+		bLive := dispatchTermUi(c, &corev1.TerminalStreamEvent{
+			TerminalId: flapTid, Kind: corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_LIVE, Opened: true,
+		})
+		if st := findUiTimer(bLive, termUIStablePrefix+flapTid); st == nil || st.DelayMs != termUIStableMs {
+			t.Fatalf("flap %d: expected %dms stable timer on LIVE, got %+v", i, termUIStableMs, st)
+		}
+		// Close again before 5s elapses (do NOT fire stable timer).
+	}
+	// 5th rapid close must exhaust attempts and enter FAILED.
+	bExhaust := dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId:  flapTid,
+		Kind:        corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_CLOSED,
+		Opened:      true,
+		CloseReason: corev1.TerminalStateReason_TERMINAL_STATE_REASON_DROPPED,
+	})
+	if u := findTermUiUpdated(bExhaust).GetUi(); u == nil || u.Phase != corev1.TerminalUiPhase_TERMINAL_UI_PHASE_FAILED {
+		t.Fatalf("expected FAILED after rapid LIVE/CLOSED flap loop, got %+v", u)
+	}
+
+	// Staying LIVE past the 5s stability window resets attempts back to 0.
+	dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: flapTid, Kind: corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_MANUAL_RECONNECT,
+	})
+	dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: flapTid, Kind: corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_CLOSED, Opened: true,
+	})
+	bLiveAgain := dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: flapTid, Kind: corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_LIVE, Opened: true,
+	})
+	stableTmr := findUiTimer(bLiveAgain, termUIStablePrefix+flapTid)
+	if stableTmr == nil {
+		t.Fatalf("expected stable timer after reconnect LIVE")
+	}
+	fireUiTimer(c, stableTmr)
+	bAfterStable := dispatchTermUiWithUnit(c, &corev1.TerminalStreamEvent{
+		TerminalId:  flapTid,
+		Kind:        corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_CLOSED,
+		Opened:      true,
+		CloseReason: corev1.TerminalStateReason_TERMINAL_STATE_REASON_DROPPED,
+	}, 0.5)
+	if tmr := findUiTimer(bAfterStable, termUIReopenPrefix+flapTid); tmr == nil || tmr.DelayMs != 1_000 {
+		t.Fatalf("expected backoff reset to ~1000ms after 5s stability window, got %+v", tmr)
+	}
+
+	// 2. Two terminals closing simultaneously with different injected jitter units must NOT fire together.
+	c2 := New()
+	defer c2.Close()
+	seedTermSession(c2, "s-1", true, v1.SessionStatus_SESSION_STATUS_RUNNING)
+	dispatchTermUi(c2, &corev1.TerminalStreamEvent{TerminalId: "t-a", UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_ATTACH, SessionId: "s-1"})
+	dispatchTermUi(c2, &corev1.TerminalStreamEvent{TerminalId: "t-b", UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_ATTACH, SessionId: "s-1"})
+	bA := dispatchTermUiWithUnit(c2, &corev1.TerminalStreamEvent{TerminalId: "t-a", Kind: corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_CLOSED}, 0.1)
+	bB := dispatchTermUiWithUnit(c2, &corev1.TerminalStreamEvent{TerminalId: "t-b", Kind: corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_CLOSED}, 0.9)
+	tA := findUiTimer(bA, termUIReopenPrefix+"t-a")
+	tB := findUiTimer(bB, termUIReopenPrefix+"t-b")
+	if tA == nil || tB == nil || tA.DelayMs == tB.DelayMs {
+		t.Fatalf("expected distinct jittered reopen delays for simultaneous closes, got tA=%+v tB=%+v", tA, tB)
+	}
+
+	// 3. Cross-terminal shared budget paces a burst of simultaneous attaches (>4 tokens).
+	c3 := New()
+	defer c3.Close()
+	seedTermSession(c3, "s-1", true, v1.SessionStatus_SESSION_STATUS_RUNNING)
+	immediate := 0
+	deferred := 0
+	for i := 0; i < 6; i++ {
+		tid := "burst-" + string(rune('a'+i))
+		b := dispatchTermUiWithUnit(c3, &corev1.TerminalStreamEvent{
+			TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_ATTACH, SessionId: "s-1",
+		}, float64(i)*0.15)
+		immediate += findTerminalReopen(b, tid)
+		if findUiTimer(b, termUIReopenPrefix+tid) != nil {
+			deferred++
+		}
+	}
+	if immediate == 0 || deferred == 0 {
+		t.Fatalf("expected shared cross-terminal budget to pace burst: immediate=%d deferred=%d", immediate, deferred)
+	}
+}
+
+func TestTerminalUiTerminalClosedRetriesAndExitsToEnded(t *testing.T) {
+	c := New()
+	defer c.Close()
+	const tid = "term-eof"
+	seedTermSession(c, "s-1", true, v1.SessionStatus_SESSION_STATUS_RUNNING)
+	dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_ATTACH, SessionId: "s-1",
+	})
+	dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, Kind: corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_LIVE, Opened: true,
+	})
+
+	// Daemon "the terminal closed" (tmux control EOF) must retry with backoff instead of immediately failing.
+	bEOF := dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId:  tid,
+		Kind:        corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_CLOSED,
+		Opened:      true,
+		CloseReason: corev1.TerminalStateReason_TERMINAL_STATE_REASON_TERMINAL_CLOSED,
+		Reason:      "the terminal closed",
+	})
+	uEOF := findTermUiUpdated(bEOF).GetUi()
+	if uEOF == nil || uEOF.Phase != corev1.TerminalUiPhase_TERMINAL_UI_PHASE_RECONNECTING {
+		t.Fatalf("expected RECONNECTING on 'the terminal closed', got %+v", uEOF)
+	}
+	if findUiTimer(bEOF, termUIReopenPrefix+tid) == nil {
+		t.Fatalf("expected reopen backoff timer on 'the terminal closed'")
+	}
+
+	// If the session genuinely exits while retrying, refreshTerminalUIs cancels retry and moves to ENDED.
+	bExited := seedTermSession(c, "s-1", true, v1.SessionStatus_SESSION_STATUS_EXITED)
+	uExited := findTermUiUpdated(bExited).GetUi()
+	if uExited == nil || uExited.Phase != corev1.TerminalUiPhase_TERMINAL_UI_PHASE_ENDED {
+		t.Fatalf("expected ENDED once session exits, got %+v", uExited)
+	}
+	if !findCancelUiTimer(bExited, termUIReopenPrefix+tid) {
+		t.Fatalf("expected reopen timer cancelled on ENDED")
+	}
+}
+
+func TestTerminalUiEndedExitsWhenSessionResumesSameID(t *testing.T) {
+	c := New()
+	defer c.Close()
+	const tid = "term-resume"
+	seedTermSession(c, "s-1", true, v1.SessionStatus_SESSION_STATUS_EXITED)
+	bAttach := dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_ATTACH, SessionId: "s-1",
+	})
+	if u := findTermUiUpdated(bAttach).GetUi(); u == nil || u.Phase != corev1.TerminalUiPhase_TERMINAL_UI_PHASE_ENDED {
+		t.Fatalf("expected ENDED on exited session, got %+v", u)
+	}
+
+	// Session resumes reusing the same session ID -> leaves ENDED and emits TerminalReopenEffect.
+	bResumed := seedTermSession(c, "s-1", true, v1.SessionStatus_SESSION_STATUS_RUNNING)
+	uResumed := findTermUiUpdated(bResumed).GetUi()
+	if uResumed == nil || uResumed.Phase != corev1.TerminalUiPhase_TERMINAL_UI_PHASE_CONNECTING {
+		t.Fatalf("expected CONNECTING when resumed session reuses same ID, got %+v", uResumed)
+	}
+	if got := findTerminalReopen(bResumed, tid); got != 1 {
+		t.Fatalf("expected 1 TerminalReopenEffect when session resumes, got %d", got)
+	}
+}
+
+func TestTerminalUiPauseAndResumePreservesDraftAndBackoff(t *testing.T) {
+	c := New()
+	defer c.Close()
+	const tid = "term-pause"
+	seedTermSession(c, "s-1", true, v1.SessionStatus_SESSION_STATUS_RUNNING)
+	dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_ATTACH, SessionId: "s-1",
+	})
+	dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_DRAFTS, UnsentDrafts: [][]byte{[]byte("keep me")},
+	})
+	dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, Kind: corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_CLOSED,
+	})
+	dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_PAUSED,
+	})
+
+	bResume := dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_RESUME,
+	})
+	uResume := findTermUiUpdated(bResume).GetUi()
+	if uResume == nil || uResume.Phase != corev1.TerminalUiPhase_TERMINAL_UI_PHASE_CONNECTING || uResume.UnsentDraftText != "keep me" {
+		t.Fatalf("expected RESUME to preserve draft and enter CONNECTING, got %+v", uResume)
+	}
+	if got := findTerminalReopen(bResume, tid); got != 1 {
+		t.Fatalf("expected 1 TerminalReopenEffect on RESUME, got %d", got)
+	}
+	// Backoff attempt count must not be reset by pause/resume (next close uses attempt 2 = 2000ms).
+	bNextClose := dispatchTermUiWithUnit(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, Kind: corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_CLOSED,
+	}, 0.5)
+	if tmr := findUiTimer(bNextClose, termUIReopenPrefix+tid); tmr == nil || tmr.DelayMs != 2_000 {
+		t.Fatalf("expected pause/resume not to reset backoff (want 2000ms), got %+v", tmr)
 	}
 }
 
@@ -920,7 +1240,21 @@ func TestTerminalUiRefreshEmitsDeterministicOrder(t *testing.T) {
 		if iter%2 == 1 {
 			status = v1.SessionStatus_SESSION_STATUS_RUNNING
 		}
-		b := seedTermSession(c, "s-1", true, status)
+		meta, _ := proto.Marshal(&v1.Session{Id: "s-1", Status: status})
+		testMonoMs += 10_000
+		b := c.Dispatch(&corev1.Event{
+			NowMs:  1_700_000_000_000 + testMonoMs,
+			MonoMs: testMonoMs,
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
+				SeedDemoWorld: &corev1.SeedDemoWorldEvent{
+					ReplaceMachines: true,
+					ReplaceSessions: true,
+					HoldConnecting:  proto.Bool(false),
+					Machines:        []*corev1.DemoMachine{{MachineId: "m-1", Online: true}},
+					Sessions:        []*corev1.DemoSession{{SessionId: "s-1", MachineId: "m-1", RawMeta: meta}},
+				},
+			}}},
+		})
 		var got []string
 		for _, ef := range b.GetEffects() {
 			if u := ef.GetTransport().GetTerminalHistoryUpdated(); u != nil && u.GetUi() != nil {

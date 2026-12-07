@@ -91,7 +91,6 @@ public enum PBCoreTimerKind: SwiftProtobuf.Enum, Swift.CaseIterable {
   case sessionSteerGrace // = 11
   case directEngine // = 12
   case directSession // = 13
-  case terminalReopen // = 14
   case securityPoll // = 15
   case sharedFileReconnect // = 16
   case attachmentUploadPoll // = 17
@@ -124,7 +123,6 @@ public enum PBCoreTimerKind: SwiftProtobuf.Enum, Swift.CaseIterable {
     case 11: self = .sessionSteerGrace
     case 12: self = .directEngine
     case 13: self = .directSession
-    case 14: self = .terminalReopen
     case 15: self = .securityPoll
     case 16: self = .sharedFileReconnect
     case 17: self = .attachmentUploadPoll
@@ -155,7 +153,6 @@ public enum PBCoreTimerKind: SwiftProtobuf.Enum, Swift.CaseIterable {
     case .sessionSteerGrace: return 11
     case .directEngine: return 12
     case .directSession: return 13
-    case .terminalReopen: return 14
     case .securityPoll: return 15
     case .sharedFileReconnect: return 16
     case .attachmentUploadPoll: return 17
@@ -186,7 +183,6 @@ public enum PBCoreTimerKind: SwiftProtobuf.Enum, Swift.CaseIterable {
     .sessionSteerGrace,
     .directEngine,
     .directSession,
-    .terminalReopen,
     .securityPoll,
     .sharedFileReconnect,
     .attachmentUploadPoll,
@@ -5433,7 +5429,7 @@ extension PBCoreSyncLifecycleKind: SwiftProtobuf._ProtoNameProviding {
 }
 
 extension PBCoreTimerKind: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0TIMER_KIND_UNSPECIFIED\0\u{1}TIMER_KIND_RECONNECT\0\u{1}TIMER_KIND_STREAM_OPEN\0\u{1}TIMER_KIND_LIVENESS\0\u{1}TIMER_KIND_LINK_GRACE\0\u{1}TIMER_KIND_LIST_RETRY\0\u{1}TIMER_KIND_PREFS_RETRY\0\u{1}TIMER_KIND_HISTORY_SWEEP\0\u{1}TIMER_KIND_LIVE_POLL\0\u{1}TIMER_KIND_COMMAND_RETRY\0\u{1}TIMER_KIND_SESSION_UNDO\0\u{1}TIMER_KIND_SESSION_STEER_GRACE\0\u{1}TIMER_KIND_DIRECT_ENGINE\0\u{1}TIMER_KIND_DIRECT_SESSION\0\u{1}TIMER_KIND_TERMINAL_REOPEN\0\u{1}TIMER_KIND_SECURITY_POLL\0\u{1}TIMER_KIND_SHARED_FILE_RECONNECT\0\u{1}TIMER_KIND_ATTACHMENT_UPLOAD_POLL\0\u{1}TIMER_KIND_ATTACHMENT_UPLOAD_RECONNECT\0\u{1}TIMER_KIND_DRAFT_EXPIRY\0\u{1}TIMER_KIND_TERMINAL_HISTORY_TIMEOUT\0\u{1}TIMER_KIND_UI_TRANSIENT\0\u{1}TIMER_KIND_TERMINAL_OPEN\0\u{1}TIMER_KIND_PUSH_RETRY\0\u{1}TIMER_KIND_EVENTS_RETRY\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0TIMER_KIND_UNSPECIFIED\0\u{1}TIMER_KIND_RECONNECT\0\u{1}TIMER_KIND_STREAM_OPEN\0\u{1}TIMER_KIND_LIVENESS\0\u{1}TIMER_KIND_LINK_GRACE\0\u{1}TIMER_KIND_LIST_RETRY\0\u{1}TIMER_KIND_PREFS_RETRY\0\u{1}TIMER_KIND_HISTORY_SWEEP\0\u{1}TIMER_KIND_LIVE_POLL\0\u{1}TIMER_KIND_COMMAND_RETRY\0\u{1}TIMER_KIND_SESSION_UNDO\0\u{1}TIMER_KIND_SESSION_STEER_GRACE\0\u{1}TIMER_KIND_DIRECT_ENGINE\0\u{1}TIMER_KIND_DIRECT_SESSION\0\u{2}\u{2}TIMER_KIND_SECURITY_POLL\0\u{1}TIMER_KIND_SHARED_FILE_RECONNECT\0\u{1}TIMER_KIND_ATTACHMENT_UPLOAD_POLL\0\u{1}TIMER_KIND_ATTACHMENT_UPLOAD_RECONNECT\0\u{1}TIMER_KIND_DRAFT_EXPIRY\0\u{1}TIMER_KIND_TERMINAL_HISTORY_TIMEOUT\0\u{1}TIMER_KIND_UI_TRANSIENT\0\u{1}TIMER_KIND_TERMINAL_OPEN\0\u{1}TIMER_KIND_PUSH_RETRY\0\u{1}TIMER_KIND_EVENTS_RETRY\0")
 }
 
 extension PBCoreStreamCloseReason: SwiftProtobuf._ProtoNameProviding {

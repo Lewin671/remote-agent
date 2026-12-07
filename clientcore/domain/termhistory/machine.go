@@ -3,6 +3,7 @@ package termhistory
 import (
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"github.com/Lewin671/remote-agent/shared/linkcore"
 )
 
 // TimeoutMs is how long a single history page request waits before failing.
@@ -18,36 +19,40 @@ type Machine struct {
 	MaxCells int32
 
 	// Non-hot-path terminal UI state.
-	HasUI                bool
-	SessionID            string
-	UIPhase              corev1.TerminalUiPhase
-	FrameReceived        bool
-	Fitted               bool
-	FitConfirmed         bool
-	ResizedElsewhere     bool
-	DetailsOpen          bool
-	ConfirmRestart       bool
-	ReleasingFit         bool
-	Cols                 int32
-	Rows                 int32
-	FitLastC             int32
-	FitLastR             int32
-	FitReqC              int32
-	FitReqR              int32
-	CloseReason          corev1.TerminalStateReason
-	ReasonKey            string
-	ReasonLit            string
-	DraftText            string
-	DraftBytes           int
-	ReopenAttempts       int
-	ReopenTimerActive    bool
-	NeedOpenOnReady      bool
-	RetryableFailure     bool
-	LastReachValid       bool
-	LastReachReady       bool
-	LastReachWaiting     bool
-	LastReachExited      bool
-	LastReachSeedPending bool
+	HasUI                   bool
+	SessionID               string
+	UIPhase                 corev1.TerminalUiPhase
+	FrameReceived           bool
+	Fitted                  bool
+	FitConfirmed            bool
+	ResizedElsewhere        bool
+	DetailsOpen             bool
+	ConfirmRestart          bool
+	ReleasingFit            bool
+	Cols                    int32
+	Rows                    int32
+	FitLastC                int32
+	FitLastR                int32
+	FitReqC                 int32
+	FitReqR                 int32
+	CloseReason             corev1.TerminalStateReason
+	ReasonKey               string
+	ReasonLit               string
+	DraftText               string
+	DraftBytes              int
+	ReopenAttempts          int
+	ReopenTimerActive       bool
+	StableTimerActive       bool
+	SeedTimerActive         bool
+	ReopenRecovery          linkcore.Recovery
+	NeedOpenOnReady         bool
+	RetryableFailure        bool
+	LastReachValid          bool
+	LastReachReady          bool
+	LastReachWaiting        bool
+	LastReachExited         bool
+	LastReachSeedPending    bool
+	LastReachMachineOffline bool
 }
 
 // Transition describes the side effects and incremental page delta produced by

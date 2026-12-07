@@ -258,6 +258,7 @@ const (
 	TerminalUiOp_TERMINAL_UI_OP_FIT             TerminalUiOp = 8
 	TerminalUiOp_TERMINAL_UI_OP_DRAFTS          TerminalUiOp = 9
 	TerminalUiOp_TERMINAL_UI_OP_TOGGLE_DETAILS  TerminalUiOp = 10
+	TerminalUiOp_TERMINAL_UI_OP_RESUME          TerminalUiOp = 11
 )
 
 // Enum value maps for TerminalUiOp.
@@ -274,6 +275,7 @@ var (
 		8:  "TERMINAL_UI_OP_FIT",
 		9:  "TERMINAL_UI_OP_DRAFTS",
 		10: "TERMINAL_UI_OP_TOGGLE_DETAILS",
+		11: "TERMINAL_UI_OP_RESUME",
 	}
 	TerminalUiOp_value = map[string]int32{
 		"TERMINAL_UI_OP_UNSPECIFIED":     0,
@@ -287,6 +289,7 @@ var (
 		"TERMINAL_UI_OP_FIT":             8,
 		"TERMINAL_UI_OP_DRAFTS":          9,
 		"TERMINAL_UI_OP_TOGGLE_DETAILS":  10,
+		"TERMINAL_UI_OP_RESUME":          11,
 	}
 )
 
@@ -2743,7 +2746,7 @@ const file_remoteagent_core_v1_transport_proto_rawDesc = "" +
 	"\x1fTERMINAL_STREAM_EVENT_KIND_LIVE\x10\x01\x12%\n" +
 	"!TERMINAL_STREAM_EVENT_KIND_CLOSED\x10\x02\x12/\n" +
 	"+TERMINAL_STREAM_EVENT_KIND_MANUAL_RECONNECT\x10\x03\x12'\n" +
-	"#TERMINAL_STREAM_EVENT_KIND_DISPOSED\x10\x04*\xe0\x02\n" +
+	"#TERMINAL_STREAM_EVENT_KIND_DISPOSED\x10\x04*\xfb\x02\n" +
 	"\fTerminalUiOp\x12\x1e\n" +
 	"\x1aTERMINAL_UI_OP_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15TERMINAL_UI_OP_ATTACH\x10\x01\x12\x1d\n" +
@@ -2756,7 +2759,8 @@ const file_remoteagent_core_v1_transport_proto_rawDesc = "" +
 	"\x12TERMINAL_UI_OP_FIT\x10\b\x12\x19\n" +
 	"\x15TERMINAL_UI_OP_DRAFTS\x10\t\x12!\n" +
 	"\x1dTERMINAL_UI_OP_TOGGLE_DETAILS\x10\n" +
-	"B\xd8\x01\n" +
+	"\x12\x19\n" +
+	"\x15TERMINAL_UI_OP_RESUME\x10\vB\xd8\x01\n" +
 	"\x17com.remoteagent.core.v1B\x0eTransportProtoP\x01Z?github.com/Lewin671/remote-agent/gen/remoteagent/core/v1;corev1\xa2\x02\x03RCX\xaa\x02\x13Remoteagent.Core.V1\xca\x02\x13Remoteagent\\Core\\V1\xe2\x02\x1fRemoteagent\\Core\\V1\\GPBMetadata\xea\x02\x15Remoteagent::Core::V1b\x06proto3"
 
 var (

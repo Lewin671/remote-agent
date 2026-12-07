@@ -932,12 +932,30 @@
     }
   },
   {
+    "key": "terminal.waiting_connection",
+    "zh-CN": "连接中断，恢复后自动连上",
+    "en": "Connection lost; will reconnect automatically",
+    "notes": "本机无网或中继连接中断（非远端电脑离线）时，终端面板在顶部状态条或面板中央显示的提示文案，与 terminal.waiting_machine 配对使用。简短紧凑，无变量。",
+    "params": {},
+    "platforms": [
+      "go",
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
     "key": "terminal.waiting_machine",
     "zh-CN": "电脑离线，恢复后自动连上",
     "en": "Computer offline; will reconnect automatically",
-    "notes": "机器不可达（离线或宽限期外）时终端面板显示的提示文案，用于顶部胶囊或面板中央。简短紧凑，无变量。",
+    "notes": "远端电脑明确离线（非本机/中继断网）时终端面板在顶部状态条或面板中央显示的提示文案，与 terminal.waiting_connection 配对使用。简短紧凑，无变量。",
     "params": {},
     "platforms": [
+      "go",
       "web",
       "android",
       "ios"

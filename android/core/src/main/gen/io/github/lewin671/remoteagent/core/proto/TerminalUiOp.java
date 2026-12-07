@@ -55,6 +55,10 @@ public enum TerminalUiOp
    * <code>TERMINAL_UI_OP_TOGGLE_DETAILS = 10;</code>
    */
   TERMINAL_UI_OP_TOGGLE_DETAILS(10),
+  /**
+   * <code>TERMINAL_UI_OP_RESUME = 11;</code>
+   */
+  TERMINAL_UI_OP_RESUME(11),
   UNRECOGNIZED(-1),
   ;
 
@@ -102,6 +106,10 @@ public enum TerminalUiOp
    * <code>TERMINAL_UI_OP_TOGGLE_DETAILS = 10;</code>
    */
   public static final int TERMINAL_UI_OP_TOGGLE_DETAILS_VALUE = 10;
+  /**
+   * <code>TERMINAL_UI_OP_RESUME = 11;</code>
+   */
+  public static final int TERMINAL_UI_OP_RESUME_VALUE = 11;
 
 
   @java.lang.Override
@@ -136,6 +144,7 @@ public enum TerminalUiOp
       case 8: return TERMINAL_UI_OP_FIT;
       case 9: return TERMINAL_UI_OP_DRAFTS;
       case 10: return TERMINAL_UI_OP_TOGGLE_DETAILS;
+      case 11: return TERMINAL_UI_OP_RESUME;
       default: return null;
     }
   }

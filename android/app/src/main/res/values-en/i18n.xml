@@ -2012,6 +2012,7 @@
         <item quantity="other">"%1$d bytes of input weren’t sent and won’t be resent automatically"</item>
     </plurals>
     <string name="terminal_up" formatted="false">"Up"</string>
+    <string name="terminal_waiting_connection" formatted="false">"Connection lost; will reconnect automatically"</string>
     <string name="terminal_waiting_machine" formatted="false">"Computer offline; will reconnect automatically"</string>
     <string name="time_calendar_date_year">"%3$d/%2$d/%1$d"</string>
     <string name="time_day_clock">"%2$s %1$s"</string>

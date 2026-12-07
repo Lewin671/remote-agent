@@ -222,6 +222,7 @@ public enum PBCoreTerminalUiOp: SwiftProtobuf.Enum, Swift.CaseIterable {
   case fit // = 8
   case drafts // = 9
   case toggleDetails // = 10
+  case resume // = 11
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -241,6 +242,7 @@ public enum PBCoreTerminalUiOp: SwiftProtobuf.Enum, Swift.CaseIterable {
     case 8: self = .fit
     case 9: self = .drafts
     case 10: self = .toggleDetails
+    case 11: self = .resume
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -258,6 +260,7 @@ public enum PBCoreTerminalUiOp: SwiftProtobuf.Enum, Swift.CaseIterable {
     case .fit: return 8
     case .drafts: return 9
     case .toggleDetails: return 10
+    case .resume: return 11
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -275,6 +278,7 @@ public enum PBCoreTerminalUiOp: SwiftProtobuf.Enum, Swift.CaseIterable {
     .fit,
     .drafts,
     .toggleDetails,
+    .resume,
   ]
 
 }
@@ -914,7 +918,7 @@ extension PBCoreTerminalStreamEventKind: SwiftProtobuf._ProtoNameProviding {
 }
 
 extension PBCoreTerminalUiOp: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0TERMINAL_UI_OP_UNSPECIFIED\0\u{1}TERMINAL_UI_OP_ATTACH\0\u{1}TERMINAL_UI_OP_CONNECTING\0\u{1}TERMINAL_UI_OP_RECOVERING\0\u{1}TERMINAL_UI_OP_CONFIRM_INPUT\0\u{1}TERMINAL_UI_OP_CONFIRM_RESTART\0\u{1}TERMINAL_UI_OP_PAUSED\0\u{1}TERMINAL_UI_OP_SNAPSHOT_DIMS\0\u{1}TERMINAL_UI_OP_FIT\0\u{1}TERMINAL_UI_OP_DRAFTS\0\u{1}TERMINAL_UI_OP_TOGGLE_DETAILS\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0TERMINAL_UI_OP_UNSPECIFIED\0\u{1}TERMINAL_UI_OP_ATTACH\0\u{1}TERMINAL_UI_OP_CONNECTING\0\u{1}TERMINAL_UI_OP_RECOVERING\0\u{1}TERMINAL_UI_OP_CONFIRM_INPUT\0\u{1}TERMINAL_UI_OP_CONFIRM_RESTART\0\u{1}TERMINAL_UI_OP_PAUSED\0\u{1}TERMINAL_UI_OP_SNAPSHOT_DIMS\0\u{1}TERMINAL_UI_OP_FIT\0\u{1}TERMINAL_UI_OP_DRAFTS\0\u{1}TERMINAL_UI_OP_TOGGLE_DETAILS\0\u{1}TERMINAL_UI_OP_RESUME\0")
 }
 
 extension PBCoreDirectIceCandidate: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {

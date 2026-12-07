@@ -961,6 +961,12 @@ func (e *Engine) NowMs() int64 { return e.nowMs }
 // MonoMs returns the current host monotonic timestamp known to the engine.
 func (e *Engine) MonoMs() int64 { return e.monoMs }
 
+// TakeUnitFloat returns a deterministic unit float in [0, 1) from Core's injected entropy pool.
+func (e *Engine) TakeUnitFloat() float64 { return e.entropy.TakeUnitFloatOrFallback() }
+
+// TerminalReopenBudget returns the process-wide shared reopen budget across all terminals and streams.
+func (e *Engine) TerminalReopenBudget() *linkcore.Budget { return &e.budget }
+
 // Calendar returns the current local calendar boundaries.
 func (e *Engine) Calendar() lists.Calendar { return e.w.Cal }
 
