@@ -107,8 +107,8 @@ func buildSessionComposer(
 		waitingAnswer: hasApproval || hasQuestion,
 		nowMs:         nowMs,
 	})
-	out.HasPendingTray = out.PendingTray != nil && (out.PendingTray.TotalCount > 0 || (out.PendingTray.Undo != nil && out.PendingTray.Undo.Visible))
-	out.ShowDisabledReason = !out.Enabled && out.DisabledReason != nil && !out.HasPendingTray
+	out.TrayVisible = out.PendingTray != nil && (out.PendingTray.TotalCount > 0 || (out.PendingTray.Undo != nil && out.PendingTray.Undo.Visible))
+	out.ShowDisabledReason = !out.Enabled && out.DisabledReason != nil && !out.TrayVisible
 	out.RetainedAttachmentRequestIds = collectRetainedAttachmentIDs(in.Projection, ui)
 	if st != nil && st.DraftViewFn != nil && sid != "" {
 		out.Draft = st.DraftViewFn(&corev1.DraftScope{

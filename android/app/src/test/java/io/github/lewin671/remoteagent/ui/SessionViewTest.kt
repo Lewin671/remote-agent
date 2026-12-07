@@ -186,6 +186,7 @@ class SessionViewTest {
             .setComposer(
                 SessionComposerView.newBuilder()
                     .setEnabled(true)
+                    .setTrayVisible(true)
                     .setPendingTray(tray),
             )
             .setTimeline(SessionTimelineView.newBuilder().setLoaded(true))

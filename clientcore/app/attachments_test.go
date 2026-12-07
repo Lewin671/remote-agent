@@ -4321,6 +4321,9 @@ func TestAttachments_BucketsBannerAttachGatingAndFileChipFields(t *testing.T) {
 	if pdfChip.ErrorCaption == nil || pdfChip.ErrorCaption.GetKey() != text.KeyAttachmentFileMissing {
 		t.Fatalf("expected PDF ErrorCaption attachment.file_missing, got %+v", pdfChip.ErrorCaption)
 	}
+	if pdfChip.StatusText != nil {
+		t.Fatalf("failed file chip must keep StatusText nil (error lives solely in ErrorCaption), got %+v", pdfChip.StatusText)
+	}
 	if pdfChip.MetaText == nil || pdfChip.MetaText.GetLiteral() != "4.0 KB" {
 		t.Fatalf("failed file chip MetaText must only contain size without duplicating error, got %+v", pdfChip.MetaText)
 	}
@@ -4336,5 +4339,175 @@ func TestAttachments_BucketsBannerAttachGatingAndFileChipFields(t *testing.T) {
 	if dv.CanAttach || dv.AttachBlockedReason == nil {
 		t.Fatalf("expected CanAttach=false with AttachBlockedReason when both image and file slots full, got canAttach=%v reason=%+v",
 			dv.CanAttach, dv.AttachBlockedReason)
+	}
+}
+
+func TestAttachments_DraftShowNoticePriorityAndTimerLifecycle(t *testing.T) {
+	findNoticeTimers := func(batch *corev1.EffectBatch) (scheduled []*corev1.ScheduleTimerEffect, canceled []*corev1.CancelTimerEffect) {
+		for _, ef := range batch.GetEffects() {
+			if st := ef.GetLifecycle().GetScheduleTimer(); st != nil && st.Kind == corev1.TimerKind_TIMER_KIND_UI_TRANSIENT && strings.HasPrefix(st.Key, "draft_notice:") {
+				scheduled = append(scheduled, st)
+			}
+			if ct := ef.GetLifecycle().GetCancelTimer(); ct != nil && ct.Kind == corev1.TimerKind_TIMER_KIND_UI_TRANSIENT && strings.HasPrefix(ct.Key, "draft_notice:") {
+				canceled = append(canceled, ct)
+			}
+		}
+		return scheduled, canceled
+	}
+
+	h := newAttHarness(t, false, false)
+	scope := h.sessionScope()
+
+	// Create a persistent storage error banner on the draft first.
+	d := h.core.ensureDraftState(scope)
+	d.storageError = text.Plain("disk full")
+	if dv := h.draftView(scope); dv.BannerText.GetLiteral() != "disk full" || !dv.BannerIsError || !dv.BannerCanRetry {
+		t.Fatalf("expected persistent storage error banner, got %+v", dv.BannerText)
+	}
+
+	// DraftShowNotice must temporarily supersede persistent errors with a 4s timer.
+	b1 := h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftShowNotice{
+			DraftShowNotice: &corev1.DraftShowNoticeAction{Scope: scope, Text: "Limit reached"},
+		}}},
+	})
+	sched1, _ := findNoticeTimers(b1)
+	if len(sched1) != 1 || sched1[0].DelayMs != 4000 {
+		t.Fatalf("expected 1 scheduled 4000ms notice timer, got %+v", sched1)
+	}
+	if dv := h.draftView(scope); dv.BannerText.GetLiteral() != "Limit reached" || dv.BannerIsError || dv.BannerCanRetry {
+		t.Fatalf("transient notice must supersede persistent error, got text=%+v err=%v retry=%v",
+			dv.BannerText, dv.BannerIsError, dv.BannerCanRetry)
+	}
+
+	// Replacing notice cancels previous timer and schedules a fresh 4s timer.
+	b2 := h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftShowNotice{
+			DraftShowNotice: &corev1.DraftShowNoticeAction{Scope: scope, Text: "Updated notice"},
+		}}},
+	})
+	sched2, canc2 := findNoticeTimers(b2)
+	if len(canc2) != 1 || len(sched2) != 1 || sched2[0].DelayMs != 4000 {
+		t.Fatalf("replacing notice must cancel old and schedule new 4s timer, got cancel=%d sched=%d", len(canc2), len(sched2))
+	}
+	if dv := h.draftView(scope); dv.BannerText.GetLiteral() != "Updated notice" {
+		t.Fatalf("expected replaced notice text, got %+v", dv.BannerText)
+	}
+
+	// Firing the 4s timer clears the transient notice and restores the persistent storage error.
+	h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+			TimerFired: &corev1.TimerFiredEvent{TimerId: sched2[0].TimerId, Kind: sched2[0].Kind, Key: sched2[0].Key},
+		}}},
+	})
+	if dv := h.draftView(scope); dv.BannerText.GetLiteral() != "disk full" || !dv.BannerIsError || !dv.BannerCanRetry {
+		t.Fatalf("persistent storage error must reappear after 4s notice expires, got text=%+v err=%v retry=%v",
+			dv.BannerText, dv.BannerIsError, dv.BannerCanRetry)
+	}
+
+	// DraftClear cancels active notice timer.
+	h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftShowNotice{
+			DraftShowNotice: &corev1.DraftShowNoticeAction{Scope: scope, Text: "before clear"},
+		}}},
+	})
+	clearEff := h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftClear{
+			DraftClear: &corev1.DraftClearAction{Scope: scope},
+		}}},
+	})
+	if _, canc := findNoticeTimers(clearEff); len(canc) != 1 {
+		t.Fatalf("DraftClear must cancel active draft_notice timer, got %d cancels", len(canc))
+	}
+
+	// DraftForgetSession cancels active notice timer.
+	h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftShowNotice{
+			DraftShowNotice: &corev1.DraftShowNoticeAction{Scope: scope, Text: "before forget"},
+		}}},
+	})
+	forgetEff := h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftForgetSession{
+			DraftForgetSession: &corev1.DraftForgetSessionAction{SessionId: h.sessionID},
+		}}},
+	})
+	if _, canc := findNoticeTimers(forgetEff); len(canc) != 1 {
+		t.Fatalf("DraftForgetSession must cancel active draft_notice timer, got %d cancels", len(canc))
+	}
+
+	// DraftClearAll cancels active notice timer.
+	h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftShowNotice{
+			DraftShowNotice: &corev1.DraftShowNoticeAction{Scope: scope, Text: "before clear all"},
+		}}},
+	})
+	clearAllEff := h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftClearAll{
+			DraftClearAll: &corev1.DraftClearAllAction{},
+		}}},
+	})
+	if _, canc := findNoticeTimers(clearAllEff); len(canc) != 1 {
+		t.Fatalf("DraftClearAll must cancel active draft_notice timer, got %d cancels", len(canc))
+	}
+}
+
+func TestAttachments_ShowProgressMatrix(t *testing.T) {
+	cases := []struct {
+		name     string
+		kind     corev1.AttachmentItemKind
+		original bool
+		state    corev1.AttachmentItemState
+		progress float64
+		want     bool
+	}{
+		{"file_preparing", corev1.AttachmentItemKind_ATTACHMENT_ITEM_KIND_FILE, false, corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_PREPARING, 0, false},
+		{"file_uploading_0", corev1.AttachmentItemKind_ATTACHMENT_ITEM_KIND_FILE, false, corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_UPLOADING, 0, true},
+		{"file_uploading_mid", corev1.AttachmentItemKind_ATTACHMENT_ITEM_KIND_FILE, false, corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_UPLOADING, 0.42, true},
+		{"file_waiting_reconnect", corev1.AttachmentItemKind_ATTACHMENT_ITEM_KIND_FILE, false, corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_WAITING_RECONNECT, 0.42, true},
+		{"file_paused_preserves_progress", corev1.AttachmentItemKind_ATTACHMENT_ITEM_KIND_FILE, false, corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_PAUSED, 0.42, true},
+		{"file_ready", corev1.AttachmentItemKind_ATTACHMENT_ITEM_KIND_FILE, false, corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_READY, 1.0, false},
+		{"file_failed", corev1.AttachmentItemKind_ATTACHMENT_ITEM_KIND_FILE, false, corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_FAILED, 0.42, false},
+		{"img_compressed_uploading_0", corev1.AttachmentItemKind_ATTACHMENT_ITEM_KIND_IMAGE, false, corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_UPLOADING, 0, false},
+		{"img_compressed_uploading_mid", corev1.AttachmentItemKind_ATTACHMENT_ITEM_KIND_IMAGE, false, corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_UPLOADING, 0.5, true},
+		{"img_compressed_paused_mid", corev1.AttachmentItemKind_ATTACHMENT_ITEM_KIND_IMAGE, false, corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_PAUSED, 0.5, true},
+		{"img_compressed_uploading_1", corev1.AttachmentItemKind_ATTACHMENT_ITEM_KIND_IMAGE, false, corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_UPLOADING, 1.0, false},
+		{"img_original_uploading_0", corev1.AttachmentItemKind_ATTACHMENT_ITEM_KIND_IMAGE, true, corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_UPLOADING, 0, true},
+		{"img_original_paused_0", corev1.AttachmentItemKind_ATTACHMENT_ITEM_KIND_IMAGE, true, corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_PAUSED, 0, true},
+		{"img_original_preparing", corev1.AttachmentItemKind_ATTACHMENT_ITEM_KIND_IMAGE, true, corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_PREPARING, 0, false},
+		{"img_original_failed", corev1.AttachmentItemKind_ATTACHMENT_ITEM_KIND_IMAGE, true, corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_FAILED, 0.5, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			h := newAttHarness(t, false, false)
+			scope := h.sessionScope()
+			d := h.core.ensureDraftState(scope)
+			d.original = tc.original
+			d.items = []*attItem{{
+				id:          "it-1",
+				kind:        tc.kind,
+				fileName:    "a.bin",
+				displayName: "a.bin",
+				sizeBytes:   1024,
+				state:       tc.state,
+				progress:    tc.progress,
+				progressPct: int32(tc.progress * 100),
+				sourceRef:   "src-1",
+			}}
+			dv := h.draftView(scope)
+			if len(dv.Items) != 1 {
+				t.Fatalf("expected 1 item, got %d", len(dv.Items))
+			}
+			if got := dv.Items[0].ShowProgress; got != tc.want {
+				t.Fatalf("ShowProgress = %v, want %v", got, tc.want)
+			}
+			if tc.state == corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_FAILED {
+				if dv.Items[0].StatusText != nil || dv.Items[0].ErrorCaption == nil {
+					t.Fatalf("FAILED item must have StatusText=nil and non-nil ErrorCaption, got status=%+v err=%+v",
+						dv.Items[0].StatusText, dv.Items[0].ErrorCaption)
+				}
+			} else if dv.Items[0].ErrorCaption != nil {
+				t.Fatalf("non-FAILED item must have ErrorCaption=nil, got %+v", dv.Items[0].ErrorCaption)
+			}
+		})
 	}
 }

@@ -529,7 +529,7 @@ message SessionComposerView {
   bool can_send = 16;
   bool can_interrupt = 17;
   Text interrupt_error = 18;
-  bool has_pending_tray = 19;
+  bool tray_visible = 19;
   bool show_disabled_reason = 20;
 }
 
@@ -859,12 +859,13 @@ message SessionViewerPreviewEntry {
 }
 
 message SessionImageViewerView {
+  reserved 6;
+  reserved "position_text";
   bool open = 1;
   int32 current_index = 2;
   int32 total_count = 3;
   bool has_prev = 4;
   bool has_next = 5;
-  Text position_text = 6;
   SessionViewerImageView current_image = 7;
   Text empty_text = 8;
   // Embedded 320px preview bytes for the active page and its immediate neighbors

@@ -34,7 +34,6 @@ import androidx.compose.ui.unit.dp
 import io.github.lewin671.remoteagent.core.Remote
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.coreTextToMessageText
-import io.github.lewin671.remoteagent.core.draftScopeStorageKey
 import io.github.lewin671.remoteagent.core.proto.AttachmentDraftView
 import io.github.lewin671.remoteagent.core.proto.DraftScope
 import io.github.lewin671.remoteagent.core.proto.SessionFileRefView
@@ -48,7 +47,6 @@ internal fun rememberDocumentPicker(
 ): (() -> Unit)? {
     val copy = uiText()
     val context = LocalContext.current
-    val scopeKey = draftScopeStorageKey(scope)
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) {
             dispatchPickedUris(context, remote, scope, uris, forceFile = true)
@@ -63,7 +61,7 @@ internal fun rememberDocumentPicker(
                 } else {
                     ""
                 }
-                if (reason.isNotEmpty()) DraftUiNotices.show(scopeKey, reason)
+                if (reason.isNotEmpty()) remote.showDraftNotice(scope, reason)
             } else {
                 picker.launch(arrayOf("*/*"))
             }

@@ -75,7 +75,7 @@ struct NewSessionBox: View {
                 }
             },
             onSubmit: {
-                guard vm.canStart, draft.canSend, !draft.sending, !draft.restoring else { return }
+                guard vm.canStart else { return }
                 let promptText = text
                 let autoModeSupported = vm.modelPanel.canSelectAutoMode
                 Haptics.confirm()
@@ -156,7 +156,7 @@ struct NewSessionContent: View {
     @State private var modelPanelHeight: CGFloat = 0
 
     var body: some View {
-        let canSend = vm.canStart && (images?.canSend ?? true)
+        let canSend = vm.canStart
         Group {
             if let sheet {
                 taskPage(sheet, canSend: canSend)

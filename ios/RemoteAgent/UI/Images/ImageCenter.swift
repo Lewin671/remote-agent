@@ -49,11 +49,6 @@ final class ImageCenter {
         case documents
     }
 
-    struct Notice: Identifiable {
-        let id = UUID()
-        let text: String
-    }
-
     // MARK: One per account
 
     @ObservationIgnored private static var centers: [ObjectIdentifier: ImageCenter] = [:]
@@ -118,8 +113,6 @@ final class ImageCenter {
     @ObservationIgnored private var localImageLoadCount = 0
     #endif
 
-    /// Transient picker / clipboard UX notices (e.g., empty clipboard or blocked picker tap).
-    private(set) var notices: [String: Notice] = [:]
     var picking: [String: Pick] = [:]
 
     private init(remote: Remote, coreHost: CoreHost, pending: PendingScope, live: Bool) {
@@ -150,7 +143,6 @@ final class ImageCenter {
         failedLocalRefOrder.removeAll()
         localImages.removeAll()
         localImageOrder.removeAll()
-        notices.removeAll()
         picking.removeAll()
         viewed.clear()
         previews.removeAllObjects()
@@ -312,13 +304,11 @@ final class ImageCenter {
 
     // MARK: Notices
 
-    func say(_ scopeKey: String, _ text: String) {
-        guard !text.isEmpty else { return }
-        notices[scopeKey] = Notice(text: text)
-    }
-
-    func clearNotice(_ scopeKey: String, id: UUID) {
-        if notices[scopeKey]?.id == id { notices[scopeKey] = nil }
+    func say(_ scope: PBDraftScope, _ text: String) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !closed else { return }
+        let host = coreHost
+        Task { await host.showDraftNotice(scope: scope, text: trimmed) }
     }
 
     // MARK: Picker triggers
@@ -328,7 +318,7 @@ final class ImageCenter {
         let key = scope.debugKey
         if !draft.canAttach {
             if draft.hasAttachBlockedReason {
-                say(key, draft.attachBlockedReason.rendered())
+                say(scope, draft.attachBlockedReason.rendered())
             }
             return
         }
@@ -338,7 +328,7 @@ final class ImageCenter {
         }
         guard draft.canPickImages else {
             if draft.hasImagesPickBlockedReason {
-                say(key, draft.imagesPickBlockedReason.rendered())
+                say(scope, draft.imagesPickBlockedReason.rendered())
             }
             return
         }
@@ -350,7 +340,7 @@ final class ImageCenter {
         let key = scope.debugKey
         guard draft.canPickGallery else {
             if draft.hasGalleryBlockedReason {
-                say(key, draft.galleryBlockedReason.rendered())
+                say(scope, draft.galleryBlockedReason.rendered())
             }
             return
         }
@@ -362,7 +352,7 @@ final class ImageCenter {
         let key = scope.debugKey
         guard draft.canPickFiles else {
             if draft.hasFilesPickBlockedReason {
-                say(key, draft.filesPickBlockedReason.rendered())
+                say(scope, draft.filesPickBlockedReason.rendered())
             }
             return
         }
@@ -396,7 +386,6 @@ final class ImageCenter {
         let reservationID = newRequestId()
         let store = pending
         let host = coreHost
-        let scopeKey = scope.debugKey
         return Task { [weak self] in
             await host.reserveDraftSlots(
                 scope: scope,
@@ -433,11 +422,11 @@ final class ImageCenter {
             }
             if picked.isEmpty {
                 await host.releaseDraftSlots(scope: scope, reservationID: reservationID)
-                if let firstError { self.say(scopeKey, errorText(firstError)) }
+                if let firstError { await host.showDraftNotice(scope: scope, text: errorText(firstError)) }
                 return
             }
             await host.addDraftItems(scope: scope, reservationID: reservationID, items: picked)
-            if let firstError { self.say(scopeKey, errorText(firstError)) }
+            if let firstError { await host.showDraftNotice(scope: scope, text: errorText(firstError)) }
         }
     }
 
@@ -449,7 +438,6 @@ final class ImageCenter {
         let imageCount = providers.count - videoCount
         let store = pending
         let host = coreHost
-        let scopeKey = scope.debugKey
         Task { [weak self] in
             await host.reserveDraftSlots(
                 scope: scope,
@@ -542,17 +530,17 @@ final class ImageCenter {
             if picked.isEmpty {
                 await host.releaseDraftSlots(scope: scope, reservationID: reservationID)
                 if copyFailed {
-                    self.say(scopeKey, L10n.imageIosCannotReadThisVideoSelectItAgain())
+                    await host.showDraftNotice(scope: scope, text: L10n.imageIosCannotReadThisVideoSelectItAgain())
                 } else if let firstError {
-                    self.say(scopeKey, errorText(firstError))
+                    await host.showDraftNotice(scope: scope, text: errorText(firstError))
                 }
                 return
             }
             await host.addDraftItems(scope: scope, reservationID: reservationID, items: picked)
             if copyFailed {
-                self.say(scopeKey, L10n.imageIosCannotReadThisVideoSelectItAgain())
+                await host.showDraftNotice(scope: scope, text: L10n.imageIosCannotReadThisVideoSelectItAgain())
             } else if let firstError {
-                self.say(scopeKey, errorText(firstError))
+                await host.showDraftNotice(scope: scope, text: errorText(firstError))
             }
         }
     }
@@ -563,7 +551,6 @@ final class ImageCenter {
         let reservationID = newRequestId()
         let store = pending
         let host = coreHost
-        let scopeKey = scope.debugKey
         Task { [weak self] in
             await host.reserveDraftSlots(
                 scope: scope,
@@ -603,11 +590,11 @@ final class ImageCenter {
             }
             if picked.isEmpty {
                 await host.releaseDraftSlots(scope: scope, reservationID: reservationID)
-                if let firstError { self.say(scopeKey, errorText(firstError)) }
+                if let firstError { await host.showDraftNotice(scope: scope, text: errorText(firstError)) }
                 return
             }
             await host.addDraftItems(scope: scope, reservationID: reservationID, items: picked)
-            if let firstError { self.say(scopeKey, errorText(firstError)) }
+            if let firstError { await host.showDraftNotice(scope: scope, text: errorText(firstError)) }
         }
     }
 
@@ -678,13 +665,12 @@ final class ImageCenter {
             $0.hasItemConformingToTypeIdentifier(UTType.image.identifier)
         }
         guard !providers.isEmpty else {
-            say(scope.debugKey, L10n.attachmentIosClipboardEmpty())
+            say(scope, L10n.attachmentIosClipboardEmpty())
             return
         }
         let reservationID = newRequestId()
         let store = pending
         let host = coreHost
-        let scopeKey = scope.debugKey
         Task { [weak self] in
             await host.reserveDraftSlots(
                 scope: scope,
@@ -725,11 +711,11 @@ final class ImageCenter {
             }
             if picked.isEmpty {
                 await host.releaseDraftSlots(scope: scope, reservationID: reservationID)
-                if let firstError { self.say(scopeKey, errorText(firstError)) }
+                if let firstError { await host.showDraftNotice(scope: scope, text: errorText(firstError)) }
                 return
             }
             await host.addDraftItems(scope: scope, reservationID: reservationID, items: picked)
-            if let firstError { self.say(scopeKey, errorText(firstError)) }
+            if let firstError { await host.showDraftNotice(scope: scope, text: errorText(firstError)) }
         }
     }
 }

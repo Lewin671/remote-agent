@@ -6,15 +6,16 @@
 package io.github.lewin671.remoteagent.core.proto;
 
 /**
- * Protobuf type {@code remoteagent.core.v1.DraftDismissNoticeAction}
+ * Protobuf type {@code remoteagent.core.v1.DraftShowNoticeAction}
  */
 @com.google.protobuf.Generated
-public  final class DraftDismissNoticeAction extends
+public  final class DraftShowNoticeAction extends
     com.google.protobuf.GeneratedMessageLite<
-        DraftDismissNoticeAction, DraftDismissNoticeAction.Builder> implements
-    // @@protoc_insertion_point(message_implements:remoteagent.core.v1.DraftDismissNoticeAction)
-    DraftDismissNoticeActionOrBuilder {
-  private DraftDismissNoticeAction() {
+        DraftShowNoticeAction, DraftShowNoticeAction.Builder> implements
+    // @@protoc_insertion_point(message_implements:remoteagent.core.v1.DraftShowNoticeAction)
+    DraftShowNoticeActionOrBuilder {
+  private DraftShowNoticeAction() {
+    text_ = "";
   }
   private int bitField0_;
   public static final int SCOPE_FIELD_NUMBER = 1;
@@ -65,50 +66,98 @@ public  final class DraftDismissNoticeAction extends
     bitField0_ = (bitField0_ & ~0x00000001);
   }
 
-  public static io.github.lewin671.remoteagent.core.proto.DraftDismissNoticeAction parseFrom(
+  public static final int TEXT_FIELD_NUMBER = 2;
+  private java.lang.String text_;
+  /**
+   * <code>string text = 2 [json_name = "text"];</code>
+   * @return The text.
+   */
+  @java.lang.Override
+  public java.lang.String getText() {
+    return text_;
+  }
+  /**
+   * <code>string text = 2 [json_name = "text"];</code>
+   * @return The bytes for text.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getTextBytes() {
+    return com.google.protobuf.ByteString.copyFromUtf8(text_);
+  }
+  /**
+   * <code>string text = 2 [json_name = "text"];</code>
+   * @param value The text to set.
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setText(
+      java.lang.String value) {
+    value.getClass();  // minimal bytecode null check
+
+    text_ = value;
+  }
+  /**
+   * <code>string text = 2 [json_name = "text"];</code>
+   */
+  private void clearText() {
+
+    text_ = getDefaultInstance().getText();
+  }
+  /**
+   * <code>string text = 2 [json_name = "text"];</code>
+   * @param value The bytes for text to set.
+   */
+  private void setTextBytes(
+      com.google.protobuf.ByteString value) {
+    checkByteStringIsUtf8(value);
+    text_ = value.toStringUtf8();
+
+  }
+
+  public static io.github.lewin671.remoteagent.core.proto.DraftShowNoticeAction parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
     return com.google.protobuf.GeneratedMessageLite.parseFrom(
         DEFAULT_INSTANCE, data);
   }
-  public static io.github.lewin671.remoteagent.core.proto.DraftDismissNoticeAction parseFrom(
+  public static io.github.lewin671.remoteagent.core.proto.DraftShowNoticeAction parseFrom(
       java.nio.ByteBuffer data,
       com.google.protobuf.ExtensionRegistryLite extensionRegistry)
       throws com.google.protobuf.InvalidProtocolBufferException {
     return com.google.protobuf.GeneratedMessageLite.parseFrom(
         DEFAULT_INSTANCE, data, extensionRegistry);
   }
-  public static io.github.lewin671.remoteagent.core.proto.DraftDismissNoticeAction parseFrom(
+  public static io.github.lewin671.remoteagent.core.proto.DraftShowNoticeAction parseFrom(
       com.google.protobuf.ByteString data)
       throws com.google.protobuf.InvalidProtocolBufferException {
     return com.google.protobuf.GeneratedMessageLite.parseFrom(
         DEFAULT_INSTANCE, data);
   }
-  public static io.github.lewin671.remoteagent.core.proto.DraftDismissNoticeAction parseFrom(
+  public static io.github.lewin671.remoteagent.core.proto.DraftShowNoticeAction parseFrom(
       com.google.protobuf.ByteString data,
       com.google.protobuf.ExtensionRegistryLite extensionRegistry)
       throws com.google.protobuf.InvalidProtocolBufferException {
     return com.google.protobuf.GeneratedMessageLite.parseFrom(
         DEFAULT_INSTANCE, data, extensionRegistry);
   }
-  public static io.github.lewin671.remoteagent.core.proto.DraftDismissNoticeAction parseFrom(byte[] data)
+  public static io.github.lewin671.remoteagent.core.proto.DraftShowNoticeAction parseFrom(byte[] data)
       throws com.google.protobuf.InvalidProtocolBufferException {
     return com.google.protobuf.GeneratedMessageLite.parseFrom(
         DEFAULT_INSTANCE, data);
   }
-  public static io.github.lewin671.remoteagent.core.proto.DraftDismissNoticeAction parseFrom(
+  public static io.github.lewin671.remoteagent.core.proto.DraftShowNoticeAction parseFrom(
       byte[] data,
       com.google.protobuf.ExtensionRegistryLite extensionRegistry)
       throws com.google.protobuf.InvalidProtocolBufferException {
     return com.google.protobuf.GeneratedMessageLite.parseFrom(
         DEFAULT_INSTANCE, data, extensionRegistry);
   }
-  public static io.github.lewin671.remoteagent.core.proto.DraftDismissNoticeAction parseFrom(java.io.InputStream input)
+  public static io.github.lewin671.remoteagent.core.proto.DraftShowNoticeAction parseFrom(java.io.InputStream input)
       throws java.io.IOException {
     return com.google.protobuf.GeneratedMessageLite.parseFrom(
         DEFAULT_INSTANCE, input);
   }
-  public static io.github.lewin671.remoteagent.core.proto.DraftDismissNoticeAction parseFrom(
+  public static io.github.lewin671.remoteagent.core.proto.DraftShowNoticeAction parseFrom(
       java.io.InputStream input,
       com.google.protobuf.ExtensionRegistryLite extensionRegistry)
       throws java.io.IOException {
@@ -116,24 +165,24 @@ public  final class DraftDismissNoticeAction extends
         DEFAULT_INSTANCE, input, extensionRegistry);
   }
 
-  public static io.github.lewin671.remoteagent.core.proto.DraftDismissNoticeAction parseDelimitedFrom(java.io.InputStream input)
+  public static io.github.lewin671.remoteagent.core.proto.DraftShowNoticeAction parseDelimitedFrom(java.io.InputStream input)
       throws java.io.IOException {
     return parseDelimitedFrom(DEFAULT_INSTANCE, input);
   }
 
-  public static io.github.lewin671.remoteagent.core.proto.DraftDismissNoticeAction parseDelimitedFrom(
+  public static io.github.lewin671.remoteagent.core.proto.DraftShowNoticeAction parseDelimitedFrom(
       java.io.InputStream input,
       com.google.protobuf.ExtensionRegistryLite extensionRegistry)
       throws java.io.IOException {
     return parseDelimitedFrom(DEFAULT_INSTANCE, input, extensionRegistry);
   }
-  public static io.github.lewin671.remoteagent.core.proto.DraftDismissNoticeAction parseFrom(
+  public static io.github.lewin671.remoteagent.core.proto.DraftShowNoticeAction parseFrom(
       com.google.protobuf.CodedInputStream input)
       throws java.io.IOException {
     return com.google.protobuf.GeneratedMessageLite.parseFrom(
         DEFAULT_INSTANCE, input);
   }
-  public static io.github.lewin671.remoteagent.core.proto.DraftDismissNoticeAction parseFrom(
+  public static io.github.lewin671.remoteagent.core.proto.DraftShowNoticeAction parseFrom(
       com.google.protobuf.CodedInputStream input,
       com.google.protobuf.ExtensionRegistryLite extensionRegistry)
       throws java.io.IOException {
@@ -144,19 +193,19 @@ public  final class DraftDismissNoticeAction extends
   public static Builder newBuilder() {
     return (Builder) DEFAULT_INSTANCE.createBuilder();
   }
-  public static Builder newBuilder(io.github.lewin671.remoteagent.core.proto.DraftDismissNoticeAction prototype) {
+  public static Builder newBuilder(io.github.lewin671.remoteagent.core.proto.DraftShowNoticeAction prototype) {
     return DEFAULT_INSTANCE.createBuilder(prototype);
   }
 
   /**
-   * Protobuf type {@code remoteagent.core.v1.DraftDismissNoticeAction}
+   * Protobuf type {@code remoteagent.core.v1.DraftShowNoticeAction}
    */
   public static final class Builder extends
       com.google.protobuf.GeneratedMessageLite.Builder<
-        io.github.lewin671.remoteagent.core.proto.DraftDismissNoticeAction, Builder> implements
-      // @@protoc_insertion_point(builder_implements:remoteagent.core.v1.DraftDismissNoticeAction)
-      io.github.lewin671.remoteagent.core.proto.DraftDismissNoticeActionOrBuilder {
-    // Construct using io.github.lewin671.remoteagent.core.proto.DraftDismissNoticeAction.newBuilder()
+        io.github.lewin671.remoteagent.core.proto.DraftShowNoticeAction, Builder> implements
+      // @@protoc_insertion_point(builder_implements:remoteagent.core.v1.DraftShowNoticeAction)
+      io.github.lewin671.remoteagent.core.proto.DraftShowNoticeActionOrBuilder {
+    // Construct using io.github.lewin671.remoteagent.core.proto.DraftShowNoticeAction.newBuilder()
     private Builder() {
       super(DEFAULT_INSTANCE);
     }
@@ -209,7 +258,56 @@ public  final class DraftDismissNoticeAction extends
       return this;
     }
 
-    // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.DraftDismissNoticeAction)
+    /**
+     * <code>string text = 2 [json_name = "text"];</code>
+     * @return The text.
+     */
+    @java.lang.Override
+    public java.lang.String getText() {
+      return instance.getText();
+    }
+    /**
+     * <code>string text = 2 [json_name = "text"];</code>
+     * @return The bytes for text.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getTextBytes() {
+      return instance.getTextBytes();
+    }
+    /**
+     * <code>string text = 2 [json_name = "text"];</code>
+     * @param value The text to set.
+     * @return This builder for chaining.
+     */
+    public Builder setText(
+        java.lang.String value) {
+      copyOnWrite();
+      instance.setText(value);
+      return this;
+    }
+    /**
+     * <code>string text = 2 [json_name = "text"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearText() {
+      copyOnWrite();
+      instance.clearText();
+      return this;
+    }
+    /**
+     * <code>string text = 2 [json_name = "text"];</code>
+     * @param value The bytes for text to set.
+     * @return This builder for chaining.
+     */
+    public Builder setTextBytes(
+        com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setTextBytes(value);
+      return this;
+    }
+
+    // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.DraftShowNoticeAction)
   }
   @java.lang.Override
   @java.lang.SuppressWarnings({"ThrowNull"})
@@ -218,7 +316,7 @@ public  final class DraftDismissNoticeAction extends
       java.lang.Object arg0, java.lang.Object arg1) {
     switch (method) {
       case NEW_MUTABLE_INSTANCE: {
-        return new io.github.lewin671.remoteagent.core.proto.DraftDismissNoticeAction();
+        return new io.github.lewin671.remoteagent.core.proto.DraftShowNoticeAction();
       }
       case NEW_BUILDER: {
         return new Builder();
@@ -227,22 +325,24 @@ public  final class DraftDismissNoticeAction extends
           java.lang.Object[] objects = new java.lang.Object[] {
             "bitField0_",
             "scope_",
+            "text_",
           };
           java.lang.String info =
-              "\u0000\u0001\u0000\u0001\u0001\u0001\u0001\u0000\u0000\u0000\u0001\u1009\u0000";
+              "\u0000\u0002\u0000\u0001\u0001\u0002\u0002\u0000\u0000\u0000\u0001\u1009\u0000\u0002" +
+              "\u0208";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {
         return DEFAULT_INSTANCE;
       }
       case GET_PARSER: {
-        com.google.protobuf.Parser<io.github.lewin671.remoteagent.core.proto.DraftDismissNoticeAction> parser = PARSER;
+        com.google.protobuf.Parser<io.github.lewin671.remoteagent.core.proto.DraftShowNoticeAction> parser = PARSER;
         if (parser == null) {
-          synchronized (io.github.lewin671.remoteagent.core.proto.DraftDismissNoticeAction.class) {
+          synchronized (io.github.lewin671.remoteagent.core.proto.DraftShowNoticeAction.class) {
             parser = PARSER;
             if (parser == null) {
               parser =
-                  new DefaultInstanceBasedParser<io.github.lewin671.remoteagent.core.proto.DraftDismissNoticeAction>(
+                  new DefaultInstanceBasedParser<io.github.lewin671.remoteagent.core.proto.DraftShowNoticeAction>(
                       DEFAULT_INSTANCE);
               PARSER = parser;
             }
@@ -262,24 +362,24 @@ public  final class DraftDismissNoticeAction extends
   }
 
 
-  // @@protoc_insertion_point(class_scope:remoteagent.core.v1.DraftDismissNoticeAction)
-  private static final io.github.lewin671.remoteagent.core.proto.DraftDismissNoticeAction DEFAULT_INSTANCE;
+  // @@protoc_insertion_point(class_scope:remoteagent.core.v1.DraftShowNoticeAction)
+  private static final io.github.lewin671.remoteagent.core.proto.DraftShowNoticeAction DEFAULT_INSTANCE;
   static {
-    DraftDismissNoticeAction defaultInstance = new DraftDismissNoticeAction();
+    DraftShowNoticeAction defaultInstance = new DraftShowNoticeAction();
     // New instances are implicitly immutable so no need to make
     // immutable.
     DEFAULT_INSTANCE = defaultInstance;
     com.google.protobuf.GeneratedMessageLite.registerDefaultInstance(
-      DraftDismissNoticeAction.class, defaultInstance);
+      DraftShowNoticeAction.class, defaultInstance);
   }
 
-  public static io.github.lewin671.remoteagent.core.proto.DraftDismissNoticeAction getDefaultInstance() {
+  public static io.github.lewin671.remoteagent.core.proto.DraftShowNoticeAction getDefaultInstance() {
     return DEFAULT_INSTANCE;
   }
 
-  private static volatile com.google.protobuf.Parser<DraftDismissNoticeAction> PARSER;
+  private static volatile com.google.protobuf.Parser<DraftShowNoticeAction> PARSER;
 
-  public static com.google.protobuf.Parser<DraftDismissNoticeAction> parser() {
+  public static com.google.protobuf.Parser<DraftShowNoticeAction> parser() {
     return DEFAULT_INSTANCE.getParserForType();
   }
 }

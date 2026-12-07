@@ -459,8 +459,8 @@ message SessionEvent {
 }
 
 message MediaEvent {
-  reserved 8;
-  reserved "shared_file_set_visible_session";
+  reserved 8, 32;
+  reserved "shared_file_set_visible_session", "draft_dismiss_notice";
   oneof event {
     SessionFetchImageAction session_fetch_image = 1;
     SharedFileConfigEvent shared_file_config = 2;
@@ -492,7 +492,6 @@ message MediaEvent {
     DraftClearAction draft_clear = 29;
     DraftForgetSessionAction draft_forget_session = 30;
     DraftClearAllAction draft_clear_all = 31;
-    DraftDismissNoticeAction draft_dismiss_notice = 32;
     AttachmentPauseUploadAction attachment_pause_upload = 33;
     AttachmentResumeUploadAction attachment_resume_upload = 34;
     AttachmentPrepareImageResultEvent attachment_prepare_image_result = 35;
@@ -504,6 +503,7 @@ message MediaEvent {
     DraftImageViewerNavigateAction draft_image_viewer_navigate = 41;
     DraftImageViewerCloseAction draft_image_viewer_close = 42;
     DraftAppendTextAction draft_append_text = 43;
+    DraftShowNoticeAction draft_show_notice = 44;
   }
 }
 

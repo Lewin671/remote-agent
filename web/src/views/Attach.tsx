@@ -54,16 +54,12 @@ function useLocalBlobUrl(attachments: AttachmentExecutor | undefined, ref: strin
  * opens a small menu above it instead: 照片和视频, 文件. */
 export function AttachButton({
   draft,
-  supportsFiles,
-  blocked = "",
   onPickFiles,
   onBlocked,
   className = "cm-plus",
   label = <Plus />,
 }: {
   draft?: AttachmentDraftView;
-  supportsFiles?: boolean;
-  blocked?: string;
   onPickFiles: (entries: DraftCandidateEntry[], forceFile: boolean) => void;
   onBlocked: (why: string) => void;
   className?: string;
@@ -75,33 +71,25 @@ export function AttachButton({
   const [open, setOpen] = useState(false);
   useComposerMenuDismiss(open, wrap, () => setOpen(false));
 
-  const fileSupported = draft ? draft.galleryAllowsVideo : !!supportsFiles;
+  const fileSupported = !!draft?.galleryAllowsVideo;
   const restoring = !!draft?.restoring;
-  const accept = draft?.galleryAcceptMime || (fileSupported ? "image/*,video/*" : "image/*");
+  const accept = draft?.galleryAcceptMime || "image/*";
   const fileMetadataNotice = renderText(draft?.fileMetadataNotice);
-  const canAttach = draft ? draft.canAttach : !blocked;
-  const attachBlocked = draft ? renderText(draft.attachBlockedReason) : blocked;
+  const canAttach = !!draft?.canAttach;
+  const attachBlocked = renderText(draft?.attachBlockedReason);
 
   const pick = (forFiles: boolean) => {
     setOpen(false);
     if (forFiles) {
-      if (draft && !draft.canPickFiles) {
-        onBlocked(renderText(draft.filesPickBlockedReason) || attachBlocked);
-        return;
-      }
-      if (!draft && blocked) {
-        onBlocked(blocked);
+      if (!draft?.canPickFiles) {
+        onBlocked(renderText(draft?.filesPickBlockedReason) || attachBlocked);
         return;
       }
       files.current?.click();
       return;
     }
-    if (draft && !draft.canPickGallery) {
-      onBlocked(renderText(draft.galleryBlockedReason) || renderText(draft.imagesPickBlockedReason) || attachBlocked);
-      return;
-    }
-    if (!draft && blocked) {
-      onBlocked(blocked);
+    if (!draft?.canPickGallery) {
+      onBlocked(renderText(draft?.galleryBlockedReason) || renderText(draft?.imagesPickBlockedReason) || attachBlocked);
       return;
     }
     input.current?.click();
@@ -205,7 +193,7 @@ function Thumb({
   const statusText = renderText(item.statusText);
   const errorCaption = renderText(item.errorCaption);
   const badgeText = renderText(item.badgeText);
-  const stateLabel = failed ? i18n.t("attachment.failure", { reason: errorCaption || statusText }) : statusText;
+  const stateLabel = failed ? i18n.t("attachment.failure", { reason: errorCaption }) : statusText;
   const index = item.imageIndex >= 0 ? item.imageIndex + 1 : 1;
   return (
     <span className="draft-thumb">
@@ -269,7 +257,7 @@ function VideoThumb({
     item.state === AttachmentItemState.WAITING_RECONNECT;
   const failed = item.state === AttachmentItemState.FAILED;
   const label = item.displayName;
-  const errText = renderText(item.errorCaption) || renderText(item.statusText);
+  const errText = renderText(item.errorCaption);
   return (
     <span className={"pic tthumb video" + (unreadable ? " plain" : "")} title={errText || label}>
       {url && !unreadable && (
@@ -369,8 +357,6 @@ function Attachments({
   onCloseViewer = noop,
   note,
 }: TrayViewProps & { draft: AttachmentDraftView }) {
-  const ref = useRef(null as HTMLDivElement | null);
-  useGrow(ref);
   const images = draft.images;
   const thumbs = draft.thumbs;
   const files = draft.fileChips;
@@ -379,6 +365,8 @@ function Attachments({
   const fileMetadataNotice = renderText(draft.fileMetadataNotice);
   const originalTotalSizeText = renderText(draft.originalTotalSizeText);
   const originalDisabledReason = renderText(draft.originalToggleDisabledReason);
+  const ref = useRef(null as HTMLDivElement | null);
+  useGrow(ref);
 
   return (
     <div className="attachments" ref={ref}>

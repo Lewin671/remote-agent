@@ -1530,7 +1530,7 @@ public struct PBDraftClearAllAction: Sendable {
   public init() {}
 }
 
-public struct PBDraftDismissNoticeAction: Sendable {
+public struct PBDraftShowNoticeAction: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
@@ -1543,6 +1543,8 @@ public struct PBDraftDismissNoticeAction: Sendable {
   public var hasScope: Bool {return self._scope != nil}
   /// Clears the value of `scope`. Subsequent reads from it will return its default value.
   public mutating func clearScope() {self._scope = nil}
+
+  public var text: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -4259,9 +4261,9 @@ extension PBDraftClearAllAction: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
   }
 }
 
-extension PBDraftDismissNoticeAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".DraftDismissNoticeAction"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}scope\0")
+extension PBDraftShowNoticeAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".DraftShowNoticeAction"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}scope\0\u{1}text\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -4270,6 +4272,7 @@ extension PBDraftDismissNoticeAction: SwiftProtobuf.Message, SwiftProtobuf._Mess
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularMessageField(value: &self._scope) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.text) }()
       default: break
       }
     }
@@ -4283,11 +4286,15 @@ extension PBDraftDismissNoticeAction: SwiftProtobuf.Message, SwiftProtobuf._Mess
     try { if let v = self._scope {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
     } }()
+    if !self.text.isEmpty {
+      try visitor.visitSingularStringField(value: self.text, fieldNumber: 2)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  public static func ==(lhs: PBDraftDismissNoticeAction, rhs: PBDraftDismissNoticeAction) -> Bool {
+  public static func ==(lhs: PBDraftShowNoticeAction, rhs: PBDraftShowNoticeAction) -> Bool {
     if lhs._scope != rhs._scope {return false}
+    if lhs.text != rhs.text {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

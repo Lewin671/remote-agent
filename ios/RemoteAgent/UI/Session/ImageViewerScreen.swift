@@ -52,7 +52,7 @@ struct ImageViewerScreen: View {
         let activeCount = openedInCore ? all.count : 0
         let shown: PBSessionViewerImageView? = all.indices.contains(localPage) ? all[localPage] : (viewer?.hasCurrentImage == true ? viewer?.currentImage : nil)
         let emptyNote = viewer?.hasEmptyText == true ? viewer!.emptyText.rendered() : L10n.commonLoading()
-        let positionText = shown?.hasPositionText == true ? shown!.positionText.rendered() : (viewer?.positionText.rendered() ?? "")
+        let positionText = shown?.hasPositionText == true ? shown!.positionText.rendered() : ""
         let previewData: (Int) -> Data = { page in
             guard let viewer, viewer.open else { return Data() }
             return viewer.previews.first(where: { Int($0.viewerIndex) == page })?.preview ?? Data()

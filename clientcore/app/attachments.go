@@ -486,8 +486,8 @@ func (c *Core) dispatchAttachmentEvent(ctx *sync.StepContext, ev *corev1.MediaEv
 		return c.handleDraftForgetSession(ctx, k.DraftForgetSession), true
 	case *corev1.MediaEvent_DraftClearAll:
 		return c.handleDraftClearAll(ctx), true
-	case *corev1.MediaEvent_DraftDismissNotice:
-		return c.handleDraftDismissNotice(ctx, k.DraftDismissNotice), true
+	case *corev1.MediaEvent_DraftShowNotice:
+		return c.handleDraftShowNotice(ctx, k.DraftShowNotice), true
 	case *corev1.MediaEvent_AttachmentPauseUpload:
 		return c.handleAttachmentPauseUpload(ctx, k.AttachmentPauseUpload), true
 	case *corev1.MediaEvent_AttachmentResumeUpload:
@@ -1393,15 +1393,16 @@ func (c *Core) handleDraftClear(ctx *sync.StepContext, act *corev1.DraftClearAct
 	return effects
 }
 
-func (c *Core) handleDraftDismissNotice(ctx *sync.StepContext, act *corev1.DraftDismissNoticeAction) []*corev1.Effect {
-	if act == nil || c.m.attachments == nil {
+func (c *Core) handleDraftShowNotice(ctx *sync.StepContext, act *corev1.DraftShowNoticeAction) []*corev1.Effect {
+	if act == nil || attachments.ScopeStorageKey(act.Scope) == "" {
 		return nil
 	}
-	d := c.m.attachments.drafts[attachments.ScopeStorageKey(act.Scope)]
-	if d == nil || d.notice == nil {
+	msg := strings.TrimSpace(act.Text)
+	if msg == "" {
 		return nil
 	}
-	c.setDraftNotice(ctx, d, nil)
+	d := c.ensureDraftState(act.Scope)
+	c.setDraftNotice(ctx, d, text.Plain(msg))
 	c.markDraftDirty(ctx, d.scope)
 	return nil
 }
@@ -1874,10 +1875,9 @@ func (c *Core) buildAttachmentDraftView(scope *corev1.DraftScope, alwaysBuild bo
 		canPause := effState == corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_UPLOADING ||
 			effState == corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_WAITING_RECONNECT
 		canResume := effState == corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_PAUSED && onlineReady
-		statusText := attachments.DraftItemStatusText(it.kind, effState, it.progressPct, it.problem, it.fileError)
-		var errCaption *corev1.Text
+		var statusText, errCaption *corev1.Text
 		if effState == corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_FAILED {
-			errCaption = statusText
+			errCaption = attachments.DraftItemStatusText(it.kind, effState, it.progressPct, it.problem, it.fileError)
 			if !isImg {
 				if firstFileErr == nil {
 					firstFileErr = errCaption
@@ -1886,9 +1886,12 @@ func (c *Core) buildAttachmentDraftView(scope *corev1.DraftScope, alwaysBuild bo
 					firstVideoErr = errCaption
 				}
 			}
+		} else {
+			statusText = attachments.DraftItemStatusText(it.kind, effState, it.progressPct, it.problem, it.fileError)
 		}
 		showProgress := (effState == corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_UPLOADING ||
-			effState == corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_WAITING_RECONNECT) &&
+			effState == corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_WAITING_RECONNECT ||
+			effState == corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_PAUSED) &&
 			(!isImg || d.original || (it.progress > 0 && it.progress < 1))
 		var metaParts []*corev1.Text
 		if sizeText != nil {
@@ -1897,7 +1900,7 @@ func (c *Core) buildAttachmentDraftView(scope *corev1.DraftScope, alwaysBuild bo
 		if durText != "" {
 			metaParts = append(metaParts, text.Plain(durText))
 		}
-		if statusText != nil && effState != corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_FAILED && effState != corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_READY {
+		if statusText != nil && effState != corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_READY {
 			metaParts = append(metaParts, statusText)
 		}
 
@@ -1998,6 +2001,8 @@ func (c *Core) buildAttachmentDraftView(scope *corev1.DraftScope, alwaysBuild bo
 		bannerCanRetry bool
 	)
 	switch {
+	case d.notice != nil:
+		bannerText = d.notice
 	case storageErr != nil:
 		bannerText = storageErr
 		bannerIsError = true
@@ -2011,8 +2016,6 @@ func (c *Core) buildAttachmentDraftView(scope *corev1.DraftScope, alwaysBuild bo
 	case draftCapBlock != nil:
 		bannerText = draftCapBlock
 		bannerIsError = true
-	case d.notice != nil:
-		bannerText = d.notice
 	}
 
 	return &corev1.AttachmentDraftView{

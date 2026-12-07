@@ -39,7 +39,7 @@ import {
   AttachmentResumeUploadActionSchema, DraftImageViewerCloseActionSchema,
   DraftImageViewerNavigateActionSchema, DraftImageViewerOpenActionSchema,
   DraftPutBackInputActionSchema, DraftRemoveItemActionSchema, DraftRetryItemActionSchema,
-  DraftSendSessionActionSchema, DraftSetOriginalActionSchema,
+  DraftSendSessionActionSchema, DraftSetOriginalActionSchema, DraftShowNoticeActionSchema,
   type AttachmentDraftViewModel, type DraftScope,
 } from "../gen/remoteagent/core/v1/attachments_pb";
 import { ConnectionScreenRequestSchema, type ConnectionViewModel } from "../gen/remoteagent/core/v1/connection_view_pb";
@@ -717,6 +717,9 @@ export class CoreHost {
   };
   draftSetOriginal = (scope: DraftScope, original: boolean) => {
     if (scope.id) { this.media.ensureAttachmentConfigured(); this.dispatchMedia({ case: "draftSetOriginal", value: create(DraftSetOriginalActionSchema, { scope, original }) }); }
+  };
+  draftShowNotice = (scope: DraftScope, text: string) => {
+    if (scope.id && text.trim()) { this.media.ensureAttachmentConfigured(); this.dispatchMedia({ case: "draftShowNotice", value: create(DraftShowNoticeActionSchema, { scope, text }) }); }
   };
   draftForgetSession = (sessionId: string) => this.media.draftForgetSession(sessionId);
   draftClearAllAndWait(): Promise<void> { return this.media.draftClearAllAndWait(); }

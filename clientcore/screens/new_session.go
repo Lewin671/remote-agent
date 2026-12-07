@@ -526,6 +526,11 @@ func BuildNewSession(st *State, projectKey string) *corev1.NewSessionViewModel {
 	case !drafting:
 		canStart = false
 		disabledReason = text.Msg(text.KeyNewSessionFirstMessage)
+	case draftView != nil && !draftView.CanSend:
+		canStart = false
+		if draftView.SendBlockedReason != nil {
+			disabledReason = draftView.SendBlockedReason
+		}
 	}
 
 	var protoAutoIssue corev1.AutoIssueKind

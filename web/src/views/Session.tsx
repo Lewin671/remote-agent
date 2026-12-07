@@ -98,8 +98,6 @@ export function SessionPage({
   }, [host, scope, machineId]);
 
   const [toast, setToast] = useState("");
-  const toastRef = useRef(setToast);
-  toastRef.current = setToast;
   const [sent, setSent] = useState(0);
   const [composerKey, setComposerKey] = useState(0);
   const composerRef = useRef<HTMLTextAreaElement>(null);
@@ -111,7 +109,11 @@ export function SessionPage({
     },
     [host, scope],
   );
-  const drop = useDropPaste(onPickFiles, attachWhy, toastRef.current);
+  const onShowDraftNotice = useCallback(
+    (why: string) => host.draftShowNotice(scope, why),
+    [host, scope],
+  );
+  const drop = useDropPaste(onPickFiles, attachWhy, onShowDraftNotice);
 
   useEffect(() => {
     return host.onRestoreComposer(sessionId, (_eff: SessionRestoreComposerEffect) => {
@@ -246,7 +248,7 @@ export function SessionPage({
           onCloseViewer={() => host.draftImageViewerClose(scope)}
         />
       }
-      attach={<AttachButton draft={draft} onPickFiles={onPickFiles} onBlocked={setToast} />}
+      attach={<AttachButton draft={draft} onPickFiles={onPickFiles} onBlocked={onShowDraftNotice} />}
       cardProps={wide ? drop.props : { onPaste: drop.props.onPaste }}
       dropping={drop.over}
       composerRef={composerRef}

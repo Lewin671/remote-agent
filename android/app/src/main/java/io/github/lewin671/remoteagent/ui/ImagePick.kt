@@ -78,15 +78,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Ephemeral UI-only notice for taps on disabled `+` / `原图` controls, keyed by scope storage key. */
-internal object DraftUiNotices {
-    val text = androidx.compose.runtime.mutableStateMapOf<String, String>()
-    fun show(scopeKey: String, message: String) {
-        if (scopeKey.isNotEmpty() && message.isNotEmpty()) text[scopeKey] = message
-    }
-    fun clear() { text.clear() }
-}
-
 internal data class PickedUriMeta(
     val uri: Uri,
     val name: String,
@@ -204,7 +195,6 @@ internal fun rememberImagePicker(
 ): () -> Unit {
     val copy = uiText()
     val context = LocalContext.current
-    val scopeKey = draftScopeStorageKey(scope)
     val many = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
         if (uris.isNotEmpty()) dispatchPickedUris(context, remote, scope, uris, forceFile = false)
     }
@@ -215,7 +205,7 @@ internal fun rememberImagePicker(
         if (!draft.restoring) {
             if (!draft.canPickGallery) {
                 val reason = blockedPickReason(draft, copy)
-                if (reason.isNotEmpty()) DraftUiNotices.show(scopeKey, reason)
+                if (reason.isNotEmpty()) remote.showDraftNotice(scope, reason)
             } else {
                 val type = when {
                     !draft.canPickImages -> ActivityResultContracts.PickVisualMedia.VideoOnly
@@ -247,10 +237,11 @@ internal fun blockedPickReason(
 internal fun showAttachmentBlockedNotice(
     draft: AttachmentDraftView,
     scope: DraftScope,
+    remote: Remote,
     copy: (io.github.lewin671.remoteagent.core.UiMessage) -> String,
 ) {
     val reason = blockedPickReason(draft, copy)
-    if (reason.isNotEmpty()) DraftUiNotices.show(draftScopeStorageKey(scope), reason)
+    if (reason.isNotEmpty()) remote.showDraftNotice(scope, reason)
 }
 
 /**
@@ -272,13 +263,6 @@ internal fun AttachmentDraftStrip(
     val copy = uiText()
     val p = pal
     val scopeKey = draftScopeStorageKey(scope)
-    val localNotice = DraftUiNotices.text[scopeKey]
-    LaunchedEffect(localNotice) {
-        if (localNotice != null) {
-            kotlinx.coroutines.delay(4000)
-            DraftUiNotices.text.remove(scopeKey)
-        }
-    }
     var showRestoring by remember(scopeKey) { mutableStateOf(false) }
     LaunchedEffect(scopeKey, draft.restoring) {
         if (draft.restoring) {
@@ -300,9 +284,8 @@ internal fun AttachmentDraftStrip(
         return
     }
 
-    val coreBanner = uiText(draft.bannerText).ifEmpty { null }
-    val bannerLine = coreBanner ?: localNotice
-    val bannerColor = if (coreBanner != null && draft.bannerIsError) p.red else p.orangeInk
+    val bannerLine = uiText(draft.bannerText).ifEmpty { null }
+    val bannerColor = if (draft.bannerIsError) p.red else p.orangeInk
 
     val thumbs = draft.thumbsList
     if (thumbs.isEmpty()) {
@@ -353,7 +336,7 @@ internal fun AttachmentDraftStrip(
                                 if (toggleEnabled) {
                                     remote.setDraftOriginal(scope, !draft.original)
                                 } else if (disabledReason.isNotEmpty()) {
-                                    DraftUiNotices.show(scopeKey, disabledReason)
+                                    remote.showDraftNotice(scope, disabledReason)
                                 }
                             },
                         verticalAlignment = Alignment.CenterVertically,
@@ -415,7 +398,7 @@ private fun DraftThumbCell(
     val p = pal
     val isImage = item.kind == AttachmentItemKind.ATTACHMENT_ITEM_KIND_IMAGE
     val posA11y = uiText(item.positionA11Y).ifEmpty { item.displayName }
-    val statusWords = uiText(item.statusText)
+    val statusWords = uiText(item.errorCaption).ifEmpty { uiText(item.statusText) }
     val removeA11y = uiText(item.removeA11Y).ifEmpty { copy(UiMessages.commonRemove()) }
 
     // Reserve the upper/right half of the corner-centred remove target.

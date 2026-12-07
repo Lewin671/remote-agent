@@ -204,7 +204,7 @@ struct SessionComposer: View {
             return ""
         }()
         let tray = composer.pendingTray
-        let showTray = composer.hasPendingTray
+        let showTray = composer.trayVisible
         VStack(spacing: 0) {
             SessionComposeBox(
                 text: Binding(get: { text }, set: { setDraftInput($0) }),

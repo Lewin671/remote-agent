@@ -148,54 +148,6 @@ public  final class SessionImageViewerView extends
     hasNext_ = false;
   }
 
-  public static final int POSITION_TEXT_FIELD_NUMBER = 6;
-  private io.github.lewin671.remoteagent.core.proto.Text positionText_;
-  /**
-   * <code>.remoteagent.core.v1.Text position_text = 6 [json_name = "positionText"];</code>
-   */
-  @java.lang.Override
-  public boolean hasPositionText() {
-    return ((bitField0_ & 0x00000001) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text position_text = 6 [json_name = "positionText"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getPositionText() {
-    return positionText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : positionText_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text position_text = 6 [json_name = "positionText"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setPositionText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    positionText_ = value;
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text position_text = 6 [json_name = "positionText"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergePositionText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (positionText_ != null &&
-        positionText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      positionText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(positionText_).mergeFrom(value).buildPartial();
-    } else {
-      positionText_ = value;
-    }
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text position_text = 6 [json_name = "positionText"];</code>
-   */
-  private void clearPositionText() {
-    positionText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000001);
-  }
-
   public static final int CURRENT_IMAGE_FIELD_NUMBER = 7;
   private io.github.lewin671.remoteagent.core.proto.SessionViewerImageView currentImage_;
   /**
@@ -203,7 +155,7 @@ public  final class SessionImageViewerView extends
    */
   @java.lang.Override
   public boolean hasCurrentImage() {
-    return ((bitField0_ & 0x00000002) != 0);
+    return ((bitField0_ & 0x00000001) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.SessionViewerImageView current_image = 7 [json_name = "currentImage"];</code>
@@ -219,7 +171,7 @@ public  final class SessionImageViewerView extends
   private void setCurrentImage(io.github.lewin671.remoteagent.core.proto.SessionViewerImageView value) {
     value.getClass();  // minimal bytecode null check
     currentImage_ = value;
-    bitField0_ |= 0x00000002;
+    bitField0_ |= 0x00000001;
   }
   /**
    * <code>.remoteagent.core.v1.SessionViewerImageView current_image = 7 [json_name = "currentImage"];</code>
@@ -234,14 +186,14 @@ public  final class SessionImageViewerView extends
     } else {
       currentImage_ = value;
     }
-    bitField0_ |= 0x00000002;
+    bitField0_ |= 0x00000001;
   }
   /**
    * <code>.remoteagent.core.v1.SessionViewerImageView current_image = 7 [json_name = "currentImage"];</code>
    */
   private void clearCurrentImage() {
     currentImage_ = null;
-    bitField0_ = (bitField0_ & ~0x00000002);
+    bitField0_ = (bitField0_ & ~0x00000001);
   }
 
   public static final int EMPTY_TEXT_FIELD_NUMBER = 8;
@@ -251,7 +203,7 @@ public  final class SessionImageViewerView extends
    */
   @java.lang.Override
   public boolean hasEmptyText() {
-    return ((bitField0_ & 0x00000004) != 0);
+    return ((bitField0_ & 0x00000002) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text empty_text = 8 [json_name = "emptyText"];</code>
@@ -267,7 +219,7 @@ public  final class SessionImageViewerView extends
   private void setEmptyText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     emptyText_ = value;
-    bitField0_ |= 0x00000004;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <code>.remoteagent.core.v1.Text empty_text = 8 [json_name = "emptyText"];</code>
@@ -282,14 +234,14 @@ public  final class SessionImageViewerView extends
     } else {
       emptyText_ = value;
     }
-    bitField0_ |= 0x00000004;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <code>.remoteagent.core.v1.Text empty_text = 8 [json_name = "emptyText"];</code>
    */
   private void clearEmptyText() {
     emptyText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000004);
+    bitField0_ = (bitField0_ & ~0x00000002);
   }
 
   public static final int PREVIEWS_FIELD_NUMBER = 9;
@@ -693,53 +645,6 @@ public  final class SessionImageViewerView extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text position_text = 6 [json_name = "positionText"];</code>
-     */
-    @java.lang.Override
-    public boolean hasPositionText() {
-      return instance.hasPositionText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text position_text = 6 [json_name = "positionText"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getPositionText() {
-      return instance.getPositionText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text position_text = 6 [json_name = "positionText"];</code>
-     */
-    public Builder setPositionText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setPositionText(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text position_text = 6 [json_name = "positionText"];</code>
-     */
-    public Builder setPositionText(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setPositionText(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text position_text = 6 [json_name = "positionText"];</code>
-     */
-    public Builder mergePositionText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergePositionText(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text position_text = 6 [json_name = "positionText"];</code>
-     */
-    public Builder clearPositionText() {  copyOnWrite();
-      instance.clearPositionText();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.SessionViewerImageView current_image = 7 [json_name = "currentImage"];</code>
      */
     @java.lang.Override
@@ -1029,16 +934,14 @@ public  final class SessionImageViewerView extends
             "totalCount_",
             "hasPrev_",
             "hasNext_",
-            "positionText_",
             "currentImage_",
             "emptyText_",
             "previews_",
             io.github.lewin671.remoteagent.core.proto.SessionViewerPreviewEntry.class,
           };
           java.lang.String info =
-              "\u0000\t\u0000\u0001\u0001\t\t\u0000\u0001\u0000\u0001\u0007\u0002\u0004\u0003\u0004" +
-              "\u0004\u0007\u0005\u0007\u0006\u1009\u0000\u0007\u1009\u0001\b\u1009\u0002\t\u001b" +
-              "";
+              "\u0000\b\u0000\u0001\u0001\t\b\u0000\u0001\u0000\u0001\u0007\u0002\u0004\u0003\u0004" +
+              "\u0004\u0007\u0005\u0007\u0007\u1009\u0000\b\u1009\u0001\t\u001b";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

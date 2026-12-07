@@ -917,7 +917,7 @@ internal fun Composer(
     }
 
     val placeholder = uiText(composer.placeholder)
-    val hasPendingTray = composer.hasPendingTray
+    val hasPendingTray = composer.trayVisible
     val ime = WindowInsets.ime
     val density = LocalDensity.current
     val imeOpen by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
@@ -931,7 +931,7 @@ internal fun Composer(
         canSend = composer.canSend,
         onSend = { send() },
         onPlus = pick,
-        onPlusBlocked = if (!draft.restoring) ({ showAttachmentBlockedNotice(draft, scope, copy = copy) }) else null,
+        onPlusBlocked = if (!draft.restoring) ({ showAttachmentBlockedNotice(draft, scope, remote, copy = copy) }) else null,
         onFile = docPicker,
         fileMetadataNotice = uiText(draft.fileMetadataNotice),
         plusEnabled = draft.canAttach,

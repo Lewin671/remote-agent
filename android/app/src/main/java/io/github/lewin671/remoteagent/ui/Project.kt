@@ -97,7 +97,7 @@ fun NewSessionBox(
     val copy = uiText()
     val pick = rememberImagePicker(draft, scope, remote)
     val docPicker = rememberDocumentPicker(draft, scope, remote, supportsFiles = view.supportsFiles)
-    val canStart = view.canStart && draft.canSend
+    val canStart = view.canStart
 
     fun start() {
         if (!canStart) return
@@ -200,7 +200,7 @@ fun NewSessionBox(
             canSend = canStart,
             onSend = { start() },
             onPlus = pick,
-            onPlusBlocked = if (!draft.restoring) ({ showAttachmentBlockedNotice(draft, scope, copy = copy) }) else null,
+            onPlusBlocked = if (!draft.restoring) ({ showAttachmentBlockedNotice(draft, scope, remote, copy = copy) }) else null,
             onFile = docPicker,
             fileMetadataNotice = if (draft.hasFileMetadataNotice()) uiText(draft.fileMetadataNotice) else "",
             plusEnabled = draft.canAttach,

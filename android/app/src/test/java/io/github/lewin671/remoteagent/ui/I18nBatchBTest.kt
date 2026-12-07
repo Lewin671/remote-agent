@@ -130,7 +130,12 @@ class I18nBatchBTest(private val locale: String) {
             SessionComposerView.newBuilder()
                 .setEnabled(!exited)
                 .setPlaceholder(Text.newBuilder().setKey(UiMessages.composerMessage().key))
-                .apply { if (pendingTray != null) setPendingTray(pendingTray) },
+                .apply {
+                    if (pendingTray != null) {
+                        setPendingTray(pendingTray)
+                        setTrayVisible(pendingTray.totalCount > 0 || (pendingTray.hasUndo() && pendingTray.undo.visible))
+                    }
+                },
         )
         .setTimeline(SessionTimelineView.newBuilder().setLoaded(true).addAllItems(items))
         .build()
@@ -378,7 +383,6 @@ class I18nBatchBTest(private val locale: String) {
                     .setOpen(true)
                     .setCurrentIndex(0)
                     .setTotalCount(1)
-                    .setPositionText(Text.newBuilder().setLiteral("1 / 1"))
                     .setCurrentImage(viewerImg)
                     .addPreviews(
                         io.github.lewin671.remoteagent.core.proto.SessionViewerPreviewEntry.newBuilder()

@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import io.github.lewin671.remoteagent.core.Account
 import io.github.lewin671.remoteagent.core.Api
 import io.github.lewin671.remoteagent.core.Remote
+import io.github.lewin671.remoteagent.core.flushMailboxForTest
 import io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView
 import io.github.lewin671.remoteagent.core.proto.AttachmentDraftView
 import io.github.lewin671.remoteagent.core.proto.AttachmentIOErrorKind
@@ -267,7 +268,11 @@ class AttachmentShellTest {
         ui.onNodeWithText("（3.4 MB）", substring = true).assertIsDisplayed()
         ui.onNodeWithText("1 / 9").assertIsDisplayed()
         ui.onNodeWithText("（3.4 MB）", substring = true).performClick()
-        ui.onNodeWithText("Original unavailable right now").assertIsDisplayed()
+        remote.coreHost.flushMailboxForTest()
+        assertEquals(
+            "Original unavailable right now",
+            remote.coreHost.snapshotAttachmentDraft(scope).bannerText.literal,
+        )
     }
 
     @Test fun draftViewerRendersCorePositionTextAndPauseResumeRetryControls() {

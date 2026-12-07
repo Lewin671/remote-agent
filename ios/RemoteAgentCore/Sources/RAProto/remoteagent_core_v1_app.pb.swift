@@ -2480,14 +2480,6 @@ public struct PBCoreMediaEvent: Sendable {
     set {event = .draftClearAll(newValue)}
   }
 
-  public var draftDismissNotice: PBDraftDismissNoticeAction {
-    get {
-      if case .draftDismissNotice(let v)? = event {return v}
-      return PBDraftDismissNoticeAction()
-    }
-    set {event = .draftDismissNotice(newValue)}
-  }
-
   public var attachmentPauseUpload: PBAttachmentPauseUploadAction {
     get {
       if case .attachmentPauseUpload(let v)? = event {return v}
@@ -2576,6 +2568,14 @@ public struct PBCoreMediaEvent: Sendable {
     set {event = .draftAppendText(newValue)}
   }
 
+  public var draftShowNotice: PBDraftShowNoticeAction {
+    get {
+      if case .draftShowNotice(let v)? = event {return v}
+      return PBDraftShowNoticeAction()
+    }
+    set {event = .draftShowNotice(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public enum OneOf_Event: Equatable, Sendable {
@@ -2609,7 +2609,6 @@ public struct PBCoreMediaEvent: Sendable {
     case draftClear(PBDraftClearAction)
     case draftForgetSession(PBDraftForgetSessionAction)
     case draftClearAll(PBDraftClearAllAction)
-    case draftDismissNotice(PBDraftDismissNoticeAction)
     case attachmentPauseUpload(PBAttachmentPauseUploadAction)
     case attachmentResumeUpload(PBAttachmentResumeUploadAction)
     case attachmentPrepareImageResult(PBAttachmentPrepareImageResultEvent)
@@ -2621,6 +2620,7 @@ public struct PBCoreMediaEvent: Sendable {
     case draftImageViewerNavigate(PBDraftImageViewerNavigateAction)
     case draftImageViewerClose(PBDraftImageViewerCloseAction)
     case draftAppendText(PBDraftAppendTextAction)
+    case draftShowNotice(PBDraftShowNoticeAction)
 
   }
 
@@ -8967,7 +8967,7 @@ extension PBCoreSessionEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
 
 extension PBCoreMediaEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".MediaEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_fetch_image\0\u{3}shared_file_config\0\u{3}shared_file_local_scanned\0\u{3}shared_file_start_download\0\u{3}shared_file_pause_download\0\u{3}shared_file_cancel_download\0\u{3}shared_file_delete_local\0\u{4}\u{2}shared_file_forget_session\0\u{3}shared_file_duration_probed\0\u{3}shared_file_local_missing\0\u{3}shared_file_clear_all\0\u{3}shared_file_disk_inspected\0\u{3}shared_file_write_chunk_result\0\u{3}shared_file_verify_and_commit_result\0\u{3}attachment_config\0\u{3}draft_storage_listed\0\u{3}draft_storage_read_result\0\u{3}draft_storage_write_result\0\u{3}draft_open\0\u{3}draft_set_text\0\u{3}draft_set_target_machine\0\u{3}draft_reserve_slots\0\u{3}draft_release_slots\0\u{3}draft_add_items\0\u{3}draft_remove_item\0\u{3}draft_retry_item\0\u{3}draft_set_original\0\u{3}draft_clear\0\u{3}draft_forget_session\0\u{3}draft_clear_all\0\u{3}draft_dismiss_notice\0\u{3}attachment_pause_upload\0\u{3}attachment_resume_upload\0\u{3}attachment_prepare_image_result\0\u{3}attachment_hash_file_result\0\u{3}attachment_read_chunk_result\0\u{3}draft_send_session\0\u{3}draft_put_back_input\0\u{3}draft_image_viewer_open\0\u{3}draft_image_viewer_navigate\0\u{3}draft_image_viewer_close\0\u{3}draft_append_text\0\u{b}shared_file_set_visible_session\0\u{c}\u{8}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_fetch_image\0\u{3}shared_file_config\0\u{3}shared_file_local_scanned\0\u{3}shared_file_start_download\0\u{3}shared_file_pause_download\0\u{3}shared_file_cancel_download\0\u{3}shared_file_delete_local\0\u{4}\u{2}shared_file_forget_session\0\u{3}shared_file_duration_probed\0\u{3}shared_file_local_missing\0\u{3}shared_file_clear_all\0\u{3}shared_file_disk_inspected\0\u{3}shared_file_write_chunk_result\0\u{3}shared_file_verify_and_commit_result\0\u{3}attachment_config\0\u{3}draft_storage_listed\0\u{3}draft_storage_read_result\0\u{3}draft_storage_write_result\0\u{3}draft_open\0\u{3}draft_set_text\0\u{3}draft_set_target_machine\0\u{3}draft_reserve_slots\0\u{3}draft_release_slots\0\u{3}draft_add_items\0\u{3}draft_remove_item\0\u{3}draft_retry_item\0\u{3}draft_set_original\0\u{3}draft_clear\0\u{3}draft_forget_session\0\u{3}draft_clear_all\0\u{4}\u{2}attachment_pause_upload\0\u{3}attachment_resume_upload\0\u{3}attachment_prepare_image_result\0\u{3}attachment_hash_file_result\0\u{3}attachment_read_chunk_result\0\u{3}draft_send_session\0\u{3}draft_put_back_input\0\u{3}draft_image_viewer_open\0\u{3}draft_image_viewer_navigate\0\u{3}draft_image_viewer_close\0\u{3}draft_append_text\0\u{3}draft_show_notice\0\u{b}shared_file_set_visible_session\0\u{b}draft_dismiss_notice\0\u{c}\u{8}\u{1}\u{c} \u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -9365,19 +9365,6 @@ extension PBCoreMediaEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
           self.event = .draftClearAll(v)
         }
       }()
-      case 32: try {
-        var v: PBDraftDismissNoticeAction?
-        var hadOneofValue = false
-        if let current = self.event {
-          hadOneofValue = true
-          if case .draftDismissNotice(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.event = .draftDismissNotice(v)
-        }
-      }()
       case 33: try {
         var v: PBAttachmentPauseUploadAction?
         var hadOneofValue = false
@@ -9521,6 +9508,19 @@ extension PBCoreMediaEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
           self.event = .draftAppendText(v)
         }
       }()
+      case 44: try {
+        var v: PBDraftShowNoticeAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .draftShowNotice(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .draftShowNotice(v)
+        }
+      }()
       default: break
       }
     }
@@ -9652,10 +9652,6 @@ extension PBCoreMediaEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
       guard case .draftClearAll(let v)? = self.event else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 31)
     }()
-    case .draftDismissNotice?: try {
-      guard case .draftDismissNotice(let v)? = self.event else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 32)
-    }()
     case .attachmentPauseUpload?: try {
       guard case .attachmentPauseUpload(let v)? = self.event else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 33)
@@ -9699,6 +9695,10 @@ extension PBCoreMediaEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
     case .draftAppendText?: try {
       guard case .draftAppendText(let v)? = self.event else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 43)
+    }()
+    case .draftShowNotice?: try {
+      guard case .draftShowNotice(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 44)
     }()
     case nil: break
     }

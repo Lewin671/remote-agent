@@ -4735,7 +4735,6 @@ type MediaEvent struct {
 	//	*MediaEvent_DraftClear
 	//	*MediaEvent_DraftForgetSession
 	//	*MediaEvent_DraftClearAll
-	//	*MediaEvent_DraftDismissNotice
 	//	*MediaEvent_AttachmentPauseUpload
 	//	*MediaEvent_AttachmentResumeUpload
 	//	*MediaEvent_AttachmentPrepareImageResult
@@ -4747,6 +4746,7 @@ type MediaEvent struct {
 	//	*MediaEvent_DraftImageViewerNavigate
 	//	*MediaEvent_DraftImageViewerClose
 	//	*MediaEvent_DraftAppendText
+	//	*MediaEvent_DraftShowNotice
 	Event         isMediaEvent_Event `protobuf_oneof:"event"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -5059,15 +5059,6 @@ func (x *MediaEvent) GetDraftClearAll() *DraftClearAllAction {
 	return nil
 }
 
-func (x *MediaEvent) GetDraftDismissNotice() *DraftDismissNoticeAction {
-	if x != nil {
-		if x, ok := x.Event.(*MediaEvent_DraftDismissNotice); ok {
-			return x.DraftDismissNotice
-		}
-	}
-	return nil
-}
-
 func (x *MediaEvent) GetAttachmentPauseUpload() *AttachmentPauseUploadAction {
 	if x != nil {
 		if x, ok := x.Event.(*MediaEvent_AttachmentPauseUpload); ok {
@@ -5162,6 +5153,15 @@ func (x *MediaEvent) GetDraftAppendText() *DraftAppendTextAction {
 	if x != nil {
 		if x, ok := x.Event.(*MediaEvent_DraftAppendText); ok {
 			return x.DraftAppendText
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetDraftShowNotice() *DraftShowNoticeAction {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_DraftShowNotice); ok {
+			return x.DraftShowNotice
 		}
 	}
 	return nil
@@ -5291,10 +5291,6 @@ type MediaEvent_DraftClearAll struct {
 	DraftClearAll *DraftClearAllAction `protobuf:"bytes,31,opt,name=draft_clear_all,json=draftClearAll,proto3,oneof"`
 }
 
-type MediaEvent_DraftDismissNotice struct {
-	DraftDismissNotice *DraftDismissNoticeAction `protobuf:"bytes,32,opt,name=draft_dismiss_notice,json=draftDismissNotice,proto3,oneof"`
-}
-
 type MediaEvent_AttachmentPauseUpload struct {
 	AttachmentPauseUpload *AttachmentPauseUploadAction `protobuf:"bytes,33,opt,name=attachment_pause_upload,json=attachmentPauseUpload,proto3,oneof"`
 }
@@ -5337,6 +5333,10 @@ type MediaEvent_DraftImageViewerClose struct {
 
 type MediaEvent_DraftAppendText struct {
 	DraftAppendText *DraftAppendTextAction `protobuf:"bytes,43,opt,name=draft_append_text,json=draftAppendText,proto3,oneof"`
+}
+
+type MediaEvent_DraftShowNotice struct {
+	DraftShowNotice *DraftShowNoticeAction `protobuf:"bytes,44,opt,name=draft_show_notice,json=draftShowNotice,proto3,oneof"`
 }
 
 func (*MediaEvent_SessionFetchImage) isMediaEvent_Event() {}
@@ -5399,8 +5399,6 @@ func (*MediaEvent_DraftForgetSession) isMediaEvent_Event() {}
 
 func (*MediaEvent_DraftClearAll) isMediaEvent_Event() {}
 
-func (*MediaEvent_DraftDismissNotice) isMediaEvent_Event() {}
-
 func (*MediaEvent_AttachmentPauseUpload) isMediaEvent_Event() {}
 
 func (*MediaEvent_AttachmentResumeUpload) isMediaEvent_Event() {}
@@ -5422,6 +5420,8 @@ func (*MediaEvent_DraftImageViewerNavigate) isMediaEvent_Event() {}
 func (*MediaEvent_DraftImageViewerClose) isMediaEvent_Event() {}
 
 func (*MediaEvent_DraftAppendText) isMediaEvent_Event() {}
+
+func (*MediaEvent_DraftShowNotice) isMediaEvent_Event() {}
 
 type ScheduleEvent struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -11526,7 +11526,7 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"\x15session_retry_command\x18\x1c \x01(\v2..remoteagent.core.v1.SessionRetryCommandActionH\x00R\x13sessionRetryCommand\x12^\n" +
 	"\x13set_visible_session\x18\x1d \x01(\v2,.remoteagent.core.v1.SetVisibleSessionActionH\x00R\x11setVisibleSession\x12b\n" +
 	"\x15session_set_dock_fold\x18\x1e \x01(\v2-.remoteagent.core.v1.SessionSetDockFoldActionH\x00R\x12sessionSetDockFoldB\a\n" +
-	"\x05eventJ\x04\b\x02\x10\x03R\rfetch_session\"\xbd\"\n" +
+	"\x05eventJ\x04\b\x02\x10\x03R\rfetch_session\"\xd0\"\n" +
 	"\n" +
 	"MediaEvent\x12^\n" +
 	"\x13session_fetch_image\x18\x01 \x01(\v2,.remoteagent.core.v1.SessionFetchImageActionH\x00R\x11sessionFetchImage\x12Z\n" +
@@ -11561,8 +11561,7 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"\vdraft_clear\x18\x1d \x01(\v2%.remoteagent.core.v1.DraftClearActionH\x00R\n" +
 	"draftClear\x12a\n" +
 	"\x14draft_forget_session\x18\x1e \x01(\v2-.remoteagent.core.v1.DraftForgetSessionActionH\x00R\x12draftForgetSession\x12R\n" +
-	"\x0fdraft_clear_all\x18\x1f \x01(\v2(.remoteagent.core.v1.DraftClearAllActionH\x00R\rdraftClearAll\x12a\n" +
-	"\x14draft_dismiss_notice\x18  \x01(\v2-.remoteagent.core.v1.DraftDismissNoticeActionH\x00R\x12draftDismissNotice\x12j\n" +
+	"\x0fdraft_clear_all\x18\x1f \x01(\v2(.remoteagent.core.v1.DraftClearAllActionH\x00R\rdraftClearAll\x12j\n" +
 	"\x17attachment_pause_upload\x18! \x01(\v20.remoteagent.core.v1.AttachmentPauseUploadActionH\x00R\x15attachmentPauseUpload\x12m\n" +
 	"\x18attachment_resume_upload\x18\" \x01(\v21.remoteagent.core.v1.AttachmentResumeUploadActionH\x00R\x16attachmentResumeUpload\x12\x7f\n" +
 	"\x1fattachment_prepare_image_result\x18# \x01(\v26.remoteagent.core.v1.AttachmentPrepareImageResultEventH\x00R\x1cattachmentPrepareImageResult\x12s\n" +
@@ -11573,8 +11572,9 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"\x17draft_image_viewer_open\x18( \x01(\v2/.remoteagent.core.v1.DraftImageViewerOpenActionH\x00R\x14draftImageViewerOpen\x12t\n" +
 	"\x1bdraft_image_viewer_navigate\x18) \x01(\v23.remoteagent.core.v1.DraftImageViewerNavigateActionH\x00R\x18draftImageViewerNavigate\x12k\n" +
 	"\x18draft_image_viewer_close\x18* \x01(\v20.remoteagent.core.v1.DraftImageViewerCloseActionH\x00R\x15draftImageViewerClose\x12X\n" +
-	"\x11draft_append_text\x18+ \x01(\v2*.remoteagent.core.v1.DraftAppendTextActionH\x00R\x0fdraftAppendTextB\a\n" +
-	"\x05eventJ\x04\b\b\x10\tR\x1fshared_file_set_visible_session\"\x9f\x1b\n" +
+	"\x11draft_append_text\x18+ \x01(\v2*.remoteagent.core.v1.DraftAppendTextActionH\x00R\x0fdraftAppendText\x12X\n" +
+	"\x11draft_show_notice\x18, \x01(\v2*.remoteagent.core.v1.DraftShowNoticeActionH\x00R\x0fdraftShowNoticeB\a\n" +
+	"\x05eventJ\x04\b\b\x10\tJ\x04\b \x10!R\x1fshared_file_set_visible_sessionR\x14draft_dismiss_notice\"\x9f\x1b\n" +
 	"\rScheduleEvent\x12c\n" +
 	"\x15schedule_cache_loaded\x18\x01 \x01(\v2-.remoteagent.core.v1.ScheduleCacheLoadedEventH\x00R\x13scheduleCacheLoaded\x12f\n" +
 	"\x16schedule_cache_written\x18\x02 \x01(\v2..remoteagent.core.v1.ScheduleCacheWrittenEventH\x00R\x14scheduleCacheWritten\x12`\n" +
@@ -12261,18 +12261,18 @@ var file_remoteagent_core_v1_app_proto_goTypes = []any{
 	(*DraftClearAction)(nil),                     // 182: remoteagent.core.v1.DraftClearAction
 	(*DraftForgetSessionAction)(nil),             // 183: remoteagent.core.v1.DraftForgetSessionAction
 	(*DraftClearAllAction)(nil),                  // 184: remoteagent.core.v1.DraftClearAllAction
-	(*DraftDismissNoticeAction)(nil),             // 185: remoteagent.core.v1.DraftDismissNoticeAction
-	(*AttachmentPauseUploadAction)(nil),          // 186: remoteagent.core.v1.AttachmentPauseUploadAction
-	(*AttachmentResumeUploadAction)(nil),         // 187: remoteagent.core.v1.AttachmentResumeUploadAction
-	(*AttachmentPrepareImageResultEvent)(nil),    // 188: remoteagent.core.v1.AttachmentPrepareImageResultEvent
-	(*AttachmentHashFileResultEvent)(nil),        // 189: remoteagent.core.v1.AttachmentHashFileResultEvent
-	(*AttachmentReadChunkResultEvent)(nil),       // 190: remoteagent.core.v1.AttachmentReadChunkResultEvent
-	(*DraftSendSessionAction)(nil),               // 191: remoteagent.core.v1.DraftSendSessionAction
-	(*DraftPutBackInputAction)(nil),              // 192: remoteagent.core.v1.DraftPutBackInputAction
-	(*DraftImageViewerOpenAction)(nil),           // 193: remoteagent.core.v1.DraftImageViewerOpenAction
-	(*DraftImageViewerNavigateAction)(nil),       // 194: remoteagent.core.v1.DraftImageViewerNavigateAction
-	(*DraftImageViewerCloseAction)(nil),          // 195: remoteagent.core.v1.DraftImageViewerCloseAction
-	(*DraftAppendTextAction)(nil),                // 196: remoteagent.core.v1.DraftAppendTextAction
+	(*AttachmentPauseUploadAction)(nil),          // 185: remoteagent.core.v1.AttachmentPauseUploadAction
+	(*AttachmentResumeUploadAction)(nil),         // 186: remoteagent.core.v1.AttachmentResumeUploadAction
+	(*AttachmentPrepareImageResultEvent)(nil),    // 187: remoteagent.core.v1.AttachmentPrepareImageResultEvent
+	(*AttachmentHashFileResultEvent)(nil),        // 188: remoteagent.core.v1.AttachmentHashFileResultEvent
+	(*AttachmentReadChunkResultEvent)(nil),       // 189: remoteagent.core.v1.AttachmentReadChunkResultEvent
+	(*DraftSendSessionAction)(nil),               // 190: remoteagent.core.v1.DraftSendSessionAction
+	(*DraftPutBackInputAction)(nil),              // 191: remoteagent.core.v1.DraftPutBackInputAction
+	(*DraftImageViewerOpenAction)(nil),           // 192: remoteagent.core.v1.DraftImageViewerOpenAction
+	(*DraftImageViewerNavigateAction)(nil),       // 193: remoteagent.core.v1.DraftImageViewerNavigateAction
+	(*DraftImageViewerCloseAction)(nil),          // 194: remoteagent.core.v1.DraftImageViewerCloseAction
+	(*DraftAppendTextAction)(nil),                // 195: remoteagent.core.v1.DraftAppendTextAction
+	(*DraftShowNoticeAction)(nil),                // 196: remoteagent.core.v1.DraftShowNoticeAction
 	(*ScheduleCacheLoadedEvent)(nil),             // 197: remoteagent.core.v1.ScheduleCacheLoadedEvent
 	(*ScheduleCacheWrittenEvent)(nil),            // 198: remoteagent.core.v1.ScheduleCacheWrittenEvent
 	(*ScheduleSeenLoadedEvent)(nil),              // 199: remoteagent.core.v1.ScheduleSeenLoadedEvent
@@ -12628,18 +12628,18 @@ var file_remoteagent_core_v1_app_proto_depIdxs = []int32{
 	182, // 150: remoteagent.core.v1.MediaEvent.draft_clear:type_name -> remoteagent.core.v1.DraftClearAction
 	183, // 151: remoteagent.core.v1.MediaEvent.draft_forget_session:type_name -> remoteagent.core.v1.DraftForgetSessionAction
 	184, // 152: remoteagent.core.v1.MediaEvent.draft_clear_all:type_name -> remoteagent.core.v1.DraftClearAllAction
-	185, // 153: remoteagent.core.v1.MediaEvent.draft_dismiss_notice:type_name -> remoteagent.core.v1.DraftDismissNoticeAction
-	186, // 154: remoteagent.core.v1.MediaEvent.attachment_pause_upload:type_name -> remoteagent.core.v1.AttachmentPauseUploadAction
-	187, // 155: remoteagent.core.v1.MediaEvent.attachment_resume_upload:type_name -> remoteagent.core.v1.AttachmentResumeUploadAction
-	188, // 156: remoteagent.core.v1.MediaEvent.attachment_prepare_image_result:type_name -> remoteagent.core.v1.AttachmentPrepareImageResultEvent
-	189, // 157: remoteagent.core.v1.MediaEvent.attachment_hash_file_result:type_name -> remoteagent.core.v1.AttachmentHashFileResultEvent
-	190, // 158: remoteagent.core.v1.MediaEvent.attachment_read_chunk_result:type_name -> remoteagent.core.v1.AttachmentReadChunkResultEvent
-	191, // 159: remoteagent.core.v1.MediaEvent.draft_send_session:type_name -> remoteagent.core.v1.DraftSendSessionAction
-	192, // 160: remoteagent.core.v1.MediaEvent.draft_put_back_input:type_name -> remoteagent.core.v1.DraftPutBackInputAction
-	193, // 161: remoteagent.core.v1.MediaEvent.draft_image_viewer_open:type_name -> remoteagent.core.v1.DraftImageViewerOpenAction
-	194, // 162: remoteagent.core.v1.MediaEvent.draft_image_viewer_navigate:type_name -> remoteagent.core.v1.DraftImageViewerNavigateAction
-	195, // 163: remoteagent.core.v1.MediaEvent.draft_image_viewer_close:type_name -> remoteagent.core.v1.DraftImageViewerCloseAction
-	196, // 164: remoteagent.core.v1.MediaEvent.draft_append_text:type_name -> remoteagent.core.v1.DraftAppendTextAction
+	185, // 153: remoteagent.core.v1.MediaEvent.attachment_pause_upload:type_name -> remoteagent.core.v1.AttachmentPauseUploadAction
+	186, // 154: remoteagent.core.v1.MediaEvent.attachment_resume_upload:type_name -> remoteagent.core.v1.AttachmentResumeUploadAction
+	187, // 155: remoteagent.core.v1.MediaEvent.attachment_prepare_image_result:type_name -> remoteagent.core.v1.AttachmentPrepareImageResultEvent
+	188, // 156: remoteagent.core.v1.MediaEvent.attachment_hash_file_result:type_name -> remoteagent.core.v1.AttachmentHashFileResultEvent
+	189, // 157: remoteagent.core.v1.MediaEvent.attachment_read_chunk_result:type_name -> remoteagent.core.v1.AttachmentReadChunkResultEvent
+	190, // 158: remoteagent.core.v1.MediaEvent.draft_send_session:type_name -> remoteagent.core.v1.DraftSendSessionAction
+	191, // 159: remoteagent.core.v1.MediaEvent.draft_put_back_input:type_name -> remoteagent.core.v1.DraftPutBackInputAction
+	192, // 160: remoteagent.core.v1.MediaEvent.draft_image_viewer_open:type_name -> remoteagent.core.v1.DraftImageViewerOpenAction
+	193, // 161: remoteagent.core.v1.MediaEvent.draft_image_viewer_navigate:type_name -> remoteagent.core.v1.DraftImageViewerNavigateAction
+	194, // 162: remoteagent.core.v1.MediaEvent.draft_image_viewer_close:type_name -> remoteagent.core.v1.DraftImageViewerCloseAction
+	195, // 163: remoteagent.core.v1.MediaEvent.draft_append_text:type_name -> remoteagent.core.v1.DraftAppendTextAction
+	196, // 164: remoteagent.core.v1.MediaEvent.draft_show_notice:type_name -> remoteagent.core.v1.DraftShowNoticeAction
 	197, // 165: remoteagent.core.v1.ScheduleEvent.schedule_cache_loaded:type_name -> remoteagent.core.v1.ScheduleCacheLoadedEvent
 	198, // 166: remoteagent.core.v1.ScheduleEvent.schedule_cache_written:type_name -> remoteagent.core.v1.ScheduleCacheWrittenEvent
 	199, // 167: remoteagent.core.v1.ScheduleEvent.schedule_seen_loaded:type_name -> remoteagent.core.v1.ScheduleSeenLoadedEvent
@@ -13081,7 +13081,6 @@ func file_remoteagent_core_v1_app_proto_init() {
 		(*MediaEvent_DraftClear)(nil),
 		(*MediaEvent_DraftForgetSession)(nil),
 		(*MediaEvent_DraftClearAll)(nil),
-		(*MediaEvent_DraftDismissNotice)(nil),
 		(*MediaEvent_AttachmentPauseUpload)(nil),
 		(*MediaEvent_AttachmentResumeUpload)(nil),
 		(*MediaEvent_AttachmentPrepareImageResult)(nil),
@@ -13093,6 +13092,7 @@ func file_remoteagent_core_v1_app_proto_init() {
 		(*MediaEvent_DraftImageViewerNavigate)(nil),
 		(*MediaEvent_DraftImageViewerClose)(nil),
 		(*MediaEvent_DraftAppendText)(nil),
+		(*MediaEvent_DraftShowNotice)(nil),
 	}
 	file_remoteagent_core_v1_app_proto_msgTypes[41].OneofWrappers = []any{
 		(*ScheduleEvent_ScheduleCacheLoaded)(nil),

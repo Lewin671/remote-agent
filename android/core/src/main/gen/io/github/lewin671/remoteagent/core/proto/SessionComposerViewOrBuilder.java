@@ -178,10 +178,10 @@ public interface SessionComposerViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getInterruptError();
 
   /**
-   * <code>bool has_pending_tray = 19 [json_name = "hasPendingTray"];</code>
-   * @return The hasPendingTray.
+   * <code>bool tray_visible = 19 [json_name = "trayVisible"];</code>
+   * @return The trayVisible.
    */
-  boolean getHasPendingTray();
+  boolean getTrayVisible();
 
   /**
    * <code>bool show_disabled_reason = 20 [json_name = "showDisabledReason"];</code>

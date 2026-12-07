@@ -62,7 +62,7 @@ struct ComposerAttachments {
         self.draft = draft
     }
 
-    var canSend: Bool { draft.canSend && !draft.sending && !draft.restoring }
+    var canSend: Bool { draft.canSend }
 
     var canAttach: Bool { draft.canAttach }
 

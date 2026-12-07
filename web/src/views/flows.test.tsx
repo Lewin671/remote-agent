@@ -2352,7 +2352,7 @@ it("blocks opening pickers at the image and file limits", async () => {
   expect(plus().classList.contains("off")).toBe(false);
   await click(plus());
   await click([...host.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((b) => b.textContent === message("attachment.file"))!);
-  expect(host.querySelector(".toast")?.textContent).toBe(message("attachment.max_files", { count: 1 }));
+  await waitForDom(() => expect(host.querySelector(".attachments .banner")?.textContent).toBe(message("attachment.max_files", { count: 1 })));
 
   // Now also fill image (2/2): both buckets are full -> + dims and clicking + reports Core's blocked reason directly without opening pickers.
   await act(async () => {
@@ -2371,7 +2371,7 @@ it("blocks opening pickers at the image and file limits", async () => {
   expect(plus().classList.contains("off")).toBe(true);
   await click(plus());
   expect(host.querySelector('[role="menu"]')).toBeNull();
-  expect(host.querySelector(".toast")?.textContent).toBe(message("attachment.max_images", { count: 2 }));
+  await waitForDom(() => expect(host.querySelector(".attachments .banner")?.textContent).toBe(message("attachment.max_images", { count: 2 })));
   expect(clicks.every((c) => c.mock.calls.length === 0)).toBe(true);
 });
 

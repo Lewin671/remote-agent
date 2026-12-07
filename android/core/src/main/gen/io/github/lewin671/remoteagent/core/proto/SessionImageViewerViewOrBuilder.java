@@ -41,17 +41,6 @@ public interface SessionImageViewerViewOrBuilder extends
   boolean getHasNext();
 
   /**
-   * <code>.remoteagent.core.v1.Text position_text = 6 [json_name = "positionText"];</code>
-   * @return Whether the positionText field is set.
-   */
-  boolean hasPositionText();
-  /**
-   * <code>.remoteagent.core.v1.Text position_text = 6 [json_name = "positionText"];</code>
-   * @return The positionText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getPositionText();
-
-  /**
    * <code>.remoteagent.core.v1.SessionViewerImageView current_image = 7 [json_name = "currentImage"];</code>
    * @return Whether the currentImage field is set.
    */

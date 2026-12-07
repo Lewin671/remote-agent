@@ -68,14 +68,14 @@ export function NewBoxView(p: {
   onPauseAttachment?: (itemId: string) => void;
   onResumeAttachment?: (itemId: string) => void;
   onSetOriginal?: (original: boolean) => void;
+  onShowDraftNotice?: (text: string) => void;
   onOpenAttachmentViewer?: (index: number) => void;
   onNavigateAttachmentViewer?: (delta: number) => void;
   onCloseAttachmentViewer?: () => void;
 }) {
   const { vm, variant = "sheet", onDraft, onSetPrompt, onSubmit } = p;
-  const [config, setConfig] = useState<PickLayer>(p.initialConfigOpen ? "model" : "");
+  const [config, setConfig] = useState((p.initialConfigOpen ? "model" : "") as PickLayer);
   const [choosing, setChoosing] = useState(false);
-  const [toast, setToast] = useState("");
   const afterKeyboard = useKeyboardDismiss();
   const cliRef = useRef<HTMLButtonElement>(null);
   const composerRef = useRef<HTMLDivElement>(null);
@@ -102,24 +102,23 @@ export function NewBoxView(p: {
   useAutoGrow(input, prompt, 240);
   useEffect(() => { if (p.autoFocus) input.current?.focus(); }, [p.autoFocus]);
 
-  const attachWhy = renderText(activeDraft?.attachBlockedReason) || renderText(vm.imageUploadBlockedReason);
+  const attachWhy = renderText(activeDraft?.attachBlockedReason);
   const handlePickFiles = (entries: DraftCandidateEntry[], forceFile: boolean) => {
     onDraft?.();
     p.onPickFiles?.(entries, forceFile);
   };
-  const dropHook = useDropPaste(handlePickFiles, attachWhy, setToast);
+  const onBlocked = (why: string) => p.onShowDraftNotice?.(why);
+  const dropHook = useDropPaste(handlePickFiles, attachWhy, onBlocked);
   const drop = p.onPickFiles ? dropHook : { over: false, props: {} };
 
-  const draftReady = activeDraft
-    ? activeDraft.canSend && !activeDraft.sending && !activeDraft.restoring
-    : !!prompt.trim();
+  const canStart = vm.canStart && vm.settled && (!p.draft || p.draft.canSend);
 
   const submit = () => {
-    if (!vm.canStart || !vm.settled || !draftReady) return;
+    if (!canStart) return;
     onSubmit();
   };
 
-  const disabled = vm.busy || !vm.settled || !vm.canStart || !draftReady;
+  const disabled = !canStart;
   const openModelPanel = () => {
     if (phone) setChoosing(false);
     setConfig((c) => {
@@ -130,8 +129,8 @@ export function NewBoxView(p: {
   };
   const keys = sendKeys(usePointerFine());
 
-  const movedNotice = vm.notices.find((n) => n.kind === NoticeKind.ATTACHMENTS_MOVED);
-  const trayView = (activeDraft || toast || movedNotice) && (
+  const movedNotice = vm.notices.find((n) => { return n.kind === NoticeKind.ATTACHMENTS_MOVED; });
+  const trayView = (activeDraft || movedNotice) && (
     <TrayView
       draft={activeDraft}
       attachments={p.attachments}
@@ -144,12 +143,9 @@ export function NewBoxView(p: {
       onNavigateViewer={p.onNavigateAttachmentViewer}
       onCloseViewer={p.onCloseAttachmentViewer}
       note={
-        <>
-          {movedNotice && activeDraft?.busy && (
-            <Banner>{renderText(movedNotice.text)}</Banner>
-          )}
-          {toast && <Banner action={t("common.got_it")} onAction={() => setToast("")}>{toast}</Banner>}
-        </>
+        movedNotice && activeDraft?.busy ? (
+          <Banner>{renderText(movedNotice.text)}</Banner>
+        ) : undefined
       }
     />
   );
@@ -284,10 +280,8 @@ export function NewBoxView(p: {
   const attach = p.onPickFiles && (
     <AttachButton
       draft={activeDraft}
-      supportsFiles={vm.supportsFiles}
-      blocked={attachWhy}
       onPickFiles={handlePickFiles}
-      onBlocked={setToast}
+      onBlocked={onBlocked}
     />
   );
 
@@ -412,6 +406,7 @@ export function NewBox({ remote, projectKey, go, autoFocus, variant = "sheet", f
       onPauseAttachment={(id) => host.attachmentPauseUpload(scope, id)}
       onResumeAttachment={(id) => host.attachmentResumeUpload(scope, id)}
       onSetOriginal={(orig) => host.draftSetOriginal(scope, orig)}
+      onShowDraftNotice={(text) => host.draftShowNotice(scope, text)}
       onOpenAttachmentViewer={(idx) => host.draftImageViewerOpen(scope, idx)}
       onNavigateAttachmentViewer={(delta) => host.draftImageViewerNavigate(scope, { delta })}
       onCloseAttachmentViewer={() => host.draftImageViewerClose(scope)}

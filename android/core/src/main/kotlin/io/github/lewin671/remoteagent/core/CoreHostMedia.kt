@@ -223,8 +223,11 @@ sealed interface CoreHostMediaOps {
         )
     }
 
-    fun dismissDraftNotice(scope: DraftScope) = host.send {
-        setMedia(MediaEvent.newBuilder().setDraftDismissNotice(DraftDismissNoticeAction.newBuilder().setScope(scope)))
+    fun showDraftNotice(scope: DraftScope, text: String) {
+        if (text.isBlank()) return
+        host.send {
+            setMedia(MediaEvent.newBuilder().setDraftShowNotice(DraftShowNoticeAction.newBuilder().setScope(scope).setText(text)))
+        }
     }
 
     fun pauseAttachmentUpload(scope: DraftScope, itemId: String) = host.send {

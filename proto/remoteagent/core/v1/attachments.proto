@@ -360,8 +360,9 @@ message DraftForgetSessionAction {
 
 message DraftClearAllAction {}
 
-message DraftDismissNoticeAction {
+message DraftShowNoticeAction {
   DraftScope scope = 1;
+  string text = 2;
 }
 
 message AttachmentPauseUploadAction {

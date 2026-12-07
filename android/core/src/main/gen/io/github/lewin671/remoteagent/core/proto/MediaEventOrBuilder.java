@@ -341,17 +341,6 @@ public interface MediaEventOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.DraftClearAllAction getDraftClearAll();
 
   /**
-   * <code>.remoteagent.core.v1.DraftDismissNoticeAction draft_dismiss_notice = 32 [json_name = "draftDismissNotice"];</code>
-   * @return Whether the draftDismissNotice field is set.
-   */
-  boolean hasDraftDismissNotice();
-  /**
-   * <code>.remoteagent.core.v1.DraftDismissNoticeAction draft_dismiss_notice = 32 [json_name = "draftDismissNotice"];</code>
-   * @return The draftDismissNotice.
-   */
-  io.github.lewin671.remoteagent.core.proto.DraftDismissNoticeAction getDraftDismissNotice();
-
-  /**
    * <code>.remoteagent.core.v1.AttachmentPauseUploadAction attachment_pause_upload = 33 [json_name = "attachmentPauseUpload"];</code>
    * @return Whether the attachmentPauseUpload field is set.
    */
@@ -471,6 +460,17 @@ public interface MediaEventOrBuilder extends
    * @return The draftAppendText.
    */
   io.github.lewin671.remoteagent.core.proto.DraftAppendTextAction getDraftAppendText();
+
+  /**
+   * <code>.remoteagent.core.v1.DraftShowNoticeAction draft_show_notice = 44 [json_name = "draftShowNotice"];</code>
+   * @return Whether the draftShowNotice field is set.
+   */
+  boolean hasDraftShowNotice();
+  /**
+   * <code>.remoteagent.core.v1.DraftShowNoticeAction draft_show_notice = 44 [json_name = "draftShowNotice"];</code>
+   * @return The draftShowNotice.
+   */
+  io.github.lewin671.remoteagent.core.proto.DraftShowNoticeAction getDraftShowNotice();
 
   public io.github.lewin671.remoteagent.core.proto.MediaEvent.EventCase getEventCase();
 }

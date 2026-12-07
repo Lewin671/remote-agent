@@ -2238,7 +2238,7 @@ func TestSessionImageViewerLifecycleAndPlaceholders(t *testing.T) {
 	})
 	v1m := view().GetImageViewer()
 	if !v1m.GetOpen() || v1m.GetCurrentIndex() != 1 || !v1m.GetHasPrev() || !v1m.GetHasNext() ||
-		v1m.GetPositionText().GetLiteral() != "2 / 3" || v1m.GetCurrentImage().GetImageId() != "img2" {
+		v1m.GetCurrentImage().GetPositionText().GetLiteral() != "2 / 3" || v1m.GetCurrentImage().GetImageId() != "img2" {
 		t.Fatalf("unexpected opened viewer: %+v", v1m)
 	}
 

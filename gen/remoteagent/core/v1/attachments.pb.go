@@ -2884,27 +2884,28 @@ func (*DraftClearAllAction) Descriptor() ([]byte, []int) {
 	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{28}
 }
 
-type DraftDismissNoticeAction struct {
+type DraftShowNoticeAction struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Scope         *DraftScope            `protobuf:"bytes,1,opt,name=scope,proto3" json:"scope,omitempty"`
+	Text          string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *DraftDismissNoticeAction) Reset() {
-	*x = DraftDismissNoticeAction{}
+func (x *DraftShowNoticeAction) Reset() {
+	*x = DraftShowNoticeAction{}
 	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *DraftDismissNoticeAction) String() string {
+func (x *DraftShowNoticeAction) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*DraftDismissNoticeAction) ProtoMessage() {}
+func (*DraftShowNoticeAction) ProtoMessage() {}
 
-func (x *DraftDismissNoticeAction) ProtoReflect() protoreflect.Message {
+func (x *DraftShowNoticeAction) ProtoReflect() protoreflect.Message {
 	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -2916,16 +2917,23 @@ func (x *DraftDismissNoticeAction) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use DraftDismissNoticeAction.ProtoReflect.Descriptor instead.
-func (*DraftDismissNoticeAction) Descriptor() ([]byte, []int) {
+// Deprecated: Use DraftShowNoticeAction.ProtoReflect.Descriptor instead.
+func (*DraftShowNoticeAction) Descriptor() ([]byte, []int) {
 	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{29}
 }
 
-func (x *DraftDismissNoticeAction) GetScope() *DraftScope {
+func (x *DraftShowNoticeAction) GetScope() *DraftScope {
 	if x != nil {
 		return x.Scope
 	}
 	return nil
+}
+
+func (x *DraftShowNoticeAction) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
 }
 
 type AttachmentPauseUploadAction struct {
@@ -4692,9 +4700,10 @@ const file_remoteagent_core_v1_attachments_proto_rawDesc = "" +
 	"\x18DraftForgetSessionAction\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\"\x15\n" +
-	"\x13DraftClearAllAction\"Q\n" +
-	"\x18DraftDismissNoticeAction\x125\n" +
-	"\x05scope\x18\x01 \x01(\v2\x1f.remoteagent.core.v1.DraftScopeR\x05scope\"m\n" +
+	"\x13DraftClearAllAction\"b\n" +
+	"\x15DraftShowNoticeAction\x125\n" +
+	"\x05scope\x18\x01 \x01(\v2\x1f.remoteagent.core.v1.DraftScopeR\x05scope\x12\x12\n" +
+	"\x04text\x18\x02 \x01(\tR\x04text\"m\n" +
 	"\x1bAttachmentPauseUploadAction\x125\n" +
 	"\x05scope\x18\x01 \x01(\v2\x1f.remoteagent.core.v1.DraftScopeR\x05scope\x12\x17\n" +
 	"\aitem_id\x18\x02 \x01(\tR\x06itemId\"n\n" +
@@ -4915,7 +4924,7 @@ var file_remoteagent_core_v1_attachments_proto_goTypes = []any{
 	(*DraftClearAction)(nil),                  // 31: remoteagent.core.v1.DraftClearAction
 	(*DraftForgetSessionAction)(nil),          // 32: remoteagent.core.v1.DraftForgetSessionAction
 	(*DraftClearAllAction)(nil),               // 33: remoteagent.core.v1.DraftClearAllAction
-	(*DraftDismissNoticeAction)(nil),          // 34: remoteagent.core.v1.DraftDismissNoticeAction
+	(*DraftShowNoticeAction)(nil),             // 34: remoteagent.core.v1.DraftShowNoticeAction
 	(*AttachmentPauseUploadAction)(nil),       // 35: remoteagent.core.v1.AttachmentPauseUploadAction
 	(*AttachmentResumeUploadAction)(nil),      // 36: remoteagent.core.v1.AttachmentResumeUploadAction
 	(*AttachmentPrepareImageResultEvent)(nil), // 37: remoteagent.core.v1.AttachmentPrepareImageResultEvent
@@ -5005,7 +5014,7 @@ var file_remoteagent_core_v1_attachments_proto_depIdxs = []int32{
 	5,  // 60: remoteagent.core.v1.DraftRetryItemAction.scope:type_name -> remoteagent.core.v1.DraftScope
 	5,  // 61: remoteagent.core.v1.DraftSetOriginalAction.scope:type_name -> remoteagent.core.v1.DraftScope
 	5,  // 62: remoteagent.core.v1.DraftClearAction.scope:type_name -> remoteagent.core.v1.DraftScope
-	5,  // 63: remoteagent.core.v1.DraftDismissNoticeAction.scope:type_name -> remoteagent.core.v1.DraftScope
+	5,  // 63: remoteagent.core.v1.DraftShowNoticeAction.scope:type_name -> remoteagent.core.v1.DraftScope
 	5,  // 64: remoteagent.core.v1.AttachmentPauseUploadAction.scope:type_name -> remoteagent.core.v1.DraftScope
 	5,  // 65: remoteagent.core.v1.AttachmentResumeUploadAction.scope:type_name -> remoteagent.core.v1.DraftScope
 	5,  // 66: remoteagent.core.v1.AttachmentPrepareImageResultEvent.scope:type_name -> remoteagent.core.v1.DraftScope

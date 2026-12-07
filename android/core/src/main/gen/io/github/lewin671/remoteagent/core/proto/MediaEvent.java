@@ -49,7 +49,6 @@ public  final class MediaEvent extends
     DRAFT_CLEAR(29),
     DRAFT_FORGET_SESSION(30),
     DRAFT_CLEAR_ALL(31),
-    DRAFT_DISMISS_NOTICE(32),
     ATTACHMENT_PAUSE_UPLOAD(33),
     ATTACHMENT_RESUME_UPLOAD(34),
     ATTACHMENT_PREPARE_IMAGE_RESULT(35),
@@ -61,6 +60,7 @@ public  final class MediaEvent extends
     DRAFT_IMAGE_VIEWER_NAVIGATE(41),
     DRAFT_IMAGE_VIEWER_CLOSE(42),
     DRAFT_APPEND_TEXT(43),
+    DRAFT_SHOW_NOTICE(44),
     EVENT_NOT_SET(0);
     private final int value;
     private EventCase(int value) {
@@ -106,7 +106,6 @@ public  final class MediaEvent extends
         case 29: return DRAFT_CLEAR;
         case 30: return DRAFT_FORGET_SESSION;
         case 31: return DRAFT_CLEAR_ALL;
-        case 32: return DRAFT_DISMISS_NOTICE;
         case 33: return ATTACHMENT_PAUSE_UPLOAD;
         case 34: return ATTACHMENT_RESUME_UPLOAD;
         case 35: return ATTACHMENT_PREPARE_IMAGE_RESULT;
@@ -118,6 +117,7 @@ public  final class MediaEvent extends
         case 41: return DRAFT_IMAGE_VIEWER_NAVIGATE;
         case 42: return DRAFT_IMAGE_VIEWER_CLOSE;
         case 43: return DRAFT_APPEND_TEXT;
+        case 44: return DRAFT_SHOW_NOTICE;
         case 0: return EVENT_NOT_SET;
         default: return null;
       }
@@ -1699,58 +1699,6 @@ public  final class MediaEvent extends
     }
   }
 
-  public static final int DRAFT_DISMISS_NOTICE_FIELD_NUMBER = 32;
-  /**
-   * <code>.remoteagent.core.v1.DraftDismissNoticeAction draft_dismiss_notice = 32 [json_name = "draftDismissNotice"];</code>
-   */
-  @java.lang.Override
-  public boolean hasDraftDismissNotice() {
-    return eventCase_ == 32;
-  }
-  /**
-   * <code>.remoteagent.core.v1.DraftDismissNoticeAction draft_dismiss_notice = 32 [json_name = "draftDismissNotice"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.DraftDismissNoticeAction getDraftDismissNotice() {
-    if (eventCase_ == 32) {
-       return (io.github.lewin671.remoteagent.core.proto.DraftDismissNoticeAction) event_;
-    }
-    return io.github.lewin671.remoteagent.core.proto.DraftDismissNoticeAction.getDefaultInstance();
-  }
-  /**
-   * <code>.remoteagent.core.v1.DraftDismissNoticeAction draft_dismiss_notice = 32 [json_name = "draftDismissNotice"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setDraftDismissNotice(io.github.lewin671.remoteagent.core.proto.DraftDismissNoticeAction value) {
-    value.getClass();  // minimal bytecode null check
-    event_ = value;
-    eventCase_ = 32;
-  }
-  /**
-   * <code>.remoteagent.core.v1.DraftDismissNoticeAction draft_dismiss_notice = 32 [json_name = "draftDismissNotice"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeDraftDismissNotice(io.github.lewin671.remoteagent.core.proto.DraftDismissNoticeAction value) {
-    value.getClass();  // minimal bytecode null check
-    if (eventCase_ == 32 &&
-        event_ != io.github.lewin671.remoteagent.core.proto.DraftDismissNoticeAction.getDefaultInstance()) {
-      event_ = io.github.lewin671.remoteagent.core.proto.DraftDismissNoticeAction.newBuilder((io.github.lewin671.remoteagent.core.proto.DraftDismissNoticeAction) event_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      event_ = value;
-    }
-    eventCase_ = 32;
-  }
-  /**
-   * <code>.remoteagent.core.v1.DraftDismissNoticeAction draft_dismiss_notice = 32 [json_name = "draftDismissNotice"];</code>
-   */
-  private void clearDraftDismissNotice() {
-    if (eventCase_ == 32) {
-      eventCase_ = 0;
-      event_ = null;
-    }
-  }
-
   public static final int ATTACHMENT_PAUSE_UPLOAD_FIELD_NUMBER = 33;
   /**
    * <code>.remoteagent.core.v1.AttachmentPauseUploadAction attachment_pause_upload = 33 [json_name = "attachmentPauseUpload"];</code>
@@ -2318,6 +2266,58 @@ public  final class MediaEvent extends
    */
   private void clearDraftAppendText() {
     if (eventCase_ == 43) {
+      eventCase_ = 0;
+      event_ = null;
+    }
+  }
+
+  public static final int DRAFT_SHOW_NOTICE_FIELD_NUMBER = 44;
+  /**
+   * <code>.remoteagent.core.v1.DraftShowNoticeAction draft_show_notice = 44 [json_name = "draftShowNotice"];</code>
+   */
+  @java.lang.Override
+  public boolean hasDraftShowNotice() {
+    return eventCase_ == 44;
+  }
+  /**
+   * <code>.remoteagent.core.v1.DraftShowNoticeAction draft_show_notice = 44 [json_name = "draftShowNotice"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.DraftShowNoticeAction getDraftShowNotice() {
+    if (eventCase_ == 44) {
+       return (io.github.lewin671.remoteagent.core.proto.DraftShowNoticeAction) event_;
+    }
+    return io.github.lewin671.remoteagent.core.proto.DraftShowNoticeAction.getDefaultInstance();
+  }
+  /**
+   * <code>.remoteagent.core.v1.DraftShowNoticeAction draft_show_notice = 44 [json_name = "draftShowNotice"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setDraftShowNotice(io.github.lewin671.remoteagent.core.proto.DraftShowNoticeAction value) {
+    value.getClass();  // minimal bytecode null check
+    event_ = value;
+    eventCase_ = 44;
+  }
+  /**
+   * <code>.remoteagent.core.v1.DraftShowNoticeAction draft_show_notice = 44 [json_name = "draftShowNotice"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void mergeDraftShowNotice(io.github.lewin671.remoteagent.core.proto.DraftShowNoticeAction value) {
+    value.getClass();  // minimal bytecode null check
+    if (eventCase_ == 44 &&
+        event_ != io.github.lewin671.remoteagent.core.proto.DraftShowNoticeAction.getDefaultInstance()) {
+      event_ = io.github.lewin671.remoteagent.core.proto.DraftShowNoticeAction.newBuilder((io.github.lewin671.remoteagent.core.proto.DraftShowNoticeAction) event_)
+          .mergeFrom(value).buildPartial();
+    } else {
+      event_ = value;
+    }
+    eventCase_ = 44;
+  }
+  /**
+   * <code>.remoteagent.core.v1.DraftShowNoticeAction draft_show_notice = 44 [json_name = "draftShowNotice"];</code>
+   */
+  private void clearDraftShowNotice() {
+    if (eventCase_ == 44) {
       eventCase_ = 0;
       event_ = null;
     }
@@ -3873,54 +3873,6 @@ public  final class MediaEvent extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.DraftDismissNoticeAction draft_dismiss_notice = 32 [json_name = "draftDismissNotice"];</code>
-     */
-    @java.lang.Override
-    public boolean hasDraftDismissNotice() {
-      return instance.hasDraftDismissNotice();
-    }
-    /**
-     * <code>.remoteagent.core.v1.DraftDismissNoticeAction draft_dismiss_notice = 32 [json_name = "draftDismissNotice"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.DraftDismissNoticeAction getDraftDismissNotice() {
-      return instance.getDraftDismissNotice();
-    }
-    /**
-     * <code>.remoteagent.core.v1.DraftDismissNoticeAction draft_dismiss_notice = 32 [json_name = "draftDismissNotice"];</code>
-     */
-    public Builder setDraftDismissNotice(io.github.lewin671.remoteagent.core.proto.DraftDismissNoticeAction value) {
-      copyOnWrite();
-      instance.setDraftDismissNotice(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.DraftDismissNoticeAction draft_dismiss_notice = 32 [json_name = "draftDismissNotice"];</code>
-     */
-    public Builder setDraftDismissNotice(
-        io.github.lewin671.remoteagent.core.proto.DraftDismissNoticeAction.Builder builderForValue) {
-      copyOnWrite();
-      instance.setDraftDismissNotice(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.DraftDismissNoticeAction draft_dismiss_notice = 32 [json_name = "draftDismissNotice"];</code>
-     */
-    public Builder mergeDraftDismissNotice(io.github.lewin671.remoteagent.core.proto.DraftDismissNoticeAction value) {
-      copyOnWrite();
-      instance.mergeDraftDismissNotice(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.DraftDismissNoticeAction draft_dismiss_notice = 32 [json_name = "draftDismissNotice"];</code>
-     */
-    public Builder clearDraftDismissNotice() {
-      copyOnWrite();
-      instance.clearDraftDismissNotice();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.AttachmentPauseUploadAction attachment_pause_upload = 33 [json_name = "attachmentPauseUpload"];</code>
      */
     @java.lang.Override
@@ -4448,6 +4400,54 @@ public  final class MediaEvent extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.DraftShowNoticeAction draft_show_notice = 44 [json_name = "draftShowNotice"];</code>
+     */
+    @java.lang.Override
+    public boolean hasDraftShowNotice() {
+      return instance.hasDraftShowNotice();
+    }
+    /**
+     * <code>.remoteagent.core.v1.DraftShowNoticeAction draft_show_notice = 44 [json_name = "draftShowNotice"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.DraftShowNoticeAction getDraftShowNotice() {
+      return instance.getDraftShowNotice();
+    }
+    /**
+     * <code>.remoteagent.core.v1.DraftShowNoticeAction draft_show_notice = 44 [json_name = "draftShowNotice"];</code>
+     */
+    public Builder setDraftShowNotice(io.github.lewin671.remoteagent.core.proto.DraftShowNoticeAction value) {
+      copyOnWrite();
+      instance.setDraftShowNotice(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.DraftShowNoticeAction draft_show_notice = 44 [json_name = "draftShowNotice"];</code>
+     */
+    public Builder setDraftShowNotice(
+        io.github.lewin671.remoteagent.core.proto.DraftShowNoticeAction.Builder builderForValue) {
+      copyOnWrite();
+      instance.setDraftShowNotice(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.DraftShowNoticeAction draft_show_notice = 44 [json_name = "draftShowNotice"];</code>
+     */
+    public Builder mergeDraftShowNotice(io.github.lewin671.remoteagent.core.proto.DraftShowNoticeAction value) {
+      copyOnWrite();
+      instance.mergeDraftShowNotice(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.DraftShowNoticeAction draft_show_notice = 44 [json_name = "draftShowNotice"];</code>
+     */
+    public Builder clearDraftShowNotice() {
+      copyOnWrite();
+      instance.clearDraftShowNotice();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.MediaEvent)
   }
   @java.lang.Override
@@ -4496,7 +4496,6 @@ public  final class MediaEvent extends
             io.github.lewin671.remoteagent.core.proto.DraftClearAction.class,
             io.github.lewin671.remoteagent.core.proto.DraftForgetSessionAction.class,
             io.github.lewin671.remoteagent.core.proto.DraftClearAllAction.class,
-            io.github.lewin671.remoteagent.core.proto.DraftDismissNoticeAction.class,
             io.github.lewin671.remoteagent.core.proto.AttachmentPauseUploadAction.class,
             io.github.lewin671.remoteagent.core.proto.AttachmentResumeUploadAction.class,
             io.github.lewin671.remoteagent.core.proto.AttachmentPrepareImageResultEvent.class,
@@ -4508,15 +4507,16 @@ public  final class MediaEvent extends
             io.github.lewin671.remoteagent.core.proto.DraftImageViewerNavigateAction.class,
             io.github.lewin671.remoteagent.core.proto.DraftImageViewerCloseAction.class,
             io.github.lewin671.remoteagent.core.proto.DraftAppendTextAction.class,
+            io.github.lewin671.remoteagent.core.proto.DraftShowNoticeAction.class,
           };
           java.lang.String info =
-              "\u0000*\u0001\u0000\u0001+*\u0000\u0000\u0000\u0001<\u0000\u0002<\u0000\u0003<\u0000" +
+              "\u0000*\u0001\u0000\u0001,*\u0000\u0000\u0000\u0001<\u0000\u0002<\u0000\u0003<\u0000" +
               "\u0004<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\t<\u0000\n<\u0000\u000b<\u0000" +
               "\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000\u0012<\u0000" +
               "\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0016<\u0000\u0017<\u0000\u0018<\u0000\u0019" +
               "<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d<\u0000\u001e<\u0000\u001f<\u0000" +
-              " <\u0000!<\u0000\"<\u0000#<\u0000$<\u0000%<\u0000&<\u0000\'<\u0000(<\u0000)<\u0000" +
-              "*<\u0000+<\u0000";
+              "!<\u0000\"<\u0000#<\u0000$<\u0000%<\u0000&<\u0000\'<\u0000(<\u0000)<\u0000*<\u0000" +
+              "+<\u0000,<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

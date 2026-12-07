@@ -188,7 +188,7 @@ export function SessionScreenView({
   const canSplit = wide && width >= 840;
 
   const hasContent =
-    (vm.timeline?.items.length ?? 0) > 0 || !!vm.composer?.hasPendingTray;
+    (vm.timeline?.items.length ?? 0) > 0 || !!vm.composer?.trayVisible;
   const pending = (!header || (!header.found && header.absentStage !== SessionOpeningStage.MISSING && header.absentStage !== SessionOpeningStage.LOOKUP_FAILED)) && !hasContent;
   const exited = !!header?.exited;
   const showEndCard = !!vm.bottomCard?.visible;

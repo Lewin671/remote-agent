@@ -16,14 +16,10 @@ struct ImageStrip: View {
 
     @ScaledMetric(relativeTo: .caption) private var scaledSide: CGFloat = 56
 
-    private var scopeKey: String { scope.debugKey }
-
     var body: some View {
-        let coreBanner = draft.hasBannerText ? draft.bannerText.rendered() : ""
-        let localNotice = center.notices[scopeKey]?.text ?? ""
-        let bannerText = !coreBanner.isEmpty ? coreBanner : localNotice
-        let bannerIsError = !coreBanner.isEmpty && draft.bannerIsError
-        let bannerCanRetry = !coreBanner.isEmpty && draft.bannerCanRetry
+        let bannerText = draft.hasBannerText ? draft.bannerText.rendered() : ""
+        let bannerIsError = draft.bannerIsError
+        let bannerCanRetry = draft.bannerCanRetry
         let originalHint = draft.hasOriginalHint ? draft.originalHint.rendered() : ""
         let metadataNotice = draft.hasFileMetadataNotice ? draft.fileMetadataNotice.rendered() : ""
 
@@ -85,11 +81,6 @@ struct ImageStrip: View {
             if !draft.images.isEmpty {
                 Task { await host.openDraftImageViewer(scope: scope, index: 0) }
             }
-        }
-        .task(id: center.notices[scopeKey]?.id) {
-            guard let noticeID = center.notices[scopeKey]?.id else { return }
-            try? await Task.sleep(for: .seconds(4))
-            if !Task.isCancelled { center.clearNotice(scopeKey, id: noticeID) }
         }
     }
 
@@ -206,7 +197,7 @@ private struct DraftThumb: View {
         let posLabel = item.hasPositionA11Y
             ? item.positionA11Y.rendered()
             : (item.hasPositionText ? item.positionText.rendered() : item.displayName)
-        let statusVal = item.hasStatusText ? item.statusText.rendered() : ""
+        let statusVal = item.hasErrorCaption ? item.errorCaption.rendered() : (item.hasStatusText ? item.statusText.rendered() : "")
         let removeLabel = item.hasRemoveA11Y ? item.removeA11Y.rendered() : ""
         ZStack(alignment: .topLeading) {
             Button(action: onOpen) {

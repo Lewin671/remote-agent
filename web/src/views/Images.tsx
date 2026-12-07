@@ -36,7 +36,7 @@ import type { Text } from "../gen/remoteagent/core/v1/text_pb";
 import { ImageFormat } from "../gen/remoteagent/v1/event_pb";
 import { ChevronLeft, ChevronRight, X } from "../icons";
 import { matchesFormat, mimeOf } from "../imageview";
-import { errorText, type ImageResult, type Remote } from "../remote";
+import { errorText, type Remote } from "../remote";
 import { saveBlobAsDownload } from "../shared-files";
 import { Exp, GlassButton, useDialogFocus, useEscape } from "../ui";
 import { useRowExpanded } from "./RowState";
@@ -270,7 +270,8 @@ export function GenCard({
 
 type Load =
   | { kind: "idle" | "loading" }
-  | ImageResult;
+  | { kind: "ok"; blob: Blob }
+  | { kind: "note"; text: string; canRetry: boolean };
 
 function noteState(caption: string, canRetry = false): Load {
   return { kind: "note", text: caption, canRetry };
@@ -297,13 +298,7 @@ function useDisplay(
   const localLoad = useMemo<Load | undefined>(() => {
     if (!local) return;
     if (localBlob) {
-      return {
-        kind: "ok",
-        blob: localBlob,
-        width: 0,
-        height: 0,
-        format: ImageFormat.UNSPECIFIED,
-      };
+      return { kind: "ok", blob: localBlob };
     }
     return { kind: local.state === AttachmentItemState.FAILED ? "idle" : "loading" };
   }, [local, localBlob]);
@@ -389,7 +384,7 @@ export function ImageViewer({
   const hasNext = draftViewer ? draftViewer.hasNext : !!viewer?.hasNext;
   const positionText = draftViewer
     ? renderText(draftViewer.positionText)
-    : renderText(img?.positionText) || renderText(viewer?.positionText);
+    : renderText(img?.positionText);
   const activeKey = sharedFile
     ? `sf:${sharedFile.name}`
     : draftViewer
@@ -403,7 +398,7 @@ export function ImageViewer({
 
   const fetched = useDisplay(remote, sid, img, attempt, local, localBlob);
   const load: Load = sharedFile
-    ? { kind: "ok", blob: sharedFile.blob, width: 0, height: 0, format: ImageFormat.UNSPECIFIED }
+    ? { kind: "ok", blob: sharedFile.blob }
     : fetched;
   const full = useObjectUrl(load.kind === "ok" ? load.blob : undefined);
   const unavailable = !local && load.kind === "note" ? load : undefined;

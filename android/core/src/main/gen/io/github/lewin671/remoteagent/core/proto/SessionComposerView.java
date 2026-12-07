@@ -725,30 +725,30 @@ public  final class SessionComposerView extends
     bitField0_ = (bitField0_ & ~0x00000040);
   }
 
-  public static final int HAS_PENDING_TRAY_FIELD_NUMBER = 19;
-  private boolean hasPendingTray_;
+  public static final int TRAY_VISIBLE_FIELD_NUMBER = 19;
+  private boolean trayVisible_;
   /**
-   * <code>bool has_pending_tray = 19 [json_name = "hasPendingTray"];</code>
-   * @return The hasPendingTray.
+   * <code>bool tray_visible = 19 [json_name = "trayVisible"];</code>
+   * @return The trayVisible.
    */
   @java.lang.Override
-  public boolean getHasPendingTray() {
-    return hasPendingTray_;
+  public boolean getTrayVisible() {
+    return trayVisible_;
   }
   /**
-   * <code>bool has_pending_tray = 19 [json_name = "hasPendingTray"];</code>
-   * @param value The hasPendingTray to set.
+   * <code>bool tray_visible = 19 [json_name = "trayVisible"];</code>
+   * @param value The trayVisible to set.
    */
-  private void setHasPendingTray(boolean value) {
+  private void setTrayVisible(boolean value) {
     
-    hasPendingTray_ = value;
+    trayVisible_ = value;
   }
   /**
-   * <code>bool has_pending_tray = 19 [json_name = "hasPendingTray"];</code>
+   * <code>bool tray_visible = 19 [json_name = "trayVisible"];</code>
    */
-  private void clearHasPendingTray() {
+  private void clearTrayVisible() {
 
-    hasPendingTray_ = false;
+    trayVisible_ = false;
   }
 
   public static final int SHOW_DISABLED_REASON_FIELD_NUMBER = 20;
@@ -1594,30 +1594,30 @@ public  final class SessionComposerView extends
     }
 
     /**
-     * <code>bool has_pending_tray = 19 [json_name = "hasPendingTray"];</code>
-     * @return The hasPendingTray.
+     * <code>bool tray_visible = 19 [json_name = "trayVisible"];</code>
+     * @return The trayVisible.
      */
     @java.lang.Override
-    public boolean getHasPendingTray() {
-      return instance.getHasPendingTray();
+    public boolean getTrayVisible() {
+      return instance.getTrayVisible();
     }
     /**
-     * <code>bool has_pending_tray = 19 [json_name = "hasPendingTray"];</code>
-     * @param value The hasPendingTray to set.
+     * <code>bool tray_visible = 19 [json_name = "trayVisible"];</code>
+     * @param value The trayVisible to set.
      * @return This builder for chaining.
      */
-    public Builder setHasPendingTray(boolean value) {
+    public Builder setTrayVisible(boolean value) {
       copyOnWrite();
-      instance.setHasPendingTray(value);
+      instance.setTrayVisible(value);
       return this;
     }
     /**
-     * <code>bool has_pending_tray = 19 [json_name = "hasPendingTray"];</code>
+     * <code>bool tray_visible = 19 [json_name = "trayVisible"];</code>
      * @return This builder for chaining.
      */
-    public Builder clearHasPendingTray() {
+    public Builder clearTrayVisible() {
       copyOnWrite();
-      instance.clearHasPendingTray();
+      instance.clearTrayVisible();
       return this;
     }
 
@@ -1684,7 +1684,7 @@ public  final class SessionComposerView extends
             "canSend_",
             "canInterrupt_",
             "interruptError_",
-            "hasPendingTray_",
+            "trayVisible_",
             "showDisabledReason_",
           };
           java.lang.String info =

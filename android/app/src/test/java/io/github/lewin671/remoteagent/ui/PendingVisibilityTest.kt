@@ -45,6 +45,7 @@ class PendingVisibilityTest {
         if (item != null) {
             val gKind = if (paused) SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_PAUSED else SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_QUEUE
             val gKey = if (paused) UiMessages.queueGroupPaused().key else UiMessages.queueGroupQueue().key
+            composer.setTrayVisible(true)
             composer.setPendingTray(
                 SessionPendingTrayView.newBuilder()
                     .setTotalCount(1)

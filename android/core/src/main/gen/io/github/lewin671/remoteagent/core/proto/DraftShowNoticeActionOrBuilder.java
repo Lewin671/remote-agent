@@ -6,8 +6,8 @@
 package io.github.lewin671.remoteagent.core.proto;
 
 @com.google.protobuf.Generated
-public interface DraftDismissNoticeActionOrBuilder extends
-    // @@protoc_insertion_point(interface_extends:remoteagent.core.v1.DraftDismissNoticeAction)
+public interface DraftShowNoticeActionOrBuilder extends
+    // @@protoc_insertion_point(interface_extends:remoteagent.core.v1.DraftShowNoticeAction)
     com.google.protobuf.MessageLiteOrBuilder {
 
   /**
@@ -20,4 +20,16 @@ public interface DraftDismissNoticeActionOrBuilder extends
    * @return The scope.
    */
   io.github.lewin671.remoteagent.core.proto.DraftScope getScope();
+
+  /**
+   * <code>string text = 2 [json_name = "text"];</code>
+   * @return The text.
+   */
+  java.lang.String getText();
+  /**
+   * <code>string text = 2 [json_name = "text"];</code>
+   * @return The bytes for text.
+   */
+  com.google.protobuf.ByteString
+      getTextBytes();
 }

@@ -2857,6 +2857,19 @@ func TestSessionComposerGatingAndInterruptError(t *testing.T) {
 	if svm.GetComposer().GetInterruptError() != nil {
 		t.Fatalf("expected nil interrupt_error while busy, got %+v", svm.GetComposer().GetInterruptError())
 	}
+	if svm.GetComposer().GetTrayVisible() {
+		t.Fatalf("expected tray_visible=false when pending tray is empty")
+	}
+	var intMenu *corev1.SessionMenuItemView
+	for _, mi := range svm.GetActions().GetMenuItems() {
+		if mi.GetKind() == corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_INTERRUPT {
+			intMenu = mi
+			break
+		}
+	}
+	if intMenu == nil || intMenu.GetEnabled() || !intMenu.GetBusy() || !intMenu.GetDanger() || intMenu.GetNoteText() != nil {
+		t.Fatalf("expected busy interrupt menu item (enabled=false busy=true danger=true note=nil), got %+v", intMenu)
+	}
 
 	// Settle INTERRUPT failed -> CanInterrupt becomes true again and InterruptError carries session.interrupt_failed.
 	settleCommandFailed(c, 1_791_078_061_100, cmds1[0], "failed_precondition")

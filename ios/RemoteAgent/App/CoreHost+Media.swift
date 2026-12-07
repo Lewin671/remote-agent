@@ -562,9 +562,10 @@ extension CoreHost {
         }
     }
 
-    func dismissDraftNotice(scope: PBDraftScope) async {
-        guard !closed else { return }
-        await dispatch { $0.media.draftDismissNotice = .with { $0.scope = scope } }
+    func showDraftNotice(scope: PBDraftScope, text: String) async {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !closed, !trimmed.isEmpty else { return }
+        await dispatch { $0.media.draftShowNotice = .with { $0.scope = scope; $0.text = trimmed } }
     }
 
     func pauseAttachmentUpload(scope: PBDraftScope, itemID: String) async {

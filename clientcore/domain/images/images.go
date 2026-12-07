@@ -557,7 +557,6 @@ func BuildViewerView(
 	out.CurrentIndex = cur
 	out.HasPrev = cur > 0
 	out.HasNext = cur+1 < total
-	out.PositionText = text.Plain(strconv.Itoa(int(cur)+1) + " / " + strconv.Itoa(int(total)))
 	curImg := all[cur]
 	out.CurrentImage = curImg
 	if open {

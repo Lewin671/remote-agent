@@ -387,6 +387,7 @@ internal fun sessionFixtureVm(
                             .setTotalCount(ordered.size)
                             .setCollapsedVisibleCount(if (ordered.size > 3) 2 else ordered.size)
                         setPendingTray(trayB)
+                        setTrayVisible(ordered.isNotEmpty())
                     }
                 },
         )

@@ -115,7 +115,6 @@ object AccountMemory {
         account = null
         Drafts.clear()
         CleanupDraft.clear()
-        DraftUiNotices.clear()
         ViewerImages.clear()
     }
 }

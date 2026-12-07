@@ -1067,7 +1067,7 @@ class Remote(
     fun forgetDraftSession(sessionId: String) = coreHost.forgetDraftSession(sessionId)
     fun clearAllDrafts() = coreHost.clearAllDrafts()
     suspend fun clearAllDraftsAndWait() = coreHost.clearAllDraftsAndWait()
-    fun dismissDraftNotice(scope: DraftScope) = coreHost.dismissDraftNotice(scope)
+    fun showDraftNotice(scope: DraftScope, text: String) = coreHost.showDraftNotice(scope, text)
     fun pauseAttachmentUpload(scope: DraftScope, itemId: String) = coreHost.pauseAttachmentUpload(scope, itemId)
     fun resumeAttachmentUpload(scope: DraftScope, itemId: String) = coreHost.resumeAttachmentUpload(scope, itemId)
     fun sendDraftSession(sessionId: String, mode: SendMode = SendMode.SEND_MODE_STEER) = coreHost.sendDraftSession(sessionId, mode)

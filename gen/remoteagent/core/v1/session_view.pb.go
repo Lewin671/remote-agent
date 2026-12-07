@@ -4595,7 +4595,7 @@ type SessionComposerView struct {
 	CanSend                      bool                    `protobuf:"varint,16,opt,name=can_send,json=canSend,proto3" json:"can_send,omitempty"`
 	CanInterrupt                 bool                    `protobuf:"varint,17,opt,name=can_interrupt,json=canInterrupt,proto3" json:"can_interrupt,omitempty"`
 	InterruptError               *Text                   `protobuf:"bytes,18,opt,name=interrupt_error,json=interruptError,proto3" json:"interrupt_error,omitempty"`
-	HasPendingTray               bool                    `protobuf:"varint,19,opt,name=has_pending_tray,json=hasPendingTray,proto3" json:"has_pending_tray,omitempty"`
+	TrayVisible                  bool                    `protobuf:"varint,19,opt,name=tray_visible,json=trayVisible,proto3" json:"tray_visible,omitempty"`
 	ShowDisabledReason           bool                    `protobuf:"varint,20,opt,name=show_disabled_reason,json=showDisabledReason,proto3" json:"show_disabled_reason,omitempty"`
 	unknownFields                protoimpl.UnknownFields
 	sizeCache                    protoimpl.SizeCache
@@ -4757,9 +4757,9 @@ func (x *SessionComposerView) GetInterruptError() *Text {
 	return nil
 }
 
-func (x *SessionComposerView) GetHasPendingTray() bool {
+func (x *SessionComposerView) GetTrayVisible() bool {
 	if x != nil {
-		return x.HasPendingTray
+		return x.TrayVisible
 	}
 	return false
 }
@@ -6875,7 +6875,6 @@ type SessionImageViewerView struct {
 	TotalCount   int32                   `protobuf:"varint,3,opt,name=total_count,json=totalCount,proto3" json:"total_count,omitempty"`
 	HasPrev      bool                    `protobuf:"varint,4,opt,name=has_prev,json=hasPrev,proto3" json:"has_prev,omitempty"`
 	HasNext      bool                    `protobuf:"varint,5,opt,name=has_next,json=hasNext,proto3" json:"has_next,omitempty"`
-	PositionText *Text                   `protobuf:"bytes,6,opt,name=position_text,json=positionText,proto3" json:"position_text,omitempty"`
 	CurrentImage *SessionViewerImageView `protobuf:"bytes,7,opt,name=current_image,json=currentImage,proto3" json:"current_image,omitempty"`
 	EmptyText    *Text                   `protobuf:"bytes,8,opt,name=empty_text,json=emptyText,proto3" json:"empty_text,omitempty"`
 	// Embedded 320px preview bytes for the active page and its immediate neighbors
@@ -6949,13 +6948,6 @@ func (x *SessionImageViewerView) GetHasNext() bool {
 		return x.HasNext
 	}
 	return false
-}
-
-func (x *SessionImageViewerView) GetPositionText() *Text {
-	if x != nil {
-		return x.PositionText
-	}
-	return nil
 }
 
 func (x *SessionImageViewerView) GetCurrentImage() *SessionViewerImageView {
@@ -9428,7 +9420,7 @@ const file_remoteagent_core_v1_session_view_proto_rawDesc = "" +
 	"\ffailed_count\x18\x04 \x01(\x05R\vfailedCount\x12\x18\n" +
 	"\aoffline\x18\x05 \x01(\bR\aoffline\x12<\n" +
 	"\x04undo\x18\x06 \x01(\v2(.remoteagent.core.v1.SessionTrayUndoViewR\x04undo\x126\n" +
-	"\x17collapsed_visible_count\x18\a \x01(\x05R\x15collapsedVisibleCount\"\xd2\b\n" +
+	"\x17collapsed_visible_count\x18\a \x01(\x05R\x15collapsedVisibleCount\"\xcb\b\n" +
 	"\x13SessionComposerView\x12\x18\n" +
 	"\aenabled\x18\x01 \x01(\bR\aenabled\x12B\n" +
 	"\x0fdisabled_reason\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\x0edisabledReason\x12;\n" +
@@ -9448,8 +9440,8 @@ const file_remoteagent_core_v1_session_view_proto_rawDesc = "" +
 	"\x05draft\x18\x0f \x01(\v2(.remoteagent.core.v1.AttachmentDraftViewR\x05draft\x12\x19\n" +
 	"\bcan_send\x18\x10 \x01(\bR\acanSend\x12#\n" +
 	"\rcan_interrupt\x18\x11 \x01(\bR\fcanInterrupt\x12B\n" +
-	"\x0finterrupt_error\x18\x12 \x01(\v2\x19.remoteagent.core.v1.TextR\x0einterruptError\x12(\n" +
-	"\x10has_pending_tray\x18\x13 \x01(\bR\x0ehasPendingTray\x120\n" +
+	"\x0finterrupt_error\x18\x12 \x01(\v2\x19.remoteagent.core.v1.TextR\x0einterruptError\x12!\n" +
+	"\ftray_visible\x18\x13 \x01(\bR\vtrayVisible\x120\n" +
 	"\x14show_disabled_reason\x18\x14 \x01(\bR\x12showDisabledReason\"\xb1\x01\n" +
 	"\x19SessionTimelineBannerView\x12-\n" +
 	"\x04text\x18\x01 \x01(\v2\x19.remoteagent.core.v1.TextR\x04text\x12\x1b\n" +
@@ -9664,19 +9656,18 @@ const file_remoteagent_core_v1_session_view_proto_rawDesc = "" +
 	"tool_titleR\tsize_textR\faspect_ratioR\x14clamped_aspect_ratioR\x0efile_extensionR\x12in_collapsed_groupR\x05widthR\x06heightR\apreview\"X\n" +
 	"\x19SessionViewerPreviewEntry\x12!\n" +
 	"\fviewer_index\x18\x01 \x01(\x05R\vviewerIndex\x12\x18\n" +
-	"\apreview\x18\x02 \x01(\fR\apreview\"\xc0\x03\n" +
+	"\apreview\x18\x02 \x01(\fR\apreview\"\x95\x03\n" +
 	"\x16SessionImageViewerView\x12\x12\n" +
 	"\x04open\x18\x01 \x01(\bR\x04open\x12#\n" +
 	"\rcurrent_index\x18\x02 \x01(\x05R\fcurrentIndex\x12\x1f\n" +
 	"\vtotal_count\x18\x03 \x01(\x05R\n" +
 	"totalCount\x12\x19\n" +
 	"\bhas_prev\x18\x04 \x01(\bR\ahasPrev\x12\x19\n" +
-	"\bhas_next\x18\x05 \x01(\bR\ahasNext\x12>\n" +
-	"\rposition_text\x18\x06 \x01(\v2\x19.remoteagent.core.v1.TextR\fpositionText\x12P\n" +
+	"\bhas_next\x18\x05 \x01(\bR\ahasNext\x12P\n" +
 	"\rcurrent_image\x18\a \x01(\v2+.remoteagent.core.v1.SessionViewerImageViewR\fcurrentImage\x128\n" +
 	"\n" +
 	"empty_text\x18\b \x01(\v2\x19.remoteagent.core.v1.TextR\temptyText\x12J\n" +
-	"\bpreviews\x18\t \x03(\v2..remoteagent.core.v1.SessionViewerPreviewEntryR\bpreviews\"\x87\x01\n" +
+	"\bpreviews\x18\t \x03(\v2..remoteagent.core.v1.SessionViewerPreviewEntryR\bpreviewsJ\x04\b\x06\x10\aR\rposition_text\"\x87\x01\n" +
 	"\x18SessionAsyncQuestionItem\x12\x1f\n" +
 	"\vquestion_id\x18\x01 \x01(\tR\n" +
 	"questionId\x12J\n" +
@@ -10347,38 +10338,37 @@ var file_remoteagent_core_v1_session_view_proto_depIdxs = []int32{
 	98,  // 208: remoteagent.core.v1.SessionViewerImageView.meta_text:type_name -> remoteagent.core.v1.Text
 	98,  // 209: remoteagent.core.v1.SessionViewerImageView.unsynced_note:type_name -> remoteagent.core.v1.Text
 	98,  // 210: remoteagent.core.v1.SessionViewerImageView.position_text:type_name -> remoteagent.core.v1.Text
-	98,  // 211: remoteagent.core.v1.SessionImageViewerView.position_text:type_name -> remoteagent.core.v1.Text
-	62,  // 212: remoteagent.core.v1.SessionImageViewerView.current_image:type_name -> remoteagent.core.v1.SessionViewerImageView
-	98,  // 213: remoteagent.core.v1.SessionImageViewerView.empty_text:type_name -> remoteagent.core.v1.Text
-	63,  // 214: remoteagent.core.v1.SessionImageViewerView.previews:type_name -> remoteagent.core.v1.SessionViewerPreviewEntry
-	37,  // 215: remoteagent.core.v1.SessionAsyncQuestionItem.questions:type_name -> remoteagent.core.v1.SessionQuestionStepView
-	106, // 216: remoteagent.core.v1.SessionPlanItem.document:type_name -> remoteagent.core.v1.MarkdownDocument
-	106, // 217: remoteagent.core.v1.SessionPlanItem.folded_document:type_name -> remoteagent.core.v1.MarkdownDocument
-	17,  // 218: remoteagent.core.v1.SessionNoteItem.kind:type_name -> remoteagent.core.v1.SessionNoteKind
-	16,  // 219: remoteagent.core.v1.SessionNoteItem.tone:type_name -> remoteagent.core.v1.SessionNoteTone
-	98,  // 220: remoteagent.core.v1.SessionNoteItem.text:type_name -> remoteagent.core.v1.Text
-	98,  // 221: remoteagent.core.v1.SessionNoteItem.meta:type_name -> remoteagent.core.v1.Text
-	98,  // 222: remoteagent.core.v1.SessionNoteItem.emphasis:type_name -> remoteagent.core.v1.Text
-	98,  // 223: remoteagent.core.v1.SessionNotifyReceiptItem.label:type_name -> remoteagent.core.v1.Text
-	98,  // 224: remoteagent.core.v1.SessionNotifyReceiptItem.time:type_name -> remoteagent.core.v1.Text
-	113, // 225: remoteagent.core.v1.SessionTurnEndItem.outcome:type_name -> remoteagent.v1.TurnOutcome
-	98,  // 226: remoteagent.core.v1.SessionTurnEndItem.label:type_name -> remoteagent.core.v1.Text
-	98,  // 227: remoteagent.core.v1.SessionErrorLineItem.text:type_name -> remoteagent.core.v1.Text
-	98,  // 228: remoteagent.core.v1.SessionForkItem.source_title:type_name -> remoteagent.core.v1.Text
-	98,  // 229: remoteagent.core.v1.SessionForkItem.text:type_name -> remoteagent.core.v1.Text
-	18,  // 230: remoteagent.core.v1.SessionInputStateItem.kind:type_name -> remoteagent.core.v1.SessionInputNoticeKind
-	98,  // 231: remoteagent.core.v1.SessionInputStateItem.status_text:type_name -> remoteagent.core.v1.Text
-	98,  // 232: remoteagent.core.v1.SessionQuietScheduledGroupItem.title:type_name -> remoteagent.core.v1.Text
-	49,  // 233: remoteagent.core.v1.SessionQuietScheduledGroupItem.items:type_name -> remoteagent.core.v1.SessionTimelineItem
-	98,  // 234: remoteagent.core.v1.SessionSkeletonItem.text:type_name -> remoteagent.core.v1.Text
-	107, // 235: remoteagent.core.v1.SessionAnswerPlanAction.choice:type_name -> remoteagent.v1.PlanChoice
-	19,  // 236: remoteagent.core.v1.SessionSimpleCommandAction.kind:type_name -> remoteagent.core.v1.SessionSimpleCommandKind
-	102, // 237: remoteagent.core.v1.SessionSetApprovalModeAction.mode:type_name -> remoteagent.v1.ApprovalMode
-	238, // [238:238] is the sub-list for method output_type
-	238, // [238:238] is the sub-list for method input_type
-	238, // [238:238] is the sub-list for extension type_name
-	238, // [238:238] is the sub-list for extension extendee
-	0,   // [0:238] is the sub-list for field type_name
+	62,  // 211: remoteagent.core.v1.SessionImageViewerView.current_image:type_name -> remoteagent.core.v1.SessionViewerImageView
+	98,  // 212: remoteagent.core.v1.SessionImageViewerView.empty_text:type_name -> remoteagent.core.v1.Text
+	63,  // 213: remoteagent.core.v1.SessionImageViewerView.previews:type_name -> remoteagent.core.v1.SessionViewerPreviewEntry
+	37,  // 214: remoteagent.core.v1.SessionAsyncQuestionItem.questions:type_name -> remoteagent.core.v1.SessionQuestionStepView
+	106, // 215: remoteagent.core.v1.SessionPlanItem.document:type_name -> remoteagent.core.v1.MarkdownDocument
+	106, // 216: remoteagent.core.v1.SessionPlanItem.folded_document:type_name -> remoteagent.core.v1.MarkdownDocument
+	17,  // 217: remoteagent.core.v1.SessionNoteItem.kind:type_name -> remoteagent.core.v1.SessionNoteKind
+	16,  // 218: remoteagent.core.v1.SessionNoteItem.tone:type_name -> remoteagent.core.v1.SessionNoteTone
+	98,  // 219: remoteagent.core.v1.SessionNoteItem.text:type_name -> remoteagent.core.v1.Text
+	98,  // 220: remoteagent.core.v1.SessionNoteItem.meta:type_name -> remoteagent.core.v1.Text
+	98,  // 221: remoteagent.core.v1.SessionNoteItem.emphasis:type_name -> remoteagent.core.v1.Text
+	98,  // 222: remoteagent.core.v1.SessionNotifyReceiptItem.label:type_name -> remoteagent.core.v1.Text
+	98,  // 223: remoteagent.core.v1.SessionNotifyReceiptItem.time:type_name -> remoteagent.core.v1.Text
+	113, // 224: remoteagent.core.v1.SessionTurnEndItem.outcome:type_name -> remoteagent.v1.TurnOutcome
+	98,  // 225: remoteagent.core.v1.SessionTurnEndItem.label:type_name -> remoteagent.core.v1.Text
+	98,  // 226: remoteagent.core.v1.SessionErrorLineItem.text:type_name -> remoteagent.core.v1.Text
+	98,  // 227: remoteagent.core.v1.SessionForkItem.source_title:type_name -> remoteagent.core.v1.Text
+	98,  // 228: remoteagent.core.v1.SessionForkItem.text:type_name -> remoteagent.core.v1.Text
+	18,  // 229: remoteagent.core.v1.SessionInputStateItem.kind:type_name -> remoteagent.core.v1.SessionInputNoticeKind
+	98,  // 230: remoteagent.core.v1.SessionInputStateItem.status_text:type_name -> remoteagent.core.v1.Text
+	98,  // 231: remoteagent.core.v1.SessionQuietScheduledGroupItem.title:type_name -> remoteagent.core.v1.Text
+	49,  // 232: remoteagent.core.v1.SessionQuietScheduledGroupItem.items:type_name -> remoteagent.core.v1.SessionTimelineItem
+	98,  // 233: remoteagent.core.v1.SessionSkeletonItem.text:type_name -> remoteagent.core.v1.Text
+	107, // 234: remoteagent.core.v1.SessionAnswerPlanAction.choice:type_name -> remoteagent.v1.PlanChoice
+	19,  // 235: remoteagent.core.v1.SessionSimpleCommandAction.kind:type_name -> remoteagent.core.v1.SessionSimpleCommandKind
+	102, // 236: remoteagent.core.v1.SessionSetApprovalModeAction.mode:type_name -> remoteagent.v1.ApprovalMode
+	237, // [237:237] is the sub-list for method output_type
+	237, // [237:237] is the sub-list for method input_type
+	237, // [237:237] is the sub-list for extension type_name
+	237, // [237:237] is the sub-list for extension extendee
+	0,   // [0:237] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_session_view_proto_init() }

@@ -60,7 +60,7 @@ function makeDraft(overrides: Parameters<typeof create<typeof AttachmentDraftVie
 it("offers 照片和视频 / 文件 and forwards forceFile=true when selecting under 文件", async () => {
   const onPickFiles = vi.fn();
   const draft = makeDraft();
-  mount(<AttachButton draft={draft} blocked="" onPickFiles={onPickFiles} onBlocked={() => undefined} />);
+  mount(<AttachButton draft={draft} onPickFiles={onPickFiles} onBlocked={() => undefined} />);
   await act(async () => host.querySelector<HTMLButtonElement>("button")!.click());
   expect([...host.querySelectorAll('[role="menuitem"]')].map((b) => b.textContent)).toEqual([
     message("attachment.photos_videos"),
@@ -83,7 +83,7 @@ it("does not draw the hidden file inputs again when the button is drawn again", 
   const types = vi.spyOn(HTMLInputElement.prototype, "type", "set");
   const page = (n: number) => (
     <div data-n={n}>
-      <AttachButton draft={draft} blocked="" onPickFiles={onPickFiles} onBlocked={onBlocked} />
+      <AttachButton draft={draft} onPickFiles={onPickFiles} onBlocked={onBlocked} />
     </div>
   );
   mount(page(0));
@@ -95,7 +95,7 @@ it("does not draw the hidden file inputs again when the button is drawn again", 
 
 it("keeps the direct image picker without file capability", async () => {
   const draft = makeDraft({ galleryAllowsVideo: false, canPickFiles: false, galleryAcceptMime: "image/*" });
-  mount(<AttachButton draft={draft} blocked="" onPickFiles={() => undefined} onBlocked={() => undefined} />);
+  mount(<AttachButton draft={draft} onPickFiles={() => undefined} onBlocked={() => undefined} />);
   expect(host.querySelector(`[aria-label="${message("image.add")}"]`)).toBeTruthy();
   const input = host.querySelector<HTMLInputElement>("input[accept]")!;
   expect(input.accept).toBe("image/*");
@@ -210,7 +210,7 @@ it("uses one chip for progress, pause/resume, failed retry/remove and sent files
 
 it("closes the plus menu after either choice, outside click and Escape", async () => {
   const draft = makeDraft();
-  mount(<AttachButton draft={draft} blocked="" onPickFiles={() => undefined} onBlocked={() => undefined} />);
+  mount(<AttachButton draft={draft} onPickFiles={() => undefined} onBlocked={() => undefined} />);
   const plus = () => host.querySelector<HTMLButtonElement>(`button[aria-label="${message("new_session.ios_attach")}"]`)!;
   const menus = () => host.querySelectorAll('[role="menu"]');
   const inputs = [...host.querySelectorAll<HTMLInputElement>('input[type="file"]')];
@@ -358,7 +358,7 @@ it.each(["same button", "outside", "textarea", "typing", "escape", "choice"])(
     mount(
       <div className="cbar">
         <textarea />
-        <AttachButton draft={draft} blocked="" onPickFiles={() => undefined} onBlocked={() => undefined} />
+        <AttachButton draft={draft} onPickFiles={() => undefined} onBlocked={() => undefined} />
         <div className="outside">outside</div>
       </div>,
     );
@@ -397,7 +397,7 @@ it("does not focus a closed keyboard when the attachment menu is used", () => {
   mount(
     <div className="cbar">
       <textarea />
-      <AttachButton draft={draft} blocked="" onPickFiles={() => undefined} onBlocked={() => undefined} />
+      <AttachButton draft={draft} onPickFiles={() => undefined} onBlocked={() => undefined} />
     </div>,
   );
   const plus = host.querySelector<HTMLButtonElement>(".cm-plus")!;

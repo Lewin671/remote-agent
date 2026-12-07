@@ -110,7 +110,7 @@ export function Composer({
   const showSendAfter = running && hasDraft && supportsQueueMode;
   const twoRow = showSendAfter || t.length > 20 || text.includes("\n");
 
-  const defaultMode = composer?.defaultSendMode || SendMode.STEER;
+  const defaultMode = composer ? composer.defaultSendMode : SendMode.STEER;
   const submit = (force = false, sendMode: SendMode = defaultMode) => {
     if (!canSend) return;
     if (t.startsWith("/") && !force && !itemCount) return setSlash(sendMode);
