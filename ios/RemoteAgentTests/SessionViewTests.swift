@@ -530,10 +530,6 @@ private struct ApprovalDockHarnessView: View {
             q.canRetry = phase == .failed
             q.errorText = .with { $0.literal = phase == .failed ? "network error" : "" }
             q.resolutionText = .with { $0.literal = "已回答" }
-            q.command = .with {
-                $0.canRetry = true
-                $0.errorText = .with { $0.literal = "network error" }
-            }
             render(
                 HomeQuestionCard(question: q)
                     .environment(model)

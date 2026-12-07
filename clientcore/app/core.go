@@ -943,26 +943,17 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 		if st.World.LoadingMoreSessions {
 			return nil
 		}
-		cur := c.m.homeEndedLimit
-		if cur <= 0 {
-			cur = lists.EndedPage
+		scopeKey := ""
+		if st.Scope != nil && !st.Scope.AllProjects {
+			scopeKey = st.Scope.Key
 		}
-		_, homeData := lists.BuildProjectsAndHome(&st.World, st.RememberedScope, st.RememberedScopeToken, nil, st.Scope, "", st.HomeFilterQuery, st.Cal, lists.HomeShown{
-			Ended:             cur,
-			SkipAttentionCard: true,
-		})
-		next := cur
-		if int(homeData.EndedHeld) >= cur || !st.World.HasMoreSessions {
-			next = cur + lists.EndedPage
-		}
-		c.m.homeEndedLimit = next
-		if int(homeData.EndedHeld) < next {
-			c.m.sync.RequestMoreSessions(ctx)
-		}
+		c.m.homeEndedLimit = c.bumpEndedLimit(ctx, c.m.homeEndedLimit, scopeKey)
 		ctx.Dirty.Add(true, false, false)
 
 	case *corev1.NavigationEvent_HomeRetryLoad:
-		if k.HomeRetryLoad.GetRetrySave() {
+		if k.HomeRetryLoad.GetDismissChangedElsewhere() {
+			c.m.sync.DismissProjectChangedElsewhere(ctx)
+		} else if k.HomeRetryLoad.GetRetrySave() {
 			if c.m.sync.RetryPrefs(ctx, k.HomeRetryLoad.GetProjectKey(), true) {
 				ctx.Dirty.Add(true, true, false)
 			}
@@ -1090,24 +1081,11 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 		if st.World.LoadingMoreSessions {
 			return nil
 		}
-		if k.ProjectLoadMoreEnded != nil && k.ProjectLoadMoreEnded.ProjectKey != "" {
-			pk := k.ProjectLoadMoreEnded.ProjectKey
+		if pk := k.ProjectLoadMoreEnded.GetProjectKey(); pk != "" {
 			if c.m.projectEndedLimit == nil {
 				c.m.projectEndedLimit = make(map[string]int)
 			}
-			cur := c.m.projectEndedLimit[pk]
-			if cur <= 0 {
-				cur = lists.EndedPage
-			}
-			page := lists.BuildProjectPage(&st.World, pk, -1, st.Cal)
-			next := cur
-			if len(page.Ended) >= cur || !st.World.HasMoreSessions {
-				next = cur + lists.EndedPage
-			}
-			c.m.projectEndedLimit[pk] = next
-			if len(page.Ended) < next {
-				c.m.sync.RequestMoreSessions(ctx)
-			}
+			c.m.projectEndedLimit[pk] = c.bumpEndedLimit(ctx, c.m.projectEndedLimit[pk], pk)
 		} else {
 			c.m.sync.RequestMoreSessions(ctx)
 		}
@@ -1463,6 +1441,24 @@ func (c *Core) submitListDirs(ctx *sync.StepContext, pickerKey, machineID, dirPa
 		dp.Loading = false
 		dp.ActiveRequestID = ""
 	}
+}
+
+func (c *Core) bumpEndedLimit(ctx *sync.StepContext, cur int, scopeKey string) int {
+	cur = max(cur, lists.EndedPage)
+	held := 0
+	for _, s := range c.m.state.World.Sessions {
+		if s != nil && (s.Info == nil || !s.Info.TaskOwned) && lists.Exited(s) && (scopeKey == "" || lists.ProjectKey(s) == scopeKey) {
+			held++
+		}
+	}
+	next := cur
+	if held >= cur || !c.m.state.World.HasMoreSessions {
+		next = cur + lists.EndedPage
+	}
+	if held < next {
+		c.m.sync.RequestMoreSessions(ctx)
+	}
+	return next
 }
 
 func dirParentPath(p string) string {

@@ -240,6 +240,178 @@ public  final class BannerView extends
     syncing_ = false;
   }
 
+  public static final int ACTION_FIELD_NUMBER = 7;
+  private int action_;
+  /**
+   * <code>.remoteagent.core.v1.BannerAction action = 7 [json_name = "action"];</code>
+   * @return The enum numeric value on the wire for action.
+   */
+  @java.lang.Override
+  public int getActionValue() {
+    return action_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.BannerAction action = 7 [json_name = "action"];</code>
+   * @return The action.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.BannerAction getAction() {
+    io.github.lewin671.remoteagent.core.proto.BannerAction result = io.github.lewin671.remoteagent.core.proto.BannerAction.forNumber(action_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.BannerAction.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.core.v1.BannerAction action = 7 [json_name = "action"];</code>
+   * @param value The enum numeric value on the wire for action to set.
+   */
+  private void setActionValue(int value) {
+      action_ = value;
+  }
+  /**
+   * <code>.remoteagent.core.v1.BannerAction action = 7 [json_name = "action"];</code>
+   * @param value The action to set.
+   */
+  private void setAction(io.github.lewin671.remoteagent.core.proto.BannerAction value) {
+    action_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.core.v1.BannerAction action = 7 [json_name = "action"];</code>
+   */
+  private void clearAction() {
+
+    action_ = 0;
+  }
+
+  public static final int DISMISSIBLE_FIELD_NUMBER = 8;
+  private boolean dismissible_;
+  /**
+   * <code>bool dismissible = 8 [json_name = "dismissible"];</code>
+   * @return The dismissible.
+   */
+  @java.lang.Override
+  public boolean getDismissible() {
+    return dismissible_;
+  }
+  /**
+   * <code>bool dismissible = 8 [json_name = "dismissible"];</code>
+   * @param value The dismissible to set.
+   */
+  private void setDismissible(boolean value) {
+    
+    dismissible_ = value;
+  }
+  /**
+   * <code>bool dismissible = 8 [json_name = "dismissible"];</code>
+   */
+  private void clearDismissible() {
+
+    dismissible_ = false;
+  }
+
+  public static final int SHOW_IN_SIDEBAR_FIELD_NUMBER = 9;
+  private boolean showInSidebar_;
+  /**
+   * <code>bool show_in_sidebar = 9 [json_name = "showInSidebar"];</code>
+   * @return The showInSidebar.
+   */
+  @java.lang.Override
+  public boolean getShowInSidebar() {
+    return showInSidebar_;
+  }
+  /**
+   * <code>bool show_in_sidebar = 9 [json_name = "showInSidebar"];</code>
+   * @param value The showInSidebar to set.
+   */
+  private void setShowInSidebar(boolean value) {
+    
+    showInSidebar_ = value;
+  }
+  /**
+   * <code>bool show_in_sidebar = 9 [json_name = "showInSidebar"];</code>
+   */
+  private void clearShowInSidebar() {
+
+    showInSidebar_ = false;
+  }
+
+  public static final int SHOW_IN_EMPTY_FIELD_NUMBER = 10;
+  private boolean showInEmpty_;
+  /**
+   * <code>bool show_in_empty = 10 [json_name = "showInEmpty"];</code>
+   * @return The showInEmpty.
+   */
+  @java.lang.Override
+  public boolean getShowInEmpty() {
+    return showInEmpty_;
+  }
+  /**
+   * <code>bool show_in_empty = 10 [json_name = "showInEmpty"];</code>
+   * @param value The showInEmpty to set.
+   */
+  private void setShowInEmpty(boolean value) {
+    
+    showInEmpty_ = value;
+  }
+  /**
+   * <code>bool show_in_empty = 10 [json_name = "showInEmpty"];</code>
+   */
+  private void clearShowInEmpty() {
+
+    showInEmpty_ = false;
+  }
+
+  public static final int BLOCKS_LOADING_SKELETON_FIELD_NUMBER = 11;
+  private boolean blocksLoadingSkeleton_;
+  /**
+   * <code>bool blocks_loading_skeleton = 11 [json_name = "blocksLoadingSkeleton"];</code>
+   * @return The blocksLoadingSkeleton.
+   */
+  @java.lang.Override
+  public boolean getBlocksLoadingSkeleton() {
+    return blocksLoadingSkeleton_;
+  }
+  /**
+   * <code>bool blocks_loading_skeleton = 11 [json_name = "blocksLoadingSkeleton"];</code>
+   * @param value The blocksLoadingSkeleton to set.
+   */
+  private void setBlocksLoadingSkeleton(boolean value) {
+    
+    blocksLoadingSkeleton_ = value;
+  }
+  /**
+   * <code>bool blocks_loading_skeleton = 11 [json_name = "blocksLoadingSkeleton"];</code>
+   */
+  private void clearBlocksLoadingSkeleton() {
+
+    blocksLoadingSkeleton_ = false;
+  }
+
+  public static final int CLOCK_ICON_FIELD_NUMBER = 12;
+  private boolean clockIcon_;
+  /**
+   * <code>bool clock_icon = 12 [json_name = "clockIcon"];</code>
+   * @return The clockIcon.
+   */
+  @java.lang.Override
+  public boolean getClockIcon() {
+    return clockIcon_;
+  }
+  /**
+   * <code>bool clock_icon = 12 [json_name = "clockIcon"];</code>
+   * @param value The clockIcon to set.
+   */
+  private void setClockIcon(boolean value) {
+    
+    clockIcon_ = value;
+  }
+  /**
+   * <code>bool clock_icon = 12 [json_name = "clockIcon"];</code>
+   */
+  private void clearClockIcon() {
+
+    clockIcon_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.BannerView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -564,6 +736,192 @@ public  final class BannerView extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.BannerAction action = 7 [json_name = "action"];</code>
+     * @return The enum numeric value on the wire for action.
+     */
+    @java.lang.Override
+    public int getActionValue() {
+      return instance.getActionValue();
+    }
+    /**
+     * <code>.remoteagent.core.v1.BannerAction action = 7 [json_name = "action"];</code>
+     * @param value The action to set.
+     * @return This builder for chaining.
+     */
+    public Builder setActionValue(int value) {
+      copyOnWrite();
+      instance.setActionValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.BannerAction action = 7 [json_name = "action"];</code>
+     * @return The action.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.BannerAction getAction() {
+      return instance.getAction();
+    }
+    /**
+     * <code>.remoteagent.core.v1.BannerAction action = 7 [json_name = "action"];</code>
+     * @param value The enum numeric value on the wire for action to set.
+     * @return This builder for chaining.
+     */
+    public Builder setAction(io.github.lewin671.remoteagent.core.proto.BannerAction value) {
+      copyOnWrite();
+      instance.setAction(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.BannerAction action = 7 [json_name = "action"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearAction() {
+      copyOnWrite();
+      instance.clearAction();
+      return this;
+    }
+
+    /**
+     * <code>bool dismissible = 8 [json_name = "dismissible"];</code>
+     * @return The dismissible.
+     */
+    @java.lang.Override
+    public boolean getDismissible() {
+      return instance.getDismissible();
+    }
+    /**
+     * <code>bool dismissible = 8 [json_name = "dismissible"];</code>
+     * @param value The dismissible to set.
+     * @return This builder for chaining.
+     */
+    public Builder setDismissible(boolean value) {
+      copyOnWrite();
+      instance.setDismissible(value);
+      return this;
+    }
+    /**
+     * <code>bool dismissible = 8 [json_name = "dismissible"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearDismissible() {
+      copyOnWrite();
+      instance.clearDismissible();
+      return this;
+    }
+
+    /**
+     * <code>bool show_in_sidebar = 9 [json_name = "showInSidebar"];</code>
+     * @return The showInSidebar.
+     */
+    @java.lang.Override
+    public boolean getShowInSidebar() {
+      return instance.getShowInSidebar();
+    }
+    /**
+     * <code>bool show_in_sidebar = 9 [json_name = "showInSidebar"];</code>
+     * @param value The showInSidebar to set.
+     * @return This builder for chaining.
+     */
+    public Builder setShowInSidebar(boolean value) {
+      copyOnWrite();
+      instance.setShowInSidebar(value);
+      return this;
+    }
+    /**
+     * <code>bool show_in_sidebar = 9 [json_name = "showInSidebar"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearShowInSidebar() {
+      copyOnWrite();
+      instance.clearShowInSidebar();
+      return this;
+    }
+
+    /**
+     * <code>bool show_in_empty = 10 [json_name = "showInEmpty"];</code>
+     * @return The showInEmpty.
+     */
+    @java.lang.Override
+    public boolean getShowInEmpty() {
+      return instance.getShowInEmpty();
+    }
+    /**
+     * <code>bool show_in_empty = 10 [json_name = "showInEmpty"];</code>
+     * @param value The showInEmpty to set.
+     * @return This builder for chaining.
+     */
+    public Builder setShowInEmpty(boolean value) {
+      copyOnWrite();
+      instance.setShowInEmpty(value);
+      return this;
+    }
+    /**
+     * <code>bool show_in_empty = 10 [json_name = "showInEmpty"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearShowInEmpty() {
+      copyOnWrite();
+      instance.clearShowInEmpty();
+      return this;
+    }
+
+    /**
+     * <code>bool blocks_loading_skeleton = 11 [json_name = "blocksLoadingSkeleton"];</code>
+     * @return The blocksLoadingSkeleton.
+     */
+    @java.lang.Override
+    public boolean getBlocksLoadingSkeleton() {
+      return instance.getBlocksLoadingSkeleton();
+    }
+    /**
+     * <code>bool blocks_loading_skeleton = 11 [json_name = "blocksLoadingSkeleton"];</code>
+     * @param value The blocksLoadingSkeleton to set.
+     * @return This builder for chaining.
+     */
+    public Builder setBlocksLoadingSkeleton(boolean value) {
+      copyOnWrite();
+      instance.setBlocksLoadingSkeleton(value);
+      return this;
+    }
+    /**
+     * <code>bool blocks_loading_skeleton = 11 [json_name = "blocksLoadingSkeleton"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearBlocksLoadingSkeleton() {
+      copyOnWrite();
+      instance.clearBlocksLoadingSkeleton();
+      return this;
+    }
+
+    /**
+     * <code>bool clock_icon = 12 [json_name = "clockIcon"];</code>
+     * @return The clockIcon.
+     */
+    @java.lang.Override
+    public boolean getClockIcon() {
+      return instance.getClockIcon();
+    }
+    /**
+     * <code>bool clock_icon = 12 [json_name = "clockIcon"];</code>
+     * @param value The clockIcon to set.
+     * @return This builder for chaining.
+     */
+    public Builder setClockIcon(boolean value) {
+      copyOnWrite();
+      instance.setClockIcon(value);
+      return this;
+    }
+    /**
+     * <code>bool clock_icon = 12 [json_name = "clockIcon"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearClockIcon() {
+      copyOnWrite();
+      instance.clearClockIcon();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.BannerView)
   }
   @java.lang.Override
@@ -587,10 +945,17 @@ public  final class BannerView extends
             "warnTone_",
             "errorTone_",
             "syncing_",
+            "action_",
+            "dismissible_",
+            "showInSidebar_",
+            "showInEmpty_",
+            "blocksLoadingSkeleton_",
+            "clockIcon_",
           };
           java.lang.String info =
-              "\u0000\u0006\u0000\u0001\u0001\u0006\u0006\u0000\u0000\u0000\u0001\u0208\u0002\u1009" +
-              "\u0000\u0003\u1009\u0001\u0004\u0007\u0005\u0007\u0006\u0007";
+              "\u0000\f\u0000\u0001\u0001\f\f\u0000\u0000\u0000\u0001\u0208\u0002\u1009\u0000\u0003" +
+              "\u1009\u0001\u0004\u0007\u0005\u0007\u0006\u0007\u0007\f\b\u0007\t\u0007\n\u0007" +
+              "\u000b\u0007\f\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

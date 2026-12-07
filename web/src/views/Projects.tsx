@@ -5,7 +5,7 @@ import { t } from "../i18n";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useCoreHost, useProjectView, type Go } from "../core/host";
 import { renderText } from "../core/text";
-import type { BannerView, ProjectListingView, ProjectRowView } from "../gen/remoteagent/core/v1/home_view_pb";
+import { BannerAction, type BannerView, type ProjectListingView, type ProjectRowView } from "../gen/remoteagent/core/v1/home_view_pb";
 import type { DirPickerView, HiddenProjectNoticeView, ManageProjectsView } from "../gen/remoteagent/core/v1/project_view_pb";
 import type { Remote } from "../remote";
 import { ActionSheet, Alert, Avatar, Banner, NavBar, PathText, Segmented, Sheet, StateMark } from "../ui";
@@ -13,7 +13,7 @@ import { Ellipsis, Laptop, LoaderCircle, Plus, Search, X } from "../icons";
 import { DirBrowserView } from "./DirBrowser";
 
 /** Core-driven banners shared by Home and ManageProjects. */
-export function CoreBanners({ banners, onAction }: { banners: readonly BannerView[]; onAction: (kind: string) => void }) {
+export function CoreBanners({ banners, onAction }: { banners: readonly BannerView[]; onAction: (action: BannerAction) => void }) {
   return (
     <>
       {banners.map((b) => {
@@ -21,12 +21,13 @@ export function CoreBanners({ banners, onAction }: { banners: readonly BannerVie
         const msg = renderText(b.text);
         if (!msg) return null;
         const act = renderText(b.actionLabel);
+        const clickable = Boolean(act && b.action !== BannerAction.UNSPECIFIED);
         return (
           <Banner
             key={b.kind}
             kind={kind}
-            action={act || undefined}
-            onAction={act ? () => onAction(b.kind) : undefined}
+            action={clickable ? act : undefined}
+            onAction={clickable ? () => onAction(b.action) : undefined}
           >
             {b.syncing && <><LoaderCircle />{" "}</>}
             {msg}
@@ -117,7 +118,7 @@ export function DirPickerSheet({ picker, fixedMachine, title, onNavigate, onConf
 }
 
 /** Pure ViewModel renderer for 项目管理; used by ManagePage and golden UI tests. */
-export function ManageProjectsScreen(p: { vm: ManageProjectsView; onSearch: (query: string) => void; onTogglePin: (key: string) => void; onToggleHide: (key: string) => void; onOpenDirPicker: () => void; onDirNavigate: (machineId: string, path: string) => void; onCloseDirPicker: () => void; onAddProject: (path: string) => void; onSelectProject: (key: string) => void; onRetrySave?: (key?: string) => void; onRetryLoad?: () => void; onResetFilter?: () => void; onBack: () => void }) {
+export function ManageProjectsScreen(p: { vm: ManageProjectsView; onSearch: (query: string) => void; onTogglePin: (key: string) => void; onToggleHide: (key: string) => void; onOpenDirPicker: () => void; onDirNavigate: (machineId: string, path: string) => void; onCloseDirPicker: () => void; onAddProject: (path: string) => void; onSelectProject: (key: string) => void; onRetrySave?: (key?: string) => void; onRetryLoad?: () => void; onDismissChangedElsewhere?: () => void; onResetFilter?: () => void; onBack: () => void }) {
   const { vm } = p;
   const [menuKey, setMenuKey] = useState("");
   const [removingKey, setRemovingKey] = useState("");
@@ -126,9 +127,10 @@ export function ManageProjectsScreen(p: { vm: ManageProjectsView; onSearch: (que
   const removing = removingKey ? allRows.find((r) => r.key === removingKey) : undefined;
   const blocked = renderText(vm.blockedReason);
   const filterName = vm.filterMachineName || vm.filterMachineId;
-  const onBannerAction = (kind: string) => {
-    if (kind === "save_error") p.onRetrySave?.("");
-    else if (kind === "prefs_load_failed") p.onRetryLoad?.();
+  const onBannerAction = (action: BannerAction) => {
+    if (action === BannerAction.RETRY_SAVE) p.onRetrySave?.("");
+    else if (action === BannerAction.RETRY_LOAD) p.onRetryLoad?.();
+    else if (action === BannerAction.DISMISS) p.onDismissChangedElsewhere?.();
   };
   return (
     <div className="page set">
@@ -214,6 +216,7 @@ export function ManagePage({ remote, machineId = "", go, onBack }: { remote: Rem
       onSelectProject={(scopeKey) => { host.homeSetScope(scopeKey); go(""); }}
       onRetrySave={host.projectRetrySave}
       onRetryLoad={host.homeRetryLoad}
+      onDismissChangedElsewhere={host.dismissProjectChangedElsewhere}
       onResetFilter={machineId ? () => go("projects", true) : undefined}
       onBack={onBack}
     />

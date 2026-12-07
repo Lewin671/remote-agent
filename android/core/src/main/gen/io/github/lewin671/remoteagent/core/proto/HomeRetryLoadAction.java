@@ -91,6 +91,32 @@ public  final class HomeRetryLoadAction extends
 
   }
 
+  public static final int DISMISS_CHANGED_ELSEWHERE_FIELD_NUMBER = 3;
+  private boolean dismissChangedElsewhere_;
+  /**
+   * <code>bool dismiss_changed_elsewhere = 3 [json_name = "dismissChangedElsewhere"];</code>
+   * @return The dismissChangedElsewhere.
+   */
+  @java.lang.Override
+  public boolean getDismissChangedElsewhere() {
+    return dismissChangedElsewhere_;
+  }
+  /**
+   * <code>bool dismiss_changed_elsewhere = 3 [json_name = "dismissChangedElsewhere"];</code>
+   * @param value The dismissChangedElsewhere to set.
+   */
+  private void setDismissChangedElsewhere(boolean value) {
+    
+    dismissChangedElsewhere_ = value;
+  }
+  /**
+   * <code>bool dismiss_changed_elsewhere = 3 [json_name = "dismissChangedElsewhere"];</code>
+   */
+  private void clearDismissChangedElsewhere() {
+
+    dismissChangedElsewhere_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.HomeRetryLoadAction parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -265,6 +291,34 @@ public  final class HomeRetryLoadAction extends
       return this;
     }
 
+    /**
+     * <code>bool dismiss_changed_elsewhere = 3 [json_name = "dismissChangedElsewhere"];</code>
+     * @return The dismissChangedElsewhere.
+     */
+    @java.lang.Override
+    public boolean getDismissChangedElsewhere() {
+      return instance.getDismissChangedElsewhere();
+    }
+    /**
+     * <code>bool dismiss_changed_elsewhere = 3 [json_name = "dismissChangedElsewhere"];</code>
+     * @param value The dismissChangedElsewhere to set.
+     * @return This builder for chaining.
+     */
+    public Builder setDismissChangedElsewhere(boolean value) {
+      copyOnWrite();
+      instance.setDismissChangedElsewhere(value);
+      return this;
+    }
+    /**
+     * <code>bool dismiss_changed_elsewhere = 3 [json_name = "dismissChangedElsewhere"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearDismissChangedElsewhere() {
+      copyOnWrite();
+      instance.clearDismissChangedElsewhere();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.HomeRetryLoadAction)
   }
   @java.lang.Override
@@ -283,10 +337,11 @@ public  final class HomeRetryLoadAction extends
           java.lang.Object[] objects = new java.lang.Object[] {
             "retrySave_",
             "projectKey_",
+            "dismissChangedElsewhere_",
           };
           java.lang.String info =
-              "\u0000\u0002\u0000\u0000\u0001\u0002\u0002\u0000\u0000\u0000\u0001\u0007\u0002\u0208" +
-              "";
+              "\u0000\u0003\u0000\u0000\u0001\u0003\u0003\u0000\u0000\u0000\u0001\u0007\u0002\u0208" +
+              "\u0003\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -6,6 +6,7 @@ import { AgentMark } from "../agent-mark";
 import { getCoreHost, useCoreHost, useHomeView, useNewSessionView, useProjectView, useSchedulesView, type Go } from "../core/host";
 import { renderText } from "../core/text";
 import {
+  BannerAction,
   ConnState,
   HeadlineKind,
   HomeEmptyKind,
@@ -56,10 +57,10 @@ function UpdateBanner() {
 
 function HomeBanners({ vm, remote, go, quiet }: { vm: HomeViewModel; remote: Remote; go: Go; quiet?: boolean }) {
   const host = useCoreHost(remote);
-  const banners = quiet ? vm.banners.filter((b) => b.kind !== "prefs_load_failed") : vm.banners;
-  const onBannerAction = (kind: string) => {
-    if (kind === "recovery") go("settings/security");
-    else if (kind === "list_error" || kind === "prefs_load_failed") host.homeRetryLoad();
+  const banners = quiet ? vm.banners.filter((b) => b.showInSidebar) : vm.banners;
+  const onBannerAction = (act: BannerAction) => {
+    if (act === BannerAction.OPEN_SECURITY) go("settings/security");
+    else if (act === BannerAction.RETRY_LOAD) host.homeRetryLoad();
   };
   return (
     <div className="home-banners">
@@ -348,7 +349,7 @@ function EndedGroups({ groups, onOpenSession }: { groups: readonly EndedGroupVie
   return (
     <>
       {groups.map((g) => (
-        <div key={g.groupKey || g.groupKind}>
+        <div key={g.groupKey}>
           <div className="sec d">{renderText(g.label)}</div>
           {g.items.map((row) => (
             <button key={row.sessionId} type="button" className={"old" + (row.selected ? " sel" : "")} onClick={() => onOpenSession(row.sessionId)}>
@@ -723,16 +724,20 @@ export function WideHome({ remote, go, project }: { remote: Remote; go: Go; proj
   }, [draftKey, scopedProject, newVm.drafting, hiddenNotice?.active]);
 
   if (!homeVm.canStart) {
-    const listErr = homeVm.banners.filter((b) => b.kind === "list_error");
-    const loadBanners = homeVm.banners.filter((b) => b.kind === "list_error" || b.kind === "prefs_syncing" || b.kind === "prefs_load_failed");
+    const blocking = homeVm.banners.filter((b) => b.blocksLoadingSkeleton);
+    const loadBanners = homeVm.banners.filter((b) => b.showInEmpty);
+    const onEmptyBannerAction = (act: BannerAction) => {
+      if (act === BannerAction.RETRY_LOAD) host.homeRetryLoad();
+      else if (act === BannerAction.OPEN_SECURITY) go("settings/security");
+    };
     if (homeVm.empty?.kind === HomeEmptyKind.LOADING || homeVm.empty?.kind === HomeEmptyKind.NONE) {
-      return <div className="page wnew"><div className="wstart">{listErr.length > 0 ? <CoreBanners banners={listErr} onAction={() => host.homeRetryLoad()} /> : <div data-late="1"><Skeleton /></div>}</div></div>;
+      return <div className="page wnew"><div className="wstart">{blocking.length > 0 ? <CoreBanners banners={blocking} onAction={onEmptyBannerAction} /> : <div data-late="1"><Skeleton /></div>}</div></div>;
     }
     return (
       <div className="page wnew">
         <div className="wstart">
           <Headline vm={homeVm.headline} />
-          <div className="home-banners"><CoreBanners banners={loadBanners} onAction={() => host.homeRetryLoad()} /></div>
+          <div className="home-banners"><CoreBanners banners={loadBanners} onAction={onEmptyBannerAction} /></div>
           <HomeEmpty empty={homeVm.empty} onAddDevice={() => go("devices")} onStartFirst={() => {}} onRetry={() => host.homeRetryLoad()} />
         </div>
       </div>

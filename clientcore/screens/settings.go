@@ -521,7 +521,7 @@ func buildClientRows(st *State, syncView *world.SyncState) (rows []*corev1.Clien
 	}
 	selfID := syncView.SelfDeviceID
 	authID := syncView.AuthorityDeviceID
-	isMgr := syncView.IsManager || st.World.IsManager
+	isMgr := isAccountManager(st, syncView)
 	online := st.World.Connection == lists.ConnConnected
 	sorted := machine.SortClients(syncView.Devices, selfID)
 
@@ -905,7 +905,7 @@ func BuildSettings(st *State, syncView *world.SyncState, extra *SettingsExtra) *
 	}
 	removed := st.Removed || syncView.Removed
 	unlinked := removed || syncView.Unlinked || lists.WorldUnlinked(&st.World)
-	isMgr := syncView.IsManager || st.World.IsManager
+	isMgr := isAccountManager(st, syncView)
 	authName := machine.AuthorityName(syncView, st.World.Machines)
 	online := st.World.Connection == lists.ConnConnected
 
@@ -958,11 +958,7 @@ func BuildSettings(st *State, syncView *world.SyncState, extra *SettingsExtra) *
 	if removed {
 		vm.UnlinkedBannerText = text.Msg(text.KeySettingsThisDeviceWasRemovedFromTheAccount)
 	}
-	if vm.RecoveryPending {
-		vm.RecoveryBannerText = buildRecoveryBannerText(isMgr, syncView.RecoveryReadyMs)
-	} else if isMgr && syncView.RecoveryStatusStale {
-		vm.RecoveryBannerText = text.Msg(text.KeySecuritySecurityStateMayBeOutOfDateConnectAnd)
-	}
+	vm.RecoveryBannerText = recoveryBannerNotice(isMgr, vm.RecoveryPending, syncView.RecoveryStatusStale, syncView.RecoveryReadyMs)
 	if len(vm.Machines) > 2 {
 		vm.MachineCountText = text.Msg(text.KeySettingsMachineCount, text.Int("count", int64(len(vm.Machines))))
 	}
@@ -1103,7 +1099,7 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 	m := findMachineByID(st, machineID)
 	removed := st.Removed || syncView.Removed
 	unlinked := removed || syncView.Unlinked || lists.WorldUnlinked(&st.World)
-	isMgr := syncView.IsManager || st.World.IsManager
+	isMgr := isAccountManager(st, syncView)
 	authID := syncView.AuthorityDeviceID
 	onlineWorld := st.World.Connection == lists.ConnConnected
 
@@ -1727,7 +1723,7 @@ func BuildDevices(st *State, syncView *world.SyncState, extra *SettingsExtra) *c
 	if syncView == nil {
 		syncView = &world.SyncState{}
 	}
-	isMgr := syncView.IsManager || st.World.IsManager
+	isMgr := isAccountManager(st, syncView)
 	unlinked := syncView.Unlinked || lists.WorldUnlinked(&st.World)
 	online := st.World.Connection == lists.ConnConnected
 	authName := machine.AuthorityName(syncView, st.World.Machines)
@@ -1781,7 +1777,7 @@ func BuildClientDetail(st *State, syncView *world.SyncState, extra *SettingsExtr
 	}
 	selfID := syncView.SelfDeviceID
 	authID := syncView.AuthorityDeviceID
-	isMgr := syncView.IsManager || st.World.IsManager
+	isMgr := isAccountManager(st, syncView)
 	online := st.World.Connection == lists.ConnConnected
 
 	var dev *world.SyncDevice

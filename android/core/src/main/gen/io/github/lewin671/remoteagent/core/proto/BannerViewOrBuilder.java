@@ -61,4 +61,45 @@ public interface BannerViewOrBuilder extends
    * @return The syncing.
    */
   boolean getSyncing();
+
+  /**
+   * <code>.remoteagent.core.v1.BannerAction action = 7 [json_name = "action"];</code>
+   * @return The enum numeric value on the wire for action.
+   */
+  int getActionValue();
+  /**
+   * <code>.remoteagent.core.v1.BannerAction action = 7 [json_name = "action"];</code>
+   * @return The action.
+   */
+  io.github.lewin671.remoteagent.core.proto.BannerAction getAction();
+
+  /**
+   * <code>bool dismissible = 8 [json_name = "dismissible"];</code>
+   * @return The dismissible.
+   */
+  boolean getDismissible();
+
+  /**
+   * <code>bool show_in_sidebar = 9 [json_name = "showInSidebar"];</code>
+   * @return The showInSidebar.
+   */
+  boolean getShowInSidebar();
+
+  /**
+   * <code>bool show_in_empty = 10 [json_name = "showInEmpty"];</code>
+   * @return The showInEmpty.
+   */
+  boolean getShowInEmpty();
+
+  /**
+   * <code>bool blocks_loading_skeleton = 11 [json_name = "blocksLoadingSkeleton"];</code>
+   * @return The blocksLoadingSkeleton.
+   */
+  boolean getBlocksLoadingSkeleton();
+
+  /**
+   * <code>bool clock_icon = 12 [json_name = "clockIcon"];</code>
+   * @return The clockIcon.
+   */
+  boolean getClockIcon();
 }

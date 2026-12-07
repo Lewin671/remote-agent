@@ -431,6 +431,8 @@ export class CoreHost {
 
   projectRetrySave = (projectKey = "") =>
     this.dispatchNavigation({ case: "homeRetryLoad", value: create(HomeRetryLoadActionSchema, { retrySave: true, projectKey }) });
+  dismissProjectChangedElsewhere = () =>
+    this.dispatchNavigation({ case: "homeRetryLoad", value: create(HomeRetryLoadActionSchema, { dismissChangedElsewhere: true }) });
 
   retrySession(sessionId: string): void {
     if (sessionId) this.dispatchSession({ case: "sessionRetryLoad", value: create(SessionRetryLoadActionSchema, { sessionId }) });

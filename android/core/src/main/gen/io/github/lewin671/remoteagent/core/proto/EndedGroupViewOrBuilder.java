@@ -23,17 +23,6 @@ public interface EndedGroupViewOrBuilder extends
       getGroupKeyBytes();
 
   /**
-   * <code>.remoteagent.core.v1.EndedGroupKind group_kind = 2 [json_name = "groupKind"];</code>
-   * @return The enum numeric value on the wire for groupKind.
-   */
-  int getGroupKindValue();
-  /**
-   * <code>.remoteagent.core.v1.EndedGroupKind group_kind = 2 [json_name = "groupKind"];</code>
-   * @return The groupKind.
-   */
-  io.github.lewin671.remoteagent.core.proto.EndedGroupKind getGroupKind();
-
-  /**
    * <code>.remoteagent.core.v1.Text label = 3 [json_name = "label"];</code>
    * @return Whether the label field is set.
    */

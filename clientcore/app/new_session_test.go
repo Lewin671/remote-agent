@@ -627,6 +627,40 @@ func TestHomeLoadMoreEndedShortPageAndInFlightGuard(t *testing.T) {
 	}
 }
 
+func TestManageProjectsDismissChangedElsewhere(t *testing.T) {
+	c := New()
+	defer c.Close()
+	c.m.state.ProjectChangedElsewhere = true
+	vmBefore, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Project{Project: &corev1.ProjectScreenRequest{Manage: true}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var found bool
+	for _, b := range vmBefore.GetProject().GetManage().GetBanners() {
+		if b.GetDismissible() && b.GetAction() == corev1.BannerAction_BANNER_ACTION_DISMISS {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("expected dismissible changed_elsewhere banner before dismiss, got %+v", vmBefore.GetProject().GetManage().GetBanners())
+	}
+	c.Dispatch(&corev1.Event{
+		NowMs: 1050,
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_HomeRetryLoad{
+			HomeRetryLoad: &corev1.HomeRetryLoadAction{DismissChangedElsewhere: true},
+		}}},
+	})
+	vmAfter, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Project{Project: &corev1.ProjectScreenRequest{Manage: true}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, b := range vmAfter.GetProject().GetManage().GetBanners() {
+		if b.GetDismissible() {
+			t.Fatalf("expected changed_elsewhere banner dismissed, still got %+v", b)
+		}
+	}
+}
+
 func TestNewSessionCreateSessionDiskFullLifecycle(t *testing.T) {
 	c := New()
 	defer c.Close()

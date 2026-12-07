@@ -1095,17 +1095,17 @@ func TestManageProjectsBlockedReasonBannersAndSearch(t *testing.T) {
 	if !vm.GetListing().GetCanSearch() {
 		t.Fatal("expected CanSearch=true while searching even when project count <= FilterOver")
 	}
-	if b := findBanner(vm, "save_error"); b == nil || !b.GetErrorTone() || b.GetActionLabel().GetKey() != text.KeyCommonRetry {
+	if b := findBanner(vm, "save_error"); b == nil || !b.GetErrorTone() || b.GetAction() != corev1.BannerAction_BANNER_ACTION_RETRY_SAVE || b.GetActionLabel().GetKey() != text.KeyCommonRetry {
 		t.Fatalf("SAVE_ERROR banner = %+v", b)
 	}
-	if b := findBanner(vm, "prefs_syncing"); b == nil || !b.GetSyncing() {
+	if b := findBanner(vm, "prefs_syncing"); b == nil || !b.GetSyncing() || b.GetAction() != corev1.BannerAction_BANNER_ACTION_UNSPECIFIED {
 		t.Fatalf("PREFS_SYNCING banner = %+v", b)
 	}
-	if b := findBanner(vm, "prefs_load_failed"); b == nil || !b.GetErrorTone() || b.GetActionLabel().GetKey() != text.KeyCommonRetry {
+	if b := findBanner(vm, "prefs_load_failed"); b == nil || !b.GetErrorTone() || b.GetAction() != corev1.BannerAction_BANNER_ACTION_RETRY_LOAD || b.GetActionLabel().GetKey() != text.KeyCommonRetry {
 		t.Fatalf("PREFS_LOAD_FAILED banner = %+v", b)
 	}
-	if b := findBanner(vm, "changed_elsewhere"); b == nil {
-		t.Fatalf("expected CHANGED_ELSEWHERE banner, got %+v", vm.GetBanners())
+	if b := findBanner(vm, "changed_elsewhere"); b == nil || !b.GetDismissible() || b.GetAction() != corev1.BannerAction_BANNER_ACTION_DISMISS || b.GetActionLabel().GetKey() != text.KeyCommonGotIt {
+		t.Fatalf("expected dismissible CHANGED_ELSEWHERE banner, got %+v", b)
 	}
 	if len(vm.GetListing().GetOthers()) != 1 || !vm.GetListing().GetOthers()[0].GetCanRetrySave() {
 		t.Fatalf("expected row CanRetrySave=true, got %+v", vm.GetListing().GetOthers())

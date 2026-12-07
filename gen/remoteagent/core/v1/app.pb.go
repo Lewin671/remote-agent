@@ -2740,11 +2740,12 @@ func (*HomeLoadMoreEndedAction) Descriptor() ([]byte, []int) {
 }
 
 type HomeRetryLoadAction struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	RetrySave     bool                   `protobuf:"varint,1,opt,name=retry_save,json=retrySave,proto3" json:"retry_save,omitempty"`
-	ProjectKey    string                 `protobuf:"bytes,2,opt,name=project_key,json=projectKey,proto3" json:"project_key,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state                   protoimpl.MessageState `protogen:"open.v1"`
+	RetrySave               bool                   `protobuf:"varint,1,opt,name=retry_save,json=retrySave,proto3" json:"retry_save,omitempty"`
+	ProjectKey              string                 `protobuf:"bytes,2,opt,name=project_key,json=projectKey,proto3" json:"project_key,omitempty"`
+	DismissChangedElsewhere bool                   `protobuf:"varint,3,opt,name=dismiss_changed_elsewhere,json=dismissChangedElsewhere,proto3" json:"dismiss_changed_elsewhere,omitempty"`
+	unknownFields           protoimpl.UnknownFields
+	sizeCache               protoimpl.SizeCache
 }
 
 func (x *HomeRetryLoadAction) Reset() {
@@ -2789,6 +2790,13 @@ func (x *HomeRetryLoadAction) GetProjectKey() string {
 		return x.ProjectKey
 	}
 	return ""
+}
+
+func (x *HomeRetryLoadAction) GetDismissChangedElsewhere() bool {
+	if x != nil {
+		return x.DismissChangedElsewhere
+	}
+	return false
 }
 
 type HomeSelectSessionAction struct {
@@ -11392,12 +11400,13 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"\tscope_key\x18\x01 \x01(\tR\bscopeKey\"+\n" +
 	"\x13HomeSetFilterAction\x12\x14\n" +
 	"\x05query\x18\x01 \x01(\tR\x05query\"%\n" +
-	"\x17HomeLoadMoreEndedActionJ\x04\b\x01\x10\x02R\x04step\"U\n" +
+	"\x17HomeLoadMoreEndedActionJ\x04\b\x01\x10\x02R\x04step\"\x91\x01\n" +
 	"\x13HomeRetryLoadAction\x12\x1d\n" +
 	"\n" +
 	"retry_save\x18\x01 \x01(\bR\tretrySave\x12\x1f\n" +
 	"\vproject_key\x18\x02 \x01(\tR\n" +
-	"projectKey\"8\n" +
+	"projectKey\x12:\n" +
+	"\x19dismiss_changed_elsewhere\x18\x03 \x01(\bR\x17dismissChangedElsewhere\"8\n" +
 	"\x17HomeSelectSessionAction\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\".\n" +

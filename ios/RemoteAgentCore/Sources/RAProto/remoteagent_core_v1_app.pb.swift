@@ -1363,6 +1363,8 @@ public struct PBCoreHomeRetryLoadAction: Sendable {
 
   public var projectKey: String = String()
 
+  public var dismissChangedElsewhere: Bool = false
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -7224,7 +7226,7 @@ extension PBCoreHomeLoadMoreEndedAction: SwiftProtobuf.Message, SwiftProtobuf._M
 
 extension PBCoreHomeRetryLoadAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".HomeRetryLoadAction"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}retry_save\0\u{3}project_key\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}retry_save\0\u{3}project_key\0\u{3}dismiss_changed_elsewhere\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -7234,6 +7236,7 @@ extension PBCoreHomeRetryLoadAction: SwiftProtobuf.Message, SwiftProtobuf._Messa
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularBoolField(value: &self.retrySave) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.projectKey) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self.dismissChangedElsewhere) }()
       default: break
       }
     }
@@ -7246,12 +7249,16 @@ extension PBCoreHomeRetryLoadAction: SwiftProtobuf.Message, SwiftProtobuf._Messa
     if !self.projectKey.isEmpty {
       try visitor.visitSingularStringField(value: self.projectKey, fieldNumber: 2)
     }
+    if self.dismissChangedElsewhere != false {
+      try visitor.visitSingularBoolField(value: self.dismissChangedElsewhere, fieldNumber: 3)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBCoreHomeRetryLoadAction, rhs: PBCoreHomeRetryLoadAction) -> Bool {
     if lhs.retrySave != rhs.retrySave {return false}
     if lhs.projectKey != rhs.projectKey {return false}
+    if lhs.dismissChangedElsewhere != rhs.dismissChangedElsewhere {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

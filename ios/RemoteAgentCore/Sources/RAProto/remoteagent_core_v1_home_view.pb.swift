@@ -302,56 +302,6 @@ public enum PBCoreHomeEmptyKind: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
-public enum PBCoreEndedGroupKind: SwiftProtobuf.Enum, Swift.CaseIterable {
-  public typealias RawValue = Int
-  case unspecified // = 0
-  case today // = 1
-  case yesterday // = 2
-  case lastWeek // = 3
-  case month // = 4
-  case yearMonth // = 5
-  case UNRECOGNIZED(Int)
-
-  public init() {
-    self = .unspecified
-  }
-
-  public init?(rawValue: Int) {
-    switch rawValue {
-    case 0: self = .unspecified
-    case 1: self = .today
-    case 2: self = .yesterday
-    case 3: self = .lastWeek
-    case 4: self = .month
-    case 5: self = .yearMonth
-    default: self = .UNRECOGNIZED(rawValue)
-    }
-  }
-
-  public var rawValue: Int {
-    switch self {
-    case .unspecified: return 0
-    case .today: return 1
-    case .yesterday: return 2
-    case .lastWeek: return 3
-    case .month: return 4
-    case .yearMonth: return 5
-    case .UNRECOGNIZED(let i): return i
-    }
-  }
-
-  // The compiler won't synthesize support with the UNRECOGNIZED case.
-  public static let allCases: [PBCoreEndedGroupKind] = [
-    .unspecified,
-    .today,
-    .yesterday,
-    .lastWeek,
-    .month,
-    .yearMonth,
-  ]
-
-}
-
 public enum PBCoreTailKind: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
@@ -586,6 +536,52 @@ public enum PBCoreHomeFocusPhase: SwiftProtobuf.Enum, Swift.CaseIterable {
     .failed,
     .resolvedThisClient,
     .resolvedElsewhere,
+  ]
+
+}
+
+public enum PBCoreBannerAction: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+  case unspecified // = 0
+  case openSecurity // = 1
+  case retryLoad // = 2
+  case retrySave // = 3
+  case dismiss // = 4
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .unspecified
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .openSecurity
+    case 2: self = .retryLoad
+    case 3: self = .retrySave
+    case 4: self = .dismiss
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .openSecurity: return 1
+    case .retryLoad: return 2
+    case .retrySave: return 3
+    case .dismiss: return 4
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [PBCoreBannerAction] = [
+    .unspecified,
+    .openSecurity,
+    .retryLoad,
+    .retrySave,
+    .dismiss,
   ]
 
 }
@@ -1248,8 +1244,6 @@ public struct PBCoreEndedGroupView: Sendable {
 
   public var groupKey: String = String()
 
-  public var groupKind: PBCoreEndedGroupKind = .unspecified
-
   public var label: PBCoreText {
     get {return _label ?? PBCoreText()}
     set {_label = newValue}
@@ -1545,6 +1539,36 @@ public struct PBCoreBannerView: @unchecked Sendable {
   public var syncing: Bool {
     get {return _storage._syncing}
     set {_uniqueStorage()._syncing = newValue}
+  }
+
+  public var action: PBCoreBannerAction {
+    get {return _storage._action}
+    set {_uniqueStorage()._action = newValue}
+  }
+
+  public var dismissible: Bool {
+    get {return _storage._dismissible}
+    set {_uniqueStorage()._dismissible = newValue}
+  }
+
+  public var showInSidebar: Bool {
+    get {return _storage._showInSidebar}
+    set {_uniqueStorage()._showInSidebar = newValue}
+  }
+
+  public var showInEmpty: Bool {
+    get {return _storage._showInEmpty}
+    set {_uniqueStorage()._showInEmpty = newValue}
+  }
+
+  public var blocksLoadingSkeleton: Bool {
+    get {return _storage._blocksLoadingSkeleton}
+    set {_uniqueStorage()._blocksLoadingSkeleton = newValue}
+  }
+
+  public var clockIcon: Bool {
+    get {return _storage._clockIcon}
+    set {_uniqueStorage()._clockIcon = newValue}
   }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -1854,15 +1878,6 @@ public struct PBCoreHomeQuestionCardView: @unchecked Sendable {
   /// Clears the value of `offlineNote`. Subsequent reads from it will return its default value.
   public mutating func clearOfflineNote() {_uniqueStorage()._offlineNote = nil}
 
-  public var command: PBCoreSessionCommandState {
-    get {return _storage._command ?? PBCoreSessionCommandState()}
-    set {_uniqueStorage()._command = newValue}
-  }
-  /// Returns true if `command` has been explicitly set.
-  public var hasCommand: Bool {return _storage._command != nil}
-  /// Clears the value of `command`. Subsequent reads from it will return its default value.
-  public mutating func clearCommand() {_uniqueStorage()._command = nil}
-
   public var phase: PBCoreHomeFocusPhase {
     get {return _storage._phase}
     set {_uniqueStorage()._phase = newValue}
@@ -2012,10 +2027,6 @@ extension PBCoreHomeEmptyKind: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0HOME_EMPTY_KIND_UNSPECIFIED\0\u{1}HOME_EMPTY_KIND_NONE\0\u{1}HOME_EMPTY_KIND_NO_MACHINES\0\u{1}HOME_EMPTY_KIND_NO_MACHINES_MEMBER\0\u{1}HOME_EMPTY_KIND_NO_ONLINE\0\u{1}HOME_EMPTY_KIND_READY_TO_START\0\u{1}HOME_EMPTY_KIND_SCOPED_PROJECT\0\u{1}HOME_EMPTY_KIND_NO_NETWORK\0\u{1}HOME_EMPTY_KIND_LIST_FAILED\0\u{1}HOME_EMPTY_KIND_LOADING\0")
 }
 
-extension PBCoreEndedGroupKind: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0ENDED_GROUP_KIND_UNSPECIFIED\0\u{1}ENDED_GROUP_KIND_TODAY\0\u{1}ENDED_GROUP_KIND_YESTERDAY\0\u{1}ENDED_GROUP_KIND_LAST_WEEK\0\u{1}ENDED_GROUP_KIND_MONTH\0\u{1}ENDED_GROUP_KIND_YEAR_MONTH\0")
-}
-
 extension PBCoreTailKind: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0TAIL_KIND_UNSPECIFIED\0\u{1}TAIL_KIND_LOADING\0\u{1}TAIL_KIND_OFFLINE\0\u{1}TAIL_KIND_FAILED\0\u{1}TAIL_KIND_MORE_ENDED\0\u{1}TAIL_KIND_MORE_ON_SERVER\0")
 }
@@ -2034,6 +2045,10 @@ extension PBCoreResolutionOutcome: SwiftProtobuf._ProtoNameProviding {
 
 extension PBCoreHomeFocusPhase: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0HOME_FOCUS_PHASE_UNSPECIFIED\0\u{1}HOME_FOCUS_PHASE_IDLE\0\u{1}HOME_FOCUS_PHASE_SUBMITTING\0\u{1}HOME_FOCUS_PHASE_FAILED\0\u{1}HOME_FOCUS_PHASE_RESOLVED_THIS_CLIENT\0\u{1}HOME_FOCUS_PHASE_RESOLVED_ELSEWHERE\0")
+}
+
+extension PBCoreBannerAction: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0BANNER_ACTION_UNSPECIFIED\0\u{1}BANNER_ACTION_OPEN_SECURITY\0\u{1}BANNER_ACTION_RETRY_LOAD\0\u{1}BANNER_ACTION_RETRY_SAVE\0\u{1}BANNER_ACTION_DISMISS\0")
 }
 
 extension PBCoreConnectionStatusView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
@@ -3129,7 +3144,7 @@ extension PBCoreEndedRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
 
 extension PBCoreEndedGroupView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".EndedGroupView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}group_key\0\u{3}group_kind\0\u{1}label\0\u{1}items\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}group_key\0\u{2}\u{2}label\0\u{1}items\0\u{b}group_kind\0\u{c}\u{2}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3138,7 +3153,6 @@ extension PBCoreEndedGroupView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.groupKey) }()
-      case 2: try { try decoder.decodeSingularEnumField(value: &self.groupKind) }()
       case 3: try { try decoder.decodeSingularMessageField(value: &self._label) }()
       case 4: try { try decoder.decodeRepeatedMessageField(value: &self.items) }()
       default: break
@@ -3154,9 +3168,6 @@ extension PBCoreEndedGroupView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
     if !self.groupKey.isEmpty {
       try visitor.visitSingularStringField(value: self.groupKey, fieldNumber: 1)
     }
-    if self.groupKind != .unspecified {
-      try visitor.visitSingularEnumField(value: self.groupKind, fieldNumber: 2)
-    }
     try { if let v = self._label {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
     } }()
@@ -3168,7 +3179,6 @@ extension PBCoreEndedGroupView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
 
   public static func ==(lhs: PBCoreEndedGroupView, rhs: PBCoreEndedGroupView) -> Bool {
     if lhs.groupKey != rhs.groupKey {return false}
-    if lhs.groupKind != rhs.groupKind {return false}
     if lhs._label != rhs._label {return false}
     if lhs.items != rhs.items {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
@@ -3630,7 +3640,7 @@ extension PBCoreProjectListingView: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
 extension PBCoreBannerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".BannerView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}text\0\u{3}action_label\0\u{3}warn_tone\0\u{3}error_tone\0\u{1}syncing\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}text\0\u{3}action_label\0\u{3}warn_tone\0\u{3}error_tone\0\u{1}syncing\0\u{1}action\0\u{1}dismissible\0\u{3}show_in_sidebar\0\u{3}show_in_empty\0\u{3}blocks_loading_skeleton\0\u{3}clock_icon\0")
 
   fileprivate class _StorageClass {
     var _kind: String = String()
@@ -3639,6 +3649,12 @@ extension PBCoreBannerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
     var _warnTone: Bool = false
     var _errorTone: Bool = false
     var _syncing: Bool = false
+    var _action: PBCoreBannerAction = .unspecified
+    var _dismissible: Bool = false
+    var _showInSidebar: Bool = false
+    var _showInEmpty: Bool = false
+    var _blocksLoadingSkeleton: Bool = false
+    var _clockIcon: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -3655,6 +3671,12 @@ extension PBCoreBannerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
       _warnTone = source._warnTone
       _errorTone = source._errorTone
       _syncing = source._syncing
+      _action = source._action
+      _dismissible = source._dismissible
+      _showInSidebar = source._showInSidebar
+      _showInEmpty = source._showInEmpty
+      _blocksLoadingSkeleton = source._blocksLoadingSkeleton
+      _clockIcon = source._clockIcon
     }
   }
 
@@ -3679,6 +3701,12 @@ extension PBCoreBannerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
         case 4: try { try decoder.decodeSingularBoolField(value: &_storage._warnTone) }()
         case 5: try { try decoder.decodeSingularBoolField(value: &_storage._errorTone) }()
         case 6: try { try decoder.decodeSingularBoolField(value: &_storage._syncing) }()
+        case 7: try { try decoder.decodeSingularEnumField(value: &_storage._action) }()
+        case 8: try { try decoder.decodeSingularBoolField(value: &_storage._dismissible) }()
+        case 9: try { try decoder.decodeSingularBoolField(value: &_storage._showInSidebar) }()
+        case 10: try { try decoder.decodeSingularBoolField(value: &_storage._showInEmpty) }()
+        case 11: try { try decoder.decodeSingularBoolField(value: &_storage._blocksLoadingSkeleton) }()
+        case 12: try { try decoder.decodeSingularBoolField(value: &_storage._clockIcon) }()
         default: break
         }
       }
@@ -3709,6 +3737,24 @@ extension PBCoreBannerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
       if _storage._syncing != false {
         try visitor.visitSingularBoolField(value: _storage._syncing, fieldNumber: 6)
       }
+      if _storage._action != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._action, fieldNumber: 7)
+      }
+      if _storage._dismissible != false {
+        try visitor.visitSingularBoolField(value: _storage._dismissible, fieldNumber: 8)
+      }
+      if _storage._showInSidebar != false {
+        try visitor.visitSingularBoolField(value: _storage._showInSidebar, fieldNumber: 9)
+      }
+      if _storage._showInEmpty != false {
+        try visitor.visitSingularBoolField(value: _storage._showInEmpty, fieldNumber: 10)
+      }
+      if _storage._blocksLoadingSkeleton != false {
+        try visitor.visitSingularBoolField(value: _storage._blocksLoadingSkeleton, fieldNumber: 11)
+      }
+      if _storage._clockIcon != false {
+        try visitor.visitSingularBoolField(value: _storage._clockIcon, fieldNumber: 12)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -3724,6 +3770,12 @@ extension PBCoreBannerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
         if _storage._warnTone != rhs_storage._warnTone {return false}
         if _storage._errorTone != rhs_storage._errorTone {return false}
         if _storage._syncing != rhs_storage._syncing {return false}
+        if _storage._action != rhs_storage._action {return false}
+        if _storage._dismissible != rhs_storage._dismissible {return false}
+        if _storage._showInSidebar != rhs_storage._showInSidebar {return false}
+        if _storage._showInEmpty != rhs_storage._showInEmpty {return false}
+        if _storage._blocksLoadingSkeleton != rhs_storage._blocksLoadingSkeleton {return false}
+        if _storage._clockIcon != rhs_storage._clockIcon {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -4046,7 +4098,7 @@ extension PBCoreHomeQuestionOptionView: SwiftProtobuf.Message, SwiftProtobuf._Me
 
 extension PBCoreHomeQuestionCardView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".HomeQuestionCardView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{3}machine_id\0\u{3}question_id\0\u{3}observed_event_seq\0\u{3}badge_text\0\u{3}time_text\0\u{1}title\0\u{1}where\0\u{1}header\0\u{3}question_text\0\u{1}options\0\u{3}can_answer\0\u{3}offline_note\0\u{2}\u{2}command\0\u{1}phase\0\u{3}picked_option_num\0\u{3}resolution_text\0\u{3}error_text\0\u{3}can_retry\0\u{3}highlighted_option_num\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{3}machine_id\0\u{3}question_id\0\u{3}observed_event_seq\0\u{3}badge_text\0\u{3}time_text\0\u{1}title\0\u{1}where\0\u{1}header\0\u{3}question_text\0\u{1}options\0\u{3}can_answer\0\u{3}offline_note\0\u{2}\u{3}phase\0\u{3}picked_option_num\0\u{3}resolution_text\0\u{3}error_text\0\u{3}can_retry\0\u{3}highlighted_option_num\0\u{b}command\0\u{c}\u{f}\u{1}")
 
   fileprivate class _StorageClass {
     var _sessionID: String = String()
@@ -4062,7 +4114,6 @@ extension PBCoreHomeQuestionCardView: SwiftProtobuf.Message, SwiftProtobuf._Mess
     var _options: [PBCoreHomeQuestionOptionView] = []
     var _canAnswer: Bool = false
     var _offlineNote: PBCoreText? = nil
-    var _command: PBCoreSessionCommandState? = nil
     var _phase: PBCoreHomeFocusPhase = .unspecified
     var _pickedOptionNum: Int32 = 0
     var _resolutionText: PBCoreText? = nil
@@ -4092,7 +4143,6 @@ extension PBCoreHomeQuestionCardView: SwiftProtobuf.Message, SwiftProtobuf._Mess
       _options = source._options
       _canAnswer = source._canAnswer
       _offlineNote = source._offlineNote
-      _command = source._command
       _phase = source._phase
       _pickedOptionNum = source._pickedOptionNum
       _resolutionText = source._resolutionText
@@ -4130,7 +4180,6 @@ extension PBCoreHomeQuestionCardView: SwiftProtobuf.Message, SwiftProtobuf._Mess
         case 11: try { try decoder.decodeRepeatedMessageField(value: &_storage._options) }()
         case 12: try { try decoder.decodeSingularBoolField(value: &_storage._canAnswer) }()
         case 13: try { try decoder.decodeSingularMessageField(value: &_storage._offlineNote) }()
-        case 15: try { try decoder.decodeSingularMessageField(value: &_storage._command) }()
         case 16: try { try decoder.decodeSingularEnumField(value: &_storage._phase) }()
         case 17: try { try decoder.decodeSingularInt32Field(value: &_storage._pickedOptionNum) }()
         case 18: try { try decoder.decodeSingularMessageField(value: &_storage._resolutionText) }()
@@ -4188,9 +4237,6 @@ extension PBCoreHomeQuestionCardView: SwiftProtobuf.Message, SwiftProtobuf._Mess
       try { if let v = _storage._offlineNote {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
       } }()
-      try { if let v = _storage._command {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
-      } }()
       if _storage._phase != .unspecified {
         try visitor.visitSingularEnumField(value: _storage._phase, fieldNumber: 16)
       }
@@ -4231,7 +4277,6 @@ extension PBCoreHomeQuestionCardView: SwiftProtobuf.Message, SwiftProtobuf._Mess
         if _storage._options != rhs_storage._options {return false}
         if _storage._canAnswer != rhs_storage._canAnswer {return false}
         if _storage._offlineNote != rhs_storage._offlineNote {return false}
-        if _storage._command != rhs_storage._command {return false}
         if _storage._phase != rhs_storage._phase {return false}
         if _storage._pickedOptionNum != rhs_storage._pickedOptionNum {return false}
         if _storage._resolutionText != rhs_storage._resolutionText {return false}

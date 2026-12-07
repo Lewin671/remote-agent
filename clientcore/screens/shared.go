@@ -406,8 +406,30 @@ const (
 	bannerPrefsLoadFailed, bannerBlocked, bannerSaveError, bannerChanged = "prefs_load_failed", "blocked", "save_error", "changed_elsewhere"
 )
 
-func bannerView(kind string, warn, errTone, syncing bool, msg, action *corev1.Text) *corev1.BannerView {
-	return &corev1.BannerView{Kind: kind, WarnTone: warn, ErrorTone: errTone, Syncing: syncing, Text: msg, ActionLabel: action}
+func isAccountManager(st *State, syncView *world.SyncState) bool {
+	return (syncView != nil && syncView.IsManager) || (st != nil && st.World.IsManager)
+}
+
+func recoveryBannerNotice(isManager, pending, stale bool, readyMs int64) *corev1.Text {
+	if pending {
+		return buildRecoveryBannerText(isManager, readyMs)
+	}
+	if isManager && stale {
+		return text.Msg(text.KeySecuritySecurityStateMayBeOutOfDateConnectAnd)
+	}
+	return nil
+}
+
+func bannerView(kind string, warn, errTone, syncing bool, msg, actionLabel *corev1.Text, action corev1.BannerAction) *corev1.BannerView {
+	return &corev1.BannerView{
+		Kind:        kind,
+		WarnTone:    warn,
+		ErrorTone:   errTone,
+		Syncing:     syncing,
+		Text:        msg,
+		ActionLabel: actionLabel,
+		Action:      action,
+	}
 }
 
 func buildProjectRow(p *lists.ProjectSummary, st *State) *corev1.ProjectRowView {

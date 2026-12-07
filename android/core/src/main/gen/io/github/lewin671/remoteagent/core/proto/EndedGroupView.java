@@ -67,48 +67,6 @@ public  final class EndedGroupView extends
 
   }
 
-  public static final int GROUP_KIND_FIELD_NUMBER = 2;
-  private int groupKind_;
-  /**
-   * <code>.remoteagent.core.v1.EndedGroupKind group_kind = 2 [json_name = "groupKind"];</code>
-   * @return The enum numeric value on the wire for groupKind.
-   */
-  @java.lang.Override
-  public int getGroupKindValue() {
-    return groupKind_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.EndedGroupKind group_kind = 2 [json_name = "groupKind"];</code>
-   * @return The groupKind.
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.EndedGroupKind getGroupKind() {
-    io.github.lewin671.remoteagent.core.proto.EndedGroupKind result = io.github.lewin671.remoteagent.core.proto.EndedGroupKind.forNumber(groupKind_);
-    return result == null ? io.github.lewin671.remoteagent.core.proto.EndedGroupKind.UNRECOGNIZED : result;
-  }
-  /**
-   * <code>.remoteagent.core.v1.EndedGroupKind group_kind = 2 [json_name = "groupKind"];</code>
-   * @param value The enum numeric value on the wire for groupKind to set.
-   */
-  private void setGroupKindValue(int value) {
-      groupKind_ = value;
-  }
-  /**
-   * <code>.remoteagent.core.v1.EndedGroupKind group_kind = 2 [json_name = "groupKind"];</code>
-   * @param value The groupKind to set.
-   */
-  private void setGroupKind(io.github.lewin671.remoteagent.core.proto.EndedGroupKind value) {
-    groupKind_ = value.getNumber();
-
-  }
-  /**
-   * <code>.remoteagent.core.v1.EndedGroupKind group_kind = 2 [json_name = "groupKind"];</code>
-   */
-  private void clearGroupKind() {
-
-    groupKind_ = 0;
-  }
-
   public static final int LABEL_FIELD_NUMBER = 3;
   private io.github.lewin671.remoteagent.core.proto.Text label_;
   /**
@@ -401,52 +359,6 @@ public  final class EndedGroupView extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.EndedGroupKind group_kind = 2 [json_name = "groupKind"];</code>
-     * @return The enum numeric value on the wire for groupKind.
-     */
-    @java.lang.Override
-    public int getGroupKindValue() {
-      return instance.getGroupKindValue();
-    }
-    /**
-     * <code>.remoteagent.core.v1.EndedGroupKind group_kind = 2 [json_name = "groupKind"];</code>
-     * @param value The groupKind to set.
-     * @return This builder for chaining.
-     */
-    public Builder setGroupKindValue(int value) {
-      copyOnWrite();
-      instance.setGroupKindValue(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.EndedGroupKind group_kind = 2 [json_name = "groupKind"];</code>
-     * @return The groupKind.
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.EndedGroupKind getGroupKind() {
-      return instance.getGroupKind();
-    }
-    /**
-     * <code>.remoteagent.core.v1.EndedGroupKind group_kind = 2 [json_name = "groupKind"];</code>
-     * @param value The enum numeric value on the wire for groupKind to set.
-     * @return This builder for chaining.
-     */
-    public Builder setGroupKind(io.github.lewin671.remoteagent.core.proto.EndedGroupKind value) {
-      copyOnWrite();
-      instance.setGroupKind(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.EndedGroupKind group_kind = 2 [json_name = "groupKind"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearGroupKind() {
-      copyOnWrite();
-      instance.clearGroupKind();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.Text label = 3 [json_name = "label"];</code>
      */
     @java.lang.Override
@@ -613,14 +525,13 @@ public  final class EndedGroupView extends
           java.lang.Object[] objects = new java.lang.Object[] {
             "bitField0_",
             "groupKey_",
-            "groupKind_",
             "label_",
             "items_",
             io.github.lewin671.remoteagent.core.proto.EndedRowView.class,
           };
           java.lang.String info =
-              "\u0000\u0004\u0000\u0001\u0001\u0004\u0004\u0000\u0001\u0000\u0001\u0208\u0002\f" +
-              "\u0003\u1009\u0000\u0004\u001b";
+              "\u0000\u0003\u0000\u0001\u0001\u0004\u0003\u0000\u0001\u0000\u0001\u0208\u0003\u1009" +
+              "\u0000\u0004\u001b";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

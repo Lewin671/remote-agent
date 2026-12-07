@@ -243,6 +243,14 @@ sealed interface CoreHostStorageOps {
         )
     }
 
+    fun dismissProjectChangedElsewhere() = host.send {
+        setNavigation(
+            NavigationEvent.newBuilder().setHomeRetryLoad(
+                HomeRetryLoadAction.newBuilder().setDismissChangedElsewhere(true),
+            ),
+        )
+    }
+
     fun selectHomeSession(sessionId: String) =
         host.send { setNavigation(NavigationEvent.newBuilder().setHomeSelectSession(HomeSelectSessionAction.newBuilder().setSessionId(sessionId))) }
 

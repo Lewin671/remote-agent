@@ -176,7 +176,6 @@ func buildHomeQuestionCardView(item *lists.SessionItem, st *State) *corev1.HomeQ
 		Options:          opts,
 		CanAnswer:        canAnswer,
 		OfflineNote:      offlineNote,
-		Command:          cmd,
 		Phase:            phase,
 		PickedOptionNum:  pickedOptionNum,
 	}

@@ -43,22 +43,36 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 	headline := buildHomeHeadlineView(homeData.Headline, st.World.LiveLoaded, sessionListErr)
 	var banners []*corev1.BannerView
 	if s := clockSkewNoticeText(st.World.AccountClockSkewed); !text.IsEmpty(s) {
-		banners = append(banners, bannerView(bannerClockSkew, true, false, false, s, nil))
+		b := bannerView(bannerClockSkew, true, false, false, s, nil, corev1.BannerAction_BANNER_ACTION_UNSPECIFIED)
+		b.ShowInSidebar, b.ClockIcon = true, true
+		banners = append(banners, b)
 	}
-	if st.World.IsManager {
-		if st.RecoveryPending {
-			banners = append(banners, bannerView(bannerRecovery, true, false, false, buildRecoveryBannerText(true, st.RecoveryReadyMs), text.Msg(text.KeyDockHandle)))
-		} else if st.RecoveryStatusStale {
-			banners = append(banners, bannerView(bannerRecovery, true, false, false, text.Msg(text.KeySecuritySecurityStateMayBeOutOfDateConnectAnd), nil))
+	if isMgr := isAccountManager(st, nil); isMgr {
+		if msg := recoveryBannerNotice(isMgr, st.RecoveryPending, st.RecoveryStatusStale, st.RecoveryReadyMs); !text.IsEmpty(msg) {
+			var act *corev1.Text
+			actKind := corev1.BannerAction_BANNER_ACTION_UNSPECIFIED
+			if st.RecoveryPending {
+				act = text.Msg(text.KeyDockHandle)
+				actKind = corev1.BannerAction_BANNER_ACTION_OPEN_SECURITY
+			}
+			b := bannerView(bannerRecovery, true, false, false, msg, act, actKind)
+			b.ShowInSidebar = true
+			banners = append(banners, b)
 		}
 	}
 	if !text.IsEmpty(sessionListErr) {
-		banners = append(banners, bannerView(bannerListError, false, true, false, sessionListErr, text.Msg(text.KeyCommonRetry)))
+		b := bannerView(bannerListError, false, true, false, sessionListErr, text.Msg(text.KeyCommonRetry), corev1.BannerAction_BANNER_ACTION_RETRY_LOAD)
+		b.ShowInSidebar, b.ShowInEmpty, b.BlocksLoadingSkeleton = true, true, true
+		banners = append(banners, b)
 	}
 	if st.World.PrefsSyncing {
-		banners = append(banners, bannerView(bannerPrefsSyncing, false, false, true, text.Msg(text.KeyProjectsSyncing), nil))
+		b := bannerView(bannerPrefsSyncing, false, false, true, text.Msg(text.KeyProjectsSyncing), nil, corev1.BannerAction_BANNER_ACTION_UNSPECIFIED)
+		b.ShowInSidebar, b.ShowInEmpty = true, true
+		banners = append(banners, b)
 	} else if (st.World.PrefsLoadFailed || st.PrefsBroken) && st.World.Prefs == nil {
-		banners = append(banners, bannerView(bannerPrefsLoadFailed, false, true, false, text.Msg(text.KeyProjectsLoadFailed), text.Msg(text.KeyCommonRetry)))
+		b := bannerView(bannerPrefsLoadFailed, false, true, false, text.Msg(text.KeyProjectsLoadFailed), text.Msg(text.KeyCommonRetry), corev1.BannerAction_BANNER_ACTION_RETRY_LOAD)
+		b.ShowInEmpty = true
+		banners = append(banners, b)
 	}
 	effectiveEnded := endedLimit
 	if effectiveEnded == 0 {
@@ -141,11 +155,9 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 			vm.Running = append(vm.Running, buildSessionRow(row.Item, homeData.Meta, st.Cal, st.HomeSelectedSessionID == row.Item.ID))
 		case lists.HomeRowSectionLabel:
 			if row.EndedGroup != nil {
-				gk, label := mapEndedGroup(row.EndedGroup, st.Cal)
 				curGroup = &corev1.EndedGroupView{
-					GroupKey:  row.EndedGroup.Key,
-					GroupKind: gk,
-					Label:     label,
+					GroupKey: row.EndedGroup.Key,
+					Label:    endedGroupLabel(row.EndedGroup, st.Cal),
 				}
 				vm.EndedGroups = append(vm.EndedGroups, curGroup)
 			}
@@ -642,25 +654,25 @@ func buildAttentionRowView(item *lists.SessionItem, meta lists.RowMeta) *corev1.
 	}
 }
 
-func mapEndedGroup(g *lists.EndedGroup, cal lists.Calendar) (corev1.EndedGroupKind, *corev1.Text) {
+func endedGroupLabel(g *lists.EndedGroup, cal lists.Calendar) *corev1.Text {
 	switch g.Kind {
 	case lists.GroupToday:
-		return corev1.EndedGroupKind_ENDED_GROUP_KIND_TODAY, text.Msg(text.KeyTimeToday)
+		return text.Msg(text.KeyTimeToday)
 	case lists.GroupYesterday:
-		return corev1.EndedGroupKind_ENDED_GROUP_KIND_YESTERDAY, text.Msg(text.KeyTimeYesterday)
+		return text.Msg(text.KeyTimeYesterday)
 	case lists.GroupWeek:
 		if g.RepMs > 0 {
-			return corev1.EndedGroupKind_ENDED_GROUP_KIND_LAST_WEEK, text.Time(g.RepMs, corev1.TimestampStyle_TIMESTAMP_STYLE_WEEKDAY)
+			return text.Time(g.RepMs, corev1.TimestampStyle_TIMESTAMP_STYLE_WEEKDAY)
 		}
 		idx := int(g.WeekdayIndex)
 		if idx < 0 || idx >= len(weekdayCodes) {
 			idx = 0
 		}
-		return corev1.EndedGroupKind_ENDED_GROUP_KIND_LAST_WEEK, text.Msg(text.KeyTimeWeekday, text.Str("day", weekdayCodes[idx]))
+		return text.Msg(text.KeyTimeWeekday, text.Str("day", weekdayCodes[idx]))
 	default:
 		if g.Year != 0 && (cal.NowYear == 0 || g.Year != cal.NowYear) {
-			return corev1.EndedGroupKind_ENDED_GROUP_KIND_YEAR_MONTH, text.Msg(text.KeyTimeYearMonthGroup, text.Int("year", int64(g.Year)), text.Int("month", int64(g.Month)))
+			return text.Msg(text.KeyTimeYearMonthGroup, text.Int("year", int64(g.Year)), text.Int("month", int64(g.Month)))
 		}
-		return corev1.EndedGroupKind_ENDED_GROUP_KIND_MONTH, text.Msg(text.KeyTimeMonthGroup, text.Int("month", int64(g.Month)))
+		return text.Msg(text.KeyTimeMonthGroup, text.Int("month", int64(g.Month)))
 	}
 }

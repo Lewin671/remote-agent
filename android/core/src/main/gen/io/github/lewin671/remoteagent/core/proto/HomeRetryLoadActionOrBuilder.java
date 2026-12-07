@@ -27,4 +27,10 @@ public interface HomeRetryLoadActionOrBuilder extends
    */
   com.google.protobuf.ByteString
       getProjectKeyBytes();
+
+  /**
+   * <code>bool dismiss_changed_elsewhere = 3 [json_name = "dismissChangedElsewhere"];</code>
+   * @return The dismissChangedElsewhere.
+   */
+  boolean getDismissChangedElsewhere();
 }

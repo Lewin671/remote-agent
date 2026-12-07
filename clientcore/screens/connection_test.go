@@ -218,16 +218,16 @@ func TestBuildHomeBannersAndPrefs(t *testing.T) {
 	st.World.PrefsSyncing = true
 
 	vm := BuildHome(st, 30)
-	if b := findBanner(vm, "clock_skew"); b == nil || !b.GetWarnTone() || b.GetText().GetKey() != text.KeyErrorsThisDeviceSClockIsBehindTheAccountState {
+	if b := findBanner(vm, "clock_skew"); b == nil || !b.GetWarnTone() || !b.GetClockIcon() || !b.GetShowInSidebar() || b.GetAction() != corev1.BannerAction_BANNER_ACTION_UNSPECIFIED || b.GetText().GetKey() != text.KeyErrorsThisDeviceSClockIsBehindTheAccountState {
 		t.Fatalf("clock skew banner = %+v", b)
 	}
-	if b := findBanner(vm, "recovery"); b == nil || !b.GetWarnTone() || b.GetActionLabel().GetKey() != text.KeyDockHandle {
+	if b := findBanner(vm, "recovery"); b == nil || !b.GetWarnTone() || !b.GetShowInSidebar() || b.GetAction() != corev1.BannerAction_BANNER_ACTION_OPEN_SECURITY || b.GetActionLabel().GetKey() != text.KeyDockHandle {
 		t.Fatalf("manager pending recovery banner = %+v", b)
 	}
-	if b := findBanner(vm, "list_error"); b == nil || !b.GetErrorTone() || b.GetText().GetKey() != text.KeyErrorsConnectionTimedOut || b.GetActionLabel().GetKey() != text.KeyCommonRetry {
+	if b := findBanner(vm, "list_error"); b == nil || !b.GetErrorTone() || !b.GetShowInSidebar() || !b.GetShowInEmpty() || !b.GetBlocksLoadingSkeleton() || b.GetAction() != corev1.BannerAction_BANNER_ACTION_RETRY_LOAD || b.GetText().GetKey() != text.KeyErrorsConnectionTimedOut || b.GetActionLabel().GetKey() != text.KeyCommonRetry {
 		t.Fatalf("list error banner = %+v", b)
 	}
-	if b := findBanner(vm, "prefs_syncing"); b == nil || !b.GetSyncing() || b.GetText().GetKey() != text.KeyProjectsSyncing {
+	if b := findBanner(vm, "prefs_syncing"); b == nil || !b.GetSyncing() || !b.GetShowInSidebar() || !b.GetShowInEmpty() || b.GetAction() != corev1.BannerAction_BANNER_ACTION_UNSPECIFIED || b.GetText().GetKey() != text.KeyProjectsSyncing {
 		t.Fatalf("prefs syncing banner = %+v", b)
 	}
 
@@ -245,10 +245,10 @@ func TestBuildHomeBannersAndPrefs(t *testing.T) {
 	st.World.PrefsSyncing = false
 	st.World.PrefsLoadFailed = true
 	vm = BuildHome(st, 30)
-	if b := findBanner(vm, "recovery"); b == nil || b.GetActionLabel() != nil || b.GetText().GetKey() != text.KeySecuritySecurityStateMayBeOutOfDateConnectAnd {
+	if b := findBanner(vm, "recovery"); b == nil || b.GetAction() != corev1.BannerAction_BANNER_ACTION_UNSPECIFIED || b.GetActionLabel() != nil || b.GetText().GetKey() != text.KeySecuritySecurityStateMayBeOutOfDateConnectAnd {
 		t.Fatalf("stale recovery banner = %+v", b)
 	}
-	if b := findBanner(vm, "prefs_load_failed"); b == nil || !b.GetErrorTone() || b.GetActionLabel().GetKey() != text.KeyCommonRetry {
+	if b := findBanner(vm, "prefs_load_failed"); b == nil || !b.GetErrorTone() || b.GetShowInSidebar() || !b.GetShowInEmpty() || b.GetAction() != corev1.BannerAction_BANNER_ACTION_RETRY_LOAD || b.GetActionLabel().GetKey() != text.KeyCommonRetry {
 		t.Fatalf("prefs load failed banner = %+v", b)
 	}
 

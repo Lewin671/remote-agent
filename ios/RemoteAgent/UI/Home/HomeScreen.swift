@@ -397,19 +397,20 @@ private struct HomeNotices: View {
                 let msg = b.text.rendered()
                 if !msg.isEmpty {
                     let act = b.actionLabel.rendered()
+                    let clickable = !act.isEmpty && b.action != .unspecified
                     let tone: NoticeTone = b.errorTone ? .error : (b.warnTone ? .attention : .plain)
                     Notice(
                         msg,
                         tone: tone,
-                        symbol: b.kind == "clock_skew" ? "clock" : nil,
-                        action: act.isEmpty ? nil : act,
-                        onAction: act.isEmpty ? nil : {
-                            switch b.kind {
-                            case "recovery": onOpenSecurity()
-                            case "list_error", "prefs_load_failed": onRetryLoad()
+                        symbol: b.clockIcon ? "clock" : nil,
+                        action: clickable ? act : nil,
+                        onAction: clickable ? {
+                            switch b.action {
+                            case .openSecurity: onOpenSecurity()
+                            case .retryLoad: onRetryLoad()
                             default: break
                             }
-                        }
+                        } : nil
                     )
                 }
             }

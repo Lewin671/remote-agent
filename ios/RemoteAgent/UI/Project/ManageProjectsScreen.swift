@@ -11,7 +11,7 @@ struct ManageProjectsScreen: View {
     @State private var menuShown = false
     @State private var removingKey: String? = HomeLaunch.value("-projectsRemove")
     @State private var adding = HomeLaunch.flag("-projectsAdd")
-    @State private var elsewhereDismissed = false
+    @State private var forceElsewhereDismissed = false
 
     var body: some View {
         let manage = context.core.manageProjects
@@ -22,9 +22,13 @@ struct ManageProjectsScreen: View {
         }
         ManageProjectsContent(
             manage: manage,
-            elsewhereDismissed: elsewhereDismissed,
-            forceElsewhere: HomeLaunch.flag("-projectsElsewhere"),
-            onDismissElsewhere: { elsewhereDismissed = true },
+            forceElsewhere: HomeLaunch.flag("-projectsElsewhere") && !forceElsewhereDismissed,
+            onDismissChangedElsewhere: {
+                forceElsewhereDismissed = true
+                context.dispatch {
+                    $0.navigation.homeRetryLoad = .with { $0.dismissChangedElsewhere = true }
+                }
+            },
             onShowAllMachines: {
                 context.selectProjectsMachine("")
             },
@@ -147,9 +151,8 @@ struct ManageProjectsScreen: View {
 /// Pure presentation body for `ManageProjectsScreen`.
 struct ManageProjectsContent: View {
     let manage: PBCoreManageProjectsView
-    var elsewhereDismissed = false
     var forceElsewhere = false
-    var onDismissElsewhere: () -> Void = {}
+    var onDismissChangedElsewhere: () -> Void = {}
     var onShowAllMachines: () -> Void = {}
     var onSearch: (String) -> Void = { _ in }
     var onOpenProject: (String) -> Void = { _ in }
@@ -176,27 +179,28 @@ struct ManageProjectsContent: View {
                         }
                         ForEach(manage.banners, id: \.kind) { b in
                             let msg = b.text.rendered()
-                            if !msg.isEmpty && !(b.kind == "changed_elsewhere" && elsewhereDismissed) {
-                                let act = b.kind == "changed_elsewhere" ? L10n.commonGotIt() : b.actionLabel.rendered()
+                            if !msg.isEmpty {
+                                let act = b.actionLabel.rendered()
+                                let clickable = !act.isEmpty && b.action != .unspecified
                                 let tone: BannerTone = b.errorTone ? .error : (b.warnTone ? .warn : .plain)
                                 Banner(
                                     msg,
                                     tone: tone,
-                                    action: act.isEmpty ? nil : act,
-                                    onAction: act.isEmpty ? nil : {
-                                        switch b.kind {
-                                        case "save_error": onRetrySave("")
-                                        case "prefs_load_failed": onRetryLoad()
-                                        case "changed_elsewhere": onDismissElsewhere()
+                                    action: clickable ? act : nil,
+                                    onAction: clickable ? {
+                                        switch b.action {
+                                        case .retrySave: onRetrySave("")
+                                        case .retryLoad: onRetryLoad()
+                                        case .dismiss: onDismissChangedElsewhere()
                                         default: break
                                         }
-                                    }
+                                    } : nil
                                 )
                                 .padding(.vertical, 4)
                             }
                         }
-                        if forceElsewhere && !manage.banners.contains(where: { $0.kind == "changed_elsewhere" }) {
-                            Banner(L10n.projectsChangedElsewhere(), action: L10n.commonGotIt(), onAction: onDismissElsewhere)
+                        if forceElsewhere && !manage.banners.contains(where: { $0.dismissible }) {
+                            Banner(L10n.projectsChangedElsewhere(), action: L10n.commonGotIt(), onAction: onDismissChangedElsewhere)
                                 .padding(.vertical, 4)
                         }
                         CoreProjectList(listing: manage.listing, onSearch: onSearch, onNew: onStartAdd) { pr in

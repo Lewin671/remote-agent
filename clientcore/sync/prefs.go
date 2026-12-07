@@ -38,6 +38,16 @@ type SettledPrefs struct {
 	ErrorReason world.Reason
 }
 
+// DismissProjectChangedElsewhere clears the dismissible "changed elsewhere" banner state.
+func (e *Engine) DismissProjectChangedElsewhere(ctx *StepContext) {
+	if !e.w.ProjectChangedElsewhere {
+		return
+	}
+	e.w.ProjectChangedElsewhere = false
+	ctx.Dirty.MarkPrefs()
+	e.refreshWorld()
+}
+
 // RetryPrefs retries loading failed account prefs (forSave=false) or re-enqueues a failed
 // project prefs mutation for savePath (or the most recent failed op when savePath is empty).
 func (e *Engine) RetryPrefs(ctx *StepContext, savePath string, forSave bool) bool {

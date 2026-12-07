@@ -95,15 +95,6 @@ message HomeEmptyView {
   bool can_retry = 8;
 }
 
-enum EndedGroupKind {
-  ENDED_GROUP_KIND_UNSPECIFIED = 0;
-  ENDED_GROUP_KIND_TODAY = 1;
-  ENDED_GROUP_KIND_YESTERDAY = 2;
-  ENDED_GROUP_KIND_LAST_WEEK = 3;
-  ENDED_GROUP_KIND_MONTH = 4;
-  ENDED_GROUP_KIND_YEAR_MONTH = 5;
-}
-
 enum TailKind {
   TAIL_KIND_UNSPECIFIED = 0;
   TAIL_KIND_LOADING = 1;
@@ -231,8 +222,9 @@ message EndedRowView {
 }
 
 message EndedGroupView {
+  reserved 2;
+  reserved "group_kind";
   string group_key = 1;
-  EndedGroupKind group_kind = 2;
   Text label = 3;
   repeated EndedRowView items = 4;
 }
@@ -287,6 +279,14 @@ message ProjectListingView {
   bool loading = 9;
 }
 
+enum BannerAction {
+  BANNER_ACTION_UNSPECIFIED = 0;
+  BANNER_ACTION_OPEN_SECURITY = 1;
+  BANNER_ACTION_RETRY_LOAD = 2;
+  BANNER_ACTION_RETRY_SAVE = 3;
+  BANNER_ACTION_DISMISS = 4;
+}
+
 message BannerView {
   string kind = 1;
   Text text = 2;
@@ -294,6 +294,12 @@ message BannerView {
   bool warn_tone = 4;
   bool error_tone = 5;
   bool syncing = 6;
+  BannerAction action = 7;
+  bool dismissible = 8;
+  bool show_in_sidebar = 9;
+  bool show_in_empty = 10;
+  bool blocks_loading_skeleton = 11;
+  bool clock_icon = 12;
 }
 
 message HomeViewModel {
@@ -341,6 +347,8 @@ message HomeQuestionOptionView {
 }
 
 message HomeQuestionCardView {
+  reserved 15;
+  reserved "command";
   string session_id = 1;
   string machine_id = 2;
   string question_id = 3;
@@ -354,7 +362,6 @@ message HomeQuestionCardView {
   repeated HomeQuestionOptionView options = 11;
   bool can_answer = 12;
   Text offline_note = 13;
-  SessionCommandState command = 15;
   HomeFocusPhase phase = 16;
   int32 picked_option_num = 17;
   Text resolution_text = 18;

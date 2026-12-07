@@ -128,10 +128,11 @@ fun HomeScreen() {
                 Column {
                     if (hasHeadline) Headline(vm.headline) { details = true }
                     UpdateNotice(Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp)) { updating = true }
-                    CoreBanners(vm.bannersList, Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp)) { kind ->
-                        when (kind) {
-                            "recovery" -> nav.recovery()
-                            "list_error", "prefs_load_failed" -> remote.coreHost.retryHomeLoad()
+                    CoreBanners(vm.bannersList, Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp)) { action ->
+                        when (action) {
+                            BannerAction.BANNER_ACTION_OPEN_SECURITY -> nav.recovery()
+                            BannerAction.BANNER_ACTION_RETRY_LOAD -> remote.coreHost.retryHomeLoad()
+                            else -> Unit
                         }
                     }
                     if (vm.canFilter) FilterField(
@@ -288,7 +289,7 @@ fun HomeScreen() {
 internal fun CoreBanners(
     banners: List<BannerView>,
     modifier: Modifier = Modifier,
-    onAction: (String) -> Unit = {},
+    onAction: (BannerAction) -> Unit = {},
 ) {
     banners.forEach { b ->
         val msg = uiText(b.text)
@@ -299,12 +300,13 @@ internal fun CoreBanners(
                 else -> NoticeTone.PLAIN
             }
             val act = uiText(b.actionLabel).ifEmpty { null }
+            val clickable = act != null && b.action != BannerAction.BANNER_ACTION_UNSPECIFIED
             Notice(
                 msg,
                 modifier,
                 tone,
-                action = act,
-                onAction = if (act != null) ({ onAction(b.kind) }) else null,
+                action = if (clickable) act else null,
+                onAction = if (clickable) ({ onAction(b.action) }) else null,
                 icon = if (b.syncing) Lucide.LoaderCircle else null,
             )
         }

@@ -198,23 +198,27 @@ func buildManageProjectsView(st *State, filterMachineID, pickerKey string) *core
 	}
 	var banners []*corev1.BannerView
 	if !canEdit && !text.IsEmpty(blocked) {
-		banners = append(banners, bannerView(bannerBlocked, false, false, false, blocked, nil))
+		banners = append(banners, bannerView(bannerBlocked, false, false, false, blocked, nil, corev1.BannerAction_BANNER_ACTION_UNSPECIFIED))
 	}
 	if errTxt := ReasonText(st.PrefsGlobalError); !text.IsEmpty(errTxt) {
 		var retry *corev1.Text
+		actKind := corev1.BannerAction_BANNER_ACTION_UNSPECIFIED
 		if canEdit && len(st.PrefsFailedOps) > 0 {
 			retry = text.Msg(text.KeyCommonRetry)
+			actKind = corev1.BannerAction_BANNER_ACTION_RETRY_SAVE
 		}
-		banners = append(banners, bannerView(bannerSaveError, false, true, false, text.Msg(text.KeyProjectsSaveFailedReason, text.ArgText("reason", errTxt)), retry))
+		banners = append(banners, bannerView(bannerSaveError, false, true, false, text.Msg(text.KeyProjectsSaveFailedReason, text.ArgText("reason", errTxt)), retry, actKind))
 	}
 	if st.World.PrefsSyncing {
-		banners = append(banners, bannerView(bannerPrefsSyncing, false, false, true, text.Msg(text.KeyProjectsSyncing), nil))
+		banners = append(banners, bannerView(bannerPrefsSyncing, false, false, true, text.Msg(text.KeyProjectsSyncing), nil, corev1.BannerAction_BANNER_ACTION_UNSPECIFIED))
 	}
 	if st.World.PrefsLoadFailed {
-		banners = append(banners, bannerView(bannerPrefsLoadFailed, false, true, false, text.Msg(text.KeyProjectsLoadFailed), text.Msg(text.KeyCommonRetry)))
+		banners = append(banners, bannerView(bannerPrefsLoadFailed, false, true, false, text.Msg(text.KeyProjectsLoadFailed), text.Msg(text.KeyCommonRetry), corev1.BannerAction_BANNER_ACTION_RETRY_LOAD))
 	}
 	if st.ProjectChangedElsewhere {
-		banners = append(banners, bannerView(bannerChanged, false, false, false, text.Msg(text.KeyProjectsChangedElsewhere), nil))
+		b := bannerView(bannerChanged, false, false, false, text.Msg(text.KeyProjectsChangedElsewhere), text.Msg(text.KeyCommonGotIt), corev1.BannerAction_BANNER_ACTION_DISMISS)
+		b.Dismissible = true
+		banners = append(banners, b)
 	}
 	var filterMachineName string
 	if filterMachineID != "" {

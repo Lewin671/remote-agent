@@ -170,13 +170,6 @@ class V63UiInteractionsTest {
                     .setHighlightedOptionNum(1)
                     .setCanRetry(true)
                     .setErrorText(coreLit("网络超时"))
-                    .setCommand(
-                        SessionCommandState.newBuilder()
-                            .setBusy(false)
-                            .setCanRetry(true)
-                            .setStatus(SessionCommandStatus.SESSION_COMMAND_STATUS_FAILED)
-                            .setErrorText(coreLit("网络超时")),
-                    )
                     .build()
             }
             ui.waitForIdle()

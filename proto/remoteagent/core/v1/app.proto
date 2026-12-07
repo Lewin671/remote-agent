@@ -304,6 +304,7 @@ message HomeLoadMoreEndedAction {
 message HomeRetryLoadAction {
   bool retry_save = 1;
   string project_key = 2;
+  bool dismiss_changed_elsewhere = 3;
 }
 
 message HomeSelectSessionAction {

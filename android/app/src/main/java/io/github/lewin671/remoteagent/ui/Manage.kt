@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.lewin671.remoteagent.core.UiMessages
+import io.github.lewin671.remoteagent.core.proto.BannerAction
 import io.github.lewin671.remoteagent.core.proto.ManageProjectsView
 import io.github.lewin671.remoteagent.core.proto.ProjectListingView
 import io.github.lewin671.remoteagent.core.proto.ProjectRowView
@@ -162,6 +163,7 @@ fun ManageProjectsScreen(machineId: String = "") {
         onToggleHide = { key -> remote.coreHost.toggleProjectHide(key) },
         onRetrySave = { key -> remote.coreHost.retryProjectSave(key) },
         onRetryLoad = { remote.coreHost.retryHomeLoad() },
+        onDismissChangedElsewhere = { remote.coreHost.dismissProjectChangedElsewhere() },
     )
 }
 
@@ -179,6 +181,7 @@ internal fun ManageProjectsScreenContent(
     onToggleHide: (String) -> Unit = {},
     onRetrySave: (String) -> Unit = {},
     onRetryLoad: () -> Unit = {},
+    onDismissChangedElsewhere: () -> Unit = {},
 ) {
     val p = pal
     var menu by remember { mutableStateOf<ProjectRowView?>(null) }
@@ -219,9 +222,13 @@ internal fun ManageProjectsScreenContent(
             if (manage.bannersCount > 0) {
                 item(key = "banners") {
                     Column {
-                        CoreBanners(manage.bannersList, Modifier.padding(bottom = 12.dp)) { kind ->
-                            if (kind == "save_error") onRetrySave("")
-                            else if (kind == "prefs_load_failed") onRetryLoad()
+                        CoreBanners(manage.bannersList, Modifier.padding(bottom = 12.dp)) { action ->
+                            when (action) {
+                                BannerAction.BANNER_ACTION_RETRY_SAVE -> onRetrySave("")
+                                BannerAction.BANNER_ACTION_RETRY_LOAD -> onRetryLoad()
+                                BannerAction.BANNER_ACTION_DISMISS -> onDismissChangedElsewhere()
+                                else -> Unit
+                            }
                         }
                     }
                 }

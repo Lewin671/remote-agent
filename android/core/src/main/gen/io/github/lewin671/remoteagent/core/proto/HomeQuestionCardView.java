@@ -652,54 +652,6 @@ public  final class HomeQuestionCardView extends
     bitField0_ = (bitField0_ & ~0x00000010);
   }
 
-  public static final int COMMAND_FIELD_NUMBER = 15;
-  private io.github.lewin671.remoteagent.core.proto.SessionCommandState command_;
-  /**
-   * <code>.remoteagent.core.v1.SessionCommandState command = 15 [json_name = "command"];</code>
-   */
-  @java.lang.Override
-  public boolean hasCommand() {
-    return ((bitField0_ & 0x00000020) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionCommandState command = 15 [json_name = "command"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.SessionCommandState getCommand() {
-    return command_ == null ? io.github.lewin671.remoteagent.core.proto.SessionCommandState.getDefaultInstance() : command_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionCommandState command = 15 [json_name = "command"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setCommand(io.github.lewin671.remoteagent.core.proto.SessionCommandState value) {
-    value.getClass();  // minimal bytecode null check
-    command_ = value;
-    bitField0_ |= 0x00000020;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionCommandState command = 15 [json_name = "command"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeCommand(io.github.lewin671.remoteagent.core.proto.SessionCommandState value) {
-    value.getClass();  // minimal bytecode null check
-    if (command_ != null &&
-        command_ != io.github.lewin671.remoteagent.core.proto.SessionCommandState.getDefaultInstance()) {
-      command_ =
-        io.github.lewin671.remoteagent.core.proto.SessionCommandState.newBuilder(command_).mergeFrom(value).buildPartial();
-    } else {
-      command_ = value;
-    }
-    bitField0_ |= 0x00000020;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionCommandState command = 15 [json_name = "command"];</code>
-   */
-  private void clearCommand() {
-    command_ = null;
-    bitField0_ = (bitField0_ & ~0x00000020);
-  }
-
   public static final int PHASE_FIELD_NUMBER = 16;
   private int phase_;
   /**
@@ -775,7 +727,7 @@ public  final class HomeQuestionCardView extends
    */
   @java.lang.Override
   public boolean hasResolutionText() {
-    return ((bitField0_ & 0x00000040) != 0);
+    return ((bitField0_ & 0x00000020) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text resolution_text = 18 [json_name = "resolutionText"];</code>
@@ -791,7 +743,7 @@ public  final class HomeQuestionCardView extends
   private void setResolutionText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     resolutionText_ = value;
-    bitField0_ |= 0x00000040;
+    bitField0_ |= 0x00000020;
   }
   /**
    * <code>.remoteagent.core.v1.Text resolution_text = 18 [json_name = "resolutionText"];</code>
@@ -806,14 +758,14 @@ public  final class HomeQuestionCardView extends
     } else {
       resolutionText_ = value;
     }
-    bitField0_ |= 0x00000040;
+    bitField0_ |= 0x00000020;
   }
   /**
    * <code>.remoteagent.core.v1.Text resolution_text = 18 [json_name = "resolutionText"];</code>
    */
   private void clearResolutionText() {
     resolutionText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000040);
+    bitField0_ = (bitField0_ & ~0x00000020);
   }
 
   public static final int ERROR_TEXT_FIELD_NUMBER = 19;
@@ -823,7 +775,7 @@ public  final class HomeQuestionCardView extends
    */
   @java.lang.Override
   public boolean hasErrorText() {
-    return ((bitField0_ & 0x00000080) != 0);
+    return ((bitField0_ & 0x00000040) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text error_text = 19 [json_name = "errorText"];</code>
@@ -839,7 +791,7 @@ public  final class HomeQuestionCardView extends
   private void setErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     errorText_ = value;
-    bitField0_ |= 0x00000080;
+    bitField0_ |= 0x00000040;
   }
   /**
    * <code>.remoteagent.core.v1.Text error_text = 19 [json_name = "errorText"];</code>
@@ -854,14 +806,14 @@ public  final class HomeQuestionCardView extends
     } else {
       errorText_ = value;
     }
-    bitField0_ |= 0x00000080;
+    bitField0_ |= 0x00000040;
   }
   /**
    * <code>.remoteagent.core.v1.Text error_text = 19 [json_name = "errorText"];</code>
    */
   private void clearErrorText() {
     errorText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000080);
+    bitField0_ = (bitField0_ & ~0x00000040);
   }
 
   public static final int CAN_RETRY_FIELD_NUMBER = 20;
@@ -1652,53 +1604,6 @@ public  final class HomeQuestionCardView extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.SessionCommandState command = 15 [json_name = "command"];</code>
-     */
-    @java.lang.Override
-    public boolean hasCommand() {
-      return instance.hasCommand();
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionCommandState command = 15 [json_name = "command"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.SessionCommandState getCommand() {
-      return instance.getCommand();
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionCommandState command = 15 [json_name = "command"];</code>
-     */
-    public Builder setCommand(io.github.lewin671.remoteagent.core.proto.SessionCommandState value) {
-      copyOnWrite();
-      instance.setCommand(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.SessionCommandState command = 15 [json_name = "command"];</code>
-     */
-    public Builder setCommand(
-        io.github.lewin671.remoteagent.core.proto.SessionCommandState.Builder builderForValue) {
-      copyOnWrite();
-      instance.setCommand(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionCommandState command = 15 [json_name = "command"];</code>
-     */
-    public Builder mergeCommand(io.github.lewin671.remoteagent.core.proto.SessionCommandState value) {
-      copyOnWrite();
-      instance.mergeCommand(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionCommandState command = 15 [json_name = "command"];</code>
-     */
-    public Builder clearCommand() {  copyOnWrite();
-      instance.clearCommand();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.HomeFocusPhase phase = 16 [json_name = "phase"];</code>
      * @return The enum numeric value on the wire for phase.
      */
@@ -1953,7 +1858,6 @@ public  final class HomeQuestionCardView extends
             io.github.lewin671.remoteagent.core.proto.HomeQuestionOptionView.class,
             "canAnswer_",
             "offlineNote_",
-            "command_",
             "phase_",
             "pickedOptionNum_",
             "resolutionText_",
@@ -1962,11 +1866,10 @@ public  final class HomeQuestionCardView extends
             "highlightedOptionNum_",
           };
           java.lang.String info =
-              "\u0000\u0014\u0000\u0001\u0001\u0015\u0014\u0000\u0001\u0000\u0001\u0208\u0002\u0208" +
+              "\u0000\u0013\u0000\u0001\u0001\u0015\u0013\u0000\u0001\u0000\u0001\u0208\u0002\u0208" +
               "\u0003\u0208\u0004\u0003\u0005\u1009\u0000\u0006\u1009\u0001\u0007\u1009\u0002\b" +
-              "\u1009\u0003\t\u0208\n\u0208\u000b\u001b\f\u0007\r\u1009\u0004\u000f\u1009\u0005" +
-              "\u0010\f\u0011\u0004\u0012\u1009\u0006\u0013\u1009\u0007\u0014\u0007\u0015\u0004" +
-              "";
+              "\u1009\u0003\t\u0208\n\u0208\u000b\u001b\f\u0007\r\u1009\u0004\u0010\f\u0011\u0004" +
+              "\u0012\u1009\u0005\u0013\u1009\u0006\u0014\u0007\u0015\u0004";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {
