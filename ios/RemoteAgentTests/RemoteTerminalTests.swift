@@ -268,7 +268,8 @@ import UIKit
         private let core = try! CoreClient()
         private var reqHandler: (@MainActor @Sendable (PBCoreTerminalHistorySendRequestEffect) -> Void)?
         private var updHandler: (@MainActor @Sendable (PBCoreTerminalHistoryUpdatedEffect) -> Void)?
-        private var activeTimers: [String: (id: UInt64, kind: PBCoreTimerKind)] = [:]
+        private var reopenHandler: (@MainActor @Sendable () -> Void)?
+        private var activeTimers: [String: (id: UInt64, kind: PBCoreTimerKind, key: String)] = [:]
         private var seq = 0
         private var monoMs: Int64 = 10_000
 
@@ -284,6 +285,28 @@ import UIKit
             }
         }
 
+        func subscribeReopen(_ handler: @escaping @MainActor @Sendable () -> Void) -> () -> Void {
+            reopenHandler = handler
+            return { [weak self] in
+                self?.reopenHandler = nil
+            }
+        }
+
+        func fireReopenTimer() {
+            guard let entry = activeTimers.values.first(where: {
+                $0.kind == .uiTransient && $0.key.hasPrefix("term-ui:reopen:")
+            }) else { return }
+            activeTimers = activeTimers.filter { $0.value.id != entry.id }
+            monoMs += 15_000
+            run {
+                $0.lifecycle.timerFired = .with {
+                    $0.timerID = entry.id
+                    $0.kind = entry.kind
+                    $0.key = entry.key
+                }
+            }
+        }
+
         private func run(_ build: (inout PBCoreEvent) -> Void) {
             seq += 1
             var ev = PBCoreEvent()
@@ -296,7 +319,7 @@ import UIKit
                 if case .lifecycle(let lf)? = eff.domain {
                     switch lf.effect {
                     case .scheduleTimer(let t)?:
-                        activeTimers["\(t.kind.rawValue):\(t.key)"] = (t.timerID, t.kind)
+                        activeTimers["\(t.kind.rawValue):\(t.key)"] = (t.timerID, t.kind, t.key)
                     case .cancelTimer(let c)?:
                         activeTimers = activeTimers.filter { $0.value.id != c.timerID }
                     default: break
@@ -306,6 +329,7 @@ import UIKit
                     switch tr.effect {
                     case .terminalHistorySendRequest(let req)?: reqHandler?(req)
                     case .terminalHistoryUpdated(let upd)?: updHandler?(upd)
+                    case .terminalReopen?: reopenHandler?()
                     default: break
                     }
                 }
@@ -398,12 +422,16 @@ import UIKit
                     }
                     driver.sendStream(event)
                     if autoReopenOnClosed && event.kind == .closed && event.opened {
-                        scheduler.schedule(0) { recorder.triggerReopen() }
+                        scheduler.schedule(0) { driver.fireReopenTimer() }
                     }
                 },
                 subscribeReopen: { _, handler in
                     recorder.setReopen(handler)
-                    return { recorder.clearReopen() }
+                    let unsubDriver = driver.subscribeReopen(handler)
+                    return {
+                        recorder.clearReopen()
+                        unsubDriver()
+                    }
                 },
                 sendHistory: { id, kind, rawPage in
                     driver.send(terminalID: id, kind: kind, rawPage: rawPage)
@@ -598,8 +626,8 @@ import UIKit
         driver.setReachability(online: false)
         streams.listener(0).onClose(L10n.errorsTerminalConnectionDropped())
         scheduler.drain()
-        #expect(t.ui.phase == .closed)
-        #expect(renderCoreText(t.ui.detailsText) == L10n.errorsTerminalConnectionDropped())
+        #expect(t.ui.phase == .waitingMachine)
+        #expect(t.ui.statusMessage?.key == "terminal.waiting_machine")
         #expect(t.host.screenText == "one\ntwo")
     }
 
@@ -620,11 +648,11 @@ import UIKit
         try await streams.waitForCount(2)
         await t.openTask?.value
         #expect(streams.count == 2)
-        #expect(t.ui.phase == .connecting)
+        #expect(t.ui.phase == .reconnecting)
         old.onFrame(snapshot("stale"))
         old.onClose("late")
         scheduler.drain()
-        #expect(t.ui.phase == .connecting)
+        #expect(t.ui.phase == .reconnecting)
         #expect(!t.host.screenText.contains("stale"))
         streams.listener(1).onFrame(snapshot("fresh"))
         scheduler.drain()
@@ -644,33 +672,43 @@ import UIKit
         scheduler.drain()
         #expect(t.ui.phase == .live)
         t.close()
-        #expect(t.ui.phase == .closed && t.ui.detailsText?.key == "terminal.android_paused")
+        #expect(t.ui.phase == .paused)
         streams.listener(0).onFrame(output(" more"))
         streams.listener(0).onClose("late")
         scheduler.drain()
-        #expect(t.ui.phase == .closed && t.ui.detailsText?.key == "terminal.android_paused")
+        #expect(t.ui.phase == .paused)
         #expect(t.host.screenText == "shown")
-        // Exited session shows ended note when online.
+        // Exited session shows ended note when reconnecting online.
         driver.setReachability(online: true, exited: true)
-        #expect(t.ui.cardBody?.key == "terminal.closed_ended_note")
-        // Offline reopen must NOT open a stream and must report wait-connection copy, not paused.
+        t.connect()
+        #expect(t.ui.phase == .ended)
+        #expect(t.ui.statusMessage?.key == "terminal.session_ended")
+        // Offline reopen must NOT open a stream and must report waiting-machine copy, not paused.
         driver.setReachability(online: false)
         t.connect()
         scheduler.drain()
         #expect(streams.count == 1)
-        #expect(t.ui.phase == .closed)
-        #expect(t.ui.cardBody?.key == "terminal.android_reconnect_note")
-        #expect(!t.ui.cardActionEnabled)
+        #expect(t.ui.phase == .waitingMachine)
+        #expect(t.ui.statusMessage?.key == "terminal.waiting_machine")
+        #expect(!t.ui.actionEnabled)
     }
 
     @Test func aStreamThatCannotOpenSaysWhy() async throws {
         let streams = Streams(), scheduler = TestMainScheduler()
-        let (t, _) = terminal(streams, scheduler: scheduler, fail: "连不上终端")
+        let (t, driver) = terminal(streams, scheduler: scheduler, fail: "连不上终端")
         defer { t.dispose() }
         t.connect()
         await t.openTask?.value
         scheduler.drain()
-        #expect(t.ui.phase == .closed && renderCoreText(t.ui.detailsText) == L10n.errorsCannotConnectToTerminal())
+        #expect(t.ui.phase == .connecting)
+        for _ in 0..<4 {
+            driver.fireReopenTimer()
+            await t.openTask?.value
+            scheduler.drain()
+        }
+        #expect(t.ui.phase == .failed)
+        #expect(t.ui.statusMessage?.key == "terminal.failed_retries_exhausted")
+        #expect(renderCoreText(t.ui.detailsText) == L10n.errorsCannotConnectToTerminal())
     }
 
     @Test func theTerminalIsLiveOnceItHasAPictureAndCanSend() async throws {
@@ -714,35 +752,32 @@ import UIKit
 
     @Test func theDaemonsReasonForClosingStays() async throws {
         let streams = Streams(), scheduler = TestMainScheduler()
-        let (t, driver) = terminal(streams, scheduler: scheduler)
+        let (t, _) = terminal(streams, scheduler: scheduler)
         defer { t.dispose() }
         t.connect()
         try await streams.waitForCount(1)
         await t.openTask?.value
         streams.listener(0).onFrame(snapshot("x"))
-        driver.setReachability(online: false)
-        streams.listener(0).onFrame(.with { $0.closed = "cannot read the screen" })
+        streams.listener(0).onFrame(.with { $0.closed = "the terminal closed" })
         streams.listener(0).onClose(L10n.errorsTerminalConnectionDropped())
         scheduler.drain()
-        #expect(t.ui.phase == .closed && renderCoreText(t.ui.detailsText) == "cannot read the screen")
-        driver.setReachability(online: true)
+        #expect(t.ui.phase == .failed && renderCoreText(t.ui.detailsText) == "the terminal closed")
         t.connect()
         try await streams.waitForCount(2)
         await t.openTask?.value
-        driver.setReachability(online: false)
-        streams.listener(1).onClose(L10n.errorsTerminalConnectionDropped())
+        streams.listener(1).onClose(L10n.errorsTerminalConnectionDropped(), closeReason: .protocolMismatch)
         scheduler.drain()
-        #expect(t.ui.phase == .closed && renderCoreText(t.ui.detailsText) == L10n.errorsTerminalConnectionDropped())
+        #expect(t.ui.phase == .failed && renderCoreText(t.ui.detailsText) == L10n.errorsTerminalConnectionDropped())
     }
 
     @Test func terminalEmitsCoreStreamEventsAndReopensOnlyWhenActiveAndOnline() async throws {
         let streams = Streams(), scheduler = TestMainScheduler()
         let recorder = CoreRecorder()
-        let (t, _) = terminal(streams, scheduler: scheduler, recorder: recorder)
+        let (t, driver) = terminal(streams, scheduler: scheduler, recorder: recorder)
         defer { t.dispose() }
 
         t.connect()
-        #expect(recorder.recorded.last == RecordedEvent(kind: .manualReconnect, opened: false, uiOp: .unspecified))
+        #expect(recorder.recorded.contains { $0.kind == .manualReconnect })
         try await streams.waitForCount(1)
         await t.openTask?.value
         streams.listener(0).onFrame(snapshot("s0"))
@@ -753,9 +788,10 @@ import UIKit
         streams.listener(0).onClose("c0")
         scheduler.drain()
         try await recorder.waitFor { $0.last?.kind == .closed && $0.last?.opened == true }
+        #expect(t.ui.phase == .reconnecting)
         #expect(streams.count == 1)
 
-        recorder.triggerReopen()
+        driver.fireReopenTimer()
         try await streams.waitForCount(2)
         await t.openTask?.value
         streams.listener(1).onFrame(snapshot("s1"))
@@ -775,19 +811,28 @@ import UIKit
     @Test func openFailureReportsUnopenedCloseAndDoesNotAutoSpin() async throws {
         let streams = Streams(), scheduler = TestMainScheduler()
         let recorder = CoreRecorder()
-        let (t, _) = terminal(streams, scheduler: scheduler, fail: "连不上终端", recorder: recorder)
+        let (t, driver) = terminal(streams, scheduler: scheduler, fail: "连不上终端", recorder: recorder)
         defer { t.dispose() }
 
         t.connect()
         await t.openTask?.value
         scheduler.drain()
-        #expect(t.ui.phase != .connecting)
+        #expect(t.ui.phase == .connecting)
         #expect(recorder.recorded.contains { $0.kind == .manualReconnect })
         #expect(recorder.recorded.last?.kind == .closed && recorder.recorded.last?.opened == false)
+        #expect(streams.count == 1)
+
+        for _ in 0..<4 {
+            driver.fireReopenTimer()
+            await t.openTask?.value
+            scheduler.drain()
+        }
+        #expect(t.ui.phase == .failed)
+        #expect(streams.count == 5)
 
         t.connectIfNeeded()
         scheduler.drain()
-        #expect(streams.count == 1)
+        #expect(streams.count == 5)
     }
 
     @Test func offlineReopenSignalDeactivatesWithoutReportingPausedAndAllowsConnectIfNeededWhenOnline() async throws {
@@ -806,15 +851,13 @@ import UIKit
         driver.setReachability(online: false)
         streams.listener(0).onClose("c0")
         scheduler.drain()
-        #expect(t.ui.phase == .closed)
+        #expect(t.ui.phase == .waitingMachine)
 
         recorder.triggerReopen()
         scheduler.drain()
-        #expect(t.ui.phase == .closed)
-        #expect(t.ui.detailsText?.key != "terminal.android_paused")
+        #expect(t.ui.phase == .waitingMachine)
 
         driver.setReachability(online: true)
-        t.connectIfNeeded()
         try await streams.waitForCount(2)
     }
 
@@ -834,7 +877,7 @@ import UIKit
 
         streams.listener(0).onRecovering()
         scheduler.drain()
-        #expect(t.ui.phase == .connecting)
+        #expect(t.ui.phase == .reconnecting)
         #expect(streams.count == 1)
         t.send(Data("blocked".utf8))
         t.readUp(40)
@@ -853,7 +896,7 @@ import UIKit
         driver.setReachability(online: false, waiting: true)
         streams.listener(0).onRecovering()
         scheduler.drain()
-        #expect(t.ui.phase == .connecting)
+        #expect(t.ui.phase == .reconnecting)
         #expect(streams.count == 1)
         streams.listener(0).onReconciled()
         scheduler.drain()
@@ -862,7 +905,7 @@ import UIKit
         driver.setReachability(online: false, waiting: false)
         streams.listener(0).onRecovering()
         scheduler.drain()
-        #expect(t.ui.phase == .closed && t.ui.detailsText?.key == "errors.terminal_connection_dropped")
+        #expect(t.ui.phase == .waitingMachine && t.ui.statusMessage?.key == "terminal.waiting_machine")
         #expect(streams.count == 1)
     }
 
@@ -913,23 +956,23 @@ import UIKit
             t.handleOffline()
             scheduler.drain()
 
-            #expect(t.ui.phase == .confirmRebuild && !t.ui.cardActionEnabled)
+            #expect(t.ui.phase == .confirmRebuild && !t.ui.actionEnabled)
             #expect(streams.closedConns == 0)
             #expect(recorder.recorded == eventsBefore)
 
             driver.setReachability(online: true)
             t.connectIfNeeded()
             scheduler.drain()
-            #expect(t.ui.phase == .confirmRebuild && t.ui.cardActionEnabled)
+            #expect(t.ui.phase == .confirmRebuild && t.ui.actionEnabled)
             #expect(streams.count == 1)
 
             t.confirmRebuild()
             #expect(streams.confirmRebuilds == 1)
 
             t.closeFromConfirm()
-            #expect(t.ui.phase == .closed && t.ui.detailsText?.key == "terminal.android_paused")
+            #expect(t.ui.phase == .failed && t.ui.detailsText?.key == "errors.terminal_connection_canceled")
             #expect(streams.closedConns == 1)
-            #expect(recorder.recorded.last == RecordedEvent(kind: .unspecified, opened: false, uiOp: .paused))
+            #expect(recorder.recorded.last == RecordedEvent(kind: .closed, opened: false, uiOp: .unspecified))
         }
     }
 
@@ -948,7 +991,7 @@ import UIKit
         let chunk = PBTerminalDeliveredFrame.with { $0.output = Data(repeating: 0x78, count: 64 * 1024) }
         for _ in 0..<40 { streams.listener(0).onFrame(chunk) }
         scheduler.drain()
-        #expect(t.ui.phase == .closed && t.ui.detailsText?.key == "errors.terminal_output_backlog_reconnect_for_the_latest_display")
+        #expect(t.ui.phase == .reconnecting)
     }
 
     @Test func unsentInputDraftsSurviveRebuildAndBackgroundPauseAndClearOnDismissOrReconnect() async throws {

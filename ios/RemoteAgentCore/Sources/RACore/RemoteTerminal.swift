@@ -18,6 +18,8 @@ public protocol TermListener: Sendable {
     func onFrame(_ frame: PBTerminalDeliveredFrame)
     /// Called once, when the stream is over, unless this side closed it.
     func onClose(_ reason: String)
+    /// Called once with the structured Core close reason, when the stream is over.
+    func onClose(_ reason: String, closeReason: PBTerminalStateReason)
     /// Called when Core requires explicit user confirmation before rebuilding the stream.
     func onConfirmRebuild(_ kind: TermConfirmKind)
     /// Called after the user confirmed rebuild and Core closed the old stream.
@@ -31,6 +33,7 @@ public protocol TermListener: Sendable {
 }
 
 public extension TermListener {
+    func onClose(_ reason: String, closeReason: PBTerminalStateReason) { onClose(reason) }
     func onConfirmRebuild(_ kind: TermConfirmKind) {}
     func onRebuildConfirmed() {}
     func onRecovering() {}
@@ -239,6 +242,7 @@ extension Remote {
         let openedSettled = OSAllocatedUnfairLock(initialState: false)
         let closed = OSAllocatedUnfairLock(initialState: false)
         let streamIdBox = OSAllocatedUnfairLock<String>(initialState: "")
+        let closeReasonBox = OSAllocatedUnfairLock<PBTerminalStateReason>(initialState: .unspecified)
         let sockets = OSAllocatedUnfairLock<[Data: any FrameStream]>(initialState: [:])
         let backlog = TerminalBacklog()
         let inboundChain = SerialChain()
@@ -291,14 +295,19 @@ extension Remote {
                     }
                 })
             }
-        }, onClose: listener.onClose)
+        }, onClose: { reason in
+            listener.onClose(reason, closeReason: closeReasonBox.withLock { $0 })
+        })
 
-        let finish: @Sendable (String) -> Void = { reason in stream.end(reason) }
+        let finish: @Sendable (String, PBTerminalStateReason) -> Void = { reason, code in
+            closeReasonBox.withLock { $0 = code }
+            stream.end(reason)
+        }
 
         let sendInbound: @Sendable (String, Data) -> Void = { [weak self] sidStr, raw in
             guard let self, !closed.withLock({ $0 }) else { return }
             guard backlog.reserveInbound(bytes: raw.count) else {
-                finish(L10n.errorsTerminalOutputBacklogReconnectForTheLatestDisplay())
+                finish(L10n.errorsTerminalOutputBacklogReconnectForTheLatestDisplay(), .outputBacklog)
                 return
             }
             inboundChain.run { [weak self] in
@@ -469,7 +478,7 @@ extension Remote {
                 listener.onReconciled()
             case .closed:
                 let rendered = eff.hasReasonText ? renderCoreText(eff.reasonText) : ""
-                finish(rendered.isEmpty ? L10n.errorsTerminalConnectionDropped() : rendered)
+                finish(rendered.isEmpty ? L10n.errorsTerminalConnectionDropped() : rendered, eff.reason)
             default:
                 break
             }

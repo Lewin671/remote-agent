@@ -12,12 +12,13 @@ import RACore
 import RAProto
 import UIKit
 import UniformTypeIdentifiers
+import os
 
 struct TerminalUiState: Equatable, CustomStringConvertible {
-    var hasUi = false, phase = PBCoreTerminalUiPhase.connecting, online = false, waiting = false
-    var fitted = false, resizedElsewhere = false, cardActionEnabled = false, detailsOpen = false
+    var hasUi = false, phase = PBCoreTerminalUiPhase.connecting, online = false, waiting = false, frameReceived = false
+    var fitted = false, resizedElsewhere = false, actionEnabled = false, detailsOpen = false
     var toolbarText: PBCoreText? = nil, fitButtonLabel: PBCoreText? = nil
-    var cardTitle: PBCoreText? = nil, cardBody: PBCoreText? = nil
+    var statusTitle: PBCoreText? = nil, statusMessage: PBCoreText? = nil
     var detailsText: PBCoreText? = nil, detailsToggleLabel: PBCoreText? = nil
     var unsentDraftNotice: PBCoreText? = nil, unsentDraftText = ""
     var description: String { String(describing: phase) }
@@ -50,14 +51,15 @@ struct TerminalHistoryState: Equatable {
             phase: u.phase,
             online: u.online,
             waiting: u.waiting,
+            frameReceived: u.frameReceived,
             fitted: u.fitted,
             resizedElsewhere: u.resizedElsewhere,
-            cardActionEnabled: u.cardActionEnabled,
+            actionEnabled: u.actionEnabled,
             detailsOpen: u.detailsOpen,
             toolbarText: u.hasToolbarText ? u.toolbarText : nil,
             fitButtonLabel: u.hasFitButtonLabel ? u.fitButtonLabel : nil,
-            cardTitle: u.hasCardTitle ? u.cardTitle : nil,
-            cardBody: u.hasCardBody ? u.cardBody : nil,
+            statusTitle: u.hasStatusTitle ? u.statusTitle : nil,
+            statusMessage: u.hasStatusMessage ? u.statusMessage : nil,
             detailsText: u.hasDetailsText ? u.detailsText : nil,
             detailsToggleLabel: u.hasDetailsToggleLabel ? u.detailsToggleLabel : nil,
             unsentDraftNotice: u.hasUnsentDraftNotice ? u.unsentDraftNotice : nil,
@@ -173,6 +175,8 @@ final class RemoteTerminal {
     @ObservationIgnored private var fitSize = TerminalSize(0, 0)
     @ObservationIgnored private var conn: TermConn?
     @ObservationIgnored private var pictured = false
+    @ObservationIgnored private var frameSeen = false
+    @ObservationIgnored private var streamCloseReason = OSAllocatedUnfairLock<PBTerminalStateReason>(initialState: .unspecified)
     @ObservationIgnored private var recovering = false
     @ObservationIgnored private var confirming = false
     @ObservationIgnored private var held: UUID?
@@ -224,9 +228,14 @@ final class RemoteTerminal {
         sendUi(.attach) { $0.sessionID = sessionId }
     }
 
+    private func isTerminalClosedPhase(_ phase: PBCoreTerminalUiPhase) -> Bool {
+        phase == .failed || phase == .ended || phase == .waitingMachine || phase == .paused
+    }
+
     func connectIfNeeded() {
         guard !confirming, ui.phase != .confirmRebuild else { return }
-        guard conn == nil && job == nil && (!active || ui.phase != .closed) else { return }
+        guard ui.phase != .failed && ui.phase != .ended else { return }
+        guard conn == nil && job == nil else { return }
         active = true
         openAttempt()
     }
@@ -254,8 +263,15 @@ final class RemoteTerminal {
 
     func connect() {
         active = true
+        recovering = false
+        confirming = false
+        liveNotified = false
+        generation += 1
+        frames.close()
+        job?.cancel()
+        job = nil
+        drop()
         sendStream { $0.kind = .manualReconnect }
-        openAttempt()
     }
 
     private func openAttempt() {
@@ -265,13 +281,7 @@ final class RemoteTerminal {
             close()
             return
         }
-        if ui.hasUi && !ui.online {
-            if ui.waiting {
-                sendUi(.connecting)
-            } else {
-                active = false
-                closeDisconnected()
-            }
+        if ui.hasUi && (!ui.online || ui.phase == .ended) {
             return
         }
         job?.cancel()
@@ -282,6 +292,8 @@ final class RemoteTerminal {
         let queue = TerminalFrames()
         frames = queue
         pictured = false
+        let closeReasonBox = OSAllocatedUnfairLock<PBTerminalStateReason>(initialState: .unspecified)
+        streamCloseReason = closeReasonBox
         recovering = false
         confirming = false
         liveNotified = false
@@ -295,15 +307,24 @@ final class RemoteTerminal {
                 case .schedule: schedule(Self.frameInterval) { self?.flush(gen, queue) }
                 case .overflow: schedule(0) {
                     if let self, gen == self.generation {
-                        self.closeDisconnected(reason: "errors.terminal_output_backlog_reconnect_for_the_latest_display", isKey: true)
+                        self.closeDisconnected(
+                            reason: "errors.terminal_output_backlog_reconnect_for_the_latest_display",
+                            isKey: true,
+                            closeReason: .outputBacklog
+                        )
                     }
                 }
                 case .queued, .closed: break
                 }
             },
+            onCloseReason: { cr in
+                if cr != .unspecified {
+                    closeReasonBox.withLock { $0 = cr }
+                }
+            },
             onConfirm: { [weak self] kind in
                 schedule(0) {
-                    if let self, gen == self.generation, self.ui.phase != .closed {
+                    if let self, gen == self.generation, !self.isTerminalClosedPhase(self.ui.phase) {
                         self.recovering = false
                         self.confirming = true
                         self.sendUi(kind == .restart ? .confirmRestart : .confirmInput)
@@ -320,7 +341,7 @@ final class RemoteTerminal {
             },
             onRecovering: { [weak self] in
                 schedule(0) {
-                    guard let self, gen == self.generation, !self.confirming, self.ui.phase != .closed else { return }
+                    guard let self, gen == self.generation, !self.confirming, !self.isTerminalClosedPhase(self.ui.phase) else { return }
                     self.recovering = true
                     if !self.ui.online && !self.ui.waiting {
                         self.closeDisconnected()
@@ -331,7 +352,7 @@ final class RemoteTerminal {
             },
             onReconciled: { [weak self] in
                 schedule(0) {
-                    guard let self, gen == self.generation, !self.confirming, self.ui.phase != .closed else { return }
+                    guard let self, gen == self.generation, !self.confirming, !self.isTerminalClosedPhase(self.ui.phase) else { return }
                     self.recovering = false
                     self.liveNotified = false
                     self.goLive()
@@ -359,9 +380,13 @@ final class RemoteTerminal {
             } catch {
                 guard let self, gen == self.generation else { return }
                 self.job = nil
+                let cr = (error as? TerminalOpenError)?.reason ?? .unspecified
+                let framed = self.frameSeen || self.pictured
                 self.sendStream {
                     $0.kind = .closed
                     $0.reason = errorText(error)
+                    $0.closeReason = cr
+                    $0.frameReceived = framed
                 }
             }
         }
@@ -383,6 +408,7 @@ final class RemoteTerminal {
             size = TerminalSize(cols, rows)
             sendUi(.snapshotDims) { $0.cols = Int32(cols); $0.rows = Int32(rows) }
             pictured = true
+            frameSeen = true
             goLive()
         case .output(let data):
             if history.reading { hasNewOutput = true }
@@ -390,8 +416,10 @@ final class RemoteTerminal {
         case .closed(let reason):
             recovering = false
             link?.sendHistory(terminalId, .disconnected, nil)
-            if ui.phase == .closed { return }
+            if isTerminalClosedPhase(ui.phase) { return }
             let opened = conn != nil || liveNotified
+            let framed = frameSeen || pictured
+            let cr = streamCloseReason.withLock { $0 }
             liveNotified = false
             let isKey = reason.isEmpty
             let str = isKey ? "terminal.android_closed" : reason
@@ -404,6 +432,8 @@ final class RemoteTerminal {
                         $0.opened = true
                         $0.reason = str
                         $0.reasonIsKey = isKey
+                        $0.closeReason = cr
+                        $0.frameReceived = framed
                     }
                 }
             } else {
@@ -412,6 +442,8 @@ final class RemoteTerminal {
                     $0.opened = opened
                     $0.reason = str
                     $0.reasonIsKey = isKey
+                    $0.closeReason = cr
+                    $0.frameReceived = framed
                 }
             }
         }
@@ -421,15 +453,21 @@ final class RemoteTerminal {
         guard pictured, conn != nil, !recovering, !confirming else { return }
         if !liveNotified {
             liveNotified = true
-            sendStream { $0.kind = .live; $0.opened = true }
+            sendStream { $0.kind = .live; $0.opened = true; $0.frameReceived = true }
         }
         fitOnOpen()
     }
 
-    private func closeDisconnected(reason: String = "errors.terminal_connection_dropped", isKey: Bool = true) {
-        guard !confirming, ui.phase != .confirmRebuild else { return }
-        if ui.phase == .closed && conn == nil && job == nil { return }
+    private func closeDisconnected(
+        reason: String = "errors.terminal_connection_dropped",
+        isKey: Bool = true,
+        closeReason: PBTerminalStateReason = .dropped,
+        force: Bool = false
+    ) {
+        guard force || (!confirming && ui.phase != .confirmRebuild) else { return }
+        if isTerminalClosedPhase(ui.phase) && conn == nil && job == nil { return }
         let wasOpened = conn != nil || liveNotified
+        let framed = frameSeen || pictured
         recovering = false
         liveNotified = false
         generation += 1
@@ -443,6 +481,8 @@ final class RemoteTerminal {
             $0.opened = wasOpened
             $0.reason = reason
             $0.reasonIsKey = isKey
+            $0.closeReason = closeReason
+            $0.frameReceived = framed
         }
     }
 
@@ -500,7 +540,12 @@ final class RemoteTerminal {
     func closeFromConfirm() {
         confirming = false
         dismissUnsentDraft()
-        close()
+        closeDisconnected(
+            reason: "errors.terminal_connection_canceled",
+            isKey: true,
+            closeReason: .canceled,
+            force: true
+        )
     }
 
     func handleOffline() {
@@ -555,7 +600,14 @@ final class RemoteTerminal {
     }
 
     func showConnecting() { sendUi(.connecting) }
-    func showClosed(_ reason: String) { sendStream { $0.kind = .closed; $0.reason = reason } }
+    func showClosed(_ reason: String, closeReason: PBTerminalStateReason = .terminalClosed, frameReceived: Bool = false) {
+        sendStream {
+            $0.kind = .closed
+            $0.reason = reason
+            $0.closeReason = closeReason
+            $0.frameReceived = frameReceived
+        }
+    }
     func showUnsentDraft(_ drafts: [Data]) { receiveUnsentInputDrafts(drafts) }
 
     func showHistory(_ lines: [String]) {
@@ -596,6 +648,7 @@ final class RemoteTerminal {
 private final class Listener: TermListener {
     private let queue: TerminalFrames
     private let wake: @Sendable (TerminalFrames.Offer) -> Void
+    private let onCloseReasonHandler: @Sendable (PBTerminalStateReason) -> Void
     private let onConfirm: @Sendable (TermConfirmKind) -> Void
     private let onRebuild: @Sendable () -> Void
     private let onRecoveringHandler: @Sendable () -> Void
@@ -605,6 +658,7 @@ private final class Listener: TermListener {
     init(
         queue: TerminalFrames,
         wake: @escaping @Sendable (TerminalFrames.Offer) -> Void,
+        onCloseReason: @escaping @Sendable (PBTerminalStateReason) -> Void = { _ in },
         onConfirm: @escaping @Sendable (TermConfirmKind) -> Void = { _ in },
         onRebuild: @escaping @Sendable () -> Void = {},
         onRecovering: @escaping @Sendable () -> Void = {},
@@ -613,6 +667,7 @@ private final class Listener: TermListener {
     ) {
         self.queue = queue
         self.wake = wake
+        self.onCloseReasonHandler = onCloseReason
         self.onConfirm = onConfirm
         self.onRebuild = onRebuild
         self.onRecoveringHandler = onRecovering
@@ -622,6 +677,10 @@ private final class Listener: TermListener {
 
     func onFrame(_ frame: PBTerminalDeliveredFrame) { wake(queue.offer(frame)) }
     func onClose(_ reason: String) {
+        onClose(reason, closeReason: .unspecified)
+    }
+    func onClose(_ reason: String, closeReason: PBTerminalStateReason) {
+        if closeReason != .unspecified { onCloseReasonHandler(closeReason) }
         var frame = PBTerminalDeliveredFrame()
         frame.closed = reason
         wake(queue.offer(frame))

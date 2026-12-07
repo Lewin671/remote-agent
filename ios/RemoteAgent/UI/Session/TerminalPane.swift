@@ -22,16 +22,20 @@ struct TerminalPane: View {
         let ui = terminal.ui
         let history = terminal.history
         VStack(spacing: 0) {
-            toolbar(ui)
-            fontRow
+            let barText = renderCoreText(ui.toolbarText)
+            let fitLabel = renderCoreText(ui.fitButtonLabel)
+            if !barText.isEmpty || !fitLabel.isEmpty {
+                toolbar(ui, barText: barText, fitLabel: fitLabel)
+                fontRow
+            }
             if let notice = ui.unsentDraftNotice, !ui.unsentDraftText.isEmpty {
                 unsentDraftBanner(notice)
             }
             ZStack(alignment: .top) {
                 TerminalScreen(terminal: terminal)
-                    .overlay(alignment: .top) {
-                        if ui.phase != .live && !history.reading {
-                            ScrollView { notice(ui) }.scrollBounceBehavior(.basedOnSize)
+                    .overlay {
+                        if ui.phase != .live && ui.phase != .paused && !history.reading {
+                            statusOverlay(ui)
                         }
                     }
                 if history.open {
@@ -143,10 +147,8 @@ struct TerminalPane: View {
 
     // MARK: The toolbar
 
-    private func toolbar(_ ui: TerminalUiState) -> some View {
-        let barText = renderCoreText(ui.toolbarText)
-        let fitLabel = renderCoreText(ui.fitButtonLabel)
-        return HStack(spacing: 8) {
+    private func toolbar(_ ui: TerminalUiState, barText: String, fitLabel: String) -> some View {
+        HStack(spacing: 8) {
             Text(barText).font(.footnote).ink(TermColors.tool)
                 .lineLimit(2)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -304,56 +306,192 @@ struct TerminalPane: View {
 
     // MARK: Not live
 
-    private func notice(_ ui: TerminalUiState) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+    private var capsuleBg: Color { Color(red: 28 / 255, green: 33 / 255, blue: 40 / 255).opacity(0.88) }
+
+    @ViewBuilder
+    private func statusOverlay(_ ui: TerminalUiState) -> some View {
+        let dimmed = ui.frameReceived && (
+            ui.phase == .waitingMachine || ui.phase == .reconnecting || ui.phase == .failed || ui.phase == .confirmRebuild
+        )
+        ZStack {
+            if dimmed {
+                Color.black.opacity(0.26).ignoresSafeArea()
+            }
             switch ui.phase {
             case .connecting:
-                IconText(Mark.progress, renderCoreText(ui.cardBody), color: TermColors.dim, style: .subheadline)
+                VStack(spacing: 10) {
+                    ProgressView().tint(TermColors.dim)
+                    Text(renderCoreText(ui.statusMessage))
+                        .font(.footnote)
+                        .ink(TermColors.dim)
+                        .multilineTextAlignment(.center)
+                }
+                .padding(24)
+            case .waitingMachine:
+                let msg = renderCoreText(ui.statusMessage)
+                if ui.frameReceived {
+                    VStack {
+                        statusCapsule(msg, spinning: false)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.top, 12)
+                } else {
+                    VStack(spacing: 10) {
+                        SymbolImage("icloud.slash", size: 28, color: TermColors.dim.opacity(0.65))
+                        Text(msg).font(.footnote).ink(TermColors.dim).multilineTextAlignment(.center)
+                    }
+                    .padding(24)
+                }
+            case .reconnecting:
+                VStack {
+                    statusCapsule(renderCoreText(ui.statusMessage), spinning: true)
+                    Spacer(minLength: 0)
+                }
+                .padding(.top, 12)
+            case .ended:
+                let msg = renderCoreText(ui.statusMessage)
+                if ui.frameReceived {
+                    VStack {
+                        statusCapsule(msg, spinning: false)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.top, 12)
+                } else {
+                    Text(msg).font(.footnote).ink(TermColors.dim).multilineTextAlignment(.center).padding(24)
+                }
             case .confirmRebuild:
-                Text(renderCoreText(ui.cardTitle)).font(.body.weight(.semibold)).ink(TermColors.fg)
-                    .accessibilityAddTraits(.isHeader)
-                Text(renderCoreText(ui.cardBody))
-                    .font(.subheadline).ink(TermColors.dim)
-                    .padding(.top, 6).padding(.bottom, 14)
-                Btns {
-                    Btn(L10n.terminalConfirmCloseAction(), kind: .secondary) { terminal.closeFromConfirm() }
-                    Btn(L10n.terminalConfirmRebuildAction(), kind: .primary, enabled: ui.cardActionEnabled) {
-                        if ui.cardActionEnabled { terminal.confirmRebuild() }
+                VStack {
+                    Spacer(minLength: 0)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(renderCoreText(ui.statusTitle)).font(.body.weight(.semibold)).ink(TermColors.fg)
+                            .accessibilityAddTraits(.isHeader)
+                        Text(renderCoreText(ui.statusMessage))
+                            .font(.subheadline).ink(TermColors.dim)
+                            .padding(.top, 6).padding(.bottom, 14)
+                        Btns {
+                            Btn(L10n.terminalConfirmCloseAction(), kind: .secondary) { terminal.closeFromConfirm() }
+                            Btn(L10n.terminalConfirmRebuildAction(), kind: .primary, enabled: ui.actionEnabled) {
+                                if ui.actionEnabled { terminal.confirmRebuild() }
+                            }
+                        }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(14)
+                    .background(TermColors.bar, in: RoundedRectangle(cornerRadius: DS.Radius.small, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: DS.Radius.small, style: .continuous).strokeBorder(TermColors.line, lineWidth: 1))
+                    .environment(\.colorScheme, .dark)
+                    .padding(12)
                 }
-            case .closed:
-                Text(renderCoreText(ui.cardTitle)).font(.body.weight(.semibold)).ink(TermColors.fg)
-                    .accessibilityAddTraits(.isHeader)
-                Text(renderCoreText(ui.cardBody))
-                    .font(.subheadline).ink(TermColors.dim)
-                    .padding(.top, 6).padding(.bottom, 14)
-                Btn(L10n.terminalReconnect(), kind: .primary, enabled: ui.cardActionEnabled) {
-                    if ui.cardActionEnabled { open() }
-                }
-                let toggleLabel = renderCoreText(ui.detailsToggleLabel)
-                if !toggleLabel.isEmpty {
-                    Button {
-                        terminal.toggleDetails()
-                    } label: {
-                        Text(toggleLabel).font(.footnote).ink(TermColors.link)
-                            .frame(minHeight: DS.minHit, alignment: .leading)
-                            .contentShape(Rectangle())
+            case .failed:
+                let msg = renderCoreText(ui.statusMessage)
+                if ui.frameReceived {
+                    VStack {
+                        Spacer(minLength: 0)
+                        HStack(spacing: 10) {
+                            Text(msg)
+                                .font(.footnote)
+                                .ink(TermColors.fg.opacity(0.88))
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Button {
+                                if ui.actionEnabled { open() }
+                            } label: {
+                                Text(L10n.commonRetry())
+                                    .font(.footnote.weight(.semibold))
+                                    .foregroundStyle(.black)
+                                    .padding(.horizontal, 12)
+                                    .frame(minHeight: 30)
+                                    .background(TermColors.fg.opacity(ui.actionEnabled ? 0.92 : 0.35), in: Capsule())
+                            }
+                            .buttonStyle(PressStyle())
+                            .disabled(!ui.actionEnabled)
+                        }
+                        .padding(.leading, 14).padding(.trailing, 10).padding(.vertical, 8)
+                        .background(capsuleBg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5))
+                        .padding(12)
                     }
-                    .buttonStyle(PressStyle())
-                    if ui.detailsOpen {
-                        Text(renderCoreText(ui.detailsText)).font(.footnote.monospaced()).ink(TermColors.dim).textSelection(.enabled)
+                } else {
+                    VStack(spacing: 8) {
+                        SymbolImage("terminal", size: 28, color: TermColors.fg.opacity(0.42))
+                            .padding(.bottom, 2)
+                        Text(renderCoreText(ui.statusTitle))
+                            .font(.body.weight(.semibold))
+                            .ink(TermColors.fg)
+                            .multilineTextAlignment(.center)
+                            .accessibilityAddTraits(.isHeader)
+                        Text(msg)
+                            .font(.footnote)
+                            .ink(TermColors.dim)
+                            .multilineTextAlignment(.center)
+                            .lineLimit(2)
+                            .frame(maxWidth: 300)
+                        Button {
+                            if ui.actionEnabled { open() }
+                        } label: {
+                            Text(L10n.commonRetry())
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.black)
+                                .padding(.horizontal, 22)
+                                .frame(minWidth: 104, minHeight: 38)
+                                .background(TermColors.fg.opacity(ui.actionEnabled ? 0.92 : 0.35), in: Capsule())
+                        }
+                        .buttonStyle(PressStyle())
+                        .disabled(!ui.actionEnabled)
+                        .padding(.top, 6)
+                        let toggleLabel = renderCoreText(ui.detailsToggleLabel)
+                        if !toggleLabel.isEmpty {
+                            Button {
+                                terminal.toggleDetails()
+                            } label: {
+                                Text(toggleLabel)
+                                    .font(.footnote)
+                                    .ink(TermColors.link)
+                                    .padding(.horizontal, 12)
+                                    .frame(minHeight: 36)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(PressStyle())
+                            if ui.detailsOpen {
+                                Text(renderCoreText(ui.detailsText))
+                                    .font(.caption.monospaced())
+                                    .ink(TermColors.dim)
+                                    .textSelection(.enabled)
+                                    .frame(maxWidth: 320, alignment: .leading)
+                                    .padding(.horizontal, 12).padding(.vertical, 8)
+                                    .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 0.5))
+                            }
+                        }
                     }
+                    .padding(24)
                 }
-            case .live, .UNRECOGNIZED:
+            case .live, .paused, .UNRECOGNIZED:
                 EmptyView()
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(TermColors.bar, in: RoundedRectangle(cornerRadius: DS.Radius.small, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: DS.Radius.small, style: .continuous).strokeBorder(TermColors.line, lineWidth: 1))
-        .environment(\.colorScheme, .dark)
-        .padding(12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func statusCapsule(_ message: String, spinning: Bool) -> some View {
+        HStack(spacing: 7) {
+            if spinning {
+                ProgressView().controlSize(.mini).tint(TermColors.fg.opacity(0.85))
+            } else {
+                Circle().fill(TermColors.fg.opacity(0.55)).frame(width: 6, height: 6)
+            }
+            Text(message)
+                .font(.caption)
+                .ink(TermColors.fg.opacity(0.9))
+                .lineLimit(1)
+                .truncationMode(.tail)
+        }
+        .padding(.horizontal, 12).padding(.vertical, 6)
+        .background(capsuleBg, in: Capsule())
+        .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5))
+        .shadow(color: .black.opacity(0.35), radius: 10, y: 3)
+        .padding(.horizontal, 12)
     }
 }
 
