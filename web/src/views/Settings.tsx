@@ -598,9 +598,10 @@ export function ClientsScreenView({
   const hintText = renderText(vm.errorText);
   const actionError = renderText(vm.deviceAction?.errorText);
   const actionDone = renderText(vm.deviceAction?.succeededText);
-  const clientCountText =
-    renderText(vm.clientCountText) ||
-    (vm.clients.length > 0 ? l10n.t("settings.clients_count", { count: vm.clients.length }) : "");
+  const clientCountText = renderText(vm.clientCountText);
+  const clientsGroupLabel = renderText(vm.clientsGroupLabel);
+  const unfinishedGroupLabel = renderText(vm.unfinishedGroupLabel);
+  const unfinishedHint = renderText(vm.unfinishedGroupHint);
   return (
     <div className="page set">
       <NavBar
@@ -614,7 +615,7 @@ export function ClientsScreenView({
         {unfinishedSlot}
         {!unfinishedSlot && vm.unfinishedPairings.length > 0 && (
           <>
-            <div className="label">{l10n.t("settings.unfinished_pairing")}</div>
+            <div className="label">{unfinishedGroupLabel}</div>
             <div className="grp">
               {vm.unfinishedPairings.map((d) => {
                 const sub = renderText(d.subtitleText);
@@ -631,11 +632,12 @@ export function ClientsScreenView({
                 );
               })}
             </div>
+            {unfinishedHint && <p className="gf">{unfinishedHint}</p>}
           </>
         )}
 
         <div className="label">
-          <span>{l10n.t("settings.clients_group_paired")}</span>
+          <span>{clientsGroupLabel}</span>
           {clientCountText && <span className="lbl-meta">{clientCountText}</span>}
         </div>
         <div className="grp">
@@ -697,10 +699,12 @@ export function ClientsPage({
     return () => host.clearDeviceAction("");
   }, [remote, host]);
 
+  const unfinishedGroupLabel = renderText(vm.unfinishedGroupLabel);
+  const unfinishedHint = renderText(vm.unfinishedGroupHint);
   const unfinishedSlot = vm.unfinishedPairings.length > 0 && (
     <>
-      <div className="label">{l10n.t("settings.unfinished_pairing")}</div>
-      <p className="gf">{l10n.t("settings.the_new_device_has_not_finished_joining_if_it")}</p>
+      <div className="label">{unfinishedGroupLabel}</div>
+      {unfinishedHint && <p className="gf">{unfinishedHint}</p>}
       {vm.unfinishedPairings.map((d) => {
         const sub = renderText(d.subtitleText);
         const trailing = renderText(d.trailingText);
@@ -789,29 +793,31 @@ export function ClientDetailScreenView({
   }
 
   const title = vm.displayName || vm.defaultName || vm.description || vm.shortId;
-  const sub = renderText(vm.roleLabel) || renderText(vm.lastUsedText) || l10n.t("security.paired");
+  const sub = renderText(vm.roleLabel);
 
   return (
     <div className="page set">
       <NavBar onBack={onBack} title={title} sub={sub} />
       <div className="body set">
-        <div className="label">{l10n.t("security.client")}</div>
+        <div className="label">{sub}</div>
         <div className="grp">
-          <button
-            type="button"
-            className="row"
-            disabled={!vm.canRename || renameSaving}
-            onClick={() => {
-              if (!vm.canRename || renameSaving) return;
-              onClearRenameError?.();
-              setDraft(vm.customName);
-              setRenaming(true);
-            }}
-          >
-            <span className="row-name">{l10n.t("settings.name")}</span>
-            <span className="v">{vm.customName || l10n.t("settings.unnamed")}</span>
-            {vm.canRename && <ChevronRight className="chev" />}
-          </button>
+          {vm.showNameRow && (
+            <button
+              type="button"
+              className="row"
+              disabled={!vm.canRename || renameSaving}
+              onClick={() => {
+                if (!vm.canRename || renameSaving) return;
+                onClearRenameError?.();
+                setDraft(vm.customName);
+                setRenaming(true);
+              }}
+            >
+              <span className="row-name">{l10n.t("settings.name")}</span>
+              <span className="v">{vm.customName || l10n.t("settings.unnamed")}</span>
+              {vm.canRename && <ChevronRight className="chev" />}
+            </button>
+          )}
           {vm.canRestoreDefault && (
             <button
               type="button"

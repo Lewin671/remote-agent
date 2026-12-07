@@ -2079,22 +2079,6 @@
     }
   },
   {
-    "key": "settings.the_new_device_has_not_finished_joining_if_it",
-    "zh-CN": "新设备尚未完成加入。若无法继续，可移除后重新配对。",
-    "en": "The new device has not finished joining. If it cannot continue, remove it and pair again.",
-    "notes": "Settings 页面或对应功能的界面正文/短标签。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "settings.clients_control_sessions",
     "zh-CN": "客户端 · 操作会话",
     "en": "Clients · Control sessions",

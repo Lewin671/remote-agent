@@ -47,6 +47,8 @@ class RemovalConfirmationTest {
             .setDisplayName("我的 iPad")
             .setDefaultName("iPad")
             .setCustomName("我的 iPad")
+            .setRoleLabel(CoreText.newBuilder().setKey("settings.paired_client"))
+            .setShowNameRow(true)
             .setCanRename(true)
             .setManagement(baseMgmt)
             .build()

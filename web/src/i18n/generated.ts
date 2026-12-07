@@ -1080,7 +1080,6 @@ export interface MessageArgs {
   "security.original_recovery_code": { [name: string]: never };
   "security.pair_again": { [name: string]: never };
   "security.pair_valid_until": { time: string };
-  "security.paired": { [name: string]: never };
   "security.pairing_canceled": { [name: string]: never };
   "security.pairing_code": { [name: string]: never };
   "security.pairing_delivery_expired_explicitly_remove_the_unfinished_candidate_before": { [name: string]: never };
@@ -1461,7 +1460,6 @@ export interface MessageArgs {
   "settings.the_account_keys_in_this_browser_will_be_deleted": { [name: string]: never };
   "settings.the_browser_denied_notification_permission": { [name: string]: never };
   "settings.the_device_may_have_been_removed_the_service_reset": { [name: string]: never };
-  "settings.the_new_device_has_not_finished_joining_if_it": { [name: string]: never };
   "settings.the_original_operation_is_unfinished_continue_verifying": { [name: string]: never };
   "settings.the_original_security_operation_is_verified_complete_you_can": { [name: string]: never };
   "settings.theme_auto": { [name: string]: never };
@@ -3354,7 +3352,6 @@ export const defaultMessages = {
   "security.original_recovery_code": "原恢复码",
   "security.pair_again": "重新配对",
   "security.pair_valid_until": "有效期至 {time}",
-  "security.paired": "已配对",
   "security.pairing_canceled": "配对已取消",
   "security.pairing_code": "配对码",
   "security.pairing_delivery_expired_explicitly_remove_the_unfinished_candidate_before": "配对交付已失效，请明确移除未完成候选后重新开始",
@@ -3755,7 +3752,6 @@ export const defaultMessages = {
   "settings.the_account_keys_in_this_browser_will_be_deleted": "会先删除这个浏览器里的账户密钥，再用配对码加入。",
   "settings.the_browser_denied_notification_permission": "浏览器拒绝了通知权限",
   "settings.the_device_may_have_been_removed_the_service_reset": "可能是设备被移除、服务重置或连接出了问题。请先再试一次；仍无法登录时，请在管理端查看这台设备是否还在账户里。电脑上的会话不受影响。",
-  "settings.the_new_device_has_not_finished_joining_if_it": "新设备尚未完成加入。若无法继续，可移除后重新配对。",
   "settings.the_original_operation_is_unfinished_continue_verifying": "原操作尚未完成，请继续核实。",
   "settings.the_original_security_operation_is_verified_complete_you_can": "原安全操作已核实完成，可以重新加入账户。",
   "settings.theme_auto": "自动",

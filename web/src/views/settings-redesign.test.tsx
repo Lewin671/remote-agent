@@ -318,6 +318,9 @@ describe("Pure Clients page (settings/clients)", () => {
     const vm = create(DevicesViewModelSchema, {
       isManager: true,
       canAddDevice: true,
+      clientsGroupLabel: lit(message("settings.clients_group_paired")),
+      unfinishedGroupLabel: lit(message("settings.unfinished_pairing")),
+      unfinishedGroupHint: lit(message("security.after_removing_this_unfinished_pairing_generate_a_new_code")),
       clients: [
         create(ClientRowViewSchema, { deviceId: "c-self", displayName: "My iPhone", description: "iPhone 16 Pro", isSelf: true, subtitleText: lit("iPhone 16 Pro · …11112222"), trailingText: lit("本机") }),
       ],

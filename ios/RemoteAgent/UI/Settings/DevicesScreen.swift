@@ -143,7 +143,7 @@ struct DevicesScreen: View {
         let pairedClients = vm.clients.filter { !$0.isSelf }
 
         if !vm.unfinishedPairings.isEmpty {
-            GroupLabel(L10n.settingsUnfinishedPairing())
+            GroupLabel(vm.unfinishedGroupLabel.rendered())
             GroupCard(separatorLeading: 46) {
                 ForEach(vm.unfinishedPairings, id: \.deviceID) { c in
                     ClientRow(
@@ -152,7 +152,10 @@ struct DevicesScreen: View {
                     )
                 }
             }
-            GroupNote(L10n.securityAfterRemovingThisUnfinishedPairingGenerateANewCode())
+            let unfinishedHint = vm.unfinishedGroupHint.rendered()
+            if !unfinishedHint.isEmpty {
+                GroupNote(unfinishedHint)
+            }
         }
 
         if !selfClients.isEmpty {
@@ -167,7 +170,7 @@ struct DevicesScreen: View {
         }
 
         if !pairedClients.isEmpty {
-            GroupLabel(L10n.settingsClientsGroupPaired())
+            GroupLabel(vm.clientsGroupLabel.rendered())
             GroupCard(separatorLeading: 46) {
                 ForEach(pairedClients, id: \.deviceID) { c in
                     ClientRow(

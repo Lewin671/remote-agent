@@ -107,12 +107,14 @@ struct ClientScreen: View {
     @ViewBuilder private func details(_ vm: PBClientDetailViewModel, renameSaving: Bool, renameErr: String) -> some View {
         GroupLabel(vm.roleLabel.rendered())
         GroupCard {
-            GRow(
-                L10n.settingsName(),
-                value: renameSaving ? L10n.commonIosSaving() : vm.customName.or(L10n.settingsUnnamed()),
-                chevron: vm.canRename,
-                enabled: vm.canRename && !renameSaving
-            ) { if vm.canRename { editing = true } }
+            if vm.showNameRow {
+                GRow(
+                    L10n.settingsName(),
+                    value: renameSaving ? L10n.commonIosSaving() : vm.customName.or(L10n.settingsUnnamed()),
+                    chevron: vm.canRename,
+                    enabled: vm.canRename && !renameSaving
+                ) { if vm.canRename { editing = true } }
+            }
             if vm.canRestoreDefault {
                 GRow(
                     L10n.settingsRestoreDefaultName(), value: vm.defaultName, action: true,

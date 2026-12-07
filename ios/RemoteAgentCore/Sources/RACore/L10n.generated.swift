@@ -1219,7 +1219,6 @@ public enum L10n {
     public static func securityOriginalRecoveryCode(locale: String = MessageLocale.current) -> String { f("security_original_recovery_code", locale) }
     public static func securityPairAgain(locale: String = MessageLocale.current) -> String { f("security_pair_again", locale) }
     public static func securityPairValidUntil(time: String, locale: String = MessageLocale.current) -> String { f("security_pair_valid_until", locale, [time]) }
-    public static func securityPaired(locale: String = MessageLocale.current) -> String { f("security_paired", locale) }
     public static func securityPairingCanceled(locale: String = MessageLocale.current) -> String { f("security_pairing_canceled", locale) }
     public static func securityPairingCode(locale: String = MessageLocale.current) -> String { f("security_pairing_code", locale) }
     public static func securityPairingDeliveryExpiredExplicitlyRemoveTheUnfinishedCandidateBefore(locale: String = MessageLocale.current) -> String { f("security_pairing_delivery_expired_explicitly_remove_the_unfinished_candidate_before", locale) }
@@ -1647,7 +1646,6 @@ public enum L10n {
     public static func settingsTheAccountKeysInThisBrowserWillBeDeleted(locale: String = MessageLocale.current) -> String { f("settings_the_account_keys_in_this_browser_will_be_deleted", locale) }
     public static func settingsTheBrowserDeniedNotificationPermission(locale: String = MessageLocale.current) -> String { f("settings_the_browser_denied_notification_permission", locale) }
     public static func settingsTheDeviceMayHaveBeenRemovedTheServiceReset(locale: String = MessageLocale.current) -> String { f("settings_the_device_may_have_been_removed_the_service_reset", locale) }
-    public static func settingsTheNewDeviceHasNotFinishedJoiningIfIt(locale: String = MessageLocale.current) -> String { f("settings_the_new_device_has_not_finished_joining_if_it", locale) }
     public static func settingsTheOriginalOperationIsUnfinishedContinueVerifying(locale: String = MessageLocale.current) -> String { f("settings_the_original_operation_is_unfinished_continue_verifying", locale) }
     public static func settingsTheOriginalSecurityOperationIsVerifiedCompleteYouCan(locale: String = MessageLocale.current) -> String { f("settings_the_original_security_operation_is_verified_complete_you_can", locale) }
     public static func settingsThemeAuto(locale: String = MessageLocale.current) -> String { f("settings_theme_auto", locale) }
@@ -3271,7 +3269,6 @@ public enum L10nMessage {
     public static func securityOriginalRecoveryCode() -> LocalizedMessage { .init(key: "security_original_recovery_code") }
     public static func securityPairAgain() -> LocalizedMessage { .init(key: "security_pair_again") }
     public static func securityPairValidUntil(time: String) -> LocalizedMessage { .init(key: "security_pair_valid_until", arguments: [.string(time)]) }
-    public static func securityPaired() -> LocalizedMessage { .init(key: "security_paired") }
     public static func securityPairingCanceled() -> LocalizedMessage { .init(key: "security_pairing_canceled") }
     public static func securityPairingCode() -> LocalizedMessage { .init(key: "security_pairing_code") }
     public static func securityPairingDeliveryExpiredExplicitlyRemoveTheUnfinishedCandidateBefore() -> LocalizedMessage { .init(key: "security_pairing_delivery_expired_explicitly_remove_the_unfinished_candidate_before") }
@@ -3699,7 +3696,6 @@ public enum L10nMessage {
     public static func settingsTheAccountKeysInThisBrowserWillBeDeleted() -> LocalizedMessage { .init(key: "settings_the_account_keys_in_this_browser_will_be_deleted") }
     public static func settingsTheBrowserDeniedNotificationPermission() -> LocalizedMessage { .init(key: "settings_the_browser_denied_notification_permission") }
     public static func settingsTheDeviceMayHaveBeenRemovedTheServiceReset() -> LocalizedMessage { .init(key: "settings_the_device_may_have_been_removed_the_service_reset") }
-    public static func settingsTheNewDeviceHasNotFinishedJoiningIfIt() -> LocalizedMessage { .init(key: "settings_the_new_device_has_not_finished_joining_if_it") }
     public static func settingsTheOriginalOperationIsUnfinishedContinueVerifying() -> LocalizedMessage { .init(key: "settings_the_original_operation_is_unfinished_continue_verifying") }
     public static func settingsTheOriginalSecurityOperationIsVerifiedCompleteYouCan() -> LocalizedMessage { .init(key: "settings_the_original_security_operation_is_verified_complete_you_can") }
     public static func settingsThemeAuto() -> LocalizedMessage { .init(key: "settings_theme_auto") }
@@ -4542,7 +4538,7 @@ security.nothing_is_published_before_you_save_it_an_unpublished
 security.on_the_managing_client_open_settings_add_device_and
 security.once_the_successor_device_joins_and_confirms_saving_its,security.one_time_security_setup
 security.only_this_computer_can_rejoin_its_original_archive_with,security.original_recovery_code,security.pair_again
-security.paired,security.pairing_canceled,security.pairing_code
+security.pairing_canceled,security.pairing_code
 security.pairing_delivery_expired_explicitly_remove_the_unfinished_candidate_before
 security.pairing_expired_or_was_canceled,security.pairing_was_canceled_explicitly_remove_the_unfinished_candidate_before
 security.patterns_differ_return_to_code_entry,security.patterns_match_the_new_device_confirmed_first
@@ -4668,7 +4664,7 @@ settings.storage_clear_row,settings.storage_legend_preview,settings.storage_lege
 settings.storage_legend_uploaded,settings.storage_limit,settings.storage_limit_row,settings.storage_page_footer
 settings.storage_section_details,settings.the_account_keys_in_this_browser_will_be_deleted
 settings.the_browser_denied_notification_permission,settings.the_device_may_have_been_removed_the_service_reset
-settings.the_new_device_has_not_finished_joining_if_it,settings.the_original_operation_is_unfinished_continue_verifying
+settings.the_original_operation_is_unfinished_continue_verifying
 settings.the_original_security_operation_is_verified_complete_you_can,settings.theme_auto
 settings.this_browser_does_not_support_push_notifications,settings.this_device_was_removed_from_the_account
 settings.timeout_footer,settings.times_are_shown_in_beijing_time_quotas_belong_to

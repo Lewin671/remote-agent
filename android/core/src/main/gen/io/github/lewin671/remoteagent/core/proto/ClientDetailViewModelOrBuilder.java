@@ -203,12 +203,6 @@ public interface ClientDetailViewModelOrBuilder extends
   long getRenameSuccessSeq();
 
   /**
-   * <code>bool pairing_incomplete = 24 [json_name = "pairingIncomplete"];</code>
-   * @return The pairingIncomplete.
-   */
-  boolean getPairingIncomplete();
-
-  /**
    * <code>bool loading = 28 [json_name = "loading"];</code>
    * @return The loading.
    */
@@ -235,4 +229,10 @@ public interface ClientDetailViewModelOrBuilder extends
    * @return The management.
    */
   io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView getManagement();
+
+  /**
+   * <code>bool show_name_row = 31 [json_name = "showNameRow"];</code>
+   * @return The showNameRow.
+   */
+  boolean getShowNameRow();
 }

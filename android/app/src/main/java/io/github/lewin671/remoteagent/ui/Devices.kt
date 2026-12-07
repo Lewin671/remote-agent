@@ -114,7 +114,7 @@ internal fun DevicesScreenContent(
             }
 
             SectionLabel(
-                copy(UiMessages.settingsClientsGroupPaired()),
+                uiText(vm.clientsGroupLabel),
                 trailing = uiText(vm.clientCountText),
             )
             val pairedRows: List<@Composable () -> Unit> = buildList {
@@ -144,17 +144,20 @@ internal fun DevicesScreenContent(
             }
 
             if (vm.unfinishedPairingsList.isNotEmpty()) {
-                SectionLabel(copy(UiMessages.settingsUnfinishedPairing()))
+                SectionLabel(uiText(vm.unfinishedGroupLabel))
                 ClientsAlignedCard(
                     rows = vm.unfinishedPairingsList.map { u ->
                         @Composable { DeviceClientRow(u, onClick = { onClientClick(u.deviceId) }) }
                     },
                 )
-                Hint(
-                    copy(UiMessages.securityAfterRemovingThisUnfinishedPairingGenerateANewCode()),
-                    Modifier.padding(bottom = 8.dp),
-                    inset = 32.dp,
-                )
+                val unfinishedHint = uiText(vm.unfinishedGroupHint)
+                if (unfinishedHint.isNotEmpty()) {
+                    Hint(
+                        unfinishedHint,
+                        Modifier.padding(bottom = 8.dp),
+                        inset = 32.dp,
+                    )
+                }
             }
 
             if (vm.isManager) {
@@ -310,14 +313,16 @@ internal fun ClientScreenContent(
             Group(
                 rows =
                     listOfNotNull<@Composable () -> Unit>(
-                        {
-                            GRow(
-                                copy(UiMessages.settingsName()),
-                                vm.customName.ifEmpty { copy(UiMessages.settingsUnnamed()) },
-                                onClick = if (vm.canRename && !renameBusy) ({ onClearRenameError(); editing = true }) else null,
-                                chevron = vm.canRename,
-                            )
-                        },
+                        if (vm.showNameRow) {
+                            {
+                                GRow(
+                                    copy(UiMessages.settingsName()),
+                                    vm.customName.ifEmpty { copy(UiMessages.settingsUnnamed()) },
+                                    onClick = if (vm.canRename && !renameBusy) ({ onClearRenameError(); editing = true }) else null,
+                                    chevron = vm.canRename,
+                                )
+                            }
+                        } else null,
                         if (vm.canRestoreDefault) {
                             {
                                 GRow(
@@ -352,14 +357,13 @@ internal fun ClientScreenContent(
                     Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
                     NoticeTone.ERROR,
                 )
-            Text(
-                if (vm.isSelf) copy(UiMessages.securityAndroidNameChangesSyncToOtherClientsSetNotificationsOnThis())
-                else copy(UiMessages.securityAndroidOnlyThisClientCanChangeItsNameNotificationSettingsMust()),
-                style = T.s13,
-                color = p.ink2,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
             val mgmtHint = uiText(vm.managementHint)
+            if (mgmtHint.isNotEmpty()) {
+                Hint(
+                    mgmtHint,
+                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
             if (vm.showExitAction) {
                 Box(
                     Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
@@ -382,24 +386,6 @@ internal fun ClientScreenContent(
                         color = p.red.copy(alpha = if (canRemoveNow) 1f else 0.4f),
                     )
                 }
-                val removeDesc = if (vm.pairingIncomplete) {
-                    uiText(mgmt.removeConfirmText)
-                } else {
-                    copy(UiMessages.securityAndroidRemovalDisconnectsItsLoginAndClearsPushSubscriptionsComputerSessions())
-                }
-                if (removeDesc.isNotEmpty()) {
-                    Text(
-                        removeDesc,
-                        style = T.s13,
-                        color = p.ink2,
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                    )
-                }
-            } else if (mgmtHint.isNotEmpty()) {
-                Hint(
-                    mgmtHint,
-                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
             }
             if (removeError.isNotEmpty())
                 Notice(removeError, Modifier.padding(16.dp), NoticeTone.ERROR)

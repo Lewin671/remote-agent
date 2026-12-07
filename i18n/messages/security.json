@@ -187,20 +187,6 @@
     }
   },
   {
-    "key": "security.android_name_changes_sync_to_other_clients_set_notifications_on_this",
-    "zh-CN": "修改名称同步到其他客户端。通知开关要在这台手机上设置，不在这里远程修改。",
-    "en": "Name changes sync to other clients. Set notifications on this phone; they cannot be changed remotely here.",
-    "notes": "Android Devices 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "security.android_new_recovery_code_confirmed_saved_offline",
     "zh-CN": "已确认离线保存新恢复码",
     "en": "New recovery code confirmed saved offline",
@@ -210,20 +196,6 @@
       "web",
       "android",
       "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.android_only_this_client_can_change_its_name_notification_settings_must",
-    "zh-CN": "名称只能由该客户端自己修改。通知开关也要在该设备上设置。",
-    "en": "Only this client can change its name. Notification settings must also be changed on that device.",
-    "notes": "Android Devices 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
     ],
     "status": {
       "zh-CN": "source",
@@ -307,20 +279,6 @@
     "zh-CN": "恢复码 · 只显示这一次",
     "en": "Recovery code · Shown only once",
     "notes": "Android Recovery 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.android_removal_disconnects_its_login_and_clears_push_subscriptions_computer_sessions",
-    "zh-CN": "移除会断开它的登录并清除推送订阅，不结束电脑上的会话，不删除会话历史。再次加入要在管理端上批准。",
-    "en": "Removal disconnects its login and clears push subscriptions. Computer sessions and history are kept. Rejoining requires approval on the managing client.",
-    "notes": "Android Devices 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
     "params": {},
     "platforms": [
       "android"
@@ -1355,22 +1313,6 @@
     "key": "security.client",
     "zh-CN": "客户端",
     "en": "Client",
-    "notes": "devices 页面或对应功能的状态、操作标签或错误说明。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.paired",
-    "zh-CN": "已配对",
-    "en": "Paired",
     "notes": "devices 页面或对应功能的状态、操作标签或错误说明。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
     "params": {},
     "platforms": [

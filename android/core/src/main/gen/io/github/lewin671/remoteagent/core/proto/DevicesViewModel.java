@@ -931,6 +931,150 @@ public  final class DevicesViewModel extends
     bitField0_ = (bitField0_ & ~0x00000020);
   }
 
+  public static final int CLIENTS_GROUP_LABEL_FIELD_NUMBER = 22;
+  private io.github.lewin671.remoteagent.core.proto.Text clientsGroupLabel_;
+  /**
+   * <code>.remoteagent.core.v1.Text clients_group_label = 22 [json_name = "clientsGroupLabel"];</code>
+   */
+  @java.lang.Override
+  public boolean hasClientsGroupLabel() {
+    return ((bitField0_ & 0x00000040) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text clients_group_label = 22 [json_name = "clientsGroupLabel"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getClientsGroupLabel() {
+    return clientsGroupLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : clientsGroupLabel_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text clients_group_label = 22 [json_name = "clientsGroupLabel"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setClientsGroupLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    clientsGroupLabel_ = value;
+    bitField0_ |= 0x00000040;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text clients_group_label = 22 [json_name = "clientsGroupLabel"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeClientsGroupLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (clientsGroupLabel_ != null &&
+        clientsGroupLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      clientsGroupLabel_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(clientsGroupLabel_).mergeFrom(value).buildPartial();
+    } else {
+      clientsGroupLabel_ = value;
+    }
+    bitField0_ |= 0x00000040;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text clients_group_label = 22 [json_name = "clientsGroupLabel"];</code>
+   */
+  private void clearClientsGroupLabel() {
+    clientsGroupLabel_ = null;
+    bitField0_ = (bitField0_ & ~0x00000040);
+  }
+
+  public static final int UNFINISHED_GROUP_LABEL_FIELD_NUMBER = 23;
+  private io.github.lewin671.remoteagent.core.proto.Text unfinishedGroupLabel_;
+  /**
+   * <code>.remoteagent.core.v1.Text unfinished_group_label = 23 [json_name = "unfinishedGroupLabel"];</code>
+   */
+  @java.lang.Override
+  public boolean hasUnfinishedGroupLabel() {
+    return ((bitField0_ & 0x00000080) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text unfinished_group_label = 23 [json_name = "unfinishedGroupLabel"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getUnfinishedGroupLabel() {
+    return unfinishedGroupLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : unfinishedGroupLabel_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text unfinished_group_label = 23 [json_name = "unfinishedGroupLabel"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setUnfinishedGroupLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    unfinishedGroupLabel_ = value;
+    bitField0_ |= 0x00000080;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text unfinished_group_label = 23 [json_name = "unfinishedGroupLabel"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeUnfinishedGroupLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (unfinishedGroupLabel_ != null &&
+        unfinishedGroupLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      unfinishedGroupLabel_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(unfinishedGroupLabel_).mergeFrom(value).buildPartial();
+    } else {
+      unfinishedGroupLabel_ = value;
+    }
+    bitField0_ |= 0x00000080;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text unfinished_group_label = 23 [json_name = "unfinishedGroupLabel"];</code>
+   */
+  private void clearUnfinishedGroupLabel() {
+    unfinishedGroupLabel_ = null;
+    bitField0_ = (bitField0_ & ~0x00000080);
+  }
+
+  public static final int UNFINISHED_GROUP_HINT_FIELD_NUMBER = 24;
+  private io.github.lewin671.remoteagent.core.proto.Text unfinishedGroupHint_;
+  /**
+   * <code>.remoteagent.core.v1.Text unfinished_group_hint = 24 [json_name = "unfinishedGroupHint"];</code>
+   */
+  @java.lang.Override
+  public boolean hasUnfinishedGroupHint() {
+    return ((bitField0_ & 0x00000100) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text unfinished_group_hint = 24 [json_name = "unfinishedGroupHint"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getUnfinishedGroupHint() {
+    return unfinishedGroupHint_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : unfinishedGroupHint_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text unfinished_group_hint = 24 [json_name = "unfinishedGroupHint"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setUnfinishedGroupHint(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    unfinishedGroupHint_ = value;
+    bitField0_ |= 0x00000100;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text unfinished_group_hint = 24 [json_name = "unfinishedGroupHint"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeUnfinishedGroupHint(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (unfinishedGroupHint_ != null &&
+        unfinishedGroupHint_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      unfinishedGroupHint_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(unfinishedGroupHint_).mergeFrom(value).buildPartial();
+    } else {
+      unfinishedGroupHint_ = value;
+    }
+    bitField0_ |= 0x00000100;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text unfinished_group_hint = 24 [json_name = "unfinishedGroupHint"];</code>
+   */
+  private void clearUnfinishedGroupHint() {
+    unfinishedGroupHint_ = null;
+    bitField0_ = (bitField0_ & ~0x00000100);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.DevicesViewModel parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1966,6 +2110,147 @@ public  final class DevicesViewModel extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.Text clients_group_label = 22 [json_name = "clientsGroupLabel"];</code>
+     */
+    @java.lang.Override
+    public boolean hasClientsGroupLabel() {
+      return instance.hasClientsGroupLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text clients_group_label = 22 [json_name = "clientsGroupLabel"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getClientsGroupLabel() {
+      return instance.getClientsGroupLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text clients_group_label = 22 [json_name = "clientsGroupLabel"];</code>
+     */
+    public Builder setClientsGroupLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setClientsGroupLabel(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text clients_group_label = 22 [json_name = "clientsGroupLabel"];</code>
+     */
+    public Builder setClientsGroupLabel(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setClientsGroupLabel(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text clients_group_label = 22 [json_name = "clientsGroupLabel"];</code>
+     */
+    public Builder mergeClientsGroupLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeClientsGroupLabel(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text clients_group_label = 22 [json_name = "clientsGroupLabel"];</code>
+     */
+    public Builder clearClientsGroupLabel() {  copyOnWrite();
+      instance.clearClientsGroupLabel();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text unfinished_group_label = 23 [json_name = "unfinishedGroupLabel"];</code>
+     */
+    @java.lang.Override
+    public boolean hasUnfinishedGroupLabel() {
+      return instance.hasUnfinishedGroupLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text unfinished_group_label = 23 [json_name = "unfinishedGroupLabel"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getUnfinishedGroupLabel() {
+      return instance.getUnfinishedGroupLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text unfinished_group_label = 23 [json_name = "unfinishedGroupLabel"];</code>
+     */
+    public Builder setUnfinishedGroupLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setUnfinishedGroupLabel(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text unfinished_group_label = 23 [json_name = "unfinishedGroupLabel"];</code>
+     */
+    public Builder setUnfinishedGroupLabel(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setUnfinishedGroupLabel(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text unfinished_group_label = 23 [json_name = "unfinishedGroupLabel"];</code>
+     */
+    public Builder mergeUnfinishedGroupLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeUnfinishedGroupLabel(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text unfinished_group_label = 23 [json_name = "unfinishedGroupLabel"];</code>
+     */
+    public Builder clearUnfinishedGroupLabel() {  copyOnWrite();
+      instance.clearUnfinishedGroupLabel();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text unfinished_group_hint = 24 [json_name = "unfinishedGroupHint"];</code>
+     */
+    @java.lang.Override
+    public boolean hasUnfinishedGroupHint() {
+      return instance.hasUnfinishedGroupHint();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text unfinished_group_hint = 24 [json_name = "unfinishedGroupHint"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getUnfinishedGroupHint() {
+      return instance.getUnfinishedGroupHint();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text unfinished_group_hint = 24 [json_name = "unfinishedGroupHint"];</code>
+     */
+    public Builder setUnfinishedGroupHint(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setUnfinishedGroupHint(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text unfinished_group_hint = 24 [json_name = "unfinishedGroupHint"];</code>
+     */
+    public Builder setUnfinishedGroupHint(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setUnfinishedGroupHint(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text unfinished_group_hint = 24 [json_name = "unfinishedGroupHint"];</code>
+     */
+    public Builder mergeUnfinishedGroupHint(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeUnfinishedGroupHint(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text unfinished_group_hint = 24 [json_name = "unfinishedGroupHint"];</code>
+     */
+    public Builder clearUnfinishedGroupHint() {  copyOnWrite();
+      instance.clearUnfinishedGroupHint();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.DevicesViewModel)
   }
   @java.lang.Override
@@ -2006,12 +2291,16 @@ public  final class DevicesViewModel extends
             "loadFailed_",
             "leaseEndText_",
             "deviceAction_",
+            "clientsGroupLabel_",
+            "unfinishedGroupLabel_",
+            "unfinishedGroupHint_",
           };
           java.lang.String info =
-              "\u0000\u0014\u0000\u0001\u0001\u0015\u0014\u0000\u0003\u0000\u0001\u0007\u0002\u0007" +
+              "\u0000\u0017\u0000\u0001\u0001\u0018\u0017\u0000\u0003\u0000\u0001\u0007\u0002\u0007" +
               "\u0003\u0007\u0004\u0208\u0005\u0208\u0006\u0007\u0007\u1009\u0000\b\u001b\t\u001b" +
               "\n\u001b\u000b\u1009\u0001\f\u0007\r\u1009\u0002\u000e\u1009\u0003\u000f\u0007\u0010" +
-              "\u0007\u0011\u0002\u0012\u0007\u0014\u1009\u0004\u0015\u1009\u0005";
+              "\u0007\u0011\u0002\u0012\u0007\u0014\u1009\u0004\u0015\u1009\u0005\u0016\u1009\u0006" +
+              "\u0017\u1009\u0007\u0018\u1009\b";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

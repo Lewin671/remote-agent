@@ -52,12 +52,30 @@ func TestBuildDevicesAndSettingsExcludeMachinesFromClientRows(t *testing.T) {
 	if len(dvm.Clients) != 1 || dvm.Clients[0].DeviceId != "c1" {
 		t.Fatalf("expected only client c1 in Clients, got %+v", dvm.Clients)
 	}
+	if dvm.GetClientsGroupLabel().GetKey() != text.KeySettingsClientsGroupPaired {
+		t.Fatalf("ClientsGroupLabel = %q, want %q", dvm.GetClientsGroupLabel().GetKey(), text.KeySettingsClientsGroupPaired)
+	}
+	if dvm.GetUnfinishedGroupLabel().GetKey() != text.KeySettingsUnfinishedPairing {
+		t.Fatalf("UnfinishedGroupLabel = %q, want %q", dvm.GetUnfinishedGroupLabel().GetKey(), text.KeySettingsUnfinishedPairing)
+	}
+	if dvm.GetUnfinishedGroupHint().GetKey() != text.KeySecurityAfterRemovingThisUnfinishedPairingGenerateANewCode {
+		t.Fatalf("UnfinishedGroupHint = %q, want %q", dvm.GetUnfinishedGroupHint().GetKey(), text.KeySecurityAfterRemovingThisUnfinishedPairingGenerateANewCode)
+	}
 	if len(dvm.UnfinishedPairings) != 1 || dvm.UnfinishedPairings[0].DeviceId != "m-incomplete" || !dvm.UnfinishedPairings[0].TrailingWarning {
 		t.Fatalf("expected incomplete trusted machine in UnfinishedPairings, got %+v", dvm.UnfinishedPairings)
 	}
 	detail := BuildClientDetail(st, sv, nil, "m-incomplete")
 	if !detail.Found || !detail.Member || !detail.GetManagement().GetCanRemove() {
 		t.Fatalf("expected unfinished machine pairing detail to be removable, got %+v", detail)
+	}
+	if detail.ShowNameRow {
+		t.Fatalf("expected unfinished machine pairing detail ShowNameRow=false")
+	}
+	if detail.GetRoleLabel().GetKey() != text.KeySettingsUnfinishedPairing {
+		t.Fatalf("unfinished machine RoleLabel = %q, want %q", detail.GetRoleLabel().GetKey(), text.KeySettingsUnfinishedPairing)
+	}
+	if detail.GetManagementHint().GetKey() != text.KeySecurityAfterRemovingThisUnfinishedPairingGenerateANewCode {
+		t.Fatalf("unfinished machine ManagementHint = %q, want %q", detail.GetManagementHint().GetKey(), text.KeySecurityAfterRemovingThisUnfinishedPairingGenerateANewCode)
 	}
 
 	// Unfinished pairing with no Meta yet must still have a non-empty DisplayName
@@ -1134,20 +1152,26 @@ func TestDeviceRemovalGatingAndConfirmTexts(t *testing.T) {
 			isMgr          bool
 			online         bool
 			targetID       string
+			kind           v1.DeviceKind
 			trusted        bool
 			registered     bool
 			wantCanRemove  bool
 			wantIncomplete bool
+			wantShowName   bool
+			wantRoleKey    string
+			wantHintKey    string
 			wantLabelKey   string
 			wantConfirmKey string
 		}{
-			{"member_online", true, true, "c2", true, true, true, false, text.KeySecurityRemoveDevice, text.KeySecurityRemovalImmediatelyStopsRemoteAccessFromThisDeviceThe},
-			{"member_offline", true, false, "c2", true, true, false, false, "", ""},
-			{"non_mgr", false, true, "c2", true, true, false, false, "", ""},
-			{"self", true, true, "c1", true, true, false, false, "", ""},
-			{"unfinished_trusted_online", true, true, "u1", true, false, true, true, text.KeySecurityRemoveUnfinishedPairing, text.KeySecurityAfterRemovingThisUnfinishedPairingGenerateANewCode},
-			{"unfinished_untrusted_online", true, true, "u2", false, true, true, true, text.KeySecurityRemoveUnfinishedPairing, text.KeySecurityAfterRemovingThisUnfinishedPairingGenerateANewCode},
-			{"unfinished_untrusted_offline", true, false, "u2", false, true, false, true, "", ""},
+			{"member_online", true, true, "c2", v1.DeviceKind_DEVICE_KIND_CLIENT, true, true, true, false, true, text.KeySettingsPairedClient, text.KeySettingsSetTheNameAndNotificationPreferencesOnThatDevice, text.KeySecurityRemoveDevice, text.KeySecurityRemovalImmediatelyStopsRemoteAccessFromThisDeviceThe},
+			{"member_offline", true, false, "c2", v1.DeviceKind_DEVICE_KIND_CLIENT, true, true, false, false, true, text.KeySettingsPairedClient, text.KeySettingsSetTheNameAndNotificationPreferencesOnThatDevice, "", ""},
+			{"non_mgr", false, true, "c2", v1.DeviceKind_DEVICE_KIND_CLIENT, true, true, false, false, true, text.KeySettingsPairedClient, text.KeySecurityManageOnAuthority, "", ""},
+			{"self", true, true, "c1", v1.DeviceKind_DEVICE_KIND_CLIENT, true, true, false, false, true, text.KeySettingsCurrent, text.KeySettingsNamesSyncEncryptedTheServerCannotReadThemLeave, "", ""},
+			{"unfinished_trusted_online", true, true, "u1", v1.DeviceKind_DEVICE_KIND_CLIENT, true, false, true, true, false, text.KeySettingsUnfinishedPairing, text.KeySecurityAfterRemovingThisUnfinishedPairingGenerateANewCode, text.KeySecurityRemoveUnfinishedPairing, text.KeySecurityAfterRemovingThisUnfinishedPairingGenerateANewCode},
+			{"unfinished_untrusted_online", true, true, "u2", v1.DeviceKind_DEVICE_KIND_CLIENT, false, true, true, true, false, text.KeySettingsUnfinishedPairing, text.KeySecurityAfterRemovingThisUnfinishedPairingGenerateANewCode, text.KeySecurityRemoveUnfinishedPairing, text.KeySecurityAfterRemovingThisUnfinishedPairingGenerateANewCode},
+			{"unfinished_untrusted_offline", true, false, "u2", v1.DeviceKind_DEVICE_KIND_CLIENT, false, true, false, true, false, text.KeySettingsUnfinishedPairing, text.KeySecurityAfterRemovingThisUnfinishedPairingGenerateANewCode, "", ""},
+			{"unfinished_machine_online", true, true, "m1", v1.DeviceKind_DEVICE_KIND_MACHINE, true, false, true, true, false, text.KeySettingsUnfinishedPairing, text.KeySecurityAfterRemovingThisUnfinishedPairingGenerateANewCode, text.KeySecurityRemoveUnfinishedPairing, text.KeySecurityAfterRemovingThisUnfinishedPairingGenerateANewCode},
+			{"unfinished_machine_non_mgr", false, true, "m1", v1.DeviceKind_DEVICE_KIND_MACHINE, true, false, false, true, false, text.KeySettingsUnfinishedPairing, text.KeySecurityManageOnAuthority, "", ""},
 		}
 		for _, tc := range cases {
 			t.Run(tc.name, func(t *testing.T) {
@@ -1168,7 +1192,7 @@ func TestDeviceRemovalGatingAndConfirmTexts(t *testing.T) {
 					SecurityLoaded:    true,
 					Devices: []*world.SyncDevice{
 						{DeviceID: "c1", Kind: v1.DeviceKind_DEVICE_KIND_CLIENT, Trusted: true, Registered: true},
-						{DeviceID: tc.targetID, Kind: v1.DeviceKind_DEVICE_KIND_CLIENT, Trusted: tc.trusted, Registered: tc.registered, Meta: &v1.DeviceMeta{Name: "Peer"}},
+						{DeviceID: tc.targetID, Kind: tc.kind, Trusted: tc.trusted, Registered: tc.registered, Meta: &v1.DeviceMeta{Name: "Peer"}},
 					},
 				}
 				if tc.targetID == "c1" {
@@ -1176,8 +1200,14 @@ func TestDeviceRemovalGatingAndConfirmTexts(t *testing.T) {
 				}
 				det := BuildClientDetail(st, sv, nil, tc.targetID)
 				dm := det.GetManagement()
-				if dm.GetCanRemove() != tc.wantCanRemove || det.PairingIncomplete != tc.wantIncomplete {
-					t.Fatalf("detail CanRemove=%v PairingIncomplete=%v, want %v/%v", dm.GetCanRemove(), det.PairingIncomplete, tc.wantCanRemove, tc.wantIncomplete)
+				if dm.GetCanRemove() != tc.wantCanRemove || det.ShowNameRow != tc.wantShowName {
+					t.Fatalf("detail CanRemove=%v ShowNameRow=%v, want %v/%v", dm.GetCanRemove(), det.ShowNameRow, tc.wantCanRemove, tc.wantShowName)
+				}
+				if got := det.GetRoleLabel().GetKey(); got != tc.wantRoleKey {
+					t.Fatalf("detail RoleLabel=%q, want %q", got, tc.wantRoleKey)
+				}
+				if got := det.GetManagementHint().GetKey(); got != tc.wantHintKey {
+					t.Fatalf("detail ManagementHint=%q, want %q", got, tc.wantHintKey)
 				}
 				if got := dm.GetRemoveLabel().GetKey(); got != tc.wantLabelKey {
 					t.Fatalf("detail RemoveLabel=%q, want %q", got, tc.wantLabelKey)
@@ -1193,6 +1223,17 @@ func TestDeviceRemovalGatingAndConfirmTexts(t *testing.T) {
 					t.Fatalf("detail RemoveConfirmOk=%q, want %q", got, wantOkKey)
 				}
 				dvm := BuildDevices(st, sv, nil)
+				if dvm.GetClientsGroupLabel().GetKey() != text.KeySettingsClientsGroupPaired {
+					t.Fatalf("devices ClientsGroupLabel=%q, want %q", dvm.GetClientsGroupLabel().GetKey(), text.KeySettingsClientsGroupPaired)
+				}
+				if tc.wantIncomplete {
+					if dvm.GetUnfinishedGroupLabel().GetKey() != text.KeySettingsUnfinishedPairing ||
+						dvm.GetUnfinishedGroupHint().GetKey() != text.KeySecurityAfterRemovingThisUnfinishedPairingGenerateANewCode {
+						t.Fatalf("devices unfinished group label/hint = (%q, %q)", dvm.GetUnfinishedGroupLabel().GetKey(), dvm.GetUnfinishedGroupHint().GetKey())
+					}
+				} else if dvm.UnfinishedGroupLabel != nil || dvm.UnfinishedGroupHint != nil {
+					t.Fatalf("expected nil unfinished group label/hint when none, got (%+v, %+v)", dvm.UnfinishedGroupLabel, dvm.UnfinishedGroupHint)
+				}
 				var row *corev1.ClientRowView
 				for _, r := range append(dvm.Clients, dvm.UnfinishedPairings...) {
 					if r.DeviceId == tc.targetID {

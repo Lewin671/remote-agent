@@ -1864,6 +1864,11 @@ func BuildDevices(st *State, syncView *world.SyncState, extra *SettingsExtra) *c
 		RecoveryPending:    syncView.RecoveryPending,
 		LeaseEndMs:         syncView.LeaseEndMs,
 		LoadFailed:         syncView.DevicesLoadFailed,
+		ClientsGroupLabel:  text.Msg(text.KeySettingsClientsGroupPaired),
+	}
+	if len(unfinished) > 0 {
+		vm.UnfinishedGroupLabel = text.Msg(text.KeySettingsUnfinishedPairing)
+		vm.UnfinishedGroupHint = text.Msg(text.KeySecurityAfterRemovingThisUnfinishedPairingGenerateANewCode)
 	}
 	if syncView.LeaseEndMs > 0 {
 		vm.LeaseEndText = text.Time(syncView.LeaseEndMs, corev1.TimestampStyle_TIMESTAMP_STYLE_DATE_TIME)
@@ -1942,7 +1947,7 @@ func BuildClientDetail(st *State, syncView *world.SyncState, extra *SettingsExtr
 	vm.Found = true
 	vm.Member = dev.Trusted || vm.IsSelf || vm.IsAuthority
 	incomplete := ((vm.Member && !dev.Registered) || (syncView.SecurityLoaded && !dev.Trusted)) && !vm.IsSelf && !vm.IsAuthority
-	vm.PairingIncomplete = incomplete
+	vm.ShowNameRow = !incomplete
 	vm.DefaultName = machine.DefaultClientName(dev)
 	if dev.Meta != nil {
 		vm.CustomName = dev.Meta.Name
@@ -1980,6 +1985,8 @@ func BuildClientDetail(st *State, syncView *world.SyncState, extra *SettingsExtr
 			}
 		} else if vm.IsAuthority {
 			vm.ManagementHint = text.Msg(text.KeySecurityTheManagingClientCannotBeRemovedDirectlyTransferManagement)
+		} else if incomplete {
+			vm.ManagementHint = text.Msg(text.KeySecurityAfterRemovingThisUnfinishedPairingGenerateANewCode)
 		} else {
 			vm.ManagementHint = text.Msg(text.KeySettingsSetTheNameAndNotificationPreferencesOnThatDevice)
 		}

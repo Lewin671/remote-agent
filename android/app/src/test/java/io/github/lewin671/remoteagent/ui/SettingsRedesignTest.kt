@@ -375,6 +375,9 @@ class SettingsRedesignTest {
         val vm = DevicesViewModel.newBuilder()
             .setIsManager(true)
             .setCanAddDevice(true)
+            .setClientsGroupLabel(lit("已配对的客户端"))
+            .setUnfinishedGroupLabel(lit("未完成的配对"))
+            .setUnfinishedGroupHint(lit("移除这个未完成的配对后，可在「添加设备」生成新配对码，让新设备重新加入。"))
             .setClientCountText(lit("2 台"))
             .addClients(
                 ClientRowView.newBuilder()

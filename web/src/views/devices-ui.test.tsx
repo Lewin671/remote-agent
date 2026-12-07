@@ -140,7 +140,7 @@ it("labels an unfinished candidate and offers explicit removal to pair again", a
   patchSyncState(r, { devices: nextDevices });
   await mount(<ClientsPage remote={r} go={() => {}} onBack={() => {}} />);
   expect(host.textContent).toContain(message("settings.unfinished_pairing"));
-  expect(host.textContent).toContain("移除后重新配对");
+  expect(host.textContent).toContain(message("security.after_removing_this_unfinished_pairing_generate_a_new_code"));
   expect(host.querySelectorAll(".row.client")).toHaveLength(3);
   const { getCoreHost } = await import("../core/host");
   const remove = vi.spyOn(getCoreHost(r), "removeDevice").mockImplementation(() => undefined);

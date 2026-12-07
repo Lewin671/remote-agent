@@ -3220,6 +3220,33 @@ public struct PBDevicesViewModel: @unchecked Sendable {
   /// Clears the value of `deviceAction`. Subsequent reads from it will return its default value.
   public mutating func clearDeviceAction() {_uniqueStorage()._deviceAction = nil}
 
+  public var clientsGroupLabel: PBCoreText {
+    get {return _storage._clientsGroupLabel ?? PBCoreText()}
+    set {_uniqueStorage()._clientsGroupLabel = newValue}
+  }
+  /// Returns true if `clientsGroupLabel` has been explicitly set.
+  public var hasClientsGroupLabel: Bool {return _storage._clientsGroupLabel != nil}
+  /// Clears the value of `clientsGroupLabel`. Subsequent reads from it will return its default value.
+  public mutating func clearClientsGroupLabel() {_uniqueStorage()._clientsGroupLabel = nil}
+
+  public var unfinishedGroupLabel: PBCoreText {
+    get {return _storage._unfinishedGroupLabel ?? PBCoreText()}
+    set {_uniqueStorage()._unfinishedGroupLabel = newValue}
+  }
+  /// Returns true if `unfinishedGroupLabel` has been explicitly set.
+  public var hasUnfinishedGroupLabel: Bool {return _storage._unfinishedGroupLabel != nil}
+  /// Clears the value of `unfinishedGroupLabel`. Subsequent reads from it will return its default value.
+  public mutating func clearUnfinishedGroupLabel() {_uniqueStorage()._unfinishedGroupLabel = nil}
+
+  public var unfinishedGroupHint: PBCoreText {
+    get {return _storage._unfinishedGroupHint ?? PBCoreText()}
+    set {_uniqueStorage()._unfinishedGroupHint = newValue}
+  }
+  /// Returns true if `unfinishedGroupHint` has been explicitly set.
+  public var hasUnfinishedGroupHint: Bool {return _storage._unfinishedGroupHint != nil}
+  /// Clears the value of `unfinishedGroupHint`. Subsequent reads from it will return its default value.
+  public mutating func clearUnfinishedGroupHint() {_uniqueStorage()._unfinishedGroupHint = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -3624,11 +3651,6 @@ public struct PBClientDetailViewModel: @unchecked Sendable {
     set {_uniqueStorage()._renameSuccessSeq = newValue}
   }
 
-  public var pairingIncomplete: Bool {
-    get {return _storage._pairingIncomplete}
-    set {_uniqueStorage()._pairingIncomplete = newValue}
-  }
-
   public var loading: Bool {
     get {return _storage._loading}
     set {_uniqueStorage()._loading = newValue}
@@ -3651,6 +3673,11 @@ public struct PBClientDetailViewModel: @unchecked Sendable {
   public var hasManagement: Bool {return _storage._management != nil}
   /// Clears the value of `management`. Subsequent reads from it will return its default value.
   public mutating func clearManagement() {_uniqueStorage()._management = nil}
+
+  public var showNameRow: Bool {
+    get {return _storage._showNameRow}
+    set {_uniqueStorage()._showNameRow = newValue}
+  }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -7976,7 +8003,7 @@ extension PBDevicesScreenRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
 extension PBDevicesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".DevicesViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}is_manager\0\u{1}online\0\u{1}unlinked\0\u{3}authority_device_id\0\u{3}authority_name\0\u{3}can_add_device\0\u{3}add_device_hint\0\u{1}computers\0\u{1}clients\0\u{3}unfinished_pairings\0\u{3}error_text\0\u{3}machines_loading\0\u{3}empty_computers_text\0\u{3}client_count_text\0\u{3}clock_skewed\0\u{3}recovery_pending\0\u{3}lease_end_ms\0\u{3}load_failed\0\u{4}\u{2}lease_end_text\0\u{3}device_action\0\u{c}\u{13}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}is_manager\0\u{1}online\0\u{1}unlinked\0\u{3}authority_device_id\0\u{3}authority_name\0\u{3}can_add_device\0\u{3}add_device_hint\0\u{1}computers\0\u{1}clients\0\u{3}unfinished_pairings\0\u{3}error_text\0\u{3}machines_loading\0\u{3}empty_computers_text\0\u{3}client_count_text\0\u{3}clock_skewed\0\u{3}recovery_pending\0\u{3}lease_end_ms\0\u{3}load_failed\0\u{4}\u{2}lease_end_text\0\u{3}device_action\0\u{3}clients_group_label\0\u{3}unfinished_group_label\0\u{3}unfinished_group_hint\0\u{c}\u{13}\u{1}")
 
   fileprivate class _StorageClass {
     var _isManager: Bool = false
@@ -7999,6 +8026,9 @@ extension PBDevicesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
     var _loadFailed: Bool = false
     var _leaseEndText: PBCoreText? = nil
     var _deviceAction: PBDevicesActionView? = nil
+    var _clientsGroupLabel: PBCoreText? = nil
+    var _unfinishedGroupLabel: PBCoreText? = nil
+    var _unfinishedGroupHint: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -8029,6 +8059,9 @@ extension PBDevicesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
       _loadFailed = source._loadFailed
       _leaseEndText = source._leaseEndText
       _deviceAction = source._deviceAction
+      _clientsGroupLabel = source._clientsGroupLabel
+      _unfinishedGroupLabel = source._unfinishedGroupLabel
+      _unfinishedGroupHint = source._unfinishedGroupHint
     }
   }
 
@@ -8067,6 +8100,9 @@ extension PBDevicesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
         case 18: try { try decoder.decodeSingularBoolField(value: &_storage._loadFailed) }()
         case 20: try { try decoder.decodeSingularMessageField(value: &_storage._leaseEndText) }()
         case 21: try { try decoder.decodeSingularMessageField(value: &_storage._deviceAction) }()
+        case 22: try { try decoder.decodeSingularMessageField(value: &_storage._clientsGroupLabel) }()
+        case 23: try { try decoder.decodeSingularMessageField(value: &_storage._unfinishedGroupLabel) }()
+        case 24: try { try decoder.decodeSingularMessageField(value: &_storage._unfinishedGroupHint) }()
         default: break
         }
       }
@@ -8139,6 +8175,15 @@ extension PBDevicesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
       try { if let v = _storage._deviceAction {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 21)
       } }()
+      try { if let v = _storage._clientsGroupLabel {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 22)
+      } }()
+      try { if let v = _storage._unfinishedGroupLabel {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 23)
+      } }()
+      try { if let v = _storage._unfinishedGroupHint {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 24)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -8168,6 +8213,9 @@ extension PBDevicesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
         if _storage._loadFailed != rhs_storage._loadFailed {return false}
         if _storage._leaseEndText != rhs_storage._leaseEndText {return false}
         if _storage._deviceAction != rhs_storage._deviceAction {return false}
+        if _storage._clientsGroupLabel != rhs_storage._clientsGroupLabel {return false}
+        if _storage._unfinishedGroupLabel != rhs_storage._unfinishedGroupLabel {return false}
+        if _storage._unfinishedGroupHint != rhs_storage._unfinishedGroupHint {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -8604,7 +8652,7 @@ extension PBClientDetailScreenRequest: SwiftProtobuf.Message, SwiftProtobuf._Mes
 
 extension PBClientDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ClientDetailViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0\u{1}found\0\u{3}is_self\0\u{3}is_authority\0\u{1}member\0\u{3}display_name\0\u{3}custom_name\0\u{3}default_name\0\u{1}description\0\u{3}short_id\0\u{3}role_label\0\u{3}last_used_text\0\u{3}added_text\0\u{3}can_rename\0\u{3}max_name_length\0\u{3}can_restore_default\0\u{3}rename_saving\0\u{3}rename_error\0\u{3}show_exit_action\0\u{4}\u{2}management_hint\0\u{4}\u{2}rename_success_seq\0\u{3}pairing_incomplete\0\u{2}\u{4}loading\0\u{3}empty_text\0\u{1}management\0\u{b}can_remove\0\u{b}device_action\0\u{b}remove_label\0\u{b}remove_confirm_title\0\u{b}remove_confirm_text\0\u{c}\u{14}\u{1}\u{c}\u{16}\u{1}\u{c}\u{19}\u{1}\u{c}\u{1a}\u{1}\u{c}\u{1b}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0\u{1}found\0\u{3}is_self\0\u{3}is_authority\0\u{1}member\0\u{3}display_name\0\u{3}custom_name\0\u{3}default_name\0\u{1}description\0\u{3}short_id\0\u{3}role_label\0\u{3}last_used_text\0\u{3}added_text\0\u{3}can_rename\0\u{3}max_name_length\0\u{3}can_restore_default\0\u{3}rename_saving\0\u{3}rename_error\0\u{3}show_exit_action\0\u{4}\u{2}management_hint\0\u{4}\u{2}rename_success_seq\0\u{2}\u{5}loading\0\u{3}empty_text\0\u{1}management\0\u{3}show_name_row\0\u{b}can_remove\0\u{b}device_action\0\u{b}pairing_incomplete\0\u{b}remove_label\0\u{b}remove_confirm_title\0\u{b}remove_confirm_text\0\u{c}\u{14}\u{1}\u{c}\u{16}\u{1}\u{c}\u{18}\u{1}\u{c}\u{19}\u{1}\u{c}\u{1a}\u{1}\u{c}\u{1b}\u{1}")
 
   fileprivate class _StorageClass {
     var _deviceID: String = String()
@@ -8628,10 +8676,10 @@ extension PBClientDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
     var _showExitAction: Bool = false
     var _managementHint: PBCoreText? = nil
     var _renameSuccessSeq: UInt64 = 0
-    var _pairingIncomplete: Bool = false
     var _loading: Bool = false
     var _emptyText: PBCoreText? = nil
     var _management: PBDeviceManagementActionsView? = nil
+    var _showNameRow: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -8663,10 +8711,10 @@ extension PBClientDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
       _showExitAction = source._showExitAction
       _managementHint = source._managementHint
       _renameSuccessSeq = source._renameSuccessSeq
-      _pairingIncomplete = source._pairingIncomplete
       _loading = source._loading
       _emptyText = source._emptyText
       _management = source._management
+      _showNameRow = source._showNameRow
     }
   }
 
@@ -8706,10 +8754,10 @@ extension PBClientDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
         case 19: try { try decoder.decodeSingularBoolField(value: &_storage._showExitAction) }()
         case 21: try { try decoder.decodeSingularMessageField(value: &_storage._managementHint) }()
         case 23: try { try decoder.decodeSingularUInt64Field(value: &_storage._renameSuccessSeq) }()
-        case 24: try { try decoder.decodeSingularBoolField(value: &_storage._pairingIncomplete) }()
         case 28: try { try decoder.decodeSingularBoolField(value: &_storage._loading) }()
         case 29: try { try decoder.decodeSingularMessageField(value: &_storage._emptyText) }()
         case 30: try { try decoder.decodeSingularMessageField(value: &_storage._management) }()
+        case 31: try { try decoder.decodeSingularBoolField(value: &_storage._showNameRow) }()
         default: break
         }
       }
@@ -8785,9 +8833,6 @@ extension PBClientDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
       if _storage._renameSuccessSeq != 0 {
         try visitor.visitSingularUInt64Field(value: _storage._renameSuccessSeq, fieldNumber: 23)
       }
-      if _storage._pairingIncomplete != false {
-        try visitor.visitSingularBoolField(value: _storage._pairingIncomplete, fieldNumber: 24)
-      }
       if _storage._loading != false {
         try visitor.visitSingularBoolField(value: _storage._loading, fieldNumber: 28)
       }
@@ -8797,6 +8842,9 @@ extension PBClientDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
       try { if let v = _storage._management {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 30)
       } }()
+      if _storage._showNameRow != false {
+        try visitor.visitSingularBoolField(value: _storage._showNameRow, fieldNumber: 31)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -8827,10 +8875,10 @@ extension PBClientDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
         if _storage._showExitAction != rhs_storage._showExitAction {return false}
         if _storage._managementHint != rhs_storage._managementHint {return false}
         if _storage._renameSuccessSeq != rhs_storage._renameSuccessSeq {return false}
-        if _storage._pairingIncomplete != rhs_storage._pairingIncomplete {return false}
         if _storage._loading != rhs_storage._loading {return false}
         if _storage._emptyText != rhs_storage._emptyText {return false}
         if _storage._management != rhs_storage._management {return false}
+        if _storage._showNameRow != rhs_storage._showNameRow {return false}
         return true
       }
       if !storagesAreEqual {return false}

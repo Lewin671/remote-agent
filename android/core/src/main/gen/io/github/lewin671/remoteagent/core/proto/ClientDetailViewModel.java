@@ -826,32 +826,6 @@ public  final class ClientDetailViewModel extends
     renameSuccessSeq_ = 0L;
   }
 
-  public static final int PAIRING_INCOMPLETE_FIELD_NUMBER = 24;
-  private boolean pairingIncomplete_;
-  /**
-   * <code>bool pairing_incomplete = 24 [json_name = "pairingIncomplete"];</code>
-   * @return The pairingIncomplete.
-   */
-  @java.lang.Override
-  public boolean getPairingIncomplete() {
-    return pairingIncomplete_;
-  }
-  /**
-   * <code>bool pairing_incomplete = 24 [json_name = "pairingIncomplete"];</code>
-   * @param value The pairingIncomplete to set.
-   */
-  private void setPairingIncomplete(boolean value) {
-    
-    pairingIncomplete_ = value;
-  }
-  /**
-   * <code>bool pairing_incomplete = 24 [json_name = "pairingIncomplete"];</code>
-   */
-  private void clearPairingIncomplete() {
-
-    pairingIncomplete_ = false;
-  }
-
   public static final int LOADING_FIELD_NUMBER = 28;
   private boolean loading_;
   /**
@@ -972,6 +946,32 @@ public  final class ClientDetailViewModel extends
   private void clearManagement() {
     management_ = null;
     bitField0_ = (bitField0_ & ~0x00000040);
+  }
+
+  public static final int SHOW_NAME_ROW_FIELD_NUMBER = 31;
+  private boolean showNameRow_;
+  /**
+   * <code>bool show_name_row = 31 [json_name = "showNameRow"];</code>
+   * @return The showNameRow.
+   */
+  @java.lang.Override
+  public boolean getShowNameRow() {
+    return showNameRow_;
+  }
+  /**
+   * <code>bool show_name_row = 31 [json_name = "showNameRow"];</code>
+   * @param value The showNameRow to set.
+   */
+  private void setShowNameRow(boolean value) {
+    
+    showNameRow_ = value;
+  }
+  /**
+   * <code>bool show_name_row = 31 [json_name = "showNameRow"];</code>
+   */
+  private void clearShowNameRow() {
+
+    showNameRow_ = false;
   }
 
   public static io.github.lewin671.remoteagent.core.proto.ClientDetailViewModel parseFrom(
@@ -1896,34 +1896,6 @@ public  final class ClientDetailViewModel extends
     }
 
     /**
-     * <code>bool pairing_incomplete = 24 [json_name = "pairingIncomplete"];</code>
-     * @return The pairingIncomplete.
-     */
-    @java.lang.Override
-    public boolean getPairingIncomplete() {
-      return instance.getPairingIncomplete();
-    }
-    /**
-     * <code>bool pairing_incomplete = 24 [json_name = "pairingIncomplete"];</code>
-     * @param value The pairingIncomplete to set.
-     * @return This builder for chaining.
-     */
-    public Builder setPairingIncomplete(boolean value) {
-      copyOnWrite();
-      instance.setPairingIncomplete(value);
-      return this;
-    }
-    /**
-     * <code>bool pairing_incomplete = 24 [json_name = "pairingIncomplete"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearPairingIncomplete() {
-      copyOnWrite();
-      instance.clearPairingIncomplete();
-      return this;
-    }
-
-    /**
      * <code>bool loading = 28 [json_name = "loading"];</code>
      * @return The loading.
      */
@@ -2045,6 +2017,34 @@ public  final class ClientDetailViewModel extends
       return this;
     }
 
+    /**
+     * <code>bool show_name_row = 31 [json_name = "showNameRow"];</code>
+     * @return The showNameRow.
+     */
+    @java.lang.Override
+    public boolean getShowNameRow() {
+      return instance.getShowNameRow();
+    }
+    /**
+     * <code>bool show_name_row = 31 [json_name = "showNameRow"];</code>
+     * @param value The showNameRow to set.
+     * @return This builder for chaining.
+     */
+    public Builder setShowNameRow(boolean value) {
+      copyOnWrite();
+      instance.setShowNameRow(value);
+      return this;
+    }
+    /**
+     * <code>bool show_name_row = 31 [json_name = "showNameRow"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearShowNameRow() {
+      copyOnWrite();
+      instance.clearShowNameRow();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.ClientDetailViewModel)
   }
   @java.lang.Override
@@ -2083,17 +2083,17 @@ public  final class ClientDetailViewModel extends
             "showExitAction_",
             "managementHint_",
             "renameSuccessSeq_",
-            "pairingIncomplete_",
             "loading_",
             "emptyText_",
             "management_",
+            "showNameRow_",
           };
           java.lang.String info =
-              "\u0000\u0019\u0000\u0001\u0001\u001e\u0019\u0000\u0000\u0000\u0001\u0208\u0002\u0007" +
+              "\u0000\u0019\u0000\u0001\u0001\u001f\u0019\u0000\u0000\u0000\u0001\u0208\u0002\u0007" +
               "\u0003\u0007\u0004\u0007\u0005\u0007\u0006\u0208\u0007\u0208\b\u0208\t\u0208\n\u0208" +
               "\u000b\u1009\u0000\f\u1009\u0001\r\u1009\u0002\u000e\u0007\u000f\u0004\u0010\u0007" +
-              "\u0011\u0007\u0012\u1009\u0003\u0013\u0007\u0015\u1009\u0004\u0017\u0003\u0018\u0007" +
-              "\u001c\u0007\u001d\u1009\u0005\u001e\u1009\u0006";
+              "\u0011\u0007\u0012\u1009\u0003\u0013\u0007\u0015\u1009\u0004\u0017\u0003\u001c\u0007" +
+              "\u001d\u1009\u0005\u001e\u1009\u0006\u001f\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

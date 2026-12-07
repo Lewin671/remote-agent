@@ -604,6 +604,9 @@ message DevicesViewModel {
   bool load_failed = 18;
   Text lease_end_text = 20;
   DevicesActionView device_action = 21;
+  Text clients_group_label = 22;
+  Text unfinished_group_label = 23;
+  Text unfinished_group_hint = 24;
 }
 
 enum DiagCheckMark {
@@ -663,8 +666,8 @@ message ClientDetailScreenRequest {
 }
 
 message ClientDetailViewModel {
-  reserved 20, 22, 25, 26, 27;
-  reserved "can_remove", "device_action", "remove_label", "remove_confirm_title", "remove_confirm_text";
+  reserved 20, 22, 24, 25, 26, 27;
+  reserved "can_remove", "device_action", "pairing_incomplete", "remove_label", "remove_confirm_title", "remove_confirm_text";
   string device_id = 1;
   bool found = 2;
   bool is_self = 3;
@@ -688,10 +691,10 @@ message ClientDetailViewModel {
   // Monotonic counter incremented by clientcore on each successful rename for this device,
   // allowing shells to close rename dialogs deterministically even on instant/demo completion.
   uint64 rename_success_seq = 23;
-  bool pairing_incomplete = 24;
   bool loading = 28;
   Text empty_text = 29;
   DeviceManagementActionsView management = 30;
+  bool show_name_row = 31;
 }
 
 // ---- Events & Effects (Settings & Devices) ----

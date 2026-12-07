@@ -195,4 +195,37 @@ public interface DevicesViewModelOrBuilder extends
    * @return The deviceAction.
    */
   io.github.lewin671.remoteagent.core.proto.DevicesActionView getDeviceAction();
+
+  /**
+   * <code>.remoteagent.core.v1.Text clients_group_label = 22 [json_name = "clientsGroupLabel"];</code>
+   * @return Whether the clientsGroupLabel field is set.
+   */
+  boolean hasClientsGroupLabel();
+  /**
+   * <code>.remoteagent.core.v1.Text clients_group_label = 22 [json_name = "clientsGroupLabel"];</code>
+   * @return The clientsGroupLabel.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getClientsGroupLabel();
+
+  /**
+   * <code>.remoteagent.core.v1.Text unfinished_group_label = 23 [json_name = "unfinishedGroupLabel"];</code>
+   * @return Whether the unfinishedGroupLabel field is set.
+   */
+  boolean hasUnfinishedGroupLabel();
+  /**
+   * <code>.remoteagent.core.v1.Text unfinished_group_label = 23 [json_name = "unfinishedGroupLabel"];</code>
+   * @return The unfinishedGroupLabel.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getUnfinishedGroupLabel();
+
+  /**
+   * <code>.remoteagent.core.v1.Text unfinished_group_hint = 24 [json_name = "unfinishedGroupHint"];</code>
+   * @return Whether the unfinishedGroupHint field is set.
+   */
+  boolean hasUnfinishedGroupHint();
+  /**
+   * <code>.remoteagent.core.v1.Text unfinished_group_hint = 24 [json_name = "unfinishedGroupHint"];</code>
+   * @return The unfinishedGroupHint.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getUnfinishedGroupHint();
 }
