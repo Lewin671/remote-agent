@@ -272,6 +272,7 @@ fun ModelSheet(sid: String, vm: SessionViewModel, onOpenUsage: (() -> Unit)? = n
     val initialCompactSeq = remember(sid) { compactSlot.succeededSeq }
     val compactBusy = compactSlot.busy || compactSlot.status == SessionCommandStatus.SESSION_COMMAND_STATUS_PENDING
 
+    LaunchedEffect(remote, sid) { remote.openSession(sid, refreshModels = true) }
     LaunchedEffect(modelSlot.succeededSeq) {
         if (modelSlot.succeededSeq > initialModelSeq) onClose()
     }
