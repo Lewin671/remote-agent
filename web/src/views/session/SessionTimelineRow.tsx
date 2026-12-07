@@ -118,7 +118,7 @@ export function timelineContentVersion(
         h = fnvMixInt(h, sf.length);
         for (let j = 0; j !== sf.length; j++) {
           h = fnvMix(h, sf[j].fileId);
-          h = fnvMixInt(h, sf[j].state);
+          h = fnvMixInt(h, sf[j].status);
         }
         break;
       }
