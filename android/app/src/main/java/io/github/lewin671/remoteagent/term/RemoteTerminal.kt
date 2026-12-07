@@ -137,6 +137,7 @@ class RemoteTerminal(
     private var recovering = false
     private var confirming = false
     private var job: Job? = null
+    private var jobGen = 0
     private var generation = 0
 
     /** This connection has yet to fit on its own; never again once "还原" was chosen here. */
@@ -181,7 +182,7 @@ class RemoteTerminal(
     private fun ensureReopenSubscription() {
         if (unsubReopen == null) {
             unsubReopen = remote.coreHost.onTerminalReopen(terminalId) {
-                main.post { if (active && conn == null && job?.isActive != true) openAttempt() }
+                main.post { if (active && conn == null) openAttempt() }
             }
         }
     }
@@ -230,6 +231,7 @@ class RemoteTerminal(
         confirming = false
         streamCloseReason = TerminalStateReason.TERMINAL_STATE_REASON_UNSPECIFIED
         job?.cancel()
+        job = null
         val previous = conn
         conn = null
         val gen = ++generation
@@ -262,6 +264,7 @@ class RemoteTerminal(
         pictured = false
         recovering = false
         autoFit = !released
+        jobGen = gen
         job = scope.launch {
             try {
                 val c = remote.openTerminal(sessionId, object : TermListener {
@@ -320,6 +323,8 @@ class RemoteTerminal(
                     val cr = (e as? TerminalOpenException)?.reason ?: TerminalStateReason.TERMINAL_STATE_REASON_UNSPECIFIED
                     reportClosed(false, displayError(e), closeReason = cr)
                 }
+            } finally {
+                if (jobGen == gen) job = null
             }
         }
     }
@@ -364,6 +369,8 @@ class RemoteTerminal(
                     val cr = streamCloseReason
                     generation++
                     frames.close()
+                    job?.cancel()
+                    job = null
                     val previous = conn
                     conn = null
                     previous?.close()
@@ -505,6 +512,7 @@ class RemoteTerminal(
         generation++
         frames.close()
         job?.cancel()
+        job = null
         val previous = conn
         conn = null
         previous?.close()

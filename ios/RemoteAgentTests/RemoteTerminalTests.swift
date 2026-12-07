@@ -627,7 +627,7 @@ import UIKit
         streams.listener(0).onClose(L10n.errorsTerminalConnectionDropped())
         scheduler.drain()
         #expect(t.ui.phase == .waitingMachine)
-        #expect(t.ui.statusMessage?.key == "terminal.waiting_machine")
+        #expect(t.ui.statusMessage?.key == "terminal.waiting_connection")
         #expect(t.host.screenText == "one\ntwo")
     }
 
@@ -689,7 +689,7 @@ import UIKit
         scheduler.drain()
         #expect(streams.count == 1)
         #expect(t.ui.phase == .waitingMachine)
-        #expect(t.ui.statusMessage?.key == "terminal.waiting_machine")
+        #expect(t.ui.statusMessage?.key == "terminal.waiting_connection")
         #expect(!t.ui.actionEnabled)
     }
 
@@ -905,7 +905,7 @@ import UIKit
         driver.setReachability(online: false, waiting: false)
         streams.listener(0).onRecovering()
         scheduler.drain()
-        #expect(t.ui.phase == .waitingMachine && t.ui.statusMessage?.key == "terminal.waiting_machine")
+        #expect(t.ui.phase == .waitingMachine && t.ui.statusMessage?.key == "terminal.waiting_connection")
         #expect(streams.count == 1)
     }
 
@@ -1071,5 +1071,76 @@ import UIKit
         streams.listener(0).onFrame(snapshot("refreshed"))
         scheduler.drain()
         #expect(t.hasNewOutput)
+    }
+
+    @Test func closedFrameDuringInFlightOpenClearsJobAndAllowsCoreReopen() async throws {
+        let streams = Streams(answers: false), scheduler = TestMainScheduler()
+        let (t, driver) = terminal(streams, scheduler: scheduler, autoReopenOnClosed: false)
+        defer { t.dispose() }
+
+        t.connect()
+        try await streams.waitForCount(1)
+        let firstTask = try #require(t.openTask)
+
+        // CLOSED arrives while `link.open` is still suspended: job must be cancelled/cleared
+        // so Core's subsequent TerminalReopenEffect is NOT blocked by a stale `job != nil`.
+        streams.listener(0).onClose("early close")
+        scheduler.drain()
+        #expect(t.openTask == nil)
+        #expect(firstTask.isCancelled)
+
+        // Complete the stale open task; whether it cancelled or returned a stale conn, job stays nil.
+        streams.answer(0)
+        await firstTask.value
+        #expect(t.openTask == nil)
+
+        // Core's backoff timer fires -> TerminalReopenEffect opens stream #2 cleanly.
+        driver.fireReopenTimer()
+        try await streams.waitForCount(2)
+        streams.answer(1)
+        await t.openTask?.value
+        streams.listener(1).onFrame(snapshot("recovered"))
+        scheduler.drain()
+        #expect(t.ui.phase == .live)
+    }
+
+    @Test func backgroundCreatedTerminalPausesAndResumesOnForeground() async throws {
+        let streams = Streams(), scheduler = TestMainScheduler()
+        let t = RemoteTerminal(scheduleMain: { delay, work in
+            scheduler.schedule(delay, work)
+        })
+        defer { t.dispose() }
+        let driver = CoreHistoryDriver()
+        driver.setReachability(sessionID: "s-1", online: true, waiting: false, exited: false)
+        @MainActor final class Flag { var value = false }
+        let isForeground = Flag()
+        t.use(
+            RemoteTerminal.Link(
+                open: { listener in
+                    let i = streams.add(listener)
+                    return try await streams.waitForAnswer(i)
+                },
+                foreground: { isForeground.value },
+                hold: { _ in UUID() },
+                release: { _ in },
+                reportStream: { event in driver.sendStream(event) },
+                subscribeReopen: { _, handler in driver.subscribeReopen(handler) },
+                sendHistory: { id, kind, rawPage in driver.send(terminalID: id, kind: kind, rawPage: rawPage) },
+                subscribeHistory: { _, onRequest, onUpdated in driver.subscribe(onRequest: onRequest, onUpdated: onUpdated) }),
+            sessionId: "s-1",
+            autoStart: false)
+
+        // Created while backgrounded: must settle in .paused and not open a stream.
+        #expect(t.ui.phase == .paused)
+        #expect(streams.count == 0)
+
+        // Returning to foreground calls connectIfNeeded() -> Core resumes and emits TerminalReopenEffect.
+        isForeground.value = true
+        t.connectIfNeeded()
+        try await streams.waitForCount(1)
+        await t.openTask?.value
+        streams.listener(0).onFrame(snapshot("fg-live"))
+        scheduler.drain()
+        #expect(t.ui.phase == .live)
     }
 }

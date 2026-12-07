@@ -44,6 +44,7 @@ type Machine struct {
 	ReopenTimerActive       bool
 	StableTimerActive       bool
 	SeedTimerActive         bool
+	OpenTimerActive         bool
 	ReopenRecovery          linkcore.Recovery
 	NeedOpenOnReady         bool
 	RetryableFailure        bool

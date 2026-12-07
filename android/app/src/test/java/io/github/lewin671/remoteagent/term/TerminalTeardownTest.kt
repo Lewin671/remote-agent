@@ -493,4 +493,52 @@ class TerminalTeardownTest {
             terminal.dispose(); scope.cancel(); remote.close()
         }
     }
+
+    @Test fun closedDuringInFlightOpenCancelsJobAndReopenReplacesHungJob() {
+        val dispatcher = kotlinx.coroutines.test.StandardTestDispatcher()
+        val remote = Remote(Account("https://example.com", "fixture-device"), Api.defaultHttp())
+        remote.showForTest(
+            RemoteState(
+                conn = ConnState.ONLINE,
+                machines = mapOf("machine" to MachineView("machine", true, 0)),
+                sessions = mapOf("session" to SessionView("session", "machine")),
+            ),
+        )
+        val scope = CoroutineScope(SupervisorJob() + dispatcher)
+        val terminal = RemoteTerminal(remote, "session", scope)
+        val jobField = RemoteTerminal::class.java.getDeclaredField("job").apply { isAccessible = true }
+        val applyMethod = RemoteTerminal::class.java.getDeclaredMethod("apply", TerminalDeliveredFrame::class.java).apply { isAccessible = true }
+        try {
+            remote.coreHost.flushMailboxForTest()
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            // Simulate a hung open coroutine (job active, conn == null).
+            val hungJob = scope.launch { kotlinx.coroutines.awaitCancellation() }
+            jobField.set(terminal, hungJob)
+            assertTrue(hungJob.isActive)
+
+            // CLOSED frame during in-flight open must cancel and clear the job.
+            applyMethod.invoke(terminal, TerminalDeliveredFrame.newBuilder().setClosed("early close").build())
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            remote.coreHost.flushMailboxForTest()
+            assertTrue("CLOSED must cancel in-flight open job", hungJob.isCancelled)
+            assertNull("CLOSED must clear job reference", jobField.get(terminal))
+
+            // Simulate another hung open coroutine, then trigger Core reopen via manual reconnect:
+            // ensureReopenSubscription must NOT block on job?.isActive when Core issues a reopen.
+            val hungJob2 = scope.launch { kotlinx.coroutines.awaitCancellation() }
+            jobField.set(terminal, hungJob2)
+            assertTrue(hungJob2.isActive)
+            remote.coreHost.sendTerminalStream(
+                RemoteTerminal::class.java.getDeclaredField("terminalId").apply { isAccessible = true }.get(terminal) as String,
+                io.github.lewin671.remoteagent.core.proto.TerminalStreamEventKind.TERMINAL_STREAM_EVENT_KIND_MANUAL_RECONNECT,
+                false,
+            )
+            remote.coreHost.flushMailboxForTest()
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            assertTrue("Core reopen must cancel hung open job", hungJob2.isCancelled)
+            assertNotSame("Core reopen must replace hung job with a fresh attempt", hungJob2, jobField.get(terminal))
+        } finally {
+            terminal.dispose(); scope.cancel(); remote.close()
+        }
+    }
 }

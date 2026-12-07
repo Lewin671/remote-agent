@@ -20,6 +20,8 @@ const (
 	termUIStableMs      = 5_000
 	termUISeedPrefix    = "term-ui:seed:"
 	termUISeedTimeoutMs = 15_000
+	termUIOpenPrefix    = "term-ui:open:"
+	termUIOpenTimeoutMs = 15_000
 )
 
 // Backoff base delays for automatic terminal reopen while the machine is reachable
@@ -140,6 +142,7 @@ func resetTerminalUIState(h *termhistory.Machine) {
 	h.ReopenTimerActive = false
 	h.StableTimerActive = false
 	h.SeedTimerActive = false
+	h.OpenTimerActive = false
 	h.ReopenRecovery.Ready()
 	h.NeedOpenOnReady = false
 	h.RetryableFailure = false
@@ -222,13 +225,50 @@ func (c *Core) ensureTermUISeedTimer(ctx *sync.StepContext, tid string, h *termh
 	c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, termUISeedPrefix+tid, termUISeedTimeoutMs)
 }
 
+func (c *Core) cancelTermUIOpen(ctx *sync.StepContext, tid string, h *termhistory.Machine) {
+	if h != nil && h.OpenTimerActive {
+		h.OpenTimerActive = false
+		c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, termUIOpenPrefix+tid)
+	}
+}
+
+func (c *Core) scheduleTermUIOpen(ctx *sync.StepContext, tid string, h *termhistory.Machine) {
+	if h == nil {
+		return
+	}
+	h.OpenTimerActive = true
+	c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, termUIOpenPrefix+tid, termUIOpenTimeoutMs)
+}
+
+func (c *Core) scheduleRetryableBackoffOrFail(ctx *sync.StepContext, tid string, h *termhistory.Machine) {
+	c.cancelTermUISeed(ctx, tid, h)
+	c.cancelTermUIOpen(ctx, tid, h)
+	if h.ReopenAttempts < len(termUIReopenDelaysMs) {
+		baseDelay := termUIReopenDelaysMs[h.ReopenAttempts]
+		delay := jitteredBackoffMs(baseDelay, c.m.sync.TakeUnitFloat())
+		if bd := h.ReopenRecovery.DelayMs(c.m.sync.MonoMs(), c.m.sync.TerminalReopenBudget()); bd > delay {
+			delay = bd
+		}
+		h.ReopenAttempts++
+		h.NeedOpenOnReady = false
+		h.UIPhase = connectingPhaseFor(h)
+		c.scheduleTermUIReopen(ctx, tid, h, delay)
+		return
+	}
+	c.cancelTermUIReopen(ctx, tid, h)
+	h.NeedOpenOnReady = false
+	h.UIPhase = corev1.TerminalUiPhase_TERMINAL_UI_PHASE_FAILED
+}
+
 func (c *Core) tryEmitTerminalReopen(ctx *sync.StepContext, tid string, h *termhistory.Machine, out *[]*corev1.Effect) {
 	now := c.m.sync.MonoMs()
 	budget := c.m.sync.TerminalReopenBudget()
 	if h.ReopenRecovery.Take(now, budget) {
+		c.scheduleTermUIOpen(ctx, tid, h)
 		*out = append(*out, emitTerminalReopenEffect(tid))
 		return
 	}
+	c.cancelTermUIOpen(ctx, tid, h)
 	delay := max(int64(1), h.ReopenRecovery.DelayMs(now, budget))
 	delay += int64(c.m.sync.TakeUnitFloat() * 150)
 	c.scheduleTermUIReopen(ctx, tid, h, delay)
@@ -298,20 +338,25 @@ func (c *Core) handleTermUIReopenTimer(ctx *sync.StepContext, tid string) []*cor
 	reach := c.m.sync.TerminalReach(h.SessionID)
 	if reach.Exited {
 		c.cancelTermUISeed(ctx, tid, h)
+		c.cancelTermUIOpen(ctx, tid, h)
 		h.UIPhase = corev1.TerminalUiPhase_TERMINAL_UI_PHASE_ENDED
 		h.NeedOpenOnReady = false
 		return []*corev1.Effect{c.buildTermHistoryEffect(tid, h, false, nil)}
 	}
 	if !reach.Ready && !reach.Waiting {
 		c.cancelTermUISeed(ctx, tid, h)
+		c.cancelTermUIOpen(ctx, tid, h)
 		h.UIPhase = corev1.TerminalUiPhase_TERMINAL_UI_PHASE_WAITING_MACHINE
 		h.NeedOpenOnReady = true
 		return []*corev1.Effect{c.buildTermHistoryEffect(tid, h, false, nil)}
 	}
 	if reach.Waiting || reach.SeedPending {
+		c.cancelTermUIOpen(ctx, tid, h)
 		h.NeedOpenOnReady = true
-		if reach.SeedPending {
+		if reach.Ready && reach.SeedPending {
 			c.ensureTermUISeedTimer(ctx, tid, h)
+		} else {
+			c.cancelTermUISeed(ctx, tid, h)
 		}
 		return []*corev1.Effect{c.buildTermHistoryEffect(tid, h, false, nil)}
 	}
@@ -344,10 +389,27 @@ func (c *Core) handleTermUISeedTimer(ctx *sync.StepContext, tid string) []*corev
 		return nil
 	}
 	reach := c.m.sync.TerminalReach(h.SessionID)
+	if reach.Exited {
+		c.cancelTermUIReopen(ctx, tid, h)
+		c.cancelTermUIOpen(ctx, tid, h)
+		h.NeedOpenOnReady = false
+		h.UIPhase = corev1.TerminalUiPhase_TERMINAL_UI_PHASE_ENDED
+		return []*corev1.Effect{c.buildTermHistoryEffect(tid, h, false, nil)}
+	}
+	if !reach.Ready {
+		c.cancelTermUIReopen(ctx, tid, h)
+		c.cancelTermUIOpen(ctx, tid, h)
+		h.NeedOpenOnReady = true
+		if !reach.Waiting {
+			h.UIPhase = corev1.TerminalUiPhase_TERMINAL_UI_PHASE_WAITING_MACHINE
+		}
+		return []*corev1.Effect{c.buildTermHistoryEffect(tid, h, false, nil)}
+	}
 	if !reach.SeedPending {
 		return nil
 	}
 	c.cancelTermUIReopen(ctx, tid, h)
+	c.cancelTermUIOpen(ctx, tid, h)
 	h.NeedOpenOnReady = false
 	h.RetryableFailure = false
 	h.CloseReason = corev1.TerminalStateReason_TERMINAL_STATE_REASON_NOT_FOUND
@@ -355,6 +417,47 @@ func (c *Core) handleTermUISeedTimer(ctx *sync.StepContext, tid string) []*corev
 	h.ReasonLit = ""
 	h.DetailsOpen = false
 	h.UIPhase = corev1.TerminalUiPhase_TERMINAL_UI_PHASE_FAILED
+	return []*corev1.Effect{c.buildTermHistoryEffect(tid, h, false, nil)}
+}
+
+func (c *Core) handleTermUIOpenTimer(ctx *sync.StepContext, tid string) []*corev1.Effect {
+	h := c.m.termHistories[tid]
+	if h == nil || !h.HasUI || !h.OpenTimerActive {
+		return nil
+	}
+	h.OpenTimerActive = false
+	if h.UIPhase != corev1.TerminalUiPhase_TERMINAL_UI_PHASE_CONNECTING &&
+		h.UIPhase != corev1.TerminalUiPhase_TERMINAL_UI_PHASE_RECONNECTING {
+		return nil
+	}
+	reach := c.m.sync.TerminalReach(h.SessionID)
+	switch {
+	case reach.Exited:
+		c.cancelTermUIReopen(ctx, tid, h)
+		c.cancelTermUISeed(ctx, tid, h)
+		h.NeedOpenOnReady = false
+		h.UIPhase = corev1.TerminalUiPhase_TERMINAL_UI_PHASE_ENDED
+	case !reach.Ready && !reach.Waiting:
+		c.cancelTermUIReopen(ctx, tid, h)
+		c.cancelTermUISeed(ctx, tid, h)
+		h.NeedOpenOnReady = true
+		h.UIPhase = corev1.TerminalUiPhase_TERMINAL_UI_PHASE_WAITING_MACHINE
+	case reach.Waiting || reach.SeedPending:
+		c.cancelTermUIReopen(ctx, tid, h)
+		h.NeedOpenOnReady = true
+		if reach.Ready && reach.SeedPending {
+			c.ensureTermUISeedTimer(ctx, tid, h)
+		} else {
+			c.cancelTermUISeed(ctx, tid, h)
+		}
+	default:
+		h.RetryableFailure = true
+		h.CloseReason = corev1.TerminalStateReason_TERMINAL_STATE_REASON_TIMEOUT
+		h.ReasonKey = text.KeyErrorsConnectionTimedOut
+		h.ReasonLit = ""
+		h.DetailsOpen = false
+		c.scheduleRetryableBackoffOrFail(ctx, tid, h)
+	}
 	return []*corev1.Effect{c.buildTermHistoryEffect(tid, h, false, nil)}
 }
 
@@ -368,6 +471,7 @@ func (c *Core) handleTerminalStreamUI(ctx *sync.StepContext, ev *corev1.Terminal
 			c.cancelTermUIReopen(ctx, tid, h)
 			c.cancelTermUIStable(ctx, tid, h)
 			c.cancelTermUISeed(ctx, tid, h)
+			c.cancelTermUIOpen(ctx, tid, h)
 			resetTerminalUIState(h)
 			if h.Phase == corev1.TerminalHistoryPhase_TERMINAL_HISTORY_PHASE_IDLE {
 				delete(c.m.termHistories, tid)
@@ -383,6 +487,7 @@ func (c *Core) handleTerminalStreamUI(ctx *sync.StepContext, ev *corev1.Terminal
 		c.cancelTermUIReopen(ctx, tid, h)
 		c.cancelTermUIStable(ctx, tid, h)
 		c.cancelTermUISeed(ctx, tid, h)
+		c.cancelTermUIOpen(ctx, tid, h)
 		if h.ResizedElsewhere {
 			c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, termUIResizedPrefix+tid)
 		}
@@ -394,13 +499,17 @@ func (c *Core) handleTerminalStreamUI(ctx *sync.StepContext, ev *corev1.Terminal
 		switch {
 		case reach.Exited:
 			h.UIPhase = corev1.TerminalUiPhase_TERMINAL_UI_PHASE_ENDED
+		case !c.m.sync.Foreground():
+			// Attached while backgrounded: pause without spending budget or opening
+			// until foreground resume arrives.
+			h.UIPhase = corev1.TerminalUiPhase_TERMINAL_UI_PHASE_PAUSED
 		case !reach.Ready && !reach.Waiting:
 			h.UIPhase = corev1.TerminalUiPhase_TERMINAL_UI_PHASE_WAITING_MACHINE
 			h.NeedOpenOnReady = true
 		case reach.Waiting || reach.SeedPending:
 			h.UIPhase = corev1.TerminalUiPhase_TERMINAL_UI_PHASE_CONNECTING
 			h.NeedOpenOnReady = true
-			if reach.SeedPending {
+			if reach.Ready && reach.SeedPending {
 				c.ensureTermUISeedTimer(ctx, tid, h)
 			}
 		default:
@@ -423,6 +532,7 @@ func (c *Core) handleTerminalStreamUI(ctx *sync.StepContext, ev *corev1.Terminal
 		c.cancelTermUIReopen(ctx, tid, h)
 		c.cancelTermUIStable(ctx, tid, h)
 		c.cancelTermUISeed(ctx, tid, h)
+		c.cancelTermUIOpen(ctx, tid, h)
 		h.DraftText = ""
 		h.DraftBytes = 0
 		h.DetailsOpen = false
@@ -443,16 +553,18 @@ func (c *Core) handleTerminalStreamUI(ctx *sync.StepContext, ev *corev1.Terminal
 		case reach.Waiting || reach.SeedPending:
 			h.UIPhase = connectingPhaseFor(h)
 			h.NeedOpenOnReady = true
-			if reach.SeedPending {
+			if reach.Ready && reach.SeedPending {
 				c.ensureTermUISeedTimer(ctx, tid, h)
 			}
 		default:
 			h.UIPhase = connectingPhaseFor(h)
+			c.scheduleTermUIOpen(ctx, tid, h)
 			extraEffects = append(extraEffects, emitTerminalReopenEffect(tid))
 		}
 	case corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_LIVE:
 		c.cancelTermUIReopen(ctx, tid, h)
 		c.cancelTermUISeed(ctx, tid, h)
+		c.cancelTermUIOpen(ctx, tid, h)
 		h.UIPhase = corev1.TerminalUiPhase_TERMINAL_UI_PHASE_LIVE
 		h.FrameReceived = true
 		if h.ReopenAttempts > 0 {
@@ -472,6 +584,7 @@ func (c *Core) handleTerminalStreamUI(ctx *sync.StepContext, ev *corev1.Terminal
 			h.FrameReceived = true
 		}
 		c.cancelTermUIStable(ctx, tid, h)
+		c.cancelTermUIOpen(ctx, tid, h)
 		// Ignore duplicate close callbacks while a backoff timer is already active.
 		if h.ReopenTimerActive {
 			return nil
@@ -528,25 +641,13 @@ func (c *Core) handleTerminalStreamUI(ctx *sync.StepContext, ev *corev1.Terminal
 				c.cancelTermUIReopen(ctx, tid, h)
 				h.NeedOpenOnReady = true
 				h.UIPhase = connectingPhaseFor(h)
-				if reach.SeedPending {
+				if reach.Ready && reach.SeedPending {
 					c.ensureTermUISeedTimer(ctx, tid, h)
+				} else {
+					c.cancelTermUISeed(ctx, tid, h)
 				}
-			case h.ReopenAttempts < len(termUIReopenDelaysMs):
-				c.cancelTermUISeed(ctx, tid, h)
-				baseDelay := termUIReopenDelaysMs[h.ReopenAttempts]
-				delay := jitteredBackoffMs(baseDelay, c.m.sync.TakeUnitFloat())
-				if bd := h.ReopenRecovery.DelayMs(c.m.sync.MonoMs(), c.m.sync.TerminalReopenBudget()); bd > delay {
-					delay = bd
-				}
-				h.ReopenAttempts++
-				h.NeedOpenOnReady = false
-				h.UIPhase = connectingPhaseFor(h)
-				c.scheduleTermUIReopen(ctx, tid, h, delay)
 			default:
-				c.cancelTermUIReopen(ctx, tid, h)
-				c.cancelTermUISeed(ctx, tid, h)
-				h.NeedOpenOnReady = false
-				h.UIPhase = corev1.TerminalUiPhase_TERMINAL_UI_PHASE_FAILED
+				c.scheduleRetryableBackoffOrFail(ctx, tid, h)
 			}
 		}
 	case corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_UNSPECIFIED:
@@ -554,6 +655,7 @@ func (c *Core) handleTerminalStreamUI(ctx *sync.StepContext, ev *corev1.Terminal
 		case corev1.TerminalUiOp_TERMINAL_UI_OP_CONNECTING:
 			c.cancelTermUIReopen(ctx, tid, h)
 			c.cancelTermUIStable(ctx, tid, h)
+			c.scheduleTermUIOpen(ctx, tid, h)
 			h.UIPhase = connectingPhaseFor(h)
 			cancelResized = h.ResizedElsewhere
 			h.Fitted = false
@@ -576,6 +678,7 @@ func (c *Core) handleTerminalStreamUI(ctx *sync.StepContext, ev *corev1.Terminal
 			c.cancelTermUIReopen(ctx, tid, h)
 			c.cancelTermUIStable(ctx, tid, h)
 			c.cancelTermUISeed(ctx, tid, h)
+			c.cancelTermUIOpen(ctx, tid, h)
 			reach := c.m.sync.TerminalReach(h.SessionID)
 			switch {
 			case reach.Exited:
@@ -587,7 +690,7 @@ func (c *Core) handleTerminalStreamUI(ctx *sync.StepContext, ev *corev1.Terminal
 			case reach.Waiting || reach.SeedPending:
 				h.UIPhase = connectingPhaseFor(h)
 				h.NeedOpenOnReady = true
-				if reach.SeedPending {
+				if reach.Ready && reach.SeedPending {
 					c.ensureTermUISeedTimer(ctx, tid, h)
 				}
 			default:
@@ -598,11 +701,13 @@ func (c *Core) handleTerminalStreamUI(ctx *sync.StepContext, ev *corev1.Terminal
 		case corev1.TerminalUiOp_TERMINAL_UI_OP_RECOVERING:
 			c.cancelTermUIReopen(ctx, tid, h)
 			c.cancelTermUIStable(ctx, tid, h)
+			c.cancelTermUIOpen(ctx, tid, h)
 			h.UIPhase = connectingPhaseFor(h)
 		case corev1.TerminalUiOp_TERMINAL_UI_OP_CONFIRM_INPUT:
 			c.cancelTermUIReopen(ctx, tid, h)
 			c.cancelTermUIStable(ctx, tid, h)
 			c.cancelTermUISeed(ctx, tid, h)
+			c.cancelTermUIOpen(ctx, tid, h)
 			h.UIPhase = corev1.TerminalUiPhase_TERMINAL_UI_PHASE_CONFIRM_REBUILD
 			h.ConfirmRestart = false
 			h.DetailsOpen = false
@@ -611,6 +716,7 @@ func (c *Core) handleTerminalStreamUI(ctx *sync.StepContext, ev *corev1.Terminal
 			c.cancelTermUIReopen(ctx, tid, h)
 			c.cancelTermUIStable(ctx, tid, h)
 			c.cancelTermUISeed(ctx, tid, h)
+			c.cancelTermUIOpen(ctx, tid, h)
 			h.UIPhase = corev1.TerminalUiPhase_TERMINAL_UI_PHASE_CONFIRM_REBUILD
 			h.ConfirmRestart = true
 			h.DetailsOpen = false
@@ -619,6 +725,7 @@ func (c *Core) handleTerminalStreamUI(ctx *sync.StepContext, ev *corev1.Terminal
 			c.cancelTermUIReopen(ctx, tid, h)
 			c.cancelTermUIStable(ctx, tid, h)
 			c.cancelTermUISeed(ctx, tid, h)
+			c.cancelTermUIOpen(ctx, tid, h)
 			h.UIPhase = corev1.TerminalUiPhase_TERMINAL_UI_PHASE_PAUSED
 			h.NeedOpenOnReady = false
 			h.DetailsOpen = false
@@ -723,13 +830,16 @@ func (c *Core) refreshTerminalUIs(ctx *sync.StepContext, effects *[]*corev1.Effe
 				c.cancelTermUIReopen(ctx, tid, h)
 				c.cancelTermUIStable(ctx, tid, h)
 				c.cancelTermUISeed(ctx, tid, h)
+				c.cancelTermUIOpen(ctx, tid, h)
 				h.NeedOpenOnReady = false
 				h.UIPhase = corev1.TerminalUiPhase_TERMINAL_UI_PHASE_ENDED
 			}
-		case h.UIPhase == corev1.TerminalUiPhase_TERMINAL_UI_PHASE_ENDED:
-			// Resumed session reuses the same session ID: leave ENDED and reconnect.
+		case h.UIPhase == corev1.TerminalUiPhase_TERMINAL_UI_PHASE_ENDED && h.LastReachExited:
+			// Resumed session reuses the same session ID (Exited flipped true -> false):
+			// leave ENDED and reconnect through the shared reopen budget (no tight loop).
 			c.cancelTermUIReopen(ctx, tid, h)
 			c.cancelTermUIStable(ctx, tid, h)
+			c.cancelTermUIOpen(ctx, tid, h)
 			h.ReopenAttempts = 0
 			h.RetryableFailure = false
 			h.CloseReason = corev1.TerminalStateReason_TERMINAL_STATE_REASON_UNSPECIFIED
@@ -737,21 +847,41 @@ func (c *Core) refreshTerminalUIs(ctx *sync.StepContext, effects *[]*corev1.Effe
 			h.ReasonLit = ""
 			h.DetailsOpen = false
 			switch {
-			case reach.Ready && !reach.SeedPending:
+			case !reach.Ready && !reach.Waiting:
+				c.cancelTermUISeed(ctx, tid, h)
+				h.NeedOpenOnReady = true
+				h.UIPhase = corev1.TerminalUiPhase_TERMINAL_UI_PHASE_WAITING_MACHINE
+			case reach.Waiting || reach.SeedPending:
+				h.NeedOpenOnReady = true
+				h.UIPhase = connectingPhaseFor(h)
+				if reach.Ready && reach.SeedPending {
+					c.ensureTermUISeedTimer(ctx, tid, h)
+				} else {
+					c.cancelTermUISeed(ctx, tid, h)
+				}
+			default:
 				c.cancelTermUISeed(ctx, tid, h)
 				h.NeedOpenOnReady = false
 				h.UIPhase = connectingPhaseFor(h)
 				c.tryEmitTerminalReopen(ctx, tid, h, &reopenEffects)
-			case reach.Waiting || reach.SeedPending:
-				h.NeedOpenOnReady = true
-				h.UIPhase = connectingPhaseFor(h)
-				if reach.SeedPending {
-					c.ensureTermUISeedTimer(ctx, tid, h)
-				}
-			default:
-				c.cancelTermUISeed(ctx, tid, h)
+			}
+		case !reach.Ready && !reach.Waiting:
+			c.cancelTermUISeed(ctx, tid, h)
+			c.cancelTermUIOpen(ctx, tid, h)
+			switch h.UIPhase {
+			case corev1.TerminalUiPhase_TERMINAL_UI_PHASE_CONNECTING,
+				corev1.TerminalUiPhase_TERMINAL_UI_PHASE_RECONNECTING:
+				c.cancelTermUIReopen(ctx, tid, h)
+				c.cancelTermUIStable(ctx, tid, h)
 				h.NeedOpenOnReady = true
 				h.UIPhase = corev1.TerminalUiPhase_TERMINAL_UI_PHASE_WAITING_MACHINE
+			case corev1.TerminalUiPhase_TERMINAL_UI_PHASE_FAILED:
+				if h.RetryableFailure {
+					c.cancelTermUIReopen(ctx, tid, h)
+					c.cancelTermUIStable(ctx, tid, h)
+					h.NeedOpenOnReady = true
+					h.UIPhase = corev1.TerminalUiPhase_TERMINAL_UI_PHASE_WAITING_MACHINE
+				}
 			}
 		case reach.Ready && !reach.SeedPending:
 			c.cancelTermUISeed(ctx, tid, h)
@@ -768,38 +898,26 @@ func (c *Core) refreshTerminalUIs(ctx *sync.StepContext, effects *[]*corev1.Effe
 				h.UIPhase = connectingPhaseFor(h)
 				c.tryEmitTerminalReopen(ctx, tid, h, &reopenEffects)
 			}
-		case reach.SeedPending:
-			switch h.UIPhase {
-			case corev1.TerminalUiPhase_TERMINAL_UI_PHASE_CONNECTING,
-				corev1.TerminalUiPhase_TERMINAL_UI_PHASE_RECONNECTING:
-				c.cancelTermUIReopen(ctx, tid, h)
-				h.NeedOpenOnReady = true
-				c.ensureTermUISeedTimer(ctx, tid, h)
-			}
 		case !reach.Ready && reach.Waiting:
 			c.cancelTermUISeed(ctx, tid, h)
+			c.cancelTermUIOpen(ctx, tid, h)
 			switch h.UIPhase {
 			case corev1.TerminalUiPhase_TERMINAL_UI_PHASE_CONNECTING,
 				corev1.TerminalUiPhase_TERMINAL_UI_PHASE_RECONNECTING:
 				c.cancelTermUIReopen(ctx, tid, h)
 				h.NeedOpenOnReady = true
 			}
-		case !reach.Ready && !reach.Waiting:
-			c.cancelTermUISeed(ctx, tid, h)
+		case reach.SeedPending:
+			// Relay is ready (not offline and not waiting) while SessionSeed is pending.
 			switch h.UIPhase {
-			case corev1.TerminalUiPhase_TERMINAL_UI_PHASE_CONNECTING,
+			case corev1.TerminalUiPhase_TERMINAL_UI_PHASE_WAITING_MACHINE,
+				corev1.TerminalUiPhase_TERMINAL_UI_PHASE_CONNECTING,
 				corev1.TerminalUiPhase_TERMINAL_UI_PHASE_RECONNECTING:
 				c.cancelTermUIReopen(ctx, tid, h)
-				c.cancelTermUIStable(ctx, tid, h)
+				c.cancelTermUIOpen(ctx, tid, h)
 				h.NeedOpenOnReady = true
-				h.UIPhase = corev1.TerminalUiPhase_TERMINAL_UI_PHASE_WAITING_MACHINE
-			case corev1.TerminalUiPhase_TERMINAL_UI_PHASE_FAILED:
-				if h.RetryableFailure {
-					c.cancelTermUIReopen(ctx, tid, h)
-					c.cancelTermUIStable(ctx, tid, h)
-					h.NeedOpenOnReady = true
-					h.UIPhase = corev1.TerminalUiPhase_TERMINAL_UI_PHASE_WAITING_MACHINE
-				}
+				h.UIPhase = connectingPhaseFor(h)
+				c.ensureTermUISeedTimer(ctx, tid, h)
 			}
 		}
 		*effects = append(*effects, c.buildTermHistoryEffect(tid, h, false, nil))
@@ -852,6 +970,8 @@ func failedSummaryText(h *termhistory.Machine) *corev1.Text {
 		return &corev1.Text{Key: text.KeyErrorsTerminalInputBacklogReconnect}
 	case corev1.TerminalStateReason_TERMINAL_STATE_REASON_TERMINAL_CLOSED:
 		return &corev1.Text{Key: text.KeyErrorsTerminalConnectionClosed}
+	case corev1.TerminalStateReason_TERMINAL_STATE_REASON_TIMEOUT:
+		return &corev1.Text{Key: text.KeyErrorsConnectionTimedOut}
 	}
 	if h.ReasonKey != "" {
 		return &corev1.Text{Key: h.ReasonKey}
@@ -879,7 +999,7 @@ func buildTerminalUiState(h *termhistory.Machine, reach sync.TerminalReachabilit
 	ui := &corev1.TerminalUiState{
 		Phase:            h.UIPhase,
 		Online:           reach.Ready && !reach.SeedPending,
-		Waiting:          (reach.Waiting || reach.SeedPending) && !reach.Exited,
+		Waiting:          (reach.Waiting || (reach.Ready && reach.SeedPending)) && !reach.Exited,
 		FrameReceived:    h.FrameReceived,
 		Fitted:           h.Fitted,
 		FitConfirmed:     h.FitConfirmed,

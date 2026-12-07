@@ -181,6 +181,7 @@ final class RemoteTerminal {
     @ObservationIgnored private var confirming = false
     @ObservationIgnored private var held: UUID?
     @ObservationIgnored private var job: Task<Void, Never>?
+    @ObservationIgnored private var jobGen = 0
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var active = false
     @ObservationIgnored private var liveNotified = false
@@ -212,7 +213,7 @@ final class RemoteTerminal {
         self.link = link
         self.active = autoStart
         reopenCancel = link.subscribeReopen(terminalId) { [weak self] in
-            guard let self, self.active, self.conn == nil, self.job == nil else { return }
+            guard let self, self.active, self.conn == nil else { return }
             self.openAttempt()
         }
         historyCancel = link.subscribeHistory(
@@ -227,6 +228,9 @@ final class RemoteTerminal {
                 }
             })
         sendUi(.attach) { $0.sessionID = sessionId }
+        if !autoStart && !link.foreground() {
+            sendUi(.paused)
+        }
     }
 
     private func isTerminalClosedPhase(_ phase: PBCoreTerminalUiPhase) -> Bool {
@@ -288,6 +292,7 @@ final class RemoteTerminal {
             return
         }
         job?.cancel()
+        job = nil
         drop()
         generation += 1
         let gen = generation
@@ -369,10 +374,12 @@ final class RemoteTerminal {
                 }
             }
         )
+        jobGen = gen
         job = Task { [weak self] in
             do {
                 let opened = try await link.open(listener)
                 guard let self, gen == self.generation else {
+                    if let self, self.jobGen == gen { self.job = nil }
                     opened.close()
                     return
                 }
@@ -381,7 +388,10 @@ final class RemoteTerminal {
                 self.held = link.hold(opened)
                 self.goLive()
             } catch {
-                guard let self, gen == self.generation else { return }
+                guard let self, gen == self.generation else {
+                    if let self, self.jobGen == gen { self.job = nil }
+                    return
+                }
                 self.job = nil
                 let cr = (error as? TerminalOpenError)?.reason ?? .unspecified
                 let framed = self.frameSeen || self.pictured
@@ -429,6 +439,8 @@ final class RemoteTerminal {
             liveNotified = false
             generation += 1
             frames.close()
+            job?.cancel()
+            job = nil
             drop()
             let isKey = reason.isEmpty
             let str = isKey ? "terminal.android_closed" : reason

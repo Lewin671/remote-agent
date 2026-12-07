@@ -18,15 +18,18 @@ type TerminalReachability struct {
 
 // TerminalReach returns the current terminal reachability and session exit state for sessionID.
 func (e *Engine) TerminalReach(sessionID string) TerminalReachability {
-	ready := e.w.World.Connection == lists.ConnConnected
+	relayConnected := e.w.World.Connection == lists.ConnConnected
+	ready := relayConnected
 	machineOffline := false
 	exited := false
 	seedPending := false
 	if s := e.sessions[sessionID]; s != nil {
 		ready = e.machineTerminalReady(s.MachineID)
 		if m := e.machines[s.MachineID]; m != nil && !m.Online && !e.directReady[s.MachineID] {
-			machineOffline = true
 			ready = false
+			if relayConnected {
+				machineOffline = true
+			}
 		}
 		exited = lists.Exited(&s.Session)
 		if !exited && !e.demoMode && e.secEngine != nil && !s.OpenFailed {
