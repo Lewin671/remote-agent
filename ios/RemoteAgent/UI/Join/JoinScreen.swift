@@ -152,59 +152,65 @@ struct CoreJoinFlow: View {
     @State private var scanning = false
 
     var body: some View {
-        if scanning {
-            QRScanner(
-                onResult: { raw in
-                    scanning = false
-                    Task { await app.coreHost.onboardingJoinSubmit(rawLink: raw) }
-                },
-                onCancel: { scanning = false }
-            )
-        } else {
-            Page {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        if vm.isExistingRepair {
-                            JoinText(text: L10n.securityIosTheOriginalDeviceIdentityKeysAndHistoryArePreserved())
-                        }
-                        switch vm.step {
-                        case .form, .unspecified, .UNRECOGNIZED:
-                            JoinFormView(
-                                vm: vm,
-                                showLegacyRepairBanner: showLegacyRepairBanner,
-                                onOpenScanner: { scanning = true }
-                            )
-                        case .working:
-                            JoinWorkingView(vm: vm)
-                        case .compareSas, .waitingApproval:
-                            JoinCompareView(vm: vm)
-                        }
-                        if vm.showSetupReset {
-                            Button(L10n.securityExitAndStartOver(), role: .destructive) {
-                                Task { await app.coreHost.exitRequest(intent: .setupReset) }
+        Group {
+            if scanning {
+                QRScanner(
+                    onResult: { raw in
+                        scanning = false
+                        Task { await app.coreHost.onboardingJoinSubmit(rawLink: raw) }
+                    },
+                    onCancel: { scanning = false }
+                )
+            } else {
+                Page {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 0) {
+                            switch vm.step {
+                            case .form, .unspecified, .UNRECOGNIZED:
+                                JoinFormView(
+                                    vm: vm,
+                                    showLegacyRepairBanner: showLegacyRepairBanner,
+                                    onOpenScanner: { scanning = true }
+                                )
+                            case .working:
+                                JoinWorkingView(vm: vm)
+                            case .compareSas, .waitingApproval:
+                                JoinCompareView(vm: vm)
                             }
-                            .padding(.horizontal, 16)
-                            .padding(.top, 12)
+                            if vm.showSetupReset {
+                                Button(L10n.securityExitAndStartOver(), role: .destructive) {
+                                    Task { await app.coreHost.exitRequest(intent: .setupReset) }
+                                }
+                                .padding(.horizontal, 16)
+                                .padding(.top, 12)
+                            }
+                        }
+                        .frame(maxWidth: 480)
+                        .frame(maxWidth: .infinity)
+                    }
+                    .scrollDismissesKeyboard(.interactively)
+                    .scrollBounceBehavior(.basedOnSize)
+                }
+                .safeAreaInset(edge: .bottom) {
+                    if canBack {
+                        TextAction(L10n.commonBack(), alignment: .center) {
+                            Task { await app.coreHost.onboardingSetMode(.entry) }
                         }
                     }
-                    .frame(maxWidth: 480)
-                    .frame(maxWidth: .infinity)
                 }
-                .scrollDismissesKeyboard(.interactively)
-                .scrollBounceBehavior(.basedOnSize)
-            }
-            .safeAreaInset(edge: .bottom) {
-                if canBack {
-                    TextAction(L10n.commonBack(), alignment: .center) {
-                        Task { await app.coreHost.onboardingSetMode(.entry) }
-                    }
+                .debugSignal("join.cancel") {
+                    Task { await app.coreHost.onboardingJoinCancel() }
+                }
+                .debugSignal("join.confirm") {
+                    Task { await app.coreHost.onboardingJoinConfirmSAS() }
                 }
             }
-            .debugSignal("join.cancel") {
-                Task { await app.coreHost.onboardingJoinCancel() }
-            }
-            .debugSignal("join.confirm") {
-                Task { await app.coreHost.onboardingJoinConfirmSAS() }
+        }
+        .onDisappear {
+            let cur = app.screens.onboarding.join
+            if cur.canCancel && (cur.step == .working || cur.step == .compareSas || cur.step == .waitingApproval) {
+                let host = app.coreHost
+                Task { await host.onboardingJoinCancel() }
             }
         }
     }
@@ -253,7 +259,11 @@ private struct JoinFormView: View {
         LegacyRepairBanner(show: showLegacyRepairBanner) {
             Task { await app.coreHost.appRootDismissUpgradeNotice() }
         }
-        JoinText(text: L10n.securityIosOnTheManagingClientOpenSettingsAddDeviceScan())
+        JoinText(
+            text: vm.isExistingRepair
+                ? L10n.securityIosTheOriginalDeviceIdentityKeysAndHistoryArePreserved()
+                : L10n.securityIosOnTheManagingClientOpenSettingsAddDeviceScan()
+        )
         SecurityBanner(banner: vm.banner) {
             Task { await app.coreHost.onboardingJoinBannerAction() }
         }

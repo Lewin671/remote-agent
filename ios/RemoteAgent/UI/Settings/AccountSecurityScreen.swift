@@ -149,14 +149,17 @@ struct AccountSecurityScreen: View {
         if !isManager && !advice.isEmpty {
             GroupNote(advice)
         }
-        GroupCard {
-            if isManager {
-                GRow(L10n.securityRecoveryCode(), chevron: true) {
-                    if !app.isDemo { openRotateSubpage() }
+        let showHandoff = !isManager && (vm.canOpenHandoff || (app.isDemo && context.core.settings.hasAccount_p && !context.core.settings.security.unlinked))
+        if isManager || showHandoff {
+            GroupCard {
+                if isManager {
+                    GRow(L10n.securityRecoveryCode(), chevron: true) {
+                        if !app.isDemo { openRotateSubpage() }
+                    }
+                    GRow(L10n.securityTransferManagement(), chevron: true) { nav.open(.handoff) }
+                } else {
+                    GRow(L10n.securityTakeOverManagement(), chevron: true) { nav.open(.handoff) }
                 }
-                GRow(L10n.securityTransferManagement(), chevron: true) { nav.open(.handoff) }
-            } else if vm.canOpenHandoff || (app.isDemo && context.core.settings.hasAccount_p && !context.core.settings.security.unlinked) {
-                GRow(L10n.securityTakeOverManagement(), chevron: true) { nav.open(.handoff) }
             }
         }
     }
