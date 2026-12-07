@@ -1083,7 +1083,7 @@ export function ScheduleFormView({ vm, sessionScoped = false, actions, children 
 
   const rows = (
     <>
-      <label className="field big schedule-prompt">
+      <label className="field schedule-prompt">
         <small>{sessionScoped ? t("composer.message") : t("schedule.what_should_the_agent_do")}</small>
         <ScheduleTextarea aria-label={t("schedule.what_should_the_agent_do")} placeholder={t("schedule.describe_the_scheduled_work_and_ask_the_agent_to")}
           value={vm.message} onChange={(e) => actions.onSetMessage(e.target.value)} />

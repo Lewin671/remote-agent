@@ -1650,7 +1650,7 @@ input.field { margin: 0; }
 .schedule-body > .field { width: auto; margin: 0 16px 12px; }
 .schedule-body > .banner { margin: 0 16px 12px; }
 .schedule-body > .grp { margin-bottom: 12px; }
-.field.big textarea, .field textarea { display: block; width: 100%; border: 0; outline: none; background: none; resize: none; padding: 2px 0 0; font-size: 17px; line-height: 1.45; color: var(--ink); }
+.field textarea { display: block; width: 100%; border: 0; outline: none; background: none; resize: none; padding: 2px 0 0; font-size: 17px; line-height: 1.45; color: var(--ink); }
 .schedule-prompt textarea.schedule-autosize { min-height: 52px; max-height: 204px; overflow-y: auto; }
 .nt-hd > .btn.sm { flex: none; }
 .schedule-session-sheet { padding: 8px 0 0; display: flex; flex-direction: column; overflow: hidden; }
@@ -2038,8 +2038,6 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk .termview .glass, .desk .tchip.glass, .desk .viewer .glass, .desk .lightbox .glass { background: rgba(60,60,64,.6); color: #f5f5f7; }
 /* 新定时 on a wide window is a page of the same one column of 640. */
 .desk .schedule-body:not(.schedule-detail-body) { padding-inline: max(0px, calc((100% - 640px) / 2)); }
-/* The prompt's field carries .big (a button row's class), which made its label sit beside the text; here the label is above it. */
-.desk .schedule-prompt { display: block; }
 
 /* The dock is as wide as the column and lines up with the input under it.
    Its decisions sit at the right in two buttons of a fixed least width; the
