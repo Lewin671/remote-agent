@@ -221,7 +221,7 @@ struct ProjectDetailContent<Composer: View>: View {
                 .padding(.horizontal, 12).padding(.vertical, 4)
         } else if !errorText.isEmpty {
             Banner(
-                L10n.projectsIosSettingsFailed(reason: errorText),
+                errorText,
                 tone: .error,
                 action: L10n.commonRetry(),
                 onAction: onRetrySaveConfig
@@ -280,7 +280,7 @@ private struct CoreHiddenProjectNotice: View {
                 onAction: onUnhide
             )
             if !errorText.isEmpty {
-                Hint(L10n.commonIosSaveFailed(reason: errorText), color: DS.red)
+                Hint(errorText, color: DS.red)
             }
         }
         .padding(.horizontal, DS.Space.l).padding(.vertical, 4)

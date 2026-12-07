@@ -647,7 +647,6 @@
 "projects_ios_recent_ended" = "Recently ended";
 "projects_ios_saving_settings" = "Saving project settings…";
 "projects_ios_settings" = "Project settings";
-"projects_ios_settings_failed" = "Could not save project settings: %1$@";
 "projects_ios_syncing" = "Syncing…";
 "projects_ios_view_home" = "View this project on the home page";
 "projects_load_failed" = "Could not load projects";

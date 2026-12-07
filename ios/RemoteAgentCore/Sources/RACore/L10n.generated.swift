@@ -738,7 +738,6 @@ public enum L10n {
     public static func projectsIosRecentEnded(locale: String = MessageLocale.current) -> String { f("projects_ios_recent_ended", locale) }
     public static func projectsIosSavingSettings(locale: String = MessageLocale.current) -> String { f("projects_ios_saving_settings", locale) }
     public static func projectsIosSettings(locale: String = MessageLocale.current) -> String { f("projects_ios_settings", locale) }
-    public static func projectsIosSettingsFailed(reason: String, locale: String = MessageLocale.current) -> String { f("projects_ios_settings_failed", locale, [reason]) }
     public static func projectsIosSyncing(locale: String = MessageLocale.current) -> String { f("projects_ios_syncing", locale) }
     public static func projectsIosViewHome(locale: String = MessageLocale.current) -> String { f("projects_ios_view_home", locale) }
     public static func projectsLiveCount(count: Int, locale: String = MessageLocale.current) -> String { f("projects_live_count", locale, [Int64(count)]) }
@@ -2804,7 +2803,6 @@ public enum L10nMessage {
     public static func projectsIosRecentEnded() -> LocalizedMessage { .init(key: "projects_ios_recent_ended") }
     public static func projectsIosSavingSettings() -> LocalizedMessage { .init(key: "projects_ios_saving_settings") }
     public static func projectsIosSettings() -> LocalizedMessage { .init(key: "projects_ios_settings") }
-    public static func projectsIosSettingsFailed(reason: String) -> LocalizedMessage { .init(key: "projects_ios_settings_failed", arguments: [.string(reason)]) }
     public static func projectsIosSyncing() -> LocalizedMessage { .init(key: "projects_ios_syncing") }
     public static func projectsIosViewHome() -> LocalizedMessage { .init(key: "projects_ios_view_home") }
     public static func projectsLiveCount(count: Int) -> LocalizedMessage { .init(key: "projects_live_count", arguments: [.integer(Int64(count))]) }
@@ -4993,7 +4991,6 @@ projects.filter_machine_subtitle=s:name
 projects.ios_active_prefix=i:count
 projects.ios_current_directory=s:path
 projects.ios_ended_count=i:count
-projects.ios_settings_failed=s:reason
 projects.live_count=i:count
 projects.manage_named=s:name
 projects.pending_and_live=i:count,i:live

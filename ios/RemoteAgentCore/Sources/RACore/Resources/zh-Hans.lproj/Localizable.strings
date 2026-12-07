@@ -647,7 +647,6 @@
 "projects_ios_recent_ended" = "最近结束";
 "projects_ios_saving_settings" = "正在保存项目设置…";
 "projects_ios_settings" = "项目设置";
-"projects_ios_settings_failed" = "项目设置没能保存：%1$@";
 "projects_ios_syncing" = "正在同步项目列表…";
 "projects_ios_view_home" = "在主页看这个项目";
 "projects_load_failed" = "没能读取项目列表";

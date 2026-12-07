@@ -420,25 +420,6 @@
     }
   },
   {
-    "key": "projects.ios_settings_failed",
-    "zh-CN": "项目设置没能保存：{reason}",
-    "en": "Could not save project settings: {reason}",
-    "notes": "项目设置保存失败横幅。 iOS 现有原句；保持标点与空格。参数为显示内容，CLI/用户原文不翻译。",
-    "params": {
-      "reason": {
-        "type": "string",
-        "example": "Example"
-      }
-    },
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "projects.ios_syncing",
     "zh-CN": "正在同步项目列表…",
     "en": "Syncing…",
