@@ -1297,9 +1297,9 @@ public struct PBCoreTailRowView: @unchecked Sendable {
     set {_uniqueStorage()._canLoadMore = newValue}
   }
 
-  public var autoLoad: Bool {
-    get {return _storage._autoLoad}
-    set {_uniqueStorage()._autoLoad = newValue}
+  public var autoLoadToken: String {
+    get {return _storage._autoLoadToken}
+    set {_uniqueStorage()._autoLoadToken = newValue}
   }
 
   public var summaryText: PBCoreText {
@@ -3178,14 +3178,14 @@ extension PBCoreEndedGroupView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
 
 extension PBCoreTailRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".TailRowView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}text\0\u{1}retry\0\u{3}can_load_more\0\u{3}auto_load\0\u{3}summary_text\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}text\0\u{1}retry\0\u{3}can_load_more\0\u{3}auto_load_token\0\u{3}summary_text\0")
 
   fileprivate class _StorageClass {
     var _kind: PBCoreTailKind = .unspecified
     var _text: PBCoreText? = nil
     var _retry: Bool = false
     var _canLoadMore: Bool = false
-    var _autoLoad: Bool = false
+    var _autoLoadToken: String = String()
     var _summaryText: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
@@ -3201,7 +3201,7 @@ extension PBCoreTailRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
       _text = source._text
       _retry = source._retry
       _canLoadMore = source._canLoadMore
-      _autoLoad = source._autoLoad
+      _autoLoadToken = source._autoLoadToken
       _summaryText = source._summaryText
     }
   }
@@ -3225,7 +3225,7 @@ extension PBCoreTailRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
         case 2: try { try decoder.decodeSingularMessageField(value: &_storage._text) }()
         case 3: try { try decoder.decodeSingularBoolField(value: &_storage._retry) }()
         case 4: try { try decoder.decodeSingularBoolField(value: &_storage._canLoadMore) }()
-        case 5: try { try decoder.decodeSingularBoolField(value: &_storage._autoLoad) }()
+        case 5: try { try decoder.decodeSingularStringField(value: &_storage._autoLoadToken) }()
         case 6: try { try decoder.decodeSingularMessageField(value: &_storage._summaryText) }()
         default: break
         }
@@ -3251,8 +3251,8 @@ extension PBCoreTailRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
       if _storage._canLoadMore != false {
         try visitor.visitSingularBoolField(value: _storage._canLoadMore, fieldNumber: 4)
       }
-      if _storage._autoLoad != false {
-        try visitor.visitSingularBoolField(value: _storage._autoLoad, fieldNumber: 5)
+      if !_storage._autoLoadToken.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._autoLoadToken, fieldNumber: 5)
       }
       try { if let v = _storage._summaryText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
@@ -3270,7 +3270,7 @@ extension PBCoreTailRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
         if _storage._text != rhs_storage._text {return false}
         if _storage._retry != rhs_storage._retry {return false}
         if _storage._canLoadMore != rhs_storage._canLoadMore {return false}
-        if _storage._autoLoad != rhs_storage._autoLoad {return false}
+        if _storage._autoLoadToken != rhs_storage._autoLoadToken {return false}
         if _storage._summaryText != rhs_storage._summaryText {return false}
         return true
       }

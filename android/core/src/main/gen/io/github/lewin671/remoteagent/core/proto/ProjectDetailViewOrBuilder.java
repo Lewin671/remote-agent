@@ -153,12 +153,6 @@ public interface ProjectDetailViewOrBuilder extends
   int getEndedCount();
 
   /**
-   * <code>bool can_load_earlier = 12 [json_name = "canLoadEarlier"];</code>
-   * @return The canLoadEarlier.
-   */
-  boolean getCanLoadEarlier();
-
-  /**
    * <code>.remoteagent.core.v1.TailRowView tail = 13 [json_name = "tail"];</code>
    * @return Whether the tail field is set.
    */
@@ -248,10 +242,4 @@ public interface ProjectDetailViewOrBuilder extends
    * @return The saveStatus.
    */
   io.github.lewin671.remoteagent.core.proto.Text getSaveStatus();
-
-  /**
-   * <code>bool has_more_ended = 24 [json_name = "hasMoreEnded"];</code>
-   * @return The hasMoreEnded.
-   */
-  boolean getHasMoreEnded();
 }

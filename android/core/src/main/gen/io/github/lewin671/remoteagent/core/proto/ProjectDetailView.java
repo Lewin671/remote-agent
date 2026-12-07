@@ -681,32 +681,6 @@ public  final class ProjectDetailView extends
     ended_.remove(index);
   }
 
-  public static final int CAN_LOAD_EARLIER_FIELD_NUMBER = 12;
-  private boolean canLoadEarlier_;
-  /**
-   * <code>bool can_load_earlier = 12 [json_name = "canLoadEarlier"];</code>
-   * @return The canLoadEarlier.
-   */
-  @java.lang.Override
-  public boolean getCanLoadEarlier() {
-    return canLoadEarlier_;
-  }
-  /**
-   * <code>bool can_load_earlier = 12 [json_name = "canLoadEarlier"];</code>
-   * @param value The canLoadEarlier to set.
-   */
-  private void setCanLoadEarlier(boolean value) {
-    
-    canLoadEarlier_ = value;
-  }
-  /**
-   * <code>bool can_load_earlier = 12 [json_name = "canLoadEarlier"];</code>
-   */
-  private void clearCanLoadEarlier() {
-
-    canLoadEarlier_ = false;
-  }
-
   public static final int TAIL_FIELD_NUMBER = 13;
   private io.github.lewin671.remoteagent.core.proto.TailRowView tail_;
   /**
@@ -1101,32 +1075,6 @@ public  final class ProjectDetailView extends
   private void clearSaveStatus() {
     saveStatus_ = null;
     bitField0_ = (bitField0_ & ~0x00000040);
-  }
-
-  public static final int HAS_MORE_ENDED_FIELD_NUMBER = 24;
-  private boolean hasMoreEnded_;
-  /**
-   * <code>bool has_more_ended = 24 [json_name = "hasMoreEnded"];</code>
-   * @return The hasMoreEnded.
-   */
-  @java.lang.Override
-  public boolean getHasMoreEnded() {
-    return hasMoreEnded_;
-  }
-  /**
-   * <code>bool has_more_ended = 24 [json_name = "hasMoreEnded"];</code>
-   * @param value The hasMoreEnded to set.
-   */
-  private void setHasMoreEnded(boolean value) {
-    
-    hasMoreEnded_ = value;
-  }
-  /**
-   * <code>bool has_more_ended = 24 [json_name = "hasMoreEnded"];</code>
-   */
-  private void clearHasMoreEnded() {
-
-    hasMoreEnded_ = false;
   }
 
   public static io.github.lewin671.remoteagent.core.proto.ProjectDetailView parseFrom(
@@ -1891,34 +1839,6 @@ public  final class ProjectDetailView extends
     }
 
     /**
-     * <code>bool can_load_earlier = 12 [json_name = "canLoadEarlier"];</code>
-     * @return The canLoadEarlier.
-     */
-    @java.lang.Override
-    public boolean getCanLoadEarlier() {
-      return instance.getCanLoadEarlier();
-    }
-    /**
-     * <code>bool can_load_earlier = 12 [json_name = "canLoadEarlier"];</code>
-     * @param value The canLoadEarlier to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCanLoadEarlier(boolean value) {
-      copyOnWrite();
-      instance.setCanLoadEarlier(value);
-      return this;
-    }
-    /**
-     * <code>bool can_load_earlier = 12 [json_name = "canLoadEarlier"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCanLoadEarlier() {
-      copyOnWrite();
-      instance.clearCanLoadEarlier();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.TailRowView tail = 13 [json_name = "tail"];</code>
      */
     @java.lang.Override
@@ -2321,34 +2241,6 @@ public  final class ProjectDetailView extends
       return this;
     }
 
-    /**
-     * <code>bool has_more_ended = 24 [json_name = "hasMoreEnded"];</code>
-     * @return The hasMoreEnded.
-     */
-    @java.lang.Override
-    public boolean getHasMoreEnded() {
-      return instance.getHasMoreEnded();
-    }
-    /**
-     * <code>bool has_more_ended = 24 [json_name = "hasMoreEnded"];</code>
-     * @param value The hasMoreEnded to set.
-     * @return This builder for chaining.
-     */
-    public Builder setHasMoreEnded(boolean value) {
-      copyOnWrite();
-      instance.setHasMoreEnded(value);
-      return this;
-    }
-    /**
-     * <code>bool has_more_ended = 24 [json_name = "hasMoreEnded"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearHasMoreEnded() {
-      copyOnWrite();
-      instance.clearHasMoreEnded();
-      return this;
-    }
-
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.ProjectDetailView)
   }
   @java.lang.Override
@@ -2379,7 +2271,6 @@ public  final class ProjectDetailView extends
             io.github.lewin671.remoteagent.core.proto.SessionRowView.class,
             "ended_",
             io.github.lewin671.remoteagent.core.proto.EndedRowView.class,
-            "canLoadEarlier_",
             "tail_",
             "emptyNote_",
             "isHidden_",
@@ -2391,14 +2282,13 @@ public  final class ProjectDetailView extends
             "canPin_",
             "canRemove_",
             "saveStatus_",
-            "hasMoreEnded_",
           };
           java.lang.String info =
-              "\u0000\u0018\u0000\u0001\u0001\u0018\u0018\u0000\u0004\u0000\u0001\u0208\u0002\u1009" +
+              "\u0000\u0016\u0000\u0001\u0001\u0017\u0016\u0000\u0004\u0000\u0001\u0208\u0002\u1009" +
               "\u0000\u0003\u0208\u0004\u1009\u0001\u0005\u021a\u0006\u021a\u0007\u0007\b\u0004" +
-              "\t\u0004\n\u001b\u000b\u001b\f\u0007\r\u1009\u0002\u000e\u1009\u0003\u000f\u0007" +
-              "\u0010\u0007\u0011\u1009\u0004\u0012\u0007\u0013\u1009\u0005\u0014\u0007\u0015\u0007" +
-              "\u0016\u0007\u0017\u1009\u0006\u0018\u0007";
+              "\t\u0004\n\u001b\u000b\u001b\r\u1009\u0002\u000e\u1009\u0003\u000f\u0007\u0010\u0007" +
+              "\u0011\u1009\u0004\u0012\u0007\u0013\u1009\u0005\u0014\u0007\u0015\u0007\u0016\u0007" +
+              "\u0017\u1009\u0006";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -45,10 +45,16 @@ public interface TailRowViewOrBuilder extends
   boolean getCanLoadMore();
 
   /**
-   * <code>bool auto_load = 5 [json_name = "autoLoad"];</code>
-   * @return The autoLoad.
+   * <code>string auto_load_token = 5 [json_name = "autoLoadToken"];</code>
+   * @return The autoLoadToken.
    */
-  boolean getAutoLoad();
+  java.lang.String getAutoLoadToken();
+  /**
+   * <code>string auto_load_token = 5 [json_name = "autoLoadToken"];</code>
+   * @return The bytes for autoLoadToken.
+   */
+  com.google.protobuf.ByteString
+      getAutoLoadTokenBytes();
 
   /**
    * <code>.remoteagent.core.v1.Text summary_text = 6 [json_name = "summaryText"];</code>

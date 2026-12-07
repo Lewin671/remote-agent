@@ -159,7 +159,6 @@ type ProjectDetailView struct {
 	EndedTotal     int32                    `protobuf:"varint,9,opt,name=ended_total,json=endedTotal,proto3" json:"ended_total,omitempty"`
 	Active         []*SessionRowView        `protobuf:"bytes,10,rep,name=active,proto3" json:"active,omitempty"`
 	Ended          []*EndedRowView          `protobuf:"bytes,11,rep,name=ended,proto3" json:"ended,omitempty"`
-	CanLoadEarlier bool                     `protobuf:"varint,12,opt,name=can_load_earlier,json=canLoadEarlier,proto3" json:"can_load_earlier,omitempty"`
 	Tail           *TailRowView             `protobuf:"bytes,13,opt,name=tail,proto3" json:"tail,omitempty"`
 	EmptyNote      *Text                    `protobuf:"bytes,14,opt,name=empty_note,json=emptyNote,proto3" json:"empty_note,omitempty"`
 	IsHidden       bool                     `protobuf:"varint,15,opt,name=is_hidden,json=isHidden,proto3" json:"is_hidden,omitempty"`
@@ -171,7 +170,6 @@ type ProjectDetailView struct {
 	CanPin         bool                     `protobuf:"varint,21,opt,name=can_pin,json=canPin,proto3" json:"can_pin,omitempty"`
 	CanRemove      bool                     `protobuf:"varint,22,opt,name=can_remove,json=canRemove,proto3" json:"can_remove,omitempty"`
 	SaveStatus     *Text                    `protobuf:"bytes,23,opt,name=save_status,json=saveStatus,proto3" json:"save_status,omitempty"`
-	HasMoreEnded   bool                     `protobuf:"varint,24,opt,name=has_more_ended,json=hasMoreEnded,proto3" json:"has_more_ended,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -283,13 +281,6 @@ func (x *ProjectDetailView) GetEnded() []*EndedRowView {
 	return nil
 }
 
-func (x *ProjectDetailView) GetCanLoadEarlier() bool {
-	if x != nil {
-		return x.CanLoadEarlier
-	}
-	return false
-}
-
 func (x *ProjectDetailView) GetTail() *TailRowView {
 	if x != nil {
 		return x.Tail
@@ -365,13 +356,6 @@ func (x *ProjectDetailView) GetSaveStatus() *Text {
 		return x.SaveStatus
 	}
 	return nil
-}
-
-func (x *ProjectDetailView) GetHasMoreEnded() bool {
-	if x != nil {
-		return x.HasMoreEnded
-	}
-	return false
 }
 
 type DirPickerMachineView struct {
@@ -880,7 +864,7 @@ const file_remoteagent_core_v1_project_view_proto_rawDesc = "" +
 	"\x04text\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\x04text\x12%\n" +
 	"\x0eaction_enabled\x18\x03 \x01(\bR\ractionEnabled\x12\x12\n" +
 	"\x04busy\x18\x04 \x01(\bR\x04busy\x12/\n" +
-	"\x05error\x18\x05 \x01(\v2\x19.remoteagent.core.v1.TextR\x05error\"\x92\b\n" +
+	"\x05error\x18\x05 \x01(\v2\x19.remoteagent.core.v1.TextR\x05error\"\xf0\a\n" +
 	"\x11ProjectDetailView\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12-\n" +
 	"\x04name\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\x04name\x12\x1d\n" +
@@ -897,8 +881,7 @@ const file_remoteagent_core_v1_project_view_proto_rawDesc = "" +
 	"endedTotal\x12;\n" +
 	"\x06active\x18\n" +
 	" \x03(\v2#.remoteagent.core.v1.SessionRowViewR\x06active\x127\n" +
-	"\x05ended\x18\v \x03(\v2!.remoteagent.core.v1.EndedRowViewR\x05ended\x12(\n" +
-	"\x10can_load_earlier\x18\f \x01(\bR\x0ecanLoadEarlier\x124\n" +
+	"\x05ended\x18\v \x03(\v2!.remoteagent.core.v1.EndedRowViewR\x05ended\x124\n" +
 	"\x04tail\x18\r \x01(\v2 .remoteagent.core.v1.TailRowViewR\x04tail\x128\n" +
 	"\n" +
 	"empty_note\x18\x0e \x01(\v2\x19.remoteagent.core.v1.TextR\temptyNote\x12\x1b\n" +
@@ -912,8 +895,7 @@ const file_remoteagent_core_v1_project_view_proto_rawDesc = "" +
 	"\n" +
 	"can_remove\x18\x16 \x01(\bR\tcanRemove\x12:\n" +
 	"\vsave_status\x18\x17 \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
-	"saveStatus\x12$\n" +
-	"\x0ehas_more_ended\x18\x18 \x01(\bR\fhasMoreEnded\"\xb1\x01\n" +
+	"saveStatusJ\x04\b\f\x10\rJ\x04\b\x18\x10\x19R\x10can_load_earlierR\x0ehas_more_ended\"\xb1\x01\n" +
 	"\x14DirPickerMachineView\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12\x12\n" +

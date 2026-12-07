@@ -362,19 +362,46 @@ function EndedGroups({ groups, onOpenSession }: { groups: readonly EndedGroupVie
 }
 
 function TailRow({ tail, onLoadMore, onRetry }: { tail?: TailRowView; onLoadMore?: () => void; onRetry: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const lastToken = useRef("");
+  const onLoadMoreRef = useRef(onLoadMore);
+  onLoadMoreRef.current = onLoadMore;
+  const token = tail?.autoLoadToken ?? "";
+
+  useEffect(() => {
+    if (!token || !onLoadMoreRef.current || typeof IntersectionObserver === "undefined") return;
+    const el = ref.current;
+    if (!el) return;
+    const obs = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting) && lastToken.current !== token) {
+        lastToken.current = token;
+        onLoadMoreRef.current?.();
+      }
+    });
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [token]);
+
   if (!tail || tail.kind === TailKind.UNSPECIFIED) return null;
   const summary = renderText(tail.summaryText);
   const body = renderText(tail.text);
   if (!summary && !body) return null;
-  const head = summary ? <div className="tail">{summary}</div> : null;
-  if (!body) return head;
-  if (tail.canLoadMore && onLoadMore) {
-    return <>{head}<button type="button" className="tail" onClick={onLoadMore}>{body}</button></>;
+  let content: ReactNode = null;
+  if (body) {
+    if (tail.canLoadMore && onLoadMore) {
+      content = <button type="button" className="tail" onClick={onLoadMore}>{body}</button>;
+    } else if (tail.retry) {
+      content = <div className="tail">{body} <button type="button" onClick={onRetry}>{t("common.retry")}</button></div>;
+    } else {
+      content = <div className="tail">{body}</div>;
+    }
   }
-  if (tail.retry) {
-    return <>{head}<div className="tail">{body} <button type="button" onClick={onRetry}>{t("common.retry")}</button></div></>;
-  }
-  return <>{head}<div className="tail">{body}</div></>;
+  return (
+    <div ref={ref}>
+      {summary && <div className="tail">{summary}</div>}
+      {content}
+    </div>
+  );
 }
 
 function ScopeMenuSheet({ rows, anchor, onSelectScope, onManageProjects, onClose }: { rows: readonly ScopeRowView[]; anchor?: React.RefObject<HTMLElement | null>; onSelectScope: (scopeKey: string) => void; onManageProjects: () => void; onClose: () => void }) {
@@ -520,10 +547,6 @@ export function Home({ remote, go }: { remote: Remote; go: Go }) {
   const [connOpen, setConnOpen] = useState(false);
   const [picking, setPicking] = useState(false);
 
-  useEffect(() => {
-    if (vm.endedTail?.autoLoad) host.homeRetryLoad();
-  }, [vm.endedTail?.autoLoad, host]);
-
   const startTask = () => {
     if (vm.scopeKey) { remote.focusProject = vm.scopeKey; go("p/" + encodeURIComponent(vm.scopeKey)); }
     else setPicking(true);
@@ -653,9 +676,6 @@ export function Sidebar({ remote, selected, project, active = "sessions", select
   const showTasks = active === "tasks";
 
   useEffect(() => { host.homeSelectSession(selected ?? ""); }, [host, selected]);
-  useEffect(() => {
-    if (vm.endedTail?.autoLoad) host.homeRetryLoad();
-  }, [vm.endedTail?.autoLoad, host]);
 
   const activeScope = project ?? vm.scopeKey;
 

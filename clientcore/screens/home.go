@@ -161,8 +161,15 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 					summary = text.Msg(text.KeyHomeMatchesLoading, text.Int("count", int64(homeData.MatchedSize)), text.Str("query", st.HomeFilterQuery))
 				}
 				canMore := homeData.HasMoreEnded && (row.Tail.Kind == lists.TailTotalLoadEarlier || row.Tail.Kind == lists.TailTotal || row.Tail.Kind == lists.TailFilterMatches)
-				autoLoad := !filtering && st.World.HasMoreSessions && (row.Tail.Kind == lists.TailTotalLoadEarlier || row.Tail.Kind == lists.TailTotal) && endedShown < effectiveEnded
-				vm.EndedTail = buildTailRow(row.Tail, sessionListErr, canMore, autoLoad, summary)
+				// Filter mode drains all server pages via RequestAllSessions; once settled, TailFilterMatches
+				// stays clickable via canMore rather than auto-expanding and mutating homeEndedLimit.
+				heldMore := int(homeData.EndedHeld) > endedShown
+				canAutoServer := st.World.Connection == lists.ConnConnected && (homeData.WantPage || (st.World.HasMoreSessions && (canMore || endedShown < effectiveEnded)))
+				autoTok := ""
+				if !filtering && !st.World.LoadingMoreSessions && st.World.SessionListError == "" && (heldMore || canAutoServer) {
+					autoTok = endedAutoLoadToken(effectiveEnded, endedShown, st)
+				}
+				vm.EndedTail = buildTailRow(row.Tail, sessionListErr, canMore, autoTok, summary)
 			}
 		}
 	}

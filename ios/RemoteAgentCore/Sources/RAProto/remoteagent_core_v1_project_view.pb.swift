@@ -171,11 +171,6 @@ public struct PBCoreProjectDetailView: @unchecked Sendable {
     set {_uniqueStorage()._ended = newValue}
   }
 
-  public var canLoadEarlier: Bool {
-    get {return _storage._canLoadEarlier}
-    set {_uniqueStorage()._canLoadEarlier = newValue}
-  }
-
   public var tail: PBCoreTailRowView {
     get {return _storage._tail ?? PBCoreTailRowView()}
     set {_uniqueStorage()._tail = newValue}
@@ -250,11 +245,6 @@ public struct PBCoreProjectDetailView: @unchecked Sendable {
   public var hasSaveStatus: Bool {return _storage._saveStatus != nil}
   /// Clears the value of `saveStatus`. Subsequent reads from it will return its default value.
   public mutating func clearSaveStatus() {_uniqueStorage()._saveStatus = nil}
-
-  public var hasMoreEnded_p: Bool {
-    get {return _storage._hasMoreEnded_p}
-    set {_uniqueStorage()._hasMoreEnded_p = newValue}
-  }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -633,7 +623,7 @@ extension PBCoreHiddenProjectNoticeView: SwiftProtobuf.Message, SwiftProtobuf._M
 
 extension PBCoreProjectDetailView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ProjectDetailView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}key\0\u{1}name\0\u{3}short_path\0\u{1}subtitle\0\u{3}machine_ids\0\u{3}machine_names\0\u{3}any_online\0\u{3}active_count\0\u{3}ended_total\0\u{1}active\0\u{1}ended\0\u{3}can_load_earlier\0\u{1}tail\0\u{3}empty_note\0\u{3}is_hidden\0\u{3}is_pinned\0\u{3}hidden_notice\0\u{3}saving_settings\0\u{3}settings_error\0\u{3}can_start\0\u{3}can_pin\0\u{3}can_remove\0\u{3}save_status\0\u{3}has_more_ended\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}key\0\u{1}name\0\u{3}short_path\0\u{1}subtitle\0\u{3}machine_ids\0\u{3}machine_names\0\u{3}any_online\0\u{3}active_count\0\u{3}ended_total\0\u{1}active\0\u{1}ended\0\u{2}\u{2}tail\0\u{3}empty_note\0\u{3}is_hidden\0\u{3}is_pinned\0\u{3}hidden_notice\0\u{3}saving_settings\0\u{3}settings_error\0\u{3}can_start\0\u{3}can_pin\0\u{3}can_remove\0\u{3}save_status\0\u{b}can_load_earlier\0\u{b}has_more_ended\0\u{c}\u{c}\u{1}\u{c}\u{18}\u{1}")
 
   fileprivate class _StorageClass {
     var _key: String = String()
@@ -647,7 +637,6 @@ extension PBCoreProjectDetailView: SwiftProtobuf.Message, SwiftProtobuf._Message
     var _endedTotal: Int32 = 0
     var _active: [PBCoreSessionRowView] = []
     var _ended: [PBCoreEndedRowView] = []
-    var _canLoadEarlier: Bool = false
     var _tail: PBCoreTailRowView? = nil
     var _emptyNote: PBCoreText? = nil
     var _isHidden: Bool = false
@@ -659,7 +648,6 @@ extension PBCoreProjectDetailView: SwiftProtobuf.Message, SwiftProtobuf._Message
     var _canPin: Bool = false
     var _canRemove: Bool = false
     var _saveStatus: PBCoreText? = nil
-    var _hasMoreEnded_p: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -681,7 +669,6 @@ extension PBCoreProjectDetailView: SwiftProtobuf.Message, SwiftProtobuf._Message
       _endedTotal = source._endedTotal
       _active = source._active
       _ended = source._ended
-      _canLoadEarlier = source._canLoadEarlier
       _tail = source._tail
       _emptyNote = source._emptyNote
       _isHidden = source._isHidden
@@ -693,7 +680,6 @@ extension PBCoreProjectDetailView: SwiftProtobuf.Message, SwiftProtobuf._Message
       _canPin = source._canPin
       _canRemove = source._canRemove
       _saveStatus = source._saveStatus
-      _hasMoreEnded_p = source._hasMoreEnded_p
     }
   }
 
@@ -723,7 +709,6 @@ extension PBCoreProjectDetailView: SwiftProtobuf.Message, SwiftProtobuf._Message
         case 9: try { try decoder.decodeSingularInt32Field(value: &_storage._endedTotal) }()
         case 10: try { try decoder.decodeRepeatedMessageField(value: &_storage._active) }()
         case 11: try { try decoder.decodeRepeatedMessageField(value: &_storage._ended) }()
-        case 12: try { try decoder.decodeSingularBoolField(value: &_storage._canLoadEarlier) }()
         case 13: try { try decoder.decodeSingularMessageField(value: &_storage._tail) }()
         case 14: try { try decoder.decodeSingularMessageField(value: &_storage._emptyNote) }()
         case 15: try { try decoder.decodeSingularBoolField(value: &_storage._isHidden) }()
@@ -735,7 +720,6 @@ extension PBCoreProjectDetailView: SwiftProtobuf.Message, SwiftProtobuf._Message
         case 21: try { try decoder.decodeSingularBoolField(value: &_storage._canPin) }()
         case 22: try { try decoder.decodeSingularBoolField(value: &_storage._canRemove) }()
         case 23: try { try decoder.decodeSingularMessageField(value: &_storage._saveStatus) }()
-        case 24: try { try decoder.decodeSingularBoolField(value: &_storage._hasMoreEnded_p) }()
         default: break
         }
       }
@@ -781,9 +765,6 @@ extension PBCoreProjectDetailView: SwiftProtobuf.Message, SwiftProtobuf._Message
       if !_storage._ended.isEmpty {
         try visitor.visitRepeatedMessageField(value: _storage._ended, fieldNumber: 11)
       }
-      if _storage._canLoadEarlier != false {
-        try visitor.visitSingularBoolField(value: _storage._canLoadEarlier, fieldNumber: 12)
-      }
       try { if let v = _storage._tail {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
       } }()
@@ -817,9 +798,6 @@ extension PBCoreProjectDetailView: SwiftProtobuf.Message, SwiftProtobuf._Message
       try { if let v = _storage._saveStatus {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 23)
       } }()
-      if _storage._hasMoreEnded_p != false {
-        try visitor.visitSingularBoolField(value: _storage._hasMoreEnded_p, fieldNumber: 24)
-      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -840,7 +818,6 @@ extension PBCoreProjectDetailView: SwiftProtobuf.Message, SwiftProtobuf._Message
         if _storage._endedTotal != rhs_storage._endedTotal {return false}
         if _storage._active != rhs_storage._active {return false}
         if _storage._ended != rhs_storage._ended {return false}
-        if _storage._canLoadEarlier != rhs_storage._canLoadEarlier {return false}
         if _storage._tail != rhs_storage._tail {return false}
         if _storage._emptyNote != rhs_storage._emptyNote {return false}
         if _storage._isHidden != rhs_storage._isHidden {return false}
@@ -852,7 +829,6 @@ extension PBCoreProjectDetailView: SwiftProtobuf.Message, SwiftProtobuf._Message
         if _storage._canPin != rhs_storage._canPin {return false}
         if _storage._canRemove != rhs_storage._canRemove {return false}
         if _storage._saveStatus != rhs_storage._saveStatus {return false}
-        if _storage._hasMoreEnded_p != rhs_storage._hasMoreEnded_p {return false}
         return true
       }
       if !storagesAreEqual {return false}

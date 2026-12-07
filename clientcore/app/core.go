@@ -940,11 +940,25 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 		ctx.Dirty.Add(true, false, false)
 
 	case *corev1.NavigationEvent_HomeLoadMoreEnded:
-		if c.m.homeEndedLimit <= 0 {
-			c.m.homeEndedLimit = lists.EndedPage
+		if st.World.LoadingMoreSessions {
+			return nil
 		}
-		c.m.homeEndedLimit += lists.EndedPage
-		c.m.sync.RequestMoreSessions(ctx)
+		cur := c.m.homeEndedLimit
+		if cur <= 0 {
+			cur = lists.EndedPage
+		}
+		_, homeData := lists.BuildProjectsAndHome(&st.World, st.RememberedScope, st.RememberedScopeToken, nil, st.Scope, "", st.HomeFilterQuery, st.Cal, lists.HomeShown{
+			Ended:             cur,
+			SkipAttentionCard: true,
+		})
+		next := cur
+		if int(homeData.EndedHeld) >= cur || !st.World.HasMoreSessions {
+			next = cur + lists.EndedPage
+		}
+		c.m.homeEndedLimit = next
+		if int(homeData.EndedHeld) < next {
+			c.m.sync.RequestMoreSessions(ctx)
+		}
 		ctx.Dirty.Add(true, false, false)
 
 	case *corev1.NavigationEvent_HomeRetryLoad:
@@ -1073,17 +1087,30 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 		}
 
 	case *corev1.NavigationEvent_ProjectLoadMoreEnded:
+		if st.World.LoadingMoreSessions {
+			return nil
+		}
 		if k.ProjectLoadMoreEnded != nil && k.ProjectLoadMoreEnded.ProjectKey != "" {
 			pk := k.ProjectLoadMoreEnded.ProjectKey
 			if c.m.projectEndedLimit == nil {
 				c.m.projectEndedLimit = make(map[string]int)
 			}
-			if c.m.projectEndedLimit[pk] <= 0 {
-				c.m.projectEndedLimit[pk] = lists.EndedPage
+			cur := c.m.projectEndedLimit[pk]
+			if cur <= 0 {
+				cur = lists.EndedPage
 			}
-			c.m.projectEndedLimit[pk] += lists.EndedPage
+			page := lists.BuildProjectPage(&st.World, pk, -1, st.Cal)
+			next := cur
+			if len(page.Ended) >= cur || !st.World.HasMoreSessions {
+				next = cur + lists.EndedPage
+			}
+			c.m.projectEndedLimit[pk] = next
+			if len(page.Ended) < next {
+				c.m.sync.RequestMoreSessions(ctx)
+			}
+		} else {
+			c.m.sync.RequestMoreSessions(ctx)
 		}
-		c.m.sync.RequestMoreSessions(ctx)
 		ctx.Dirty.Add(false, true, false)
 
 	case *corev1.NavigationEvent_ProjectOpenDirPicker:

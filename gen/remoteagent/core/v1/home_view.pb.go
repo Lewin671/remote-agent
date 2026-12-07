@@ -1766,7 +1766,7 @@ type TailRowView struct {
 	Text          *Text                  `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
 	Retry         bool                   `protobuf:"varint,3,opt,name=retry,proto3" json:"retry,omitempty"`
 	CanLoadMore   bool                   `protobuf:"varint,4,opt,name=can_load_more,json=canLoadMore,proto3" json:"can_load_more,omitempty"`
-	AutoLoad      bool                   `protobuf:"varint,5,opt,name=auto_load,json=autoLoad,proto3" json:"auto_load,omitempty"`
+	AutoLoadToken string                 `protobuf:"bytes,5,opt,name=auto_load_token,json=autoLoadToken,proto3" json:"auto_load_token,omitempty"`
 	SummaryText   *Text                  `protobuf:"bytes,6,opt,name=summary_text,json=summaryText,proto3" json:"summary_text,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1830,11 +1830,11 @@ func (x *TailRowView) GetCanLoadMore() bool {
 	return false
 }
 
-func (x *TailRowView) GetAutoLoad() bool {
+func (x *TailRowView) GetAutoLoadToken() string {
 	if x != nil {
-		return x.AutoLoad
+		return x.AutoLoadToken
 	}
-	return false
+	return ""
 }
 
 func (x *TailRowView) GetSummaryText() *Text {
@@ -3248,13 +3248,13 @@ const file_remoteagent_core_v1_home_view_proto_rawDesc = "" +
 	"\n" +
 	"group_kind\x18\x02 \x01(\x0e2#.remoteagent.core.v1.EndedGroupKindR\tgroupKind\x12/\n" +
 	"\x05label\x18\x03 \x01(\v2\x19.remoteagent.core.v1.TextR\x05label\x127\n" +
-	"\x05items\x18\x04 \x03(\v2!.remoteagent.core.v1.EndedRowViewR\x05items\"\x84\x02\n" +
+	"\x05items\x18\x04 \x03(\v2!.remoteagent.core.v1.EndedRowViewR\x05items\"\x8f\x02\n" +
 	"\vTailRowView\x121\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x1d.remoteagent.core.v1.TailKindR\x04kind\x12-\n" +
 	"\x04text\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\x04text\x12\x14\n" +
 	"\x05retry\x18\x03 \x01(\bR\x05retry\x12\"\n" +
-	"\rcan_load_more\x18\x04 \x01(\bR\vcanLoadMore\x12\x1b\n" +
-	"\tauto_load\x18\x05 \x01(\bR\bautoLoad\x12<\n" +
+	"\rcan_load_more\x18\x04 \x01(\bR\vcanLoadMore\x12&\n" +
+	"\x0fauto_load_token\x18\x05 \x01(\tR\rautoLoadToken\x12<\n" +
 	"\fsummary_text\x18\x06 \x01(\v2\x19.remoteagent.core.v1.TextR\vsummaryText\"\xc7\x02\n" +
 	"\fScopeRowView\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12-\n" +

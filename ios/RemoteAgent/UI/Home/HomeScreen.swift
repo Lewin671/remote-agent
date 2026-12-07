@@ -273,8 +273,8 @@ struct HomeContent: View {
             .padding(.top, 13)
             .padding(.bottom, 4)
             .accessibilityIdentifier("timeline-tail")
-            .task(id: "\(home.endedLimit):\(home.endedTotal):\(tail.canLoadMore)") {
-                if tail.canLoadMore {
+            .task(id: tail.autoLoadToken) {
+                if !tail.autoLoadToken.isEmpty {
                     onLoadMoreEnded()
                 }
             }

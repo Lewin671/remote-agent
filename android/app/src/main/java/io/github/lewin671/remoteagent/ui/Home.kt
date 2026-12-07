@@ -250,8 +250,8 @@ fun HomeScreen() {
             if (vm.hasEndedTail() && (vm.endedTail.summaryText.isCoreTextNotEmpty() || vm.endedTail.text.isCoreTextNotEmpty())) {
                 item(key = "tail") {
                     val tail = vm.endedTail
-                    if (tail.canLoadMore) {
-                        LaunchedEffect(vm.endedLimit, vm.endedTotal, tail.canLoadMore) {
+                    if (tail.autoLoadToken.isNotEmpty()) {
+                        LaunchedEffect(tail.autoLoadToken) {
                             remote.coreHost.loadMoreHomeEnded()
                         }
                     }

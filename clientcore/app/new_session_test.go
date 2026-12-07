@@ -521,6 +521,112 @@ func TestProjectRetrySaveRetriesExactFailedOperation(t *testing.T) {
 	}
 }
 
+func TestHomeLoadMoreEndedShortPageAndInFlightGuard(t *testing.T) {
+	nowMs := int64(1_790_000_000_000)
+	c := New()
+	defer c.Close()
+	g := newRenderCompletenessGuard(c)
+	fx := testrelay.New(t, nowMs)
+	fx.Bootstrap(func(ev *corev1.Event) []*corev1.Effect { return g.Dispatch(t, "short:bootstrap", ev).GetEffects() }, nowMs)
+	c.m.sync.SecurityEngine().SetAuthToken("tok-short", nowMs+7*86_400_000)
+	bStart := g.Dispatch(t, "short:start", &corev1.Event{
+		NowMs: nowMs + 10, MonoMs: 1_010,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+		}}},
+	})
+	leg := testrelay.FindOpenStreamLeg(bStart.Effects)
+	bReady := g.Dispatch(t, "short:ready", &corev1.Event{
+		NowMs: nowMs + 20, MonoMs: 1_020,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{
+			StreamReady: &corev1.StreamReadyEvent{LegId: leg, ServerTimeMs: nowMs + 20},
+		}}},
+	})
+	ops := testrelay.MustFindRefreshOps(t, bReady.Effects)
+	// First page has only 2 ended sessions out of 50 reported on the machine summary.
+	deliverAppRefreshGuarded(t, g, nowMs+30, ops,
+		[]*v1.Machine{fx.MachineWire(fx.M1, true, 0, &v1.MachineMeta{
+			Hostname: "Mac1", ProtocolVersion: 18,
+			Projects: []*v1.ProjectSummary{{Path: "/repo", Ended: 50}},
+		})},
+		[]*v1.RemoteSession{
+			fx.SessionWire("e1", fx.M1, 1, 0, 0, &v1.Session{Id: "e1", Cwd: "/repo", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_EXITED}, nil),
+			fx.SessionWire("e2", fx.M1, 1, 0, 0, &v1.Session{Id: "e2", Cwd: "/repo", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_EXITED}, nil),
+		},
+		nil,
+		&v1.SessionCursor{EndedMs: nowMs - 10_000, SessionId: "e2"},
+	)
+
+	viewHome := func() *corev1.HomeViewModel {
+		vm, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Home{Home: &corev1.HomeScreenRequest{}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return vm.GetHome()
+	}
+	h1 := viewHome()
+	tok1 := h1.GetEndedTail().GetAutoLoadToken()
+	if tok1 == "" || h1.GetEndedLimit() != 30 {
+		t.Fatalf("page1 expected non-empty AutoLoadToken and endedLimit=30, got tok=%q limit=%d", tok1, h1.GetEndedLimit())
+	}
+
+	// Trigger page 2: starts RPC, keeps endedLimit=30, clears AutoLoadToken while in-flight.
+	bMore1 := g.Dispatch(t, "short:more1", &corev1.Event{
+		NowMs: nowMs + 40, MonoMs: 1_040,
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_HomeLoadMoreEnded{
+			HomeLoadMoreEnded: &corev1.HomeLoadMoreEndedAction{},
+		}}},
+	})
+	var rpcOp1 uint64
+	for _, eff := range bMore1.GetEffects() {
+		if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_REMOTE_SESSIONS {
+			rpcOp1 = rpc.OpId
+		}
+	}
+	if rpcOp1 == 0 {
+		t.Fatal("expected LIST_REMOTE_SESSIONS RPC on first HomeLoadMoreEnded")
+	}
+	hFlight := viewHome()
+	if hFlight.GetEndedTail().GetAutoLoadToken() != "" || hFlight.GetEndedLimit() != 30 {
+		t.Fatalf("in-flight expected empty AutoLoadToken and endedLimit=30, got tok=%q limit=%d", hFlight.GetEndedTail().GetAutoLoadToken(), hFlight.GetEndedLimit())
+	}
+
+	// Duplicate HomeLoadMoreEnded while in-flight must neither emit another RPC nor inflate endedLimit.
+	bDup := g.Dispatch(t, "short:dup", &corev1.Event{
+		NowMs: nowMs + 45, MonoMs: 1_045,
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_HomeLoadMoreEnded{
+			HomeLoadMoreEnded: &corev1.HomeLoadMoreEndedAction{},
+		}}},
+	})
+	for _, eff := range bDup.GetEffects() {
+		if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_REMOTE_SESSIONS {
+			t.Fatalf("unexpected duplicate RPC while in-flight: %+v", rpc)
+		}
+	}
+	if got := viewHome().GetEndedLimit(); got != 30 {
+		t.Fatalf("duplicate HomeLoadMoreEnded while in-flight inflated endedLimit to %d", got)
+	}
+
+	// Page 2 arrives with 2 more ended sessions (still < 30) and a new cursor -> emits distinct AutoLoadToken.
+	g.Dispatch(t, "short:page2", &corev1.Event{
+		NowMs: nowMs + 50, MonoMs: 1_050,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: &corev1.RelayRpcResultEvent{
+				OpId: rpcOp1,
+				ResponseBytes: testrelay.MarshalListSessionsResp([]*v1.RemoteSession{
+					fx.SessionWire("e3", fx.M1, 1, 0, 0, &v1.Session{Id: "e3", Cwd: "/repo", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_EXITED}, nil),
+					fx.SessionWire("e4", fx.M1, 1, 0, 0, &v1.Session{Id: "e4", Cwd: "/repo", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_EXITED}, nil),
+				}, &v1.SessionCursor{EndedMs: nowMs - 20_000, SessionId: "e4"}),
+			},
+		}}},
+	})
+	h2 := viewHome()
+	tok2 := h2.GetEndedTail().GetAutoLoadToken()
+	if tok2 == "" || tok2 == tok1 {
+		t.Fatalf("after short page 2 expected fresh distinct AutoLoadToken, tok1=%q tok2=%q", tok1, tok2)
+	}
+}
+
 func TestNewSessionCreateSessionDiskFullLifecycle(t *testing.T) {
 	c := New()
 	defer c.Close()

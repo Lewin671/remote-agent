@@ -238,7 +238,7 @@ struct ProjectDetailContent<Composer: View>: View {
             }
         }
         let recent = showEnded ? detail.ended : Array(detail.ended.prefix(3))
-        if !recent.isEmpty || (showEnded && detail.hasMoreEnded_p) {
+        if !recent.isEmpty || (showEnded && detail.tail.canLoadMore) {
             SectionLabel(
                 showEnded ? L10n.listStateEnded() : L10n.projectsIosRecentEnded(),
                 count: showEnded ? Int(detail.endedTotal) : nil
@@ -246,14 +246,14 @@ struct ProjectDetailContent<Composer: View>: View {
             ForEach(recent, id: \.listID) { row in
                 HomeEndedRow(row: row)
             }
-            if showEnded && (detail.canLoadEarlier || detail.hasMoreEnded_p) {
+            if showEnded && (detail.tail.canLoadMore || detail.tail.kind != .unspecified) {
                 let tailText = detail.tail.text.rendered()
                 if !tailText.isEmpty || detail.tail.kind != .unspecified {
                     EarlierTail(tailText.or(L10n.commonLoading()), retry: detail.tail.retry, onRetry: onLoadMoreEnded)
                         .padding(.init(top: 12, leading: 35, bottom: 4, trailing: DS.Space.l))
                         .accessibilityIdentifier("project-earlier")
-                        .task(id: "\(detail.ended.count):\(detail.hasMoreEnded_p)") {
-                            if detail.canLoadEarlier || detail.hasMoreEnded_p {
+                        .task(id: detail.tail.autoLoadToken) {
+                            if !detail.tail.autoLoadToken.isEmpty {
                                 onLoadMoreEnded()
                             }
                         }

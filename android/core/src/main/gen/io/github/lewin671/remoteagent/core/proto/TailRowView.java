@@ -15,6 +15,7 @@ public  final class TailRowView extends
     // @@protoc_insertion_point(message_implements:remoteagent.core.v1.TailRowView)
     TailRowViewOrBuilder {
   private TailRowView() {
+    autoLoadToken_ = "";
   }
   private int bitField0_;
   public static final int KIND_FIELD_NUMBER = 1;
@@ -159,30 +160,52 @@ public  final class TailRowView extends
     canLoadMore_ = false;
   }
 
-  public static final int AUTO_LOAD_FIELD_NUMBER = 5;
-  private boolean autoLoad_;
+  public static final int AUTO_LOAD_TOKEN_FIELD_NUMBER = 5;
+  private java.lang.String autoLoadToken_;
   /**
-   * <code>bool auto_load = 5 [json_name = "autoLoad"];</code>
-   * @return The autoLoad.
+   * <code>string auto_load_token = 5 [json_name = "autoLoadToken"];</code>
+   * @return The autoLoadToken.
    */
   @java.lang.Override
-  public boolean getAutoLoad() {
-    return autoLoad_;
+  public java.lang.String getAutoLoadToken() {
+    return autoLoadToken_;
   }
   /**
-   * <code>bool auto_load = 5 [json_name = "autoLoad"];</code>
-   * @param value The autoLoad to set.
+   * <code>string auto_load_token = 5 [json_name = "autoLoadToken"];</code>
+   * @return The bytes for autoLoadToken.
    */
-  private void setAutoLoad(boolean value) {
-    
-    autoLoad_ = value;
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getAutoLoadTokenBytes() {
+    return com.google.protobuf.ByteString.copyFromUtf8(autoLoadToken_);
   }
   /**
-   * <code>bool auto_load = 5 [json_name = "autoLoad"];</code>
+   * <code>string auto_load_token = 5 [json_name = "autoLoadToken"];</code>
+   * @param value The autoLoadToken to set.
    */
-  private void clearAutoLoad() {
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setAutoLoadToken(
+      java.lang.String value) {
+    value.getClass();  // minimal bytecode null check
 
-    autoLoad_ = false;
+    autoLoadToken_ = value;
+  }
+  /**
+   * <code>string auto_load_token = 5 [json_name = "autoLoadToken"];</code>
+   */
+  private void clearAutoLoadToken() {
+
+    autoLoadToken_ = getDefaultInstance().getAutoLoadToken();
+  }
+  /**
+   * <code>string auto_load_token = 5 [json_name = "autoLoadToken"];</code>
+   * @param value The bytes for autoLoadToken to set.
+   */
+  private void setAutoLoadTokenBytes(
+      com.google.protobuf.ByteString value) {
+    checkByteStringIsUtf8(value);
+    autoLoadToken_ = value.toStringUtf8();
+
   }
 
   public static final int SUMMARY_TEXT_FIELD_NUMBER = 6;
@@ -480,30 +503,51 @@ public  final class TailRowView extends
     }
 
     /**
-     * <code>bool auto_load = 5 [json_name = "autoLoad"];</code>
-     * @return The autoLoad.
+     * <code>string auto_load_token = 5 [json_name = "autoLoadToken"];</code>
+     * @return The autoLoadToken.
      */
     @java.lang.Override
-    public boolean getAutoLoad() {
-      return instance.getAutoLoad();
+    public java.lang.String getAutoLoadToken() {
+      return instance.getAutoLoadToken();
     }
     /**
-     * <code>bool auto_load = 5 [json_name = "autoLoad"];</code>
-     * @param value The autoLoad to set.
+     * <code>string auto_load_token = 5 [json_name = "autoLoadToken"];</code>
+     * @return The bytes for autoLoadToken.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getAutoLoadTokenBytes() {
+      return instance.getAutoLoadTokenBytes();
+    }
+    /**
+     * <code>string auto_load_token = 5 [json_name = "autoLoadToken"];</code>
+     * @param value The autoLoadToken to set.
      * @return This builder for chaining.
      */
-    public Builder setAutoLoad(boolean value) {
+    public Builder setAutoLoadToken(
+        java.lang.String value) {
       copyOnWrite();
-      instance.setAutoLoad(value);
+      instance.setAutoLoadToken(value);
       return this;
     }
     /**
-     * <code>bool auto_load = 5 [json_name = "autoLoad"];</code>
+     * <code>string auto_load_token = 5 [json_name = "autoLoadToken"];</code>
      * @return This builder for chaining.
      */
-    public Builder clearAutoLoad() {
+    public Builder clearAutoLoadToken() {
       copyOnWrite();
-      instance.clearAutoLoad();
+      instance.clearAutoLoadToken();
+      return this;
+    }
+    /**
+     * <code>string auto_load_token = 5 [json_name = "autoLoadToken"];</code>
+     * @param value The bytes for autoLoadToken to set.
+     * @return This builder for chaining.
+     */
+    public Builder setAutoLoadTokenBytes(
+        com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setAutoLoadTokenBytes(value);
       return this;
     }
 
@@ -575,12 +619,12 @@ public  final class TailRowView extends
             "text_",
             "retry_",
             "canLoadMore_",
-            "autoLoad_",
+            "autoLoadToken_",
             "summaryText_",
           };
           java.lang.String info =
               "\u0000\u0006\u0000\u0001\u0001\u0006\u0006\u0000\u0000\u0000\u0001\f\u0002\u1009" +
-              "\u0000\u0003\u0007\u0004\u0007\u0005\u0007\u0006\u1009\u0001";
+              "\u0000\u0003\u0007\u0004\u0007\u0005\u0208\u0006\u1009\u0001";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

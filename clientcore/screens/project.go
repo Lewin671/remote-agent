@@ -68,14 +68,25 @@ func buildProjectDetailView(st *State, key string, endedLimit int) *corev1.Proje
 		endedRows = append(endedRows, buildEndedRow(item, page.Meta, st.Cal, st.HomeSelectedSessionID == item.ID))
 	}
 
+	effectiveEnded := endedLimit
+	if effectiveEnded == 0 {
+		effectiveEnded = lists.EndedPage
+	}
+	canMore := page.HasMoreEnded || page.WantPage
+	autoTok := ""
+	if canMore && !st.World.LoadingMoreSessions && st.World.SessionListError == "" &&
+		(len(page.Ended) < int(page.EndedTotal) && (st.World.Connection == lists.ConnConnected || !page.WantPage)) {
+		autoTok = endedAutoLoadToken(effectiveEnded, len(page.Ended), st)
+	}
 	var tail *corev1.TailRowView
 	if page.Tail != nil {
-		tail = buildTailRow(page.Tail, ReasonText(st.SessionListError), false, false, nil)
+		tail = buildTailRow(page.Tail, ReasonText(st.SessionListError), canMore, autoTok, nil)
 	} else if page.EndedTotal > int32(len(page.Ended)) {
 		tail = &corev1.TailRowView{
-			Kind:        corev1.TailKind_TAIL_KIND_MORE_ENDED,
-			Text:        text.Msg(text.KeyHomeTotal, text.Int("count", int64(page.EndedTotal))),
-			CanLoadMore: page.HasMoreEnded,
+			Kind:          corev1.TailKind_TAIL_KIND_MORE_ENDED,
+			Text:          text.Msg(text.KeyHomeTotal, text.Int("count", int64(page.EndedTotal))),
+			CanLoadMore:   canMore,
+			AutoLoadToken: autoTok,
 		}
 	}
 
@@ -122,7 +133,6 @@ func buildProjectDetailView(st *State, key string, endedLimit int) *corev1.Proje
 		EndedTotal:     page.EndedTotal,
 		Active:         activeRows,
 		Ended:          endedRows,
-		CanLoadEarlier: page.WantPage,
 		Tail:           tail,
 		EmptyNote:      emptyNote,
 		IsHidden:       page.IsHidden,
@@ -140,7 +150,6 @@ func buildProjectDetailView(st *State, key string, endedLimit int) *corev1.Proje
 		CanPin:         canEdit && !page.IsHidden && !pendingPath,
 		CanRemove:      canEdit && !page.IsHidden && !pendingPath,
 		SaveStatus:     saveStatus,
-		HasMoreEnded:   page.HasMoreEnded,
 	}
 }
 

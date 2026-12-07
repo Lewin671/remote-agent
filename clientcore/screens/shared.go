@@ -1,6 +1,8 @@
 package screens
 
 import (
+	"strconv"
+
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
 	"github.com/Lewin671/remote-agent/clientcore/text"
@@ -322,15 +324,27 @@ func buildEndedRow(item *lists.SessionItem, meta lists.RowMeta, cal lists.Calend
 	}
 }
 
-func buildTailRow(tail *lists.HomeTailInfo, errText *corev1.Text, canLoadMore, autoLoad bool, summaryText *corev1.Text) *corev1.TailRowView {
+func endedAutoLoadToken(effectiveEnded, endedShown int, st *State) string {
+	var cursor string
+	if st != nil && st.World.SessionsNext != nil {
+		cursor = strconv.FormatInt(st.World.SessionsNext.EndedMs, 10) + ":" + st.World.SessionsNext.SessionID
+	}
+	sessCount := 0
+	if st != nil {
+		sessCount = len(st.World.Sessions)
+	}
+	return strconv.Itoa(effectiveEnded) + ":" + strconv.Itoa(endedShown) + ":" + strconv.Itoa(sessCount) + ":" + cursor
+}
+
+func buildTailRow(tail *lists.HomeTailInfo, errText *corev1.Text, canLoadMore bool, autoLoadToken string, summaryText *corev1.Text) *corev1.TailRowView {
 	if tail == nil {
 		return nil
 	}
 	row := &corev1.TailRowView{
-		Retry:       tail.Retry,
-		CanLoadMore: canLoadMore,
-		AutoLoad:    autoLoad,
-		SummaryText: summaryText,
+		Retry:         tail.Retry,
+		CanLoadMore:   canLoadMore,
+		AutoLoadToken: autoLoadToken,
+		SummaryText:   summaryText,
 	}
 	switch tail.Kind {
 	case lists.TailEarlierOffline:

@@ -20,6 +20,8 @@ message HiddenProjectNoticeView {
 }
 
 message ProjectDetailView {
+  reserved 12, 24;
+  reserved "can_load_earlier", "has_more_ended";
   string key = 1;
   Text name = 2;
   string short_path = 3;
@@ -31,7 +33,6 @@ message ProjectDetailView {
   int32 ended_total = 9;
   repeated SessionRowView active = 10;
   repeated EndedRowView ended = 11;
-  bool can_load_earlier = 12;
   TailRowView tail = 13;
   Text empty_note = 14;
   bool is_hidden = 15;
@@ -43,7 +44,6 @@ message ProjectDetailView {
   bool can_pin = 21;
   bool can_remove = 22;
   Text save_status = 23;
-  bool has_more_ended = 24;
 }
 
 message DirPickerMachineView {

@@ -745,6 +745,7 @@ func TestBuildHomeTailAndFilterSummary(t *testing.T) {
 			wantKind:        corev1.TailKind_TAIL_KIND_MORE_ON_SERVER,
 			wantTextKey:     text.KeyHomeTotalLoadEarlier,
 			wantCanLoadMore: true,
+			wantAutoLoad:    true,
 		},
 		{
 			name:            "local_over_30_all_shown_cannot_load_more",
@@ -814,13 +815,81 @@ func TestBuildHomeTailAndFilterSummary(t *testing.T) {
 			if tail == nil {
 				t.Fatalf("expected EndedTail, got nil")
 			}
+			gotAuto := tail.GetAutoLoadToken() != ""
 			if tail.GetKind() != tc.wantKind || tail.GetText().GetKey() != tc.wantTextKey ||
 				tail.GetSummaryText().GetKey() != tc.wantSummaryKey ||
-				tail.GetCanLoadMore() != tc.wantCanLoadMore || tail.GetAutoLoad() != tc.wantAutoLoad {
+				tail.GetCanLoadMore() != tc.wantCanLoadMore || gotAuto != tc.wantAutoLoad {
 				t.Fatalf("tail=%+v, want kind=%v text=%q summary=%q canLoadMore=%v autoLoad=%v",
 					tail, tc.wantKind, tc.wantTextKey, tc.wantSummaryKey, tc.wantCanLoadMore, tc.wantAutoLoad)
 			}
 		})
+	}
+}
+
+func TestBuildHomeEndedAutoLoadTokenProgressionAndProjectTail(t *testing.T) {
+	now := int64(1_700_000_000_000)
+	makeState := func(endedCount int, totalEnded int32, cursor *lists.SessionPlace, loading bool) *State {
+		st := NewState(nil)
+		st.Cal = lists.Calendar{NowMs: now, TodayStartMs: now - 3_600_000}
+		st.World.Connection = lists.ConnConnected
+		st.World.MachinesListed = true
+		st.World.SessionsListed = true
+		st.World.LiveLoaded = true
+		st.World.HasMoreSessions = cursor != nil
+		st.World.SessionsNext = cursor
+		st.World.LoadingMoreSessions = loading
+		st.World.Machines = []*lists.Machine{{
+			ID: "m1", Online: true,
+			Meta: &v1.MachineMeta{
+				Hostname: "Mac",
+				Projects: []*v1.ProjectSummary{{Path: "/work/p", Ended: uint32(totalEnded)}},
+			},
+		}}
+		for i := 0; i < endedCount; i++ {
+			id := "e" + string(rune('a'+i/26)) + string(rune('a'+i%26))
+			st.World.Sessions = append(st.World.Sessions, &lists.Session{
+				ID: id, MachineID: "m1", UpdatedMs: now - int64(i+1)*1000,
+				Info: &v1.Session{Id: id, Cwd: "/work/p", Title: "done " + id, Status: v1.SessionStatus_SESSION_STATUS_EXITED},
+			})
+		}
+		return st
+	}
+
+	// Page 1: <30 ended on first page, more on server -> non-empty auto_load_token.
+	st1 := makeState(10, 50, &lists.SessionPlace{EndedMs: now - 10_000, SessionID: "eaj"}, false)
+	tok1 := BuildHome(st1, 30).GetEndedTail().GetAutoLoadToken()
+	if tok1 == "" {
+		t.Fatal("expected non-empty auto_load_token on short first page")
+	}
+
+	// In-flight: LoadingMoreSessions=true -> no new trigger.
+	stFlight := makeState(10, 50, &lists.SessionPlace{EndedMs: now - 10_000, SessionID: "eaj"}, true)
+	if tok := BuildHome(stFlight, 30).GetEndedTail().GetAutoLoadToken(); tok != "" {
+		t.Fatalf("expected empty auto_load_token while in-flight, got %q", tok)
+	}
+
+	// Page 2 returned, still <30 ended -> must emit a fresh, distinct auto_load_token.
+	st2 := makeState(18, 50, &lists.SessionPlace{EndedMs: now - 20_000, SessionID: "ear"}, false)
+	tok2 := BuildHome(st2, 30).GetEndedTail().GetAutoLoadToken()
+	if tok2 == "" || tok2 == tok1 {
+		t.Fatalf("expected distinct non-empty auto_load_token after page 2, tok1=%q tok2=%q", tok1, tok2)
+	}
+
+	// Page 2b returned 0 new ended sessions for this scope, cursor advanced -> still distinct token.
+	st2b := makeState(18, 50, &lists.SessionPlace{EndedMs: now - 30_000, SessionID: "eaz"}, false)
+	tok2b := BuildHome(st2b, 30).GetEndedTail().GetAutoLoadToken()
+	if tok2b == "" || tok2b == tok2 {
+		t.Fatalf("expected distinct auto_load_token when cursor advances without adding scoped rows, tok2=%q tok2b=%q", tok2, tok2b)
+	}
+
+	// Project detail tail also exposes CanLoadMore and AutoLoadToken, suppressed while in-flight.
+	projTail1 := BuildProject(st1, "/work/p", false, 30).GetDetail().GetTail()
+	if !projTail1.GetCanLoadMore() || projTail1.GetAutoLoadToken() == "" {
+		t.Fatalf("expected ProjectDetail tail CanLoadMore=true & non-empty AutoLoadToken, got %+v", projTail1)
+	}
+	projTailFlight := BuildProject(stFlight, "/work/p", false, 30).GetDetail().GetTail()
+	if projTailFlight.GetAutoLoadToken() != "" {
+		t.Fatalf("expected ProjectDetail tail AutoLoadToken empty while in-flight, got %+v", projTailFlight)
 	}
 }
 

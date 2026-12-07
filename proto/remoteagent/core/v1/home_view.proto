@@ -242,7 +242,7 @@ message TailRowView {
   Text text = 2;
   bool retry = 3;
   bool can_load_more = 4;
-  bool auto_load = 5;
+  string auto_load_token = 5;
   Text summary_text = 6;
 }
 
