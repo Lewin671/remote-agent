@@ -4804,3 +4804,98 @@ func TestAttachments_DebouncedDraftFlushesImmediatelyOnTriggers(t *testing.T) {
 		}
 	})
 }
+
+func TestAttachments_DraftWriteDebounceMaxWaitFlushesDuringContinuousTyping(t *testing.T) {
+	h := newAttHarness(t, true, true)
+	scope := h.sessionScope()
+	debounceKey := "draft_write:session:" + h.sessionID
+	maxWaitKey := "draft_write_max:session:" + h.sessionID
+
+	openEff := h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftOpen{
+			DraftOpen: &corev1.DraftOpenAction{Scope: scope},
+		}}},
+	})
+	for _, ef := range openEff.GetEffects() {
+		if rd := ef.GetMedia().GetDraftStorageRead(); rd != nil {
+			h.dispatch(&corev1.Event{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageReadResult{
+					DraftStorageReadResult: &corev1.DraftStorageReadResultEvent{OpId: rd.OpId, Found: false},
+				}}},
+			})
+		}
+	}
+
+	// 1. First edit schedules both the 300ms debounce timer and the 2000ms max-wait timer.
+	b1 := h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{
+			DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "a"},
+		}}},
+	})
+	maxSched1, _ := findDraftWriteDebounceTimers(b1, maxWaitKey)
+	if len(maxSched1) != 1 || maxSched1[0].DelayMs != 2000 {
+		t.Fatalf("expected 1 max-wait timer (2000ms) on first edit, got %+v", maxSched1)
+	}
+
+	// 2. Continuous edits reset only the 300ms debounce timer; max-wait timer is NOT reset.
+	for _, txt := range []string{"ab", "abc", "abcd"} {
+		b := h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{
+				DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: txt},
+			}}},
+		})
+		if ws := findDraftWriteEffects(b); len(ws) != 0 {
+			t.Fatalf("expected debounced write on %q, got %d writes", txt, len(ws))
+		}
+		if mSched, mCanc := findDraftWriteDebounceTimers(b, maxWaitKey); len(mSched) != 0 || len(mCanc) != 0 {
+			t.Fatalf("continuous edit %q must NOT reset max-wait timer, got sched=%d canc=%d", txt, len(mSched), len(mCanc))
+		}
+	}
+
+	// 3. When the 2000ms max-wait timer fires during continuous typing, Core flushes the latest text
+	//    and cancels the trailing 300ms debounce timer.
+	maxFire := h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+			TimerFired: &corev1.TimerFiredEvent{
+				TimerId: maxSched1[0].TimerId,
+				Kind:    corev1.TimerKind_TIMER_KIND_UI_TRANSIENT,
+				Key:     maxWaitKey,
+			},
+		}}},
+	})
+	ws := findDraftWriteEffects(maxFire)
+	if len(ws) != 1 {
+		t.Fatalf("expected 1 DraftStorageWriteEffect when max-wait timer fires, got %d", len(ws))
+	}
+	rec, ok := attachments.DecodePersistedDraft(ws[0].Data)
+	if !ok || rec.Text != "abcd" {
+		t.Fatalf("expected persisted text %q on max-wait flush, got ok=%v text=%q", "abcd", ok, rec.GetText())
+	}
+	if _, debCanc := findDraftWriteDebounceTimers(maxFire, debounceKey); len(debCanc) != 1 {
+		t.Fatalf("expected max-wait flush to cancel trailing debounce timer, got %d cancels", len(debCanc))
+	}
+
+	// 4. Subsequent typing starts a fresh 2000ms max-wait window, and trailing debounce cancels it.
+	bNext := h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{
+			DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "abcde"},
+		}}},
+	})
+	maxSched2, _ := findDraftWriteDebounceTimers(bNext, maxWaitKey)
+	debSched2, _ := findDraftWriteDebounceTimers(bNext, debounceKey)
+	if len(maxSched2) != 1 || maxSched2[0].DelayMs != 2000 || len(debSched2) != 1 {
+		t.Fatalf("expected fresh debounce + max-wait timers after flush, got deb=%+v max=%+v", debSched2, maxSched2)
+	}
+	debFire := h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+			TimerFired: &corev1.TimerFiredEvent{
+				TimerId: debSched2[0].TimerId,
+				Kind:    corev1.TimerKind_TIMER_KIND_UI_TRANSIENT,
+				Key:     debounceKey,
+			},
+		}}},
+	})
+	if _, maxCanc := findDraftWriteDebounceTimers(debFire, maxWaitKey); len(maxCanc) != 1 {
+		t.Fatalf("expected trailing debounce flush to cancel pending max-wait timer, got %d cancels", len(maxCanc))
+	}
+}

@@ -39,6 +39,8 @@ const (
 	draftNoticeHoldMs                   = 4000
 	draftWriteDebounceTimerPrefix       = "draft_write:"
 	draftWriteDebounceMs                = 300
+	draftWriteMaxWaitTimerPrefix        = "draft_write_max:"
+	draftWriteMaxWaitMs                 = 2000
 )
 
 type attPrepareRef struct {
@@ -434,16 +436,10 @@ func (c *Core) resolveAttachmentCaps(machineID string, putBack bool) (attachment
 }
 
 func (c *Core) markDraftDirty(ctx *sync.StepContext, scope *corev1.DraftScope) {
-	c.markDraftDirtyMode(ctx, scope, true)
-}
-
-func (c *Core) markDraftDirtyMode(ctx *sync.StepContext, scope *corev1.DraftScope, markSession bool) {
 	mgr := c.m.ensureAttachments()
 	mgr.dirtyDraftScreen = true
 	if scope == nil {
-		if markSession {
-			c.m.ensureSessionStore().pendingDirty = true
-		}
+		c.m.ensureSessionStore().pendingDirty = true
 		if ctx != nil {
 			ctx.Dirty.Add(false, false, true)
 		}
@@ -451,9 +447,7 @@ func (c *Core) markDraftDirtyMode(ctx *sync.StepContext, scope *corev1.DraftScop
 	}
 	switch scope.Kind {
 	case corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION:
-		if markSession {
-			c.m.ensureSessionStore().pendingDirty = true
-		}
+		c.m.ensureSessionStore().pendingDirty = true
 	case corev1.DraftScopeKind_DRAFT_SCOPE_KIND_NEW_SESSION:
 		if ctx != nil {
 			ctx.Dirty.Add(false, false, true)
@@ -878,7 +872,18 @@ func (c *Core) handleDraftSetText(ctx *sync.StepContext, act *corev1.DraftSetTex
 		return nil
 	}
 	if act.FlushOnly {
-		return c.handleDraftFlushScope(ctx, act.Scope)
+		if c.m.attachments == nil {
+			return nil
+		}
+		var effects []*corev1.Effect
+		if act.Scope == nil {
+			c.flushAllDraftDebounces(ctx, &effects)
+			return effects
+		}
+		if key := attachments.ScopeStorageKey(act.Scope); key != "" {
+			c.settleDraftDebounce(ctx, c.m.attachments.drafts[key], true, &effects)
+		}
+		return effects
 	}
 	if attachments.ScopeStorageKey(act.Scope) == "" {
 		return nil
@@ -915,12 +920,23 @@ func (c *Core) handleDraftSetText(ctx *sync.StepContext, act *corev1.DraftSetTex
 			d.hasLocalTextEdit = true
 			// In-flight load will see textRev != loadStartTextRev and flush merged draft.
 		case draftLoadLoaded:
-			c.scheduleDebouncedDraftWrite(ctx, d)
+			wasPending := d.writeDebouncePending
+			d.writeDebouncePending = true
+			if ctx != nil {
+				c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, draftWriteDebounceTimerPrefix+d.key, draftWriteDebounceMs)
+				if !wasPending {
+					c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, draftWriteMaxWaitTimerPrefix+d.key, draftWriteMaxWaitMs)
+				}
+			}
 		}
 	}
 	nextHasText := strings.TrimSpace(d.text) != ""
 	sessionStateChanged := prevHasText != nextHasText || d.loadState != prevLoadState || (d.storageError != nil) != prevHasStorageErr
-	c.markDraftDirtyMode(ctx, d.scope, sessionStateChanged)
+	if sessionStateChanged || d.scope.Kind != corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION {
+		c.markDraftDirty(ctx, d.scope)
+	} else {
+		mgr.dirtyDraftScreen = true
+	}
 	return effects
 }
 
@@ -1494,102 +1510,50 @@ func (c *Core) handleDraftImageViewerClose(ctx *sync.StepContext, act *corev1.Dr
 	return nil
 }
 
-func (c *Core) scheduleDebouncedDraftWrite(ctx *sync.StepContext, d *attDraft) {
-	if d == nil || c.m.attachments == nil || !c.m.attachments.persistDrafts {
-		return
-	}
-	d.writeDebouncePending = true
-	if ctx != nil {
-		c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, draftWriteDebounceTimerPrefix+d.key, draftWriteDebounceMs)
-	}
-}
-
-func (c *Core) cancelDebouncedDraftWrite(ctx *sync.StepContext, d *attDraft, effects *[]*corev1.Effect) {
+func (c *Core) settleDraftDebounce(ctx *sync.StepContext, d *attDraft, flush bool, effects *[]*corev1.Effect) {
 	if d == nil || !d.writeDebouncePending {
 		return
 	}
 	d.writeDebouncePending = false
-	if ctx != nil {
-		c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, draftWriteDebounceTimerPrefix+d.key)
-		return
+	var prev *sync.StepContext
+	sc := ctx
+	if sc == nil {
+		prev, sc = c.m.sync.BeginStep()
 	}
-	prev, sc := c.m.sync.BeginStep()
 	c.m.sync.CancelAppTimer(sc, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, draftWriteDebounceTimerPrefix+d.key)
-	if effects != nil {
-		*effects = append(*effects, c.m.sync.EndStep(prev, sc).Effects...)
-	} else {
-		c.m.sync.EndStep(prev, sc)
+	c.m.sync.CancelAppTimer(sc, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, draftWriteMaxWaitTimerPrefix+d.key)
+	if ctx == nil {
+		if res := c.m.sync.EndStep(prev, sc); effects != nil {
+			*effects = append(*effects, res.Effects...)
+		}
 	}
-}
-
-func (c *Core) flushDebouncedDraftWrite(ctx *sync.StepContext, d *attDraft, effects *[]*corev1.Effect) {
-	if d == nil || !d.writeDebouncePending {
-		return
-	}
-	c.cancelDebouncedDraftWrite(ctx, d, effects)
-	if c.m.attachments != nil && c.m.attachments.persistDrafts && d.loadState == draftLoadLoaded {
+	if flush && c.m.attachments != nil && c.m.attachments.persistDrafts && d.loadState == draftLoadLoaded {
 		c.enqueueDraftWrite(d, effects)
 	}
 }
 
-func (c *Core) flushAllDebouncedDraftWrites(ctx *sync.StepContext, effects *[]*corev1.Effect) {
+func (c *Core) flushAllDraftDebounces(ctx *sync.StepContext, effects *[]*corev1.Effect) {
 	mgr := c.m.attachments
-	if mgr == nil || len(mgr.drafts) == 0 {
+	if mgr == nil {
 		return
 	}
-	keys := make([]string, 0, len(mgr.drafts))
+	var keys []string
 	for k, d := range mgr.drafts {
 		if d != nil && d.writeDebouncePending {
 			keys = append(keys, k)
 		}
 	}
-	if len(keys) == 0 {
-		return
-	}
 	slices.Sort(keys)
 	for _, k := range keys {
-		c.flushDebouncedDraftWrite(ctx, mgr.drafts[k], effects)
+		c.settleDraftDebounce(ctx, mgr.drafts[k], true, effects)
 	}
-}
-
-func (c *Core) handleDraftWriteDebounceTimer(ctx *sync.StepContext, draftKey string) []*corev1.Effect {
-	if c.m.attachments == nil || draftKey == "" {
-		return nil
-	}
-	d := c.m.attachments.drafts[draftKey]
-	if d == nil || !d.writeDebouncePending {
-		return nil
-	}
-	d.writeDebouncePending = false
-	var effects []*corev1.Effect
-	if c.m.attachments.persistDrafts && d.loadState == draftLoadLoaded {
-		c.enqueueDraftWrite(d, &effects)
-	}
-	return effects
-}
-
-func (c *Core) handleDraftFlushScope(ctx *sync.StepContext, scope *corev1.DraftScope) []*corev1.Effect {
-	if c.m.attachments == nil {
-		return nil
-	}
-	var effects []*corev1.Effect
-	if scope == nil {
-		c.flushAllDebouncedDraftWrites(ctx, &effects)
-		return effects
-	}
-	key := attachments.ScopeStorageKey(scope)
-	if key == "" {
-		return nil
-	}
-	c.flushDebouncedDraftWrite(ctx, c.m.attachments.drafts[key], &effects)
-	return effects
 }
 
 func (c *Core) enqueueDraftWrite(d *attDraft, effects *[]*corev1.Effect) uint64 {
 	if d == nil || c.m.attachments == nil || !c.m.attachments.persistDrafts {
 		return 0
 	}
-	c.cancelDebouncedDraftWrite(nil, d, effects)
+	c.settleDraftDebounce(nil, d, false, effects)
 	d.writeSeq++
 	if d.activeWriteOpID != 0 {
 		d.dirtyWrite = true
@@ -2447,7 +2411,7 @@ func (c *Core) onAttachmentsSyncEvent(ev *corev1.Event, effects *[]*corev1.Effec
 		return
 	}
 	if sw := ev.GetSession().GetSessionWatch(); sw != nil && !sw.Watched && sw.SessionId != "" {
-		c.flushDebouncedDraftWrite(nil, c.m.attachments.drafts["session:"+sw.SessionId], effects)
+		c.settleDraftDebounce(nil, c.m.attachments.drafts["session:"+sw.SessionId], true, effects)
 		return
 	}
 	lc := ev.GetLifecycle().GetSyncLifecycle()
@@ -2455,11 +2419,11 @@ func (c *Core) onAttachmentsSyncEvent(ev *corev1.Event, effects *[]*corev1.Effec
 		return
 	}
 	switch lc.Kind {
-	case corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_BACKGROUND:
-		c.flushAllDebouncedDraftWrites(nil, effects)
-	case corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP:
-		c.flushAllDebouncedDraftWrites(nil, effects)
-		c.pauseAllActiveUploadsOnStop(effects)
+	case corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_BACKGROUND, corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP:
+		c.flushAllDraftDebounces(nil, effects)
+		if lc.Kind == corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP {
+			c.pauseAllActiveUploadsOnStop(effects)
+		}
 	case corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START:
 		c.resumeStoppedUploadsOnStart(effects)
 	case corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_FOREGROUND:
