@@ -1233,3 +1233,228 @@ func TestSessionBottomCardProjection(t *testing.T) {
 		})
 	}
 }
+
+func TestInputStateTimelineItems(t *testing.T) {
+	cases := []struct {
+		name            string
+		status          v1.InputStatus
+		reason          string
+		preview         string
+		wantNil         bool
+		wantKind        corev1.SessionInputNoticeKind
+		wantIsError     bool
+		wantCanRestore  bool
+		wantCanTerminal bool
+		wantStatusKey   string
+		wantReasonKey   string
+	}{
+		{
+			name:    "canceled_non_exited_omitted",
+			status:  v1.InputStatus_INPUT_STATUS_CANCELED,
+			reason:  "user_canceled",
+			preview: "never show me",
+			wantNil: true,
+		},
+		{
+			name:            "canceled_on_exit_with_preview",
+			status:          v1.InputStatus_INPUT_STATUS_CANCELED,
+			reason:          "exited",
+			preview:         "unsent prompt",
+			wantKind:        corev1.SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_UNSENT_ON_EXIT,
+			wantIsError:     true,
+			wantCanRestore:  true,
+			wantCanTerminal: false,
+			wantStatusKey:   text.KeySessionEndedMessageFailed,
+		},
+		{
+			name:            "canceled_on_exit_without_preview",
+			status:          v1.InputStatus_INPUT_STATUS_CANCELED,
+			reason:          "exited",
+			preview:         "",
+			wantKind:        corev1.SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_UNSENT_ON_EXIT,
+			wantIsError:     true,
+			wantCanRestore:  false,
+			wantCanTerminal: false,
+			wantStatusKey:   text.KeySessionEndedMessageFailed,
+		},
+		{
+			name:            "needs_terminal_with_reason_and_preview",
+			status:          v1.InputStatus_INPUT_STATUS_NEEDS_TERMINAL,
+			reason:          "write_failed",
+			preview:         "rerun ci",
+			wantKind:        corev1.SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_NEEDS_TERMINAL,
+			wantIsError:     false,
+			wantCanRestore:  true,
+			wantCanTerminal: true,
+			wantStatusKey:   text.KeyComposerWriteFailed,
+		},
+		{
+			name:            "needs_terminal_default_status_without_preview",
+			status:          v1.InputStatus_INPUT_STATUS_NEEDS_TERMINAL,
+			reason:          "",
+			preview:         "",
+			wantKind:        corev1.SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_NEEDS_TERMINAL,
+			wantIsError:     false,
+			wantCanRestore:  false,
+			wantCanTerminal: true,
+			wantStatusKey:   text.KeyComposerNotWritten,
+		},
+		{
+			name:            "failed_with_reason_and_preview",
+			status:          v1.InputStatus_INPUT_STATUS_FAILED,
+			reason:          "input_changed",
+			preview:         "fix tests",
+			wantKind:        corev1.SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_FAILED,
+			wantIsError:     true,
+			wantCanRestore:  true,
+			wantCanTerminal: false,
+			wantStatusKey:   text.KeyComposerSendFailure,
+			wantReasonKey:   text.KeyComposerNotWritten,
+		},
+		{
+			name:            "failed_without_reason_or_preview",
+			status:          v1.InputStatus_INPUT_STATUS_FAILED,
+			reason:          "",
+			preview:         "",
+			wantKind:        corev1.SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_FAILED,
+			wantIsError:     true,
+			wantCanRestore:  false,
+			wantCanTerminal: false,
+			wantStatusKey:   text.KeySessionEndedMessageFailed,
+		},
+		{
+			name:            "unconfirmed_with_preview",
+			status:          v1.InputStatus_INPUT_STATUS_UNCONFIRMED,
+			preview:         "maybe sent",
+			wantKind:        corev1.SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_UNCONFIRMED,
+			wantIsError:     false,
+			wantCanRestore:  false,
+			wantCanTerminal: false,
+			wantStatusKey:   text.KeyComposerUnconfirmed,
+		},
+		{
+			name:            "unconfirmed_without_preview",
+			status:          v1.InputStatus_INPUT_STATUS_UNCONFIRMED,
+			preview:         "",
+			wantKind:        corev1.SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_UNCONFIRMED,
+			wantIsError:     false,
+			wantCanRestore:  false,
+			wantCanTerminal: false,
+			wantStatusKey:   text.KeyComposerMessageUnconfirmed,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ip := &projection.InputProjection{
+				RequestId: "req-" + tc.name,
+				Status:    tc.status,
+				Detail: &v1.InputState{
+					RequestId: "req-" + tc.name,
+					Status:    tc.status,
+					Reason:    tc.reason,
+					Text:      tc.preview,
+				},
+			}
+			it := buildInputStateTimelineItem(ip, 10, 1_791_000_000_000, "Claude Code")
+			if tc.wantNil {
+				if it != nil {
+					t.Fatalf("expected nil item for %s, got %+v", tc.name, it)
+				}
+				return
+			}
+			if it == nil || it.GetInputState() == nil {
+				t.Fatalf("expected non-nil input state item for %s", tc.name)
+			}
+			got := it.GetInputState()
+			if got.Kind != tc.wantKind {
+				t.Fatalf("Kind = %v, want %v", got.Kind, tc.wantKind)
+			}
+			if got.IsError != tc.wantIsError {
+				t.Fatalf("IsError = %v, want %v", got.IsError, tc.wantIsError)
+			}
+			if got.CanRestore != tc.wantCanRestore {
+				t.Fatalf("CanRestore = %v, want %v", got.CanRestore, tc.wantCanRestore)
+			}
+			if got.CanOpenTerminal != tc.wantCanTerminal {
+				t.Fatalf("CanOpenTerminal = %v, want %v", got.CanOpenTerminal, tc.wantCanTerminal)
+			}
+			if got.GetStatusText().GetKey() != tc.wantStatusKey {
+				t.Fatalf("StatusText = %+v, want key %q", got.GetStatusText(), tc.wantStatusKey)
+			}
+			if tc.wantReasonKey != "" {
+				var reasonArg *corev1.Text
+				for _, a := range got.GetStatusText().GetArgs() {
+					if a.Name == "reason" {
+						reasonArg = a.GetTextValue()
+					}
+				}
+				if reasonArg.GetKey() != tc.wantReasonKey {
+					t.Fatalf("reason arg = %+v, want key %q", reasonArg, tc.wantReasonKey)
+				}
+			}
+		})
+	}
+
+	t.Run("unsent_on_exit_timeline_entry_sets_actions", func(t *testing.T) {
+		st := NewState(nil)
+		st.Cal.NowMs = 1_791_000_000_000
+		reach := true
+		m := &lists.Machine{ID: "m1", Online: true, Reachable: &reach}
+		s := &lists.Session{
+			ID:        "s1",
+			MachineID: "m1",
+			Info: &v1.Session{
+				Id:     "s1",
+				Cwd:    "/repo",
+				Agent:  v1.Agent_AGENT_CLAUDE,
+				Status: v1.SessionStatus_SESSION_STATUS_EXITED,
+			},
+		}
+		st.World.Machines = []*lists.Machine{m}
+		st.World.Sessions = []*lists.Session{s}
+		events := []*v1.Event{
+			{Seq: 1, Kind: &v1.Event_InputState{InputState: &v1.InputState{RequestId: "r-unsent", Status: v1.InputStatus_INPUT_STATUS_CANCELED, Reason: "exited", Text: "follow up"}}},
+			{Seq: 2, Kind: &v1.Event_InputState{InputState: &v1.InputState{RequestId: "r-canceled", Status: v1.InputStatus_INPUT_STATUS_CANCELED, Text: "dropped"}}},
+		}
+		proj := &projection.State{
+			Unsent: []*projection.UnsentInput{{Seq: 1, RequestId: "r-unsent"}},
+			Inputs: []*projection.InputProjection{
+				{
+					RequestId: "r-unsent",
+					LastSeq:   1,
+					Status:    v1.InputStatus_INPUT_STATUS_CANCELED,
+					Detail:    &v1.InputState{RequestId: "r-unsent", Status: v1.InputStatus_INPUT_STATUS_CANCELED, Reason: "exited", Text: "follow up"},
+				},
+				{
+					RequestId: "r-canceled",
+					LastSeq:   2,
+					Status:    v1.InputStatus_INPUT_STATUS_CANCELED,
+					Detail:    &v1.InputState{RequestId: "r-canceled", Status: v1.InputStatus_INPUT_STATUS_CANCELED, Text: "dropped"},
+				},
+			},
+		}
+		vm := BuildSessionView(world.SessionSnapshot{
+			Found:      true,
+			LiveLoaded: true,
+			Conn:       lists.ConnConnected,
+			Session:    s,
+			Machine:    m,
+			Events:     events,
+			Projection: proj,
+		}, st, &corev1.SessionScreenRequest{SessionId: "s1"}, nil)
+
+		var notices []*corev1.SessionInputStateItem
+		for _, it := range vm.GetTimeline().GetItems() {
+			if stItem := it.GetInputState(); stItem != nil {
+				notices = append(notices, stItem)
+			}
+		}
+		if len(notices) != 1 {
+			t.Fatalf("expected exactly 1 input state notice (non-exited canceled omitted), got %d: %+v", len(notices), notices)
+		}
+		if !notices[0].IsError || !notices[0].CanRestore || notices[0].CanOpenTerminal || notices[0].Preview != "follow up" {
+			t.Fatalf("unexpected unsent notice: %+v", notices[0])
+		}
+	})
+}

@@ -205,52 +205,82 @@ public  final class SessionInputStateItem extends
     bitField0_ = (bitField0_ & ~0x00000001);
   }
 
-  public static final int REASON_TEXT_FIELD_NUMBER = 5;
-  private io.github.lewin671.remoteagent.core.proto.Text reasonText_;
+  public static final int IS_ERROR_FIELD_NUMBER = 6;
+  private boolean isError_;
   /**
-   * <code>.remoteagent.core.v1.Text reason_text = 5 [json_name = "reasonText"];</code>
+   * <code>bool is_error = 6 [json_name = "isError"];</code>
+   * @return The isError.
    */
   @java.lang.Override
-  public boolean hasReasonText() {
-    return ((bitField0_ & 0x00000002) != 0);
+  public boolean getIsError() {
+    return isError_;
   }
   /**
-   * <code>.remoteagent.core.v1.Text reason_text = 5 [json_name = "reasonText"];</code>
+   * <code>bool is_error = 6 [json_name = "isError"];</code>
+   * @param value The isError to set.
+   */
+  private void setIsError(boolean value) {
+    
+    isError_ = value;
+  }
+  /**
+   * <code>bool is_error = 6 [json_name = "isError"];</code>
+   */
+  private void clearIsError() {
+
+    isError_ = false;
+  }
+
+  public static final int CAN_RESTORE_FIELD_NUMBER = 7;
+  private boolean canRestore_;
+  /**
+   * <code>bool can_restore = 7 [json_name = "canRestore"];</code>
+   * @return The canRestore.
    */
   @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getReasonText() {
-    return reasonText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : reasonText_;
+  public boolean getCanRestore() {
+    return canRestore_;
   }
   /**
-   * <code>.remoteagent.core.v1.Text reason_text = 5 [json_name = "reasonText"];</code>
+   * <code>bool can_restore = 7 [json_name = "canRestore"];</code>
+   * @param value The canRestore to set.
    */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setReasonText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    reasonText_ = value;
-    bitField0_ |= 0x00000002;
+  private void setCanRestore(boolean value) {
+    
+    canRestore_ = value;
   }
   /**
-   * <code>.remoteagent.core.v1.Text reason_text = 5 [json_name = "reasonText"];</code>
+   * <code>bool can_restore = 7 [json_name = "canRestore"];</code>
    */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeReasonText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (reasonText_ != null &&
-        reasonText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      reasonText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(reasonText_).mergeFrom(value).buildPartial();
-    } else {
-      reasonText_ = value;
-    }
-    bitField0_ |= 0x00000002;
+  private void clearCanRestore() {
+
+    canRestore_ = false;
+  }
+
+  public static final int CAN_OPEN_TERMINAL_FIELD_NUMBER = 8;
+  private boolean canOpenTerminal_;
+  /**
+   * <code>bool can_open_terminal = 8 [json_name = "canOpenTerminal"];</code>
+   * @return The canOpenTerminal.
+   */
+  @java.lang.Override
+  public boolean getCanOpenTerminal() {
+    return canOpenTerminal_;
   }
   /**
-   * <code>.remoteagent.core.v1.Text reason_text = 5 [json_name = "reasonText"];</code>
+   * <code>bool can_open_terminal = 8 [json_name = "canOpenTerminal"];</code>
+   * @param value The canOpenTerminal to set.
    */
-  private void clearReasonText() {
-    reasonText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000002);
+  private void setCanOpenTerminal(boolean value) {
+    
+    canOpenTerminal_ = value;
+  }
+  /**
+   * <code>bool can_open_terminal = 8 [json_name = "canOpenTerminal"];</code>
+   */
+  private void clearCanOpenTerminal() {
+
+    canOpenTerminal_ = false;
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SessionInputStateItem parseFrom(
@@ -542,49 +572,86 @@ public  final class SessionInputStateItem extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text reason_text = 5 [json_name = "reasonText"];</code>
+     * <code>bool is_error = 6 [json_name = "isError"];</code>
+     * @return The isError.
      */
     @java.lang.Override
-    public boolean hasReasonText() {
-      return instance.hasReasonText();
+    public boolean getIsError() {
+      return instance.getIsError();
     }
     /**
-     * <code>.remoteagent.core.v1.Text reason_text = 5 [json_name = "reasonText"];</code>
+     * <code>bool is_error = 6 [json_name = "isError"];</code>
+     * @param value The isError to set.
+     * @return This builder for chaining.
+     */
+    public Builder setIsError(boolean value) {
+      copyOnWrite();
+      instance.setIsError(value);
+      return this;
+    }
+    /**
+     * <code>bool is_error = 6 [json_name = "isError"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearIsError() {
+      copyOnWrite();
+      instance.clearIsError();
+      return this;
+    }
+
+    /**
+     * <code>bool can_restore = 7 [json_name = "canRestore"];</code>
+     * @return The canRestore.
      */
     @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getReasonText() {
-      return instance.getReasonText();
+    public boolean getCanRestore() {
+      return instance.getCanRestore();
     }
     /**
-     * <code>.remoteagent.core.v1.Text reason_text = 5 [json_name = "reasonText"];</code>
+     * <code>bool can_restore = 7 [json_name = "canRestore"];</code>
+     * @param value The canRestore to set.
+     * @return This builder for chaining.
      */
-    public Builder setReasonText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    public Builder setCanRestore(boolean value) {
       copyOnWrite();
-      instance.setReasonText(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text reason_text = 5 [json_name = "reasonText"];</code>
-     */
-    public Builder setReasonText(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setReasonText(builderForValue.build());
+      instance.setCanRestore(value);
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.Text reason_text = 5 [json_name = "reasonText"];</code>
+     * <code>bool can_restore = 7 [json_name = "canRestore"];</code>
+     * @return This builder for chaining.
      */
-    public Builder mergeReasonText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    public Builder clearCanRestore() {
       copyOnWrite();
-      instance.mergeReasonText(value);
+      instance.clearCanRestore();
+      return this;
+    }
+
+    /**
+     * <code>bool can_open_terminal = 8 [json_name = "canOpenTerminal"];</code>
+     * @return The canOpenTerminal.
+     */
+    @java.lang.Override
+    public boolean getCanOpenTerminal() {
+      return instance.getCanOpenTerminal();
+    }
+    /**
+     * <code>bool can_open_terminal = 8 [json_name = "canOpenTerminal"];</code>
+     * @param value The canOpenTerminal to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCanOpenTerminal(boolean value) {
+      copyOnWrite();
+      instance.setCanOpenTerminal(value);
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.Text reason_text = 5 [json_name = "reasonText"];</code>
+     * <code>bool can_open_terminal = 8 [json_name = "canOpenTerminal"];</code>
+     * @return This builder for chaining.
      */
-    public Builder clearReasonText() {  copyOnWrite();
-      instance.clearReasonText();
+    public Builder clearCanOpenTerminal() {
+      copyOnWrite();
+      instance.clearCanOpenTerminal();
       return this;
     }
 
@@ -609,11 +676,13 @@ public  final class SessionInputStateItem extends
             "requestId_",
             "preview_",
             "statusText_",
-            "reasonText_",
+            "isError_",
+            "canRestore_",
+            "canOpenTerminal_",
           };
           java.lang.String info =
-              "\u0000\u0005\u0000\u0001\u0001\u0005\u0005\u0000\u0000\u0000\u0001\f\u0002\u0208" +
-              "\u0003\u0208\u0004\u1009\u0000\u0005\u1009\u0001";
+              "\u0000\u0007\u0000\u0001\u0001\b\u0007\u0000\u0000\u0000\u0001\f\u0002\u0208\u0003" +
+              "\u0208\u0004\u1009\u0000\u0006\u0007\u0007\u0007\b\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

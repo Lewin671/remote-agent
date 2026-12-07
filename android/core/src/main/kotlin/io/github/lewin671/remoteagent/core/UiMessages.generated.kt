@@ -1289,7 +1289,6 @@ object UiMessages {
     fun sessionEnded(): UiMessage = UiMessage("session.ended")
     fun sessionEndedAt(time: String): UiMessage = UiMessage("session.ended_at", mapOf("time" to time))
     fun sessionEndedMessageFailed(): UiMessage = UiMessage("session.ended_message_failed")
-    fun sessionEndedSendFailed(): UiMessage = UiMessage("session.ended_send_failed")
     fun sessionFork(): UiMessage = UiMessage("session.fork")
     fun sessionForkAfterPending(): UiMessage = UiMessage("session.fork_after_pending")
     fun sessionForkAfterTurn(): UiMessage = UiMessage("session.fork_after_turn")

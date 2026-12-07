@@ -1204,7 +1204,6 @@
 "session_ended" = "会话已结束";
 "session_ended_at" = "%1$@ 结束";
 "session_ended_message_failed" = "有一条消息没发出去：会话已结束";
-"session_ended_send_failed" = "没发出去：会话已结束";
 "session_fork" = "分叉会话";
 "session_fork_after_pending" = "处理完等待事项后可用";
 "session_fork_after_turn" = "这一轮结束后可用";

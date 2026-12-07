@@ -498,22 +498,6 @@
     "zh-CN": "有一条消息没发出去：会话已结束"
   },
   {
-    "en": "Not sent: session ended",
-    "key": "session.ended_send_failed",
-    "notes": "会话页的可视状态、历史提示或操作标签。说明/反馈正文，允许多行。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "没发出去：会话已结束"
-  },
-  {
     "en": "Fork session",
     "key": "session.fork",
     "notes": "会话页的可视状态、历史提示或操作标签。按钮/菜单项，描述该操作。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",

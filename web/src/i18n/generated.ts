@@ -1196,7 +1196,6 @@ export interface MessageArgs {
   "session.ended": { [name: string]: never };
   "session.ended_at": { time: string };
   "session.ended_message_failed": { [name: string]: never };
-  "session.ended_send_failed": { [name: string]: never };
   "session.fork": { [name: string]: never };
   "session.fork_after_pending": { [name: string]: never };
   "session.fork_after_turn": { [name: string]: never };
@@ -3464,7 +3463,6 @@ export const defaultMessages = {
   "session.ended": "会话已结束",
   "session.ended_at": "{time} 结束",
   "session.ended_message_failed": "有一条消息没发出去：会话已结束",
-  "session.ended_send_failed": "没发出去：会话已结束",
   "session.fork": "分叉会话",
   "session.fork_after_pending": "处理完等待事项后可用",
   "session.fork_after_turn": "这一轮结束后可用",

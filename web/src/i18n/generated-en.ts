@@ -1657,7 +1657,6 @@ export const messages = {
   "session.ended": "Session ended",
   "session.ended_at": "{time}Ended",
   "session.ended_message_failed": "A message was not sent: session ended",
-  "session.ended_send_failed": "Not sent: session ended",
   "session.fork": "Fork session",
   "session.fork_after_pending": "Available after pending items are handled",
   "session.fork_after_turn": "Available after this turn",

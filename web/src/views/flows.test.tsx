@@ -1000,7 +1000,7 @@ describe("a message the session ended before sending", () => {
 
   it("waits as the draft while the session is still ended", async () => {
     const r = await setup(true);
-    expect(host.textContent).toContain(message("session.ended_send_failed"));
+    expect(host.textContent).toContain(message("session.ended_message_failed"));
     expect(host.querySelector(".queued")).toBeNull();
     await click(button(message("composer.restore")));
     // No input while ended: the text waits as the draft for after resuming.

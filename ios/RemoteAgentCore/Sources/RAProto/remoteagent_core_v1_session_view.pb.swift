@@ -945,7 +945,6 @@ public enum PBSessionInputNoticeKind: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
   case unsentOnExit // = 1
-  case canceled // = 2
   case failed // = 3
   case needsTerminal // = 4
   case unconfirmed // = 5
@@ -959,7 +958,6 @@ public enum PBSessionInputNoticeKind: SwiftProtobuf.Enum, Swift.CaseIterable {
     switch rawValue {
     case 0: self = .unspecified
     case 1: self = .unsentOnExit
-    case 2: self = .canceled
     case 3: self = .failed
     case 4: self = .needsTerminal
     case 5: self = .unconfirmed
@@ -971,7 +969,6 @@ public enum PBSessionInputNoticeKind: SwiftProtobuf.Enum, Swift.CaseIterable {
     switch self {
     case .unspecified: return 0
     case .unsentOnExit: return 1
-    case .canceled: return 2
     case .failed: return 3
     case .needsTerminal: return 4
     case .unconfirmed: return 5
@@ -983,7 +980,6 @@ public enum PBSessionInputNoticeKind: SwiftProtobuf.Enum, Swift.CaseIterable {
   public static let allCases: [PBSessionInputNoticeKind] = [
     .unspecified,
     .unsentOnExit,
-    .canceled,
     .failed,
     .needsTerminal,
     .unconfirmed,
@@ -4968,49 +4964,37 @@ public struct PBSessionForkItem: @unchecked Sendable {
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
-public struct PBSessionInputStateItem: @unchecked Sendable {
+public struct PBSessionInputStateItem: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var kind: PBSessionInputNoticeKind {
-    get {return _storage._kind}
-    set {_uniqueStorage()._kind = newValue}
-  }
+  public var kind: PBSessionInputNoticeKind = .unspecified
 
-  public var requestID: String {
-    get {return _storage._requestID}
-    set {_uniqueStorage()._requestID = newValue}
-  }
+  public var requestID: String = String()
 
-  public var preview: String {
-    get {return _storage._preview}
-    set {_uniqueStorage()._preview = newValue}
-  }
+  public var preview: String = String()
 
   public var statusText: PBCoreText {
-    get {return _storage._statusText ?? PBCoreText()}
-    set {_uniqueStorage()._statusText = newValue}
+    get {return _statusText ?? PBCoreText()}
+    set {_statusText = newValue}
   }
   /// Returns true if `statusText` has been explicitly set.
-  public var hasStatusText: Bool {return _storage._statusText != nil}
+  public var hasStatusText: Bool {return self._statusText != nil}
   /// Clears the value of `statusText`. Subsequent reads from it will return its default value.
-  public mutating func clearStatusText() {_uniqueStorage()._statusText = nil}
+  public mutating func clearStatusText() {self._statusText = nil}
 
-  public var reasonText: PBCoreText {
-    get {return _storage._reasonText ?? PBCoreText()}
-    set {_uniqueStorage()._reasonText = newValue}
-  }
-  /// Returns true if `reasonText` has been explicitly set.
-  public var hasReasonText: Bool {return _storage._reasonText != nil}
-  /// Clears the value of `reasonText`. Subsequent reads from it will return its default value.
-  public mutating func clearReasonText() {_uniqueStorage()._reasonText = nil}
+  public var isError: Bool = false
+
+  public var canRestore: Bool = false
+
+  public var canOpenTerminal: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
-  fileprivate var _storage = _StorageClass.defaultInstance
+  fileprivate var _statusText: PBCoreText? = nil
 }
 
 public struct PBSessionQuietScheduledGroupItem: Sendable {
@@ -5511,7 +5495,7 @@ extension PBSessionNoteKind: SwiftProtobuf._ProtoNameProviding {
 }
 
 extension PBSessionInputNoticeKind: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0SESSION_INPUT_NOTICE_KIND_UNSPECIFIED\0\u{1}SESSION_INPUT_NOTICE_KIND_UNSENT_ON_EXIT\0\u{1}SESSION_INPUT_NOTICE_KIND_CANCELED\0\u{1}SESSION_INPUT_NOTICE_KIND_FAILED\0\u{1}SESSION_INPUT_NOTICE_KIND_NEEDS_TERMINAL\0\u{1}SESSION_INPUT_NOTICE_KIND_UNCONFIRMED\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0SESSION_INPUT_NOTICE_KIND_UNSPECIFIED\0\u{1}SESSION_INPUT_NOTICE_KIND_UNSENT_ON_EXIT\0\u{2}\u{2}SESSION_INPUT_NOTICE_KIND_FAILED\0\u{1}SESSION_INPUT_NOTICE_KIND_NEEDS_TERMINAL\0\u{1}SESSION_INPUT_NOTICE_KIND_UNCONFIRMED\0")
 }
 
 extension PBSessionSimpleCommandKind: SwiftProtobuf._ProtoNameProviding {
@@ -11952,97 +11936,63 @@ extension PBSessionForkItem: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
 
 extension PBSessionInputStateItem: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionInputStateItem"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{3}request_id\0\u{1}preview\0\u{3}status_text\0\u{3}reason_text\0")
-
-  fileprivate class _StorageClass {
-    var _kind: PBSessionInputNoticeKind = .unspecified
-    var _requestID: String = String()
-    var _preview: String = String()
-    var _statusText: PBCoreText? = nil
-    var _reasonText: PBCoreText? = nil
-
-      // This property is used as the initial default value for new instances of the type.
-      // The type itself is protecting the reference to its storage via CoW semantics.
-      // This will force a copy to be made of this reference when the first mutation occurs;
-      // hence, it is safe to mark this as `nonisolated(unsafe)`.
-      static nonisolated(unsafe) let defaultInstance = _StorageClass()
-
-    private init() {}
-
-    init(copying source: _StorageClass) {
-      _kind = source._kind
-      _requestID = source._requestID
-      _preview = source._preview
-      _statusText = source._statusText
-      _reasonText = source._reasonText
-    }
-  }
-
-  fileprivate mutating func _uniqueStorage() -> _StorageClass {
-    if !isKnownUniquelyReferenced(&_storage) {
-      _storage = _StorageClass(copying: _storage)
-    }
-    return _storage
-  }
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{3}request_id\0\u{1}preview\0\u{3}status_text\0\u{4}\u{2}is_error\0\u{3}can_restore\0\u{3}can_open_terminal\0\u{b}reason_text\0\u{c}\u{5}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    _ = _uniqueStorage()
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      while let fieldNumber = try decoder.nextFieldNumber() {
-        // The use of inline closures is to circumvent an issue where the compiler
-        // allocates stack space for every case branch when no optimizations are
-        // enabled. https://github.com/apple/swift-protobuf/issues/1034
-        switch fieldNumber {
-        case 1: try { try decoder.decodeSingularEnumField(value: &_storage._kind) }()
-        case 2: try { try decoder.decodeSingularStringField(value: &_storage._requestID) }()
-        case 3: try { try decoder.decodeSingularStringField(value: &_storage._preview) }()
-        case 4: try { try decoder.decodeSingularMessageField(value: &_storage._statusText) }()
-        case 5: try { try decoder.decodeSingularMessageField(value: &_storage._reasonText) }()
-        default: break
-        }
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.kind) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.requestID) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.preview) }()
+      case 4: try { try decoder.decodeSingularMessageField(value: &self._statusText) }()
+      case 6: try { try decoder.decodeSingularBoolField(value: &self.isError) }()
+      case 7: try { try decoder.decodeSingularBoolField(value: &self.canRestore) }()
+      case 8: try { try decoder.decodeSingularBoolField(value: &self.canOpenTerminal) }()
+      default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every if/case branch local when no optimizations
-      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-      // https://github.com/apple/swift-protobuf/issues/1182
-      if _storage._kind != .unspecified {
-        try visitor.visitSingularEnumField(value: _storage._kind, fieldNumber: 1)
-      }
-      if !_storage._requestID.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._requestID, fieldNumber: 2)
-      }
-      if !_storage._preview.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._preview, fieldNumber: 3)
-      }
-      try { if let v = _storage._statusText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
-      } }()
-      try { if let v = _storage._reasonText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
-      } }()
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if self.kind != .unspecified {
+      try visitor.visitSingularEnumField(value: self.kind, fieldNumber: 1)
+    }
+    if !self.requestID.isEmpty {
+      try visitor.visitSingularStringField(value: self.requestID, fieldNumber: 2)
+    }
+    if !self.preview.isEmpty {
+      try visitor.visitSingularStringField(value: self.preview, fieldNumber: 3)
+    }
+    try { if let v = self._statusText {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+    } }()
+    if self.isError != false {
+      try visitor.visitSingularBoolField(value: self.isError, fieldNumber: 6)
+    }
+    if self.canRestore != false {
+      try visitor.visitSingularBoolField(value: self.canRestore, fieldNumber: 7)
+    }
+    if self.canOpenTerminal != false {
+      try visitor.visitSingularBoolField(value: self.canOpenTerminal, fieldNumber: 8)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBSessionInputStateItem, rhs: PBSessionInputStateItem) -> Bool {
-    if lhs._storage !== rhs._storage {
-      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
-        let _storage = _args.0
-        let rhs_storage = _args.1
-        if _storage._kind != rhs_storage._kind {return false}
-        if _storage._requestID != rhs_storage._requestID {return false}
-        if _storage._preview != rhs_storage._preview {return false}
-        if _storage._statusText != rhs_storage._statusText {return false}
-        if _storage._reasonText != rhs_storage._reasonText {return false}
-        return true
-      }
-      if !storagesAreEqual {return false}
-    }
+    if lhs.kind != rhs.kind {return false}
+    if lhs.requestID != rhs.requestID {return false}
+    if lhs.preview != rhs.preview {return false}
+    if lhs._statusText != rhs._statusText {return false}
+    if lhs.isError != rhs.isError {return false}
+    if lhs.canRestore != rhs.canRestore {return false}
+    if lhs.canOpenTerminal != rhs.canOpenTerminal {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

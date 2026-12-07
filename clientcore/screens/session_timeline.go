@@ -661,6 +661,8 @@ func buildSessionTimeline(
 						RequestId:  reqID,
 						Preview:    preview,
 						StatusText: text.Msg(text.KeySessionEndedMessageFailed),
+						IsError:    true,
+						CanRestore: preview != "",
 					},
 				},
 			})
@@ -1119,7 +1121,9 @@ func buildSessionTimeline(
 		if notices := inputNoticeAt[e.Seq]; len(notices) > 0 {
 			tools.flush(&rawItems)
 			for _, ip := range notices {
-				rawItems = append(rawItems, buildInputStateTimelineItem(ip, e.Seq, ts, caps.Agent))
+				if it := buildInputStateTimelineItem(ip, e.Seq, ts, caps.Name); it != nil {
+					rawItems = append(rawItems, it)
+				}
 			}
 		}
 	}
@@ -1806,42 +1810,62 @@ func findPromptText(reqID string, p *projection.State, ui *SessionUIState) strin
 	return ""
 }
 
-func buildInputStateTimelineItem(ip *projection.InputProjection, seq uint64, ts int64, agent v1.Agent) *corev1.SessionTimelineItem {
-	kind := corev1.SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_FAILED
-	var statusTxt, reasonTxt *corev1.Text
-	if ip.Detail != nil && ip.Detail.Reason != "" {
-		reasonTxt = text.Plain(ip.Detail.Reason)
-	}
-	switch ip.Status {
-	case v1.InputStatus_INPUT_STATUS_CANCELED:
-		if ip.Detail != nil && ip.Detail.Reason == "exited" {
-			kind = corev1.SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_UNSENT_ON_EXIT
-			statusTxt = text.Msg(text.KeySessionEndedMessageFailed)
-		} else {
-			kind = corev1.SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_CANCELED
-			statusTxt = text.Msg(text.KeySessionEndedSendFailed)
-		}
-	case v1.InputStatus_INPUT_STATUS_NEEDS_TERMINAL:
-		kind = corev1.SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_NEEDS_TERMINAL
-		statusTxt = text.Msg(text.KeyComposerNotWritten)
-	case v1.InputStatus_INPUT_STATUS_UNCONFIRMED:
-		kind = corev1.SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_UNCONFIRMED
-		statusTxt = text.Msg(text.KeyComposerUnconfirmed)
-	default:
-		kind = corev1.SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_FAILED
-		if reasonTxt != nil {
-			statusTxt = text.Msg(text.KeyComposerSendFailure, text.ArgText("reason", reasonTxt))
-		} else {
-			statusTxt = text.Msg(text.KeySessionEndedMessageFailed)
-		}
-	}
-	_ = agent
+func buildInputStateTimelineItem(ip *projection.InputProjection, seq uint64, ts int64, agentName string) *corev1.SessionTimelineItem {
 	var preview string
 	if ip.Accepted != nil {
 		preview = ip.Accepted.Text
 	}
 	if preview == "" && ip.Detail != nil {
 		preview = ip.Detail.Text
+	}
+	var rawReason string
+	if ip.Detail != nil && ip.Detail.Reason != "" {
+		rawReason = ip.Detail.Reason
+	} else if ip.FailureReason != nil && *ip.FailureReason != "" {
+		rawReason = *ip.FailureReason
+	}
+
+	var (
+		kind            corev1.SessionInputNoticeKind
+		statusTxt       *corev1.Text
+		isError         bool
+		canRestore      bool
+		canOpenTerminal bool
+	)
+	switch ip.Status {
+	case v1.InputStatus_INPUT_STATUS_CANCELED:
+		if rawReason != "exited" {
+			return nil
+		}
+		kind = corev1.SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_UNSENT_ON_EXIT
+		statusTxt = text.Msg(text.KeySessionEndedMessageFailed)
+		isError = true
+		canRestore = preview != ""
+	case v1.InputStatus_INPUT_STATUS_NEEDS_TERMINAL:
+		kind = corev1.SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_NEEDS_TERMINAL
+		if rawReason != "" {
+			statusTxt = trayFailureReasonText(agentName, rawReason, nil)
+		} else {
+			statusTxt = text.Msg(text.KeyComposerNotWritten)
+		}
+		canRestore = preview != ""
+		canOpenTerminal = true
+	case v1.InputStatus_INPUT_STATUS_UNCONFIRMED:
+		kind = corev1.SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_UNCONFIRMED
+		if preview != "" {
+			statusTxt = text.Msg(text.KeyComposerUnconfirmed)
+		} else {
+			statusTxt = text.Msg(text.KeyComposerMessageUnconfirmed)
+		}
+	default:
+		kind = corev1.SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_FAILED
+		if rawReason != "" {
+			statusTxt = text.Msg(text.KeyComposerSendFailure, text.ArgText("reason", trayFailureReasonText(agentName, rawReason, nil)))
+		} else {
+			statusTxt = text.Msg(text.KeySessionEndedMessageFailed)
+		}
+		isError = true
+		canRestore = preview != ""
 	}
 	return &corev1.SessionTimelineItem{
 		Id:          "is:" + ip.RequestId,
@@ -1850,11 +1874,13 @@ func buildInputStateTimelineItem(ip *projection.InputProjection, seq uint64, ts 
 		TimestampMs: ts,
 		Kind: &corev1.SessionTimelineItem_InputState{
 			InputState: &corev1.SessionInputStateItem{
-				Kind:       kind,
-				RequestId:  ip.RequestId,
-				Preview:    preview,
-				StatusText: statusTxt,
-				ReasonText: reasonTxt,
+				Kind:            kind,
+				RequestId:       ip.RequestId,
+				Preview:         preview,
+				StatusText:      statusTxt,
+				IsError:         isError,
+				CanRestore:      canRestore,
+				CanOpenTerminal: canOpenTerminal,
 			},
 		},
 	}

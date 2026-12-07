@@ -1454,7 +1454,6 @@
     <string name="session_ended" formatted="false">"会话已结束"</string>
     <string name="session_ended_at">"%1$s 结束"</string>
     <string name="session_ended_message_failed" formatted="false">"有一条消息没发出去：会话已结束"</string>
-    <string name="session_ended_send_failed" formatted="false">"没发出去：会话已结束"</string>
     <string name="session_fork" formatted="false">"分叉会话"</string>
     <string name="session_fork_after_pending" formatted="false">"处理完等待事项后可用"</string>
     <string name="session_fork_after_turn" formatted="false">"这一轮结束后可用"</string>

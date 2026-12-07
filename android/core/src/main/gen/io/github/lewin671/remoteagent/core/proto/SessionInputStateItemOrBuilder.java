@@ -57,13 +57,20 @@ public interface SessionInputStateItemOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getStatusText();
 
   /**
-   * <code>.remoteagent.core.v1.Text reason_text = 5 [json_name = "reasonText"];</code>
-   * @return Whether the reasonText field is set.
+   * <code>bool is_error = 6 [json_name = "isError"];</code>
+   * @return The isError.
    */
-  boolean hasReasonText();
+  boolean getIsError();
+
   /**
-   * <code>.remoteagent.core.v1.Text reason_text = 5 [json_name = "reasonText"];</code>
-   * @return The reasonText.
+   * <code>bool can_restore = 7 [json_name = "canRestore"];</code>
+   * @return The canRestore.
    */
-  io.github.lewin671.remoteagent.core.proto.Text getReasonText();
+  boolean getCanRestore();
+
+  /**
+   * <code>bool can_open_terminal = 8 [json_name = "canOpenTerminal"];</code>
+   * @return The canOpenTerminal.
+   */
+  boolean getCanOpenTerminal();
 }

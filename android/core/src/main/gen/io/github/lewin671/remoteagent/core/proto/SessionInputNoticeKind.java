@@ -20,10 +20,6 @@ public enum SessionInputNoticeKind
    */
   SESSION_INPUT_NOTICE_KIND_UNSENT_ON_EXIT(1),
   /**
-   * <code>SESSION_INPUT_NOTICE_KIND_CANCELED = 2;</code>
-   */
-  SESSION_INPUT_NOTICE_KIND_CANCELED(2),
-  /**
    * <code>SESSION_INPUT_NOTICE_KIND_FAILED = 3;</code>
    */
   SESSION_INPUT_NOTICE_KIND_FAILED(3),
@@ -46,10 +42,6 @@ public enum SessionInputNoticeKind
    * <code>SESSION_INPUT_NOTICE_KIND_UNSENT_ON_EXIT = 1;</code>
    */
   public static final int SESSION_INPUT_NOTICE_KIND_UNSENT_ON_EXIT_VALUE = 1;
-  /**
-   * <code>SESSION_INPUT_NOTICE_KIND_CANCELED = 2;</code>
-   */
-  public static final int SESSION_INPUT_NOTICE_KIND_CANCELED_VALUE = 2;
   /**
    * <code>SESSION_INPUT_NOTICE_KIND_FAILED = 3;</code>
    */
@@ -87,7 +79,6 @@ public enum SessionInputNoticeKind
     switch (value) {
       case 0: return SESSION_INPUT_NOTICE_KIND_UNSPECIFIED;
       case 1: return SESSION_INPUT_NOTICE_KIND_UNSENT_ON_EXIT;
-      case 2: return SESSION_INPUT_NOTICE_KIND_CANCELED;
       case 3: return SESSION_INPUT_NOTICE_KIND_FAILED;
       case 4: return SESSION_INPUT_NOTICE_KIND_NEEDS_TERMINAL;
       case 5: return SESSION_INPUT_NOTICE_KIND_UNCONFIRMED;

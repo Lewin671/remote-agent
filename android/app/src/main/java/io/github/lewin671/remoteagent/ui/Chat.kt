@@ -54,7 +54,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.lewin671.remoteagent.core.UiMessages
-import io.github.lewin671.remoteagent.core.proto.SessionInputNoticeKind
 import io.github.lewin671.remoteagent.core.proto.SessionMessageTextSegment
 import io.github.lewin671.remoteagent.core.proto.SessionNoteKind
 import io.github.lewin671.remoteagent.core.proto.SessionNoteTone
@@ -72,8 +71,7 @@ fun MeBubble(
     captionColor: Color? = null,
     captionIcon: ImageVector? = null,
     failed: Boolean = false,
-    actionLabel: String? = null,
-    onAction: (() -> Unit)? = null,
+    actions: List<Pair<String, () -> Unit>> = emptyList(),
     top: (@Composable () -> Unit)? = null,
     foldScheduled: Boolean = false,
     richText: AnnotatedString? = null,
@@ -102,8 +100,8 @@ fun MeBubble(
                 }
             }
         }
-        if (caption != null || (actionLabel != null && onAction != null)) {
-            CaptionRow(caption, captionColor, captionIcon, actionLabel, onAction, foldScheduled, long, expanded) { expanded = !expanded }
+        if (caption != null || actions.isNotEmpty()) {
+            CaptionRow(caption, captionColor, captionIcon, actions, foldScheduled, long, expanded) { expanded = !expanded }
         }
     }
 }
@@ -113,8 +111,7 @@ private fun CaptionRow(
     caption: String?,
     captionColor: Color?,
     captionIcon: ImageVector?,
-    actionLabel: String?,
-    onAction: (() -> Unit)?,
+    actions: List<Pair<String, () -> Unit>>,
     foldScheduled: Boolean,
     long: Boolean,
     expanded: Boolean,
@@ -137,12 +134,12 @@ private fun CaptionRow(
                 modifier = Modifier.weight(1f, fill = false).then(if (foldScheduled && long) Modifier.heightIn(min = 44.dp).clickable(onClick = onToggle) else Modifier),
             )
         }
-        if (actionLabel != null && onAction != null) {
+        actions.forEach { (label, onClick) ->
             Text(
-                actionLabel,
+                label,
                 style = T.s13,
                 color = p.blue,
-                modifier = Modifier.padding(start = 12.dp).heightIn(min = 32.dp).clickable(onClick = onAction).wrapContentHeight(),
+                modifier = Modifier.padding(start = 12.dp).heightIn(min = 32.dp).clickable(onClick = onClick).wrapContentHeight(),
             )
         }
     }
@@ -463,15 +460,21 @@ internal fun TimelineItemView(
         }
         SessionTimelineItem.KindCase.INPUT_STATE -> {
             val st = item.inputState
-            val cap = uiText(st.statusText).ifEmpty { uiText(st.reasonText) }.ifEmpty { null }
-            val restore = if (st.preview.isNotEmpty() && onRestoreInput != null) ({ onRestoreInput(st.requestId, st.preview) }) else null
+            val cap = uiText(st.statusText).ifEmpty { null }
+            val actions = buildList {
+                if (st.canOpenTerminal && onTerminalPopup != null) {
+                    add(copy(UiMessages.sessionGoTerminal()) to onTerminalPopup)
+                }
+                if (st.canRestore && onRestoreInput != null) {
+                    add(copy(UiMessages.composerRestore()) to { onRestoreInput(st.requestId, st.preview) })
+                }
+            }
             MeBubble(
                 text = st.preview.ifEmpty { null },
                 caption = cap,
-                captionColor = if (st.kind == SessionInputNoticeKind.SESSION_INPUT_NOTICE_KIND_CANCELED) p.ink2 else p.red,
-                failed = st.kind != SessionInputNoticeKind.SESSION_INPUT_NOTICE_KIND_CANCELED,
-                actionLabel = if (restore != null) copy(UiMessages.composerRestore()) else null,
-                onAction = restore,
+                captionColor = if (st.isError) p.red else p.orangeInk,
+                failed = st.isError,
+                actions = actions,
             )
         }
         SessionTimelineItem.KindCase.SKELETON ->

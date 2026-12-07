@@ -53,6 +53,9 @@ import io.github.lewin671.remoteagent.core.proto.SessionCommandState
 import io.github.lewin671.remoteagent.core.proto.SessionCommandStatus
 import io.github.lewin671.remoteagent.core.proto.SessionDockKind
 import io.github.lewin671.remoteagent.core.proto.SessionDockView
+import io.github.lewin671.remoteagent.core.proto.SessionInputNoticeKind
+import io.github.lewin671.remoteagent.core.proto.SessionInputStateItem
+import io.github.lewin671.remoteagent.core.proto.SessionTimelineItem
 import io.github.lewin671.remoteagent.core.proto.SessionViewModel
 import io.github.lewin671.remoteagent.core.proto.SessionDirectChipView
 import io.github.lewin671.remoteagent.core.proto.Text as CoreText
@@ -499,5 +502,38 @@ class V63UiInteractionsTest {
         } finally {
             remote.close()
         }
+    }
+
+    @Test
+    fun timelineInputStateRendersCoreTerminalAndRestoreActions() {
+        val needsTerminalItem = SessionTimelineItem.newBuilder()
+            .setId("is:nt1")
+            .setInputState(
+                SessionInputStateItem.newBuilder()
+                    .setKind(SessionInputNoticeKind.SESSION_INPUT_NOTICE_KIND_NEEDS_TERMINAL)
+                    .setRequestId("nt1")
+                    .setPreview("rerun tests")
+                    .setStatusText(coreLit("写入终端失败"))
+                    .setIsError(false)
+                    .setCanRestore(true)
+                    .setCanOpenTerminal(true),
+            )
+            .build()
+        var terminalClicks = 0
+        var restoredId = ""
+        ui.setContent {
+            RaTheme(ThemeMode.LIGHT) {
+                TimelineItemView(
+                    item = needsTerminalItem,
+                    onRestoreInput = { id, _ -> restoredId = id },
+                    onTerminalPopup = { terminalClicks++ },
+                )
+            }
+        }
+        ui.waitForIdle()
+        ui.onNodeWithText("去终端").assertIsDisplayed().performClick()
+        ui.onNodeWithText("放回输入框").assertIsDisplayed().performClick()
+        assertEquals(1, terminalClicks)
+        assertEquals("nt1", restoredId)
     }
 }

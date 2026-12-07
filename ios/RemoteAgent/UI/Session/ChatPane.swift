@@ -320,7 +320,7 @@ struct ChatPane: View {
     let sessionID: String
     let vm: PBSessionViewModel?
     var focusComposerTrigger: Int = 0
-    let onTerminal: () -> Void
+    let onTerminal: @MainActor @Sendable () -> Void
     let onLoadEarlier: (Bool, UInt64) -> Void
     let onToggleGroup: @MainActor @Sendable (String) -> Void
 
@@ -404,6 +404,7 @@ struct ChatPane: View {
         )
         let jump = context.sessionStore.scheduledJump(sessionID)
         let ready = vm != nil && (!tl.loading || tl.loaded || !rows.isEmpty)
+        let openTerminal: (@MainActor @Sendable () -> Void)? = header.capabilities.terminalAvailable ? onTerminal : nil
         ChatCollection(
             items: listItems(tl: tl, rows: rows, env: env),
             env: env,
@@ -486,6 +487,7 @@ struct ChatPane: View {
                         await context.coreHost.putBackInput(sessionID: sessionID, requestID: requestId)
                     }
                 },
+                terminal: openTerminal,
                 toggleGroup: onToggleGroup,
                 select: selectMessage
             )

@@ -293,57 +293,31 @@ export const TimelineRow = memo(function TimelineRow({
     }
     case "inputState": {
       const s = item.kind.value;
-      const status = renderText(s.statusText);
-      const reason = renderText(s.reasonText);
+      const caption = renderText(s.statusText);
       const att = s.requestId ? outboxAttachments?.get(s.requestId) : undefined;
-      if (s.kind === SessionInputNoticeKind.CANCELED) {
-        return null;
+      const toneCls = s.isError ? "fail" : "warn";
+      const showBubble = Boolean(
+        s.preview ||
+          att?.length ||
+          s.kind === SessionInputNoticeKind.FAILED ||
+          s.kind === SessionInputNoticeKind.NEEDS_TERMINAL,
+      );
+      if (!showBubble) {
+        return <div className={"sysline " + toneCls}>{caption}</div>;
       }
-      if (s.kind === SessionInputNoticeKind.UNSENT_ON_EXIT) {
-        return s.preview ? (
-          <div className="me fail unsent">
-            <div>{s.preview}</div>
-            <small>
-              {status || i18n.t("session.ended_send_failed")}
-              {onRestoreText && <button onClick={() => onRestoreText(s.preview, s.requestId)}>{i18n.t("composer.restore")}</button>}
-            </small>
-          </div>
-        ) : (
-          <div className="sysline fail">{status || i18n.t("session.ended_message_failed")}</div>
-        );
-      }
-      if (s.kind === SessionInputNoticeKind.NEEDS_TERMINAL) {
-        return (
-          <div className="me warn">
-            <OutboxThumbs items={att} attachments={attachments} />
-            <div>{s.preview || i18n.t("composer.message_fallback")}</div>
-            <small>
-              {reason || status}
-              {onTerminal && <button onClick={onTerminal}>{i18n.t("session.go_terminal")}</button>}
-              {s.preview && onRestoreText && <button onClick={() => onRestoreText(s.preview, s.requestId)}>{i18n.t("composer.restore")}</button>}
-            </small>
-          </div>
-        );
-      }
-      if (s.kind === SessionInputNoticeKind.FAILED) {
-        return (
-          <div className="me fail">
-            <OutboxThumbs items={att} attachments={attachments} />
-            <div>{s.preview || i18n.t("composer.message_fallback")}</div>
-            <small>
-              {reason || status}
-              {s.preview && onRestoreText && <button onClick={() => onRestoreText(s.preview, s.requestId)}>{i18n.t("composer.restore")}</button>}
-            </small>
-          </div>
-        );
-      }
-      return s.preview ? (
-        <div className="me warn">
-          <div>{s.preview}</div>
-          <small>{status || i18n.t("composer.unconfirmed")}</small>
+      const unsentCls = s.kind === SessionInputNoticeKind.UNSENT_ON_EXIT ? " unsent" : "";
+      return (
+        <div className={"me " + toneCls + unsentCls}>
+          <OutboxThumbs items={att} attachments={attachments} />
+          <div>{s.preview || i18n.t("composer.message_fallback")}</div>
+          <small>
+            {caption}
+            {s.canOpenTerminal && onTerminal && <button onClick={onTerminal}>{i18n.t("session.go_terminal")}</button>}
+            {s.canRestore && onRestoreText && (
+              <button onClick={() => onRestoreText(s.preview, s.requestId)}>{i18n.t("composer.restore")}</button>
+            )}
+          </small>
         </div>
-      ) : (
-        <div className="sysline warn">{status || i18n.t("composer.message_unconfirmed")}</div>
       );
     }
     case "quietScheduledGroup": {

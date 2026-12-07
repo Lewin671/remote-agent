@@ -1538,7 +1538,6 @@
     <string name="session_ended" formatted="false">"Session ended"</string>
     <string name="session_ended_at">"%1$sEnded"</string>
     <string name="session_ended_message_failed" formatted="false">"A message was not sent: session ended"</string>
-    <string name="session_ended_send_failed" formatted="false">"Not sent: session ended"</string>
     <string name="session_fork" formatted="false">"Fork session"</string>
     <string name="session_fork_after_pending" formatted="false">"Available after pending items are handled"</string>
     <string name="session_fork_after_turn" formatted="false">"Available after this turn"</string>

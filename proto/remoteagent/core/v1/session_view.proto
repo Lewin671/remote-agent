@@ -988,20 +988,25 @@ message SessionForkItem {
 }
 
 enum SessionInputNoticeKind {
+  reserved 2;
+  reserved "SESSION_INPUT_NOTICE_KIND_CANCELED";
   SESSION_INPUT_NOTICE_KIND_UNSPECIFIED = 0;
   SESSION_INPUT_NOTICE_KIND_UNSENT_ON_EXIT = 1;
-  SESSION_INPUT_NOTICE_KIND_CANCELED = 2;
   SESSION_INPUT_NOTICE_KIND_FAILED = 3;
   SESSION_INPUT_NOTICE_KIND_NEEDS_TERMINAL = 4;
   SESSION_INPUT_NOTICE_KIND_UNCONFIRMED = 5;
 }
 
 message SessionInputStateItem {
+  reserved 5;
+  reserved "reason_text";
   SessionInputNoticeKind kind = 1;
   string request_id = 2;
   string preview = 3;
   Text status_text = 4;
-  Text reason_text = 5;
+  bool is_error = 6;
+  bool can_restore = 7;
+  bool can_open_terminal = 8;
 }
 
 message SessionQuietScheduledGroupItem {

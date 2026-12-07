@@ -1086,7 +1086,6 @@ type SessionInputNoticeKind int32
 const (
 	SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_UNSPECIFIED    SessionInputNoticeKind = 0
 	SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_UNSENT_ON_EXIT SessionInputNoticeKind = 1
-	SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_CANCELED       SessionInputNoticeKind = 2
 	SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_FAILED         SessionInputNoticeKind = 3
 	SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_NEEDS_TERMINAL SessionInputNoticeKind = 4
 	SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_UNCONFIRMED    SessionInputNoticeKind = 5
@@ -1097,7 +1096,6 @@ var (
 	SessionInputNoticeKind_name = map[int32]string{
 		0: "SESSION_INPUT_NOTICE_KIND_UNSPECIFIED",
 		1: "SESSION_INPUT_NOTICE_KIND_UNSENT_ON_EXIT",
-		2: "SESSION_INPUT_NOTICE_KIND_CANCELED",
 		3: "SESSION_INPUT_NOTICE_KIND_FAILED",
 		4: "SESSION_INPUT_NOTICE_KIND_NEEDS_TERMINAL",
 		5: "SESSION_INPUT_NOTICE_KIND_UNCONFIRMED",
@@ -1105,7 +1103,6 @@ var (
 	SessionInputNoticeKind_value = map[string]int32{
 		"SESSION_INPUT_NOTICE_KIND_UNSPECIFIED":    0,
 		"SESSION_INPUT_NOTICE_KIND_UNSENT_ON_EXIT": 1,
-		"SESSION_INPUT_NOTICE_KIND_CANCELED":       2,
 		"SESSION_INPUT_NOTICE_KIND_FAILED":         3,
 		"SESSION_INPUT_NOTICE_KIND_NEEDS_TERMINAL": 4,
 		"SESSION_INPUT_NOTICE_KIND_UNCONFIRMED":    5,
@@ -7811,14 +7808,16 @@ func (x *SessionForkItem) GetText() *Text {
 }
 
 type SessionInputStateItem struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Kind          SessionInputNoticeKind `protobuf:"varint,1,opt,name=kind,proto3,enum=remoteagent.core.v1.SessionInputNoticeKind" json:"kind,omitempty"`
-	RequestId     string                 `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	Preview       string                 `protobuf:"bytes,3,opt,name=preview,proto3" json:"preview,omitempty"`
-	StatusText    *Text                  `protobuf:"bytes,4,opt,name=status_text,json=statusText,proto3" json:"status_text,omitempty"`
-	ReasonText    *Text                  `protobuf:"bytes,5,opt,name=reason_text,json=reasonText,proto3" json:"reason_text,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Kind            SessionInputNoticeKind `protobuf:"varint,1,opt,name=kind,proto3,enum=remoteagent.core.v1.SessionInputNoticeKind" json:"kind,omitempty"`
+	RequestId       string                 `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	Preview         string                 `protobuf:"bytes,3,opt,name=preview,proto3" json:"preview,omitempty"`
+	StatusText      *Text                  `protobuf:"bytes,4,opt,name=status_text,json=statusText,proto3" json:"status_text,omitempty"`
+	IsError         bool                   `protobuf:"varint,6,opt,name=is_error,json=isError,proto3" json:"is_error,omitempty"`
+	CanRestore      bool                   `protobuf:"varint,7,opt,name=can_restore,json=canRestore,proto3" json:"can_restore,omitempty"`
+	CanOpenTerminal bool                   `protobuf:"varint,8,opt,name=can_open_terminal,json=canOpenTerminal,proto3" json:"can_open_terminal,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *SessionInputStateItem) Reset() {
@@ -7879,11 +7878,25 @@ func (x *SessionInputStateItem) GetStatusText() *Text {
 	return nil
 }
 
-func (x *SessionInputStateItem) GetReasonText() *Text {
+func (x *SessionInputStateItem) GetIsError() bool {
 	if x != nil {
-		return x.ReasonText
+		return x.IsError
 	}
-	return nil
+	return false
+}
+
+func (x *SessionInputStateItem) GetCanRestore() bool {
+	if x != nil {
+		return x.CanRestore
+	}
+	return false
+}
+
+func (x *SessionInputStateItem) GetCanOpenTerminal() bool {
+	if x != nil {
+		return x.CanOpenTerminal
+	}
+	return false
 }
 
 type SessionQuietScheduledGroupItem struct {
@@ -10045,16 +10058,18 @@ const file_remoteagent_core_v1_session_view_proto_rawDesc = "" +
 	"\x0fSessionForkItem\x12*\n" +
 	"\x11source_session_id\x18\x01 \x01(\tR\x0fsourceSessionId\x12<\n" +
 	"\fsource_title\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\vsourceTitle\x12-\n" +
-	"\x04text\x18\x03 \x01(\v2\x19.remoteagent.core.v1.TextR\x04text\"\x89\x02\n" +
+	"\x04text\x18\x03 \x01(\v2\x19.remoteagent.core.v1.TextR\x04text\"\xc8\x02\n" +
 	"\x15SessionInputStateItem\x12?\n" +
 	"\x04kind\x18\x01 \x01(\x0e2+.remoteagent.core.v1.SessionInputNoticeKindR\x04kind\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x02 \x01(\tR\trequestId\x12\x18\n" +
 	"\apreview\x18\x03 \x01(\tR\apreview\x12:\n" +
 	"\vstatus_text\x18\x04 \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
-	"statusText\x12:\n" +
-	"\vreason_text\x18\x05 \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
-	"reasonText\"\xcc\x02\n" +
+	"statusText\x12\x19\n" +
+	"\bis_error\x18\x06 \x01(\bR\aisError\x12\x1f\n" +
+	"\vcan_restore\x18\a \x01(\bR\n" +
+	"canRestore\x12*\n" +
+	"\x11can_open_terminal\x18\b \x01(\bR\x0fcanOpenTerminalJ\x04\b\x05\x10\x06R\vreason_text\"\xcc\x02\n" +
 	"\x1eSessionQuietScheduledGroupItem\x12\x19\n" +
 	"\bgroup_id\x18\x01 \x01(\tR\agroupId\x12*\n" +
 	"\x11scheduled_task_id\x18\x02 \x01(\tR\x0fscheduledTaskId\x12\x1b\n" +
@@ -10312,14 +10327,13 @@ const file_remoteagent_core_v1_session_view_proto_rawDesc = "" +
 	"\x1bSESSION_NOTE_KIND_COMPACTED\x10\x05\x12#\n" +
 	"\x1fSESSION_NOTE_KIND_MODEL_CHANGED\x10\x06\x12\"\n" +
 	"\x1eSESSION_NOTE_KIND_MODE_CHANGED\x10\a\x12&\n" +
-	"\"SESSION_NOTE_KIND_TERMINAL_CHANGES\x10\b*\x98\x02\n" +
+	"\"SESSION_NOTE_KIND_TERMINAL_CHANGES\x10\b*\x9a\x02\n" +
 	"\x16SessionInputNoticeKind\x12)\n" +
 	"%SESSION_INPUT_NOTICE_KIND_UNSPECIFIED\x10\x00\x12,\n" +
-	"(SESSION_INPUT_NOTICE_KIND_UNSENT_ON_EXIT\x10\x01\x12&\n" +
-	"\"SESSION_INPUT_NOTICE_KIND_CANCELED\x10\x02\x12$\n" +
+	"(SESSION_INPUT_NOTICE_KIND_UNSENT_ON_EXIT\x10\x01\x12$\n" +
 	" SESSION_INPUT_NOTICE_KIND_FAILED\x10\x03\x12,\n" +
 	"(SESSION_INPUT_NOTICE_KIND_NEEDS_TERMINAL\x10\x04\x12)\n" +
-	"%SESSION_INPUT_NOTICE_KIND_UNCONFIRMED\x10\x05*\x8f\x02\n" +
+	"%SESSION_INPUT_NOTICE_KIND_UNCONFIRMED\x10\x05\"\x04\b\x02\x10\x02*\"SESSION_INPUT_NOTICE_KIND_CANCELED*\x8f\x02\n" +
 	"\x18SessionSimpleCommandKind\x12+\n" +
 	"'SESSION_SIMPLE_COMMAND_KIND_UNSPECIFIED\x10\x00\x12)\n" +
 	"%SESSION_SIMPLE_COMMAND_KIND_INTERRUPT\x10\x01\x12$\n" +
@@ -10691,18 +10705,17 @@ var file_remoteagent_core_v1_session_view_proto_depIdxs = []int32{
 	98,  // 227: remoteagent.core.v1.SessionForkItem.text:type_name -> remoteagent.core.v1.Text
 	18,  // 228: remoteagent.core.v1.SessionInputStateItem.kind:type_name -> remoteagent.core.v1.SessionInputNoticeKind
 	98,  // 229: remoteagent.core.v1.SessionInputStateItem.status_text:type_name -> remoteagent.core.v1.Text
-	98,  // 230: remoteagent.core.v1.SessionInputStateItem.reason_text:type_name -> remoteagent.core.v1.Text
-	98,  // 231: remoteagent.core.v1.SessionQuietScheduledGroupItem.title:type_name -> remoteagent.core.v1.Text
-	50,  // 232: remoteagent.core.v1.SessionQuietScheduledGroupItem.items:type_name -> remoteagent.core.v1.SessionTimelineItem
-	98,  // 233: remoteagent.core.v1.SessionSkeletonItem.text:type_name -> remoteagent.core.v1.Text
-	107, // 234: remoteagent.core.v1.SessionAnswerPlanAction.choice:type_name -> remoteagent.v1.PlanChoice
-	19,  // 235: remoteagent.core.v1.SessionSimpleCommandAction.kind:type_name -> remoteagent.core.v1.SessionSimpleCommandKind
-	102, // 236: remoteagent.core.v1.SessionSetApprovalModeAction.mode:type_name -> remoteagent.v1.ApprovalMode
-	237, // [237:237] is the sub-list for method output_type
-	237, // [237:237] is the sub-list for method input_type
-	237, // [237:237] is the sub-list for extension type_name
-	237, // [237:237] is the sub-list for extension extendee
-	0,   // [0:237] is the sub-list for field type_name
+	98,  // 230: remoteagent.core.v1.SessionQuietScheduledGroupItem.title:type_name -> remoteagent.core.v1.Text
+	50,  // 231: remoteagent.core.v1.SessionQuietScheduledGroupItem.items:type_name -> remoteagent.core.v1.SessionTimelineItem
+	98,  // 232: remoteagent.core.v1.SessionSkeletonItem.text:type_name -> remoteagent.core.v1.Text
+	107, // 233: remoteagent.core.v1.SessionAnswerPlanAction.choice:type_name -> remoteagent.v1.PlanChoice
+	19,  // 234: remoteagent.core.v1.SessionSimpleCommandAction.kind:type_name -> remoteagent.core.v1.SessionSimpleCommandKind
+	102, // 235: remoteagent.core.v1.SessionSetApprovalModeAction.mode:type_name -> remoteagent.v1.ApprovalMode
+	236, // [236:236] is the sub-list for method output_type
+	236, // [236:236] is the sub-list for method input_type
+	236, // [236:236] is the sub-list for extension type_name
+	236, // [236:236] is the sub-list for extension extendee
+	0,   // [0:236] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_session_view_proto_init() }

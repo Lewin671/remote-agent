@@ -32,6 +32,7 @@ struct ChatActions: Sendable {
     var image: @MainActor (_ seq: UInt64, _ index: Int) -> Void = { _, _ in }
     var session: @MainActor (String) -> Void = { _ in }
     var putBack: @MainActor (_ requestId: String) -> Void = { _ in }
+    var terminal: (@MainActor @Sendable () -> Void)?
     var toggleGroup: @MainActor (String) -> Void = { _ in }
     var select: @MainActor (String) -> Void = { _ in }
 }
@@ -169,15 +170,22 @@ struct ChatRowView: View, Equatable {
             PlanCard(key: tlItem.id, plan: p)
 
         case .inputState(let u):
-            let caption = u.statusText.rendered()
+            let caption = u.hasStatusText ? u.statusText.rendered() : ""
             let bodyText = u.preview.isEmpty ? L10n.queueIosMessage() : u.preview
-            let links: [ChatLink] = u.kind == .unsentOnExit && !u.preview.isEmpty
-                ? [ChatLink(L10n.composerRestore()) { actions.putBack(u.requestID) }]
-                : []
+            let links: [ChatLink] = {
+                var out: [ChatLink] = []
+                if u.canOpenTerminal, let onTerminal = actions.terminal {
+                    out.append(ChatLink(L10n.sessionGoTerminal(), action: onTerminal))
+                }
+                if u.canRestore {
+                    out.append(ChatLink(L10n.composerRestore()) { actions.putBack(u.requestID) })
+                }
+                return out
+            }()
             ChatBubble(
                 bodyText,
-                caption: caption.isEmpty ? (u.hasReasonText ? u.reasonText.rendered() : nil) : caption,
-                captionColor: u.kind == .failed || u.kind == .unsentOnExit ? DS.red : DS.orangeInk,
+                caption: caption.isEmpty ? nil : caption,
+                captionColor: u.isError ? DS.red : DS.orangeInk,
                 links: links
             )
 

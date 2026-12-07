@@ -1339,7 +1339,6 @@ public enum L10n {
     public static func sessionEnded(locale: String = MessageLocale.current) -> String { f("session_ended", locale) }
     public static func sessionEndedAt(time: String, locale: String = MessageLocale.current) -> String { f("session_ended_at", locale, [time]) }
     public static func sessionEndedMessageFailed(locale: String = MessageLocale.current) -> String { f("session_ended_message_failed", locale) }
-    public static func sessionEndedSendFailed(locale: String = MessageLocale.current) -> String { f("session_ended_send_failed", locale) }
     public static func sessionFork(locale: String = MessageLocale.current) -> String { f("session_fork", locale) }
     public static func sessionForkAfterPending(locale: String = MessageLocale.current) -> String { f("session_fork_after_pending", locale) }
     public static func sessionForkAfterTurn(locale: String = MessageLocale.current) -> String { f("session_fork_after_turn", locale) }
@@ -3397,7 +3396,6 @@ public enum L10nMessage {
     public static func sessionEnded() -> LocalizedMessage { .init(key: "session_ended") }
     public static func sessionEndedAt(time: String) -> LocalizedMessage { .init(key: "session_ended_at", arguments: [.string(time)]) }
     public static func sessionEndedMessageFailed() -> LocalizedMessage { .init(key: "session_ended_message_failed") }
-    public static func sessionEndedSendFailed() -> LocalizedMessage { .init(key: "session_ended_send_failed") }
     public static func sessionFork() -> LocalizedMessage { .init(key: "session_fork") }
     public static func sessionForkAfterPending() -> LocalizedMessage { .init(key: "session_fork_after_pending") }
     public static func sessionForkAfterTurn() -> LocalizedMessage { .init(key: "session_fork_after_turn") }
@@ -4603,20 +4601,20 @@ security.waiting_for_the_new_device_to_enter_the_pairing,security.waiting_for_th
 session.abandon_fork,session.android_fork_connected,session.approval_resolved,session.auto_title_hint,session.back_task
 session.chat,session.compact,session.compacted,session.compacting,session.connect_resume,session.context
 session.effort_locked,session.end,session.end_action,session.end_title,session.ended,session.ended_message_failed
-session.ended_send_failed,session.fork,session.fork_after_pending,session.fork_after_turn,session.fork_expired
-session.fork_unknown,session.forking,session.go_terminal,session.history_unreadable,session.interrupt
-session.interrupt_turn,session.interrupted,session.ios_collapsed,session.ios_connect_read,session.ios_expand
-session.ios_latest,session.ios_message_text,session.ios_missing,session.ios_reasoning,session.ios_select_text
-session.ios_select_text_hint,session.ios_title_field,session.ios_your_message,session.latest
-session.load_earlier_messages,session.loading_earlier,session.model_locked,session.no_effort,session.not_running
-session.notify_receipt,session.notify_receipt_expand,session.only_current,session.origin_elsewhere,session.origin_other
-session.other_session,session.reading_models,session.rename,session.rename_title,session.reply_moves,session.resume
-session.resuming,session.schedule_send,session.settings,session.skeleton,session.split,session.switch_after_turn
-session.switch_connected,session.switch_idle,session.terminal,session.thinking,session.title,session.title_label
-session.try_again,session.update_computer,session.usage_entry_empty_hint,session.usage_entry_no_data
-session.usage_entry_offline_none,session.usage_entry_read_failed,session.usage_entry_title,session.view,settings.about
-settings.account_quota,settings.account_security_title,settings.add_device_item,settings.add_first_computer
-settings.added,settings.appearance,settings.approval_timeout,settings.attachment_storage
+session.fork,session.fork_after_pending,session.fork_after_turn,session.fork_expired,session.fork_unknown
+session.forking,session.go_terminal,session.history_unreadable,session.interrupt,session.interrupt_turn
+session.interrupted,session.ios_collapsed,session.ios_connect_read,session.ios_expand,session.ios_latest
+session.ios_message_text,session.ios_missing,session.ios_reasoning,session.ios_select_text,session.ios_select_text_hint
+session.ios_title_field,session.ios_your_message,session.latest,session.load_earlier_messages,session.loading_earlier
+session.model_locked,session.no_effort,session.not_running,session.notify_receipt,session.notify_receipt_expand
+session.only_current,session.origin_elsewhere,session.origin_other,session.other_session,session.reading_models
+session.rename,session.rename_title,session.reply_moves,session.resume,session.resuming,session.schedule_send
+session.settings,session.skeleton,session.split,session.switch_after_turn,session.switch_connected,session.switch_idle
+session.terminal,session.thinking,session.title,session.title_label,session.try_again,session.update_computer
+session.usage_entry_empty_hint,session.usage_entry_no_data,session.usage_entry_offline_none
+session.usage_entry_read_failed,session.usage_entry_title,session.view,settings.about,settings.account_quota
+settings.account_security_title,settings.add_device_item,settings.add_first_computer,settings.added,settings.appearance
+settings.approval_timeout,settings.attachment_storage
 settings.attachments_are_stored_on_this_computer_session_files_remain,settings.automatically_end_idle_sessions
 settings.cannot_receive,settings.cannot_sign_in_to_the_relay_right_now,settings.check_for_updates,settings.checking
 settings.clear_reclaimable_attachments_and_cache,settings.clear_settings

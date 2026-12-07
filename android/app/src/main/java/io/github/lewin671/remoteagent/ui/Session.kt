@@ -751,7 +751,7 @@ internal fun ChatPane(
                                     onRestoreInput = { reqId, _ ->
                                         remote.putBackDraftInput(sid, reqId)
                                     },
-                                    onTerminalPopup = onTerminal,
+                                    onTerminalPopup = if (header.capabilities.terminalAvailable) onTerminal else null,
                                 )
                             }
                         }
