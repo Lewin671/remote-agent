@@ -397,7 +397,7 @@ function PlanButtons({
             {resultMsg && (
               <Banner
                 kind="err"
-                action={singleAction ? (retryable ? i18n.t("common.retry") : i18n.t("common.cancel")) : undefined}
+                action={singleAction ? (retryable ? i18n.t("common.retry") : i18n.t("new_session.android_abandon")) : undefined}
                 onAction={singleAction ? (retryable ? () => onRetryCommand!(slotKey) : () => onAbandonCommand(slotKey)) : undefined}
               >
                 {resultMsg}
@@ -407,7 +407,7 @@ function PlanButtons({
               <div className="btns decide">
                 {abandonable && (
                   <button type="button" className="btn" onClick={() => onAbandonCommand(slotKey)}>
-                    {i18n.t("common.cancel")}
+                    {i18n.t("new_session.android_abandon")}
                   </button>
                 )}
                 {retryable && (
