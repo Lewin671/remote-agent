@@ -309,7 +309,7 @@ final class Harness {
 @MainActor
 func withHarness<T>(
     keychain: KeychainOps = .live,
-    _ body: (Harness) async throws -> T
+    _ body: @MainActor (Harness) async throws -> T
 ) async rethrows -> T {
     let h = Harness(keychain: keychain)
     return try await withAsyncCleanup({ await h.cleanUp() }) {

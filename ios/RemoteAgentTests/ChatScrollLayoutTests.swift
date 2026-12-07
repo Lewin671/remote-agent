@@ -116,7 +116,7 @@ private func sessionViewModel(
                 window.rootViewController = nil
                 if let previousKey, !previousKey.isHidden { previousKey.makeKey() }
             }
-            func find(_ view: UIView) -> UIScrollView? {
+            @MainActor func find(_ view: UIView) -> UIScrollView? {
                 if let scroll = view as? UIScrollView { return scroll }
                 return view.subviews.lazy.compactMap { find($0) }.first
             }
@@ -246,7 +246,7 @@ private func sessionViewModel(
                 window.rootViewController = nil
                 if let previousKey, !previousKey.isHidden { previousKey.makeKey() }
             }
-            func descendants(_ view: UIView) -> [UIView] {
+            @MainActor func descendants(_ view: UIView) -> [UIView] {
                 [view] + view.subviews.flatMap(descendants)
             }
             try await waitForLayout {

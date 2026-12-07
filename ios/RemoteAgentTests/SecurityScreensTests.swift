@@ -371,7 +371,7 @@ private enum SwiftUIViewInspector {
             try await h.model.waitForLoadForTest()
             let host = h.model.coreHost
 
-            func inspectStage(_ root: PBAppRootViewModel, context: AccountContext? = nil) -> (types: [String], strings: [String]) {
+            @MainActor func inspectStage(_ root: PBAppRootViewModel, context: AccountContext? = nil) -> (types: [String], strings: [String]) {
                 h.model.screens.appRoot = root
                 let view = RootView.stageView(for: root, context: context, coreHost: host)
                 let vc = UIHostingController(rootView: RootView().environment(h.model))
@@ -450,7 +450,7 @@ private enum SwiftUIViewInspector {
         try await withAsyncCleanup({ await model.closeAsyncForTest() }) {
             let context = try #require(model.context)
 
-            func hostAndCheck<V: View>(_ view: V) {
+            @MainActor func hostAndCheck<V: View>(_ view: V) {
                 let vc = UIHostingController(
                     rootView: view
                         .environment(model)
