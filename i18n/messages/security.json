@@ -3449,22 +3449,6 @@
     }
   },
   {
-    "key": "security.regenerate_recovery_code",
-    "zh-CN": "重新生成恢复码",
-    "en": "Regenerate recovery code",
-    "notes": "Security 页面或对应功能的状态、操作标签或错误说明。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "security.computers_can_only_run_clis_and_cannot_take_over",
     "zh-CN": "电脑只能运行 CLI，不能接管管理权。",
     "en": "Computers can only run CLIs and cannot take over management.",

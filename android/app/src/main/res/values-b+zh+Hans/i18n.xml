@@ -1375,7 +1375,6 @@
     <string name="security_recovery_request_pending_eligible_at">"恢复申请待处理 · 可生效时间：%1$s"</string>
     <string name="security_recovery_was_rejected_you_can_apply_again" formatted="false">"恢复已被否决，可以重新申请。"</string>
     <string name="security_refresh_successor_devices" formatted="false">"刷新接任设备"</string>
-    <string name="security_regenerate_recovery_code" formatted="false">"重新生成恢复码"</string>
     <string name="security_registration_proof_of_work_expired_retry_the_original_draft" formatted="false">"注册工作量证明已过期，请重试原草稿"</string>
     <string name="security_registration_proof_of_work_is_invalid_or_expired" formatted="false">"注册工作量证明无效或已过期"</string>
     <string name="security_reject" formatted="false">"否决"</string>

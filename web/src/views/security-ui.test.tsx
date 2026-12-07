@@ -15,6 +15,7 @@ import {
   ExitConfirmStep,
   ExitIntentKind,
   getCoreHost,
+  HandoffRole,
   type CoreHost,
 } from "../core/host";
 import {
@@ -166,6 +167,26 @@ it.each(["authority", "member", "machine"])(
   },
 );
 
+it("routes handoff public-profile repair to settings/rejoin instead of exitRequest", async () => {
+  const r = demo("role=member");
+  const coreHost = getCoreHost(r);
+  const go = vi.fn();
+  const exitSpy = vi.spyOn(coreHost, "exitRequest");
+  vi.spyOn(coreHost, "handoffAction").mockImplementation(() => undefined);
+  vi.spyOn(coreHost, "viewHandoff").mockReturnValue(
+    create(HandoffViewModelSchema, {
+      role: HandoffRole.INCOMING_CANDIDATE,
+      needsPublicProfileRestore: true,
+    }),
+  );
+
+  await mount(<SecurityPage remote={r} go={go} onBack={() => {}} />);
+  await click(message("security.take_over_management"));
+  await click(message("security.pair_again"));
+  expect(go).toHaveBeenCalledWith("settings/rejoin");
+  expect(exitSpy).not.toHaveBeenCalled();
+});
+
 it("separates device removal from archive deletion and retains the actions after an error", async () => {
   const {
     DeviceManagementActionViewSchema,
@@ -287,3 +308,23 @@ it.each(["authority", "member", "machine"])(
     expect(!!button(message("security.take_over_management"))).toBe(role === "member");
   },
 );
+
+it("routes handoff public-profile repair to settings/rejoin instead of exitRequest", async () => {
+  const r = demo("role=member");
+  const coreHost = getCoreHost(r);
+  const go = vi.fn();
+  const exitSpy = vi.spyOn(coreHost, "exitRequest");
+  vi.spyOn(coreHost, "handoffAction").mockImplementation(() => undefined);
+  vi.spyOn(coreHost, "viewHandoff").mockReturnValue(
+    create(HandoffViewModelSchema, {
+      role: HandoffRole.INCOMING_CANDIDATE,
+      needsPublicProfileRestore: true,
+    }),
+  );
+
+  await mount(<SecurityPage remote={r} go={go} onBack={() => {}} />);
+  await click(message("security.take_over_management"));
+  await click(message("security.pair_again"));
+  expect(go).toHaveBeenCalledWith("settings/rejoin");
+  expect(exitSpy).not.toHaveBeenCalled();
+});

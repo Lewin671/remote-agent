@@ -1210,7 +1210,6 @@ object UiMessages {
     fun securityRecoveryRequestPendingEligibleAt(value: String): UiMessage = UiMessage("security.recovery_request_pending_eligible_at", mapOf("value" to value))
     fun securityRecoveryWasRejectedYouCanApplyAgain(): UiMessage = UiMessage("security.recovery_was_rejected_you_can_apply_again")
     fun securityRefreshSuccessorDevices(): UiMessage = UiMessage("security.refresh_successor_devices")
-    fun securityRegenerateRecoveryCode(): UiMessage = UiMessage("security.regenerate_recovery_code")
     fun securityRegistrationProofOfWorkExpiredRetryTheOriginalDraft(): UiMessage = UiMessage("security.registration_proof_of_work_expired_retry_the_original_draft")
     fun securityRegistrationProofOfWorkIsInvalidOrExpired(): UiMessage = UiMessage("security.registration_proof_of_work_is_invalid_or_expired")
     fun securityReject(): UiMessage = UiMessage("security.reject")

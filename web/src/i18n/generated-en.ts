@@ -1558,7 +1558,6 @@ export const messages = {
   "security.recovery_request_pending_eligible_at": "Recovery request pending. Eligible at: {value}",
   "security.recovery_was_rejected_you_can_apply_again": "Recovery was rejected. You can apply again.",
   "security.refresh_successor_devices": "Refresh successor devices",
-  "security.regenerate_recovery_code": "Regenerate recovery code",
   "security.registration_proof_of_work_expired_retry_the_original_draft": "Registration proof of work expired. Retry the original draft.",
   "security.registration_proof_of_work_is_invalid_or_expired": "Registration proof of work is invalid or expired",
   "security.reject": "Reject",

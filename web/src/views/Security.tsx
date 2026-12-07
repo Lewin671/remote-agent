@@ -16,6 +16,7 @@ import {
   useExitConfirmView,
   useHandoffView,
   type CoreHost,
+  type Go,
 } from "../core/host";
 import { renderText as fmt } from "../core/text";
 import { BROWSER_AUTHORITY_NOTICE } from "../core/security-client";
@@ -93,9 +94,11 @@ function bannerToneKind(tone: SecurityBannerTone): "" | "warn" | "err" {
 
 export function SecurityPage({
   remote,
+  go,
   onBack,
 }: {
   remote: Remote;
+  go?: Go;
   onBack: () => void;
 }) {
   const host = useCoreHost(remote);
@@ -381,7 +384,7 @@ export function SecurityPage({
                 <button
                   className="btn"
                   disabled={handoff.busy}
-                  onClick={() => host.exitRequest(ExitIntentKind.REJOIN_PAIRING, "")}
+                  onClick={() => go?.("settings/rejoin")}
                 >
                   {l10n.t("security.pair_again")}
                 </button>

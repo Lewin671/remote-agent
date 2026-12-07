@@ -6,11 +6,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import io.github.lewin671.remoteagent.core.proto.AccountSecurityViewModel
 import io.github.lewin671.remoteagent.core.proto.HandoffRole
 import io.github.lewin671.remoteagent.core.proto.HandoffViewModel
@@ -84,7 +86,52 @@ class AuthorityBackupTest {
         ui.onNodeWithContentDescription("恢复码二维码").assertExists()
         ui.onNodeWithText("我已保存，通知管理端").performScrollTo().performClick()
         ui.onNodeWithText("恢复码已确认保存，等待当前管理端批准；可以重新打开此页查看。").assertExists()
+        ui.onNodeWithText("生成新的恢复码").assertDoesNotExist()
+        ui.onNodeWithText("重新生成恢复码").assertDoesNotExist()
         assertEquals(2, publishes)
+    }
+
+    @Test
+    fun handoffNeedsPublicProfileRestoreRendersRePairAndRecoveryRestore() {
+        var rePaired = 0
+        var restored = ""
+        val vm = HandoffViewModel.newBuilder()
+            .setRole(HandoffRole.HANDOFF_ROLE_INCOMING_CANDIDATE)
+            .setNeedsPublicProfileRestore(true)
+            .build()
+        show {
+            HandoffPreparationContent(
+                vm = vm,
+                onPrepareCode = {},
+                onPublishOffer = {},
+                onRePair = { rePaired++ },
+                onRestorePublicProfile = { restored = it },
+            )
+        }
+        ui.onNodeWithText("生成新的恢复码").assertDoesNotExist()
+        ui.onNodeWithText("补齐账户公钥").assertExists()
+        ui.onNodeWithText("重新配对").performClick()
+        assertEquals(1, rePaired)
+        ui.onNodeWithText("补齐公开资料").assertIsNotEnabled()
+        ui.onNodeWithText("XXXX-XXXX-…").performTextInput("ABCD-EFGH")
+        ui.onNodeWithText("补齐公开资料").performScrollTo().performClick()
+        assertEquals("ABCD-EFGH", restored)
+    }
+
+    @Test
+    fun handoffDisablesPrepareButtonWhenCoreDisallowsPrepareCode() {
+        val vm = HandoffViewModel.newBuilder()
+            .setRole(HandoffRole.HANDOFF_ROLE_INCOMING_CANDIDATE)
+            .setCanPrepareCode(false)
+            .build()
+        show {
+            HandoffPreparationContent(
+                vm = vm,
+                onPrepareCode = {},
+                onPublishOffer = {},
+            )
+        }
+        ui.onNodeWithText("生成新的恢复码").assertIsNotEnabled()
     }
 
     @Test

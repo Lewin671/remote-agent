@@ -11,7 +11,7 @@ import {
 } from "./views/pages";
 import { useConnectionView, useCoreHost, useSchedulesView } from "./core/host";
 import { Plus } from "./icons";
-import { useWide } from "./ui";
+import { NavBar, useWide } from "./ui";
 
 const Setup = page(() => import("./views/Pairing").then(m => ({ default: m.Setup })));
 const loading = <div className="page" aria-hidden="true" />;
@@ -153,8 +153,16 @@ export default function Workspace({ remote }: { remote: Remote }) {
     const decode = (s: string) => { try { return decodeURIComponent(s); } catch { return s; } };
     page = <ManagePage remote={remote} machineId={rest[0] ? decode(rest[0]) : ""} go={go} onBack={back} />;
   }
-  else if (kind === "settings" && arg === "rejoin") page = <Suspense fallback={loading}><Setup host={host} existingServer={remote.account.server} /></Suspense>;
-  else if (kind === "settings" && arg === "security") page = <SecurityPage remote={remote} onBack={back} />;
+  else if (kind === "settings" && arg === "rejoin") {
+    const navTitle = l10n.t("security.pair_again");
+    page = (
+      <div className="page">
+        <NavBar title={navTitle} onBack={back} />
+        <Suspense fallback={loading}><Setup host={host} existingServer={remote.account.server} /></Suspense>
+      </div>
+    );
+  }
+  else if (kind === "settings" && arg === "security") page = <SecurityPage remote={remote} go={go} onBack={back} />;
   else if (kind === "settings" && arg === "notifications") page = <NotificationsPage remote={remote} onBack={back} />;
   else if (kind === "settings" && arg === "clients") page = <ClientsPage remote={remote} go={go} onBack={back} />;
   else if (kind === "settings" && arg === "licenses") page = <LicensesPage onBack={back} />;

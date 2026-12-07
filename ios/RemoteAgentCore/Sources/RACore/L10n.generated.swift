@@ -1250,7 +1250,6 @@ public enum L10n {
     public static func securityRecoveryRequestPendingEligibleAt(value: String, locale: String = MessageLocale.current) -> String { f("security_recovery_request_pending_eligible_at", locale, [value]) }
     public static func securityRecoveryWasRejectedYouCanApplyAgain(locale: String = MessageLocale.current) -> String { f("security_recovery_was_rejected_you_can_apply_again", locale) }
     public static func securityRefreshSuccessorDevices(locale: String = MessageLocale.current) -> String { f("security_refresh_successor_devices", locale) }
-    public static func securityRegenerateRecoveryCode(locale: String = MessageLocale.current) -> String { f("security_regenerate_recovery_code", locale) }
     public static func securityRegistrationProofOfWorkExpiredRetryTheOriginalDraft(locale: String = MessageLocale.current) -> String { f("security_registration_proof_of_work_expired_retry_the_original_draft", locale) }
     public static func securityRegistrationProofOfWorkIsInvalidOrExpired(locale: String = MessageLocale.current) -> String { f("security_registration_proof_of_work_is_invalid_or_expired", locale) }
     public static func securityReject(locale: String = MessageLocale.current) -> String { f("security_reject", locale) }
@@ -3315,7 +3314,6 @@ public enum L10nMessage {
     public static func securityRecoveryRequestPendingEligibleAt(value: String) -> LocalizedMessage { .init(key: "security_recovery_request_pending_eligible_at", arguments: [.string(value)]) }
     public static func securityRecoveryWasRejectedYouCanApplyAgain() -> LocalizedMessage { .init(key: "security_recovery_was_rejected_you_can_apply_again") }
     public static func securityRefreshSuccessorDevices() -> LocalizedMessage { .init(key: "security_refresh_successor_devices") }
-    public static func securityRegenerateRecoveryCode() -> LocalizedMessage { .init(key: "security_regenerate_recovery_code") }
     public static func securityRegistrationProofOfWorkExpiredRetryTheOriginalDraft() -> LocalizedMessage { .init(key: "security_registration_proof_of_work_expired_retry_the_original_draft") }
     public static func securityRegistrationProofOfWorkIsInvalidOrExpired() -> LocalizedMessage { .init(key: "security_registration_proof_of_work_is_invalid_or_expired") }
     public static func securityReject() -> LocalizedMessage { .init(key: "security_reject") }
@@ -4580,7 +4578,7 @@ security.qr_code_for_adding_a_device,security.re_enter,security.reading,security
 security.recovery_code,security.recovery_code_for_restoring_public_information
 security.recovery_code_saved_and_confirmed_waiting_for_the_current
 security.recovery_code_updated_the_previous_code_and_pending_recovery,security.recovery_request_pending
-security.recovery_was_rejected_you_can_apply_again,security.refresh_successor_devices,security.regenerate_recovery_code
+security.recovery_was_rejected_you_can_apply_again,security.refresh_successor_devices
 security.registration_proof_of_work_expired_retry_the_original_draft
 security.registration_proof_of_work_is_invalid_or_expired,security.reject,security.rejoin
 security.rejoin_and_resume_sessions,security.rejoin_with_a_pairing_code,security.remote_control_expiry

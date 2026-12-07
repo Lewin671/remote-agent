@@ -1097,7 +1097,6 @@ export interface MessageArgs {
   "security.recovery_request_pending_eligible_at": { value: string };
   "security.recovery_was_rejected_you_can_apply_again": { [name: string]: never };
   "security.refresh_successor_devices": { [name: string]: never };
-  "security.regenerate_recovery_code": { [name: string]: never };
   "security.registration_proof_of_work_expired_retry_the_original_draft": { [name: string]: never };
   "security.registration_proof_of_work_is_invalid_or_expired": { [name: string]: never };
   "security.reject": { [name: string]: never };
@@ -3363,7 +3362,6 @@ export const defaultMessages = {
   "security.recovery_request_pending_eligible_at": "恢复申请待处理 · 可生效时间：{value}",
   "security.recovery_was_rejected_you_can_apply_again": "恢复已被否决，可以重新申请。",
   "security.refresh_successor_devices": "刷新接任设备",
-  "security.regenerate_recovery_code": "重新生成恢复码",
   "security.registration_proof_of_work_expired_retry_the_original_draft": "注册工作量证明已过期，请重试原草稿",
   "security.registration_proof_of_work_is_invalid_or_expired": "注册工作量证明无效或已过期",
   "security.reject": "否决",

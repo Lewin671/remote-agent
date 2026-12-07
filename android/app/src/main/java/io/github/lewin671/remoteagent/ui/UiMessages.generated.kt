@@ -79,7 +79,7 @@ private class UiMessageSpec(
 )
 
 private val plainUiMessages: HashMap<String, Int> by lazy {
-    HashMap<String, Int>(2122).apply {
+    HashMap<String, Int>(2121).apply {
         registerPlainUiMessages0(this)
         registerPlainUiMessages1(this)
         registerPlainUiMessages2(this)
@@ -1028,7 +1028,6 @@ private fun registerPlainUiMessages6(m: HashMap<String, Int>) {
     m["security.recovery_request_pending"] = R.string.security_recovery_request_pending
     m["security.recovery_was_rejected_you_can_apply_again"] = R.string.security_recovery_was_rejected_you_can_apply_again
     m["security.refresh_successor_devices"] = R.string.security_refresh_successor_devices
-    m["security.regenerate_recovery_code"] = R.string.security_regenerate_recovery_code
     m["security.registration_proof_of_work_expired_retry_the_original_draft"] = R.string.security_registration_proof_of_work_expired_retry_the_original_draft
     m["security.registration_proof_of_work_is_invalid_or_expired"] = R.string.security_registration_proof_of_work_is_invalid_or_expired
     m["security.reject"] = R.string.security_reject
@@ -1172,10 +1171,10 @@ private fun registerPlainUiMessages6(m: HashMap<String, Int>) {
     m["settings.account_security_title"] = R.string.settings_account_security_title
     m["settings.add_device_item"] = R.string.settings_add_device_item
     m["settings.add_first_computer"] = R.string.settings_add_first_computer
+    m["settings.added"] = R.string.settings_added
 }
 
 private fun registerPlainUiMessages7(m: HashMap<String, Int>) {
-    m["settings.added"] = R.string.settings_added
     m["settings.android_allow_in_settings"] = R.string.settings_android_allow_in_settings
     m["settings.android_allow_remote_agent_to_install_apps_in_system_settings_then"] = R.string.settings_android_allow_remote_agent_to_install_apps_in_system_settings_then
     m["settings.android_already_on_the_latest_published_version"] = R.string.settings_android_already_on_the_latest_published_version
@@ -1325,10 +1324,10 @@ private fun registerPlainUiMessages7(m: HashMap<String, Int>) {
     m["settings.notifications_summary_on"] = R.string.settings_notifications_summary_on
     m["settings.notifications_summary_pending_only"] = R.string.settings_notifications_summary_pending_only
     m["settings.notifications_summary_unreachable"] = R.string.settings_notifications_summary_unreachable
+    m["settings.notifications_title"] = R.string.settings_notifications_title
 }
 
 private fun registerPlainUiMessages8(m: HashMap<String, Int>) {
-    m["settings.notifications_title"] = R.string.settings_notifications_title
     m["settings.notifications_when_a_turn_ends_desc"] = R.string.settings_notifications_when_a_turn_ends_desc
     m["settings.notifications_when_i_need_to_act_desc"] = R.string.settings_notifications_when_i_need_to_act_desc
     m["settings.now"] = R.string.settings_now
@@ -1478,10 +1477,10 @@ private fun registerPlainUiMessages8(m: HashMap<String, Int>) {
     m["terminal.reconnect"] = R.string.terminal_reconnect
     m["terminal.replay_overflow"] = R.string.terminal_replay_overflow
     m["terminal.restore"] = R.string.terminal_restore
+    m["terminal.right"] = R.string.terminal_right
 }
 
 private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
-    m["terminal.right"] = R.string.terminal_right
     m["terminal.size_changed"] = R.string.terminal_size_changed
     m["terminal.size_note"] = R.string.terminal_size_note
     m["terminal.up"] = R.string.terminal_up
@@ -1631,10 +1630,10 @@ private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
     m["transport.diag_verdict_create_failed"] = R.string.transport_diag_verdict_create_failed
     m["transport.diag_verdict_dtls"] = R.string.transport_diag_verdict_dtls
     m["transport.diag_verdict_ipv6_silent"] = R.string.transport_diag_verdict_ipv6_silent
+    m["transport.diag_verdict_lost"] = R.string.transport_diag_verdict_lost
 }
 
 private fun registerPlainUiMessages10(m: HashMap<String, Int>) {
-    m["transport.diag_verdict_lost"] = R.string.transport_diag_verdict_lost
     m["transport.diag_verdict_no_local"] = R.string.transport_diag_verdict_no_local
     m["transport.diag_verdict_no_remote"] = R.string.transport_diag_verdict_no_remote
     m["transport.diag_verdict_no_reply"] = R.string.transport_diag_verdict_no_reply
