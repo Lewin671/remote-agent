@@ -13,7 +13,6 @@ import { MachineStatusDot } from "../gen/remoteagent/core/v1/machine_view_pb";
 import {
   MachineLatencyState,
   type ConnCheckSummaryView,
-  type DiagGroupView,
   type MachineLatencyView,
   type MachineListCardView,
 } from "../gen/remoteagent/core/v1/settings_view_pb";
@@ -82,15 +81,6 @@ function MachineRow({ m }: { m: MachineListCardView }) {
     </>
   );
 
-  if (!m.online) {
-    return (
-      <div className="mi" data-machine-id={m.machineId}>
-        <span className="mt">{nameNode}</span>
-        <span className="mv"><StateMark kind="off" /><em>{l10n.t("common.ios_offline")}</em></span>
-      </div>
-    );
-  }
-
   const lat = m.latency;
   if (!lat) {
     return (
@@ -155,18 +145,9 @@ function MachineRow({ m }: { m: MachineListCardView }) {
   );
 }
 
-function formatQualitySummary(groups: DiagGroupView[]): string {
-  return groups.flatMap((g) => {
-    const heading = fmt(g.titleText);
-    const rows = g.rows.map((r) => [fmt(r.labelText), fmt(r.valueText)].join(": "));
-    return heading ? [heading, ...rows] : rows;
-  }).join("\n");
-}
-
 export function ConnCheckScreenView({
   cc,
   machines: machineCards,
-  serverHost,
   onStartCheck,
   onStopCheck,
   onReconnect,
@@ -175,29 +156,15 @@ export function ConnCheckScreenView({
 }: {
   cc?: ConnCheckSummaryView;
   machines: MachineListCardView[];
-  serverHost: string;
   onStartCheck?: () => void;
   onStopCheck?: () => void;
   onReconnect: () => void;
   onResetQuality?: () => void;
   onClose: () => void;
 }) {
-  const [now, setNow] = useState(Date.now);
   const [copyState, setCopyState] = useState<0 | 1 | 2>(0);
   const [clearConfirm, setClearConfirm] = useState(false);
   const down = cc?.connState !== ConnState.CONNECTED;
-  const connStep = fmt(cc?.connStep);
-  const connError = fmt(cc?.lastFailureText);
-  const startedAt = cc && cc.connStartedAtMs > 0n ? Number(cc.connStartedAtMs) : undefined;
-  const connecting = down && !!connStep && startedAt !== undefined;
-  const network = cc?.networkAvailable ?? true;
-  const everOnline = cc?.everOnline ?? false;
-  useEffect(() => {
-    if (!connecting) return;
-    setNow(Date.now());
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [connecting, startedAt]);
   const onStartCheckRef = useRef(onStartCheck);
   onStartCheckRef.current = onStartCheck;
   const onStopCheckRef = useRef(onStopCheck);
@@ -220,14 +187,15 @@ export function ConnCheckScreenView({
     return () => clearTimeout(timer);
   }, [copyState]);
 
-  const busy = cc?.serverState === ConnProbeState.CHECKING || !!cc?.machinesBusy;
+  const busy = !!cc?.busy;
   const qualityGroups = cc?.qualityGroups ?? [];
+  const noticeText = fmt(cc?.disconnectedHintText);
   const copyQuality = () => {
     if (typeof navigator === "undefined" || !navigator.clipboard) {
       setCopyState(2);
       return;
     }
-    navigator.clipboard.writeText(formatQualitySummary(qualityGroups)).then(
+    navigator.clipboard.writeText(fmt(cc?.qualityCopyText)).then(
       () => setCopyState(1),
       () => setCopyState(2),
     );
@@ -235,14 +203,12 @@ export function ConnCheckScreenView({
 
   return (
     <>
-      <Sheet className="conn-sheet" onClose={onClose} title={l10n.t("settings.server_and_connection")} action={{ label: l10n.t("common.done"), onClick: onClose }}>
-        {down && (
+      <Sheet className="conn-sheet" onClose={onClose} title={l10n.t("home.connection_check")} action={{ label: l10n.t("common.done"), onClick: onClose }}>
+        {down && noticeText && (
           <div className="set-banners">
             <Banner>
-              {connecting && <LoaderCircle />}
-              {connecting
-                ? l10n.t("connection.sec_elapsed", { value: String(everOnline ? l10n.t("connection.reconnecting_conn_check_label") : l10n.t("connection.connecting_conn_check_label")), detail: String(connStep), count: Math.max(0, Math.floor((now - startedAt!) / 1000)), previousFailure: String(connError && l10n.t("connection.last_failure", { value: String(connError) })) })
-                : fmt(cc?.disconnectedHintText)}
+              {cc?.isConnecting && <LoaderCircle />}
+              {noticeText}
             </Banner>
           </div>
         )}
@@ -257,19 +223,19 @@ export function ConnCheckScreenView({
           <div className="mi">
             <span className="mt">{l10n.t("connection.local_network")}</span>
             <span className="mv">
-              <StateMark kind={network ? "online" : "off"} />
-              <em>{network ? l10n.t("connection.working") : l10n.t("connection.unavailable")}</em>
+              <StatusDotMark dot={cc?.localNetworkDot ?? MachineStatusDot.UNSPECIFIED} />
+              <em>{fmt(cc?.localNetworkText)}</em>
             </span>
           </div>
           <div className="mi">
             <span className="mt">
-              {l10n.t("security.server")}<small>{serverHost}</small>
+              {l10n.t("security.server")}<small>{cc?.serverHost}</small>
             </span>
             <ServerResult cc={cc} />
           </div>
           {machineCards.map((m) => <MachineRow key={m.machineId} m={m} />)}
         </div>
-        <p className="gf">{fmt(cc?.footerText) || l10n.t("connection.latency_is_one_round_trip_the_server_row_measures")}</p>
+        <p className="gf">{fmt(cc?.footerText)}</p>
         <div className="btns conn-again">
           {down && <button className="btn pri" onClick={onReconnect}>{l10n.t("connection.reconnect_now")}</button>}
           <button className={down ? "btn" : "btn pri"} disabled={busy} onClick={() => void check()}>
@@ -336,7 +302,6 @@ export function ConnCheck({ remote, onClose }: { remote: Remote; onClose: () => 
     <ConnCheckScreenView
       cc={settingsVm.connCheck}
       machines={settingsVm.machines}
-      serverHost={new URL(remote.account.server).host}
       onStartCheck={onStartCheck}
       onStopCheck={onStopCheck}
       onReconnect={onReconnect}

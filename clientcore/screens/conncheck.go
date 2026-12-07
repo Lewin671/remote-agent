@@ -2,12 +2,13 @@ package screens
 
 import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/latency"
+	"github.com/Lewin671/remote-agent/clientcore/domain/machine"
 	"github.com/Lewin671/remote-agent/clientcore/text"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 )
 
 // BuildMachineLatencyView projects a MachineLatencySnapshot into the shell-facing MachineLatencyView.
-func BuildMachineLatencyView(machineName string, directRow *corev1.ConnCheckDirectRowView, snap *MachineLatencySnapshot) *corev1.MachineLatencyView {
+func BuildMachineLatencyView(machineName string, directRow *machine.ConnCheckDirectRow, snap *MachineLatencySnapshot) *corev1.MachineLatencyView {
 	if snap == nil || snap.State == corev1.MachineLatencyState_MACHINE_LATENCY_STATE_UNSPECIFIED ||
 		snap.State == corev1.MachineLatencyState_MACHINE_LATENCY_STATE_NOT_CHECKED {
 		v := &corev1.MachineLatencyView{
@@ -222,13 +223,13 @@ func BuildMachineLatencyView(machineName string, directRow *corev1.ConnCheckDire
 	return finalizeMachineLatencyView(machineName, directRow, v, 0, false)
 }
 
-func finalizeMachineLatencyView(machineName string, directRow *corev1.ConnCheckDirectRowView, v *corev1.MachineLatencyView, totalMs int64, hasTotal bool) *corev1.MachineLatencyView {
+func finalizeMachineLatencyView(machineName string, directRow *machine.ConnCheckDirectRow, v *corev1.MachineLatencyView, totalMs int64, hasTotal bool) *corev1.MachineLatencyView {
 	v.RouteSummaryText = buildRouteSummary(directRow, v.SummaryOverrideText)
 	v.A11YText = buildMachineLatencyA11y(machineName, directRow, v, totalMs, hasTotal)
 	return v
 }
 
-func buildRouteSummary(directRow *corev1.ConnCheckDirectRowView, summaryOverride *corev1.Text) *corev1.Text {
+func buildRouteSummary(directRow *machine.ConnCheckDirectRow, summaryOverride *corev1.Text) *corev1.Text {
 	if !text.IsEmpty(summaryOverride) {
 		return summaryOverride
 	}
@@ -253,7 +254,7 @@ func slowLabelText(slow bool) *corev1.Text {
 	return text.Msg(text.KeyConnectionLatencySlow)
 }
 
-func buildMachineLatencyA11y(machineName string, directRow *corev1.ConnCheckDirectRowView, v *corev1.MachineLatencyView, totalMs int64, hasTotal bool) *corev1.Text {
+func buildMachineLatencyA11y(machineName string, directRow *machine.ConnCheckDirectRow, v *corev1.MachineLatencyView, totalMs int64, hasTotal bool) *corev1.Text {
 	parts := make([]*corev1.Text, 0, 8)
 	if hasTotal {
 		msStr := latency.FormatMs(totalMs)

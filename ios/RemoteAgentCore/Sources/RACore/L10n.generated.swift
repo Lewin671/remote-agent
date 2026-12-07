@@ -257,7 +257,6 @@ public enum L10n {
     public static func connectionServerDetails(reason: String, locale: String = MessageLocale.current) -> String { f("connection_server_details", locale, [reason]) }
     public static func connectionServerFailed(reason: String, locale: String = MessageLocale.current) -> String { f("connection_server_failed", locale, [reason]) }
     public static func connectionServerRetrying(locale: String = MessageLocale.current) -> String { f("connection_server_retrying", locale) }
-    public static func connectionSlow(locale: String = MessageLocale.current) -> String { f("connection_slow", locale) }
     public static func connectionTestAgain(locale: String = MessageLocale.current) -> String { f("connection_test_again", locale) }
     public static func connectionThisDeviceHasNoNetworkItWillReconnectWhen(locale: String = MessageLocale.current) -> String { f("connection_this_device_has_no_network_it_will_reconnect_when", locale) }
     public static func connectionUnavailable(locale: String = MessageLocale.current) -> String { f("connection_unavailable", locale) }
@@ -2004,7 +2003,6 @@ public enum L10n {
     public static func transportPopoverStable(locale: String = MessageLocale.current) -> String { f("transport_popover_stable", locale) }
     public static func transportPopoverSwitchedRelay(locale: String = MessageLocale.current) -> String { f("transport_popover_switched_relay", locale) }
     public static func transportPrefSaveFailed(locale: String = MessageLocale.current) -> String { f("transport_pref_save_failed", locale) }
-    public static func transportReadLatencyRelay(relay: String, locale: String = MessageLocale.current) -> String { f("transport_read_latency_relay", locale, [relay]) }
     public static func transportReasonAtCap(locale: String = MessageLocale.current) -> String { f("transport_reason_at_cap", locale) }
     public static func transportReasonAtCapDetail(locale: String = MessageLocale.current) -> String { f("transport_reason_at_cap_detail", locale) }
     public static func transportReasonChannelPending(locale: String = MessageLocale.current) -> String { f("transport_reason_channel_pending", locale) }
@@ -2311,7 +2309,6 @@ public enum L10nMessage {
     public static func connectionServerDetails(reason: String) -> LocalizedMessage { .init(key: "connection_server_details", arguments: [.string(reason)]) }
     public static func connectionServerFailed(reason: String) -> LocalizedMessage { .init(key: "connection_server_failed", arguments: [.string(reason)]) }
     public static func connectionServerRetrying() -> LocalizedMessage { .init(key: "connection_server_retrying") }
-    public static func connectionSlow() -> LocalizedMessage { .init(key: "connection_slow") }
     public static func connectionTestAgain() -> LocalizedMessage { .init(key: "connection_test_again") }
     public static func connectionThisDeviceHasNoNetworkItWillReconnectWhen() -> LocalizedMessage { .init(key: "connection_this_device_has_no_network_it_will_reconnect_when") }
     public static func connectionUnavailable() -> LocalizedMessage { .init(key: "connection_unavailable") }
@@ -4058,7 +4055,6 @@ public enum L10nMessage {
     public static func transportPopoverStable() -> LocalizedMessage { .init(key: "transport_popover_stable") }
     public static func transportPopoverSwitchedRelay() -> LocalizedMessage { .init(key: "transport_popover_switched_relay") }
     public static func transportPrefSaveFailed() -> LocalizedMessage { .init(key: "transport_pref_save_failed") }
-    public static func transportReadLatencyRelay(relay: String) -> LocalizedMessage { .init(key: "transport_read_latency_relay", arguments: [.string(relay)]) }
     public static func transportReasonAtCap() -> LocalizedMessage { .init(key: "transport_reason_at_cap") }
     public static func transportReasonAtCapDetail() -> LocalizedMessage { .init(key: "transport_reason_at_cap_detail") }
     public static func transportReasonChannelPending() -> LocalizedMessage { .init(key: "transport_reason_channel_pending") }
@@ -4314,7 +4310,7 @@ connection.quality_clear_confirm,connection.quality_copy,connection.quality_dire
 connection.quality_direct_fails,connection.quality_direct_pairs,connection.quality_fg_resume
 connection.quality_net_recovery,connection.quality_relay_drops,connection.quality_relay_reasons
 connection.quality_relay_recovery,connection.reconnect_now,connection.reconnecting,connection.reconnecting_conn_check
-connection.reconnecting_conn_check_label,connection.server_retrying,connection.slow,connection.test_again
+connection.reconnecting_conn_check_label,connection.server_retrying,connection.test_again
 connection.this_device_has_no_network_it_will_reconnect_when,connection.unavailable,connection.unreachable
 connection.working,dock.agy_plan_note,dock.answer_title,dock.claude_plan_note,dock.handle,dock.handle_terminal
 dock.ios_question_answered,dock.multiselect,dock.none_fit,dock.other_terminal,dock.plan_clear_record,dock.plan_full
@@ -5233,7 +5229,6 @@ transport.diag_stun_error=i:code,i:count,s:family
 transport.popover_direct_title=s:name
 transport.popover_direct_title_rtt=s:ms,s:name
 transport.popover_relay_title=s:name
-transport.read_latency_relay=s:relay
 transport.row_relay_ms=s:ms
 transport.row_using_direct_ms=s:ms
 transport.rtt_ms=s:ms

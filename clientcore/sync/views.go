@@ -174,5 +174,19 @@ func (e *Engine) BuildSyncState(opts SyncStateOpts) *world.SyncState {
 		DevicesLoadFailed:     e.devicesLoadFailed,
 		Devices:               devices,
 		DirectReadyMachines:   directReady,
+		ServerURL:             e.ActiveServerURL(),
 	}
+}
+
+// ActiveServerURL returns the active account's server URL (falling back to transport server host).
+func (e *Engine) ActiveServerURL() string {
+	if s := e.relayServer(); s != "" {
+		return s
+	}
+	return e.transportServerHost
+}
+
+// ConnCheckNeedsElapsedTick reports whether ConnCheck is disconnected and actively ticking a connection step.
+func (e *Engine) ConnCheckNeedsElapsedTick() bool {
+	return e.w.World.Connection != lists.ConnConnected && e.connStep != world.ConnectStepNone && e.connStartedAtMs > 0
 }

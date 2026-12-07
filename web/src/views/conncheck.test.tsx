@@ -85,7 +85,6 @@ describe("connection check golden rendering", () => {
       <ConnCheckScreenView
         cc={vm.connCheck}
         machines={vm.machines}
-        serverHost="relay.example.com"
         onReconnect={vi.fn()}
         onClose={vi.fn()}
       />,
@@ -168,7 +167,6 @@ describe("connection check golden rendering", () => {
       <ConnCheckScreenView
         cc={vm.connCheck}
         machines={vm.machines}
-        serverHost="relay.example.com"
         onReconnect={vi.fn()}
         onClose={vi.fn()}
       />,
@@ -186,15 +184,12 @@ describe("connection check golden rendering", () => {
     );
   });
 
-  it("renders measuring placeholders and disables test-again while cc.machinesBusy is true", () => {
+  it("renders measuring placeholders and disables test-again while cc.busy is true", () => {
     const busySummary = create(ConnCheckSummaryViewSchema, {
       connState: ConnState.CONNECTED,
-      networkAvailable: true,
-      livePushConnected: true,
-      everOnline: true,
       serverState: ConnProbeState.WORKING,
-      latencyMs: 42,
-      machinesBusy: true,
+      serverHost: "relay.example.com",
+      busy: true,
     });
     const measuringMachine = create(MachineListCardViewSchema, {
       machineId: "m1",
@@ -220,7 +215,6 @@ describe("connection check golden rendering", () => {
       <ConnCheckScreenView
         cc={busySummary}
         machines={[measuringMachine]}
-        serverHost="relay.example.com"
         onReconnect={vi.fn()}
         onClose={vi.fn()}
       />,
@@ -244,17 +238,13 @@ describe("connection check event wiring and core integration", () => {
 
     const cc = create(ConnCheckSummaryViewSchema, {
       connState: ConnState.CONNECTED,
-      networkAvailable: true,
-      livePushConnected: true,
-      everOnline: true,
       serverState: ConnProbeState.WORKING,
-      latencyMs: 95,
+      serverHost: "relay.example.com",
     });
     mount(
       <ConnCheckScreenView
         cc={cc}
         machines={[]}
-        serverHost="relay.example.com"
         onStartCheck={onStartCheck}
         onStopCheck={onStopCheck}
         onReconnect={vi.fn()}
@@ -270,9 +260,8 @@ describe("connection check event wiring and core integration", () => {
 
     act(() => root!.render(
       <ConnCheckScreenView
-        cc={create(ConnCheckSummaryViewSchema, { ...cc, serverState: ConnProbeState.CHECKING })}
+        cc={create(ConnCheckSummaryViewSchema, { ...cc, serverState: ConnProbeState.CHECKING, busy: true })}
         machines={[]}
-        serverHost="relay.example.com"
         onStartCheck={onStartCheck}
         onStopCheck={onStopCheck}
         onReconnect={vi.fn()}
@@ -294,17 +283,13 @@ describe("connection check event wiring and core integration", () => {
 
     const emptyCc = create(ConnCheckSummaryViewSchema, {
       connState: ConnState.CONNECTED,
-      networkAvailable: true,
-      livePushConnected: true,
-      everOnline: true,
       serverState: ConnProbeState.WORKING,
-      latencyMs: 30,
+      serverHost: "relay.example.com",
     });
     mount(
       <ConnCheckScreenView
         cc={emptyCc}
         machines={[]}
-        serverHost="relay.example.com"
         onReconnect={vi.fn()}
         onResetQuality={onResetQuality}
         onClose={vi.fn()}
@@ -329,12 +314,14 @@ describe("connection check event wiring and core integration", () => {
           ],
         }),
       ],
+      qualityCopyText: create(TextSchema, {
+        literal: "近 14 天（记录 2 天）\n意外断开: 3 次（含活性探测 1）\n恢复耗时: 3 次 · 中位/P95/最长 <=0.5s / 0.5-1s / 620ms",
+      }),
     });
     act(() => root!.render(
       <ConnCheckScreenView
         cc={withQuality}
         machines={[]}
-        serverHost="relay.example.com"
         onReconnect={vi.fn()}
         onResetQuality={onResetQuality}
         onClose={vi.fn()}
@@ -419,7 +406,7 @@ describe("connection check event wiring and core integration", () => {
       expect(mini.classList.contains("pc")).toBe(false);
       expect(mini.querySelector("small.direct-line")).toBeNull();
       expect(mini.querySelector(".conn-lg")).toBeNull();
-      expect(mini.querySelector(".mv")?.textContent?.trim()).toBe(message("common.ios_offline"));
+      expect(mini.querySelector(".mv")?.textContent?.trim()).toBe(message("settings.offline"));
 
       expect(footer()).toBe(base());
     });

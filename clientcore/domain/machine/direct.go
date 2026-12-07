@@ -146,8 +146,19 @@ func BuildConnectionGroup(online bool, prefEnabled bool, report *corev1.DirectRo
 	return view
 }
 
+// ConnCheckDirectRow holds Core-internal direct-path status used to build ConnCheck route summaries and footers.
+type ConnCheckDirectRow struct {
+	Visible    bool
+	Stage      corev1.ConnectionGroupStage
+	Tone       corev1.ConnectionGroupTone
+	LabelText  *corev1.Text
+	StatusText *corev1.Text
+	DetailText *corev1.Text
+	MetricText *corev1.Text
+}
+
 // BuildConnCheckDirectRow renders the direct-path status row shown under an online computer in ConnCheck.
-func BuildConnCheckDirectRow(online bool, prefEnabled bool, report *corev1.DirectRouteReport) *corev1.ConnCheckDirectRowView {
+func BuildConnCheckDirectRow(online bool, prefEnabled bool, report *corev1.DirectRouteReport) *ConnCheckDirectRow {
 	if report == nil {
 		report = &corev1.DirectRouteReport{
 			Enabled: prefEnabled,
@@ -157,7 +168,7 @@ func BuildConnCheckDirectRow(online bool, prefEnabled bool, report *corev1.Direc
 	}
 	cg := BuildConnectionGroup(online, prefEnabled, report)
 	if !online || !report.Capable {
-		return &corev1.ConnCheckDirectRowView{
+		return &ConnCheckDirectRow{
 			Visible: false,
 			Stage:   cg.Stage,
 			Tone:    cg.Tone,
@@ -175,7 +186,7 @@ func BuildConnCheckDirectRow(online bool, prefEnabled bool, report *corev1.Direc
 	if report.Reason == corev1.DirectRouteReason_DIRECT_ROUTE_REASON_AT_CAP && cg.Stage == corev1.ConnectionGroupStage_CONNECTION_GROUP_STAGE_RELAY {
 		detail = text.Msg(text.KeyTransportReasonAtCap)
 	}
-	return &corev1.ConnCheckDirectRowView{
+	return &ConnCheckDirectRow{
 		Visible:    true,
 		Stage:      cg.Stage,
 		Tone:       cg.Tone,

@@ -177,14 +177,33 @@ func (c *Core) View(screen *corev1.Screen) (*corev1.ViewModel, error) {
 }
 
 // buildSyncState builds an internal SyncState snapshot on demand with localized
+func (c *Core) effectiveServerURL() string {
+	if s := c.m.sync.ActiveServerURL(); s != "" {
+		return s
+	}
+	if c.m.sec != nil {
+		if c.m.sec.ui.Status != nil && c.m.sec.ui.Status.Server != "" {
+			return c.m.sec.ui.Status.Server
+		}
+		if c.m.sec.ui.EntryDefaultServer != "" {
+			return c.m.sec.ui.EntryDefaultServer
+		}
+	}
+	return ""
+}
+
 // Text fields populated by screens from structured sync reasons.
 func (c *Core) buildSyncState(opts sync.SyncStateOpts) *world.SyncState {
-	return screens.ApplySyncStateTexts(
+	sv := screens.ApplySyncStateTexts(
 		c.m.sync.BuildSyncState(opts),
 		c.m.sync.World(),
 		c.m.sync.ConnectionStep(),
 		c.m.sync.DevicesError(),
 	)
+	if sv.ServerURL == "" {
+		sv.ServerURL = c.effectiveServerURL()
+	}
+	return sv
 }
 
 // Dispatch advances sync and UI state for ev and returns ordered side effects for the shell.
@@ -250,6 +269,11 @@ func (c *Core) Dispatch(ev *corev1.Event) *corev1.EffectBatch {
 	c.reconcileMachineStaleTicks(&effects)
 	c.reconcileSessionTimers(stepRes.Dirty, &effects)
 	c.reconcileConnDisconnectTick(&effects)
+	c.reconcileConnCheckElapsedTick(&effects)
+	if curSrv := c.effectiveServerURL(); curSrv != c.m.lastServerURL {
+		c.m.lastServerURL = curSrv
+		c.m.settingsDirty.Settings = true
+	}
 	effects = c.appendRenderEffect(effects, stepRes.Dirty)
 	if c.m.sync.IsExitingAccount() {
 		effects = filterAccountCacheWritesForExit(effects)
@@ -860,6 +884,14 @@ func (c *Core) dispatchLifecycleUI(ctx *sync.StepContext, ev *corev1.LifecycleEv
 			k.TimerFired.Key == connDisconnectTickKey {
 			if c.m.sync.ConsumeAppTimer(k.TimerFired) {
 				c.m.connTickDirty = true
+			}
+			return nil
+		}
+		if k.TimerFired != nil &&
+			k.TimerFired.Kind == corev1.TimerKind_TIMER_KIND_UI_TRANSIENT &&
+			k.TimerFired.Key == connCheckElapsedTickKey {
+			if c.m.sync.ConsumeAppTimer(k.TimerFired) {
+				c.m.settingsDirty.Settings = true
 			}
 			return nil
 		}
@@ -1493,8 +1525,10 @@ func dirParentPath(p string) string {
 }
 
 const (
-	connDisconnectTickKey = "conn:disconnected"
-	connDisconnectTickMs  = int64(30_000)
+	connDisconnectTickKey   = "conn:disconnected"
+	connDisconnectTickMs    = int64(30_000)
+	connCheckElapsedTickKey = "conncheck:elapsed"
+	connCheckElapsedTickMs  = int64(1_000)
 )
 
 func (c *Core) reconcileConnDisconnectTick(effects *[]*corev1.Effect) {
@@ -1509,6 +1543,23 @@ func (c *Core) reconcileConnDisconnectTick(effects *[]*corev1.Effect) {
 		c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, connDisconnectTickKey, connDisconnectTickMs)
 	} else {
 		c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, connDisconnectTickKey)
+	}
+	res := c.m.sync.EndStep(prevStep, ctx)
+	*effects = append(*effects, res.Effects...)
+}
+
+func (c *Core) reconcileConnCheckElapsedTick(effects *[]*corev1.Effect) {
+	cc := c.m.connCheck
+	want := cc != nil && cc.active && c.m.sync.IsForeground() && !c.m.sync.IsStopped() && c.m.sync.ConnCheckNeedsElapsedTick()
+	active := c.m.sync.IsAppTimerActive(corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, connCheckElapsedTickKey)
+	if want == active {
+		return
+	}
+	prevStep, ctx := c.m.sync.BeginStep()
+	if want {
+		c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, connCheckElapsedTickKey, connCheckElapsedTickMs)
+	} else {
+		c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, connCheckElapsedTickKey)
 	}
 	res := c.m.sync.EndStep(prevStep, ctx)
 	*effects = append(*effects, res.Effects...)

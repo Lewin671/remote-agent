@@ -16,6 +16,7 @@ public  final class ConnCheckSummaryView extends
     ConnCheckSummaryViewOrBuilder {
   private ConnCheckSummaryView() {
     qualityGroups_ = emptyProtobufList();
+    serverHost_ = "";
   }
   private int bitField0_;
   public static final int SERVER_STATE_FIELD_NUMBER = 1;
@@ -60,128 +61,6 @@ public  final class ConnCheckSummaryView extends
     serverState_ = 0;
   }
 
-  public static final int LATENCY_MS_FIELD_NUMBER = 2;
-  private int latencyMs_;
-  /**
-   * <code>int32 latency_ms = 2 [json_name = "latencyMs"];</code>
-   * @return The latencyMs.
-   */
-  @java.lang.Override
-  public int getLatencyMs() {
-    return latencyMs_;
-  }
-  /**
-   * <code>int32 latency_ms = 2 [json_name = "latencyMs"];</code>
-   * @param value The latencyMs to set.
-   */
-  private void setLatencyMs(int value) {
-    
-    latencyMs_ = value;
-  }
-  /**
-   * <code>int32 latency_ms = 2 [json_name = "latencyMs"];</code>
-   */
-  private void clearLatencyMs() {
-
-    latencyMs_ = 0;
-  }
-
-  public static final int STATUS_WORD_FIELD_NUMBER = 3;
-  private io.github.lewin671.remoteagent.core.proto.Text statusWord_;
-  /**
-   * <code>.remoteagent.core.v1.Text status_word = 3 [json_name = "statusWord"];</code>
-   */
-  @java.lang.Override
-  public boolean hasStatusWord() {
-    return ((bitField0_ & 0x00000001) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text status_word = 3 [json_name = "statusWord"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getStatusWord() {
-    return statusWord_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : statusWord_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text status_word = 3 [json_name = "statusWord"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setStatusWord(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    statusWord_ = value;
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text status_word = 3 [json_name = "statusWord"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeStatusWord(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (statusWord_ != null &&
-        statusWord_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      statusWord_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(statusWord_).mergeFrom(value).buildPartial();
-    } else {
-      statusWord_ = value;
-    }
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text status_word = 3 [json_name = "statusWord"];</code>
-   */
-  private void clearStatusWord() {
-    statusWord_ = null;
-    bitField0_ = (bitField0_ & ~0x00000001);
-  }
-
-  public static final int SUMMARY_TEXT_FIELD_NUMBER = 4;
-  private io.github.lewin671.remoteagent.core.proto.Text summaryText_;
-  /**
-   * <code>.remoteagent.core.v1.Text summary_text = 4 [json_name = "summaryText"];</code>
-   */
-  @java.lang.Override
-  public boolean hasSummaryText() {
-    return ((bitField0_ & 0x00000002) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text summary_text = 4 [json_name = "summaryText"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getSummaryText() {
-    return summaryText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : summaryText_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text summary_text = 4 [json_name = "summaryText"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setSummaryText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    summaryText_ = value;
-    bitField0_ |= 0x00000002;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text summary_text = 4 [json_name = "summaryText"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeSummaryText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (summaryText_ != null &&
-        summaryText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      summaryText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(summaryText_).mergeFrom(value).buildPartial();
-    } else {
-      summaryText_ = value;
-    }
-    bitField0_ |= 0x00000002;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text summary_text = 4 [json_name = "summaryText"];</code>
-   */
-  private void clearSummaryText() {
-    summaryText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000002);
-  }
-
   public static final int LAST_FAILURE_TEXT_FIELD_NUMBER = 5;
   private io.github.lewin671.remoteagent.core.proto.Text lastFailureText_;
   /**
@@ -189,7 +68,7 @@ public  final class ConnCheckSummaryView extends
    */
   @java.lang.Override
   public boolean hasLastFailureText() {
-    return ((bitField0_ & 0x00000004) != 0);
+    return ((bitField0_ & 0x00000001) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text last_failure_text = 5 [json_name = "lastFailureText"];</code>
@@ -205,7 +84,7 @@ public  final class ConnCheckSummaryView extends
   private void setLastFailureText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     lastFailureText_ = value;
-    bitField0_ |= 0x00000004;
+    bitField0_ |= 0x00000001;
   }
   /**
    * <code>.remoteagent.core.v1.Text last_failure_text = 5 [json_name = "lastFailureText"];</code>
@@ -220,14 +99,14 @@ public  final class ConnCheckSummaryView extends
     } else {
       lastFailureText_ = value;
     }
-    bitField0_ |= 0x00000004;
+    bitField0_ |= 0x00000001;
   }
   /**
    * <code>.remoteagent.core.v1.Text last_failure_text = 5 [json_name = "lastFailureText"];</code>
    */
   private void clearLastFailureText() {
     lastFailureText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000004);
+    bitField0_ = (bitField0_ & ~0x00000001);
   }
 
   public static final int CONN_STATE_FIELD_NUMBER = 6;
@@ -272,213 +151,13 @@ public  final class ConnCheckSummaryView extends
     connState_ = 0;
   }
 
-  public static final int NETWORK_AVAILABLE_FIELD_NUMBER = 7;
-  private boolean networkAvailable_;
-  /**
-   * <code>bool network_available = 7 [json_name = "networkAvailable"];</code>
-   * @return The networkAvailable.
-   */
-  @java.lang.Override
-  public boolean getNetworkAvailable() {
-    return networkAvailable_;
-  }
-  /**
-   * <code>bool network_available = 7 [json_name = "networkAvailable"];</code>
-   * @param value The networkAvailable to set.
-   */
-  private void setNetworkAvailable(boolean value) {
-    
-    networkAvailable_ = value;
-  }
-  /**
-   * <code>bool network_available = 7 [json_name = "networkAvailable"];</code>
-   */
-  private void clearNetworkAvailable() {
-
-    networkAvailable_ = false;
-  }
-
-  public static final int LIVE_PUSH_CONNECTED_FIELD_NUMBER = 8;
-  private boolean livePushConnected_;
-  /**
-   * <code>bool live_push_connected = 8 [json_name = "livePushConnected"];</code>
-   * @return The livePushConnected.
-   */
-  @java.lang.Override
-  public boolean getLivePushConnected() {
-    return livePushConnected_;
-  }
-  /**
-   * <code>bool live_push_connected = 8 [json_name = "livePushConnected"];</code>
-   * @param value The livePushConnected to set.
-   */
-  private void setLivePushConnected(boolean value) {
-    
-    livePushConnected_ = value;
-  }
-  /**
-   * <code>bool live_push_connected = 8 [json_name = "livePushConnected"];</code>
-   */
-  private void clearLivePushConnected() {
-
-    livePushConnected_ = false;
-  }
-
-  public static final int EVER_ONLINE_FIELD_NUMBER = 9;
-  private boolean everOnline_;
-  /**
-   * <code>bool ever_online = 9 [json_name = "everOnline"];</code>
-   * @return The everOnline.
-   */
-  @java.lang.Override
-  public boolean getEverOnline() {
-    return everOnline_;
-  }
-  /**
-   * <code>bool ever_online = 9 [json_name = "everOnline"];</code>
-   * @param value The everOnline to set.
-   */
-  private void setEverOnline(boolean value) {
-    
-    everOnline_ = value;
-  }
-  /**
-   * <code>bool ever_online = 9 [json_name = "everOnline"];</code>
-   */
-  private void clearEverOnline() {
-
-    everOnline_ = false;
-  }
-
-  public static final int FAILURES_FIELD_NUMBER = 10;
-  private int failures_;
-  /**
-   * <code>int32 failures = 10 [json_name = "failures"];</code>
-   * @return The failures.
-   */
-  @java.lang.Override
-  public int getFailures() {
-    return failures_;
-  }
-  /**
-   * <code>int32 failures = 10 [json_name = "failures"];</code>
-   * @param value The failures to set.
-   */
-  private void setFailures(int value) {
-    
-    failures_ = value;
-  }
-  /**
-   * <code>int32 failures = 10 [json_name = "failures"];</code>
-   */
-  private void clearFailures() {
-
-    failures_ = 0;
-  }
-
-  public static final int CONN_STARTED_AT_MS_FIELD_NUMBER = 11;
-  private long connStartedAtMs_;
-  /**
-   * <code>int64 conn_started_at_ms = 11 [json_name = "connStartedAtMs"];</code>
-   * @return The connStartedAtMs.
-   */
-  @java.lang.Override
-  public long getConnStartedAtMs() {
-    return connStartedAtMs_;
-  }
-  /**
-   * <code>int64 conn_started_at_ms = 11 [json_name = "connStartedAtMs"];</code>
-   * @param value The connStartedAtMs to set.
-   */
-  private void setConnStartedAtMs(long value) {
-    
-    connStartedAtMs_ = value;
-  }
-  /**
-   * <code>int64 conn_started_at_ms = 11 [json_name = "connStartedAtMs"];</code>
-   */
-  private void clearConnStartedAtMs() {
-
-    connStartedAtMs_ = 0L;
-  }
-
-  public static final int CONN_STEP_FIELD_NUMBER = 12;
-  private io.github.lewin671.remoteagent.core.proto.Text connStep_;
-  /**
-   * <code>.remoteagent.core.v1.Text conn_step = 12 [json_name = "connStep"];</code>
-   */
-  @java.lang.Override
-  public boolean hasConnStep() {
-    return ((bitField0_ & 0x00000008) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text conn_step = 12 [json_name = "connStep"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getConnStep() {
-    return connStep_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : connStep_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text conn_step = 12 [json_name = "connStep"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setConnStep(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    connStep_ = value;
-    bitField0_ |= 0x00000008;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text conn_step = 12 [json_name = "connStep"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeConnStep(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (connStep_ != null &&
-        connStep_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      connStep_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(connStep_).mergeFrom(value).buildPartial();
-    } else {
-      connStep_ = value;
-    }
-    bitField0_ |= 0x00000008;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text conn_step = 12 [json_name = "connStep"];</code>
-   */
-  private void clearConnStep() {
-    connStep_ = null;
-    bitField0_ = (bitField0_ & ~0x00000008);
-  }
-
-  public static final int DISPLAY_GRACE_FIELD_NUMBER = 13;
-  private boolean displayGrace_;
-  /**
-   * <code>bool display_grace = 13 [json_name = "displayGrace"];</code>
-   * @return The displayGrace.
-   */
-  @java.lang.Override
-  public boolean getDisplayGrace() {
-    return displayGrace_;
-  }
-  /**
-   * <code>bool display_grace = 13 [json_name = "displayGrace"];</code>
-   * @param value The displayGrace to set.
-   */
-  private void setDisplayGrace(boolean value) {
-    
-    displayGrace_ = value;
-  }
-  /**
-   * <code>bool display_grace = 13 [json_name = "displayGrace"];</code>
-   */
-  private void clearDisplayGrace() {
-
-    displayGrace_ = false;
-  }
-
   public static final int IS_CONNECTING_FIELD_NUMBER = 14;
   private boolean isConnecting_;
   /**
+   * <pre>
+   * True when actively ticking a connection step while disconnected (drives spinner).
+   * </pre>
+   *
    * <code>bool is_connecting = 14 [json_name = "isConnecting"];</code>
    * @return The isConnecting.
    */
@@ -487,6 +166,10 @@ public  final class ConnCheckSummaryView extends
     return isConnecting_;
   }
   /**
+   * <pre>
+   * True when actively ticking a connection step while disconnected (drives spinner).
+   * </pre>
+   *
    * <code>bool is_connecting = 14 [json_name = "isConnecting"];</code>
    * @param value The isConnecting to set.
    */
@@ -495,59 +178,15 @@ public  final class ConnCheckSummaryView extends
     isConnecting_ = value;
   }
   /**
+   * <pre>
+   * True when actively ticking a connection step while disconnected (drives spinner).
+   * </pre>
+   *
    * <code>bool is_connecting = 14 [json_name = "isConnecting"];</code>
    */
   private void clearIsConnecting() {
 
     isConnecting_ = false;
-  }
-
-  public static final int BANNER_TEXT_FIELD_NUMBER = 15;
-  private io.github.lewin671.remoteagent.core.proto.Text bannerText_;
-  /**
-   * <code>.remoteagent.core.v1.Text banner_text = 15 [json_name = "bannerText"];</code>
-   */
-  @java.lang.Override
-  public boolean hasBannerText() {
-    return ((bitField0_ & 0x00000010) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text banner_text = 15 [json_name = "bannerText"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getBannerText() {
-    return bannerText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : bannerText_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text banner_text = 15 [json_name = "bannerText"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setBannerText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    bannerText_ = value;
-    bitField0_ |= 0x00000010;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text banner_text = 15 [json_name = "bannerText"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeBannerText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (bannerText_ != null &&
-        bannerText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      bannerText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(bannerText_).mergeFrom(value).buildPartial();
-    } else {
-      bannerText_ = value;
-    }
-    bitField0_ |= 0x00000010;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text banner_text = 15 [json_name = "bannerText"];</code>
-   */
-  private void clearBannerText() {
-    bannerText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000010);
   }
 
   public static final int FOOTER_TEXT_FIELD_NUMBER = 16;
@@ -557,7 +196,7 @@ public  final class ConnCheckSummaryView extends
    */
   @java.lang.Override
   public boolean hasFooterText() {
-    return ((bitField0_ & 0x00000020) != 0);
+    return ((bitField0_ & 0x00000002) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text footer_text = 16 [json_name = "footerText"];</code>
@@ -573,7 +212,7 @@ public  final class ConnCheckSummaryView extends
   private void setFooterText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     footerText_ = value;
-    bitField0_ |= 0x00000020;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <code>.remoteagent.core.v1.Text footer_text = 16 [json_name = "footerText"];</code>
@@ -588,113 +227,14 @@ public  final class ConnCheckSummaryView extends
     } else {
       footerText_ = value;
     }
-    bitField0_ |= 0x00000020;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <code>.remoteagent.core.v1.Text footer_text = 16 [json_name = "footerText"];</code>
    */
   private void clearFooterText() {
     footerText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000020);
-  }
-
-  public static final int MACHINES_BUSY_FIELD_NUMBER = 17;
-  private boolean machinesBusy_;
-  /**
-   * <code>bool machines_busy = 17 [json_name = "machinesBusy"];</code>
-   * @return The machinesBusy.
-   */
-  @java.lang.Override
-  public boolean getMachinesBusy() {
-    return machinesBusy_;
-  }
-  /**
-   * <code>bool machines_busy = 17 [json_name = "machinesBusy"];</code>
-   * @param value The machinesBusy to set.
-   */
-  private void setMachinesBusy(boolean value) {
-    
-    machinesBusy_ = value;
-  }
-  /**
-   * <code>bool machines_busy = 17 [json_name = "machinesBusy"];</code>
-   */
-  private void clearMachinesBusy() {
-
-    machinesBusy_ = false;
-  }
-
-  public static final int SERVER_FAILURE_TEXT_FIELD_NUMBER = 18;
-  private io.github.lewin671.remoteagent.core.proto.Text serverFailureText_;
-  /**
-   * <pre>
-   * Server /healthz probe failure message (localized or diagnostic), distinct from
-   * last_failure_text which may carry the live-push ConnectionReason.
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.Text server_failure_text = 18 [json_name = "serverFailureText"];</code>
-   */
-  @java.lang.Override
-  public boolean hasServerFailureText() {
-    return ((bitField0_ & 0x00000040) != 0);
-  }
-  /**
-   * <pre>
-   * Server /healthz probe failure message (localized or diagnostic), distinct from
-   * last_failure_text which may carry the live-push ConnectionReason.
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.Text server_failure_text = 18 [json_name = "serverFailureText"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getServerFailureText() {
-    return serverFailureText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : serverFailureText_;
-  }
-  /**
-   * <pre>
-   * Server /healthz probe failure message (localized or diagnostic), distinct from
-   * last_failure_text which may carry the live-push ConnectionReason.
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.Text server_failure_text = 18 [json_name = "serverFailureText"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setServerFailureText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    serverFailureText_ = value;
-    bitField0_ |= 0x00000040;
-  }
-  /**
-   * <pre>
-   * Server /healthz probe failure message (localized or diagnostic), distinct from
-   * last_failure_text which may carry the live-push ConnectionReason.
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.Text server_failure_text = 18 [json_name = "serverFailureText"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeServerFailureText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (serverFailureText_ != null &&
-        serverFailureText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      serverFailureText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(serverFailureText_).mergeFrom(value).buildPartial();
-    } else {
-      serverFailureText_ = value;
-    }
-    bitField0_ |= 0x00000040;
-  }
-  /**
-   * <pre>
-   * Server /healthz probe failure message (localized or diagnostic), distinct from
-   * last_failure_text which may carry the live-push ConnectionReason.
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.Text server_failure_text = 18 [json_name = "serverFailureText"];</code>
-   */
-  private void clearServerFailureText() {
-    serverFailureText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000040);
+    bitField0_ = (bitField0_ & ~0x00000002);
   }
 
   public static final int QUALITY_GROUPS_FIELD_NUMBER = 19;
@@ -911,7 +451,7 @@ public  final class ConnCheckSummaryView extends
    */
   @java.lang.Override
   public boolean hasLivePushText() {
-    return ((bitField0_ & 0x00000080) != 0);
+    return ((bitField0_ & 0x00000004) != 0);
   }
   /**
    * <pre>
@@ -935,7 +475,7 @@ public  final class ConnCheckSummaryView extends
   private void setLivePushText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     livePushText_ = value;
-    bitField0_ |= 0x00000080;
+    bitField0_ |= 0x00000004;
   }
   /**
    * <pre>
@@ -954,7 +494,7 @@ public  final class ConnCheckSummaryView extends
     } else {
       livePushText_ = value;
     }
-    bitField0_ |= 0x00000080;
+    bitField0_ |= 0x00000004;
   }
   /**
    * <pre>
@@ -965,7 +505,7 @@ public  final class ConnCheckSummaryView extends
    */
   private void clearLivePushText() {
     livePushText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000080);
+    bitField0_ = (bitField0_ & ~0x00000004);
   }
 
   public static final int LIVE_PUSH_DOT_FIELD_NUMBER = 22;
@@ -1021,7 +561,7 @@ public  final class ConnCheckSummaryView extends
    */
   @java.lang.Override
   public boolean hasServerValueText() {
-    return ((bitField0_ & 0x00000100) != 0);
+    return ((bitField0_ & 0x00000008) != 0);
   }
   /**
    * <pre>
@@ -1045,7 +585,7 @@ public  final class ConnCheckSummaryView extends
   private void setServerValueText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     serverValueText_ = value;
-    bitField0_ |= 0x00000100;
+    bitField0_ |= 0x00000008;
   }
   /**
    * <pre>
@@ -1064,7 +604,7 @@ public  final class ConnCheckSummaryView extends
     } else {
       serverValueText_ = value;
     }
-    bitField0_ |= 0x00000100;
+    bitField0_ |= 0x00000008;
   }
   /**
    * <pre>
@@ -1075,7 +615,7 @@ public  final class ConnCheckSummaryView extends
    */
   private void clearServerValueText() {
     serverValueText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000100);
+    bitField0_ = (bitField0_ & ~0x00000008);
   }
 
   public static final int SERVER_DOT_FIELD_NUMBER = 24;
@@ -1124,18 +664,18 @@ public  final class ConnCheckSummaryView extends
   private io.github.lewin671.remoteagent.core.proto.Text disconnectedHintText_;
   /**
    * <pre>
-   * Static disconnected notice shown when not actively ticking a connection step.
+   * Disconnected notice: live elapsed connection step while connecting, else static hint.
    * </pre>
    *
    * <code>.remoteagent.core.v1.Text disconnected_hint_text = 25 [json_name = "disconnectedHintText"];</code>
    */
   @java.lang.Override
   public boolean hasDisconnectedHintText() {
-    return ((bitField0_ & 0x00000200) != 0);
+    return ((bitField0_ & 0x00000010) != 0);
   }
   /**
    * <pre>
-   * Static disconnected notice shown when not actively ticking a connection step.
+   * Disconnected notice: live elapsed connection step while connecting, else static hint.
    * </pre>
    *
    * <code>.remoteagent.core.v1.Text disconnected_hint_text = 25 [json_name = "disconnectedHintText"];</code>
@@ -1146,7 +686,7 @@ public  final class ConnCheckSummaryView extends
   }
   /**
    * <pre>
-   * Static disconnected notice shown when not actively ticking a connection step.
+   * Disconnected notice: live elapsed connection step while connecting, else static hint.
    * </pre>
    *
    * <code>.remoteagent.core.v1.Text disconnected_hint_text = 25 [json_name = "disconnectedHintText"];</code>
@@ -1155,11 +695,11 @@ public  final class ConnCheckSummaryView extends
   private void setDisconnectedHintText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     disconnectedHintText_ = value;
-    bitField0_ |= 0x00000200;
+    bitField0_ |= 0x00000010;
   }
   /**
    * <pre>
-   * Static disconnected notice shown when not actively ticking a connection step.
+   * Disconnected notice: live elapsed connection step while connecting, else static hint.
    * </pre>
    *
    * <code>.remoteagent.core.v1.Text disconnected_hint_text = 25 [json_name = "disconnectedHintText"];</code>
@@ -1174,18 +714,302 @@ public  final class ConnCheckSummaryView extends
     } else {
       disconnectedHintText_ = value;
     }
-    bitField0_ |= 0x00000200;
+    bitField0_ |= 0x00000010;
   }
   /**
    * <pre>
-   * Static disconnected notice shown when not actively ticking a connection step.
+   * Disconnected notice: live elapsed connection step while connecting, else static hint.
    * </pre>
    *
    * <code>.remoteagent.core.v1.Text disconnected_hint_text = 25 [json_name = "disconnectedHintText"];</code>
    */
   private void clearDisconnectedHintText() {
     disconnectedHintText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000200);
+    bitField0_ = (bitField0_ & ~0x00000010);
+  }
+
+  public static final int BUSY_FIELD_NUMBER = 26;
+  private boolean busy_;
+  /**
+   * <pre>
+   * True while server probe or any machine latency probe is running.
+   * </pre>
+   *
+   * <code>bool busy = 26 [json_name = "busy"];</code>
+   * @return The busy.
+   */
+  @java.lang.Override
+  public boolean getBusy() {
+    return busy_;
+  }
+  /**
+   * <pre>
+   * True while server probe or any machine latency probe is running.
+   * </pre>
+   *
+   * <code>bool busy = 26 [json_name = "busy"];</code>
+   * @param value The busy to set.
+   */
+  private void setBusy(boolean value) {
+    
+    busy_ = value;
+  }
+  /**
+   * <pre>
+   * True while server probe or any machine latency probe is running.
+   * </pre>
+   *
+   * <code>bool busy = 26 [json_name = "busy"];</code>
+   */
+  private void clearBusy() {
+
+    busy_ = false;
+  }
+
+  public static final int SERVER_HOST_FIELD_NUMBER = 27;
+  private java.lang.String serverHost_;
+  /**
+   * <pre>
+   * Parsed server host (scheme, path, and trailing slash stripped).
+   * </pre>
+   *
+   * <code>string server_host = 27 [json_name = "serverHost"];</code>
+   * @return The serverHost.
+   */
+  @java.lang.Override
+  public java.lang.String getServerHost() {
+    return serverHost_;
+  }
+  /**
+   * <pre>
+   * Parsed server host (scheme, path, and trailing slash stripped).
+   * </pre>
+   *
+   * <code>string server_host = 27 [json_name = "serverHost"];</code>
+   * @return The bytes for serverHost.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getServerHostBytes() {
+    return com.google.protobuf.ByteString.copyFromUtf8(serverHost_);
+  }
+  /**
+   * <pre>
+   * Parsed server host (scheme, path, and trailing slash stripped).
+   * </pre>
+   *
+   * <code>string server_host = 27 [json_name = "serverHost"];</code>
+   * @param value The serverHost to set.
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setServerHost(
+      java.lang.String value) {
+    value.getClass();  // minimal bytecode null check
+
+    serverHost_ = value;
+  }
+  /**
+   * <pre>
+   * Parsed server host (scheme, path, and trailing slash stripped).
+   * </pre>
+   *
+   * <code>string server_host = 27 [json_name = "serverHost"];</code>
+   */
+  private void clearServerHost() {
+
+    serverHost_ = getDefaultInstance().getServerHost();
+  }
+  /**
+   * <pre>
+   * Parsed server host (scheme, path, and trailing slash stripped).
+   * </pre>
+   *
+   * <code>string server_host = 27 [json_name = "serverHost"];</code>
+   * @param value The bytes for serverHost to set.
+   */
+  private void setServerHostBytes(
+      com.google.protobuf.ByteString value) {
+    checkByteStringIsUtf8(value);
+    serverHost_ = value.toStringUtf8();
+
+  }
+
+  public static final int LOCAL_NETWORK_TEXT_FIELD_NUMBER = 28;
+  private io.github.lewin671.remoteagent.core.proto.Text localNetworkText_;
+  /**
+   * <pre>
+   * Local network row label and dot inside ConnCheck.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text local_network_text = 28 [json_name = "localNetworkText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasLocalNetworkText() {
+    return ((bitField0_ & 0x00000020) != 0);
+  }
+  /**
+   * <pre>
+   * Local network row label and dot inside ConnCheck.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text local_network_text = 28 [json_name = "localNetworkText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getLocalNetworkText() {
+    return localNetworkText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : localNetworkText_;
+  }
+  /**
+   * <pre>
+   * Local network row label and dot inside ConnCheck.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text local_network_text = 28 [json_name = "localNetworkText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setLocalNetworkText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    localNetworkText_ = value;
+    bitField0_ |= 0x00000020;
+  }
+  /**
+   * <pre>
+   * Local network row label and dot inside ConnCheck.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text local_network_text = 28 [json_name = "localNetworkText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeLocalNetworkText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (localNetworkText_ != null &&
+        localNetworkText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      localNetworkText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(localNetworkText_).mergeFrom(value).buildPartial();
+    } else {
+      localNetworkText_ = value;
+    }
+    bitField0_ |= 0x00000020;
+  }
+  /**
+   * <pre>
+   * Local network row label and dot inside ConnCheck.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text local_network_text = 28 [json_name = "localNetworkText"];</code>
+   */
+  private void clearLocalNetworkText() {
+    localNetworkText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000020);
+  }
+
+  public static final int LOCAL_NETWORK_DOT_FIELD_NUMBER = 29;
+  private int localNetworkDot_;
+  /**
+   * <code>.remoteagent.core.v1.MachineStatusDot local_network_dot = 29 [json_name = "localNetworkDot"];</code>
+   * @return The enum numeric value on the wire for localNetworkDot.
+   */
+  @java.lang.Override
+  public int getLocalNetworkDotValue() {
+    return localNetworkDot_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.MachineStatusDot local_network_dot = 29 [json_name = "localNetworkDot"];</code>
+   * @return The localNetworkDot.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.MachineStatusDot getLocalNetworkDot() {
+    io.github.lewin671.remoteagent.core.proto.MachineStatusDot result = io.github.lewin671.remoteagent.core.proto.MachineStatusDot.forNumber(localNetworkDot_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.MachineStatusDot.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.core.v1.MachineStatusDot local_network_dot = 29 [json_name = "localNetworkDot"];</code>
+   * @param value The enum numeric value on the wire for localNetworkDot to set.
+   */
+  private void setLocalNetworkDotValue(int value) {
+      localNetworkDot_ = value;
+  }
+  /**
+   * <code>.remoteagent.core.v1.MachineStatusDot local_network_dot = 29 [json_name = "localNetworkDot"];</code>
+   * @param value The localNetworkDot to set.
+   */
+  private void setLocalNetworkDot(io.github.lewin671.remoteagent.core.proto.MachineStatusDot value) {
+    localNetworkDot_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.core.v1.MachineStatusDot local_network_dot = 29 [json_name = "localNetworkDot"];</code>
+   */
+  private void clearLocalNetworkDot() {
+
+    localNetworkDot_ = 0;
+  }
+
+  public static final int QUALITY_COPY_TEXT_FIELD_NUMBER = 30;
+  private io.github.lewin671.remoteagent.core.proto.Text qualityCopyText_;
+  /**
+   * <pre>
+   * Plain-text clipboard summary of quality_groups.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text quality_copy_text = 30 [json_name = "qualityCopyText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasQualityCopyText() {
+    return ((bitField0_ & 0x00000040) != 0);
+  }
+  /**
+   * <pre>
+   * Plain-text clipboard summary of quality_groups.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text quality_copy_text = 30 [json_name = "qualityCopyText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getQualityCopyText() {
+    return qualityCopyText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : qualityCopyText_;
+  }
+  /**
+   * <pre>
+   * Plain-text clipboard summary of quality_groups.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text quality_copy_text = 30 [json_name = "qualityCopyText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setQualityCopyText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    qualityCopyText_ = value;
+    bitField0_ |= 0x00000040;
+  }
+  /**
+   * <pre>
+   * Plain-text clipboard summary of quality_groups.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text quality_copy_text = 30 [json_name = "qualityCopyText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeQualityCopyText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (qualityCopyText_ != null &&
+        qualityCopyText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      qualityCopyText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(qualityCopyText_).mergeFrom(value).buildPartial();
+    } else {
+      qualityCopyText_ = value;
+    }
+    bitField0_ |= 0x00000040;
+  }
+  /**
+   * <pre>
+   * Plain-text clipboard summary of quality_groups.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text quality_copy_text = 30 [json_name = "qualityCopyText"];</code>
+   */
+  private void clearQualityCopyText() {
+    qualityCopyText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000040);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.ConnCheckSummaryView parseFrom(
@@ -1332,128 +1156,6 @@ public  final class ConnCheckSummaryView extends
     }
 
     /**
-     * <code>int32 latency_ms = 2 [json_name = "latencyMs"];</code>
-     * @return The latencyMs.
-     */
-    @java.lang.Override
-    public int getLatencyMs() {
-      return instance.getLatencyMs();
-    }
-    /**
-     * <code>int32 latency_ms = 2 [json_name = "latencyMs"];</code>
-     * @param value The latencyMs to set.
-     * @return This builder for chaining.
-     */
-    public Builder setLatencyMs(int value) {
-      copyOnWrite();
-      instance.setLatencyMs(value);
-      return this;
-    }
-    /**
-     * <code>int32 latency_ms = 2 [json_name = "latencyMs"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearLatencyMs() {
-      copyOnWrite();
-      instance.clearLatencyMs();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text status_word = 3 [json_name = "statusWord"];</code>
-     */
-    @java.lang.Override
-    public boolean hasStatusWord() {
-      return instance.hasStatusWord();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text status_word = 3 [json_name = "statusWord"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getStatusWord() {
-      return instance.getStatusWord();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text status_word = 3 [json_name = "statusWord"];</code>
-     */
-    public Builder setStatusWord(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setStatusWord(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text status_word = 3 [json_name = "statusWord"];</code>
-     */
-    public Builder setStatusWord(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setStatusWord(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text status_word = 3 [json_name = "statusWord"];</code>
-     */
-    public Builder mergeStatusWord(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeStatusWord(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text status_word = 3 [json_name = "statusWord"];</code>
-     */
-    public Builder clearStatusWord() {  copyOnWrite();
-      instance.clearStatusWord();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text summary_text = 4 [json_name = "summaryText"];</code>
-     */
-    @java.lang.Override
-    public boolean hasSummaryText() {
-      return instance.hasSummaryText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text summary_text = 4 [json_name = "summaryText"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getSummaryText() {
-      return instance.getSummaryText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text summary_text = 4 [json_name = "summaryText"];</code>
-     */
-    public Builder setSummaryText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setSummaryText(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text summary_text = 4 [json_name = "summaryText"];</code>
-     */
-    public Builder setSummaryText(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setSummaryText(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text summary_text = 4 [json_name = "summaryText"];</code>
-     */
-    public Builder mergeSummaryText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeSummaryText(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text summary_text = 4 [json_name = "summaryText"];</code>
-     */
-    public Builder clearSummaryText() {  copyOnWrite();
-      instance.clearSummaryText();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.Text last_failure_text = 5 [json_name = "lastFailureText"];</code>
      */
     @java.lang.Override
@@ -1547,221 +1249,10 @@ public  final class ConnCheckSummaryView extends
     }
 
     /**
-     * <code>bool network_available = 7 [json_name = "networkAvailable"];</code>
-     * @return The networkAvailable.
-     */
-    @java.lang.Override
-    public boolean getNetworkAvailable() {
-      return instance.getNetworkAvailable();
-    }
-    /**
-     * <code>bool network_available = 7 [json_name = "networkAvailable"];</code>
-     * @param value The networkAvailable to set.
-     * @return This builder for chaining.
-     */
-    public Builder setNetworkAvailable(boolean value) {
-      copyOnWrite();
-      instance.setNetworkAvailable(value);
-      return this;
-    }
-    /**
-     * <code>bool network_available = 7 [json_name = "networkAvailable"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearNetworkAvailable() {
-      copyOnWrite();
-      instance.clearNetworkAvailable();
-      return this;
-    }
-
-    /**
-     * <code>bool live_push_connected = 8 [json_name = "livePushConnected"];</code>
-     * @return The livePushConnected.
-     */
-    @java.lang.Override
-    public boolean getLivePushConnected() {
-      return instance.getLivePushConnected();
-    }
-    /**
-     * <code>bool live_push_connected = 8 [json_name = "livePushConnected"];</code>
-     * @param value The livePushConnected to set.
-     * @return This builder for chaining.
-     */
-    public Builder setLivePushConnected(boolean value) {
-      copyOnWrite();
-      instance.setLivePushConnected(value);
-      return this;
-    }
-    /**
-     * <code>bool live_push_connected = 8 [json_name = "livePushConnected"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearLivePushConnected() {
-      copyOnWrite();
-      instance.clearLivePushConnected();
-      return this;
-    }
-
-    /**
-     * <code>bool ever_online = 9 [json_name = "everOnline"];</code>
-     * @return The everOnline.
-     */
-    @java.lang.Override
-    public boolean getEverOnline() {
-      return instance.getEverOnline();
-    }
-    /**
-     * <code>bool ever_online = 9 [json_name = "everOnline"];</code>
-     * @param value The everOnline to set.
-     * @return This builder for chaining.
-     */
-    public Builder setEverOnline(boolean value) {
-      copyOnWrite();
-      instance.setEverOnline(value);
-      return this;
-    }
-    /**
-     * <code>bool ever_online = 9 [json_name = "everOnline"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearEverOnline() {
-      copyOnWrite();
-      instance.clearEverOnline();
-      return this;
-    }
-
-    /**
-     * <code>int32 failures = 10 [json_name = "failures"];</code>
-     * @return The failures.
-     */
-    @java.lang.Override
-    public int getFailures() {
-      return instance.getFailures();
-    }
-    /**
-     * <code>int32 failures = 10 [json_name = "failures"];</code>
-     * @param value The failures to set.
-     * @return This builder for chaining.
-     */
-    public Builder setFailures(int value) {
-      copyOnWrite();
-      instance.setFailures(value);
-      return this;
-    }
-    /**
-     * <code>int32 failures = 10 [json_name = "failures"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearFailures() {
-      copyOnWrite();
-      instance.clearFailures();
-      return this;
-    }
-
-    /**
-     * <code>int64 conn_started_at_ms = 11 [json_name = "connStartedAtMs"];</code>
-     * @return The connStartedAtMs.
-     */
-    @java.lang.Override
-    public long getConnStartedAtMs() {
-      return instance.getConnStartedAtMs();
-    }
-    /**
-     * <code>int64 conn_started_at_ms = 11 [json_name = "connStartedAtMs"];</code>
-     * @param value The connStartedAtMs to set.
-     * @return This builder for chaining.
-     */
-    public Builder setConnStartedAtMs(long value) {
-      copyOnWrite();
-      instance.setConnStartedAtMs(value);
-      return this;
-    }
-    /**
-     * <code>int64 conn_started_at_ms = 11 [json_name = "connStartedAtMs"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearConnStartedAtMs() {
-      copyOnWrite();
-      instance.clearConnStartedAtMs();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text conn_step = 12 [json_name = "connStep"];</code>
-     */
-    @java.lang.Override
-    public boolean hasConnStep() {
-      return instance.hasConnStep();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text conn_step = 12 [json_name = "connStep"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getConnStep() {
-      return instance.getConnStep();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text conn_step = 12 [json_name = "connStep"];</code>
-     */
-    public Builder setConnStep(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setConnStep(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text conn_step = 12 [json_name = "connStep"];</code>
-     */
-    public Builder setConnStep(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setConnStep(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text conn_step = 12 [json_name = "connStep"];</code>
-     */
-    public Builder mergeConnStep(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeConnStep(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text conn_step = 12 [json_name = "connStep"];</code>
-     */
-    public Builder clearConnStep() {  copyOnWrite();
-      instance.clearConnStep();
-      return this;
-    }
-
-    /**
-     * <code>bool display_grace = 13 [json_name = "displayGrace"];</code>
-     * @return The displayGrace.
-     */
-    @java.lang.Override
-    public boolean getDisplayGrace() {
-      return instance.getDisplayGrace();
-    }
-    /**
-     * <code>bool display_grace = 13 [json_name = "displayGrace"];</code>
-     * @param value The displayGrace to set.
-     * @return This builder for chaining.
-     */
-    public Builder setDisplayGrace(boolean value) {
-      copyOnWrite();
-      instance.setDisplayGrace(value);
-      return this;
-    }
-    /**
-     * <code>bool display_grace = 13 [json_name = "displayGrace"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearDisplayGrace() {
-      copyOnWrite();
-      instance.clearDisplayGrace();
-      return this;
-    }
-
-    /**
+     * <pre>
+     * True when actively ticking a connection step while disconnected (drives spinner).
+     * </pre>
+     *
      * <code>bool is_connecting = 14 [json_name = "isConnecting"];</code>
      * @return The isConnecting.
      */
@@ -1770,6 +1261,10 @@ public  final class ConnCheckSummaryView extends
       return instance.getIsConnecting();
     }
     /**
+     * <pre>
+     * True when actively ticking a connection step while disconnected (drives spinner).
+     * </pre>
+     *
      * <code>bool is_connecting = 14 [json_name = "isConnecting"];</code>
      * @param value The isConnecting to set.
      * @return This builder for chaining.
@@ -1780,59 +1275,16 @@ public  final class ConnCheckSummaryView extends
       return this;
     }
     /**
+     * <pre>
+     * True when actively ticking a connection step while disconnected (drives spinner).
+     * </pre>
+     *
      * <code>bool is_connecting = 14 [json_name = "isConnecting"];</code>
      * @return This builder for chaining.
      */
     public Builder clearIsConnecting() {
       copyOnWrite();
       instance.clearIsConnecting();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text banner_text = 15 [json_name = "bannerText"];</code>
-     */
-    @java.lang.Override
-    public boolean hasBannerText() {
-      return instance.hasBannerText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text banner_text = 15 [json_name = "bannerText"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getBannerText() {
-      return instance.getBannerText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text banner_text = 15 [json_name = "bannerText"];</code>
-     */
-    public Builder setBannerText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setBannerText(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text banner_text = 15 [json_name = "bannerText"];</code>
-     */
-    public Builder setBannerText(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setBannerText(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text banner_text = 15 [json_name = "bannerText"];</code>
-     */
-    public Builder mergeBannerText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeBannerText(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text banner_text = 15 [json_name = "bannerText"];</code>
-     */
-    public Builder clearBannerText() {  copyOnWrite();
-      instance.clearBannerText();
       return this;
     }
 
@@ -1880,111 +1332,6 @@ public  final class ConnCheckSummaryView extends
      */
     public Builder clearFooterText() {  copyOnWrite();
       instance.clearFooterText();
-      return this;
-    }
-
-    /**
-     * <code>bool machines_busy = 17 [json_name = "machinesBusy"];</code>
-     * @return The machinesBusy.
-     */
-    @java.lang.Override
-    public boolean getMachinesBusy() {
-      return instance.getMachinesBusy();
-    }
-    /**
-     * <code>bool machines_busy = 17 [json_name = "machinesBusy"];</code>
-     * @param value The machinesBusy to set.
-     * @return This builder for chaining.
-     */
-    public Builder setMachinesBusy(boolean value) {
-      copyOnWrite();
-      instance.setMachinesBusy(value);
-      return this;
-    }
-    /**
-     * <code>bool machines_busy = 17 [json_name = "machinesBusy"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearMachinesBusy() {
-      copyOnWrite();
-      instance.clearMachinesBusy();
-      return this;
-    }
-
-    /**
-     * <pre>
-     * Server /healthz probe failure message (localized or diagnostic), distinct from
-     * last_failure_text which may carry the live-push ConnectionReason.
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.Text server_failure_text = 18 [json_name = "serverFailureText"];</code>
-     */
-    @java.lang.Override
-    public boolean hasServerFailureText() {
-      return instance.hasServerFailureText();
-    }
-    /**
-     * <pre>
-     * Server /healthz probe failure message (localized or diagnostic), distinct from
-     * last_failure_text which may carry the live-push ConnectionReason.
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.Text server_failure_text = 18 [json_name = "serverFailureText"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getServerFailureText() {
-      return instance.getServerFailureText();
-    }
-    /**
-     * <pre>
-     * Server /healthz probe failure message (localized or diagnostic), distinct from
-     * last_failure_text which may carry the live-push ConnectionReason.
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.Text server_failure_text = 18 [json_name = "serverFailureText"];</code>
-     */
-    public Builder setServerFailureText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setServerFailureText(value);
-      return this;
-      }
-    /**
-     * <pre>
-     * Server /healthz probe failure message (localized or diagnostic), distinct from
-     * last_failure_text which may carry the live-push ConnectionReason.
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.Text server_failure_text = 18 [json_name = "serverFailureText"];</code>
-     */
-    public Builder setServerFailureText(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setServerFailureText(builderForValue.build());
-      return this;
-    }
-    /**
-     * <pre>
-     * Server /healthz probe failure message (localized or diagnostic), distinct from
-     * last_failure_text which may carry the live-push ConnectionReason.
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.Text server_failure_text = 18 [json_name = "serverFailureText"];</code>
-     */
-    public Builder mergeServerFailureText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeServerFailureText(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * Server /healthz probe failure message (localized or diagnostic), distinct from
-     * last_failure_text which may carry the live-push ConnectionReason.
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.Text server_failure_text = 18 [json_name = "serverFailureText"];</code>
-     */
-    public Builder clearServerFailureText() {  copyOnWrite();
-      instance.clearServerFailureText();
       return this;
     }
 
@@ -2440,7 +1787,7 @@ public  final class ConnCheckSummaryView extends
 
     /**
      * <pre>
-     * Static disconnected notice shown when not actively ticking a connection step.
+     * Disconnected notice: live elapsed connection step while connecting, else static hint.
      * </pre>
      *
      * <code>.remoteagent.core.v1.Text disconnected_hint_text = 25 [json_name = "disconnectedHintText"];</code>
@@ -2451,7 +1798,7 @@ public  final class ConnCheckSummaryView extends
     }
     /**
      * <pre>
-     * Static disconnected notice shown when not actively ticking a connection step.
+     * Disconnected notice: live elapsed connection step while connecting, else static hint.
      * </pre>
      *
      * <code>.remoteagent.core.v1.Text disconnected_hint_text = 25 [json_name = "disconnectedHintText"];</code>
@@ -2462,7 +1809,7 @@ public  final class ConnCheckSummaryView extends
     }
     /**
      * <pre>
-     * Static disconnected notice shown when not actively ticking a connection step.
+     * Disconnected notice: live elapsed connection step while connecting, else static hint.
      * </pre>
      *
      * <code>.remoteagent.core.v1.Text disconnected_hint_text = 25 [json_name = "disconnectedHintText"];</code>
@@ -2474,7 +1821,7 @@ public  final class ConnCheckSummaryView extends
       }
     /**
      * <pre>
-     * Static disconnected notice shown when not actively ticking a connection step.
+     * Disconnected notice: live elapsed connection step while connecting, else static hint.
      * </pre>
      *
      * <code>.remoteagent.core.v1.Text disconnected_hint_text = 25 [json_name = "disconnectedHintText"];</code>
@@ -2487,7 +1834,7 @@ public  final class ConnCheckSummaryView extends
     }
     /**
      * <pre>
-     * Static disconnected notice shown when not actively ticking a connection step.
+     * Disconnected notice: live elapsed connection step while connecting, else static hint.
      * </pre>
      *
      * <code>.remoteagent.core.v1.Text disconnected_hint_text = 25 [json_name = "disconnectedHintText"];</code>
@@ -2499,13 +1846,310 @@ public  final class ConnCheckSummaryView extends
     }
     /**
      * <pre>
-     * Static disconnected notice shown when not actively ticking a connection step.
+     * Disconnected notice: live elapsed connection step while connecting, else static hint.
      * </pre>
      *
      * <code>.remoteagent.core.v1.Text disconnected_hint_text = 25 [json_name = "disconnectedHintText"];</code>
      */
     public Builder clearDisconnectedHintText() {  copyOnWrite();
       instance.clearDisconnectedHintText();
+      return this;
+    }
+
+    /**
+     * <pre>
+     * True while server probe or any machine latency probe is running.
+     * </pre>
+     *
+     * <code>bool busy = 26 [json_name = "busy"];</code>
+     * @return The busy.
+     */
+    @java.lang.Override
+    public boolean getBusy() {
+      return instance.getBusy();
+    }
+    /**
+     * <pre>
+     * True while server probe or any machine latency probe is running.
+     * </pre>
+     *
+     * <code>bool busy = 26 [json_name = "busy"];</code>
+     * @param value The busy to set.
+     * @return This builder for chaining.
+     */
+    public Builder setBusy(boolean value) {
+      copyOnWrite();
+      instance.setBusy(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * True while server probe or any machine latency probe is running.
+     * </pre>
+     *
+     * <code>bool busy = 26 [json_name = "busy"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearBusy() {
+      copyOnWrite();
+      instance.clearBusy();
+      return this;
+    }
+
+    /**
+     * <pre>
+     * Parsed server host (scheme, path, and trailing slash stripped).
+     * </pre>
+     *
+     * <code>string server_host = 27 [json_name = "serverHost"];</code>
+     * @return The serverHost.
+     */
+    @java.lang.Override
+    public java.lang.String getServerHost() {
+      return instance.getServerHost();
+    }
+    /**
+     * <pre>
+     * Parsed server host (scheme, path, and trailing slash stripped).
+     * </pre>
+     *
+     * <code>string server_host = 27 [json_name = "serverHost"];</code>
+     * @return The bytes for serverHost.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getServerHostBytes() {
+      return instance.getServerHostBytes();
+    }
+    /**
+     * <pre>
+     * Parsed server host (scheme, path, and trailing slash stripped).
+     * </pre>
+     *
+     * <code>string server_host = 27 [json_name = "serverHost"];</code>
+     * @param value The serverHost to set.
+     * @return This builder for chaining.
+     */
+    public Builder setServerHost(
+        java.lang.String value) {
+      copyOnWrite();
+      instance.setServerHost(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Parsed server host (scheme, path, and trailing slash stripped).
+     * </pre>
+     *
+     * <code>string server_host = 27 [json_name = "serverHost"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearServerHost() {
+      copyOnWrite();
+      instance.clearServerHost();
+      return this;
+    }
+    /**
+     * <pre>
+     * Parsed server host (scheme, path, and trailing slash stripped).
+     * </pre>
+     *
+     * <code>string server_host = 27 [json_name = "serverHost"];</code>
+     * @param value The bytes for serverHost to set.
+     * @return This builder for chaining.
+     */
+    public Builder setServerHostBytes(
+        com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setServerHostBytes(value);
+      return this;
+    }
+
+    /**
+     * <pre>
+     * Local network row label and dot inside ConnCheck.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text local_network_text = 28 [json_name = "localNetworkText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasLocalNetworkText() {
+      return instance.hasLocalNetworkText();
+    }
+    /**
+     * <pre>
+     * Local network row label and dot inside ConnCheck.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text local_network_text = 28 [json_name = "localNetworkText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getLocalNetworkText() {
+      return instance.getLocalNetworkText();
+    }
+    /**
+     * <pre>
+     * Local network row label and dot inside ConnCheck.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text local_network_text = 28 [json_name = "localNetworkText"];</code>
+     */
+    public Builder setLocalNetworkText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setLocalNetworkText(value);
+      return this;
+      }
+    /**
+     * <pre>
+     * Local network row label and dot inside ConnCheck.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text local_network_text = 28 [json_name = "localNetworkText"];</code>
+     */
+    public Builder setLocalNetworkText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setLocalNetworkText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <pre>
+     * Local network row label and dot inside ConnCheck.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text local_network_text = 28 [json_name = "localNetworkText"];</code>
+     */
+    public Builder mergeLocalNetworkText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeLocalNetworkText(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Local network row label and dot inside ConnCheck.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text local_network_text = 28 [json_name = "localNetworkText"];</code>
+     */
+    public Builder clearLocalNetworkText() {  copyOnWrite();
+      instance.clearLocalNetworkText();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.MachineStatusDot local_network_dot = 29 [json_name = "localNetworkDot"];</code>
+     * @return The enum numeric value on the wire for localNetworkDot.
+     */
+    @java.lang.Override
+    public int getLocalNetworkDotValue() {
+      return instance.getLocalNetworkDotValue();
+    }
+    /**
+     * <code>.remoteagent.core.v1.MachineStatusDot local_network_dot = 29 [json_name = "localNetworkDot"];</code>
+     * @param value The localNetworkDot to set.
+     * @return This builder for chaining.
+     */
+    public Builder setLocalNetworkDotValue(int value) {
+      copyOnWrite();
+      instance.setLocalNetworkDotValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.MachineStatusDot local_network_dot = 29 [json_name = "localNetworkDot"];</code>
+     * @return The localNetworkDot.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.MachineStatusDot getLocalNetworkDot() {
+      return instance.getLocalNetworkDot();
+    }
+    /**
+     * <code>.remoteagent.core.v1.MachineStatusDot local_network_dot = 29 [json_name = "localNetworkDot"];</code>
+     * @param value The enum numeric value on the wire for localNetworkDot to set.
+     * @return This builder for chaining.
+     */
+    public Builder setLocalNetworkDot(io.github.lewin671.remoteagent.core.proto.MachineStatusDot value) {
+      copyOnWrite();
+      instance.setLocalNetworkDot(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.MachineStatusDot local_network_dot = 29 [json_name = "localNetworkDot"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearLocalNetworkDot() {
+      copyOnWrite();
+      instance.clearLocalNetworkDot();
+      return this;
+    }
+
+    /**
+     * <pre>
+     * Plain-text clipboard summary of quality_groups.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text quality_copy_text = 30 [json_name = "qualityCopyText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasQualityCopyText() {
+      return instance.hasQualityCopyText();
+    }
+    /**
+     * <pre>
+     * Plain-text clipboard summary of quality_groups.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text quality_copy_text = 30 [json_name = "qualityCopyText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getQualityCopyText() {
+      return instance.getQualityCopyText();
+    }
+    /**
+     * <pre>
+     * Plain-text clipboard summary of quality_groups.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text quality_copy_text = 30 [json_name = "qualityCopyText"];</code>
+     */
+    public Builder setQualityCopyText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setQualityCopyText(value);
+      return this;
+      }
+    /**
+     * <pre>
+     * Plain-text clipboard summary of quality_groups.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text quality_copy_text = 30 [json_name = "qualityCopyText"];</code>
+     */
+    public Builder setQualityCopyText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setQualityCopyText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <pre>
+     * Plain-text clipboard summary of quality_groups.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text quality_copy_text = 30 [json_name = "qualityCopyText"];</code>
+     */
+    public Builder mergeQualityCopyText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeQualityCopyText(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Plain-text clipboard summary of quality_groups.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text quality_copy_text = 30 [json_name = "qualityCopyText"];</code>
+     */
+    public Builder clearQualityCopyText() {  copyOnWrite();
+      instance.clearQualityCopyText();
       return this;
     }
 
@@ -2527,23 +2171,10 @@ public  final class ConnCheckSummaryView extends
           java.lang.Object[] objects = new java.lang.Object[] {
             "bitField0_",
             "serverState_",
-            "latencyMs_",
-            "statusWord_",
-            "summaryText_",
             "lastFailureText_",
             "connState_",
-            "networkAvailable_",
-            "livePushConnected_",
-            "everOnline_",
-            "failures_",
-            "connStartedAtMs_",
-            "connStep_",
-            "displayGrace_",
             "isConnecting_",
-            "bannerText_",
             "footerText_",
-            "machinesBusy_",
-            "serverFailureText_",
             "qualityGroups_",
             io.github.lewin671.remoteagent.core.proto.DiagGroupView.class,
             "settingsDot_",
@@ -2552,13 +2183,17 @@ public  final class ConnCheckSummaryView extends
             "serverValueText_",
             "serverDot_",
             "disconnectedHintText_",
+            "busy_",
+            "serverHost_",
+            "localNetworkText_",
+            "localNetworkDot_",
+            "qualityCopyText_",
           };
           java.lang.String info =
-              "\u0000\u0019\u0000\u0001\u0001\u0019\u0019\u0000\u0001\u0000\u0001\f\u0002\u0004" +
-              "\u0003\u1009\u0000\u0004\u1009\u0001\u0005\u1009\u0002\u0006\f\u0007\u0007\b\u0007" +
-              "\t\u0007\n\u0004\u000b\u0002\f\u1009\u0003\r\u0007\u000e\u0007\u000f\u1009\u0004" +
-              "\u0010\u1009\u0005\u0011\u0007\u0012\u1009\u0006\u0013\u001b\u0014\f\u0015\u1009" +
-              "\u0007\u0016\f\u0017\u1009\b\u0018\f\u0019\u1009\t";
+              "\u0000\u0011\u0000\u0001\u0001\u001e\u0011\u0000\u0001\u0000\u0001\f\u0005\u1009" +
+              "\u0000\u0006\f\u000e\u0007\u0010\u1009\u0001\u0013\u001b\u0014\f\u0015\u1009\u0002" +
+              "\u0016\f\u0017\u1009\u0003\u0018\f\u0019\u1009\u0004\u001a\u0007\u001b\u0208\u001c" +
+              "\u1009\u0005\u001d\f\u001e\u1009\u0006";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

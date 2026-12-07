@@ -210,27 +210,6 @@
     }
   },
   {
-    "key": "transport.read_latency_relay",
-    "zh-CN": "中继 {relay} ms",
-    "en": "Relay {relay} ms",
-    "notes": "电脑设置页「连接」组的速度行右侧的值，只在确实测到时显示：文件传输单位 MiB/s，响应时间单位 ms；数字等宽。两条路都测到时写「直连 · 中继」，窄屏放不下时换到标题下面一行。",
-    "params": {
-      "relay": {
-        "type": "string",
-        "example": "180"
-      }
-    },
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "transport.status_direct",
     "zh-CN": "正在用直连",
     "en": "Using direct",

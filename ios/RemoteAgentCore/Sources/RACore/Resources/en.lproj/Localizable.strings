@@ -203,7 +203,6 @@
 "connection_server_details" = "Cannot connect to server: %1$@. This device’s network may also be unavailable. Retrying automatically.";
 "connection_server_failed" = "Cannot reach the server: %1$@";
 "connection_server_retrying" = "Cannot connect to server · Retrying";
-"connection_slow" = " · Slow";
 "connection_test_again" = "Test again";
 "connection_this_device_has_no_network_it_will_reconnect_when" = "This device has no network. It will reconnect when online.";
 "connection_unavailable" = "Unavailable";
@@ -1859,7 +1858,6 @@
 "transport_popover_stable" = "Connection stable";
 "transport_popover_switched_relay" = "Switched to relay";
 "transport_pref_save_failed" = "Could not save direct setting";
-"transport_read_latency_relay" = "Relay %1$@ ms";
 "transport_reason_at_cap" = "Direct connection limit reached";
 "transport_reason_at_cap_detail" = "Direct connection limit reached; switches automatically when you open a session on this computer";
 "transport_reason_channel_pending" = "Direct channel not ready yet";

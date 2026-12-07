@@ -14,7 +14,6 @@ struct ConnectionCheckScreen: View {
     @Environment(AccountContext.self) private var context
     /// Bumped by 再测一次.
     @State private var run = 0
-    @State private var nowMs: Int64 = Int64(Date().timeIntervalSince1970 * 1000)
     @State private var qualityCopied = false
     @State private var qualityCopyTask: Task<Void, Never>?
     @State private var confirmingClearQuality = false
@@ -27,23 +26,18 @@ struct ConnectionCheckScreen: View {
         let cc = settingsVM.connCheck
         let machines = settingsVM.machines
         let isConnected = cc.connState == .connected
-        let connStep = cc.connStep.rendered()
-        let connecting = !isConnected && !connStep.isEmpty && cc.connStartedAtMs > 0
-        let busy = cc.serverState == .checking || cc.machinesBusy
+        let busy = cc.busy
         let qualityGroups = displayedQualityGroups(cc)
         SettingsPage {
             GroupCard {
                 livePushRow(cc)
-                let network = cc.networkAvailable
-                GRow(L10n.connectionLocalNetwork(), value: network ? L10n.connectionWorking() : L10n.connectionUnavailable()).valueLead { Dot(network ? DS.green : DS.ink3) }
+                localNetworkRow(cc)
                 serverRow(cc)
                 for m in machines {
                     let tag = m.disambiguator.isEmpty ? nil : m.disambiguator
                     let tagA11y = m.hasDisambiguatorA11Y ? m.disambiguatorA11Y.rendered() : nil
-                    if m.online, m.hasLatency {
+                    if m.hasLatency {
                         ConnCheckMachineRow(card: m, tag: tag, tagA11y: tagA11y)
-                    } else if !m.online {
-                        GRow(m.name, tag: tag, tagA11y: tagA11y, value: L10n.commonIosOffline()).valueLead { Dot(DS.ink3) }
                     } else {
                         GRow(m.name, tag: tag, tagA11y: tagA11y, value: m.statusText.rendered().or(L10n.connectionNotChecked()))
                     }
@@ -51,13 +45,15 @@ struct ConnectionCheckScreen: View {
             }
             .padding(.top, 4)
             if !isConnected {
-                let notice = disconnectedNotice(cc, connecting: connecting, connStep: connStep)
+                let notice = cc.disconnectedHintText.rendered()
                 if !notice.isEmpty {
                     GroupNote(notice)
                 }
             }
-            let foot = cc.footerText.rendered().or(L10n.connectionLatencyIsOneRoundTripTheServerRowMeasures())
-            GroupNote(foot)
+            let foot = cc.footerText.rendered()
+            if !foot.isEmpty {
+                GroupNote(foot)
+            }
             if !isConnected {
                 Btns {
                     Btn(L10n.connectionReconnectNow(), kind: .primary) { model.reconnectNow() }
@@ -65,7 +61,7 @@ struct ConnectionCheckScreen: View {
                 }
                 .padding(.horizontal, 16)
             } else {
-                Btn(L10n.connectionTestAgain(), enabled: !busy, background: DS.gbg) { run += 1 }
+                Btn(L10n.connectionTestAgain(), kind: .primary, enabled: !busy) { run += 1 }
                     .padding(.horizontal, 16)
             }
             if !qualityGroups.isEmpty {
@@ -80,7 +76,10 @@ struct ConnectionCheckScreen: View {
                 }
                 Btns {
                     Btn(qualityCopied ? L10n.commonCopied() : L10n.connectionQualityCopy(), background: DS.gbg) {
-                        UIPasteboard.general.string = formatConnectionQualitySummary(qualityGroups)
+                        let copyText = cc.hasQualityCopyText
+                            ? cc.qualityCopyText.rendered()
+                            : formatConnectionQualitySummary(qualityGroups)
+                        UIPasteboard.general.string = copyText
                         qualityCopied = true
                         qualityCopyTask?.cancel()
                         qualityCopyTask = Task {
@@ -113,15 +112,6 @@ struct ConnectionCheckScreen: View {
             await context.coreHost.openSettings()
             await context.coreHost.dispatch(PBCoreEvent.with { $0.settings.connCheckStart = PBConnCheckStartEvent() })
         }
-        .task(id: connecting ? cc.connStartedAtMs : 0) {
-            guard connecting else { return }
-            nowMs = Int64(Date().timeIntervalSince1970 * 1000)
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(1))
-                guard !Task.isCancelled else { break }
-                nowMs = Int64(Date().timeIntervalSince1970 * 1000)
-            }
-        }
         .onDisappear {
             qualityCopyTask?.cancel()
             qualityCopyTask = nil
@@ -147,23 +137,18 @@ struct ConnectionCheckScreen: View {
         return row
     }
 
-    private func disconnectedNotice(_ cc: PBConnCheckSummaryView, connecting: Bool, connStep: String) -> String {
-        if connecting {
-            let elapsed = max(0, Int((nowMs - cc.connStartedAtMs) / 1000))
-            let lastFail = cc.lastFailureText.rendered()
-            let prev = lastFail.isEmpty ? "" : L10n.connectionLastFailure(value: lastFail)
-            let action = cc.everOnline
-                ? L10n.connectionReconnectingConnCheckLabel()
-                : L10n.connectionConnectingConnCheckLabel()
-            return L10n.connectionSecElapsed(count: elapsed, detail: connStep, previousFailure: prev, value: action)
+    private func localNetworkRow(_ cc: PBConnCheckSummaryView) -> GRow {
+        let row = GRow(L10n.connectionLocalNetwork(), value: cc.localNetworkText.rendered())
+        if let color = connDotColor(cc.localNetworkDot) {
+            return row.valueLead { Dot(color) }
         }
-        return cc.disconnectedHintText.rendered()
+        return row
     }
 
     /// The server's row: rendered directly from Core's /healthz verdict.
     private func serverRow(_ cc: PBConnCheckSummaryView) -> GRow {
         let title = L10n.securityServer()
-        let sub = hostOf(context.account.server)
+        let sub = cc.serverHost.isEmpty ? nil : cc.serverHost
         let value = cc.serverValueText.rendered()
         switch cc.serverState {
         case .working, .slow:

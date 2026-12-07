@@ -54,9 +54,9 @@ function makeMachines(): MachineListCardView[] {
 function makeSummary(overrides: MessageInitShape<typeof ConnCheckSummaryViewSchema> = {}): ConnCheckSummaryView {
   const cc = create(ConnCheckSummaryViewSchema, {
     connState: ConnState.CONNECTED,
-    networkAvailable: true,
-    livePushConnected: true,
-    everOnline: true,
+    serverHost: "example.com",
+    localNetworkText: create(TextSchema, { key: "connection.working" }),
+    localNetworkDot: MachineStatusDot.GREEN_LIVE,
     ...overrides,
   });
   if (!cc.livePushText) {
@@ -69,9 +69,9 @@ function makeSummary(overrides: MessageInitShape<typeof ConnCheckSummaryViewSche
   }
   if (!cc.serverValueText) {
     if (cc.serverState === ConnProbeState.WORKING) {
-      cc.serverValueText = plain(`${cc.latencyMs} ms`);
+      cc.serverValueText = plain("12 ms");
     } else if (cc.serverState === ConnProbeState.UNAVAILABLE) {
-      cc.serverValueText = cc.serverFailureText ?? plain("服务器没有回应");
+      cc.serverValueText = plain("服务器没有回应");
     }
   }
   if (!cc.serverDot && cc.serverState === ConnProbeState.WORKING) {
@@ -90,10 +90,8 @@ it("shows a disconnected push stream even when server and computer round trips s
   const initial = makeSummary({
     connState: ConnState.RECONNECTING,
     isConnecting: true,
-    displayGrace: true,
-    everOnline: true,
     serverState: ConnProbeState.WORKING,
-    latencyMs: 12,
+    serverValueText: plain("12 ms"),
     lastFailureText: plain("同步设备状态超时，正在重连"),
   });
   const startCheck = vi.fn();
@@ -106,7 +104,6 @@ it("shows a disconnected push stream even when server and computer round trips s
     <ConnCheckScreenView
       cc={cc}
       machines={machines}
-      serverHost="example.com"
       onStartCheck={startCheck}
       onStopCheck={stopCheck}
       onReconnect={reconnect}
@@ -124,7 +121,7 @@ it("shows a disconnected push stream even when server and computer round trips s
     await act(async () => retry.click());
     expect(reconnect).toHaveBeenCalledTimes(1);
     expect(startCheck).toHaveBeenCalledTimes(1);
-    await act(async () => root.render(render(makeSummary({ connState: ConnState.CONNECTED, everOnline: true, serverState: ConnProbeState.WORKING, latencyMs: 12 }))));
+    await act(async () => root.render(render(makeSummary({ connState: ConnState.CONNECTED, serverState: ConnProbeState.WORKING, serverValueText: plain("12 ms") }))));
     expect(push()?.textContent).toBe("实时推送已连接");
     expect(host.textContent).not.toContain("实时推送未连接");
     expect(host.textContent).not.toContain(message("connection.reconnect_now"));
@@ -169,9 +166,8 @@ it("renders UNAVAILABLE server state and core machine states", async () => {
   try {
     await act(async () => root.render(
       <ConnCheckScreenView
-        cc={makeSummary({ serverState: ConnProbeState.UNAVAILABLE, serverFailureText: plain("服务器没有回应") })}
+        cc={makeSummary({ serverState: ConnProbeState.UNAVAILABLE, serverValueText: plain("服务器没有回应") })}
         machines={machines}
-        serverHost="example.com"
         onStartCheck={startCheck}
         onReconnect={() => {}}
         onClose={() => {}}
@@ -183,73 +179,5 @@ it("renders UNAVAILABLE server state and core machine states", async () => {
     expect(host.textContent).toContain(message("connection.not_checked"));
   } finally {
     act(() => root.unmount()); host.remove();
-  }
-});
-
-it("shows the current attempt's step and ticking seconds without a failure warning", async () => {
-  vi.useFakeTimers(); vi.setSystemTime(10_000);
-  const machines = makeMachines();
-  const host = document.createElement("div"); document.body.append(host);
-  const root = createRoot(host);
-  const render = (cc: ConnCheckSummaryView) => (
-    <ConnCheckScreenView
-      cc={cc}
-      machines={machines}
-      serverHost="example.com"
-      onReconnect={() => {}}
-      onClose={() => {}}
-    />
-  );
-  try {
-    await act(async () => root.render(render(makeSummary({
-      connState: ConnState.RECONNECTING,
-      isConnecting: true,
-      everOnline: true,
-      connStartedAtMs: 7_000n,
-      connStep: plain("同步设备状态"),
-    }))));
-    expect(host.textContent).toContain("正在重连：同步设备状态，已 3 秒。");
-    expect(host.textContent).not.toContain("会话变化可能延迟");
-    await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
-    expect(host.textContent).toContain("已 4 秒。");
-    await act(async () => root.render(render(makeSummary({
-      connState: ConnState.RECONNECTING,
-      isConnecting: true,
-      everOnline: true,
-      connStartedAtMs: 7_000n,
-      connStep: plain("建立推送连接"),
-    }))));
-    expect(host.textContent).toContain("正在重连：建立推送连接，已 4 秒。");
-    const restartAt = BigInt(Date.now());
-    await act(async () => root.render(render(makeSummary({
-      connState: ConnState.RECONNECTING,
-      isConnecting: true,
-      everOnline: true,
-      connStartedAtMs: restartAt,
-      connStep: plain("建立推送连接"),
-    }))));
-    expect(host.textContent).toContain("已 0 秒。");
-    await act(async () => root.render(render(makeSummary({
-      connState: ConnState.RECONNECTING,
-      isConnecting: true,
-      everOnline: true,
-      connStartedAtMs: restartAt,
-      connStep: plain("建立推送连接"),
-      lastFailureText: plain("连接超时"),
-    }))));
-    expect(host.textContent).toContain("正在重连：建立推送连接，已 0 秒。上一次失败：连接超时");
-    expect(host.textContent).not.toContain("会话变化可能延迟");
-    await act(async () => root.render(render(makeSummary({
-      connState: ConnState.RECONNECTING,
-      isConnecting: true,
-      everOnline: true,
-      connStartedAtMs: restartAt,
-      lastFailureText: plain("连接超时"),
-    }))));
-    expect(host.textContent).toContain("最近一次失败：连接超时");
-    expect(host.textContent).not.toContain("正在重连：");
-    expect(vi.getTimerCount()).toBe(0);
-  } finally {
-    await act(async () => root.unmount()); host.remove();
   }
 });

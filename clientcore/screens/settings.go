@@ -317,7 +317,7 @@ func isNativeAppPlatform(st *State) bool {
 	}
 }
 
-func buildMachineListCards(st *State, syncView *world.SyncState, machines []*lists.Machine, extra *SettingsExtra, includeSummary bool) ([]*corev1.MachineListCardView, map[string]bool) {
+func buildMachineListCards(st *State, syncView *world.SyncState, machines []*lists.Machine, extra *SettingsExtra, includeSummary bool) ([]*corev1.MachineListCardView, bool) {
 	if syncView == nil {
 		syncView = &world.SyncState{}
 	}
@@ -354,7 +354,7 @@ func buildMachineListCards(st *State, syncView *world.SyncState, machines []*lis
 	disambiguators := machine.BuildDisambiguators(identities)
 
 	out := make([]*corev1.MachineListCardView, 0, len(sorted))
-	pingDirect := make(map[string]bool, len(sorted))
+	var hasUnsupportedDirect bool
 	for _, m := range sorted {
 		online := lists.MachineReachable(m)
 		unlinked := lists.MachineUnlinked(m, &st.World)
@@ -443,18 +443,24 @@ func buildMachineListCards(st *State, syncView *world.SyncState, machines []*lis
 		}
 		if includeSummary {
 			directPref, directReport := machineDirectInputs(st, extra, m.ID)
-			card.DirectRow = machine.BuildConnCheckDirectRow(online && !unlinked && !archived, directPref, directReport)
+			directRow := machine.BuildConnCheckDirectRow(online && !unlinked && !archived, directPref, directReport)
+			if online && !archived && directRow != nil && directRow.Stage == corev1.ConnectionGroupStage_CONNECTION_GROUP_STAGE_UNSUPPORTED {
+				hasUnsupportedDirect = true
+			}
 			readDirect := isReadDirectActive(online, unlinked, archived, mismatch, directReport)
 			card.DirectActive = readDirect
-			if readDirect {
-				pingDirect[m.ID] = true
-			}
 			if online && !unlinked && !archived && mismatch == 0 {
 				var snap *MachineLatencySnapshot
 				if extra != nil && extra.MachineLatency != nil {
 					snap = extra.MachineLatency[m.ID]
 				}
-				card.Latency = BuildMachineLatencyView(name, card.DirectRow, snap)
+				card.Latency = BuildMachineLatencyView(name, directRow, snap)
+			} else if !online {
+				card.Latency = &corev1.MachineLatencyView{
+					State:     corev1.MachineLatencyState_MACHINE_LATENCY_STATE_DONE,
+					Slow:      true,
+					ValueText: text.Msg(text.KeySettingsOffline),
+				}
 			}
 		}
 		var metaSegments []*corev1.MachineCardMetaSegment
@@ -479,7 +485,7 @@ func buildMachineListCards(st *State, syncView *world.SyncState, machines []*lis
 		card.MetaSegments = metaSegments
 		out = append(out, card)
 	}
-	return out, pingDirect
+	return out, hasUnsupportedDirect
 }
 
 // ClassifyClientIcon maps a device's kind, platform, and hardware/browser description
@@ -809,33 +815,72 @@ func buildAppearanceView(theme corev1.ThemePreference) *corev1.AppearanceView {
 	}
 }
 
-func buildConnCheckSummary(st *State, syncView *world.SyncState, cc ConnCheckState, cq *connquality.Store, machines []*corev1.MachineListCardView, _ map[string]bool) *corev1.ConnCheckSummaryView {
+func formatServerHost(raw string) string {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return ""
+	}
+	if _, after, ok := strings.Cut(s, "://"); ok {
+		s = after
+	}
+	if i := strings.IndexAny(s, "/?#"); i >= 0 {
+		s = s[:i]
+	}
+	if _, after, ok := strings.Cut(s, "@"); ok {
+		s = after
+	}
+	return s
+}
+
+func buildQualityCopyText(groups []*corev1.DiagGroupView) *corev1.Text {
+	if len(groups) == 0 {
+		return nil
+	}
+	var lines []*corev1.Text
+	for _, g := range groups {
+		if g == nil {
+			continue
+		}
+		if !text.IsEmpty(g.TitleText) {
+			lines = append(lines, g.TitleText)
+		}
+		for _, r := range g.Rows {
+			if r == nil {
+				continue
+			}
+			switch {
+			case !text.IsEmpty(r.LabelText) && !text.IsEmpty(r.ValueText):
+				lines = append(lines, text.JoinLiteral(": ", r.LabelText, r.ValueText))
+			case !text.IsEmpty(r.LabelText):
+				lines = append(lines, r.LabelText)
+			case !text.IsEmpty(r.ValueText):
+				lines = append(lines, r.ValueText)
+			}
+		}
+	}
+	return text.JoinLiteral("\n", lines...)
+}
+
+func buildConnCheckSummary(st *State, syncView *world.SyncState, cc ConnCheckState, cq *connquality.Store, machines []*corev1.MachineListCardView, hasUnsupportedDirect bool) *corev1.ConnCheckSummaryView {
 	connState := mapSessionConnState(st.World.Connection)
-	isConnecting := st.World.Connection == lists.ConnConnecting || st.World.Connection == lists.ConnReconnecting
 	networkAvailable := st.World.Connection != lists.ConnNoNetwork
 	if syncView != nil {
 		networkAvailable = syncView.NetworkAvailable
 	} else {
 		syncView = &world.SyncState{}
 	}
-	var hasUnsupportedDirect bool
 	var hasActiveLatency bool
 	var machinesBusy bool
 	for _, m := range machines {
-		if m != nil && m.Online && m.Member {
-			if m.DirectRow != nil && m.DirectRow.Stage == corev1.ConnectionGroupStage_CONNECTION_GROUP_STAGE_UNSUPPORTED {
-				hasUnsupportedDirect = true
+		if m != nil && m.Online && m.Member && m.Latency != nil {
+			// The second footer sentence describes the breakdown rows, so it
+			// appears only when some computer actually shows them (an
+			// outdated or failed row may have none).
+			if len(m.Latency.Segments) > 0 {
+				hasActiveLatency = true
 			}
-			if m.Latency != nil {
-				// The second footer sentence describes the breakdown rows, so it
-				// appears only when some computer actually shows them (an
-				// outdated or failed row may have none).
-				if len(m.Latency.Segments) > 0 {
-					hasActiveLatency = true
-				}
-				if m.Latency.State == corev1.MachineLatencyState_MACHINE_LATENCY_STATE_MEASURING {
-					machinesBusy = true
-				}
+			if m.Latency.State == corev1.MachineLatencyState_MACHINE_LATENCY_STATE_MEASURING {
+				machinesBusy = true
 			}
 		}
 	}
@@ -858,29 +903,30 @@ func buildConnCheckSummary(st *State, syncView *world.SyncState, cc ConnCheckSta
 			text.ArgText("second", text.Msg(unsupportedKey)),
 		)
 	}
-	out := &corev1.ConnCheckSummaryView{
-		ServerState:       cc.ServerState,
-		LatencyMs:         cc.LatencyMs,
-		ConnState:         connState,
-		NetworkAvailable:  networkAvailable,
-		LivePushConnected: st.LivePushConnected || syncView.LivePushConnected,
-		EverOnline:        syncView.EverOnline,
-		Failures:          syncView.ConnectFailures,
-		ConnStartedAtMs:   syncView.ConnectionStartedAtMs,
-		ConnStep:          syncView.ConnectionStep,
-		DisplayGrace:      st.DisplayGrace || syncView.DisplayGrace,
-		IsConnecting:      isConnecting,
-		FooterText:        footerTxt,
-		MachinesBusy:      machinesBusy,
-		QualityGroups:     BuildConnectionQualitySummary(cq),
+	connecting := st.World.Connection != lists.ConnConnected && !text.IsEmpty(syncView.ConnectionStep) && syncView.ConnectionStartedAtMs > 0
+	qualityGroups := BuildConnectionQualitySummary(cq)
+	localNetText := text.Msg(text.KeyConnectionWorking)
+	localNetDot := corev1.MachineStatusDot_MACHINE_STATUS_DOT_GREEN_LIVE
+	if !networkAvailable {
+		localNetText = text.Msg(text.KeyConnectionUnavailable)
+		localNetDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_GRAY_STATIC
 	}
-	if cc.ServerFailureText != nil {
-		out.ServerFailureText = cc.ServerFailureText
+	out := &corev1.ConnCheckSummaryView{
+		ServerState:      cc.ServerState,
+		ConnState:        connState,
+		IsConnecting:     connecting,
+		FooterText:       footerTxt,
+		QualityGroups:    qualityGroups,
+		Busy:             cc.ServerState == corev1.ConnProbeState_CONN_PROBE_STATE_CHECKING || machinesBusy,
+		ServerHost:       formatServerHost(syncView.ServerURL),
+		LocalNetworkText: localNetText,
+		LocalNetworkDot:  localNetDot,
+		QualityCopyText:  buildQualityCopyText(qualityGroups),
 	}
 	if st != nil && !st.ConnectionReason.IsZero() {
 		out.LastFailureText = ReasonText(st.ConnectionReason)
-	} else if out.ServerFailureText != nil {
-		out.LastFailureText = out.ServerFailureText
+	} else if cc.ServerFailureText != nil {
+		out.LastFailureText = cc.ServerFailureText
 	}
 
 	switch st.World.Connection {
@@ -908,7 +954,8 @@ func buildConnCheckSummary(st *State, syncView *world.SyncState, cc ConnCheckSta
 	}
 
 	removed := st.Removed || syncView.Removed
-	effectivelyOnline := (st.World.Connection == lists.ConnConnected || out.DisplayGrace) && !removed
+	displayGrace := st.DisplayGrace || syncView.DisplayGrace
+	effectivelyOnline := (st.World.Connection == lists.ConnConnected || displayGrace) && !removed
 	switch {
 	case !effectivelyOnline || cc.ServerState == corev1.ConnProbeState_CONN_PROBE_STATE_UNAVAILABLE:
 		out.SettingsDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_RED_STATIC
@@ -928,8 +975,8 @@ func buildConnCheckSummary(st *State, syncView *world.SyncState, cc ConnCheckSta
 		out.ServerDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_GRAY_STATIC
 	case corev1.ConnProbeState_CONN_PROBE_STATE_UNAVAILABLE:
 		switch {
-		case !text.IsEmpty(out.ServerFailureText):
-			out.ServerValueText = out.ServerFailureText
+		case !text.IsEmpty(cc.ServerFailureText):
+			out.ServerValueText = cc.ServerFailureText
 		case !text.IsEmpty(out.LastFailureText):
 			out.ServerValueText = out.LastFailureText
 		default:
@@ -941,7 +988,24 @@ func buildConnCheckSummary(st *State, syncView *world.SyncState, cc ConnCheckSta
 		out.ServerValueText = text.Msg(text.KeyConnectionChecking)
 	}
 
-	if st.World.Connection != lists.ConnConnected {
+	if connecting {
+		elapsed := max(int64(0), (st.Cal.NowMs-syncView.ConnectionStartedAtMs)/1000)
+		actionTxt := text.Msg(text.KeyConnectionConnectingConnCheckLabel)
+		if syncView.EverOnline {
+			actionTxt = text.Msg(text.KeyConnectionReconnectingConnCheckLabel)
+		}
+		prevFailArg := text.Str("previousFailure", "")
+		if !text.IsEmpty(out.LastFailureText) {
+			prevFailArg = text.ArgText("previousFailure", text.Msg(text.KeyConnectionLastFailure, text.ArgText("value", out.LastFailureText)))
+		}
+		out.DisconnectedHintText = text.Msg(
+			text.KeyConnectionSecElapsed,
+			text.ArgText("value", actionTxt),
+			text.ArgText("detail", syncView.ConnectionStep),
+			text.Int("count", elapsed),
+			prevFailArg,
+		)
+	} else if st.World.Connection != lists.ConnConnected {
 		switch {
 		case !text.IsEmpty(out.LastFailureText):
 			out.DisconnectedHintText = text.Msg(text.KeyConnectionLivePushIsNotConnectedSessionChangesMayBe, text.ArgText("value", out.LastFailureText))
@@ -949,40 +1013,6 @@ func buildConnCheckSummary(st *State, syncView *world.SyncState, cc ConnCheckSta
 			out.DisconnectedHintText = text.Msg(text.KeyConnectionThisDeviceHasNoNetworkItWillReconnectWhen)
 		default:
 			out.DisconnectedHintText = text.Msg(text.KeyConnectionLivePushIsNotConnected)
-		}
-	}
-
-	switch st.World.Connection {
-	case lists.ConnNoNetwork:
-		out.StatusWord = text.Msg(text.KeyConnectionUnavailable)
-		out.BannerText = text.Msg(text.KeyConnectionNoNetwork)
-	case lists.ConnConnecting:
-		out.StatusWord = text.Msg(text.KeyConnectionConnectingConnCheckLabel)
-		out.BannerText = text.Msg(text.KeyConnectionConnectingConnCheck)
-	case lists.ConnReconnecting:
-		out.StatusWord = text.Msg(text.KeyConnectionReconnectingConnCheckLabel)
-		out.BannerText = text.Msg(text.KeyConnectionReconnectingConnCheck)
-	case lists.ConnOffline:
-		out.StatusWord = text.Msg(text.KeyConnectionUnreachable)
-		out.BannerText = text.Msg(text.KeyConnectionNoServer)
-	default:
-		switch cc.ServerState {
-		case corev1.ConnProbeState_CONN_PROBE_STATE_CHECKING:
-			out.StatusWord = text.Msg(text.KeyConnectionChecking)
-		case corev1.ConnProbeState_CONN_PROBE_STATE_WORKING:
-			out.StatusWord = text.Msg(text.KeyConnectionWorking)
-			if cc.LatencyMs > 0 {
-				out.SummaryText = text.Msg(text.KeyTransportReadLatencyRelay, text.Str("relay", strconv.FormatInt(int64(cc.LatencyMs), 10)))
-			}
-		case corev1.ConnProbeState_CONN_PROBE_STATE_SLOW:
-			out.StatusWord = text.Msg(text.KeyConnectionSlow)
-			if cc.LatencyMs > 0 {
-				out.SummaryText = text.Msg(text.KeyTransportReadLatencyRelay, text.Str("relay", strconv.FormatInt(int64(cc.LatencyMs), 10)))
-			}
-		case corev1.ConnProbeState_CONN_PROBE_STATE_UNAVAILABLE:
-			out.StatusWord = text.Msg(text.KeyConnectionUnavailable)
-		default:
-			out.StatusWord = text.Msg(text.KeyConnectionConnected)
 		}
 	}
 	return out
@@ -1068,7 +1098,7 @@ func BuildSettings(st *State, syncView *world.SyncState, extra *SettingsExtra) *
 	online := st.World.Connection == lists.ConnConnected
 
 	allClients, unfinished := buildClientRows(st, syncView)
-	machineCards, pingDirect := buildMachineListCards(st, syncView, st.World.Machines, extra, true)
+	machineCards, hasUnsupportedDirect := buildMachineListCards(st, syncView, st.World.Machines, extra, true)
 
 	vm := &corev1.SettingsViewModel{
 		Online:          online,
@@ -1084,7 +1114,7 @@ func BuildSettings(st *State, syncView *world.SyncState, extra *SettingsExtra) *
 		Notifications:   buildNotificationsView(extra.Notifications, isNativeAppPlatform(st)),
 		Appearance:      buildAppearanceView(extra.Theme),
 		Update:          buildClientUpdateView(extra.Update, st.World.ClientVersion, isNativeAppPlatform(st)),
-		ConnCheck:       buildConnCheckSummary(st, syncView, extra.ConnCheck, extra.ConnQuality, machineCards, pingDirect),
+		ConnCheck:       buildConnCheckSummary(st, syncView, extra.ConnCheck, extra.ConnQuality, machineCards, hasUnsupportedDirect),
 		DiskReminders:   machine.BuildDiskReminders(st.World.Machines),
 		CanExitAccount:  syncView.SelfDeviceID != "",
 		LocalStorage:    buildLocalStorageView(extra.LocalStorage),

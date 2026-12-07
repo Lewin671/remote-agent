@@ -232,7 +232,6 @@
     <string name="connection_server_details">"Cannot connect to server: %1$s. This device’s network may also be unavailable. Retrying automatically."</string>
     <string name="connection_server_failed">"Cannot reach the server: %1$s"</string>
     <string name="connection_server_retrying" formatted="false">"Cannot connect to server · Retrying"</string>
-    <string name="connection_slow" formatted="false">" · Slow"</string>
     <string name="connection_test_again" formatted="false">"Test again"</string>
     <string name="connection_this_device_has_no_network_it_will_reconnect_when" formatted="false">"This device has no network. It will reconnect when online."</string>
     <string name="connection_unavailable" formatted="false">"Unavailable"</string>
@@ -2275,7 +2274,6 @@
     <string name="transport_popover_stable" formatted="false">"Connection stable"</string>
     <string name="transport_popover_switched_relay" formatted="false">"Switched to relay"</string>
     <string name="transport_pref_save_failed" formatted="false">"Could not save direct setting"</string>
-    <string name="transport_read_latency_relay">"Relay %1$s ms"</string>
     <string name="transport_reason_at_cap" formatted="false">"Direct connection limit reached"</string>
     <string name="transport_reason_at_cap_detail" formatted="false">"Direct connection limit reached; switches automatically when you open a session on this computer"</string>
     <string name="transport_reason_channel_pending" formatted="false">"Direct channel not ready yet"</string>

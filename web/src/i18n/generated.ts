@@ -239,7 +239,6 @@ export interface MessageArgs {
   "connection.server_details": { reason: string };
   "connection.server_failed": { reason: string };
   "connection.server_retrying": { [name: string]: never };
-  "connection.slow": { [name: string]: never };
   "connection.test_again": { [name: string]: never };
   "connection.this_device_has_no_network_it_will_reconnect_when": { [name: string]: never };
   "connection.unavailable": { [name: string]: never };
@@ -1798,7 +1797,6 @@ export interface MessageArgs {
   "transport.popover_stable": { [name: string]: never };
   "transport.popover_switched_relay": { [name: string]: never };
   "transport.pref_save_failed": { [name: string]: never };
-  "transport.read_latency_relay": { relay: string };
   "transport.reason_at_cap": { [name: string]: never };
   "transport.reason_at_cap_detail": { [name: string]: never };
   "transport.reason_channel_pending": { [name: string]: never };
@@ -2137,7 +2135,6 @@ export const defaultMessages = {
   "connection.server_details": "连不上服务器：{reason}。也可能是这台设备的网络不通，会一直自动重试",
   "connection.server_failed": "连不上服务器：{reason}",
   "connection.server_retrying": "连不上服务器 · 正在重试",
-  "connection.slow": " · 较慢",
   "connection.test_again": "再测一次",
   "connection.this_device_has_no_network_it_will_reconnect_when": "本机网络不通，联网后会重新连接。",
   "connection.unavailable": "不通",
@@ -4168,7 +4165,6 @@ export const defaultMessages = {
   "transport.popover_stable": "连接稳定",
   "transport.popover_switched_relay": "已切回中继",
   "transport.pref_save_failed": "没能保存直连设置",
-  "transport.read_latency_relay": "中继 {relay} ms",
   "transport.reason_at_cap": "同时直连的电脑已达上限",
   "transport.reason_at_cap_detail": "同时直连的电脑已达上限，进入这台电脑的会话时自动切换",
   "transport.reason_channel_pending": "直连通道尚未就绪",

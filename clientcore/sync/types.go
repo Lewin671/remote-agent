@@ -668,6 +668,7 @@ type Engine struct {
 
 	transportCoord           *transport.Coordinator
 	platformAgent            string
+	transportServerHost      string
 	nextDirectSendSeq        uint64
 	directPendingRpc         map[directRpcKey]*pendingDirectRpc
 	directPendingBySendID    map[uint64]*pendingDirectRpc

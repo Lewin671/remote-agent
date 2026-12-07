@@ -71,14 +71,12 @@ class ConnCheckTest {
     ): SettingsViewModel {
         val cc = ConnCheckSummaryView.newBuilder()
             .setConnState(connState)
-            .setNetworkAvailable(networkAvailable)
-            .setLivePushConnected(connState == CoreConnState.CONN_STATE_CONNECTED)
-            .setEverOnline(everOnline)
-            .setConnStartedAtMs(connStartedAtMs)
+            .setServerHost("example.com")
+            .setLocalNetworkText(lit(if (networkAvailable) "正常" else "不可用"))
+            .setLocalNetworkDot(if (networkAvailable) MachineStatusDot.MACHINE_STATUS_DOT_GREEN_LIVE else MachineStatusDot.MACHINE_STATUS_DOT_GRAY_STATIC)
             .setIsConnecting(connState == CoreConnState.CONN_STATE_CONNECTING || connState == CoreConnState.CONN_STATE_RECONNECTING)
             .setServerState(serverState)
-            .setLatencyMs(latencyMs)
-            .setMachinesBusy(machinesBusy)
+            .setBusy(serverState == ConnProbeState.CONN_PROBE_STATE_CHECKING || machinesBusy)
             .setLivePushText(
                 lit(
                     when (connState) {
@@ -122,9 +120,7 @@ class ConnCheckTest {
                 ),
             )
         }
-        if (connStep.isNotEmpty()) cc.setConnStep(lit(connStep))
         if (lastFailure.isNotEmpty()) cc.setLastFailureText(lit(lastFailure))
-        if (serverFailure.isNotEmpty()) cc.setServerFailureText(lit(serverFailure))
         val m = MachineListCardView.newBuilder()
             .setMachineId(machine)
             .setName(machine)
@@ -149,9 +145,7 @@ class ConnCheckTest {
                     ConnCheckSheet(
                         settingsView = vm(),
                         onClose = {},
-                        serverAddress = "https://example.com",
                         reconnectNow = { reconnectCalls++ },
-                        clock = { clockMs },
                         onStartCheck = { startCalls++; events += "start" },
                         onStopCheck = { stopCalls++; events += "stop" },
                     )
@@ -209,9 +203,7 @@ class ConnCheckTest {
                     ConnCheckSheet(
                         settingsView = vm,
                         onClose = { open = false },
-                        serverAddress = "https://example.com",
                         reconnectNow = {},
-                        clock = { clockMs },
                         onStartCheck = { startCalls++; events += "start" },
                         onStopCheck = { stopCalls++; events += "stop" },
                     )
@@ -266,35 +258,6 @@ class ConnCheckTest {
         assertEquals("stop", events.last())
     }
 
-    @Test fun initialWaitingIsShownWithoutAnEmptyFailureSentence() {
-        show { settingsVm(connState = CoreConnState.CONN_STATE_CONNECTING, everOnline = false, connStep = "登录", connStartedAtMs = 7000) }
-        ui.onNodeWithText("实时推送").assertExists()
-        ui.onNodeWithText("连接中").assertExists()
-        ui.onNodeWithText("正在连接：登录，已 3 秒。").assertExists()
-        ui.onNodeWithText(hint, substring = true).assertDoesNotExist()
-        ui.onNodeWithText("最近一次失败：", substring = true).assertDoesNotExist()
-    }
-
-    @Test fun reconnectProgressTicksAndChangesStepUntilFailure() {
-        var vm by mutableStateOf(settingsVm(connState = CoreConnState.CONN_STATE_CONNECTING, everOnline = true, connStep = "读取本机状态", connStartedAtMs = 7000))
-        show { vm }
-        ui.onNodeWithText("正在重连：读取本机状态，已 3 秒。").assertExists()
-        ui.onNodeWithText(hint, substring = true).assertDoesNotExist()
-        ui.runOnIdle { clockMs += 1000 }
-        ui.mainClock.advanceTimeBy(1000)
-        ui.onNodeWithText("正在重连：读取本机状态，已 4 秒。").assertExists()
-        ui.runOnIdle { vm = settingsVm(connState = CoreConnState.CONN_STATE_CONNECTING, everOnline = true, connStep = "建立推送连接", connStartedAtMs = 7000) }
-        ui.onNodeWithText("正在重连：建立推送连接，已 4 秒。").assertExists()
-        ui.runOnIdle { vm = settingsVm(connState = CoreConnState.CONN_STATE_CONNECTING, everOnline = true, connStep = "建立推送连接", connStartedAtMs = clockMs) }
-        ui.onNodeWithText("正在重连：建立推送连接，已 0 秒。").assertExists()
-        ui.runOnIdle { vm = settingsVm(connState = CoreConnState.CONN_STATE_OFFLINE, everOnline = true, lastFailure = "没有回应") }
-        ui.onNodeWithText(hint + "最近一次失败：没有回应").assertExists()
-        ui.onNodeWithText("正在重连：", substring = true).assertDoesNotExist()
-        ui.runOnIdle { vm = settingsVm(connState = CoreConnState.CONN_STATE_CONNECTING, everOnline = true, connStep = "登录", connStartedAtMs = clockMs, lastFailure = "没有回应") }
-        ui.onNodeWithText("正在重连：登录，已 0 秒。上一次失败：没有回应").assertExists()
-        ui.onNodeWithText(hint, substring = true).assertDoesNotExist()
-    }
-
     @Test fun unreachableInitialStreamUsesExistingFailureWording() {
         show { settingsVm(connState = CoreConnState.CONN_STATE_OFFLINE, everOnline = false, lastFailure = "没有回应") }
         ui.onNodeWithText("连不上").assertExists()
@@ -317,8 +280,6 @@ class ConnCheckTest {
             .setConnCheck(
                 ConnCheckSummaryView.newBuilder()
                     .setConnState(CoreConnState.CONN_STATE_CONNECTED)
-                    .setNetworkAvailable(true)
-                    .setLivePushConnected(true)
                     .setFooterText(lit(footer)),
             )
             .addMachines(
@@ -354,9 +315,7 @@ class ConnCheckTest {
                         ConnCheckSheet(
                             settingsView = currentVm,
                             onClose = {},
-                            serverAddress = "https://relay.example.com",
                             reconnectNow = {},
-                            clock = { clockMs },
                         )
                     }
                 }
@@ -443,7 +402,7 @@ class ConnCheckTest {
 
             // Capture slow server (faint dot, NOT orange) + measuring (with placeholder segments & busy button) + offline
             val mixedVm = goldenVm.toBuilder()
-                .setConnCheck(goldenVm.connCheck.toBuilder().setMachinesBusy(true))
+                .setConnCheck(goldenVm.connCheck.toBuilder().setBusy(true))
                 .clearMachines()
                 .addMachines(goldenVm.machinesList.first { it.name == "Studio" })
                 .addMachines(
@@ -452,7 +411,6 @@ class ConnCheckTest {
                         .setName("MacBook")
                         .setOnline(true)
                         .setMember(true)
-                        .setDirectRow(goldenVm.machinesList.first { it.name == "MacBook" }.directRow)
                         .setLatency(
                             MachineLatencyView.newBuilder()
                                 .setState(MachineLatencyState.MACHINE_LATENCY_STATE_MEASURING)
@@ -474,7 +432,13 @@ class ConnCheckTest {
                         .setMachineId("m-offline")
                         .setName("Mac mini")
                         .setOnline(false)
-                        .setMember(true),
+                        .setMember(true)
+                        .setLatency(
+                            MachineLatencyView.newBuilder()
+                                .setState(MachineLatencyState.MACHINE_LATENCY_STATE_DONE)
+                                .setSlow(true)
+                                .setValueText(lit("离线")),
+                        ),
                 )
                 .build()
             ui.runOnIdle {
@@ -483,10 +447,9 @@ class ConnCheckTest {
                     .setConnCheck(
                         mixedVm.connCheck.toBuilder()
                             .setServerState(ConnProbeState.CONN_PROBE_STATE_SLOW)
-                            .setLatencyMs(640)
                             .setServerValueText(lit("640 ms · 较慢"))
                             .setServerDot(MachineStatusDot.MACHINE_STATUS_DOT_GRAY_STATIC)
-                            .setMachinesBusy(false),
+                            .setBusy(false),
                     )
                     .build()
             }
@@ -496,7 +459,6 @@ class ConnCheckTest {
                     .setConnCheck(
                         mixedVm.connCheck.toBuilder()
                             .setServerState(ConnProbeState.CONN_PROBE_STATE_SLOW)
-                            .setLatencyMs(640)
                             .setServerValueText(lit("640 ms · 较慢"))
                             .setServerDot(MachineStatusDot.MACHINE_STATUS_DOT_GRAY_STATIC),
                     )
@@ -538,9 +500,21 @@ class ConnCheckTest {
             .addRows(row("connection.quality_approval_routes", msg("connection.quality_approval_val", "total" to "12", "dist" to "8/3/1/0", "lat" to "<=200ms / 0.5-1s")))
             .build()
 
+        val expected = listOf(
+            "近 14 天（记录 6 天）",
+            "意外断开: 5 次（含活性探测 2）",
+            "断开原因: timeout ×3, disconnected ×2",
+            "恢复耗时: 5 次 · 中位/P95/最长 0.5-1s / 2-5s / 3.4s",
+            "切回前台恢复: 10 次（即连 6）· 中位/P95/最长 0.5-1s / 2-5s / 2.1s",
+            "切换网络恢复: 4 次 · 中位/P95/最长 0.5-1s / 2-5s / 4.2s",
+            "直连建立: 8/10 (80%) · 掉线 1 · 中位/P95 0.5-1s / 2-5s",
+            "选定路径: srflx_v4->host_v4 ×6, host_v6->host_v6 ×2",
+            "失败原因: nat_ice ×1, no_reply ×1",
+            "审批操作: 12 次（直连/中继/失败/未知 8/3/1/0）· 中位/P95 <=200ms / 0.5-1s",
+        ).joinToString("\n")
         val emptyVm = settingsVm(connState = CoreConnState.CONN_STATE_CONNECTED)
         val populatedVm = emptyVm.toBuilder()
-            .setConnCheck(emptyVm.connCheck.toBuilder().addQualityGroups(qualityGroup))
+            .setConnCheck(emptyVm.connCheck.toBuilder().addQualityGroups(qualityGroup).setQualityCopyText(lit(expected)))
             .build()
 
         var vm by mutableStateOf(emptyVm)
@@ -567,9 +541,7 @@ class ConnCheckTest {
                         ConnCheckSheet(
                             settingsView = vm,
                             onClose = {},
-                            serverAddress = "https://relay.example.com",
                             reconnectNow = {},
-                            clock = { clockMs },
                             onResetQuality = { resetCalls++ },
                         )
                     }
@@ -618,21 +590,9 @@ class ConnCheckTest {
             ui.runOnIdle { locale = "zh-CN" }
         }
 
-        // Copy summary copies rendered title + "label: value" lines.
+        // Copy summary copies Core's qualityCopyText verbatim.
         ui.onNodeWithText("复制摘要").performScrollTo().performClick()
         ui.waitForIdle()
-        val expected = listOf(
-            "近 14 天（记录 6 天）",
-            "意外断开: 5 次（含活性探测 2）",
-            "断开原因: timeout ×3, disconnected ×2",
-            "恢复耗时: 5 次 · 中位/P95/最长 0.5-1s / 2-5s / 3.4s",
-            "切回前台恢复: 10 次（即连 6）· 中位/P95/最长 0.5-1s / 2-5s / 2.1s",
-            "切换网络恢复: 4 次 · 中位/P95/最长 0.5-1s / 2-5s / 4.2s",
-            "直连建立: 8/10 (80%) · 掉线 1 · 中位/P95 0.5-1s / 2-5s",
-            "选定路径: srflx_v4->host_v4 ×6, host_v6->host_v6 ×2",
-            "失败原因: nat_ice ×1, no_reply ×1",
-            "审批操作: 12 次（直连/中继/失败/未知 8/3/1/0）· 中位/P95 <=200ms / 0.5-1s",
-        ).joinToString("\n")
         assertEquals(expected, copiedText)
         ui.onNodeWithText("已复制").assertExists()
 

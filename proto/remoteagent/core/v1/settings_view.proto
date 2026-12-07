@@ -162,8 +162,8 @@ message MachineCardQuotaItem {
 }
 
 message MachineListCardView {
-  reserved 7, 11, 12, 15;
-  reserved "quota_summaries", "status_warn", "subtitle_parts", "short_id";
+  reserved 7, 9, 11, 12, 15;
+  reserved "quota_summaries", "direct_row", "status_warn", "subtitle_parts", "short_id";
 
   string machine_id = 1;
   string name = 2;
@@ -172,7 +172,6 @@ message MachineListCardView {
   int32 protocol_mismatch = 5;
   Text status_text = 6;
   int64 last_seen_ms = 8;
-  ConnCheckDirectRowView direct_row = 9;
   MachineStatusDot status_dot = 10;
   bool in_device_directory = 13;
   bool direct_ready = 14;
@@ -266,26 +265,17 @@ message ClientUpdateView {
 }
 
 message ConnCheckSummaryView {
+  reserved 2, 3, 4, 7, 8, 9, 10, 11, 12, 13, 15, 17, 18;
+  reserved "latency_ms", "status_word", "summary_text", "network_available",
+           "live_push_connected", "ever_online", "failures", "conn_started_at_ms",
+           "conn_step", "display_grace", "banner_text", "machines_busy",
+           "server_failure_text";
   ConnProbeState server_state = 1;
-  int32 latency_ms = 2;
-  Text status_word = 3;
-  Text summary_text = 4;
   Text last_failure_text = 5;
   ConnState conn_state = 6;
-  bool network_available = 7;
-  bool live_push_connected = 8;
-  bool ever_online = 9;
-  int32 failures = 10;
-  int64 conn_started_at_ms = 11;
-  Text conn_step = 12;
-  bool display_grace = 13;
+  // True when actively ticking a connection step while disconnected (drives spinner).
   bool is_connecting = 14;
-  Text banner_text = 15;
   Text footer_text = 16;
-  bool machines_busy = 17;
-  // Server /healthz probe failure message (localized or diagnostic), distinct from
-  // last_failure_text which may carry the live-push ConnectionReason.
-  Text server_failure_text = 18;
   // Device-local 14-day connection quality summary groups (empty when no data recorded).
   repeated DiagGroupView quality_groups = 19;
   // Status dot for the Settings screen's "Server & connection" row (honors display_grace).
@@ -296,8 +286,17 @@ message ConnCheckSummaryView {
   // Formatted server row value and dot inside ConnCheck.
   Text server_value_text = 23;
   MachineStatusDot server_dot = 24;
-  // Static disconnected notice shown when not actively ticking a connection step.
+  // Disconnected notice: live elapsed connection step while connecting, else static hint.
   Text disconnected_hint_text = 25;
+  // True while server probe or any machine latency probe is running.
+  bool busy = 26;
+  // Parsed server host (scheme, path, and trailing slash stripped).
+  string server_host = 27;
+  // Local network row label and dot inside ConnCheck.
+  Text local_network_text = 28;
+  MachineStatusDot local_network_dot = 29;
+  // Plain-text clipboard summary of quality_groups.
+  Text quality_copy_text = 30;
 }
 
 message LocalStorageView {
@@ -376,16 +375,6 @@ message DirectRouteReport {
   bool file_slow = 22;
   DirectPathChoice terminal_route = 23;
   bool retry_scheduled = 24;
-}
-
-message ConnCheckDirectRowView {
-  bool visible = 1;
-  ConnectionGroupStage stage = 2;
-  ConnectionGroupTone tone = 3;
-  Text label_text = 4;
-  Text status_text = 5;
-  Text detail_text = 6;
-  Text metric_text = 7;
 }
 
 message ConnectionGroupView {

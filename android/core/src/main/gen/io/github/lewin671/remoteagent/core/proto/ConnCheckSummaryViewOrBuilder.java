@@ -22,34 +22,6 @@ public interface ConnCheckSummaryViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.ConnProbeState getServerState();
 
   /**
-   * <code>int32 latency_ms = 2 [json_name = "latencyMs"];</code>
-   * @return The latencyMs.
-   */
-  int getLatencyMs();
-
-  /**
-   * <code>.remoteagent.core.v1.Text status_word = 3 [json_name = "statusWord"];</code>
-   * @return Whether the statusWord field is set.
-   */
-  boolean hasStatusWord();
-  /**
-   * <code>.remoteagent.core.v1.Text status_word = 3 [json_name = "statusWord"];</code>
-   * @return The statusWord.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getStatusWord();
-
-  /**
-   * <code>.remoteagent.core.v1.Text summary_text = 4 [json_name = "summaryText"];</code>
-   * @return Whether the summaryText field is set.
-   */
-  boolean hasSummaryText();
-  /**
-   * <code>.remoteagent.core.v1.Text summary_text = 4 [json_name = "summaryText"];</code>
-   * @return The summaryText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getSummaryText();
-
-  /**
    * <code>.remoteagent.core.v1.Text last_failure_text = 5 [json_name = "lastFailureText"];</code>
    * @return Whether the lastFailureText field is set.
    */
@@ -72,68 +44,14 @@ public interface ConnCheckSummaryViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.ConnState getConnState();
 
   /**
-   * <code>bool network_available = 7 [json_name = "networkAvailable"];</code>
-   * @return The networkAvailable.
-   */
-  boolean getNetworkAvailable();
-
-  /**
-   * <code>bool live_push_connected = 8 [json_name = "livePushConnected"];</code>
-   * @return The livePushConnected.
-   */
-  boolean getLivePushConnected();
-
-  /**
-   * <code>bool ever_online = 9 [json_name = "everOnline"];</code>
-   * @return The everOnline.
-   */
-  boolean getEverOnline();
-
-  /**
-   * <code>int32 failures = 10 [json_name = "failures"];</code>
-   * @return The failures.
-   */
-  int getFailures();
-
-  /**
-   * <code>int64 conn_started_at_ms = 11 [json_name = "connStartedAtMs"];</code>
-   * @return The connStartedAtMs.
-   */
-  long getConnStartedAtMs();
-
-  /**
-   * <code>.remoteagent.core.v1.Text conn_step = 12 [json_name = "connStep"];</code>
-   * @return Whether the connStep field is set.
-   */
-  boolean hasConnStep();
-  /**
-   * <code>.remoteagent.core.v1.Text conn_step = 12 [json_name = "connStep"];</code>
-   * @return The connStep.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getConnStep();
-
-  /**
-   * <code>bool display_grace = 13 [json_name = "displayGrace"];</code>
-   * @return The displayGrace.
-   */
-  boolean getDisplayGrace();
-
-  /**
+   * <pre>
+   * True when actively ticking a connection step while disconnected (drives spinner).
+   * </pre>
+   *
    * <code>bool is_connecting = 14 [json_name = "isConnecting"];</code>
    * @return The isConnecting.
    */
   boolean getIsConnecting();
-
-  /**
-   * <code>.remoteagent.core.v1.Text banner_text = 15 [json_name = "bannerText"];</code>
-   * @return Whether the bannerText field is set.
-   */
-  boolean hasBannerText();
-  /**
-   * <code>.remoteagent.core.v1.Text banner_text = 15 [json_name = "bannerText"];</code>
-   * @return The bannerText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getBannerText();
 
   /**
    * <code>.remoteagent.core.v1.Text footer_text = 16 [json_name = "footerText"];</code>
@@ -145,33 +63,6 @@ public interface ConnCheckSummaryViewOrBuilder extends
    * @return The footerText.
    */
   io.github.lewin671.remoteagent.core.proto.Text getFooterText();
-
-  /**
-   * <code>bool machines_busy = 17 [json_name = "machinesBusy"];</code>
-   * @return The machinesBusy.
-   */
-  boolean getMachinesBusy();
-
-  /**
-   * <pre>
-   * Server /healthz probe failure message (localized or diagnostic), distinct from
-   * last_failure_text which may carry the live-push ConnectionReason.
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.Text server_failure_text = 18 [json_name = "serverFailureText"];</code>
-   * @return Whether the serverFailureText field is set.
-   */
-  boolean hasServerFailureText();
-  /**
-   * <pre>
-   * Server /healthz probe failure message (localized or diagnostic), distinct from
-   * last_failure_text which may carry the live-push ConnectionReason.
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.Text server_failure_text = 18 [json_name = "serverFailureText"];</code>
-   * @return The serverFailureText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getServerFailureText();
 
   /**
    * <pre>
@@ -280,7 +171,7 @@ public interface ConnCheckSummaryViewOrBuilder extends
 
   /**
    * <pre>
-   * Static disconnected notice shown when not actively ticking a connection step.
+   * Disconnected notice: live elapsed connection step while connecting, else static hint.
    * </pre>
    *
    * <code>.remoteagent.core.v1.Text disconnected_hint_text = 25 [json_name = "disconnectedHintText"];</code>
@@ -289,11 +180,90 @@ public interface ConnCheckSummaryViewOrBuilder extends
   boolean hasDisconnectedHintText();
   /**
    * <pre>
-   * Static disconnected notice shown when not actively ticking a connection step.
+   * Disconnected notice: live elapsed connection step while connecting, else static hint.
    * </pre>
    *
    * <code>.remoteagent.core.v1.Text disconnected_hint_text = 25 [json_name = "disconnectedHintText"];</code>
    * @return The disconnectedHintText.
    */
   io.github.lewin671.remoteagent.core.proto.Text getDisconnectedHintText();
+
+  /**
+   * <pre>
+   * True while server probe or any machine latency probe is running.
+   * </pre>
+   *
+   * <code>bool busy = 26 [json_name = "busy"];</code>
+   * @return The busy.
+   */
+  boolean getBusy();
+
+  /**
+   * <pre>
+   * Parsed server host (scheme, path, and trailing slash stripped).
+   * </pre>
+   *
+   * <code>string server_host = 27 [json_name = "serverHost"];</code>
+   * @return The serverHost.
+   */
+  java.lang.String getServerHost();
+  /**
+   * <pre>
+   * Parsed server host (scheme, path, and trailing slash stripped).
+   * </pre>
+   *
+   * <code>string server_host = 27 [json_name = "serverHost"];</code>
+   * @return The bytes for serverHost.
+   */
+  com.google.protobuf.ByteString
+      getServerHostBytes();
+
+  /**
+   * <pre>
+   * Local network row label and dot inside ConnCheck.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text local_network_text = 28 [json_name = "localNetworkText"];</code>
+   * @return Whether the localNetworkText field is set.
+   */
+  boolean hasLocalNetworkText();
+  /**
+   * <pre>
+   * Local network row label and dot inside ConnCheck.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text local_network_text = 28 [json_name = "localNetworkText"];</code>
+   * @return The localNetworkText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getLocalNetworkText();
+
+  /**
+   * <code>.remoteagent.core.v1.MachineStatusDot local_network_dot = 29 [json_name = "localNetworkDot"];</code>
+   * @return The enum numeric value on the wire for localNetworkDot.
+   */
+  int getLocalNetworkDotValue();
+  /**
+   * <code>.remoteagent.core.v1.MachineStatusDot local_network_dot = 29 [json_name = "localNetworkDot"];</code>
+   * @return The localNetworkDot.
+   */
+  io.github.lewin671.remoteagent.core.proto.MachineStatusDot getLocalNetworkDot();
+
+  /**
+   * <pre>
+   * Plain-text clipboard summary of quality_groups.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text quality_copy_text = 30 [json_name = "qualityCopyText"];</code>
+   * @return Whether the qualityCopyText field is set.
+   */
+  boolean hasQualityCopyText();
+  /**
+   * <pre>
+   * Plain-text clipboard summary of quality_groups.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text quality_copy_text = 30 [json_name = "qualityCopyText"];</code>
+   * @return The qualityCopyText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getQualityCopyText();
 }

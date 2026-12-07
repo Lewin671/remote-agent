@@ -224,7 +224,6 @@
     <string name="connection_server_details">"连不上服务器：%1$s。也可能是这台设备的网络不通，会一直自动重试"</string>
     <string name="connection_server_failed">"连不上服务器：%1$s"</string>
     <string name="connection_server_retrying" formatted="false">"连不上服务器 · 正在重试"</string>
-    <string name="connection_slow" formatted="false">" · 较慢"</string>
     <string name="connection_test_again" formatted="false">"再测一次"</string>
     <string name="connection_this_device_has_no_network_it_will_reconnect_when" formatted="false">"本机网络不通，联网后会重新连接。"</string>
     <string name="connection_unavailable" formatted="false">"不通"</string>
@@ -2174,7 +2173,6 @@
     <string name="transport_popover_stable" formatted="false">"连接稳定"</string>
     <string name="transport_popover_switched_relay" formatted="false">"已切回中继"</string>
     <string name="transport_pref_save_failed" formatted="false">"没能保存直连设置"</string>
-    <string name="transport_read_latency_relay">"中继 %1$s ms"</string>
     <string name="transport_reason_at_cap" formatted="false">"同时直连的电脑已达上限"</string>
     <string name="transport_reason_at_cap_detail" formatted="false">"同时直连的电脑已达上限，进入这台电脑的会话时自动切换"</string>
     <string name="transport_reason_channel_pending" formatted="false">"直连通道尚未就绪"</string>

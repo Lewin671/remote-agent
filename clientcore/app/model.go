@@ -98,6 +98,7 @@ type Model struct {
 	visibleSessionID          string
 	stateDirty                dirtyDomainMask
 	connTickDirty             bool
+	lastServerURL             string
 }
 
 func newModel() *Model {

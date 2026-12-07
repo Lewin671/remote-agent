@@ -156,4 +156,5 @@ type SyncState struct {
 	LeaseRenewalAdvice    *corev1.Text
 	Devices               []*SyncDevice
 	DirectReadyMachines   map[string]bool
+	ServerURL             string
 }

@@ -24,7 +24,6 @@ import io.github.lewin671.remoteagent.core.Link
 import io.github.lewin671.remoteagent.core.MachineView
 import io.github.lewin671.remoteagent.core.Remote
 import io.github.lewin671.remoteagent.core.RemoteState
-import io.github.lewin671.remoteagent.core.proto.ConnCheckDirectRowView
 import io.github.lewin671.remoteagent.core.proto.ConnectionGroupStage
 import io.github.lewin671.remoteagent.core.proto.ConnectionGroupTone
 import io.github.lewin671.remoteagent.core.proto.ConnectionGroupView
@@ -233,8 +232,7 @@ class DirectTransportUiTest {
             .setConnCheck(
                 io.github.lewin671.remoteagent.core.proto.ConnCheckSummaryView.newBuilder()
                     .setConnState(io.github.lewin671.remoteagent.core.proto.ConnState.CONN_STATE_CONNECTED)
-                    .setNetworkAvailable(true)
-                    .setLivePushConnected(true)
+                    .setServerHost("example.com")
                     .setFooterText(
                         CoreText.newBuilder()
                             .setKey("common.sentence_join")
@@ -268,11 +266,6 @@ class DirectTransportUiTest {
                     .setName("beta")
                     .setOnline(true)
                     .setMember(true)
-                    .setDirectRow(
-                        ConnCheckDirectRowView.newBuilder()
-                            .setVisible(false)
-                            .setStage(ConnectionGroupStage.CONNECTION_GROUP_STAGE_UNSUPPORTED),
-                    )
                     .setLatency(
                         io.github.lewin671.remoteagent.core.proto.MachineLatencyView.newBuilder()
                             .setState(io.github.lewin671.remoteagent.core.proto.MachineLatencyState.MACHINE_LATENCY_STATE_DONE)
@@ -284,7 +277,13 @@ class DirectTransportUiTest {
                     .setMachineId("m3")
                     .setName("delta")
                     .setOnline(false)
-                    .setMember(true),
+                    .setMember(true)
+                    .setLatency(
+                        io.github.lewin671.remoteagent.core.proto.MachineLatencyView.newBuilder()
+                            .setState(io.github.lewin671.remoteagent.core.proto.MachineLatencyState.MACHINE_LATENCY_STATE_DONE)
+                            .setSlow(true)
+                            .setValueText(CoreText.newBuilder().setLiteral("离线")),
+                    ),
             )
             .build()
         ui.setContent {
@@ -292,9 +291,7 @@ class DirectTransportUiTest {
                 ConnCheckSheet(
                     settingsView = settingsView,
                     onClose = {},
-                    serverAddress = "https://example.com",
                     reconnectNow = {},
-                    clock = { 1000L },
                 )
             }
         }
@@ -315,8 +312,7 @@ class DirectTransportUiTest {
             .setConnCheck(
                 io.github.lewin671.remoteagent.core.proto.ConnCheckSummaryView.newBuilder()
                     .setConnState(io.github.lewin671.remoteagent.core.proto.ConnState.CONN_STATE_CONNECTED)
-                    .setNetworkAvailable(true)
-                    .setLivePushConnected(true)
+                    .setServerHost("example.com")
                     .setFooterText(
                         CoreText.newBuilder()
                             .setKey("common.sentence_join")
@@ -338,14 +334,6 @@ class DirectTransportUiTest {
                     .setName("alpha")
                     .setOnline(true)
                     .setMember(true)
-                    .setDirectRow(
-                        ConnCheckDirectRowView.newBuilder()
-                            .setVisible(true)
-                            .setStage(ConnectionGroupStage.CONNECTION_GROUP_STAGE_DIRECT)
-                            .setTone(ConnectionGroupTone.CONNECTION_GROUP_TONE_LIVE)
-                            .setStatusText(lit("正在用直连"))
-                            .setMetricText(lit("18 ms")),
-                    )
                     .setLatency(
                         io.github.lewin671.remoteagent.core.proto.MachineLatencyView.newBuilder()
                             .setState(io.github.lewin671.remoteagent.core.proto.MachineLatencyState.MACHINE_LATENCY_STATE_DONE)
@@ -359,14 +347,6 @@ class DirectTransportUiTest {
                     .setName("beta")
                     .setOnline(true)
                     .setMember(true)
-                    .setDirectRow(
-                        ConnCheckDirectRowView.newBuilder()
-                            .setVisible(true)
-                            .setStage(ConnectionGroupStage.CONNECTION_GROUP_STAGE_RELAY)
-                            .setTone(ConnectionGroupTone.CONNECTION_GROUP_TONE_WARN)
-                            .setStatusText(lit("正在用中继"))
-                            .setDetailText(lit("两边的网络隔开了，不能直接连通")),
-                    )
                     .setLatency(
                         io.github.lewin671.remoteagent.core.proto.MachineLatencyView.newBuilder()
                             .setState(io.github.lewin671.remoteagent.core.proto.MachineLatencyState.MACHINE_LATENCY_STATE_DONE)
@@ -380,9 +360,7 @@ class DirectTransportUiTest {
                 ConnCheckSheet(
                     settingsView = settingsView,
                     onClose = {},
-                    serverAddress = "https://example.com",
                     reconnectNow = {},
-                    clock = { 1000L },
                 )
             }
         }

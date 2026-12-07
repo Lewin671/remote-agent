@@ -223,7 +223,7 @@ struct SettingsScreen: View {
             ) {
                 nav.open(.accountSecurity)
             }
-            GRow(L10n.settingsServerAndConnection(), value: hostOf(context.account.server), chevron: true) {
+            GRow(L10n.settingsServerAndConnection(), value: vm.connCheck.serverHost, chevron: true) {
                 nav.open(.connectionCheck)
             }
             .valueLead { machineStatusDotView(vm.connCheck.settingsDot) }

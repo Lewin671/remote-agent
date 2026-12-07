@@ -550,14 +550,27 @@ func TestMachineSettingsRedesignProjections(t *testing.T) {
 	sv.ConnectFailures = 2
 	sv.ConnectionStartedAtMs = now - 5_000
 	sv.ConnectionStep = text.Plain("step")
+	sv.ServerURL = "https://relay.example.com:8443/v1/"
 	sv.DirectReadyMachines = map[string]bool{"1234567890abcdef": true}
 	sv.Devices = append(sv.Devices, &world.SyncDevice{DeviceID: "1234567890abcdef", Kind: v1.DeviceKind_DEVICE_KIND_MACHINE, Trusted: true, Registered: true})
 	setVM := BuildSettings(st, sv, nil)
 	if setVM.Security.LeaseEndMs != now+600_000 {
 		t.Fatalf("unexpected SecuritySummaryView fields: %+v", setVM.Security)
 	}
-	if !setVM.ConnCheck.NetworkAvailable || !setVM.ConnCheck.EverOnline || setVM.ConnCheck.Failures != 2 || setVM.ConnCheck.ConnStartedAtMs != now-5_000 {
+	if setVM.ConnCheck.ServerHost != "relay.example.com:8443" ||
+		setVM.ConnCheck.GetLocalNetworkText().GetKey() != text.KeyConnectionWorking ||
+		setVM.ConnCheck.LocalNetworkDot != corev1.MachineStatusDot_MACHINE_STATUS_DOT_GREEN_LIVE {
 		t.Fatalf("unexpected ConnCheckSummaryView fields: %+v", setVM.ConnCheck)
+	}
+	// Disconnected + active connection step populates live sec_elapsed in DisconnectedHintText.
+	stDisc := *st
+	stDisc.World.Connection = lists.ConnReconnecting
+	discVM := BuildSettings(&stDisc, sv, nil)
+	if !discVM.ConnCheck.IsConnecting || discVM.ConnCheck.GetDisconnectedHintText().GetKey() != text.KeyConnectionSecElapsed {
+		t.Fatalf("expected live sec_elapsed when connecting, got %+v", discVM.ConnCheck)
+	}
+	if got := discVM.ConnCheck.GetDisconnectedHintText().GetArgs()[2].GetIntValue(); got != 5 {
+		t.Fatalf("expected elapsed=5s, got %d (%+v)", got, discVM.ConnCheck.GetDisconnectedHintText())
 	}
 	if len(setVM.Machines) == 0 || !setVM.Machines[0].InDeviceDirectory || !setVM.Machines[0].DirectReady || setVM.Machines[0].Disambiguator != "" {
 		t.Fatalf("expected InDeviceDirectory, DirectReady, and no Disambiguator on a uniquely named machine card, got %+v", setVM.Machines)

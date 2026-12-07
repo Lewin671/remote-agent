@@ -81,7 +81,7 @@ fun SettingsScreen() {
     SettingsScreenContent(
         vm = vm,
         connView = connView,
-        serverDisplay = remote.account.server.removePrefix("https://").removePrefix("http://"),
+        serverDisplay = vm.connCheck.serverHost,
         localCacheText = uiText(vm.localStorage.summaryText),
         versionFallback = version,
         updaterEnabled = Updater.enabled(app),

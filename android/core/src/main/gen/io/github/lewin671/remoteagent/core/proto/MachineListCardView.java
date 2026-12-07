@@ -272,54 +272,6 @@ public  final class MachineListCardView extends
     lastSeenMs_ = 0L;
   }
 
-  public static final int DIRECT_ROW_FIELD_NUMBER = 9;
-  private io.github.lewin671.remoteagent.core.proto.ConnCheckDirectRowView directRow_;
-  /**
-   * <code>.remoteagent.core.v1.ConnCheckDirectRowView direct_row = 9 [json_name = "directRow"];</code>
-   */
-  @java.lang.Override
-  public boolean hasDirectRow() {
-    return ((bitField0_ & 0x00000002) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.ConnCheckDirectRowView direct_row = 9 [json_name = "directRow"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.ConnCheckDirectRowView getDirectRow() {
-    return directRow_ == null ? io.github.lewin671.remoteagent.core.proto.ConnCheckDirectRowView.getDefaultInstance() : directRow_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ConnCheckDirectRowView direct_row = 9 [json_name = "directRow"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setDirectRow(io.github.lewin671.remoteagent.core.proto.ConnCheckDirectRowView value) {
-    value.getClass();  // minimal bytecode null check
-    directRow_ = value;
-    bitField0_ |= 0x00000002;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ConnCheckDirectRowView direct_row = 9 [json_name = "directRow"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeDirectRow(io.github.lewin671.remoteagent.core.proto.ConnCheckDirectRowView value) {
-    value.getClass();  // minimal bytecode null check
-    if (directRow_ != null &&
-        directRow_ != io.github.lewin671.remoteagent.core.proto.ConnCheckDirectRowView.getDefaultInstance()) {
-      directRow_ =
-        io.github.lewin671.remoteagent.core.proto.ConnCheckDirectRowView.newBuilder(directRow_).mergeFrom(value).buildPartial();
-    } else {
-      directRow_ = value;
-    }
-    bitField0_ |= 0x00000002;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ConnCheckDirectRowView direct_row = 9 [json_name = "directRow"];</code>
-   */
-  private void clearDirectRow() {
-    directRow_ = null;
-    bitField0_ = (bitField0_ & ~0x00000002);
-  }
-
   public static final int STATUS_DOT_FIELD_NUMBER = 10;
   private int statusDot_;
   /**
@@ -689,7 +641,7 @@ public  final class MachineListCardView extends
    */
   @java.lang.Override
   public boolean hasSecondaryNote() {
-    return ((bitField0_ & 0x00000004) != 0);
+    return ((bitField0_ & 0x00000002) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text secondary_note = 20 [json_name = "secondaryNote"];</code>
@@ -705,7 +657,7 @@ public  final class MachineListCardView extends
   private void setSecondaryNote(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     secondaryNote_ = value;
-    bitField0_ |= 0x00000004;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <code>.remoteagent.core.v1.Text secondary_note = 20 [json_name = "secondaryNote"];</code>
@@ -720,14 +672,14 @@ public  final class MachineListCardView extends
     } else {
       secondaryNote_ = value;
     }
-    bitField0_ |= 0x00000004;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <code>.remoteagent.core.v1.Text secondary_note = 20 [json_name = "secondaryNote"];</code>
    */
   private void clearSecondaryNote() {
     secondaryNote_ = null;
-    bitField0_ = (bitField0_ & ~0x00000004);
+    bitField0_ = (bitField0_ & ~0x00000002);
   }
 
   public static final int DIRECT_ACTIVE_FIELD_NUMBER = 21;
@@ -950,7 +902,7 @@ public  final class MachineListCardView extends
    */
   @java.lang.Override
   public boolean hasDisambiguatorA11Y() {
-    return ((bitField0_ & 0x00000008) != 0);
+    return ((bitField0_ & 0x00000004) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text disambiguator_a11y = 25 [json_name = "disambiguatorA11y"];</code>
@@ -966,7 +918,7 @@ public  final class MachineListCardView extends
   private void setDisambiguatorA11Y(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     disambiguatorA11Y_ = value;
-    bitField0_ |= 0x00000008;
+    bitField0_ |= 0x00000004;
   }
   /**
    * <code>.remoteagent.core.v1.Text disambiguator_a11y = 25 [json_name = "disambiguatorA11y"];</code>
@@ -981,14 +933,14 @@ public  final class MachineListCardView extends
     } else {
       disambiguatorA11Y_ = value;
     }
-    bitField0_ |= 0x00000008;
+    bitField0_ |= 0x00000004;
   }
   /**
    * <code>.remoteagent.core.v1.Text disambiguator_a11y = 25 [json_name = "disambiguatorA11y"];</code>
    */
   private void clearDisambiguatorA11Y() {
     disambiguatorA11Y_ = null;
-    bitField0_ = (bitField0_ & ~0x00000008);
+    bitField0_ = (bitField0_ & ~0x00000004);
   }
 
   public static final int LATENCY_FIELD_NUMBER = 26;
@@ -998,7 +950,7 @@ public  final class MachineListCardView extends
    */
   @java.lang.Override
   public boolean hasLatency() {
-    return ((bitField0_ & 0x00000010) != 0);
+    return ((bitField0_ & 0x00000008) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.MachineLatencyView latency = 26 [json_name = "latency"];</code>
@@ -1014,7 +966,7 @@ public  final class MachineListCardView extends
   private void setLatency(io.github.lewin671.remoteagent.core.proto.MachineLatencyView value) {
     value.getClass();  // minimal bytecode null check
     latency_ = value;
-    bitField0_ |= 0x00000010;
+    bitField0_ |= 0x00000008;
   }
   /**
    * <code>.remoteagent.core.v1.MachineLatencyView latency = 26 [json_name = "latency"];</code>
@@ -1029,14 +981,14 @@ public  final class MachineListCardView extends
     } else {
       latency_ = value;
     }
-    bitField0_ |= 0x00000010;
+    bitField0_ |= 0x00000008;
   }
   /**
    * <code>.remoteagent.core.v1.MachineLatencyView latency = 26 [json_name = "latency"];</code>
    */
   private void clearLatency() {
     latency_ = null;
-    bitField0_ = (bitField0_ & ~0x00000010);
+    bitField0_ = (bitField0_ & ~0x00000008);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.MachineListCardView parseFrom(
@@ -1390,53 +1342,6 @@ public  final class MachineListCardView extends
     public Builder clearLastSeenMs() {
       copyOnWrite();
       instance.clearLastSeenMs();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.ConnCheckDirectRowView direct_row = 9 [json_name = "directRow"];</code>
-     */
-    @java.lang.Override
-    public boolean hasDirectRow() {
-      return instance.hasDirectRow();
-    }
-    /**
-     * <code>.remoteagent.core.v1.ConnCheckDirectRowView direct_row = 9 [json_name = "directRow"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.ConnCheckDirectRowView getDirectRow() {
-      return instance.getDirectRow();
-    }
-    /**
-     * <code>.remoteagent.core.v1.ConnCheckDirectRowView direct_row = 9 [json_name = "directRow"];</code>
-     */
-    public Builder setDirectRow(io.github.lewin671.remoteagent.core.proto.ConnCheckDirectRowView value) {
-      copyOnWrite();
-      instance.setDirectRow(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.ConnCheckDirectRowView direct_row = 9 [json_name = "directRow"];</code>
-     */
-    public Builder setDirectRow(
-        io.github.lewin671.remoteagent.core.proto.ConnCheckDirectRowView.Builder builderForValue) {
-      copyOnWrite();
-      instance.setDirectRow(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.ConnCheckDirectRowView direct_row = 9 [json_name = "directRow"];</code>
-     */
-    public Builder mergeDirectRow(io.github.lewin671.remoteagent.core.proto.ConnCheckDirectRowView value) {
-      copyOnWrite();
-      instance.mergeDirectRow(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.ConnCheckDirectRowView direct_row = 9 [json_name = "directRow"];</code>
-     */
-    public Builder clearDirectRow() {  copyOnWrite();
-      instance.clearDirectRow();
       return this;
     }
 
@@ -2213,7 +2118,6 @@ public  final class MachineListCardView extends
             "protocolMismatch_",
             "statusText_",
             "lastSeenMs_",
-            "directRow_",
             "statusDot_",
             "inDeviceDirectory_",
             "directReady_",
@@ -2233,11 +2137,10 @@ public  final class MachineListCardView extends
             "latency_",
           };
           java.lang.String info =
-              "\u0000\u0016\u0000\u0001\u0001\u001a\u0016\u0000\u0003\u0000\u0001\u0208\u0002\u0208" +
-              "\u0003\u0007\u0004\u0007\u0005\u0004\u0006\u1009\u0000\b\u0002\t\u1009\u0001\n\f" +
-              "\r\u0007\u000e\u0007\u0010\u0208\u0011\u0007\u0012\u001b\u0013\u001b\u0014\u1009" +
-              "\u0002\u0015\u0007\u0016\f\u0017\u001b\u0018\u0208\u0019\u1009\u0003\u001a\u1009" +
-              "\u0004";
+              "\u0000\u0015\u0000\u0001\u0001\u001a\u0015\u0000\u0003\u0000\u0001\u0208\u0002\u0208" +
+              "\u0003\u0007\u0004\u0007\u0005\u0004\u0006\u1009\u0000\b\u0002\n\f\r\u0007\u000e" +
+              "\u0007\u0010\u0208\u0011\u0007\u0012\u001b\u0013\u001b\u0014\u1009\u0001\u0015\u0007" +
+              "\u0016\f\u0017\u001b\u0018\u0208\u0019\u1009\u0002\u001a\u1009\u0003";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

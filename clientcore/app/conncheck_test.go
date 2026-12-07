@@ -3,6 +3,7 @@ package app
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -230,8 +231,8 @@ func TestConnCheckStartResetsServerStateAndWaitsForFreshVerdict(t *testing.T) {
 		t.Fatalf("expected relay machine to wait for fresh server verdict after ConnCheckStart, got %+v", dcs)
 	}
 	vm := viewSettingsVM(t, c)
-	if vm.GetConnCheck().GetServerState() != corev1.ConnProbeState_CONN_PROBE_STATE_CHECKING || vm.GetConnCheck().GetLatencyMs() != 0 {
-		t.Fatalf("expected ConnCheckStart to reset ServerState=CHECKING and LatencyMs=0, got %+v", vm.GetConnCheck())
+	if vm.GetConnCheck().GetServerState() != corev1.ConnProbeState_CONN_PROBE_STATE_CHECKING || !vm.GetConnCheck().GetBusy() {
+		t.Fatalf("expected ConnCheckStart to reset ServerState=CHECKING and Busy=true, got %+v", vm.GetConnCheck())
 	}
 	if got := findMachineCard(t, vm, "m-relay").GetLatency().GetState(); got != corev1.MachineLatencyState_MACHINE_LATENCY_STATE_MEASURING {
 		t.Fatalf("expected MEASURING while waiting for server verdict, got %v", got)
@@ -286,11 +287,12 @@ func TestConnCheckRelayThreeEchoesMedianAndWork(t *testing.T) {
 	})
 	statusBatch := completeHealthzProbes(t, c, startBatch, now+10, 0, 86)
 	vm := viewSettingsVM(t, c)
-	if !vm.GetConnCheck().GetMachinesBusy() {
-		t.Fatalf("expected machines_busy=true while measuring")
+	if !vm.GetConnCheck().GetBusy() {
+		t.Fatalf("expected busy=true while measuring")
 	}
-	if findMachineCard(t, vm, "m-off").GetLatency() != nil {
-		t.Fatalf("expected offline machine to have nil latency")
+	offLat := findMachineCard(t, vm, "m-off").GetLatency()
+	if offLat == nil || offLat.State != corev1.MachineLatencyState_MACHINE_LATENCY_STATE_DONE || !offLat.Slow || offLat.GetValueText().GetKey() != text.KeySettingsOffline {
+		t.Fatalf("expected offline machine latency row with settings.offline, got %+v", offLat)
 	}
 	card := findMachineCard(t, vm, "m-relay")
 	if card.GetLatency().GetState() != corev1.MachineLatencyState_MACHINE_LATENCY_STATE_MEASURING {
@@ -357,8 +359,8 @@ func TestConnCheckRelayThreeEchoesMedianAndWork(t *testing.T) {
 		return probeResultOutcome(dc, false, 2090, 1_790_000, 10_000, 1_770_000)
 	})
 	vm = viewSettingsVM(t, c)
-	if vm.GetConnCheck().GetMachinesBusy() {
-		t.Fatalf("expected machines_busy=false after completion")
+	if vm.GetConnCheck().GetBusy() {
+		t.Fatalf("expected busy=false after completion")
 	}
 	lat := findMachineCard(t, vm, "m-relay").GetLatency()
 	if lat.State != corev1.MachineLatencyState_MACHINE_LATENCY_STATE_DONE ||
@@ -776,8 +778,8 @@ func TestConnCheckTimeoutsServerUnavailableAndStopCancel(t *testing.T) {
 			t.Fatalf("late outcome after ConnCheckStop must not dispatch follow-up")
 		}
 		vm := viewSettingsVM(t, c)
-		if vm.GetConnCheck().GetMachinesBusy() {
-			t.Fatalf("expected machines_busy=false after ConnCheckStop")
+		if vm.GetConnCheck().GetBusy() {
+			t.Fatalf("expected busy=false after ConnCheckStop")
 		}
 		if got := findMachineCard(t, vm, "m-relay").GetLatency().GetState(); got != corev1.MachineLatencyState_MACHINE_LATENCY_STATE_NOT_CHECKED {
 			t.Fatalf("expected NOT_CHECKED after stop, got %v", got)
@@ -884,8 +886,8 @@ func TestSettingsOverviewGoldenConnCheckBreakdown(t *testing.T) {
 	if breakdown == nil {
 		t.Fatal("connCheckBreakdown snapshot missing from settings_overview.golden.pb")
 	}
-	if breakdown.GetConnCheck().GetMachinesBusy() {
-		t.Fatalf("expected connCheckBreakdown machines_busy=false, got true")
+	if breakdown.GetConnCheck().GetBusy() {
+		t.Fatalf("expected connCheckBreakdown busy=false, got true")
 	}
 	byID := map[string]*corev1.MachineListCardView{}
 	for _, m := range breakdown.GetMachines() {
@@ -1063,8 +1065,9 @@ func TestConnCheckCoreHealthzProbes(t *testing.T) {
 
 				vm := viewSettingsVM(t, c)
 				cc := vm.GetConnCheck()
-				if cc.GetServerState() != tc.wantState || cc.GetLatencyMs() != tc.wantMs {
-					t.Fatalf("server verdict = (%v, %d), want (%v, %d)", cc.GetServerState(), cc.GetLatencyMs(), tc.wantState, tc.wantMs)
+				wantMsText := strconv.Itoa(int(tc.wantMs))
+				if cc.GetServerState() != tc.wantState || len(cc.GetServerValueText().GetArgs()) == 0 || cc.GetServerValueText().GetArgs()[0].GetStrValue() != wantMsText {
+					t.Fatalf("server verdict = (%v, %+v), want (%v, %s)", cc.GetServerState(), cc.GetServerValueText(), tc.wantState, wantMsText)
 				}
 				dcs := collectDispatchedCommands(lastBatch)
 				if len(dcs) != 1 || dcs[0].MachineId != "m-relay" || !dcs[0].ForceRelay {
@@ -1076,10 +1079,10 @@ func TestConnCheckCoreHealthzProbes(t *testing.T) {
 
 	t.Run("failure_stops_probing_and_sets_localized_error", func(t *testing.T) {
 		cases := []struct {
-			name       string
-			result     *corev1.RelayRpcResultEvent
-			wantKey    string
-			wantPlain  string
+			name      string
+			result    *corev1.RelayRpcResultEvent
+			wantKey   string
+			wantPlain string
 		}{
 			{
 				name:    "http_503",
@@ -1127,11 +1130,11 @@ func TestConnCheckCoreHealthzProbes(t *testing.T) {
 				if cc.GetServerState() != corev1.ConnProbeState_CONN_PROBE_STATE_UNAVAILABLE {
 					t.Fatalf("expected UNAVAILABLE, got %v", cc.GetServerState())
 				}
-				if tc.wantKey != "" && cc.GetServerFailureText().GetKey() != tc.wantKey {
-					t.Fatalf("server failure key = %q, want %q (%+v)", cc.GetServerFailureText().GetKey(), tc.wantKey, cc.GetServerFailureText())
+				if tc.wantKey != "" && cc.GetServerValueText().GetKey() != tc.wantKey {
+					t.Fatalf("server failure key = %q, want %q (%+v)", cc.GetServerValueText().GetKey(), tc.wantKey, cc.GetServerValueText())
 				}
-				if tc.wantPlain != "" && cc.GetServerFailureText().GetLiteral() != tc.wantPlain {
-					t.Fatalf("server failure literal = %q, want %q", cc.GetServerFailureText().GetLiteral(), tc.wantPlain)
+				if tc.wantPlain != "" && cc.GetServerValueText().GetLiteral() != tc.wantPlain {
+					t.Fatalf("server failure literal = %q, want %q", cc.GetServerValueText().GetLiteral(), tc.wantPlain)
 				}
 				if got := findMachineCard(t, vm, "m-relay").GetLatency().GetState(); got != corev1.MachineLatencyState_MACHINE_LATENCY_STATE_NOT_CHECKED {
 					t.Fatalf("relay machine should become NOT_CHECKED when server is unavailable, got %v", got)
@@ -1177,4 +1180,123 @@ func TestConnCheckCoreHealthzProbes(t *testing.T) {
 			t.Fatalf("late result after stop must not emit another /healthz probe")
 		}
 	})
+}
+
+func TestConnCheckElapsedTimerAndServerHost(t *testing.T) {
+	c := New()
+	defer c.Close()
+
+	t0 := int64(200_000)
+	c.Dispatch(&corev1.Event{
+		NowMs: t0,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{
+			EntropyProvided: &corev1.EntropyProvided{
+				RandomIds:  []string{"id-1", "id-2", "id-3", "id-4"},
+				UnitFloats: []float64{0.5, 0.5, 0.5, 0.5},
+			},
+		}}},
+	})
+	c.Dispatch(&corev1.Event{
+		NowMs: t0,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ClientInit{
+			ClientInit: &corev1.ClientInitEvent{
+				Platform:         "android",
+				Foreground:       true,
+				NetworkAvailable: true,
+				DefaultServer:    "https://relay.example.com/",
+			},
+		}}},
+	})
+	c.Dispatch(&corev1.Event{
+		NowMs: t0,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
+			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
+				HoldConnecting: proto.Bool(true),
+				Security: &corev1.DemoSecurity{
+					IsMember:          true,
+					SelfDeviceId:      "dev-1",
+					AuthorityDeviceId: "dev-1",
+					LeaseEndMs:        99999999,
+				},
+			},
+		}}},
+	})
+	c.Dispatch(&corev1.Event{
+		NowMs:  t0,
+		MonoMs: t0,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+		}}},
+	})
+
+	findElapsed := func(b *corev1.EffectBatch) *corev1.ScheduleTimerEffect {
+		for _, eff := range b.GetEffects() {
+			if st := eff.GetLifecycle().GetScheduleTimer(); st != nil &&
+				st.Kind == corev1.TimerKind_TIMER_KIND_UI_TRANSIENT &&
+				st.Key == connCheckElapsedTickKey {
+				return st
+			}
+		}
+		return nil
+	}
+	hasElapsedCancel := func(b *corev1.EffectBatch) bool {
+		for _, eff := range b.GetEffects() {
+			if ct := eff.GetLifecycle().GetCancelTimer(); ct != nil &&
+				ct.Kind == corev1.TimerKind_TIMER_KIND_UI_TRANSIENT &&
+				ct.Key == connCheckElapsedTickKey {
+				return true
+			}
+		}
+		return false
+	}
+
+	// Opening ConnCheck while connecting schedules the 1s elapsed timer.
+	startBatch := c.Dispatch(&corev1.Event{
+		NowMs:  t0 + 2_000,
+		MonoMs: t0 + 2_000,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}}}},
+	})
+	tmr1 := findElapsed(startBatch)
+	if tmr1 == nil || tmr1.DelayMs != 1_000 {
+		t.Fatalf("expected 1000ms %s timer while connecting in ConnCheck, got %+v", connCheckElapsedTickKey, tmr1)
+	}
+	cc := viewSettingsVM(t, c).GetConnCheck()
+	if cc.GetServerHost() != "relay.example.com" {
+		t.Fatalf("server_host = %q, want relay.example.com", cc.GetServerHost())
+	}
+	if !cc.GetIsConnecting() || cc.GetDisconnectedHintText().GetKey() != text.KeyConnectionSecElapsed {
+		t.Fatalf("expected live sec_elapsed notice, got %+v", cc)
+	}
+	if got := cc.GetDisconnectedHintText().GetArgs()[2].GetIntValue(); got != 2 {
+		t.Fatalf("elapsed at t0+2s = %d, want 2", got)
+	}
+
+	// Firing the 1s timer renders Settings, advances elapsed count, and re-arms.
+	tickBatch := c.Dispatch(&corev1.Event{
+		NowMs:  t0 + 3_000,
+		MonoMs: t0 + 3_000,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+			TimerFired: &corev1.TimerFiredEvent{
+				TimerId: tmr1.TimerId,
+				Kind:    corev1.TimerKind_TIMER_KIND_UI_TRANSIENT,
+				Key:     tmr1.Key,
+			},
+		}}},
+	})
+	if findElapsed(tickBatch) == nil {
+		t.Fatal("expected elapsed tick timer to re-arm")
+	}
+	if got := viewSettingsVM(t, c).GetConnCheck().GetDisconnectedHintText().GetArgs()[2].GetIntValue(); got != 3 {
+		t.Fatalf("elapsed at t0+3s = %d, want 3", got)
+	}
+
+	// Closing ConnCheck cancels the 1s elapsed timer.
+	stopBatch := c.Dispatch(&corev1.Event{
+		NowMs:  t0 + 3_100,
+		MonoMs: t0 + 3_100,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStop{ConnCheckStop: &corev1.ConnCheckStopEvent{}}}},
+	})
+	if !hasElapsedCancel(stopBatch) {
+		t.Fatal("ConnCheckStop must cancel elapsed tick timer")
+	}
 }

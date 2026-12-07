@@ -982,15 +982,6 @@ public struct PBMachineListCardView: @unchecked Sendable {
     set {_uniqueStorage()._lastSeenMs = newValue}
   }
 
-  public var directRow: PBConnCheckDirectRowView {
-    get {return _storage._directRow ?? PBConnCheckDirectRowView()}
-    set {_uniqueStorage()._directRow = newValue}
-  }
-  /// Returns true if `directRow` has been explicitly set.
-  public var hasDirectRow: Bool {return _storage._directRow != nil}
-  /// Clears the value of `directRow`. Subsequent reads from it will return its default value.
-  public mutating func clearDirectRow() {_uniqueStorage()._directRow = nil}
-
   public var statusDot: PBMachineStatusDot {
     get {return _storage._statusDot}
     set {_uniqueStorage()._statusDot = newValue}
@@ -1396,29 +1387,6 @@ public struct PBConnCheckSummaryView: @unchecked Sendable {
     set {_uniqueStorage()._serverState = newValue}
   }
 
-  public var latencyMs: Int32 {
-    get {return _storage._latencyMs}
-    set {_uniqueStorage()._latencyMs = newValue}
-  }
-
-  public var statusWord: PBCoreText {
-    get {return _storage._statusWord ?? PBCoreText()}
-    set {_uniqueStorage()._statusWord = newValue}
-  }
-  /// Returns true if `statusWord` has been explicitly set.
-  public var hasStatusWord: Bool {return _storage._statusWord != nil}
-  /// Clears the value of `statusWord`. Subsequent reads from it will return its default value.
-  public mutating func clearStatusWord() {_uniqueStorage()._statusWord = nil}
-
-  public var summaryText: PBCoreText {
-    get {return _storage._summaryText ?? PBCoreText()}
-    set {_uniqueStorage()._summaryText = newValue}
-  }
-  /// Returns true if `summaryText` has been explicitly set.
-  public var hasSummaryText: Bool {return _storage._summaryText != nil}
-  /// Clears the value of `summaryText`. Subsequent reads from it will return its default value.
-  public mutating func clearSummaryText() {_uniqueStorage()._summaryText = nil}
-
   public var lastFailureText: PBCoreText {
     get {return _storage._lastFailureText ?? PBCoreText()}
     set {_uniqueStorage()._lastFailureText = newValue}
@@ -1433,58 +1401,11 @@ public struct PBConnCheckSummaryView: @unchecked Sendable {
     set {_uniqueStorage()._connState = newValue}
   }
 
-  public var networkAvailable: Bool {
-    get {return _storage._networkAvailable}
-    set {_uniqueStorage()._networkAvailable = newValue}
-  }
-
-  public var livePushConnected: Bool {
-    get {return _storage._livePushConnected}
-    set {_uniqueStorage()._livePushConnected = newValue}
-  }
-
-  public var everOnline: Bool {
-    get {return _storage._everOnline}
-    set {_uniqueStorage()._everOnline = newValue}
-  }
-
-  public var failures: Int32 {
-    get {return _storage._failures}
-    set {_uniqueStorage()._failures = newValue}
-  }
-
-  public var connStartedAtMs: Int64 {
-    get {return _storage._connStartedAtMs}
-    set {_uniqueStorage()._connStartedAtMs = newValue}
-  }
-
-  public var connStep: PBCoreText {
-    get {return _storage._connStep ?? PBCoreText()}
-    set {_uniqueStorage()._connStep = newValue}
-  }
-  /// Returns true if `connStep` has been explicitly set.
-  public var hasConnStep: Bool {return _storage._connStep != nil}
-  /// Clears the value of `connStep`. Subsequent reads from it will return its default value.
-  public mutating func clearConnStep() {_uniqueStorage()._connStep = nil}
-
-  public var displayGrace: Bool {
-    get {return _storage._displayGrace}
-    set {_uniqueStorage()._displayGrace = newValue}
-  }
-
+  /// True when actively ticking a connection step while disconnected (drives spinner).
   public var isConnecting: Bool {
     get {return _storage._isConnecting}
     set {_uniqueStorage()._isConnecting = newValue}
   }
-
-  public var bannerText: PBCoreText {
-    get {return _storage._bannerText ?? PBCoreText()}
-    set {_uniqueStorage()._bannerText = newValue}
-  }
-  /// Returns true if `bannerText` has been explicitly set.
-  public var hasBannerText: Bool {return _storage._bannerText != nil}
-  /// Clears the value of `bannerText`. Subsequent reads from it will return its default value.
-  public mutating func clearBannerText() {_uniqueStorage()._bannerText = nil}
 
   public var footerText: PBCoreText {
     get {return _storage._footerText ?? PBCoreText()}
@@ -1494,22 +1415,6 @@ public struct PBConnCheckSummaryView: @unchecked Sendable {
   public var hasFooterText: Bool {return _storage._footerText != nil}
   /// Clears the value of `footerText`. Subsequent reads from it will return its default value.
   public mutating func clearFooterText() {_uniqueStorage()._footerText = nil}
-
-  public var machinesBusy: Bool {
-    get {return _storage._machinesBusy}
-    set {_uniqueStorage()._machinesBusy = newValue}
-  }
-
-  /// Server /healthz probe failure message (localized or diagnostic), distinct from
-  /// last_failure_text which may carry the live-push ConnectionReason.
-  public var serverFailureText: PBCoreText {
-    get {return _storage._serverFailureText ?? PBCoreText()}
-    set {_uniqueStorage()._serverFailureText = newValue}
-  }
-  /// Returns true if `serverFailureText` has been explicitly set.
-  public var hasServerFailureText: Bool {return _storage._serverFailureText != nil}
-  /// Clears the value of `serverFailureText`. Subsequent reads from it will return its default value.
-  public mutating func clearServerFailureText() {_uniqueStorage()._serverFailureText = nil}
 
   /// Device-local 14-day connection quality summary groups (empty when no data recorded).
   public var qualityGroups: [PBDiagGroupView] {
@@ -1553,7 +1458,7 @@ public struct PBConnCheckSummaryView: @unchecked Sendable {
     set {_uniqueStorage()._serverDot = newValue}
   }
 
-  /// Static disconnected notice shown when not actively ticking a connection step.
+  /// Disconnected notice: live elapsed connection step while connecting, else static hint.
   public var disconnectedHintText: PBCoreText {
     get {return _storage._disconnectedHintText ?? PBCoreText()}
     set {_uniqueStorage()._disconnectedHintText = newValue}
@@ -1562,6 +1467,43 @@ public struct PBConnCheckSummaryView: @unchecked Sendable {
   public var hasDisconnectedHintText: Bool {return _storage._disconnectedHintText != nil}
   /// Clears the value of `disconnectedHintText`. Subsequent reads from it will return its default value.
   public mutating func clearDisconnectedHintText() {_uniqueStorage()._disconnectedHintText = nil}
+
+  /// True while server probe or any machine latency probe is running.
+  public var busy: Bool {
+    get {return _storage._busy}
+    set {_uniqueStorage()._busy = newValue}
+  }
+
+  /// Parsed server host (scheme, path, and trailing slash stripped).
+  public var serverHost: String {
+    get {return _storage._serverHost}
+    set {_uniqueStorage()._serverHost = newValue}
+  }
+
+  /// Local network row label and dot inside ConnCheck.
+  public var localNetworkText: PBCoreText {
+    get {return _storage._localNetworkText ?? PBCoreText()}
+    set {_uniqueStorage()._localNetworkText = newValue}
+  }
+  /// Returns true if `localNetworkText` has been explicitly set.
+  public var hasLocalNetworkText: Bool {return _storage._localNetworkText != nil}
+  /// Clears the value of `localNetworkText`. Subsequent reads from it will return its default value.
+  public mutating func clearLocalNetworkText() {_uniqueStorage()._localNetworkText = nil}
+
+  public var localNetworkDot: PBMachineStatusDot {
+    get {return _storage._localNetworkDot}
+    set {_uniqueStorage()._localNetworkDot = newValue}
+  }
+
+  /// Plain-text clipboard summary of quality_groups.
+  public var qualityCopyText: PBCoreText {
+    get {return _storage._qualityCopyText ?? PBCoreText()}
+    set {_uniqueStorage()._qualityCopyText = newValue}
+  }
+  /// Returns true if `qualityCopyText` has been explicitly set.
+  public var hasQualityCopyText: Bool {return _storage._qualityCopyText != nil}
+  /// Clears the value of `qualityCopyText`. Subsequent reads from it will return its default value.
+  public mutating func clearQualityCopyText() {_uniqueStorage()._qualityCopyText = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1995,69 +1937,6 @@ public struct PBDirectRouteReport: @unchecked Sendable {
     get {return _storage._retryScheduled}
     set {_uniqueStorage()._retryScheduled = newValue}
   }
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-
-  fileprivate var _storage = _StorageClass.defaultInstance
-}
-
-public struct PBConnCheckDirectRowView: @unchecked Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var visible: Bool {
-    get {return _storage._visible}
-    set {_uniqueStorage()._visible = newValue}
-  }
-
-  public var stage: PBConnectionGroupStage {
-    get {return _storage._stage}
-    set {_uniqueStorage()._stage = newValue}
-  }
-
-  public var tone: PBConnectionGroupTone {
-    get {return _storage._tone}
-    set {_uniqueStorage()._tone = newValue}
-  }
-
-  public var labelText: PBCoreText {
-    get {return _storage._labelText ?? PBCoreText()}
-    set {_uniqueStorage()._labelText = newValue}
-  }
-  /// Returns true if `labelText` has been explicitly set.
-  public var hasLabelText: Bool {return _storage._labelText != nil}
-  /// Clears the value of `labelText`. Subsequent reads from it will return its default value.
-  public mutating func clearLabelText() {_uniqueStorage()._labelText = nil}
-
-  public var statusText: PBCoreText {
-    get {return _storage._statusText ?? PBCoreText()}
-    set {_uniqueStorage()._statusText = newValue}
-  }
-  /// Returns true if `statusText` has been explicitly set.
-  public var hasStatusText: Bool {return _storage._statusText != nil}
-  /// Clears the value of `statusText`. Subsequent reads from it will return its default value.
-  public mutating func clearStatusText() {_uniqueStorage()._statusText = nil}
-
-  public var detailText: PBCoreText {
-    get {return _storage._detailText ?? PBCoreText()}
-    set {_uniqueStorage()._detailText = newValue}
-  }
-  /// Returns true if `detailText` has been explicitly set.
-  public var hasDetailText: Bool {return _storage._detailText != nil}
-  /// Clears the value of `detailText`. Subsequent reads from it will return its default value.
-  public mutating func clearDetailText() {_uniqueStorage()._detailText = nil}
-
-  public var metricText: PBCoreText {
-    get {return _storage._metricText ?? PBCoreText()}
-    set {_uniqueStorage()._metricText = newValue}
-  }
-  /// Returns true if `metricText` has been explicitly set.
-  public var hasMetricText: Bool {return _storage._metricText != nil}
-  /// Clears the value of `metricText`. Subsequent reads from it will return its default value.
-  public mutating func clearMetricText() {_uniqueStorage()._metricText = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -4829,7 +4708,7 @@ extension PBMachineCardQuotaItem: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
 extension PBMachineListCardView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".MachineListCardView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}name\0\u{1}online\0\u{1}member\0\u{3}protocol_mismatch\0\u{3}status_text\0\u{4}\u{2}last_seen_ms\0\u{3}direct_row\0\u{3}status_dot\0\u{4}\u{3}in_device_directory\0\u{3}direct_ready\0\u{2}\u{2}disambiguator\0\u{1}dimmed\0\u{1}alerts\0\u{3}quota_items\0\u{3}secondary_note\0\u{3}direct_active\0\u{1}appearance\0\u{3}meta_segments\0\u{3}meta_separator\0\u{3}disambiguator_a11y\0\u{1}latency\0\u{b}quota_summaries\0\u{b}status_warn\0\u{b}subtitle_parts\0\u{b}short_id\0\u{c}\u{7}\u{1}\u{c}\u{b}\u{1}\u{c}\u{c}\u{1}\u{c}\u{f}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}name\0\u{1}online\0\u{1}member\0\u{3}protocol_mismatch\0\u{3}status_text\0\u{4}\u{2}last_seen_ms\0\u{4}\u{2}status_dot\0\u{4}\u{3}in_device_directory\0\u{3}direct_ready\0\u{2}\u{2}disambiguator\0\u{1}dimmed\0\u{1}alerts\0\u{3}quota_items\0\u{3}secondary_note\0\u{3}direct_active\0\u{1}appearance\0\u{3}meta_segments\0\u{3}meta_separator\0\u{3}disambiguator_a11y\0\u{1}latency\0\u{b}quota_summaries\0\u{b}direct_row\0\u{b}status_warn\0\u{b}subtitle_parts\0\u{b}short_id\0\u{c}\u{7}\u{1}\u{c}\u{9}\u{1}\u{c}\u{b}\u{1}\u{c}\u{c}\u{1}\u{c}\u{f}\u{1}")
 
   fileprivate class _StorageClass {
     var _machineID: String = String()
@@ -4839,7 +4718,6 @@ extension PBMachineListCardView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     var _protocolMismatch: Int32 = 0
     var _statusText: PBCoreText? = nil
     var _lastSeenMs: Int64 = 0
-    var _directRow: PBConnCheckDirectRowView? = nil
     var _statusDot: PBMachineStatusDot = .unspecified
     var _inDeviceDirectory: Bool = false
     var _directReady: Bool = false
@@ -4871,7 +4749,6 @@ extension PBMachineListCardView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       _protocolMismatch = source._protocolMismatch
       _statusText = source._statusText
       _lastSeenMs = source._lastSeenMs
-      _directRow = source._directRow
       _statusDot = source._statusDot
       _inDeviceDirectory = source._inDeviceDirectory
       _directReady = source._directReady
@@ -4911,7 +4788,6 @@ extension PBMachineListCardView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         case 5: try { try decoder.decodeSingularInt32Field(value: &_storage._protocolMismatch) }()
         case 6: try { try decoder.decodeSingularMessageField(value: &_storage._statusText) }()
         case 8: try { try decoder.decodeSingularInt64Field(value: &_storage._lastSeenMs) }()
-        case 9: try { try decoder.decodeSingularMessageField(value: &_storage._directRow) }()
         case 10: try { try decoder.decodeSingularEnumField(value: &_storage._statusDot) }()
         case 13: try { try decoder.decodeSingularBoolField(value: &_storage._inDeviceDirectory) }()
         case 14: try { try decoder.decodeSingularBoolField(value: &_storage._directReady) }()
@@ -4959,9 +4835,6 @@ extension PBMachineListCardView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       if _storage._lastSeenMs != 0 {
         try visitor.visitSingularInt64Field(value: _storage._lastSeenMs, fieldNumber: 8)
       }
-      try { if let v = _storage._directRow {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
-      } }()
       if _storage._statusDot != .unspecified {
         try visitor.visitSingularEnumField(value: _storage._statusDot, fieldNumber: 10)
       }
@@ -5020,7 +4893,6 @@ extension PBMachineListCardView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         if _storage._protocolMismatch != rhs_storage._protocolMismatch {return false}
         if _storage._statusText != rhs_storage._statusText {return false}
         if _storage._lastSeenMs != rhs_storage._lastSeenMs {return false}
-        if _storage._directRow != rhs_storage._directRow {return false}
         if _storage._statusDot != rhs_storage._statusDot {return false}
         if _storage._inDeviceDirectory != rhs_storage._inDeviceDirectory {return false}
         if _storage._directReady != rhs_storage._directReady {return false}
@@ -5586,27 +5458,14 @@ extension PBClientUpdateView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
 
 extension PBConnCheckSummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ConnCheckSummaryView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}server_state\0\u{3}latency_ms\0\u{3}status_word\0\u{3}summary_text\0\u{3}last_failure_text\0\u{3}conn_state\0\u{3}network_available\0\u{3}live_push_connected\0\u{3}ever_online\0\u{1}failures\0\u{3}conn_started_at_ms\0\u{3}conn_step\0\u{3}display_grace\0\u{3}is_connecting\0\u{3}banner_text\0\u{3}footer_text\0\u{3}machines_busy\0\u{3}server_failure_text\0\u{3}quality_groups\0\u{3}settings_dot\0\u{3}live_push_text\0\u{3}live_push_dot\0\u{3}server_value_text\0\u{3}server_dot\0\u{3}disconnected_hint_text\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}server_state\0\u{4}\u{4}last_failure_text\0\u{3}conn_state\0\u{4}\u{8}is_connecting\0\u{4}\u{2}footer_text\0\u{4}\u{3}quality_groups\0\u{3}settings_dot\0\u{3}live_push_text\0\u{3}live_push_dot\0\u{3}server_value_text\0\u{3}server_dot\0\u{3}disconnected_hint_text\0\u{1}busy\0\u{3}server_host\0\u{3}local_network_text\0\u{3}local_network_dot\0\u{3}quality_copy_text\0\u{b}latency_ms\0\u{b}status_word\0\u{b}summary_text\0\u{b}network_available\0\u{b}live_push_connected\0\u{b}ever_online\0\u{b}failures\0\u{b}conn_started_at_ms\0\u{b}conn_step\0\u{b}display_grace\0\u{b}banner_text\0\u{b}machines_busy\0\u{b}server_failure_text\0\u{c}\u{2}\u{1}\u{c}\u{3}\u{1}\u{c}\u{4}\u{1}\u{c}\u{7}\u{1}\u{c}\u{8}\u{1}\u{c}\u{9}\u{1}\u{c}\u{a}\u{1}\u{c}\u{b}\u{1}\u{c}\u{c}\u{1}\u{c}\u{d}\u{1}\u{c}\u{f}\u{1}\u{c}\u{11}\u{1}\u{c}\u{12}\u{1}")
 
   fileprivate class _StorageClass {
     var _serverState: PBConnProbeState = .unspecified
-    var _latencyMs: Int32 = 0
-    var _statusWord: PBCoreText? = nil
-    var _summaryText: PBCoreText? = nil
     var _lastFailureText: PBCoreText? = nil
     var _connState: PBCoreConnState = .unspecified
-    var _networkAvailable: Bool = false
-    var _livePushConnected: Bool = false
-    var _everOnline: Bool = false
-    var _failures: Int32 = 0
-    var _connStartedAtMs: Int64 = 0
-    var _connStep: PBCoreText? = nil
-    var _displayGrace: Bool = false
     var _isConnecting: Bool = false
-    var _bannerText: PBCoreText? = nil
     var _footerText: PBCoreText? = nil
-    var _machinesBusy: Bool = false
-    var _serverFailureText: PBCoreText? = nil
     var _qualityGroups: [PBDiagGroupView] = []
     var _settingsDot: PBMachineStatusDot = .unspecified
     var _livePushText: PBCoreText? = nil
@@ -5614,6 +5473,11 @@ extension PBConnCheckSummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
     var _serverValueText: PBCoreText? = nil
     var _serverDot: PBMachineStatusDot = .unspecified
     var _disconnectedHintText: PBCoreText? = nil
+    var _busy: Bool = false
+    var _serverHost: String = String()
+    var _localNetworkText: PBCoreText? = nil
+    var _localNetworkDot: PBMachineStatusDot = .unspecified
+    var _qualityCopyText: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -5625,23 +5489,10 @@ extension PBConnCheckSummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
     init(copying source: _StorageClass) {
       _serverState = source._serverState
-      _latencyMs = source._latencyMs
-      _statusWord = source._statusWord
-      _summaryText = source._summaryText
       _lastFailureText = source._lastFailureText
       _connState = source._connState
-      _networkAvailable = source._networkAvailable
-      _livePushConnected = source._livePushConnected
-      _everOnline = source._everOnline
-      _failures = source._failures
-      _connStartedAtMs = source._connStartedAtMs
-      _connStep = source._connStep
-      _displayGrace = source._displayGrace
       _isConnecting = source._isConnecting
-      _bannerText = source._bannerText
       _footerText = source._footerText
-      _machinesBusy = source._machinesBusy
-      _serverFailureText = source._serverFailureText
       _qualityGroups = source._qualityGroups
       _settingsDot = source._settingsDot
       _livePushText = source._livePushText
@@ -5649,6 +5500,11 @@ extension PBConnCheckSummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       _serverValueText = source._serverValueText
       _serverDot = source._serverDot
       _disconnectedHintText = source._disconnectedHintText
+      _busy = source._busy
+      _serverHost = source._serverHost
+      _localNetworkText = source._localNetworkText
+      _localNetworkDot = source._localNetworkDot
+      _qualityCopyText = source._qualityCopyText
     }
   }
 
@@ -5668,23 +5524,10 @@ extension PBConnCheckSummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
         // enabled. https://github.com/apple/swift-protobuf/issues/1034
         switch fieldNumber {
         case 1: try { try decoder.decodeSingularEnumField(value: &_storage._serverState) }()
-        case 2: try { try decoder.decodeSingularInt32Field(value: &_storage._latencyMs) }()
-        case 3: try { try decoder.decodeSingularMessageField(value: &_storage._statusWord) }()
-        case 4: try { try decoder.decodeSingularMessageField(value: &_storage._summaryText) }()
         case 5: try { try decoder.decodeSingularMessageField(value: &_storage._lastFailureText) }()
         case 6: try { try decoder.decodeSingularEnumField(value: &_storage._connState) }()
-        case 7: try { try decoder.decodeSingularBoolField(value: &_storage._networkAvailable) }()
-        case 8: try { try decoder.decodeSingularBoolField(value: &_storage._livePushConnected) }()
-        case 9: try { try decoder.decodeSingularBoolField(value: &_storage._everOnline) }()
-        case 10: try { try decoder.decodeSingularInt32Field(value: &_storage._failures) }()
-        case 11: try { try decoder.decodeSingularInt64Field(value: &_storage._connStartedAtMs) }()
-        case 12: try { try decoder.decodeSingularMessageField(value: &_storage._connStep) }()
-        case 13: try { try decoder.decodeSingularBoolField(value: &_storage._displayGrace) }()
         case 14: try { try decoder.decodeSingularBoolField(value: &_storage._isConnecting) }()
-        case 15: try { try decoder.decodeSingularMessageField(value: &_storage._bannerText) }()
         case 16: try { try decoder.decodeSingularMessageField(value: &_storage._footerText) }()
-        case 17: try { try decoder.decodeSingularBoolField(value: &_storage._machinesBusy) }()
-        case 18: try { try decoder.decodeSingularMessageField(value: &_storage._serverFailureText) }()
         case 19: try { try decoder.decodeRepeatedMessageField(value: &_storage._qualityGroups) }()
         case 20: try { try decoder.decodeSingularEnumField(value: &_storage._settingsDot) }()
         case 21: try { try decoder.decodeSingularMessageField(value: &_storage._livePushText) }()
@@ -5692,6 +5535,11 @@ extension PBConnCheckSummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
         case 23: try { try decoder.decodeSingularMessageField(value: &_storage._serverValueText) }()
         case 24: try { try decoder.decodeSingularEnumField(value: &_storage._serverDot) }()
         case 25: try { try decoder.decodeSingularMessageField(value: &_storage._disconnectedHintText) }()
+        case 26: try { try decoder.decodeSingularBoolField(value: &_storage._busy) }()
+        case 27: try { try decoder.decodeSingularStringField(value: &_storage._serverHost) }()
+        case 28: try { try decoder.decodeSingularMessageField(value: &_storage._localNetworkText) }()
+        case 29: try { try decoder.decodeSingularEnumField(value: &_storage._localNetworkDot) }()
+        case 30: try { try decoder.decodeSingularMessageField(value: &_storage._qualityCopyText) }()
         default: break
         }
       }
@@ -5707,56 +5555,17 @@ extension PBConnCheckSummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       if _storage._serverState != .unspecified {
         try visitor.visitSingularEnumField(value: _storage._serverState, fieldNumber: 1)
       }
-      if _storage._latencyMs != 0 {
-        try visitor.visitSingularInt32Field(value: _storage._latencyMs, fieldNumber: 2)
-      }
-      try { if let v = _storage._statusWord {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
-      } }()
-      try { if let v = _storage._summaryText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
-      } }()
       try { if let v = _storage._lastFailureText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
       } }()
       if _storage._connState != .unspecified {
         try visitor.visitSingularEnumField(value: _storage._connState, fieldNumber: 6)
       }
-      if _storage._networkAvailable != false {
-        try visitor.visitSingularBoolField(value: _storage._networkAvailable, fieldNumber: 7)
-      }
-      if _storage._livePushConnected != false {
-        try visitor.visitSingularBoolField(value: _storage._livePushConnected, fieldNumber: 8)
-      }
-      if _storage._everOnline != false {
-        try visitor.visitSingularBoolField(value: _storage._everOnline, fieldNumber: 9)
-      }
-      if _storage._failures != 0 {
-        try visitor.visitSingularInt32Field(value: _storage._failures, fieldNumber: 10)
-      }
-      if _storage._connStartedAtMs != 0 {
-        try visitor.visitSingularInt64Field(value: _storage._connStartedAtMs, fieldNumber: 11)
-      }
-      try { if let v = _storage._connStep {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
-      } }()
-      if _storage._displayGrace != false {
-        try visitor.visitSingularBoolField(value: _storage._displayGrace, fieldNumber: 13)
-      }
       if _storage._isConnecting != false {
         try visitor.visitSingularBoolField(value: _storage._isConnecting, fieldNumber: 14)
       }
-      try { if let v = _storage._bannerText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
-      } }()
       try { if let v = _storage._footerText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 16)
-      } }()
-      if _storage._machinesBusy != false {
-        try visitor.visitSingularBoolField(value: _storage._machinesBusy, fieldNumber: 17)
-      }
-      try { if let v = _storage._serverFailureText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 18)
       } }()
       if !_storage._qualityGroups.isEmpty {
         try visitor.visitRepeatedMessageField(value: _storage._qualityGroups, fieldNumber: 19)
@@ -5779,6 +5588,21 @@ extension PBConnCheckSummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       try { if let v = _storage._disconnectedHintText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 25)
       } }()
+      if _storage._busy != false {
+        try visitor.visitSingularBoolField(value: _storage._busy, fieldNumber: 26)
+      }
+      if !_storage._serverHost.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._serverHost, fieldNumber: 27)
+      }
+      try { if let v = _storage._localNetworkText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 28)
+      } }()
+      if _storage._localNetworkDot != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._localNetworkDot, fieldNumber: 29)
+      }
+      try { if let v = _storage._qualityCopyText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 30)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -5789,23 +5613,10 @@ extension PBConnCheckSummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
         let _storage = _args.0
         let rhs_storage = _args.1
         if _storage._serverState != rhs_storage._serverState {return false}
-        if _storage._latencyMs != rhs_storage._latencyMs {return false}
-        if _storage._statusWord != rhs_storage._statusWord {return false}
-        if _storage._summaryText != rhs_storage._summaryText {return false}
         if _storage._lastFailureText != rhs_storage._lastFailureText {return false}
         if _storage._connState != rhs_storage._connState {return false}
-        if _storage._networkAvailable != rhs_storage._networkAvailable {return false}
-        if _storage._livePushConnected != rhs_storage._livePushConnected {return false}
-        if _storage._everOnline != rhs_storage._everOnline {return false}
-        if _storage._failures != rhs_storage._failures {return false}
-        if _storage._connStartedAtMs != rhs_storage._connStartedAtMs {return false}
-        if _storage._connStep != rhs_storage._connStep {return false}
-        if _storage._displayGrace != rhs_storage._displayGrace {return false}
         if _storage._isConnecting != rhs_storage._isConnecting {return false}
-        if _storage._bannerText != rhs_storage._bannerText {return false}
         if _storage._footerText != rhs_storage._footerText {return false}
-        if _storage._machinesBusy != rhs_storage._machinesBusy {return false}
-        if _storage._serverFailureText != rhs_storage._serverFailureText {return false}
         if _storage._qualityGroups != rhs_storage._qualityGroups {return false}
         if _storage._settingsDot != rhs_storage._settingsDot {return false}
         if _storage._livePushText != rhs_storage._livePushText {return false}
@@ -5813,6 +5624,11 @@ extension PBConnCheckSummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
         if _storage._serverValueText != rhs_storage._serverValueText {return false}
         if _storage._serverDot != rhs_storage._serverDot {return false}
         if _storage._disconnectedHintText != rhs_storage._disconnectedHintText {return false}
+        if _storage._busy != rhs_storage._busy {return false}
+        if _storage._serverHost != rhs_storage._serverHost {return false}
+        if _storage._localNetworkText != rhs_storage._localNetworkText {return false}
+        if _storage._localNetworkDot != rhs_storage._localNetworkDot {return false}
+        if _storage._qualityCopyText != rhs_storage._qualityCopyText {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -6455,118 +6271,6 @@ extension PBDirectRouteReport: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
         if _storage._fileSlow != rhs_storage._fileSlow {return false}
         if _storage._terminalRoute != rhs_storage._terminalRoute {return false}
         if _storage._retryScheduled != rhs_storage._retryScheduled {return false}
-        return true
-      }
-      if !storagesAreEqual {return false}
-    }
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-extension PBConnCheckDirectRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".ConnCheckDirectRowView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}visible\0\u{1}stage\0\u{1}tone\0\u{3}label_text\0\u{3}status_text\0\u{3}detail_text\0\u{3}metric_text\0")
-
-  fileprivate class _StorageClass {
-    var _visible: Bool = false
-    var _stage: PBConnectionGroupStage = .unspecified
-    var _tone: PBConnectionGroupTone = .unspecified
-    var _labelText: PBCoreText? = nil
-    var _statusText: PBCoreText? = nil
-    var _detailText: PBCoreText? = nil
-    var _metricText: PBCoreText? = nil
-
-      // This property is used as the initial default value for new instances of the type.
-      // The type itself is protecting the reference to its storage via CoW semantics.
-      // This will force a copy to be made of this reference when the first mutation occurs;
-      // hence, it is safe to mark this as `nonisolated(unsafe)`.
-      static nonisolated(unsafe) let defaultInstance = _StorageClass()
-
-    private init() {}
-
-    init(copying source: _StorageClass) {
-      _visible = source._visible
-      _stage = source._stage
-      _tone = source._tone
-      _labelText = source._labelText
-      _statusText = source._statusText
-      _detailText = source._detailText
-      _metricText = source._metricText
-    }
-  }
-
-  fileprivate mutating func _uniqueStorage() -> _StorageClass {
-    if !isKnownUniquelyReferenced(&_storage) {
-      _storage = _StorageClass(copying: _storage)
-    }
-    return _storage
-  }
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    _ = _uniqueStorage()
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      while let fieldNumber = try decoder.nextFieldNumber() {
-        // The use of inline closures is to circumvent an issue where the compiler
-        // allocates stack space for every case branch when no optimizations are
-        // enabled. https://github.com/apple/swift-protobuf/issues/1034
-        switch fieldNumber {
-        case 1: try { try decoder.decodeSingularBoolField(value: &_storage._visible) }()
-        case 2: try { try decoder.decodeSingularEnumField(value: &_storage._stage) }()
-        case 3: try { try decoder.decodeSingularEnumField(value: &_storage._tone) }()
-        case 4: try { try decoder.decodeSingularMessageField(value: &_storage._labelText) }()
-        case 5: try { try decoder.decodeSingularMessageField(value: &_storage._statusText) }()
-        case 6: try { try decoder.decodeSingularMessageField(value: &_storage._detailText) }()
-        case 7: try { try decoder.decodeSingularMessageField(value: &_storage._metricText) }()
-        default: break
-        }
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every if/case branch local when no optimizations
-      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-      // https://github.com/apple/swift-protobuf/issues/1182
-      if _storage._visible != false {
-        try visitor.visitSingularBoolField(value: _storage._visible, fieldNumber: 1)
-      }
-      if _storage._stage != .unspecified {
-        try visitor.visitSingularEnumField(value: _storage._stage, fieldNumber: 2)
-      }
-      if _storage._tone != .unspecified {
-        try visitor.visitSingularEnumField(value: _storage._tone, fieldNumber: 3)
-      }
-      try { if let v = _storage._labelText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
-      } }()
-      try { if let v = _storage._statusText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
-      } }()
-      try { if let v = _storage._detailText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
-      } }()
-      try { if let v = _storage._metricText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
-      } }()
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: PBConnCheckDirectRowView, rhs: PBConnCheckDirectRowView) -> Bool {
-    if lhs._storage !== rhs._storage {
-      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
-        let _storage = _args.0
-        let rhs_storage = _args.1
-        if _storage._visible != rhs_storage._visible {return false}
-        if _storage._stage != rhs_storage._stage {return false}
-        if _storage._tone != rhs_storage._tone {return false}
-        if _storage._labelText != rhs_storage._labelText {return false}
-        if _storage._statusText != rhs_storage._statusText {return false}
-        if _storage._detailText != rhs_storage._detailText {return false}
-        if _storage._metricText != rhs_storage._metricText {return false}
         return true
       }
       if !storagesAreEqual {return false}

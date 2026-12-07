@@ -361,7 +361,7 @@ export function SettingsScreenView({
           <span className="row-name">{l10n.t("settings.server_and_connection")}</span>
           <span className="v">
             <StatusDotMark dot={vm.connCheck?.settingsDot ?? MachineStatusDot.UNSPECIFIED} />
-            <span className="vt">{serverHost}</span>
+            <span className="vt">{vm.connCheck?.serverHost || serverHost}</span>
           </span>
           <ChevronRight className="chev" />
         </button>
@@ -439,7 +439,7 @@ export function Settings({ remote, go, onBack }: { remote: Remote; go: Go; onBac
       vm={vm}
       go={go}
       onBack={onBack}
-      serverHost={new URL(remote.account.server).host}
+      serverHost={vm.connCheck?.serverHost || ""}
       onCheckForUpdates={() => host.checkForUpdates()}
       onSetTheme={(theme) => host.setAppearancePref(theme)}
       onOpenConnCheck={() => setChecking(true)}

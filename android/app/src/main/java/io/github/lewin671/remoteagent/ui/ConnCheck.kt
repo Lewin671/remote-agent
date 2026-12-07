@@ -52,7 +52,6 @@ fun ConnCheckSheet(onClose: () -> Unit) {
     ConnCheckSheet(
         settingsView = settingsView,
         onClose = onClose,
-        serverAddress = remote.account.server,
         reconnectNow = { remote.reconnectNow() },
         onStartCheck = { remote.coreHost.startConnCheck() },
         onStopCheck = { remote.coreHost.stopConnCheck() },
@@ -64,9 +63,7 @@ fun ConnCheckSheet(onClose: () -> Unit) {
 internal fun ConnCheckSheet(
     settingsView: SettingsViewModel,
     onClose: () -> Unit,
-    serverAddress: String,
     reconnectNow: () -> Unit,
-    clock: () -> Long = System::currentTimeMillis,
     onStartCheck: () -> Unit = {},
     onStopCheck: () -> Unit = {},
     onResetQuality: () -> Unit = {},
@@ -77,24 +74,11 @@ internal fun ConnCheckSheet(
     val currentOnStop by rememberUpdatedState(onStopCheck)
     val cc = settingsView.connCheck
     val isConnected = cc.connState == CoreConnState.CONN_STATE_CONNECTED
-    val startedAt = cc.connStartedAtMs.takeIf { it > 0L }
-    val hasConnStep = cc.connStep.isCoreTextNotEmpty()
-    val connecting = !isConnected && hasConnStep && startedAt != null
-    var tick by remember(startedAt) { mutableStateOf(clock()) }
-    LaunchedEffect(connecting, startedAt) {
-        if (connecting) {
-            tick = clock()
-            while (true) {
-                delay(1000)
-                tick = clock()
-            }
-        }
-    }
     DisposableEffect(Unit) {
         currentOnStart()
         onDispose { currentOnStop() }
     }
-    val busy = cc.serverState == ConnProbeState.CONN_PROBE_STATE_CHECKING || cc.machinesBusy
+    val busy = cc.busy
     val largeFont = LocalDensity.current.fontScale >= 1.8f
     val clipboard = LocalClipboardManager.current
     var copyFeedback by remember { mutableStateOf(0) }
@@ -311,49 +295,33 @@ internal fun ConnCheckSheet(
                 else Text(label, style = T.s17.digits(), color = p.ink2, maxLines = 1, softWrap = false)
             }
             HorizontalDivider(Modifier.padding(start = 18.dp), thickness = 0.5.dp, color = p.sep)
-            val network = cc.networkAvailable
             standardLine(copy(UiMessages.connectionLocalNetwork())) {
-                dotted(if (network) p.green else p.faint, if (network) copy(UiMessages.connectionWorking()) else copy(UiMessages.connectionUnavailable()))
+                val label = uiText(cc.localNetworkText)
+                val color = dotColor(cc.localNetworkDot)
+                if (color != null) dotted(color, label)
+                else Text(label, style = T.s17.digits(), color = p.ink2, maxLines = 1, softWrap = false)
             }
             HorizontalDivider(Modifier.padding(start = 18.dp), thickness = 0.5.dp, color = p.sep)
-            standardLine(copy(UiMessages.securityServer()), serverAddress.substringAfter("://")) { serverResult() }
+            standardLine(copy(UiMessages.securityServer()), cc.serverHost.ifEmpty { null }) { serverResult() }
             for (m in settingsView.machinesList) {
                 HorizontalDivider(Modifier.padding(start = 18.dp), thickness = 0.5.dp, color = p.sep)
-                if (m.online && m.hasLatency()) {
+                if (m.hasLatency()) {
                     machineLatencyRow(m, m.latency)
                 } else {
                     standardLine(m.name.ifEmpty { m.machineId }, tag = m.disambiguator, tagA11y = uiText(m.disambiguatorA11Y)) {
-                        if (!m.online) {
-                            dotted(p.faint, copy(UiMessages.settingsOffline()), p.ink2)
-                        } else {
-                            Text(
-                                uiText(m.statusText).ifEmpty { copy(UiMessages.connectionNotChecked()) },
-                                style = T.s17,
-                                color = p.ink2,
-                                maxLines = 1,
-                                softWrap = false,
-                            )
-                        }
+                        Text(
+                            uiText(m.statusText).ifEmpty { copy(UiMessages.connectionNotChecked()) },
+                            style = T.s17,
+                            color = p.ink2,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
                     }
                 }
             }
         }
         if (!isConnected) {
-            val rawFailure = uiText(cc.lastFailureText)
-            val msg = if (connecting) {
-                val seconds = ((tick - startedAt!!) / 1000).coerceAtLeast(0)
-                val failureClause = if (rawFailure.isEmpty()) "" else copy(UiMessages.connectionLastFailure(rawFailure))
-                copy(
-                    UiMessages.connectionSecElapsed(
-                        seconds.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
-                        uiText(cc.connStep),
-                        failureClause,
-                        copy(if (cc.everOnline) UiMessages.connectionReconnectingConnCheckLabel() else UiMessages.connectionConnectingConnCheckLabel()),
-                    ),
-                )
-            } else {
-                uiText(cc.disconnectedHintText)
-            }
+            val msg = uiText(cc.disconnectedHintText)
             if (msg.isNotEmpty()) Hint(msg)
         }
         Hint(uiText(cc.footerText))
@@ -396,6 +364,7 @@ internal fun ConnCheckSheet(
                     }
                 }
             }
+            val qualityCopySummary = uiText(cc.qualityCopyText)
             Btns(Modifier.padding(top = 12.dp)) {
                 PillButton(
                     when (copyFeedback) {
@@ -404,7 +373,7 @@ internal fun ConnCheckSheet(
                         else -> copy(UiMessages.connectionQualityCopy())
                     },
                     {
-                        runCatching { clipboard.setText(AnnotatedString(formatQualitySummary(renderedGroups))) }
+                        runCatching { clipboard.setText(AnnotatedString(qualityCopySummary)) }
                             .onSuccess { copyFeedback = 1 }
                             .onFailure { copyFeedback = -1 }
                     },
@@ -422,8 +391,8 @@ internal fun ConnCheckSheet(
     }
     if (confirmClearQuality) {
         Alert(
-            title = copy(UiMessages.connectionQualityClearConfirm()),
-            text = "",
+            title = copy(UiMessages.connectionQualityClear()),
+            text = copy(UiMessages.connectionQualityClearConfirm()),
             confirm = copy(UiMessages.connectionQualityClear()),
             danger = true,
             onDismiss = { confirmClearQuality = false },
@@ -434,12 +403,3 @@ internal fun ConnCheckSheet(
         )
     }
 }
-
-private fun formatQualitySummary(groups: List<Pair<String, List<Pair<String, String>>>>): String =
-    buildString {
-        groups.forEachIndexed { idx, (title, rows) ->
-            if (idx > 0) appendLine()
-            if (title.isNotEmpty()) appendLine(title)
-            for ((k, v) in rows) appendLine(if (v.isNotEmpty()) "$k: $v" else k)
-        }
-    }.trim()

@@ -4,13 +4,14 @@ import (
 	"testing"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
+	"github.com/Lewin671/remote-agent/clientcore/domain/machine"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
 	"github.com/Lewin671/remote-agent/clientcore/text"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 )
 
 func TestBuildMachineLatencyViewStates(t *testing.T) {
-	directRow := &corev1.ConnCheckDirectRowView{
+	directRow := &machine.ConnCheckDirectRow{
 		Visible:    true,
 		StatusText: text.Msg(text.KeyTransportStatusDirect),
 	}
@@ -203,7 +204,7 @@ func TestBuildMachineLatencyViewStates(t *testing.T) {
 	})
 
 	t.Run("route_summary_text_prefers_override_else_visible_direct_row", func(t *testing.T) {
-		both := &corev1.ConnCheckDirectRowView{
+		both := &machine.ConnCheckDirectRow{
 			Visible:    true,
 			StatusText: text.Msg(text.KeyTransportStatusDirect),
 			DetailText: text.Plain("for reads"),
@@ -221,7 +222,7 @@ func TestBuildMachineLatencyViewStates(t *testing.T) {
 			t.Fatalf("expected single status RouteSummaryText, got %+v", vStatusOnly.GetRouteSummaryText())
 		}
 
-		vHidden := BuildMachineLatencyView("MacBook", &corev1.ConnCheckDirectRowView{
+		vHidden := BuildMachineLatencyView("MacBook", &machine.ConnCheckDirectRow{
 			Visible:    false,
 			StatusText: text.Msg(text.KeyTransportStatusDirect),
 		}, nil)

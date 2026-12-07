@@ -94,6 +94,9 @@ func (e *Engine) handleTransportConfig(ctx *StepContext, ev *corev1.TransportCon
 	}
 	c := e.ensureTransportCoord()
 	e.platformAgent = ev.PlatformAgent
+	if ev.ServerHost != "" {
+		e.transportServerHost = ev.ServerHost
+	}
 	pv := uint64(ev.ProtocolVersion)
 	if pv == 0 {
 		pv = uint64(PeerVersion)
