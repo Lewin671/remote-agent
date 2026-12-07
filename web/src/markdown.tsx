@@ -270,10 +270,10 @@ function Table({ b }: { b: MarkdownTable }) {
       el.removeEventListener("scroll", onScroll);
       pendingTableFlush.delete(state);
       if (ro) {
-        ro.unobserve(el);
+        ro.unobserve?.(el);
         tableMeasureMap.delete(el);
         if (table) {
-          ro.unobserve(table);
+          ro.unobserve?.(table);
           tableMeasureMap.delete(table);
         }
       }
