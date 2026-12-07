@@ -383,8 +383,11 @@ public struct PBCoreTerminalHistorySendRequestEffect: Sendable {
   public init() {}
 }
 
-/// Emitted by Core whenever a terminal's history state transitions.
+/// Emitted by Core whenever a terminal's history or non-hot-path UI state transitions.
 /// When a new non-empty page is accepted, added_page carries its pre-parsed SGR lines once.
+/// ui_flags (valid when bit 2 / HAS_UI is set): bits 0..1 phase (0=CONNECTING,1=LIVE,2=CONFIRM_REBUILD,3=CLOSED),
+/// bit 2 HAS_UI, 3 ONLINE, 4 WAITING, 5 FITTED, 6 FIT_CONFIRMED, 7 RESIZED_ELSEWHERE, 8 CARD_ACTION_ENABLED, 9 DETAILS_OPEN.
+/// ui_texts slots when HAS_UI: [0] toolbar, [1] fit_btn, [2] card_title, [3] card_body, [4] details, [5] details_toggle, [6] draft_notice, [7] draft_text (literal).
 public struct PBCoreTerminalHistoryUpdatedEffect: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -454,6 +457,16 @@ public struct PBCoreTerminalHistoryUpdatedEffect: @unchecked Sendable {
   public var hasAddedPage: Bool {return _storage._addedPage != nil}
   /// Clears the value of `addedPage`. Subsequent reads from it will return its default value.
   public mutating func clearAddedPage() {_uniqueStorage()._addedPage = nil}
+
+  public var uiFlags: UInt32 {
+    get {return _storage._uiFlags}
+    set {_uniqueStorage()._uiFlags = newValue}
+  }
+
+  public var uiTexts: [PBCoreText] {
+    get {return _storage._uiTexts}
+    set {_uniqueStorage()._uiTexts = newValue}
+  }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -718,7 +731,7 @@ extension PBCoreTerminalHistorySendRequestEffect: SwiftProtobuf.Message, SwiftPr
 
 extension PBCoreTerminalHistoryUpdatedEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".TerminalHistoryUpdatedEffect"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}terminal_id\0\u{1}phase\0\u{1}status\0\u{3}status_text\0\u{3}can_retry\0\u{3}can_load_earlier\0\u{3}has_more\0\u{1}pending\0\u{3}max_cells\0\u{3}reset_pages\0\u{3}added_page\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}terminal_id\0\u{1}phase\0\u{1}status\0\u{3}status_text\0\u{3}can_retry\0\u{3}can_load_earlier\0\u{3}has_more\0\u{1}pending\0\u{3}max_cells\0\u{3}reset_pages\0\u{3}added_page\0\u{3}ui_flags\0\u{3}ui_texts\0")
 
   fileprivate class _StorageClass {
     var _terminalID: String = String()
@@ -732,6 +745,8 @@ extension PBCoreTerminalHistoryUpdatedEffect: SwiftProtobuf.Message, SwiftProtob
     var _maxCells: Int32 = 0
     var _resetPages: Bool = false
     var _addedPage: PBCoreTerminalHistoryParsedPage? = nil
+    var _uiFlags: UInt32 = 0
+    var _uiTexts: [PBCoreText] = []
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -753,6 +768,8 @@ extension PBCoreTerminalHistoryUpdatedEffect: SwiftProtobuf.Message, SwiftProtob
       _maxCells = source._maxCells
       _resetPages = source._resetPages
       _addedPage = source._addedPage
+      _uiFlags = source._uiFlags
+      _uiTexts = source._uiTexts
     }
   }
 
@@ -782,6 +799,8 @@ extension PBCoreTerminalHistoryUpdatedEffect: SwiftProtobuf.Message, SwiftProtob
         case 9: try { try decoder.decodeSingularInt32Field(value: &_storage._maxCells) }()
         case 10: try { try decoder.decodeSingularBoolField(value: &_storage._resetPages) }()
         case 11: try { try decoder.decodeSingularMessageField(value: &_storage._addedPage) }()
+        case 12: try { try decoder.decodeSingularUInt32Field(value: &_storage._uiFlags) }()
+        case 13: try { try decoder.decodeRepeatedMessageField(value: &_storage._uiTexts) }()
         default: break
         }
       }
@@ -827,6 +846,12 @@ extension PBCoreTerminalHistoryUpdatedEffect: SwiftProtobuf.Message, SwiftProtob
       try { if let v = _storage._addedPage {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
       } }()
+      if _storage._uiFlags != 0 {
+        try visitor.visitSingularUInt32Field(value: _storage._uiFlags, fieldNumber: 12)
+      }
+      if !_storage._uiTexts.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._uiTexts, fieldNumber: 13)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -847,6 +872,8 @@ extension PBCoreTerminalHistoryUpdatedEffect: SwiftProtobuf.Message, SwiftProtob
         if _storage._maxCells != rhs_storage._maxCells {return false}
         if _storage._resetPages != rhs_storage._resetPages {return false}
         if _storage._addedPage != rhs_storage._addedPage {return false}
+        if _storage._uiFlags != rhs_storage._uiFlags {return false}
+        if _storage._uiTexts != rhs_storage._uiTexts {return false}
         return true
       }
       if !storagesAreEqual {return false}

@@ -101,8 +101,11 @@ message TerminalHistorySendRequestEffect {
   string cursor = 3;
 }
 
-// Emitted by Core whenever a terminal's history state transitions.
+// Emitted by Core whenever a terminal's history or non-hot-path UI state transitions.
 // When a new non-empty page is accepted, added_page carries its pre-parsed SGR lines once.
+// ui_flags (valid when bit 2 / HAS_UI is set): bits 0..1 phase (0=CONNECTING,1=LIVE,2=CONFIRM_REBUILD,3=CLOSED),
+// bit 2 HAS_UI, 3 ONLINE, 4 WAITING, 5 FITTED, 6 FIT_CONFIRMED, 7 RESIZED_ELSEWHERE, 8 CARD_ACTION_ENABLED, 9 DETAILS_OPEN.
+// ui_texts slots when HAS_UI: [0] toolbar, [1] fit_btn, [2] card_title, [3] card_body, [4] details, [5] details_toggle, [6] draft_notice, [7] draft_text (literal).
 message TerminalHistoryUpdatedEffect {
   string terminal_id = 1;
   TerminalHistoryPhase phase = 2;
@@ -117,4 +120,6 @@ message TerminalHistoryUpdatedEffect {
   bool reset_pages = 10;
   // Present only on the single transition where a newly arrived non-empty page was parsed.
   TerminalHistoryParsedPage added_page = 11;
+  uint32 ui_flags = 12;
+  repeated Text ui_texts = 13;
 }

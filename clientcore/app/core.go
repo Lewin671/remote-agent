@@ -201,6 +201,11 @@ func (c *Core) Dispatch(ev *corev1.Event) *corev1.EffectBatch {
 	if consumed {
 		c.onSyncEventConsumed(ev, stepRes, &tailEffects)
 		c.onSessionSyncEvent(ev)
+		if ts := ev.GetTransport().GetTerminalStream(); ts != nil {
+			stepPrev, stepCtx := c.m.sync.BeginStep()
+			tailEffects = append(tailEffects, c.handleTerminalStreamUI(stepCtx, ts)...)
+			stepRes.Merge(c.m.sync.EndStep(stepPrev, stepCtx))
+		}
 	} else {
 		stepPrev, stepCtx := c.m.sync.BeginStep()
 		tailEffects = c.dispatchUI(stepCtx, ev)
@@ -769,6 +774,9 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 		dirty.Home || dirty.SessionData || dirty.Calendar ||
 		(c.m.sessions != nil && c.m.sessions.deadlineWatchDirty) {
 		c.reconcileSessionAndHomeTransient(&effects, &dirty)
+	}
+	if res.Dirty.Connection || res.Dirty.Machines || res.Dirty.Sessions || res.Dirty.Direct || dirty.Connection || dirty.Machines || dirty.Sessions || dirty.Direct {
+		c.refreshTerminalUIs(&effects)
 	}
 	c.gcSessionUIs()
 

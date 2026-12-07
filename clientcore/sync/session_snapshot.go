@@ -7,12 +7,28 @@ import (
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 )
 
+// TerminalReach returns bitmask for sessionID: bit 0=ready, 1=waiting, 2=exited, 3=valid.
+func (e *Engine) TerminalReach(sessionID string) uint8 {
+	ready, exited := e.w.World.Connection == lists.ConnConnected, false
+	if s := e.sessions[sessionID]; s != nil {
+		ready, exited = e.machineTerminalReady(s.MachineID), lists.Exited(&s.Session)
+	}
+	r := uint8(8)
+	if ready {
+		r |= 1
+	} else if e.coldStartGraceActive() || e.displayGraceActive() {
+		r |= 2
+	}
+	if exited {
+		r |= 4
+	}
+	return r
+}
+
 // SessionSnapshot gathers the current sync state and zero-copy shown events for sessionID.
 func (e *Engine) SessionSnapshot(sessionID string) world.SessionSnapshot {
 	reachUnknown := e.coldStartGraceActive()
-	displayGrace := e.displayGraceActive()
-	termReady := e.w.World.Connection == lists.ConnConnected
-	termWaiting := !termReady && (reachUnknown || displayGrace)
+	termReach := e.TerminalReach(sessionID)
 	out := world.SessionSnapshot{
 		SessionsListed:      e.w.World.SessionsListed,
 		LiveLoaded:          e.w.World.LiveLoaded,
@@ -22,8 +38,8 @@ func (e *Engine) SessionSnapshot(sessionID string) world.SessionSnapshot {
 		Conn:                e.w.World.Connection,
 		Unlinked:            e.worldUnlinked(),
 		ReachabilityUnknown: reachUnknown,
-		TerminalReady:       termReady,
-		TerminalWaiting:     termWaiting,
+		TerminalReady:       termReach&1 != 0,
+		TerminalWaiting:     termReach&2 != 0,
 		DisconnectedAtMs:    e.w.DisconnectedAtMs,
 		ProtocolVersion:     PeerVersion,
 		DeviceNames:         makeDeviceNameMap(e.devices),
@@ -55,8 +71,6 @@ func (e *Engine) SessionSnapshot(sessionID string) world.SessionSnapshot {
 		out.LastSeq = s.LastSeq
 		out.Retired = s.RetiredHistory
 		out.Session = &s.Session
-		out.TerminalReady = e.machineTerminalReady(s.MachineID)
-		out.TerminalWaiting = !out.TerminalReady && (reachUnknown || displayGrace)
 		if s.MachineID != "" && e.directReady[s.MachineID] {
 			out.Unlinked = false
 			out.ReachabilityUnknown = false

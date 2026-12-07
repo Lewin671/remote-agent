@@ -38,4 +38,43 @@ public interface TerminalStreamEventOrBuilder extends
    * @return The opened.
    */
   boolean getOpened();
+
+  /**
+   * <pre>
+   * Packed UI op (1=attach,2=connecting[+16 rec],3=confirm[+16 restart],4=paused,5=dims,6=fit,7=drafts,8=details) + cols/rows; on CLOSED, 1=i18n key.
+   * </pre>
+   *
+   * <code>uint32 ui_arg = 4 [json_name = "uiArg"];</code>
+   * @return The uiArg.
+   */
+  int getUiArg();
+
+  /**
+   * <code>string ui_str = 5 [json_name = "uiStr"];</code>
+   * @return The uiStr.
+   */
+  java.lang.String getUiStr();
+  /**
+   * <code>string ui_str = 5 [json_name = "uiStr"];</code>
+   * @return The bytes for uiStr.
+   */
+  com.google.protobuf.ByteString
+      getUiStrBytes();
+
+  /**
+   * <code>repeated bytes ui_drafts = 6 [json_name = "uiDrafts"];</code>
+   * @return A list containing the uiDrafts.
+   */
+  java.util.List<com.google.protobuf.ByteString> getUiDraftsList();
+  /**
+   * <code>repeated bytes ui_drafts = 6 [json_name = "uiDrafts"];</code>
+   * @return The count of uiDrafts.
+   */
+  int getUiDraftsCount();
+  /**
+   * <code>repeated bytes ui_drafts = 6 [json_name = "uiDrafts"];</code>
+   * @param index The index of the element to return.
+   * @return The uiDrafts at the given index.
+   */
+  com.google.protobuf.ByteString getUiDrafts(int index);
 }

@@ -531,6 +531,13 @@ public struct PBCoreTerminalStreamEvent: Sendable {
 
   public var opened: Bool = false
 
+  /// Packed UI op (1=attach,2=connecting[+16 rec],3=confirm[+16 restart],4=paused,5=dims,6=fit,7=drafts,8=details) + cols/rows; on CLOSED, 1=i18n key.
+  public var uiArg: UInt32 = 0
+
+  public var uiStr: String = String()
+
+  public var uiDrafts: [Data] = []
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1581,7 +1588,7 @@ extension PBCoreDirectDiagnosticsWatchEvent: SwiftProtobuf.Message, SwiftProtobu
 
 extension PBCoreTerminalStreamEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".TerminalStreamEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}terminal_id\0\u{1}kind\0\u{1}opened\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}terminal_id\0\u{1}kind\0\u{1}opened\0\u{3}ui_arg\0\u{3}ui_str\0\u{3}ui_drafts\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1592,6 +1599,9 @@ extension PBCoreTerminalStreamEvent: SwiftProtobuf.Message, SwiftProtobuf._Messa
       case 1: try { try decoder.decodeSingularStringField(value: &self.terminalID) }()
       case 2: try { try decoder.decodeSingularEnumField(value: &self.kind) }()
       case 3: try { try decoder.decodeSingularBoolField(value: &self.opened) }()
+      case 4: try { try decoder.decodeSingularUInt32Field(value: &self.uiArg) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.uiStr) }()
+      case 6: try { try decoder.decodeRepeatedBytesField(value: &self.uiDrafts) }()
       default: break
       }
     }
@@ -1607,6 +1617,15 @@ extension PBCoreTerminalStreamEvent: SwiftProtobuf.Message, SwiftProtobuf._Messa
     if self.opened != false {
       try visitor.visitSingularBoolField(value: self.opened, fieldNumber: 3)
     }
+    if self.uiArg != 0 {
+      try visitor.visitSingularUInt32Field(value: self.uiArg, fieldNumber: 4)
+    }
+    if !self.uiStr.isEmpty {
+      try visitor.visitSingularStringField(value: self.uiStr, fieldNumber: 5)
+    }
+    if !self.uiDrafts.isEmpty {
+      try visitor.visitRepeatedBytesField(value: self.uiDrafts, fieldNumber: 6)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1614,6 +1633,9 @@ extension PBCoreTerminalStreamEvent: SwiftProtobuf.Message, SwiftProtobuf._Messa
     if lhs.terminalID != rhs.terminalID {return false}
     if lhs.kind != rhs.kind {return false}
     if lhs.opened != rhs.opened {return false}
+    if lhs.uiArg != rhs.uiArg {return false}
+    if lhs.uiStr != rhs.uiStr {return false}
+    if lhs.uiDrafts != rhs.uiDrafts {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

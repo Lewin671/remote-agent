@@ -669,8 +669,11 @@ func (x *TerminalHistorySendRequestEffect) GetCursor() string {
 	return ""
 }
 
-// Emitted by Core whenever a terminal's history state transitions.
+// Emitted by Core whenever a terminal's history or non-hot-path UI state transitions.
 // When a new non-empty page is accepted, added_page carries its pre-parsed SGR lines once.
+// ui_flags (valid when bit 2 / HAS_UI is set): bits 0..1 phase (0=CONNECTING,1=LIVE,2=CONFIRM_REBUILD,3=CLOSED),
+// bit 2 HAS_UI, 3 ONLINE, 4 WAITING, 5 FITTED, 6 FIT_CONFIRMED, 7 RESIZED_ELSEWHERE, 8 CARD_ACTION_ENABLED, 9 DETAILS_OPEN.
+// ui_texts slots when HAS_UI: [0] toolbar, [1] fit_btn, [2] card_title, [3] card_body, [4] details, [5] details_toggle, [6] draft_notice, [7] draft_text (literal).
 type TerminalHistoryUpdatedEffect struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	TerminalId     string                 `protobuf:"bytes,1,opt,name=terminal_id,json=terminalId,proto3" json:"terminal_id,omitempty"`
@@ -686,6 +689,8 @@ type TerminalHistoryUpdatedEffect struct {
 	ResetPages bool `protobuf:"varint,10,opt,name=reset_pages,json=resetPages,proto3" json:"reset_pages,omitempty"`
 	// Present only on the single transition where a newly arrived non-empty page was parsed.
 	AddedPage     *TerminalHistoryParsedPage `protobuf:"bytes,11,opt,name=added_page,json=addedPage,proto3" json:"added_page,omitempty"`
+	UiFlags       uint32                     `protobuf:"varint,12,opt,name=ui_flags,json=uiFlags,proto3" json:"ui_flags,omitempty"`
+	UiTexts       []*Text                    `protobuf:"bytes,13,rep,name=ui_texts,json=uiTexts,proto3" json:"ui_texts,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -797,6 +802,20 @@ func (x *TerminalHistoryUpdatedEffect) GetAddedPage() *TerminalHistoryParsedPage
 	return nil
 }
 
+func (x *TerminalHistoryUpdatedEffect) GetUiFlags() uint32 {
+	if x != nil {
+		return x.UiFlags
+	}
+	return 0
+}
+
+func (x *TerminalHistoryUpdatedEffect) GetUiTexts() []*Text {
+	if x != nil {
+		return x.UiTexts
+	}
+	return nil
+}
+
 var File_remoteagent_core_v1_terminal_history_proto protoreflect.FileDescriptor
 
 const file_remoteagent_core_v1_terminal_history_proto_rawDesc = "" +
@@ -831,7 +850,7 @@ const file_remoteagent_core_v1_terminal_history_proto_rawDesc = "" +
 	"terminalId\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x02 \x01(\tR\trequestId\x12\x16\n" +
-	"\x06cursor\x18\x03 \x01(\tR\x06cursor\"\x89\x04\n" +
+	"\x06cursor\x18\x03 \x01(\tR\x06cursor\"\xda\x04\n" +
 	"\x1cTerminalHistoryUpdatedEffect\x12\x1f\n" +
 	"\vterminal_id\x18\x01 \x01(\tR\n" +
 	"terminalId\x12?\n" +
@@ -848,7 +867,9 @@ const file_remoteagent_core_v1_terminal_history_proto_rawDesc = "" +
 	" \x01(\bR\n" +
 	"resetPages\x12M\n" +
 	"\n" +
-	"added_page\x18\v \x01(\v2..remoteagent.core.v1.TerminalHistoryParsedPageR\taddedPage*\xf0\x02\n" +
+	"added_page\x18\v \x01(\v2..remoteagent.core.v1.TerminalHistoryParsedPageR\taddedPage\x12\x19\n" +
+	"\bui_flags\x18\f \x01(\rR\auiFlags\x124\n" +
+	"\bui_texts\x18\r \x03(\v2\x19.remoteagent.core.v1.TextR\auiTexts*\xf0\x02\n" +
 	"\x18TerminalHistoryEventKind\x12+\n" +
 	"'TERMINAL_HISTORY_EVENT_KIND_UNSPECIFIED\x10\x00\x12$\n" +
 	" TERMINAL_HISTORY_EVENT_KIND_OPEN\x10\x01\x12,\n" +
@@ -923,11 +944,12 @@ var file_remoteagent_core_v1_terminal_history_proto_depIdxs = []int32{
 	2,  // 7: remoteagent.core.v1.TerminalHistoryUpdatedEffect.status:type_name -> remoteagent.core.v1.TerminalHistoryStatus
 	11, // 8: remoteagent.core.v1.TerminalHistoryUpdatedEffect.status_text:type_name -> remoteagent.core.v1.Text
 	8,  // 9: remoteagent.core.v1.TerminalHistoryUpdatedEffect.added_page:type_name -> remoteagent.core.v1.TerminalHistoryParsedPage
-	10, // [10:10] is the sub-list for method output_type
-	10, // [10:10] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	11, // 10: remoteagent.core.v1.TerminalHistoryUpdatedEffect.ui_texts:type_name -> remoteagent.core.v1.Text
+	11, // [11:11] is the sub-list for method output_type
+	11, // [11:11] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_terminal_history_proto_init() }

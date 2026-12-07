@@ -1575,6 +1575,11 @@
 "startup_page_updated" = "Page updated";
 "startup_the_page_could_not_load_check_your_connection_and" = "The page could not load. Check your connection and retry.";
 "startup_this_part_could_not_be_fetched_reload_to_continue" = "This part could not be fetched. Reload to continue.";
+"terminal_android_closed" = "Terminal closed";
+"terminal_android_hide_details" = "Hide details";
+"terminal_android_paused" = "Terminal paused; the screen will reload when the connection returns";
+"terminal_android_reconnect_note" = "The terminal screen will reload when the server connection returns.";
+"terminal_android_size_changed" = "Remote size changed · %1$lld×%2$lld";
 "terminal_closed" = "Terminal connection lost";
 "terminal_closed_ended_note" = "The last frame before disconnection is shown below. The session has ended.";
 "terminal_closed_running_note" = "The last frame before disconnection is shown below. The session is still running; chat updates continue.";

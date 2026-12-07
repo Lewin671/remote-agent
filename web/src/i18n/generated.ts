@@ -1525,6 +1525,11 @@ export interface MessageArgs {
   "startup.page_updated": { [name: string]: never };
   "startup.the_page_could_not_load_check_your_connection_and": { [name: string]: never };
   "startup.this_part_could_not_be_fetched_reload_to_continue": { [name: string]: never };
+  "terminal.android_closed": { [name: string]: never };
+  "terminal.android_hide_details": { [name: string]: never };
+  "terminal.android_paused": { [name: string]: never };
+  "terminal.android_reconnect_note": { [name: string]: never };
+  "terminal.android_size_changed": { cols: number; rows: number };
   "terminal.closed": { [name: string]: never };
   "terminal.closed_ended_note": { [name: string]: never };
   "terminal.closed_running_note": { [name: string]: never };
@@ -3833,6 +3838,11 @@ export const defaultMessages = {
   "startup.page_updated": "页面已更新",
   "startup.the_page_could_not_load_check_your_connection_and": "页面未能加载，请检查网络后重试。",
   "startup.this_part_could_not_be_fetched_reload_to_continue": "这一部分没能取到，重新加载就好。",
+  "terminal.android_closed": "终端连接已关闭",
+  "terminal.android_hide_details": "收起详情",
+  "terminal.android_paused": "终端已暂停，连接恢复后会重新获取画面",
+  "terminal.android_reconnect_note": "等待服务器连接恢复后，会重新获取终端画面。",
+  "terminal.android_size_changed": "远端尺寸已变化 · {cols}×{rows}",
   "terminal.closed": "终端连接断开了",
   "terminal.closed_ended_note": "下面是断开前的画面。会话已经结束。",
   "terminal.closed_running_note": "下面是断开前的画面。会话还在运行，聊天照常更新。",

@@ -8,14 +8,18 @@ import (
 // TimeoutMs is how long a single history page request waits before failing.
 const TimeoutMs int64 = 10_000
 
-// Machine tracks one terminal stream's history paging state.
+// Machine tracks one terminal stream's history paging and non-hot-path UI state.
 type Machine struct {
-	Phase    corev1.TerminalHistoryPhase
-	Cursor   string
-	Pending  string
-	Trouble  corev1.TerminalHistoryStatus
-	HasPages bool
-	MaxCells int32
+	Phase                                            corev1.TerminalHistoryPhase
+	Cursor, Pending                                  string
+	Trouble                                          corev1.TerminalHistoryStatus
+	HasPages                                         bool
+	MaxCells                                         int32
+	SessionID, DraftText, ReasonKey, ReasonLit       string
+	UIPhase, UIFlags                                 uint32
+	Cols, Rows, FitLastC, FitLastR, FitReqC, FitReqR int32
+	DraftBytes                                       int
+	LastReach                                        uint8
 }
 
 // Transition describes the side effects and incremental page delta produced by

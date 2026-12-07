@@ -16,6 +16,8 @@ public  final class TerminalStreamEvent extends
     TerminalStreamEventOrBuilder {
   private TerminalStreamEvent() {
     terminalId_ = "";
+    uiStr_ = "";
+    uiDrafts_ = emptyProtobufList();
   }
   public static final int TERMINAL_ID_FIELD_NUMBER = 1;
   private java.lang.String terminalId_;
@@ -131,6 +133,164 @@ public  final class TerminalStreamEvent extends
   private void clearOpened() {
 
     opened_ = false;
+  }
+
+  public static final int UI_ARG_FIELD_NUMBER = 4;
+  private int uiArg_;
+  /**
+   * <pre>
+   * Packed UI op (1=attach,2=connecting[+16 rec],3=confirm[+16 restart],4=paused,5=dims,6=fit,7=drafts,8=details) + cols/rows; on CLOSED, 1=i18n key.
+   * </pre>
+   *
+   * <code>uint32 ui_arg = 4 [json_name = "uiArg"];</code>
+   * @return The uiArg.
+   */
+  @java.lang.Override
+  public int getUiArg() {
+    return uiArg_;
+  }
+  /**
+   * <pre>
+   * Packed UI op (1=attach,2=connecting[+16 rec],3=confirm[+16 restart],4=paused,5=dims,6=fit,7=drafts,8=details) + cols/rows; on CLOSED, 1=i18n key.
+   * </pre>
+   *
+   * <code>uint32 ui_arg = 4 [json_name = "uiArg"];</code>
+   * @param value The uiArg to set.
+   */
+  private void setUiArg(int value) {
+    
+    uiArg_ = value;
+  }
+  /**
+   * <pre>
+   * Packed UI op (1=attach,2=connecting[+16 rec],3=confirm[+16 restart],4=paused,5=dims,6=fit,7=drafts,8=details) + cols/rows; on CLOSED, 1=i18n key.
+   * </pre>
+   *
+   * <code>uint32 ui_arg = 4 [json_name = "uiArg"];</code>
+   */
+  private void clearUiArg() {
+
+    uiArg_ = 0;
+  }
+
+  public static final int UI_STR_FIELD_NUMBER = 5;
+  private java.lang.String uiStr_;
+  /**
+   * <code>string ui_str = 5 [json_name = "uiStr"];</code>
+   * @return The uiStr.
+   */
+  @java.lang.Override
+  public java.lang.String getUiStr() {
+    return uiStr_;
+  }
+  /**
+   * <code>string ui_str = 5 [json_name = "uiStr"];</code>
+   * @return The bytes for uiStr.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getUiStrBytes() {
+    return com.google.protobuf.ByteString.copyFromUtf8(uiStr_);
+  }
+  /**
+   * <code>string ui_str = 5 [json_name = "uiStr"];</code>
+   * @param value The uiStr to set.
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setUiStr(
+      java.lang.String value) {
+    value.getClass();  // minimal bytecode null check
+
+    uiStr_ = value;
+  }
+  /**
+   * <code>string ui_str = 5 [json_name = "uiStr"];</code>
+   */
+  private void clearUiStr() {
+
+    uiStr_ = getDefaultInstance().getUiStr();
+  }
+  /**
+   * <code>string ui_str = 5 [json_name = "uiStr"];</code>
+   * @param value The bytes for uiStr to set.
+   */
+  private void setUiStrBytes(
+      com.google.protobuf.ByteString value) {
+    checkByteStringIsUtf8(value);
+    uiStr_ = value.toStringUtf8();
+
+  }
+
+  public static final int UI_DRAFTS_FIELD_NUMBER = 6;
+  private com.google.protobuf.Internal.ProtobufList<com.google.protobuf.ByteString> uiDrafts_;
+  /**
+   * <code>repeated bytes ui_drafts = 6 [json_name = "uiDrafts"];</code>
+   * @return A list containing the uiDrafts.
+   */
+  @java.lang.Override
+  public java.util.List<com.google.protobuf.ByteString>
+      getUiDraftsList() {
+    return uiDrafts_;
+  }
+  /**
+   * <code>repeated bytes ui_drafts = 6 [json_name = "uiDrafts"];</code>
+   * @return The count of uiDrafts.
+   */
+  @java.lang.Override
+  public int getUiDraftsCount() {
+    return uiDrafts_.size();
+  }
+  /**
+   * <code>repeated bytes ui_drafts = 6 [json_name = "uiDrafts"];</code>
+   * @param index The index of the element to return.
+   * @return The uiDrafts at the given index.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getUiDrafts(int index) {
+    return uiDrafts_.get(index);
+  }
+  private void ensureUiDraftsIsMutable() {
+    com.google.protobuf.Internal.ProtobufList<com.google.protobuf.ByteString> tmp = uiDrafts_;
+    if (!tmp.isModifiable()) {
+      uiDrafts_ =
+          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+     }
+  }
+  /**
+   * <code>repeated bytes ui_drafts = 6 [json_name = "uiDrafts"];</code>
+   * @param index The index to set the value at.
+   * @param value The uiDrafts to set.
+   */
+  private void setUiDrafts(
+      int index, com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  ensureUiDraftsIsMutable();
+    uiDrafts_.set(index, value);
+  }
+  /**
+   * <code>repeated bytes ui_drafts = 6 [json_name = "uiDrafts"];</code>
+   * @param value The uiDrafts to add.
+   */
+  private void addUiDrafts(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  ensureUiDraftsIsMutable();
+    uiDrafts_.add(value);
+  }
+  /**
+   * <code>repeated bytes ui_drafts = 6 [json_name = "uiDrafts"];</code>
+   * @param values The uiDrafts to add.
+   */
+  private void addAllUiDrafts(
+      java.lang.Iterable<? extends com.google.protobuf.ByteString> values) {
+    ensureUiDraftsIsMutable();
+    com.google.protobuf.AbstractMessageLite.addAll(
+        values, uiDrafts_);
+  }
+  /**
+   * <code>repeated bytes ui_drafts = 6 [json_name = "uiDrafts"];</code>
+   */
+  private void clearUiDrafts() {
+    uiDrafts_ = emptyProtobufList();
   }
 
   public static io.github.lewin671.remoteagent.core.proto.TerminalStreamEvent parseFrom(
@@ -353,6 +513,164 @@ public  final class TerminalStreamEvent extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Packed UI op (1=attach,2=connecting[+16 rec],3=confirm[+16 restart],4=paused,5=dims,6=fit,7=drafts,8=details) + cols/rows; on CLOSED, 1=i18n key.
+     * </pre>
+     *
+     * <code>uint32 ui_arg = 4 [json_name = "uiArg"];</code>
+     * @return The uiArg.
+     */
+    @java.lang.Override
+    public int getUiArg() {
+      return instance.getUiArg();
+    }
+    /**
+     * <pre>
+     * Packed UI op (1=attach,2=connecting[+16 rec],3=confirm[+16 restart],4=paused,5=dims,6=fit,7=drafts,8=details) + cols/rows; on CLOSED, 1=i18n key.
+     * </pre>
+     *
+     * <code>uint32 ui_arg = 4 [json_name = "uiArg"];</code>
+     * @param value The uiArg to set.
+     * @return This builder for chaining.
+     */
+    public Builder setUiArg(int value) {
+      copyOnWrite();
+      instance.setUiArg(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Packed UI op (1=attach,2=connecting[+16 rec],3=confirm[+16 restart],4=paused,5=dims,6=fit,7=drafts,8=details) + cols/rows; on CLOSED, 1=i18n key.
+     * </pre>
+     *
+     * <code>uint32 ui_arg = 4 [json_name = "uiArg"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearUiArg() {
+      copyOnWrite();
+      instance.clearUiArg();
+      return this;
+    }
+
+    /**
+     * <code>string ui_str = 5 [json_name = "uiStr"];</code>
+     * @return The uiStr.
+     */
+    @java.lang.Override
+    public java.lang.String getUiStr() {
+      return instance.getUiStr();
+    }
+    /**
+     * <code>string ui_str = 5 [json_name = "uiStr"];</code>
+     * @return The bytes for uiStr.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getUiStrBytes() {
+      return instance.getUiStrBytes();
+    }
+    /**
+     * <code>string ui_str = 5 [json_name = "uiStr"];</code>
+     * @param value The uiStr to set.
+     * @return This builder for chaining.
+     */
+    public Builder setUiStr(
+        java.lang.String value) {
+      copyOnWrite();
+      instance.setUiStr(value);
+      return this;
+    }
+    /**
+     * <code>string ui_str = 5 [json_name = "uiStr"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearUiStr() {
+      copyOnWrite();
+      instance.clearUiStr();
+      return this;
+    }
+    /**
+     * <code>string ui_str = 5 [json_name = "uiStr"];</code>
+     * @param value The bytes for uiStr to set.
+     * @return This builder for chaining.
+     */
+    public Builder setUiStrBytes(
+        com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setUiStrBytes(value);
+      return this;
+    }
+
+    /**
+     * <code>repeated bytes ui_drafts = 6 [json_name = "uiDrafts"];</code>
+     * @return A list containing the uiDrafts.
+     */
+    @java.lang.Override
+    public java.util.List<com.google.protobuf.ByteString>
+        getUiDraftsList() {
+      return java.util.Collections.unmodifiableList(
+          instance.getUiDraftsList());
+    }
+    /**
+     * <code>repeated bytes ui_drafts = 6 [json_name = "uiDrafts"];</code>
+     * @return The count of uiDrafts.
+     */
+    @java.lang.Override
+    public int getUiDraftsCount() {
+      return instance.getUiDraftsCount();
+    }
+    /**
+     * <code>repeated bytes ui_drafts = 6 [json_name = "uiDrafts"];</code>
+     * @param index The index of the element to return.
+     * @return The uiDrafts at the given index.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getUiDrafts(int index) {
+      return instance.getUiDrafts(index);
+    }
+    /**
+     * <code>repeated bytes ui_drafts = 6 [json_name = "uiDrafts"];</code>
+     * @param value The uiDrafts to set.
+     * @return This builder for chaining.
+     */
+    public Builder setUiDrafts(
+        int index, com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setUiDrafts(index, value);
+      return this;
+    }
+    /**
+     * <code>repeated bytes ui_drafts = 6 [json_name = "uiDrafts"];</code>
+     * @param value The uiDrafts to add.
+     * @return This builder for chaining.
+     */
+    public Builder addUiDrafts(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.addUiDrafts(value);
+      return this;
+    }
+    /**
+     * <code>repeated bytes ui_drafts = 6 [json_name = "uiDrafts"];</code>
+     * @param values The uiDrafts to add.
+     * @return This builder for chaining.
+     */
+    public Builder addAllUiDrafts(
+        java.lang.Iterable<? extends com.google.protobuf.ByteString> values) {
+      copyOnWrite();
+      instance.addAllUiDrafts(values);
+      return this;
+    }
+    /**
+     * <code>repeated bytes ui_drafts = 6 [json_name = "uiDrafts"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearUiDrafts() {
+      copyOnWrite();
+      instance.clearUiDrafts();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.TerminalStreamEvent)
   }
   @java.lang.Override
@@ -372,10 +690,13 @@ public  final class TerminalStreamEvent extends
             "terminalId_",
             "kind_",
             "opened_",
+            "uiArg_",
+            "uiStr_",
+            "uiDrafts_",
           };
           java.lang.String info =
-              "\u0000\u0003\u0000\u0000\u0001\u0003\u0003\u0000\u0000\u0000\u0001\u0208\u0002\f" +
-              "\u0003\u0007";
+              "\u0000\u0006\u0000\u0000\u0001\u0006\u0006\u0000\u0001\u0000\u0001\u0208\u0002\f" +
+              "\u0003\u0007\u0004\u000b\u0005\u0208\u0006\u001c";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

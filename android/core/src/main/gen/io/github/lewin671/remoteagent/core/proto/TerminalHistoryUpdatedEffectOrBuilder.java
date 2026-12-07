@@ -113,4 +113,24 @@ public interface TerminalHistoryUpdatedEffectOrBuilder extends
    * @return The addedPage.
    */
   io.github.lewin671.remoteagent.core.proto.TerminalHistoryParsedPage getAddedPage();
+
+  /**
+   * <code>uint32 ui_flags = 12 [json_name = "uiFlags"];</code>
+   * @return The uiFlags.
+   */
+  int getUiFlags();
+
+  /**
+   * <code>repeated .remoteagent.core.v1.Text ui_texts = 13 [json_name = "uiTexts"];</code>
+   */
+  java.util.List<io.github.lewin671.remoteagent.core.proto.Text> 
+      getUiTextsList();
+  /**
+   * <code>repeated .remoteagent.core.v1.Text ui_texts = 13 [json_name = "uiTexts"];</code>
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getUiTexts(int index);
+  /**
+   * <code>repeated .remoteagent.core.v1.Text ui_texts = 13 [json_name = "uiTexts"];</code>
+   */
+  int getUiTextsCount();
 }

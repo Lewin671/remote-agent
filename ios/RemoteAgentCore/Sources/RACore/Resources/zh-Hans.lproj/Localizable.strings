@@ -1575,6 +1575,11 @@
 "startup_page_updated" = "页面已更新";
 "startup_the_page_could_not_load_check_your_connection_and" = "页面未能加载，请检查网络后重试。";
 "startup_this_part_could_not_be_fetched_reload_to_continue" = "这一部分没能取到，重新加载就好。";
+"terminal_android_closed" = "终端连接已关闭";
+"terminal_android_hide_details" = "收起详情";
+"terminal_android_paused" = "终端已暂停，连接恢复后会重新获取画面";
+"terminal_android_reconnect_note" = "等待服务器连接恢复后，会重新获取终端画面。";
+"terminal_android_size_changed" = "远端尺寸已变化 · %1$lld×%2$lld";
 "terminal_closed" = "终端连接断开了";
 "terminal_closed_ended_note" = "下面是断开前的画面。会话已经结束。";
 "terminal_closed_running_note" = "下面是断开前的画面。会话还在运行，聊天照常更新。";

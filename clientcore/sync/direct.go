@@ -339,6 +339,11 @@ func (e *Engine) handleTerminalStream(ctx *StepContext, ev *corev1.TerminalStrea
 	case corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_DISPOSED:
 		c.ClearTerminal(ev.TerminalId)
 		e.syncDirectTimers(ctx)
+	default:
+		if ev.UiArg&0xf == 4 { // PAUSED
+			c.ClearTerminal(ev.TerminalId)
+			e.syncDirectTimers(ctx)
+		}
 	}
 }
 

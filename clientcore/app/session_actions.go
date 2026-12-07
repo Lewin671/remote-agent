@@ -1574,6 +1574,13 @@ func (c *Core) handleUITransientTimer(ctx *sync.StepContext, store *sessionStore
 		}
 		return nil
 	}
+	if tid, ok := strings.CutPrefix(key, termUIResizedPrefix); ok {
+		if h := c.m.termHistories[tid]; h != nil && h.UIFlags&termFlagResized != 0 {
+			h.UIFlags &^= termFlagResized
+			return []*corev1.Effect{c.buildTermHistoryEffect(tid, h, false, nil)}
+		}
+		return nil
+	}
 	if strings.HasPrefix(key, "direct:") {
 		if c.m.settings != nil {
 			var id string

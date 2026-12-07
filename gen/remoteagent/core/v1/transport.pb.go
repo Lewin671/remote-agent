@@ -1375,10 +1375,14 @@ func (x *DirectDiagnosticsWatchEvent) GetOpen() bool {
 }
 
 type TerminalStreamEvent struct {
-	state         protoimpl.MessageState  `protogen:"open.v1"`
-	TerminalId    string                  `protobuf:"bytes,1,opt,name=terminal_id,json=terminalId,proto3" json:"terminal_id,omitempty"`
-	Kind          TerminalStreamEventKind `protobuf:"varint,2,opt,name=kind,proto3,enum=remoteagent.core.v1.TerminalStreamEventKind" json:"kind,omitempty"`
-	Opened        bool                    `protobuf:"varint,3,opt,name=opened,proto3" json:"opened,omitempty"`
+	state      protoimpl.MessageState  `protogen:"open.v1"`
+	TerminalId string                  `protobuf:"bytes,1,opt,name=terminal_id,json=terminalId,proto3" json:"terminal_id,omitempty"`
+	Kind       TerminalStreamEventKind `protobuf:"varint,2,opt,name=kind,proto3,enum=remoteagent.core.v1.TerminalStreamEventKind" json:"kind,omitempty"`
+	Opened     bool                    `protobuf:"varint,3,opt,name=opened,proto3" json:"opened,omitempty"`
+	// Packed UI op (1=attach,2=connecting[+16 rec],3=confirm[+16 restart],4=paused,5=dims,6=fit,7=drafts,8=details) + cols/rows; on CLOSED, 1=i18n key.
+	UiArg         uint32   `protobuf:"varint,4,opt,name=ui_arg,json=uiArg,proto3" json:"ui_arg,omitempty"`
+	UiStr         string   `protobuf:"bytes,5,opt,name=ui_str,json=uiStr,proto3" json:"ui_str,omitempty"`
+	UiDrafts      [][]byte `protobuf:"bytes,6,rep,name=ui_drafts,json=uiDrafts,proto3" json:"ui_drafts,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1432,6 +1436,27 @@ func (x *TerminalStreamEvent) GetOpened() bool {
 		return x.Opened
 	}
 	return false
+}
+
+func (x *TerminalStreamEvent) GetUiArg() uint32 {
+	if x != nil {
+		return x.UiArg
+	}
+	return 0
+}
+
+func (x *TerminalStreamEvent) GetUiStr() string {
+	if x != nil {
+		return x.UiStr
+	}
+	return ""
+}
+
+func (x *TerminalStreamEvent) GetUiDrafts() [][]byte {
+	if x != nil {
+		return x.UiDrafts
+	}
+	return nil
 }
 
 type DirectPreferencesLoadedEvent struct {
@@ -2488,12 +2513,15 @@ const file_remoteagent_core_v1_transport_proto_rawDesc = "" +
 	"\x1bDirectDiagnosticsWatchEvent\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12\x12\n" +
-	"\x04open\x18\x02 \x01(\bR\x04open\"\x90\x01\n" +
+	"\x04open\x18\x02 \x01(\bR\x04open\"\xdb\x01\n" +
 	"\x13TerminalStreamEvent\x12\x1f\n" +
 	"\vterminal_id\x18\x01 \x01(\tR\n" +
 	"terminalId\x12@\n" +
 	"\x04kind\x18\x02 \x01(\x0e2,.remoteagent.core.v1.TerminalStreamEventKindR\x04kind\x12\x16\n" +
-	"\x06opened\x18\x03 \x01(\bR\x06opened\"d\n" +
+	"\x06opened\x18\x03 \x01(\bR\x06opened\x12\x15\n" +
+	"\x06ui_arg\x18\x04 \x01(\rR\x05uiArg\x12\x15\n" +
+	"\x06ui_str\x18\x05 \x01(\tR\x05uiStr\x12\x1b\n" +
+	"\tui_drafts\x18\x06 \x03(\fR\buiDrafts\"d\n" +
 	"\x1cDirectPreferencesLoadedEvent\x12D\n" +
 	"\aentries\x18\x01 \x03(\v2*.remoteagent.core.v1.DirectPreferenceEntryR\aentries\"C\n" +
 	"\x1aDirectPcProbeReceivedEvent\x12\x13\n" +

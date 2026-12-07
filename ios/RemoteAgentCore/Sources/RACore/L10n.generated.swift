@@ -1718,6 +1718,11 @@ public enum L10n {
     public static func startupPageUpdated(locale: String = MessageLocale.current) -> String { f("startup_page_updated", locale) }
     public static func startupThePageCouldNotLoadCheckYourConnectionAnd(locale: String = MessageLocale.current) -> String { f("startup_the_page_could_not_load_check_your_connection_and", locale) }
     public static func startupThisPartCouldNotBeFetchedReloadToContinue(locale: String = MessageLocale.current) -> String { f("startup_this_part_could_not_be_fetched_reload_to_continue", locale) }
+    public static func terminalAndroidClosed(locale: String = MessageLocale.current) -> String { f("terminal_android_closed", locale) }
+    public static func terminalAndroidHideDetails(locale: String = MessageLocale.current) -> String { f("terminal_android_hide_details", locale) }
+    public static func terminalAndroidPaused(locale: String = MessageLocale.current) -> String { f("terminal_android_paused", locale) }
+    public static func terminalAndroidReconnectNote(locale: String = MessageLocale.current) -> String { f("terminal_android_reconnect_note", locale) }
+    public static func terminalAndroidSizeChanged(cols: Int, rows: Int, locale: String = MessageLocale.current) -> String { f("terminal_android_size_changed", locale, [Int64(cols), Int64(rows)]) }
     public static func terminalClosed(locale: String = MessageLocale.current) -> String { f("terminal_closed", locale) }
     public static func terminalClosedEndedNote(locale: String = MessageLocale.current) -> String { f("terminal_closed_ended_note", locale) }
     public static func terminalClosedRunningNote(locale: String = MessageLocale.current) -> String { f("terminal_closed_running_note", locale) }
@@ -3773,6 +3778,11 @@ public enum L10nMessage {
     public static func startupPageUpdated() -> LocalizedMessage { .init(key: "startup_page_updated") }
     public static func startupThePageCouldNotLoadCheckYourConnectionAnd() -> LocalizedMessage { .init(key: "startup_the_page_could_not_load_check_your_connection_and") }
     public static func startupThisPartCouldNotBeFetchedReloadToContinue() -> LocalizedMessage { .init(key: "startup_this_part_could_not_be_fetched_reload_to_continue") }
+    public static func terminalAndroidClosed() -> LocalizedMessage { .init(key: "terminal_android_closed") }
+    public static func terminalAndroidHideDetails() -> LocalizedMessage { .init(key: "terminal_android_hide_details") }
+    public static func terminalAndroidPaused() -> LocalizedMessage { .init(key: "terminal_android_paused") }
+    public static func terminalAndroidReconnectNote() -> LocalizedMessage { .init(key: "terminal_android_reconnect_note") }
+    public static func terminalAndroidSizeChanged(cols: Int, rows: Int) -> LocalizedMessage { .init(key: "terminal_android_size_changed", arguments: [.integer(Int64(cols)), .integer(Int64(rows))]) }
     public static func terminalClosed() -> LocalizedMessage { .init(key: "terminal_closed") }
     public static func terminalClosedEndedNote() -> LocalizedMessage { .init(key: "terminal_closed_ended_note") }
     public static func terminalClosedRunningNote() -> LocalizedMessage { .init(key: "terminal_closed_running_note") }
@@ -4690,7 +4700,8 @@ shared_file.toast_saved_to_album,shared_file.type_archive,shared_file.type_audio
 shared_file.type_other,shared_file.type_pdf,shared_file.type_video,startup.install_description,startup.ios_camera_usage
 startup.ios_photo_library_add_usage,startup.javascript_required,startup.opening,startup.opening_remote_agent
 startup.page_updated,startup.the_page_could_not_load_check_your_connection_and
-startup.this_part_could_not_be_fetched_reload_to_continue,terminal.closed,terminal.closed_ended_note
+startup.this_part_could_not_be_fetched_reload_to_continue,terminal.android_closed,terminal.android_hide_details
+terminal.android_paused,terminal.android_reconnect_note,terminal.closed,terminal.closed_ended_note
 terminal.closed_running_note,terminal.confirm_close_action,terminal.confirm_rebuild_action
 terminal.confirm_rebuild_input_body,terminal.confirm_rebuild_restart_body,terminal.confirm_rebuild_title
 terminal.connecting,terminal.disconnected,terminal.down,terminal.earlier,terminal.enter,terminal.fit,terminal.fit_short
@@ -5165,6 +5176,7 @@ shared_file.subtitle_failed=s:reason
 shared_file.subtitle_kind_size=s:kind,s:size
 shared_file.subtitle_media_size=s:duration,s:size
 shared_file.subtitle_paused=s:downloaded,s:total
+terminal.android_size_changed=i:cols,i:rows
 terminal.computer_dimensions=i:cols,i:rows
 terminal.fitted_size=i:cols,i:rows
 terminal.ios_font_value=i:size
