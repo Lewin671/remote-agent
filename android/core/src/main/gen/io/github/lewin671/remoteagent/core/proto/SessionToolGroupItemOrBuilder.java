@@ -58,4 +58,15 @@ public interface SessionToolGroupItemOrBuilder extends
    * @return The imageCount.
    */
   int getImageCount();
+
+  /**
+   * <code>.remoteagent.core.v1.SessionToolStatus status = 7 [json_name = "status"];</code>
+   * @return The enum numeric value on the wire for status.
+   */
+  int getStatusValue();
+  /**
+   * <code>.remoteagent.core.v1.SessionToolStatus status = 7 [json_name = "status"];</code>
+   * @return The status.
+   */
+  io.github.lewin671.remoteagent.core.proto.SessionToolStatus getStatus();
 }

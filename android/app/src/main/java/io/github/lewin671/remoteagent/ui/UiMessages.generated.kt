@@ -79,7 +79,7 @@ private class UiMessageSpec(
 )
 
 private val plainUiMessages: HashMap<String, Int> by lazy {
-    HashMap<String, Int>(2089).apply {
+    HashMap<String, Int>(2086).apply {
         registerPlainUiMessages0(this)
         registerPlainUiMessages1(this)
         registerPlainUiMessages2(this)
@@ -1464,8 +1464,6 @@ private fun registerPlainUiMessages8(m: HashMap<String, Int>) {
     m["time.yesterday"] = R.string.time_yesterday
     m["tools.android_collapsed"] = R.string.tools_android_collapsed
     m["tools.android_edit"] = R.string.tools_android_edit
-    m["tools.android_processing"] = R.string.tools_android_processing
-    m["tools.android_sync_suffix"] = R.string.tools_android_sync_suffix
     m["tools.background"] = R.string.tools_background
     m["tools.background_agent"] = R.string.tools_background_agent
     m["tools.background_returned"] = R.string.tools_background_returned
@@ -1478,11 +1476,11 @@ private fun registerPlainUiMessages8(m: HashMap<String, Int>) {
     m["tools.waiting_sync"] = R.string.tools_waiting_sync
     m["transport.card_relay"] = R.string.transport_card_relay
     m["transport.conn_footer_unsupported_app"] = R.string.transport_conn_footer_unsupported_app
+    m["transport.conn_footer_unsupported_browser"] = R.string.transport_conn_footer_unsupported_browser
+    m["transport.detail_daemon_disabled"] = R.string.transport_detail_daemon_disabled
 }
 
 private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
-    m["transport.conn_footer_unsupported_browser"] = R.string.transport_conn_footer_unsupported_browser
-    m["transport.detail_daemon_disabled"] = R.string.transport_detail_daemon_disabled
     m["transport.detail_relay_only"] = R.string.transport_detail_relay_only
     m["transport.diag_active_path"] = R.string.transport_diag_active_path
     m["transport.diag_channel"] = R.string.transport_diag_channel
@@ -1631,11 +1629,11 @@ private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
     m["transport.popover_switched_relay"] = R.string.transport_popover_switched_relay
     m["transport.pref_save_failed"] = R.string.transport_pref_save_failed
     m["transport.reason_at_cap"] = R.string.transport_reason_at_cap
+    m["transport.reason_at_cap_detail"] = R.string.transport_reason_at_cap_detail
+    m["transport.reason_channel_pending"] = R.string.transport_reason_channel_pending
 }
 
 private fun registerPlainUiMessages10(m: HashMap<String, Int>) {
-    m["transport.reason_at_cap_detail"] = R.string.transport_reason_at_cap_detail
-    m["transport.reason_channel_pending"] = R.string.transport_reason_channel_pending
     m["transport.reason_daemon_disabled"] = R.string.transport_reason_daemon_disabled
     m["transport.reason_failed"] = R.string.transport_reason_failed
     m["transport.reason_failed_no_retry"] = R.string.transport_reason_failed_no_retry

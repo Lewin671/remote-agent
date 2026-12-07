@@ -60,33 +60,34 @@ type frozenSchedOp struct {
 // Model holds the sync engine, screen state, and pending UI command metadata.
 // state reads the engine's world in place; only the engine writes it.
 type Model struct {
-	sync                    *sync.Engine
-	state                   *screens.State
-	pendingCmdMeta          map[string]cmdMeta
-	settings                *screens.SettingsExtra
-	settingsDirty           settingsDirtyFlags
-	connCheck               *connCheckController
-	connQuality             *connQualityController
-	sessions                *sessionStore
-	sharedFiles             *sfManager
-	attachments             *attManager
-	termHistories           map[string]*termhistory.Machine
-	schedActive             bool
-	schedDirty              scheduleDirty
-	nextScheduleCacheOpID   uint64
-	frozenSchedOps          map[string]frozenSchedOp
-	usageDirty              bool
-	usageActive             bool
-	activeUsageMachineID    string
-	lastUsageFetchedMs      map[screens.UsageCacheKey]int64
-	activeUsageReq          *corev1.UsageScreenRequest
-	lastUsageParams         map[string]*corev1.UsageScreenOpenEvent
-	homeEndedLimit          int
-	projectEndedLimit       map[string]int
+	sync                         *sync.Engine
+	state                        *screens.State
+	pendingCmdMeta               map[string]cmdMeta
+	settings                     *screens.SettingsExtra
+	settingsDirty                settingsDirtyFlags
+	connCheck                    *connCheckController
+	connQuality                  *connQualityController
+	sessions                     *sessionStore
+	sharedFiles                  *sfManager
+	attachments                  *attManager
+	termHistories                map[string]*termhistory.Machine
+	schedActive                  bool
+	schedDirty                   scheduleDirty
+	nextScheduleCacheOpID        uint64
+	frozenSchedOps               map[string]frozenSchedOp
+	usageDirty                   bool
+	usageActive                  bool
+	activeUsageMachineID         string
+	lastUsageFetchedMs           map[screens.UsageCacheKey]int64
+	activeUsageReq               *corev1.UsageScreenRequest
+	lastUsageParams              map[string]*corev1.UsageScreenOpenEvent
+	homeEndedLimit               int
+	projectEndedLimit            map[string]int
 	homeFocusDigest              uint64
 	homeFocusDigestValid         bool
 	homeFocusReconcileCount      int
 	homeApprovalDeadlineTargetMs int64
+	activeToolTickSID            string
 
 	usageCacheRequested       map[string]bool
 	activeNewSessionPagingKey string

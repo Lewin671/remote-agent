@@ -1084,6 +1084,80 @@ public  final class SessionToolCallItem extends
     bitField0_ = (bitField0_ & ~0x00000010);
   }
 
+  public static final int RUNNING_META_TEXT_FIELD_NUMBER = 28;
+  private io.github.lewin671.remoteagent.core.proto.Text runningMetaText_;
+  /**
+   * <code>.remoteagent.core.v1.Text running_meta_text = 28 [json_name = "runningMetaText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasRunningMetaText() {
+    return ((bitField0_ & 0x00000020) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text running_meta_text = 28 [json_name = "runningMetaText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getRunningMetaText() {
+    return runningMetaText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : runningMetaText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text running_meta_text = 28 [json_name = "runningMetaText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setRunningMetaText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    runningMetaText_ = value;
+    bitField0_ |= 0x00000020;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text running_meta_text = 28 [json_name = "runningMetaText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeRunningMetaText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (runningMetaText_ != null &&
+        runningMetaText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      runningMetaText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(runningMetaText_).mergeFrom(value).buildPartial();
+    } else {
+      runningMetaText_ = value;
+    }
+    bitField0_ |= 0x00000020;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text running_meta_text = 28 [json_name = "runningMetaText"];</code>
+   */
+  private void clearRunningMetaText() {
+    runningMetaText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000020);
+  }
+
+  public static final int RUNNING_FROZEN_FIELD_NUMBER = 29;
+  private boolean runningFrozen_;
+  /**
+   * <code>bool running_frozen = 29 [json_name = "runningFrozen"];</code>
+   * @return The runningFrozen.
+   */
+  @java.lang.Override
+  public boolean getRunningFrozen() {
+    return runningFrozen_;
+  }
+  /**
+   * <code>bool running_frozen = 29 [json_name = "runningFrozen"];</code>
+   * @param value The runningFrozen to set.
+   */
+  private void setRunningFrozen(boolean value) {
+    
+    runningFrozen_ = value;
+  }
+  /**
+   * <code>bool running_frozen = 29 [json_name = "runningFrozen"];</code>
+   */
+  private void clearRunningFrozen() {
+
+    runningFrozen_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SessionToolCallItem parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -2279,6 +2353,81 @@ public  final class SessionToolCallItem extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.Text running_meta_text = 28 [json_name = "runningMetaText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasRunningMetaText() {
+      return instance.hasRunningMetaText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text running_meta_text = 28 [json_name = "runningMetaText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getRunningMetaText() {
+      return instance.getRunningMetaText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text running_meta_text = 28 [json_name = "runningMetaText"];</code>
+     */
+    public Builder setRunningMetaText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setRunningMetaText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text running_meta_text = 28 [json_name = "runningMetaText"];</code>
+     */
+    public Builder setRunningMetaText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setRunningMetaText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text running_meta_text = 28 [json_name = "runningMetaText"];</code>
+     */
+    public Builder mergeRunningMetaText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeRunningMetaText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text running_meta_text = 28 [json_name = "runningMetaText"];</code>
+     */
+    public Builder clearRunningMetaText() {  copyOnWrite();
+      instance.clearRunningMetaText();
+      return this;
+    }
+
+    /**
+     * <code>bool running_frozen = 29 [json_name = "runningFrozen"];</code>
+     * @return The runningFrozen.
+     */
+    @java.lang.Override
+    public boolean getRunningFrozen() {
+      return instance.getRunningFrozen();
+    }
+    /**
+     * <code>bool running_frozen = 29 [json_name = "runningFrozen"];</code>
+     * @param value The runningFrozen to set.
+     * @return This builder for chaining.
+     */
+    public Builder setRunningFrozen(boolean value) {
+      copyOnWrite();
+      instance.setRunningFrozen(value);
+      return this;
+    }
+    /**
+     * <code>bool running_frozen = 29 [json_name = "runningFrozen"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearRunningFrozen() {
+      copyOnWrite();
+      instance.clearRunningFrozen();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionToolCallItem)
   }
   @java.lang.Override
@@ -2323,13 +2472,15 @@ public  final class SessionToolCallItem extends
             "commandText_",
             "runningPreview_",
             "completedMetaText_",
+            "runningMetaText_",
+            "runningFrozen_",
           };
           java.lang.String info =
-              "\u0000\u001a\u0000\u0001\u0001\u001b\u001a\u0000\u0001\u0000\u0001\u0208\u0002\f" +
+              "\u0000\u001c\u0000\u0001\u0001\u001d\u001c\u0000\u0001\u0000\u0001\u0208\u0002\f" +
               "\u0003\u0208\u0004\u0208\u0005\u0208\u0006\u0208\u0007\f\b\u0004\t\u0007\n\u0002" +
               "\u000b\u0002\f\u0002\r\u0007\u000e\u1009\u0000\u000f\u0007\u0010\u0007\u0011\u1009" +
               "\u0001\u0012\u0007\u0014\f\u0015\u0208\u0016\u0003\u0017\u001b\u0018\u1009\u0002" +
-              "\u0019\u0208\u001a\u1009\u0003\u001b\u1009\u0004";
+              "\u0019\u0208\u001a\u1009\u0003\u001b\u1009\u0004\u001c\u1009\u0005\u001d\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

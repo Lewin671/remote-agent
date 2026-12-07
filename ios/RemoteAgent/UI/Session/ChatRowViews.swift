@@ -21,8 +21,6 @@ struct ChatTimelineRow: Identifiable, Equatable, Sendable {
 /// Shell environment needed by timeline rows.
 struct ChatEnv: Equatable, Sendable {
     var agent = defaultAgent
-    /// When the connection dropped, 0 while online: timers stop there.
-    var frozenAt: Int64 = 0
     /// Shared files transfer context.
     var session = ""
 }
@@ -621,22 +619,10 @@ private struct TimelineToolRow: View {
         let runningTitle = call.runningPreview.rendered().or(title)
         switch call.status {
         case .running:
-            if call.noResult {
-                ChatToolLine(.running, color: DS.faint, title: runningTitle, meta: L10n.toolsWaitingSync())
-            } else if call.unconfirmed {
-                ChatToolLine(.running, color: DS.ink, title: runningTitle, meta: L10n.toolsWaitingSync())
-            } else {
-                let freeze = call.frozenAtMs > 0 ? call.frozenAtMs : env.frozenAt
-                if freeze > 0 {
-                    ChatToolLine(.running, color: DS.ink, title: runningTitle, meta: runningTimer(sinceMs: call.sinceMs, now: freeze, frozenAt: freeze))
-                } else {
-                    Ticking(every: 1) { now in
-                        ChatToolLine(.running, color: DS.ink, title: runningTitle, meta: runningTimer(sinceMs: call.sinceMs, now: now, frozenAt: 0))
-                    }
-                    .padding(.horizontal, 12).padding(.vertical, 6)
-                    .background(DS.gbg, in: RoundedRectangle(cornerRadius: DS.Radius.notice, style: .continuous))
-                }
-            }
+            let meta = call.hasRunningMetaText ? call.runningMetaText.rendered() : ""
+            ChatToolLine(.running, color: call.runningFrozen ? DS.faint : DS.ink, title: runningTitle, meta: meta)
+                .padding(.horizontal, 12).padding(.vertical, 6)
+                .background(DS.gbg, in: RoundedRectangle(cornerRadius: DS.Radius.notice, style: .continuous))
         case .background:
             let label = call.hasBackgroundLabel ? call.backgroundLabel.rendered() : ""
             ChatToolLine(.running, color: DS.ink, title: title, meta: label.isEmpty ? L10n.toolsBackground() : label)
@@ -653,14 +639,6 @@ private struct TimelineToolRow: View {
             )
         }
     }
-
-    private func runningTimer(sinceMs: Int64, now: Int64, frozenAt: Int64) -> String {
-        guard sinceMs > 0 else { return "" }
-        let end = frozenAt > 0 ? min(frozenAt, now) : now
-        let ms = max(0, end - sinceMs)
-        if ms < 3_000 { return "" }
-        return clock(ms)
-    }
 }
 
 private struct ToolGroupRow: View {
@@ -670,13 +648,22 @@ private struct ToolGroupRow: View {
     @Environment(ChatOpen.self) private var open
     @Environment(\.chatActions) private var actions
 
+    private var groupMark: (StatusKind, Color) {
+        switch group.status {
+        case .error, .denied: (.failed, DS.red)
+        case .running, .unconfirmed, .background: (.running, DS.ink3)
+        default: (.completed, DS.ink3)
+        }
+    }
+
     var body: some View {
         let isOpen = open.isOpen(key)
+        let (kind, color) = groupMark
         VStack(alignment: .leading, spacing: 0) {
             Button {
                 open.toggle(key)
             } label: {
-                ChatToolLine(.completed, color: DS.ink3, title: group.summary.rendered(), bold: true) {
+                ChatToolLine(kind, color: color, title: group.summary.rendered(), bold: true) {
                     Arrow(DS.ink2, style: .subheadline, direction: isOpen ? .up : .down)
                 }
                 .frame(minHeight: 28)

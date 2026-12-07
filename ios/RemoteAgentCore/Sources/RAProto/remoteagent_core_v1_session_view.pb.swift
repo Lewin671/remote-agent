@@ -4202,6 +4202,20 @@ public struct PBSessionToolCallItem: @unchecked Sendable {
   /// Clears the value of `completedMetaText`. Subsequent reads from it will return its default value.
   public mutating func clearCompletedMetaText() {_uniqueStorage()._completedMetaText = nil}
 
+  public var runningMetaText: PBCoreText {
+    get {return _storage._runningMetaText ?? PBCoreText()}
+    set {_uniqueStorage()._runningMetaText = newValue}
+  }
+  /// Returns true if `runningMetaText` has been explicitly set.
+  public var hasRunningMetaText: Bool {return _storage._runningMetaText != nil}
+  /// Clears the value of `runningMetaText`. Subsequent reads from it will return its default value.
+  public mutating func clearRunningMetaText() {_uniqueStorage()._runningMetaText = nil}
+
+  public var runningFrozen: Bool {
+    get {return _storage._runningFrozen}
+    set {_uniqueStorage()._runningFrozen = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -4232,6 +4246,8 @@ public struct PBSessionToolGroupItem: Sendable {
   public var otherCount: Int32 = 0
 
   public var imageCount: Int32 = 0
+
+  public var status: PBSessionToolStatus = .unspecified
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -10405,7 +10421,7 @@ extension PBSessionReasoningItem: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
 extension PBSessionToolCallItem: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionToolCallItem"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}call_id\0\u{3}tool_kind\0\u{3}item_type\0\u{1}title\0\u{3}raw_input\0\u{1}detail\0\u{1}status\0\u{3}exit_code\0\u{3}has_exit_code\0\u{3}elapsed_ms\0\u{3}since_ms\0\u{3}frozen_at_ms\0\u{3}is_background\0\u{3}background_label\0\u{1}unconfirmed\0\u{3}no_result\0\u{3}decision_label\0\u{3}decision_allowed\0\u{4}\u{2}background_kind\0\u{3}background_id\0\u{1}seq\0\u{3}image_views\0\u{3}status_label\0\u{3}command_text\0\u{3}running_preview\0\u{3}completed_meta_text\0\u{b}images\0\u{c}\u{13}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}call_id\0\u{3}tool_kind\0\u{3}item_type\0\u{1}title\0\u{3}raw_input\0\u{1}detail\0\u{1}status\0\u{3}exit_code\0\u{3}has_exit_code\0\u{3}elapsed_ms\0\u{3}since_ms\0\u{3}frozen_at_ms\0\u{3}is_background\0\u{3}background_label\0\u{1}unconfirmed\0\u{3}no_result\0\u{3}decision_label\0\u{3}decision_allowed\0\u{4}\u{2}background_kind\0\u{3}background_id\0\u{1}seq\0\u{3}image_views\0\u{3}status_label\0\u{3}command_text\0\u{3}running_preview\0\u{3}completed_meta_text\0\u{3}running_meta_text\0\u{3}running_frozen\0\u{b}images\0\u{c}\u{13}\u{1}")
 
   fileprivate class _StorageClass {
     var _callID: String = String()
@@ -10434,6 +10450,8 @@ extension PBSessionToolCallItem: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     var _commandText: String = String()
     var _runningPreview: PBCoreText? = nil
     var _completedMetaText: PBCoreText? = nil
+    var _runningMetaText: PBCoreText? = nil
+    var _runningFrozen: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -10470,6 +10488,8 @@ extension PBSessionToolCallItem: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       _commandText = source._commandText
       _runningPreview = source._runningPreview
       _completedMetaText = source._completedMetaText
+      _runningMetaText = source._runningMetaText
+      _runningFrozen = source._runningFrozen
     }
   }
 
@@ -10514,6 +10534,8 @@ extension PBSessionToolCallItem: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         case 25: try { try decoder.decodeSingularStringField(value: &_storage._commandText) }()
         case 26: try { try decoder.decodeSingularMessageField(value: &_storage._runningPreview) }()
         case 27: try { try decoder.decodeSingularMessageField(value: &_storage._completedMetaText) }()
+        case 28: try { try decoder.decodeSingularMessageField(value: &_storage._runningMetaText) }()
+        case 29: try { try decoder.decodeSingularBoolField(value: &_storage._runningFrozen) }()
         default: break
         }
       }
@@ -10604,6 +10626,12 @@ extension PBSessionToolCallItem: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       try { if let v = _storage._completedMetaText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 27)
       } }()
+      try { if let v = _storage._runningMetaText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 28)
+      } }()
+      if _storage._runningFrozen != false {
+        try visitor.visitSingularBoolField(value: _storage._runningFrozen, fieldNumber: 29)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -10639,6 +10667,8 @@ extension PBSessionToolCallItem: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         if _storage._commandText != rhs_storage._commandText {return false}
         if _storage._runningPreview != rhs_storage._runningPreview {return false}
         if _storage._completedMetaText != rhs_storage._completedMetaText {return false}
+        if _storage._runningMetaText != rhs_storage._runningMetaText {return false}
+        if _storage._runningFrozen != rhs_storage._runningFrozen {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -10650,7 +10680,7 @@ extension PBSessionToolCallItem: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
 
 extension PBSessionToolGroupItem: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionToolGroupItem"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}calls\0\u{1}summary\0\u{3}command_count\0\u{3}edit_count\0\u{3}other_count\0\u{3}image_count\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}calls\0\u{1}summary\0\u{3}command_count\0\u{3}edit_count\0\u{3}other_count\0\u{3}image_count\0\u{1}status\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -10664,6 +10694,7 @@ extension PBSessionToolGroupItem: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       case 4: try { try decoder.decodeSingularInt32Field(value: &self.editCount) }()
       case 5: try { try decoder.decodeSingularInt32Field(value: &self.otherCount) }()
       case 6: try { try decoder.decodeSingularInt32Field(value: &self.imageCount) }()
+      case 7: try { try decoder.decodeSingularEnumField(value: &self.status) }()
       default: break
       }
     }
@@ -10692,6 +10723,9 @@ extension PBSessionToolGroupItem: SwiftProtobuf.Message, SwiftProtobuf._MessageI
     if self.imageCount != 0 {
       try visitor.visitSingularInt32Field(value: self.imageCount, fieldNumber: 6)
     }
+    if self.status != .unspecified {
+      try visitor.visitSingularEnumField(value: self.status, fieldNumber: 7)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -10702,6 +10736,7 @@ extension PBSessionToolGroupItem: SwiftProtobuf.Message, SwiftProtobuf._MessageI
     if lhs.editCount != rhs.editCount {return false}
     if lhs.otherCount != rhs.otherCount {return false}
     if lhs.imageCount != rhs.imageCount {return false}
+    if lhs.status != rhs.status {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

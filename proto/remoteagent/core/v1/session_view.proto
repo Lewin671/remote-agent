@@ -730,6 +730,8 @@ message SessionToolCallItem {
   string command_text = 25;
   Text running_preview = 26;
   Text completed_meta_text = 27;
+  Text running_meta_text = 28;
+  bool running_frozen = 29;
 }
 
 message SessionToolGroupItem {
@@ -739,6 +741,7 @@ message SessionToolGroupItem {
   int32 edit_count = 4;
   int32 other_count = 5;
   int32 image_count = 6;
+  SessionToolStatus status = 7;
 }
 
 enum SharedFileKind {

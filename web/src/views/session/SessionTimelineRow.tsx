@@ -118,9 +118,6 @@ function NotifyReceipt({ receipt: r }: { receipt: SessionNotifyReceiptItem }) {
 export const TimelineRow = memo(function TimelineRow({
   item,
   sessionId,
-  online,
-  lostAt,
-  awaitingApproval,
   remote,
   locale: _locale,
   attachments,
@@ -131,9 +128,6 @@ export const TimelineRow = memo(function TimelineRow({
 }: {
   item: SessionTimelineItem;
   sessionId: string;
-  online: boolean;
-  lostAt?: number;
-  awaitingApproval: boolean;
   remote?: Remote;
   locale: string;
   attachments?: AttachmentExecutor;
@@ -192,15 +186,7 @@ export const TimelineRow = memo(function TimelineRow({
       );
     }
     case "toolCall":
-      return (
-        <ToolCallView
-          item={item.kind.value}
-          itemSeq={item.seq}
-          online={online}
-          lostAt={lostAt}
-          awaitingApproval={awaitingApproval}
-        />
-      );
+      return <ToolCallView item={item.kind.value} itemSeq={item.seq} />;
     case "toolGroup": {
       return <ToolGroupView group={item.kind.value} itemSeq={item.seq} />;
     }

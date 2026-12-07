@@ -120,17 +120,21 @@ it("renders tool one-liners and a folded run without output", async () => {
   expect(host.querySelector(".toolout")).toBeNull();
 });
 
-it("shows waiting approval when awaitingApproval is true on a running tool", async () => {
+it("renders runningMetaText and runningFrozen from core on a running tool", async () => {
   const running = create(SessionToolCallItemSchema, {
     callId: "one",
     toolKind: ToolKind.COMMAND,
     title: "go test ./...",
     status: SessionToolStatus.RUNNING,
-    sinceMs: BigInt(Date.now() - 15_000),
+    runningMetaText: create(TextSchema, { literal: "已运行 0:15" }),
   });
   await mount(<ToolCallView item={running} />);
-  expect(host.querySelector(".tool .muted")?.textContent).toMatch(/^已运行 0:1[0-9]$/);
-  await act(async () => root!.render(<ToolCallView item={running} awaitingApproval />));
+  expect(host.querySelector(".tool .muted")?.textContent).toBe("已运行 0:15");
+  const waiting = create(SessionToolCallItemSchema, {
+    ...running,
+    runningMetaText: create(TextSchema, { key: "list_state.approval" }),
+  });
+  await act(async () => root!.render(<ToolCallView item={waiting} />));
   expect(host.querySelector(".tool .muted")?.textContent).toBe("等待审批");
 });
 
@@ -341,13 +345,19 @@ it("only renders the command being toggled within shared row state", async () =>
   expect(sibling).toHaveBeenCalledTimes(1);
 });
 
-it("does not synchronously measure tool rerenders, disclosures or running timer ticks", async () => {
-  vi.useFakeTimers();
+it("does not synchronously measure tool rerenders or disclosures", async () => {
   const bounds = vi.spyOn(Element.prototype, "getBoundingClientRect");
   const call = create(SessionToolCallItemSchema, { callId: "one", toolKind: ToolKind.COMMAND, title: "preview", rawInput: "long command\n".repeat(40), status: SessionToolStatus.OK });
   const call2 = create(SessionToolCallItemSchema, { ...call, callId: "two" });
-  const grp = create(SessionToolGroupItemSchema, { summary: create(TextSchema, { literal: "运行了 2 条命令" }), calls: [call, call2] });
-  const running = create(SessionToolCallItemSchema, { callId: "run", toolKind: ToolKind.COMMAND, title: "exec", rawInput: "sleep 20", status: SessionToolStatus.RUNNING, sinceMs: BigInt(Date.now()) });
+  const grp = create(SessionToolGroupItemSchema, { summary: create(TextSchema, { literal: "运行了 2 条命令" }), calls: [call, call2], status: SessionToolStatus.OK });
+  const running = create(SessionToolCallItemSchema, {
+    callId: "run",
+    toolKind: ToolKind.COMMAND,
+    title: "exec",
+    rawInput: "sleep 20",
+    status: SessionToolStatus.RUNNING,
+    runningMetaText: create(TextSchema, { literal: "已运行 0:01" }),
+  });
   const view = () => <><ToolCallView item={call} /><ToolGroupView group={grp} /><ToolCallView item={running} /></>;
   try {
     await mount(view());
@@ -356,7 +366,6 @@ it("does not synchronously measure tool rerenders, disclosures or running timer 
     act(() => host.querySelector<HTMLElement>(".command-row")!.click());
     act(() => host.querySelector<HTMLButtonElement>(".tgrp")!.click());
     act(() => host.querySelector<HTMLElement>(".grpbody .command-row")!.click());
-    act(() => vi.advanceTimersByTime(1000));
     expect(host.querySelector(".tool.now")?.textContent).toContain("0:01");
     expect(bounds).not.toHaveBeenCalled();
   } finally { bounds.mockRestore(); vi.useRealTimers(); }

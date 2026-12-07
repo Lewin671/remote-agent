@@ -429,7 +429,6 @@ describe("long-session cold load, memo reactivity, and key-based unseen badge", 
     const r = DemoRemote.create(new URLSearchParams(), async () => undefined);
     remotes.push(r);
     r.start();
-    const base = 1_700_000_000_000;
 
     const runningTool = create(SessionTimelineItemSchema, {
       id: "e1",
@@ -441,17 +440,32 @@ describe("long-session cold load, memo reactivity, and key-based unseen badge", 
           title: "rg foo",
           callId: "c1",
           status: SessionToolStatus.RUNNING,
-          sinceMs: BigInt(base),
+          runningFrozen: true,
+          runningMetaText: { literal: "0:05" },
         },
       },
     });
     const vm = makeVm("s-memo", [runningTool], { loaded: true }, false);
-    vm.header!.frozenAtMs = BigInt(base + 5_000);
     await renderView(r, vm);
     expect(host!.textContent).toContain("0:05");
 
-    // Updating header.frozenAtMs updates memoized TimelineRow.
-    const vm2 = { ...vm, header: { ...vm.header!, frozenAtMs: BigInt(base + 12_000) } };
+    // Updating runningMetaText updates memoized TimelineRow.
+    const runningTool2 = create(SessionTimelineItemSchema, {
+      id: "e1",
+      seq: 1n,
+      endSeq: 1n,
+      kind: {
+        case: "toolCall",
+        value: {
+          title: "rg foo",
+          callId: "c1",
+          status: SessionToolStatus.RUNNING,
+          runningFrozen: true,
+          runningMetaText: { literal: "0:12" },
+        },
+      },
+    });
+    const vm2 = makeVm("s-memo", [runningTool2], { loaded: true }, false);
     await renderView(r, vm2);
     expect(host!.textContent).toContain("0:12");
 

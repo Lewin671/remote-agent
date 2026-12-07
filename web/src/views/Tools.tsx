@@ -7,16 +7,9 @@ import { renderText } from "../core/text";
 import { SessionToolStatus, type SessionToolCallItem, type SessionToolGroupItem } from "../gen/remoteagent/core/v1/session_view_pb";
 import { Check, LoaderCircle, X } from "../icons";
 import { CopyButton } from "../markdown";
-import { Exp, StateMark, useNow } from "../ui";
+import { Exp, StateMark } from "../ui";
 import { ImageStrip } from "./Images";
 import { useRowExpanded } from "./RowState";
-
-function formatClock(ms: number): string {
-  const s = Math.max(0, Math.floor(ms / 1000));
-  const m = Math.floor(s / 60);
-  const h = Math.floor(m / 60);
-  return h > 0 ? `${h}:${String(m % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}` : `${m}:${String(s % 60).padStart(2, "0")}`;
-}
 
 // Change geometry once so the virtual list measures only the final size.
 // Height animation would resize and reposition the list on every frame.
@@ -67,40 +60,28 @@ function CommandRow({ name, title, text, className = "single", mark, meta }: { n
 export function ToolCallView({
   item,
   itemSeq = 0n,
-  online = true,
-  lostAt,
-  awaitingApproval = false,
 }: {
   item: SessionToolCallItem;
   itemSeq?: bigint;
-  online?: boolean;
-  lostAt?: number;
-  awaitingApproval?: boolean;
 }) {
   const imageSeq = item.seq || itemSeq;
-  const since = Number(item.sinceMs);
-  const frozenAt = Number(item.frozenAtMs);
-  const isRunning = item.status === SessionToolStatus.RUNNING;
-  const now = useNow(1000, isRunning && online && !frozenAt && since > 0);
   const commandText = item.commandText || item.title;
 
-  if (isRunning) {
-    const end = frozenAt > 0 ? frozenAt : online ? now : (lostAt ?? now);
-    const ran = since > 0 ? i18n.t("tools.elapsed", { duration: formatClock(Math.max(0, end - since)) }) : "";
-    const status = !online
-      ? i18n.t("tools.elapsed_sync", { elapsed: ran ? ran + " · " : "" })
-      : awaitingApproval
-        ? i18n.t("list_state.approval")
-        : ran;
+  if (item.status === SessionToolStatus.RUNNING) {
+    const frozen = item.runningFrozen;
+    const status = renderText(item.runningMetaText);
     return (
-      <CommandRow
-        name={item.callId}
-        className="now"
-        title={renderText(item.runningPreview) || item.title}
-        text={commandText}
-        mark={<span className={online ? "sp" : "sp faint"} role="img" aria-label={online ? i18n.t("list_state.running") : i18n.t("tools.waiting_sync")}>{online ? <StateMark kind="run" /> : <LoaderCircle />}</span>}
-        meta={<span className="muted">{status}</span>}
-      />
+      <>
+        <CommandRow
+          name={item.callId}
+          className="now"
+          title={renderText(item.runningPreview) || item.title}
+          text={commandText}
+          mark={<span className={frozen ? "sp faint" : "sp"} role="img" aria-label={frozen ? i18n.t("tools.waiting_sync") : i18n.t("list_state.running")}>{frozen ? <LoaderCircle /> : <StateMark kind="run" />}</span>}
+          meta={status ? <span className="muted">{status}</span> : undefined}
+        />
+        <ImageStrip refs={item.imageViews} seq={imageSeq} className="under-tool" />
+      </>
     );
   }
 
@@ -139,6 +120,20 @@ export function ToolCallView({
   );
 }
 
+function toolGroupMark(status: SessionToolStatus): ReactNode {
+  if (status === SessionToolStatus.ERROR || status === SessionToolStatus.DENIED) {
+    return <span className="x"><X /></span>;
+  }
+  if (
+    status === SessionToolStatus.RUNNING ||
+    status === SessionToolStatus.UNCONFIRMED ||
+    status === SessionToolStatus.BACKGROUND
+  ) {
+    return <span className="sp faint"><LoaderCircle /></span>;
+  }
+  return <span className="ok"><Check /></span>;
+}
+
 export function ToolGroupView({ group, itemSeq = 0n }: { group: SessionToolGroupItem; itemSeq?: bigint }) {
   const [open, setOpen] = useRowExpanded("tools");
   const images = group.calls.flatMap((c) => c.imageViews);
@@ -149,7 +144,7 @@ export function ToolGroupView({ group, itemSeq = 0n }: { group: SessionToolGroup
     <>
       <div>
         <button className="tool single tgrp" onClick={() => setOpen(!open)} aria-expanded={open}>
-          <span className="ok"><Check /></span>
+          {toolGroupMark(group.status)}
           <span>{renderText(group.summary)}</span>
           <span className="muted"><Exp up={open} /></span>
         </button>

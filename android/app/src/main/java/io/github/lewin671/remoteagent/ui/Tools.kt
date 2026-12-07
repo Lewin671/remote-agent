@@ -33,7 +33,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.lewin671.remoteagent.core.UiMessages
-import io.github.lewin671.remoteagent.core.clock
 import io.github.lewin671.remoteagent.core.proto.SessionToolCallItem
 import io.github.lewin671.remoteagent.core.proto.SessionToolStatus
 
@@ -104,21 +103,12 @@ internal fun ToolCallRow(
     val runningTitle = uiText(tool.runningPreview).ifEmpty { tool.title.lines().firstOrNull().orEmpty() }
     when (tool.status) {
         SessionToolStatus.SESSION_TOOL_STATUS_RUNNING -> {
-            val t = now(1000)
-            val frozen = tool.frozenAtMs > 0
-            val elapsedMs = when {
-                frozen && tool.sinceMs > 0 -> (tool.frozenAtMs - tool.sinceMs).coerceAtLeast(0L)
-                tool.sinceMs > 0 -> (t - tool.sinceMs).coerceAtLeast(0L)
-                tool.elapsedMs > 0 -> tool.elapsedMs
-                else -> -1L
-            }
-            val timer = if (elapsedMs >= 0L) {
-                copy(UiMessages.toolsElapsed(duration = clock(elapsedMs))) +
-                    if (frozen) copy(UiMessages.toolsAndroidSyncSuffix()) else ""
-            } else ""
-            ExpandableTool(rowKey, body, modifier, textColor = p.ink, expanded = expanded, onToggle = onToggle) {
-                if (frozen) NowRow(runningTitle, timer.ifEmpty { copy(UiMessages.toolsWaitingSync()) }, spin = false)
-                else NowRow(runningTitle, timer.ifEmpty { copy(UiMessages.toolsAndroidProcessing()) }, spin = true)
+            val meta = uiText(tool.runningMetaText)
+            Column(modifier) {
+                ExpandableTool(rowKey, body, Modifier, textColor = p.ink, expanded = expanded, onToggle = onToggle) {
+                    NowRow(runningTitle, meta, spin = !tool.runningFrozen)
+                }
+                if (tool.imageViewsCount > 0) ImageRow(tool.imageViewsList, { i -> ctx?.onImage?.invoke(seq, i) })
             }
         }
         SessionToolStatus.SESSION_TOOL_STATUS_UNCONFIRMED -> {

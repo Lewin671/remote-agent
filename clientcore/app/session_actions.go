@@ -17,14 +17,16 @@ import (
 )
 
 const (
-	sessionExternalNoticeHoldMs   = 1200
-	homeFocusHoldMs               = 900
-	homeFocusHoldTimerKeyPrefix   = "home-focus-hold:"
-	sessionExtTimerKeyPrefix      = "session-ext:"
-	sessionApprovalDeadlinePrefix = "session-approval-deadline:"
-	sessionApprovalUrgentPrefix   = "session-approval-urgent:"
-	homeApprovalDeadlineTimerKey  = "home-approval-deadline"
-	approvalUrgentWindowMs        = 60_000
+	sessionExternalNoticeHoldMs         = 1200
+	homeFocusHoldMs                     = 900
+	homeFocusHoldTimerKeyPrefix         = "home-focus-hold:"
+	sessionExtTimerKeyPrefix            = "session-ext:"
+	sessionApprovalDeadlinePrefix       = "session-approval-deadline:"
+	sessionApprovalUrgentPrefix         = "session-approval-urgent:"
+	sessionToolTickPrefix               = "session-tool:"
+	homeApprovalDeadlineTimerKey        = "home-approval-deadline"
+	approvalUrgentWindowMs              = 60_000
+	sessionToolTickMs             int64 = 1_000
 )
 
 func homeFocusHoldKey(kind screens.HomeFocusKind, sid, itemID string) string {
@@ -1656,6 +1658,12 @@ func (c *Core) handleUITransientTimer(ctx *sync.StepContext, store *sessionStore
 		c.reconcileApprovalDeadlines(ctx)
 		return nil
 	}
+	if sid, ok := strings.CutPrefix(key, sessionToolTickPrefix); ok {
+		if c.effectiveVisibleSessionID() == sid {
+			store.pendingDirty = true
+		}
+		return nil
+	}
 	if strings.HasPrefix(key, sessionExtTimerKeyPrefix) {
 		sid := strings.TrimPrefix(key, sessionExtTimerKeyPrefix)
 		if ui := store.uiBySession[sid]; ui != nil && ui.ExternalResolution != nil {
@@ -1740,4 +1748,47 @@ func (c *Core) reconcileApprovalDeadlines(ctx *sync.StepContext) {
 			c.syncDeadlineTimer(ctx, sessionApprovalUrgentPrefix+sid, &ui.ApprovalUrgentTargetMs, 0, nowMs)
 		}
 	}
+}
+
+func (c *Core) sessionWantsToolTick(sid string) bool {
+	if sid == "" {
+		return false
+	}
+	snap := c.m.sync.SessionSnapshot(sid)
+	if !snap.Found || snap.Projection == nil || len(snap.Projection.Tools) == 0 || len(snap.Projection.Approvals) > 0 {
+		return false
+	}
+	if lm := snap.Machine; lm != nil && !(lists.MachineReachable(lm) || (c.m.state.DisplayGrace && lm.Online)) {
+		return false
+	}
+	for _, rt := range snap.Projection.Tools {
+		if rt != nil && rt.SinceMs > 0 && !slices.Contains(snap.Projection.UnfinishedSeqs, rt.Seq) {
+			return true
+		}
+	}
+	return false
+}
+
+func (c *Core) reconcileSessionToolTicks(effects *[]*corev1.Effect) {
+	wantSID := ""
+	if vis := c.effectiveVisibleSessionID(); vis != "" && c.sessionWantsToolTick(vis) {
+		wantSID = vis
+	}
+	prevSID := c.m.activeToolTickSID
+	needCancel := prevSID != "" && prevSID != wantSID
+	needSched := wantSID != "" && !c.m.sync.IsAppTimerActive(corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, sessionToolTickPrefix+wantSID)
+	if !needCancel && !needSched {
+		return
+	}
+	prevStep, ctx := c.m.sync.BeginStep()
+	if needCancel {
+		c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, sessionToolTickPrefix+prevSID)
+		c.m.activeToolTickSID = ""
+	}
+	if needSched {
+		c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, sessionToolTickPrefix+wantSID, sessionToolTickMs)
+		c.m.activeToolTickSID = wantSID
+	}
+	res := c.m.sync.EndStep(prevStep, ctx)
+	*effects = append(*effects, res.Effects...)
 }

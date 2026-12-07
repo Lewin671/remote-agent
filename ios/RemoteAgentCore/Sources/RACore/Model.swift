@@ -5,15 +5,7 @@ import Foundation
 /// The wall clock in milliseconds since the epoch.
 public func nowMs() -> Int64 { Int64((Date().timeIntervalSince1970 * 1000).rounded(.down)) }
 
-private func pad2(_ n: Int) -> String { n < 10 && n >= 0 ? "0\(n)" : "\(n)" }
-
 // --- sessions ---
-
-/// 2:12, 1:02:03: a running timer.
-public func clock(_ ms: Int64) -> String {
-    let s = ms / 1000
-    return s >= 3600 ? "\(s / 3600):\(pad2(Int(s % 3600 / 60))):\(pad2(Int(s % 60)))" : "\(s / 60):\(pad2(Int(s % 60)))"
-}
 
 /// The most a session's title holds, counted in code points as the daemon counts them.
 public let titleMax = 60

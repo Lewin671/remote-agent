@@ -363,13 +363,14 @@ internal fun TimelineItemView(
             val g = item.toolGroup
             var expanded by rememberSaveable(item.id) { mutableStateOf(false) }
             var commands by rememberSaveable(item.id) { mutableStateOf(emptyList<String>()) }
-            val groupIcon = when {
-                g.callsList.any { it.status == SessionToolStatus.SESSION_TOOL_STATUS_ERROR || it.status == SessionToolStatus.SESSION_TOOL_STATUS_DENIED } -> Lucide.X
-                g.callsList.any {
-                    it.status == SessionToolStatus.SESSION_TOOL_STATUS_RUNNING ||
-                        it.status == SessionToolStatus.SESSION_TOOL_STATUS_UNCONFIRMED ||
-                        it.status == SessionToolStatus.SESSION_TOOL_STATUS_BACKGROUND
-                } -> Lucide.LoaderCircle
+            val groupIcon = when (g.status) {
+                SessionToolStatus.SESSION_TOOL_STATUS_ERROR,
+                SessionToolStatus.SESSION_TOOL_STATUS_DENIED,
+                -> Lucide.X
+                SessionToolStatus.SESSION_TOOL_STATUS_RUNNING,
+                SessionToolStatus.SESSION_TOOL_STATUS_UNCONFIRMED,
+                SessionToolStatus.SESSION_TOOL_STATUS_BACKGROUND,
+                -> Lucide.LoaderCircle
                 else -> Lucide.Check
             }
             Column(Modifier.padding(horizontal = ChatSide).animateContentSize(Motion.enter(Motion.BASE))) {
@@ -392,6 +393,14 @@ internal fun TimelineItemView(
                             onToggle = { commands = if (cid in commands) commands - cid else commands + cid },
                             modifier = Modifier.padding(start = 10.dp),
                         )
+                    }
+                } else {
+                    val indexed = g.callsList.flatMap { c ->
+                        val cSeq = c.seq.takeIf { it > 0L } ?: item.seq
+                        c.imageViewsList.mapIndexed { idx, img -> Triple(cSeq, idx, img) }
+                    }
+                    if (indexed.isNotEmpty()) {
+                        ImageRow(indexed.map { it.third }, { i -> indexed.getOrNull(i)?.let { chat?.onImage?.invoke(it.first, it.second) } })
                     }
                 }
             }

@@ -508,6 +508,7 @@ func buildSessionTimeline(
 				hasLocalEarlier := applyTimelineWindow(out, folded, win, ui, in.EventRev)
 				finalizeTimelineStatus(out, in, hasLocalEarlier)
 				populateTimelineMarkdown(st, out.Items)
+				populateRunningToolMeta(out.Items, header, in.Projection != nil && len(in.Projection.Approvals) > 0, st.Cal.NowMs)
 				var headerTitle *corev1.Text
 				if header != nil && header.Found {
 					headerTitle = header.Title
@@ -1148,6 +1149,7 @@ func buildSessionTimeline(
 	hasLocalEarlier := applyTimelineWindow(out, folded, win, ui, in.EventRev)
 	finalizeTimelineStatus(out, in, hasLocalEarlier)
 	populateTimelineMarkdown(st, out.Items)
+	populateRunningToolMeta(out.Items, header, in.Projection != nil && len(in.Projection.Approvals) > 0, st.Cal.NowMs)
 	var headerTitle *corev1.Text
 	if header != nil && header.Found {
 		headerTitle = header.Title
@@ -1494,8 +1496,79 @@ func buildCompletedToolMeta(item *corev1.SessionToolCallItem) *corev1.Text {
 	return nil
 }
 
+func formatToolClock(ms int64) string {
+	s := ms / 1000
+	if s < 0 {
+		s = 0
+	}
+	pad2 := func(n int64) string {
+		if n < 10 {
+			return "0" + strconv.FormatInt(n, 10)
+		}
+		return strconv.FormatInt(n, 10)
+	}
+	if s >= 3600 {
+		return strconv.FormatInt(s/3600, 10) + ":" + pad2((s%3600)/60) + ":" + pad2(s%60)
+	}
+	return strconv.FormatInt(s/60, 10) + ":" + pad2(s%60)
+}
+
+func populateRunningToolMeta(items []*corev1.SessionTimelineItem, header *corev1.SessionHeaderView, awaitingApproval bool, nowMs int64) {
+	online := header == nil || header.ComputerOnline
+	for i, it := range items {
+		tc := it.GetToolCall()
+		if tc == nil || tc.Status != corev1.SessionToolStatus_SESSION_TOOL_STATUS_RUNNING {
+			continue
+		}
+		freezeAt := tc.FrozenAtMs
+		if freezeAt <= 0 && !online && header != nil && header.FrozenAtMs > 0 {
+			freezeAt = header.FrozenAtMs
+		}
+		frozen := freezeAt > 0 || !online
+		var elapsedMs int64
+		hasElapsed := false
+		if tc.SinceMs > 0 && (freezeAt > 0 || nowMs > 0) {
+			end := nowMs
+			if freezeAt > 0 {
+				end = freezeAt
+			}
+			if end > tc.SinceMs {
+				elapsedMs = end - tc.SinceMs
+			}
+			hasElapsed = true
+		} else if tc.ElapsedMs > 0 {
+			elapsedMs = tc.ElapsedMs
+			hasElapsed = true
+		}
+		var ran *corev1.Text
+		if hasElapsed {
+			ran = text.Msg(text.KeyToolsElapsed, text.Str("duration", formatToolClock(elapsedMs)))
+		}
+		var meta *corev1.Text
+		switch {
+		case frozen:
+			if ran != nil {
+				meta = text.Msg(text.KeyToolsElapsedSync, text.ArgText("elapsed", text.JoinLiteral("", ran, text.Plain(" · "))))
+			} else {
+				meta = text.Msg(text.KeyToolsWaitingSync)
+			}
+		case awaitingApproval:
+			meta = text.Msg(text.KeyListStateApproval)
+		default:
+			meta = ran
+		}
+		tcCopy := *tc
+		tcCopy.RunningFrozen = frozen
+		tcCopy.RunningMetaText = meta
+		itCopy := *it
+		itCopy.Kind = &corev1.SessionTimelineItem_ToolCall{ToolCall: &tcCopy}
+		items[i] = &itCopy
+	}
+}
+
 func buildToolGroupItem(calls []*corev1.SessionToolCallItem) *corev1.SessionToolGroupItem {
 	var cmdCount, editCount, otherCount, imgCount int32
+	hasError, hasRunning := false, false
 	for _, c := range calls {
 		switch c.ToolKind {
 		case v1.ToolKind_TOOL_KIND_COMMAND:
@@ -1505,7 +1578,22 @@ func buildToolGroupItem(calls []*corev1.SessionToolCallItem) *corev1.SessionTool
 		default:
 			otherCount++
 		}
+		switch c.Status {
+		case corev1.SessionToolStatus_SESSION_TOOL_STATUS_ERROR,
+			corev1.SessionToolStatus_SESSION_TOOL_STATUS_DENIED:
+			hasError = true
+		case corev1.SessionToolStatus_SESSION_TOOL_STATUS_RUNNING,
+			corev1.SessionToolStatus_SESSION_TOOL_STATUS_UNCONFIRMED,
+			corev1.SessionToolStatus_SESSION_TOOL_STATUS_BACKGROUND:
+			hasRunning = true
+		}
 		imgCount += int32(len(c.ImageViews))
+	}
+	status := corev1.SessionToolStatus_SESSION_TOOL_STATUS_OK
+	if hasError {
+		status = corev1.SessionToolStatus_SESSION_TOOL_STATUS_ERROR
+	} else if hasRunning {
+		status = corev1.SessionToolStatus_SESSION_TOOL_STATUS_RUNNING
 	}
 	n := int64(len(calls))
 	var summary *corev1.Text
@@ -1524,6 +1612,7 @@ func buildToolGroupItem(calls []*corev1.SessionToolCallItem) *corev1.SessionTool
 		EditCount:    editCount,
 		OtherCount:   otherCount,
 		ImageCount:   imgCount,
+		Status:       status,
 	}
 }
 

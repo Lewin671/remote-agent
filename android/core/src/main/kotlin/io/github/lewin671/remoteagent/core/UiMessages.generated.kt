@@ -1762,8 +1762,6 @@ object UiMessages {
     fun toolsAndroidBackgroundLabel(name: String): UiMessage = UiMessage("tools.android_background_label", mapOf("name" to name))
     fun toolsAndroidCollapsed(): UiMessage = UiMessage("tools.android_collapsed")
     fun toolsAndroidEdit(): UiMessage = UiMessage("tools.android_edit")
-    fun toolsAndroidProcessing(): UiMessage = UiMessage("tools.android_processing")
-    fun toolsAndroidSyncSuffix(): UiMessage = UiMessage("tools.android_sync_suffix")
     fun toolsBackground(): UiMessage = UiMessage("tools.background")
     fun toolsBackgroundAgent(): UiMessage = UiMessage("tools.background_agent")
     fun toolsBackgroundReturned(): UiMessage = UiMessage("tools.background_returned")

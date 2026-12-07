@@ -2467,3 +2467,116 @@ func TestSessionDockUrgentAndFoldState(t *testing.T) {
 		t.Fatalf("expected folded=false after explicit expand action")
 	}
 }
+
+func TestSessionRunningToolTickLifecycle(t *testing.T) {
+	nowMs := int64(1_791_078_060_000)
+	runEv := &v1.Event{
+		Seq:  1,
+		Time: &timestamppb.Timestamp{Seconds: nowMs / 1000},
+		Kind: &v1.Event_ToolStarted{ToolStarted: &v1.ToolStarted{CallId: "c1", Kind: v1.ToolKind_TOOL_KIND_COMMAND, Title: "make test"}},
+	}
+	sess := testrelay.DemoSession(
+		"s-tool", "m-on", 1, nowMs, 0,
+		&v1.Session{Id: "s-tool", Cwd: "/work/app", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_RUNNING},
+		nil,
+	)
+	c := makeSemanticTestCore(t, sess, nil)
+	rawEv, err := proto.Marshal(runEv)
+	if err != nil {
+		t.Fatalf("marshal runEv: %v", err)
+	}
+	c.Dispatch(&corev1.Event{
+		NowMs: nowMs,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
+			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
+				SessionEvents: []*corev1.DemoSessionEvents{{SessionId: "s-tool", RawEvents: [][]byte{rawEv}, Replace: true}},
+			},
+		}}},
+	})
+	hasCancel := func(b *corev1.EffectBatch, key string) bool {
+		for _, eff := range b.GetEffects() {
+			if ct := eff.GetLifecycle().GetCancelTimer(); ct != nil && ct.Key == key {
+				return true
+			}
+		}
+		return false
+	}
+
+	// Not visible yet -> no tool tick timer scheduled.
+	bWatch := c.Dispatch(&corev1.Event{
+		NowMs: nowMs,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
+			SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-tool", Watched: true},
+		}}},
+	})
+	if findUITransientTimer(bWatch, "session-tool:s-tool") != nil {
+		t.Fatalf("must not schedule tool tick timer when session is not visible")
+	}
+
+	// Enter visible session -> schedules 1000ms tick timer.
+	bVis := c.Dispatch(&corev1.Event{
+		NowMs: nowMs,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SetVisibleSession{
+			SetVisibleSession: &corev1.SetVisibleSessionAction{SessionId: "s-tool", OwnerId: "o1"},
+		}}},
+	})
+	tmr := findUITransientTimer(bVis, "session-tool:s-tool")
+	if tmr == nil || tmr.DelayMs != 1_000 {
+		t.Fatalf("expected 1000ms session-tool timer when visible and running, got %+v", tmr)
+	}
+
+	// Fire tick at +1s -> renders Session with 0:01 and reschedules next 1s tick.
+	bTick := c.Dispatch(&corev1.Event{
+		NowMs: nowMs + 1_000,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+			TimerFired: &corev1.TimerFiredEvent{TimerId: tmr.TimerId, Kind: tmr.Kind, Key: tmr.Key},
+		}}},
+	})
+	if !slices.Contains(collectRenderTargets(bTick), corev1.ScreenTarget_SCREEN_TARGET_SESSION) {
+		t.Fatalf("expected SCREEN_TARGET_SESSION render on tool tick")
+	}
+	if next := findUITransientTimer(bTick, "session-tool:s-tool"); next == nil || next.DelayMs != 1_000 {
+		t.Fatalf("expected rescheduled 1000ms session-tool timer, got %+v", next)
+	}
+	vmTick, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-tool"}}})
+	var gotDur string
+	for _, it := range vmTick.GetSession().GetTimeline().GetItems() {
+		if tc := it.GetToolCall(); tc != nil && len(tc.GetRunningMetaText().GetArgs()) > 0 {
+			gotDur = tc.GetRunningMetaText().GetArgs()[0].GetStrValue()
+		}
+	}
+	if gotDur != "0:01" {
+		t.Fatalf("expected elapsed 0:01 after +1s tick, got %q", gotDur)
+	}
+
+	// Background -> cancels timer; foreground -> reschedules.
+	bBg := c.Dispatch(&corev1.Event{
+		NowMs: nowMs + 1_500,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_BACKGROUND},
+		}}},
+	})
+	if !hasCancel(bBg, "session-tool:s-tool") {
+		t.Fatalf("expected session-tool timer canceled on background")
+	}
+	bFg := c.Dispatch(&corev1.Event{
+		NowMs: nowMs + 2_000,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_FOREGROUND},
+		}}},
+	})
+	if findUITransientTimer(bFg, "session-tool:s-tool") == nil {
+		t.Fatalf("expected session-tool timer rescheduled on foreground")
+	}
+
+	// Leave visible session -> cancels timer.
+	bLeave := c.Dispatch(&corev1.Event{
+		NowMs: nowMs + 2_500,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SetVisibleSession{
+			SetVisibleSession: &corev1.SetVisibleSessionAction{SessionId: "", OwnerId: "o1"},
+		}}},
+	})
+	if !hasCancel(bLeave, "session-tool:s-tool") {
+		t.Fatalf("expected session-tool timer canceled on leaving session")
+	}
+}

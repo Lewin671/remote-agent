@@ -399,7 +399,6 @@ struct ChatPane: View {
         let rows = buildTimelineRows(items: tl.items)
         let env = ChatEnv(
             agent: header.agent != .unspecified ? header.agent : defaultAgent,
-            frozenAt: header.frozenAtMs,
             session: sessionID
         )
         let jump = context.sessionStore.scheduledJump(sessionID)

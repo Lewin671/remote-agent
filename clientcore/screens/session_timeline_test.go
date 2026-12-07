@@ -1458,3 +1458,92 @@ func TestInputStateTimelineItems(t *testing.T) {
 		}
 	})
 }
+
+func TestToolGroupStatusAndRunningToolMeta(t *testing.T) {
+	t.Run("tool_group_status", func(t *testing.T) {
+		for _, tc := range []struct {
+			name     string
+			statuses []corev1.SessionToolStatus
+			want     corev1.SessionToolStatus
+		}{
+			{"all_ok", []corev1.SessionToolStatus{corev1.SessionToolStatus_SESSION_TOOL_STATUS_OK, corev1.SessionToolStatus_SESSION_TOOL_STATUS_OK}, corev1.SessionToolStatus_SESSION_TOOL_STATUS_OK},
+			{"with_error", []corev1.SessionToolStatus{corev1.SessionToolStatus_SESSION_TOOL_STATUS_OK, corev1.SessionToolStatus_SESSION_TOOL_STATUS_ERROR}, corev1.SessionToolStatus_SESSION_TOOL_STATUS_ERROR},
+			{"with_denied", []corev1.SessionToolStatus{corev1.SessionToolStatus_SESSION_TOOL_STATUS_OK, corev1.SessionToolStatus_SESSION_TOOL_STATUS_DENIED}, corev1.SessionToolStatus_SESSION_TOOL_STATUS_ERROR},
+			{"with_unconfirmed", []corev1.SessionToolStatus{corev1.SessionToolStatus_SESSION_TOOL_STATUS_OK, corev1.SessionToolStatus_SESSION_TOOL_STATUS_UNCONFIRMED}, corev1.SessionToolStatus_SESSION_TOOL_STATUS_RUNNING},
+			{"error_beats_running", []corev1.SessionToolStatus{corev1.SessionToolStatus_SESSION_TOOL_STATUS_BACKGROUND, corev1.SessionToolStatus_SESSION_TOOL_STATUS_ERROR}, corev1.SessionToolStatus_SESSION_TOOL_STATUS_ERROR},
+		} {
+			calls := make([]*corev1.SessionToolCallItem, len(tc.statuses))
+			for i, s := range tc.statuses {
+				calls[i] = &corev1.SessionToolCallItem{CallId: "c", Status: s}
+			}
+			grp := buildToolGroupItem(calls)
+			if grp.GetStatus() != tc.want {
+				t.Fatalf("%s: group status = %v, want %v", tc.name, grp.GetStatus(), tc.want)
+			}
+		}
+	})
+
+	t.Run("running_tool_meta_and_frozen", func(t *testing.T) {
+		base := int64(1_791_078_060_000)
+		buildRunning := func(nowMs int64, online bool, offlineSinceMs int64, sinceMs int64, hasApproval bool) *corev1.SessionToolCallItem {
+			s := &lists.Session{ID: "s1", MachineID: "m1", Info: &v1.Session{Id: "s1", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_RUNNING}}
+			m := &lists.Machine{ID: "m1", Online: online, LastSeenMs: offlineSinceMs}
+			st := NewState(&world.State{
+				World: lists.World{Connection: lists.ConnConnected, Machines: []*lists.Machine{m}, Sessions: []*lists.Session{s}},
+				Cal:   lists.Calendar{NowMs: nowMs},
+			})
+			proj := &projection.State{
+				Running: true,
+				Tools:   []*projection.RunningTool{{Seq: 1, CallId: "c1", Kind: v1.ToolKind_TOOL_KIND_COMMAND, Title: "sleep 10", SinceMs: sinceMs}},
+			}
+			if hasApproval {
+				proj.Approvals = []*projection.PendingApproval{{ApprovalId: "ap1", Request: &v1.ApprovalRequested{ApprovalId: "ap1", Command: "sleep 10"}}}
+			}
+			vm := BuildSessionView(world.SessionSnapshot{
+				Found:      true,
+				LiveLoaded: true,
+				Conn:       lists.ConnConnected,
+				Session:    s,
+				Machine:    m,
+				Events:     []*v1.Event{{Seq: 1, Kind: &v1.Event_ToolStarted{ToolStarted: &v1.ToolStarted{CallId: "c1", Title: "sleep 10"}}}},
+				Projection: proj,
+			}, st, &corev1.SessionScreenRequest{SessionId: "s1"}, nil)
+			for _, it := range vm.GetTimeline().GetItems() {
+				if tc := it.GetToolCall(); tc != nil {
+					return tc
+				}
+			}
+			t.Fatalf("expected running tool item")
+			return nil
+		}
+
+		// 0s & 2s must NOT hide (<3s iOS bug fixed) and must format with tools.elapsed.
+		tc0 := buildRunning(base, true, 0, base, false)
+		if tc0.GetRunningFrozen() || tc0.GetRunningMetaText().GetKey() != text.KeyToolsElapsed || tc0.GetRunningMetaText().GetArgs()[0].GetStrValue() != "0:00" {
+			t.Fatalf("0s running tool = frozen:%v meta:%+v", tc0.GetRunningFrozen(), tc0.GetRunningMetaText())
+		}
+		tc2 := buildRunning(base+2_000, true, 0, base, false)
+		if tc2.GetRunningMetaText().GetArgs()[0].GetStrValue() != "0:02" {
+			t.Fatalf("2s running tool = %+v", tc2.GetRunningMetaText())
+		}
+		tcHr := buildRunning(base+3_723_000, true, 0, base, false)
+		if tcHr.GetRunningMetaText().GetArgs()[0].GetStrValue() != "1:02:03" {
+			t.Fatalf("1h02m03s running tool = %+v", tcHr.GetRunningMetaText())
+		}
+		// Awaiting approval replaces timer with list_state.approval.
+		tcAp := buildRunning(base+5_000, true, 0, base, true)
+		if tcAp.GetRunningFrozen() || tcAp.GetRunningMetaText().GetKey() != text.KeyListStateApproval {
+			t.Fatalf("awaiting approval tool = frozen:%v meta:%+v", tcAp.GetRunningFrozen(), tcAp.GetRunningMetaText())
+		}
+		// Offline freezes elapsed at offlineSinceMs and wraps with tools.elapsed_sync.
+		tcFrz := buildRunning(base+50_000, false, base+5_000, base, false)
+		if !tcFrz.GetRunningFrozen() || tcFrz.GetRunningMetaText().GetKey() != text.KeyToolsElapsedSync {
+			t.Fatalf("offline frozen tool = frozen:%v meta:%+v", tcFrz.GetRunningFrozen(), tcFrz.GetRunningMetaText())
+		}
+		// Offline with no sinceMs uses tools.waiting_sync.
+		tcNoSince := buildRunning(base+50_000, false, base+5_000, 0, false)
+		if !tcNoSince.GetRunningFrozen() || tcNoSince.GetRunningMetaText().GetKey() != text.KeyToolsWaitingSync {
+			t.Fatalf("offline no-since tool = frozen:%v meta:%+v", tcNoSince.GetRunningFrozen(), tcNoSince.GetRunningMetaText())
+		}
+	})
+}

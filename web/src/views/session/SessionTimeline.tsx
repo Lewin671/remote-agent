@@ -4,7 +4,6 @@ import { renderText } from "../../core/text";
 import type { OutboxAttachmentSummary } from "../../gen/remoteagent/core/v1/attachments_pb";
 import { ConnState, SessionDisplayStatus } from "../../gen/remoteagent/core/v1/home_view_pb";
 import {
-  SessionDockKind,
   SessionTimelineRevealState,
   type SessionTimelineItem,
   type SessionViewModel,
@@ -60,9 +59,7 @@ export const ChatBody = memo(function ChatBody({
   const sid = vm.sessionId;
   const header = vm.header;
   const timeline = vm.timeline;
-  const dock = vm.dock;
   const locale = i18n.useLocale();
-  const lostAt = header && header.frozenAtMs !== 0n ? Number(header.frozenAtMs) : undefined;
 
   const scroller = useRef<HTMLDivElement>(null);
   const getScrollStore = () => {
@@ -99,7 +96,6 @@ export const ChatBody = memo(function ChatBody({
   const historyNotice = renderText(timeline?.historyNotice);
   const topBanner = timeline?.topBanner;
   const bottomBanner = timeline?.bottomBanner;
-  const awaitingApprovalTool = !!(dock?.hasItem && dock.kind === SessionDockKind.APPROVAL);
 
   const readyRef = useRef({ sid, ready: false });
   const seenWaterSeq = useRef<bigint | undefined>(undefined);
@@ -289,8 +285,6 @@ export const ChatBody = memo(function ChatBody({
     </>
   );
 
-  const online = header?.computerOnline ?? true;
-
   const renderEntry = useCallback(
     (entry: TimelineRowEntry) => {
       return (
@@ -298,9 +292,6 @@ export const ChatBody = memo(function ChatBody({
           <TimelineRow
             item={entry.item}
             sessionId={sid}
-            online={online}
-            lostAt={lostAt}
-            awaitingApproval={awaitingApprovalTool}
             remote={remote}
             locale={locale}
             onTerminal={onTerminal}
@@ -312,7 +303,7 @@ export const ChatBody = memo(function ChatBody({
         </RowState>
       );
     },
-    [sid, online, remote, lostAt, awaitingApprovalTool, locale, onTerminal, attachments, outboxAttachments, onRestoreText, onExpandGroup],
+    [sid, remote, locale, onTerminal, attachments, outboxAttachments, onRestoreText, onExpandGroup],
   );
 
   return (

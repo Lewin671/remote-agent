@@ -255,4 +255,21 @@ public interface SessionToolCallItemOrBuilder extends
    * @return The completedMetaText.
    */
   io.github.lewin671.remoteagent.core.proto.Text getCompletedMetaText();
+
+  /**
+   * <code>.remoteagent.core.v1.Text running_meta_text = 28 [json_name = "runningMetaText"];</code>
+   * @return Whether the runningMetaText field is set.
+   */
+  boolean hasRunningMetaText();
+  /**
+   * <code>.remoteagent.core.v1.Text running_meta_text = 28 [json_name = "runningMetaText"];</code>
+   * @return The runningMetaText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getRunningMetaText();
+
+  /**
+   * <code>bool running_frozen = 29 [json_name = "runningFrozen"];</code>
+   * @return The runningFrozen.
+   */
+  boolean getRunningFrozen();
 }

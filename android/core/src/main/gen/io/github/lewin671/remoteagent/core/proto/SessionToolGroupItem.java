@@ -267,6 +267,48 @@ public  final class SessionToolGroupItem extends
     imageCount_ = 0;
   }
 
+  public static final int STATUS_FIELD_NUMBER = 7;
+  private int status_;
+  /**
+   * <code>.remoteagent.core.v1.SessionToolStatus status = 7 [json_name = "status"];</code>
+   * @return The enum numeric value on the wire for status.
+   */
+  @java.lang.Override
+  public int getStatusValue() {
+    return status_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionToolStatus status = 7 [json_name = "status"];</code>
+   * @return The status.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.SessionToolStatus getStatus() {
+    io.github.lewin671.remoteagent.core.proto.SessionToolStatus result = io.github.lewin671.remoteagent.core.proto.SessionToolStatus.forNumber(status_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.SessionToolStatus.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionToolStatus status = 7 [json_name = "status"];</code>
+   * @param value The enum numeric value on the wire for status to set.
+   */
+  private void setStatusValue(int value) {
+      status_ = value;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionToolStatus status = 7 [json_name = "status"];</code>
+   * @param value The status to set.
+   */
+  private void setStatus(io.github.lewin671.remoteagent.core.proto.SessionToolStatus value) {
+    status_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionToolStatus status = 7 [json_name = "status"];</code>
+   */
+  private void clearStatus() {
+
+    status_ = 0;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SessionToolGroupItem parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -625,6 +667,52 @@ public  final class SessionToolGroupItem extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.SessionToolStatus status = 7 [json_name = "status"];</code>
+     * @return The enum numeric value on the wire for status.
+     */
+    @java.lang.Override
+    public int getStatusValue() {
+      return instance.getStatusValue();
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionToolStatus status = 7 [json_name = "status"];</code>
+     * @param value The status to set.
+     * @return This builder for chaining.
+     */
+    public Builder setStatusValue(int value) {
+      copyOnWrite();
+      instance.setStatusValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionToolStatus status = 7 [json_name = "status"];</code>
+     * @return The status.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.SessionToolStatus getStatus() {
+      return instance.getStatus();
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionToolStatus status = 7 [json_name = "status"];</code>
+     * @param value The enum numeric value on the wire for status to set.
+     * @return This builder for chaining.
+     */
+    public Builder setStatus(io.github.lewin671.remoteagent.core.proto.SessionToolStatus value) {
+      copyOnWrite();
+      instance.setStatus(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionToolStatus status = 7 [json_name = "status"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearStatus() {
+      copyOnWrite();
+      instance.clearStatus();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionToolGroupItem)
   }
   @java.lang.Override
@@ -649,10 +737,11 @@ public  final class SessionToolGroupItem extends
             "editCount_",
             "otherCount_",
             "imageCount_",
+            "status_",
           };
           java.lang.String info =
-              "\u0000\u0006\u0000\u0001\u0001\u0006\u0006\u0000\u0001\u0000\u0001\u001b\u0002\u1009" +
-              "\u0000\u0003\u0004\u0004\u0004\u0005\u0004\u0006\u0004";
+              "\u0000\u0007\u0000\u0001\u0001\u0007\u0007\u0000\u0001\u0000\u0001\u001b\u0002\u1009" +
+              "\u0000\u0003\u0004\u0004\u0004\u0005\u0004\u0006\u0004\u0007\f";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

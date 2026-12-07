@@ -50,34 +50,6 @@
     "zh-CN": "编辑"
   },
   {
-    "en": "Processing",
-    "key": "tools.android_processing",
-    "notes": "Android 批次 B：Tools.kt 的现有显示文案，保留原中文措辞与标点。无变量。短标签保持紧凑；说明正文可多行。英文初稿待审。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "处理中"
-  },
-  {
-    "en": " · Waiting for sync",
-    "key": "tools.android_sync_suffix",
-    "notes": "Android 批次 B：Tools.kt 的现有显示文案，保留原中文措辞与标点。无变量。短标签保持紧凑；说明正文可多行。英文初稿待审。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": " · 等待同步"
-  },
-  {
     "en": "Running in background",
     "key": "tools.background",
     "notes": "聊天工具调用行的可视状态/摘要。可视短标签/状态提示。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",
