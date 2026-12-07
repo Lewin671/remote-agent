@@ -274,7 +274,9 @@ export const ChatBody = memo(function ChatBody({
   }, [sent]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const showTopEarlier = !!(timeline?.loadingEarlier || topBanner || timeline?.canLoadEarlier);
-  const contentVersion = useMemo(() => {
+  // Hashing every row is costly while output streams, so the fingerprint is
+  // computed only when HistoryRows saves or compares a scroll snapshot.
+  const contentVersion = useMemo(() => () => {
     const chromeTag = [
       locale,
       showTopEarlier ? 1 : 0,

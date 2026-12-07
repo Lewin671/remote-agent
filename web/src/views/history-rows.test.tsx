@@ -379,7 +379,7 @@ it("keeps mo-hold active while tall unmeasured rows are still growing, then rele
           el.getBoundingClientRect = () => new DOMRect(0, 0, 600, 600);
           el.scrollTo = (options) => { if (typeof options === "object") el.scrollTop = options.top ?? 0; el.dispatchEvent(new Event("scroll")); };
         }}>
-          <HistoryRows items={items} contentVersion="tall-v1" render={(it) => <p>{it.text}</p>} scroller={scroller} remote={remote} sid="s-tall" follow={() => true} loaded ready long header={<p>start</p>} footer={<p>end</p>} />
+          <HistoryRows items={items} contentVersion={() => "tall-v1"} render={(it) => <p>{it.text}</p>} scroller={scroller} remote={remote} sid="s-tall" follow={() => true} loaded ready long header={<p>start</p>} footer={<p>end</p>} />
         </div>
       </VirtuosoMockContext.Provider>,
     ));
@@ -423,7 +423,7 @@ it("skips mo-hold on cached mid-history return only when contentVersion matches"
         });
         el.scrollTo = (options) => { if (typeof options === "object") el.scrollTop = options.top ?? 0; el.dispatchEvent(new Event("scroll")); };
       }}>
-        <HistoryRows items={items} contentVersion={version} render={(it) => <p>{it.text}</p>} scroller={scroller} remote={remote} sid="s-ver" follow={() => false} loaded ready long header={<p>start</p>} footer={<p>end</p>} />
+        <HistoryRows items={items} contentVersion={() => version} render={(it) => <p>{it.text}</p>} scroller={scroller} remote={remote} sid="s-ver" follow={() => false} loaded ready long header={<p>start</p>} footer={<p>end</p>} />
       </div>
     </VirtuosoMockContext.Provider>
   );

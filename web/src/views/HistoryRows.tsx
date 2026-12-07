@@ -31,8 +31,9 @@ type Props<T> = {
   focusKey?: string;
   /** A class for a row that has only now arrived (its entrance). */
   rowClass?: (item: T) => string | undefined;
-  /** Opaque content fingerprint so exact scroll snapshots are only reused when row content also matches. */
-  contentVersion?: string;
+  /** Opaque content fingerprint, computed on demand, so exact scroll snapshots
+   * are only reused when row content also matches. */
+  contentVersion?: () => string;
   /** The history is known to be long before all of it is here (the session's
    * event count), so the virtual list is used from the first draw instead of
    * replacing the plain one when the count passes 100. */
@@ -135,13 +136,15 @@ function WindowedRows<T extends { key: string }>({ items, contentVersion, render
   count.current = items.length + 2;
   const [saved] = useState(() => positions.get(remote)?.get(sid));
   const [top] = useState(() => initialTop ?? { top: parent.scrollTop, stick: follow() });
-  const matchesSavedSnapshot =
-    !!saved &&
-    saved.count === items.length + 2 &&
-    saved.width === parent.clientWidth &&
-    saved.first === firstAtMount.current &&
-    contentVersion !== undefined &&
-    saved.version === contentVersion;
+  const [matchesSavedSnapshot] = useState(
+    () =>
+      !!saved &&
+      saved.count === items.length + 2 &&
+      saved.width === parent.clientWidth &&
+      saved.first === firstAtMount.current &&
+      contentVersion !== undefined &&
+      saved.version === contentVersion(),
+  );
   // Crossing the small-list threshold must preserve the row being read,
   // including variable heights; a pixel offset based on estimated sizes cannot.
   const [anchor] = useState(() => {
@@ -160,7 +163,7 @@ function WindowedRows<T extends { key: string }>({ items, contentVersion, render
   });
   const firstNow = useRef(first);
   firstNow.current = first;
-  const restore = !focusKey && !top.stick && !anchor && matchesSavedSnapshot ? saved.state : undefined;
+  const restore = !focusKey && !top.stick && !anchor && matchesSavedSnapshot ? saved?.state : undefined;
   const hasExactRestore = useRef(!!restore);
   useLayoutEffect(() => {
     // Returning to a cached session with an exact Virtuoso snapshot (same count,
@@ -255,7 +258,7 @@ function WindowedRows<T extends { key: string }>({ items, contentVersion, render
         count: count.current,
         width: parent.clientWidth,
         first: firstNow.current,
-        version: contentVersionRef.current,
+        version: contentVersionRef.current?.(),
         anchor: row && item ? { key: item.key, offset: edge - row.getBoundingClientRect().top } : undefined,
       });
       while (map.size > 8) map.delete(map.keys().next().value!);
