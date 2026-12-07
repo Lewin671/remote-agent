@@ -116,6 +116,7 @@ type Relay struct {
 	recoveryNow           func() time.Time
 	recoveryTicks         <-chan time.Time
 	onRecoveryTick        func()
+	dialWithTimeout       func(parent context.Context, d time.Duration) (context.Context, context.CancelFunc)
 	readyTimeout          time.Duration
 	syncRetryBase         time.Duration
 	publishSessionTimeout time.Duration

@@ -44,6 +44,7 @@ func TestRecoveryNetworkChangeRetiresOnlyTheObsoleteSecurityRound(t *testing.T) 
 	ready := make(chan struct{}, 4)
 	armed.Store(true)
 	e.startRelayBackend(e.backend, func(r *relay.Relay) {
+		relay.SetRecoveryTicksForTest(r, make(chan time.Time), nil)
 		relay.SetNetworkChangesForTest(r, changes)
 		relay.ObserveRecoveryForTest(r, func(event string) {
 			if event == "ready" {
@@ -73,9 +74,7 @@ func TestRecoveryNetworkChangeRetiresOnlyTheObsoleteSecurityRound(t *testing.T) 
 		t.Fatal("new authenticated path waited for the obsolete round")
 	}
 	s := e.session(t, "security-recovery", 0)
-	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
-	defer cancel()
-	if _, err := e.client.Do(ctx, s, &pb.Command{Kind: &pb.Command_RenameSession{RenameSession: &pb.RenameSessionRequest{SessionId: s.ID, Title: "recovered"}}}); err != nil {
+	if _, err := e.client.Do(t.Context(), s, &pb.Command{Kind: &pb.Command_RenameSession{RenameSession: &pb.RenameSessionRequest{SessionId: s.ID, Title: "recovered"}}}); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -194,9 +193,7 @@ func TestRecoveryBlackholeBecomesUsableWithoutSocketClose(t *testing.T) {
 	}
 	e.online(t, true)
 	s := e.session(t, "recovery", 0)
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-	defer cancel()
-	if _, err := e.client.Do(ctx, s, &pb.Command{Kind: &pb.Command_RenameSession{RenameSession: &pb.RenameSessionRequest{SessionId: s.ID, Title: "recovered"}}}); err != nil {
+	if _, err := e.client.Do(t.Context(), s, &pb.Command{Kind: &pb.Command_RenameSession{RenameSession: &pb.RenameSessionRequest{SessionId: s.ID, Title: "recovered"}}}); err != nil {
 		t.Fatal(err)
 	}
 	if attempts.Load() != 2 {
@@ -285,8 +282,10 @@ func TestRecoverySuspectDialAbortsIfActiveLegResumesBeforeHello(t *testing.T) {
 	e.backend.add(t, "suspect-resume")
 	var readyCount atomic.Int32
 	firstReady := make(chan struct{}, 1)
+	ticks := make(chan time.Time, 4)
 	e.startRelayBackend(e.backend, func(r *relay.Relay) {
 		relay.SetRecoveryNowForTest(r, nowFn)
+		relay.SetRecoveryTicksForTest(r, ticks, nil)
 		relay.SetOnFrameForTest(r, func(isHeartbeat bool) {
 			if isHeartbeat {
 				select {
@@ -334,6 +333,7 @@ func TestRecoverySuspectDialAbortsIfActiveLegResumesBeforeHello(t *testing.T) {
 
 	// Advance past 15s silence -> triggers suspect candidate dial, paused right before StreamHello.
 	advance(16 * time.Second)
+	ticks <- nowFn()
 	select {
 	case <-candidateAtHello:
 	case <-t.Context().Done():
@@ -404,9 +404,10 @@ func TestRecoveryLostLegReconnectsImmediately(t *testing.T) {
 	var eventsMu sync.Mutex
 	var events []string
 	e.startRelayBackend(e.backend, func(r *relay.Relay) {
-		// Frozen clock guarantees liveness/backoff timers cannot fire; recovery must come
-		// directly from the "lost" read error event.
+		// Frozen clock and manual ticks guarantee liveness/backoff/wake timers cannot fire;
+		// recovery must come directly from the "lost" read error event.
 		relay.SetRecoveryNowForTest(r, func() time.Time { return frozenNow })
+		relay.SetRecoveryTicksForTest(r, make(chan time.Time), nil)
 		relay.ObserveRecoveryForTest(r, func(ev string) {
 			eventsMu.Lock()
 			events = append(events, ev)
@@ -476,11 +477,24 @@ func TestRecoveryNetworkHintKeepsHealthyTerminalAndExecution(t *testing.T) {
 		}
 	}
 	changes := make(chan uint64, 1)
-	running := e.startRelayBackend(e.backend, func(r *relay.Relay) { relay.SetNetworkChangesForTest(r, changes) })
+	ready := make(chan struct{}, 4)
+	e.startRelayBackend(e.backend, func(r *relay.Relay) {
+		relay.SetRecoveryTicksForTest(r, make(chan time.Time), nil)
+		relay.SetNetworkChangesForTest(r, changes)
+		relay.ObserveRecoveryForTest(r, func(ev string) {
+			if ev == "ready" {
+				ready <- struct{}{}
+			}
+		})
+	})
+	select {
+	case <-ready:
+	case <-t.Context().Done():
+		t.Fatal("initial path did not become ready")
+	}
 	e.online(t, true)
 	s := e.session(t, "recovery", 0)
-	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
-	defer cancel()
+	ctx := t.Context()
 	term, err := e.client.OpenTerminal(ctx, s)
 	if err != nil {
 		t.Fatal(err)
@@ -509,7 +523,11 @@ func TestRecoveryNetworkHintKeepsHealthyTerminalAndExecution(t *testing.T) {
 	case <-ctx.Done():
 		t.Fatal("network hint did not wake a new path")
 	}
-	waitFor(t, "authenticated replacement", func() bool { return relay.ReadyCountForTest(running) >= 2 })
+	select {
+	case <-ready:
+	case <-ctx.Done():
+		t.Fatal("authenticated replacement did not become ready")
+	}
 	// The original handler is deliberately still blocked. A fresh harmless
 	// operation proves the replacement is authenticated and executing calls.
 	_, err = e.client.Do(ctx, s, &pb.Command{Kind: &pb.Command_RenameSession{RenameSession: &pb.RenameSessionRequest{SessionId: s.ID, Title: "new path"}}})
@@ -719,27 +737,85 @@ func TestRecoveryPreservesReadyCandidateOnHintUnlessRouteGone(t *testing.T) {
 	}
 }
 
+type manualDialDeadlineCtx struct {
+	context.Context
+	done    chan struct{}
+	once    sync.Once
+	mu      sync.Mutex
+	err     error
+	stopPar func() bool
+}
+
+func newManualDialDeadlineCtx(parent context.Context) (ctx *manualDialDeadlineCtx, expire func(), cancel func()) {
+	c := &manualDialDeadlineCtx{
+		Context: parent,
+		done:    make(chan struct{}),
+	}
+	finish := func(err error) {
+		c.once.Do(func() {
+			c.mu.Lock()
+			c.err = err
+			c.mu.Unlock()
+			close(c.done)
+		})
+	}
+	c.stopPar = context.AfterFunc(parent, func() {
+		finish(parent.Err())
+	})
+	expire = func() {
+		c.stopPar()
+		finish(context.DeadlineExceeded)
+	}
+	cancel = func() {
+		c.stopPar()
+		finish(context.Canceled)
+	}
+	return c, expire, cancel
+}
+
+func (c *manualDialDeadlineCtx) Done() <-chan struct{} { return c.done }
+func (c *manualDialDeadlineCtx) Err() error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.err
+}
+
 func TestRecoveryDialBudgetFirstLoginVsCachedNetworkChange(t *testing.T) {
+	const readyTimeout = 5500 * time.Millisecond
 	var relayStarted, firstReady atomic.Bool
 	var streamAttempts atomic.Int32
-	stream2Canceled := make(chan time.Duration, 1)
+	loginEntered := make(chan struct{}, 1)
+	releaseLogin := make(chan struct{})
+	var releaseLoginOnce sync.Once
+	freeLogin := func() { releaseLoginOnce.Do(func() { close(releaseLogin) }) }
+	defer freeLogin()
+
+	stream2Entered := make(chan struct{}, 1)
+	stream2Canceled := make(chan struct{}, 1)
 	e := setupWithHandler(t, func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if relayStarted.Load() && !firstReady.Load() && strings.HasSuffix(r.URL.Path, "/Login") {
-				// Longer than 3s, shorter than 5.5s readyTimeout: succeeds only while initial dial keeps >3s budget.
 				select {
-				case <-time.After(3200 * time.Millisecond):
+				case loginEntered <- struct{}{}:
+				default:
+				}
+				select {
+				case <-releaseLogin:
 				case <-r.Context().Done():
 					return
 				}
 			}
 			if relayStarted.Load() && r.URL.Path == "/v1/stream" {
-				n := streamAttempts.Add(1)
-				if n == 2 {
-					// Hang the second dial; with a valid cached token, recovery dial context must cancel at 3s (<< 5.5s readyTimeout).
-					started := time.Now()
+				if streamAttempts.Add(1) == 2 {
+					select {
+					case stream2Entered <- struct{}{}:
+					default:
+					}
 					<-r.Context().Done()
-					stream2Canceled <- time.Since(started)
+					select {
+					case stream2Canceled <- struct{}{}:
+					default:
+					}
 					return
 				}
 			}
@@ -748,55 +824,99 @@ func TestRecoveryDialBudgetFirstLoginVsCachedNetworkChange(t *testing.T) {
 	})
 	e.backend.add(t, "budget")
 	changes := make(chan uint64, 1)
-	ready := make(chan time.Time, 4)
-	dials := make(chan time.Time, 8)
+	ready := make(chan struct{}, 4)
+	type dialAttempt struct {
+		budget time.Duration
+		expire func()
+	}
+	dialAttempts := make(chan dialAttempt, 8)
 	relayStarted.Store(true)
 	e.startRelayBackend(e.backend, func(r *relay.Relay) {
-		relay.SetReadyTimeoutForTest(r, 5500*time.Millisecond)
+		relay.SetReadyTimeoutForTest(r, readyTimeout)
+		relay.SetRecoveryTicksForTest(r, make(chan time.Time), nil)
 		relay.SetNetworkChangesForTest(r, changes)
+		relay.SetDialWithTimeoutForTest(r, func(parent context.Context, d time.Duration) (context.Context, context.CancelFunc) {
+			ctx, expire, cancel := newManualDialDeadlineCtx(parent)
+			dialAttempts <- dialAttempt{budget: d, expire: expire}
+			return ctx, cancel
+		})
 		relay.ObserveRecoveryForTest(r, func(ev string) {
 			if ev == "ready" {
-				ready <- time.Now()
-			} else if ev == "dial" {
-				dials <- time.Now()
+				ready <- struct{}{}
 			}
 		})
 	})
-	<-dials // initial dial
+
+	// Initial login dial keeps the full readyTimeout (not narrowed to 3s).
+	var attempt1 dialAttempt
+	select {
+	case attempt1 = <-dialAttempts:
+	case <-t.Context().Done():
+		t.Fatal("initial dial did not start")
+	}
+	if attempt1.budget != readyTimeout {
+		t.Fatalf("first dial budget=%v, want full readyTimeout %v", attempt1.budget, readyTimeout)
+	}
+	select {
+	case <-loginEntered:
+	case <-t.Context().Done():
+		t.Fatal("initial dial did not reach /Login")
+	}
+	freeLogin()
 	select {
 	case <-ready:
-	case <-time.After(5200 * time.Millisecond):
-		t.Fatal("first dial did not keep full readyTimeout (>3s)")
+	case <-t.Context().Done():
+		t.Fatal("first dial did not become ready")
 	}
 	firstReady.Store(true)
-	if streamAttempts.Load() != 1 || len(dials) != 0 {
-		t.Fatalf("first dial retried unexpectedly: streamAttempts=%d, extraDials=%d", streamAttempts.Load(), len(dials))
+	if streamAttempts.Load() != 1 || len(dialAttempts) != 0 {
+		t.Fatalf("first dial retried unexpectedly: streamAttempts=%d, extraDials=%d", streamAttempts.Load(), len(dialAttempts))
 	}
 
+	// Network change with a cached token narrows the dial budget to 3s and recovers after timeout.
 	changes <- 1
+	var attempt2 dialAttempt
 	select {
-	case elapsed := <-stream2Canceled:
-		if elapsed > 3800*time.Millisecond {
-			t.Fatalf("cached network recovery dial did not narrow to 3s budget: elapsed=%v", elapsed)
-		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("cached network recovery dial did not time out within 5s")
+	case attempt2 = <-dialAttempts:
+	case <-t.Context().Done():
+		t.Fatal("cached network recovery dial did not start")
+	}
+	if attempt2.budget != 3*time.Second {
+		t.Fatalf("cached network recovery dial budget=%v, want 3s", attempt2.budget)
+	}
+	select {
+	case <-stream2Entered:
+	case <-t.Context().Done():
+		t.Fatal("cached network recovery dial did not reach /v1/stream")
+	}
+	attempt2.expire()
+	select {
+	case <-stream2Canceled:
+	case <-t.Context().Done():
+		t.Fatal("cached network recovery dial did not cancel on budget expiry")
+	}
+	var attempt3 dialAttempt
+	select {
+	case attempt3 = <-dialAttempts:
+	case <-t.Context().Done():
+		t.Fatal("recovery did not retry after narrowed dial timeout")
+	}
+	if attempt3.budget != 3*time.Second {
+		t.Fatalf("cached network recovery retry budget=%v, want 3s", attempt3.budget)
 	}
 	select {
 	case <-ready:
-	case <-time.After(5 * time.Second):
+	case <-t.Context().Done():
 		t.Fatal("recovery did not become ready after narrowed dial timeout")
 	}
 }
 
 func TestRecoverySecurityFailureBlocksWakeNotNetworkChange(t *testing.T) {
 	var failSecurity atomic.Bool
-	var secCalls atomic.Int32
 	secFailed := make(chan struct{}, 16)
 	e := setupWithHandler(t, func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if strings.HasSuffix(r.URL.Path, "/GetSecurityStates") {
-				secCalls.Add(1)
 				if failSecurity.Load() {
 					http.Error(w, "unavailable", http.StatusServiceUnavailable)
 					select {
@@ -815,6 +935,7 @@ func TestRecoverySecurityFailureBlocksWakeNotNetworkChange(t *testing.T) {
 	ready := make(chan struct{}, 8)
 	e.startRelayBackend(e.backend, func(r *relay.Relay) {
 		relay.SetSecurityIntervalForTest(r, 40*time.Millisecond)
+		relay.SetRecoveryTicksForTest(r, make(chan time.Time), nil)
 		relay.SetNetworkChangesForTest(r, changes)
 		relay.SetWakeEventsForTest(r, wakes)
 		relay.ObserveRecoveryForTest(r, func(ev string) {
@@ -829,14 +950,17 @@ func TestRecoverySecurityFailureBlocksWakeNotNetworkChange(t *testing.T) {
 		t.Fatal("initial ready timeout")
 	}
 	failSecurity.Store(true)
-	beforeCalls := secCalls.Load()
 	changes <- 1
 	select {
 	case <-ready:
 	case <-t.Context().Done():
 		t.Fatal("pure network change must not be blocked by GetSecurityStates failure")
 	}
-	waitFor(t, "background security sync poll", func() bool { return secCalls.Load() > beforeCalls })
+	select {
+	case <-secFailed:
+	case <-t.Context().Done():
+		t.Fatal("expected background security sync to keep polling after network change")
+	}
 
 	for len(secFailed) > 0 {
 		<-secFailed

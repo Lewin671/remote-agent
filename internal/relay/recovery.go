@@ -127,6 +127,13 @@ const (
 	wakeJumpThreshold    = 3 * time.Second
 )
 
+func (r *Relay) withDialTimeout(parent context.Context, d time.Duration) (context.Context, context.CancelFunc) {
+	if r != nil && r.dialWithTimeout != nil {
+		return r.dialWithTimeout(parent, d)
+	}
+	return context.WithTimeout(parent, d)
+}
+
 func (r *Relay) isRouteAvailable(localIP net.IP) bool {
 	if r.routeAvailable != nil {
 		return r.routeAvailable(localIP)
@@ -261,7 +268,7 @@ func (r *Relay) session(parent context.Context, acct *Account, d *dispatcher) er
 					budget = min(r.readyTimeout, 3*time.Second)
 				}
 				requireRefresh := wakeRefreshRequired
-				attempt, abort := context.WithTimeout(ctx, budget)
+				attempt, abort := r.withDialTimeout(ctx, budget)
 				localIPPtr := &atomic.Pointer[net.IP]{}
 				gate := &helloGate{}
 				var allowHello func() bool
@@ -358,11 +365,13 @@ func (r *Relay) session(parent context.Context, acct *Account, d *dispatcher) er
 			}
 			onWake()
 		case <-tickC:
-			wallNow := time.Now()
-			if wallNow.Sub(lastWallTick) > wakeJumpThreshold || wallNow.UnixNano()-lastWallTick.UnixNano() > int64(wakeJumpThreshold) {
-				onWake()
+			if r.recoveryTicks == nil {
+				wallNow := time.Now()
+				if wallNow.Sub(lastWallTick) > wakeJumpThreshold || wallNow.UnixNano()-lastWallTick.UnixNano() > int64(wakeJumpThreshold) {
+					onWake()
+				}
+				lastWallTick = wallNow
 			}
-			lastWallTick = wallNow
 			nowMs := elapsed()
 			if active != nil && active.liveness.Suspect(nowMs) {
 				if !wanted && !dialing {

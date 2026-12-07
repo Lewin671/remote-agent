@@ -57,6 +57,12 @@ func SetRecoveryTicksForTest(r *Relay, ticks <-chan time.Time, onTick func()) {
 	r.onRecoveryTick = onTick
 }
 
+// SetDialWithTimeoutForTest overrides the dial attempt timeout wrapper so tests
+// can observe the exact budget and trigger expiration deterministically.
+func SetDialWithTimeoutForTest(r *Relay, fn func(parent context.Context, d time.Duration) (context.Context, context.CancelFunc)) {
+	r.dialWithTimeout = fn
+}
+
 // SetSyncIntervalForTest changes only this relay's polling schedule. Set it
 // before Run; production relays retain New's five-second interval.
 func SetSyncIntervalForTest(r *Relay, interval time.Duration) { r.syncInterval = interval }
