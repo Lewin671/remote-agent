@@ -632,7 +632,7 @@ export function ClientsScreenView({
                 );
               })}
             </div>
-            {unfinishedHint && <p className="gf">{unfinishedHint}</p>}
+            <p className="gf">{unfinishedHint}</p>
           </>
         )}
 
@@ -704,7 +704,7 @@ export function ClientsPage({
   const unfinishedSlot = vm.unfinishedPairings.length > 0 && (
     <>
       <div className="label">{unfinishedGroupLabel}</div>
-      {unfinishedHint && <p className="gf">{unfinishedHint}</p>}
+      <p className="gf">{unfinishedHint}</p>
       {vm.unfinishedPairings.map((d) => {
         const sub = renderText(d.subtitleText);
         const trailing = renderText(d.trailingText);

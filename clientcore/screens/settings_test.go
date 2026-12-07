@@ -1222,6 +1222,13 @@ func TestDeviceRemovalGatingAndConfirmTexts(t *testing.T) {
 				if got := dm.GetRemoveConfirmOk().GetKey(); got != wantOkKey {
 					t.Fatalf("detail RemoveConfirmOk=%q, want %q", got, wantOkKey)
 				}
+				wantExpKey := ""
+				if tc.wantCanRemove && !tc.wantIncomplete {
+					wantExpKey = text.KeySecurityRemovalImmediatelyStopsRemoteAccessFromThisDeviceThe
+				}
+				if got := dm.GetExplanationText().GetKey(); got != wantExpKey {
+					t.Fatalf("detail Management.ExplanationText=%q, want %q", got, wantExpKey)
+				}
 				dvm := BuildDevices(st, sv, nil)
 				if dvm.GetClientsGroupLabel().GetKey() != text.KeySettingsClientsGroupPaired {
 					t.Fatalf("devices ClientsGroupLabel=%q, want %q", dvm.GetClientsGroupLabel().GetKey(), text.KeySettingsClientsGroupPaired)

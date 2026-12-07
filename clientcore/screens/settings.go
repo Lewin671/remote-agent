@@ -2000,6 +2000,9 @@ func BuildClientDetail(st *State, syncView *world.SyncState, extra *SettingsExtr
 	if canRemove {
 		vm.Management.RemoveLabel, vm.Management.RemoveConfirmTitle, vm.Management.RemoveConfirmText = clientRemoveTexts(vm.DisplayName, incomplete)
 		vm.Management.RemoveConfirmOk = text.Msg(text.KeyCommonRemove)
+		if !incomplete {
+			vm.Management.ExplanationText = text.Msg(text.KeySecurityRemovalImmediatelyStopsRemoteAccessFromThisDeviceThe)
+		}
 	}
 	return vm
 }

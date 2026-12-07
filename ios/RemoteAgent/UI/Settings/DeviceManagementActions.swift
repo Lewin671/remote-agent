@@ -41,7 +41,8 @@ struct DeviceManagementActions: View {
                     GRow(mgmt?.deleteRecordsLabel.rendered() ?? "", danger: true, enabled: !busy) { deleting = true }
                 }
             }
-        } else if !explanation.isEmpty {
+        }
+        if !explanation.isEmpty {
             GroupNote(explanation)
         }
         if !errorText.isEmpty { GroupBanner(errorText, tone: .error) }

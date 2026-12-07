@@ -150,14 +150,11 @@ internal fun DevicesScreenContent(
                         @Composable { DeviceClientRow(u, onClick = { onClientClick(u.deviceId) }) }
                     },
                 )
-                val unfinishedHint = uiText(vm.unfinishedGroupHint)
-                if (unfinishedHint.isNotEmpty()) {
-                    Hint(
-                        unfinishedHint,
-                        Modifier.padding(bottom = 8.dp),
-                        inset = 32.dp,
-                    )
-                }
+                Hint(
+                    uiText(vm.unfinishedGroupHint),
+                    Modifier.padding(bottom = 8.dp),
+                    inset = 32.dp,
+                )
             }
 
             if (vm.isManager) {
@@ -384,6 +381,13 @@ internal fun ClientScreenContent(
                         uiText(mgmt.removeLabel),
                         style = T.s15,
                         color = p.red.copy(alpha = if (canRemoveNow) 1f else 0.4f),
+                    )
+                }
+                val expHint = uiText(mgmt.explanationText)
+                if (expHint.isNotEmpty()) {
+                    Hint(
+                        expHint,
+                        Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                     )
                 }
             }

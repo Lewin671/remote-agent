@@ -89,7 +89,7 @@ export function DeviceActions({
           )}
         </div>
       )}
-      {!hasActions && explanation && <p className="gf">{explanation}</p>}
+      {explanation && <p className="gf">{explanation}</p>}
       {error && <div className="set-banners"><Banner kind="err">{error}</Banner></div>}
       {done && <div className="set-banners"><Banner kind="">{done}</Banner></div>}
       {confirm && (

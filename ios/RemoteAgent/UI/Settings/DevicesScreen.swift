@@ -152,10 +152,7 @@ struct DevicesScreen: View {
                     )
                 }
             }
-            let unfinishedHint = vm.unfinishedGroupHint.rendered()
-            if !unfinishedHint.isEmpty {
-                GroupNote(unfinishedHint)
-            }
+            GroupNote(vm.unfinishedGroupHint.rendered())
         }
 
         if !selfClients.isEmpty {
