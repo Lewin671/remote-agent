@@ -556,16 +556,23 @@ internal fun PlanButtons(
     fun Note(text: String) =
         if (onCard) CardNote(text) else Notice(text, Modifier.padding(top = 10.dp), NoticeTone.ERROR)
 
-    if (failed && cmd.frozen) {
-        if (resultText.isNotEmpty()) Note(resultText)
-        Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (cmd.canAbandon && cmd.slotKey.isNotEmpty()) {
-                Choice(copy(UiMessages.newSessionAndroidAbandon()), { remote.abandonSessionCommand(sid, cmd.slotKey) }, Modifier.weight(1f))
-            }
-            if (cmd.canRetry && cmd.slotKey.isNotEmpty()) {
-                Choice(copy(UiMessages.commonRetry()), { remote.retrySessionCommand(sid, cmd.slotKey) }, Modifier.weight(1f), primary = true)
+    @Composable
+    fun RecoveryButtons() {
+        if ((cmd.canAbandon || cmd.canRetry) && cmd.slotKey.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (cmd.canAbandon) {
+                    Choice(copy(UiMessages.newSessionAndroidAbandon()), { remote.abandonSessionCommand(sid, cmd.slotKey) }, Modifier.weight(1f))
+                }
+                if (cmd.canRetry) {
+                    Choice(copy(UiMessages.commonRetry()), { remote.retrySessionCommand(sid, cmd.slotKey) }, Modifier.weight(1f), primary = true)
+                }
             }
         }
+    }
+
+    if (failed && cmd.frozen) {
+        if (resultText.isNotEmpty()) Note(resultText)
+        RecoveryButtons()
         return
     }
 
@@ -585,7 +592,10 @@ internal fun PlanButtons(
             else TextLink(clearLabel, clear, Modifier.fillMaxWidth())
         }
     }
-    if (failed && resultText.isNotEmpty()) Note(resultText)
+    if (failed) {
+        if (resultText.isNotEmpty()) Note(resultText)
+        RecoveryButtons()
+    }
 }
 
 @Composable

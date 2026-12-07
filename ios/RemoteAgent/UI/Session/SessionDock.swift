@@ -891,22 +891,52 @@ struct PlanButtons: View {
         }
         if cmd.failed {
             let msg = cmd.resultText.rendered()
+            let retryable = cmd.canRetry && !cmd.slotKey.isEmpty
+            let abandonable = cmd.canAbandon && !cmd.slotKey.isEmpty
+            let singleAction = !msg.isEmpty && (retryable != abandonable)
             if !msg.isEmpty {
-                let retryable = cmd.canRetry && !cmd.slotKey.isEmpty
-                let abandonable = cmd.canAbandon && !cmd.slotKey.isEmpty
-                let actionTitle: String? = retryable ? L10n.commonRetry() : (abandonable ? L10n.newSessionIosAbandon() : nil)
+                let actionTitle: String? = singleAction ? (retryable ? L10n.commonRetry() : L10n.newSessionIosAbandon()) : nil
                 Banner(
                     msg,
                     tone: .error,
                     action: actionTitle,
-                    onAction: {
+                    onAction: singleAction ? {
                         if retryable {
                             Task { await context.coreHost.retrySessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
                         } else if abandonable {
                             Task { await context.coreHost.abandonSessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
                         }
-                    }
+                    } : nil
                 )
+                .padding(.top, 8)
+            }
+            if (retryable && abandonable) || (msg.isEmpty && (retryable || abandonable)) {
+                HStack(spacing: 8) {
+                    if abandonable {
+                        if full {
+                            Btn(L10n.newSessionIosAbandon()) {
+                                Task { await context.coreHost.abandonSessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
+                            }
+                        } else {
+                            Button(L10n.newSessionIosAbandon()) {
+                                Task { await context.coreHost.abandonSessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
+                            }
+                            .buttonStyle(.darkCard())
+                        }
+                    }
+                    if retryable {
+                        if full {
+                            Btn(L10n.commonRetry(), kind: .primary) {
+                                Task { await context.coreHost.retrySessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
+                            }
+                        } else {
+                            Button(L10n.commonRetry()) {
+                                Task { await context.coreHost.retrySessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
+                            }
+                            .buttonStyle(.darkCard(primary: true))
+                        }
+                    }
+                }
                 .padding(.top, 8)
             }
         }

@@ -387,15 +387,39 @@ function PlanButtons({
           </button>
         ))}
       </div>
-      {failed && resultMsg && (
-        <Banner
-          kind="err"
-          action={cmd?.canRetry && slotKey && onRetryCommand ? i18n.t("common.retry") : cmd?.canAbandon && slotKey ? i18n.t("common.cancel") : undefined}
-          onAction={cmd?.canRetry && slotKey && onRetryCommand ? () => onRetryCommand(slotKey) : cmd?.canAbandon && slotKey ? () => onAbandonCommand(slotKey) : undefined}
-        >
-          {resultMsg}
-        </Banner>
-      )}
+      {(() => {
+        if (!failed) return null;
+        const retryable = !!(cmd?.canRetry && slotKey && onRetryCommand);
+        const abandonable = !!(cmd?.canAbandon && slotKey);
+        const singleAction = !!resultMsg && retryable !== abandonable;
+        return (
+          <>
+            {resultMsg && (
+              <Banner
+                kind="err"
+                action={singleAction ? (retryable ? i18n.t("common.retry") : i18n.t("common.cancel")) : undefined}
+                onAction={singleAction ? (retryable ? () => onRetryCommand!(slotKey) : () => onAbandonCommand(slotKey)) : undefined}
+              >
+                {resultMsg}
+              </Banner>
+            )}
+            {((retryable && abandonable) || (!resultMsg && (retryable || abandonable))) && (
+              <div className="btns decide">
+                {abandonable && (
+                  <button type="button" className="btn" onClick={() => onAbandonCommand(slotKey)}>
+                    {i18n.t("common.cancel")}
+                  </button>
+                )}
+                {retryable && (
+                  <button type="button" className="btn pri" onClick={() => onRetryCommand!(slotKey)}>
+                    {i18n.t("common.retry")}
+                  </button>
+                )}
+              </div>
+            )}
+          </>
+        );
+      })()}
     </>
   );
 }
