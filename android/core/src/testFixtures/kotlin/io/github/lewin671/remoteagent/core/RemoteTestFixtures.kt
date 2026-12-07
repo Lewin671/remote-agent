@@ -101,7 +101,6 @@ fun RemoteState.toTestConnectionViewModel(selfDeviceId: String = "self"): Connec
         .setConnected(conn == ConnState.ONLINE && !removed)
         .setRemoved(removed)
         .setDisplayGrace(displayGrace)
-        .setReachabilityUnknown(reachabilityUnknown)
         .setLiveLoaded(loaded || synced)
     if (bannerKind != ConnBannerKind.CONN_BANNER_KIND_NONE && !displayGrace) {
         val banner = ConnBannerView.newBuilder()
@@ -114,13 +113,14 @@ fun RemoteState.toTestConnectionViewModel(selfDeviceId: String = "self"): Connec
             ConnBannerKind.CONN_BANNER_KIND_NO_SERVER -> {
                 banner.setShowDetails(true)
                 banner.setErrorTone(!kept)
-                banner.setText(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setKey("connection.server_retrying"))
                 if (!kept && reasonStr.isNotEmpty()) {
-                    banner.setFailedText(
+                    banner.setText(
                         io.github.lewin671.remoteagent.core.proto.Text.newBuilder()
                             .setKey("connection.server_failed")
                             .addArgs(io.github.lewin671.remoteagent.core.proto.TextArg.newBuilder().setName("reason").setStrValue(reasonStr)),
                     )
+                } else {
+                    banner.setText(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setKey("connection.server_retrying"))
                 }
             }
             else ->
@@ -129,7 +129,9 @@ fun RemoteState.toTestConnectionViewModel(selfDeviceId: String = "self"): Connec
         b.setBanner(banner)
     }
     val details = ConnectionServerDetailsView.newBuilder()
-        .setShowDisconnectedAt(synced)
+    if (synced) {
+        details.setDisconnectedDurationText(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setKey("time.just_now"))
+    }
     if (reasonStr.isNotEmpty()) {
         details.setReasonText(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setLiteral(reasonStr))
     }
@@ -318,7 +320,6 @@ fun RemoteState.toTestSecuritySummaryView(selfId: String): io.github.lewin671.re
     val authName = authDev?.meta?.name?.takeIf { it.isNotEmpty() }
         ?: authDev?.meta?.description?.takeIf { it.isNotEmpty() }
         ?: ""
-    val canPrepare = !isAuthority && devices[selfId]?.kind == io.github.lewin671.remoteagent.proto.DeviceKind.DEVICE_KIND_CLIENT
     return io.github.lewin671.remoteagent.core.proto.SecuritySummaryView.newBuilder()
         .setIsManager(isAuthority)
         .setAuthorityDeviceId(authorityDeviceId)
@@ -326,6 +327,5 @@ fun RemoteState.toTestSecuritySummaryView(selfId: String): io.github.lewin671.re
         .setRecoveryPending(recoveryPending)
         .setRecoveryReadyMs(recoveryReadyMs)
         .setLeaseEndMs(leaseEndMs)
-        .setCanPrepareHandoff(canPrepare)
         .build()
 }

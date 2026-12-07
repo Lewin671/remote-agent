@@ -140,32 +140,6 @@ public interface SettingsViewModelOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getEmptyMachinesText();
 
   /**
-   * <code>repeated .remoteagent.core.v1.ClientRowView recent_clients = 16 [json_name = "recentClients"];</code>
-   */
-  java.util.List<io.github.lewin671.remoteagent.core.proto.ClientRowView> 
-      getRecentClientsList();
-  /**
-   * <code>repeated .remoteagent.core.v1.ClientRowView recent_clients = 16 [json_name = "recentClients"];</code>
-   */
-  io.github.lewin671.remoteagent.core.proto.ClientRowView getRecentClients(int index);
-  /**
-   * <code>repeated .remoteagent.core.v1.ClientRowView recent_clients = 16 [json_name = "recentClients"];</code>
-   */
-  int getRecentClientsCount();
-
-  /**
-   * <code>bool has_more_clients = 17 [json_name = "hasMoreClients"];</code>
-   * @return The hasMoreClients.
-   */
-  boolean getHasMoreClients();
-
-  /**
-   * <code>int32 total_devices_count = 18 [json_name = "totalDevicesCount"];</code>
-   * @return The totalDevicesCount.
-   */
-  int getTotalDevicesCount();
-
-  /**
    * <code>.remoteagent.core.v1.SecuritySummaryView security = 19 [json_name = "security"];</code>
    * @return Whether the security field is set.
    */
@@ -235,27 +209,10 @@ public interface SettingsViewModelOrBuilder extends
   int getDiskRemindersCount();
 
   /**
-   * <code>.remoteagent.core.v1.QuotaBannerView quota_banner = 25 [json_name = "quotaBanner"];</code>
-   * @return Whether the quotaBanner field is set.
-   */
-  boolean hasQuotaBanner();
-  /**
-   * <code>.remoteagent.core.v1.QuotaBannerView quota_banner = 25 [json_name = "quotaBanner"];</code>
-   * @return The quotaBanner.
-   */
-  io.github.lewin671.remoteagent.core.proto.QuotaBannerView getQuotaBanner();
-
-  /**
    * <code>bool can_exit_account = 26 [json_name = "canExitAccount"];</code>
    * @return The canExitAccount.
    */
   boolean getCanExitAccount();
-
-  /**
-   * <code>bool exit_needs_transfer = 27 [json_name = "exitNeedsTransfer"];</code>
-   * @return The exitNeedsTransfer.
-   */
-  boolean getExitNeedsTransfer();
 
   /**
    * <code>bool machines_loading = 28 [json_name = "machinesLoading"];</code>
@@ -290,12 +247,6 @@ public interface SettingsViewModelOrBuilder extends
    * @return The clientsSummaryWarn.
    */
   boolean getClientsSummaryWarn();
-
-  /**
-   * <code>int32 unfinished_pairing_count = 32 [json_name = "unfinishedPairingCount"];</code>
-   * @return The unfinishedPairingCount.
-   */
-  int getUnfinishedPairingCount();
 
   /**
    * <code>.remoteagent.core.v1.Text empty_machines_body = 33 [json_name = "emptyMachinesBody"];</code>

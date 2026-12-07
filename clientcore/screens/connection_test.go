@@ -12,17 +12,18 @@ import (
 
 func TestBuildConnectionBannerAndDetails(t *testing.T) {
 	tests := []struct {
-		name            string
-		sv              *world.SyncState
-		wantConnected   bool
-		wantBannerKind  corev1.ConnBannerKind
-		wantVisible     bool
-		wantErrorTone   bool
-		wantShowDetails bool
-		wantTextKey     string
-		wantFailedKey   string
-		wantDetailKey   string
-		wantShowDisconn bool
+		name             string
+		sv               *world.SyncState
+		clockSkewed      bool
+		wantConnected    bool
+		wantBannerKind   corev1.ConnBannerKind
+		wantVisible      bool
+		wantErrorTone    bool
+		wantShowDetails  bool
+		wantTextKey      string
+		wantDetailKey    string
+		wantDisconnKey   string
+		wantDisconnCount int64
 	}{
 		{
 			name: "connected hides banner",
@@ -36,6 +37,20 @@ func TestBuildConnectionBannerAndDetails(t *testing.T) {
 			wantVisible:   false,
 		},
 		{
+			name: "connected with clock skew shows global clock skew banner",
+			sv: &world.SyncState{
+				Connection:       corev1.ConnState_CONN_STATE_CONNECTED,
+				NetworkAvailable: true,
+				MachinesListed:   true,
+				SessionsListed:   true,
+			},
+			clockSkewed:    true,
+			wantConnected:  true,
+			wantBannerKind: corev1.ConnBannerKind_CONN_BANNER_KIND_CLOCK_SKEW,
+			wantVisible:    true,
+			wantTextKey:    text.KeyErrorsThisDeviceSClockIsBehindTheAccountState,
+		},
+		{
 			name: "display grace hides banner while reconnecting",
 			sv: &world.SyncState{
 				Connection:       corev1.ConnState_CONN_STATE_RECONNECTING,
@@ -47,11 +62,12 @@ func TestBuildConnectionBannerAndDetails(t *testing.T) {
 			wantVisible:   false,
 		},
 		{
-			name: "no network empty",
+			name: "no network empty takes priority over clock skew",
 			sv: &world.SyncState{
 				Connection:       corev1.ConnState_CONN_STATE_NO_NETWORK,
 				NetworkAvailable: false,
 			},
+			clockSkewed:    true,
 			wantBannerKind: corev1.ConnBannerKind_CONN_BANNER_KIND_NO_NETWORK,
 			wantVisible:    true,
 			wantTextKey:    text.KeyConnectionNoNetworkEmpty,
@@ -79,7 +95,7 @@ func TestBuildConnectionBannerAndDetails(t *testing.T) {
 			wantTextKey:    text.KeyConnectionNoNetworkEmpty,
 		},
 		{
-			name: "no server cold failure has error tone and failed text",
+			name: "no server cold failure puts failed text directly into Banner.Text",
 			sv: &world.SyncState{
 				Connection:       corev1.ConnState_CONN_STATE_OFFLINE,
 				NetworkAvailable: true,
@@ -89,12 +105,24 @@ func TestBuildConnectionBannerAndDetails(t *testing.T) {
 			wantVisible:     true,
 			wantErrorTone:   true,
 			wantShowDetails: true,
-			wantTextKey:     text.KeyConnectionServerRetrying,
-			wantFailedKey:   text.KeyConnectionServerFailed,
+			wantTextKey:     text.KeyConnectionServerFailed,
 			wantDetailKey:   text.KeyConnectionServerDetails,
 		},
 		{
-			name: "no server with kept data omits error tone and failed text",
+			name: "no server cold failure without reason falls back to retrying text",
+			sv: &world.SyncState{
+				Connection:       corev1.ConnState_CONN_STATE_OFFLINE,
+				NetworkAvailable: true,
+			},
+			wantBannerKind:  corev1.ConnBannerKind_CONN_BANNER_KIND_NO_SERVER,
+			wantVisible:     true,
+			wantErrorTone:   true,
+			wantShowDetails: true,
+			wantTextKey:     text.KeyConnectionServerRetrying,
+			wantDetailKey:   text.KeyConnectionServerDetails,
+		},
+		{
+			name: "no server with kept data omits error tone and formats disconnected duration",
 			sv: &world.SyncState{
 				Connection:       corev1.ConnState_CONN_STATE_OFFLINE,
 				NetworkAvailable: true,
@@ -104,13 +132,14 @@ func TestBuildConnectionBannerAndDetails(t *testing.T) {
 				DisconnectedAtMs: 1_700_000_000_000,
 				ConnectionReason: text.Msg(text.KeyConnectionNoServer),
 			},
-			wantBannerKind:  corev1.ConnBannerKind_CONN_BANNER_KIND_NO_SERVER,
-			wantVisible:     true,
-			wantErrorTone:   false,
-			wantShowDetails: true,
-			wantTextKey:     text.KeyConnectionServerRetrying,
-			wantDetailKey:   text.KeyConnectionServerDetails,
-			wantShowDisconn: true,
+			wantBannerKind:   corev1.ConnBannerKind_CONN_BANNER_KIND_NO_SERVER,
+			wantVisible:      true,
+			wantErrorTone:    false,
+			wantShowDetails:  true,
+			wantTextKey:      text.KeyConnectionServerRetrying,
+			wantDetailKey:    text.KeyConnectionServerDetails,
+			wantDisconnKey:   text.KeyTimeMinutesAgo,
+			wantDisconnCount: 1,
 		},
 		{
 			name: "connecting cold start",
@@ -150,8 +179,8 @@ func TestBuildConnectionBannerAndDetails(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			st := NewState(nil)
 			st.Cal.NowMs = 1_700_000_060_000
+			st.World.AccountClockSkewed = tc.clockSkewed
 			vm := BuildConnection(st, tc.sv)
-			syncBanner := buildSyncConnBanner(tc.sv, nil)
 			if vm.Connected != tc.wantConnected {
 				t.Fatalf("Connected = %v, want %v", vm.Connected, tc.wantConnected)
 			}
@@ -159,19 +188,10 @@ func TestBuildConnectionBannerAndDetails(t *testing.T) {
 				if vm.Banner != nil && vm.Banner.Visible {
 					t.Fatalf("expected hidden banner, got %+v", vm.Banner)
 				}
-				if syncBanner != nil && syncBanner.Visible {
-					t.Fatalf("expected syncBanner hidden, got %+v", syncBanner)
-				}
 				return
 			}
 			if vm.Banner == nil || !vm.Banner.Visible {
 				t.Fatalf("expected visible banner")
-			}
-			if syncBanner == nil || !syncBanner.Visible {
-				t.Fatalf("expected syncBanner visible alongside ConnectionViewModel.Banner")
-			}
-			if vm.Banner.ErrorTone != syncBanner.ErrorTone || vm.Banner.KeptData != syncBanner.KeptData || vm.Banner.Text.GetKey() != syncBanner.Text.GetKey() {
-				t.Fatalf("ConnectionBanner (%+v) diverged from SyncConnBanner (%+v)", vm.Banner, syncBanner)
 			}
 			if vm.Banner.Kind != tc.wantBannerKind {
 				t.Fatalf("Banner.Kind = %v, want %v", vm.Banner.Kind, tc.wantBannerKind)
@@ -185,14 +205,17 @@ func TestBuildConnectionBannerAndDetails(t *testing.T) {
 			if got := vm.Banner.Text.GetKey(); got != tc.wantTextKey {
 				t.Fatalf("Banner.Text.Key = %q, want %q", got, tc.wantTextKey)
 			}
-			if got := vm.Banner.FailedText.GetKey(); got != tc.wantFailedKey {
-				t.Fatalf("Banner.FailedText.Key = %q, want %q", got, tc.wantFailedKey)
-			}
 			if got := vm.Banner.DetailText.GetKey(); got != tc.wantDetailKey {
 				t.Fatalf("Banner.DetailText.Key = %q, want %q", got, tc.wantDetailKey)
 			}
-			if vm.ServerDetails.ShowDisconnectedAt != tc.wantShowDisconn {
-				t.Fatalf("ServerDetails.ShowDisconnectedAt = %v, want %v", vm.ServerDetails.ShowDisconnectedAt, tc.wantShowDisconn)
+			if got := vm.ServerDetails.GetDisconnectedDurationText().GetKey(); got != tc.wantDisconnKey {
+				t.Fatalf("ServerDetails.DisconnectedDurationText.Key = %q, want %q", got, tc.wantDisconnKey)
+			}
+			if tc.wantDisconnCount > 0 {
+				args := vm.ServerDetails.GetDisconnectedDurationText().GetArgs()
+				if len(args) == 0 || args[0].GetIntValue() != tc.wantDisconnCount {
+					t.Fatalf("ServerDetails.DisconnectedDurationText args = %+v, want count=%d", args, tc.wantDisconnCount)
+				}
 			}
 		})
 	}
@@ -259,14 +282,15 @@ func TestBuildHomeBannersAndPrefs(t *testing.T) {
 		t.Fatalf("expected nil prefs load failed banner when cached prefs exist, got %+v", b)
 	}
 
-	// BuildConnection exposes ClockSkewNotice from the world and clears it when healthy.
-	connHealthy := BuildConnection(NewState(nil), &world.SyncState{Connection: corev1.ConnState_CONN_STATE_CONNECTED})
-	if connHealthy.ClockSkewNotice != nil {
-		t.Fatalf("expected nil ClockSkewNotice when healthy, got %+v", connHealthy.ClockSkewNotice)
+	// BuildConnection promotes clock skew into Banner when connected and clears it when healthy.
+	connHealthy := BuildConnection(NewState(nil), &world.SyncState{Connection: corev1.ConnState_CONN_STATE_CONNECTED, NetworkAvailable: true})
+	if connHealthy.Banner != nil && connHealthy.Banner.Visible {
+		t.Fatalf("expected hidden banner when healthy, got %+v", connHealthy.Banner)
 	}
-	connFromWorld := BuildConnection(st, &world.SyncState{Connection: corev1.ConnState_CONN_STATE_CONNECTED})
-	if connFromWorld.ClockSkewNotice.GetKey() != text.KeyErrorsThisDeviceSClockIsBehindTheAccountState {
-		t.Fatalf("ClockSkewNotice from world = %+v", connFromWorld.ClockSkewNotice)
+	connFromWorld := BuildConnection(st, &world.SyncState{Connection: corev1.ConnState_CONN_STATE_CONNECTED, NetworkAvailable: true})
+	if connFromWorld.GetBanner().GetKind() != corev1.ConnBannerKind_CONN_BANNER_KIND_CLOCK_SKEW ||
+		connFromWorld.GetBanner().GetText().GetKey() != text.KeyErrorsThisDeviceSClockIsBehindTheAccountState {
+		t.Fatalf("clock skew banner from world = %+v", connFromWorld.Banner)
 	}
 }
 
@@ -343,11 +367,8 @@ func TestSettingsSecuritySummaryAndMachineManagementFlags(t *testing.T) {
 	}
 	ApplySyncStateTexts(memberSV, nil, 0, world.Reason{})
 	settingsVM := BuildSettings(st, memberSV, NewSettingsExtra())
-	if !settingsVM.Security.CanPrepareHandoff {
-		t.Fatal("expected CanPrepareHandoff=true for member client")
-	}
-	if settingsVM.Security.AuthorityNameText == nil || settingsVM.Security.AuthorityNameText.GetLiteral() != "Main Phone" {
-		t.Fatalf("unexpected AuthorityNameText: %+v", settingsVM.Security.AuthorityNameText)
+	if settingsVM.Security.AuthorityName != "Main Phone" {
+		t.Fatalf("unexpected AuthorityName: %q", settingsVM.Security.AuthorityName)
 	}
 	if settingsVM.Security.LeaseRenewalAdvice.GetKey() != text.KeySecurityOpenToRenew {
 		t.Fatalf("unexpected LeaseRenewalAdvice: %+v", settingsVM.Security.LeaseRenewalAdvice)
@@ -366,10 +387,6 @@ func TestSettingsSecuritySummaryAndMachineManagementFlags(t *testing.T) {
 		},
 	}
 	ApplySyncStateTexts(mgrSV, nil, 0, world.Reason{})
-	mgrSettings := BuildSettings(st, mgrSV, NewSettingsExtra())
-	if mgrSettings.Security.CanPrepareHandoff {
-		t.Fatal("expected CanPrepareHandoff=false for manager")
-	}
 	inDirVM := BuildMachineSettings(st, mgrSV, NewSettingsExtra(), "m-in-dir")
 	if inDirVM.Management.CanDeleteRecords {
 		t.Fatal("expected CanDeleteRecords=false when machine is still in device directory")

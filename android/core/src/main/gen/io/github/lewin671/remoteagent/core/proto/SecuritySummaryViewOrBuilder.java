@@ -70,64 +70,10 @@ public interface SecuritySummaryViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getSummaryText();
 
   /**
-   * <code>.remoteagent.core.v1.Text recovery_notice = 8 [json_name = "recoveryNotice"];</code>
-   * @return Whether the recoveryNotice field is set.
-   */
-  boolean hasRecoveryNotice();
-  /**
-   * <code>.remoteagent.core.v1.Text recovery_notice = 8 [json_name = "recoveryNotice"];</code>
-   * @return The recoveryNotice.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getRecoveryNotice();
-
-  /**
-   * <code>bool has_handoff_offer = 9 [json_name = "hasHandoffOffer"];</code>
-   * @return The hasHandoffOffer.
-   */
-  boolean getHasHandoffOffer();
-
-  /**
-   * <code>bool recovery_status_stale = 10 [json_name = "recoveryStatusStale"];</code>
-   * @return The recoveryStatusStale.
-   */
-  boolean getRecoveryStatusStale();
-
-  /**
    * <code>int64 lease_end_ms = 11 [json_name = "leaseEndMs"];</code>
    * @return The leaseEndMs.
    */
   long getLeaseEndMs();
-
-  /**
-   * <code>repeated .remoteagent.core.v1.HandoffCandidateView handoff_candidates = 12 [json_name = "handoffCandidates"];</code>
-   */
-  java.util.List<io.github.lewin671.remoteagent.core.proto.HandoffCandidateView> 
-      getHandoffCandidatesList();
-  /**
-   * <code>repeated .remoteagent.core.v1.HandoffCandidateView handoff_candidates = 12 [json_name = "handoffCandidates"];</code>
-   */
-  io.github.lewin671.remoteagent.core.proto.HandoffCandidateView getHandoffCandidates(int index);
-  /**
-   * <code>repeated .remoteagent.core.v1.HandoffCandidateView handoff_candidates = 12 [json_name = "handoffCandidates"];</code>
-   */
-  int getHandoffCandidatesCount();
-
-  /**
-   * <code>.remoteagent.core.v1.Text authority_name_text = 13 [json_name = "authorityNameText"];</code>
-   * @return Whether the authorityNameText field is set.
-   */
-  boolean hasAuthorityNameText();
-  /**
-   * <code>.remoteagent.core.v1.Text authority_name_text = 13 [json_name = "authorityNameText"];</code>
-   * @return The authorityNameText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getAuthorityNameText();
-
-  /**
-   * <code>bool can_prepare_handoff = 14 [json_name = "canPrepareHandoff"];</code>
-   * @return The canPrepareHandoff.
-   */
-  boolean getCanPrepareHandoff();
 
   /**
    * <code>.remoteagent.core.v1.Text lease_renewal_advice = 15 [json_name = "leaseRenewalAdvice"];</code>

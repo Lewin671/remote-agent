@@ -128,10 +128,12 @@ private fun connBannerContent(
     val icon = when (b.kind) {
         ConnBannerKind.CONN_BANNER_KIND_NO_NETWORK -> Lucide.WifiOff
         ConnBannerKind.CONN_BANNER_KIND_NO_SERVER -> if (b.errorTone) Lucide.X else Lucide.CloudOff
+        ConnBannerKind.CONN_BANNER_KIND_CLOCK_SKEW -> Lucide.Clock
         else -> Lucide.LoaderCircle
     }
-    val text = if (b.errorTone && b.hasFailedText()) uiText(b.failedText) else uiText(b.text)
+    val text = uiText(b.text)
     var details by remember { mutableStateOf(false) }
+    LaunchedEffect(b.showDetails) { if (!b.showDetails) details = false }
     render(b, icon, text) { details = true }
     if (details && b.showDetails) ServerDetails(conn) { details = false }
 }
@@ -144,10 +146,11 @@ private fun connBannerContent(
 @Composable
 fun ConnBanner(conn: ConnectionViewModel) = connBannerContent(conn) { b, icon, text, onDetails ->
     val p = pal
-    val color = if (b.errorTone) p.red else p.ink2
+    val warn = b.kind == ConnBannerKind.CONN_BANNER_KIND_CLOCK_SKEW
+    val color = if (b.errorTone) p.red else if (warn) p.orangeInk else p.ink2
     Row(
         Modifier.fillMaxWidth()
-            .background(p.gbg)
+            .background(if (warn) p.orangeSoft else p.gbg)
             .then(if (b.showDetails) Modifier.clickable(onClick = onDetails) else Modifier)
             .padding(horizontal = 16.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -167,6 +170,7 @@ fun ConnStrip(conn: ConnectionViewModel, modifier: Modifier = Modifier) = connBa
         action = if (b.showDetails) uiText(UiMessages.commonDetails()) else null,
         onClick = if (b.showDetails) onDetails else null,
         error = b.errorTone,
+        warn = b.kind == ConnBannerKind.CONN_BANNER_KIND_CLOCK_SKEW,
         spin = b.kind == ConnBannerKind.CONN_BANNER_KIND_WAITING,
     )
 }
@@ -192,9 +196,9 @@ internal fun ServerDetails(conn: ConnectionViewModel, onClose: () -> Unit) {
             modifier = Modifier.padding(top = 10.dp),
         )
         // Since start nothing was reached: when it was last is not known here.
-        if (d.showDisconnectedAt)
+        if (d.hasDisconnectedDurationText())
             Text(
-                uiText(UiMessages.connectionAndroidDisconnectedAt(time = uiText(io.github.lewin671.remoteagent.core.listWhen(d.disconnectedAtMs, now())))),
+                uiText(UiMessages.connectionAndroidDisconnectedAt(time = uiText(d.disconnectedDurationText))),
                 style = T.s13,
                 color = p.ink2,
                 modifier = Modifier.padding(top = 2.dp),

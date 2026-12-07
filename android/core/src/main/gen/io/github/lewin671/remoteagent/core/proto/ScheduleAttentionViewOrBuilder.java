@@ -45,32 +45,10 @@ public interface ScheduleAttentionViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getPrimaryActionLabel();
 
   /**
-   * <code>.remoteagent.core.v1.ScheduleRecoveryActionKind primary_action_kind = 5 [json_name = "primaryActionKind"];</code>
-   * @return The enum numeric value on the wire for primaryActionKind.
-   */
-  int getPrimaryActionKindValue();
-  /**
-   * <code>.remoteagent.core.v1.ScheduleRecoveryActionKind primary_action_kind = 5 [json_name = "primaryActionKind"];</code>
-   * @return The primaryActionKind.
-   */
-  io.github.lewin671.remoteagent.core.proto.ScheduleRecoveryActionKind getPrimaryActionKind();
-
-  /**
    * <code>bool primary_action_enabled = 6 [json_name = "primaryActionEnabled"];</code>
    * @return The primaryActionEnabled.
    */
   boolean getPrimaryActionEnabled();
-
-  /**
-   * <code>.remoteagent.core.v1.Text primary_action_disabled_reason = 7 [json_name = "primaryActionDisabledReason"];</code>
-   * @return Whether the primaryActionDisabledReason field is set.
-   */
-  boolean hasPrimaryActionDisabledReason();
-  /**
-   * <code>.remoteagent.core.v1.Text primary_action_disabled_reason = 7 [json_name = "primaryActionDisabledReason"];</code>
-   * @return The primaryActionDisabledReason.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getPrimaryActionDisabledReason();
 
   /**
    * <code>bool show_enable_cli_action = 8 [json_name = "showEnableCliAction"];</code>

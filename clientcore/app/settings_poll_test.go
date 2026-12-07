@@ -1996,3 +1996,105 @@ func TestMachineStatusStaleTimerTicksAndCancels(t *testing.T) {
 		t.Fatal("logout must cancel active ms:stale:m-1 timer")
 	}
 }
+
+func TestConnectionDisconnectTimerDrivesDurationText(t *testing.T) {
+	const t0 = int64(200_000)
+	c, _ := setupLivePollCore(t, t0)
+
+	findConnTimer := func(batch *corev1.EffectBatch) *corev1.ScheduleTimerEffect {
+		for _, eff := range batch.GetEffects() {
+			if st := eff.GetLifecycle().GetScheduleTimer(); st != nil &&
+				st.Kind == corev1.TimerKind_TIMER_KIND_UI_TRANSIENT &&
+				st.Key == connDisconnectTickKey {
+				return st
+			}
+		}
+		return nil
+	}
+	hasConnCancel := func(batch *corev1.EffectBatch) bool {
+		for _, eff := range batch.GetEffects() {
+			if ct := eff.GetLifecycle().GetCancelTimer(); ct != nil &&
+				ct.Kind == corev1.TimerKind_TIMER_KIND_UI_TRANSIENT &&
+				ct.Key == connDisconnectTickKey {
+				return true
+			}
+		}
+		return false
+	}
+	viewConn := func() *corev1.ConnectionViewModel {
+		vm, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Connection{Connection: &corev1.ConnectionScreenRequest{}}})
+		if err != nil {
+			t.Fatalf("View Connection: %v", err)
+		}
+		return vm.GetConnection()
+	}
+
+	// Connected: no disconnect duration text.
+	if got := viewConn().GetServerDetails().GetDisconnectedDurationText(); got != nil {
+		t.Fatalf("connected must not expose disconnected duration text, got %+v", got)
+	}
+
+	// Drop network: sync sets DisconnectedAtMs and Core schedules the 30s tick timer.
+	offBatch := c.Dispatch(&corev1.Event{
+		NowMs: t0 + 1_000,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_NetworkChanged{
+			NetworkChanged: &corev1.NetworkChangedEvent{Available: false},
+		}}},
+	})
+	tmr1 := findConnTimer(offBatch)
+	if tmr1 == nil || tmr1.DelayMs != 30_000 {
+		t.Fatalf("expected 30000ms %s timer on disconnect, got %+v", connDisconnectTickKey, tmr1)
+	}
+	if got := viewConn().GetServerDetails().GetDisconnectedDurationText().GetKey(); got != "time.just_now" {
+		t.Fatalf("initial disconnected duration = %q, want time.just_now", got)
+	}
+
+	// Advancing fake clock by 65s and firing the timer emits SCREEN_TARGET_CONNECTION, updates text, and re-arms.
+	tickBatch := c.Dispatch(&corev1.Event{
+		NowMs: t0 + 66_000,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+			TimerFired: &corev1.TimerFiredEvent{
+				TimerId: tmr1.TimerId,
+				Kind:    corev1.TimerKind_TIMER_KIND_UI_TRANSIENT,
+				Key:     tmr1.Key,
+			},
+		}}},
+	})
+	var renderedConn bool
+	for _, target := range collectRenderTargets(tickBatch) {
+		if target == corev1.ScreenTarget_SCREEN_TARGET_CONNECTION {
+			renderedConn = true
+		}
+	}
+	if !renderedConn {
+		t.Fatal("disconnect tick must emit RENDER for SCREEN_TARGET_CONNECTION")
+	}
+	dur := viewConn().GetServerDetails().GetDisconnectedDurationText()
+	if dur.GetKey() != "time.minutes_ago" || len(dur.GetArgs()) == 0 || dur.GetArgs()[0].GetIntValue() != 1 {
+		t.Fatalf("disconnected duration after 65s = %+v, want time.minutes_ago(1)", dur)
+	}
+	tmr2 := findConnTimer(tickBatch)
+	if tmr2 == nil || tmr2.DelayMs != 30_000 {
+		t.Fatalf("expected disconnect tick timer to re-arm, got %+v", tmr2)
+	}
+
+	// Backgrounding cancels the timer; returning to foreground while still disconnected re-arms it.
+	bgBatch := c.Dispatch(&corev1.Event{
+		NowMs: t0 + 70_000,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_BACKGROUND},
+		}}},
+	})
+	if !hasConnCancel(bgBatch) {
+		t.Fatal("backgrounding must cancel disconnect tick timer")
+	}
+	fgBatch := c.Dispatch(&corev1.Event{
+		NowMs: t0 + 130_000,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_FOREGROUND},
+		}}},
+	})
+	if findConnTimer(fgBatch) == nil {
+		t.Fatal("foregrounding while disconnected must re-arm disconnect tick timer")
+	}
+}

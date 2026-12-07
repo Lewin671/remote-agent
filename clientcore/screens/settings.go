@@ -679,43 +679,27 @@ func buildNotificationsView(n NotificationPrefs, nativeApp bool) *corev1.Notific
 	usable := n.Supported && (n.Permission == corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_GRANTED ||
 		n.Permission == corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_UNSPECIFIED)
 	v.SwitchesEnabled = usable && !busy
+	addWebBanner := func(warn bool, textKey, helpKey, actionKey string, action corev1.BannerAction, disabled bool) {
+		b := &corev1.BannerView{WarnTone: warn, Text: text.Msg(textKey), Action: action, ActionDisabled: disabled}
+		if helpKey != "" {
+			b.HelpText = text.Msg(helpKey)
+		}
+		if actionKey != "" {
+			b.ActionLabel = text.Msg(actionKey)
+		}
+		v.Banners = append(v.Banners, b)
+	}
 	switch {
 	case n.Permission == corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_NEEDS_HOME_SCREEN:
-		v.Banners = append(v.Banners, &corev1.BannerView{
-			WarnTone:    true,
-			Text:        text.Msg(text.KeySettingsOnIphoneAddToHomeScreenAndOpenFrom),
-			HelpText:    text.Msg(text.KeySettingsIphonePushHelp),
-			ActionLabel: text.Msg(text.KeySettingsDetails),
-			Action:      corev1.BannerAction_BANNER_ACTION_SHOW_HELP,
-		})
+		addWebBanner(true, text.KeySettingsOnIphoneAddToHomeScreenAndOpenFrom, text.KeySettingsIphonePushHelp, text.KeySettingsDetails, corev1.BannerAction_BANNER_ACTION_SHOW_HELP, false)
 	case !n.Supported || n.Permission == corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_UNSUPPORTED:
-		v.Banners = append(v.Banners, &corev1.BannerView{
-			WarnTone: true,
-			Text:     text.Msg(text.KeySettingsThisBrowserDoesNotSupportPushNotifications),
-		})
+		addWebBanner(true, text.KeySettingsThisBrowserDoesNotSupportPushNotifications, "", "", corev1.BannerAction_BANNER_ACTION_UNSPECIFIED, false)
 	case n.Permission == corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_DENIED:
-		v.Banners = append(v.Banners, &corev1.BannerView{
-			WarnTone:    true,
-			Text:        text.Msg(text.KeySettingsTheBrowserDeniedNotificationPermission),
-			HelpText:    text.Msg(text.KeySettingsNotificationPermissionHelp),
-			ActionLabel: text.Msg(text.KeySettingsHowToEnable),
-			Action:      corev1.BannerAction_BANNER_ACTION_SHOW_HELP,
-		})
+		addWebBanner(true, text.KeySettingsTheBrowserDeniedNotificationPermission, text.KeySettingsNotificationPermissionHelp, text.KeySettingsHowToEnable, corev1.BannerAction_BANNER_ACTION_SHOW_HELP, false)
 	case !n.NotifyAttention && !n.NotifyTurnEnded && !n.NotifyScheduled:
-		v.Banners = append(v.Banners, &corev1.BannerView{
-			WarnTone:       true,
-			Text:           text.Msg(text.KeySettingsSessionAlertsAreOffYouWillNotBeNotified),
-			ActionLabel:    text.Msg(text.KeySettingsEnable),
-			Action:         corev1.BannerAction_BANNER_ACTION_ENABLE_ATTENTION,
-			ActionDisabled: busy,
-		})
+		addWebBanner(true, text.KeySettingsSessionAlertsAreOffYouWillNotBeNotified, "", text.KeySettingsEnable, corev1.BannerAction_BANNER_ACTION_ENABLE_ATTENTION, busy)
 	case usable && n.Permission == corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_UNSPECIFIED:
-		v.Banners = append(v.Banners, &corev1.BannerView{
-			Text:           text.Msg(text.KeySettingsSecurityNotifications),
-			ActionLabel:    text.Msg(text.KeySettingsEnableSecurityNotifications),
-			Action:         corev1.BannerAction_BANNER_ACTION_RETRY_PUSH,
-			ActionDisabled: busy,
-		})
+		addWebBanner(false, text.KeySettingsSecurityNotifications, "", text.KeySettingsEnableSecurityNotifications, corev1.BannerAction_BANNER_ACTION_RETRY_PUSH, busy)
 	}
 	if n.ErrorDetail != "" {
 		v.Banners = append(v.Banners, &corev1.BannerView{
@@ -1007,46 +991,25 @@ func BuildSettings(st *State, syncView *world.SyncState, extra *SettingsExtra) *
 	online := st.World.Connection == lists.ConnConnected
 
 	allClients, unfinished := buildClientRows(st, syncView)
-	recent := allClients
-	hasMore := false
-	if len(allClients) > 4 {
-		recent = allClients[:4]
-		hasMore = true
-	} else if len(unfinished) > 0 {
-		hasMore = true
-	}
-
-	otherClients := 0
-	for _, c := range allClients {
-		if !c.IsSelf {
-			otherClients++
-		}
-	}
-
 	machineCards, pingDirect := buildMachineListCards(st, syncView, st.World.Machines, extra, true)
 
 	vm := &corev1.SettingsViewModel{
-		Online:            online,
-		ClockSkewed:       st.World.AccountClockSkewed || syncView.AccountClockSkewed,
-		Unlinked:          unlinked,
-		HasAccount:        syncView.SelfDeviceID != "",
-		IsManager:         isMgr,
-		AuthorityName:     authName,
-		RecoveryPending:   syncView.RecoveryPending,
-		RecoveryReadyMs:   syncView.RecoveryReadyMs,
-		Machines:          machineCards,
-		CanAddDevice:      isMgr && !unlinked,
-		RecentClients:     recent,
-		HasMoreClients:    hasMore,
-		TotalDevicesCount: int32(len(st.World.Machines) + len(allClients)),
-		Notifications:     buildNotificationsView(extra.Notifications, isNativeAppPlatform(st)),
-		Appearance:        buildAppearanceView(extra.Theme),
-		Update:            buildClientUpdateView(extra.Update, st.World.ClientVersion, isNativeAppPlatform(st)),
-		ConnCheck:         buildConnCheckSummary(st, syncView, extra.ConnCheck, extra.ConnQuality, machineCards, pingDirect),
-		DiskReminders:     machine.BuildDiskReminders(st.World.Machines),
-		QuotaBanner:       quota.Banner(st.World.Machines, st.Cal.NowMs),
-		CanExitAccount:    syncView.SelfDeviceID != "",
-		ExitNeedsTransfer: isMgr && otherClients > 0,
+		Online:          online,
+		ClockSkewed:     st.World.AccountClockSkewed || syncView.AccountClockSkewed,
+		Unlinked:        unlinked,
+		HasAccount:      syncView.SelfDeviceID != "",
+		IsManager:       isMgr,
+		AuthorityName:   authName,
+		RecoveryPending: syncView.RecoveryPending,
+		RecoveryReadyMs: syncView.RecoveryReadyMs,
+		Machines:        machineCards,
+		CanAddDevice:    isMgr && !unlinked,
+		Notifications:   buildNotificationsView(extra.Notifications, isNativeAppPlatform(st)),
+		Appearance:      buildAppearanceView(extra.Theme),
+		Update:          buildClientUpdateView(extra.Update, st.World.ClientVersion, isNativeAppPlatform(st)),
+		ConnCheck:       buildConnCheckSummary(st, syncView, extra.ConnCheck, extra.ConnQuality, machineCards, pingDirect),
+		DiskReminders:   machine.BuildDiskReminders(st.World.Machines),
+		CanExitAccount:  syncView.SelfDeviceID != "",
 	}
 
 	if vm.ClockSkewed {
@@ -1059,7 +1022,6 @@ func BuildSettings(st *State, syncView *world.SyncState, extra *SettingsExtra) *
 	if len(vm.Machines) > 2 {
 		vm.MachineCountText = text.Msg(text.KeySettingsMachineCount, text.Int("count", int64(len(vm.Machines))))
 	}
-	vm.UnfinishedPairingCount = int32(len(unfinished))
 	totalClients := int64(len(allClients))
 	if len(unfinished) > 0 {
 		vm.ClientsSummaryWarn = true
@@ -1101,24 +1063,16 @@ func BuildSettings(st *State, syncView *world.SyncState, extra *SettingsExtra) *
 	} else {
 		secSummary = text.Msg(text.KeySettingsSecuritySummaryNonAuthority, text.Str("name", authName))
 	}
-	selfID := syncView.SelfDeviceID
-	canPrep := canPrepareHandoff(isMgr, selfID, syncView.Devices)
 	vm.Security = &corev1.SecuritySummaryView{
-		IsManager:           isMgr,
-		Unlinked:            unlinked,
-		AuthorityDeviceId:   syncView.AuthorityDeviceID,
-		AuthorityName:       authName,
-		AuthorityNameText:   syncView.ManagerName,
-		CanPrepareHandoff:   canPrep,
-		LeaseRenewalAdvice:  syncView.LeaseRenewalAdvice,
-		RecoveryPending:     syncView.RecoveryPending,
-		RecoveryReadyMs:     syncView.RecoveryReadyMs,
-		SummaryText:         secSummary,
-		RecoveryNotice:      vm.RecoveryBannerText,
-		HasHandoffOffer:     syncView.HasHandoffOffer,
-		RecoveryStatusStale: syncView.RecoveryStatusStale,
-		LeaseEndMs:          syncView.LeaseEndMs,
-		HandoffCandidates:   buildHandoffCandidates(syncView),
+		IsManager:          isMgr,
+		Unlinked:           unlinked,
+		AuthorityDeviceId:  syncView.AuthorityDeviceID,
+		AuthorityName:      authName,
+		LeaseRenewalAdvice: syncView.LeaseRenewalAdvice,
+		RecoveryPending:    syncView.RecoveryPending,
+		RecoveryReadyMs:    syncView.RecoveryReadyMs,
+		SummaryText:        secSummary,
+		LeaseEndMs:         syncView.LeaseEndMs,
 	}
 	return vm
 }
@@ -1149,35 +1103,6 @@ func canPrepareHandoff(isManager bool, selfID string, devices []*world.SyncDevic
 		}
 	}
 	return false
-}
-
-func buildHandoffCandidatesFromDevices(devices []*world.SyncDevice, selfID string, securityLoaded bool) []*corev1.HandoffCandidateView {
-	sorted := machine.SortClients(devices, selfID)
-	var out []*corev1.HandoffCandidateView
-	for _, d := range sorted {
-		if d == nil || d.DeviceID == "" || d.DeviceID == selfID || d.Kind != v1.DeviceKind_DEVICE_KIND_CLIENT {
-			continue
-		}
-		if securityLoaded && !d.Trusted {
-			continue
-		}
-		if d.Meta == nil || len(d.Meta.HandoffRecoveryEd) != 32 {
-			continue
-		}
-		out = append(out, &corev1.HandoffCandidateView{
-			DeviceId:        d.DeviceID,
-			DisplayName:     machine.ReadableClientPlainName(d, sorted),
-			DisplayNameText: machine.ReadableClientNameText(d, sorted),
-		})
-	}
-	return out
-}
-
-func buildHandoffCandidates(syncView *world.SyncState) []*corev1.HandoffCandidateView {
-	if syncView == nil {
-		return nil
-	}
-	return buildHandoffCandidatesFromDevices(syncView.Devices, syncView.SelfDeviceID, syncView.SecurityLoaded)
 }
 
 func cliSwitchVisibility(hasCap bool, installedCount, versionCount int) (showSection, showSheetToggle bool) {

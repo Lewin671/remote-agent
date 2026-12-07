@@ -17,7 +17,6 @@ public  final class SettingsViewModel extends
   private SettingsViewModel() {
     authorityName_ = "";
     machines_ = emptyProtobufList();
-    recentClients_ = emptyProtobufList();
     diskReminders_ = emptyProtobufList();
   }
   private int bitField0_;
@@ -614,155 +613,6 @@ public  final class SettingsViewModel extends
     bitField0_ = (bitField0_ & ~0x00000010);
   }
 
-  public static final int RECENT_CLIENTS_FIELD_NUMBER = 16;
-  private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.ClientRowView> recentClients_;
-  /**
-   * <code>repeated .remoteagent.core.v1.ClientRowView recent_clients = 16 [json_name = "recentClients"];</code>
-   */
-  @java.lang.Override
-  public java.util.List<io.github.lewin671.remoteagent.core.proto.ClientRowView> getRecentClientsList() {
-    return recentClients_;
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.ClientRowView recent_clients = 16 [json_name = "recentClients"];</code>
-   */
-  public java.util.List<? extends io.github.lewin671.remoteagent.core.proto.ClientRowViewOrBuilder> 
-      getRecentClientsOrBuilderList() {
-    return recentClients_;
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.ClientRowView recent_clients = 16 [json_name = "recentClients"];</code>
-   */
-  @java.lang.Override
-  public int getRecentClientsCount() {
-    return recentClients_.size();
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.ClientRowView recent_clients = 16 [json_name = "recentClients"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.ClientRowView getRecentClients(int index) {
-    return recentClients_.get(index);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.ClientRowView recent_clients = 16 [json_name = "recentClients"];</code>
-   */
-  public io.github.lewin671.remoteagent.core.proto.ClientRowViewOrBuilder getRecentClientsOrBuilder(
-      int index) {
-    return recentClients_.get(index);
-  }
-  private void ensureRecentClientsIsMutable() {
-    com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.ClientRowView> tmp = recentClients_;
-    if (!tmp.isModifiable()) {
-      recentClients_ =
-          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
-     }
-  }
-
-  /**
-   * <code>repeated .remoteagent.core.v1.ClientRowView recent_clients = 16 [json_name = "recentClients"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setRecentClients(
-      int index, io.github.lewin671.remoteagent.core.proto.ClientRowView value) {
-    value.getClass();  // minimal bytecode null check
-    ensureRecentClientsIsMutable();
-    recentClients_.set(index, value);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.ClientRowView recent_clients = 16 [json_name = "recentClients"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void addRecentClients(io.github.lewin671.remoteagent.core.proto.ClientRowView value) {
-    value.getClass();  // minimal bytecode null check
-    ensureRecentClientsIsMutable();
-    recentClients_.add(value);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.ClientRowView recent_clients = 16 [json_name = "recentClients"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void addRecentClients(
-      int index, io.github.lewin671.remoteagent.core.proto.ClientRowView value) {
-    value.getClass();  // minimal bytecode null check
-    ensureRecentClientsIsMutable();
-    recentClients_.add(index, value);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.ClientRowView recent_clients = 16 [json_name = "recentClients"];</code>
-   */
-  private void addAllRecentClients(
-      java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.ClientRowView> values) {
-    ensureRecentClientsIsMutable();
-    com.google.protobuf.AbstractMessageLite.addAll(
-        values, recentClients_);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.ClientRowView recent_clients = 16 [json_name = "recentClients"];</code>
-   */
-  private void clearRecentClients() {
-    recentClients_ = emptyProtobufList();
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.ClientRowView recent_clients = 16 [json_name = "recentClients"];</code>
-   */
-  private void removeRecentClients(int index) {
-    ensureRecentClientsIsMutable();
-    recentClients_.remove(index);
-  }
-
-  public static final int HAS_MORE_CLIENTS_FIELD_NUMBER = 17;
-  private boolean hasMoreClients_;
-  /**
-   * <code>bool has_more_clients = 17 [json_name = "hasMoreClients"];</code>
-   * @return The hasMoreClients.
-   */
-  @java.lang.Override
-  public boolean getHasMoreClients() {
-    return hasMoreClients_;
-  }
-  /**
-   * <code>bool has_more_clients = 17 [json_name = "hasMoreClients"];</code>
-   * @param value The hasMoreClients to set.
-   */
-  private void setHasMoreClients(boolean value) {
-    
-    hasMoreClients_ = value;
-  }
-  /**
-   * <code>bool has_more_clients = 17 [json_name = "hasMoreClients"];</code>
-   */
-  private void clearHasMoreClients() {
-
-    hasMoreClients_ = false;
-  }
-
-  public static final int TOTAL_DEVICES_COUNT_FIELD_NUMBER = 18;
-  private int totalDevicesCount_;
-  /**
-   * <code>int32 total_devices_count = 18 [json_name = "totalDevicesCount"];</code>
-   * @return The totalDevicesCount.
-   */
-  @java.lang.Override
-  public int getTotalDevicesCount() {
-    return totalDevicesCount_;
-  }
-  /**
-   * <code>int32 total_devices_count = 18 [json_name = "totalDevicesCount"];</code>
-   * @param value The totalDevicesCount to set.
-   */
-  private void setTotalDevicesCount(int value) {
-    
-    totalDevicesCount_ = value;
-  }
-  /**
-   * <code>int32 total_devices_count = 18 [json_name = "totalDevicesCount"];</code>
-   */
-  private void clearTotalDevicesCount() {
-
-    totalDevicesCount_ = 0;
-  }
-
   public static final int SECURITY_FIELD_NUMBER = 19;
   private io.github.lewin671.remoteagent.core.proto.SecuritySummaryView security_;
   /**
@@ -1100,54 +950,6 @@ public  final class SettingsViewModel extends
     diskReminders_.remove(index);
   }
 
-  public static final int QUOTA_BANNER_FIELD_NUMBER = 25;
-  private io.github.lewin671.remoteagent.core.proto.QuotaBannerView quotaBanner_;
-  /**
-   * <code>.remoteagent.core.v1.QuotaBannerView quota_banner = 25 [json_name = "quotaBanner"];</code>
-   */
-  @java.lang.Override
-  public boolean hasQuotaBanner() {
-    return ((bitField0_ & 0x00000400) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.QuotaBannerView quota_banner = 25 [json_name = "quotaBanner"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.QuotaBannerView getQuotaBanner() {
-    return quotaBanner_ == null ? io.github.lewin671.remoteagent.core.proto.QuotaBannerView.getDefaultInstance() : quotaBanner_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.QuotaBannerView quota_banner = 25 [json_name = "quotaBanner"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setQuotaBanner(io.github.lewin671.remoteagent.core.proto.QuotaBannerView value) {
-    value.getClass();  // minimal bytecode null check
-    quotaBanner_ = value;
-    bitField0_ |= 0x00000400;
-  }
-  /**
-   * <code>.remoteagent.core.v1.QuotaBannerView quota_banner = 25 [json_name = "quotaBanner"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeQuotaBanner(io.github.lewin671.remoteagent.core.proto.QuotaBannerView value) {
-    value.getClass();  // minimal bytecode null check
-    if (quotaBanner_ != null &&
-        quotaBanner_ != io.github.lewin671.remoteagent.core.proto.QuotaBannerView.getDefaultInstance()) {
-      quotaBanner_ =
-        io.github.lewin671.remoteagent.core.proto.QuotaBannerView.newBuilder(quotaBanner_).mergeFrom(value).buildPartial();
-    } else {
-      quotaBanner_ = value;
-    }
-    bitField0_ |= 0x00000400;
-  }
-  /**
-   * <code>.remoteagent.core.v1.QuotaBannerView quota_banner = 25 [json_name = "quotaBanner"];</code>
-   */
-  private void clearQuotaBanner() {
-    quotaBanner_ = null;
-    bitField0_ = (bitField0_ & ~0x00000400);
-  }
-
   public static final int CAN_EXIT_ACCOUNT_FIELD_NUMBER = 26;
   private boolean canExitAccount_;
   /**
@@ -1172,32 +974,6 @@ public  final class SettingsViewModel extends
   private void clearCanExitAccount() {
 
     canExitAccount_ = false;
-  }
-
-  public static final int EXIT_NEEDS_TRANSFER_FIELD_NUMBER = 27;
-  private boolean exitNeedsTransfer_;
-  /**
-   * <code>bool exit_needs_transfer = 27 [json_name = "exitNeedsTransfer"];</code>
-   * @return The exitNeedsTransfer.
-   */
-  @java.lang.Override
-  public boolean getExitNeedsTransfer() {
-    return exitNeedsTransfer_;
-  }
-  /**
-   * <code>bool exit_needs_transfer = 27 [json_name = "exitNeedsTransfer"];</code>
-   * @param value The exitNeedsTransfer to set.
-   */
-  private void setExitNeedsTransfer(boolean value) {
-    
-    exitNeedsTransfer_ = value;
-  }
-  /**
-   * <code>bool exit_needs_transfer = 27 [json_name = "exitNeedsTransfer"];</code>
-   */
-  private void clearExitNeedsTransfer() {
-
-    exitNeedsTransfer_ = false;
   }
 
   public static final int MACHINES_LOADING_FIELD_NUMBER = 28;
@@ -1233,7 +1009,7 @@ public  final class SettingsViewModel extends
    */
   @java.lang.Override
   public boolean hasMachineCountText() {
-    return ((bitField0_ & 0x00000800) != 0);
+    return ((bitField0_ & 0x00000400) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text machine_count_text = 29 [json_name = "machineCountText"];</code>
@@ -1249,7 +1025,7 @@ public  final class SettingsViewModel extends
   private void setMachineCountText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     machineCountText_ = value;
-    bitField0_ |= 0x00000800;
+    bitField0_ |= 0x00000400;
   }
   /**
    * <code>.remoteagent.core.v1.Text machine_count_text = 29 [json_name = "machineCountText"];</code>
@@ -1264,14 +1040,14 @@ public  final class SettingsViewModel extends
     } else {
       machineCountText_ = value;
     }
-    bitField0_ |= 0x00000800;
+    bitField0_ |= 0x00000400;
   }
   /**
    * <code>.remoteagent.core.v1.Text machine_count_text = 29 [json_name = "machineCountText"];</code>
    */
   private void clearMachineCountText() {
     machineCountText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000800);
+    bitField0_ = (bitField0_ & ~0x00000400);
   }
 
   public static final int CLIENTS_SUMMARY_TEXT_FIELD_NUMBER = 30;
@@ -1281,7 +1057,7 @@ public  final class SettingsViewModel extends
    */
   @java.lang.Override
   public boolean hasClientsSummaryText() {
-    return ((bitField0_ & 0x00001000) != 0);
+    return ((bitField0_ & 0x00000800) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text clients_summary_text = 30 [json_name = "clientsSummaryText"];</code>
@@ -1297,7 +1073,7 @@ public  final class SettingsViewModel extends
   private void setClientsSummaryText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     clientsSummaryText_ = value;
-    bitField0_ |= 0x00001000;
+    bitField0_ |= 0x00000800;
   }
   /**
    * <code>.remoteagent.core.v1.Text clients_summary_text = 30 [json_name = "clientsSummaryText"];</code>
@@ -1312,14 +1088,14 @@ public  final class SettingsViewModel extends
     } else {
       clientsSummaryText_ = value;
     }
-    bitField0_ |= 0x00001000;
+    bitField0_ |= 0x00000800;
   }
   /**
    * <code>.remoteagent.core.v1.Text clients_summary_text = 30 [json_name = "clientsSummaryText"];</code>
    */
   private void clearClientsSummaryText() {
     clientsSummaryText_ = null;
-    bitField0_ = (bitField0_ & ~0x00001000);
+    bitField0_ = (bitField0_ & ~0x00000800);
   }
 
   public static final int CLIENTS_SUMMARY_WARN_FIELD_NUMBER = 31;
@@ -1348,32 +1124,6 @@ public  final class SettingsViewModel extends
     clientsSummaryWarn_ = false;
   }
 
-  public static final int UNFINISHED_PAIRING_COUNT_FIELD_NUMBER = 32;
-  private int unfinishedPairingCount_;
-  /**
-   * <code>int32 unfinished_pairing_count = 32 [json_name = "unfinishedPairingCount"];</code>
-   * @return The unfinishedPairingCount.
-   */
-  @java.lang.Override
-  public int getUnfinishedPairingCount() {
-    return unfinishedPairingCount_;
-  }
-  /**
-   * <code>int32 unfinished_pairing_count = 32 [json_name = "unfinishedPairingCount"];</code>
-   * @param value The unfinishedPairingCount to set.
-   */
-  private void setUnfinishedPairingCount(int value) {
-    
-    unfinishedPairingCount_ = value;
-  }
-  /**
-   * <code>int32 unfinished_pairing_count = 32 [json_name = "unfinishedPairingCount"];</code>
-   */
-  private void clearUnfinishedPairingCount() {
-
-    unfinishedPairingCount_ = 0;
-  }
-
   public static final int EMPTY_MACHINES_BODY_FIELD_NUMBER = 33;
   private io.github.lewin671.remoteagent.core.proto.Text emptyMachinesBody_;
   /**
@@ -1381,7 +1131,7 @@ public  final class SettingsViewModel extends
    */
   @java.lang.Override
   public boolean hasEmptyMachinesBody() {
-    return ((bitField0_ & 0x00002000) != 0);
+    return ((bitField0_ & 0x00001000) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text empty_machines_body = 33 [json_name = "emptyMachinesBody"];</code>
@@ -1397,7 +1147,7 @@ public  final class SettingsViewModel extends
   private void setEmptyMachinesBody(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     emptyMachinesBody_ = value;
-    bitField0_ |= 0x00002000;
+    bitField0_ |= 0x00001000;
   }
   /**
    * <code>.remoteagent.core.v1.Text empty_machines_body = 33 [json_name = "emptyMachinesBody"];</code>
@@ -1412,14 +1162,14 @@ public  final class SettingsViewModel extends
     } else {
       emptyMachinesBody_ = value;
     }
-    bitField0_ |= 0x00002000;
+    bitField0_ |= 0x00001000;
   }
   /**
    * <code>.remoteagent.core.v1.Text empty_machines_body = 33 [json_name = "emptyMachinesBody"];</code>
    */
   private void clearEmptyMachinesBody() {
     emptyMachinesBody_ = null;
-    bitField0_ = (bitField0_ & ~0x00002000);
+    bitField0_ = (bitField0_ & ~0x00001000);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SettingsViewModel parseFrom(
@@ -2130,164 +1880,6 @@ public  final class SettingsViewModel extends
     }
 
     /**
-     * <code>repeated .remoteagent.core.v1.ClientRowView recent_clients = 16 [json_name = "recentClients"];</code>
-     */
-    @java.lang.Override
-    public java.util.List<io.github.lewin671.remoteagent.core.proto.ClientRowView> getRecentClientsList() {
-      return java.util.Collections.unmodifiableList(
-          instance.getRecentClientsList());
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.ClientRowView recent_clients = 16 [json_name = "recentClients"];</code>
-     */
-    @java.lang.Override
-    public int getRecentClientsCount() {
-      return instance.getRecentClientsCount();
-    }/**
-     * <code>repeated .remoteagent.core.v1.ClientRowView recent_clients = 16 [json_name = "recentClients"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.ClientRowView getRecentClients(int index) {
-      return instance.getRecentClients(index);
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.ClientRowView recent_clients = 16 [json_name = "recentClients"];</code>
-     */
-    public Builder setRecentClients(
-        int index, io.github.lewin671.remoteagent.core.proto.ClientRowView value) {
-      copyOnWrite();
-      instance.setRecentClients(index, value);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.ClientRowView recent_clients = 16 [json_name = "recentClients"];</code>
-     */
-    public Builder setRecentClients(
-        int index, io.github.lewin671.remoteagent.core.proto.ClientRowView.Builder builderForValue) {
-      copyOnWrite();
-      instance.setRecentClients(index,
-          builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.ClientRowView recent_clients = 16 [json_name = "recentClients"];</code>
-     */
-    public Builder addRecentClients(io.github.lewin671.remoteagent.core.proto.ClientRowView value) {
-      copyOnWrite();
-      instance.addRecentClients(value);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.ClientRowView recent_clients = 16 [json_name = "recentClients"];</code>
-     */
-    public Builder addRecentClients(
-        int index, io.github.lewin671.remoteagent.core.proto.ClientRowView value) {
-      copyOnWrite();
-      instance.addRecentClients(index, value);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.ClientRowView recent_clients = 16 [json_name = "recentClients"];</code>
-     */
-    public Builder addRecentClients(
-        io.github.lewin671.remoteagent.core.proto.ClientRowView.Builder builderForValue) {
-      copyOnWrite();
-      instance.addRecentClients(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.ClientRowView recent_clients = 16 [json_name = "recentClients"];</code>
-     */
-    public Builder addRecentClients(
-        int index, io.github.lewin671.remoteagent.core.proto.ClientRowView.Builder builderForValue) {
-      copyOnWrite();
-      instance.addRecentClients(index,
-          builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.ClientRowView recent_clients = 16 [json_name = "recentClients"];</code>
-     */
-    public Builder addAllRecentClients(
-        java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.ClientRowView> values) {
-      copyOnWrite();
-      instance.addAllRecentClients(values);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.ClientRowView recent_clients = 16 [json_name = "recentClients"];</code>
-     */
-    public Builder clearRecentClients() {
-      copyOnWrite();
-      instance.clearRecentClients();
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.ClientRowView recent_clients = 16 [json_name = "recentClients"];</code>
-     */
-    public Builder removeRecentClients(int index) {
-      copyOnWrite();
-      instance.removeRecentClients(index);
-      return this;
-    }
-
-    /**
-     * <code>bool has_more_clients = 17 [json_name = "hasMoreClients"];</code>
-     * @return The hasMoreClients.
-     */
-    @java.lang.Override
-    public boolean getHasMoreClients() {
-      return instance.getHasMoreClients();
-    }
-    /**
-     * <code>bool has_more_clients = 17 [json_name = "hasMoreClients"];</code>
-     * @param value The hasMoreClients to set.
-     * @return This builder for chaining.
-     */
-    public Builder setHasMoreClients(boolean value) {
-      copyOnWrite();
-      instance.setHasMoreClients(value);
-      return this;
-    }
-    /**
-     * <code>bool has_more_clients = 17 [json_name = "hasMoreClients"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearHasMoreClients() {
-      copyOnWrite();
-      instance.clearHasMoreClients();
-      return this;
-    }
-
-    /**
-     * <code>int32 total_devices_count = 18 [json_name = "totalDevicesCount"];</code>
-     * @return The totalDevicesCount.
-     */
-    @java.lang.Override
-    public int getTotalDevicesCount() {
-      return instance.getTotalDevicesCount();
-    }
-    /**
-     * <code>int32 total_devices_count = 18 [json_name = "totalDevicesCount"];</code>
-     * @param value The totalDevicesCount to set.
-     * @return This builder for chaining.
-     */
-    public Builder setTotalDevicesCount(int value) {
-      copyOnWrite();
-      instance.setTotalDevicesCount(value);
-      return this;
-    }
-    /**
-     * <code>int32 total_devices_count = 18 [json_name = "totalDevicesCount"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearTotalDevicesCount() {
-      copyOnWrite();
-      instance.clearTotalDevicesCount();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.SecuritySummaryView security = 19 [json_name = "security"];</code>
      */
     @java.lang.Override
@@ -2625,53 +2217,6 @@ public  final class SettingsViewModel extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.QuotaBannerView quota_banner = 25 [json_name = "quotaBanner"];</code>
-     */
-    @java.lang.Override
-    public boolean hasQuotaBanner() {
-      return instance.hasQuotaBanner();
-    }
-    /**
-     * <code>.remoteagent.core.v1.QuotaBannerView quota_banner = 25 [json_name = "quotaBanner"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.QuotaBannerView getQuotaBanner() {
-      return instance.getQuotaBanner();
-    }
-    /**
-     * <code>.remoteagent.core.v1.QuotaBannerView quota_banner = 25 [json_name = "quotaBanner"];</code>
-     */
-    public Builder setQuotaBanner(io.github.lewin671.remoteagent.core.proto.QuotaBannerView value) {
-      copyOnWrite();
-      instance.setQuotaBanner(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.QuotaBannerView quota_banner = 25 [json_name = "quotaBanner"];</code>
-     */
-    public Builder setQuotaBanner(
-        io.github.lewin671.remoteagent.core.proto.QuotaBannerView.Builder builderForValue) {
-      copyOnWrite();
-      instance.setQuotaBanner(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.QuotaBannerView quota_banner = 25 [json_name = "quotaBanner"];</code>
-     */
-    public Builder mergeQuotaBanner(io.github.lewin671.remoteagent.core.proto.QuotaBannerView value) {
-      copyOnWrite();
-      instance.mergeQuotaBanner(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.QuotaBannerView quota_banner = 25 [json_name = "quotaBanner"];</code>
-     */
-    public Builder clearQuotaBanner() {  copyOnWrite();
-      instance.clearQuotaBanner();
-      return this;
-    }
-
-    /**
      * <code>bool can_exit_account = 26 [json_name = "canExitAccount"];</code>
      * @return The canExitAccount.
      */
@@ -2696,34 +2241,6 @@ public  final class SettingsViewModel extends
     public Builder clearCanExitAccount() {
       copyOnWrite();
       instance.clearCanExitAccount();
-      return this;
-    }
-
-    /**
-     * <code>bool exit_needs_transfer = 27 [json_name = "exitNeedsTransfer"];</code>
-     * @return The exitNeedsTransfer.
-     */
-    @java.lang.Override
-    public boolean getExitNeedsTransfer() {
-      return instance.getExitNeedsTransfer();
-    }
-    /**
-     * <code>bool exit_needs_transfer = 27 [json_name = "exitNeedsTransfer"];</code>
-     * @param value The exitNeedsTransfer to set.
-     * @return This builder for chaining.
-     */
-    public Builder setExitNeedsTransfer(boolean value) {
-      copyOnWrite();
-      instance.setExitNeedsTransfer(value);
-      return this;
-    }
-    /**
-     * <code>bool exit_needs_transfer = 27 [json_name = "exitNeedsTransfer"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearExitNeedsTransfer() {
-      copyOnWrite();
-      instance.clearExitNeedsTransfer();
       return this;
     }
 
@@ -2878,34 +2395,6 @@ public  final class SettingsViewModel extends
     }
 
     /**
-     * <code>int32 unfinished_pairing_count = 32 [json_name = "unfinishedPairingCount"];</code>
-     * @return The unfinishedPairingCount.
-     */
-    @java.lang.Override
-    public int getUnfinishedPairingCount() {
-      return instance.getUnfinishedPairingCount();
-    }
-    /**
-     * <code>int32 unfinished_pairing_count = 32 [json_name = "unfinishedPairingCount"];</code>
-     * @param value The unfinishedPairingCount to set.
-     * @return This builder for chaining.
-     */
-    public Builder setUnfinishedPairingCount(int value) {
-      copyOnWrite();
-      instance.setUnfinishedPairingCount(value);
-      return this;
-    }
-    /**
-     * <code>int32 unfinished_pairing_count = 32 [json_name = "unfinishedPairingCount"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearUnfinishedPairingCount() {
-      copyOnWrite();
-      instance.clearUnfinishedPairingCount();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.Text empty_machines_body = 33 [json_name = "emptyMachinesBody"];</code>
      */
     @java.lang.Override
@@ -2985,10 +2474,6 @@ public  final class SettingsViewModel extends
             "canAddDevice_",
             "addDeviceHint_",
             "emptyMachinesText_",
-            "recentClients_",
-            io.github.lewin671.remoteagent.core.proto.ClientRowView.class,
-            "hasMoreClients_",
-            "totalDevicesCount_",
             "security_",
             "notifications_",
             "appearance_",
@@ -2996,23 +2481,20 @@ public  final class SettingsViewModel extends
             "connCheck_",
             "diskReminders_",
             io.github.lewin671.remoteagent.core.proto.DiskReminderView.class,
-            "quotaBanner_",
             "canExitAccount_",
-            "exitNeedsTransfer_",
             "machinesLoading_",
             "machineCountText_",
             "clientsSummaryText_",
             "clientsSummaryWarn_",
-            "unfinishedPairingCount_",
             "emptyMachinesBody_",
           };
           java.lang.String info =
-              "\u0000!\u0000\u0001\u0001!!\u0000\u0003\u0000\u0001\u0007\u0002\u0007\u0003\u0007" +
-              "\u0004\u0007\u0005\u0007\u0006\u0208\u0007\u0007\b\u0002\t\u1009\u0000\n\u1009\u0001" +
-              "\u000b\u1009\u0002\f\u001b\r\u0007\u000e\u1009\u0003\u000f\u1009\u0004\u0010\u001b" +
-              "\u0011\u0007\u0012\u0004\u0013\u1009\u0005\u0014\u1009\u0006\u0015\u1009\u0007\u0016" +
-              "\u1009\b\u0017\u1009\t\u0018\u001b\u0019\u1009\n\u001a\u0007\u001b\u0007\u001c\u0007" +
-              "\u001d\u1009\u000b\u001e\u1009\f\u001f\u0007 \u0004!\u1009\r";
+              "\u0000\u001b\u0000\u0001\u0001!\u001b\u0000\u0002\u0000\u0001\u0007\u0002\u0007\u0003" +
+              "\u0007\u0004\u0007\u0005\u0007\u0006\u0208\u0007\u0007\b\u0002\t\u1009\u0000\n\u1009" +
+              "\u0001\u000b\u1009\u0002\f\u001b\r\u0007\u000e\u1009\u0003\u000f\u1009\u0004\u0013" +
+              "\u1009\u0005\u0014\u1009\u0006\u0015\u1009\u0007\u0016\u1009\b\u0017\u1009\t\u0018" +
+              "\u001b\u001a\u0007\u001c\u0007\u001d\u1009\n\u001e\u1009\u000b\u001f\u0007!\u1009" +
+              "\f";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

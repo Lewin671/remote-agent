@@ -371,7 +371,7 @@ func mutationView(mut *ScheduleMutationState, isCreate bool) *corev1.ScheduleMut
 	}
 }
 
-func buildTaskActions(st *State, machineID string, t *schedule.Task, hasUnread bool, mut *ScheduleMutationState, listContext bool) (*corev1.ScheduleTaskActionsView, *corev1.Text) {
+func buildTaskActions(st *State, machineID string, t *schedule.Task, hasUnread bool, mut *ScheduleMutationState, listContext bool) *corev1.ScheduleTaskActionsView {
 	writable := schedule.Writable(&st.World, machineID)
 	var busy, frozen bool
 	if mut != nil {
@@ -478,7 +478,7 @@ func buildTaskActions(st *State, machineID string, t *schedule.Task, hasUnread b
 		CanEditDefinition: acc.CanEditDefinition,
 		CanToggleNotify:   acc.CanToggleNotify,
 		MenuItems:         menu,
-	}, baseDisabled
+	}
 }
 
 func visibleScheduleEntries(st *State) []schedule.TaskEntry {
@@ -702,12 +702,8 @@ func buildTaskItemView(
 		metaParts = append(metaParts, text.Msg(text.KeyListStateUnlinked))
 	}
 
-	var readOnlyReason *corev1.Text
-	if !writable {
-		readOnlyReason = offlineOrUnsupportedReason(st, e.MachineID)
-	}
 	mut := ss.Mutations["op:"+e.MachineID+"/"+t.ID]
-	actions, _ := buildTaskActions(st, e.MachineID, t, hasUnread, mut, true)
+	actions := buildTaskActions(st, e.MachineID, t, hasUnread, mut, true)
 
 	return &corev1.ScheduleTaskItemView{
 		MachineId:            e.MachineID,
@@ -729,10 +725,7 @@ func buildTaskItemView(
 		Metadata:             text.JoinLiteral(" · ", metaParts...),
 		TimingText:           timing,
 		NextRunText:          schedule.NextText(t, bounds),
-		NextRunMs:            schedule.ParseRFC3339Ms(t.NextRunAt),
-		HasNotification:      ln != nil,
 		ReadOnly:             !writable,
-		ReadOnlyReason:       readOnlyReason,
 		Actions:              actions,
 		MenuSubtitle:         taskMenuSubtitle(st, e, bounds),
 	}
@@ -898,13 +891,6 @@ func BuildSchedules(st *State, endedLimit int) *corev1.SchedulesViewModel {
 		othersTitle = text.Msg(text.KeyScheduleOtherTasks)
 	}
 
-	var badgeText string
-	if len(stopped) > 99 {
-		badgeText = "99+"
-	} else if len(stopped) > 0 {
-		badgeText = strconv.Itoa(len(stopped))
-	}
-
 	var endedLabel *corev1.Text
 	if len(endedAll) > 0 {
 		endedLabel = text.Msg(text.KeyScheduleEndedCount, text.Int("count", int64(len(endedAll))))
@@ -913,7 +899,6 @@ func BuildSchedules(st *State, endedLimit int) *corev1.SchedulesViewModel {
 	return &corev1.SchedulesViewModel{
 		AttentionCount:      int32(len(stopped)),
 		HasNewResults:       hasAnyNew,
-		AttentionBadgeText:  badgeText,
 		CanCreate:           canCreate,
 		Connection:          buildConnectionStatus(st),
 		Headline:            headline,
@@ -929,13 +914,10 @@ func BuildSchedules(st *State, endedLimit int) *corev1.SchedulesViewModel {
 		Others:              otherViews,
 		Ended:               endedViews,
 		TotalEnded:          int32(len(endedAll)),
-		HasMoreEnded:        len(endedShown) < len(endedAll),
 		EndedExpanded:       ss.EndedExpanded,
 		EndedLabel:          endedLabel,
 		OthersSectionTitle:  othersTitle,
 		CanMarkAllRead:      len(fresh) > 1,
-		SelectedMachineId:   ss.SelectedMachineID,
-		SelectedTaskId:      ss.SelectedTaskID,
 		InitialLoaded:       st.World.MachinesListed || st.World.SessionsListed || st.World.PrefsLoaded,
 	}
 }
@@ -984,16 +966,15 @@ func BuildScheduleDetail(st *State, machineID, taskID string, earlierLimit int) 
 			notFound = text.Msg(text.KeyScheduleThisTaskCouldNotBeFoundIfTheComputer)
 		}
 		return &corev1.ScheduleDetailViewModel{
-			Found:            false,
-			Loading:          stillLoading && (snap == nil || (text.IsEmpty(snap.ErrorText) && snap.Error == "")),
-			NotFoundText:     notFound,
-			MachineId:        machineID,
-			TaskId:           taskID,
-			Connection:       buildConnectionStatus(st),
-			MachineOnline:    lists.MachineReachable(mac),
-			MachineSupported: supported,
-			ReadOnly:         true,
-			InitialLoaded:    st.World.MachinesListed || st.World.SessionsListed || st.World.PrefsLoaded,
+			Found:         false,
+			Loading:       stillLoading && (snap == nil || (text.IsEmpty(snap.ErrorText) && snap.Error == "")),
+			NotFoundText:  notFound,
+			MachineId:     machineID,
+			TaskId:        taskID,
+			Connection:    buildConnectionStatus(st),
+			MachineOnline: lists.MachineReachable(mac),
+			ReadOnly:      true,
+			InitialLoaded: st.World.MachinesListed || st.World.SessionsListed || st.World.PrefsLoaded,
 		}
 	}
 
@@ -1004,7 +985,7 @@ func BuildScheduleDetail(st *State, machineID, taskID string, earlierLimit int) 
 		frozen = mut.Frozen
 	}
 	hasUnread := ss.Seen.HasNewResult(machineID, task)
-	actions, baseDisabled := buildTaskActions(st, machineID, task, hasUnread, mut, false)
+	actions := buildTaskActions(st, machineID, task, hasUnread, mut, false)
 
 	tg := schedule.GroupOf(task)
 	timingTxt := schedule.TimingText(task.Spec.Trigger, bounds)
@@ -1052,29 +1033,14 @@ func BuildScheduleDetail(st *State, machineID, taskID string, earlierLimit int) 
 		targetMissing := schedule.TargetMissing(task)
 		attView.ShowPrimaryAction = !targetMissing
 		if !targetMissing {
-			failedOnce := schedule.FailedOnce(task)
-			sysCancelled := task.Status == "cancelled" && schedule.Visible(task)
-			switch {
-			case sysCancelled && schedule.OneShot(task):
-				attView.PrimaryActionKind = corev1.ScheduleRecoveryActionKind_SCHEDULE_RECOVERY_ACTION_KIND_REARM_TIMING
-				attView.PrimaryActionLabel = text.Msg(text.KeyScheduleResume)
-			case sysCancelled:
-				attView.PrimaryActionKind = corev1.ScheduleRecoveryActionKind_SCHEDULE_RECOVERY_ACTION_KIND_REACTIVATE_UPDATE
-				attView.PrimaryActionLabel = text.Msg(text.KeyScheduleResume)
-			case failedOnce:
-				attView.PrimaryActionKind = corev1.ScheduleRecoveryActionKind_SCHEDULE_RECOVERY_ACTION_KIND_RUN_ONCE
+			if schedule.FailedOnce(task) && !(task.Status == "cancelled" && schedule.Visible(task)) {
 				attView.PrimaryActionLabel = text.Msg(text.KeyScheduleRunOnceNow)
-			default:
-				attView.PrimaryActionKind = corev1.ScheduleRecoveryActionKind_SCHEDULE_RECOVERY_ACTION_KIND_RESUME
+			} else {
 				attView.PrimaryActionLabel = text.Msg(text.KeyScheduleResume)
 			}
-			canRecover := writable && !busy && !frozen &&
+			attView.PrimaryActionEnabled = writable && !busy && !frozen &&
 				(task.Active == nil || task.Active.Status == "uncertain") &&
 				task.ManualRequest == nil
-			attView.PrimaryActionEnabled = canRecover
-			if !canRecover {
-				attView.PrimaryActionDisabledReason = baseDisabled
-			}
 		}
 	} else if disabledAgentName != "" {
 		// Pre-run notice when target new_session CLI is already disabled before the next run fires.
@@ -1303,7 +1269,6 @@ func BuildScheduleDetail(st *State, machineID, taskID string, earlierLimit int) 
 		Subtitle:             subtitle,
 		Connection:           buildConnectionStatus(st),
 		MachineOnline:        lists.MachineReachable(mac),
-		MachineSupported:     supported,
 		ReadOnly:             !writable,
 		ReadOnlyNotice:       readOnlyNotice,
 		MachineError:         machineErr,
@@ -1496,14 +1461,12 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 	}
 
 	var projectNameTxt *corev1.Text
-	var projectShortPath string
 	if form.ProjectKey != "" {
 		if pn := lists.ProjectName(form.ProjectKey); pn != "" {
 			projectNameTxt = text.Plain(pn)
 		} else {
 			projectNameTxt = text.Plain(form.ProjectKey)
 		}
-		projectShortPath = lists.ShortenPath(form.ProjectKey, "", "")
 	} else {
 		projectNameTxt = text.Msg(text.KeyScheduleAndroidChooseAProject)
 	}
@@ -1908,7 +1871,6 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 		ProjectKey:                form.ProjectKey,
 		LockMachine:               lockMachine,
 		Message:                   form.Message,
-		MessageValid:              msgValid,
 		MessageTooLong:            msgTooLong,
 		MessageError:              msgErr,
 		Title:                     form.Title,
@@ -1918,7 +1880,6 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 		TimingSummary:             schedule.TimingText(form.Trigger, bounds),
 		Timing:                    buildTimingDraftView(form, editable, busy),
 		ProjectName:               projectNameTxt,
-		ProjectShortPath:          projectShortPath,
 		HasProject:                form.ProjectKey != "",
 		ProjectChoices:            projChoices,
 		MachineName:               machineName,

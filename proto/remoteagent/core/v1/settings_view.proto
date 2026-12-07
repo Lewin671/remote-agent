@@ -214,13 +214,9 @@ message ClientRowView {
   bool trailing_warning = 20;
 }
 
-message HandoffCandidateView {
-  string device_id = 1;
-  string display_name = 2;
-  Text display_name_text = 3;
-}
-
 message SecuritySummaryView {
+  reserved 8, 9, 10, 12, 13, 14;
+  reserved "recovery_notice", "has_handoff_offer", "recovery_status_stale", "handoff_candidates", "authority_name_text", "can_prepare_handoff";
   bool is_manager = 1;
   bool unlinked = 2;
   string authority_device_id = 3;
@@ -228,13 +224,7 @@ message SecuritySummaryView {
   bool recovery_pending = 5;
   int64 recovery_ready_ms = 6;
   Text summary_text = 7;
-  Text recovery_notice = 8;
-  bool has_handoff_offer = 9;
-  bool recovery_status_stale = 10;
   int64 lease_end_ms = 11;
-  repeated HandoffCandidateView handoff_candidates = 12;
-  Text authority_name_text = 13;
-  bool can_prepare_handoff = 14;
   Text lease_renewal_advice = 15;
 }
 
@@ -311,6 +301,8 @@ message ConnCheckSummaryView {
 }
 
 message SettingsViewModel {
+  reserved 16, 17, 18, 25, 27, 32;
+  reserved "recent_clients", "has_more_clients", "total_devices_count", "quota_banner", "exit_needs_transfer", "unfinished_pairing_count";
   bool online = 1;
   bool clock_skewed = 2;
   bool unlinked = 3;
@@ -326,23 +318,17 @@ message SettingsViewModel {
   bool can_add_device = 13;
   Text add_device_hint = 14;
   Text empty_machines_text = 15;
-  repeated ClientRowView recent_clients = 16;
-  bool has_more_clients = 17;
-  int32 total_devices_count = 18;
   SecuritySummaryView security = 19;
   NotificationsView notifications = 20;
   AppearanceView appearance = 21;
   ClientUpdateView update = 22;
   ConnCheckSummaryView conn_check = 23;
   repeated DiskReminderView disk_reminders = 24;
-  QuotaBannerView quota_banner = 25;
   bool can_exit_account = 26;
-  bool exit_needs_transfer = 27;
   bool machines_loading = 28;
   Text machine_count_text = 29;
   Text clients_summary_text = 30;
   bool clients_summary_warn = 31;
-  int32 unfinished_pairing_count = 32;
   Text empty_machines_body = 33;
 }
 

@@ -118,7 +118,7 @@ internal fun NotificationBanner(
     val tone = when {
         banner.errorTone -> NoticeTone.ERROR
         banner.warnTone -> NoticeTone.WARN
-        else -> NoticeTone.NEUTRAL
+        else -> NoticeTone.PLAIN
     }
     Notice(
         text,

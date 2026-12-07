@@ -40,12 +40,6 @@ public interface ConnectionViewModelOrBuilder extends
   boolean getDisplayGrace();
 
   /**
-   * <code>bool reachability_unknown = 5 [json_name = "reachabilityUnknown"];</code>
-   * @return The reachabilityUnknown.
-   */
-  boolean getReachabilityUnknown();
-
-  /**
    * <code>bool live_loaded = 7 [json_name = "liveLoaded"];</code>
    * @return The liveLoaded.
    */
@@ -83,15 +77,4 @@ public interface ConnectionViewModelOrBuilder extends
    * @return The serverDetails.
    */
   io.github.lewin671.remoteagent.core.proto.ConnectionServerDetailsView getServerDetails();
-
-  /**
-   * <code>.remoteagent.core.v1.Text clock_skew_notice = 20 [json_name = "clockSkewNotice"];</code>
-   * @return Whether the clockSkewNotice field is set.
-   */
-  boolean hasClockSkewNotice();
-  /**
-   * <code>.remoteagent.core.v1.Text clock_skew_notice = 20 [json_name = "clockSkewNotice"];</code>
-   * @return The clockSkewNotice.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getClockSkewNotice();
 }

@@ -1168,31 +1168,6 @@ public struct PBClientRowView: @unchecked Sendable {
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
-public struct PBHandoffCandidateView: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var deviceID: String = String()
-
-  public var displayName: String = String()
-
-  public var displayNameText: PBCoreText {
-    get {return _displayNameText ?? PBCoreText()}
-    set {_displayNameText = newValue}
-  }
-  /// Returns true if `displayNameText` has been explicitly set.
-  public var hasDisplayNameText: Bool {return self._displayNameText != nil}
-  /// Clears the value of `displayNameText`. Subsequent reads from it will return its default value.
-  public mutating func clearDisplayNameText() {self._displayNameText = nil}
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-
-  fileprivate var _displayNameText: PBCoreText? = nil
-}
-
 public struct PBSecuritySummaryView: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1237,47 +1212,9 @@ public struct PBSecuritySummaryView: @unchecked Sendable {
   /// Clears the value of `summaryText`. Subsequent reads from it will return its default value.
   public mutating func clearSummaryText() {_uniqueStorage()._summaryText = nil}
 
-  public var recoveryNotice: PBCoreText {
-    get {return _storage._recoveryNotice ?? PBCoreText()}
-    set {_uniqueStorage()._recoveryNotice = newValue}
-  }
-  /// Returns true if `recoveryNotice` has been explicitly set.
-  public var hasRecoveryNotice: Bool {return _storage._recoveryNotice != nil}
-  /// Clears the value of `recoveryNotice`. Subsequent reads from it will return its default value.
-  public mutating func clearRecoveryNotice() {_uniqueStorage()._recoveryNotice = nil}
-
-  public var hasHandoffOffer_p: Bool {
-    get {return _storage._hasHandoffOffer_p}
-    set {_uniqueStorage()._hasHandoffOffer_p = newValue}
-  }
-
-  public var recoveryStatusStale: Bool {
-    get {return _storage._recoveryStatusStale}
-    set {_uniqueStorage()._recoveryStatusStale = newValue}
-  }
-
   public var leaseEndMs: Int64 {
     get {return _storage._leaseEndMs}
     set {_uniqueStorage()._leaseEndMs = newValue}
-  }
-
-  public var handoffCandidates: [PBHandoffCandidateView] {
-    get {return _storage._handoffCandidates}
-    set {_uniqueStorage()._handoffCandidates = newValue}
-  }
-
-  public var authorityNameText: PBCoreText {
-    get {return _storage._authorityNameText ?? PBCoreText()}
-    set {_uniqueStorage()._authorityNameText = newValue}
-  }
-  /// Returns true if `authorityNameText` has been explicitly set.
-  public var hasAuthorityNameText: Bool {return _storage._authorityNameText != nil}
-  /// Clears the value of `authorityNameText`. Subsequent reads from it will return its default value.
-  public mutating func clearAuthorityNameText() {_uniqueStorage()._authorityNameText = nil}
-
-  public var canPrepareHandoff: Bool {
-    get {return _storage._canPrepareHandoff}
-    set {_uniqueStorage()._canPrepareHandoff = newValue}
   }
 
   public var leaseRenewalAdvice: PBCoreText {
@@ -1733,21 +1670,6 @@ public struct PBSettingsViewModel: @unchecked Sendable {
   /// Clears the value of `emptyMachinesText`. Subsequent reads from it will return its default value.
   public mutating func clearEmptyMachinesText() {_uniqueStorage()._emptyMachinesText = nil}
 
-  public var recentClients: [PBClientRowView] {
-    get {return _storage._recentClients}
-    set {_uniqueStorage()._recentClients = newValue}
-  }
-
-  public var hasMoreClients_p: Bool {
-    get {return _storage._hasMoreClients_p}
-    set {_uniqueStorage()._hasMoreClients_p = newValue}
-  }
-
-  public var totalDevicesCount: Int32 {
-    get {return _storage._totalDevicesCount}
-    set {_uniqueStorage()._totalDevicesCount = newValue}
-  }
-
   public var security: PBSecuritySummaryView {
     get {return _storage._security ?? PBSecuritySummaryView()}
     set {_uniqueStorage()._security = newValue}
@@ -1798,23 +1720,9 @@ public struct PBSettingsViewModel: @unchecked Sendable {
     set {_uniqueStorage()._diskReminders = newValue}
   }
 
-  public var quotaBanner: PBQuotaBannerView {
-    get {return _storage._quotaBanner ?? PBQuotaBannerView()}
-    set {_uniqueStorage()._quotaBanner = newValue}
-  }
-  /// Returns true if `quotaBanner` has been explicitly set.
-  public var hasQuotaBanner: Bool {return _storage._quotaBanner != nil}
-  /// Clears the value of `quotaBanner`. Subsequent reads from it will return its default value.
-  public mutating func clearQuotaBanner() {_uniqueStorage()._quotaBanner = nil}
-
   public var canExitAccount: Bool {
     get {return _storage._canExitAccount}
     set {_uniqueStorage()._canExitAccount = newValue}
-  }
-
-  public var exitNeedsTransfer: Bool {
-    get {return _storage._exitNeedsTransfer}
-    set {_uniqueStorage()._exitNeedsTransfer = newValue}
   }
 
   public var machinesLoading: Bool {
@@ -1843,11 +1751,6 @@ public struct PBSettingsViewModel: @unchecked Sendable {
   public var clientsSummaryWarn: Bool {
     get {return _storage._clientsSummaryWarn}
     set {_uniqueStorage()._clientsSummaryWarn = newValue}
-  }
-
-  public var unfinishedPairingCount: Int32 {
-    get {return _storage._unfinishedPairingCount}
-    set {_uniqueStorage()._unfinishedPairingCount = newValue}
   }
 
   public var emptyMachinesBody: PBCoreText {
@@ -5172,53 +5075,9 @@ extension PBClientRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
   }
 }
 
-extension PBHandoffCandidateView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".HandoffCandidateView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0\u{3}display_name\0\u{3}display_name_text\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.deviceID) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.displayName) }()
-      case 3: try { try decoder.decodeSingularMessageField(value: &self._displayNameText) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    if !self.deviceID.isEmpty {
-      try visitor.visitSingularStringField(value: self.deviceID, fieldNumber: 1)
-    }
-    if !self.displayName.isEmpty {
-      try visitor.visitSingularStringField(value: self.displayName, fieldNumber: 2)
-    }
-    try { if let v = self._displayNameText {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
-    } }()
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: PBHandoffCandidateView, rhs: PBHandoffCandidateView) -> Bool {
-    if lhs.deviceID != rhs.deviceID {return false}
-    if lhs.displayName != rhs.displayName {return false}
-    if lhs._displayNameText != rhs._displayNameText {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
 extension PBSecuritySummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SecuritySummaryView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}is_manager\0\u{1}unlinked\0\u{3}authority_device_id\0\u{3}authority_name\0\u{3}recovery_pending\0\u{3}recovery_ready_ms\0\u{3}summary_text\0\u{3}recovery_notice\0\u{3}has_handoff_offer\0\u{3}recovery_status_stale\0\u{3}lease_end_ms\0\u{3}handoff_candidates\0\u{3}authority_name_text\0\u{3}can_prepare_handoff\0\u{3}lease_renewal_advice\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}is_manager\0\u{1}unlinked\0\u{3}authority_device_id\0\u{3}authority_name\0\u{3}recovery_pending\0\u{3}recovery_ready_ms\0\u{3}summary_text\0\u{4}\u{4}lease_end_ms\0\u{4}\u{4}lease_renewal_advice\0\u{b}recovery_notice\0\u{b}has_handoff_offer\0\u{b}recovery_status_stale\0\u{b}handoff_candidates\0\u{b}authority_name_text\0\u{b}can_prepare_handoff\0\u{c}\u{8}\u{1}\u{c}\u{9}\u{1}\u{c}\u{a}\u{1}\u{c}\u{c}\u{1}\u{c}\u{d}\u{1}\u{c}\u{e}\u{1}")
 
   fileprivate class _StorageClass {
     var _isManager: Bool = false
@@ -5228,13 +5087,7 @@ extension PBSecuritySummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     var _recoveryPending: Bool = false
     var _recoveryReadyMs: Int64 = 0
     var _summaryText: PBCoreText? = nil
-    var _recoveryNotice: PBCoreText? = nil
-    var _hasHandoffOffer_p: Bool = false
-    var _recoveryStatusStale: Bool = false
     var _leaseEndMs: Int64 = 0
-    var _handoffCandidates: [PBHandoffCandidateView] = []
-    var _authorityNameText: PBCoreText? = nil
-    var _canPrepareHandoff: Bool = false
     var _leaseRenewalAdvice: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
@@ -5253,13 +5106,7 @@ extension PBSecuritySummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       _recoveryPending = source._recoveryPending
       _recoveryReadyMs = source._recoveryReadyMs
       _summaryText = source._summaryText
-      _recoveryNotice = source._recoveryNotice
-      _hasHandoffOffer_p = source._hasHandoffOffer_p
-      _recoveryStatusStale = source._recoveryStatusStale
       _leaseEndMs = source._leaseEndMs
-      _handoffCandidates = source._handoffCandidates
-      _authorityNameText = source._authorityNameText
-      _canPrepareHandoff = source._canPrepareHandoff
       _leaseRenewalAdvice = source._leaseRenewalAdvice
     }
   }
@@ -5286,13 +5133,7 @@ extension PBSecuritySummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         case 5: try { try decoder.decodeSingularBoolField(value: &_storage._recoveryPending) }()
         case 6: try { try decoder.decodeSingularInt64Field(value: &_storage._recoveryReadyMs) }()
         case 7: try { try decoder.decodeSingularMessageField(value: &_storage._summaryText) }()
-        case 8: try { try decoder.decodeSingularMessageField(value: &_storage._recoveryNotice) }()
-        case 9: try { try decoder.decodeSingularBoolField(value: &_storage._hasHandoffOffer_p) }()
-        case 10: try { try decoder.decodeSingularBoolField(value: &_storage._recoveryStatusStale) }()
         case 11: try { try decoder.decodeSingularInt64Field(value: &_storage._leaseEndMs) }()
-        case 12: try { try decoder.decodeRepeatedMessageField(value: &_storage._handoffCandidates) }()
-        case 13: try { try decoder.decodeSingularMessageField(value: &_storage._authorityNameText) }()
-        case 14: try { try decoder.decodeSingularBoolField(value: &_storage._canPrepareHandoff) }()
         case 15: try { try decoder.decodeSingularMessageField(value: &_storage._leaseRenewalAdvice) }()
         default: break
         }
@@ -5327,26 +5168,8 @@ extension PBSecuritySummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       try { if let v = _storage._summaryText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
       } }()
-      try { if let v = _storage._recoveryNotice {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
-      } }()
-      if _storage._hasHandoffOffer_p != false {
-        try visitor.visitSingularBoolField(value: _storage._hasHandoffOffer_p, fieldNumber: 9)
-      }
-      if _storage._recoveryStatusStale != false {
-        try visitor.visitSingularBoolField(value: _storage._recoveryStatusStale, fieldNumber: 10)
-      }
       if _storage._leaseEndMs != 0 {
         try visitor.visitSingularInt64Field(value: _storage._leaseEndMs, fieldNumber: 11)
-      }
-      if !_storage._handoffCandidates.isEmpty {
-        try visitor.visitRepeatedMessageField(value: _storage._handoffCandidates, fieldNumber: 12)
-      }
-      try { if let v = _storage._authorityNameText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
-      } }()
-      if _storage._canPrepareHandoff != false {
-        try visitor.visitSingularBoolField(value: _storage._canPrepareHandoff, fieldNumber: 14)
       }
       try { if let v = _storage._leaseRenewalAdvice {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
@@ -5367,13 +5190,7 @@ extension PBSecuritySummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         if _storage._recoveryPending != rhs_storage._recoveryPending {return false}
         if _storage._recoveryReadyMs != rhs_storage._recoveryReadyMs {return false}
         if _storage._summaryText != rhs_storage._summaryText {return false}
-        if _storage._recoveryNotice != rhs_storage._recoveryNotice {return false}
-        if _storage._hasHandoffOffer_p != rhs_storage._hasHandoffOffer_p {return false}
-        if _storage._recoveryStatusStale != rhs_storage._recoveryStatusStale {return false}
         if _storage._leaseEndMs != rhs_storage._leaseEndMs {return false}
-        if _storage._handoffCandidates != rhs_storage._handoffCandidates {return false}
-        if _storage._authorityNameText != rhs_storage._authorityNameText {return false}
-        if _storage._canPrepareHandoff != rhs_storage._canPrepareHandoff {return false}
         if _storage._leaseRenewalAdvice != rhs_storage._leaseRenewalAdvice {return false}
         return true
       }
@@ -5891,7 +5708,7 @@ extension PBConnCheckSummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
 extension PBSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SettingsViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}online\0\u{3}clock_skewed\0\u{1}unlinked\0\u{3}has_account\0\u{3}is_manager\0\u{3}authority_name\0\u{3}recovery_pending\0\u{3}recovery_ready_ms\0\u{3}recovery_banner_text\0\u{3}unlinked_banner_text\0\u{3}clock_skew_banner_text\0\u{1}machines\0\u{3}can_add_device\0\u{3}add_device_hint\0\u{3}empty_machines_text\0\u{3}recent_clients\0\u{3}has_more_clients\0\u{3}total_devices_count\0\u{1}security\0\u{1}notifications\0\u{1}appearance\0\u{1}update\0\u{3}conn_check\0\u{3}disk_reminders\0\u{3}quota_banner\0\u{3}can_exit_account\0\u{3}exit_needs_transfer\0\u{3}machines_loading\0\u{3}machine_count_text\0\u{3}clients_summary_text\0\u{3}clients_summary_warn\0\u{3}unfinished_pairing_count\0\u{3}empty_machines_body\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}online\0\u{3}clock_skewed\0\u{1}unlinked\0\u{3}has_account\0\u{3}is_manager\0\u{3}authority_name\0\u{3}recovery_pending\0\u{3}recovery_ready_ms\0\u{3}recovery_banner_text\0\u{3}unlinked_banner_text\0\u{3}clock_skew_banner_text\0\u{1}machines\0\u{3}can_add_device\0\u{3}add_device_hint\0\u{3}empty_machines_text\0\u{2}\u{4}security\0\u{1}notifications\0\u{1}appearance\0\u{1}update\0\u{3}conn_check\0\u{3}disk_reminders\0\u{4}\u{2}can_exit_account\0\u{4}\u{2}machines_loading\0\u{3}machine_count_text\0\u{3}clients_summary_text\0\u{3}clients_summary_warn\0\u{4}\u{2}empty_machines_body\0\u{b}recent_clients\0\u{b}has_more_clients\0\u{b}total_devices_count\0\u{b}quota_banner\0\u{b}exit_needs_transfer\0\u{b}unfinished_pairing_count\0\u{c}\u{10}\u{1}\u{c}\u{11}\u{1}\u{c}\u{12}\u{1}\u{c}\u{19}\u{1}\u{c}\u{1b}\u{1}\u{c} \u{1}")
 
   fileprivate class _StorageClass {
     var _online: Bool = false
@@ -5909,23 +5726,17 @@ extension PBSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
     var _canAddDevice: Bool = false
     var _addDeviceHint: PBCoreText? = nil
     var _emptyMachinesText: PBCoreText? = nil
-    var _recentClients: [PBClientRowView] = []
-    var _hasMoreClients_p: Bool = false
-    var _totalDevicesCount: Int32 = 0
     var _security: PBSecuritySummaryView? = nil
     var _notifications: PBNotificationsView? = nil
     var _appearance: PBAppearanceView? = nil
     var _update: PBClientUpdateView? = nil
     var _connCheck: PBConnCheckSummaryView? = nil
     var _diskReminders: [PBDiskReminderView] = []
-    var _quotaBanner: PBQuotaBannerView? = nil
     var _canExitAccount: Bool = false
-    var _exitNeedsTransfer: Bool = false
     var _machinesLoading: Bool = false
     var _machineCountText: PBCoreText? = nil
     var _clientsSummaryText: PBCoreText? = nil
     var _clientsSummaryWarn: Bool = false
-    var _unfinishedPairingCount: Int32 = 0
     var _emptyMachinesBody: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
@@ -5952,23 +5763,17 @@ extension PBSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
       _canAddDevice = source._canAddDevice
       _addDeviceHint = source._addDeviceHint
       _emptyMachinesText = source._emptyMachinesText
-      _recentClients = source._recentClients
-      _hasMoreClients_p = source._hasMoreClients_p
-      _totalDevicesCount = source._totalDevicesCount
       _security = source._security
       _notifications = source._notifications
       _appearance = source._appearance
       _update = source._update
       _connCheck = source._connCheck
       _diskReminders = source._diskReminders
-      _quotaBanner = source._quotaBanner
       _canExitAccount = source._canExitAccount
-      _exitNeedsTransfer = source._exitNeedsTransfer
       _machinesLoading = source._machinesLoading
       _machineCountText = source._machineCountText
       _clientsSummaryText = source._clientsSummaryText
       _clientsSummaryWarn = source._clientsSummaryWarn
-      _unfinishedPairingCount = source._unfinishedPairingCount
       _emptyMachinesBody = source._emptyMachinesBody
     }
   }
@@ -6003,23 +5808,17 @@ extension PBSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
         case 13: try { try decoder.decodeSingularBoolField(value: &_storage._canAddDevice) }()
         case 14: try { try decoder.decodeSingularMessageField(value: &_storage._addDeviceHint) }()
         case 15: try { try decoder.decodeSingularMessageField(value: &_storage._emptyMachinesText) }()
-        case 16: try { try decoder.decodeRepeatedMessageField(value: &_storage._recentClients) }()
-        case 17: try { try decoder.decodeSingularBoolField(value: &_storage._hasMoreClients_p) }()
-        case 18: try { try decoder.decodeSingularInt32Field(value: &_storage._totalDevicesCount) }()
         case 19: try { try decoder.decodeSingularMessageField(value: &_storage._security) }()
         case 20: try { try decoder.decodeSingularMessageField(value: &_storage._notifications) }()
         case 21: try { try decoder.decodeSingularMessageField(value: &_storage._appearance) }()
         case 22: try { try decoder.decodeSingularMessageField(value: &_storage._update) }()
         case 23: try { try decoder.decodeSingularMessageField(value: &_storage._connCheck) }()
         case 24: try { try decoder.decodeRepeatedMessageField(value: &_storage._diskReminders) }()
-        case 25: try { try decoder.decodeSingularMessageField(value: &_storage._quotaBanner) }()
         case 26: try { try decoder.decodeSingularBoolField(value: &_storage._canExitAccount) }()
-        case 27: try { try decoder.decodeSingularBoolField(value: &_storage._exitNeedsTransfer) }()
         case 28: try { try decoder.decodeSingularBoolField(value: &_storage._machinesLoading) }()
         case 29: try { try decoder.decodeSingularMessageField(value: &_storage._machineCountText) }()
         case 30: try { try decoder.decodeSingularMessageField(value: &_storage._clientsSummaryText) }()
         case 31: try { try decoder.decodeSingularBoolField(value: &_storage._clientsSummaryWarn) }()
-        case 32: try { try decoder.decodeSingularInt32Field(value: &_storage._unfinishedPairingCount) }()
         case 33: try { try decoder.decodeSingularMessageField(value: &_storage._emptyMachinesBody) }()
         default: break
         }
@@ -6078,15 +5877,6 @@ extension PBSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
       try { if let v = _storage._emptyMachinesText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
       } }()
-      if !_storage._recentClients.isEmpty {
-        try visitor.visitRepeatedMessageField(value: _storage._recentClients, fieldNumber: 16)
-      }
-      if _storage._hasMoreClients_p != false {
-        try visitor.visitSingularBoolField(value: _storage._hasMoreClients_p, fieldNumber: 17)
-      }
-      if _storage._totalDevicesCount != 0 {
-        try visitor.visitSingularInt32Field(value: _storage._totalDevicesCount, fieldNumber: 18)
-      }
       try { if let v = _storage._security {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 19)
       } }()
@@ -6105,14 +5895,8 @@ extension PBSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
       if !_storage._diskReminders.isEmpty {
         try visitor.visitRepeatedMessageField(value: _storage._diskReminders, fieldNumber: 24)
       }
-      try { if let v = _storage._quotaBanner {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 25)
-      } }()
       if _storage._canExitAccount != false {
         try visitor.visitSingularBoolField(value: _storage._canExitAccount, fieldNumber: 26)
-      }
-      if _storage._exitNeedsTransfer != false {
-        try visitor.visitSingularBoolField(value: _storage._exitNeedsTransfer, fieldNumber: 27)
       }
       if _storage._machinesLoading != false {
         try visitor.visitSingularBoolField(value: _storage._machinesLoading, fieldNumber: 28)
@@ -6125,9 +5909,6 @@ extension PBSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
       } }()
       if _storage._clientsSummaryWarn != false {
         try visitor.visitSingularBoolField(value: _storage._clientsSummaryWarn, fieldNumber: 31)
-      }
-      if _storage._unfinishedPairingCount != 0 {
-        try visitor.visitSingularInt32Field(value: _storage._unfinishedPairingCount, fieldNumber: 32)
       }
       try { if let v = _storage._emptyMachinesBody {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 33)
@@ -6156,23 +5937,17 @@ extension PBSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
         if _storage._canAddDevice != rhs_storage._canAddDevice {return false}
         if _storage._addDeviceHint != rhs_storage._addDeviceHint {return false}
         if _storage._emptyMachinesText != rhs_storage._emptyMachinesText {return false}
-        if _storage._recentClients != rhs_storage._recentClients {return false}
-        if _storage._hasMoreClients_p != rhs_storage._hasMoreClients_p {return false}
-        if _storage._totalDevicesCount != rhs_storage._totalDevicesCount {return false}
         if _storage._security != rhs_storage._security {return false}
         if _storage._notifications != rhs_storage._notifications {return false}
         if _storage._appearance != rhs_storage._appearance {return false}
         if _storage._update != rhs_storage._update {return false}
         if _storage._connCheck != rhs_storage._connCheck {return false}
         if _storage._diskReminders != rhs_storage._diskReminders {return false}
-        if _storage._quotaBanner != rhs_storage._quotaBanner {return false}
         if _storage._canExitAccount != rhs_storage._canExitAccount {return false}
-        if _storage._exitNeedsTransfer != rhs_storage._exitNeedsTransfer {return false}
         if _storage._machinesLoading != rhs_storage._machinesLoading {return false}
         if _storage._machineCountText != rhs_storage._machineCountText {return false}
         if _storage._clientsSummaryText != rhs_storage._clientsSummaryText {return false}
         if _storage._clientsSummaryWarn != rhs_storage._clientsSummaryWarn {return false}
-        if _storage._unfinishedPairingCount != rhs_storage._unfinishedPairingCount {return false}
         if _storage._emptyMachinesBody != rhs_storage._emptyMachinesBody {return false}
         return true
       }

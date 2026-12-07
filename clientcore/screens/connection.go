@@ -23,22 +23,32 @@ func BuildConnection(st *State, sv *world.SyncState) *corev1.ConnectionViewModel
 	}
 
 	details := &corev1.ConnectionServerDetailsView{
-		ShowDisconnectedAt: sv.SecurityLoaded && sv.DisconnectedAtMs > 0,
-		DisconnectedAtMs:   sv.DisconnectedAtMs,
-		ReasonText:         sv.ConnectionReason,
+		ReasonText: sv.ConnectionReason,
+	}
+	if sv.SecurityLoaded && sv.DisconnectedAtMs > 0 {
+		details.DisconnectedDurationText = formatRelativeTime(sv.DisconnectedAtMs, st.Cal)
+	}
+
+	banner := buildSyncConnBanner(sv, nil)
+	if banner == nil {
+		if skew := clockSkewNoticeText(st.World.AccountClockSkewed || sv.AccountClockSkewed); !text.IsEmpty(skew) {
+			banner = &corev1.ConnBannerView{
+				Kind:    corev1.ConnBannerKind_CONN_BANNER_KIND_CLOCK_SKEW,
+				Visible: true,
+				Text:    skew,
+			}
+		}
 	}
 
 	return &corev1.ConnectionViewModel{
-		State:               protoConn,
-		Connected:           protoConn == corev1.ConnState_CONN_STATE_CONNECTED && !sv.Removed,
-		Removed:             sv.Removed || st.Removed,
-		DisplayGrace:        sv.DisplayGrace || st.DisplayGrace,
-		ReachabilityUnknown: sv.ReachabilityUnknown || st.ReachabilityUnknown,
-		LiveLoaded:          sv.LiveLoaded,
-		LeaseRenewalAdvice:  sv.LeaseRenewalAdvice,
-		Banner:              buildSyncConnBanner(sv, nil),
-		ServerDetails:       details,
-		ClockSkewNotice:     clockSkewNoticeText(st.World.AccountClockSkewed),
+		State:              protoConn,
+		Connected:          protoConn == corev1.ConnState_CONN_STATE_CONNECTED && !sv.Removed,
+		Removed:            sv.Removed || st.Removed,
+		DisplayGrace:       sv.DisplayGrace || st.DisplayGrace,
+		LiveLoaded:         sv.LiveLoaded,
+		LeaseRenewalAdvice: sv.LeaseRenewalAdvice,
+		Banner:             banner,
+		ServerDetails:      details,
 	}
 }
 

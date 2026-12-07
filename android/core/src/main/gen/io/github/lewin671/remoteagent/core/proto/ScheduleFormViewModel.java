@@ -23,7 +23,6 @@ public  final class ScheduleFormViewModel extends
     message_ = "";
     title_ = "";
     autoTitle_ = "";
-    projectShortPath_ = "";
     projectChoices_ = emptyProtobufList();
     machineName_ = "";
     machineChoices_ = emptyProtobufList();
@@ -418,32 +417,6 @@ public  final class ScheduleFormViewModel extends
 
   }
 
-  public static final int MESSAGE_VALID_FIELD_NUMBER = 10;
-  private boolean messageValid_;
-  /**
-   * <code>bool message_valid = 10 [json_name = "messageValid"];</code>
-   * @return The messageValid.
-   */
-  @java.lang.Override
-  public boolean getMessageValid() {
-    return messageValid_;
-  }
-  /**
-   * <code>bool message_valid = 10 [json_name = "messageValid"];</code>
-   * @param value The messageValid to set.
-   */
-  private void setMessageValid(boolean value) {
-    
-    messageValid_ = value;
-  }
-  /**
-   * <code>bool message_valid = 10 [json_name = "messageValid"];</code>
-   */
-  private void clearMessageValid() {
-
-    messageValid_ = false;
-  }
-
   public static final int MESSAGE_TOO_LONG_FIELD_NUMBER = 11;
   private boolean messageTooLong_;
   /**
@@ -830,54 +803,6 @@ public  final class ScheduleFormViewModel extends
   private void clearProjectName() {
     projectName_ = null;
     bitField0_ = (bitField0_ & ~0x00000010);
-  }
-
-  public static final int PROJECT_SHORT_PATH_FIELD_NUMBER = 20;
-  private java.lang.String projectShortPath_;
-  /**
-   * <code>string project_short_path = 20 [json_name = "projectShortPath"];</code>
-   * @return The projectShortPath.
-   */
-  @java.lang.Override
-  public java.lang.String getProjectShortPath() {
-    return projectShortPath_;
-  }
-  /**
-   * <code>string project_short_path = 20 [json_name = "projectShortPath"];</code>
-   * @return The bytes for projectShortPath.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getProjectShortPathBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(projectShortPath_);
-  }
-  /**
-   * <code>string project_short_path = 20 [json_name = "projectShortPath"];</code>
-   * @param value The projectShortPath to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setProjectShortPath(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    projectShortPath_ = value;
-  }
-  /**
-   * <code>string project_short_path = 20 [json_name = "projectShortPath"];</code>
-   */
-  private void clearProjectShortPath() {
-
-    projectShortPath_ = getDefaultInstance().getProjectShortPath();
-  }
-  /**
-   * <code>string project_short_path = 20 [json_name = "projectShortPath"];</code>
-   * @param value The bytes for projectShortPath to set.
-   */
-  private void setProjectShortPathBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    projectShortPath_ = value.toStringUtf8();
-
   }
 
   public static final int HAS_PROJECT_FIELD_NUMBER = 21;
@@ -2845,34 +2770,6 @@ public  final class ScheduleFormViewModel extends
     }
 
     /**
-     * <code>bool message_valid = 10 [json_name = "messageValid"];</code>
-     * @return The messageValid.
-     */
-    @java.lang.Override
-    public boolean getMessageValid() {
-      return instance.getMessageValid();
-    }
-    /**
-     * <code>bool message_valid = 10 [json_name = "messageValid"];</code>
-     * @param value The messageValid to set.
-     * @return This builder for chaining.
-     */
-    public Builder setMessageValid(boolean value) {
-      copyOnWrite();
-      instance.setMessageValid(value);
-      return this;
-    }
-    /**
-     * <code>bool message_valid = 10 [json_name = "messageValid"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearMessageValid() {
-      copyOnWrite();
-      instance.clearMessageValid();
-      return this;
-    }
-
-    /**
      * <code>bool message_too_long = 11 [json_name = "messageTooLong"];</code>
      * @return The messageTooLong.
      */
@@ -3258,55 +3155,6 @@ public  final class ScheduleFormViewModel extends
      */
     public Builder clearProjectName() {  copyOnWrite();
       instance.clearProjectName();
-      return this;
-    }
-
-    /**
-     * <code>string project_short_path = 20 [json_name = "projectShortPath"];</code>
-     * @return The projectShortPath.
-     */
-    @java.lang.Override
-    public java.lang.String getProjectShortPath() {
-      return instance.getProjectShortPath();
-    }
-    /**
-     * <code>string project_short_path = 20 [json_name = "projectShortPath"];</code>
-     * @return The bytes for projectShortPath.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getProjectShortPathBytes() {
-      return instance.getProjectShortPathBytes();
-    }
-    /**
-     * <code>string project_short_path = 20 [json_name = "projectShortPath"];</code>
-     * @param value The projectShortPath to set.
-     * @return This builder for chaining.
-     */
-    public Builder setProjectShortPath(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setProjectShortPath(value);
-      return this;
-    }
-    /**
-     * <code>string project_short_path = 20 [json_name = "projectShortPath"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearProjectShortPath() {
-      copyOnWrite();
-      instance.clearProjectShortPath();
-      return this;
-    }
-    /**
-     * <code>string project_short_path = 20 [json_name = "projectShortPath"];</code>
-     * @param value The bytes for projectShortPath to set.
-     * @return This builder for chaining.
-     */
-    public Builder setProjectShortPathBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setProjectShortPathBytes(value);
       return this;
     }
 
@@ -4849,7 +4697,6 @@ public  final class ScheduleFormViewModel extends
             "projectKey_",
             "lockMachine_",
             "message_",
-            "messageValid_",
             "messageTooLong_",
             "messageError_",
             "title_",
@@ -4859,7 +4706,6 @@ public  final class ScheduleFormViewModel extends
             "timingSummary_",
             "timing_",
             "projectName_",
-            "projectShortPath_",
             "hasProject_",
             "projectChoices_",
             io.github.lewin671.remoteagent.core.proto.ScheduleProjectOptionView.class,
@@ -4896,14 +4742,13 @@ public  final class ScheduleFormViewModel extends
             "fullAccessConfirmAction_",
           };
           java.lang.String info =
-              "\u00001\u0000\u0001\u000111\u0000\u0005\u0000\u0001\u0208\u0002\f\u0003\u0007\u0004" +
-              "\u0208\u0005\u0208\u0006\u0208\u0007\u0208\b\u0007\t\u0208\n\u0007\u000b\u0007\f" +
-              "\u1009\u0000\r\u0208\u000e\u1009\u0001\u000f\u0208\u0010\u0007\u0011\u1009\u0002" +
-              "\u0012\u1009\u0003\u0013\u1009\u0004\u0014\u0208\u0015\u0007\u0016\u001b\u0017\u0208" +
-              "\u0018\u0007\u0019\u001b\u001a\f\u001b\u0208\u001c\u001b\u001d\u0208\u001e\u0208" +
-              "\u001f\u1009\u0005 \u0208!\u1009\u0006\"\f#\u1009\u0007$\u0007%\u001b&\u0007\'\u1009" +
-              "\b(\u0007)\u0007*\u1009\t+\u1009\n,\u0007-\u001b.\u1009\u000b/\u1009\f0\u1009\r1" +
-              "\u1009\u000e";
+              "\u0000/\u0000\u0001\u00011/\u0000\u0005\u0000\u0001\u0208\u0002\f\u0003\u0007\u0004" +
+              "\u0208\u0005\u0208\u0006\u0208\u0007\u0208\b\u0007\t\u0208\u000b\u0007\f\u1009\u0000" +
+              "\r\u0208\u000e\u1009\u0001\u000f\u0208\u0010\u0007\u0011\u1009\u0002\u0012\u1009" +
+              "\u0003\u0013\u1009\u0004\u0015\u0007\u0016\u001b\u0017\u0208\u0018\u0007\u0019\u001b" +
+              "\u001a\f\u001b\u0208\u001c\u001b\u001d\u0208\u001e\u0208\u001f\u1009\u0005 \u0208" +
+              "!\u1009\u0006\"\f#\u1009\u0007$\u0007%\u001b&\u0007\'\u1009\b(\u0007)\u0007*\u1009" +
+              "\t+\u1009\n,\u0007-\u001b.\u1009\u000b/\u1009\f0\u1009\r1\u1009\u000e";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

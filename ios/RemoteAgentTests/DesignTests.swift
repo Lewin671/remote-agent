@@ -99,8 +99,7 @@ private extension RGBA {
             $0.kind = .noServer
             $0.errorTone = true
             $0.showDetails = true
-            $0.text = .with { $0.key = "connection.server_retrying" }
-            $0.detailText = .with { $0.literal = "Server error: 503" }
+            $0.text = .with { $0.literal = "Server error: 503" }
         }
         let errBanner = ConnectionStrip.stripData(for: conn)
         #expect(errBanner?.tone == .error)
@@ -108,8 +107,11 @@ private extension RGBA {
         #expect(errBanner?.showDetails == true)
         #expect(errBanner?.text == "Server error: 503")
 
-        conn.clearBanner()
-        conn.clockSkewNotice = .with { $0.key = "errors.this_device_s_clock_is_behind_the_account_state" }
+        conn.banner = .with {
+            $0.visible = true
+            $0.kind = .clockSkew
+            $0.text = .with { $0.key = "errors.this_device_s_clock_is_behind_the_account_state" }
+        }
         let skew = ConnectionStrip.stripData(for: conn)
         #expect(skew?.tone == .attention)
         #expect(skew?.symbol == "clock")

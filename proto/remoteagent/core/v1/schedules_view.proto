@@ -82,14 +82,6 @@ enum ScheduleOperationKind {
   SCHEDULE_OPERATION_KIND_RECOVER = 5;
 }
 
-enum ScheduleRecoveryActionKind {
-  SCHEDULE_RECOVERY_ACTION_KIND_UNSPECIFIED = 0;
-  SCHEDULE_RECOVERY_ACTION_KIND_RUN_ONCE = 1;
-  SCHEDULE_RECOVERY_ACTION_KIND_RESUME = 2;
-  SCHEDULE_RECOVERY_ACTION_KIND_REACTIVATE_UPDATE = 3;
-  SCHEDULE_RECOVERY_ACTION_KIND_REARM_TIMING = 4;
-}
-
 enum ScheduleTimingKind {
   SCHEDULE_TIMING_KIND_UNSPECIFIED = 0;
   SCHEDULE_TIMING_KIND_ONCE = 1;
@@ -256,20 +248,18 @@ message ScheduleTaskItemView {
   Text metadata = 17;
   Text timing_text = 18;
   Text next_run_text = 19;
-  int64 next_run_ms = 20;
-  reserved 22, 23;
-  reserved "is_agent_created", "takeover";
-  bool has_notification = 21;
+  reserved 20, 21, 22, 23, 25;
+  reserved "next_run_ms", "has_notification", "is_agent_created", "takeover", "read_only_reason";
   bool read_only = 24;
-  Text read_only_reason = 25;
   ScheduleTaskActionsView actions = 26;
   Text menu_subtitle = 27;
 }
 
 message SchedulesViewModel {
+  reserved 3, 19, 24, 25;
+  reserved "attention_badge_text", "has_more_ended", "selected_machine_id", "selected_task_id";
   int32 attention_count = 1;
   bool has_new_results = 2;
-  string attention_badge_text = 3;
   bool can_create = 4;
   ConnectionStatusView connection = 5;
   ScheduleHeadlineView headline = 6;
@@ -285,26 +275,23 @@ message SchedulesViewModel {
   repeated ScheduleTaskItemView others = 16;
   repeated ScheduleTaskItemView ended = 17;
   int32 total_ended = 18;
-  bool has_more_ended = 19;
   bool ended_expanded = 20;
   Text ended_label = 21;
   Text others_section_title = 22;
   bool can_mark_all_read = 23;
-  string selected_machine_id = 24;
-  string selected_task_id = 25;
   bool initial_loaded = 26;
 }
 
 // --- Detail Screen ViewModel ---
 
 message ScheduleAttentionView {
+  reserved 5, 7;
+  reserved "primary_action_kind", "primary_action_disabled_reason";
   bool show = 1;
   Text message = 2;
   bool show_primary_action = 3;
   Text primary_action_label = 4;
-  ScheduleRecoveryActionKind primary_action_kind = 5;
   bool primary_action_enabled = 6;
-  Text primary_action_disabled_reason = 7;
   bool show_enable_cli_action = 8;
   remoteagent.v1.Agent disabled_agent = 9;
 }
@@ -369,7 +356,8 @@ message ScheduleDetailViewModel {
   Text subtitle = 8;
   ConnectionStatusView connection = 9;
   bool machine_online = 10;
-  bool machine_supported = 11;
+  reserved 11;
+  reserved "machine_supported";
   bool read_only = 12;
   Text read_only_notice = 13;
   Text machine_error = 14;
@@ -500,6 +488,8 @@ message ScheduleFormNoticeView {
 }
 
 message ScheduleFormViewModel {
+  reserved 10, 20;
+  reserved "message_valid", "project_short_path";
   string form_key = 1;
   ScheduleFormMode mode = 2;
   bool open = 3;
@@ -509,7 +499,6 @@ message ScheduleFormViewModel {
   string project_key = 7;
   bool lock_machine = 8;
   string message = 9;
-  bool message_valid = 10;
   bool message_too_long = 11;
   Text message_error = 12;
   string title = 13;
@@ -519,7 +508,6 @@ message ScheduleFormViewModel {
   Text timing_summary = 17;
   ScheduleTimingDraftView timing = 18;
   Text project_name = 19;
-  string project_short_path = 20;
   bool has_project = 21;
   repeated ScheduleProjectOptionView project_choices = 22;
   string machine_name = 23;

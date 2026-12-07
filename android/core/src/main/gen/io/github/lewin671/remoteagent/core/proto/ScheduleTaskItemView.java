@@ -782,58 +782,6 @@ public  final class ScheduleTaskItemView extends
     bitField0_ = (bitField0_ & ~0x00000040);
   }
 
-  public static final int NEXT_RUN_MS_FIELD_NUMBER = 20;
-  private long nextRunMs_;
-  /**
-   * <code>int64 next_run_ms = 20 [json_name = "nextRunMs"];</code>
-   * @return The nextRunMs.
-   */
-  @java.lang.Override
-  public long getNextRunMs() {
-    return nextRunMs_;
-  }
-  /**
-   * <code>int64 next_run_ms = 20 [json_name = "nextRunMs"];</code>
-   * @param value The nextRunMs to set.
-   */
-  private void setNextRunMs(long value) {
-    
-    nextRunMs_ = value;
-  }
-  /**
-   * <code>int64 next_run_ms = 20 [json_name = "nextRunMs"];</code>
-   */
-  private void clearNextRunMs() {
-
-    nextRunMs_ = 0L;
-  }
-
-  public static final int HAS_NOTIFICATION_FIELD_NUMBER = 21;
-  private boolean hasNotification_;
-  /**
-   * <code>bool has_notification = 21 [json_name = "hasNotification"];</code>
-   * @return The hasNotification.
-   */
-  @java.lang.Override
-  public boolean getHasNotification() {
-    return hasNotification_;
-  }
-  /**
-   * <code>bool has_notification = 21 [json_name = "hasNotification"];</code>
-   * @param value The hasNotification to set.
-   */
-  private void setHasNotification(boolean value) {
-    
-    hasNotification_ = value;
-  }
-  /**
-   * <code>bool has_notification = 21 [json_name = "hasNotification"];</code>
-   */
-  private void clearHasNotification() {
-
-    hasNotification_ = false;
-  }
-
   public static final int READ_ONLY_FIELD_NUMBER = 24;
   private boolean readOnly_;
   /**
@@ -860,54 +808,6 @@ public  final class ScheduleTaskItemView extends
     readOnly_ = false;
   }
 
-  public static final int READ_ONLY_REASON_FIELD_NUMBER = 25;
-  private io.github.lewin671.remoteagent.core.proto.Text readOnlyReason_;
-  /**
-   * <code>.remoteagent.core.v1.Text read_only_reason = 25 [json_name = "readOnlyReason"];</code>
-   */
-  @java.lang.Override
-  public boolean hasReadOnlyReason() {
-    return ((bitField0_ & 0x00000080) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text read_only_reason = 25 [json_name = "readOnlyReason"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getReadOnlyReason() {
-    return readOnlyReason_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : readOnlyReason_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text read_only_reason = 25 [json_name = "readOnlyReason"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setReadOnlyReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    readOnlyReason_ = value;
-    bitField0_ |= 0x00000080;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text read_only_reason = 25 [json_name = "readOnlyReason"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeReadOnlyReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (readOnlyReason_ != null &&
-        readOnlyReason_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      readOnlyReason_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(readOnlyReason_).mergeFrom(value).buildPartial();
-    } else {
-      readOnlyReason_ = value;
-    }
-    bitField0_ |= 0x00000080;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text read_only_reason = 25 [json_name = "readOnlyReason"];</code>
-   */
-  private void clearReadOnlyReason() {
-    readOnlyReason_ = null;
-    bitField0_ = (bitField0_ & ~0x00000080);
-  }
-
   public static final int ACTIONS_FIELD_NUMBER = 26;
   private io.github.lewin671.remoteagent.core.proto.ScheduleTaskActionsView actions_;
   /**
@@ -915,7 +815,7 @@ public  final class ScheduleTaskItemView extends
    */
   @java.lang.Override
   public boolean hasActions() {
-    return ((bitField0_ & 0x00000100) != 0);
+    return ((bitField0_ & 0x00000080) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.ScheduleTaskActionsView actions = 26 [json_name = "actions"];</code>
@@ -931,7 +831,7 @@ public  final class ScheduleTaskItemView extends
   private void setActions(io.github.lewin671.remoteagent.core.proto.ScheduleTaskActionsView value) {
     value.getClass();  // minimal bytecode null check
     actions_ = value;
-    bitField0_ |= 0x00000100;
+    bitField0_ |= 0x00000080;
   }
   /**
    * <code>.remoteagent.core.v1.ScheduleTaskActionsView actions = 26 [json_name = "actions"];</code>
@@ -946,14 +846,14 @@ public  final class ScheduleTaskItemView extends
     } else {
       actions_ = value;
     }
-    bitField0_ |= 0x00000100;
+    bitField0_ |= 0x00000080;
   }
   /**
    * <code>.remoteagent.core.v1.ScheduleTaskActionsView actions = 26 [json_name = "actions"];</code>
    */
   private void clearActions() {
     actions_ = null;
-    bitField0_ = (bitField0_ & ~0x00000100);
+    bitField0_ = (bitField0_ & ~0x00000080);
   }
 
   public static final int MENU_SUBTITLE_FIELD_NUMBER = 27;
@@ -963,7 +863,7 @@ public  final class ScheduleTaskItemView extends
    */
   @java.lang.Override
   public boolean hasMenuSubtitle() {
-    return ((bitField0_ & 0x00000200) != 0);
+    return ((bitField0_ & 0x00000100) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text menu_subtitle = 27 [json_name = "menuSubtitle"];</code>
@@ -979,7 +879,7 @@ public  final class ScheduleTaskItemView extends
   private void setMenuSubtitle(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     menuSubtitle_ = value;
-    bitField0_ |= 0x00000200;
+    bitField0_ |= 0x00000100;
   }
   /**
    * <code>.remoteagent.core.v1.Text menu_subtitle = 27 [json_name = "menuSubtitle"];</code>
@@ -994,14 +894,14 @@ public  final class ScheduleTaskItemView extends
     } else {
       menuSubtitle_ = value;
     }
-    bitField0_ |= 0x00000200;
+    bitField0_ |= 0x00000100;
   }
   /**
    * <code>.remoteagent.core.v1.Text menu_subtitle = 27 [json_name = "menuSubtitle"];</code>
    */
   private void clearMenuSubtitle() {
     menuSubtitle_ = null;
-    bitField0_ = (bitField0_ & ~0x00000200);
+    bitField0_ = (bitField0_ & ~0x00000100);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView parseFrom(
@@ -1884,62 +1784,6 @@ public  final class ScheduleTaskItemView extends
     }
 
     /**
-     * <code>int64 next_run_ms = 20 [json_name = "nextRunMs"];</code>
-     * @return The nextRunMs.
-     */
-    @java.lang.Override
-    public long getNextRunMs() {
-      return instance.getNextRunMs();
-    }
-    /**
-     * <code>int64 next_run_ms = 20 [json_name = "nextRunMs"];</code>
-     * @param value The nextRunMs to set.
-     * @return This builder for chaining.
-     */
-    public Builder setNextRunMs(long value) {
-      copyOnWrite();
-      instance.setNextRunMs(value);
-      return this;
-    }
-    /**
-     * <code>int64 next_run_ms = 20 [json_name = "nextRunMs"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearNextRunMs() {
-      copyOnWrite();
-      instance.clearNextRunMs();
-      return this;
-    }
-
-    /**
-     * <code>bool has_notification = 21 [json_name = "hasNotification"];</code>
-     * @return The hasNotification.
-     */
-    @java.lang.Override
-    public boolean getHasNotification() {
-      return instance.getHasNotification();
-    }
-    /**
-     * <code>bool has_notification = 21 [json_name = "hasNotification"];</code>
-     * @param value The hasNotification to set.
-     * @return This builder for chaining.
-     */
-    public Builder setHasNotification(boolean value) {
-      copyOnWrite();
-      instance.setHasNotification(value);
-      return this;
-    }
-    /**
-     * <code>bool has_notification = 21 [json_name = "hasNotification"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearHasNotification() {
-      copyOnWrite();
-      instance.clearHasNotification();
-      return this;
-    }
-
-    /**
      * <code>bool read_only = 24 [json_name = "readOnly"];</code>
      * @return The readOnly.
      */
@@ -1964,53 +1808,6 @@ public  final class ScheduleTaskItemView extends
     public Builder clearReadOnly() {
       copyOnWrite();
       instance.clearReadOnly();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text read_only_reason = 25 [json_name = "readOnlyReason"];</code>
-     */
-    @java.lang.Override
-    public boolean hasReadOnlyReason() {
-      return instance.hasReadOnlyReason();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text read_only_reason = 25 [json_name = "readOnlyReason"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getReadOnlyReason() {
-      return instance.getReadOnlyReason();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text read_only_reason = 25 [json_name = "readOnlyReason"];</code>
-     */
-    public Builder setReadOnlyReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setReadOnlyReason(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text read_only_reason = 25 [json_name = "readOnlyReason"];</code>
-     */
-    public Builder setReadOnlyReason(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setReadOnlyReason(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text read_only_reason = 25 [json_name = "readOnlyReason"];</code>
-     */
-    public Builder mergeReadOnlyReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeReadOnlyReason(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text read_only_reason = 25 [json_name = "readOnlyReason"];</code>
-     */
-    public Builder clearReadOnlyReason() {  copyOnWrite();
-      instance.clearReadOnlyReason();
       return this;
     }
 
@@ -2144,19 +1941,16 @@ public  final class ScheduleTaskItemView extends
             "metadata_",
             "timingText_",
             "nextRunText_",
-            "nextRunMs_",
-            "hasNotification_",
             "readOnly_",
-            "readOnlyReason_",
             "actions_",
             "menuSubtitle_",
           };
           java.lang.String info =
-              "\u0000\u0019\u0000\u0001\u0001\u001b\u0019\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
+              "\u0000\u0016\u0000\u0001\u0001\u001b\u0016\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
               "\u0003\u0208\u0004\f\u0005\f\u0006\f\u0007\u0007\b\u0007\t\u0007\n\u0007\u000b\u0007" +
               "\f\u1009\u0000\r\u1009\u0001\u000e\u1009\u0002\u000f\u1009\u0003\u0010\u0007\u0011" +
-              "\u1009\u0004\u0012\u1009\u0005\u0013\u1009\u0006\u0014\u0002\u0015\u0007\u0018\u0007" +
-              "\u0019\u1009\u0007\u001a\u1009\b\u001b\u1009\t";
+              "\u1009\u0004\u0012\u1009\u0005\u0013\u1009\u0006\u0018\u0007\u001a\u1009\u0007\u001b" +
+              "\u1009\b";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

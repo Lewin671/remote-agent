@@ -918,13 +918,22 @@ func BuildHandoff(ui *SecurityUIState, vc SecurityViewContext) *corev1.HandoffVi
 		ErrorBanner:               buildSecurityBanner(ui.HandoffErrorBanner),
 	}
 
-	// Reuse shared readable client naming from settings/machine for candidate display names.
-	byDeviceName := make(map[string]*corev1.Text)
-	for _, hc := range buildHandoffCandidatesFromDevices(vc.Devices, vc.SelfDeviceID, vc.SyncLoaded) {
-		byDeviceName[hc.DeviceId] = hc.DisplayNameText
-	}
+	// Reuse shared readable client naming from machine for candidate display names.
 	if len(ui.HandoffCandidates) > 0 {
 		sorted := machine.SortClients(vc.Devices, vc.SelfDeviceID)
+		byDeviceName := make(map[string]*corev1.Text)
+		for _, d := range sorted {
+			if d == nil || d.DeviceID == "" || d.DeviceID == vc.SelfDeviceID || d.Kind != v1.DeviceKind_DEVICE_KIND_CLIENT {
+				continue
+			}
+			if vc.SyncLoaded && !d.Trusted {
+				continue
+			}
+			if d.Meta == nil || len(d.Meta.HandoffRecoveryEd) != 32 {
+				continue
+			}
+			byDeviceName[d.DeviceID] = machine.ReadableClientNameText(d, sorted)
+		}
 		vm.Candidates = make([]*corev1.HandoffCandidateItemView, 0, len(ui.HandoffCandidates))
 		for _, c := range ui.HandoffCandidates {
 			if c == nil || c.DeviceId == "" {

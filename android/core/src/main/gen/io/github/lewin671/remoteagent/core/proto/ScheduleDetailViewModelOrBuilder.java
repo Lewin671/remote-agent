@@ -104,12 +104,6 @@ public interface ScheduleDetailViewModelOrBuilder extends
   boolean getMachineOnline();
 
   /**
-   * <code>bool machine_supported = 11 [json_name = "machineSupported"];</code>
-   * @return The machineSupported.
-   */
-  boolean getMachineSupported();
-
-  /**
    * <code>bool read_only = 12 [json_name = "readOnly"];</code>
    * @return The readOnly.
    */

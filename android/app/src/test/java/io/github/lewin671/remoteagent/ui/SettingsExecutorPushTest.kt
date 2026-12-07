@@ -3,6 +3,7 @@ package io.github.lewin671.remoteagent.ui
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import io.github.lewin671.remoteagent.core.CoreHost
+import io.github.lewin671.remoteagent.core.PEER_PROTOCOL_VERSION
 import io.github.lewin671.remoteagent.core.proto.NotificationPermissionState
 import io.github.lewin671.remoteagent.core.proto.PersistClientPrefsEffect
 import io.github.lewin671.remoteagent.core.proto.PushRegistrationState
@@ -36,6 +37,13 @@ class SettingsExecutorPushTest {
         prefs.update { it.copy(notifyAttention = true, notifyTurnEnded = false, notifyScheduled = true, showContent = false) }
 
         val host = CoreHost(clock = { 10_000L }, monotonic = { 10_000L })
+        host.sendTransportConfig(
+            supported = false,
+            account = "",
+            protocolVersion = PEER_PROTOCOL_VERSION,
+            serverHost = "",
+            configuredStun = "",
+        )
         val queue = Channel<PushWork>(Channel.UNLIMITED)
         val persistedEffects = CopyOnWriteArrayList<PersistClientPrefsEffect>()
         val initialAppearancePersisted = CompletableDeferred<Unit>()
@@ -114,7 +122,7 @@ class SettingsExecutorPushTest {
             assertEquals(PushRegistrationState.PUSH_REGISTRATION_STATE_FAILED, afterFail.pushState)
             assertTrue(
                 "Push failure detail must flow into Core NotificationsView banner: ${afterFail.bannersList}",
-                afterFail.bannersList.any { b -> b.text.partsList.any { it.literal == "localized failure" } },
+                afterFail.bannersList.any { b -> b.text.joinList.any { it.literal == "localized failure" } },
             )
             assertEquals(listOf(Triple(true, true, true)), syncCalls)
             val afterToggleEffects = persistedEffects.drop(persistCountAfterHydrate)

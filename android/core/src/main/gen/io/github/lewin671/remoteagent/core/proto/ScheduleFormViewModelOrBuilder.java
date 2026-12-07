@@ -106,12 +106,6 @@ public interface ScheduleFormViewModelOrBuilder extends
       getMessageBytes();
 
   /**
-   * <code>bool message_valid = 10 [json_name = "messageValid"];</code>
-   * @return The messageValid.
-   */
-  boolean getMessageValid();
-
-  /**
    * <code>bool message_too_long = 11 [json_name = "messageTooLong"];</code>
    * @return The messageTooLong.
    */
@@ -201,18 +195,6 @@ public interface ScheduleFormViewModelOrBuilder extends
    * @return The projectName.
    */
   io.github.lewin671.remoteagent.core.proto.Text getProjectName();
-
-  /**
-   * <code>string project_short_path = 20 [json_name = "projectShortPath"];</code>
-   * @return The projectShortPath.
-   */
-  java.lang.String getProjectShortPath();
-  /**
-   * <code>string project_short_path = 20 [json_name = "projectShortPath"];</code>
-   * @return The bytes for projectShortPath.
-   */
-  com.google.protobuf.ByteString
-      getProjectShortPathBytes();
 
   /**
    * <code>bool has_project = 21 [json_name = "hasProject"];</code>

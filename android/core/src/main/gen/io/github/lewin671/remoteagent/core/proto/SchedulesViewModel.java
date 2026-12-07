@@ -15,14 +15,11 @@ public  final class SchedulesViewModel extends
     // @@protoc_insertion_point(message_implements:remoteagent.core.v1.SchedulesViewModel)
     SchedulesViewModelOrBuilder {
   private SchedulesViewModel() {
-    attentionBadgeText_ = "";
     machineErrors_ = emptyProtobufList();
     attention14_ = emptyProtobufList();
     fresh_ = emptyProtobufList();
     others_ = emptyProtobufList();
     ended_ = emptyProtobufList();
-    selectedMachineId_ = "";
-    selectedTaskId_ = "";
   }
   private int bitField0_;
   public static final int ATTENTION_COUNT_FIELD_NUMBER = 1;
@@ -77,54 +74,6 @@ public  final class SchedulesViewModel extends
   private void clearHasNewResults() {
 
     hasNewResults_ = false;
-  }
-
-  public static final int ATTENTION_BADGE_TEXT_FIELD_NUMBER = 3;
-  private java.lang.String attentionBadgeText_;
-  /**
-   * <code>string attention_badge_text = 3 [json_name = "attentionBadgeText"];</code>
-   * @return The attentionBadgeText.
-   */
-  @java.lang.Override
-  public java.lang.String getAttentionBadgeText() {
-    return attentionBadgeText_;
-  }
-  /**
-   * <code>string attention_badge_text = 3 [json_name = "attentionBadgeText"];</code>
-   * @return The bytes for attentionBadgeText.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getAttentionBadgeTextBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(attentionBadgeText_);
-  }
-  /**
-   * <code>string attention_badge_text = 3 [json_name = "attentionBadgeText"];</code>
-   * @param value The attentionBadgeText to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setAttentionBadgeText(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    attentionBadgeText_ = value;
-  }
-  /**
-   * <code>string attention_badge_text = 3 [json_name = "attentionBadgeText"];</code>
-   */
-  private void clearAttentionBadgeText() {
-
-    attentionBadgeText_ = getDefaultInstance().getAttentionBadgeText();
-  }
-  /**
-   * <code>string attention_badge_text = 3 [json_name = "attentionBadgeText"];</code>
-   * @param value The bytes for attentionBadgeText to set.
-   */
-  private void setAttentionBadgeTextBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    attentionBadgeText_ = value.toStringUtf8();
-
   }
 
   public static final int CAN_CREATE_FIELD_NUMBER = 4;
@@ -984,32 +933,6 @@ public  final class SchedulesViewModel extends
     totalEnded_ = 0;
   }
 
-  public static final int HAS_MORE_ENDED_FIELD_NUMBER = 19;
-  private boolean hasMoreEnded_;
-  /**
-   * <code>bool has_more_ended = 19 [json_name = "hasMoreEnded"];</code>
-   * @return The hasMoreEnded.
-   */
-  @java.lang.Override
-  public boolean getHasMoreEnded() {
-    return hasMoreEnded_;
-  }
-  /**
-   * <code>bool has_more_ended = 19 [json_name = "hasMoreEnded"];</code>
-   * @param value The hasMoreEnded to set.
-   */
-  private void setHasMoreEnded(boolean value) {
-    
-    hasMoreEnded_ = value;
-  }
-  /**
-   * <code>bool has_more_ended = 19 [json_name = "hasMoreEnded"];</code>
-   */
-  private void clearHasMoreEnded() {
-
-    hasMoreEnded_ = false;
-  }
-
   public static final int ENDED_EXPANDED_FIELD_NUMBER = 20;
   private boolean endedExpanded_;
   /**
@@ -1156,102 +1079,6 @@ public  final class SchedulesViewModel extends
   private void clearCanMarkAllRead() {
 
     canMarkAllRead_ = false;
-  }
-
-  public static final int SELECTED_MACHINE_ID_FIELD_NUMBER = 24;
-  private java.lang.String selectedMachineId_;
-  /**
-   * <code>string selected_machine_id = 24 [json_name = "selectedMachineId"];</code>
-   * @return The selectedMachineId.
-   */
-  @java.lang.Override
-  public java.lang.String getSelectedMachineId() {
-    return selectedMachineId_;
-  }
-  /**
-   * <code>string selected_machine_id = 24 [json_name = "selectedMachineId"];</code>
-   * @return The bytes for selectedMachineId.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getSelectedMachineIdBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(selectedMachineId_);
-  }
-  /**
-   * <code>string selected_machine_id = 24 [json_name = "selectedMachineId"];</code>
-   * @param value The selectedMachineId to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setSelectedMachineId(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    selectedMachineId_ = value;
-  }
-  /**
-   * <code>string selected_machine_id = 24 [json_name = "selectedMachineId"];</code>
-   */
-  private void clearSelectedMachineId() {
-
-    selectedMachineId_ = getDefaultInstance().getSelectedMachineId();
-  }
-  /**
-   * <code>string selected_machine_id = 24 [json_name = "selectedMachineId"];</code>
-   * @param value The bytes for selectedMachineId to set.
-   */
-  private void setSelectedMachineIdBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    selectedMachineId_ = value.toStringUtf8();
-
-  }
-
-  public static final int SELECTED_TASK_ID_FIELD_NUMBER = 25;
-  private java.lang.String selectedTaskId_;
-  /**
-   * <code>string selected_task_id = 25 [json_name = "selectedTaskId"];</code>
-   * @return The selectedTaskId.
-   */
-  @java.lang.Override
-  public java.lang.String getSelectedTaskId() {
-    return selectedTaskId_;
-  }
-  /**
-   * <code>string selected_task_id = 25 [json_name = "selectedTaskId"];</code>
-   * @return The bytes for selectedTaskId.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getSelectedTaskIdBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(selectedTaskId_);
-  }
-  /**
-   * <code>string selected_task_id = 25 [json_name = "selectedTaskId"];</code>
-   * @param value The selectedTaskId to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setSelectedTaskId(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    selectedTaskId_ = value;
-  }
-  /**
-   * <code>string selected_task_id = 25 [json_name = "selectedTaskId"];</code>
-   */
-  private void clearSelectedTaskId() {
-
-    selectedTaskId_ = getDefaultInstance().getSelectedTaskId();
-  }
-  /**
-   * <code>string selected_task_id = 25 [json_name = "selectedTaskId"];</code>
-   * @param value The bytes for selectedTaskId to set.
-   */
-  private void setSelectedTaskIdBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    selectedTaskId_ = value.toStringUtf8();
-
   }
 
   public static final int INITIAL_LOADED_FIELD_NUMBER = 26;
@@ -1430,55 +1257,6 @@ public  final class SchedulesViewModel extends
     public Builder clearHasNewResults() {
       copyOnWrite();
       instance.clearHasNewResults();
-      return this;
-    }
-
-    /**
-     * <code>string attention_badge_text = 3 [json_name = "attentionBadgeText"];</code>
-     * @return The attentionBadgeText.
-     */
-    @java.lang.Override
-    public java.lang.String getAttentionBadgeText() {
-      return instance.getAttentionBadgeText();
-    }
-    /**
-     * <code>string attention_badge_text = 3 [json_name = "attentionBadgeText"];</code>
-     * @return The bytes for attentionBadgeText.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getAttentionBadgeTextBytes() {
-      return instance.getAttentionBadgeTextBytes();
-    }
-    /**
-     * <code>string attention_badge_text = 3 [json_name = "attentionBadgeText"];</code>
-     * @param value The attentionBadgeText to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAttentionBadgeText(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setAttentionBadgeText(value);
-      return this;
-    }
-    /**
-     * <code>string attention_badge_text = 3 [json_name = "attentionBadgeText"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearAttentionBadgeText() {
-      copyOnWrite();
-      instance.clearAttentionBadgeText();
-      return this;
-    }
-    /**
-     * <code>string attention_badge_text = 3 [json_name = "attentionBadgeText"];</code>
-     * @param value The bytes for attentionBadgeText to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAttentionBadgeTextBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setAttentionBadgeTextBytes(value);
       return this;
     }
 
@@ -2368,34 +2146,6 @@ public  final class SchedulesViewModel extends
     }
 
     /**
-     * <code>bool has_more_ended = 19 [json_name = "hasMoreEnded"];</code>
-     * @return The hasMoreEnded.
-     */
-    @java.lang.Override
-    public boolean getHasMoreEnded() {
-      return instance.getHasMoreEnded();
-    }
-    /**
-     * <code>bool has_more_ended = 19 [json_name = "hasMoreEnded"];</code>
-     * @param value The hasMoreEnded to set.
-     * @return This builder for chaining.
-     */
-    public Builder setHasMoreEnded(boolean value) {
-      copyOnWrite();
-      instance.setHasMoreEnded(value);
-      return this;
-    }
-    /**
-     * <code>bool has_more_ended = 19 [json_name = "hasMoreEnded"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearHasMoreEnded() {
-      copyOnWrite();
-      instance.clearHasMoreEnded();
-      return this;
-    }
-
-    /**
      * <code>bool ended_expanded = 20 [json_name = "endedExpanded"];</code>
      * @return The endedExpanded.
      */
@@ -2546,104 +2296,6 @@ public  final class SchedulesViewModel extends
     }
 
     /**
-     * <code>string selected_machine_id = 24 [json_name = "selectedMachineId"];</code>
-     * @return The selectedMachineId.
-     */
-    @java.lang.Override
-    public java.lang.String getSelectedMachineId() {
-      return instance.getSelectedMachineId();
-    }
-    /**
-     * <code>string selected_machine_id = 24 [json_name = "selectedMachineId"];</code>
-     * @return The bytes for selectedMachineId.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getSelectedMachineIdBytes() {
-      return instance.getSelectedMachineIdBytes();
-    }
-    /**
-     * <code>string selected_machine_id = 24 [json_name = "selectedMachineId"];</code>
-     * @param value The selectedMachineId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSelectedMachineId(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setSelectedMachineId(value);
-      return this;
-    }
-    /**
-     * <code>string selected_machine_id = 24 [json_name = "selectedMachineId"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSelectedMachineId() {
-      copyOnWrite();
-      instance.clearSelectedMachineId();
-      return this;
-    }
-    /**
-     * <code>string selected_machine_id = 24 [json_name = "selectedMachineId"];</code>
-     * @param value The bytes for selectedMachineId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSelectedMachineIdBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setSelectedMachineIdBytes(value);
-      return this;
-    }
-
-    /**
-     * <code>string selected_task_id = 25 [json_name = "selectedTaskId"];</code>
-     * @return The selectedTaskId.
-     */
-    @java.lang.Override
-    public java.lang.String getSelectedTaskId() {
-      return instance.getSelectedTaskId();
-    }
-    /**
-     * <code>string selected_task_id = 25 [json_name = "selectedTaskId"];</code>
-     * @return The bytes for selectedTaskId.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getSelectedTaskIdBytes() {
-      return instance.getSelectedTaskIdBytes();
-    }
-    /**
-     * <code>string selected_task_id = 25 [json_name = "selectedTaskId"];</code>
-     * @param value The selectedTaskId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSelectedTaskId(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setSelectedTaskId(value);
-      return this;
-    }
-    /**
-     * <code>string selected_task_id = 25 [json_name = "selectedTaskId"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSelectedTaskId() {
-      copyOnWrite();
-      instance.clearSelectedTaskId();
-      return this;
-    }
-    /**
-     * <code>string selected_task_id = 25 [json_name = "selectedTaskId"];</code>
-     * @param value The bytes for selectedTaskId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSelectedTaskIdBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setSelectedTaskIdBytes(value);
-      return this;
-    }
-
-    /**
      * <code>bool initial_loaded = 26 [json_name = "initialLoaded"];</code>
      * @return The initialLoaded.
      */
@@ -2690,7 +2342,6 @@ public  final class SchedulesViewModel extends
             "bitField0_",
             "attentionCount1_",
             "hasNewResults_",
-            "attentionBadgeText_",
             "canCreate_",
             "connection_",
             "headline_",
@@ -2711,21 +2362,18 @@ public  final class SchedulesViewModel extends
             "ended_",
             io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView.class,
             "totalEnded_",
-            "hasMoreEnded_",
             "endedExpanded_",
             "endedLabel_",
             "othersSectionTitle_",
             "canMarkAllRead_",
-            "selectedMachineId_",
-            "selectedTaskId_",
             "initialLoaded_",
           };
           java.lang.String info =
-              "\u0000\u001a\u0000\u0001\u0001\u001a\u001a\u0000\u0005\u0000\u0001\u0004\u0002\u0007" +
-              "\u0003\u0208\u0004\u0007\u0005\u1009\u0000\u0006\u1009\u0001\u0007\u0007\b\u1009" +
-              "\u0002\t\u1009\u0003\n\u001b\u000b\u0007\f\u0007\r\u1009\u0004\u000e\u001b\u000f" +
-              "\u001b\u0010\u001b\u0011\u001b\u0012\u0004\u0013\u0007\u0014\u0007\u0015\u1009\u0005" +
-              "\u0016\u1009\u0006\u0017\u0007\u0018\u0208\u0019\u0208\u001a\u0007";
+              "\u0000\u0016\u0000\u0001\u0001\u001a\u0016\u0000\u0005\u0000\u0001\u0004\u0002\u0007" +
+              "\u0004\u0007\u0005\u1009\u0000\u0006\u1009\u0001\u0007\u0007\b\u1009\u0002\t\u1009" +
+              "\u0003\n\u001b\u000b\u0007\f\u0007\r\u1009\u0004\u000e\u001b\u000f\u001b\u0010\u001b" +
+              "\u0011\u001b\u0012\u0004\u0014\u0007\u0015\u1009\u0005\u0016\u1009\u0006\u0017\u0007" +
+              "\u001a\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

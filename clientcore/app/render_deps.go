@@ -109,8 +109,9 @@ var screenRenderDeps = []screenRenderDep{
 	},
 	{
 		target:   corev1.ScreenTarget_SCREEN_TARGET_CONNECTION,
-		domains:  domConnection | domDevices,
-		explicit: func(_ *Core, d sync.DirtyFlags) bool { return d.Connection },
+		domains:  domConnection | domDevices | domSecurity,
+		explicit: func(c *Core, d sync.DirtyFlags) bool { return d.Connection || c.m.connTickDirty },
+		extra:    func(c *Core, d sync.DirtyFlags) bool { return d.Calendar && c.m.sync.World().DisconnectedAtMs > 0 },
 	},
 	{
 		target:  corev1.ScreenTarget_SCREEN_TARGET_SESSION,
@@ -243,6 +244,7 @@ var screenRenderDeps = []screenRenderDep{
 
 func (c *Core) clearModuleDirtyFlags() {
 	c.m.stateDirty = 0
+	c.m.connTickDirty = false
 	c.m.settingsDirty = settingsDirtyFlags{}
 	c.m.usageDirty = false
 	if c.m.sessions != nil {

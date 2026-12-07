@@ -142,32 +142,6 @@ public  final class ConnectionViewModel extends
     displayGrace_ = false;
   }
 
-  public static final int REACHABILITY_UNKNOWN_FIELD_NUMBER = 5;
-  private boolean reachabilityUnknown_;
-  /**
-   * <code>bool reachability_unknown = 5 [json_name = "reachabilityUnknown"];</code>
-   * @return The reachabilityUnknown.
-   */
-  @java.lang.Override
-  public boolean getReachabilityUnknown() {
-    return reachabilityUnknown_;
-  }
-  /**
-   * <code>bool reachability_unknown = 5 [json_name = "reachabilityUnknown"];</code>
-   * @param value The reachabilityUnknown to set.
-   */
-  private void setReachabilityUnknown(boolean value) {
-    
-    reachabilityUnknown_ = value;
-  }
-  /**
-   * <code>bool reachability_unknown = 5 [json_name = "reachabilityUnknown"];</code>
-   */
-  private void clearReachabilityUnknown() {
-
-    reachabilityUnknown_ = false;
-  }
-
   public static final int LIVE_LOADED_FIELD_NUMBER = 7;
   private boolean liveLoaded_;
   /**
@@ -336,54 +310,6 @@ public  final class ConnectionViewModel extends
   private void clearServerDetails() {
     serverDetails_ = null;
     bitField0_ = (bitField0_ & ~0x00000004);
-  }
-
-  public static final int CLOCK_SKEW_NOTICE_FIELD_NUMBER = 20;
-  private io.github.lewin671.remoteagent.core.proto.Text clockSkewNotice_;
-  /**
-   * <code>.remoteagent.core.v1.Text clock_skew_notice = 20 [json_name = "clockSkewNotice"];</code>
-   */
-  @java.lang.Override
-  public boolean hasClockSkewNotice() {
-    return ((bitField0_ & 0x00000008) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text clock_skew_notice = 20 [json_name = "clockSkewNotice"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getClockSkewNotice() {
-    return clockSkewNotice_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : clockSkewNotice_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text clock_skew_notice = 20 [json_name = "clockSkewNotice"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setClockSkewNotice(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    clockSkewNotice_ = value;
-    bitField0_ |= 0x00000008;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text clock_skew_notice = 20 [json_name = "clockSkewNotice"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeClockSkewNotice(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (clockSkewNotice_ != null &&
-        clockSkewNotice_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      clockSkewNotice_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(clockSkewNotice_).mergeFrom(value).buildPartial();
-    } else {
-      clockSkewNotice_ = value;
-    }
-    bitField0_ |= 0x00000008;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text clock_skew_notice = 20 [json_name = "clockSkewNotice"];</code>
-   */
-  private void clearClockSkewNotice() {
-    clockSkewNotice_ = null;
-    bitField0_ = (bitField0_ & ~0x00000008);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.ConnectionViewModel parseFrom(
@@ -619,34 +545,6 @@ public  final class ConnectionViewModel extends
     }
 
     /**
-     * <code>bool reachability_unknown = 5 [json_name = "reachabilityUnknown"];</code>
-     * @return The reachabilityUnknown.
-     */
-    @java.lang.Override
-    public boolean getReachabilityUnknown() {
-      return instance.getReachabilityUnknown();
-    }
-    /**
-     * <code>bool reachability_unknown = 5 [json_name = "reachabilityUnknown"];</code>
-     * @param value The reachabilityUnknown to set.
-     * @return This builder for chaining.
-     */
-    public Builder setReachabilityUnknown(boolean value) {
-      copyOnWrite();
-      instance.setReachabilityUnknown(value);
-      return this;
-    }
-    /**
-     * <code>bool reachability_unknown = 5 [json_name = "reachabilityUnknown"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearReachabilityUnknown() {
-      copyOnWrite();
-      instance.clearReachabilityUnknown();
-      return this;
-    }
-
-    /**
      * <code>bool live_loaded = 7 [json_name = "liveLoaded"];</code>
      * @return The liveLoaded.
      */
@@ -815,53 +713,6 @@ public  final class ConnectionViewModel extends
       return this;
     }
 
-    /**
-     * <code>.remoteagent.core.v1.Text clock_skew_notice = 20 [json_name = "clockSkewNotice"];</code>
-     */
-    @java.lang.Override
-    public boolean hasClockSkewNotice() {
-      return instance.hasClockSkewNotice();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text clock_skew_notice = 20 [json_name = "clockSkewNotice"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getClockSkewNotice() {
-      return instance.getClockSkewNotice();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text clock_skew_notice = 20 [json_name = "clockSkewNotice"];</code>
-     */
-    public Builder setClockSkewNotice(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setClockSkewNotice(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text clock_skew_notice = 20 [json_name = "clockSkewNotice"];</code>
-     */
-    public Builder setClockSkewNotice(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setClockSkewNotice(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text clock_skew_notice = 20 [json_name = "clockSkewNotice"];</code>
-     */
-    public Builder mergeClockSkewNotice(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeClockSkewNotice(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text clock_skew_notice = 20 [json_name = "clockSkewNotice"];</code>
-     */
-    public Builder clearClockSkewNotice() {  copyOnWrite();
-      instance.clearClockSkewNotice();
-      return this;
-    }
-
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.ConnectionViewModel)
   }
   @java.lang.Override
@@ -883,17 +734,14 @@ public  final class ConnectionViewModel extends
             "connected_",
             "removed_",
             "displayGrace_",
-            "reachabilityUnknown_",
             "liveLoaded_",
             "leaseRenewalAdvice_",
             "banner_",
             "serverDetails_",
-            "clockSkewNotice_",
           };
           java.lang.String info =
-              "\u0000\n\u0000\u0001\u0001\u0014\n\u0000\u0000\u0000\u0001\f\u0002\u0007\u0003\u0007" +
-              "\u0004\u0007\u0005\u0007\u0007\u0007\u000f\u1009\u0000\u0010\u1009\u0001\u0011\u1009" +
-              "\u0002\u0014\u1009\u0003";
+              "\u0000\b\u0000\u0001\u0001\u0011\b\u0000\u0000\u0000\u0001\f\u0002\u0007\u0003\u0007" +
+              "\u0004\u0007\u0007\u0007\u000f\u1009\u0000\u0010\u1009\u0001\u0011\u1009\u0002";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

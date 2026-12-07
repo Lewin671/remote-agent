@@ -183,15 +183,16 @@ func buildSyncConnBanner(v *world.SyncState, w *world.State) *corev1.ConnBannerV
 	case corev1.ConnBannerKind_CONN_BANNER_KIND_NO_SERVER:
 		out.ErrorTone = !kept
 		out.ShowDetails = true
-		out.Text = text.Msg(text.KeyConnectionServerRetrying)
+		if !kept && !text.IsEmpty(v.ConnectionReason) {
+			out.Text = text.Msg(text.KeyConnectionServerFailed, text.ArgText("reason", v.ConnectionReason))
+		} else {
+			out.Text = text.Msg(text.KeyConnectionServerRetrying)
+		}
 		reason := v.ConnectionReason
 		if text.IsEmpty(reason) {
 			reason = text.Msg(text.KeyConnectionNoResponse)
 		}
 		out.DetailText = text.Msg(text.KeyConnectionServerDetails, text.ArgText("reason", reason))
-		if !kept && !text.IsEmpty(v.ConnectionReason) {
-			out.FailedText = text.Msg(text.KeyConnectionServerFailed, text.ArgText("reason", v.ConnectionReason))
-		}
 	case corev1.ConnBannerKind_CONN_BANNER_KIND_WAITING:
 		if v.LiveLoaded {
 			out.Text = text.Msg(text.KeyConnectionReconnecting)

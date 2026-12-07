@@ -29,6 +29,7 @@ const (
 	ConnBannerKind_CONN_BANNER_KIND_NO_NETWORK  ConnBannerKind = 2
 	ConnBannerKind_CONN_BANNER_KIND_NO_SERVER   ConnBannerKind = 3
 	ConnBannerKind_CONN_BANNER_KIND_WAITING     ConnBannerKind = 4
+	ConnBannerKind_CONN_BANNER_KIND_CLOCK_SKEW  ConnBannerKind = 5
 )
 
 // Enum value maps for ConnBannerKind.
@@ -39,6 +40,7 @@ var (
 		2: "CONN_BANNER_KIND_NO_NETWORK",
 		3: "CONN_BANNER_KIND_NO_SERVER",
 		4: "CONN_BANNER_KIND_WAITING",
+		5: "CONN_BANNER_KIND_CLOCK_SKEW",
 	}
 	ConnBannerKind_value = map[string]int32{
 		"CONN_BANNER_KIND_UNSPECIFIED": 0,
@@ -46,6 +48,7 @@ var (
 		"CONN_BANNER_KIND_NO_NETWORK":  2,
 		"CONN_BANNER_KIND_NO_SERVER":   3,
 		"CONN_BANNER_KIND_WAITING":     4,
+		"CONN_BANNER_KIND_CLOCK_SKEW":  5,
 	}
 )
 
@@ -122,7 +125,6 @@ type ConnBannerView struct {
 	Text          *Text                  `protobuf:"bytes,5,opt,name=text,proto3" json:"text,omitempty"`
 	DetailText    *Text                  `protobuf:"bytes,6,opt,name=detail_text,json=detailText,proto3" json:"detail_text,omitempty"`
 	ShowDetails   bool                   `protobuf:"varint,7,opt,name=show_details,json=showDetails,proto3" json:"show_details,omitempty"`
-	FailedText    *Text                  `protobuf:"bytes,8,opt,name=failed_text,json=failedText,proto3" json:"failed_text,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -206,20 +208,12 @@ func (x *ConnBannerView) GetShowDetails() bool {
 	return false
 }
 
-func (x *ConnBannerView) GetFailedText() *Text {
-	if x != nil {
-		return x.FailedText
-	}
-	return nil
-}
-
 type ConnectionServerDetailsView struct {
-	state              protoimpl.MessageState `protogen:"open.v1"`
-	ShowDisconnectedAt bool                   `protobuf:"varint,1,opt,name=show_disconnected_at,json=showDisconnectedAt,proto3" json:"show_disconnected_at,omitempty"`
-	DisconnectedAtMs   int64                  `protobuf:"varint,2,opt,name=disconnected_at_ms,json=disconnectedAtMs,proto3" json:"disconnected_at_ms,omitempty"`
-	ReasonText         *Text                  `protobuf:"bytes,4,opt,name=reason_text,json=reasonText,proto3" json:"reason_text,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	state                    protoimpl.MessageState `protogen:"open.v1"`
+	ReasonText               *Text                  `protobuf:"bytes,4,opt,name=reason_text,json=reasonText,proto3" json:"reason_text,omitempty"`
+	DisconnectedDurationText *Text                  `protobuf:"bytes,5,opt,name=disconnected_duration_text,json=disconnectedDurationText,proto3" json:"disconnected_duration_text,omitempty"`
+	unknownFields            protoimpl.UnknownFields
+	sizeCache                protoimpl.SizeCache
 }
 
 func (x *ConnectionServerDetailsView) Reset() {
@@ -252,20 +246,6 @@ func (*ConnectionServerDetailsView) Descriptor() ([]byte, []int) {
 	return file_remoteagent_core_v1_connection_view_proto_rawDescGZIP(), []int{2}
 }
 
-func (x *ConnectionServerDetailsView) GetShowDisconnectedAt() bool {
-	if x != nil {
-		return x.ShowDisconnectedAt
-	}
-	return false
-}
-
-func (x *ConnectionServerDetailsView) GetDisconnectedAtMs() int64 {
-	if x != nil {
-		return x.DisconnectedAtMs
-	}
-	return 0
-}
-
 func (x *ConnectionServerDetailsView) GetReasonText() *Text {
 	if x != nil {
 		return x.ReasonText
@@ -273,22 +253,27 @@ func (x *ConnectionServerDetailsView) GetReasonText() *Text {
 	return nil
 }
 
+func (x *ConnectionServerDetailsView) GetDisconnectedDurationText() *Text {
+	if x != nil {
+		return x.DisconnectedDurationText
+	}
+	return nil
+}
+
 // ConnectionViewModel exposes global connection status, banner presentation, server details,
 // and account-level connection notices without exposing raw wire sync objects.
 type ConnectionViewModel struct {
-	state               protoimpl.MessageState       `protogen:"open.v1"`
-	State               ConnState                    `protobuf:"varint,1,opt,name=state,proto3,enum=remoteagent.core.v1.ConnState" json:"state,omitempty"`
-	Connected           bool                         `protobuf:"varint,2,opt,name=connected,proto3" json:"connected,omitempty"`
-	Removed             bool                         `protobuf:"varint,3,opt,name=removed,proto3" json:"removed,omitempty"`
-	DisplayGrace        bool                         `protobuf:"varint,4,opt,name=display_grace,json=displayGrace,proto3" json:"display_grace,omitempty"`
-	ReachabilityUnknown bool                         `protobuf:"varint,5,opt,name=reachability_unknown,json=reachabilityUnknown,proto3" json:"reachability_unknown,omitempty"`
-	LiveLoaded          bool                         `protobuf:"varint,7,opt,name=live_loaded,json=liveLoaded,proto3" json:"live_loaded,omitempty"`
-	LeaseRenewalAdvice  *Text                        `protobuf:"bytes,15,opt,name=lease_renewal_advice,json=leaseRenewalAdvice,proto3" json:"lease_renewal_advice,omitempty"`
-	Banner              *ConnBannerView              `protobuf:"bytes,16,opt,name=banner,proto3" json:"banner,omitempty"`
-	ServerDetails       *ConnectionServerDetailsView `protobuf:"bytes,17,opt,name=server_details,json=serverDetails,proto3" json:"server_details,omitempty"`
-	ClockSkewNotice     *Text                        `protobuf:"bytes,20,opt,name=clock_skew_notice,json=clockSkewNotice,proto3" json:"clock_skew_notice,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	state              protoimpl.MessageState       `protogen:"open.v1"`
+	State              ConnState                    `protobuf:"varint,1,opt,name=state,proto3,enum=remoteagent.core.v1.ConnState" json:"state,omitempty"`
+	Connected          bool                         `protobuf:"varint,2,opt,name=connected,proto3" json:"connected,omitempty"`
+	Removed            bool                         `protobuf:"varint,3,opt,name=removed,proto3" json:"removed,omitempty"`
+	DisplayGrace       bool                         `protobuf:"varint,4,opt,name=display_grace,json=displayGrace,proto3" json:"display_grace,omitempty"`
+	LiveLoaded         bool                         `protobuf:"varint,7,opt,name=live_loaded,json=liveLoaded,proto3" json:"live_loaded,omitempty"`
+	LeaseRenewalAdvice *Text                        `protobuf:"bytes,15,opt,name=lease_renewal_advice,json=leaseRenewalAdvice,proto3" json:"lease_renewal_advice,omitempty"`
+	Banner             *ConnBannerView              `protobuf:"bytes,16,opt,name=banner,proto3" json:"banner,omitempty"`
+	ServerDetails      *ConnectionServerDetailsView `protobuf:"bytes,17,opt,name=server_details,json=serverDetails,proto3" json:"server_details,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *ConnectionViewModel) Reset() {
@@ -349,13 +334,6 @@ func (x *ConnectionViewModel) GetDisplayGrace() bool {
 	return false
 }
 
-func (x *ConnectionViewModel) GetReachabilityUnknown() bool {
-	if x != nil {
-		return x.ReachabilityUnknown
-	}
-	return false
-}
-
 func (x *ConnectionViewModel) GetLiveLoaded() bool {
 	if x != nil {
 		return x.LiveLoaded
@@ -380,13 +358,6 @@ func (x *ConnectionViewModel) GetBanner() *ConnBannerView {
 func (x *ConnectionViewModel) GetServerDetails() *ConnectionServerDetailsView {
 	if x != nil {
 		return x.ServerDetails
-	}
-	return nil
-}
-
-func (x *ConnectionViewModel) GetClockSkewNotice() *Text {
-	if x != nil {
-		return x.ClockSkewNotice
 	}
 	return nil
 }
@@ -541,7 +512,7 @@ var File_remoteagent_core_v1_connection_view_proto protoreflect.FileDescriptor
 const file_remoteagent_core_v1_connection_view_proto_rawDesc = "" +
 	"\n" +
 	")remoteagent/core/v1/connection_view.proto\x12\x13remoteagent.core.v1\x1a#remoteagent/core/v1/home_view.proto\x1a\x1eremoteagent/core/v1/text.proto\"\x19\n" +
-	"\x17ConnectionScreenRequest\"\xe9\x02\n" +
+	"\x17ConnectionScreenRequest\"\xc0\x02\n" +
 	"\x0eConnBannerView\x127\n" +
 	"\x04kind\x18\x01 \x01(\x0e2#.remoteagent.core.v1.ConnBannerKindR\x04kind\x12\x18\n" +
 	"\avisible\x18\x02 \x01(\bR\avisible\x12\x1d\n" +
@@ -551,29 +522,24 @@ const file_remoteagent_core_v1_connection_view_proto_rawDesc = "" +
 	"\x04text\x18\x05 \x01(\v2\x19.remoteagent.core.v1.TextR\x04text\x12:\n" +
 	"\vdetail_text\x18\x06 \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
 	"detailText\x12!\n" +
-	"\fshow_details\x18\a \x01(\bR\vshowDetails\x12:\n" +
-	"\vfailed_text\x18\b \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
-	"failedText\"\xd5\x01\n" +
-	"\x1bConnectionServerDetailsView\x120\n" +
-	"\x14show_disconnected_at\x18\x01 \x01(\bR\x12showDisconnectedAt\x12,\n" +
-	"\x12disconnected_at_ms\x18\x02 \x01(\x03R\x10disconnectedAtMs\x12:\n" +
+	"\fshow_details\x18\a \x01(\bR\vshowDetailsJ\x04\b\b\x10\tR\vfailed_text\"\x84\x02\n" +
+	"\x1bConnectionServerDetailsView\x12:\n" +
 	"\vreason_text\x18\x04 \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
-	"reasonTextJ\x04\b\x03\x10\x04R\x14disconnected_at_text\"\x91\x06\n" +
+	"reasonText\x12W\n" +
+	"\x1adisconnected_duration_text\x18\x05 \x01(\v2\x19.remoteagent.core.v1.TextR\x18disconnectedDurationTextJ\x04\b\x01\x10\x02J\x04\b\x02\x10\x03J\x04\b\x03\x10\x04R\x14show_disconnected_atR\x12disconnected_at_msR\x14disconnected_at_text\"\xcc\x05\n" +
 	"\x13ConnectionViewModel\x124\n" +
 	"\x05state\x18\x01 \x01(\x0e2\x1e.remoteagent.core.v1.ConnStateR\x05state\x12\x1c\n" +
 	"\tconnected\x18\x02 \x01(\bR\tconnected\x12\x18\n" +
 	"\aremoved\x18\x03 \x01(\bR\aremoved\x12#\n" +
-	"\rdisplay_grace\x18\x04 \x01(\bR\fdisplayGrace\x121\n" +
-	"\x14reachability_unknown\x18\x05 \x01(\bR\x13reachabilityUnknown\x12\x1f\n" +
+	"\rdisplay_grace\x18\x04 \x01(\bR\fdisplayGrace\x12\x1f\n" +
 	"\vlive_loaded\x18\a \x01(\bR\n" +
 	"liveLoaded\x12K\n" +
 	"\x14lease_renewal_advice\x18\x0f \x01(\v2\x19.remoteagent.core.v1.TextR\x12leaseRenewalAdvice\x12;\n" +
 	"\x06banner\x18\x10 \x01(\v2#.remoteagent.core.v1.ConnBannerViewR\x06banner\x12W\n" +
-	"\x0eserver_details\x18\x11 \x01(\v20.remoteagent.core.v1.ConnectionServerDetailsViewR\rserverDetails\x12E\n" +
-	"\x11clock_skew_notice\x18\x14 \x01(\v2\x19.remoteagent.core.v1.TextR\x0fclockSkewNoticeJ\x04\b\x06\x10\aJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
+	"\x0eserver_details\x18\x11 \x01(\v20.remoteagent.core.v1.ConnectionServerDetailsViewR\rserverDetailsJ\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
 	"J\x04\b\n" +
-	"\x10\vJ\x04\b\v\x10\fJ\x04\b\f\x10\rJ\x04\b\r\x10\x0eJ\x04\b\x0e\x10\x0fJ\x04\b\x12\x10\x13J\x04\b\x13\x10\x14R\x11network_availableR\x0einitial_listedR\x0fsecurity_loadedR\tis_memberR\x14account_clock_skewedR\x12disconnected_at_msR\vreason_textR\x16clock_skew_banner_textR\x13authority_device_idR\n" +
-	"is_manager\"[\n" +
+	"\x10\vJ\x04\b\v\x10\fJ\x04\b\f\x10\rJ\x04\b\r\x10\x0eJ\x04\b\x0e\x10\x0fJ\x04\b\x12\x10\x13J\x04\b\x13\x10\x14J\x04\b\x14\x10\x15R\x14reachability_unknownR\x11network_availableR\x0einitial_listedR\x0fsecurity_loadedR\tis_memberR\x14account_clock_skewedR\x12disconnected_at_msR\vreason_textR\x16clock_skew_banner_textR\x13authority_device_idR\n" +
+	"is_managerR\x11clock_skew_notice\"[\n" +
 	"\x17UsageCacheRequestEffect\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12!\n" +
@@ -582,13 +548,14 @@ const file_remoteagent_core_v1_connection_view_proto_rawDesc = "" +
 	"\x1cResolveNotificationTapAction\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12!\n" +
-	"\fschedule_seq\x18\x03 \x01(\x04R\vscheduleSeqJ\x04\b\x02\x10\x03J\x04\b\x04\x10\x05R\tscheduledR\vapproval_id*\xac\x01\n" +
+	"\fschedule_seq\x18\x03 \x01(\x04R\vscheduleSeqJ\x04\b\x02\x10\x03J\x04\b\x04\x10\x05R\tscheduledR\vapproval_id*\xcd\x01\n" +
 	"\x0eConnBannerKind\x12 \n" +
 	"\x1cCONN_BANNER_KIND_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15CONN_BANNER_KIND_NONE\x10\x01\x12\x1f\n" +
 	"\x1bCONN_BANNER_KIND_NO_NETWORK\x10\x02\x12\x1e\n" +
 	"\x1aCONN_BANNER_KIND_NO_SERVER\x10\x03\x12\x1c\n" +
-	"\x18CONN_BANNER_KIND_WAITING\x10\x04B\xdd\x01\n" +
+	"\x18CONN_BANNER_KIND_WAITING\x10\x04\x12\x1f\n" +
+	"\x1bCONN_BANNER_KIND_CLOCK_SKEW\x10\x05B\xdd\x01\n" +
 	"\x17com.remoteagent.core.v1B\x13ConnectionViewProtoP\x01Z?github.com/Lewin671/remote-agent/gen/remoteagent/core/v1;corev1\xa2\x02\x03RCX\xaa\x02\x13Remoteagent.Core.V1\xca\x02\x13Remoteagent\\Core\\V1\xe2\x02\x1fRemoteagent\\Core\\V1\\GPBMetadata\xea\x02\x15Remoteagent::Core::V1b\x06proto3"
 
 var (
@@ -618,21 +585,20 @@ var file_remoteagent_core_v1_connection_view_proto_goTypes = []any{
 	(ConnState)(0),                       // 9: remoteagent.core.v1.ConnState
 }
 var file_remoteagent_core_v1_connection_view_proto_depIdxs = []int32{
-	0,  // 0: remoteagent.core.v1.ConnBannerView.kind:type_name -> remoteagent.core.v1.ConnBannerKind
-	8,  // 1: remoteagent.core.v1.ConnBannerView.text:type_name -> remoteagent.core.v1.Text
-	8,  // 2: remoteagent.core.v1.ConnBannerView.detail_text:type_name -> remoteagent.core.v1.Text
-	8,  // 3: remoteagent.core.v1.ConnBannerView.failed_text:type_name -> remoteagent.core.v1.Text
-	8,  // 4: remoteagent.core.v1.ConnectionServerDetailsView.reason_text:type_name -> remoteagent.core.v1.Text
-	9,  // 5: remoteagent.core.v1.ConnectionViewModel.state:type_name -> remoteagent.core.v1.ConnState
-	8,  // 6: remoteagent.core.v1.ConnectionViewModel.lease_renewal_advice:type_name -> remoteagent.core.v1.Text
-	2,  // 7: remoteagent.core.v1.ConnectionViewModel.banner:type_name -> remoteagent.core.v1.ConnBannerView
-	3,  // 8: remoteagent.core.v1.ConnectionViewModel.server_details:type_name -> remoteagent.core.v1.ConnectionServerDetailsView
-	8,  // 9: remoteagent.core.v1.ConnectionViewModel.clock_skew_notice:type_name -> remoteagent.core.v1.Text
-	10, // [10:10] is the sub-list for method output_type
-	10, // [10:10] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	0, // 0: remoteagent.core.v1.ConnBannerView.kind:type_name -> remoteagent.core.v1.ConnBannerKind
+	8, // 1: remoteagent.core.v1.ConnBannerView.text:type_name -> remoteagent.core.v1.Text
+	8, // 2: remoteagent.core.v1.ConnBannerView.detail_text:type_name -> remoteagent.core.v1.Text
+	8, // 3: remoteagent.core.v1.ConnectionServerDetailsView.reason_text:type_name -> remoteagent.core.v1.Text
+	8, // 4: remoteagent.core.v1.ConnectionServerDetailsView.disconnected_duration_text:type_name -> remoteagent.core.v1.Text
+	9, // 5: remoteagent.core.v1.ConnectionViewModel.state:type_name -> remoteagent.core.v1.ConnState
+	8, // 6: remoteagent.core.v1.ConnectionViewModel.lease_renewal_advice:type_name -> remoteagent.core.v1.Text
+	2, // 7: remoteagent.core.v1.ConnectionViewModel.banner:type_name -> remoteagent.core.v1.ConnBannerView
+	3, // 8: remoteagent.core.v1.ConnectionViewModel.server_details:type_name -> remoteagent.core.v1.ConnectionServerDetailsView
+	9, // [9:9] is the sub-list for method output_type
+	9, // [9:9] is the sub-list for method input_type
+	9, // [9:9] is the sub-list for extension type_name
+	9, // [9:9] is the sub-list for extension extendee
+	0, // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_connection_view_proto_init() }

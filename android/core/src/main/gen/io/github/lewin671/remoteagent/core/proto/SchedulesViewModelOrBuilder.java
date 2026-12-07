@@ -23,18 +23,6 @@ public interface SchedulesViewModelOrBuilder extends
   boolean getHasNewResults();
 
   /**
-   * <code>string attention_badge_text = 3 [json_name = "attentionBadgeText"];</code>
-   * @return The attentionBadgeText.
-   */
-  java.lang.String getAttentionBadgeText();
-  /**
-   * <code>string attention_badge_text = 3 [json_name = "attentionBadgeText"];</code>
-   * @return The bytes for attentionBadgeText.
-   */
-  com.google.protobuf.ByteString
-      getAttentionBadgeTextBytes();
-
-  /**
    * <code>bool can_create = 4 [json_name = "canCreate"];</code>
    * @return The canCreate.
    */
@@ -190,12 +178,6 @@ public interface SchedulesViewModelOrBuilder extends
   int getTotalEnded();
 
   /**
-   * <code>bool has_more_ended = 19 [json_name = "hasMoreEnded"];</code>
-   * @return The hasMoreEnded.
-   */
-  boolean getHasMoreEnded();
-
-  /**
    * <code>bool ended_expanded = 20 [json_name = "endedExpanded"];</code>
    * @return The endedExpanded.
    */
@@ -228,30 +210,6 @@ public interface SchedulesViewModelOrBuilder extends
    * @return The canMarkAllRead.
    */
   boolean getCanMarkAllRead();
-
-  /**
-   * <code>string selected_machine_id = 24 [json_name = "selectedMachineId"];</code>
-   * @return The selectedMachineId.
-   */
-  java.lang.String getSelectedMachineId();
-  /**
-   * <code>string selected_machine_id = 24 [json_name = "selectedMachineId"];</code>
-   * @return The bytes for selectedMachineId.
-   */
-  com.google.protobuf.ByteString
-      getSelectedMachineIdBytes();
-
-  /**
-   * <code>string selected_task_id = 25 [json_name = "selectedTaskId"];</code>
-   * @return The selectedTaskId.
-   */
-  java.lang.String getSelectedTaskId();
-  /**
-   * <code>string selected_task_id = 25 [json_name = "selectedTaskId"];</code>
-   * @return The bytes for selectedTaskId.
-   */
-  com.google.protobuf.ByteString
-      getSelectedTaskIdBytes();
 
   /**
    * <code>bool initial_loaded = 26 [json_name = "initialLoaded"];</code>

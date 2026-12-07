@@ -259,54 +259,6 @@ public  final class ConnBannerView extends
     showDetails_ = false;
   }
 
-  public static final int FAILED_TEXT_FIELD_NUMBER = 8;
-  private io.github.lewin671.remoteagent.core.proto.Text failedText_;
-  /**
-   * <code>.remoteagent.core.v1.Text failed_text = 8 [json_name = "failedText"];</code>
-   */
-  @java.lang.Override
-  public boolean hasFailedText() {
-    return ((bitField0_ & 0x00000004) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text failed_text = 8 [json_name = "failedText"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getFailedText() {
-    return failedText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : failedText_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text failed_text = 8 [json_name = "failedText"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setFailedText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    failedText_ = value;
-    bitField0_ |= 0x00000004;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text failed_text = 8 [json_name = "failedText"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeFailedText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (failedText_ != null &&
-        failedText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      failedText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(failedText_).mergeFrom(value).buildPartial();
-    } else {
-      failedText_ = value;
-    }
-    bitField0_ |= 0x00000004;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text failed_text = 8 [json_name = "failedText"];</code>
-   */
-  private void clearFailedText() {
-    failedText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000004);
-  }
-
   public static io.github.lewin671.remoteagent.core.proto.ConnBannerView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -656,53 +608,6 @@ public  final class ConnBannerView extends
       return this;
     }
 
-    /**
-     * <code>.remoteagent.core.v1.Text failed_text = 8 [json_name = "failedText"];</code>
-     */
-    @java.lang.Override
-    public boolean hasFailedText() {
-      return instance.hasFailedText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text failed_text = 8 [json_name = "failedText"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getFailedText() {
-      return instance.getFailedText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text failed_text = 8 [json_name = "failedText"];</code>
-     */
-    public Builder setFailedText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setFailedText(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text failed_text = 8 [json_name = "failedText"];</code>
-     */
-    public Builder setFailedText(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setFailedText(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text failed_text = 8 [json_name = "failedText"];</code>
-     */
-    public Builder mergeFailedText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeFailedText(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text failed_text = 8 [json_name = "failedText"];</code>
-     */
-    public Builder clearFailedText() {  copyOnWrite();
-      instance.clearFailedText();
-      return this;
-    }
-
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.ConnBannerView)
   }
   @java.lang.Override
@@ -727,11 +632,10 @@ public  final class ConnBannerView extends
             "text_",
             "detailText_",
             "showDetails_",
-            "failedText_",
           };
           java.lang.String info =
-              "\u0000\b\u0000\u0001\u0001\b\b\u0000\u0000\u0000\u0001\f\u0002\u0007\u0003\u0007" +
-              "\u0004\u0007\u0005\u1009\u0000\u0006\u1009\u0001\u0007\u0007\b\u1009\u0002";
+              "\u0000\u0007\u0000\u0001\u0001\u0007\u0007\u0000\u0000\u0000\u0001\f\u0002\u0007" +
+              "\u0003\u0007\u0004\u0007\u0005\u1009\u0000\u0006\u1009\u0001\u0007\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

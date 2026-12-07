@@ -11,18 +11,6 @@ public interface ConnectionServerDetailsViewOrBuilder extends
     com.google.protobuf.MessageLiteOrBuilder {
 
   /**
-   * <code>bool show_disconnected_at = 1 [json_name = "showDisconnectedAt"];</code>
-   * @return The showDisconnectedAt.
-   */
-  boolean getShowDisconnectedAt();
-
-  /**
-   * <code>int64 disconnected_at_ms = 2 [json_name = "disconnectedAtMs"];</code>
-   * @return The disconnectedAtMs.
-   */
-  long getDisconnectedAtMs();
-
-  /**
    * <code>.remoteagent.core.v1.Text reason_text = 4 [json_name = "reasonText"];</code>
    * @return Whether the reasonText field is set.
    */
@@ -32,4 +20,15 @@ public interface ConnectionServerDetailsViewOrBuilder extends
    * @return The reasonText.
    */
   io.github.lewin671.remoteagent.core.proto.Text getReasonText();
+
+  /**
+   * <code>.remoteagent.core.v1.Text disconnected_duration_text = 5 [json_name = "disconnectedDurationText"];</code>
+   * @return Whether the disconnectedDurationText field is set.
+   */
+  boolean hasDisconnectedDurationText();
+  /**
+   * <code>.remoteagent.core.v1.Text disconnected_duration_text = 5 [json_name = "disconnectedDurationText"];</code>
+   * @return The disconnectedDurationText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getDisconnectedDurationText();
 }

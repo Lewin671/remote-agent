@@ -249,6 +249,7 @@ func (c *Core) Dispatch(ev *corev1.Event) *corev1.EffectBatch {
 	}
 	c.reconcileMachineStaleTicks(&effects)
 	c.reconcileSessionTimers(stepRes.Dirty, &effects)
+	c.reconcileConnDisconnectTick(&effects)
 	effects = c.appendRenderEffect(effects, stepRes.Dirty)
 	if c.m.sync.IsExitingAccount() {
 		effects = filterAccountCacheWritesForExit(effects)
@@ -851,6 +852,14 @@ func (c *Core) dispatchLifecycleUI(ctx *sync.StepContext, ev *corev1.LifecycleEv
 			k.TimerFired.Key == exitPushUnregisterTimerKey {
 			if c.m.sync.ConsumeAppTimer(k.TimerFired) {
 				return c.handleExitPushUnregisterTimeout(ctx)
+			}
+			return nil
+		}
+		if k.TimerFired != nil &&
+			k.TimerFired.Kind == corev1.TimerKind_TIMER_KIND_UI_TRANSIENT &&
+			k.TimerFired.Key == connDisconnectTickKey {
+			if c.m.sync.ConsumeAppTimer(k.TimerFired) {
+				c.m.connTickDirty = true
 			}
 			return nil
 		}
@@ -1481,4 +1490,26 @@ func dirParentPath(p string) string {
 		return t[:i+1]
 	}
 	return t[:i]
+}
+
+const (
+	connDisconnectTickKey = "conn:disconnected"
+	connDisconnectTickMs  = int64(30_000)
+)
+
+func (c *Core) reconcileConnDisconnectTick(effects *[]*corev1.Effect) {
+	w := c.m.sync.World()
+	want := c.m.sync.IsForeground() && !c.m.sync.IsStopped() && w.DisconnectedAtMs > 0 && c.buildSyncState(sync.SyncStateOpts{}).SecurityLoaded
+	active := c.m.sync.IsAppTimerActive(corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, connDisconnectTickKey)
+	if want == active {
+		return
+	}
+	prevStep, ctx := c.m.sync.BeginStep()
+	if want {
+		c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, connDisconnectTickKey, connDisconnectTickMs)
+	} else {
+		c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, connDisconnectTickKey)
+	}
+	res := c.m.sync.EndStep(prevStep, ctx)
+	*effects = append(*effects, res.Effects...)
 }

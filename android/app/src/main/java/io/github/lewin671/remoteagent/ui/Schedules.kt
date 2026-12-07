@@ -553,7 +553,7 @@ internal fun ScheduleDetailScreenContent(
                 ScheduleFormMode.SCHEDULE_FORM_MODE_EDIT_TIMING -> ScheduleTimeSheet(
                     editForm.timing, editForm.mutation, editForm.formKey, editForm.editable,
                     onEvent = onEvent,
-                    close = closeEdit,
+                    close = ::closeEdit,
                 )
                 ScheduleFormMode.SCHEDULE_FORM_MODE_EDIT_TARGET, ScheduleFormMode.SCHEDULE_FORM_MODE_EDIT_MODE -> ScheduleConfigSheet(
                     editForm, if (editForm.mode == ScheduleFormMode.SCHEDULE_FORM_MODE_EDIT_MODE) ScheduleConfigFocus.MODE else ScheduleConfigFocus.ALL,

@@ -193,33 +193,10 @@ public interface ScheduleTaskItemViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getNextRunText();
 
   /**
-   * <code>int64 next_run_ms = 20 [json_name = "nextRunMs"];</code>
-   * @return The nextRunMs.
-   */
-  long getNextRunMs();
-
-  /**
-   * <code>bool has_notification = 21 [json_name = "hasNotification"];</code>
-   * @return The hasNotification.
-   */
-  boolean getHasNotification();
-
-  /**
    * <code>bool read_only = 24 [json_name = "readOnly"];</code>
    * @return The readOnly.
    */
   boolean getReadOnly();
-
-  /**
-   * <code>.remoteagent.core.v1.Text read_only_reason = 25 [json_name = "readOnlyReason"];</code>
-   * @return Whether the readOnlyReason field is set.
-   */
-  boolean hasReadOnlyReason();
-  /**
-   * <code>.remoteagent.core.v1.Text read_only_reason = 25 [json_name = "readOnlyReason"];</code>
-   * @return The readOnlyReason.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getReadOnlyReason();
 
   /**
    * <code>.remoteagent.core.v1.ScheduleTaskActionsView actions = 26 [json_name = "actions"];</code>

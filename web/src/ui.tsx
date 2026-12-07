@@ -7,7 +7,7 @@ import { renderText } from "./core/text";
 import { useExit, useKnob, useMarkSwap } from "./motion";
 import type { Tone } from "./model";
 import type { Remote } from "./remote";
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CloudOff, LoaderCircle, WifiOff, X } from "./icons";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, CloudOff, LoaderCircle, WifiOff, X } from "./icons";
 
 const NOOP_SUB = () => () => {};
 const NOOP_SNAP = () => 0;
@@ -534,9 +534,16 @@ export function ConnBar({ remote, className = "connbar" }: { remote: Remote; cla
   const conn = useConnectionView(host);
   const [details, setDetails] = useState(false);
   const banner = conn.banner;
+  const isNoServer = !!banner?.visible && banner.kind === ConnBannerKind.NO_SERVER;
+  useEffect(() => {
+    if (!isNoServer) setDetails(false);
+  }, [isNoServer]);
   if (!banner?.visible) return null;
   if (banner.kind === ConnBannerKind.NO_NETWORK) {
     return <div className={className}><WifiOff /><span>{renderText(banner.text)}</span></div>;
+  }
+  if (banner.kind === ConnBannerKind.CLOCK_SKEW) {
+    return <div className={className + " warn"}><Clock /><span>{renderText(banner.text)}</span></div>;
   }
   if (banner.kind === ConnBannerKind.NO_SERVER) {
     return (

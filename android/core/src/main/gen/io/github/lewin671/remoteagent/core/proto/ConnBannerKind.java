@@ -31,6 +31,10 @@ public enum ConnBannerKind
    * <code>CONN_BANNER_KIND_WAITING = 4;</code>
    */
   CONN_BANNER_KIND_WAITING(4),
+  /**
+   * <code>CONN_BANNER_KIND_CLOCK_SKEW = 5;</code>
+   */
+  CONN_BANNER_KIND_CLOCK_SKEW(5),
   UNRECOGNIZED(-1),
   ;
 
@@ -54,6 +58,10 @@ public enum ConnBannerKind
    * <code>CONN_BANNER_KIND_WAITING = 4;</code>
    */
   public static final int CONN_BANNER_KIND_WAITING_VALUE = 4;
+  /**
+   * <code>CONN_BANNER_KIND_CLOCK_SKEW = 5;</code>
+   */
+  public static final int CONN_BANNER_KIND_CLOCK_SKEW_VALUE = 5;
 
 
   @java.lang.Override
@@ -82,6 +90,7 @@ public enum ConnBannerKind
       case 2: return CONN_BANNER_KIND_NO_NETWORK;
       case 3: return CONN_BANNER_KIND_NO_SERVER;
       case 4: return CONN_BANNER_KIND_WAITING;
+      case 5: return CONN_BANNER_KIND_CLOCK_SKEW;
       default: return null;
     }
   }

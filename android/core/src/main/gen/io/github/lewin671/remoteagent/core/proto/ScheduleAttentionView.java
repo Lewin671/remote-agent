@@ -165,48 +165,6 @@ public  final class ScheduleAttentionView extends
     bitField0_ = (bitField0_ & ~0x00000002);
   }
 
-  public static final int PRIMARY_ACTION_KIND_FIELD_NUMBER = 5;
-  private int primaryActionKind_;
-  /**
-   * <code>.remoteagent.core.v1.ScheduleRecoveryActionKind primary_action_kind = 5 [json_name = "primaryActionKind"];</code>
-   * @return The enum numeric value on the wire for primaryActionKind.
-   */
-  @java.lang.Override
-  public int getPrimaryActionKindValue() {
-    return primaryActionKind_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleRecoveryActionKind primary_action_kind = 5 [json_name = "primaryActionKind"];</code>
-   * @return The primaryActionKind.
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.ScheduleRecoveryActionKind getPrimaryActionKind() {
-    io.github.lewin671.remoteagent.core.proto.ScheduleRecoveryActionKind result = io.github.lewin671.remoteagent.core.proto.ScheduleRecoveryActionKind.forNumber(primaryActionKind_);
-    return result == null ? io.github.lewin671.remoteagent.core.proto.ScheduleRecoveryActionKind.UNRECOGNIZED : result;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleRecoveryActionKind primary_action_kind = 5 [json_name = "primaryActionKind"];</code>
-   * @param value The enum numeric value on the wire for primaryActionKind to set.
-   */
-  private void setPrimaryActionKindValue(int value) {
-      primaryActionKind_ = value;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleRecoveryActionKind primary_action_kind = 5 [json_name = "primaryActionKind"];</code>
-   * @param value The primaryActionKind to set.
-   */
-  private void setPrimaryActionKind(io.github.lewin671.remoteagent.core.proto.ScheduleRecoveryActionKind value) {
-    primaryActionKind_ = value.getNumber();
-
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleRecoveryActionKind primary_action_kind = 5 [json_name = "primaryActionKind"];</code>
-   */
-  private void clearPrimaryActionKind() {
-
-    primaryActionKind_ = 0;
-  }
-
   public static final int PRIMARY_ACTION_ENABLED_FIELD_NUMBER = 6;
   private boolean primaryActionEnabled_;
   /**
@@ -231,54 +189,6 @@ public  final class ScheduleAttentionView extends
   private void clearPrimaryActionEnabled() {
 
     primaryActionEnabled_ = false;
-  }
-
-  public static final int PRIMARY_ACTION_DISABLED_REASON_FIELD_NUMBER = 7;
-  private io.github.lewin671.remoteagent.core.proto.Text primaryActionDisabledReason_;
-  /**
-   * <code>.remoteagent.core.v1.Text primary_action_disabled_reason = 7 [json_name = "primaryActionDisabledReason"];</code>
-   */
-  @java.lang.Override
-  public boolean hasPrimaryActionDisabledReason() {
-    return ((bitField0_ & 0x00000004) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text primary_action_disabled_reason = 7 [json_name = "primaryActionDisabledReason"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getPrimaryActionDisabledReason() {
-    return primaryActionDisabledReason_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : primaryActionDisabledReason_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text primary_action_disabled_reason = 7 [json_name = "primaryActionDisabledReason"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setPrimaryActionDisabledReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    primaryActionDisabledReason_ = value;
-    bitField0_ |= 0x00000004;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text primary_action_disabled_reason = 7 [json_name = "primaryActionDisabledReason"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergePrimaryActionDisabledReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (primaryActionDisabledReason_ != null &&
-        primaryActionDisabledReason_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      primaryActionDisabledReason_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(primaryActionDisabledReason_).mergeFrom(value).buildPartial();
-    } else {
-      primaryActionDisabledReason_ = value;
-    }
-    bitField0_ |= 0x00000004;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text primary_action_disabled_reason = 7 [json_name = "primaryActionDisabledReason"];</code>
-   */
-  private void clearPrimaryActionDisabledReason() {
-    primaryActionDisabledReason_ = null;
-    bitField0_ = (bitField0_ & ~0x00000004);
   }
 
   public static final int SHOW_ENABLE_CLI_ACTION_FIELD_NUMBER = 8;
@@ -597,52 +507,6 @@ public  final class ScheduleAttentionView extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.ScheduleRecoveryActionKind primary_action_kind = 5 [json_name = "primaryActionKind"];</code>
-     * @return The enum numeric value on the wire for primaryActionKind.
-     */
-    @java.lang.Override
-    public int getPrimaryActionKindValue() {
-      return instance.getPrimaryActionKindValue();
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleRecoveryActionKind primary_action_kind = 5 [json_name = "primaryActionKind"];</code>
-     * @param value The primaryActionKind to set.
-     * @return This builder for chaining.
-     */
-    public Builder setPrimaryActionKindValue(int value) {
-      copyOnWrite();
-      instance.setPrimaryActionKindValue(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleRecoveryActionKind primary_action_kind = 5 [json_name = "primaryActionKind"];</code>
-     * @return The primaryActionKind.
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.ScheduleRecoveryActionKind getPrimaryActionKind() {
-      return instance.getPrimaryActionKind();
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleRecoveryActionKind primary_action_kind = 5 [json_name = "primaryActionKind"];</code>
-     * @param value The enum numeric value on the wire for primaryActionKind to set.
-     * @return This builder for chaining.
-     */
-    public Builder setPrimaryActionKind(io.github.lewin671.remoteagent.core.proto.ScheduleRecoveryActionKind value) {
-      copyOnWrite();
-      instance.setPrimaryActionKind(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleRecoveryActionKind primary_action_kind = 5 [json_name = "primaryActionKind"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearPrimaryActionKind() {
-      copyOnWrite();
-      instance.clearPrimaryActionKind();
-      return this;
-    }
-
-    /**
      * <code>bool primary_action_enabled = 6 [json_name = "primaryActionEnabled"];</code>
      * @return The primaryActionEnabled.
      */
@@ -667,53 +531,6 @@ public  final class ScheduleAttentionView extends
     public Builder clearPrimaryActionEnabled() {
       copyOnWrite();
       instance.clearPrimaryActionEnabled();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text primary_action_disabled_reason = 7 [json_name = "primaryActionDisabledReason"];</code>
-     */
-    @java.lang.Override
-    public boolean hasPrimaryActionDisabledReason() {
-      return instance.hasPrimaryActionDisabledReason();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text primary_action_disabled_reason = 7 [json_name = "primaryActionDisabledReason"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getPrimaryActionDisabledReason() {
-      return instance.getPrimaryActionDisabledReason();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text primary_action_disabled_reason = 7 [json_name = "primaryActionDisabledReason"];</code>
-     */
-    public Builder setPrimaryActionDisabledReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setPrimaryActionDisabledReason(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text primary_action_disabled_reason = 7 [json_name = "primaryActionDisabledReason"];</code>
-     */
-    public Builder setPrimaryActionDisabledReason(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setPrimaryActionDisabledReason(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text primary_action_disabled_reason = 7 [json_name = "primaryActionDisabledReason"];</code>
-     */
-    public Builder mergePrimaryActionDisabledReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergePrimaryActionDisabledReason(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text primary_action_disabled_reason = 7 [json_name = "primaryActionDisabledReason"];</code>
-     */
-    public Builder clearPrimaryActionDisabledReason() {  copyOnWrite();
-      instance.clearPrimaryActionDisabledReason();
       return this;
     }
 
@@ -812,15 +629,13 @@ public  final class ScheduleAttentionView extends
             "message_",
             "showPrimaryAction_",
             "primaryActionLabel_",
-            "primaryActionKind_",
             "primaryActionEnabled_",
-            "primaryActionDisabledReason_",
             "showEnableCliAction_",
             "disabledAgent_",
           };
           java.lang.String info =
-              "\u0000\t\u0000\u0001\u0001\t\t\u0000\u0000\u0000\u0001\u0007\u0002\u1009\u0000\u0003" +
-              "\u0007\u0004\u1009\u0001\u0005\f\u0006\u0007\u0007\u1009\u0002\b\u0007\t\f";
+              "\u0000\u0007\u0000\u0001\u0001\t\u0007\u0000\u0000\u0000\u0001\u0007\u0002\u1009" +
+              "\u0000\u0003\u0007\u0004\u1009\u0001\u0006\u0007\b\u0007\t\f";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

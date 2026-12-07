@@ -17,58 +17,6 @@ public  final class ConnectionServerDetailsView extends
   private ConnectionServerDetailsView() {
   }
   private int bitField0_;
-  public static final int SHOW_DISCONNECTED_AT_FIELD_NUMBER = 1;
-  private boolean showDisconnectedAt_;
-  /**
-   * <code>bool show_disconnected_at = 1 [json_name = "showDisconnectedAt"];</code>
-   * @return The showDisconnectedAt.
-   */
-  @java.lang.Override
-  public boolean getShowDisconnectedAt() {
-    return showDisconnectedAt_;
-  }
-  /**
-   * <code>bool show_disconnected_at = 1 [json_name = "showDisconnectedAt"];</code>
-   * @param value The showDisconnectedAt to set.
-   */
-  private void setShowDisconnectedAt(boolean value) {
-    
-    showDisconnectedAt_ = value;
-  }
-  /**
-   * <code>bool show_disconnected_at = 1 [json_name = "showDisconnectedAt"];</code>
-   */
-  private void clearShowDisconnectedAt() {
-
-    showDisconnectedAt_ = false;
-  }
-
-  public static final int DISCONNECTED_AT_MS_FIELD_NUMBER = 2;
-  private long disconnectedAtMs_;
-  /**
-   * <code>int64 disconnected_at_ms = 2 [json_name = "disconnectedAtMs"];</code>
-   * @return The disconnectedAtMs.
-   */
-  @java.lang.Override
-  public long getDisconnectedAtMs() {
-    return disconnectedAtMs_;
-  }
-  /**
-   * <code>int64 disconnected_at_ms = 2 [json_name = "disconnectedAtMs"];</code>
-   * @param value The disconnectedAtMs to set.
-   */
-  private void setDisconnectedAtMs(long value) {
-    
-    disconnectedAtMs_ = value;
-  }
-  /**
-   * <code>int64 disconnected_at_ms = 2 [json_name = "disconnectedAtMs"];</code>
-   */
-  private void clearDisconnectedAtMs() {
-
-    disconnectedAtMs_ = 0L;
-  }
-
   public static final int REASON_TEXT_FIELD_NUMBER = 4;
   private io.github.lewin671.remoteagent.core.proto.Text reasonText_;
   /**
@@ -115,6 +63,54 @@ public  final class ConnectionServerDetailsView extends
   private void clearReasonText() {
     reasonText_ = null;
     bitField0_ = (bitField0_ & ~0x00000001);
+  }
+
+  public static final int DISCONNECTED_DURATION_TEXT_FIELD_NUMBER = 5;
+  private io.github.lewin671.remoteagent.core.proto.Text disconnectedDurationText_;
+  /**
+   * <code>.remoteagent.core.v1.Text disconnected_duration_text = 5 [json_name = "disconnectedDurationText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasDisconnectedDurationText() {
+    return ((bitField0_ & 0x00000002) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text disconnected_duration_text = 5 [json_name = "disconnectedDurationText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getDisconnectedDurationText() {
+    return disconnectedDurationText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : disconnectedDurationText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text disconnected_duration_text = 5 [json_name = "disconnectedDurationText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setDisconnectedDurationText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    disconnectedDurationText_ = value;
+    bitField0_ |= 0x00000002;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text disconnected_duration_text = 5 [json_name = "disconnectedDurationText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeDisconnectedDurationText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (disconnectedDurationText_ != null &&
+        disconnectedDurationText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      disconnectedDurationText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(disconnectedDurationText_).mergeFrom(value).buildPartial();
+    } else {
+      disconnectedDurationText_ = value;
+    }
+    bitField0_ |= 0x00000002;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text disconnected_duration_text = 5 [json_name = "disconnectedDurationText"];</code>
+   */
+  private void clearDisconnectedDurationText() {
+    disconnectedDurationText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000002);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.ConnectionServerDetailsView parseFrom(
@@ -215,62 +211,6 @@ public  final class ConnectionServerDetailsView extends
 
 
     /**
-     * <code>bool show_disconnected_at = 1 [json_name = "showDisconnectedAt"];</code>
-     * @return The showDisconnectedAt.
-     */
-    @java.lang.Override
-    public boolean getShowDisconnectedAt() {
-      return instance.getShowDisconnectedAt();
-    }
-    /**
-     * <code>bool show_disconnected_at = 1 [json_name = "showDisconnectedAt"];</code>
-     * @param value The showDisconnectedAt to set.
-     * @return This builder for chaining.
-     */
-    public Builder setShowDisconnectedAt(boolean value) {
-      copyOnWrite();
-      instance.setShowDisconnectedAt(value);
-      return this;
-    }
-    /**
-     * <code>bool show_disconnected_at = 1 [json_name = "showDisconnectedAt"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearShowDisconnectedAt() {
-      copyOnWrite();
-      instance.clearShowDisconnectedAt();
-      return this;
-    }
-
-    /**
-     * <code>int64 disconnected_at_ms = 2 [json_name = "disconnectedAtMs"];</code>
-     * @return The disconnectedAtMs.
-     */
-    @java.lang.Override
-    public long getDisconnectedAtMs() {
-      return instance.getDisconnectedAtMs();
-    }
-    /**
-     * <code>int64 disconnected_at_ms = 2 [json_name = "disconnectedAtMs"];</code>
-     * @param value The disconnectedAtMs to set.
-     * @return This builder for chaining.
-     */
-    public Builder setDisconnectedAtMs(long value) {
-      copyOnWrite();
-      instance.setDisconnectedAtMs(value);
-      return this;
-    }
-    /**
-     * <code>int64 disconnected_at_ms = 2 [json_name = "disconnectedAtMs"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearDisconnectedAtMs() {
-      copyOnWrite();
-      instance.clearDisconnectedAtMs();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.Text reason_text = 4 [json_name = "reasonText"];</code>
      */
     @java.lang.Override
@@ -317,6 +257,53 @@ public  final class ConnectionServerDetailsView extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.Text disconnected_duration_text = 5 [json_name = "disconnectedDurationText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasDisconnectedDurationText() {
+      return instance.hasDisconnectedDurationText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text disconnected_duration_text = 5 [json_name = "disconnectedDurationText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getDisconnectedDurationText() {
+      return instance.getDisconnectedDurationText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text disconnected_duration_text = 5 [json_name = "disconnectedDurationText"];</code>
+     */
+    public Builder setDisconnectedDurationText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setDisconnectedDurationText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text disconnected_duration_text = 5 [json_name = "disconnectedDurationText"];</code>
+     */
+    public Builder setDisconnectedDurationText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setDisconnectedDurationText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text disconnected_duration_text = 5 [json_name = "disconnectedDurationText"];</code>
+     */
+    public Builder mergeDisconnectedDurationText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeDisconnectedDurationText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text disconnected_duration_text = 5 [json_name = "disconnectedDurationText"];</code>
+     */
+    public Builder clearDisconnectedDurationText() {  copyOnWrite();
+      instance.clearDisconnectedDurationText();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.ConnectionServerDetailsView)
   }
   @java.lang.Override
@@ -334,13 +321,12 @@ public  final class ConnectionServerDetailsView extends
       case BUILD_MESSAGE_INFO: {
           java.lang.Object[] objects = new java.lang.Object[] {
             "bitField0_",
-            "showDisconnectedAt_",
-            "disconnectedAtMs_",
             "reasonText_",
+            "disconnectedDurationText_",
           };
           java.lang.String info =
-              "\u0000\u0003\u0000\u0001\u0001\u0004\u0003\u0000\u0000\u0000\u0001\u0007\u0002\u0002" +
-              "\u0004\u1009\u0000";
+              "\u0000\u0002\u0000\u0001\u0004\u0005\u0002\u0000\u0000\u0000\u0004\u1009\u0000\u0005" +
+              "\u1009\u0001";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

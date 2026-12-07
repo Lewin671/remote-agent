@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file remoteagent/core/v1/connection_view.proto.
  */
 export const file_remoteagent_core_v1_connection_view: GenFile = /*@__PURE__*/
-  fileDesc("CilyZW1vdGVhZ2VudC9jb3JlL3YxL2Nvbm5lY3Rpb25fdmlldy5wcm90bxITcmVtb3RlYWdlbnQuY29yZS52MSIZChdDb25uZWN0aW9uU2NyZWVuUmVxdWVzdCKaAgoOQ29ubkJhbm5lclZpZXcSMQoEa2luZBgBIAEoDjIjLnJlbW90ZWFnZW50LmNvcmUudjEuQ29ubkJhbm5lcktpbmQSDwoHdmlzaWJsZRgCIAEoCBISCgplcnJvcl90b25lGAMgASgIEhEKCWtlcHRfZGF0YRgEIAEoCBInCgR0ZXh0GAUgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0Ei4KC2RldGFpbF90ZXh0GAYgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EhQKDHNob3dfZGV0YWlscxgHIAEoCBIuCgtmYWlsZWRfdGV4dBgIIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dCKjAQobQ29ubmVjdGlvblNlcnZlckRldGFpbHNWaWV3EhwKFHNob3dfZGlzY29ubmVjdGVkX2F0GAEgASgIEhoKEmRpc2Nvbm5lY3RlZF9hdF9tcxgCIAEoAxIuCgtyZWFzb25fdGV4dBgEIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dEoECAMQBFIUZGlzY29ubmVjdGVkX2F0X3RleHQiiwUKE0Nvbm5lY3Rpb25WaWV3TW9kZWwSLQoFc3RhdGUYASABKA4yHi5yZW1vdGVhZ2VudC5jb3JlLnYxLkNvbm5TdGF0ZRIRCgljb25uZWN0ZWQYAiABKAgSDwoHcmVtb3ZlZBgDIAEoCBIVCg1kaXNwbGF5X2dyYWNlGAQgASgIEhwKFHJlYWNoYWJpbGl0eV91bmtub3duGAUgASgIEhMKC2xpdmVfbG9hZGVkGAcgASgIEjcKFGxlYXNlX3JlbmV3YWxfYWR2aWNlGA8gASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EjMKBmJhbm5lchgQIAEoCzIjLnJlbW90ZWFnZW50LmNvcmUudjEuQ29ubkJhbm5lclZpZXcSSAoOc2VydmVyX2RldGFpbHMYESABKAsyMC5yZW1vdGVhZ2VudC5jb3JlLnYxLkNvbm5lY3Rpb25TZXJ2ZXJEZXRhaWxzVmlldxI0ChFjbG9ja19za2V3X25vdGljZRgUIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dEoECAYQB0oECAgQCUoECAkQCkoECAoQC0oECAsQDEoECAwQDUoECA0QDkoECA4QD0oECBIQE0oECBMQFFIRbmV0d29ya19hdmFpbGFibGVSDmluaXRpYWxfbGlzdGVkUg9zZWN1cml0eV9sb2FkZWRSCWlzX21lbWJlclIUYWNjb3VudF9jbG9ja19za2V3ZWRSEmRpc2Nvbm5lY3RlZF9hdF9tc1ILcmVhc29uX3RleHRSFmNsb2NrX3NrZXdfYmFubmVyX3RleHRSE2F1dGhvcml0eV9kZXZpY2VfaWRSCmlzX21hbmFnZXIiQwoXVXNhZ2VDYWNoZVJlcXVlc3RFZmZlY3QSEgoKbWFjaGluZV9pZBgBIAEoCRIUCgxkZWxldGVfY2FjaGUYAiABKAgiHAoaU3luY1B1c2hTdWJzY3JpcHRpb25FZmZlY3QibAocUmVzb2x2ZU5vdGlmaWNhdGlvblRhcEFjdGlvbhISCgpzZXNzaW9uX2lkGAEgASgJEhQKDHNjaGVkdWxlX3NlcRgDIAEoBEoECAIQA0oECAQQBVIJc2NoZWR1bGVkUgthcHByb3ZhbF9pZCqsAQoOQ29ubkJhbm5lcktpbmQSIAocQ09OTl9CQU5ORVJfS0lORF9VTlNQRUNJRklFRBAAEhkKFUNPTk5fQkFOTkVSX0tJTkRfTk9ORRABEh8KG0NPTk5fQkFOTkVSX0tJTkRfTk9fTkVUV09SSxACEh4KGkNPTk5fQkFOTkVSX0tJTkRfTk9fU0VSVkVSEAMSHAoYQ09OTl9CQU5ORVJfS0lORF9XQUlUSU5HEARiBnByb3RvMw", [file_remoteagent_core_v1_home_view, file_remoteagent_core_v1_text]);
+  fileDesc("CilyZW1vdGVhZ2VudC9jb3JlL3YxL2Nvbm5lY3Rpb25fdmlldy5wcm90bxITcmVtb3RlYWdlbnQuY29yZS52MSIZChdDb25uZWN0aW9uU2NyZWVuUmVxdWVzdCL9AQoOQ29ubkJhbm5lclZpZXcSMQoEa2luZBgBIAEoDjIjLnJlbW90ZWFnZW50LmNvcmUudjEuQ29ubkJhbm5lcktpbmQSDwoHdmlzaWJsZRgCIAEoCBISCgplcnJvcl90b25lGAMgASgIEhEKCWtlcHRfZGF0YRgEIAEoCBInCgR0ZXh0GAUgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0Ei4KC2RldGFpbF90ZXh0GAYgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EhQKDHNob3dfZGV0YWlscxgHIAEoCEoECAgQCVILZmFpbGVkX3RleHQi3gEKG0Nvbm5lY3Rpb25TZXJ2ZXJEZXRhaWxzVmlldxIuCgtyZWFzb25fdGV4dBgEIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBI9ChpkaXNjb25uZWN0ZWRfZHVyYXRpb25fdGV4dBgFIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dEoECAEQAkoECAIQA0oECAMQBFIUc2hvd19kaXNjb25uZWN0ZWRfYXRSEmRpc2Nvbm5lY3RlZF9hdF9tc1IUZGlzY29ubmVjdGVkX2F0X3RleHQi7AQKE0Nvbm5lY3Rpb25WaWV3TW9kZWwSLQoFc3RhdGUYASABKA4yHi5yZW1vdGVhZ2VudC5jb3JlLnYxLkNvbm5TdGF0ZRIRCgljb25uZWN0ZWQYAiABKAgSDwoHcmVtb3ZlZBgDIAEoCBIVCg1kaXNwbGF5X2dyYWNlGAQgASgIEhMKC2xpdmVfbG9hZGVkGAcgASgIEjcKFGxlYXNlX3JlbmV3YWxfYWR2aWNlGA8gASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EjMKBmJhbm5lchgQIAEoCzIjLnJlbW90ZWFnZW50LmNvcmUudjEuQ29ubkJhbm5lclZpZXcSSAoOc2VydmVyX2RldGFpbHMYESABKAsyMC5yZW1vdGVhZ2VudC5jb3JlLnYxLkNvbm5lY3Rpb25TZXJ2ZXJEZXRhaWxzVmlld0oECAUQBkoECAYQB0oECAgQCUoECAkQCkoECAoQC0oECAsQDEoECAwQDUoECA0QDkoECA4QD0oECBIQE0oECBMQFEoECBQQFVIUcmVhY2hhYmlsaXR5X3Vua25vd25SEW5ldHdvcmtfYXZhaWxhYmxlUg5pbml0aWFsX2xpc3RlZFIPc2VjdXJpdHlfbG9hZGVkUglpc19tZW1iZXJSFGFjY291bnRfY2xvY2tfc2tld2VkUhJkaXNjb25uZWN0ZWRfYXRfbXNSC3JlYXNvbl90ZXh0UhZjbG9ja19za2V3X2Jhbm5lcl90ZXh0UhNhdXRob3JpdHlfZGV2aWNlX2lkUgppc19tYW5hZ2VyUhFjbG9ja19za2V3X25vdGljZSJDChdVc2FnZUNhY2hlUmVxdWVzdEVmZmVjdBISCgptYWNoaW5lX2lkGAEgASgJEhQKDGRlbGV0ZV9jYWNoZRgCIAEoCCIcChpTeW5jUHVzaFN1YnNjcmlwdGlvbkVmZmVjdCJsChxSZXNvbHZlTm90aWZpY2F0aW9uVGFwQWN0aW9uEhIKCnNlc3Npb25faWQYASABKAkSFAoMc2NoZWR1bGVfc2VxGAMgASgESgQIAhADSgQIBBAFUglzY2hlZHVsZWRSC2FwcHJvdmFsX2lkKs0BCg5Db25uQmFubmVyS2luZBIgChxDT05OX0JBTk5FUl9LSU5EX1VOU1BFQ0lGSUVEEAASGQoVQ09OTl9CQU5ORVJfS0lORF9OT05FEAESHwobQ09OTl9CQU5ORVJfS0lORF9OT19ORVRXT1JLEAISHgoaQ09OTl9CQU5ORVJfS0lORF9OT19TRVJWRVIQAxIcChhDT05OX0JBTk5FUl9LSU5EX1dBSVRJTkcQBBIfChtDT05OX0JBTk5FUl9LSU5EX0NMT0NLX1NLRVcQBWIGcHJvdG8z", [file_remoteagent_core_v1_home_view, file_remoteagent_core_v1_text]);
 
 /**
  * ConnectionScreenRequest requests the global connection, banner, and server details ViewModel.
@@ -69,11 +69,6 @@ export type ConnBannerView = Message<"remoteagent.core.v1.ConnBannerView"> & {
    * @generated from field: bool show_details = 7;
    */
   showDetails: boolean;
-
-  /**
-   * @generated from field: remoteagent.core.v1.Text failed_text = 8;
-   */
-  failedText?: Text | undefined;
 };
 
 /**
@@ -88,19 +83,14 @@ export const ConnBannerViewSchema: GenMessage<ConnBannerView> = /*@__PURE__*/
  */
 export type ConnectionServerDetailsView = Message<"remoteagent.core.v1.ConnectionServerDetailsView"> & {
   /**
-   * @generated from field: bool show_disconnected_at = 1;
-   */
-  showDisconnectedAt: boolean;
-
-  /**
-   * @generated from field: int64 disconnected_at_ms = 2;
-   */
-  disconnectedAtMs: bigint;
-
-  /**
    * @generated from field: remoteagent.core.v1.Text reason_text = 4;
    */
   reasonText?: Text | undefined;
+
+  /**
+   * @generated from field: remoteagent.core.v1.Text disconnected_duration_text = 5;
+   */
+  disconnectedDurationText?: Text | undefined;
 };
 
 /**
@@ -138,11 +128,6 @@ export type ConnectionViewModel = Message<"remoteagent.core.v1.ConnectionViewMod
   displayGrace: boolean;
 
   /**
-   * @generated from field: bool reachability_unknown = 5;
-   */
-  reachabilityUnknown: boolean;
-
-  /**
    * @generated from field: bool live_loaded = 7;
    */
   liveLoaded: boolean;
@@ -161,11 +146,6 @@ export type ConnectionViewModel = Message<"remoteagent.core.v1.ConnectionViewMod
    * @generated from field: remoteagent.core.v1.ConnectionServerDetailsView server_details = 17;
    */
   serverDetails?: ConnectionServerDetailsView | undefined;
-
-  /**
-   * @generated from field: remoteagent.core.v1.Text clock_skew_notice = 20;
-   */
-  clockSkewNotice?: Text | undefined;
 };
 
 /**
@@ -268,6 +248,11 @@ export enum ConnBannerKind {
    * @generated from enum value: CONN_BANNER_KIND_WAITING = 4;
    */
   WAITING = 4,
+
+  /**
+   * @generated from enum value: CONN_BANNER_KIND_CLOCK_SKEW = 5;
+   */
+  CLOCK_SKEW = 5,
 }
 
 /**

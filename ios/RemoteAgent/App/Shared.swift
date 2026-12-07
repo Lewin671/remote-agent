@@ -28,30 +28,21 @@ struct ConnectionStrip: View {
     @State private var details = false
 
     static func stripData(for connection: PBConnectionViewModel) -> (text: String, symbol: String?, spinning: Bool, tone: NoticeTone, showDetails: Bool)? {
-        if connection.hasBanner && connection.banner.visible {
-            let banner = connection.banner
-            switch banner.kind {
-            case .noNetwork:
-                return (banner.text.rendered(), "wifi.slash", false, .plain, banner.showDetails)
-            case .waiting:
-                return (banner.text.rendered(), nil, true, .plain, banner.showDetails)
-            case .noServer:
-                if banner.errorTone {
-                    let detail = banner.hasDetailText ? banner.detailText.rendered() : ""
-                    return (detail.or(banner.text.rendered()), "xmark", false, .error, banner.showDetails)
-                }
-                return (banner.text.rendered(), "icloud.slash", false, .plain, banner.showDetails)
-            case .none, .unspecified, .UNRECOGNIZED:
-                break
-            }
+        guard connection.hasBanner && connection.banner.visible else { return nil }
+        let banner = connection.banner
+        let text = banner.text.rendered()
+        switch banner.kind {
+        case .noNetwork:
+            return (text, "wifi.slash", false, .plain, banner.showDetails)
+        case .waiting:
+            return (text, nil, true, .plain, banner.showDetails)
+        case .noServer:
+            return (text, banner.errorTone ? "xmark" : "icloud.slash", false, banner.errorTone ? .error : .plain, banner.showDetails)
+        case .clockSkew:
+            return text.isEmpty ? nil : (text, "clock", false, .attention, false)
+        case .none, .unspecified, .UNRECOGNIZED:
+            return nil
         }
-        if connection.hasClockSkewNotice {
-            let clockText = connection.clockSkewNotice.rendered()
-            if !clockText.isEmpty {
-                return (clockText, "clock", false, .attention, false)
-            }
-        }
-        return nil
     }
 
     var body: some View {
@@ -100,10 +91,8 @@ struct ServerDetails: View {
             Text(L10n.connectionIosHost(host: hostOf(server))).font(.subheadline).ink(DS.ink2).padding(.top, 10)
         }
         // Since start nothing was reached: when it was last is not known here.
-        if details.showDisconnectedAt {
-            Ticking { now in
-                Text(L10n.connectionIosDisconnectedAt(time: whenText(details.disconnectedAtMs, now: now))).font(.subheadline).ink(DS.ink2).padding(.top, 2)
-            }
+        if details.hasDisconnectedDurationText {
+            Text(L10n.connectionIosDisconnectedAt(time: details.disconnectedDurationText.rendered())).font(.subheadline).ink(DS.ink2).padding(.top, 2)
         }
         if !reason.isEmpty { Text(L10n.connectionIosReason(reason: reason)).font(.subheadline).ink(DS.ink2).padding(.top, 2) }
         Btn(L10n.connectionIosRetryNow()) {

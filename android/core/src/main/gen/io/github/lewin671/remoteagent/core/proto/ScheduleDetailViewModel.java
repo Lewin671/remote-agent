@@ -416,32 +416,6 @@ public  final class ScheduleDetailViewModel extends
     machineOnline_ = false;
   }
 
-  public static final int MACHINE_SUPPORTED_FIELD_NUMBER = 11;
-  private boolean machineSupported_;
-  /**
-   * <code>bool machine_supported = 11 [json_name = "machineSupported"];</code>
-   * @return The machineSupported.
-   */
-  @java.lang.Override
-  public boolean getMachineSupported() {
-    return machineSupported_;
-  }
-  /**
-   * <code>bool machine_supported = 11 [json_name = "machineSupported"];</code>
-   * @param value The machineSupported to set.
-   */
-  private void setMachineSupported(boolean value) {
-    
-    machineSupported_ = value;
-  }
-  /**
-   * <code>bool machine_supported = 11 [json_name = "machineSupported"];</code>
-   */
-  private void clearMachineSupported() {
-
-    machineSupported_ = false;
-  }
-
   public static final int READ_ONLY_FIELD_NUMBER = 12;
   private boolean readOnly_;
   /**
@@ -2447,34 +2421,6 @@ public  final class ScheduleDetailViewModel extends
     }
 
     /**
-     * <code>bool machine_supported = 11 [json_name = "machineSupported"];</code>
-     * @return The machineSupported.
-     */
-    @java.lang.Override
-    public boolean getMachineSupported() {
-      return instance.getMachineSupported();
-    }
-    /**
-     * <code>bool machine_supported = 11 [json_name = "machineSupported"];</code>
-     * @param value The machineSupported to set.
-     * @return This builder for chaining.
-     */
-    public Builder setMachineSupported(boolean value) {
-      copyOnWrite();
-      instance.setMachineSupported(value);
-      return this;
-    }
-    /**
-     * <code>bool machine_supported = 11 [json_name = "machineSupported"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearMachineSupported() {
-      copyOnWrite();
-      instance.clearMachineSupported();
-      return this;
-    }
-
-    /**
      * <code>bool read_only = 12 [json_name = "readOnly"];</code>
      * @return The readOnly.
      */
@@ -4025,7 +3971,6 @@ public  final class ScheduleDetailViewModel extends
             "subtitle_",
             "connection_",
             "machineOnline_",
-            "machineSupported_",
             "readOnly_",
             "readOnlyNotice_",
             "machineError_",
@@ -4065,14 +4010,14 @@ public  final class ScheduleDetailViewModel extends
             "initialLoaded_",
           };
           java.lang.String info =
-              "\u0000/\u0000\u0001\u00012/\u0000\u0001\u0000\u0001\u0007\u0002\u0007\u0003\u1009" +
+              "\u0000.\u0000\u0001\u00012.\u0000\u0001\u0000\u0001\u0007\u0002\u0007\u0003\u1009" +
               "\u0000\u0004\u0208\u0005\u0208\u0006\u0003\u0007\u0208\b\u1009\u0001\t\u1009\u0002" +
-              "\n\u0007\u000b\u0007\f\u0007\r\u1009\u0003\u000e\u1009\u0004\u000f\u0007\u0010\u1009" +
-              "\u0005\u0011\u1009\u0006\u0012\u1009\u0007\u0013\u1009\b\u0014\u001b\u0015\u0004" +
-              "\u0016\u0007\u0017\u0007\u0018\u1009\t\u0019\u1009\n\u001a\u0007\u001b\u1009\u000b" +
-              "\u001c\u0208\u001d\u1009\f\u001e\u0007\u001f\u0007 \u1009\r!\f\"\u0208#\u1009\u000e" +
-              "$\u1009\u000f%\u0007&\u1009\u0010\'\u0007(\u0007)\u0208*\u1009\u0011+\u1009\u0012" +
-              "-\u1009\u00130\u1009\u00141\u1009\u00152\u0007";
+              "\n\u0007\f\u0007\r\u1009\u0003\u000e\u1009\u0004\u000f\u0007\u0010\u1009\u0005\u0011" +
+              "\u1009\u0006\u0012\u1009\u0007\u0013\u1009\b\u0014\u001b\u0015\u0004\u0016\u0007" +
+              "\u0017\u0007\u0018\u1009\t\u0019\u1009\n\u001a\u0007\u001b\u1009\u000b\u001c\u0208" +
+              "\u001d\u1009\f\u001e\u0007\u001f\u0007 \u1009\r!\f\"\u0208#\u1009\u000e$\u1009\u000f" +
+              "%\u0007&\u1009\u0010\'\u0007(\u0007)\u0208*\u1009\u0011+\u1009\u0012-\u1009\u0013" +
+              "0\u1009\u00141\u1009\u00152\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

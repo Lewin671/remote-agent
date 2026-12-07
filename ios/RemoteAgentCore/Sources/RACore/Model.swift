@@ -1,5 +1,4 @@
-// Remaining shell helpers: wall-clock timestamp, running timer, schedule title
-// clamping, and relative disconnect time.
+// Remaining shell helpers: wall-clock timestamp, running timer, and schedule title clamping.
 import Foundation
 
 /// The wall clock in milliseconds since the epoch.
@@ -27,26 +26,3 @@ public func titleInput(_ text: String, limit: Int = titleMax) -> String {
     guard limit > 0 else { return String(line) }
     return line.count <= limit ? String(line) : String(String.UnicodeScalarView(line.prefix(limit)))
 }
-
-/// Short relative time, like the mockup: 刚刚, 3 分钟前, 9:12, 昨天, 9月27日.
-public func whenText(_ ms: Int64, now: Int64 = nowMs(), zone: TimeZone = .current) -> String {
-    if ms <= 0 { return "" }
-    let d = now - ms
-    if d < 60_000 { return L10n.timeJustNow() }
-    if d < 3_600_000 { return L10n.timeMinutesAgo(count: Int(d / 60_000)) }
-    var cal = Calendar(identifier: .gregorian)
-    cal.timeZone = zone
-    let thenDate = Date(timeIntervalSince1970: Double(ms) / 1000)
-    let nowDate = Date(timeIntervalSince1970: Double(now) / 1000)
-    let then = cal.dateComponents([.year, .month, .day, .hour, .minute], from: thenDate)
-    if cal.isDate(thenDate, inSameDayAs: nowDate) {
-        return "\(then.hour ?? 0):\(pad2(then.minute ?? 0))"
-    }
-    if let yesterday = cal.date(byAdding: .day, value: -1, to: nowDate),
-       cal.isDate(thenDate, inSameDayAs: yesterday) {
-        return L10n.timeYesterday()
-    }
-    return L10n.timeMonthDay(day: then.day ?? 1, month: then.month ?? 1)
-}
-
-private func pad2(_ n: Int) -> String { n < 10 ? "0\(n)" : "\(n)" }

@@ -229,6 +229,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 @media (prefers-reduced-transparency: reduce) { .connbar { background: var(--gbg); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 .connbar > span { flex: 1; min-width: 0; }
 .connbar.err { color: var(--red); }
+.connbar.warn { background: var(--orange-soft); color: var(--orange-ink); border-color: transparent; box-shadow: none; }
 .connbar button { margin-left: auto; color: var(--blue); min-height: 38px; padding: 0 8px; flex: none; }
 
 /* Project avatars: a gray circle with the name's first letter, never

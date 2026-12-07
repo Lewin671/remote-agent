@@ -66,15 +66,4 @@ public interface ConnBannerViewOrBuilder extends
    * @return The showDetails.
    */
   boolean getShowDetails();
-
-  /**
-   * <code>.remoteagent.core.v1.Text failed_text = 8 [json_name = "failedText"];</code>
-   * @return Whether the failedText field is set.
-   */
-  boolean hasFailedText();
-  /**
-   * <code>.remoteagent.core.v1.Text failed_text = 8 [json_name = "failedText"];</code>
-   * @return The failedText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getFailedText();
 }

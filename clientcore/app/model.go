@@ -97,6 +97,7 @@ type Model struct {
 	visibleSessionStack       []visibleSessionEntry
 	visibleSessionID          string
 	stateDirty                dirtyDomainMask
+	connTickDirty             bool
 }
 
 func newModel() *Model {

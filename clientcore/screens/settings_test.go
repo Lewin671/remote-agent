@@ -76,12 +76,11 @@ func TestBuildDevicesAndSettingsExcludeMachinesFromClientRows(t *testing.T) {
 		t.Fatalf("expected nil AddedText when CreatedMs == 0, got %+v", unnamedDetail.AddedText)
 	}
 
-	svm := BuildSettings(st, sv, nil)
-	if len(svm.RecentClients) != 1 || svm.RecentClients[0].DeviceId != "c1" {
-		t.Fatalf("expected only client c1 in RecentClients, got %+v", svm.RecentClients)
+	if len(dvm.Clients) != 1 || dvm.Clients[0].DeviceId != "c1" {
+		t.Fatalf("expected only client c1 in Devices.Clients, got %+v", dvm.Clients)
 	}
-	if svm.RecentClients[0].IconKind != corev1.ClientIconKind_CLIENT_ICON_KIND_BROWSER {
-		t.Fatalf("expected Chrome on macOS client icon kind BROWSER, got %v", svm.RecentClients[0].IconKind)
+	if dvm.Clients[0].IconKind != corev1.ClientIconKind_CLIENT_ICON_KIND_BROWSER {
+		t.Fatalf("expected Chrome on macOS client icon kind BROWSER, got %v", dvm.Clients[0].IconKind)
 	}
 	if dvm.UnfinishedPairings[0].IconKind != corev1.ClientIconKind_CLIENT_ICON_KIND_DESKTOP {
 		t.Fatalf("expected unfinished machine icon kind DESKTOP, got %v", dvm.UnfinishedPairings[0].IconKind)
@@ -323,8 +322,8 @@ func TestSettingsRedesignProjections(t *testing.T) {
 	if vm.GetMachineCountText().GetKey() != text.KeySettingsMachineCount {
 		t.Fatalf("expected machine_count_text when >2 machines, got %+v", vm.GetMachineCountText())
 	}
-	if !vm.ClientsSummaryWarn || vm.UnfinishedPairingCount != 1 || vm.GetClientsSummaryText().GetKey() != text.KeySettingsClientsSummaryPending {
-		t.Fatalf("unexpected client summary: warn=%v pending=%d text=%+v", vm.ClientsSummaryWarn, vm.UnfinishedPairingCount, vm.GetClientsSummaryText())
+	if !vm.ClientsSummaryWarn || vm.GetClientsSummaryText().GetKey() != text.KeySettingsClientsSummaryPending {
+		t.Fatalf("unexpected client summary: warn=%v text=%+v", vm.ClientsSummaryWarn, vm.GetClientsSummaryText())
 	}
 	if !vm.Notifications.SummaryWarn || vm.Notifications.GetSummaryText().GetKey() != text.KeySettingsNotificationsSummaryUnreachable {
 		t.Fatalf("unexpected notifications summary: warn=%v text=%+v", vm.Notifications.SummaryWarn, vm.Notifications.GetSummaryText())
@@ -546,7 +545,7 @@ func TestMachineSettingsRedesignProjections(t *testing.T) {
 	sv.DirectReadyMachines = map[string]bool{"1234567890abcdef": true}
 	sv.Devices = append(sv.Devices, &world.SyncDevice{DeviceID: "1234567890abcdef", Kind: v1.DeviceKind_DEVICE_KIND_MACHINE, Trusted: true, Registered: true})
 	setVM := BuildSettings(st, sv, nil)
-	if !setVM.Security.HasHandoffOffer || !setVM.Security.RecoveryStatusStale || setVM.Security.LeaseEndMs != now+600_000 {
+	if setVM.Security.LeaseEndMs != now+600_000 {
 		t.Fatalf("unexpected SecuritySummaryView fields: %+v", setVM.Security)
 	}
 	if !setVM.ConnCheck.NetworkAvailable || !setVM.ConnCheck.EverOnline || setVM.ConnCheck.Failures != 2 || setVM.ConnCheck.ConnStartedAtMs != now-5_000 {
@@ -561,131 +560,6 @@ func TestMachineSettingsRedesignProjections(t *testing.T) {
 	}
 	if !loadingVM.AppOnline {
 		t.Fatalf("expected MachineSettingsViewModel.AppOnline=true when connected")
-	}
-}
-
-func TestBuildSettingsHandoffCandidates(t *testing.T) {
-	st := NewState(nil)
-	st.World.Connection = lists.ConnConnected
-	key := make([]byte, 32)
-	key[0] = 7
-	sv := &world.SyncState{
-		SelfDeviceID:      "self-1111",
-		AuthorityDeviceID: "self-1111",
-		IsManager:         true,
-		SecurityLoaded:    true,
-		Devices: []*world.SyncDevice{
-			{
-				DeviceID:   "self-1111",
-				Kind:       v1.DeviceKind_DEVICE_KIND_CLIENT,
-				Trusted:    true,
-				LastSeenMs: 500,
-				Meta:       &v1.DeviceMeta{Name: "Manager", Platform: "android", Description: "Android 16 · Pixel 9", HandoffRecoveryEd: key},
-			},
-			{
-				DeviceID:   "machine-2222",
-				Kind:       v1.DeviceKind_DEVICE_KIND_MACHINE,
-				Trusted:    true,
-				LastSeenMs: 450,
-				Meta:       &v1.DeviceMeta{Name: "Box", HandoffRecoveryEd: key},
-			},
-			{
-				DeviceID:   "client-untrusted",
-				Kind:       v1.DeviceKind_DEVICE_KIND_CLIENT,
-				Trusted:    false,
-				LastSeenMs: 420,
-				Meta:       &v1.DeviceMeta{Name: "Revoked", Platform: "android", HandoffRecoveryEd: key},
-			},
-			{
-				DeviceID:   "client-no-offer",
-				Kind:       v1.DeviceKind_DEVICE_KIND_CLIENT,
-				Trusted:    true,
-				LastSeenMs: 400,
-				Meta:       &v1.DeviceMeta{Name: "NoOffer", Platform: "ios", Description: "iOS 18 · iPhone 16"},
-			},
-			{
-				DeviceID:   "client-aaaa",
-				Kind:       v1.DeviceKind_DEVICE_KIND_CLIENT,
-				Trusted:    true,
-				LastSeenMs: 300,
-				Meta:       &v1.DeviceMeta{Platform: "android", Description: "Android 16 · Pixel 9", HandoffRecoveryEd: key},
-			},
-			{
-				DeviceID:   "client-bbbb",
-				Kind:       v1.DeviceKind_DEVICE_KIND_CLIENT,
-				Trusted:    true,
-				LastSeenMs: 250,
-				Meta:       &v1.DeviceMeta{Platform: "ios", Description: "iOS 18 · iPhone 15", HandoffRecoveryEd: key},
-			},
-			{
-				DeviceID:   "client-cccc",
-				Kind:       v1.DeviceKind_DEVICE_KIND_CLIENT,
-				Trusted:    true,
-				LastSeenMs: 200,
-				Meta:       &v1.DeviceMeta{Platform: "web", Description: "Chrome on macOS", HandoffRecoveryEd: key},
-			},
-			{
-				DeviceID:   "client-dddd",
-				Kind:       v1.DeviceKind_DEVICE_KIND_CLIENT,
-				Trusted:    true,
-				LastSeenMs: 150,
-				Meta:       &v1.DeviceMeta{Platform: "web", HandoffRecoveryEd: key},
-			},
-			{
-				DeviceID:   "client-eeee",
-				Kind:       v1.DeviceKind_DEVICE_KIND_CLIENT,
-				Trusted:    true,
-				LastSeenMs: 120,
-				Meta:       &v1.DeviceMeta{Platform: "web", HandoffRecoveryEd: key},
-			},
-			{
-				DeviceID:   "client-ffff",
-				Kind:       v1.DeviceKind_DEVICE_KIND_CLIENT,
-				Trusted:    true,
-				LastSeenMs: 80,
-				Meta:       &v1.DeviceMeta{HandoffRecoveryEd: key},
-			},
-			{
-				DeviceID:   "client-9999",
-				Kind:       v1.DeviceKind_DEVICE_KIND_CLIENT,
-				Trusted:    true,
-				LastSeenMs: 50,
-				Meta:       &v1.DeviceMeta{Name: "Work Phone", Platform: "android", Description: "Android 16 · Pixel 9", HandoffRecoveryEd: key},
-			},
-		},
-	}
-
-	vm := BuildSettings(st, sv, nil)
-	got := vm.GetSecurity().GetHandoffCandidates()
-	if len(got) != 7 {
-		t.Fatalf("expected 7 trusted handoff candidates, got %d: %+v", len(got), got)
-	}
-	// client-aaaa shares base "Android · Pixel 9" with self-1111 (named) and client-9999 (named) -> disambiguated with last4 (no ellipsis).
-	if got[0].DeviceId != "client-aaaa" || got[0].DisplayName != "Android · Pixel 9 · aaaa" || got[0].GetDisplayNameText().GetSeparatorLiteral() != " · " {
-		t.Fatalf("unexpected candidate[0]: %+v", got[0])
-	}
-	// client-bbbb is unique iOS model -> "iPhone 15".
-	if got[1].DeviceId != "client-bbbb" || got[1].DisplayName != "iPhone 15" || got[1].GetDisplayNameText().GetLiteral() != "iPhone 15" {
-		t.Fatalf("unexpected candidate[1]: %+v", got[1])
-	}
-	// client-cccc is unique Web description -> "Chrome · macOS".
-	if got[2].DeviceId != "client-cccc" || got[2].DisplayName != "Chrome · macOS" || got[2].GetDisplayNameText().GetLiteral() != "Chrome · macOS" {
-		t.Fatalf("unexpected candidate[2]: %+v", got[2])
-	}
-	// client-dddd and client-eeee are two unnamed Web browsers -> KeySecurityBrowser + " · dddd" / " · eeee".
-	if got[3].DeviceId != "client-dddd" || len(got[3].GetDisplayNameText().GetJoin()) != 2 || got[3].GetDisplayNameText().GetJoin()[0].GetKey() != text.KeySecurityBrowser || got[3].GetDisplayNameText().GetJoin()[1].GetLiteral() != "dddd" {
-		t.Fatalf("unexpected candidate[3]: %+v", got[3])
-	}
-	if got[4].DeviceId != "client-eeee" || len(got[4].GetDisplayNameText().GetJoin()) != 2 || got[4].GetDisplayNameText().GetJoin()[0].GetKey() != text.KeySecurityBrowser || got[4].GetDisplayNameText().GetJoin()[1].GetLiteral() != "eeee" {
-		t.Fatalf("unexpected candidate[4]: %+v", got[4])
-	}
-	// client-ffff has empty platform -> unique KeySecurityClient (must not collide with Browser).
-	if got[5].DeviceId != "client-ffff" || got[5].GetDisplayNameText().GetKey() != text.KeySecurityClient {
-		t.Fatalf("unexpected candidate[5]: %+v", got[5])
-	}
-	// client-9999 has custom Name -> never gets suffix.
-	if got[6].DeviceId != "client-9999" || got[6].DisplayName != "Work Phone" || got[6].GetDisplayNameText().GetLiteral() != "Work Phone" {
-		t.Fatalf("unexpected candidate[6]: %+v", got[6])
 	}
 }
 
