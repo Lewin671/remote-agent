@@ -358,8 +358,8 @@ message NewSessionSelectAgentAction {
 }
 
 message NewSessionSelectModelAction {
-  string model = 1;
-  string effort = 2;
+  optional string model = 1;
+  optional string effort = 2;
   optional bool standard_context = 3;
   optional remoteagent.v1.ApprovalMode mode = 4;
 }

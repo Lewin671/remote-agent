@@ -68,7 +68,7 @@ struct ScheduleConfigSheet: View {
                             ForEach(vm.modeChoices, id: \.mode.rawValue) { opt in
                                 let note = !opt.enabled && opt.hasDisabledReason ? opt.disabledReason.rendered() : ""
                                 ListItem(opt.label.rendered(), desc: note.isEmpty ? nil : note, checked: opt.selected,
-                                         enabled: enabled && opt.enabled, danger: opt.isDanger) { selectModel(vm.model, effort: vm.effort, mode: opt.mode) }
+                                         enabled: enabled && opt.enabled, danger: opt.isDanger) { selectModel(mode: opt.mode) }
                             }
                         }
                     }
@@ -108,14 +108,14 @@ struct ScheduleConfigSheet: View {
             if let active = panel.models.first(where: \.checked), active.hasFixedEffortNote {
                 Hint(active.fixedEffortNote.rendered())
             } else if panel.effortChoices.count > 1 {
-                ChoiceGrid(panel.effortChoices, selected: panel.selectedEffort, enabled: panelEnabled) { selectModel(vm.model, effort: $0) }
+                ChoiceGrid(panel.effortChoices, selected: panel.selectedEffort, enabled: panelEnabled) { selectModel(effort: $0) }
             }
             let shown = showAllModels ? panel.models : panel.models.filter { !$0.hiddenWhenFolded }
             GroupCard {
                 ListItem(panel.defaultModelLabel.rendered(),
-                         checked: panel.defaultModelChecked, enabled: panelEnabled) { selectModel("", effort: "") }
+                         checked: panel.defaultModelChecked, enabled: panelEnabled) { selectModel(model: "") }
                 ForEach(shown, id: \.slug) { m in
-                    ListItem(m.displayName.isEmpty ? m.slug : m.displayName, checked: m.checked, enabled: panelEnabled) { selectModel(m.slug, effort: "") }
+                    ListItem(m.displayName.isEmpty ? m.slug : m.displayName, checked: m.checked, enabled: panelEnabled) { selectModel(model: m.slug) }
                 }
                 if !showAllModels && panel.hasMoreModels_p { GRow(L10n.modelsAll(), chevron: true) { showAllModels = true } }
             }
@@ -150,8 +150,15 @@ struct ScheduleConfigSheet: View {
     }
 
     private func finishProjectPick() { browsingNewDir = false; if focus == .project { onClose() } else { pickingProject = false } }
-    private func selectModel(_ model: String, effort: String, mode: PBApprovalMode? = nil) {
-        context.dispatch { $0.schedules.scheduleFormSelectModel = .with { $0.formKey = formKey; $0.model = model; $0.effort = effort; if let mode { $0.mode = mode } } }
+    private func selectModel(model: String? = nil, effort: String? = nil, mode: PBApprovalMode? = nil) {
+        context.dispatch {
+            $0.schedules.scheduleFormSelectModel = .with {
+                $0.formKey = formKey
+                if let model { $0.model = model }
+                if let effort { $0.effort = effort }
+                if let mode { $0.mode = mode }
+            }
+        }
     }
     private func submitForm(_ confirmedFullAccess: Bool) {
         context.dispatch { $0.schedules.scheduleFormSubmit = .with { $0.formKey = formKey; $0.value = confirmedFullAccess } }

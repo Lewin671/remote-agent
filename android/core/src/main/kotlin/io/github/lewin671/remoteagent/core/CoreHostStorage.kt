@@ -361,8 +361,15 @@ sealed interface CoreHostStorageOps {
     fun selectNewSessionAgent(agent: Agent) =
         host.send { setNavigation(NavigationEvent.newBuilder().setNewSessionSelectAgent(NewSessionSelectAgentAction.newBuilder().setAgent(agent))) }
 
-    fun selectNewSessionModel(model: String, effort: String, standardContext: Boolean? = null, mode: ApprovalMode? = null) = host.send {
-        val b = NewSessionSelectModelAction.newBuilder().setModel(model).setEffort(effort)
+    fun selectNewSessionModel(
+        model: String? = null,
+        effort: String? = null,
+        standardContext: Boolean? = null,
+        mode: ApprovalMode? = null,
+    ) = host.send {
+        val b = NewSessionSelectModelAction.newBuilder()
+        model?.let { b.setModel(it) }
+        effort?.let { b.setEffort(it) }
         standardContext?.let { b.setStandardContext(it) }
         mode?.let { b.setMode(it) }
         setNavigation(NavigationEvent.newBuilder().setNewSessionSelectModel(b))

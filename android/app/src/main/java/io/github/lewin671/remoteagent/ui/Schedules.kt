@@ -935,8 +935,10 @@ private fun ScheduleConfigSheet(
     val copy = uiText()
     var confirmFullAccess by remember { mutableStateOf(false) }
     val enabled = vm.editable && !vm.mutation.busy && !vm.mutation.frozen
-    fun selectModel(model: String, effort: String, mode: io.github.lewin671.remoteagent.proto.ApprovalMode? = null) = onEvent {
-        val b = ScheduleFormSelectModelAction.newBuilder().setFormKey(vm.formKey).setModel(model).setEffort(effort)
+    fun selectModel(model: String? = null, effort: String? = null, mode: io.github.lewin671.remoteagent.proto.ApprovalMode? = null) = onEvent {
+        val b = ScheduleFormSelectModelAction.newBuilder().setFormKey(vm.formKey)
+        model?.let { b.setModel(it) }
+        effort?.let { b.setEffort(it) }
         mode?.let { b.setMode(it) }
         setScheduleFormSelectModel(b)
     }
@@ -973,7 +975,7 @@ private fun ScheduleConfigSheet(
             Column(Modifier.selectableGroup()) {
                 vm.modeChoicesList.forEach { opt ->
                     ListItem(uiText(opt.label), if (!opt.enabled) uiText(opt.disabledReason).ifEmpty { null } else null, opt.selected,
-                        enabled = enabled && opt.enabled, danger = opt.isDanger, onClick = { selectModel(vm.model, vm.effort, opt.mode) })
+                        enabled = enabled && opt.enabled, danger = opt.isDanger, onClick = { selectModel(mode = opt.mode) })
                 }
             }
         }
@@ -996,12 +998,12 @@ private fun ScheduleConfigSheet(
                         Text(uiText(active.fixedEffortNote), style = T.s13, color = pal.ink2, modifier = Modifier.padding(vertical = 4.dp))
                     } else if (panel.effortChoicesCount > 1) {
                         Text(copy(UiMessages.modelsEffort()), style = T.s12, color = pal.ink2)
-                        ModelSegments(panel.effortChoicesList, panel.selectedEffort, panelEnabled) { selectModel(vm.model, it) }
+                        ModelSegments(panel.effortChoicesList, panel.selectedEffort, panelEnabled) { selectModel(effort = it) }
                     }
                     val shown = if (showAllModels) panel.modelsList else panel.modelsList.filterNot { it.hiddenWhenFolded }
                     Column(Modifier.selectableGroup()) {
-                        ModelPanelRow(uiText(panel.defaultModelLabel), panel.defaultModelChecked, panelEnabled) { selectModel("", "") }
-                        shown.forEach { m -> ModelPanelRow(m.displayName.ifEmpty { m.slug }, m.checked, panelEnabled) { selectModel(m.slug, "") } }
+                        ModelPanelRow(uiText(panel.defaultModelLabel), panel.defaultModelChecked, panelEnabled) { selectModel(model = "") }
+                        shown.forEach { m -> ModelPanelRow(m.displayName.ifEmpty { m.slug }, m.checked, panelEnabled) { selectModel(model = m.slug) } }
                     }
                     if (!showAllModels && panel.hasMoreModels) {
                         Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(role = Role.Button) { showAllModels = true }, verticalAlignment = Alignment.CenterVertically) {

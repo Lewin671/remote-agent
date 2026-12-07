@@ -3353,8 +3353,8 @@ func (x *NewSessionSelectAgentAction) GetAgent() v1.Agent {
 
 type NewSessionSelectModelAction struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
-	Model           string                 `protobuf:"bytes,1,opt,name=model,proto3" json:"model,omitempty"`
-	Effort          string                 `protobuf:"bytes,2,opt,name=effort,proto3" json:"effort,omitempty"`
+	Model           *string                `protobuf:"bytes,1,opt,name=model,proto3,oneof" json:"model,omitempty"`
+	Effort          *string                `protobuf:"bytes,2,opt,name=effort,proto3,oneof" json:"effort,omitempty"`
 	StandardContext *bool                  `protobuf:"varint,3,opt,name=standard_context,json=standardContext,proto3,oneof" json:"standard_context,omitempty"`
 	Mode            *v1.ApprovalMode       `protobuf:"varint,4,opt,name=mode,proto3,enum=remoteagent.v1.ApprovalMode,oneof" json:"mode,omitempty"`
 	unknownFields   protoimpl.UnknownFields
@@ -3392,15 +3392,15 @@ func (*NewSessionSelectModelAction) Descriptor() ([]byte, []int) {
 }
 
 func (x *NewSessionSelectModelAction) GetModel() string {
-	if x != nil {
-		return x.Model
+	if x != nil && x.Model != nil {
+		return *x.Model
 	}
 	return ""
 }
 
 func (x *NewSessionSelectModelAction) GetEffort() string {
-	if x != nil {
-		return x.Effort
+	if x != nil && x.Effort != nil {
+		return *x.Effort
 	}
 	return ""
 }
@@ -11420,12 +11420,14 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\"J\n" +
 	"\x1bNewSessionSelectAgentAction\x12+\n" +
-	"\x05agent\x18\x01 \x01(\x0e2\x15.remoteagent.v1.AgentR\x05agent\"\xd0\x01\n" +
-	"\x1bNewSessionSelectModelAction\x12\x14\n" +
-	"\x05model\x18\x01 \x01(\tR\x05model\x12\x16\n" +
-	"\x06effort\x18\x02 \x01(\tR\x06effort\x12.\n" +
-	"\x10standard_context\x18\x03 \x01(\bH\x00R\x0fstandardContext\x88\x01\x01\x125\n" +
-	"\x04mode\x18\x04 \x01(\x0e2\x1c.remoteagent.v1.ApprovalModeH\x01R\x04mode\x88\x01\x01B\x13\n" +
+	"\x05agent\x18\x01 \x01(\x0e2\x15.remoteagent.v1.AgentR\x05agent\"\xef\x01\n" +
+	"\x1bNewSessionSelectModelAction\x12\x19\n" +
+	"\x05model\x18\x01 \x01(\tH\x00R\x05model\x88\x01\x01\x12\x1b\n" +
+	"\x06effort\x18\x02 \x01(\tH\x01R\x06effort\x88\x01\x01\x12.\n" +
+	"\x10standard_context\x18\x03 \x01(\bH\x02R\x0fstandardContext\x88\x01\x01\x125\n" +
+	"\x04mode\x18\x04 \x01(\x0e2\x1c.remoteagent.v1.ApprovalModeH\x03R\x04mode\x88\x01\x01B\b\n" +
+	"\x06_modelB\t\n" +
+	"\a_effortB\x13\n" +
 	"\x11_standard_contextB\a\n" +
 	"\x05_mode\":\n" +
 	"\x17NewSessionProjectAction\x12\x1f\n" +

@@ -5764,8 +5764,8 @@ func (x *ScheduleFormSelectAgentAction) GetAgent() v1.Agent {
 type ScheduleFormSelectModelAction struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	FormKey       string                 `protobuf:"bytes,1,opt,name=form_key,json=formKey,proto3" json:"form_key,omitempty"`
-	Model         string                 `protobuf:"bytes,2,opt,name=model,proto3" json:"model,omitempty"`
-	Effort        string                 `protobuf:"bytes,3,opt,name=effort,proto3" json:"effort,omitempty"`
+	Model         *string                `protobuf:"bytes,2,opt,name=model,proto3,oneof" json:"model,omitempty"`
+	Effort        *string                `protobuf:"bytes,3,opt,name=effort,proto3,oneof" json:"effort,omitempty"`
 	Mode          *v1.ApprovalMode       `protobuf:"varint,4,opt,name=mode,proto3,enum=remoteagent.v1.ApprovalMode,oneof" json:"mode,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -5809,15 +5809,15 @@ func (x *ScheduleFormSelectModelAction) GetFormKey() string {
 }
 
 func (x *ScheduleFormSelectModelAction) GetModel() string {
-	if x != nil {
-		return x.Model
+	if x != nil && x.Model != nil {
+		return *x.Model
 	}
 	return ""
 }
 
 func (x *ScheduleFormSelectModelAction) GetEffort() string {
-	if x != nil {
-		return x.Effort
+	if x != nil && x.Effort != nil {
+		return *x.Effort
 	}
 	return ""
 }
@@ -6650,12 +6650,14 @@ const file_remoteagent_core_v1_schedules_view_proto_rawDesc = "" +
 	"machine_id\x18\x03 \x01(\tR\tmachineId\"g\n" +
 	"\x1dScheduleFormSelectAgentAction\x12\x19\n" +
 	"\bform_key\x18\x01 \x01(\tR\aformKey\x12+\n" +
-	"\x05agent\x18\x02 \x01(\x0e2\x15.remoteagent.v1.AgentR\x05agent\"\xa8\x01\n" +
+	"\x05agent\x18\x02 \x01(\x0e2\x15.remoteagent.v1.AgentR\x05agent\"\xc7\x01\n" +
 	"\x1dScheduleFormSelectModelAction\x12\x19\n" +
-	"\bform_key\x18\x01 \x01(\tR\aformKey\x12\x14\n" +
-	"\x05model\x18\x02 \x01(\tR\x05model\x12\x16\n" +
-	"\x06effort\x18\x03 \x01(\tR\x06effort\x125\n" +
-	"\x04mode\x18\x04 \x01(\x0e2\x1c.remoteagent.v1.ApprovalModeH\x00R\x04mode\x88\x01\x01B\a\n" +
+	"\bform_key\x18\x01 \x01(\tR\aformKey\x12\x19\n" +
+	"\x05model\x18\x02 \x01(\tH\x00R\x05model\x88\x01\x01\x12\x1b\n" +
+	"\x06effort\x18\x03 \x01(\tH\x01R\x06effort\x88\x01\x01\x125\n" +
+	"\x04mode\x18\x04 \x01(\x0e2\x1c.remoteagent.v1.ApprovalModeH\x02R\x04mode\x88\x01\x01B\b\n" +
+	"\x06_modelB\t\n" +
+	"\a_effortB\a\n" +
 	"\x05_mode\"\xaa\b\n" +
 	"\x1eScheduleFormUpdateTimingAction\x12\x19\n" +
 	"\bform_key\x18\x01 \x01(\tR\aformKey\x12@\n" +

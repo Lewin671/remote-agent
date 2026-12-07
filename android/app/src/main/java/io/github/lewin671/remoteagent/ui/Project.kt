@@ -243,7 +243,6 @@ fun NewSessionBox(
     if (picker.open == "model") ComposerPopover(picker, uiText(UiMessages.modelsTitle()), panel = true) {
         NewTaskModelPanel(
             panel = view.modelPanel,
-            selectedModel = cfg.model,
             onSelectModel = { model, effort, standardContext ->
                 remote.coreHost.selectNewSessionModel(model, effort, standardContext)
             },
@@ -460,7 +459,7 @@ fun CoreProjectSettingsSheet(
                                 checked = panel.defaultModelChecked,
                                 enabled = controlsEnabled,
                                 last = shownModels.isEmpty(),
-                                onClick = { remote.coreHost.selectNewSessionModel("", "", null) },
+                                onClick = { remote.coreHost.selectNewSessionModel(model = "") },
                             )
                             shownModels.forEachIndexed { i, m ->
                                 ListItem(
@@ -469,7 +468,7 @@ fun CoreProjectSettingsSheet(
                                     checked = m.checked,
                                     enabled = controlsEnabled,
                                     last = i == shownModels.lastIndex,
-                                    onClick = { remote.coreHost.selectNewSessionModel(m.slug, "", null) },
+                                    onClick = { remote.coreHost.selectNewSessionModel(model = m.slug) },
                                 )
                             }
                         }
@@ -479,7 +478,7 @@ fun CoreProjectSettingsSheet(
                             panel.effortChoicesCount > 0 -> {
                                 FieldLabel(uiText(panel.effortTitle))
                                 ChoiceGrid(panel.effortChoicesList, panel.selectedEffort, controlsEnabled) { effort ->
-                                    remote.coreHost.selectNewSessionModel(view.config.model, effort, null)
+                                    remote.coreHost.selectNewSessionModel(effort = effort)
                                 }
                             }
                         }
@@ -491,7 +490,7 @@ fun CoreProjectSettingsSheet(
                     else Segmented(
                         listOf(uiText(UiMessages.modelsExtendedWindow()), uiText(UiMessages.modelsStandardWindow())),
                         if (panel.standardContext) 1 else 0,
-                        { remote.coreHost.selectNewSessionModel(view.config.model, panel.selectedEffort, it == 1) },
+                        { remote.coreHost.selectNewSessionModel(standardContext = it == 1) },
                         Modifier.fillMaxWidth(),
                         enabled = { controlsEnabled },
                     )

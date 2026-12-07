@@ -22,7 +22,15 @@ public  final class NewSessionSelectModelAction extends
   public static final int MODEL_FIELD_NUMBER = 1;
   private java.lang.String model_;
   /**
-   * <code>string model = 1 [json_name = "model"];</code>
+   * <code>optional string model = 1 [json_name = "model"];</code>
+   * @return Whether the model field is set.
+   */
+  @java.lang.Override
+  public boolean hasModel() {
+    return ((bitField0_ & 0x00000001) != 0);
+  }
+  /**
+   * <code>optional string model = 1 [json_name = "model"];</code>
    * @return The model.
    */
   @java.lang.Override
@@ -30,7 +38,7 @@ public  final class NewSessionSelectModelAction extends
     return model_;
   }
   /**
-   * <code>string model = 1 [json_name = "model"];</code>
+   * <code>optional string model = 1 [json_name = "model"];</code>
    * @return The bytes for model.
    */
   @java.lang.Override
@@ -39,38 +47,46 @@ public  final class NewSessionSelectModelAction extends
     return com.google.protobuf.ByteString.copyFromUtf8(model_);
   }
   /**
-   * <code>string model = 1 [json_name = "model"];</code>
+   * <code>optional string model = 1 [json_name = "model"];</code>
    * @param value The model to set.
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
   private void setModel(
       java.lang.String value) {
     value.getClass();  // minimal bytecode null check
-
+    bitField0_ |= 0x00000001;
     model_ = value;
   }
   /**
-   * <code>string model = 1 [json_name = "model"];</code>
+   * <code>optional string model = 1 [json_name = "model"];</code>
    */
   private void clearModel() {
-
+    bitField0_ = (bitField0_ & ~0x00000001);
     model_ = getDefaultInstance().getModel();
   }
   /**
-   * <code>string model = 1 [json_name = "model"];</code>
+   * <code>optional string model = 1 [json_name = "model"];</code>
    * @param value The bytes for model to set.
    */
   private void setModelBytes(
       com.google.protobuf.ByteString value) {
     checkByteStringIsUtf8(value);
     model_ = value.toStringUtf8();
-
+    bitField0_ |= 0x00000001;
   }
 
   public static final int EFFORT_FIELD_NUMBER = 2;
   private java.lang.String effort_;
   /**
-   * <code>string effort = 2 [json_name = "effort"];</code>
+   * <code>optional string effort = 2 [json_name = "effort"];</code>
+   * @return Whether the effort field is set.
+   */
+  @java.lang.Override
+  public boolean hasEffort() {
+    return ((bitField0_ & 0x00000002) != 0);
+  }
+  /**
+   * <code>optional string effort = 2 [json_name = "effort"];</code>
    * @return The effort.
    */
   @java.lang.Override
@@ -78,7 +94,7 @@ public  final class NewSessionSelectModelAction extends
     return effort_;
   }
   /**
-   * <code>string effort = 2 [json_name = "effort"];</code>
+   * <code>optional string effort = 2 [json_name = "effort"];</code>
    * @return The bytes for effort.
    */
   @java.lang.Override
@@ -87,32 +103,32 @@ public  final class NewSessionSelectModelAction extends
     return com.google.protobuf.ByteString.copyFromUtf8(effort_);
   }
   /**
-   * <code>string effort = 2 [json_name = "effort"];</code>
+   * <code>optional string effort = 2 [json_name = "effort"];</code>
    * @param value The effort to set.
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
   private void setEffort(
       java.lang.String value) {
     value.getClass();  // minimal bytecode null check
-
+    bitField0_ |= 0x00000002;
     effort_ = value;
   }
   /**
-   * <code>string effort = 2 [json_name = "effort"];</code>
+   * <code>optional string effort = 2 [json_name = "effort"];</code>
    */
   private void clearEffort() {
-
+    bitField0_ = (bitField0_ & ~0x00000002);
     effort_ = getDefaultInstance().getEffort();
   }
   /**
-   * <code>string effort = 2 [json_name = "effort"];</code>
+   * <code>optional string effort = 2 [json_name = "effort"];</code>
    * @param value The bytes for effort to set.
    */
   private void setEffortBytes(
       com.google.protobuf.ByteString value) {
     checkByteStringIsUtf8(value);
     effort_ = value.toStringUtf8();
-
+    bitField0_ |= 0x00000002;
   }
 
   public static final int STANDARD_CONTEXT_FIELD_NUMBER = 3;
@@ -123,7 +139,7 @@ public  final class NewSessionSelectModelAction extends
    */
   @java.lang.Override
   public boolean hasStandardContext() {
-    return ((bitField0_ & 0x00000001) != 0);
+    return ((bitField0_ & 0x00000004) != 0);
   }
   /**
    * <code>optional bool standard_context = 3 [json_name = "standardContext"];</code>
@@ -138,14 +154,14 @@ public  final class NewSessionSelectModelAction extends
    * @param value The standardContext to set.
    */
   private void setStandardContext(boolean value) {
-    bitField0_ |= 0x00000001;
+    bitField0_ |= 0x00000004;
     standardContext_ = value;
   }
   /**
    * <code>optional bool standard_context = 3 [json_name = "standardContext"];</code>
    */
   private void clearStandardContext() {
-    bitField0_ = (bitField0_ & ~0x00000001);
+    bitField0_ = (bitField0_ & ~0x00000004);
     standardContext_ = false;
   }
 
@@ -157,7 +173,7 @@ public  final class NewSessionSelectModelAction extends
    */
   @java.lang.Override
   public boolean hasMode() {
-    return ((bitField0_ & 0x00000002) != 0);
+    return ((bitField0_ & 0x00000008) != 0);
   }
   /**
    * <code>optional .remoteagent.v1.ApprovalMode mode = 4 [json_name = "mode"];</code>
@@ -181,7 +197,7 @@ public  final class NewSessionSelectModelAction extends
    * @param value The enum numeric value on the wire for mode to set.
    */
   private void setModeValue(int value) {
-    bitField0_ |= 0x00000002;  mode_ = value;
+    bitField0_ |= 0x00000008;  mode_ = value;
   }
   /**
    * <code>optional .remoteagent.v1.ApprovalMode mode = 4 [json_name = "mode"];</code>
@@ -189,13 +205,13 @@ public  final class NewSessionSelectModelAction extends
    */
   private void setMode(io.github.lewin671.remoteagent.proto.ApprovalMode value) {
     mode_ = value.getNumber();
-    bitField0_ |= 0x00000002;
+    bitField0_ |= 0x00000008;
   }
   /**
    * <code>optional .remoteagent.v1.ApprovalMode mode = 4 [json_name = "mode"];</code>
    */
   private void clearMode() {
-    bitField0_ = (bitField0_ & ~0x00000002);
+    bitField0_ = (bitField0_ & ~0x00000008);
     mode_ = 0;
   }
 
@@ -297,7 +313,15 @@ public  final class NewSessionSelectModelAction extends
 
 
     /**
-     * <code>string model = 1 [json_name = "model"];</code>
+     * <code>optional string model = 1 [json_name = "model"];</code>
+     * @return Whether the model field is set.
+     */
+    @java.lang.Override
+    public boolean hasModel() {
+      return instance.hasModel();
+    }
+    /**
+     * <code>optional string model = 1 [json_name = "model"];</code>
      * @return The model.
      */
     @java.lang.Override
@@ -305,7 +329,7 @@ public  final class NewSessionSelectModelAction extends
       return instance.getModel();
     }
     /**
-     * <code>string model = 1 [json_name = "model"];</code>
+     * <code>optional string model = 1 [json_name = "model"];</code>
      * @return The bytes for model.
      */
     @java.lang.Override
@@ -314,7 +338,7 @@ public  final class NewSessionSelectModelAction extends
       return instance.getModelBytes();
     }
     /**
-     * <code>string model = 1 [json_name = "model"];</code>
+     * <code>optional string model = 1 [json_name = "model"];</code>
      * @param value The model to set.
      * @return This builder for chaining.
      */
@@ -325,7 +349,7 @@ public  final class NewSessionSelectModelAction extends
       return this;
     }
     /**
-     * <code>string model = 1 [json_name = "model"];</code>
+     * <code>optional string model = 1 [json_name = "model"];</code>
      * @return This builder for chaining.
      */
     public Builder clearModel() {
@@ -334,7 +358,7 @@ public  final class NewSessionSelectModelAction extends
       return this;
     }
     /**
-     * <code>string model = 1 [json_name = "model"];</code>
+     * <code>optional string model = 1 [json_name = "model"];</code>
      * @param value The bytes for model to set.
      * @return This builder for chaining.
      */
@@ -346,7 +370,15 @@ public  final class NewSessionSelectModelAction extends
     }
 
     /**
-     * <code>string effort = 2 [json_name = "effort"];</code>
+     * <code>optional string effort = 2 [json_name = "effort"];</code>
+     * @return Whether the effort field is set.
+     */
+    @java.lang.Override
+    public boolean hasEffort() {
+      return instance.hasEffort();
+    }
+    /**
+     * <code>optional string effort = 2 [json_name = "effort"];</code>
      * @return The effort.
      */
     @java.lang.Override
@@ -354,7 +386,7 @@ public  final class NewSessionSelectModelAction extends
       return instance.getEffort();
     }
     /**
-     * <code>string effort = 2 [json_name = "effort"];</code>
+     * <code>optional string effort = 2 [json_name = "effort"];</code>
      * @return The bytes for effort.
      */
     @java.lang.Override
@@ -363,7 +395,7 @@ public  final class NewSessionSelectModelAction extends
       return instance.getEffortBytes();
     }
     /**
-     * <code>string effort = 2 [json_name = "effort"];</code>
+     * <code>optional string effort = 2 [json_name = "effort"];</code>
      * @param value The effort to set.
      * @return This builder for chaining.
      */
@@ -374,7 +406,7 @@ public  final class NewSessionSelectModelAction extends
       return this;
     }
     /**
-     * <code>string effort = 2 [json_name = "effort"];</code>
+     * <code>optional string effort = 2 [json_name = "effort"];</code>
      * @return This builder for chaining.
      */
     public Builder clearEffort() {
@@ -383,7 +415,7 @@ public  final class NewSessionSelectModelAction extends
       return this;
     }
     /**
-     * <code>string effort = 2 [json_name = "effort"];</code>
+     * <code>optional string effort = 2 [json_name = "effort"];</code>
      * @param value The bytes for effort to set.
      * @return This builder for chaining.
      */
@@ -507,8 +539,8 @@ public  final class NewSessionSelectModelAction extends
             "mode_",
           };
           java.lang.String info =
-              "\u0000\u0004\u0000\u0001\u0001\u0004\u0004\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
-              "\u0003\u1007\u0000\u0004\u100c\u0001";
+              "\u0000\u0004\u0000\u0001\u0001\u0004\u0004\u0000\u0000\u0000\u0001\u1208\u0000\u0002" +
+              "\u1208\u0001\u0003\u1007\u0002\u0004\u100c\u0003";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -85,6 +85,7 @@ type NewSessionDraft struct {
 	Config               lists.StartConfig
 	ConfigInitialized    bool
 	ConfigChosen         bool
+	ModelChosen          bool
 	MachineChosen        bool
 	ResetOnNextOpen      bool
 	AgentOverride        v1.Agent

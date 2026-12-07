@@ -68,11 +68,9 @@ struct NewSessionBox: View {
             onSelectModel: { slug, effort, standardContext in
                 context.dispatch {
                     $0.navigation.newSessionSelectModel = .with {
-                        $0.model = slug
-                        $0.effort = effort
-                        if let standardContext {
-                            $0.standardContext = standardContext
-                        }
+                        if let slug { $0.model = slug }
+                        if let effort { $0.effort = effort }
+                        if let standardContext { $0.standardContext = standardContext }
                     }
                 }
             },
@@ -143,7 +141,7 @@ struct NewSessionContent: View {
     var onRetrySaveConfig: () -> Void = {}
     var onAbandonStart: () -> Void = {}
     var onReaddProject: () -> Void = {}
-    var onSelectModel: (_ slug: String, _ effort: String, _ standardContext: Bool?) -> Void = { _, _, _ in }
+    var onSelectModel: (_ slug: String?, _ effort: String?, _ standardContext: Bool?) -> Void = { _, _, _ in }
     var onSubmit: () -> Void = {}
     var onMachine: () -> Void = {}
     var onModel: () -> Void = {}

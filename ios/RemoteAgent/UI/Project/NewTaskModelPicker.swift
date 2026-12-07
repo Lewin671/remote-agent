@@ -16,7 +16,7 @@ struct NewTaskModelPanel: View {
     let vm: PBCoreNewSessionViewModel
     let blocked: String?
     let onRetryModels: () -> Void
-    let onSelectModel: (_ slug: String, _ effort: String, _ standardContext: Bool?) -> Void
+    let onSelectModel: (_ slug: String?, _ effort: String?, _ standardContext: Bool?) -> Void
     let onClose: () -> Void
 
     @State private var allModels = false
@@ -101,13 +101,13 @@ struct NewTaskModelPanel: View {
         VStack(spacing: 0) {
             row(panel.defaultModelLabel.rendered(), checked: panel.defaultModelChecked) {
                 Haptics.selection()
-                onSelectModel("", "", nil)
+                onSelectModel("", nil, nil)
                 allModels = false
             }
             ForEach(shown, id: \.slug) { m in
                 row(m.displayName.isEmpty ? m.slug : m.displayName, checked: m.checked) {
                     Haptics.selection()
-                    onSelectModel(m.slug, "", nil)
+                    onSelectModel(m.slug, nil, nil)
                     allModels = false
                 }
             }
@@ -133,7 +133,7 @@ struct NewTaskModelPanel: View {
             } else if !panel.effortChoices.isEmpty {
                 Text(panel.effortTitle.rendered()).font(.caption).ink(DS.ink2)
                 NewTaskModelSegments(items: panel.effortChoices, selected: panel.selectedEffort) { effort in
-                    onSelectModel(vm.config.model, effort, nil)
+                    onSelectModel(nil, effort, nil)
                 }
             }
             if panel.supportsContextWindow {
@@ -149,7 +149,7 @@ struct NewTaskModelPanel: View {
                         selected: panel.standardContext,
                         label: { $0 ? L10n.modelsStandardWindow() : L10n.modelsExtendedWindow() }
                     ) { standard in
-                        onSelectModel(vm.config.model, vm.config.effort, standard)
+                        onSelectModel(nil, nil, standard)
                     }
                 }
             }

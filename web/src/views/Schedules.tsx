@@ -570,7 +570,7 @@ function TimingSheetForm({ host, form, submitOnApply = false, onApplied, onClose
 
 function ScheduleConfigSheet({ vm, focusMode = false, onSelectMachine, onSelectModel, onRetryModels, onRetryMutation, onAbandonMutation, onDone, onClose }: {
   vm: ScheduleFormViewModel; focusMode?: boolean; onSelectMachine?: (machineId: string) => void;
-  onSelectModel: (model: string, effort: string, mode?: ApprovalMode) => void; onRetryModels: () => void;
+  onSelectModel: (patch: { model?: string; effort?: string; mode?: ApprovalMode }) => void; onRetryModels: () => void;
   onRetryMutation?: () => void; onAbandonMutation?: () => void; onDone?: () => void; onClose: () => void;
 }) {
   const [pickingMachine, setPickingMachine] = useState(false);
@@ -611,7 +611,7 @@ function ScheduleConfigSheet({ vm, focusMode = false, onSelectMachine, onSelectM
           <div className="list">
             {vm.modeChoices.map((mc) => (
               <ChoiceRow key={mc.mode} label={renderText(mc.label)} sub={!mc.enabled ? renderText(mc.disabledReason) : undefined}
-                selected={mc.selected} disabled={!mc.enabled || !vm.editable} danger={mc.isDanger} onClick={() => onSelectModel(vm.model, vm.effort, mc.mode)} />
+                selected={mc.selected} disabled={!mc.enabled || !vm.editable} danger={mc.isDanger} onClick={() => onSelectModel({ mode: mc.mode })} />
             ))}
           </div>
         </>
@@ -625,14 +625,14 @@ function ScheduleConfigSheet({ vm, focusMode = false, onSelectMachine, onSelectM
             <div className="list">
               {modelChoices.map((m) => (
                 <ChoiceRow key={m.value || "__default"} label={m.label} sub={m.meta} selected={m.selected} disabled={!enabled}
-                  onClick={() => onSelectModel(m.value, vm.effort)} />
+                  onClick={() => onSelectModel({ model: m.value })} />
               ))}
               {!showAllModels && panel.hasMoreModels && <ChoiceRow label={t("models.all")} end="chev" onClick={() => setShowAllModels(true)} />}
             </div>
           )}
           {panel.effortChoices.length > 0 && (
             <div className="schedule-inputs" style={{ marginTop: 10 }}>
-              <Segmented label={t("models.effort")} value={panel.selectedEffort} onChange={(effort) => onSelectModel(vm.model, effort)}
+              <Segmented label={t("models.effort")} value={panel.selectedEffort} onChange={(effort) => onSelectModel({ effort })}
                 options={panel.effortChoices.map((v) => ({ value: v, label: v, disabled: !enabled }))} />
             </div>
           )}
@@ -727,7 +727,7 @@ function ScheduleTargetEditorSheet({ host, vm, onClose }: { host: CoreHost; vm: 
     return (
       <>
         <ScheduleConfigSheet vm={vm} focusMode={vm.mode === ScheduleFormMode.EDIT_MODE}
-          onSelectModel={(model, effort, mode) => host.scheduleFormSelectModel(vm.formKey, model, effort, mode)}
+          onSelectModel={(patch) => host.scheduleFormSelectModel(vm.formKey, patch)}
           onRetryModels={() => host.scheduleFormRetryModels(vm.formKey)}
           onRetryMutation={retryMut} onAbandonMutation={abandonMut}
           onDone={vm.mode === ScheduleFormMode.EDIT_MODE ? submit : undefined}
@@ -1144,7 +1144,7 @@ export function ScheduleCreate({ remote, go, onBack, sessionId }: { remote: Remo
           {choosingProject && <ScheduleProjectSheet host={host} vm={vm} onPickProject={(k, m) => host.scheduleFormSelectProject(vm.formKey, k, m)} onClose={() => setChoosingProject(false)} />}
           {configOpen && (
             <ScheduleConfigSheet vm={vm} onSelectMachine={(m) => host.scheduleFormSelectMachine(vm.formKey, m)}
-              onSelectModel={(m, e, md) => host.scheduleFormSelectModel(vm.formKey, m, e, md)} onRetryModels={() => host.scheduleFormRetryModels(vm.formKey)} onClose={() => setConfigOpen(false)} />
+              onSelectModel={(patch) => host.scheduleFormSelectModel(vm.formKey, patch)} onRetryModels={() => host.scheduleFormRetryModels(vm.formKey)} onClose={() => setConfigOpen(false)} />
           )}
         </>
       )}

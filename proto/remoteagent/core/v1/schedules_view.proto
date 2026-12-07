@@ -709,8 +709,8 @@ message ScheduleFormSelectAgentAction {
 
 message ScheduleFormSelectModelAction {
   string form_key = 1;
-  string model = 2;
-  string effort = 3;
+  optional string model = 2;
+  optional string effort = 3;
   optional remoteagent.v1.ApprovalMode mode = 4;
 }
 

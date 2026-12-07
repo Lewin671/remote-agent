@@ -477,8 +477,8 @@ export class CoreHost {
   newSessionClose = (projectKey: string) => this.dispatchNavigation({ case: "newSessionClose", value: create(NewSessionCloseActionSchema, { projectKey }) });
   newSessionSelectMachine = (machineId: string) => this.dispatchNavigation({ case: "newSessionSelectMachine", value: create(NewSessionSelectMachineActionSchema, { machineId }) });
   newSessionSelectAgent = (agent: Agent) => this.dispatchNavigation({ case: "newSessionSelectAgent", value: create(NewSessionSelectAgentActionSchema, { agent }) });
-  newSessionSelectModel = (model: string, effort: string, standardContext?: boolean) =>
-    this.dispatchNavigation({ case: "newSessionSelectModel", value: create(NewSessionSelectModelActionSchema, { model, effort, ...(standardContext !== undefined ? { standardContext } : {}) }) });
+  newSessionSelectModel = (patch: { model?: string; effort?: string; standardContext?: boolean; mode?: ApprovalMode }) =>
+    this.dispatchNavigation({ case: "newSessionSelectModel", value: create(NewSessionSelectModelActionSchema, patch) });
   newSessionRetryModels = (projectKey: string) => this.dispatchNavigation({ case: "newSessionRetryModels", value: create(NewSessionProjectActionSchema, { projectKey }) });
   newSessionRetrySaveConfig = (projectKey: string) => this.dispatchNavigation({ case: "newSessionRetrySaveConfig", value: create(NewSessionProjectActionSchema, { projectKey }) });
   newSessionSubmit = (projectKey: string) => {
@@ -599,8 +599,8 @@ export class CoreHost {
     this.dispatchSchedules({ case: "scheduleFormSelectProject", value: create(ScheduleFormSelectProjectActionSchema, { formKey, projectKey, machineId }) });
   scheduleFormSelectAgent = (formKey: string, agent: Agent) =>
     this.dispatchSchedules({ case: "scheduleFormSelectAgent", value: create(ScheduleFormSelectAgentActionSchema, { formKey, agent }) });
-  scheduleFormSelectModel = (formKey: string, model: string, effort: string, mode?: ApprovalMode) =>
-    this.dispatchSchedules({ case: "scheduleFormSelectModel", value: create(ScheduleFormSelectModelActionSchema, { formKey, model, effort, ...(mode !== undefined ? { mode } : {}) }) });
+  scheduleFormSelectModel = (formKey: string, patch: { model?: string; effort?: string; mode?: ApprovalMode }) =>
+    this.dispatchSchedules({ case: "scheduleFormSelectModel", value: create(ScheduleFormSelectModelActionSchema, { formKey, ...patch }) });
   scheduleFormUpdateTiming = (opts: Omit<Parameters<typeof create<typeof ScheduleFormUpdateTimingActionSchema>>[1], "$typeName">) =>
     this.dispatchSchedules({ case: "scheduleFormUpdateTiming", value: create(ScheduleFormUpdateTimingActionSchema, opts) });
   onScheduleFormClose(formKey: string, fn: () => void): () => void { return this.storage.onScheduleFormClose(formKey, fn); }

@@ -1026,6 +1026,7 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 				d := c.m.ensureDraft(k.ProjectAdd.Path)
 				d.MachineChosen = machID != ""
 				d.ConfigChosen = false
+				d.ModelChosen = false
 				d.ResetOnNextOpen = false
 				d.DiskFull = false
 				d.AgentOverride = v1.Agent_AGENT_UNSPECIFIED
@@ -1136,6 +1137,7 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 				d := c.m.ensureDraft(key)
 				if d.ResetOnNextOpen && !d.Busy && !d.Frozen && d.Prompt == "" && d.AttachmentCount == 0 {
 					d.ConfigChosen = false
+					d.ModelChosen = false
 					d.MachineChosen = false
 					d.AgentOverride = v1.Agent_AGENT_UNSPECIFIED
 					d.DisabledFromAgent = v1.Agent_AGENT_UNSPECIFIED
@@ -1187,6 +1189,7 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 				d.Config.Agent = lists.EffectiveAgent(d.Config.Agent)
 				d.ConfigInitialized = true
 				d.ConfigChosen = true
+				d.ModelChosen = false
 				d.MachineChosen = true
 				d.ResetOnNextOpen = false
 				d.DiskFull = false
@@ -1216,6 +1219,7 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 				d.Config.Agent = lists.EffectiveAgent(d.Config.Agent)
 				d.ConfigInitialized = true
 				d.ConfigChosen = true
+				d.ModelChosen = false
 				d.ResetOnNextOpen = false
 				d.DisabledFromAgent = v1.Agent_AGENT_UNSPECIFIED
 				c.m.maybeFetchMachineConfig(ctx, d.Config.MachineID, d.Config.Agent)
@@ -1232,15 +1236,26 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 			if d := c.m.ensureDraft(key); d != nil {
 				act := k.NewSessionSelectModel
 				d.Config.Agent = lists.EffectiveAgent(d.Config.Agent)
-				d.Config.Model = act.Model
-				if act.Effort != "" || act.Model != "" {
-					d.Config.Effort = act.Effort
+				if act.Model != nil {
+					d.Config.Model = *act.Model
+					if act.Effort == nil {
+						d.Config.Effort = ""
+					}
+					if act.StandardContext == nil && c.m.standardContextFixed(d.Config) {
+						d.Config.StandardContext = false
+					}
+				}
+				if act.Effort != nil {
+					d.Config.Effort = *act.Effort
 				}
 				if act.StandardContext != nil {
-					d.Config.StandardContext = *act.StandardContext
+					d.Config.StandardContext = !c.m.standardContextFixed(d.Config) && *act.StandardContext
 				}
 				if act.Mode != nil {
 					d.Config.Mode = *act.Mode
+				}
+				if act.Model != nil || act.Effort != nil {
+					d.ModelChosen = true
 				}
 				d.ConfigInitialized = true
 				d.ConfigChosen = true

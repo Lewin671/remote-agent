@@ -53,7 +53,7 @@ export function NewBoxView(p: {
   onDraft?: () => void;
   onSelectMachine: (machineId: string) => void;
   onSelectAgent: (agent: Agent) => void;
-  onSelectModel: (model: string, effort: string, standardContext?: boolean) => void;
+  onSelectModel: (patch: { model?: string; effort?: string; standardContext?: boolean }) => void;
   onRetryModels: () => void;
   onRetrySaveConfig: () => void;
   onSetPrompt: (prompt: string) => void;
@@ -324,7 +324,6 @@ export function NewBoxView(p: {
     <NewTaskModelPanel
       key={`${machineId}/${agent}`}
       panel={vm.modelPanel}
-      selectedModel={vm.config?.model ?? ""}
       onSelectModel={p.onSelectModel}
       onRetryModels={p.onRetryModels}
       onClose={() => setConfig("")}

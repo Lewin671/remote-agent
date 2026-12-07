@@ -181,8 +181,7 @@ internal fun shouldPinModelControls(bodyHeight: Int, controlsHeight: Int, rowHei
 @Composable
 internal fun ColumnScope.NewTaskModelPanel(
     panel: NewSessionModelPanelView,
-    selectedModel: String,
-    onSelectModel: (model: String, effort: String, standardContext: Boolean?) -> Unit,
+    onSelectModel: (model: String?, effort: String?, standardContext: Boolean?) -> Unit,
     onRetryModels: () -> Unit,
     onClose: () -> Unit,
 ) {
@@ -246,7 +245,7 @@ internal fun ColumnScope.NewTaskModelPanel(
                                 panel.effortChoicesCount > 0 -> {
                                     Text(uiText(panel.effortTitle), style = T.s12, color = pal.ink2)
                                     ModelSegments(panel.effortChoicesList, panel.selectedEffort, enabled) { effort ->
-                                        onSelectModel(selectedModel, effort, null)
+                                        onSelectModel(null, effort, null)
                                     }
                                 }
                             }
@@ -261,7 +260,7 @@ internal fun ColumnScope.NewTaskModelPanel(
                                         enabled,
                                         label = { if (it == "standard") uiText(UiMessages.modelsStandardWindow()) else uiText(UiMessages.modelsExtendedWindow()) },
                                     ) { choice ->
-                                        onSelectModel(selectedModel, panel.selectedEffort, choice == "standard")
+                                        onSelectModel(null, null, choice == "standard")
                                     }
                                 }
                             }
@@ -269,7 +268,7 @@ internal fun ColumnScope.NewTaskModelPanel(
                         Column(Modifier.testTag("new-model-list")) {
                             val shown = if (all) panel.modelsList else panel.modelsList.filterNot { it.hiddenWhenFolded }
                             fun pick(slug: String) {
-                                onSelectModel(slug, "", null)
+                                onSelectModel(slug, null, null)
                                 all = false
                             }
                             Column(Modifier.selectableGroup()) {

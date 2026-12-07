@@ -1525,9 +1525,23 @@ public struct PBCoreNewSessionSelectModelAction: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var model: String = String()
+  public var model: String {
+    get {return _model ?? String()}
+    set {_model = newValue}
+  }
+  /// Returns true if `model` has been explicitly set.
+  public var hasModel: Bool {return self._model != nil}
+  /// Clears the value of `model`. Subsequent reads from it will return its default value.
+  public mutating func clearModel() {self._model = nil}
 
-  public var effort: String = String()
+  public var effort: String {
+    get {return _effort ?? String()}
+    set {_effort = newValue}
+  }
+  /// Returns true if `effort` has been explicitly set.
+  public var hasEffort: Bool {return self._effort != nil}
+  /// Clears the value of `effort`. Subsequent reads from it will return its default value.
+  public mutating func clearEffort() {self._effort = nil}
 
   public var standardContext: Bool {
     get {return _standardContext ?? false}
@@ -1551,6 +1565,8 @@ public struct PBCoreNewSessionSelectModelAction: Sendable {
 
   public init() {}
 
+  fileprivate var _model: String? = nil
+  fileprivate var _effort: String? = nil
   fileprivate var _standardContext: Bool? = nil
   fileprivate var _mode: PBApprovalMode? = nil
 }
@@ -7621,8 +7637,8 @@ extension PBCoreNewSessionSelectModelAction: SwiftProtobuf.Message, SwiftProtobu
       // allocates stack space for every case branch when no optimizations are
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.model) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.effort) }()
+      case 1: try { try decoder.decodeSingularStringField(value: &self._model) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self._effort) }()
       case 3: try { try decoder.decodeSingularBoolField(value: &self._standardContext) }()
       case 4: try { try decoder.decodeSingularEnumField(value: &self._mode) }()
       default: break
@@ -7635,12 +7651,12 @@ extension PBCoreNewSessionSelectModelAction: SwiftProtobuf.Message, SwiftProtobu
     // allocates stack space for every if/case branch local when no optimizations
     // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
     // https://github.com/apple/swift-protobuf/issues/1182
-    if !self.model.isEmpty {
-      try visitor.visitSingularStringField(value: self.model, fieldNumber: 1)
-    }
-    if !self.effort.isEmpty {
-      try visitor.visitSingularStringField(value: self.effort, fieldNumber: 2)
-    }
+    try { if let v = self._model {
+      try visitor.visitSingularStringField(value: v, fieldNumber: 1)
+    } }()
+    try { if let v = self._effort {
+      try visitor.visitSingularStringField(value: v, fieldNumber: 2)
+    } }()
     try { if let v = self._standardContext {
       try visitor.visitSingularBoolField(value: v, fieldNumber: 3)
     } }()
@@ -7651,8 +7667,8 @@ extension PBCoreNewSessionSelectModelAction: SwiftProtobuf.Message, SwiftProtobu
   }
 
   public static func ==(lhs: PBCoreNewSessionSelectModelAction, rhs: PBCoreNewSessionSelectModelAction) -> Bool {
-    if lhs.model != rhs.model {return false}
-    if lhs.effort != rhs.effort {return false}
+    if lhs._model != rhs._model {return false}
+    if lhs._effort != rhs._effort {return false}
     if lhs._standardContext != rhs._standardContext {return false}
     if lhs._mode != rhs._mode {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}

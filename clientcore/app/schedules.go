@@ -1054,6 +1054,14 @@ func (c *Core) applyScheduleModelDefaults(form *screens.ScheduleFormState) {
 	if se != nil && se.Loaded {
 		settings = se.Settings
 	}
+	if form.ModelChosen {
+		if models != nil {
+			if picked := lists.ProjectModel(form.Config, models, settings); picked != nil && picked.AutoUnavailable && form.Config.Mode == v1.ApprovalMode_APPROVAL_MODE_AUTO {
+				form.Config.Mode = v1.ApprovalMode_APPROVAL_MODE_UNSPECIFIED
+			}
+		}
+		return
+	}
 	if form.Config.Model == "" && form.Config.Effort == "" && models != nil {
 		if picked := lists.ProjectModel(form.Config, models, settings); picked != nil {
 			form.Config = lists.PickModel(form.Config, picked)
@@ -2063,6 +2071,7 @@ func (c *Core) handleScheduleFormSelectMachine(ctx *sync.StepContext, act *corev
 	form.Config.Agent = lists.EffectiveAgent(form.Config.Agent)
 	form.ConfigInitialized = true
 	form.ConfigChosen = true
+	form.ModelChosen = false
 	form.MachineChosen = true
 	form.AgentOverride = form.Config.Agent
 	form.Dirty = true
@@ -2094,6 +2103,7 @@ func (c *Core) handleScheduleFormSelectAgent(ctx *sync.StepContext, act *corev1.
 	}
 	form.ConfigInitialized = true
 	form.ConfigChosen = true
+	form.ModelChosen = false
 	form.Dirty = true
 	c.applyScheduleModelDefaults(form)
 	if effMac != "" {
@@ -2108,12 +2118,20 @@ func (c *Core) handleScheduleFormSelectModel(act *corev1.ScheduleFormSelectModel
 		return
 	}
 	form.Config.Agent = lists.EffectiveAgent(form.Config.Agent)
-	form.Config.Model = act.Model
-	if act.Effort != "" || act.Model != "" {
-		form.Config.Effort = act.Effort
+	if act.Model != nil {
+		form.Config.Model = *act.Model
+		if act.Effort == nil {
+			form.Config.Effort = ""
+		}
+	}
+	if act.Effort != nil {
+		form.Config.Effort = *act.Effort
 	}
 	if act.Mode != nil {
 		form.Config.Mode = *act.Mode
+	}
+	if act.Model != nil || act.Effort != nil {
+		form.ModelChosen = true
 	}
 	form.ConfigInitialized = true
 	form.ConfigChosen = true

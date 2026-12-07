@@ -278,7 +278,7 @@ func (m *Model) maybeFetchMachineConfig(ctx *sync.StepContext, machineID string,
 
 func (m *Model) syncDraftAutoSupport(key string, res lists.ProjectStartResult) {
 	d := m.state.NewSessions[key]
-	// A start in flight or frozen owns its submitted config; filling defaults now
+	// A start in flight or frozen owns its submitted config; mutating mode now
 	// would read as a user edit and abandon a start that may already have run.
 	if d == nil || d.Busy || d.Frozen {
 		return
@@ -295,6 +295,14 @@ func (m *Model) syncDraftAutoSupport(key string, res lists.ProjectStartResult) {
 	var settings *v1.DaemonSettings
 	if settingsEntry != nil && settingsEntry.Loaded {
 		settings = settingsEntry.Settings
+	}
+	if d.ModelChosen {
+		if d.Config.MachineID != "" && models != nil {
+			if picked := lists.ProjectModel(d.Config, models, settings); picked != nil && picked.AutoUnavailable && d.Config.Mode == v1.ApprovalMode_APPROVAL_MODE_AUTO {
+				d.Config.Mode = v1.ApprovalMode_APPROVAL_MODE_UNSPECIFIED
+			}
+		}
+		return
 	}
 	if d.Config.MachineID != "" && d.Config.Model == "" && d.Config.Effort == "" && models != nil {
 		if picked := lists.ProjectModel(d.Config, models, settings); picked != nil {
@@ -345,6 +353,25 @@ func dirEntriesFromNames(names []string, dir string) []*corev1.DirEntryView {
 		out = append(out, &corev1.DirEntryView{Name: name, Path: path.Join(dir, name)})
 	}
 	return out
+}
+
+func (m *Model) standardContextFixed(cfg lists.StartConfig) bool {
+	if !lists.AgentInfo(cfg.Agent).StandardContextOption {
+		return true
+	}
+	var modelsResp *v1.ListModelsResponse
+	if entry := m.state.MachineModels[screens.MachineAgentKey{
+		MachineID: cfg.MachineID,
+		Agent:     lists.EffectiveAgent(cfg.Agent),
+	}]; entry != nil && entry.Loaded {
+		modelsResp = entry.Response
+	}
+	var daemonSettings *v1.DaemonSettings
+	if entry := m.state.MachineSettings[cfg.MachineID]; entry != nil {
+		daemonSettings = entry.Settings
+	}
+	picked := lists.ProjectModel(cfg, modelsResp, daemonSettings)
+	return picked != nil && picked.ContextWindow > 0 && picked.ContextWindow <= lists.StandardContextWindow
 }
 
 func buildFullSettingsOp(cfg lists.StartConfig, moved bool) *lists.FullPrefsOp {

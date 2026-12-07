@@ -178,7 +178,7 @@ func TestStandaloneNewTaskTakesCLIAndModelPicks(t *testing.T) {
 	if got := view().GetConfig().GetAgent(); got != v1.Agent_AGENT_CLAUDE {
 		t.Fatalf("CLI pick did not show: %v", got)
 	}
-	c.Dispatch(&corev1.Event{NowMs: 1080, Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSelectModel{NewSessionSelectModel: &corev1.NewSessionSelectModelAction{Model: "claude-sonnet-5-5"}}}}})
+	c.Dispatch(&corev1.Event{NowMs: 1080, Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSelectModel{NewSessionSelectModel: &corev1.NewSessionSelectModelAction{Model: proto.String("claude-sonnet-5-5")}}}}})
 	if got := view().GetConfig().GetModel(); got != "claude-sonnet-5-5" {
 		t.Fatalf("model pick did not show: %q", got)
 	}
@@ -940,7 +940,7 @@ func TestNewSessionFrozenAndUnknownStartBoundaries(t *testing.T) {
 		scope := openProject(h, h.project, h.machineA)
 		h.dispatch(&corev1.Event{
 			Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSelectModel{
-				NewSessionSelectModel: &corev1.NewSessionSelectModelAction{Model: "gpt-6-sol", Effort: "high"},
+				NewSessionSelectModel: &corev1.NewSessionSelectModelAction{Model: proto.String("gpt-6-sol"), Effort: proto.String("high")},
 			}}},
 		})
 		setPrompt(h, scope, "add rate limit")
@@ -1440,7 +1440,7 @@ func TestNewSessionFrozenDraftAutoAbandonsOnEdit(t *testing.T) {
 			name: "switching model abandons frozen start on submit",
 			edit: &corev1.Event{
 				NowMs:  1100,
-				Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSelectModel{NewSessionSelectModel: &corev1.NewSessionSelectModelAction{Model: "gpt-6"}}}},
+				Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSelectModel{NewSessionSelectModel: &corev1.NewSessionSelectModelAction{Model: proto.String("gpt-6")}}}},
 			},
 		},
 	}
@@ -1570,4 +1570,106 @@ func TestNewSessionFrozenDraftAutoAbandonsOnEdit(t *testing.T) {
 			})
 		}
 	})
+}
+
+func TestNewSessionSelectModelFieldIsolation(t *testing.T) {
+	const projKey = "/Users/alice/app"
+	cases := []struct {
+		name            string
+		steps           []*corev1.NewSessionSelectModelAction
+		wantModel       string
+		wantEffort      string
+		wantStandardCtx bool
+	}{
+		{
+			name: "switching back to default model clears explicit effort",
+			steps: []*corev1.NewSessionSelectModelAction{
+				{Model: proto.String("claude-opus-4-6")},
+				{Effort: proto.String("high")},
+				{Model: proto.String("")},
+			},
+			wantModel:       "",
+			wantEffort:      "",
+			wantStandardCtx: false,
+		},
+		{
+			name: "switching to another model clears old effort",
+			steps: []*corev1.NewSessionSelectModelAction{
+				{Model: proto.String("claude-opus-4-6")},
+				{Effort: proto.String("max")},
+				{Model: proto.String("claude-sonnet-4-6")},
+			},
+			wantModel:       "claude-sonnet-4-6",
+			wantEffort:      "",
+			wantStandardCtx: false,
+		},
+		{
+			name: "toggling context window does not lock default effort",
+			steps: []*corev1.NewSessionSelectModelAction{
+				{Model: proto.String("claude-opus-4-6")},
+				{StandardContext: proto.Bool(true)},
+			},
+			wantModel:       "claude-opus-4-6",
+			wantEffort:      "",
+			wantStandardCtx: true,
+		},
+		{
+			name: "switching through 200k-only model does not pollute 1M model with standardContext",
+			steps: []*corev1.NewSessionSelectModelAction{
+				{Model: proto.String("claude-opus-4-6"), StandardContext: proto.Bool(true)},
+				{Model: proto.String("claude-haiku-4-5")},
+				{Model: proto.String("claude-sonnet-4-6")},
+			},
+			wantModel:       "claude-sonnet-4-6",
+			wantEffort:      "",
+			wantStandardCtx: false,
+		},
+		{
+			name: "setting effort on 200k-only model does not set standardContext",
+			steps: []*corev1.NewSessionSelectModelAction{
+				{Model: proto.String("claude-haiku-4-5")},
+				{Effort: proto.String("medium")},
+				{Model: proto.String("claude-opus-4-6")},
+			},
+			wantModel:       "claude-opus-4-6",
+			wantEffort:      "",
+			wantStandardCtx: false,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			c := New()
+			defer c.Close()
+			seedOneMachine(t, c)
+			c.m.state.MachineModels[screens.MachineAgentKey{MachineID: "m-1", Agent: v1.Agent_AGENT_CLAUDE}] = &screens.ModelsCacheEntry{
+				Loaded: true,
+				Response: &v1.ListModelsResponse{
+					DefaultModel: "claude-opus-4-6",
+					Models: []*v1.ModelInfo{
+						{Slug: "claude-opus-4-6", DisplayName: "Opus 4.6", ContextWindow: 1_000_000, Efforts: []string{"medium", "high", "max"}, DefaultEffort: "high"},
+						{Slug: "claude-sonnet-4-6", DisplayName: "Sonnet 4.6", ContextWindow: 1_000_000, Efforts: []string{"low", "medium", "high"}, DefaultEffort: "medium"},
+						{Slug: "claude-haiku-4-5", DisplayName: "Haiku 4.5", ContextWindow: 200_000, Efforts: []string{"low", "medium"}, DefaultEffort: "medium"},
+					},
+				},
+			}
+			c.Dispatch(&corev1.Event{NowMs: 1060, Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionOpen{NewSessionOpen: &corev1.NewSessionOpenAction{ProjectKey: projKey}}}}})
+			c.Dispatch(&corev1.Event{NowMs: 1065, Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSelectAgent{NewSessionSelectAgent: &corev1.NewSessionSelectAgentAction{Agent: v1.Agent_AGENT_CLAUDE}}}}})
+			for i, step := range tc.steps {
+				c.Dispatch(&corev1.Event{
+					NowMs:  1070 + int64(i)*10,
+					Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSelectModel{NewSessionSelectModel: step}}},
+				})
+			}
+			vmResp, err := c.View(&corev1.Screen{Screen: &corev1.Screen_NewSession{NewSession: &corev1.NewSessionScreenRequest{ProjectKey: projKey}}})
+			if err != nil {
+				t.Fatalf("View: %v", err)
+			}
+			cfg := vmResp.GetNewSession().GetConfig()
+			if cfg.GetModel() != tc.wantModel || cfg.GetEffort() != tc.wantEffort || cfg.GetStandardContext() != tc.wantStandardCtx {
+				t.Fatalf("got (model=%q, effort=%q, standardContext=%v), want (%q, %q, %v)",
+					cfg.GetModel(), cfg.GetEffort(), cfg.GetStandardContext(), tc.wantModel, tc.wantEffort, tc.wantStandardCtx)
+			}
+		})
+	}
 }

@@ -11,24 +11,34 @@ public interface NewSessionSelectModelActionOrBuilder extends
     com.google.protobuf.MessageLiteOrBuilder {
 
   /**
-   * <code>string model = 1 [json_name = "model"];</code>
+   * <code>optional string model = 1 [json_name = "model"];</code>
+   * @return Whether the model field is set.
+   */
+  boolean hasModel();
+  /**
+   * <code>optional string model = 1 [json_name = "model"];</code>
    * @return The model.
    */
   java.lang.String getModel();
   /**
-   * <code>string model = 1 [json_name = "model"];</code>
+   * <code>optional string model = 1 [json_name = "model"];</code>
    * @return The bytes for model.
    */
   com.google.protobuf.ByteString
       getModelBytes();
 
   /**
-   * <code>string effort = 2 [json_name = "effort"];</code>
+   * <code>optional string effort = 2 [json_name = "effort"];</code>
+   * @return Whether the effort field is set.
+   */
+  boolean hasEffort();
+  /**
+   * <code>optional string effort = 2 [json_name = "effort"];</code>
    * @return The effort.
    */
   java.lang.String getEffort();
   /**
-   * <code>string effort = 2 [json_name = "effort"];</code>
+   * <code>optional string effort = 2 [json_name = "effort"];</code>
    * @return The bytes for effort.
    */
   com.google.protobuf.ByteString

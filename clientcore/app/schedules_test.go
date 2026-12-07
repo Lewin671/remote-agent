@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
+	"github.com/Lewin671/remote-agent/clientcore/screens"
 	"github.com/Lewin671/remote-agent/clientcore/text"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
@@ -1639,6 +1640,68 @@ func TestScheduleDetailAttentionPreRunDisabledCLI(t *testing.T) {
 				t.Fatalf("Message.Key = %q, want %q", att.GetMessage().GetKey(), tc.wantMessageKey)
 			}
 		})
+	}
+}
+
+func TestScheduleFormSelectModelFieldIsolation(t *testing.T) {
+	c, _ := bootConnectedScheduleHost(t, true, 1, v1.ApprovalMode_APPROVAL_MODE_ASK)
+	defer c.Close()
+
+	c.m.state.MachineModels[screens.MachineAgentKey{MachineID: "m-1", Agent: v1.Agent_AGENT_CODEX}] = &screens.ModelsCacheEntry{
+		Loaded: true,
+		Response: &v1.ListModelsResponse{
+			DefaultModel: "gpt-6",
+			Models: []*v1.ModelInfo{
+				{Slug: "gpt-6", DisplayName: "GPT-6", Efforts: []string{"medium", "high"}, DefaultEffort: "medium"},
+				{Slug: "gpt-5", DisplayName: "GPT-5", Efforts: []string{"low", "medium", "high"}, DefaultEffort: "low"},
+			},
+		},
+	}
+
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600050,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormOpen{
+			ScheduleFormOpen: &corev1.ScheduleFormOpenAction{
+				Mode:      corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_CREATE_NEW,
+				MachineId: "m-1",
+			},
+		}}},
+	})
+	fk := viewFormVM(t, c, "").FormKey
+	formState := func() *screens.ScheduleFormState { return c.m.state.Schedules.Forms[fk] }
+	selectModel := func(now int64, act *corev1.ScheduleFormSelectModelAction) *corev1.ScheduleFormViewModel {
+		act.FormKey = fk
+		c.Dispatch(&corev1.Event{
+			NowMs:  now,
+			Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormSelectModel{ScheduleFormSelectModel: act}}},
+		})
+		return viewFormVM(t, c, fk)
+	}
+
+	vm := selectModel(1791633600060, &corev1.ScheduleFormSelectModelAction{Model: proto.String("gpt-6")})
+	vm = selectModel(1791633600070, &corev1.ScheduleFormSelectModelAction{Effort: proto.String("high")})
+	if vm.GetModel() != "gpt-6" || formState().Config.Effort != "high" || vm.GetEffort() != "high" {
+		t.Fatalf("after model+effort pick: model=%q cfgEffort=%q viewEffort=%q", vm.GetModel(), formState().Config.Effort, vm.GetEffort())
+	}
+
+	// Changing mode preserves model and effort.
+	auto := v1.ApprovalMode_APPROVAL_MODE_AUTO
+	vm = selectModel(1791633600080, &corev1.ScheduleFormSelectModelAction{Mode: &auto})
+	if vm.GetModel() != "gpt-6" || formState().Config.Effort != "high" || vm.GetApprovalMode() != auto {
+		t.Fatalf("after mode pick: model=%q cfgEffort=%q mode=%v", vm.GetModel(), formState().Config.Effort, vm.GetApprovalMode())
+	}
+
+	// Switching to another model clears old effort override (falls back to gpt-5's default "low") and keeps mode.
+	vm = selectModel(1791633600090, &corev1.ScheduleFormSelectModelAction{Model: proto.String("gpt-5")})
+	if vm.GetModel() != "gpt-5" || formState().Config.Effort != "" || vm.GetEffort() != "low" || vm.GetApprovalMode() != auto {
+		t.Fatalf("after switching model: model=%q cfgEffort=%q viewEffort=%q mode=%v", vm.GetModel(), formState().Config.Effort, vm.GetEffort(), vm.GetApprovalMode())
+	}
+
+	// Switching back to default model clears explicit effort override (falls back to default model's "medium").
+	vm = selectModel(1791633600100, &corev1.ScheduleFormSelectModelAction{Effort: proto.String("high")})
+	vm = selectModel(1791633600110, &corev1.ScheduleFormSelectModelAction{Model: proto.String("")})
+	if vm.GetModel() != "" || formState().Config.Effort != "" || vm.GetEffort() != "medium" || vm.GetApprovalMode() != auto {
+		t.Fatalf("after switching back to default model: model=%q cfgEffort=%q viewEffort=%q mode=%v", vm.GetModel(), formState().Config.Effort, vm.GetEffort(), vm.GetApprovalMode())
 	}
 }
 

@@ -72,6 +72,7 @@ type ScheduleFormState struct {
 	Config            lists.StartConfig
 	ConfigInitialized bool
 	ConfigChosen      bool
+	ModelChosen       bool
 	MachineChosen     bool
 	AgentOverride     v1.Agent
 	Message           string

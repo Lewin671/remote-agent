@@ -47,10 +47,9 @@ struct CoreProjectSettingsSheet: View {
             }
         }
         .debugSignal("settings.apply") {
-            let cfg = vm.config
-            var nextModel = cfg.model
-            var nextEffort = cfg.effort
-            var nextStandard = cfg.standardContext
+            var nextModel: String?
+            var nextEffort: String?
+            var nextStandard: Bool?
             for word in (HomeLaunch.value("-settingsEdit") ?? "").split(separator: ",") {
                 switch word {
                 case "standard": nextStandard = true
@@ -61,9 +60,9 @@ struct CoreProjectSettingsSheet: View {
             }
             context.dispatch {
                 $0.navigation.newSessionSelectModel = .with {
-                    $0.model = nextModel
-                    $0.effort = nextEffort
-                    $0.standardContext = nextStandard
+                    if let nextModel { $0.model = nextModel }
+                    if let nextEffort { $0.effort = nextEffort }
+                    if let nextStandard { $0.standardContext = nextStandard }
                 }
             }
             onClose()
@@ -161,9 +160,7 @@ struct CoreProjectSettingsSheet: View {
                                     Haptics.selection()
                                     context.dispatch {
                                         $0.navigation.newSessionSelectModel = .with {
-                                            $0.model = vm.config.model
                                             $0.effort = effort
-                                            $0.standardContext = panel.standardContext
                                         }
                                     }
                                 } label: {
@@ -190,8 +187,6 @@ struct CoreProjectSettingsSheet: View {
                                         Haptics.selection()
                                         context.dispatch {
                                             $0.navigation.newSessionSelectModel = .with {
-                                                $0.model = vm.config.model
-                                                $0.effort = vm.config.effort
                                                 $0.standardContext = std
                                             }
                                         }
@@ -209,12 +204,12 @@ struct CoreProjectSettingsSheet: View {
                         }
                     }
                     modelRow(panel.defaultModelLabel.rendered(), checked: panel.defaultModelChecked) {
-                        pickModel(slug: "", vm: vm, panel: panel)
+                        pickModel(slug: "")
                     }
                     let shown = allModels ? panel.models : panel.models.filter { !$0.hiddenWhenFolded }
                     ForEach(shown, id: \.slug) { m in
                         modelRow(m.displayName.isEmpty ? m.slug : m.displayName, checked: m.checked) {
-                            pickModel(slug: m.slug, vm: vm, panel: panel)
+                            pickModel(slug: m.slug)
                         }
                     }
                     if !allModels && shown.count < panel.models.count {
@@ -226,13 +221,11 @@ struct CoreProjectSettingsSheet: View {
         }
     }
 
-    private func pickModel(slug: String, vm: PBCoreNewSessionViewModel, panel: PBCoreNewSessionModelPanelView) {
+    private func pickModel(slug: String) {
         Haptics.selection()
         context.dispatch {
             $0.navigation.newSessionSelectModel = .with {
                 $0.model = slug
-                $0.effort = ""
-                $0.standardContext = panel.standardContext
             }
         }
     }

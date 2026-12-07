@@ -28,10 +28,9 @@ function ModelPanelBody({ children }: { children: ReactNode }) {
 }
 
 /** Only new-task panels use this layout. Settings and schedules retain theirs. */
-export function NewTaskModelPanel({ panel, selectedModel, onSelectModel, onRetryModels, onClose }: {
+export function NewTaskModelPanel({ panel, onSelectModel, onRetryModels, onClose }: {
   panel: NewSessionModelPanelView;
-  selectedModel: string;
-  onSelectModel: (model: string, effort: string, standardContext?: boolean) => void;
+  onSelectModel: (patch: { model?: string; effort?: string; standardContext?: boolean }) => void;
   onRetryModels: () => void;
   onClose: () => void;
 }) {
@@ -47,7 +46,7 @@ export function NewTaskModelPanel({ panel, selectedModel, onSelectModel, onRetry
   const defaultModel = renderText(panel.defaultModelLabel);
   const isLoading = panel.panelState === NewSessionModelPanelState.LOADING;
   const isReady = !isLoading && panel.panelState !== NewSessionModelPanelState.ERROR;
-  const pick = (slug: string) => { onSelectModel(slug, ""); setAll(false); };
+  const pick = (slug: string) => { onSelectModel({ model: slug }); setAll(false); };
   const options = (values: readonly string[]) => values.map((value) => ({ value, label: value, disabled: !enabled }));
   return (
     <div className="new-task-model-panel" data-page={all ? "all" : "main"}>
@@ -64,7 +63,7 @@ export function NewTaskModelPanel({ panel, selectedModel, onSelectModel, onRetry
               {panel.effortChoices.length > 0 && (
                 <>
                   <div className="fl">{effortTitle}</div>
-                  <Segmented className="full" label={t("models.effort")} value={panel.selectedEffort} onChange={(effort) => onSelectModel(selectedModel, effort)} options={options(panel.effortChoices)} />
+                  <Segmented className="full" label={t("models.effort")} value={panel.selectedEffort} onChange={(effort) => onSelectModel({ effort })} options={options(panel.effortChoices)} />
                 </>
               )}
               {effortNote && <div className="hint">{effortNote}</div>}
@@ -77,7 +76,7 @@ export function NewTaskModelPanel({ panel, selectedModel, onSelectModel, onRetry
                     className="full"
                     label={t("models.context_window")}
                     value={panel.standardContext ? "standard" : "extended"}
-                    onChange={(value) => onSelectModel(selectedModel, panel.selectedEffort, value === "standard")}
+                    onChange={(value) => onSelectModel({ standardContext: value === "standard" })}
                     options={[{ value: "extended", label: t("models.extended_window"), disabled: !enabled }, { value: "standard", label: t("models.standard_window"), disabled: !enabled }]}
                   />
                 </>
