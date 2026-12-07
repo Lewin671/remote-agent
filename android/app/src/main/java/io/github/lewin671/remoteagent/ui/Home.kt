@@ -125,26 +125,17 @@ fun HomeScreen() {
             contentPadding = shellPadding(),
         ) {
             item(key = "headline") {
-                val clockWarning = uiText(vm.clockSkewBannerText)
-                val recoveryNotice = if (settingsView.isManager) uiText(settingsView.recoveryBannerText) else ""
                 Column {
                     if (hasHeadline) Headline(vm.headline) { details = true }
                     UpdateNotice(Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp)) { updating = true }
-                    if (clockWarning.isNotEmpty()) {
-                        Notice(
-                            clockWarning,
-                            Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp),
-                            NoticeTone.WARN,
-                        )
-                    }
-                    if (recoveryNotice.isNotEmpty()) {
-                        Notice(
-                            recoveryNotice,
-                            Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp),
-                            NoticeTone.WARN,
-                            action = if (settingsView.recoveryPending) uiText(UiMessages.dockHandle()) else null,
-                            onAction = if (settingsView.recoveryPending) nav.recovery else null,
-                        )
+                    CoreBanners(vm.bannersList, Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp)) { kind ->
+                        when (kind) {
+                            BannerKind.BANNER_KIND_RECOVERY -> nav.recovery()
+                            BannerKind.BANNER_KIND_LIST_ERROR,
+                            BannerKind.BANNER_KIND_PREFS_LOAD_FAILED,
+                            -> remote.coreHost.retryHomeLoad()
+                            else -> Unit
+                        }
                     }
                     if (vm.canFilter) FilterField(
                         filterText,
@@ -259,20 +250,30 @@ fun HomeScreen() {
                 }
             }
 
-            if (vm.hasEndedTail() && vm.endedTail.text.isCoreTextNotEmpty()) {
+            if (vm.hasEndedTail() && (vm.endedTail.summaryText.isCoreTextNotEmpty() || vm.endedTail.text.isCoreTextNotEmpty())) {
                 item(key = "tail") {
                     val tail = vm.endedTail
-                    if (tail.kind == TailKind.TAIL_KIND_MORE_ON_SERVER) {
-                        LaunchedEffect(vm.endedTotal, vm.endedGroupsCount) {
+                    if (tail.canLoadMore) {
+                        LaunchedEffect(vm.endedLimit, vm.endedTotal, tail.canLoadMore) {
                             remote.coreHost.loadMoreHomeEnded()
                         }
                     }
                     animatedItem {
-                        ListMore(
-                            uiText(tail.text),
-                            if (tail.retry) ({ remote.coreHost.retryHomeLoad() }) else null,
-                            Modifier.testTag("timeline-tail"),
-                        )
+                        Column(Modifier.testTag("timeline-tail")) {
+                            if (tail.summaryText.isCoreTextNotEmpty()) {
+                                ListMore(uiText(tail.summaryText), null)
+                            }
+                            if (tail.text.isCoreTextNotEmpty()) {
+                                ListMore(
+                                    uiText(tail.text),
+                                    when {
+                                        tail.retry -> ({ remote.coreHost.retryHomeLoad() })
+                                        tail.canLoadMore -> ({ remote.coreHost.loadMoreHomeEnded() })
+                                        else -> null
+                                    },
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -283,6 +284,34 @@ fun HomeScreen() {
     if (details) ServerDetails(connView) { details = false }
     if (pick) PickProjectSheet(vm.sidebarProjects, onClose = { pick = false })
     if (menu) ScopeSheet(vm, onPick = { remote.coreHost.setHomeScope(it) }) { menu = false }
+}
+
+/** Core-driven banners shared by Home and ManageProjects. */
+@Composable
+internal fun CoreBanners(
+    banners: List<BannerView>,
+    modifier: Modifier = Modifier,
+    onAction: (BannerKind) -> Unit = {},
+) {
+    banners.forEach { b ->
+        val msg = uiText(b.text)
+        if (msg.isNotEmpty()) {
+            val tone = when {
+                b.errorTone -> NoticeTone.ERROR
+                b.warnTone -> NoticeTone.WARN
+                else -> NoticeTone.PLAIN
+            }
+            val act = uiText(b.actionLabel).ifEmpty { null }
+            Notice(
+                msg,
+                modifier,
+                tone,
+                action = act,
+                onAction = if (act != null) ({ onAction(b.kind) }) else null,
+                icon = if (b.syncing) Lucide.LoaderCircle else null,
+            )
+        }
+    }
 }
 
 /**

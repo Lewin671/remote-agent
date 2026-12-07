@@ -37,4 +37,27 @@ public interface TailRowViewOrBuilder extends
    * @return The retry.
    */
   boolean getRetry();
+
+  /**
+   * <code>bool can_load_more = 4 [json_name = "canLoadMore"];</code>
+   * @return The canLoadMore.
+   */
+  boolean getCanLoadMore();
+
+  /**
+   * <code>bool auto_load = 5 [json_name = "autoLoad"];</code>
+   * @return The autoLoad.
+   */
+  boolean getAutoLoad();
+
+  /**
+   * <code>.remoteagent.core.v1.Text summary_text = 6 [json_name = "summaryText"];</code>
+   * @return Whether the summaryText field is set.
+   */
+  boolean hasSummaryText();
+  /**
+   * <code>.remoteagent.core.v1.Text summary_text = 6 [json_name = "summaryText"];</code>
+   * @return The summaryText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getSummaryText();
 }

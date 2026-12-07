@@ -17,7 +17,6 @@
 "approval_handled" = "已处理";
 "approval_handled_in_terminal" = "已在终端处理";
 "approval_handled_other_device" = "已在另一端处理";
-"approval_ios_unknown_result" = "结果未知";
 "approval_reason_placeholder" = "说说该怎么做，可以不填";
 "approval_retry_deny" = "重试拒绝";
 "approval_scroll_to_view" = "往下看完整命令";

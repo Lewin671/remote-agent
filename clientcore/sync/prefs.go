@@ -38,6 +38,17 @@ type SettledPrefs struct {
 	ErrorReason world.Reason
 }
 
+// RetryPrefsLoad retries fetching account prefs when the initial load failed or decoded broken.
+func (e *Engine) RetryPrefsLoad(ctx *StepContext) {
+	if !e.running || !e.w.LivePushConnected || e.prefs.Loaded || e.prefsLoadOpID != 0 {
+		return
+	}
+	if !e.prefs.LoadFailed && !e.prefs.Broken {
+		return
+	}
+	e.startLoadPrefs(ctx)
+}
+
 func (e *Engine) startLoadPrefs(ctx *StepContext) {
 	if !e.running {
 		return

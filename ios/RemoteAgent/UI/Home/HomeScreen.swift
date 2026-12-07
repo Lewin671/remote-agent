@@ -85,9 +85,9 @@ struct HomeContent: View {
             LazyVStack(alignment: .leading, spacing: 0) {
                 HomeHeadlineView(headline: home.headline, connection: connection)
                 HomeNotices(
-                    home: home,
-                    settings: settings,
-                    onOpenSecurity: onOpenSecurity
+                    banners: home.banners,
+                    onOpenSecurity: onOpenSecurity,
+                    onRetryLoad: onRetryLoad
                 )
                 .padding(.horizontal, DS.Space.card)
                 .padding(.top, 12)
@@ -241,19 +241,27 @@ struct HomeContent: View {
     }
 
     @ViewBuilder private var tailSection: some View {
-        let filterText = home.filterSummary.rendered()
         let tail = home.endedTail
+        let summaryText = tail.summaryText.rendered()
         let tailText = tail.text.rendered()
-        if !filterText.isEmpty || (tail.kind != .unspecified && !tailText.isEmpty) {
+        if !summaryText.isEmpty || (tail.kind != .unspecified && !tailText.isEmpty) {
             VStack(alignment: .leading, spacing: 6) {
-                if !filterText.isEmpty {
-                    Text(filterText)
+                if !summaryText.isEmpty {
+                    Text(summaryText)
                         .font(.subheadline)
                         .foregroundStyle(DS.ink2)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 if tail.kind == .loading || tail.kind == .offline || tail.kind == .failed {
                     EarlierTail(tailText, retry: tail.retry, onRetry: onRetryLoad)
+                } else if tail.canLoadMore, !tailText.isEmpty {
+                    Button(action: onLoadMoreEnded) {
+                        Text(tailText)
+                            .font(.subheadline)
+                            .foregroundStyle(DS.ink2)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .buttonStyle(.plain)
                 } else if !tailText.isEmpty {
                     Text(tailText)
                         .font(.subheadline)
@@ -265,8 +273,8 @@ struct HomeContent: View {
             .padding(.top, 13)
             .padding(.bottom, 4)
             .accessibilityIdentifier("timeline-tail")
-            .task(id: "\(home.endedLimit):\(home.endedTotal):\(home.hasMoreEnded_p)") {
-                if tail.kind == .moreEnded || tail.kind == .moreOnServer || home.hasMoreEnded_p {
+            .task(id: "\(home.endedLimit):\(home.endedTotal):\(tail.canLoadMore)") {
+                if tail.canLoadMore {
                     onLoadMoreEnded()
                 }
             }
@@ -377,26 +385,33 @@ private struct HomeHeadlineView: View {
     }
 }
 
-/// Notices under the headline: device clock skew and recovery requests.
+/// Notices under the headline, rendered directly from Core's `PBCoreBannerView` list.
 private struct HomeNotices: View {
-    let home: PBCoreHomeViewModel
-    let settings: PBSettingsViewModel
+    let banners: [PBCoreBannerView]
     let onOpenSecurity: () -> Void
+    let onRetryLoad: () -> Void
 
     var body: some View {
-        let clockWarning = home.hasClockSkewBannerText ? home.clockSkewBannerText.rendered() : ""
-        let recoveryNotice = settings.isManager ? settings.recoveryBannerText.rendered() : ""
         VStack(spacing: 8) {
-            if !clockWarning.isEmpty {
-                Notice(clockWarning, tone: .attention, symbol: "clock")
-            }
-            if !recoveryNotice.isEmpty {
-                Notice(
-                    recoveryNotice,
-                    tone: .attention,
-                    action: settings.recoveryPending ? L10n.dockHandle() : nil,
-                    onAction: settings.recoveryPending ? onOpenSecurity : nil
-                )
+            ForEach(banners, id: \.kind) { b in
+                let msg = b.text.rendered()
+                if !msg.isEmpty {
+                    let act = b.actionLabel.rendered()
+                    let tone: NoticeTone = b.errorTone ? .error : (b.warnTone ? .attention : .plain)
+                    Notice(
+                        msg,
+                        tone: tone,
+                        symbol: b.kind == .clockSkew ? "clock" : nil,
+                        action: act.isEmpty ? nil : act,
+                        onAction: act.isEmpty ? nil : {
+                            switch b.kind {
+                            case .recovery: onOpenSecurity()
+                            case .listError, .prefsLoadFailed: onRetryLoad()
+                            default: break
+                            }
+                        }
+                    )
+                }
             }
         }
     }

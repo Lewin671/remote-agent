@@ -241,6 +241,9 @@ message TailRowView {
   TailKind kind = 1;
   Text text = 2;
   bool retry = 3;
+  bool can_load_more = 4;
+  bool auto_load = 5;
+  Text summary_text = 6;
 }
 
 message ScopeRowView {
@@ -283,15 +286,30 @@ message ProjectListingView {
   bool load_failed = 11;
 }
 
-message HomePrefsBannerView {
-  bool visible = 1;
-  bool syncing = 2;
-  bool error_tone = 3;
-  Text text = 4;
-  bool can_retry = 5;
+enum BannerKind {
+  BANNER_KIND_UNSPECIFIED = 0;
+  BANNER_KIND_CLOCK_SKEW = 1;
+  BANNER_KIND_RECOVERY = 2;
+  BANNER_KIND_LIST_ERROR = 3;
+  BANNER_KIND_PREFS_SYNCING = 4;
+  BANNER_KIND_PREFS_LOAD_FAILED = 5;
+  BANNER_KIND_BLOCKED = 6;
+  BANNER_KIND_SAVE_ERROR = 7;
+  BANNER_KIND_CHANGED_ELSEWHERE = 8;
+}
+
+message BannerView {
+  BannerKind kind = 1;
+  Text text = 2;
+  Text action_label = 3;
+  bool warn_tone = 4;
+  bool error_tone = 5;
+  bool syncing = 6;
 }
 
 message HomeViewModel {
+  reserved 11, 12, 28, 30, 31, 32, 33;
+  reserved "filter_summary", "no_matches", "has_more_ended", "list_error_text", "clock_skew_banner_text", "prefs_banner", "has_more_sessions";
   bool scope_selectable = 2;
   string scope_key = 3;
   Text scope_title = 4;
@@ -301,8 +319,6 @@ message HomeViewModel {
   HomeEmptyView empty = 8;
   bool can_filter = 9;
   string filter_query = 10;
-  Text filter_summary = 11;
-  bool no_matches = 12;
   int32 waiting_total = 13;
   int32 live_total = 14;
   int32 ended_total = 15;
@@ -318,18 +334,14 @@ message HomeViewModel {
   ProjectListingView sidebar_projects = 25;
   bool can_start = 26;
   string selected_session_id = 27;
-  bool has_more_ended = 28;
   HomeQuestionCardView top_attention_question = 29;
-  Text list_error_text = 30;
-  Text clock_skew_banner_text = 31;
-  HomePrefsBannerView prefs_banner = 32;
-  bool has_more_sessions = 33;
   // Effective ended-session display limit applied by Core (default lists.EndedPage = 30).
   int32 ended_limit = 34;
   // Max collapsed attention rows on mobile Home; 0 means show all (e.g. while filtering).
   int32 attention_fold_limit = 35;
   // Max collapsed running rows on mobile Home; 0 means show all (e.g. while filtering).
   int32 running_fold_limit = 36;
+  repeated BannerView banners = 37;
 }
 
 message HomeQuestionOptionView {
@@ -357,6 +369,9 @@ message HomeQuestionCardView {
   HomeFocusPhase phase = 16;
   int32 picked_option_num = 17;
   Text resolution_text = 18;
+  Text error_text = 19;
+  bool can_retry = 20;
+  int32 highlighted_option_num = 21;
 }
 
 message HomeResolveApprovalAction {

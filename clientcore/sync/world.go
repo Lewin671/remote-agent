@@ -265,6 +265,9 @@ func (e *Engine) refreshWorld() {
 	w.ReachabilityUnknown = e.coldStartGraceActive()
 	w.Removed = e.removed
 	w.AuthorityDeviceID = e.security.AuthorityDeviceID
+	w.RecoveryPending = e.security.RecoveryPending
+	w.RecoveryReadyMs = e.security.RecoveryReadyMs
+	w.RecoveryStatusStale = e.security.RecoveryStatusStale
 	w.World.SessionListFailed = !w.SessionListError.IsZero()
 	w.World.Prefs = e.prefs.Prefs
 	w.World.PrefsLoaded = e.prefs.Loaded

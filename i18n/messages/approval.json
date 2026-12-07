@@ -258,20 +258,6 @@
     "zh-CN": "看完整命令"
   },
   {
-    "en": "Unknown result",
-    "key": "approval.ios_unknown_result",
-    "notes": " iOS 会话批次 B，保留原中文。界面或 VoiceOver 文案；沿用现有组件空间和换行，按钮保持紧凑。 无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "结果未知"
-  },
-  {
     "en": "Suggest what to do instead (optional)",
     "key": "approval.reason_placeholder",
     "notes": "审批卡及详情页的操作/状态文字。说明/反馈正文，允许多行。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",

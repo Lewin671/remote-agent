@@ -5,22 +5,36 @@ import { t } from "../i18n";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useCoreHost, useProjectView, type Go } from "../core/host";
 import { renderText } from "../core/text";
-import type { HomePrefsBannerView, ProjectListingView, ProjectRowView } from "../gen/remoteagent/core/v1/home_view_pb";
+import { type BannerKind, type BannerView, type ProjectListingView, type ProjectRowView } from "../gen/remoteagent/core/v1/home_view_pb";
 import type { DirPickerView, HiddenProjectNoticeView, ManageProjectsView } from "../gen/remoteagent/core/v1/project_view_pb";
 import type { Remote } from "../remote";
 import { ActionSheet, Alert, Avatar, Banner, NavBar, PathText, Segmented, Sheet, StateMark } from "../ui";
 import { Ellipsis, Laptop, LoaderCircle, Plus, Search, X } from "../icons";
 import { DirBrowserView } from "./DirBrowser";
 
-/** What the list's sync is doing on Home banners: saving or load failed. */
-export function PrefsBanner({ banner, onRetry, quiet }: { banner?: HomePrefsBannerView; onRetry: () => void; quiet?: boolean }) {
-  if (!banner?.visible) return null;
-  if (banner.syncing) return <Banner><LoaderCircle /> {renderText(banner.text) || t("projects.syncing")}</Banner>;
-  if (quiet) return null;
-  if (banner.errorTone) {
-    return <Banner kind="err" action={banner.canRetry ? t("common.retry") : undefined} onAction={banner.canRetry ? onRetry : undefined}>{renderText(banner.text) || t("projects.load_failed")}</Banner>;
-  }
-  return null;
+/** Core-driven banners shared by Home and ManageProjects. */
+export function CoreBanners({ banners, onAction }: { banners: readonly BannerView[]; onAction: (kind: BannerKind) => void }) {
+  return (
+    <>
+      {banners.map((b) => {
+        const kind = b.errorTone ? "err" : b.warnTone ? "warn" : undefined;
+        const msg = renderText(b.text);
+        if (!msg) return null;
+        const act = renderText(b.actionLabel);
+        return (
+          <Banner
+            key={b.kind}
+            kind={kind}
+            action={act || undefined}
+            onAction={act ? () => onAction(b.kind) : undefined}
+          >
+            {b.syncing && <><LoaderCircle />{" "}</>}
+            {msg}
+          </Banner>
+        );
+      })}
+    </>
+  );
 }
 
 /** One project row rendered directly from Core's ProjectRowView. */

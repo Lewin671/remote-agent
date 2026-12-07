@@ -70,11 +70,12 @@ func buildProjectDetailView(st *State, key string, endedLimit int) *corev1.Proje
 
 	var tail *corev1.TailRowView
 	if page.Tail != nil {
-		tail = buildTailRow(page.Tail, ReasonText(st.SessionListError))
+		tail = buildTailRow(page.Tail, ReasonText(st.SessionListError), false, false, nil)
 	} else if page.EndedTotal > int32(len(page.Ended)) {
 		tail = &corev1.TailRowView{
-			Kind: corev1.TailKind_TAIL_KIND_MORE_ENDED,
-			Text: text.Msg(text.KeyHomeTotal, text.Int("count", int64(page.EndedTotal))),
+			Kind:        corev1.TailKind_TAIL_KIND_MORE_ENDED,
+			Text:        text.Msg(text.KeyHomeTotal, text.Int("count", int64(page.EndedTotal))),
+			CanLoadMore: page.HasMoreEnded,
 		}
 	}
 

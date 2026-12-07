@@ -103,23 +103,6 @@ public interface HomeViewModelOrBuilder extends
       getFilterQueryBytes();
 
   /**
-   * <code>.remoteagent.core.v1.Text filter_summary = 11 [json_name = "filterSummary"];</code>
-   * @return Whether the filterSummary field is set.
-   */
-  boolean hasFilterSummary();
-  /**
-   * <code>.remoteagent.core.v1.Text filter_summary = 11 [json_name = "filterSummary"];</code>
-   * @return The filterSummary.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getFilterSummary();
-
-  /**
-   * <code>bool no_matches = 12 [json_name = "noMatches"];</code>
-   * @return The noMatches.
-   */
-  boolean getNoMatches();
-
-  /**
    * <code>int32 waiting_total = 13 [json_name = "waitingTotal"];</code>
    * @return The waitingTotal.
    */
@@ -269,12 +252,6 @@ public interface HomeViewModelOrBuilder extends
       getSelectedSessionIdBytes();
 
   /**
-   * <code>bool has_more_ended = 28 [json_name = "hasMoreEnded"];</code>
-   * @return The hasMoreEnded.
-   */
-  boolean getHasMoreEnded();
-
-  /**
    * <code>.remoteagent.core.v1.HomeQuestionCardView top_attention_question = 29 [json_name = "topAttentionQuestion"];</code>
    * @return Whether the topAttentionQuestion field is set.
    */
@@ -284,45 +261,6 @@ public interface HomeViewModelOrBuilder extends
    * @return The topAttentionQuestion.
    */
   io.github.lewin671.remoteagent.core.proto.HomeQuestionCardView getTopAttentionQuestion();
-
-  /**
-   * <code>.remoteagent.core.v1.Text list_error_text = 30 [json_name = "listErrorText"];</code>
-   * @return Whether the listErrorText field is set.
-   */
-  boolean hasListErrorText();
-  /**
-   * <code>.remoteagent.core.v1.Text list_error_text = 30 [json_name = "listErrorText"];</code>
-   * @return The listErrorText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getListErrorText();
-
-  /**
-   * <code>.remoteagent.core.v1.Text clock_skew_banner_text = 31 [json_name = "clockSkewBannerText"];</code>
-   * @return Whether the clockSkewBannerText field is set.
-   */
-  boolean hasClockSkewBannerText();
-  /**
-   * <code>.remoteagent.core.v1.Text clock_skew_banner_text = 31 [json_name = "clockSkewBannerText"];</code>
-   * @return The clockSkewBannerText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getClockSkewBannerText();
-
-  /**
-   * <code>.remoteagent.core.v1.HomePrefsBannerView prefs_banner = 32 [json_name = "prefsBanner"];</code>
-   * @return Whether the prefsBanner field is set.
-   */
-  boolean hasPrefsBanner();
-  /**
-   * <code>.remoteagent.core.v1.HomePrefsBannerView prefs_banner = 32 [json_name = "prefsBanner"];</code>
-   * @return The prefsBanner.
-   */
-  io.github.lewin671.remoteagent.core.proto.HomePrefsBannerView getPrefsBanner();
-
-  /**
-   * <code>bool has_more_sessions = 33 [json_name = "hasMoreSessions"];</code>
-   * @return The hasMoreSessions.
-   */
-  boolean getHasMoreSessions();
 
   /**
    * <pre>
@@ -353,4 +291,18 @@ public interface HomeViewModelOrBuilder extends
    * @return The runningFoldLimit.
    */
   int getRunningFoldLimit();
+
+  /**
+   * <code>repeated .remoteagent.core.v1.BannerView banners = 37 [json_name = "banners"];</code>
+   */
+  java.util.List<io.github.lewin671.remoteagent.core.proto.BannerView> 
+      getBannersList();
+  /**
+   * <code>repeated .remoteagent.core.v1.BannerView banners = 37 [json_name = "banners"];</code>
+   */
+  io.github.lewin671.remoteagent.core.proto.BannerView getBanners(int index);
+  /**
+   * <code>repeated .remoteagent.core.v1.BannerView banners = 37 [json_name = "banners"];</code>
+   */
+  int getBannersCount();
 }

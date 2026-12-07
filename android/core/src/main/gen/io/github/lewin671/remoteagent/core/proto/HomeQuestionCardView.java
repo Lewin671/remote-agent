@@ -816,6 +816,106 @@ public  final class HomeQuestionCardView extends
     bitField0_ = (bitField0_ & ~0x00000040);
   }
 
+  public static final int ERROR_TEXT_FIELD_NUMBER = 19;
+  private io.github.lewin671.remoteagent.core.proto.Text errorText_;
+  /**
+   * <code>.remoteagent.core.v1.Text error_text = 19 [json_name = "errorText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasErrorText() {
+    return ((bitField0_ & 0x00000080) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text error_text = 19 [json_name = "errorText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getErrorText() {
+    return errorText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : errorText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text error_text = 19 [json_name = "errorText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    errorText_ = value;
+    bitField0_ |= 0x00000080;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text error_text = 19 [json_name = "errorText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (errorText_ != null &&
+        errorText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      errorText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(errorText_).mergeFrom(value).buildPartial();
+    } else {
+      errorText_ = value;
+    }
+    bitField0_ |= 0x00000080;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text error_text = 19 [json_name = "errorText"];</code>
+   */
+  private void clearErrorText() {
+    errorText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000080);
+  }
+
+  public static final int CAN_RETRY_FIELD_NUMBER = 20;
+  private boolean canRetry_;
+  /**
+   * <code>bool can_retry = 20 [json_name = "canRetry"];</code>
+   * @return The canRetry.
+   */
+  @java.lang.Override
+  public boolean getCanRetry() {
+    return canRetry_;
+  }
+  /**
+   * <code>bool can_retry = 20 [json_name = "canRetry"];</code>
+   * @param value The canRetry to set.
+   */
+  private void setCanRetry(boolean value) {
+    
+    canRetry_ = value;
+  }
+  /**
+   * <code>bool can_retry = 20 [json_name = "canRetry"];</code>
+   */
+  private void clearCanRetry() {
+
+    canRetry_ = false;
+  }
+
+  public static final int HIGHLIGHTED_OPTION_NUM_FIELD_NUMBER = 21;
+  private int highlightedOptionNum_;
+  /**
+   * <code>int32 highlighted_option_num = 21 [json_name = "highlightedOptionNum"];</code>
+   * @return The highlightedOptionNum.
+   */
+  @java.lang.Override
+  public int getHighlightedOptionNum() {
+    return highlightedOptionNum_;
+  }
+  /**
+   * <code>int32 highlighted_option_num = 21 [json_name = "highlightedOptionNum"];</code>
+   * @param value The highlightedOptionNum to set.
+   */
+  private void setHighlightedOptionNum(int value) {
+    
+    highlightedOptionNum_ = value;
+  }
+  /**
+   * <code>int32 highlighted_option_num = 21 [json_name = "highlightedOptionNum"];</code>
+   */
+  private void clearHighlightedOptionNum() {
+
+    highlightedOptionNum_ = 0;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.HomeQuestionCardView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1719,6 +1819,109 @@ public  final class HomeQuestionCardView extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.Text error_text = 19 [json_name = "errorText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasErrorText() {
+      return instance.hasErrorText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text error_text = 19 [json_name = "errorText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getErrorText() {
+      return instance.getErrorText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text error_text = 19 [json_name = "errorText"];</code>
+     */
+    public Builder setErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setErrorText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text error_text = 19 [json_name = "errorText"];</code>
+     */
+    public Builder setErrorText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setErrorText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text error_text = 19 [json_name = "errorText"];</code>
+     */
+    public Builder mergeErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeErrorText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text error_text = 19 [json_name = "errorText"];</code>
+     */
+    public Builder clearErrorText() {  copyOnWrite();
+      instance.clearErrorText();
+      return this;
+    }
+
+    /**
+     * <code>bool can_retry = 20 [json_name = "canRetry"];</code>
+     * @return The canRetry.
+     */
+    @java.lang.Override
+    public boolean getCanRetry() {
+      return instance.getCanRetry();
+    }
+    /**
+     * <code>bool can_retry = 20 [json_name = "canRetry"];</code>
+     * @param value The canRetry to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCanRetry(boolean value) {
+      copyOnWrite();
+      instance.setCanRetry(value);
+      return this;
+    }
+    /**
+     * <code>bool can_retry = 20 [json_name = "canRetry"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCanRetry() {
+      copyOnWrite();
+      instance.clearCanRetry();
+      return this;
+    }
+
+    /**
+     * <code>int32 highlighted_option_num = 21 [json_name = "highlightedOptionNum"];</code>
+     * @return The highlightedOptionNum.
+     */
+    @java.lang.Override
+    public int getHighlightedOptionNum() {
+      return instance.getHighlightedOptionNum();
+    }
+    /**
+     * <code>int32 highlighted_option_num = 21 [json_name = "highlightedOptionNum"];</code>
+     * @param value The highlightedOptionNum to set.
+     * @return This builder for chaining.
+     */
+    public Builder setHighlightedOptionNum(int value) {
+      copyOnWrite();
+      instance.setHighlightedOptionNum(value);
+      return this;
+    }
+    /**
+     * <code>int32 highlighted_option_num = 21 [json_name = "highlightedOptionNum"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearHighlightedOptionNum() {
+      copyOnWrite();
+      instance.clearHighlightedOptionNum();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.HomeQuestionCardView)
   }
   @java.lang.Override
@@ -1754,12 +1957,16 @@ public  final class HomeQuestionCardView extends
             "phase_",
             "pickedOptionNum_",
             "resolutionText_",
+            "errorText_",
+            "canRetry_",
+            "highlightedOptionNum_",
           };
           java.lang.String info =
-              "\u0000\u0011\u0000\u0001\u0001\u0012\u0011\u0000\u0001\u0000\u0001\u0208\u0002\u0208" +
+              "\u0000\u0014\u0000\u0001\u0001\u0015\u0014\u0000\u0001\u0000\u0001\u0208\u0002\u0208" +
               "\u0003\u0208\u0004\u0003\u0005\u1009\u0000\u0006\u1009\u0001\u0007\u1009\u0002\b" +
               "\u1009\u0003\t\u0208\n\u0208\u000b\u001b\f\u0007\r\u1009\u0004\u000f\u1009\u0005" +
-              "\u0010\f\u0011\u0004\u0012\u1009\u0006";
+              "\u0010\f\u0011\u0004\u0012\u1009\u0006\u0013\u1009\u0007\u0014\u0007\u0015\u0004" +
+              "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

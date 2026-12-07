@@ -133,6 +133,106 @@ public  final class TailRowView extends
     retry_ = false;
   }
 
+  public static final int CAN_LOAD_MORE_FIELD_NUMBER = 4;
+  private boolean canLoadMore_;
+  /**
+   * <code>bool can_load_more = 4 [json_name = "canLoadMore"];</code>
+   * @return The canLoadMore.
+   */
+  @java.lang.Override
+  public boolean getCanLoadMore() {
+    return canLoadMore_;
+  }
+  /**
+   * <code>bool can_load_more = 4 [json_name = "canLoadMore"];</code>
+   * @param value The canLoadMore to set.
+   */
+  private void setCanLoadMore(boolean value) {
+    
+    canLoadMore_ = value;
+  }
+  /**
+   * <code>bool can_load_more = 4 [json_name = "canLoadMore"];</code>
+   */
+  private void clearCanLoadMore() {
+
+    canLoadMore_ = false;
+  }
+
+  public static final int AUTO_LOAD_FIELD_NUMBER = 5;
+  private boolean autoLoad_;
+  /**
+   * <code>bool auto_load = 5 [json_name = "autoLoad"];</code>
+   * @return The autoLoad.
+   */
+  @java.lang.Override
+  public boolean getAutoLoad() {
+    return autoLoad_;
+  }
+  /**
+   * <code>bool auto_load = 5 [json_name = "autoLoad"];</code>
+   * @param value The autoLoad to set.
+   */
+  private void setAutoLoad(boolean value) {
+    
+    autoLoad_ = value;
+  }
+  /**
+   * <code>bool auto_load = 5 [json_name = "autoLoad"];</code>
+   */
+  private void clearAutoLoad() {
+
+    autoLoad_ = false;
+  }
+
+  public static final int SUMMARY_TEXT_FIELD_NUMBER = 6;
+  private io.github.lewin671.remoteagent.core.proto.Text summaryText_;
+  /**
+   * <code>.remoteagent.core.v1.Text summary_text = 6 [json_name = "summaryText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasSummaryText() {
+    return ((bitField0_ & 0x00000002) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text summary_text = 6 [json_name = "summaryText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getSummaryText() {
+    return summaryText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : summaryText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text summary_text = 6 [json_name = "summaryText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setSummaryText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    summaryText_ = value;
+    bitField0_ |= 0x00000002;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text summary_text = 6 [json_name = "summaryText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeSummaryText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (summaryText_ != null &&
+        summaryText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      summaryText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(summaryText_).mergeFrom(value).buildPartial();
+    } else {
+      summaryText_ = value;
+    }
+    bitField0_ |= 0x00000002;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text summary_text = 6 [json_name = "summaryText"];</code>
+   */
+  private void clearSummaryText() {
+    summaryText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000002);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.TailRowView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -351,6 +451,109 @@ public  final class TailRowView extends
       return this;
     }
 
+    /**
+     * <code>bool can_load_more = 4 [json_name = "canLoadMore"];</code>
+     * @return The canLoadMore.
+     */
+    @java.lang.Override
+    public boolean getCanLoadMore() {
+      return instance.getCanLoadMore();
+    }
+    /**
+     * <code>bool can_load_more = 4 [json_name = "canLoadMore"];</code>
+     * @param value The canLoadMore to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCanLoadMore(boolean value) {
+      copyOnWrite();
+      instance.setCanLoadMore(value);
+      return this;
+    }
+    /**
+     * <code>bool can_load_more = 4 [json_name = "canLoadMore"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCanLoadMore() {
+      copyOnWrite();
+      instance.clearCanLoadMore();
+      return this;
+    }
+
+    /**
+     * <code>bool auto_load = 5 [json_name = "autoLoad"];</code>
+     * @return The autoLoad.
+     */
+    @java.lang.Override
+    public boolean getAutoLoad() {
+      return instance.getAutoLoad();
+    }
+    /**
+     * <code>bool auto_load = 5 [json_name = "autoLoad"];</code>
+     * @param value The autoLoad to set.
+     * @return This builder for chaining.
+     */
+    public Builder setAutoLoad(boolean value) {
+      copyOnWrite();
+      instance.setAutoLoad(value);
+      return this;
+    }
+    /**
+     * <code>bool auto_load = 5 [json_name = "autoLoad"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearAutoLoad() {
+      copyOnWrite();
+      instance.clearAutoLoad();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text summary_text = 6 [json_name = "summaryText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasSummaryText() {
+      return instance.hasSummaryText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text summary_text = 6 [json_name = "summaryText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getSummaryText() {
+      return instance.getSummaryText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text summary_text = 6 [json_name = "summaryText"];</code>
+     */
+    public Builder setSummaryText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setSummaryText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text summary_text = 6 [json_name = "summaryText"];</code>
+     */
+    public Builder setSummaryText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setSummaryText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text summary_text = 6 [json_name = "summaryText"];</code>
+     */
+    public Builder mergeSummaryText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeSummaryText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text summary_text = 6 [json_name = "summaryText"];</code>
+     */
+    public Builder clearSummaryText() {  copyOnWrite();
+      instance.clearSummaryText();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.TailRowView)
   }
   @java.lang.Override
@@ -371,10 +574,13 @@ public  final class TailRowView extends
             "kind_",
             "text_",
             "retry_",
+            "canLoadMore_",
+            "autoLoad_",
+            "summaryText_",
           };
           java.lang.String info =
-              "\u0000\u0003\u0000\u0001\u0001\u0003\u0003\u0000\u0000\u0000\u0001\f\u0002\u1009" +
-              "\u0000\u0003\u0007";
+              "\u0000\u0006\u0000\u0001\u0001\u0006\u0006\u0000\u0000\u0000\u0001\f\u0002\u1009" +
+              "\u0000\u0003\u0007\u0004\u0007\u0005\u0007\u0006\u1009\u0001";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

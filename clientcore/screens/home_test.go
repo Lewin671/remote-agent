@@ -5,6 +5,7 @@ import (
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
+	"github.com/Lewin671/remote-agent/clientcore/text"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 )
@@ -701,4 +702,236 @@ func TestBuildHomeFoldAndTopAttentionDedup(t *testing.T) {
 			}
 		}
 	})
+}
+
+func TestBuildHomeTailAndFilterSummary(t *testing.T) {
+	makeEnded := func(n int, moreOnServer bool, query string, endedLimit int) *corev1.HomeViewModel {
+		st := NewState(nil)
+		now := int64(1_700_000_000_000)
+		st.Cal = lists.Calendar{NowMs: now, TodayStartMs: now - 3_600_000}
+		st.World.Connection = lists.ConnConnected
+		st.World.MachinesListed = true
+		st.World.SessionsListed = true
+		st.World.LiveLoaded = true
+		st.World.HasMoreSessions = moreOnServer
+		st.World.Machines = []*lists.Machine{{ID: "m1", Online: true, Meta: &v1.MachineMeta{Hostname: "Mac"}}}
+		st.HomeFilterQuery = query
+		for i := 0; i < n; i++ {
+			id := "e" + string(rune('a'+i/26)) + string(rune('a'+i%26))
+			st.World.Sessions = append(st.World.Sessions, &lists.Session{
+				ID: id, MachineID: "m1", UpdatedMs: now - int64(i+1)*1000,
+				Info: &v1.Session{Id: id, Cwd: "/work/p", Title: "match " + id, Status: v1.SessionStatus_SESSION_STATUS_EXITED},
+			})
+		}
+		return BuildHome(st, endedLimit)
+	}
+
+	cases := []struct {
+		name            string
+		count           int
+		moreOnServer    bool
+		query           string
+		limit           int
+		wantKind        corev1.TailKind
+		wantTextKey     string
+		wantSummaryKey  string
+		wantCanLoadMore bool
+		wantAutoLoad    bool
+	}{
+		{
+			name:            "local_over_30_ended_can_load_more",
+			count:           40,
+			limit:           30,
+			wantKind:        corev1.TailKind_TAIL_KIND_MORE_ON_SERVER,
+			wantTextKey:     text.KeyHomeTotalLoadEarlier,
+			wantCanLoadMore: true,
+		},
+		{
+			name:            "local_over_30_all_shown_cannot_load_more",
+			count:           40,
+			limit:           60,
+			wantKind:        corev1.TailKind_TAIL_KIND_MORE_ENDED,
+			wantTextKey:     text.KeyHomeTotal,
+			wantCanLoadMore: false,
+		},
+		{
+			name:            "filtering_over_30_ended_matches_can_load_more_without_duplicate_summary",
+			count:           40,
+			query:           "match",
+			limit:           30,
+			wantKind:        corev1.TailKind_TAIL_KIND_MORE_ENDED,
+			wantTextKey:     text.KeyHomeMatches,
+			wantSummaryKey:  "",
+			wantCanLoadMore: true,
+		},
+		{
+			name:            "filtering_done_few_matches_not_duplicated",
+			count:           5,
+			query:           "match",
+			limit:           30,
+			wantKind:        corev1.TailKind_TAIL_KIND_MORE_ENDED,
+			wantTextKey:     text.KeyHomeMatches,
+			wantSummaryKey:  "",
+			wantCanLoadMore: false,
+		},
+		{
+			name:            "filtering_no_matches_not_duplicated",
+			count:           5,
+			query:           "nope",
+			limit:           30,
+			wantKind:        corev1.TailKind_TAIL_KIND_MORE_ENDED,
+			wantTextKey:     text.KeyHomeNoMatches,
+			wantSummaryKey:  "",
+			wantCanLoadMore: false,
+		},
+		{
+			name:            "filtering_while_loading_more_from_server_shows_summary_and_loading_tail",
+			count:           5,
+			moreOnServer:    true,
+			query:           "match",
+			limit:           30,
+			wantKind:        corev1.TailKind_TAIL_KIND_LOADING,
+			wantTextKey:     text.KeyHomeLoadingEarlier,
+			wantSummaryKey:  text.KeyHomeMatchesLoading,
+			wantCanLoadMore: false,
+		},
+		{
+			name:            "unfiltered_short_page_with_more_on_server_sets_auto_load",
+			count:           35,
+			moreOnServer:    true,
+			limit:           60,
+			wantKind:        corev1.TailKind_TAIL_KIND_MORE_ENDED,
+			wantTextKey:     text.KeyHomeTotal,
+			wantCanLoadMore: false,
+			wantAutoLoad:    true,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			vm := makeEnded(tc.count, tc.moreOnServer, tc.query, tc.limit)
+			tail := vm.GetEndedTail()
+			if tail == nil {
+				t.Fatalf("expected EndedTail, got nil")
+			}
+			if tail.GetKind() != tc.wantKind || tail.GetText().GetKey() != tc.wantTextKey ||
+				tail.GetSummaryText().GetKey() != tc.wantSummaryKey ||
+				tail.GetCanLoadMore() != tc.wantCanLoadMore || tail.GetAutoLoad() != tc.wantAutoLoad {
+				t.Fatalf("tail=%+v, want kind=%v text=%q summary=%q canLoadMore=%v autoLoad=%v",
+					tail, tc.wantKind, tc.wantTextKey, tc.wantSummaryKey, tc.wantCanLoadMore, tc.wantAutoLoad)
+			}
+		})
+	}
+}
+
+func TestBuildHomeQuestionCardFailureAndHighlight(t *testing.T) {
+	cases := []struct {
+		name              string
+		rec               *SessionCommandRecord
+		wantPhase         corev1.HomeFocusPhase
+		wantErrKey        string
+		wantReasonKey     string
+		wantCanRetry      bool
+		wantHighlightOpt  int32
+	}{
+		{
+			name:             "idle_no_highlight_no_error",
+			wantPhase:        corev1.HomeFocusPhase_HOME_FOCUS_PHASE_IDLE,
+			wantHighlightOpt: 0,
+		},
+		{
+			name: "submitting_highlights_picked_option",
+			rec: &SessionCommandRecord{
+				Status:              corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_PENDING,
+				Busy:                true,
+				SubmittedOptionNums: []int32{2},
+			},
+			wantPhase:        corev1.HomeFocusPhase_HOME_FOCUS_PHASE_SUBMITTING,
+			wantHighlightOpt: 2,
+		},
+		{
+			name: "failed_with_empty_error_falls_back_to_unknown_reason_and_keeps_highlight",
+			rec: &SessionCommandRecord{
+				Status:              corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_FAILED,
+				SubmittedOptionNums: []int32{1},
+			},
+			wantPhase:        corev1.HomeFocusPhase_HOME_FOCUS_PHASE_FAILED,
+			wantErrKey:       text.KeyHomeQuestionSendFailed,
+			wantReasonKey:    text.KeyComposerAndroidUnknownReason,
+			wantCanRetry:     true,
+			wantHighlightOpt: 1,
+		},
+		{
+			name: "unknown_expired_disables_retry_and_keeps_highlight",
+			rec: &SessionCommandRecord{
+				Status:              corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_UNKNOWN,
+				Expired:             true,
+				SubmittedOptionNums: []int32{1},
+			},
+			wantPhase:        corev1.HomeFocusPhase_HOME_FOCUS_PHASE_FAILED,
+			wantErrKey:       text.KeyHomeQuestionSendFailed,
+			wantReasonKey:    text.KeyDockAndroidAnswerExpired,
+			wantCanRetry:     false,
+			wantHighlightOpt: 1,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			st := NewState(nil)
+			now := int64(1_700_000_000_000)
+			st.Cal = lists.Calendar{NowMs: now}
+			st.World.Connection = lists.ConnConnected
+			st.World.MachinesListed = true
+			st.World.SessionsListed = true
+			st.World.LiveLoaded = true
+			st.World.Machines = []*lists.Machine{{ID: "m1", Online: true, Meta: &v1.MachineMeta{Hostname: "Mac"}}}
+			st.World.Sessions = []*lists.Session{{
+				ID: "s1", MachineID: "m1", UpdatedMs: now,
+				Info: &v1.Session{Id: "s1", Cwd: "/work/p", Title: "Ask", Status: v1.SessionStatus_SESSION_STATUS_BLOCKED},
+				Pending: lists.PendingAction{
+					HasQuestion: true,
+					Question: &lists.PendingQuestionData{
+						QuestionID:    "q1",
+						Header:        "Deploy",
+						Text:          "Continue?",
+						QuestionCount: 1,
+						Options: []lists.PendingQuestionOption{
+							{Label: "Yes"},
+							{Label: "No"},
+						},
+					},
+				},
+			}}
+			if tc.rec != nil {
+				st.SessionUIForFn = func(sid string) *SessionUIState {
+					return &SessionUIState{Commands: map[string]*SessionCommandRecord{
+						"question:s1:q1#0": tc.rec,
+					}}
+				}
+			}
+			vm := BuildHome(st, 0)
+			q := vm.GetTopAttentionQuestion()
+			if q == nil {
+				t.Fatalf("expected TopAttentionQuestion, got nil")
+			}
+			if q.GetPhase() != tc.wantPhase || q.GetCanRetry() != tc.wantCanRetry ||
+				q.GetHighlightedOptionNum() != tc.wantHighlightOpt ||
+				q.GetErrorText().GetKey() != tc.wantErrKey {
+				t.Fatalf("q=%+v, want phase=%v errKey=%q canRetry=%v highlight=%d",
+					q, tc.wantPhase, tc.wantErrKey, tc.wantCanRetry, tc.wantHighlightOpt)
+			}
+			if tc.wantReasonKey != "" {
+				var gotReason string
+				for _, a := range q.GetErrorText().GetArgs() {
+					if a.GetName() == "reason" {
+						gotReason = a.GetTextValue().GetKey()
+					}
+				}
+				if gotReason != tc.wantReasonKey {
+					t.Fatalf("error reason key = %q, want %q", gotReason, tc.wantReasonKey)
+				}
+			}
+		})
+	}
 }

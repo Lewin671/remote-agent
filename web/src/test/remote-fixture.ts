@@ -106,7 +106,7 @@ import {
   SyncLifecycleKind,
   TimerKind,
 } from "../gen/remoteagent/core/v1/app_pb";
-import { ConnState as CoreConnState, HomeEmptyKind } from "../gen/remoteagent/core/v1/home_view_pb";
+import { BannerKind, ConnState as CoreConnState, HomeEmptyKind } from "../gen/remoteagent/core/v1/home_view_pb";
 import type { DeviceInfo } from "../dev/demo";
 
 export type TestConnState = "connecting" | "online" | "offline";
@@ -138,10 +138,11 @@ export function changePrefs(r: Remote, kind: "pin" | "unpin" | "hide" | "unhide"
   const host = getCoreHost(r);
   if (kind === "pin" || kind === "unpin") host.projectTogglePin(path);
   else host.projectToggleHide(path);
-  if (!host.viewHome(1).prefsBanner?.syncing) return Promise.resolve(true);
+  const syncing = () => host.viewHome(1).banners.some((b) => b.kind === BannerKind.PREFS_SYNCING);
+  if (!syncing()) return Promise.resolve(true);
   return new Promise<boolean>((resolve) => {
     const unsub = host.subscribe(ScreenTarget.HOME, () => {
-      if (!host.viewHome(1).prefsBanner?.syncing) {
+      if (!syncing()) {
         unsub();
         resolve(true);
       }
@@ -177,12 +178,12 @@ export function isRemoteListed(r: Remote): boolean {
 
 export function isPrefsReady(r: Remote): boolean {
   if (!globalThis.__remoteAgentCore) return true;
-  return !getCoreHost(r).viewHome(1).prefsBanner?.errorTone;
+  return !getCoreHost(r).viewHome(1).banners.some((b) => b.kind === BannerKind.PREFS_LOAD_FAILED);
 }
 
 export function isPrefsSyncing(r: Remote): boolean {
   if (!globalThis.__remoteAgentCore) return false;
-  return !!getCoreHost(r).viewHome(1).prefsBanner?.syncing;
+  return getCoreHost(r).viewHome(1).banners.some((b) => b.kind === BannerKind.PREFS_SYNCING);
 }
 
 export interface SyncStatePatch {

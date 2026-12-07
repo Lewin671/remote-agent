@@ -41,61 +41,28 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 
 	sessionListErr := ReasonText(st.SessionListError)
 	headline := buildHomeHeadlineView(homeData.Headline, st.World.LiveLoaded, sessionListErr)
-	clockSkewBanner := clockSkewNoticeText(st.World.AccountClockSkewed)
-	var prefsBanner *corev1.HomePrefsBannerView
-	if st.World.PrefsSyncing {
-		prefsBanner = &corev1.HomePrefsBannerView{
-			Visible: true,
-			Syncing: true,
-			Text:    text.Msg(text.KeyProjectsSyncing),
-		}
-	} else if (st.World.PrefsLoadFailed || st.PrefsBroken) && st.World.Prefs == nil {
-		prefsBanner = &corev1.HomePrefsBannerView{
-			Visible:   true,
-			ErrorTone: true,
-			CanRetry:  true,
-			Text:      text.Msg(text.KeyProjectsLoadFailed),
-		}
-	}
 	effectiveEnded := endedLimit
 	if effectiveEnded == 0 {
 		effectiveEnded = lists.EndedPage
 	}
 	vm := &corev1.HomeViewModel{
-		ScopeSelectable:     len(projRes.Listed) > 1,
-		ScopeKey:            scope.Key,
-		ScopeTitle:          scopeTitle,
-		ScopeShortPath:      scope.ShortPath,
-		Connection:          buildConnectionStatus(st),
-		Headline:            headline,
-		Empty:               buildHomeEmptyView(homeData.Empty, st),
-		CanFilter:           homeData.ShowFilter,
-		FilterQuery:         st.HomeFilterQuery,
-		WaitingTotal:        homeData.WaitingTotal,
-		LiveTotal:           homeData.RunningTotal,
-		EndedTotal:          homeData.EndedTotal,
-		TimelineTotal:       homeData.TimelineTotal,
-		CanStart:            canStart,
-		SelectedSessionId:   st.HomeSelectedSessionID,
-		HasMoreEnded:        homeData.HasMoreEnded,
-		ListErrorText:       sessionListErr,
-		ClockSkewBannerText: clockSkewBanner,
-		PrefsBanner:         prefsBanner,
-		HasMoreSessions:     st.World.HasMoreSessions,
-		EndedLimit:          int32(effectiveEnded),
-	}
-
-	if st.HomeFilterQuery != "" {
-		if homeData.MatchedSize == 0 {
-			vm.NoMatches = !homeData.WantAll
-			if vm.NoMatches {
-				vm.FilterSummary = text.Msg(text.KeyHomeNoMatches, text.Str("query", st.HomeFilterQuery))
-			}
-		} else if homeData.WantAll {
-			vm.FilterSummary = text.Msg(text.KeyHomeMatchesLoading, text.Int("count", int64(homeData.MatchedSize)), text.Str("query", st.HomeFilterQuery))
-		} else {
-			vm.FilterSummary = text.Msg(text.KeyHomeMatches, text.Int("count", int64(homeData.MatchedSize)), text.Str("query", st.HomeFilterQuery))
-		}
+		ScopeSelectable:   len(projRes.Listed) > 1,
+		ScopeKey:          scope.Key,
+		ScopeTitle:        scopeTitle,
+		ScopeShortPath:    scope.ShortPath,
+		Connection:        buildConnectionStatus(st),
+		Headline:          headline,
+		Empty:             buildHomeEmptyView(homeData.Empty, st),
+		CanFilter:         homeData.ShowFilter,
+		FilterQuery:       st.HomeFilterQuery,
+		WaitingTotal:      homeData.WaitingTotal,
+		LiveTotal:         homeData.RunningTotal,
+		EndedTotal:        homeData.EndedTotal,
+		TimelineTotal:     homeData.TimelineTotal,
+		CanStart:          canStart,
+		SelectedSessionId: st.HomeSelectedSessionID,
+		EndedLimit:        int32(effectiveEnded),
+		Banners:           buildHomeBanners(st, sessionListErr),
 	}
 
 	heldResolved := st.HomeFocus != nil &&
@@ -129,6 +96,7 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 
 	filtering := st.HomeFilterQuery != ""
 	var curGroup *corev1.EndedGroupView
+	var endedShown int
 	for _, row := range homeData.Items {
 		switch row.Kind {
 		case lists.HomeRowAttention:
@@ -165,9 +133,18 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 		case lists.HomeRowEnded:
 			if curGroup != nil {
 				curGroup.Items = append(curGroup.Items, buildEndedRow(row.Item, homeData.Meta, st.Cal, st.HomeSelectedSessionID == row.Item.ID))
+				endedShown++
 			}
 		case lists.HomeRowTail:
-			vm.EndedTail = buildTailRow(row.Tail, sessionListErr)
+			if row.Tail != nil {
+				var summary *corev1.Text
+				if filtering && homeData.WantAll && homeData.MatchedSize > 0 {
+					summary = text.Msg(text.KeyHomeMatchesLoading, text.Int("count", int64(homeData.MatchedSize)), text.Str("query", st.HomeFilterQuery))
+				}
+				canMore := homeData.HasMoreEnded && (row.Tail.Kind == lists.TailTotalLoadEarlier || row.Tail.Kind == lists.TailTotal || row.Tail.Kind == lists.TailFilterMatches)
+				autoLoad := !filtering && st.World.HasMoreSessions && (row.Tail.Kind == lists.TailTotalLoadEarlier || row.Tail.Kind == lists.TailTotal) && endedShown < effectiveEnded
+				vm.EndedTail = buildTailRow(row.Tail, sessionListErr, canMore, autoLoad, summary)
+			}
 		}
 	}
 	if !filtering {
@@ -220,6 +197,56 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 
 	vm.SidebarProjects = buildProjectListing(projRes, st, true)
 	return vm
+}
+
+func buildHomeBanners(st *State, sessionListErr *corev1.Text) []*corev1.BannerView {
+	var banners []*corev1.BannerView
+	if clockSkew := clockSkewNoticeText(st.World.AccountClockSkewed); !text.IsEmpty(clockSkew) {
+		banners = append(banners, &corev1.BannerView{
+			Kind:     corev1.BannerKind_BANNER_KIND_CLOCK_SKEW,
+			WarnTone: true,
+			Text:     clockSkew,
+		})
+	}
+	if st.World.IsManager {
+		if st.RecoveryPending {
+			banners = append(banners, &corev1.BannerView{
+				Kind:        corev1.BannerKind_BANNER_KIND_RECOVERY,
+				WarnTone:    true,
+				Text:        buildRecoveryBannerText(true, st.RecoveryReadyMs),
+				ActionLabel: text.Msg(text.KeyDockHandle),
+			})
+		} else if st.RecoveryStatusStale {
+			banners = append(banners, &corev1.BannerView{
+				Kind:     corev1.BannerKind_BANNER_KIND_RECOVERY,
+				WarnTone: true,
+				Text:     text.Msg(text.KeySecuritySecurityStateMayBeOutOfDateConnectAnd),
+			})
+		}
+	}
+	if !text.IsEmpty(sessionListErr) {
+		banners = append(banners, &corev1.BannerView{
+			Kind:        corev1.BannerKind_BANNER_KIND_LIST_ERROR,
+			ErrorTone:   true,
+			Text:        sessionListErr,
+			ActionLabel: text.Msg(text.KeyCommonRetry),
+		})
+	}
+	if st.World.PrefsSyncing {
+		banners = append(banners, &corev1.BannerView{
+			Kind:    corev1.BannerKind_BANNER_KIND_PREFS_SYNCING,
+			Text:    text.Msg(text.KeyProjectsSyncing),
+			Syncing: true,
+		})
+	} else if (st.World.PrefsLoadFailed || st.PrefsBroken) && st.World.Prefs == nil {
+		banners = append(banners, &corev1.BannerView{
+			Kind:        corev1.BannerKind_BANNER_KIND_PREFS_LOAD_FAILED,
+			ErrorTone:   true,
+			Text:        text.Msg(text.KeyProjectsLoadFailed),
+			ActionLabel: text.Msg(text.KeyCommonRetry),
+		})
+	}
+	return banners
 }
 
 func displayWorld(st *State) lists.World {

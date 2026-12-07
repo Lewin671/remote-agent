@@ -17,7 +17,6 @@
 "approval_handled" = "Handled";
 "approval_handled_in_terminal" = "Handled in terminal";
 "approval_handled_other_device" = "Handled on another device";
-"approval_ios_unknown_result" = "Unknown result";
 "approval_reason_placeholder" = "Suggest what to do instead (optional)";
 "approval_retry_deny" = "Retry deny";
 "approval_scroll_to_view" = "Scroll to view full command";

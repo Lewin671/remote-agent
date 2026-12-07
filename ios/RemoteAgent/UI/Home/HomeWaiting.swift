@@ -245,7 +245,7 @@ struct HomeQuestionCard: View {
         let recWord = L10n.dockRecommended()
         return VStack(spacing: 8) {
             ForEach(question.options, id: \.optionNum) { opt in
-                let isPicked = question.pickedOptionNum == opt.optionNum
+                let isPicked = question.highlightedOptionNum == opt.optionNum
                 let dimmed = sending && !isPicked
                 let enabled = question.canAnswer && !sending
                 let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -302,15 +302,14 @@ struct HomeQuestionCard: View {
     }
 
     @ViewBuilder private var failureNote: some View {
-        if question.phase == .failed {
-            let rawErr = question.hasCommand ? question.command.renderedErrorText : ""
-            let errMsg = rawErr.isEmpty ? L10n.approvalIosUnknownResult() : rawErr
+        let errMsg = question.errorText.rendered()
+        if !errMsg.isEmpty {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(L10n.homeQuestionSendFailed(reason: errMsg))
+                Text(errMsg)
                     .font(.footnote)
                     .foregroundStyle(DS.red)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                if question.command.canRetry || question.pickedOptionNum > 0 {
+                if question.canRetry {
                     LinkButton(L10n.commonRetry()) {
                         SessionHaptics.tap()
                         let host = context.coreHost

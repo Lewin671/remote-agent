@@ -22,6 +22,9 @@ type State struct {
 	ConnectionReason    Reason
 	SessionListError    Reason
 	AuthorityDeviceID   string
+	RecoveryPending     bool
+	RecoveryReadyMs     int64
+	RecoveryStatusStale bool
 	DisconnectedAtMs    int64
 	LivePushConnected   bool
 	PrefsBroken         bool

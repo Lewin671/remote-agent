@@ -944,6 +944,7 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 
 	case *corev1.NavigationEvent_HomeRetryLoad:
 		c.m.sync.RequestMoreSessions(ctx)
+		c.m.sync.RetryPrefsLoad(ctx)
 
 	case *corev1.NavigationEvent_HomeSelectSession:
 		if k.HomeSelectSession != nil {

@@ -6,6 +6,7 @@ import { AgentMark } from "../agent-mark";
 import { getCoreHost, useCoreHost, useHomeView, useNewSessionView, useProjectView, useSchedulesView, type Go } from "../core/host";
 import { renderText } from "../core/text";
 import {
+  BannerKind,
   ConnState,
   HeadlineKind,
   HomeEmptyKind,
@@ -32,9 +33,8 @@ import { ApprovalCard } from "./ApprovalCard";
 import { ConnCheck } from "./ConnCheck";
 import { DiskReminders } from "./DiskReminders";
 import { NewBox, NewFlow } from "./NewSession";
-import { PrefsBanner, RemovedNotice } from "./Projects";
+import { CoreBanners, RemovedNotice } from "./Projects";
 import { SchedulesPage } from "./Schedules";
-import { RecoveryNotice } from "./authority-notice";
 import { SESSION_MARKS } from "./session/SessionHeader";
 
 export type { Go } from "../core/host";
@@ -55,22 +55,18 @@ function UpdateBanner() {
   return useUpdate() === "ready" ? <Banner action={t("common.reload")} onAction={applyUpdate}>{t("home.update_ready")}</Banner> : null;
 }
 
-function ListError({ vm, onRetry }: { vm: HomeViewModel; onRetry: () => void }) {
-  const msg = renderText(vm.listErrorText);
-  return msg ? <Banner kind="err" action={t("common.retry")} onAction={onRetry}>{msg}</Banner> : null;
-}
-
 function HomeBanners({ vm, remote, go, quiet }: { vm: HomeViewModel; remote: Remote; go: Go; quiet?: boolean }) {
   const host = useCoreHost(remote);
-  const clockWarning = renderText(vm.clockSkewBannerText);
+  const banners = quiet ? vm.banners.filter((b) => b.kind !== BannerKind.PREFS_LOAD_FAILED) : vm.banners;
+  const onBannerAction = (kind: BannerKind) => {
+    if (kind === BannerKind.RECOVERY) go("settings/security");
+    else if (kind === BannerKind.LIST_ERROR || kind === BannerKind.PREFS_LOAD_FAILED) host.homeRetryLoad();
+  };
   return (
     <div className="home-banners">
       <UpdateBanner />
-      {clockWarning && <Banner kind="warn">{clockWarning}</Banner>}
-      <RecoveryNotice remote={remote} go={go} />
+      <CoreBanners banners={banners} onAction={onBannerAction} />
       <DiskReminders remote={remote} go={go} />
-      <ListError vm={vm} onRetry={() => host.homeRetryLoad()} />
-      <PrefsBanner banner={vm.prefsBanner} onRetry={() => host.retryPrefs()} quiet={quiet} />
     </div>
   );
 }
@@ -197,10 +193,8 @@ function TopQuestionSlot({
   }
 
   const host = remote ? getCoreHost(remote) : undefined;
-  const errMsg =
-    phase === HomeFocusPhase.FAILED
-      ? renderText(question.command?.errorText) || renderText(question.command?.statusText) || t("composer.android_unknown_reason")
-      : "";
+  const errMsg = renderText(question.errorText);
+  const where = renderText(question.where);
   const rightMeta = !question.canAnswer
     ? renderText(question.offlineNote) || t("list_state.unlinked")
     : renderText(question.timeText);
@@ -218,11 +212,12 @@ function TopQuestionSlot({
           <ChevronRight />
         </button>
       </h4>
-      {renderText(question.where) && <div className="m">{renderText(question.where)}</div>}
+      {where && <div className="m">{where}</div>}
+      {question.header && <div className="q-hdr">{question.header}</div>}
       <div className="q">{question.questionText}</div>
       <div className="q-opts">
         {question.options.map((opt) => {
-          const isPicked = question.pickedOptionNum === opt.optionNum;
+          const isPicked = question.highlightedOptionNum === opt.optionNum;
           const cls = "q-opt" + (isPicked ? " picking" : sending ? " dimmed" : "");
           return (
             <button
@@ -244,15 +239,17 @@ function TopQuestionSlot({
           );
         })}
       </div>
-      {phase === HomeFocusPhase.FAILED && (
+      {errMsg && (
         <div className="q-err" role="alert">
-          <span>{t("home.question_send_failed", { reason: errMsg })}</span>
-          <button
-            type="button"
-            onClick={() => host?.homeRetryAttention(question.sessionId, question.questionId)}
-          >
-            {t("common.retry")}
-          </button>
+          <span>{errMsg}</span>
+          {question.canRetry && (
+            <button
+              type="button"
+              onClick={() => host?.homeRetryAttention(question.sessionId, question.questionId)}
+            >
+              {t("common.retry")}
+            </button>
+          )}
         </div>
       )}
       <div className="q-foot">
@@ -365,17 +362,20 @@ function EndedGroups({ groups, onOpenSession }: { groups: readonly EndedGroupVie
   );
 }
 
-function TailRow({ tail, hasMoreEnded, onLoadMore, onRetry }: { tail?: TailRowView; hasMoreEnded?: boolean; onLoadMore?: () => void; onRetry: () => void }) {
+function TailRow({ tail, onLoadMore, onRetry }: { tail?: TailRowView; onLoadMore?: () => void; onRetry: () => void }) {
   if (!tail || tail.kind === TailKind.UNSPECIFIED) return null;
-  const label = renderText(tail.text);
-  if (!label) return null;
-  if (onLoadMore && (tail.kind === TailKind.MORE_ON_SERVER || (tail.kind === TailKind.MORE_ENDED && hasMoreEnded))) {
-    return <button type="button" className="tail" onClick={onLoadMore}>{label}</button>;
+  const summary = renderText(tail.summaryText);
+  const body = renderText(tail.text);
+  if (!summary && !body) return null;
+  const head = summary ? <div className="tail">{summary}</div> : null;
+  if (!body) return head;
+  if (tail.canLoadMore && onLoadMore) {
+    return <>{head}<button type="button" className="tail" onClick={onLoadMore}>{body}</button></>;
   }
   if (tail.retry) {
-    return <div className="tail">{label} <button type="button" onClick={onRetry}>{t("common.retry")}</button></div>;
+    return <>{head}<div className="tail">{body} <button type="button" onClick={onRetry}>{t("common.retry")}</button></div></>;
   }
-  return <div className="tail">{label}</div>;
+  return <>{head}<div className="tail">{body}</div></>;
 }
 
 function ScopeMenuSheet({ rows, anchor, onSelectScope, onManageProjects, onClose }: { rows: readonly ScopeRowView[]; anchor?: React.RefObject<HTMLElement | null>; onSelectScope: (scopeKey: string) => void; onManageProjects: () => void; onClose: () => void }) {
@@ -505,8 +505,7 @@ export function HomeView(p: {
           </>
         )}
         <EndedGroups groups={vm.endedGroups} onOpenSession={p.onOpenSession} />
-        <TailRow tail={vm.endedTail} hasMoreEnded={vm.hasMoreEnded} onLoadMore={p.onLoadMoreEnded} onRetry={p.onRetryLoad} />
-        {vm.filterSummary && !renderText(vm.endedTail?.text) && <div className="tail">{renderText(vm.filterSummary)}</div>}
+        <TailRow tail={vm.endedTail} onLoadMore={p.onLoadMoreEnded} onRetry={p.onRetryLoad} />
       </div>
       <div className="edge-b" />
       {p.bottomBar}
@@ -522,12 +521,9 @@ export function Home({ remote, go }: { remote: Remote; go: Go }) {
   const [connOpen, setConnOpen] = useState(false);
   const [picking, setPicking] = useState(false);
 
-  const heldEnded = vm.endedGroups.reduce((n, g) => n + g.items.length, 0);
   useEffect(() => {
-    if (!vm.filterQuery && vm.hasMoreSessions && (vm.endedTail?.kind === TailKind.MORE_ENDED || vm.endedTail?.kind === TailKind.MORE_ON_SERVER) && heldEnded < vm.endedLimit) {
-      void remote.loadMoreSessions();
-    }
-  }, [vm.filterQuery, vm.endedTail?.kind, remote, vm.hasMoreSessions, heldEnded, vm.endedLimit]);
+    if (vm.endedTail?.autoLoad) host.homeRetryLoad();
+  }, [vm.endedTail?.autoLoad, host]);
 
   const startTask = () => {
     if (vm.scopeKey) { remote.focusProject = vm.scopeKey; go("p/" + encodeURIComponent(vm.scopeKey)); }
@@ -610,7 +606,6 @@ export function SidebarView(p: {
       {tasks && p.scheduleSidebar ? p.scheduleSidebar : (
         <div className="scroll">
           {p.banners}
-          {vm.noMatches && <p className="empty">{renderText(vm.filterSummary) || t("home.no_matches", { query: vm.filterQuery })}</p>}
           {vm.attention.length > 0 && (
             <>
               <div className="sec">{t("home.pending_label", { count: vm.attention.length })}</div>
@@ -659,6 +654,9 @@ export function Sidebar({ remote, selected, project, active = "sessions", select
   const showTasks = active === "tasks";
 
   useEffect(() => { host.homeSelectSession(selected ?? ""); }, [host, selected]);
+  useEffect(() => {
+    if (vm.endedTail?.autoLoad) host.homeRetryLoad();
+  }, [vm.endedTail?.autoLoad, host]);
 
   const activeScope = project ?? vm.scopeKey;
 
@@ -706,14 +704,16 @@ export function WideHome({ remote, go, project }: { remote: Remote; go: Go; proj
   }, [draftKey, scopedProject, newVm.drafting, hiddenNotice?.active]);
 
   if (!homeVm.canStart) {
+    const listErr = homeVm.banners.filter((b) => b.kind === BannerKind.LIST_ERROR);
+    const loadBanners = homeVm.banners.filter((b) => b.kind === BannerKind.LIST_ERROR || b.kind === BannerKind.PREFS_SYNCING || b.kind === BannerKind.PREFS_LOAD_FAILED);
     if (homeVm.empty?.kind === HomeEmptyKind.LOADING || homeVm.empty?.kind === HomeEmptyKind.NONE) {
-      return <div className="page wnew"><div className="wstart">{renderText(homeVm.listErrorText) ? <ListError vm={homeVm} onRetry={() => host.homeRetryLoad()} /> : <div data-late="1"><Skeleton /></div>}</div></div>;
+      return <div className="page wnew"><div className="wstart">{listErr.length > 0 ? <CoreBanners banners={listErr} onAction={() => host.homeRetryLoad()} /> : <div data-late="1"><Skeleton /></div>}</div></div>;
     }
     return (
       <div className="page wnew">
         <div className="wstart">
           <Headline vm={homeVm.headline} />
-          <div className="home-banners"><ListError vm={homeVm} onRetry={() => host.homeRetryLoad()} /><PrefsBanner banner={homeVm.prefsBanner} onRetry={() => host.retryPrefs()} /></div>
+          <div className="home-banners"><CoreBanners banners={loadBanners} onAction={() => host.homeRetryLoad()} /></div>
           <HomeEmpty empty={homeVm.empty} onAddDevice={() => go("devices")} onStartFirst={() => {}} onRetry={() => host.homeRetryLoad()} />
         </div>
       </div>

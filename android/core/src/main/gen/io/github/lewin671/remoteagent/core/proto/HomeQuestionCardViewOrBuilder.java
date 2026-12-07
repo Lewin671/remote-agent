@@ -189,4 +189,27 @@ public interface HomeQuestionCardViewOrBuilder extends
    * @return The resolutionText.
    */
   io.github.lewin671.remoteagent.core.proto.Text getResolutionText();
+
+  /**
+   * <code>.remoteagent.core.v1.Text error_text = 19 [json_name = "errorText"];</code>
+   * @return Whether the errorText field is set.
+   */
+  boolean hasErrorText();
+  /**
+   * <code>.remoteagent.core.v1.Text error_text = 19 [json_name = "errorText"];</code>
+   * @return The errorText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getErrorText();
+
+  /**
+   * <code>bool can_retry = 20 [json_name = "canRetry"];</code>
+   * @return The canRetry.
+   */
+  boolean getCanRetry();
+
+  /**
+   * <code>int32 highlighted_option_num = 21 [json_name = "highlightedOptionNum"];</code>
+   * @return The highlightedOptionNum.
+   */
+  int getHighlightedOptionNum();
 }

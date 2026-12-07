@@ -322,12 +322,15 @@ func buildEndedRow(item *lists.SessionItem, meta lists.RowMeta, cal lists.Calend
 	}
 }
 
-func buildTailRow(tail *lists.HomeTailInfo, errText *corev1.Text) *corev1.TailRowView {
+func buildTailRow(tail *lists.HomeTailInfo, errText *corev1.Text, canLoadMore, autoLoad bool, summaryText *corev1.Text) *corev1.TailRowView {
 	if tail == nil {
 		return nil
 	}
 	row := &corev1.TailRowView{
-		Retry: tail.Retry,
+		Retry:       tail.Retry,
+		CanLoadMore: canLoadMore,
+		AutoLoad:    autoLoad,
+		SummaryText: summaryText,
 	}
 	switch tail.Kind {
 	case lists.TailEarlierOffline:

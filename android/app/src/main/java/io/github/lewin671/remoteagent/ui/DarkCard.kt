@@ -502,9 +502,7 @@ fun HomeQuestionSlot(
         }
     }
 
-    val errMsg = if (phase == HomeFocusPhase.HOME_FOCUS_PHASE_FAILED) {
-        commandErrorReason(if (active.hasCommand()) active.command else null)
-    } else ""
+    val errMsg = uiText(active.errorText)
 
     DarkCard(modifier.semantics(mergeDescendants = false) {}) {
         DarkCardHead(uiText(active.badgeText), uiText(active.timeText))
@@ -525,7 +523,7 @@ fun HomeQuestionSlot(
         Column(Modifier.fillMaxWidth().padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val recWord = copy(UiMessages.dockRecommended())
             active.optionsList.forEach { opt ->
-                val isPicked = active.pickedOptionNum == opt.optionNum && sending
+                val isPicked = active.highlightedOptionNum == opt.optionNum
                 val dimmed = sending && !isPicked
                 val enabled = active.canAnswer && !sending
                 Row(
@@ -560,16 +558,16 @@ fun HomeQuestionSlot(
                             )
                         }
                     }
-                    if (isPicked && showSpinner) {
+                    if (sending && isPicked && showSpinner) {
                         Spinner(CardColors.onPrimary, size = 16.dp)
                     }
                 }
             }
         }
-        if (phase == HomeFocusPhase.HOME_FOCUS_PHASE_FAILED && errMsg.isNotEmpty()) {
+        if (errMsg.isNotEmpty()) {
             CardNote(
-                copy(UiMessages.homeQuestionSendFailed(reason = errMsg)),
-                action = if (active.command.canRetry || active.pickedOptionNum > 0) copy(UiMessages.commonRetry()) else null,
+                errMsg,
+                action = if (active.canRetry) copy(UiMessages.commonRetry()) else null,
                 onAction = {
                     Motion.tap(view)
                     remote.homeRetryAttention(active.sessionId, active.questionId)
