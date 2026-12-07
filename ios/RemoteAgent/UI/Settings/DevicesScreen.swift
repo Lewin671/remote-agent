@@ -22,6 +22,23 @@ struct DevicesScreen: View {
         return { await remote.refreshDevices() }
     }
 
+    /// Loads `ClientDetailViewModel` from Core before presenting the rename dialog so `customName` is exact.
+    private func startRename(_ client: PBClientRowView) {
+        openDetailTask?.cancel()
+        initialRenameSuccessSeq = nil
+        renameSubmitToken = nil
+        let host = context.coreHost
+        let id = client.deviceID
+        openDetailTask = Task { @MainActor in
+            await host.clearClientRenameError(deviceID: id)
+            guard let detailVM = await host.openClientDetail(deviceID: id),
+                  detailVM.deviceID == id,
+                  !Task.isCancelled
+            else { return }
+            renaming = client
+        }
+    }
+
     var body: some View {
         let vm = context.core.devices
         let remote = context.remote
@@ -32,13 +49,6 @@ struct DevicesScreen: View {
         let renameSaving = renameSubmitToken != nil || (renameMatches && detail.renameSaving)
         let renameErr = (renameMatches && !renameSaving) ? detail.renameError.rendered() : ""
         let renameSuccessSeq = renameMatches ? detail.renameSuccessSeq : 0
-        let renameInitial = if renameMatches {
-            detail.customName
-        } else if let r = renaming, r.displayName != r.description_p {
-            r.displayName
-        } else {
-            ""
-        }
         SettingsPage(refresh: refresh(vm.online)) {
             list(vm)
         }
@@ -48,10 +58,10 @@ struct DevicesScreen: View {
             if vm.online && !model.isDemo { await remote.refreshDevices() }
         }
         .inputAlert(
-            isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }),
+            isPresented: Binding(get: { renaming != nil && renameMatches }, set: { if !$0 { renaming = nil } }),
             title: L10n.settingsClientName(),
-            initial: renameInitial,
-            placeholder: renaming?.description_p ?? "",
+            initial: detail.customName,
+            placeholder: detail.defaultName,
             text: L10n.settingsIosLeaveBlankForTheDefaultName(),
             limit: detail.maxNameLength > 0 ? Int(detail.maxNameLength) : 40,
             running: renameSaving,
@@ -61,15 +71,12 @@ struct DevicesScreen: View {
             let token = UUID()
             renameSubmitToken = token
             let host = context.coreHost
-            let pendingOpen = openDetailTask
             Task { @MainActor in
                 defer {
                     if renameSubmitToken == token {
                         renameSubmitToken = nil
                     }
                 }
-                await pendingOpen?.value
-                guard renameSubmitToken == token, renaming?.deviceID == id else { return }
                 guard let detailVM = await host.openClientDetail(deviceID: id),
                       detailVM.deviceID == id
                 else { return }
@@ -79,18 +86,12 @@ struct DevicesScreen: View {
             }
         }
         .onChange(of: renameID) { oldID, newID in
-            initialRenameSuccessSeq = nil
-            renameSubmitToken = nil
-            openDetailTask?.cancel()
-            openDetailTask = nil
-            let host = context.coreHost
-            if !oldID.isEmpty {
-                Task { await host.clearClientRenameError(deviceID: oldID) }
-            }
-            if !newID.isEmpty {
-                openDetailTask = Task {
-                    await host.openClientDetail(deviceID: newID)
-                    await host.clearClientRenameError(deviceID: newID)
+            if newID.isEmpty {
+                initialRenameSuccessSeq = nil
+                renameSubmitToken = nil
+                if !oldID.isEmpty {
+                    let host = context.coreHost
+                    Task { await host.clearClientRenameError(deviceID: oldID) }
                 }
             }
         }
@@ -114,13 +115,16 @@ struct DevicesScreen: View {
             Task { await host.removeDevice(deviceID: deviceID) }
         }
         .onDisappear {
+            openDetailTask?.cancel()
+            openDetailTask = nil
             let host = context.coreHost
             Task { await host.clearDeviceAction() }
         }
         .onAppear {
             #if DEBUG
-                if model.isDemo, SettingsDemo.state == "renaming" {
-                    renaming = vm.clients.first(where: \.isSelf) ?? vm.clients.first
+                if model.isDemo, SettingsDemo.state == "renaming",
+                   let target = vm.clients.first(where: \.isSelf) ?? vm.clients.first {
+                    startRename(target)
                 }
             #endif
         }
@@ -156,7 +160,7 @@ struct DevicesScreen: View {
                 ForEach(selfClients, id: \.deviceID) { c in
                     ClientRow(
                         client: c,
-                        onRename: vm.online ? { renaming = c } : nil
+                        onRename: vm.online ? { startRename(c) } : nil
                     )
                 }
             }
