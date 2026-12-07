@@ -40,7 +40,7 @@ struct SettingsScreen: View {
                 ?? ImageStorageModel(
                     files: model.isDemo
                         ? .demoFiles
-                        : .stores(cache: model.imageCache, pending: model.pendingImages))
+                        : .stores(cache: model.imageCache, pending: model.pendingImages, shared: SharedFileCenter.of(context)))
             images = made
             await made.load()
         }
@@ -276,10 +276,9 @@ struct SettingsScreen: View {
         .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
     }
 
-    /// What the two image stores take together, once read.
+    /// What the image and received-file stores take together, once read.
     private var imagesUsed: String? {
-        guard let pending = images?.pending, let cache = images?.cache else { return nil }
-        return imageBytes(pending + cache)
+        images?.totalBytes.map(imageBytes)
     }
 }
 

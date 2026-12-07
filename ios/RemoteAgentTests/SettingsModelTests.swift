@@ -87,6 +87,18 @@ import Testing
         #expect(model.error.contains("磁盘只读"))
         #expect(model.cache == 77 && !model.clearing)
     }
+
+    @Test func totalBytesIncludesReceivedSharedFiles() async {
+        let model = ImageStorageModel(files: LocalImageFiles(
+            pendingUsed: { 100 },
+            cacheUsed: { 200 },
+            clearCache: {},
+            receivedUsed: { 50_000_000 }
+        ))
+        #expect(model.totalBytes == nil)
+        await model.load()
+        #expect(model.totalBytes == 50_000_300)
+    }
 }
 
 @Suite struct ClientIconTests {

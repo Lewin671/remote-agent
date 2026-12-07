@@ -105,6 +105,11 @@ final class ImageStorageModel {
     private(set) var cache: Int64?
     /// Bytes of the files the agent shared; nil until read.
     private(set) var received: Int64?
+    /// Combined local storage bytes (pending + viewed cache + received shared files), nil until read.
+    var totalBytes: Int64? {
+        guard let pending, let cache, let received else { return nil }
+        return pending + cache + received
+    }
     private(set) var clearing = false
     private(set) var error = ""
 
