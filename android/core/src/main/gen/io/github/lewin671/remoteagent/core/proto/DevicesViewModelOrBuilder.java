@@ -186,13 +186,13 @@ public interface DevicesViewModelOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getLeaseEndText();
 
   /**
-   * <code>.remoteagent.core.v1.DeviceManagementActionView device_action = 21 [json_name = "deviceAction"];</code>
+   * <code>.remoteagent.core.v1.DevicesActionView device_action = 21 [json_name = "deviceAction"];</code>
    * @return Whether the deviceAction field is set.
    */
   boolean hasDeviceAction();
   /**
-   * <code>.remoteagent.core.v1.DeviceManagementActionView device_action = 21 [json_name = "deviceAction"];</code>
+   * <code>.remoteagent.core.v1.DevicesActionView device_action = 21 [json_name = "deviceAction"];</code>
    * @return The deviceAction.
    */
-  io.github.lewin671.remoteagent.core.proto.DeviceManagementActionView getDeviceAction();
+  io.github.lewin671.remoteagent.core.proto.DevicesActionView getDeviceAction();
 }

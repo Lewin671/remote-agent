@@ -123,8 +123,10 @@ struct DevicesScreen: View {
         let err = vm.errorText.rendered()
         let actionBusy = vm.deviceAction.busy
         let actionErr = vm.deviceAction.errorText.rendered()
+        let actionDone = vm.deviceAction.succeededText.rendered()
         if !err.isEmpty { GroupBanner(err, tone: .error) }
         if !actionErr.isEmpty { GroupBanner(actionErr, tone: .error) }
+        if !actionDone.isEmpty { GroupBanner(actionDone) }
 
         let selfClients = vm.clients.filter(\.isSelf)
         let pairedClients = vm.clients.filter { !$0.isSelf }

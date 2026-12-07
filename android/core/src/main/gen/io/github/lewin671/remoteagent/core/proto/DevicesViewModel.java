@@ -884,47 +884,47 @@ public  final class DevicesViewModel extends
   }
 
   public static final int DEVICE_ACTION_FIELD_NUMBER = 21;
-  private io.github.lewin671.remoteagent.core.proto.DeviceManagementActionView deviceAction_;
+  private io.github.lewin671.remoteagent.core.proto.DevicesActionView deviceAction_;
   /**
-   * <code>.remoteagent.core.v1.DeviceManagementActionView device_action = 21 [json_name = "deviceAction"];</code>
+   * <code>.remoteagent.core.v1.DevicesActionView device_action = 21 [json_name = "deviceAction"];</code>
    */
   @java.lang.Override
   public boolean hasDeviceAction() {
     return ((bitField0_ & 0x00000020) != 0);
   }
   /**
-   * <code>.remoteagent.core.v1.DeviceManagementActionView device_action = 21 [json_name = "deviceAction"];</code>
+   * <code>.remoteagent.core.v1.DevicesActionView device_action = 21 [json_name = "deviceAction"];</code>
    */
   @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.DeviceManagementActionView getDeviceAction() {
-    return deviceAction_ == null ? io.github.lewin671.remoteagent.core.proto.DeviceManagementActionView.getDefaultInstance() : deviceAction_;
+  public io.github.lewin671.remoteagent.core.proto.DevicesActionView getDeviceAction() {
+    return deviceAction_ == null ? io.github.lewin671.remoteagent.core.proto.DevicesActionView.getDefaultInstance() : deviceAction_;
   }
   /**
-   * <code>.remoteagent.core.v1.DeviceManagementActionView device_action = 21 [json_name = "deviceAction"];</code>
+   * <code>.remoteagent.core.v1.DevicesActionView device_action = 21 [json_name = "deviceAction"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setDeviceAction(io.github.lewin671.remoteagent.core.proto.DeviceManagementActionView value) {
+  private void setDeviceAction(io.github.lewin671.remoteagent.core.proto.DevicesActionView value) {
     value.getClass();  // minimal bytecode null check
     deviceAction_ = value;
     bitField0_ |= 0x00000020;
   }
   /**
-   * <code>.remoteagent.core.v1.DeviceManagementActionView device_action = 21 [json_name = "deviceAction"];</code>
+   * <code>.remoteagent.core.v1.DevicesActionView device_action = 21 [json_name = "deviceAction"];</code>
    */
   @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeDeviceAction(io.github.lewin671.remoteagent.core.proto.DeviceManagementActionView value) {
+  private void mergeDeviceAction(io.github.lewin671.remoteagent.core.proto.DevicesActionView value) {
     value.getClass();  // minimal bytecode null check
     if (deviceAction_ != null &&
-        deviceAction_ != io.github.lewin671.remoteagent.core.proto.DeviceManagementActionView.getDefaultInstance()) {
+        deviceAction_ != io.github.lewin671.remoteagent.core.proto.DevicesActionView.getDefaultInstance()) {
       deviceAction_ =
-        io.github.lewin671.remoteagent.core.proto.DeviceManagementActionView.newBuilder(deviceAction_).mergeFrom(value).buildPartial();
+        io.github.lewin671.remoteagent.core.proto.DevicesActionView.newBuilder(deviceAction_).mergeFrom(value).buildPartial();
     } else {
       deviceAction_ = value;
     }
     bitField0_ |= 0x00000020;
   }
   /**
-   * <code>.remoteagent.core.v1.DeviceManagementActionView device_action = 21 [json_name = "deviceAction"];</code>
+   * <code>.remoteagent.core.v1.DevicesActionView device_action = 21 [json_name = "deviceAction"];</code>
    */
   private void clearDeviceAction() {
     deviceAction_ = null;
@@ -1920,46 +1920,46 @@ public  final class DevicesViewModel extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.DeviceManagementActionView device_action = 21 [json_name = "deviceAction"];</code>
+     * <code>.remoteagent.core.v1.DevicesActionView device_action = 21 [json_name = "deviceAction"];</code>
      */
     @java.lang.Override
     public boolean hasDeviceAction() {
       return instance.hasDeviceAction();
     }
     /**
-     * <code>.remoteagent.core.v1.DeviceManagementActionView device_action = 21 [json_name = "deviceAction"];</code>
+     * <code>.remoteagent.core.v1.DevicesActionView device_action = 21 [json_name = "deviceAction"];</code>
      */
     @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.DeviceManagementActionView getDeviceAction() {
+    public io.github.lewin671.remoteagent.core.proto.DevicesActionView getDeviceAction() {
       return instance.getDeviceAction();
     }
     /**
-     * <code>.remoteagent.core.v1.DeviceManagementActionView device_action = 21 [json_name = "deviceAction"];</code>
+     * <code>.remoteagent.core.v1.DevicesActionView device_action = 21 [json_name = "deviceAction"];</code>
      */
-    public Builder setDeviceAction(io.github.lewin671.remoteagent.core.proto.DeviceManagementActionView value) {
+    public Builder setDeviceAction(io.github.lewin671.remoteagent.core.proto.DevicesActionView value) {
       copyOnWrite();
       instance.setDeviceAction(value);
       return this;
       }
     /**
-     * <code>.remoteagent.core.v1.DeviceManagementActionView device_action = 21 [json_name = "deviceAction"];</code>
+     * <code>.remoteagent.core.v1.DevicesActionView device_action = 21 [json_name = "deviceAction"];</code>
      */
     public Builder setDeviceAction(
-        io.github.lewin671.remoteagent.core.proto.DeviceManagementActionView.Builder builderForValue) {
+        io.github.lewin671.remoteagent.core.proto.DevicesActionView.Builder builderForValue) {
       copyOnWrite();
       instance.setDeviceAction(builderForValue.build());
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.DeviceManagementActionView device_action = 21 [json_name = "deviceAction"];</code>
+     * <code>.remoteagent.core.v1.DevicesActionView device_action = 21 [json_name = "deviceAction"];</code>
      */
-    public Builder mergeDeviceAction(io.github.lewin671.remoteagent.core.proto.DeviceManagementActionView value) {
+    public Builder mergeDeviceAction(io.github.lewin671.remoteagent.core.proto.DevicesActionView value) {
       copyOnWrite();
       instance.mergeDeviceAction(value);
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.DeviceManagementActionView device_action = 21 [json_name = "deviceAction"];</code>
+     * <code>.remoteagent.core.v1.DevicesActionView device_action = 21 [json_name = "deviceAction"];</code>
      */
     public Builder clearDeviceAction() {  copyOnWrite();
       instance.clearDeviceAction();

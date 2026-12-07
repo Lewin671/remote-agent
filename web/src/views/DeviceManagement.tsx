@@ -15,6 +15,21 @@ import { renderText as fmt } from "../core/text";
 import { errorText, type Remote } from "../remote";
 import { Alert, Banner, NavBar } from "../ui";
 
+export function useDeviceActionSucceeded(id: string, succeededSeq: bigint | undefined, onRemoved?: () => void) {
+  const seq = succeededSeq ?? 0n;
+  const handled = useRef({ id, seq });
+  useEffect(() => {
+    if (handled.current.id !== id) {
+      handled.current = { id, seq };
+      return;
+    }
+    if (seq > handled.current.seq) {
+      handled.current.seq = seq;
+      onRemoved?.();
+    }
+  }, [id, seq, onRemoved]);
+}
+
 export function DeviceActions({
   remote,
   id,
@@ -36,22 +51,20 @@ export function DeviceActions({
   const action = mgmt?.action;
   const busy = !!action?.busy;
   const error = fmt(action?.errorText);
-  const succeededSeq = action?.succeededSeq ?? 0n;
-  const handledSeq = useRef(succeededSeq);
-  useEffect(() => {
-    if (succeededSeq > handledSeq.current) {
-      handledSeq.current = succeededSeq;
-      onRemoved?.();
-    }
-  }, [succeededSeq, onRemoved]);
-  useEffect(() => () => host.clearDeviceAction(id), [host, id]);
+  const done = fmt(action?.succeededText);
+  const succeededRef = useRef(false);
+  succeededRef.current = !!action?.succeededSeq;
+  useDeviceActionSucceeded(id, action?.succeededSeq, onRemoved);
+  useEffect(() => () => {
+    if (machine || !succeededRef.current) host.clearDeviceAction(id);
+  }, [host, id, machine]);
 
   const canRemove = !!mgmt?.canRemove;
   const canRejoin = !!mgmt?.canRejoin;
   const canDeleteRecords = !!mgmt?.canDeleteRecords;
   const explanation = fmt(mgmt?.explanationText);
   const hasActions = canRemove || canRejoin || canDeleteRecords;
-  if (!hasActions && !error) {
+  if (!hasActions && !error && !done) {
     return explanation ? <p className="gf">{explanation}</p> : null;
   }
   const isRemoveConfirm = confirm === "remove";
@@ -78,6 +91,7 @@ export function DeviceActions({
       )}
       {!hasActions && explanation && <p className="gf">{explanation}</p>}
       {error && <div className="set-banners"><Banner kind="err">{error}</Banner></div>}
+      {done && <div className="set-banners"><Banner kind="">{done}</Banner></div>}
       {confirm && (
         <Alert
           title={isRemoveConfirm ? fmt(mgmt?.removeConfirmTitle) : fmt(mgmt?.deleteRecordsConfirmTitle)}

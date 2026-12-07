@@ -1888,6 +1888,22 @@
     }
   },
   {
+    "key": "settings.device_list_temporarily_unavailable",
+    "zh-CN": "设备列表暂时无法加载",
+    "en": "Device list is temporarily unavailable",
+    "notes": "客户端详情页尚未拿到设备列表且离线或加载失败时的空态提示，避免误判为设备不存在。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
     "key": "settings.computer_offline_showing_the_last_reading",
     "zh-CN": "电脑不在线，显示上次记录",
     "en": "Computer offline. Showing the last reading.",

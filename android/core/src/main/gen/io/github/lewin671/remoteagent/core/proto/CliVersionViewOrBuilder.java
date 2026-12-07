@@ -135,4 +135,10 @@ public interface CliVersionViewOrBuilder extends
    * @return The canToggle.
    */
   boolean getCanToggle();
+
+  /**
+   * <code>bool show_toggle = 15 [json_name = "showToggle"];</code>
+   * @return The showToggle.
+   */
+  boolean getShowToggle();
 }

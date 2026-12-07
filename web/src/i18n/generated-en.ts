@@ -1827,6 +1827,7 @@ export const messages = {
   "settings.default": " (default)",
   "settings.details": "Details",
   "settings.device_id": "Device ID",
+  "settings.device_list_temporarily_unavailable": "Device list is temporarily unavailable",
   "settings.device_not_found": "Device not found",
   "settings.empty_computers_authority_body": "Generate a pairing code and run remote-agent account join in your computer's terminal.",
   "settings.empty_computers_member_body": "Open Settings › Add device on the managing client ({name}) to add a computer.",

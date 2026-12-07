@@ -742,8 +742,8 @@ func TestRemoveDeviceAndDeleteMachineRecordsActions(t *testing.T) {
 		if other := mustViewMachineSettings(t, h.core, "other-machine"); other.GetManagement().GetAction() != nil {
 			t.Fatalf("DeviceAction leaked to unrelated machine: %+v", other.GetManagement().GetAction())
 		}
-		if devVM := mustViewDevices(t, h.core); devVM.GetDeviceAction().GetSucceededSeq() != act.GetSucceededSeq() {
-			t.Fatalf("DevicesViewModel.DeviceAction = %+v, want succeeded_seq=%d", devVM.GetDeviceAction(), act.GetSucceededSeq())
+		if devVM := mustViewDevices(t, h.core); devVM.GetDeviceAction().GetSucceededText().GetKey() != text.KeySecurityDeviceRemoved {
+			t.Fatalf("DevicesViewModel.DeviceAction = %+v, want succeeded_text=%q", devVM.GetDeviceAction(), text.KeySecurityDeviceRemoved)
 		}
 
 		// Step 3: Now DeleteMachineRecordsAction succeeds on the archived machine.

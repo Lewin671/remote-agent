@@ -46,7 +46,7 @@ internal fun CliSettingsSheet(
 ) {
     val copy = uiText()
     val p = pal
-    val showToggle = vm.showCliSwitches
+    val showToggle = cli.showToggle
     val locked = cli.lockedLastEnabled
     val toggleInteractive = cli.canToggle && onToggleAgent != null
     val verText = cli.version.ifEmpty { copy(UiMessages.settingsAndroidUnknown()) }
@@ -54,14 +54,14 @@ internal fun CliSettingsSheet(
 
     AdaptiveSheet(onClose = onClose) {
         SheetHead(cli.name, copy(UiMessages.commonDone()), onClose)
-        if (vm.hasCliSwitchesConflictBanner() && uiText(vm.cliSwitchesConflictBanner).isNotEmpty()) {
+        if (showToggle && vm.hasCliSwitchesConflictBanner() && uiText(vm.cliSwitchesConflictBanner).isNotEmpty()) {
             Notice(
                 uiText(vm.cliSwitchesConflictBanner),
                 Modifier.padding(bottom = 10.dp),
                 NoticeTone.WARN,
             )
         }
-        if (vm.hasCliSwitchesDisabledReason() && uiText(vm.cliSwitchesDisabledReason).isNotEmpty()) {
+        if (showToggle && vm.hasCliSwitchesDisabledReason() && uiText(vm.cliSwitchesDisabledReason).isNotEmpty()) {
             Notice(
                 uiText(vm.cliSwitchesDisabledReason),
                 Modifier.padding(bottom = 10.dp),
@@ -139,7 +139,7 @@ internal fun CliSettingsSheet(
         }
 
         val switchesFooter = uiText(vm.cliSwitchesFooter)
-        if (switchesFooter.isNotEmpty()) {
+        if (showToggle && switchesFooter.isNotEmpty()) {
             Hint(switchesFooter)
         }
         if (!cli.verified) {

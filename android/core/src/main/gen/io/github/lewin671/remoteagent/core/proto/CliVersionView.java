@@ -553,6 +553,32 @@ public  final class CliVersionView extends
     canToggle_ = false;
   }
 
+  public static final int SHOW_TOGGLE_FIELD_NUMBER = 15;
+  private boolean showToggle_;
+  /**
+   * <code>bool show_toggle = 15 [json_name = "showToggle"];</code>
+   * @return The showToggle.
+   */
+  @java.lang.Override
+  public boolean getShowToggle() {
+    return showToggle_;
+  }
+  /**
+   * <code>bool show_toggle = 15 [json_name = "showToggle"];</code>
+   * @param value The showToggle to set.
+   */
+  private void setShowToggle(boolean value) {
+    
+    showToggle_ = value;
+  }
+  /**
+   * <code>bool show_toggle = 15 [json_name = "showToggle"];</code>
+   */
+  private void clearShowToggle() {
+
+    showToggle_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.CliVersionView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1197,6 +1223,34 @@ public  final class CliVersionView extends
       return this;
     }
 
+    /**
+     * <code>bool show_toggle = 15 [json_name = "showToggle"];</code>
+     * @return The showToggle.
+     */
+    @java.lang.Override
+    public boolean getShowToggle() {
+      return instance.getShowToggle();
+    }
+    /**
+     * <code>bool show_toggle = 15 [json_name = "showToggle"];</code>
+     * @param value The showToggle to set.
+     * @return This builder for chaining.
+     */
+    public Builder setShowToggle(boolean value) {
+      copyOnWrite();
+      instance.setShowToggle(value);
+      return this;
+    }
+    /**
+     * <code>bool show_toggle = 15 [json_name = "showToggle"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearShowToggle() {
+      copyOnWrite();
+      instance.clearShowToggle();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.CliVersionView)
   }
   @java.lang.Override
@@ -1228,11 +1282,13 @@ public  final class CliVersionView extends
             "disabledLabel_",
             "defaults_",
             "canToggle_",
+            "showToggle_",
           };
           java.lang.String info =
-              "\u0000\u000e\u0000\u0001\u0001\u000e\u000e\u0000\u0000\u0000\u0001\f\u0002\u0208" +
+              "\u0000\u000f\u0000\u0001\u0001\u000f\u000f\u0000\u0000\u0000\u0001\f\u0002\u0208" +
               "\u0003\u0208\u0004\u0007\u0005\u1009\u0000\u0006\u0007\u0007\u0007\b\u0007\t\u1009" +
-              "\u0001\n\u1009\u0002\u000b\u0007\f\u1009\u0003\r\u1009\u0004\u000e\u0007";
+              "\u0001\n\u1009\u0002\u000b\u0007\f\u1009\u0003\r\u1009\u0004\u000e\u0007\u000f\u0007" +
+              "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

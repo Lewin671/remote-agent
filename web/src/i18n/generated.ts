@@ -1342,6 +1342,7 @@ export interface MessageArgs {
   "settings.default": { [name: string]: never };
   "settings.details": { [name: string]: never };
   "settings.device_id": { [name: string]: never };
+  "settings.device_list_temporarily_unavailable": { [name: string]: never };
   "settings.device_not_found": { [name: string]: never };
   "settings.empty_computers_authority_body": { [name: string]: never };
   "settings.empty_computers_member_body": { name: string };
@@ -3627,6 +3628,7 @@ export const defaultMessages = {
   "settings.default": "（默认）",
   "settings.details": "说明",
   "settings.device_id": "设备 ID",
+  "settings.device_list_temporarily_unavailable": "设备列表暂时无法加载",
   "settings.device_not_found": "没有这台设备",
   "settings.empty_computers_authority_body": "生成配对码后，在电脑终端运行 remote-agent account join 即可接入。",
   "settings.empty_computers_member_body": "在管理端（{name}）上打开「设置 › 添加设备」，把电脑加进来。",

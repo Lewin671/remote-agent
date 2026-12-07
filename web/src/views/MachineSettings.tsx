@@ -29,7 +29,7 @@ import { renderText } from "../core/text";
 import type { Remote } from "../remote";
 import { RejoinButton } from "../Rejoin";
 import { DirectSettingsSheet } from "./ConnectionGroup";
-import { DeviceActions } from "./DeviceManagement";
+import { DeviceActions, useDeviceActionSucceeded } from "./DeviceManagement";
 import {
   Check,
   ChevronRight,
@@ -300,18 +300,18 @@ function CliSettingsSheet({
       }
       action={{ label: l10n.t("common.done"), onClick: onClose }}
     >
-      {renderText(vm.cliSwitchesConflictBanner) && (
+      {cli.showToggle && renderText(vm.cliSwitchesConflictBanner) && (
         <div className="set-banners">
           <Banner kind="warn">{renderText(vm.cliSwitchesConflictBanner)}</Banner>
         </div>
       )}
-      {renderText(vm.cliSwitchesDisabledReason) && (
+      {cli.showToggle && renderText(vm.cliSwitchesDisabledReason) && (
         <div className="set-banners">
           <Banner kind="warn">{renderText(vm.cliSwitchesDisabledReason)}</Banner>
         </div>
       )}
       <div className="grp cli-sw-grp">
-        {vm.showCliSwitches && (
+        {cli.showToggle && (
           <button
             type="button"
             role="switch"
@@ -345,7 +345,7 @@ function CliSettingsSheet({
       {!cli.verified && (
         <div className="gf">{l10n.t("settings.version_unverified_run_remote_agent_doctor_on_this_computer")}</div>
       )}
-      {renderText(vm.cliSwitchesFooter) && (
+      {cli.showToggle && renderText(vm.cliSwitchesFooter) && (
         <div className="gf">{renderText(vm.cliSwitchesFooter)}</div>
       )}
       {cli.enabled && ad ? (
@@ -665,12 +665,17 @@ export function MachineSettingsScreenView({
   }
 
   if (!vm.found) {
+    const done = renderText(vm.management?.action?.succeededText);
     return (
       <div className="page set">
         <NavBar onBack={onBack} />
-        <div className="center muted" data-late={vm.loading ? "1" : undefined}>
-          {renderText(vm.offlineOrMismatchBanner)}
-        </div>
+        {done ? (
+          <div className="body set"><div className="set-banners"><Banner kind="">{done}</Banner></div></div>
+        ) : (
+          <div className="center muted" data-late={vm.loading ? "1" : undefined}>
+            {renderText(vm.offlineOrMismatchBanner)}
+          </div>
+        )}
       </div>
     );
   }
@@ -987,6 +992,7 @@ export function MachinePage({
   const host = useCoreHost(remote);
   const vm = useMachineSettingsView(host, id);
   const statusVm = useMachineStatusView(host, id, MachinePollMode.OVERVIEW);
+  useDeviceActionSucceeded(id, vm.management?.action?.succeededSeq, onBack);
 
   return (
     <MachineSettingsScreenView
@@ -1010,7 +1016,7 @@ export function MachinePage({
           <RejoinButton host={host} server={remote.account.server}>{l10n.t("settings.rejoin_account")}</RejoinButton>
         </div>
       }
-      deviceActionsSlot={<DeviceActions remote={remote} id={id} machine go={go} onRemoved={onBack} />}
+      deviceActionsSlot={<DeviceActions remote={remote} id={id} machine go={go} />}
     />
   );
 }

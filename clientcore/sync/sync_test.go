@@ -4176,3 +4176,58 @@ func TestInitialPrefsLoadFailureKeepsStreamUpAndRetriesOnTimer(t *testing.T) {
 		}
 	})
 }
+
+func TestDevicesListedLifecycleOnBatchRefreshAndReconnect(t *testing.T) {
+	e := NewEngine()
+	e.running = true
+	e.networkAvailable = true
+
+	// Step 1: Initial state before any fetch.
+	if sv := e.BuildSyncState(SyncStateOpts{}); sv.DevicesListed || sv.DevicesLoadFailed {
+		t.Fatalf("initial SyncState=(listed=%v, failed=%v), want (false, false)", sv.DevicesListed, sv.DevicesLoadFailed)
+	}
+
+	// Step 2: Initial batch directory refresh fails -> DevicesLoadFailed must flip true so detail pages leave loading.
+	e.refreshOpID = 10
+	ctx := &StepContext{}
+	e.handleListsFetched(ctx, listsFetchedResult{OpID: 10, Error: "network timeout"})
+	if sv := e.BuildSyncState(SyncStateOpts{}); sv.DevicesListed || !sv.DevicesLoadFailed {
+		t.Fatalf("after batch refresh failure: SyncState=(listed=%v, failed=%v), want (false, true)", sv.DevicesListed, sv.DevicesLoadFailed)
+	}
+
+	// Step 3: RECONNECT_NOW resets DevicesLoadFailed while keeping DevicesListed=false.
+	e.HandleEvent(&corev1.Event{
+		NowMs:  2_000,
+		MonoMs: 2_000,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_RECONNECT_NOW},
+		}}},
+	})
+	if sv := e.BuildSyncState(SyncStateOpts{}); sv.DevicesListed || sv.DevicesLoadFailed {
+		t.Fatalf("after RECONNECT_NOW: SyncState=(listed=%v, failed=%v), want (false, false)", sv.DevicesListed, sv.DevicesLoadFailed)
+	}
+
+	// Step 4: Batch directory refresh succeeds with empty devices (e.g. brand-new account / last device removed) -> DevicesListed=true.
+	e.devicesLoadFailed = true
+	e.applyListsDecoded(&StepContext{}, nil, nil, nil, nil, nil, nil, nil, nil)
+	if sv := e.BuildSyncState(SyncStateOpts{}); !sv.DevicesListed || sv.DevicesLoadFailed {
+		t.Fatalf("after empty applyListsDecoded: SyncState=(listed=%v, failed=%v), want (true, false)", sv.DevicesListed, sv.DevicesLoadFailed)
+	}
+
+	// Step 5: STOP resets transient DevicesLoadFailed while preserving DevicesListed; fresh engine (account switch) resets both.
+	e.devicesLoadFailed = true
+	e.HandleEvent(&corev1.Event{
+		NowMs:  3_000,
+		MonoMs: 3_000,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP},
+		}}},
+	})
+	if sv := e.BuildSyncState(SyncStateOpts{}); !sv.DevicesListed || sv.DevicesLoadFailed {
+		t.Fatalf("after STOP: SyncState=(listed=%v, failed=%v), want (true, false)", sv.DevicesListed, sv.DevicesLoadFailed)
+	}
+	fresh := NewEngine()
+	if sv := fresh.BuildSyncState(SyncStateOpts{}); sv.DevicesListed || sv.DevicesLoadFailed {
+		t.Fatalf("fresh engine after account reset: SyncState=(listed=%v, failed=%v), want (false, false)", sv.DevicesListed, sv.DevicesLoadFailed)
+	}
+}

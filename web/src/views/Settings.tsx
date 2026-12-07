@@ -39,7 +39,7 @@ import {
 } from "../core/host";
 import { renderText } from "../core/text";
 import type { Remote } from "../remote";
-import { DeviceActions } from "./DeviceManagement";
+import { DeviceActions, useDeviceActionSucceeded } from "./DeviceManagement";
 import { RejoinButton } from "../Rejoin";
 import { LeaveAlert } from "./Security";
 import { applyUpdate, useUpdate } from "../update";
@@ -649,6 +649,8 @@ export function ClientsScreenView({
   managementStandaloneSlot?: ReactNode;
 }) {
   const hintText = renderText(vm.errorText);
+  const actionError = renderText(vm.deviceAction?.errorText);
+  const actionDone = renderText(vm.deviceAction?.succeededText);
   const clientCountText =
     renderText(vm.clientCountText) ||
     (vm.clients.length > 0 ? l10n.t("settings.clients_count", { count: vm.clients.length }) : "");
@@ -660,6 +662,8 @@ export function ClientsScreenView({
         sub={l10n.t("settings.clients_control_sessions")}
       />
       <div className="body set">
+        {actionError && <div className="set-banners"><Banner kind="err">{actionError}</Banner></div>}
+        {actionDone && <div className="set-banners"><Banner kind="">{actionDone}</Banner></div>}
         {unfinishedSlot}
         {!unfinishedSlot && vm.unfinishedPairings.length > 0 && (
           <>
@@ -743,7 +747,8 @@ export function ClientsPage({
   const vm = useDevicesView(host);
   useEffect(() => {
     void remote.loadDevices(true);
-  }, [remote]);
+    return () => host.clearDeviceAction("");
+  }, [remote, host]);
 
   const unfinishedSlot = vm.unfinishedPairings.length > 0 && (
     <>
@@ -823,12 +828,17 @@ export function ClientDetailScreenView({
   }, [vm.renameSuccessSeq, renameSaving, renameError]);
 
   if (!vm.found) {
+    const done = renderText(vm.management?.action?.succeededText);
     return (
       <div className="page set">
         <NavBar onBack={onBack} />
-        <div className="center muted" data-late={vm.loading ? "1" : undefined}>
-          {renderText(vm.emptyText)}
-        </div>
+        {done ? (
+          <div className="body set"><div className="set-banners"><Banner kind="">{done}</Banner></div></div>
+        ) : (
+          <div className="center muted" data-late={vm.loading ? "1" : undefined}>
+            {renderText(vm.emptyText)}
+          </div>
+        )}
       </div>
     );
   }
@@ -946,6 +956,7 @@ export function ClientPage({
   const host = useCoreHost(remote);
   const vm = useClientDetailView(host, id);
   const [leaving, setLeaving] = useState(false);
+  useDeviceActionSucceeded(id, vm.management?.action?.succeededSeq, onBack);
 
   useEffect(() => {
     void remote.loadDevices(false);
@@ -959,7 +970,7 @@ export function ClientPage({
       onUpdateName={(name, clear) => host.updateClientName(id, name, clear)}
       onClearRenameError={() => host.clearClientRenameError(id)}
       onOpenLeave={() => setLeaving(true)}
-      removeSlot={<DeviceActions remote={remote} id={id} onRemoved={onBack} />}
+      removeSlot={<DeviceActions remote={remote} id={id} />}
       leaveOverlaySlot={leaving ? <LeaveAlert remote={remote} onCancel={() => setLeaving(false)} /> : undefined}
     />
   );

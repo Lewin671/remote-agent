@@ -68,7 +68,34 @@ struct DeviceManagementActions: View {
             .onDisappear {
                 let host = context.coreHost
                 let targetID = id
-                Task { await host.clearDeviceAction(deviceID: targetID) }
+                let succeeded = (mgmt?.action.succeededSeq ?? 0) > 0
+                if machine || !succeeded {
+                    Task { await host.clearDeviceAction(deviceID: targetID) }
+                }
             }
+    }
+}
+
+private struct DeviceActionSucceededModifier: ViewModifier {
+    let id: String
+    let seq: UInt64
+    let action: () -> Void
+    @State private var handledSeq: UInt64 = 0
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { handledSeq = seq }
+            .onChange(of: id) { _, _ in handledSeq = seq }
+            .onChange(of: seq) { _, newSeq in
+                guard newSeq > handledSeq else { return }
+                handledSeq = newSeq
+                action()
+            }
+    }
+}
+
+extension View {
+    func onDeviceActionSucceeded(id: String, seq: UInt64, perform: @escaping () -> Void) -> some View {
+        modifier(DeviceActionSucceededModifier(id: id, seq: seq, action: perform))
     }
 }

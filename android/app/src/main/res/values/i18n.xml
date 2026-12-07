@@ -1705,6 +1705,7 @@
     <string name="settings_default" formatted="false">"（默认）"</string>
     <string name="settings_details" formatted="false">"说明"</string>
     <string name="settings_device_id" formatted="false">"设备 ID"</string>
+    <string name="settings_device_list_temporarily_unavailable" formatted="false">"设备列表暂时无法加载"</string>
     <string name="settings_device_not_found" formatted="false">"没有这台设备"</string>
     <string name="settings_empty_computers_authority_body" formatted="false">"生成配对码后，在电脑终端运行 remote-agent account join 即可接入。"</string>
     <string name="settings_empty_computers_member_body">"在管理端（%1$s）上打开「设置 › 添加设备」，把电脑加进来。"</string>

@@ -428,6 +428,7 @@ message CliVersionView {
   Text disabled_label = 12;
   MachineAgentDefaultsView defaults = 13;
   bool can_toggle = 14;
+  bool show_toggle = 15;
 }
 
 message ModelChoiceView {
@@ -513,6 +514,12 @@ message MachineProjectView {
   string name = 2;
   string path = 3;
   Text last_active_text = 4;
+}
+
+message DevicesActionView {
+  bool busy = 1;
+  Text error_text = 2;
+  Text succeeded_text = 3;
 }
 
 message DeviceManagementActionView {
@@ -624,7 +631,7 @@ message DevicesViewModel {
   int64 lease_end_ms = 17;
   bool load_failed = 18;
   Text lease_end_text = 20;
-  DeviceManagementActionView device_action = 21;
+  DevicesActionView device_action = 21;
 }
 
 enum DiagCheckMark {

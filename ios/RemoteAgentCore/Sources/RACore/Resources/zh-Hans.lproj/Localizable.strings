@@ -1368,6 +1368,7 @@
 "settings_default_approval_mode" = "默认审批模式";
 "settings_details" = "说明";
 "settings_device_id" = "设备 ID";
+"settings_device_list_temporarily_unavailable" = "设备列表暂时无法加载";
 "settings_device_not_found" = "没有这台设备";
 "settings_empty_computers_authority_body" = "生成配对码后，在电脑终端运行 remote-agent account join 即可接入。";
 "settings_empty_computers_member_body" = "在管理端（%1$@）上打开「设置 › 添加设备」，把电脑加进来。";

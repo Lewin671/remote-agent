@@ -1723,6 +1723,9 @@ func TestDeviceActionOwnershipAndGlobalBusy(t *testing.T) {
 			if g.GetBusy() != tc.wantGlobalBusy || g.GetErrorText().GetLiteral() != tc.wantGlobalErrLit {
 				t.Fatalf("DevicesViewModel.DeviceAction=(busy=%v, err=%q), want (%v, %q)", g.GetBusy(), g.GetErrorText().GetLiteral(), tc.wantGlobalBusy, tc.wantGlobalErrLit)
 			}
+			if tc.wantSucceededKey != "" && g.GetSucceededText().GetKey() != tc.wantSucceededKey {
+				t.Fatalf("DevicesViewModel.DeviceAction.SucceededText=%q, want %q", g.GetSucceededText().GetKey(), tc.wantSucceededKey)
+			}
 		})
 	}
 }
@@ -1742,11 +1745,14 @@ func TestClientDetailEmptyAndLoadingState(t *testing.T) {
 	}{
 		{"connecting_before_listed_is_loading", lists.ConnConnecting, false, false, false, nil, "c1", false, true, text.KeyCommonLoading},
 		{"self_connecting_before_listed_is_loading", lists.ConnConnecting, false, false, false, nil, "c-self", false, true, text.KeyCommonLoading},
-		{"offline_before_listed_not_found", lists.ConnOffline, false, false, false, nil, "c1", false, false, text.KeySettingsDeviceNotFound},
-		{"no_network_before_listed_not_found", lists.ConnNoNetwork, false, false, false, nil, "c1", false, false, text.KeySettingsDeviceNotFound},
-		{"unlinked_before_listed_not_found", lists.ConnConnected, false, false, true, nil, "c1", false, false, text.KeySettingsDeviceNotFound},
-		{"load_failed_not_found", lists.ConnConnected, false, true, false, nil, "c1", false, false, text.KeySettingsDeviceNotFound},
+		{"other_device_pushed_before_listed_still_loading", lists.ConnConnected, false, false, false, []*world.SyncDevice{{DeviceID: "c-other", Kind: v1.DeviceKind_DEVICE_KIND_CLIENT, Trusted: true, Registered: true}}, "c-self", false, true, text.KeyCommonLoading},
+		{"offline_before_listed_is_unavailable", lists.ConnOffline, false, false, false, nil, "c1", false, false, text.KeySettingsDeviceListTemporarilyUnavailable},
+		{"self_offline_before_listed_is_unavailable", lists.ConnOffline, false, false, false, nil, "c-self", false, false, text.KeySettingsDeviceListTemporarilyUnavailable},
+		{"no_network_before_listed_is_unavailable", lists.ConnNoNetwork, false, false, false, nil, "c1", false, false, text.KeySettingsDeviceListTemporarilyUnavailable},
+		{"unlinked_before_listed_is_unavailable", lists.ConnConnected, false, false, true, nil, "c1", false, false, text.KeySettingsDeviceListTemporarilyUnavailable},
+		{"load_failed_before_listed_is_unavailable", lists.ConnConnected, false, true, false, nil, "c1", false, false, text.KeySettingsDeviceListTemporarilyUnavailable},
 		{"listed_empty_not_found", lists.ConnConnected, true, false, false, nil, "c1", false, false, text.KeySettingsDeviceNotFound},
+		{"listed_offline_not_found", lists.ConnOffline, true, false, false, nil, "c1", false, false, text.KeySettingsDeviceNotFound},
 		{"listed_other_devices_not_found", lists.ConnConnected, true, false, false, []*world.SyncDevice{{DeviceID: "c-self", Kind: v1.DeviceKind_DEVICE_KIND_CLIENT, Trusted: true, Registered: true}}, "c-gone", false, false, text.KeySettingsDeviceNotFound},
 		{"found_clears_loading_and_empty", lists.ConnConnected, true, false, false, []*world.SyncDevice{{DeviceID: "c1", Kind: v1.DeviceKind_DEVICE_KIND_CLIENT, Trusted: true, Registered: true}}, "c1", true, false, ""},
 	}
@@ -1778,53 +1784,71 @@ func TestMachineSettingsCliSwitchesCanToggleAndLeaseExpired(t *testing.T) {
 		agents         []*v1.AgentInfo
 		disabled       []v1.Agent
 		savingAgent    v1.Agent
+		savePending    bool
 		leaseEndMs     int64
 		wantShow       bool
+		wantShowToggle []bool
 		wantCanToggle  []bool
 		wantFooterKey  string
 		wantOfflineKey string
 	}{
 		{
-			name:          "two_clis_online_valid_lease",
-			online:        true,
-			capSwitches:   true,
-			agents:        []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX}, {Agent: v1.Agent_AGENT_CLAUDE}},
-			leaseEndMs:    now + 60_000,
-			wantShow:      true,
-			wantCanToggle: []bool{true, true},
-			wantFooterKey: text.KeySettingsCliSwitchesFooter,
+			name:           "two_clis_online_valid_lease",
+			online:         true,
+			capSwitches:    true,
+			agents:         []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX}, {Agent: v1.Agent_AGENT_CLAUDE}},
+			leaseEndMs:     now + 60_000,
+			wantShow:       true,
+			wantShowToggle: []bool{true, true},
+			wantCanToggle:  []bool{true, true},
+			wantFooterKey:  text.KeySettingsCliSwitchesFooter,
 		},
 		{
-			name:          "last_enabled_locked_other_toggleable",
-			online:        true,
-			capSwitches:   true,
-			agents:        []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX}, {Agent: v1.Agent_AGENT_CLAUDE}},
-			disabled:      []v1.Agent{v1.Agent_AGENT_CLAUDE},
-			leaseEndMs:    now + 60_000,
-			wantShow:      true,
-			wantCanToggle: []bool{false, true},
-			wantFooterKey: text.KeySettingsCliSwitchesFooter,
+			name:           "last_enabled_locked_other_toggleable",
+			online:         true,
+			capSwitches:    true,
+			agents:         []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX}, {Agent: v1.Agent_AGENT_CLAUDE}},
+			disabled:       []v1.Agent{v1.Agent_AGENT_CLAUDE},
+			leaseEndMs:     now + 60_000,
+			wantShow:       true,
+			wantShowToggle: []bool{true, true},
+			wantCanToggle:  []bool{false, true},
+			wantFooterKey:  text.KeySettingsCliSwitchesFooter,
 		},
 		{
-			name:          "saving_cli_disables_only_saving_row",
-			online:        true,
-			capSwitches:   true,
-			agents:        []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX}, {Agent: v1.Agent_AGENT_CLAUDE}},
-			savingAgent:   v1.Agent_AGENT_CODEX,
-			leaseEndMs:    now + 60_000,
-			wantShow:      true,
-			wantCanToggle: []bool{false, true},
-			wantFooterKey: text.KeySettingsCliSwitchesFooter,
+			name:           "saving_cli_disables_only_saving_row",
+			online:         true,
+			capSwitches:    true,
+			agents:         []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX}, {Agent: v1.Agent_AGENT_CLAUDE}},
+			savingAgent:    v1.Agent_AGENT_CODEX,
+			leaseEndMs:     now + 60_000,
+			wantShow:       true,
+			wantShowToggle: []bool{true, true},
+			wantCanToggle:  []bool{false, true},
+			wantFooterKey:  text.KeySettingsCliSwitchesFooter,
 		},
 		{
-			name:          "lease_expired_disables_all_toggles_and_shows_lease_footer",
-			online:        true,
-			capSwitches:   true,
-			agents:        []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX}, {Agent: v1.Agent_AGENT_CLAUDE}},
-			leaseEndMs:    now - 1,
-			wantShow:      true,
-			wantCanToggle: []bool{false, false},
-			wantFooterKey: text.KeySettingsCliSwitchesLeaseExpiredFooter,
+			name:           "machine_settings_save_pending_disables_all_toggles",
+			online:         true,
+			capSwitches:    true,
+			agents:         []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX}, {Agent: v1.Agent_AGENT_CLAUDE}},
+			savePending:    true,
+			leaseEndMs:     now + 60_000,
+			wantShow:       true,
+			wantShowToggle: []bool{true, true},
+			wantCanToggle:  []bool{false, false},
+			wantFooterKey:  text.KeySettingsCliSwitchesFooter,
+		},
+		{
+			name:           "lease_expired_disables_all_toggles_and_shows_lease_footer",
+			online:         true,
+			capSwitches:    true,
+			agents:         []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX}, {Agent: v1.Agent_AGENT_CLAUDE}},
+			leaseEndMs:     now - 1,
+			wantShow:       true,
+			wantShowToggle: []bool{true, true},
+			wantCanToggle:  []bool{false, false},
+			wantFooterKey:  text.KeySettingsCliSwitchesLeaseExpiredFooter,
 		},
 		{
 			name:           "offline_disables_all_toggles_and_shows_offline_reason",
@@ -1833,19 +1857,21 @@ func TestMachineSettingsCliSwitchesCanToggleAndLeaseExpired(t *testing.T) {
 			agents:         []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX}, {Agent: v1.Agent_AGENT_CLAUDE}},
 			leaseEndMs:     now + 60_000,
 			wantShow:       true,
+			wantShowToggle: []bool{true, true},
 			wantCanToggle:  []bool{false, false},
 			wantFooterKey:  text.KeySettingsCliSwitchesFooter,
 			wantOfflineKey: text.KeySettingsCliSwitchesOfflineReason,
 		},
 		{
-			name:          "single_cli_hides_switches_even_when_lease_expired",
-			online:        true,
-			capSwitches:   true,
-			agents:        []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX}},
-			leaseEndMs:    now - 1,
-			wantShow:      false,
-			wantCanToggle: []bool{false},
-			wantFooterKey: "",
+			name:           "single_cli_hides_switches_even_when_lease_expired",
+			online:         true,
+			capSwitches:    true,
+			agents:         []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX}},
+			leaseEndMs:     now - 1,
+			wantShow:       false,
+			wantShowToggle: []bool{false},
+			wantCanToggle:  []bool{false},
+			wantFooterKey:  "",
 		},
 	}
 	for _, tc := range cases {
@@ -1868,9 +1894,12 @@ func TestMachineSettingsCliSwitchesCanToggleAndLeaseExpired(t *testing.T) {
 				LeaseEndMs:     tc.leaseEndMs,
 			}
 			extra := NewSettingsExtra()
-			if tc.savingAgent != v1.Agent_AGENT_UNSPECIFIED {
+			if tc.savingAgent != v1.Agent_AGENT_UNSPECIFIED || tc.savePending {
 				me := extra.EnsureMachine("m1")
-				me.ToggleSaving = map[v1.Agent]bool{tc.savingAgent: true}
+				me.SavePending = tc.savePending
+				if tc.savingAgent != v1.Agent_AGENT_UNSPECIFIED {
+					me.ToggleSaving = map[v1.Agent]bool{tc.savingAgent: true}
+				}
 			}
 			vm := BuildMachineSettings(st, sv, extra, "m1")
 			if vm.ShowCliSwitches != tc.wantShow {
@@ -1886,10 +1915,37 @@ func TestMachineSettingsCliSwitchesCanToggleAndLeaseExpired(t *testing.T) {
 				t.Fatalf("len(CliVersions)=%d, want %d", len(vm.CliVersions), len(tc.wantCanToggle))
 			}
 			for i, want := range tc.wantCanToggle {
+				if vm.CliVersions[i].ShowToggle != tc.wantShowToggle[i] {
+					t.Fatalf("CliVersions[%d].ShowToggle=%v, want %v", i, vm.CliVersions[i].ShowToggle, tc.wantShowToggle[i])
+				}
 				if vm.CliVersions[i].CanToggle != want {
 					t.Fatalf("CliVersions[%d].CanToggle=%v, want %v", i, vm.CliVersions[i].CanToggle, want)
 				}
 			}
 		})
 	}
+
+	t.Run("page_hints_decoupled_from_sheet_version_count", func(t *testing.T) {
+		visCases := []struct {
+			name            string
+			hasCap          bool
+			installedCount  int
+			versionCount    int
+			wantPageHints   bool
+			wantSheetToggle bool
+		}{
+			{"two_installed_one_version_keeps_page_hints_hides_sheet_toggle", true, 2, 1, true, false},
+			{"two_installed_two_versions_shows_both", true, 2, 2, true, true},
+			{"one_installed_two_versions_hides_both", true, 1, 2, false, false},
+			{"no_cap_hides_both", false, 2, 2, false, false},
+		}
+		for _, tc := range visCases {
+			t.Run(tc.name, func(t *testing.T) {
+				gotPage, gotSheet := cliSwitchVisibility(tc.hasCap, tc.installedCount, tc.versionCount)
+				if gotPage != tc.wantPageHints || gotSheet != tc.wantSheetToggle {
+					t.Fatalf("cliSwitchVisibility(%v,%d,%d)=(%v,%v), want (%v,%v)", tc.hasCap, tc.installedCount, tc.versionCount, gotPage, gotSheet, tc.wantPageHints, tc.wantSheetToggle)
+				}
+			})
+		}
+	})
 }

@@ -209,6 +209,9 @@ func (e *Engine) handleListsFetched(ctx *StepContext, ev listsFetchedResult) {
 			e.w.SessionListError = world.PlainReason(ev.Error)
 		}
 		e.w.World.SessionListError = ev.Error
+		if !e.devicesListed {
+			e.devicesLoadFailed = true
+		}
 		wait := e.listBackoffMs
 		if wait <= 0 {
 			wait = ListRetryInitialMs

@@ -79,7 +79,7 @@ private class UiMessageSpec(
 )
 
 private val plainUiMessages: HashMap<String, Int> by lazy {
-    HashMap<String, Int>(2122).apply {
+    HashMap<String, Int>(2123).apply {
         registerPlainUiMessages0(this)
         registerPlainUiMessages1(this)
         registerPlainUiMessages2(this)
@@ -1283,6 +1283,7 @@ private fun registerPlainUiMessages7(m: HashMap<String, Int>) {
     m["settings.default"] = R.string.settings_default
     m["settings.details"] = R.string.settings_details
     m["settings.device_id"] = R.string.settings_device_id
+    m["settings.device_list_temporarily_unavailable"] = R.string.settings_device_list_temporarily_unavailable
     m["settings.device_not_found"] = R.string.settings_device_not_found
     m["settings.empty_computers_authority_body"] = R.string.settings_empty_computers_authority_body
     m["settings.empty_computers_title"] = R.string.settings_empty_computers_title
@@ -1324,10 +1325,10 @@ private fun registerPlainUiMessages7(m: HashMap<String, Int>) {
     m["settings.notifications_summary_off"] = R.string.settings_notifications_summary_off
     m["settings.notifications_summary_on"] = R.string.settings_notifications_summary_on
     m["settings.notifications_summary_pending_only"] = R.string.settings_notifications_summary_pending_only
-    m["settings.notifications_summary_unreachable"] = R.string.settings_notifications_summary_unreachable
 }
 
 private fun registerPlainUiMessages8(m: HashMap<String, Int>) {
+    m["settings.notifications_summary_unreachable"] = R.string.settings_notifications_summary_unreachable
     m["settings.notifications_title"] = R.string.settings_notifications_title
     m["settings.notifications_when_a_turn_ends_desc"] = R.string.settings_notifications_when_a_turn_ends_desc
     m["settings.notifications_when_i_need_to_act_desc"] = R.string.settings_notifications_when_i_need_to_act_desc
@@ -1477,10 +1478,10 @@ private fun registerPlainUiMessages8(m: HashMap<String, Int>) {
     m["terminal.readonly"] = R.string.terminal_readonly
     m["terminal.reconnect"] = R.string.terminal_reconnect
     m["terminal.replay_overflow"] = R.string.terminal_replay_overflow
-    m["terminal.restore"] = R.string.terminal_restore
 }
 
 private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
+    m["terminal.restore"] = R.string.terminal_restore
     m["terminal.right"] = R.string.terminal_right
     m["terminal.size_changed"] = R.string.terminal_size_changed
     m["terminal.size_note"] = R.string.terminal_size_note
@@ -1630,10 +1631,10 @@ private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
     m["transport.diag_verdict_connected"] = R.string.transport_diag_verdict_connected
     m["transport.diag_verdict_create_failed"] = R.string.transport_diag_verdict_create_failed
     m["transport.diag_verdict_dtls"] = R.string.transport_diag_verdict_dtls
-    m["transport.diag_verdict_ipv6_silent"] = R.string.transport_diag_verdict_ipv6_silent
 }
 
 private fun registerPlainUiMessages10(m: HashMap<String, Int>) {
+    m["transport.diag_verdict_ipv6_silent"] = R.string.transport_diag_verdict_ipv6_silent
     m["transport.diag_verdict_lost"] = R.string.transport_diag_verdict_lost
     m["transport.diag_verdict_no_local"] = R.string.transport_diag_verdict_no_local
     m["transport.diag_verdict_no_remote"] = R.string.transport_diag_verdict_no_remote

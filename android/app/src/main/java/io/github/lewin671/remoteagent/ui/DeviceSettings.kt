@@ -1,5 +1,6 @@
 package io.github.lewin671.remoteagent.ui
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -18,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -49,10 +51,12 @@ fun DeviceScreen(
 ) {
     val remote = LocalRemote.current
     val nav = LocalNav.current
+    val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val initialVm = remember(remote, id) { remote.coreHost.snapshotMachineSettingsView(id) }
     val rawVm by remote.machineSettingsView.collectAsState()
     val vm = if (rawVm.machineId == id) rawVm else initialVm
+    val doneMsg = uiText(vm.management.action.succeededText)
     val diagVm by remote.coreHost.directDiagnosticsView.collectAsState()
     LaunchedEffect(remote, id) {
         remote.coreHost.clearDeviceAction(id)
@@ -102,7 +106,10 @@ fun DeviceScreen(
         onRejoin = { nav.rejoin(id) },
         onRemove = { remote.coreHost.removeDevice(id) },
         onDeleteRecords = { remote.coreHost.deleteMachineRecords(id) },
-        onRemoved = { nav.back() },
+        onRemoved = {
+            if (doneMsg.isNotEmpty()) Toast.makeText(ctx, doneMsg, Toast.LENGTH_SHORT).show()
+            nav.back()
+        },
     )
 }
 
@@ -138,6 +145,7 @@ internal fun DeviceScreenContent(
     val mgmt = vm.management
     val actionBusy = mgmt.action.busy
     val actionError = uiText(mgmt.action.errorText)
+    val actionDone = uiText(mgmt.action.succeededText)
     OnDeviceActionSucceeded(vm.machineId, mgmt.action.succeededSeq, onRemoved)
     var showDirectSheet by remember(vm.machineId, openDirect) { mutableStateOf(openDirect) }
     var openCliAgent by remember(vm.machineId, initialAgent) {
@@ -158,7 +166,7 @@ internal fun DeviceScreenContent(
     val headerDot = vm.headerDot.takeIf { it != MachineStatusDot.MACHINE_STATUS_DOT_UNSPECIFIED }
     PageScaffold(title, subtitle = headerSub, subtitleDot = headerDot) {
         if (!vm.found) {
-            PageNote(uiText(vm.offlineOrMismatchBanner))
+            PageNote(actionDone.ifEmpty { uiText(vm.offlineOrMismatchBanner) })
             return@PageScaffold
         }
         Column(Modifier.weight(1f).settingsReadableColumn().verticalScrollFaded()) {
@@ -446,6 +454,9 @@ internal fun DeviceScreenContent(
             }
             if (actionError.isNotEmpty()) {
                 Notice(actionError, Modifier.padding(16.dp), NoticeTone.ERROR)
+            }
+            if (actionDone.isNotEmpty()) {
+                Notice(actionDone, Modifier.padding(16.dp))
             }
             Spacer(Modifier.height(24.dp))
         }

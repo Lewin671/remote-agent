@@ -473,6 +473,7 @@ class SettingsRedesignTest {
                     .setVerified(true)
                     .setEnabled(true)
                     .setLockedLastEnabled(false)
+                    .setShowToggle(true)
                     .setCanToggle(true)
                     .setDefaultModelLabel(lit("gpt-5"))
                     .setDefaultModeLabel(lit("完全放行"))
@@ -696,10 +697,10 @@ class SettingsRedesignTest {
             .setEditable(true)
             .setShowCliSwitches(true)
             .addCliVersions(
-                CliVersionView.newBuilder().setAgent(Agent.AGENT_CLAUDE).setName("Claude Code").setVersion("1.0").setVerified(true).setEnabled(true).setCanToggle(true),
+                CliVersionView.newBuilder().setAgent(Agent.AGENT_CLAUDE).setName("Claude Code").setVersion("1.0").setVerified(true).setEnabled(true).setShowToggle(true).setCanToggle(true),
             )
             .addCliVersions(
-                CliVersionView.newBuilder().setAgent(Agent.AGENT_CODEX).setName("Codex").setVersion("0.2").setVerified(true).setEnabled(false).setCanToggle(true),
+                CliVersionView.newBuilder().setAgent(Agent.AGENT_CODEX).setName("Codex").setVersion("0.2").setVerified(true).setEnabled(false).setShowToggle(true).setCanToggle(true),
             )
             .setConnection(
                 ConnectionGroupView.newBuilder()
@@ -783,6 +784,7 @@ class SettingsRedesignTest {
                     .setVersion("1.0.0")
                     .setVerified(true)
                     .setEnabled(true)
+                    .setShowToggle(true)
                     .setCanToggle(true)
                     .setDefaults(
                         MachineAgentDefaultsView.newBuilder()

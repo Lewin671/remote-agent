@@ -29,7 +29,7 @@ func waitingForMachineList(st *State) bool {
 }
 
 func waitingForDeviceList(st *State, sv *world.SyncState) bool {
-	return !sv.DevicesListed && len(sv.Devices) == 0 && !sv.DevicesLoadFailed &&
+	return !sv.DevicesListed && !sv.DevicesLoadFailed &&
 		!sv.Unlinked && !sv.Removed && !st.Removed &&
 		!(st.World.Unlinked != nil && *st.World.Unlinked) &&
 		st.World.Connection != lists.ConnOffline && st.World.Connection != lists.ConnNoNetwork

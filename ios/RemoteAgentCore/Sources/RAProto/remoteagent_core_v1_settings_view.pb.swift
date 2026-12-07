@@ -2341,6 +2341,11 @@ public struct PBCliVersionView: @unchecked Sendable {
     set {_uniqueStorage()._canToggle = newValue}
   }
 
+  public var showToggle: Bool {
+    get {return _storage._showToggle}
+    set {_uniqueStorage()._showToggle = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -2776,6 +2781,41 @@ public struct PBMachineProjectView: Sendable {
   public init() {}
 
   fileprivate var _lastActiveText: PBCoreText? = nil
+}
+
+public struct PBDevicesActionView: @unchecked Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var busy: Bool {
+    get {return _storage._busy}
+    set {_uniqueStorage()._busy = newValue}
+  }
+
+  public var errorText: PBCoreText {
+    get {return _storage._errorText ?? PBCoreText()}
+    set {_uniqueStorage()._errorText = newValue}
+  }
+  /// Returns true if `errorText` has been explicitly set.
+  public var hasErrorText: Bool {return _storage._errorText != nil}
+  /// Clears the value of `errorText`. Subsequent reads from it will return its default value.
+  public mutating func clearErrorText() {_uniqueStorage()._errorText = nil}
+
+  public var succeededText: PBCoreText {
+    get {return _storage._succeededText ?? PBCoreText()}
+    set {_uniqueStorage()._succeededText = newValue}
+  }
+  /// Returns true if `succeededText` has been explicitly set.
+  public var hasSucceededText: Bool {return _storage._succeededText != nil}
+  /// Clears the value of `succeededText`. Subsequent reads from it will return its default value.
+  public mutating func clearSucceededText() {_uniqueStorage()._succeededText = nil}
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _storage = _StorageClass.defaultInstance
 }
 
 public struct PBDeviceManagementActionView: @unchecked Sendable {
@@ -3419,8 +3459,8 @@ public struct PBDevicesViewModel: @unchecked Sendable {
   /// Clears the value of `leaseEndText`. Subsequent reads from it will return its default value.
   public mutating func clearLeaseEndText() {_uniqueStorage()._leaseEndText = nil}
 
-  public var deviceAction: PBDeviceManagementActionView {
-    get {return _storage._deviceAction ?? PBDeviceManagementActionView()}
+  public var deviceAction: PBDevicesActionView {
+    get {return _storage._deviceAction ?? PBDevicesActionView()}
     set {_uniqueStorage()._deviceAction = newValue}
   }
   /// Returns true if `deviceAction` has been explicitly set.
@@ -6831,7 +6871,7 @@ extension PBConnectionGroupView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
 
 extension PBCliVersionView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CliVersionView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}agent\0\u{1}name\0\u{1}version\0\u{1}verified\0\u{3}unverified_label\0\u{1}enabled\0\u{3}locked_last_enabled\0\u{1}saving\0\u{3}default_model_label\0\u{3}default_mode_label\0\u{3}default_mode_danger\0\u{3}disabled_label\0\u{1}defaults\0\u{3}can_toggle\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}agent\0\u{1}name\0\u{1}version\0\u{1}verified\0\u{3}unverified_label\0\u{1}enabled\0\u{3}locked_last_enabled\0\u{1}saving\0\u{3}default_model_label\0\u{3}default_mode_label\0\u{3}default_mode_danger\0\u{3}disabled_label\0\u{1}defaults\0\u{3}can_toggle\0\u{3}show_toggle\0")
 
   fileprivate class _StorageClass {
     var _agent: PBAgent = .unspecified
@@ -6848,6 +6888,7 @@ extension PBCliVersionView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
     var _disabledLabel: PBCoreText? = nil
     var _defaults: PBMachineAgentDefaultsView? = nil
     var _canToggle: Bool = false
+    var _showToggle: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -6872,6 +6913,7 @@ extension PBCliVersionView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
       _disabledLabel = source._disabledLabel
       _defaults = source._defaults
       _canToggle = source._canToggle
+      _showToggle = source._showToggle
     }
   }
 
@@ -6904,6 +6946,7 @@ extension PBCliVersionView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
         case 12: try { try decoder.decodeSingularMessageField(value: &_storage._disabledLabel) }()
         case 13: try { try decoder.decodeSingularMessageField(value: &_storage._defaults) }()
         case 14: try { try decoder.decodeSingularBoolField(value: &_storage._canToggle) }()
+        case 15: try { try decoder.decodeSingularBoolField(value: &_storage._showToggle) }()
         default: break
         }
       }
@@ -6958,6 +7001,9 @@ extension PBCliVersionView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
       if _storage._canToggle != false {
         try visitor.visitSingularBoolField(value: _storage._canToggle, fieldNumber: 14)
       }
+      if _storage._showToggle != false {
+        try visitor.visitSingularBoolField(value: _storage._showToggle, fieldNumber: 15)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -6981,6 +7027,7 @@ extension PBCliVersionView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
         if _storage._disabledLabel != rhs_storage._disabledLabel {return false}
         if _storage._defaults != rhs_storage._defaults {return false}
         if _storage._canToggle != rhs_storage._canToggle {return false}
+        if _storage._showToggle != rhs_storage._showToggle {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -7715,6 +7762,90 @@ extension PBMachineProjectView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
   }
 }
 
+extension PBDevicesActionView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".DevicesActionView"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}busy\0\u{3}error_text\0\u{3}succeeded_text\0")
+
+  fileprivate class _StorageClass {
+    var _busy: Bool = false
+    var _errorText: PBCoreText? = nil
+    var _succeededText: PBCoreText? = nil
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _busy = source._busy
+      _errorText = source._errorText
+      _succeededText = source._succeededText
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularBoolField(value: &_storage._busy) }()
+        case 2: try { try decoder.decodeSingularMessageField(value: &_storage._errorText) }()
+        case 3: try { try decoder.decodeSingularMessageField(value: &_storage._succeededText) }()
+        default: break
+        }
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      if _storage._busy != false {
+        try visitor.visitSingularBoolField(value: _storage._busy, fieldNumber: 1)
+      }
+      try { if let v = _storage._errorText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+      } }()
+      try { if let v = _storage._succeededText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+      } }()
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBDevicesActionView, rhs: PBDevicesActionView) -> Bool {
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._busy != rhs_storage._busy {return false}
+        if _storage._errorText != rhs_storage._errorText {return false}
+        if _storage._succeededText != rhs_storage._succeededText {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
 extension PBDeviceManagementActionView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".DeviceManagementActionView"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}busy\0\u{3}error_text\0\u{3}succeeded_text\0\u{3}succeeded_seq\0")
@@ -8444,7 +8575,7 @@ extension PBDevicesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
     var _leaseEndMs: Int64 = 0
     var _loadFailed: Bool = false
     var _leaseEndText: PBCoreText? = nil
-    var _deviceAction: PBDeviceManagementActionView? = nil
+    var _deviceAction: PBDevicesActionView? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.

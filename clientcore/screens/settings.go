@@ -103,26 +103,20 @@ type MachineStatusWatcher struct {
 	Mode      corev1.MachinePollMode
 }
 
-// DeviceActionKind identifies an in-flight or completed device management action.
 type DeviceActionKind uint8
-
-const (
-	DeviceActionKindUnspecified DeviceActionKind = iota
-	DeviceActionKindRemoveDevice
-	DeviceActionKindDeleteMachineRecords
-)
-
-// DeviceActionStatus tracks the lifecycle of the single active device management action.
 type DeviceActionStatus uint8
 
 const (
-	DeviceActionStatusIdle DeviceActionStatus = iota
-	DeviceActionStatusBusy
+	DeviceActionKindRemoveDevice DeviceActionKind = iota + 1
+	DeviceActionKindDeleteMachineRecords
+)
+
+const (
+	DeviceActionStatusBusy DeviceActionStatus = iota + 1
 	DeviceActionStatusSucceeded
 	DeviceActionStatusFailed
 )
 
-// DeviceActionState holds Core's internal device management action state.
 type DeviceActionState struct {
 	Kind      DeviceActionKind
 	DeviceID  string
@@ -131,30 +125,44 @@ type DeviceActionState struct {
 	Seq       uint64
 }
 
-// IsBusy reports whether a device management action is currently in flight.
-func (a *DeviceActionState) IsBusy() bool {
-	return a != nil && a.Status == DeviceActionStatusBusy
+func (a *DeviceActionState) IsBusy() bool { return a != nil && a.Status == DeviceActionStatusBusy }
+
+func deviceActionOutcome(a *DeviceActionState) (errTxt, doneTxt *corev1.Text, seq uint64) {
+	switch a.Status {
+	case DeviceActionStatusFailed:
+		return a.ErrorText, nil, 0
+	case DeviceActionStatusSucceeded:
+		if a.Kind == DeviceActionKindDeleteMachineRecords {
+			return nil, text.Msg(text.KeySecurityComputerRecordsDeleted), a.Seq
+		}
+		return nil, text.Msg(text.KeySecurityDeviceRemoved), a.Seq
+	}
+	return nil, nil, 0
 }
 
-func buildDeviceActionView(a *DeviceActionState, targetID string, global bool) *corev1.DeviceManagementActionView {
+func buildDeviceActionView(a *DeviceActionState, targetID string) *corev1.DeviceManagementActionView {
 	if a == nil {
 		return nil
 	}
-	out := &corev1.DeviceManagementActionView{Busy: a.Status == DeviceActionStatusBusy}
-	if a.DeviceID != "" && (global || (targetID != "" && a.DeviceID == targetID)) {
-		switch a.Status {
-		case DeviceActionStatusFailed:
-			out.ErrorText = a.ErrorText
-		case DeviceActionStatusSucceeded:
-			out.SucceededSeq = a.Seq
-			if a.Kind == DeviceActionKindDeleteMachineRecords {
-				out.SucceededText = text.Msg(text.KeySecurityComputerRecordsDeleted)
-			} else {
-				out.SucceededText = text.Msg(text.KeySecurityDeviceRemoved)
-			}
-		}
+	out := &corev1.DeviceManagementActionView{Busy: a.IsBusy()}
+	if a.DeviceID != "" && targetID != "" && a.DeviceID == targetID {
+		out.ErrorText, out.SucceededText, out.SucceededSeq = deviceActionOutcome(a)
 	}
 	if !out.Busy && out.ErrorText == nil && out.SucceededSeq == 0 {
+		return nil
+	}
+	return out
+}
+
+func buildDevicesActionView(a *DeviceActionState) *corev1.DevicesActionView {
+	if a == nil {
+		return nil
+	}
+	out := &corev1.DevicesActionView{Busy: a.IsBusy()}
+	if a.DeviceID != "" {
+		out.ErrorText, out.SucceededText, _ = deviceActionOutcome(a)
+	}
+	if !out.Busy && out.ErrorText == nil && out.SucceededText == nil {
 		return nil
 	}
 	return out
@@ -1079,6 +1087,11 @@ func buildHandoffCandidates(syncView *world.SyncState) []*corev1.HandoffCandidat
 	return buildHandoffCandidatesFromDevices(syncView.Devices, syncView.SelfDeviceID, syncView.SecurityLoaded)
 }
 
+func cliSwitchVisibility(hasCap bool, installedCount, versionCount int) (showSection, showSheetToggle bool) {
+	showSection = hasCap && installedCount >= 2
+	return showSection, showSection && versionCount >= 2
+}
+
 // BuildMachineSettings builds the per-machine details & daemon configuration ViewModel.
 func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsExtra, machineID string) *corev1.MachineSettingsViewModel {
 	if extra == nil {
@@ -1100,7 +1113,7 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 		AppOnline: onlineWorld,
 		IsManager: isMgr,
 	}
-	actionView := buildDeviceActionView(extra.DeviceAction, machineID, false)
+	actionView := buildDeviceActionView(extra.DeviceAction, machineID)
 	if m == nil {
 		vm.Name = machine.ShortID(machineID)
 		vm.ShortId = machine.ShortMachineID(machineID)
@@ -1302,8 +1315,9 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 	}
 	leaseExpired := syncView.SecurityLoaded && syncView.LeaseEndMs > 0 && st.Cal.NowMs > 0 && st.Cal.NowMs >= syncView.LeaseEndMs
 	hasCliSwitchesCap := m.Meta != nil && m.Meta.Capabilities != nil && m.Meta.Capabilities.CliSwitches
-	vm.ShowCliSwitches = hasCliSwitchesCap && len(installedAgents) >= 2 && len(versions) >= 2
-	cliSwitchesEditable := vm.Editable && !leaseExpired
+	var showCliToggle bool
+	vm.ShowCliSwitches, showCliToggle = cliSwitchVisibility(hasCliSwitchesCap, len(installedAgents), len(versions))
+	cliSwitchesEditable := vm.Editable && !leaseExpired && !vm.SavePending
 	for _, info := range versions {
 		if info == nil {
 			continue
@@ -1329,7 +1343,8 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 			Enabled:           isEnabled,
 			LockedLastEnabled: isLocked,
 			Saving:            isSaving,
-			CanToggle:         vm.ShowCliSwitches && cliSwitchesEditable && !isLocked && !isSaving,
+			ShowToggle:        showCliToggle,
+			CanToggle:         showCliToggle && cliSwitchesEditable && !isLocked && !isSaving,
 			DefaultModelLabel: cliDef.SelectedModelLabel,
 			DefaultModeLabel:  defModeLbl,
 			DefaultModeDanger: defModeDanger,
@@ -1752,7 +1767,7 @@ func BuildDevices(st *State, syncView *world.SyncState, extra *SettingsExtra) *c
 	if !isMgr && authName != "" {
 		vm.AddDeviceHint = text.Msg(text.KeySecurityAddOnAuthority, text.Str("name", authName))
 	}
-	vm.DeviceAction = buildDeviceActionView(extra.DeviceAction, "", true)
+	vm.DeviceAction = buildDevicesActionView(extra.DeviceAction)
 	return vm
 }
 
@@ -1790,18 +1805,21 @@ func BuildClientDetail(st *State, syncView *world.SyncState, extra *SettingsExtr
 	if extra.RenameSuccessDeviceID == deviceID {
 		vm.RenameSuccessSeq = extra.RenameSuccessSeq
 	}
-	actionView := buildDeviceActionView(extra.DeviceAction, deviceID, false)
+	actionView := buildDeviceActionView(extra.DeviceAction, deviceID)
 	if dev == nil {
 		vm.DisplayName = machine.ShortID(deviceID)
 		vm.ShortId = machine.ShortID(deviceID)
 		if actionView != nil {
 			vm.Management = &corev1.DeviceManagementActionsView{Action: actionView}
 		}
-		if waitingForDeviceList(st, syncView) {
+		switch {
+		case syncView.DevicesListed:
+			vm.EmptyText = text.Msg(text.KeySettingsDeviceNotFound)
+		case waitingForDeviceList(st, syncView):
 			vm.Loading = true
 			vm.EmptyText = text.Msg(text.KeyCommonLoading)
-		} else {
-			vm.EmptyText = text.Msg(text.KeySettingsDeviceNotFound)
+		default:
+			vm.EmptyText = text.Msg(text.KeySettingsDeviceListTemporarilyUnavailable)
 		}
 		return vm
 	}

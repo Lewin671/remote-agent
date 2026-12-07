@@ -1786,6 +1786,9 @@ func (e *Engine) applyListsDecoded(
 		e.putSessionDecoded(ctx, s, true)
 	}
 
+	e.devicesListed = true
+	e.devicesLoadFailed = false
+	e.devicesError = world.Reason{}
 	e.reconcileDecodedDevices(devices, rp, dp, false)
 	e.w.World.SessionsNext = pageNext
 	e.w.World.HasMoreSessions = pageNext != nil

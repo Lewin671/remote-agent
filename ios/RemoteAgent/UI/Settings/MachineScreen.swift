@@ -19,8 +19,10 @@ struct MachineScreen: View {
         let watchKey = "\(id):\(model.foreground)"
         let current = context.core.machineSettings
         let online = current.machineID == id ? current.online : false
+        let actionSeq = current.machineID == id ? current.management.action.succeededSeq : 0
         let settingsKey = "\(id):\(online):\(current.appOnline)"
         contentView
+            .onDeviceActionSucceeded(id: id, seq: actionSeq) { nav.back() }
             .task(id: settingsKey) { await host.openMachineSettings(machineID: id) }
             .task(id: watchKey) {
                 guard model.foreground else { return }
@@ -169,8 +171,13 @@ struct MachineScreenContent<Management: View>: View {
             if vm.found {
                 details(vm)
             } else {
-                let missing = vm.offlineOrMismatchBanner.rendered()
-                if !missing.isEmpty { PageNote(missing) }
+                let done = vm.management.action.succeededText.rendered()
+                if !done.isEmpty {
+                    GroupBanner(done)
+                } else {
+                    let missing = vm.offlineOrMismatchBanner.rendered()
+                    if !missing.isEmpty { PageNote(missing) }
+                }
             }
         }
         .navBar(title, subtitle: subtitle, dot: dotColor)
@@ -658,21 +665,22 @@ private struct CliSettingsSheet: View {
         let enabled = cli?.enabled ?? true
         let locked = cli?.lockedLastEnabled ?? false
         let saving = cli?.saving ?? false
+        let showSwitch = cli?.showToggle ?? false
         let canToggle = cli?.canToggle ?? false
         let conflictBanner = vm.cliSwitchesConflictBanner.rendered()
         let disabledReason = vm.cliSwitchesDisabledReason.rendered()
         let switchesFooter = vm.cliSwitchesFooter.rendered()
         let readError = vm.settingsError.rendered()
 
-        if !conflictBanner.isEmpty {
+        if showSwitch && !conflictBanner.isEmpty {
             GroupBanner(conflictBanner, tone: .warn)
         }
-        if !disabledReason.isEmpty {
+        if showSwitch && !disabledReason.isEmpty {
             GroupBanner(disabledReason, tone: .warn)
         }
 
         GroupCard {
-            if vm.showCliSwitches {
+            if showSwitch {
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(L10n.settingsCliEnableOnComputer())
@@ -715,7 +723,7 @@ private struct CliSettingsSheet: View {
         if !verified {
             GroupNote(L10n.settingsIosForUnverifiedVersionsRunRemoteAgentDoctorOnThe())
         }
-        if !switchesFooter.isEmpty {
+        if showSwitch && !switchesFooter.isEmpty {
             GroupNote(switchesFooter)
         }
 

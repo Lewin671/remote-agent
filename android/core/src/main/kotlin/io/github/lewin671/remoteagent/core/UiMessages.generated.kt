@@ -1532,6 +1532,7 @@ object UiMessages {
     fun settingsDefault(): UiMessage = UiMessage("settings.default")
     fun settingsDetails(): UiMessage = UiMessage("settings.details")
     fun settingsDeviceId(): UiMessage = UiMessage("settings.device_id")
+    fun settingsDeviceListTemporarilyUnavailable(): UiMessage = UiMessage("settings.device_list_temporarily_unavailable")
     fun settingsDeviceNotFound(): UiMessage = UiMessage("settings.device_not_found")
     fun settingsEmptyComputersAuthorityBody(): UiMessage = UiMessage("settings.empty_computers_authority_body")
     fun settingsEmptyComputersMemberBody(name: String): UiMessage = UiMessage("settings.empty_computers_member_body", mapOf("name" to name))

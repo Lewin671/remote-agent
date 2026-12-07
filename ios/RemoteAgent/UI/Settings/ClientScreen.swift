@@ -25,10 +25,16 @@ struct ClientScreen: View {
         let renameSaving = vm.renameSaving
         let renameErr = renameSaving ? "" : vm.renameError.rendered()
         let renameSuccessSeq = vm.renameSuccessSeq
+        let actionSeq = vm.management.action.succeededSeq
+        let actionDone = vm.management.action.succeededText.rendered()
         SettingsPage(refresh: refresh(online)) {
             if !vm.found {
-                let empty = vm.emptyText.rendered()
-                if !empty.isEmpty { PageNote(empty) }
+                if !actionDone.isEmpty {
+                    GroupBanner(actionDone)
+                } else {
+                    let empty = vm.emptyText.rendered()
+                    if !empty.isEmpty { PageNote(empty) }
+                }
             } else {
                 details(vm, renameSaving: renameSaving, renameErr: renameErr)
             }
@@ -37,6 +43,7 @@ struct ClientScreen: View {
             vm.displayName,
             subtitle: !vm.found ? nil : vm.roleLabel.rendered()
         )
+        .onDeviceActionSucceeded(id: id, seq: actionSeq) { nav.back() }
         .task(id: id) {
             await context.coreHost.openClientDetail(deviceID: id)
             if online && !model.isDemo { await context.remote.refreshDevices() }

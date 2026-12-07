@@ -1793,6 +1793,7 @@
     <string name="settings_default" formatted="false">" (default)"</string>
     <string name="settings_details" formatted="false">"Details"</string>
     <string name="settings_device_id" formatted="false">"Device ID"</string>
+    <string name="settings_device_list_temporarily_unavailable" formatted="false">"Device list is temporarily unavailable"</string>
     <string name="settings_device_not_found" formatted="false">"Device not found"</string>
     <string name="settings_empty_computers_authority_body" formatted="false">"Generate a pairing code and run remote-agent account join in your computer\'s terminal."</string>
     <string name="settings_empty_computers_member_body">"Open Settings › Add device on the managing client (%1$s) to add a computer."</string>

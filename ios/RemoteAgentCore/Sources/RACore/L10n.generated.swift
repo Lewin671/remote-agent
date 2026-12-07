@@ -1507,6 +1507,7 @@ public enum L10n {
     public static func settingsDefaultApprovalMode(locale: String = MessageLocale.current) -> String { f("settings_default_approval_mode", locale) }
     public static func settingsDetails(locale: String = MessageLocale.current) -> String { f("settings_details", locale) }
     public static func settingsDeviceId(locale: String = MessageLocale.current) -> String { f("settings_device_id", locale) }
+    public static func settingsDeviceListTemporarilyUnavailable(locale: String = MessageLocale.current) -> String { f("settings_device_list_temporarily_unavailable", locale) }
     public static func settingsDeviceNotFound(locale: String = MessageLocale.current) -> String { f("settings_device_not_found", locale) }
     public static func settingsEmptyComputersAuthorityBody(locale: String = MessageLocale.current) -> String { f("settings_empty_computers_authority_body", locale) }
     public static func settingsEmptyComputersMemberBody(name: String, locale: String = MessageLocale.current) -> String { f("settings_empty_computers_member_body", locale, [name]) }
@@ -3574,6 +3575,7 @@ public enum L10nMessage {
     public static func settingsDefaultApprovalMode() -> LocalizedMessage { .init(key: "settings_default_approval_mode") }
     public static func settingsDetails() -> LocalizedMessage { .init(key: "settings_details") }
     public static func settingsDeviceId() -> LocalizedMessage { .init(key: "settings_device_id") }
+    public static func settingsDeviceListTemporarilyUnavailable() -> LocalizedMessage { .init(key: "settings_device_list_temporarily_unavailable") }
     public static func settingsDeviceNotFound() -> LocalizedMessage { .init(key: "settings_device_not_found") }
     public static func settingsEmptyComputersAuthorityBody() -> LocalizedMessage { .init(key: "settings_empty_computers_authority_body") }
     public static func settingsEmptyComputersMemberBody(name: String) -> LocalizedMessage { .init(key: "settings_empty_computers_member_body", arguments: [.string(name)]) }
@@ -4653,11 +4655,11 @@ settings.clients_group_paired,settings.clients_pairing_incomplete_badge,settings
 settings.clients_summary_self_only,settings.clients_title,settings.computer
 settings.computer_offline_showing_the_last_reading,settings.could_not_download_retry_later
 settings.could_not_read_the_device_list,settings.current,settings.dark,settings.default,settings.default_approval_mode
-settings.details,settings.device_id,settings.device_not_found,settings.empty_computers_authority_body
-settings.empty_computers_title,settings.enable,settings.enable_security_notifications,settings.enabled
-settings.exit_and_delete_local_keys,settings.how_to_enable,settings.idle_close_off,settings.idle_close_short
-settings.ios_approvals_questions_and_plans_waiting_for_you_appear_at,settings.ios_clear_reclaimable_images
-settings.ios_clears_reclaimable_originals_and_cache_unsynced_full_size_images
+settings.details,settings.device_id,settings.device_list_temporarily_unavailable,settings.device_not_found
+settings.empty_computers_authority_body,settings.empty_computers_title,settings.enable
+settings.enable_security_notifications,settings.enabled,settings.exit_and_delete_local_keys,settings.how_to_enable
+settings.idle_close_off,settings.idle_close_short,settings.ios_approvals_questions_and_plans_waiting_for_you_appear_at
+settings.ios_clear_reclaimable_images,settings.ios_clears_reclaimable_originals_and_cache_unsynced_full_size_images
 settings.ios_computer_sessions_do_not_depend_on_alerts_unanswered_approvals
 settings.ios_connect_to_the_server_to_read_and_edit_new,settings.ios_copy_device_id,settings.ios_delete_entire_account
 settings.ios_event_projection_core,settings.ios_exit_and_delete_local_keys_from_settings

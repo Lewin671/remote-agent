@@ -2,6 +2,7 @@ package io.github.lewin671.remoteagent.ui
 
 import io.github.lewin671.remoteagent.core.UiMessages
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -25,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.lewin671.remoteagent.core.proto.ClientDetailViewModel
@@ -45,6 +47,9 @@ fun DevicesScreen() {
     LaunchedEffect(Unit) {
         remote.coreHost.openDevices()
         if (vm.online) remote.refreshDevices()
+    }
+    DisposableEffect(remote) {
+        onDispose { remote.coreHost.clearDeviceAction("") }
     }
     DevicesScreenContent(
         vm = vm,
@@ -98,6 +103,14 @@ internal fun DevicesScreenContent(
                     Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     NoticeTone.ERROR,
                 )
+            }
+            val actErr = uiText(vm.deviceAction.errorText)
+            if (actErr.isNotEmpty()) {
+                Notice(actErr, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), NoticeTone.ERROR)
+            }
+            val actDone = uiText(vm.deviceAction.succeededText)
+            if (actDone.isNotEmpty()) {
+                Notice(actDone, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
             }
 
             SectionLabel(
@@ -209,9 +222,12 @@ private fun DeviceClientRow(c: ClientRowView, onClick: () -> Unit) {
 fun ClientScreen(id: String) {
     val remote = LocalRemote.current
     val nav = LocalNav.current
+    val ctx = LocalContext.current
     val initialVm = remember(remote, id) { remote.coreHost.snapshotClientDetailView(id) }
     val rawVm by remote.clientDetailView.collectAsState()
     val vm = if (rawVm.deviceId == id) rawVm else initialVm
+    val doneMsg = uiText(vm.management.action.succeededText)
+    val latestSucceeded by rememberUpdatedState(vm.management.action.succeededSeq > 0L)
     LaunchedEffect(remote, id) {
         remote.coreHost.clearClientRenameError(id)
         remote.coreHost.clearDeviceAction(id)
@@ -220,7 +236,7 @@ fun ClientScreen(id: String) {
     DisposableEffect(remote, id) {
         onDispose {
             remote.coreHost.clearClientRenameError(id)
-            remote.coreHost.clearDeviceAction(id)
+            if (!latestSucceeded) remote.coreHost.clearDeviceAction(id)
         }
     }
     ClientScreenContent(
@@ -235,7 +251,10 @@ fun ClientScreen(id: String) {
         onRemove = {
             remote.coreHost.removeDevice(id)
         },
-        onRemoved = { nav.back() },
+        onRemoved = {
+            if (doneMsg.isNotEmpty()) Toast.makeText(ctx, doneMsg, Toast.LENGTH_SHORT).show()
+            nav.back()
+        },
     )
 }
 
@@ -268,6 +287,7 @@ internal fun ClientScreenContent(
     val mgmt = vm.management
     val removeBusy = mgmt.action.busy
     val removeError = uiText(mgmt.action.errorText)
+    val removeDone = uiText(mgmt.action.succeededText)
     OnDeviceActionSucceeded(vm.deviceId, mgmt.action.succeededSeq, onRemoved)
     val canRemoveNow = mgmt.canRemove && !removeBusy
     PageScaffold(
@@ -275,7 +295,7 @@ internal fun ClientScreenContent(
         subtitle = if (vm.found) uiText(vm.roleLabel).ifEmpty { null } else null,
     ) {
         if (!vm.found) {
-            PageNote(uiText(vm.emptyText))
+            PageNote(removeDone.ifEmpty { uiText(vm.emptyText) })
             return@PageScaffold
         }
         val addedWord = uiText(vm.addedText)
@@ -377,6 +397,8 @@ internal fun ClientScreenContent(
             }
             if (removeError.isNotEmpty())
                 Notice(removeError, Modifier.padding(16.dp), NoticeTone.ERROR)
+            if (removeDone.isNotEmpty())
+                Notice(removeDone, Modifier.padding(16.dp))
         }
     }
     if (confirmRemove && mgmt.canRemove) {

@@ -187,6 +187,7 @@ class UsageAndCliSwitchesTest {
                     .setVerified(true)
                     .setEnabled(true)
                     .setLockedLastEnabled(true)
+                    .setShowToggle(true)
                     .setCanToggle(false)
                     .setDefaults(claudeDefaults),
             )
@@ -198,6 +199,7 @@ class UsageAndCliSwitchesTest {
                     .setVerified(true)
                     .setEnabled(false)
                     .setLockedLastEnabled(false)
+                    .setShowToggle(true)
                     .setCanToggle(true),
             )
             .addAvailableAgents(Agent.AGENT_CLAUDE)
