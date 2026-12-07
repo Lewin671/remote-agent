@@ -19,7 +19,7 @@ import { renderText } from "../core/text";
 import { Markdown } from "../markdown";
 import { type Remote } from "../remote";
 import { Alert, Banner, Exp, NavBar, Segmented, Sheet, Switch, useDialogFocus, useEscape, useOverlayExit } from "../ui";
-import { Check, ChevronDown, ChevronRight, Clock, Ellipsis, Info, LoaderCircle, Plus, X } from "../icons";
+import { Check, ChevronDown, ChevronRight, Clock, Ellipsis, Info, LoaderCircle, X } from "../icons";
 import { DirPickerSheet, ProjectItem, ProjectList } from "./Projects";
 import { ScheduleMessageEditor, ScheduleMutationBanner, ScheduleText, ScheduleTextarea } from "./ScheduleText";
 
@@ -137,7 +137,6 @@ function runStatusIcon(status: ScheduleRunStatus, manual: boolean) {
 
 export interface ScheduleListActions {
   onSelectTask(machineId: string, taskId: string): void;
-  onCreateTask(): void;
   onToggleEnded(): void;
   onMarkAllRead(): void;
   onMarkRead(machineId: string, taskId: string): void;
@@ -299,7 +298,7 @@ export function SchedulesListView({ vm, sidebar = false, selected, actions }: {
   return (
     <div className="page schedules-page">
       <div className="body under-bar">
-        <div className="tbar"><span className="tsp" /><button className="act" aria-label={t("home.new_schedule")} onClick={actions.onCreateTask} disabled={!vm.canCreate}><Plus /></button></div>
+        <div className="tbar"><span className="tsp" /></div>
         <h1 className="hl">{title}</h1>
         {subTitle && <div className="hl-sub">{subTitle}</div>}
         {list}
@@ -324,7 +323,6 @@ export function SchedulesPage({ remote, go, sidebar = false, selected }: { remot
 
   const actions: ScheduleListActions = {
     onSelectTask: (mid, tid) => go(routeForTask(mid, tid)),
-    onCreateTask: () => go("tasks/new"),
     onToggleEnded: () => host.scheduleToggleEnded(),
     onMarkAllRead: () => host.scheduleMarkRead([], true),
     onMarkRead: (mid, tid) => host.scheduleMarkRead([{ machineId: mid, taskId: tid }], false),
