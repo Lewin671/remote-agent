@@ -1521,6 +1521,8 @@ object UiMessages {
     fun settingsHowToEnable(): UiMessage = UiMessage("settings.how_to_enable")
     fun settingsIdleCloseOff(): UiMessage = UiMessage("settings.idle_close_off")
     fun settingsIdleCloseShort(): UiMessage = UiMessage("settings.idle_close_short")
+    fun settingsIosReload(): UiMessage = UiMessage("settings.ios_reload")
+    fun settingsIosUnsureWhetherTheComputerSavedThisChangeReloadTo(): UiMessage = UiMessage("settings.ios_unsure_whether_the_computer_saved_this_change_reload_to")
     fun settingsIphonePushHelp(): UiMessage = UiMessage("settings.iphone_push_help")
     fun settingsLastUsed(): UiMessage = UiMessage("settings.last_used")
     fun settingsLessThan01Mib(): UiMessage = UiMessage("settings.less_than_0_1_mib")

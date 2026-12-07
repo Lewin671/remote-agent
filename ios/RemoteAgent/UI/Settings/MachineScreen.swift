@@ -520,9 +520,9 @@ struct MachineScreenContent<Management: View>: View {
                 if vm.savePending {
                     LoadingRow(L10n.settingsIosSaving(), inset: 30).padding(.bottom, 4)
                 }
-                if vm.saveUnknown {
+                if vm.saveUnknown && !saveErr.isEmpty {
                     GroupBanner(
-                        saveErr.or(L10n.settingsIosUnsureWhetherTheComputerSavedThisChangeReloadTo()),
+                        saveErr,
                         tone: .warn,
                         action: L10n.settingsIosReload(),
                         onAction: onRetrySettings

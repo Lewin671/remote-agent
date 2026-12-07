@@ -354,7 +354,7 @@ function CliSettingsSheet({
             <button
               type="button"
               className="row"
-              disabled={!vm.editable}
+              disabled={!vm.editable || vm.savePending}
               onClick={() => setSubPicker("model")}
             >
               <span className="row-name">{l10n.t("settings.cli_sheet_model")}</span>
@@ -365,7 +365,7 @@ function CliSettingsSheet({
               <button
                 type="button"
                 className="row"
-                disabled={!vm.editable}
+                disabled={!vm.editable || vm.savePending}
                 onClick={() => setSubPicker("effort")}
               >
                 <span className="row-name">{l10n.t("settings.cli_sheet_effort")}</span>
@@ -376,7 +376,7 @@ function CliSettingsSheet({
             <button
               type="button"
               className="row"
-              disabled={!vm.editable}
+              disabled={!vm.editable || vm.savePending}
               onClick={() => setSubPicker("mode")}
             >
               <span className="row-name">{l10n.t("settings.cli_sheet_mode")}</span>
@@ -417,6 +417,8 @@ export function AttachmentStorageScreenView({
   const name = vm.name || id;
   const storage = vm.attachmentStorage;
   const editable = vm.editable && !vm.savePending;
+  const reloadLabel = t("settings.ios_reload");
+  const saveMsg = renderText(vm.saveError);
 
   if (!vm.found) {
     return (
@@ -448,8 +450,16 @@ export function AttachmentStorageScreenView({
         {renderText(vm.removedBanner) && (
           <div className="set-banners"><Banner kind="warn">{renderText(vm.removedBanner)}</Banner></div>
         )}
-        {renderText(vm.saveError) && (
-          <div className="set-banners"><Banner kind={vm.saveUnknown ? "warn" : "err"}>{renderText(vm.saveError)}</Banner></div>
+        {saveMsg && (
+          <div className="set-banners">
+            <Banner
+              kind={vm.saveUnknown ? "warn" : "err"}
+              action={vm.saveUnknown && onRetrySettings ? reloadLabel : undefined}
+              onAction={vm.saveUnknown ? onRetrySettings : undefined}
+            >
+              {saveMsg}
+            </Banner>
+          </div>
         )}
         {!storage?.loaded ? (
           renderText(vm.settingsError) ? (
@@ -479,7 +489,9 @@ export function AttachmentStorageScreenView({
               <div className="stor-bar" aria-hidden="true">
                 {storage.uploadedPercent > 0 && <i className="u" style={{ width: `${storage.uploadedPercent}%` }} />}
                 {storage.previewPercent > 0 && <i className="c" style={{ width: `${storage.previewPercent}%` }} />}
-                {storage.reservePercent > 0 && <i className="r" style={{ width: `${storage.reservePercent}%` }} />}
+                {storage.showEmergencyReserve && storage.reservePercent > 0 && (
+                  <i className="r" style={{ width: `${storage.reservePercent}%` }} />
+                )}
               </div>
               <div className="stor-leg">
                 <span><b className="u" />{l10n.t("settings.storage_legend_uploaded")}</span>
@@ -717,11 +729,9 @@ export function MachineSettingsScreenView({
     renderText(vm.projectCountText) ||
     (vm.projectCount > 0 ? l10n.t("settings.project_count_value", { count: vm.projectCount }) : "");
 
-  const shortIdText = vm.shortId
-    ? vm.shortId.startsWith("…")
-      ? vm.shortId
-      : `…${vm.shortId}`
-    : "—";
+  const shortIdText = vm.shortId || "—";
+  const reloadLabel = t("settings.ios_reload");
+  const saveMsg = renderText(vm.saveError);
 
   const activeCli = activeCliAgent !== undefined
     ? vm.cliVersions.find((v) => v.agent === activeCliAgent)
@@ -740,8 +750,16 @@ export function MachineSettingsScreenView({
         {renderText(vm.settingsError) && (
           <div className="set-banners"><Banner kind="err" action={t("common.retry")} onAction={onRetrySettings}>{renderText(vm.settingsError)}</Banner></div>
         )}
-        {renderText(vm.saveError) && (
-          <div className="set-banners"><Banner kind={vm.saveUnknown ? "warn" : "err"}>{renderText(vm.saveError)}</Banner></div>
+        {saveMsg && (
+          <div className="set-banners">
+            <Banner
+              kind={vm.saveUnknown ? "warn" : "err"}
+              action={vm.saveUnknown ? reloadLabel : undefined}
+              onAction={vm.saveUnknown ? onRetrySettings : undefined}
+            >
+              {saveMsg}
+            </Banner>
+          </div>
         )}
 
         {/* Module 0: Computer status overview rings */}
@@ -868,7 +886,7 @@ export function MachineSettingsScreenView({
           <button
             type="button"
             className="row"
-            disabled={!vm.editable}
+            disabled={!vm.editable || vm.savePending}
             onClick={() => setRuntimeSheet("timeout")}
           >
             <span className="row-name">{l10n.t("settings.approval_timeout")}</span>
@@ -878,7 +896,7 @@ export function MachineSettingsScreenView({
           <button
             type="button"
             className="row"
-            disabled={!vm.editable}
+            disabled={!vm.editable || vm.savePending}
             onClick={() => setRuntimeSheet("idle")}
           >
             <span className="row-name">{l10n.t("settings.automatically_end_idle_sessions")}</span>

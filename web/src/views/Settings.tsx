@@ -844,7 +844,7 @@ export function ClientDetailScreenView({
           )}
           <div className="row">
             <span className="row-name">{l10n.t("settings.device_id")}</span>
-            <span className="v mono">{vm.shortId.startsWith("…") ? vm.shortId : `…${vm.shortId}`}</span>
+            <span className="v mono">{vm.shortId || "—"}</span>
           </div>
         </div>
         <div className="gf">{renderText(vm.managementHint)}</div>

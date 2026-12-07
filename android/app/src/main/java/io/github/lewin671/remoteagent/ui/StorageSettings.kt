@@ -73,7 +73,15 @@ internal fun MachineAttachmentStorageScreenContent(
                 Notice(topBanner, Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp))
             }
             val saveErr = uiText(vm.saveError)
-            if (saveErr.isNotEmpty()) {
+            if (vm.saveUnknown && saveErr.isNotEmpty()) {
+                Notice(
+                    saveErr,
+                    Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp),
+                    NoticeTone.WARN,
+                    action = copy(UiMessages.settingsIosReload()),
+                    onAction = onRetry,
+                )
+            } else if (saveErr.isNotEmpty()) {
                 Notice(saveErr, Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp), NoticeTone.ERROR)
             }
             val readError = uiText(vm.settingsError)
@@ -128,7 +136,7 @@ internal fun MachineAttachmentStorage(
 
     val upPct = storage.uploadedPercent.coerceIn(0, 100)
     val prePct = storage.previewPercent.coerceIn(0, 100 - upPct)
-    val resPct = storage.reservePercent.coerceIn(0, 100 - upPct - prePct)
+    val resPct = if (storage.showEmergencyReserve) storage.reservePercent.coerceIn(0, 100 - upPct - prePct) else 0
     val remPct = (100 - upPct - prePct - resPct).coerceAtLeast(0)
 
     // Composition stacked bar card
@@ -169,7 +177,7 @@ internal fun MachineAttachmentStorage(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             StorageLegendDot(p.ink, copy(UiMessages.settingsStorageLegendUploaded()))
             StorageLegendDot(p.ink3, copy(UiMessages.settingsStorageLegendPreview()))
-            if (storage.showEmergencyReserve || resPct > 0) {
+            if (storage.showEmergencyReserve) {
                 StorageLegendDot(p.orange, copy(UiMessages.settingsStorageLegendReserve()))
             }
         }

@@ -1382,6 +1382,9 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 		vm.SavePending = mExtra.SavePending
 		vm.SaveUnknown = mExtra.SaveUnknown
 		vm.SaveError = mExtra.SaveError
+		if vm.SaveUnknown && vm.SaveError == nil {
+			vm.SaveError = text.Msg(text.KeySettingsIosUnsureWhetherTheComputerSavedThisChangeReloadTo)
+		}
 	}
 
 	var ds *v1.DaemonSettings

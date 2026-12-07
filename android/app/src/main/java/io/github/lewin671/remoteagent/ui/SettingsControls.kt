@@ -85,6 +85,7 @@ fun ToggleRow(title: String, sub: String, value: Boolean, enabled: Boolean = tru
     Row(
         Modifier.fillMaxWidth()
             .heightIn(min = 50.dp)
+            .disabledAlpha(enabled)
             .toggleable(value = value, enabled = enabled, role = Role.Switch, onValueChange = onChange)
             .padding(start = 18.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

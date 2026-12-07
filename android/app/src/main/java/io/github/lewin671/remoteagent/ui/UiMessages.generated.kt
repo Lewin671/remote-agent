@@ -79,7 +79,7 @@ private class UiMessageSpec(
 )
 
 private val plainUiMessages: HashMap<String, Int> by lazy {
-    HashMap<String, Int>(2081).apply {
+    HashMap<String, Int>(2083).apply {
         registerPlainUiMessages0(this)
         registerPlainUiMessages1(this)
         registerPlainUiMessages2(this)
@@ -1269,6 +1269,8 @@ private fun registerPlainUiMessages7(m: HashMap<String, Int>) {
     m["settings.how_to_enable"] = R.string.settings_how_to_enable
     m["settings.idle_close_off"] = R.string.settings_idle_close_off
     m["settings.idle_close_short"] = R.string.settings_idle_close_short
+    m["settings.ios_reload"] = R.string.settings_ios_reload
+    m["settings.ios_unsure_whether_the_computer_saved_this_change_reload_to"] = R.string.settings_ios_unsure_whether_the_computer_saved_this_change_reload_to
     m["settings.iphone_push_help"] = R.string.settings_iphone_push_help
     m["settings.last_used"] = R.string.settings_last_used
     m["settings.less_than_0_1_mib"] = R.string.settings_less_than_0_1_mib
@@ -1323,11 +1325,11 @@ private fun registerPlainUiMessages7(m: HashMap<String, Int>) {
     m["settings.section_management"] = R.string.settings_section_management
     m["settings.section_quota_and_usage"] = R.string.settings_section_quota_and_usage
     m["settings.section_runtime_and_storage"] = R.string.settings_section_runtime_and_storage
-    m["settings.section_this_device"] = R.string.settings_section_this_device
-    m["settings.security_notifications"] = R.string.settings_security_notifications
 }
 
 private fun registerPlainUiMessages8(m: HashMap<String, Int>) {
+    m["settings.section_this_device"] = R.string.settings_section_this_device
+    m["settings.security_notifications"] = R.string.settings_security_notifications
     m["settings.server_and_connection"] = R.string.settings_server_and_connection
     m["settings.session_alerts_are_off_you_will_not_be_notified"] = R.string.settings_session_alerts_are_off_you_will_not_be_notified
     m["settings.sessions_end_automatically_after_this_much_inactivity_not_running"] = R.string.settings_sessions_end_automatically_after_this_much_inactivity_not_running
@@ -1476,11 +1478,11 @@ private fun registerPlainUiMessages8(m: HashMap<String, Int>) {
     m["transport.conn_footer_unsupported_app"] = R.string.transport_conn_footer_unsupported_app
     m["transport.conn_footer_unsupported_browser"] = R.string.transport_conn_footer_unsupported_browser
     m["transport.detail_daemon_disabled"] = R.string.transport_detail_daemon_disabled
-    m["transport.detail_relay_only"] = R.string.transport_detail_relay_only
-    m["transport.diag_active_path"] = R.string.transport_diag_active_path
 }
 
 private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
+    m["transport.detail_relay_only"] = R.string.transport_detail_relay_only
+    m["transport.diag_active_path"] = R.string.transport_diag_active_path
     m["transport.diag_channel"] = R.string.transport_diag_channel
     m["transport.diag_check_path"] = R.string.transport_diag_check_path
     m["transport.diag_check_peer"] = R.string.transport_diag_check_peer
@@ -1629,11 +1631,11 @@ private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
     m["transport.reason_at_cap"] = R.string.transport_reason_at_cap
     m["transport.reason_at_cap_detail"] = R.string.transport_reason_at_cap_detail
     m["transport.reason_channel_pending"] = R.string.transport_reason_channel_pending
-    m["transport.reason_daemon_disabled"] = R.string.transport_reason_daemon_disabled
-    m["transport.reason_failed"] = R.string.transport_reason_failed
 }
 
 private fun registerPlainUiMessages10(m: HashMap<String, Int>) {
+    m["transport.reason_daemon_disabled"] = R.string.transport_reason_daemon_disabled
+    m["transport.reason_failed"] = R.string.transport_reason_failed
     m["transport.reason_failed_no_retry"] = R.string.transport_reason_failed_no_retry
     m["transport.reason_lost"] = R.string.transport_reason_lost
     m["transport.reason_lost_retry"] = R.string.transport_reason_lost_retry

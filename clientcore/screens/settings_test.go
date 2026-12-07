@@ -531,6 +531,14 @@ func TestMachineSettingsRedesignProjections(t *testing.T) {
 		t.Fatalf("expected AttachmentStorage.SummaryText='—' while storage missing, got %+v", loadingVM.GetAttachmentStorage().GetSummaryText())
 	}
 
+	// Verify SaveUnknown fills SaveError with the reload guidance copy when no explicit SaveError is set.
+	unknownExtra := NewSettingsExtra()
+	unknownExtra.EnsureMachine("1234567890abcdef").SaveUnknown = true
+	unknownVM := BuildMachineSettings(st, sv, unknownExtra, "1234567890abcdef")
+	if !unknownVM.SaveUnknown || unknownVM.GetSaveError().GetKey() != text.KeySettingsIosUnsureWhetherTheComputerSavedThisChangeReloadTo {
+		t.Fatalf("expected SaveUnknown default banner text, got unknown=%v err=%+v", unknownVM.SaveUnknown, unknownVM.GetSaveError())
+	}
+
 	// Verify Step 2 core fields on Settings / Devices / ConnCheck / MachineSettings.
 	sv.DevicesLoadFailed = true
 	sv.DevicesErrorText = text.Plain("devices rpc failed")

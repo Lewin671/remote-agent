@@ -1782,6 +1782,8 @@
     <string name="settings_how_to_enable" formatted="false">"How to enable"</string>
     <string name="settings_idle_close_off" formatted="false">"Off"</string>
     <string name="settings_idle_close_short" formatted="false">"Auto-end idle"</string>
+    <string name="settings_ios_reload" formatted="false">"Reload"</string>
+    <string name="settings_ios_unsure_whether_the_computer_saved_this_change_reload_to" formatted="false">"Unsure whether the computer saved this change. Reload to use the computer’s settings."</string>
     <string name="settings_iphone_push_help" formatted="false">"On iPhone, add to Home Screen and open from there to receive push notifications: in Safari, tap Share, choose Add to Home Screen, then open its icon."</string>
     <string name="settings_last_used" formatted="false">"Last used"</string>
     <string name="settings_less_than_0_1_mib" formatted="false">"Less than 0.1 MiB"</string>

@@ -1365,6 +1365,8 @@ export interface MessageArgs {
   "settings.how_to_enable": { [name: string]: never };
   "settings.idle_close_off": { [name: string]: never };
   "settings.idle_close_short": { [name: string]: never };
+  "settings.ios_reload": { [name: string]: never };
+  "settings.ios_unsure_whether_the_computer_saved_this_change_reload_to": { [name: string]: never };
   "settings.iphone_push_help": { [name: string]: never };
   "settings.last_used": { [name: string]: never };
   "settings.less_than_0_1_mib": { [name: string]: never };
@@ -3656,6 +3658,8 @@ export const defaultMessages = {
   "settings.how_to_enable": "怎么打开",
   "settings.idle_close_off": "关闭",
   "settings.idle_close_short": "空闲自动结束",
+  "settings.ios_reload": "重新读取",
+  "settings.ios_unsure_whether_the_computer_saved_this_change_reload_to": "不确定电脑有没有保存这次修改，重新读取后以电脑上的为准",
   "settings.iphone_push_help": "iPhone 要先「添加到主屏幕」，从主屏幕打开才能收推送：在 Safari 里点分享按钮，选「添加到主屏幕」，再从主屏幕上的图标打开。",
   "settings.last_used": "上次使用",
   "settings.less_than_0_1_mib": "不到 0.1 MiB",

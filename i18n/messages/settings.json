@@ -1494,9 +1494,11 @@
     "key": "settings.ios_reload",
     "zh-CN": "重新读取",
     "en": "Reload",
-    "notes": "iOS MachineScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
+    "notes": "电脑设置保存状态未知时的重新读取按钮。保留现有中文；按钮空间紧凑。无变量。",
     "params": {},
     "platforms": [
+      "web",
+      "android",
       "ios"
     ],
     "status": {
@@ -1634,9 +1636,11 @@
     "key": "settings.ios_unsure_whether_the_computer_saved_this_change_reload_to",
     "zh-CN": "不确定电脑有没有保存这次修改，重新读取后以电脑上的为准",
     "en": "Unsure whether the computer saved this change. Reload to use the computer’s settings.",
-    "notes": "iOS MachineScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
+    "notes": "电脑设置保存状态未知时的警告横幅正文。保留现有中文。无变量。",
     "params": {},
     "platforms": [
+      "web",
+      "android",
       "ios"
     ],
     "status": {

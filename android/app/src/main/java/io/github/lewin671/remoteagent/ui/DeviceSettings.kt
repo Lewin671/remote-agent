@@ -336,7 +336,15 @@ internal fun DeviceScreenContent(
                     onAction = onRetrySettings,
                 )
             }
-            if (saveErr.isNotEmpty()) {
+            if (vm.saveUnknown && saveErr.isNotEmpty()) {
+                Notice(
+                    saveErr,
+                    Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
+                    NoticeTone.WARN,
+                    action = copy(UiMessages.settingsIosReload()),
+                    onAction = onRetrySettings,
+                )
+            } else if (saveErr.isNotEmpty()) {
                 Notice(
                     saveErr,
                     Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),

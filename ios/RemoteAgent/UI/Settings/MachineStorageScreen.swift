@@ -93,9 +93,9 @@ struct MachineStorageContent: View {
         } else if !banner.isEmpty {
             GroupBanner(banner, tone: vm.protocolMismatch != 0 ? .warn : .plain)
         }
-        if vm.saveUnknown {
+        if vm.saveUnknown && !saveErr.isEmpty {
             GroupBanner(
-                saveErr.or(L10n.settingsIosUnsureWhetherTheComputerSavedThisChangeReloadTo()),
+                saveErr,
                 tone: .warn,
                 action: L10n.settingsIosReload(),
                 onAction: onRetry

@@ -1694,6 +1694,8 @@
     <string name="settings_how_to_enable" formatted="false">"怎么打开"</string>
     <string name="settings_idle_close_off" formatted="false">"关闭"</string>
     <string name="settings_idle_close_short" formatted="false">"空闲自动结束"</string>
+    <string name="settings_ios_reload" formatted="false">"重新读取"</string>
+    <string name="settings_ios_unsure_whether_the_computer_saved_this_change_reload_to" formatted="false">"不确定电脑有没有保存这次修改，重新读取后以电脑上的为准"</string>
     <string name="settings_iphone_push_help" formatted="false">"iPhone 要先「添加到主屏幕」，从主屏幕打开才能收推送：在 Safari 里点分享按钮，选「添加到主屏幕」，再从主屏幕上的图标打开。"</string>
     <string name="settings_last_used" formatted="false">"上次使用"</string>
     <string name="settings_less_than_0_1_mib" formatted="false">"不到 0.1 MiB"</string>

@@ -1850,6 +1850,8 @@ export const messages = {
   "settings.how_to_enable": "How to enable",
   "settings.idle_close_off": "Off",
   "settings.idle_close_short": "Auto-end idle",
+  "settings.ios_reload": "Reload",
+  "settings.ios_unsure_whether_the_computer_saved_this_change_reload_to": "Unsure whether the computer saved this change. Reload to use the computer’s settings.",
   "settings.iphone_push_help": "On iPhone, add to Home Screen and open from there to receive push notifications: in Safari, tap Share, choose Add to Home Screen, then open its icon.",
   "settings.last_used": "Last used",
   "settings.less_than_0_1_mib": "Less than 0.1 MiB",
