@@ -230,6 +230,9 @@ func (c *Core) Dispatch(ev *corev1.Event) *corev1.EffectBatch {
 	effects = c.processSecurityEffects(effects, stepRes.SecurityWorkflowMeta, stepRes.SecurityBootstrapError, nowMs, &secRes)
 	stepRes.Merge(secRes)
 	c.pruneRemovedWatchesAndVisibleSessions(stepRes, &effects)
+	if stepRes.Dirty.Connection || stepRes.Dirty.Machines || stepRes.Dirty.Sessions || stepRes.Dirty.Direct || stepRes.Dirty.Security {
+		c.refreshTerminalUIs(&effects)
+	}
 	if secRes.Dirty.Machines || secRes.Dirty.Security {
 		c.reconcileWatchedMachinePolls(&effects)
 		c.evictUntrustedScheduleSnapshots()
@@ -774,9 +777,6 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 		dirty.Home || dirty.SessionData || dirty.Calendar ||
 		(c.m.sessions != nil && c.m.sessions.deadlineWatchDirty) {
 		c.reconcileSessionAndHomeTransient(&effects, &dirty)
-	}
-	if res.Dirty.Connection || res.Dirty.Machines || res.Dirty.Sessions || res.Dirty.Direct || dirty.Connection || dirty.Machines || dirty.Sessions || dirty.Direct {
-		c.refreshTerminalUIs(&effects)
 	}
 	c.gcSessionUIs()
 
