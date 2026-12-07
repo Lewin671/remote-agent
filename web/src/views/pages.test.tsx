@@ -20,14 +20,14 @@ afterEach(() => {
   host?.remove();
   root = undefined;
   sessionStorage.clear();
-  vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 it("shows a way to reload when a page's file is gone and the page has just started over", async () => {
-  vi.useFakeTimers({ toFake: ["Date"] });
-  vi.setSystemTime(new Date("2026-11-15T10:00:00Z"));
+  const fixedNow = Date.UTC(2026, 10, 15, 10, 0, 0);
+  vi.spyOn(Date, "now").mockReturnValue(fixedNow);
   // It started over a moment ago: not again.
-  sessionStorage.setItem("ra-reloaded", String(Date.now()));
+  sessionStorage.setItem("ra-reloaded", String(fixedNow));
   const { SettingsPage } = await import("./pages");
   host = document.createElement("div");
   document.body.append(host);

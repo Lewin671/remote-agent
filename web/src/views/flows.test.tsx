@@ -1033,18 +1033,18 @@ describe("a new-session draft", () => {
     });
 
   it("keeps the project it was begun in on the wide home", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-11-15T10:00:00Z"));
+    const fixedNow = Date.UTC(2026, 10, 15, 10, 0, 0);
+    const nowSpy = vi.spyOn(Date, "now").mockReturnValue(fixedNow);
     try {
       const r = demo();
-      demoSessions(r).get("s-run")!.info!.createdAt = timestampFromMs(Date.now() + 86_400_000);
+      demoSessions(r).get("s-run")!.info!.createdAt = timestampFromMs(fixedNow + 86_400_000);
       const sent = capture(r);
       mount(<WideHome remote={r} go={() => undefined} />);
       await waitForDom(() => expect(host.querySelector(".wstart .sent")).not.toBeNull());
       const before = startProject();
       await type("加限流");
       // Another project gets a newer session meanwhile.
-      act(() => { demoSessions(r).get("s-plan")!.info!.createdAt = timestampFromMs(Date.now() + 172_800_000); });
+      act(() => { demoSessions(r).get("s-plan")!.info!.createdAt = timestampFromMs(fixedNow + 172_800_000); });
       bump(r, "s-plan");
       expect(startProject()).toBe(before);
       await waitForDom(() => expect(sendButton()?.disabled).toBe(false));
@@ -1052,13 +1052,13 @@ describe("a new-session draft", () => {
       await waitForDom(() => expect(sent).toHaveLength(1));
       expect(sent[0].cwd).toBe("/Users/me/Code/foo");
     } finally {
-      vi.useRealTimers();
+      nowSpy.mockRestore();
     }
   });
 
   it("keeps the launch settings it was begun with", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-11-15T10:00:00Z"));
+    const fixedNow = Date.UTC(2026, 10, 15, 10, 0, 0);
+    const nowSpy = vi.spyOn(Date, "now").mockReturnValue(fixedNow);
     try {
       const r = demo();
       const sent = capture(r);
@@ -1074,7 +1074,7 @@ describe("a new-session draft", () => {
       await waitForDom(() => expect(sent).toHaveLength(1));
       expect(sent[0].agent).toBe(Agent.CODEX);
     } finally {
-      vi.useRealTimers();
+      nowSpy.mockRestore();
     }
   });
 
@@ -2292,13 +2292,12 @@ it("shows 默认 for an unchosen effort, then sends the explicitly selected leve
 });
 
 it("keeps a named quota warning next to its card before the received time", async () => {
-  vi.useFakeTimers({ toFake: ["Date"] });
-  vi.setSystemTime(new Date("2026-11-15T10:00:00Z"));
+  const fixedNow = Date.UTC(2026, 10, 15, 10, 0, 0);
+  const nowSpy = vi.spyOn(Date, "now").mockReturnValue(fixedNow);
   try {
     const r = demo();
     const { AgentQuotaSchema, QuotaState } = await import("../gen/remoteagent/v1/remote_pb");
-    const now = Date.now();
-    demoMachines(r).get("mac")!.meta!.quotas = [create(AgentQuotaSchema, { agent: Agent.CLAUDE, state: QuotaState.OK, observedMs: BigInt(now), windows: [{ name: "seven_day", usedPercent: 97, windowMinutes: 10080n, resetsAtMs: BigInt(now + 3_600_000) }] })];
+    demoMachines(r).get("mac")!.meta!.quotas = [create(AgentQuotaSchema, { agent: Agent.CLAUDE, state: QuotaState.OK, observedMs: BigInt(fixedNow), windows: [{ name: "seven_day", usedPercent: 97, windowMinutes: 10080n, resetsAtMs: BigInt(fixedNow + 3_600_000) }] })];
     const { patchSyncState } = await import("../test/remote-fixture");
     patchSyncState(r, { machines: new Map(demoMachines(r)) });
     const { QuotaPage } = await import("./Settings");
@@ -2308,7 +2307,7 @@ it("keeps a named quota warning next to its card before the received time", asyn
     expect(text.indexOf("Claude Code · 7 天额度即将用尽")).toBeLessThan(text.indexOf("最近成功收到"));
     expect(host.querySelector(".qrow.warn .bar i")?.getAttribute("style")).toContain("3%");
   } finally {
-    vi.useRealTimers();
+    nowSpy.mockRestore();
   }
 });
 

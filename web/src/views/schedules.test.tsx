@@ -997,13 +997,13 @@ it("marks the selected wide row unread through its context menu and exits the de
 });
 
 it("re-arms a cancelled one-shot from the wide row menu with a new time before submitting", async () => {
-  vi.useFakeTimers({ toFake: ["Date"] });
-  vi.setSystemTime(new Date("2026-11-15T10:00:00Z"));
+  const fixedNow = Date.UTC(2026, 10, 15, 10, 0, 0);
+  const nowSpy = vi.spyOn(Date, "now").mockReturnValue(fixedNow);
   try {
     const t = task({
       status: "cancelled",
       reason: "message_cancelled",
-      spec: { ...task().spec, trigger: { type: "at", at: new Date(Date.now() + 3600_000).toISOString() } },
+      spec: { ...task().spec, trigger: { type: "at", at: new Date(fixedNow + 3600_000).toISOString() } },
     });
     const r = remote([t]);
     vi.spyOn(window, "matchMedia").mockReturnValue({ matches: true } as MediaQueryList);
@@ -1019,7 +1019,7 @@ it("re-arms a cancelled one-shot from the wide row menu with a new time before s
     const spec = JSON.parse(new TextDecoder().decode(updates[0].kind.value.specJson));
     expect(spec.trigger.type).toBe("at");
   } finally {
-    vi.useRealTimers();
+    nowSpy.mockRestore();
   }
 });
 

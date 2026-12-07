@@ -62,8 +62,8 @@ async function probe(opts?: { seedDefaultSession?: boolean }) {
 }
 
 it("does not open a stale main socket when stopped during login", async () => {
-  vi.useFakeTimers({ toFake: ["Date"] });
-  vi.setSystemTime(new Date("2026-11-15T10:00:00Z"));
+  const fixedNow = Date.UTC(2026, 10, 15, 10, 0, 0);
+  const nowSpy = vi.spyOn(Date, "now").mockReturnValue(fixedNow);
   try {
     vi.stubGlobal("WebSocket", Socket);
     const r = await probe();
@@ -74,7 +74,7 @@ it("does not open a stale main socket when stopped during login", async () => {
     (r as unknown as { api: object }).api = {
       login: () =>
         new Promise<{ token: string; expiresMs: bigint }>((resolve) => {
-          finish = () => resolve({ token: "tok", expiresMs: BigInt(Date.now() + 7 * 86_400_000) });
+          finish = () => resolve({ token: "tok", expiresMs: BigInt(fixedNow + 7 * 86_400_000) });
           loginEntered.resolve();
         }),
     };
@@ -95,7 +95,7 @@ it("does not open a stale main socket when stopped during login", async () => {
     await Socket.waitFor(() => Socket.all.length === 1);
     r.stop();
   } finally {
-    vi.useRealTimers();
+    nowSpy.mockRestore();
   }
 }, 15000);
 async function mockOpenTerminalForward(r: SyntheticRemote, onStreamId?: (sid: string) => void) {
