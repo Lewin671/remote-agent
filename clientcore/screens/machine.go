@@ -52,6 +52,30 @@ func findMachineByID(st *State, machineID string) *lists.Machine {
 	return nil
 }
 
+// EffectiveMachinePollState computes the displayed MachinePollState for m and feed.
+func EffectiveMachinePollState(m *lists.Machine, feed *MachinePollFeed) corev1.MachinePollState {
+	if m == nil {
+		return corev1.MachinePollState_MACHINE_POLL_STATE_UNAVAILABLE
+	}
+	pollState := corev1.MachinePollState_MACHINE_POLL_STATE_LOADING
+	var last *v1.MachineStatus
+	if feed != nil {
+		last = feed.Last
+		if feed.State != corev1.MachinePollState_MACHINE_POLL_STATE_UNSPECIFIED {
+			pollState = feed.State
+		}
+	}
+	supported := m.Meta != nil && m.Meta.Capabilities != nil && m.Meta.Capabilities.MachineStatus
+	online := lists.MachineReachable(m)
+	if !online || !supported {
+		if last != nil {
+			return corev1.MachinePollState_MACHINE_POLL_STATE_STALE
+		}
+		return corev1.MachinePollState_MACHINE_POLL_STATE_UNAVAILABLE
+	}
+	return pollState
+}
+
 // BuildMachineStatus renders the MachineStatus screen ViewModel.
 func BuildMachineStatus(st *State, feed *MachinePollFeed, machineID string) *corev1.MachineStatusViewModel {
 	m := findMachineByID(st, machineID)
@@ -115,17 +139,7 @@ func BuildMachineStatus(st *State, feed *MachinePollFeed, machineID string) *cor
 		}
 	}
 
-	pollState := corev1.MachinePollState_MACHINE_POLL_STATE_LOADING
-	if feed != nil && feed.State != corev1.MachinePollState_MACHINE_POLL_STATE_UNSPECIFIED {
-		pollState = feed.State
-	}
-	if !online || !supported {
-		if last != nil {
-			pollState = corev1.MachinePollState_MACHINE_POLL_STATE_STALE
-		} else {
-			pollState = corev1.MachinePollState_MACHINE_POLL_STATE_UNAVAILABLE
-		}
-	}
+	pollState := EffectiveMachinePollState(m, feed)
 	vm.PollState = pollState
 
 	switch pollState {

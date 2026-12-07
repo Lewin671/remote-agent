@@ -1928,4 +1928,71 @@ func TestMachineStatusStaleTimerTicksAndCancels(t *testing.T) {
 	if !hasStaleCancel(bgBatch) {
 		t.Fatal("backgrounding app must cancel ms:stale:m-1 timer")
 	}
+
+	// Returning to foreground re-arms while still stale; deleting the machine cancels it.
+	fgBatch := c.Dispatch(&corev1.Event{
+		NowMs: t0 + 8_000,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_FOREGROUND},
+		}}},
+	})
+	if findStaleTimer(fgBatch) == nil {
+		t.Fatal("foregrounding while stale must re-arm ms:stale:m-1 timer")
+	}
+	removeBatch := c.Dispatch(&corev1.Event{
+		NowMs: t0 + 8_500,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
+			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
+				RemovedMachineIds: []string{"m-1"},
+			},
+		}}},
+	})
+	if !hasStaleCancel(removeBatch) {
+		t.Fatal("removing machine m-1 must cancel ms:stale:m-1 timer")
+	}
+
+	// If relay connection is not connected (e.g. transient StreamClosed within display grace)
+	// while m-1 is still reachable and feed.State is LIVE, BuildMachineStatus renders LIVE
+	// and wantsStaleTick must stay false (no useless 1s ticks).
+	c2, leg2 := setupLivePollCore(t, t0)
+	wb2 := c2.Dispatch(&corev1.Event{
+		NowMs: t0 + 100,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_MachineStatusWatch{
+			MachineStatusWatch: &corev1.MachineStatusWatchEvent{
+				WatcherId: "w-logout", MachineId: "m-1", Visible: true, Mode: corev1.MachinePollMode_MACHINE_POLL_MODE_LIVE,
+			},
+		}}},
+	})
+	settleMachineStatus(c2, findMachineStatusCmd(wb2.Effects), t0+200, &v1.MachineStatus{
+		ObservedMs: t0 + 150, ServedMs: t0 + 180, CpuPercent: 20, Cores: 8,
+		Samples: []*v1.MachineSample{{TimeMs: t0 + 150, CpuPercent: 20}},
+	})
+	close2 := c2.Dispatch(&corev1.Event{
+		NowMs: t0 + 220,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamClosed{
+			StreamClosed: &corev1.StreamClosedEvent{LegId: leg2},
+		}}},
+	})
+	if findStaleTimer(close2) == nil {
+		t.Fatal("expected ms:stale:m-1 timer once StreamClosed makes feed STALE")
+	}
+	feed2 := c2.m.settings.PollFeeds["m-1"]
+	feed2.State = corev1.MachinePollState_MACHINE_POLL_STATE_LIVE
+	if vm := viewMachineStatus(t, c2); vm.GetPollState() != corev1.MachinePollState_MACHINE_POLL_STATE_LIVE {
+		t.Fatalf("precondition: expected VM LIVE during display grace, got %v", vm.GetPollState())
+	}
+	if c2.wantsStaleTick("m-1", feed2) {
+		t.Fatal("wantsStaleTick must be false while BuildMachineStatus renders LIVE")
+	}
+	feed2.State = corev1.MachinePollState_MACHINE_POLL_STATE_STALE
+	// Logout (ExternalLogout) must cancel the active ms:stale timer.
+	logoutBatch := c2.Dispatch(&corev1.Event{
+		NowMs: t0 + 300,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExternalLogout{
+			ExternalLogout: &corev1.ExternalLogoutEvent{},
+		}}},
+	})
+	if !hasStaleCancel(logoutBatch) {
+		t.Fatal("logout must cancel active ms:stale:m-1 timer")
+	}
 }

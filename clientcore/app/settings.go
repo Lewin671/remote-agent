@@ -1607,10 +1607,7 @@ func (c *Core) wantsStaleTick(machineID string, feed *screens.MachinePollFeed) b
 	if !c.m.sync.IsForeground() || c.m.sync.IsStopped() {
 		return false
 	}
-	if feed.Last == nil {
-		return false
-	}
-	return feed.State == corev1.MachinePollState_MACHINE_POLL_STATE_STALE || !c.isPollActive(machineID, feed)
+	return screens.EffectiveMachinePollState(c.m.findMachine(machineID), feed) == corev1.MachinePollState_MACHINE_POLL_STATE_STALE
 }
 
 func (c *Core) reconcileMachineStaleTicks(effects *[]*corev1.Effect) {
