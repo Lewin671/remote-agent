@@ -276,6 +276,9 @@ internal fun ApprovalDock(
     var scrollMeasured by remember(a.approvalId) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
+    LaunchedEffect(dockOpen) {
+        if (!dockOpen && !seenBottom) scrollMeasured = false
+    }
     LaunchedEffect(scrollMeasured, scrollState.value, scrollState.maxValue, a.approvalId) {
         if (scrollMeasured && (scrollState.maxValue == 0 || scrollState.value >= scrollState.maxValue - 4)) {
             seenBottom = true
@@ -317,7 +320,8 @@ internal fun ApprovalDock(
                 always = a.canAlwaysAllow,
                 alwaysLabel = uiText(a.alwaysLabel),
                 denyPlaceholder = uiText(a.denyReasonPlaceholder),
-                scrollToBottomNeeded = !denying && !a.bodyTruncated && scrollState.maxValue > 0 && !seenBottom,
+                measured = seenBottom || scrollMeasured,
+                scrollToBottomNeeded = !denying && !a.bodyTruncated && scrollMeasured && scrollState.maxValue > 0 && !seenBottom,
                 onScrollToBottom = { scope.launch { scrollState.animateScrollTo(scrollState.maxValue) } },
             )
         }

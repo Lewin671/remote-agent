@@ -298,6 +298,7 @@ fun ApprovalButtons(
     denyPlaceholder: String = "",
     cut: Boolean = false,
     onFull: () -> Unit = {},
+    measured: Boolean = true,
     scrollToBottomNeeded: Boolean = false,
     onScrollToBottom: () -> Unit = {},
 ) {
@@ -338,9 +339,9 @@ fun ApprovalButtons(
         CardButton(copy(UiMessages.approvalDeny()), { onDenying(true) }, Modifier.weight(1f), enabled = !locked)
         if (cut) CardButton(copy(UiMessages.approvalFullCommand()), onFull, Modifier.weight(1f), primary = true)
         else if (scrollToBottomNeeded) CardButton(copy(UiMessages.approvalScrollToView()), onScrollToBottom, Modifier.weight(1f), primary = true)
-        else CardButton(copy(UiMessages.approvalAllow()), { d.resolve(true) }, Modifier.weight(1f), primary = true, enabled = !locked && !truncated)
+        else CardButton(copy(UiMessages.approvalAllow()), { d.resolve(true) }, Modifier.weight(1f), primary = true, enabled = !locked && !truncated && measured)
     }
-    if (always && !cut && !scrollToBottomNeeded && !locked && !truncated) Box(
+    if (always && !cut && !scrollToBottomNeeded && measured && !locked && !truncated) Box(
         Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(top = 4.dp).clickable(role = Role.Button) { d.resolve(true, always = true) },
         contentAlignment = Alignment.Center,
     ) { Text(alwaysLabel, style = T.s15, color = CardColors.link) }
@@ -400,6 +401,7 @@ fun ApprovalCard(
     val showCompactSubmitted = d.submitted && !card.holdOpenCard
     if (showCompactSubmitted) return ApprovalSubmitted(kind, d, modifier)
     val command = card.body.trim()
+    val measured = command.isEmpty() || lines > 0
     val more = lines - CARD_LINES
     val cut = command.isNotEmpty() && more > 0 && !full
     val always = card.alwaysKind != AlwaysAllowKind.ALWAYS_ALLOW_KIND_UNSPECIFIED
@@ -436,6 +438,7 @@ fun ApprovalCard(
             denyPlaceholder = uiText(card.denyReasonPlaceholder),
             cut = cut,
             onFull = { full = true },
+            measured = measured,
         )
     }
 }
