@@ -283,6 +283,17 @@ func (c *Core) dispatchUsageUI(ctx *sync.StepContext, ev *corev1.SettingsEvent) 
 		c.m.usageDirty = true
 		return effects
 
+	case *corev1.SettingsEvent_UsageScreenClose:
+		mid := ""
+		if k.UsageScreenClose != nil {
+			mid = k.UsageScreenClose.MachineId
+		}
+		if mid == "" || mid == c.m.activeUsageMachineID {
+			c.m.usageActive = false
+			c.m.usageSkeletonVisible = false
+			c.m.usageSkeletonKey = screens.UsageCacheKey{}
+		}
+
 	case *corev1.SettingsEvent_UsageScreenRetry:
 		if k.UsageScreenRetry == nil || k.UsageScreenRetry.MachineId == "" {
 			return nil

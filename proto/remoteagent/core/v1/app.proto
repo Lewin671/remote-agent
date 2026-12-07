@@ -585,6 +585,7 @@ message SettingsEvent {
     ConnectionQualityResetAction connection_quality_reset = 33;
     MachineStatusMainMetricEvent machine_status_main_metric = 34;
     ReportLocalStorageEvent report_local_storage = 35;
+    UsageScreenCloseEvent usage_screen_close = 36;
   }
 }
 

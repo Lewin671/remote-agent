@@ -34,7 +34,9 @@ import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.AttachmentStorageView
 import io.github.lewin671.remoteagent.core.proto.MachineSettingsViewModel
 import io.github.lewin671.remoteagent.core.proto.SettingsViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -314,7 +316,7 @@ fun PhoneImageStoragePage(onBack: () -> Unit) {
                     { GRow(copy(UiMessages.sharedFileStorageReceivedFiles()), uiText(ls.receivedText)) },
                     {
                         GRow(
-                            uiText(ls.clearButtonLabel),
+                            uiText(ls.actionLabel),
                             onClick = if (ls.canClear) ({ confirming = true }) else null,
                             action = true,
                             enabled = ls.canClear,
@@ -329,21 +331,30 @@ fun PhoneImageStoragePage(onBack: () -> Unit) {
     }
     if (confirming) {
         Alert(
-            copy(UiMessages.imageIosClearViewingCache200()),
-            copy(UiMessages.imageIosFullSizeImagesViewedOnWillBeClearedAnd(copy(UiMessages.securityIosThisPhone()))),
+            uiText(ls.confirmTitle),
+            uiText(ls.confirmBody),
             copy(UiMessages.settingsClearSettings()),
             onDismiss = { confirming = false },
         ) {
             confirming = false
+            if (ls.clearing) return@Alert
             scope.launch {
                 scanAndReport(clearing = true)
-                val errMsg = withContext(Dispatchers.IO) {
-                    runCatching {
+                var errMsg = ""
+                try {
+                    withContext(Dispatchers.IO) {
                         app.imageEnvelopes.clear()
                         app.sharedFiles.clearAll()
-                    }.exceptionOrNull()?.let { it.message ?: it.javaClass.simpleName }.orEmpty()
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    errMsg = e.message ?: e.javaClass.simpleName
+                } finally {
+                    withContext(NonCancellable) {
+                        scanAndReport(clearing = false, errorDetail = errMsg)
+                    }
                 }
-                scanAndReport(clearing = false, errorDetail = errMsg)
             }
         }
     }

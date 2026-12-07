@@ -176,7 +176,6 @@ func (c *Core) View(screen *corev1.Screen) (*corev1.ViewModel, error) {
 	}
 }
 
-// buildSyncState builds an internal SyncState snapshot on demand with localized
 func (c *Core) effectiveServerURL() string {
 	if s := c.m.sync.ActiveServerURL(); s != "" {
 		return s
@@ -192,6 +191,7 @@ func (c *Core) effectiveServerURL() string {
 	return ""
 }
 
+// buildSyncState builds an internal SyncState snapshot on demand with localized
 // Text fields populated by screens from structured sync reasons.
 func (c *Core) buildSyncState(opts sync.SyncStateOpts) *world.SyncState {
 	sv := screens.ApplySyncStateTexts(
@@ -1578,6 +1578,10 @@ func (c *Core) reconcileConnCheckElapsedTick(effects *[]*corev1.Effect) {
 }
 
 func (c *Core) reconcileUsageSkeletonTimer(effects *[]*corev1.Effect) {
+	active := c.m.sync.IsAppTimerActive(corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, usageSkeletonTimerKey)
+	if !c.m.usageActive && !c.m.usageSkeletonVisible && !active {
+		return
+	}
 	var want bool
 	var key screens.UsageCacheKey
 	if c.m.usageActive && c.m.activeUsageMachineID != "" && c.m.sync.IsForeground() && !c.m.sync.IsStopped() {
@@ -1591,7 +1595,6 @@ func (c *Core) reconcileUsageSkeletonTimer(effects *[]*corev1.Effect) {
 		}
 		key, want = screens.UsageLoadingAndEmpty(c.m.state, req)
 	}
-	active := c.m.sync.IsAppTimerActive(corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, usageSkeletonTimerKey)
 	schedule, cancel := false, false
 	if !want {
 		if c.m.usageSkeletonVisible {

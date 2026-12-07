@@ -1250,24 +1250,53 @@ func TestConnCheckElapsedTimerAndServerHost(t *testing.T) {
 		return false
 	}
 
-	// Opening ConnCheck while connecting schedules the 1s elapsed timer.
-	startBatch := c.Dispatch(&corev1.Event{
-		NowMs:  t0 + 2_000,
-		MonoMs: t0 + 2_000,
+	// Opening ConnCheck right at t0 shows elapsed=0 and initial "连接" label (everOnline=false).
+	startAtZero := c.Dispatch(&corev1.Event{
+		NowMs:  t0,
+		MonoMs: t0,
 		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}}}},
 	})
-	tmr1 := findElapsed(startBatch)
+	tmr0 := findElapsed(startAtZero)
+	if tmr0 == nil || tmr0.DelayMs != 1_000 {
+		t.Fatalf("expected 1000ms %s timer while connecting in ConnCheck, got %+v", connCheckElapsedTickKey, tmr0)
+	}
+	cc0 := viewSettingsVM(t, c).GetConnCheck()
+	if cc0.GetServerHost() != "relay.example.com" {
+		t.Fatalf("server_host = %q, want relay.example.com", cc0.GetServerHost())
+	}
+	if !cc0.GetIsConnecting() || cc0.GetDisconnectedHintText().GetKey() != text.KeyConnectionSecElapsed {
+		t.Fatalf("expected live sec_elapsed notice, got %+v", cc0)
+	}
+	if got := cc0.GetDisconnectedHintText().GetArgs()[0].GetTextValue().GetKey(); got != text.KeyConnectionConnectingConnCheckLabel {
+		t.Fatalf("initial action label = %q, want %q", got, text.KeyConnectionConnectingConnCheckLabel)
+	}
+	if got := cc0.GetDisconnectedHintText().GetArgs()[2].GetIntValue(); got != 0 {
+		t.Fatalf("elapsed at t0 = %d, want 0", got)
+	}
+
+	// Backgrounding cancels the 1s elapsed timer; foregrounding re-arms it.
+	bgBatch := c.Dispatch(&corev1.Event{
+		NowMs:  t0 + 1_000,
+		MonoMs: t0 + 1_000,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_BACKGROUND},
+		}}},
+	})
+	if !hasElapsedCancel(bgBatch) {
+		t.Fatal("SYNC_LIFECYCLE_KIND_BACKGROUND must cancel elapsed tick timer")
+	}
+	fgBatch := c.Dispatch(&corev1.Event{
+		NowMs:  t0 + 2_000,
+		MonoMs: t0 + 2_000,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_FOREGROUND},
+		}}},
+	})
+	tmr1 := findElapsed(fgBatch)
 	if tmr1 == nil || tmr1.DelayMs != 1_000 {
-		t.Fatalf("expected 1000ms %s timer while connecting in ConnCheck, got %+v", connCheckElapsedTickKey, tmr1)
+		t.Fatalf("SYNC_LIFECYCLE_KIND_FOREGROUND must re-arm 1000ms %s timer, got %+v", connCheckElapsedTickKey, tmr1)
 	}
-	cc := viewSettingsVM(t, c).GetConnCheck()
-	if cc.GetServerHost() != "relay.example.com" {
-		t.Fatalf("server_host = %q, want relay.example.com", cc.GetServerHost())
-	}
-	if !cc.GetIsConnecting() || cc.GetDisconnectedHintText().GetKey() != text.KeyConnectionSecElapsed {
-		t.Fatalf("expected live sec_elapsed notice, got %+v", cc)
-	}
-	if got := cc.GetDisconnectedHintText().GetArgs()[2].GetIntValue(); got != 2 {
+	if got := viewSettingsVM(t, c).GetConnCheck().GetDisconnectedHintText().GetArgs()[2].GetIntValue(); got != 2 {
 		t.Fatalf("elapsed at t0+2s = %d, want 2", got)
 	}
 
@@ -1298,5 +1327,73 @@ func TestConnCheckElapsedTimerAndServerHost(t *testing.T) {
 	})
 	if !hasElapsedCancel(stopBatch) {
 		t.Fatal("ConnCheckStop must cancel elapsed tick timer")
+	}
+
+	// Live stream test: connecting (StreamReady) cancels the 1s timer and sets everOnline=true;
+	// a subsequent disconnect + reconnect shows "重连" label + previousFailure + step switch.
+	c2 := New()
+	defer c2.Close()
+	fx := testrelay.New(t, t0)
+	fx.Bootstrap(func(ev *corev1.Event) []*corev1.Effect { return c2.Dispatch(ev).GetEffects() }, t0)
+	c2.m.sync.SecurityEngine().SetAuthToken("tok-conncheck", t0+7*86_400_000)
+	start2 := c2.Dispatch(&corev1.Event{
+		NowMs:  t0,
+		MonoMs: t0,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+		}}},
+	})
+	legID := testrelay.FindOpenStreamLeg(start2.Effects)
+	if legID == 0 {
+		t.Fatal("expected OpenStream leg")
+	}
+	c2.Dispatch(&corev1.Event{
+		NowMs:  t0 + 500,
+		MonoMs: t0 + 500,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}}}},
+	})
+	readyBatch := c2.Dispatch(&corev1.Event{
+		NowMs:  t0 + 1_000,
+		MonoMs: t0 + 1_000,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{
+			StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: t0 + 1_000},
+		}}},
+	})
+	if !hasElapsedCancel(readyBatch) {
+		t.Fatal("connecting (StreamReady) must cancel elapsed tick timer")
+	}
+	// Disconnect with error detail -> enters reconnecting (everOnline=true) with previousFailure.
+	c2.Dispatch(&corev1.Event{
+		NowMs:  t0 + 2_000,
+		MonoMs: t0 + 2_000,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamClosed{
+			StreamClosed: &corev1.StreamClosedEvent{
+				LegId:            legID,
+				Reason:           corev1.StreamCloseReason_STREAM_CLOSE_REASON_TIMEOUT,
+				DiagnosticDetail: "dial tcp: timeout",
+			},
+		}}},
+	})
+	// Trigger reconnect attempt so ConnectionStep + ConnectionStartedAtMs are populated.
+	reconnBatch := c2.Dispatch(&corev1.Event{
+		NowMs:  t0 + 2_100,
+		MonoMs: t0 + 2_100,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_RECONNECT_NOW},
+		}}},
+	})
+	if findElapsed(reconnBatch) == nil {
+		t.Fatal("expected elapsed tick timer to start on reconnect")
+	}
+	ccReconn := viewSettingsVM(t, c2).GetConnCheck()
+	if !ccReconn.GetIsConnecting() || ccReconn.GetDisconnectedHintText().GetKey() != text.KeyConnectionSecElapsed {
+		t.Fatalf("expected reconnecting sec_elapsed hint, got %+v", ccReconn)
+	}
+	args := ccReconn.GetDisconnectedHintText().GetArgs()
+	if args[0].GetTextValue().GetKey() != text.KeyConnectionReconnectingConnCheckLabel {
+		t.Fatalf("everOnline action label = %q, want %q", args[0].GetTextValue().GetKey(), text.KeyConnectionReconnectingConnCheckLabel)
+	}
+	if args[3].GetTextValue().GetKey() != text.KeyConnectionLastFailure {
+		t.Fatalf("expected previousFailure with key %q, got %+v", text.KeyConnectionLastFailure, args[3])
 	}
 }

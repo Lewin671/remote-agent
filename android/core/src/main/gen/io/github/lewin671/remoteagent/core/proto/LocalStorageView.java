@@ -17,32 +17,6 @@ public  final class LocalStorageView extends
   private LocalStorageView() {
   }
   private int bitField0_;
-  public static final int LOADED_FIELD_NUMBER = 1;
-  private boolean loaded_;
-  /**
-   * <code>bool loaded = 1 [json_name = "loaded"];</code>
-   * @return The loaded.
-   */
-  @java.lang.Override
-  public boolean getLoaded() {
-    return loaded_;
-  }
-  /**
-   * <code>bool loaded = 1 [json_name = "loaded"];</code>
-   * @param value The loaded to set.
-   */
-  private void setLoaded(boolean value) {
-    
-    loaded_ = value;
-  }
-  /**
-   * <code>bool loaded = 1 [json_name = "loaded"];</code>
-   */
-  private void clearLoaded() {
-
-    loaded_ = false;
-  }
-
   public static final int CLEARING_FIELD_NUMBER = 2;
   private boolean clearing_;
   /**
@@ -287,54 +261,6 @@ public  final class LocalStorageView extends
     bitField0_ = (bitField0_ & ~0x00000008);
   }
 
-  public static final int CLEAR_BUTTON_LABEL_FIELD_NUMBER = 8;
-  private io.github.lewin671.remoteagent.core.proto.Text clearButtonLabel_;
-  /**
-   * <code>.remoteagent.core.v1.Text clear_button_label = 8 [json_name = "clearButtonLabel"];</code>
-   */
-  @java.lang.Override
-  public boolean hasClearButtonLabel() {
-    return ((bitField0_ & 0x00000010) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text clear_button_label = 8 [json_name = "clearButtonLabel"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getClearButtonLabel() {
-    return clearButtonLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : clearButtonLabel_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text clear_button_label = 8 [json_name = "clearButtonLabel"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setClearButtonLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    clearButtonLabel_ = value;
-    bitField0_ |= 0x00000010;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text clear_button_label = 8 [json_name = "clearButtonLabel"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeClearButtonLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (clearButtonLabel_ != null &&
-        clearButtonLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      clearButtonLabel_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(clearButtonLabel_).mergeFrom(value).buildPartial();
-    } else {
-      clearButtonLabel_ = value;
-    }
-    bitField0_ |= 0x00000010;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text clear_button_label = 8 [json_name = "clearButtonLabel"];</code>
-   */
-  private void clearClearButtonLabel() {
-    clearButtonLabel_ = null;
-    bitField0_ = (bitField0_ & ~0x00000010);
-  }
-
   public static final int ERROR_TEXT_FIELD_NUMBER = 9;
   private io.github.lewin671.remoteagent.core.proto.Text errorText_;
   /**
@@ -342,7 +268,7 @@ public  final class LocalStorageView extends
    */
   @java.lang.Override
   public boolean hasErrorText() {
-    return ((bitField0_ & 0x00000020) != 0);
+    return ((bitField0_ & 0x00000010) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text error_text = 9 [json_name = "errorText"];</code>
@@ -358,7 +284,7 @@ public  final class LocalStorageView extends
   private void setErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     errorText_ = value;
-    bitField0_ |= 0x00000020;
+    bitField0_ |= 0x00000010;
   }
   /**
    * <code>.remoteagent.core.v1.Text error_text = 9 [json_name = "errorText"];</code>
@@ -373,14 +299,158 @@ public  final class LocalStorageView extends
     } else {
       errorText_ = value;
     }
-    bitField0_ |= 0x00000020;
+    bitField0_ |= 0x00000010;
   }
   /**
    * <code>.remoteagent.core.v1.Text error_text = 9 [json_name = "errorText"];</code>
    */
   private void clearErrorText() {
     errorText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000010);
+  }
+
+  public static final int ACTION_LABEL_FIELD_NUMBER = 10;
+  private io.github.lewin671.remoteagent.core.proto.Text actionLabel_;
+  /**
+   * <code>.remoteagent.core.v1.Text action_label = 10 [json_name = "actionLabel"];</code>
+   */
+  @java.lang.Override
+  public boolean hasActionLabel() {
+    return ((bitField0_ & 0x00000020) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text action_label = 10 [json_name = "actionLabel"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getActionLabel() {
+    return actionLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : actionLabel_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text action_label = 10 [json_name = "actionLabel"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setActionLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    actionLabel_ = value;
+    bitField0_ |= 0x00000020;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text action_label = 10 [json_name = "actionLabel"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeActionLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (actionLabel_ != null &&
+        actionLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      actionLabel_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(actionLabel_).mergeFrom(value).buildPartial();
+    } else {
+      actionLabel_ = value;
+    }
+    bitField0_ |= 0x00000020;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text action_label = 10 [json_name = "actionLabel"];</code>
+   */
+  private void clearActionLabel() {
+    actionLabel_ = null;
     bitField0_ = (bitField0_ & ~0x00000020);
+  }
+
+  public static final int CONFIRM_TITLE_FIELD_NUMBER = 11;
+  private io.github.lewin671.remoteagent.core.proto.Text confirmTitle_;
+  /**
+   * <code>.remoteagent.core.v1.Text confirm_title = 11 [json_name = "confirmTitle"];</code>
+   */
+  @java.lang.Override
+  public boolean hasConfirmTitle() {
+    return ((bitField0_ & 0x00000040) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text confirm_title = 11 [json_name = "confirmTitle"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getConfirmTitle() {
+    return confirmTitle_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : confirmTitle_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text confirm_title = 11 [json_name = "confirmTitle"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setConfirmTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    confirmTitle_ = value;
+    bitField0_ |= 0x00000040;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text confirm_title = 11 [json_name = "confirmTitle"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeConfirmTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (confirmTitle_ != null &&
+        confirmTitle_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      confirmTitle_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(confirmTitle_).mergeFrom(value).buildPartial();
+    } else {
+      confirmTitle_ = value;
+    }
+    bitField0_ |= 0x00000040;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text confirm_title = 11 [json_name = "confirmTitle"];</code>
+   */
+  private void clearConfirmTitle() {
+    confirmTitle_ = null;
+    bitField0_ = (bitField0_ & ~0x00000040);
+  }
+
+  public static final int CONFIRM_BODY_FIELD_NUMBER = 12;
+  private io.github.lewin671.remoteagent.core.proto.Text confirmBody_;
+  /**
+   * <code>.remoteagent.core.v1.Text confirm_body = 12 [json_name = "confirmBody"];</code>
+   */
+  @java.lang.Override
+  public boolean hasConfirmBody() {
+    return ((bitField0_ & 0x00000080) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text confirm_body = 12 [json_name = "confirmBody"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getConfirmBody() {
+    return confirmBody_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : confirmBody_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text confirm_body = 12 [json_name = "confirmBody"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setConfirmBody(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    confirmBody_ = value;
+    bitField0_ |= 0x00000080;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text confirm_body = 12 [json_name = "confirmBody"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeConfirmBody(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (confirmBody_ != null &&
+        confirmBody_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      confirmBody_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(confirmBody_).mergeFrom(value).buildPartial();
+    } else {
+      confirmBody_ = value;
+    }
+    bitField0_ |= 0x00000080;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text confirm_body = 12 [json_name = "confirmBody"];</code>
+   */
+  private void clearConfirmBody() {
+    confirmBody_ = null;
+    bitField0_ = (bitField0_ & ~0x00000080);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.LocalStorageView parseFrom(
@@ -479,34 +549,6 @@ public  final class LocalStorageView extends
       super(DEFAULT_INSTANCE);
     }
 
-
-    /**
-     * <code>bool loaded = 1 [json_name = "loaded"];</code>
-     * @return The loaded.
-     */
-    @java.lang.Override
-    public boolean getLoaded() {
-      return instance.getLoaded();
-    }
-    /**
-     * <code>bool loaded = 1 [json_name = "loaded"];</code>
-     * @param value The loaded to set.
-     * @return This builder for chaining.
-     */
-    public Builder setLoaded(boolean value) {
-      copyOnWrite();
-      instance.setLoaded(value);
-      return this;
-    }
-    /**
-     * <code>bool loaded = 1 [json_name = "loaded"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearLoaded() {
-      copyOnWrite();
-      instance.clearLoaded();
-      return this;
-    }
 
     /**
      * <code>bool clearing = 2 [json_name = "clearing"];</code>
@@ -753,53 +795,6 @@ public  final class LocalStorageView extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text clear_button_label = 8 [json_name = "clearButtonLabel"];</code>
-     */
-    @java.lang.Override
-    public boolean hasClearButtonLabel() {
-      return instance.hasClearButtonLabel();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text clear_button_label = 8 [json_name = "clearButtonLabel"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getClearButtonLabel() {
-      return instance.getClearButtonLabel();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text clear_button_label = 8 [json_name = "clearButtonLabel"];</code>
-     */
-    public Builder setClearButtonLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setClearButtonLabel(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text clear_button_label = 8 [json_name = "clearButtonLabel"];</code>
-     */
-    public Builder setClearButtonLabel(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setClearButtonLabel(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text clear_button_label = 8 [json_name = "clearButtonLabel"];</code>
-     */
-    public Builder mergeClearButtonLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeClearButtonLabel(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text clear_button_label = 8 [json_name = "clearButtonLabel"];</code>
-     */
-    public Builder clearClearButtonLabel() {  copyOnWrite();
-      instance.clearClearButtonLabel();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.Text error_text = 9 [json_name = "errorText"];</code>
      */
     @java.lang.Override
@@ -846,6 +841,147 @@ public  final class LocalStorageView extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.Text action_label = 10 [json_name = "actionLabel"];</code>
+     */
+    @java.lang.Override
+    public boolean hasActionLabel() {
+      return instance.hasActionLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text action_label = 10 [json_name = "actionLabel"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getActionLabel() {
+      return instance.getActionLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text action_label = 10 [json_name = "actionLabel"];</code>
+     */
+    public Builder setActionLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setActionLabel(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text action_label = 10 [json_name = "actionLabel"];</code>
+     */
+    public Builder setActionLabel(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setActionLabel(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text action_label = 10 [json_name = "actionLabel"];</code>
+     */
+    public Builder mergeActionLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeActionLabel(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text action_label = 10 [json_name = "actionLabel"];</code>
+     */
+    public Builder clearActionLabel() {  copyOnWrite();
+      instance.clearActionLabel();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text confirm_title = 11 [json_name = "confirmTitle"];</code>
+     */
+    @java.lang.Override
+    public boolean hasConfirmTitle() {
+      return instance.hasConfirmTitle();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text confirm_title = 11 [json_name = "confirmTitle"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getConfirmTitle() {
+      return instance.getConfirmTitle();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text confirm_title = 11 [json_name = "confirmTitle"];</code>
+     */
+    public Builder setConfirmTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setConfirmTitle(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text confirm_title = 11 [json_name = "confirmTitle"];</code>
+     */
+    public Builder setConfirmTitle(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setConfirmTitle(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text confirm_title = 11 [json_name = "confirmTitle"];</code>
+     */
+    public Builder mergeConfirmTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeConfirmTitle(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text confirm_title = 11 [json_name = "confirmTitle"];</code>
+     */
+    public Builder clearConfirmTitle() {  copyOnWrite();
+      instance.clearConfirmTitle();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text confirm_body = 12 [json_name = "confirmBody"];</code>
+     */
+    @java.lang.Override
+    public boolean hasConfirmBody() {
+      return instance.hasConfirmBody();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text confirm_body = 12 [json_name = "confirmBody"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getConfirmBody() {
+      return instance.getConfirmBody();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text confirm_body = 12 [json_name = "confirmBody"];</code>
+     */
+    public Builder setConfirmBody(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setConfirmBody(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text confirm_body = 12 [json_name = "confirmBody"];</code>
+     */
+    public Builder setConfirmBody(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setConfirmBody(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text confirm_body = 12 [json_name = "confirmBody"];</code>
+     */
+    public Builder mergeConfirmBody(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeConfirmBody(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text confirm_body = 12 [json_name = "confirmBody"];</code>
+     */
+    public Builder clearConfirmBody() {  copyOnWrite();
+      instance.clearConfirmBody();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.LocalStorageView)
   }
   @java.lang.Override
@@ -863,20 +999,21 @@ public  final class LocalStorageView extends
       case BUILD_MESSAGE_INFO: {
           java.lang.Object[] objects = new java.lang.Object[] {
             "bitField0_",
-            "loaded_",
             "clearing_",
             "canClear_",
             "summaryText_",
             "pendingText_",
             "cacheText_",
             "receivedText_",
-            "clearButtonLabel_",
             "errorText_",
+            "actionLabel_",
+            "confirmTitle_",
+            "confirmBody_",
           };
           java.lang.String info =
-              "\u0000\t\u0000\u0001\u0001\t\t\u0000\u0000\u0000\u0001\u0007\u0002\u0007\u0003\u0007" +
-              "\u0004\u1009\u0000\u0005\u1009\u0001\u0006\u1009\u0002\u0007\u1009\u0003\b\u1009" +
-              "\u0004\t\u1009\u0005";
+              "\u0000\n\u0000\u0001\u0002\f\n\u0000\u0000\u0000\u0002\u0007\u0003\u0007\u0004\u1009" +
+              "\u0000\u0005\u1009\u0001\u0006\u1009\u0002\u0007\u1009\u0003\t\u1009\u0004\n\u1009" +
+              "\u0005\u000b\u1009\u0006\f\u1009\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

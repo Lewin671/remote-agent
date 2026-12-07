@@ -44,6 +44,11 @@ struct UsageScreen: View {
                 focusModel: focusModel
             )
         }
+        .onDisappear {
+            context.dispatch {
+                $0.settings.usageScreenClose = .with { $0.machineID = machineID }
+            }
+        }
     }
 
     private func loadingFallback(_ id: String) -> PBCoreUsageViewModel {
@@ -73,9 +78,7 @@ struct UsageScreenContent: View {
     @State private var draftEndDate = Date()
     @Namespace private var rangeNamespace
 
-    private var preset: PBUsageRangePreset {
-        vm.preset == .unspecified ? .sevenDays : vm.preset
-    }
+    private var preset: PBUsageRangePreset { vm.preset }
 
     var body: some View {
         let subtitle: String? = {
@@ -278,11 +281,12 @@ struct UsageScreenContent: View {
                 let active = preset == item.0
                 Button {
                     if item.0 == .custom {
-                        syncDraftCustomDates()
                         if preset != .custom {
                             onSelectRange(.custom)
                         }
-                        customSheetOpen = true
+                        if syncDraftCustomDates() {
+                            customSheetOpen = true
+                        }
                     } else {
                         onSelectRange(item.0)
                     }
@@ -315,8 +319,9 @@ struct UsageScreenContent: View {
 
     @ViewBuilder private var customRangeTrigger: some View {
         Button {
-            syncDraftCustomDates()
-            customSheetOpen = true
+            if syncDraftCustomDates() {
+                customSheetOpen = true
+            }
         } label: {
             HStack(spacing: 4) {
                 Text(vm.customRangeText.rendered())
@@ -380,54 +385,54 @@ struct UsageScreenContent: View {
     }
 
     @ViewBuilder private var customRangeSheet: some View {
-        let bounds = customPickerDateBounds()
-        SheetHead(L10n.usageRangeCustom(), action: L10n.commonDone()) {
-            customSheetOpen = false
-            let sMs = Int64(Calendar.current.startOfDay(for: draftStartDate).timeIntervalSince1970 * 1000)
-            let eMs = Int64(Calendar.current.startOfDay(for: draftEndDate).timeIntervalSince1970 * 1000)
-            onSelectCustomDates(sMs, eMs)
-        }
-        GroupCard {
-            DatePicker(
-                L10n.usageCustomStartLabel(),
-                selection: $draftStartDate,
-                in: bounds.min...bounds.max,
-                displayedComponents: .date
-            )
-            .onChange(of: draftStartDate) { _, newStart in
-                if draftEndDate < newStart { draftEndDate = newStart }
+        if let bounds = customPickerDateBounds() {
+            SheetHead(L10n.usageRangeCustom(), action: L10n.commonDone()) {
+                customSheetOpen = false
+                let sMs = Int64(Calendar.current.startOfDay(for: draftStartDate).timeIntervalSince1970 * 1000)
+                let eMs = Int64(Calendar.current.startOfDay(for: draftEndDate).timeIntervalSince1970 * 1000)
+                onSelectCustomDates(sMs, eMs)
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            DatePicker(
-                L10n.usageCustomEndLabel(),
-                selection: $draftEndDate,
-                in: min(draftStartDate, bounds.max)...bounds.max,
-                displayedComponents: .date
-            )
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
+            GroupCard {
+                DatePicker(
+                    L10n.usageCustomStartLabel(),
+                    selection: $draftStartDate,
+                    in: bounds.min...bounds.max,
+                    displayedComponents: .date
+                )
+                .onChange(of: draftStartDate) { _, newStart in
+                    if draftEndDate < newStart { draftEndDate = newStart }
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                DatePicker(
+                    L10n.usageCustomEndLabel(),
+                    selection: $draftEndDate,
+                    in: min(draftStartDate, bounds.max)...bounds.max,
+                    displayedComponents: .date
+                )
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+            }
+            GroupNote(L10n.usageCustomRangeLimitHint())
         }
-        GroupNote(L10n.usageCustomRangeLimitHint())
     }
 
-    private func customPickerDateBounds() -> (min: Date, max: Date) {
-        let cal = Calendar.current
-        let maxDate = vm.maxDayMs != 0
-            ? Date(timeIntervalSince1970: Double(vm.maxDayMs) / 1000.0)
-            : cal.startOfDay(for: Date())
-        let minDate = vm.minDayMs != 0
-            ? Date(timeIntervalSince1970: Double(vm.minDayMs) / 1000.0)
-            : (cal.date(byAdding: .day, value: -89, to: maxDate) ?? maxDate)
-        return minDate <= maxDate ? (minDate, maxDate) : (maxDate, maxDate)
+    private func customPickerDateBounds() -> (min: Date, max: Date)? {
+        guard vm.minDayMs > 0, vm.maxDayMs >= vm.minDayMs else { return nil }
+        return (
+            Date(timeIntervalSince1970: Double(vm.minDayMs) / 1000.0),
+            Date(timeIntervalSince1970: Double(vm.maxDayMs) / 1000.0)
+        )
     }
 
-    private func syncDraftCustomDates() {
-        let bounds = customPickerDateBounds()
+    @discardableResult
+    private func syncDraftCustomDates() -> Bool {
+        guard let bounds = customPickerDateBounds() else { return false }
         let start = vm.customStartMs != 0 ? Date(timeIntervalSince1970: Double(vm.customStartMs) / 1000.0) : bounds.min
         let end = vm.customEndMs != 0 ? Date(timeIntervalSince1970: Double(vm.customEndMs) / 1000.0) : bounds.max
         draftStartDate = min(max(start, bounds.min), bounds.max)
         draftEndDate = min(max(end, draftStartDate), bounds.max)
+        return true
     }
 }
 
@@ -1000,9 +1005,7 @@ private struct UsageModelTable: View {
     let onSelectSort: (PBCoreUsageSortColumn) -> Void
     let onSelectRow: (PBCoreUsageModelRowView) -> Void
 
-    private var sortBy: PBCoreUsageSortColumn {
-        vm.sortBy == .unspecified ? .tokens : vm.sortBy
-    }
+    private var sortBy: PBCoreUsageSortColumn { vm.sortBy }
 
     var body: some View {
         let hPad: CGFloat = isWide ? 12 : 16

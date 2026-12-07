@@ -61,54 +61,6 @@ public  final class ConnCheckSummaryView extends
     serverState_ = 0;
   }
 
-  public static final int LAST_FAILURE_TEXT_FIELD_NUMBER = 5;
-  private io.github.lewin671.remoteagent.core.proto.Text lastFailureText_;
-  /**
-   * <code>.remoteagent.core.v1.Text last_failure_text = 5 [json_name = "lastFailureText"];</code>
-   */
-  @java.lang.Override
-  public boolean hasLastFailureText() {
-    return ((bitField0_ & 0x00000001) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text last_failure_text = 5 [json_name = "lastFailureText"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getLastFailureText() {
-    return lastFailureText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : lastFailureText_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text last_failure_text = 5 [json_name = "lastFailureText"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setLastFailureText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    lastFailureText_ = value;
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text last_failure_text = 5 [json_name = "lastFailureText"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeLastFailureText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (lastFailureText_ != null &&
-        lastFailureText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      lastFailureText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(lastFailureText_).mergeFrom(value).buildPartial();
-    } else {
-      lastFailureText_ = value;
-    }
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text last_failure_text = 5 [json_name = "lastFailureText"];</code>
-   */
-  private void clearLastFailureText() {
-    lastFailureText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000001);
-  }
-
   public static final int CONN_STATE_FIELD_NUMBER = 6;
   private int connState_;
   /**
@@ -196,7 +148,7 @@ public  final class ConnCheckSummaryView extends
    */
   @java.lang.Override
   public boolean hasFooterText() {
-    return ((bitField0_ & 0x00000002) != 0);
+    return ((bitField0_ & 0x00000001) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text footer_text = 16 [json_name = "footerText"];</code>
@@ -212,7 +164,7 @@ public  final class ConnCheckSummaryView extends
   private void setFooterText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     footerText_ = value;
-    bitField0_ |= 0x00000002;
+    bitField0_ |= 0x00000001;
   }
   /**
    * <code>.remoteagent.core.v1.Text footer_text = 16 [json_name = "footerText"];</code>
@@ -227,14 +179,14 @@ public  final class ConnCheckSummaryView extends
     } else {
       footerText_ = value;
     }
-    bitField0_ |= 0x00000002;
+    bitField0_ |= 0x00000001;
   }
   /**
    * <code>.remoteagent.core.v1.Text footer_text = 16 [json_name = "footerText"];</code>
    */
   private void clearFooterText() {
     footerText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000002);
+    bitField0_ = (bitField0_ & ~0x00000001);
   }
 
   public static final int QUALITY_GROUPS_FIELD_NUMBER = 19;
@@ -451,7 +403,7 @@ public  final class ConnCheckSummaryView extends
    */
   @java.lang.Override
   public boolean hasLivePushText() {
-    return ((bitField0_ & 0x00000004) != 0);
+    return ((bitField0_ & 0x00000002) != 0);
   }
   /**
    * <pre>
@@ -475,7 +427,7 @@ public  final class ConnCheckSummaryView extends
   private void setLivePushText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     livePushText_ = value;
-    bitField0_ |= 0x00000004;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <pre>
@@ -494,7 +446,7 @@ public  final class ConnCheckSummaryView extends
     } else {
       livePushText_ = value;
     }
-    bitField0_ |= 0x00000004;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <pre>
@@ -505,7 +457,7 @@ public  final class ConnCheckSummaryView extends
    */
   private void clearLivePushText() {
     livePushText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000004);
+    bitField0_ = (bitField0_ & ~0x00000002);
   }
 
   public static final int LIVE_PUSH_DOT_FIELD_NUMBER = 22;
@@ -561,7 +513,7 @@ public  final class ConnCheckSummaryView extends
    */
   @java.lang.Override
   public boolean hasServerValueText() {
-    return ((bitField0_ & 0x00000008) != 0);
+    return ((bitField0_ & 0x00000004) != 0);
   }
   /**
    * <pre>
@@ -585,7 +537,7 @@ public  final class ConnCheckSummaryView extends
   private void setServerValueText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     serverValueText_ = value;
-    bitField0_ |= 0x00000008;
+    bitField0_ |= 0x00000004;
   }
   /**
    * <pre>
@@ -604,7 +556,7 @@ public  final class ConnCheckSummaryView extends
     } else {
       serverValueText_ = value;
     }
-    bitField0_ |= 0x00000008;
+    bitField0_ |= 0x00000004;
   }
   /**
    * <pre>
@@ -615,7 +567,7 @@ public  final class ConnCheckSummaryView extends
    */
   private void clearServerValueText() {
     serverValueText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000008);
+    bitField0_ = (bitField0_ & ~0x00000004);
   }
 
   public static final int SERVER_DOT_FIELD_NUMBER = 24;
@@ -671,7 +623,7 @@ public  final class ConnCheckSummaryView extends
    */
   @java.lang.Override
   public boolean hasDisconnectedHintText() {
-    return ((bitField0_ & 0x00000010) != 0);
+    return ((bitField0_ & 0x00000008) != 0);
   }
   /**
    * <pre>
@@ -695,7 +647,7 @@ public  final class ConnCheckSummaryView extends
   private void setDisconnectedHintText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     disconnectedHintText_ = value;
-    bitField0_ |= 0x00000010;
+    bitField0_ |= 0x00000008;
   }
   /**
    * <pre>
@@ -714,7 +666,7 @@ public  final class ConnCheckSummaryView extends
     } else {
       disconnectedHintText_ = value;
     }
-    bitField0_ |= 0x00000010;
+    bitField0_ |= 0x00000008;
   }
   /**
    * <pre>
@@ -725,7 +677,7 @@ public  final class ConnCheckSummaryView extends
    */
   private void clearDisconnectedHintText() {
     disconnectedHintText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000010);
+    bitField0_ = (bitField0_ & ~0x00000008);
   }
 
   public static final int BUSY_FIELD_NUMBER = 26;
@@ -845,7 +797,7 @@ public  final class ConnCheckSummaryView extends
    */
   @java.lang.Override
   public boolean hasLocalNetworkText() {
-    return ((bitField0_ & 0x00000020) != 0);
+    return ((bitField0_ & 0x00000010) != 0);
   }
   /**
    * <pre>
@@ -869,7 +821,7 @@ public  final class ConnCheckSummaryView extends
   private void setLocalNetworkText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     localNetworkText_ = value;
-    bitField0_ |= 0x00000020;
+    bitField0_ |= 0x00000010;
   }
   /**
    * <pre>
@@ -888,7 +840,7 @@ public  final class ConnCheckSummaryView extends
     } else {
       localNetworkText_ = value;
     }
-    bitField0_ |= 0x00000020;
+    bitField0_ |= 0x00000010;
   }
   /**
    * <pre>
@@ -899,7 +851,7 @@ public  final class ConnCheckSummaryView extends
    */
   private void clearLocalNetworkText() {
     localNetworkText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000020);
+    bitField0_ = (bitField0_ & ~0x00000010);
   }
 
   public static final int LOCAL_NETWORK_DOT_FIELD_NUMBER = 29;
@@ -955,7 +907,7 @@ public  final class ConnCheckSummaryView extends
    */
   @java.lang.Override
   public boolean hasQualityCopyText() {
-    return ((bitField0_ & 0x00000040) != 0);
+    return ((bitField0_ & 0x00000020) != 0);
   }
   /**
    * <pre>
@@ -979,7 +931,7 @@ public  final class ConnCheckSummaryView extends
   private void setQualityCopyText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     qualityCopyText_ = value;
-    bitField0_ |= 0x00000040;
+    bitField0_ |= 0x00000020;
   }
   /**
    * <pre>
@@ -998,7 +950,7 @@ public  final class ConnCheckSummaryView extends
     } else {
       qualityCopyText_ = value;
     }
-    bitField0_ |= 0x00000040;
+    bitField0_ |= 0x00000020;
   }
   /**
    * <pre>
@@ -1009,7 +961,7 @@ public  final class ConnCheckSummaryView extends
    */
   private void clearQualityCopyText() {
     qualityCopyText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000040);
+    bitField0_ = (bitField0_ & ~0x00000020);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.ConnCheckSummaryView parseFrom(
@@ -1152,53 +1104,6 @@ public  final class ConnCheckSummaryView extends
     public Builder clearServerState() {
       copyOnWrite();
       instance.clearServerState();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text last_failure_text = 5 [json_name = "lastFailureText"];</code>
-     */
-    @java.lang.Override
-    public boolean hasLastFailureText() {
-      return instance.hasLastFailureText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text last_failure_text = 5 [json_name = "lastFailureText"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getLastFailureText() {
-      return instance.getLastFailureText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text last_failure_text = 5 [json_name = "lastFailureText"];</code>
-     */
-    public Builder setLastFailureText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setLastFailureText(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text last_failure_text = 5 [json_name = "lastFailureText"];</code>
-     */
-    public Builder setLastFailureText(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setLastFailureText(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text last_failure_text = 5 [json_name = "lastFailureText"];</code>
-     */
-    public Builder mergeLastFailureText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeLastFailureText(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text last_failure_text = 5 [json_name = "lastFailureText"];</code>
-     */
-    public Builder clearLastFailureText() {  copyOnWrite();
-      instance.clearLastFailureText();
       return this;
     }
 
@@ -2171,7 +2076,6 @@ public  final class ConnCheckSummaryView extends
           java.lang.Object[] objects = new java.lang.Object[] {
             "bitField0_",
             "serverState_",
-            "lastFailureText_",
             "connState_",
             "isConnecting_",
             "footerText_",
@@ -2190,10 +2094,10 @@ public  final class ConnCheckSummaryView extends
             "qualityCopyText_",
           };
           java.lang.String info =
-              "\u0000\u0011\u0000\u0001\u0001\u001e\u0011\u0000\u0001\u0000\u0001\f\u0005\u1009" +
-              "\u0000\u0006\f\u000e\u0007\u0010\u1009\u0001\u0013\u001b\u0014\f\u0015\u1009\u0002" +
-              "\u0016\f\u0017\u1009\u0003\u0018\f\u0019\u1009\u0004\u001a\u0007\u001b\u0208\u001c" +
-              "\u1009\u0005\u001d\f\u001e\u1009\u0006";
+              "\u0000\u0010\u0000\u0001\u0001\u001e\u0010\u0000\u0001\u0000\u0001\f\u0006\f\u000e" +
+              "\u0007\u0010\u1009\u0000\u0013\u001b\u0014\f\u0015\u1009\u0001\u0016\f\u0017\u1009" +
+              "\u0002\u0018\f\u0019\u1009\u0003\u001a\u0007\u001b\u0208\u001c\u1009\u0004\u001d" +
+              "\f\u001e\u1009\u0005";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

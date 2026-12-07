@@ -2198,7 +2198,7 @@ func TestLocalStorageViewProjection(t *testing.T) {
 
 	// Unloaded initial state: shows reading placeholder, no summary flash, cannot clear.
 	initLS := viewLS()
-	if initLS == nil || initLS.Loaded || initLS.CanClear {
+	if initLS == nil || initLS.CanClear {
 		t.Fatalf("unexpected unloaded local storage: %+v", initLS)
 	}
 	if initLS.SummaryText != nil {
@@ -2210,8 +2210,11 @@ func TestLocalStorageViewProjection(t *testing.T) {
 		t.Fatalf("unloaded rows should show reading_directory, got pending=%+v cache=%+v received=%+v",
 			initLS.PendingText, initLS.CacheText, initLS.ReceivedText)
 	}
-	if initLS.ClearButtonLabel.GetKey() != "image.ios_clear_viewing_cache" {
-		t.Fatalf("unexpected clear button label: %+v", initLS.ClearButtonLabel)
+	if initLS.ActionLabel.GetKey() != "image.ios_clear_viewing_cache" ||
+		initLS.ConfirmTitle.GetKey() != "image.ios_clear_viewing_cache_200" ||
+		initLS.ConfirmBody.GetKey() != "image.ios_full_size_images_viewed_on_will_be_cleared_and" {
+		t.Fatalf("unexpected action/confirm copy: action=%+v title=%+v body=%+v",
+			initLS.ActionLabel, initLS.ConfirmTitle, initLS.ConfirmBody)
 	}
 
 	// Loaded 0 B: cannot clear, formats 0.0 MiB with default 256 MiB / 150 MiB limits.
@@ -2231,7 +2234,7 @@ func TestLocalStorageViewProjection(t *testing.T) {
 		t.Fatal("ReportLocalStorage must render SCREEN_TARGET_SETTINGS")
 	}
 	zeroLS := viewLS()
-	if !zeroLS.Loaded || zeroLS.CanClear || zeroLS.SummaryText.GetLiteral() != "0.0 MiB" {
+	if zeroLS.CanClear || zeroLS.SummaryText.GetLiteral() != "0.0 MiB" {
 		t.Fatalf("0 B state: %+v", zeroLS)
 	}
 	if zeroLS.PendingText.GetJoin()[0].GetLiteral() != "0.0 MiB" || zeroLS.PendingText.GetJoin()[1].GetLiteral() != "256 MiB" {
@@ -2293,7 +2296,7 @@ func TestLocalStorageViewProjection(t *testing.T) {
 		}}},
 	})
 	clearingLS := viewLS()
-	if clearingLS.CanClear || !clearingLS.Clearing || clearingLS.ClearButtonLabel.GetKey() != "image.ios_clearing" {
+	if clearingLS.CanClear || !clearingLS.Clearing || clearingLS.ActionLabel.GetKey() != "image.ios_clearing" {
 		t.Fatalf("clearing state: %+v", clearingLS)
 	}
 

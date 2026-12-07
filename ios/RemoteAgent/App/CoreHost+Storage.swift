@@ -435,6 +435,15 @@ extension CoreHost {
         )
     }
 
+    func closeUsageScreen(machineID: String = "") async {
+        guard !closed else { return }
+        await dispatch {
+            $0.settings.usageScreenClose = .with {
+                $0.machineID = machineID
+            }
+        }
+    }
+
     func usageSelectRange(_ preset: PBUsageRangePreset) async {
         guard !closed, !usageMachineID.isEmpty else { return }
         await dispatchUsageScreenOpen(

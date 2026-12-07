@@ -384,5 +384,16 @@ public interface SettingsEventOrBuilder extends
    */
   io.github.lewin671.remoteagent.core.proto.ReportLocalStorageEvent getReportLocalStorage();
 
+  /**
+   * <code>.remoteagent.core.v1.UsageScreenCloseEvent usage_screen_close = 36 [json_name = "usageScreenClose"];</code>
+   * @return Whether the usageScreenClose field is set.
+   */
+  boolean hasUsageScreenClose();
+  /**
+   * <code>.remoteagent.core.v1.UsageScreenCloseEvent usage_screen_close = 36 [json_name = "usageScreenClose"];</code>
+   * @return The usageScreenClose.
+   */
+  io.github.lewin671.remoteagent.core.proto.UsageScreenCloseEvent getUsageScreenClose();
+
   public io.github.lewin671.remoteagent.core.proto.SettingsEvent.EventCase getEventCase();
 }

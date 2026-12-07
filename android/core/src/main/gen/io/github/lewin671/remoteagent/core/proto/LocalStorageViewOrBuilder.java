@@ -11,12 +11,6 @@ public interface LocalStorageViewOrBuilder extends
     com.google.protobuf.MessageLiteOrBuilder {
 
   /**
-   * <code>bool loaded = 1 [json_name = "loaded"];</code>
-   * @return The loaded.
-   */
-  boolean getLoaded();
-
-  /**
    * <code>bool clearing = 2 [json_name = "clearing"];</code>
    * @return The clearing.
    */
@@ -73,17 +67,6 @@ public interface LocalStorageViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getReceivedText();
 
   /**
-   * <code>.remoteagent.core.v1.Text clear_button_label = 8 [json_name = "clearButtonLabel"];</code>
-   * @return Whether the clearButtonLabel field is set.
-   */
-  boolean hasClearButtonLabel();
-  /**
-   * <code>.remoteagent.core.v1.Text clear_button_label = 8 [json_name = "clearButtonLabel"];</code>
-   * @return The clearButtonLabel.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getClearButtonLabel();
-
-  /**
    * <code>.remoteagent.core.v1.Text error_text = 9 [json_name = "errorText"];</code>
    * @return Whether the errorText field is set.
    */
@@ -93,4 +76,37 @@ public interface LocalStorageViewOrBuilder extends
    * @return The errorText.
    */
   io.github.lewin671.remoteagent.core.proto.Text getErrorText();
+
+  /**
+   * <code>.remoteagent.core.v1.Text action_label = 10 [json_name = "actionLabel"];</code>
+   * @return Whether the actionLabel field is set.
+   */
+  boolean hasActionLabel();
+  /**
+   * <code>.remoteagent.core.v1.Text action_label = 10 [json_name = "actionLabel"];</code>
+   * @return The actionLabel.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getActionLabel();
+
+  /**
+   * <code>.remoteagent.core.v1.Text confirm_title = 11 [json_name = "confirmTitle"];</code>
+   * @return Whether the confirmTitle field is set.
+   */
+  boolean hasConfirmTitle();
+  /**
+   * <code>.remoteagent.core.v1.Text confirm_title = 11 [json_name = "confirmTitle"];</code>
+   * @return The confirmTitle.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getConfirmTitle();
+
+  /**
+   * <code>.remoteagent.core.v1.Text confirm_body = 12 [json_name = "confirmBody"];</code>
+   * @return Whether the confirmBody field is set.
+   */
+  boolean hasConfirmBody();
+  /**
+   * <code>.remoteagent.core.v1.Text confirm_body = 12 [json_name = "confirmBody"];</code>
+   * @return The confirmBody.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getConfirmBody();
 }

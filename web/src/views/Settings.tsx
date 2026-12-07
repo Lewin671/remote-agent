@@ -212,7 +212,6 @@ export function SettingsScreenView({
   vm,
   go,
   onBack,
-  serverHost,
   onCheckForUpdates,
   onApplyUpdate = applyUpdate,
   onSetTheme,
@@ -225,7 +224,6 @@ export function SettingsScreenView({
   vm: SettingsViewModel;
   go: Go;
   onBack?: () => void;
-  serverHost: string;
   onCheckForUpdates: () => void;
   onApplyUpdate?: () => void;
   onSetTheme: (theme: ThemePreference) => void;
@@ -361,7 +359,7 @@ export function SettingsScreenView({
           <span className="row-name">{l10n.t("settings.server_and_connection")}</span>
           <span className="v">
             <StatusDotMark dot={vm.connCheck?.settingsDot ?? MachineStatusDot.UNSPECIFIED} />
-            <span className="vt">{vm.connCheck?.serverHost || serverHost}</span>
+            <span className="vt">{vm.connCheck?.serverHost ?? ""}</span>
           </span>
           <ChevronRight className="chev" />
         </button>
@@ -439,7 +437,6 @@ export function Settings({ remote, go, onBack }: { remote: Remote; go: Go; onBac
       vm={vm}
       go={go}
       onBack={onBack}
-      serverHost={vm.connCheck?.serverHost || ""}
       onCheckForUpdates={() => host.checkForUpdates()}
       onSetTheme={(theme) => host.setAppearancePref(theme)}
       onOpenConnCheck={() => setChecking(true)}

@@ -626,6 +626,14 @@ sealed interface CoreHostStorageOps {
         host.refreshScreenOnWorker(ScreenTarget.SCREEN_TARGET_USAGE)
     }
 
+    fun closeUsageScreen(machineId: String = "") {
+        host.send {
+            setSettings(SettingsEvent.newBuilder().setUsageScreenClose(
+                UsageScreenCloseEvent.newBuilder().setMachineId(machineId),
+            ))
+        }
+    }
+
     fun selectUsageSort(machineId: String, sortBy: UsageSortColumn) {
         if (machineId.isEmpty()) return
         host.send {

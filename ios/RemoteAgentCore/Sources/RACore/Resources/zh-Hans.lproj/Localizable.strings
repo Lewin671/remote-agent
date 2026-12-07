@@ -365,14 +365,14 @@
 "image_ios_cannot_decode_image" = "解不出图片";
 "image_ios_cannot_decode_this_image" = "解不出这张图片";
 "image_ios_cannot_read_this_video_select_it_again" = "读不到这段视频，请重新选择";
-"image_ios_clear_viewing_cache" = "清理查看缓存";
-"image_ios_clear_viewing_cache_200" = "清理查看缓存？";
+"image_ios_clear_viewing_cache" = "清理缓存和已接收文件";
+"image_ios_clear_viewing_cache_200" = "清理缓存和已接收文件？";
 "image_ios_clearing" = "正在清理…";
 "image_ios_could_not_encode_this_image" = "没能编码这张图片";
 "image_ios_could_not_finish_clearing" = "没能清理完：%1$@";
 "image_ios_downloading" = "正在下载大图";
 "image_ios_drafts_are_cleared_after_7_idle_days_unconfirmed_messages" = "草稿闲置 7 天后清理；待确认消息保留到确认或移除。容量不足时提醒，保留已有内容。查看缓存超过上限时先清最久没看的。";
-"image_ios_full_size_images_viewed_on_will_be_cleared_and" = "看过的大图会从%1$@上清掉，再看时重新下载。待发的图片、草稿和会话历史不受影响。";
+"image_ios_full_size_images_viewed_on_will_be_cleared_and" = "本机缓存的大图和已下载的接收文件都会清掉，需要时可在电脑在线时重新下载。待发图片、草稿和会话历史不受影响。";
 "image_ios_gif_contains_an_unrecognized_block" = "GIF 里有认不出的块";
 "image_ios_gif_is_truncated" = "GIF 被截断";
 "image_ios_image_exceeds_mb" = "图片超过 %1$lld MB";

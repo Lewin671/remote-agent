@@ -2114,3 +2114,26 @@ func TestBuildClientUpdateView(t *testing.T) {
 		})
 	}
 }
+
+func TestFormatServerHost(t *testing.T) {
+	cases := []struct {
+		raw  string
+		want string
+	}{
+		{"", ""},
+		{"   ", ""},
+		{"relay.example.com", "relay.example.com"},
+		{"https://relay.example.com/", "relay.example.com"},
+		{"https://relay.example.com:8443/v1/ws?x=1#frag", "relay.example.com:8443"},
+		{"https://user:pass@relay.example.com:8443/path", "relay.example.com:8443"},
+		{"https://a@b:p@ss@relay.example.com:8443/path", "relay.example.com:8443"},
+		{"https://[::1]:8443/ws", "[::1]:8443"},
+		{"https://[2001:db8::1]/", "[2001:db8::1]"},
+		{"https://u@1:p@2@[2001:db8::1]:9443/x", "[2001:db8::1]:9443"},
+	}
+	for _, tc := range cases {
+		if got := formatServerHost(tc.raw); got != tc.want {
+			t.Errorf("formatServerHost(%q) = %q, want %q", tc.raw, got, tc.want)
+		}
+	}
+}

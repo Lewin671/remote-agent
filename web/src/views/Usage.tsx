@@ -756,7 +756,7 @@ export function UsageScreenView({
 
   const twoCol = 0 < contentWidth ? 900 <= contentWidth : wide;
 
-  const preset = vm.preset || UsageRangePreset.SEVEN_DAYS;
+  const preset = vm.preset;
 
   const subtitle = renderText(vm.subtitle, locale) || vm.machineName || vm.machineId;
   const customRangeLabel = renderText(vm.customRangeText, locale);

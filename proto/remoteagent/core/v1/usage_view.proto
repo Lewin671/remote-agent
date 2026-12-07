@@ -216,6 +216,10 @@ message UsageScreenOpenEvent {
   string focus_model = 11;
 }
 
+message UsageScreenCloseEvent {
+  string machine_id = 1;
+}
+
 message UsageScreenRetryEvent {
   string machine_id = 1;
 }

@@ -35,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -124,6 +125,9 @@ fun UsageScreen(
             applyFocus = true,
         )
     }
+    DisposableEffect(remote, machineId) {
+        onDispose { remote.coreHost.closeUsageScreen(machineId) }
+    }
 
     UsageScreenContent(
         vm = view,
@@ -168,11 +172,7 @@ fun UsageScreenContent(
 ) {
     val copy = uiText()
     val p = pal
-    val preset = if (vm.preset == UsageRangePreset.USAGE_RANGE_PRESET_UNSPECIFIED) {
-        UsageRangePreset.USAGE_RANGE_PRESET_SEVEN_DAYS
-    } else {
-        vm.preset
-    }
+    val preset = vm.preset
 
     var customPickerOpen by remember { mutableStateOf(false) }
 
@@ -184,7 +184,7 @@ fun UsageScreenContent(
         UsageRangePreset.USAGE_RANGE_PRESET_THIRTY_DAYS to copy(UiMessages.usageRange30D()),
         UsageRangePreset.USAGE_RANGE_PRESET_CUSTOM to copy(UiMessages.usageRangeCustom()),
     )
-    val selectedRangeIdx = ranges.indexOfFirst { it.first == preset }.let { if (it >= 0) it else 1 }
+    val selectedRangeIdx = ranges.indexOfFirst { it.first == preset }
 
     val handleSelectRangeIdx: (Int) -> Unit = { idx ->
         val chosen = ranges[idx].first
@@ -1119,11 +1119,7 @@ private fun UsageModelTable(
     onSelectSeries: (String, Boolean) -> Unit,
 ) {
     val p = pal
-    val sortBy = if (vm.sortBy == UsageSortColumn.USAGE_SORT_COLUMN_UNSPECIFIED) {
-        UsageSortColumn.USAGE_SORT_COLUMN_TOKENS
-    } else {
-        vm.sortBy
-    }
+    val sortBy = vm.sortBy
     val hPad = if (isWide) 12.dp else 16.dp
     val noSampleA11y = copy(UiMessages.usageNoSampleA11Y())
     val sortCols = listOf(

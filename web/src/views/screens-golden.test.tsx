@@ -700,7 +700,6 @@ describe("golden SessionScreenView layout and interaction", () => {
       <SettingsScreenView
         vm={settingsVm.view.value}
         go={onGo}
-        serverHost="relay.example.com"
         onCheckForUpdates={onCheck}
         onApplyUpdate={onApply}
         onSetTheme={onTheme}
@@ -727,8 +726,8 @@ describe("golden SessionScreenView layout and interaction", () => {
     const connFailedVm = goldenView(settingsOverviewGolden as GoldenDoc, "connCheckFailed");
     expect(connFailedVm.view.case).toBe("settings");
     if (connFailedVm.view.case === "settings") {
-      expect(connFailedVm.view.value.connCheck?.lastFailureText?.key).toBe("");
-      expect(connFailedVm.view.value.connCheck?.lastFailureText?.literal).toBe("dial tcp: timeout");
+      expect(connFailedVm.view.value.connCheck?.serverValueText?.key).toBe("");
+      expect(connFailedVm.view.value.connCheck?.serverValueText?.literal).toBe("dial tcp: timeout");
     }
     const baseCheck = {
       ...checkingVm.view.value,
@@ -739,7 +738,6 @@ describe("golden SessionScreenView layout and interaction", () => {
         <SettingsScreenView
           vm={baseCheck}
           go={onGo}
-          serverHost="relay.example.com"
           onCheckForUpdates={onCheck}
           onApplyUpdate={onApply}
           onSetTheme={onTheme}
@@ -760,7 +758,6 @@ describe("golden SessionScreenView layout and interaction", () => {
             update: baseCheck.update ? { ...baseCheck.update, checking: true } : undefined,
           }}
           go={onGo}
-          serverHost="relay.example.com"
           onCheckForUpdates={onCheck}
           onApplyUpdate={onApply}
           onSetTheme={onTheme}

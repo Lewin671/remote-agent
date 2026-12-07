@@ -134,7 +134,7 @@ import {
   DirectDiagnosticsWatchEventSchema, TerminalStreamEventKind, TerminalStreamEventSchema, TerminalUiOp,
 } from "../gen/remoteagent/core/v1/transport_pb";
 import {
-  UsageScreenOpenEventSchema, UsageScreenRequestSchema, UsageScreenRetryEventSchema,
+  UsageScreenCloseEventSchema, UsageScreenOpenEventSchema, UsageScreenRequestSchema, UsageScreenRetryEventSchema,
   UsageScreenScrubEventSchema, UsageScreenSelectSeriesEventSchema,
   UsageScreenSelectSortEventSchema, UsageSortColumn, type UsageViewModel,
 } from "../gen/remoteagent/core/v1/usage_view_pb";
@@ -644,6 +644,9 @@ export class CoreHost {
       case: "usageScreenOpen",
       value: create(UsageScreenOpenEventSchema, { machineId, preset, customStartMs, customEndMs, applyFocus: opts?.applyFocus ?? false, focusAgent: opts?.focusAgent ?? (0 as Agent), focusModel: opts?.focusModel ?? "" }),
     });
+  }
+  closeUsageScreen(machineId = ""): void {
+    if (!this.closed) this.dispatchSettings({ case: "usageScreenClose", value: create(UsageScreenCloseEventSchema, { machineId }) });
   }
   retryUsageScreen(machineId: string): void { if (machineId && !this.closed) this.dispatchSettings({ case: "usageScreenRetry", value: create(UsageScreenRetryEventSchema, { machineId }) }); }
   selectUsageSort(machineId: string, sortBy: UsageSortColumn): void { if (machineId && !this.closed) this.dispatchSettings({ case: "usageScreenSelectSort", value: create(UsageScreenSelectSortEventSchema, { machineId, sortBy }) }); }
@@ -1285,6 +1288,9 @@ export function useUsageView(
     appliedFocusRef.current = focusSig;
     host.openUsageScreen(req.machineId, preset, customStartMs, customEndMs, { applyFocus, focusAgent: req.focusAgent, focusModel: req.focusModel });
   }, [host, focusSig, req.machineId, req.focusAgent, req.focusModel, preset, customStartMs, customEndMs]);
+  useEffect(() => () => {
+    if (req.machineId) host.closeUsageScreen(req.machineId);
+  }, [host, req.machineId]);
   useScreenVersion(host, ScreenTarget.USAGE);
   return host.viewUsage({ machineId: req.machineId, focusAgent: req.focusAgent, focusModel: req.focusModel, preset, customStartMs, customEndMs });
 }

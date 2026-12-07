@@ -78,9 +78,7 @@ function makeSummary(overrides: MessageInitShape<typeof ConnCheckSummaryViewSche
     cc.serverDot = MachineStatusDot.GREEN_LIVE;
   }
   if (!cc.disconnectedHintText && cc.connState !== ConnState.CONNECTED) {
-    cc.disconnectedHintText = cc.lastFailureText
-      ? plain(`实时推送未连接，会话变化可能延迟。最近一次失败：${cc.lastFailureText.literal}`)
-      : plain("实时推送未连接。");
+    cc.disconnectedHintText = plain("实时推送未连接。");
   }
   return cc;
 }
@@ -92,7 +90,7 @@ it("shows a disconnected push stream even when server and computer round trips s
     isConnecting: true,
     serverState: ConnProbeState.WORKING,
     serverValueText: plain("12 ms"),
-    lastFailureText: plain("同步设备状态超时，正在重连"),
+    disconnectedHintText: plain("实时推送未连接，会话变化可能延迟。最近一次失败：同步设备状态超时，正在重连"),
   });
   const startCheck = vi.fn();
   const stopCheck = vi.fn();

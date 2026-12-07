@@ -447,7 +447,7 @@ public enum L10n {
     public static func imageIosCouldNotFinishClearing(value: String, locale: String = MessageLocale.current) -> String { f("image_ios_could_not_finish_clearing", locale, [value]) }
     public static func imageIosDownloading(locale: String = MessageLocale.current) -> String { f("image_ios_downloading", locale) }
     public static func imageIosDraftsAreClearedAfter7IdleDaysUnconfirmedMessages(locale: String = MessageLocale.current) -> String { f("image_ios_drafts_are_cleared_after_7_idle_days_unconfirmed_messages", locale) }
-    public static func imageIosFullSizeImagesViewedOnWillBeClearedAnd(value: String, locale: String = MessageLocale.current) -> String { f("image_ios_full_size_images_viewed_on_will_be_cleared_and", locale, [value]) }
+    public static func imageIosFullSizeImagesViewedOnWillBeClearedAnd(locale: String = MessageLocale.current) -> String { f("image_ios_full_size_images_viewed_on_will_be_cleared_and", locale) }
     public static func imageIosGifContainsAnUnrecognizedBlock(locale: String = MessageLocale.current) -> String { f("image_ios_gif_contains_an_unrecognized_block", locale) }
     public static func imageIosGifIsTruncated(locale: String = MessageLocale.current) -> String { f("image_ios_gif_is_truncated", locale) }
     public static func imageIosImageExceedsMb(count: Int, locale: String = MessageLocale.current) -> String { f("image_ios_image_exceeds_mb", locale, [Int64(count)]) }
@@ -2499,7 +2499,7 @@ public enum L10nMessage {
     public static func imageIosCouldNotFinishClearing(value: String) -> LocalizedMessage { .init(key: "image_ios_could_not_finish_clearing", arguments: [.string(value)]) }
     public static func imageIosDownloading() -> LocalizedMessage { .init(key: "image_ios_downloading") }
     public static func imageIosDraftsAreClearedAfter7IdleDaysUnconfirmedMessages() -> LocalizedMessage { .init(key: "image_ios_drafts_are_cleared_after_7_idle_days_unconfirmed_messages") }
-    public static func imageIosFullSizeImagesViewedOnWillBeClearedAnd(value: String) -> LocalizedMessage { .init(key: "image_ios_full_size_images_viewed_on_will_be_cleared_and", arguments: [.string(value)]) }
+    public static func imageIosFullSizeImagesViewedOnWillBeClearedAnd() -> LocalizedMessage { .init(key: "image_ios_full_size_images_viewed_on_will_be_cleared_and") }
     public static func imageIosGifContainsAnUnrecognizedBlock() -> LocalizedMessage { .init(key: "image_ios_gif_contains_an_unrecognized_block") }
     public static func imageIosGifIsTruncated() -> LocalizedMessage { .init(key: "image_ios_gif_is_truncated") }
     public static func imageIosImageExceedsMb(count: Int) -> LocalizedMessage { .init(key: "image_ios_image_exceeds_mb", arguments: [.integer(Int64(count))]) }
@@ -4357,13 +4357,14 @@ image.image_exceeds_20_mb,image.image_exceeds_20_mb_turn_off_original_and_send,i
 image.ios_cannot_decode_image,image.ios_cannot_decode_this_image,image.ios_cannot_read_this_video_select_it_again
 image.ios_clear_viewing_cache,image.ios_clear_viewing_cache_200,image.ios_clearing,image.ios_could_not_encode_this_image
 image.ios_downloading,image.ios_drafts_are_cleared_after_7_idle_days_unconfirmed_messages
-image.ios_gif_contains_an_unrecognized_block,image.ios_gif_is_truncated,image.ios_image_has_no_dimensions
-image.ios_no_preview,image.ios_not_a_readable_gif,image.ios_not_a_readable_jpeg,image.ios_not_a_readable_png
-image.ios_not_a_readable_webp,image.ios_only_message,image.ios_open,image.ios_pending_and_unconfirmed_attachments
-image.ios_save_permission,image.ios_saved,image.ios_unselected,image.ios_view_full,image.ios_viewing_cache
-image.ios_zoom,image.load_connected,image.name_only_note,image.next,image.original,image.original_expired
-image.original_hint,image.original_missing,image.original_not_uploaded,image.original_on_computer,image.preparing
-image.preview_only,image.previous,image.prompt,image.share,image.the_computer_s_attachment_storage_is_full_clear_space
+image.ios_full_size_images_viewed_on_will_be_cleared_and,image.ios_gif_contains_an_unrecognized_block
+image.ios_gif_is_truncated,image.ios_image_has_no_dimensions,image.ios_no_preview,image.ios_not_a_readable_gif
+image.ios_not_a_readable_jpeg,image.ios_not_a_readable_png,image.ios_not_a_readable_webp,image.ios_only_message
+image.ios_open,image.ios_pending_and_unconfirmed_attachments,image.ios_save_permission,image.ios_saved
+image.ios_unselected,image.ios_view_full,image.ios_viewing_cache,image.ios_zoom,image.load_connected
+image.name_only_note,image.next,image.original,image.original_expired,image.original_hint,image.original_missing
+image.original_not_uploaded,image.original_on_computer,image.preparing,image.preview_only,image.previous,image.prompt
+image.share,image.the_computer_s_attachment_storage_is_full_clear_space
 image.the_image_could_not_reach_the_computer_retry_when,image.this_image_could_not_be_processed
 image.this_image_format_is_not_supported,image.this_image_has_no_local_copy_remove_it_and,image.title,image.unsynced
 image.uploaded,image.uploading,image.user_source,image.view,image.viewer_empty,list_state.approval,list_state.ended
@@ -4862,7 +4863,6 @@ image.download_failed_reason=s:reason
 image.generated_by=s:agent
 image.ios_attachment_storage=s:value
 image.ios_could_not_finish_clearing=s:value
-image.ios_full_size_images_viewed_on_will_be_cleared_and=s:value
 image.ios_image_exceeds_mb=i:count
 image.ios_more_images=i:count
 image.ios_original_exceeds_mb=i:count

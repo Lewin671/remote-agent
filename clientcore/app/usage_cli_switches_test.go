@@ -1514,4 +1514,68 @@ func TestUsageSkeletonTimerAndSortHeaders(t *testing.T) {
 	if findSkelCancel(fastSettle.Effects) == nil {
 		t.Fatalf("expected usage:skeleton timer cancel when data arrives within 200ms")
 	}
+
+	// Closing Usage while loading cancels the active 200ms timer, resets usageActive,
+	// and clears show_skeleton; a stale close for another machine ID is ignored.
+	reopenCustom := c.Dispatch(&corev1.Event{
+		NowMs: 1_791_633_603_000,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UsageScreenOpen{
+			UsageScreenOpen: &corev1.UsageScreenOpenEvent{MachineId: "m-1", Preset: v1.UsageRangePreset_USAGE_RANGE_PRESET_TODAY},
+		}}},
+	})
+	if findSkelSchedule(reopenCustom.Effects) == nil {
+		t.Fatalf("expected 200ms usage:skeleton timer on opening uncached TODAY preset")
+	}
+	staleClose := c.Dispatch(&corev1.Event{
+		NowMs: 1_791_633_603_010,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UsageScreenClose{
+			UsageScreenClose: &corev1.UsageScreenCloseEvent{MachineId: "other-machine"},
+		}}},
+	})
+	if findSkelCancel(staleClose.Effects) != nil || !c.m.usageActive {
+		t.Fatalf("stale UsageScreenClose for other machine must not cancel timer or clear usageActive")
+	}
+	closeBatch := c.Dispatch(&corev1.Event{
+		NowMs: 1_791_633_603_020,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UsageScreenClose{
+			UsageScreenClose: &corev1.UsageScreenCloseEvent{MachineId: "m-1"},
+		}}},
+	})
+	if findSkelCancel(closeBatch.Effects) == nil {
+		t.Fatalf("UsageScreenClose must cancel active usage:skeleton timer")
+	}
+	if c.m.usageActive || c.m.usageSkeletonVisible {
+		t.Fatalf("UsageScreenClose must reset usageActive and usageSkeletonVisible")
+	}
+
+	// Non-zero custom picker bounds are always populated by Core whenever LocalCalendar is provided,
+	// even while loading before any usage snapshot arrives (using shell-provided local day starts).
+	const baseLocalMidnight int64 = 1_796_486_400_000 // non-UTC local midnight anchor
+	dayStarts := make([]int64, 100)
+	for i := range dayStarts {
+		dayStarts[i] = baseLocalMidnight + int64(i-95)*usageDayMs
+	}
+	c.Dispatch(&corev1.Event{
+		NowMs: baseLocalMidnight + 5*usageHourMs,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_ClockUpdated{
+			ClockUpdated: &corev1.LocalCalendar{
+				NowMs:        baseLocalMidnight + 5*usageHourMs,
+				TodayStartMs: baseLocalMidnight,
+				Timezone:     "Asia/Shanghai",
+				DayStartsMs:  dayStarts,
+			},
+		}}},
+	})
+	boundsVM, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Usage{Usage: &corev1.UsageScreenRequest{MachineId: "m-1"}}})
+	if err != nil {
+		t.Fatalf("View(Usage bounds): %v", err)
+	}
+	bu := boundsVM.GetUsage()
+	wantMin := baseLocalMidnight - 89*usageDayMs
+	if bu.GetMinDayMs() != wantMin || bu.GetMaxDayMs() != baseLocalMidnight {
+		t.Fatalf("expected Core bounds [%d, %d], got [%d, %d]", wantMin, baseLocalMidnight, bu.GetMinDayMs(), bu.GetMaxDayMs())
+	}
+	if bu.GetCustomStartMs() == 0 || bu.GetCustomEndMs() == 0 || bu.GetCustomStartMs() > bu.GetCustomEndMs() {
+		t.Fatalf("expected non-zero ordered custom bounds, got [%d, %d]", bu.GetCustomStartMs(), bu.GetCustomEndMs())
+	}
 }

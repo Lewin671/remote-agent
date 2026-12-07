@@ -365,14 +365,14 @@
 "image_ios_cannot_decode_image" = "Cannot decode image";
 "image_ios_cannot_decode_this_image" = "Cannot decode this image";
 "image_ios_cannot_read_this_video_select_it_again" = "Cannot read this video. Select it again.";
-"image_ios_clear_viewing_cache" = "Clear viewing cache";
-"image_ios_clear_viewing_cache_200" = "Clear viewing cache?";
+"image_ios_clear_viewing_cache" = "Clear cache and received files";
+"image_ios_clear_viewing_cache_200" = "Clear cache and received files?";
 "image_ios_clearing" = "Clearing…";
 "image_ios_could_not_encode_this_image" = "Could not encode this image";
 "image_ios_could_not_finish_clearing" = "Could not finish clearing: %1$@";
 "image_ios_downloading" = "Downloading full image";
 "image_ios_drafts_are_cleared_after_7_idle_days_unconfirmed_messages" = "Drafts are cleared after 7 idle days. Unconfirmed messages remain until confirmed or removed. Storage warnings preserve existing content. When viewing cache exceeds its limit, the least recently viewed items are cleared first.";
-"image_ios_full_size_images_viewed_on_will_be_cleared_and" = "Full-size images viewed on %1$@ will be cleared and downloaded again when needed. Pending images, drafts, and session history are unaffected.";
+"image_ios_full_size_images_viewed_on_will_be_cleared_and" = "Cached full-size images and downloaded received files on this device will be cleared and can be downloaded again while your computer is online. Pending images, drafts, and session history are unaffected.";
 "image_ios_gif_contains_an_unrecognized_block" = "GIF contains an unrecognized block";
 "image_ios_gif_is_truncated" = "GIF is truncated";
 "image_ios_image_exceeds_mb" = "Image exceeds %1$lld MB";

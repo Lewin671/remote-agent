@@ -541,9 +541,11 @@ export const messages = {
   "image.image_dimensions_are_too_large_send_a_compressed_version": "Image dimensions are too large. Send a compressed version.",
   "image.image_exceeds_20_mb": "Image exceeds 20 MB",
   "image.image_exceeds_20_mb_turn_off_original_and_send": "Image exceeds 20 MB. Turn off Original and send again.",
-  "image.ios_clear_viewing_cache": "Clear viewing cache",
+  "image.ios_clear_viewing_cache": "Clear cache and received files",
+  "image.ios_clear_viewing_cache_200": "Clear cache and received files?",
   "image.ios_clearing": "Clearing…",
   "image.ios_could_not_finish_clearing": "Could not finish clearing: {value}",
+  "image.ios_full_size_images_viewed_on_will_be_cleared_and": "Cached full-size images and downloaded received files on this device will be cleared and can be downloaded again while your computer is online. Pending images, drafts, and session history are unaffected.",
   "image.load_connected": "Load when connected",
   "image.more": {
     "forms": {

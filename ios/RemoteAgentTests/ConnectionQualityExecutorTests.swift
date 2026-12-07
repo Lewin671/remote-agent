@@ -110,24 +110,4 @@ import Testing
             #expect(loadedPayloads.withLock { $0 } == [Data(), sample, Data(), Data()])
         }
     }
-
-    @Test func formatConnectionQualitySummaryJoinsRenderedGroups() {
-        let groups: [PBDiagGroupView] = [
-            .with {
-                $0.titleText = .with { $0.literal = "Window" }
-                $0.rows = [
-                    .with {
-                        $0.labelText = .with { $0.literal = "Drops" }
-                        $0.valueText = .with { $0.literal = "2" }
-                    },
-                    .with {
-                        $0.labelText = .with { $0.literal = "Direct" }
-                        $0.valueText = .with { $0.literal = "8/10" }
-                    },
-                ]
-            }
-        ]
-        #expect(formatConnectionQualitySummary(groups) == "Window\nDrops: 2\nDirect: 8/10")
-        #expect(formatConnectionQualitySummary([]) == "")
-    }
 }

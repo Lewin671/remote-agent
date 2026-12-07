@@ -22,17 +22,6 @@ public interface ConnCheckSummaryViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.ConnProbeState getServerState();
 
   /**
-   * <code>.remoteagent.core.v1.Text last_failure_text = 5 [json_name = "lastFailureText"];</code>
-   * @return Whether the lastFailureText field is set.
-   */
-  boolean hasLastFailureText();
-  /**
-   * <code>.remoteagent.core.v1.Text last_failure_text = 5 [json_name = "lastFailureText"];</code>
-   * @return The lastFailureText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getLastFailureText();
-
-  /**
    * <code>.remoteagent.core.v1.ConnState conn_state = 6 [json_name = "connState"];</code>
    * @return The enum numeric value on the wire for connState.
    */

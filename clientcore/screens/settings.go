@@ -758,14 +758,15 @@ func formatWholeBinaryLimit(n int64) *corev1.Text {
 }
 
 func buildLocalStorageView(s LocalStorageState) *corev1.LocalStorageView {
-	clearLbl := text.Msg(text.KeyImageIosClearViewingCache)
+	actionLbl := text.Msg(text.KeyImageIosClearViewingCache)
 	if s.Clearing {
-		clearLbl = text.Msg(text.KeyImageIosClearing)
+		actionLbl = text.Msg(text.KeyImageIosClearing)
 	}
 	v := &corev1.LocalStorageView{
-		Loaded:           s.Loaded,
-		Clearing:         s.Clearing,
-		ClearButtonLabel: clearLbl,
+		Clearing:     s.Clearing,
+		ActionLabel:  actionLbl,
+		ConfirmTitle: text.Msg(text.KeyImageIosClearViewingCache200),
+		ConfirmBody:  text.Msg(text.KeyImageIosFullSizeImagesViewedOnWillBeClearedAnd),
 	}
 	if s.ErrorDetail != "" {
 		v.ErrorText = text.Msg(text.KeyImageIosCouldNotFinishClearing, text.Str("value", s.ErrorDetail))
@@ -826,8 +827,8 @@ func formatServerHost(raw string) string {
 	if i := strings.IndexAny(s, "/?#"); i >= 0 {
 		s = s[:i]
 	}
-	if _, after, ok := strings.Cut(s, "@"); ok {
-		s = after
+	if i := strings.LastIndexByte(s, '@'); i >= 0 {
+		s = s[i+1:]
 	}
 	return s
 }
@@ -923,10 +924,11 @@ func buildConnCheckSummary(st *State, syncView *world.SyncState, cc ConnCheckSta
 		LocalNetworkDot:  localNetDot,
 		QualityCopyText:  buildQualityCopyText(qualityGroups),
 	}
+	var lastFailure *corev1.Text
 	if st != nil && !st.ConnectionReason.IsZero() {
-		out.LastFailureText = ReasonText(st.ConnectionReason)
+		lastFailure = ReasonText(st.ConnectionReason)
 	} else if cc.ServerFailureText != nil {
-		out.LastFailureText = cc.ServerFailureText
+		lastFailure = cc.ServerFailureText
 	}
 
 	switch st.World.Connection {
@@ -977,8 +979,8 @@ func buildConnCheckSummary(st *State, syncView *world.SyncState, cc ConnCheckSta
 		switch {
 		case !text.IsEmpty(cc.ServerFailureText):
 			out.ServerValueText = cc.ServerFailureText
-		case !text.IsEmpty(out.LastFailureText):
-			out.ServerValueText = out.LastFailureText
+		case !text.IsEmpty(lastFailure):
+			out.ServerValueText = lastFailure
 		default:
 			out.ServerValueText = text.Msg(text.KeyConnectionNoResponse)
 		}
@@ -995,8 +997,8 @@ func buildConnCheckSummary(st *State, syncView *world.SyncState, cc ConnCheckSta
 			actionTxt = text.Msg(text.KeyConnectionReconnectingConnCheckLabel)
 		}
 		prevFailArg := text.Str("previousFailure", "")
-		if !text.IsEmpty(out.LastFailureText) {
-			prevFailArg = text.ArgText("previousFailure", text.Msg(text.KeyConnectionLastFailure, text.ArgText("value", out.LastFailureText)))
+		if !text.IsEmpty(lastFailure) {
+			prevFailArg = text.ArgText("previousFailure", text.Msg(text.KeyConnectionLastFailure, text.ArgText("value", lastFailure)))
 		}
 		out.DisconnectedHintText = text.Msg(
 			text.KeyConnectionSecElapsed,
@@ -1007,8 +1009,8 @@ func buildConnCheckSummary(st *State, syncView *world.SyncState, cc ConnCheckSta
 		)
 	} else if st.World.Connection != lists.ConnConnected {
 		switch {
-		case !text.IsEmpty(out.LastFailureText):
-			out.DisconnectedHintText = text.Msg(text.KeyConnectionLivePushIsNotConnectedSessionChangesMayBe, text.ArgText("value", out.LastFailureText))
+		case !text.IsEmpty(lastFailure):
+			out.DisconnectedHintText = text.Msg(text.KeyConnectionLivePushIsNotConnectedSessionChangesMayBe, text.ArgText("value", lastFailure))
 		case !networkAvailable || st.World.Connection == lists.ConnNoNetwork:
 			out.DisconnectedHintText = text.Msg(text.KeyConnectionThisDeviceHasNoNetworkItWillReconnectWhen)
 		default:

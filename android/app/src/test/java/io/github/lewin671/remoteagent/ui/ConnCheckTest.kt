@@ -120,7 +120,6 @@ class ConnCheckTest {
                 ),
             )
         }
-        if (lastFailure.isNotEmpty()) cc.setLastFailureText(lit(lastFailure))
         val m = MachineListCardView.newBuilder()
             .setMachineId(machine)
             .setName(machine)

@@ -76,10 +76,7 @@ struct ConnectionCheckScreen: View {
                 }
                 Btns {
                     Btn(qualityCopied ? L10n.commonCopied() : L10n.connectionQualityCopy(), background: DS.gbg) {
-                        let copyText = cc.hasQualityCopyText
-                            ? cc.qualityCopyText.rendered()
-                            : formatConnectionQualitySummary(qualityGroups)
-                        UIPasteboard.general.string = copyText
+                        UIPasteboard.general.string = cc.qualityCopyText.rendered()
                         qualityCopied = true
                         qualityCopyTask?.cancel()
                         qualityCopyTask = Task {
@@ -176,19 +173,6 @@ private func connDotColor(_ dot: PBMachineStatusDot) -> Color? {
     case .grayStatic: DS.faint
     case .unspecified, .UNRECOGNIZED: nil
     }
-}
-
-/// Joins the already-rendered quality groups into plain text for the clipboard (no statistical rules).
-func formatConnectionQualitySummary(_ groups: [PBDiagGroupView]) -> String {
-    var lines: [String] = []
-    for group in groups {
-        let title = group.titleText.rendered()
-        if !title.isEmpty { lines.append(title) }
-        for row in group.rows {
-            lines.append("\(row.labelText.rendered()): \(row.valueText.rendered())")
-        }
-    }
-    return lines.joined(separator: "\n")
 }
 
 /// One online computer in 连接检测, drawn from Core's `MachineLatencyView`:

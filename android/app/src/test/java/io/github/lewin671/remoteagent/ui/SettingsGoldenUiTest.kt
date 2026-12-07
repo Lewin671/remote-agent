@@ -52,8 +52,8 @@ class SettingsGoldenUiTest {
         val settingsVm = ScreenGoldenLoader.settingsView("settings_overview", "settings")
         val checkingVm = ScreenGoldenLoader.settingsView("settings_overview", "checkingUpdate")
         val connFailedVm = ScreenGoldenLoader.settingsView("settings_overview", "connCheckFailed")
-        assertEquals("", connFailedVm.connCheck.lastFailureText.key)
-        assertEquals("dial tcp: timeout", connFailedVm.connCheck.lastFailureText.literal)
+        assertEquals("", connFailedVm.connCheck.serverValueText.key)
+        assertEquals("dial tcp: timeout", connFailedVm.connCheck.serverValueText.literal)
         val vmState = mutableStateOf(settingsVm)
         var pickedTheme: ThemePreference? = null
         var openedNotifications = 0

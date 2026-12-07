@@ -462,11 +462,11 @@
     <string name="image_image_dimensions_are_too_large_send_a_compressed_version" formatted="false">"图片尺寸太大，请用压缩方式发送"</string>
     <string name="image_image_exceeds_20_mb" formatted="false">"图片超过 20 MB"</string>
     <string name="image_image_exceeds_20_mb_turn_off_original_and_send" formatted="false">"图片超过 20 MB，关掉原图再发"</string>
-    <string name="image_ios_clear_viewing_cache" formatted="false">"清理查看缓存"</string>
-    <string name="image_ios_clear_viewing_cache_200" formatted="false">"清理查看缓存？"</string>
+    <string name="image_ios_clear_viewing_cache" formatted="false">"清理缓存和已接收文件"</string>
+    <string name="image_ios_clear_viewing_cache_200" formatted="false">"清理缓存和已接收文件？"</string>
     <string name="image_ios_clearing" formatted="false">"正在清理…"</string>
     <string name="image_ios_could_not_finish_clearing">"没能清理完：%1$s"</string>
-    <string name="image_ios_full_size_images_viewed_on_will_be_cleared_and">"看过的大图会从%1$s上清掉，再看时重新下载。待发的图片、草稿和会话历史不受影响。"</string>
+    <string name="image_ios_full_size_images_viewed_on_will_be_cleared_and" formatted="false">"本机缓存的大图和已下载的接收文件都会清掉，需要时可在电脑在线时重新下载。待发图片、草稿和会话历史不受影响。"</string>
     <string name="image_load_connected" formatted="false">"连上后加载"</string>
     <plurals name="image_more">
         <item quantity="other">"还有 %1$d 张"</item>
@@ -1309,7 +1309,6 @@
     <string name="security_if_this_browser_is_already_a_member_recovery_will" formatted="false">"若此浏览器已有成员身份，完成恢复时会自动移除旧身份并轮换内容密钥；中断后请继续原恢复。"</string>
     <string name="security_invalid_pairing_key" formatted="false">"配对密钥无效"</string>
     <string name="security_invalid_recovery_code" formatted="false">"恢复码无效"</string>
-    <string name="security_ios_this_phone" formatted="false">"这台手机"</string>
     <string name="security_it_may_have_been_removed_or_the_service_may" formatted="false">"可能已被移除，或服务已重建。电脑上的会话不受影响。"</string>
     <string name="security_join" formatted="false">"加入"</string>
     <string name="security_join_account" formatted="false">"加入账户"</string>

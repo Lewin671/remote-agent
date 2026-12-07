@@ -1387,15 +1387,6 @@ public struct PBConnCheckSummaryView: @unchecked Sendable {
     set {_uniqueStorage()._serverState = newValue}
   }
 
-  public var lastFailureText: PBCoreText {
-    get {return _storage._lastFailureText ?? PBCoreText()}
-    set {_uniqueStorage()._lastFailureText = newValue}
-  }
-  /// Returns true if `lastFailureText` has been explicitly set.
-  public var hasLastFailureText: Bool {return _storage._lastFailureText != nil}
-  /// Clears the value of `lastFailureText`. Subsequent reads from it will return its default value.
-  public mutating func clearLastFailureText() {_uniqueStorage()._lastFailureText = nil}
-
   public var connState: PBCoreConnState {
     get {return _storage._connState}
     set {_uniqueStorage()._connState = newValue}
@@ -1517,11 +1508,6 @@ public struct PBLocalStorageView: @unchecked Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var loaded: Bool {
-    get {return _storage._loaded}
-    set {_uniqueStorage()._loaded = newValue}
-  }
-
   public var clearing: Bool {
     get {return _storage._clearing}
     set {_uniqueStorage()._clearing = newValue}
@@ -1568,15 +1554,6 @@ public struct PBLocalStorageView: @unchecked Sendable {
   /// Clears the value of `receivedText`. Subsequent reads from it will return its default value.
   public mutating func clearReceivedText() {_uniqueStorage()._receivedText = nil}
 
-  public var clearButtonLabel_p: PBCoreText {
-    get {return _storage._clearButtonLabel_p ?? PBCoreText()}
-    set {_uniqueStorage()._clearButtonLabel_p = newValue}
-  }
-  /// Returns true if `clearButtonLabel_p` has been explicitly set.
-  public var hasClearButtonLabel_p: Bool {return _storage._clearButtonLabel_p != nil}
-  /// Clears the value of `clearButtonLabel_p`. Subsequent reads from it will return its default value.
-  public mutating func clearClearButtonLabel_p() {_uniqueStorage()._clearButtonLabel_p = nil}
-
   public var errorText: PBCoreText {
     get {return _storage._errorText ?? PBCoreText()}
     set {_uniqueStorage()._errorText = newValue}
@@ -1585,6 +1562,33 @@ public struct PBLocalStorageView: @unchecked Sendable {
   public var hasErrorText: Bool {return _storage._errorText != nil}
   /// Clears the value of `errorText`. Subsequent reads from it will return its default value.
   public mutating func clearErrorText() {_uniqueStorage()._errorText = nil}
+
+  public var actionLabel: PBCoreText {
+    get {return _storage._actionLabel ?? PBCoreText()}
+    set {_uniqueStorage()._actionLabel = newValue}
+  }
+  /// Returns true if `actionLabel` has been explicitly set.
+  public var hasActionLabel: Bool {return _storage._actionLabel != nil}
+  /// Clears the value of `actionLabel`. Subsequent reads from it will return its default value.
+  public mutating func clearActionLabel() {_uniqueStorage()._actionLabel = nil}
+
+  public var confirmTitle: PBCoreText {
+    get {return _storage._confirmTitle ?? PBCoreText()}
+    set {_uniqueStorage()._confirmTitle = newValue}
+  }
+  /// Returns true if `confirmTitle` has been explicitly set.
+  public var hasConfirmTitle: Bool {return _storage._confirmTitle != nil}
+  /// Clears the value of `confirmTitle`. Subsequent reads from it will return its default value.
+  public mutating func clearConfirmTitle() {_uniqueStorage()._confirmTitle = nil}
+
+  public var confirmBody: PBCoreText {
+    get {return _storage._confirmBody ?? PBCoreText()}
+    set {_uniqueStorage()._confirmBody = newValue}
+  }
+  /// Returns true if `confirmBody` has been explicitly set.
+  public var hasConfirmBody: Bool {return _storage._confirmBody != nil}
+  /// Clears the value of `confirmBody`. Subsequent reads from it will return its default value.
+  public mutating func clearConfirmBody() {_uniqueStorage()._confirmBody = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -5396,11 +5400,10 @@ extension PBClientUpdateView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
 
 extension PBConnCheckSummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ConnCheckSummaryView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}server_state\0\u{4}\u{4}last_failure_text\0\u{3}conn_state\0\u{4}\u{8}is_connecting\0\u{4}\u{2}footer_text\0\u{4}\u{3}quality_groups\0\u{3}settings_dot\0\u{3}live_push_text\0\u{3}live_push_dot\0\u{3}server_value_text\0\u{3}server_dot\0\u{3}disconnected_hint_text\0\u{1}busy\0\u{3}server_host\0\u{3}local_network_text\0\u{3}local_network_dot\0\u{3}quality_copy_text\0\u{b}latency_ms\0\u{b}status_word\0\u{b}summary_text\0\u{b}network_available\0\u{b}live_push_connected\0\u{b}ever_online\0\u{b}failures\0\u{b}conn_started_at_ms\0\u{b}conn_step\0\u{b}display_grace\0\u{b}banner_text\0\u{b}machines_busy\0\u{b}server_failure_text\0\u{c}\u{2}\u{1}\u{c}\u{3}\u{1}\u{c}\u{4}\u{1}\u{c}\u{7}\u{1}\u{c}\u{8}\u{1}\u{c}\u{9}\u{1}\u{c}\u{a}\u{1}\u{c}\u{b}\u{1}\u{c}\u{c}\u{1}\u{c}\u{d}\u{1}\u{c}\u{f}\u{1}\u{c}\u{11}\u{1}\u{c}\u{12}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}server_state\0\u{4}\u{5}conn_state\0\u{4}\u{8}is_connecting\0\u{4}\u{2}footer_text\0\u{4}\u{3}quality_groups\0\u{3}settings_dot\0\u{3}live_push_text\0\u{3}live_push_dot\0\u{3}server_value_text\0\u{3}server_dot\0\u{3}disconnected_hint_text\0\u{1}busy\0\u{3}server_host\0\u{3}local_network_text\0\u{3}local_network_dot\0\u{3}quality_copy_text\0\u{b}latency_ms\0\u{b}status_word\0\u{b}summary_text\0\u{b}last_failure_text\0\u{b}network_available\0\u{b}live_push_connected\0\u{b}ever_online\0\u{b}failures\0\u{b}conn_started_at_ms\0\u{b}conn_step\0\u{b}display_grace\0\u{b}banner_text\0\u{b}machines_busy\0\u{b}server_failure_text\0\u{c}\u{2}\u{1}\u{c}\u{3}\u{1}\u{c}\u{4}\u{1}\u{c}\u{5}\u{1}\u{c}\u{7}\u{1}\u{c}\u{8}\u{1}\u{c}\u{9}\u{1}\u{c}\u{a}\u{1}\u{c}\u{b}\u{1}\u{c}\u{c}\u{1}\u{c}\u{d}\u{1}\u{c}\u{f}\u{1}\u{c}\u{11}\u{1}\u{c}\u{12}\u{1}")
 
   fileprivate class _StorageClass {
     var _serverState: PBConnProbeState = .unspecified
-    var _lastFailureText: PBCoreText? = nil
     var _connState: PBCoreConnState = .unspecified
     var _isConnecting: Bool = false
     var _footerText: PBCoreText? = nil
@@ -5427,7 +5430,6 @@ extension PBConnCheckSummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
     init(copying source: _StorageClass) {
       _serverState = source._serverState
-      _lastFailureText = source._lastFailureText
       _connState = source._connState
       _isConnecting = source._isConnecting
       _footerText = source._footerText
@@ -5462,7 +5464,6 @@ extension PBConnCheckSummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
         // enabled. https://github.com/apple/swift-protobuf/issues/1034
         switch fieldNumber {
         case 1: try { try decoder.decodeSingularEnumField(value: &_storage._serverState) }()
-        case 5: try { try decoder.decodeSingularMessageField(value: &_storage._lastFailureText) }()
         case 6: try { try decoder.decodeSingularEnumField(value: &_storage._connState) }()
         case 14: try { try decoder.decodeSingularBoolField(value: &_storage._isConnecting) }()
         case 16: try { try decoder.decodeSingularMessageField(value: &_storage._footerText) }()
@@ -5493,9 +5494,6 @@ extension PBConnCheckSummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       if _storage._serverState != .unspecified {
         try visitor.visitSingularEnumField(value: _storage._serverState, fieldNumber: 1)
       }
-      try { if let v = _storage._lastFailureText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
-      } }()
       if _storage._connState != .unspecified {
         try visitor.visitSingularEnumField(value: _storage._connState, fieldNumber: 6)
       }
@@ -5551,7 +5549,6 @@ extension PBConnCheckSummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
         let _storage = _args.0
         let rhs_storage = _args.1
         if _storage._serverState != rhs_storage._serverState {return false}
-        if _storage._lastFailureText != rhs_storage._lastFailureText {return false}
         if _storage._connState != rhs_storage._connState {return false}
         if _storage._isConnecting != rhs_storage._isConnecting {return false}
         if _storage._footerText != rhs_storage._footerText {return false}
@@ -5578,18 +5575,19 @@ extension PBConnCheckSummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
 extension PBLocalStorageView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".LocalStorageView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}loaded\0\u{1}clearing\0\u{3}can_clear\0\u{3}summary_text\0\u{3}pending_text\0\u{3}cache_text\0\u{3}received_text\0\u{3}clear_button_label\0\u{3}error_text\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\u{2}clearing\0\u{3}can_clear\0\u{3}summary_text\0\u{3}pending_text\0\u{3}cache_text\0\u{3}received_text\0\u{4}\u{2}error_text\0\u{3}action_label\0\u{3}confirm_title\0\u{3}confirm_body\0\u{b}loaded\0\u{b}clear_button_label\0\u{c}\u{1}\u{1}\u{c}\u{8}\u{1}")
 
   fileprivate class _StorageClass {
-    var _loaded: Bool = false
     var _clearing: Bool = false
     var _canClear: Bool = false
     var _summaryText: PBCoreText? = nil
     var _pendingText: PBCoreText? = nil
     var _cacheText: PBCoreText? = nil
     var _receivedText: PBCoreText? = nil
-    var _clearButtonLabel_p: PBCoreText? = nil
     var _errorText: PBCoreText? = nil
+    var _actionLabel: PBCoreText? = nil
+    var _confirmTitle: PBCoreText? = nil
+    var _confirmBody: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -5600,15 +5598,16 @@ extension PBLocalStorageView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
     private init() {}
 
     init(copying source: _StorageClass) {
-      _loaded = source._loaded
       _clearing = source._clearing
       _canClear = source._canClear
       _summaryText = source._summaryText
       _pendingText = source._pendingText
       _cacheText = source._cacheText
       _receivedText = source._receivedText
-      _clearButtonLabel_p = source._clearButtonLabel_p
       _errorText = source._errorText
+      _actionLabel = source._actionLabel
+      _confirmTitle = source._confirmTitle
+      _confirmBody = source._confirmBody
     }
   }
 
@@ -5627,15 +5626,16 @@ extension PBLocalStorageView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
         // allocates stack space for every case branch when no optimizations are
         // enabled. https://github.com/apple/swift-protobuf/issues/1034
         switch fieldNumber {
-        case 1: try { try decoder.decodeSingularBoolField(value: &_storage._loaded) }()
         case 2: try { try decoder.decodeSingularBoolField(value: &_storage._clearing) }()
         case 3: try { try decoder.decodeSingularBoolField(value: &_storage._canClear) }()
         case 4: try { try decoder.decodeSingularMessageField(value: &_storage._summaryText) }()
         case 5: try { try decoder.decodeSingularMessageField(value: &_storage._pendingText) }()
         case 6: try { try decoder.decodeSingularMessageField(value: &_storage._cacheText) }()
         case 7: try { try decoder.decodeSingularMessageField(value: &_storage._receivedText) }()
-        case 8: try { try decoder.decodeSingularMessageField(value: &_storage._clearButtonLabel_p) }()
         case 9: try { try decoder.decodeSingularMessageField(value: &_storage._errorText) }()
+        case 10: try { try decoder.decodeSingularMessageField(value: &_storage._actionLabel) }()
+        case 11: try { try decoder.decodeSingularMessageField(value: &_storage._confirmTitle) }()
+        case 12: try { try decoder.decodeSingularMessageField(value: &_storage._confirmBody) }()
         default: break
         }
       }
@@ -5648,9 +5648,6 @@ extension PBLocalStorageView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
       // allocates stack space for every if/case branch local when no optimizations
       // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
       // https://github.com/apple/swift-protobuf/issues/1182
-      if _storage._loaded != false {
-        try visitor.visitSingularBoolField(value: _storage._loaded, fieldNumber: 1)
-      }
       if _storage._clearing != false {
         try visitor.visitSingularBoolField(value: _storage._clearing, fieldNumber: 2)
       }
@@ -5669,11 +5666,17 @@ extension PBLocalStorageView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
       try { if let v = _storage._receivedText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
       } }()
-      try { if let v = _storage._clearButtonLabel_p {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
-      } }()
       try { if let v = _storage._errorText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
+      } }()
+      try { if let v = _storage._actionLabel {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
+      } }()
+      try { if let v = _storage._confirmTitle {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
+      } }()
+      try { if let v = _storage._confirmBody {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
       } }()
     }
     try unknownFields.traverse(visitor: &visitor)
@@ -5684,15 +5687,16 @@ extension PBLocalStorageView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
       let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
         let _storage = _args.0
         let rhs_storage = _args.1
-        if _storage._loaded != rhs_storage._loaded {return false}
         if _storage._clearing != rhs_storage._clearing {return false}
         if _storage._canClear != rhs_storage._canClear {return false}
         if _storage._summaryText != rhs_storage._summaryText {return false}
         if _storage._pendingText != rhs_storage._pendingText {return false}
         if _storage._cacheText != rhs_storage._cacheText {return false}
         if _storage._receivedText != rhs_storage._receivedText {return false}
-        if _storage._clearButtonLabel_p != rhs_storage._clearButtonLabel_p {return false}
         if _storage._errorText != rhs_storage._errorText {return false}
+        if _storage._actionLabel != rhs_storage._actionLabel {return false}
+        if _storage._confirmTitle != rhs_storage._confirmTitle {return false}
+        if _storage._confirmBody != rhs_storage._confirmBody {return false}
         return true
       }
       if !storagesAreEqual {return false}

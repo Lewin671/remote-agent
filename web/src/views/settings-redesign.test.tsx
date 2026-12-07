@@ -74,7 +74,6 @@ const settingsProps = (vm: ReturnType<typeof create<typeof SettingsViewModelSche
   <SettingsScreenView
     vm={vm}
     go={go}
-    serverHost="relay.example.com"
     onCheckForUpdates={vi.fn()}
     onSetTheme={vi.fn()}
     onOpenConnCheck={onOpenConnCheck}

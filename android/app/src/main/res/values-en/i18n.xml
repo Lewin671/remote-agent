@@ -491,11 +491,11 @@
     <string name="image_image_dimensions_are_too_large_send_a_compressed_version" formatted="false">"Image dimensions are too large. Send a compressed version."</string>
     <string name="image_image_exceeds_20_mb" formatted="false">"Image exceeds 20 MB"</string>
     <string name="image_image_exceeds_20_mb_turn_off_original_and_send" formatted="false">"Image exceeds 20 MB. Turn off Original and send again."</string>
-    <string name="image_ios_clear_viewing_cache" formatted="false">"Clear viewing cache"</string>
-    <string name="image_ios_clear_viewing_cache_200" formatted="false">"Clear viewing cache?"</string>
+    <string name="image_ios_clear_viewing_cache" formatted="false">"Clear cache and received files"</string>
+    <string name="image_ios_clear_viewing_cache_200" formatted="false">"Clear cache and received files?"</string>
     <string name="image_ios_clearing" formatted="false">"Clearing…"</string>
     <string name="image_ios_could_not_finish_clearing">"Could not finish clearing: %1$s"</string>
-    <string name="image_ios_full_size_images_viewed_on_will_be_cleared_and">"Full-size images viewed on %1$s will be cleared and downloaded again when needed. Pending images, drafts, and session history are unaffected."</string>
+    <string name="image_ios_full_size_images_viewed_on_will_be_cleared_and" formatted="false">"Cached full-size images and downloaded received files on this device will be cleared and can be downloaded again while your computer is online. Pending images, drafts, and session history are unaffected."</string>
     <string name="image_load_connected" formatted="false">"Load when connected"</string>
     <plurals name="image_more">
         <item quantity="one">"%1$d more image"</item>
@@ -1392,7 +1392,6 @@
     <string name="security_if_this_browser_is_already_a_member_recovery_will" formatted="false">"If this browser is already a member, recovery will remove its old identity and rotate content keys. If interrupted, continue the original recovery."</string>
     <string name="security_invalid_pairing_key" formatted="false">"Invalid pairing key"</string>
     <string name="security_invalid_recovery_code" formatted="false">"Invalid recovery code"</string>
-    <string name="security_ios_this_phone" formatted="false">"this phone"</string>
     <string name="security_it_may_have_been_removed_or_the_service_may" formatted="false">"It may have been removed, or the service may have been rebuilt. Sessions on your computers are unaffected."</string>
     <string name="security_join" formatted="false">"Join"</string>
     <string name="security_join_account" formatted="false">"Join account"</string>

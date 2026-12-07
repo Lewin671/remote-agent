@@ -4291,10 +4291,9 @@
     "key": "security.ios_this_phone",
     "zh-CN": "这台手机",
     "en": "this phone",
-    "notes": "Android/iOS 设备称呼。保留现有中文。无变量。",
+    "notes": "iOS 设备称呼。保留现有中文。无变量。",
     "params": {},
     "platforms": [
-      "android",
       "ios"
     ],
     "status": {

@@ -53,6 +53,7 @@ public  final class SettingsEvent extends
     CONNECTION_QUALITY_RESET(33),
     MACHINE_STATUS_MAIN_METRIC(34),
     REPORT_LOCAL_STORAGE(35),
+    USAGE_SCREEN_CLOSE(36),
     EVENT_NOT_SET(0);
     private final int value;
     private EventCase(int value) {
@@ -102,6 +103,7 @@ public  final class SettingsEvent extends
         case 33: return CONNECTION_QUALITY_RESET;
         case 34: return MACHINE_STATUS_MAIN_METRIC;
         case 35: return REPORT_LOCAL_STORAGE;
+        case 36: return USAGE_SCREEN_CLOSE;
         case 0: return EVENT_NOT_SET;
         default: return null;
       }
@@ -1891,6 +1893,58 @@ public  final class SettingsEvent extends
     }
   }
 
+  public static final int USAGE_SCREEN_CLOSE_FIELD_NUMBER = 36;
+  /**
+   * <code>.remoteagent.core.v1.UsageScreenCloseEvent usage_screen_close = 36 [json_name = "usageScreenClose"];</code>
+   */
+  @java.lang.Override
+  public boolean hasUsageScreenClose() {
+    return eventCase_ == 36;
+  }
+  /**
+   * <code>.remoteagent.core.v1.UsageScreenCloseEvent usage_screen_close = 36 [json_name = "usageScreenClose"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.UsageScreenCloseEvent getUsageScreenClose() {
+    if (eventCase_ == 36) {
+       return (io.github.lewin671.remoteagent.core.proto.UsageScreenCloseEvent) event_;
+    }
+    return io.github.lewin671.remoteagent.core.proto.UsageScreenCloseEvent.getDefaultInstance();
+  }
+  /**
+   * <code>.remoteagent.core.v1.UsageScreenCloseEvent usage_screen_close = 36 [json_name = "usageScreenClose"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setUsageScreenClose(io.github.lewin671.remoteagent.core.proto.UsageScreenCloseEvent value) {
+    value.getClass();  // minimal bytecode null check
+    event_ = value;
+    eventCase_ = 36;
+  }
+  /**
+   * <code>.remoteagent.core.v1.UsageScreenCloseEvent usage_screen_close = 36 [json_name = "usageScreenClose"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void mergeUsageScreenClose(io.github.lewin671.remoteagent.core.proto.UsageScreenCloseEvent value) {
+    value.getClass();  // minimal bytecode null check
+    if (eventCase_ == 36 &&
+        event_ != io.github.lewin671.remoteagent.core.proto.UsageScreenCloseEvent.getDefaultInstance()) {
+      event_ = io.github.lewin671.remoteagent.core.proto.UsageScreenCloseEvent.newBuilder((io.github.lewin671.remoteagent.core.proto.UsageScreenCloseEvent) event_)
+          .mergeFrom(value).buildPartial();
+    } else {
+      event_ = value;
+    }
+    eventCase_ = 36;
+  }
+  /**
+   * <code>.remoteagent.core.v1.UsageScreenCloseEvent usage_screen_close = 36 [json_name = "usageScreenClose"];</code>
+   */
+  private void clearUsageScreenClose() {
+    if (eventCase_ == 36) {
+      eventCase_ = 0;
+      event_ = null;
+    }
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SettingsEvent parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -3632,6 +3686,54 @@ public  final class SettingsEvent extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.UsageScreenCloseEvent usage_screen_close = 36 [json_name = "usageScreenClose"];</code>
+     */
+    @java.lang.Override
+    public boolean hasUsageScreenClose() {
+      return instance.hasUsageScreenClose();
+    }
+    /**
+     * <code>.remoteagent.core.v1.UsageScreenCloseEvent usage_screen_close = 36 [json_name = "usageScreenClose"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.UsageScreenCloseEvent getUsageScreenClose() {
+      return instance.getUsageScreenClose();
+    }
+    /**
+     * <code>.remoteagent.core.v1.UsageScreenCloseEvent usage_screen_close = 36 [json_name = "usageScreenClose"];</code>
+     */
+    public Builder setUsageScreenClose(io.github.lewin671.remoteagent.core.proto.UsageScreenCloseEvent value) {
+      copyOnWrite();
+      instance.setUsageScreenClose(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.UsageScreenCloseEvent usage_screen_close = 36 [json_name = "usageScreenClose"];</code>
+     */
+    public Builder setUsageScreenClose(
+        io.github.lewin671.remoteagent.core.proto.UsageScreenCloseEvent.Builder builderForValue) {
+      copyOnWrite();
+      instance.setUsageScreenClose(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.UsageScreenCloseEvent usage_screen_close = 36 [json_name = "usageScreenClose"];</code>
+     */
+    public Builder mergeUsageScreenClose(io.github.lewin671.remoteagent.core.proto.UsageScreenCloseEvent value) {
+      copyOnWrite();
+      instance.mergeUsageScreenClose(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.UsageScreenCloseEvent usage_screen_close = 36 [json_name = "usageScreenClose"];</code>
+     */
+    public Builder clearUsageScreenClose() {
+      copyOnWrite();
+      instance.clearUsageScreenClose();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SettingsEvent)
   }
   @java.lang.Override
@@ -3684,14 +3786,15 @@ public  final class SettingsEvent extends
             io.github.lewin671.remoteagent.core.proto.ConnectionQualityResetAction.class,
             io.github.lewin671.remoteagent.core.proto.MachineStatusMainMetricEvent.class,
             io.github.lewin671.remoteagent.core.proto.ReportLocalStorageEvent.class,
+            io.github.lewin671.remoteagent.core.proto.UsageScreenCloseEvent.class,
           };
           java.lang.String info =
-              "\u0000\"\u0001\u0000\u0001#\"\u0000\u0000\u0000\u0001<\u0000\u0002<\u0000\u0003<" +
-              "\u0000\u0004<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\b<\u0000\t<\u0000\n<\u0000" +
-              "\u000b<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000" +
-              "\u0012<\u0000\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0017<\u0000\u0018<\u0000\u0019" +
-              "<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d<\u0000\u001e<\u0000\u001f<\u0000" +
-              " <\u0000!<\u0000\"<\u0000#<\u0000";
+              "\u0000#\u0001\u0000\u0001$#\u0000\u0000\u0000\u0001<\u0000\u0002<\u0000\u0003<\u0000" +
+              "\u0004<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\b<\u0000\t<\u0000\n<\u0000\u000b" +
+              "<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000\u0012" +
+              "<\u0000\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0017<\u0000\u0018<\u0000\u0019<\u0000" +
+              "\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d<\u0000\u001e<\u0000\u001f<\u0000 <" +
+              "\u0000!<\u0000\"<\u0000#<\u0000$<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

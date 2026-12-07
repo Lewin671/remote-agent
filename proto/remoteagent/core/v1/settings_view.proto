@@ -265,13 +265,12 @@ message ClientUpdateView {
 }
 
 message ConnCheckSummaryView {
-  reserved 2, 3, 4, 7, 8, 9, 10, 11, 12, 13, 15, 17, 18;
-  reserved "latency_ms", "status_word", "summary_text", "network_available",
-           "live_push_connected", "ever_online", "failures", "conn_started_at_ms",
-           "conn_step", "display_grace", "banner_text", "machines_busy",
-           "server_failure_text";
+  reserved 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 15, 17, 18;
+  reserved "latency_ms", "status_word", "summary_text", "last_failure_text",
+           "network_available", "live_push_connected", "ever_online", "failures",
+           "conn_started_at_ms", "conn_step", "display_grace", "banner_text",
+           "machines_busy", "server_failure_text";
   ConnProbeState server_state = 1;
-  Text last_failure_text = 5;
   ConnState conn_state = 6;
   // True when actively ticking a connection step while disconnected (drives spinner).
   bool is_connecting = 14;
@@ -300,15 +299,18 @@ message ConnCheckSummaryView {
 }
 
 message LocalStorageView {
-  bool loaded = 1;
+  reserved 1, 8;
+  reserved "loaded", "clear_button_label";
   bool clearing = 2;
   bool can_clear = 3;
   Text summary_text = 4;
   Text pending_text = 5;
   Text cache_text = 6;
   Text received_text = 7;
-  Text clear_button_label = 8;
   Text error_text = 9;
+  Text action_label = 10;
+  Text confirm_title = 11;
+  Text confirm_body = 12;
 }
 
 message SettingsViewModel {

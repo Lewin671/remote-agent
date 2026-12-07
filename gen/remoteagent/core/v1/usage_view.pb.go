@@ -1652,6 +1652,50 @@ func (x *UsageScreenOpenEvent) GetFocusModel() string {
 	return ""
 }
 
+type UsageScreenCloseEvent struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MachineId     string                 `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UsageScreenCloseEvent) Reset() {
+	*x = UsageScreenCloseEvent{}
+	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UsageScreenCloseEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UsageScreenCloseEvent) ProtoMessage() {}
+
+func (x *UsageScreenCloseEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UsageScreenCloseEvent.ProtoReflect.Descriptor instead.
+func (*UsageScreenCloseEvent) Descriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_usage_view_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *UsageScreenCloseEvent) GetMachineId() string {
+	if x != nil {
+		return x.MachineId
+	}
+	return ""
+}
+
 type UsageScreenRetryEvent struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	MachineId     string                 `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
@@ -1661,7 +1705,7 @@ type UsageScreenRetryEvent struct {
 
 func (x *UsageScreenRetryEvent) Reset() {
 	*x = UsageScreenRetryEvent{}
-	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[12]
+	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1673,7 +1717,7 @@ func (x *UsageScreenRetryEvent) String() string {
 func (*UsageScreenRetryEvent) ProtoMessage() {}
 
 func (x *UsageScreenRetryEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[12]
+	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1686,7 +1730,7 @@ func (x *UsageScreenRetryEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UsageScreenRetryEvent.ProtoReflect.Descriptor instead.
 func (*UsageScreenRetryEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_usage_view_proto_rawDescGZIP(), []int{12}
+	return file_remoteagent_core_v1_usage_view_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *UsageScreenRetryEvent) GetMachineId() string {
@@ -1706,7 +1750,7 @@ type UsageScreenSelectSortEvent struct {
 
 func (x *UsageScreenSelectSortEvent) Reset() {
 	*x = UsageScreenSelectSortEvent{}
-	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[13]
+	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1718,7 +1762,7 @@ func (x *UsageScreenSelectSortEvent) String() string {
 func (*UsageScreenSelectSortEvent) ProtoMessage() {}
 
 func (x *UsageScreenSelectSortEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[13]
+	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1731,7 +1775,7 @@ func (x *UsageScreenSelectSortEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UsageScreenSelectSortEvent.ProtoReflect.Descriptor instead.
 func (*UsageScreenSelectSortEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_usage_view_proto_rawDescGZIP(), []int{13}
+	return file_remoteagent_core_v1_usage_view_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *UsageScreenSelectSortEvent) GetMachineId() string {
@@ -1759,7 +1803,7 @@ type UsageScreenSelectSeriesEvent struct {
 
 func (x *UsageScreenSelectSeriesEvent) Reset() {
 	*x = UsageScreenSelectSeriesEvent{}
-	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[14]
+	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1771,7 +1815,7 @@ func (x *UsageScreenSelectSeriesEvent) String() string {
 func (*UsageScreenSelectSeriesEvent) ProtoMessage() {}
 
 func (x *UsageScreenSelectSeriesEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[14]
+	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1784,7 +1828,7 @@ func (x *UsageScreenSelectSeriesEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UsageScreenSelectSeriesEvent.ProtoReflect.Descriptor instead.
 func (*UsageScreenSelectSeriesEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_usage_view_proto_rawDescGZIP(), []int{14}
+	return file_remoteagent_core_v1_usage_view_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *UsageScreenSelectSeriesEvent) GetMachineId() string {
@@ -1819,7 +1863,7 @@ type UsageScreenScrubEvent struct {
 
 func (x *UsageScreenScrubEvent) Reset() {
 	*x = UsageScreenScrubEvent{}
-	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[15]
+	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1831,7 +1875,7 @@ func (x *UsageScreenScrubEvent) String() string {
 func (*UsageScreenScrubEvent) ProtoMessage() {}
 
 func (x *UsageScreenScrubEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[15]
+	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1844,7 +1888,7 @@ func (x *UsageScreenScrubEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UsageScreenScrubEvent.ProtoReflect.Descriptor instead.
 func (*UsageScreenScrubEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_usage_view_proto_rawDescGZIP(), []int{15}
+	return file_remoteagent_core_v1_usage_view_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *UsageScreenScrubEvent) GetMachineId() string {
@@ -1880,7 +1924,7 @@ type UsageCacheLoadedEvent struct {
 
 func (x *UsageCacheLoadedEvent) Reset() {
 	*x = UsageCacheLoadedEvent{}
-	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[16]
+	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1892,7 +1936,7 @@ func (x *UsageCacheLoadedEvent) String() string {
 func (*UsageCacheLoadedEvent) ProtoMessage() {}
 
 func (x *UsageCacheLoadedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[16]
+	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1905,7 +1949,7 @@ func (x *UsageCacheLoadedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UsageCacheLoadedEvent.ProtoReflect.Descriptor instead.
 func (*UsageCacheLoadedEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_usage_view_proto_rawDescGZIP(), []int{16}
+	return file_remoteagent_core_v1_usage_view_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *UsageCacheLoadedEvent) GetMachineId() string {
@@ -1941,7 +1985,7 @@ type UsageCacheWriteEffect struct {
 
 func (x *UsageCacheWriteEffect) Reset() {
 	*x = UsageCacheWriteEffect{}
-	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[17]
+	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1953,7 +1997,7 @@ func (x *UsageCacheWriteEffect) String() string {
 func (*UsageCacheWriteEffect) ProtoMessage() {}
 
 func (x *UsageCacheWriteEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[17]
+	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1966,7 +2010,7 @@ func (x *UsageCacheWriteEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UsageCacheWriteEffect.ProtoReflect.Descriptor instead.
 func (*UsageCacheWriteEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_usage_view_proto_rawDescGZIP(), []int{17}
+	return file_remoteagent_core_v1_usage_view_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *UsageCacheWriteEffect) GetMachineId() string {
@@ -1999,7 +2043,7 @@ type UsageCacheWrittenEvent struct {
 
 func (x *UsageCacheWrittenEvent) Reset() {
 	*x = UsageCacheWrittenEvent{}
-	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[18]
+	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2011,7 +2055,7 @@ func (x *UsageCacheWrittenEvent) String() string {
 func (*UsageCacheWrittenEvent) ProtoMessage() {}
 
 func (x *UsageCacheWrittenEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[18]
+	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2024,7 +2068,7 @@ func (x *UsageCacheWrittenEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UsageCacheWrittenEvent.ProtoReflect.Descriptor instead.
 func (*UsageCacheWrittenEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_usage_view_proto_rawDescGZIP(), []int{18}
+	return file_remoteagent_core_v1_usage_view_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *UsageCacheWrittenEvent) GetMachineId() string {
@@ -2214,6 +2258,9 @@ const file_remoteagent_core_v1_usage_view_proto_rawDesc = "" +
 	"focusAgent\x12\x1f\n" +
 	"\vfocus_model\x18\v \x01(\tR\n" +
 	"focusModelJ\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\b\x10\tR\btimezoneR\x11tz_offset_minutesR\x10bucket_bounds_msR\rprev_start_ms\"6\n" +
+	"\x15UsageScreenCloseEvent\x12\x1d\n" +
+	"\n" +
+	"machine_id\x18\x01 \x01(\tR\tmachineId\"6\n" +
 	"\x15UsageScreenRetryEvent\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\"z\n" +
@@ -2281,7 +2328,7 @@ func file_remoteagent_core_v1_usage_view_proto_rawDescGZIP() []byte {
 }
 
 var file_remoteagent_core_v1_usage_view_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_remoteagent_core_v1_usage_view_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
+var file_remoteagent_core_v1_usage_view_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
 var file_remoteagent_core_v1_usage_view_proto_goTypes = []any{
 	(UsageSortColumn)(0),                 // 0: remoteagent.core.v1.UsageSortColumn
 	(UsageEmptyKind)(0),                  // 1: remoteagent.core.v1.UsageEmptyKind
@@ -2298,50 +2345,51 @@ var file_remoteagent_core_v1_usage_view_proto_goTypes = []any{
 	(*UsageModelRowView)(nil),            // 12: remoteagent.core.v1.UsageModelRowView
 	(*UsageViewModel)(nil),               // 13: remoteagent.core.v1.UsageViewModel
 	(*UsageScreenOpenEvent)(nil),         // 14: remoteagent.core.v1.UsageScreenOpenEvent
-	(*UsageScreenRetryEvent)(nil),        // 15: remoteagent.core.v1.UsageScreenRetryEvent
-	(*UsageScreenSelectSortEvent)(nil),   // 16: remoteagent.core.v1.UsageScreenSelectSortEvent
-	(*UsageScreenSelectSeriesEvent)(nil), // 17: remoteagent.core.v1.UsageScreenSelectSeriesEvent
-	(*UsageScreenScrubEvent)(nil),        // 18: remoteagent.core.v1.UsageScreenScrubEvent
-	(*UsageCacheLoadedEvent)(nil),        // 19: remoteagent.core.v1.UsageCacheLoadedEvent
-	(*UsageCacheWriteEffect)(nil),        // 20: remoteagent.core.v1.UsageCacheWriteEffect
-	(*UsageCacheWrittenEvent)(nil),       // 21: remoteagent.core.v1.UsageCacheWrittenEvent
-	(*Text)(nil),                         // 22: remoteagent.core.v1.Text
-	(v1.Agent)(0),                        // 23: remoteagent.v1.Agent
-	(v1.UsageRangePreset)(0),             // 24: remoteagent.v1.UsageRangePreset
+	(*UsageScreenCloseEvent)(nil),        // 15: remoteagent.core.v1.UsageScreenCloseEvent
+	(*UsageScreenRetryEvent)(nil),        // 16: remoteagent.core.v1.UsageScreenRetryEvent
+	(*UsageScreenSelectSortEvent)(nil),   // 17: remoteagent.core.v1.UsageScreenSelectSortEvent
+	(*UsageScreenSelectSeriesEvent)(nil), // 18: remoteagent.core.v1.UsageScreenSelectSeriesEvent
+	(*UsageScreenScrubEvent)(nil),        // 19: remoteagent.core.v1.UsageScreenScrubEvent
+	(*UsageCacheLoadedEvent)(nil),        // 20: remoteagent.core.v1.UsageCacheLoadedEvent
+	(*UsageCacheWriteEffect)(nil),        // 21: remoteagent.core.v1.UsageCacheWriteEffect
+	(*UsageCacheWrittenEvent)(nil),       // 22: remoteagent.core.v1.UsageCacheWrittenEvent
+	(*Text)(nil),                         // 23: remoteagent.core.v1.Text
+	(v1.Agent)(0),                        // 24: remoteagent.v1.Agent
+	(v1.UsageRangePreset)(0),             // 25: remoteagent.v1.UsageRangePreset
 }
 var file_remoteagent_core_v1_usage_view_proto_depIdxs = []int32{
 	2,  // 0: remoteagent.core.v1.UsageBannerView.kind:type_name -> remoteagent.core.v1.UsageBannerKind
-	22, // 1: remoteagent.core.v1.UsageBannerView.text:type_name -> remoteagent.core.v1.Text
-	23, // 2: remoteagent.core.v1.UsageScreenRequest.focus_agent:type_name -> remoteagent.v1.Agent
-	24, // 3: remoteagent.core.v1.UsageScreenRequest.preset:type_name -> remoteagent.v1.UsageRangePreset
-	22, // 4: remoteagent.core.v1.UsageCompositionView.uncached_input_text:type_name -> remoteagent.core.v1.Text
-	22, // 5: remoteagent.core.v1.UsageCompositionView.cache_read_text:type_name -> remoteagent.core.v1.Text
-	22, // 6: remoteagent.core.v1.UsageCompositionView.cache_write_text:type_name -> remoteagent.core.v1.Text
-	22, // 7: remoteagent.core.v1.UsageCompositionView.output_text:type_name -> remoteagent.core.v1.Text
-	22, // 8: remoteagent.core.v1.UsageCompositionView.reasoning_output_text:type_name -> remoteagent.core.v1.Text
-	23, // 9: remoteagent.core.v1.UsageHeroView.selected_agent:type_name -> remoteagent.v1.Agent
+	23, // 1: remoteagent.core.v1.UsageBannerView.text:type_name -> remoteagent.core.v1.Text
+	24, // 2: remoteagent.core.v1.UsageScreenRequest.focus_agent:type_name -> remoteagent.v1.Agent
+	25, // 3: remoteagent.core.v1.UsageScreenRequest.preset:type_name -> remoteagent.v1.UsageRangePreset
+	23, // 4: remoteagent.core.v1.UsageCompositionView.uncached_input_text:type_name -> remoteagent.core.v1.Text
+	23, // 5: remoteagent.core.v1.UsageCompositionView.cache_read_text:type_name -> remoteagent.core.v1.Text
+	23, // 6: remoteagent.core.v1.UsageCompositionView.cache_write_text:type_name -> remoteagent.core.v1.Text
+	23, // 7: remoteagent.core.v1.UsageCompositionView.output_text:type_name -> remoteagent.core.v1.Text
+	23, // 8: remoteagent.core.v1.UsageCompositionView.reasoning_output_text:type_name -> remoteagent.core.v1.Text
+	24, // 9: remoteagent.core.v1.UsageHeroView.selected_agent:type_name -> remoteagent.v1.Agent
 	5,  // 10: remoteagent.core.v1.UsageHeroView.composition:type_name -> remoteagent.core.v1.UsageCompositionView
-	22, // 11: remoteagent.core.v1.UsageHeroView.total_tokens_text:type_name -> remoteagent.core.v1.Text
-	22, // 12: remoteagent.core.v1.UsageHeroView.scope_text:type_name -> remoteagent.core.v1.Text
-	22, // 13: remoteagent.core.v1.UsageHeroView.subline_text:type_name -> remoteagent.core.v1.Text
-	22, // 14: remoteagent.core.v1.UsageAxisTickView.label:type_name -> remoteagent.core.v1.Text
+	23, // 11: remoteagent.core.v1.UsageHeroView.total_tokens_text:type_name -> remoteagent.core.v1.Text
+	23, // 12: remoteagent.core.v1.UsageHeroView.scope_text:type_name -> remoteagent.core.v1.Text
+	23, // 13: remoteagent.core.v1.UsageHeroView.subline_text:type_name -> remoteagent.core.v1.Text
+	23, // 14: remoteagent.core.v1.UsageAxisTickView.label:type_name -> remoteagent.core.v1.Text
 	8,  // 15: remoteagent.core.v1.UsageBarChartView.buckets:type_name -> remoteagent.core.v1.UsageBarBucketView
-	22, // 16: remoteagent.core.v1.UsageBarChartView.y_max_text:type_name -> remoteagent.core.v1.Text
-	22, // 17: remoteagent.core.v1.UsageBarChartView.y_mid_text:type_name -> remoteagent.core.v1.Text
+	23, // 16: remoteagent.core.v1.UsageBarChartView.y_max_text:type_name -> remoteagent.core.v1.Text
+	23, // 17: remoteagent.core.v1.UsageBarChartView.y_mid_text:type_name -> remoteagent.core.v1.Text
 	7,  // 18: remoteagent.core.v1.UsageBarChartView.ticks:type_name -> remoteagent.core.v1.UsageAxisTickView
 	10, // 19: remoteagent.core.v1.UsageMetricStripView.all_points:type_name -> remoteagent.core.v1.UsageStripPointView
 	10, // 20: remoteagent.core.v1.UsageMetricStripView.selected_points:type_name -> remoteagent.core.v1.UsageStripPointView
-	22, // 21: remoteagent.core.v1.UsageMetricStripView.current_value_text:type_name -> remoteagent.core.v1.Text
-	22, // 22: remoteagent.core.v1.UsageMetricStripView.min_value_text:type_name -> remoteagent.core.v1.Text
-	22, // 23: remoteagent.core.v1.UsageMetricStripView.max_value_text:type_name -> remoteagent.core.v1.Text
-	23, // 24: remoteagent.core.v1.UsageModelRowView.agent:type_name -> remoteagent.v1.Agent
-	22, // 25: remoteagent.core.v1.UsageModelRowView.total_tokens_text:type_name -> remoteagent.core.v1.Text
-	22, // 26: remoteagent.core.v1.UsageModelRowView.cache_hit_text:type_name -> remoteagent.core.v1.Text
-	22, // 27: remoteagent.core.v1.UsageModelRowView.speed_text:type_name -> remoteagent.core.v1.Text
-	22, // 28: remoteagent.core.v1.UsageModelRowView.ttft_text:type_name -> remoteagent.core.v1.Text
-	22, // 29: remoteagent.core.v1.UsageModelRowView.delta_text:type_name -> remoteagent.core.v1.Text
-	22, // 30: remoteagent.core.v1.UsageViewModel.error_text:type_name -> remoteagent.core.v1.Text
-	24, // 31: remoteagent.core.v1.UsageViewModel.preset:type_name -> remoteagent.v1.UsageRangePreset
+	23, // 21: remoteagent.core.v1.UsageMetricStripView.current_value_text:type_name -> remoteagent.core.v1.Text
+	23, // 22: remoteagent.core.v1.UsageMetricStripView.min_value_text:type_name -> remoteagent.core.v1.Text
+	23, // 23: remoteagent.core.v1.UsageMetricStripView.max_value_text:type_name -> remoteagent.core.v1.Text
+	24, // 24: remoteagent.core.v1.UsageModelRowView.agent:type_name -> remoteagent.v1.Agent
+	23, // 25: remoteagent.core.v1.UsageModelRowView.total_tokens_text:type_name -> remoteagent.core.v1.Text
+	23, // 26: remoteagent.core.v1.UsageModelRowView.cache_hit_text:type_name -> remoteagent.core.v1.Text
+	23, // 27: remoteagent.core.v1.UsageModelRowView.speed_text:type_name -> remoteagent.core.v1.Text
+	23, // 28: remoteagent.core.v1.UsageModelRowView.ttft_text:type_name -> remoteagent.core.v1.Text
+	23, // 29: remoteagent.core.v1.UsageModelRowView.delta_text:type_name -> remoteagent.core.v1.Text
+	23, // 30: remoteagent.core.v1.UsageViewModel.error_text:type_name -> remoteagent.core.v1.Text
+	25, // 31: remoteagent.core.v1.UsageViewModel.preset:type_name -> remoteagent.v1.UsageRangePreset
 	0,  // 32: remoteagent.core.v1.UsageViewModel.sort_by:type_name -> remoteagent.core.v1.UsageSortColumn
 	6,  // 33: remoteagent.core.v1.UsageViewModel.hero:type_name -> remoteagent.core.v1.UsageHeroView
 	9,  // 34: remoteagent.core.v1.UsageViewModel.bar_chart:type_name -> remoteagent.core.v1.UsageBarChartView
@@ -2349,20 +2397,20 @@ var file_remoteagent_core_v1_usage_view_proto_depIdxs = []int32{
 	11, // 36: remoteagent.core.v1.UsageViewModel.output_speed_strip:type_name -> remoteagent.core.v1.UsageMetricStripView
 	11, // 37: remoteagent.core.v1.UsageViewModel.ttft_strip:type_name -> remoteagent.core.v1.UsageMetricStripView
 	12, // 38: remoteagent.core.v1.UsageViewModel.rows:type_name -> remoteagent.core.v1.UsageModelRowView
-	22, // 39: remoteagent.core.v1.UsageViewModel.unsupported_footnote:type_name -> remoteagent.core.v1.Text
-	22, // 40: remoteagent.core.v1.UsageViewModel.subtitle:type_name -> remoteagent.core.v1.Text
+	23, // 39: remoteagent.core.v1.UsageViewModel.unsupported_footnote:type_name -> remoteagent.core.v1.Text
+	23, // 40: remoteagent.core.v1.UsageViewModel.subtitle:type_name -> remoteagent.core.v1.Text
 	1,  // 41: remoteagent.core.v1.UsageViewModel.empty_kind:type_name -> remoteagent.core.v1.UsageEmptyKind
-	22, // 42: remoteagent.core.v1.UsageViewModel.empty_title:type_name -> remoteagent.core.v1.Text
-	22, // 43: remoteagent.core.v1.UsageViewModel.empty_body:type_name -> remoteagent.core.v1.Text
+	23, // 42: remoteagent.core.v1.UsageViewModel.empty_title:type_name -> remoteagent.core.v1.Text
+	23, // 43: remoteagent.core.v1.UsageViewModel.empty_body:type_name -> remoteagent.core.v1.Text
 	3,  // 44: remoteagent.core.v1.UsageViewModel.banners:type_name -> remoteagent.core.v1.UsageBannerView
-	22, // 45: remoteagent.core.v1.UsageViewModel.charts_a11y_label:type_name -> remoteagent.core.v1.Text
-	22, // 46: remoteagent.core.v1.UsageViewModel.custom_range_text:type_name -> remoteagent.core.v1.Text
-	22, // 47: remoteagent.core.v1.UsageViewModel.sort_header_texts:type_name -> remoteagent.core.v1.Text
-	24, // 48: remoteagent.core.v1.UsageScreenOpenEvent.preset:type_name -> remoteagent.v1.UsageRangePreset
-	23, // 49: remoteagent.core.v1.UsageScreenOpenEvent.focus_agent:type_name -> remoteagent.v1.Agent
+	23, // 45: remoteagent.core.v1.UsageViewModel.charts_a11y_label:type_name -> remoteagent.core.v1.Text
+	23, // 46: remoteagent.core.v1.UsageViewModel.custom_range_text:type_name -> remoteagent.core.v1.Text
+	23, // 47: remoteagent.core.v1.UsageViewModel.sort_header_texts:type_name -> remoteagent.core.v1.Text
+	25, // 48: remoteagent.core.v1.UsageScreenOpenEvent.preset:type_name -> remoteagent.v1.UsageRangePreset
+	24, // 49: remoteagent.core.v1.UsageScreenOpenEvent.focus_agent:type_name -> remoteagent.v1.Agent
 	0,  // 50: remoteagent.core.v1.UsageScreenSelectSortEvent.sort_by:type_name -> remoteagent.core.v1.UsageSortColumn
-	24, // 51: remoteagent.core.v1.UsageCacheLoadedEvent.preset:type_name -> remoteagent.v1.UsageRangePreset
-	24, // 52: remoteagent.core.v1.UsageCacheWriteEffect.preset:type_name -> remoteagent.v1.UsageRangePreset
+	25, // 51: remoteagent.core.v1.UsageCacheLoadedEvent.preset:type_name -> remoteagent.v1.UsageRangePreset
+	25, // 52: remoteagent.core.v1.UsageCacheWriteEffect.preset:type_name -> remoteagent.v1.UsageRangePreset
 	53, // [53:53] is the sub-list for method output_type
 	53, // [53:53] is the sub-list for method input_type
 	53, // [53:53] is the sub-list for extension type_name
@@ -2382,7 +2430,7 @@ func file_remoteagent_core_v1_usage_view_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_remoteagent_core_v1_usage_view_proto_rawDesc), len(file_remoteagent_core_v1_usage_view_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   19,
+			NumMessages:   20,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -22,7 +22,7 @@ struct ImageStorageScreen: View {
                 // The files the agent shared and this phone downloaded: counted here, cleared with the cache.
                 GRow(L10n.sharedFileStorageReceivedFiles(), value: ls.receivedText.rendered())
                 GRow(
-                    ls.clearButtonLabel_p.rendered(), action: true,
+                    ls.actionLabel.rendered(), action: true,
                     enabled: ls.canClear
                 ) { confirming = true }
             }
@@ -43,8 +43,8 @@ struct ImageStorageScreen: View {
             await scanAndReport(clearing: isDemoClearing)
         }
         .confirm(
-            isPresented: $confirming, title: L10n.imageIosClearViewingCache200(),
-            text: L10n.imageIosFullSizeImagesViewedOnWillBeClearedAnd(value: String(describing: thisDeviceWord)), confirm: L10n.settingsClearSettings()
+            isPresented: $confirming, title: ls.confirmTitle.rendered(),
+            text: ls.confirmBody.rendered(), confirm: L10n.settingsClearSettings()
         ) {
             Task { await clearAndReport() }
         }
@@ -88,7 +88,6 @@ struct ImageStorageScreen: View {
 
 /// The image files on this device, as far as this page deals with them:
 /// how much the two stores take, and emptying the cache of viewed images.
-/// Everything blocks on the disk; `ImageStorageModel` calls it off the main actor.
 struct LocalImageFiles: Sendable {
     /// Bytes the images waiting to be sent take.
     var pendingUsed: @Sendable () -> Int64
@@ -121,54 +120,5 @@ struct LocalImageFiles: Sendable {
         let empty = state == "empty"
         return LocalImageFiles(pendingUsed: { empty ? 0 : 3_355_443 }, cacheUsed: { empty ? 0 : 33_554_432 }, clearCache: {}, receivedUsed: { empty ? 0 : 25_480_396 })
     }
-    #endif
-}
-
-@MainActor
-@Observable
-final class ImageStorageModel {
-    /// Bytes waiting to be sent; nil until read.
-    private(set) var pending: Int64?
-    /// Bytes of viewed images; nil until read.
-    private(set) var cache: Int64?
-    /// Bytes of the files the agent shared; nil until read.
-    private(set) var received: Int64?
-    /// Combined local storage bytes (pending + viewed cache + received shared files), nil until read.
-    var totalBytes: Int64? {
-        guard let pending, let cache, let received else { return nil }
-        return pending + cache + received
-    }
-    private(set) var clearing = false
-    private(set) var error = ""
-
-    @ObservationIgnored private let files: LocalImageFiles
-
-    init(files: LocalImageFiles) {
-        self.files = files
-    }
-
-    func load() async {
-        let files = files
-        let (pending, cache, received) = await Task.detached { (files.pendingUsed(), files.cacheUsed(), files.receivedUsed()) }.value
-        self.pending = pending
-        self.cache = cache
-        self.received = received
-    }
-
-    /// Empties the cache of viewed images and reads the sizes again, whether or not all of it went.
-    func clear() async {
-        guard !clearing else { return }
-        clearing = true
-        error = ""
-        let files = files
-        let result = await Task.detached { Result { try files.clearCache() } }.value
-        await files.clearReceived()
-        if case .failure(let failure) = result { error = L10n.imageIosCouldNotFinishClearing(value: String(describing: failure.localizedDescription)) }
-        await load()
-        clearing = false
-    }
-
-    #if DEBUG
-    func showClearing() { clearing = true }
     #endif
 }
