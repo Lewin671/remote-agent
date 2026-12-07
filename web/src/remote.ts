@@ -32,6 +32,7 @@ import {
 import {
   SessionImageLoadStatus,
   TerminalLifecycleState,
+  TerminalStateReason,
   type RelayRpcCancelEffect,
   type RelayRpcEffect,
   type TerminalCloseSocketEffect,
@@ -83,6 +84,12 @@ export interface FrameStream {
 }
 
 export { apiBase, errorText };
+
+export class TerminalOpenError extends Error {
+  constructor(message: string, readonly closeReason: TerminalStateReason) {
+    super(message);
+  }
+}
 
 export const TermConfirmKind = { Input: 1, Restart: 2 } as const;
 export type TermConfirmKind = (typeof TermConfirmKind)[keyof typeof TermConfirmKind];
@@ -639,13 +646,13 @@ export class Remote implements CoreExecutor {
   async openTerminal(
     sid: string,
     onFrame: (f: TerminalDeliveredFrame) => void | Promise<void>,
-    onClose: (reason: string) => void,
+    onClose: (reason: string, closeReason?: TerminalStateReason) => void,
     signal?: AbortSignal,
     onStateChange?: (ev: TermStateEvent) => void,
     terminalId = "",
   ): Promise<TermConn> {
-    if (this.closed) throw new Error(l10n.t("errors.terminal_connection_closed"));
-    if (signal?.aborted) throw new Error(l10n.t("errors.terminal_connection_canceled"));
+    if (this.closed) throw new TerminalOpenError(l10n.t("errors.terminal_connection_closed"), TerminalStateReason.CLOSED);
+    if (signal?.aborted) throw new TerminalOpenError(l10n.t("errors.terminal_connection_canceled"), TerminalStateReason.CANCELED);
     const host = this.ensureHost();
     const machineId = this.sessionMachineId(sid);
     const termUrl = apiBase(this.account.server).replace(/^http/, "ws") + "/v1/term";
@@ -676,10 +683,10 @@ export class Remote implements CoreExecutor {
         s.sock.close();
       }
     };
-    const abort = () => finish(l10n.t("errors.terminal_connection_canceled"));
+    const abort = () => finish(l10n.t("errors.terminal_connection_canceled"), true, TerminalStateReason.CANCELED);
     let streamEnded = false;
     const stream = {
-      end: (reason: string, notify = true) => {
+      end: (reason: string, notify = true, closeReason?: TerminalStateReason) => {
         if (streamEnded) return;
         streamEnded = true;
         this.termStreams.delete(stream);
@@ -692,21 +699,21 @@ export class Remote implements CoreExecutor {
             host.terminalClose(streamId, opId);
             if (!settled) {
               settled = true;
-              rejectOpening(new Error(reason));
+              rejectOpening(closeReason ? new TerminalOpenError(reason, closeReason) : new Error(reason));
             }
             closeSocket(new Uint8Array(0));
           },
-          () => { if (notify) onClose(reason); },
+          () => { if (notify) onClose(reason, closeReason); },
         );
       },
     };
     this.termStreams.add(stream);
-    const finish = (reason: string, notify = true) => stream.end(reason, notify);
+    const finish = (reason: string, notify = true, closeReason?: TerminalStateReason) => stream.end(reason, notify, closeReason);
     signal?.addEventListener("abort", abort, { once: true });
 
     const reserveBackpressure = (bytes: number): boolean => {
       if (bytes > maxInboundFrameBytes || pendingBytes + bytes > maxInboundBytes || pendingFrames >= maxInboundFrames) {
-        finish(l10n.t("errors.terminal_output_backlog_reconnect_for_the_latest_display"));
+        finish(l10n.t("errors.terminal_output_backlog_reconnect_for_the_latest_display"), true, TerminalStateReason.OUTPUT_BACKLOG);
         return false;
       }
       pendingBytes += bytes;
@@ -799,22 +806,22 @@ export class Remote implements CoreExecutor {
         settled = true;
         if (eff.openOk) { resolveOpening(); return; }
         const msg = renderText(eff.openError ?? eff.reasonText) || l10n.t("errors.terminal_connection_closed");
-        finish(msg, false);
-        rejectOpening(new Error(msg));
+        finish(msg, false, eff.reason);
+        rejectOpening(new TerminalOpenError(msg, eff.reason));
         return;
       }
       switch (eff.state) {
         case TerminalLifecycleState.CONFIRM_INPUT:
         case TerminalLifecycleState.CONFIRM_RESTART:
           if (onStateChange) onStateChange({ kind: "confirm", confirmKind: eff.state === TerminalLifecycleState.CONFIRM_RESTART ? TermConfirmKind.Restart : TermConfirmKind.Input });
-          else finish(l10n.t("errors.terminal_connection_dropped"));
+          else finish(l10n.t("errors.terminal_connection_dropped"), true, TerminalStateReason.DROPPED);
           break;
         case TerminalLifecycleState.REBUILD:
-          finish(renderText(eff.reasonText) || l10n.t("errors.terminal_connection_closed"), false);
+          finish(renderText(eff.reasonText) || l10n.t("errors.terminal_connection_closed"), false, eff.reason);
           onStateChange?.({ kind: "rebuild" });
           break;
         case TerminalLifecycleState.CLOSED:
-          finish(renderText(eff.reasonText) || l10n.t("errors.terminal_connection_dropped"));
+          finish(renderText(eff.reasonText) || l10n.t("errors.terminal_connection_dropped"), true, eff.reason);
           break;
         case TerminalLifecycleState.RECOVERING:
           onStateChange?.({ kind: "reconnecting" });

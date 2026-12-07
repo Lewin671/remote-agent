@@ -4,9 +4,9 @@ import { demoSessions } from "../test/remote-fixture";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { DemoRemote } from "../dev/demo";
-import { getCoreHost } from "../core/host";
+import { getCoreHost, TerminalStateReason } from "../core/host";
 import { TimerKind } from "../gen/remoteagent/core/v1/app_pb";
-import { TermConfirmKind, type Remote } from "../remote";
+import { TermConfirmKind, TerminalOpenError, type Remote } from "../remote";
 import { TerminalView } from "./Terminal";
 
 const terminal = vi.hoisted(() => ({ writes: vi.fn(), resize: vi.fn(), appCursor: false, dataHandler: undefined as ((s: string) => void) | undefined }));
@@ -31,17 +31,6 @@ afterEach(async () => {
   for (const r of remotes.splice(0)) r.dispose();
   vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers();
 });
-function stubCoreEntropy(byte7: number) {
-  const orig = crypto.getRandomValues.bind(crypto);
-  return vi.spyOn(crypto, "getRandomValues").mockImplementation(<T extends ArrayBufferView<ArrayBuffer>>(arr: T): T => {
-    orig(arr);
-    if (arr instanceof Uint8Array && arr.length >= 8) {
-      arr.fill(0);
-      for (let i = 7; i < arr.length; i += 8) arr[i] = byte7;
-    }
-    return arr;
-  });
-}
 function setMainOnline(remote: DemoRemote, online: boolean) {
   remote.setDemoMainOnline(online);
 }
@@ -119,16 +108,16 @@ it("defers the first fit of a terminal reopened in the background until visible"
   expect(state.sendResize).toHaveBeenCalledTimes(1);
 });
 
-it("does not drop a queued reopen when offline arrives in the same turn as terminal close", async () => {
-  stubCoreEntropy(0);
+it("reopens a hidden terminal after offline arrives in the same turn as close once main returns", async () => {
   const state = await mount();
   await act(async () => { state.hide(true); document.dispatchEvent(new Event("visibilitychange")); });
   await act(async () => {
     state.end("closed");
     setMainOnline(state.remote, false);
   });
-  expect(state.open).toHaveBeenCalledTimes(2);
+  expect(state.open).toHaveBeenCalledTimes(1);
   await act(async () => { setMainOnline(state.remote, true); });
+  expect(state.open).toHaveBeenCalledTimes(2);
   await act(async () => { await state.frame({ kind: { case: "snapshot", value: { cols: 80, rows: 24, data: new Uint8Array([65]) } } } as never); });
   expect(state.sendResize).not.toHaveBeenCalled();
   await act(async () => { state.hide(false); document.dispatchEvent(new Event("visibilitychange")); });
@@ -191,12 +180,19 @@ it("keeps the terminal prompt at the bottom when its pane shrinks, without resiz
   expect(state.sendResize).not.toHaveBeenCalled();
 });
 
-it("recovers a terminal leg that closes after the main path is already online", async () => {
+it("recovers a terminal leg that closes after the main path is already online via Core timer", async () => {
   const vm = await mount();
   await act(async () => { setMainOnline(vm.remote, false); });
   await act(async () => { setMainOnline(vm.remote, true); });
   expect(vm.open).toHaveBeenCalledTimes(1);
   await act(async () => { vm.end("late loss"); });
+  expect(host.querySelector(".tcap")?.textContent).toContain("正在重新连接");
+  expect(host.querySelector(".tchip")).toBeNull();
+  expect(vm.open).toHaveBeenCalledTimes(1);
+  const tid = vm.open.mock.calls[0]?.[5] as string;
+  await act(async () => {
+    getCoreHost(vm.remote).fireActiveTimer(TimerKind.UI_TRANSIENT, `term-ui:reopen:${tid}`);
+  });
   expect(vm.open).toHaveBeenCalledTimes(2);
   expect(terminal.writes).toHaveBeenCalledTimes(1);
   expect(vm.sendInput).not.toHaveBeenCalled();
@@ -248,24 +244,51 @@ it("does not open a newly selected session while offline, and opens it once onli
   expect(openedSids).toEqual(["s-next"]);
 });
 
-it("applies backoff before re-stabilizing when reopened terminal keeps failing", async () => {
-  // Deterministic 0.5 jitter unit (0x80 in MSB of uint64 -> (1<<52)/(1<<53) = 0.5 -> 500ms).
-  stubCoreEntropy(0x80);
-  const vm = await mount();
-  expect(vm.open).toHaveBeenCalledTimes(1);
-  await act(async () => { vm.end("loss 1"); });
-  // First reopen after initial connect uses a token immediately.
-  expect(vm.open).toHaveBeenCalledTimes(2);
-  // Second failure before 5s stability must back off rather than spinning immediately.
-  await act(async () => { vm.end("loss 2"); });
-  expect(vm.open).toHaveBeenCalledTimes(2);
-  await act(async () => { await vi.advanceTimersByTimeAsync(499); });
-  expect(vm.open).toHaveBeenCalledTimes(2);
-  await act(async () => { await vi.advanceTimersByTimeAsync(1); });
-  expect(vm.open).toHaveBeenCalledTimes(3);
+it("renders failed empty state without frame, details toggle, retry, and compact bottom bar with frame", async () => {
+  vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(600);
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(480);
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  const remote = track(DemoRemote.create(new URLSearchParams())); remote.start();
+  let frame!: Parameters<Remote["openTerminal"]>[1];
+  let end!: Parameters<Remote["openTerminal"]>[2];
+  const open = vi.spyOn(remote, "openTerminal")
+    .mockRejectedValueOnce(new TerminalOpenError("protocol mismatch detail", TerminalStateReason.PROTOCOL_MISMATCH))
+    .mockImplementationOnce(async (_sid, receive, onClose) => {
+      frame = receive; end = onClose;
+      return { close: vi.fn(), sendInput: vi.fn(), sendResize: vi.fn(), sendHistory: vi.fn() };
+    });
+  host = document.createElement("div"); document.body.append(host); root = createRoot(host);
+  await act(async () => root!.render(<TerminalView remote={remote} session={demoSessions(remote).get("s-run")!} />));
+
+  // No frame received -> centered empty state, no toolbar chip, no framed bottom bar.
+  expect(host.querySelector(".tchip")).toBeNull();
+  expect(host.querySelector(".tfbar")).toBeNull();
+  const empty = host.querySelector(".tempty")!;
+  expect(empty).not.toBeNull();
+  expect(empty.querySelector("b")?.textContent).toBe("终端没连上");
+  const detBtn = empty.querySelector<HTMLButtonElement>(".tdet-btn")!;
+  expect(detBtn.textContent).toBe("详情");
+  await act(async () => { detBtn.click(); });
+  expect(empty.querySelector(".tdet-box")?.textContent).toContain("protocol mismatch detail");
+
+  // Clicking Retry opens a fresh connection; once snapshot arrives, toolbar appears.
+  await act(async () => { empty.querySelector<HTMLButtonElement>(".tretry")!.click(); });
+  expect(open).toHaveBeenCalledTimes(2);
+  await act(async () => { await frame({ kind: { case: "snapshot", value: { cols: 80, rows: 24, data: new Uint8Array([65]) } } } as never); });
+  expect(host.querySelector(".tchip")).not.toBeNull();
+  expect(host.querySelector(".tempty")).toBeNull();
+
+  // Non-retryable close after frame received -> compact bottom bar, no empty state, frame stays visible & dimmed.
+  await act(async () => { end("the terminal closed", TerminalStateReason.TERMINAL_CLOSED); });
+  expect(host.querySelector(".tchip")).toBeNull();
+  expect(host.querySelector(".tempty")).toBeNull();
+  expect(host.querySelector(".tfbar")).not.toBeNull();
+  expect(host.querySelector(".tfbar button")?.textContent).toBe("重试");
+  expect(host.querySelector(".tpan > div")?.classList.contains("stale")).toBe(true);
 });
 
-it("keeps terminal in connecting state during cold-start reachability unknown, opens when ready, and closes when grace expires offline", async () => {
+it("keeps terminal in connecting state during cold-start reachability unknown, opens when ready, and enters waiting-machine when grace expires offline", async () => {
   vi.spyOn(document, "hidden", "get").mockReturnValue(false);
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(600);
   vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(480);
@@ -277,16 +300,18 @@ it("keeps terminal in connecting state during cold-start reachability unknown, o
   const s1 = demoSessions(remote).get("s-run")!;
   await act(async () => root!.render(<TerminalView remote={remote} session={s1} />));
 
-  // Neutral connecting capsule, no "terminal closed" card while grace is active.
+  // Centered connecting indicator, no toolbar chip, no card/buttons while grace is active.
   expect(open).toHaveBeenCalledTimes(0);
   expect(host.querySelector(".tstate")).toBeNull();
-  expect(host.querySelector(".tchip")?.textContent).not.toContain("断开");
-  expect(host.querySelector(".tchip")?.textContent).not.toContain("Disconnected");
+  expect(host.querySelector(".tchip")).toBeNull();
+  expect(host.querySelector(".tcenter")?.textContent).toContain("正在连接终端");
 
-  // Grace expires while still offline -> transitions to closed card.
+  // Grace expires while still offline -> transitions to waiting-machine (no button, no card).
   await act(async () => { getCoreHost(remote).fireActiveTimer(TimerKind.LINK_GRACE, "cold-start"); });
   expect(open).toHaveBeenCalledTimes(0);
-  expect(host.querySelector(".tstate")).not.toBeNull();
+  expect(host.querySelector(".tstate")).toBeNull();
+  expect(host.querySelector(".tempty")).toBeNull();
+  expect(host.querySelector(".tcenter")?.textContent).toContain("电脑离线，恢复后自动连上");
 
   // Cold-start connecting -> main comes online -> automatically opens terminal.
   act(() => root!.unmount());
@@ -421,7 +446,7 @@ it("updates active DirectPath terminal immediately on relay disconnect without s
     getCoreHost(vm.remote).fireActiveTimer(TimerKind.LINK_GRACE, "display");
   });
   expect(vm.close).toHaveBeenCalledTimes(1);
-  expect(host.querySelector(".tstate")).not.toBeNull();
+  expect(host.querySelector(".tcap")?.textContent).toContain("电脑离线，恢复后自动连上");
   expect(host.querySelector(".tpan > div")?.classList.contains("stale")).toBe(true);
 
   await act(async () => {
@@ -466,12 +491,16 @@ it("shows unsent input banner on drafts, copies concatenated UTF-8 text, and dis
   await act(async () => { closeBtn!.click(); });
   expect(host.querySelector(".tdraft")).toBeNull();
 
-  // Delivering drafts on CLOSED keeps the banner visible, and a subsequent user rebuild clears it.
+  // Delivering drafts on CLOSED keeps the banner visible across backoff reopen, and a subsequent user rebuild clears it.
   await act(async () => {
     vm.onStateChange?.({ kind: "unsentDrafts", drafts: [new TextEncoder().encode("ls\n")] });
     vm.end("dropped");
   });
   expect(host.querySelector(".tdraft")).not.toBeNull();
+  const tidDraft = vm.open.mock.calls[0]?.[5] as string;
+  await act(async () => {
+    getCoreHost(vm.remote).fireActiveTimer(TimerKind.UI_TRANSIENT, `term-ui:reopen:${tidDraft}`);
+  });
   await act(async () => {
     vm.onStateChange?.({ kind: "confirm", confirmKind: TermConfirmKind.Input });
   });
@@ -549,17 +578,17 @@ it("ignores scroll-up history open while not live and sends RETRY when retrying 
   expect(sendHistorySpy).toHaveBeenCalledWith(tid, TerminalHistoryEventKind.RETRY);
 });
 
-it("disables Reconnect and ConfirmRebuild actions while offline and shows wait-connection copy", async () => {
+it("shows waiting-machine capsule with no button when offline and disables ConfirmRebuild action while offline", async () => {
   const vm = await mount();
   await act(async () => {
     setMainOnline(vm.remote, false);
     getCoreHost(vm.remote).fireActiveTimer(TimerKind.LINK_GRACE, "display");
   });
-  const closedCard = host.querySelector(".tstate")!;
-  expect(closedCard).not.toBeNull();
-  expect(closedCard.textContent).toContain("等待服务器连接恢复");
-  const reconnectBtn = closedCard.querySelector<HTMLButtonElement>("button.btn.pri")!;
-  expect(reconnectBtn.disabled).toBe(true);
+  const cap = host.querySelector(".tcap")!;
+  expect(cap).not.toBeNull();
+  expect(cap.textContent).toContain("电脑离线，恢复后自动连上");
+  expect(host.querySelector(".tstate")).toBeNull();
+  expect(host.querySelector(".tfbar")).toBeNull();
 
   await act(async () => {
     setMainOnline(vm.remote, true);

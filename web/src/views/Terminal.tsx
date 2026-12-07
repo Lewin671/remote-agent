@@ -14,14 +14,15 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   TerminalHistoryEventKind,
   TerminalHistoryPhase,
+  TerminalStateReason,
   TerminalStreamEventKind,
   TerminalUiOp,
   TerminalUiPhase,
   useCoreHost,
 } from "../core/host";
 import { renderText as fmt } from "../core/text";
-import { errorText, TermConfirmKind, type Remote, type TermConn } from "../remote";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CornerDownLeft, Keyboard, Maximize2 } from "../icons";
+import { errorText, TermConfirmKind, TerminalOpenError, type Remote, type TermConn } from "../remote";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CloudOff, CornerDownLeft, Keyboard, LoaderCircle, Maximize2, TerminalIcon } from "../icons";
 
 let nextTerminalStreamId = 0;
 
@@ -72,7 +73,6 @@ export function TerminalView({
   wide?: boolean;
 }) {
   const coreHost = useCoreHost(remote);
-  const heldForWaitingRef = useRef(false);
   const reconnectingRef = useRef(false);
   const endDisconnectedRef = useRef(() => {});
   const fine = usePointerFine();
@@ -327,19 +327,6 @@ export function TerminalView({
   const uiWaiting = ui?.waiting ?? false;
   useEffect(() => {
     if (!hasUi) return;
-    if (heldForWaitingRef.current) {
-      if (uiOnline) {
-        heldForWaitingRef.current = false;
-        setAttempt(++nextAttemptRef.current);
-        return;
-      }
-      if (!uiWaiting) {
-        heldForWaitingRef.current = false;
-        coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.CLOSED, false);
-        setLinked(false);
-        return;
-      }
-    }
     if (!uiOnline && !uiWaiting) {
       endDisconnectedRef.current();
     }
@@ -349,20 +336,20 @@ export function TerminalView({
     endDisconnectedRef.current = () => undefined;
     const allowOpen = attempt !== 0 && allowedAttemptRef.current >= attempt;
     if (attempt === allowedAttemptRef.current) allowedAttemptRef.current = 0;
-    if (!historyRef.current.ui?.online && !allowOpen) {
-      if (historyRef.current.ui?.waiting) {
-        heldForWaitingRef.current = true;
-        uiOp(TerminalUiOp.CONNECTING);
-        setLinked(false);
-        return;
-      }
-      heldForWaitingRef.current = false;
-      coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.CLOSED, false);
+    const curUi = historyRef.current.ui;
+    if (curUi?.phase === TerminalUiPhase.ENDED) {
       setLinked(false);
       return;
     }
-    heldForWaitingRef.current = false;
+    if (!curUi?.online && !allowOpen) {
+      setLinked(false);
+      return;
+    }
     let alive = true, opened = false, ended = false, closedReason = "";
+    const isConnectingPhase = () => {
+      const p = historyRef.current.ui?.phase;
+      return p === TerminalUiPhase.CONNECTING || p === TerminalUiPhase.RECONNECTING;
+    };
     const opening = new AbortController();
     const closeDisconnected = () => {
       if (!alive || ended || historyRef.current.ui?.phase === TerminalUiPhase.CONFIRM_REBUILD) return;
@@ -373,14 +360,18 @@ export function TerminalView({
       active?.close();
       coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.DISCONNECTED);
       setLinked(false);
-      coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.CLOSED, opened, closedReason ? { reason: closedReason } : undefined);
+      coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.CLOSED, opened, {
+        ...(closedReason ? { reason: closedReason } : {}),
+        closeReason: TerminalStateReason.DROPPED,
+        frameReceived: pictured.current,
+      });
     };
     endDisconnectedRef.current = closeDisconnected;
     coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.CLOSE);
     uiOp(TerminalUiOp.CONNECTING);
-    setShown(false);
+    if (!curUi?.frameReceived) setShown(false);
     autoFitted.current = false;
-    pictured.current = false;
+    pictured.current = !!curUi?.frameReceived;
     setLinked(false);
     remote
       .openTerminal(
@@ -403,7 +394,7 @@ export function TerminalView({
               scale();
               pictured.current = true;
               if (conn.current) {
-                coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.LIVE, true);
+                coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.LIVE, true, { frameReceived: true });
               }
               return written;
             }
@@ -417,13 +408,17 @@ export function TerminalView({
               break;
           }
         },
-        (why) => {
+        (why, closeReason) => {
           if (!alive || ended) return;
           ended = true;
           reconnectingRef.current = false;
           conn.current = null;
           coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.DISCONNECTED);
-          coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.CLOSED, opened, { reason: closedReason || why });
+          coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.CLOSED, opened, {
+            reason: closedReason || why,
+            closeReason,
+            frameReceived: pictured.current,
+          });
         },
         opening.signal,
         (ev) => {
@@ -452,8 +447,8 @@ export function TerminalView({
             }
           } else if (ev.kind === "live") {
             reconnectingRef.current = false;
-            if (pictured.current && conn.current && historyRef.current.ui?.phase === TerminalUiPhase.CONNECTING) {
-              coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.LIVE, true);
+            if (pictured.current && conn.current && isConnectingPhase()) {
+              coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.LIVE, true, { frameReceived: true });
             }
           }
         },
@@ -466,8 +461,8 @@ export function TerminalView({
           conn.current = c;
           setLinked(true);
           // The snapshot can be here before the opening command has answered: live once both are.
-          if (pictured.current && !reconnectingRef.current && historyRef.current.ui?.phase === TerminalUiPhase.CONNECTING) {
-            coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.LIVE, true);
+          if (pictured.current && !reconnectingRef.current && isConnectingPhase()) {
+            coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.LIVE, true, { frameReceived: true });
           }
         },
         (e) => {
@@ -476,7 +471,11 @@ export function TerminalView({
           reconnectingRef.current = false;
           conn.current = null;
           coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.DISCONNECTED);
-          coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.CLOSED, opened, { reason: errorText(e) });
+          coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.CLOSED, opened, {
+            reason: errorText(e),
+            closeReason: e instanceof TerminalOpenError ? e.closeReason : undefined,
+            frameReceived: pictured.current,
+          });
         },
       );
     return () => {
@@ -543,13 +542,26 @@ export function TerminalView({
   }, [phase, linked]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const live = phase === TerminalUiPhase.LIVE;
-  const stale = phase === TerminalUiPhase.CLOSED || phase === TerminalUiPhase.CONFIRM_REBUILD;
+  const frameReceived = !!ui?.frameReceived;
+  const showStaleFrame = frameReceived && phase !== TerminalUiPhase.LIVE && phase !== TerminalUiPhase.CONNECTING;
+  const dimmed = frameReceived && (
+    phase === TerminalUiPhase.WAITING_MACHINE ||
+    phase === TerminalUiPhase.RECONNECTING ||
+    phase === TerminalUiPhase.FAILED ||
+    phase === TerminalUiPhase.CONFIRM_REBUILD
+  );
   const reading = history.phase === TerminalHistoryPhase.OPEN;
   const openingHistory = history.phase === TerminalHistoryPhase.OPENING || history.phase === TerminalHistoryPhase.OPENING_FAILED;
+  const toolbarText = fmt(ui?.toolbarText);
   const fitLabel = fmt(ui?.fitButtonLabel);
   const detailsToggle = fmt(ui?.detailsToggleLabel);
   const unsentDraftText = ui?.unsentDraftText ?? "";
-  const cardActionEnabled = !!ui?.cardActionEnabled;
+  const actionEnabled = !!ui?.actionEnabled;
+  const retryConnection = () => {
+    if (!actionEnabled) return;
+    setDraftCopied(false);
+    coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.MANUAL_RECONNECT, false);
+  };
   const copyUnsentDraft = () => {
     if (!unsentDraftText || typeof navigator === "undefined" || !navigator.clipboard) return;
     void navigator.clipboard.writeText(unsentDraftText).then(() => setDraftCopied(true)).catch(() => undefined);
@@ -560,13 +572,15 @@ export function TerminalView({
   };
   return (
     <div className={"termview" + (compact ? " compact" : "")}>
-      {/* The size capsule, dark glass over the terminal in either theme. */}
-      <div className="ttool">
-        <div className="tchip glass">
-          <span>{fmt(ui?.toolbarText)}</span>
-          {fitLabel && <button onClick={toggleFit}>{ui?.fitted ? fitLabel : <><Maximize2 /> {fitLabel}</>}</button>}
+      {/* The size capsule, dark glass over the terminal in either theme (LIVE or history reader only). */}
+      {(toolbarText || fitLabel) && (
+        <div className="ttool">
+          <div className="tchip glass">
+            <span>{toolbarText}</span>
+            {fitLabel && <button onClick={toggleFit}>{ui?.fitted ? fitLabel : <><Maximize2 /> {fitLabel}</>}</button>}
+          </div>
         </div>
-      </div>
+      )}
       {unsentDraftText && (
         <div className="tdraft glass" role="status">
           <span>{fmt(ui?.unsentDraftNotice)}</span>
@@ -581,26 +595,66 @@ export function TerminalView({
         </div>
       )}
       <div className={"term" + (reading ? " reading" : "")} ref={box} onClick={() => !reading && live && term.current?.focus()}>
-        <div className={"tpan" + (shown || stale ? "" : " unfit")} ref={pan}>
-          <div ref={host} className={stale ? "stale" : ""} />
+        <div className={"tpan" + (shown || showStaleFrame ? "" : " unfit")} ref={pan}>
+          <div ref={host} className={dimmed ? "stale" : ""} />
         </div>
         {openingHistory && <div className="thint">{fmt(history.statusText)}{history.canRetry && <button disabled={!live} onClick={retryHistory}>{i18n.t("common.retry")}</button>}</div>}
         {reading && reader && <TerminalReader history={history} load={loadEarlierHistory} retry={retryHistory} online={live} font={reader.font} height={reader.height} offset={Math.max(reader.offset, reader.height * 3)} left={reader.left} grid={reader.grid} onLeave={leaveReading} />}
         {reading && <BackToLive fresh={newOutput} onLeave={leaveReading} />}
-        {phase === TerminalUiPhase.CONFIRM_REBUILD && (
+        {!reading && phase === TerminalUiPhase.CONNECTING && (
+          <div className="tcenter" role="status">
+            <LoaderCircle className="tspin" />
+            <span>{fmt(ui?.statusMessage)}</span>
+          </div>
+        )}
+        {!reading && phase === TerminalUiPhase.WAITING_MACHINE && (
+          frameReceived ? (
+            <div className="tcap glass" role="status">
+              <i className="tdot" aria-hidden />
+              <span>{fmt(ui?.statusMessage)}</span>
+            </div>
+          ) : (
+            <div className="tcenter" role="status">
+              <CloudOff className="tempty-ic" />
+              <span>{fmt(ui?.statusMessage)}</span>
+            </div>
+          )
+        )}
+        {!reading && phase === TerminalUiPhase.RECONNECTING && (
+          <div className="tcap glass" role="status">
+            <LoaderCircle />
+            <span>{fmt(ui?.statusMessage)}</span>
+          </div>
+        )}
+        {!reading && phase === TerminalUiPhase.ENDED && (
+          frameReceived ? (
+            <div className="tcap glass" role="status">
+              <i className="tdot" aria-hidden />
+              <span>{fmt(ui?.statusMessage)}</span>
+            </div>
+          ) : (
+            <div className="tcenter" role="status">
+              <span>{fmt(ui?.statusMessage)}</span>
+            </div>
+          )
+        )}
+        {!reading && phase === TerminalUiPhase.CONFIRM_REBUILD && (
           <div className="tstate glass">
-            <b>{fmt(ui?.cardTitle)}</b>
-            <p>{fmt(ui?.cardBody)}</p>
+            <b>{fmt(ui?.statusTitle)}</b>
+            <p>{fmt(ui?.statusMessage)}</p>
             <div className="btns">
               <button className="btn" onClick={() => {
                 dismissUnsentDraft();
                 conn.current?.close();
                 conn.current = null;
-                coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.CLOSED, true);
+                coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.CLOSED, true, {
+                  closeReason: TerminalStateReason.CANCELED,
+                  frameReceived: pictured.current,
+                });
               }}>
                 {i18n.t("terminal.confirm_close_action")}</button>
-              <button className="btn pri" disabled={!cardActionEnabled} onClick={() => {
-                if (!cardActionEnabled) return;
+              <button className="btn pri" disabled={!actionEnabled} onClick={() => {
+                if (!actionEnabled) return;
                 dismissUnsentDraft();
                 conn.current?.confirmRebuild?.();
               }}>
@@ -608,26 +662,32 @@ export function TerminalView({
             </div>
           </div>
         )}
-        {phase === TerminalUiPhase.CLOSED && (
-          <div className="tstate glass">
-            <b>{fmt(ui?.cardTitle)}</b>
-            <p>{fmt(ui?.cardBody)}</p>
-            <div className="btns">
-              <button className="btn pri" disabled={!cardActionEnabled} onClick={() => {
-                if (!cardActionEnabled) return;
-                setDraftCopied(false);
-                coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.MANUAL_RECONNECT, false);
-              }}>
-                {i18n.t("terminal.reconnect")}</button>
+        {!reading && phase === TerminalUiPhase.FAILED && (
+          frameReceived ? (
+            <div className="tfbar glass" role="status">
+              <span className="tfbar-msg">{fmt(ui?.statusMessage)}</span>
+              <button className="btn pri sm" disabled={!actionEnabled} onClick={retryConnection}>
+                {i18n.t("common.retry")}
+              </button>
             </div>
-            {detailsToggle && (
-              <>
-                <button className="det" onClick={() => uiOp(TerminalUiOp.TOGGLE_DETAILS)}>
-                  {detailsToggle}</button>
-                {ui?.detailsOpen && <span className="det mono">{fmt(ui?.detailsText)}</span>}
-              </>
-            )}
-          </div>
+          ) : (
+            <div className="tempty" role="status">
+              <TerminalIcon className="tempty-ic" />
+              <b>{fmt(ui?.statusTitle)}</b>
+              <p>{fmt(ui?.statusMessage)}</p>
+              <button className="btn pri tretry" disabled={!actionEnabled} onClick={retryConnection}>
+                {i18n.t("common.retry")}
+              </button>
+              {detailsToggle && (
+                <>
+                  <button className="tdet-btn" onClick={() => uiOp(TerminalUiOp.TOGGLE_DETAILS)}>
+                    {detailsToggle}
+                  </button>
+                  {ui?.detailsOpen && <div className="tdet-box mono">{fmt(ui?.detailsText)}</div>}
+                </>
+              )}
+            </div>
+          )
         )}
       </div>
       {/* A wide window with a mouse has a keyboard: the bar is for touch. */}

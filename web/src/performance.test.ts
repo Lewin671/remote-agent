@@ -3,6 +3,7 @@ import { patchSyncState, readyStreamFrame, remoteConnState, SyntheticRemote } fr
 import { getCoreHost } from "./core/host";
 import { renderText } from "./core/text";
 import { ScreenTarget } from "./gen/remoteagent/core/v1/app_pb";
+import { TerminalStateReason } from "./gen/remoteagent/core/v1/relay_pipe_pb";
 import { deferred, waitForScreen } from "./test/wait";
 const fixtureRemotes: SyntheticRemote[] = [];
 import { create } from "@bufbuild/protobuf";
@@ -185,7 +186,10 @@ it("stops pending terminal opens and bounds queued decryption", async () => {
   // 513th in-flight frame exceeds the 512-frame cap and closes with the backlog reason.
   socket.onmessage?.({ data: rawSmall });
   expect(closed).toHaveBeenCalledTimes(1);
-  expect(closed).toHaveBeenCalledWith(l10n.t("errors.terminal_output_backlog_reconnect_for_the_latest_display"));
+  expect(closed).toHaveBeenCalledWith(
+    l10n.t("errors.terminal_output_backlog_reconnect_for_the_latest_display"),
+    TerminalStateReason.OUTPUT_BACKLOG,
+  );
   expect(frames).not.toHaveBeenCalled();
   expect(socket.readyState).toBe(3);
   for (const fn of pendingDecrypts) fn();
@@ -280,7 +284,10 @@ it("counts terminal output until the renderer has consumed it", async () => {
   ws.onmessage?.({ data: queuedRaw[511] });
   expect(ws.readyState).toBe(3);
   expect(closed).toHaveBeenCalledTimes(1);
-  expect(closed).toHaveBeenCalledWith(l10n.t("errors.terminal_output_backlog_reconnect_for_the_latest_display"));
+  expect(closed).toHaveBeenCalledWith(
+    l10n.t("errors.terminal_output_backlog_reconnect_for_the_latest_display"),
+    TerminalStateReason.OUTPUT_BACKLOG,
+  );
   consumed();
   conn.close();
   r.stop();

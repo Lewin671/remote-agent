@@ -59,6 +59,7 @@ import type { ProjectViewModel } from "../gen/remoteagent/core/v1/project_view_p
 import {
   SessionImageLoadStatus,
   TerminalCloseActionSchema, TerminalConfirmRebuildActionSchema,
+  TerminalStateReason,
   TerminalInboundBytesEventSchema, TerminalInputActionSchema,
   TerminalOpenActionSchema, TerminalSocketEventSchema,
   type PushRpcActionSchema, type PushRpcResultEffect, type SessionImageLoadedEffect,
@@ -145,6 +146,7 @@ export * from "./host-routes";
 export * from "./host-storage";
 export * from "./host-media";
 export * from "./host-transport";
+export { TerminalStateReason };
 
 export interface SessionWindowOptions {
   limit?: number;
@@ -887,6 +889,8 @@ export class CoreHost {
       sessionId?: string;
       reason?: string;
       reasonIsKey?: boolean;
+      closeReason?: TerminalStateReason;
+      frameReceived?: boolean;
       cols?: number;
       rows?: number;
       unsentDrafts?: Uint8Array<ArrayBuffer>[];
