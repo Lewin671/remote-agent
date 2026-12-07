@@ -1449,7 +1449,6 @@ public enum L10n {
     public static func settingsAndroidDownloadAndInstallValue1(value1: String, locale: String = MessageLocale.current) -> String { f("settings_android_download_and_install_value1", locale, [value1]) }
     public static func settingsAndroidDownloadingValue1Value2(value1: String, value2: String, locale: String = MessageLocale.current) -> String { f("settings_android_downloading_value1_value2", locale, [value1, value2]) }
     public static func settingsAndroidInstall(locale: String = MessageLocale.current) -> String { f("settings_android_install", locale) }
-    public static func settingsAndroidOnlyAffectsSystemNotificationsWhileTheAppIsInThe(locale: String = MessageLocale.current) -> String { f("settings_android_only_affects_system_notifications_while_the_app_is_in_the", locale) }
     public static func settingsAppearance(locale: String = MessageLocale.current) -> String { f("settings_appearance", locale) }
     public static func settingsApprovalTimeout(locale: String = MessageLocale.current) -> String { f("settings_approval_timeout", locale) }
     public static func settingsAttachmentStorage(locale: String = MessageLocale.current) -> String { f("settings_attachment_storage", locale) }
@@ -1581,6 +1580,7 @@ public enum L10n {
     public static func settingsNoRecord(locale: String = MessageLocale.current) -> String { f("settings_no_record", locale) }
     public static func settingsNothingToClear(locale: String = MessageLocale.current) -> String { f("settings_nothing_to_clear", locale) }
     public static func settingsNotificationPermissionHelp(locale: String = MessageLocale.current) -> String { f("settings_notification_permission_help", locale) }
+    public static func settingsNotificationsBackgroundOnlyNotice(problem: String, locale: String = MessageLocale.current) -> String { f("settings_notifications_background_only_notice", locale, [problem]) }
     public static func settingsNotificationsGroupAlerts(locale: String = MessageLocale.current) -> String { f("settings_notifications_group_alerts", locale) }
     public static func settingsNotificationsGroupPrivacy(locale: String = MessageLocale.current) -> String { f("settings_notifications_group_privacy", locale) }
     public static func settingsNotificationsOnThisClient(locale: String = MessageLocale.current) -> String { f("settings_notifications_on_this_client", locale) }
@@ -3510,7 +3510,6 @@ public enum L10nMessage {
     public static func settingsAndroidDownloadAndInstallValue1(value1: String) -> LocalizedMessage { .init(key: "settings_android_download_and_install_value1", arguments: [.string(value1)]) }
     public static func settingsAndroidDownloadingValue1Value2(value1: String, value2: String) -> LocalizedMessage { .init(key: "settings_android_downloading_value1_value2", arguments: [.string(value1), .string(value2)]) }
     public static func settingsAndroidInstall() -> LocalizedMessage { .init(key: "settings_android_install") }
-    public static func settingsAndroidOnlyAffectsSystemNotificationsWhileTheAppIsInThe() -> LocalizedMessage { .init(key: "settings_android_only_affects_system_notifications_while_the_app_is_in_the") }
     public static func settingsAppearance() -> LocalizedMessage { .init(key: "settings_appearance") }
     public static func settingsApprovalTimeout() -> LocalizedMessage { .init(key: "settings_approval_timeout") }
     public static func settingsAttachmentStorage() -> LocalizedMessage { .init(key: "settings_attachment_storage") }
@@ -3642,6 +3641,7 @@ public enum L10nMessage {
     public static func settingsNoRecord() -> LocalizedMessage { .init(key: "settings_no_record") }
     public static func settingsNothingToClear() -> LocalizedMessage { .init(key: "settings_nothing_to_clear") }
     public static func settingsNotificationPermissionHelp() -> LocalizedMessage { .init(key: "settings_notification_permission_help") }
+    public static func settingsNotificationsBackgroundOnlyNotice(problem: String) -> LocalizedMessage { .init(key: "settings_notifications_background_only_notice", arguments: [.string(problem)]) }
     public static func settingsNotificationsGroupAlerts() -> LocalizedMessage { .init(key: "settings_notifications_group_alerts") }
     public static func settingsNotificationsGroupPrivacy() -> LocalizedMessage { .init(key: "settings_notifications_group_privacy") }
     public static func settingsNotificationsOnThisClient() -> LocalizedMessage { .init(key: "settings_notifications_on_this_client") }
@@ -4624,8 +4624,7 @@ session.switch_idle,session.terminal,session.thinking,session.title,session.titl
 session.update_computer,session.usage_entry_empty_hint,session.usage_entry_no_data,session.usage_entry_offline_none
 session.usage_entry_read_failed,session.usage_entry_title,session.view,settings.about,settings.account_quota
 settings.account_security_title,settings.add_device_item,settings.add_first_computer,settings.added
-settings.android_download_again,settings.android_install
-settings.android_only_affects_system_notifications_while_the_app_is_in_the,settings.appearance,settings.approval_timeout
+settings.android_download_again,settings.android_install,settings.appearance,settings.approval_timeout
 settings.attachment_storage,settings.attachments_are_stored_on_this_computer_session_files_remain
 settings.automatically_end_idle_sessions,settings.cannot_sign_in_to_the_relay_right_now,settings.check_for_updates
 settings.checking,settings.clear_reclaimable_attachments_and_cache,settings.clear_settings
@@ -5157,6 +5156,7 @@ settings.machine_count=i:count
 settings.machine_disambiguator_a11y=s:value
 settings.machine_sub_disk_alert=s:size
 settings.new_project_defaults_settings=s:value
+settings.notifications_background_only_notice=s:problem
 settings.project_count_value=i:count
 settings.read_error=s:reason
 settings.remove_non_authority_footer=s:name

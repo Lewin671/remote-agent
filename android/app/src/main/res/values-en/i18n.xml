@@ -1677,7 +1677,6 @@
     <string name="settings_android_new_device_joined" formatted="false">"New device joined"</string>
     <string name="settings_android_new_version_value1">"New version %1$s"</string>
     <string name="settings_android_new_version_value1_available">"New version %1$s available"</string>
-    <string name="settings_android_only_affects_system_notifications_while_the_app_is_in_the" formatted="false">"\nOnly affects system notifications while the app is in the background; chat and approvals are unaffected"</string>
     <string name="settings_android_open_source_licenses" formatted="false">"Open source licenses"</string>
     <string name="settings_android_pairing_qr_code" formatted="false">"Pairing QR code"</string>
     <string name="settings_android_pending_and_unconfirmed_attachments" formatted="false">"Pending and unconfirmed attachments"</string>
@@ -1803,6 +1802,7 @@
     <string name="settings_no_record" formatted="false">"No record"</string>
     <string name="settings_nothing_to_clear" formatted="false">"Nothing to clear"</string>
     <string name="settings_notification_permission_help" formatted="false">"The browser denied notification permission. In site settings to the left of the address bar, allow Notifications, then return and turn on the switch."</string>
+    <string name="settings_notifications_background_only_notice">"%1$s\nOnly affects system notifications while the app is in the background; chat and approvals are unaffected"</string>
     <string name="settings_notifications_group_alerts" formatted="false">"Session &amp; schedule alerts"</string>
     <string name="settings_notifications_group_privacy" formatted="false">"Lock screen &amp; privacy"</string>
     <string name="settings_notifications_on_this_client" formatted="false">"Notifications on this client"</string>

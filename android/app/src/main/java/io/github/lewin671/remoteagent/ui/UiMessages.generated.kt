@@ -79,7 +79,7 @@ private class UiMessageSpec(
 )
 
 private val plainUiMessages: HashMap<String, Int> by lazy {
-    HashMap<String, Int>(2082).apply {
+    HashMap<String, Int>(2081).apply {
         registerPlainUiMessages0(this)
         registerPlainUiMessages1(this)
         registerPlainUiMessages2(this)
@@ -95,7 +95,7 @@ private val plainUiMessages: HashMap<String, Int> by lazy {
 }
 
 private val formattedUiMessages: HashMap<String, UiMessageSpec> by lazy {
-    HashMap<String, UiMessageSpec>(663).apply {
+    HashMap<String, UiMessageSpec>(665).apply {
         registerFormattedUiMessages0(this)
         registerFormattedUiMessages1(this)
         registerFormattedUiMessages2(this)
@@ -1185,7 +1185,6 @@ private fun registerPlainUiMessages7(m: HashMap<String, Int>) {
     m["settings.android_new_computer"] = R.string.settings_android_new_computer
     m["settings.android_new_device"] = R.string.settings_android_new_device
     m["settings.android_new_device_joined"] = R.string.settings_android_new_device_joined
-    m["settings.android_only_affects_system_notifications_while_the_app_is_in_the"] = R.string.settings_android_only_affects_system_notifications_while_the_app_is_in_the
     m["settings.android_open_source_licenses"] = R.string.settings_android_open_source_licenses
     m["settings.android_pairing_qr_code"] = R.string.settings_android_pairing_qr_code
     m["settings.android_pending_and_unconfirmed_attachments"] = R.string.settings_android_pending_and_unconfirmed_attachments
@@ -1325,10 +1324,10 @@ private fun registerPlainUiMessages7(m: HashMap<String, Int>) {
     m["settings.section_this_device"] = R.string.settings_section_this_device
     m["settings.security_notifications"] = R.string.settings_security_notifications
     m["settings.server_and_connection"] = R.string.settings_server_and_connection
+    m["settings.session_alerts_are_off_you_will_not_be_notified"] = R.string.settings_session_alerts_are_off_you_will_not_be_notified
 }
 
 private fun registerPlainUiMessages8(m: HashMap<String, Int>) {
-    m["settings.session_alerts_are_off_you_will_not_be_notified"] = R.string.settings_session_alerts_are_off_you_will_not_be_notified
     m["settings.sessions_end_automatically_after_this_much_inactivity_not_running"] = R.string.settings_sessions_end_automatically_after_this_much_inactivity_not_running
     m["settings.set_the_name_and_notification_preferences_on_that_device"] = R.string.settings_set_the_name_and_notification_preferences_on_that_device
     m["settings.signed_account_state_confirms_this_device_was_removed_sessions"] = R.string.settings_signed_account_state_confirms_this_device_was_removed_sessions
@@ -1478,10 +1477,10 @@ private fun registerPlainUiMessages8(m: HashMap<String, Int>) {
     m["transport.detail_relay_only"] = R.string.transport_detail_relay_only
     m["transport.diag_active_path"] = R.string.transport_diag_active_path
     m["transport.diag_channel"] = R.string.transport_diag_channel
+    m["transport.diag_check_path"] = R.string.transport_diag_check_path
 }
 
 private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
-    m["transport.diag_check_path"] = R.string.transport_diag_check_path
     m["transport.diag_check_peer"] = R.string.transport_diag_check_peer
     m["transport.diag_check_retry"] = R.string.transport_diag_check_retry
     m["transport.diag_close_background"] = R.string.transport_diag_close_background
@@ -1631,10 +1630,10 @@ private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
     m["transport.reason_daemon_disabled"] = R.string.transport_reason_daemon_disabled
     m["transport.reason_failed"] = R.string.transport_reason_failed
     m["transport.reason_failed_no_retry"] = R.string.transport_reason_failed_no_retry
+    m["transport.reason_lost"] = R.string.transport_reason_lost
 }
 
 private fun registerPlainUiMessages10(m: HashMap<String, Int>) {
-    m["transport.reason_lost"] = R.string.transport_reason_lost
     m["transport.reason_lost_retry"] = R.string.transport_reason_lost_retry
     m["transport.reason_no_response"] = R.string.transport_reason_no_response
     m["transport.reason_no_traversal"] = R.string.transport_reason_no_traversal
@@ -2079,6 +2078,7 @@ private fun registerFormattedUiMessages2(m: HashMap<String, UiMessageSpec>) {
     m["settings.machine_disambiguator_a11y"] = UiMessageSpec(R.string.settings_machine_disambiguator_a11y, arrayOf("value"))
     m["settings.machine_sub_disk_alert"] = UiMessageSpec(R.string.settings_machine_sub_disk_alert, arrayOf("size"))
     m["settings.new_project_defaults_settings"] = UiMessageSpec(R.string.settings_new_project_defaults_settings, arrayOf("value"))
+    m["settings.notifications_background_only_notice"] = UiMessageSpec(R.string.settings_notifications_background_only_notice, arrayOf("problem"))
     m["settings.project_count_value"] = UiMessageSpec(R.string.settings_project_count_value, arrayOf("count"))
     m["settings.read_error"] = UiMessageSpec(R.string.settings_read_error, arrayOf("reason"))
     m["settings.remove_non_authority_footer"] = UiMessageSpec(R.string.settings_remove_non_authority_footer, arrayOf("name"))
@@ -2153,10 +2153,10 @@ private fun registerFormattedUiMessages2(m: HashMap<String, UiMessageSpec>) {
     m["transport.diag_probe_ontime_max"] = UiMessageSpec(R.string.transport_diag_probe_ontime_max, arrayOf("count", "max"))
     m["transport.diag_probe_sent"] = UiMessageSpec(R.string.transport_diag_probe_sent, arrayOf("count"))
     m["transport.diag_probe_unmatched"] = UiMessageSpec(R.string.transport_diag_probe_unmatched, arrayOf("count"))
-    m["transport.diag_rej_value"] = UiMessageSpec(R.string.transport_diag_rej_value, arrayOf("count", "kind", "reason"))
 }
 
 private fun registerFormattedUiMessages3(m: HashMap<String, UiMessageSpec>) {
+    m["transport.diag_rej_value"] = UiMessageSpec(R.string.transport_diag_rej_value, arrayOf("count", "kind", "reason"))
     m["transport.diag_report_browser"] = UiMessageSpec(R.string.transport_diag_report_browser, arrayOf("value"))
     m["transport.diag_report_round"] = UiMessageSpec(R.string.transport_diag_report_round, arrayOf("age", "n"))
     m["transport.diag_report_verdict"] = UiMessageSpec(R.string.transport_diag_report_verdict, arrayOf("verdict"))

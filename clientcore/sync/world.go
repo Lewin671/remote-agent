@@ -199,6 +199,11 @@ func (e *Engine) IsStopped() bool {
 	return e != nil && e.stopped
 }
 
+// SecurityLoaded reports whether the account security directory has finished loading.
+func (e *Engine) SecurityLoaded() bool {
+	return e != nil && e.security.Loaded
+}
+
 // CanUseMachineCache reports whether local schedule/usage caches for machineID are
 // authorized under the loaded security state. Before security loads (cold start),
 // signed caches remain readable offline; once security loads, both self membership

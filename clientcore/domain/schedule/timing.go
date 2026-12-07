@@ -396,49 +396,67 @@ func (d TimingDraft) Clone() TimingDraft {
 	return d
 }
 
-// EqualDraft reports whether two timing drafts have identical user-editable fields.
+// EqualDraft reports whether two timing drafts have identical active user-editable fields
+// for their current Kind and recurrence End mode.
 func (d TimingDraft) EqualDraft(other TimingDraft) bool {
-	if d.Kind != other.Kind ||
-		d.AfterTurnUnselected != other.AfterTurnUnselected ||
-		strings.TrimSpace(d.Zone) != strings.TrimSpace(other.Zone) ||
-		d.Workdays != other.Workdays ||
-		!slices.Equal(uniqueSortedWeekdays(d.Weekdays), uniqueSortedWeekdays(other.Weekdays)) ||
-		d.Interval != other.Interval ||
-		d.Unit != other.Unit ||
-		d.End != other.End ||
-		d.Count != other.Count ||
-		d.JitterMinutes != other.JitterMinutes {
+	if d.Kind != other.Kind || d.AfterTurnUnselected != other.AfterTurnUnselected {
 		return false
 	}
-	if d.Kind == TimingOnce {
+	if d.AfterTurnUnselected || d.Kind == TimingAfterTurn {
+		return true
+	}
+	if d.NeedsZone() && strings.TrimSpace(d.Zone) != strings.TrimSpace(other.Zone) {
+		return false
+	}
+	switch d.Kind {
+	case TimingOnce:
 		if d.AtEdited != other.AtEdited {
 			return false
 		}
 		if d.AtEdited || (d.AtMs == 0 && other.AtMs == 0) {
-			if d.Date != other.Date || d.Time != other.Time {
-				return false
-			}
-		} else if d.AtMs != other.AtMs {
+			return d.Date == other.Date && d.Time == other.Time
+		}
+		return d.AtMs == other.AtMs
+	case TimingDaily:
+		if d.Time != other.Time || d.Workdays != other.Workdays || d.JitterMinutes != other.JitterMinutes {
 			return false
 		}
-	} else if d.Kind == TimingDaily || d.Kind == TimingWeekly {
-		if d.Time != other.Time {
+		return equalRecurrenceEnd(d, other)
+	case TimingWeekly:
+		if d.Time != other.Time ||
+			!slices.Equal(uniqueSortedWeekdays(d.Weekdays), uniqueSortedWeekdays(other.Weekdays)) ||
+			d.JitterMinutes != other.JitterMinutes {
 			return false
 		}
+		return equalRecurrenceEnd(d, other)
+	case TimingInterval:
+		if d.Interval != other.Interval || d.Unit != other.Unit {
+			return false
+		}
+		return equalRecurrenceEnd(d, other)
+	default:
+		return true
 	}
-	if d.Kind != TimingOnce && d.End == EndDate {
+}
+
+func equalRecurrenceEnd(d, other TimingDraft) bool {
+	if d.End != other.End {
+		return false
+	}
+	switch d.End {
+	case EndCount:
+		return strings.TrimSpace(d.Count) == strings.TrimSpace(other.Count)
+	case EndDate:
 		if d.UntilEdited != other.UntilEdited {
 			return false
 		}
 		if d.UntilEdited || (d.UntilMs == 0 && other.UntilMs == 0) {
-			if d.UntilDate != other.UntilDate {
-				return false
-			}
-		} else if d.UntilMs != other.UntilMs {
-			return false
+			return d.UntilDate == other.UntilDate
 		}
+		return d.UntilMs == other.UntilMs
+	default:
+		return true
 	}
-	return true
 }
 
 // BuildTrigger validates TimingDraft and produces a Trigger JSON model or a localizable error Text.

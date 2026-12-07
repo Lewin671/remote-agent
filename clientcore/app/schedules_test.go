@@ -180,6 +180,32 @@ func settleUnknownCommand(c *Core, dc *corev1.DispatchCommandEffect, nowMs int64
 	})
 }
 
+func settleRejectedScheduleCommand(t *testing.T, c *Core, dc *corev1.DispatchCommandEffect, nowMs int64, reason string) *corev1.EffectBatch {
+	t.Helper()
+	res := &v1.CommandResult{
+		Outcome:   "rejected",
+		Reason:    reason,
+		ErrorCode: reason,
+	}
+	return c.Dispatch(&corev1.Event{
+		NowMs: nowMs,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
+			CommandOutcome: &corev1.CommandOutcomeEvent{
+				RequestId:         dc.RequestId,
+				AttemptId:         dc.AttemptId,
+				Source:            corev1.OutcomeSource_OUTCOME_SOURCE_DAEMON,
+				AttemptBound:      true,
+				Signed:            true,
+				HashesMatch:       true,
+				OuterMatchesInner: true,
+				OuterOutcome:      "rejected",
+				OuterReason:       reason,
+				RawResult:         testrelay.MustRaw(res),
+			},
+		}}},
+	})
+}
+
 func viewSchedulesVM(t *testing.T, c *Core) *corev1.SchedulesViewModel {
 	t.Helper()
 	vm, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Schedules{Schedules: &corev1.SchedulesScreenRequest{}}})
@@ -1972,7 +1998,7 @@ func TestScheduleFormTimingZoneDirtyHandshakeAndModelPanel(t *testing.T) {
 		t.Fatalf("afterTurnUnselected apply must emit CLOSE_FORM and close form (closed=%v, open=%v)", closedAT, viewFormVM(t, c, atForm.FormKey).Open)
 	}
 
-	// 5. EDIT_TIMING: normal apply directly submits update RPC and shows Saving label while busy.
+	// 5. EDIT_TIMING: failed/blocked apply keeps dirty=true so closing still prompts; succeeding apply closes cleanly.
 	c.Dispatch(&corev1.Event{
 		NowMs: 1791633600160,
 		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormOpen{
@@ -2004,7 +2030,31 @@ func TestScheduleFormTimingZoneDirtyHandshakeAndModelPanel(t *testing.T) {
 		t.Fatalf("busy EDIT_TIMING = (busy=%v, doneLabel=%q, doneEnabled=%v)",
 			busyEditVM.Mutation.Busy, busyEditVM.Timing.DoneLabel.GetKey(), busyEditVM.Timing.TimingDoneEnabled)
 	}
-	settleScheduleCommand(t, c, editDCs[0], 1791633600180, []byte(`{"task":{"id":"t-daily","revision":4,"status":"active","source":"client","spec":{"title":"Daily","message":"daily msg","trigger":{"type":"calendar","time":"09:30","timezone":"UTC"},"target":{"type":"new_session","cwd":"/Users/me/app","agent":"codex","mode":"ask"}}}}`), "", "")
+	// Rejected update RPC keeps form open and preserves dirty/has_unsaved_changes so closing prompts.
+	settleRejectedScheduleCommand(t, c, editDCs[0], 1791633600172, "invalid_body")
+	rejectedEditVM := viewFormVM(t, c, editTimingVM.FormKey)
+	if !rejectedEditVM.Open || !rejectedEditVM.Timing.Dirty || !rejectedEditVM.HasUnsavedChanges {
+		t.Fatalf("rejected EDIT_TIMING must stay open and dirty: open=%v timingDirty=%v hasUnsaved=%v",
+			rejectedEditVM.Open, rejectedEditVM.Timing.Dirty, rejectedEditVM.HasUnsavedChanges)
+	}
+	// Re-applying after rejection dispatches again and closes on success.
+	retryBatch := c.Dispatch(&corev1.Event{
+		NowMs: 1791633600175,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormUpdateTiming{
+			ScheduleFormUpdateTiming: &corev1.ScheduleFormUpdateTimingAction{
+				FormKey: editTimingVM.FormKey,
+				Apply:   true,
+			},
+		}}},
+	})
+	retryDCs := findScheduleDispatches(retryBatch, "update")
+	if len(retryDCs) != 1 {
+		t.Fatalf("retry EDIT_TIMING apply must dispatch 1 update RPC, got %d", len(retryDCs))
+	}
+	settleScheduleCommand(t, c, retryDCs[0], 1791633600180, []byte(`{"task":{"id":"t-daily","revision":4,"status":"active","source":"client","spec":{"title":"Daily","message":"daily msg","trigger":{"type":"calendar","time":"09:30","timezone":"UTC"},"target":{"type":"new_session","cwd":"/Users/me/app","agent":"codex","mode":"ask"}}}}`), "", "")
+	if viewFormVM(t, c, editTimingVM.FormKey).Open {
+		t.Fatalf("successful EDIT_TIMING retry must close form")
+	}
 
 	// 6. EDIT_MESSAGE: unchanged submit closes form without RPC; reverting message clears has_unsaved_changes.
 	c.Dispatch(&corev1.Event{
@@ -2053,6 +2103,44 @@ func TestScheduleFormTimingZoneDirtyHandshakeAndModelPanel(t *testing.T) {
 	}
 	if !closedMsg || viewFormVM(t, c, msgVM.FormKey).Open {
 		t.Fatalf("unchanged EDIT_MESSAGE submit must emit CLOSE_FORM and close form (closed=%v, open=%v)", closedMsg, viewFormVM(t, c, msgVM.FormKey).Open)
+	}
+
+	// 7. EDIT_TIMING early return when offline (!Writable) must preserve dirty/has_unsaved_changes.
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600210,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormOpen{
+			ScheduleFormOpen: &corev1.ScheduleFormOpenAction{
+				Mode:          corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_EDIT_TIMING,
+				MachineId:     "m-1",
+				TaskId:        "t-daily",
+				LocalTimezone: "UTC",
+			},
+		}}},
+	})
+	offForm := viewFormVM(t, c, "")
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600215,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_NetworkChanged{
+			NetworkChanged: &corev1.NetworkChangedEvent{Available: false},
+		}}},
+	})
+	offlineApplyBatch := c.Dispatch(&corev1.Event{
+		NowMs: 1791633600220,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormUpdateTiming{
+			ScheduleFormUpdateTiming: &corev1.ScheduleFormUpdateTimingAction{
+				FormKey: offForm.FormKey,
+				Time:    proto.String("10:15"),
+				Apply:   true,
+			},
+		}}},
+	})
+	if len(findScheduleDispatches(offlineApplyBatch, "update")) != 0 {
+		t.Fatalf("offline EDIT_TIMING apply must not dispatch update RPC")
+	}
+	offlineEditVM := viewFormVM(t, c, offForm.FormKey)
+	if !offlineEditVM.Open || !offlineEditVM.Timing.Dirty || !offlineEditVM.HasUnsavedChanges {
+		t.Fatalf("offline EDIT_TIMING apply must stay open and dirty: open=%v timingDirty=%v hasUnsaved=%v",
+			offlineEditVM.Open, offlineEditVM.Timing.Dirty, offlineEditVM.HasUnsavedChanges)
 	}
 }
 

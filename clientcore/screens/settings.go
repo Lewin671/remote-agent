@@ -667,7 +667,7 @@ func buildNotificationsView(n NotificationPrefs, nativeApp bool) *corev1.Notific
 		}
 		if problem != nil {
 			v.Banners = append(v.Banners, &corev1.BannerView{
-				Text:           text.JoinLiteral("", problem, text.Msg(text.KeySettingsAndroidOnlyAffectsSystemNotificationsWhileTheAppIsInThe)),
+				Text:           text.Msg(text.KeySettingsNotificationsBackgroundOnlyNotice, text.ArgText("problem", problem)),
 				ActionLabel:    actionLabel,
 				Action:         action,
 				ActionDisabled: action == corev1.BannerAction_BANNER_ACTION_UNSPECIFIED || busy,

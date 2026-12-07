@@ -529,27 +529,27 @@ func TestShellDelegatedTimingResolutionInZoneAndDST(t *testing.T) {
 			wantZoneOut string
 		}{
 			{
-				name:      "spring_forward_gap_once_NY",
-				draft:     TimingDraft{Kind: TimingOnce, Date: "2026-03-08", Time: "02:30", Zone: "America/New_York"},
-				useOracle: true,
+				name:       "spring_forward_gap_once_NY",
+				draft:      TimingDraft{Kind: TimingOnce, Date: "2026-03-08", Time: "02:30", Zone: "America/New_York"},
+				useOracle:  true,
 				wantErrKey: text.KeyScheduleDaylightSavingTimeSkipsThisTimeInTheSelected,
 			},
 			{
-				name:      "spring_forward_gap_once_LA",
-				draft:     TimingDraft{Kind: TimingOnce, Date: "2027-03-14", Time: "02:30", Zone: "America/Los_Angeles"},
-				useOracle: true,
+				name:       "spring_forward_gap_once_LA",
+				draft:      TimingDraft{Kind: TimingOnce, Date: "2027-03-14", Time: "02:30", Zone: "America/Los_Angeles"},
+				useOracle:  true,
 				wantErrKey: text.KeyScheduleDaylightSavingTimeSkipsThisTimeInTheSelected,
 			},
 			{
-				name:      "spring_forward_gap_once_Berlin",
-				draft:     TimingDraft{Kind: TimingOnce, Date: "2026-03-29", Time: "02:30", Zone: "Europe/Berlin"},
-				useOracle: true,
+				name:       "spring_forward_gap_once_Berlin",
+				draft:      TimingDraft{Kind: TimingOnce, Date: "2026-03-29", Time: "02:30", Zone: "Europe/Berlin"},
+				useOracle:  true,
 				wantErrKey: text.KeyScheduleDaylightSavingTimeSkipsThisTimeInTheSelected,
 			},
 			{
-				name:      "spring_forward_30m_gap_Lord_Howe",
-				draft:     TimingDraft{Kind: TimingOnce, Date: "2026-10-04", Time: "02:15", Zone: "Australia/Lord_Howe"},
-				useOracle: true,
+				name:       "spring_forward_30m_gap_Lord_Howe",
+				draft:      TimingDraft{Kind: TimingOnce, Date: "2026-10-04", Time: "02:15", Zone: "Australia/Lord_Howe"},
+				useOracle:  true,
 				wantErrKey: text.KeyScheduleDaylightSavingTimeSkipsThisTimeInTheSelected,
 			},
 			{
@@ -591,9 +591,9 @@ func TestShellDelegatedTimingResolutionInZoneAndDST(t *testing.T) {
 				wantErrKey: text.KeyScheduleDaylightSavingTimeSkipsThisTimeInTheSelected,
 			},
 			{
-				name:      "invalid_iana_zone_with_slash_rejected_by_shell",
-				draft:     TimingDraft{Kind: TimingDaily, Time: "08:00", Zone: "Asia/NoSuchCity"},
-				useOracle: true,
+				name:       "invalid_iana_zone_with_slash_rejected_by_shell",
+				draft:      TimingDraft{Kind: TimingDaily, Time: "08:00", Zone: "Asia/NoSuchCity"},
+				useOracle:  true,
 				wantErrKey: text.KeyScheduleIosChooseAValidIanaTimeZone,
 			},
 			{
@@ -633,10 +633,10 @@ func TestShellDelegatedTimingResolutionInZoneAndDST(t *testing.T) {
 				wantAt:     "2026-10-10T08:00:00Z",
 			},
 			{
-				name:       "utc_end_date_resolves_without_shell_until_ms",
-				draft:      TimingDraft{Kind: TimingDaily, Time: "08:00", Zone: "Etc/GMT", End: EndDate, UntilDate: "2026-10-10"},
-				explicitIn: &TimingBuildInput{NowMs: nowMs},
-				wantUntil:  "2026-10-10T23:59:59Z",
+				name:        "utc_end_date_resolves_without_shell_until_ms",
+				draft:       TimingDraft{Kind: TimingDaily, Time: "08:00", Zone: "Etc/GMT", End: EndDate, UntilDate: "2026-10-10"},
+				explicitIn:  &TimingBuildInput{NowMs: nowMs},
+				wantUntil:   "2026-10-10T23:59:59Z",
 				wantZoneOut: "Etc/GMT",
 			},
 			{
@@ -779,4 +779,129 @@ func TestShellDelegatedTimingResolutionInZoneAndDST(t *testing.T) {
 			t.Fatalf("utcCal = (%q, %d), want (2027-10-11, %d)", utcCal.UntilDate, utcCal.UntilMs, laUntilMs)
 		}
 	})
+}
+
+func TestTimingDraftEqualDraftIgnoresHiddenFields(t *testing.T) {
+	base := TimingDraft{
+		Kind:          TimingDaily,
+		Date:          "2026-10-01",
+		Time:          "09:00",
+		Zone:          "Asia/Shanghai",
+		Workdays:      false,
+		Weekdays:      []int{1, 3},
+		Interval:      "2",
+		Unit:          UnitHours,
+		End:           EndNever,
+		Count:         "5",
+		UntilDate:     "2026-12-01",
+		JitterMinutes: 15,
+	}
+
+	cases := []struct {
+		name      string
+		setup     func(a, b *TimingDraft)
+		wantEqual bool
+	}{
+		{
+			name: "daily_ignores_hidden_weekdays_interval_date_count_until",
+			setup: func(a, b *TimingDraft) {
+				b.Weekdays = []int{2, 4, 5}
+				b.Interval = "9"
+				b.Unit = UnitDays
+				b.Date = "2027-01-01"
+				b.Count = "99"
+				b.UntilDate = "2027-06-01"
+			},
+			wantEqual: true,
+		},
+		{
+			name: "daily_detects_active_workdays_or_time_change",
+			setup: func(a, b *TimingDraft) {
+				b.Workdays = true
+			},
+			wantEqual: false,
+		},
+		{
+			name: "weekly_ignores_hidden_workdays_interval_date_until_when_end_count",
+			setup: func(a, b *TimingDraft) {
+				a.Kind, b.Kind = TimingWeekly, TimingWeekly
+				a.End, b.End = EndCount, EndCount
+				b.Workdays = true
+				b.Interval = "12"
+				b.Date = "2027-02-02"
+				b.UntilDate = "2027-09-09"
+			},
+			wantEqual: true,
+		},
+		{
+			name: "weekly_detects_active_weekdays_and_count",
+			setup: func(a, b *TimingDraft) {
+				a.Kind, b.Kind = TimingWeekly, TimingWeekly
+				a.End, b.End = EndCount, EndCount
+				b.Weekdays = []int{1, 5}
+			},
+			wantEqual: false,
+		},
+		{
+			name: "interval_never_ignores_hidden_zone_weekdays_time_jitter_count",
+			setup: func(a, b *TimingDraft) {
+				a.Kind, b.Kind = TimingInterval, TimingInterval
+				a.End, b.End = EndNever, EndNever
+				b.Zone = "America/Los_Angeles"
+				b.Weekdays = []int{6}
+				b.Workdays = true
+				b.Time = "23:59"
+				b.JitterMinutes = 60
+				b.Count = "42"
+				b.UntilDate = "2028-01-01"
+			},
+			wantEqual: true,
+		},
+		{
+			name: "interval_end_date_detects_zone_change",
+			setup: func(a, b *TimingDraft) {
+				a.Kind, b.Kind = TimingInterval, TimingInterval
+				a.End, b.End = EndDate, EndDate
+				b.Zone = "UTC"
+			},
+			wantEqual: false,
+		},
+		{
+			name: "once_ignores_hidden_recurrence_and_jitter_fields",
+			setup: func(a, b *TimingDraft) {
+				a.Kind, b.Kind = TimingOnce, TimingOnce
+				b.Weekdays = []int{7}
+				b.Workdays = true
+				b.Interval = "10"
+				b.End = EndCount
+				b.Count = "3"
+				b.UntilDate = "2028-01-01"
+				b.JitterMinutes = 30
+			},
+			wantEqual: true,
+		},
+		{
+			name: "after_turn_unselected_ignores_all_hidden_fields",
+			setup: func(a, b *TimingDraft) {
+				a.Kind, b.Kind = TimingAfterTurn, TimingAfterTurn
+				a.AfterTurnUnselected, b.AfterTurnUnselected = true, true
+				b.Date = "2028-03-03"
+				b.Time = "12:34"
+				b.Zone = "UTC"
+				b.Weekdays = []int{1, 2, 3, 4}
+				b.Interval = "99"
+			},
+			wantEqual: true,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			a, b := base.Clone(), base.Clone()
+			tc.setup(&a, &b)
+			if got := a.EqualDraft(b); got != tc.wantEqual {
+				t.Fatalf("EqualDraft() = %v, want %v (a=%+v b=%+v)", got, tc.wantEqual, a, b)
+			}
+		})
+	}
 }

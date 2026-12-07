@@ -1292,7 +1292,6 @@ export interface MessageArgs {
   "settings.android_download_and_install_value1": { value1: string };
   "settings.android_downloading_value1_value2": { value1: string; value2: string };
   "settings.android_install": { [name: string]: never };
-  "settings.android_only_affects_system_notifications_while_the_app_is_in_the": { [name: string]: never };
   "settings.appearance": { [name: string]: never };
   "settings.approval_timeout": { [name: string]: never };
   "settings.attachment_storage": { [name: string]: never };
@@ -1387,6 +1386,7 @@ export interface MessageArgs {
   "settings.no_record": { [name: string]: never };
   "settings.nothing_to_clear": { [name: string]: never };
   "settings.notification_permission_help": { [name: string]: never };
+  "settings.notifications_background_only_notice": { problem: string };
   "settings.notifications_group_alerts": { [name: string]: never };
   "settings.notifications_group_privacy": { [name: string]: never };
   "settings.notifications_on_this_client": { [name: string]: never };
@@ -3587,7 +3587,6 @@ export const defaultMessages = {
   "settings.android_download_and_install_value1": "下载并安装（{value1}）",
   "settings.android_downloading_value1_value2": "正在下载 {value1} / {value2}",
   "settings.android_install": "安装",
-  "settings.android_only_affects_system_notifications_while_the_app_is_in_the": "\n仅影响 App 在后台时的系统通知，不影响聊天和审批",
   "settings.appearance": "外观",
   "settings.approval_timeout": "审批超时",
   "settings.attachment_storage": "附件存储",
@@ -3682,6 +3681,7 @@ export const defaultMessages = {
   "settings.no_record": "没有记录",
   "settings.nothing_to_clear": "没有可清理的",
   "settings.notification_permission_help": "浏览器拒绝了通知权限。在地址栏左边的网站设置里把「通知」改成允许，再回来打开开关。",
+  "settings.notifications_background_only_notice": "{problem}\n仅影响 App 在后台时的系统通知，不影响聊天和审批",
   "settings.notifications_group_alerts": "会话与定时提醒",
   "settings.notifications_group_privacy": "锁屏与隐私",
   "settings.notifications_on_this_client": "本客户端的通知",

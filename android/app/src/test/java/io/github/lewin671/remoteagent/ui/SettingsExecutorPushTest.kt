@@ -122,7 +122,10 @@ class SettingsExecutorPushTest {
             assertEquals(PushRegistrationState.PUSH_REGISTRATION_STATE_FAILED, afterFail.pushState)
             assertTrue(
                 "Push failure detail must flow into Core NotificationsView banner: ${afterFail.bannersList}",
-                afterFail.bannersList.any { b -> b.text.joinList.any { it.literal == "localized failure" } },
+                afterFail.bannersList.any { b ->
+                    b.text.key == "settings.notifications_background_only_notice" &&
+                        b.text.argsList.any { it.name == "problem" && it.textValue.literal == "localized failure" }
+                },
             )
             assertEquals(listOf(Triple(true, true, true)), syncCalls)
             val afterToggleEffects = persistedEffects.drop(persistCountAfterHydrate)

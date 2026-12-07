@@ -1976,6 +1976,10 @@ func TestBuildNotificationsViewBanners(t *testing.T) {
 					t.Fatalf("len(Banners)=%d, want %d", len(got.GetBanners()), tc.wantBanners)
 				}
 				b := got.GetBanners()[0]
+				if b.GetText().GetKey() != text.KeySettingsNotificationsBackgroundOnlyNotice ||
+					len(b.GetText().GetArgs()) != 1 || b.GetText().GetArgs()[0].GetName() != "problem" {
+					t.Fatalf("banner text must use parameterized i18n key without sentence join, got %+v", b.GetText())
+				}
 				if b.GetAction() != tc.wantAction || b.GetActionLabel().GetKey() != tc.wantActionKey {
 					t.Fatalf("action=(%v, %q), want (%v, %q)", b.GetAction(), b.GetActionLabel().GetKey(), tc.wantAction, tc.wantActionKey)
 				}

@@ -1310,7 +1310,6 @@
 "settings_android_download_and_install_value1" = "下载并安装（%1$@）";
 "settings_android_downloading_value1_value2" = "正在下载 %1$@ / %2$@";
 "settings_android_install" = "安装";
-"settings_android_only_affects_system_notifications_while_the_app_is_in_the" = "\n仅影响 App 在后台时的系统通知，不影响聊天和审批";
 "settings_appearance" = "外观";
 "settings_approval_timeout" = "审批超时";
 "settings_attachment_storage" = "附件存储";
@@ -1442,6 +1441,7 @@
 "settings_no_record" = "没有记录";
 "settings_nothing_to_clear" = "没有可清理的";
 "settings_notification_permission_help" = "浏览器拒绝了通知权限。在地址栏左边的网站设置里把「通知」改成允许，再回来打开开关。";
+"settings_notifications_background_only_notice" = "%1$@\n仅影响 App 在后台时的系统通知，不影响聊天和审批";
 "settings_notifications_group_alerts" = "会话与定时提醒";
 "settings_notifications_group_privacy" = "锁屏与隐私";
 "settings_notifications_on_this_client" = "本客户端的通知";

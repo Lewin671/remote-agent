@@ -1499,7 +1499,7 @@ const (
 
 func (c *Core) reconcileConnDisconnectTick(effects *[]*corev1.Effect) {
 	w := c.m.sync.World()
-	want := c.m.sync.IsForeground() && !c.m.sync.IsStopped() && w.DisconnectedAtMs > 0 && c.buildSyncState(sync.SyncStateOpts{}).SecurityLoaded
+	want := c.m.sync.IsForeground() && !c.m.sync.IsStopped() && w.DisconnectedAtMs > 0 && c.m.sync.SecurityLoaded()
 	active := c.m.sync.IsAppTimerActive(corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, connDisconnectTickKey)
 	if want == active {
 		return

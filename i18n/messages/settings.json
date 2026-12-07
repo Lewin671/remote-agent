@@ -640,14 +640,19 @@
     }
   },
   {
-    "key": "settings.android_only_affects_system_notifications_while_the_app_is_in_the",
-    "zh-CN": "\n仅影响 App 在后台时的系统通知，不影响聊天和审批",
-    "en": "\nOnly affects system notifications while the app is in the background; chat and approvals are unaffected",
-    "notes": "Android Settings 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
+    "key": "settings.notifications_background_only_notice",
+    "zh-CN": "{problem}\n仅影响 App 在后台时的系统通知，不影响聊天和审批",
+    "en": "{problem}\nOnly affects system notifications while the app is in the background; chat and approvals are unaffected",
+    "notes": "原生 App 通知设置页横幅：先说明当前推送或权限问题，换行后补充仅影响后台系统通知。变量 problem 为具体问题说明，请保留换行与原文语义。",
+    "params": {
+      "problem": {
+        "type": "string",
+        "example": "系统通知权限未开启"
+      }
+    },
     "platforms": [
-      "android",
       "web",
+      "android",
       "ios"
     ],
     "status": {

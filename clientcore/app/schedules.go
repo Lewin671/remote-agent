@@ -2314,11 +2314,11 @@ func (c *Core) handleScheduleFormUpdateTiming(ctx *sync.StepContext, act *corev1
 			form.TimingError = nil
 			form.Dirty = true
 			form.TimingRevision++
-			form.TimingBaseline = form.Timing.Clone()
 			if form.Mode == corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_EDIT_TIMING {
 				c.handleScheduleFormSubmit(ctx, &corev1.ScheduleFormBoolAction{FormKey: form.FormKey, Value: false}, effects)
 				return
 			}
+			form.TimingBaseline = form.Timing.Clone()
 			form.TimingAppliedSeq++
 		}
 	}

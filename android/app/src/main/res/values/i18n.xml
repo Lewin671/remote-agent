@@ -1589,7 +1589,6 @@
     <string name="settings_android_new_device_joined" formatted="false">"设备已加入"</string>
     <string name="settings_android_new_version_value1">"新版本 %1$s"</string>
     <string name="settings_android_new_version_value1_available">"有新版本 %1$s"</string>
-    <string name="settings_android_only_affects_system_notifications_while_the_app_is_in_the" formatted="false">"\n仅影响 App 在后台时的系统通知，不影响聊天和审批"</string>
     <string name="settings_android_open_source_licenses" formatted="false">"开源许可"</string>
     <string name="settings_android_pairing_qr_code" formatted="false">"配对二维码"</string>
     <string name="settings_android_pending_and_unconfirmed_attachments" formatted="false">"待发和待确认附件"</string>
@@ -1715,6 +1714,7 @@
     <string name="settings_no_record" formatted="false">"没有记录"</string>
     <string name="settings_nothing_to_clear" formatted="false">"没有可清理的"</string>
     <string name="settings_notification_permission_help" formatted="false">"浏览器拒绝了通知权限。在地址栏左边的网站设置里把「通知」改成允许，再回来打开开关。"</string>
+    <string name="settings_notifications_background_only_notice">"%1$s\n仅影响 App 在后台时的系统通知，不影响聊天和审批"</string>
     <string name="settings_notifications_group_alerts" formatted="false">"会话与定时提醒"</string>
     <string name="settings_notifications_group_privacy" formatted="false">"锁屏与隐私"</string>
     <string name="settings_notifications_on_this_client" formatted="false">"本客户端的通知"</string>
