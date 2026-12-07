@@ -40,6 +40,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,6 +81,7 @@ import io.github.lewin671.remoteagent.core.proto.SharedFileCardStatus
 import io.github.lewin671.remoteagent.core.proto.SharedFileKind
 import io.github.lewin671.remoteagent.core.proto.SharedFilePrimaryAction
 import java.io.File
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private val SharedSubtitleStyle = T.s13.copy(fontFeatureSettings = "tnum")
@@ -94,6 +96,7 @@ internal fun SharedFilesBlock(
     val context = LocalContext.current
     val host = LocalSharedFileHost.current
     val manager = host?.manager ?: RaApp.instance.sharedFiles
+    val scope = rememberCoroutineScope()
 
     Column(
         modifier = modifier.fillMaxWidth().padding(horizontal = ChatSide, vertical = 4.dp),
@@ -116,7 +119,7 @@ internal fun SharedFilesBlock(
                 val file = localFile
                 value = if (item.status == SharedFileCardStatus.SHARED_FILE_CARD_STATUS_DOWNLOADED && file != null) {
                     val bmp = manager.loadThumbnail(file, item.kind, thumbPx)
-                    if (bmp == null && !file.isFile) {
+                    if (bmp == null && withContext(manager.ioDispatcher) { !file.isFile }) {
                         manager.reportLocalMissing(sessionId, item.fileId)
                     }
                     bmp
@@ -145,12 +148,16 @@ internal fun SharedFilesBlock(
                             else manager.startDownload(sessionId, item.fileId, autoOpenIfStaying = true)
                         SharedFilePrimaryAction.SHARED_FILE_PRIMARY_ACTION_PAUSE -> manager.pause(sessionId, item.fileId)
                         SharedFilePrimaryAction.SHARED_FILE_PRIMARY_ACTION_OPEN -> {
-                            val local = localFile?.takeIf { it.isFile }
-                                ?: manager.localFileIfDownloaded(sessionId, item.fileId, item.displayName)
-                            if (local != null) {
-                                openSharedFile(context, item, local, host)
-                            } else {
-                                manager.reportLocalMissing(sessionId, item.fileId)
+                            scope.launch {
+                                val local = withContext(manager.ioDispatcher) {
+                                    localFile?.takeIf { it.isFile }
+                                        ?: manager.localFileIfDownloaded(sessionId, item.fileId, item.displayName)
+                                }
+                                if (local != null) {
+                                    openSharedFile(context, item, local, host)
+                                } else {
+                                    manager.reportLocalMissing(sessionId, item.fileId)
+                                }
                             }
                         }
                         else -> Unit
@@ -166,7 +173,7 @@ internal fun SharedFilesBlock(
                 onButtonClick = handlePrimaryClick,
                 onLongClick = {
                     val coords = cardCoords
-                    if (item.menuItemsCount > 0 && host != null && coords != null && coords.isAttached) {
+                    if (item.hasContextMenu() && host != null && coords != null && coords.isAttached) {
                         host.menuTarget = SharedFileMenuRequest(
                             item = item,
                             cardBoundsOnScreen = Rect(coords.positionOnScreen(), coords.size.toSize()),

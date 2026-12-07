@@ -258,7 +258,15 @@ internal fun SharedFileHost(
     fun saveWithPermission(toastMsg: io.github.lewin671.remoteagent.core.UiMessage, save: suspend () -> Result<Unit>) {
         val runSave = {
             scope.launch {
-                if (save().isSuccess) Toast.makeText(context, copy(toastMsg), Toast.LENGTH_SHORT).show()
+                val result = save()
+                val msg = if (result.isSuccess) {
+                    copy(toastMsg)
+                } else {
+                    val reason = result.exceptionOrNull()?.message?.takeIf { it.isNotBlank() }
+                        ?: copy(UiMessages.sharedFileReasonUnknown())
+                    copy(UiMessages.commonSaveFailed(reason = reason))
+                }
+                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
             }
             Unit
         }
@@ -272,13 +280,17 @@ internal fun SharedFileHost(
         }
     }
 
-    fun dispatchMenuAction(action: SharedFileMenuAction, item: SessionSharedFileItem, localFile: File?) {
+    fun dispatchMenuAction(action: SharedFileMenuAction, item: SessionSharedFileItem, localFile: File? = null) {
         val name = item.displayName
-        fun resolveLocal(): File? {
-            val found = localFile?.takeIf { it.isFile }
-                ?: manager.localFileIfDownloaded(sessionId, item.fileId, name)
-            if (found == null) manager.reportLocalMissing(sessionId, item.fileId)
-            return found
+        fun withLocal(onFound: (File) -> Unit) {
+            scope.launch {
+                val found = withContext(manager.ioDispatcher) {
+                    localFile?.takeIf { it.isFile }
+                        ?: manager.localFileIfDownloaded(sessionId, item.fileId, name)
+                }
+                if (found != null) onFound(found)
+                else manager.reportLocalMissing(sessionId, item.fileId)
+            }
         }
         when (action) {
             SharedFileMenuAction.SHARED_FILE_MENU_ACTION_DOWNLOAD,
@@ -286,20 +298,16 @@ internal fun SharedFileHost(
             SharedFileMenuAction.SHARED_FILE_MENU_ACTION_RETRY -> liveHost.startDownload(item)
             SharedFileMenuAction.SHARED_FILE_MENU_ACTION_PAUSE -> manager.pause(sessionId, item.fileId)
             SharedFileMenuAction.SHARED_FILE_MENU_ACTION_CANCEL_DOWNLOAD -> manager.cancel(sessionId, item.fileId)
-            SharedFileMenuAction.SHARED_FILE_MENU_ACTION_SAVE_TO_ALBUM -> {
-                val local = resolveLocal() ?: return
+            SharedFileMenuAction.SHARED_FILE_MENU_ACTION_SAVE_TO_ALBUM -> withLocal { local ->
                 saveWithPermission(UiMessages.sharedFileToastSavedToAlbum()) { manager.saveToAlbum(local, item.kind, name) }
             }
-            SharedFileMenuAction.SHARED_FILE_MENU_ACTION_SAVE -> {
-                val local = resolveLocal() ?: return
+            SharedFileMenuAction.SHARED_FILE_MENU_ACTION_SAVE -> withLocal { local ->
                 saveWithPermission(UiMessages.sharedFileToastSavedToDownloads()) { manager.saveToDownloads(local, name) }
             }
-            SharedFileMenuAction.SHARED_FILE_MENU_ACTION_SHARE -> {
-                val local = resolveLocal() ?: return
+            SharedFileMenuAction.SHARED_FILE_MENU_ACTION_SHARE -> withLocal { local ->
                 manager.shareFile(context, local, name)
             }
-            SharedFileMenuAction.SHARED_FILE_MENU_ACTION_OPEN_WITH -> {
-                val local = resolveLocal() ?: return
+            SharedFileMenuAction.SHARED_FILE_MENU_ACTION_OPEN_WITH -> withLocal { local ->
                 if (!manager.openExternal(context, local, name)) {
                     liveHost.unopenableTarget = SharedFilePreviewTarget(item, local)
                 }
@@ -315,18 +323,13 @@ internal fun SharedFileHost(
 
             liveHost.menuTarget?.let { target ->
                 val freshItem = itemsById[target.item.fileId] ?: target.item
-                val localFile = if (freshItem.status == SharedFileCardStatus.SHARED_FILE_CARD_STATUS_DOWNLOADED) {
-                    manager.localFileIfDownloaded(sessionId, freshItem.fileId, freshItem.displayName)
-                } else {
-                    null
-                }
-                if (freshItem.status == SharedFileCardStatus.SHARED_FILE_CARD_STATUS_CLEANED || freshItem.menuItemsCount == 0) {
+                if (!freshItem.hasContextMenu()) {
                     liveHost.menuTarget = null
                 } else {
                     SharedFileContextMenuOverlay(
                         request = target.copy(item = freshItem),
                         onDismiss = { liveHost.menuTarget = null },
-                        onAction = { dispatchMenuAction(it, freshItem, localFile) },
+                        onAction = { dispatchMenuAction(it, freshItem) },
                         onDisabledAction = { reason ->
                             if (reason.isNotEmpty()) Toast.makeText(context, reason, Toast.LENGTH_SHORT).show()
                         },
@@ -424,6 +427,9 @@ internal fun SharedFileHost(
         )
     }
 }
+
+internal fun SessionSharedFileItem.hasContextMenu(): Boolean =
+    menuItemsCount > 0 || displayPath.isNotEmpty() || (hasSourceCaption() && sourceCaption.isCoreTextNotEmpty())
 
 internal fun openSharedFile(
     context: Context,

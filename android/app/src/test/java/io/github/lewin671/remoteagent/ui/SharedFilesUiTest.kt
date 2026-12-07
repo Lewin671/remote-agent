@@ -983,4 +983,21 @@ class SharedFilesUiTest {
         assertEquals(android.content.Intent.ACTION_CHOOSER, started.action)
         assertEquals("video/mp4", started.getParcelableExtra<android.content.Intent>(android.content.Intent.EXTRA_INTENT)!!.type)
     }
+
+    @Test
+    fun offlineAndCleanedCardsAllowLongPressSourceMenu() {
+        for (status in listOf(SharedFileCardStatus.SHARED_FILE_CARD_STATUS_OFFLINE, SharedFileCardStatus.SHARED_FILE_CARD_STATUS_CLEANED)) {
+            val item = sharedFileItem(
+                id = "f-${status.name}",
+                name = "report.pdf",
+                sizeBytes = 1024,
+                status = status,
+                displayPath = "~/docs/report.pdf",
+                menuItems = emptyList(),
+            )
+            assertTrue("expected $status with source header to allow context menu", item.hasContextMenu())
+        }
+        val empty = SessionSharedFileItem.getDefaultInstance()
+        assertFalse(empty.hasContextMenu())
+    }
 }
