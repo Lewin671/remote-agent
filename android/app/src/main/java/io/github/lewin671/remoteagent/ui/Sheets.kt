@@ -486,9 +486,27 @@ fun PlanPage(sid: String) {
     LaunchedEffect(remote, sid) { remote.openSession(sid) }
     val vm by remote.watchSession(sid).collectAsState(initial = SessionViewModel.getDefaultInstance())
     val hasPlan = vm.dock.hasItem && vm.dock.kind == SessionDockKind.SESSION_DOCK_KIND_PLAN
+    val timelinePlan = vm.timeline.itemsList.asReversed().firstOrNull {
+        it.kindCase == io.github.lewin671.remoteagent.core.proto.SessionTimelineItem.KindCase.PLAN &&
+            it.plan.markdown.isNotEmpty()
+    }?.plan
     PageScaffold(copy(UiMessages.modesPlan()), subtitle = uiText(vm.header.title).ifEmpty { null }) {
         if (!hasPlan) {
-            Text(copy(UiMessages.projectsReadingDirectory()), style = T.s15, color = pal.ink2, modifier = Modifier.padding(16.dp))
+            if (timelinePlan != null) {
+                Column(Modifier.weight(1f).verticalScrollFaded().padding(horizontal = 16.dp)) {
+                    Markdown(
+                        rememberResolvedMarkdown(timelinePlan.document, timelinePlan.hasDocument(), timelinePlan.markdown),
+                        bleed = 16.dp,
+                    )
+                }
+            } else {
+                Text(
+                    if (vm.timeline.loaded) copy(UiMessages.sessionApprovalResolved()) else copy(UiMessages.projectsReadingDirectory()),
+                    style = T.s15,
+                    color = pal.ink2,
+                    modifier = Modifier.padding(16.dp),
+                )
+            }
             return@PageScaffold
         }
         val plan = vm.dock.plan

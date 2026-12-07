@@ -270,7 +270,7 @@ internal fun ApprovalDock(
     if (dock.isSkeleton) return DockSkeleton()
     val d = rememberApprovalReply(sid, a.approvalId, dock.command, isHome = false)
     val denying = a.denyingOpen
-    var dockOpen by remember { mutableStateOf(true) }
+    var dockOpen by remember { mutableStateOf(!dock.folded) }
     val scrollState = key(a.approvalId) { rememberScrollState() }
     var seenBottom by rememberSaveable(a.approvalId) { mutableStateOf(false) }
     var scrollMeasured by remember(a.approvalId) { mutableStateOf(false) }

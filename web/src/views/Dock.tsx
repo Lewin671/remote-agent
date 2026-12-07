@@ -799,6 +799,7 @@ export function ApprovalPage({
     <div className={pageClass}>
       <NavBar onBack={onBack} title={i18n.t("approval.details")} sub={`${title}${timeText ? " · " + timeText : ""}`} />
       <ApprovalCard
+        approvalId={approval.approvalId}
         kind={renderText(dock.title)}
         body={body}
         description={approval.description}
