@@ -84,7 +84,7 @@ fun SchedulesScreen() {
     }
     LifecycleStartEffect(remote) {
         remote.coreHost.openScheduleList(true)
-        onStopOrDispose {}
+        onStopOrDispose { remote.coreHost.openScheduleList(false) }
     }
     SchedulesScreenContent(
         vm = vm,
@@ -418,6 +418,8 @@ internal fun ScheduleDetailScreenContent(
                     if (vm.loading) copy(UiMessages.scheduleReadingTasks())
                     else copy(UiMessages.scheduleAndroidTaskNotFoundItMayHaveBeenDeletedOnAnother())
                 },
+                action = if (vm.canRetryMachineList) copy(UiMessages.commonRetry()) else null,
+                onAction = if (vm.canRetryMachineList) ({ onEvent { setScheduleRefresh(ScheduleStringAction.newBuilder().setValue(vm.machineId)) } }) else null,
             )
             return@Column
         }
@@ -1314,7 +1316,7 @@ internal fun ScheduleTimeSheet(
                         val selected = day in days
                         Box(
                             Modifier.weight(1f).heightIn(min = 44.dp).clip(Radii.R14)
-                                .background(if (selected) (if (pal.paper == Color.White) pal.paper else pal.fill2) else Color.Transparent)
+                                .background(if (selected) (if (pal.dark) Color(0xFF636366) else pal.paper) else Color.Transparent)
                                 .toggleable(selected, sheetEnabled, Role.Checkbox) {
                                     update { setReplaceWeekdays(true).addAllWeekdays((if (selected) days - day else days + day).sorted()) }
                                 },

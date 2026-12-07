@@ -192,7 +192,15 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
                     ScrollView {
                         if vm.found { taskBody }
                         else if vm.loading { Text(L10n.scheduleIosLoadingTasks()).font(.body).ink(DS.ink2).padding(32) }
-                        else { Text(vm.hasNotFoundText ? vm.notFoundText.rendered() : L10n.scheduleIosTaskNotFound()).font(.body).ink(DS.ink2).padding(32) }
+                        else {
+                            VStack(spacing: 12) {
+                                Text(vm.hasNotFoundText ? vm.notFoundText.rendered() : L10n.scheduleIosTaskNotFound()).font(.body).ink(DS.ink2)
+                                if vm.canRetryMachineList {
+                                    Btn(L10n.commonRetry(), action: onRetryMachine)
+                                }
+                            }
+                            .padding(32)
+                        }
                         Color.clear.frame(height: 1).id("schedule-detail-end")
                     }
                     .debugSignal("schedule.detail.end") { proxy.scrollTo("schedule-detail-end", anchor: .bottom) }

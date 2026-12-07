@@ -376,6 +376,9 @@ export function TimingSheetView({ draft, mutation, editable = true, onUpdate, on
     if (draft.untilMs > 0n && isValidZone(draft.zone)) {
       setUntilLocal(formatZonedDatetimeLocal(draft.untilMs, draft.zone));
       setUntilDirty(false);
+    } else if (draft.untilMs === 0n) {
+      setUntilLocal(draft.untilDate ? `${draft.untilDate}T23:59` : "");
+      setUntilDirty(false);
     }
   }, [draft.untilMs, draft.zone]);
   useEffect(() => {
@@ -567,7 +570,7 @@ function ScheduleConfigSheet({ vm, focusMode = false, onSelectMachine, onSelectM
       <Sheet onClose={() => setPickingMachine(false)} title={t("common.machine")} action={{ label: t("common.cancel"), onClick: () => setPickingMachine(false) }}>
         <div className="list">
           {vm.machineChoices.map((m) => (
-            <ChoiceRow key={m.machineId} label={<b>{m.name}</b>} selected={m.selected} disabled={!m.supported || m.selected || busy}
+            <ChoiceRow key={m.machineId} label={<b>{m.name}</b>} sub={renderText(m.note) || undefined} selected={m.selected} disabled={!m.supported || m.selected || busy}
               onClick={() => { onSelectMachine(m.machineId); setPickingMachine(false); }} />
           ))}
         </div>
@@ -694,7 +697,7 @@ function ScheduleProjectSheet({ host, vm, onPickProject, onClose }: {
 function TargetFields({ vm, showMachine = false, onOpenProject, onSelectAgent, onOpenConfig }: {
   vm: ScheduleFormViewModel; showMachine?: boolean; onOpenProject: () => void; onSelectAgent?: (a: Agent) => void; onOpenConfig: () => void;
 }) {
-  const head = [showMachine ? vm.machineName : "", renderText(vm.modelLabel)].filter(Boolean).join(" · ");
+  const head = [showMachine ? vm.machineName : "", renderText(vm.modelLabel), vm.effortLabel].filter(Boolean).join(" · ");
   const modeLabel = renderText(vm.approvalModeLabel);
   return (
     <>
@@ -1005,7 +1008,7 @@ export function ScheduleDetail({ remote, machineId, id, go, onBack }: { remote: 
     onOperate: (op) => host.scheduleOperate(machineId, id, op),
     onMarkRead: () => host.scheduleMarkRead([{ machineId, taskId: id }]),
     onMarkUnread: () => host.scheduleMarkUnread(machineId, id, true),
-    onOpenSession: (sid, runId = "") => { if (sid) { if (runId && vm.resultCard?.runId === runId) host.scheduleDetailOpenRun(machineId, id, runId); else go(routeForSession(sid)); } },
+    onOpenSession: (sid, runId = "") => { if (sid) { if (runId && (vm.resultCard?.runId === runId || vm.activeRun?.runId === runId)) host.scheduleDetailOpenRun(machineId, id, runId); else go(routeForSession(sid)); } },
     onShowLatestResult: () => host.scheduleDetailShowLatestResult(machineId, id),
     onToggleQuietGroup: (gk) => host.scheduleDetailToggleQuietGroup(machineId, id, gk),
     onShowAllRuns: () => { host.scheduleDetailShowAllRuns(machineId, id, true); setEarlierLimit(Math.max(100, vm.totalEarlierRuns)); },
