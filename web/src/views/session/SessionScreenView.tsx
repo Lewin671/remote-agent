@@ -5,6 +5,7 @@ import { renderText } from "../../core/text";
 import type { AttachmentDraftView, OutboxAttachmentSummary } from "../../gen/remoteagent/core/v1/attachments_pb";
 import { SessionCommandStatus } from "../../gen/remoteagent/core/v1/home_view_pb";
 import {
+  SessionAbsentKind,
   SessionDockKind,
   SessionSimpleCommandKind,
   SharedFileWebPreviewKind,
@@ -24,8 +25,7 @@ import { SessionChatColumn } from "./SessionChatColumn";
 import { commandErrorText, SessionHeader, ViewSwitch, type Tab } from "./SessionHeader";
 import {
   renderSessionDockPage,
-  SessionLookupFailedPage,
-  SessionMissingPage,
+  SessionAbsentPage,
   SessionOverlays,
   type SessionPageOverlay,
 } from "./SessionOverlays";
@@ -190,7 +190,7 @@ export function SessionScreenView({
     (vm.timeline?.items.length ?? 0) > 0 ||
     (vm.composer?.pendingTray?.totalCount ?? 0) > 0 ||
     !!vm.composer?.pendingTray?.undo?.visible;
-  const pending = (!header || (!header.found && !header.missing && !header.lookupFailed)) && !hasContent;
+  const pending = (!header || header.absentKind === SessionAbsentKind.LOADING) && !hasContent;
   const exited = !!header?.exited;
   const showEndCard = !!vm.bottomCard?.visible;
   const currentApprovalId = dock?.hasItem && dock.kind === SessionDockKind.APPROVAL && dock.detail.case === "approval" ? dock.detail.value.approvalId : "";
@@ -347,11 +347,11 @@ export function SessionScreenView({
     return map;
   }, [composer?.pendingTray?.orderedItems]);
 
-  if (header?.missing) {
-    return <SessionMissingPage header={header} onBack={onBack} />;
-  }
-  if (!header?.found && !!header?.lookupFailed && !hasContent) {
-    return <SessionLookupFailedPage header={header} onBack={onBack} onRetrySession={onRetrySession} />;
+  if (
+    header?.absentKind === SessionAbsentKind.MISSING ||
+    (header?.absentKind === SessionAbsentKind.LOOKUP_FAILED && !hasContent)
+  ) {
+    return <SessionAbsentPage header={header} onBack={onBack} onRetrySession={onRetrySession} />;
   }
 
   const title = renderText(header?.title) || i18n.t("common.loading");

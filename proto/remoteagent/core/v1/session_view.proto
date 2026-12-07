@@ -93,13 +93,26 @@ enum ComputerReachability {
   COMPUTER_REACHABILITY_UNKNOWN = 3;
 }
 
+enum SessionAbsentKind {
+  SESSION_ABSENT_KIND_UNSPECIFIED = 0;
+  SESSION_ABSENT_KIND_LOADING = 1;
+  SESSION_ABSENT_KIND_MISSING = 2;
+  SESSION_ABSENT_KIND_LOOKUP_FAILED = 3;
+}
+
+enum SessionOpeningStage {
+  SESSION_OPENING_STAGE_UNSPECIFIED = 0;
+  SESSION_OPENING_STAGE_HIDDEN = 1;
+  SESSION_OPENING_STAGE_PLACEHOLDER = 2;
+  SESSION_OPENING_STAGE_SLOW = 3;
+}
+
 message SessionHeaderView {
-  reserved 16, 18, 36, 44;
-  reserved "approval_mode_raw", "terminal_mode_override", "offline_text", "ended_text";
+  reserved 4, 16, 18, 36, 44, 53, 57, 58;
+  reserved "missing", "approval_mode_raw", "terminal_mode_override", "offline_text", "ended_text", "missing_text", "lookup_failed", "lookup_error_text";
   bool found = 1;
   bool sessions_listed = 2;
   bool live_loaded = 3;
-  bool missing = 4;
 
   Text title = 5;
   Text project_name = 6;
@@ -156,17 +169,18 @@ message SessionHeaderView {
   bool scheduled_closed = 51;
 
   SessionCapabilitiesView capabilities = 52;
-  Text missing_text = 53;
   ComputerReachability computer_reachability = 54;
   SessionDirectChipView direct_chip = 55;
   bool task_owned = 56;
-  bool lookup_failed = 57;
-  Text lookup_error_text = 58;
   bool multiple_machines = 59;
   string short_path = 60;
   bool terminal_ready = 61;
   bool terminal_waiting = 62;
   int64 frozen_at_ms = 63;
+  SessionAbsentKind absent_kind = 64;
+  Text absent_title = 65;
+  Text absent_body = 66;
+  bool absent_can_retry = 67;
 }
 
 message SessionDirectChipView {
@@ -593,6 +607,8 @@ message SessionTimelineView {
   SessionTimelineBannerView top_banner = 31;
   SessionTimelineBannerView bottom_banner = 32;
   SessionTimelineRevealState reveal_state = 33;
+  SessionOpeningStage opening_stage = 34;
+  Text opening_slow_text = 35;
 }
 
 message SessionTimelineItem {

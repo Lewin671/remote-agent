@@ -1474,8 +1474,8 @@ func TestCreateSessionSeedsSessionBeforeStreamUpdatedAndLoadingHidesMissingText(
 		t.Fatalf("View seeded session: %v", err)
 	}
 	hdr := vm.GetSession().GetHeader()
-	if !hdr.GetFound() || hdr.GetMissing() || hdr.GetMissingText() != nil {
-		t.Fatalf("expected Found=true, Missing=false, MissingText=nil immediately after CreateSession, got found=%v missing=%v missingText=%+v", hdr.GetFound(), hdr.GetMissing(), hdr.GetMissingText())
+	if !hdr.GetFound() || hdr.GetAbsentKind() != corev1.SessionAbsentKind_SESSION_ABSENT_KIND_UNSPECIFIED || hdr.GetAbsentTitle() != nil {
+		t.Fatalf("expected Found=true, AbsentKind=UNSPECIFIED, AbsentTitle=nil immediately after CreateSession, got found=%v absent=%v title=%+v", hdr.GetFound(), hdr.GetAbsentKind(), hdr.GetAbsentTitle())
 	}
 	if items := vm.GetSession().GetTimeline().GetItems(); len(items) != 0 {
 		t.Fatalf("expected empty timeline immediately after CreateSession, got %+v", items)
@@ -1484,18 +1484,18 @@ func TestCreateSessionSeedsSessionBeforeStreamUpdatedAndLoadingHidesMissingText(
 		t.Fatalf("expected WAIT_READY item in pending tray, got %+v", vm.GetSession().GetComposer().GetPendingTray())
 	}
 
-	// Unknown session while LookingUp=true must populate StatusText=common.loading with Missing=false and MissingText=nil.
+	// Unknown session while LookingUp=true must populate AbsentKind=LOADING and StatusText=common.loading.
 	loadingVM := screens.BuildSessionView(
 		world.SessionSnapshot{Found: false, SessionsListed: true, LookingUp: true},
 		screens.NewState(nil),
 		&corev1.SessionScreenRequest{SessionId: "s-unknown"},
 		screens.NewSessionUIState(),
 	)
-	if loadingVM.GetHeader().GetMissing() {
-		t.Fatalf("expected Missing=false while LookingUp=true")
+	if loadingVM.GetHeader().GetAbsentKind() != corev1.SessionAbsentKind_SESSION_ABSENT_KIND_LOADING {
+		t.Fatalf("expected AbsentKind=LOADING while LookingUp=true, got %v", loadingVM.GetHeader().GetAbsentKind())
 	}
-	if loadingVM.GetHeader().GetMissingText() != nil {
-		t.Fatalf("expected nil MissingText while LookingUp=true, got %+v", loadingVM.GetHeader().GetMissingText())
+	if loadingVM.GetHeader().GetAbsentCanRetry() {
+		t.Fatalf("expected AbsentCanRetry=false during initial loading")
 	}
 	if loadingVM.GetHeader().GetStatusText().GetKey() != text.KeyCommonLoading {
 		t.Fatalf("expected StatusText %q while LookingUp=true, got %+v", text.KeyCommonLoading, loadingVM.GetHeader().GetStatusText())
@@ -1504,29 +1504,33 @@ func TestCreateSessionSeedsSessionBeforeStreamUpdatedAndLoadingHidesMissingText(
 		t.Fatalf("expected Composer.DisabledReason %q while LookingUp=true, got %+v", text.KeyCommonLoading, loadingVM.GetComposer().GetDisabledReason())
 	}
 
-	// Lookup failure with error must surface LookupFailed + LookupErrorText instead of spinning on Loading.
+	// Lookup failure with error must surface LOOKUP_FAILED + AbsentCanRetry=true instead of spinning on Loading.
 	lookupErrVM := screens.BuildSessionView(
 		world.SessionSnapshot{Found: false, SessionsListed: false, LookingUp: false, LookupFailed: true, LookupError: world.PlainReason("rpc timeout")},
 		screens.NewState(nil),
 		&corev1.SessionScreenRequest{SessionId: "s-err"},
 		screens.NewSessionUIState(),
 	)
-	if !lookupErrVM.GetHeader().GetLookupFailed() || lookupErrVM.GetHeader().GetLookupErrorText().GetLiteral() != "rpc timeout" {
-		t.Fatalf("expected LookupFailed with rpc timeout, got %+v", lookupErrVM.GetHeader())
+	if lookupErrVM.GetHeader().GetAbsentKind() != corev1.SessionAbsentKind_SESSION_ABSENT_KIND_LOOKUP_FAILED ||
+		!lookupErrVM.GetHeader().GetAbsentCanRetry() ||
+		lookupErrVM.GetHeader().GetAbsentTitle().GetLiteral() != "rpc timeout" {
+		t.Fatalf("expected LOOKUP_FAILED with rpc timeout & canRetry=true, got %+v", lookupErrVM.GetHeader())
 	}
 	if lookupErrVM.GetHeader().GetStatusText().GetKey() == text.KeyCommonLoading {
 		t.Fatalf("must not stay on common.loading when LookupFailed with error")
 	}
 
-	// Lookup not-found (LookupFailed without error) before SessionsListed must still mark Missing=true.
+	// Lookup not-found (LookupFailed without error) before SessionsListed must mark MISSING with AbsentCanRetry=false.
 	notFoundVM := screens.BuildSessionView(
 		world.SessionSnapshot{Found: false, SessionsListed: false, LookingUp: false, LookupFailed: true},
 		screens.NewState(nil),
 		&corev1.SessionScreenRequest{SessionId: "s-gone"},
 		screens.NewSessionUIState(),
 	)
-	if !notFoundVM.GetHeader().GetMissing() || !notFoundVM.GetHeader().GetLookupFailed() {
-		t.Fatalf("expected Missing=true & LookupFailed=true, got missing=%v failed=%v", notFoundVM.GetHeader().GetMissing(), notFoundVM.GetHeader().GetLookupFailed())
+	if notFoundVM.GetHeader().GetAbsentKind() != corev1.SessionAbsentKind_SESSION_ABSENT_KIND_MISSING ||
+		notFoundVM.GetHeader().GetAbsentCanRetry() ||
+		notFoundVM.GetHeader().GetAbsentTitle().GetKey() != text.KeyCommonCannotFindThisSession {
+		t.Fatalf("expected MISSING with AbsentCanRetry=false, got %+v", notFoundVM.GetHeader())
 	}
 
 	// Antigravity running turn must set DefaultSendMode=SEND_MODE_QUEUE (even though SupportsQueueMode=false).
@@ -1674,8 +1678,10 @@ func TestSessionRetryLoadAction(t *testing.T) {
 		t.Fatalf("View failed: %v", err)
 	}
 	vmFail := vmFailW.GetSession()
-	if !vmFail.GetHeader().GetLookupFailed() || vmFail.GetHeader().GetLookupErrorText().GetLiteral() != "rpc unavailable" {
-		t.Fatalf("expected LookupFailed with rpc unavailable, got %+v", vmFail.GetHeader())
+	if vmFail.GetHeader().GetAbsentKind() != corev1.SessionAbsentKind_SESSION_ABSENT_KIND_LOOKUP_FAILED ||
+		!vmFail.GetHeader().GetAbsentCanRetry() ||
+		vmFail.GetHeader().GetAbsentTitle().GetLiteral() != "rpc unavailable" {
+		t.Fatalf("expected LOOKUP_FAILED with rpc unavailable, got %+v", vmFail.GetHeader())
 	}
 
 	// 3. Dispatch unified SessionRetryLoadAction -> clears failure, re-issues LIST_REMOTE_SESSIONS RPC, marks SESSION dirty.
@@ -1713,8 +1719,8 @@ func TestSessionRetryLoadAction(t *testing.T) {
 		t.Fatalf("View loading failed: %v", err)
 	}
 	vmLoading := vmLoadingW.GetSession()
-	if vmLoading.GetHeader().GetLookupFailed() {
-		t.Fatalf("expected LookupFailed=false while retry lookup is in flight")
+	if vmLoading.GetHeader().GetAbsentKind() != corev1.SessionAbsentKind_SESSION_ABSENT_KIND_LOADING {
+		t.Fatalf("expected AbsentKind=LOADING while retry lookup is in flight, got %v", vmLoading.GetHeader().GetAbsentKind())
 	}
 
 	// 4. Succeed lookup with a session that has lastSeq=5, complete cache read, fail initial GetEvents, then retry via SessionRetryLoadAction.

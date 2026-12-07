@@ -36,21 +36,20 @@ func buildSessionHeader(
 	}
 
 	if !in.Found {
-		out.LookupFailed = in.LookupFailed && !in.LookingUp
+		lookupFailed := in.LookupFailed && !in.LookingUp
 		lookupErrTxt := ReasonText(in.LookupError)
-		if out.LookupFailed {
-			out.LookupErrorText = lookupErrTxt
-		}
-		if out.LookupFailed && lookupErrTxt != nil {
-			out.Missing = false
+		if lookupFailed && lookupErrTxt != nil {
+			out.AbsentKind = corev1.SessionAbsentKind_SESSION_ABSENT_KIND_LOOKUP_FAILED
+			out.AbsentTitle = lookupErrTxt
+			out.AbsentCanRetry = true
 			out.StatusText = lookupErrTxt
+		} else if (in.SessionsListed && !in.LookingUp) || lookupFailed {
+			out.AbsentKind = corev1.SessionAbsentKind_SESSION_ABSENT_KIND_MISSING
+			out.AbsentTitle = text.Msg(text.KeyCommonCannotFindThisSession)
+			out.AbsentBody = text.Msg(text.KeyErrorsItMayHaveBeenDeletedOrBelongToA)
 		} else {
-			out.Missing = (in.SessionsListed && !in.LookingUp) || out.LookupFailed
-			if out.Missing {
-				out.MissingText = text.Msg(text.KeyCommonCannotFindThisSession)
-			} else {
-				out.StatusText = text.Msg(text.KeyCommonLoading)
-			}
+			out.AbsentKind = corev1.SessionAbsentKind_SESSION_ABSENT_KIND_LOADING
+			out.StatusText = text.Msg(text.KeyCommonLoading)
 		}
 		out.Title = text.Msg(text.KeySessionTitle)
 		out.Capabilities = &corev1.SessionCapabilitiesView{}

@@ -518,6 +518,13 @@ struct ChatPane: View {
         .padding(.horizontal, chatMargin).padding(.vertical, 8)
     }
 
+    private func slowStrip(_ text: String) -> some View {
+        Banner(text, action: L10n.commonRetry()) {
+            Task { await context.coreHost.retryLoadSession(sessionID) }
+        }
+        .padding(.horizontal, chatMargin).padding(.vertical, 8)
+    }
+
     private func listItems(
         tl: PBSessionTimelineView,
         rows: [ChatTimelineRow],
@@ -539,8 +546,10 @@ struct ChatPane: View {
                 .frame(maxWidth: .infinity).padding(.horizontal, chatMargin)
             })
         }
-        if tl.loading && rows.isEmpty {
+        if tl.openingStage == .placeholder {
             items.append(ChatCollectionItem("chat-loading") { Skeleton(inset: chatMargin) })
+        } else if tl.openingStage == .slow {
+            items.append(ChatCollectionItem("chat-slow") { slowStrip(tl.openingSlowText.rendered()) })
         }
         if tl.hasHistoryNotice {
             items.append(ChatCollectionItem("chat-history") {

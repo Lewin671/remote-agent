@@ -1176,7 +1176,6 @@ export interface MessageArgs {
   "session.android_compacted_usage": { after: string; before: string };
   "session.android_fork_connected": { [name: string]: never };
   "session.android_interrupted_by": { origin: string };
-  "session.android_unknown": { [name: string]: never };
   "session.approval_resolved": { [name: string]: never };
   "session.auto_title_hint": { [name: string]: never };
   "session.back_task": { [name: string]: never };
@@ -1211,7 +1210,7 @@ export interface MessageArgs {
   "session.interrupt": { [name: string]: never };
   "session.interrupt_turn": { [name: string]: never };
   "session.interrupted": { [name: string]: never };
-  "session.ios_missing": { [name: string]: never };
+  "session.ios_connect_read": { [name: string]: never };
   "session.ios_turn_k_tokens": { count: number };
   "session.ios_turn_tokens": { count: number };
   "session.latest": { [name: string]: never };
@@ -3446,7 +3445,6 @@ export const defaultMessages = {
   "session.android_compacted_usage": "上下文已压缩 · {before}% → {after}%",
   "session.android_fork_connected": "连上服务器后可用",
   "session.android_interrupted_by": "已中断（{origin}）",
-  "session.android_unknown": "未知会话",
   "session.approval_resolved": "这条审批已经处理了。",
   "session.auto_title_hint": "留空保存会恢复自动标题",
   "session.back_task": "返回任务",
@@ -3486,7 +3484,7 @@ export const defaultMessages = {
   "session.interrupt": "中断",
   "session.interrupt_turn": "中断本轮",
   "session.interrupted": "已中断",
-  "session.ios_missing": "找不到这个会话",
+  "session.ios_connect_read": "连上服务器后读取这个会话",
   "session.ios_turn_k_tokens": {
     "forms": {
       "other": "{count}k tokens"

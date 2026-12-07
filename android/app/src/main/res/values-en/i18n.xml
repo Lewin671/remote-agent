@@ -1517,7 +1517,6 @@
     <string name="session_android_interrupt_failed">"Could not interrupt: %1$s"</string>
     <string name="session_android_interrupted_by">"Interrupted (%1$s)"</string>
     <string name="session_android_thinking" formatted="false">"Thought process"</string>
-    <string name="session_android_unknown" formatted="false">"Unknown session"</string>
     <string name="session_approval_resolved" formatted="false">"This approval has already been handled."</string>
     <string name="session_auto_title_hint" formatted="false">"Save an empty title to restore the automatic title"</string>
     <string name="session_back_task" formatted="false">"Back to task"</string>
@@ -1555,6 +1554,7 @@
     <string name="session_interrupt" formatted="false">"Interrupt"</string>
     <string name="session_interrupt_turn" formatted="false">"Interrupt turn"</string>
     <string name="session_interrupted" formatted="false">"Interrupted"</string>
+    <string name="session_ios_connect_read" formatted="false">"Connect to the server to read this session"</string>
     <plurals name="session_ios_turn_k_tokens">
         <item quantity="one">"%1$dk tokens"</item>
         <item quantity="other">"%1$dk tokens"</item>
@@ -1587,6 +1587,7 @@
     <string name="session_offline_note">"%1$sThe computer may be asleep, offline, or remote-agent may not be running. Sessions may still be running there. This page updates automatically after reconnecting; only history is available now."</string>
     <string name="session_offline_resume">"%1$s is offline. Reconnect to resume."</string>
     <string name="session_only_current" formatted="false">"Applies only to this session"</string>
+    <string name="session_opening_slow" formatted="false">"History is taking longer to load. You can retry; your draft will stay here."</string>
     <string name="session_origin_elsewhere" formatted="false">"Elsewhere"</string>
     <string name="session_origin_other" formatted="false">"Another client"</string>
     <string name="session_origin_terminal">"%1$s terminal"</string>

@@ -106,32 +106,6 @@ public  final class SessionHeaderView extends
     liveLoaded_ = false;
   }
 
-  public static final int MISSING_FIELD_NUMBER = 4;
-  private boolean missing_;
-  /**
-   * <code>bool missing = 4 [json_name = "missing"];</code>
-   * @return The missing.
-   */
-  @java.lang.Override
-  public boolean getMissing() {
-    return missing_;
-  }
-  /**
-   * <code>bool missing = 4 [json_name = "missing"];</code>
-   * @param value The missing to set.
-   */
-  private void setMissing(boolean value) {
-    
-    missing_ = value;
-  }
-  /**
-   * <code>bool missing = 4 [json_name = "missing"];</code>
-   */
-  private void clearMissing() {
-
-    missing_ = false;
-  }
-
   public static final int TITLE_FIELD_NUMBER = 5;
   private io.github.lewin671.remoteagent.core.proto.Text title_;
   /**
@@ -1818,54 +1792,6 @@ public  final class SessionHeaderView extends
     bitField0_ = (bitField0_ & ~0x00000400);
   }
 
-  public static final int MISSING_TEXT_FIELD_NUMBER = 53;
-  private io.github.lewin671.remoteagent.core.proto.Text missingText_;
-  /**
-   * <code>.remoteagent.core.v1.Text missing_text = 53 [json_name = "missingText"];</code>
-   */
-  @java.lang.Override
-  public boolean hasMissingText() {
-    return ((bitField0_ & 0x00000800) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text missing_text = 53 [json_name = "missingText"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getMissingText() {
-    return missingText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : missingText_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text missing_text = 53 [json_name = "missingText"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setMissingText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    missingText_ = value;
-    bitField0_ |= 0x00000800;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text missing_text = 53 [json_name = "missingText"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeMissingText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (missingText_ != null &&
-        missingText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      missingText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(missingText_).mergeFrom(value).buildPartial();
-    } else {
-      missingText_ = value;
-    }
-    bitField0_ |= 0x00000800;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text missing_text = 53 [json_name = "missingText"];</code>
-   */
-  private void clearMissingText() {
-    missingText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000800);
-  }
-
   public static final int COMPUTER_REACHABILITY_FIELD_NUMBER = 54;
   private int computerReachability_;
   /**
@@ -1915,7 +1841,7 @@ public  final class SessionHeaderView extends
    */
   @java.lang.Override
   public boolean hasDirectChip() {
-    return ((bitField0_ & 0x00001000) != 0);
+    return ((bitField0_ & 0x00000800) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.SessionDirectChipView direct_chip = 55 [json_name = "directChip"];</code>
@@ -1931,7 +1857,7 @@ public  final class SessionHeaderView extends
   private void setDirectChip(io.github.lewin671.remoteagent.core.proto.SessionDirectChipView value) {
     value.getClass();  // minimal bytecode null check
     directChip_ = value;
-    bitField0_ |= 0x00001000;
+    bitField0_ |= 0x00000800;
   }
   /**
    * <code>.remoteagent.core.v1.SessionDirectChipView direct_chip = 55 [json_name = "directChip"];</code>
@@ -1946,14 +1872,14 @@ public  final class SessionHeaderView extends
     } else {
       directChip_ = value;
     }
-    bitField0_ |= 0x00001000;
+    bitField0_ |= 0x00000800;
   }
   /**
    * <code>.remoteagent.core.v1.SessionDirectChipView direct_chip = 55 [json_name = "directChip"];</code>
    */
   private void clearDirectChip() {
     directChip_ = null;
-    bitField0_ = (bitField0_ & ~0x00001000);
+    bitField0_ = (bitField0_ & ~0x00000800);
   }
 
   public static final int TASK_OWNED_FIELD_NUMBER = 56;
@@ -1980,80 +1906,6 @@ public  final class SessionHeaderView extends
   private void clearTaskOwned() {
 
     taskOwned_ = false;
-  }
-
-  public static final int LOOKUP_FAILED_FIELD_NUMBER = 57;
-  private boolean lookupFailed_;
-  /**
-   * <code>bool lookup_failed = 57 [json_name = "lookupFailed"];</code>
-   * @return The lookupFailed.
-   */
-  @java.lang.Override
-  public boolean getLookupFailed() {
-    return lookupFailed_;
-  }
-  /**
-   * <code>bool lookup_failed = 57 [json_name = "lookupFailed"];</code>
-   * @param value The lookupFailed to set.
-   */
-  private void setLookupFailed(boolean value) {
-    
-    lookupFailed_ = value;
-  }
-  /**
-   * <code>bool lookup_failed = 57 [json_name = "lookupFailed"];</code>
-   */
-  private void clearLookupFailed() {
-
-    lookupFailed_ = false;
-  }
-
-  public static final int LOOKUP_ERROR_TEXT_FIELD_NUMBER = 58;
-  private io.github.lewin671.remoteagent.core.proto.Text lookupErrorText_;
-  /**
-   * <code>.remoteagent.core.v1.Text lookup_error_text = 58 [json_name = "lookupErrorText"];</code>
-   */
-  @java.lang.Override
-  public boolean hasLookupErrorText() {
-    return ((bitField0_ & 0x00002000) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text lookup_error_text = 58 [json_name = "lookupErrorText"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getLookupErrorText() {
-    return lookupErrorText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : lookupErrorText_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text lookup_error_text = 58 [json_name = "lookupErrorText"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setLookupErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    lookupErrorText_ = value;
-    bitField0_ |= 0x00002000;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text lookup_error_text = 58 [json_name = "lookupErrorText"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeLookupErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (lookupErrorText_ != null &&
-        lookupErrorText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      lookupErrorText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(lookupErrorText_).mergeFrom(value).buildPartial();
-    } else {
-      lookupErrorText_ = value;
-    }
-    bitField0_ |= 0x00002000;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text lookup_error_text = 58 [json_name = "lookupErrorText"];</code>
-   */
-  private void clearLookupErrorText() {
-    lookupErrorText_ = null;
-    bitField0_ = (bitField0_ & ~0x00002000);
   }
 
   public static final int MULTIPLE_MACHINES_FIELD_NUMBER = 59;
@@ -2206,6 +2058,170 @@ public  final class SessionHeaderView extends
   private void clearFrozenAtMs() {
 
     frozenAtMs_ = 0L;
+  }
+
+  public static final int ABSENT_KIND_FIELD_NUMBER = 64;
+  private int absentKind_;
+  /**
+   * <code>.remoteagent.core.v1.SessionAbsentKind absent_kind = 64 [json_name = "absentKind"];</code>
+   * @return The enum numeric value on the wire for absentKind.
+   */
+  @java.lang.Override
+  public int getAbsentKindValue() {
+    return absentKind_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionAbsentKind absent_kind = 64 [json_name = "absentKind"];</code>
+   * @return The absentKind.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.SessionAbsentKind getAbsentKind() {
+    io.github.lewin671.remoteagent.core.proto.SessionAbsentKind result = io.github.lewin671.remoteagent.core.proto.SessionAbsentKind.forNumber(absentKind_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.SessionAbsentKind.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionAbsentKind absent_kind = 64 [json_name = "absentKind"];</code>
+   * @param value The enum numeric value on the wire for absentKind to set.
+   */
+  private void setAbsentKindValue(int value) {
+      absentKind_ = value;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionAbsentKind absent_kind = 64 [json_name = "absentKind"];</code>
+   * @param value The absentKind to set.
+   */
+  private void setAbsentKind(io.github.lewin671.remoteagent.core.proto.SessionAbsentKind value) {
+    absentKind_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionAbsentKind absent_kind = 64 [json_name = "absentKind"];</code>
+   */
+  private void clearAbsentKind() {
+
+    absentKind_ = 0;
+  }
+
+  public static final int ABSENT_TITLE_FIELD_NUMBER = 65;
+  private io.github.lewin671.remoteagent.core.proto.Text absentTitle_;
+  /**
+   * <code>.remoteagent.core.v1.Text absent_title = 65 [json_name = "absentTitle"];</code>
+   */
+  @java.lang.Override
+  public boolean hasAbsentTitle() {
+    return ((bitField0_ & 0x00001000) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text absent_title = 65 [json_name = "absentTitle"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getAbsentTitle() {
+    return absentTitle_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : absentTitle_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text absent_title = 65 [json_name = "absentTitle"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setAbsentTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    absentTitle_ = value;
+    bitField0_ |= 0x00001000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text absent_title = 65 [json_name = "absentTitle"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeAbsentTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (absentTitle_ != null &&
+        absentTitle_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      absentTitle_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(absentTitle_).mergeFrom(value).buildPartial();
+    } else {
+      absentTitle_ = value;
+    }
+    bitField0_ |= 0x00001000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text absent_title = 65 [json_name = "absentTitle"];</code>
+   */
+  private void clearAbsentTitle() {
+    absentTitle_ = null;
+    bitField0_ = (bitField0_ & ~0x00001000);
+  }
+
+  public static final int ABSENT_BODY_FIELD_NUMBER = 66;
+  private io.github.lewin671.remoteagent.core.proto.Text absentBody_;
+  /**
+   * <code>.remoteagent.core.v1.Text absent_body = 66 [json_name = "absentBody"];</code>
+   */
+  @java.lang.Override
+  public boolean hasAbsentBody() {
+    return ((bitField0_ & 0x00002000) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text absent_body = 66 [json_name = "absentBody"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getAbsentBody() {
+    return absentBody_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : absentBody_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text absent_body = 66 [json_name = "absentBody"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setAbsentBody(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    absentBody_ = value;
+    bitField0_ |= 0x00002000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text absent_body = 66 [json_name = "absentBody"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeAbsentBody(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (absentBody_ != null &&
+        absentBody_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      absentBody_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(absentBody_).mergeFrom(value).buildPartial();
+    } else {
+      absentBody_ = value;
+    }
+    bitField0_ |= 0x00002000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text absent_body = 66 [json_name = "absentBody"];</code>
+   */
+  private void clearAbsentBody() {
+    absentBody_ = null;
+    bitField0_ = (bitField0_ & ~0x00002000);
+  }
+
+  public static final int ABSENT_CAN_RETRY_FIELD_NUMBER = 67;
+  private boolean absentCanRetry_;
+  /**
+   * <code>bool absent_can_retry = 67 [json_name = "absentCanRetry"];</code>
+   * @return The absentCanRetry.
+   */
+  @java.lang.Override
+  public boolean getAbsentCanRetry() {
+    return absentCanRetry_;
+  }
+  /**
+   * <code>bool absent_can_retry = 67 [json_name = "absentCanRetry"];</code>
+   * @param value The absentCanRetry to set.
+   */
+  private void setAbsentCanRetry(boolean value) {
+    
+    absentCanRetry_ = value;
+  }
+  /**
+   * <code>bool absent_can_retry = 67 [json_name = "absentCanRetry"];</code>
+   */
+  private void clearAbsentCanRetry() {
+
+    absentCanRetry_ = false;
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SessionHeaderView parseFrom(
@@ -2386,34 +2402,6 @@ public  final class SessionHeaderView extends
     public Builder clearLiveLoaded() {
       copyOnWrite();
       instance.clearLiveLoaded();
-      return this;
-    }
-
-    /**
-     * <code>bool missing = 4 [json_name = "missing"];</code>
-     * @return The missing.
-     */
-    @java.lang.Override
-    public boolean getMissing() {
-      return instance.getMissing();
-    }
-    /**
-     * <code>bool missing = 4 [json_name = "missing"];</code>
-     * @param value The missing to set.
-     * @return This builder for chaining.
-     */
-    public Builder setMissing(boolean value) {
-      copyOnWrite();
-      instance.setMissing(value);
-      return this;
-    }
-    /**
-     * <code>bool missing = 4 [json_name = "missing"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearMissing() {
-      copyOnWrite();
-      instance.clearMissing();
       return this;
     }
 
@@ -4159,53 +4147,6 @@ public  final class SessionHeaderView extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text missing_text = 53 [json_name = "missingText"];</code>
-     */
-    @java.lang.Override
-    public boolean hasMissingText() {
-      return instance.hasMissingText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text missing_text = 53 [json_name = "missingText"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getMissingText() {
-      return instance.getMissingText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text missing_text = 53 [json_name = "missingText"];</code>
-     */
-    public Builder setMissingText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setMissingText(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text missing_text = 53 [json_name = "missingText"];</code>
-     */
-    public Builder setMissingText(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setMissingText(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text missing_text = 53 [json_name = "missingText"];</code>
-     */
-    public Builder mergeMissingText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeMissingText(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text missing_text = 53 [json_name = "missingText"];</code>
-     */
-    public Builder clearMissingText() {  copyOnWrite();
-      instance.clearMissingText();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.ComputerReachability computer_reachability = 54 [json_name = "computerReachability"];</code>
      * @return The enum numeric value on the wire for computerReachability.
      */
@@ -4323,81 +4264,6 @@ public  final class SessionHeaderView extends
     public Builder clearTaskOwned() {
       copyOnWrite();
       instance.clearTaskOwned();
-      return this;
-    }
-
-    /**
-     * <code>bool lookup_failed = 57 [json_name = "lookupFailed"];</code>
-     * @return The lookupFailed.
-     */
-    @java.lang.Override
-    public boolean getLookupFailed() {
-      return instance.getLookupFailed();
-    }
-    /**
-     * <code>bool lookup_failed = 57 [json_name = "lookupFailed"];</code>
-     * @param value The lookupFailed to set.
-     * @return This builder for chaining.
-     */
-    public Builder setLookupFailed(boolean value) {
-      copyOnWrite();
-      instance.setLookupFailed(value);
-      return this;
-    }
-    /**
-     * <code>bool lookup_failed = 57 [json_name = "lookupFailed"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearLookupFailed() {
-      copyOnWrite();
-      instance.clearLookupFailed();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text lookup_error_text = 58 [json_name = "lookupErrorText"];</code>
-     */
-    @java.lang.Override
-    public boolean hasLookupErrorText() {
-      return instance.hasLookupErrorText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text lookup_error_text = 58 [json_name = "lookupErrorText"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getLookupErrorText() {
-      return instance.getLookupErrorText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text lookup_error_text = 58 [json_name = "lookupErrorText"];</code>
-     */
-    public Builder setLookupErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setLookupErrorText(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text lookup_error_text = 58 [json_name = "lookupErrorText"];</code>
-     */
-    public Builder setLookupErrorText(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setLookupErrorText(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text lookup_error_text = 58 [json_name = "lookupErrorText"];</code>
-     */
-    public Builder mergeLookupErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeLookupErrorText(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text lookup_error_text = 58 [json_name = "lookupErrorText"];</code>
-     */
-    public Builder clearLookupErrorText() {  copyOnWrite();
-      instance.clearLookupErrorText();
       return this;
     }
 
@@ -4562,6 +4428,174 @@ public  final class SessionHeaderView extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.SessionAbsentKind absent_kind = 64 [json_name = "absentKind"];</code>
+     * @return The enum numeric value on the wire for absentKind.
+     */
+    @java.lang.Override
+    public int getAbsentKindValue() {
+      return instance.getAbsentKindValue();
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionAbsentKind absent_kind = 64 [json_name = "absentKind"];</code>
+     * @param value The absentKind to set.
+     * @return This builder for chaining.
+     */
+    public Builder setAbsentKindValue(int value) {
+      copyOnWrite();
+      instance.setAbsentKindValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionAbsentKind absent_kind = 64 [json_name = "absentKind"];</code>
+     * @return The absentKind.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.SessionAbsentKind getAbsentKind() {
+      return instance.getAbsentKind();
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionAbsentKind absent_kind = 64 [json_name = "absentKind"];</code>
+     * @param value The enum numeric value on the wire for absentKind to set.
+     * @return This builder for chaining.
+     */
+    public Builder setAbsentKind(io.github.lewin671.remoteagent.core.proto.SessionAbsentKind value) {
+      copyOnWrite();
+      instance.setAbsentKind(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionAbsentKind absent_kind = 64 [json_name = "absentKind"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearAbsentKind() {
+      copyOnWrite();
+      instance.clearAbsentKind();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text absent_title = 65 [json_name = "absentTitle"];</code>
+     */
+    @java.lang.Override
+    public boolean hasAbsentTitle() {
+      return instance.hasAbsentTitle();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text absent_title = 65 [json_name = "absentTitle"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getAbsentTitle() {
+      return instance.getAbsentTitle();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text absent_title = 65 [json_name = "absentTitle"];</code>
+     */
+    public Builder setAbsentTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setAbsentTitle(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text absent_title = 65 [json_name = "absentTitle"];</code>
+     */
+    public Builder setAbsentTitle(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setAbsentTitle(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text absent_title = 65 [json_name = "absentTitle"];</code>
+     */
+    public Builder mergeAbsentTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeAbsentTitle(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text absent_title = 65 [json_name = "absentTitle"];</code>
+     */
+    public Builder clearAbsentTitle() {  copyOnWrite();
+      instance.clearAbsentTitle();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text absent_body = 66 [json_name = "absentBody"];</code>
+     */
+    @java.lang.Override
+    public boolean hasAbsentBody() {
+      return instance.hasAbsentBody();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text absent_body = 66 [json_name = "absentBody"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getAbsentBody() {
+      return instance.getAbsentBody();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text absent_body = 66 [json_name = "absentBody"];</code>
+     */
+    public Builder setAbsentBody(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setAbsentBody(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text absent_body = 66 [json_name = "absentBody"];</code>
+     */
+    public Builder setAbsentBody(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setAbsentBody(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text absent_body = 66 [json_name = "absentBody"];</code>
+     */
+    public Builder mergeAbsentBody(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeAbsentBody(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text absent_body = 66 [json_name = "absentBody"];</code>
+     */
+    public Builder clearAbsentBody() {  copyOnWrite();
+      instance.clearAbsentBody();
+      return this;
+    }
+
+    /**
+     * <code>bool absent_can_retry = 67 [json_name = "absentCanRetry"];</code>
+     * @return The absentCanRetry.
+     */
+    @java.lang.Override
+    public boolean getAbsentCanRetry() {
+      return instance.getAbsentCanRetry();
+    }
+    /**
+     * <code>bool absent_can_retry = 67 [json_name = "absentCanRetry"];</code>
+     * @param value The absentCanRetry to set.
+     * @return This builder for chaining.
+     */
+    public Builder setAbsentCanRetry(boolean value) {
+      copyOnWrite();
+      instance.setAbsentCanRetry(value);
+      return this;
+    }
+    /**
+     * <code>bool absent_can_retry = 67 [json_name = "absentCanRetry"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearAbsentCanRetry() {
+      copyOnWrite();
+      instance.clearAbsentCanRetry();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionHeaderView)
   }
   @java.lang.Override
@@ -4582,7 +4616,6 @@ public  final class SessionHeaderView extends
             "found_",
             "sessionsListed_",
             "liveLoaded_",
-            "missing_",
             "title_",
             "projectName_",
             "projectKey_",
@@ -4627,27 +4660,28 @@ public  final class SessionHeaderView extends
             "scheduledTitle_",
             "scheduledClosed_",
             "capabilities_",
-            "missingText_",
             "computerReachability_",
             "directChip_",
             "taskOwned_",
-            "lookupFailed_",
-            "lookupErrorText_",
             "multipleMachines_",
             "shortPath_",
             "terminalReady_",
             "terminalWaiting_",
             "frozenAtMs_",
+            "absentKind_",
+            "absentTitle_",
+            "absentBody_",
+            "absentCanRetry_",
           };
           java.lang.String info =
-              "\u0000;\u0000\u0001\u0001?;\u0000\u0000\u0000\u0001\u0007\u0002\u0007\u0003\u0007" +
-              "\u0004\u0007\u0005\u1009\u0000\u0006\u1009\u0001\u0007\u0208\b\u0208\t\f\n\u0208" +
-              "\u000b\f\f\f\r\u1009\u0002\u000e\u1009\u0003\u000f\f\u0011\u1009\u0004\u0013\u0208" +
-              "\u0014\u0208\u0015\u0208\u0016\u1009\u0005\u0017\u0007\u0018\u0007\u0019\u0007\u001a" +
-              "\u0004\u001b\u0002\u001c\u0002\u001d\u1009\u0006\u001e\u0007\u001f\u0208 \u1009\u0007" +
-              "!\u0007\"\u0007#\u0002%\f&\u0007\'\u000b(\u000b)\u1009\b*\u0007+\u0002-\u0007.\u0208" +
-              "/\u1009\t0\u00071\u02082\u02083\u00074\u1009\n5\u1009\u000b6\f7\u1009\f8\u00079\u0007" +
-              ":\u1009\r;\u0007<\u0208=\u0007>\u0007?\u0002";
+              "\u0000;\u0000\u0001\u0001C;\u0000\u0000\u0000\u0001\u0007\u0002\u0007\u0003\u0007" +
+              "\u0005\u1009\u0000\u0006\u1009\u0001\u0007\u0208\b\u0208\t\f\n\u0208\u000b\f\f\f" +
+              "\r\u1009\u0002\u000e\u1009\u0003\u000f\f\u0011\u1009\u0004\u0013\u0208\u0014\u0208" +
+              "\u0015\u0208\u0016\u1009\u0005\u0017\u0007\u0018\u0007\u0019\u0007\u001a\u0004\u001b" +
+              "\u0002\u001c\u0002\u001d\u1009\u0006\u001e\u0007\u001f\u0208 \u1009\u0007!\u0007" +
+              "\"\u0007#\u0002%\f&\u0007\'\u000b(\u000b)\u1009\b*\u0007+\u0002-\u0007.\u0208/\u1009" +
+              "\t0\u00071\u02082\u02083\u00074\u1009\n6\f7\u1009\u000b8\u0007;\u0007<\u0208=\u0007" +
+              ">\u0007?\u0002@\fA\u1009\fB\u1009\rC\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -59,6 +59,7 @@ type sessionStore struct {
 	nextUIUseSeq          uint64
 	opened                map[string]bool
 	watched               map[string]bool
+	openingTimers         map[string]bool
 	evictWhenUnbuffered   map[string]bool
 	slotsByReqID          map[string]string
 	slotMeta              map[string]sessionSlotMeta
@@ -76,6 +77,7 @@ func newSessionStore() *sessionStore {
 		uiLastUsedSeq:         make(map[string]uint64),
 		opened:                make(map[string]bool),
 		watched:               make(map[string]bool),
+		openingTimers:         make(map[string]bool),
 		evictWhenUnbuffered:   make(map[string]bool),
 		slotsByReqID:          make(map[string]string),
 		slotMeta:              make(map[string]sessionSlotMeta),
@@ -1092,8 +1094,13 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.SessionEvent)
 		sid := k.SessionRetryLoad.SessionId
 		store.opened[sid] = true
 		delete(store.evictWhenUnbuffered, sid)
-		if store.uiBySession[sid] != nil {
+		if ui := store.uiBySession[sid]; ui != nil {
 			store.touchUI(sid)
+			if ui.OpeningWaiting || ui.OpeningStage != corev1.SessionOpeningStage_SESSION_OPENING_STAGE_UNSPECIFIED {
+				ui.OpeningWaiting = false
+				ui.OpeningStage = corev1.SessionOpeningStage_SESSION_OPENING_STAGE_UNSPECIFIED
+				c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, sessionOpeningTimerPrefix+sid)
+			}
 		}
 		if sess := c.m.sync.SessionEntry(sid); sess == nil {
 			c.m.sync.LookupSessionIfMissing(ctx, sid)

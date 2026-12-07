@@ -26,55 +26,32 @@ import { Suspense, useEffect, useLayoutEffect, useState, type ReactNode, type Re
 
 export type SessionPageOverlay = "" | "plan" | "question" | { approval: string };
 
-export function SessionMissingPage({
-  header,
-  onBack,
-}: {
-  header?: SessionHeaderView;
-  onBack: () => void;
-}) {
-  return (
-    <div className="page">
-      <NavBar onBack={onBack} />
-      <div className="center">
-        <div>
-          <div className="et">{i18n.t("session.ios_missing")}</div>
-          <div className="muted small">
-            {renderText(header?.missingText) || i18n.t("errors.it_may_have_been_deleted_or_belong_to_a")}
-          </div>
-          <div className="big">
-            <button className="btn pri" onClick={onBack}>
-              {i18n.t("common.back")}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export function SessionLookupFailedPage({
+export function SessionAbsentPage({
   header,
   onBack,
   onRetrySession,
 }: {
-  header?: SessionHeaderView;
+  header: SessionHeaderView;
   onBack: () => void;
   onRetrySession?: () => void;
 }) {
+  const titleText = renderText(header.absentTitle);
+  const bodyText = renderText(header.absentBody);
+  const canRetry = header.absentCanRetry && !!onRetrySession;
   return (
     <div className="page">
       <NavBar onBack={onBack} />
       <div className="center">
         <div>
-          <div className="et">{renderText(header?.lookupErrorText) || renderText(header?.statusText) || i18n.t("session.ios_missing")}</div>
+          <div className="et">{titleText}</div>
+          {bodyText && <div className="muted small">{bodyText}</div>}
           <div className="big">
-            {onRetrySession && (
+            {canRetry && (
               <button className="btn pri" onClick={onRetrySession}>
                 {i18n.t("common.retry")}
               </button>
             )}
-            <button className="btn" onClick={onBack}>
+            <button className={canRetry ? "btn" : "btn pri"} onClick={onBack}>
               {i18n.t("common.back")}
             </button>
           </div>

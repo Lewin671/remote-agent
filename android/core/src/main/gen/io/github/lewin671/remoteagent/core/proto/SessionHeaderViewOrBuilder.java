@@ -29,12 +29,6 @@ public interface SessionHeaderViewOrBuilder extends
   boolean getLiveLoaded();
 
   /**
-   * <code>bool missing = 4 [json_name = "missing"];</code>
-   * @return The missing.
-   */
-  boolean getMissing();
-
-  /**
    * <code>.remoteagent.core.v1.Text title = 5 [json_name = "title"];</code>
    * @return Whether the title field is set.
    */
@@ -439,17 +433,6 @@ public interface SessionHeaderViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.SessionCapabilitiesView getCapabilities();
 
   /**
-   * <code>.remoteagent.core.v1.Text missing_text = 53 [json_name = "missingText"];</code>
-   * @return Whether the missingText field is set.
-   */
-  boolean hasMissingText();
-  /**
-   * <code>.remoteagent.core.v1.Text missing_text = 53 [json_name = "missingText"];</code>
-   * @return The missingText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getMissingText();
-
-  /**
    * <code>.remoteagent.core.v1.ComputerReachability computer_reachability = 54 [json_name = "computerReachability"];</code>
    * @return The enum numeric value on the wire for computerReachability.
    */
@@ -476,23 +459,6 @@ public interface SessionHeaderViewOrBuilder extends
    * @return The taskOwned.
    */
   boolean getTaskOwned();
-
-  /**
-   * <code>bool lookup_failed = 57 [json_name = "lookupFailed"];</code>
-   * @return The lookupFailed.
-   */
-  boolean getLookupFailed();
-
-  /**
-   * <code>.remoteagent.core.v1.Text lookup_error_text = 58 [json_name = "lookupErrorText"];</code>
-   * @return Whether the lookupErrorText field is set.
-   */
-  boolean hasLookupErrorText();
-  /**
-   * <code>.remoteagent.core.v1.Text lookup_error_text = 58 [json_name = "lookupErrorText"];</code>
-   * @return The lookupErrorText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getLookupErrorText();
 
   /**
    * <code>bool multiple_machines = 59 [json_name = "multipleMachines"];</code>
@@ -529,4 +495,43 @@ public interface SessionHeaderViewOrBuilder extends
    * @return The frozenAtMs.
    */
   long getFrozenAtMs();
+
+  /**
+   * <code>.remoteagent.core.v1.SessionAbsentKind absent_kind = 64 [json_name = "absentKind"];</code>
+   * @return The enum numeric value on the wire for absentKind.
+   */
+  int getAbsentKindValue();
+  /**
+   * <code>.remoteagent.core.v1.SessionAbsentKind absent_kind = 64 [json_name = "absentKind"];</code>
+   * @return The absentKind.
+   */
+  io.github.lewin671.remoteagent.core.proto.SessionAbsentKind getAbsentKind();
+
+  /**
+   * <code>.remoteagent.core.v1.Text absent_title = 65 [json_name = "absentTitle"];</code>
+   * @return Whether the absentTitle field is set.
+   */
+  boolean hasAbsentTitle();
+  /**
+   * <code>.remoteagent.core.v1.Text absent_title = 65 [json_name = "absentTitle"];</code>
+   * @return The absentTitle.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getAbsentTitle();
+
+  /**
+   * <code>.remoteagent.core.v1.Text absent_body = 66 [json_name = "absentBody"];</code>
+   * @return Whether the absentBody field is set.
+   */
+  boolean hasAbsentBody();
+  /**
+   * <code>.remoteagent.core.v1.Text absent_body = 66 [json_name = "absentBody"];</code>
+   * @return The absentBody.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getAbsentBody();
+
+  /**
+   * <code>bool absent_can_retry = 67 [json_name = "absentCanRetry"];</code>
+   * @return The absentCanRetry.
+   */
+  boolean getAbsentCanRetry();
 }

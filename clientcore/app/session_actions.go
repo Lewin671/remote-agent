@@ -24,9 +24,12 @@ const (
 	sessionApprovalDeadlinePrefix       = "session-approval-deadline:"
 	sessionApprovalUrgentPrefix         = "session-approval-urgent:"
 	sessionToolTickPrefix               = "session-tool:"
+	sessionOpeningTimerPrefix           = "session-open:"
 	homeApprovalDeadlineTimerKey        = "home-approval-deadline"
 	approvalUrgentWindowMs              = 60_000
 	sessionToolTickMs             int64 = 1_000
+	sessionOpeningPlaceholderMs   int64 = 300
+	sessionOpeningSlowMs          int64 = 5_000
 )
 
 func homeFocusHoldKey(kind screens.HomeFocusKind, sid, itemID string) string {
@@ -1664,6 +1667,20 @@ func (c *Core) handleUITransientTimer(ctx *sync.StepContext, store *sessionStore
 		}
 		return nil
 	}
+	if sid, ok := strings.CutPrefix(key, sessionOpeningTimerPrefix); ok {
+		if ui := store.uiBySession[sid]; ui != nil && ui.OpeningWaiting && store.isActive(sid) {
+			switch ui.OpeningStage {
+			case corev1.SessionOpeningStage_SESSION_OPENING_STAGE_HIDDEN:
+				ui.OpeningStage = corev1.SessionOpeningStage_SESSION_OPENING_STAGE_PLACEHOLDER
+				c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, key, sessionOpeningSlowMs-sessionOpeningPlaceholderMs)
+				store.pendingDirty = true
+			case corev1.SessionOpeningStage_SESSION_OPENING_STAGE_PLACEHOLDER:
+				ui.OpeningStage = corev1.SessionOpeningStage_SESSION_OPENING_STAGE_SLOW
+				store.pendingDirty = true
+			}
+		}
+		return nil
+	}
 	if strings.HasPrefix(key, sessionExtTimerKeyPrefix) {
 		sid := strings.TrimPrefix(key, sessionExtTimerKeyPrefix)
 		if ui := store.uiBySession[sid]; ui != nil && ui.ExternalResolution != nil {
@@ -1791,4 +1808,59 @@ func (c *Core) reconcileSessionToolTicks(effects *[]*corev1.Effect) {
 	}
 	res := c.m.sync.EndStep(prevStep, ctx)
 	*effects = append(*effects, res.Effects...)
+}
+
+func (c *Core) reconcileSessionOpeningTimers(effects *[]*corev1.Effect) {
+	store := c.m.sessions
+	if store == nil {
+		return
+	}
+	sids := make([]string, 0, len(store.opened)+len(store.watched)+len(store.openingTimers))
+	for _, m := range []map[string]bool{store.opened, store.watched, store.openingTimers} {
+		for sid := range m {
+			if !slices.Contains(sids, sid) {
+				sids = append(sids, sid)
+			}
+		}
+	}
+	if len(sids) == 0 {
+		return
+	}
+	sortStringsDet(sids)
+	var prevStep *sync.StepContext
+	var ctx *sync.StepContext
+	ensureStep := func() {
+		if ctx == nil {
+			prevStep, ctx = c.m.sync.BeginStep()
+		}
+	}
+	for _, sid := range sids {
+		key := sessionOpeningTimerPrefix + sid
+		ui := store.uiBySession[sid]
+		waiting := store.isActive(sid) && screens.SessionOpeningWaiting(c.m.sync.SessionSnapshot(sid), ui)
+		if !waiting {
+			delete(store.openingTimers, sid)
+			if ui != nil && (ui.OpeningWaiting || ui.OpeningStage != corev1.SessionOpeningStage_SESSION_OPENING_STAGE_UNSPECIFIED) {
+				ui.OpeningWaiting = false
+				ui.OpeningStage = corev1.SessionOpeningStage_SESSION_OPENING_STAGE_UNSPECIFIED
+			}
+			if c.m.sync.IsAppTimerActive(corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, key) {
+				ensureStep()
+				c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, key)
+			}
+			continue
+		}
+		ui = store.ensureUI(sid)
+		if !ui.OpeningWaiting {
+			ui.OpeningWaiting = true
+			ui.OpeningStage = corev1.SessionOpeningStage_SESSION_OPENING_STAGE_HIDDEN
+			store.openingTimers[sid] = true
+			ensureStep()
+			c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, key, sessionOpeningPlaceholderMs)
+		}
+	}
+	if ctx != nil {
+		res := c.m.sync.EndStep(prevStep, ctx)
+		*effects = append(*effects, res.Effects...)
+	}
 }

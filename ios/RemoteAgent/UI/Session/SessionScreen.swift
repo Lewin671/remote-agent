@@ -116,7 +116,7 @@ struct SessionScreen: View {
             if let vm, header.found {
                 sessionBody(vm: vm, header: header)
             } else {
-                SessionAbsent(header: header, online: context.core.settings.online) {
+                SessionAbsent(header: header, openingStage: vm?.timeline.openingStage ?? .unspecified) {
                     Task {
                         await context.coreHost.retryLoadSession(id)
                     }
@@ -471,7 +471,7 @@ struct SessionScreen: View {
 /// Shown while a session is loading or missing from Core.
 private struct SessionAbsent: View {
     let header: PBSessionHeaderView
-    let online: Bool
+    let openingStage: PBSessionOpeningStage
     let onRetry: () -> Void
     @Environment(Navigator.self) private var nav
 
@@ -480,18 +480,33 @@ private struct SessionAbsent: View {
             VStack(spacing: 0) {
                 ConnectionBar()
                 Spacer(minLength: 24)
-                if header.lookupFailed {
-                    let message = header.hasLookupErrorText ? header.lookupErrorText.rendered() : header.missingText.rendered()
-                    Text(message.isEmpty ? L10n.sessionIosMissing() : message).font(.headline).ink(DS.ink).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
-                    TextAction(L10n.commonRetry(), alignment: .center, action: onRetry)
+                switch header.absentKind {
+                case .missing, .lookupFailed:
+                    Text(header.absentTitle.rendered()).font(.headline).ink(DS.ink).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
+                    if header.hasAbsentBody {
+                        Text(header.absentBody.rendered()).font(.subheadline).ink(DS.ink2).multilineTextAlignment(.center).padding(.top, 8)
+                    }
+                    if header.absentCanRetry {
+                        TextAction(L10n.commonRetry(), alignment: .center, action: onRetry)
+                    }
                     TextAction(L10n.commonBack(), alignment: .center) { nav.back() }
-                } else if header.missing {
-                    Text(header.missingText.rendered()).font(.headline).ink(DS.ink).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
-                    TextAction(L10n.commonBack(), alignment: .center) { nav.back() }
-                } else {
-                    Mark(Mark.progress, color: DS.ink2, size: 22, relativeTo: .body)
-                    Text(online ? L10n.projectsReadingDirectory() : L10n.sessionIosConnectRead()).font(.subheadline).ink(DS.ink2).padding(.top, 12)
-                        .multilineTextAlignment(.center)
+                case .loading:
+                    switch openingStage {
+                    case .placeholder:
+                        Mark(Mark.progress, color: DS.ink2, size: 22, relativeTo: .body)
+                        if header.hasAbsentBody {
+                            Text(header.absentBody.rendered()).font(.subheadline).ink(DS.ink2).padding(.top, 12)
+                                .multilineTextAlignment(.center)
+                        }
+                    case .slow:
+                        Text(header.absentBody.rendered()).font(.subheadline).ink(DS.ink2).multilineTextAlignment(.center)
+                        TextAction(L10n.commonRetry(), alignment: .center, action: onRetry)
+                        TextAction(L10n.commonBack(), alignment: .center) { nav.back() }
+                    default:
+                        EmptyView()
+                    }
+                default:
+                    EmptyView()
                 }
                 Spacer(minLength: 24)
             }

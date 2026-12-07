@@ -752,6 +752,96 @@ public  final class SessionTimelineView extends
     revealState_ = 0;
   }
 
+  public static final int OPENING_STAGE_FIELD_NUMBER = 34;
+  private int openingStage_;
+  /**
+   * <code>.remoteagent.core.v1.SessionOpeningStage opening_stage = 34 [json_name = "openingStage"];</code>
+   * @return The enum numeric value on the wire for openingStage.
+   */
+  @java.lang.Override
+  public int getOpeningStageValue() {
+    return openingStage_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionOpeningStage opening_stage = 34 [json_name = "openingStage"];</code>
+   * @return The openingStage.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.SessionOpeningStage getOpeningStage() {
+    io.github.lewin671.remoteagent.core.proto.SessionOpeningStage result = io.github.lewin671.remoteagent.core.proto.SessionOpeningStage.forNumber(openingStage_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.SessionOpeningStage.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionOpeningStage opening_stage = 34 [json_name = "openingStage"];</code>
+   * @param value The enum numeric value on the wire for openingStage to set.
+   */
+  private void setOpeningStageValue(int value) {
+      openingStage_ = value;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionOpeningStage opening_stage = 34 [json_name = "openingStage"];</code>
+   * @param value The openingStage to set.
+   */
+  private void setOpeningStage(io.github.lewin671.remoteagent.core.proto.SessionOpeningStage value) {
+    openingStage_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionOpeningStage opening_stage = 34 [json_name = "openingStage"];</code>
+   */
+  private void clearOpeningStage() {
+
+    openingStage_ = 0;
+  }
+
+  public static final int OPENING_SLOW_TEXT_FIELD_NUMBER = 35;
+  private io.github.lewin671.remoteagent.core.proto.Text openingSlowText_;
+  /**
+   * <code>.remoteagent.core.v1.Text opening_slow_text = 35 [json_name = "openingSlowText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasOpeningSlowText() {
+    return ((bitField0_ & 0x00000020) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text opening_slow_text = 35 [json_name = "openingSlowText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getOpeningSlowText() {
+    return openingSlowText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : openingSlowText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text opening_slow_text = 35 [json_name = "openingSlowText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setOpeningSlowText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    openingSlowText_ = value;
+    bitField0_ |= 0x00000020;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text opening_slow_text = 35 [json_name = "openingSlowText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeOpeningSlowText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (openingSlowText_ != null &&
+        openingSlowText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      openingSlowText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(openingSlowText_).mergeFrom(value).buildPartial();
+    } else {
+      openingSlowText_ = value;
+    }
+    bitField0_ |= 0x00000020;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text opening_slow_text = 35 [json_name = "openingSlowText"];</code>
+   */
+  private void clearOpeningSlowText() {
+    openingSlowText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000020);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SessionTimelineView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1607,6 +1697,99 @@ public  final class SessionTimelineView extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.SessionOpeningStage opening_stage = 34 [json_name = "openingStage"];</code>
+     * @return The enum numeric value on the wire for openingStage.
+     */
+    @java.lang.Override
+    public int getOpeningStageValue() {
+      return instance.getOpeningStageValue();
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionOpeningStage opening_stage = 34 [json_name = "openingStage"];</code>
+     * @param value The openingStage to set.
+     * @return This builder for chaining.
+     */
+    public Builder setOpeningStageValue(int value) {
+      copyOnWrite();
+      instance.setOpeningStageValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionOpeningStage opening_stage = 34 [json_name = "openingStage"];</code>
+     * @return The openingStage.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.SessionOpeningStage getOpeningStage() {
+      return instance.getOpeningStage();
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionOpeningStage opening_stage = 34 [json_name = "openingStage"];</code>
+     * @param value The enum numeric value on the wire for openingStage to set.
+     * @return This builder for chaining.
+     */
+    public Builder setOpeningStage(io.github.lewin671.remoteagent.core.proto.SessionOpeningStage value) {
+      copyOnWrite();
+      instance.setOpeningStage(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionOpeningStage opening_stage = 34 [json_name = "openingStage"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearOpeningStage() {
+      copyOnWrite();
+      instance.clearOpeningStage();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text opening_slow_text = 35 [json_name = "openingSlowText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasOpeningSlowText() {
+      return instance.hasOpeningSlowText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text opening_slow_text = 35 [json_name = "openingSlowText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getOpeningSlowText() {
+      return instance.getOpeningSlowText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text opening_slow_text = 35 [json_name = "openingSlowText"];</code>
+     */
+    public Builder setOpeningSlowText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setOpeningSlowText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text opening_slow_text = 35 [json_name = "openingSlowText"];</code>
+     */
+    public Builder setOpeningSlowText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setOpeningSlowText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text opening_slow_text = 35 [json_name = "openingSlowText"];</code>
+     */
+    public Builder mergeOpeningSlowText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeOpeningSlowText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text opening_slow_text = 35 [json_name = "openingSlowText"];</code>
+     */
+    public Builder clearOpeningSlowText() {  copyOnWrite();
+      instance.clearOpeningSlowText();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionTimelineView)
   }
   @java.lang.Override
@@ -1643,12 +1826,14 @@ public  final class SessionTimelineView extends
             "topBanner_",
             "bottomBanner_",
             "revealState_",
+            "openingStage_",
+            "openingSlowText_",
           };
           java.lang.String info =
-              "\u0000\u0011\u0000\u0001\u0001!\u0011\u0000\u0002\u0000\u0001\u001b\u0004\u0003\u0005" +
+              "\u0000\u0013\u0000\u0001\u0001#\u0013\u0000\u0002\u0000\u0001\u001b\u0004\u0003\u0005" +
               "\u0003\u0006\u0004\b\u0208\t\u0007\n\u0007\u0013\u1009\u0000\u0016\u0007\u0019\u001b" +
               "\u001b\u0007\u001c\u0007\u001d\u1009\u0001\u001e\u1009\u0002\u001f\u1009\u0003 \u1009" +
-              "\u0004!\f";
+              "\u0004!\f\"\f#\u1009\u0005";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

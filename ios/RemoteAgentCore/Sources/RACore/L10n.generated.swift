@@ -1360,7 +1360,6 @@ public enum L10n {
     public static func sessionIosInterruptFailed(reason: String, locale: String = MessageLocale.current) -> String { f("session_ios_interrupt_failed", locale, [reason]) }
     public static func sessionIosLatest(locale: String = MessageLocale.current) -> String { f("session_ios_latest", locale) }
     public static func sessionIosMessageText(locale: String = MessageLocale.current) -> String { f("session_ios_message_text", locale) }
-    public static func sessionIosMissing(locale: String = MessageLocale.current) -> String { f("session_ios_missing", locale) }
     public static func sessionIosReasoning(locale: String = MessageLocale.current) -> String { f("session_ios_reasoning", locale) }
     public static func sessionIosReplyArrived(agent: String, locale: String = MessageLocale.current) -> String { f("session_ios_reply_arrived", locale, [agent]) }
     public static func sessionIosSelectText(locale: String = MessageLocale.current) -> String { f("session_ios_select_text", locale) }
@@ -1390,6 +1389,7 @@ public enum L10n {
     public static func sessionOfflineNote(lastSeen: String, locale: String = MessageLocale.current) -> String { f("session_offline_note", locale, [lastSeen]) }
     public static func sessionOfflineResume(name: String, locale: String = MessageLocale.current) -> String { f("session_offline_resume", locale, [name]) }
     public static func sessionOnlyCurrent(locale: String = MessageLocale.current) -> String { f("session_only_current", locale) }
+    public static func sessionOpeningSlow(locale: String = MessageLocale.current) -> String { f("session_opening_slow", locale) }
     public static func sessionOriginElsewhere(locale: String = MessageLocale.current) -> String { f("session_origin_elsewhere", locale) }
     public static func sessionOriginOther(locale: String = MessageLocale.current) -> String { f("session_origin_other", locale) }
     public static func sessionOriginTerminal(name: String, locale: String = MessageLocale.current) -> String { f("session_origin_terminal", locale, [name]) }
@@ -3413,7 +3413,6 @@ public enum L10nMessage {
     public static func sessionIosInterruptFailed(reason: String) -> LocalizedMessage { .init(key: "session_ios_interrupt_failed", arguments: [.string(reason)]) }
     public static func sessionIosLatest() -> LocalizedMessage { .init(key: "session_ios_latest") }
     public static func sessionIosMessageText() -> LocalizedMessage { .init(key: "session_ios_message_text") }
-    public static func sessionIosMissing() -> LocalizedMessage { .init(key: "session_ios_missing") }
     public static func sessionIosReasoning() -> LocalizedMessage { .init(key: "session_ios_reasoning") }
     public static func sessionIosReplyArrived(agent: String) -> LocalizedMessage { .init(key: "session_ios_reply_arrived", arguments: [.string(agent)]) }
     public static func sessionIosSelectText() -> LocalizedMessage { .init(key: "session_ios_select_text") }
@@ -3443,6 +3442,7 @@ public enum L10nMessage {
     public static func sessionOfflineNote(lastSeen: String) -> LocalizedMessage { .init(key: "session_offline_note", arguments: [.string(lastSeen)]) }
     public static func sessionOfflineResume(name: String) -> LocalizedMessage { .init(key: "session_offline_resume", arguments: [.string(name)]) }
     public static func sessionOnlyCurrent() -> LocalizedMessage { .init(key: "session_only_current") }
+    public static func sessionOpeningSlow() -> LocalizedMessage { .init(key: "session_opening_slow") }
     public static func sessionOriginElsewhere() -> LocalizedMessage { .init(key: "session_origin_elsewhere") }
     public static func sessionOriginOther() -> LocalizedMessage { .init(key: "session_origin_other") }
     public static func sessionOriginTerminal(name: String) -> LocalizedMessage { .init(key: "session_origin_terminal", arguments: [.string(name)]) }
@@ -4596,14 +4596,14 @@ session.effort_locked,session.end,session.end_action,session.end_title,session.e
 session.fork,session.fork_after_pending,session.fork_after_turn,session.fork_expired,session.fork_unknown
 session.forking,session.go_terminal,session.history_unreadable,session.interrupt,session.interrupt_turn
 session.interrupted,session.ios_collapsed,session.ios_connect_read,session.ios_expand,session.ios_latest
-session.ios_message_text,session.ios_missing,session.ios_reasoning,session.ios_select_text,session.ios_select_text_hint
+session.ios_message_text,session.ios_reasoning,session.ios_select_text,session.ios_select_text_hint
 session.ios_title_field,session.ios_your_message,session.latest,session.load_earlier_messages,session.loading_earlier
 session.model_locked,session.no_effort,session.not_running,session.notify_receipt,session.notify_receipt_expand
-session.only_current,session.origin_elsewhere,session.origin_other,session.other_session,session.reading_models
-session.rename,session.rename_title,session.reply_moves,session.resume,session.resuming,session.schedule_send
-session.settings,session.skeleton,session.split,session.switch_after_turn,session.switch_connected,session.switch_idle
-session.terminal,session.thinking,session.title,session.title_label,session.try_again,session.update_computer
-session.usage_entry_empty_hint,session.usage_entry_no_data,session.usage_entry_offline_none
+session.only_current,session.opening_slow,session.origin_elsewhere,session.origin_other,session.other_session
+session.reading_models,session.rename,session.rename_title,session.reply_moves,session.resume,session.resuming
+session.schedule_send,session.settings,session.skeleton,session.split,session.switch_after_turn,session.switch_connected
+session.switch_idle,session.terminal,session.thinking,session.title,session.title_label,session.try_again
+session.update_computer,session.usage_entry_empty_hint,session.usage_entry_no_data,session.usage_entry_offline_none
 session.usage_entry_read_failed,session.usage_entry_title,session.view,settings.about,settings.account_quota
 settings.account_security_title,settings.add_device_item,settings.add_first_computer,settings.added,settings.appearance
 settings.approval_timeout,settings.attachment_storage

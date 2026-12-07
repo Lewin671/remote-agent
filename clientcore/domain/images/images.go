@@ -529,9 +529,9 @@ func BuildViewerView(
 		TotalCount: total,
 	}
 	if total == 0 {
-		if header != nil && !header.Found && header.Missing {
-			if header.MissingText != nil {
-				out.EmptyText = header.MissingText
+		if header != nil && !header.Found && header.AbsentKind == corev1.SessionAbsentKind_SESSION_ABSENT_KIND_MISSING {
+			if header.AbsentTitle != nil {
+				out.EmptyText = header.AbsentTitle
 			} else {
 				out.EmptyText = text.Msg(text.KeyCommonCannotFindThisSession)
 			}

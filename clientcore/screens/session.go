@@ -163,6 +163,8 @@ type SessionUIState struct {
 	SteerGraceNextTargetMs               int64
 	ApprovalDeadlineTargetMs             int64
 	ApprovalUrgentTargetMs               int64
+	OpeningWaiting                       bool
+	OpeningStage                         corev1.SessionOpeningStage
 	DockChosen                           map[string]bool
 	DockFoldedOnArrival                  map[string]bool
 	Undo                                 *SessionUndoBatch
@@ -276,6 +278,25 @@ func BuildSessionView(
 	composer := buildSessionComposer(in, st, ls, lm, header, caps, dock, ui)
 	bottomCard := buildSessionBottomCard(in, st, lm, header, composer, ui, sid)
 	timeline, refsBySeq := buildSessionTimeline(in, st, ls, lm, header, caps, win, ui)
+	if stage := effectiveOpeningStage(in, ui); stage != corev1.SessionOpeningStage_SESSION_OPENING_STAGE_UNSPECIFIED {
+		timeline.OpeningStage = stage
+		if stage == corev1.SessionOpeningStage_SESSION_OPENING_STAGE_SLOW {
+			timeline.OpeningSlowText = text.Msg(text.KeySessionOpeningSlow)
+		}
+		if header.AbsentKind == corev1.SessionAbsentKind_SESSION_ABSENT_KIND_LOADING {
+			switch stage {
+			case corev1.SessionOpeningStage_SESSION_OPENING_STAGE_SLOW:
+				header.AbsentBody = timeline.OpeningSlowText
+				header.AbsentCanRetry = true
+			case corev1.SessionOpeningStage_SESSION_OPENING_STAGE_PLACEHOLDER:
+				if in.Conn == lists.ConnConnected {
+					header.AbsentBody = text.Msg(text.KeyCommonLoading)
+				} else {
+					header.AbsentBody = text.Msg(text.KeySessionIosConnectRead)
+				}
+			}
+		}
+	}
 	imageViewer := images.BuildViewerView(
 		ui.ViewerOpen,
 		ui.ViewerUseSeq,
@@ -298,6 +319,34 @@ func BuildSessionView(
 		ImageViewer: imageViewer,
 		BottomCard:  bottomCard,
 	}
+}
+
+// SessionOpeningWaiting reports whether a session is still waiting for its initial metadata or timeline rows.
+func SessionOpeningWaiting(in world.SessionSnapshot, ui *SessionUIState) bool {
+	if !in.Found {
+		return !((in.SessionsListed && !in.LookingUp) || (in.LookupFailed && !in.LookingUp))
+	}
+	if in.Loaded || !in.Error.IsZero() || in.Retired {
+		return false
+	}
+	if ui != nil && (ui.PendingStartPrompt != nil || len(ui.Outgoing) > 0) {
+		return false
+	}
+	return in.RetryingCorruptCache || len(in.Events) == 0 || (in.AwaitingCache && !in.Backfilling)
+}
+
+func effectiveOpeningStage(in world.SessionSnapshot, ui *SessionUIState) corev1.SessionOpeningStage {
+	if !SessionOpeningWaiting(in, ui) {
+		return corev1.SessionOpeningStage_SESSION_OPENING_STAGE_UNSPECIFIED
+	}
+	stage := corev1.SessionOpeningStage_SESSION_OPENING_STAGE_HIDDEN
+	if ui != nil && ui.OpeningStage != corev1.SessionOpeningStage_SESSION_OPENING_STAGE_UNSPECIFIED {
+		stage = ui.OpeningStage
+	}
+	if stage == corev1.SessionOpeningStage_SESSION_OPENING_STAGE_SLOW && in.Conn != lists.ConnConnected {
+		return corev1.SessionOpeningStage_SESSION_OPENING_STAGE_PLACEHOLDER
+	}
+	return stage
 }
 
 func findListSession(st *State, sid string, raw *lists.Session) *lists.Session {

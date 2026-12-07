@@ -105,7 +105,7 @@ it("distinguishes lookup failure (with retry) from missing session", async () =>
   expect(retry).toBeTruthy();
   failLookup = false;
   await act(async () => retry.click());
-  await waitForDom(() => expect(host.textContent).toContain(message("session.ios_missing")));
+  await waitForDom(() => expect(host.textContent).toContain(message("common.cannot_find_this_session")));
 });
 
 it("shows a verified session in Workspace", async () => {
@@ -117,7 +117,7 @@ it("shows a verified session in Workspace", async () => {
     root = createRoot(host);
     await act(async () => root!.render(<Workspace remote={remote} />));
     expect(host.querySelector(".session")).not.toBeNull();
-    expect(host.textContent).not.toContain(message("session.ios_missing"));
+    expect(host.textContent).not.toContain(message("common.cannot_find_this_session"));
   } finally {
     remote.dispose();
   }

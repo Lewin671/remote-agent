@@ -1224,7 +1224,6 @@
 "session_ios_interrupt_failed" = "Could not interrupt: %1$@";
 "session_ios_latest" = "Go to latest message";
 "session_ios_message_text" = "Message text";
-"session_ios_missing" = "Session not found";
 "session_ios_reasoning" = "Reasoning";
 "session_ios_reply_arrived" = "%1$@ replied";
 "session_ios_select_text" = "Select text";
@@ -1251,6 +1250,7 @@
 "session_offline_note" = "%1$@The computer may be asleep, offline, or remote-agent may not be running. Sessions may still be running there. This page updates automatically after reconnecting; only history is available now.";
 "session_offline_resume" = "%1$@ is offline. Reconnect to resume.";
 "session_only_current" = "Applies only to this session";
+"session_opening_slow" = "History is taking longer to load. You can retry; your draft will stay here.";
 "session_origin_elsewhere" = "Elsewhere";
 "session_origin_other" = "Another client";
 "session_origin_terminal" = "%1$@ terminal";

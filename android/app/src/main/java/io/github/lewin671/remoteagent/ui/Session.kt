@@ -82,9 +82,11 @@ import androidx.compose.ui.window.PopupProperties
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.draftScopeStorageKey
 import io.github.lewin671.remoteagent.core.proto.AttachmentDraftView
+import io.github.lewin671.remoteagent.core.proto.SessionAbsentKind
 import io.github.lewin671.remoteagent.core.proto.SessionCommandStatus
 import io.github.lewin671.remoteagent.core.proto.SessionDisplayStatus
 import io.github.lewin671.remoteagent.core.proto.SessionMenuItemKind
+import io.github.lewin671.remoteagent.core.proto.SessionOpeningStage
 import io.github.lewin671.remoteagent.core.proto.SessionSharedFileItem
 import io.github.lewin671.remoteagent.core.proto.SessionSimpleCommandKind
 import io.github.lewin671.remoteagent.core.proto.SessionTimelineItem
@@ -96,7 +98,6 @@ import io.github.lewin671.remoteagent.proto.ApprovalMode
 import io.github.lewin671.remoteagent.proto.SendMode
 import io.github.lewin671.remoteagent.term.TerminalPane
 import java.util.UUID
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Sessions whose terminal another page asked to show. */
@@ -144,36 +145,39 @@ fun SessionScreen(sid: String) {
     }
 
     if (!header.found) {
+        val stage = vm.timeline.openingStage
         Column(
             Modifier.fillMaxSize().background(p.paper).windowInsetsPadding(WindowInsets.safeDrawing).padding(24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            val errorMsg = when {
-                header.lookupFailed -> uiText(header.lookupErrorText).ifEmpty { copy(UiMessages.sessionAndroidUnknown()) }
-                header.missing || (header.sessionsListed && header.hasMissingText()) ->
-                    uiText(header.missingText).ifEmpty { copy(UiMessages.sessionAndroidUnknown()) }
-                else -> null
-            }
-            if (errorMsg != null) {
-                Text(errorMsg, style = T.s17b, color = p.ink, textAlign = TextAlign.Center)
-                PillButton(uiText(UiMessages.commonRetry()), { remote.retrySessionLoad(sid) }, Modifier.padding(top = 16.dp), ButtonKind.INK)
-                TextLink(uiText(UiMessages.commonBack()), nav.back)
-            } else {
-                var showSpinner by remember(sid) { mutableStateOf(false) }
-                LaunchedEffect(sid) {
-                    delay(300)
-                    showSpinner = true
+            when (header.absentKind) {
+                SessionAbsentKind.SESSION_ABSENT_KIND_MISSING,
+                SessionAbsentKind.SESSION_ABSENT_KIND_LOOKUP_FAILED -> {
+                    Text(uiText(header.absentTitle), style = T.s17b, color = p.ink, textAlign = TextAlign.Center)
+                    if (header.hasAbsentBody()) {
+                        Text(uiText(header.absentBody), style = T.s14, color = p.ink2, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
+                    }
+                    if (header.absentCanRetry) {
+                        PillButton(uiText(UiMessages.commonRetry()), { remote.retrySessionLoad(sid) }, Modifier.padding(top = 16.dp), ButtonKind.INK)
+                    }
+                    TextLink(uiText(UiMessages.commonBack()), nav.back)
                 }
-                if (showSpinner) {
-                    Spinner(p.ink2, size = 24.dp)
-                    Text(
-                        if (header.hasStatusText()) uiText(header.statusText) else copy(UiMessages.projectsReadingDirectory()),
-                        style = T.s15,
-                        color = p.ink2,
-                        modifier = Modifier.padding(top = 12.dp),
-                    )
+                SessionAbsentKind.SESSION_ABSENT_KIND_LOADING -> when (stage) {
+                    SessionOpeningStage.SESSION_OPENING_STAGE_PLACEHOLDER -> {
+                        Spinner(p.ink2, size = 24.dp)
+                        if (header.hasAbsentBody()) {
+                            Text(uiText(header.absentBody), style = T.s15, color = p.ink2, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
+                        }
+                    }
+                    SessionOpeningStage.SESSION_OPENING_STAGE_SLOW -> {
+                        Text(uiText(header.absentBody), style = T.s15, color = p.ink2, textAlign = TextAlign.Center)
+                        PillButton(uiText(UiMessages.commonRetry()), { remote.retrySessionLoad(sid) }, Modifier.padding(top = 16.dp), ButtonKind.INK)
+                        TextLink(uiText(UiMessages.commonBack()), nav.back)
+                    }
+                    else -> Unit
                 }
+                else -> Unit
             }
         }
         return
@@ -682,15 +686,6 @@ internal fun ChatPane(
                     onToggleGroup = onToggleGroup,
                 )
                 CompositionLocalProvider(LocalChat provides chatCtx) {
-                    var showSkeleton by remember(sid) { mutableStateOf(false) }
-                    LaunchedEffect(sid, tl.loading, items.isEmpty()) {
-                        if (tl.loading && items.isEmpty()) {
-                            delay(300)
-                            showSkeleton = true
-                        } else {
-                            showSkeleton = false
-                        }
-                    }
                     LazyColumn(
                         state = list,
                         modifier = Modifier.fillMaxSize(),
@@ -736,7 +731,19 @@ internal fun ChatPane(
                                 }
                             }
                         }
-                        if (showSkeleton && tl.loading && items.isEmpty()) item(key = "skeleton") { Skeleton() }
+                        when (tl.openingStage) {
+                            SessionOpeningStage.SESSION_OPENING_STAGE_PLACEHOLDER -> item(key = "skeleton") { Skeleton() }
+                            SessionOpeningStage.SESSION_OPENING_STAGE_SLOW -> item(key = "opening-slow") {
+                                Notice(
+                                    uiText(tl.openingSlowText),
+                                    Modifier.padding(horizontal = ChatSide, vertical = 8.dp),
+                                    NoticeTone.PLAIN,
+                                    action = uiText(UiMessages.commonRetry()),
+                                    onAction = onRetryHistory,
+                                )
+                            }
+                            else -> Unit
+                        }
                         itemsIndexed(items, key = { _, it -> it.id }) { i, item ->
                             val kind = remember(item.id) { entrances.take(item.id) }
                             Box(Modifier.entrance(kind)) {

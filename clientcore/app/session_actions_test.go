@@ -2580,3 +2580,123 @@ func TestSessionRunningToolTickLifecycle(t *testing.T) {
 		t.Fatalf("expected session-tool timer canceled on leaving session")
 	}
 }
+
+func TestSessionAbsentAndOpeningTimers(t *testing.T) {
+	nowMs := int64(1_791_078_060_000)
+	c := New()
+	t.Cleanup(c.Close)
+	c.m.sync.SecurityEngine().SetAuthToken("tok-open", nowMs+7*86_400_000)
+	effStart := c.Dispatch(&corev1.Event{
+		NowMs: nowMs + 10,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+		}}},
+	})
+	legID := testrelay.FindOpenStreamLeg(effStart.Effects)
+	c.Dispatch(&corev1.Event{
+		NowMs: nowMs + 20,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{
+			StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: nowMs + 20},
+		}}},
+	})
+	hasCancel := func(b *corev1.EffectBatch, key string) bool {
+		for _, eff := range b.GetEffects() {
+			if ct := eff.GetLifecycle().GetCancelTimer(); ct != nil && ct.Key == key {
+				return true
+			}
+		}
+		return false
+	}
+
+	// Open unknown session s-wait -> lookup in flight (AbsentKind=LOADING), schedules 300ms anti-flash timer; initial stage is HIDDEN.
+	bOpen := c.Dispatch(&corev1.Event{
+		NowMs: nowMs + 100,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionOpen{
+			SessionOpen: &corev1.SessionOpenAction{SessionId: "s-wait"},
+		}}},
+	})
+	t300 := findUITransientTimer(bOpen, "session-open:s-wait")
+	if t300 == nil || t300.DelayMs != 300 {
+		t.Fatalf("expected 300ms anti-flash opening timer, got %+v", t300)
+	}
+	vm0, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-wait"}}})
+	if vm0.GetSession().GetHeader().GetAbsentKind() != corev1.SessionAbsentKind_SESSION_ABSENT_KIND_LOADING ||
+		vm0.GetSession().GetTimeline().GetOpeningStage() != corev1.SessionOpeningStage_SESSION_OPENING_STAGE_HIDDEN {
+		t.Fatalf("0..300ms must be HIDDEN, got absent=%v stage=%v", vm0.GetSession().GetHeader().GetAbsentKind(), vm0.GetSession().GetTimeline().GetOpeningStage())
+	}
+
+	// Fire 300ms timer -> PLACEHOLDER + schedules 4700ms slow timer.
+	b300 := c.Dispatch(&corev1.Event{
+		NowMs: nowMs + 400,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+			TimerFired: &corev1.TimerFiredEvent{TimerId: t300.TimerId, Kind: t300.Kind, Key: t300.Key},
+		}}},
+	})
+	if !slices.Contains(collectRenderTargets(b300), corev1.ScreenTarget_SCREEN_TARGET_SESSION) {
+		t.Fatalf("expected SCREEN_TARGET_SESSION render at 300ms")
+	}
+	tSlow := findUITransientTimer(b300, "session-open:s-wait")
+	if tSlow == nil || tSlow.DelayMs != 4_700 {
+		t.Fatalf("expected 4700ms slow opening timer, got %+v", tSlow)
+	}
+	vm300, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-wait"}}})
+	if vm300.GetSession().GetTimeline().GetOpeningStage() != corev1.SessionOpeningStage_SESSION_OPENING_STAGE_PLACEHOLDER ||
+		vm300.GetSession().GetHeader().GetAbsentCanRetry() {
+		t.Fatalf("300ms..5000ms must be PLACEHOLDER without retry, got stage=%v canRetry=%v",
+			vm300.GetSession().GetTimeline().GetOpeningStage(), vm300.GetSession().GetHeader().GetAbsentCanRetry())
+	}
+
+	// Fire 5000ms timer while connected -> SLOW + opening_slow text + canRetry=true.
+	bSlow := c.Dispatch(&corev1.Event{
+		NowMs: nowMs + 5_100,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+			TimerFired: &corev1.TimerFiredEvent{TimerId: tSlow.TimerId, Kind: tSlow.Kind, Key: tSlow.Key},
+		}}},
+	})
+	if !slices.Contains(collectRenderTargets(bSlow), corev1.ScreenTarget_SCREEN_TARGET_SESSION) {
+		t.Fatalf("expected SCREEN_TARGET_SESSION render at 5000ms")
+	}
+	vmSlow, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-wait"}}})
+	if vmSlow.GetSession().GetTimeline().GetOpeningStage() != corev1.SessionOpeningStage_SESSION_OPENING_STAGE_SLOW ||
+		vmSlow.GetSession().GetTimeline().GetOpeningSlowText().GetKey() != text.KeySessionOpeningSlow ||
+		!vmSlow.GetSession().GetHeader().GetAbsentCanRetry() {
+		t.Fatalf("5000ms connected must be SLOW with opening_slow & canRetry=true, got stage=%v slow=%+v canRetry=%v",
+			vmSlow.GetSession().GetTimeline().GetOpeningStage(), vmSlow.GetSession().GetTimeline().GetOpeningSlowText(), vmSlow.GetSession().GetHeader().GetAbsentCanRetry())
+	}
+
+	// Offline degrades SLOW back to PLACEHOLDER (leaves offline status to connection bar).
+	c.Dispatch(&corev1.Event{
+		NowMs: nowMs + 5_200,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_NetworkChanged{
+			NetworkChanged: &corev1.NetworkChangedEvent{Available: false},
+		}}},
+	})
+	vmOff, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-wait"}}})
+	if vmOff.GetSession().GetTimeline().GetOpeningStage() != corev1.SessionOpeningStage_SESSION_OPENING_STAGE_PLACEHOLDER ||
+		vmOff.GetSession().GetHeader().GetAbsentCanRetry() {
+		t.Fatalf("offline must degrade SLOW to PLACEHOLDER with canRetry=false, got stage=%v canRetry=%v",
+			vmOff.GetSession().GetTimeline().GetOpeningStage(), vmOff.GetSession().GetHeader().GetAbsentCanRetry())
+	}
+
+	// Retry resets opening stage back to HIDDEN and reschedules 300ms timer.
+	bRetry := c.Dispatch(&corev1.Event{
+		NowMs: nowMs + 5_300,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRetryLoad{
+			SessionRetryLoad: &corev1.SessionRetryLoadAction{SessionId: "s-wait"},
+		}}},
+	})
+	if tRetry := findUITransientTimer(bRetry, "session-open:s-wait"); tRetry == nil || tRetry.DelayMs != 300 {
+		t.Fatalf("expected retry to reschedule 300ms timer, got %+v", tRetry)
+	}
+
+	// Unwatching cancels the opening timer.
+	bUnwatch := c.Dispatch(&corev1.Event{
+		NowMs: nowMs + 5_400,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
+			SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-wait", Watched: false},
+		}}},
+	})
+	if !hasCancel(bUnwatch, "session-open:s-wait") {
+		t.Fatalf("expected session-open timer canceled on unwatch")
+	}
+}

@@ -9,10 +9,10 @@ import { VirtuosoMockContext } from "react-virtuoso";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { waitForDom } from "../test/wait";
 import { create } from "@bufbuild/protobuf";
-import { ConnState } from "../gen/remoteagent/core/v1/home_view_pb";
 import { DemoRemote } from "../dev/demo";
 import {
   SessionHeaderViewSchema,
+  SessionOpeningStage,
   SessionTimelineItemSchema,
   SessionTimelineRevealState,
   SessionTimelineViewSchema,
@@ -283,6 +283,8 @@ describe("long-session cold load, memo reactivity, and key-based unseen badge", 
       revealState: SessionTimelineRevealState;
       anchorItemId: string;
       windowLastSeq: bigint;
+      openingStage: SessionOpeningStage;
+      openingSlowText: { key: string };
     }> = {},
     computerOnline = true,
   ) {
@@ -306,6 +308,8 @@ describe("long-session cold load, memo reactivity, and key-based unseen badge", 
         revealState,
         anchorItemId: tl.anchorItemId ?? "",
         windowLastSeq: tl.windowLastSeq ?? 0n,
+        openingStage: tl.openingStage ?? SessionOpeningStage.UNSPECIFIED,
+        openingSlowText: tl.openingSlowText,
       }),
     });
   }
@@ -469,13 +473,22 @@ describe("long-session cold load, memo reactivity, and key-based unseen badge", 
     await renderView(r, vm2);
     expect(host!.textContent).toContain("0:12");
 
-    // Updating header.connState updates HistoryOpening inside memoized ChatBody.
-    const emptyWait = makeVm("s-memo-wait", [], { loaded: false, revealState: SessionTimelineRevealState.WAIT });
-    await renderView(r, emptyWait);
-    await act(async () => { await vi.advanceTimersByTimeAsync(5100); });
+    // Updating timeline.openingStage updates HistoryOpening inside memoized ChatBody.
+    const placeholderWait = makeVm("s-memo-wait", [], {
+      loaded: false,
+      revealState: SessionTimelineRevealState.WAIT,
+      openingStage: SessionOpeningStage.PLACEHOLDER,
+    });
+    await renderView(r, placeholderWait);
+    expect(host!.querySelector(".history-placeholder")).not.toBeNull();
     expect(host!.textContent).not.toContain(message("session.opening_slow"));
-    const onlineWait = { ...emptyWait, header: { ...emptyWait.header!, connState: ConnState.CONNECTED } };
-    await renderView(r, onlineWait);
+    const slowWait = makeVm("s-memo-wait", [], {
+      loaded: false,
+      revealState: SessionTimelineRevealState.WAIT,
+      openingStage: SessionOpeningStage.SLOW,
+      openingSlowText: { key: "session.opening_slow" },
+    });
+    await renderView(r, slowWait);
     expect(host!.textContent).toContain(message("session.opening_slow"));
   });
 

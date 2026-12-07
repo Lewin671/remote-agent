@@ -1224,7 +1224,6 @@
 "session_ios_interrupt_failed" = "没能中断：%1$@";
 "session_ios_latest" = "回到最新消息";
 "session_ios_message_text" = "消息文字";
-"session_ios_missing" = "找不到这个会话";
 "session_ios_reasoning" = "思考过程";
 "session_ios_reply_arrived" = "%1$@ 回复了";
 "session_ios_select_text" = "选择文字";
@@ -1251,6 +1250,7 @@
 "session_offline_note" = "%1$@可能是合盖睡眠、断网，或 remote-agent 没在运行。电脑上的会话可能还在跑，重新连上后这里会自动更新，现在只能看历史。";
 "session_offline_resume" = "%1$@ 不在线，连上后才能恢复。";
 "session_only_current" = "只改当前会话";
+"session_opening_slow" = "记录还没读到，可以重试。已输入的内容会保留。";
 "session_origin_elsewhere" = "另一端";
 "session_origin_other" = "另一客户端";
 "session_origin_terminal" = "%1$@ 终端";

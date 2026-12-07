@@ -2,7 +2,7 @@ import * as i18n from "../../i18n";
 import type { AttachmentExecutor } from "../../attachment-executor";
 import { renderText } from "../../core/text";
 import type { OutboxAttachmentSummary } from "../../gen/remoteagent/core/v1/attachments_pb";
-import { ConnState, SessionDisplayStatus } from "../../gen/remoteagent/core/v1/home_view_pb";
+import { SessionDisplayStatus } from "../../gen/remoteagent/core/v1/home_view_pb";
 import {
   SessionTimelineRevealState,
   type SessionTimelineItem,
@@ -384,9 +384,8 @@ export const ChatBody = memo(function ChatBody({
       </div>
       {remote && (
         <HistoryOpening
-          waiting={!ready && rows.length === 0}
-          connected={header?.connState === ConnState.CONNECTED}
-          scroller={scroller}
+          stage={timeline?.openingStage}
+          slowText={timeline?.openingSlowText}
           onRetry={onRetrySession}
         />
       )}

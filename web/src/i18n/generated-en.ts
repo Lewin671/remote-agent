@@ -1637,7 +1637,6 @@ export const messages = {
   "session.android_compacted_usage": "Context compacted · {before}% → {after}%",
   "session.android_fork_connected": "Available after connecting to the server",
   "session.android_interrupted_by": "Interrupted ({origin})",
-  "session.android_unknown": "Unknown session",
   "session.approval_resolved": "This approval has already been handled.",
   "session.auto_title_hint": "Save an empty title to restore the automatic title",
   "session.back_task": "Back to task",
@@ -1678,7 +1677,7 @@ export const messages = {
   "session.interrupt": "Interrupt",
   "session.interrupt_turn": "Interrupt turn",
   "session.interrupted": "Interrupted",
-  "session.ios_missing": "Session not found",
+  "session.ios_connect_read": "Connect to the server to read this session",
   "session.ios_turn_k_tokens": {
     "forms": {
       "one": "{count}k tokens",

@@ -1433,7 +1433,6 @@
     <string name="session_android_interrupt_failed">"没能中断：%1$s"</string>
     <string name="session_android_interrupted_by">"已中断（%1$s）"</string>
     <string name="session_android_thinking" formatted="false">"思考过程"</string>
-    <string name="session_android_unknown" formatted="false">"未知会话"</string>
     <string name="session_approval_resolved" formatted="false">"这条审批已经处理了。"</string>
     <string name="session_auto_title_hint" formatted="false">"留空保存会恢复自动标题"</string>
     <string name="session_back_task" formatted="false">"返回任务"</string>
@@ -1470,6 +1469,7 @@
     <string name="session_interrupt" formatted="false">"中断"</string>
     <string name="session_interrupt_turn" formatted="false">"中断本轮"</string>
     <string name="session_interrupted" formatted="false">"已中断"</string>
+    <string name="session_ios_connect_read" formatted="false">"连上服务器后读取这个会话"</string>
     <plurals name="session_ios_turn_k_tokens">
         <item quantity="other">"%1$dk tokens"</item>
     </plurals>
@@ -1499,6 +1499,7 @@
     <string name="session_offline_note">"%1$s可能是合盖睡眠、断网，或 remote-agent 没在运行。电脑上的会话可能还在跑，重新连上后这里会自动更新，现在只能看历史。"</string>
     <string name="session_offline_resume">"%1$s 不在线，连上后才能恢复。"</string>
     <string name="session_only_current" formatted="false">"只改当前会话"</string>
+    <string name="session_opening_slow" formatted="false">"记录还没读到，可以重试。已输入的内容会保留。"</string>
     <string name="session_origin_elsewhere" formatted="false">"另一端"</string>
     <string name="session_origin_other" formatted="false">"另一客户端"</string>
     <string name="session_origin_terminal">"%1$s 终端"</string>

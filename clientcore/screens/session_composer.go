@@ -23,8 +23,8 @@ func buildSessionComposer(
 ) *corev1.SessionComposerView {
 	out := &corev1.SessionComposerView{}
 	if !in.Found {
-		if header.MissingText != nil {
-			out.DisabledReason = header.MissingText
+		if header.AbsentKind == corev1.SessionAbsentKind_SESSION_ABSENT_KIND_MISSING && header.AbsentTitle != nil {
+			out.DisabledReason = header.AbsentTitle
 		} else {
 			out.DisabledReason = text.Msg(text.KeyCommonLoading)
 		}

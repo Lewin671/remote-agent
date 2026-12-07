@@ -163,4 +163,26 @@ public interface SessionTimelineViewOrBuilder extends
    * @return The revealState.
    */
   io.github.lewin671.remoteagent.core.proto.SessionTimelineRevealState getRevealState();
+
+  /**
+   * <code>.remoteagent.core.v1.SessionOpeningStage opening_stage = 34 [json_name = "openingStage"];</code>
+   * @return The enum numeric value on the wire for openingStage.
+   */
+  int getOpeningStageValue();
+  /**
+   * <code>.remoteagent.core.v1.SessionOpeningStage opening_stage = 34 [json_name = "openingStage"];</code>
+   * @return The openingStage.
+   */
+  io.github.lewin671.remoteagent.core.proto.SessionOpeningStage getOpeningStage();
+
+  /**
+   * <code>.remoteagent.core.v1.Text opening_slow_text = 35 [json_name = "openingSlowText"];</code>
+   * @return Whether the openingSlowText field is set.
+   */
+  boolean hasOpeningSlowText();
+  /**
+   * <code>.remoteagent.core.v1.Text opening_slow_text = 35 [json_name = "openingSlowText"];</code>
+   * @return The openingSlowText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getOpeningSlowText();
 }

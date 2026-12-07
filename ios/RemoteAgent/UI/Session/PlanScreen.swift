@@ -53,8 +53,8 @@ struct PlanScreen: View {
                         .readableColumn()
                         .topLine()
                     }
-                } else if header?.missing == true {
-                    PageNote(header?.missingText.rendered() ?? L10n.sessionIosMissing())
+                } else if header?.absentKind == .missing {
+                    PageNote(header?.absentTitle.rendered() ?? L10n.commonCannotFindThisSession())
                 } else {
                     PageNote(L10n.projectsReadingDirectory())
                 }
