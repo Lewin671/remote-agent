@@ -59,7 +59,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import kotlin.math.roundToInt
 
-private enum class ScheduleConfigFocus { ALL, MODE, MODEL }
+private enum class ScheduleConfigFocus { ALL, TARGET, MODE, MODEL }
 
 private fun schedItemKey(prefix: String, item: ScheduleTaskItemView): String =
     listOf(prefix, item.machineId, item.taskId).joinToString("/")
@@ -342,6 +342,9 @@ fun ScheduleDetailScreen(machine: String, id: String) {
     val rawVm by remote.scheduleDetailView.collectAsState()
     val vm = if (rawVm.machineId == machine && rawVm.taskId == id) rawVm else initialVm
     val formVm by remote.scheduleFormView.collectAsState()
+    val home by remote.homeView.collectAsState()
+    val dirPicker by remember(remote) { remote.coreHost.watchDirPicker(SCHEDULE_FORM_PICKER_KEY) }
+        .collectAsState(initial = DirPickerView.getDefaultInstance())
 
     LifecycleStartEffect(remote, machine, id) {
         remote.coreHost.openScheduleDetail(machine, id)
@@ -358,9 +361,14 @@ fun ScheduleDetailScreen(machine: String, id: String) {
     ScheduleDetailScreenContent(
         vm = vm,
         editForm = activeEdit,
+        sidebarProjects = home.sidebarProjects,
+        dirPicker = dirPicker,
         connBanner = { if (!vm.initialLoaded) ConnBanner(connView) },
         onBack = nav.back,
         onEvent = remote.coreHost::sendSchedules,
+        onOpenDirPicker = { remote.coreHost.openDirPicker(SCHEDULE_FORM_PICKER_KEY, forNewTask = false) },
+        onCloseDirPicker = { remote.coreHost.closeDirPicker(SCHEDULE_FORM_PICKER_KEY) },
+        onSearchProjects = { remote.coreHost.setProjectSearch(it) },
         onOpenSession = { sid, seq -> if (seq > 0L) nav.scheduledSession(sid, seq) else nav.session(sid) },
         onOpenTargetSession = nav.session,
         onOpenEdit = { mode -> remote.coreHost.openScheduleForm(mode, machineId = machine, taskId = id) },
@@ -379,9 +387,14 @@ fun ScheduleDetailScreen(machine: String, id: String) {
 internal fun ScheduleDetailScreenContent(
     vm: ScheduleDetailViewModel,
     editForm: ScheduleFormViewModel? = null,
+    sidebarProjects: ProjectListingView = ProjectListingView.getDefaultInstance(),
+    dirPicker: DirPickerView = DirPickerView.getDefaultInstance(),
     connBanner: @Composable () -> Unit = {},
     onBack: () -> Unit = {},
     onEvent: (ScheduleEvent.Builder.() -> Unit) -> Unit = {},
+    onOpenDirPicker: () -> Unit = {},
+    onCloseDirPicker: () -> Unit = {},
+    onSearchProjects: (String) -> Unit = {},
     onOpenSession: (sessionId: String, firstSeq: Long) -> Unit = { _, _ -> },
     onOpenTargetSession: (String) -> Unit = {},
     onOpenEdit: (ScheduleFormMode) -> Unit = {},
@@ -556,8 +569,16 @@ internal fun ScheduleDetailScreenContent(
                     close = ::closeEdit,
                 )
                 ScheduleFormMode.SCHEDULE_FORM_MODE_EDIT_TARGET, ScheduleFormMode.SCHEDULE_FORM_MODE_EDIT_MODE -> ScheduleConfigSheet(
-                    editForm, if (editForm.mode == ScheduleFormMode.SCHEDULE_FORM_MODE_EDIT_MODE) ScheduleConfigFocus.MODE else ScheduleConfigFocus.ALL,
-                    showSaveButton = true, onEvent = onEvent, onClose = ::closeEdit,
+                    editForm,
+                    if (editForm.mode == ScheduleFormMode.SCHEDULE_FORM_MODE_EDIT_MODE) ScheduleConfigFocus.MODE else ScheduleConfigFocus.TARGET,
+                    showSaveButton = true,
+                    sidebarProjects = sidebarProjects,
+                    dirPicker = dirPicker,
+                    onOpenDirPicker = onOpenDirPicker,
+                    onCloseDirPicker = onCloseDirPicker,
+                    onSearchProjects = onSearchProjects,
+                    onEvent = onEvent,
+                    onClose = ::closeEdit,
                 )
                 else -> {}
             }
@@ -893,30 +914,58 @@ internal fun ScheduleEditorContent(
     if (timeOpen) ScheduleTimeSheet(vm.timing, formKey = vm.formKey, enabled = vm.editable, onEvent = onEvent,
         onApplied = { timeOpen = false },
         close = { onEvent { setScheduleFormUpdateTiming(ScheduleFormUpdateTimingAction.newBuilder().setFormKey(vm.formKey).setResetDraft(true)) }; timeOpen = false })
-    if (pickProject) Sheet({ pickProject = false }) {
-        SheetHead(copy(UiMessages.projectsChoose()), copy(UiMessages.commonCancel()), { pickProject = false })
+    ScheduleProjectPickSheets(
+        vm = vm,
+        sidebarProjects = sidebarProjects,
+        dirPicker = dirPicker,
+        pickProject = pickProject,
+        pickDirectory = pickDirectory,
+        onDismissProject = { pickProject = false },
+        onStartNewDirectory = { onOpenDirPicker(); pickProject = false; pickDirectory = true },
+        onDismissDirectory = { onCloseDirPicker(); pickDirectory = false },
+        onSearchProjects = onSearchProjects,
+        onEvent = onEvent,
+    )
+    settingsFocus?.let { focus ->
+        ScheduleConfigSheet(vm, focus, showSaveButton = false, onEvent = onEvent, onClose = { settingsFocus = null })
+    }
+}
+
+@Composable
+private fun ScheduleProjectPickSheets(
+    vm: ScheduleFormViewModel,
+    sidebarProjects: ProjectListingView,
+    dirPicker: DirPickerView,
+    pickProject: Boolean,
+    pickDirectory: Boolean,
+    onDismissProject: () -> Unit,
+    onStartNewDirectory: () -> Unit,
+    onDismissDirectory: () -> Unit,
+    onSearchProjects: (String) -> Unit,
+    onEvent: (ScheduleEvent.Builder.() -> Unit) -> Unit,
+) {
+    val copy = uiText()
+    if (pickProject) Sheet(onDismissProject) {
+        SheetHead(copy(UiMessages.projectsChoose()), copy(UiMessages.commonCancel()), onDismissProject)
         if (sidebarProjects.searching || sidebarProjects.pinnedCount + sidebarProjects.othersCount > 0 || vm.projectChoicesCount == 0) {
-            CoreProjectList(sidebarProjects, onSearch = onSearchProjects, onNew = { onOpenDirPicker(); pickProject = false; pickDirectory = true }) { pr ->
+            CoreProjectList(sidebarProjects, onSearch = onSearchProjects, onNew = onStartNewDirectory) { pr ->
                 CoreProjectRow(pr, retryEnabled = false, onClick = {
                     onEvent { setScheduleFormSelectProject(ScheduleFormSelectProjectAction.newBuilder().setFormKey(vm.formKey).setProjectKey(pr.key)) }
-                    pickProject = false
+                    onDismissProject()
                 }) { Arrow(pal.ink3, ts(18.sp)) }
             }
         } else vm.projectChoicesList.forEach { ch ->
             GRow(uiText(ch.name), ch.shortPath, chevron = true, onClick = {
                 onEvent { setScheduleFormSelectProject(ScheduleFormSelectProjectAction.newBuilder().setFormKey(vm.formKey).setProjectKey(ch.projectKey)) }
-                pickProject = false
+                onDismissProject()
             })
         }
     }
-    if (pickDirectory) Sheet({ onCloseDirPicker(); pickDirectory = false }, scroll = false) {
-        CoreDirPickerBody(dirPicker, title = copy(UiMessages.scheduleAndroidChooseDirectory()), onBack = { onCloseDirPicker(); pickDirectory = false }) { m, path ->
-            onCloseDirPicker(); pickDirectory = false
+    if (pickDirectory) Sheet(onDismissDirectory, scroll = false) {
+        CoreDirPickerBody(dirPicker, title = copy(UiMessages.scheduleAndroidChooseDirectory()), onBack = onDismissDirectory) { m, path ->
+            onDismissDirectory()
             onEvent { setScheduleFormSelectProject(ScheduleFormSelectProjectAction.newBuilder().setFormKey(vm.formKey).setProjectKey(path).setMachineId(m)) }
         }
-    }
-    settingsFocus?.let { focus ->
-        ScheduleConfigSheet(vm, focus, showSaveButton = false, onEvent = onEvent, onClose = { settingsFocus = null })
     }
 }
 
@@ -925,11 +974,18 @@ private fun ScheduleConfigSheet(
     vm: ScheduleFormViewModel,
     focus: ScheduleConfigFocus,
     showSaveButton: Boolean,
+    sidebarProjects: ProjectListingView = ProjectListingView.getDefaultInstance(),
+    dirPicker: DirPickerView = DirPickerView.getDefaultInstance(),
+    onOpenDirPicker: () -> Unit = {},
+    onCloseDirPicker: () -> Unit = {},
+    onSearchProjects: (String) -> Unit = {},
     onEvent: (ScheduleEvent.Builder.() -> Unit) -> Unit,
     onClose: () -> Unit,
 ) {
     val copy = uiText()
     var confirmFullAccess by remember { mutableStateOf(false) }
+    var pickProject by remember { mutableStateOf(false) }
+    var pickDirectory by remember { mutableStateOf(false) }
     val enabled = vm.editable && !vm.mutation.busy && !vm.mutation.frozen
     fun selectModel(model: String? = null, effort: String? = null, mode: io.github.lewin671.remoteagent.proto.ApprovalMode? = null) = onEvent {
         val b = ScheduleFormSelectModelAction.newBuilder().setFormKey(vm.formKey)
@@ -948,11 +1004,23 @@ private fun ScheduleConfigSheet(
 
     Sheet({ if (!vm.mutation.busy) onClose() }, dirty = dirty) {
         Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (focus == ScheduleConfigFocus.MODE) copy(UiMessages.newSessionPermissions()) else copy(UiMessages.modelsTitle()), Modifier.weight(1f), style = T.s17b, color = pal.ink)
+            val sheetTitle = when (focus) {
+                ScheduleConfigFocus.MODE -> copy(UiMessages.newSessionPermissions())
+                ScheduleConfigFocus.TARGET -> copy(UiMessages.scheduleRunIn())
+                else -> copy(UiMessages.modelsTitle())
+            }
+            Text(sheetTitle, Modifier.weight(1f), style = T.s17b, color = pal.ink)
             TextAction(copy(UiMessages.commonCancel()), { if (!vm.mutation.busy) onClose() }, enabled = !vm.mutation.busy)
             TextAction(if (showSaveButton) uiText(vm.submitLabel) else copy(UiMessages.commonDone()), ::done, enabled = !showSaveButton || vm.canSubmit)
         }
         if (showSaveButton) ScheduleMutationBanner(vm.mutation, ScheduleMutationRef.newBuilder().setFormKey(vm.formKey).build(), onEvent, Modifier.fillMaxWidth())
+        if (focus == ScheduleConfigFocus.TARGET) {
+            ScheduleSetting(
+                copy(UiMessages.scheduleProject()),
+                if (vm.hasProject) uiText(vm.projectName) else copy(UiMessages.scheduleAndroidChooseAProject()),
+                enabled,
+            ) { pickProject = true }
+        }
         if (focus != ScheduleConfigFocus.MODE && !vm.lockMachine && vm.machineSelectable && vm.machineChoicesCount > 1) {
             FieldLabel(copy(UiMessages.commonMachine()))
             Column(Modifier.selectableGroup()) {
@@ -966,7 +1034,7 @@ private fun ScheduleConfigSheet(
         if (focus != ScheduleConfigFocus.MODE && vm.availableAgentsCount > 1) ScheduleAgentSetting(vm.availableAgentsList, vm.agent, enabled) { ag ->
             onEvent { setScheduleFormSelectAgent(ScheduleFormSelectAgentAction.newBuilder().setFormKey(vm.formKey).setAgent(ag)) }
         }
-        if (focus == ScheduleConfigFocus.MODE || focus == ScheduleConfigFocus.ALL) {
+        if (focus == ScheduleConfigFocus.MODE || focus == ScheduleConfigFocus.ALL || focus == ScheduleConfigFocus.TARGET) {
             FieldLabel(copy(UiMessages.newSessionPermissions()))
             Column(Modifier.selectableGroup()) {
                 vm.modeChoicesList.forEach { opt ->
@@ -1017,6 +1085,20 @@ private fun ScheduleConfigSheet(
         }
     }
     if (confirmFullAccess) FullAccessConfirmAlert(vm, onEvent) { confirmFullAccess = false }
+    if (focus == ScheduleConfigFocus.TARGET) {
+        ScheduleProjectPickSheets(
+            vm = vm,
+            sidebarProjects = sidebarProjects,
+            dirPicker = dirPicker,
+            pickProject = pickProject,
+            pickDirectory = pickDirectory,
+            onDismissProject = { pickProject = false },
+            onStartNewDirectory = { onOpenDirPicker(); pickProject = false; pickDirectory = true },
+            onDismissDirectory = { onCloseDirPicker(); pickDirectory = false },
+            onSearchProjects = onSearchProjects,
+            onEvent = onEvent,
+        )
+    }
 }
 
 @Composable
