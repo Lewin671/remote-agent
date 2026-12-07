@@ -333,12 +333,10 @@ import UIKit
                 }
             }
             run { $0.lifecycle.networkChanged = .with { $0.available = online || waiting; $0.signature = "sig-\(seq)" } }
-            if online || waiting {
-                run { $0.lifecycle.syncLifecycle = .with { $0.kind = .start } }
-            }
+            run { $0.lifecycle.syncLifecycle = .with { $0.kind = .start } }
             if !online && !waiting {
                 monoMs += 20_000
-                for key in ["display", "cold_start"] {
+                for key in ["display", "cold-start"] {
                     if let t = activeTimers["\(PBCoreTimerKind.linkGrace.rawValue):\(key)"] {
                         run { $0.lifecycle.timerFired = .with { $0.timerID = t.id; $0.kind = t.kind; $0.key = key } }
                     }

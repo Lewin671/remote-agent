@@ -24,13 +24,14 @@ enum TermUiOp {
     }
 }
 
-struct TerminalUiState: Equatable {
+struct TerminalUiState: Equatable, CustomStringConvertible {
     var hasUi = false, phase = TermUiPhase.connecting, online = false, waiting = false
     var fitted = false, resizedElsewhere = false, cardActionEnabled = false, detailsOpen = false
     var toolbarText: PBCoreText? = nil, fitButtonLabel: PBCoreText? = nil
     var cardTitle: PBCoreText? = nil, cardBody: PBCoreText? = nil
     var detailsText: PBCoreText? = nil, detailsToggleLabel: PBCoreText? = nil
     var unsentDraftNotice: PBCoreText? = nil, unsentDraftText = ""
+    var description: String { String(describing: phase) }
 }
 
 /// Read-only history and non-hot-path UI state driven by clientcore (`PBCoreTerminalHistoryUpdatedEffect`).
