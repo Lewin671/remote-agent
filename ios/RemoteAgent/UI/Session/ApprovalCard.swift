@@ -136,6 +136,9 @@ struct ApprovalDecision: View {
     var onFull: () -> Void = {}
     /// Not known yet to be whole (not laid out): 允许 waits.
     var measured = true
+    /// Docked command overflows its scroll area and has not been scrolled to the end yet.
+    var scrollToBottomNeeded = false
+    var onScrollToBottom: () -> Void = {}
     /// Debug override to start with the deny form open.
     var forceDenying = false
     /// The debug signals that press 允许 and 不允许 here.
@@ -172,7 +175,7 @@ struct ApprovalDecision: View {
                     .foregroundStyle(DS.red)
                     .padding(.top, 10)
             }
-            if target.canAlwaysAllow && !denying && !cut && !target.truncated && !locked {
+            if target.canAlwaysAllow && !denying && !cut && !scrollToBottomNeeded && measured && !target.truncated && !locked {
                 LinkButton(target.alwaysLabel) { decide(true, always: true) }
                     .font(.subheadline)
                     .frame(maxWidth: .infinity)
@@ -199,6 +202,10 @@ struct ApprovalDecision: View {
             Button(L10n.approvalDeny()) { setDenying(true) }.buttonStyle(.darkCard()).disabled(locked)
             if cut {
                 Button(L10n.approvalFullCommand(), action: onFull).buttonStyle(.darkCard(primary: true))
+            } else if scrollToBottomNeeded {
+                Button(L10n.approvalScrollToView(), action: onScrollToBottom)
+                    .buttonStyle(.darkCard(primary: true))
+                    .disabled(locked)
             } else {
                 Button(L10n.approvalAllow()) { decide(true) }.buttonStyle(.darkCard(primary: true)).disabled(locked || blocked)
             }
@@ -218,7 +225,7 @@ struct ApprovalDecision: View {
     }
 
     private func decide(_ allow: Bool, message: String = "", always: Bool = false) {
-        guard !target.isSkeleton, !allow || !target.truncated else { return }
+        guard !target.isSkeleton, !allow || (!target.truncated && measured && !scrollToBottomNeeded) else { return }
         SessionHaptics.tap()
         let host = context.coreHost
         let target = target

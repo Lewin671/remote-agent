@@ -395,7 +395,8 @@
     "params": {},
     "platforms": [
       "web",
-      "android"
+      "android",
+      "ios"
     ],
     "status": {
       "en": "draft",

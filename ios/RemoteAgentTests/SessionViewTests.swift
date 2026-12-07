@@ -532,5 +532,52 @@ private struct ComposerWrapper: View {
         }
         await model.logout()
     }
+
+    @Test func approvalDockScrollGateBlocksAllowUntilScrolledToBottomAndLatches() {
+        // Unmeasured: allow must remain blocked until geometry is measured.
+        let unmeasured = approvalDockScrollGate(denying: false, truncated: false, scroll: DockScrollState(), seenBottom: false)
+        #expect(!unmeasured.measured)
+        #expect(!unmeasured.scrollToBottomNeeded)
+
+        // Short command fits inside visible height: immediately at bottom, no scroll gate.
+        let shortScroll = DockScrollState.fromScrollGeometry(
+            contentHeight: 120, visibleHeight: 240, offsetY: 0, topInset: 0, bottomInset: 0
+        )
+        #expect(!shortScroll.needsScroll)
+        #expect(shortScroll.isAtBottom)
+        let shortGate = approvalDockScrollGate(denying: false, truncated: false, scroll: shortScroll, seenBottom: true)
+        #expect(shortGate.measured && !shortGate.scrollToBottomNeeded)
+
+        // Long command at top: requires scrolling to bottom before Allow / Always Allow.
+        let topScroll = DockScrollState.fromScrollGeometry(
+            contentHeight: 600, visibleHeight: 240, offsetY: 0, topInset: 0, bottomInset: 0
+        )
+        #expect(topScroll.needsScroll)
+        #expect(!topScroll.isAtBottom)
+        let blockedGate = approvalDockScrollGate(denying: false, truncated: false, scroll: topScroll, seenBottom: false)
+        #expect(blockedGate.measured && blockedGate.scrollToBottomNeeded)
+
+        // Denying or truncated bypasses the scroll-to-bottom button (deny is always allowed; truncated disables allow).
+        let denyGate = approvalDockScrollGate(denying: true, truncated: false, scroll: topScroll, seenBottom: false)
+        #expect(denyGate.measured && !denyGate.scrollToBottomNeeded)
+        let truncGate = approvalDockScrollGate(denying: false, truncated: true, scroll: topScroll, seenBottom: false)
+        #expect(truncGate.measured && !truncGate.scrollToBottomNeeded)
+
+        // Scrolled to bottom (within 8pt tolerance): isAtBottom latches seenBottom.
+        let bottomScroll = DockScrollState.fromScrollGeometry(
+            contentHeight: 600, visibleHeight: 240, offsetY: 356, topInset: 0, bottomInset: 0
+        )
+        #expect(bottomScroll.isAtBottom)
+
+        // Once seenBottom is latched, scrolling back up keeps Allow unlocked.
+        let latchedGate = approvalDockScrollGate(denying: false, truncated: false, scroll: topScroll, seenBottom: true)
+        #expect(latchedGate.measured && !latchedGate.scrollToBottomNeeded)
+
+        // iOS 17 content-frame fallback matches the same bottom threshold.
+        let frameTop = DockScrollState.fromContentFrame(CGRect(x: 0, y: 0, width: 320, height: 600), visibleHeight: 240)
+        #expect(frameTop.needsScroll && !frameTop.isAtBottom)
+        let frameBottom = DockScrollState.fromContentFrame(CGRect(x: 0, y: -360, width: 320, height: 600), visibleHeight: 240)
+        #expect(frameBottom.isAtBottom)
+    }
 }
 #endif

@@ -66,6 +66,7 @@ public enum L10n {
     public static func approvalIosUnknownResult(locale: String = MessageLocale.current) -> String { f("approval_ios_unknown_result", locale) }
     public static func approvalReasonPlaceholder(locale: String = MessageLocale.current) -> String { f("approval_reason_placeholder", locale) }
     public static func approvalRetryDeny(locale: String = MessageLocale.current) -> String { f("approval_retry_deny", locale) }
+    public static func approvalScrollToView(locale: String = MessageLocale.current) -> String { f("approval_scroll_to_view", locale) }
     public static func approvalSecondsLeft(count: Int, locale: String = MessageLocale.current) -> String { f("approval_seconds_left", locale, [Int64(count)]) }
     public static func approvalTimedOut(locale: String = MessageLocale.current) -> String { f("approval_timed_out", locale) }
     public static func approvalTimeoutNote(remaining: String, locale: String = MessageLocale.current) -> String { f("approval_timeout_note", locale, [remaining]) }
@@ -2123,6 +2124,7 @@ public enum L10nMessage {
     public static func approvalIosUnknownResult() -> LocalizedMessage { .init(key: "approval_ios_unknown_result") }
     public static func approvalReasonPlaceholder() -> LocalizedMessage { .init(key: "approval_reason_placeholder") }
     public static func approvalRetryDeny() -> LocalizedMessage { .init(key: "approval_retry_deny") }
+    public static func approvalScrollToView() -> LocalizedMessage { .init(key: "approval_scroll_to_view") }
     public static func approvalSecondsLeft(count: Int) -> LocalizedMessage { .init(key: "approval_seconds_left", arguments: [.integer(Int64(count))]) }
     public static func approvalTimedOut() -> LocalizedMessage { .init(key: "approval_timed_out") }
     public static func approvalTimeoutNote(remaining: String) -> LocalizedMessage { .init(key: "approval_timeout_note", arguments: [.string(remaining)]) }
@@ -4287,9 +4289,9 @@ public enum L10nText {
 approval.allow,approval.allowed,approval.always_allow,approval.always_allowed,approval.android_unknown_result
 approval.denial_reason,approval.denied,approval.deny,approval.denying,approval.details,approval.full_command
 approval.handled,approval.handled_in_terminal,approval.handled_other_device,approval.ios_unknown_result
-approval.reason_placeholder,approval.retry_deny,approval.timed_out,approval.title,approval.truncated
-attachment.choose_computer,attachment.disconnected,attachment.disconnected_files,attachment.failed,attachment.file
-attachment.file_changed,attachment.file_missing,attachment.file_progress,attachment.file_storage_full
+approval.reason_placeholder,approval.retry_deny,approval.scroll_to_view,approval.timed_out,approval.title
+approval.truncated,attachment.choose_computer,attachment.disconnected,attachment.disconnected_files,attachment.failed
+attachment.file,attachment.file_changed,attachment.file_missing,attachment.file_progress,attachment.file_storage_full
 attachment.file_upload_unauthorized,attachment.file_verify_failed,attachment.filename_limit,attachment.ios_choose_photos
 attachment.ios_clipboard_empty,attachment.ios_paste_clipboard,attachment.ios_paste_image,attachment.ios_photos
 attachment.local_storage_full,attachment.metadata,attachment.other_tab_owns_storage

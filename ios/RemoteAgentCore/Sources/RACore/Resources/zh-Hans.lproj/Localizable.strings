@@ -20,6 +20,7 @@
 "approval_ios_unknown_result" = "结果未知";
 "approval_reason_placeholder" = "说说该怎么做，可以不填";
 "approval_retry_deny" = "重试拒绝";
+"approval_scroll_to_view" = "往下看完整命令";
 "approval_timed_out" = "超时，已拒绝";
 "approval_timeout_note" = "%1$@，超时拒绝";
 "approval_title" = "审批";
