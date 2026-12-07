@@ -271,16 +271,16 @@ internal fun ApprovalDock(
     val d = rememberApprovalReply(sid, a.approvalId, dock.command, isHome = false)
     val denying = a.denyingOpen
     var dockOpen by remember { mutableStateOf(!dock.folded) }
-    val scrollState = key(a.approvalId) { rememberScrollState() }
-    var seenBottom by rememberSaveable(a.approvalId) { mutableStateOf(false) }
-    var scrollMeasured by remember(a.approvalId) { mutableStateOf(false) }
+    val scrollState = key(a.approvalId, a.body) { rememberScrollState() }
+    var seenBottom by rememberSaveable(a.approvalId, a.body) { mutableStateOf(false) }
+    var scrollMeasured by remember(a.approvalId, a.body) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(dockOpen) {
         if (!dockOpen && !seenBottom) scrollMeasured = false
     }
-    LaunchedEffect(scrollMeasured, scrollState.value, scrollState.maxValue, a.approvalId) {
-        if (scrollMeasured && (scrollState.maxValue == 0 || scrollState.value >= scrollState.maxValue - 4)) {
+    LaunchedEffect(scrollMeasured, scrollState.value, scrollState.maxValue, a.approvalId, a.body) {
+        if (scrollMeasured && scrollState.maxValue > 0 && scrollState.value >= scrollState.maxValue - 4) {
             seenBottom = true
         }
     }
@@ -320,7 +320,7 @@ internal fun ApprovalDock(
                 always = a.canAlwaysAllow,
                 alwaysLabel = uiText(a.alwaysLabel),
                 denyPlaceholder = uiText(a.denyReasonPlaceholder),
-                measured = seenBottom || scrollMeasured,
+                measured = scrollMeasured,
                 scrollToBottomNeeded = !denying && !a.bodyTruncated && scrollMeasured && scrollState.maxValue > 0 && !seenBottom,
                 onScrollToBottom = { scope.launch { scrollState.animateScrollTo(scrollState.maxValue) } },
             )

@@ -298,7 +298,7 @@ fun ApprovalButtons(
     denyPlaceholder: String = "",
     cut: Boolean = false,
     onFull: () -> Unit = {},
-    measured: Boolean = true,
+    measured: Boolean,
     scrollToBottomNeeded: Boolean = false,
     onScrollToBottom: () -> Unit = {},
 ) {
@@ -395,12 +395,12 @@ fun ApprovalCard(
     val time = uiText(card.time)
     val cmdState = if (card.hasCommand()) card.command else null
     val d = rememberApprovalReply(card.sessionId, card.approvalId, cmdState, isHome = true)
-    var full by rememberSaveable(card.approvalId) { mutableStateOf(false) }
-    var lines by remember(card.approvalId) { mutableIntStateOf(0) }
+    val command = card.body.trim()
+    var full by rememberSaveable(card.approvalId, command) { mutableStateOf(false) }
+    var lines by remember(card.approvalId, command) { mutableIntStateOf(0) }
     val denying = card.denyingOpen
     val showCompactSubmitted = d.submitted && !card.holdOpenCard
     if (showCompactSubmitted) return ApprovalSubmitted(kind, d, modifier)
-    val command = card.body.trim()
     val measured = command.isEmpty() || lines > 0
     val more = lines - CARD_LINES
     val cut = command.isNotEmpty() && more > 0 && !full

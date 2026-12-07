@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
@@ -301,6 +302,7 @@ class V63UiInteractionsTest {
                         truncated = false,
                         always = false,
                         alwaysLabel = "总是允许",
+                        measured = true,
                         scrollToBottomNeeded = scrollNeeded,
                         onScrollToBottom = { scrolledToBottom++ },
                     )
@@ -550,6 +552,101 @@ class V63UiInteractionsTest {
             ui.onNodeWithText("总是允许").assertIsDisplayed()
             ui.onAllNodesWithText("往下看完整命令").assertCountEquals(0)
             ui.onAllNodesWithText("展开全文").assertCountEquals(0)
+        } finally {
+            remote.close()
+        }
+    }
+
+    @Test
+    fun approvalButtonsBlockAllowAndAlwaysUntilMeasured() {
+        var measured by mutableStateOf(false)
+        var allowClicked = 0
+        val reply = ApprovalReply(cmdState = null, send = { allow, _, _ -> if (allow) allowClicked++ })
+        ui.setContent {
+            RaTheme(ThemeMode.LIGHT) {
+                DarkCard {
+                    ApprovalButtons(
+                        approvalId = "a-unmeasured",
+                        d = reply,
+                        denying = false,
+                        onDenying = {},
+                        locked = false,
+                        truncated = false,
+                        always = true,
+                        alwaysLabel = "总是允许",
+                        measured = measured,
+                    )
+                }
+            }
+        }
+        ui.onNodeWithText("允许").assertIsDisplayed().assertIsNotEnabled()
+        ui.onAllNodesWithText("总是允许").assertCountEquals(0)
+        assertEquals(0, allowClicked)
+
+        ui.runOnUiThread { measured = true }
+        ui.waitForIdle()
+        ui.onNodeWithText("允许").assertIsEnabled().performClick()
+        ui.onNodeWithText("总是允许").assertIsDisplayed()
+        assertEquals(1, allowClicked)
+    }
+
+    @Test
+    fun approvalDockReengagesScrollGateWhenOverflowAppearsAfterShortFit() {
+        fun dockVm(body: String) = SessionViewModel.newBuilder()
+            .setSessionId("s-grow")
+            .setDock(
+                SessionDockView.newBuilder()
+                    .setHasItem(true)
+                    .setKind(SessionDockKind.SESSION_DOCK_KIND_APPROVAL)
+                    .setItemId("a-grow")
+                    .setFoldKey("s-grow|approval|a-grow")
+                    .setTitle(coreLit("审批"))
+                    .setApproval(
+                        SessionApprovalDockView.newBuilder()
+                            .setApprovalId("a-grow")
+                            .setToolName("Bash")
+                            .setCommandPreview("echo grow")
+                            .setBody(body)
+                            .setCanAlwaysAllow(true)
+                            .setAlwaysLabel(coreLit("总是允许"))
+                            .setDenyReasonPlaceholder(coreLit("原因")),
+                    ),
+            )
+            .build()
+
+        var body by mutableStateOf("line 1\nline 2\nline 3\nline 4\nline 5\nline 6")
+        var dockMax by mutableStateOf(360.dp)
+        val remote = Remote(Account("http://127.0.0.1:1", "test"), Api.defaultHttp())
+        try {
+            ui.setContent {
+                RaTheme(ThemeMode.LIGHT) {
+                    CompositionLocalProvider(LocalRemote provides remote, LocalDockMax provides dockMax) {
+                        ApprovalDock(sid = "s-grow", vm = dockVm(body), onFull = {})
+                    }
+                }
+            }
+            ui.waitForIdle()
+            // 1) Fits completely initially (maxValue == 0) -> Allow & AlwaysAllow enabled.
+            ui.onNodeWithText("允许").assertIsDisplayed().assertIsEnabled()
+            ui.onNodeWithText("总是允许").assertIsDisplayed()
+
+            // 2) Viewport shrinks (rotation/keyboard) so maxValue grows from 0 to >0 -> scroll gate engages.
+            ui.runOnUiThread { dockMax = 90.dp }
+            ui.waitForIdle()
+            ui.onNodeWithText("往下看完整命令").assertIsDisplayed()
+            ui.onAllNodesWithText("总是允许").assertCountEquals(0)
+
+            // 3) Scrolling to bottom via the button unlocks Allow again.
+            ui.onNodeWithText("往下看完整命令").performClick()
+            ui.waitForIdle()
+            ui.onNodeWithText("允许").assertIsDisplayed().assertIsEnabled()
+            ui.onNodeWithText("总是允许").assertIsDisplayed()
+
+            // 4) Body grows with the same approvalId -> gate resets and re-engages until scrolled again.
+            ui.runOnUiThread { body = (1..20).joinToString("\n") { "echo line-$it" } }
+            ui.waitForIdle()
+            ui.onNodeWithText("往下看完整命令").assertIsDisplayed()
+            ui.onAllNodesWithText("总是允许").assertCountEquals(0)
         } finally {
             remote.close()
         }

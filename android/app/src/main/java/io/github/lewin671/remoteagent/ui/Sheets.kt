@@ -473,6 +473,8 @@ fun ApprovalPage(sid: String, aid: String) {
                 always = a.canAlwaysAllow,
                 alwaysLabel = uiText(a.alwaysLabel),
                 denyPlaceholder = uiText(a.denyReasonPlaceholder),
+                // ApprovalPage is the dedicated full-command inspection screen, so no preview-clamp gate applies here.
+                measured = true,
             )
         }
     }
