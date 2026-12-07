@@ -501,10 +501,8 @@ export function SessionScreenView({
                     <TerminalView
                       remote={remote}
                       session={{ id: sid }}
-                      header={header}
                       compact={tab === "split"}
                       wide={wide}
-                      running={!exited}
                     />
                   </Suspense>
                 </div>

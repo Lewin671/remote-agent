@@ -4,8 +4,11 @@ import {
   applyTerminalHistoryUpdate,
   BackToLive,
   EMPTY_TERMINAL_HISTORY,
-  TerminalReader,
+  packTermUiDims,
   TERM_FONT,
+  TERM_UI_OP,
+  TerminalReader,
+  TermUiPhase,
 } from "./TerminalHistory";
 import { usePointerFine } from "../ui";
 import { Terminal as XTerm } from "@xterm/xterm";
@@ -15,9 +18,7 @@ import {
   TerminalHistoryEventKind,
   TerminalHistoryPhase,
   TerminalStreamEventKind,
-  useConnectionView,
   useCoreHost,
-  useSessionHeader,
 } from "../core/host";
 import { renderText } from "../core/text";
 import { errorText, TermConfirmKind, type Remote, type TermConn } from "../remote";
@@ -26,20 +27,6 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CornerDownLeft, Keyboard, Ma
 let nextTerminalStreamId = 0;
 
 const enc = new TextEncoder();
-const dec = new TextDecoder();
-
-function decodeUnsentDrafts(drafts: Uint8Array[]): { text: string; bytes: number } | null {
-  let total = 0;
-  for (const chunk of drafts) total += chunk.byteLength;
-  if (total === 0) return null;
-  const joined = new Uint8Array(total);
-  let off = 0;
-  for (const chunk of drafts) {
-    joined.set(chunk, off);
-    off += chunk.byteLength;
-  }
-  return { text: dec.decode(joined), bytes: total };
-}
 
 /** Width of a monospace character as a fraction of the font size. */
 function charRatio(): number {
@@ -56,27 +43,19 @@ function cellHeight(t: XTerm): number {
   return (t.options.fontSize ?? 12) * 1.2;
 }
 
-type TermKey =
-  | { label: ReactNode; seq: string; name: string }
-  | { label: ReactNode; arrow: string; name: string };
-
-function keySequence(k: TermKey, appCursor: boolean): string {
-  return "arrow" in k ? (appCursor ? "\x1bO" : "\x1b[") + k.arrow : k.seq;
-}
-
 // Special keys for phones, in two rows as in the mockup: the arrows and
 // Enter first, then Tab, Ctrl+C and the keyboard. None hides in a scroll.
-function keys(): TermKey[] { return [
-  { label: "Esc", seq: "\x1b", name: "Esc" },
-  { label: <ArrowLeft />, arrow: "D", name: i18n.t("terminal.left") },
-  { label: <ArrowUp />, arrow: "A", name: i18n.t("terminal.up") },
-  { label: <ArrowDown />, arrow: "B", name: i18n.t("terminal.down") },
-  { label: <ArrowRight />, arrow: "C", name: i18n.t("terminal.right") },
-  { label: <CornerDownLeft />, seq: "\r", name: i18n.t("terminal.enter") },
+function keys(): [ReactNode, string, string][] { return [
+  ["Esc", "\x1b", "Esc"],
+  [<ArrowLeft />, "\x1b[D", i18n.t("terminal.left")],
+  [<ArrowUp />, "\x1b[A", i18n.t("terminal.up")],
+  [<ArrowDown />, "\x1b[B", i18n.t("terminal.down")],
+  [<ArrowRight />, "\x1b[C", i18n.t("terminal.right")],
+  [<CornerDownLeft />, "\r", i18n.t("terminal.enter")],
 ]; }
-const keys2: TermKey[] = [
-  { label: "Tab", seq: "\t", name: "Tab" },
-  { label: "Ctrl+C", seq: "\x03", name: "Ctrl+C" },
+const keys2: [ReactNode, string, string][] = [
+  ["Tab", "\t", "Tab"],
+  ["Ctrl+C", "\x03", "Ctrl+C"],
 ];
 
 /** The session's terminal, streamed live. Typing goes to the session like
@@ -85,33 +64,15 @@ const keys2: TermKey[] = [
 export function TerminalView({
   remote,
   session,
-  header: headerProp,
   compact,
   wide,
-  running,
 }: {
   remote: Remote;
   session: { id: string };
-  header?: import("../gen/remoteagent/core/v1/session_view_pb").SessionHeaderView;
   compact?: boolean;
   wide?: boolean;
-  running: boolean;
 }) {
   const coreHost = useCoreHost(remote);
-  const connView = useConnectionView(coreHost);
-  useEffect(() => {
-    if (!session.id) return;
-    coreHost.watchSession(session.id);
-    return () => coreHost.unwatchSession(session.id);
-  }, [coreHost, session.id]);
-  const fallbackHeader = useSessionHeader(coreHost, headerProp ? "" : session.id);
-  const sessionHeader = headerProp ?? fallbackHeader;
-  const online = sessionHeader?.found ? sessionHeader.terminalReady : connView.connected;
-  const waitingPeer = sessionHeader?.found ? sessionHeader.terminalWaiting : !online && (connView.reachabilityUnknown || connView.displayGrace);
-  const onlineRef = useRef(online);
-  onlineRef.current = online;
-  const waitingPeerRef = useRef(waitingPeer);
-  waitingPeerRef.current = waitingPeer;
   const heldForWaitingRef = useRef(false);
   const reconnectingRef = useRef(false);
   const endDisconnectedRef = useRef(() => {});
@@ -124,31 +85,25 @@ export function TerminalView({
   const conn = useRef<TermConn | null>(null);
   const size = useRef({ cols: 80, rows: 24 });
   const viewport = useRef<{ width: number; height: number }>(undefined);
-  const dimsSeen = useRef(false);
-  const [dims, setDims] = useState<{ cols: number; rows: number }>();
-  const [state, setState] = useState<"connecting" | "live" | "confirm" | "closed">("connecting");
-  const stateRef = useRef<"connecting" | "live" | "confirm" | "closed">("connecting");
-  stateRef.current = state;
-  const setTerminalState = (next: "connecting" | "live" | "confirm" | "closed") => {
-    stateRef.current = next;
-    setState(next);
-  };
-  const [reason, setReason] = useState("");
-  const [confirmKind, setConfirmKind] = useState(TermConfirmKind.Input as TermConfirmKind);
-  const [unsentDraft, setUnsentDraft] = useState<{ text: string; bytes: number } | null>(null);
   const [draftCopied, setDraftCopied] = useState(false);
-  const [details, setDetails] = useState(false);
   const terminalIdRef = useRef("");
   if (!terminalIdRef.current) terminalIdRef.current = `term-${++nextTerminalStreamId}`;
   const terminalId = terminalIdRef.current;
   const [history, setHistory] = useState(EMPTY_TERMINAL_HISTORY);
   const historyRef = useRef(EMPTY_TERMINAL_HISTORY);
+  const ui = history.ui;
+  const uiOp = (uiArg: number, uiStr?: string, uiDrafts?: Uint8Array[]) =>
+    coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.UNSPECIFIED, false, {
+      uiArg,
+      uiStr,
+      uiDrafts: uiDrafts as Uint8Array<ArrayBuffer>[] | undefined,
+    });
   const loadEarlierHistory = () => {
-    if (stateRef.current !== "live") return;
+    if (historyRef.current.ui.phase !== TermUiPhase.LIVE) return;
     coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.LOAD_EARLIER);
   };
   const retryHistory = () => {
-    if (stateRef.current !== "live") return;
+    if (historyRef.current.ui.phase !== TermUiPhase.LIVE) return;
     coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.RETRY);
   };
   // How the reader shows text, and how far up the first page opens: taken
@@ -158,7 +113,7 @@ export function TerminalView({
   const beginReading = (distance: number) => {
     const t = term.current;
     const h = historyRef.current;
-    if (stateRef.current !== "live" || h.phase === TerminalHistoryPhase.OPEN || h.pending || !conn.current || !t) return;
+    if (h.ui.phase !== TermUiPhase.LIVE || h.phase === TerminalHistoryPhase.OPEN || h.pending || !conn.current || !t) return;
     setNewOutput(false);
     setReader({ font: t.options.fontSize ?? 12, height: cellHeight(t), offset: distance, left: pan.current?.scrollLeft ?? 0, grid: host.current?.offsetWidth ?? 0 });
     // Reading is passive: any open keyboard goes away.
@@ -171,19 +126,10 @@ export function TerminalView({
     coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.CLOSE);
     setNewOutput(false);
   };
-  const [fitted, setFitted] = useState(false);
   // The first screen is drawn at the size the computer has and then fitted to
   // this pane, the font scaled to it: seen, the text would jump about. It
   // shows once the fitted screen is in, or after a moment if it never is.
   const [shown, setShown] = useState(false);
-  // The window is shared: the size this screen was fitted to, as the first
-  // snapshot after fitting showed it. A later snapshot of another size
-  // means the computer or another client changed it, and "fitted" is no
-  // longer true.
-  const fittedTo = useRef<{ cols: number; rows: number } | "pending">(undefined);
-  // After "还原" the next size change is this screen's own doing.
-  const releasing = useRef(false);
-  const [changed, setChanged] = useState(false);
   const [attempt, setAttempt] = useState(0);
   // Each connection fits once on its own, unless "还原" was chosen here.
   const [linked, setLinked] = useState(false);
@@ -199,7 +145,7 @@ export function TerminalView({
     const el = box.current;
     if (!t || !el) return;
     const width = (viewport.current?.width ?? el.clientWidth) - 12;
-    const fs = Math.max(6, Math.min(fittedTo.current ? 12 : 14, Math.floor((10 * width) / (size.current.cols * charRatio())) / 10));
+    const fs = Math.max(6, Math.min(historyRef.current.ui.fitted ? 12 : 14, Math.floor((10 * width) / (size.current.cols * charRatio())) / 10));
     if (t.options.fontSize !== fs) t.options.fontSize = fs;
   };
 
@@ -224,7 +170,7 @@ export function TerminalView({
     viewport.current = { width: box.current!.clientWidth, height: box.current!.clientHeight };
     t.open(host.current!);
     const typed = t.onData((d) => {
-      if (historyRef.current.phase !== TerminalHistoryPhase.OPEN && stateRef.current === "live") {
+      if (historyRef.current.phase !== TerminalHistoryPhase.OPEN && historyRef.current.ui.phase === TermUiPhase.LIVE) {
         conn.current?.sendInput(enc.encode(d));
       }
     });
@@ -252,7 +198,7 @@ export function TerminalView({
       if (now === width) return;
       width = now;
       clearTimeout(refit);
-      refit = setTimeout(() => fittedTo.current && fitNow.current(), 200);
+      refit = setTimeout(() => historyRef.current.ui.fitted && fitNow.current(), 200);
     };
     const sized = new ResizeObserver((entries) => {
       for (const entry of entries) {
@@ -338,14 +284,10 @@ export function TerminalView({
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
-    setUnsentDraft(null);
-    setDraftCopied(false);
-  }, [session.id]);
-
   const nextAttemptRef = useRef(0);
   const allowedAttemptRef = useRef(0);
   useEffect(() => {
+    setDraftCopied(false);
     const offReopen = coreHost.onTerminalReopen(terminalId, () => {
       const next = ++nextAttemptRef.current;
       allowedAttemptRef.current = next;
@@ -360,6 +302,10 @@ export function TerminalView({
       setHistory(next);
       if (next.phase === TerminalHistoryPhase.IDLE) setNewOutput(false);
     });
+    coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.UNSPECIFIED, false, {
+      uiArg: TERM_UI_OP.ATTACH,
+      uiStr: session.id,
+    });
     return () => {
       // Dispatch DISPOSED while listeners are still attached so a session prop
       // switch on the same TerminalView instance synchronously receives Core's
@@ -370,74 +316,64 @@ export function TerminalView({
       offHistUpd();
       allowedAttemptRef.current = 0;
       coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.DISPOSED, false);
+      historyRef.current = EMPTY_TERMINAL_HISTORY;
+      setHistory(EMPTY_TERMINAL_HISTORY);
     };
   }, [coreHost, terminalId, session.id]);
   useEffect(() => {
+    if (!ui.hasUi) return;
     if (heldForWaitingRef.current) {
-      if (online) {
+      if (ui.online) {
         heldForWaitingRef.current = false;
         setAttempt(++nextAttemptRef.current);
         return;
       }
-      if (!waitingPeer) {
+      if (!ui.waiting) {
         heldForWaitingRef.current = false;
         coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.CLOSED, false);
-        setTerminalState("closed");
-        setReason("");
         setLinked(false);
         return;
       }
     }
-    if (!online && !waitingPeer) {
+    if (!ui.online && !ui.waiting) {
       endDisconnectedRef.current();
     }
-  }, [online, waitingPeer, coreHost, terminalId, session.id]);
+  }, [ui.hasUi, ui.online, ui.waiting, coreHost, terminalId, session.id]);
   useEffect(() => {
     reconnectingRef.current = false;
     endDisconnectedRef.current = () => undefined;
     const allowOpen = attempt !== 0 && allowedAttemptRef.current >= attempt;
     if (attempt === allowedAttemptRef.current) allowedAttemptRef.current = 0;
-    if (!onlineRef.current && !allowOpen) {
-      if (waitingPeerRef.current) {
+    if (!historyRef.current.ui.online && !allowOpen) {
+      if (historyRef.current.ui.waiting) {
         heldForWaitingRef.current = true;
-        setTerminalState("connecting");
-        setReason("");
+        uiOp(TERM_UI_OP.CONNECTING);
         setLinked(false);
         return;
       }
       heldForWaitingRef.current = false;
       coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.CLOSED, false);
-      setTerminalState("closed");
-      setReason("");
       setLinked(false);
       return;
     }
     heldForWaitingRef.current = false;
-    let alive = true, opened = false, ended = false;
+    let alive = true, opened = false, ended = false, closedReason = "";
     const opening = new AbortController();
     const closeDisconnected = () => {
-      if (!alive || ended || stateRef.current === "confirm") return;
+      if (!alive || ended || historyRef.current.ui.phase === TermUiPhase.CONFIRM) return;
       ended = true;
       reconnectingRef.current = false;
       const active = conn.current;
       conn.current = null;
       active?.close();
       coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.DISCONNECTED);
-      setTerminalState("closed");
       setLinked(false);
-      coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.CLOSED, opened);
+      coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.CLOSED, opened, closedReason ? { uiStr: closedReason } : undefined);
     };
     endDisconnectedRef.current = closeDisconnected;
     coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.CLOSE);
-    setTerminalState("connecting");
-    setReason("");
-    setConfirmKind(TermConfirmKind.Input);
-    setDetails(false);
-    setFitted(false);
+    uiOp(TERM_UI_OP.CONNECTING);
     setShown(false);
-    fittedTo.current = undefined;
-    dimsSeen.current = false;
-    releasing.current = false;
     autoFitted.current = false;
     pictured.current = false;
     setLinked(false);
@@ -452,30 +388,16 @@ export function TerminalView({
             case "snapshot": {
               reconnectingRef.current = false;
               if (historyRef.current.phase === TerminalHistoryPhase.OPEN) setNewOutput(true);
-              const next = { cols: f.kind.value.cols, rows: f.kind.value.rows };
-              const was = size.current;
-              const target = fittedTo.current;
-              if (target === "pending") fittedTo.current = next;
-              else if (!dimsSeen.current || (next.cols === was.cols && next.rows === was.rows)) {
-                // The first snapshot, or the same size again: nothing changed.
-              } else if (releasing.current) releasing.current = false;
-              else {
-                // Resized elsewhere: whatever this screen fitted no longer holds.
-                fittedTo.current = undefined;
-                setFitted(false);
-                setChanged(true);
-              }
-              dimsSeen.current = true;
-              size.current = next;
-              setDims(size.current);
-              t.resize(f.kind.value.cols, f.kind.value.rows);
+              const cols = f.kind.value.cols, rows = f.kind.value.rows;
+              size.current = { cols, rows };
+              uiOp(packTermUiDims(TERM_UI_OP.SNAPSHOT_DIMS, cols, rows));
+              t.resize(cols, rows);
               t.reset();
               const data = f.kind.value.data;
               const written = new Promise<void>((resolve) => t.write(data, resolve));
               scale();
               pictured.current = true;
               if (conn.current) {
-                setTerminalState("live");
                 coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.LIVE, true);
               }
               return written;
@@ -486,7 +408,7 @@ export function TerminalView({
               return new Promise<void>((resolve) => t.write(data, resolve));
             }
             case "closed":
-              setReason(f.kind.value);
+              closedReason = f.kind.value;
               break;
           }
         },
@@ -496,23 +418,19 @@ export function TerminalView({
           reconnectingRef.current = false;
           conn.current = null;
           coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.DISCONNECTED);
-          setTerminalState("closed");
-          setReason((r) => r || why);
-          coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.CLOSED, opened);
+          coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.CLOSED, opened, { uiStr: closedReason || why });
         },
         opening.signal,
         (ev) => {
           if (!alive || ended) return;
           if (ev.kind === "unsentDrafts") {
-            const next = decodeUnsentDrafts(ev.drafts);
-            if (next) {
-              setUnsentDraft(next);
+            if (ev.drafts.some((d) => d.byteLength > 0)) {
               setDraftCopied(false);
+              uiOp(TERM_UI_OP.DRAFTS, undefined, ev.drafts);
             }
           } else if (ev.kind === "confirm") {
             reconnectingRef.current = false;
-            setConfirmKind(ev.confirmKind);
-            setTerminalState("confirm");
+            uiOp(ev.confirmKind === TermConfirmKind.Restart ? TERM_UI_OP.CONFIRM_RESTART : TERM_UI_OP.CONFIRM_INPUT);
           } else if (ev.kind === "rebuild") {
             ended = true;
             reconnectingRef.current = false;
@@ -522,15 +440,15 @@ export function TerminalView({
             setAttempt(next);
           } else if (ev.kind === "reconnecting") {
             reconnectingRef.current = true;
-            if (!onlineRef.current && !waitingPeerRef.current) {
+            if (!historyRef.current.ui.online && !historyRef.current.ui.waiting) {
               closeDisconnected();
-            } else if (stateRef.current === "live") {
-              setTerminalState("connecting");
+            } else if (historyRef.current.ui.phase === TermUiPhase.LIVE) {
+              uiOp(TERM_UI_OP.RECOVERING);
             }
           } else if (ev.kind === "live") {
             reconnectingRef.current = false;
-            if (pictured.current && conn.current && stateRef.current === "connecting") {
-              setTerminalState("live");
+            if (pictured.current && conn.current && historyRef.current.ui.phase === TermUiPhase.CONNECTING) {
+              coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.LIVE, true);
             }
           }
         },
@@ -543,8 +461,7 @@ export function TerminalView({
           conn.current = c;
           setLinked(true);
           // The snapshot can be here before the opening command has answered: live once both are.
-          if (pictured.current && !reconnectingRef.current && stateRef.current === "connecting") {
-            setTerminalState("live");
+          if (pictured.current && !reconnectingRef.current && historyRef.current.ui.phase === TermUiPhase.CONNECTING) {
             coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.LIVE, true);
           }
         },
@@ -554,9 +471,7 @@ export function TerminalView({
           reconnectingRef.current = false;
           conn.current = null;
           coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.DISCONNECTED);
-          setTerminalState("closed");
-          setReason(errorText(e));
-          coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.CLOSED, opened);
+          coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.CLOSED, opened, { uiStr: errorText(e) });
         },
       );
     return () => {
@@ -571,18 +486,21 @@ export function TerminalView({
   }, [remote, session.id, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (state !== "live" || shown) return;
+    if (ui.phase !== TermUiPhase.LIVE || shown) return;
     // Fitted: the computer has answered with the screen of the size asked for.
-    if ((fitted && fittedTo.current && fittedTo.current !== "pending") || changed) return setShown(true);
+    if ((ui.fitted && ui.fitConfirmed) || ui.resizedElsewhere) return setShown(true);
     const timer = setTimeout(() => setShown(true), 900);
     return () => clearTimeout(timer);
-  }, [state, fitted, dims, changed, shown]);
+  }, [ui.phase, ui.fitted, ui.fitConfirmed, ui.resizedElsewhere, shown]);
 
   const send = (s: string) => conn.current?.sendInput(enc.encode(s));
   // Any key leaves the reader first, then goes to the session as before.
-  const press = (k: TermKey) => {
+  const press = (seq: string) => {
     if (historyRef.current.phase !== TerminalHistoryPhase.IDLE) leaveReading();
-    send(keySequence(k, term.current?.modes.applicationCursorKeysMode === true));
+    const out = seq.length === 3 && seq.startsWith("\x1b[") && term.current?.modes.applicationCursorKeysMode === true
+      ? "\x1bO" + seq[2]
+      : seq;
+    send(out);
   };
   const openKeyboard = () => {
     if (historyRef.current.phase !== TerminalHistoryPhase.IDLE) leaveReading();
@@ -598,62 +516,52 @@ export function TerminalView({
     const cols = Math.floor(((viewport.current?.width ?? el.clientWidth) - 12) / (fs * charRatio()));
     const rows = Math.floor(((viewport.current?.height ?? el.clientHeight) - 12) / (fs * 1.2));
     if (cols < 20 || rows < 5) return;
-    setChanged(false);
-    // A window already this size sends no new snapshot to confirm it.
-    const same = cols === size.current.cols && rows === size.current.rows;
-    if (same && fittedTo.current) return;
-    fittedTo.current = same ? { cols, rows } : "pending";
-    releasing.current = false;
+    if (cols === size.current.cols && rows === size.current.rows && historyRef.current.ui.fitted) return;
     conn.current?.sendResize(cols, rows, true);
-    setFitted(true);
+    uiOp(packTermUiDims(TERM_UI_OP.FIT, cols, rows));
   };
   const fitNow = useRef(fit);
   fitNow.current = fit;
 
   const toggleFit = () => {
-    released.current = fitted;
-    if (!fitted) return fit();
-    setChanged(false);
+    released.current = historyRef.current.ui.fitted;
+    if (!historyRef.current.ui.fitted) return fit();
     conn.current?.sendResize(0, 0, false);
-    fittedTo.current = undefined;
-    releasing.current = true;
-    setFitted(false);
+    uiOp(TERM_UI_OP.FIT);
   };
 
   useEffect(() => {
-    if (document.hidden || state !== "live" || !linked || autoFitted.current) return;
+    if (document.hidden || ui.phase !== TermUiPhase.LIVE || !linked || autoFitted.current) return;
     autoFitted.current = true;
     if (!released.current) fit();
-  }, [state, linked]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ui.phase, linked]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const live = state === "live";
+  const live = ui.phase === TermUiPhase.LIVE;
+  const stale = ui.phase === TermUiPhase.CLOSED || ui.phase === TermUiPhase.CONFIRM;
   const reading = history.phase === TerminalHistoryPhase.OPEN;
   const openingHistory = history.phase === TerminalHistoryPhase.OPENING || history.phase === TerminalHistoryPhase.OPENING_FAILED;
-  const confirmBody = confirmKind === TermConfirmKind.Restart
-    ? i18n.t("terminal.confirm_rebuild_restart_body")
-    : i18n.t("terminal.confirm_rebuild_input_body");
+  const fitLabel = renderText(ui.fitButtonLabel);
+  const detailsToggle = renderText(ui.detailsToggleLabel);
   const copyUnsentDraft = () => {
-    if (!unsentDraft || typeof navigator === "undefined" || !navigator.clipboard) return;
-    void navigator.clipboard.writeText(unsentDraft.text).then(() => setDraftCopied(true)).catch(() => undefined);
+    if (!ui.unsentDraftText || typeof navigator === "undefined" || !navigator.clipboard) return;
+    void navigator.clipboard.writeText(ui.unsentDraftText).then(() => setDraftCopied(true)).catch(() => undefined);
   };
   const dismissUnsentDraft = () => {
-    setUnsentDraft(null);
     setDraftCopied(false);
+    uiOp(TERM_UI_OP.DRAFTS);
   };
   return (
     <div className={"termview" + (compact ? " compact" : "")}>
       {/* The size capsule, dark glass over the terminal in either theme. */}
       <div className="ttool">
         <div className="tchip glass">
-          <span>
-            {reading ? i18n.t("terminal.readonly") : !live ? (state === "connecting" ? i18n.t("terminal.connecting") : i18n.t("terminal.disconnected")) : fitted ? i18n.t("terminal.fitted_size", { cols: dims!.cols, rows: dims!.rows }) : changed ? i18n.t("terminal.remote_dimensions", { cols: dims!.cols, rows: dims!.rows }) : i18n.t("terminal.computer_dimensions", { cols: dims!.cols, rows: dims!.rows })}
-          </span>
-          {live && !reading && <button onClick={toggleFit}>{fitted ? i18n.t("terminal.restore") : <><Maximize2 /> {wide ? i18n.t("terminal.fit_short") : i18n.t("terminal.fit")}</>}</button>}
+          <span>{renderText(ui.toolbarText)}</span>
+          {fitLabel && <button onClick={toggleFit}>{ui.fitted ? fitLabel : <><Maximize2 /> {fitLabel}</>}</button>}
         </div>
       </div>
-      {unsentDraft && (
+      {ui.unsentDraftText && (
         <div className="tdraft glass" role="status">
-          <span>{i18n.t("terminal.unsent_input_notice", { count: unsentDraft.bytes })}</span>
+          <span>{renderText(ui.unsentDraftNotice)}</span>
           <div className="tdraft-acts">
             <button type="button" className="btn pri" onClick={copyUnsentDraft}>
               {draftCopied ? i18n.t("common.copied") : i18n.t("common.copy")}
@@ -665,37 +573,26 @@ export function TerminalView({
         </div>
       )}
       <div className={"term" + (reading ? " reading" : "")} ref={box} onClick={() => !reading && live && term.current?.focus()}>
-        <div className={"tpan" + (shown || state === "closed" || state === "confirm" ? "" : " unfit")} ref={pan}>
-          <div ref={host} className={state === "closed" || state === "confirm" ? "stale" : ""} />
+        <div className={"tpan" + (shown || stale ? "" : " unfit")} ref={pan}>
+          <div ref={host} className={stale ? "stale" : ""} />
         </div>
         {openingHistory && <div className="thint">{renderText(history.statusText)}{history.canRetry && <button disabled={!live} onClick={retryHistory}>{i18n.t("common.retry")}</button>}</div>}
         {reading && reader && <TerminalReader history={history} load={loadEarlierHistory} retry={retryHistory} online={live} font={reader.font} height={reader.height} offset={Math.max(reader.offset, reader.height * 3)} left={reader.left} grid={reader.grid} onLeave={leaveReading} />}
         {reading && <BackToLive fresh={newOutput} onLeave={leaveReading} />}
-        {changed && state === "live" && !reading && (
+        {ui.phase === TermUiPhase.CONFIRM && (
           <div className="tstate glass">
-            <b>{i18n.t("terminal.size_changed")}</b>
-            <p>{i18n.t("terminal.size_note")}</p>
-            <div className="btns">
-              <button className="btn" onClick={() => setChanged(false)}>
-                {i18n.t("common.got_it")}</button>
-            </div>
-          </div>
-        )}
-        {state === "confirm" && (
-          <div className="tstate glass">
-            <b>{i18n.t("terminal.confirm_rebuild_title")}</b>
-            <p>{confirmBody}</p>
+            <b>{renderText(ui.cardTitle)}</b>
+            <p>{renderText(ui.cardBody)}</p>
             <div className="btns">
               <button className="btn" onClick={() => {
                 dismissUnsentDraft();
                 conn.current?.close();
                 conn.current = null;
-                setTerminalState("closed");
-                setReason("");
                 coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.CLOSED, true);
               }}>
                 {i18n.t("terminal.confirm_close_action")}</button>
-              <button className="btn pri" onClick={() => {
+              <button className="btn pri" disabled={!ui.cardActionEnabled} onClick={() => {
+                if (!ui.cardActionEnabled) return;
                 dismissUnsentDraft();
                 conn.current?.confirmRebuild?.();
               }}>
@@ -703,24 +600,25 @@ export function TerminalView({
             </div>
           </div>
         )}
-        {state === "closed" && (
+        {ui.phase === TermUiPhase.CLOSED && (
           <div className="tstate glass">
-            <b>{i18n.t("terminal.closed")}</b>
-            <p>{running ? i18n.t("terminal.closed_running_note") : i18n.t("terminal.closed_ended_note")}</p>
+            <b>{renderText(ui.cardTitle)}</b>
+            <p>{renderText(ui.cardBody)}</p>
             <div className="btns">
-              <button className="btn pri" onClick={() => {
-                dismissUnsentDraft();
+              <button className="btn pri" disabled={!ui.cardActionEnabled} onClick={() => {
+                if (!ui.cardActionEnabled) return;
+                setDraftCopied(false);
                 coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.MANUAL_RECONNECT, false);
               }}>
                 {i18n.t("terminal.reconnect")}</button>
             </div>
-            {reason &&
-              (details ? (
-                <span className="det mono">{reason}</span>
-              ) : (
-                <button className="det" onClick={() => setDetails(true)}>
-                  {i18n.t("terminal.view_details")}</button>
-              ))}
+            {detailsToggle && (
+              <>
+                <button className="det" onClick={() => uiOp(TERM_UI_OP.TOGGLE_DETAILS)}>
+                  {detailsToggle}</button>
+                {ui.detailsOpen && <span className="det mono">{renderText(ui.detailsText)}</span>}
+              </>
+            )}
           </div>
         )}
       </div>
@@ -728,16 +626,16 @@ export function TerminalView({
       {!compact && !(wide && fine) && (
         <div className={"keys glass" + (live ? "" : " off")}>
           <div className="keyrow">
-            {keys().map((k) => (
-              <button key={k.name} onClick={() => press(k)} disabled={!live} aria-label={k.name}>
-                {k.label}
+            {keys().map(([label, seq, name]) => (
+              <button key={name} onClick={() => press(seq)} disabled={!live} aria-label={name}>
+                {label}
               </button>
             ))}
           </div>
           <div className="keyrow">
-            {keys2.map((k) => (
-              <button key={k.name} onClick={() => press(k)} disabled={!live} aria-label={k.name}>
-                {k.label}
+            {keys2.map(([label, seq, name]) => (
+              <button key={name} onClick={() => press(seq)} disabled={!live} aria-label={name}>
+                {label}
               </button>
             ))}
             <button className="kb" onClick={openKeyboard} disabled={!live} aria-label={i18n.t("terminal.keyboard")}>

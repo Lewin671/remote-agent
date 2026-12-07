@@ -67,7 +67,7 @@ async function mount() {
     frame = receive; end = onClose; onStateChange = onState; return { close, sendInput, sendResize, sendHistory, confirmRebuild };
   });
   host = document.createElement("div"); document.body.append(host); root = createRoot(host);
-  await act(async () => root!.render(<TerminalView remote={remote} session={demoSessions(remote).get("s-run")!} running />));
+  await act(async () => root!.render(<TerminalView remote={remote} session={demoSessions(remote).get("s-run")!} />));
   await act(async () => { await frame({ kind: { case: "snapshot", value: { cols: 80, rows: 24, data: new Uint8Array([65]) } } } as never); });
   sendInput.mockClear(); sendResize.mockClear(); sendHistory.mockClear();
   const layout = (value: number, paneHeight = 480, screenHeight = 480) => {
@@ -146,7 +146,7 @@ it("keeps the first screen out of sight until it is fitted to the pane, or for a
   let frame!: Parameters<Remote["openTerminal"]>[1];
   vi.spyOn(remote, "openTerminal").mockImplementation(async (_sid, receive) => { frame = receive; return { close: vi.fn(), sendInput: vi.fn(), sendResize: vi.fn(), sendHistory: vi.fn() }; });
   host = document.createElement("div"); document.body.append(host); root = createRoot(host);
-  await act(async () => root!.render(<TerminalView remote={remote} session={demoSessions(remote).get("s-run")!} running />));
+  await act(async () => root!.render(<TerminalView remote={remote} session={demoSessions(remote).get("s-run")!} />));
   const pane = () => host.querySelector(".tpan")!;
   expect(pane().classList.contains("unfit")).toBe(true);
   await act(async () => { await frame({ kind: { case: "snapshot", value: { cols: 80, rows: 24, data: new Uint8Array([65]) } } } as never); });
@@ -166,15 +166,17 @@ it("shows the first screen as soon as the fitted one is in", async () => {
   vm.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   const remote = track(DemoRemote.create(new URLSearchParams())); remote.start();
   let frame!: Parameters<Remote["openTerminal"]>[1];
-  vi.spyOn(remote, "openTerminal").mockImplementation(async (_sid, receive) => { frame = receive; return { close: vi.fn(), sendInput: vi.fn(), sendResize: vi.fn(), sendHistory: vi.fn() }; });
+  const sendResize = vi.fn();
+  vi.spyOn(remote, "openTerminal").mockImplementation(async (_sid, receive) => { frame = receive; return { close: vi.fn(), sendInput: vi.fn(), sendResize, sendHistory: vi.fn() }; });
   host = document.createElement("div"); document.body.append(host); root = createRoot(host);
-  await act(async () => root!.render(<TerminalView remote={remote} session={demoSessions(remote).get("s-run")!} running />));
+  await act(async () => root!.render(<TerminalView remote={remote} session={demoSessions(remote).get("s-run")!} />));
   const pane = () => host.querySelector(".tpan")!;
-  const snapshot = (cols: number) => act(async () => { await frame({ kind: { case: "snapshot", value: { cols, rows: 24, data: new Uint8Array([65]) } } } as never); });
-  await snapshot(80);
+  const snapshot = (cols: number, rows = 24) => act(async () => { await frame({ kind: { case: "snapshot", value: { cols, rows, data: new Uint8Array([65]) } } } as never); });
+  await snapshot(80, 24);
   expect(pane().classList.contains("unfit")).toBe(true);
-  // The fit was asked for; the computer's answer is a screen of the new size.
-  await snapshot(56);
+  // The fit was asked for; the computer's answer is a screen of the requested size.
+  const [fitCols, fitRows] = sendResize.mock.calls.at(-1) as [number, number];
+  await snapshot(fitCols, fitRows);
   expect(pane().classList.contains("unfit")).toBe(false);
 });
 
@@ -211,7 +213,7 @@ it("reopens after an opening failure when main transitions from offline to onlin
     .mockResolvedValueOnce({ close: vi.fn(), sendInput: vi.fn(), sendResize: vi.fn(), sendHistory: vi.fn() });
   host = document.createElement("div"); document.body.append(host); root = createRoot(host);
   const session = demoSessions(remote).get("s-run")!;
-  await act(async () => root!.render(<TerminalView remote={remote} session={session} running />));
+  await act(async () => root!.render(<TerminalView remote={remote} session={session} />));
   expect(open).toHaveBeenCalledTimes(1);
   // Transitions offline -> online should reopen even though the first attempt never opened.
   await act(async () => { setMainOnline(remote, false); });
@@ -236,10 +238,10 @@ it("does not open a newly selected session while offline, and opens it once onli
   const s1 = demoSessions(remote).get("s-run")!;
   const s2 = { ...s1, id: "s-next" };
   host = document.createElement("div"); document.body.append(host); root = createRoot(host);
-  await act(async () => root!.render(<TerminalView remote={remote} session={s1} running />));
+  await act(async () => root!.render(<TerminalView remote={remote} session={s1} />));
   expect(openedSids).toEqual([]);
   // Switching session while offline must still not open in the background.
-  await act(async () => root!.render(<TerminalView remote={remote} session={s2} running />));
+  await act(async () => root!.render(<TerminalView remote={remote} session={s2} />));
   expect(openedSids).toEqual([]);
   // Once main becomes online, only the newly selected session opens.
   await act(async () => { setMainOnline(remote, true); });
@@ -273,7 +275,7 @@ it("keeps terminal in connecting state during cold-start reachability unknown, o
   const open = vi.spyOn(remote, "openTerminal").mockResolvedValue({ close: vi.fn(), sendInput: vi.fn(), sendResize: vi.fn(), sendHistory: vi.fn() });
   host = document.createElement("div"); document.body.append(host); root = createRoot(host);
   const s1 = demoSessions(remote).get("s-run")!;
-  await act(async () => root!.render(<TerminalView remote={remote} session={s1} running />));
+  await act(async () => root!.render(<TerminalView remote={remote} session={s1} />));
 
   // Neutral connecting capsule, no "terminal closed" card while grace is active.
   expect(open).toHaveBeenCalledTimes(0);
@@ -292,7 +294,7 @@ it("keeps terminal in connecting state during cold-start reachability unknown, o
   await act(async () => { remote2.start(); });
   const open2 = vi.spyOn(remote2, "openTerminal").mockResolvedValue({ close: vi.fn(), sendInput: vi.fn(), sendResize: vi.fn(), sendHistory: vi.fn() });
   root = createRoot(host);
-  await act(async () => root!.render(<TerminalView remote={remote2} session={demoSessions(remote2).get("s-run")!} running />));
+  await act(async () => root!.render(<TerminalView remote={remote2} session={demoSessions(remote2).get("s-run")!} />));
   expect(open2).toHaveBeenCalledTimes(0);
   expect(host.querySelector(".tstate")).toBeNull();
   await act(async () => {
@@ -337,7 +339,7 @@ it("clears open history reader and restores input when switching sessions on the
   vm.sendInput.mockClear();
   vm.sendResize.mockClear();
   vm.sendHistory.mockClear();
-  await act(async () => root!.render(<TerminalView remote={vm.remote} session={s2} running />));
+  await act(async () => root!.render(<TerminalView remote={vm.remote} session={s2} />));
   await act(async () => {
     await vm.frame({ kind: { case: "snapshot", value: { cols: 80, rows: 24, data: new Uint8Array([67]) } } } as never);
   });
@@ -545,4 +547,64 @@ it("ignores scroll-up history open while not live and sends RETRY when retrying 
   sendHistorySpy.mockClear();
   await act(async () => { retryBtn.click(); });
   expect(sendHistorySpy).toHaveBeenCalledWith(tid, TerminalHistoryEventKind.RETRY);
+});
+
+it("disables Reconnect and ConfirmRebuild actions while offline and shows wait-connection copy", async () => {
+  const vm = await mount();
+  await act(async () => {
+    setMainOnline(vm.remote, false);
+    getCoreHost(vm.remote).fireActiveTimer(TimerKind.LINK_GRACE, "display");
+  });
+  const closedCard = host.querySelector(".tstate")!;
+  expect(closedCard).not.toBeNull();
+  expect(closedCard.textContent).toContain("等待服务器连接恢复");
+  const reconnectBtn = closedCard.querySelector<HTMLButtonElement>("button.btn.pri")!;
+  expect(reconnectBtn.disabled).toBe(true);
+
+  await act(async () => {
+    setMainOnline(vm.remote, true);
+  });
+  await act(async () => {
+    await vm.frame({ kind: { case: "snapshot", value: { cols: 80, rows: 24, data: new Uint8Array([65]) } } } as never);
+  });
+  await act(async () => {
+    vm.onStateChange?.({ kind: "confirm", confirmKind: TermConfirmKind.Restart });
+    setMainOnline(vm.remote, false);
+    getCoreHost(vm.remote).fireActiveTimer(TimerKind.LINK_GRACE, "display");
+  });
+  const rebuildBtn = host.querySelector<HTMLButtonElement>(".tstate button.btn.pri")!;
+  expect(rebuildBtn).not.toBeNull();
+  expect(rebuildBtn.disabled).toBe(true);
+  await act(async () => { rebuildBtn.click(); });
+  expect(vm.confirmRebuild).not.toHaveBeenCalled();
+});
+
+it("does not self-trigger resized-elsewhere on stale in-flight snapshot and clears notice on Core timer", async () => {
+  const vm = await mount();
+  // Release auto-fit, then explicitly request fit so we capture the requested (cols, rows).
+  await act(async () => { host.querySelector<HTMLButtonElement>(".tchip button")!.click(); });
+  await act(async () => { host.querySelector<HTMLButtonElement>(".tchip button")!.click(); });
+  const [fitCols, fitRows] = vm.sendResize.mock.calls.at(-1) as [number, number];
+  // In-flight snapshot of old size before daemon applies fit must NOT trigger resized-elsewhere.
+  await act(async () => {
+    await vm.frame({ kind: { case: "snapshot", value: { cols: 80, rows: 24, data: new Uint8Array([65]) } } } as never);
+  });
+  expect(host.querySelector(".tchip span")!.textContent).toContain("已适配");
+  // Daemon confirms fitted size.
+  await act(async () => {
+    await vm.frame({ kind: { case: "snapshot", value: { cols: fitCols, rows: fitRows, data: new Uint8Array([65]) } } } as never);
+  });
+  expect(host.querySelector(".tchip span")!.textContent).toContain("已适配");
+  // Remote client resizes to another size -> toolbar shows resized-elsewhere notice, no blocking modal.
+  await act(async () => {
+    await vm.frame({ kind: { case: "snapshot", value: { cols: 100, rows: 30, data: new Uint8Array([65]) } } } as never);
+  });
+  expect(host.querySelector(".tstate")).toBeNull();
+  expect(host.querySelector(".tchip span")!.textContent).toContain("远端尺寸已变化");
+  // Core 10s UI timer clears the resized-elsewhere notice back to normal dimensions.
+  const tid = vm.open.mock.calls[0]?.[5] as string;
+  await act(async () => {
+    getCoreHost(vm.remote).fireActiveTimer(TimerKind.UI_TRANSIENT, `term-ui:resized:${tid}`);
+  });
+  expect(host.querySelector(".tchip span")!.textContent).toContain("电脑上 100×30");
 });

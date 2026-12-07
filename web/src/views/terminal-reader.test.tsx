@@ -20,6 +20,7 @@ import { TerminalHistoryPageSchema } from "../gen/remoteagent/v1/remote_pb";
 import {
   applyTerminalHistoryUpdate,
   EMPTY_TERMINAL_HISTORY,
+  EMPTY_TERMINAL_UI,
   TerminalReader,
   type TerminalHistoryViewState,
 } from "./TerminalHistory";
@@ -81,6 +82,7 @@ it("bounds mounted rows, renders Core-parsed pages, and anchors prepends without
     pending: false,
     maxCells: 110,
     pages: [firstPage],
+    ui: EMPTY_TERMINAL_UI,
   };
   const load = vi.fn(), leave = vi.fn();
   host = document.createElement("div");

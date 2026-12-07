@@ -18,24 +18,32 @@ import { wheelAxis } from "../wheel";
  * too, so the two show the same picture. */
 export const TERM_FONT = 'ui-monospace, Menlo, "SF Mono", monospace';
 
+export const enum TermUiPhase { CONNECTING = 0, LIVE = 1, CONFIRM = 2, CLOSED = 3 }
+export const TERM_UI_OP = { ATTACH: 1, CONNECTING: 2, RECOVERING: 18, CONFIRM_INPUT: 3, CONFIRM_RESTART: 19, PAUSED: 4, SNAPSHOT_DIMS: 5, FIT: 6, DRAFTS: 7, TOGGLE_DETAILS: 8 } as const;
+export const packTermUiDims = (op: number, cols: number, rows: number) => (((cols & 0xfff) << 16) | ((rows & 0xfff) << 4) | (op & 0xf)) >>> 0;
+
+export interface TerminalUiState {
+  hasUi: boolean; phase: TermUiPhase; online: boolean; waiting: boolean;
+  fitted: boolean; fitConfirmed: boolean; resizedElsewhere: boolean;
+  cardActionEnabled: boolean; detailsOpen: boolean;
+  toolbarText?: CoreText; fitButtonLabel?: CoreText; cardTitle?: CoreText; cardBody?: CoreText;
+  detailsText?: CoreText; detailsToggleLabel?: CoreText; unsentDraftNotice?: CoreText;
+  unsentDraftText: string;
+}
+
+export const EMPTY_TERMINAL_UI: TerminalUiState = {
+  hasUi: false, phase: TermUiPhase.CONNECTING, online: false, waiting: false,
+  fitted: false, fitConfirmed: false, resizedElsewhere: false, cardActionEnabled: false, detailsOpen: false,
+  unsentDraftText: "",
+};
+
 export interface TerminalHistoryViewState {
-  phase: TerminalHistoryPhase;
-  statusText?: CoreText;
-  canRetry: boolean;
-  canLoadEarlier: boolean;
-  pending: boolean;
-  maxCells: number;
-  /** Immutable pre-parsed pages from Core, oldest first. */
-  pages: TerminalHistoryParsedPage[];
+  phase: TerminalHistoryPhase; statusText?: CoreText; canRetry: boolean; canLoadEarlier: boolean;
+  pending: boolean; maxCells: number; pages: TerminalHistoryParsedPage[]; ui: TerminalUiState;
 }
 
 export const EMPTY_TERMINAL_HISTORY: TerminalHistoryViewState = {
-  phase: TerminalHistoryPhase.IDLE,
-  canRetry: false,
-  canLoadEarlier: false,
-  pending: false,
-  maxCells: 0,
-  pages: [],
+  phase: TerminalHistoryPhase.IDLE, canRetry: false, canLoadEarlier: false, pending: false, maxCells: 0, pages: [], ui: EMPTY_TERMINAL_UI,
 };
 
 export function applyTerminalHistoryUpdate(
@@ -44,15 +52,15 @@ export function applyTerminalHistoryUpdate(
 ): TerminalHistoryViewState {
   let pages = upd.resetPages ? [] : prev.pages;
   if (upd.addedPage) pages = [upd.addedPage, ...pages];
-  return {
-    phase: upd.phase,
-    statusText: upd.statusText,
-    canRetry: upd.canRetry,
-    canLoadEarlier: upd.canLoadEarlier,
-    pending: upd.pending,
-    maxCells: upd.maxCells,
-    pages,
+  const f = upd.uiFlags, t = upd.uiTexts;
+  const ui: TerminalUiState = (f & 4) === 0 ? prev.ui : {
+    hasUi: true, phase: (f & 3) as TermUiPhase, online: (f & 8) !== 0, waiting: (f & 16) !== 0,
+    fitted: (f & 32) !== 0, fitConfirmed: (f & 64) !== 0, resizedElsewhere: (f & 128) !== 0,
+    cardActionEnabled: (f & 256) !== 0, detailsOpen: (f & 512) !== 0,
+    toolbarText: t[0], fitButtonLabel: t[1], cardTitle: t[2], cardBody: t[3],
+    detailsText: t[4], detailsToggleLabel: t[5], unsentDraftNotice: t[6], unsentDraftText: t[7]?.literal ?? "",
   };
+  return { phase: upd.phase, statusText: upd.statusText, canRetry: upd.canRetry, canLoadEarlier: upd.canLoadEarlier, pending: upd.pending, maxCells: upd.maxCells, pages, ui };
 }
 
 function cssColor(kind: TerminalSgrColorKind, value: number, bold = false): string | undefined {

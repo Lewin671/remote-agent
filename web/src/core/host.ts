@@ -839,8 +839,18 @@ export class CoreHost {
   terminalConfirmRebuild(streamId: string): void {
     this.dispatchTransport({ case: "terminalConfirmRebuild", value: create(TerminalConfirmRebuildActionSchema, { streamId }) });
   }
-  sendTerminalStream(terminalId: string, kind: TerminalStreamEventKind, opened: boolean): void {
-    if (terminalId && !this.closed) this.dispatchTransport({ case: "terminalStream", value: create(TerminalStreamEventSchema, { terminalId, kind, opened }) });
+  sendTerminalStream(
+    terminalId: string,
+    kind: TerminalStreamEventKind,
+    opened: boolean,
+    ui?: { uiArg?: number; uiStr?: string; uiDrafts?: Uint8Array<ArrayBuffer>[] },
+  ): void {
+    if (terminalId && !this.closed) {
+      this.dispatchTransport({
+        case: "terminalStream",
+        value: create(TerminalStreamEventSchema, { terminalId, kind, opened, ...ui }),
+      });
+    }
   }
   onTerminalReopen(terminalId: string, fn: () => void): () => void { return this.transport.onTerminalReopen(terminalId, fn); }
   sendTerminalHistory(terminalId: string, kind: TerminalHistoryEventKind, rawPage?: Uint8Array<ArrayBuffer>): void {

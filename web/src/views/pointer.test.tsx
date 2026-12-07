@@ -40,7 +40,7 @@ function show(wide: boolean) {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
-  act(() => root!.render(<TerminalView remote={r} session={session} wide={wide} running />));
+  act(() => root!.render(<TerminalView remote={r} session={session} wide={wide} />));
   return !!host.querySelector(".keys");
 }
 
