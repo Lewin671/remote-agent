@@ -212,13 +212,21 @@ internal fun AccountSecurityContent(
             Hint(copy(UiMessages.securityAndroidRenewsAutomaticallyWhenYouReturnToTheManagingClientAfter()), Modifier.padding(bottom = 8.dp))
             val renewalAdvice = uiText(vm.leaseRenewalAdvice)
             if (!vm.isManager && renewalAdvice.isNotEmpty()) Hint(renewalAdvice, Modifier.padding(bottom = 8.dp))
-            if (vm.canOpenRecovery && vm.canOpenHandoff) {
-                Group(rows = listOf(
-                    { GRow(copy(UiMessages.securityRecoveryCode()), chevron = true, onClick = onRecovery) },
-                    { GRow(copy(UiMessages.securityTransferManagement()), chevron = true, onClick = onHandoff) },
-                ))
-            } else if (vm.canOpenHandoff) {
-                Group(rows = listOf({ GRow(copy(UiMessages.securityTakeOverManagement()), chevron = true, onClick = onHandoff) }))
+            val actionRows = buildList<@Composable () -> Unit> {
+                if (vm.canOpenRecovery) {
+                    add { GRow(copy(UiMessages.securityRecoveryCode()), chevron = true, onClick = onRecovery) }
+                }
+                if (vm.canOpenHandoff) {
+                    val label = if (vm.isManager) {
+                        copy(UiMessages.securityTransferManagement())
+                    } else {
+                        copy(UiMessages.securityTakeOverManagement())
+                    }
+                    add { GRow(label, chevron = true, onClick = onHandoff) }
+                }
+            }
+            if (actionRows.isNotEmpty()) {
+                Group(rows = actionRows)
             }
         }
     }
