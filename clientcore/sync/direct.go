@@ -104,7 +104,6 @@ func (e *Engine) handleTransportConfig(ctx *StepContext, ev *corev1.TransportCon
 		Supported:       ev.Supported,
 		Account:         ev.Account,
 		ProtocolVersion: pv,
-		ServerHost:      ev.ServerHost,
 		ConfiguredStun:  ev.ConfiguredStun,
 		Entropy:         e.entropy,
 	})

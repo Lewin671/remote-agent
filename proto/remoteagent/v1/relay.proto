@@ -508,6 +508,9 @@ message Heartbeat {}
 
 message Ready {
   int64 server_time_ms = 1;
+  // STUN servers this deployment offers for direct-path address discovery,
+  // at most two; empty when it offers none. Devices use no STUN then.
+  repeated string stun_urls = 2;
 }
 
 // EventsAppended is pushed after the events are stored.

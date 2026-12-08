@@ -294,7 +294,6 @@ func TestOnKeySignDoneFailureNotifiesCoordAndActiveStepCtxGuards(t *testing.T) {
 		Supported:       true,
 		Account:         "00000000000000000000000000000001",
 		ProtocolVersion: uint64(PeerVersion),
-		ServerHost:      "127.0.0.1",
 	})
 	c.ProvideRandomBytes(now, bytes.Repeat([]byte{0x5a}, transport.CoordEntropyRefillBytes))
 	c.SetLifecycle(now, true)

@@ -65,6 +65,10 @@ docker compose exec remote-agent-server /remote-agent-server admin -db /data/rem
 
 `delete` 会永久删除一个账户以及中继为它存的所有数据，它的设备在半分钟内断开。只有这个账户删除过的设备 ID 会保留下来，这些密钥永远不能再登记。中继自己从不删除账户。
 
+### 可选：STUN
+
+客户端和电脑默认不用 STUN：两端都有公网 IPv6 时直接直连，否则走中继。想让只有 IPv4 的设备也尝试穿过 NAT 直连，用 `stun.compose.yaml` 在一台有公网地址的机器上起 STUN，再在 `.env` 里写 `RA_STUN_URLS=stun:stun.example.com:3478`（最多两个，逗号分隔），`docker compose up -d` 后中继会告诉设备用它。
+
 ## 2. 网页
 
 ```sh

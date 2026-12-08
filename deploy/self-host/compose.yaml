@@ -14,6 +14,7 @@ services:
       RA_SETUP_TOKEN: ${RA_SETUP_TOKEN:?set RA_SETUP_TOKEN in .env}
       RA_SIGNUP: ${RA_SIGNUP:-token}
       RA_MAX_ACCOUNTS: ${RA_MAX_ACCOUNTS:-0}
+      RA_STUN_URLS: ${RA_STUN_URLS:-}
       # Caddy below is the only proxy in front of the relay; its address is
       # on the relay network, so what it says of the client is believed.
       RA_TRUSTED_PROXIES: ${RA_TRUSTED_PROXIES:-172.29.83.0/24}

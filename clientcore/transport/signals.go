@@ -15,9 +15,11 @@ const (
 )
 
 // StunServers is the STUN list a device asks for its public address: a
-// deployment's own (comma separated, at most two, so one entry can be an IPv6
-// literal) or else the relay's own. No third-party service is used.
-func StunServers(host, configured string) []string {
+// deployment's own override (comma separated, at most two, so one entry can be
+// an IPv6 literal), else what the relay advertises in Ready, else none. There
+// is no guessed default: a host with a global IPv6 address connects without
+// STUN, and no third-party service is used.
+func StunServers(relay []string, configured string) []string {
 	var list []string
 	for _, u := range strings.Split(configured, ",") {
 		if u = strings.TrimSpace(u); u != "" && len(list) < 2 {
@@ -27,14 +29,12 @@ func StunServers(host, configured string) []string {
 	if len(list) > 0 {
 		return list
 	}
-	host = strings.TrimSpace(host)
-	if host == "" {
-		return nil
+	for _, u := range relay {
+		if u = strings.TrimSpace(u); u != "" && len(list) < 2 {
+			list = append(list, u)
+		}
 	}
-	if strings.Contains(host, ":") && !strings.HasPrefix(host, "[") {
-		host = "[" + host + "]"
-	}
-	return []string{"stun:" + host + ":3478"}
+	return list
 }
 
 type usage struct{ frames, bytes int }

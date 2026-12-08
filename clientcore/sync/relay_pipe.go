@@ -1536,6 +1536,7 @@ func (e *Engine) handleStreamRawFrame(ctx *StepContext, ev *corev1.StreamRawFram
 		if ready.Ready != nil {
 			serverTimeMs = ready.Ready.ServerTimeMs
 		}
+		e.emitCoordEffects(ctx, e.ensureTransportCoord().SetRelayStun(e.nowMs, ready.Ready.GetStunUrls()))
 		e.handleStreamReady(ctx, &corev1.StreamReadyEvent{
 			LegId:        ev.LegId,
 			ServerTimeMs: serverTimeMs,

@@ -3693,8 +3693,11 @@ func (*Heartbeat) Descriptor() ([]byte, []int) {
 }
 
 type Ready struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ServerTimeMs  int64                  `protobuf:"varint,1,opt,name=server_time_ms,json=serverTimeMs,proto3" json:"server_time_ms,omitempty"`
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	ServerTimeMs int64                  `protobuf:"varint,1,opt,name=server_time_ms,json=serverTimeMs,proto3" json:"server_time_ms,omitempty"`
+	// STUN servers this deployment offers for direct-path address discovery,
+	// at most two; empty when it offers none. Devices use no STUN then.
+	StunUrls      []string `protobuf:"bytes,2,rep,name=stun_urls,json=stunUrls,proto3" json:"stun_urls,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3734,6 +3737,13 @@ func (x *Ready) GetServerTimeMs() int64 {
 		return x.ServerTimeMs
 	}
 	return 0
+}
+
+func (x *Ready) GetStunUrls() []string {
+	if x != nil {
+		return x.StunUrls
+	}
+	return nil
 }
 
 // EventsAppended is pushed after the events are stored.
@@ -6810,9 +6820,10 @@ const file_remoteagent_v1_relay_proto_rawDesc = "" +
 	"\x0edevice_removed\x18\t \x01(\v2\x1d.remoteagent.v1.DeviceRemovedH\x00R\rdeviceRemoved\x12@\n" +
 	"\fforward_call\x18\x05 \x01(\v2\x1b.remoteagent.v1.ForwardCallH\x00R\vforwardCallB\x06\n" +
 	"\x04kind\"\v\n" +
-	"\tHeartbeat\"-\n" +
+	"\tHeartbeat\"J\n" +
 	"\x05Ready\x12$\n" +
-	"\x0eserver_time_ms\x18\x01 \x01(\x03R\fserverTimeMs\"\x83\x01\n" +
+	"\x0eserver_time_ms\x18\x01 \x01(\x03R\fserverTimeMs\x12\x1b\n" +
+	"\tstun_urls\x18\x02 \x03(\tR\bstunUrls\"\x83\x01\n" +
 	"\x0eEventsAppended\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12\x1d\n" +

@@ -22,12 +22,14 @@ type endpoint struct {
 	termHubOnce   sync.Once
 	termHub       *terminalHub
 	direct        atomic.Pointer[directManager]
-	r             *Relay
-	acct          *Account
-	security      *securitySession
-	lifetime      context.Context
-	link          *transport.Link
-	sessionKey    func(string, bool) ([]byte, error)
+	// relayStun is the STUN list the relay advertised in its latest Ready.
+	relayStun  atomic.Pointer[[]string]
+	r          *Relay
+	acct       *Account
+	security   *securitySession
+	lifetime   context.Context
+	link       *transport.Link
+	sessionKey func(string, bool) ([]byte, error)
 }
 
 // openRelayStream is path setup only. The resulting path carries sealed

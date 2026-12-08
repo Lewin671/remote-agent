@@ -71,6 +71,11 @@ type Config struct {
 	ImageRetention time.Duration
 	ImageQuota     int64
 	SweepInterval  time.Duration
+	// StunURLs are the STUN servers ("stun:host:port", at most two) this
+	// deployment offers devices for direct-path address discovery, sent in
+	// Ready. Optional: with none, devices use no STUN and connect directly
+	// only over addresses they already have, such as global IPv6.
+	StunURLs []string
 }
 
 // Limits on what peers may send.

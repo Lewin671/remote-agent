@@ -786,21 +786,21 @@ func TestPushedEventAllowed(t *testing.T) {
 }
 
 func TestStunServers(t *testing.T) {
+	relay := []string{"stun:stun.example.com:3478", "stun:[2001:db8::2]:3478", "stun:c.example.com:3478"}
 	for _, tc := range []struct {
-		host, conf string
-		want       []string
+		relay []string
+		conf  string
+		want  []string
 	}{
-		{"ra.example.com", "", []string{"stun:ra.example.com:3478"}},
-		{"", "", nil},
-		{"   ", "", nil},
-		{"2001:db8::1", "", []string{"stun:[2001:db8::1]:3478"}},
-		{"[2001:db8::1]", "", []string{"stun:[2001:db8::1]:3478"}},
-		{"ra.example.com", "stun:stun.example.com:3478, stun:[2001:db8::2]:3478", []string{"stun:stun.example.com:3478", "stun:[2001:db8::2]:3478"}},
-		{"ra.example.com", " , ", []string{"stun:ra.example.com:3478"}},
-		{"ra.example.com", "stun:a:3478,stun:b:3478,stun:c:3478", []string{"stun:a:3478", "stun:b:3478"}},
+		{nil, "", nil}, // no relay STUN and no override: none, never a guess
+		{relay, "", relay[:2]},
+		{[]string{" ", ""}, "", nil},
+		{relay, "stun:a:3478, stun:b:3478", []string{"stun:a:3478", "stun:b:3478"}},
+		{relay, " , ", relay[:2]},
+		{nil, "stun:a:3478,stun:b:3478,stun:c:3478", []string{"stun:a:3478", "stun:b:3478"}},
 	} {
-		if got := StunServers(tc.host, tc.conf); !slices.Equal(got, tc.want) {
-			t.Errorf("%q %q: %v", tc.host, tc.conf, got)
+		if got := StunServers(tc.relay, tc.conf); !slices.Equal(got, tc.want) {
+			t.Errorf("%q %q: %v", tc.relay, tc.conf, got)
 		}
 	}
 }

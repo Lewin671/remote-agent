@@ -50,6 +50,7 @@ func main() {
 	minFree := flag.Int64("min-free-bytes", 2<<30, "free disk below which accounts stop growing; 0 turns the check off")
 	origins := flag.String("allowed-origins", "", "comma-separated web origins allowed to use the API, e.g. http://localhost:5173")
 	fcmAccount := flag.String("fcm-service-account", os.Getenv("RA_FCM_SERVICE_ACCOUNT"), "Firebase service account key file for Android pushes (RA_FCM_SERVICE_ACCOUNT); empty turns them off")
+	stunURLs := flag.String("stun-urls", os.Getenv("RA_STUN_URLS"), "optional comma-separated STUN servers offered to devices for direct connections, at most two, e.g. stun:stun.example.com:3478 (RA_STUN_URLS); empty offers none")
 	retention := flag.Duration("image-retention", 30*24*time.Hour, "how long image display copies are kept")
 	quota := flag.Int64("image-quota", 1<<30, "bytes of image display copies the account may store")
 	flag.Parse()
@@ -59,6 +60,17 @@ func main() {
 		if o = strings.TrimSpace(o); o != "" {
 			allowed = append(allowed, o)
 		}
+	}
+	var stun []string
+	for _, u := range strings.Split(*stunURLs, ",") {
+		if u = strings.TrimSpace(u); u == "" {
+			continue
+		}
+		if !strings.HasPrefix(u, "stun:") || strings.Contains(u, "?") || len(stun) == 2 {
+			fmt.Fprintln(os.Stderr, "remote-agent-server: --stun-urls: at most two plain stun: URLs, got", *stunURLs)
+			os.Exit(2)
+		}
+		stun = append(stun, u)
 	}
 	var proxies []netip.Prefix
 	for _, c := range strings.Split(*trusted, ",") {
@@ -80,6 +92,7 @@ func main() {
 		TrustedProxies: proxies,
 		MinFreeBytes:   *minFree,
 		AllowedOrigins: allowed,
+		StunURLs:       stun,
 
 		FCMServiceAccount: *fcmAccount,
 		ImageRetention:    *retention,

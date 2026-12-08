@@ -4,6 +4,7 @@ relay_version: 17
 additive: optional encrypted joiner_meta envelope on GetPairing for same-device replacement
 additive: attach structured RelayErrorDetail to relay Connect errors
 additive: session history snapshots and upward event pagination
+additive: Ready carries the optional STUN servers a relay offers
 
 enum remoteagent.v1.Compression.0=COMPRESSION_NONE
 enum remoteagent.v1.Compression.1=COMPRESSION_DEFLATE
@@ -299,6 +300,7 @@ field remoteagent.v1.PutSessionRequest.3:message(remoteagent.v1.Envelope)
 field remoteagent.v1.PutSessionRequest.4:int64
 field remoteagent.v1.PutSessionRequest.5:bool
 field remoteagent.v1.Ready.1:int64
+field remoteagent.v1.Ready.2:repeated string
 field remoteagent.v1.RegisterDeviceRequest.1:bytes
 field remoteagent.v1.RegisterDeviceRequest.2:bytes
 field remoteagent.v1.RegisterDeviceRequest.3:string

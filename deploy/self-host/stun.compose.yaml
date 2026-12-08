@@ -1,6 +1,8 @@
 # Optional independent STUN discovery. Use an unproxied DNS name such as
 # stun.example.com, with both an A and an AAAA record when the host has IPv6,
 # and allow UDP 3478 at the host and network firewall for both families.
+# Devices use it only once the relay offers it: set
+# RA_STUN_URLS=stun:stun.example.com:3478 in .env.
 #
 # The host's network, not a published port: Docker's port publishing rewrites
 # the source address of an IPv6 request to an address on its IPv4-only bridge,

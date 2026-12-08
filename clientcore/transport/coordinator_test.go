@@ -108,7 +108,6 @@ func TestCoordinatorLoopbackHandshakeControlAndDiagnostics(t *testing.T) {
 		Supported:       true,
 		Account:         "00000000000000000000000000000001",
 		ProtocolVersion: 18,
-		ServerHost:      "127.0.0.1",
 	})
 	coord.ProvideRandomBytes(now, testOSRandom(CoordEntropyRefillBytes))
 	coord.SetMainLeg(now, true)
@@ -489,7 +488,7 @@ func TestCoordinatorEntropyPoolLowWaterExhaustionAndRefill(t *testing.T) {
 	}
 }
 
-func driveEstablishedCoordRound(t *testing.T, serverHost, configuredStun string) (*Coordinator, *coordActor, *coordActor, int64, []string, RoundID, uint64) {
+func driveEstablishedCoordRound(t *testing.T, relayStun, configuredStun string) (*Coordinator, *coordActor, *coordActor, int64, []string, RoundID, uint64) {
 	t.Helper()
 	client := newCoordActor(t, 11, 1)
 	daemon := newCoordActor(t, 12, 2)
@@ -505,9 +504,11 @@ func driveEstablishedCoordRound(t *testing.T, serverHost, configuredStun string)
 		Supported:       true,
 		Account:         acct,
 		ProtocolVersion: 18,
-		ServerHost:      serverHost,
 		ConfiguredStun:  configuredStun,
 	})
+	if relayStun != "" {
+		coord.SetRelayStun(now, []string{relayStun})
+	}
 	coord.ProvideRandomBytes(now, testOSRandom(CoordEntropyRefillBytes))
 	coord.SetMainLeg(now, true)
 	effs := coord.OnSecuritySnapshot(now, CoordSecuritySnapshot{
@@ -679,7 +680,7 @@ func driveEstablishedCoordRound(t *testing.T, serverHost, configuredStun string)
 }
 
 func TestCoordinatorNextTimersNoBusyLoopAfterDeadline(t *testing.T) {
-	coord, _, _, now, _, rid, readPC := driveEstablishedCoordRound(t, "2001:db8::1", "")
+	coord, _, _, now, _, rid, readPC := driveEstablishedCoordRound(t, "stun:[2001:db8::1]:3478", "")
 	r := coord.rounds[rid]
 	if r == nil {
 		t.Fatal("expected active round")
@@ -717,7 +718,7 @@ func TestCoordinatorNextTimersNoBusyLoopAfterDeadline(t *testing.T) {
 	hh2 := sha256.Sum256([]byte("h-retire"))
 	acct2 := "00000000000000000000000000000001"
 	t2 := int64(1_700_000_000_000)
-	coord2 := NewCoordinator(CoordConfig{Supported: true, Account: acct2, ProtocolVersion: 18, ServerHost: "127.0.0.1"})
+	coord2 := NewCoordinator(CoordConfig{Supported: true, Account: acct2, ProtocolVersion: 18})
 	coord2.ProvideRandomBytes(t2, testOSRandom(CoordEntropyRefillBytes))
 	coord2.SetMainLeg(t2, true)
 	effs2 := coord2.OnSecuritySnapshot(t2, CoordSecuritySnapshot{
@@ -767,7 +768,7 @@ func TestCoordinatorFiltersNonMachineMembers(t *testing.T) {
 	codec, _ := peerwire.NewCodec(acct, domain, headHash, 1, 18)
 	now := int64(1_700_000_000_000)
 
-	coord := NewCoordinator(CoordConfig{Supported: true, Account: acct, ProtocolVersion: 18, ServerHost: "ra.example.com"})
+	coord := NewCoordinator(CoordConfig{Supported: true, Account: acct, ProtocolVersion: 18})
 	coord.ProvideRandomBytes(now, testOSRandom(CoordEntropyRefillBytes))
 	coord.SetMainLeg(now, true)
 	effs := coord.OnSecuritySnapshot(now, CoordSecuritySnapshot{
@@ -811,14 +812,14 @@ func TestCoordinatorFiltersNonMachineMembers(t *testing.T) {
 }
 
 func TestCoordinatorSecurityInstalledAuthorizeDoneAndStun(t *testing.T) {
-	coord, _, daemon, now, stun, _, _ := driveEstablishedCoordRound(t, "2001:db8::1", "")
+	coord, _, daemon, now, stun, _, _ := driveEstablishedCoordRound(t, "stun:[2001:db8::1]:3478", "")
 	if len(stun) != 1 || stun[0] != "stun:[2001:db8::1]:3478" {
-		t.Fatalf("expected Core-computed IPv6 STUN list, got %v", stun)
+		t.Fatalf("expected the relay-advertised STUN list, got %v", stun)
 	}
 	// Configure with override STUN caps at 2 and updates CoordPcCreate list.
 	coord.Configure(now+1, CoordConfig{
 		Supported: true, Account: "00000000000000000000000000000001", ProtocolVersion: 18,
-		ServerHost: "ignored.example.com", ConfiguredStun: "stun:a:3478, stun:b:3478, stun:c:3478",
+		ConfiguredStun: "stun:a:3478, stun:b:3478, stun:c:3478",
 	})
 	if len(coord.stunServers) != 2 || coord.stunServers[0] != "stun:a:3478" || coord.stunServers[1] != "stun:b:3478" {
 		t.Fatalf("expected capped override STUN list, got %v", coord.stunServers)
@@ -850,7 +851,7 @@ func TestCoordinatorSecurityInstalledAuthorizeDoneAndStun(t *testing.T) {
 }
 
 func TestCoordinatorPerUsePeerUnsupported(t *testing.T) {
-	coord, _, _, now, _, rid, _ := driveEstablishedCoordRound(t, "127.0.0.1", "")
+	coord, _, _, now, _, rid, _ := driveEstablishedCoordRound(t, "", "")
 	r := coord.rounds[rid]
 	if r == nil || !r.everReady {
 		t.Fatal("expected everReady round")
@@ -873,7 +874,7 @@ func TestCoordinatorPerUsePeerUnsupported(t *testing.T) {
 }
 
 func TestCoordinatorProbeLivenessAndTimeout(t *testing.T) {
-	coord, _, _, now, _, rid, _ := driveEstablishedCoordRound(t, "127.0.0.1", "")
+	coord, _, _, now, _, rid, _ := driveEstablishedCoordRound(t, "", "")
 	r := coord.rounds[rid]
 	if r == nil {
 		t.Fatal("expected active round")
@@ -960,7 +961,7 @@ func TestCoordinatorMarkPCClosedDetachesDirectTerminals(t *testing.T) {
 	// detach direct terminals and emit TermStateReconnecting when relay is closed.
 	runCase := func(t *testing.T, trigger func(coord *Coordinator, now int64, pcID uint64) []CoordEffect) {
 		t.Helper()
-		coord, _, _, now, _, rid, _ := driveEstablishedCoordRound(t, "127.0.0.1", "")
+		coord, _, _, now, _, rid, _ := driveEstablishedCoordRound(t, "", "")
 		r := coord.rounds[rid]
 		readPC := r.globalPC[UseRead]
 		// Mark terminal direct ready via Capabilities.
@@ -1010,7 +1011,7 @@ func TestCoordinatorMarkPCClosedDetachesDirectTerminals(t *testing.T) {
 func TestCoordinatorLastPCCloseRetainsSessionWindow(t *testing.T) {
 	// Audit core B4: closing the sole ready PC via OnPcClosed must retire the
 	// session for RetainMs instead of immediately destroying it with not_allowed.
-	coord, _, _, now, _, rid, _ := driveEstablishedCoordRound(t, "127.0.0.1", "")
+	coord, _, _, now, _, rid, _ := driveEstablishedCoordRound(t, "", "")
 	r := coord.rounds[rid]
 	// Close bulk first if present, then close read.
 	if bulkPC := r.globalPC[UseBulk]; bulkPC != 0 {
@@ -1030,7 +1031,7 @@ func TestCoordinatorLastPCCloseRetainsSessionWindow(t *testing.T) {
 func TestCoordinatorSentFramesRingTracksPast256(t *testing.T) {
 	// Audit core B10a: after sending >256 frames on a long-lived round,
 	// OnSignalDelivery for the newest frame must still route to the round.
-	coord, _, _, now, _, rid, _ := driveEstablishedCoordRound(t, "127.0.0.1", "")
+	coord, _, _, now, _, rid, _ := driveEstablishedCoordRound(t, "", "")
 	r := coord.rounds[rid]
 	var lastID []byte
 	for i := 0; i < 270; i++ {
@@ -1113,7 +1114,7 @@ func TestCoordinatorInitialEntropyDoesNotWipeFreshness(t *testing.T) {
 func TestCoordinatorVerdictCreateFailedReachable(t *testing.T) {
 	// Audit core B14: OnPcCreated(false) must leave PC Attempts empty so
 	// VerdictOf reports VerdictCreateFailed instead of VerdictNoSDP, and clean localToGlobal/globalPC.
-	coord, _, _, now, _, rid, _ := driveEstablishedCoordRound(t, "127.0.0.1", "")
+	coord, _, _, now, _, rid, _ := driveEstablishedCoordRound(t, "", "")
 	// Create a fresh round and fail CreatePC on both uses.
 	r := coord.rounds[rid]
 	machine := r.machine
@@ -1154,7 +1155,7 @@ func TestCoordinatorVerdictCreateFailedReachable(t *testing.T) {
 }
 
 func TestCoordinatorRecordsBatchCapCandidateDropsInDiagnostics(t *testing.T) {
-	coord, _, _, now, _, rid, _ := driveEstablishedCoordRound(t, "127.0.0.1", "")
+	coord, _, _, now, _, rid, _ := driveEstablishedCoordRound(t, "", "")
 	r := coord.rounds[rid]
 	for i := 0; i < 6; i++ {
 		coord.applySessionEffects(now+int64(i), r, []linkcore.Effect{
@@ -1177,7 +1178,7 @@ func TestCoordinatorRecordsBatchCapCandidateDropsInDiagnostics(t *testing.T) {
 }
 
 func TestCoordinatorSamplesUnconfirmedSiblingPC(t *testing.T) {
-	coord, _, _, now, _, rid, _ := driveEstablishedCoordRound(t, "127.0.0.1", "")
+	coord, _, _, now, _, rid, _ := driveEstablishedCoordRound(t, "", "")
 	r := coord.rounds[rid]
 	// Simulate half-open round: UseRead is confirmed/established while UseBulk is created and stuck in ICE checking.
 	r.confirmed[UseBulk] = false
@@ -1219,7 +1220,7 @@ func TestCoordinatorSamplesUnconfirmedSiblingPC(t *testing.T) {
 }
 
 func TestCoordinatorProbeTimeoutRecordsLostAndProbeStats(t *testing.T) {
-	coord, _, _, now, _, rid, _ := driveEstablishedCoordRound(t, "127.0.0.1", "")
+	coord, _, _, now, _, rid, _ := driveEstablishedCoordRound(t, "", "")
 	r := coord.rounds[rid]
 	machineID := r.machine
 	// Close bulk first so read is the last remaining path.
@@ -1472,7 +1473,7 @@ func TestCoordinatorDirectPcFailureTeardown(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			coord, _, _, now, _, rid, _ := driveEstablishedCoordRound(t, "127.0.0.1", "")
+			coord, _, _, now, _, rid, _ := driveEstablishedCoordRound(t, "", "")
 			r := coord.rounds[rid]
 			readPC := r.globalPC[UseRead]
 			if readPC == 0 {
@@ -1505,7 +1506,6 @@ func driveUnconfirmedCoordReadPC(t *testing.T) (*Coordinator, int64, string, Rou
 		Supported:       true,
 		Account:         acct,
 		ProtocolVersion: 18,
-		ServerHost:      "127.0.0.1",
 	})
 	coord.ProvideRandomBytes(now, testOSRandom(CoordEntropyRefillBytes))
 	coord.SetMainLeg(now, true)
@@ -1697,7 +1697,7 @@ func TestCoordinatorUnconfirmedSetupRestartAndClosingOnFailure(t *testing.T) {
 	})
 
 	t.Run("F10_failed_emits_CoordChanged_and_invalidates_TerminalReady", func(t *testing.T) {
-		coord, _, _, now, _, rid, _ := driveEstablishedCoordRound(t, "127.0.0.1", "")
+		coord, _, _, now, _, rid, _ := driveEstablishedCoordRound(t, "", "")
 		r := coord.rounds[rid]
 		readPC := r.globalPC[UseRead]
 		// Mark peer as terminalDirect-capable so TerminalReady starts true.
@@ -1727,7 +1727,7 @@ func TestCoordinatorUnconfirmedSetupRestartAndClosingOnFailure(t *testing.T) {
 	})
 
 	t.Run("refresh_diagnostics_statsInFlight_then_failed_dedupes_and_closes_on_stats", func(t *testing.T) {
-		coord, _, _, now, _, rid, _ := driveEstablishedCoordRound(t, "127.0.0.1", "")
+		coord, _, _, now, _, rid, _ := driveEstablishedCoordRound(t, "", "")
 		r := coord.rounds[rid]
 		readPC := r.globalPC[UseRead]
 		if coord.pcs[readPC].statsInFlight {
@@ -1776,7 +1776,6 @@ func TestCoordinatorKeyAgreeFailureReclaimsPendingRoundAndBacksOff(t *testing.T)
 		Supported:       true,
 		Account:         "00000000000000000000000000000001",
 		ProtocolVersion: 18,
-		ServerHost:      "127.0.0.1",
 	})
 	// Provide deterministic entropy: 0xff bytes yield jitter unit close to 1.0 (~ceiling).
 	coord.ProvideRandomBytes(now, bytes.Repeat([]byte{0xff}, CoordEntropyRefillBytes))

@@ -596,6 +596,8 @@ func (r *Relay) dialMain(ctx context.Context, acct *Account, d *dispatcher, refr
 		res.err = errors.New("server did not accept the stream")
 		return res
 	}
+	stun := f.GetReady().GetStunUrls()
+	d.endpoint.relayStun.Store(&stun)
 	accepted = true
 	res.path = &mainPath{ws: ws, token: token, expiresMs: expiresMs, localIP: localIP}
 	return res

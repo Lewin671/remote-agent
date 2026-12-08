@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"net/http"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -19,7 +20,8 @@ import (
 
 // testStream is a stream connection of a logged-in device.
 type testStream struct {
-	ws *websocket.Conn
+	ws    *websocket.Conn
+	ready *pb.Ready
 }
 
 func (ts *testServer) stream(t *testing.T, token string) *testStream {
@@ -36,7 +38,8 @@ func (ts *testServer) stream(t *testing.T, token string) *testStream {
 		t.Fatal(err)
 	}
 	s := &testStream{ws: ws}
-	if f := s.read(t); f.GetReady() == nil {
+	f := s.read(t)
+	if s.ready = f.GetReady(); s.ready == nil {
 		t.Fatalf("first frame %v", f)
 	}
 	return s
@@ -408,5 +411,19 @@ func TestStreamSurvivesPongDelayWithinTimeout(t *testing.T) {
 	}
 	for range 40 {
 		stream.next(t, func(f *pb.ServerFrame) bool { return f.GetHeartbeat() != nil })
+	}
+}
+
+// Guards that STUN is optional and only what the deployment configured is
+// offered: none by default, the configured list in Ready otherwise.
+func TestReadyOffersConfiguredStun(t *testing.T) {
+	def := newTestServer(t)
+	if got := def.account(t, def.keys).machineFrame.ready.GetStunUrls(); len(got) != 0 {
+		t.Fatalf("default Ready offers STUN %v, want none", got)
+	}
+	want := []string{"stun:stun.example.com:3478", "stun:[2001:db8::1]:3478"}
+	ts := newTestServerWithConfig(t, Config{StunURLs: want})
+	if got := ts.account(t, ts.keys).machineFrame.ready.GetStunUrls(); !slices.Equal(got, want) {
+		t.Fatalf("Ready offers STUN %v, want %v", got, want)
 	}
 }

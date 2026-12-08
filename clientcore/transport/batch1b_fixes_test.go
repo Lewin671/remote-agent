@@ -18,7 +18,6 @@ func TestOnKeySignedFailureAbortsProbeRound(t *testing.T) {
 		Supported:       true,
 		Account:         "00000000000000000000000000000001",
 		ProtocolVersion: 18,
-		ServerHost:      "127.0.0.1",
 	})
 	coord.ProvideRandomBytes(now, testOSRandom(CoordEntropyRefillBytes))
 	coord.SetMainLeg(now, true)
@@ -77,7 +76,7 @@ func TestOnKeySignedFailureAbortsProbeRound(t *testing.T) {
 }
 
 func TestTerminalDirectInputNegativeNowAndDirectDeadline(t *testing.T) {
-	coord, _, daemon, now, _, rid, _ := driveEstablishedCoordRound(t, "127.0.0.1", "")
+	coord, _, daemon, now, _, rid, _ := driveEstablishedCoordRound(t, "", "")
 	coord.handleEngine(now, Capabilities{Round: rid, Seq: 1, Terminal: true})
 	streamID := "neg0123456789abcdef0123456789abc"
 	_ = coord.TerminalDirectOpen(-50, streamID, daemon.id, "sess-neg", []byte("relay00000000neg"))

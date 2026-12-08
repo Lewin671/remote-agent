@@ -7,8 +7,6 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"io"
-	"net"
-	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -175,12 +173,10 @@ func newDirectManager(d *dispatcher) (*directManager, error) {
 	_, _ = rand.Read(boot)
 	ctx, cancel := context.WithCancel(d.ctx)
 	m := &directManager{d: d, self: &direct.Identity{ID: []byte(id), Role: 2, Sign: sign, Box: box, Instance: instance, Boot: boot}, policy: policy, pool: direct.NewPool(8), ctx: ctx, cancel: cancel, inFlightPeers: map[string]struct{}{}, sessions: map[string]*directPeer{}, active: map[string]*directPeer{}, probeOwners: map[string]*directPeer{}, tailers: map[string]*directTailer{}, queued: map[string]*directedUsage{}, readWake: make(chan struct{}, 2), writeWake: make(chan struct{}, 1), maintWake: make(chan struct{}, 1), capWake: make(chan struct{}, 1), keyCache: map[string]cachedSessionKey{}}
-	// The configured relay's own UDP service is the default. Deployments may
-	// explicitly select their own STUN host; no third-party service is used.
+	// STUN is optional: what the relay advertises in Ready (see stunServers),
+	// unless this computer names its own; never a guess or a third party.
 	if address := os.Getenv("REMOTE_AGENT_STUN_URL"); address != "" {
 		m.stun = []string{address}
-	} else if server, err := url.Parse(d.acct.Server); err == nil && server.Hostname() != "" {
-		m.stun = []string{"stun:" + net.JoinHostPort(server.Hostname(), "3478")}
 	}
 	m.loopback = d.endpoint.r.directLoopback
 	m.clock = d.endpoint.r.directClock
@@ -207,6 +203,17 @@ func newDirectManager(d *dispatcher) (*directManager, error) {
 		d.endpoint.r.directRef.Store(m)
 	}
 	return m, nil
+}
+
+// stunServers is this computer's override if set, else the relay's offer.
+func (m *directManager) stunServers() []string {
+	if m.stun != nil {
+		return m.stun
+	}
+	if p := m.d.endpoint.relayStun.Load(); p != nil {
+		return *p
+	}
+	return nil
 }
 
 func (m *directManager) nowTime() time.Time {
@@ -553,7 +560,7 @@ func (m *directManager) createLocked(binding deviceauth.PeerBinding, codec *peer
 	}
 	_, head, _ := m.d.security.endpoint.Snapshot()
 	authority := head.Core.AuthorityID
-	s, err := direct.NewSession(m.ctx, direct.SessionConfig{Self: m.self, Peer: peer, Codec: codec, Connection: connection, Deadline: deadline, Pool: m.pool, Allow: allow, AllowReason: allowReason, Policy: func() bool { return m.policy.matches(id, p.policyVersion) }, STUN: m.stun, LoopbackOnly: m.loopback, Port: m.port, Now: m.nowTime,
+	s, err := direct.NewSession(m.ctx, direct.SessionConfig{Self: m.self, Peer: peer, Codec: codec, Connection: connection, Deadline: deadline, Pool: m.pool, Allow: allow, AllowReason: allowReason, Policy: func() bool { return m.policy.matches(id, p.policyVersion) }, STUN: m.stunServers(), LoopbackOnly: m.loopback, Port: m.port, Now: m.nowTime,
 		Send:   func(out direct.Outbound) bool { return m.sendFor(id, p, out) },
 		Chosen: func() { m.choose(p) }, BeforeOffer: func() { m.choose(p) },
 		Control: func(o peerwire.Opened, now uint64) (uint64, []byte) {

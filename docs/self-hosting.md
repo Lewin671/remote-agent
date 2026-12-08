@@ -65,6 +65,10 @@ docker compose exec remote-agent-server /remote-agent-server admin -db /data/rem
 
 `delete` removes an account and everything the relay stored for it, for good, and its devices are disconnected within half a minute. Only the IDs of devices the account removed stay, so that those keys can never register again. The relay never deletes accounts by itself.
 
+### Optional: STUN
+
+Clients and computers use no STUN by default: they connect directly when both ends have a public IPv6 address, and through the relay otherwise. To let IPv4-only devices also try to get through NAT, start STUN with `stun.compose.yaml` on a machine with a public address, put `RA_STUN_URLS=stun:stun.example.com:3478` in `.env` (at most two, comma-separated), and run `docker compose up -d`; the relay then tells devices to use it.
+
 ## 2. The web client
 
 ```sh

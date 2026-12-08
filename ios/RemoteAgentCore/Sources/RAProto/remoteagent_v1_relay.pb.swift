@@ -1615,6 +1615,10 @@ public struct PBReady: Sendable {
 
   public var serverTimeMs: Int64 = 0
 
+  /// STUN servers this deployment offers for direct-path address discovery,
+  /// at most two; empty when it offers none. Devices use no STUN then.
+  public var stunUrls: [String] = []
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -4940,7 +4944,7 @@ extension PBHeartbeat: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementati
 
 extension PBReady: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Ready"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}server_time_ms\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}server_time_ms\0\u{3}stun_urls\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -4949,6 +4953,7 @@ extension PBReady: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBa
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularInt64Field(value: &self.serverTimeMs) }()
+      case 2: try { try decoder.decodeRepeatedStringField(value: &self.stunUrls) }()
       default: break
       }
     }
@@ -4958,11 +4963,15 @@ extension PBReady: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBa
     if self.serverTimeMs != 0 {
       try visitor.visitSingularInt64Field(value: self.serverTimeMs, fieldNumber: 1)
     }
+    if !self.stunUrls.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.stunUrls, fieldNumber: 2)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBReady, rhs: PBReady) -> Bool {
     if lhs.serverTimeMs != rhs.serverTimeMs {return false}
+    if lhs.stunUrls != rhs.stunUrls {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
