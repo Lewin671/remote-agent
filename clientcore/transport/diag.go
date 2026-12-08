@@ -955,8 +955,12 @@ func VerdictOf(r *RoundData, blocked bool) Verdict {
 		return VerdictNoLocal
 	}
 	// A pair that answered shows the addresses reach each other, so missing
-	// mapped addresses are not what stopped the round.
-	if !anyPairOK(a) && (r.End == EndNoTraversal || a.Local.Count(func(k CandKind) bool { return k.Type == CandSrflx }) == 0) {
+	// mapped addresses are not what stopped the round. Neither are they when
+	// both sides have a global IPv6 address: that path needs no STUN, and a
+	// host on one gets no mapped candidate (it equals the host candidate).
+	global6 := func(k CandKind) bool { return k.Family == Family6 && k.Class == AddrGlobal }
+	both6 := a.Local.Count(global6) > 0 && a.Remote.Count(global6) > 0
+	if !anyPairOK(a) && !both6 && (r.End == EndNoTraversal || a.Local.Count(func(k CandKind) bool { return k.Type == CandSrflx }) == 0) {
 		return VerdictNoSTUN
 	}
 	if a.Remote.Count(nil) == 0 {
@@ -967,7 +971,6 @@ func VerdictOf(r *RoundData, blocked bool) Verdict {
 		if anyPairOK(a) {
 			return VerdictUnselected
 		}
-		global6 := func(k CandKind) bool { return k.Family == Family6 && k.Class == AddrGlobal }
 		sent, silent, any6 := false, true, false
 		for _, p := range a.Pairs {
 			if p.LocalFamily == Family6 && p.RemoteFamily == Family6 {
@@ -976,7 +979,7 @@ func VerdictOf(r *RoundData, blocked bool) Verdict {
 				silent = silent && p.Got == 0 && p.OK == 0
 			}
 		}
-		if a.Local.Count(global6) > 0 && a.Remote.Count(global6) > 0 && any6 && sent && silent {
+		if both6 && any6 && sent && silent {
 			return VerdictIPv6Silent
 		}
 		return VerdictAllFailed

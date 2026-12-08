@@ -290,6 +290,7 @@ func TestVerdictOf(t *testing.T) {
 		{"no mapped address without the session's verdict", VerdictNoSTUN, playRound(shape{local: []string{cline(L4, "host", 1)}, remote: v4remote, ice: failed}, EndTimeout, nil)},
 		{"none of the computer's addresses", VerdictNoRemote, playRound(shape{local: v6local, ice: failed}, EndTimeout, nil)},
 		{"IPv6 checks never answered", VerdictIPv6Silent, playRound(shape{local: v6local, remote: v6remote, ice: failed, checks: []StatsPair{spair("L6", "R6", "failed", 14, 0, 0), spair("L4", "R4", "failed", 12, 0, 0), spair("LS", "RS", "failed", 12, 0, 0)}}, EndTimeout, nil)},
+		{"IPv6 silent without mapped addresses is not a STUN failure", VerdictIPv6Silent, playRound(shape{local: []string{cline(L6, "host", 1)}, remote: []string{cline(R6, "host", 1)}, ice: failed, checks: []StatsPair{spair("L6", "R6", "failed", 14, 0, 0)}}, EndNoTraversal, nil)},
 		{"IPv6 answered but all failed", VerdictAllFailed, playRound(shape{local: v6local, remote: v6remote, ice: failed, checks: []StatsPair{spair("L6", "R6", "failed", 14, 3, 0), spair("L4", "R4", "failed", 12, 0, 0)}}, EndTimeout, nil)},
 		{"IPv6 present, no pair sampled", VerdictAllFailed, playRound(shape{local: v6local, remote: v6remote, ice: failed, noSample: true}, EndTimeout, nil)},
 		{"IPv4 only, all failed", VerdictAllFailed, playRound(shape{local: v4local, remote: v4remote, ice: failed, checks: []StatsPair{spair("L4", "R4", "failed", 12, 0, 0)}}, EndTimeout, nil)},
