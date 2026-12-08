@@ -209,7 +209,7 @@ type World struct {
 	Prefs               *v1.ProjectPrefs
 	PrefsLoaded         bool
 	PrefsLoadFailed     bool
-	PrefsSyncing        bool
+	PrefsSyncing        bool // a project-list write is queued; start-settings saves excluded
 	Connection          ConnectionKind
 	Unlinked            *bool
 	ClientVersion       uint32

@@ -278,12 +278,24 @@ func (e *Engine) refreshWorld() {
 	w.World.PrefsLoaded = e.prefs.Loaded
 	w.World.PrefsLoadFailed = e.prefs.LoadFailed
 	w.PrefsBroken = e.prefs.Broken
-	w.World.PrefsSyncing = len(e.prefsQueue) > 0
+	w.World.PrefsSyncing = e.projectListSyncing()
 	w.World.IsManager = e.isManager()
 	w.World.ManagerName = e.managerDevicePlainName()
 	w.World.AccountControlLost = e.accountControlLost()
 	w.World.AccountClockSkewed = e.accountClockSkewed()
 	w.World.MachineReplacements = e.machineReplacements
+}
+
+// projectListSyncing reports whether a queued prefs write changes the project list.
+// Saving a project's remembered start settings (ForSettings) has its own status on
+// the project and must not show the list-wide "syncing" banner.
+func (e *Engine) projectListSyncing() bool {
+	for i := range e.prefsQueue {
+		if !e.prefsQueue[i].ForSettings {
+			return true
+		}
+	}
+	return false
 }
 
 // storeMachine records m as the entry for its ID, replacing any previous one.

@@ -181,11 +181,6 @@ export function isPrefsReady(r: Remote): boolean {
   return !getCoreHost(r).viewHome(1).banners.some((b) => b.kind === "prefs_load_failed");
 }
 
-export function isPrefsSyncing(r: Remote): boolean {
-  if (!globalThis.__remoteAgentCore) return false;
-  return getCoreHost(r).viewHome(1).banners.some((b) => b.kind === "prefs_syncing");
-}
-
 export interface SyncStatePatch {
   conn?: ConnState;
   moreSessions?: boolean;

@@ -1060,3 +1060,38 @@ func TestRelayPipe_StopClearsInFlightSyncRpcsSoStartCanRefetch(t *testing.T) {
 		t.Fatalf("RefreshDevices failed to re-issue after STOP->START: %+v", r)
 	}
 }
+
+// Saving a project's start settings (model/effort picks) must not raise the
+// list-wide "syncing" banner; a project-list write must.
+func TestPrefsSyncingIgnoresStartSettingsSaves(t *testing.T) {
+	e := NewEngine()
+	e.running = true
+	e.networkAvailable = true
+	e.w.World.Connection = lists.ConnConnected
+	e.cachedToken = "tok"
+	e.tokenExpiresMs = 1 << 50
+	claude := v1.Agent_AGENT_CLAUDE
+	e.Run(func(ctx *StepContext) {
+		e.EnqueuePrefsOp(ctx, &lists.FullPrefsOp{
+			Kind: lists.PrefsOpSetSettings,
+			Path: "/p",
+			SetSettings: &lists.PrefsSetSettingsOp{
+				Path:  "/p",
+				Agent: &claude,
+				Sets:  []*v1.AgentSettings{{Agent: claude, Effort: "high"}},
+			},
+		}, true, "/p")
+	})
+	if !e.w.PrefsSavingSettings["/p"] {
+		t.Fatal("expected the settings save to be queued")
+	}
+	if e.w.World.PrefsSyncing {
+		t.Fatal("settings save must not mark the project list as syncing")
+	}
+	e.Run(func(ctx *StepContext) {
+		e.EnqueuePrefsOp(ctx, &lists.FullPrefsOp{Kind: lists.PrefsOpPin, Path: "/p"}, false, "")
+	})
+	if !e.w.World.PrefsSyncing {
+		t.Fatal("pin must mark the project list as syncing")
+	}
+}

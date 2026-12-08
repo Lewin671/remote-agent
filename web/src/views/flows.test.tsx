@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { waitForDom } from "../test/wait";
 import { DemoRemote } from "../dev/demo";
 import { SeedDemoWorldEventSchema } from "../gen/remoteagent/core/v1/security_pb";
-import { patchSyncState, demoMachines, demoSessions, isPrefsReady, isPrefsSyncing, isRemoteListed } from "../test/remote-fixture";
+import { patchSyncState, demoMachines, demoSessions, isPrefsReady, isRemoteListed } from "../test/remote-fixture";
 import { create, toBinary, type MessageInitShape } from "@bufbuild/protobuf";
 import { timestampFromMs } from "@bufbuild/protobuf/wkt";
 import { getCoreHost, sessionDraftScope, useCoreHost, useSessionView } from "../core/host";
@@ -2051,7 +2051,7 @@ it("keeps the remembered CLI after a temporary fallback succeeds", async () => {
   mount(<NewBox remote={r} projectKey={path} go={() => undefined} />);
   await reviewType(host.querySelector<HTMLTextAreaElement>(`textarea[aria-label="${message("new_session.first_message", {}, "zh-CN")}"]`)!, "task");
   await act(async () => { sendButton()!.click(); });
-  await act(async () => { await waitForDom(() => expect(isPrefsSyncing(r)).toBe(false)); });
+  await act(async () => { await waitForDom(() => expect(core.viewProject(path, false).detail?.savingSettings).toBe(false)); });
   expect(core.viewNewSession(path).config?.agent).toBe(Agent.CODEX);
 });
 
