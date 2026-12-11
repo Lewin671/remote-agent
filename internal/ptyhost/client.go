@@ -68,6 +68,20 @@ func (c *Conn) Write(b []byte) error {
 	return err
 }
 
+// ErrWriteRefused indicates that the host wrote no bytes.
+var ErrWriteRefused = errors.New("PTY refused structured input before writing")
+
+// WriteGuarded requires a live hold and no local batch still waiting to be
+// written. Local input that has already drained does not permanently lock the
+// terminal; the daemon checks the composer and popup state before writing.
+func (c *Conn) WriteGuarded(b []byte) error {
+	resp, err := c.do(Request{Op: "write-guarded", Data: b})
+	if resp.WriteRefused {
+		return ErrWriteRefused
+	}
+	return err
+}
+
 // Status reports the host's state.
 func (c *Conn) Status() (Response, error) {
 	return c.do(Request{Op: "status"})

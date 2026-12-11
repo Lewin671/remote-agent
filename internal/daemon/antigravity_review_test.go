@@ -67,7 +67,7 @@ func TestAgyResumeMismatchPausesQueuedInput(t *testing.T) {
 		t.Fatal("mismatched resume did not fence input")
 	}
 }
-func TestAgyReconnectFollowsLocalConversationChange(t *testing.T) {
+func TestAgyReconnectBlocksLocalConversationChange(t *testing.T) {
 	h := agyHarness(t)
 	agyHome := t.TempDir()
 	a := antigravity.New("/bin/true", agyHome)
@@ -82,15 +82,15 @@ func TestAgyReconnectFollowsLocalConversationChange(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.s.identityPending, h.s.identityResume = true, false
-	if !h.s.observeConversation(context.Background(), "new-conversation", path, time.Now()) {
-		t.Fatal("reconnect treated local fork as failed resume")
+	if h.s.observeConversation(context.Background(), "new-conversation", path, time.Now()) {
+		t.Fatal("reconnect accepted a different conversation")
 	}
-	if h.s.meta.CodexSessionID != "new-conversation" || h.s.identityPending {
-		t.Fatal("conversation not rebound")
+	if h.s.meta.CodexSessionID != "conv" || !h.s.identityFailed {
+		t.Fatal("original conversation was not fenced")
 	}
 	found := false
 	for _, e := range h.events() {
-		if e.GetAgentMessage() != nil {
+		if e.GetSessionState().GetStatus() == pb.SessionStatus_SESSION_STATUS_BLOCKED {
 			found = true
 		}
 	}
@@ -99,7 +99,7 @@ func TestAgyReconnectFollowsLocalConversationChange(t *testing.T) {
 	}
 	// A late Stop from the old native conversation must never rebind it.
 	_, _ = h.s.hook(context.Background(), &agent.Hook{SessionID: "conv", HookEventName: "Stop", TerminationReason: "ERROR"})
-	if h.s.meta.CodexSessionID != "new-conversation" {
+	if h.s.meta.CodexSessionID != "conv" {
 		t.Fatal("late old hook rebound the session")
 	}
 }
@@ -207,9 +207,11 @@ func TestAgyConsumptionDoesNotRaceTerminalResolution(t *testing.T) {
 	h.term.onWrite = func(f *fakeTerm, b string) {
 		if b == "1" {
 			call := &pb.ToolCall{CallId: "conv/step_2", ItemType: req.ToolName, InputDigest: req.InputDigest}
-			_ = h.s.emit(&pb.Event{Kind: &pb.Event_ToolCall{ToolCall: call}})
-			h.s.retractFor(call)
-			f.screen = agyScreen(t, "idle-empty-box.txt")
+			h.hooks.Go(func() {
+				_ = h.s.emit(&pb.Event{Kind: &pb.Event_ToolCall{ToolCall: call}})
+				h.s.retractFor(call)
+				f.setScreen(agyScreen(t, "idle-empty-box.txt"))
+			})
 		}
 	}
 	h.term.mu.Unlock()

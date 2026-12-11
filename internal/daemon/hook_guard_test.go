@@ -543,7 +543,7 @@ func TestRolloutSwitchABANoDuplicateAndNewConversationWorks(t *testing.T) {
 		}
 	})
 
-	t.Run("antigravity A->B->A", func(t *testing.T) {
+	t.Run("antigravity keeps original transcript through A->B->A", func(t *testing.T) {
 		home := t.TempDir()
 		h := agyHarness(t)
 		a := antigravity.New("/bin/true", home)
@@ -586,8 +586,8 @@ func TestRolloutSwitchABANoDuplicateAndNewConversationWorks(t *testing.T) {
 				replies = append(replies, a.Text)
 			}
 		}
-		if len(users) != 2 || len(replies) != 2 {
-			t.Fatalf("antigravity duplicate events on A->B->A: users=%v replies=%v", users, replies)
+		if len(users) != 1 || users[0] != "u1" || len(replies) != 1 || replies[0] != "a1" || h.s.nativeIdentityReady() {
+			t.Fatalf("antigravity did not keep the original transcript and block writes: users=%v replies=%v", users, replies)
 		}
 	})
 

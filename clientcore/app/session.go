@@ -394,10 +394,45 @@ func computeSessionReconcileKey(snap world.SessionSnapshot, ui *screens.SessionU
 	}
 }
 
+// dismissSupersededFailedInputs hides failed sends from before the latest
+// successful user message. They are historical retry records, not current
+// outbox entries; keeping them in the tray makes every new session start show
+// stale failures. A failure after the latest successful message remains
+// visible so the user can retry it.
+func dismissSupersededFailedInputs(snap world.SessionSnapshot, ui *screens.SessionUIState) {
+	if ui == nil || snap.Projection == nil || len(snap.Events) == 0 {
+		return
+	}
+	var lastUserSeq uint64
+	for _, ev := range snap.Events {
+		if ev == nil || ev.GetUserMessage() == nil {
+			continue
+		}
+		if ev.Seq > lastUserSeq {
+			lastUserSeq = ev.Seq
+		}
+	}
+	if lastUserSeq == 0 {
+		return
+	}
+	for _, ip := range snap.Projection.Inputs {
+		if ip == nil || ip.RequestId == "" || ip.LastSeq == 0 || ip.LastSeq >= lastUserSeq {
+			continue
+		}
+		switch ip.Status {
+		case v1.InputStatus_INPUT_STATUS_FAILED,
+			v1.InputStatus_INPUT_STATUS_NEEDS_TERMINAL,
+			v1.InputStatus_INPUT_STATUS_UNCONFIRMED:
+			ui.DismissedInputIDs[ip.RequestId] = true
+		}
+	}
+}
+
 func reconcileSessionSnapshot(snap world.SessionSnapshot, ui *screens.SessionUIState) {
 	if ui == nil {
 		return
 	}
+	dismissSupersededFailedInputs(snap, ui)
 	canSkip := snap.EventRev > 0 || (len(snap.Events) == 0 && (snap.Checkpoint != nil || snap.Projection == nil))
 	if canSkip && ui.Reconcile.Valid && computeSessionReconcileKey(snap, ui) == ui.Reconcile {
 		return

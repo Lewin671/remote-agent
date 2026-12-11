@@ -497,6 +497,10 @@ func (a *Adapter) Argv(l *agent.Launch) ([]string, error) {
 	return agent.MCPConfig(l, argv)
 }
 
+// SupportsNativeResume reports that this adapter can attach a managed
+// session to an existing Claude Code transcript by UUID.
+func (a *Adapter) SupportsNativeResume() bool { return true }
+
 func (a *Adapter) argv(l *agent.Launch) ([]string, error) {
 	user, _ := a.userStatusLine(l.Cwd)
 	own := []byte("{}")

@@ -205,7 +205,7 @@ type session struct {
 	nativeCalls           map[string]*agent.Hook
 	identityPending       bool
 	identityResume        bool
-	identityTarget        string
+	identityBootstrap     bool
 	identityFailed        bool
 	identityObservedAt    time.Time
 	identityRefreshAt     time.Time
@@ -390,8 +390,9 @@ func initSession(d *Daemon, dir string, m meta, term terminal, log *eventlog.Log
 	} else if m.Exited {
 		s.parserRestoreDeferred = true
 	}
-	s.identityPending = ag.Capabilities().ConversationIdentity && m.CodexSessionID != "" && !m.Exited
-	s.identityResume = m.ExpectedConversation != ""
+	s.identityPending = ag.Capabilities().ConversationIdentity && !m.Exited
+	s.identityResume = s.identityPending
+	s.identityFailed = ag.Capabilities().ConversationIdentity && m.IdentityBlocked
 	s.loadNativeRequests()
 	if !m.Exited {
 		if source, ok := s.parser.(agent.PlanSource); ok {
@@ -658,10 +659,15 @@ func (s *session) noteScreenMode(mode string) {
 // cycle_mode is kept separately so a locked full-access session can still
 // confirm native cycle changes without misreporting its underlying policy.
 func (s *session) recordStatusLine(report *agent.StatusLine, now time.Time) {
+	s.recordStatusLineContext(context.Background(), report, now)
+}
+
+func (s *session) recordStatusLineContext(ctx context.Context, report *agent.StatusLine, now time.Time) {
 	s.readMu.Lock()
 	defer s.readMu.Unlock()
 	s.mu.Lock()
-	if now.Before(s.statusLineAt) {
+	if now.Before(s.statusLineAt) || (ctx != nil && s.ag.Capabilities().ConversationIdentity &&
+		(!s.identityCallbackLocked(ctx) || s.identityFailed || (report.ConversationID != "" && report.ConversationID != s.meta.CodexSessionID))) {
 		s.mu.Unlock()
 		return
 	}
@@ -708,7 +714,10 @@ func (s *session) recordStatusLine(report *agent.StatusLine, now time.Time) {
 // Info summarizes the session.
 func (s *session) info() *pb.Session { s.mu.Lock(); defer s.mu.Unlock(); return s.infoLocked() }
 func (s *session) infoLocked() *pb.Session {
-	status := s.status
+	status, detail := s.status, s.detail
+	if s.identityFailed && !s.meta.Exited {
+		status, detail = pb.SessionStatus_SESSION_STATUS_BLOCKED, errNativeIdentityBlocked.Error()
+	}
 	if status == pb.SessionStatus_SESSION_STATUS_IDLE && s.running {
 		status = pb.SessionStatus_SESSION_STATUS_RUNNING
 	}
@@ -719,7 +728,7 @@ func (s *session) infoLocked() *pb.Session {
 		Cwd:              s.meta.Cwd,
 		TmuxSession:      s.meta.Tmux,
 		Status:           status,
-		StatusDetail:     s.detail,
+		StatusDetail:     detail,
 		CodexSessionId:   s.meta.CodexSessionID,
 		RolloutPath:      s.meta.RolloutPath,
 		CreatedAt:        timestamppb.New(s.meta.CreatedAt),

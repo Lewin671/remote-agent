@@ -64,11 +64,12 @@ var (
 		NormalizesPlanName:     true,
 	}
 	antigravityCapabilities = AgentCapabilities{
-		Agent:                 v1.Agent_AGENT_ANTIGRAVITY,
-		ID:                    "agy",
-		Name:                  "Antigravity",
-		AutoMayBeUnavailable:  true,
-		SessionNeedsModelList: true,
+		Agent:                  v1.Agent_AGENT_ANTIGRAVITY,
+		ID:                     "agy",
+		Name:                   "Antigravity",
+		AutoMayBeUnavailable:   true,
+		SessionNeedsModelList:  true,
+		SwitchesModelInSession: true,
 	}
 	unknownCapabilities = AgentCapabilities{
 		Agent: v1.Agent_AGENT_UNSPECIFIED,

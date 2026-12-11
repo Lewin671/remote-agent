@@ -5,9 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"os"
 	"strconv"
 	"strings"
-	"sync"
 	"syscall"
 	"time"
 
@@ -42,19 +42,12 @@ type control interface {
 }
 
 type tmuxTerminal struct {
-	tmux    *tmux.Client
-	name    string
-	socket  string
-	mu      sync.Mutex
-	panePID int
+	tmux   *tmux.Client
+	name   string
+	socket string
 }
 
 func (t *tmuxTerminal) PanePID() (int, bool) {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	if t.panePID > 0 {
-		return t.panePID, true
-	}
 	if t.tmux == nil {
 		return 0, false
 	}
@@ -66,7 +59,6 @@ func (t *tmuxTerminal) PanePID() (int, bool) {
 	if err != nil || pid <= 0 {
 		return 0, false
 	}
-	t.panePID = pid
 	return pid, true
 }
 
@@ -78,7 +70,49 @@ func (t *tmuxTerminal) Poll(ctx context.Context) (string, bool, error) {
 	return t.tmux.Poll(ctx, t.name)
 }
 func (t *tmuxTerminal) Alive() bool { return t.tmux.HasSession(t.name) }
-func (t *tmuxTerminal) Kill() error { return t.tmux.KillSession(t.name) }
+func (t *tmuxTerminal) Kill() error {
+	panePID, havePanePID := t.PanePID()
+	err := t.tmux.KillSession(t.name)
+	if havePanePID {
+		terminatePaneTree(panePID)
+	}
+	return err
+}
+
+// terminatePaneTree makes a killed tmux pane's process group exit too. tmux
+// normally sends SIGHUP, but a pty-host can lose its control socket while its
+// child remains. Do not leave that stale child owning the native conversation.
+func terminatePaneTree(pid int) {
+	groups := []int{pid}
+	if children, err := os.ReadFile(fmt.Sprintf("/proc/%d/task/%d/children", pid, pid)); err == nil {
+		for _, field := range strings.Fields(string(children)) {
+			if child, err := strconv.Atoi(field); err == nil && child > 0 {
+				groups = append(groups, child)
+			}
+		}
+	}
+	signal := func(sig syscall.Signal) {
+		for _, group := range groups {
+			_ = syscall.Kill(-group, sig)
+		}
+	}
+	signal(syscall.SIGTERM)
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		alive := false
+		for _, group := range groups {
+			if err := syscall.Kill(-group, 0); err == nil {
+				alive = true
+				break
+			}
+		}
+		if !alive {
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	signal(syscall.SIGKILL)
+}
 func (t *tmuxTerminal) ClientActivity(ctx context.Context) (time.Time, error) {
 	return t.tmux.ClientActivity(ctx, t.name)
 }
@@ -110,10 +144,11 @@ func (t *tmuxTerminal) Control() (control, error) {
 
 type ptyControl struct{ c *ptyhost.Conn }
 
-func (p ptyControl) Hold(d time.Duration) error { _, err := p.c.Hold(d); return err }
-func (p ptyControl) Release() error             { return p.c.Release() }
-func (p ptyControl) Write(b []byte) error       { return p.c.Write(b) }
-func (p ptyControl) Close() error               { return p.c.Close() }
+func (p ptyControl) Hold(d time.Duration) error  { _, err := p.c.Hold(d); return err }
+func (p ptyControl) Release() error              { return p.c.Release() }
+func (p ptyControl) Write(b []byte) error        { return p.c.Write(b) }
+func (p ptyControl) WriteGuarded(b []byte) error { return p.c.WriteGuarded(b) }
+func (p ptyControl) Close() error                { return p.c.Close() }
 
 // RefreshView is a reversible viewport pulse. It sends no terminal input and
 // restores the prior sizing policy. If another client resized meanwhile, its

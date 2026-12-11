@@ -1,6 +1,7 @@
 package daemon
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"os"
@@ -249,16 +250,23 @@ func (s *session) annotate(evs []*pb.Event) (consume func()) {
 
 // bindRollout records where the CLI writes the session's transcript.
 func (s *session) bindRollout(cliSessionID, path string) {
+	if !s.ag.Capabilities().ConversationIdentity {
+		s.installRollout(context.Background(), cliSessionID, path, false)
+	}
+}
+
+func (s *session) installRollout(ctx context.Context, cliSessionID, path string, identity bool) bool {
 	if path == "" {
-		return
+		return false
 	}
 	s.readMu.Lock() // the parser and reader are replaced
 	s.mu.Lock()
 	prevPath := s.meta.RolloutPath
 	if prevPath == path {
+		same := !identity || s.meta.CodexSessionID == cliSessionID
 		s.mu.Unlock()
 		s.readMu.Unlock()
-		return
+		return same
 	}
 	s.mu.Unlock()
 	if prevPath != "" {
@@ -299,15 +307,42 @@ func (s *session) bindRollout(cliSessionID, path string) {
 	if err := s.log.Each(p.Replay); err != nil {
 		slog.Error("replay session events", "session", s.meta.ID, "err", errClass(err))
 		s.readMu.Unlock()
-		return
+		return false
 	}
 	if offset > 0 || s.ag.Capabilities().ConversationIdentity {
 		if err := p.Restore(path, offset); err != nil {
 			s.readMu.Unlock()
-			return
+			return false
 		}
 	}
 	s.mu.Lock()
+	if identity {
+		if !s.identityCallbackLocked(ctx) || s.identityFailed ||
+			(s.meta.CodexSessionID != "" && s.meta.CodexSessionID != cliSessionID) || s.meta.RolloutPath != prevPath {
+			s.mu.Unlock()
+			s.readMu.Unlock()
+			return false
+		}
+		m := s.meta
+		m.CodexSessionID, m.RolloutPath = cliSessionID, path
+		if err := m.save(s.dir); err != nil {
+			s.noteStorageLocked(err)
+			s.mu.Unlock()
+			s.readMu.Unlock()
+			return false
+		}
+		assigned := false
+		for i := range s.queue.Queue {
+			in := &s.queue.Queue[i]
+			if in.Inflight != nil && in.CLIConversation == "" {
+				in.CLIConversation = cliSessionID
+				assigned = true
+			}
+		}
+		if assigned {
+			_, _ = s.saveQueueLocked()
+		}
+	}
 	if savePrev {
 		if s.meta.RolloutOffsets == nil {
 			s.meta.RolloutOffsets = map[string]int64{}
@@ -330,4 +365,5 @@ func (s *session) bindRollout(cliSessionID, path string) {
 	s.mu.Unlock()
 	s.readMu.Unlock()
 	s.readRollout()
+	return true
 }

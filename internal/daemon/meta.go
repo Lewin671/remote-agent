@@ -12,6 +12,8 @@ import (
 // meta is the persisted description of a session, session.json.
 type meta struct {
 	InputConversations   map[string]string `json:"input_conversations,omitempty"`
+	IdentityLaunch       string            `json:"identity_launch,omitempty"`
+	IdentityBlocked      bool              `json:"identity_blocked,omitempty"`
 	ExpectedConversation string            `json:"expected_conversation,omitempty"`
 	BackgroundIdleSeq    uint64            `json:"background_idle_seq,omitempty"`
 	BackgroundPossible   *bool             `json:"background_possible,omitempty"`

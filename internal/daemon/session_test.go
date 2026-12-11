@@ -106,7 +106,8 @@ func (c *fakeControl) Release() error {
 	c.f.ops = append(c.f.ops, "release")
 	return nil
 }
-func (c *fakeControl) Close() error { return nil }
+func (c *fakeControl) Close() error                { return nil }
+func (c *fakeControl) WriteGuarded(b []byte) error { return c.Write(b) }
 func (c *fakeControl) Write(b []byte) error {
 	c.f.mu.Lock()
 	defer c.f.mu.Unlock()

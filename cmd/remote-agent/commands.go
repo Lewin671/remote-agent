@@ -314,6 +314,8 @@ func parseNewOptions(args []string, stdin io.Reader, getwd func() (string, error
 	sessionTitle := fs.String("title", "", "")
 	firstPrompt := fs.String("prompt", "", "")
 	viaLoginShell := fs.Bool("login-shell", false, "")
+	nativeID := fs.String("resume-native", "", "")
+	nativeTranscript := fs.String("resume-transcript", "", "")
 	if err := fs.Parse(ownArgs); err != nil {
 		return nil, "", err
 	}
@@ -323,6 +325,20 @@ func parseNewOptions(args []string, stdin io.Reader, getwd func() (string, error
 	spec, ok := daemon.FindAgent(*agentID)
 	if !ok {
 		return nil, "", errors.New(i18n.NewSessionCliUnknownAgent(cliLocale, strings.Join(daemon.AgentIDs(), " or "), *agentID))
+	}
+	if *nativeID != "" {
+		if spec.ID != "claude" {
+			return nil, "", errors.New("--resume-native is only supported for claude")
+		}
+		if !validNativeUUID(*nativeID) {
+			return nil, "", errors.New("--resume-native must be a UUID")
+		}
+		if *nativeTranscript == "" || !filepath.IsAbs(*nativeTranscript) {
+			return nil, "", errors.New("--resume-transcript must be an absolute path")
+		}
+		if *viaLoginShell {
+			return nil, "", errors.New("--resume-native cannot use --login-shell")
+		}
 	}
 	var cwd string
 	var err error
@@ -358,6 +374,13 @@ func parseNewOptions(args []string, stdin io.Reader, getwd func() (string, error
 	if !*viaLoginShell && getEnv != nil {
 		env = getEnv()
 	}
+	if *nativeID != "" {
+		if env == nil {
+			env = map[string]string{}
+		}
+		env["RA_NATIVE_SESSION_ID"] = *nativeID
+		env["RA_NATIVE_TRANSCRIPT"] = *nativeTranscript
+	}
 	return &pb.CreateSessionRequest{
 		Cwd:             cwd,
 		Args:            cliArgs,
@@ -373,6 +396,14 @@ func parseNewOptions(args []string, stdin io.Reader, getwd func() (string, error
 
 // runAgent starts a session of the CLI in this directory, passing args to
 // it unchanged, and attaches to it unless attachNow is false.
+func validNativeUUID(s string) bool {
+	if len(s) != 36 || s[8] != '-' || s[13] != '-' || s[18] != '-' || s[23] != '-' {
+		return false
+	}
+	_, err := hex.DecodeString(strings.ReplaceAll(s, "-", ""))
+	return err == nil
+}
+
 func runAgent(kind pb.Agent, args []string, attachNow bool) error {
 	cwd, err := os.Getwd()
 	if err != nil {
@@ -819,7 +850,9 @@ func runHook(args []string) int {
 	defer cancel()
 	c := dial()
 	out, err := forwardHook(ctx, retryFor, time.Second, func(ctx context.Context) ([]byte, error) {
-		resp, err := c.Hook(ctx, connect.NewRequest(&pb.HookRequest{SessionId: sessionID, Payload: payload}))
+		req := connect.NewRequest(&pb.HookRequest{SessionId: sessionID, Payload: payload})
+		req.Header().Set(agent.IdentityLaunchHeader, os.Getenv(agent.IdentityLaunchEnv))
+		resp, err := c.Hook(ctx, req)
 		if err != nil {
 			return nil, err
 		}

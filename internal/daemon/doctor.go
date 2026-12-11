@@ -88,17 +88,18 @@ func (d *Daemon) Doctor(ctx context.Context, kind pb.Agent, dir string, out io.W
 	}
 
 	model, effort, other, otherEffort := chk.DoctorModels()
+	request := &pb.CreateSessionRequest{Agent: ag.Kind(), Cwd: dir, Model: model, Effort: effort, Mode: pb.ApprovalMode_APPROVAL_MODE_ASK}
 	if !step("start a session", func() error {
 		var err error
-		s, err = d.create(&pb.CreateSessionRequest{Agent: ag.Kind(), Cwd: dir, Model: model, Effort: effort, Mode: pb.ApprovalMode_APPROVAL_MODE_ASK})
+		s, err = d.create(request)
 		return err
 	}) {
 		return false, nil
 	}
-	defer s.kill()
-	tmuxName := s.meta.Tmux
+	defer func() { _ = s.kill() }()
+	startupTyped, answerStartup := false, true
 	keys := func(k ...string) {
-		_, _ = d.cfg.Tmux.Run(append([]string{"send-keys", "-t", "=" + tmuxName + ":"}, k...)...)
+		_, _ = d.cfg.Tmux.Run(append([]string{"send-keys", "-t", "=" + s.meta.Tmux + ":"}, k...)...)
 	}
 
 	// until polls the screen, answering startup prompts, until cond has
@@ -112,11 +113,14 @@ func (d *Daemon) Doctor(ctx context.Context, kind pb.Agent, dir string, out io.W
 			}
 			scr, _, err := s.screenNow()
 			if err == nil {
-				for i, k := range chk.StartupKeys(scr.Popup) {
-					if i > 0 {
-						time.Sleep(300 * time.Millisecond)
+				if answerStartup {
+					for index, key := range chk.StartupKeys(scr.Popup) {
+						if index > 0 {
+							time.Sleep(300 * time.Millisecond)
+						}
+						keys(key)
+						startupTyped = true
 					}
-					keys(k)
 				}
 				if cond(scr) {
 					if held++; held >= 3 {
@@ -153,17 +157,32 @@ func (d *Daemon) Doctor(ctx context.Context, kind pb.Agent, dir string, out io.W
 		return nil, errors.New("timed out")
 	}
 
+	waitForComposer := func() error {
+		return until("the input box", 90*time.Second, func(scr agent.Screen) bool {
+			return scr.ComposerReady && scr.DraftEmpty
+		})
+	}
 	if !step("recognize the empty input box", func() error {
-		err := until("the input box", 90*time.Second, func(scr agent.Screen) bool { return scr.ComposerReady && scr.DraftEmpty })
-		if err != nil {
+		if err := waitForComposer(); err != nil {
 			return fmt.Errorf("%w; the screen analysis may not match this %s version", err, ag.Name())
 		}
-		return nil
+		if !ag.Capabilities().ConversationIdentity || !startupTyped {
+			return nil
+		}
+		if err := s.kill(); err != nil {
+			return err
+		}
+		fresh, err := d.create(request)
+		if err != nil {
+			return err
+		}
+		s, answerStartup = fresh, false
+		return waitForComposer()
 	}) {
 		return false, nil
 	}
 
-	step("tell a local draft apart", func() error {
+	checkDraft := func() error {
 		keys("-l", "doctor draft")
 		err := until("the draft", 10*time.Second, func(scr agent.Screen) bool { return scr.ComposerReady && !scr.DraftEmpty })
 		for range len("doctor draft") {
@@ -173,7 +192,7 @@ func (d *Daemon) Doctor(ctx context.Context, kind pb.Agent, dir string, out io.W
 			return errors.New("a draft in the input box looks empty; remote input could be mixed into it")
 		}
 		return until("the empty input box again", 10*time.Second, func(scr agent.Screen) bool { return scr.ComposerReady && scr.DraftEmpty })
-	})
+	}
 
 	step("send a message and read the reply", func() error {
 		seq := s.log.LastSeq()
@@ -266,5 +285,6 @@ func (d *Daemon) Doctor(ctx context.Context, kind pb.Agent, dir string, out io.W
 		return nil
 	})
 
+	step("tell a local draft apart", checkDraft)
 	return ok, nil
 }

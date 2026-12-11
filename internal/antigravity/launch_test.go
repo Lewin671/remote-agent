@@ -209,6 +209,25 @@ func TestFollowingSettingsPreservesExplicitNativeCycle(t *testing.T) {
 	}
 }
 
+func TestReplaceModelArgsKeepsOnlyTheRequestedSwitch(t *testing.T) {
+	a := New("agy", t.TempDir())
+	args, err := a.ReplaceModelArgs([]string{"--model", "gemini-4-neon", "--effort=high", "--add-dir", "/workspace"}, "gemini-4-carbon", "medium")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"--add-dir", "/workspace", "--model", "gemini-4-carbon", "--effort", "medium"}
+	if !slices.Equal(args, want) {
+		t.Fatalf("args=%v want=%v", args, want)
+	}
+	args, err = a.ReplaceModelArgs(args, "gemini-4-hydrogen-high", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(args, "gemini-4-hydrogen") || !slices.Contains(args, "high") {
+		t.Fatalf("inline effort was not split: %v", args)
+	}
+}
+
 func TestEffortlessOrchestratorModelsRejectExplicitEffortAndClearOnResume(t *testing.T) {
 	// Even with an unpopulated cache, Orchestrator models never accept --effort.
 	cold := New("agy", t.TempDir())

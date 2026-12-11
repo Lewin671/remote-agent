@@ -4,12 +4,16 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"time"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/internal/agent"
 	"github.com/Lewin671/remote-agent/internal/outcome"
+	"google.golang.org/protobuf/proto"
 )
 
 // Operations that drive a CLI's menus. The daemon takes the control lock,
@@ -64,8 +68,9 @@ func (t *answerAttempt) Write(b []byte) error {
 	if err := t.Context().Err(); err != nil {
 		return err
 	}
-	t.wrote = true
-	return t.Term.Write(b)
+	err := t.Term.Write(b)
+	t.wrote = t.wrote || !errors.Is(err, agent.ErrNativeWriteRefused)
+	return err
 }
 
 // drive runs op with the terminal held for it. The status check is paused
@@ -98,7 +103,7 @@ func (s *session) drive(ctx context.Context, op func(t agent.Term, busy bool) er
 	if exited {
 		return outcome.FinalError(errExited)
 	}
-	c, err := s.term.Control()
+	c, err := s.structuredControl(false)
 	if err != nil {
 		return err
 	}
@@ -178,13 +183,19 @@ func (s *session) isRunningNoRead() bool {
 	return s.running
 }
 
+type modelArgsReplacer interface {
+	ReplaceModelArgs(args []string, model, effort string) ([]string, error)
+}
+
 // setModel switches the model and effort for this session only, while no
 // turn is running.
 func (s *session) setModel(model, effort string) error {
 	return s.setModelBy(context.Background(), model, effort, originLocal)
 }
 
-// setModelBy is setModel on behalf of origin.
+// setModelBy is setModel on behalf of origin. An adapter with no safe live
+// switch implements ReplaceModelArgs; the CLI is then restarted against the
+// same native conversation with the new launch arguments.
 func (s *session) setModelBy(ctx context.Context, model, effort string, origin *pb.Origin) error {
 	if !s.ag.Capabilities().ModelSwitch {
 		return outcome.FinalError(agent.ErrUnsupported)
@@ -204,6 +215,9 @@ func (s *session) setModelBy(ctx context.Context, model, effort string, origin *
 	if s.isRunning() {
 		return outcome.FinalError(errBusy)
 	}
+	if replacer, ok := s.ag.(modelArgsReplacer); ok {
+		return s.restartForModel(ctx, model, effort, origin, replacer)
+	}
 	if err := s.drive(ctx, func(t agent.Term, busy bool) error {
 		if busy {
 			return outcome.FinalError(errBusy)
@@ -221,6 +235,219 @@ func (s *session) setModelBy(ctx context.Context, model, effort string, origin *
 	return nil
 }
 
+// restartForModel stops an idle native CLI, changes only this session's
+// persisted launch arguments, and resumes the same conversation ID. It never
+// invokes Antigravity's /model command, which would change the global config.
+func (s *session) restartForModel(ctx context.Context, model, effort string, origin *pb.Origin, replacer modelArgsReplacer) error {
+	if !s.nativeIdentityReady() {
+		if refresher, ok := s.ag.(agent.StatusRefresher); ok {
+			_ = s.drive(ctx, func(t agent.Term, _ bool) error { return refresher.RefreshStatus(t) })
+		}
+		deadline := time.NewTimer(5 * time.Second)
+		defer deadline.Stop()
+		ticker := time.NewTicker(100 * time.Millisecond)
+		defer ticker.Stop()
+		for !s.nativeIdentityReady() {
+			select {
+			case <-ctx.Done():
+				return outcome.FinalError(ctx.Err())
+			case <-deadline.C:
+				return outcome.FinalError(agent.ErrNotReady)
+			case <-ticker.C:
+			}
+		}
+	}
+	s.mu.Lock()
+	shell := s.meta.Shell
+	s.mu.Unlock()
+	if !shell {
+		if _, err := os.Stat(filepath.Join(s.dir, "env.json")); err != nil {
+			return outcome.FinalError(agent.ErrUnsupported)
+		}
+	}
+	s.mu.Lock()
+	if s.meta.Exited {
+		s.mu.Unlock()
+		return outcome.FinalError(agent.ErrNotReady)
+	}
+	if len(s.queue.Queue) != 0 || len(s.queue.Held) != 0 {
+		s.mu.Unlock()
+		return outcome.FinalError(errBusy)
+	}
+	oldArgs := append([]string(nil), s.meta.Args...)
+	oldContext := s.context
+	if oldContext != nil {
+		oldContext = proto.CloneOf(oldContext)
+	}
+	nextContext := proto.CloneOf(s.context)
+	if nextContext == nil {
+		nextContext = &pb.TurnContext{}
+	}
+	nextContext.Model, nextContext.Effort = model, effort
+	args, err := replacer.ReplaceModelArgs(oldArgs, model, effort)
+	if err != nil {
+		s.mu.Unlock()
+		return outcome.FinalError(err)
+	}
+	s.meta.Args = args
+	s.context = nextContext
+	if err := s.meta.save(s.dir); err != nil {
+		s.meta.Args, s.context = oldArgs, oldContext
+		s.mu.Unlock()
+		return fmt.Errorf("save the model switch: %w", err)
+	}
+	s.mu.Unlock()
+
+	restoreArgs := func() error {
+		s.mu.Lock()
+		s.meta.Args = oldArgs
+		s.context = oldContext
+		err := s.meta.save(s.dir)
+		s.mu.Unlock()
+		return err
+	}
+	if err := s.kill(); err != nil {
+		_ = restoreArgs()
+		return err
+	}
+	if err := s.emit(&pb.Event{Kind: &pb.Event_TurnContext{TurnContext: nextContext}}); err != nil {
+		_ = restoreArgs()
+		return fmt.Errorf("record the model switch: %w", err)
+	}
+	resumed, err := s.d.resumeContextBy(ctx, s.meta.ID, origin)
+	if err != nil {
+		restoreErr := restoreArgs()
+		_ = s.emit(&pb.Event{Kind: &pb.Event_TurnContext{TurnContext: oldContext}})
+		// The old process is gone. Put the old arguments back and resume the
+		// original conversation, so a failed switch does not strand it.
+		if _, rollbackErr := s.d.resumeContextBy(ctx, s.meta.ID, origin); rollbackErr == nil {
+			return outcome.FinalError(fmt.Errorf("model switch failed: %w", err))
+		}
+		if restoreErr != nil {
+			return fmt.Errorf("model switch failed: %w; restoring the old arguments failed: %v", err, restoreErr)
+		}
+		return fmt.Errorf("model switch failed: %w; the original session could not be resumed", err)
+	}
+
+	deadline := time.NewTimer(30 * time.Second)
+	defer deadline.Stop()
+	ticker := time.NewTicker(100 * time.Millisecond)
+	defer ticker.Stop()
+	for !resumed.nativeIdentityReady() {
+		select {
+		case <-ctx.Done():
+			return outcome.UndeterminedError(ctx.Err())
+		case <-deadline.C:
+			return outcome.UndeterminedError(errors.New("model switch applied but the resumed conversation was not confirmed in time"))
+		case <-ticker.C:
+		}
+	}
+	if err := resumed.emit(withOrigin(&pb.Event{Kind: &pb.Event_SettingsChanged{SettingsChanged: &pb.SettingsChanged{Model: model, Effort: effort}}}, origin)); err != nil {
+		return outcome.UndeterminedError(fmt.Errorf("model switch applied but could not be recorded: %w", err))
+	}
+	return nil
+}
+
+type fullAccessRestarter interface {
+	FullAccessRequiresRestart() bool
+}
+
+// restartForFullAccess promotes an idle conversation to the launch-time
+// always-proceed policy. Full access cannot be applied to a live native TUI,
+// so the same conversation is restarted after updating its session-local
+// settings. The adapter that implements FullAccessRestarter supplies the
+// launch semantics; daemon code does not branch on a concrete CLI.
+func (s *session) restartForFullAccess(ctx context.Context, origin *pb.Origin) error {
+	if !s.nativeIdentityReady() {
+		if refresher, ok := s.ag.(agent.StatusRefresher); ok {
+			_ = s.drive(ctx, func(t agent.Term, _ bool) error { return refresher.RefreshStatus(t) })
+		}
+		deadline := time.NewTimer(5 * time.Second)
+		defer deadline.Stop()
+		ticker := time.NewTicker(100 * time.Millisecond)
+		defer ticker.Stop()
+		for !s.nativeIdentityReady() {
+			select {
+			case <-ctx.Done():
+				return outcome.FinalError(ctx.Err())
+			case <-deadline.C:
+				return outcome.FinalError(agent.ErrNotReady)
+			case <-ticker.C:
+			}
+		}
+	}
+	s.mu.Lock()
+	if s.meta.Exited || s.meta.NoFullAccess == false {
+		s.mu.Unlock()
+		return outcome.FinalError(agent.ErrNotReady)
+	}
+	if len(s.queue.Queue) != 0 || len(s.queue.Held) != 0 {
+		s.mu.Unlock()
+		return outcome.FinalError(errBusy)
+	}
+	oldContext := s.context
+	if oldContext != nil {
+		oldContext = proto.CloneOf(oldContext)
+	}
+	nextContext := proto.CloneOf(s.context)
+	if nextContext == nil {
+		nextContext = &pb.TurnContext{}
+	}
+	nextContext.ApprovalPolicy, nextContext.PermissionMode = "always-proceed", "default"
+	s.meta.NoFullAccess = false
+	s.context = nextContext
+	if err := s.meta.save(s.dir); err != nil {
+		s.meta.NoFullAccess = true
+		s.context = oldContext
+		s.mu.Unlock()
+		return fmt.Errorf("save full access switch: %w", err)
+	}
+	s.mu.Unlock()
+
+	restore := func() error {
+		s.mu.Lock()
+		s.meta.NoFullAccess = true
+		s.context = oldContext
+		err := s.meta.save(s.dir)
+		s.mu.Unlock()
+		return err
+	}
+	if err := s.kill(); err != nil {
+		_ = restore()
+		return err
+	}
+	if err := s.emit(&pb.Event{Kind: &pb.Event_TurnContext{TurnContext: nextContext}}); err != nil {
+		_ = restore()
+		return fmt.Errorf("record full access switch: %w", err)
+	}
+	resumed, err := s.d.resumeContextBy(ctx, s.meta.ID, origin)
+	if err != nil {
+		_ = restore()
+		_ = s.emit(&pb.Event{Kind: &pb.Event_TurnContext{TurnContext: oldContext}})
+		if _, rollbackErr := s.d.resumeContextBy(ctx, s.meta.ID, origin); rollbackErr == nil {
+			return outcome.FinalError(fmt.Errorf("full access switch failed: %w", err))
+		}
+		return fmt.Errorf("full access switch failed: %w; the original session could not be resumed", err)
+	}
+	deadline := time.NewTimer(30 * time.Second)
+	defer deadline.Stop()
+	ticker := time.NewTicker(100 * time.Millisecond)
+	defer ticker.Stop()
+	for !resumed.nativeIdentityReady() {
+		select {
+		case <-ctx.Done():
+			return outcome.UndeterminedError(ctx.Err())
+		case <-deadline.C:
+			return outcome.UndeterminedError(errors.New("full access applied but the resumed conversation was not confirmed in time"))
+		case <-ticker.C:
+		}
+	}
+	if err := resumed.emit(withOrigin(&pb.Event{Kind: &pb.Event_SettingsChanged{SettingsChanged: &pb.SettingsChanged{Mode: pb.ApprovalMode_APPROVAL_MODE_FULL_ACCESS}}}, origin)); err != nil {
+		return outcome.UndeterminedError(fmt.Errorf("full access applied but could not be recorded: %w", err))
+	}
+	return nil
+}
+
 // setApprovalMode switches the approval mode.
 func (s *session) setApprovalMode(mode pb.ApprovalMode) error {
 	return s.setApprovalModeBy(context.Background(), mode, originLocal)
@@ -230,6 +457,11 @@ func (s *session) setApprovalMode(mode pb.ApprovalMode) error {
 func (s *session) setApprovalModeBy(ctx context.Context, mode pb.ApprovalMode, origin *pb.Origin) error {
 	if !s.nativeIdentityReady() {
 		return outcome.FinalError(agent.ErrNotReady)
+	}
+	if mode == pb.ApprovalMode_APPROVAL_MODE_FULL_ACCESS {
+		if restarter, ok := s.ag.(fullAccessRestarter); ok && restarter.FullAccessRequiresRestart() {
+			return s.restartForFullAccess(ctx, origin)
+		}
 	}
 	if _, ok := s.ag.(agent.StatusRefresher); ok {
 		s.mu.Lock()

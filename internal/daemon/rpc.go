@@ -214,6 +214,13 @@ func (h *handler) Hook(ctx context.Context, req *connect.Request[pb.HookRequest]
 	if err != nil {
 		return nil, h.d.rpcErr(err)
 	}
+	if s.ag.Capabilities().ConversationIdentity {
+		launch := req.Header().Get(agent.IdentityLaunchHeader)
+		if launch == "" {
+			return connect.NewResponse(&pb.HookResponse{}), nil
+		}
+		ctx = context.WithValue(ctx, identityLaunchKey{}, launch)
+	}
 	p, err := s.ag.DecodeHook(req.Msg.Payload)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)

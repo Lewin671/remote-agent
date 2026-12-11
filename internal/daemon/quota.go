@@ -154,7 +154,7 @@ func (d *Daemon) statusLineContext(ctx context.Context, sessionID string, raw js
 	}
 	session.observeEmptyIdentity(ctx, report, now)
 	if session.observeConversationWithMissing(ctx, report.ConversationID, report.TranscriptPath, now, true) {
-		session.recordStatusLine(report, now)
+		session.recordStatusLineContext(ctx, report, now)
 	}
 	if report.Quota != nil && ctx.Err() == nil {
 		d.quota.record(sessionID, report.Quota, now, report.QuotaMonotonic)

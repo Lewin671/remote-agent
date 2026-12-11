@@ -242,6 +242,14 @@ func (s *session) enqueueInputReady(text, requestID string, images []queuedImage
 	if s.meta.Exited || s.closing {
 		return 0, outcome.FinalError(errExited)
 	}
+	if s.ag.Capabilities().ConversationIdentity {
+		if s.identityFailed {
+			return 0, outcome.FinalError(errNativeIdentityBlocked)
+		}
+		if nativeSlashInput(text) {
+			return 0, outcome.FinalError(errNativeSlashInput)
+		}
+	}
 	if requestID == "" {
 		requestID = newID(8)
 	}
@@ -422,7 +430,7 @@ func (s *session) markMCPReady() {
 // MCP reports tools discovered, opening /mcp if the adapter requires explicit warmup.
 func (s *session) ensureMCPReady(ctx context.Context) bool {
 	s.mu.Lock()
-	if !s.meta.MCPPending || s.cliSubmitted || s.meta.Exited {
+	if !s.meta.MCPPending || s.cliSubmitted || s.meta.Exited || s.identityBootstrap {
 		s.mu.Unlock()
 		return true
 	}
@@ -487,7 +495,7 @@ func (s *session) ensureMCPReady(ctx context.Context) bool {
 // checkMCPWaitLocked reports whether inject should keep waiting for MCP readiness.
 // Caller holds s.mu.
 func (s *session) checkMCPWaitLocked() bool {
-	if !s.meta.MCPPending || s.cliSubmitted || s.meta.Exited {
+	if !s.meta.MCPPending || s.cliSubmitted || s.meta.Exited || s.identityBootstrap {
 		return false
 	}
 	if s.mcpWarmupSince.IsZero() {
@@ -512,9 +520,13 @@ func (s *session) checkMCPWaitLocked() bool {
 // queued when the terminal is not ready: a popup is open or the local user
 // has an unsent draft, which is never overwritten or merged.
 func (s *session) inject(in input) (inputOutcome, error) {
+	if s.ag.Capabilities().ConversationIdentity && nativeSlashInput(in.messageText()) {
+		s.finishInput(in, pb.InputStatus_INPUT_STATUS_NEEDS_TERMINAL, errNativeSlashInput.Error())
+		return finished, nil
+	}
 	s.ctlMu.Lock()
 	defer s.ctlMu.Unlock()
-	c, err := s.term.Control()
+	c, err := s.structuredControl(true)
 	if err != nil {
 		return notWritten, err
 	}
@@ -617,11 +629,30 @@ func (s *session) inject(in input) (inputOutcome, error) {
 		s.unmarkInflight(in.RequestID, pb.InputStage_INPUT_STAGE_WAITING)
 		return notWritten, nil
 	}
-	if err := c.Write(s.ag.Paste(in.messageText())); err != nil {
+	keys := s.ag.Paste(in.messageText())
+	var writeErr error
+	if guarded, ok := c.(identityControl); ok {
+		writeErr = guarded.write(keys, true)
+	} else {
+		writeErr = c.Write(keys)
+	}
+	if errors.Is(writeErr, agent.ErrNativeWriteRefused) {
+		reason := "terminal_input_changed"
+		if errors.Is(writeErr, errNativeIdentityBlocked) {
+			reason = "identity_changed"
+		}
+		if len(got) > 0 {
+			s.finishInput(in, pb.InputStatus_INPUT_STATUS_NEEDS_TERMINAL, reason)
+			return finished, nil
+		}
+		s.unmarkInflight(in.RequestID, pb.InputStage_INPUT_STAGE_WAITING)
+		return notWritten, nil
+	}
+	if writeErr != nil {
 		// A failed reply does not prove the bytes were not written, so
 		// the message is only settled from the CLI's records, never
 		// resent.
-		return written, err
+		return written, writeErr
 	}
 	return written, nil
 }
@@ -881,6 +912,13 @@ func (s *session) settle(ctx context.Context, in input) bool {
 			return false
 		case <-time.After(50 * time.Millisecond):
 		}
+	}
+	if status == pb.InputStatus_INPUT_STATUS_UNCONFIRMED && s.ag.Capabilities().ConversationIdentity {
+		s.mu.Lock()
+		if s.meta.CodexSessionID == "" && !s.identityFailed && s.identityPending && !s.meta.Exited {
+			s.blockIdentityLocked(errNativeIdentityBlocked.Error())
+		}
+		s.mu.Unlock()
 	}
 	if status == pb.InputStatus_INPUT_STATUS_UNCONFIRMED && s.unconfirm(in) {
 		return true
@@ -1208,6 +1246,10 @@ func (s *session) unmarkInflight(requestID string, stage pb.InputStage) {
 		return
 	}
 	s.queue.Queue[0].Inflight, s.queue.Queue[0].InflightSeq, s.queue.Queue[0].Stage = nil, 0, stage
+	if s.identityFailed {
+		s.pauseConversationQueueLocked(errNativeIdentityBlocked.Error())
+		return
+	}
 	_, _ = s.saveQueueLocked()
 }
 
