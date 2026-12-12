@@ -42,7 +42,7 @@ printf '%s\n' 'gemini-4-hydrogen-low Gemini 4 Hydrogen (Low)'
 		wg.Add(1)
 		go func(idx int) {
 			defer wg.Done()
-			resps[idx], errs[idx] = mc.Get(context.Background(), bin, "", nil)
+			resps[idx], errs[idx] = mc.Get(context.Background(), bin, "", "", nil, nil)
 		}(i)
 	}
 
@@ -94,7 +94,7 @@ printf '%s\n' 'gemini-4-hydrogen-low Gemini 4 Hydrogen (Low)'
 	mc2 := NewModelCache(time.Minute)
 	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
 	defer cancel()
-	_, err = mc2.Get(ctx, bin, "", nil)
+	_, err = mc2.Get(ctx, bin, "", "", nil, nil)
 	if !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("cancelled Get err = %v, want DeadlineExceeded", err)
 	}

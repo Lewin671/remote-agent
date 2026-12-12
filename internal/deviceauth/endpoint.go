@@ -112,6 +112,7 @@ type Endpoint struct {
 	path                 string
 	db                   *sql.DB
 	closed               bool
+	closeCleaned         bool
 	data                 record
 	cachedHeadEpoch      uint64
 	cachedHeadHash       devicesec.Hash
@@ -876,7 +877,7 @@ func (e *Endpoint) Close() error {
 	e.execution.Lock()
 	defer e.execution.Unlock()
 	e.mu.Lock()
-	if e.closed {
+	if e.closeCleaned {
 		e.mu.Unlock()
 		return nil
 	}
@@ -884,6 +885,7 @@ func (e *Endpoint) Close() error {
 	e.floorStop, e.floorDone = nil, nil
 	// Retain the closed handle so concurrent storage users receive SQL errors.
 	e.closed = true
+	e.closeCleaned = true
 	for _, run := range e.running {
 		run.notify.Do(func() { close(run.done) })
 	}

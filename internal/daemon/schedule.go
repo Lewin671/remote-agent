@@ -300,7 +300,7 @@ type schedulePrefetch struct {
 	argsModel        string
 	argsEffort       string
 	argsMode         pb.ApprovalMode
-	argsOrchestrator *pb.OrchestratorConfig
+	argsOrchestrator *pb.OrchestratorSelection
 	argsErr          error
 
 	hasAnchor     bool
@@ -409,11 +409,16 @@ func (d *Daemon) prefetchScheduleIO(ctx context.Context, spec schedule.Spec, sou
 				target.Agent = sourceID
 			}
 			if target.Agent == sourceID {
+				inheritedModel := false
 				if target.Model == "" {
 					target.Model = info.Model
+					inheritedModel = true
 				}
 				if target.Effort == "" {
 					target.Effort = info.Effort
+				}
+				if target.Orchestrator.IsEmpty() && info.Orchestrator != nil && (inheritedModel || target.Model == info.Model) {
+					target.Orchestrator = scheduleOrchFromPB(info.Orchestrator)
 				}
 			}
 			if target.Mode == "" {

@@ -489,7 +489,7 @@ func (s *Server) allowChallenge(addr string) bool {
 	if s.challengeByAddr == nil {
 		s.challengeByAddr = make(map[string][]time.Time)
 	}
-	if len(s.challengeByAddr) >= maxChallengeRateAddrs || now.Sub(s.challengeRateSweep) >= challengeRateSweepEvery {
+	if now.Sub(s.challengeRateSweep) >= challengeRateSweepEvery {
 		s.challengeRateSweep = now
 		for a, ts := range s.challengeByAddr {
 			live, _ := recent(ts, now, time.Minute, challengesPerMinuteAddr)
@@ -504,17 +504,24 @@ func (s *Server) allowChallenge(addr string) bool {
 	if len(live) == 0 {
 		delete(s.challengeByAddr, addr)
 		if len(s.challengeByAddr) >= maxChallengeRateAddrs {
-			// Evict the least-recently-active address so spoofed/rotating sources cannot DoS or grow unboundedly.
+			// Reclaim expired entries first and track the least-recently-active live
+			// address in the same pass so rotating sources cannot grow unboundedly.
 			var oldestAddr string
 			var oldestTime time.Time
 			for a, ts := range s.challengeByAddr {
-				last := ts[len(ts)-1]
+				cur, _ := recent(ts, now, time.Minute, challengesPerMinuteAddr)
+				if len(cur) == 0 {
+					delete(s.challengeByAddr, a)
+					continue
+				}
+				s.challengeByAddr[a] = cur
+				last := cur[len(cur)-1]
 				if oldestAddr == "" || last.Before(oldestTime) {
 					oldestAddr = a
 					oldestTime = last
 				}
 			}
-			if oldestAddr != "" {
+			if len(s.challengeByAddr) >= maxChallengeRateAddrs && oldestAddr != "" {
 				delete(s.challengeByAddr, oldestAddr)
 			}
 		}

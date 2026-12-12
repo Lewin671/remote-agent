@@ -1,6 +1,7 @@
 package antigravity
 
 import (
+	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -132,7 +133,7 @@ func TestOrchestratorSettingsLaunchAndResume(t *testing.T) {
 	}`))
 
 	a := New(bin, home)
-	resp, err := a.Models()
+	resp, err := a.Models(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -185,12 +186,12 @@ func TestOrchestratorSettingsLaunchAndResume(t *testing.T) {
 	}
 	sessionDir := t.TempDir()
 	argv, err := a.Argv(&agent.Launch{
-		Dir:          sessionDir,
-		Cwd:          "/workspace/example",
-		Args:         args,
-		Exe:          "/bin/remote-agent",
+		Dir:           sessionDir,
+		Cwd:           "/workspace/example",
+		Args:          args,
+		Exe:           "/bin/remote-agent",
 		RemoteSession: "sess-1",
-		Orchestrator: launchSel,
+		Orchestrator:  launchSel,
 	})
 	if err != nil {
 		t.Fatal(err)

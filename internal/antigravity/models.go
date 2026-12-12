@@ -185,17 +185,13 @@ type ModelCache struct {
 	inflight   map[string]*modelFlight
 }
 
-func (mc *ModelCache) snapshotAliases() map[string]string {
+func (mc *ModelCache) snapshot(bin string) (*pb.ListModelsResponse, map[string]string) {
 	mc.mu.Lock()
 	defer mc.mu.Unlock()
-	if len(mc.rawAliases) == 0 {
-		return nil
+	if mc.cached == nil || mc.bin != bin {
+		return nil, nil
 	}
-	out := make(map[string]string, len(mc.rawAliases))
-	for k, v := range mc.rawAliases {
-		out[k] = v
-	}
-	return out
+	return mc.cached, mc.rawAliases
 }
 
 // NewModelCache creates a ModelCache with the given TTL.

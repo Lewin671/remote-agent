@@ -1,6 +1,7 @@
 package antigravity
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -512,17 +513,13 @@ func (a *Adapter) canFetchModels() bool {
 }
 
 func (a *Adapter) cachedOrFetchedModels() *pb.ListModelsResponse {
-	a.models.mu.Lock()
-	cached := a.models.cached
-	sameBin := a.models.bin == a.Bin()
-	a.models.mu.Unlock()
-	if cached != nil && sameBin {
-		return modelResponse(cached, a.readDefaultModel(), a.readUserOrchestrator(), a.models.snapshotAliases())
+	if cached, aliases := a.models.snapshot(a.Bin()); cached != nil {
+		return modelResponse(cached, a.readDefaultModel(), a.readUserOrchestrator(), aliases)
 	}
 	if !a.canFetchModels() {
 		return nil
 	}
-	resp, err := a.Models()
+	resp, err := a.Models(context.Background())
 	if err != nil {
 		return nil
 	}
