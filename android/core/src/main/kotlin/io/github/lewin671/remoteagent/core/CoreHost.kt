@@ -416,20 +416,66 @@ class CoreHost(
     internal val _prepareCleanupEvents = Channel<PrepareCleanupSessionEffect>(capacity = 8)
     val prepareCleanupEvents: Flow<PrepareCleanupSessionEffect> = _prepareCleanupEvents.receiveAsFlow()
 
-    internal val restoreComposerChannels = ConcurrentHashMap<String, Channel<SessionRestoreComposerEffect>>()
+    private class RestoreComposerSlot(
+        val channel: Channel<SessionRestoreComposerEffect> = Channel(capacity = 4),
+        var collectors: Int = 0,
+        var pending: Int = 0,
+    )
+
+    private val restoreComposerLock = Any()
+    private val restoreComposerSlots = LinkedHashMap<String, RestoreComposerSlot>()
 
     internal fun emitRestoreComposer(effect: SessionRestoreComposerEffect) {
         val sid = effect.sessionId
-        if (sid.isEmpty() || closed.get()) return
-        restoreComposerChannels.computeIfAbsent(sid) { Channel(capacity = 4) }.trySend(effect)
+        if (sid.isEmpty()) return
+        synchronized(restoreComposerLock) {
+            if (closed.get()) return
+            var slot = restoreComposerSlots[sid]
+            if (slot == null) {
+                if (restoreComposerSlots.size >= 64) {
+                    val evictKey = restoreComposerSlots.entries.firstOrNull { it.value.collectors == 0 }?.key
+                    if (evictKey != null) {
+                        restoreComposerSlots.remove(evictKey)?.channel?.close()
+                    }
+                }
+                slot = RestoreComposerSlot()
+                restoreComposerSlots[sid] = slot
+            }
+            if (slot.channel.trySend(effect).isSuccess) {
+                slot.pending++
+            }
+        }
     }
 
-    fun restoreComposerEvents(sessionId: String): Flow<SessionRestoreComposerEffect> =
-        restoreComposerChannels.computeIfAbsent(sessionId) { Channel(capacity = 4) }.receiveAsFlow()
+    fun restoreComposerEvents(sessionId: String): Flow<SessionRestoreComposerEffect> = flow {
+        val slot = synchronized(restoreComposerLock) {
+            if (closed.get()) return@flow
+            restoreComposerSlots.getOrPut(sessionId) { RestoreComposerSlot() }.also { it.collectors++ }
+        }
+        try {
+            for (ev in slot.channel) {
+                synchronized(restoreComposerLock) {
+                    if (slot.pending > 0) slot.pending--
+                }
+                emit(ev)
+            }
+        } finally {
+            synchronized(restoreComposerLock) {
+                slot.collectors--
+                if (slot.collectors == 0 && slot.pending == 0 && restoreComposerSlots[sessionId] === slot) {
+                    restoreComposerSlots.remove(sessionId)
+                    slot.channel.close()
+                }
+            }
+        }
+    }
 
     internal fun clearRestoreComposerEvents() {
-        for (ch in restoreComposerChannels.values) {
-            while (ch.tryReceive().isSuccess) {}
+        val slots = synchronized(restoreComposerLock) {
+            restoreComposerSlots.values.toList().also { restoreComposerSlots.clear() }
+        }
+        for (slot in slots) {
+            slot.channel.close()
         }
     }
 
@@ -1180,10 +1226,7 @@ class CoreHost(
             _navigationEvents.close()
             _scheduleNavigationEvents.close()
             _prepareCleanupEvents.close()
-            for (ch in restoreComposerChannels.values) {
-                ch.close()
-            }
-            restoreComposerChannels.clear()
+            clearRestoreComposerEvents()
             terminalReopenListeners.clear()
             terminalHistoryRequestListeners.clear()
             terminalHistoryUpdatedListeners.clear()

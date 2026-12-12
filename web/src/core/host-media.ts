@@ -181,7 +181,6 @@ class LazyAttachmentStore implements AttachmentStore {
     const gen = this.gen;
     const store = await this.loadReal();
     if (this.disposed || this.gen !== gen) {
-      store.releaseStorageLock?.();
       return false;
     }
     const owned = store.acquireStorageLock ? await store.acquireStorageLock() : true;
@@ -444,7 +443,7 @@ export class HostMediaBridge {
     this.detachGen++;
     this.attachmentConfigured = false;
     if (this.lazyAttachmentStore) {
-      this.lazyAttachmentStore.dispose();
+      this.lazyAttachmentStore.reset();
     } else {
       this.attachments.store.releaseStorageLock?.();
     }

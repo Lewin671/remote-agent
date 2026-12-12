@@ -518,14 +518,11 @@ export class AttachmentExecutor {
     void this.enqueueStorage(async () => {
       if (!eff.refs.length) return;
       await this.store.deleteLocalRefs(eff.refs).catch(() => undefined);
-      let removed = false;
       for (const ref of eff.refs) {
-        if (this.blobCache.delete(ref)) removed = true;
+        this.blobCache.delete(ref);
       }
-      if (removed) {
-        this.clearEpoch++;
-        this.emitBlobs();
-      }
+      this.clearEpoch++;
+      this.emitBlobs();
     });
   }
 

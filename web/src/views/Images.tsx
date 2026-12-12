@@ -110,15 +110,21 @@ export function useLocalAttachmentBlob(
     let alive = true;
     let loaded = false;
     let loadedEpoch = attachments.blobClearEpoch;
+    let inFlight = false;
     const loadFromStore = () => {
+      if (inFlight) return;
+      inFlight = true;
       const reqEpoch = attachments.blobClearEpoch;
       void attachments.ensureBlob(ref).then((resolved) => {
+        inFlight = false;
         if (!alive) return;
-        if (resolved) {
+        if (reqEpoch === attachments.blobClearEpoch) {
           loaded = true;
           loadedEpoch = reqEpoch;
+          setBlob(resolved);
+        } else {
+          sync();
         }
-        setBlob(resolved);
       });
     };
     const sync = () => {
@@ -134,6 +140,7 @@ export function useLocalAttachmentBlob(
       // only reload after an explicit clear/release (clearEpoch change) or initial load.
       if (loaded && curEpoch === loadedEpoch) return;
       loaded = false;
+      if (alive) setBlob(undefined);
       loadFromStore();
     };
     sync();

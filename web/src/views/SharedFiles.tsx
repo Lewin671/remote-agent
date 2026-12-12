@@ -75,15 +75,21 @@ function useLocalBlob(
     let alive = true;
     let loaded = false;
     let loadedEpoch = executor.blobClearEpoch;
+    let inFlight = false;
     const load = () => {
+      if (inFlight) return;
+      inFlight = true;
       const reqEpoch = executor.blobClearEpoch;
       void executor.ensureBlob(sessionId, file.fileId, { reportMissing: true }).then((resolved) => {
+        inFlight = false;
         if (!alive) return;
-        if (resolved) {
+        if (reqEpoch === executor.blobClearEpoch) {
           loaded = true;
           loadedEpoch = reqEpoch;
+          setBlob(resolved);
+        } else {
+          sync();
         }
-        setBlob(resolved);
       });
     };
     const sync = () => {
@@ -98,6 +104,7 @@ function useLocalBlob(
       // Retain mounted card's loaded blob across LRU cache evictions; only reload/clear when deleted/cleared.
       if (loaded && curEpoch === loadedEpoch) return;
       loaded = false;
+      if (alive) setBlob(undefined);
       load();
     };
     sync();
