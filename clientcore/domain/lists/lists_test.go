@@ -854,3 +854,43 @@ func TestTitleInputCodePointsAndAgents(t *testing.T) {
 		t.Fatalf("MachineVersions legacy synthesis: %+v", vers)
 	}
 }
+
+func TestParseApprovalAlwaysOverlappingPrefixSuffix(t *testing.T) {
+	cases := []struct {
+		in       string
+		wantKind ApprovalAlwaysKind
+		wantArg  string
+	}{
+		{"always allow access to from this project", AlwaysNone, ""},
+		{"Yes, and always allow access to from this project", AlwaysNone, ""},
+		{"always allow access to  from this project", AlwaysNone, ""},
+		{"always allow access to /tmp/work from this project", AlwaysDirectory, "/tmp/work"},
+	}
+	for _, tc := range cases {
+		kind, arg := ParseApprovalAlways(tc.in)
+		if kind != tc.wantKind || arg != tc.wantArg {
+			t.Fatalf("ParseApprovalAlways(%q) = (%v, %q), want (%v, %q)", tc.in, kind, arg, tc.wantKind, tc.wantArg)
+		}
+	}
+}
+
+func TestStripMarkdownLinksLinear(t *testing.T) {
+	cases := []struct {
+		in   string
+		want string
+	}{
+		{"[docs](https://example.com) and [more](https://example.com/2)", "docs and more"},
+		{"[[a](b)", "[a"},
+		{"[a](b)[c](d", "a[c](d"},
+		{"[](url)", "[](url)"},
+		{"[[](b)", "["},
+		{strings.Repeat("[", 20000), strings.Repeat("[", 20000)},
+		{strings.Repeat("[", 20000) + "a]", strings.Repeat("[", 20000) + "a]"},
+		{strings.Repeat("[", 20000) + "a](unclosed", strings.Repeat("[", 20000) + "a](unclosed"},
+	}
+	for _, tc := range cases {
+		if got := stripMarkdownLinks(tc.in); got != tc.want {
+			t.Fatalf("stripMarkdownLinks(len=%d): got len=%d, want len=%d", len(tc.in), len(got), len(tc.want))
+		}
+	}
+}

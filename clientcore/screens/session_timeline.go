@@ -55,11 +55,15 @@ type forkSourceRef struct {
 }
 
 type timelineCache struct {
-	key         timelineCacheKey
-	forkSources []forkSourceRef
-	rawItems    []*corev1.SessionTimelineItem
-	spans       []quietSpan
-	refsBySeq   map[uint64][]*v1.ImageRef
+	key               timelineCacheKey
+	forkSources       []forkSourceRef
+	rawItems          []*corev1.SessionTimelineItem
+	spans             []quietSpan
+	refsBySeq         map[uint64][]*v1.ImageRef
+	allSharedFiles    []*corev1.SessionSharedFileItem
+	viewerImages      []*corev1.SessionViewerImageView
+	viewerHeaderTitle *corev1.Text
+	viewerImagesValid bool
 }
 
 const (
@@ -514,8 +518,17 @@ func buildSessionTimeline(
 				if header != nil && header.Found {
 					headerTitle = header.Title
 				}
-				out.ViewerImages = images.CollectViewerImages(folded, ui.timeline.refsBySeq, caps.Name, home, headerTitle)
-				out.AllSharedFiles = collectTimelineSharedFiles(folded)
+				if !ui.timeline.viewerImagesValid || !proto.Equal(ui.timeline.viewerHeaderTitle, headerTitle) {
+					ui.timeline.viewerImages = images.CollectViewerImages(folded, ui.timeline.refsBySeq, caps.Name, home, headerTitle)
+					if headerTitle != nil {
+						ui.timeline.viewerHeaderTitle = proto.Clone(headerTitle).(*corev1.Text)
+					} else {
+						ui.timeline.viewerHeaderTitle = nil
+					}
+					ui.timeline.viewerImagesValid = true
+				}
+				out.ViewerImages = ui.timeline.viewerImages
+				out.AllSharedFiles = ui.timeline.allSharedFiles
 				return out, ui.timeline.refsBySeq
 			}
 		}
@@ -1133,16 +1146,6 @@ func buildSessionTimeline(
 
 	// Fold contiguous same-day quiet scheduled runs.
 	spans := findQuietSpans(events, p)
-	if canUseCache {
-		cacheKey.forkSourceSig = computeForkSourceSig(forkSources, st)
-		ui.timeline = &timelineCache{
-			key:         cacheKey,
-			forkSources: forkSources,
-			rawItems:    rawItems,
-			spans:       spans,
-			refsBySeq:   refsBySeq,
-		}
-	}
 	folded := foldQuietScheduledItemsWithSpans(rawItems, spans, st.Cal, win)
 
 	// Apply window pagination and anchor resolution; viewer_images always covers the full folded timeline.
@@ -1154,8 +1157,28 @@ func buildSessionTimeline(
 	if header != nil && header.Found {
 		headerTitle = header.Title
 	}
-	out.ViewerImages = images.CollectViewerImages(folded, refsBySeq, caps.Name, home, headerTitle)
-	out.AllSharedFiles = collectTimelineSharedFiles(folded)
+	viewerImages := images.CollectViewerImages(folded, refsBySeq, caps.Name, home, headerTitle)
+	allSharedFiles := collectTimelineSharedFiles(folded)
+	if canUseCache {
+		cacheKey.forkSourceSig = computeForkSourceSig(forkSources, st)
+		var cachedHeaderTitle *corev1.Text
+		if headerTitle != nil {
+			cachedHeaderTitle = proto.Clone(headerTitle).(*corev1.Text)
+		}
+		ui.timeline = &timelineCache{
+			key:               cacheKey,
+			forkSources:       forkSources,
+			rawItems:          rawItems,
+			spans:             spans,
+			refsBySeq:         refsBySeq,
+			allSharedFiles:    allSharedFiles,
+			viewerImages:      viewerImages,
+			viewerHeaderTitle: cachedHeaderTitle,
+			viewerImagesValid: true,
+		}
+	}
+	out.ViewerImages = viewerImages
+	out.AllSharedFiles = allSharedFiles
 	return out, refsBySeq
 }
 
@@ -2372,7 +2395,7 @@ func sliceWindow(out *corev1.SessionTimelineView, all []*corev1.SessionTimelineI
 	if start > end {
 		start = end
 	}
-	window := all[start:end]
+	window := slices.Clone(all[start:end])
 	out.Items = window
 	if len(window) > 0 {
 		out.WindowFirstSeq = window[0].Seq

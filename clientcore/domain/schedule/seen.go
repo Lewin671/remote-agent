@@ -297,7 +297,7 @@ func (s *SeenTracker) SetVisibleSession(sessionID string) SeenOutcome {
 	if s.sessionPaused {
 		return out
 	}
-	for machineID := range s.loaded {
+	for _, machineID := range s.sortedLoadedMachines() {
 		s.markViewed(machineID, &out)
 	}
 	return out
@@ -313,11 +313,20 @@ func (s *SeenTracker) SetVisibleSessionPaused(paused bool) SeenOutcome {
 	s.sessionPaused = paused
 	var out SeenOutcome
 	if !paused && s.visibleSession != "" {
-		for machineID := range s.loaded {
+		for _, machineID := range s.sortedLoadedMachines() {
 			s.markViewed(machineID, &out)
 		}
 	}
 	return out
+}
+
+func (s *SeenTracker) sortedLoadedMachines() []string {
+	ids := make([]string, 0, len(s.loaded))
+	for id := range s.loaded {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	return ids
 }
 
 // ShowList clears active detail/session viewing guards when returning to the Schedules list.

@@ -223,15 +223,17 @@ func buildSessionHeader(
 		out.TaskOwned = meta.TaskOwned
 	}
 	if out.ForkedFromId != "" {
-		for _, ev := range in.Events {
-			if ev != nil && ev.GetSessionForked() != nil && ev.GetSessionForked().SourceSessionId == out.ForkedFromId {
-				out.ForkedFromTitle = text.Plain(ev.GetSessionForked().SourceTitle)
-				break
-			}
-		}
-		if out.ForkedFromTitle == nil && in.Projection != nil {
+		if in.Projection != nil {
 			if title := in.Projection.ForkSourceTitles[out.ForkedFromId]; title != "" {
 				out.ForkedFromTitle = text.Plain(title)
+			}
+		}
+		if out.ForkedFromTitle == nil {
+			for _, ev := range in.Events {
+				if ev != nil && ev.GetSessionForked() != nil && ev.GetSessionForked().SourceSessionId == out.ForkedFromId {
+					out.ForkedFromTitle = text.Plain(ev.GetSessionForked().SourceTitle)
+					break
+				}
 			}
 		}
 	}

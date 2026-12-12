@@ -447,19 +447,31 @@ func stripMarkdownLinks(s string) string {
 	var b strings.Builder
 	b.Grow(len(s))
 	i := 0
+	nextCloseBracket := -1
+	nextCloseParen := -1
 	for i < len(s) {
 		if s[i] == '[' {
-			closeBracket := strings.IndexByte(s[i+1:], ']')
-			if closeBracket > 0 {
-				labelEnd := i + 1 + closeBracket
-				if labelEnd+1 < len(s) && s[labelEnd+1] == '(' {
-					closeParen := strings.IndexByte(s[labelEnd+2:], ')')
-					if closeParen != -1 {
-						b.WriteString(s[i+1 : labelEnd])
-						i = labelEnd + 2 + closeParen + 1
-						continue
-					}
+			if nextCloseBracket <= i {
+				idx := strings.IndexByte(s[i+1:], ']')
+				if idx == -1 {
+					b.WriteString(s[i:])
+					return b.String()
 				}
+				nextCloseBracket = i + 1 + idx
+			}
+			labelEnd := nextCloseBracket
+			if labelEnd > i+1 && labelEnd+1 < len(s) && s[labelEnd+1] == '(' {
+				if nextCloseParen < labelEnd+2 {
+					idx := strings.IndexByte(s[labelEnd+2:], ')')
+					if idx == -1 {
+						b.WriteString(s[i:])
+						return b.String()
+					}
+					nextCloseParen = labelEnd + 2 + idx
+				}
+				b.WriteString(s[i+1 : labelEnd])
+				i = nextCloseParen + 1
+				continue
 			}
 		}
 		b.WriteByte(s[i])
@@ -655,7 +667,7 @@ func ParseApprovalAlways(message string) (ApprovalAlwaysKind, string) {
 	}
 	const dirPrefix = "always allow access to "
 	const dirSuffix = " from this project"
-	if strings.HasPrefix(trimmed, dirPrefix) && strings.HasSuffix(trimmed, dirSuffix) {
+	if strings.HasPrefix(trimmed, dirPrefix) && strings.HasSuffix(trimmed, dirSuffix) && len(trimmed) > len(dirPrefix)+len(dirSuffix) {
 		arg := trimmed[len(dirPrefix) : len(trimmed)-len(dirSuffix)]
 		if arg != "" {
 			return AlwaysDirectory, arg

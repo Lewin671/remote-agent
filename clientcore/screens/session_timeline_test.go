@@ -6,6 +6,7 @@ import (
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/projection"
+	"github.com/Lewin671/remote-agent/clientcore/domain/schedule"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
 	"github.com/Lewin671/remote-agent/clientcore/text"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
@@ -1829,5 +1830,129 @@ func TestPlanRecoveryLayout(t *testing.T) {
 					tc.wantLayout, tc.wantShowRetry, tc.wantRetryEn, tc.wantShowAband, tc.wantAbandEn)
 			}
 		})
+	}
+}
+
+func TestTimelineCacheViewerImagesHeaderKeyAndSliceIsolation(t *testing.T) {
+	baseSec := int64(1_760_000_000)
+	st := NewState(nil)
+	st.Cal = lists.Calendar{NowMs: (baseSec + 30) * 1000, TodayStartMs: baseSec * 1000}
+	m := &lists.Machine{ID: "m1", Online: true, Meta: &v1.MachineMeta{Capabilities: &v1.MachineCapabilities{SharedFiles: true}}}
+	ls := &lists.Session{
+		ID:        "s1",
+		MachineID: "m1",
+		Info: &v1.Session{
+			Id:     "s1",
+			Title:  "Alpha",
+			Agent:  v1.Agent_AGENT_CODEX,
+			Status: v1.SessionStatus_SESSION_STATUS_RUNNING,
+		},
+	}
+	st.World.Machines = []*lists.Machine{m}
+	st.World.Sessions = []*lists.Session{ls}
+	events := []*v1.Event{
+		{Seq: 1, SessionId: "s1", Time: &timestamppb.Timestamp{Seconds: baseSec + 10}, Kind: &v1.Event_UserMessage{UserMessage: &v1.UserMessage{
+			Text:   "hi",
+			Images: []*v1.ImageRef{{ImageId: "img-1", Path: "/tmp/a.png", Format: v1.ImageFormat_IMAGE_FORMAT_PNG, Sync: v1.ImageSync_IMAGE_SYNC_SYNCED}},
+		}}},
+		{Seq: 2, SessionId: "s1", Time: &timestamppb.Timestamp{Seconds: baseSec + 12}, Kind: &v1.Event_ToolStarted{ToolStarted: &v1.ToolStarted{
+			CallId: "c1", Title: "ls", Kind: v1.ToolKind_TOOL_KIND_COMMAND,
+		}}},
+		{Seq: 3, SessionId: "s1", Time: &timestamppb.Timestamp{Seconds: baseSec + 13}, Kind: &v1.Event_ToolCall{ToolCall: &v1.ToolCall{
+			CallId: "c2", Title: "share",
+			SharedFiles: []*v1.SharedFile{{FileId: "sf-1", Name: "out.txt", SizeBytes: 10}},
+		}}},
+	}
+	in := world.SessionSnapshot{
+		Found:      true,
+		LiveLoaded: true,
+		Conn:       lists.ConnConnected,
+		Session:    ls,
+		Machine:    m,
+		Loaded:     true,
+		EventRev:   1,
+		Events:     events,
+		Projection: projection.Derive(events, v1.Agent_AGENT_CODEX),
+	}
+	ui := NewSessionUIState()
+	req := &corev1.SessionScreenRequest{SessionId: "s1", Window: &corev1.SessionWindowRequest{Limit: 80}}
+
+	vm1 := BuildSessionView(in, st, req, ui)
+	if ui.timeline == nil || !ui.timeline.viewerImagesValid || len(ui.timeline.allSharedFiles) != 1 {
+		t.Fatalf("expected timelineCache populated with viewerImages and allSharedFiles")
+	}
+	// Cached rawItems must not be mutated by populateRunningToolMeta.
+	for _, raw := range ui.timeline.rawItems {
+		if tc := raw.GetToolCall(); tc != nil && tc.GetRunningMetaText() != nil {
+			t.Fatalf("rawItems tool call mutated in place: %+v", tc.GetRunningMetaText())
+		}
+	}
+	img1 := vm1.GetTimeline().GetViewerImages()[0]
+
+	// Cache hit with same title reuses cached viewerImages slice element, and updates running clock cleanly.
+	st.Cal.NowMs = (baseSec + 90) * 1000
+	vm2 := BuildSessionView(in, st, req, ui)
+	if vm2.GetTimeline().GetViewerImages()[0] != img1 {
+		t.Fatalf("expected cached viewerImages reuse when header title unchanged")
+	}
+	for _, raw := range ui.timeline.rawItems {
+		if tc := raw.GetToolCall(); tc != nil && tc.GetRunningMetaText() != nil {
+			t.Fatalf("rawItems mutated on cache hit: %+v", tc.GetRunningMetaText())
+		}
+	}
+
+	// Changing header title invalidates viewerImages cache even when timelineCacheKey matches.
+	ls.Info.Title = "Beta"
+	vm3 := BuildSessionView(in, st, req, ui)
+	img3 := vm3.GetTimeline().GetViewerImages()[0]
+	if img3 == img1 {
+		t.Fatalf("expected viewerImages recomputed when header title changed")
+	}
+	if !strings.Contains(img3.GetMetaText().String(), "Beta") {
+		t.Fatalf("expected updated header title 'Beta' in viewer image MetaText, got %+v", img3.GetMetaText())
+	}
+}
+
+func TestBuildSessionHeaderPrefersProjectionForkSourceTitle(t *testing.T) {
+	st := NewState(nil)
+	m := &lists.Machine{ID: "m1", Online: true, Meta: &v1.MachineMeta{}}
+	ls := &lists.Session{
+		ID:        "s2",
+		MachineID: "m1",
+		Info: &v1.Session{
+			Id:         "s2",
+			Agent:      v1.Agent_AGENT_CODEX,
+			ForkedFrom: "s1",
+		},
+	}
+	st.World.Machines = []*lists.Machine{m}
+	st.World.Sessions = []*lists.Session{ls}
+	in := world.SessionSnapshot{
+		Found:   true,
+		Session: ls,
+		Machine: m,
+		Projection: &projection.State{
+			ForkSourceTitles: map[string]string{"s1": "From Projection"},
+		},
+		Events: []*v1.Event{
+			{Seq: 1, Kind: &v1.Event_SessionForked{SessionForked: &v1.SessionForked{SourceSessionId: "s1", SourceTitle: "From Event"}}},
+		},
+	}
+	vm := BuildSessionView(in, st, &corev1.SessionScreenRequest{SessionId: "s2"}, NewSessionUIState())
+	if vm.GetHeader().GetForkedFromTitle().GetLiteral() != "From Projection" {
+		t.Fatalf("expected ForkedFromTitle from Projection, got %q", vm.GetHeader().GetForkedFromTitle().GetLiteral())
+	}
+}
+
+func TestCompareStripTasksRFC3339Offsets(t *testing.T) {
+	earlyUTC := schedule.TaskEntry{MachineID: "m1", Task: &schedule.Task{ID: "t-early", NextRunAt: "2026-12-12T08:00:00+08:00"}} // 00:00Z
+	laterUTC := schedule.TaskEntry{MachineID: "m1", Task: &schedule.Task{ID: "t-later", NextRunAt: "2026-12-12T01:00:00Z"}}      // 01:00Z
+	empty := schedule.TaskEntry{MachineID: "m1", Task: &schedule.Task{ID: "t-empty", NextRunAt: ""}}
+
+	if compareStripTasks(earlyUTC, laterUTC) >= 0 {
+		t.Fatalf("expected 08:00+08:00 (00:00Z) to sort before 01:00Z")
+	}
+	if compareStripTasks(laterUTC, empty) >= 0 {
+		t.Fatalf("expected scheduled NextRunAt to sort before empty NextRunAt")
 	}
 }

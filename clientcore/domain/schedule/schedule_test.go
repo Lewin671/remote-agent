@@ -969,3 +969,47 @@ func TestTimingDraftEqualDraftIgnoresHiddenFields(t *testing.T) {
 		})
 	}
 }
+
+func TestSeenTrackerSetVisibleSessionDeterministicOrder(t *testing.T) {
+	newTracker := func() *SeenTracker {
+		tr := NewSeenTracker()
+		for _, mid := range []string{"m-c", "m-a", "m-b"} {
+			tr.LoadSeen(mid, nil, true)
+			tr.Observe(mid, []*Task{{
+				ID:     "t-" + mid,
+				Status: "active",
+				Runs: []Run{{
+					ID:              "r-" + mid,
+					Notified:        true,
+					SessionID:       "sess-1",
+					NotificationSeq: 7,
+				}},
+			}}, true)
+		}
+		return tr
+	}
+
+	wantMachines := []string{"m-a", "m-b", "m-c"}
+	for iter := 0; iter < 10; iter++ {
+		tr := newTracker()
+		out := tr.SetVisibleSession("sess-1")
+		if !slices.Equal(out.SaveMachines, wantMachines) {
+			t.Fatalf("iter %d SetVisibleSession SaveMachines=%v, want %v", iter, out.SaveMachines, wantMachines)
+		}
+		gotDismiss := make([]string, len(out.Dismiss))
+		for i, d := range out.Dismiss {
+			gotDismiss[i] = d.MachineID
+		}
+		if !slices.Equal(gotDismiss, wantMachines) {
+			t.Fatalf("iter %d SetVisibleSession Dismiss=%v, want %v", iter, gotDismiss, wantMachines)
+		}
+
+		tr2 := newTracker()
+		tr2.SetVisibleSessionPaused(true)
+		tr2.SetVisibleSession("sess-1")
+		out2 := tr2.SetVisibleSessionPaused(false)
+		if !slices.Equal(out2.SaveMachines, wantMachines) {
+			t.Fatalf("iter %d SetVisibleSessionPaused SaveMachines=%v, want %v", iter, out2.SaveMachines, wantMachines)
+		}
+	}
+}

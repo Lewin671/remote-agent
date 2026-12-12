@@ -2,6 +2,7 @@ package screens
 
 import (
 	"cmp"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -1933,14 +1934,14 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 }
 
 func compareStripTasks(a, b schedule.TaskEntry) int {
-	na, nb := a.Task.NextRunAt, b.Task.NextRunAt
-	if na == "" {
-		na = "~"
+	xa, xb := schedule.ParseRFC3339Ms(a.Task.NextRunAt), schedule.ParseRFC3339Ms(b.Task.NextRunAt)
+	if xa == 0 {
+		xa = math.MaxInt64
 	}
-	if nb == "" {
-		nb = "~"
+	if xb == 0 {
+		xb = math.MaxInt64
 	}
-	if c := cmp.Compare(na, nb); c != 0 {
+	if c := cmp.Compare(xa, xb); c != 0 {
 		return c
 	}
 	if c := cmp.Compare(a.MachineID, b.MachineID); c != 0 {
