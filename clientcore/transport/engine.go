@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"github.com/Lewin671/remote-agent/shared/linkcore"
+	"github.com/Lewin671/remote-agent/shared/peerwire"
 )
 
 // Engine limits and timings (docs/transport.md §3, §4, §7).
@@ -740,7 +741,7 @@ func (e *Engine) delay(now int64, p *round) int64 {
 	}
 	n := e.failureCount[p.machine]
 	e.failureCount[p.machine] = n + 1
-	ceiling := min(int64(RetryMaxMs), int64(RetryFirstMs)<<min(n, 5))
+	ceiling := int64(peerwire.BackoffDelay(RetryFirstMs, RetryMaxMs, uint32(n)))
 	p.retryDelay, p.hasRetryDelay = int64(e.unit()*float64(ceiling)), true
 	return p.retryDelay
 }

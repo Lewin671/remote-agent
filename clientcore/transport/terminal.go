@@ -112,40 +112,47 @@ type earlyTermOutput struct {
 }
 
 type clientTermStream struct {
-	streamID              string
-	machineID             string
-	sessionID             string
-	stream                *linkcore.TerminalStream
-	daemonReady           bool
-	relayOpen             bool
-	relayLegID            string
-	relayGen              uint64
-	relayAttachGen        uint64
-	relayRecoveryInFlight bool
-	relayRecoveryLeg      string
-	relayRetryAt          int64
-	relayRetryAttempts    int
-	directAttached        bool
-	directPCID            uint64
-	directGen             uint64
-	directAttachGen       uint64
-	phase3Used            bool
-	disconnectedAll       bool
-	disconnectedAt        int64
-	queryInFlight         bool
-	queryID               []byte
-	querySentAt           int64
-	queryRetries          int
-	querySnapshotToken    []byte
-	pendingDetails        []linkcore.TermFrameStatus
-	barrierInFlight       bool
-	barrierID             []byte
-	barrierSentAt         int64
-	needsConfirm          bool
-	finalStatus           *linkcore.TermStatusSnapshot
-	replaySentSeq         uint64
-	replayDueAt           int64
-	replayAttempts        int
+	streamID               string
+	machineID              string
+	sessionID              string
+	stream                 *linkcore.TerminalStream
+	daemonReady            bool
+	relayOpen              bool
+	relayLegID             string
+	relayGen               uint64
+	relayAttachGen         uint64
+	relayRecoveryInFlight  bool
+	relayRecoveryLeg       string
+	relayRetryAt           int64
+	relayRetryAttempts     int
+	directAttached         bool
+	directPCID             uint64
+	directGen              uint64
+	directAttachGen        uint64
+	phase3Used             bool
+	disconnectedAll        bool
+	disconnectedAt         int64
+	queryInFlight          bool
+	queryID                []byte
+	querySentAt            int64
+	queryRetries           int
+	querySnapshotToken     []byte
+	pendingDetails         []linkcore.TermFrameStatus
+	barrierInFlight        bool
+	barrierID              []byte
+	barrierSentAt          int64
+	needsConfirm           bool
+	finalStatus            *linkcore.TermStatusSnapshot
+	replaySentSeq          uint64
+	replayDueAt            int64
+	replayAttempts         int
+	lastAckedOutput        uint64
+	lastOutputAckAt        int64
+	needRelayRecoveryRetry bool
+	pendingDirectAttach    bool
+	pendingQueryRetry      bool
+	pendingQueryFromSeq    uint64
+	pendingQueryToken      []byte
 }
 
 func (c *Coordinator) ensureTermStreams() {
@@ -223,6 +230,51 @@ func (c *Coordinator) TerminalDirectOpen(now int64, streamID, machineID, session
 	return c.take()
 }
 
+func (c *Coordinator) sendDirectClosePath(now int64, ct *clientTermStream) {
+	if ct == nil {
+		return
+	}
+	r, _, _, ok := c.activeTerminalRound(now, ct.machineID)
+	if !ok {
+		return
+	}
+	legBytes := ct.stream.LegID("direct")
+	if len(legBytes) != 16 {
+		legBytes = "d:00000000000000"
+	}
+	gen := ct.directGen
+	if gen == 0 {
+		gen = ct.directAttachGen
+	}
+	if gen == 0 {
+		gen = 1
+	}
+	body := linkcore.EncodeClosePath(linkcore.ClosePathMsg{
+		Stream:         ct.streamID,
+		LegID:          legBytes,
+		PathGeneration: gen,
+		Reason:         1,
+	})
+	_ = c.stepSession(now, r, linkcore.QueueControl{Type: linkcore.ControlClosePath, Body: body})
+}
+
+func (c *Coordinator) closeClientTermStream(now int64, streamID, reason string, unsentSeqs []uint64) {
+	c.dropEarlyOutputs(streamID)
+	ct := c.termStreams[streamID]
+	if ct != nil {
+		c.sendDirectClosePath(now, ct)
+		delete(c.termStreams, streamID)
+	}
+	if reason != "" {
+		c.emit(CoordTerminalState{
+			StreamID:   streamID,
+			State:      TermStateClosed,
+			Reason:     reason,
+			UnsentSeqs: unsentSeqs,
+		})
+	}
+}
+
 // TerminalDirectClose detaches and removes a logical terminal stream.
 func (c *Coordinator) TerminalDirectClose(now int64, streamID string) []CoordEffect {
 	c.dropEarlyOutputs(streamID)
@@ -230,18 +282,7 @@ func (c *Coordinator) TerminalDirectClose(now int64, streamID string) []CoordEff
 	if ct == nil {
 		return nil
 	}
-	if r, _, _, ok := c.activeTerminalRound(now, ct.machineID); ok && ct.directAttached {
-		legBytes := ct.stream.LegID("direct")
-		if len(legBytes) == 16 {
-			body := linkcore.EncodeClosePath(linkcore.ClosePathMsg{
-				Stream:         ct.streamID,
-				LegID:          legBytes,
-				PathGeneration: ct.directGen,
-				Reason:         1,
-			})
-			_ = c.stepSession(now, r, linkcore.QueueControl{Type: linkcore.ControlClosePath, Body: body})
-		}
-	}
+	c.sendDirectClosePath(now, ct)
 	delete(c.termStreams, streamID)
 	return c.take()
 }
@@ -259,6 +300,7 @@ func (c *Coordinator) TerminalDirectLeg(now int64, streamID string, legID []byte
 				ct.relayOpen = true
 				ct.relayRecoveryInFlight = false
 				ct.relayRecoveryLeg = ""
+				ct.needRelayRecoveryRetry = false
 				ct.relayRetryAt = 0
 				ct.relayRetryAttempts = 0
 				if len(legID) > 0 {
@@ -274,6 +316,7 @@ func (c *Coordinator) TerminalDirectLeg(now int64, streamID string, legID []byte
 			ct.relayOpen = true
 			ct.relayRecoveryInFlight = false
 			ct.relayRecoveryLeg = ""
+			ct.needRelayRecoveryRetry = false
 			ct.relayRetryAt = 0
 			ct.relayRetryAttempts = 0
 			if len(legID) > 0 {
@@ -299,11 +342,7 @@ func (c *Coordinator) TerminalDirectLeg(now int64, streamID string, legID []byte
 			ct.relayRecoveryLeg = ""
 			ct.relayRetryAttempts++
 			if !ct.relayOpen && ct.directAttached && ct.relayRetryAttempts <= 5 {
-				shift := ct.relayRetryAttempts - 1
-				if shift > 3 {
-					shift = 3
-				}
-				ct.relayRetryAt = now + (int64(1000) << shift)
+				ct.relayRetryAt = now + int64(peerwire.BackoffDelay(1000, 8000, uint32(ct.relayRetryAttempts-1)))
 			}
 			return c.take()
 		}
@@ -339,6 +378,7 @@ func (c *Coordinator) TerminalDirectLeg(now int64, streamID string, legID []byte
 	if open && pcID != 0 {
 		ct.directAttached = true
 		ct.directPCID = pcID
+		ct.pendingDirectAttach = false
 		ct.phase3Used = true
 	} else if !open && (pcID == 0 || ct.directPCID == pcID) {
 		ct.directAttached = false
@@ -462,8 +502,7 @@ func (c *Coordinator) TerminalDirectInput(now int64, streamID string, seq uint64
 				c.emit(CoordTerminalInputBlocked{StreamID: streamID})
 				return c.take()
 			}
-			c.emit(CoordTerminalState{StreamID: streamID, State: TermStateClosed, Reason: "input_cache_full"})
-			delete(c.termStreams, streamID)
+			c.closeClientTermStream(now, streamID, "input_cache_full", nil)
 			return c.take()
 		}
 		c.emit(CoordTerminalState{StreamID: streamID, State: TermStateReconnecting, Reason: "no_leg"})
@@ -495,8 +534,7 @@ func (c *Coordinator) TerminalDirectInput(now int64, streamID string, seq uint64
 			} else {
 				// Never silently drop a frame while keeping the stream open (H1):
 				// fail/close explicitly so no unrecoverable seq hole is created on the daemon.
-				c.emit(CoordTerminalState{StreamID: streamID, State: TermStateClosed, Reason: "input_cache_full"})
-				delete(c.termStreams, streamID)
+				c.closeClientTermStream(now, streamID, "input_cache_full", nil)
 				return c.take()
 			}
 		}
@@ -551,12 +589,11 @@ func (c *Coordinator) processTerminalOutput(now int64, ct *clientTermStream, seq
 	})
 	switch action {
 	case linkcore.TermOutputDuplicateACK:
-		// Duplicate with matching hash: ACK without closing or double-rendering.
-		c.sendClientOutputAck(now, ct)
+		// Duplicate with matching hash: rate-limited ACK without closing or double-rendering.
+		c.sendClientOutputAck(now, ct, false)
 	case linkcore.TermOutputReject:
 		if err == linkcore.ErrTermConflict {
-			c.emit(CoordTerminalState{StreamID: ct.streamID, State: TermStateClosed, Reason: "conflict"})
-			delete(c.termStreams, ct.streamID)
+			c.closeClientTermStream(now, ct.streamID, "conflict", nil)
 		}
 	case linkcore.TermOutputReady:
 		var payloads [][]byte
@@ -597,7 +634,7 @@ func (c *Coordinator) processTerminalOutput(now int64, ct *clientTermStream, seq
 			})
 		}
 		if needAck {
-			c.sendClientOutputAck(now, ct)
+			c.sendClientOutputAck(now, ct, true)
 		}
 	case linkcore.TermOutputBuffered:
 		// Schedule a short-debounced ControlReplay so gaps recover well before the 10s timeout.
@@ -615,6 +652,11 @@ func (ct *clientTermStream) clearPendingRecoveryControls() {
 	ct.querySentAt = 0
 	ct.querySnapshotToken = nil
 	ct.pendingDetails = nil
+	ct.pendingQueryRetry = false
+	ct.pendingQueryFromSeq = 0
+	ct.pendingQueryToken = nil
+	ct.pendingDirectAttach = false
+	ct.needRelayRecoveryRetry = false
 	ct.barrierInFlight = false
 	ct.barrierID = nil
 	ct.barrierSentAt = 0
@@ -743,20 +785,7 @@ func (c *Coordinator) TerminalDirectConfirmRebuild(now int64, streamID string) [
 	ct.finalStatus = nil
 	ct.needsConfirm = false
 	ct.disconnectedAll = false
-	if r, _, _, ok := c.activeTerminalRound(now, ct.machineID); ok && ct.directAttached {
-		legBytes := ct.stream.LegID("direct")
-		if len(legBytes) == 16 {
-			body := linkcore.EncodeClosePath(linkcore.ClosePathMsg{
-				Stream:         ct.streamID,
-				LegID:          legBytes,
-				PathGeneration: ct.directGen,
-				Reason:         1,
-			})
-			_ = c.stepSession(now, r, linkcore.QueueControl{Type: linkcore.ControlClosePath, Body: body})
-		}
-	}
-	delete(c.termStreams, streamID)
-	c.emit(CoordTerminalState{StreamID: streamID, State: TermStateClosed, Reason: "rebuild_confirmed", UnsentSeqs: unsentSeqs})
+	c.closeClientTermStream(now, streamID, "rebuild_confirmed", unsentSeqs)
 	return c.take()
 }
 
@@ -779,9 +808,11 @@ func makeRelayAttachLegID(rand16 [16]byte) (wireLeg16 string, streamID32 []byte)
 func (c *Coordinator) triggerRelayRecovery(now int64, r *coordRound, ct *clientTermStream) {
 	var rawRand [16]byte
 	if _, err := c.randPool.Read(rawRand[:]); err != nil {
+		ct.needRelayRecoveryRetry = true
 		c.maybeNeedEntropy(CoordEntropyRefillBytes)
 		return
 	}
+	ct.needRelayRecoveryRetry = false
 	c.maybeLowWater()
 	wireLeg16, streamID32 := makeRelayAttachLegID(rawRand)
 	// N5: strictly advance relayAttachGen on every recovery attempt so retries are never rejected as stale.
@@ -818,11 +849,15 @@ func (c *Coordinator) sendInputStatusQuery(now int64, r *coordRound, ct *clientT
 		ct.queryInFlight = false
 		ct.queryID = nil
 		ct.querySentAt = 0
-		ct.querySnapshotToken = nil
-		ct.pendingDetails = nil
+		ct.pendingQueryRetry = true
+		ct.pendingQueryFromSeq = fromSeq
+		ct.pendingQueryToken = append([]byte(nil), snapshotToken...)
 		c.maybeNeedEntropy(CoordEntropyRefillBytes)
 		return
 	}
+	ct.pendingQueryRetry = false
+	ct.pendingQueryFromSeq = 0
+	ct.pendingQueryToken = nil
 	c.maybeLowWater()
 	ct.queryInFlight = true
 	ct.queryID = append([]byte(nil), qid[:]...)
@@ -843,13 +878,16 @@ func (c *Coordinator) sendInputStatusQuery(now int64, r *coordRound, ct *clientT
 
 func (c *Coordinator) sendAttachDirectPath(now int64, r *coordRound, pcID, _ uint64, ct *clientTermStream) {
 	if ct.directAttached && ct.directPCID == pcID {
+		ct.pendingDirectAttach = false
 		return
 	}
 	var rawRand [7]byte
 	if _, err := c.randPool.Read(rawRand[:]); err != nil {
+		ct.pendingDirectAttach = true
 		c.maybeNeedEntropy(CoordEntropyRefillBytes)
 		return
 	}
+	ct.pendingDirectAttach = false
 	c.maybeLowWater()
 	leg := make([]byte, 16)
 	leg[0] = 'd'
@@ -895,17 +933,53 @@ func (c *Coordinator) maybeAttachDirectTerminal(now int64, ct *clientTermStream)
 		return
 	}
 	if ct.directAttached && ct.directPCID == pcID {
+		ct.pendingDirectAttach = false
 		return
 	}
 	// M4: after full disconnect or with unconfirmed inputs on a new direct round,
 	// query daemon InputStatus first instead of blindly attaching/resending.
 	if ct.disconnectedAll || ct.stream.NetworkRecovery || ct.stream.HasUnconfirmedInputs() {
 		if !ct.queryInFlight {
-			c.sendInputStatusQuery(now, r, ct, 1, nil)
+			fromSeq := uint64(1)
+			var tok []byte
+			if ct.pendingQueryRetry {
+				fromSeq = ct.pendingQueryFromSeq
+				tok = ct.pendingQueryToken
+			}
+			c.sendInputStatusQuery(now, r, ct, fromSeq, tok)
 		}
 		return
 	}
 	c.sendAttachDirectPath(now, r, pcID, gen, ct)
+}
+
+func (c *Coordinator) retryPendingClientControls(now int64) {
+	for _, id := range c.sortedRoundIDs() {
+		r := c.rounds[id]
+		if r == nil || r.ended || !r.wantClientCaps || r.clientCapsSent {
+			continue
+		}
+		c.maybeSendClientCapabilities(now, r)
+	}
+	for _, id := range c.sortedTermStreamIDs() {
+		ct := c.termStreams[id]
+		if ct == nil {
+			continue
+		}
+		if ct.pendingQueryRetry && !ct.queryInFlight && !ct.needsConfirm && !ct.barrierInFlight {
+			if r, _, _, ok := c.activeTerminalRound(now, ct.machineID); ok {
+				c.sendInputStatusQuery(now, r, ct, ct.pendingQueryFromSeq, ct.pendingQueryToken)
+			}
+		}
+		if ct.pendingDirectAttach && ct.daemonReady && !ct.needsConfirm && !ct.barrierInFlight {
+			c.maybeAttachDirectTerminal(now, ct)
+		}
+		if ct.needRelayRecoveryRetry && !ct.relayOpen && !ct.relayRecoveryInFlight && ct.directAttached && !ct.needsConfirm {
+			if r, _, _, ok := c.activeTerminalRound(now, ct.machineID); ok {
+				c.triggerRelayRecovery(now, r, ct)
+			}
+		}
+	}
 }
 
 func (c *Coordinator) sortedTermStreamIDs() []string {
@@ -976,15 +1050,24 @@ func (c *Coordinator) detachDirectTerminalsForPC(now int64, pcID uint64) {
 	}
 }
 
-func (c *Coordinator) sendClientOutputAck(now int64, ct *clientTermStream) {
+func (c *Coordinator) sendClientOutputAck(now int64, ct *clientTermStream, immediate bool) {
 	r, _, _, ok := c.activeTerminalRound(now, ct.machineID)
 	if !ok {
 		return
 	}
+	wm := ct.stream.CurrentOutputWatermark()
+	if wm.Processed == 0 || wm.Processed <= ct.lastAckedOutput {
+		return
+	}
+	if !immediate && ct.lastOutputAckAt > 0 && now-ct.lastOutputAckAt < int64(linkcore.TermAckIntervalMs) {
+		return
+	}
+	ct.lastAckedOutput = wm.Processed
+	ct.lastOutputAckAt = now
 	body := linkcore.EncodeTermAck(linkcore.TermAckMsg{
 		Stream:    ct.streamID,
 		Direction: linkcore.TermDirToClient,
-		State:     ct.stream.CurrentOutputWatermark(),
+		State:     wm,
 	})
 	_ = c.stepSession(now, r, linkcore.QueueControl{Type: linkcore.ControlAck, Body: body})
 }
@@ -999,6 +1082,7 @@ func (c *Coordinator) stepClientTerminals(now int64) {
 		}
 		if ct.disconnectedAll && now-ct.disconnectedAt >= termDisconnectTimeoutMs {
 			ct.disconnectedAll = false
+			c.sendDirectClosePath(now, ct)
 			c.emit(CoordTerminalState{StreamID: ct.streamID, State: TermStateClosed, Reason: "reconnect_timeout"})
 			expiredIDs = append(expiredIDs, id)
 			continue
@@ -1012,6 +1096,31 @@ func (c *Coordinator) stepClientTerminals(now int64) {
 			if ct.queryRetries < termQueryMaxRetries && !ct.needsConfirm {
 				ct.queryRetries++
 				c.maybeAttachDirectTerminal(now, ct)
+			} else if !ct.needsConfirm {
+				ct.queryRetries = 0
+				ct.clearPendingRecoveryControls()
+				if ct.directAttached {
+					ct.stream.CloseLeg("direct", ct.directGen)
+				}
+				ct.directAttached = false
+				ct.directPCID = 0
+				ct.disconnectedAll = false
+				if ct.relayOpen && !ct.stream.HasUnconfirmedInputs() && ct.stream.FailedInputSeq() == 0 && !ct.stream.NeedsUserConfirm {
+					ct.stream.NetworkRecovery = false
+					ct.phase3Used = false
+					ct.stream.ClearInputCache()
+					c.emit(CoordTerminalState{StreamID: ct.streamID, State: TermStateLive, Reason: "relay_fallback"})
+					c.emit(CoordTerminalInputReady{StreamID: ct.streamID})
+				} else {
+					ct.needsConfirm = true
+					ct.stream.OnInstanceChanged()
+					c.emit(CoordTerminalState{
+						StreamID:          ct.streamID,
+						State:             TermStateInstanceChange,
+						Reason:            "query_timeout",
+						NeedsConfirmation: true,
+					})
+				}
 			}
 		}
 		if ct.barrierInFlight && ct.barrierSentAt > 0 && now-ct.barrierSentAt >= int64(linkcore.TermBarrierTimeoutMs) {
@@ -1045,12 +1154,13 @@ func (c *Coordinator) stepClientTerminals(now int64) {
 		nowU := safeNowUint64(now)
 		emitAck := ct.stream.Advance(nowU)
 		if emitAck {
-			c.sendClientOutputAck(now, ct)
+			c.sendClientOutputAck(now, ct, true)
 		}
 		// Trigger bounded ControlReplay (Control 5) for open output gaps before the 10s deadline.
 		if gapDue := ct.stream.OutputGapDue(); gapDue > 0 {
 			if nowU >= gapDue {
 				// M4/M5: an unrecovered 10s output gap must close/rebuild instead of freezing forever.
+				c.sendDirectClosePath(now, ct)
 				c.emit(CoordTerminalState{StreamID: ct.streamID, State: TermStateClosed, Reason: "output_gap_timeout"})
 				expiredIDs = append(expiredIDs, id)
 				continue

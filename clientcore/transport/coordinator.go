@@ -318,6 +318,7 @@ type coordRound struct {
 	roundUnsupp    bool
 	useUnsupp      [3]bool
 	attemptedUse   [3]bool
+	wantClientCaps bool
 	clientCapsSent bool
 	bootNotified   bool
 	deadlineTicked bool
@@ -498,6 +499,7 @@ func (c *Coordinator) ProvideRandomBytesWithShared(now int64, raw []byte, append
 		c.drainPendingStarts(now)
 		c.drainPendingSignalsReady(now)
 	}
+	c.retryPendingClientControls(now)
 	if !wasHasInstance && c.hasInstance && c.hasSnap && c.mainOnline && c.foreground && len(c.rounds) == 0 && len(c.pendingStarts) == 0 {
 		c.handleEngine(now, DiscoverNow{})
 	}
@@ -1928,7 +1930,13 @@ func (c *Coordinator) maybeNeedPendingEntropy() {
 		need = max(need, CoordEntropyRefillBytes)
 	}
 	for _, r := range c.rounds {
-		if r != nil && !r.ended && r.session.NeedsEntropy() {
+		if r != nil && !r.ended && (r.session.NeedsEntropy() || (r.wantClientCaps && !r.clientCapsSent)) {
+			need = max(need, CoordEntropyRefillBytes)
+			break
+		}
+	}
+	for _, ct := range c.termStreams {
+		if ct != nil && (ct.pendingQueryRetry || ct.pendingDirectAttach || ct.needRelayRecoveryRetry) {
 			need = max(need, CoordEntropyRefillBytes)
 			break
 		}
