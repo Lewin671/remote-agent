@@ -213,6 +213,31 @@ def build(root):
     startup_keys = [k for k, row in messages.items() if 'web' in row['platforms'] and (k.startswith('startup.') or k == 'common.reload')]
     startup = {lang: {k: messages[k][lang] for k in startup_keys} for lang in metadata}
     put('web/src/i18n/startup.generated.ts', f'// {HEADER}\nexport const startupMessages = '+dump(startup).strip()+' as const;\n')
+    # Service worker push notifications run without React or the full UI message catalog.
+    sw_notify_allow = {
+        'machine_status.home_warning',
+        'machine_status.size_gb',
+        'machine_status.notify_critical',
+        'machine_status.notify_critical_body',
+        'machine_status.notify_warning',
+        'machine_status.notify_warning_body',
+        'notifications.scheduled_tasks_have_new_results',
+        'notifications.android_a_conversation_turn_finished',
+        'notifications.android_a_session_needs_your_attention',
+        'shared_file.notification_files',
+        'list_state.request_command_plain',
+        'list_state.request_permission_plain',
+    }
+    sw_notify_keys = [k for k, row in messages.items() if 'web' in row['platforms'] and k in sw_notify_allow]
+    sw_notify = {lang: {k: messages[k][lang] for k in sw_notify_keys} for lang in metadata}
+    sw_ts = (
+        f'// {HEADER}\n'
+        f'export const localeData = {dump(locales).strip()} as const;\n'
+        'export type Locale = typeof localeData.locales[number]["id"];\n'
+        f'export const selectionEnabled = {json.dumps(locales["selectionEnabled"])} as const;\n'
+        'export const swNotifyMessages = ' + dump(sw_notify).strip() + ' as const;\n'
+    )
+    put('web/src/i18n/sw-notify.generated.ts', sw_ts)
     # Templates are inputs in full checkouts; compiler fixtures can omit surfaces.
     import html
     for source, target, escape_text in [('web-shell.html', 'web/index.html', True), ('web-manifest.json', 'web/public/manifest.webmanifest', False)]:

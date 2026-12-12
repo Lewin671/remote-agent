@@ -39,7 +39,8 @@ final class AccountContext {
     /// This client's device ID.
     var me: String { account.deviceId }
 
-    init(
+    #if DEBUG
+    convenience init(
         account: Account,
         remote: Remote,
         preferenceDefaults: UserDefaults = .standard,
@@ -53,12 +54,8 @@ final class AccountContext {
         core: CoreScreens? = nil,
         coreHost: CoreHost? = nil
     ) {
-        self.account = account
-        self.remote = remote
-        self.pendingStore = pendingStore
         let screens = core ?? CoreScreens()
-        self.core = screens
-        self.coreHost = coreHost ?? (try! CoreHost.singleCore(
+        let resolvedHost = coreHost ?? (try! CoreHost.singleCore(
             store: MemorySecurityStoreV4(),
             http: AppModel.http,
             allowPlainHttp: true,
@@ -73,6 +70,61 @@ final class AccountContext {
             demoMode: demoMode,
             scopeHmacKey: RACore.scopeHmacKey(localKey: account.localKey)
         ))
+        self.init(
+            account: account,
+            remote: remote,
+            pendingStore: pendingStore,
+            core: screens,
+            coreHost: resolvedHost
+        )
+    }
+    #else
+    convenience init(
+        account: Account,
+        remote: Remote,
+        preferenceDefaults: UserDefaults = .standard,
+        pendingStore: PendingScope = PendingStore.ephemeral().scoped(),
+        sharedFileRoot: URL = SharedFileCenter.defaultRoot,
+        sharedFileQueue: SharedFileStorageQueue = .shared,
+        draftStorageQueue: DraftStorageQueue = .shared,
+        core: CoreScreens? = nil,
+        coreHost: CoreHost? = nil
+    ) {
+        let screens = core ?? CoreScreens()
+        let resolvedHost = coreHost ?? (try! CoreHost.singleCore(
+            store: MemorySecurityStoreV4(),
+            http: AppModel.http,
+            allowPlainHttp: true,
+            screens: screens,
+            defaults: preferenceDefaults,
+            sharedFileStore: SharedFileStore(root: sharedFileRoot),
+            sharedFileQueue: sharedFileQueue,
+            pendingStore: pendingStore,
+            draftStorageQueue: draftStorageQueue,
+            scopeHmacKey: RACore.scopeHmacKey(localKey: account.localKey)
+        ))
+        self.init(
+            account: account,
+            remote: remote,
+            pendingStore: pendingStore,
+            core: screens,
+            coreHost: resolvedHost
+        )
+    }
+    #endif
+
+    private init(
+        account: Account,
+        remote: Remote,
+        pendingStore: PendingScope,
+        core: CoreScreens,
+        coreHost: CoreHost
+    ) {
+        self.account = account
+        self.remote = remote
+        self.pendingStore = pendingStore
+        self.core = core
+        self.coreHost = coreHost
     }
 
     func dispatch(_ event: PBCoreEvent) {

@@ -24,7 +24,9 @@ const any = { ignoreVary: true, ignoreSearch: true };
 async function keep(cache, key, res) {
   const headers = new Headers(res.headers);
   headers.set("x-kept-at", String(Date.now()));
-  await cache.put(key, new Response(await res.clone().blob(), { status: res.status, statusText: res.statusText, headers }));
+  const clone = res.clone();
+  const body = clone.body ?? await clone.blob();
+  await cache.put(key, new Response(body, { status: res.status, statusText: res.statusText, headers }));
 }
 
 // A file that is really there: the host answers a path it does not have

@@ -1347,12 +1347,6 @@ export const useAccountSecurityView = (host: CoreHost): AccountSecurityViewModel
 export const useHandoffView = (host: CoreHost): HandoffViewModel => (useScreenVersion(host, ScreenTarget.HANDOFF), host.viewHandoff());
 export const useExitConfirmView = (host: CoreHost): ExitConfirmView => (useScreenVersion(host, ScreenTarget.EXIT_CONFIRM), host.viewExitConfirm());
 
-export function useSessionHeader(host: CoreHost, sessionId: string): SessionHeaderView | undefined {
-  const subscribe = useCallback((cb: () => void) => (sessionId ? host.subscribe(ScreenTarget.SESSION, cb) : () => {}), [host, sessionId]);
-  useSyncExternalStore(subscribe, () => (sessionId ? host.version(ScreenTarget.SESSION) : 0));
-  return sessionId ? host.viewSessionHeader(sessionId) : undefined;
-}
-
 export function useSessionView(
   host: CoreHost, sessionId: string, window?: SessionWindowOptions,
   openOpts?: { refreshModels?: boolean },

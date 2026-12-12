@@ -1,25 +1,66 @@
 import "../../build/core/web/wasm_exec.js";
-import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
-import { concatWasmResponses, RemoteAgentCore } from "./core/projection";
-import { readV4RecordForNotify } from "./core/security-store-v4";
-import { renderText } from "./core/text";
-import {
-  EffectBatchSchema,
-  EventSchema,
-  type Event,
-} from "./gen/remoteagent/core/v1/app_pb";
-import {
-  SecurityKeyAgreedEventSchema,
-  SecurityOpenNotifyEventSchema,
-  type SecurityNotifyOpenedEffect,
-} from "./gen/remoteagent/core/v1/security_pb";
-import { NotifyKind } from "./gen/remoteagent/v1/relay_pb";
-import * as l10n from "./i18n";
+import { concatWasmResponses, RemoteAgentCore, type WireNotifyDisplay, type WireText } from "./core/projection";
+import { readV4RecordForNotify } from "./core/security-notify-idb";
+import { currentLocale } from "./i18n/locale-state";
+import { localeData, swNotifyMessages } from "./i18n/sw-notify.generated";
 
 const MAX_PAYLOAD = 3993;
 const SHELL_CACHE = "shell-v1";
 const ANY_VARY = { ignoreVary: true, ignoreSearch: true };
 type PushData = { title?: string; body?: string; tag?: string; session?: string; machine?: string; content?: string };
+
+// Wire enum numbers from proto/remoteagent/v1/relay.proto (NotifyKind).
+const NOTIFY_KIND_UNSPECIFIED = 0;
+const NOTIFY_KIND_TURN_ENDED = 2;
+const NOTIFY_KIND_SCHEDULED = 4;
+const NOTIFY_KIND_MACHINE_DISK = 5;
+
+type SwMsgVal = string | { readonly plural?: string; readonly select?: string; readonly forms: Readonly<Record<string, string>> };
+
+const pluralCache = new Map<string, Intl.PluralRules>();
+function t(key: string, args?: Record<string, string | number>): string {
+  const loc = currentLocale();
+  const table = (swNotifyMessages[loc] ?? swNotifyMessages[localeData.default]) as Readonly<Record<string, SwMsgVal>>;
+  const fallbackTable = swNotifyMessages[localeData.default] as Readonly<Record<string, SwMsgVal>>;
+  let val: SwMsgVal | undefined = table[key] ?? fallbackTable[key];
+  if (!val) return key;
+  const values = args ?? {};
+  if (typeof val !== "string") {
+    const selected = val.plural ? values[val.plural] : values[val.select!];
+    let form: string;
+    if (val.plural) {
+      let rules = pluralCache.get(loc);
+      if (!rules) {
+        rules = new Intl.PluralRules(loc);
+        pluralCache.set(loc, rules);
+      }
+      form = rules.select(Number(selected));
+    } else {
+      form = String(selected);
+    }
+    val = val.forms[form] ?? val.forms.other ?? "";
+  }
+  return val.replace(/\{([a-z][a-zA-Z0-9]*)\}/g, (_, name: string) => (name in values ? String(values[name]) : ""));
+}
+
+function renderWireText(wt?: WireText): string {
+  if (!wt) return "";
+  if (wt.join?.length) {
+    const sep = wt.separatorKey ? t(wt.separatorKey) : (wt.separatorLiteral ?? "");
+    return wt.join.map((p) => renderWireText(p)).filter(Boolean).join(sep);
+  }
+  if (wt.key) {
+    const args: Record<string, string | number> = {};
+    for (const a of wt.args ?? []) {
+      if (a.str !== undefined) args[a.name] = a.str;
+      else if (a.int !== undefined) args[a.name] = a.int;
+      else if (a.float !== undefined) args[a.name] = a.float;
+      else if (a.text !== undefined) args[a.name] = renderWireText(a.text);
+    }
+    return t(wt.key, args);
+  }
+  return wt.literal ?? "";
+}
 
 let swCore: RemoteAgentCore | undefined;
 let swCoreLoading: Promise<RemoteAgentCore> | undefined;
@@ -110,96 +151,40 @@ async function openNotifyViaCore(
   recordBlob: Uint8Array,
   xPrivate: CryptoKey,
   rawEnvelope: Uint8Array,
-  expectedKind: NotifyKind,
+  expectedKind: number,
   sessionId: string,
   machineId: string,
   tag: string,
   eventKey: string,
   fallbackBody: string,
-): Promise<SecurityNotifyOpenedEffect> {
+): Promise<{ error: string; verifyRecordUnchanged: boolean; display?: WireNotifyDisplay }> {
   const appCore = core.newAppCore();
   try {
-    let settled: SecurityNotifyOpenedEffect | undefined;
-    const queue: Event[] = [
-      create(EventSchema, {
-        nowMs: BigInt(Date.now()),
-        monoMs: 0n,
-        domain: {
-          case: "security",
-          value: {
-            event: {
-              case: "securityOpenNotify",
-              value: create(SecurityOpenNotifyEventSchema, {
-                opId: 1n,
-                recordBlob: new Uint8Array(recordBlob),
-                rawEnvelope: new Uint8Array(rawEnvelope),
-                nowMs: BigInt(Date.now()),
-                sessionId,
-                tag,
-                machineId,
-                expectedKind,
-                eventKey,
-                fallbackBody,
-              }),
-            },
-          },
-        },
-      }),
-    ];
-
-    while (queue.length > 0 && !settled) {
-      const ev = queue.shift()!;
-      const batch = fromBinary(EffectBatchSchema, appCore.dispatch(toBinary(EventSchema, ev)));
-      for (const eff of batch.effects) {
-        if (eff.domain.case !== "security") continue;
-        const secEff = eff.domain.value.effect;
-        if (secEff.case === "securityKeyAgree") {
-          const ka = secEff.value;
-          try {
-            if (ka.peerPublic.byteLength !== 32) throw new Error("invalid peer public");
-            const peerKey = await crypto.subtle.importKey("raw", new Uint8Array(ka.peerPublic), "X25519", false, []);
-            const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: "X25519", public: peerKey }, xPrivate, 256));
-            queue.push(
-              create(EventSchema, {
-                nowMs: BigInt(Date.now()),
-                domain: {
-                  case: "security",
-                  value: {
-                    event: {
-                      case: "securityKeyAgreed",
-                      value: create(SecurityKeyAgreedEventSchema, { opId: ka.opId, shared }),
-                    },
-                  },
-                },
-              }),
-            );
-          } catch (err) {
-            queue.push(
-              create(EventSchema, {
-                nowMs: BigInt(Date.now()),
-                domain: {
-                  case: "security",
-                  value: {
-                    event: {
-                      case: "securityKeyAgreed",
-                      value: create(SecurityKeyAgreedEventSchema, {
-                        opId: ka.opId,
-                        error: err instanceof Error ? err.message : String(err),
-                      }),
-                    },
-                  },
-                },
-              }),
-            );
-          }
-        } else if (secEff.case === "securityNotifyOpened") {
-          settled = secEff.value;
-          break;
-        }
+    let step = appCore.openNotifyStart(
+      Date.now(),
+      recordBlob,
+      rawEnvelope,
+      expectedKind,
+      sessionId,
+      machineId,
+      tag,
+      eventKey,
+      fallbackBody,
+    );
+    for (let rounds = 0; rounds < 8 && step.step === "agree"; rounds++) {
+      const { opId, peerPublic } = step;
+      try {
+        if (peerPublic.byteLength !== 32) throw new Error("invalid peer public");
+        const peerKey = await crypto.subtle.importKey("raw", new Uint8Array(peerPublic), "X25519", false, []);
+        const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: "X25519", public: peerKey }, xPrivate, 256));
+        step = appCore.openNotifyKeyAgreed(Date.now(), opId, shared, "");
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e);
+        step = appCore.openNotifyKeyAgreed(Date.now(), opId, undefined, msg);
       }
     }
-    if (!settled) throw new Error("missing notify result");
-    return settled;
+    if (step.step !== "opened") throw new Error("missing notify result");
+    return step;
   } finally {
     appCore.close();
   }
@@ -211,15 +196,15 @@ export async function pushContent(d: PushData): Promise<{ title: string; body: s
   const generic = { title: "remote-agent", body: typeof d.body === "string" ? d.body : "" };
   if (typeof d.tag !== "string") return generic;
   const expectedKind = d.tag.endsWith("/NOTIFY_KIND_SCHEDULED")
-    ? NotifyKind.SCHEDULED
+    ? NOTIFY_KIND_SCHEDULED
     : d.tag.endsWith("/NOTIFY_KIND_TURN_ENDED")
-      ? NotifyKind.TURN_ENDED
+      ? NOTIFY_KIND_TURN_ENDED
       : d.tag.endsWith("/NOTIFY_KIND_MACHINE_DISK")
-        ? NotifyKind.MACHINE_DISK
-        : NotifyKind.UNSPECIFIED;
-  if (expectedKind === NotifyKind.UNSPECIFIED) return generic;
-  if (expectedKind === NotifyKind.MACHINE_DISK) generic.body = l10n.t("machine_status.home_warning");
-  if (expectedKind === NotifyKind.SCHEDULED) generic.body = l10n.t("notifications.scheduled_tasks_have_new_results");
+        ? NOTIFY_KIND_MACHINE_DISK
+        : NOTIFY_KIND_UNSPECIFIED;
+  if (expectedKind === NOTIFY_KIND_UNSPECIFIED) return generic;
+  if (expectedKind === NOTIFY_KIND_MACHINE_DISK) generic.body = t("machine_status.home_warning");
+  if (expectedKind === NOTIFY_KIND_SCHEDULED) generic.body = t("notifications.scheduled_tasks_have_new_results");
   try {
     if (typeof d.content !== "string" || !d.content.length ||
         new TextEncoder().encode(JSON.stringify(d)).length > MAX_PAYLOAD) return generic;
@@ -230,7 +215,7 @@ export async function pushContent(d: PushData): Promise<{ title: string; body: s
 
     const sessionId = d.session ?? "";
     let eventKey = "";
-    if (expectedKind === NotifyKind.SCHEDULED) {
+    if (expectedKind === NOTIFY_KIND_SCHEDULED) {
       const prefix = `${sessionId}/`;
       const suffix = "/NOTIFY_KIND_SCHEDULED";
       if (d.tag.startsWith(prefix) && d.tag.endsWith(suffix) && d.tag.length > prefix.length + suffix.length) {
@@ -252,8 +237,8 @@ export async function pushContent(d: PushData): Promise<{ title: string; body: s
     );
     const display = opened.display;
     if (opened.error || !display?.valid) {
-      if (expectedKind !== NotifyKind.TURN_ENDED && display?.fullGenericBody) {
-        return { ...generic, body: renderText(display.fullGenericBody) };
+      if (expectedKind !== NOTIFY_KIND_TURN_ENDED && display?.fullGenericBody) {
+        return { ...generic, body: renderWireText(display.fullGenericBody) };
       }
       return generic;
     }
@@ -262,19 +247,19 @@ export async function pushContent(d: PushData): Promise<{ title: string; body: s
       if (!check || check.revision !== v4.revision) throw new Error("stale");
     }
 
-    if (display.kind === NotifyKind.MACHINE_DISK) {
+    if (display.kind === NOTIFY_KIND_MACHINE_DISK) {
       return {
-        title: renderText(display.title),
-        body: renderText(display.body),
+        title: renderWireText(display.title),
+        body: renderWireText(display.body),
         machineId: display.machineId,
         tag: display.tag,
       };
     }
-    if (display.kind === NotifyKind.TURN_ENDED) {
-      return { ...generic, body: renderText(display.fullGenericBody) };
+    if (display.kind === NOTIFY_KIND_TURN_ENDED) {
+      return { ...generic, body: renderWireText(display.fullGenericBody) };
     }
-    if (display.kind === NotifyKind.SCHEDULED) {
-      return { title: renderText(display.title), body: renderText(display.body) };
+    if (display.kind === NOTIFY_KIND_SCHEDULED) {
+      return { title: renderWireText(display.title), body: renderWireText(display.body) };
     }
     return generic;
   } catch {

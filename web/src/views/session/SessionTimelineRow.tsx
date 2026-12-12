@@ -1,3 +1,4 @@
+import { equals } from "@bufbuild/protobuf";
 import * as i18n from "../../i18n";
 import type { AttachmentExecutor } from "../../attachment-executor";
 import { renderText } from "../../core/text";
@@ -6,6 +7,7 @@ import {
   SessionInputNoticeKind,
   SessionNoteKind,
   SessionNoteTone,
+  SessionTimelineItemSchema,
   type SessionNotifyReceiptItem,
   type SessionTimelineItem,
 } from "../../gen/remoteagent/core/v1/session_view_pb";
@@ -247,6 +249,59 @@ function NotifyReceipt({ receipt: r }: { receipt: SessionNotifyReceiptItem }) {
   );
 }
 
+export interface TimelineRowProps {
+  item: SessionTimelineItem;
+  sessionId: string;
+  remote?: Remote;
+  locale: string;
+  attachments?: AttachmentExecutor;
+  outboxAttachments?: Map<string, readonly OutboxAttachmentSummary[]>;
+  onTerminal?: () => void;
+  onRestoreText?: (text: string, requestId?: string) => void;
+  onExpandGroup: (groupId: string) => void;
+}
+
+function timelineItemEqual(a: SessionTimelineItem, b: SessionTimelineItem): boolean {
+  if (a === b) return true;
+  if (a.id !== b.id || a.seq !== b.seq || a.endSeq !== b.endSeq || a.kind.case !== b.kind.case) {
+    return false;
+  }
+  switch (a.kind.case) {
+    case "agentMessage":
+      return a.kind.value.markdown === (b.kind as typeof a.kind).value.markdown;
+    case "reasoning":
+      return a.kind.value.markdown === (b.kind as typeof a.kind).value.markdown;
+    case "plan":
+      return a.kind.value.markdown === (b.kind as typeof a.kind).value.markdown;
+    default:
+      return equals(SessionTimelineItemSchema, a, b);
+  }
+}
+
+export function timelineRowPropsEqual(prev: TimelineRowProps, next: TimelineRowProps): boolean {
+  if (
+    prev.sessionId !== next.sessionId ||
+    prev.remote !== next.remote ||
+    prev.locale !== next.locale ||
+    prev.attachments !== next.attachments ||
+    prev.onTerminal !== next.onTerminal ||
+    prev.onRestoreText !== next.onRestoreText ||
+    prev.onExpandGroup !== next.onExpandGroup
+  ) {
+    return false;
+  }
+  if (!timelineItemEqual(prev.item, next.item)) return false;
+  if (next.item.kind.case === "inputState") {
+    const reqId = next.item.kind.value.requestId;
+    if (reqId) {
+      const pa = prev.outboxAttachments?.get(reqId);
+      const na = next.outboxAttachments?.get(reqId);
+      if (pa !== na) return false;
+    }
+  }
+  return true;
+}
+
 export const TimelineRow = memo(function TimelineRow({
   item,
   sessionId,
@@ -257,17 +312,7 @@ export const TimelineRow = memo(function TimelineRow({
   onTerminal,
   onRestoreText,
   onExpandGroup,
-}: {
-  item: SessionTimelineItem;
-  sessionId: string;
-  remote?: Remote;
-  locale: string;
-  attachments?: AttachmentExecutor;
-  outboxAttachments?: Map<string, readonly OutboxAttachmentSummary[]>;
-  onTerminal?: () => void;
-  onRestoreText?: (text: string, requestId?: string) => void;
-  onExpandGroup: (groupId: string) => void;
-}) {
+}: TimelineRowProps) {
   switch (item.kind.case) {
     case "userMessage": {
       const m = item.kind.value;
@@ -451,4 +496,4 @@ export const TimelineRow = memo(function TimelineRow({
     default:
       return null;
   }
-});
+}, timelineRowPropsEqual);

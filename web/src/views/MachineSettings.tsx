@@ -31,16 +31,19 @@ import type { Remote } from "../remote";
 import { DirectSettingsSheet } from "./ConnectionGroup";
 import { DeviceActions, useDeviceActionSucceeded } from "./DeviceManagement";
 import { OrchestratorRoleEditor, type ModelSelectionPatch, type OrchestratorRole } from "./NewTaskModels";
+import { Cpu as LCpu, Gauge as LGauge, MemoryStick as LMemoryStick } from "lucide-react";
 import {
   Check,
   ChevronLeft,
   ChevronRight,
-  CpuIcon,
   DiskIcon,
-  Gauge,
+  icon,
   LoaderCircle,
-  MemoryIcon,
 } from "../icons";
+
+const CpuIcon = icon(LCpu);
+const Gauge = icon(LGauge);
+const MemoryIcon = icon(LMemoryStick);
 import { Alert, Banner, NavBar, Sheet, StateMark, type Mark } from "../ui";
 
 const RING_R = 23;

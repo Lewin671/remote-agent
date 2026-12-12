@@ -408,6 +408,7 @@ struct ChatPane: View {
         let jump = context.sessionStore.scheduledJump(sessionID)
         let ready = vm != nil && (!tl.loading || tl.loaded || !rows.isEmpty)
         let openTerminal: (@MainActor @Sendable () -> Void)? = header.capabilities.terminalAvailable ? onTerminal : nil
+        let rowIDs = rows.map(\.id)
         ChatCollection(
             items: listItems(tl: tl, rows: rows, env: env),
             env: env,
@@ -432,7 +433,7 @@ struct ChatPane: View {
                 bottomCard: vm?.bottomCard ?? PBSessionBottomCardView()
             )
         }
-        .onChange(of: rows.map(\.id), initial: true) { oldIDs, newIDs in
+        .onChange(of: rowIDs, initial: true) { oldIDs, newIDs in
             let newFirstSeq = tl.windowFirstSeq
             if lastWindowFirstSeq > 0, newFirstSeq > 0, newFirstSeq < lastWindowFirstSeq, let oldFirst = oldIDs.first ?? lastRowIDs.first {
                 let idx = newIDs.firstIndex(of: oldFirst) ?? 0
@@ -447,7 +448,7 @@ struct ChatPane: View {
         .onChange(of: focusComposerTrigger) { _, _ in
             typing = true
         }
-        .modifier(ScheduledJumpObserver(rowIDs: rows.map(\.id), loaded: tl.loaded, jump: jump, anchorID: tl.anchorItemID) {
+        .modifier(ScheduledJumpObserver(rowIDs: rowIDs, loaded: tl.loaded, jump: jump, anchorID: tl.anchorItemID) {
             applyScheduledJump(rows: rows, tl: tl, jump: jump)
         })
         .debugSignal("session.end") { followEnd() }

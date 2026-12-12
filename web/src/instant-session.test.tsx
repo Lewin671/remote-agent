@@ -114,7 +114,7 @@ it("draws an unresolved link as a chat page before lookup returns", async () => 
   document.body.append(host);
   root = createRoot(host);
   await act(async () => root!.render(<Workspace remote={remote} />));
-  expect(openSpy).toHaveBeenCalledWith("linked-session", true, true);
+  expect(openSpy).toHaveBeenCalledWith("linked-session", true);
   expect(host.querySelector(".session .navbar, .session .dh")).not.toBeNull();
   expect(host.querySelector<HTMLTextAreaElement>(".draft")!.disabled).toBe(false);
   expect(host.textContent).not.toContain("正在打开会话");

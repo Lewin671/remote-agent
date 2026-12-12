@@ -1,3 +1,4 @@
+#if DEBUG
 import SwiftUI
 
 private let mixed = """
@@ -105,3 +106,4 @@ private struct Page: View {
 #Preview("Mixed document, dark, large text") { Page(text: mixed).preferredColorScheme(.dark).dynamicTypeSize(.accessibility2) }
 #Preview("Wide tables") { Page(text: tables) }
 #Preview("Nested lists") { Page(text: lists) }
+#endif

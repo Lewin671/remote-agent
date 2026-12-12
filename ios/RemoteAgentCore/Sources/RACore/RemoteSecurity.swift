@@ -5,12 +5,6 @@ import SwiftProtobuf
 extension Remote {
     // MARK: - Core Security Lifecycle & Workflows
 
-    public func setSecurityForeground(_ foreground: Bool) async {
-        await emitCoreEvent(PBCoreEvent.with {
-            $0.security.securityForeground = .with { $0.foreground = foreground }
-        })
-    }
-
     public func applySecurityTokenUpdated(_ eff: PBSecurityTokenUpdatedEffect) {
         if eff.cleared {
             securityStore.clearLoginToken(server: account.server, deviceId: account.deviceId)

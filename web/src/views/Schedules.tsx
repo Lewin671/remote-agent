@@ -19,7 +19,10 @@ import { renderText } from "../core/text";
 import { Markdown } from "../markdown";
 import { type Remote } from "../remote";
 import { Alert, Banner, Exp, NavBar, Segmented, Sheet, Switch, useDialogFocus, useEscape, useOverlayExit } from "../ui";
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Ellipsis, Info, LoaderCircle, X } from "../icons";
+import { Info as LInfo } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Ellipsis, icon, LoaderCircle, X } from "../icons";
+
+const Info = icon(LInfo);
 import { OrchestratorControls, OrchestratorRoleEditor, type ModelSelectionPatch, type OrchestratorRole } from "./NewTaskModels";
 import { DirPickerSheet, ProjectItem, ProjectList } from "./Projects";
 import { ScheduleMessageEditor, ScheduleMutationBanner, ScheduleText, ScheduleTextarea } from "./ScheduleText";

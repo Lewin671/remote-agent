@@ -134,22 +134,3 @@ extension View {
         modifier(Tick(now: now, seconds: seconds))
     }
 }
-
-/// The current time in milliseconds, handed to `content` again every
-/// `seconds` while the app is in front; for where only a part of a page
-/// needs the time. `content` is drawn again with the new time, never built
-/// anew: what it holds (scroll position, focus, its own state) stays.
-struct Ticking<Content: View>: View {
-    private let seconds: TimeInterval
-    private let content: (Int64) -> Content
-    @State private var now = nowMs()
-
-    init(every seconds: TimeInterval = 30, @ViewBuilder content: @escaping (_ now: Int64) -> Content) {
-        self.seconds = seconds
-        self.content = content
-    }
-
-    var body: some View {
-        content(now).ticking($now, every: seconds)
-    }
-}

@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 import RACore
 import RAProto
@@ -702,3 +703,4 @@ extension CoreHost {
     }
     #endif
 }
+#endif

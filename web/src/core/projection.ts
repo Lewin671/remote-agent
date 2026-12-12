@@ -35,6 +35,8 @@ export type NotifyStepResult =
   | { readonly step: "agree"; readonly opId: number; readonly peerPublic: Uint8Array }
   | { readonly step: "opened"; readonly error: string; readonly verifyRecordUnchanged: boolean; readonly display?: WireNotifyDisplay };
 
+export type NotifyStepSuccess = Extract<NotifyStepResult, { readonly step: string }>;
+
 export interface CoreWasmApi {
   readonly new: () => number;
   dispatch(handle: number, eventBytes?: Uint8Array): CoreWasmResult;
@@ -124,7 +126,7 @@ export class WasmAppCore {
     tag: string,
     eventKey: string,
     fallbackBody: string,
-  ): Exclude<NotifyStepResult, { readonly error: string }> {
+  ): NotifyStepSuccess {
     this.assertAlive();
     const res = this.api.openNotifyStart(
       this.handle,
@@ -139,7 +141,7 @@ export class WasmAppCore {
       fallbackBody,
     );
     if ("error" in res && !("step" in res)) throw new Error(res.error);
-    return res as Exclude<NotifyStepResult, { readonly error: string }>;
+    return res as NotifyStepSuccess;
   }
 
   openNotifyKeyAgreed(
@@ -147,11 +149,11 @@ export class WasmAppCore {
     opId: number,
     shared: Uint8Array | undefined,
     errMsg: string,
-  ): Exclude<NotifyStepResult, { readonly error: string }> {
+  ): NotifyStepSuccess {
     this.assertAlive();
     const res = this.api.openNotifyKeyAgreed(this.handle, nowMs, opId, shared, errMsg);
     if ("error" in res && !("step" in res)) throw new Error(res.error);
-    return res as Exclude<NotifyStepResult, { readonly error: string }>;
+    return res as NotifyStepSuccess;
   }
 
   close(): void {
@@ -215,15 +217,43 @@ export async function concatWasmResponses(
   }
   let index = 0;
   let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+  let stallTimer: ReturnType<typeof setTimeout> | undefined;
+  let rejectStall: ((err: Error) => void) | undefined;
+  const clearStall = () => {
+    if (stallTimer !== undefined) {
+      clearTimeout(stallTimer);
+      stallTimer = undefined;
+    }
+    rejectStall = undefined;
+  };
+  const armStall = <T,>(work: Promise<T>): Promise<T> => {
+    if (!stall) return work;
+    return new Promise<T>((resolve, reject) => {
+      rejectStall = reject;
+      stallTimer = setTimeout(() => {
+        stallTimer = undefined;
+        rejectStall = undefined;
+        reject(stall.late());
+      }, stall.ms);
+      work.then(
+        (value) => {
+          clearStall();
+          resolve(value);
+        },
+        (error) => {
+          clearStall();
+          reject(error);
+        },
+      );
+    });
+  };
   const stream = new ReadableStream<Uint8Array>({
     async pull(controller) {
       while (index < parts.length) {
         if (!reader) {
           const body = parts[index].body;
           if (!body) {
-            const buf = new Uint8Array(
-              await (stall ? withinTime(parts[index].arrayBuffer(), stall.ms, stall.late) : parts[index].arrayBuffer()),
-            );
+            const buf = new Uint8Array(await armStall(parts[index].arrayBuffer()));
             index++;
             if (buf.byteLength > 0) {
               controller.enqueue(buf);
@@ -233,7 +263,7 @@ export async function concatWasmResponses(
           }
           reader = body.getReader();
         }
-        const { done, value } = await (stall ? withinTime(reader.read(), stall.ms, stall.late) : reader.read());
+        const { done, value } = await armStall(reader.read());
         if (!done) {
           if (value && value.byteLength > 0) {
             controller.enqueue(value);
@@ -245,9 +275,12 @@ export async function concatWasmResponses(
         reader = undefined;
         index++;
       }
+      clearStall();
       controller.close();
     },
     async cancel(reason) {
+      clearStall();
+      if (rejectStall) rejectStall = undefined;
       if (reader) {
         await reader.cancel(reason).catch(() => undefined);
         reader = undefined;

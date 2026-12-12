@@ -3,11 +3,13 @@ import RACore
 import RAProto
 import SwiftUI
 
+#if DEBUG
 /// Where a folder's listing comes from in sample mode: a made-up tree.
 @MainActor
 struct DirectorySource {
     var list: @MainActor (_ machine: String, _ path: String) async throws -> PBListDirectoriesResponse
 }
+#endif
 
 /// Core-backed directory picker driven by `PBCoreDirPickerView`, isolated by `pickerKey`.
 struct CoreDirPicker: View {

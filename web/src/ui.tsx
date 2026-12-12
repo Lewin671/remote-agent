@@ -16,25 +16,6 @@ export function useRemote(remote?: Remote) {
   useSyncExternalStore(remote?.subscribe ?? NOOP_SUB, remote?.snapshot ?? NOOP_SNAP);
 }
 
-/** Re-renders every ms, for countdowns and relative times. */
-export function useNow(ms: number, enabled = true) {
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    let timer: ReturnType<typeof setInterval> | undefined;
-    const followVisibility = () => {
-      clearInterval(timer);
-      timer = undefined;
-      if (document.hidden || !enabled) return;
-      setNow(Date.now());
-      timer = setInterval(() => setNow(Date.now()), ms);
-    };
-    document.addEventListener("visibilitychange", followVisibility);
-    followVisibility();
-    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", followVisibility); };
-  }, [ms, enabled]);
-  return now;
-}
-
 /** What a state graphic says (design-system §2): a session's tone, or a
  * computer that is online, or a result not read yet. */
 export type Mark = Tone | "online" | "unread";

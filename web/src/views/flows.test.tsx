@@ -795,7 +795,7 @@ describe("an unknown session start", () => {
           sent.push({ id: slot!.requestId, prompt: cmd.value.prompt });
           if (attempt === 1) throw new CommandError("unknown_outcome", "连接超时", false, false, "unknown");
           if (attempt === 2) {
-            nowSpy.mockReturnValue(baseNow + 400_000);
+            nowSpy.mockReturnValue(baseNow + 700_000);
             throw new CommandError("path_changed", "expired");
           }
           throw new CommandError("unknown_outcome", "连接超时", false, false, "unknown");

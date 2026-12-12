@@ -235,7 +235,7 @@ export default defineConfig({
         // own they keep their name, and browsers their copy, across releases.
         manualChunks: (id) => {
           if (id.endsWith("/build/core/web/wasm_exec.js")) return "wasm_exec";
-          return /node_modules\/(react|react-dom|scheduler|@bufbuild|@connectrpc)\//.test(id) ? "vendor" : undefined;
+          return /node_modules\/(react|react-dom|scheduler|@bufbuild)\//.test(id) ? "vendor" : undefined;
         },
       },
     },

@@ -9,7 +9,7 @@ import {
   ClientPage, ClientsPage, LicensesPage, MachinePage, MachineStatusPage, NotificationsPage, PairCodePage, QuotaPage, RemovedScreen,
   ScheduleCreate, ScheduleDetail, SchedulesPage, SecurityPage, SettingsPage, UsagePage, inOwnFile, page,
 } from "./views/pages";
-import { useConnectionView, useCoreHost, useSchedulesView } from "./core/host";
+import { useConnectionView, useCoreHost, useSchedulesView, type CoreHost } from "./core/host";
 import { Plus } from "./icons";
 import { NavBar, useWide } from "./ui";
 
@@ -84,14 +84,30 @@ function useMainScrolled(route: string, wide: boolean) {
   return main;
 }
 
+function WideTasksEmpty({ host, go }: { host: CoreHost; go: Go }) {
+  const scheduling = useSchedulesView(host, 1).canCreate;
+  return (
+    <div className="center muted schedule-selection-empty">
+      <span>{l10n.t("home.ios_choose_task")}</span>
+      <button className="btn sm" disabled={!scheduling} onClick={() => go("tasks/new")}>
+        {l10n.t("home.new_schedule")}</button>
+    </div>
+  );
+}
+
+function TasksBottomBar({ host, remote, go }: { host: CoreHost; remote: Remote; go: Go }) {
+  const scheduling = useSchedulesView(host, 1).canCreate;
+  return (
+    <BottomBar remote={remote} go={go} active="tasks" action={{ label: l10n.t("home.new_schedule"), icon: <Plus />, onClick: () => go("tasks/new"), disabled: !scheduling }} />
+  );
+}
+
 export default function Workspace({ remote }: { remote: Remote }) {
   const [route, go] = useRoute();
   const host = useCoreHost(remote, go);
   const conn = useConnectionView(host);
   const remoteRemoved = useSyncExternalStore(remote.subscribe, () => remote.removed);
-  const schedulesVm = useSchedulesView(host, 1);
   const wide = useWide();
-  const scheduling = schedulesVm.canCreate;
   const parsed = parseRoute(route);
   const { kind, rest, arg } = parsed;
   const [sessionRouteMeta, setSessionRouteMeta] = useState<SessionRouteMeta | null>(null);
@@ -146,11 +162,7 @@ export default function Workspace({ remote }: { remote: Remote }) {
       : taskId ? <ScheduleDetail key={machineId + taskId} remote={remote} machineId={machineId} id={taskId} go={go} onBack={() => go("tasks")} />
       // Selecting a task marks its results read; a wide window starts with none selected.
       : wide ? (
-        <div className="center muted schedule-selection-empty">
-          <span>{l10n.t("home.ios_choose_task")}</span>
-          <button className="btn sm" disabled={!scheduling} onClick={() => go("tasks/new")}>
-            {l10n.t("home.new_schedule")}</button>
-        </div>
+        <WideTasksEmpty host={host} go={go} />
       ) : <SchedulesPage remote={remote} go={go} />;
   }
   // A wide window has no project page: its sidebar lists sessions and the main area starts one.
@@ -235,7 +247,7 @@ export default function Workspace({ remote }: { remote: Remote }) {
         <Suspense fallback={loading}>{page}</Suspense>
       </div>
       {kind === "tasks" && !arg && (
-        <BottomBar remote={remote} go={go} active="tasks" action={{ label: l10n.t("home.new_schedule"), icon: <Plus />, onClick: () => go("tasks/new"), disabled: !scheduling }} />
+        <TasksBottomBar host={host} remote={remote} go={go} />
       )}
     </div>
   );

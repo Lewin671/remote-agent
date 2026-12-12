@@ -51,18 +51,21 @@ import {
   GlassButton,
 } from "../ui";
 import { ConnCheck } from "./ConnCheck";
+import { Globe as LGlobe, Smartphone as LSmartphone, Tablet as LTablet } from "lucide-react";
 import {
   ChevronLeft,
   ChevronRight,
   DiskIcon,
-  Globe,
+  icon,
   Laptop,
   LoaderCircle,
   Plus,
-  Smartphone,
-  Tablet,
   Zap,
 } from "../icons";
+
+const Globe = icon(LGlobe);
+const Smartphone = icon(LSmartphone);
+const Tablet = icon(LTablet);
 import { StatusDotMark } from "./MachineSettings";
 
 export {

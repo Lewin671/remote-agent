@@ -21,7 +21,12 @@ import {
   type MachineStatusViewModel,
 } from "../gen/remoteagent/core/v1/machine_view_pb";
 import { Agent } from "../gen/remoteagent/v1/event_pb";
-import { CpuIcon, DiskIcon, MemoryIcon, TerminalIcon, ChevronRight } from "../icons";
+import { Cpu as LCpu, MemoryStick as LMemoryStick, SquareTerminal as LSquareTerminal } from "lucide-react";
+import { DiskIcon, ChevronRight, icon } from "../icons";
+
+const CpuIcon = icon(LCpu);
+const MemoryIcon = icon(LMemoryStick);
+const TerminalIcon = icon(LSquareTerminal);
 import {
   routeForProject,
   routeForUsage,

@@ -167,6 +167,15 @@ func hostMonoMs() -> Int64 {
 
 /// Owns `CoreClient`, feeds system/UI/transport events into Core, and executes every
 /// `Effect` emitted by Core across the transport, media, storage, and security subdomains.
+struct CoreHostDemoOptions: Sendable {
+    #if DEBUG
+    var directories: DirectorySource? = nil
+    var models: [String: PBListModelsResponse] = [:]
+    var mode: Bool = false
+    #endif
+    static let none = CoreHostDemoOptions()
+}
+
 actor CoreHost {
     struct TimerKey: Hashable {
         let kind: PBCoreTimerKind
@@ -213,6 +222,7 @@ actor CoreHost {
     let clock: @Sendable () -> Int64
     let monoClock: @Sendable () -> Int64
     let sleep: Sleeper
+    #if DEBUG
     var demoDirectories: DirectorySource?
     var demoModels: [String: PBListModelsResponse]
     var demoWorld = DemoWorld()
@@ -220,12 +230,16 @@ actor CoreHost {
     var demoSchedules: [String: Data] = [:]
     var demoScheduleSeen: [String: [PBScheduleSeenToken]] = [:]
     var demoSeeded = false
+    var demoMode: Bool
+    var demoRelayRpcTasks: [UInt64: Task<Void, Never>] = [:]
+    #else
+    let demoMode = false
+    #endif
     var onNavigate: @MainActor @Sendable (PBCoreNavigateEffect) -> Void
     var onScheduleNavigate: @MainActor @Sendable (PBScheduleNavigateEffect) -> Void
     var onSessionRemoved: (@Sendable (String) async -> Void)?
 
     var closed = false
-    var demoMode: Bool
     var started = false
     var foregrounded = false
 
@@ -283,7 +297,6 @@ actor CoreHost {
     var timers: [TimerKey: ScheduledTimer] = [:]
     var machinePollTimers: [String: ScheduledTimer] = [:]
     var ioTasks: [UUID: Task<Void, Never>] = [:]
-    var demoRelayRpcTasks: [UInt64: Task<Void, Never>] = [:]
     nonisolated let cacheChain = SerialChain()
     var accountGeneration: UInt64 = 0
     var clockTask: Task<Void, Never>?
@@ -296,6 +309,7 @@ actor CoreHost {
 
     nonisolated var account: Account { accountBox.withLock { $0 } }
 
+    #if DEBUG
     init(
         client: CoreClient,
         executor: (any CoreHostExecutor)?,
@@ -319,6 +333,94 @@ actor CoreHost {
         onNavigate: @escaping @MainActor @Sendable (PBCoreNavigateEffect) -> Void = { _ in },
         onScheduleNavigate: @escaping @MainActor @Sendable (PBScheduleNavigateEffect) -> Void = { _ in }
     ) {
+        self.init(
+            client: client,
+            executor: executor,
+            sharedSecurityExecutor: sharedSecurityExecutor,
+            closedFlag: closedFlag,
+            securityCallbacks: securityCallbacks,
+            screens: screens,
+            defaults: defaults,
+            scopeHmacKey: scopeHmacKey,
+            sharedFileStore: sharedFileStore,
+            sharedFileQueue: sharedFileQueue,
+            pendingStore: pendingStore,
+            draftStorageQueue: draftStorageQueue,
+            connQualityFiles: connQualityFiles,
+            clock: clock,
+            monoClock: monoClock,
+            sleep: sleep,
+            demo: CoreHostDemoOptions(directories: demoDirectories, models: demoModels, mode: demoMode),
+            onNavigate: onNavigate,
+            onScheduleNavigate: onScheduleNavigate
+        )
+    }
+    #else
+    init(
+        client: CoreClient,
+        executor: (any CoreHostExecutor)?,
+        sharedSecurityExecutor: SecurityExecutor? = nil,
+        closedFlag: OSAllocatedUnfairLock<Bool> = OSAllocatedUnfairLock<Bool>(initialState: false),
+        securityCallbacks: SecurityHostCallbacks = SecurityHostCallbacks(),
+        screens: CoreScreens,
+        defaults: ScopeDefaults = ScopeDefaults(),
+        scopeHmacKey: Data = Data(),
+        sharedFileStore: SharedFileStore = SharedFileStore(root: SharedFileCenter.defaultRoot),
+        sharedFileQueue: SharedFileStorageQueue = .shared,
+        pendingStore: PendingScope = PendingStore.ephemeral().scoped(),
+        draftStorageQueue: DraftStorageQueue = .shared,
+        connQualityFiles: ConnectionQualityFiles = ConnectionQualityFiles(),
+        clock: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
+        monoClock: @escaping @Sendable () -> Int64 = hostMonoMs,
+        sleep: @escaping Sleeper = realSleep,
+        onNavigate: @escaping @MainActor @Sendable (PBCoreNavigateEffect) -> Void = { _ in },
+        onScheduleNavigate: @escaping @MainActor @Sendable (PBScheduleNavigateEffect) -> Void = { _ in }
+    ) {
+        self.init(
+            client: client,
+            executor: executor,
+            sharedSecurityExecutor: sharedSecurityExecutor,
+            closedFlag: closedFlag,
+            securityCallbacks: securityCallbacks,
+            screens: screens,
+            defaults: defaults,
+            scopeHmacKey: scopeHmacKey,
+            sharedFileStore: sharedFileStore,
+            sharedFileQueue: sharedFileQueue,
+            pendingStore: pendingStore,
+            draftStorageQueue: draftStorageQueue,
+            connQualityFiles: connQualityFiles,
+            clock: clock,
+            monoClock: monoClock,
+            sleep: sleep,
+            demo: .none,
+            onNavigate: onNavigate,
+            onScheduleNavigate: onScheduleNavigate
+        )
+    }
+    #endif
+
+    init(
+        client: CoreClient,
+        executor: (any CoreHostExecutor)?,
+        sharedSecurityExecutor: SecurityExecutor? = nil,
+        closedFlag: OSAllocatedUnfairLock<Bool> = OSAllocatedUnfairLock<Bool>(initialState: false),
+        securityCallbacks: SecurityHostCallbacks = SecurityHostCallbacks(),
+        screens: CoreScreens,
+        defaults: ScopeDefaults = ScopeDefaults(),
+        scopeHmacKey: Data = Data(),
+        sharedFileStore: SharedFileStore = SharedFileStore(root: SharedFileCenter.defaultRoot),
+        sharedFileQueue: SharedFileStorageQueue = .shared,
+        pendingStore: PendingScope = PendingStore.ephemeral().scoped(),
+        draftStorageQueue: DraftStorageQueue = .shared,
+        connQualityFiles: ConnectionQualityFiles = ConnectionQualityFiles(),
+        clock: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
+        monoClock: @escaping @Sendable () -> Int64 = hostMonoMs,
+        sleep: @escaping Sleeper = realSleep,
+        demo: CoreHostDemoOptions,
+        onNavigate: @escaping @MainActor @Sendable (PBCoreNavigateEffect) -> Void = { _ in },
+        onScheduleNavigate: @escaping @MainActor @Sendable (PBScheduleNavigateEffect) -> Void = { _ in }
+    ) {
         self.client = client
         let shellReqs = (try? client.view(PBCoreScreen.with { $0.appRoot = PBAppRootScreenRequest() }).appRoot)?.shellRequirements
         self.calendarMonthHistory = Int(shellReqs?.calendarMonthHistory ?? 0)
@@ -339,9 +441,11 @@ actor CoreHost {
         self.clock = clock
         self.monoClock = monoClock
         self.sleep = sleep
-        self.demoDirectories = demoDirectories
-        self.demoModels = demoModels
-        self.demoMode = demoMode
+        #if DEBUG
+        self.demoDirectories = demo.directories
+        self.demoModels = demo.models
+        self.demoMode = demo.mode
+        #endif
         self.onNavigate = onNavigate
         self.onScheduleNavigate = onScheduleNavigate
         self.randomIdPool = (0..<16).map { _ in newRequestId() }
@@ -387,7 +491,9 @@ actor CoreHost {
         executor = nil
         accountBox.withLock { $0 = Account(server: "", deviceId: "", accountId: "") }
         cancelAllMachinePollTimers()
+        #if DEBUG
         cancelAllDemoRelayRpcTasks()
+        #endif
         sharedFileHandlers = nil
         attachmentHandlers = nil
         onSessionRemoved = nil
@@ -578,7 +684,9 @@ actor CoreHost {
         clockTask = nil
         cancelAllTimers()
         cancelAllMachinePollTimers()
+        #if DEBUG
         cancelAllDemoRelayRpcTasks()
+        #endif
         cancelIOTasks()
         executor?.detachDirectStreams()
         await dispatch { $0.security.securityForeground = .with { $0.foreground = false } }
@@ -629,7 +737,9 @@ actor CoreHost {
         clockTask = nil
         cancelAllTimers()
         cancelAllMachinePollTimers()
+        #if DEBUG
         cancelAllDemoRelayRpcTasks()
+        #endif
         cancelIOTasks()
         sharedFileHandlers = nil
         attachmentHandlers = nil
@@ -1050,42 +1160,42 @@ actor CoreHost {
             settingsVM, machineStatusVM, machineSettingsVM, quotaVM, usageVM, devicesVM, clientDetailVM,
             directDiagnosticsVM, sessionVMs, sessionDraftVMs, scheduleStripVMs
         ] in
-            if let appRootVM, screens.acceptRender(.appRoot, seq: seq) { screens.appRoot = appRootVM }
-            if let onboardingVM, screens.acceptRender(.onboarding, seq: seq) { screens.onboarding = onboardingVM }
-            if let exitConfirmVM, screens.acceptRender(.exitConfirm, seq: seq) { screens.exitConfirm = exitConfirmVM }
+            if let appRootVM, screens.acceptRender(.appRoot, seq: seq), screens.appRoot != appRootVM { screens.appRoot = appRootVM }
+            if let onboardingVM, screens.acceptRender(.onboarding, seq: seq), screens.onboarding != onboardingVM { screens.onboarding = onboardingVM }
+            if let exitConfirmVM, screens.acceptRender(.exitConfirm, seq: seq), screens.exitConfirm != exitConfirmVM { screens.exitConfirm = exitConfirmVM }
             guard accountGenLock.withLock({ $0 == gen }) else { return }
-            if let homeVM, screens.acceptRender(.home, seq: seq) { screens.home = homeVM }
-            if let connectionVM, screens.acceptRender(.connection, seq: seq) { screens.connection = connectionVM }
-            if let addDeviceVM, screens.acceptRender(.addDevice, seq: seq) { screens.addDevice = addDeviceVM }
-            if let accountSecurityVM, screens.acceptRender(.accountSecurity, seq: seq) { screens.accountSecurity = accountSecurityVM }
-            if let handoffVM, screens.acceptRender(.handoff, seq: seq) { screens.handoff = handoffVM }
+            if let homeVM, screens.acceptRender(.home, seq: seq), screens.home != homeVM { screens.home = homeVM }
+            if let connectionVM, screens.acceptRender(.connection, seq: seq), screens.connection != connectionVM { screens.connection = connectionVM }
+            if let addDeviceVM, screens.acceptRender(.addDevice, seq: seq), screens.addDevice != addDeviceVM { screens.addDevice = addDeviceVM }
+            if let accountSecurityVM, screens.acceptRender(.accountSecurity, seq: seq), screens.accountSecurity != accountSecurityVM { screens.accountSecurity = accountSecurityVM }
+            if let handoffVM, screens.acceptRender(.handoff, seq: seq), screens.handoff != handoffVM { screens.handoff = handoffVM }
             if let projectVM {
-                if projectVM.hasDetail, screens.acceptRender(.projectDetail, seq: seq) { screens.projectDetail = projectVM.detail }
-                if projectVM.hasManage, screens.acceptRender(.manageProjects, seq: seq) { screens.manageProjects = projectVM.manage }
+                if projectVM.hasDetail, screens.acceptRender(.projectDetail, seq: seq), screens.projectDetail != projectVM.detail { screens.projectDetail = projectVM.detail }
+                if projectVM.hasManage, screens.acceptRender(.manageProjects, seq: seq), screens.manageProjects != projectVM.manage { screens.manageProjects = projectVM.manage }
             }
             for (pk, vm) in dirPickerVMs where screens.acceptRender(.dirPicker(pk), seq: seq) {
-                screens.dirPickers[pk] = vm
+                if screens.dirPickers[pk] != vm { screens.dirPickers[pk] = vm }
             }
-            if let newSessionVM, screens.acceptRender(.newSession, seq: seq) { screens.newSession = newSessionVM }
-            if let schedulesVM, screens.acceptRender(.schedules, seq: seq) { screens.schedules = schedulesVM }
-            if let scheduleDetailVM, screens.acceptRender(.scheduleDetail, seq: seq) { screens.scheduleDetail = scheduleDetailVM }
-            if let scheduleFormVM, screens.acceptRender(.scheduleForm, seq: seq) { screens.scheduleForm = scheduleFormVM }
-            if let settingsVM, screens.acceptRender(.settings, seq: seq) { screens.settings = settingsVM }
-            if let machineStatusVM, screens.acceptRender(.machineStatus, seq: seq) { screens.machineStatus = machineStatusVM }
-            if let machineSettingsVM, screens.acceptRender(.machineSettings, seq: seq) { screens.machineSettings = machineSettingsVM }
-            if let quotaVM, screens.acceptRender(.quota, seq: seq) { screens.quota = quotaVM }
-            if let usageVM, screens.acceptRender(.usageView, seq: seq) { screens.usageView = usageVM }
-            if let devicesVM, screens.acceptRender(.devices, seq: seq) { screens.devices = devicesVM }
-            if let clientDetailVM, screens.acceptRender(.clientDetail, seq: seq) { screens.clientDetail = clientDetailVM }
-            if let directDiagnosticsVM, screens.acceptRender(.directDiagnostics, seq: seq) { screens.directDiagnostics = directDiagnosticsVM }
+            if let newSessionVM, screens.acceptRender(.newSession, seq: seq), screens.newSession != newSessionVM { screens.newSession = newSessionVM }
+            if let schedulesVM, screens.acceptRender(.schedules, seq: seq), screens.schedules != schedulesVM { screens.schedules = schedulesVM }
+            if let scheduleDetailVM, screens.acceptRender(.scheduleDetail, seq: seq), screens.scheduleDetail != scheduleDetailVM { screens.scheduleDetail = scheduleDetailVM }
+            if let scheduleFormVM, screens.acceptRender(.scheduleForm, seq: seq), screens.scheduleForm != scheduleFormVM { screens.scheduleForm = scheduleFormVM }
+            if let settingsVM, screens.acceptRender(.settings, seq: seq), screens.settings != settingsVM { screens.settings = settingsVM }
+            if let machineStatusVM, screens.acceptRender(.machineStatus, seq: seq), screens.machineStatus != machineStatusVM { screens.machineStatus = machineStatusVM }
+            if let machineSettingsVM, screens.acceptRender(.machineSettings, seq: seq), screens.machineSettings != machineSettingsVM { screens.machineSettings = machineSettingsVM }
+            if let quotaVM, screens.acceptRender(.quota, seq: seq), screens.quota != quotaVM { screens.quota = quotaVM }
+            if let usageVM, screens.acceptRender(.usageView, seq: seq), screens.usageView != usageVM { screens.usageView = usageVM }
+            if let devicesVM, screens.acceptRender(.devices, seq: seq), screens.devices != devicesVM { screens.devices = devicesVM }
+            if let clientDetailVM, screens.acceptRender(.clientDetail, seq: seq), screens.clientDetail != clientDetailVM { screens.clientDetail = clientDetailVM }
+            if let directDiagnosticsVM, screens.acceptRender(.directDiagnostics, seq: seq), screens.directDiagnostics != directDiagnosticsVM { screens.directDiagnostics = directDiagnosticsVM }
             for (sid, vm) in sessionVMs where screens.acceptRender(.session(sid), seq: seq) {
-                screens.sessions[sid] = vm
+                if screens.sessions[sid] != vm { screens.sessions[sid] = vm }
             }
             for (sid, vm) in sessionDraftVMs where screens.acceptRender(.sessionDraft(sid), seq: seq) {
-                screens.sessionDrafts[sid] = vm
+                if screens.sessionDrafts[sid] != vm { screens.sessionDrafts[sid] = vm }
             }
             for (sid, vm) in scheduleStripVMs where screens.acceptRender(.scheduleStrip(sid), seq: seq) {
-                screens.scheduleStrips[sid] = vm
+                if screens.scheduleStrips[sid] != vm { screens.scheduleStrips[sid] = vm }
             }
         }
     }
@@ -1130,8 +1240,8 @@ actor CoreHost {
         await MainActor.run { [screens, seq, gen, accountGenLock, updates] in
             guard accountGenLock.withLock({ $0 == gen }) else { return }
             for (sid, vm) in updates where screens.acceptRender(.session(sid), seq: seq) {
-                screens.sessions[sid] = vm
-                if vm.composer.hasDraft, screens.acceptRender(.sessionDraft(sid), seq: seq) {
+                if screens.sessions[sid] != vm { screens.sessions[sid] = vm }
+                if vm.composer.hasDraft, screens.acceptRender(.sessionDraft(sid), seq: seq), screens.sessionDrafts[sid] != vm.composer.draft {
                     screens.sessionDrafts[sid] = vm.composer.draft
                 }
             }
@@ -1160,8 +1270,8 @@ actor CoreHost {
         )
         let sched = Self.makeScheduleLocalContext(nowMs: nowMs)
         // Two events: `lifecycle` and `schedules` are distinct branches of `Event.domain`,
-        // so setting both on one event keeps only the last and Core never gets the calendar.
-        await dispatch { $0.lifecycle.clockUpdated = cal }
+        // so dispatch the first with deferred render so both coalesce into a single render pass.
+        await dispatchDeferredRender { $0.lifecycle.clockUpdated = cal }
         await dispatch { $0.schedules.scheduleLocalContext = sched }
     }
 

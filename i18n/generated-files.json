@@ -22,5 +22,6 @@
   "web/src/i18n/generated-en.ts",
   "web/src/i18n/generated.ts",
   "web/src/i18n/locale-vectors.json",
-  "web/src/i18n/startup.generated.ts"
+  "web/src/i18n/startup.generated.ts",
+  "web/src/i18n/sw-notify.generated.ts"
 ]

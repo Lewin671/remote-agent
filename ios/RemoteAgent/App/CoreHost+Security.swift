@@ -86,6 +86,7 @@ extension CoreHost {
         var onPersistLastServer: @Sendable (String) async -> Void = { _ in }
     }
 
+    #if DEBUG
     /// Creates a process-wide single-core host that starts via `ClientInitEvent` before any
     /// account is loaded and keeps one `CoreClient` + `SecurityExecutor` across account lifecycles.
     static func singleCore(
@@ -109,6 +110,90 @@ extension CoreHost {
         callbacks: SecurityHostCallbacks = SecurityHostCallbacks(),
         onNavigate: @escaping @MainActor @Sendable (PBCoreNavigateEffect) -> Void = { _ in },
         onScheduleNavigate: @escaping @MainActor @Sendable (PBScheduleNavigateEffect) -> Void = { _ in }
+    ) throws -> CoreHost {
+        try singleCoreImpl(
+            store: store,
+            http: http,
+            allowPlainHttp: allowPlainHttp,
+            screens: screens,
+            defaults: defaults,
+            sharedFileStore: sharedFileStore,
+            sharedFileQueue: sharedFileQueue,
+            pendingStore: pendingStore,
+            draftStorageQueue: draftStorageQueue,
+            connQualityFiles: connQualityFiles,
+            demo: CoreHostDemoOptions(directories: demoDirectories, models: demoModels, mode: demoMode),
+            scopeHmacKey: scopeHmacKey,
+            clock: clock,
+            sleep: sleep,
+            relayRpcOverride: relayRpcOverride,
+            callbacks: callbacks,
+            onNavigate: onNavigate,
+            onScheduleNavigate: onScheduleNavigate
+        )
+    }
+    #else
+    static func singleCore(
+        store: any SecurityStoreV4,
+        http: HTTP,
+        allowPlainHttp: Bool,
+        screens: CoreScreens,
+        defaults: UserDefaults = .standard,
+        sharedFileStore: SharedFileStore = SharedFileStore(root: SharedFileCenter.defaultRoot),
+        sharedFileQueue: SharedFileStorageQueue = .shared,
+        pendingStore: PendingScope = PendingStore.ephemeral().scoped(),
+        draftStorageQueue: DraftStorageQueue = .shared,
+        connQualityFiles: ConnectionQualityFiles = ConnectionQualityFiles(),
+        scopeHmacKey: Data = Data(),
+        clock: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
+        sleep: @escaping Sleeper = realSleep,
+        relayRpcOverride: SecurityExecutor.RelayRpcOverride? = nil,
+        callbacks: SecurityHostCallbacks = SecurityHostCallbacks(),
+        onNavigate: @escaping @MainActor @Sendable (PBCoreNavigateEffect) -> Void = { _ in },
+        onScheduleNavigate: @escaping @MainActor @Sendable (PBScheduleNavigateEffect) -> Void = { _ in }
+    ) throws -> CoreHost {
+        try singleCoreImpl(
+            store: store,
+            http: http,
+            allowPlainHttp: allowPlainHttp,
+            screens: screens,
+            defaults: defaults,
+            sharedFileStore: sharedFileStore,
+            sharedFileQueue: sharedFileQueue,
+            pendingStore: pendingStore,
+            draftStorageQueue: draftStorageQueue,
+            connQualityFiles: connQualityFiles,
+            demo: .none,
+            scopeHmacKey: scopeHmacKey,
+            clock: clock,
+            sleep: sleep,
+            relayRpcOverride: relayRpcOverride,
+            callbacks: callbacks,
+            onNavigate: onNavigate,
+            onScheduleNavigate: onScheduleNavigate
+        )
+    }
+    #endif
+
+    private static func singleCoreImpl(
+        store: any SecurityStoreV4,
+        http: HTTP,
+        allowPlainHttp: Bool,
+        screens: CoreScreens,
+        defaults: UserDefaults,
+        sharedFileStore: SharedFileStore,
+        sharedFileQueue: SharedFileStorageQueue,
+        pendingStore: PendingScope,
+        draftStorageQueue: DraftStorageQueue,
+        connQualityFiles: ConnectionQualityFiles,
+        demo: CoreHostDemoOptions,
+        scopeHmacKey: Data,
+        clock: @escaping @Sendable () -> Int64,
+        sleep: @escaping Sleeper,
+        relayRpcOverride: SecurityExecutor.RelayRpcOverride?,
+        callbacks: SecurityHostCallbacks,
+        onNavigate: @escaping @MainActor @Sendable (PBCoreNavigateEffect) -> Void,
+        onScheduleNavigate: @escaping @MainActor @Sendable (PBScheduleNavigateEffect) -> Void
     ) throws -> CoreHost {
         let client = try CoreClient()
         let holder = WeakHost()
@@ -139,9 +224,7 @@ extension CoreHost {
             clock: clock,
             monoClock: hostMonoMs,
             sleep: sleep,
-            demoDirectories: demoDirectories,
-            demoModels: demoModels,
-            demoMode: demoMode,
+            demo: demo,
             onNavigate: onNavigate,
             onScheduleNavigate: onScheduleNavigate
         )

@@ -20,8 +20,9 @@ function load(answers: Record<string, Answer[]>) {
   const cache = {
     match: async (key: string | { url: string }) => stored.get(typeof key === "string" ? key : new URL(key.url).pathname)?.clone(),
     put: async (key: string, res: Response) => {
+      const body = await res.blob();
       puts.push(key);
-      stored.set(key, res);
+      stored.set(key, new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers }));
     },
     keys: async () => [...stored.keys()].map((k) => ({ url: "https://app.example.com" + k })),
     delete: async (key: { url: string }) => stored.delete(new URL(key.url).pathname),

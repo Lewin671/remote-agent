@@ -4,8 +4,6 @@
 
 import {
   ArrowDown as LArrowDown,
-  ArrowLeft as LArrowLeft,
-  ArrowRight as LArrowRight,
   ArrowUp as LArrowUp,
   Bell as LBell,
   Check as LCheck,
@@ -16,25 +14,18 @@ import {
   ChevronLeft as LChevronLeft,
   ChevronRight as LChevronRight,
   ChevronUp as LChevronUp,
-  CornerDownLeft as LCornerDownLeft,
   Ellipsis as LEllipsis,
-  Globe as LGlobe,
   Image as LImage,
-  Info as LInfo,
-  Keyboard as LKeyboard,
   Laptop as LLaptop,
   CloudOff as LCloudOff,
   LoaderCircle as LLoaderCircle,
-  Maximize2 as LMaximize2,
   MessageCircle as LMessageCircle,
   Minus as LMinus,
   Paperclip as LPaperclip,
   Plus as LPlus,
   Search as LSearch,
   Settings as LSettings,
-  Smartphone as LSmartphone,
   Square as LSquare,
-  Tablet as LTablet,
   X as LX,
   File as LFile,
   type LucideIcon,
@@ -48,18 +39,14 @@ import {
   Share as LShare,
   Download as LDownload,
   Trash2 as LTrash2,
-  Cpu as LCpu,
-  Gauge as LGauge,
-  MemoryStick as LMemoryStick,
   HardDrive as LHardDrive,
-  SquareTerminal as LSquareTerminal,
   Zap as LZap,
 } from "lucide-react";
 
 /** An icon as tall as the text around it and in that text's color, drawn
  * with 1.8 lines, hidden from screen readers: the button or the words
  * beside it carry the name. */
-function icon(Icon: LucideIcon, base = "ic", fixed?: LucideProps) {
+export function icon(Icon: LucideIcon, base = "ic", fixed?: LucideProps) {
   return function I({ className, ...props }: LucideProps) {
     return <Icon size="1em" strokeWidth={1.8} aria-hidden {...fixed} {...props} className={className ? `${base} ${className}` : base} />;
   };
@@ -112,22 +99,8 @@ export const MessageCircle = icon(LMessageCircle);
 export const Settings = icon(LSettings);
 /** A photo or video to add to a message. */
 export const ImageIcon = icon(LImage);
-/** Settings info row; also leads a stopped task's banner. */
-export const Info = icon(LInfo);
 /** A computer. */
 export const Laptop = icon(LLaptop);
-/** A client: a browser, a phone, a tablet. */
-export const Globe = icon(LGlobe);
-export const Smartphone = icon(LSmartphone);
-export const Tablet = icon(LTablet);
-/** The terminal's remaining arrow keys and its return key. */
-export const ArrowLeft = icon(LArrowLeft);
-export const ArrowRight = icon(LArrowRight);
-export const CornerDownLeft = icon(LCornerDownLeft);
-/** Brings up the on-screen keyboard for the terminal. */
-export const Keyboard = icon(LKeyboard);
-/** Fits the terminal to this screen. */
-export const Maximize2 = icon(LMaximize2);
 
 /** Scheduled tasks. */
 export const Clock = icon(LClock);
@@ -142,12 +115,7 @@ export const ShareIcon = icon(LShare);
 export const DownloadIcon = icon(LDownload);
 export const TrashIcon = icon(LTrash2);
 
-/** A computer's status: the processor, the memory, the disk, and a process in the ranking. */
-export const CpuIcon = icon(LCpu);
-export const MemoryIcon = icon(LMemoryStick);
+/** A computer's disk status. */
 export const DiskIcon = icon(LHardDrive);
-export const TerminalIcon = icon(LSquareTerminal);
 /** Direct connection marker. */
 export const Zap = icon(LZap);
-/** Usage & speed indicator. */
-export const Gauge = icon(LGauge);

@@ -759,8 +759,6 @@ h1, h2, h3 { font-weight: var(--w7); }
 .tstate .btns { margin-top: 14px; }
 .tstate .btn { background: rgba(255,255,255,.13); color: #f5f5f7; }
 .tstate .btn.pri { background: #f5f5f7; color: #000; }
-.tstate .det { display: flex; align-items: center; justify-content: center; width: 100%; color: var(--tc-link); font-size: 15px; min-height: 44px; word-break: break-all; text-align: center; }
-.tstate span.det { color: rgba(245,245,247,.7); font-size: 13px; }
 /* The key bar: a glass capsule of two rows, every key at least 44×44. */
 .keys { flex: none; display: flex; flex-direction: column; gap: 4px; margin: 4px 12px max(12px, env(safe-area-inset-bottom)); padding: 7px; border-radius: 27px; }
 .keyrow { display: flex; gap: 4px; }

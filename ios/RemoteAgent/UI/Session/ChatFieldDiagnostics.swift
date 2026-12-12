@@ -43,8 +43,11 @@ private final class ChatStallMonitor: @unchecked Sendable {
     func foreground(_ value: Bool, at time: UInt64) {
         queue.async { [self] in
             active = value
-            if !value { recorder.suspend(at: time) }
-            if timer == nil && value {
+            if !value {
+                timer?.cancel()
+                timer = nil
+                recorder.suspend(at: time)
+            } else if timer == nil {
                 let timer = DispatchSource.makeTimerSource(queue: queue)
                 timer.schedule(deadline: .now(), repeating: .milliseconds(500))
                 timer.setEventHandler { @Sendable [weak self] in self?.poll() }

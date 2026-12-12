@@ -210,18 +210,22 @@ extension CoreHost {
     func handleTransportEffect(_ outer: PBCoreEffect) async -> Bool {
         switch outer.transport.effect {
         case .relayRpc(let eff):
+            #if DEBUG
             if demoMode {
                 handleDemoRelayRpc(eff)
                 return true
             }
+            #endif
             _ = sharedSecurityExecutor?.handleEffect(outer)
             return true
 
         case .relayRpcCancel(let eff):
+            #if DEBUG
             if demoMode {
                 cancelDemoRelayRpc(eff)
                 return true
             }
+            #endif
             _ = sharedSecurityExecutor?.handleEffect(outer)
             return true
 
@@ -257,16 +261,19 @@ extension CoreHost {
             return true
 
         case .dispatchCommand(let c):
-            if !(await handleDemoDispatchCommand(c)) {
-                await dispatch {
-                    $0.transport.commandOutcome = .with {
-                        $0.requestID = c.requestID
-                        $0.attemptID = c.attemptID
-                        $0.source = .local
-                        $0.notForwarded = true
-                        $0.transportCode = "failed_precondition"
-                        $0.transportDetail = "missing command executor"
-                    }
+            #if DEBUG
+            if await handleDemoDispatchCommand(c) {
+                return true
+            }
+            #endif
+            await dispatch {
+                $0.transport.commandOutcome = .with {
+                    $0.requestID = c.requestID
+                    $0.attemptID = c.attemptID
+                    $0.source = .local
+                    $0.notForwarded = true
+                    $0.transportCode = "failed_precondition"
+                    $0.transportDetail = "missing command executor"
                 }
             }
             return true

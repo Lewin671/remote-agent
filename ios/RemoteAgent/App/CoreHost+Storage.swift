@@ -843,6 +843,7 @@ extension CoreHost {
             return true
 
         case .scheduleReadCache(let r):
+            #if DEBUG
             if demoMode {
                 demoReplies.append(.with {
                     $0.schedules.scheduleCacheLoaded = .with {
@@ -853,6 +854,7 @@ extension CoreHost {
                 })
                 return true
             }
+            #endif
             let gen = accountGeneration
             let fallback = PBCoreEvent.with {
                 $0.schedules.scheduleCacheLoaded = .with {
@@ -911,6 +913,7 @@ extension CoreHost {
             return true
 
         case .scheduleLoadSeen(let l):
+            #if DEBUG
             if demoMode {
                 let toks = demoScheduleSeen[l.machineID]
                 demoReplies.append(.with {
@@ -923,6 +926,7 @@ extension CoreHost {
                 })
                 return true
             }
+            #endif
             let loaded = defaults.loadScheduleSeen(machineID: l.machineID)
             await dispatch {
                 $0.schedules.scheduleSeenLoaded = .with {
