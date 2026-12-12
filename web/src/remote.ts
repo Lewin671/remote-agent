@@ -85,6 +85,13 @@ export interface FrameStream {
 
 export { apiBase, errorText };
 
+export class RemoteDisposedError extends Error {
+  constructor() {
+    super();
+    this.name = "RemoteDisposedError";
+  }
+}
+
 export class TerminalOpenError extends Error {
   constructor(message: string, readonly closeReason: TerminalStateReason) {
     super(message);
@@ -137,6 +144,7 @@ export class Remote implements CoreExecutor {
   private token = "";
   private tokenWrites: Promise<void> = Promise.resolve();
   private closed = false;
+  private disposed = false;
   private legs = new Map<bigint, { ws: FrameStream; stopped: boolean }>();
   private listeners = new Set<() => void>();
   private version = 0;
@@ -183,11 +191,17 @@ export class Remote implements CoreExecutor {
     return r;
   }
 
+  get isDisposed(): boolean {
+    return this.disposed;
+  }
+
   attachHost(host: CoreHost) {
+    if (this.disposed) return;
     this.host = host;
   }
 
   private ensureHost(): CoreHost {
+    if (this.disposed) throw new RemoteDisposedError();
     if (!this.host) getCoreHost(this);
     return this.host!;
   }
@@ -247,13 +261,14 @@ export class Remote implements CoreExecutor {
   }>();
 
   start() {
+    if (this.disposed) return;
     this.closed = false;
     // stop() closes the executor for good, so a page that was hidden and came
     // back needs a fresh one; otherwise every handshake is silently dropped.
     if (this.directExec.isClosed) this.directExec = this.newDirectExecutor();
     this.unwatchSecurityPush?.();
     this.unwatchSecurityPush = watchSecurityPush(() => {
-      if (!this.closed) {
+      if (!this.closed && !this.disposed) {
         void this.ensureHost().securityClient.syncNow(true, this.token).catch(() => undefined);
       }
     });
@@ -272,6 +287,8 @@ export class Remote implements CoreExecutor {
   }
 
   dispose(disposeHost = true) {
+    if (this.disposed) return;
+    this.disposed = true;
     this.stop();
     this.secExec.close();
     if (disposeHost) {
@@ -294,12 +311,14 @@ export class Remote implements CoreExecutor {
   }
 
   setNetwork(available: boolean, signature?: string) {
+    if (this.disposed) return;
     this.network = available;
     this.ensureHost().setNetwork(available, signature);
     this.changed(true);
   }
 
   loadMoreSessions(): Promise<boolean> {
+    if (this.disposed) return Promise.resolve(false);
     this.ensureHost().homeRetryLoad();
     return Promise.resolve(true);
   }
@@ -928,6 +947,7 @@ export class Remote implements CoreExecutor {
   }
 
   async loadDevices(_describe = true): Promise<void> {
+    if (this.disposed) return;
     try {
       await this.ensureHost().securityClient.syncNow(false, this.token);
       await this.ensureHost().refreshDevices();

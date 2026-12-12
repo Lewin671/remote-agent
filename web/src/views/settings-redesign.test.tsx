@@ -46,7 +46,9 @@ import {
   NotificationsScreenView,
   SettingsScreenView,
 } from "./Settings";
-import { PushRegistrationState } from "../core/host";
+import { CoreHost, PushRegistrationState } from "../core/host";
+import { Remote } from "../remote";
+import Workspace from "../Workspace";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -810,5 +812,54 @@ describe("Stylesheet invariants (46px/34px alignment, desktop 640px pane, 200% w
     expect(css).toMatch(/@container\s*\(max-width:\s*21rem\)/);
     expect(css).toMatch(/\.nowrap\s*\{[^}]*white-space:\s*nowrap/);
     expect(css).toMatch(/\.cli-sw-row\.locked\s+\.sw\s*\{[^}]*opacity:\s*\.4/);
+  });
+});
+
+describe("Browser notification prefs sync on direct subroute visit and visibilitychange", () => {
+  afterEach(() => {
+    location.hash = "";
+    localStorage.clear();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("calls syncBrowserPrefs when directly visiting #/settings/notifications and on foreground return", async () => {
+    localStorage.setItem("ra-push", JSON.stringify({ attention: true, turns: false, scheduled: true }));
+    let permission: NotificationPermission = "default";
+    vi.stubGlobal("Notification", { get permission() { return permission; } });
+    vi.stubGlobal("PushManager", class {});
+    vi.stubGlobal("navigator", {
+      serviceWorker: {},
+      userAgent: "Mozilla/5.0 Chrome/120.0",
+      onLine: true,
+    });
+    location.hash = "#/settings/notifications";
+
+    class StubRemote extends Remote {
+      constructor() { super({ server: "https://ra.example.com", deviceId: "dev-notif-direct" }); }
+      override securityConfig() { return undefined; }
+    }
+    const remote = new StubRemote();
+    const coreHost = new CoreHost(undefined);
+    coreHost.attachRemote(remote);
+    const syncSpy = vi.spyOn(coreHost, "syncBrowserPrefs");
+    try {
+      await mountAsync(<Workspace remote={remote} />);
+      expect(syncSpy).toHaveBeenCalled();
+      expect(coreHost.viewSettings().notifications?.notifyAttention).toBe(true);
+      expect(coreHost.viewSettings().notifications?.pushState).toBe(PushRegistrationState.DISABLED);
+
+      // User grants permission in browser settings and returns to foreground tab.
+      permission = "granted";
+      Object.defineProperty(document, "hidden", { value: false, configurable: true });
+      await act(async () => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      expect(coreHost.viewSettings().notifications?.pushState).toBe(PushRegistrationState.ACTIVE);
+    } finally {
+      await act(async () => { root?.unmount(); });
+      root = undefined;
+      coreHost.dispose();
+    }
   });
 });

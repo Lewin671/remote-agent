@@ -602,12 +602,19 @@ export class OpfsSharedFileStore implements SharedFileStore {
     const { part, meta, bin } = this.names(fileId);
     try {
       if (totalSizeBytes === 0) {
-        const binHandle = await dir.getFileHandle(bin, { create: true });
-        if (typeof binHandle.createWritable !== "function") {
-          this.opfsDisabled = true;
-          return this.fallback.commitPartial(sessionId, fileId, totalSizeBytes);
+        let binHandle: FileSystemFileHandle;
+        try {
+          binHandle = await dir.getFileHandle(bin, { create: true });
+          if (typeof binHandle.createWritable !== "function") {
+            await removeEntryQuiet(dir, bin);
+            this.opfsDisabled = true;
+            return this.fallback.commitPartial(sessionId, fileId, totalSizeBytes);
+          }
+          await writeOpfs(binHandle, false, async () => undefined);
+        } catch (emptyErr) {
+          await removeEntryQuiet(dir, bin);
+          throw emptyErr;
         }
-        await writeOpfs(binHandle, false, async () => undefined);
         await removeEntryQuiet(dir, part);
         await removeEntryQuiet(dir, meta);
         return await binHandle.getFile();
@@ -638,20 +645,27 @@ export class OpfsSharedFileStore implements SharedFileStore {
       }
 
       // Fallback when OPFS move() is unavailable: stream-copy in 1 MiB slices without loading whole file into RAM.
-      const binHandle = await dir.getFileHandle(bin, { create: true });
-      if (typeof binHandle.createWritable !== "function") {
-        this.opfsDisabled = true;
-        return this.fallback.commitPartial(sessionId, fileId, totalSizeBytes);
-      }
-      const srcFile = await partHandle.getFile();
-      const COPY_SLICE = 1024 * 1024;
-      await writeOpfs(binHandle, false, async (w) => {
-        for (let off = 0; off < totalSizeBytes; off += COPY_SLICE) {
-          const end = Math.min(totalSizeBytes, off + COPY_SLICE);
-          const buf = await srcFile.slice(off, end).arrayBuffer();
-          if (buf.byteLength > 0) await w.write(new Uint8Array(buf));
+      let binHandle: FileSystemFileHandle;
+      try {
+        binHandle = await dir.getFileHandle(bin, { create: true });
+        if (typeof binHandle.createWritable !== "function") {
+          await removeEntryQuiet(dir, bin);
+          this.opfsDisabled = true;
+          return this.fallback.commitPartial(sessionId, fileId, totalSizeBytes);
         }
-      });
+        const srcFile = await partHandle.getFile();
+        const COPY_SLICE = 1024 * 1024;
+        await writeOpfs(binHandle, false, async (w) => {
+          for (let off = 0; off < totalSizeBytes; off += COPY_SLICE) {
+            const end = Math.min(totalSizeBytes, off + COPY_SLICE);
+            const buf = await srcFile.slice(off, end).arrayBuffer();
+            if (buf.byteLength > 0) await w.write(new Uint8Array(buf));
+          }
+        });
+      } catch (copyErr) {
+        await removeEntryQuiet(dir, bin);
+        throw copyErr;
+      }
       await removeEntryQuiet(dir, part);
       await removeEntryQuiet(dir, meta);
       return await binHandle.getFile();

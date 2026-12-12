@@ -130,3 +130,28 @@ it("renders Core structured join banner and dispatches banner action", async () 
   await act(async () => actBtn.click());
   expect(host.onboardingJoinBannerAction).toHaveBeenCalledOnce();
 });
+
+it("does not call viewOnboarding on unmount when CoreHost is already closed", async () => {
+  const { host } = makeFakeHost({
+    step: JoinPairingStep.COMPARE_SAS,
+    sasEmoji: ["🦊", "🌵", "🚲", "🎈"],
+    canCancel: true,
+  });
+  let closed = false;
+  Object.defineProperty(host, "isClosed", { get: () => closed, configurable: true });
+  const origViewOnboarding = host.viewOnboarding;
+  host.viewOnboarding = vi.fn(() => {
+    if (closed) throw new Error("WasmAppCore already closed");
+    return origViewOnboarding();
+  });
+
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+  await act(async () => root!.render(<Setup host={host} />));
+
+  closed = true;
+  await act(async () => root!.unmount());
+  root = undefined;
+  expect(host.onboardingJoinCancel).not.toHaveBeenCalled();
+});

@@ -1053,4 +1053,126 @@ describe("CoreHost real Core WASM shared-file smoke test", () => {
       vi.useRealTimers();
     }
   });
+
+  it("removes 0-byte .bin on copy error when OPFS move() is unavailable so scanLocal stays partial", async () => {
+    type DirMap = Map<string, Uint8Array | DirMap>;
+    const rootMap: DirMap = new Map();
+    const makeDir = (name: string, map: DirMap): FileSystemDirectoryHandle => {
+      const makeFileHandle = (fname: string): FileSystemFileHandle => ({
+        kind: "file",
+        name: fname,
+        // Intentionally omit move() to exercise the non-move() stream-copy fallback path.
+        async createWritable(opts?: { keepExistingData?: boolean }) {
+          let buf = opts?.keepExistingData && map.get(fname) instanceof Uint8Array
+            ? new Uint8Array(map.get(fname) as Uint8Array)
+            : new Uint8Array(0);
+          return {
+            async write(chunk: unknown) {
+              if (fname.endsWith(".bin")) {
+                const err = new Error("disk full");
+                err.name = "QuotaExceededError";
+                throw err;
+              }
+              if (typeof chunk === "string") {
+                buf = new TextEncoder().encode(chunk);
+                return;
+              }
+              if (chunk instanceof Uint8Array) {
+                buf = chunk.slice();
+                return;
+              }
+              const rec = chunk as { type: string; position?: number; data: Uint8Array };
+              const pos = rec.position ?? 0;
+              const end = pos + rec.data.byteLength;
+              const next = new Uint8Array(Math.max(buf.byteLength, end));
+              next.set(buf);
+              next.set(rec.data, pos);
+              buf = next;
+            },
+            async truncate(size: number) {
+              const next = new Uint8Array(size);
+              next.set(buf.subarray(0, size));
+              buf = next;
+            },
+            async close() { map.set(fname, buf); },
+            async abort() {},
+          };
+        },
+        async getFile() {
+          const cur = map.get(fname);
+          if (!(cur instanceof Uint8Array)) {
+            const err = new Error("missing");
+            err.name = "NotFoundError";
+            throw err;
+          }
+          return new File([new Uint8Array(cur)], fname);
+        },
+      } as unknown as FileSystemFileHandle);
+
+      return {
+        kind: "directory",
+        name,
+        async getDirectoryHandle(sub: string, opts?: { create?: boolean }) {
+          let next = map.get(sub);
+          if (!next) {
+            if (!opts?.create) {
+              const err = new Error("missing");
+              err.name = "NotFoundError";
+              throw err;
+            }
+            next = new Map();
+            map.set(sub, next);
+          }
+          return makeDir(sub, next as DirMap);
+        },
+        async getFileHandle(fname: string, opts?: { create?: boolean }) {
+          if (!map.has(fname)) {
+            if (!opts?.create) {
+              const err = new Error("missing");
+              err.name = "NotFoundError";
+              throw err;
+            }
+            map.set(fname, new Uint8Array());
+          }
+          return makeFileHandle(fname);
+        },
+        async removeEntry(entryName: string) { map.delete(entryName); },
+        async *entries() {
+          for (const [k, v] of map.entries()) {
+            yield [k, v instanceof Uint8Array ? makeFileHandle(k) : makeDir(k, v)];
+          }
+        },
+      } as unknown as FileSystemDirectoryHandle;
+    };
+
+    vi.stubGlobal("navigator", {
+      storage: { getDirectory: async () => makeDir("", rootMap) },
+    });
+
+    const store = new OpfsSharedFileStore();
+    const payload = new Uint8Array([1, 2, 3, 4]);
+    const digest = await sha256Of(payload);
+    await store.writeChunk({
+      sessionId: "s-copy",
+      fileId: "f-copy",
+      displayName: "copy.bin",
+      offset: 0n,
+      data: payload,
+      totalSizeBytes: 4n,
+      chunkBytes: 16,
+      committedOffset: 4n,
+      expectedSha256: digest,
+      resetPartial: true,
+    });
+
+    await expect(store.commitPartial("s-copy", "f-copy", 4)).rejects.toThrow(StorageQuotaError);
+
+    const sessionDir = (rootMap.get("remote-agent-shared-files") as DirMap).get(safeSegment("s-copy")) as DirMap;
+    expect(sessionDir.has(`${safeSegment("f-copy")}.bin`)).toBe(false);
+    expect(sessionDir.has(`${safeSegment("f-copy")}.part`)).toBe(true);
+    expect(sessionDir.has(`${safeSegment("f-copy")}.meta.json`)).toBe(true);
+    const scanned = await store.scanLocal();
+    expect(scanned).toHaveLength(1);
+    expect(scanned[0].completed).toBe(false);
+  });
 });

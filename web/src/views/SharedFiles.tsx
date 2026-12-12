@@ -97,29 +97,56 @@ function useLocalMediaThumb(
     }
     const previewBlob = new Blob([blob], { type: file.webPreviewMime });
     let alive = true;
-    const urlsToRevoke: string[] = [];
+    const activeUrls = new Set<string>();
+    const createTrackedUrl = (b: Blob) => {
+      const u = URL.createObjectURL(b);
+      activeUrls.add(u);
+      return u;
+    };
+    const revokeTrackedUrl = (u: string) => {
+      if (activeUrls.delete(u)) URL.revokeObjectURL(u);
+    };
+    const cleanups: Array<() => void> = [];
     const reportDuration = (durationSec: number | undefined) => {
-      if (remote && file.hasMediaDuration && durationSec !== undefined && Number.isFinite(durationSec) && durationSec > 0) {
+      if (remote && !remote.isDisposed && file.hasMediaDuration && durationSec !== undefined && Number.isFinite(durationSec) && durationSec > 0) {
         getCoreHost(remote).sharedFileDurationProbed(sessionId, file.fileId, durationSec * 1000);
       }
     };
 
     if (file.webPreviewKind === SharedFileWebPreviewKind.IMAGE) {
-      const url = URL.createObjectURL(previewBlob);
-      urlsToRevoke.push(url);
+      const url = createTrackedUrl(previewBlob);
       setThumbUrl(url);
     } else if (file.webPreviewKind === SharedFileWebPreviewKind.VIDEO) {
-      const videoUrl = URL.createObjectURL(previewBlob);
+      const videoUrl = createTrackedUrl(previewBlob);
       const video = document.createElement("video");
       video.preload = "auto";
       video.muted = true;
       video.playsInline = true;
       let captured = false;
       let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
+      const releaseVideo = () => {
+        if (fallbackTimer !== undefined) {
+          clearTimeout(fallbackTimer);
+          fallbackTimer = undefined;
+        }
+        video.onloadeddata = null;
+        video.onseeked = null;
+        video.onerror = null;
+        video.removeAttribute("src");
+        try { video.load(); } catch { /* ignore */ }
+        revokeTrackedUrl(videoUrl);
+      };
+      cleanups.push(releaseVideo);
       const captureFrame = () => {
-        if (captured) return;
+        if (captured || !alive) {
+          releaseVideo();
+          return;
+        }
         captured = true;
-        clearTimeout(fallbackTimer);
+        if (fallbackTimer !== undefined) {
+          clearTimeout(fallbackTimer);
+          fallbackTimer = undefined;
+        }
         const durationSec = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : undefined;
         reportDuration(durationSec);
         let drew = false;
@@ -135,13 +162,12 @@ function useLocalMediaThumb(
               const h = video.videoHeight * scale;
               ctx.drawImage(video, (88 - w) / 2, (88 - h) / 2, w, h);
               drew = true;
+              releaseVideo();
               canvas.toBlob(
                 (thumbBlob) => {
-                  URL.revokeObjectURL(videoUrl);
                   if (!alive) return;
                   if (thumbBlob) {
-                    const url = URL.createObjectURL(thumbBlob);
-                    urlsToRevoke.push(url);
+                    const url = createTrackedUrl(thumbBlob);
                     setThumbUrl(url);
                   } else {
                     setThumbUrl(undefined);
@@ -156,12 +182,15 @@ function useLocalMediaThumb(
           drew = false;
         }
         if (!drew) {
-          URL.revokeObjectURL(videoUrl);
+          releaseVideo();
           if (alive) setThumbUrl(undefined);
         }
       };
       video.onloadeddata = () => {
-        if (!alive) return;
+        if (!alive) {
+          releaseVideo();
+          return;
+        }
         const seekTo = Number.isFinite(video.duration) && video.duration > 0 ? Math.min(0.25, video.duration / 2) : 0;
         if (seekTo > 0) {
           video.onseeked = captureFrame;
@@ -171,28 +200,34 @@ function useLocalMediaThumb(
           captureFrame();
         }
       };
-      video.onerror = () => {
-        clearTimeout(fallbackTimer);
-        URL.revokeObjectURL(videoUrl);
-      };
+      video.onerror = releaseVideo;
       video.src = videoUrl;
     } else if (file.webPreviewKind === SharedFileWebPreviewKind.AUDIO) {
       setThumbUrl(undefined);
-      const audioUrl = URL.createObjectURL(previewBlob);
+      const audioUrl = createTrackedUrl(previewBlob);
       const audio = document.createElement("audio");
       audio.preload = "metadata";
+      const releaseAudio = () => {
+        audio.onloadedmetadata = null;
+        audio.onerror = null;
+        audio.removeAttribute("src");
+        try { audio.load(); } catch { /* ignore */ }
+        revokeTrackedUrl(audioUrl);
+      };
+      cleanups.push(releaseAudio);
       audio.onloadedmetadata = () => {
         const durationSec = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : undefined;
-        URL.revokeObjectURL(audioUrl);
+        releaseAudio();
         if (alive) reportDuration(durationSec);
       };
-      audio.onerror = () => URL.revokeObjectURL(audioUrl);
+      audio.onerror = releaseAudio;
       audio.src = audioUrl;
     }
 
     return () => {
       alive = false;
-      for (const u of urlsToRevoke) URL.revokeObjectURL(u);
+      for (const fn of cleanups) fn();
+      for (const u of [...activeUrls]) revokeTrackedUrl(u);
     };
   }, [remote, sessionId, file.fileId, file.status, file.webPreviewKind, file.webPreviewMime, file.hasMediaDuration, blob]);
 

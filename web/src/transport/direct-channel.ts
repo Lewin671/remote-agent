@@ -589,7 +589,7 @@ export class DirectChannel {
     for (const [key, part] of this.partial) this.drop(key, part);
     if (this.verifying) this.releaseVerifying(this.verifying);
     for (const raw of this.waiting.splice(0)) this.options.budget.free(this.options.peer, 1, raw.byteLength, 1);
-    cleanup(() => this.pc.close(), () => this.options.closed(reason), () => this.releaseReservation());
+    cleanup(() => this.pc.close(), () => this.releaseReservation(), () => this.options.closed(reason));
   }
 
   private releaseReservation() {

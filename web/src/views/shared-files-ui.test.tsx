@@ -530,3 +530,99 @@ it("web security: saves always as application/octet-stream, previews only Core-a
   expect(openSpy).not.toHaveBeenCalled();
   expect(clicked.every((a) => a.getAttribute("target") === null)).toBe(true);
 });
+
+it("cleans up video/audio ObjectURLs, timers, handlers, and media src on unmount", async () => {
+  vi.useFakeTimers();
+  const r = makeDemo();
+  const createdUrls: string[] = [];
+  const revokedUrls: string[] = [];
+  vi.spyOn(URL, "createObjectURL").mockImplementation(() => {
+    const u = `blob:media-${createdUrls.length + 1}`;
+    createdUrls.push(u);
+    return u;
+  });
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation((u) => {
+    revokedUrls.push(u);
+  });
+  const mediaEls: HTMLMediaElement[] = [];
+  const origCreateElement = document.createElement.bind(document);
+  vi.spyOn(document, "createElement").mockImplementation(((tag: string, opts?: ElementCreationOptions) => {
+    const el = origCreateElement(tag, opts);
+    if (tag === "video" || tag === "audio") {
+      mediaEls.push(el as HTMLMediaElement);
+    }
+    return el;
+  }) as typeof document.createElement);
+
+  try {
+    const vid = create(SessionSharedFileItemSchema, {
+      fileId: "leak-vid",
+      displayName: "clip.mp4",
+      sizeBytes: 100n,
+      sizeText: create(TextSchema, { literal: "100 B" }),
+      displayPath: "~/clip.mp4",
+      kind: SharedFileKind.VIDEO,
+      status: SharedFileCardStatus.DOWNLOADED,
+      webPreviewKind: SharedFileWebPreviewKind.VIDEO,
+      webPreviewMime: "video/mp4",
+      hasMediaDuration: true,
+    });
+    const aud = create(SessionSharedFileItemSchema, {
+      fileId: "leak-aud",
+      displayName: "voice.mp3",
+      sizeBytes: 50n,
+      sizeText: create(TextSchema, { literal: "50 B" }),
+      displayPath: "~/voice.mp3",
+      kind: SharedFileKind.AUDIO,
+      status: SharedFileCardStatus.DOWNLOADED,
+      webPreviewKind: SharedFileWebPreviewKind.AUDIO,
+      webPreviewMime: "audio/mpeg",
+      hasMediaDuration: true,
+    });
+    r.sharedFileStore.seedCompleted("s-leak", "leak-vid", new Blob(["video"], { type: "application/octet-stream" }));
+    r.sharedFileStore.seedCompleted("s-leak", "leak-aud", new Blob(["audio"], { type: "application/octet-stream" }));
+    await getCoreHost(r).sharedFiles.ensureBlob("s-leak", "leak-vid");
+    await getCoreHost(r).sharedFiles.ensureBlob("s-leak", "leak-aud");
+
+    await mount(
+      <SharedFileCards
+        remote={r}
+        sessionId="s-leak"
+        files={[vid, aud]}
+      />,
+    );
+
+    expect(createdUrls).toHaveLength(2);
+    const videoEl = mediaEls.find((e) => e.tagName === "VIDEO") as HTMLVideoElement;
+    const audioEl = mediaEls.find((e) => e.tagName === "AUDIO") as HTMLAudioElement;
+    expect(videoEl).toBeTruthy();
+    expect(audioEl).toBeTruthy();
+
+    // Trigger onloadeddata with duration > 0 so fallbackTimer (450ms) is armed, then unmount before seek completes.
+    Object.defineProperty(videoEl, "duration", { value: 10, configurable: true });
+    const videoLoadSpy = vi.spyOn(videoEl, "load").mockImplementation(() => undefined);
+    const audioLoadSpy = vi.spyOn(audioEl, "load").mockImplementation(() => undefined);
+    videoEl.onloadeddata?.(new Event("loadeddata"));
+
+    await act(async () => { root!.unmount(); });
+    root = undefined;
+
+    // Both URLs revoked exactly once, handlers cleared, src removed, load() called.
+    expect(revokedUrls).toEqual(["blob:media-1", "blob:media-2"]);
+    expect(videoEl.onloadeddata).toBeNull();
+    expect(videoEl.onseeked).toBeNull();
+    expect(videoEl.onerror).toBeNull();
+    expect(videoEl.getAttribute("src")).toBeNull();
+    expect(videoLoadSpy).toHaveBeenCalledTimes(1);
+    expect(audioEl.onloadedmetadata).toBeNull();
+    expect(audioEl.onerror).toBeNull();
+    expect(audioEl.getAttribute("src")).toBeNull();
+    expect(audioLoadSpy).toHaveBeenCalledTimes(1);
+
+    // Advancing past the 450ms fallbackTimer must not fire or double-revoke.
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(revokedUrls).toEqual(["blob:media-1", "blob:media-2"]);
+  } finally {
+    vi.useRealTimers();
+  }
+});

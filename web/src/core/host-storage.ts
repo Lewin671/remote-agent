@@ -680,7 +680,7 @@ export class HostStorageBridge {
         }
         const opId = eff.pushApplyOpId;
         if (opId > 0n) {
-          const buildApplied = (ok: boolean, errorDetail = "") => {
+          const buildApplied = (ok: boolean, errorDetail = "", retryable = false) => {
             const ns = readNotificationState();
             return create(PushPrefsAppliedEventSchema, {
               opId,
@@ -689,6 +689,7 @@ export class HostStorageBridge {
               permission: ns.permission,
               pushState: ok ? ns.pushState : PushRegistrationState.FAILED,
               errorDetail,
+              retryable,
             });
           };
           const remote = this.host.remote;
@@ -703,7 +704,7 @@ export class HostStorageBridge {
             void setPushPrefs(
               remote,
               nextPrefs,
-              () => !this.cacheWritesBlocked && !this.host.isClosed && this.cacheEpoch === epoch,
+              () => !this.cacheWritesBlocked && !this.host.isClosed && this.cacheEpoch === epoch && this.host.remote === remote,
             ).then(
               () => {
                 if (!this.host.isClosed && this.cacheEpoch === epoch) {
@@ -712,7 +713,10 @@ export class HostStorageBridge {
               },
               (err) => {
                 if (!this.host.isClosed && this.cacheEpoch === epoch) {
-                  this.host.dispatchSettings({ case: "pushPrefsApplied", value: buildApplied(false, errorMessage(err)) });
+                  const retryable = typeof (err as { retryable?: unknown })?.retryable === "boolean"
+                    ? Boolean((err as { retryable?: boolean }).retryable)
+                    : false;
+                  this.host.dispatchSettings({ case: "pushPrefsApplied", value: buildApplied(false, errorMessage(err), retryable) });
                 }
               },
             );
@@ -736,7 +740,50 @@ export class HostStorageBridge {
 
       case "syncPushSubscription": {
         const remote = this.host.remote;
-        if (remote && !this.host.isClosed) void restorePushPrefs(remote);
+        if (!remote || this.host.isClosed || this.cacheWritesBlocked) return true;
+        const epoch = this.cacheEpoch;
+        const isCurrent = () => {
+          if (this.host.isClosed || this.cacheWritesBlocked || this.cacheEpoch !== epoch || this.host.remote !== remote) return false;
+          const c = this.host.viewConnection();
+          return !remote.removed && !c.removed && c.connected;
+        };
+        void restorePushPrefs(remote, isCurrent).then(
+          (synced) => {
+            if (!synced || this.host.isClosed || this.cacheWritesBlocked || this.cacheEpoch !== epoch) return;
+            const ns = readNotificationState();
+            this.host.dispatchSettings({
+              case: "pushPrefsApplied",
+              value: create(PushPrefsAppliedEventSchema, {
+                opId: 0n,
+                ok: true,
+                supported: ns.supported,
+                permission: ns.permission,
+                pushState: ns.pushState,
+                errorDetail: "",
+                retryable: false,
+              }),
+            });
+          },
+          (err) => {
+            if (this.host.isClosed || this.cacheWritesBlocked || this.cacheEpoch !== epoch) return;
+            const ns = readNotificationState();
+            const retryable = typeof (err as { retryable?: unknown })?.retryable === "boolean"
+              ? Boolean((err as { retryable?: boolean }).retryable)
+              : true;
+            this.host.dispatchSettings({
+              case: "pushPrefsApplied",
+              value: create(PushPrefsAppliedEventSchema, {
+                opId: 0n,
+                ok: false,
+                supported: ns.supported,
+                permission: ns.permission,
+                pushState: PushRegistrationState.FAILED,
+                errorDetail: errorMessage(err),
+                retryable,
+              }),
+            });
+          },
+        );
         return true;
       }
 

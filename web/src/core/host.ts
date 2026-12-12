@@ -4,7 +4,7 @@ import type { ImagePrepareFn } from "../attachment-executor";
 import type { AttachmentStore } from "../attachment-store";
 import { describeBrowser } from "../devices";
 import * as l10n from "../i18n";
-import type { Remote } from "../remote";
+import { RemoteDisposedError, type Remote } from "../remote";
 import type { SharedFileStore } from "../shared-file-store";
 import {
   CLOCK_TICK_MS, defaultRaceTimeout, INITIAL_ENTROPY_COUNT,
@@ -347,7 +347,10 @@ export class CoreHost {
     const prev = this._remote;
     this._remote = undefined;
     this._executor = this.explicitExecutor;
-    if (prev) prev.dispose(false);
+    if (prev) {
+      hosts.delete(prev);
+      prev.dispose(false);
+    }
     this.started = false;
     this.storage.resetOnDetach();
     this.media.resetOnDetach();
@@ -393,6 +396,7 @@ export class CoreHost {
       });
       this.dispatchLifecycle({ case: "networkChanged", value: create(NetworkChangedEventSchema, { available, signature: "" }) });
       this.storage.restoreScheduleEndedPref();
+      this.syncBrowserPrefs();
     };
     if (this._executor?.securityEffect && this._executor?.securityConfig?.() && !this.storage.isSecurityBootstrapped) {
       void this.storage.ensureSecurityBootstrapped().then(emitLifecycleStart);
@@ -1257,6 +1261,9 @@ const hosts = new WeakMap<Remote, CoreHost>();
 export function getCoreHost(remote: Remote): CoreHost {
   let host = hosts.get(remote);
   if (!host) {
+    if (remote.isDisposed) {
+      throw new RemoteDisposedError();
+    }
     host = new CoreHost(remote);
     hosts.set(remote, host);
   }

@@ -1,6 +1,7 @@
 import { createElement, Suspense } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
+import { parseRoute, safeDecodeURIComponent } from "../Workspace";
 import { inOwnFile, page } from "./pages";
 
 it("tells a route whose page is in a file of its own from one drawn at once", async () => {
@@ -15,4 +16,11 @@ it("renders a preloaded lazy page synchronously without falling back to Suspense
   const html = renderToStaticMarkup(createElement(Suspense, { fallback: createElement("span", null, "loading") }, createElement(Sample)));
   expect(html).toContain("ready");
   expect(html).not.toContain("loading");
+});
+
+it("tolerates malformed percent-encoding in hash routes without throwing URIError", () => {
+  expect(safeDecodeURIComponent("%E0%A4%A")).toBe("%E0%A4%A");
+  expect(safeDecodeURIComponent("a%2Fb")).toBe("a/b");
+  expect(parseRoute("s/%E0%A4%A")).toMatchObject({ kind: "s", arg: "%E0%A4%A" });
+  expect(parseRoute("tasks/%E0%A4%A/%ZZ")).toMatchObject({ kind: "tasks", rest: ["%E0%A4%A", "%ZZ"] });
 });

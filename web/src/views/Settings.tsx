@@ -569,6 +569,9 @@ export function NotificationsScreenView({
 export function NotificationsPage({ remote, onBack }: { remote: Remote; onBack: () => void }) {
   const host = useCoreHost(remote);
   const vm = useSettingsView(host);
+  useEffect(() => {
+    host.syncBrowserPrefs();
+  }, [host]);
   return (
     <NotificationsScreenView
       notif={vm.notifications}

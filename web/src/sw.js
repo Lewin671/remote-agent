@@ -228,7 +228,7 @@ self.addEventListener("notificationclick", (e) => {
   const session = e.notification.data && e.notification.data.session;
   const security = e.notification.data?.security === true;
   const machine=e.notification.data?.machineStatus;
-  const url = machine ? "/#/machine-status/"+encodeURIComponent(machine) : security ? "/#/settings/security" : "/" + (session ? "#/s/" + session : "");
+  const url = machine ? "/#/machine-status/"+encodeURIComponent(machine) : security ? "/#/settings/security" : "/" + (session ? "#/s/" + encodeURIComponent(session) : "");
   e.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });

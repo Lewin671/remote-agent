@@ -24,7 +24,7 @@ export function Setup({
   const vm = ob.join;
 
   useEffect(() => {
-    if (existingServer && !vm?.isExistingRepair) {
+    if (!host.isClosed && existingServer && !vm?.isExistingRepair) {
       host.onboardingSetMode(OnboardingMode.JOIN, {
         existingRepair: true,
         existingServer,
@@ -34,6 +34,7 @@ export function Setup({
 
   useEffect(() => {
     return () => {
+      if (host.isClosed) return;
       const cur = host.viewOnboarding().join;
       if (
         cur &&

@@ -74,8 +74,35 @@ it("disposes its CoreHost on dispose() and drops an earlier-started snapshot tha
 
   r.dispose();
   expect(() => host.viewHome()).toThrow(/closed/);
-  expect(getCoreHost(r)).not.toBe(host);
+  expect(r.isDisposed).toBe(true);
+  const { RemoteDisposedError } = await import("./remote");
+  expect(() => getCoreHost(r)).toThrow(RemoteDisposedError);
   r.dispose();
+});
+
+it("detachRemote deletes WeakMap mapping and prevents disposed Remote from resurrecting a CoreHost", async () => {
+  const { CoreHost, getCoreHost } = await import("./core/host");
+  const { Remote, RemoteDisposedError } = await import("./remote");
+  class StubRemote extends Remote {
+    constructor() { super({ server: "https://ra.example.com", deviceId: "dev-detach" }); }
+    override securityConfig() { return undefined; }
+  }
+  const host = new CoreHost(undefined);
+  const r = new StubRemote();
+  try {
+    host.attachRemote(r);
+    expect(getCoreHost(r)).toBe(host);
+    host.detachRemote();
+    expect(r.isDisposed).toBe(true);
+    expect(() => getCoreHost(r)).toThrow(RemoteDisposedError);
+    // Calling lifecycle helpers on a disposed Remote must remain no-ops and never allocate a fresh CoreHost.
+    r.start();
+    r.setNetwork(true);
+    expect(await r.loadMoreSessions()).toBe(false);
+    await expect(r.loadDevices()).resolves.toBeUndefined();
+  } finally {
+    host.dispose();
+  }
 });
 
 it("persists schedule seen tuples under ra-schedule-seen and tolerates corrupt storage", async () => {

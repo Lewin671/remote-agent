@@ -5,6 +5,33 @@ import { defaultRaceTimeout, getCoreHost } from "./core/host";
 import { NotifyKind } from "./gen/remoteagent/v1/relay_pb";
 import type { Remote } from "./remote";
 
+export const SW_READY_TIMEOUT_MS = 10_000;
+
+export class PushSyncError extends Error {
+  constructor(message: string, readonly retryable: boolean) {
+    super(message);
+    this.name = "PushSyncError";
+  }
+}
+
+async function getReadyRegistration(timeoutMs = SW_READY_TIMEOUT_MS): Promise<ServiceWorkerRegistration | undefined> {
+  if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return undefined;
+  const sw = navigator.serviceWorker;
+  if (!sw) return undefined;
+  if (typeof sw.getRegistration === "function") {
+    const existing = await defaultRaceTimeout(
+      Promise.resolve().then(() => sw.getRegistration()).catch(() => undefined),
+      timeoutMs,
+    );
+    if (existing?.active) return existing;
+    if (!existing) return undefined;
+  }
+  return defaultRaceTimeout(
+    Promise.resolve().then(() => sw.ready),
+    timeoutMs,
+  );
+}
+
 /** A run only identifies its last execution-log notification. Never match a
  * session prefix: other unread runs may share that session. */
 export async function closeScheduleNotification(run: { sessionId: string; notificationSeq: bigint | number }): Promise<void> {
@@ -13,7 +40,8 @@ export async function closeScheduleNotification(run: { sessionId: string; notifi
     if (!run.sessionId || !Number.isSafeInteger(seq) || seq <= 0 ||
         typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
     const tag = `${run.sessionId}/scheduled:${seq}/NOTIFY_KIND_SCHEDULED`;
-    const registration = await navigator.serviceWorker.ready;
+    const registration = await getReadyRegistration();
+    if (!registration) return;
     for (const notification of await registration.getNotifications({ tag })) {
       if (notification.tag === tag) {
         try { notification.close(); } catch { /* Continue closing other exact matches. */ }
@@ -85,40 +113,62 @@ function notifyKinds(prefs: PushPrefs): NotifyKind[] {
 }
 
 async function ensureSubscription(remote: Remote, isCurrent: () => boolean): Promise<PushSubscription | undefined> {
-  const reg = await navigator.serviceWorker.ready;
+  if (!isCurrent()) return undefined;
+  const reg = await getReadyRegistration();
+  if (!isCurrent()) return undefined;
+  if (!reg?.pushManager) throw new PushSyncError(l10n.t("settings.notifications_summary_unreachable"), true);
   let sub = await reg.pushManager.getSubscription();
   if (!isCurrent()) return undefined;
   if (!sub) {
     const key = await remote.pushKey();
     if (!isCurrent()) return undefined;
     sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
+    if (!isCurrent()) return undefined;
   }
   return sub;
 }
 
 /** Registers this browser's saved choices for the current device after
  * connecting, including when it has joined again under a new device ID. */
-export function restorePushPrefs(remote: Remote, isCurrent?: () => boolean): Promise<void> {
+export function restorePushPrefs(remote: Remote, isCurrent?: () => boolean): Promise<boolean> {
   return inTurn(async () => {
-    if (!pushSupported() || Notification.permission !== "granted") return;
+    if (!pushSupported() || Notification.permission !== "granted") return false;
     // As saved when its turn comes, not when the connection opened.
     const prefs = pushPrefs();
     const current = isCurrent ?? (() => {
+      if (remote.isDisposed) return false;
       const c = getCoreHost(remote).viewConnection();
       return !remote.removed && !c.removed && c.connected;
     });
+    if (!current()) return false;
     const sub = await ensureSubscription(remote, current);
-    if (sub && current()) await remote.setPushSubscription(JSON.stringify(sub), notifyKinds(prefs));
+    if (!sub || !current()) return false;
+    await remote.setPushSubscription(JSON.stringify(sub), notifyKinds(prefs));
+    return true;
   });
 }
 
 /** Subscribes or unsubscribes to match prefs. */
-export function setPushPrefs(remote: Remote, prefs: PushPrefs, shouldPersist: () => boolean = () => true): Promise<void> {
+export function setPushPrefs(remote: Remote, prefs: PushPrefs, isCurrent: () => boolean = () => true): Promise<void> {
   return inTurn(async () => {
-    if (Notification.permission !== "granted" && (await Notification.requestPermission()) !== "granted") throw new Error(l10n.t("notifications.the_browser_did_not_allow_notifications"));
-    const sub = await ensureSubscription(remote, () => true);
-    if (sub) await remote.setPushSubscription(JSON.stringify(sub), notifyKinds(prefs));
-    if (shouldPersist()) localStorage.setItem(KEY, JSON.stringify(prefs));
+    if (!isCurrent()) return;
+    if (Notification.permission !== "granted") {
+      const permission = await Notification.requestPermission();
+      if (!isCurrent()) return;
+      if (permission !== "granted") {
+        throw new PushSyncError(l10n.t("notifications.the_browser_did_not_allow_notifications"), false);
+      }
+    }
+    const sub = await ensureSubscription(remote, isCurrent);
+    if (!sub || !isCurrent()) return;
+    await remote.setPushSubscription(JSON.stringify(sub), notifyKinds(prefs));
+    if (isCurrent()) {
+      try {
+        localStorage.setItem(KEY, JSON.stringify(prefs));
+      } catch {
+        /* ignore restricted storage */
+      }
+    }
   });
 }
 

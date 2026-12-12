@@ -250,3 +250,24 @@ it("reassembles split core.wasm parts in exact index order and rejects incomplet
   const fallbackRes = await resolveCachedCoreWasm(fakeCache);
   expect(new Uint8Array(await fallbackRes.arrayBuffer())).toEqual(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]));
 });
+
+it("encodes session IDs containing special characters in notificationclick navigation URLs", async () => {
+  const handlers: Record<string, (e: any) => void> = {};
+  const openWindow = vi.fn(async () => undefined);
+  const self = {
+    addEventListener: (kind: string, fn: (e: any) => void) => { handlers[kind] = fn; },
+    clients: { matchAll: async () => [], openWindow },
+    registration: { showNotification: vi.fn() },
+  };
+  new Function("pushContent", "self", "caches", "fetch", rawSource.replace(/^import .*$/m, ""))(
+    pushContent, self, {}, vi.fn(),
+  );
+  const session = "team/a%20?x=1#frag";
+  let work!: Promise<void>;
+  handlers.notificationclick({
+    notification: { close: vi.fn(), data: { session, security: false } },
+    waitUntil: (p: Promise<void>) => { work = p; },
+  });
+  await work;
+  expect(openWindow).toHaveBeenCalledWith(`/#/s/${encodeURIComponent(session)}`);
+});

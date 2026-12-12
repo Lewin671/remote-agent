@@ -597,4 +597,43 @@ describe("DirectChannel", () => {
 
     channel.close();
   });
+
+  it("releases budget reservation before invoking closed callback so synchronous gen-2 restart succeeds", () => {
+    const sdk = fakeRTC();
+    const budget = new DirectBudget();
+    let gen2: DirectChannel | undefined;
+    const gen1 = new DirectChannel({
+      peer: "peer",
+      roundId: 10n,
+      use: 1,
+      generation: 1n,
+      budget,
+      valid: () => true,
+      stun: [],
+      factory: sdk.factory,
+      candidate: () => {},
+      state: () => {},
+      frame: () => {},
+      closed: () => {
+        // Synchronously starting generation-2 must see the reservation already freed.
+        gen2 = new DirectChannel({
+          peer: "peer",
+          roundId: 11n,
+          use: 1,
+          generation: 2n,
+          budget,
+          valid: () => true,
+          stun: [],
+          factory: sdk.factory,
+          candidate: () => {},
+          state: () => {},
+          frame: () => {},
+          closed: () => {},
+        });
+      },
+    });
+    gen1.close("restart");
+    expect(gen2).toBeDefined();
+    gen2!.close("done");
+  });
 });

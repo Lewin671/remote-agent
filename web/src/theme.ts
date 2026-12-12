@@ -5,8 +5,12 @@ export type Theme = "auto" | "light" | "dark";
 const KEY = "ra-theme";
 
 export function getTheme(): Theme {
-  const t = localStorage.getItem(KEY);
-  return t === "light" || t === "dark" ? t : "auto";
+  try {
+    const t = localStorage.getItem(KEY);
+    return t === "light" || t === "dark" ? t : "auto";
+  } catch {
+    return "auto";
+  }
 }
 
 /** The page's paper in each theme (the paper token); the browser's own
@@ -24,8 +28,12 @@ export function applyTheme(t: Theme = getTheme()) {
 }
 
 export function setTheme(t: Theme) {
-  if (t === "auto") localStorage.removeItem(KEY);
-  else localStorage.setItem(KEY, t);
+  try {
+    if (t === "auto") localStorage.removeItem(KEY);
+    else localStorage.setItem(KEY, t);
+  } catch {
+    /* ignore restricted storage */
+  }
   // Light to dark is no motion (design-system §4 动效): the colors that move
   // for other reasons (send, knob) do not slide between themes.
   const root = document.documentElement;

@@ -80,6 +80,13 @@ import {
   type DirectPreferenceEntry,
 } from "../gen/remoteagent/core/v1/transport_pb";
 
+export class PushRpcError extends Error {
+  constructor(message: string, readonly retryable: boolean) {
+    super(message);
+    this.name = "PushRpcError";
+  }
+}
+
 export interface StreamLegCallbacks {
   onRawFrame(legId: bigint, rawServerFrame: Uint8Array<ArrayBuffer>): void;
   onClosed(legId: bigint, info: Partial<Omit<StreamClosedEvent, "$typeName" | "legId">>): void;
@@ -380,7 +387,7 @@ export class HostTransportBridge {
         if (w) {
           this.pushRpcWaiters.delete(res.opId);
           if (res.ok) w.resolve(res);
-          else w.reject(new Error(res.error || "push rpc failed"));
+          else w.reject(new PushRpcError(res.error || "push rpc failed", res.retryable));
         }
         return true;
       }
