@@ -1318,7 +1318,7 @@ func withHarness<T>(
                 }
             )
         )
-        await withAsyncCleanup({ await host.closeAsync() }) {
+        try await withAsyncCleanup({ await host.closeAsync() }) {
             await host.processEffectBatchForTesting([
                 PBCoreEffect.with { $0.security.persistLastServer.server = "https://example.com" },
                 PBCoreEffect.with { $0.security.unregisterPushOnExit.opID = 1 },
