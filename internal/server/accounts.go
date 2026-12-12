@@ -178,8 +178,9 @@ func (s *Server) sweepAccounts(stop <-chan struct{}) {
 			return
 		case <-t.C:
 		}
-		for _, id := range s.streamDevices() {
-			d, err := s.store.device(s.ctx, id)
+		s.store.checkExternalWrites(s.ctx)
+		for _, sd := range s.streamDeviceAccounts() {
+			d, err := s.store.device(s.ctx, sd.id)
 			if err == nil {
 				var a *accountRow
 				if a, err = s.store.account(s.ctx, d.account); err == nil && a.status == accountActive {
@@ -187,11 +188,15 @@ func (s *Server) sweepAccounts(stop <-chan struct{}) {
 				}
 			}
 			if errors.Is(err, errNoRows) || err == nil {
-				if d != nil {
-					s.store.invalidateSecurityHead(d.account)
+				acct := sd.account
+				if d != nil && d.account != "" {
+					acct = d.account
+				}
+				if acct != "" {
+					s.store.invalidateSecurityHead(acct)
 				}
 				s.store.bumpAuthEpoch()
-				s.revokeStreams(id)
+				s.revokeStreams(sd.id)
 			}
 		}
 	}

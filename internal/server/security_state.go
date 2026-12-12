@@ -60,6 +60,13 @@ func (c *securityHeadCache) invalidate(acct string) {
 	c.mu.Unlock()
 }
 
+func (c *securityHeadCache) clear() {
+	c.mu.Lock()
+	c.gen++
+	c.entries = make(map[string]*cachedSecurityHead)
+	c.mu.Unlock()
+}
+
 // securityGenesis returns the pinned genesis bytes and parsed state.
 func (t *tstore) securityGenesis(ctx context.Context) ([]byte, devicesec.State, error) {
 	var raw []byte

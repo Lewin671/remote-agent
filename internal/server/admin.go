@@ -30,9 +30,10 @@ type AccountInfo struct {
 // ErrNoAccount means no account has the ID given.
 var ErrNoAccount = errors.New("no such account")
 
-// OpenAdmin opens the database of a relay.
+// OpenAdmin opens the database of a relay without acquiring a write lock when
+// the schema is already at schemaVersion.
 func OpenAdmin(dbPath string) (*Admin, error) {
-	st, err := openStore(dbPath)
+	st, err := openStoreMode(dbPath, true)
 	if err != nil {
 		return nil, err
 	}

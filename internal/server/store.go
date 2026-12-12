@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -32,12 +33,56 @@ type store struct {
 	secHeads             *securityHeadCache
 	authEpoch            atomic.Uint64
 	diskLow              *atomic.Bool
+	dataVersionMu        sync.Mutex
+	dataVersion          int64
 	testAfterEventsRead  func()                // Test-only hook invoked inside getEventsPage before reading session_snapshots.
 	testBeforeTokenQuery func(context.Context) // Test-only hook invoked inside tokenDevice before QueryRowContext.
 }
 
 func (s *store) isDiskLow() bool {
 	return s != nil && s.diskLow != nil && s.diskLow.Load()
+}
+
+func (s *store) applyDataVersion(ver int64) bool {
+	s.dataVersionMu.Lock()
+	changed := ver != s.dataVersion
+	if changed {
+		s.dataVersion = ver
+	}
+	s.dataVersionMu.Unlock()
+	if changed {
+		if s.secHeads != nil {
+			s.secHeads.clear()
+		}
+		s.bumpAuthEpoch()
+	}
+	return changed
+}
+
+// checkExternalWrites queries SQLite's per-connection PRAGMA data_version on
+// the single writer handle. In-process writes through s.db leave data_version
+// unchanged, whereas any external writer (such as an out-of-process admin CLI)
+// increments it, invalidating cached security heads and auth epochs.
+func (s *store) checkExternalWrites(ctx context.Context) bool {
+	if s == nil || s.db == nil {
+		return false
+	}
+	var ver int64
+	if err := s.db.QueryRowContext(ctx, `PRAGMA data_version`).Scan(&ver); err != nil {
+		return false
+	}
+	return s.applyDataVersion(ver)
+}
+
+func (s *store) checkExternalWritesTx(ctx context.Context, tx *sql.Tx) bool {
+	if s == nil || tx == nil {
+		return false
+	}
+	var ver int64
+	if err := tx.QueryRowContext(ctx, `PRAGMA data_version`).Scan(&ver); err != nil {
+		return false
+	}
+	return s.applyDataVersion(ver)
 }
 
 func (s *store) invalidateSecurityHead(account string) {
@@ -258,6 +303,10 @@ var errOldLayout = errors.New("this database has the layout of a relay with a si
 	"move it to the current layout as the release notes describe (docs/self-hosting.md, \"Upgrading to v0.41.0\") before starting this version")
 
 func openStore(path string) (*store, error) {
+	return openStoreMode(path, false)
+}
+
+func openStoreMode(path string, skipSchemaIfCurrent bool) (*store, error) {
 	// Use the same escaped, absolute file URI for both handles. The writer
 	// creates/checks the schema before any read-only connection is opened.
 	abs, err := filepath.Abs(path)
@@ -266,12 +315,21 @@ func openStore(path string) (*store, error) {
 	}
 	uri := (&url.URL{Scheme: "file", Path: filepath.ToSlash(abs)}).String()
 	pragmas := "&_pragma=synchronous(FULL)&_pragma=busy_timeout(5000)&_pragma=foreign_keys(ON)"
-	dsn := uri + "?_pragma=journal_mode(WAL)" + pragmas
+	// Use _txlock=immediate so db.BeginTx starts BEGIN IMMEDIATE and honors
+	// busy_timeout under concurrent admin processes instead of failing on
+	// deferred read-to-write lock upgrades.
+	dsn := uri + "?_txlock=immediate" + pragmas
+	if !skipSchemaIfCurrent {
+		dsn = uri + "?_pragma=journal_mode(WAL)&_txlock=immediate" + pragmas
+	}
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, err
 	}
 	db.SetMaxOpenConns(1)
+	db.SetMaxIdleConns(1)
+	db.SetConnMaxLifetime(0)
+	db.SetConnMaxIdleTime(0)
 	// The layout is checked before anything is created: a database of the
 	// single-account layout must not get new tables next to its old ones.
 	var version int
@@ -300,11 +358,24 @@ func openStore(path string) (*store, error) {
 		db.Close()
 		return nil, fmt.Errorf("the database has layout %d; this version knows layout %d", version, schemaVersion)
 	}
-	// In one transaction with the version, so that a start cut short leaves
-	// no tables without it, which would look like the old layout.
-	if err := createSchema(db); err != nil {
+	if !(skipSchemaIfCurrent && version == schemaVersion) {
+		if skipSchemaIfCurrent {
+			if _, err := db.Exec(`PRAGMA journal_mode(WAL)`); err != nil {
+				db.Close()
+				return nil, fmt.Errorf("enable wal: %w", err)
+			}
+		}
+		// In one transaction with the version, so that a start cut short leaves
+		// no tables without it, which would look like the old layout.
+		if err := createSchema(db); err != nil {
+			db.Close()
+			return nil, fmt.Errorf("create schema: %w", err)
+		}
+	}
+	var dataVersion int64
+	if err := db.QueryRow(`PRAGMA data_version`).Scan(&dataVersion); err != nil {
 		db.Close()
-		return nil, fmt.Errorf("create schema: %w", err)
+		return nil, err
 	}
 	ro, err := sql.Open("sqlite", uri+"?mode=ro&_pragma=query_only(ON)"+pragmas)
 	if err != nil {
@@ -320,7 +391,7 @@ func openStore(path string) (*store, error) {
 		db.Close()
 		return nil, fmt.Errorf("open read pool: %w", err)
 	}
-	return &store{db: db, reader: ro, secHeads: newSecurityHeadCache()}, nil
+	return &store{db: db, reader: ro, secHeads: newSecurityHeadCache(), dataVersion: dataVersion}, nil
 }
 
 func createSchema(db *sql.DB) error {
@@ -502,6 +573,7 @@ func (s *store) addDevice(ctx context.Context, account string, create *newAccoun
 		return "", err
 	}
 	defer tx.Rollback()
+	s.checkExternalWritesTx(ctx, tx)
 	var revoked int
 	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM revoked_devices WHERE id = ?`, id).Scan(&revoked); err != nil {
 		return "", err
@@ -636,7 +708,13 @@ func (s *store) addDevice(ctx context.Context, account string, create *newAccoun
 			return "", err
 		}
 	}
-	return "", tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return "", err
+	}
+	if created {
+		s.invalidateSecurityHead(account)
+	}
+	return "", nil
 }
 
 type device struct {

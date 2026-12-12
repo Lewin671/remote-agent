@@ -1,6 +1,7 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"crypto/ed25519"
 	"crypto/sha256"
@@ -18,6 +19,7 @@ import (
 	"connectrpc.com/connect"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/gen/remoteagent/v1/remoteagentv1connect"
+	"github.com/Lewin671/remote-agent/internal/deviceauth"
 	"github.com/Lewin671/remote-agent/internal/e2e"
 	"github.com/Lewin671/remote-agent/internal/relayproto"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
@@ -607,5 +609,161 @@ func TestImageRowsAreBounded(t *testing.T) {
 	}
 	if _, err := st.putImage(ctx, a.mid, "s", fmt.Sprintf("%032d", 2), []byte("x"), time.Hour, 1<<20, 2); !errors.Is(err, errQuota) {
 		t.Fatalf("an image beyond the rows of expired ones: %v", err)
+	}
+}
+
+func TestAdminDeleteInvalidatesSecurityHeadCacheAndDataVersion(t *testing.T) {
+	// Use a long SweepInterval first so we test immediate invalidation on
+	// account recreation independently of the background sweep.
+	ts := newTestServerWithConfig(t, Config{MaxAccounts: 2, SweepInterval: time.Hour})
+	ctx := context.Background()
+	a := ts.account(t, ts.keys)
+	acctID := e2e.AccountID(a.keys.AccountPublicKey())
+
+	// Warm securityHeadCache for acctID.
+	if _, err := a.client.ListMachines(ctx, connect.NewRequest(&pb.ListMachinesRequest{})); err != nil {
+		t.Fatal(err)
+	}
+	// In-process writes through s.db must NOT cause false data_version invalidations.
+	if _, err := ts.srv.store.db.ExecContext(ctx, `UPDATE accounts SET last_active_ms = last_active_ms + 1 WHERE id = ?`, acctID); err != nil {
+		t.Fatal(err)
+	}
+	if ts.srv.store.checkExternalWrites(ctx) {
+		t.Fatal("in-process write falsely triggered external data_version invalidation")
+	}
+
+	// Out-of-process admin deletes the account.
+	adm, err := OpenAdmin(ts.srv.cfg.DBPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer adm.Close()
+	if err := adm.Delete(ctx, acctID); err != nil {
+		t.Fatal(err)
+	}
+
+	// Immediately recreate the same account (before any sweep tick) with a new
+	// authority client and pin a fresh genesis: addDevice(created==true) must
+	// clear the stale securityHeadCache entry so PinSecurityDomain succeeds.
+	newPub, newPriv, err := ed25519.GenerateKey(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	regBytes, err := proto.Marshal(&pb.DeviceRegistration{
+		AccountPublicKey: ts.keys.AccountPublicKey(),
+		DevicePublicKey:  newPub,
+		Kind:             pb.DeviceKind_DEVICE_KIND_CLIENT,
+		CreatedMs:        time.Now().UnixMilli(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	regSig := ts.keys.SignRegistration(regBytes)
+	res, err := ts.auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{
+		ProtocolVersion: relayproto.Version,
+		Registration:    regBytes,
+		Signature:       regSig,
+		SetupToken:      "setup",
+	}))
+	if err != nil {
+		t.Fatalf("recreate account after admin delete: %v", err)
+	}
+	newID := res.Msg.DeviceId
+	tok := ts.login(t, newPriv, newID)
+	client := remoteagentv1connect.NewClientServiceClient(http.DefaultClient, ts.url, withToken(tok))
+	_, xpub, err := deviceauth.NewXKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	member, err := devicesec.NewMember(newPub, xpub, devicesec.Client)
+	if err != nil {
+		t.Fatal(err)
+	}
+	genesis, err := deviceauth.BuildGenesis(acctID, devicesec.Digest("test/domain", []byte("recreated")), member, [32]byte{0x44}, bytes.Repeat([]byte{0x22}, 32), newPriv, uint64(time.Now().UnixMilli()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	genRaw, err := genesis.MarshalBinary()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.PinSecurityDomain(ctx, connect.NewRequest(&pb.PinSecurityDomainRequest{GenesisState: genRaw})); err != nil {
+		t.Fatalf("PinSecurityDomain on recreated account failed (stale secHeads): %v", err)
+	}
+	if _, err := client.ListMachines(ctx, connect.NewRequest(&pb.ListMachinesRequest{})); err != nil {
+		t.Fatalf("ListMachines on recreated account failed: %v", err)
+	}
+
+	// Now test sweepAccounts with a short SweepInterval: out-of-process admin
+	// delete with NO open streams must still evict secHeads.entries via
+	// PRAGMA data_version and bump authEpoch (no memory leak).
+	ts2 := newTestServerWithConfig(t, Config{MaxAccounts: 2, SweepInterval: 15 * time.Millisecond})
+	a2 := ts2.account(t, ts2.keys)
+	a2.machineFrame.ws.CloseNow()
+	acct2 := e2e.AccountID(a2.keys.AccountPublicKey())
+	if _, err := a2.client.ListMachines(ctx, connect.NewRequest(&pb.ListMachinesRequest{})); err != nil {
+		t.Fatal(err)
+	}
+	epochBefore := ts2.srv.store.authEpoch.Load()
+	adm2, err := OpenAdmin(ts2.srv.cfg.DBPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer adm2.Close()
+	if err := adm2.Delete(ctx, acct2); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "sweepAccounts clears secHeads via data_version", func() bool {
+		ts2.srv.store.secHeads.mu.RLock()
+		n := len(ts2.srv.store.secHeads.entries)
+		ts2.srv.store.secHeads.mu.RUnlock()
+		return n == 0 && ts2.srv.store.authEpoch.Load() > epochBefore
+	})
+}
+
+func TestAdminReadOnlyAndImmediateTxLock(t *testing.T) {
+	ts := newTestServer(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	a := ts.account(t, ts.keys)
+	acctID := e2e.AccountID(a.keys.AccountPublicKey())
+
+	// Hold an active BEGIN IMMEDIATE write transaction on the server writer.
+	tx, err := ts.srv.store.db.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE accounts SET last_active_ms = last_active_ms + 1 WHERE id = ?`, acctID); err != nil {
+		tx.Rollback()
+		t.Fatal(err)
+	}
+
+	// OpenAdmin + Accounts must succeed immediately without contending for a
+	// write lock while schemaVersion is already current.
+	adm, err := OpenAdmin(ts.srv.cfg.DBPath)
+	if err != nil {
+		tx.Rollback()
+		t.Fatalf("OpenAdmin blocked/failed during active write tx: %v", err)
+	}
+	defer adm.Close()
+	list, err := adm.Accounts(ctx)
+	if err != nil || len(list) != 1 || list[0].ID != acctID {
+		tx.Rollback()
+		t.Fatalf("admin Accounts during active write tx: list=%+v err=%v", list, err)
+	}
+
+	// Concurrent admin write transaction (using _txlock=immediate) must wait
+	// via busy_timeout instead of failing immediately with SQLITE_BUSY, and
+	// succeed once tx commits.
+	admDone := make(chan error, 1)
+	go func() {
+		admDone <- adm.SetSuspended(ctx, acctID, true)
+	}()
+	time.Sleep(50 * time.Millisecond)
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-admDone; err != nil {
+		t.Fatalf("concurrent admin write failed instead of waiting via busy_timeout: %v", err)
 	}
 }

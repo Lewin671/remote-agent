@@ -34,7 +34,15 @@ func (s *Server) acquireStreamHello(w http.ResponseWriter) (func(), bool) {
 }
 
 // streamAuth tracks both main and terminal connections for revocation.
-type streamAuth struct{ cancel context.CancelFunc }
+type streamAuth struct {
+	account string
+	cancel  context.CancelFunc
+}
+
+type streamDeviceAccount struct {
+	id      string
+	account string
+}
 
 // Registration and revocation share a lock so a hello racing device deletion
 // cannot leave an authenticated stream alive after revocation has finished.
@@ -45,6 +53,23 @@ func (s *Server) streamDevices() []string {
 	out := make([]string, 0, len(s.streams))
 	for id := range s.streams {
 		out = append(out, id)
+	}
+	return out
+}
+
+func (s *Server) streamDeviceAccounts() []streamDeviceAccount {
+	s.streamMu.Lock()
+	defer s.streamMu.Unlock()
+	out := make([]streamDeviceAccount, 0, len(s.streams))
+	for id, set := range s.streams {
+		acct := ""
+		for a := range set {
+			if a.account != "" {
+				acct = a.account
+				break
+			}
+		}
+		out = append(out, streamDeviceAccount{id: id, account: acct})
 	}
 	return out
 }
@@ -86,7 +111,7 @@ func (s *Server) beginStream(parent context.Context, token string) (context.Cont
 			return nil, nil, nil, connect.NewError(connect.CodeResourceExhausted, errors.New("too many streams"))
 		}
 		ctx, cancel := context.WithDeadline(parent, time.UnixMilli(d.expiresMs))
-		a := &streamAuth{cancel: cancel}
+		a := &streamAuth{account: d.account, cancel: cancel}
 		if s.streams[d.id] == nil {
 			s.streams[d.id] = map[*streamAuth]struct{}{}
 		}
