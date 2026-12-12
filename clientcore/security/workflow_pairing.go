@@ -62,6 +62,7 @@ func (e *Engine) discardInitSlot(sess *initiatorPairingSession) {
 
 func (e *Engine) resetWorkflowPairingSessions() {
 	wf := e.ensureWF()
+	wf.joinStartGen++
 	e.clearActivePollWithError(fatalWfError("canceled", WorkflowReasonPairingCanceled, ""))
 	for id, s := range wf.initPairings {
 		e.discardInitSlot(s)
@@ -869,6 +870,7 @@ const (
 
 type startJoinPairingTask struct {
 	taskBase
+	joinGen                                uint64
 	server, code, edSlot, xSlot, ephemSlot string
 	platform, description                  string
 	commitHint, edPub, xPub, ephemPub      []byte
@@ -944,6 +946,7 @@ func (e *Engine) startJoinPairingAction(actionID uint64, req WorkflowRequest) {
 		e.emitActionResult(actionID, nil, devicesec.ErrStale)
 		return
 	}
+	wf.joinStartGen++
 	e.clearActivePollWithError(fatalWfError("canceled", WorkflowReasonPairingCanceled, ""))
 	for id, old := range wf.joinPairings {
 		if old != nil {
@@ -952,17 +955,42 @@ func (e *Engine) startJoinPairingAction(actionID uint64, req WorkflowRequest) {
 		delete(wf.joinPairings, id)
 	}
 	e.waitEntropy(96, &startJoinPairingTask{
-		taskBase: taskBase{target: actionTarget(actionID, targetAction)}, server: server, code: code,
+		taskBase: taskBase{target: actionTarget(actionID, targetAction)}, joinGen: wf.joinStartGen, server: server, code: code,
 		platform: strings.TrimSpace(req.Platform), description: strings.TrimSpace(req.Description),
 		commitHint: commitHint, existingRepair: req.ExistingRepair,
 	}, 0)
 }
 
 func (t *startJoinPairingTask) step(e *Engine, ev *secEvent) error {
+	wf := e.ensureWF()
+	if t.joinGen != wf.joinStartGen {
+		if ev == nil || ev.err == nil {
+			switch t.stage {
+			case joinStartKeyEd:
+				t.cleanLevel = max(t.cleanLevel, 1)
+			case joinStartKeyX:
+				t.cleanLevel = max(t.cleanLevel, 2)
+			case joinStartKeyEphem:
+				t.cleanLevel = max(t.cleanLevel, 3)
+			case joinStartSaveCand:
+				t.cleanLevel = max(t.cleanLevel, 4)
+			case joinStartRPC:
+				t.cleanLevel = max(t.cleanLevel, 4)
+				if ev != nil {
+					var jr v1.JoinPairingResponse
+					if proto.Unmarshal(ev.bytes, &jr) == nil && jr.PairingId != "" && jr.CandidateToken != "" {
+						e.fireProtoRPC(corev1.RelayRpcMethod_RELAY_RPC_METHOD_CANCEL_PAIRING, t.server, "", &v1.CancelPairingRequest{
+							PairingId: jr.PairingId, CandidateToken: jr.CandidateToken,
+						})
+					}
+				}
+			}
+		}
+		return fatalWfError("canceled", WorkflowReasonPairingCanceled, "")
+	}
 	if ev != nil && ev.err != nil {
 		return ev.err
 	}
-	wf := e.ensureWF()
 	switch t.stage {
 	case joinStartEntropy:
 		tok := e.nextWorkflowToken()
@@ -1049,6 +1077,7 @@ func (t *cancelJoinPairingTask) cancelOnClear(e *Engine, seenActions map[uint64]
 
 func (e *Engine) cancelJoinPairingAction(actionID uint64, pairingID string) {
 	wf := e.ensureWF()
+	wf.joinStartGen++
 	if pairingID == "" && wf.activePoll != nil {
 		pairingID = wf.activePoll.pairingID
 	}
@@ -1098,6 +1127,7 @@ type pollJoinTask struct {
 	pairingID, approver, selfID, intentRev string
 	want                                   v1.PairingState
 	sess                                   *joinerPairingSession
+	poll                                   *activePoll
 	st                                     *v1.GetPairingResponse
 	pin                                    devicesec.Pin
 	payload                                *v1.PairingPayload
@@ -1108,7 +1138,14 @@ type pollJoinTask struct {
 	signingPhase                           bool
 }
 
+func (t *pollJoinTask) clearInFlight() {
+	if t.poll != nil {
+		t.poll.inFlight = false
+	}
+}
+
 func (t *pollJoinTask) onError(e *Engine, err error) {
+	t.clearInFlight()
 	if t.signingPhase {
 		t.sess.registering = false
 		e.resolveActivePoll(t.pairingID, nil, err)
@@ -1125,9 +1162,13 @@ func (e *Engine) pollJoinState(pairingID string, want v1.PairingState) {
 		e.cancelSecurityPollTimer()
 		return
 	}
+	if poll.inFlight {
+		return
+	}
+	poll.inFlight = true
 	e.waitProtoRPC(corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_PAIRING, sess.server, "", &v1.GetPairingRequest{
 		PairingId: sess.pairingID, CandidateToken: sess.candidateToken,
-	}, &pollJoinTask{pairingID: pairingID, want: want, sess: sess})
+	}, &pollJoinTask{pairingID: pairingID, want: want, sess: sess, poll: poll})
 }
 
 func (t *pollJoinTask) handleRevealed(e *Engine, st *v1.GetPairingResponse) error {
@@ -1150,8 +1191,14 @@ func (t *pollJoinTask) handleRevealed(e *Engine, st *v1.GetPairingResponse) erro
 
 func (t *pollJoinTask) handleApproved(e *Engine, st *v1.GetPairingResponse) error {
 	wf, sess := e.ensureWF(), t.sess
+	if sess.registering {
+		return nil
+	}
 	if st.Payload == nil {
-		e.scheduleSecurityPollTimer()
+		t.clearInFlight()
+		if wf.foreground {
+			e.scheduleSecurityPollTimer()
+		}
 		return nil
 	}
 	if devicesec.HasUnknownFields(st.Payload) {
@@ -1253,13 +1300,17 @@ func (t *pollJoinTask) step(e *Engine, ev *secEvent) error {
 	switch t.stage {
 	case pollJoinGet:
 		if wf.activePoll == nil || wf.activePoll.pairingID != t.pairingID {
+			t.clearInFlight()
 			return nil
 		}
 		if ev.rpcErr != nil {
 			if ev.rpcErr.isJoinPairingGone() {
 				return fatalWfError("canceled", WorkflowReasonPairingExpiredOrCanceled, "")
 			}
-			e.scheduleSecurityPollTimer()
+			t.clearInFlight()
+			if wf.foreground {
+				e.scheduleSecurityPollTimer()
+			}
 			return nil
 		} else if ev.err != nil {
 			return ev.err
@@ -1272,7 +1323,10 @@ func (t *pollJoinTask) step(e *Engine, ev *secEvent) error {
 			return fatalWfError("canceled", WorkflowReasonPairingExpiredOrCanceled, "")
 		}
 		if st.State < t.want {
-			e.scheduleSecurityPollTimer()
+			t.clearInFlight()
+			if wf.foreground {
+				e.scheduleSecurityPollTimer()
+			}
 			return nil
 		}
 		if t.want == v1.PairingState_PAIRING_STATE_REVEALED {
@@ -1295,6 +1349,7 @@ func (t *pollJoinTask) step(e *Engine, ev *secEvent) error {
 			e.waitEntropy(16, t, 0)
 			return nil
 		}
+		t.clearInFlight()
 		e.resolveActivePoll(t.pairingID, &WorkflowResult{Pairing: joinerSessionToProto(sess)}, nil)
 	case pollJoinMetaEntropy:
 		var nonce [12]byte
@@ -1309,8 +1364,10 @@ func (t *pollJoinTask) step(e *Engine, ev *secEvent) error {
 				return nil
 			}
 		}
+		t.clearInFlight()
 		e.resolveActivePoll(t.pairingID, &WorkflowResult{Pairing: joinerSessionToProto(sess)}, nil)
 	case pollJoinSendMeta:
+		t.clearInFlight()
 		e.resolveActivePoll(t.pairingID, &WorkflowResult{Pairing: joinerSessionToProto(sess)}, nil)
 	case pollJoinSignReg:
 		regReqBytes, err := proto.Marshal((&v1.RegisterDeviceRequest{
@@ -1337,6 +1394,7 @@ func (t *pollJoinTask) step(e *Engine, ev *secEvent) error {
 		e.startResumeRegistration(0, parentTarget(t, 0))
 	case pollJoinResumeReg:
 		sess.registering = false
+		t.clearInFlight()
 		e.resolveActivePoll(t.pairingID, ev.wfRes, ev.err)
 	}
 	return nil

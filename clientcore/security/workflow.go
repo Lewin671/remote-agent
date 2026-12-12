@@ -363,6 +363,7 @@ type workflowState struct {
 
 	initPairings map[string]*initiatorPairingSession
 	joinPairings map[string]*joinerPairingSession
+	joinStartGen uint64
 	activePoll   *activePoll
 
 	emitEffect  map[uint64]int
@@ -376,6 +377,7 @@ func (e *Engine) ensureWF() *workflowState {
 	if e.wf == nil {
 		e.wf = &workflowState{
 			foreground:     true,
+			fgGen:          1,
 			publicProfiles: make(map[string]*PersistedPublicProfile),
 			initPairings:   make(map[string]*initiatorPairingSession),
 			joinPairings:   make(map[string]*joinerPairingSession),
@@ -1609,10 +1611,11 @@ func (t *authedRPCTask) failTokenErr(e *Engine, ev *secEvent) {
 	if re == nil {
 		re = asRpcError(ev.err)
 	}
-	if re == nil {
-		re = &rpcError{msg: ev.err.Error()}
+	if re != nil {
+		e.completeTarget(t.target, &secEvent{rpcErr: re, err: re})
+		return
 	}
-	e.completeTarget(t.target, &secEvent{rpcErr: re, err: re})
+	e.completeTarget(t.target, &secEvent{err: ev.err})
 }
 
 func (t *authedRPCTask) step(e *Engine, ev *secEvent) error {
@@ -1621,6 +1624,12 @@ func (t *authedRPCTask) step(e *Engine, ev *secEvent) error {
 		if ev.err != nil {
 			t.failTokenErr(e, ev)
 			return nil
+		}
+		if t.fgCheck {
+			if err := e.checkFG(t.fgGen); err != nil {
+				e.failTarget(t.target, err)
+				return nil
+			}
 		}
 		if t.stage == authedRPCWaitToken {
 			t.stage = authedRPCCall

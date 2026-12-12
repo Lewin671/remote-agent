@@ -153,6 +153,8 @@ type queuedOp struct {
 	actionID  uint64
 	requireFG bool
 	task      secTask
+	poll      *activePoll
+	pollDone  secTask
 }
 
 type taskWait struct {
@@ -215,6 +217,10 @@ func serializedTarget(actionID uint64) taskTarget {
 	return taskTarget{kind: targetSerializedOp, actionID: actionID}
 }
 
+func serializedPollTarget(task secTask) taskTarget {
+	return taskTarget{kind: targetSerializedOp, task: task}
+}
+
 func actionTarget(actionID uint64, kind taskTargetKind) taskTarget {
 	return taskTarget{kind: kind, actionID: actionID}
 }
@@ -234,8 +240,13 @@ func (e *Engine) completeTarget(t taskTarget, ev *secEvent) {
 		wf := e.ensureWF()
 		wf.opBusy = false
 		wf.activeOpActionID = 0
-		e.emitActionResult(t.actionID, ev.wfRes, ev.err)
-		e.emitStatusChanged()
+		if t.task != nil {
+			ev.kind, ev.tag = evChildDone, t.tag
+			e.stepTask(t.task, ev)
+		} else {
+			e.emitActionResult(t.actionID, ev.wfRes, ev.err)
+			e.emitStatusChanged()
+		}
 		e.pumpNextOp()
 	case targetAction:
 		e.emitActionResult(t.actionID, ev.wfRes, ev.err)
@@ -540,9 +551,48 @@ func (e *Engine) runOpTask(actionID uint64, requireFG bool, task secTask) {
 	e.startQueuedOp(item)
 }
 
+func (e *Engine) runSerializedPollTask(poll *activePoll, task secTask, pollDone secTask) {
+	wf := e.ensureWF()
+	if wf.clearing {
+		return
+	}
+	poll.inFlight = true
+	item := queuedOp{requireFG: true, task: task, poll: poll, pollDone: pollDone}
+	if wf.opBusy {
+		wf.opQueue = append(wf.opQueue, item)
+		return
+	}
+	wf.opBusy = true
+	e.startQueuedOp(item)
+}
+
 func (e *Engine) startQueuedOp(item queuedOp) {
-	wf, target := e.ensureWF(), serializedTarget(item.actionID)
+	wf := e.ensureWF()
+	target := serializedTarget(item.actionID)
+	if item.pollDone != nil {
+		target = serializedPollTarget(item.pollDone)
+	}
 	wf.activeOpActionID = item.actionID
+	if item.poll != nil {
+		if wf.activePoll != item.poll {
+			wf.opBusy = false
+			wf.activeOpActionID = 0
+			e.pumpNextOp()
+			return
+		}
+		if item.poll.kind == PollInitiatorDelivery && (wf.pendingOp == nil || len(wf.pendingOp.Delivery) == 0) {
+			e.okTarget(target, nil)
+			return
+		}
+		if item.poll.kind == PollRecoveryWindow && (wf.pendingOp == nil || wf.pendingOp.Kind != PendingOpKindRecovery || wf.pendingOp.Recovery == nil || wf.pendingOp.Recovery.RecoveryID == "") {
+			wf.activePoll = nil
+			e.cancelSecurityPollTimer()
+			wf.opBusy = false
+			wf.activeOpActionID = 0
+			e.pumpNextOp()
+			return
+		}
+	}
 	if item.requireFG && !wf.foreground {
 		e.failTarget(target, fatalWfError("foreground", WorkflowReasonPagePaused, ""))
 		return

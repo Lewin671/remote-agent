@@ -256,15 +256,16 @@ func (e *Engine) SyncStatesTag(nowMs int64, touch bool, authToken string, tag ui
 }
 
 type syncStatesTask struct {
-	server      string
-	authToken   string
-	pages       int
-	touch       bool
-	accountGen  uint64
-	startedAtMs int64
-	cur         *PersistedRecord
-	head        devicesec.State
-	stage       uint8
+	server        string
+	authToken     string
+	pages         int
+	touch         bool
+	accountGen    uint64
+	startedNetGen uint64
+	startedAtMs   int64
+	cur           *PersistedRecord
+	head          devicesec.State
+	stage         uint8
 }
 
 const (
@@ -297,7 +298,7 @@ func (e *Engine) syncWait(touch bool, authToken string, waiter syncWaiter) {
 		e.finishSyncWaiters(ErrNotInitialized)
 		return
 	}
-	(&syncStatesTask{server: server, authToken: authToken, touch: touch, accountGen: wf.accountGen}).nextPage(e)
+	(&syncStatesTask{server: server, authToken: authToken, touch: touch, accountGen: wf.accountGen, startedNetGen: e.netGen}).nextPage(e)
 }
 
 func (e *Engine) finishSyncWaiters(err error) {
@@ -402,7 +403,7 @@ func (t *syncStatesTask) step(e *Engine, ev *secEvent) error {
 				e.installRecordCAS(nil, nil, nil, resp.Lease, e.lastNowMs, nil, parentTarget(t, 1))
 				return nil
 			}
-			e.afterSyncSuccess(t.cur, t.startedAtMs)
+			e.afterSyncSuccess(t.cur, t.startedAtMs, t.startedNetGen)
 			return nil
 		}
 		parsed, rawStates, rawProofs := make([]devicesec.State, 0, len(resp.States)), make([][]byte, 0, len(resp.States)), make([][]byte, 0, len(resp.States))
@@ -429,7 +430,7 @@ func (t *syncStatesTask) step(e *Engine, ev *secEvent) error {
 			return ev.err
 		}
 		if ev.tag == 1 {
-			e.afterSyncSuccess(ev.rec, t.startedAtMs)
+			e.afterSyncSuccess(ev.rec, t.startedAtMs, t.startedNetGen)
 			return nil
 		}
 		if ev.rec != nil && len(ev.rec.States) <= len(t.cur.States) {
@@ -441,14 +442,16 @@ func (t *syncStatesTask) step(e *Engine, ev *secEvent) error {
 	return nil
 }
 
-func (e *Engine) afterSyncSuccess(rec *PersistedRecord, startedAtMs int64) {
+func (e *Engine) afterSyncSuccess(rec *PersistedRecord, startedAtMs int64, startedNetGen uint64) {
 	wf := e.ensureWF()
 	if startedAtMs > 0 {
 		e.verifiedAtMs = startedAtMs
 	} else if e.lastNowMs > 0 {
 		e.verifiedAtMs = e.lastNowMs
 	}
-	e.verifiedNetGen = e.netGen
+	if startedNetGen > e.verifiedNetGen {
+		e.verifiedNetGen = startedNetGen
+	}
 	if rec != nil && !rec.Member {
 		wf.cachedToken, wf.tokenExpiresMs = "", 0
 		e.emitTokenUpdated("", 0, true)

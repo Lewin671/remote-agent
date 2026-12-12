@@ -134,24 +134,14 @@ func (e *Engine) runActivePollTick() {
 			e.notifyPollUpdate(PollInitiatorDelivery, p.pairingID, nil, nil, true, false, nil)
 			return
 		}
-		p.inFlight = true
-		e.stepTask(&finishPairingDeliveryTask{pairingID: p.pairingID}, &secEvent{
-			kind:   evStart,
-			fgGen:  wf.fgGen,
-			target: parentTarget(&managedPollTask{kind: PollInitiatorDelivery, pairingID: p.pairingID}, 0),
-		})
+		e.runSerializedPollTask(p, &finishPairingDeliveryTask{pairingID: p.pairingID}, &managedPollTask{kind: PollInitiatorDelivery, pairingID: p.pairingID})
 	case PollRecoveryWindow:
 		if wf.pendingOp == nil || wf.pendingOp.Kind != PendingOpKindRecovery || wf.pendingOp.Recovery == nil || wf.pendingOp.Recovery.RecoveryID == "" {
 			wf.activePoll = nil
 			e.cancelSecurityPollTimer()
 			return
 		}
-		p.inFlight = true
-		e.stepTask(&resumeRecoveryTask{}, &secEvent{
-			kind:   evStart,
-			fgGen:  wf.fgGen,
-			target: parentTarget(&managedPollTask{kind: PollRecoveryWindow}, 0),
-		})
+		e.runSerializedPollTask(p, &resumeRecoveryTask{}, &managedPollTask{kind: PollRecoveryWindow})
 	}
 }
 
@@ -172,6 +162,12 @@ func (t *managedPollTask) step(e *Engine, ev *secEvent) error {
 	case PollInitiatorJoined:
 		if ev.err != nil {
 			meta, code, retryable, _, _ := classifyWorkflowError(ev.err, WorkflowMeta{})
+			if code == corev1.SecurityErrorCode_SECURITY_ERROR_CODE_FOREGROUND {
+				if wf.foreground {
+					e.scheduleSecurityPollTimerDelay(pairInitJoinedPollIntervalMs)
+				}
+				return nil
+			}
 			if !retryable || code == corev1.SecurityErrorCode_SECURITY_ERROR_CODE_CANCELED || code == corev1.SecurityErrorCode_SECURITY_ERROR_CODE_NOT_FOUND {
 				wf.activePoll = nil
 				e.cancelSecurityPollTimer()
@@ -295,6 +291,10 @@ func (t *managedPollTask) step(e *Engine, ev *secEvent) error {
 				return nil
 			}
 			e.notifyPollUpdate(t.kind, "", nil, rec, false, false, nil)
+		} else if wf.pendingOp == nil || wf.pendingOp.Kind != PendingOpKindRecovery || wf.pendingOp.Recovery == nil || wf.pendingOp.Recovery.RecoveryID == "" {
+			wf.activePoll = nil
+			e.cancelSecurityPollTimer()
+			return nil
 		}
 		if wf.foreground {
 			e.scheduleSecurityPollTimerDelay(recoveryPollDelayMs(e.lastNowMs, p.readyMs))
