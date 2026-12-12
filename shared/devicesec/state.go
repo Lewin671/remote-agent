@@ -14,7 +14,15 @@ type Kind uint32
 const (
 	Machine Kind = 1
 	Client  Kind = 2
+
+	// prevSecretBytes is the exact wire size of SealPrevSecret output:
+	// 12-byte AES-GCM nonce + 32-byte secret + 16-byte GCM tag.
+	prevSecretBytes = 60
 )
+
+func validPrevSecret(b []byte) bool {
+	return len(b) == 0 || len(b) == prevSecretBytes
+}
 
 type Member struct {
 	ID       string
@@ -212,6 +220,9 @@ func (s State) Hash() (Hash, error) {
 	if err != nil {
 		return Hash{}, err
 	}
+	if !validPrevSecret(s.PrevSecret) {
+		return Hash{}, ErrInvalid
+	}
 	p := Encoder{}
 	p.LP(s.PrevSecret)
 	return Digest("ra3/state\x00", ch[:], g, p.B), nil
@@ -244,7 +255,7 @@ func (s State) MarshalBinary() ([]byte, error) {
 		return nil, err
 	}
 	g, err := s.grantBytes()
-	if err != nil || len(s.PrevSecret) > MaxStateBytes || len(s.Signature) != 64 {
+	if err != nil || !validPrevSecret(s.PrevSecret) || len(s.Signature) != 64 {
 		return nil, ErrInvalid
 	}
 	e := Encoder{}
@@ -280,9 +291,9 @@ func ParseState(b []byte) (s State, err error) {
 		g.Cipher = d.lp(48)
 		s.Grants = append(s.Grants, g)
 	}
-	s.PrevSecret = d.lp(MaxStateBytes)
+	s.PrevSecret = d.lp(prevSecretBytes)
 	s.Signature = d.lp(64)
-	if d.done() != nil || len(s.Signature) != 64 {
+	if d.done() != nil || !validPrevSecret(s.PrevSecret) || len(s.Signature) != 64 {
 		return s, ErrInvalid
 	}
 	if _, err = s.Hash(); err != nil {
@@ -369,7 +380,7 @@ func VerifyTransition(parent, next State, recovery *RecoveryStatement) error {
 		}
 	} else {
 		if next.Core.AuthorityID != parent.Core.AuthorityID {
-			if next.Core.ContentEpoch != parent.Core.ContentEpoch+1 || len(next.PrevSecret) == 0 || next.Core.RecoveryEd == parent.Core.RecoveryEd {
+			if next.Core.ContentEpoch != parent.Core.ContentEpoch+1 || len(next.PrevSecret) != prevSecretBytes || next.Core.RecoveryEd == parent.Core.RecoveryEd {
 				return ErrInvalid
 			}
 			if _, retained := next.Core.Member(parent.Core.AuthorityID); retained {
@@ -390,7 +401,7 @@ func VerifyTransition(parent, next State, recovery *RecoveryStatement) error {
 				return ErrInvalid
 			}
 		case next.Core.ContentEpoch == parent.Core.ContentEpoch+1:
-			if len(next.PrevSecret) == 0 {
+			if len(next.PrevSecret) != prevSecretBytes {
 				return ErrInvalid
 			}
 			if err := membershipDelta(parent, next); err != nil && next.Core.AuthorityID == parent.Core.AuthorityID {
@@ -533,7 +544,7 @@ func NewState(parent State, members []Member, removed []string, secret, prevSecr
 	c.Members = slices.Clone(members)
 	sortMembers(c.Members)
 	c.Removed = removed
-	if len(prevSecret) > 0 && len(prevSecret) != 60 {
+	if !validPrevSecret(prevSecret) {
 		return State{}, ErrInvalid
 	}
 	return NewStateForCore(c, secret, prevSecret, hpke)
@@ -586,6 +597,9 @@ func BuildGrantWithDH(c Core, ch Hash, m Member, enc [32]byte, dh, secret []byte
 // NewStateForCoreWithDH builds an unsigned State by sealing secret to each member
 // with precomputed (enc, dh) KEM outputs indexed by member.ID or in c.Members order.
 func NewStateForCoreWithDH(c Core, secret, prevSecret []byte, kemByMember map[string]struct{ Enc, DH [32]byte }) (State, error) {
+	if !validPrevSecret(prevSecret) {
+		return State{}, ErrInvalid
+	}
 	s := State{Core: c, PrevSecret: bytes.Clone(prevSecret)}
 	if err := c.validate(); err != nil {
 		return State{}, err
@@ -653,6 +667,9 @@ func (p Pin) OpenGrantWithDH(s State, id string, dh []byte) ([]byte, error) {
 // NewStateForCore seals secret to every member of c and returns the unsigned
 // state. The builders above derive c from a parent; this is the general form.
 func NewStateForCore(c Core, secret, prevSecret []byte, hpke HPKESender) (State, error) {
+	if !validPrevSecret(prevSecret) {
+		return State{}, ErrInvalid
+	}
 	s := State{Core: c, PrevSecret: bytes.Clone(prevSecret)}
 	if err := c.validate(); err != nil {
 		return State{}, err
@@ -722,7 +739,7 @@ func SealPrevSecret(newSecret, oldSecret []byte, random io.Reader) ([]byte, erro
 
 // OpenPrevSecret recovers the previous content secret from a PrevSecret.
 func OpenPrevSecret(newSecret, blob []byte) ([]byte, error) {
-	if len(newSecret) != 32 || len(blob) != 60 {
+	if len(newSecret) != 32 || len(blob) != prevSecretBytes {
 		return nil, ErrInvalid
 	}
 	a, err := gcm(newSecret)

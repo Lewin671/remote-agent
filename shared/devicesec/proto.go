@@ -25,11 +25,11 @@ func Projection(h Header) *v1.Header {
 
 // ToProtoEnvelope converts a canonical signed Ciphertext (Wire) to a wire v1.Envelope.
 func ToProtoEnvelope(w Ciphertext) (*v1.Envelope, error) {
-	h, err := ParseHeader(w.Header)
-	if err != nil {
+	if err := w.validate(); err != nil {
 		return nil, err
 	}
-	if _, err := w.MarshalBinary(); err != nil {
+	h, err := ParseHeader(w.Header)
+	if err != nil {
 		return nil, err
 	}
 	raw, err := proto.Marshal(Projection(h))
@@ -51,13 +51,16 @@ func FromProtoEnvelope(env *v1.Envelope) (Ciphertext, error) {
 	if env == nil || len(env.Header) > MaxHeaderBytes || HasUnknownFields(env) {
 		return Ciphertext{}, ErrInvalid
 	}
-	w := Ciphertext{
-		Header: bytes.Clone(env.SecurityHeader),
-		Nonce:  bytes.Clone(env.Nonce),
-		Cipher: bytes.Clone(env.Ciphertext),
-		Origin: bytes.Clone(env.Signature),
+	raw := Ciphertext{
+		Header: env.SecurityHeader,
+		Nonce:  env.Nonce,
+		Cipher: env.Ciphertext,
+		Origin: env.Signature,
 	}
-	h, err := ParseHeader(w.Header)
+	if err := raw.validate(); err != nil {
+		return Ciphertext{}, err
+	}
+	h, err := ParseHeader(raw.Header)
 	if err != nil {
 		return Ciphertext{}, err
 	}
@@ -65,8 +68,10 @@ func FromProtoEnvelope(env *v1.Envelope) (Ciphertext, error) {
 	if UnmarshalKnown(env.Header, &projection) != nil || !proto.Equal(&projection, Projection(h)) {
 		return Ciphertext{}, ErrUntrusted
 	}
-	if _, err := w.MarshalBinary(); err != nil {
-		return Ciphertext{}, err
-	}
-	return w, nil
+	return Ciphertext{
+		Header: bytes.Clone(raw.Header),
+		Nonce:  bytes.Clone(raw.Nonce),
+		Cipher: bytes.Clone(raw.Cipher),
+		Origin: bytes.Clone(raw.Origin),
+	}, nil
 }

@@ -268,6 +268,13 @@ func (c Ciphertext) checkLengths() error {
 	return nil
 }
 
+func (c Ciphertext) validate() error {
+	if err := c.checkLengths(); err != nil || len(c.Origin) != 64 {
+		return ErrInvalid
+	}
+	return nil
+}
+
 func (c Ciphertext) commitmentHash() Hash {
 	h := sha256.New()
 	var lenBuf [4]byte
@@ -601,8 +608,8 @@ func (c Ciphertext) OpenParsedWithPurposeKey(purposeKey, sessionSeed []byte, h H
 }
 
 func (c Ciphertext) MarshalBinary() ([]byte, error) {
-	if err := c.checkLengths(); err != nil || len(c.Origin) != 64 {
-		return nil, ErrInvalid
+	if err := c.validate(); err != nil {
+		return nil, err
 	}
 	if _, err := ParseHeader(c.Header); err != nil {
 		return nil, ErrInvalid
@@ -626,8 +633,8 @@ func ParseWire(b []byte) (w Wire, err error) {
 	if d.done() != nil {
 		return w, ErrInvalid
 	}
-	if err := w.checkLengths(); err != nil || len(w.Origin) != 64 {
-		return w, ErrInvalid
+	if err := w.validate(); err != nil {
+		return w, err
 	}
 	if _, err := ParseHeader(w.Header); err != nil {
 		return w, ErrInvalid
