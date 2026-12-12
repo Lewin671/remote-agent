@@ -1,4 +1,4 @@
-// Thin shell executor over clientcore/domain/imageparse: feeds small header
+// Thin shell executor over shared/imageparse: feeds small header
 // slices to the Go WASM core, executes in-place byte skips (JPEG entropy scan
 // and GIF sub-blocks), and splices the resulting byte ranges locally without
 // copying whole images across the WASM boundary.

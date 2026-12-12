@@ -17,6 +17,7 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/transport"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"github.com/Lewin671/remote-agent/shared/devicesec"
 	"github.com/Lewin671/remote-agent/shared/linkcore"
 	"google.golang.org/protobuf/proto"
 )
@@ -35,9 +36,9 @@ const (
 	// PeerVersion must match internal/protocol.PeerVersion (and web/android/ios).
 	PeerVersion uint32 = 18
 
-	MaxClockSkewMs             int64  = 300_000
+	MaxClockSkewMs             int64  = devicesec.MaxClockSkew
 	CommandTTLMs               int64  = 60_000
-	ResultRetentionMs          int64  = 300_000
+	ResultRetentionMs          int64  = devicesec.ResultRetentionMs
 	LinkGraceMs                int64  = 10_000
 	DisplayGraceMs             int64  = 1_500
 	displayGraceTimerKey              = "display"

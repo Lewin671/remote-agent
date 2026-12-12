@@ -5,6 +5,7 @@
 package agent
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -807,4 +808,28 @@ func StripPlaceholders(text string, indexes []int32) (string, bool) {
 		text = text[:i] + " " + text[i+len(tok):]
 	}
 	return text, true
+}
+
+// CompactJSON strips insignificant whitespace from raw JSON without decoding
+// into a reflection value tree. Returns "" for empty or literal "null", falls
+// back to string(raw) when raw is not valid JSON, and truncates UTF-8 safely
+// when maxBytes > 0.
+func CompactJSON(raw json.RawMessage, maxBytes int) string {
+	if len(raw) == 0 || string(raw) == "null" {
+		return ""
+	}
+	var buf bytes.Buffer
+	buf.Grow(len(raw))
+	if json.Compact(&buf, raw) != nil {
+		return string(raw)
+	}
+	s := buf.String()
+	if maxBytes > 0 && len(s) > maxBytes {
+		cut := maxBytes
+		for cut > 0 && s[cut]&0xC0 == 0x80 {
+			cut--
+		}
+		return strings.Clone(s[:cut])
+	}
+	return s
 }

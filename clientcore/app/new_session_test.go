@@ -1287,8 +1287,8 @@ func TestNewSessionFrozenAndUnknownStartBoundaries(t *testing.T) {
 		if len(c2) != 1 || c2[0].dc.RequestId != c1[0].dc.RequestId {
 			t.Fatalf("retry before expiry must reuse reqID=%q, got %+v", c1[0].dc.RequestId, c2)
 		}
-		// Advance injected clock past the 5-minute recovery deadline and drop the retry.
-		h.advance(400_000)
+		// Advance injected clock past the 10-minute recovery deadline and drop the retry.
+		h.advance(700_000)
 		h.settleCmdTransportDrop(c2[0].dc, "timeout")
 		// Trigger expiry check via retry past recovery deadline -> settles expired with 0 dispatched commands.
 		if cExpired := submitCreate(h, h.project); len(cExpired) != 0 {

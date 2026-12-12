@@ -3,7 +3,7 @@ package corebind
 import (
 	"errors"
 
-	"github.com/Lewin671/remote-agent/clientcore/domain/imageparse"
+	"github.com/Lewin671/remote-agent/shared/imageparse"
 )
 
 var errNilImagePlan = errors.New("corebind:nil_image_plan")

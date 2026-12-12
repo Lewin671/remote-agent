@@ -22,6 +22,7 @@ import (
 	"sync"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"github.com/Lewin671/remote-agent/shared/imageparse"
 	"golang.org/x/image/draw"
 	"golang.org/x/image/webp"
 )
@@ -57,14 +58,14 @@ var admittedImages int
 
 // Sniff tells an image's format by its first bytes.
 func Sniff(b []byte) pb.ImageFormat {
-	switch {
-	case bytes.HasPrefix(b, []byte("\x89PNG\r\n\x1a\n")):
+	switch imageparse.SniffFormat(b) {
+	case imageparse.FormatPNG:
 		return pb.ImageFormat_IMAGE_FORMAT_PNG
-	case bytes.HasPrefix(b, []byte{0xFF, 0xD8, 0xFF}):
+	case imageparse.FormatJPEG:
 		return pb.ImageFormat_IMAGE_FORMAT_JPEG
-	case len(b) >= 12 && string(b[:4]) == "RIFF" && string(b[8:12]) == "WEBP":
+	case imageparse.FormatWebP:
 		return pb.ImageFormat_IMAGE_FORMAT_WEBP
-	case bytes.HasPrefix(b, []byte("GIF87a")), bytes.HasPrefix(b, []byte("GIF89a")):
+	case imageparse.FormatGIF:
 		return pb.ImageFormat_IMAGE_FORMAT_GIF
 	}
 	return pb.ImageFormat_IMAGE_FORMAT_UNSPECIFIED

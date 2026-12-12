@@ -665,7 +665,7 @@ func describe(name string, raw json.RawMessage) call {
 	var in map[string]any
 	_ = json.Unmarshal(raw, &in)
 	str := func(k string) string { s, _ := in[k].(string); return s }
-	c := call{name: name, title: name, kind: pb.ToolKind_TOOL_KIND_OTHER, input: compactJSON(raw), digest: agent.InputDigest(name, raw)}
+	c := call{name: name, title: name, kind: pb.ToolKind_TOOL_KIND_OTHER, input: agent.CompactJSON(raw, MaxOutput), digest: agent.InputDigest(name, raw)}
 	switch name {
 	case "Bash":
 		c.kind, c.title, c.input = pb.ToolKind_TOOL_KIND_COMMAND, str("command"), str("command")
@@ -930,19 +930,6 @@ func splitAnswer(item *pb.Question, a string) []string {
 		}
 	}
 	return parts
-}
-
-func compactJSON(raw json.RawMessage) string {
-	if len(raw) == 0 || string(raw) == "null" {
-		return ""
-	}
-	var v any
-	if json.Unmarshal(raw, &v) != nil {
-		return string(raw)
-	}
-	b, _ := json.Marshal(v)
-	s, _ := truncate(string(b))
-	return s
 }
 
 func truncate(s string) (string, bool) {

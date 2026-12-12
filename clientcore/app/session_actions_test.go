@@ -1114,11 +1114,11 @@ func TestSessionFrozenSlotPayloadChangesAndExpiry(t *testing.T) {
 		t.Fatalf("expected SubmittedSummary='Sonnet 4.6', got %+v", vmModB.GetSession().GetActions().GetSetModel().GetSubmittedSummary())
 	}
 
-	// Expire model B's frozen slot (settle UNKNOWN past RecoveryDeadlineMs = 360s).
+	// Expire model B's frozen slot (settle UNKNOWN past RecoveryDeadlineMs = 660s).
 	settleCommandUnknown(c, 1_791_078_061_500, effsB[0])
 	// Retry after recovery deadline triggers Expired=true.
 	c.Dispatch(&corev1.Event{
-		NowMs: 1_791_078_500_000,
+		NowMs: 1_791_078_800_000,
 		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRetryCommand{
 			SessionRetryCommand: &corev1.SessionRetryCommandAction{SessionId: "s-frz", SlotKey: "set_model:s-frz"},
 		}}},
@@ -1130,7 +1130,7 @@ func TestSessionFrozenSlotPayloadChangesAndExpiry(t *testing.T) {
 			actExp.CanSwitchModel, actExp.GetModelFooterText())
 	}
 	bModAfterExp := c.Dispatch(&corev1.Event{
-		NowMs: 1_791_078_500_100,
+		NowMs: 1_791_078_800_100,
 		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionSetModel{
 			SessionSetModel: &corev1.SessionSetModelAction{SessionId: "s-frz", Model: "claude-opus-4-6"},
 		}}},
@@ -1141,15 +1141,15 @@ func TestSessionFrozenSlotPayloadChangesAndExpiry(t *testing.T) {
 
 	// 2) Rename frozen -> changing title abandons old frozen attempt and dispatches new title.
 	bRenA := c.Dispatch(&corev1.Event{
-		NowMs: 1_791_078_500_200,
+		NowMs: 1_791_078_800_200,
 		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRename{
 			SessionRename: &corev1.SessionRenameAction{SessionId: "s-frz", Title: "Title A"},
 		}}},
 	})
 	effsRenA, _ := decodeDispatchedCommands(t, bRenA)
-	settleCommandUnknown(c, 1_791_078_500_300, effsRenA[0])
+	settleCommandUnknown(c, 1_791_078_800_300, effsRenA[0])
 	bRenB := c.Dispatch(&corev1.Event{
-		NowMs: 1_791_078_500_400,
+		NowMs: 1_791_078_800_400,
 		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRename{
 			SessionRename: &corev1.SessionRenameAction{SessionId: "s-frz", Title: "Title B"},
 		}}},
@@ -1161,15 +1161,15 @@ func TestSessionFrozenSlotPayloadChangesAndExpiry(t *testing.T) {
 
 	// 3) SetApprovalMode frozen -> changing mode abandons old frozen attempt and dispatches new mode.
 	bModeA := c.Dispatch(&corev1.Event{
-		NowMs: 1_791_078_500_500,
+		NowMs: 1_791_078_800_500,
 		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionSetApprovalMode{
 			SessionSetApprovalMode: &corev1.SessionSetApprovalModeAction{SessionId: "s-frz", Mode: v1.ApprovalMode_APPROVAL_MODE_AUTO},
 		}}},
 	})
 	effsModeA, _ := decodeDispatchedCommands(t, bModeA)
-	settleCommandUnknown(c, 1_791_078_500_600, effsModeA[0])
+	settleCommandUnknown(c, 1_791_078_800_600, effsModeA[0])
 	bModeB := c.Dispatch(&corev1.Event{
-		NowMs: 1_791_078_500_700,
+		NowMs: 1_791_078_800_700,
 		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionSetApprovalMode{
 			SessionSetApprovalMode: &corev1.SessionSetApprovalModeAction{SessionId: "s-frz", Mode: v1.ApprovalMode_APPROVAL_MODE_PLAN},
 		}}},
@@ -1181,7 +1181,7 @@ func TestSessionFrozenSlotPayloadChangesAndExpiry(t *testing.T) {
 
 	// 4) Compact frozen and expired -> CanCompact=false with CompactBlockedReason, rejects dispatch.
 	bCmp := c.Dispatch(&corev1.Event{
-		NowMs: 1_791_078_500_800,
+		NowMs: 1_791_078_800_800,
 		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionSimpleCommand{
 			SessionSimpleCommand: &corev1.SessionSimpleCommandAction{
 				SessionId: "s-frz",
@@ -1190,9 +1190,9 @@ func TestSessionFrozenSlotPayloadChangesAndExpiry(t *testing.T) {
 		}}},
 	})
 	effsCmp, _ := decodeDispatchedCommands(t, bCmp)
-	settleCommandUnknown(c, 1_791_078_500_900, effsCmp[0])
+	settleCommandUnknown(c, 1_791_078_800_900, effsCmp[0])
 	c.Dispatch(&corev1.Event{
-		NowMs: 1_791_078_900_000,
+		NowMs: 1_791_079_600_000,
 		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRetryCommand{
 			SessionRetryCommand: &corev1.SessionRetryCommandAction{SessionId: "s-frz", SlotKey: "compact:s-frz"},
 		}}},
@@ -1207,7 +1207,7 @@ func TestSessionFrozenSlotPayloadChangesAndExpiry(t *testing.T) {
 			vmCmpExp.GetSession().GetActions().GetCompactErrorText())
 	}
 	bCmpAfter := c.Dispatch(&corev1.Event{
-		NowMs: 1_791_078_900_100,
+		NowMs: 1_791_079_600_100,
 		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionSimpleCommand{
 			SessionSimpleCommand: &corev1.SessionSimpleCommandAction{
 				SessionId: "s-frz",

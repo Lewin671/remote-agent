@@ -6,13 +6,14 @@ import (
 	"strings"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"github.com/Lewin671/remote-agent/shared/sessionproj"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
 // A visible suffix in existing strings, including rewritten IDs for kinds
 // without a text field. All clients treat this as terminal-only content.
-const SkeletonNote = "\n…（remote-agent：内容过大，请在终端查看/回答）"
+const SkeletonNote = sessionproj.SkeletonNote
 const skeletonIDLimit = 4096
 
 func identityField(f protoreflect.FieldDescriptor) bool {
@@ -149,29 +150,5 @@ func minimalEvent(e *pb.Event) *pb.Event {
 }
 
 func IsSkeleton(e *pb.Event) bool {
-	var has func(protoreflect.Message) bool
-	has = func(m protoreflect.Message) bool {
-		found := false
-		m.Range(func(f protoreflect.FieldDescriptor, v protoreflect.Value) bool {
-			check := func(v protoreflect.Value) bool {
-				if f.Kind() == protoreflect.StringKind {
-					return strings.HasSuffix(v.String(), SkeletonNote)
-				}
-				return f.Kind() == protoreflect.MessageKind && has(v.Message())
-			}
-			if f.IsList() {
-				for i := 0; i < v.List().Len(); i++ {
-					if check(v.List().Get(i)) {
-						found = true
-						break
-					}
-				}
-			} else {
-				found = check(v)
-			}
-			return !found
-		})
-		return found
-	}
-	return has(e.ProtoReflect())
+	return sessionproj.IsSkeleton(e)
 }

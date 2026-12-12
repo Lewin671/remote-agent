@@ -41,6 +41,10 @@ const (
 	// may be. A phone far ahead would otherwise keep a lease alive past the
 	// intended revocation window.
 	MaxClockSkew = 5 * 60 * 1000
+
+	// ResultRetentionMs is how long durable command outcomes remain queryable
+	// after their original deadline. Shared by daemon, relay, and clientcore.
+	ResultRetentionMs = 10 * 60 * 1000
 )
 
 var (

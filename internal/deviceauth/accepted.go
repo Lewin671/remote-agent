@@ -13,12 +13,10 @@ import (
 	"github.com/Lewin671/remote-agent/shared/devicesec"
 )
 
-//go:generate go run ../../scripts/gen-result-retention -output ../../web/src/result-retention.gen.ts
-
 // ResultRetention is how long durable command outcomes remain queryable after
 // their original deadline. Relay routing must use this same recovery window;
 // it does not extend the authorization to start a new execution.
-const ResultRetention = 10 * time.Minute
+const ResultRetention = devicesec.ResultRetentionMs * time.Millisecond
 
 const (
 	maxAccepted         = 65536 // 256 logical bytes per summary, independent of bodies.

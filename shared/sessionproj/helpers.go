@@ -61,29 +61,64 @@ func IsQuestionSkeleton(q *v1.QuestionAsked) bool {
 	return isQuestionSkeleton(q)
 }
 
+func anyImageRefSkeleton(refs []*v1.ImageRef) bool {
+	for _, r := range refs {
+		if r != nil && anySkeletonText(r.ImageId, r.UploadId) {
+			return true
+		}
+	}
+	return false
+}
+
+func anySentFileSkeleton(files []*v1.SentFile) bool {
+	for _, f := range files {
+		if f != nil && IsSkeletonText(f.FileId) {
+			return true
+		}
+	}
+	return false
+}
+
+func anySharedFileSkeleton(files []*v1.SharedFile) bool {
+	for _, f := range files {
+		if f != nil && IsSkeletonText(f.FileId) {
+			return true
+		}
+	}
+	return false
+}
+
 // IsSkeleton reports whether an event carries SkeletonNote in its payload or rewritten IDs.
 func IsSkeleton(e *v1.Event) bool {
 	if e == nil {
 		return false
 	}
-	if anySkeletonText(e.SessionId, e.TurnId, e.GetOrigin().GetDeviceId(), e.GetOrigin().GetRequestId()) {
+	if o := e.GetOrigin(); o != nil && anySkeletonText(o.DeviceId, o.RequestId, o.ScheduledTaskId, o.ScheduledRunId) {
+		return true
+	}
+	if anySkeletonText(e.SessionId, e.TurnId) {
 		return true
 	}
 	switch k := e.Kind.(type) {
 	case *v1.Event_UserMessage:
-		return IsSkeletonText(k.UserMessage.GetText())
+		u := k.UserMessage
+		return u != nil && (anySkeletonText(u.Text, u.RequestId) || anyImageRefSkeleton(u.Images) || anySentFileSkeleton(u.Files))
 	case *v1.Event_AgentMessage:
 		return IsSkeletonText(k.AgentMessage.GetText())
 	case *v1.Event_Reasoning:
 		return IsSkeletonText(k.Reasoning.GetText())
 	case *v1.Event_ToolCall:
-		return anySkeletonText(k.ToolCall.GetTitle(), k.ToolCall.GetCallId())
+		tc := k.ToolCall
+		return tc != nil && (anySkeletonText(tc.Title, tc.CallId, tc.InputDigest, tc.BackgroundId) || anyImageRefSkeleton(tc.Images) || anySharedFileSkeleton(tc.SharedFiles))
 	case *v1.Event_ScheduledNotification:
-		return IsSkeletonText(k.ScheduledNotification.GetText())
+		sn := k.ScheduledNotification
+		return sn != nil && anySkeletonText(sn.Text, sn.TaskId, sn.RunId)
 	case *v1.Event_TurnEnded:
-		return IsSkeletonText(k.TurnEnded.GetReason())
+		te := k.TurnEnded
+		return te != nil && anySkeletonText(te.Reason, te.ScheduledTaskId, te.ScheduledRunId)
 	case *v1.Event_TokenUsage:
-		return IsSkeletonText(k.TokenUsage.GetPlanType())
+		tu := k.TokenUsage
+		return tu != nil && anySkeletonText(tu.PlanType, tu.MessageId)
 	case *v1.Event_TurnContext:
 		return IsSkeletonText(k.TurnContext.GetModel())
 	case *v1.Event_ApprovalRequested:
@@ -105,7 +140,8 @@ func IsSkeleton(e *v1.Event) bool {
 	case *v1.Event_SessionState:
 		return IsSkeletonText(k.SessionState.GetDetail())
 	case *v1.Event_InputState:
-		return anySkeletonText(k.InputState.GetText(), k.InputState.GetRequestId())
+		is := k.InputState
+		return is != nil && (anySkeletonText(is.Text, is.RequestId) || anySkeletonText(is.ImageIds...) || anySentFileSkeleton(is.Files))
 	case *v1.Event_PlanProposed:
 		return anySkeletonText(k.PlanProposed.GetText(), k.PlanProposed.GetCallId())
 	case *v1.Event_SettingsChanged:
@@ -113,7 +149,8 @@ func IsSkeleton(e *v1.Event) bool {
 	case *v1.Event_ToolStarted:
 		return anySkeletonText(k.ToolStarted.GetTitle(), k.ToolStarted.GetCallId(), k.ToolStarted.GetInputDigest())
 	case *v1.Event_ImageGenerated:
-		return anySkeletonText(k.ImageGenerated.GetRevisedPrompt(), k.ImageGenerated.GetCallId())
+		ig := k.ImageGenerated
+		return ig != nil && (anySkeletonText(ig.RevisedPrompt, ig.CallId) || anyImageRefSkeleton(ig.Images))
 	case *v1.Event_SessionForked:
 		return anySkeletonText(k.SessionForked.GetSourceTitle(), k.SessionForked.GetSourceSessionId())
 	default:

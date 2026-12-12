@@ -3,7 +3,7 @@ package corebind
 import (
 	"testing"
 
-	"github.com/Lewin671/remote-agent/clientcore/domain/imageparse"
+	"github.com/Lewin671/remote-agent/shared/imageparse"
 )
 
 func TestImageBindSmoke(t *testing.T) {

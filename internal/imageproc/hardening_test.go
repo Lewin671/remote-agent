@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"github.com/Lewin671/remote-agent/shared/imageparse"
 )
 
 func TestJPEGSegmentSkipsFillBytesAndStandaloneMarkers(t *testing.T) {
@@ -102,12 +103,12 @@ func TestOrientReusesNRGBAWithNonZeroMinBounds(t *testing.T) {
 func TestStripPNGAndWebPRejectOversizedChunkLengths(t *testing.T) {
 	// PNG with 0x7FFFFFFF chunk length must be rejected cleanly without overflow.
 	pngBad := []byte("\x89PNG\r\n\x1a\n\x7f\xff\xff\xffIHDR\x00\x00\x00\x00")
-	if _, err := stripPNG(pngBad); err == nil {
+	if _, errCode := imageparse.StripBytes(pngBad, imageparse.FormatPNG); errCode == 0 {
 		t.Fatal("stripPNG accepted huge chunk length")
 	}
 	// WebP with 0x7FFFFFFF chunk length must be rejected cleanly without overflow.
 	webpBad := []byte("RIFF\x10\x00\x00\x00WEBPVP8 \xff\xff\xff\x7f")
-	if _, err := stripWebP(webpBad); err == nil {
+	if _, errCode := imageparse.StripBytes(webpBad, imageparse.FormatWebP); errCode == 0 {
 		t.Fatal("stripWebP accepted huge chunk length")
 	}
 }

@@ -612,7 +612,7 @@ func (p *Parser) itemCompleted(raw json.RawMessage) ([]*pb.Event, error) {
 		}
 		tc := &pb.ToolCall{
 			CallId: it.ID, Kind: pb.ToolKind_TOOL_KIND_MCP, Title: it.Server + "." + it.Tool,
-			Input: compactJSON(it.Arguments), Status: it.Status, DurationMs: it.Duration.ms(), ItemType: head.Type,
+			Input: agent.CompactJSON(it.Arguments, 0), Status: it.Status, DurationMs: it.Duration.ms(), ItemType: head.Type,
 		}
 		if it.Result != nil {
 			for _, c := range it.Result.Content {
@@ -679,7 +679,7 @@ func (p *Parser) itemCompleted(raw json.RawMessage) ([]*pb.Event, error) {
 	// Other item types (sub-agents, compaction, ...) are kept as generic
 	// tool calls so the stream stays complete.
 	tc := &pb.ToolCall{CallId: head.ID, Kind: pb.ToolKind_TOOL_KIND_OTHER, Title: head.Type, ItemType: head.Type}
-	tc.Input, _ = truncate(compactJSON(m.Item))
+	tc.Input, _ = truncate(agent.CompactJSON(m.Item, 0))
 	return one(m.TurnID, &pb.Event{Kind: &pb.Event_ToolCall{ToolCall: tc}}), nil
 }
 
@@ -834,18 +834,6 @@ func commandTitle(raw json.RawMessage) string {
 		return s
 	}
 	return string(raw)
-}
-
-func compactJSON(raw json.RawMessage) string {
-	if len(raw) == 0 || string(raw) == "null" {
-		return ""
-	}
-	var v any
-	if json.Unmarshal(raw, &v) != nil {
-		return string(raw)
-	}
-	b, _ := json.Marshal(v)
-	return string(b)
 }
 
 func truncate(s string) (string, bool) {

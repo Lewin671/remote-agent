@@ -3,7 +3,7 @@
 **已冻结（协议 16），2026-11-15，负责人裁定 7。** 字段和既有语义已冻结；文件名保留供现有链接使用，不代表产品已接入。整合时若 16 已被占用，顺延到可用协议号。冻结后同协议只能新增可认证后返回 Unsupported、保留 relay 且不改变已有语义的类型，不能修改现有语义；
 既定语义以 [transport](transport.md) 为准，未决项在 [plan](plan.md#传输模块与直连)。
 完整引导的成功前提已裁定为整轮合计最多丢两帧；[串行重试模型](transport-notes.md#8-完整引导链的串行重试下界)中更强的丢失组合用于检查按时退路。信令轨迹、封装一致性和终端假路径证据见[实测](transport-notes.md#9-四端信令真实封装与跨-sdk-互连)；产品适配闭环与真机性能不在本实验中宣称完成。
-冻结字段在 [transport-draft.proto](../spike/transport-1a/wire/transport-draft.proto)，不参与现有生成流程。
+冻结字段原稿留存于历史提交 `a82a942f4` 的 `spike/transport-1a/wire/transport-draft.proto`，正式生成 schema 见 `proto/remoteagent/v1/transport.proto`。
 
 ## 格式边界
 

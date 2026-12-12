@@ -96,7 +96,7 @@ Forward 用已执行的 RenameSession 截断回复，结果验证的是未知与
 ## 6. 信令重试与缺口期限的模型验证
 
 **虚拟时钟模型，非 SDK/产品实测（2026-11-14，v0.76.2、协议 15 基线）**：
-[可复跑模型](../spike/transport-1a/README.md)落实负责人裁定：接收缺口从首次乱序帧到达起
+[可复跑模型](https://github.com/Lewin671/remote-agent/tree/a82a942f4/spike/transport-1a/README.md)（历史提交 `a82a942f4` 中留存）落实负责人裁定：接收缺口从首次乱序帧到达起
 固定 2.5 秒、重发不刷新；每方向最多 32 个未确认序号。重试点仍为初发后 500/1500 ms，
 总期限仍 10 秒。Signal/Control 为独立假路径，身份与认证有效作为前提。
 
@@ -120,7 +120,7 @@ Forward 用已执行的 RenameSession 截断回复，结果验证的是未知与
 ## 7. 四端 SDK 原串与独立实验
 
 **SDK 运行与离线向量实测（2026-11-14，v0.76.2/协议 15 工作树；无产品接入）**：
-[实验源码](../spike/transport-1a/README.md)单独运行 Pion v4.2.26、Chrome 157.0.8103.52、
+历史提交 `a82a942f4` 中的 `spike/transport-1a` 实验源码单独运行 Pion v4.2.26、Chrome 157.0.8103.52、
 Playwright 1.65.1 的 WebKit 27.2（build 2388）、Android `io.github.webrtc-sdk:android:150.7871.04`
 和 iOS `stasel/WebRTC 157.0.0`。移动端是独立空壳 App，分别在自建 API 36 arm64 / iOS 27 模拟器运行；
 不是主工程、手机或 Safari/iOS PWA 的验收。
@@ -155,7 +155,7 @@ SPM zip 校验值已与 Package.swift 一致，不把下载 hash 当作独立的
 
 ## 8. 完整引导链的串行重试下界
 
-**虚拟时钟反例，非 SDK 时延实测**：[handshake-budget.py](../spike/transport-1a/handshake-budget.py)
+**虚拟时钟反例，非 SDK 时延实测**：历史提交 `a82a942f4` 的 `spike/transport-1a/handshake-budget.py`
 把原来“双方 challenge 已知”的前提展开，主场景采用 Probe 请求、Challenge 应答的冷引导。Signal/Control 为独立假路径，Control 健康，
 确定较小 device ID 的客户端作 Offerer；成员/head/租约有效。relay 恢复用允许的 3 秒，
 密码学、传播、调度、SDK 和 ICE/DTLS 全部设为零成本。每条 Probe、Challenge、Offer、Answer、Confirm 各丢前两份，
@@ -186,7 +186,7 @@ r5 复核发现先前的主动 Challenge 变体漏记 Probe，结果实际停在
 负责人已裁定成功前提为整轮合计最多丢两帧；上面的逐消息丢两份保留为超出前提的退路场景。每条最多三份、2.5 秒缺口、32 条窗口、10 秒总期限及 128 帧/3 MiB 均保留。超时释放本轮资源，保留防重放依据并按全抖动退避，不能因新网络通知延长本轮或清零退避。
 
 
-**裁定后的有限事件枚举（2026-11-15，含 r3 冷启动）**：[round-loss-matrix.py](../spike/transport-1a/round-loss-matrix.py)
+**裁定后的有限事件枚举（2026-11-15，含 r3 冷启动）**：历史提交 `a82a942f4` 的 `spike/transport-1a/round-loss-matrix.py`
 从空的对端进程信息开始。Probe 明确标记接收方未知，Challenge 绑定 Probe hash 并传回自身实例/nonce；
 这个关联 Challenge 同时确认 Probe，模型不再生成早于身份学习的独立 Probe ACK。
 即时 ACK、Control ACK 晚 10 ms 两种顺序各 14,402 例，加 r2 指定时序共 **28,805 例**（两个固定 Offerer 角色及八 peer 对照均覆盖），
@@ -240,7 +240,7 @@ iOS 早一轮完整四组通过、restart 5,929 ms；新增探测曾超时，最
 
 ## 10. 终端假路径与最小字段验证
 
-**Go 有限状态实验，2026-11-15**：[terminal/](../spike/transport-1a/terminal/)
+**Go 有限状态实验，2026-11-15**：历史提交 `a82a942f4` 的 `spike/transport-1a/terminal/`
 复用现有 deviceauth 的真实成员状态、租约、业务信封和 RequestIdentity；两条路径与 tmux 注入后端是测试替身。
 39 组场景输出在[共用预期](../testdata/transport/terminal/expected.json)。未调用产品 Endpoint.Accept 或真实 tmux，
 Accept 观察点只在重组、认证、绑定和连续序号通过后触发；不能作为持久接受日志/CLI 端到端验收。

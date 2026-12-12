@@ -1,6 +1,6 @@
 // Images sent from the phone (architecture §17): container format sniffing,
 // orientation inspection, and lossless metadata stripping delegate to
-// clientcore/domain/imageparse via Corebind using header/seek windows and
+// shared/imageparse via Corebind using header/seek windows and
 // local Data range splicing (no full-file copy across FFI). Decoding and
 // re-encoding pixels remain in ImagePrepare.swift.
 import Corebind

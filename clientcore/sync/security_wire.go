@@ -7,7 +7,6 @@ import (
 	"slices"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/entropy"
-	"github.com/Lewin671/remote-agent/clientcore/domain/imageparse"
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
@@ -16,6 +15,7 @@ import (
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
+	"github.com/Lewin671/remote-agent/shared/imageparse"
 	"google.golang.org/protobuf/proto"
 )
 

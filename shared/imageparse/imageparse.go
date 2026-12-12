@@ -508,7 +508,14 @@ func (p *Plan) stepJpeg(offset int64, buf []byte) ([]byte, error) {
 			return p.finish(), nil
 		}
 
-		if marker == 0x00 || marker == 0x01 || marker == 0xd8 || (marker >= 0xd0 && marker <= 0xd7) {
+		if marker == 0x01 || (marker >= 0xd0 && marker <= 0xd7) {
+			if p.mode == ModeInspect {
+				p.pos = start + 2
+				continue
+			}
+			return p.fail(ErrCodeMalformed, "JPEG unexpected marker"), nil
+		}
+		if marker == 0x00 || marker == 0xd8 {
 			return p.fail(ErrCodeMalformed, "JPEG unexpected marker"), nil
 		}
 
@@ -1186,6 +1193,174 @@ func (p *Plan) finish() []byte {
 		}
 	}
 	return out
+}
+
+// ---------------------------------------------------------------- In-memory helpers
+
+// OrientationBytes returns the EXIF orientation (1..8) of an in-memory JPEG,
+// PNG, or WebP buffer, or 1 if absent, unsupported, or malformed.
+func OrientationBytes(b []byte) int {
+	p := NewPlan(ModeInspect, FormatUnknown, int64(len(b)))
+	maxSteps := MaxPlanSteps(int64(len(b)))
+	offset := int64(0)
+	slice := b
+	for step := int64(0); step < maxSteps; step++ {
+		res, err := p.Step(offset, slice)
+		if err != nil || len(res) == 0 {
+			break
+		}
+		if p.haveExif || (p.format == FormatJPEG && p.sawScan) {
+			break
+		}
+		switch res[0] {
+		case StatusDone, StatusError:
+			return int(p.orientation)
+		case StatusNeedRead:
+			off := u64le(res, 1)
+			length := uint64(u32le(res, 9))
+			if off > uint64(len(b)) {
+				return int(p.orientation)
+			}
+			end := off + length
+			if end > uint64(len(b)) {
+				end = uint64(len(b))
+			}
+			offset = int64(off)
+			slice = b[off:end]
+		case StatusNeedScanJpegEntropy:
+			// EXIF never appears after SOS; stop early.
+			return int(p.orientation)
+		case StatusNeedSkipGifSubBlocks:
+			// GIF carries no EXIF orientation.
+			return 1
+		default:
+			return int(p.orientation)
+		}
+	}
+	return int(p.orientation)
+}
+
+// StripBytes losslessly strips metadata from an in-memory JPEG, PNG, WebP, or
+// GIF image using ModeStrip. Returns (stripped, 0) on success, or (nil, errCode)
+// where errCode is one of ErrCode*.
+func StripBytes(b []byte, expected Format) ([]byte, byte) {
+	p := NewPlan(ModeStrip, expected, int64(len(b)))
+	maxSteps := MaxPlanSteps(int64(len(b)))
+	offset := int64(0)
+	slice := b
+	for step := int64(0); step < maxSteps; step++ {
+		res, err := p.Step(offset, slice)
+		if err != nil || len(res) == 0 {
+			return nil, ErrCodeMalformed
+		}
+		switch res[0] {
+		case StatusDone:
+			total := 0
+			for _, op := range p.ops {
+				if op.kind == OpKeepRange {
+					total += int(op.end - op.start)
+				} else {
+					total += len(op.lit)
+				}
+			}
+			out := make([]byte, 0, total)
+			for _, op := range p.ops {
+				if op.kind == OpKeepRange {
+					out = append(out, b[op.start:op.end]...)
+				} else {
+					out = append(out, op.lit...)
+				}
+			}
+			return out, 0
+		case StatusError:
+			if len(res) >= 2 {
+				return nil, res[1]
+			}
+			return nil, ErrCodeMalformed
+		case StatusNeedRead:
+			off := u64le(res, 1)
+			length := uint64(u32le(res, 9))
+			if off > uint64(len(b)) {
+				return nil, ErrCodeMalformed
+			}
+			end := off + length
+			if end > uint64(len(b)) {
+				end = uint64(len(b))
+			}
+			offset = int64(off)
+			slice = b[off:end]
+		case StatusNeedScanJpegEntropy:
+			from := u64le(res, 1)
+			pos := scanJpegEntropyBytes(b, from)
+			offset = pos
+			if pos >= 0 && pos <= int64(len(b)) {
+				slice = b[pos:]
+			} else {
+				slice = nil
+			}
+		case StatusNeedSkipGifSubBlocks:
+			from := u64le(res, 1)
+			pos := skipGifSubBlocksBytes(b, from)
+			offset = pos
+			if pos >= 0 && pos <= int64(len(b)) {
+				slice = b[pos:]
+			} else {
+				slice = nil
+			}
+		default:
+			return nil, ErrCodeMalformed
+		}
+	}
+	return nil, ErrCodeTooComplex
+}
+
+func scanJpegEntropyBytes(b []byte, from uint64) int64 {
+	i := from
+	n := uint64(len(b))
+	for i < n {
+		if b[i] != 0xff {
+			i++
+			continue
+		}
+		j := i + 1
+		for j < n && b[j] == 0xff {
+			j++
+		}
+		if j >= n {
+			return -1
+		}
+		next := b[j]
+		if next == 0x00 || (next >= 0xd0 && next <= 0xd7) {
+			i = j + 1
+			continue
+		}
+		return int64(j - 1)
+	}
+	return -1
+}
+
+func skipGifSubBlocksBytes(b []byte, from uint64) int64 {
+	i := from
+	n := uint64(len(b))
+	for {
+		if i >= n {
+			return -1
+		}
+		sz := uint64(b[i])
+		i++
+		if sz == 0 {
+			return int64(i)
+		}
+		if sz > n-i {
+			return -1
+		}
+		i += sz
+	}
+}
+
+func u64le(b []byte, at int) uint64 {
+	return uint64(b[at]) | uint64(b[at+1])<<8 | uint64(b[at+2])<<16 | uint64(b[at+3])<<24 |
+		uint64(b[at+4])<<32 | uint64(b[at+5])<<40 | uint64(b[at+6])<<48 | uint64(b[at+7])<<56
 }
 
 // ---------------------------------------------------------------- Byte helpers

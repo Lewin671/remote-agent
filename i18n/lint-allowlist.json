@@ -4630,7 +4630,7 @@
     "reason": "Developer sentinel error returned for nil ImagePlan handle over FFI/WASM contract; never displayed as product copy."
   },
   {
-    "path": "clientcore/domain/imageparse/imageparse.go",
+    "path": "shared/imageparse/imageparse.go",
     "literal": "imageparse:plan_finished",
     "reason": "Developer sentinel error returned when Step is called after plan completion; never displayed as product copy."
   },

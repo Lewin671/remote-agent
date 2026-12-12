@@ -194,7 +194,7 @@ func readU64le(b []byte, at int) uint64 {
 }
 
 func TestSharedImageVectors(t *testing.T) {
-	vecPath := filepath.Join("..", "..", "..", "testdata", "images", "vectors.json")
+	vecPath := filepath.Join("..", "..", "testdata", "images", "vectors.json")
 	raw, err := os.ReadFile(vecPath)
 	if err != nil {
 		t.Fatalf("read vectors: %v", err)

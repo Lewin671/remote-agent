@@ -17,4 +17,4 @@
 `good-inherited-fingerprint.sdp` 是 Chrome 原串的派生正例，不冒称 SDK 直接输出。
 16 个 `bad-*.bin` 是明确的负向变异，包括真正的非法 UTF-8 字节；不是 SDK 原串。
 只验证有限的解析/约束一致性，不代表真实恶意 DCEP、候选代次、完整信令、安全编码或跨端连接已验收。
-复跑与证据边界见 [实验说明](../../../spike/transport-1a/README.md)。
+复跑与证据边界见历史提交 `a82a942f4` 的 `spike/transport-1a/README.md` 与 `docs/transport-notes.md`。
