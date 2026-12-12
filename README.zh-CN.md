@@ -14,7 +14,7 @@
 
 <br>
 
-<img src="docs/assets/keynote.zh-CN.webp" width="920" alt="产品演示：在 Mac 或 Linux 电脑的 tmux 里运行原生 Claude Code、Codex 或 Antigravity；权限请求经端到端加密中继送达手机，点一下允许即可继续运行测试；随时一键切到自动适配手机宽度的实时 tmux 终端；支持通知栏快捷审批、100 MiB 文件互传与定时巡检。">
+<img src="docs/assets/keynote.zh-CN.svg" width="920" alt="产品演示：在 Mac 或 Linux 电脑的 tmux 里运行原生 Claude Code、Codex 或 Antigravity；权限请求经端到端加密中继送达手机，点一下允许即可继续运行测试；随时一键切到自动适配手机宽度的实时 tmux 终端；支持通知栏快捷审批、100 MiB 文件互传与定时巡检。">
 
 </div>
 

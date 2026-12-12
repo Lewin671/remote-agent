@@ -14,7 +14,7 @@ Drive **Claude Code**, **Codex**, and **Antigravity** running natively in `tmux`
 
 <br>
 
-<img src="docs/assets/keynote.webp" width="920" alt="Product tour: Start a Claude Code, Codex, or Antigravity task in tmux on your Mac or Linux computer; approve permission requests with one tap on your phone over an end-to-end encrypted relay; switch instantaneously to the live tmux terminal fitted to your phone screen; receive push notifications, exchange 100 MiB files, and run scheduled tasks.">
+<img src="docs/assets/keynote.svg" width="920" alt="Product tour: Start a Claude Code, Codex, or Antigravity task in tmux on your Mac or Linux computer; approve permission requests with one tap on your phone over an end-to-end encrypted relay; switch instantaneously to the live tmux terminal fitted to your phone screen; receive push notifications, exchange 100 MiB files, and run scheduled tasks.">
 
 </div>
 
