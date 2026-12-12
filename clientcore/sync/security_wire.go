@@ -543,6 +543,7 @@ func (e *Engine) handleSeedDemoWorld(ctx *StepContext, ev *corev1.SeedDemoWorldE
 	}
 	if ev.ReplaceDevices {
 		clear(e.devices)
+		e.invalidateDeviceNames()
 	}
 
 	seedWorld := (ev.Security == nil && len(ev.DirectReports) == 0 && !ev.ClearDirectReports && ev.ListError == "" && ev.HoldConnecting == nil) ||
@@ -627,6 +628,7 @@ func (e *Engine) handleSeedDemoWorld(ctx *StepContext, ev *corev1.SeedDemoWorldE
 			if ev.ReplaceDevices {
 				clear(e.devices)
 			}
+			e.invalidateDeviceNames()
 			seen := make(map[string]bool, len(ev.Devices))
 			for _, d := range ev.Devices {
 				if d == nil || d.DeviceId == "" {
@@ -1572,6 +1574,7 @@ func (e *Engine) finishDirectoryBatch(stepCtx *StepContext, op *pendingSecOp, re
 			return
 		}
 		e.devices[m.wd.Id] = decodedToDeviceEntry(outD[0])
+		e.invalidateDeviceNames()
 		if e.secEngine != nil {
 			e.secEngine.SetDeviceDirectory(e.securityDeviceOffers())
 		}
@@ -2244,6 +2247,7 @@ func (e *Engine) OnDeviceRemoved(ctx *StepContext, deviceID string) {
 		wasMachine = true
 	}
 	delete(e.devices, deviceID)
+	e.invalidateDeviceNames()
 	delete(e.security.TrustedClients, deviceID)
 	delete(e.security.TrustedMachines, deviceID)
 	delete(e.directReady, deviceID)
@@ -2268,6 +2272,7 @@ func (e *Engine) OnMachineRecordsDeleted(ctx *StepContext, machineID string) {
 		return
 	}
 	delete(e.devices, machineID)
+	e.invalidateDeviceNames()
 	delete(e.security.ArchiveMachines, machineID)
 	e.dropMachine(ctx, machineID)
 	ctx.Dirty.MarkAll()
@@ -2280,6 +2285,7 @@ func (e *Engine) applyDemoMutations() {
 		return
 	}
 	if len(e.demoRemovedDevices) > 0 {
+		e.invalidateDeviceNames()
 		ids := make([]string, 0, len(e.demoRemovedDevices))
 		for id := range e.demoRemovedDevices {
 			ids = append(ids, id)
@@ -2308,6 +2314,7 @@ func (e *Engine) applyDemoMutations() {
 		}
 	}
 	if len(e.demoDeletedMachines) > 0 {
+		e.invalidateDeviceNames()
 		mids := make([]string, 0, len(e.demoDeletedMachines))
 		for mid := range e.demoDeletedMachines {
 			mids = append(mids, mid)
@@ -2330,6 +2337,7 @@ func (e *Engine) applyDemoMutations() {
 		}
 	}
 	if len(e.demoRenamedDevices) > 0 {
+		e.invalidateDeviceNames()
 		ids := make([]string, 0, len(e.demoRenamedDevices))
 		for id := range e.demoRenamedDevices {
 			ids = append(ids, id)
@@ -2368,6 +2376,7 @@ func (e *Engine) DemoRenameDevice(ctx *StepContext, deviceID, name string) {
 	dev.Meta = proto.CloneOf(dev.Meta)
 	dev.Meta.Name = name
 	dev.MetaRev++
+	e.invalidateDeviceNames()
 	ctx.Dirty.Add(true, true, false)
 	ctx.Dirty.MarkDevices()
 }

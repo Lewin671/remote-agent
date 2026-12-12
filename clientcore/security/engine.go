@@ -155,6 +155,13 @@ type SealResult struct {
 	Err            error
 }
 
+type purposeKeyID struct {
+	contentEpoch uint64
+	account      string
+	domain       devicesec.Hash
+	purpose      devicesec.Purpose
+}
+
 // Engine holds verified client device security state and orchestrates async
 // Key* / CryptoBatch effects without touching private keys or OS randomness directly.
 type Engine struct {
@@ -189,6 +196,7 @@ type Engine struct {
 	hasLease     bool
 	lease        devicesec.LeaseCertificate
 	epochSecrets map[uint64][32]byte
+	purposeKeys  map[purposeKeyID][32]byte
 	minEpochSec  uint64
 	sessionSeeds map[string][32]byte
 	peerShared   map[[32]byte][32]byte
@@ -220,6 +228,7 @@ func NewEngine(pool *entropy.Pool, relayVersion uint32) *Engine {
 		relayVersion: relayVersion,
 		byHash:       make(map[devicesec.Hash]devicesec.State),
 		epochSecrets: make(map[uint64][32]byte),
+		purposeKeys:  make(map[purposeKeyID][32]byte),
 		sessionSeeds: make(map[string][32]byte),
 		peerShared:   make(map[[32]byte][32]byte),
 		tasks:        make(map[uint64]taskWait),
@@ -567,6 +576,7 @@ func (e *Engine) ApplyRecord(nowMs int64, ev RecordUpdate) []*corev1.Effect {
 
 	if !samePin || !extendedFromPrev {
 		clear(e.epochSecrets)
+		clear(e.purposeKeys)
 		clear(e.sessionSeeds)
 		clear(e.peerShared)
 		e.minEpochSec = 0
@@ -587,6 +597,7 @@ func (e *Engine) ApplyRecord(nowMs int64, ev RecordUpdate) []*corev1.Effect {
 	selfIdx := e.latestSelfStateIndex()
 	if selfIdx < 0 {
 		clear(e.epochSecrets)
+		clear(e.purposeKeys)
 		clear(e.peerShared)
 		e.unlocking = false
 		e.flushUnlockWaiters(e.lastNowMs, ErrNotMember)
@@ -608,6 +619,7 @@ func (e *Engine) ApplyRecord(nowMs int64, ev RecordUpdate) []*corev1.Effect {
 	if _, haveTargetSecret := e.epochSecrets[targetState.Core.ContentEpoch]; haveTargetSecret {
 		if err := e.fillPrevSecretsFrom(selfIdx); err != nil {
 			delete(e.epochSecrets, targetState.Core.ContentEpoch)
+			clear(e.purposeKeys)
 			e.isMember = false
 			e.recordErr = err.Error()
 			e.flushUnlockWaiters(e.lastNowMs, err)
@@ -631,6 +643,7 @@ func (e *Engine) resetChainState() {
 	e.hasLease = false
 	e.lease = devicesec.LeaseCertificate{}
 	clear(e.epochSecrets)
+	clear(e.purposeKeys)
 	clear(e.sessionSeeds)
 	clear(e.peerShared)
 	e.minEpochSec = 0
@@ -728,6 +741,7 @@ func (t *unlockTask) step(e *Engine, ev *secEvent) error {
 	e.epochSecrets[t.epoch] = arr
 	if err := e.fillPrevSecretsFrom(t.idx); err != nil {
 		delete(e.epochSecrets, t.epoch)
+		clear(e.purposeKeys)
 		e.isMember = false
 		e.recordErr = err.Error()
 		e.flushUnlockWaiters(e.lastNowMs, err)
@@ -985,6 +999,29 @@ func (e *Engine) SessionSeed(sessionID string) ([]byte, bool) {
 	return slices.Clone(k[:]), true
 }
 
+func (e *Engine) purposeKey(secret []byte, h devicesec.Header) ([]byte, error) {
+	id := purposeKeyID{
+		contentEpoch: h.ContentEpoch,
+		account:      h.Account,
+		domain:       h.Domain,
+		purpose:      h.Purpose,
+	}
+	if k, ok := e.purposeKeys[id]; ok {
+		return k[:], nil
+	}
+	pk, err := devicesec.DerivePurposeKeyRaw(secret, h.Account, h.Domain, h.ContentEpoch, h.Purpose)
+	if err != nil {
+		return nil, err
+	}
+	var arr [32]byte
+	copy(arr[:], pk)
+	if e.purposeKeys == nil {
+		e.purposeKeys = make(map[purposeKeyID][32]byte)
+	}
+	e.purposeKeys[id] = arr
+	return arr[:], nil
+}
+
 func (e *Engine) checkEnvelopeVersion(env *v1.Envelope) error {
 	if env == nil {
 		return devicesec.ErrInvalid
@@ -1218,12 +1255,7 @@ func (t *openBatchTask) prepareAndVerify(e *Engine, curNow int64) {
 			t.results[i].Err = verErr
 			continue
 		}
-		ct, err := FromProtoEnvelope(item.Env)
-		if err != nil {
-			t.results[i].Err = err
-			continue
-		}
-		h, err := devicesec.ParseHeader(ct.Header)
+		ct, h, err := devicesec.FromProtoEnvelopeBorrowedParsed(item.Env)
 		if err != nil {
 			t.results[i].Err = err
 			continue
@@ -1289,7 +1321,7 @@ func (t *openBatchTask) prepareAndVerify(e *Engine, curNow int64) {
 			t.results[i].Err = devicesec.ErrStale
 			continue
 		}
-		vh, edPub, originMsg, err := ct.OriginVerifyInput(s, e.head, !item.History, e.effectiveNow(curNow))
+		edPub, originMsg, err := ct.OriginVerifyInputWithStateHash(s, h.State, e.head, !item.History, e.effectiveNow(curNow), h)
 		if err != nil {
 			t.results[i].Err = err
 			continue
@@ -1298,7 +1330,7 @@ func (t *openBatchTask) prepareAndVerify(e *Engine, curNow int64) {
 			idx:       i,
 			item:      item,
 			ct:        ct,
-			header:    vh,
+			header:    h,
 			edPub:     edPub,
 			originMsg: originMsg,
 		})
@@ -1368,8 +1400,13 @@ func (t *openBatchTask) decryptVerified(e *Engine, verified []preparedOpen) {
 				continue
 			}
 		}
+		purposeKey, err := e.purposeKey(sec[:], p.header)
+		if err != nil {
+			t.results[p.idx].Err = err
+			continue
+		}
 		if !e.inlineCrypto && len(p.ct.Cipher) > BatchAeadThreshold {
-			_, key, err := devicesec.DeriveCipherKey(sec[:], seed, p.ct)
+			key, err := devicesec.DeriveCipherKeyWithPurposeKeyParsed(purposeKey, seed, p.ct, p.header)
 			if err != nil {
 				t.results[p.idx].Err = err
 				continue
@@ -1386,7 +1423,7 @@ func (t *openBatchTask) decryptVerified(e *Engine, verified []preparedOpen) {
 				},
 			})
 		} else {
-			_, plain, err := devicesec.OpenCipher(sec[:], seed, p.ct)
+			plain, err := devicesec.OpenCipherWithPurposeKeyParsed(purposeKey, seed, p.ct, p.header)
 			if err != nil {
 				t.results[p.idx].Err = err
 				continue
@@ -1532,10 +1569,14 @@ func (t *sealEnvelopeTask) step(e *Engine, ev *secEvent) error {
 			ContentEpoch: e.head.Core.ContentEpoch, Sender: e.selfDeviceID, Kind: t.purpose.Kind(), Purpose: t.purpose,
 			Machine: t.machineID, Session: t.sessionID, Request: t.requestID, Seq: t.seq, Deadline: t.deadlineMs,
 		}
-		if err := h.Scope(e.head); err != nil {
+		if err := h.ScopeWithHash(e.head, e.headHash); err != nil {
 			return t.fail(e, err)
 		}
-		headerBytes, key, nonce, err := devicesec.PrepareCiphertext(sec[:], seed, h, len(t.plain), e.entropy)
+		purposeKey, err := e.purposeKey(sec[:], h)
+		if err != nil {
+			return t.fail(e, err)
+		}
+		headerBytes, key, nonce, err := devicesec.PrepareCiphertextWithPurposeKey(purposeKey, seed, h, len(t.plain), e.entropy)
 		if err != nil {
 			if errors.Is(err, entropy.ErrNeedEntropy) {
 				err = ErrNeedEntropy

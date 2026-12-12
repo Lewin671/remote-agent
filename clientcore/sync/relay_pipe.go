@@ -1628,6 +1628,7 @@ func (e *Engine) handleStreamRawFrame(ctx *StepContext, ev *corev1.StreamRawFram
 			e.nextPushSeq++
 			e.removedPushes[did] = e.nextPushSeq
 			delete(e.devices, did)
+			e.invalidateDeviceNames()
 			if e.secEngine != nil {
 				e.secEngine.SetDeviceDirectory(e.securityDeviceOffers())
 			}

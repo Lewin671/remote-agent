@@ -13,24 +13,31 @@ func ParseBlocks(md string) []Block {
 }
 
 func parseBlocksWork(md string, w *workTracker) []Block {
-	var lines [][]rune
-	var line []rune
-	afterReturn := false
-	for _, c := range md {
-		w.step()
-		if c == '\n' && afterReturn {
-			afterReturn = false
-			continue
-		}
-		afterReturn = c == '\r'
+	if md == "" {
+		return blocksOf([][]rune{nil}, 0, w)
+	}
+	runes := []rune(md)
+	lineCount := 1
+	for _, c := range runes {
 		if c == '\n' || c == '\r' {
-			lines = append(lines, line)
-			line = nil
-		} else {
-			line = append(line, c)
+			lineCount++
 		}
 	}
-	lines = append(lines, line)
+	lines := make([][]rune, 0, lineCount)
+	start := 0
+	for i := 0; i < len(runes); i++ {
+		w.step()
+		c := runes[i]
+		if c == '\n' || c == '\r' {
+			lines = append(lines, runes[start:i:i])
+			if c == '\r' && i+1 < len(runes) && runes[i+1] == '\n' {
+				i++
+				w.step()
+			}
+			start = i + 1
+		}
+	}
+	lines = append(lines, runes[start:len(runes):len(runes)])
 	return blocksOf(lines, 0, w)
 }
 

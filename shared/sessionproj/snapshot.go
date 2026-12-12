@@ -317,9 +317,12 @@ func (r *Reducer) LoadSnapshot(agent v1.Agent, snap *v1.SessionHistorySnapshot) 
 			r.tools = append(r.tools, rt)
 		}
 	}
-	for _, t := range snap.UnfinishedById {
-		if rt := runningToolFromProto(t); rt != nil && rt.CallId != "" {
-			r.unfinishedByID[rt.CallId] = rt
+	if len(snap.UnfinishedById) > 0 {
+		r.unfinishedByID = make(map[string]*RunningTool, len(snap.UnfinishedById))
+		for _, t := range snap.UnfinishedById {
+			if rt := runningToolFromProto(t); rt != nil && rt.CallId != "" {
+				r.unfinishedByID[rt.CallId] = rt
+			}
 		}
 	}
 	for _, b := range snap.BackgroundTools {
@@ -333,31 +336,46 @@ func (r *Reducer) LoadSnapshot(agent v1.Agent, snap *v1.SessionHistorySnapshot) 
 			BackgroundId: b.BackgroundId,
 		})
 	}
-	for k, v := range snap.CompletedAt {
-		r.completedAt[k] = v
+	if len(snap.CompletedAt) > 0 {
+		r.completedAt = make(map[uint64]uint64, len(snap.CompletedAt))
+		for k, v := range snap.CompletedAt {
+			r.completedAt[k] = v
+		}
 	}
-	for _, seq := range snap.UnfinishedSeqs {
-		r.unfinished[seq] = struct{}{}
+	if len(snap.UnfinishedSeqs) > 0 {
+		r.unfinished = make(map[uint64]struct{}, len(snap.UnfinishedSeqs))
+		for _, seq := range snap.UnfinishedSeqs {
+			r.unfinished[seq] = struct{}{}
+		}
 	}
-	for _, seq := range snap.NoResultSeqs {
-		r.noResult[seq] = struct{}{}
+	if len(snap.NoResultSeqs) > 0 {
+		r.noResult = make(map[uint64]struct{}, len(snap.NoResultSeqs))
+		for _, seq := range snap.NoResultSeqs {
+			r.noResult[seq] = struct{}{}
+		}
 	}
 
-	for _, pa := range snap.PendingApprovals {
-		if pa == nil || pa.ApprovalId == "" {
-			continue
+	if len(snap.PendingApprovals) > 0 {
+		r.approvalSeqs = make(map[string]uint64, len(snap.PendingApprovals))
+		for _, pa := range snap.PendingApprovals {
+			if pa == nil || pa.ApprovalId == "" {
+				continue
+			}
+			r.approvals.set(pa.ApprovalId, proto.CloneOf(pa.Request))
+			r.approvalSeqs[pa.ApprovalId] = pa.Seq
 		}
-		r.approvals.set(pa.ApprovalId, proto.CloneOf(pa.Request))
-		r.approvalSeqs[pa.ApprovalId] = pa.Seq
 	}
-	for id, ra := range snap.ResolvedApprovals {
-		if ra == nil {
-			continue
-		}
-		r.resolved[id] = &ResolvedApproval{
-			Decision: ra.Decision,
-			Message:  ra.Message,
-			Origin:   proto.CloneOf(ra.Origin),
+	if len(snap.ResolvedApprovals) > 0 {
+		r.resolved = make(map[string]*ResolvedApproval, len(snap.ResolvedApprovals))
+		for id, ra := range snap.ResolvedApprovals {
+			if ra == nil {
+				continue
+			}
+			r.resolved[id] = &ResolvedApproval{
+				Decision: ra.Decision,
+				Message:  ra.Message,
+				Origin:   proto.CloneOf(ra.Origin),
+			}
 		}
 	}
 	for _, entry := range snap.ApprovalReqsByDigest {
@@ -372,44 +390,57 @@ func (r *Reducer) LoadSnapshot(agent v1.Agent, snap *v1.SessionHistorySnapshot) 
 			}
 		}
 		if len(recs) > 0 {
-			r.approvalReqsByDigest[dk] = recs
+			putMap(&r.approvalReqsByDigest, dk, recs)
 		}
 	}
-	for _, entry := range snap.ToolCallsByDigest {
-		if entry == nil || len(entry.Seqs) == 0 {
-			continue
+	if len(snap.ToolCallsByDigest) > 0 {
+		r.toolCallsByDigest = make(map[digestKey][]uint64, len(snap.ToolCallsByDigest))
+		for _, entry := range snap.ToolCallsByDigest {
+			if entry == nil || len(entry.Seqs) == 0 {
+				continue
+			}
+			dk := digestKey{entry.Name, entry.Digest}
+			r.toolCallsByDigest[dk] = slices.Clone(entry.Seqs)
 		}
-		dk := digestKey{entry.Name, entry.Digest}
-		r.toolCallsByDigest[dk] = slices.Clone(entry.Seqs)
 	}
 
-	for _, pq := range snap.PendingQuestions {
-		if pq == nil || pq.QuestionId == "" {
-			continue
+	if len(snap.PendingQuestions) > 0 {
+		r.questionSeqs = make(map[string]uint64, len(snap.PendingQuestions))
+		r.questionTimes = make(map[string]int64, len(snap.PendingQuestions))
+		for _, pq := range snap.PendingQuestions {
+			if pq == nil || pq.QuestionId == "" {
+				continue
+			}
+			r.questions.set(pq.QuestionId, proto.CloneOf(pq.Request))
+			r.questionSeqs[pq.QuestionId] = pq.Seq
+			r.questionTimes[pq.QuestionId] = pq.AskedAtMs
 		}
-		r.questions.set(pq.QuestionId, proto.CloneOf(pq.Request))
-		r.questionSeqs[pq.QuestionId] = pq.Seq
-		r.questionTimes[pq.QuestionId] = pq.AskedAtMs
 	}
-	for id, aq := range snap.AnsweredQuestions {
-		if aq == nil {
-			continue
-		}
-		r.answered[id] = &AnsweredQuestion{
-			Answers: slices.Clone(aq.Answers),
-			Origin:  proto.CloneOf(aq.Origin),
+	if len(snap.AnsweredQuestions) > 0 {
+		r.answered = make(map[string]*AnsweredQuestion, len(snap.AnsweredQuestions))
+		for id, aq := range snap.AnsweredQuestions {
+			if aq == nil {
+				continue
+			}
+			r.answered[id] = &AnsweredQuestion{
+				Answers: slices.Clone(aq.Answers),
+				Origin:  proto.CloneOf(aq.Origin),
+			}
 		}
 	}
 
 	r.plan = proto.CloneOf(snap.ActivePlan)
 	r.activePlanSeq = snap.ActivePlanSeq
 	r.activePlanMarkdown = snap.ActivePlanMarkdown
-	for seq, txt := range snap.PlansBySeq {
-		r.plansBySeq[seq] = txt
+	if len(snap.PlansBySeq) > 0 {
+		r.plansBySeq = make(map[uint64]string, len(snap.PlansBySeq))
+		for seq, txt := range snap.PlansBySeq {
+			r.plansBySeq[seq] = txt
+		}
 	}
 	if r.activePlanSeq > 0 && r.activePlanMarkdown != "" {
 		if _, ok := r.plansBySeq[r.activePlanSeq]; !ok {
-			r.plansBySeq[r.activePlanSeq] = r.activePlanMarkdown
+			putMap(&r.plansBySeq, r.activePlanSeq, r.activePlanMarkdown)
 		}
 	}
 
@@ -430,50 +461,65 @@ func (r *Reducer) LoadSnapshot(agent v1.Agent, snap *v1.SessionHistorySnapshot) 
 	r.hasTurnTokenBase = snap.HasTurnTokenBase
 	r.turnStartInputTokens = snap.TurnStartInputTokens
 	r.turnStartOutputTokens = snap.TurnStartOutputTokens
-	for seq, tok := range snap.TurnTokens {
-		r.turnTokens[seq] = tok
+	if len(snap.TurnTokens) > 0 {
+		r.turnTokens = make(map[uint64]int64, len(snap.TurnTokens))
+		for seq, tok := range snap.TurnTokens {
+			r.turnTokens[seq] = tok
+		}
 	}
 	r.hasCompacting = snap.HasCompacting
 	r.compactingSeq = snap.CompactingSeq
-	for _, sc := range snap.Compactions {
-		if sc == nil {
-			continue
+	if len(snap.Compactions) > 0 {
+		r.compactions = make(map[uint64]compactionState, len(snap.Compactions))
+		for _, sc := range snap.Compactions {
+			if sc == nil {
+				continue
+			}
+			var cs compactionState
+			if sc.BeforePercent != nil {
+				v := *sc.BeforePercent
+				cs.before = &v
+			}
+			if sc.AfterPercent != nil {
+				v := *sc.AfterPercent
+				cs.after = &v
+			}
+			r.compactions[sc.Seq] = cs
 		}
-		var cs compactionState
-		if sc.BeforePercent != nil {
-			v := *sc.BeforePercent
-			cs.before = &v
-		}
-		if sc.AfterPercent != nil {
-			v := *sc.AfterPercent
-			cs.after = &v
-		}
-		r.compactions[sc.Seq] = cs
 	}
 
 	r.submitted = int(snap.Submitted)
 	r.hasUnclaimed = snap.HasUnclaimed
 	r.unclaimedSeq = snap.UnclaimedSeq
-	for _, seq := range snap.TypedLocallySeqs {
-		r.typedLocally[seq] = struct{}{}
+	if len(snap.TypedLocallySeqs) > 0 {
+		r.typedLocally = make(map[uint64]struct{}, len(snap.TypedLocallySeqs))
+		for _, seq := range snap.TypedLocallySeqs {
+			r.typedLocally[seq] = struct{}{}
+		}
 	}
-	for id, seq := range snap.QueuedAt {
-		r.queuedAt[id] = seq
+	if len(snap.QueuedAt) > 0 {
+		r.queuedAt = make(map[string]uint64, len(snap.QueuedAt))
+		for id, seq := range snap.QueuedAt {
+			r.queuedAt[id] = seq
+		}
 	}
-	for _, rec := range snap.Inputs {
-		if rec == nil || rec.RequestId == "" {
-			continue
-		}
-		r.inputs.set(rec.RequestId, rec.Status)
-		r.inputSeqs[rec.RequestId] = rec.LastSeq
-		if rec.Detail != nil {
-			r.inputDetails[rec.RequestId] = proto.CloneOf(rec.Detail)
-		}
-		if acc := acceptedInputFromProto(rec.Accepted); acc != nil {
-			r.accepted[rec.RequestId] = acc
-		}
-		if rec.FailureReason != nil {
-			r.failures[rec.RequestId] = *rec.FailureReason
+	if len(snap.Inputs) > 0 {
+		r.inputSeqs = make(map[string]uint64, len(snap.Inputs))
+		for _, rec := range snap.Inputs {
+			if rec == nil || rec.RequestId == "" {
+				continue
+			}
+			r.inputs.set(rec.RequestId, rec.Status)
+			r.inputSeqs[rec.RequestId] = rec.LastSeq
+			if rec.Detail != nil {
+				putMap(&r.inputDetails, rec.RequestId, proto.CloneOf(rec.Detail))
+			}
+			if acc := acceptedInputFromProto(rec.Accepted); acc != nil {
+				putMap(&r.accepted, rec.RequestId, acc)
+			}
+			if rec.FailureReason != nil {
+				putMap(&r.failures, rec.RequestId, *rec.FailureReason)
+			}
 		}
 	}
 	for _, u := range snap.Unsent {
@@ -512,12 +558,15 @@ func (r *Reducer) LoadSnapshot(agent v1.Agent, snap *v1.SessionHistorySnapshot) 
 			}
 		}
 		if len(cs) > 0 {
-			r.terminalChanges[entry.Seq] = cs
+			putMap(&r.terminalChanges, entry.Seq, cs)
 		}
 	}
 
-	for sid, title := range snap.ForkedSourceTitles {
-		r.forkSourceTitles[sid] = title
+	if len(snap.ForkedSourceTitles) > 0 {
+		r.forkSourceTitles = make(map[string]string, len(snap.ForkedSourceTitles))
+		for sid, title := range snap.ForkedSourceTitles {
+			r.forkSourceTitles[sid] = title
+		}
 	}
 	r.seenUserMessage = snap.SeenUserMessage
 }

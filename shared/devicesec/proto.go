@@ -45,11 +45,15 @@ func ToProtoEnvelope(w Ciphertext) (*v1.Envelope, error) {
 	}, nil
 }
 
-// FromProtoEnvelope validates unknown fields, header size and projection consistency,
-// and wire constraints before returning a canonical Ciphertext (Wire).
-func FromProtoEnvelope(env *v1.Envelope) (Ciphertext, error) {
-	if env == nil || len(env.Header) > MaxHeaderBytes || HasUnknownFields(env) {
-		return Ciphertext{}, ErrInvalid
+// FromProtoEnvelopeBorrowedParsed validates unknown fields, header size and projection
+// consistency, and wire constraints before returning a Ciphertext that borrows slices
+// from env alongside the already-parsed Header. Callers must treat returned slices as
+// immutable for as long as env is not mutated.
+func FromProtoEnvelopeBorrowedParsed(env *v1.Envelope) (Ciphertext, Header, error) {
+	// v1.Envelope has only bytes fields (no nested messages), so checking top-level
+	// unknown fields is exact and avoids reflective Range walks.
+	if env == nil || len(env.Header) > MaxHeaderBytes || len(env.ProtoReflect().GetUnknown()) != 0 {
+		return Ciphertext{}, Header{}, ErrInvalid
 	}
 	raw := Ciphertext{
 		Header: env.SecurityHeader,
@@ -58,15 +62,37 @@ func FromProtoEnvelope(env *v1.Envelope) (Ciphertext, error) {
 		Origin: env.Signature,
 	}
 	if err := raw.validate(); err != nil {
-		return Ciphertext{}, err
+		return Ciphertext{}, Header{}, err
 	}
 	h, err := ParseHeader(raw.Header)
 	if err != nil {
-		return Ciphertext{}, err
+		return Ciphertext{}, Header{}, err
 	}
+	// v1.Header has only scalar/string fields (no nested messages), so unmarshal +
+	// unknown-field length check + direct 9-field comparison is exact and avoids
+	// allocating Projection(h) or invoking reflective proto.Equal.
 	var projection v1.Header
-	if UnmarshalKnown(env.Header, &projection) != nil || !proto.Equal(&projection, Projection(h)) {
-		return Ciphertext{}, ErrUntrusted
+	if proto.Unmarshal(env.Header, &projection) != nil || len(projection.ProtoReflect().GetUnknown()) != 0 ||
+		projection.Version != Version ||
+		projection.Kind != v1.PayloadKind(h.Kind) ||
+		projection.MachineId != h.Machine ||
+		projection.SessionId != h.Session ||
+		projection.RequestId != h.Request ||
+		projection.Seq != h.Seq ||
+		projection.DeadlineMs != int64(h.Deadline) ||
+		projection.Sender != h.Sender ||
+		projection.Compression != v1.Compression(h.Compression) {
+		return Ciphertext{}, Header{}, ErrUntrusted
+	}
+	return raw, h, nil
+}
+
+// FromProtoEnvelope validates unknown fields, header size and projection consistency,
+// and wire constraints before returning an owned canonical Ciphertext (Wire).
+func FromProtoEnvelope(env *v1.Envelope) (Ciphertext, error) {
+	raw, _, err := FromProtoEnvelopeBorrowedParsed(env)
+	if err != nil {
+		return Ciphertext{}, err
 	}
 	return Ciphertext{
 		Header: bytes.Clone(raw.Header),

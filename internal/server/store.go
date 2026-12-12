@@ -1274,9 +1274,16 @@ func (t *tstore) appendEventsWithSnapshot(ctx context.Context, machineID, sessio
 			}
 		}
 	}
-	for _, row := range toInsert {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO events (account_id, session_id, seq, envelope) VALUES (?, ?, ?, ?)`, t.acct, sessionID, row.seq, row.raw); err != nil {
+	if len(toInsert) > 0 {
+		stmt, err := tx.PrepareContext(ctx, `INSERT INTO events (account_id, session_id, seq, envelope) VALUES (?, ?, ?, ?)`)
+		if err != nil {
 			return nil, nil, err
+		}
+		defer stmt.Close()
+		for _, row := range toInsert {
+			if _, err := stmt.ExecContext(ctx, t.acct, sessionID, row.seq, row.raw); err != nil {
+				return nil, nil, err
+			}
 		}
 	}
 	if applySnap {

@@ -193,9 +193,12 @@ type EventBuffer struct {
 	liveAheadProbedSeq uint64
 	liveAheadProbedEnd uint64
 
-	reducer    *projection.Reducer
-	rev        uint64
-	cachedSnap *projection.State
+	reducer                 *projection.Reducer
+	rev                     uint64
+	cachedSnap              *projection.State
+	cachedOverlay           *projection.State
+	cachedOverlayRev        uint64
+	cachedOverlayCheckpoint *v1.LiveSnapshot
 }
 
 func newEventBuffer(sid string, agent v1.Agent, monoMs int64) *EventBuffer {
@@ -236,6 +239,8 @@ func (b *EventBuffer) resetContent(agent v1.Agent) {
 	b.resetLiveAhead()
 	b.reducer = projection.NewReducer(agent)
 	b.cachedSnap = nil
+	b.cachedOverlay = nil
+	b.cachedOverlayCheckpoint = nil
 }
 
 func (b *EventBuffer) resetLiveAhead() {
@@ -260,6 +265,8 @@ func (b *EventBuffer) rebuildReducer(agent v1.Agent) {
 		}
 	}
 	b.cachedSnap = nil
+	b.cachedOverlay = nil
+	b.cachedOverlayCheckpoint = nil
 }
 
 func (b *EventBuffer) hasProjectedHistory() bool {
@@ -1858,6 +1865,7 @@ func (e *Engine) ingestDecodedEvents(
 			if b.reducer != nil && pe.Seq > b.anchorSeq {
 				b.reducer.AppendOne(ev)
 				b.cachedSnap = nil
+				b.cachedOverlay = nil
 			}
 			advancedPrefix = true
 			changedEvents = true
@@ -1872,6 +1880,7 @@ func (e *Engine) ingestDecodedEvents(
 				if b.reducer != nil && next > b.anchorSeq {
 					b.reducer.AppendOne(nxtEv)
 					b.cachedSnap = nil
+					b.cachedOverlay = nil
 				}
 			}
 			if len(b.pending) == 0 {

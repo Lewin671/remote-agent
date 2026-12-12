@@ -1467,12 +1467,7 @@ func (c *Core) reconcileSessionExternalResolutions(ctx *sync.StepContext) {
 }
 
 func (c *Core) findWorldSession(sid string) *lists.Session {
-	for _, s := range c.m.state.World.Sessions {
-		if s != nil && s.ID == sid {
-			return s
-		}
-	}
-	return nil
+	return lists.FindSession(c.m.state.World.Sessions, sid)
 }
 
 func (c *Core) reconcileHomeFocusState(ctx *sync.StepContext) {

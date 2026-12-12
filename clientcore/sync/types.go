@@ -610,11 +610,13 @@ type Engine struct {
 	listBackoffMs     int64
 	prefsBackoffMs    int64
 
-	machines        map[string]*MachineEntry
-	sessions        map[string]*SessionEntry
-	devices         map[string]*DeviceEntry
-	listed          map[string]bool
-	wantAllSessions bool
+	machines          map[string]*MachineEntry
+	sessions          map[string]*SessionEntry
+	devices           map[string]*DeviceEntry
+	cachedDeviceNames map[string]string
+	deviceNamesValid  bool
+	listed            map[string]bool
+	wantAllSessions   bool
 
 	listingGen         uint64
 	refreshRun         uint64

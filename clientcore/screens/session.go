@@ -382,10 +382,8 @@ func effectiveOpeningStage(in world.SessionSnapshot, ui *SessionUIState) corev1.
 
 func findListSession(st *State, sid string, raw *lists.Session) *lists.Session {
 	if st != nil && sid != "" {
-		for _, s := range st.World.Sessions {
-			if s != nil && s.ID == sid {
-				return s
-			}
+		if s := lists.FindSession(st.World.Sessions, sid); s != nil {
+			return s
 		}
 	}
 	return raw

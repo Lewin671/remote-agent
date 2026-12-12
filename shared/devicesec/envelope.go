@@ -122,7 +122,8 @@ func (h Header) MarshalBinary() ([]byte, error) {
 	if err := h.validate(); err != nil {
 		return nil, err
 	}
-	e := Encoder{}
+	size := 4 + 4 + len(h.Account) + 32 + 8 + 32 + 8 + 4 + len(h.Sender) + 4 + 4 + 4 + len(h.Machine) + 4 + len(h.Session) + 4 + len(h.Request) + 8 + 8 + 4
+	e := Encoder{B: make([]byte, 0, size)}
 	e.U32(Version)
 	e.Str(h.Account)
 	e.Raw(h.Domain[:])
@@ -237,7 +238,10 @@ func DeriveKeyFromPurposeKey(purposeKey, sessionSeed []byte, h Header) ([]byte, 
 		}
 		salt = sessionSeed
 	}
-	e := Encoder{B: []byte("ra3/content-key\x00")}
+	size := len("ra3/content-key\x00") + 4 + len(h.Account) + 32 + 8 + 32 + 8 + 4 + 4 + len(h.Sender) + 4 + len(h.Machine) + 4 + len(h.Session) + 4 + len(h.Request) + 8
+	buf := make([]byte, 0, size)
+	buf = append(buf, "ra3/content-key\x00"...)
+	e := Encoder{B: buf}
 	e.Str(h.Account)
 	e.Raw(h.Domain[:])
 	e.U64(h.Epoch)
@@ -306,7 +310,10 @@ func (c Ciphertext) Commitment() (Hash, error) {
 	return c.commitmentHash(), nil
 }
 func originBytes(h Header, hh, commit Hash) []byte {
-	e := Encoder{B: []byte("ra3/cipher-origin\x00")}
+	size := len("ra3/cipher-origin\x00") + 4 + len(h.Account) + 32 + 32 + 4 + len(h.Sender) + 32 + 32
+	buf := make([]byte, 0, size)
+	buf = append(buf, "ra3/cipher-origin\x00"...)
+	e := Encoder{B: buf}
 	e.Str(h.Account)
 	e.Raw(h.Domain[:])
 	e.Raw(h.State[:])
@@ -327,6 +334,17 @@ func (c Ciphertext) originVerifyInputParsed(s State, stateHash Hash, head State,
 	m, _ := s.Core.Member(h.Sender)
 	hh := Hash(sha256.Sum256(c.Header))
 	return m.EdPublic, originBytes(h, hh, commit), commit, nil
+}
+
+// OriginVerifyInputWithStateHash is OriginVerifyInput using an already-parsed
+// header h and precomputed hash stateHash of s (avoiding redundant header
+// decoding and state hashing on hot paths).
+func (c Ciphertext) OriginVerifyInputWithStateHash(s State, stateHash Hash, head State, live bool, now uint64, h Header) ([32]byte, []byte, error) {
+	edPub, msg, _, err := c.originVerifyInputParsed(s, stateHash, head, live, now, h)
+	if err != nil {
+		return [32]byte{}, nil, err
+	}
+	return edPub, msg, nil
 }
 
 // OriginVerifyInput checks header validity, ScopeAt(s, head, live, now), and
@@ -396,6 +414,27 @@ func (h Header) ScopeAtWithHash(s State, sh Hash, head State, live bool, now uin
 		}
 	}
 	return nil
+}
+
+// PrepareCiphertextWithPurposeKey is PrepareCiphertext using a pre-derived purpose key.
+func PrepareCiphertextWithPurposeKey(purposeKey, sessionSeed []byte, h Header, plainLen int, random io.Reader) (headerBytes, key, nonce []byte, err error) {
+	if plainLen < 0 || plainLen > MaxCipherBytes-16 {
+		return nil, nil, nil, ErrInvalid
+	}
+	headerBytes, err = h.MarshalBinary()
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	key, err = DeriveKeyFromPurposeKey(purposeKey, sessionSeed, h)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	nonce = make([]byte, 12)
+	if _, err = io.ReadFull(random, nonce); err != nil {
+		clear(key)
+		return nil, nil, nil, err
+	}
+	return headerBytes, key, nonce, nil
 }
 
 // PrepareCiphertext marshals h, derives the 32-byte AES-GCM key, and reads a
@@ -513,6 +552,25 @@ func DeriveCipherKey(secret, sessionSeed []byte, c Ciphertext) (Header, []byte, 
 // OpenCipher decrypts c without re-checking origin (use after VerifyOrigin or external Ed25519 verify).
 func OpenCipher(secret, sessionSeed []byte, c Ciphertext) (Header, []byte, error) {
 	return openCipher(secret, sessionSeed, c)
+}
+
+// DeriveCipherKeyWithPurposeKeyParsed derives the 32-byte AES-GCM key for c using
+// a pre-derived purpose key and an already-parsed header h.
+func DeriveCipherKeyWithPurposeKeyParsed(purposeKey, sessionSeed []byte, c Ciphertext, h Header) ([]byte, error) {
+	if err := c.checkLengths(); err != nil {
+		return nil, err
+	}
+	return DeriveKeyFromPurposeKey(purposeKey, sessionSeed, h)
+}
+
+// OpenCipherWithPurposeKeyParsed decrypts c using a pre-derived purpose key and
+// an already-parsed header h without re-checking origin.
+func OpenCipherWithPurposeKeyParsed(purposeKey, sessionSeed []byte, c Ciphertext, h Header) ([]byte, error) {
+	if err := c.checkLengths(); err != nil {
+		return nil, err
+	}
+	_, plain, err := openCipherWithPurposeKeyParsed(purposeKey, sessionSeed, c, h)
+	return plain, err
 }
 
 // OpenCipherWithPurposeKey decrypts c using a pre-derived purpose key without re-checking origin.
@@ -645,7 +703,10 @@ func DerivePurposeKeyRaw(secret []byte, account string, domain Hash, contentEpoc
 	if len(secret) != 32 || !deviceID(account) || domain == (Hash{}) || contentEpoch == 0 || purpose.Kind() == 0 {
 		return nil, ErrInvalid
 	}
-	e := Encoder{B: []byte("ra3/purpose-key\x00")}
+	size := len("ra3/purpose-key\x00") + 4 + len(account) + 32 + 8 + 4
+	buf := make([]byte, 0, size)
+	buf = append(buf, "ra3/purpose-key\x00"...)
+	e := Encoder{B: buf}
 	e.Str(account)
 	e.Raw(domain[:])
 	e.U64(contentEpoch)

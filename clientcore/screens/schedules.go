@@ -152,12 +152,7 @@ func findSessionEntry(st *State, sessionID string) *lists.Session {
 	if st == nil || sessionID == "" {
 		return nil
 	}
-	for _, s := range st.World.Sessions {
-		if s != nil && s.ID == sessionID {
-			return s
-		}
-	}
-	return nil
+	return lists.FindSession(st.World.Sessions, sessionID)
 }
 
 func sessionDisplayTitle(st *State, sessionID string) *corev1.Text {

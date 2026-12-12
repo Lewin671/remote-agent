@@ -188,8 +188,13 @@ func (s *session) readBatch() (more, ok bool) {
 		// must precede parsing/annotating the following source line.
 		boundary := false
 		for _, e := range evs {
-			if e.GetUserMessage() != nil || e.GetQuestionAnswered() != nil || e.GetTurnEnded() != nil || e.GetToolCall() != nil {
+			if e.GetUserMessage() != nil || e.GetQuestionAnswered() != nil || e.GetTurnEnded() != nil {
 				boundary = true
+				break
+			}
+			if tc := e.GetToolCall(); tc != nil && ((tc.InputDigest != "" && s.hasPendingApprovals()) || sendFileTool(tc)) {
+				boundary = true
+				break
 			}
 		}
 		if len(group) == eventlog.MaxGroupBatches || boundary {
@@ -202,6 +207,12 @@ func (s *session) readBatch() (more, ok bool) {
 		return false, false
 	}
 	return len(lines) > 0, true
+}
+
+func (s *session) hasPendingApprovals() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.approvals) > 0
 }
 
 // annotate records who caused parsed events, as far as the daemon knows:

@@ -93,11 +93,8 @@ func computeForkSourceSig(refs []forkSourceRef, st *State) uint64 {
 		h = mixString(h, ref.sourceID)
 		var matched *lists.Session
 		if st != nil && ref.sourceID != "" {
-			for _, s := range st.World.Sessions {
-				if s != nil && s.ID == ref.sourceID && s.Info != nil {
-					matched = s
-					break
-				}
+			if s := lists.FindSession(st.World.Sessions, ref.sourceID); s != nil && s.Info != nil {
+				matched = s
 			}
 		}
 		if matched != nil {
@@ -1414,8 +1411,18 @@ func extractToolCommandText(kind v1.ToolKind, title, rawInput string) string {
 	if kind == v1.ToolKind_TOOL_KIND_FILE_CHANGE || rawInput == "" || rawInput == title {
 		return title
 	}
+	trimmed := strings.TrimSpace(rawInput)
+	if len(trimmed) < 2 || trimmed[0] != '{' || trimmed[len(trimmed)-1] != '}' {
+		return rawInput
+	}
+	if !strings.Contains(trimmed, `"command"`) && !strings.Contains(trimmed, `"CommandLine"`) && !strings.Contains(trimmed, `"cmd"`) {
+		if json.Valid([]byte(trimmed)) {
+			return title
+		}
+		return rawInput
+	}
 	var obj map[string]json.RawMessage
-	if json.Unmarshal([]byte(rawInput), &obj) != nil || obj == nil {
+	if json.Unmarshal([]byte(trimmed), &obj) != nil || obj == nil {
 		return rawInput
 	}
 	for _, k := range []string{"command", "CommandLine", "cmd"} {
@@ -1532,12 +1539,32 @@ func populateRunningToolMeta(items []*corev1.SessionTimelineItem, header *corev1
 		default:
 			meta = ran
 		}
-		cloned := proto.Clone(it).(*corev1.SessionTimelineItem)
-		if ctc := cloned.GetToolCall(); ctc != nil {
-			ctc.RunningFrozen = frozen
-			ctc.RunningMetaText = meta
+		ctc := &corev1.SessionToolCallItem{
+			CallId:            tc.CallId,
+			ToolKind:          tc.ToolKind,
+			ItemType:          tc.ItemType,
+			Title:             tc.Title,
+			Detail:            tc.Detail,
+			Status:            tc.Status,
+			IsBackground:      tc.IsBackground,
+			BackgroundLabel:   tc.BackgroundLabel,
+			DecisionLabel:     tc.DecisionLabel,
+			DecisionAllowed:   tc.DecisionAllowed,
+			Seq:               tc.Seq,
+			ImageViews:        tc.ImageViews,
+			StatusLabel:       tc.StatusLabel,
+			CommandText:       tc.CommandText,
+			RunningPreview:    tc.RunningPreview,
+			CompletedMetaText: tc.CompletedMetaText,
+			RunningMetaText:   meta,
+			RunningFrozen:     frozen,
 		}
-		items[i] = cloned
+		items[i] = &corev1.SessionTimelineItem{
+			Id:     it.Id,
+			Seq:    it.Seq,
+			EndSeq: it.EndSeq,
+			Kind:   &corev1.SessionTimelineItem_ToolCall{ToolCall: ctc},
+		}
 	}
 }
 
@@ -1820,25 +1847,23 @@ func terminalChangesText(changes []*projection.TerminalChange, agentName string)
 
 func forkSourceTitle(sourceID, fallbackTitle string, st *State, caps lists.AgentCapabilities) *corev1.Text {
 	if st != nil && sourceID != "" {
-		for _, s := range st.World.Sessions {
-			if s != nil && s.ID == sourceID && s.Info != nil {
-				plainTitle, hasCustom, _ := lists.ResolveTitle(s, st.Cal)
-				pk := lists.ProjectKey(s)
-				pn := ""
-				if pk != "" {
-					pn = lists.ProjectName(pk)
-				}
-				it := &lists.SessionItem{
-					Session:        s,
-					Agent:          caps.Agent,
-					Title:          plainTitle,
-					HasCustomTitle: hasCustom,
-					ProjectKey:     pk,
-					ProjectName:    pn,
-					CreatedMs:      lists.CreatedMs(s),
-				}
-				return sessionTitleText(it)
+		if s := lists.FindSession(st.World.Sessions, sourceID); s != nil && s.Info != nil {
+			plainTitle, hasCustom, _ := lists.ResolveTitle(s, st.Cal)
+			pk := lists.ProjectKey(s)
+			pn := ""
+			if pk != "" {
+				pn = lists.ProjectName(pk)
 			}
+			it := &lists.SessionItem{
+				Session:        s,
+				Agent:          caps.Agent,
+				Title:          plainTitle,
+				HasCustomTitle: hasCustom,
+				ProjectKey:     pk,
+				ProjectName:    pn,
+				CreatedMs:      lists.CreatedMs(s),
+			}
+			return sessionTitleText(it)
 		}
 	}
 	if p := lists.Plain(fallbackTitle); p != "" {

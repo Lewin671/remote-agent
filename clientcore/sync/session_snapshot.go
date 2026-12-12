@@ -95,7 +95,7 @@ func (e *Engine) SessionSnapshot(sessionID string) world.SessionSnapshot {
 		TerminalWaiting:     !snapTermReady && (e.coldStartGraceActive() || e.displayGraceActive()),
 		DisconnectedAtMs:    e.w.DisconnectedAtMs,
 		ProtocolVersion:     PeerVersion,
-		DeviceNames:         makeDeviceNameMap(e.devices),
+		DeviceNames:         e.deviceNameMap(),
 		ThisDeviceID:        e.security.SelfDeviceID,
 	}
 	for _, id := range e.sessionByIDOps {
@@ -171,7 +171,15 @@ func (e *Engine) SessionSnapshot(sessionID string) world.SessionSnapshot {
 				buf.cachedSnap = buf.reducer.Snapshot()
 			}
 			if liveSnap != nil {
-				out.Projection = projection.CurrentActions(buf.cachedSnap, liveSnap, buf.events)
+				if buf.cachedOverlay != nil && buf.cachedOverlayRev == buf.rev && buf.cachedOverlayCheckpoint == liveSnap {
+					out.Projection = buf.cachedOverlay
+				} else {
+					proj := projection.CurrentActions(buf.cachedSnap, liveSnap, buf.events)
+					buf.cachedOverlay = proj
+					buf.cachedOverlayRev = buf.rev
+					buf.cachedOverlayCheckpoint = liveSnap
+					out.Projection = proj
+				}
 			} else {
 				out.Projection = buf.cachedSnap
 			}
@@ -220,6 +228,19 @@ func (e *Engine) LoadEarlierSessionHistory(ctx *StepContext, sessionID string) b
 		return e.startLoadEarlierEvents(ctx, sessionID)
 	}
 	return false
+}
+
+func (e *Engine) invalidateDeviceNames() {
+	e.deviceNamesValid = false
+	e.cachedDeviceNames = nil
+}
+
+func (e *Engine) deviceNameMap() map[string]string {
+	if !e.deviceNamesValid {
+		e.cachedDeviceNames = makeDeviceNameMap(e.devices)
+		e.deviceNamesValid = true
+	}
+	return e.cachedDeviceNames
 }
 
 func makeDeviceNameMap(devices map[string]*DeviceEntry) map[string]string {

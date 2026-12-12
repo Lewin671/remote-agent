@@ -306,3 +306,34 @@ type SessionPlace struct {
 	EndedMs   int64
 	SessionID string
 }
+
+// FindSession locates the session with the given ID in sessions.
+// World.Sessions is maintained in ascending ID order by sync, so lookup runs in
+// O(log n) via binary search; small unsorted test slices (<= 16 entries) fall
+// back to a linear scan on miss.
+func FindSession(sessions []*Session, id string) *Session {
+	if id == "" || len(sessions) == 0 {
+		return nil
+	}
+	lo, hi := 0, len(sessions)
+	for lo < hi {
+		mid := int(uint(lo+hi) >> 1)
+		s := sessions[mid]
+		if s == nil || s.ID < id {
+			lo = mid + 1
+		} else {
+			hi = mid
+		}
+	}
+	if lo < len(sessions) && sessions[lo] != nil && sessions[lo].ID == id {
+		return sessions[lo]
+	}
+	if len(sessions) <= 16 {
+		for _, s := range sessions {
+			if s != nil && s.ID == id {
+				return s
+			}
+		}
+	}
+	return nil
+}

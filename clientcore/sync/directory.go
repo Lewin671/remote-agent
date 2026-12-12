@@ -490,6 +490,7 @@ func (e *Engine) reconcileDecodedDevices(items []decodedDevice, removedSnapshot,
 		}
 	}
 	e.devices = next
+	e.invalidateDeviceNames()
 	if e.secEngine != nil {
 		e.secEngine.SetDeviceDirectory(e.securityDeviceOffers())
 	}

@@ -112,6 +112,20 @@ func NewReducer(agent v1.Agent) *Reducer {
 	return r
 }
 
+func putMap[K comparable, V any](m *map[K]V, k K, v V) {
+	if *m == nil {
+		*m = make(map[K]V)
+	}
+	(*m)[k] = v
+}
+
+func appendMapSlice[K comparable, V any](m *map[K][]V, k K, v V) {
+	if *m == nil {
+		*m = make(map[K][]V)
+	}
+	(*m)[k] = append((*m)[k], v)
+}
+
 // Reset clears all state and reconfigures the reducer for agent.
 func (r *Reducer) Reset(agent v1.Agent) {
 	if agent == v1.Agent_AGENT_UNSPECIFIED {
@@ -121,17 +135,17 @@ func (r *Reducer) Reset(agent v1.Agent) {
 	r.reconcilesUnclaimed = ReconcilesUnclaimedInput(agent)
 
 	r.approvals.clear()
-	r.approvalSeqs = make(map[string]uint64)
-	r.resolved = make(map[string]*ResolvedApproval)
+	r.approvalSeqs = nil
+	r.resolved = nil
 	r.questions.clear()
-	r.questionSeqs = make(map[string]uint64)
-	r.questionTimes = make(map[string]int64)
-	r.answered = make(map[string]*AnsweredQuestion)
+	r.questionSeqs = nil
+	r.questionTimes = nil
+	r.answered = nil
 	r.inputs.clear()
-	r.inputSeqs = make(map[string]uint64)
-	r.inputDetails = make(map[string]*v1.InputState)
-	r.accepted = make(map[string]*AcceptedInput)
-	r.failures = make(map[string]string)
+	r.inputSeqs = nil
+	r.inputDetails = nil
+	r.accepted = nil
+	r.failures = nil
 	r.unsent.clear()
 
 	r.running = false
@@ -140,27 +154,27 @@ func (r *Reducer) Reset(agent v1.Agent) {
 	r.idleClosed = false
 
 	r.usage = nil
-	r.compactions = make(map[uint64]compactionState)
+	r.compactions = nil
 	r.plan = nil
 	r.activePlanSeq = 0
 	r.activePlanMarkdown = ""
-	r.plansBySeq = make(map[uint64]string)
+	r.plansBySeq = nil
 
 	r.prevInputTokens = 0
 	r.prevOutputTokens = 0
 	r.hasTurnTokenBase = false
 	r.turnStartInputTokens = 0
 	r.turnStartOutputTokens = 0
-	r.turnTokens = make(map[uint64]int64)
+	r.turnTokens = nil
 
 	r.tools = nil
 	r.background = nil
-	r.completedAt = make(map[uint64]uint64)
-	r.unfinished = make(map[uint64]struct{})
-	r.noResult = make(map[uint64]struct{})
-	r.typedLocally = make(map[uint64]struct{})
-	r.terminalChanges = make(map[uint64][]*TerminalChange)
-	r.forkSourceTitles = make(map[string]string)
+	r.completedAt = nil
+	r.unfinished = nil
+	r.noResult = nil
+	r.typedLocally = nil
+	r.terminalChanges = nil
+	r.forkSourceTitles = nil
 	r.seenUserMessage = false
 
 	r.mode = modeValue{}
@@ -171,13 +185,13 @@ func (r *Reducer) Reset(agent v1.Agent) {
 	r.submitted = 0
 	r.hasUnclaimed = false
 	r.unclaimedSeq = 0
-	r.queuedAt = make(map[string]uint64)
+	r.queuedAt = nil
 	r.hasCompacting = false
 	r.compactingSeq = 0
 	r.planned = false
-	r.unfinishedByID = make(map[string]*RunningTool)
-	r.approvalReqsByDigest = make(map[digestKey][]approvalReqRecord)
-	r.toolCallsByDigest = make(map[digestKey][]uint64)
+	r.unfinishedByID = nil
+	r.approvalReqsByDigest = nil
+	r.toolCallsByDigest = nil
 }
 
 // Append folds an ordered batch of events into the reducer.
@@ -205,10 +219,10 @@ func (r *Reducer) reduceOne(e *v1.Event) {
 			return
 		}
 		r.approvals.set(a.ApprovalId, a)
-		r.approvalSeqs[a.ApprovalId] = e.Seq
+		putMap(&r.approvalSeqs, a.ApprovalId, e.Seq)
 		if a.InputDigest != "" {
 			dk := digestKey{a.ToolName, a.InputDigest}
-			r.approvalReqsByDigest[dk] = append(r.approvalReqsByDigest[dk], approvalReqRecord{
+			appendMapSlice(&r.approvalReqsByDigest, dk, approvalReqRecord{
 				id:  a.ApprovalId,
 				seq: e.Seq,
 			})
@@ -221,11 +235,11 @@ func (r *Reducer) reduceOne(e *v1.Event) {
 		}
 		r.approvals.delete(ar.ApprovalId)
 		delete(r.approvalSeqs, ar.ApprovalId)
-		r.resolved[ar.ApprovalId] = &ResolvedApproval{
+		putMap(&r.resolved, ar.ApprovalId, &ResolvedApproval{
 			Decision: ar.Decision,
 			Message:  ar.Message,
 			Origin:   e.Origin,
-		}
+		})
 
 	case *v1.Event_QuestionAsked:
 		q := k.QuestionAsked
@@ -234,8 +248,8 @@ func (r *Reducer) reduceOne(e *v1.Event) {
 		}
 		if !q.Async {
 			r.questions.set(q.QuestionId, q)
-			r.questionSeqs[q.QuestionId] = e.Seq
-			r.questionTimes[q.QuestionId] = EventTimeMs(e)
+			putMap(&r.questionSeqs, q.QuestionId, e.Seq)
+			putMap(&r.questionTimes, q.QuestionId, EventTimeMs(e))
 		}
 
 	case *v1.Event_QuestionAnswered:
@@ -252,10 +266,10 @@ func (r *Reducer) reduceOne(e *v1.Event) {
 				flat = append(flat, ans.Answers...)
 			}
 		}
-		r.answered[qa.QuestionId] = &AnsweredQuestion{
+		putMap(&r.answered, qa.QuestionId, &AnsweredQuestion{
 			Answers: flat,
 			Origin:  e.Origin,
-		}
+		})
 
 	case *v1.Event_TurnStarted:
 		r.running = true
@@ -284,11 +298,11 @@ func (r *Reducer) reduceOne(e *v1.Event) {
 					Returned: false,
 				})
 			} else {
-				r.noResult[t.Seq] = struct{}{}
+				putMap(&r.noResult, t.Seq, struct{}{})
 			}
-			r.unfinished[t.Seq] = struct{}{}
+			putMap(&r.unfinished, t.Seq, struct{}{})
 			if t.CallId != "" {
-				r.unfinishedByID[t.CallId] = t
+				putMap(&r.unfinishedByID, t.CallId, t)
 			}
 		}
 		r.tools = nil
@@ -301,7 +315,7 @@ func (r *Reducer) reduceOne(e *v1.Event) {
 				delta += dOut
 			}
 			if delta > 0 {
-				r.turnTokens[e.Seq] = delta
+				putMap(&r.turnTokens, e.Seq, delta)
 			}
 			r.hasTurnTokenBase = false
 		}
@@ -314,8 +328,8 @@ func (r *Reducer) reduceOne(e *v1.Event) {
 		prevStatus, hasPrevStatus := r.inputs.get(st.RequestId)
 		late := hasPrevStatus && prevStatus == v1.InputStatus_INPUT_STATUS_UNCONFIRMED
 		r.inputs.set(st.RequestId, st.Status)
-		r.inputSeqs[st.RequestId] = e.Seq
-		r.inputDetails[st.RequestId] = retainInputDetails(st, r.inputDetails[st.RequestId])
+		putMap(&r.inputSeqs, st.RequestId, e.Seq)
+		putMap(&r.inputDetails, st.RequestId, retainInputDetails(st, r.inputDetails[st.RequestId]))
 
 		prevAcc := r.accepted[st.RequestId]
 		carriesInput := st.Text != "" || len(st.ImageIds) > 0 || len(st.Files) > 0
@@ -329,25 +343,25 @@ func (r *Reducer) reduceOne(e *v1.Event) {
 				TimeMs:   EventTimeMs(e),
 			}
 			if prevAcc == nil {
-				r.accepted[st.RequestId] = obs
+				putMap(&r.accepted, st.RequestId, obs)
 			} else {
-				r.accepted[st.RequestId] = retainAccepted(prevAcc, obs)
+				putMap(&r.accepted, st.RequestId, retainAccepted(prevAcc, obs))
 			}
 		} else if prevAcc != nil && st.Stage != v1.InputStage_INPUT_STAGE_UNSPECIFIED {
 			cp := cloneAccepted(prevAcc)
 			cp.Stage = st.Stage
-			r.accepted[st.RequestId] = cp
+			putMap(&r.accepted, st.RequestId, cp)
 		}
 
 		if st.Status == v1.InputStatus_INPUT_STATUS_FAILED || st.Status == v1.InputStatus_INPUT_STATUS_NEEDS_TERMINAL {
-			r.failures[st.RequestId] = st.Reason
+			putMap(&r.failures, st.RequestId, st.Reason)
 		}
 		if st.Status == v1.InputStatus_INPUT_STATUS_CANCELED && st.Reason == "exited" {
 			r.unsent.set(st.RequestId, e.Seq)
 		}
 		if st.Status == v1.InputStatus_INPUT_STATUS_QUEUED {
 			if _, exists := r.queuedAt[st.RequestId]; !exists {
-				r.queuedAt[st.RequestId] = e.Seq
+				putMap(&r.queuedAt, st.RequestId, e.Seq)
 			}
 		}
 		if st.Status == v1.InputStatus_INPUT_STATUS_SUBMITTED {
@@ -371,7 +385,7 @@ func (r *Reducer) reduceOne(e *v1.Event) {
 		}
 		if e.Origin != nil && e.Origin.Kind != v1.OriginKind_ORIGIN_KIND_UNSPECIFIED {
 			if e.Origin.Kind == v1.OriginKind_ORIGIN_KIND_LOCAL {
-				r.typedLocally[e.Seq] = struct{}{}
+				putMap(&r.typedLocally, e.Seq, struct{}{})
 			}
 			if r.submitted > 0 && um.RequestId != "" {
 				r.submitted--
@@ -380,7 +394,7 @@ func (r *Reducer) reduceOne(e *v1.Event) {
 			if r.submitted > 0 {
 				r.submitted--
 			} else if um.Text != "Implement the plan." {
-				r.typedLocally[e.Seq] = struct{}{}
+				putMap(&r.typedLocally, e.Seq, struct{}{})
 				r.hasUnclaimed = true
 				r.unclaimedSeq = e.Seq
 			}
@@ -409,7 +423,7 @@ func (r *Reducer) reduceOne(e *v1.Event) {
 		}
 		if c.InputDigest != "" {
 			dk := digestKey{c.ItemType, c.InputDigest}
-			r.toolCallsByDigest[dk] = append(r.toolCallsByDigest[dk], e.Seq)
+			appendMapSlice(&r.toolCallsByDigest, dk, e.Seq)
 		}
 		id := c.CallId
 		matched := false
@@ -418,7 +432,7 @@ func (r *Reducer) reduceOne(e *v1.Event) {
 				matched = true
 				t := r.tools[j]
 				r.tools = slices.Delete(r.tools, j, j+1)
-				r.completedAt[t.Seq] = e.Seq
+				putMap(&r.completedAt, t.Seq, e.Seq)
 				if WentToBackground(c) {
 					r.background = append(r.background, &BackgroundTool{
 						Tool:         t,
@@ -430,7 +444,7 @@ func (r *Reducer) reduceOne(e *v1.Event) {
 			} else if t, ok := r.unfinishedByID[id]; ok {
 				if _, done := r.completedAt[t.Seq]; !done {
 					matched = true
-					r.completedAt[t.Seq] = e.Seq
+					putMap(&r.completedAt, t.Seq, e.Seq)
 					delete(r.unfinished, t.Seq)
 					delete(r.noResult, t.Seq)
 					r.background = slices.DeleteFunc(r.background, func(b *BackgroundTool) bool {
@@ -488,7 +502,7 @@ func (r *Reducer) reduceOne(e *v1.Event) {
 		r.plan = k.PlanProposed
 		r.activePlanSeq = e.Seq
 		r.activePlanMarkdown = k.PlanProposed.Text
-		r.plansBySeq[e.Seq] = k.PlanProposed.Text
+		putMap(&r.plansBySeq, e.Seq, k.PlanProposed.Text)
 		r.planned = true
 
 	case *v1.Event_SettingsChanged:
@@ -497,7 +511,7 @@ func (r *Reducer) reduceOne(e *v1.Event) {
 			return
 		}
 		if c.Compacted {
-			r.compactions[e.Seq] = compactionState{before: UsagePercent(r.usage)}
+			putMap(&r.compactions, e.Seq, compactionState{before: UsagePercent(r.usage)})
 			r.compactingSeq = e.Seq
 			r.hasCompacting = true
 		}
@@ -564,7 +578,7 @@ func (r *Reducer) reduceOne(e *v1.Event) {
 			r.expectedEffort = ""
 		}
 		if len(changes) > 0 {
-			r.terminalChanges[e.Seq] = changes
+			putMap(&r.terminalChanges, e.Seq, changes)
 		}
 		if !m.empty() {
 			r.mode = m
@@ -587,7 +601,7 @@ func (r *Reducer) reduceOne(e *v1.Event) {
 	case *v1.Event_SessionForked:
 		if sf := k.SessionForked; sf != nil && !skeleton && sf.SourceSessionId != "" && sf.SourceTitle != "" {
 			if _, exists := r.forkSourceTitles[sf.SourceSessionId]; !exists {
-				r.forkSourceTitles[sf.SourceSessionId] = sf.SourceTitle
+				putMap(&r.forkSourceTitles, sf.SourceSessionId, sf.SourceTitle)
 			}
 		}
 		r.endOpenState(e.Seq)
@@ -610,10 +624,10 @@ func (r *Reducer) endOpenState(seq uint64) {
 	r.activePlanSeq = 0
 	r.activePlanMarkdown = ""
 	for _, t := range r.tools {
-		r.unfinished[t.Seq] = struct{}{}
-		r.noResult[t.Seq] = struct{}{}
+		putMap(&r.unfinished, t.Seq, struct{}{})
+		putMap(&r.noResult, t.Seq, struct{}{})
 		if t.CallId != "" {
-			r.unfinishedByID[t.CallId] = t
+			putMap(&r.unfinishedByID, t.CallId, t)
 		}
 	}
 	r.tools = nil
