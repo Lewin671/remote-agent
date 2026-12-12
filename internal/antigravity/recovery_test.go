@@ -206,3 +206,59 @@ func TestUploadedUserMediaRejectsPathsOutsideConversation(t *testing.T) {
 		t.Fatal("symlink media root escaped conversation")
 	}
 }
+
+func TestRestorePreservesMidTurnSteerAcrossEveryBoundary(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "transcript.jsonl")
+	rawLines := []string{
+		`{"step_index":0,"type":"USER_INPUT","content":"<USER_REQUEST>start</USER_REQUEST>"}` + "\n",
+		`{"step_index":1,"type":"PLANNER_RESPONSE","status":"DONE","tool_calls":[{"name":"run_command","args":{"CommandLine":"sleep 5"}}]}` + "\n",
+		`{"step_index":2,"type":"GENERIC","status":"DONE","content":"done"}` + "\n",
+		`{"step_index":3,"type":"USER_INPUT","content":"<USER_REQUEST>steer 1</USER_REQUEST>"}` + "\n",
+		`{"step_index":4,"type":"USER_INPUT","content":"<USER_REQUEST>steer 2</USER_REQUEST>"}` + "\n",
+		`{"step_index":5,"type":"PLANNER_RESPONSE","status":"DONE","content":"ack"}` + "\n",
+	}
+	mustWrite(t, path, []byte(strings.Join(rawLines, "")))
+
+	live := NewParser()
+	live.SetConversation("conv-restore-steer")
+	live.SetTranscriptPath(path)
+	var events [][]*pb.Event
+	for _, line := range rawLines {
+		evs, err := live.Parse([]byte(line))
+		if err != nil {
+			t.Fatal(err)
+		}
+		events = append(events, evs)
+	}
+	offset := int64(0)
+	for split := 0; split <= len(rawLines); split++ {
+		p := NewParser()
+		p.SetConversation("conv-restore-steer")
+		for _, group := range events[:split] {
+			for _, e := range group {
+				p.Replay(e)
+			}
+		}
+		if err := p.Restore(path, offset); err != nil {
+			t.Fatalf("split %d Restore: %v", split, err)
+		}
+		for j := split; j < len(rawLines); j++ {
+			got, err := p.Parse([]byte(rawLines[j]))
+			if err != nil {
+				t.Fatalf("split %d line %d: %v", split, j, err)
+			}
+			if len(got) != len(events[j]) {
+				t.Fatalf("split %d line %d: got %d events want %d (%v / %v)", split, j, len(got), len(events[j]), got, events[j])
+			}
+			for k := range got {
+				if !proto.Equal(got[k], events[j][k]) {
+					t.Fatalf("split %d line %d event %d differs: %v / %v", split, j, k, got[k], events[j][k])
+				}
+			}
+		}
+		if split < len(rawLines) {
+			offset += int64(len(rawLines[split]))
+		}
+	}
+}

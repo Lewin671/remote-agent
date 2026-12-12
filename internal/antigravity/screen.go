@@ -169,17 +169,45 @@ func (a *Adapter) Analyze(styled string) agent.Screen {
 		text, ok := a.ComposerText(styled, "")
 		s.DraftEmpty = ok && text == "" && attachedMedia(lines, top) == 0
 		// Historical spinners and user status bars must not make an idle CLI busy.
-		start := top - 5
-		if start < 0 {
-			start = 0
-		}
-		for _, l := range lines[start:top] {
-			if spinnerRE.MatchString(strings.TrimSpace(StripANSI(l))) {
+		// Active turns with a step checklist and queued mid-turn rows can push the
+		// spinner well above top-5, so scan backward up to 25 lines and stop at any
+		// horizontal divider.
+		for i := top - 1; i >= 0 && i >= top-25; i-- {
+			trimmed := strings.TrimSpace(StripANSI(lines[i]))
+			if dividerRE.MatchString(trimmed) {
+				break
+			}
+			if spinnerRE.MatchString(trimmed) || isQueuedMidTurnRow(trimmed) {
 				s.Busy = true
+				break
 			}
 		}
 	}
 	return s
+}
+
+// isQueuedMidTurnRow matches Antigravity's mid-turn queued message rows above
+// the composer ("▸ <msg>  (alt+m to send immediately)" or "  ⎿  Sending to agent...").
+func isQueuedMidTurnRow(trimmed string) bool {
+	if strings.HasPrefix(trimmed, "▸ ") && strings.HasSuffix(trimmed, "to send immediately)") {
+		return true
+	}
+	return strings.HasPrefix(trimmed, "⎿") && strings.Contains(trimmed, "Sending to agent...")
+}
+
+// needsAltMPromote reports whether the composer is empty and immediately preceded
+// by Antigravity's mid-turn queued row offering "(alt+m to send immediately)".
+func (a *Adapter) needsAltMPromote(styled string) bool {
+	lines, top, bottom, ok := composerRegion(styled)
+	if !ok || top == 0 || trailingPanel(lines, bottom) != "" {
+		return false
+	}
+	text, ok := a.ComposerText(styled, "")
+	if !ok || text != "" || attachedMedia(lines, top) != 0 {
+		return false
+	}
+	prev := strings.TrimSpace(StripANSI(lines[top-1]))
+	return strings.HasPrefix(prev, "▸ ") && strings.HasSuffix(prev, "(alt+m to send immediately)")
 }
 func (a *Adapter) ComposerText(styled, _ string) (string, bool) {
 	lines, top, bottom, ok := composerRegion(styled)

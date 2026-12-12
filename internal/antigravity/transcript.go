@@ -95,6 +95,7 @@ type Parser struct {
 	conversation          string
 	lineIndex             int
 	inTurn                bool
+	sawTurnStep           bool
 	turnID                string
 	pendingCalls          map[int64]pendingCall
 	questions             map[string]*pb.QuestionAsked
@@ -125,12 +126,18 @@ func (p *Parser) Replay(e *pb.Event) {
 	switch k := e.Kind.(type) {
 	case *pb.Event_TurnStarted:
 		p.inTurn, p.turnID = true, e.TurnId
+		p.sawTurnStep = false
 	case *pb.Event_TurnEnded:
 		p.inTurn = false
+		p.sawTurnStep = false
 		p.pendingOutcome = nil
 		p.pendingTime = ""
 		clear(p.pendingCalls)
 		clear(p.questions)
+	case *pb.Event_AgentMessage, *pb.Event_Reasoning, *pb.Event_ToolStarted, *pb.Event_ToolCall:
+		if p.inTurn {
+			p.sawTurnStep = true
+		}
 	case *pb.Event_TurnContext:
 		p.ctx = proto.CloneOf(k.TurnContext)
 	case *pb.Event_TokenUsage:
@@ -138,11 +145,17 @@ func (p *Parser) Replay(e *pb.Event) {
 	case *pb.Event_SettingsChanged:
 		p.ctx = applySettings(p.ctx, k.SettingsChanged)
 	case *pb.Event_QuestionAsked:
+		if p.inTurn {
+			p.sawTurnStep = true
+		}
 		p.report(k.QuestionAsked.QuestionId)
 		p.questions[k.QuestionAsked.QuestionId] = k.QuestionAsked
 	case *pb.Event_QuestionAnswered:
 		delete(p.questions, k.QuestionAnswered.QuestionId)
 	case *pb.Event_PlanProposed:
+		if p.inTurn {
+			p.sawTurnStep = true
+		}
 		p.report(k.PlanProposed.CallId)
 		p.lastPlanID = k.PlanProposed.CallId
 	case *pb.Event_PlanAnswered:
@@ -258,9 +271,11 @@ read:
 	if p.inTurn {
 		p.pendingOutcome, p.pendingTime, p.pendingLine = rebuilt.pendingOutcome, rebuilt.pendingTime, rebuilt.pendingLine
 		p.pendingCalls = rebuilt.pendingCalls
+		p.sawTurnStep = p.sawTurnStep || rebuilt.sawTurnStep
 	} else {
 		p.pendingOutcome = nil
 		p.pendingTime = ""
+		p.sawTurnStep = false
 		clear(p.pendingCalls)
 	}
 	return nil
@@ -403,6 +418,7 @@ func (p *Parser) Parse(raw []byte) ([]*pb.Event, error) {
 	}
 	start := func() {
 		p.inTurn = true
+		p.sawTurnStep = false
 		p.turnID = nativeCallID(p.conversation, r.StepIndex)
 		emit(&pb.TurnStarted{})
 		if p.ctx != nil {
@@ -466,6 +482,13 @@ func (p *Parser) Parse(raw []byte) ([]*pb.Event, error) {
 			}
 		}
 
+		if p.inTurn && !generated && p.pendingOutcome == nil && len(p.pendingCalls) == 0 && p.sawTurnStep {
+			// Mid-turn steered user input delivered after a completed tool step
+			// stays in the active turn rather than aborting it.
+			emit(&pb.UserMessage{Text: text, Images: p.readMedia(r.Media, pb.ImageSource_IMAGE_SOURCE_USER)})
+			break
+		}
+
 		if p.inTurn {
 			if p.pendingOutcome != nil {
 				emit(proto.CloneOf(p.pendingOutcome))
@@ -492,6 +515,7 @@ func (p *Parser) Parse(raw []byte) ([]*pb.Event, error) {
 		if !p.inTurn {
 			start()
 		} // background continuation after an earlier Stop
+		p.sawTurnStep = true
 		if r.Thinking != "" {
 			emit(&pb.Reasoning{Text: r.Thinking})
 		}

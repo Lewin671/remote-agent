@@ -1,6 +1,7 @@
 package antigravity
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -321,5 +322,155 @@ func TestWarmMCPOpensMenuWaitsReadyAndDismisses(t *testing.T) {
 		if scr := a.Analyze(term.screen); scr.Popup != "" || !scr.ComposerReady || !scr.DraftEmpty {
 			t.Fatalf("screen left dirty after WarmMCP: %+v", scr)
 		}
+	})
+}
+
+type steerFakeTerm struct {
+	ctx       context.Context
+	screen    string
+	written   []byte
+	onCapture func(call int) string
+	onWrite   func([]byte)
+	captures  int
+}
+
+func (f *steerFakeTerm) Context() context.Context {
+	if f.ctx != nil {
+		return f.ctx
+	}
+	return context.Background()
+}
+
+func (f *steerFakeTerm) Capture() (string, error) {
+	f.captures++
+	if f.onCapture != nil {
+		f.screen = f.onCapture(f.captures)
+	}
+	return f.screen, nil
+}
+
+func (f *steerFakeTerm) Write(b []byte) error {
+	f.written = append(f.written, b...)
+	if f.onWrite != nil {
+		f.onWrite(b)
+	}
+	return nil
+}
+
+func TestPromoteSteer(t *testing.T) {
+	composer := "────────────────────\n> \n────────────────────\n? for shortcuts\n"
+	busyScreen := "⠋ Running...\n" + composer
+	queuedScreen := "⠋ Running...\n▸ follow up  (alt+m to send immediately)\n" + composer
+	promotedScreen := "⠋ Running...\n▸ follow up\n  ⎿  Sending to agent...\n" + composer
+	draftQueuedScreen := "⠋ Running...\n▸ follow up  (alt+m to send immediately)\n────────────────────\n> user typing\n────────────────────\n"
+
+	t.Run("promotes_queued_row_via_alt_m", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			a := New("agy", t.TempDir())
+			term := &steerFakeTerm{screen: busyScreen}
+			term.onCapture = func(call int) string {
+				if call == 2 && len(term.written) == 0 {
+					return queuedScreen
+				}
+				return term.screen
+			}
+			term.onWrite = func(b []byte) {
+				if string(b) == agent.KeyAltM {
+					term.screen = promotedScreen
+				}
+			}
+			if err := a.PromoteSteer(term, func() bool { return false }); err != nil {
+				t.Fatalf("PromoteSteer: %v", err)
+			}
+			if string(term.written) != agent.KeyAltM {
+				t.Fatalf("written = %q, want %q", term.written, agent.KeyAltM)
+			}
+		})
+	})
+
+	t.Run("already_immediate_or_idle_skips_alt_m", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			a := New("agy", t.TempDir())
+			term := &steerFakeTerm{screen: promotedScreen}
+			start := time.Now()
+			if err := a.PromoteSteer(term, func() bool { return true }); err != nil {
+				t.Fatalf("PromoteSteer: %v", err)
+			}
+			if len(term.written) != 0 {
+				t.Fatalf("unexpected writes when already immediate: %q", term.written)
+			}
+			if elapsed := time.Since(start); elapsed >= 200*time.Millisecond {
+				t.Fatalf("expected fast exit after one extra poll, took %v", elapsed)
+			}
+		})
+	})
+
+	t.Run("second_steer_waits_for_hint_after_history_flush", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			a := New("agy", t.TempDir())
+			// Initially shows M1's "Sending to agent..." while M2 already hit history.jsonl.
+			// On the second capture (one poll later), TUI repaints M2's alt+m hint.
+			term := &steerFakeTerm{screen: promotedScreen}
+			term.onCapture = func(call int) string {
+				if call == 2 && len(term.written) == 0 {
+					return "⠋ Running...\n▸ M1\n▸ M2  (alt+m to send immediately)\n" + composer
+				}
+				return term.screen
+			}
+			term.onWrite = func(b []byte) {
+				if string(b) == agent.KeyAltM {
+					term.screen = "⠋ Running...\n▸ M1\n▸ M2\n  ⎿  Sending to agent...\n" + composer
+				}
+			}
+			if err := a.PromoteSteer(term, func() bool { return true }); err != nil {
+				t.Fatalf("PromoteSteer second steer: %v", err)
+			}
+			if string(term.written) != agent.KeyAltM {
+				t.Fatalf("written = %q, want %q", term.written, agent.KeyAltM)
+			}
+		})
+	})
+
+	t.Run("non_empty_draft_never_sends_alt_m", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			a := New("agy", t.TempDir())
+			term := &steerFakeTerm{screen: draftQueuedScreen}
+			if err := a.PromoteSteer(term, func() bool { return true }); err != nil {
+				t.Fatalf("PromoteSteer with draft: %v", err)
+			}
+			if len(term.written) != 0 {
+				t.Fatalf("wrote %q while composer held a draft", term.written)
+			}
+		})
+	})
+
+	t.Run("confirm_timeout_returns_error", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			a := New("agy", t.TempDir())
+			term := &steerFakeTerm{screen: queuedScreen}
+			err := a.PromoteSteer(term, func() bool { return false })
+			if err == nil {
+				t.Fatal("expected timeout error when queued row never clears")
+			}
+			if string(term.written) != agent.KeyAltM {
+				t.Fatalf("written = %q, want %q", term.written, agent.KeyAltM)
+			}
+		})
+	})
+
+	t.Run("canceled_context_before_write_does_not_write", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			a := New("agy", t.TempDir())
+			ctx, cancel := context.WithCancel(context.Background())
+			cancel()
+			term := &steerFakeTerm{ctx: ctx, screen: queuedScreen}
+			err := a.PromoteSteer(term, func() bool { return false })
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("err = %v, want context.Canceled", err)
+			}
+			if len(term.written) != 0 {
+				t.Fatalf("wrote %q after context canceled", term.written)
+			}
+		})
 	})
 }

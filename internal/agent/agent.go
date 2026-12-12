@@ -109,6 +109,13 @@ type MCPWarmer interface {
 	WarmMCP(t Term, ready func() bool, wait time.Duration) error
 }
 
+// MidTurnSteerer is optionally implemented by adapters whose CLI queues
+// messages submitted during a running turn until the next turn by default, and
+// needs an explicit follow-up keystroke (such as Alt+M) to steer immediately.
+type MidTurnSteerer interface {
+	PromoteSteer(t Term, submitted func() bool) error
+}
+
 // StatusLineAccount is optionally implemented by adapters whose account quota
 // is reported through a status line.
 type StatusLineAccount interface {
@@ -658,6 +665,7 @@ const (
 	KeyEsc   = "\x1b"
 	KeyEnter = "\r"
 	KeyBTab  = "\x1b[Z"
+	KeyAltM  = "\x1bm"
 )
 
 // MenuWait bounds how long a step waits for its screen.

@@ -617,3 +617,18 @@ Gemini Flash 随后达到额度上限。分别用新会话请求 Claude Sonnet 5
   - `gen_metadata.1` 以 `usage.7` / `usage.11` 与 `steps` 关联，除 11-03 起的完整模型名 `1.19`（涵盖旧日志缺失模型的时段）外，还以 protobuf `Duration`（秒 + 纳秒）保存 `1.11 = TTFT` 与 `1.12 = gen_duration`；实测 `|(t7 - t6) - gen_duration|` 的 p50/p95 均为 **1 ms**。
   - `.db` 采用 SQLite WAL 模式，活跃会话的近期写入保留在 `<id>.db-wal` 中，监测变更须合并 `.db` 与 `.db-wal` 的大小与 mtime。
 - **`transcript.jsonl`（备选回退源）**：仅保留 `PLANNER_RESPONSE` 行级 1 秒时间戳 `created_at` 与 `input_tokens` / `cache_read_tokens` / `output_tokens`，无 `thinking_tokens`、无生成耗时与 TTFT 字段，且 2026-11-14 前的旧日志 `model` 为 `""`。仅在无对应 `.db` 时作回退读取。
+
+## 17. 运行中插入与待发排队行为实测（1.5.30，2026-12-12）
+
+使用独立 tmux socket、临时工作区与 `gemini-4-hydrogen --effort low` 对 `agy 1.5.30` 的运行中消息提交、快捷键提升与 transcript 记录做了实测：
+
+- **默认配置 `queuedMessages: "queue"`**：在轮次运行期间（如工具执行中）向输入框粘贴正文并按 `Enter`，`agy` 不会立刻插进当前轮，而是把消息排到下一轮，并在空输入框上方一行渲染：
+  - 常规宽度：`▸ <消息正文>  (alt+m to send immediately)`
+  - 窄终端（实测 40 列）：消息正文居中截断，行尾仍完整保留 `(alt+m to send immediately)`。
+- **`Alt+M`（`\x1bm`）提升语义**：
+  - 在输入框为空且上方显示 `▸ ... (alt+m to send immediately)` 时发送裸 `\x1bm`，该行立即变为 `  ⎿  Sending to agent...`，消息改为在当前工具步骤结束后立即送入当前轮。
+  - 若已有第一条已提升消息显示 `  ⎿  Sending to agent...`，继续粘贴第二条并按 `Enter`，`lines[top-1]` 会再次显示第二条的 `▸ <消息2>  (alt+m to send immediately)`；再发一次裸 `\x1bm` 会把两条一起保持在 `  ⎿  Sending to agent...` 状态。
+  - **空闲时不要用 `\x1bm` 替代 `\r`**：实测在空闲输入框中直接粘贴正文加 `\x1bm` **不会提交**，正文会残留为未发送草稿；空闲空输入框上发裸 `\x1bm` 则是无副作用的空操作。因此必须始终以 bracketed paste + `\r` 提交，仅在确认空输入框上方出现 `(alt+m to send immediately)` 时补发裸 `\x1bm`。
+  - 当 `  ⎿  Sending to agent...` 显示时按 `↑`（`\x1b[A`），消息会被拉回输入框（`> <原正文>`），与既有 `cancelHeld` 撤回流程兼容。
+- **transcript 记录**：运行中插入的 1 条或多条消息在当前工具的 `GENERIC` 结果写出后，不会触发 `Stop` hook，而是直接在当前轮内按顺序各追加一条 `USER_INPUT`（紧接着进入下一次 `PLANNER_RESPONSE`）。解析器据此将「已有 `PLANNER_RESPONSE`、当前无挂起工具调用且无 `pendingOutcome` 时的普通 `USER_INPUT`」归入当前轮次，不再误判为上一轮中断（`TURN_OUTCOME_ABORTED`）。
+- **步骤清单对忙碌判定的影响**：`agy 1.5.16+` 的 `update_steps` 清单最多在输入框上方展开 7 步加折叠行与排队提示行，会把 Braille spinner 推到输入框上边框 9~16 行之上，因此忙碌检测从上边框向上回扫 25 行（遇横分隔线即停），并同时将 `▸ ... to send immediately)` 与 `⎿ ... Sending to agent...` 视为忙碌信号。

@@ -680,3 +680,156 @@ func TestAgyMCPReadinessWaitsWarnsOnTimeoutAndResetsOnResume(t *testing.T) {
 		}
 	})
 }
+
+func TestAgyMidTurnSteerPromotesAndPreservesQueuedInput(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		agyHome := t.TempDir()
+		h := newHarness(t, Config{SubmitTimeout: 2 * time.Second})
+		a := antigravity.New("/bin/true", agyHome)
+		h.d.agents[a.Kind()] = a
+		h.s.ag = a
+		h.s.parser = a.NewParser()
+		h.s.meta.Agent = a.Kind()
+		h.s.meta.CodexSessionID = "conv-steer"
+		h.s.status = pb.SessionStatus_SESSION_STATUS_RUNNING
+		h.d.sessions[h.s.meta.ID] = h.s
+
+		transcriptDir := filepath.Join(agyHome, "brain", "conv-steer", ".system_generated", "logs")
+		if err := os.MkdirAll(transcriptDir, 0700); err != nil {
+			t.Fatal(err)
+		}
+		transcriptPath := filepath.Join(transcriptDir, "transcript.jsonl")
+		appendLine := func(path, line string) {
+			t.Helper()
+			f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0600)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer f.Close()
+			if _, err := f.WriteString(line + "\n"); err != nil {
+				t.Fatal(err)
+			}
+		}
+		appendLine(transcriptPath, `{"step_index":0,"type":"USER_INPUT","content":"<USER_REQUEST>initial task</USER_REQUEST>"}`)
+		appendLine(transcriptPath, `{"step_index":1,"type":"PLANNER_RESPONSE","status":"DONE","tool_calls":[{"name":"run_command","args":{"CommandLine":"sleep 10"}}]}`)
+		h.s.bindRollout("conv-steer", transcriptPath)
+		h.s.readRollout()
+		if !h.s.isRunning() {
+			t.Fatal("expected active turn after initial USER_INPUT + PLANNER_RESPONSE")
+		}
+
+		composer := "────────────────────\n> \n────────────────────\n? for shortcuts\n"
+		busyScreen := "⠋ Running command...\n" + composer
+		queuedScreen := "⠋ Running command...\n▸ 不要用codex。  (alt+m to send immediately)\n" + composer
+		promotedScreen := "⠋ Running command...\n▸ 不要用codex。\n  ⎿  Sending to agent...\n" + composer
+		h.term.setScreen(busyScreen)
+
+		historyPath := filepath.Join(agyHome, "history.jsonl")
+		h.term.mu.Lock()
+		h.term.onWrite = func(f *fakeTerm, b string) {
+			switch {
+			case strings.Contains(b, "不要用codex。"):
+				appendLine(historyPath, `{"display":"不要用codex。","conversationId":"conv-steer","type":"user_message"}`)
+				f.screen = queuedScreen
+			case b == agent.KeyAltM:
+				f.screen = promotedScreen
+			}
+		}
+		h.term.mu.Unlock()
+
+		// Queue Q1 for after the turn, then enqueue S1 as mid-turn steer (as "现在发" does).
+		if _, err := h.s.enqueueMode("run after turn", "req-q1", nil, originLocal, pb.SendMode_SEND_MODE_QUEUE); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := h.s.enqueueMode("不要用codex。", "req-s1", nil, originLocal, pb.SendMode_SEND_MODE_STEER); err != nil {
+			t.Fatal(err)
+		}
+
+		// Queue item Q1 must stay held while the turn runs; steer item S1 is placed ahead and injectable.
+		h.s.mu.Lock()
+		if len(h.s.queue.Queue) != 2 || h.s.queue.Queue[0].RequestID != "req-s1" || h.s.holdsLocked(h.s.queue.Queue[0]) || h.s.queue.Queue[1].RequestID != "req-q1" || !h.s.holdsLocked(h.s.queue.Queue[1]) {
+			q := h.s.queue.Queue
+			h.s.mu.Unlock()
+			t.Fatalf("unexpected queue order/hold state: %+v", q)
+		}
+		head := h.s.queue.Queue[0]
+		h.s.mu.Unlock()
+		res, err := h.s.inject(head)
+		if err != nil || res != written {
+			t.Fatalf("inject(req-s1) = (%v, %v), want written", res, err)
+		}
+		writes := h.term.written()
+		if len(writes) < 2 || !strings.Contains(writes[0], "不要用codex。") || writes[1] != agent.KeyAltM {
+			t.Fatalf("expected Paste followed by Alt+M, got writes=%q", writes)
+		}
+
+		// Settle moves S1 into CLI-held status while the tool is still running.
+		h.s.mu.Lock()
+		inflight := h.s.queue.Queue[0]
+		h.s.mu.Unlock()
+		if !h.s.settle(context.Background(), inflight) {
+			t.Fatal("settle returned false")
+		}
+		h.s.mu.Lock()
+		heldCount := len(h.s.queue.Held)
+		h.s.mu.Unlock()
+		if heldCount != 1 {
+			t.Fatalf("expected 1 held input while tool runs, got %d", heldCount)
+		}
+
+		// Tool finishes and agy delivers steered S1 directly inside the same turn.
+		appendLine(transcriptPath, `{"step_index":2,"type":"GENERIC","status":"DONE","content":"slept"}`)
+		appendLine(transcriptPath, `{"step_index":3,"type":"USER_INPUT","content":"<USER_REQUEST>不要用codex。</USER_REQUEST>"}`)
+		h.s.readRollout()
+
+		if !h.s.isRunning() {
+			t.Fatal("mid-turn steered USER_INPUT must keep the active turn running")
+		}
+		for _, e := range h.events() {
+			if te := e.GetTurnEnded(); te != nil && te.Outcome == pb.TurnOutcome_TURN_OUTCOME_ABORTED {
+				t.Fatalf("unexpected ABORTED turn end on steered USER_INPUT: %v", te)
+			}
+		}
+		var s1Submitted bool
+		for _, e := range h.events() {
+			if st := e.GetInputState(); st != nil && st.RequestId == "req-s1" && st.Status == pb.InputStatus_INPUT_STATUS_SUBMITTED {
+				s1Submitted = true
+			}
+		}
+		if !s1Submitted {
+			t.Fatal("steered input req-s1 did not transition to SUBMITTED after mid-turn USER_INPUT")
+		}
+		h.s.mu.Lock()
+		if len(h.s.queue.Held) != 0 {
+			h.s.mu.Unlock()
+			t.Fatalf("expected held list empty after delivery, got %d", len(h.s.queue.Held))
+		}
+		if len(h.s.queue.Queue) != 1 || h.s.queue.Queue[0].RequestID != "req-q1" || h.s.queue.Queue[0].Paused {
+			q := h.s.queue.Queue
+			h.s.mu.Unlock()
+			t.Fatalf("queued item req-q1 was falsely paused or lost: %+v", q)
+		}
+		h.s.mu.Unlock()
+
+		// Finishing the turn normally leaves Q1 ready to inject without being paused.
+		appendLine(transcriptPath, `{"step_index":4,"type":"PLANNER_RESPONSE","status":"DONE","content":"understood, not using codex"}`)
+		h.s.readRollout()
+		if _, err := h.s.hook(context.Background(), &agent.Hook{
+			HookEventName:     "Stop",
+			SessionID:         "conv-steer",
+			TerminationReason: "NO_TOOL_CALL",
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if h.s.isRunning() {
+			t.Fatal("expected turn idle after Stop hook")
+		}
+		h.s.mu.Lock()
+		if len(h.s.queue.Queue) != 1 || h.s.queue.Queue[0].RequestID != "req-q1" || h.s.queue.Queue[0].Paused || h.s.holdsLocked(h.s.queue.Queue[0]) {
+			q := h.s.queue.Queue
+			h.s.mu.Unlock()
+			t.Fatalf("expected Q1 ready and unpaused after normal turn end, got %+v", q)
+		}
+		h.s.mu.Unlock()
+	})
+}

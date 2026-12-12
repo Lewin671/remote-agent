@@ -562,7 +562,8 @@ func (s *session) inject(in input) (inputOutcome, error) {
 		s.loadingSince = time.Now()
 	}
 	loading := scr.Loading && time.Since(s.loadingSince) < loadingWait
-	mediaWaits := len(in.Images) > 0 && s.ag.Capabilities().ImagesNeedIdle && (s.running || scr.Busy)
+	wasBusy := s.running || scr.Busy
+	mediaWaits := len(in.Images) > 0 && s.ag.Capabilities().ImagesNeedIdle && wasBusy
 	mcpWaits := !starting && !loading && !mediaWaits && s.checkMCPWaitLocked()
 	s.mu.Unlock()
 	if starting || loading || mediaWaits || mcpWaits {
@@ -636,7 +637,80 @@ func (s *session) inject(in input) (inputOutcome, error) {
 		// resent.
 		return written, err
 	}
+	if wasBusy && !in.queued() {
+		if steerer, ok := s.ag.(agent.MidTurnSteerer); ok {
+			s.promoteSteer(c, l, hist, in, steerer)
+		}
+	}
 	return written, nil
+}
+
+// leaseTerm adapts an active injection lease into an agent.Term so follow-up
+// keystrokes stay strictly within the held local-input window.
+type leaseTerm struct {
+	term terminal
+	c    control
+	l    *lease
+	ctx  context.Context
+}
+
+func (t leaseTerm) Context() context.Context { return t.ctx }
+func (t leaseTerm) Capture() (string, error) {
+	if err := t.ctx.Err(); err != nil {
+		return "", err
+	}
+	if !t.l.holding() {
+		return "", context.DeadlineExceeded
+	}
+	return t.term.CaptureContext(t.ctx)
+}
+func (t leaseTerm) Write(b []byte) error {
+	if err := t.ctx.Err(); err != nil {
+		return err
+	}
+	if !t.l.holding() {
+		return context.DeadlineExceeded
+	}
+	return t.c.Write(b)
+}
+
+func (s *session) promoteSteer(c control, l *lease, hist *history, in input, steerer agent.MidTurnSteerer) {
+	budget := min(l.left(), 2*time.Second)
+	if budget <= 0 || !l.holding() {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), budget)
+	defer cancel()
+	term := leaseTerm{term: s.term, c: c, l: l, ctx: ctx}
+	seenSubmitted := false
+	submitted := func() bool {
+		if seenSubmitted {
+			return true
+		}
+		s.readRollout()
+		cur := in
+		s.mu.Lock()
+		cliID := s.meta.CodexSessionID
+		for _, q := range s.queue.Queue {
+			if q.RequestID == in.RequestID {
+				cur.InflightSeq = q.InflightSeq
+				cur.CLIConversation = q.CLIConversation
+				break
+			}
+		}
+		if s.ag.Capabilities().ConversationIdentity {
+			cliID = cur.CLIConversation
+		}
+		s.mu.Unlock()
+		if hist.submitted(func(recorded string) bool { return s.inputMatchesText(cur, recorded) }, cliID) || s.loggedUserMessage(cur) {
+			seenSubmitted = true
+			return true
+		}
+		return false
+	}
+	if err := steerer.PromoteSteer(term, submitted); err != nil {
+		slog.Warn("mid-turn steer promotion did not complete", "session", s.meta.ID, "request", in.RequestID, "err", err)
+	}
 }
 
 // waitPlaceholder waits for the input box to show one more image

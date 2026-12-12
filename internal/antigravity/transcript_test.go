@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -348,4 +349,102 @@ func TestDirectManagedMCPToolsAndMessagePhase(t *testing.T) {
 	if finalMsg == nil || finalMsg.Phase != "final_answer" || finalMsg.Text != "all finished" {
 		t.Fatalf("final step message = %+v, want final_answer", finalMsg)
 	}
+}
+
+func TestMidTurnSteeredUserInputStaysInActiveTurn(t *testing.T) {
+	t.Run("single-and-consecutive-steered-inputs-stay-in-turn", func(t *testing.T) {
+		p := NewParser()
+		p.SetConversation("conv-steer")
+
+		evs, err := p.Parse([]byte(`{"step_index":0,"type":"USER_INPUT","content":"<USER_REQUEST>initial prompt</USER_REQUEST>"}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(evs) != 2 || evs[0].GetTurnStarted() == nil || evs[1].GetUserMessage().GetText() != "initial prompt" {
+			t.Fatalf("initial events: %v", evs)
+		}
+		turnID := evs[0].TurnId
+
+		if _, err := p.Parse([]byte(`{"step_index":1,"type":"PLANNER_RESPONSE","status":"DONE","tool_calls":[{"name":"run_command","args":{"CommandLine":"sleep 5"}}]}`)); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := p.Parse([]byte(`{"step_index":2,"type":"GENERIC","status":"DONE","content":"ok"}`)); err != nil {
+			t.Fatal(err)
+		}
+
+		// Two consecutive steered messages delivered after tool completion.
+		for _, tc := range []struct {
+			step int
+			text string
+		}{{3, "steer one"}, {4, "steer two"}} {
+			line := []byte(fmt.Sprintf(`{"step_index":%d,"type":"USER_INPUT","content":"<USER_REQUEST>%s</USER_REQUEST>"}`, tc.step, tc.text))
+			got, err := p.Parse(line)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(got) != 1 || got[0].GetUserMessage() == nil || got[0].GetUserMessage().Text != tc.text || got[0].TurnId != turnID {
+				t.Fatalf("steered step %d emitted unexpected events: %v (want single UserMessage in turn %q)", tc.step, got, turnID)
+			}
+		}
+
+		// Model continues in the exact same turn.
+		reply, err := p.Parse([]byte(`{"step_index":5,"type":"PLANNER_RESPONSE","status":"DONE","content":"following both"}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(reply) != 1 || reply[0].GetAgentMessage().GetText() != "following both" || reply[0].TurnId != turnID {
+			t.Fatalf("post-steer reply: %v", reply)
+		}
+	})
+
+	t.Run("interrupt-before-planner-still-aborts", func(t *testing.T) {
+		p := NewParser()
+		p.SetConversation("conv-abort-early")
+		if _, err := p.Parse([]byte(`{"step_index":0,"type":"USER_INPUT","content":"<USER_REQUEST>first</USER_REQUEST>"}`)); err != nil {
+			t.Fatal(err)
+		}
+		evs, err := p.Parse([]byte(`{"step_index":1,"type":"USER_INPUT","content":"<USER_REQUEST>second</USER_REQUEST>"}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(evs) != 3 || evs[0].GetTurnEnded().GetOutcome() != pb.TurnOutcome_TURN_OUTCOME_ABORTED || evs[1].GetTurnStarted() == nil || evs[2].GetUserMessage().GetText() != "second" {
+			t.Fatalf("early interrupt did not abort previous turn: %v", evs)
+		}
+	})
+
+	t.Run("interrupt-during-pending-tool-still-aborts", func(t *testing.T) {
+		p := NewParser()
+		p.SetConversation("conv-abort-tool")
+		if _, err := p.Parse([]byte(`{"step_index":0,"type":"USER_INPUT","content":"<USER_REQUEST>first</USER_REQUEST>"}`)); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := p.Parse([]byte(`{"step_index":1,"type":"PLANNER_RESPONSE","status":"DONE","tool_calls":[{"name":"run_command","args":{"CommandLine":"sleep 5"}}]}`)); err != nil {
+			t.Fatal(err)
+		}
+		evs, err := p.Parse([]byte(`{"step_index":2,"type":"USER_INPUT","content":"<USER_REQUEST>after esc</USER_REQUEST>"}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(evs) != 3 || evs[0].GetTurnEnded().GetOutcome() != pb.TurnOutcome_TURN_OUTCOME_ABORTED || evs[1].GetTurnStarted() == nil || evs[2].GetUserMessage().GetText() != "after esc" {
+			t.Fatalf("pending-tool interrupt did not abort previous turn: %v", evs)
+		}
+	})
+
+	t.Run("next-turn-after-final-response-completes-previous-turn", func(t *testing.T) {
+		p := NewParser()
+		p.SetConversation("conv-complete")
+		if _, err := p.Parse([]byte(`{"step_index":0,"type":"USER_INPUT","content":"<USER_REQUEST>first</USER_REQUEST>"}`)); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := p.Parse([]byte(`{"step_index":1,"type":"PLANNER_RESPONSE","status":"DONE","content":"done"}`)); err != nil {
+			t.Fatal(err)
+		}
+		evs, err := p.Parse([]byte(`{"step_index":2,"type":"USER_INPUT","content":"<USER_REQUEST>next turn</USER_REQUEST>"}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(evs) != 3 || evs[0].GetTurnEnded().GetOutcome() != pb.TurnOutcome_TURN_OUTCOME_COMPLETED || evs[1].GetTurnStarted() == nil || evs[2].GetUserMessage().GetText() != "next turn" {
+			t.Fatalf("completed turn did not close before next turn: %v", evs)
+		}
+	})
 }

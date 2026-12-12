@@ -69,6 +69,7 @@ var (
 		Name:                  "Antigravity",
 		AutoMayBeUnavailable:  true,
 		SessionNeedsModelList: true,
+		SteersDuringTurn:      true,
 	}
 	unknownCapabilities = AgentCapabilities{
 		Agent: v1.Agent_AGENT_UNSPECIFIED,

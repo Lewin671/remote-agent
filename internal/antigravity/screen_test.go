@@ -391,3 +391,98 @@ func TestActiveItemsTraySubagentsAndSwarm(t *testing.T) {
 		}
 	})
 }
+
+func TestBusyDetectionWithStepChecklistAndQueuedRows(t *testing.T) {
+	a := New("", "")
+	composer := "────────────────────\n> \n────────────────────\n? for shortcuts\n"
+
+	t.Run("checklist-pushes-spinner-above-5-lines", func(t *testing.T) {
+		screen := strings.Join([]string{
+			"⠋ Working on step 5 (12s · esc to interrupt)",
+			":: 5/7 steps · Verifying implementation",
+			"  └ ✓ Step 1",
+			"    ✓ Step 2",
+			"    ✓ Step 3",
+			"    ✓ Step 4",
+			"    ● Step 5",
+			"    ○ Step 6",
+			"    ○ Step 7",
+			"▸ 不要用codex。  (alt+m to send immediately)",
+		}, "\n") + "\n" + composer
+		s := a.Analyze(screen)
+		if !s.ComposerReady || !s.DraftEmpty || !s.Busy || s.Popup != "" {
+			t.Fatalf("checklist busy screen misclassified: %+v", s)
+		}
+		if !a.needsAltMPromote(screen) {
+			t.Fatal("expected needsAltMPromote=true for queued hint above empty composer")
+		}
+		if a.Interrupted(screen) {
+			t.Fatal("busy screen must not report Interrupted")
+		}
+	})
+
+	t.Run("spinner-far-above-checklist-without-queued-row", func(t *testing.T) {
+		screen := strings.Join([]string{
+			"⠙ Running shell command (8s)",
+			":: 5/7 steps · Running checks",
+			"  └ ✓ Step 1",
+			"    ✓ Step 2",
+			"    ✓ Step 3",
+			"    ✓ Step 4",
+			"    ● Step 5",
+			"    ○ Step 6",
+			"    ○ Step 7",
+		}, "\n") + "\n" + composer
+		s := a.Analyze(screen)
+		if !s.ComposerReady || !s.DraftEmpty || !s.Busy {
+			t.Fatalf("expected Busy=true with 9-line checklist offset, got %+v", s)
+		}
+		if a.needsAltMPromote(screen) {
+			t.Fatal("expected needsAltMPromote=false without queued hint")
+		}
+	})
+
+	t.Run("narrow-40-col-queued-row-and-promoted-row", func(t *testing.T) {
+		narrow := "▸ 不要...  (alt+m to send immediately)\n" + composer
+		if s := a.Analyze(narrow); !s.Busy || !s.ComposerReady || !s.DraftEmpty {
+			t.Fatalf("narrow queued row not busy: %+v", s)
+		}
+		if !a.needsAltMPromote(narrow) {
+			t.Fatal("narrow queued row must still trigger needsAltMPromote")
+		}
+
+		promoted := "▸ 不要用codex。\n  ⎿  Sending to agent...\n" + composer
+		if s := a.Analyze(promoted); !s.Busy || !s.ComposerReady || !s.DraftEmpty {
+			t.Fatalf("promoted row not busy: %+v", s)
+		}
+		if a.needsAltMPromote(promoted) {
+			t.Fatal("already promoted row must not trigger needsAltMPromote")
+		}
+		if a.Interrupted(promoted) {
+			t.Fatal("promoted row must not report Interrupted")
+		}
+	})
+
+	t.Run("draft-or-media-blocks-alt-m-promote", func(t *testing.T) {
+		withDraft := "▸ follow up  (alt+m to send immediately)\n────────────────────\n> local draft\n────────────────────\n"
+		if a.needsAltMPromote(withDraft) {
+			t.Fatal("non-empty draft must not trigger needsAltMPromote")
+		}
+		withMedia := "▸ follow up  (alt+m to send immediately)\n▸ 📎 1 media attached (file, 100 B, image/png)\n" + composer
+		if a.needsAltMPromote(withMedia) {
+			t.Fatal("attached media must not trigger needsAltMPromote")
+		}
+	})
+
+	t.Run("divider-stops-historical-spinner-scan", func(t *testing.T) {
+		historical := strings.Join([]string{
+			"⠋ Old spinner from previous section",
+			"────────────────────",
+			"Final reply line 1",
+			"Final reply line 2",
+		}, "\n") + "\n" + composer
+		if s := a.Analyze(historical); s.Busy {
+			t.Fatalf("historical spinner above divider falsely marked Busy: %+v", s)
+		}
+	})
+}

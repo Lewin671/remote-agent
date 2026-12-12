@@ -247,7 +247,7 @@ func buildPendingInputTrayItem(p trayBuildParams, pi *projection.PendingInput, i
 		ReasonText:             reasonText,
 		CanCancel:              idle,
 		CanResume:              idle && group == corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_PAUSED,
-		CanPromote:             idle && group == corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_QUEUE && hasLocalCopy,
+		CanPromote:             idle && p.caps.SteersDuringTurn && group == corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_QUEUE && hasLocalCopy,
 		CanRestore:             idle && hasLocalCopy,
 		NetworkActionsDisabled: !p.onlineReady,
 		ServerBacked:           true,

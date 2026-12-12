@@ -42,6 +42,7 @@ var (
 	_ agent.Checkable           = (*Adapter)(nil)
 	_ agent.StatusLineAccount   = (*Adapter)(nil)
 	_ agent.OrchestratorSupport = (*Adapter)(nil)
+	_ agent.MidTurnSteerer      = (*Adapter)(nil)
 )
 
 // New returns the adapter for the agy executable. home is its state directory (~/.gemini/antigravity-cli).

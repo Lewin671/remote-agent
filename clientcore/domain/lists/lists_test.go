@@ -846,8 +846,11 @@ func TestTitleInputCodePointsAndAgents(t *testing.T) {
 	if got := PlanName(v1.Agent_AGENT_ANTIGRAVITY, "claude_max"); got != "claude_max" {
 		t.Fatalf("Antigravity PlanName: got %q", got)
 	}
-	if got := SendModeFor(v1.Agent_AGENT_ANTIGRAVITY, v1.SendMode_SEND_MODE_STEER, true); got != v1.SendMode_SEND_MODE_QUEUE {
-		t.Fatalf("Antigravity SendModeFor running: got %v", got)
+	if got := SendModeFor(v1.Agent_AGENT_ANTIGRAVITY, v1.SendMode_SEND_MODE_STEER, true); got != v1.SendMode_SEND_MODE_STEER {
+		t.Fatalf("Antigravity SendModeFor running: got %v, want STEER", got)
+	}
+	if got := SendModeFor(v1.Agent(999), v1.SendMode_SEND_MODE_STEER, true); got != v1.SendMode_SEND_MODE_QUEUE {
+		t.Fatalf("unknown agent SendModeFor running: got %v, want QUEUE", got)
 	}
 	vers := MachineVersions(&v1.MachineMeta{CodexVersion: "1.2.3", CodexVerified: true})
 	if len(vers) != 1 || vers[0].Version != "1.2.3" {

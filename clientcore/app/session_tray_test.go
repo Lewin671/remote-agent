@@ -663,8 +663,8 @@ func TestForeignScheduledOfflineAndAntigravityConstraints(t *testing.T) {
 
 	vm := screens.BuildSessionView(in, st, &corev1.SessionScreenRequest{SessionId: "s-misc"}, screens.NewSessionUIState())
 	comp := vm.GetComposer()
-	if comp.GetSupportsQueueMode() {
-		t.Fatalf("expected supports_queue_mode=false for Antigravity")
+	if !comp.GetSupportsQueueMode() {
+		t.Fatalf("expected supports_queue_mode=true for Antigravity")
 	}
 	tray := comp.GetPendingTray()
 	if !tray.GetOffline() || len(tray.GetOrderedItems()) != 3 {
@@ -679,6 +679,24 @@ func TestForeignScheduledOfflineAndAntigravityConstraints(t *testing.T) {
 	}
 	if r2.GetSourceLabel().GetKey() != text.KeyQueueScheduledTime {
 		t.Fatalf("expected scheduled_time source label, got %+v", r2.GetSourceLabel())
+	}
+	if !r2.GetCanPromote() {
+		t.Fatalf("expected Antigravity queued row with readable text to allow CanPromote, got %+v", r2)
+	}
+
+	// Agents without SteersDuringTurn (e.g. unknown agent) must keep SupportsQueueMode=false and CanPromote=false.
+	unknownSnap := in
+	unknownSnap.Session = &lists.Session{
+		ID:        "s-misc",
+		MachineID: "m1",
+		Info:      &v1.Session{Id: "s-misc", Agent: v1.Agent(999), Status: v1.SessionStatus_SESSION_STATUS_RUNNING},
+	}
+	unknownVM := screens.BuildSessionView(unknownSnap, st, &corev1.SessionScreenRequest{SessionId: "s-misc"}, screens.NewSessionUIState())
+	if unknownVM.GetComposer().GetSupportsQueueMode() {
+		t.Fatalf("expected supports_queue_mode=false for unknown agent")
+	}
+	if unknownItems := unknownVM.GetComposer().GetPendingTray().GetOrderedItems(); len(unknownItems) != 3 || unknownItems[2].GetCanPromote() {
+		t.Fatalf("expected unknown agent queued row to disable CanPromote, got %+v", unknownItems)
 	}
 }
 

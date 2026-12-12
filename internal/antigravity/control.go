@@ -1,6 +1,7 @@
 package antigravity
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"regexp"
@@ -25,6 +26,63 @@ func (a *Adapter) ClearInput() []byte {
 // Interrupt sends Escape to cancel the active tool or generation.
 func (a *Adapter) Interrupt() []byte {
 	return []byte(agent.KeyEsc)
+}
+
+const (
+	steerAppearWait  = 1200 * time.Millisecond
+	steerConfirmWait = time.Second
+	steerPollStep    = 40 * time.Millisecond
+)
+
+// PromoteSteer promotes a message that Antigravity queued for the next turn
+// into an immediate mid-turn steer by sending Alt+M once the queued hint row
+// appears above an empty composer.
+func (a *Adapter) PromoteSteer(t agent.Term, submitted func() bool) (operationErr error) {
+	t, nativeWrites := agent.ObserveNative(t)
+	defer func() { operationErr = nativeWrites.Failure(operationErr) }()
+
+	appearDeadline := time.Now().Add(steerAppearWait)
+	sawSubmitted := false
+	for {
+		if err := t.Context().Err(); err != nil {
+			return err
+		}
+		styled, err := t.Capture()
+		if err == nil && a.needsAltMPromote(styled) {
+			if err := t.Write([]byte(agent.KeyAltM)); err != nil {
+				return err
+			}
+			confirmDeadline := time.Now().Add(steerConfirmWait)
+			for {
+				if err := agent.Wait(t, steerPollStep); err != nil {
+					return err
+				}
+				cur, capErr := t.Capture()
+				if capErr == nil && !a.needsAltMPromote(cur) {
+					return nil
+				}
+				if time.Now().After(confirmDeadline) {
+					return context.DeadlineExceeded
+				}
+			}
+		}
+		// history.jsonl can flush slightly before Bubble Tea repaints the queued
+		// hint row, and a second steered message shares the prior "Sending to
+		// agent..." row until agy processes the new Enter. Require one extra poll
+		// after submitted() turns true before concluding no Alt+M is needed.
+		if sawSubmitted {
+			return nil
+		}
+		if submitted != nil && submitted() {
+			sawSubmitted = true
+		}
+		if time.Now().After(appearDeadline) {
+			return nil
+		}
+		if err := agent.Wait(t, steerPollStep); err != nil {
+			return err
+		}
+	}
 }
 
 // Answer validates the visible question and its entire numbered option list

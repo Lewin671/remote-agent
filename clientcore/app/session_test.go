@@ -1533,7 +1533,8 @@ func TestCreateSessionSeedsSessionBeforeStreamUpdatedAndLoadingHidesMissingText(
 		t.Fatalf("expected MISSING with AbsentCanRetry=false, got %+v", notFoundVM.GetHeader())
 	}
 
-	// Antigravity running turn must set DefaultSendMode=SEND_MODE_QUEUE (even though SupportsQueueMode=false).
+	// Antigravity supports mid-turn steering, so a running turn defaults to SEND_MODE_STEER
+	// and exposes the secondary queue mode; unknown agents without SteersDuringTurn still force QUEUE.
 	agySt := screens.NewState(nil)
 	agySt.World.Connection = lists.ConnConnected
 	agySt.World.Machines = []*lists.Machine{
@@ -1572,8 +1573,38 @@ func TestCreateSessionSeedsSessionBeforeStreamUpdatedAndLoadingHidesMissingText(
 		&corev1.SessionScreenRequest{SessionId: "s-agy"},
 		screens.NewSessionUIState(),
 	)
-	if agyVM.GetComposer().GetDefaultSendMode() != v1.SendMode_SEND_MODE_QUEUE {
-		t.Fatalf("expected Antigravity running DefaultSendMode=QUEUE, got %v", agyVM.GetComposer().GetDefaultSendMode())
+	if !agyVM.GetComposer().GetSupportsQueueMode() || agyVM.GetComposer().GetDefaultSendMode() != v1.SendMode_SEND_MODE_STEER {
+		t.Fatalf("expected Antigravity running SupportsQueueMode=true and DefaultSendMode=STEER, got supportsQueue=%v defaultMode=%v",
+			agyVM.GetComposer().GetSupportsQueueMode(), agyVM.GetComposer().GetDefaultSendMode())
+	}
+	unknownSess := &lists.Session{
+		ID:        "s-unknown-agent",
+		MachineID: "m1",
+		Info: &v1.Session{
+			Id:     "s-unknown-agent",
+			Cwd:    "/Users/me/work/repo",
+			Agent:  v1.Agent(999),
+			Status: v1.SessionStatus_SESSION_STATUS_RUNNING,
+		},
+	}
+	unknownVM := screens.BuildSessionView(
+		world.SessionSnapshot{
+			Found:           true,
+			SessionsListed:  true,
+			LiveLoaded:      true,
+			Conn:            lists.ConnConnected,
+			ProtocolVersion: 18,
+			Session:         unknownSess,
+			Machine:         agySt.World.Machines[0],
+			Projection:      &projection.State{Running: true},
+		},
+		agySt,
+		&corev1.SessionScreenRequest{SessionId: "s-unknown-agent"},
+		screens.NewSessionUIState(),
+	)
+	if unknownVM.GetComposer().GetSupportsQueueMode() || unknownVM.GetComposer().GetDefaultSendMode() != v1.SendMode_SEND_MODE_QUEUE {
+		t.Fatalf("expected unknown agent running SupportsQueueMode=false and DefaultSendMode=QUEUE, got supportsQueue=%v defaultMode=%v",
+			unknownVM.GetComposer().GetSupportsQueueMode(), unknownVM.GetComposer().GetDefaultSendMode())
 	}
 	if !agyVM.GetHeader().GetTaskOwned() || !agyVM.GetHeader().GetMultipleMachines() || agyVM.GetHeader().GetShortPath() == "" {
 		t.Fatalf("expected TaskOwned, MultipleMachines, ShortPath, got %+v", agyVM.GetHeader())
