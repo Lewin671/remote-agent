@@ -1402,16 +1402,16 @@ func TestSmallDriftedViewModelFields(t *testing.T) {
 	})
 
 	t.Run("model_option_hidden_when_folded", func(t *testing.T) {
-		models := make([]*v1.ModelInfo, 6)
-		opts := make([]*corev1.ModelOptionView, 6)
+		models := make([]*v1.ModelInfo, 7)
+		opts := make([]*corev1.ModelOptionView, 7)
 		for i := range models {
 			slug := "m" + string(rune('1'+i))
 			models[i] = &v1.ModelInfo{Slug: slug}
 			opts[i] = &corev1.ModelOptionView{Slug: slug}
 		}
-		opts[5].Checked = true
+		opts[6].Checked = true
 		markFoldedModelOptions(models, opts)
-		wantHidden := []bool{false, false, false, true, true, false}
+		wantHidden := []bool{false, false, false, true, true, true, false}
 		for i, w := range wantHidden {
 			if opts[i].HiddenWhenFolded != w {
 				t.Fatalf("opts[%d].HiddenWhenFolded = %v, want %v", i, opts[i].HiddenWhenFolded, w)

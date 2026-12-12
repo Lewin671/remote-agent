@@ -2345,6 +2345,15 @@ public struct PBMachineAgentDefaultsView: @unchecked Sendable {
   /// Clears the value of `footerText`. Subsequent reads from it will return its default value.
   public mutating func clearFooterText() {_uniqueStorage()._footerText = nil}
 
+  public var orchestrator: PBCoreOrchestratorPanelView {
+    get {return _storage._orchestrator ?? PBCoreOrchestratorPanelView()}
+    set {_uniqueStorage()._orchestrator = newValue}
+  }
+  /// Returns true if `orchestrator` has been explicitly set.
+  public var hasOrchestrator: Bool {return _storage._orchestrator != nil}
+  /// Clears the value of `orchestrator`. Subsequent reads from it will return its default value.
+  public mutating func clearOrchestrator() {_uniqueStorage()._orchestrator = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -3764,6 +3773,42 @@ public struct PBUpdateMachineAgentDefaultsEvent: Sendable {
   /// Clears the value of `mode`. Subsequent reads from it will return its default value.
   public mutating func clearMode() {self._mode = nil}
 
+  public var orchestratorPlannerModel: String {
+    get {return _orchestratorPlannerModel ?? String()}
+    set {_orchestratorPlannerModel = newValue}
+  }
+  /// Returns true if `orchestratorPlannerModel` has been explicitly set.
+  public var hasOrchestratorPlannerModel: Bool {return self._orchestratorPlannerModel != nil}
+  /// Clears the value of `orchestratorPlannerModel`. Subsequent reads from it will return its default value.
+  public mutating func clearOrchestratorPlannerModel() {self._orchestratorPlannerModel = nil}
+
+  public var orchestratorPlannerEffort: String {
+    get {return _orchestratorPlannerEffort ?? String()}
+    set {_orchestratorPlannerEffort = newValue}
+  }
+  /// Returns true if `orchestratorPlannerEffort` has been explicitly set.
+  public var hasOrchestratorPlannerEffort: Bool {return self._orchestratorPlannerEffort != nil}
+  /// Clears the value of `orchestratorPlannerEffort`. Subsequent reads from it will return its default value.
+  public mutating func clearOrchestratorPlannerEffort() {self._orchestratorPlannerEffort = nil}
+
+  public var orchestratorExecutorModel: String {
+    get {return _orchestratorExecutorModel ?? String()}
+    set {_orchestratorExecutorModel = newValue}
+  }
+  /// Returns true if `orchestratorExecutorModel` has been explicitly set.
+  public var hasOrchestratorExecutorModel: Bool {return self._orchestratorExecutorModel != nil}
+  /// Clears the value of `orchestratorExecutorModel`. Subsequent reads from it will return its default value.
+  public mutating func clearOrchestratorExecutorModel() {self._orchestratorExecutorModel = nil}
+
+  public var orchestratorExecutorEffort: String {
+    get {return _orchestratorExecutorEffort ?? String()}
+    set {_orchestratorExecutorEffort = newValue}
+  }
+  /// Returns true if `orchestratorExecutorEffort` has been explicitly set.
+  public var hasOrchestratorExecutorEffort: Bool {return self._orchestratorExecutorEffort != nil}
+  /// Clears the value of `orchestratorExecutorEffort`. Subsequent reads from it will return its default value.
+  public mutating func clearOrchestratorExecutorEffort() {self._orchestratorExecutorEffort = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -3771,6 +3816,10 @@ public struct PBUpdateMachineAgentDefaultsEvent: Sendable {
   fileprivate var _model: String? = nil
   fileprivate var _effort: String? = nil
   fileprivate var _mode: PBApprovalMode? = nil
+  fileprivate var _orchestratorPlannerModel: String? = nil
+  fileprivate var _orchestratorPlannerEffort: String? = nil
+  fileprivate var _orchestratorExecutorModel: String? = nil
+  fileprivate var _orchestratorExecutorEffort: String? = nil
 }
 
 public struct PBUpdateMachineDaemonSettingsEvent: Sendable {
@@ -6795,7 +6844,7 @@ extension PBModeChoiceView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
 
 extension PBMachineAgentDefaultsView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".MachineAgentDefaultsView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}agent\0\u{3}agent_name\0\u{3}selected_model\0\u{3}selected_model_label\0\u{3}model_choices\0\u{3}selected_effort\0\u{3}effort_choices\0\u{3}selected_mode\0\u{3}mode_choices\0\u{3}auto_unavailable_notice\0\u{3}footer_text\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}agent\0\u{3}agent_name\0\u{3}selected_model\0\u{3}selected_model_label\0\u{3}model_choices\0\u{3}selected_effort\0\u{3}effort_choices\0\u{3}selected_mode\0\u{3}mode_choices\0\u{3}auto_unavailable_notice\0\u{3}footer_text\0\u{1}orchestrator\0")
 
   fileprivate class _StorageClass {
     var _agent: PBAgent = .unspecified
@@ -6809,6 +6858,7 @@ extension PBMachineAgentDefaultsView: SwiftProtobuf.Message, SwiftProtobuf._Mess
     var _modeChoices: [PBModeChoiceView] = []
     var _autoUnavailableNotice: PBCoreText? = nil
     var _footerText: PBCoreText? = nil
+    var _orchestrator: PBCoreOrchestratorPanelView? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -6830,6 +6880,7 @@ extension PBMachineAgentDefaultsView: SwiftProtobuf.Message, SwiftProtobuf._Mess
       _modeChoices = source._modeChoices
       _autoUnavailableNotice = source._autoUnavailableNotice
       _footerText = source._footerText
+      _orchestrator = source._orchestrator
     }
   }
 
@@ -6859,6 +6910,7 @@ extension PBMachineAgentDefaultsView: SwiftProtobuf.Message, SwiftProtobuf._Mess
         case 9: try { try decoder.decodeRepeatedMessageField(value: &_storage._modeChoices) }()
         case 10: try { try decoder.decodeSingularMessageField(value: &_storage._autoUnavailableNotice) }()
         case 11: try { try decoder.decodeSingularMessageField(value: &_storage._footerText) }()
+        case 12: try { try decoder.decodeSingularMessageField(value: &_storage._orchestrator) }()
         default: break
         }
       }
@@ -6904,6 +6956,9 @@ extension PBMachineAgentDefaultsView: SwiftProtobuf.Message, SwiftProtobuf._Mess
       try { if let v = _storage._footerText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
       } }()
+      try { if let v = _storage._orchestrator {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -6924,6 +6979,7 @@ extension PBMachineAgentDefaultsView: SwiftProtobuf.Message, SwiftProtobuf._Mess
         if _storage._modeChoices != rhs_storage._modeChoices {return false}
         if _storage._autoUnavailableNotice != rhs_storage._autoUnavailableNotice {return false}
         if _storage._footerText != rhs_storage._footerText {return false}
+        if _storage._orchestrator != rhs_storage._orchestrator {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -8995,7 +9051,7 @@ extension PBMachineSettingsSelectAgentEvent: SwiftProtobuf.Message, SwiftProtobu
 
 extension PBUpdateMachineAgentDefaultsEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".UpdateMachineAgentDefaultsEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}agent\0\u{1}model\0\u{1}effort\0\u{1}mode\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}agent\0\u{1}model\0\u{1}effort\0\u{1}mode\0\u{3}orchestrator_planner_model\0\u{3}orchestrator_planner_effort\0\u{3}orchestrator_executor_model\0\u{3}orchestrator_executor_effort\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -9008,6 +9064,10 @@ extension PBUpdateMachineAgentDefaultsEvent: SwiftProtobuf.Message, SwiftProtobu
       case 3: try { try decoder.decodeSingularStringField(value: &self._model) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self._effort) }()
       case 5: try { try decoder.decodeSingularEnumField(value: &self._mode) }()
+      case 6: try { try decoder.decodeSingularStringField(value: &self._orchestratorPlannerModel) }()
+      case 7: try { try decoder.decodeSingularStringField(value: &self._orchestratorPlannerEffort) }()
+      case 8: try { try decoder.decodeSingularStringField(value: &self._orchestratorExecutorModel) }()
+      case 9: try { try decoder.decodeSingularStringField(value: &self._orchestratorExecutorEffort) }()
       default: break
       }
     }
@@ -9033,6 +9093,18 @@ extension PBUpdateMachineAgentDefaultsEvent: SwiftProtobuf.Message, SwiftProtobu
     try { if let v = self._mode {
       try visitor.visitSingularEnumField(value: v, fieldNumber: 5)
     } }()
+    try { if let v = self._orchestratorPlannerModel {
+      try visitor.visitSingularStringField(value: v, fieldNumber: 6)
+    } }()
+    try { if let v = self._orchestratorPlannerEffort {
+      try visitor.visitSingularStringField(value: v, fieldNumber: 7)
+    } }()
+    try { if let v = self._orchestratorExecutorModel {
+      try visitor.visitSingularStringField(value: v, fieldNumber: 8)
+    } }()
+    try { if let v = self._orchestratorExecutorEffort {
+      try visitor.visitSingularStringField(value: v, fieldNumber: 9)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -9042,6 +9114,10 @@ extension PBUpdateMachineAgentDefaultsEvent: SwiftProtobuf.Message, SwiftProtobu
     if lhs._model != rhs._model {return false}
     if lhs._effort != rhs._effort {return false}
     if lhs._mode != rhs._mode {return false}
+    if lhs._orchestratorPlannerModel != rhs._orchestratorPlannerModel {return false}
+    if lhs._orchestratorPlannerEffort != rhs._orchestratorPlannerEffort {return false}
+    if lhs._orchestratorExecutorModel != rhs._orchestratorExecutorModel {return false}
+    if lhs._orchestratorExecutorEffort != rhs._orchestratorExecutorEffort {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

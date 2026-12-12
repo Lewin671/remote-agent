@@ -837,12 +837,47 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 		} else {
 			cur = &v1.DaemonSettings{}
 		}
+		hasOrchPatch := u.OrchestratorPlannerModel != nil || u.OrchestratorPlannerEffort != nil ||
+			u.OrchestratorExecutorModel != nil || u.OrchestratorExecutorEffort != nil
 		effort := u.Effort
-		if u.Model != nil && effort == nil {
+		if (u.Model != nil || hasOrchPatch) && effort == nil {
 			empty := ""
 			effort = &empty
 		}
-		next := lists.WithDefaults(cur, u.Agent, u.Model, effort, u.Mode)
+		model := u.Model
+		orchModel, _ := c.m.orchestratorModelFor(u.MachineId, u.Agent)
+		if hasOrchPatch && model == nil {
+			curModel := lists.DefaultsFor(cur, u.Agent).Model
+			if (curModel == "" || !lists.IsOrchestratorSlug(curModel)) && orchModel != nil && orchModel.Slug != "" {
+				slug := orchModel.Slug
+				model = &slug
+			}
+		}
+		next := lists.WithDefaults(cur, u.Agent, model, effort, u.Mode)
+		if u.Model != nil && !hasOrchPatch {
+			if *u.Model == "" || !lists.IsOrchestratorSlug(*u.Model) {
+				next = lists.WithOrchestratorDefault(next, u.Agent, nil)
+			} else if orchModel != nil && orchModel.Orchestrator != nil && orchModel.Orchestrator.Mode != v1.OrchestratorMode_ORCHESTRATOR_MODE_DUAL_ROLE {
+				next = lists.WithOrchestratorDefault(next, u.Agent, nil)
+			}
+		}
+		if hasOrchPatch {
+			var orchInfo *v1.OrchestratorInfo
+			if orchModel != nil {
+				orchInfo = orchModel.Orchestrator
+			}
+			curOrch := lists.DefaultsFor(cur, u.Agent).Orchestrator
+			patched := lists.ApplyOrchestratorPatch(
+				orchInfo,
+				curOrch,
+				nil,
+				u.OrchestratorPlannerModel,
+				u.OrchestratorPlannerEffort,
+				u.OrchestratorExecutorModel,
+				u.OrchestratorExecutorEffort,
+			)
+			next = lists.WithOrchestratorDefault(next, u.Agent, patched)
+		}
 		c.dispatchUpdateSettings(ctx, u.MachineId, next, false)
 
 	case *corev1.SettingsEvent_UpdateMachineDaemonSettings:

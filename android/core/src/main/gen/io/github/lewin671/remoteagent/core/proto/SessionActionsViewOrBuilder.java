@@ -379,4 +379,32 @@ public interface SessionActionsViewOrBuilder extends
    * @return The renameErrorText.
    */
   io.github.lewin671.remoteagent.core.proto.Text getRenameErrorText();
+
+  /**
+   * <code>.remoteagent.core.v1.Text locked_orchestrator_planner = 50 [json_name = "lockedOrchestratorPlanner"];</code>
+   * @return Whether the lockedOrchestratorPlanner field is set.
+   */
+  boolean hasLockedOrchestratorPlanner();
+  /**
+   * <code>.remoteagent.core.v1.Text locked_orchestrator_planner = 50 [json_name = "lockedOrchestratorPlanner"];</code>
+   * @return The lockedOrchestratorPlanner.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getLockedOrchestratorPlanner();
+
+  /**
+   * <code>.remoteagent.core.v1.Text locked_orchestrator_executor = 51 [json_name = "lockedOrchestratorExecutor"];</code>
+   * @return Whether the lockedOrchestratorExecutor field is set.
+   */
+  boolean hasLockedOrchestratorExecutor();
+  /**
+   * <code>.remoteagent.core.v1.Text locked_orchestrator_executor = 51 [json_name = "lockedOrchestratorExecutor"];</code>
+   * @return The lockedOrchestratorExecutor.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getLockedOrchestratorExecutor();
+
+  /**
+   * <code>bool has_locked_orchestrator = 52 [json_name = "hasLockedOrchestrator"];</code>
+   * @return The hasLockedOrchestrator.
+   */
+  boolean getHasLockedOrchestrator();
 }

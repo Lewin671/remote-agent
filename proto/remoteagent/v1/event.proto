@@ -388,6 +388,15 @@ message SettingsChanged {
   bool compacted = 4;
 }
 
+// OrchestratorSelection records the Planner and Executor pair chosen for an
+// Antigravity Orchestrator session or default configuration.
+message OrchestratorSelection {
+  string planner_model = 1;
+  string planner_effort = 2;
+  string executor_model = 3;
+  string executor_effort = 4;
+}
+
 // TurnContext is the configuration the CLI recorded at the start of a
 // turn. Codex sets the approval fields 3 to 6; Claude Code sets
 // permission_mode.
@@ -404,6 +413,8 @@ message TurnContext {
   // Claude Code's permission mode: "default" (manual), "acceptEdits",
   // "plan", "bypassPermissions" or "auto".
   string permission_mode = 7;
+  // Antigravity Orchestrator planner/executor selection when active.
+  OrchestratorSelection orchestrator = 8;
 }
 
 message ApprovalRequested {

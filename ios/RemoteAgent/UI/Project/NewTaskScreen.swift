@@ -196,19 +196,32 @@ struct NewTaskModel: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 4) {
-                Text(summary.prefix + summary.model)
-                    .font(.footnote)
-                    .ink(active ? DS.blue : DS.ink)
-                    .lineLimit(1)
-                if !summary.effort.isEmpty {
-                    Text(summary.effort)
-                        .font(.caption2)
+                if !summary.orchestratorSummary.isEmpty {
+                    Text(summary.prefix + summary.model)
+                        .font(.footnote)
+                        .ink(active ? DS.blue : DS.ink)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                    Text(" · " + summary.orchestratorSummary)
+                        .font(.footnote)
                         .ink(active ? DS.blue : DS.ink2)
                         .lineLimit(1)
-                        .fixedSize()
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(DS.popover, in: Capsule())
+                        .truncationMode(.tail)
+                } else {
+                    Text(summary.prefix + summary.model)
+                        .font(.footnote)
+                        .ink(active ? DS.blue : DS.ink)
+                        .lineLimit(1)
+                    if !summary.effort.isEmpty {
+                        Text(summary.effort)
+                            .font(.caption2)
+                            .ink(active ? DS.blue : DS.ink2)
+                            .lineLimit(1)
+                            .fixedSize()
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(DS.popover, in: Capsule())
+                    }
                 }
                 Arrow(active ? DS.blue : DS.ink3, style: .caption2, direction: active ? .up : .down)
             }

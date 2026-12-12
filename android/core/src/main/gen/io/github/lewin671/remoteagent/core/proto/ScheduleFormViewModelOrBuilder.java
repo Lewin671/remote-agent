@@ -499,4 +499,16 @@ public interface ScheduleFormViewModelOrBuilder extends
    * @return The fullAccessConfirmAction.
    */
   io.github.lewin671.remoteagent.core.proto.Text getFullAccessConfirmAction();
+
+  /**
+   * <code>string orchestrator_summary = 50 [json_name = "orchestratorSummary"];</code>
+   * @return The orchestratorSummary.
+   */
+  java.lang.String getOrchestratorSummary();
+  /**
+   * <code>string orchestrator_summary = 50 [json_name = "orchestratorSummary"];</code>
+   * @return The bytes for orchestratorSummary.
+   */
+  com.google.protobuf.ByteString
+      getOrchestratorSummaryBytes();
 }

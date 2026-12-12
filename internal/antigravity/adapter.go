@@ -39,8 +39,9 @@ type Adapter struct {
 }
 
 var (
-	_ agent.Checkable         = (*Adapter)(nil)
-	_ agent.StatusLineAccount = (*Adapter)(nil)
+	_ agent.Checkable           = (*Adapter)(nil)
+	_ agent.StatusLineAccount   = (*Adapter)(nil)
+	_ agent.OrchestratorSupport = (*Adapter)(nil)
 )
 
 // New returns the adapter for the agy executable. home is its state directory (~/.gemini/antigravity-cli).
@@ -107,13 +108,13 @@ func (a *Adapter) Models() (*pb.ListModelsResponse, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	defaultModel := a.readDefaultModel()
-	return a.models.Get(ctx, a.Bin(), defaultModel, a.execEnv())
+	return a.models.Get(ctx, a.Bin(), a.Version(), defaultModel, a.readUserOrchestrator(), a.execEnv())
 }
 
 func (a *Adapter) PrepareReattach(parent context.Context) error {
 	ctx, cancel := context.WithTimeout(parent, 15*time.Second)
 	defer cancel()
-	_, err := a.models.Get(ctx, a.Bin(), a.readDefaultModel(), a.execEnv())
+	_, err := a.models.Get(ctx, a.Bin(), a.Version(), a.readDefaultModel(), a.readUserOrchestrator(), a.execEnv())
 	return err
 }
 
@@ -125,9 +126,15 @@ func (a *Adapter) ShouldLoadModels(model, effort string) bool {
 	if !agent.SafeModelValue.MatchString(model) {
 		return bin != ""
 	}
+	if strings.EqualFold(strings.TrimSpace(model), orchestratorDisplayName) {
+		return bin != ""
+	}
+	if isOrchestratorSlug(model) {
+		return a.canFetchModels()
+	}
 	_, inline := a.SplitModelEffort(model)
 	if effort != "" || inline != "" {
-		return bin != "" && bin != "agy" && bin != "/usr/bin/true" && bin != "/bin/true"
+		return a.canFetchModels()
 	}
 	return false
 }

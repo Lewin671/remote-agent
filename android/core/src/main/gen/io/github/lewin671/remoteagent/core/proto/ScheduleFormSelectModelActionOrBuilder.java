@@ -71,4 +71,72 @@ public interface ScheduleFormSelectModelActionOrBuilder extends
    * @return The mode.
    */
   io.github.lewin671.remoteagent.proto.ApprovalMode getMode();
+
+  /**
+   * <code>optional string orchestrator_planner_model = 5 [json_name = "orchestratorPlannerModel"];</code>
+   * @return Whether the orchestratorPlannerModel field is set.
+   */
+  boolean hasOrchestratorPlannerModel();
+  /**
+   * <code>optional string orchestrator_planner_model = 5 [json_name = "orchestratorPlannerModel"];</code>
+   * @return The orchestratorPlannerModel.
+   */
+  java.lang.String getOrchestratorPlannerModel();
+  /**
+   * <code>optional string orchestrator_planner_model = 5 [json_name = "orchestratorPlannerModel"];</code>
+   * @return The bytes for orchestratorPlannerModel.
+   */
+  com.google.protobuf.ByteString
+      getOrchestratorPlannerModelBytes();
+
+  /**
+   * <code>optional string orchestrator_planner_effort = 6 [json_name = "orchestratorPlannerEffort"];</code>
+   * @return Whether the orchestratorPlannerEffort field is set.
+   */
+  boolean hasOrchestratorPlannerEffort();
+  /**
+   * <code>optional string orchestrator_planner_effort = 6 [json_name = "orchestratorPlannerEffort"];</code>
+   * @return The orchestratorPlannerEffort.
+   */
+  java.lang.String getOrchestratorPlannerEffort();
+  /**
+   * <code>optional string orchestrator_planner_effort = 6 [json_name = "orchestratorPlannerEffort"];</code>
+   * @return The bytes for orchestratorPlannerEffort.
+   */
+  com.google.protobuf.ByteString
+      getOrchestratorPlannerEffortBytes();
+
+  /**
+   * <code>optional string orchestrator_executor_model = 7 [json_name = "orchestratorExecutorModel"];</code>
+   * @return Whether the orchestratorExecutorModel field is set.
+   */
+  boolean hasOrchestratorExecutorModel();
+  /**
+   * <code>optional string orchestrator_executor_model = 7 [json_name = "orchestratorExecutorModel"];</code>
+   * @return The orchestratorExecutorModel.
+   */
+  java.lang.String getOrchestratorExecutorModel();
+  /**
+   * <code>optional string orchestrator_executor_model = 7 [json_name = "orchestratorExecutorModel"];</code>
+   * @return The bytes for orchestratorExecutorModel.
+   */
+  com.google.protobuf.ByteString
+      getOrchestratorExecutorModelBytes();
+
+  /**
+   * <code>optional string orchestrator_executor_effort = 8 [json_name = "orchestratorExecutorEffort"];</code>
+   * @return Whether the orchestratorExecutorEffort field is set.
+   */
+  boolean hasOrchestratorExecutorEffort();
+  /**
+   * <code>optional string orchestrator_executor_effort = 8 [json_name = "orchestratorExecutorEffort"];</code>
+   * @return The orchestratorExecutorEffort.
+   */
+  java.lang.String getOrchestratorExecutorEffort();
+  /**
+   * <code>optional string orchestrator_executor_effort = 8 [json_name = "orchestratorExecutorEffort"];</code>
+   * @return The bytes for orchestratorExecutorEffort.
+   */
+  com.google.protobuf.ByteString
+      getOrchestratorExecutorEffortBytes();
 }

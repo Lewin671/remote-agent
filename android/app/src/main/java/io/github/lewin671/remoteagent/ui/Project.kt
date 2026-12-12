@@ -248,6 +248,17 @@ fun NewSessionBox(
             },
             onRetryModels = { remote.coreHost.retryNewSessionModels(key) },
             onClose = picker::close,
+            onSelectOrchestrator = { patch ->
+                remote.coreHost.selectNewSessionModel(
+                    model = patch.model,
+                    effort = patch.effort,
+                    standardContext = patch.standardContext,
+                    orchestratorPlannerModel = patch.orchestratorPlannerModel,
+                    orchestratorPlannerEffort = patch.orchestratorPlannerEffort,
+                    orchestratorExecutorModel = patch.orchestratorExecutorModel,
+                    orchestratorExecutorEffort = patch.orchestratorExecutorEffort,
+                )
+            },
         )
     }
 
@@ -360,6 +371,7 @@ fun CoreProjectSettingsSheet(
     val manyMachines = panel.machineChoicesCount > 1
     val root = open.ifEmpty { if (!manyMachines) "model" else "" }
     var page by remember(open) { mutableStateOf(open) }
+    var orchRole by remember { mutableStateOf(OrchestratorRole.PLANNER) }
     val shown = page.ifEmpty { root }
     val back: (() -> Unit)? = if (shown == root) null else ({ page = "" })
     val editable = blockedPrefsText == null && view.settled
@@ -406,7 +418,7 @@ fun CoreProjectSettingsSheet(
                 agentSelector()
                 val modelValue = listOf(
                     uiText(view.modelLabel).ifEmpty { uiText(UiMessages.newSessionDefaultModel()) },
-                    view.effortLabel,
+                    view.orchestratorSummary.ifEmpty { view.effortLabel },
                 ).filter { it.isNotEmpty() }.joinToString(" · ")
                 SheetList {
                     ProjectSettingsRow(uiText(UiMessages.modelsTitle()), modelValue, { page = "model" })
@@ -452,6 +464,15 @@ fun CoreProjectSettingsSheet(
                     )
                     NewSessionModelPanelState.NEW_SESSION_MODEL_PANEL_STATE_ERROR -> Unit
                     else -> {
+                        val orch = if (panel.hasOrchestrator()) panel.orchestrator else null
+                        if (orch != null) {
+                            OrchestratorControls(
+                                orch = orch,
+                                enabled = controlsEnabled,
+                                onOpenRole = { role -> orchRole = role; page = "orch" },
+                                onSelectPreset = { slug -> remote.coreHost.selectNewSessionModel(model = slug) },
+                            )
+                        }
                         val shownModels = if (allModels) panel.modelsList else panel.modelsList.filterNot { it.hiddenWhenFolded }
                         SheetList {
                             ListItem(
@@ -464,7 +485,7 @@ fun CoreProjectSettingsSheet(
                             shownModels.forEachIndexed { i, m ->
                                 ListItem(
                                     m.displayName.ifEmpty { m.slug },
-                                    small = uiText(m.fixedEffortNote).ifEmpty { null },
+                                    small = uiText(m.fixedEffortNote).ifEmpty { m.trailingHint.ifEmpty { null } },
                                     checked = m.checked,
                                     enabled = controlsEnabled,
                                     last = i == shownModels.lastIndex,
@@ -473,7 +494,7 @@ fun CoreProjectSettingsSheet(
                             }
                         }
                         if (!allModels && shownModels.size < panel.modelsCount) AllModels { allModels = true }
-                        when {
+                        if (orch == null) when {
                             panel.effortNote.isCoreTextNotEmpty() -> Hint(uiText(panel.effortNote))
                             panel.effortChoicesCount > 0 -> {
                                 FieldLabel(uiText(panel.effortTitle))
@@ -494,6 +515,27 @@ fun CoreProjectSettingsSheet(
                             )
                         }
                     }
+                }
+            }
+            "orch" -> {
+                SheetHead("Orchestrator", uiText(UiMessages.commonDone()), onClose, onBack = { page = "model" })
+                if (panel.hasOrchestrator()) {
+                    OrchestratorRoleEditor(
+                        orch = panel.orchestrator,
+                        role = orchRole,
+                        onRoleChange = { orchRole = it },
+                        enabled = editable && panel.panelEnabled,
+                        onSelect = { patch ->
+                            remote.coreHost.selectNewSessionModel(
+                                model = patch.model,
+                                effort = patch.effort,
+                                orchestratorPlannerModel = patch.orchestratorPlannerModel,
+                                orchestratorPlannerEffort = patch.orchestratorPlannerEffort,
+                                orchestratorExecutorModel = patch.orchestratorExecutorModel,
+                                orchestratorExecutorEffort = patch.orchestratorExecutorEffort,
+                            )
+                        },
+                    )
                 }
             }
         }

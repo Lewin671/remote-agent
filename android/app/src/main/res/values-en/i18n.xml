@@ -668,6 +668,19 @@
     <string name="models_extended_window" formatted="false">"1M"</string>
     <string name="models_fixed_effort">"Reasoning effort is fixed at %1$s"</string>
     <string name="models_load_failed_reason">"Could not load models. Using %1$s’s own default model: %2$s"</string>
+    <string name="models_orchestrator_executor" formatted="false">"Executor"</string>
+    <string name="models_orchestrator_executor_desc" formatted="false">"Edits files, runs builds and tests"</string>
+    <string name="models_orchestrator_executor_line">"Executor · %1$s"</string>
+    <string name="models_orchestrator_executor_model" formatted="false">"Executor model"</string>
+    <string name="models_orchestrator_fixed_note">"Fixed to %2$s for planning and %1$s for execution"</string>
+    <string name="models_orchestrator_pair_title" formatted="false">"Active pairing"</string>
+    <string name="models_orchestrator_planner" formatted="false">"Planner"</string>
+    <string name="models_orchestrator_planner_desc" formatted="false">"Explores code, writes plans, and reviews progress"</string>
+    <string name="models_orchestrator_planner_line">"Planner · %1$s"</string>
+    <string name="models_orchestrator_planner_model" formatted="false">"Planner model"</string>
+    <string name="models_orchestrator_roles_label" formatted="false">"Orchestrator roles"</string>
+    <string name="models_orchestrator_same_model_note" formatted="false">"Planner and executor match; runs directly as a single model"</string>
+    <string name="models_orchestrator_summary_a11y">"Model: Orchestrator, planner %2$s, executor %1$s"</string>
     <string name="models_reading_machine">"Reading settings from %1$s…"</string>
     <string name="models_standard_only" formatted="false">"Standard 200k · This model only supports the standard window"</string>
     <string name="models_standard_window" formatted="false">"Standard 200k"</string>

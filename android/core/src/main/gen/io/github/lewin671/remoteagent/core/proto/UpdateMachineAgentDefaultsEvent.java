@@ -18,6 +18,10 @@ public  final class UpdateMachineAgentDefaultsEvent extends
     machineId_ = "";
     model_ = "";
     effort_ = "";
+    orchestratorPlannerModel_ = "";
+    orchestratorPlannerEffort_ = "";
+    orchestratorExecutorModel_ = "";
+    orchestratorExecutorEffort_ = "";
   }
   private int bitField0_;
   public static final int MACHINE_ID_FIELD_NUMBER = 1;
@@ -270,6 +274,230 @@ public  final class UpdateMachineAgentDefaultsEvent extends
   private void clearMode() {
     bitField0_ = (bitField0_ & ~0x00000004);
     mode_ = 0;
+  }
+
+  public static final int ORCHESTRATOR_PLANNER_MODEL_FIELD_NUMBER = 6;
+  private java.lang.String orchestratorPlannerModel_;
+  /**
+   * <code>optional string orchestrator_planner_model = 6 [json_name = "orchestratorPlannerModel"];</code>
+   * @return Whether the orchestratorPlannerModel field is set.
+   */
+  @java.lang.Override
+  public boolean hasOrchestratorPlannerModel() {
+    return ((bitField0_ & 0x00000008) != 0);
+  }
+  /**
+   * <code>optional string orchestrator_planner_model = 6 [json_name = "orchestratorPlannerModel"];</code>
+   * @return The orchestratorPlannerModel.
+   */
+  @java.lang.Override
+  public java.lang.String getOrchestratorPlannerModel() {
+    return orchestratorPlannerModel_;
+  }
+  /**
+   * <code>optional string orchestrator_planner_model = 6 [json_name = "orchestratorPlannerModel"];</code>
+   * @return The bytes for orchestratorPlannerModel.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getOrchestratorPlannerModelBytes() {
+    return com.google.protobuf.ByteString.copyFromUtf8(orchestratorPlannerModel_);
+  }
+  /**
+   * <code>optional string orchestrator_planner_model = 6 [json_name = "orchestratorPlannerModel"];</code>
+   * @param value The orchestratorPlannerModel to set.
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setOrchestratorPlannerModel(
+      java.lang.String value) {
+    value.getClass();  // minimal bytecode null check
+    bitField0_ |= 0x00000008;
+    orchestratorPlannerModel_ = value;
+  }
+  /**
+   * <code>optional string orchestrator_planner_model = 6 [json_name = "orchestratorPlannerModel"];</code>
+   */
+  private void clearOrchestratorPlannerModel() {
+    bitField0_ = (bitField0_ & ~0x00000008);
+    orchestratorPlannerModel_ = getDefaultInstance().getOrchestratorPlannerModel();
+  }
+  /**
+   * <code>optional string orchestrator_planner_model = 6 [json_name = "orchestratorPlannerModel"];</code>
+   * @param value The bytes for orchestratorPlannerModel to set.
+   */
+  private void setOrchestratorPlannerModelBytes(
+      com.google.protobuf.ByteString value) {
+    checkByteStringIsUtf8(value);
+    orchestratorPlannerModel_ = value.toStringUtf8();
+    bitField0_ |= 0x00000008;
+  }
+
+  public static final int ORCHESTRATOR_PLANNER_EFFORT_FIELD_NUMBER = 7;
+  private java.lang.String orchestratorPlannerEffort_;
+  /**
+   * <code>optional string orchestrator_planner_effort = 7 [json_name = "orchestratorPlannerEffort"];</code>
+   * @return Whether the orchestratorPlannerEffort field is set.
+   */
+  @java.lang.Override
+  public boolean hasOrchestratorPlannerEffort() {
+    return ((bitField0_ & 0x00000010) != 0);
+  }
+  /**
+   * <code>optional string orchestrator_planner_effort = 7 [json_name = "orchestratorPlannerEffort"];</code>
+   * @return The orchestratorPlannerEffort.
+   */
+  @java.lang.Override
+  public java.lang.String getOrchestratorPlannerEffort() {
+    return orchestratorPlannerEffort_;
+  }
+  /**
+   * <code>optional string orchestrator_planner_effort = 7 [json_name = "orchestratorPlannerEffort"];</code>
+   * @return The bytes for orchestratorPlannerEffort.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getOrchestratorPlannerEffortBytes() {
+    return com.google.protobuf.ByteString.copyFromUtf8(orchestratorPlannerEffort_);
+  }
+  /**
+   * <code>optional string orchestrator_planner_effort = 7 [json_name = "orchestratorPlannerEffort"];</code>
+   * @param value The orchestratorPlannerEffort to set.
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setOrchestratorPlannerEffort(
+      java.lang.String value) {
+    value.getClass();  // minimal bytecode null check
+    bitField0_ |= 0x00000010;
+    orchestratorPlannerEffort_ = value;
+  }
+  /**
+   * <code>optional string orchestrator_planner_effort = 7 [json_name = "orchestratorPlannerEffort"];</code>
+   */
+  private void clearOrchestratorPlannerEffort() {
+    bitField0_ = (bitField0_ & ~0x00000010);
+    orchestratorPlannerEffort_ = getDefaultInstance().getOrchestratorPlannerEffort();
+  }
+  /**
+   * <code>optional string orchestrator_planner_effort = 7 [json_name = "orchestratorPlannerEffort"];</code>
+   * @param value The bytes for orchestratorPlannerEffort to set.
+   */
+  private void setOrchestratorPlannerEffortBytes(
+      com.google.protobuf.ByteString value) {
+    checkByteStringIsUtf8(value);
+    orchestratorPlannerEffort_ = value.toStringUtf8();
+    bitField0_ |= 0x00000010;
+  }
+
+  public static final int ORCHESTRATOR_EXECUTOR_MODEL_FIELD_NUMBER = 8;
+  private java.lang.String orchestratorExecutorModel_;
+  /**
+   * <code>optional string orchestrator_executor_model = 8 [json_name = "orchestratorExecutorModel"];</code>
+   * @return Whether the orchestratorExecutorModel field is set.
+   */
+  @java.lang.Override
+  public boolean hasOrchestratorExecutorModel() {
+    return ((bitField0_ & 0x00000020) != 0);
+  }
+  /**
+   * <code>optional string orchestrator_executor_model = 8 [json_name = "orchestratorExecutorModel"];</code>
+   * @return The orchestratorExecutorModel.
+   */
+  @java.lang.Override
+  public java.lang.String getOrchestratorExecutorModel() {
+    return orchestratorExecutorModel_;
+  }
+  /**
+   * <code>optional string orchestrator_executor_model = 8 [json_name = "orchestratorExecutorModel"];</code>
+   * @return The bytes for orchestratorExecutorModel.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getOrchestratorExecutorModelBytes() {
+    return com.google.protobuf.ByteString.copyFromUtf8(orchestratorExecutorModel_);
+  }
+  /**
+   * <code>optional string orchestrator_executor_model = 8 [json_name = "orchestratorExecutorModel"];</code>
+   * @param value The orchestratorExecutorModel to set.
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setOrchestratorExecutorModel(
+      java.lang.String value) {
+    value.getClass();  // minimal bytecode null check
+    bitField0_ |= 0x00000020;
+    orchestratorExecutorModel_ = value;
+  }
+  /**
+   * <code>optional string orchestrator_executor_model = 8 [json_name = "orchestratorExecutorModel"];</code>
+   */
+  private void clearOrchestratorExecutorModel() {
+    bitField0_ = (bitField0_ & ~0x00000020);
+    orchestratorExecutorModel_ = getDefaultInstance().getOrchestratorExecutorModel();
+  }
+  /**
+   * <code>optional string orchestrator_executor_model = 8 [json_name = "orchestratorExecutorModel"];</code>
+   * @param value The bytes for orchestratorExecutorModel to set.
+   */
+  private void setOrchestratorExecutorModelBytes(
+      com.google.protobuf.ByteString value) {
+    checkByteStringIsUtf8(value);
+    orchestratorExecutorModel_ = value.toStringUtf8();
+    bitField0_ |= 0x00000020;
+  }
+
+  public static final int ORCHESTRATOR_EXECUTOR_EFFORT_FIELD_NUMBER = 9;
+  private java.lang.String orchestratorExecutorEffort_;
+  /**
+   * <code>optional string orchestrator_executor_effort = 9 [json_name = "orchestratorExecutorEffort"];</code>
+   * @return Whether the orchestratorExecutorEffort field is set.
+   */
+  @java.lang.Override
+  public boolean hasOrchestratorExecutorEffort() {
+    return ((bitField0_ & 0x00000040) != 0);
+  }
+  /**
+   * <code>optional string orchestrator_executor_effort = 9 [json_name = "orchestratorExecutorEffort"];</code>
+   * @return The orchestratorExecutorEffort.
+   */
+  @java.lang.Override
+  public java.lang.String getOrchestratorExecutorEffort() {
+    return orchestratorExecutorEffort_;
+  }
+  /**
+   * <code>optional string orchestrator_executor_effort = 9 [json_name = "orchestratorExecutorEffort"];</code>
+   * @return The bytes for orchestratorExecutorEffort.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getOrchestratorExecutorEffortBytes() {
+    return com.google.protobuf.ByteString.copyFromUtf8(orchestratorExecutorEffort_);
+  }
+  /**
+   * <code>optional string orchestrator_executor_effort = 9 [json_name = "orchestratorExecutorEffort"];</code>
+   * @param value The orchestratorExecutorEffort to set.
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setOrchestratorExecutorEffort(
+      java.lang.String value) {
+    value.getClass();  // minimal bytecode null check
+    bitField0_ |= 0x00000040;
+    orchestratorExecutorEffort_ = value;
+  }
+  /**
+   * <code>optional string orchestrator_executor_effort = 9 [json_name = "orchestratorExecutorEffort"];</code>
+   */
+  private void clearOrchestratorExecutorEffort() {
+    bitField0_ = (bitField0_ & ~0x00000040);
+    orchestratorExecutorEffort_ = getDefaultInstance().getOrchestratorExecutorEffort();
+  }
+  /**
+   * <code>optional string orchestrator_executor_effort = 9 [json_name = "orchestratorExecutorEffort"];</code>
+   * @param value The bytes for orchestratorExecutorEffort to set.
+   */
+  private void setOrchestratorExecutorEffortBytes(
+      com.google.protobuf.ByteString value) {
+    checkByteStringIsUtf8(value);
+    orchestratorExecutorEffort_ = value.toStringUtf8();
+    bitField0_ |= 0x00000040;
   }
 
   public static io.github.lewin671.remoteagent.core.proto.UpdateMachineAgentDefaultsEvent parseFrom(
@@ -632,6 +860,234 @@ public  final class UpdateMachineAgentDefaultsEvent extends
       return this;
     }
 
+    /**
+     * <code>optional string orchestrator_planner_model = 6 [json_name = "orchestratorPlannerModel"];</code>
+     * @return Whether the orchestratorPlannerModel field is set.
+     */
+    @java.lang.Override
+    public boolean hasOrchestratorPlannerModel() {
+      return instance.hasOrchestratorPlannerModel();
+    }
+    /**
+     * <code>optional string orchestrator_planner_model = 6 [json_name = "orchestratorPlannerModel"];</code>
+     * @return The orchestratorPlannerModel.
+     */
+    @java.lang.Override
+    public java.lang.String getOrchestratorPlannerModel() {
+      return instance.getOrchestratorPlannerModel();
+    }
+    /**
+     * <code>optional string orchestrator_planner_model = 6 [json_name = "orchestratorPlannerModel"];</code>
+     * @return The bytes for orchestratorPlannerModel.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getOrchestratorPlannerModelBytes() {
+      return instance.getOrchestratorPlannerModelBytes();
+    }
+    /**
+     * <code>optional string orchestrator_planner_model = 6 [json_name = "orchestratorPlannerModel"];</code>
+     * @param value The orchestratorPlannerModel to set.
+     * @return This builder for chaining.
+     */
+    public Builder setOrchestratorPlannerModel(
+        java.lang.String value) {
+      copyOnWrite();
+      instance.setOrchestratorPlannerModel(value);
+      return this;
+    }
+    /**
+     * <code>optional string orchestrator_planner_model = 6 [json_name = "orchestratorPlannerModel"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearOrchestratorPlannerModel() {
+      copyOnWrite();
+      instance.clearOrchestratorPlannerModel();
+      return this;
+    }
+    /**
+     * <code>optional string orchestrator_planner_model = 6 [json_name = "orchestratorPlannerModel"];</code>
+     * @param value The bytes for orchestratorPlannerModel to set.
+     * @return This builder for chaining.
+     */
+    public Builder setOrchestratorPlannerModelBytes(
+        com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setOrchestratorPlannerModelBytes(value);
+      return this;
+    }
+
+    /**
+     * <code>optional string orchestrator_planner_effort = 7 [json_name = "orchestratorPlannerEffort"];</code>
+     * @return Whether the orchestratorPlannerEffort field is set.
+     */
+    @java.lang.Override
+    public boolean hasOrchestratorPlannerEffort() {
+      return instance.hasOrchestratorPlannerEffort();
+    }
+    /**
+     * <code>optional string orchestrator_planner_effort = 7 [json_name = "orchestratorPlannerEffort"];</code>
+     * @return The orchestratorPlannerEffort.
+     */
+    @java.lang.Override
+    public java.lang.String getOrchestratorPlannerEffort() {
+      return instance.getOrchestratorPlannerEffort();
+    }
+    /**
+     * <code>optional string orchestrator_planner_effort = 7 [json_name = "orchestratorPlannerEffort"];</code>
+     * @return The bytes for orchestratorPlannerEffort.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getOrchestratorPlannerEffortBytes() {
+      return instance.getOrchestratorPlannerEffortBytes();
+    }
+    /**
+     * <code>optional string orchestrator_planner_effort = 7 [json_name = "orchestratorPlannerEffort"];</code>
+     * @param value The orchestratorPlannerEffort to set.
+     * @return This builder for chaining.
+     */
+    public Builder setOrchestratorPlannerEffort(
+        java.lang.String value) {
+      copyOnWrite();
+      instance.setOrchestratorPlannerEffort(value);
+      return this;
+    }
+    /**
+     * <code>optional string orchestrator_planner_effort = 7 [json_name = "orchestratorPlannerEffort"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearOrchestratorPlannerEffort() {
+      copyOnWrite();
+      instance.clearOrchestratorPlannerEffort();
+      return this;
+    }
+    /**
+     * <code>optional string orchestrator_planner_effort = 7 [json_name = "orchestratorPlannerEffort"];</code>
+     * @param value The bytes for orchestratorPlannerEffort to set.
+     * @return This builder for chaining.
+     */
+    public Builder setOrchestratorPlannerEffortBytes(
+        com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setOrchestratorPlannerEffortBytes(value);
+      return this;
+    }
+
+    /**
+     * <code>optional string orchestrator_executor_model = 8 [json_name = "orchestratorExecutorModel"];</code>
+     * @return Whether the orchestratorExecutorModel field is set.
+     */
+    @java.lang.Override
+    public boolean hasOrchestratorExecutorModel() {
+      return instance.hasOrchestratorExecutorModel();
+    }
+    /**
+     * <code>optional string orchestrator_executor_model = 8 [json_name = "orchestratorExecutorModel"];</code>
+     * @return The orchestratorExecutorModel.
+     */
+    @java.lang.Override
+    public java.lang.String getOrchestratorExecutorModel() {
+      return instance.getOrchestratorExecutorModel();
+    }
+    /**
+     * <code>optional string orchestrator_executor_model = 8 [json_name = "orchestratorExecutorModel"];</code>
+     * @return The bytes for orchestratorExecutorModel.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getOrchestratorExecutorModelBytes() {
+      return instance.getOrchestratorExecutorModelBytes();
+    }
+    /**
+     * <code>optional string orchestrator_executor_model = 8 [json_name = "orchestratorExecutorModel"];</code>
+     * @param value The orchestratorExecutorModel to set.
+     * @return This builder for chaining.
+     */
+    public Builder setOrchestratorExecutorModel(
+        java.lang.String value) {
+      copyOnWrite();
+      instance.setOrchestratorExecutorModel(value);
+      return this;
+    }
+    /**
+     * <code>optional string orchestrator_executor_model = 8 [json_name = "orchestratorExecutorModel"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearOrchestratorExecutorModel() {
+      copyOnWrite();
+      instance.clearOrchestratorExecutorModel();
+      return this;
+    }
+    /**
+     * <code>optional string orchestrator_executor_model = 8 [json_name = "orchestratorExecutorModel"];</code>
+     * @param value The bytes for orchestratorExecutorModel to set.
+     * @return This builder for chaining.
+     */
+    public Builder setOrchestratorExecutorModelBytes(
+        com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setOrchestratorExecutorModelBytes(value);
+      return this;
+    }
+
+    /**
+     * <code>optional string orchestrator_executor_effort = 9 [json_name = "orchestratorExecutorEffort"];</code>
+     * @return Whether the orchestratorExecutorEffort field is set.
+     */
+    @java.lang.Override
+    public boolean hasOrchestratorExecutorEffort() {
+      return instance.hasOrchestratorExecutorEffort();
+    }
+    /**
+     * <code>optional string orchestrator_executor_effort = 9 [json_name = "orchestratorExecutorEffort"];</code>
+     * @return The orchestratorExecutorEffort.
+     */
+    @java.lang.Override
+    public java.lang.String getOrchestratorExecutorEffort() {
+      return instance.getOrchestratorExecutorEffort();
+    }
+    /**
+     * <code>optional string orchestrator_executor_effort = 9 [json_name = "orchestratorExecutorEffort"];</code>
+     * @return The bytes for orchestratorExecutorEffort.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getOrchestratorExecutorEffortBytes() {
+      return instance.getOrchestratorExecutorEffortBytes();
+    }
+    /**
+     * <code>optional string orchestrator_executor_effort = 9 [json_name = "orchestratorExecutorEffort"];</code>
+     * @param value The orchestratorExecutorEffort to set.
+     * @return This builder for chaining.
+     */
+    public Builder setOrchestratorExecutorEffort(
+        java.lang.String value) {
+      copyOnWrite();
+      instance.setOrchestratorExecutorEffort(value);
+      return this;
+    }
+    /**
+     * <code>optional string orchestrator_executor_effort = 9 [json_name = "orchestratorExecutorEffort"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearOrchestratorExecutorEffort() {
+      copyOnWrite();
+      instance.clearOrchestratorExecutorEffort();
+      return this;
+    }
+    /**
+     * <code>optional string orchestrator_executor_effort = 9 [json_name = "orchestratorExecutorEffort"];</code>
+     * @param value The bytes for orchestratorExecutorEffort to set.
+     * @return This builder for chaining.
+     */
+    public Builder setOrchestratorExecutorEffortBytes(
+        com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setOrchestratorExecutorEffortBytes(value);
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.UpdateMachineAgentDefaultsEvent)
   }
   @java.lang.Override
@@ -654,10 +1110,15 @@ public  final class UpdateMachineAgentDefaultsEvent extends
             "model_",
             "effort_",
             "mode_",
+            "orchestratorPlannerModel_",
+            "orchestratorPlannerEffort_",
+            "orchestratorExecutorModel_",
+            "orchestratorExecutorEffort_",
           };
           java.lang.String info =
-              "\u0000\u0005\u0000\u0001\u0001\u0005\u0005\u0000\u0000\u0000\u0001\u0208\u0002\f" +
-              "\u0003\u1208\u0000\u0004\u1208\u0001\u0005\u100c\u0002";
+              "\u0000\t\u0000\u0001\u0001\t\t\u0000\u0000\u0000\u0001\u0208\u0002\f\u0003\u1208" +
+              "\u0000\u0004\u1208\u0001\u0005\u100c\u0002\u0006\u1208\u0003\u0007\u1208\u0004\b" +
+              "\u1208\u0005\t\u1208\u0006";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

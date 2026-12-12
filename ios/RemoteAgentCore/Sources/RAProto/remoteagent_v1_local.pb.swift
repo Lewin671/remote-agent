@@ -21,6 +21,48 @@ fileprivate struct _GeneratedWithProtocGenSwiftVersion: SwiftProtobuf.ProtobufAP
   typealias Version = _2
 }
 
+public enum PBOrchestratorMode: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+  case unspecified // = 0
+  case dualRole // = 1
+  case legacyPresets // = 2
+  case fixed // = 3
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .unspecified
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .dualRole
+    case 2: self = .legacyPresets
+    case 3: self = .fixed
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .dualRole: return 1
+    case .legacyPresets: return 2
+    case .fixed: return 3
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [PBOrchestratorMode] = [
+    .unspecified,
+    .dualRole,
+    .legacyPresets,
+    .fixed,
+  ]
+
+}
+
 public enum PBPlanChoice: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
@@ -562,6 +604,16 @@ public struct PBSession: @unchecked Sendable {
     set {_uniqueStorage()._modeLocked = newValue}
   }
 
+  /// Antigravity Orchestrator planner/executor pair used to launch this session.
+  public var orchestrator: PBOrchestratorSelection {
+    get {return _storage._orchestrator ?? PBOrchestratorSelection()}
+    set {_uniqueStorage()._orchestrator = newValue}
+  }
+  /// Returns true if `orchestrator` has been explicitly set.
+  public var hasOrchestrator: Bool {return _storage._orchestrator != nil}
+  /// Clears the value of `orchestrator`. Subsequent reads from it will return its default value.
+  public mutating func clearOrchestrator() {_uniqueStorage()._orchestrator = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -622,9 +674,21 @@ public struct PBCreateSessionRequest: Sendable {
   /// Needs file_upload. The prompt may be empty with images or files.
   public var fileIds: [String] = []
 
+  /// Antigravity Orchestrator planner/executor override for this session.
+  public var orchestrator: PBOrchestratorSelection {
+    get {return _orchestrator ?? PBOrchestratorSelection()}
+    set {_orchestrator = newValue}
+  }
+  /// Returns true if `orchestrator` has been explicitly set.
+  public var hasOrchestrator: Bool {return self._orchestrator != nil}
+  /// Clears the value of `orchestrator`. Subsequent reads from it will return its default value.
+  public mutating func clearOrchestrator() {self._orchestrator = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
+
+  fileprivate var _orchestrator: PBOrchestratorSelection? = nil
 }
 
 public struct PBCreateSessionResponse: Sendable {
@@ -1044,7 +1108,8 @@ public struct PBListModelsRequest: Sendable {
   public init() {}
 }
 
-public struct PBModelInfo: Sendable {
+/// OrchestratorRoleModel is one model family selectable for an Orchestrator role.
+public struct PBOrchestratorRoleModel: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
@@ -1053,23 +1118,128 @@ public struct PBModelInfo: Sendable {
 
   public var displayName: String = String()
 
-  public var description_p: String = String()
-
   public var efforts: [String] = []
 
   public var defaultEffort: String = String()
 
-  /// Context window in tokens; 0 when unknown.
-  public var contextWindow: Int64 = 0
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
-  /// The CLI's auto approval mode is not offered with this model (Claude
-  /// Code: its model catalog says so). False when unknown, so an older
-  /// daemon leaves the mode on offer.
-  public var autoUnavailable: Bool = false
+  public init() {}
+}
+
+/// OrchestratorPreset is one planner preset on older CLI versions without
+/// separate planner/executor configuration.
+public struct PBOrchestratorPreset: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var slug: String = String()
+
+  public var displayName: String = String()
+
+  public var shortName: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
+}
+
+/// OrchestratorInfo describes the configuration capabilities of Antigravity's
+/// composite Orchestrator entry.
+public struct PBOrchestratorInfo: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var mode: PBOrchestratorMode = .unspecified
+
+  public var launchSlug: String = String()
+
+  public var planners: [PBOrchestratorRoleModel] = []
+
+  public var executors: [PBOrchestratorRoleModel] = []
+
+  public var defaultPlannerModel: String = String()
+
+  public var defaultPlannerEffort: String = String()
+
+  public var defaultExecutorModel: String = String()
+
+  public var defaultExecutorEffort: String = String()
+
+  public var presets: [PBOrchestratorPreset] = []
+
+  public var defaultPresetSlug: String = String()
+
+  public var fixedPlannerLabel: String = String()
+
+  public var fixedExecutorLabel: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public struct PBModelInfo: @unchecked Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var slug: String {
+    get {return _storage._slug}
+    set {_uniqueStorage()._slug = newValue}
+  }
+
+  public var displayName: String {
+    get {return _storage._displayName}
+    set {_uniqueStorage()._displayName = newValue}
+  }
+
+  public var description_p: String {
+    get {return _storage._description_p}
+    set {_uniqueStorage()._description_p = newValue}
+  }
+
+  public var efforts: [String] {
+    get {return _storage._efforts}
+    set {_uniqueStorage()._efforts = newValue}
+  }
+
+  public var defaultEffort: String {
+    get {return _storage._defaultEffort}
+    set {_uniqueStorage()._defaultEffort = newValue}
+  }
+
+  /// Context window in tokens; 0 when unknown.
+  public var contextWindow: Int64 {
+    get {return _storage._contextWindow}
+    set {_uniqueStorage()._contextWindow = newValue}
+  }
+
+  /// The CLI's auto approval mode is not offered with this model (Claude
+  /// Code: its model catalog says so). False when unknown, so an older
+  /// daemon leaves the mode on offer.
+  public var autoUnavailable: Bool {
+    get {return _storage._autoUnavailable}
+    set {_uniqueStorage()._autoUnavailable = newValue}
+  }
+
+  /// Present when this entry represents Antigravity's composite Orchestrator.
+  public var orchestrator: PBOrchestratorInfo {
+    get {return _storage._orchestrator ?? PBOrchestratorInfo()}
+    set {_uniqueStorage()._orchestrator = newValue}
+  }
+  /// Returns true if `orchestrator` has been explicitly set.
+  public var hasOrchestrator: Bool {return _storage._orchestrator != nil}
+  /// Clears the value of `orchestrator`. Subsequent reads from it will return its default value.
+  public mutating func clearOrchestrator() {_uniqueStorage()._orchestrator = nil}
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _storage = _StorageClass.defaultInstance
 }
 
 public struct PBListModelsResponse: Sendable {
@@ -1222,61 +1392,84 @@ public struct PBListDirectoriesResponse: Sendable {
 }
 
 /// DaemonSettings are kept by the daemon in settings.json.
-public struct PBDaemonSettings: Sendable {
+public struct PBDaemonSettings: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
   /// Permission requests nobody answers are denied after this long.
-  public var approvalTimeoutSeconds: Int32 = 0
+  public var approvalTimeoutSeconds: Int32 {
+    get {return _storage._approvalTimeoutSeconds}
+    set {_uniqueStorage()._approvalTimeoutSeconds = newValue}
+  }
 
   /// Defaults for sessions started from a client.
-  public var defaultModel: String = String()
+  public var defaultModel: String {
+    get {return _storage._defaultModel}
+    set {_uniqueStorage()._defaultModel = newValue}
+  }
 
-  public var defaultEffort: String = String()
+  public var defaultEffort: String {
+    get {return _storage._defaultEffort}
+    set {_uniqueStorage()._defaultEffort = newValue}
+  }
 
-  public var defaultMode: PBApprovalMode = .unspecified
+  public var defaultMode: PBApprovalMode {
+    get {return _storage._defaultMode}
+    set {_uniqueStorage()._defaultMode = newValue}
+  }
 
   /// Defaults for new Claude Code sessions; the fields above are Codex's.
   public var claude: PBAgentDefaults {
-    get {return _claude ?? PBAgentDefaults()}
-    set {_claude = newValue}
+    get {return _storage._claude ?? PBAgentDefaults()}
+    set {_uniqueStorage()._claude = newValue}
   }
   /// Returns true if `claude` has been explicitly set.
-  public var hasClaude: Bool {return self._claude != nil}
+  public var hasClaude: Bool {return _storage._claude != nil}
   /// Clears the value of `claude`. Subsequent reads from it will return its default value.
-  public mutating func clearClaude() {self._claude = nil}
+  public mutating func clearClaude() {_uniqueStorage()._claude = nil}
 
   /// Zero retains the daemon's default. Limits cover files, not CLI history.
-  public var imageUploadQuotaBytes: Int64 = 0
+  public var imageUploadQuotaBytes: Int64 {
+    get {return _storage._imageUploadQuotaBytes}
+    set {_uniqueStorage()._imageUploadQuotaBytes = newValue}
+  }
 
   /// Defaults for new Antigravity sessions.
   public var antigravity: PBAgentDefaults {
-    get {return _antigravity ?? PBAgentDefaults()}
-    set {_antigravity = newValue}
+    get {return _storage._antigravity ?? PBAgentDefaults()}
+    set {_uniqueStorage()._antigravity = newValue}
   }
   /// Returns true if `antigravity` has been explicitly set.
-  public var hasAntigravity: Bool {return self._antigravity != nil}
+  public var hasAntigravity: Bool {return _storage._antigravity != nil}
   /// Clears the value of `antigravity`. Subsequent reads from it will return its default value.
-  public mutating func clearAntigravity() {self._antigravity = nil}
+  public mutating func clearAntigravity() {_uniqueStorage()._antigravity = nil}
 
   /// A session with nothing going on for this long has its CLI closed;
   /// resuming it continues the conversation. Zero retains the daemon's
   /// default (6 hours), negative never closes.
-  public var idleCloseMinutes: Int32 = 0
+  public var idleCloseMinutes: Int32 {
+    get {return _storage._idleCloseMinutes}
+    set {_uniqueStorage()._idleCloseMinutes = newValue}
+  }
 
   /// Installed CLIs disabled on this machine; newly installed CLIs default to enabled.
-  public var disabledAgents: [PBAgent] = []
+  public var disabledAgents: [PBAgent] {
+    get {return _storage._disabledAgents}
+    set {_uniqueStorage()._disabledAgents = newValue}
+  }
 
   /// Monotonically incremented each time settings commit on this machine.
-  public var revision: UInt64 = 0
+  public var revision: UInt64 {
+    get {return _storage._revision}
+    set {_uniqueStorage()._revision = newValue}
+  }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
-  fileprivate var _claude: PBAgentDefaults? = nil
-  fileprivate var _antigravity: PBAgentDefaults? = nil
+  fileprivate var _storage = _StorageClass.defaultInstance
 }
 
 public struct PBAgentDefaults: Sendable {
@@ -1290,9 +1483,20 @@ public struct PBAgentDefaults: Sendable {
 
   public var mode: PBApprovalMode = .unspecified
 
+  public var orchestrator: PBOrchestratorSelection {
+    get {return _orchestrator ?? PBOrchestratorSelection()}
+    set {_orchestrator = newValue}
+  }
+  /// Returns true if `orchestrator` has been explicitly set.
+  public var hasOrchestrator: Bool {return self._orchestrator != nil}
+  /// Clears the value of `orchestrator`. Subsequent reads from it will return its default value.
+  public mutating func clearOrchestrator() {self._orchestrator = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
+
+  fileprivate var _orchestrator: PBOrchestratorSelection? = nil
 }
 
 public struct PBGetSettingsRequest: Sendable {
@@ -1305,110 +1509,111 @@ public struct PBGetSettingsRequest: Sendable {
   public init() {}
 }
 
-public struct PBGetSettingsResponse: @unchecked Sendable {
+public struct PBGetSettingsResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
   public var settings: PBDaemonSettings {
-    get {return _storage._settings ?? PBDaemonSettings()}
-    set {_uniqueStorage()._settings = newValue}
+    get {return _settings ?? PBDaemonSettings()}
+    set {_settings = newValue}
   }
   /// Returns true if `settings` has been explicitly set.
-  public var hasSettings: Bool {return _storage._settings != nil}
+  public var hasSettings: Bool {return self._settings != nil}
   /// Clears the value of `settings`. Subsequent reads from it will return its default value.
-  public mutating func clearSettings() {_uniqueStorage()._settings = nil}
+  public mutating func clearSettings() {self._settings = nil}
 
   public var imageStorage: PBImageStorageUsage {
-    get {return _storage._imageStorage ?? PBImageStorageUsage()}
-    set {_uniqueStorage()._imageStorage = newValue}
+    get {return _imageStorage ?? PBImageStorageUsage()}
+    set {_imageStorage = newValue}
   }
   /// Returns true if `imageStorage` has been explicitly set.
-  public var hasImageStorage: Bool {return _storage._imageStorage != nil}
+  public var hasImageStorage: Bool {return self._imageStorage != nil}
   /// Clears the value of `imageStorage`. Subsequent reads from it will return its default value.
-  public mutating func clearImageStorage() {_uniqueStorage()._imageStorage = nil}
+  public mutating func clearImageStorage() {self._imageStorage = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
-  fileprivate var _storage = _StorageClass.defaultInstance
+  fileprivate var _settings: PBDaemonSettings? = nil
+  fileprivate var _imageStorage: PBImageStorageUsage? = nil
 }
 
-public struct PBUpdateSettingsRequest: @unchecked Sendable {
+public struct PBUpdateSettingsRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
   public var settings: PBDaemonSettings {
-    get {return _storage._settings ?? PBDaemonSettings()}
-    set {_uniqueStorage()._settings = newValue}
+    get {return _settings ?? PBDaemonSettings()}
+    set {_settings = newValue}
   }
   /// Returns true if `settings` has been explicitly set.
-  public var hasSettings: Bool {return _storage._settings != nil}
+  public var hasSettings: Bool {return self._settings != nil}
   /// Clears the value of `settings`. Subsequent reads from it will return its default value.
-  public mutating func clearSettings() {_uniqueStorage()._settings = nil}
+  public mutating func clearSettings() {self._settings = nil}
 
   /// Clear reclaimable images and caches; preserve queued/CLI-dependent originals.
-  public var cleanImages: Bool {
-    get {return _storage._cleanImages}
-    set {_uniqueStorage()._cleanImages = newValue}
-  }
+  public var cleanImages: Bool = false
 
   /// Atomic CLI enable/disable delta applied onto the latest persisted settings under lock.
   public var toggleAgent: PBAgent {
-    get {return _storage._toggleAgent ?? .unspecified}
-    set {_uniqueStorage()._toggleAgent = newValue}
+    get {return _toggleAgent ?? .unspecified}
+    set {_toggleAgent = newValue}
   }
   /// Returns true if `toggleAgent` has been explicitly set.
-  public var hasToggleAgent: Bool {return _storage._toggleAgent != nil}
+  public var hasToggleAgent: Bool {return self._toggleAgent != nil}
   /// Clears the value of `toggleAgent`. Subsequent reads from it will return its default value.
-  public mutating func clearToggleAgent() {_uniqueStorage()._toggleAgent = nil}
+  public mutating func clearToggleAgent() {self._toggleAgent = nil}
 
   public var toggleEnabled: Bool {
-    get {return _storage._toggleEnabled ?? false}
-    set {_uniqueStorage()._toggleEnabled = newValue}
+    get {return _toggleEnabled ?? false}
+    set {_toggleEnabled = newValue}
   }
   /// Returns true if `toggleEnabled` has been explicitly set.
-  public var hasToggleEnabled: Bool {return _storage._toggleEnabled != nil}
+  public var hasToggleEnabled: Bool {return self._toggleEnabled != nil}
   /// Clears the value of `toggleEnabled`. Subsequent reads from it will return its default value.
-  public mutating func clearToggleEnabled() {_uniqueStorage()._toggleEnabled = nil}
+  public mutating func clearToggleEnabled() {self._toggleEnabled = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
-  fileprivate var _storage = _StorageClass.defaultInstance
+  fileprivate var _settings: PBDaemonSettings? = nil
+  fileprivate var _toggleAgent: PBAgent? = nil
+  fileprivate var _toggleEnabled: Bool? = nil
 }
 
-public struct PBUpdateSettingsResponse: @unchecked Sendable {
+public struct PBUpdateSettingsResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
   public var settings: PBDaemonSettings {
-    get {return _storage._settings ?? PBDaemonSettings()}
-    set {_uniqueStorage()._settings = newValue}
+    get {return _settings ?? PBDaemonSettings()}
+    set {_settings = newValue}
   }
   /// Returns true if `settings` has been explicitly set.
-  public var hasSettings: Bool {return _storage._settings != nil}
+  public var hasSettings: Bool {return self._settings != nil}
   /// Clears the value of `settings`. Subsequent reads from it will return its default value.
-  public mutating func clearSettings() {_uniqueStorage()._settings = nil}
+  public mutating func clearSettings() {self._settings = nil}
 
   public var imageStorage: PBImageStorageUsage {
-    get {return _storage._imageStorage ?? PBImageStorageUsage()}
-    set {_uniqueStorage()._imageStorage = newValue}
+    get {return _imageStorage ?? PBImageStorageUsage()}
+    set {_imageStorage = newValue}
   }
   /// Returns true if `imageStorage` has been explicitly set.
-  public var hasImageStorage: Bool {return _storage._imageStorage != nil}
+  public var hasImageStorage: Bool {return self._imageStorage != nil}
   /// Clears the value of `imageStorage`. Subsequent reads from it will return its default value.
-  public mutating func clearImageStorage() {_uniqueStorage()._imageStorage = nil}
+  public mutating func clearImageStorage() {self._imageStorage = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
-  fileprivate var _storage = _StorageClass.defaultInstance
+  fileprivate var _settings: PBDaemonSettings? = nil
+  fileprivate var _imageStorage: PBImageStorageUsage? = nil
 }
 
 public struct PBResumeSessionRequest: Sendable {
@@ -2498,6 +2703,10 @@ public struct PBUsageStatsResponse: Sendable {
 
 fileprivate let _protobuf_package = "remoteagent.v1"
 
+extension PBOrchestratorMode: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0ORCHESTRATOR_MODE_UNSPECIFIED\0\u{1}ORCHESTRATOR_MODE_DUAL_ROLE\0\u{1}ORCHESTRATOR_MODE_LEGACY_PRESETS\0\u{1}ORCHESTRATOR_MODE_FIXED\0")
+}
+
 extension PBPlanChoice: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0PLAN_CHOICE_UNSPECIFIED\0\u{1}PLAN_CHOICE_IMPLEMENT\0\u{1}PLAN_CHOICE_CLEAR_AND_IMPLEMENT\0\u{1}PLAN_CHOICE_KEEP_PLANNING\0")
 }
@@ -2528,7 +2737,7 @@ extension PBUsageSourceState: SwiftProtobuf._ProtoNameProviding {
 
 extension PBSession: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Session"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}cwd\0\u{3}tmux_session\0\u{1}status\0\u{3}status_detail\0\u{3}codex_session_id\0\u{3}rollout_path\0\u{3}created_at\0\u{3}last_seq\0\u{1}model\0\u{1}effort\0\u{3}pending_approvals\0\u{3}pending_questions\0\u{3}queued_inputs\0\u{1}title\0\u{1}preview\0\u{3}approvals_reviewer\0\u{3}approval_policy\0\u{1}sandbox\0\u{3}collaboration_mode\0\u{3}context_tokens\0\u{3}context_window\0\u{3}plan_open\0\u{3}input_wait\0\u{1}agent\0\u{1}mode\0\u{3}permission_mode\0\u{3}full_access_unavailable\0\u{3}attention_since\0\u{3}ended_at\0\u{3}forked_from\0\u{3}forked_seq\0\u{3}current_checkpoint\0\u{3}machine_replacements\0\u{3}scheduled_task_id\0\u{3}task_owned\0\u{3}mode_locked\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}cwd\0\u{3}tmux_session\0\u{1}status\0\u{3}status_detail\0\u{3}codex_session_id\0\u{3}rollout_path\0\u{3}created_at\0\u{3}last_seq\0\u{1}model\0\u{1}effort\0\u{3}pending_approvals\0\u{3}pending_questions\0\u{3}queued_inputs\0\u{1}title\0\u{1}preview\0\u{3}approvals_reviewer\0\u{3}approval_policy\0\u{1}sandbox\0\u{3}collaboration_mode\0\u{3}context_tokens\0\u{3}context_window\0\u{3}plan_open\0\u{3}input_wait\0\u{1}agent\0\u{1}mode\0\u{3}permission_mode\0\u{3}full_access_unavailable\0\u{3}attention_since\0\u{3}ended_at\0\u{3}forked_from\0\u{3}forked_seq\0\u{3}current_checkpoint\0\u{3}machine_replacements\0\u{3}scheduled_task_id\0\u{3}task_owned\0\u{3}mode_locked\0\u{1}orchestrator\0")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -2568,6 +2777,7 @@ extension PBSession: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementation
     var _scheduledTaskID: String = String()
     var _taskOwned: Bool = false
     var _modeLocked: Bool = false
+    var _orchestrator: PBOrchestratorSelection? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -2615,6 +2825,7 @@ extension PBSession: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementation
       _scheduledTaskID = source._scheduledTaskID
       _taskOwned = source._taskOwned
       _modeLocked = source._modeLocked
+      _orchestrator = source._orchestrator
     }
   }
 
@@ -2670,6 +2881,7 @@ extension PBSession: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementation
         case 35: try { try decoder.decodeSingularStringField(value: &_storage._scheduledTaskID) }()
         case 36: try { try decoder.decodeSingularBoolField(value: &_storage._taskOwned) }()
         case 37: try { try decoder.decodeSingularBoolField(value: &_storage._modeLocked) }()
+        case 38: try { try decoder.decodeSingularMessageField(value: &_storage._orchestrator) }()
         default: break
         }
       }
@@ -2793,6 +3005,9 @@ extension PBSession: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementation
       if _storage._modeLocked != false {
         try visitor.visitSingularBoolField(value: _storage._modeLocked, fieldNumber: 37)
       }
+      try { if let v = _storage._orchestrator {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 38)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -2839,6 +3054,7 @@ extension PBSession: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementation
         if _storage._scheduledTaskID != rhs_storage._scheduledTaskID {return false}
         if _storage._taskOwned != rhs_storage._taskOwned {return false}
         if _storage._modeLocked != rhs_storage._modeLocked {return false}
+        if _storage._orchestrator != rhs_storage._orchestrator {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -2885,7 +3101,7 @@ extension PBMachineReplacementProof: SwiftProtobuf.Message, SwiftProtobuf._Messa
 
 extension PBCreateSessionRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CreateSessionRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}cwd\0\u{1}args\0\u{1}env\0\u{1}prompt\0\u{1}model\0\u{1}effort\0\u{1}mode\0\u{1}agent\0\u{3}image_ids\0\u{4}\u{2}standard_context\0\u{3}file_ids\0\u{c}\u{a}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}cwd\0\u{1}args\0\u{1}env\0\u{1}prompt\0\u{1}model\0\u{1}effort\0\u{1}mode\0\u{1}agent\0\u{3}image_ids\0\u{4}\u{2}standard_context\0\u{3}file_ids\0\u{1}orchestrator\0\u{c}\u{a}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2904,12 +3120,17 @@ extension PBCreateSessionRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       case 9: try { try decoder.decodeRepeatedStringField(value: &self.imageIds) }()
       case 11: try { try decoder.decodeSingularBoolField(value: &self.standardContext) }()
       case 12: try { try decoder.decodeRepeatedStringField(value: &self.fileIds) }()
+      case 13: try { try decoder.decodeSingularMessageField(value: &self._orchestrator) }()
       default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
     if !self.cwd.isEmpty {
       try visitor.visitSingularStringField(value: self.cwd, fieldNumber: 1)
     }
@@ -2943,6 +3164,9 @@ extension PBCreateSessionRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageI
     if !self.fileIds.isEmpty {
       try visitor.visitRepeatedStringField(value: self.fileIds, fieldNumber: 12)
     }
+    try { if let v = self._orchestrator {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2958,6 +3182,7 @@ extension PBCreateSessionRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageI
     if lhs.imageIds != rhs.imageIds {return false}
     if lhs.standardContext != rhs.standardContext {return false}
     if lhs.fileIds != rhs.fileIds {return false}
+    if lhs._orchestrator != rhs._orchestrator {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -3803,9 +4028,9 @@ extension PBListModelsRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
   }
 }
 
-extension PBModelInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".ModelInfo"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}slug\0\u{3}display_name\0\u{1}description\0\u{1}efforts\0\u{3}default_effort\0\u{3}context_window\0\u{3}auto_unavailable\0")
+extension PBOrchestratorRoleModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".OrchestratorRoleModel"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}slug\0\u{3}display_name\0\u{1}efforts\0\u{3}default_effort\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3815,11 +4040,8 @@ extension PBModelInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementati
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.slug) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.displayName) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.description_p) }()
-      case 4: try { try decoder.decodeRepeatedStringField(value: &self.efforts) }()
-      case 5: try { try decoder.decodeSingularStringField(value: &self.defaultEffort) }()
-      case 6: try { try decoder.decodeSingularInt64Field(value: &self.contextWindow) }()
-      case 7: try { try decoder.decodeSingularBoolField(value: &self.autoUnavailable) }()
+      case 3: try { try decoder.decodeRepeatedStringField(value: &self.efforts) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.defaultEffort) }()
       default: break
       }
     }
@@ -3832,32 +4054,264 @@ extension PBModelInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementati
     if !self.displayName.isEmpty {
       try visitor.visitSingularStringField(value: self.displayName, fieldNumber: 2)
     }
-    if !self.description_p.isEmpty {
-      try visitor.visitSingularStringField(value: self.description_p, fieldNumber: 3)
-    }
     if !self.efforts.isEmpty {
-      try visitor.visitRepeatedStringField(value: self.efforts, fieldNumber: 4)
+      try visitor.visitRepeatedStringField(value: self.efforts, fieldNumber: 3)
     }
     if !self.defaultEffort.isEmpty {
-      try visitor.visitSingularStringField(value: self.defaultEffort, fieldNumber: 5)
+      try visitor.visitSingularStringField(value: self.defaultEffort, fieldNumber: 4)
     }
-    if self.contextWindow != 0 {
-      try visitor.visitSingularInt64Field(value: self.contextWindow, fieldNumber: 6)
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBOrchestratorRoleModel, rhs: PBOrchestratorRoleModel) -> Bool {
+    if lhs.slug != rhs.slug {return false}
+    if lhs.displayName != rhs.displayName {return false}
+    if lhs.efforts != rhs.efforts {return false}
+    if lhs.defaultEffort != rhs.defaultEffort {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBOrchestratorPreset: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".OrchestratorPreset"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}slug\0\u{3}display_name\0\u{3}short_name\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.slug) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.displayName) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.shortName) }()
+      default: break
+      }
     }
-    if self.autoUnavailable != false {
-      try visitor.visitSingularBoolField(value: self.autoUnavailable, fieldNumber: 7)
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.slug.isEmpty {
+      try visitor.visitSingularStringField(value: self.slug, fieldNumber: 1)
+    }
+    if !self.displayName.isEmpty {
+      try visitor.visitSingularStringField(value: self.displayName, fieldNumber: 2)
+    }
+    if !self.shortName.isEmpty {
+      try visitor.visitSingularStringField(value: self.shortName, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBOrchestratorPreset, rhs: PBOrchestratorPreset) -> Bool {
+    if lhs.slug != rhs.slug {return false}
+    if lhs.displayName != rhs.displayName {return false}
+    if lhs.shortName != rhs.shortName {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBOrchestratorInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".OrchestratorInfo"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}mode\0\u{3}launch_slug\0\u{1}planners\0\u{1}executors\0\u{3}default_planner_model\0\u{3}default_planner_effort\0\u{3}default_executor_model\0\u{3}default_executor_effort\0\u{1}presets\0\u{3}default_preset_slug\0\u{3}fixed_planner_label\0\u{3}fixed_executor_label\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.mode) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.launchSlug) }()
+      case 3: try { try decoder.decodeRepeatedMessageField(value: &self.planners) }()
+      case 4: try { try decoder.decodeRepeatedMessageField(value: &self.executors) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.defaultPlannerModel) }()
+      case 6: try { try decoder.decodeSingularStringField(value: &self.defaultPlannerEffort) }()
+      case 7: try { try decoder.decodeSingularStringField(value: &self.defaultExecutorModel) }()
+      case 8: try { try decoder.decodeSingularStringField(value: &self.defaultExecutorEffort) }()
+      case 9: try { try decoder.decodeRepeatedMessageField(value: &self.presets) }()
+      case 10: try { try decoder.decodeSingularStringField(value: &self.defaultPresetSlug) }()
+      case 11: try { try decoder.decodeSingularStringField(value: &self.fixedPlannerLabel) }()
+      case 12: try { try decoder.decodeSingularStringField(value: &self.fixedExecutorLabel) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.mode != .unspecified {
+      try visitor.visitSingularEnumField(value: self.mode, fieldNumber: 1)
+    }
+    if !self.launchSlug.isEmpty {
+      try visitor.visitSingularStringField(value: self.launchSlug, fieldNumber: 2)
+    }
+    if !self.planners.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.planners, fieldNumber: 3)
+    }
+    if !self.executors.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.executors, fieldNumber: 4)
+    }
+    if !self.defaultPlannerModel.isEmpty {
+      try visitor.visitSingularStringField(value: self.defaultPlannerModel, fieldNumber: 5)
+    }
+    if !self.defaultPlannerEffort.isEmpty {
+      try visitor.visitSingularStringField(value: self.defaultPlannerEffort, fieldNumber: 6)
+    }
+    if !self.defaultExecutorModel.isEmpty {
+      try visitor.visitSingularStringField(value: self.defaultExecutorModel, fieldNumber: 7)
+    }
+    if !self.defaultExecutorEffort.isEmpty {
+      try visitor.visitSingularStringField(value: self.defaultExecutorEffort, fieldNumber: 8)
+    }
+    if !self.presets.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.presets, fieldNumber: 9)
+    }
+    if !self.defaultPresetSlug.isEmpty {
+      try visitor.visitSingularStringField(value: self.defaultPresetSlug, fieldNumber: 10)
+    }
+    if !self.fixedPlannerLabel.isEmpty {
+      try visitor.visitSingularStringField(value: self.fixedPlannerLabel, fieldNumber: 11)
+    }
+    if !self.fixedExecutorLabel.isEmpty {
+      try visitor.visitSingularStringField(value: self.fixedExecutorLabel, fieldNumber: 12)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBOrchestratorInfo, rhs: PBOrchestratorInfo) -> Bool {
+    if lhs.mode != rhs.mode {return false}
+    if lhs.launchSlug != rhs.launchSlug {return false}
+    if lhs.planners != rhs.planners {return false}
+    if lhs.executors != rhs.executors {return false}
+    if lhs.defaultPlannerModel != rhs.defaultPlannerModel {return false}
+    if lhs.defaultPlannerEffort != rhs.defaultPlannerEffort {return false}
+    if lhs.defaultExecutorModel != rhs.defaultExecutorModel {return false}
+    if lhs.defaultExecutorEffort != rhs.defaultExecutorEffort {return false}
+    if lhs.presets != rhs.presets {return false}
+    if lhs.defaultPresetSlug != rhs.defaultPresetSlug {return false}
+    if lhs.fixedPlannerLabel != rhs.fixedPlannerLabel {return false}
+    if lhs.fixedExecutorLabel != rhs.fixedExecutorLabel {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBModelInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ModelInfo"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}slug\0\u{3}display_name\0\u{1}description\0\u{1}efforts\0\u{3}default_effort\0\u{3}context_window\0\u{3}auto_unavailable\0\u{1}orchestrator\0")
+
+  fileprivate class _StorageClass {
+    var _slug: String = String()
+    var _displayName: String = String()
+    var _description_p: String = String()
+    var _efforts: [String] = []
+    var _defaultEffort: String = String()
+    var _contextWindow: Int64 = 0
+    var _autoUnavailable: Bool = false
+    var _orchestrator: PBOrchestratorInfo? = nil
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _slug = source._slug
+      _displayName = source._displayName
+      _description_p = source._description_p
+      _efforts = source._efforts
+      _defaultEffort = source._defaultEffort
+      _contextWindow = source._contextWindow
+      _autoUnavailable = source._autoUnavailable
+      _orchestrator = source._orchestrator
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularStringField(value: &_storage._slug) }()
+        case 2: try { try decoder.decodeSingularStringField(value: &_storage._displayName) }()
+        case 3: try { try decoder.decodeSingularStringField(value: &_storage._description_p) }()
+        case 4: try { try decoder.decodeRepeatedStringField(value: &_storage._efforts) }()
+        case 5: try { try decoder.decodeSingularStringField(value: &_storage._defaultEffort) }()
+        case 6: try { try decoder.decodeSingularInt64Field(value: &_storage._contextWindow) }()
+        case 7: try { try decoder.decodeSingularBoolField(value: &_storage._autoUnavailable) }()
+        case 8: try { try decoder.decodeSingularMessageField(value: &_storage._orchestrator) }()
+        default: break
+        }
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      if !_storage._slug.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._slug, fieldNumber: 1)
+      }
+      if !_storage._displayName.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._displayName, fieldNumber: 2)
+      }
+      if !_storage._description_p.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._description_p, fieldNumber: 3)
+      }
+      if !_storage._efforts.isEmpty {
+        try visitor.visitRepeatedStringField(value: _storage._efforts, fieldNumber: 4)
+      }
+      if !_storage._defaultEffort.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._defaultEffort, fieldNumber: 5)
+      }
+      if _storage._contextWindow != 0 {
+        try visitor.visitSingularInt64Field(value: _storage._contextWindow, fieldNumber: 6)
+      }
+      if _storage._autoUnavailable != false {
+        try visitor.visitSingularBoolField(value: _storage._autoUnavailable, fieldNumber: 7)
+      }
+      try { if let v = _storage._orchestrator {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBModelInfo, rhs: PBModelInfo) -> Bool {
-    if lhs.slug != rhs.slug {return false}
-    if lhs.displayName != rhs.displayName {return false}
-    if lhs.description_p != rhs.description_p {return false}
-    if lhs.efforts != rhs.efforts {return false}
-    if lhs.defaultEffort != rhs.defaultEffort {return false}
-    if lhs.contextWindow != rhs.contextWindow {return false}
-    if lhs.autoUnavailable != rhs.autoUnavailable {return false}
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._slug != rhs_storage._slug {return false}
+        if _storage._displayName != rhs_storage._displayName {return false}
+        if _storage._description_p != rhs_storage._description_p {return false}
+        if _storage._efforts != rhs_storage._efforts {return false}
+        if _storage._defaultEffort != rhs_storage._defaultEffort {return false}
+        if _storage._contextWindow != rhs_storage._contextWindow {return false}
+        if _storage._autoUnavailable != rhs_storage._autoUnavailable {return false}
+        if _storage._orchestrator != rhs_storage._orchestrator {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -4198,76 +4652,130 @@ extension PBDaemonSettings: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
   public static let protoMessageName: String = _protobuf_package + ".DaemonSettings"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}approval_timeout_seconds\0\u{3}default_model\0\u{3}default_effort\0\u{3}default_mode\0\u{1}claude\0\u{3}image_upload_quota_bytes\0\u{1}antigravity\0\u{3}idle_close_minutes\0\u{3}disabled_agents\0\u{1}revision\0")
 
+  fileprivate class _StorageClass {
+    var _approvalTimeoutSeconds: Int32 = 0
+    var _defaultModel: String = String()
+    var _defaultEffort: String = String()
+    var _defaultMode: PBApprovalMode = .unspecified
+    var _claude: PBAgentDefaults? = nil
+    var _imageUploadQuotaBytes: Int64 = 0
+    var _antigravity: PBAgentDefaults? = nil
+    var _idleCloseMinutes: Int32 = 0
+    var _disabledAgents: [PBAgent] = []
+    var _revision: UInt64 = 0
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _approvalTimeoutSeconds = source._approvalTimeoutSeconds
+      _defaultModel = source._defaultModel
+      _defaultEffort = source._defaultEffort
+      _defaultMode = source._defaultMode
+      _claude = source._claude
+      _imageUploadQuotaBytes = source._imageUploadQuotaBytes
+      _antigravity = source._antigravity
+      _idleCloseMinutes = source._idleCloseMinutes
+      _disabledAgents = source._disabledAgents
+      _revision = source._revision
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
+
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularInt32Field(value: &self.approvalTimeoutSeconds) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.defaultModel) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.defaultEffort) }()
-      case 4: try { try decoder.decodeSingularEnumField(value: &self.defaultMode) }()
-      case 5: try { try decoder.decodeSingularMessageField(value: &self._claude) }()
-      case 6: try { try decoder.decodeSingularInt64Field(value: &self.imageUploadQuotaBytes) }()
-      case 7: try { try decoder.decodeSingularMessageField(value: &self._antigravity) }()
-      case 8: try { try decoder.decodeSingularInt32Field(value: &self.idleCloseMinutes) }()
-      case 9: try { try decoder.decodeRepeatedEnumField(value: &self.disabledAgents) }()
-      case 10: try { try decoder.decodeSingularUInt64Field(value: &self.revision) }()
-      default: break
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularInt32Field(value: &_storage._approvalTimeoutSeconds) }()
+        case 2: try { try decoder.decodeSingularStringField(value: &_storage._defaultModel) }()
+        case 3: try { try decoder.decodeSingularStringField(value: &_storage._defaultEffort) }()
+        case 4: try { try decoder.decodeSingularEnumField(value: &_storage._defaultMode) }()
+        case 5: try { try decoder.decodeSingularMessageField(value: &_storage._claude) }()
+        case 6: try { try decoder.decodeSingularInt64Field(value: &_storage._imageUploadQuotaBytes) }()
+        case 7: try { try decoder.decodeSingularMessageField(value: &_storage._antigravity) }()
+        case 8: try { try decoder.decodeSingularInt32Field(value: &_storage._idleCloseMinutes) }()
+        case 9: try { try decoder.decodeRepeatedEnumField(value: &_storage._disabledAgents) }()
+        case 10: try { try decoder.decodeSingularUInt64Field(value: &_storage._revision) }()
+        default: break
+        }
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    if self.approvalTimeoutSeconds != 0 {
-      try visitor.visitSingularInt32Field(value: self.approvalTimeoutSeconds, fieldNumber: 1)
-    }
-    if !self.defaultModel.isEmpty {
-      try visitor.visitSingularStringField(value: self.defaultModel, fieldNumber: 2)
-    }
-    if !self.defaultEffort.isEmpty {
-      try visitor.visitSingularStringField(value: self.defaultEffort, fieldNumber: 3)
-    }
-    if self.defaultMode != .unspecified {
-      try visitor.visitSingularEnumField(value: self.defaultMode, fieldNumber: 4)
-    }
-    try { if let v = self._claude {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
-    } }()
-    if self.imageUploadQuotaBytes != 0 {
-      try visitor.visitSingularInt64Field(value: self.imageUploadQuotaBytes, fieldNumber: 6)
-    }
-    try { if let v = self._antigravity {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
-    } }()
-    if self.idleCloseMinutes != 0 {
-      try visitor.visitSingularInt32Field(value: self.idleCloseMinutes, fieldNumber: 8)
-    }
-    if !self.disabledAgents.isEmpty {
-      try visitor.visitPackedEnumField(value: self.disabledAgents, fieldNumber: 9)
-    }
-    if self.revision != 0 {
-      try visitor.visitSingularUInt64Field(value: self.revision, fieldNumber: 10)
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      if _storage._approvalTimeoutSeconds != 0 {
+        try visitor.visitSingularInt32Field(value: _storage._approvalTimeoutSeconds, fieldNumber: 1)
+      }
+      if !_storage._defaultModel.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._defaultModel, fieldNumber: 2)
+      }
+      if !_storage._defaultEffort.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._defaultEffort, fieldNumber: 3)
+      }
+      if _storage._defaultMode != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._defaultMode, fieldNumber: 4)
+      }
+      try { if let v = _storage._claude {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+      } }()
+      if _storage._imageUploadQuotaBytes != 0 {
+        try visitor.visitSingularInt64Field(value: _storage._imageUploadQuotaBytes, fieldNumber: 6)
+      }
+      try { if let v = _storage._antigravity {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+      } }()
+      if _storage._idleCloseMinutes != 0 {
+        try visitor.visitSingularInt32Field(value: _storage._idleCloseMinutes, fieldNumber: 8)
+      }
+      if !_storage._disabledAgents.isEmpty {
+        try visitor.visitPackedEnumField(value: _storage._disabledAgents, fieldNumber: 9)
+      }
+      if _storage._revision != 0 {
+        try visitor.visitSingularUInt64Field(value: _storage._revision, fieldNumber: 10)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBDaemonSettings, rhs: PBDaemonSettings) -> Bool {
-    if lhs.approvalTimeoutSeconds != rhs.approvalTimeoutSeconds {return false}
-    if lhs.defaultModel != rhs.defaultModel {return false}
-    if lhs.defaultEffort != rhs.defaultEffort {return false}
-    if lhs.defaultMode != rhs.defaultMode {return false}
-    if lhs._claude != rhs._claude {return false}
-    if lhs.imageUploadQuotaBytes != rhs.imageUploadQuotaBytes {return false}
-    if lhs._antigravity != rhs._antigravity {return false}
-    if lhs.idleCloseMinutes != rhs.idleCloseMinutes {return false}
-    if lhs.disabledAgents != rhs.disabledAgents {return false}
-    if lhs.revision != rhs.revision {return false}
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._approvalTimeoutSeconds != rhs_storage._approvalTimeoutSeconds {return false}
+        if _storage._defaultModel != rhs_storage._defaultModel {return false}
+        if _storage._defaultEffort != rhs_storage._defaultEffort {return false}
+        if _storage._defaultMode != rhs_storage._defaultMode {return false}
+        if _storage._claude != rhs_storage._claude {return false}
+        if _storage._imageUploadQuotaBytes != rhs_storage._imageUploadQuotaBytes {return false}
+        if _storage._antigravity != rhs_storage._antigravity {return false}
+        if _storage._idleCloseMinutes != rhs_storage._idleCloseMinutes {return false}
+        if _storage._disabledAgents != rhs_storage._disabledAgents {return false}
+        if _storage._revision != rhs_storage._revision {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -4275,7 +4783,7 @@ extension PBDaemonSettings: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
 
 extension PBAgentDefaults: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".AgentDefaults"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}model\0\u{1}effort\0\u{1}mode\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}model\0\u{1}effort\0\u{1}mode\0\u{1}orchestrator\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -4286,12 +4794,17 @@ extension PBAgentDefaults: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
       case 1: try { try decoder.decodeSingularStringField(value: &self.model) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.effort) }()
       case 3: try { try decoder.decodeSingularEnumField(value: &self.mode) }()
+      case 4: try { try decoder.decodeSingularMessageField(value: &self._orchestrator) }()
       default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
     if !self.model.isEmpty {
       try visitor.visitSingularStringField(value: self.model, fieldNumber: 1)
     }
@@ -4301,6 +4814,9 @@ extension PBAgentDefaults: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
     if self.mode != .unspecified {
       try visitor.visitSingularEnumField(value: self.mode, fieldNumber: 3)
     }
+    try { if let v = self._orchestrator {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -4308,6 +4824,7 @@ extension PBAgentDefaults: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
     if lhs.model != rhs.model {return false}
     if lhs.effort != rhs.effort {return false}
     if lhs.mode != rhs.mode {return false}
+    if lhs._orchestrator != rhs._orchestrator {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -4336,74 +4853,36 @@ extension PBGetSettingsResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
   public static let protoMessageName: String = _protobuf_package + ".GetSettingsResponse"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}settings\0\u{3}image_storage\0")
 
-  fileprivate class _StorageClass {
-    var _settings: PBDaemonSettings? = nil
-    var _imageStorage: PBImageStorageUsage? = nil
-
-      // This property is used as the initial default value for new instances of the type.
-      // The type itself is protecting the reference to its storage via CoW semantics.
-      // This will force a copy to be made of this reference when the first mutation occurs;
-      // hence, it is safe to mark this as `nonisolated(unsafe)`.
-      static nonisolated(unsafe) let defaultInstance = _StorageClass()
-
-    private init() {}
-
-    init(copying source: _StorageClass) {
-      _settings = source._settings
-      _imageStorage = source._imageStorage
-    }
-  }
-
-  fileprivate mutating func _uniqueStorage() -> _StorageClass {
-    if !isKnownUniquelyReferenced(&_storage) {
-      _storage = _StorageClass(copying: _storage)
-    }
-    return _storage
-  }
-
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    _ = _uniqueStorage()
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      while let fieldNumber = try decoder.nextFieldNumber() {
-        // The use of inline closures is to circumvent an issue where the compiler
-        // allocates stack space for every case branch when no optimizations are
-        // enabled. https://github.com/apple/swift-protobuf/issues/1034
-        switch fieldNumber {
-        case 1: try { try decoder.decodeSingularMessageField(value: &_storage._settings) }()
-        case 2: try { try decoder.decodeSingularMessageField(value: &_storage._imageStorage) }()
-        default: break
-        }
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._settings) }()
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._imageStorage) }()
+      default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every if/case branch local when no optimizations
-      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-      // https://github.com/apple/swift-protobuf/issues/1182
-      try { if let v = _storage._settings {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
-      } }()
-      try { if let v = _storage._imageStorage {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
-      } }()
-    }
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._settings {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    try { if let v = self._imageStorage {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBGetSettingsResponse, rhs: PBGetSettingsResponse) -> Bool {
-    if lhs._storage !== rhs._storage {
-      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
-        let _storage = _args.0
-        let rhs_storage = _args.1
-        if _storage._settings != rhs_storage._settings {return false}
-        if _storage._imageStorage != rhs_storage._imageStorage {return false}
-        return true
-      }
-      if !storagesAreEqual {return false}
-    }
+    if lhs._settings != rhs._settings {return false}
+    if lhs._imageStorage != rhs._imageStorage {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -4413,88 +4892,46 @@ extension PBUpdateSettingsRequest: SwiftProtobuf.Message, SwiftProtobuf._Message
   public static let protoMessageName: String = _protobuf_package + ".UpdateSettingsRequest"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}settings\0\u{3}clean_images\0\u{3}toggle_agent\0\u{3}toggle_enabled\0")
 
-  fileprivate class _StorageClass {
-    var _settings: PBDaemonSettings? = nil
-    var _cleanImages: Bool = false
-    var _toggleAgent: PBAgent? = nil
-    var _toggleEnabled: Bool? = nil
-
-      // This property is used as the initial default value for new instances of the type.
-      // The type itself is protecting the reference to its storage via CoW semantics.
-      // This will force a copy to be made of this reference when the first mutation occurs;
-      // hence, it is safe to mark this as `nonisolated(unsafe)`.
-      static nonisolated(unsafe) let defaultInstance = _StorageClass()
-
-    private init() {}
-
-    init(copying source: _StorageClass) {
-      _settings = source._settings
-      _cleanImages = source._cleanImages
-      _toggleAgent = source._toggleAgent
-      _toggleEnabled = source._toggleEnabled
-    }
-  }
-
-  fileprivate mutating func _uniqueStorage() -> _StorageClass {
-    if !isKnownUniquelyReferenced(&_storage) {
-      _storage = _StorageClass(copying: _storage)
-    }
-    return _storage
-  }
-
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    _ = _uniqueStorage()
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      while let fieldNumber = try decoder.nextFieldNumber() {
-        // The use of inline closures is to circumvent an issue where the compiler
-        // allocates stack space for every case branch when no optimizations are
-        // enabled. https://github.com/apple/swift-protobuf/issues/1034
-        switch fieldNumber {
-        case 1: try { try decoder.decodeSingularMessageField(value: &_storage._settings) }()
-        case 2: try { try decoder.decodeSingularBoolField(value: &_storage._cleanImages) }()
-        case 3: try { try decoder.decodeSingularEnumField(value: &_storage._toggleAgent) }()
-        case 4: try { try decoder.decodeSingularBoolField(value: &_storage._toggleEnabled) }()
-        default: break
-        }
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._settings) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.cleanImages) }()
+      case 3: try { try decoder.decodeSingularEnumField(value: &self._toggleAgent) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self._toggleEnabled) }()
+      default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every if/case branch local when no optimizations
-      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-      // https://github.com/apple/swift-protobuf/issues/1182
-      try { if let v = _storage._settings {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
-      } }()
-      if _storage._cleanImages != false {
-        try visitor.visitSingularBoolField(value: _storage._cleanImages, fieldNumber: 2)
-      }
-      try { if let v = _storage._toggleAgent {
-        try visitor.visitSingularEnumField(value: v, fieldNumber: 3)
-      } }()
-      try { if let v = _storage._toggleEnabled {
-        try visitor.visitSingularBoolField(value: v, fieldNumber: 4)
-      } }()
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._settings {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    if self.cleanImages != false {
+      try visitor.visitSingularBoolField(value: self.cleanImages, fieldNumber: 2)
     }
+    try { if let v = self._toggleAgent {
+      try visitor.visitSingularEnumField(value: v, fieldNumber: 3)
+    } }()
+    try { if let v = self._toggleEnabled {
+      try visitor.visitSingularBoolField(value: v, fieldNumber: 4)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBUpdateSettingsRequest, rhs: PBUpdateSettingsRequest) -> Bool {
-    if lhs._storage !== rhs._storage {
-      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
-        let _storage = _args.0
-        let rhs_storage = _args.1
-        if _storage._settings != rhs_storage._settings {return false}
-        if _storage._cleanImages != rhs_storage._cleanImages {return false}
-        if _storage._toggleAgent != rhs_storage._toggleAgent {return false}
-        if _storage._toggleEnabled != rhs_storage._toggleEnabled {return false}
-        return true
-      }
-      if !storagesAreEqual {return false}
-    }
+    if lhs._settings != rhs._settings {return false}
+    if lhs.cleanImages != rhs.cleanImages {return false}
+    if lhs._toggleAgent != rhs._toggleAgent {return false}
+    if lhs._toggleEnabled != rhs._toggleEnabled {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -4504,74 +4941,36 @@ extension PBUpdateSettingsResponse: SwiftProtobuf.Message, SwiftProtobuf._Messag
   public static let protoMessageName: String = _protobuf_package + ".UpdateSettingsResponse"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}settings\0\u{3}image_storage\0")
 
-  fileprivate class _StorageClass {
-    var _settings: PBDaemonSettings? = nil
-    var _imageStorage: PBImageStorageUsage? = nil
-
-      // This property is used as the initial default value for new instances of the type.
-      // The type itself is protecting the reference to its storage via CoW semantics.
-      // This will force a copy to be made of this reference when the first mutation occurs;
-      // hence, it is safe to mark this as `nonisolated(unsafe)`.
-      static nonisolated(unsafe) let defaultInstance = _StorageClass()
-
-    private init() {}
-
-    init(copying source: _StorageClass) {
-      _settings = source._settings
-      _imageStorage = source._imageStorage
-    }
-  }
-
-  fileprivate mutating func _uniqueStorage() -> _StorageClass {
-    if !isKnownUniquelyReferenced(&_storage) {
-      _storage = _StorageClass(copying: _storage)
-    }
-    return _storage
-  }
-
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    _ = _uniqueStorage()
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      while let fieldNumber = try decoder.nextFieldNumber() {
-        // The use of inline closures is to circumvent an issue where the compiler
-        // allocates stack space for every case branch when no optimizations are
-        // enabled. https://github.com/apple/swift-protobuf/issues/1034
-        switch fieldNumber {
-        case 1: try { try decoder.decodeSingularMessageField(value: &_storage._settings) }()
-        case 2: try { try decoder.decodeSingularMessageField(value: &_storage._imageStorage) }()
-        default: break
-        }
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._settings) }()
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._imageStorage) }()
+      default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every if/case branch local when no optimizations
-      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-      // https://github.com/apple/swift-protobuf/issues/1182
-      try { if let v = _storage._settings {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
-      } }()
-      try { if let v = _storage._imageStorage {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
-      } }()
-    }
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._settings {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    try { if let v = self._imageStorage {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBUpdateSettingsResponse, rhs: PBUpdateSettingsResponse) -> Bool {
-    if lhs._storage !== rhs._storage {
-      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
-        let _storage = _args.0
-        let rhs_storage = _args.1
-        if _storage._settings != rhs_storage._settings {return false}
-        if _storage._imageStorage != rhs_storage._imageStorage {return false}
-        return true
-      }
-      if !storagesAreEqual {return false}
-    }
+    if lhs._settings != rhs._settings {return false}
+    if lhs._imageStorage != rhs._imageStorage {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

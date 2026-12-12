@@ -281,6 +281,10 @@ sealed interface CoreHostTransportOps {
         model: String? = null,
         effort: String? = null,
         mode: ApprovalMode? = null,
+        orchestratorPlannerModel: String? = null,
+        orchestratorPlannerEffort: String? = null,
+        orchestratorExecutorModel: String? = null,
+        orchestratorExecutorEffort: String? = null,
     ) = host.send {
         val b = UpdateMachineAgentDefaultsEvent.newBuilder()
             .setMachineId(machineId)
@@ -288,6 +292,10 @@ sealed interface CoreHostTransportOps {
         model?.let { b.setModel(it) }
         effort?.let { b.setEffort(it) }
         mode?.let { b.setMode(it) }
+        orchestratorPlannerModel?.let { b.setOrchestratorPlannerModel(it) }
+        orchestratorPlannerEffort?.let { b.setOrchestratorPlannerEffort(it) }
+        orchestratorExecutorModel?.let { b.setOrchestratorExecutorModel(it) }
+        orchestratorExecutorEffort?.let { b.setOrchestratorExecutorEffort(it) }
         setSettings(SettingsEvent.newBuilder().setUpdateMachineAgentDefaults(b))
     }
 

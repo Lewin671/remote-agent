@@ -5158,5 +5158,215 @@
     "path": "internal/antigravity/usage.go",
     "literal": "starting OAuth flow",
     "reason": "Log line substring matched inside agy CLI log to classify interactive OAuth timeout as not logged in; never rendered to UI."
+  },
+  {
+    "path": "android/app/src/main/java/io/github/lewin671/remoteagent/ui/NewTaskModels.kt",
+    "literal": "Orchestrator",
+    "reason": "Proper model family name from Antigravity CLI, intentionally not translated."
+  },
+  {
+    "path": "android/app/src/main/java/io/github/lewin671/remoteagent/ui/NewTaskModels.kt",
+    "literal": "orch",
+    "reason": "Internal model-panel subpage identifier, never rendered as user-facing copy."
+  },
+  {
+    "path": "android/app/src/main/java/io/github/lewin671/remoteagent/ui/NewTaskModels.kt",
+    "literal": " · $orchestratorSummary",
+    "reason": "Typographic middle-dot separator interpolating a dynamic model pairing summary."
+  },
+  {
+    "path": "android/app/src/main/java/io/github/lewin671/remoteagent/ui/NewTaskModels.kt",
+    "literal": "orch-subpage",
+    "reason": "Compose testTag identifier, never displayed to users."
+  },
+  {
+    "path": "android/app/src/main/java/io/github/lewin671/remoteagent/ui/NewTaskModels.kt",
+    "literal": " · $effort",
+    "reason": "Typographic middle-dot separator interpolating a dynamic effort identifier."
+  },
+  {
+    "path": "internal/antigravity/models.go",
+    "literal": "Orchestrator (%s)",
+    "reason": "Exact Antigravity CLI status-line and model alias format matched against agy output; not product prose."
+  },
+  {
+    "path": "internal/antigravity/orchestrator.go",
+    "literal": "orchestrator %s model %q is not available",
+    "reason": "Daemon RPC validation error string returned by backend API; matches existing daemon validation error convention."
+  },
+  {
+    "path": "internal/antigravity/orchestrator.go",
+    "literal": "invalid orchestrator executor model %q",
+    "reason": "Daemon RPC validation error string returned by backend API; matches existing daemon validation error convention."
+  },
+  {
+    "path": "internal/antigravity/orchestrator.go",
+    "literal": "orchestrator executor: %w",
+    "reason": "Daemon RPC validation error wrapper returned by backend API."
+  },
+  {
+    "path": "internal/antigravity/orchestrator.go",
+    "literal": "orchestrator planner/executor selection requires the Orchestrator model",
+    "reason": "Daemon RPC validation error string returned by backend API."
+  },
+  {
+    "path": "internal/antigravity/orchestrator.go",
+    "literal": "orchestrator %s effort %q is not supported by %s",
+    "reason": "Daemon RPC validation error string returned by backend API."
+  },
+  {
+    "path": "internal/antigravity/orchestrator.go",
+    "literal": "orchestrator planner: %w",
+    "reason": "Daemon RPC validation error wrapper returned by backend API."
+  },
+  {
+    "path": "internal/antigravity/orchestrator.go",
+    "literal": "this Antigravity account uses a fixed Orchestrator configuration",
+    "reason": "Daemon RPC validation error string returned by backend API when rejecting writes to fixed enterprise accounts."
+  },
+  {
+    "path": "internal/antigravity/orchestrator.go",
+    "literal": "invalid orchestrator planner model %q",
+    "reason": "Daemon RPC validation error string returned by backend API."
+  },
+  {
+    "path": "internal/antigravity/orchestrator.go",
+    "literal": "this Antigravity CLI version does not support separate Planner and Executor models",
+    "reason": "Daemon RPC validation error string returned by backend API on older Antigravity CLI versions."
+  },
+  {
+    "path": "internal/daemon/machine.go",
+    "literal": "Orchestrator (%s)",
+    "reason": "Exact Antigravity CLI legacy preset display name matched against model catalog."
+  },
+  {
+    "path": "internal/daemon/machine.go",
+    "literal": "%s does not support orchestrator settings",
+    "reason": "Daemon RPC validation error string returned when orchestrator settings are sent for a non-supporting CLI."
+  },
+  {
+    "path": "ios/RemoteAgent/UI/Project/NewTaskModelPicker.swift",
+    "literal": "Orchestrator",
+    "reason": "Proper model family name from Antigravity CLI, intentionally not translated."
+  },
+  {
+    "path": "ios/RemoteAgent/UI/Project/NewTaskModelPicker.swift",
+    "literal": "chevron.left",
+    "reason": "SF Symbol icon name passed to Label(systemImage:), never displayed as text."
+  },
+  {
+    "path": "ios/RemoteAgent/UI/Schedules/ScheduleConfigSheet.swift",
+    "literal": "Orchestrator",
+    "reason": "Proper model family name from Antigravity CLI, intentionally not translated."
+  },
+  {
+    "path": "ios/RemoteAgent/UI/Schedules/ScheduleConfigSheet.swift",
+    "literal": "chevron.left",
+    "reason": "SF Symbol icon name passed to Label(systemImage:), never displayed as text."
+  },
+  {
+    "path": "web/src/views/MachineSettings.tsx",
+    "literal": "Orchestrator",
+    "reason": "Proper model family name from Antigravity CLI, intentionally not translated."
+  },
+  {
+    "path": "web/src/views/MachineSettings.tsx",
+    "literal": ") : orch?.mode === OrchestratorPanelMode.FIXED ? ( renderText(orch.fixedNote) &&",
+    "reason": "Lexical JSX scanner false positive: TypeScript conditional expression between angle brackets, not rendered text."
+  },
+  {
+    "path": "web/src/views/MachineSettings.tsx",
+    "literal": "(); const [orchRole, setOrchRole] = useState",
+    "reason": "Lexical JSX scanner false positive: TypeScript hook generic between angle brackets, not rendered text."
+  },
+  {
+    "path": "web/src/views/MachineSettings.tsx",
+    "literal": "button",
+    "reason": "HTML button type attribute value, never displayed to users."
+  },
+  {
+    "path": "web/src/views/MachineSettings.tsx",
+    "literal": "choice-back",
+    "reason": "CSS class name, never displayed to users."
+  },
+  {
+    "path": "web/src/views/NewSession.tsx",
+    "literal": ") : effort ? (",
+    "reason": "Lexical JSX scanner false positive: TypeScript conditional expression between angle brackets, not rendered text."
+  },
+  {
+    "path": "web/src/views/NewSession.tsx",
+    "literal": "fx",
+    "reason": "CSS class name for trailing chevron icon, never displayed to users."
+  },
+  {
+    "path": "web/src/views/NewTaskModels.tsx",
+    "literal": "Orchestrator",
+    "reason": "Proper model family name from Antigravity CLI, intentionally not translated."
+  },
+  {
+    "path": "web/src/views/NewTaskModels.tsx",
+    "literal": "orch-pair",
+    "reason": "CSS class name, never displayed to users."
+  },
+  {
+    "path": "web/src/views/NewTaskModels.tsx",
+    "literal": ") : m.checked ? (",
+    "reason": "Lexical JSX scanner false positive: TypeScript conditional expression between angle brackets, not rendered text."
+  },
+  {
+    "path": "web/src/views/NewTaskModels.tsx",
+    "literal": "orch-sub",
+    "reason": "CSS class name, never displayed to users."
+  },
+  {
+    "path": "web/src/views/NewTaskModels.tsx",
+    "literal": "hint orch-note",
+    "reason": "CSS class name, never displayed to users."
+  },
+  {
+    "path": "web/src/views/NewTaskModels.tsx",
+    "literal": "orch-tabs",
+    "reason": "CSS class name, never displayed to users."
+  },
+  {
+    "path": "web/src/views/NewTaskModels.tsx",
+    "literal": "(\".mdl\"); if (!cli || !name || !summary || !model) return; const pair = summary.querySelector",
+    "reason": "Lexical JSX scanner false positive: TypeScript querySelector generic between angle brackets, not rendered text."
+  },
+  {
+    "path": "web/src/views/NewTaskModels.tsx",
+    "literal": "(\"main\"); const [orchRole, setOrchRole] = useState",
+    "reason": "Lexical JSX scanner false positive: TypeScript hook generic between angle brackets, not rendered text."
+  },
+  {
+    "path": "web/src/views/NewTaskModels.tsx",
+    "literal": ") : activePage === \"orch\" ? (",
+    "reason": "Lexical JSX scanner false positive: TypeScript conditional expression between angle brackets, not rendered text."
+  },
+  {
+    "path": "web/src/views/Schedules.tsx",
+    "literal": "Orchestrator",
+    "reason": "Proper model family name from Antigravity CLI, intentionally not translated."
+  },
+  {
+    "path": "web/src/views/Schedules.tsx",
+    "literal": ": selected ?",
+    "reason": "Lexical JSX scanner false positive: TypeScript conditional expression between angle brackets, not rendered text."
+  },
+  {
+    "path": "web/src/views/Schedules.tsx",
+    "literal": ": hint && !selected ?",
+    "reason": "Lexical JSX scanner false positive: TypeScript conditional expression between angle brackets, not rendered text."
+  },
+  {
+    "path": "web/src/views/Schedules.tsx",
+    "literal": "button",
+    "reason": "HTML button type attribute value, never displayed to users."
+  },
+  {
+    "path": "web/src/views/Schedules.tsx",
+    "literal": "choice-back",
+    "reason": "CSS class name, never displayed to users."
   }
 ]

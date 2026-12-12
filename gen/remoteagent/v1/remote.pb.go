@@ -3211,8 +3211,10 @@ type AgentSettings struct {
 	// Claude Code only: new sessions get the standard context window
 	// instead of 1M.
 	StandardContext bool `protobuf:"varint,5,opt,name=standard_context,json=standardContext,proto3" json:"standard_context,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Antigravity Orchestrator planner/executor selection remembered per project.
+	Orchestrator  *OrchestratorSelection `protobuf:"bytes,6,opt,name=orchestrator,proto3" json:"orchestrator,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *AgentSettings) Reset() {
@@ -3278,6 +3280,13 @@ func (x *AgentSettings) GetStandardContext() bool {
 		return x.StandardContext
 	}
 	return false
+}
+
+func (x *AgentSettings) GetOrchestrator() *OrchestratorSelection {
+	if x != nil {
+		return x.Orchestrator
+	}
+	return nil
 }
 
 type ProjectPref struct {
@@ -5239,13 +5248,14 @@ const file_remoteagent_v1_remote_proto_rawDesc = "" +
 	"machine_id\x18\x03 \x01(\tR\tmachineId\x12\x1d\n" +
 	"\n" +
 	"updated_ms\x18\a \x01(\x03R\tupdatedMs\x125\n" +
-	"\x06agents\x18\t \x03(\v2\x1d.remoteagent.v1.AgentSettingsR\x06agentsJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\b\x10\t\"\xc7\x01\n" +
+	"\x06agents\x18\t \x03(\v2\x1d.remoteagent.v1.AgentSettingsR\x06agentsJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\b\x10\t\"\x92\x02\n" +
 	"\rAgentSettings\x12+\n" +
 	"\x05agent\x18\x01 \x01(\x0e2\x15.remoteagent.v1.AgentR\x05agent\x12\x14\n" +
 	"\x05model\x18\x02 \x01(\tR\x05model\x12\x16\n" +
 	"\x06effort\x18\x03 \x01(\tR\x06effort\x120\n" +
 	"\x04mode\x18\x04 \x01(\x0e2\x1c.remoteagent.v1.ApprovalModeR\x04mode\x12)\n" +
-	"\x10standard_context\x18\x05 \x01(\bR\x0fstandardContext\"<\n" +
+	"\x10standard_context\x18\x05 \x01(\bR\x0fstandardContext\x12I\n" +
+	"\forchestrator\x18\x06 \x01(\v2%.remoteagent.v1.OrchestratorSelectionR\forchestrator\"<\n" +
 	"\vProjectPref\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12\x19\n" +
 	"\bsince_ms\x18\x02 \x01(\x03R\asinceMs\"7\n" +
@@ -5579,20 +5589,21 @@ var file_remoteagent_v1_remote_proto_goTypes = []any{
 	(*SecurityState)(nil),               // 116: remoteagent.v1.SecurityState
 	(NotifyKind)(0),                     // 117: remoteagent.v1.NotifyKind
 	(ImageFormat)(0),                    // 118: remoteagent.v1.ImageFormat
-	(*Session)(nil),                     // 119: remoteagent.v1.Session
-	(*Event)(nil),                       // 120: remoteagent.v1.Event
-	(*PlanProposed)(nil),                // 121: remoteagent.v1.PlanProposed
-	(*TokenUsage)(nil),                  // 122: remoteagent.v1.TokenUsage
-	(ToolKind)(0),                       // 123: remoteagent.v1.ToolKind
-	(ToolBackground)(0),                 // 124: remoteagent.v1.ToolBackground
-	(*ApprovalRequested)(nil),           // 125: remoteagent.v1.ApprovalRequested
-	(ApprovalDecision)(0),               // 126: remoteagent.v1.ApprovalDecision
-	(*Origin)(nil),                      // 127: remoteagent.v1.Origin
-	(*QuestionAsked)(nil),               // 128: remoteagent.v1.QuestionAsked
-	(InputStage)(0),                     // 129: remoteagent.v1.InputStage
-	(*SentFile)(nil),                    // 130: remoteagent.v1.SentFile
-	(InputStatus)(0),                    // 131: remoteagent.v1.InputStatus
-	(*InputState)(nil),                  // 132: remoteagent.v1.InputState
+	(*OrchestratorSelection)(nil),       // 119: remoteagent.v1.OrchestratorSelection
+	(*Session)(nil),                     // 120: remoteagent.v1.Session
+	(*Event)(nil),                       // 121: remoteagent.v1.Event
+	(*PlanProposed)(nil),                // 122: remoteagent.v1.PlanProposed
+	(*TokenUsage)(nil),                  // 123: remoteagent.v1.TokenUsage
+	(ToolKind)(0),                       // 124: remoteagent.v1.ToolKind
+	(ToolBackground)(0),                 // 125: remoteagent.v1.ToolBackground
+	(*ApprovalRequested)(nil),           // 126: remoteagent.v1.ApprovalRequested
+	(ApprovalDecision)(0),               // 127: remoteagent.v1.ApprovalDecision
+	(*Origin)(nil),                      // 128: remoteagent.v1.Origin
+	(*QuestionAsked)(nil),               // 129: remoteagent.v1.QuestionAsked
+	(InputStage)(0),                     // 130: remoteagent.v1.InputStage
+	(*SentFile)(nil),                    // 131: remoteagent.v1.SentFile
+	(InputStatus)(0),                    // 132: remoteagent.v1.InputStatus
+	(*InputState)(nil),                  // 133: remoteagent.v1.InputState
 }
 var file_remoteagent_v1_remote_proto_depIdxs = []int32{
 	8,   // 0: remoteagent.v1.MachineMeta.agents:type_name -> remoteagent.v1.AgentInfo
@@ -5687,55 +5698,56 @@ var file_remoteagent_v1_remote_proto_depIdxs = []int32{
 	27,  // 89: remoteagent.v1.ProjectSettings.agents:type_name -> remoteagent.v1.AgentSettings
 	58,  // 90: remoteagent.v1.AgentSettings.agent:type_name -> remoteagent.v1.Agent
 	59,  // 91: remoteagent.v1.AgentSettings.mode:type_name -> remoteagent.v1.ApprovalMode
-	119, // 92: remoteagent.v1.LiveSnapshot.session:type_name -> remoteagent.v1.Session
-	120, // 93: remoteagent.v1.LiveSnapshot.actions:type_name -> remoteagent.v1.Event
-	32,  // 94: remoteagent.v1.SessionHistorySnapshot.running_tools:type_name -> remoteagent.v1.SnapshotRunningTool
-	32,  // 95: remoteagent.v1.SessionHistorySnapshot.unfinished_by_id:type_name -> remoteagent.v1.SnapshotRunningTool
-	33,  // 96: remoteagent.v1.SessionHistorySnapshot.background_tools:type_name -> remoteagent.v1.SnapshotBackgroundTool
-	49,  // 97: remoteagent.v1.SessionHistorySnapshot.completed_at:type_name -> remoteagent.v1.SessionHistorySnapshot.CompletedAtEntry
-	34,  // 98: remoteagent.v1.SessionHistorySnapshot.pending_approvals:type_name -> remoteagent.v1.SnapshotPendingApproval
-	50,  // 99: remoteagent.v1.SessionHistorySnapshot.resolved_approvals:type_name -> remoteagent.v1.SessionHistorySnapshot.ResolvedApprovalsEntry
-	37,  // 100: remoteagent.v1.SessionHistorySnapshot.approval_reqs_by_digest:type_name -> remoteagent.v1.SnapshotApprovalDigestEntry
-	38,  // 101: remoteagent.v1.SessionHistorySnapshot.tool_calls_by_digest:type_name -> remoteagent.v1.SnapshotToolDigestEntry
-	39,  // 102: remoteagent.v1.SessionHistorySnapshot.pending_questions:type_name -> remoteagent.v1.SnapshotPendingQuestion
-	51,  // 103: remoteagent.v1.SessionHistorySnapshot.answered_questions:type_name -> remoteagent.v1.SessionHistorySnapshot.AnsweredQuestionsEntry
-	121, // 104: remoteagent.v1.SessionHistorySnapshot.active_plan:type_name -> remoteagent.v1.PlanProposed
-	52,  // 105: remoteagent.v1.SessionHistorySnapshot.plans_by_seq:type_name -> remoteagent.v1.SessionHistorySnapshot.PlansBySeqEntry
-	59,  // 106: remoteagent.v1.SessionHistorySnapshot.mode_known:type_name -> remoteagent.v1.ApprovalMode
-	122, // 107: remoteagent.v1.SessionHistorySnapshot.latest_usage:type_name -> remoteagent.v1.TokenUsage
-	53,  // 108: remoteagent.v1.SessionHistorySnapshot.turn_tokens:type_name -> remoteagent.v1.SessionHistorySnapshot.TurnTokensEntry
-	41,  // 109: remoteagent.v1.SessionHistorySnapshot.compactions:type_name -> remoteagent.v1.SnapshotCompaction
-	54,  // 110: remoteagent.v1.SessionHistorySnapshot.queued_at:type_name -> remoteagent.v1.SessionHistorySnapshot.QueuedAtEntry
-	43,  // 111: remoteagent.v1.SessionHistorySnapshot.inputs:type_name -> remoteagent.v1.SnapshotInputRecord
-	44,  // 112: remoteagent.v1.SessionHistorySnapshot.unsent:type_name -> remoteagent.v1.SnapshotUnsentInput
-	48,  // 113: remoteagent.v1.SessionHistorySnapshot.terminal_changes:type_name -> remoteagent.v1.SnapshotTerminalChangeEntry
-	55,  // 114: remoteagent.v1.SessionHistorySnapshot.forked_source_titles:type_name -> remoteagent.v1.SessionHistorySnapshot.ForkedSourceTitlesEntry
-	123, // 115: remoteagent.v1.SnapshotRunningTool.kind:type_name -> remoteagent.v1.ToolKind
-	32,  // 116: remoteagent.v1.SnapshotBackgroundTool.tool:type_name -> remoteagent.v1.SnapshotRunningTool
-	124, // 117: remoteagent.v1.SnapshotBackgroundTool.background:type_name -> remoteagent.v1.ToolBackground
-	125, // 118: remoteagent.v1.SnapshotPendingApproval.request:type_name -> remoteagent.v1.ApprovalRequested
-	126, // 119: remoteagent.v1.SnapshotResolvedApproval.decision:type_name -> remoteagent.v1.ApprovalDecision
-	127, // 120: remoteagent.v1.SnapshotResolvedApproval.origin:type_name -> remoteagent.v1.Origin
-	36,  // 121: remoteagent.v1.SnapshotApprovalDigestEntry.records:type_name -> remoteagent.v1.SnapshotApprovalReqRecord
-	128, // 122: remoteagent.v1.SnapshotPendingQuestion.request:type_name -> remoteagent.v1.QuestionAsked
-	127, // 123: remoteagent.v1.SnapshotAnsweredQuestion.origin:type_name -> remoteagent.v1.Origin
-	127, // 124: remoteagent.v1.SnapshotAcceptedInput.origin:type_name -> remoteagent.v1.Origin
-	129, // 125: remoteagent.v1.SnapshotAcceptedInput.stage:type_name -> remoteagent.v1.InputStage
-	130, // 126: remoteagent.v1.SnapshotAcceptedInput.files:type_name -> remoteagent.v1.SentFile
-	131, // 127: remoteagent.v1.SnapshotInputRecord.status:type_name -> remoteagent.v1.InputStatus
-	132, // 128: remoteagent.v1.SnapshotInputRecord.detail:type_name -> remoteagent.v1.InputState
-	42,  // 129: remoteagent.v1.SnapshotInputRecord.accepted:type_name -> remoteagent.v1.SnapshotAcceptedInput
-	59,  // 130: remoteagent.v1.SnapshotTerminalModeChange.mode:type_name -> remoteagent.v1.ApprovalMode
-	45,  // 131: remoteagent.v1.SnapshotTerminalChange.mode:type_name -> remoteagent.v1.SnapshotTerminalModeChange
-	46,  // 132: remoteagent.v1.SnapshotTerminalChange.model:type_name -> remoteagent.v1.SnapshotTerminalModelChange
-	47,  // 133: remoteagent.v1.SnapshotTerminalChangeEntry.changes:type_name -> remoteagent.v1.SnapshotTerminalChange
-	35,  // 134: remoteagent.v1.SessionHistorySnapshot.ResolvedApprovalsEntry.value:type_name -> remoteagent.v1.SnapshotResolvedApproval
-	40,  // 135: remoteagent.v1.SessionHistorySnapshot.AnsweredQuestionsEntry.value:type_name -> remoteagent.v1.SnapshotAnsweredQuestion
-	136, // [136:136] is the sub-list for method output_type
-	136, // [136:136] is the sub-list for method input_type
-	136, // [136:136] is the sub-list for extension type_name
-	136, // [136:136] is the sub-list for extension extendee
-	0,   // [0:136] is the sub-list for field type_name
+	119, // 92: remoteagent.v1.AgentSettings.orchestrator:type_name -> remoteagent.v1.OrchestratorSelection
+	120, // 93: remoteagent.v1.LiveSnapshot.session:type_name -> remoteagent.v1.Session
+	121, // 94: remoteagent.v1.LiveSnapshot.actions:type_name -> remoteagent.v1.Event
+	32,  // 95: remoteagent.v1.SessionHistorySnapshot.running_tools:type_name -> remoteagent.v1.SnapshotRunningTool
+	32,  // 96: remoteagent.v1.SessionHistorySnapshot.unfinished_by_id:type_name -> remoteagent.v1.SnapshotRunningTool
+	33,  // 97: remoteagent.v1.SessionHistorySnapshot.background_tools:type_name -> remoteagent.v1.SnapshotBackgroundTool
+	49,  // 98: remoteagent.v1.SessionHistorySnapshot.completed_at:type_name -> remoteagent.v1.SessionHistorySnapshot.CompletedAtEntry
+	34,  // 99: remoteagent.v1.SessionHistorySnapshot.pending_approvals:type_name -> remoteagent.v1.SnapshotPendingApproval
+	50,  // 100: remoteagent.v1.SessionHistorySnapshot.resolved_approvals:type_name -> remoteagent.v1.SessionHistorySnapshot.ResolvedApprovalsEntry
+	37,  // 101: remoteagent.v1.SessionHistorySnapshot.approval_reqs_by_digest:type_name -> remoteagent.v1.SnapshotApprovalDigestEntry
+	38,  // 102: remoteagent.v1.SessionHistorySnapshot.tool_calls_by_digest:type_name -> remoteagent.v1.SnapshotToolDigestEntry
+	39,  // 103: remoteagent.v1.SessionHistorySnapshot.pending_questions:type_name -> remoteagent.v1.SnapshotPendingQuestion
+	51,  // 104: remoteagent.v1.SessionHistorySnapshot.answered_questions:type_name -> remoteagent.v1.SessionHistorySnapshot.AnsweredQuestionsEntry
+	122, // 105: remoteagent.v1.SessionHistorySnapshot.active_plan:type_name -> remoteagent.v1.PlanProposed
+	52,  // 106: remoteagent.v1.SessionHistorySnapshot.plans_by_seq:type_name -> remoteagent.v1.SessionHistorySnapshot.PlansBySeqEntry
+	59,  // 107: remoteagent.v1.SessionHistorySnapshot.mode_known:type_name -> remoteagent.v1.ApprovalMode
+	123, // 108: remoteagent.v1.SessionHistorySnapshot.latest_usage:type_name -> remoteagent.v1.TokenUsage
+	53,  // 109: remoteagent.v1.SessionHistorySnapshot.turn_tokens:type_name -> remoteagent.v1.SessionHistorySnapshot.TurnTokensEntry
+	41,  // 110: remoteagent.v1.SessionHistorySnapshot.compactions:type_name -> remoteagent.v1.SnapshotCompaction
+	54,  // 111: remoteagent.v1.SessionHistorySnapshot.queued_at:type_name -> remoteagent.v1.SessionHistorySnapshot.QueuedAtEntry
+	43,  // 112: remoteagent.v1.SessionHistorySnapshot.inputs:type_name -> remoteagent.v1.SnapshotInputRecord
+	44,  // 113: remoteagent.v1.SessionHistorySnapshot.unsent:type_name -> remoteagent.v1.SnapshotUnsentInput
+	48,  // 114: remoteagent.v1.SessionHistorySnapshot.terminal_changes:type_name -> remoteagent.v1.SnapshotTerminalChangeEntry
+	55,  // 115: remoteagent.v1.SessionHistorySnapshot.forked_source_titles:type_name -> remoteagent.v1.SessionHistorySnapshot.ForkedSourceTitlesEntry
+	124, // 116: remoteagent.v1.SnapshotRunningTool.kind:type_name -> remoteagent.v1.ToolKind
+	32,  // 117: remoteagent.v1.SnapshotBackgroundTool.tool:type_name -> remoteagent.v1.SnapshotRunningTool
+	125, // 118: remoteagent.v1.SnapshotBackgroundTool.background:type_name -> remoteagent.v1.ToolBackground
+	126, // 119: remoteagent.v1.SnapshotPendingApproval.request:type_name -> remoteagent.v1.ApprovalRequested
+	127, // 120: remoteagent.v1.SnapshotResolvedApproval.decision:type_name -> remoteagent.v1.ApprovalDecision
+	128, // 121: remoteagent.v1.SnapshotResolvedApproval.origin:type_name -> remoteagent.v1.Origin
+	36,  // 122: remoteagent.v1.SnapshotApprovalDigestEntry.records:type_name -> remoteagent.v1.SnapshotApprovalReqRecord
+	129, // 123: remoteagent.v1.SnapshotPendingQuestion.request:type_name -> remoteagent.v1.QuestionAsked
+	128, // 124: remoteagent.v1.SnapshotAnsweredQuestion.origin:type_name -> remoteagent.v1.Origin
+	128, // 125: remoteagent.v1.SnapshotAcceptedInput.origin:type_name -> remoteagent.v1.Origin
+	130, // 126: remoteagent.v1.SnapshotAcceptedInput.stage:type_name -> remoteagent.v1.InputStage
+	131, // 127: remoteagent.v1.SnapshotAcceptedInput.files:type_name -> remoteagent.v1.SentFile
+	132, // 128: remoteagent.v1.SnapshotInputRecord.status:type_name -> remoteagent.v1.InputStatus
+	133, // 129: remoteagent.v1.SnapshotInputRecord.detail:type_name -> remoteagent.v1.InputState
+	42,  // 130: remoteagent.v1.SnapshotInputRecord.accepted:type_name -> remoteagent.v1.SnapshotAcceptedInput
+	59,  // 131: remoteagent.v1.SnapshotTerminalModeChange.mode:type_name -> remoteagent.v1.ApprovalMode
+	45,  // 132: remoteagent.v1.SnapshotTerminalChange.mode:type_name -> remoteagent.v1.SnapshotTerminalModeChange
+	46,  // 133: remoteagent.v1.SnapshotTerminalChange.model:type_name -> remoteagent.v1.SnapshotTerminalModelChange
+	47,  // 134: remoteagent.v1.SnapshotTerminalChangeEntry.changes:type_name -> remoteagent.v1.SnapshotTerminalChange
+	35,  // 135: remoteagent.v1.SessionHistorySnapshot.ResolvedApprovalsEntry.value:type_name -> remoteagent.v1.SnapshotResolvedApproval
+	40,  // 136: remoteagent.v1.SessionHistorySnapshot.AnsweredQuestionsEntry.value:type_name -> remoteagent.v1.SnapshotAnsweredQuestion
+	137, // [137:137] is the sub-list for method output_type
+	137, // [137:137] is the sub-list for method input_type
+	137, // [137:137] is the sub-list for extension type_name
+	137, // [137:137] is the sub-list for extension extendee
+	0,   // [0:137] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_v1_remote_proto_init() }

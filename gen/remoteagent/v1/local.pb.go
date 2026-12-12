@@ -22,6 +22,58 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type OrchestratorMode int32
+
+const (
+	OrchestratorMode_ORCHESTRATOR_MODE_UNSPECIFIED    OrchestratorMode = 0
+	OrchestratorMode_ORCHESTRATOR_MODE_DUAL_ROLE      OrchestratorMode = 1
+	OrchestratorMode_ORCHESTRATOR_MODE_LEGACY_PRESETS OrchestratorMode = 2
+	OrchestratorMode_ORCHESTRATOR_MODE_FIXED          OrchestratorMode = 3
+)
+
+// Enum value maps for OrchestratorMode.
+var (
+	OrchestratorMode_name = map[int32]string{
+		0: "ORCHESTRATOR_MODE_UNSPECIFIED",
+		1: "ORCHESTRATOR_MODE_DUAL_ROLE",
+		2: "ORCHESTRATOR_MODE_LEGACY_PRESETS",
+		3: "ORCHESTRATOR_MODE_FIXED",
+	}
+	OrchestratorMode_value = map[string]int32{
+		"ORCHESTRATOR_MODE_UNSPECIFIED":    0,
+		"ORCHESTRATOR_MODE_DUAL_ROLE":      1,
+		"ORCHESTRATOR_MODE_LEGACY_PRESETS": 2,
+		"ORCHESTRATOR_MODE_FIXED":          3,
+	}
+)
+
+func (x OrchestratorMode) Enum() *OrchestratorMode {
+	p := new(OrchestratorMode)
+	*p = x
+	return p
+}
+
+func (x OrchestratorMode) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (OrchestratorMode) Descriptor() protoreflect.EnumDescriptor {
+	return file_remoteagent_v1_local_proto_enumTypes[0].Descriptor()
+}
+
+func (OrchestratorMode) Type() protoreflect.EnumType {
+	return &file_remoteagent_v1_local_proto_enumTypes[0]
+}
+
+func (x OrchestratorMode) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use OrchestratorMode.Descriptor instead.
+func (OrchestratorMode) EnumDescriptor() ([]byte, []int) {
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{0}
+}
+
 type PlanChoice int32
 
 const (
@@ -63,11 +115,11 @@ func (x PlanChoice) String() string {
 }
 
 func (PlanChoice) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_v1_local_proto_enumTypes[0].Descriptor()
+	return file_remoteagent_v1_local_proto_enumTypes[1].Descriptor()
 }
 
 func (PlanChoice) Type() protoreflect.EnumType {
-	return &file_remoteagent_v1_local_proto_enumTypes[0]
+	return &file_remoteagent_v1_local_proto_enumTypes[1]
 }
 
 func (x PlanChoice) Number() protoreflect.EnumNumber {
@@ -76,7 +128,7 @@ func (x PlanChoice) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use PlanChoice.Descriptor instead.
 func (PlanChoice) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{0}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{1}
 }
 
 type BlobKind int32
@@ -112,11 +164,11 @@ func (x BlobKind) String() string {
 }
 
 func (BlobKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_v1_local_proto_enumTypes[1].Descriptor()
+	return file_remoteagent_v1_local_proto_enumTypes[2].Descriptor()
 }
 
 func (BlobKind) Type() protoreflect.EnumType {
-	return &file_remoteagent_v1_local_proto_enumTypes[1]
+	return &file_remoteagent_v1_local_proto_enumTypes[2]
 }
 
 func (x BlobKind) Number() protoreflect.EnumNumber {
@@ -125,7 +177,7 @@ func (x BlobKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use BlobKind.Descriptor instead.
 func (BlobKind) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{1}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{2}
 }
 
 type BlobWriteState int32
@@ -167,11 +219,11 @@ func (x BlobWriteState) String() string {
 }
 
 func (BlobWriteState) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_v1_local_proto_enumTypes[2].Descriptor()
+	return file_remoteagent_v1_local_proto_enumTypes[3].Descriptor()
 }
 
 func (BlobWriteState) Type() protoreflect.EnumType {
-	return &file_remoteagent_v1_local_proto_enumTypes[2]
+	return &file_remoteagent_v1_local_proto_enumTypes[3]
 }
 
 func (x BlobWriteState) Number() protoreflect.EnumNumber {
@@ -180,7 +232,7 @@ func (x BlobWriteState) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use BlobWriteState.Descriptor instead.
 func (BlobWriteState) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{2}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{3}
 }
 
 type ResourcePressure int32
@@ -219,11 +271,11 @@ func (x ResourcePressure) String() string {
 }
 
 func (ResourcePressure) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_v1_local_proto_enumTypes[3].Descriptor()
+	return file_remoteagent_v1_local_proto_enumTypes[4].Descriptor()
 }
 
 func (ResourcePressure) Type() protoreflect.EnumType {
-	return &file_remoteagent_v1_local_proto_enumTypes[3]
+	return &file_remoteagent_v1_local_proto_enumTypes[4]
 }
 
 func (x ResourcePressure) Number() protoreflect.EnumNumber {
@@ -232,7 +284,7 @@ func (x ResourcePressure) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use ResourcePressure.Descriptor instead.
 func (ResourcePressure) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{3}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{4}
 }
 
 type UsageRangePreset int32
@@ -274,11 +326,11 @@ func (x UsageRangePreset) String() string {
 }
 
 func (UsageRangePreset) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_v1_local_proto_enumTypes[4].Descriptor()
+	return file_remoteagent_v1_local_proto_enumTypes[5].Descriptor()
 }
 
 func (UsageRangePreset) Type() protoreflect.EnumType {
-	return &file_remoteagent_v1_local_proto_enumTypes[4]
+	return &file_remoteagent_v1_local_proto_enumTypes[5]
 }
 
 func (x UsageRangePreset) Number() protoreflect.EnumNumber {
@@ -287,7 +339,7 @@ func (x UsageRangePreset) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use UsageRangePreset.Descriptor instead.
 func (UsageRangePreset) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{4}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{5}
 }
 
 type UsageBucketGranularity int32
@@ -326,11 +378,11 @@ func (x UsageBucketGranularity) String() string {
 }
 
 func (UsageBucketGranularity) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_v1_local_proto_enumTypes[5].Descriptor()
+	return file_remoteagent_v1_local_proto_enumTypes[6].Descriptor()
 }
 
 func (UsageBucketGranularity) Type() protoreflect.EnumType {
-	return &file_remoteagent_v1_local_proto_enumTypes[5]
+	return &file_remoteagent_v1_local_proto_enumTypes[6]
 }
 
 func (x UsageBucketGranularity) Number() protoreflect.EnumNumber {
@@ -339,7 +391,7 @@ func (x UsageBucketGranularity) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use UsageBucketGranularity.Descriptor instead.
 func (UsageBucketGranularity) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{5}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{6}
 }
 
 type UsageSourceState int32
@@ -378,11 +430,11 @@ func (x UsageSourceState) String() string {
 }
 
 func (UsageSourceState) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_v1_local_proto_enumTypes[6].Descriptor()
+	return file_remoteagent_v1_local_proto_enumTypes[7].Descriptor()
 }
 
 func (UsageSourceState) Type() protoreflect.EnumType {
-	return &file_remoteagent_v1_local_proto_enumTypes[6]
+	return &file_remoteagent_v1_local_proto_enumTypes[7]
 }
 
 func (x UsageSourceState) Number() protoreflect.EnumNumber {
@@ -391,7 +443,7 @@ func (x UsageSourceState) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use UsageSourceState.Descriptor instead.
 func (UsageSourceState) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{6}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{7}
 }
 
 type Session struct {
@@ -463,7 +515,9 @@ type Session struct {
 	TaskOwned bool `protobuf:"varint,36,opt,name=task_owned,json=taskOwned,proto3" json:"task_owned,omitempty"`
 	// The approval mode cannot be changed in this session (an Antigravity
 	// session started with full access); clients grey out all four modes.
-	ModeLocked    bool `protobuf:"varint,37,opt,name=mode_locked,json=modeLocked,proto3" json:"mode_locked,omitempty"`
+	ModeLocked bool `protobuf:"varint,37,opt,name=mode_locked,json=modeLocked,proto3" json:"mode_locked,omitempty"`
+	// Antigravity Orchestrator planner/executor pair used to launch this session.
+	Orchestrator  *OrchestratorSelection `protobuf:"bytes,38,opt,name=orchestrator,proto3" json:"orchestrator,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -757,6 +811,13 @@ func (x *Session) GetModeLocked() bool {
 	return false
 }
 
+func (x *Session) GetOrchestrator() *OrchestratorSelection {
+	if x != nil {
+		return x.Orchestrator
+	}
+	return nil
+}
+
 type MachineReplacementProof struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Approval      []byte                 `protobuf:"bytes,1,opt,name=approval,proto3" json:"approval,omitempty"`
@@ -833,7 +894,9 @@ type CreateSessionRequest struct {
 	StandardContext bool `protobuf:"varint,11,opt,name=standard_context,json=standardContext,proto3" json:"standard_context,omitempty"`
 	// Completed file uploads owned by the signing device, in order (at most 6).
 	// Needs file_upload. The prompt may be empty with images or files.
-	FileIds       []string `protobuf:"bytes,12,rep,name=file_ids,json=fileIds,proto3" json:"file_ids,omitempty"`
+	FileIds []string `protobuf:"bytes,12,rep,name=file_ids,json=fileIds,proto3" json:"file_ids,omitempty"`
+	// Antigravity Orchestrator planner/executor override for this session.
+	Orchestrator  *OrchestratorSelection `protobuf:"bytes,13,opt,name=orchestrator,proto3" json:"orchestrator,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -941,6 +1004,13 @@ func (x *CreateSessionRequest) GetStandardContext() bool {
 func (x *CreateSessionRequest) GetFileIds() []string {
 	if x != nil {
 		return x.FileIds
+	}
+	return nil
+}
+
+func (x *CreateSessionRequest) GetOrchestrator() *OrchestratorSelection {
+	if x != nil {
+		return x.Orchestrator
 	}
 	return nil
 }
@@ -2254,6 +2324,271 @@ func (x *ListModelsRequest) GetAgent() Agent {
 	return Agent_AGENT_UNSPECIFIED
 }
 
+// OrchestratorRoleModel is one model family selectable for an Orchestrator role.
+type OrchestratorRoleModel struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Slug          string                 `protobuf:"bytes,1,opt,name=slug,proto3" json:"slug,omitempty"`
+	DisplayName   string                 `protobuf:"bytes,2,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	Efforts       []string               `protobuf:"bytes,3,rep,name=efforts,proto3" json:"efforts,omitempty"`
+	DefaultEffort string                 `protobuf:"bytes,4,opt,name=default_effort,json=defaultEffort,proto3" json:"default_effort,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OrchestratorRoleModel) Reset() {
+	*x = OrchestratorRoleModel{}
+	mi := &file_remoteagent_v1_local_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OrchestratorRoleModel) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OrchestratorRoleModel) ProtoMessage() {}
+
+func (x *OrchestratorRoleModel) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_v1_local_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OrchestratorRoleModel.ProtoReflect.Descriptor instead.
+func (*OrchestratorRoleModel) Descriptor() ([]byte, []int) {
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *OrchestratorRoleModel) GetSlug() string {
+	if x != nil {
+		return x.Slug
+	}
+	return ""
+}
+
+func (x *OrchestratorRoleModel) GetDisplayName() string {
+	if x != nil {
+		return x.DisplayName
+	}
+	return ""
+}
+
+func (x *OrchestratorRoleModel) GetEfforts() []string {
+	if x != nil {
+		return x.Efforts
+	}
+	return nil
+}
+
+func (x *OrchestratorRoleModel) GetDefaultEffort() string {
+	if x != nil {
+		return x.DefaultEffort
+	}
+	return ""
+}
+
+// OrchestratorPreset is one planner preset on older CLI versions without
+// separate planner/executor configuration.
+type OrchestratorPreset struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Slug          string                 `protobuf:"bytes,1,opt,name=slug,proto3" json:"slug,omitempty"`
+	DisplayName   string                 `protobuf:"bytes,2,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	ShortName     string                 `protobuf:"bytes,3,opt,name=short_name,json=shortName,proto3" json:"short_name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OrchestratorPreset) Reset() {
+	*x = OrchestratorPreset{}
+	mi := &file_remoteagent_v1_local_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OrchestratorPreset) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OrchestratorPreset) ProtoMessage() {}
+
+func (x *OrchestratorPreset) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_v1_local_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OrchestratorPreset.ProtoReflect.Descriptor instead.
+func (*OrchestratorPreset) Descriptor() ([]byte, []int) {
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *OrchestratorPreset) GetSlug() string {
+	if x != nil {
+		return x.Slug
+	}
+	return ""
+}
+
+func (x *OrchestratorPreset) GetDisplayName() string {
+	if x != nil {
+		return x.DisplayName
+	}
+	return ""
+}
+
+func (x *OrchestratorPreset) GetShortName() string {
+	if x != nil {
+		return x.ShortName
+	}
+	return ""
+}
+
+// OrchestratorInfo describes the configuration capabilities of Antigravity's
+// composite Orchestrator entry.
+type OrchestratorInfo struct {
+	state                 protoimpl.MessageState   `protogen:"open.v1"`
+	Mode                  OrchestratorMode         `protobuf:"varint,1,opt,name=mode,proto3,enum=remoteagent.v1.OrchestratorMode" json:"mode,omitempty"`
+	LaunchSlug            string                   `protobuf:"bytes,2,opt,name=launch_slug,json=launchSlug,proto3" json:"launch_slug,omitempty"`
+	Planners              []*OrchestratorRoleModel `protobuf:"bytes,3,rep,name=planners,proto3" json:"planners,omitempty"`
+	Executors             []*OrchestratorRoleModel `protobuf:"bytes,4,rep,name=executors,proto3" json:"executors,omitempty"`
+	DefaultPlannerModel   string                   `protobuf:"bytes,5,opt,name=default_planner_model,json=defaultPlannerModel,proto3" json:"default_planner_model,omitempty"`
+	DefaultPlannerEffort  string                   `protobuf:"bytes,6,opt,name=default_planner_effort,json=defaultPlannerEffort,proto3" json:"default_planner_effort,omitempty"`
+	DefaultExecutorModel  string                   `protobuf:"bytes,7,opt,name=default_executor_model,json=defaultExecutorModel,proto3" json:"default_executor_model,omitempty"`
+	DefaultExecutorEffort string                   `protobuf:"bytes,8,opt,name=default_executor_effort,json=defaultExecutorEffort,proto3" json:"default_executor_effort,omitempty"`
+	Presets               []*OrchestratorPreset    `protobuf:"bytes,9,rep,name=presets,proto3" json:"presets,omitempty"`
+	DefaultPresetSlug     string                   `protobuf:"bytes,10,opt,name=default_preset_slug,json=defaultPresetSlug,proto3" json:"default_preset_slug,omitempty"`
+	FixedPlannerLabel     string                   `protobuf:"bytes,11,opt,name=fixed_planner_label,json=fixedPlannerLabel,proto3" json:"fixed_planner_label,omitempty"`
+	FixedExecutorLabel    string                   `protobuf:"bytes,12,opt,name=fixed_executor_label,json=fixedExecutorLabel,proto3" json:"fixed_executor_label,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
+}
+
+func (x *OrchestratorInfo) Reset() {
+	*x = OrchestratorInfo{}
+	mi := &file_remoteagent_v1_local_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OrchestratorInfo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OrchestratorInfo) ProtoMessage() {}
+
+func (x *OrchestratorInfo) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_v1_local_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OrchestratorInfo.ProtoReflect.Descriptor instead.
+func (*OrchestratorInfo) Descriptor() ([]byte, []int) {
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *OrchestratorInfo) GetMode() OrchestratorMode {
+	if x != nil {
+		return x.Mode
+	}
+	return OrchestratorMode_ORCHESTRATOR_MODE_UNSPECIFIED
+}
+
+func (x *OrchestratorInfo) GetLaunchSlug() string {
+	if x != nil {
+		return x.LaunchSlug
+	}
+	return ""
+}
+
+func (x *OrchestratorInfo) GetPlanners() []*OrchestratorRoleModel {
+	if x != nil {
+		return x.Planners
+	}
+	return nil
+}
+
+func (x *OrchestratorInfo) GetExecutors() []*OrchestratorRoleModel {
+	if x != nil {
+		return x.Executors
+	}
+	return nil
+}
+
+func (x *OrchestratorInfo) GetDefaultPlannerModel() string {
+	if x != nil {
+		return x.DefaultPlannerModel
+	}
+	return ""
+}
+
+func (x *OrchestratorInfo) GetDefaultPlannerEffort() string {
+	if x != nil {
+		return x.DefaultPlannerEffort
+	}
+	return ""
+}
+
+func (x *OrchestratorInfo) GetDefaultExecutorModel() string {
+	if x != nil {
+		return x.DefaultExecutorModel
+	}
+	return ""
+}
+
+func (x *OrchestratorInfo) GetDefaultExecutorEffort() string {
+	if x != nil {
+		return x.DefaultExecutorEffort
+	}
+	return ""
+}
+
+func (x *OrchestratorInfo) GetPresets() []*OrchestratorPreset {
+	if x != nil {
+		return x.Presets
+	}
+	return nil
+}
+
+func (x *OrchestratorInfo) GetDefaultPresetSlug() string {
+	if x != nil {
+		return x.DefaultPresetSlug
+	}
+	return ""
+}
+
+func (x *OrchestratorInfo) GetFixedPlannerLabel() string {
+	if x != nil {
+		return x.FixedPlannerLabel
+	}
+	return ""
+}
+
+func (x *OrchestratorInfo) GetFixedExecutorLabel() string {
+	if x != nil {
+		return x.FixedExecutorLabel
+	}
+	return ""
+}
+
 type ModelInfo struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Slug          string                 `protobuf:"bytes,1,opt,name=slug,proto3" json:"slug,omitempty"`
@@ -2267,13 +2602,15 @@ type ModelInfo struct {
 	// Code: its model catalog says so). False when unknown, so an older
 	// daemon leaves the mode on offer.
 	AutoUnavailable bool `protobuf:"varint,7,opt,name=auto_unavailable,json=autoUnavailable,proto3" json:"auto_unavailable,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Present when this entry represents Antigravity's composite Orchestrator.
+	Orchestrator  *OrchestratorInfo `protobuf:"bytes,8,opt,name=orchestrator,proto3" json:"orchestrator,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ModelInfo) Reset() {
 	*x = ModelInfo{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[29]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2285,7 +2622,7 @@ func (x *ModelInfo) String() string {
 func (*ModelInfo) ProtoMessage() {}
 
 func (x *ModelInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[29]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2298,7 +2635,7 @@ func (x *ModelInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ModelInfo.ProtoReflect.Descriptor instead.
 func (*ModelInfo) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{29}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *ModelInfo) GetSlug() string {
@@ -2350,6 +2687,13 @@ func (x *ModelInfo) GetAutoUnavailable() bool {
 	return false
 }
 
+func (x *ModelInfo) GetOrchestrator() *OrchestratorInfo {
+	if x != nil {
+		return x.Orchestrator
+	}
+	return nil
+}
+
 type ListModelsResponse struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Models []*ModelInfo           `protobuf:"bytes,1,rep,name=models,proto3" json:"models,omitempty"`
@@ -2361,7 +2705,7 @@ type ListModelsResponse struct {
 
 func (x *ListModelsResponse) Reset() {
 	*x = ListModelsResponse{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[30]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2373,7 +2717,7 @@ func (x *ListModelsResponse) String() string {
 func (*ListModelsResponse) ProtoMessage() {}
 
 func (x *ListModelsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[30]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2386,7 +2730,7 @@ func (x *ListModelsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListModelsResponse.ProtoReflect.Descriptor instead.
 func (*ListModelsResponse) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{30}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *ListModelsResponse) GetModels() []*ModelInfo {
@@ -2413,7 +2757,7 @@ type SetApprovalModeRequest struct {
 
 func (x *SetApprovalModeRequest) Reset() {
 	*x = SetApprovalModeRequest{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[31]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2425,7 +2769,7 @@ func (x *SetApprovalModeRequest) String() string {
 func (*SetApprovalModeRequest) ProtoMessage() {}
 
 func (x *SetApprovalModeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[31]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2438,7 +2782,7 @@ func (x *SetApprovalModeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetApprovalModeRequest.ProtoReflect.Descriptor instead.
 func (*SetApprovalModeRequest) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{31}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *SetApprovalModeRequest) GetSessionId() string {
@@ -2463,7 +2807,7 @@ type SetApprovalModeResponse struct {
 
 func (x *SetApprovalModeResponse) Reset() {
 	*x = SetApprovalModeResponse{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[32]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2475,7 +2819,7 @@ func (x *SetApprovalModeResponse) String() string {
 func (*SetApprovalModeResponse) ProtoMessage() {}
 
 func (x *SetApprovalModeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[32]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2488,7 +2832,7 @@ func (x *SetApprovalModeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetApprovalModeResponse.ProtoReflect.Descriptor instead.
 func (*SetApprovalModeResponse) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{32}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{35}
 }
 
 type RenameSessionRequest struct {
@@ -2503,7 +2847,7 @@ type RenameSessionRequest struct {
 
 func (x *RenameSessionRequest) Reset() {
 	*x = RenameSessionRequest{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[33]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2515,7 +2859,7 @@ func (x *RenameSessionRequest) String() string {
 func (*RenameSessionRequest) ProtoMessage() {}
 
 func (x *RenameSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[33]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2528,7 +2872,7 @@ func (x *RenameSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenameSessionRequest.ProtoReflect.Descriptor instead.
 func (*RenameSessionRequest) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{33}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *RenameSessionRequest) GetSessionId() string {
@@ -2553,7 +2897,7 @@ type RenameSessionResponse struct {
 
 func (x *RenameSessionResponse) Reset() {
 	*x = RenameSessionResponse{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[34]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2565,7 +2909,7 @@ func (x *RenameSessionResponse) String() string {
 func (*RenameSessionResponse) ProtoMessage() {}
 
 func (x *RenameSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[34]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2578,7 +2922,7 @@ func (x *RenameSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenameSessionResponse.ProtoReflect.Descriptor instead.
 func (*RenameSessionResponse) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{34}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{37}
 }
 
 type CompactRequest struct {
@@ -2590,7 +2934,7 @@ type CompactRequest struct {
 
 func (x *CompactRequest) Reset() {
 	*x = CompactRequest{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[35]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2602,7 +2946,7 @@ func (x *CompactRequest) String() string {
 func (*CompactRequest) ProtoMessage() {}
 
 func (x *CompactRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[35]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2615,7 +2959,7 @@ func (x *CompactRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompactRequest.ProtoReflect.Descriptor instead.
 func (*CompactRequest) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{35}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *CompactRequest) GetSessionId() string {
@@ -2633,7 +2977,7 @@ type CompactResponse struct {
 
 func (x *CompactResponse) Reset() {
 	*x = CompactResponse{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[36]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2645,7 +2989,7 @@ func (x *CompactResponse) String() string {
 func (*CompactResponse) ProtoMessage() {}
 
 func (x *CompactResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[36]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2658,7 +3002,7 @@ func (x *CompactResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompactResponse.ProtoReflect.Descriptor instead.
 func (*CompactResponse) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{36}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{39}
 }
 
 type AnswerPlanRequest struct {
@@ -2673,7 +3017,7 @@ type AnswerPlanRequest struct {
 
 func (x *AnswerPlanRequest) Reset() {
 	*x = AnswerPlanRequest{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[37]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2685,7 +3029,7 @@ func (x *AnswerPlanRequest) String() string {
 func (*AnswerPlanRequest) ProtoMessage() {}
 
 func (x *AnswerPlanRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[37]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2698,7 +3042,7 @@ func (x *AnswerPlanRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnswerPlanRequest.ProtoReflect.Descriptor instead.
 func (*AnswerPlanRequest) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{37}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *AnswerPlanRequest) GetSessionId() string {
@@ -2737,7 +3081,7 @@ type AnswerPlanResponse struct {
 
 func (x *AnswerPlanResponse) Reset() {
 	*x = AnswerPlanResponse{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[38]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2749,7 +3093,7 @@ func (x *AnswerPlanResponse) String() string {
 func (*AnswerPlanResponse) ProtoMessage() {}
 
 func (x *AnswerPlanResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[38]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2762,7 +3106,7 @@ func (x *AnswerPlanResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnswerPlanResponse.ProtoReflect.Descriptor instead.
 func (*AnswerPlanResponse) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{38}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{41}
 }
 
 type ListDirectoriesRequest struct {
@@ -2775,7 +3119,7 @@ type ListDirectoriesRequest struct {
 
 func (x *ListDirectoriesRequest) Reset() {
 	*x = ListDirectoriesRequest{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[39]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2787,7 +3131,7 @@ func (x *ListDirectoriesRequest) String() string {
 func (*ListDirectoriesRequest) ProtoMessage() {}
 
 func (x *ListDirectoriesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[39]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2800,7 +3144,7 @@ func (x *ListDirectoriesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDirectoriesRequest.ProtoReflect.Descriptor instead.
 func (*ListDirectoriesRequest) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{39}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *ListDirectoriesRequest) GetPath() string {
@@ -2825,7 +3169,7 @@ type ListDirectoriesResponse struct {
 
 func (x *ListDirectoriesResponse) Reset() {
 	*x = ListDirectoriesResponse{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[40]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2837,7 +3181,7 @@ func (x *ListDirectoriesResponse) String() string {
 func (*ListDirectoriesResponse) ProtoMessage() {}
 
 func (x *ListDirectoriesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[40]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2850,7 +3194,7 @@ func (x *ListDirectoriesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDirectoriesResponse.ProtoReflect.Descriptor instead.
 func (*ListDirectoriesResponse) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{40}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *ListDirectoriesResponse) GetPath() string {
@@ -2910,7 +3254,7 @@ type DaemonSettings struct {
 
 func (x *DaemonSettings) Reset() {
 	*x = DaemonSettings{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[41]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2922,7 +3266,7 @@ func (x *DaemonSettings) String() string {
 func (*DaemonSettings) ProtoMessage() {}
 
 func (x *DaemonSettings) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[41]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2935,7 +3279,7 @@ func (x *DaemonSettings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DaemonSettings.ProtoReflect.Descriptor instead.
 func (*DaemonSettings) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{41}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *DaemonSettings) GetApprovalTimeoutSeconds() int32 {
@@ -3013,13 +3357,14 @@ type AgentDefaults struct {
 	Model         string                 `protobuf:"bytes,1,opt,name=model,proto3" json:"model,omitempty"`
 	Effort        string                 `protobuf:"bytes,2,opt,name=effort,proto3" json:"effort,omitempty"`
 	Mode          ApprovalMode           `protobuf:"varint,3,opt,name=mode,proto3,enum=remoteagent.v1.ApprovalMode" json:"mode,omitempty"`
+	Orchestrator  *OrchestratorSelection `protobuf:"bytes,4,opt,name=orchestrator,proto3" json:"orchestrator,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *AgentDefaults) Reset() {
 	*x = AgentDefaults{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[42]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3031,7 +3376,7 @@ func (x *AgentDefaults) String() string {
 func (*AgentDefaults) ProtoMessage() {}
 
 func (x *AgentDefaults) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[42]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3044,7 +3389,7 @@ func (x *AgentDefaults) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentDefaults.ProtoReflect.Descriptor instead.
 func (*AgentDefaults) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{42}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *AgentDefaults) GetModel() string {
@@ -3068,6 +3413,13 @@ func (x *AgentDefaults) GetMode() ApprovalMode {
 	return ApprovalMode_APPROVAL_MODE_UNSPECIFIED
 }
 
+func (x *AgentDefaults) GetOrchestrator() *OrchestratorSelection {
+	if x != nil {
+		return x.Orchestrator
+	}
+	return nil
+}
+
 type GetSettingsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -3076,7 +3428,7 @@ type GetSettingsRequest struct {
 
 func (x *GetSettingsRequest) Reset() {
 	*x = GetSettingsRequest{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[43]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3088,7 +3440,7 @@ func (x *GetSettingsRequest) String() string {
 func (*GetSettingsRequest) ProtoMessage() {}
 
 func (x *GetSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[43]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3101,7 +3453,7 @@ func (x *GetSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSettingsRequest.ProtoReflect.Descriptor instead.
 func (*GetSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{43}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{46}
 }
 
 type GetSettingsResponse struct {
@@ -3114,7 +3466,7 @@ type GetSettingsResponse struct {
 
 func (x *GetSettingsResponse) Reset() {
 	*x = GetSettingsResponse{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[44]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3126,7 +3478,7 @@ func (x *GetSettingsResponse) String() string {
 func (*GetSettingsResponse) ProtoMessage() {}
 
 func (x *GetSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[44]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3139,7 +3491,7 @@ func (x *GetSettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSettingsResponse.ProtoReflect.Descriptor instead.
 func (*GetSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{44}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *GetSettingsResponse) GetSettings() *DaemonSettings {
@@ -3170,7 +3522,7 @@ type UpdateSettingsRequest struct {
 
 func (x *UpdateSettingsRequest) Reset() {
 	*x = UpdateSettingsRequest{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[45]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3182,7 +3534,7 @@ func (x *UpdateSettingsRequest) String() string {
 func (*UpdateSettingsRequest) ProtoMessage() {}
 
 func (x *UpdateSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[45]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3195,7 +3547,7 @@ func (x *UpdateSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateSettingsRequest.ProtoReflect.Descriptor instead.
 func (*UpdateSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{45}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *UpdateSettingsRequest) GetSettings() *DaemonSettings {
@@ -3236,7 +3588,7 @@ type UpdateSettingsResponse struct {
 
 func (x *UpdateSettingsResponse) Reset() {
 	*x = UpdateSettingsResponse{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[46]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3248,7 +3600,7 @@ func (x *UpdateSettingsResponse) String() string {
 func (*UpdateSettingsResponse) ProtoMessage() {}
 
 func (x *UpdateSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[46]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3261,7 +3613,7 @@ func (x *UpdateSettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateSettingsResponse.ProtoReflect.Descriptor instead.
 func (*UpdateSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{46}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *UpdateSettingsResponse) GetSettings() *DaemonSettings {
@@ -3287,7 +3639,7 @@ type ResumeSessionRequest struct {
 
 func (x *ResumeSessionRequest) Reset() {
 	*x = ResumeSessionRequest{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[47]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3299,7 +3651,7 @@ func (x *ResumeSessionRequest) String() string {
 func (*ResumeSessionRequest) ProtoMessage() {}
 
 func (x *ResumeSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[47]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3312,7 +3664,7 @@ func (x *ResumeSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResumeSessionRequest.ProtoReflect.Descriptor instead.
 func (*ResumeSessionRequest) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{47}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *ResumeSessionRequest) GetSessionId() string {
@@ -3331,7 +3683,7 @@ type ResumeSessionResponse struct {
 
 func (x *ResumeSessionResponse) Reset() {
 	*x = ResumeSessionResponse{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[48]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3343,7 +3695,7 @@ func (x *ResumeSessionResponse) String() string {
 func (*ResumeSessionResponse) ProtoMessage() {}
 
 func (x *ResumeSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[48]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3356,7 +3708,7 @@ func (x *ResumeSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResumeSessionResponse.ProtoReflect.Descriptor instead.
 func (*ResumeSessionResponse) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{48}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *ResumeSessionResponse) GetSession() *Session {
@@ -3378,7 +3730,7 @@ type ForkSessionRequest struct {
 
 func (x *ForkSessionRequest) Reset() {
 	*x = ForkSessionRequest{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[49]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3390,7 +3742,7 @@ func (x *ForkSessionRequest) String() string {
 func (*ForkSessionRequest) ProtoMessage() {}
 
 func (x *ForkSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[49]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3403,7 +3755,7 @@ func (x *ForkSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ForkSessionRequest.ProtoReflect.Descriptor instead.
 func (*ForkSessionRequest) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{49}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *ForkSessionRequest) GetSessionId() string {
@@ -3423,7 +3775,7 @@ type ForkSessionResponse struct {
 
 func (x *ForkSessionResponse) Reset() {
 	*x = ForkSessionResponse{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[50]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3435,7 +3787,7 @@ func (x *ForkSessionResponse) String() string {
 func (*ForkSessionResponse) ProtoMessage() {}
 
 func (x *ForkSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[50]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3448,7 +3800,7 @@ func (x *ForkSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ForkSessionResponse.ProtoReflect.Descriptor instead.
 func (*ForkSessionResponse) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{50}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *ForkSessionResponse) GetSession() *Session {
@@ -3468,7 +3820,7 @@ type AttachmentImageTarget struct {
 
 func (x *AttachmentImageTarget) Reset() {
 	*x = AttachmentImageTarget{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[51]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3480,7 +3832,7 @@ func (x *AttachmentImageTarget) String() string {
 func (*AttachmentImageTarget) ProtoMessage() {}
 
 func (x *AttachmentImageTarget) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[51]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3493,7 +3845,7 @@ func (x *AttachmentImageTarget) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttachmentImageTarget.ProtoReflect.Descriptor instead.
 func (*AttachmentImageTarget) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{51}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *AttachmentImageTarget) GetFormat() ImageFormat {
@@ -3514,7 +3866,7 @@ type AttachmentFileTarget struct {
 
 func (x *AttachmentFileTarget) Reset() {
 	*x = AttachmentFileTarget{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[52]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3526,7 +3878,7 @@ func (x *AttachmentFileTarget) String() string {
 func (*AttachmentFileTarget) ProtoMessage() {}
 
 func (x *AttachmentFileTarget) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[52]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3539,7 +3891,7 @@ func (x *AttachmentFileTarget) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttachmentFileTarget.ProtoReflect.Descriptor instead.
 func (*AttachmentFileTarget) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{52}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *AttachmentFileTarget) GetFileName() string {
@@ -3562,7 +3914,7 @@ type BlobWriteTarget struct {
 
 func (x *BlobWriteTarget) Reset() {
 	*x = BlobWriteTarget{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[53]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3574,7 +3926,7 @@ func (x *BlobWriteTarget) String() string {
 func (*BlobWriteTarget) ProtoMessage() {}
 
 func (x *BlobWriteTarget) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[53]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3587,7 +3939,7 @@ func (x *BlobWriteTarget) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BlobWriteTarget.ProtoReflect.Descriptor instead.
 func (*BlobWriteTarget) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{53}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *BlobWriteTarget) GetTarget() isBlobWriteTarget_Target {
@@ -3659,7 +4011,7 @@ type BlobWriteStatus struct {
 
 func (x *BlobWriteStatus) Reset() {
 	*x = BlobWriteStatus{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[54]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3671,7 +4023,7 @@ func (x *BlobWriteStatus) String() string {
 func (*BlobWriteStatus) ProtoMessage() {}
 
 func (x *BlobWriteStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[54]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3684,7 +4036,7 @@ func (x *BlobWriteStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BlobWriteStatus.ProtoReflect.Descriptor instead.
 func (*BlobWriteStatus) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{54}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *BlobWriteStatus) GetTransferId() string {
@@ -3808,7 +4160,7 @@ type BeginBlobWriteRequest struct {
 
 func (x *BeginBlobWriteRequest) Reset() {
 	*x = BeginBlobWriteRequest{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[55]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3820,7 +4172,7 @@ func (x *BeginBlobWriteRequest) String() string {
 func (*BeginBlobWriteRequest) ProtoMessage() {}
 
 func (x *BeginBlobWriteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[55]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3833,7 +4185,7 @@ func (x *BeginBlobWriteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BeginBlobWriteRequest.ProtoReflect.Descriptor instead.
 func (*BeginBlobWriteRequest) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{55}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *BeginBlobWriteRequest) GetTransferId() string {
@@ -3873,7 +4225,7 @@ type BeginBlobWriteResponse struct {
 
 func (x *BeginBlobWriteResponse) Reset() {
 	*x = BeginBlobWriteResponse{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[56]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3885,7 +4237,7 @@ func (x *BeginBlobWriteResponse) String() string {
 func (*BeginBlobWriteResponse) ProtoMessage() {}
 
 func (x *BeginBlobWriteResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[56]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3898,7 +4250,7 @@ func (x *BeginBlobWriteResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BeginBlobWriteResponse.ProtoReflect.Descriptor instead.
 func (*BeginBlobWriteResponse) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{56}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *BeginBlobWriteResponse) GetStatus() *BlobWriteStatus {
@@ -3924,7 +4276,7 @@ type WriteBlobChunkRequest struct {
 
 func (x *WriteBlobChunkRequest) Reset() {
 	*x = WriteBlobChunkRequest{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[57]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3936,7 +4288,7 @@ func (x *WriteBlobChunkRequest) String() string {
 func (*WriteBlobChunkRequest) ProtoMessage() {}
 
 func (x *WriteBlobChunkRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[57]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3949,7 +4301,7 @@ func (x *WriteBlobChunkRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WriteBlobChunkRequest.ProtoReflect.Descriptor instead.
 func (*WriteBlobChunkRequest) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{57}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *WriteBlobChunkRequest) GetTransferId() string {
@@ -3989,7 +4341,7 @@ type WriteBlobChunkResponse struct {
 
 func (x *WriteBlobChunkResponse) Reset() {
 	*x = WriteBlobChunkResponse{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[58]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4001,7 +4353,7 @@ func (x *WriteBlobChunkResponse) String() string {
 func (*WriteBlobChunkResponse) ProtoMessage() {}
 
 func (x *WriteBlobChunkResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[58]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4014,7 +4366,7 @@ func (x *WriteBlobChunkResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WriteBlobChunkResponse.ProtoReflect.Descriptor instead.
 func (*WriteBlobChunkResponse) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{58}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *WriteBlobChunkResponse) GetStatus() *BlobWriteStatus {
@@ -4033,7 +4385,7 @@ type GetBlobWriteStatusRequest struct {
 
 func (x *GetBlobWriteStatusRequest) Reset() {
 	*x = GetBlobWriteStatusRequest{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[59]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4045,7 +4397,7 @@ func (x *GetBlobWriteStatusRequest) String() string {
 func (*GetBlobWriteStatusRequest) ProtoMessage() {}
 
 func (x *GetBlobWriteStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[59]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4058,7 +4410,7 @@ func (x *GetBlobWriteStatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBlobWriteStatusRequest.ProtoReflect.Descriptor instead.
 func (*GetBlobWriteStatusRequest) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{59}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *GetBlobWriteStatusRequest) GetTransferId() string {
@@ -4077,7 +4429,7 @@ type GetBlobWriteStatusResponse struct {
 
 func (x *GetBlobWriteStatusResponse) Reset() {
 	*x = GetBlobWriteStatusResponse{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[60]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4089,7 +4441,7 @@ func (x *GetBlobWriteStatusResponse) String() string {
 func (*GetBlobWriteStatusResponse) ProtoMessage() {}
 
 func (x *GetBlobWriteStatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[60]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4102,7 +4454,7 @@ func (x *GetBlobWriteStatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBlobWriteStatusResponse.ProtoReflect.Descriptor instead.
 func (*GetBlobWriteStatusResponse) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{60}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *GetBlobWriteStatusResponse) GetStatus() *BlobWriteStatus {
@@ -4124,7 +4476,7 @@ type SendFileRequest struct {
 
 func (x *SendFileRequest) Reset() {
 	*x = SendFileRequest{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[61]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4136,7 +4488,7 @@ func (x *SendFileRequest) String() string {
 func (*SendFileRequest) ProtoMessage() {}
 
 func (x *SendFileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[61]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4149,7 +4501,7 @@ func (x *SendFileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendFileRequest.ProtoReflect.Descriptor instead.
 func (*SendFileRequest) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{61}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *SendFileRequest) GetSessionId() string {
@@ -4175,7 +4527,7 @@ type SendFileResponse struct {
 
 func (x *SendFileResponse) Reset() {
 	*x = SendFileResponse{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[62]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4187,7 +4539,7 @@ func (x *SendFileResponse) String() string {
 func (*SendFileResponse) ProtoMessage() {}
 
 func (x *SendFileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[62]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4200,7 +4552,7 @@ func (x *SendFileResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendFileResponse.ProtoReflect.Descriptor instead.
 func (*SendFileResponse) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{62}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *SendFileResponse) GetFile() *SharedFile {
@@ -4220,7 +4572,7 @@ type SharedFileSource struct {
 
 func (x *SharedFileSource) Reset() {
 	*x = SharedFileSource{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[63]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4232,7 +4584,7 @@ func (x *SharedFileSource) String() string {
 func (*SharedFileSource) ProtoMessage() {}
 
 func (x *SharedFileSource) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[63]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4245,7 +4597,7 @@ func (x *SharedFileSource) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SharedFileSource.ProtoReflect.Descriptor instead.
 func (*SharedFileSource) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{63}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *SharedFileSource) GetSessionId() string {
@@ -4274,7 +4626,7 @@ type BlobReadSource struct {
 
 func (x *BlobReadSource) Reset() {
 	*x = BlobReadSource{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[64]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4286,7 +4638,7 @@ func (x *BlobReadSource) String() string {
 func (*BlobReadSource) ProtoMessage() {}
 
 func (x *BlobReadSource) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[64]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4299,7 +4651,7 @@ func (x *BlobReadSource) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BlobReadSource.ProtoReflect.Descriptor instead.
 func (*BlobReadSource) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{64}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *BlobReadSource) GetSource() isBlobReadSource_Source {
@@ -4340,7 +4692,7 @@ type ReadBlobChunkRequest struct {
 
 func (x *ReadBlobChunkRequest) Reset() {
 	*x = ReadBlobChunkRequest{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[65]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4352,7 +4704,7 @@ func (x *ReadBlobChunkRequest) String() string {
 func (*ReadBlobChunkRequest) ProtoMessage() {}
 
 func (x *ReadBlobChunkRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[65]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4365,7 +4717,7 @@ func (x *ReadBlobChunkRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadBlobChunkRequest.ProtoReflect.Descriptor instead.
 func (*ReadBlobChunkRequest) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{65}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *ReadBlobChunkRequest) GetSource() *BlobReadSource {
@@ -4396,7 +4748,7 @@ type ReadBlobChunkResponse struct {
 
 func (x *ReadBlobChunkResponse) Reset() {
 	*x = ReadBlobChunkResponse{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[66]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4408,7 +4760,7 @@ func (x *ReadBlobChunkResponse) String() string {
 func (*ReadBlobChunkResponse) ProtoMessage() {}
 
 func (x *ReadBlobChunkResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[66]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4421,7 +4773,7 @@ func (x *ReadBlobChunkResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadBlobChunkResponse.ProtoReflect.Descriptor instead.
 func (*ReadBlobChunkResponse) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{66}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *ReadBlobChunkResponse) GetData() []byte {
@@ -4447,7 +4799,7 @@ type CommitBlobWriteRequest struct {
 
 func (x *CommitBlobWriteRequest) Reset() {
 	*x = CommitBlobWriteRequest{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[67]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4459,7 +4811,7 @@ func (x *CommitBlobWriteRequest) String() string {
 func (*CommitBlobWriteRequest) ProtoMessage() {}
 
 func (x *CommitBlobWriteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[67]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4472,7 +4824,7 @@ func (x *CommitBlobWriteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommitBlobWriteRequest.ProtoReflect.Descriptor instead.
 func (*CommitBlobWriteRequest) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{67}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *CommitBlobWriteRequest) GetTransferId() string {
@@ -4491,7 +4843,7 @@ type CommitBlobWriteResponse struct {
 
 func (x *CommitBlobWriteResponse) Reset() {
 	*x = CommitBlobWriteResponse{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[68]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4503,7 +4855,7 @@ func (x *CommitBlobWriteResponse) String() string {
 func (*CommitBlobWriteResponse) ProtoMessage() {}
 
 func (x *CommitBlobWriteResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[68]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4516,7 +4868,7 @@ func (x *CommitBlobWriteResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommitBlobWriteResponse.ProtoReflect.Descriptor instead.
 func (*CommitBlobWriteResponse) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{68}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{71}
 }
 
 func (x *CommitBlobWriteResponse) GetStatus() *BlobWriteStatus {
@@ -4535,7 +4887,7 @@ type AbortBlobWriteRequest struct {
 
 func (x *AbortBlobWriteRequest) Reset() {
 	*x = AbortBlobWriteRequest{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[69]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4547,7 +4899,7 @@ func (x *AbortBlobWriteRequest) String() string {
 func (*AbortBlobWriteRequest) ProtoMessage() {}
 
 func (x *AbortBlobWriteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[69]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4560,7 +4912,7 @@ func (x *AbortBlobWriteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AbortBlobWriteRequest.ProtoReflect.Descriptor instead.
 func (*AbortBlobWriteRequest) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{69}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{72}
 }
 
 func (x *AbortBlobWriteRequest) GetTransferId() string {
@@ -4578,7 +4930,7 @@ type AbortBlobWriteResponse struct {
 
 func (x *AbortBlobWriteResponse) Reset() {
 	*x = AbortBlobWriteResponse{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[70]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4590,7 +4942,7 @@ func (x *AbortBlobWriteResponse) String() string {
 func (*AbortBlobWriteResponse) ProtoMessage() {}
 
 func (x *AbortBlobWriteResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[70]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4603,7 +4955,7 @@ func (x *AbortBlobWriteResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AbortBlobWriteResponse.ProtoReflect.Descriptor instead.
 func (*AbortBlobWriteResponse) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{70}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{73}
 }
 
 // Upload bytes and reservations include both images and files. Used files are
@@ -4625,7 +4977,7 @@ type ImageStorageUsage struct {
 
 func (x *ImageStorageUsage) Reset() {
 	*x = ImageStorageUsage{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[71]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4637,7 +4989,7 @@ func (x *ImageStorageUsage) String() string {
 func (*ImageStorageUsage) ProtoMessage() {}
 
 func (x *ImageStorageUsage) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[71]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4650,7 +5002,7 @@ func (x *ImageStorageUsage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ImageStorageUsage.ProtoReflect.Descriptor instead.
 func (*ImageStorageUsage) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{71}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{74}
 }
 
 func (x *ImageStorageUsage) GetEmergencyReserveBytes() int64 {
@@ -4713,7 +5065,7 @@ type ImageSessionStorage struct {
 
 func (x *ImageSessionStorage) Reset() {
 	*x = ImageSessionStorage{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[72]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4725,7 +5077,7 @@ func (x *ImageSessionStorage) String() string {
 func (*ImageSessionStorage) ProtoMessage() {}
 
 func (x *ImageSessionStorage) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[72]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4738,7 +5090,7 @@ func (x *ImageSessionStorage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ImageSessionStorage.ProtoReflect.Descriptor instead.
 func (*ImageSessionStorage) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{72}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *ImageSessionStorage) GetSessionId() string {
@@ -4786,7 +5138,7 @@ type ScheduleRequest struct {
 
 func (x *ScheduleRequest) Reset() {
 	*x = ScheduleRequest{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[73]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4798,7 +5150,7 @@ func (x *ScheduleRequest) String() string {
 func (*ScheduleRequest) ProtoMessage() {}
 
 func (x *ScheduleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[73]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4811,7 +5163,7 @@ func (x *ScheduleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleRequest.ProtoReflect.Descriptor instead.
 func (*ScheduleRequest) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{73}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{76}
 }
 
 func (x *ScheduleRequest) GetOperation() string {
@@ -4867,7 +5219,7 @@ type ScheduleResponse struct {
 
 func (x *ScheduleResponse) Reset() {
 	*x = ScheduleResponse{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[74]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4879,7 +5231,7 @@ func (x *ScheduleResponse) String() string {
 func (*ScheduleResponse) ProtoMessage() {}
 
 func (x *ScheduleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[74]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4892,7 +5244,7 @@ func (x *ScheduleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleResponse.ProtoReflect.Descriptor instead.
 func (*ScheduleResponse) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{74}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{77}
 }
 
 func (x *ScheduleResponse) GetResultJson() []byte {
@@ -4911,7 +5263,7 @@ type GetMachineStatusRequest struct {
 
 func (x *GetMachineStatusRequest) Reset() {
 	*x = GetMachineStatusRequest{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[75]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4923,7 +5275,7 @@ func (x *GetMachineStatusRequest) String() string {
 func (*GetMachineStatusRequest) ProtoMessage() {}
 
 func (x *GetMachineStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[75]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4936,7 +5288,7 @@ func (x *GetMachineStatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMachineStatusRequest.ProtoReflect.Descriptor instead.
 func (*GetMachineStatusRequest) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{75}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{78}
 }
 
 type DiskStatus struct {
@@ -4953,7 +5305,7 @@ type DiskStatus struct {
 
 func (x *DiskStatus) Reset() {
 	*x = DiskStatus{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[76]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4965,7 +5317,7 @@ func (x *DiskStatus) String() string {
 func (*DiskStatus) ProtoMessage() {}
 
 func (x *DiskStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[76]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4978,7 +5330,7 @@ func (x *DiskStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiskStatus.ProtoReflect.Descriptor instead.
 func (*DiskStatus) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{76}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{79}
 }
 
 func (x *DiskStatus) GetObservedMs() int64 {
@@ -5034,7 +5386,7 @@ type MachineSample struct {
 
 func (x *MachineSample) Reset() {
 	*x = MachineSample{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[77]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[80]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5046,7 +5398,7 @@ func (x *MachineSample) String() string {
 func (*MachineSample) ProtoMessage() {}
 
 func (x *MachineSample) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[77]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[80]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5059,7 +5411,7 @@ func (x *MachineSample) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MachineSample.ProtoReflect.Descriptor instead.
 func (*MachineSample) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{77}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{80}
 }
 
 func (x *MachineSample) GetTimeMs() int64 {
@@ -5096,7 +5448,7 @@ type ResourceUsage struct {
 
 func (x *ResourceUsage) Reset() {
 	*x = ResourceUsage{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[78]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[81]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5108,7 +5460,7 @@ func (x *ResourceUsage) String() string {
 func (*ResourceUsage) ProtoMessage() {}
 
 func (x *ResourceUsage) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[78]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[81]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5121,7 +5473,7 @@ func (x *ResourceUsage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResourceUsage.ProtoReflect.Descriptor instead.
 func (*ResourceUsage) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{78}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{81}
 }
 
 func (x *ResourceUsage) GetId() string {
@@ -5169,7 +5521,7 @@ type MachineBattery struct {
 
 func (x *MachineBattery) Reset() {
 	*x = MachineBattery{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[79]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[82]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5181,7 +5533,7 @@ func (x *MachineBattery) String() string {
 func (*MachineBattery) ProtoMessage() {}
 
 func (x *MachineBattery) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[79]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[82]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5194,7 +5546,7 @@ func (x *MachineBattery) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MachineBattery.ProtoReflect.Descriptor instead.
 func (*MachineBattery) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{79}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{82}
 }
 
 func (x *MachineBattery) GetPercent() float64 {
@@ -5238,7 +5590,7 @@ type MachineStatus struct {
 
 func (x *MachineStatus) Reset() {
 	*x = MachineStatus{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[80]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[83]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5250,7 +5602,7 @@ func (x *MachineStatus) String() string {
 func (*MachineStatus) ProtoMessage() {}
 
 func (x *MachineStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[80]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[83]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5263,7 +5615,7 @@ func (x *MachineStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MachineStatus.ProtoReflect.Descriptor instead.
 func (*MachineStatus) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{80}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{83}
 }
 
 func (x *MachineStatus) GetObservedMs() int64 {
@@ -5395,7 +5747,7 @@ type MachineError struct {
 
 func (x *MachineError) Reset() {
 	*x = MachineError{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[81]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[84]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5407,7 +5759,7 @@ func (x *MachineError) String() string {
 func (*MachineError) ProtoMessage() {}
 
 func (x *MachineError) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[81]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[84]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5420,7 +5772,7 @@ func (x *MachineError) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MachineError.ProtoReflect.Descriptor instead.
 func (*MachineError) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{81}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{84}
 }
 
 func (x *MachineError) GetCode() string {
@@ -5449,7 +5801,7 @@ type GetUsageStatsRequest struct {
 
 func (x *GetUsageStatsRequest) Reset() {
 	*x = GetUsageStatsRequest{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[82]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[85]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5461,7 +5813,7 @@ func (x *GetUsageStatsRequest) String() string {
 func (*GetUsageStatsRequest) ProtoMessage() {}
 
 func (x *GetUsageStatsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[82]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[85]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5474,7 +5826,7 @@ func (x *GetUsageStatsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUsageStatsRequest.ProtoReflect.Descriptor instead.
 func (*GetUsageStatsRequest) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{82}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{85}
 }
 
 func (x *GetUsageStatsRequest) GetPreset() UsageRangePreset {
@@ -5544,7 +5896,7 @@ type UsageAgentSource struct {
 
 func (x *UsageAgentSource) Reset() {
 	*x = UsageAgentSource{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[83]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[86]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5556,7 +5908,7 @@ func (x *UsageAgentSource) String() string {
 func (*UsageAgentSource) ProtoMessage() {}
 
 func (x *UsageAgentSource) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[83]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[86]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5569,7 +5921,7 @@ func (x *UsageAgentSource) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UsageAgentSource.ProtoReflect.Descriptor instead.
 func (*UsageAgentSource) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{83}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{86}
 }
 
 func (x *UsageAgentSource) GetAgent() Agent {
@@ -5616,7 +5968,7 @@ type UsageBucketPoint struct {
 
 func (x *UsageBucketPoint) Reset() {
 	*x = UsageBucketPoint{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[84]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[87]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5628,7 +5980,7 @@ func (x *UsageBucketPoint) String() string {
 func (*UsageBucketPoint) ProtoMessage() {}
 
 func (x *UsageBucketPoint) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[84]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[87]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5641,7 +5993,7 @@ func (x *UsageBucketPoint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UsageBucketPoint.ProtoReflect.Descriptor instead.
 func (*UsageBucketPoint) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{84}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{87}
 }
 
 func (x *UsageBucketPoint) GetStartMs() int64 {
@@ -5776,7 +6128,7 @@ type UsagePeriodSummary struct {
 
 func (x *UsagePeriodSummary) Reset() {
 	*x = UsagePeriodSummary{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[85]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[88]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5788,7 +6140,7 @@ func (x *UsagePeriodSummary) String() string {
 func (*UsagePeriodSummary) ProtoMessage() {}
 
 func (x *UsagePeriodSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[85]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[88]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5801,7 +6153,7 @@ func (x *UsagePeriodSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UsagePeriodSummary.ProtoReflect.Descriptor instead.
 func (*UsagePeriodSummary) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{85}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{88}
 }
 
 func (x *UsagePeriodSummary) GetUncachedInputTokens() uint64 {
@@ -5951,7 +6303,7 @@ type UsageSeries struct {
 
 func (x *UsageSeries) Reset() {
 	*x = UsageSeries{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[86]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[89]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5963,7 +6315,7 @@ func (x *UsageSeries) String() string {
 func (*UsageSeries) ProtoMessage() {}
 
 func (x *UsageSeries) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[86]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[89]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5976,7 +6328,7 @@ func (x *UsageSeries) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UsageSeries.ProtoReflect.Descriptor instead.
 func (*UsageSeries) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{86}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{89}
 }
 
 func (x *UsageSeries) GetAgent() Agent {
@@ -6040,7 +6392,7 @@ type UsageStatsResponse struct {
 
 func (x *UsageStatsResponse) Reset() {
 	*x = UsageStatsResponse{}
-	mi := &file_remoteagent_v1_local_proto_msgTypes[87]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[90]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6052,7 +6404,7 @@ func (x *UsageStatsResponse) String() string {
 func (*UsageStatsResponse) ProtoMessage() {}
 
 func (x *UsageStatsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_local_proto_msgTypes[87]
+	mi := &file_remoteagent_v1_local_proto_msgTypes[90]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6065,7 +6417,7 @@ func (x *UsageStatsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UsageStatsResponse.ProtoReflect.Descriptor instead.
 func (*UsageStatsResponse) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{87}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{90}
 }
 
 func (x *UsageStatsResponse) GetPreset() UsageRangePreset {
@@ -6149,7 +6501,7 @@ var File_remoteagent_v1_local_proto protoreflect.FileDescriptor
 
 const file_remoteagent_v1_local_proto_rawDesc = "" +
 	"\n" +
-	"\x1aremoteagent/v1/local.proto\x12\x0eremoteagent.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1aremoteagent/v1/event.proto\"\xc8\v\n" +
+	"\x1aremoteagent/v1/local.proto\x12\x0eremoteagent.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1aremoteagent/v1/event.proto\"\x93\f\n" +
 	"\aSession\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x10\n" +
 	"\x03cwd\x18\x02 \x01(\tR\x03cwd\x12!\n" +
@@ -6194,10 +6546,11 @@ const file_remoteagent_v1_local_proto_rawDesc = "" +
 	"\n" +
 	"task_owned\x18$ \x01(\bR\ttaskOwned\x12\x1f\n" +
 	"\vmode_locked\x18% \x01(\bR\n" +
-	"modeLocked\"S\n" +
+	"modeLocked\x12I\n" +
+	"\forchestrator\x18& \x01(\v2%.remoteagent.v1.OrchestratorSelectionR\forchestrator\"S\n" +
 	"\x17MachineReplacementProof\x12\x1a\n" +
 	"\bapproval\x18\x01 \x01(\fR\bapproval\x12\x1c\n" +
-	"\tsignature\x18\x02 \x01(\fR\tsignature\"\xc3\x03\n" +
+	"\tsignature\x18\x02 \x01(\fR\tsignature\"\x8e\x04\n" +
 	"\x14CreateSessionRequest\x12\x10\n" +
 	"\x03cwd\x18\x01 \x01(\tR\x03cwd\x12\x12\n" +
 	"\x04args\x18\x02 \x03(\tR\x04args\x12?\n" +
@@ -6209,7 +6562,8 @@ const file_remoteagent_v1_local_proto_rawDesc = "" +
 	"\x05agent\x18\b \x01(\x0e2\x15.remoteagent.v1.AgentR\x05agent\x12\x1b\n" +
 	"\timage_ids\x18\t \x03(\tR\bimageIds\x12)\n" +
 	"\x10standard_context\x18\v \x01(\bR\x0fstandardContext\x12\x19\n" +
-	"\bfile_ids\x18\f \x03(\tR\afileIds\x1a6\n" +
+	"\bfile_ids\x18\f \x03(\tR\afileIds\x12I\n" +
+	"\forchestrator\x18\r \x01(\v2%.remoteagent.v1.OrchestratorSelectionR\forchestrator\x1a6\n" +
 	"\bEnvEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01J\x04\b\n" +
@@ -6298,7 +6652,32 @@ const file_remoteagent_v1_local_proto_rawDesc = "" +
 	"\x06effort\x18\x03 \x01(\tR\x06effort\"\x12\n" +
 	"\x10SetModelResponse\"@\n" +
 	"\x11ListModelsRequest\x12+\n" +
-	"\x05agent\x18\x01 \x01(\x0e2\x15.remoteagent.v1.AgentR\x05agent\"\xf7\x01\n" +
+	"\x05agent\x18\x01 \x01(\x0e2\x15.remoteagent.v1.AgentR\x05agent\"\x8f\x01\n" +
+	"\x15OrchestratorRoleModel\x12\x12\n" +
+	"\x04slug\x18\x01 \x01(\tR\x04slug\x12!\n" +
+	"\fdisplay_name\x18\x02 \x01(\tR\vdisplayName\x12\x18\n" +
+	"\aefforts\x18\x03 \x03(\tR\aefforts\x12%\n" +
+	"\x0edefault_effort\x18\x04 \x01(\tR\rdefaultEffort\"j\n" +
+	"\x12OrchestratorPreset\x12\x12\n" +
+	"\x04slug\x18\x01 \x01(\tR\x04slug\x12!\n" +
+	"\fdisplay_name\x18\x02 \x01(\tR\vdisplayName\x12\x1d\n" +
+	"\n" +
+	"short_name\x18\x03 \x01(\tR\tshortName\"\x99\x05\n" +
+	"\x10OrchestratorInfo\x124\n" +
+	"\x04mode\x18\x01 \x01(\x0e2 .remoteagent.v1.OrchestratorModeR\x04mode\x12\x1f\n" +
+	"\vlaunch_slug\x18\x02 \x01(\tR\n" +
+	"launchSlug\x12A\n" +
+	"\bplanners\x18\x03 \x03(\v2%.remoteagent.v1.OrchestratorRoleModelR\bplanners\x12C\n" +
+	"\texecutors\x18\x04 \x03(\v2%.remoteagent.v1.OrchestratorRoleModelR\texecutors\x122\n" +
+	"\x15default_planner_model\x18\x05 \x01(\tR\x13defaultPlannerModel\x124\n" +
+	"\x16default_planner_effort\x18\x06 \x01(\tR\x14defaultPlannerEffort\x124\n" +
+	"\x16default_executor_model\x18\a \x01(\tR\x14defaultExecutorModel\x126\n" +
+	"\x17default_executor_effort\x18\b \x01(\tR\x15defaultExecutorEffort\x12<\n" +
+	"\apresets\x18\t \x03(\v2\".remoteagent.v1.OrchestratorPresetR\apresets\x12.\n" +
+	"\x13default_preset_slug\x18\n" +
+	" \x01(\tR\x11defaultPresetSlug\x12.\n" +
+	"\x13fixed_planner_label\x18\v \x01(\tR\x11fixedPlannerLabel\x120\n" +
+	"\x14fixed_executor_label\x18\f \x01(\tR\x12fixedExecutorLabel\"\xbd\x02\n" +
 	"\tModelInfo\x12\x12\n" +
 	"\x04slug\x18\x01 \x01(\tR\x04slug\x12!\n" +
 	"\fdisplay_name\x18\x02 \x01(\tR\vdisplayName\x12 \n" +
@@ -6306,7 +6685,8 @@ const file_remoteagent_v1_local_proto_rawDesc = "" +
 	"\aefforts\x18\x04 \x03(\tR\aefforts\x12%\n" +
 	"\x0edefault_effort\x18\x05 \x01(\tR\rdefaultEffort\x12%\n" +
 	"\x0econtext_window\x18\x06 \x01(\x03R\rcontextWindow\x12)\n" +
-	"\x10auto_unavailable\x18\a \x01(\bR\x0fautoUnavailable\"l\n" +
+	"\x10auto_unavailable\x18\a \x01(\bR\x0fautoUnavailable\x12D\n" +
+	"\forchestrator\x18\b \x01(\v2 .remoteagent.v1.OrchestratorInfoR\forchestrator\"l\n" +
 	"\x12ListModelsResponse\x121\n" +
 	"\x06models\x18\x01 \x03(\v2\x19.remoteagent.v1.ModelInfoR\x06models\x12#\n" +
 	"\rdefault_model\x18\x02 \x01(\tR\fdefaultModel\"i\n" +
@@ -6349,11 +6729,12 @@ const file_remoteagent_v1_local_proto_rawDesc = "" +
 	"\x12idle_close_minutes\x18\b \x01(\x05R\x10idleCloseMinutes\x12>\n" +
 	"\x0fdisabled_agents\x18\t \x03(\x0e2\x15.remoteagent.v1.AgentR\x0edisabledAgents\x12\x1a\n" +
 	"\brevision\x18\n" +
-	" \x01(\x04R\brevision\"o\n" +
+	" \x01(\x04R\brevision\"\xba\x01\n" +
 	"\rAgentDefaults\x12\x14\n" +
 	"\x05model\x18\x01 \x01(\tR\x05model\x12\x16\n" +
 	"\x06effort\x18\x02 \x01(\tR\x06effort\x120\n" +
-	"\x04mode\x18\x03 \x01(\x0e2\x1c.remoteagent.v1.ApprovalModeR\x04mode\"\x14\n" +
+	"\x04mode\x18\x03 \x01(\x0e2\x1c.remoteagent.v1.ApprovalModeR\x04mode\x12I\n" +
+	"\forchestrator\x18\x04 \x01(\v2%.remoteagent.v1.OrchestratorSelectionR\forchestrator\"\x14\n" +
 	"\x12GetSettingsRequest\"\x99\x01\n" +
 	"\x13GetSettingsResponse\x12:\n" +
 	"\bsettings\x18\x01 \x01(\v2\x1e.remoteagent.v1.DaemonSettingsR\bsettings\x12F\n" +
@@ -6609,7 +6990,12 @@ const file_remoteagent_v1_local_proto_rawDesc = "" +
 	"\x1bprevious_period_backfilling\x18\t \x01(\bR\x19previousPeriodBackfilling\x12:\n" +
 	"\asources\x18\n" +
 	" \x03(\v2 .remoteagent.v1.UsageAgentSourceR\asources\x123\n" +
-	"\x06series\x18\v \x03(\v2\x1b.remoteagent.v1.UsageSeriesR\x06series*\x88\x01\n" +
+	"\x06series\x18\v \x03(\v2\x1b.remoteagent.v1.UsageSeriesR\x06series*\x99\x01\n" +
+	"\x10OrchestratorMode\x12!\n" +
+	"\x1dORCHESTRATOR_MODE_UNSPECIFIED\x10\x00\x12\x1f\n" +
+	"\x1bORCHESTRATOR_MODE_DUAL_ROLE\x10\x01\x12$\n" +
+	" ORCHESTRATOR_MODE_LEGACY_PRESETS\x10\x02\x12\x1b\n" +
+	"\x17ORCHESTRATOR_MODE_FIXED\x10\x03*\x88\x01\n" +
 	"\n" +
 	"PlanChoice\x12\x1b\n" +
 	"\x17PLAN_CHOICE_UNSPECIFIED\x10\x00\x12\x19\n" +
@@ -6698,251 +7084,264 @@ func file_remoteagent_v1_local_proto_rawDescGZIP() []byte {
 	return file_remoteagent_v1_local_proto_rawDescData
 }
 
-var file_remoteagent_v1_local_proto_enumTypes = make([]protoimpl.EnumInfo, 7)
-var file_remoteagent_v1_local_proto_msgTypes = make([]protoimpl.MessageInfo, 89)
+var file_remoteagent_v1_local_proto_enumTypes = make([]protoimpl.EnumInfo, 8)
+var file_remoteagent_v1_local_proto_msgTypes = make([]protoimpl.MessageInfo, 92)
 var file_remoteagent_v1_local_proto_goTypes = []any{
-	(PlanChoice)(0),                    // 0: remoteagent.v1.PlanChoice
-	(BlobKind)(0),                      // 1: remoteagent.v1.BlobKind
-	(BlobWriteState)(0),                // 2: remoteagent.v1.BlobWriteState
-	(ResourcePressure)(0),              // 3: remoteagent.v1.ResourcePressure
-	(UsageRangePreset)(0),              // 4: remoteagent.v1.UsageRangePreset
-	(UsageBucketGranularity)(0),        // 5: remoteagent.v1.UsageBucketGranularity
-	(UsageSourceState)(0),              // 6: remoteagent.v1.UsageSourceState
-	(*Session)(nil),                    // 7: remoteagent.v1.Session
-	(*MachineReplacementProof)(nil),    // 8: remoteagent.v1.MachineReplacementProof
-	(*CreateSessionRequest)(nil),       // 9: remoteagent.v1.CreateSessionRequest
-	(*CreateSessionResponse)(nil),      // 10: remoteagent.v1.CreateSessionResponse
-	(*ListSessionsRequest)(nil),        // 11: remoteagent.v1.ListSessionsRequest
-	(*ListSessionsResponse)(nil),       // 12: remoteagent.v1.ListSessionsResponse
-	(*GetSessionRequest)(nil),          // 13: remoteagent.v1.GetSessionRequest
-	(*GetSessionResponse)(nil),         // 14: remoteagent.v1.GetSessionResponse
-	(*SendRequest)(nil),                // 15: remoteagent.v1.SendRequest
-	(*SendResponse)(nil),               // 16: remoteagent.v1.SendResponse
-	(*InterruptRequest)(nil),           // 17: remoteagent.v1.InterruptRequest
-	(*InterruptResponse)(nil),          // 18: remoteagent.v1.InterruptResponse
-	(*StopSessionRequest)(nil),         // 19: remoteagent.v1.StopSessionRequest
-	(*StopSessionResponse)(nil),        // 20: remoteagent.v1.StopSessionResponse
-	(*CancelInputRequest)(nil),         // 21: remoteagent.v1.CancelInputRequest
-	(*CancelInputResponse)(nil),        // 22: remoteagent.v1.CancelInputResponse
-	(*ResumeInputRequest)(nil),         // 23: remoteagent.v1.ResumeInputRequest
-	(*ResumeInputResponse)(nil),        // 24: remoteagent.v1.ResumeInputResponse
-	(*ResolveApprovalRequest)(nil),     // 25: remoteagent.v1.ResolveApprovalRequest
-	(*ResolveApprovalResponse)(nil),    // 26: remoteagent.v1.ResolveApprovalResponse
-	(*AnswerQuestionRequest)(nil),      // 27: remoteagent.v1.AnswerQuestionRequest
-	(*AnswerQuestionResponse)(nil),     // 28: remoteagent.v1.AnswerQuestionResponse
-	(*WatchEventsRequest)(nil),         // 29: remoteagent.v1.WatchEventsRequest
-	(*WatchEventsResponse)(nil),        // 30: remoteagent.v1.WatchEventsResponse
-	(*HookRequest)(nil),                // 31: remoteagent.v1.HookRequest
-	(*HookResponse)(nil),               // 32: remoteagent.v1.HookResponse
-	(*SetModelRequest)(nil),            // 33: remoteagent.v1.SetModelRequest
-	(*SetModelResponse)(nil),           // 34: remoteagent.v1.SetModelResponse
-	(*ListModelsRequest)(nil),          // 35: remoteagent.v1.ListModelsRequest
-	(*ModelInfo)(nil),                  // 36: remoteagent.v1.ModelInfo
-	(*ListModelsResponse)(nil),         // 37: remoteagent.v1.ListModelsResponse
-	(*SetApprovalModeRequest)(nil),     // 38: remoteagent.v1.SetApprovalModeRequest
-	(*SetApprovalModeResponse)(nil),    // 39: remoteagent.v1.SetApprovalModeResponse
-	(*RenameSessionRequest)(nil),       // 40: remoteagent.v1.RenameSessionRequest
-	(*RenameSessionResponse)(nil),      // 41: remoteagent.v1.RenameSessionResponse
-	(*CompactRequest)(nil),             // 42: remoteagent.v1.CompactRequest
-	(*CompactResponse)(nil),            // 43: remoteagent.v1.CompactResponse
-	(*AnswerPlanRequest)(nil),          // 44: remoteagent.v1.AnswerPlanRequest
-	(*AnswerPlanResponse)(nil),         // 45: remoteagent.v1.AnswerPlanResponse
-	(*ListDirectoriesRequest)(nil),     // 46: remoteagent.v1.ListDirectoriesRequest
-	(*ListDirectoriesResponse)(nil),    // 47: remoteagent.v1.ListDirectoriesResponse
-	(*DaemonSettings)(nil),             // 48: remoteagent.v1.DaemonSettings
-	(*AgentDefaults)(nil),              // 49: remoteagent.v1.AgentDefaults
-	(*GetSettingsRequest)(nil),         // 50: remoteagent.v1.GetSettingsRequest
-	(*GetSettingsResponse)(nil),        // 51: remoteagent.v1.GetSettingsResponse
-	(*UpdateSettingsRequest)(nil),      // 52: remoteagent.v1.UpdateSettingsRequest
-	(*UpdateSettingsResponse)(nil),     // 53: remoteagent.v1.UpdateSettingsResponse
-	(*ResumeSessionRequest)(nil),       // 54: remoteagent.v1.ResumeSessionRequest
-	(*ResumeSessionResponse)(nil),      // 55: remoteagent.v1.ResumeSessionResponse
-	(*ForkSessionRequest)(nil),         // 56: remoteagent.v1.ForkSessionRequest
-	(*ForkSessionResponse)(nil),        // 57: remoteagent.v1.ForkSessionResponse
-	(*AttachmentImageTarget)(nil),      // 58: remoteagent.v1.AttachmentImageTarget
-	(*AttachmentFileTarget)(nil),       // 59: remoteagent.v1.AttachmentFileTarget
-	(*BlobWriteTarget)(nil),            // 60: remoteagent.v1.BlobWriteTarget
-	(*BlobWriteStatus)(nil),            // 61: remoteagent.v1.BlobWriteStatus
-	(*BeginBlobWriteRequest)(nil),      // 62: remoteagent.v1.BeginBlobWriteRequest
-	(*BeginBlobWriteResponse)(nil),     // 63: remoteagent.v1.BeginBlobWriteResponse
-	(*WriteBlobChunkRequest)(nil),      // 64: remoteagent.v1.WriteBlobChunkRequest
-	(*WriteBlobChunkResponse)(nil),     // 65: remoteagent.v1.WriteBlobChunkResponse
-	(*GetBlobWriteStatusRequest)(nil),  // 66: remoteagent.v1.GetBlobWriteStatusRequest
-	(*GetBlobWriteStatusResponse)(nil), // 67: remoteagent.v1.GetBlobWriteStatusResponse
-	(*SendFileRequest)(nil),            // 68: remoteagent.v1.SendFileRequest
-	(*SendFileResponse)(nil),           // 69: remoteagent.v1.SendFileResponse
-	(*SharedFileSource)(nil),           // 70: remoteagent.v1.SharedFileSource
-	(*BlobReadSource)(nil),             // 71: remoteagent.v1.BlobReadSource
-	(*ReadBlobChunkRequest)(nil),       // 72: remoteagent.v1.ReadBlobChunkRequest
-	(*ReadBlobChunkResponse)(nil),      // 73: remoteagent.v1.ReadBlobChunkResponse
-	(*CommitBlobWriteRequest)(nil),     // 74: remoteagent.v1.CommitBlobWriteRequest
-	(*CommitBlobWriteResponse)(nil),    // 75: remoteagent.v1.CommitBlobWriteResponse
-	(*AbortBlobWriteRequest)(nil),      // 76: remoteagent.v1.AbortBlobWriteRequest
-	(*AbortBlobWriteResponse)(nil),     // 77: remoteagent.v1.AbortBlobWriteResponse
-	(*ImageStorageUsage)(nil),          // 78: remoteagent.v1.ImageStorageUsage
-	(*ImageSessionStorage)(nil),        // 79: remoteagent.v1.ImageSessionStorage
-	(*ScheduleRequest)(nil),            // 80: remoteagent.v1.ScheduleRequest
-	(*ScheduleResponse)(nil),           // 81: remoteagent.v1.ScheduleResponse
-	(*GetMachineStatusRequest)(nil),    // 82: remoteagent.v1.GetMachineStatusRequest
-	(*DiskStatus)(nil),                 // 83: remoteagent.v1.DiskStatus
-	(*MachineSample)(nil),              // 84: remoteagent.v1.MachineSample
-	(*ResourceUsage)(nil),              // 85: remoteagent.v1.ResourceUsage
-	(*MachineBattery)(nil),             // 86: remoteagent.v1.MachineBattery
-	(*MachineStatus)(nil),              // 87: remoteagent.v1.MachineStatus
-	(*MachineError)(nil),               // 88: remoteagent.v1.MachineError
-	(*GetUsageStatsRequest)(nil),       // 89: remoteagent.v1.GetUsageStatsRequest
-	(*UsageAgentSource)(nil),           // 90: remoteagent.v1.UsageAgentSource
-	(*UsageBucketPoint)(nil),           // 91: remoteagent.v1.UsageBucketPoint
-	(*UsagePeriodSummary)(nil),         // 92: remoteagent.v1.UsagePeriodSummary
-	(*UsageSeries)(nil),                // 93: remoteagent.v1.UsageSeries
-	(*UsageStatsResponse)(nil),         // 94: remoteagent.v1.UsageStatsResponse
-	nil,                                // 95: remoteagent.v1.CreateSessionRequest.EnvEntry
-	(SessionStatus)(0),                 // 96: remoteagent.v1.SessionStatus
-	(*timestamppb.Timestamp)(nil),      // 97: google.protobuf.Timestamp
-	(Agent)(0),                         // 98: remoteagent.v1.Agent
-	(ApprovalMode)(0),                  // 99: remoteagent.v1.ApprovalMode
-	(SendMode)(0),                      // 100: remoteagent.v1.SendMode
-	(*Event)(nil),                      // 101: remoteagent.v1.Event
-	(ImageFormat)(0),                   // 102: remoteagent.v1.ImageFormat
-	(*SharedFile)(nil),                 // 103: remoteagent.v1.SharedFile
+	(OrchestratorMode)(0),              // 0: remoteagent.v1.OrchestratorMode
+	(PlanChoice)(0),                    // 1: remoteagent.v1.PlanChoice
+	(BlobKind)(0),                      // 2: remoteagent.v1.BlobKind
+	(BlobWriteState)(0),                // 3: remoteagent.v1.BlobWriteState
+	(ResourcePressure)(0),              // 4: remoteagent.v1.ResourcePressure
+	(UsageRangePreset)(0),              // 5: remoteagent.v1.UsageRangePreset
+	(UsageBucketGranularity)(0),        // 6: remoteagent.v1.UsageBucketGranularity
+	(UsageSourceState)(0),              // 7: remoteagent.v1.UsageSourceState
+	(*Session)(nil),                    // 8: remoteagent.v1.Session
+	(*MachineReplacementProof)(nil),    // 9: remoteagent.v1.MachineReplacementProof
+	(*CreateSessionRequest)(nil),       // 10: remoteagent.v1.CreateSessionRequest
+	(*CreateSessionResponse)(nil),      // 11: remoteagent.v1.CreateSessionResponse
+	(*ListSessionsRequest)(nil),        // 12: remoteagent.v1.ListSessionsRequest
+	(*ListSessionsResponse)(nil),       // 13: remoteagent.v1.ListSessionsResponse
+	(*GetSessionRequest)(nil),          // 14: remoteagent.v1.GetSessionRequest
+	(*GetSessionResponse)(nil),         // 15: remoteagent.v1.GetSessionResponse
+	(*SendRequest)(nil),                // 16: remoteagent.v1.SendRequest
+	(*SendResponse)(nil),               // 17: remoteagent.v1.SendResponse
+	(*InterruptRequest)(nil),           // 18: remoteagent.v1.InterruptRequest
+	(*InterruptResponse)(nil),          // 19: remoteagent.v1.InterruptResponse
+	(*StopSessionRequest)(nil),         // 20: remoteagent.v1.StopSessionRequest
+	(*StopSessionResponse)(nil),        // 21: remoteagent.v1.StopSessionResponse
+	(*CancelInputRequest)(nil),         // 22: remoteagent.v1.CancelInputRequest
+	(*CancelInputResponse)(nil),        // 23: remoteagent.v1.CancelInputResponse
+	(*ResumeInputRequest)(nil),         // 24: remoteagent.v1.ResumeInputRequest
+	(*ResumeInputResponse)(nil),        // 25: remoteagent.v1.ResumeInputResponse
+	(*ResolveApprovalRequest)(nil),     // 26: remoteagent.v1.ResolveApprovalRequest
+	(*ResolveApprovalResponse)(nil),    // 27: remoteagent.v1.ResolveApprovalResponse
+	(*AnswerQuestionRequest)(nil),      // 28: remoteagent.v1.AnswerQuestionRequest
+	(*AnswerQuestionResponse)(nil),     // 29: remoteagent.v1.AnswerQuestionResponse
+	(*WatchEventsRequest)(nil),         // 30: remoteagent.v1.WatchEventsRequest
+	(*WatchEventsResponse)(nil),        // 31: remoteagent.v1.WatchEventsResponse
+	(*HookRequest)(nil),                // 32: remoteagent.v1.HookRequest
+	(*HookResponse)(nil),               // 33: remoteagent.v1.HookResponse
+	(*SetModelRequest)(nil),            // 34: remoteagent.v1.SetModelRequest
+	(*SetModelResponse)(nil),           // 35: remoteagent.v1.SetModelResponse
+	(*ListModelsRequest)(nil),          // 36: remoteagent.v1.ListModelsRequest
+	(*OrchestratorRoleModel)(nil),      // 37: remoteagent.v1.OrchestratorRoleModel
+	(*OrchestratorPreset)(nil),         // 38: remoteagent.v1.OrchestratorPreset
+	(*OrchestratorInfo)(nil),           // 39: remoteagent.v1.OrchestratorInfo
+	(*ModelInfo)(nil),                  // 40: remoteagent.v1.ModelInfo
+	(*ListModelsResponse)(nil),         // 41: remoteagent.v1.ListModelsResponse
+	(*SetApprovalModeRequest)(nil),     // 42: remoteagent.v1.SetApprovalModeRequest
+	(*SetApprovalModeResponse)(nil),    // 43: remoteagent.v1.SetApprovalModeResponse
+	(*RenameSessionRequest)(nil),       // 44: remoteagent.v1.RenameSessionRequest
+	(*RenameSessionResponse)(nil),      // 45: remoteagent.v1.RenameSessionResponse
+	(*CompactRequest)(nil),             // 46: remoteagent.v1.CompactRequest
+	(*CompactResponse)(nil),            // 47: remoteagent.v1.CompactResponse
+	(*AnswerPlanRequest)(nil),          // 48: remoteagent.v1.AnswerPlanRequest
+	(*AnswerPlanResponse)(nil),         // 49: remoteagent.v1.AnswerPlanResponse
+	(*ListDirectoriesRequest)(nil),     // 50: remoteagent.v1.ListDirectoriesRequest
+	(*ListDirectoriesResponse)(nil),    // 51: remoteagent.v1.ListDirectoriesResponse
+	(*DaemonSettings)(nil),             // 52: remoteagent.v1.DaemonSettings
+	(*AgentDefaults)(nil),              // 53: remoteagent.v1.AgentDefaults
+	(*GetSettingsRequest)(nil),         // 54: remoteagent.v1.GetSettingsRequest
+	(*GetSettingsResponse)(nil),        // 55: remoteagent.v1.GetSettingsResponse
+	(*UpdateSettingsRequest)(nil),      // 56: remoteagent.v1.UpdateSettingsRequest
+	(*UpdateSettingsResponse)(nil),     // 57: remoteagent.v1.UpdateSettingsResponse
+	(*ResumeSessionRequest)(nil),       // 58: remoteagent.v1.ResumeSessionRequest
+	(*ResumeSessionResponse)(nil),      // 59: remoteagent.v1.ResumeSessionResponse
+	(*ForkSessionRequest)(nil),         // 60: remoteagent.v1.ForkSessionRequest
+	(*ForkSessionResponse)(nil),        // 61: remoteagent.v1.ForkSessionResponse
+	(*AttachmentImageTarget)(nil),      // 62: remoteagent.v1.AttachmentImageTarget
+	(*AttachmentFileTarget)(nil),       // 63: remoteagent.v1.AttachmentFileTarget
+	(*BlobWriteTarget)(nil),            // 64: remoteagent.v1.BlobWriteTarget
+	(*BlobWriteStatus)(nil),            // 65: remoteagent.v1.BlobWriteStatus
+	(*BeginBlobWriteRequest)(nil),      // 66: remoteagent.v1.BeginBlobWriteRequest
+	(*BeginBlobWriteResponse)(nil),     // 67: remoteagent.v1.BeginBlobWriteResponse
+	(*WriteBlobChunkRequest)(nil),      // 68: remoteagent.v1.WriteBlobChunkRequest
+	(*WriteBlobChunkResponse)(nil),     // 69: remoteagent.v1.WriteBlobChunkResponse
+	(*GetBlobWriteStatusRequest)(nil),  // 70: remoteagent.v1.GetBlobWriteStatusRequest
+	(*GetBlobWriteStatusResponse)(nil), // 71: remoteagent.v1.GetBlobWriteStatusResponse
+	(*SendFileRequest)(nil),            // 72: remoteagent.v1.SendFileRequest
+	(*SendFileResponse)(nil),           // 73: remoteagent.v1.SendFileResponse
+	(*SharedFileSource)(nil),           // 74: remoteagent.v1.SharedFileSource
+	(*BlobReadSource)(nil),             // 75: remoteagent.v1.BlobReadSource
+	(*ReadBlobChunkRequest)(nil),       // 76: remoteagent.v1.ReadBlobChunkRequest
+	(*ReadBlobChunkResponse)(nil),      // 77: remoteagent.v1.ReadBlobChunkResponse
+	(*CommitBlobWriteRequest)(nil),     // 78: remoteagent.v1.CommitBlobWriteRequest
+	(*CommitBlobWriteResponse)(nil),    // 79: remoteagent.v1.CommitBlobWriteResponse
+	(*AbortBlobWriteRequest)(nil),      // 80: remoteagent.v1.AbortBlobWriteRequest
+	(*AbortBlobWriteResponse)(nil),     // 81: remoteagent.v1.AbortBlobWriteResponse
+	(*ImageStorageUsage)(nil),          // 82: remoteagent.v1.ImageStorageUsage
+	(*ImageSessionStorage)(nil),        // 83: remoteagent.v1.ImageSessionStorage
+	(*ScheduleRequest)(nil),            // 84: remoteagent.v1.ScheduleRequest
+	(*ScheduleResponse)(nil),           // 85: remoteagent.v1.ScheduleResponse
+	(*GetMachineStatusRequest)(nil),    // 86: remoteagent.v1.GetMachineStatusRequest
+	(*DiskStatus)(nil),                 // 87: remoteagent.v1.DiskStatus
+	(*MachineSample)(nil),              // 88: remoteagent.v1.MachineSample
+	(*ResourceUsage)(nil),              // 89: remoteagent.v1.ResourceUsage
+	(*MachineBattery)(nil),             // 90: remoteagent.v1.MachineBattery
+	(*MachineStatus)(nil),              // 91: remoteagent.v1.MachineStatus
+	(*MachineError)(nil),               // 92: remoteagent.v1.MachineError
+	(*GetUsageStatsRequest)(nil),       // 93: remoteagent.v1.GetUsageStatsRequest
+	(*UsageAgentSource)(nil),           // 94: remoteagent.v1.UsageAgentSource
+	(*UsageBucketPoint)(nil),           // 95: remoteagent.v1.UsageBucketPoint
+	(*UsagePeriodSummary)(nil),         // 96: remoteagent.v1.UsagePeriodSummary
+	(*UsageSeries)(nil),                // 97: remoteagent.v1.UsageSeries
+	(*UsageStatsResponse)(nil),         // 98: remoteagent.v1.UsageStatsResponse
+	nil,                                // 99: remoteagent.v1.CreateSessionRequest.EnvEntry
+	(SessionStatus)(0),                 // 100: remoteagent.v1.SessionStatus
+	(*timestamppb.Timestamp)(nil),      // 101: google.protobuf.Timestamp
+	(Agent)(0),                         // 102: remoteagent.v1.Agent
+	(ApprovalMode)(0),                  // 103: remoteagent.v1.ApprovalMode
+	(*OrchestratorSelection)(nil),      // 104: remoteagent.v1.OrchestratorSelection
+	(SendMode)(0),                      // 105: remoteagent.v1.SendMode
+	(*Event)(nil),                      // 106: remoteagent.v1.Event
+	(ImageFormat)(0),                   // 107: remoteagent.v1.ImageFormat
+	(*SharedFile)(nil),                 // 108: remoteagent.v1.SharedFile
 }
 var file_remoteagent_v1_local_proto_depIdxs = []int32{
-	96,  // 0: remoteagent.v1.Session.status:type_name -> remoteagent.v1.SessionStatus
-	97,  // 1: remoteagent.v1.Session.created_at:type_name -> google.protobuf.Timestamp
-	98,  // 2: remoteagent.v1.Session.agent:type_name -> remoteagent.v1.Agent
-	99,  // 3: remoteagent.v1.Session.mode:type_name -> remoteagent.v1.ApprovalMode
-	97,  // 4: remoteagent.v1.Session.attention_since:type_name -> google.protobuf.Timestamp
-	97,  // 5: remoteagent.v1.Session.ended_at:type_name -> google.protobuf.Timestamp
-	8,   // 6: remoteagent.v1.Session.machine_replacements:type_name -> remoteagent.v1.MachineReplacementProof
-	95,  // 7: remoteagent.v1.CreateSessionRequest.env:type_name -> remoteagent.v1.CreateSessionRequest.EnvEntry
-	99,  // 8: remoteagent.v1.CreateSessionRequest.mode:type_name -> remoteagent.v1.ApprovalMode
-	98,  // 9: remoteagent.v1.CreateSessionRequest.agent:type_name -> remoteagent.v1.Agent
-	7,   // 10: remoteagent.v1.CreateSessionResponse.session:type_name -> remoteagent.v1.Session
-	7,   // 11: remoteagent.v1.ListSessionsResponse.sessions:type_name -> remoteagent.v1.Session
-	7,   // 12: remoteagent.v1.GetSessionResponse.session:type_name -> remoteagent.v1.Session
-	100, // 13: remoteagent.v1.SendRequest.mode:type_name -> remoteagent.v1.SendMode
-	101, // 14: remoteagent.v1.WatchEventsResponse.event:type_name -> remoteagent.v1.Event
-	98,  // 15: remoteagent.v1.ListModelsRequest.agent:type_name -> remoteagent.v1.Agent
-	36,  // 16: remoteagent.v1.ListModelsResponse.models:type_name -> remoteagent.v1.ModelInfo
-	99,  // 17: remoteagent.v1.SetApprovalModeRequest.mode:type_name -> remoteagent.v1.ApprovalMode
-	0,   // 18: remoteagent.v1.AnswerPlanRequest.choice:type_name -> remoteagent.v1.PlanChoice
-	99,  // 19: remoteagent.v1.DaemonSettings.default_mode:type_name -> remoteagent.v1.ApprovalMode
-	49,  // 20: remoteagent.v1.DaemonSettings.claude:type_name -> remoteagent.v1.AgentDefaults
-	49,  // 21: remoteagent.v1.DaemonSettings.antigravity:type_name -> remoteagent.v1.AgentDefaults
-	98,  // 22: remoteagent.v1.DaemonSettings.disabled_agents:type_name -> remoteagent.v1.Agent
-	99,  // 23: remoteagent.v1.AgentDefaults.mode:type_name -> remoteagent.v1.ApprovalMode
-	48,  // 24: remoteagent.v1.GetSettingsResponse.settings:type_name -> remoteagent.v1.DaemonSettings
-	78,  // 25: remoteagent.v1.GetSettingsResponse.image_storage:type_name -> remoteagent.v1.ImageStorageUsage
-	48,  // 26: remoteagent.v1.UpdateSettingsRequest.settings:type_name -> remoteagent.v1.DaemonSettings
-	98,  // 27: remoteagent.v1.UpdateSettingsRequest.toggle_agent:type_name -> remoteagent.v1.Agent
-	48,  // 28: remoteagent.v1.UpdateSettingsResponse.settings:type_name -> remoteagent.v1.DaemonSettings
-	78,  // 29: remoteagent.v1.UpdateSettingsResponse.image_storage:type_name -> remoteagent.v1.ImageStorageUsage
-	7,   // 30: remoteagent.v1.ResumeSessionResponse.session:type_name -> remoteagent.v1.Session
-	7,   // 31: remoteagent.v1.ForkSessionResponse.session:type_name -> remoteagent.v1.Session
-	102, // 32: remoteagent.v1.AttachmentImageTarget.format:type_name -> remoteagent.v1.ImageFormat
-	58,  // 33: remoteagent.v1.BlobWriteTarget.attachment_image:type_name -> remoteagent.v1.AttachmentImageTarget
-	59,  // 34: remoteagent.v1.BlobWriteTarget.attachment_file:type_name -> remoteagent.v1.AttachmentFileTarget
-	1,   // 35: remoteagent.v1.BlobWriteStatus.kind:type_name -> remoteagent.v1.BlobKind
-	2,   // 36: remoteagent.v1.BlobWriteStatus.state:type_name -> remoteagent.v1.BlobWriteState
-	60,  // 37: remoteagent.v1.BeginBlobWriteRequest.target:type_name -> remoteagent.v1.BlobWriteTarget
-	61,  // 38: remoteagent.v1.BeginBlobWriteResponse.status:type_name -> remoteagent.v1.BlobWriteStatus
-	1,   // 39: remoteagent.v1.WriteBlobChunkRequest.kind:type_name -> remoteagent.v1.BlobKind
-	61,  // 40: remoteagent.v1.WriteBlobChunkResponse.status:type_name -> remoteagent.v1.BlobWriteStatus
-	61,  // 41: remoteagent.v1.GetBlobWriteStatusResponse.status:type_name -> remoteagent.v1.BlobWriteStatus
-	103, // 42: remoteagent.v1.SendFileResponse.file:type_name -> remoteagent.v1.SharedFile
-	70,  // 43: remoteagent.v1.BlobReadSource.shared_file:type_name -> remoteagent.v1.SharedFileSource
-	71,  // 44: remoteagent.v1.ReadBlobChunkRequest.source:type_name -> remoteagent.v1.BlobReadSource
-	61,  // 45: remoteagent.v1.CommitBlobWriteResponse.status:type_name -> remoteagent.v1.BlobWriteStatus
-	79,  // 46: remoteagent.v1.ImageStorageUsage.sessions:type_name -> remoteagent.v1.ImageSessionStorage
-	3,   // 47: remoteagent.v1.DiskStatus.pressure:type_name -> remoteagent.v1.ResourcePressure
-	3,   // 48: remoteagent.v1.MachineStatus.memory_pressure:type_name -> remoteagent.v1.ResourcePressure
-	83,  // 49: remoteagent.v1.MachineStatus.disk:type_name -> remoteagent.v1.DiskStatus
-	85,  // 50: remoteagent.v1.MachineStatus.sessions:type_name -> remoteagent.v1.ResourceUsage
-	85,  // 51: remoteagent.v1.MachineStatus.processes:type_name -> remoteagent.v1.ResourceUsage
-	86,  // 52: remoteagent.v1.MachineStatus.battery:type_name -> remoteagent.v1.MachineBattery
-	84,  // 53: remoteagent.v1.MachineStatus.samples:type_name -> remoteagent.v1.MachineSample
-	4,   // 54: remoteagent.v1.GetUsageStatsRequest.preset:type_name -> remoteagent.v1.UsageRangePreset
-	98,  // 55: remoteagent.v1.UsageAgentSource.agent:type_name -> remoteagent.v1.Agent
-	6,   // 56: remoteagent.v1.UsageAgentSource.state:type_name -> remoteagent.v1.UsageSourceState
-	98,  // 57: remoteagent.v1.UsageSeries.agent:type_name -> remoteagent.v1.Agent
-	92,  // 58: remoteagent.v1.UsageSeries.current:type_name -> remoteagent.v1.UsagePeriodSummary
-	92,  // 59: remoteagent.v1.UsageSeries.previous:type_name -> remoteagent.v1.UsagePeriodSummary
-	91,  // 60: remoteagent.v1.UsageSeries.buckets:type_name -> remoteagent.v1.UsageBucketPoint
-	4,   // 61: remoteagent.v1.UsageStatsResponse.preset:type_name -> remoteagent.v1.UsageRangePreset
-	5,   // 62: remoteagent.v1.UsageStatsResponse.granularity:type_name -> remoteagent.v1.UsageBucketGranularity
-	90,  // 63: remoteagent.v1.UsageStatsResponse.sources:type_name -> remoteagent.v1.UsageAgentSource
-	93,  // 64: remoteagent.v1.UsageStatsResponse.series:type_name -> remoteagent.v1.UsageSeries
-	82,  // 65: remoteagent.v1.LocalService.GetMachineStatus:input_type -> remoteagent.v1.GetMachineStatusRequest
-	89,  // 66: remoteagent.v1.LocalService.GetUsageStats:input_type -> remoteagent.v1.GetUsageStatsRequest
-	80,  // 67: remoteagent.v1.LocalService.Schedule:input_type -> remoteagent.v1.ScheduleRequest
-	9,   // 68: remoteagent.v1.LocalService.CreateSession:input_type -> remoteagent.v1.CreateSessionRequest
-	11,  // 69: remoteagent.v1.LocalService.ListSessions:input_type -> remoteagent.v1.ListSessionsRequest
-	13,  // 70: remoteagent.v1.LocalService.GetSession:input_type -> remoteagent.v1.GetSessionRequest
-	15,  // 71: remoteagent.v1.LocalService.Send:input_type -> remoteagent.v1.SendRequest
-	17,  // 72: remoteagent.v1.LocalService.Interrupt:input_type -> remoteagent.v1.InterruptRequest
-	19,  // 73: remoteagent.v1.LocalService.StopSession:input_type -> remoteagent.v1.StopSessionRequest
-	54,  // 74: remoteagent.v1.LocalService.ResumeSession:input_type -> remoteagent.v1.ResumeSessionRequest
-	56,  // 75: remoteagent.v1.LocalService.ForkSession:input_type -> remoteagent.v1.ForkSessionRequest
-	21,  // 76: remoteagent.v1.LocalService.CancelInput:input_type -> remoteagent.v1.CancelInputRequest
-	23,  // 77: remoteagent.v1.LocalService.ResumeInput:input_type -> remoteagent.v1.ResumeInputRequest
-	33,  // 78: remoteagent.v1.LocalService.SetModel:input_type -> remoteagent.v1.SetModelRequest
-	35,  // 79: remoteagent.v1.LocalService.ListModels:input_type -> remoteagent.v1.ListModelsRequest
-	38,  // 80: remoteagent.v1.LocalService.SetApprovalMode:input_type -> remoteagent.v1.SetApprovalModeRequest
-	40,  // 81: remoteagent.v1.LocalService.RenameSession:input_type -> remoteagent.v1.RenameSessionRequest
-	42,  // 82: remoteagent.v1.LocalService.Compact:input_type -> remoteagent.v1.CompactRequest
-	44,  // 83: remoteagent.v1.LocalService.AnswerPlan:input_type -> remoteagent.v1.AnswerPlanRequest
-	46,  // 84: remoteagent.v1.LocalService.ListDirectories:input_type -> remoteagent.v1.ListDirectoriesRequest
-	50,  // 85: remoteagent.v1.LocalService.GetSettings:input_type -> remoteagent.v1.GetSettingsRequest
-	52,  // 86: remoteagent.v1.LocalService.UpdateSettings:input_type -> remoteagent.v1.UpdateSettingsRequest
-	62,  // 87: remoteagent.v1.LocalService.BeginBlobWrite:input_type -> remoteagent.v1.BeginBlobWriteRequest
-	64,  // 88: remoteagent.v1.LocalService.WriteBlobChunk:input_type -> remoteagent.v1.WriteBlobChunkRequest
-	66,  // 89: remoteagent.v1.LocalService.GetBlobWriteStatus:input_type -> remoteagent.v1.GetBlobWriteStatusRequest
-	74,  // 90: remoteagent.v1.LocalService.CommitBlobWrite:input_type -> remoteagent.v1.CommitBlobWriteRequest
-	76,  // 91: remoteagent.v1.LocalService.AbortBlobWrite:input_type -> remoteagent.v1.AbortBlobWriteRequest
-	68,  // 92: remoteagent.v1.LocalService.SendFile:input_type -> remoteagent.v1.SendFileRequest
-	72,  // 93: remoteagent.v1.LocalService.ReadBlobChunk:input_type -> remoteagent.v1.ReadBlobChunkRequest
-	25,  // 94: remoteagent.v1.LocalService.ResolveApproval:input_type -> remoteagent.v1.ResolveApprovalRequest
-	27,  // 95: remoteagent.v1.LocalService.AnswerQuestion:input_type -> remoteagent.v1.AnswerQuestionRequest
-	29,  // 96: remoteagent.v1.LocalService.WatchEvents:input_type -> remoteagent.v1.WatchEventsRequest
-	31,  // 97: remoteagent.v1.LocalService.Hook:input_type -> remoteagent.v1.HookRequest
-	87,  // 98: remoteagent.v1.LocalService.GetMachineStatus:output_type -> remoteagent.v1.MachineStatus
-	94,  // 99: remoteagent.v1.LocalService.GetUsageStats:output_type -> remoteagent.v1.UsageStatsResponse
-	81,  // 100: remoteagent.v1.LocalService.Schedule:output_type -> remoteagent.v1.ScheduleResponse
-	10,  // 101: remoteagent.v1.LocalService.CreateSession:output_type -> remoteagent.v1.CreateSessionResponse
-	12,  // 102: remoteagent.v1.LocalService.ListSessions:output_type -> remoteagent.v1.ListSessionsResponse
-	14,  // 103: remoteagent.v1.LocalService.GetSession:output_type -> remoteagent.v1.GetSessionResponse
-	16,  // 104: remoteagent.v1.LocalService.Send:output_type -> remoteagent.v1.SendResponse
-	18,  // 105: remoteagent.v1.LocalService.Interrupt:output_type -> remoteagent.v1.InterruptResponse
-	20,  // 106: remoteagent.v1.LocalService.StopSession:output_type -> remoteagent.v1.StopSessionResponse
-	55,  // 107: remoteagent.v1.LocalService.ResumeSession:output_type -> remoteagent.v1.ResumeSessionResponse
-	57,  // 108: remoteagent.v1.LocalService.ForkSession:output_type -> remoteagent.v1.ForkSessionResponse
-	22,  // 109: remoteagent.v1.LocalService.CancelInput:output_type -> remoteagent.v1.CancelInputResponse
-	24,  // 110: remoteagent.v1.LocalService.ResumeInput:output_type -> remoteagent.v1.ResumeInputResponse
-	34,  // 111: remoteagent.v1.LocalService.SetModel:output_type -> remoteagent.v1.SetModelResponse
-	37,  // 112: remoteagent.v1.LocalService.ListModels:output_type -> remoteagent.v1.ListModelsResponse
-	39,  // 113: remoteagent.v1.LocalService.SetApprovalMode:output_type -> remoteagent.v1.SetApprovalModeResponse
-	41,  // 114: remoteagent.v1.LocalService.RenameSession:output_type -> remoteagent.v1.RenameSessionResponse
-	43,  // 115: remoteagent.v1.LocalService.Compact:output_type -> remoteagent.v1.CompactResponse
-	45,  // 116: remoteagent.v1.LocalService.AnswerPlan:output_type -> remoteagent.v1.AnswerPlanResponse
-	47,  // 117: remoteagent.v1.LocalService.ListDirectories:output_type -> remoteagent.v1.ListDirectoriesResponse
-	51,  // 118: remoteagent.v1.LocalService.GetSettings:output_type -> remoteagent.v1.GetSettingsResponse
-	53,  // 119: remoteagent.v1.LocalService.UpdateSettings:output_type -> remoteagent.v1.UpdateSettingsResponse
-	63,  // 120: remoteagent.v1.LocalService.BeginBlobWrite:output_type -> remoteagent.v1.BeginBlobWriteResponse
-	65,  // 121: remoteagent.v1.LocalService.WriteBlobChunk:output_type -> remoteagent.v1.WriteBlobChunkResponse
-	67,  // 122: remoteagent.v1.LocalService.GetBlobWriteStatus:output_type -> remoteagent.v1.GetBlobWriteStatusResponse
-	75,  // 123: remoteagent.v1.LocalService.CommitBlobWrite:output_type -> remoteagent.v1.CommitBlobWriteResponse
-	77,  // 124: remoteagent.v1.LocalService.AbortBlobWrite:output_type -> remoteagent.v1.AbortBlobWriteResponse
-	69,  // 125: remoteagent.v1.LocalService.SendFile:output_type -> remoteagent.v1.SendFileResponse
-	73,  // 126: remoteagent.v1.LocalService.ReadBlobChunk:output_type -> remoteagent.v1.ReadBlobChunkResponse
-	26,  // 127: remoteagent.v1.LocalService.ResolveApproval:output_type -> remoteagent.v1.ResolveApprovalResponse
-	28,  // 128: remoteagent.v1.LocalService.AnswerQuestion:output_type -> remoteagent.v1.AnswerQuestionResponse
-	30,  // 129: remoteagent.v1.LocalService.WatchEvents:output_type -> remoteagent.v1.WatchEventsResponse
-	32,  // 130: remoteagent.v1.LocalService.Hook:output_type -> remoteagent.v1.HookResponse
-	98,  // [98:131] is the sub-list for method output_type
-	65,  // [65:98] is the sub-list for method input_type
-	65,  // [65:65] is the sub-list for extension type_name
-	65,  // [65:65] is the sub-list for extension extendee
-	0,   // [0:65] is the sub-list for field type_name
+	100, // 0: remoteagent.v1.Session.status:type_name -> remoteagent.v1.SessionStatus
+	101, // 1: remoteagent.v1.Session.created_at:type_name -> google.protobuf.Timestamp
+	102, // 2: remoteagent.v1.Session.agent:type_name -> remoteagent.v1.Agent
+	103, // 3: remoteagent.v1.Session.mode:type_name -> remoteagent.v1.ApprovalMode
+	101, // 4: remoteagent.v1.Session.attention_since:type_name -> google.protobuf.Timestamp
+	101, // 5: remoteagent.v1.Session.ended_at:type_name -> google.protobuf.Timestamp
+	9,   // 6: remoteagent.v1.Session.machine_replacements:type_name -> remoteagent.v1.MachineReplacementProof
+	104, // 7: remoteagent.v1.Session.orchestrator:type_name -> remoteagent.v1.OrchestratorSelection
+	99,  // 8: remoteagent.v1.CreateSessionRequest.env:type_name -> remoteagent.v1.CreateSessionRequest.EnvEntry
+	103, // 9: remoteagent.v1.CreateSessionRequest.mode:type_name -> remoteagent.v1.ApprovalMode
+	102, // 10: remoteagent.v1.CreateSessionRequest.agent:type_name -> remoteagent.v1.Agent
+	104, // 11: remoteagent.v1.CreateSessionRequest.orchestrator:type_name -> remoteagent.v1.OrchestratorSelection
+	8,   // 12: remoteagent.v1.CreateSessionResponse.session:type_name -> remoteagent.v1.Session
+	8,   // 13: remoteagent.v1.ListSessionsResponse.sessions:type_name -> remoteagent.v1.Session
+	8,   // 14: remoteagent.v1.GetSessionResponse.session:type_name -> remoteagent.v1.Session
+	105, // 15: remoteagent.v1.SendRequest.mode:type_name -> remoteagent.v1.SendMode
+	106, // 16: remoteagent.v1.WatchEventsResponse.event:type_name -> remoteagent.v1.Event
+	102, // 17: remoteagent.v1.ListModelsRequest.agent:type_name -> remoteagent.v1.Agent
+	0,   // 18: remoteagent.v1.OrchestratorInfo.mode:type_name -> remoteagent.v1.OrchestratorMode
+	37,  // 19: remoteagent.v1.OrchestratorInfo.planners:type_name -> remoteagent.v1.OrchestratorRoleModel
+	37,  // 20: remoteagent.v1.OrchestratorInfo.executors:type_name -> remoteagent.v1.OrchestratorRoleModel
+	38,  // 21: remoteagent.v1.OrchestratorInfo.presets:type_name -> remoteagent.v1.OrchestratorPreset
+	39,  // 22: remoteagent.v1.ModelInfo.orchestrator:type_name -> remoteagent.v1.OrchestratorInfo
+	40,  // 23: remoteagent.v1.ListModelsResponse.models:type_name -> remoteagent.v1.ModelInfo
+	103, // 24: remoteagent.v1.SetApprovalModeRequest.mode:type_name -> remoteagent.v1.ApprovalMode
+	1,   // 25: remoteagent.v1.AnswerPlanRequest.choice:type_name -> remoteagent.v1.PlanChoice
+	103, // 26: remoteagent.v1.DaemonSettings.default_mode:type_name -> remoteagent.v1.ApprovalMode
+	53,  // 27: remoteagent.v1.DaemonSettings.claude:type_name -> remoteagent.v1.AgentDefaults
+	53,  // 28: remoteagent.v1.DaemonSettings.antigravity:type_name -> remoteagent.v1.AgentDefaults
+	102, // 29: remoteagent.v1.DaemonSettings.disabled_agents:type_name -> remoteagent.v1.Agent
+	103, // 30: remoteagent.v1.AgentDefaults.mode:type_name -> remoteagent.v1.ApprovalMode
+	104, // 31: remoteagent.v1.AgentDefaults.orchestrator:type_name -> remoteagent.v1.OrchestratorSelection
+	52,  // 32: remoteagent.v1.GetSettingsResponse.settings:type_name -> remoteagent.v1.DaemonSettings
+	82,  // 33: remoteagent.v1.GetSettingsResponse.image_storage:type_name -> remoteagent.v1.ImageStorageUsage
+	52,  // 34: remoteagent.v1.UpdateSettingsRequest.settings:type_name -> remoteagent.v1.DaemonSettings
+	102, // 35: remoteagent.v1.UpdateSettingsRequest.toggle_agent:type_name -> remoteagent.v1.Agent
+	52,  // 36: remoteagent.v1.UpdateSettingsResponse.settings:type_name -> remoteagent.v1.DaemonSettings
+	82,  // 37: remoteagent.v1.UpdateSettingsResponse.image_storage:type_name -> remoteagent.v1.ImageStorageUsage
+	8,   // 38: remoteagent.v1.ResumeSessionResponse.session:type_name -> remoteagent.v1.Session
+	8,   // 39: remoteagent.v1.ForkSessionResponse.session:type_name -> remoteagent.v1.Session
+	107, // 40: remoteagent.v1.AttachmentImageTarget.format:type_name -> remoteagent.v1.ImageFormat
+	62,  // 41: remoteagent.v1.BlobWriteTarget.attachment_image:type_name -> remoteagent.v1.AttachmentImageTarget
+	63,  // 42: remoteagent.v1.BlobWriteTarget.attachment_file:type_name -> remoteagent.v1.AttachmentFileTarget
+	2,   // 43: remoteagent.v1.BlobWriteStatus.kind:type_name -> remoteagent.v1.BlobKind
+	3,   // 44: remoteagent.v1.BlobWriteStatus.state:type_name -> remoteagent.v1.BlobWriteState
+	64,  // 45: remoteagent.v1.BeginBlobWriteRequest.target:type_name -> remoteagent.v1.BlobWriteTarget
+	65,  // 46: remoteagent.v1.BeginBlobWriteResponse.status:type_name -> remoteagent.v1.BlobWriteStatus
+	2,   // 47: remoteagent.v1.WriteBlobChunkRequest.kind:type_name -> remoteagent.v1.BlobKind
+	65,  // 48: remoteagent.v1.WriteBlobChunkResponse.status:type_name -> remoteagent.v1.BlobWriteStatus
+	65,  // 49: remoteagent.v1.GetBlobWriteStatusResponse.status:type_name -> remoteagent.v1.BlobWriteStatus
+	108, // 50: remoteagent.v1.SendFileResponse.file:type_name -> remoteagent.v1.SharedFile
+	74,  // 51: remoteagent.v1.BlobReadSource.shared_file:type_name -> remoteagent.v1.SharedFileSource
+	75,  // 52: remoteagent.v1.ReadBlobChunkRequest.source:type_name -> remoteagent.v1.BlobReadSource
+	65,  // 53: remoteagent.v1.CommitBlobWriteResponse.status:type_name -> remoteagent.v1.BlobWriteStatus
+	83,  // 54: remoteagent.v1.ImageStorageUsage.sessions:type_name -> remoteagent.v1.ImageSessionStorage
+	4,   // 55: remoteagent.v1.DiskStatus.pressure:type_name -> remoteagent.v1.ResourcePressure
+	4,   // 56: remoteagent.v1.MachineStatus.memory_pressure:type_name -> remoteagent.v1.ResourcePressure
+	87,  // 57: remoteagent.v1.MachineStatus.disk:type_name -> remoteagent.v1.DiskStatus
+	89,  // 58: remoteagent.v1.MachineStatus.sessions:type_name -> remoteagent.v1.ResourceUsage
+	89,  // 59: remoteagent.v1.MachineStatus.processes:type_name -> remoteagent.v1.ResourceUsage
+	90,  // 60: remoteagent.v1.MachineStatus.battery:type_name -> remoteagent.v1.MachineBattery
+	88,  // 61: remoteagent.v1.MachineStatus.samples:type_name -> remoteagent.v1.MachineSample
+	5,   // 62: remoteagent.v1.GetUsageStatsRequest.preset:type_name -> remoteagent.v1.UsageRangePreset
+	102, // 63: remoteagent.v1.UsageAgentSource.agent:type_name -> remoteagent.v1.Agent
+	7,   // 64: remoteagent.v1.UsageAgentSource.state:type_name -> remoteagent.v1.UsageSourceState
+	102, // 65: remoteagent.v1.UsageSeries.agent:type_name -> remoteagent.v1.Agent
+	96,  // 66: remoteagent.v1.UsageSeries.current:type_name -> remoteagent.v1.UsagePeriodSummary
+	96,  // 67: remoteagent.v1.UsageSeries.previous:type_name -> remoteagent.v1.UsagePeriodSummary
+	95,  // 68: remoteagent.v1.UsageSeries.buckets:type_name -> remoteagent.v1.UsageBucketPoint
+	5,   // 69: remoteagent.v1.UsageStatsResponse.preset:type_name -> remoteagent.v1.UsageRangePreset
+	6,   // 70: remoteagent.v1.UsageStatsResponse.granularity:type_name -> remoteagent.v1.UsageBucketGranularity
+	94,  // 71: remoteagent.v1.UsageStatsResponse.sources:type_name -> remoteagent.v1.UsageAgentSource
+	97,  // 72: remoteagent.v1.UsageStatsResponse.series:type_name -> remoteagent.v1.UsageSeries
+	86,  // 73: remoteagent.v1.LocalService.GetMachineStatus:input_type -> remoteagent.v1.GetMachineStatusRequest
+	93,  // 74: remoteagent.v1.LocalService.GetUsageStats:input_type -> remoteagent.v1.GetUsageStatsRequest
+	84,  // 75: remoteagent.v1.LocalService.Schedule:input_type -> remoteagent.v1.ScheduleRequest
+	10,  // 76: remoteagent.v1.LocalService.CreateSession:input_type -> remoteagent.v1.CreateSessionRequest
+	12,  // 77: remoteagent.v1.LocalService.ListSessions:input_type -> remoteagent.v1.ListSessionsRequest
+	14,  // 78: remoteagent.v1.LocalService.GetSession:input_type -> remoteagent.v1.GetSessionRequest
+	16,  // 79: remoteagent.v1.LocalService.Send:input_type -> remoteagent.v1.SendRequest
+	18,  // 80: remoteagent.v1.LocalService.Interrupt:input_type -> remoteagent.v1.InterruptRequest
+	20,  // 81: remoteagent.v1.LocalService.StopSession:input_type -> remoteagent.v1.StopSessionRequest
+	58,  // 82: remoteagent.v1.LocalService.ResumeSession:input_type -> remoteagent.v1.ResumeSessionRequest
+	60,  // 83: remoteagent.v1.LocalService.ForkSession:input_type -> remoteagent.v1.ForkSessionRequest
+	22,  // 84: remoteagent.v1.LocalService.CancelInput:input_type -> remoteagent.v1.CancelInputRequest
+	24,  // 85: remoteagent.v1.LocalService.ResumeInput:input_type -> remoteagent.v1.ResumeInputRequest
+	34,  // 86: remoteagent.v1.LocalService.SetModel:input_type -> remoteagent.v1.SetModelRequest
+	36,  // 87: remoteagent.v1.LocalService.ListModels:input_type -> remoteagent.v1.ListModelsRequest
+	42,  // 88: remoteagent.v1.LocalService.SetApprovalMode:input_type -> remoteagent.v1.SetApprovalModeRequest
+	44,  // 89: remoteagent.v1.LocalService.RenameSession:input_type -> remoteagent.v1.RenameSessionRequest
+	46,  // 90: remoteagent.v1.LocalService.Compact:input_type -> remoteagent.v1.CompactRequest
+	48,  // 91: remoteagent.v1.LocalService.AnswerPlan:input_type -> remoteagent.v1.AnswerPlanRequest
+	50,  // 92: remoteagent.v1.LocalService.ListDirectories:input_type -> remoteagent.v1.ListDirectoriesRequest
+	54,  // 93: remoteagent.v1.LocalService.GetSettings:input_type -> remoteagent.v1.GetSettingsRequest
+	56,  // 94: remoteagent.v1.LocalService.UpdateSettings:input_type -> remoteagent.v1.UpdateSettingsRequest
+	66,  // 95: remoteagent.v1.LocalService.BeginBlobWrite:input_type -> remoteagent.v1.BeginBlobWriteRequest
+	68,  // 96: remoteagent.v1.LocalService.WriteBlobChunk:input_type -> remoteagent.v1.WriteBlobChunkRequest
+	70,  // 97: remoteagent.v1.LocalService.GetBlobWriteStatus:input_type -> remoteagent.v1.GetBlobWriteStatusRequest
+	78,  // 98: remoteagent.v1.LocalService.CommitBlobWrite:input_type -> remoteagent.v1.CommitBlobWriteRequest
+	80,  // 99: remoteagent.v1.LocalService.AbortBlobWrite:input_type -> remoteagent.v1.AbortBlobWriteRequest
+	72,  // 100: remoteagent.v1.LocalService.SendFile:input_type -> remoteagent.v1.SendFileRequest
+	76,  // 101: remoteagent.v1.LocalService.ReadBlobChunk:input_type -> remoteagent.v1.ReadBlobChunkRequest
+	26,  // 102: remoteagent.v1.LocalService.ResolveApproval:input_type -> remoteagent.v1.ResolveApprovalRequest
+	28,  // 103: remoteagent.v1.LocalService.AnswerQuestion:input_type -> remoteagent.v1.AnswerQuestionRequest
+	30,  // 104: remoteagent.v1.LocalService.WatchEvents:input_type -> remoteagent.v1.WatchEventsRequest
+	32,  // 105: remoteagent.v1.LocalService.Hook:input_type -> remoteagent.v1.HookRequest
+	91,  // 106: remoteagent.v1.LocalService.GetMachineStatus:output_type -> remoteagent.v1.MachineStatus
+	98,  // 107: remoteagent.v1.LocalService.GetUsageStats:output_type -> remoteagent.v1.UsageStatsResponse
+	85,  // 108: remoteagent.v1.LocalService.Schedule:output_type -> remoteagent.v1.ScheduleResponse
+	11,  // 109: remoteagent.v1.LocalService.CreateSession:output_type -> remoteagent.v1.CreateSessionResponse
+	13,  // 110: remoteagent.v1.LocalService.ListSessions:output_type -> remoteagent.v1.ListSessionsResponse
+	15,  // 111: remoteagent.v1.LocalService.GetSession:output_type -> remoteagent.v1.GetSessionResponse
+	17,  // 112: remoteagent.v1.LocalService.Send:output_type -> remoteagent.v1.SendResponse
+	19,  // 113: remoteagent.v1.LocalService.Interrupt:output_type -> remoteagent.v1.InterruptResponse
+	21,  // 114: remoteagent.v1.LocalService.StopSession:output_type -> remoteagent.v1.StopSessionResponse
+	59,  // 115: remoteagent.v1.LocalService.ResumeSession:output_type -> remoteagent.v1.ResumeSessionResponse
+	61,  // 116: remoteagent.v1.LocalService.ForkSession:output_type -> remoteagent.v1.ForkSessionResponse
+	23,  // 117: remoteagent.v1.LocalService.CancelInput:output_type -> remoteagent.v1.CancelInputResponse
+	25,  // 118: remoteagent.v1.LocalService.ResumeInput:output_type -> remoteagent.v1.ResumeInputResponse
+	35,  // 119: remoteagent.v1.LocalService.SetModel:output_type -> remoteagent.v1.SetModelResponse
+	41,  // 120: remoteagent.v1.LocalService.ListModels:output_type -> remoteagent.v1.ListModelsResponse
+	43,  // 121: remoteagent.v1.LocalService.SetApprovalMode:output_type -> remoteagent.v1.SetApprovalModeResponse
+	45,  // 122: remoteagent.v1.LocalService.RenameSession:output_type -> remoteagent.v1.RenameSessionResponse
+	47,  // 123: remoteagent.v1.LocalService.Compact:output_type -> remoteagent.v1.CompactResponse
+	49,  // 124: remoteagent.v1.LocalService.AnswerPlan:output_type -> remoteagent.v1.AnswerPlanResponse
+	51,  // 125: remoteagent.v1.LocalService.ListDirectories:output_type -> remoteagent.v1.ListDirectoriesResponse
+	55,  // 126: remoteagent.v1.LocalService.GetSettings:output_type -> remoteagent.v1.GetSettingsResponse
+	57,  // 127: remoteagent.v1.LocalService.UpdateSettings:output_type -> remoteagent.v1.UpdateSettingsResponse
+	67,  // 128: remoteagent.v1.LocalService.BeginBlobWrite:output_type -> remoteagent.v1.BeginBlobWriteResponse
+	69,  // 129: remoteagent.v1.LocalService.WriteBlobChunk:output_type -> remoteagent.v1.WriteBlobChunkResponse
+	71,  // 130: remoteagent.v1.LocalService.GetBlobWriteStatus:output_type -> remoteagent.v1.GetBlobWriteStatusResponse
+	79,  // 131: remoteagent.v1.LocalService.CommitBlobWrite:output_type -> remoteagent.v1.CommitBlobWriteResponse
+	81,  // 132: remoteagent.v1.LocalService.AbortBlobWrite:output_type -> remoteagent.v1.AbortBlobWriteResponse
+	73,  // 133: remoteagent.v1.LocalService.SendFile:output_type -> remoteagent.v1.SendFileResponse
+	77,  // 134: remoteagent.v1.LocalService.ReadBlobChunk:output_type -> remoteagent.v1.ReadBlobChunkResponse
+	27,  // 135: remoteagent.v1.LocalService.ResolveApproval:output_type -> remoteagent.v1.ResolveApprovalResponse
+	29,  // 136: remoteagent.v1.LocalService.AnswerQuestion:output_type -> remoteagent.v1.AnswerQuestionResponse
+	31,  // 137: remoteagent.v1.LocalService.WatchEvents:output_type -> remoteagent.v1.WatchEventsResponse
+	33,  // 138: remoteagent.v1.LocalService.Hook:output_type -> remoteagent.v1.HookResponse
+	106, // [106:139] is the sub-list for method output_type
+	73,  // [73:106] is the sub-list for method input_type
+	73,  // [73:73] is the sub-list for extension type_name
+	73,  // [73:73] is the sub-list for extension extendee
+	0,   // [0:73] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_v1_local_proto_init() }
@@ -6952,27 +7351,27 @@ func file_remoteagent_v1_local_proto_init() {
 	}
 	file_remoteagent_v1_event_proto_init()
 	file_remoteagent_v1_local_proto_msgTypes[20].OneofWrappers = []any{}
-	file_remoteagent_v1_local_proto_msgTypes[45].OneofWrappers = []any{}
-	file_remoteagent_v1_local_proto_msgTypes[53].OneofWrappers = []any{
+	file_remoteagent_v1_local_proto_msgTypes[48].OneofWrappers = []any{}
+	file_remoteagent_v1_local_proto_msgTypes[56].OneofWrappers = []any{
 		(*BlobWriteTarget_AttachmentImage)(nil),
 		(*BlobWriteTarget_AttachmentFile)(nil),
 	}
-	file_remoteagent_v1_local_proto_msgTypes[54].OneofWrappers = []any{
+	file_remoteagent_v1_local_proto_msgTypes[57].OneofWrappers = []any{
 		(*BlobWriteStatus_ImageId)(nil),
 		(*BlobWriteStatus_FileId)(nil),
 	}
-	file_remoteagent_v1_local_proto_msgTypes[64].OneofWrappers = []any{
+	file_remoteagent_v1_local_proto_msgTypes[67].OneofWrappers = []any{
 		(*BlobReadSource_SharedFile)(nil),
 	}
-	file_remoteagent_v1_local_proto_msgTypes[66].OneofWrappers = []any{}
-	file_remoteagent_v1_local_proto_msgTypes[80].OneofWrappers = []any{}
+	file_remoteagent_v1_local_proto_msgTypes[69].OneofWrappers = []any{}
+	file_remoteagent_v1_local_proto_msgTypes[83].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_remoteagent_v1_local_proto_rawDesc), len(file_remoteagent_v1_local_proto_rawDesc)),
-			NumEnums:      7,
-			NumMessages:   89,
+			NumEnums:      8,
+			NumMessages:   92,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

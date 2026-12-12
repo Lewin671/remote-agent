@@ -380,6 +380,98 @@ func (m *Model) standardContextFixed(cfg lists.StartConfig) bool {
 	return picked != nil && picked.ContextWindow > 0 && picked.ContextWindow <= lists.StandardContextWindow
 }
 
+func (m *Model) orchestratorModelFor(machineID string, agent v1.Agent) (*v1.ModelInfo, *v1.OrchestratorSelection) {
+	var modelsResp *v1.ListModelsResponse
+	if entry := m.state.MachineModels[screens.MachineAgentKey{
+		MachineID: machineID,
+		Agent:     lists.EffectiveAgent(agent),
+	}]; entry != nil && entry.Loaded {
+		modelsResp = entry.Response
+	}
+	var machineDefOrch *v1.OrchestratorSelection
+	if se := m.state.MachineSettings[machineID]; se != nil && se.Settings != nil {
+		machineDefOrch = lists.DefaultsFor(se.Settings, agent).Orchestrator
+	}
+	if modelsResp == nil {
+		return nil, machineDefOrch
+	}
+	return lists.FindOrchestratorModel(modelsResp.Models), machineDefOrch
+}
+
+// effectiveWireOrchestrator returns the OrchestratorSelection to attach to peer
+// commands (CreateSession, schedule targets) for cfg, gated on the target
+// machine's advertised model catalog:
+//   - If the target machine's catalog is loaded and does not advertise a
+//     DUAL_ROLE Orchestrator for the picked model (e.g. an older daemon on the
+//     same PeerVersion, a LEGACY_PRESETS CLI, a FIXED account, or a
+//     non-Orchestrator model), returns nil so stale ProjectPrefs selections from
+//     another machine are neither silently ignored nor spuriously rejected.
+//   - If the catalog has not loaded yet, only forwards cfg.Orchestrator when
+//     cfg.Model is empty or names an Orchestrator slug.
+func (m *Model) effectiveWireOrchestrator(cfg lists.StartConfig) *v1.OrchestratorSelection {
+	sel := lists.CloneOrchestrator(cfg.Orchestrator)
+	if sel == nil {
+		return nil
+	}
+	var modelsResp *v1.ListModelsResponse
+	if entry := m.state.MachineModels[screens.MachineAgentKey{
+		MachineID: cfg.MachineID,
+		Agent:     lists.EffectiveAgent(cfg.Agent),
+	}]; entry != nil && entry.Loaded {
+		modelsResp = entry.Response
+	}
+	if modelsResp == nil {
+		if cfg.Model != "" && !lists.IsOrchestratorSlug(cfg.Model) {
+			return nil
+		}
+		return sel
+	}
+	var daemonSettings *v1.DaemonSettings
+	if se := m.state.MachineSettings[cfg.MachineID]; se != nil {
+		daemonSettings = se.Settings
+	}
+	picked := lists.ProjectModel(cfg, modelsResp, daemonSettings)
+	if picked == nil || picked.Orchestrator == nil || picked.Orchestrator.Mode != v1.OrchestratorMode_ORCHESTRATOR_MODE_DUAL_ROLE {
+		return nil
+	}
+	return sel
+}
+
+func applyStartConfigModelPatch(
+	cfg *lists.StartConfig,
+	orchModel *v1.ModelInfo,
+	machineDefOrch *v1.OrchestratorSelection,
+	model, effort, pm, pe, em, ee *string,
+) {
+	hasOrchPatch := pm != nil || pe != nil || em != nil || ee != nil
+	if model != nil {
+		prevWasOrch := lists.IsOrchestratorSlug(cfg.Model)
+		cfg.Model = *model
+		if effort == nil {
+			cfg.Effort = ""
+		}
+		if !hasOrchPatch {
+			if cfg.Model == "" || !lists.IsOrchestratorSlug(cfg.Model) || !prevWasOrch {
+				cfg.Orchestrator = nil
+			}
+		}
+	}
+	if effort != nil {
+		cfg.Effort = *effort
+	}
+	if hasOrchPatch {
+		if (cfg.Model == "" || !lists.IsOrchestratorSlug(cfg.Model)) && orchModel != nil && orchModel.Slug != "" {
+			cfg.Model = orchModel.Slug
+		}
+		var orchInfo *v1.OrchestratorInfo
+		if orchModel != nil {
+			orchInfo = orchModel.Orchestrator
+		}
+		cfg.Orchestrator = lists.ApplyOrchestratorPatch(orchInfo, cfg.Orchestrator, machineDefOrch, pm, pe, em, ee)
+		cfg.Effort = ""
+	}
+}
+
 func buildFullSettingsOp(cfg lists.StartConfig, moved bool) *lists.FullPrefsOp {
 	effAgent := lists.EffectiveAgent(cfg.Agent)
 	return &lists.FullPrefsOp{
@@ -397,6 +489,7 @@ func buildFullSettingsOp(cfg lists.StartConfig, moved bool) *lists.FullPrefsOp {
 					Effort:          cfg.Effort,
 					Mode:            cfg.Mode,
 					StandardContext: cfg.StandardContext,
+					Orchestrator:    lists.CloneOrchestrator(cfg.Orchestrator),
 				},
 			},
 		},

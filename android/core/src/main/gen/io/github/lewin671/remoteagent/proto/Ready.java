@@ -15,6 +15,7 @@ public  final class Ready extends
     // @@protoc_insertion_point(message_implements:remoteagent.v1.Ready)
     ReadyOrBuilder {
   private Ready() {
+    stunUrls_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
   }
   public static final int SERVER_TIME_MS_FIELD_NUMBER = 1;
   private long serverTimeMs_;
@@ -40,6 +41,146 @@ public  final class Ready extends
   private void clearServerTimeMs() {
 
     serverTimeMs_ = 0L;
+  }
+
+  public static final int STUN_URLS_FIELD_NUMBER = 2;
+  private com.google.protobuf.Internal.ProtobufList<java.lang.String> stunUrls_;
+  /**
+   * <pre>
+   * STUN servers this deployment offers for direct-path address discovery,
+   * at most two; empty when it offers none. Devices use no STUN then.
+   * </pre>
+   *
+   * <code>repeated string stun_urls = 2 [json_name = "stunUrls"];</code>
+   * @return A list containing the stunUrls.
+   */
+  @java.lang.Override
+  public java.util.List<java.lang.String> getStunUrlsList() {
+    return stunUrls_;
+  }
+  /**
+   * <pre>
+   * STUN servers this deployment offers for direct-path address discovery,
+   * at most two; empty when it offers none. Devices use no STUN then.
+   * </pre>
+   *
+   * <code>repeated string stun_urls = 2 [json_name = "stunUrls"];</code>
+   * @return The count of stunUrls.
+   */
+  @java.lang.Override
+  public int getStunUrlsCount() {
+    return stunUrls_.size();
+  }
+  /**
+   * <pre>
+   * STUN servers this deployment offers for direct-path address discovery,
+   * at most two; empty when it offers none. Devices use no STUN then.
+   * </pre>
+   *
+   * <code>repeated string stun_urls = 2 [json_name = "stunUrls"];</code>
+   * @param index The index of the element to return.
+   * @return The stunUrls at the given index.
+   */
+  @java.lang.Override
+  public java.lang.String getStunUrls(int index) {
+    return stunUrls_.get(index);
+  }
+  /**
+   * <pre>
+   * STUN servers this deployment offers for direct-path address discovery,
+   * at most two; empty when it offers none. Devices use no STUN then.
+   * </pre>
+   *
+   * <code>repeated string stun_urls = 2 [json_name = "stunUrls"];</code>
+   * @param index The index of the value to return.
+   * @return The bytes of the stunUrls at the given index.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getStunUrlsBytes(int index) {
+    return com.google.protobuf.ByteString.copyFromUtf8(
+        stunUrls_.get(index));
+  }
+  private void ensureStunUrlsIsMutable() {
+    com.google.protobuf.Internal.ProtobufList<java.lang.String> tmp =
+        stunUrls_;  if (!tmp.isModifiable()) {
+      stunUrls_ =
+          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+     }
+  }
+  /**
+   * <pre>
+   * STUN servers this deployment offers for direct-path address discovery,
+   * at most two; empty when it offers none. Devices use no STUN then.
+   * </pre>
+   *
+   * <code>repeated string stun_urls = 2 [json_name = "stunUrls"];</code>
+   * @param index The index to set the value at.
+   * @param value The stunUrls to set.
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setStunUrls(
+      int index, java.lang.String value) {
+    value.getClass();  // minimal bytecode null check
+    ensureStunUrlsIsMutable();
+    stunUrls_.set(index, value);
+  }
+  /**
+   * <pre>
+   * STUN servers this deployment offers for direct-path address discovery,
+   * at most two; empty when it offers none. Devices use no STUN then.
+   * </pre>
+   *
+   * <code>repeated string stun_urls = 2 [json_name = "stunUrls"];</code>
+   * @param value The stunUrls to add.
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void addStunUrls(
+      java.lang.String value) {
+    value.getClass();  // minimal bytecode null check
+    ensureStunUrlsIsMutable();
+    stunUrls_.add(value);
+  }
+  /**
+   * <pre>
+   * STUN servers this deployment offers for direct-path address discovery,
+   * at most two; empty when it offers none. Devices use no STUN then.
+   * </pre>
+   *
+   * <code>repeated string stun_urls = 2 [json_name = "stunUrls"];</code>
+   * @param values The stunUrls to add.
+   */
+  private void addAllStunUrls(
+      java.lang.Iterable<java.lang.String> values) {
+    ensureStunUrlsIsMutable();
+    com.google.protobuf.AbstractMessageLite.addAll(
+        values, stunUrls_);
+  }
+  /**
+   * <pre>
+   * STUN servers this deployment offers for direct-path address discovery,
+   * at most two; empty when it offers none. Devices use no STUN then.
+   * </pre>
+   *
+   * <code>repeated string stun_urls = 2 [json_name = "stunUrls"];</code>
+   */
+  private void clearStunUrls() {
+    stunUrls_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
+  }
+  /**
+   * <pre>
+   * STUN servers this deployment offers for direct-path address discovery,
+   * at most two; empty when it offers none. Devices use no STUN then.
+   * </pre>
+   *
+   * <code>repeated string stun_urls = 2 [json_name = "stunUrls"];</code>
+   * @param value The bytes of the stunUrls to add.
+   */
+  private void addStunUrlsBytes(
+      com.google.protobuf.ByteString value) {
+    checkByteStringIsUtf8(value);
+    ensureStunUrlsIsMutable();
+    stunUrls_.add(value.toStringUtf8());
   }
 
   public static io.github.lewin671.remoteagent.proto.Ready parseFrom(
@@ -167,6 +308,143 @@ public  final class Ready extends
       return this;
     }
 
+    /**
+     * <pre>
+     * STUN servers this deployment offers for direct-path address discovery,
+     * at most two; empty when it offers none. Devices use no STUN then.
+     * </pre>
+     *
+     * <code>repeated string stun_urls = 2 [json_name = "stunUrls"];</code>
+     * @return A list containing the stunUrls.
+     */
+    @java.lang.Override
+    public java.util.List<java.lang.String>
+        getStunUrlsList() {
+      return java.util.Collections.unmodifiableList(
+          instance.getStunUrlsList());
+    }
+    /**
+     * <pre>
+     * STUN servers this deployment offers for direct-path address discovery,
+     * at most two; empty when it offers none. Devices use no STUN then.
+     * </pre>
+     *
+     * <code>repeated string stun_urls = 2 [json_name = "stunUrls"];</code>
+     * @return The count of stunUrls.
+     */
+    @java.lang.Override
+    public int getStunUrlsCount() {
+      return instance.getStunUrlsCount();
+    }
+    /**
+     * <pre>
+     * STUN servers this deployment offers for direct-path address discovery,
+     * at most two; empty when it offers none. Devices use no STUN then.
+     * </pre>
+     *
+     * <code>repeated string stun_urls = 2 [json_name = "stunUrls"];</code>
+     * @param index The index of the element to return.
+     * @return The stunUrls at the given index.
+     */
+    @java.lang.Override
+    public java.lang.String getStunUrls(int index) {
+      return instance.getStunUrls(index);
+    }
+    /**
+     * <pre>
+     * STUN servers this deployment offers for direct-path address discovery,
+     * at most two; empty when it offers none. Devices use no STUN then.
+     * </pre>
+     *
+     * <code>repeated string stun_urls = 2 [json_name = "stunUrls"];</code>
+     * @param index The index of the value to return.
+     * @return The bytes of the stunUrls at the given index.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getStunUrlsBytes(int index) {
+      return instance.getStunUrlsBytes(index);
+    }
+    /**
+     * <pre>
+     * STUN servers this deployment offers for direct-path address discovery,
+     * at most two; empty when it offers none. Devices use no STUN then.
+     * </pre>
+     *
+     * <code>repeated string stun_urls = 2 [json_name = "stunUrls"];</code>
+     * @param index The index to set the value at.
+     * @param value The stunUrls to set.
+     * @return This builder for chaining.
+     */
+    public Builder setStunUrls(
+        int index, java.lang.String value) {
+      copyOnWrite();
+      instance.setStunUrls(index, value);
+      return this;
+    }
+    /**
+     * <pre>
+     * STUN servers this deployment offers for direct-path address discovery,
+     * at most two; empty when it offers none. Devices use no STUN then.
+     * </pre>
+     *
+     * <code>repeated string stun_urls = 2 [json_name = "stunUrls"];</code>
+     * @param value The stunUrls to add.
+     * @return This builder for chaining.
+     */
+    public Builder addStunUrls(
+        java.lang.String value) {
+      copyOnWrite();
+      instance.addStunUrls(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * STUN servers this deployment offers for direct-path address discovery,
+     * at most two; empty when it offers none. Devices use no STUN then.
+     * </pre>
+     *
+     * <code>repeated string stun_urls = 2 [json_name = "stunUrls"];</code>
+     * @param values The stunUrls to add.
+     * @return This builder for chaining.
+     */
+    public Builder addAllStunUrls(
+        java.lang.Iterable<java.lang.String> values) {
+      copyOnWrite();
+      instance.addAllStunUrls(values);
+      return this;
+    }
+    /**
+     * <pre>
+     * STUN servers this deployment offers for direct-path address discovery,
+     * at most two; empty when it offers none. Devices use no STUN then.
+     * </pre>
+     *
+     * <code>repeated string stun_urls = 2 [json_name = "stunUrls"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearStunUrls() {
+      copyOnWrite();
+      instance.clearStunUrls();
+      return this;
+    }
+    /**
+     * <pre>
+     * STUN servers this deployment offers for direct-path address discovery,
+     * at most two; empty when it offers none. Devices use no STUN then.
+     * </pre>
+     *
+     * <code>repeated string stun_urls = 2 [json_name = "stunUrls"];</code>
+     * @param value The bytes of the stunUrls to add.
+     * @return This builder for chaining.
+     */
+    public Builder addStunUrlsBytes(
+        com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.addStunUrlsBytes(value);
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.v1.Ready)
   }
   @java.lang.Override
@@ -184,9 +462,11 @@ public  final class Ready extends
       case BUILD_MESSAGE_INFO: {
           java.lang.Object[] objects = new java.lang.Object[] {
             "serverTimeMs_",
+            "stunUrls_",
           };
           java.lang.String info =
-              "\u0000\u0001\u0000\u0000\u0001\u0001\u0001\u0000\u0000\u0000\u0001\u0002";
+              "\u0000\u0002\u0000\u0000\u0001\u0002\u0002\u0000\u0001\u0000\u0001\u0002\u0002\u021a" +
+              "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

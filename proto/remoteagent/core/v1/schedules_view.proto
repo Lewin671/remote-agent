@@ -481,6 +481,7 @@ message ScheduleModelPanelView {
   NewSessionModelPanelState panel_state = 10;
   Text loading_text = 11;
   Text effort_note = 12;
+  OrchestratorPanelView orchestrator = 13;
 }
 
 message ScheduleFormNoticeView {
@@ -539,6 +540,7 @@ message ScheduleFormViewModel {
   Text full_access_confirm_title = 47;
   Text full_access_confirm_body = 48;
   Text full_access_confirm_action = 49;
+  string orchestrator_summary = 50;
 }
 
 // --- Session Strip ViewModel ---
@@ -712,6 +714,10 @@ message ScheduleFormSelectModelAction {
   optional string model = 2;
   optional string effort = 3;
   optional remoteagent.v1.ApprovalMode mode = 4;
+  optional string orchestrator_planner_model = 5;
+  optional string orchestrator_planner_effort = 6;
+  optional string orchestrator_executor_model = 7;
+  optional string orchestrator_executor_effort = 8;
 }
 
 message ScheduleFormUpdateTimingAction {

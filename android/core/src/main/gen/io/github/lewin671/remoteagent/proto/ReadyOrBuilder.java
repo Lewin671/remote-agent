@@ -15,4 +15,49 @@ public interface ReadyOrBuilder extends
    * @return The serverTimeMs.
    */
   long getServerTimeMs();
+
+  /**
+   * <pre>
+   * STUN servers this deployment offers for direct-path address discovery,
+   * at most two; empty when it offers none. Devices use no STUN then.
+   * </pre>
+   *
+   * <code>repeated string stun_urls = 2 [json_name = "stunUrls"];</code>
+   * @return A list containing the stunUrls.
+   */
+  java.util.List<java.lang.String>
+      getStunUrlsList();
+  /**
+   * <pre>
+   * STUN servers this deployment offers for direct-path address discovery,
+   * at most two; empty when it offers none. Devices use no STUN then.
+   * </pre>
+   *
+   * <code>repeated string stun_urls = 2 [json_name = "stunUrls"];</code>
+   * @return The count of stunUrls.
+   */
+  int getStunUrlsCount();
+  /**
+   * <pre>
+   * STUN servers this deployment offers for direct-path address discovery,
+   * at most two; empty when it offers none. Devices use no STUN then.
+   * </pre>
+   *
+   * <code>repeated string stun_urls = 2 [json_name = "stunUrls"];</code>
+   * @param index The index of the element to return.
+   * @return The stunUrls at the given index.
+   */
+  java.lang.String getStunUrls(int index);
+  /**
+   * <pre>
+   * STUN servers this deployment offers for direct-path address discovery,
+   * at most two; empty when it offers none. Devices use no STUN then.
+   * </pre>
+   *
+   * <code>repeated string stun_urls = 2 [json_name = "stunUrls"];</code>
+   * @param index The index of the element to return.
+   * @return The stunUrls at the given index.
+   */
+  com.google.protobuf.ByteString
+      getStunUrlsBytes(int index);
 }

@@ -20,6 +20,7 @@ struct CoreProjectSettingsSheet: View {
     @Environment(AccountContext.self) private var context
     @State private var page: ProjectSettingsPage
     @State private var allModels = false
+    @State private var orchRole: OrchestratorRole? = nil
 
     init(open: ProjectSettingsPage = .main, onClose: @escaping () -> Void) {
         self.open = open
@@ -79,9 +80,10 @@ struct CoreProjectSettingsSheet: View {
         if !vm.settled { Hint(L10n.newSessionReadingPrevious()) }
         saveErrorBanner(vm: vm)
         agentSelector(vm: vm, editable: blocked == nil && vm.settled)
-        let modelValue = vm.effortLabel.isEmpty
+        let sub = vm.orchestratorSummary.isEmpty ? vm.effortLabel : vm.orchestratorSummary
+        let modelValue = sub.isEmpty
             ? vm.modelLabel.rendered()
-            : "\(vm.modelLabel.rendered()) · \(vm.effortLabel)"
+            : "\(vm.modelLabel.rendered()) · \(sub)"
         if panel.machineChoices.count > 1 {
             GRow(L10n.commonMachine(), value: vm.machineName, chevron: true) { page = .machine }
         }
@@ -129,100 +131,130 @@ struct CoreProjectSettingsSheet: View {
         blocked: String?,
         back: (() -> Void)?
     ) -> some View {
-        SheetHead(
-            L10n.modelsTitle(),
-            action: L10n.commonDone(),
-            onAction: onClose,
-            onBack: back
-        )
-        if let blocked { Banner(blocked).padding(.bottom, 10) }
-        saveErrorBanner(vm: vm)
-        if back == nil {
-            agentSelector(vm: vm, editable: blocked == nil && vm.settled)
-        }
-        let errText = panel.modelsError.rendered()
-        if !errText.isEmpty {
-            Banner(
-                errText,
-                tone: .warn,
-                action: L10n.commonRetry(),
-                onAction: { context.dispatch { $0.navigation.newSessionRetryModels.projectKey = vm.projectKey } }
+        let controlsDisabled = !panel.panelEnabled || blocked != nil
+        if let activeRole = orchRole, panel.hasOrchestrator, panel.orchestrator.mode == .dualRole {
+            SheetHead(
+                "Orchestrator",
+                action: L10n.commonDone(),
+                onAction: onClose,
+                onBack: { orchRole = nil }
             )
-        }
-        if panel.panelState == .loading {
-            LoadingRow(panel.loadingText.rendered(), inset: 0)
-        } else if panel.panelState != .error {
+            if let blocked { Banner(blocked).padding(.bottom, 10) }
+            saveErrorBanner(vm: vm)
             ScrollView {
-                VStack(alignment: .leading, spacing: 8) {
-                    if panel.hasEffortNote {
-                        Text(panel.effortNote.rendered())
-                            .font(.footnote)
-                            .ink(DS.ink2)
-                    } else if !panel.effortChoices.isEmpty {
-                        FieldLabel(panel.effortTitle.rendered())
-                        HStack(spacing: 8) {
-                            ForEach(panel.effortChoices, id: \.self) { effort in
-                                Button {
-                                    Haptics.selection()
-                                    context.dispatch {
-                                        $0.navigation.newSessionSelectModel = .with {
-                                            $0.effort = effort
-                                        }
-                                    }
-                                } label: {
-                                    Text(effort)
-                                        .font(.subheadline)
-                                        .padding(.horizontal, 12)
-                                        .padding(.vertical, 6)
-                                        .foregroundStyle(effort == panel.selectedEffort ? DS.blue : DS.ink)
-                                        .background(effort == panel.selectedEffort ? DS.fill : DS.gbg, in: Capsule())
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                    }
-                    if panel.supportsContextWindow {
-                        let note = panel.contextNote.rendered()
-                        if panel.contextFixed {
-                            if !note.isEmpty { Text(note).font(.footnote).ink(DS.ink2) }
-                        } else {
-                            FieldLabel(L10n.modelsContextWindow())
+                OrchestratorRoleEditorView(
+                    orch: panel.orchestrator,
+                    role: activeRole,
+                    onRoleChange: { orchRole = $0 },
+                    enabled: !controlsDisabled
+                ) { patch in
+                    dispatchModelPatch(patch)
+                }
+                .padding(.bottom, 8)
+            }
+        } else {
+            SheetHead(
+                L10n.modelsTitle(),
+                action: L10n.commonDone(),
+                onAction: onClose,
+                onBack: back
+            )
+            if let blocked { Banner(blocked).padding(.bottom, 10) }
+            saveErrorBanner(vm: vm)
+            if back == nil {
+                agentSelector(vm: vm, editable: blocked == nil && vm.settled)
+            }
+            let errText = panel.modelsError.rendered()
+            if !errText.isEmpty {
+                Banner(
+                    errText,
+                    tone: .warn,
+                    action: L10n.commonRetry(),
+                    onAction: { context.dispatch { $0.navigation.newSessionRetryModels.projectKey = vm.projectKey } }
+                )
+            }
+            if panel.panelState == .loading {
+                LoadingRow(panel.loadingText.rendered(), inset: 0)
+            } else if panel.panelState != .error {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 8) {
+                        if panel.hasOrchestrator {
+                            OrchestratorControlsView(
+                                orch: panel.orchestrator,
+                                enabled: !controlsDisabled,
+                                onOpenRole: { role in orchRole = role },
+                                onSelectPreset: { slug in pickModel(slug: slug) }
+                            )
+                        } else if panel.hasEffortNote {
+                            Text(panel.effortNote.rendered())
+                                .font(.footnote)
+                                .ink(DS.ink2)
+                        } else if !panel.effortChoices.isEmpty {
+                            FieldLabel(panel.effortTitle.rendered())
                             HStack(spacing: 8) {
-                                ForEach([false, true], id: \.self) { std in
+                                ForEach(panel.effortChoices, id: \.self) { effort in
                                     Button {
                                         Haptics.selection()
                                         context.dispatch {
                                             $0.navigation.newSessionSelectModel = .with {
-                                                $0.standardContext = std
+                                                $0.effort = effort
                                             }
                                         }
                                     } label: {
-                                        Text(std ? L10n.modelsStandardWindow() : L10n.modelsExtendedWindow())
+                                        Text(effort)
                                             .font(.subheadline)
                                             .padding(.horizontal, 12)
                                             .padding(.vertical, 6)
-                                            .foregroundStyle(panel.standardContext == std ? DS.blue : DS.ink)
-                                            .background(panel.standardContext == std ? DS.fill : DS.gbg, in: Capsule())
+                                            .foregroundStyle(effort == panel.selectedEffort ? DS.blue : DS.ink)
+                                            .background(effort == panel.selectedEffort ? DS.fill : DS.gbg, in: Capsule())
                                     }
                                     .buttonStyle(.plain)
                                 }
                             }
                         }
-                    }
-                    modelRow(panel.defaultModelLabel.rendered(), checked: panel.defaultModelChecked) {
-                        pickModel(slug: "")
-                    }
-                    let shown = allModels ? panel.models : panel.models.filter { !$0.hiddenWhenFolded }
-                    ForEach(shown, id: \.slug) { m in
-                        modelRow(m.displayName.isEmpty ? m.slug : m.displayName, checked: m.checked) {
-                            pickModel(slug: m.slug)
+                        if panel.supportsContextWindow {
+                            let note = panel.contextNote.rendered()
+                            if panel.contextFixed {
+                                if !note.isEmpty { Text(note).font(.footnote).ink(DS.ink2) }
+                            } else {
+                                FieldLabel(L10n.modelsContextWindow())
+                                HStack(spacing: 8) {
+                                    ForEach([false, true], id: \.self) { std in
+                                        Button {
+                                            Haptics.selection()
+                                            context.dispatch {
+                                                $0.navigation.newSessionSelectModel = .with {
+                                                    $0.standardContext = std
+                                                }
+                                            }
+                                        } label: {
+                                            Text(std ? L10n.modelsStandardWindow() : L10n.modelsExtendedWindow())
+                                                .font(.subheadline)
+                                                .padding(.horizontal, 12)
+                                                .padding(.vertical, 6)
+                                                .foregroundStyle(panel.standardContext == std ? DS.blue : DS.ink)
+                                                .background(panel.standardContext == std ? DS.fill : DS.gbg, in: Capsule())
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
+                                }
+                            }
+                        }
+                        modelRow(panel.defaultModelLabel.rendered(), checked: panel.defaultModelChecked) {
+                            pickModel(slug: "")
+                        }
+                        let shown = allModels ? panel.models : panel.models.filter { !$0.hiddenWhenFolded }
+                        ForEach(shown, id: \.slug) { m in
+                            modelRow(m.displayName.isEmpty ? m.slug : m.displayName, checked: m.checked, trailingHint: m.trailingHint) {
+                                pickModel(slug: m.slug)
+                            }
+                        }
+                        if !allModels && shown.count < panel.models.count {
+                            LinkButton(L10n.modelsAll(), chevron: true) { allModels = true }
                         }
                     }
-                    if !allModels && shown.count < panel.models.count {
-                        LinkButton(L10n.modelsAll(), chevron: true) { allModels = true }
-                    }
+                    .disabled(controlsDisabled)
                 }
-                .disabled(!panel.panelEnabled || blocked != nil)
             }
         }
     }
@@ -255,6 +287,7 @@ struct CoreProjectSettingsSheet: View {
                         guard next != vm.config.agent else { return }
                         Haptics.selection()
                         allModels = false
+                        orchRole = nil
                         context.dispatch { $0.navigation.newSessionSelectAgent.agent = next }
                     }
                 )
@@ -279,12 +312,30 @@ struct CoreProjectSettingsSheet: View {
         }
     }
 
-    private func modelRow(_ title: String, checked: Bool, action: @escaping () -> Void) -> some View {
+    private func dispatchModelPatch(_ patch: ModelSelectionPatch) {
+        context.dispatch {
+            $0.navigation.newSessionSelectModel = .with {
+                if let m = patch.model { $0.model = m }
+                if let e = patch.effort { $0.effort = e }
+                if let s = patch.standardContext { $0.standardContext = s }
+                if let pm = patch.orchestratorPlannerModel { $0.orchestratorPlannerModel = pm }
+                if let pe = patch.orchestratorPlannerEffort { $0.orchestratorPlannerEffort = pe }
+                if let em = patch.orchestratorExecutorModel { $0.orchestratorExecutorModel = em }
+                if let ee = patch.orchestratorExecutorEffort { $0.orchestratorExecutorEffort = ee }
+            }
+        }
+    }
+
+    private func modelRow(_ title: String, checked: Bool, trailingHint: String = "", action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 8) {
                 Text(title).lineLimit(1).ink(DS.ink)
-                Spacer(minLength: 0)
-                if checked { Image(systemName: "checkmark").foregroundStyle(DS.blue) }
+                Spacer(minLength: 8)
+                if checked {
+                    Image(systemName: "checkmark").foregroundStyle(DS.blue)
+                } else if !trailingHint.isEmpty {
+                    Text(trailingHint).font(.caption).ink(DS.ink2).lineLimit(1).truncationMode(.tail)
+                }
             }
             .frame(height: 44)
             .contentShape(Rectangle())

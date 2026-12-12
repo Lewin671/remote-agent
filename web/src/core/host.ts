@@ -475,7 +475,16 @@ export class CoreHost {
   newSessionClose = (projectKey: string) => this.dispatchNavigation({ case: "newSessionClose", value: create(NewSessionCloseActionSchema, { projectKey }) });
   newSessionSelectMachine = (machineId: string) => this.dispatchNavigation({ case: "newSessionSelectMachine", value: create(NewSessionSelectMachineActionSchema, { machineId }) });
   newSessionSelectAgent = (agent: Agent) => this.dispatchNavigation({ case: "newSessionSelectAgent", value: create(NewSessionSelectAgentActionSchema, { agent }) });
-  newSessionSelectModel = (patch: { model?: string; effort?: string; standardContext?: boolean; mode?: ApprovalMode }) =>
+  newSessionSelectModel = (patch: {
+    model?: string;
+    effort?: string;
+    standardContext?: boolean;
+    mode?: ApprovalMode;
+    orchestratorPlannerModel?: string;
+    orchestratorPlannerEffort?: string;
+    orchestratorExecutorModel?: string;
+    orchestratorExecutorEffort?: string;
+  }) =>
     this.dispatchNavigation({ case: "newSessionSelectModel", value: create(NewSessionSelectModelActionSchema, patch) });
   newSessionRetryModels = (projectKey: string) => this.dispatchNavigation({ case: "newSessionRetryModels", value: create(NewSessionProjectActionSchema, { projectKey }) });
   newSessionRetrySaveConfig = (projectKey: string) => this.dispatchNavigation({ case: "newSessionRetrySaveConfig", value: create(NewSessionProjectActionSchema, { projectKey }) });
@@ -597,7 +606,15 @@ export class CoreHost {
     this.dispatchSchedules({ case: "scheduleFormSelectProject", value: create(ScheduleFormSelectProjectActionSchema, { formKey, projectKey, machineId }) });
   scheduleFormSelectAgent = (formKey: string, agent: Agent) =>
     this.dispatchSchedules({ case: "scheduleFormSelectAgent", value: create(ScheduleFormSelectAgentActionSchema, { formKey, agent }) });
-  scheduleFormSelectModel = (formKey: string, patch: { model?: string; effort?: string; mode?: ApprovalMode }) =>
+  scheduleFormSelectModel = (formKey: string, patch: {
+    model?: string;
+    effort?: string;
+    mode?: ApprovalMode;
+    orchestratorPlannerModel?: string;
+    orchestratorPlannerEffort?: string;
+    orchestratorExecutorModel?: string;
+    orchestratorExecutorEffort?: string;
+  }) =>
     this.dispatchSchedules({ case: "scheduleFormSelectModel", value: create(ScheduleFormSelectModelActionSchema, { formKey, ...patch }) });
   scheduleFormUpdateTiming = (opts: Omit<Parameters<typeof create<typeof ScheduleFormUpdateTimingActionSchema>>[1], "$typeName">) =>
     this.dispatchSchedules({ case: "scheduleFormUpdateTiming", value: create(ScheduleFormUpdateTimingActionSchema, opts) });
@@ -851,7 +868,15 @@ export class CoreHost {
   cleanupMachineStatus(machineId: string): void { if (machineId && !this.closed) this.dispatchSettings({ case: "machineStatusCleanup", value: create(MachineStatusCleanupEventSchema, { machineId }) }); }
   machineSettingsOpen(machineId: string): void { if (machineId && !this.closed) this.dispatchSettings({ case: "machineSettingsOpen", value: create(MachineSettingsOpenEventSchema, { machineId }) }); }
   toggleMachineAgent(machineId: string, agent: Agent, enabled: boolean): void { if (machineId && !this.closed) this.dispatchSettings({ case: "toggleMachineAgent", value: create(ToggleMachineAgentEventSchema, { machineId, agent, enabled }) }); }
-  updateMachineAgentDefaults(machineId: string, agent: Agent, patch: { model?: string; effort?: string; mode?: ApprovalMode }): void {
+  updateMachineAgentDefaults(machineId: string, agent: Agent, patch: {
+    model?: string;
+    effort?: string;
+    mode?: ApprovalMode;
+    orchestratorPlannerModel?: string;
+    orchestratorPlannerEffort?: string;
+    orchestratorExecutorModel?: string;
+    orchestratorExecutorEffort?: string;
+  }): void {
     if (machineId && !this.closed) this.dispatchSettings({ case: "updateMachineAgentDefaults", value: create(UpdateMachineAgentDefaultsEventSchema, { machineId, agent, ...patch }) });
   }
   updateMachineDaemonSettings(machineId: string, patch: { approvalTimeoutSeconds?: number; idleCloseMinutes?: number; imageUploadQuotaBytes?: bigint; cleanImages?: boolean }): void {

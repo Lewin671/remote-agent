@@ -104,4 +104,23 @@ public interface ModelInfoOrBuilder extends
    * @return The autoUnavailable.
    */
   boolean getAutoUnavailable();
+
+  /**
+   * <pre>
+   * Present when this entry represents Antigravity's composite Orchestrator.
+   * </pre>
+   *
+   * <code>.remoteagent.v1.OrchestratorInfo orchestrator = 8 [json_name = "orchestrator"];</code>
+   * @return Whether the orchestrator field is set.
+   */
+  boolean hasOrchestrator();
+  /**
+   * <pre>
+   * Present when this entry represents Antigravity's composite Orchestrator.
+   * </pre>
+   *
+   * <code>.remoteagent.v1.OrchestratorInfo orchestrator = 8 [json_name = "orchestrator"];</code>
+   * @return The orchestrator.
+   */
+  io.github.lewin671.remoteagent.proto.OrchestratorInfo getOrchestrator();
 }

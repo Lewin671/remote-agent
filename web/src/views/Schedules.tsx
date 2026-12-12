@@ -10,7 +10,7 @@ import {
   type ScheduleTaskActionsView, type ScheduleTaskItemView, type ScheduleTimingDraftView,
 } from "../gen/remoteagent/core/v1/schedules_view_pb";
 import { ConnState } from "../gen/remoteagent/core/v1/home_view_pb";
-import { NewSessionModelPanelState } from "../gen/remoteagent/core/v1/new_session_view_pb";
+import { NewSessionModelPanelState, OrchestratorPanelMode } from "../gen/remoteagent/core/v1/new_session_view_pb";
 import {
   routeForMachineCli, routeForMachineSettings, routeForSession, routeForTask, useCoreHost, useProjectView, useScheduleDetailView,
   useScheduleFormView, useScheduleSessionStripView, useSchedulesView, type CoreHost, type Go,
@@ -19,7 +19,8 @@ import { renderText } from "../core/text";
 import { Markdown } from "../markdown";
 import { type Remote } from "../remote";
 import { Alert, Banner, Exp, NavBar, Segmented, Sheet, Switch, useDialogFocus, useEscape, useOverlayExit } from "../ui";
-import { Check, ChevronDown, ChevronRight, Clock, Ellipsis, Info, LoaderCircle, X } from "../icons";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Ellipsis, Info, LoaderCircle, X } from "../icons";
+import { OrchestratorControls, OrchestratorRoleEditor, type ModelSelectionPatch, type OrchestratorRole } from "./NewTaskModels";
 import { DirPickerSheet, ProjectItem, ProjectList } from "./Projects";
 import { ScheduleMessageEditor, ScheduleMutationBanner, ScheduleText, ScheduleTextarea } from "./ScheduleText";
 
@@ -34,13 +35,13 @@ function Field({ name, value, onClick, disabled }: { name: string; value: ReactN
     : <div className="row schedule-field"><span>{name}</span><span className="v">{value}</span></div>;
 }
 
-function ChoiceRow({ label, sub, selected, disabled, danger, end = "check", onClick }: {
-  label: ReactNode; sub?: string; selected?: boolean; disabled?: boolean; danger?: boolean; end?: "check" | "chev"; onClick: () => void;
+function ChoiceRow({ label, sub, hint, selected, disabled, danger, end = "check", onClick }: {
+  label: ReactNode; sub?: string; hint?: string; selected?: boolean; disabled?: boolean; danger?: boolean; end?: "check" | "chev"; onClick: () => void;
 }) {
   return (
     <button className={"mi" + (disabled ? " dis" : "")} disabled={disabled} onClick={onClick}>
       <div className="mt"><span className={danger ? "red" : ""}>{label}</span>{sub && <div className="md">{sub}</div>}</div>
-      {end === "chev" ? <ChevronRight className="chev" /> : selected && <span className="ck"><Check /></span>}
+      {end === "chev" ? <ChevronRight className="chev" /> : hint && !selected ? <span className="mi-hint">{hint}</span> : selected ? <span className="ck"><Check /></span> : null}
     </button>
   );
 }
@@ -577,12 +578,36 @@ function TimingSheetForm({ host, form, onApplied, onClose }: {
 
 function ScheduleConfigSheet({ vm, focusMode = false, onSelectMachine, onSelectModel, onRetryModels, onRetryMutation, onAbandonMutation, onDone, onClose }: {
   vm: ScheduleFormViewModel; focusMode?: boolean; onSelectMachine?: (machineId: string) => void;
-  onSelectModel: (patch: { model?: string; effort?: string; mode?: ApprovalMode }) => void; onRetryModels: () => void;
+  onSelectModel: (patch: ModelSelectionPatch & { mode?: ApprovalMode }) => void; onRetryModels: () => void;
   onRetryMutation?: () => void; onAbandonMutation?: () => void; onDone?: () => void; onClose: () => void;
 }) {
   const [pickingMachine, setPickingMachine] = useState(false);
   const [showAllModels, setShowAllModels] = useState(false);
+  const [orchRole, setOrchRole] = useState<OrchestratorRole | undefined>();
   const panel = vm.modelPanel, enabled = !!panel?.panelEnabled, busy = !!vm.mutation?.busy;
+  const orch = panel?.orchestrator;
+  if (orchRole && orch?.mode === OrchestratorPanelMode.DUAL_ROLE) {
+    return (
+      <Sheet
+        onClose={() => !busy && onClose()}
+        title={
+          <button type="button" className="choice-back" onClick={() => setOrchRole(undefined)}>
+            <ChevronLeft />
+            <span>Orchestrator</span>
+          </button>
+        }
+        action={{ label: t("common.done"), onClick: () => setOrchRole(undefined) }}
+      >
+        <OrchestratorRoleEditor
+          orch={orch}
+          role={orchRole}
+          onRoleChange={setOrchRole}
+          enabled={enabled}
+          onSelect={(patch) => onSelectModel(patch)}
+        />
+      </Sheet>
+    );
+  }
   if (pickingMachine && onSelectMachine) {
     return (
       <Sheet onClose={() => setPickingMachine(false)} title={t("common.machine")} action={{ label: t("common.cancel"), onClick: () => setPickingMachine(false) }}>
@@ -597,8 +622,8 @@ function ScheduleConfigSheet({ vm, focusMode = false, onSelectMachine, onSelectM
   }
   const shownModels = showAllModels ? (panel?.models ?? []) : (panel?.models ?? []).filter((m) => !m.hiddenWhenFolded);
   const modelChoices = [
-    ...(panel?.defaultModelLabel ? [{ value: "", label: renderText(panel.defaultModelLabel), selected: !!panel.defaultModelChecked, meta: "" }] : []),
-    ...shownModels.map((m) => ({ value: m.slug, label: m.displayName, selected: m.checked, meta: renderText(m.fixedEffortNote) })),
+    ...(panel?.defaultModelLabel ? [{ value: "", label: renderText(panel.defaultModelLabel), selected: !!panel.defaultModelChecked, meta: "", hint: "" }] : []),
+    ...shownModels.map((m) => ({ value: m.slug, label: m.displayName, selected: m.checked, meta: renderText(m.fixedEffortNote), hint: m.trailingHint })),
   ];
   const modelsErr = renderText(panel?.modelsError);
   const modelsLoadingText = renderText(panel?.loadingText);
@@ -613,21 +638,31 @@ function ScheduleConfigSheet({ vm, focusMode = false, onSelectMachine, onSelectM
     }
     return (
       <>
+        {orch && (
+          <div className="schedule-orch">
+            <OrchestratorControls
+              orch={orch}
+              enabled={enabled}
+              onOpenRole={(role) => setOrchRole(role)}
+              onSelectModel={(patch) => onSelectModel(patch)}
+            />
+          </div>
+        )}
         <div className="list">
           {modelChoices.map((m) => (
-            <ChoiceRow key={m.value || "__default"} label={m.label} sub={m.meta} selected={m.selected} disabled={!enabled}
+            <ChoiceRow key={m.value || "__default"} label={m.label} sub={m.meta} hint={m.hint} selected={m.selected} disabled={!enabled}
               onClick={() => onSelectModel({ model: m.value })} />
           ))}
           {!showAllModels && panel.hasMoreModels && <ChoiceRow label={t("models.all")} end="chev" onClick={() => setShowAllModels(true)} />}
         </div>
-        {effortNoteText ? (
+        {!orch && (effortNoteText ? (
           <p className="hint">{effortNoteText}</p>
         ) : panel.effortChoices.length > 0 && (
           <div className="schedule-inputs" style={{ marginTop: 10 }}>
             <Segmented label={t("models.effort")} value={panel.selectedEffort} onChange={(effort) => onSelectModel({ effort })}
               options={panel.effortChoices.map((v) => ({ value: v, label: v, disabled: !enabled }))} />
           </div>
-        )}
+        ))}
         {modelsErr && <Banner kind="warn" action={t("common.retry")} onAction={onRetryModels}>{modelsErr}</Banner>}
       </>
     );
@@ -715,7 +750,7 @@ function ScheduleProjectSheet({ host, vm, onPickProject, onClose }: {
 function TargetFields({ vm, showMachine = false, onOpenProject, onSelectAgent, onOpenConfig }: {
   vm: ScheduleFormViewModel; showMachine?: boolean; onOpenProject: () => void; onSelectAgent?: (a: Agent) => void; onOpenConfig: () => void;
 }) {
-  const head = [showMachine ? vm.machineName : "", renderText(vm.modelLabel), vm.effortLabel].filter(Boolean).join(" · ");
+  const head = [showMachine ? vm.machineName : "", renderText(vm.modelLabel), vm.orchestratorSummary || vm.effortLabel].filter(Boolean).join(" · ");
   const modeLabel = renderText(vm.approvalModeLabel);
   return (
     <>

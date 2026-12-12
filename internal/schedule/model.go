@@ -42,14 +42,29 @@ type Trigger struct {
 	MaxRuns         int64      `json:"max_runs,omitempty" jsonschema:"Maximum dispatches; manual runs are excluded; zero means no limit"`
 }
 
+type OrchestratorSelection struct {
+	PlannerModel   string `json:"planner_model,omitempty" jsonschema:"Planner model slug for Antigravity Orchestrator"`
+	PlannerEffort  string `json:"planner_effort,omitempty" jsonschema:"Planner reasoning effort for Antigravity Orchestrator"`
+	ExecutorModel  string `json:"executor_model,omitempty" jsonschema:"Executor model slug for Antigravity Orchestrator"`
+	ExecutorEffort string `json:"executor_effort,omitempty" jsonschema:"Executor reasoning effort for Antigravity Orchestrator"`
+}
+
+func (o *OrchestratorSelection) IsEmpty() bool {
+	if o == nil {
+		return true
+	}
+	return o.PlannerModel == "" && o.PlannerEffort == "" && o.ExecutorModel == "" && o.ExecutorEffort == ""
+}
+
 type Target struct {
-	Type    string `json:"type" jsonschema:"resume_session to continue a conversation, or new_session to start a fresh one"`
-	Session string `json:"session,omitempty" jsonschema:"Remote Agent session ID or current; required for resume_session"`
-	Cwd     string `json:"cwd,omitempty" jsonschema:"Absolute project directory for new_session; defaults to the creating session directory"`
-	Agent   string `json:"agent,omitempty" jsonschema:"CLI for new_session; defaults to the creating session Agent"`
-	Model   string `json:"model,omitempty" jsonschema:"Model for new_session; inherits the creating session model only when using the same Agent"`
-	Effort  string `json:"effort,omitempty" jsonschema:"Reasoning effort for new_session"`
-	Mode    string `json:"mode,omitempty" jsonschema:"ask, auto or full for new_session; defaults to the creating session mode. New sessions cannot start in plan mode"`
+	Type         string                 `json:"type" jsonschema:"resume_session to continue a conversation, or new_session to start a fresh one"`
+	Session      string                 `json:"session,omitempty" jsonschema:"Remote Agent session ID or current; required for resume_session"`
+	Cwd          string                 `json:"cwd,omitempty" jsonschema:"Absolute project directory for new_session; defaults to the creating session directory"`
+	Agent        string                 `json:"agent,omitempty" jsonschema:"CLI for new_session; defaults to the creating session Agent"`
+	Model        string                 `json:"model,omitempty" jsonschema:"Model for new_session; inherits the creating session model only when using the same Agent"`
+	Effort       string                 `json:"effort,omitempty" jsonschema:"Reasoning effort for new_session"`
+	Mode         string                 `json:"mode,omitempty" jsonschema:"ask, auto or full for new_session; defaults to the creating session mode. New sessions cannot start in plan mode"`
+	Orchestrator *OrchestratorSelection `json:"orchestrator,omitempty" jsonschema:"Planner and Executor model/effort selection when model is Antigravity Orchestrator"`
 }
 
 // Task is persisted by the daemon. Pausing/canceling stops future dispatches,
@@ -166,6 +181,10 @@ func Clone(t *Task) *Task {
 	out.Spec.Trigger.At = cloneTime(t.Spec.Trigger.At)
 	out.Spec.Trigger.Until = cloneTime(t.Spec.Trigger.Until)
 	out.Spec.Trigger.Weekdays = slices.Clone(t.Spec.Trigger.Weekdays)
+	if t.Spec.Target.Orchestrator != nil {
+		orch := *t.Spec.Target.Orchestrator
+		out.Spec.Target.Orchestrator = &orch
+	}
 	out.NextRunAt = cloneTime(t.NextRunAt)
 	out.IntervalPhase = cloneTime(t.IntervalPhase)
 	if t.ManualRequest != nil {

@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.CliVersionView
 import io.github.lewin671.remoteagent.core.proto.MachineSettingsViewModel
+import io.github.lewin671.remoteagent.core.proto.OrchestratorPanelMode
 import io.github.lewin671.remoteagent.proto.Agent
 
 @Composable
@@ -43,6 +44,8 @@ internal fun CliSettingsSheet(
     onPickEffort: () -> Unit,
     onPickMode: () -> Unit,
     onClose: () -> Unit,
+    onPickOrchestratorRole: ((OrchestratorRole) -> Unit)? = null,
+    onPickOrchestratorPreset: (() -> Unit)? = null,
 ) {
     val copy = uiText()
     val p = pal
@@ -161,6 +164,7 @@ internal fun CliSettingsSheet(
             val modeLabel = selectedMode?.let { uiText(it.label) }.orEmpty()
             val modeDanger = selectedMode?.danger == true
 
+            val orch = if (d.hasOrchestrator()) d.orchestrator else null
             SheetList {
                 GRow(
                     copy(UiMessages.settingsCliSheetModel()),
@@ -169,15 +173,54 @@ internal fun CliSettingsSheet(
                     onClick = if (editableDefaults && d.modelChoicesList.isNotEmpty()) onPickModel else null,
                     chevron = true,
                 )
-                if (d.effortChoicesList.size > 1) {
-                    Box(Modifier.topLine(p.sep, 18.dp)) {
-                        GRow(
-                            copy(UiMessages.settingsCliSheetEffort()),
-                            effortLabel,
-                            singleLineValue = true,
-                            onClick = if (editableDefaults) onPickEffort else null,
-                            chevron = true,
-                        )
+                when (orch?.mode) {
+                    OrchestratorPanelMode.ORCHESTRATOR_PANEL_MODE_DUAL_ROLE -> {
+                        Box(Modifier.topLine(p.sep, 18.dp)) {
+                            GRow(
+                                copy(UiMessages.modelsOrchestratorPlannerModel()),
+                                listOf(orch.plannerDisplayName, orch.plannerEffort).filter { it.isNotEmpty() }.joinToString(" · "),
+                                singleLineValue = true,
+                                onClick = if (editableDefaults && onPickOrchestratorRole != null) {
+                                    { onPickOrchestratorRole(OrchestratorRole.PLANNER) }
+                                } else null,
+                                chevron = true,
+                            )
+                        }
+                        Box(Modifier.topLine(p.sep, 18.dp)) {
+                            GRow(
+                                copy(UiMessages.modelsOrchestratorExecutorModel()),
+                                listOf(orch.executorDisplayName, orch.executorEffort).filter { it.isNotEmpty() }.joinToString(" · "),
+                                singleLineValue = true,
+                                onClick = if (editableDefaults && onPickOrchestratorRole != null) {
+                                    { onPickOrchestratorRole(OrchestratorRole.EXECUTOR) }
+                                } else null,
+                                chevron = true,
+                            )
+                        }
+                    }
+                    OrchestratorPanelMode.ORCHESTRATOR_PANEL_MODE_LEGACY_PRESETS -> if (orch.presetsCount > 0) {
+                        val activePreset = orch.presetsList.firstOrNull { it.checked }?.shortName ?: orch.presetsList.first().shortName
+                        Box(Modifier.topLine(p.sep, 18.dp)) {
+                            GRow(
+                                copy(UiMessages.modelsOrchestratorPlannerModel()),
+                                activePreset,
+                                singleLineValue = true,
+                                onClick = if (editableDefaults) onPickOrchestratorPreset else null,
+                                chevron = true,
+                            )
+                        }
+                    }
+                    OrchestratorPanelMode.ORCHESTRATOR_PANEL_MODE_FIXED -> Unit
+                    else -> if (d.effortChoicesList.size > 1) {
+                        Box(Modifier.topLine(p.sep, 18.dp)) {
+                            GRow(
+                                copy(UiMessages.settingsCliSheetEffort()),
+                                effortLabel,
+                                singleLineValue = true,
+                                onClick = if (editableDefaults) onPickEffort else null,
+                                chevron = true,
+                            )
+                        }
                     }
                 }
                 Box(Modifier.topLine(p.sep, 18.dp)) {
@@ -190,6 +233,11 @@ internal fun CliSettingsSheet(
                         chevron = true,
                     )
                 }
+            }
+            if (orch?.mode == OrchestratorPanelMode.ORCHESTRATOR_PANEL_MODE_DUAL_ROLE && orch.sameModelNote.isCoreTextNotEmpty()) {
+                Hint(uiText(orch.sameModelNote))
+            } else if (orch?.mode == OrchestratorPanelMode.ORCHESTRATOR_PANEL_MODE_FIXED && orch.fixedNote.isCoreTextNotEmpty()) {
+                Hint(uiText(orch.fixedNote))
             }
             Hint(copy(UiMessages.settingsCliNewProjectDefaultsFooter()))
         } else if (vm.online && readError.isNotEmpty()) {

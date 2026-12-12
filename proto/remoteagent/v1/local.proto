@@ -142,6 +142,8 @@ message Session {
   // The approval mode cannot be changed in this session (an Antigravity
   // session started with full access); clients grey out all four modes.
   bool mode_locked = 37;
+  // Antigravity Orchestrator planner/executor pair used to launch this session.
+  OrchestratorSelection orchestrator = 38;
 }
 
 message MachineReplacementProof {
@@ -174,6 +176,8 @@ message CreateSessionRequest {
   // Completed file uploads owned by the signing device, in order (at most 6).
   // Needs file_upload. The prompt may be empty with images or files.
   repeated string file_ids = 12;
+  // Antigravity Orchestrator planner/executor override for this session.
+  OrchestratorSelection orchestrator = 13;
 }
 
 message CreateSessionResponse {
@@ -327,6 +331,46 @@ message ListModelsRequest {
   Agent agent = 1;
 }
 
+// OrchestratorRoleModel is one model family selectable for an Orchestrator role.
+message OrchestratorRoleModel {
+  string slug = 1;
+  string display_name = 2;
+  repeated string efforts = 3;
+  string default_effort = 4;
+}
+
+// OrchestratorPreset is one planner preset on older CLI versions without
+// separate planner/executor configuration.
+message OrchestratorPreset {
+  string slug = 1;
+  string display_name = 2;
+  string short_name = 3;
+}
+
+enum OrchestratorMode {
+  ORCHESTRATOR_MODE_UNSPECIFIED = 0;
+  ORCHESTRATOR_MODE_DUAL_ROLE = 1;
+  ORCHESTRATOR_MODE_LEGACY_PRESETS = 2;
+  ORCHESTRATOR_MODE_FIXED = 3;
+}
+
+// OrchestratorInfo describes the configuration capabilities of Antigravity's
+// composite Orchestrator entry.
+message OrchestratorInfo {
+  OrchestratorMode mode = 1;
+  string launch_slug = 2;
+  repeated OrchestratorRoleModel planners = 3;
+  repeated OrchestratorRoleModel executors = 4;
+  string default_planner_model = 5;
+  string default_planner_effort = 6;
+  string default_executor_model = 7;
+  string default_executor_effort = 8;
+  repeated OrchestratorPreset presets = 9;
+  string default_preset_slug = 10;
+  string fixed_planner_label = 11;
+  string fixed_executor_label = 12;
+}
+
 message ModelInfo {
   string slug = 1;
   string display_name = 2;
@@ -339,6 +383,8 @@ message ModelInfo {
   // Code: its model catalog says so). False when unknown, so an older
   // daemon leaves the mode on offer.
   bool auto_unavailable = 7;
+  // Present when this entry represents Antigravity's composite Orchestrator.
+  OrchestratorInfo orchestrator = 8;
 }
 
 message ListModelsResponse {
@@ -433,6 +479,7 @@ message AgentDefaults {
   string model = 1;
   string effort = 2;
   ApprovalMode mode = 3;
+  OrchestratorSelection orchestrator = 4;
 }
 
 message GetSettingsRequest {}

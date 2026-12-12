@@ -290,6 +290,58 @@ func (NoticeActionKind) EnumDescriptor() ([]byte, []int) {
 	return file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP(), []int{3}
 }
 
+type OrchestratorPanelMode int32
+
+const (
+	OrchestratorPanelMode_ORCHESTRATOR_PANEL_MODE_UNSPECIFIED    OrchestratorPanelMode = 0
+	OrchestratorPanelMode_ORCHESTRATOR_PANEL_MODE_DUAL_ROLE      OrchestratorPanelMode = 1
+	OrchestratorPanelMode_ORCHESTRATOR_PANEL_MODE_LEGACY_PRESETS OrchestratorPanelMode = 2
+	OrchestratorPanelMode_ORCHESTRATOR_PANEL_MODE_FIXED          OrchestratorPanelMode = 3
+)
+
+// Enum value maps for OrchestratorPanelMode.
+var (
+	OrchestratorPanelMode_name = map[int32]string{
+		0: "ORCHESTRATOR_PANEL_MODE_UNSPECIFIED",
+		1: "ORCHESTRATOR_PANEL_MODE_DUAL_ROLE",
+		2: "ORCHESTRATOR_PANEL_MODE_LEGACY_PRESETS",
+		3: "ORCHESTRATOR_PANEL_MODE_FIXED",
+	}
+	OrchestratorPanelMode_value = map[string]int32{
+		"ORCHESTRATOR_PANEL_MODE_UNSPECIFIED":    0,
+		"ORCHESTRATOR_PANEL_MODE_DUAL_ROLE":      1,
+		"ORCHESTRATOR_PANEL_MODE_LEGACY_PRESETS": 2,
+		"ORCHESTRATOR_PANEL_MODE_FIXED":          3,
+	}
+)
+
+func (x OrchestratorPanelMode) Enum() *OrchestratorPanelMode {
+	p := new(OrchestratorPanelMode)
+	*p = x
+	return p
+}
+
+func (x OrchestratorPanelMode) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (OrchestratorPanelMode) Descriptor() protoreflect.EnumDescriptor {
+	return file_remoteagent_core_v1_new_session_view_proto_enumTypes[4].Descriptor()
+}
+
+func (OrchestratorPanelMode) Type() protoreflect.EnumType {
+	return &file_remoteagent_core_v1_new_session_view_proto_enumTypes[4]
+}
+
+func (x OrchestratorPanelMode) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use OrchestratorPanelMode.Descriptor instead.
+func (OrchestratorPanelMode) EnumDescriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP(), []int{4}
+}
+
 type NewSessionModelPanelState int32
 
 const (
@@ -326,11 +378,11 @@ func (x NewSessionModelPanelState) String() string {
 }
 
 func (NewSessionModelPanelState) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_new_session_view_proto_enumTypes[4].Descriptor()
+	return file_remoteagent_core_v1_new_session_view_proto_enumTypes[5].Descriptor()
 }
 
 func (NewSessionModelPanelState) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_new_session_view_proto_enumTypes[4]
+	return &file_remoteagent_core_v1_new_session_view_proto_enumTypes[5]
 }
 
 func (x NewSessionModelPanelState) Number() protoreflect.EnumNumber {
@@ -339,7 +391,7 @@ func (x NewSessionModelPanelState) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use NewSessionModelPanelState.Descriptor instead.
 func (NewSessionModelPanelState) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP(), []int{4}
+	return file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP(), []int{5}
 }
 
 type DefaultModeInfo struct {
@@ -410,6 +462,74 @@ func (x *DefaultModeInfo) GetLabel() *Text {
 	return nil
 }
 
+type OrchestratorConfig struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	PlannerModel   string                 `protobuf:"bytes,1,opt,name=planner_model,json=plannerModel,proto3" json:"planner_model,omitempty"`
+	PlannerEffort  string                 `protobuf:"bytes,2,opt,name=planner_effort,json=plannerEffort,proto3" json:"planner_effort,omitempty"`
+	ExecutorModel  string                 `protobuf:"bytes,3,opt,name=executor_model,json=executorModel,proto3" json:"executor_model,omitempty"`
+	ExecutorEffort string                 `protobuf:"bytes,4,opt,name=executor_effort,json=executorEffort,proto3" json:"executor_effort,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *OrchestratorConfig) Reset() {
+	*x = OrchestratorConfig{}
+	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OrchestratorConfig) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OrchestratorConfig) ProtoMessage() {}
+
+func (x *OrchestratorConfig) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OrchestratorConfig.ProtoReflect.Descriptor instead.
+func (*OrchestratorConfig) Descriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *OrchestratorConfig) GetPlannerModel() string {
+	if x != nil {
+		return x.PlannerModel
+	}
+	return ""
+}
+
+func (x *OrchestratorConfig) GetPlannerEffort() string {
+	if x != nil {
+		return x.PlannerEffort
+	}
+	return ""
+}
+
+func (x *OrchestratorConfig) GetExecutorModel() string {
+	if x != nil {
+		return x.ExecutorModel
+	}
+	return ""
+}
+
+func (x *OrchestratorConfig) GetExecutorEffort() string {
+	if x != nil {
+		return x.ExecutorEffort
+	}
+	return ""
+}
+
 type NewSessionConfig struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	MachineId       string                 `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
@@ -418,13 +538,14 @@ type NewSessionConfig struct {
 	Effort          string                 `protobuf:"bytes,4,opt,name=effort,proto3" json:"effort,omitempty"`
 	StandardContext bool                   `protobuf:"varint,5,opt,name=standard_context,json=standardContext,proto3" json:"standard_context,omitempty"`
 	Mode            v1.ApprovalMode        `protobuf:"varint,6,opt,name=mode,proto3,enum=remoteagent.v1.ApprovalMode" json:"mode,omitempty"`
+	Orchestrator    *OrchestratorConfig    `protobuf:"bytes,7,opt,name=orchestrator,proto3" json:"orchestrator,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
 
 func (x *NewSessionConfig) Reset() {
 	*x = NewSessionConfig{}
-	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[1]
+	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -436,7 +557,7 @@ func (x *NewSessionConfig) String() string {
 func (*NewSessionConfig) ProtoMessage() {}
 
 func (x *NewSessionConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[1]
+	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -449,7 +570,7 @@ func (x *NewSessionConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NewSessionConfig.ProtoReflect.Descriptor instead.
 func (*NewSessionConfig) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP(), []int{1}
+	return file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *NewSessionConfig) GetMachineId() string {
@@ -494,6 +615,13 @@ func (x *NewSessionConfig) GetMode() v1.ApprovalMode {
 	return v1.ApprovalMode(0)
 }
 
+func (x *NewSessionConfig) GetOrchestrator() *OrchestratorConfig {
+	if x != nil {
+		return x.Orchestrator
+	}
+	return nil
+}
+
 type OfflineMachineChoiceView struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	MachineId     string                 `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
@@ -506,7 +634,7 @@ type OfflineMachineChoiceView struct {
 
 func (x *OfflineMachineChoiceView) Reset() {
 	*x = OfflineMachineChoiceView{}
-	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[2]
+	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -518,7 +646,7 @@ func (x *OfflineMachineChoiceView) String() string {
 func (*OfflineMachineChoiceView) ProtoMessage() {}
 
 func (x *OfflineMachineChoiceView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[2]
+	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -531,7 +659,7 @@ func (x *OfflineMachineChoiceView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OfflineMachineChoiceView.ProtoReflect.Descriptor instead.
 func (*OfflineMachineChoiceView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP(), []int{2}
+	return file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *OfflineMachineChoiceView) GetMachineId() string {
@@ -582,7 +710,7 @@ type NewSessionNoticeView struct {
 
 func (x *NewSessionNoticeView) Reset() {
 	*x = NewSessionNoticeView{}
-	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[3]
+	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -594,7 +722,7 @@ func (x *NewSessionNoticeView) String() string {
 func (*NewSessionNoticeView) ProtoMessage() {}
 
 func (x *NewSessionNoticeView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[3]
+	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -607,7 +735,7 @@ func (x *NewSessionNoticeView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NewSessionNoticeView.ProtoReflect.Descriptor instead.
 func (*NewSessionNoticeView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP(), []int{3}
+	return file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *NewSessionNoticeView) GetKind() NoticeKind {
@@ -706,7 +834,7 @@ type AgentOptionView struct {
 
 func (x *AgentOptionView) Reset() {
 	*x = AgentOptionView{}
-	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[4]
+	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -718,7 +846,7 @@ func (x *AgentOptionView) String() string {
 func (*AgentOptionView) ProtoMessage() {}
 
 func (x *AgentOptionView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[4]
+	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -731,7 +859,7 @@ func (x *AgentOptionView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentOptionView.ProtoReflect.Descriptor instead.
 func (*AgentOptionView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP(), []int{4}
+	return file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *AgentOptionView) GetAgent() v1.Agent {
@@ -771,13 +899,14 @@ type ModelOptionView struct {
 	SupportsAuto     bool                   `protobuf:"varint,5,opt,name=supports_auto,json=supportsAuto,proto3" json:"supports_auto,omitempty"`
 	Supports_1M      bool                   `protobuf:"varint,6,opt,name=supports_1m,json=supports1m,proto3" json:"supports_1m,omitempty"`
 	HiddenWhenFolded bool                   `protobuf:"varint,7,opt,name=hidden_when_folded,json=hiddenWhenFolded,proto3" json:"hidden_when_folded,omitempty"`
+	TrailingHint     string                 `protobuf:"bytes,8,opt,name=trailing_hint,json=trailingHint,proto3" json:"trailing_hint,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
 
 func (x *ModelOptionView) Reset() {
 	*x = ModelOptionView{}
-	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[5]
+	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -789,7 +918,7 @@ func (x *ModelOptionView) String() string {
 func (*ModelOptionView) ProtoMessage() {}
 
 func (x *ModelOptionView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[5]
+	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -802,7 +931,7 @@ func (x *ModelOptionView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ModelOptionView.ProtoReflect.Descriptor instead.
 func (*ModelOptionView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP(), []int{5}
+	return file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ModelOptionView) GetSlug() string {
@@ -854,6 +983,329 @@ func (x *ModelOptionView) GetHiddenWhenFolded() bool {
 	return false
 }
 
+func (x *ModelOptionView) GetTrailingHint() string {
+	if x != nil {
+		return x.TrailingHint
+	}
+	return ""
+}
+
+type OrchestratorRoleOptionView struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Slug          string                 `protobuf:"bytes,1,opt,name=slug,proto3" json:"slug,omitempty"`
+	DisplayName   string                 `protobuf:"bytes,2,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	ShortName     string                 `protobuf:"bytes,3,opt,name=short_name,json=shortName,proto3" json:"short_name,omitempty"`
+	Efforts       []string               `protobuf:"bytes,4,rep,name=efforts,proto3" json:"efforts,omitempty"`
+	DefaultEffort string                 `protobuf:"bytes,5,opt,name=default_effort,json=defaultEffort,proto3" json:"default_effort,omitempty"`
+	Checked       bool                   `protobuf:"varint,6,opt,name=checked,proto3" json:"checked,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OrchestratorRoleOptionView) Reset() {
+	*x = OrchestratorRoleOptionView{}
+	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OrchestratorRoleOptionView) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OrchestratorRoleOptionView) ProtoMessage() {}
+
+func (x *OrchestratorRoleOptionView) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OrchestratorRoleOptionView.ProtoReflect.Descriptor instead.
+func (*OrchestratorRoleOptionView) Descriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *OrchestratorRoleOptionView) GetSlug() string {
+	if x != nil {
+		return x.Slug
+	}
+	return ""
+}
+
+func (x *OrchestratorRoleOptionView) GetDisplayName() string {
+	if x != nil {
+		return x.DisplayName
+	}
+	return ""
+}
+
+func (x *OrchestratorRoleOptionView) GetShortName() string {
+	if x != nil {
+		return x.ShortName
+	}
+	return ""
+}
+
+func (x *OrchestratorRoleOptionView) GetEfforts() []string {
+	if x != nil {
+		return x.Efforts
+	}
+	return nil
+}
+
+func (x *OrchestratorRoleOptionView) GetDefaultEffort() string {
+	if x != nil {
+		return x.DefaultEffort
+	}
+	return ""
+}
+
+func (x *OrchestratorRoleOptionView) GetChecked() bool {
+	if x != nil {
+		return x.Checked
+	}
+	return false
+}
+
+type OrchestratorPresetOptionView struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Slug          string                 `protobuf:"bytes,1,opt,name=slug,proto3" json:"slug,omitempty"`
+	ShortName     string                 `protobuf:"bytes,2,opt,name=short_name,json=shortName,proto3" json:"short_name,omitempty"`
+	Checked       bool                   `protobuf:"varint,3,opt,name=checked,proto3" json:"checked,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OrchestratorPresetOptionView) Reset() {
+	*x = OrchestratorPresetOptionView{}
+	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OrchestratorPresetOptionView) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OrchestratorPresetOptionView) ProtoMessage() {}
+
+func (x *OrchestratorPresetOptionView) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OrchestratorPresetOptionView.ProtoReflect.Descriptor instead.
+func (*OrchestratorPresetOptionView) Descriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *OrchestratorPresetOptionView) GetSlug() string {
+	if x != nil {
+		return x.Slug
+	}
+	return ""
+}
+
+func (x *OrchestratorPresetOptionView) GetShortName() string {
+	if x != nil {
+		return x.ShortName
+	}
+	return ""
+}
+
+func (x *OrchestratorPresetOptionView) GetChecked() bool {
+	if x != nil {
+		return x.Checked
+	}
+	return false
+}
+
+type OrchestratorPanelView struct {
+	state                 protoimpl.MessageState          `protogen:"open.v1"`
+	Mode                  OrchestratorPanelMode           `protobuf:"varint,1,opt,name=mode,proto3,enum=remoteagent.core.v1.OrchestratorPanelMode" json:"mode,omitempty"`
+	PlannerModel          string                          `protobuf:"bytes,2,opt,name=planner_model,json=plannerModel,proto3" json:"planner_model,omitempty"`
+	PlannerDisplayName    string                          `protobuf:"bytes,3,opt,name=planner_display_name,json=plannerDisplayName,proto3" json:"planner_display_name,omitempty"`
+	PlannerShortName      string                          `protobuf:"bytes,4,opt,name=planner_short_name,json=plannerShortName,proto3" json:"planner_short_name,omitempty"`
+	PlannerEffort         string                          `protobuf:"bytes,5,opt,name=planner_effort,json=plannerEffort,proto3" json:"planner_effort,omitempty"`
+	PlannerModels         []*OrchestratorRoleOptionView   `protobuf:"bytes,6,rep,name=planner_models,json=plannerModels,proto3" json:"planner_models,omitempty"`
+	PlannerEffortChoices  []string                        `protobuf:"bytes,7,rep,name=planner_effort_choices,json=plannerEffortChoices,proto3" json:"planner_effort_choices,omitempty"`
+	ExecutorModel         string                          `protobuf:"bytes,8,opt,name=executor_model,json=executorModel,proto3" json:"executor_model,omitempty"`
+	ExecutorDisplayName   string                          `protobuf:"bytes,9,opt,name=executor_display_name,json=executorDisplayName,proto3" json:"executor_display_name,omitempty"`
+	ExecutorShortName     string                          `protobuf:"bytes,10,opt,name=executor_short_name,json=executorShortName,proto3" json:"executor_short_name,omitempty"`
+	ExecutorEffort        string                          `protobuf:"bytes,11,opt,name=executor_effort,json=executorEffort,proto3" json:"executor_effort,omitempty"`
+	ExecutorModels        []*OrchestratorRoleOptionView   `protobuf:"bytes,12,rep,name=executor_models,json=executorModels,proto3" json:"executor_models,omitempty"`
+	ExecutorEffortChoices []string                        `protobuf:"bytes,13,rep,name=executor_effort_choices,json=executorEffortChoices,proto3" json:"executor_effort_choices,omitempty"`
+	SameModelNote         *Text                           `protobuf:"bytes,14,opt,name=same_model_note,json=sameModelNote,proto3" json:"same_model_note,omitempty"`
+	Presets               []*OrchestratorPresetOptionView `protobuf:"bytes,15,rep,name=presets,proto3" json:"presets,omitempty"`
+	SelectedPresetSlug    string                          `protobuf:"bytes,16,opt,name=selected_preset_slug,json=selectedPresetSlug,proto3" json:"selected_preset_slug,omitempty"`
+	FixedNote             *Text                           `protobuf:"bytes,17,opt,name=fixed_note,json=fixedNote,proto3" json:"fixed_note,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
+}
+
+func (x *OrchestratorPanelView) Reset() {
+	*x = OrchestratorPanelView{}
+	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OrchestratorPanelView) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OrchestratorPanelView) ProtoMessage() {}
+
+func (x *OrchestratorPanelView) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OrchestratorPanelView.ProtoReflect.Descriptor instead.
+func (*OrchestratorPanelView) Descriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *OrchestratorPanelView) GetMode() OrchestratorPanelMode {
+	if x != nil {
+		return x.Mode
+	}
+	return OrchestratorPanelMode_ORCHESTRATOR_PANEL_MODE_UNSPECIFIED
+}
+
+func (x *OrchestratorPanelView) GetPlannerModel() string {
+	if x != nil {
+		return x.PlannerModel
+	}
+	return ""
+}
+
+func (x *OrchestratorPanelView) GetPlannerDisplayName() string {
+	if x != nil {
+		return x.PlannerDisplayName
+	}
+	return ""
+}
+
+func (x *OrchestratorPanelView) GetPlannerShortName() string {
+	if x != nil {
+		return x.PlannerShortName
+	}
+	return ""
+}
+
+func (x *OrchestratorPanelView) GetPlannerEffort() string {
+	if x != nil {
+		return x.PlannerEffort
+	}
+	return ""
+}
+
+func (x *OrchestratorPanelView) GetPlannerModels() []*OrchestratorRoleOptionView {
+	if x != nil {
+		return x.PlannerModels
+	}
+	return nil
+}
+
+func (x *OrchestratorPanelView) GetPlannerEffortChoices() []string {
+	if x != nil {
+		return x.PlannerEffortChoices
+	}
+	return nil
+}
+
+func (x *OrchestratorPanelView) GetExecutorModel() string {
+	if x != nil {
+		return x.ExecutorModel
+	}
+	return ""
+}
+
+func (x *OrchestratorPanelView) GetExecutorDisplayName() string {
+	if x != nil {
+		return x.ExecutorDisplayName
+	}
+	return ""
+}
+
+func (x *OrchestratorPanelView) GetExecutorShortName() string {
+	if x != nil {
+		return x.ExecutorShortName
+	}
+	return ""
+}
+
+func (x *OrchestratorPanelView) GetExecutorEffort() string {
+	if x != nil {
+		return x.ExecutorEffort
+	}
+	return ""
+}
+
+func (x *OrchestratorPanelView) GetExecutorModels() []*OrchestratorRoleOptionView {
+	if x != nil {
+		return x.ExecutorModels
+	}
+	return nil
+}
+
+func (x *OrchestratorPanelView) GetExecutorEffortChoices() []string {
+	if x != nil {
+		return x.ExecutorEffortChoices
+	}
+	return nil
+}
+
+func (x *OrchestratorPanelView) GetSameModelNote() *Text {
+	if x != nil {
+		return x.SameModelNote
+	}
+	return nil
+}
+
+func (x *OrchestratorPanelView) GetPresets() []*OrchestratorPresetOptionView {
+	if x != nil {
+		return x.Presets
+	}
+	return nil
+}
+
+func (x *OrchestratorPanelView) GetSelectedPresetSlug() string {
+	if x != nil {
+		return x.SelectedPresetSlug
+	}
+	return ""
+}
+
+func (x *OrchestratorPanelView) GetFixedNote() *Text {
+	if x != nil {
+		return x.FixedNote
+	}
+	return nil
+}
+
 type MachineChoiceView struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	MachineId     string                 `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
@@ -868,7 +1320,7 @@ type MachineChoiceView struct {
 
 func (x *MachineChoiceView) Reset() {
 	*x = MachineChoiceView{}
-	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[6]
+	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -880,7 +1332,7 @@ func (x *MachineChoiceView) String() string {
 func (*MachineChoiceView) ProtoMessage() {}
 
 func (x *MachineChoiceView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[6]
+	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -893,7 +1345,7 @@ func (x *MachineChoiceView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MachineChoiceView.ProtoReflect.Descriptor instead.
 func (*MachineChoiceView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP(), []int{6}
+	return file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *MachineChoiceView) GetMachineId() string {
@@ -957,13 +1409,14 @@ type NewSessionModelPanelView struct {
 	PanelState            NewSessionModelPanelState `protobuf:"varint,16,opt,name=panel_state,json=panelState,proto3,enum=remoteagent.core.v1.NewSessionModelPanelState" json:"panel_state,omitempty"`
 	LoadingText           *Text                     `protobuf:"bytes,17,opt,name=loading_text,json=loadingText,proto3" json:"loading_text,omitempty"`
 	EffortNote            *Text                     `protobuf:"bytes,18,opt,name=effort_note,json=effortNote,proto3" json:"effort_note,omitempty"`
+	Orchestrator          *OrchestratorPanelView    `protobuf:"bytes,19,opt,name=orchestrator,proto3" json:"orchestrator,omitempty"`
 	unknownFields         protoimpl.UnknownFields
 	sizeCache             protoimpl.SizeCache
 }
 
 func (x *NewSessionModelPanelView) Reset() {
 	*x = NewSessionModelPanelView{}
-	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[7]
+	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -975,7 +1428,7 @@ func (x *NewSessionModelPanelView) String() string {
 func (*NewSessionModelPanelView) ProtoMessage() {}
 
 func (x *NewSessionModelPanelView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[7]
+	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -988,7 +1441,7 @@ func (x *NewSessionModelPanelView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NewSessionModelPanelView.ProtoReflect.Descriptor instead.
 func (*NewSessionModelPanelView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP(), []int{7}
+	return file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *NewSessionModelPanelView) GetModelsError() *Text {
@@ -1110,6 +1563,13 @@ func (x *NewSessionModelPanelView) GetEffortNote() *Text {
 	return nil
 }
 
+func (x *NewSessionModelPanelView) GetOrchestrator() *OrchestratorPanelView {
+	if x != nil {
+		return x.Orchestrator
+	}
+	return nil
+}
+
 type NewSessionViewModel struct {
 	state                    protoimpl.MessageState    `protogen:"open.v1"`
 	ProjectSelectable        bool                      `protobuf:"varint,1,opt,name=project_selectable,json=projectSelectable,proto3" json:"project_selectable,omitempty"`
@@ -1156,13 +1616,15 @@ type NewSessionViewModel struct {
 	OriginalImageHint        *Text                     `protobuf:"bytes,42,opt,name=original_image_hint,json=originalImageHint,proto3" json:"original_image_hint,omitempty"`
 	FileMetadataNotice       *Text                     `protobuf:"bytes,43,opt,name=file_metadata_notice,json=fileMetadataNotice,proto3" json:"file_metadata_notice,omitempty"`
 	Draft                    *AttachmentDraftView      `protobuf:"bytes,44,opt,name=draft,proto3" json:"draft,omitempty"`
+	OrchestratorSummary      string                    `protobuf:"bytes,45,opt,name=orchestrator_summary,json=orchestratorSummary,proto3" json:"orchestrator_summary,omitempty"`
+	ModelSummaryA11Y         *Text                     `protobuf:"bytes,46,opt,name=model_summary_a11y,json=modelSummaryA11y,proto3" json:"model_summary_a11y,omitempty"`
 	unknownFields            protoimpl.UnknownFields
 	sizeCache                protoimpl.SizeCache
 }
 
 func (x *NewSessionViewModel) Reset() {
 	*x = NewSessionViewModel{}
-	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[8]
+	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1174,7 +1636,7 @@ func (x *NewSessionViewModel) String() string {
 func (*NewSessionViewModel) ProtoMessage() {}
 
 func (x *NewSessionViewModel) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[8]
+	mi := &file_remoteagent_core_v1_new_session_view_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1187,7 +1649,7 @@ func (x *NewSessionViewModel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NewSessionViewModel.ProtoReflect.Descriptor instead.
 func (*NewSessionViewModel) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP(), []int{8}
+	return file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *NewSessionViewModel) GetProjectSelectable() bool {
@@ -1498,6 +1960,20 @@ func (x *NewSessionViewModel) GetDraft() *AttachmentDraftView {
 	return nil
 }
 
+func (x *NewSessionViewModel) GetOrchestratorSummary() string {
+	if x != nil {
+		return x.OrchestratorSummary
+	}
+	return ""
+}
+
+func (x *NewSessionViewModel) GetModelSummaryA11Y() *Text {
+	if x != nil {
+		return x.ModelSummaryA11Y
+	}
+	return nil
+}
+
 var File_remoteagent_core_v1_new_session_view_proto protoreflect.FileDescriptor
 
 const file_remoteagent_core_v1_new_session_view_proto_rawDesc = "" +
@@ -1507,7 +1983,12 @@ const file_remoteagent_core_v1_new_session_view_proto_rawDesc = "" +
 	"\x04mode\x18\x01 \x01(\x0e2\x1c.remoteagent.v1.ApprovalModeR\x04mode\x12\x14\n" +
 	"\x05known\x18\x02 \x01(\bR\x05known\x12\x16\n" +
 	"\x06varies\x18\x03 \x01(\bR\x06varies\x12/\n" +
-	"\x05label\x18\x04 \x01(\v2\x19.remoteagent.core.v1.TextR\x05label\"\xe9\x01\n" +
+	"\x05label\x18\x04 \x01(\v2\x19.remoteagent.core.v1.TextR\x05label\"\xb0\x01\n" +
+	"\x12OrchestratorConfig\x12#\n" +
+	"\rplanner_model\x18\x01 \x01(\tR\fplannerModel\x12%\n" +
+	"\x0eplanner_effort\x18\x02 \x01(\tR\rplannerEffort\x12%\n" +
+	"\x0eexecutor_model\x18\x03 \x01(\tR\rexecutorModel\x12'\n" +
+	"\x0fexecutor_effort\x18\x04 \x01(\tR\x0eexecutorEffort\"\xb6\x02\n" +
 	"\x10NewSessionConfig\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12+\n" +
@@ -1515,7 +1996,8 @@ const file_remoteagent_core_v1_new_session_view_proto_rawDesc = "" +
 	"\x05model\x18\x03 \x01(\tR\x05model\x12\x16\n" +
 	"\x06effort\x18\x04 \x01(\tR\x06effort\x12)\n" +
 	"\x10standard_context\x18\x05 \x01(\bR\x0fstandardContext\x120\n" +
-	"\x04mode\x18\x06 \x01(\x0e2\x1c.remoteagent.v1.ApprovalModeR\x04mode\"\xd8\x01\n" +
+	"\x04mode\x18\x06 \x01(\x0e2\x1c.remoteagent.v1.ApprovalModeR\x04mode\x12K\n" +
+	"\forchestrator\x18\a \x01(\v2'.remoteagent.core.v1.OrchestratorConfigR\forchestrator\"\xd8\x01\n" +
 	"\x18OfflineMachineChoiceView\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12/\n" +
@@ -1541,7 +2023,7 @@ const file_remoteagent_core_v1_new_session_view_proto_rawDesc = "" +
 	"\x05agent\x18\x01 \x01(\x0e2\x15.remoteagent.v1.AgentR\x05agent\x12!\n" +
 	"\fdisplay_name\x18\x02 \x01(\tR\vdisplayName\x12\x1c\n" +
 	"\tinstalled\x18\x03 \x01(\bR\tinstalled\x12\x1a\n" +
-	"\bselected\x18\x04 \x01(\bR\bselected\"\x9d\x02\n" +
+	"\bselected\x18\x04 \x01(\bR\bselected\"\xc2\x02\n" +
 	"\x0fModelOptionView\x12\x12\n" +
 	"\x04slug\x18\x01 \x01(\tR\x04slug\x12!\n" +
 	"\fdisplay_name\x18\x02 \x01(\tR\vdisplayName\x12E\n" +
@@ -1550,7 +2032,41 @@ const file_remoteagent_core_v1_new_session_view_proto_rawDesc = "" +
 	"\rsupports_auto\x18\x05 \x01(\bR\fsupportsAuto\x12\x1f\n" +
 	"\vsupports_1m\x18\x06 \x01(\bR\n" +
 	"supports1m\x12,\n" +
-	"\x12hidden_when_folded\x18\a \x01(\bR\x10hiddenWhenFolded\"\xcf\x01\n" +
+	"\x12hidden_when_folded\x18\a \x01(\bR\x10hiddenWhenFolded\x12#\n" +
+	"\rtrailing_hint\x18\b \x01(\tR\ftrailingHint\"\xcd\x01\n" +
+	"\x1aOrchestratorRoleOptionView\x12\x12\n" +
+	"\x04slug\x18\x01 \x01(\tR\x04slug\x12!\n" +
+	"\fdisplay_name\x18\x02 \x01(\tR\vdisplayName\x12\x1d\n" +
+	"\n" +
+	"short_name\x18\x03 \x01(\tR\tshortName\x12\x18\n" +
+	"\aefforts\x18\x04 \x03(\tR\aefforts\x12%\n" +
+	"\x0edefault_effort\x18\x05 \x01(\tR\rdefaultEffort\x12\x18\n" +
+	"\achecked\x18\x06 \x01(\bR\achecked\"k\n" +
+	"\x1cOrchestratorPresetOptionView\x12\x12\n" +
+	"\x04slug\x18\x01 \x01(\tR\x04slug\x12\x1d\n" +
+	"\n" +
+	"short_name\x18\x02 \x01(\tR\tshortName\x12\x18\n" +
+	"\achecked\x18\x03 \x01(\bR\achecked\"\xd3\a\n" +
+	"\x15OrchestratorPanelView\x12>\n" +
+	"\x04mode\x18\x01 \x01(\x0e2*.remoteagent.core.v1.OrchestratorPanelModeR\x04mode\x12#\n" +
+	"\rplanner_model\x18\x02 \x01(\tR\fplannerModel\x120\n" +
+	"\x14planner_display_name\x18\x03 \x01(\tR\x12plannerDisplayName\x12,\n" +
+	"\x12planner_short_name\x18\x04 \x01(\tR\x10plannerShortName\x12%\n" +
+	"\x0eplanner_effort\x18\x05 \x01(\tR\rplannerEffort\x12V\n" +
+	"\x0eplanner_models\x18\x06 \x03(\v2/.remoteagent.core.v1.OrchestratorRoleOptionViewR\rplannerModels\x124\n" +
+	"\x16planner_effort_choices\x18\a \x03(\tR\x14plannerEffortChoices\x12%\n" +
+	"\x0eexecutor_model\x18\b \x01(\tR\rexecutorModel\x122\n" +
+	"\x15executor_display_name\x18\t \x01(\tR\x13executorDisplayName\x12.\n" +
+	"\x13executor_short_name\x18\n" +
+	" \x01(\tR\x11executorShortName\x12'\n" +
+	"\x0fexecutor_effort\x18\v \x01(\tR\x0eexecutorEffort\x12X\n" +
+	"\x0fexecutor_models\x18\f \x03(\v2/.remoteagent.core.v1.OrchestratorRoleOptionViewR\x0eexecutorModels\x126\n" +
+	"\x17executor_effort_choices\x18\r \x03(\tR\x15executorEffortChoices\x12A\n" +
+	"\x0fsame_model_note\x18\x0e \x01(\v2\x19.remoteagent.core.v1.TextR\rsameModelNote\x12K\n" +
+	"\apresets\x18\x0f \x03(\v21.remoteagent.core.v1.OrchestratorPresetOptionViewR\apresets\x120\n" +
+	"\x14selected_preset_slug\x18\x10 \x01(\tR\x12selectedPresetSlug\x128\n" +
+	"\n" +
+	"fixed_note\x18\x11 \x01(\v2\x19.remoteagent.core.v1.TextR\tfixedNote\"\xcf\x01\n" +
 	"\x11MachineChoiceView\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12\x12\n" +
@@ -1558,7 +2074,7 @@ const file_remoteagent_core_v1_new_session_view_proto_rawDesc = "" +
 	"\x06online\x18\x03 \x01(\bR\x06online\x12\x1a\n" +
 	"\bselected\x18\x04 \x01(\bR\bselected\x12-\n" +
 	"\x04note\x18\x05 \x01(\v2\x19.remoteagent.core.v1.TextR\x04note\x12$\n" +
-	"\rdisambiguator\x18\x06 \x01(\tR\rdisambiguator\"\xf1\a\n" +
+	"\rdisambiguator\x18\x06 \x01(\tR\rdisambiguator\"\xc1\b\n" +
 	"\x18NewSessionModelPanelView\x12<\n" +
 	"\fmodels_error\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\vmodelsError\x12I\n" +
 	"\x13default_model_label\x18\x03 \x01(\v2\x19.remoteagent.core.v1.TextR\x11defaultModelLabel\x122\n" +
@@ -1579,7 +2095,8 @@ const file_remoteagent_core_v1_new_session_view_proto_rawDesc = "" +
 	"panelState\x12<\n" +
 	"\floading_text\x18\x11 \x01(\v2\x19.remoteagent.core.v1.TextR\vloadingText\x12:\n" +
 	"\veffort_note\x18\x12 \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
-	"effortNoteJ\x04\b\x01\x10\x02R\x0emodels_loading\"\x9d\x11\n" +
+	"effortNote\x12N\n" +
+	"\forchestrator\x18\x13 \x01(\v2*.remoteagent.core.v1.OrchestratorPanelViewR\forchestratorJ\x04\b\x01\x10\x02R\x0emodels_loading\"\x99\x12\n" +
 	"\x13NewSessionViewModel\x12-\n" +
 	"\x12project_selectable\x18\x01 \x01(\bR\x11projectSelectable\x12\x1f\n" +
 	"\vproject_key\x18\x02 \x01(\tR\n" +
@@ -1632,7 +2149,9 @@ const file_remoteagent_core_v1_new_session_view_proto_rawDesc = "" +
 	"\x18original_image_max_bytes\x18) \x01(\x03R\x15originalImageMaxBytes\x12I\n" +
 	"\x13original_image_hint\x18* \x01(\v2\x19.remoteagent.core.v1.TextR\x11originalImageHint\x12K\n" +
 	"\x14file_metadata_notice\x18+ \x01(\v2\x19.remoteagent.core.v1.TextR\x12fileMetadataNotice\x12>\n" +
-	"\x05draft\x18, \x01(\v2(.remoteagent.core.v1.AttachmentDraftViewR\x05draft*\x82\x01\n" +
+	"\x05draft\x18, \x01(\v2(.remoteagent.core.v1.AttachmentDraftViewR\x05draft\x121\n" +
+	"\x14orchestrator_summary\x18- \x01(\tR\x13orchestratorSummary\x12G\n" +
+	"\x12model_summary_a11y\x18. \x01(\v2\x19.remoteagent.core.v1.TextR\x10modelSummaryA11y*\x82\x01\n" +
 	"\rAutoIssueKind\x12\x1f\n" +
 	"\x1bAUTO_ISSUE_KIND_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14AUTO_ISSUE_KIND_NONE\x10\x01\x12\x19\n" +
@@ -1675,7 +2194,12 @@ const file_remoteagent_core_v1_new_session_view_proto_rawDesc = "" +
 	"\"NOTICE_ACTION_KIND_OPEN_DISK_USAGE\x10\b\x12*\n" +
 	"&NOTICE_ACTION_KIND_RETRY_READ_SETTINGS\x10\t\x12#\n" +
 	"\x1fNOTICE_ACTION_KIND_ENABLE_AGENT\x10\n" +
-	"*\xc7\x01\n" +
+	"*\xb6\x01\n" +
+	"\x15OrchestratorPanelMode\x12'\n" +
+	"#ORCHESTRATOR_PANEL_MODE_UNSPECIFIED\x10\x00\x12%\n" +
+	"!ORCHESTRATOR_PANEL_MODE_DUAL_ROLE\x10\x01\x12*\n" +
+	"&ORCHESTRATOR_PANEL_MODE_LEGACY_PRESETS\x10\x02\x12!\n" +
+	"\x1dORCHESTRATOR_PANEL_MODE_FIXED\x10\x03*\xc7\x01\n" +
 	"\x19NewSessionModelPanelState\x12-\n" +
 	")NEW_SESSION_MODEL_PANEL_STATE_UNSPECIFIED\x10\x00\x12)\n" +
 	"%NEW_SESSION_MODEL_PANEL_STATE_LOADING\x10\x01\x12'\n" +
@@ -1695,79 +2219,93 @@ func file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP() []byte {
 	return file_remoteagent_core_v1_new_session_view_proto_rawDescData
 }
 
-var file_remoteagent_core_v1_new_session_view_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
-var file_remoteagent_core_v1_new_session_view_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_remoteagent_core_v1_new_session_view_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
+var file_remoteagent_core_v1_new_session_view_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_remoteagent_core_v1_new_session_view_proto_goTypes = []any{
-	(AutoIssueKind)(0),               // 0: remoteagent.core.v1.AutoIssueKind
-	(NoticeKind)(0),                  // 1: remoteagent.core.v1.NoticeKind
-	(NoticeSeverity)(0),              // 2: remoteagent.core.v1.NoticeSeverity
-	(NoticeActionKind)(0),            // 3: remoteagent.core.v1.NoticeActionKind
-	(NewSessionModelPanelState)(0),   // 4: remoteagent.core.v1.NewSessionModelPanelState
-	(*DefaultModeInfo)(nil),          // 5: remoteagent.core.v1.DefaultModeInfo
-	(*NewSessionConfig)(nil),         // 6: remoteagent.core.v1.NewSessionConfig
-	(*OfflineMachineChoiceView)(nil), // 7: remoteagent.core.v1.OfflineMachineChoiceView
-	(*NewSessionNoticeView)(nil),     // 8: remoteagent.core.v1.NewSessionNoticeView
-	(*AgentOptionView)(nil),          // 9: remoteagent.core.v1.AgentOptionView
-	(*ModelOptionView)(nil),          // 10: remoteagent.core.v1.ModelOptionView
-	(*MachineChoiceView)(nil),        // 11: remoteagent.core.v1.MachineChoiceView
-	(*NewSessionModelPanelView)(nil), // 12: remoteagent.core.v1.NewSessionModelPanelView
-	(*NewSessionViewModel)(nil),      // 13: remoteagent.core.v1.NewSessionViewModel
-	(v1.ApprovalMode)(0),             // 14: remoteagent.v1.ApprovalMode
-	(*Text)(nil),                     // 15: remoteagent.core.v1.Text
-	(v1.Agent)(0),                    // 16: remoteagent.v1.Agent
-	(*AttachmentDraftView)(nil),      // 17: remoteagent.core.v1.AttachmentDraftView
+	(AutoIssueKind)(0),                   // 0: remoteagent.core.v1.AutoIssueKind
+	(NoticeKind)(0),                      // 1: remoteagent.core.v1.NoticeKind
+	(NoticeSeverity)(0),                  // 2: remoteagent.core.v1.NoticeSeverity
+	(NoticeActionKind)(0),                // 3: remoteagent.core.v1.NoticeActionKind
+	(OrchestratorPanelMode)(0),           // 4: remoteagent.core.v1.OrchestratorPanelMode
+	(NewSessionModelPanelState)(0),       // 5: remoteagent.core.v1.NewSessionModelPanelState
+	(*DefaultModeInfo)(nil),              // 6: remoteagent.core.v1.DefaultModeInfo
+	(*OrchestratorConfig)(nil),           // 7: remoteagent.core.v1.OrchestratorConfig
+	(*NewSessionConfig)(nil),             // 8: remoteagent.core.v1.NewSessionConfig
+	(*OfflineMachineChoiceView)(nil),     // 9: remoteagent.core.v1.OfflineMachineChoiceView
+	(*NewSessionNoticeView)(nil),         // 10: remoteagent.core.v1.NewSessionNoticeView
+	(*AgentOptionView)(nil),              // 11: remoteagent.core.v1.AgentOptionView
+	(*ModelOptionView)(nil),              // 12: remoteagent.core.v1.ModelOptionView
+	(*OrchestratorRoleOptionView)(nil),   // 13: remoteagent.core.v1.OrchestratorRoleOptionView
+	(*OrchestratorPresetOptionView)(nil), // 14: remoteagent.core.v1.OrchestratorPresetOptionView
+	(*OrchestratorPanelView)(nil),        // 15: remoteagent.core.v1.OrchestratorPanelView
+	(*MachineChoiceView)(nil),            // 16: remoteagent.core.v1.MachineChoiceView
+	(*NewSessionModelPanelView)(nil),     // 17: remoteagent.core.v1.NewSessionModelPanelView
+	(*NewSessionViewModel)(nil),          // 18: remoteagent.core.v1.NewSessionViewModel
+	(v1.ApprovalMode)(0),                 // 19: remoteagent.v1.ApprovalMode
+	(*Text)(nil),                         // 20: remoteagent.core.v1.Text
+	(v1.Agent)(0),                        // 21: remoteagent.v1.Agent
+	(*AttachmentDraftView)(nil),          // 22: remoteagent.core.v1.AttachmentDraftView
 }
 var file_remoteagent_core_v1_new_session_view_proto_depIdxs = []int32{
-	14, // 0: remoteagent.core.v1.DefaultModeInfo.mode:type_name -> remoteagent.v1.ApprovalMode
-	15, // 1: remoteagent.core.v1.DefaultModeInfo.label:type_name -> remoteagent.core.v1.Text
-	16, // 2: remoteagent.core.v1.NewSessionConfig.agent:type_name -> remoteagent.v1.Agent
-	14, // 3: remoteagent.core.v1.NewSessionConfig.mode:type_name -> remoteagent.v1.ApprovalMode
-	15, // 4: remoteagent.core.v1.OfflineMachineChoiceView.title:type_name -> remoteagent.core.v1.Text
-	15, // 5: remoteagent.core.v1.OfflineMachineChoiceView.note:type_name -> remoteagent.core.v1.Text
-	6,  // 6: remoteagent.core.v1.OfflineMachineChoiceView.config:type_name -> remoteagent.core.v1.NewSessionConfig
-	1,  // 7: remoteagent.core.v1.NewSessionNoticeView.kind:type_name -> remoteagent.core.v1.NoticeKind
-	2,  // 8: remoteagent.core.v1.NewSessionNoticeView.severity:type_name -> remoteagent.core.v1.NoticeSeverity
-	15, // 9: remoteagent.core.v1.NewSessionNoticeView.text:type_name -> remoteagent.core.v1.Text
-	3,  // 10: remoteagent.core.v1.NewSessionNoticeView.action:type_name -> remoteagent.core.v1.NoticeActionKind
-	15, // 11: remoteagent.core.v1.NewSessionNoticeView.draft_title:type_name -> remoteagent.core.v1.Text
-	15, // 12: remoteagent.core.v1.NewSessionNoticeView.draft_subtitle:type_name -> remoteagent.core.v1.Text
-	7,  // 13: remoteagent.core.v1.NewSessionNoticeView.draft_choices:type_name -> remoteagent.core.v1.OfflineMachineChoiceView
-	15, // 14: remoteagent.core.v1.NewSessionNoticeView.draft_none_text:type_name -> remoteagent.core.v1.Text
-	16, // 15: remoteagent.core.v1.NewSessionNoticeView.target_agent:type_name -> remoteagent.v1.Agent
-	15, // 16: remoteagent.core.v1.NewSessionNoticeView.action_label:type_name -> remoteagent.core.v1.Text
-	16, // 17: remoteagent.core.v1.AgentOptionView.agent:type_name -> remoteagent.v1.Agent
-	15, // 18: remoteagent.core.v1.ModelOptionView.fixed_effort_note:type_name -> remoteagent.core.v1.Text
-	15, // 19: remoteagent.core.v1.MachineChoiceView.note:type_name -> remoteagent.core.v1.Text
-	15, // 20: remoteagent.core.v1.NewSessionModelPanelView.models_error:type_name -> remoteagent.core.v1.Text
-	15, // 21: remoteagent.core.v1.NewSessionModelPanelView.default_model_label:type_name -> remoteagent.core.v1.Text
-	10, // 22: remoteagent.core.v1.NewSessionModelPanelView.models:type_name -> remoteagent.core.v1.ModelOptionView
-	15, // 23: remoteagent.core.v1.NewSessionModelPanelView.effort_title:type_name -> remoteagent.core.v1.Text
-	15, // 24: remoteagent.core.v1.NewSessionModelPanelView.context_note:type_name -> remoteagent.core.v1.Text
-	11, // 25: remoteagent.core.v1.NewSessionModelPanelView.machine_choices:type_name -> remoteagent.core.v1.MachineChoiceView
-	4,  // 26: remoteagent.core.v1.NewSessionModelPanelView.panel_state:type_name -> remoteagent.core.v1.NewSessionModelPanelState
-	15, // 27: remoteagent.core.v1.NewSessionModelPanelView.loading_text:type_name -> remoteagent.core.v1.Text
-	15, // 28: remoteagent.core.v1.NewSessionModelPanelView.effort_note:type_name -> remoteagent.core.v1.Text
-	15, // 29: remoteagent.core.v1.NewSessionViewModel.project_name:type_name -> remoteagent.core.v1.Text
-	6,  // 30: remoteagent.core.v1.NewSessionViewModel.config:type_name -> remoteagent.core.v1.NewSessionConfig
-	9,  // 31: remoteagent.core.v1.NewSessionViewModel.available_agents:type_name -> remoteagent.core.v1.AgentOptionView
-	15, // 32: remoteagent.core.v1.NewSessionViewModel.model_label:type_name -> remoteagent.core.v1.Text
-	5,  // 33: remoteagent.core.v1.NewSessionViewModel.default_mode:type_name -> remoteagent.core.v1.DefaultModeInfo
-	15, // 34: remoteagent.core.v1.NewSessionViewModel.location_text:type_name -> remoteagent.core.v1.Text
-	8,  // 35: remoteagent.core.v1.NewSessionViewModel.notices:type_name -> remoteagent.core.v1.NewSessionNoticeView
-	15, // 36: remoteagent.core.v1.NewSessionViewModel.disabled_reason:type_name -> remoteagent.core.v1.Text
-	12, // 37: remoteagent.core.v1.NewSessionViewModel.model_panel:type_name -> remoteagent.core.v1.NewSessionModelPanelView
-	0,  // 38: remoteagent.core.v1.NewSessionViewModel.auto_issue:type_name -> remoteagent.core.v1.AutoIssueKind
-	15, // 39: remoteagent.core.v1.NewSessionViewModel.prefs_blocked_reason:type_name -> remoteagent.core.v1.Text
-	15, // 40: remoteagent.core.v1.NewSessionViewModel.image_upload_blocked_reason:type_name -> remoteagent.core.v1.Text
-	15, // 41: remoteagent.core.v1.NewSessionViewModel.file_upload_blocked_reason:type_name -> remoteagent.core.v1.Text
-	15, // 42: remoteagent.core.v1.NewSessionViewModel.original_image_hint:type_name -> remoteagent.core.v1.Text
-	15, // 43: remoteagent.core.v1.NewSessionViewModel.file_metadata_notice:type_name -> remoteagent.core.v1.Text
-	17, // 44: remoteagent.core.v1.NewSessionViewModel.draft:type_name -> remoteagent.core.v1.AttachmentDraftView
-	45, // [45:45] is the sub-list for method output_type
-	45, // [45:45] is the sub-list for method input_type
-	45, // [45:45] is the sub-list for extension type_name
-	45, // [45:45] is the sub-list for extension extendee
-	0,  // [0:45] is the sub-list for field type_name
+	19, // 0: remoteagent.core.v1.DefaultModeInfo.mode:type_name -> remoteagent.v1.ApprovalMode
+	20, // 1: remoteagent.core.v1.DefaultModeInfo.label:type_name -> remoteagent.core.v1.Text
+	21, // 2: remoteagent.core.v1.NewSessionConfig.agent:type_name -> remoteagent.v1.Agent
+	19, // 3: remoteagent.core.v1.NewSessionConfig.mode:type_name -> remoteagent.v1.ApprovalMode
+	7,  // 4: remoteagent.core.v1.NewSessionConfig.orchestrator:type_name -> remoteagent.core.v1.OrchestratorConfig
+	20, // 5: remoteagent.core.v1.OfflineMachineChoiceView.title:type_name -> remoteagent.core.v1.Text
+	20, // 6: remoteagent.core.v1.OfflineMachineChoiceView.note:type_name -> remoteagent.core.v1.Text
+	8,  // 7: remoteagent.core.v1.OfflineMachineChoiceView.config:type_name -> remoteagent.core.v1.NewSessionConfig
+	1,  // 8: remoteagent.core.v1.NewSessionNoticeView.kind:type_name -> remoteagent.core.v1.NoticeKind
+	2,  // 9: remoteagent.core.v1.NewSessionNoticeView.severity:type_name -> remoteagent.core.v1.NoticeSeverity
+	20, // 10: remoteagent.core.v1.NewSessionNoticeView.text:type_name -> remoteagent.core.v1.Text
+	3,  // 11: remoteagent.core.v1.NewSessionNoticeView.action:type_name -> remoteagent.core.v1.NoticeActionKind
+	20, // 12: remoteagent.core.v1.NewSessionNoticeView.draft_title:type_name -> remoteagent.core.v1.Text
+	20, // 13: remoteagent.core.v1.NewSessionNoticeView.draft_subtitle:type_name -> remoteagent.core.v1.Text
+	9,  // 14: remoteagent.core.v1.NewSessionNoticeView.draft_choices:type_name -> remoteagent.core.v1.OfflineMachineChoiceView
+	20, // 15: remoteagent.core.v1.NewSessionNoticeView.draft_none_text:type_name -> remoteagent.core.v1.Text
+	21, // 16: remoteagent.core.v1.NewSessionNoticeView.target_agent:type_name -> remoteagent.v1.Agent
+	20, // 17: remoteagent.core.v1.NewSessionNoticeView.action_label:type_name -> remoteagent.core.v1.Text
+	21, // 18: remoteagent.core.v1.AgentOptionView.agent:type_name -> remoteagent.v1.Agent
+	20, // 19: remoteagent.core.v1.ModelOptionView.fixed_effort_note:type_name -> remoteagent.core.v1.Text
+	4,  // 20: remoteagent.core.v1.OrchestratorPanelView.mode:type_name -> remoteagent.core.v1.OrchestratorPanelMode
+	13, // 21: remoteagent.core.v1.OrchestratorPanelView.planner_models:type_name -> remoteagent.core.v1.OrchestratorRoleOptionView
+	13, // 22: remoteagent.core.v1.OrchestratorPanelView.executor_models:type_name -> remoteagent.core.v1.OrchestratorRoleOptionView
+	20, // 23: remoteagent.core.v1.OrchestratorPanelView.same_model_note:type_name -> remoteagent.core.v1.Text
+	14, // 24: remoteagent.core.v1.OrchestratorPanelView.presets:type_name -> remoteagent.core.v1.OrchestratorPresetOptionView
+	20, // 25: remoteagent.core.v1.OrchestratorPanelView.fixed_note:type_name -> remoteagent.core.v1.Text
+	20, // 26: remoteagent.core.v1.MachineChoiceView.note:type_name -> remoteagent.core.v1.Text
+	20, // 27: remoteagent.core.v1.NewSessionModelPanelView.models_error:type_name -> remoteagent.core.v1.Text
+	20, // 28: remoteagent.core.v1.NewSessionModelPanelView.default_model_label:type_name -> remoteagent.core.v1.Text
+	12, // 29: remoteagent.core.v1.NewSessionModelPanelView.models:type_name -> remoteagent.core.v1.ModelOptionView
+	20, // 30: remoteagent.core.v1.NewSessionModelPanelView.effort_title:type_name -> remoteagent.core.v1.Text
+	20, // 31: remoteagent.core.v1.NewSessionModelPanelView.context_note:type_name -> remoteagent.core.v1.Text
+	16, // 32: remoteagent.core.v1.NewSessionModelPanelView.machine_choices:type_name -> remoteagent.core.v1.MachineChoiceView
+	5,  // 33: remoteagent.core.v1.NewSessionModelPanelView.panel_state:type_name -> remoteagent.core.v1.NewSessionModelPanelState
+	20, // 34: remoteagent.core.v1.NewSessionModelPanelView.loading_text:type_name -> remoteagent.core.v1.Text
+	20, // 35: remoteagent.core.v1.NewSessionModelPanelView.effort_note:type_name -> remoteagent.core.v1.Text
+	15, // 36: remoteagent.core.v1.NewSessionModelPanelView.orchestrator:type_name -> remoteagent.core.v1.OrchestratorPanelView
+	20, // 37: remoteagent.core.v1.NewSessionViewModel.project_name:type_name -> remoteagent.core.v1.Text
+	8,  // 38: remoteagent.core.v1.NewSessionViewModel.config:type_name -> remoteagent.core.v1.NewSessionConfig
+	11, // 39: remoteagent.core.v1.NewSessionViewModel.available_agents:type_name -> remoteagent.core.v1.AgentOptionView
+	20, // 40: remoteagent.core.v1.NewSessionViewModel.model_label:type_name -> remoteagent.core.v1.Text
+	6,  // 41: remoteagent.core.v1.NewSessionViewModel.default_mode:type_name -> remoteagent.core.v1.DefaultModeInfo
+	20, // 42: remoteagent.core.v1.NewSessionViewModel.location_text:type_name -> remoteagent.core.v1.Text
+	10, // 43: remoteagent.core.v1.NewSessionViewModel.notices:type_name -> remoteagent.core.v1.NewSessionNoticeView
+	20, // 44: remoteagent.core.v1.NewSessionViewModel.disabled_reason:type_name -> remoteagent.core.v1.Text
+	17, // 45: remoteagent.core.v1.NewSessionViewModel.model_panel:type_name -> remoteagent.core.v1.NewSessionModelPanelView
+	0,  // 46: remoteagent.core.v1.NewSessionViewModel.auto_issue:type_name -> remoteagent.core.v1.AutoIssueKind
+	20, // 47: remoteagent.core.v1.NewSessionViewModel.prefs_blocked_reason:type_name -> remoteagent.core.v1.Text
+	20, // 48: remoteagent.core.v1.NewSessionViewModel.image_upload_blocked_reason:type_name -> remoteagent.core.v1.Text
+	20, // 49: remoteagent.core.v1.NewSessionViewModel.file_upload_blocked_reason:type_name -> remoteagent.core.v1.Text
+	20, // 50: remoteagent.core.v1.NewSessionViewModel.original_image_hint:type_name -> remoteagent.core.v1.Text
+	20, // 51: remoteagent.core.v1.NewSessionViewModel.file_metadata_notice:type_name -> remoteagent.core.v1.Text
+	22, // 52: remoteagent.core.v1.NewSessionViewModel.draft:type_name -> remoteagent.core.v1.AttachmentDraftView
+	20, // 53: remoteagent.core.v1.NewSessionViewModel.model_summary_a11y:type_name -> remoteagent.core.v1.Text
+	54, // [54:54] is the sub-list for method output_type
+	54, // [54:54] is the sub-list for method input_type
+	54, // [54:54] is the sub-list for extension type_name
+	54, // [54:54] is the sub-list for extension extendee
+	0,  // [0:54] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_new_session_view_proto_init() }
@@ -1782,8 +2320,8 @@ func file_remoteagent_core_v1_new_session_view_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_remoteagent_core_v1_new_session_view_proto_rawDesc), len(file_remoteagent_core_v1_new_session_view_proto_rawDesc)),
-			NumEnums:      5,
-			NumMessages:   9,
+			NumEnums:      6,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

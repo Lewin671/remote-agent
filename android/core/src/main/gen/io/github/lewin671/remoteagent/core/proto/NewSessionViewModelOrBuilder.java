@@ -407,4 +407,27 @@ public interface NewSessionViewModelOrBuilder extends
    * @return The draft.
    */
   io.github.lewin671.remoteagent.core.proto.AttachmentDraftView getDraft();
+
+  /**
+   * <code>string orchestrator_summary = 45 [json_name = "orchestratorSummary"];</code>
+   * @return The orchestratorSummary.
+   */
+  java.lang.String getOrchestratorSummary();
+  /**
+   * <code>string orchestrator_summary = 45 [json_name = "orchestratorSummary"];</code>
+   * @return The bytes for orchestratorSummary.
+   */
+  com.google.protobuf.ByteString
+      getOrchestratorSummaryBytes();
+
+  /**
+   * <code>.remoteagent.core.v1.Text model_summary_a11y = 46 [json_name = "modelSummaryA11y"];</code>
+   * @return Whether the modelSummaryA11y field is set.
+   */
+  boolean hasModelSummaryA11Y();
+  /**
+   * <code>.remoteagent.core.v1.Text model_summary_a11y = 46 [json_name = "modelSummaryA11y"];</code>
+   * @return The modelSummaryA11y.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getModelSummaryA11Y();
 }

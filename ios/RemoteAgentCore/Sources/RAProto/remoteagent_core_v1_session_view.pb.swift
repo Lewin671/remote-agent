@@ -2350,6 +2350,29 @@ public struct PBSessionActionsView: @unchecked Sendable {
   /// Clears the value of `renameErrorText`. Subsequent reads from it will return its default value.
   public mutating func clearRenameErrorText() {_uniqueStorage()._renameErrorText = nil}
 
+  public var lockedOrchestratorPlanner: PBCoreText {
+    get {return _storage._lockedOrchestratorPlanner ?? PBCoreText()}
+    set {_uniqueStorage()._lockedOrchestratorPlanner = newValue}
+  }
+  /// Returns true if `lockedOrchestratorPlanner` has been explicitly set.
+  public var hasLockedOrchestratorPlanner: Bool {return _storage._lockedOrchestratorPlanner != nil}
+  /// Clears the value of `lockedOrchestratorPlanner`. Subsequent reads from it will return its default value.
+  public mutating func clearLockedOrchestratorPlanner() {_uniqueStorage()._lockedOrchestratorPlanner = nil}
+
+  public var lockedOrchestratorExecutor: PBCoreText {
+    get {return _storage._lockedOrchestratorExecutor ?? PBCoreText()}
+    set {_uniqueStorage()._lockedOrchestratorExecutor = newValue}
+  }
+  /// Returns true if `lockedOrchestratorExecutor` has been explicitly set.
+  public var hasLockedOrchestratorExecutor: Bool {return _storage._lockedOrchestratorExecutor != nil}
+  /// Clears the value of `lockedOrchestratorExecutor`. Subsequent reads from it will return its default value.
+  public mutating func clearLockedOrchestratorExecutor() {_uniqueStorage()._lockedOrchestratorExecutor = nil}
+
+  public var hasLockedOrchestrator_p: Bool {
+    get {return _storage._hasLockedOrchestrator_p}
+    set {_uniqueStorage()._hasLockedOrchestrator_p = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -6957,7 +6980,7 @@ extension PBSessionMenuItemView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
 
 extension PBSessionActionsView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionActionsView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}can_interrupt\0\u{1}interrupt\0\u{2}\u{2}end\0\u{3}end_confirm_note\0\u{4}\u{4}can_rename\0\u{1}rename\0\u{2}\u{3}fork\0\u{3}can_compact\0\u{2}\u{2}compact\0\u{3}can_switch_model\0\u{4}\u{2}set_model\0\u{4}\u{3}models_error\0\u{3}model_choices\0\u{3}effort_choices\0\u{4}\u{3}set_mode\0\u{3}mode_choices\0\u{3}usage_entry\0\u{4}\u{3}mode_permission_notice\0\u{3}menu_items\0\u{3}folded_model_choices\0\u{3}has_more_models\0\u{3}mode_terminal_notice\0\u{3}mode_footer_text\0\u{3}mode_error_text\0\u{3}model_sheet_state\0\u{3}locked_model_label\0\u{3}locked_effort_label\0\u{3}effort_note\0\u{3}model_footer_text\0\u{3}model_switching_text\0\u{3}model_error_text\0\u{3}compact_error_text\0\u{3}compact_note_text\0\u{3}rename_max_code_points\0\u{3}rename_error_text\0\u{b}can_end\0\u{b}can_resume\0\u{b}resume\0\u{b}resume_note\0\u{b}can_fork\0\u{b}fork_blocked_reason\0\u{b}compact_blocked_reason\0\u{b}model_switch_blocked_reason\0\u{b}models_loading\0\u{b}models_loaded\0\u{b}can_switch_mode\0\u{b}mode_switch_blocked_reason\0\u{b}fork_action\0\u{b}mode_locked\0\u{c}\u{3}\u{1}\u{c}\u{6}\u{1}\u{c}\u{7}\u{1}\u{c}\u{8}\u{1}\u{c}\u{b}\u{1}\u{c}\u{c}\u{1}\u{c}\u{f}\u{1}\u{c}\u{12}\u{1}\u{c}\u{14}\u{1}\u{c}\u{15}\u{1}\u{c}\u{19}\u{1}\u{c}\u{1a}\u{1}\u{c}\u{1e}\u{1}\u{c}\u{1f}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}can_interrupt\0\u{1}interrupt\0\u{2}\u{2}end\0\u{3}end_confirm_note\0\u{4}\u{4}can_rename\0\u{1}rename\0\u{2}\u{3}fork\0\u{3}can_compact\0\u{2}\u{2}compact\0\u{3}can_switch_model\0\u{4}\u{2}set_model\0\u{4}\u{3}models_error\0\u{3}model_choices\0\u{3}effort_choices\0\u{4}\u{3}set_mode\0\u{3}mode_choices\0\u{3}usage_entry\0\u{4}\u{3}mode_permission_notice\0\u{3}menu_items\0\u{3}folded_model_choices\0\u{3}has_more_models\0\u{3}mode_terminal_notice\0\u{3}mode_footer_text\0\u{3}mode_error_text\0\u{3}model_sheet_state\0\u{3}locked_model_label\0\u{3}locked_effort_label\0\u{3}effort_note\0\u{3}model_footer_text\0\u{3}model_switching_text\0\u{3}model_error_text\0\u{3}compact_error_text\0\u{3}compact_note_text\0\u{3}rename_max_code_points\0\u{3}rename_error_text\0\u{3}locked_orchestrator_planner\0\u{3}locked_orchestrator_executor\0\u{3}has_locked_orchestrator\0\u{b}can_end\0\u{b}can_resume\0\u{b}resume\0\u{b}resume_note\0\u{b}can_fork\0\u{b}fork_blocked_reason\0\u{b}compact_blocked_reason\0\u{b}model_switch_blocked_reason\0\u{b}models_loading\0\u{b}models_loaded\0\u{b}can_switch_mode\0\u{b}mode_switch_blocked_reason\0\u{b}fork_action\0\u{b}mode_locked\0\u{c}\u{3}\u{1}\u{c}\u{6}\u{1}\u{c}\u{7}\u{1}\u{c}\u{8}\u{1}\u{c}\u{b}\u{1}\u{c}\u{c}\u{1}\u{c}\u{f}\u{1}\u{c}\u{12}\u{1}\u{c}\u{14}\u{1}\u{c}\u{15}\u{1}\u{c}\u{19}\u{1}\u{c}\u{1a}\u{1}\u{c}\u{1e}\u{1}\u{c}\u{1f}\u{1}")
 
   fileprivate class _StorageClass {
     var _canInterrupt: Bool = false
@@ -6995,6 +7018,9 @@ extension PBSessionActionsView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
     var _compactNoteText: PBCoreText? = nil
     var _renameMaxCodePoints: Int32 = 0
     var _renameErrorText: PBCoreText? = nil
+    var _lockedOrchestratorPlanner: PBCoreText? = nil
+    var _lockedOrchestratorExecutor: PBCoreText? = nil
+    var _hasLockedOrchestrator_p: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -7040,6 +7066,9 @@ extension PBSessionActionsView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       _compactNoteText = source._compactNoteText
       _renameMaxCodePoints = source._renameMaxCodePoints
       _renameErrorText = source._renameErrorText
+      _lockedOrchestratorPlanner = source._lockedOrchestratorPlanner
+      _lockedOrchestratorExecutor = source._lockedOrchestratorExecutor
+      _hasLockedOrchestrator_p = source._hasLockedOrchestrator_p
     }
   }
 
@@ -7093,6 +7122,9 @@ extension PBSessionActionsView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         case 47: try { try decoder.decodeSingularMessageField(value: &_storage._compactNoteText) }()
         case 48: try { try decoder.decodeSingularInt32Field(value: &_storage._renameMaxCodePoints) }()
         case 49: try { try decoder.decodeSingularMessageField(value: &_storage._renameErrorText) }()
+        case 50: try { try decoder.decodeSingularMessageField(value: &_storage._lockedOrchestratorPlanner) }()
+        case 51: try { try decoder.decodeSingularMessageField(value: &_storage._lockedOrchestratorExecutor) }()
+        case 52: try { try decoder.decodeSingularBoolField(value: &_storage._hasLockedOrchestrator_p) }()
         default: break
         }
       }
@@ -7210,6 +7242,15 @@ extension PBSessionActionsView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       try { if let v = _storage._renameErrorText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 49)
       } }()
+      try { if let v = _storage._lockedOrchestratorPlanner {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 50)
+      } }()
+      try { if let v = _storage._lockedOrchestratorExecutor {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 51)
+      } }()
+      if _storage._hasLockedOrchestrator_p != false {
+        try visitor.visitSingularBoolField(value: _storage._hasLockedOrchestrator_p, fieldNumber: 52)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -7254,6 +7295,9 @@ extension PBSessionActionsView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         if _storage._compactNoteText != rhs_storage._compactNoteText {return false}
         if _storage._renameMaxCodePoints != rhs_storage._renameMaxCodePoints {return false}
         if _storage._renameErrorText != rhs_storage._renameErrorText {return false}
+        if _storage._lockedOrchestratorPlanner != rhs_storage._lockedOrchestratorPlanner {return false}
+        if _storage._lockedOrchestratorExecutor != rhs_storage._lockedOrchestratorExecutor {return false}
+        if _storage._hasLockedOrchestrator_p != rhs_storage._hasLockedOrchestrator_p {return false}
         return true
       }
       if !storagesAreEqual {return false}

@@ -303,4 +303,23 @@ java.lang.String defaultValue);
    */
   com.google.protobuf.ByteString
       getFileIdsBytes(int index);
+
+  /**
+   * <pre>
+   * Antigravity Orchestrator planner/executor override for this session.
+   * </pre>
+   *
+   * <code>.remoteagent.v1.OrchestratorSelection orchestrator = 13 [json_name = "orchestrator"];</code>
+   * @return Whether the orchestrator field is set.
+   */
+  boolean hasOrchestrator();
+  /**
+   * <pre>
+   * Antigravity Orchestrator planner/executor override for this session.
+   * </pre>
+   *
+   * <code>.remoteagent.v1.OrchestratorSelection orchestrator = 13 [json_name = "orchestrator"];</code>
+   * @return The orchestrator.
+   */
+  io.github.lewin671.remoteagent.proto.OrchestratorSelection getOrchestrator();
 }

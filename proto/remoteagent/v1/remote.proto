@@ -456,6 +456,8 @@ message AgentSettings {
   // Claude Code only: new sessions get the standard context window
   // instead of 1M.
   bool standard_context = 5;
+  // Antigravity Orchestrator planner/executor selection remembered per project.
+  OrchestratorSelection orchestrator = 6;
 }
 
 message ProjectPref {

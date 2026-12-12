@@ -17,6 +17,7 @@ public  final class ModelOptionView extends
   private ModelOptionView() {
     slug_ = "";
     displayName_ = "";
+    trailingHint_ = "";
   }
   private int bitField0_;
   public static final int SLUG_FIELD_NUMBER = 1;
@@ -265,6 +266,54 @@ public  final class ModelOptionView extends
   private void clearHiddenWhenFolded() {
 
     hiddenWhenFolded_ = false;
+  }
+
+  public static final int TRAILING_HINT_FIELD_NUMBER = 8;
+  private java.lang.String trailingHint_;
+  /**
+   * <code>string trailing_hint = 8 [json_name = "trailingHint"];</code>
+   * @return The trailingHint.
+   */
+  @java.lang.Override
+  public java.lang.String getTrailingHint() {
+    return trailingHint_;
+  }
+  /**
+   * <code>string trailing_hint = 8 [json_name = "trailingHint"];</code>
+   * @return The bytes for trailingHint.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getTrailingHintBytes() {
+    return com.google.protobuf.ByteString.copyFromUtf8(trailingHint_);
+  }
+  /**
+   * <code>string trailing_hint = 8 [json_name = "trailingHint"];</code>
+   * @param value The trailingHint to set.
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setTrailingHint(
+      java.lang.String value) {
+    value.getClass();  // minimal bytecode null check
+
+    trailingHint_ = value;
+  }
+  /**
+   * <code>string trailing_hint = 8 [json_name = "trailingHint"];</code>
+   */
+  private void clearTrailingHint() {
+
+    trailingHint_ = getDefaultInstance().getTrailingHint();
+  }
+  /**
+   * <code>string trailing_hint = 8 [json_name = "trailingHint"];</code>
+   * @param value The bytes for trailingHint to set.
+   */
+  private void setTrailingHintBytes(
+      com.google.protobuf.ByteString value) {
+    checkByteStringIsUtf8(value);
+    trailingHint_ = value.toStringUtf8();
+
   }
 
   public static io.github.lewin671.remoteagent.core.proto.ModelOptionView parseFrom(
@@ -621,6 +670,55 @@ public  final class ModelOptionView extends
       return this;
     }
 
+    /**
+     * <code>string trailing_hint = 8 [json_name = "trailingHint"];</code>
+     * @return The trailingHint.
+     */
+    @java.lang.Override
+    public java.lang.String getTrailingHint() {
+      return instance.getTrailingHint();
+    }
+    /**
+     * <code>string trailing_hint = 8 [json_name = "trailingHint"];</code>
+     * @return The bytes for trailingHint.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getTrailingHintBytes() {
+      return instance.getTrailingHintBytes();
+    }
+    /**
+     * <code>string trailing_hint = 8 [json_name = "trailingHint"];</code>
+     * @param value The trailingHint to set.
+     * @return This builder for chaining.
+     */
+    public Builder setTrailingHint(
+        java.lang.String value) {
+      copyOnWrite();
+      instance.setTrailingHint(value);
+      return this;
+    }
+    /**
+     * <code>string trailing_hint = 8 [json_name = "trailingHint"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearTrailingHint() {
+      copyOnWrite();
+      instance.clearTrailingHint();
+      return this;
+    }
+    /**
+     * <code>string trailing_hint = 8 [json_name = "trailingHint"];</code>
+     * @param value The bytes for trailingHint to set.
+     * @return This builder for chaining.
+     */
+    public Builder setTrailingHintBytes(
+        com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setTrailingHintBytes(value);
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.ModelOptionView)
   }
   @java.lang.Override
@@ -645,10 +743,11 @@ public  final class ModelOptionView extends
             "supportsAuto_",
             "supports1M_",
             "hiddenWhenFolded_",
+            "trailingHint_",
           };
           java.lang.String info =
-              "\u0000\u0007\u0000\u0001\u0001\u0007\u0007\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
-              "\u0003\u1009\u0000\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0007";
+              "\u0000\b\u0000\u0001\u0001\b\b\u0000\u0000\u0000\u0001\u0208\u0002\u0208\u0003\u1009" +
+              "\u0000\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0007\b\u0208";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

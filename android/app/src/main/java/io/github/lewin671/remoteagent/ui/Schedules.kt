@@ -899,7 +899,7 @@ internal fun ScheduleEditorContent(
                     val modelDisplay = listOfNotNull(
                         vm.machineName.takeIf { multiMachine && it.isNotEmpty() },
                         uiText(vm.modelLabel).ifEmpty { null },
-                        vm.effortLabel.ifEmpty { null },
+                        vm.orchestratorSummary.ifEmpty { vm.effortLabel }.ifEmpty { null },
                     ).joinToString(" · ")
                     ScheduleSetting(if (multiMachine) copy(UiMessages.scheduleComputerAndModel()) else copy(UiMessages.modelsTitle()),
                         modelDisplay, vm.editable) { settingsFocus = if (multiMachine) ScheduleConfigFocus.ALL else ScheduleConfigFocus.MODEL }
@@ -990,12 +990,25 @@ private fun ScheduleConfigSheet(
     var confirmFullAccess by remember { mutableStateOf(false) }
     var pickProject by remember { mutableStateOf(false) }
     var pickDirectory by remember { mutableStateOf(false) }
+    var orchRole by remember { mutableStateOf<OrchestratorRole?>(null) }
     val enabled = vm.editable && !vm.mutation.busy && !vm.mutation.frozen
-    fun selectModel(model: String? = null, effort: String? = null, mode: io.github.lewin671.remoteagent.proto.ApprovalMode? = null) = onEvent {
+    fun selectModel(
+        model: String? = null,
+        effort: String? = null,
+        mode: io.github.lewin671.remoteagent.proto.ApprovalMode? = null,
+        orchestratorPlannerModel: String? = null,
+        orchestratorPlannerEffort: String? = null,
+        orchestratorExecutorModel: String? = null,
+        orchestratorExecutorEffort: String? = null,
+    ) = onEvent {
         val b = ScheduleFormSelectModelAction.newBuilder().setFormKey(vm.formKey)
         model?.let { b.setModel(it) }
         effort?.let { b.setEffort(it) }
         mode?.let { b.setMode(it) }
+        orchestratorPlannerModel?.let { b.setOrchestratorPlannerModel(it) }
+        orchestratorPlannerEffort?.let { b.setOrchestratorPlannerEffort(it) }
+        orchestratorExecutorModel?.let { b.setOrchestratorExecutorModel(it) }
+        orchestratorExecutorEffort?.let { b.setOrchestratorExecutorEffort(it) }
         setScheduleFormSelectModel(b)
     }
     fun done() {
@@ -1061,7 +1074,15 @@ private fun ScheduleConfigSheet(
                 )
                 NewSessionModelPanelState.NEW_SESSION_MODEL_PANEL_STATE_LOADING -> Text(uiText(panel.loadingText), style = T.s13, color = pal.ink2, modifier = Modifier.padding(vertical = 8.dp))
                 else -> {
-                    if (panel.effortNote.isCoreTextNotEmpty()) {
+                    val orch = if (panel.hasOrchestrator()) panel.orchestrator else null
+                    if (orch != null) {
+                        OrchestratorControls(
+                            orch = orch,
+                            enabled = panelEnabled,
+                            onOpenRole = { role -> orchRole = role },
+                            onSelectPreset = { slug -> selectModel(model = slug) },
+                        )
+                    } else if (panel.effortNote.isCoreTextNotEmpty()) {
                         Text(uiText(panel.effortNote), style = T.s13, color = pal.ink2, modifier = Modifier.padding(vertical = 4.dp))
                     } else if (panel.effortChoicesCount > 0) {
                         Text(copy(UiMessages.modelsEffort()), style = T.s12, color = pal.ink2)
@@ -1070,7 +1091,9 @@ private fun ScheduleConfigSheet(
                     val shown = if (showAllModels) panel.modelsList else panel.modelsList.filterNot { it.hiddenWhenFolded }
                     Column(Modifier.selectableGroup()) {
                         ModelPanelRow(uiText(panel.defaultModelLabel), panel.defaultModelChecked, panelEnabled) { selectModel(model = "") }
-                        shown.forEach { m -> ModelPanelRow(m.displayName.ifEmpty { m.slug }, m.checked, panelEnabled) { selectModel(model = m.slug) } }
+                        shown.forEach { m ->
+                            ModelPanelRow(m.displayName.ifEmpty { m.slug }, m.checked, panelEnabled, trailingHint = m.trailingHint) { selectModel(model = m.slug) }
+                        }
                     }
                     if (!showAllModels && panel.hasMoreModels) {
                         Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(role = Role.Button) { showAllModels = true }, verticalAlignment = Alignment.CenterVertically) {
@@ -1089,6 +1112,28 @@ private fun ScheduleConfigSheet(
         }
     }
     if (confirmFullAccess) FullAccessConfirmAlert(vm, onEvent) { confirmFullAccess = false }
+    val activeOrchRole = orchRole
+    if (activeOrchRole != null && vm.modelPanel.hasOrchestrator() && vm.modelPanel.orchestrator.mode == OrchestratorPanelMode.ORCHESTRATOR_PANEL_MODE_DUAL_ROLE) {
+        Sheet({ orchRole = null }) {
+            SheetHead("Orchestrator", copy(UiMessages.commonDone()), { orchRole = null }, onBack = { orchRole = null })
+            OrchestratorRoleEditor(
+                orch = vm.modelPanel.orchestrator,
+                role = activeOrchRole,
+                onRoleChange = { orchRole = it },
+                enabled = enabled && vm.modelPanel.panelEnabled,
+                onSelect = { patch ->
+                    selectModel(
+                        model = patch.model,
+                        effort = patch.effort,
+                        orchestratorPlannerModel = patch.orchestratorPlannerModel,
+                        orchestratorPlannerEffort = patch.orchestratorPlannerEffort,
+                        orchestratorExecutorModel = patch.orchestratorExecutorModel,
+                        orchestratorExecutorEffort = patch.orchestratorExecutorEffort,
+                    )
+                },
+            )
+        }
+    }
     if (focus == ScheduleConfigFocus.TARGET) {
         ScheduleProjectPickSheets(
             vm = vm,

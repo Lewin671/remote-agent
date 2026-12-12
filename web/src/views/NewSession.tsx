@@ -26,7 +26,7 @@ import { AttachButton, TrayView, useDropPaste } from "./Attach";
 import { useAutoGrow } from "./Composer";
 import { ComposerPicker, keepComposerFocus } from "./ComposerPicker";
 import { DiskFullCard } from "./DiskFullCard";
-import { NewTaskModelPanel, NewTaskTools } from "./NewTaskModels";
+import { NewTaskModelPanel, NewTaskTools, type ModelSelectionPatch } from "./NewTaskModels";
 import { DirPickerSheet, ProjectItem, ProjectList } from "./Projects";
 
 type PickLayer = "" | "machine" | "model";
@@ -53,7 +53,7 @@ export function NewBoxView(p: {
   onDraft?: () => void;
   onSelectMachine: (machineId: string) => void;
   onSelectAgent: (agent: Agent) => void;
-  onSelectModel: (patch: { model?: string; effort?: string; standardContext?: boolean }) => void;
+  onSelectModel: (patch: ModelSelectionPatch) => void;
   onRetryModels: () => void;
   onRetrySaveConfig: () => void;
   onSetPrompt: (prompt: string) => void;
@@ -267,7 +267,13 @@ export function NewBoxView(p: {
   );
 
   const busyNote = busyNotice && <div className="nt-note">{renderText(busyNotice.text)}</div>;
-  const summaryData = { agent: vm.agentName, model: renderText(vm.modelLabel), effort: vm.effortLabel };
+  const summaryData = {
+    agent: vm.agentName,
+    model: renderText(vm.modelLabel),
+    effort: vm.effortLabel,
+    orchestratorSummary: vm.orchestratorSummary,
+    a11yLabel: renderText(vm.modelSummaryA11y) || undefined,
+  };
   const summary = (
     <ConfigSummary
       summary={summaryData}
@@ -476,14 +482,27 @@ export function NewFlow({ remote, go, onClose, onPicked, start }: { remote: Remo
   return <ProjectPicker remote={remote} onPick={open} onNew={() => setStep("new")} onClose={onClose} />;
 }
 
-/** The model can shorten; the CLI prefix and effective effort stay whole. */
-export function ConfigSummary({ summary, bare, ...button }: { summary: { agent: string; model: string; effort?: string }; bare?: boolean } & ComponentProps<"button">) {
-  const { agent, model, effort } = summary;
+/** The model can shorten; the CLI prefix and effective effort stay whole.
+ *  When Orchestrator is selected, "Orchestrator" stays intact and the pair suffix truncates first. */
+export function ConfigSummary({ summary, bare, ...button }: {
+  summary: { agent: string; model: string; effort?: string; orchestratorSummary?: string; a11yLabel?: string };
+  bare?: boolean;
+} & ComponentProps<"button">) {
+  const { agent, model, effort, orchestratorSummary, a11yLabel } = summary;
+  const ariaLabel = a11yLabel
+    ? a11yLabel
+    : effort
+      ? t("models.summary_effort_label", { model, effort })
+      : t("models.summary_label", { model });
   return (
-    <button className="tok project-summary" aria-label={effort ? t("models.summary_effort_label", { model, effort }) : t("models.summary_label", { model })} {...button}>
+    <button className="tok project-summary" aria-label={ariaLabel} {...button}>
       {!bare && <span className="fx">{agent} · </span>}
-      <span className="mdl">{model}</span>
-      {effort && <span className="effort"> · {effort}</span>}
+      <span className={"mdl" + (orchestratorSummary ? " orch-mdl" : "")}>{model}</span>
+      {orchestratorSummary ? (
+        <span className="orch-pair-sum"> · {orchestratorSummary}</span>
+      ) : effort ? (
+        <span className="effort"> · {effort}</span>
+      ) : null}
       <ChevronRight />
     </button>
   );

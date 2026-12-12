@@ -268,6 +268,48 @@ public enum PBCoreNoticeActionKind: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
+public enum PBCoreOrchestratorPanelMode: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+  case unspecified // = 0
+  case dualRole // = 1
+  case legacyPresets // = 2
+  case fixed // = 3
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .unspecified
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .dualRole
+    case 2: self = .legacyPresets
+    case 3: self = .fixed
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .dualRole: return 1
+    case .legacyPresets: return 2
+    case .fixed: return 3
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [PBCoreOrchestratorPanelMode] = [
+    .unspecified,
+    .dualRole,
+    .legacyPresets,
+    .fixed,
+  ]
+
+}
+
 public enum PBCoreNewSessionModelPanelState: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
@@ -337,6 +379,24 @@ public struct PBCoreDefaultModeInfo: Sendable {
   fileprivate var _label: PBCoreText? = nil
 }
 
+public struct PBCoreOrchestratorConfig: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var plannerModel: String = String()
+
+  public var plannerEffort: String = String()
+
+  public var executorModel: String = String()
+
+  public var executorEffort: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 public struct PBCoreNewSessionConfig: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -354,9 +414,20 @@ public struct PBCoreNewSessionConfig: Sendable {
 
   public var mode: PBApprovalMode = .unspecified
 
+  public var orchestrator: PBCoreOrchestratorConfig {
+    get {return _orchestrator ?? PBCoreOrchestratorConfig()}
+    set {_orchestrator = newValue}
+  }
+  /// Returns true if `orchestrator` has been explicitly set.
+  public var hasOrchestrator: Bool {return self._orchestrator != nil}
+  /// Clears the value of `orchestrator`. Subsequent reads from it will return its default value.
+  public mutating func clearOrchestrator() {self._orchestrator = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
+
+  fileprivate var _orchestrator: PBCoreOrchestratorConfig? = nil
 }
 
 public struct PBCoreOfflineMachineChoiceView: @unchecked Sendable {
@@ -539,11 +610,156 @@ public struct PBCoreModelOptionView: Sendable {
 
   public var hiddenWhenFolded: Bool = false
 
+  public var trailingHint: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
   fileprivate var _fixedEffortNote: PBCoreText? = nil
+}
+
+public struct PBCoreOrchestratorRoleOptionView: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var slug: String = String()
+
+  public var displayName: String = String()
+
+  public var shortName: String = String()
+
+  public var efforts: [String] = []
+
+  public var defaultEffort: String = String()
+
+  public var checked: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public struct PBCoreOrchestratorPresetOptionView: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var slug: String = String()
+
+  public var shortName: String = String()
+
+  public var checked: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public struct PBCoreOrchestratorPanelView: @unchecked Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var mode: PBCoreOrchestratorPanelMode {
+    get {return _storage._mode}
+    set {_uniqueStorage()._mode = newValue}
+  }
+
+  public var plannerModel: String {
+    get {return _storage._plannerModel}
+    set {_uniqueStorage()._plannerModel = newValue}
+  }
+
+  public var plannerDisplayName: String {
+    get {return _storage._plannerDisplayName}
+    set {_uniqueStorage()._plannerDisplayName = newValue}
+  }
+
+  public var plannerShortName: String {
+    get {return _storage._plannerShortName}
+    set {_uniqueStorage()._plannerShortName = newValue}
+  }
+
+  public var plannerEffort: String {
+    get {return _storage._plannerEffort}
+    set {_uniqueStorage()._plannerEffort = newValue}
+  }
+
+  public var plannerModels: [PBCoreOrchestratorRoleOptionView] {
+    get {return _storage._plannerModels}
+    set {_uniqueStorage()._plannerModels = newValue}
+  }
+
+  public var plannerEffortChoices: [String] {
+    get {return _storage._plannerEffortChoices}
+    set {_uniqueStorage()._plannerEffortChoices = newValue}
+  }
+
+  public var executorModel: String {
+    get {return _storage._executorModel}
+    set {_uniqueStorage()._executorModel = newValue}
+  }
+
+  public var executorDisplayName: String {
+    get {return _storage._executorDisplayName}
+    set {_uniqueStorage()._executorDisplayName = newValue}
+  }
+
+  public var executorShortName: String {
+    get {return _storage._executorShortName}
+    set {_uniqueStorage()._executorShortName = newValue}
+  }
+
+  public var executorEffort: String {
+    get {return _storage._executorEffort}
+    set {_uniqueStorage()._executorEffort = newValue}
+  }
+
+  public var executorModels: [PBCoreOrchestratorRoleOptionView] {
+    get {return _storage._executorModels}
+    set {_uniqueStorage()._executorModels = newValue}
+  }
+
+  public var executorEffortChoices: [String] {
+    get {return _storage._executorEffortChoices}
+    set {_uniqueStorage()._executorEffortChoices = newValue}
+  }
+
+  public var sameModelNote: PBCoreText {
+    get {return _storage._sameModelNote ?? PBCoreText()}
+    set {_uniqueStorage()._sameModelNote = newValue}
+  }
+  /// Returns true if `sameModelNote` has been explicitly set.
+  public var hasSameModelNote: Bool {return _storage._sameModelNote != nil}
+  /// Clears the value of `sameModelNote`. Subsequent reads from it will return its default value.
+  public mutating func clearSameModelNote() {_uniqueStorage()._sameModelNote = nil}
+
+  public var presets: [PBCoreOrchestratorPresetOptionView] {
+    get {return _storage._presets}
+    set {_uniqueStorage()._presets = newValue}
+  }
+
+  public var selectedPresetSlug: String {
+    get {return _storage._selectedPresetSlug}
+    set {_uniqueStorage()._selectedPresetSlug = newValue}
+  }
+
+  public var fixedNote: PBCoreText {
+    get {return _storage._fixedNote ?? PBCoreText()}
+    set {_uniqueStorage()._fixedNote = newValue}
+  }
+  /// Returns true if `fixedNote` has been explicitly set.
+  public var hasFixedNote: Bool {return _storage._fixedNote != nil}
+  /// Clears the value of `fixedNote`. Subsequent reads from it will return its default value.
+  public mutating func clearFixedNote() {_uniqueStorage()._fixedNote = nil}
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _storage = _StorageClass.defaultInstance
 }
 
 public struct PBCoreMachineChoiceView: Sendable {
@@ -690,6 +906,15 @@ public struct PBCoreNewSessionModelPanelView: @unchecked Sendable {
   public var hasEffortNote: Bool {return _storage._effortNote != nil}
   /// Clears the value of `effortNote`. Subsequent reads from it will return its default value.
   public mutating func clearEffortNote() {_uniqueStorage()._effortNote = nil}
+
+  public var orchestrator: PBCoreOrchestratorPanelView {
+    get {return _storage._orchestrator ?? PBCoreOrchestratorPanelView()}
+    set {_uniqueStorage()._orchestrator = newValue}
+  }
+  /// Returns true if `orchestrator` has been explicitly set.
+  public var hasOrchestrator: Bool {return _storage._orchestrator != nil}
+  /// Clears the value of `orchestrator`. Subsequent reads from it will return its default value.
+  public mutating func clearOrchestrator() {_uniqueStorage()._orchestrator = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -975,6 +1200,20 @@ public struct PBCoreNewSessionViewModel: @unchecked Sendable {
   /// Clears the value of `draft`. Subsequent reads from it will return its default value.
   public mutating func clearDraft() {_uniqueStorage()._draft = nil}
 
+  public var orchestratorSummary: String {
+    get {return _storage._orchestratorSummary}
+    set {_uniqueStorage()._orchestratorSummary = newValue}
+  }
+
+  public var modelSummaryA11Y: PBCoreText {
+    get {return _storage._modelSummaryA11Y ?? PBCoreText()}
+    set {_uniqueStorage()._modelSummaryA11Y = newValue}
+  }
+  /// Returns true if `modelSummaryA11Y` has been explicitly set.
+  public var hasModelSummaryA11Y: Bool {return _storage._modelSummaryA11Y != nil}
+  /// Clears the value of `modelSummaryA11Y`. Subsequent reads from it will return its default value.
+  public mutating func clearModelSummaryA11Y() {_uniqueStorage()._modelSummaryA11Y = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1000,6 +1239,10 @@ extension PBCoreNoticeSeverity: SwiftProtobuf._ProtoNameProviding {
 
 extension PBCoreNoticeActionKind: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0NOTICE_ACTION_KIND_UNSPECIFIED\0\u{1}NOTICE_ACTION_KIND_RETRY_START\0\u{1}NOTICE_ACTION_KIND_ABANDON_START\0\u{1}NOTICE_ACTION_KIND_CHANGE_MACHINE\0\u{1}NOTICE_ACTION_KIND_CHANGE_MODEL\0\u{1}NOTICE_ACTION_KIND_OPEN_MACHINE_SETTINGS\0\u{1}NOTICE_ACTION_KIND_RETRY_SAVE_CONFIG\0\u{1}NOTICE_ACTION_KIND_READD_PROJECT\0\u{1}NOTICE_ACTION_KIND_OPEN_DISK_USAGE\0\u{1}NOTICE_ACTION_KIND_RETRY_READ_SETTINGS\0\u{1}NOTICE_ACTION_KIND_ENABLE_AGENT\0")
+}
+
+extension PBCoreOrchestratorPanelMode: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0ORCHESTRATOR_PANEL_MODE_UNSPECIFIED\0\u{1}ORCHESTRATOR_PANEL_MODE_DUAL_ROLE\0\u{1}ORCHESTRATOR_PANEL_MODE_LEGACY_PRESETS\0\u{1}ORCHESTRATOR_PANEL_MODE_FIXED\0")
 }
 
 extension PBCoreNewSessionModelPanelState: SwiftProtobuf._ProtoNameProviding {
@@ -1055,9 +1298,54 @@ extension PBCoreDefaultModeInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
   }
 }
 
+extension PBCoreOrchestratorConfig: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".OrchestratorConfig"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}planner_model\0\u{3}planner_effort\0\u{3}executor_model\0\u{3}executor_effort\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.plannerModel) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.plannerEffort) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.executorModel) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.executorEffort) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.plannerModel.isEmpty {
+      try visitor.visitSingularStringField(value: self.plannerModel, fieldNumber: 1)
+    }
+    if !self.plannerEffort.isEmpty {
+      try visitor.visitSingularStringField(value: self.plannerEffort, fieldNumber: 2)
+    }
+    if !self.executorModel.isEmpty {
+      try visitor.visitSingularStringField(value: self.executorModel, fieldNumber: 3)
+    }
+    if !self.executorEffort.isEmpty {
+      try visitor.visitSingularStringField(value: self.executorEffort, fieldNumber: 4)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBCoreOrchestratorConfig, rhs: PBCoreOrchestratorConfig) -> Bool {
+    if lhs.plannerModel != rhs.plannerModel {return false}
+    if lhs.plannerEffort != rhs.plannerEffort {return false}
+    if lhs.executorModel != rhs.executorModel {return false}
+    if lhs.executorEffort != rhs.executorEffort {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
 extension PBCoreNewSessionConfig: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".NewSessionConfig"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}agent\0\u{1}model\0\u{1}effort\0\u{3}standard_context\0\u{1}mode\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}agent\0\u{1}model\0\u{1}effort\0\u{3}standard_context\0\u{1}mode\0\u{1}orchestrator\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1071,12 +1359,17 @@ extension PBCoreNewSessionConfig: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       case 4: try { try decoder.decodeSingularStringField(value: &self.effort) }()
       case 5: try { try decoder.decodeSingularBoolField(value: &self.standardContext) }()
       case 6: try { try decoder.decodeSingularEnumField(value: &self.mode) }()
+      case 7: try { try decoder.decodeSingularMessageField(value: &self._orchestrator) }()
       default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
     if !self.machineID.isEmpty {
       try visitor.visitSingularStringField(value: self.machineID, fieldNumber: 1)
     }
@@ -1095,6 +1388,9 @@ extension PBCoreNewSessionConfig: SwiftProtobuf.Message, SwiftProtobuf._MessageI
     if self.mode != .unspecified {
       try visitor.visitSingularEnumField(value: self.mode, fieldNumber: 6)
     }
+    try { if let v = self._orchestrator {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1105,6 +1401,7 @@ extension PBCoreNewSessionConfig: SwiftProtobuf.Message, SwiftProtobuf._MessageI
     if lhs.effort != rhs.effort {return false}
     if lhs.standardContext != rhs.standardContext {return false}
     if lhs.mode != rhs.mode {return false}
+    if lhs._orchestrator != rhs._orchestrator {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -1395,7 +1692,7 @@ extension PBCoreAgentOptionView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
 
 extension PBCoreModelOptionView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ModelOptionView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}slug\0\u{3}display_name\0\u{3}fixed_effort_note\0\u{1}checked\0\u{3}supports_auto\0\u{3}supports_1m\0\u{3}hidden_when_folded\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}slug\0\u{3}display_name\0\u{3}fixed_effort_note\0\u{1}checked\0\u{3}supports_auto\0\u{3}supports_1m\0\u{3}hidden_when_folded\0\u{3}trailing_hint\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1410,6 +1707,7 @@ extension PBCoreModelOptionView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       case 5: try { try decoder.decodeSingularBoolField(value: &self.supportsAuto) }()
       case 6: try { try decoder.decodeSingularBoolField(value: &self.supports1M) }()
       case 7: try { try decoder.decodeSingularBoolField(value: &self.hiddenWhenFolded) }()
+      case 8: try { try decoder.decodeSingularStringField(value: &self.trailingHint) }()
       default: break
       }
     }
@@ -1441,6 +1739,9 @@ extension PBCoreModelOptionView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     if self.hiddenWhenFolded != false {
       try visitor.visitSingularBoolField(value: self.hiddenWhenFolded, fieldNumber: 7)
     }
+    if !self.trailingHint.isEmpty {
+      try visitor.visitSingularStringField(value: self.trailingHint, fieldNumber: 8)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1452,6 +1753,284 @@ extension PBCoreModelOptionView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     if lhs.supportsAuto != rhs.supportsAuto {return false}
     if lhs.supports1M != rhs.supports1M {return false}
     if lhs.hiddenWhenFolded != rhs.hiddenWhenFolded {return false}
+    if lhs.trailingHint != rhs.trailingHint {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBCoreOrchestratorRoleOptionView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".OrchestratorRoleOptionView"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}slug\0\u{3}display_name\0\u{3}short_name\0\u{1}efforts\0\u{3}default_effort\0\u{1}checked\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.slug) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.displayName) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.shortName) }()
+      case 4: try { try decoder.decodeRepeatedStringField(value: &self.efforts) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.defaultEffort) }()
+      case 6: try { try decoder.decodeSingularBoolField(value: &self.checked) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.slug.isEmpty {
+      try visitor.visitSingularStringField(value: self.slug, fieldNumber: 1)
+    }
+    if !self.displayName.isEmpty {
+      try visitor.visitSingularStringField(value: self.displayName, fieldNumber: 2)
+    }
+    if !self.shortName.isEmpty {
+      try visitor.visitSingularStringField(value: self.shortName, fieldNumber: 3)
+    }
+    if !self.efforts.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.efforts, fieldNumber: 4)
+    }
+    if !self.defaultEffort.isEmpty {
+      try visitor.visitSingularStringField(value: self.defaultEffort, fieldNumber: 5)
+    }
+    if self.checked != false {
+      try visitor.visitSingularBoolField(value: self.checked, fieldNumber: 6)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBCoreOrchestratorRoleOptionView, rhs: PBCoreOrchestratorRoleOptionView) -> Bool {
+    if lhs.slug != rhs.slug {return false}
+    if lhs.displayName != rhs.displayName {return false}
+    if lhs.shortName != rhs.shortName {return false}
+    if lhs.efforts != rhs.efforts {return false}
+    if lhs.defaultEffort != rhs.defaultEffort {return false}
+    if lhs.checked != rhs.checked {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBCoreOrchestratorPresetOptionView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".OrchestratorPresetOptionView"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}slug\0\u{3}short_name\0\u{1}checked\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.slug) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.shortName) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self.checked) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.slug.isEmpty {
+      try visitor.visitSingularStringField(value: self.slug, fieldNumber: 1)
+    }
+    if !self.shortName.isEmpty {
+      try visitor.visitSingularStringField(value: self.shortName, fieldNumber: 2)
+    }
+    if self.checked != false {
+      try visitor.visitSingularBoolField(value: self.checked, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBCoreOrchestratorPresetOptionView, rhs: PBCoreOrchestratorPresetOptionView) -> Bool {
+    if lhs.slug != rhs.slug {return false}
+    if lhs.shortName != rhs.shortName {return false}
+    if lhs.checked != rhs.checked {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBCoreOrchestratorPanelView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".OrchestratorPanelView"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}mode\0\u{3}planner_model\0\u{3}planner_display_name\0\u{3}planner_short_name\0\u{3}planner_effort\0\u{3}planner_models\0\u{3}planner_effort_choices\0\u{3}executor_model\0\u{3}executor_display_name\0\u{3}executor_short_name\0\u{3}executor_effort\0\u{3}executor_models\0\u{3}executor_effort_choices\0\u{3}same_model_note\0\u{1}presets\0\u{3}selected_preset_slug\0\u{3}fixed_note\0")
+
+  fileprivate class _StorageClass {
+    var _mode: PBCoreOrchestratorPanelMode = .unspecified
+    var _plannerModel: String = String()
+    var _plannerDisplayName: String = String()
+    var _plannerShortName: String = String()
+    var _plannerEffort: String = String()
+    var _plannerModels: [PBCoreOrchestratorRoleOptionView] = []
+    var _plannerEffortChoices: [String] = []
+    var _executorModel: String = String()
+    var _executorDisplayName: String = String()
+    var _executorShortName: String = String()
+    var _executorEffort: String = String()
+    var _executorModels: [PBCoreOrchestratorRoleOptionView] = []
+    var _executorEffortChoices: [String] = []
+    var _sameModelNote: PBCoreText? = nil
+    var _presets: [PBCoreOrchestratorPresetOptionView] = []
+    var _selectedPresetSlug: String = String()
+    var _fixedNote: PBCoreText? = nil
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _mode = source._mode
+      _plannerModel = source._plannerModel
+      _plannerDisplayName = source._plannerDisplayName
+      _plannerShortName = source._plannerShortName
+      _plannerEffort = source._plannerEffort
+      _plannerModels = source._plannerModels
+      _plannerEffortChoices = source._plannerEffortChoices
+      _executorModel = source._executorModel
+      _executorDisplayName = source._executorDisplayName
+      _executorShortName = source._executorShortName
+      _executorEffort = source._executorEffort
+      _executorModels = source._executorModels
+      _executorEffortChoices = source._executorEffortChoices
+      _sameModelNote = source._sameModelNote
+      _presets = source._presets
+      _selectedPresetSlug = source._selectedPresetSlug
+      _fixedNote = source._fixedNote
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularEnumField(value: &_storage._mode) }()
+        case 2: try { try decoder.decodeSingularStringField(value: &_storage._plannerModel) }()
+        case 3: try { try decoder.decodeSingularStringField(value: &_storage._plannerDisplayName) }()
+        case 4: try { try decoder.decodeSingularStringField(value: &_storage._plannerShortName) }()
+        case 5: try { try decoder.decodeSingularStringField(value: &_storage._plannerEffort) }()
+        case 6: try { try decoder.decodeRepeatedMessageField(value: &_storage._plannerModels) }()
+        case 7: try { try decoder.decodeRepeatedStringField(value: &_storage._plannerEffortChoices) }()
+        case 8: try { try decoder.decodeSingularStringField(value: &_storage._executorModel) }()
+        case 9: try { try decoder.decodeSingularStringField(value: &_storage._executorDisplayName) }()
+        case 10: try { try decoder.decodeSingularStringField(value: &_storage._executorShortName) }()
+        case 11: try { try decoder.decodeSingularStringField(value: &_storage._executorEffort) }()
+        case 12: try { try decoder.decodeRepeatedMessageField(value: &_storage._executorModels) }()
+        case 13: try { try decoder.decodeRepeatedStringField(value: &_storage._executorEffortChoices) }()
+        case 14: try { try decoder.decodeSingularMessageField(value: &_storage._sameModelNote) }()
+        case 15: try { try decoder.decodeRepeatedMessageField(value: &_storage._presets) }()
+        case 16: try { try decoder.decodeSingularStringField(value: &_storage._selectedPresetSlug) }()
+        case 17: try { try decoder.decodeSingularMessageField(value: &_storage._fixedNote) }()
+        default: break
+        }
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      if _storage._mode != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._mode, fieldNumber: 1)
+      }
+      if !_storage._plannerModel.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._plannerModel, fieldNumber: 2)
+      }
+      if !_storage._plannerDisplayName.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._plannerDisplayName, fieldNumber: 3)
+      }
+      if !_storage._plannerShortName.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._plannerShortName, fieldNumber: 4)
+      }
+      if !_storage._plannerEffort.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._plannerEffort, fieldNumber: 5)
+      }
+      if !_storage._plannerModels.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._plannerModels, fieldNumber: 6)
+      }
+      if !_storage._plannerEffortChoices.isEmpty {
+        try visitor.visitRepeatedStringField(value: _storage._plannerEffortChoices, fieldNumber: 7)
+      }
+      if !_storage._executorModel.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._executorModel, fieldNumber: 8)
+      }
+      if !_storage._executorDisplayName.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._executorDisplayName, fieldNumber: 9)
+      }
+      if !_storage._executorShortName.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._executorShortName, fieldNumber: 10)
+      }
+      if !_storage._executorEffort.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._executorEffort, fieldNumber: 11)
+      }
+      if !_storage._executorModels.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._executorModels, fieldNumber: 12)
+      }
+      if !_storage._executorEffortChoices.isEmpty {
+        try visitor.visitRepeatedStringField(value: _storage._executorEffortChoices, fieldNumber: 13)
+      }
+      try { if let v = _storage._sameModelNote {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
+      } }()
+      if !_storage._presets.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._presets, fieldNumber: 15)
+      }
+      if !_storage._selectedPresetSlug.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._selectedPresetSlug, fieldNumber: 16)
+      }
+      try { if let v = _storage._fixedNote {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 17)
+      } }()
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBCoreOrchestratorPanelView, rhs: PBCoreOrchestratorPanelView) -> Bool {
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._mode != rhs_storage._mode {return false}
+        if _storage._plannerModel != rhs_storage._plannerModel {return false}
+        if _storage._plannerDisplayName != rhs_storage._plannerDisplayName {return false}
+        if _storage._plannerShortName != rhs_storage._plannerShortName {return false}
+        if _storage._plannerEffort != rhs_storage._plannerEffort {return false}
+        if _storage._plannerModels != rhs_storage._plannerModels {return false}
+        if _storage._plannerEffortChoices != rhs_storage._plannerEffortChoices {return false}
+        if _storage._executorModel != rhs_storage._executorModel {return false}
+        if _storage._executorDisplayName != rhs_storage._executorDisplayName {return false}
+        if _storage._executorShortName != rhs_storage._executorShortName {return false}
+        if _storage._executorEffort != rhs_storage._executorEffort {return false}
+        if _storage._executorModels != rhs_storage._executorModels {return false}
+        if _storage._executorEffortChoices != rhs_storage._executorEffortChoices {return false}
+        if _storage._sameModelNote != rhs_storage._sameModelNote {return false}
+        if _storage._presets != rhs_storage._presets {return false}
+        if _storage._selectedPresetSlug != rhs_storage._selectedPresetSlug {return false}
+        if _storage._fixedNote != rhs_storage._fixedNote {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -1518,7 +2097,7 @@ extension PBCoreMachineChoiceView: SwiftProtobuf.Message, SwiftProtobuf._Message
 
 extension PBCoreNewSessionModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".NewSessionModelPanelView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{4}\u{2}models_error\0\u{3}default_model_label\0\u{3}default_model_checked\0\u{1}models\0\u{3}effort_choices\0\u{3}selected_effort\0\u{3}effort_title\0\u{3}supports_context_window\0\u{3}context_fixed\0\u{3}standard_context\0\u{3}context_note\0\u{3}panel_enabled\0\u{3}machine_choices\0\u{3}can_select_auto_mode\0\u{3}panel_state\0\u{3}loading_text\0\u{3}effort_note\0\u{b}models_loading\0\u{c}\u{1}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{4}\u{2}models_error\0\u{3}default_model_label\0\u{3}default_model_checked\0\u{1}models\0\u{3}effort_choices\0\u{3}selected_effort\0\u{3}effort_title\0\u{3}supports_context_window\0\u{3}context_fixed\0\u{3}standard_context\0\u{3}context_note\0\u{3}panel_enabled\0\u{3}machine_choices\0\u{3}can_select_auto_mode\0\u{3}panel_state\0\u{3}loading_text\0\u{3}effort_note\0\u{1}orchestrator\0\u{b}models_loading\0\u{c}\u{1}\u{1}")
 
   fileprivate class _StorageClass {
     var _modelsError: PBCoreText? = nil
@@ -1538,6 +2117,7 @@ extension PBCoreNewSessionModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._
     var _panelState: PBCoreNewSessionModelPanelState = .unspecified
     var _loadingText: PBCoreText? = nil
     var _effortNote: PBCoreText? = nil
+    var _orchestrator: PBCoreOrchestratorPanelView? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -1565,6 +2145,7 @@ extension PBCoreNewSessionModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._
       _panelState = source._panelState
       _loadingText = source._loadingText
       _effortNote = source._effortNote
+      _orchestrator = source._orchestrator
     }
   }
 
@@ -1600,6 +2181,7 @@ extension PBCoreNewSessionModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._
         case 16: try { try decoder.decodeSingularEnumField(value: &_storage._panelState) }()
         case 17: try { try decoder.decodeSingularMessageField(value: &_storage._loadingText) }()
         case 18: try { try decoder.decodeSingularMessageField(value: &_storage._effortNote) }()
+        case 19: try { try decoder.decodeSingularMessageField(value: &_storage._orchestrator) }()
         default: break
         }
       }
@@ -1663,6 +2245,9 @@ extension PBCoreNewSessionModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._
       try { if let v = _storage._effortNote {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 18)
       } }()
+      try { if let v = _storage._orchestrator {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 19)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -1689,6 +2274,7 @@ extension PBCoreNewSessionModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._
         if _storage._panelState != rhs_storage._panelState {return false}
         if _storage._loadingText != rhs_storage._loadingText {return false}
         if _storage._effortNote != rhs_storage._effortNote {return false}
+        if _storage._orchestrator != rhs_storage._orchestrator {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -1700,7 +2286,7 @@ extension PBCoreNewSessionModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._
 
 extension PBCoreNewSessionViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".NewSessionViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}project_selectable\0\u{3}project_key\0\u{3}project_name\0\u{3}short_path\0\u{3}has_projects\0\u{1}prompt\0\u{1}drafting\0\u{1}busy\0\u{1}settled\0\u{1}frozen\0\u{1}config\0\u{3}machine_name\0\u{3}machine_selectable\0\u{3}agent_name\0\u{3}available_agents\0\u{3}model_label\0\u{3}effort_label\0\u{3}default_mode\0\u{3}location_text\0\u{1}notices\0\u{3}can_start\0\u{3}disabled_reason\0\u{3}model_panel\0\u{3}project_removed\0\u{3}auto_issue\0\u{3}prefs_blocked\0\u{3}prefs_blocked_reason\0\u{3}capabilities_loaded\0\u{3}supports_images\0\u{3}supports_files\0\u{3}max_images\0\u{3}max_files\0\u{3}max_file_bytes\0\u{3}image_upload_blocked_reason\0\u{3}disk_full\0\u{3}file_upload_blocked_reason\0\u{3}gallery_allows_video\0\u{3}gallery_accept_mime\0\u{3}max_file_name_bytes\0\u{3}max_file_size_text\0\u{3}original_image_max_bytes\0\u{3}original_image_hint\0\u{3}file_metadata_notice\0\u{1}draft\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}project_selectable\0\u{3}project_key\0\u{3}project_name\0\u{3}short_path\0\u{3}has_projects\0\u{1}prompt\0\u{1}drafting\0\u{1}busy\0\u{1}settled\0\u{1}frozen\0\u{1}config\0\u{3}machine_name\0\u{3}machine_selectable\0\u{3}agent_name\0\u{3}available_agents\0\u{3}model_label\0\u{3}effort_label\0\u{3}default_mode\0\u{3}location_text\0\u{1}notices\0\u{3}can_start\0\u{3}disabled_reason\0\u{3}model_panel\0\u{3}project_removed\0\u{3}auto_issue\0\u{3}prefs_blocked\0\u{3}prefs_blocked_reason\0\u{3}capabilities_loaded\0\u{3}supports_images\0\u{3}supports_files\0\u{3}max_images\0\u{3}max_files\0\u{3}max_file_bytes\0\u{3}image_upload_blocked_reason\0\u{3}disk_full\0\u{3}file_upload_blocked_reason\0\u{3}gallery_allows_video\0\u{3}gallery_accept_mime\0\u{3}max_file_name_bytes\0\u{3}max_file_size_text\0\u{3}original_image_max_bytes\0\u{3}original_image_hint\0\u{3}file_metadata_notice\0\u{1}draft\0\u{3}orchestrator_summary\0\u{3}model_summary_a11y\0")
 
   fileprivate class _StorageClass {
     var _projectSelectable: Bool = false
@@ -1747,6 +2333,8 @@ extension PBCoreNewSessionViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
     var _originalImageHint: PBCoreText? = nil
     var _fileMetadataNotice: PBCoreText? = nil
     var _draft: PBAttachmentDraftView? = nil
+    var _orchestratorSummary: String = String()
+    var _modelSummaryA11Y: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -1801,6 +2389,8 @@ extension PBCoreNewSessionViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
       _originalImageHint = source._originalImageHint
       _fileMetadataNotice = source._fileMetadataNotice
       _draft = source._draft
+      _orchestratorSummary = source._orchestratorSummary
+      _modelSummaryA11Y = source._modelSummaryA11Y
     }
   }
 
@@ -1863,6 +2453,8 @@ extension PBCoreNewSessionViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
         case 42: try { try decoder.decodeSingularMessageField(value: &_storage._originalImageHint) }()
         case 43: try { try decoder.decodeSingularMessageField(value: &_storage._fileMetadataNotice) }()
         case 44: try { try decoder.decodeSingularMessageField(value: &_storage._draft) }()
+        case 45: try { try decoder.decodeSingularStringField(value: &_storage._orchestratorSummary) }()
+        case 46: try { try decoder.decodeSingularMessageField(value: &_storage._modelSummaryA11Y) }()
         default: break
         }
       }
@@ -2007,6 +2599,12 @@ extension PBCoreNewSessionViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
       try { if let v = _storage._draft {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 44)
       } }()
+      if !_storage._orchestratorSummary.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._orchestratorSummary, fieldNumber: 45)
+      }
+      try { if let v = _storage._modelSummaryA11Y {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 46)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -2060,6 +2658,8 @@ extension PBCoreNewSessionViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
         if _storage._originalImageHint != rhs_storage._originalImageHint {return false}
         if _storage._fileMetadataNotice != rhs_storage._fileMetadataNotice {return false}
         if _storage._draft != rhs_storage._draft {return false}
+        if _storage._orchestratorSummary != rhs_storage._orchestratorSummary {return false}
+        if _storage._modelSummaryA11Y != rhs_storage._modelSummaryA11Y {return false}
         return true
       }
       if !storagesAreEqual {return false}

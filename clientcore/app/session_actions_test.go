@@ -379,27 +379,28 @@ func TestSessionSetModelEffortFallbackAndFolding(t *testing.T) {
 		{Slug: "m4", DisplayName: "Model 4", Efforts: []string{"low", "high"}, DefaultEffort: "low"},
 		{Slug: "m5", DisplayName: "Model 5", Efforts: []string{"low", "high"}, DefaultEffort: "high"},
 		{Slug: "m6", DisplayName: "Model 6", Efforts: []string{"low", "high"}, DefaultEffort: "high"},
+		{Slug: "m7", DisplayName: "Model 7", Efforts: []string{"low", "high"}, DefaultEffort: "high"},
 	}
 	sess := testrelay.DemoSession("s-mod", "m-on", 0, 1_791_078_060_000, 0, &v1.Session{
 		Id:     "s-mod",
 		Cwd:    "/Users/me/proj",
 		Agent:  v1.Agent_AGENT_CLAUDE,
-		Model:  "m6",
+		Model:  "m7",
 		Effort: "high",
 	}, nil)
 	c := makeSemanticTestCore(t, sess, models)
 
-	// Verify folded model list (>5 -> first 3 + selected m6).
+	// Verify folded model list (>6 -> first 3 + selected m7).
 	vm, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-mod"}}})
 	acts := vm.GetSession().GetActions()
 	if !acts.HasMoreModels {
-		t.Fatalf("expected has_more_models=true for 6 models")
+		t.Fatalf("expected has_more_models=true for 7 models")
 	}
 	var foldedSlugs []string
 	for _, mc := range acts.FoldedModelChoices {
 		foldedSlugs = append(foldedSlugs, mc.Slug)
 	}
-	wantFolded := []string{"m1", "m2", "m3", "m6"}
+	wantFolded := []string{"m1", "m2", "m3", "m7"}
 	if !slices.Equal(foldedSlugs, wantFolded) {
 		t.Fatalf("folded slugs = %v, want %v", foldedSlugs, wantFolded)
 	}

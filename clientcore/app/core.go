@@ -1316,17 +1316,20 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 			if d := c.m.ensureDraft(key); d != nil {
 				act := k.NewSessionSelectModel
 				d.Config.Agent = lists.EffectiveAgent(d.Config.Agent)
-				if act.Model != nil {
-					d.Config.Model = *act.Model
-					if act.Effort == nil {
-						d.Config.Effort = ""
-					}
-					if act.StandardContext == nil && c.m.standardContextFixed(d.Config) {
-						d.Config.StandardContext = false
-					}
-				}
-				if act.Effort != nil {
-					d.Config.Effort = *act.Effort
+				orchModel, machineDefOrch := c.m.orchestratorModelFor(d.Config.MachineID, d.Config.Agent)
+				applyStartConfigModelPatch(
+					&d.Config,
+					orchModel,
+					machineDefOrch,
+					act.Model,
+					act.Effort,
+					act.OrchestratorPlannerModel,
+					act.OrchestratorPlannerEffort,
+					act.OrchestratorExecutorModel,
+					act.OrchestratorExecutorEffort,
+				)
+				if act.Model != nil && act.StandardContext == nil && c.m.standardContextFixed(d.Config) {
+					d.Config.StandardContext = false
 				}
 				if act.StandardContext != nil {
 					d.Config.StandardContext = !c.m.standardContextFixed(d.Config) && *act.StandardContext
@@ -1334,7 +1337,9 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 				if act.Mode != nil {
 					d.Config.Mode = *act.Mode
 				}
-				if act.Model != nil || act.Effort != nil {
+				if act.Model != nil || act.Effort != nil ||
+					act.OrchestratorPlannerModel != nil || act.OrchestratorPlannerEffort != nil ||
+					act.OrchestratorExecutorModel != nil || act.OrchestratorExecutorEffort != nil {
 					d.ModelChosen = true
 				}
 				d.ConfigInitialized = true
@@ -1411,6 +1416,7 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 							ImageIds:        imgIDs,
 							FileIds:         fileIDs,
 							StandardContext: cfg.StandardContext,
+							Orchestrator:    c.m.effectiveWireOrchestrator(cfg),
 						},
 					},
 				}

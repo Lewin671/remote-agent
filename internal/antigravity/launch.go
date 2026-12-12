@@ -212,9 +212,11 @@ func (a *Adapter) Argv(l *agent.Launch) ([]string, error) {
 	if permission == "" {
 		permission = "request-review"
 	}
+	var orch *orchestratorSetting
 	if l.Resume {
 		var old struct {
-			ToolPermission string `json:"toolPermission"`
+			ToolPermission string               `json:"toolPermission"`
+			Orchestrator   *orchestratorSetting `json:"orchestrator,omitempty"`
 		}
 		b, err := os.ReadFile(filepath.Join(l.Dir, SettingsFile))
 		if err != nil {
@@ -230,8 +232,14 @@ func (a *Adapter) Argv(l *agent.Launch) ([]string, error) {
 		if l.FullAccess {
 			permission = "always-proceed"
 		}
+		orch = old.Orchestrator
+		if orch == nil && l.Orchestrator != nil {
+			orch = a.formatOrchestratorSetting(l.Orchestrator)
+		}
+	} else if l.Orchestrator != nil {
+		orch = a.formatOrchestratorSetting(l.Orchestrator)
 	}
-	settingsJSON := buildSettingsJSON(l.Cwd, addonPath, permission, userSL)
+	settingsJSON := buildSettingsJSON(l.Cwd, addonPath, permission, userSL, orch)
 	settingsPath := filepath.Join(l.Dir, SettingsFile)
 	if err := os.WriteFile(settingsPath, settingsJSON, 0o600); err != nil {
 		return nil, err
@@ -323,7 +331,7 @@ func buildMCPConfig(l *agent.Launch) []byte {
 	return b
 }
 
-func buildSettingsJSON(cwd, addonDir, toolPerm string, userSL *statusLineSetting) []byte {
+func buildSettingsJSON(cwd, addonDir, toolPerm string, userSL *statusLineSetting, orch *orchestratorSetting) []byte {
 
 	sl := map[string]any{
 		"type":    "command",
@@ -356,6 +364,9 @@ func buildSettingsJSON(cwd, addonDir, toolPerm string, userSL *statusLineSetting
 	}
 	if toolPerm == "" {
 		delete(st, "toolPermission")
+	}
+	if orch != nil && (orch.Planner != "" || orch.Executor != "") {
+		st["orchestrator"] = orch
 	}
 	b, _ := json.MarshalIndent(st, "", "  ")
 	return b

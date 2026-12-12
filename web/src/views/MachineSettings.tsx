@@ -9,6 +9,7 @@ import {
   MachineStatusDot,
   type MachineRingView,
 } from "../gen/remoteagent/core/v1/machine_view_pb";
+import { OrchestratorPanelMode } from "../gen/remoteagent/core/v1/new_session_view_pb";
 import {
   ConnectionGroupStage,
   type CliVersionView,
@@ -29,8 +30,10 @@ import { renderText } from "../core/text";
 import type { Remote } from "../remote";
 import { DirectSettingsSheet } from "./ConnectionGroup";
 import { DeviceActions, useDeviceActionSucceeded } from "./DeviceManagement";
+import { OrchestratorRoleEditor, type ModelSelectionPatch, type OrchestratorRole } from "./NewTaskModels";
 import {
   Check,
+  ChevronLeft,
   ChevronRight,
   CpuIcon,
   DiskIcon,
@@ -212,11 +215,36 @@ function CliSettingsSheet({
   vm: MachineSettingsViewModel;
   onClose: () => void;
   onToggleAgent?: (agent: Agent, enabled: boolean) => void;
-  onUpdateAgentDefaults: (agent: Agent, patch: { model?: string; effort?: string; mode?: ApprovalMode }) => void;
+  onUpdateAgentDefaults: (agent: Agent, patch: ModelSelectionPatch & { mode?: ApprovalMode }) => void;
 }) {
-  const [subPicker, setSubPicker] = useState<"model" | "effort" | "mode">();
+  const [subPicker, setSubPicker] = useState<"model" | "effort" | "mode" | "orch-preset" | "orch-role">();
+  const [orchRole, setOrchRole] = useState<OrchestratorRole>("planner");
   const locked = cli.lockedLastEnabled;
   const ad = cli.defaults;
+  const orch = ad?.orchestrator;
+
+  if (subPicker === "orch-role" && ad && orch?.mode === OrchestratorPanelMode.DUAL_ROLE) {
+    return (
+      <Sheet
+        onClose={onClose}
+        title={
+          <button type="button" className="choice-back" onClick={() => setSubPicker(undefined)}>
+            <ChevronLeft />
+            <span>Orchestrator</span>
+          </button>
+        }
+        action={{ label: l10n.t("common.done"), onClick: onClose }}
+      >
+        <OrchestratorRoleEditor
+          orch={orch}
+          role={orchRole}
+          onRoleChange={setOrchRole}
+          enabled={vm.editable && !vm.savePending}
+          onSelect={(patch) => onUpdateAgentDefaults(cli.agent, patch)}
+        />
+      </Sheet>
+    );
+  }
 
   if (subPicker && ad) {
     const pickerTitle =
@@ -224,7 +252,9 @@ function CliSettingsSheet({
         ? l10n.t("settings.cli_sheet_model")
         : subPicker === "effort"
           ? l10n.t("settings.cli_sheet_effort")
-          : l10n.t("settings.cli_sheet_mode");
+          : subPicker === "orch-preset"
+            ? l10n.t("models.orchestrator_planner_model")
+            : l10n.t("settings.cli_sheet_mode");
     const items =
       subPicker === "model"
         ? ad.modelChoices.map((o) => ({
@@ -239,6 +269,19 @@ function CliSettingsSheet({
               setSubPicker(undefined);
             },
           }))
+        : subPicker === "orch-preset"
+          ? (orch?.presets ?? []).map((p) => ({
+              key: p.slug,
+              label: p.shortName,
+              desc: undefined,
+              disabled: false,
+              danger: false,
+              selected: p.checked,
+              onPick: () => {
+                onUpdateAgentDefaults(cli.agent, { model: p.slug });
+                setSubPicker(undefined);
+              },
+            }))
         : subPicker === "effort"
           ? ad.effortChoices.map((e) => ({
               key: e.id,
@@ -361,7 +404,54 @@ function CliSettingsSheet({
               <span className="v">{renderText(ad.selectedModelLabel) || l10n.t("models.default")}</span>
               <ChevronRight className="chev" />
             </button>
-            {ad.effortChoices.length > 1 && (
+            {orch?.mode === OrchestratorPanelMode.DUAL_ROLE ? (
+              <>
+                <button
+                  type="button"
+                  className="row"
+                  disabled={!vm.editable || vm.savePending}
+                  onClick={() => { setOrchRole("planner"); setSubPicker("orch-role"); }}
+                >
+                  <span className="row-name">{l10n.t("models.orchestrator_planner_model")}</span>
+                  <span className="v">
+                    {orch.plannerDisplayName}
+                    {orch.plannerEffort ? ` · ${orch.plannerEffort}` : ""}
+                  </span>
+                  <ChevronRight className="chev" />
+                </button>
+                <button
+                  type="button"
+                  className="row"
+                  disabled={!vm.editable || vm.savePending}
+                  onClick={() => { setOrchRole("executor"); setSubPicker("orch-role"); }}
+                >
+                  <span className="row-name">{l10n.t("models.orchestrator_executor_model")}</span>
+                  <span className="v">
+                    {orch.executorDisplayName}
+                    {orch.executorEffort ? ` · ${orch.executorEffort}` : ""}
+                  </span>
+                  <ChevronRight className="chev" />
+                </button>
+                {renderText(orch.sameModelNote) && (
+                  <div className="row help">{renderText(orch.sameModelNote)}</div>
+                )}
+              </>
+            ) : orch?.mode === OrchestratorPanelMode.LEGACY_PRESETS && orch.presets.length > 0 ? (
+              <button
+                type="button"
+                className="row"
+                disabled={!vm.editable || vm.savePending}
+                onClick={() => setSubPicker("orch-preset")}
+              >
+                <span className="row-name">{l10n.t("models.orchestrator_planner_model")}</span>
+                <span className="v">
+                  {orch.presets.find((p) => p.checked)?.shortName || orch.presets[0].shortName}
+                </span>
+                <ChevronRight className="chev" />
+              </button>
+            ) : orch?.mode === OrchestratorPanelMode.FIXED ? (
+              renderText(orch.fixedNote) && <div className="row help">{renderText(orch.fixedNote)}</div>
+            ) : ad.effortChoices.length > 1 ? (
               <button
                 type="button"
                 className="row"
@@ -372,7 +462,7 @@ function CliSettingsSheet({
                 <span className="v">{renderText(ad.effortChoices.find((e) => e.selected)?.label) || l10n.t("models.default")}</span>
                 <ChevronRight className="chev" />
               </button>
-            )}
+            ) : null}
             <button
               type="button"
               className="row"
@@ -634,7 +724,7 @@ export function MachineSettingsScreenView({
   onBack: () => void;
   onRetrySettings: () => void;
   onToggleAgent?: (agent: Agent, enabled: boolean) => void;
-  onUpdateAgentDefaults: (agent: Agent, patch: { model?: string; effort?: string; mode?: ApprovalMode }) => void;
+  onUpdateAgentDefaults: (agent: Agent, patch: ModelSelectionPatch & { mode?: ApprovalMode }) => void;
   onUpdateDaemonSettings: (patch: { approvalTimeoutSeconds?: number; idleCloseMinutes?: number; imageUploadQuotaBytes?: bigint; cleanImages?: boolean }) => void;
   statusRingsOverride?: MachineRingView[];
   directOpenDefault?: boolean;

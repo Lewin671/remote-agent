@@ -686,6 +686,54 @@ public  final class MachineAgentDefaultsView extends
     bitField0_ = (bitField0_ & ~0x00000004);
   }
 
+  public static final int ORCHESTRATOR_FIELD_NUMBER = 12;
+  private io.github.lewin671.remoteagent.core.proto.OrchestratorPanelView orchestrator_;
+  /**
+   * <code>.remoteagent.core.v1.OrchestratorPanelView orchestrator = 12 [json_name = "orchestrator"];</code>
+   */
+  @java.lang.Override
+  public boolean hasOrchestrator() {
+    return ((bitField0_ & 0x00000008) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.OrchestratorPanelView orchestrator = 12 [json_name = "orchestrator"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.OrchestratorPanelView getOrchestrator() {
+    return orchestrator_ == null ? io.github.lewin671.remoteagent.core.proto.OrchestratorPanelView.getDefaultInstance() : orchestrator_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.OrchestratorPanelView orchestrator = 12 [json_name = "orchestrator"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setOrchestrator(io.github.lewin671.remoteagent.core.proto.OrchestratorPanelView value) {
+    value.getClass();  // minimal bytecode null check
+    orchestrator_ = value;
+    bitField0_ |= 0x00000008;
+  }
+  /**
+   * <code>.remoteagent.core.v1.OrchestratorPanelView orchestrator = 12 [json_name = "orchestrator"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeOrchestrator(io.github.lewin671.remoteagent.core.proto.OrchestratorPanelView value) {
+    value.getClass();  // minimal bytecode null check
+    if (orchestrator_ != null &&
+        orchestrator_ != io.github.lewin671.remoteagent.core.proto.OrchestratorPanelView.getDefaultInstance()) {
+      orchestrator_ =
+        io.github.lewin671.remoteagent.core.proto.OrchestratorPanelView.newBuilder(orchestrator_).mergeFrom(value).buildPartial();
+    } else {
+      orchestrator_ = value;
+    }
+    bitField0_ |= 0x00000008;
+  }
+  /**
+   * <code>.remoteagent.core.v1.OrchestratorPanelView orchestrator = 12 [json_name = "orchestrator"];</code>
+   */
+  private void clearOrchestrator() {
+    orchestrator_ = null;
+    bitField0_ = (bitField0_ & ~0x00000008);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.MachineAgentDefaultsView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1469,6 +1517,53 @@ public  final class MachineAgentDefaultsView extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.OrchestratorPanelView orchestrator = 12 [json_name = "orchestrator"];</code>
+     */
+    @java.lang.Override
+    public boolean hasOrchestrator() {
+      return instance.hasOrchestrator();
+    }
+    /**
+     * <code>.remoteagent.core.v1.OrchestratorPanelView orchestrator = 12 [json_name = "orchestrator"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.OrchestratorPanelView getOrchestrator() {
+      return instance.getOrchestrator();
+    }
+    /**
+     * <code>.remoteagent.core.v1.OrchestratorPanelView orchestrator = 12 [json_name = "orchestrator"];</code>
+     */
+    public Builder setOrchestrator(io.github.lewin671.remoteagent.core.proto.OrchestratorPanelView value) {
+      copyOnWrite();
+      instance.setOrchestrator(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.OrchestratorPanelView orchestrator = 12 [json_name = "orchestrator"];</code>
+     */
+    public Builder setOrchestrator(
+        io.github.lewin671.remoteagent.core.proto.OrchestratorPanelView.Builder builderForValue) {
+      copyOnWrite();
+      instance.setOrchestrator(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.OrchestratorPanelView orchestrator = 12 [json_name = "orchestrator"];</code>
+     */
+    public Builder mergeOrchestrator(io.github.lewin671.remoteagent.core.proto.OrchestratorPanelView value) {
+      copyOnWrite();
+      instance.mergeOrchestrator(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.OrchestratorPanelView orchestrator = 12 [json_name = "orchestrator"];</code>
+     */
+    public Builder clearOrchestrator() {  copyOnWrite();
+      instance.clearOrchestrator();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.MachineAgentDefaultsView)
   }
   @java.lang.Override
@@ -1500,11 +1595,12 @@ public  final class MachineAgentDefaultsView extends
             io.github.lewin671.remoteagent.core.proto.ModeChoiceView.class,
             "autoUnavailableNotice_",
             "footerText_",
+            "orchestrator_",
           };
           java.lang.String info =
-              "\u0000\u000b\u0000\u0001\u0001\u000b\u000b\u0000\u0003\u0000\u0001\f\u0002\u0208" +
-              "\u0003\u0208\u0004\u1009\u0000\u0005\u001b\u0006\u0208\u0007\u001b\b\f\t\u001b\n" +
-              "\u1009\u0001\u000b\u1009\u0002";
+              "\u0000\f\u0000\u0001\u0001\f\f\u0000\u0003\u0000\u0001\f\u0002\u0208\u0003\u0208" +
+              "\u0004\u1009\u0000\u0005\u001b\u0006\u0208\u0007\u001b\b\f\t\u001b\n\u1009\u0001" +
+              "\u000b\u1009\u0002\f\u1009\u0003";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

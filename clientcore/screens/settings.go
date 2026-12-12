@@ -1596,6 +1596,14 @@ func buildAgentDefaultsView(st *State, m *lists.Machine, ds *v1.DaemonSettings, 
 
 	pickedModel := lists.FindModel(models, selModel)
 	shownModels := lists.ShownModels(models, pickedModel, false)
+	var defOrch *v1.OrchestratorSelection
+	if def != nil {
+		defOrch = def.Orchestrator
+	}
+	var orchPanel *corev1.OrchestratorPanelView
+	if lists.IsOrchestratorModel(pickedModel) {
+		orchPanel = buildOrchestratorPanelView(pickedModel.Orchestrator, defOrch, nil, selModel)
+	}
 
 	var selModelLbl *corev1.Text
 	if selModel == "" {
@@ -1620,7 +1628,7 @@ func buildAgentDefaultsView(st *State, m *lists.Machine, ds *v1.DaemonSettings, 
 			Id:       mod.Slug,
 			Label:    text.Plain(lists.ModelLabel(models, hasModels, mod.Slug, agent)),
 			Desc:     mod.Description,
-			Selected: selModel == mod.Slug,
+			Selected: selModel == mod.Slug || (lists.IsOrchestratorModel(mod) && lists.IsOrchestratorSlug(selModel)),
 		})
 	}
 
@@ -1706,6 +1714,7 @@ func buildAgentDefaultsView(st *State, m *lists.Machine, ds *v1.DaemonSettings, 
 		ModeChoices:           modeChoices,
 		AutoUnavailableNotice: autoReason,
 		FooterText:            text.Msg(text.KeySettingsNewProjectDefaultsSettings, text.Str("value", info.Name)),
+		Orchestrator:          orchPanel,
 	}
 }
 

@@ -44,4 +44,15 @@ public interface AgentDefaultsOrBuilder extends
    * @return The mode.
    */
   io.github.lewin671.remoteagent.proto.ApprovalMode getMode();
+
+  /**
+   * <code>.remoteagent.v1.OrchestratorSelection orchestrator = 4 [json_name = "orchestrator"];</code>
+   * @return Whether the orchestrator field is set.
+   */
+  boolean hasOrchestrator();
+  /**
+   * <code>.remoteagent.v1.OrchestratorSelection orchestrator = 4 [json_name = "orchestrator"];</code>
+   * @return The orchestrator.
+   */
+  io.github.lewin671.remoteagent.proto.OrchestratorSelection getOrchestrator();
 }

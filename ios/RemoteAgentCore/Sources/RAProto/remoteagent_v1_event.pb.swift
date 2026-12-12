@@ -1559,6 +1559,26 @@ public struct PBSettingsChanged: Sendable {
   public init() {}
 }
 
+/// OrchestratorSelection records the Planner and Executor pair chosen for an
+/// Antigravity Orchestrator session or default configuration.
+public struct PBOrchestratorSelection: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var plannerModel: String = String()
+
+  public var plannerEffort: String = String()
+
+  public var executorModel: String = String()
+
+  public var executorEffort: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 /// TurnContext is the configuration the CLI recorded at the start of a
 /// turn. Codex sets the approval fields 3 to 6; Claude Code sets
 /// permission_mode.
@@ -1586,9 +1606,21 @@ public struct PBTurnContext: Sendable {
   /// "plan", "bypassPermissions" or "auto".
   public var permissionMode: String = String()
 
+  /// Antigravity Orchestrator planner/executor selection when active.
+  public var orchestrator: PBOrchestratorSelection {
+    get {return _orchestrator ?? PBOrchestratorSelection()}
+    set {_orchestrator = newValue}
+  }
+  /// Returns true if `orchestrator` has been explicitly set.
+  public var hasOrchestrator: Bool {return self._orchestrator != nil}
+  /// Clears the value of `orchestrator`. Subsequent reads from it will return its default value.
+  public mutating func clearOrchestrator() {self._orchestrator = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
+
+  fileprivate var _orchestrator: PBOrchestratorSelection? = nil
 }
 
 public struct PBApprovalRequested: Sendable {
@@ -3331,9 +3363,54 @@ extension PBSettingsChanged: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
   }
 }
 
+extension PBOrchestratorSelection: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".OrchestratorSelection"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}planner_model\0\u{3}planner_effort\0\u{3}executor_model\0\u{3}executor_effort\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.plannerModel) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.plannerEffort) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.executorModel) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.executorEffort) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.plannerModel.isEmpty {
+      try visitor.visitSingularStringField(value: self.plannerModel, fieldNumber: 1)
+    }
+    if !self.plannerEffort.isEmpty {
+      try visitor.visitSingularStringField(value: self.plannerEffort, fieldNumber: 2)
+    }
+    if !self.executorModel.isEmpty {
+      try visitor.visitSingularStringField(value: self.executorModel, fieldNumber: 3)
+    }
+    if !self.executorEffort.isEmpty {
+      try visitor.visitSingularStringField(value: self.executorEffort, fieldNumber: 4)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBOrchestratorSelection, rhs: PBOrchestratorSelection) -> Bool {
+    if lhs.plannerModel != rhs.plannerModel {return false}
+    if lhs.plannerEffort != rhs.plannerEffort {return false}
+    if lhs.executorModel != rhs.executorModel {return false}
+    if lhs.executorEffort != rhs.executorEffort {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
 extension PBTurnContext: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".TurnContext"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}model\0\u{1}effort\0\u{3}approval_policy\0\u{3}approvals_reviewer\0\u{1}sandbox\0\u{3}collaboration_mode\0\u{3}permission_mode\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}model\0\u{1}effort\0\u{3}approval_policy\0\u{3}approvals_reviewer\0\u{1}sandbox\0\u{3}collaboration_mode\0\u{3}permission_mode\0\u{1}orchestrator\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3348,12 +3425,17 @@ extension PBTurnContext: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementa
       case 5: try { try decoder.decodeSingularStringField(value: &self.sandbox) }()
       case 6: try { try decoder.decodeSingularStringField(value: &self.collaborationMode) }()
       case 7: try { try decoder.decodeSingularStringField(value: &self.permissionMode) }()
+      case 8: try { try decoder.decodeSingularMessageField(value: &self._orchestrator) }()
       default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
     if !self.model.isEmpty {
       try visitor.visitSingularStringField(value: self.model, fieldNumber: 1)
     }
@@ -3375,6 +3457,9 @@ extension PBTurnContext: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementa
     if !self.permissionMode.isEmpty {
       try visitor.visitSingularStringField(value: self.permissionMode, fieldNumber: 7)
     }
+    try { if let v = self._orchestrator {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -3386,6 +3471,7 @@ extension PBTurnContext: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementa
     if lhs.sandbox != rhs.sandbox {return false}
     if lhs.collaborationMode != rhs.collaborationMode {return false}
     if lhs.permissionMode != rhs.permissionMode {return false}
+    if lhs._orchestrator != rhs._orchestrator {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

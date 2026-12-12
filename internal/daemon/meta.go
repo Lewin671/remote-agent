@@ -59,6 +59,9 @@ type meta struct {
 	// started yet; a restart that finds no tmux session undoes it.
 	Starting   bool `json:"starting,omitempty"`
 	MCPPending bool `json:"mcp_pending,omitempty"`
+	// Orchestrator records the Planner/Executor selection for an Antigravity
+	// Orchestrator session so resume and session info reflect it.
+	Orchestrator *pb.OrchestratorSelection `json:"orchestrator,omitempty"`
 }
 
 func loadMeta(dir string) (*meta, error) {

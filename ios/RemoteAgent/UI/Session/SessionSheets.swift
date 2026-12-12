@@ -142,8 +142,17 @@ struct SessionModelSheet: View {
             FieldLabel(L10n.modelsTitle())
             if actions.modelSheetState == .locked {
                 ListItem(actions.lockedModelLabel.rendered(), desc: L10n.sessionModelLocked(), enabled: false, last: true)
-                FieldLabel(L10n.modelsEffort())
-                ListItem(actions.lockedEffortLabel.rendered(), desc: L10n.sessionEffortLocked(), enabled: false, last: true)
+                if actions.hasLockedOrchestrator_p {
+                    FieldLabel(L10n.modelsOrchestratorPairTitle())
+                    let lines = [
+                        actions.hasLockedOrchestratorPlanner ? actions.lockedOrchestratorPlanner.rendered() : "",
+                        actions.hasLockedOrchestratorExecutor ? actions.lockedOrchestratorExecutor.rendered() : "",
+                    ].filter { !$0.isEmpty }.joined(separator: "\n")
+                    ListItem(lines, desc: L10n.sessionEffortLocked(), enabled: false, last: true)
+                } else {
+                    FieldLabel(L10n.modelsEffort())
+                    ListItem(actions.lockedEffortLabel.rendered(), desc: L10n.sessionEffortLocked(), enabled: false, last: true)
+                }
             } else {
                 if actions.hasModelsError {
                     Banner(actions.modelsError.rendered(), tone: .error, action: L10n.commonRetry()) {

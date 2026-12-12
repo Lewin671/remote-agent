@@ -4,6 +4,7 @@ package remoteagent.core.v1;
 
 import "remoteagent/core/v1/home_view.proto";
 import "remoteagent/core/v1/machine_view.proto";
+import "remoteagent/core/v1/new_session_view.proto";
 import "remoteagent/core/v1/text.proto";
 import "remoteagent/v1/event.proto";
 import "remoteagent/v1/relay.proto";
@@ -453,6 +454,7 @@ message MachineAgentDefaultsView {
   repeated ModeChoiceView mode_choices = 9;
   Text auto_unavailable_notice = 10;
   Text footer_text = 11;
+  OrchestratorPanelView orchestrator = 12;
 }
 
 message TimeoutChoiceView {
@@ -720,6 +722,10 @@ message UpdateMachineAgentDefaultsEvent {
   optional string model = 3;
   optional string effort = 4;
   optional remoteagent.v1.ApprovalMode mode = 5;
+  optional string orchestrator_planner_model = 6;
+  optional string orchestrator_planner_effort = 7;
+  optional string orchestrator_executor_model = 8;
+  optional string orchestrator_executor_effort = 9;
 }
 
 message UpdateMachineDaemonSettingsEvent {

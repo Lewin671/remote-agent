@@ -525,4 +525,23 @@ public interface SessionOrBuilder extends
    * @return The modeLocked.
    */
   boolean getModeLocked();
+
+  /**
+   * <pre>
+   * Antigravity Orchestrator planner/executor pair used to launch this session.
+   * </pre>
+   *
+   * <code>.remoteagent.v1.OrchestratorSelection orchestrator = 38 [json_name = "orchestrator"];</code>
+   * @return Whether the orchestrator field is set.
+   */
+  boolean hasOrchestrator();
+  /**
+   * <pre>
+   * Antigravity Orchestrator planner/executor pair used to launch this session.
+   * </pre>
+   *
+   * <code>.remoteagent.v1.OrchestratorSelection orchestrator = 38 [json_name = "orchestrator"];</code>
+   * @return The orchestrator.
+   */
+  io.github.lewin671.remoteagent.proto.OrchestratorSelection getOrchestrator();
 }

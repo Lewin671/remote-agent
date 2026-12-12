@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -20,12 +21,28 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.zIndex
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.*
 import io.github.lewin671.remoteagent.proto.Agent
+
+internal enum class OrchestratorRole { PLANNER, EXECUTOR }
+
+internal data class ModelSelectionPatch(
+    val model: String? = null,
+    val effort: String? = null,
+    val standardContext: Boolean? = null,
+    val orchestratorPlannerModel: String? = null,
+    val orchestratorPlannerEffort: String? = null,
+    val orchestratorExecutorModel: String? = null,
+    val orchestratorExecutorEffort: String? = null,
+)
 
 /** The CLI or the model trigger in the new task's box: no fill, 15 ink2, a small down arrow, 40 tall. */
 @Composable
@@ -54,32 +71,51 @@ internal fun BoxTool(
     }
 }
 
-/** Only the model shrinks: the CLI prefix and the effective effort remain readable. */
+/** Only the model shrinks (or the Orchestrator pair suffix shrinks while keeping "Orchestrator" intact). */
 @Composable
 internal fun NewTaskModelLabel(
     model: String,
     effort: String = "",
     prefix: String = "",
     modifier: Modifier = Modifier,
+    orchestratorSummary: String = "",
 ) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         if (prefix.isNotEmpty()) Text(prefix, style = T.s15, color = pal.ink2, maxLines = 1)
-        Text(
-            model,
-            style = T.s15,
-            color = pal.ink2,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false).testTag("new-model-name"),
-        )
-        if (effort.isNotEmpty()) {
+        if (orchestratorSummary.isNotEmpty()) {
             Text(
-                " · " + effort,
+                model,
                 style = T.s15,
                 color = pal.ink2,
                 maxLines = 1,
-                modifier = Modifier.testTag("new-model-effort"),
+                modifier = Modifier.testTag("new-model-name"),
             )
+            Text(
+                " · $orchestratorSummary",
+                style = T.s15,
+                color = pal.ink2,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false).testTag("new-model-orchestrator"),
+            )
+        } else {
+            Text(
+                model,
+                style = T.s15,
+                color = pal.ink2,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false).testTag("new-model-name"),
+            )
+            if (effort.isNotEmpty()) {
+                Text(
+                    " · $effort",
+                    style = T.s15,
+                    color = pal.ink2,
+                    maxLines = 1,
+                    modifier = Modifier.testTag("new-model-effort"),
+                )
+            }
         }
     }
 }
@@ -108,6 +144,8 @@ internal fun NewTaskTools(
         agentTitle = view.agentName,
         model = uiText(view.modelLabel),
         effort = view.effortLabel,
+        orchestratorSummary = view.orchestratorSummary,
+        a11yLabel = if (view.hasModelSummaryA11Y()) uiText(view.modelSummaryA11Y) else "",
         prefix = prefix,
         modelOpen = modelOpen,
         onAgent = onAgent,
@@ -131,17 +169,21 @@ internal fun NewTaskToolsRow(
     modifier: Modifier = Modifier,
     agentModifier: Modifier = Modifier,
     modelModifier: Modifier = Modifier,
+    orchestratorSummary: String = "",
+    a11yLabel: String = "",
 ) {
     SubcomposeLayout(modifier) { constraints ->
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val gap = if (agent == null) 0 else 2.dp.roundToPx()
         val modelMeasurable = subcompose("model") {
-            val desc = uiText(
-                if (effort.isEmpty()) UiMessages.modelsSummaryLabel(model)
-                else UiMessages.modelsSummaryEffortLabel(effort, model),
-            )
+            val desc = a11yLabel.ifEmpty {
+                uiText(
+                    if (effort.isEmpty()) UiMessages.modelsSummaryLabel(model)
+                    else UiMessages.modelsSummaryEffortLabel(effort, model),
+                )
+            }
             BoxTool(onModel, desc, modelModifier.testTag("new-model"), active = modelOpen) {
-                NewTaskModelLabel(model, effort, prefix, Modifier.weight(1f, fill = false))
+                NewTaskModelLabel(model, effort, prefix, Modifier.weight(1f, fill = false), orchestratorSummary = orchestratorSummary)
             }
         }.single()
         val modelWidth = modelMeasurable.maxIntrinsicWidth(Constraints.Infinity)
@@ -174,6 +216,201 @@ private fun RowScope.AgentToolLabel(agent: Agent, title: String, compact: Boolea
 internal fun shouldPinModelControls(bodyHeight: Int, controlsHeight: Int, rowHeight: Int, padding: Int): Boolean =
     rowHeight > 0 && bodyHeight - controlsHeight >= rowHeight * 2 + padding
 
+@Composable
+internal fun OrchestratorControls(
+    orch: OrchestratorPanelView,
+    enabled: Boolean,
+    onOpenRole: (OrchestratorRole) -> Unit,
+    onSelectPreset: (String) -> Unit,
+) {
+    val p = pal
+    when (orch.mode) {
+        OrchestratorPanelMode.ORCHESTRATOR_PANEL_MODE_DUAL_ROLE -> {
+            Column(Modifier.fillMaxWidth().padding(bottom = 4.dp).clip(Radii.R12).background(p.fill).testTag("orch-pair")) {
+                OrchestratorPairRow(
+                    roleLabel = uiText(UiMessages.modelsOrchestratorPlanner()),
+                    modelName = orch.plannerDisplayName,
+                    effort = orch.plannerEffort,
+                    enabled = enabled,
+                    modifier = Modifier.testTag("orch-pair-planner"),
+                    onClick = { onOpenRole(OrchestratorRole.PLANNER) },
+                )
+                Box(Modifier.fillMaxWidth().topLine(p.sep, 12.dp)) {
+                    OrchestratorPairRow(
+                        roleLabel = uiText(UiMessages.modelsOrchestratorExecutor()),
+                        modelName = orch.executorDisplayName,
+                        effort = orch.executorEffort,
+                        enabled = enabled,
+                        modifier = Modifier.testTag("orch-pair-executor"),
+                        onClick = { onOpenRole(OrchestratorRole.EXECUTOR) },
+                    )
+                }
+            }
+            if (orch.sameModelNote.isCoreTextNotEmpty()) {
+                Text(uiText(orch.sameModelNote), style = T.s12, color = p.ink2, modifier = Modifier.padding(horizontal = 2.dp, vertical = 4.dp))
+            }
+        }
+        OrchestratorPanelMode.ORCHESTRATOR_PANEL_MODE_LEGACY_PRESETS -> {
+            if (orch.presetsCount > 0) {
+                Text(uiText(UiMessages.modelsOrchestratorPlannerModel()), style = T.s12, color = p.ink2, modifier = Modifier.padding(bottom = 2.dp))
+                ModelSegments(
+                    items = orch.presetsList.map { it.slug },
+                    selected = orch.selectedPresetSlug,
+                    enabled = enabled,
+                    label = { slug -> orch.presetsList.firstOrNull { it.slug == slug }?.shortName ?: slug },
+                    onPick = onSelectPreset,
+                )
+            }
+        }
+        OrchestratorPanelMode.ORCHESTRATOR_PANEL_MODE_FIXED -> {
+            if (orch.fixedNote.isCoreTextNotEmpty()) {
+                Text(uiText(orch.fixedNote), style = T.s13, color = p.ink2, modifier = Modifier.padding(vertical = 4.dp))
+            }
+        }
+        else -> Unit
+    }
+}
+
+@Composable
+private fun OrchestratorPairRow(
+    roleLabel: String,
+    modelName: String,
+    effort: String,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val p = pal
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 44.dp)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(roleLabel, style = T.s13, color = p.ink2, maxLines = 1)
+        Text(
+            buildAnnotatedString {
+                withStyle(SpanStyle(color = if (enabled) p.ink else p.ink3)) { append(modelName) }
+                if (effort.isNotEmpty()) {
+                    withStyle(SpanStyle(color = if (enabled) p.ink2 else p.ink3)) { append(" · $effort") }
+                }
+            },
+            style = T.s13,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f),
+        )
+        Ic(Lucide.ChevronRight, 15.dp, p.ink3)
+    }
+}
+
+@Composable
+internal fun OrchestratorRoleEditor(
+    orch: OrchestratorPanelView,
+    role: OrchestratorRole,
+    onRoleChange: (OrchestratorRole) -> Unit,
+    enabled: Boolean,
+    onSelect: (ModelSelectionPatch) -> Unit,
+) {
+    val p = pal
+    val isPlanner = role == OrchestratorRole.PLANNER
+    val models = if (isPlanner) orch.plannerModelsList else orch.executorModelsList
+    val efforts = if (isPlanner) orch.plannerEffortChoicesList else orch.executorEffortChoicesList
+    val selectedEffort = if (isPlanner) orch.plannerEffort else orch.executorEffort
+    val trackBg = if (p.dark) Color.Black.copy(alpha = 0.28f) else p.fill
+    val activeTileBg = if (p.dark) Color(0xFF3A3A40) else Color.White
+    val rolesLabel = uiText(UiMessages.modelsOrchestratorRolesLabel())
+
+    Column(Modifier.fillMaxWidth().testTag("orch-subpage")) {
+        Row(
+            Modifier.fillMaxWidth().clip(Radii.R12).background(trackBg).padding(3.dp)
+                .selectableGroup()
+                .semantics { contentDescription = rolesLabel },
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            OrchestratorRoleTab(
+                label = uiText(UiMessages.modelsOrchestratorPlanner()),
+                value = listOf(orch.plannerShortName, orch.plannerEffort).filter { it.isNotEmpty() }.joinToString(" · "),
+                selected = isPlanner,
+                activeBg = activeTileBg,
+                modifier = Modifier.weight(1f).testTag("orch-tab-planner"),
+                onClick = { onRoleChange(OrchestratorRole.PLANNER) },
+            )
+            OrchestratorRoleTab(
+                label = uiText(UiMessages.modelsOrchestratorExecutor()),
+                value = listOf(orch.executorShortName, orch.executorEffort).filter { it.isNotEmpty() }.joinToString(" · "),
+                selected = !isPlanner,
+                activeBg = activeTileBg,
+                modifier = Modifier.weight(1f).testTag("orch-tab-executor"),
+                onClick = { onRoleChange(OrchestratorRole.EXECUTOR) },
+            )
+        }
+        Text(
+            uiText(if (isPlanner) UiMessages.modelsOrchestratorPlannerDesc() else UiMessages.modelsOrchestratorExecutorDesc()),
+            style = T.s12,
+            color = p.ink2,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
+        )
+        val groupLabel = uiText(if (isPlanner) UiMessages.modelsOrchestratorPlannerModel() else UiMessages.modelsOrchestratorExecutorModel())
+        Column(Modifier.selectableGroup().semantics { contentDescription = groupLabel }) {
+            models.forEach { m ->
+                ModelPanelRow(m.displayName.ifEmpty { m.slug }, m.checked, enabled) {
+                    onSelect(
+                        if (isPlanner) ModelSelectionPatch(orchestratorPlannerModel = m.slug)
+                        else ModelSelectionPatch(orchestratorExecutorModel = m.slug),
+                    )
+                }
+            }
+        }
+        if (efforts.isNotEmpty()) {
+            Box(Modifier.fillMaxWidth().padding(top = 6.dp).topLine(p.sep)) {
+                Column(Modifier.padding(top = 8.dp)) {
+                    Text(uiText(UiMessages.modelsEffort()), style = T.s12, color = p.ink2, modifier = Modifier.padding(bottom = 4.dp))
+                    ModelSegments(efforts, selectedEffort, enabled) { eff ->
+                        onSelect(
+                            if (isPlanner) ModelSelectionPatch(orchestratorPlannerEffort = eff)
+                            else ModelSelectionPatch(orchestratorExecutorEffort = eff),
+                        )
+                    }
+                }
+            }
+        }
+        if (orch.sameModelNote.isCoreTextNotEmpty()) {
+            Text(uiText(orch.sameModelNote), style = T.s12, color = p.ink2, modifier = Modifier.padding(horizontal = 2.dp, vertical = 6.dp))
+        }
+    }
+}
+
+@Composable
+private fun OrchestratorRoleTab(
+    label: String,
+    value: String,
+    selected: Boolean,
+    activeBg: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val p = pal
+    Column(
+        modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(9.dp))
+            .then(if (selected) Modifier.background(activeBg) else Modifier)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(label, style = T.s12, color = p.ink2, maxLines = 1)
+        Text(
+            value,
+            style = if (selected) T.s13b else T.s13,
+            color = if (selected) p.ink else p.ink2,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
 /**
  * Anchored model, effort, and context-window panel inside New Session, rendered from
  * Core's [NewSessionModelPanelView].
@@ -184,26 +421,38 @@ internal fun ColumnScope.NewTaskModelPanel(
     onSelectModel: (model: String?, effort: String?, standardContext: Boolean?) -> Unit,
     onRetryModels: () -> Unit,
     onClose: () -> Unit,
+    onSelectOrchestrator: (ModelSelectionPatch) -> Unit = {},
 ) {
     val enabled = panel.panelEnabled
-    var all by remember { mutableStateOf(false) }
+    var page by remember { mutableStateOf("main") }
+    var orchRole by remember { mutableStateOf(OrchestratorRole.PLANNER) }
+    val orch = if (panel.hasOrchestrator()) panel.orchestrator else null
+    val activePage = if (page == "orch" && orch?.mode != OrchestratorPanelMode.ORCHESTRATOR_PANEL_MODE_DUAL_ROLE) "main" else page
 
     Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (all) Row(
-            Modifier.weight(1f).heightIn(min = 44.dp).clickable(role = Role.Button) { all = false }.testTag("new-model-back"),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Ic(Lucide.ChevronLeft, 20.dp, pal.blue)
-            Text(uiText(UiMessages.modelsAll()), style = T.s17b, color = pal.ink)
-        } else {
-            Text(uiText(UiMessages.modelsTitle()), style = T.s17b, color = pal.ink, modifier = Modifier.weight(1f))
+        when (activePage) {
+            "all" -> Row(
+                Modifier.weight(1f).heightIn(min = 44.dp).clickable(role = Role.Button) { page = "main" }.testTag("new-model-back"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Ic(Lucide.ChevronLeft, 20.dp, pal.blue)
+                Text(uiText(UiMessages.modelsAll()), style = T.s17b, color = pal.ink)
+            }
+            "orch" -> Row(
+                Modifier.weight(1f).heightIn(min = 44.dp).clickable(role = Role.Button) { page = "main" }.testTag("new-model-back"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Ic(Lucide.ChevronLeft, 20.dp, pal.blue)
+                Text("Orchestrator", style = T.s17b, color = pal.ink)
+            }
+            else -> Text(uiText(UiMessages.modelsTitle()), style = T.s17b, color = pal.ink, modifier = Modifier.weight(1f))
         }
         Box(Modifier.size(44.dp).clickable(role = Role.Button, onClick = onClose), contentAlignment = Alignment.Center) {
             Text(uiText(UiMessages.commonDone()), style = T.s15, color = pal.blue)
         }
     }
 
-    key(all) {
+    key(activePage) {
         BoxWithConstraints(Modifier.weight(1f, fill = false)) {
             val density = LocalDensity.current
             val scroll = rememberScrollState()
@@ -216,7 +465,15 @@ internal fun ColumnScope.NewTaskModelPanel(
                 rowHeight,
                 with(density) { 8.dp.roundToPx() },
             )
-            Column(Modifier.verticalScroll(scroll).testTag(if (all) "new-model-all" else "new-model-main")) {
+            Column(
+                Modifier.verticalScroll(scroll).testTag(
+                    when (activePage) {
+                        "all" -> "new-model-all"
+                        "orch" -> "new-model-orch"
+                        else -> "new-model-main"
+                    },
+                ),
+            ) {
                 Box(Modifier.onSizeChanged { noticeHeight = it.height }) {
                     if (panel.modelsError.isCoreTextNotEmpty()) Notice(
                         uiText(panel.modelsError),
@@ -230,8 +487,16 @@ internal fun ColumnScope.NewTaskModelPanel(
                         Text(uiText(panel.loadingText), style = T.s13, color = pal.ink2)
                     }
                     NewSessionModelPanelState.NEW_SESSION_MODEL_PANEL_STATE_ERROR -> Unit
-                    else -> {
-                        if (!all) Column(
+                    else -> if (activePage == "orch" && orch != null) {
+                        OrchestratorRoleEditor(
+                            orch = orch,
+                            role = orchRole,
+                            onRoleChange = { orchRole = it },
+                            enabled = enabled,
+                            onSelect = onSelectOrchestrator,
+                        )
+                    } else {
+                        if (activePage == "main") Column(
                             Modifier
                                 .onSizeChanged { controlsHeight = it.height }
                                 .offset { IntOffset(0, if (pinned) (scroll.value - noticeHeight).coerceAtLeast(0) else 0) }
@@ -239,13 +504,22 @@ internal fun ColumnScope.NewTaskModelPanel(
                                 .background(if (pal.dark) Color(0xFF2B2B30) else Color.White)
                                 .testTag("new-model-controls"),
                         ) {
-                            when {
-                                panel.effortNote.isCoreTextNotEmpty() ->
-                                    Text(uiText(panel.effortNote), style = T.s13, color = pal.ink2, modifier = Modifier.padding(vertical = 4.dp))
-                                panel.effortChoicesCount > 0 -> {
-                                    Text(uiText(panel.effortTitle), style = T.s12, color = pal.ink2)
-                                    ModelSegments(panel.effortChoicesList, panel.selectedEffort, enabled) { effort ->
-                                        onSelectModel(null, effort, null)
+                            if (orch != null) {
+                                OrchestratorControls(
+                                    orch = orch,
+                                    enabled = enabled,
+                                    onOpenRole = { role -> orchRole = role; page = "orch" },
+                                    onSelectPreset = { slug -> onSelectModel(slug, null, null) },
+                                )
+                            } else {
+                                when {
+                                    panel.effortNote.isCoreTextNotEmpty() ->
+                                        Text(uiText(panel.effortNote), style = T.s13, color = pal.ink2, modifier = Modifier.padding(vertical = 4.dp))
+                                    panel.effortChoicesCount > 0 -> {
+                                        Text(uiText(panel.effortTitle), style = T.s12, color = pal.ink2)
+                                        ModelSegments(panel.effortChoicesList, panel.selectedEffort, enabled) { effort ->
+                                            onSelectModel(null, effort, null)
+                                        }
                                     }
                                 }
                             }
@@ -266,10 +540,10 @@ internal fun ColumnScope.NewTaskModelPanel(
                             }
                         }
                         Column(Modifier.testTag("new-model-list")) {
-                            val shown = if (all) panel.modelsList else panel.modelsList.filterNot { it.hiddenWhenFolded }
+                            val shown = if (activePage == "all") panel.modelsList else panel.modelsList.filterNot { it.hiddenWhenFolded }
                             fun pick(slug: String) {
                                 onSelectModel(slug, null, null)
-                                all = false
+                                page = "main"
                             }
                             Column(Modifier.selectableGroup()) {
                                 ModelPanelRow(
@@ -279,11 +553,16 @@ internal fun ColumnScope.NewTaskModelPanel(
                                     Modifier.onSizeChanged { rowHeight = it.height },
                                 ) { pick("") }
                                 shown.forEach { m ->
-                                    ModelPanelRow(m.displayName.ifEmpty { m.slug }, m.checked, enabled) { pick(m.slug) }
+                                    ModelPanelRow(
+                                        name = m.displayName.ifEmpty { m.slug },
+                                        checked = m.checked,
+                                        enabled = enabled,
+                                        trailingHint = m.trailingHint,
+                                    ) { pick(m.slug) }
                                 }
                             }
-                            if (!all && shown.size < panel.modelsCount) Row(
-                                Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(role = Role.Button) { all = true }.testTag("new-model-show-all"),
+                            if (activePage == "main" && shown.size < panel.modelsCount) Row(
+                                Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(role = Role.Button) { page = "all" }.testTag("new-model-show-all"),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(uiText(UiMessages.modelsAll()), style = T.s15, color = pal.ink2, modifier = Modifier.weight(1f))
@@ -298,7 +577,14 @@ internal fun ColumnScope.NewTaskModelPanel(
 }
 
 @Composable
-internal fun ModelPanelRow(name: String, checked: Boolean, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun ModelPanelRow(
+    name: String,
+    checked: Boolean,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    trailingHint: String = "",
+    onClick: () -> Unit,
+) {
     Row(
         modifier.fillMaxWidth().heightIn(min = 44.dp).clip(Radii.R14)
             .selectable(selected = checked, enabled = enabled, role = Role.RadioButton, onClick = onClick),
@@ -306,7 +592,11 @@ internal fun ModelPanelRow(name: String, checked: Boolean, enabled: Boolean, mod
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(name, style = T.s15, color = if (enabled) pal.ink else pal.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        if (checked) Ic(Lucide.Check, 18.dp, pal.blue)
+        if (trailingHint.isNotEmpty() && !checked) {
+            Text(trailingHint, style = T.s12, color = pal.ink2, maxLines = 1)
+        } else if (checked) {
+            Ic(Lucide.Check, 18.dp, pal.blue)
+        }
     }
 }
 

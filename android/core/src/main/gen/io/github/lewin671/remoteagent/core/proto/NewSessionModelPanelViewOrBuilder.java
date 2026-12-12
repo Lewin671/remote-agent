@@ -187,4 +187,15 @@ public interface NewSessionModelPanelViewOrBuilder extends
    * @return The effortNote.
    */
   io.github.lewin671.remoteagent.core.proto.Text getEffortNote();
+
+  /**
+   * <code>.remoteagent.core.v1.OrchestratorPanelView orchestrator = 19 [json_name = "orchestrator"];</code>
+   * @return Whether the orchestrator field is set.
+   */
+  boolean hasOrchestrator();
+  /**
+   * <code>.remoteagent.core.v1.OrchestratorPanelView orchestrator = 19 [json_name = "orchestrator"];</code>
+   * @return The orchestrator.
+   */
+  io.github.lewin671.remoteagent.core.proto.OrchestratorPanelView getOrchestrator();
 }

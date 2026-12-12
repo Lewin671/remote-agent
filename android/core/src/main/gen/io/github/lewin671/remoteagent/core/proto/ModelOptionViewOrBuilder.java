@@ -68,4 +68,16 @@ public interface ModelOptionViewOrBuilder extends
    * @return The hiddenWhenFolded.
    */
   boolean getHiddenWhenFolded();
+
+  /**
+   * <code>string trailing_hint = 8 [json_name = "trailingHint"];</code>
+   * @return The trailingHint.
+   */
+  java.lang.String getTrailingHint();
+  /**
+   * <code>string trailing_hint = 8 [json_name = "trailingHint"];</code>
+   * @return The bytes for trailingHint.
+   */
+  com.google.protobuf.ByteString
+      getTrailingHintBytes();
 }

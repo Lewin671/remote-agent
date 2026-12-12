@@ -336,5 +336,241 @@
       "zh-CN": "source",
       "en": "draft"
     }
+  },
+  {
+    "key": "models.orchestrator_planner",
+    "zh-CN": "规划",
+    "en": "Planner",
+    "notes": "Antigravity Orchestrator 规划角色短标签，用于主页搭配行与二级页双角色卡槽。空间紧凑。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "models.orchestrator_executor",
+    "zh-CN": "执行",
+    "en": "Executor",
+    "notes": "Antigravity Orchestrator 执行角色短标签，用于主页搭配行与二级页双角色卡槽。空间紧凑。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "models.orchestrator_planner_model",
+    "zh-CN": "规划模型",
+    "en": "Planner model",
+    "notes": "电脑默认设置行标签、旧版预设分段标题与规划角色列表读屏标签。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "models.orchestrator_executor_model",
+    "zh-CN": "执行模型",
+    "en": "Executor model",
+    "notes": "电脑默认设置行标签与执行角色列表读屏标签。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "models.orchestrator_planner_desc",
+    "zh-CN": "分析代码、制定方案与审查进度",
+    "en": "Explores code, writes plans, and reviews progress",
+    "notes": "Orchestrator 二级页切换到规划角色时的一句简短说明。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "models.orchestrator_executor_desc",
+    "zh-CN": "编辑文件、运行构建与测试",
+    "en": "Edits files, runs builds and tests",
+    "notes": "Orchestrator 二级页切换到执行角色时的一句简短说明。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "models.orchestrator_same_model_note",
+    "zh-CN": "规划与执行配置相同，将直接以单模型运行",
+    "en": "Planner and executor match; runs directly as a single model",
+    "notes": "当 Orchestrator 的规划和执行选为同一模型且同一推理强度时的静默提示。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "models.orchestrator_fixed_note",
+    "zh-CN": "固定由 {planner} 规划、{executor} 执行",
+    "en": "Fixed to {planner} for planning and {executor} for execution",
+    "notes": "Enterprise 或 ADC 账号下 Orchestrator 搭配固定不可自定义时的静默说明。变量 planner、executor 为模型名与推理强度原文。",
+    "params": {
+      "planner": {
+        "type": "string",
+        "example": "Gemini 4 Carbon (high)"
+      },
+      "executor": {
+        "type": "string",
+        "example": "Gemini 4 Hydrogen (high)"
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "models.orchestrator_summary_a11y",
+    "zh-CN": "模型：Orchestrator，规划 {planner}，执行 {executor}",
+    "en": "Model: Orchestrator, planner {planner}, executor {executor}",
+    "notes": "选中 Orchestrator 时新任务模型胶囊的完整读屏标签。变量 planner、executor 为完整模型名与强度。",
+    "params": {
+      "planner": {
+        "type": "string",
+        "example": "Gemini 4 Neon high"
+      },
+      "executor": {
+        "type": "string",
+        "example": "Gemini 4 Hydrogen high"
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "models.orchestrator_roles_label",
+    "zh-CN": "Orchestrator 角色",
+    "en": "Orchestrator roles",
+    "notes": "Orchestrator 二级页规划/执行切换控件的无障碍标签。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "models.orchestrator_pair_title",
+    "zh-CN": "当前搭配",
+    "en": "Active pairing",
+    "notes": "Antigravity 会话中只读模型页里展示 Orchestrator 规划与执行搭配的分组标题。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "models.orchestrator_planner_line",
+    "zh-CN": "规划 · {value}",
+    "en": "Planner · {value}",
+    "notes": "会话中只读模型页展示 Orchestrator 规划模型与强度的一行文字。",
+    "params": {
+      "value": {
+        "type": "string",
+        "example": "Gemini 4 Neon (high)"
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "models.orchestrator_executor_line",
+    "zh-CN": "执行 · {value}",
+    "en": "Executor · {value}",
+    "notes": "会话中只读模型页展示 Orchestrator 执行模型与强度的一行文字。",
+    "params": {
+      "value": {
+        "type": "string",
+        "example": "Gemini 4 Hydrogen (high)"
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
   }
 ]

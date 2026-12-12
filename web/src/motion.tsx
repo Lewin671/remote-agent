@@ -383,12 +383,14 @@ export function useKnob(ref: RefObject<HTMLElement | null>, value: unknown) {
       // it: the change is only taken into account at the next frame.
       if (still) settle = requestAnimationFrame(() => (settle = requestAnimationFrame(() => (knob.style.transition = ""))));
     };
-    if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => place.current?.(false));
-    ro.observe(root);
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => place.current?.(false));
+    ro?.observe(root);
+    const mo = typeof MutationObserver === "undefined" ? null : new MutationObserver(() => place.current?.(false));
+    mo?.observe(root, { childList: true });
     return () => {
       cancelAnimationFrame(settle);
-      ro.disconnect();
+      ro?.disconnect();
+      mo?.disconnect();
     };
   }, [ref]);
   useLayoutEffect(() => {

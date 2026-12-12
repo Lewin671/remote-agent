@@ -1809,6 +1809,128 @@ public  final class SessionActionsView extends
     bitField0_ = (bitField0_ & ~0x00400000);
   }
 
+  public static final int LOCKED_ORCHESTRATOR_PLANNER_FIELD_NUMBER = 50;
+  private io.github.lewin671.remoteagent.core.proto.Text lockedOrchestratorPlanner_;
+  /**
+   * <code>.remoteagent.core.v1.Text locked_orchestrator_planner = 50 [json_name = "lockedOrchestratorPlanner"];</code>
+   */
+  @java.lang.Override
+  public boolean hasLockedOrchestratorPlanner() {
+    return ((bitField0_ & 0x00800000) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text locked_orchestrator_planner = 50 [json_name = "lockedOrchestratorPlanner"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getLockedOrchestratorPlanner() {
+    return lockedOrchestratorPlanner_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : lockedOrchestratorPlanner_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text locked_orchestrator_planner = 50 [json_name = "lockedOrchestratorPlanner"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setLockedOrchestratorPlanner(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    lockedOrchestratorPlanner_ = value;
+    bitField0_ |= 0x00800000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text locked_orchestrator_planner = 50 [json_name = "lockedOrchestratorPlanner"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeLockedOrchestratorPlanner(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (lockedOrchestratorPlanner_ != null &&
+        lockedOrchestratorPlanner_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      lockedOrchestratorPlanner_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(lockedOrchestratorPlanner_).mergeFrom(value).buildPartial();
+    } else {
+      lockedOrchestratorPlanner_ = value;
+    }
+    bitField0_ |= 0x00800000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text locked_orchestrator_planner = 50 [json_name = "lockedOrchestratorPlanner"];</code>
+   */
+  private void clearLockedOrchestratorPlanner() {
+    lockedOrchestratorPlanner_ = null;
+    bitField0_ = (bitField0_ & ~0x00800000);
+  }
+
+  public static final int LOCKED_ORCHESTRATOR_EXECUTOR_FIELD_NUMBER = 51;
+  private io.github.lewin671.remoteagent.core.proto.Text lockedOrchestratorExecutor_;
+  /**
+   * <code>.remoteagent.core.v1.Text locked_orchestrator_executor = 51 [json_name = "lockedOrchestratorExecutor"];</code>
+   */
+  @java.lang.Override
+  public boolean hasLockedOrchestratorExecutor() {
+    return ((bitField0_ & 0x01000000) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text locked_orchestrator_executor = 51 [json_name = "lockedOrchestratorExecutor"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getLockedOrchestratorExecutor() {
+    return lockedOrchestratorExecutor_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : lockedOrchestratorExecutor_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text locked_orchestrator_executor = 51 [json_name = "lockedOrchestratorExecutor"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setLockedOrchestratorExecutor(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    lockedOrchestratorExecutor_ = value;
+    bitField0_ |= 0x01000000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text locked_orchestrator_executor = 51 [json_name = "lockedOrchestratorExecutor"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeLockedOrchestratorExecutor(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (lockedOrchestratorExecutor_ != null &&
+        lockedOrchestratorExecutor_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      lockedOrchestratorExecutor_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(lockedOrchestratorExecutor_).mergeFrom(value).buildPartial();
+    } else {
+      lockedOrchestratorExecutor_ = value;
+    }
+    bitField0_ |= 0x01000000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text locked_orchestrator_executor = 51 [json_name = "lockedOrchestratorExecutor"];</code>
+   */
+  private void clearLockedOrchestratorExecutor() {
+    lockedOrchestratorExecutor_ = null;
+    bitField0_ = (bitField0_ & ~0x01000000);
+  }
+
+  public static final int HAS_LOCKED_ORCHESTRATOR_FIELD_NUMBER = 52;
+  private boolean hasLockedOrchestrator_;
+  /**
+   * <code>bool has_locked_orchestrator = 52 [json_name = "hasLockedOrchestrator"];</code>
+   * @return The hasLockedOrchestrator.
+   */
+  @java.lang.Override
+  public boolean getHasLockedOrchestrator() {
+    return hasLockedOrchestrator_;
+  }
+  /**
+   * <code>bool has_locked_orchestrator = 52 [json_name = "hasLockedOrchestrator"];</code>
+   * @param value The hasLockedOrchestrator to set.
+   */
+  private void setHasLockedOrchestrator(boolean value) {
+    
+    hasLockedOrchestrator_ = value;
+  }
+  /**
+   * <code>bool has_locked_orchestrator = 52 [json_name = "hasLockedOrchestrator"];</code>
+   */
+  private void clearHasLockedOrchestrator() {
+
+    hasLockedOrchestrator_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SessionActionsView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -3711,6 +3833,128 @@ public  final class SessionActionsView extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.Text locked_orchestrator_planner = 50 [json_name = "lockedOrchestratorPlanner"];</code>
+     */
+    @java.lang.Override
+    public boolean hasLockedOrchestratorPlanner() {
+      return instance.hasLockedOrchestratorPlanner();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text locked_orchestrator_planner = 50 [json_name = "lockedOrchestratorPlanner"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getLockedOrchestratorPlanner() {
+      return instance.getLockedOrchestratorPlanner();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text locked_orchestrator_planner = 50 [json_name = "lockedOrchestratorPlanner"];</code>
+     */
+    public Builder setLockedOrchestratorPlanner(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setLockedOrchestratorPlanner(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text locked_orchestrator_planner = 50 [json_name = "lockedOrchestratorPlanner"];</code>
+     */
+    public Builder setLockedOrchestratorPlanner(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setLockedOrchestratorPlanner(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text locked_orchestrator_planner = 50 [json_name = "lockedOrchestratorPlanner"];</code>
+     */
+    public Builder mergeLockedOrchestratorPlanner(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeLockedOrchestratorPlanner(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text locked_orchestrator_planner = 50 [json_name = "lockedOrchestratorPlanner"];</code>
+     */
+    public Builder clearLockedOrchestratorPlanner() {  copyOnWrite();
+      instance.clearLockedOrchestratorPlanner();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text locked_orchestrator_executor = 51 [json_name = "lockedOrchestratorExecutor"];</code>
+     */
+    @java.lang.Override
+    public boolean hasLockedOrchestratorExecutor() {
+      return instance.hasLockedOrchestratorExecutor();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text locked_orchestrator_executor = 51 [json_name = "lockedOrchestratorExecutor"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getLockedOrchestratorExecutor() {
+      return instance.getLockedOrchestratorExecutor();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text locked_orchestrator_executor = 51 [json_name = "lockedOrchestratorExecutor"];</code>
+     */
+    public Builder setLockedOrchestratorExecutor(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setLockedOrchestratorExecutor(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text locked_orchestrator_executor = 51 [json_name = "lockedOrchestratorExecutor"];</code>
+     */
+    public Builder setLockedOrchestratorExecutor(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setLockedOrchestratorExecutor(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text locked_orchestrator_executor = 51 [json_name = "lockedOrchestratorExecutor"];</code>
+     */
+    public Builder mergeLockedOrchestratorExecutor(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeLockedOrchestratorExecutor(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text locked_orchestrator_executor = 51 [json_name = "lockedOrchestratorExecutor"];</code>
+     */
+    public Builder clearLockedOrchestratorExecutor() {  copyOnWrite();
+      instance.clearLockedOrchestratorExecutor();
+      return this;
+    }
+
+    /**
+     * <code>bool has_locked_orchestrator = 52 [json_name = "hasLockedOrchestrator"];</code>
+     * @return The hasLockedOrchestrator.
+     */
+    @java.lang.Override
+    public boolean getHasLockedOrchestrator() {
+      return instance.getHasLockedOrchestrator();
+    }
+    /**
+     * <code>bool has_locked_orchestrator = 52 [json_name = "hasLockedOrchestrator"];</code>
+     * @param value The hasLockedOrchestrator to set.
+     * @return This builder for chaining.
+     */
+    public Builder setHasLockedOrchestrator(boolean value) {
+      copyOnWrite();
+      instance.setHasLockedOrchestrator(value);
+      return this;
+    }
+    /**
+     * <code>bool has_locked_orchestrator = 52 [json_name = "hasLockedOrchestrator"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearHasLockedOrchestrator() {
+      copyOnWrite();
+      instance.clearHasLockedOrchestrator();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionActionsView)
   }
   @java.lang.Override
@@ -3768,14 +4012,18 @@ public  final class SessionActionsView extends
             "compactNoteText_",
             "renameMaxCodePoints_",
             "renameErrorText_",
+            "lockedOrchestratorPlanner_",
+            "lockedOrchestratorExecutor_",
+            "hasLockedOrchestrator_",
           };
           java.lang.String info =
-              "\u0000#\u0000\u0001\u00011#\u0000\u0005\u0000\u0001\u0007\u0002\u1009\u0000\u0004" +
+              "\u0000&\u0000\u0001\u00014&\u0000\u0005\u0000\u0001\u0007\u0002\u1009\u0000\u0004" +
               "\u1009\u0001\u0005\u1009\u0002\t\u0007\n\u1009\u0003\r\u1009\u0004\u000e\u0007\u0010" +
               "\u1009\u0005\u0011\u0007\u0013\u1009\u0006\u0016\u1009\u0007\u0017\u001b\u0018\u001b" +
               "\u001b\u1009\b\u001c\u001b\u001d\u1009\t \u1009\n!\u001b\"\u001b#\u0007$\u1009\u000b" +
               "%\u1009\f&\u1009\r\'\f(\u1009\u000e)\u1009\u000f*\u1009\u0010+\u1009\u0011,\u1009" +
-              "\u0012-\u1009\u0013.\u1009\u0014/\u1009\u00150\u00041\u1009\u0016";
+              "\u0012-\u1009\u0013.\u1009\u0014/\u1009\u00150\u00041\u1009\u00162\u1009\u00173\u1009" +
+              "\u00184\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

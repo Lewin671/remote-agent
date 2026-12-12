@@ -301,6 +301,9 @@ message SessionActionsView {
   Text compact_note_text = 47;
   int32 rename_max_code_points = 48;
   Text rename_error_text = 49;
+  Text locked_orchestrator_planner = 50;
+  Text locked_orchestrator_executor = 51;
+  bool has_locked_orchestrator = 52;
 }
 
 message SessionResolutionNoticeView {

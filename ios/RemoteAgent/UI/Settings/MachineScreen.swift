@@ -94,6 +94,20 @@ struct MachineScreen: View {
                     }
                 }
             },
+            onUpdateAgentOrchestrator: { agent, patch in
+                context.dispatch {
+                    $0.settings.updateMachineAgentDefaults = .with {
+                        $0.machineID = id
+                        $0.agent = agent
+                        if let m = patch.model { $0.model = m }
+                        if let e = patch.effort { $0.effort = e }
+                        if let pm = patch.orchestratorPlannerModel { $0.orchestratorPlannerModel = pm }
+                        if let pe = patch.orchestratorPlannerEffort { $0.orchestratorPlannerEffort = pe }
+                        if let em = patch.orchestratorExecutorModel { $0.orchestratorExecutorModel = em }
+                        if let ee = patch.orchestratorExecutorEffort { $0.orchestratorExecutorEffort = ee }
+                    }
+                }
+            },
             onUpdateDaemonSettings: { timeoutSeconds, idleCloseMinutes, imageQuotaBytes, cleanImages in
                 context.dispatch {
                     $0.settings.updateMachineDaemonSettings = .with {
@@ -130,6 +144,7 @@ struct MachineScreenContent<Management: View>: View {
     let onSelectAgent: (PBAgent) -> Void
     var onToggleAgent: (PBAgent, Bool) -> Void = { _, _ in }
     let onUpdateAgentDefaults: (PBAgent, _ model: String?, _ effort: String?, _ mode: PBApprovalMode?) -> Void
+    var onUpdateAgentOrchestrator: (PBAgent, ModelSelectionPatch) -> Void = { _, _ in }
     let onUpdateDaemonSettings: (_ timeoutSeconds: Int32?, _ idleCloseMinutes: Int32?, _ imageQuotaBytes: Int64?, _ cleanImages: Bool) -> Void
     @ViewBuilder let managementSection: () -> Management
 
@@ -194,6 +209,7 @@ struct MachineScreenContent<Management: View>: View {
                 onSelectAgent: onSelectAgent,
                 onToggleAgent: onToggleAgent,
                 onUpdateDefaults: onUpdateAgentDefaults,
+                onUpdateOrchestrator: onUpdateAgentOrchestrator,
                 onRetrySettings: onRetrySettings,
                 onClose: { cliSheetAgent = nil }
             )
@@ -606,14 +622,16 @@ private struct CliSettingsSheet: View {
     let onSelectAgent: (PBAgent) -> Void
     let onToggleAgent: (PBAgent, Bool) -> Void
     let onUpdateDefaults: (PBAgent, String?, String?, PBApprovalMode?) -> Void
+    var onUpdateOrchestrator: (PBAgent, ModelSelectionPatch) -> Void = { _, _ in }
     let onRetrySettings: () -> Void
     let onClose: () -> Void
 
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var subpage: Subpage = .root
+    @State private var orchRole: OrchestratorRole = .planner
 
     private enum Subpage: Equatable {
-        case root, model, effort, mode
+        case root, model, effort, mode, orchRole, orchPreset
     }
 
     private var cli: PBCliVersionView? {
@@ -648,6 +666,12 @@ private struct CliSettingsSheet: View {
                 case .mode:
                     SheetHead(L10n.settingsDefaultApprovalMode(), onBack: { subpage = .root })
                     modePicker
+                case .orchRole:
+                    SheetHead("Orchestrator", action: L10n.commonDone(), onAction: onClose, onBack: { subpage = .root })
+                    orchRolePicker(busy: busy)
+                case .orchPreset:
+                    SheetHead(L10n.modelsOrchestratorPlannerModel(), onBack: { subpage = .root })
+                    orchPresetPicker
                 }
             }
             .padding(.init(top: 26, leading: 16, bottom: 24, trailing: 16))
@@ -740,7 +764,37 @@ private struct CliSettingsSheet: View {
                 GRow(L10n.settingsCliSheetModel(), value: modelValue, chevron: true, enabled: !busy) {
                     subpage = .model
                 }
-                if d.effortChoices.count > 1 {
+                if d.hasOrchestrator {
+                    let orch = d.orchestrator
+                    if orch.mode == .dualRole {
+                        let plannerVal = orchestratorRoleValue(
+                            shortName: orch.plannerShortName,
+                            displayName: orch.plannerDisplayName,
+                            model: orch.plannerModel,
+                            effort: orch.plannerEffort
+                        )
+                        let executorVal = orchestratorRoleValue(
+                            shortName: orch.executorShortName,
+                            displayName: orch.executorDisplayName,
+                            model: orch.executorModel,
+                            effort: orch.executorEffort
+                        )
+                        GRow(L10n.modelsOrchestratorPlannerModel(), value: plannerVal, chevron: true, enabled: !busy) {
+                            orchRole = .planner
+                            subpage = .orchRole
+                        }
+                        GRow(L10n.modelsOrchestratorExecutorModel(), value: executorVal, chevron: true, enabled: !busy) {
+                            orchRole = .executor
+                            subpage = .orchRole
+                        }
+                    } else if orch.mode == .legacyPresets && !orch.presets.isEmpty {
+                        let selPreset = orch.presets.first(where: \.checked)?.shortName
+                            ?? orch.presets.first?.shortName ?? ""
+                        GRow(L10n.modelsOrchestratorPlannerModel(), value: selPreset, chevron: true, enabled: !busy) {
+                            subpage = .orchPreset
+                        }
+                    }
+                } else if d.effortChoices.count > 1 {
                     GRow(L10n.settingsCliSheetEffort(), value: effortValue, chevron: true, enabled: !busy) {
                         subpage = .effort
                     }
@@ -753,6 +807,15 @@ private struct CliSettingsSheet: View {
                     valueColor: d.selectedMode == .fullAccess ? DS.red : nil
                 ) {
                     subpage = .mode
+                }
+            }
+            if d.hasOrchestrator {
+                if d.orchestrator.mode == .dualRole && d.orchestrator.hasSameModelNote {
+                    let note = d.orchestrator.sameModelNote.rendered()
+                    if !note.isEmpty { GroupNote(note) }
+                } else if d.orchestrator.mode == .fixed && d.orchestrator.hasFixedNote {
+                    let note = d.orchestrator.fixedNote.rendered()
+                    if !note.isEmpty { GroupNote(note) }
                 }
             }
             GroupNote(L10n.settingsCliNewProjectDefaultsFooter())
@@ -811,6 +874,34 @@ private struct CliSettingsSheet: View {
             }
             let notice = d.autoUnavailableNotice.rendered()
             if !notice.isEmpty { Hint(notice) }
+        }
+    }
+
+    @ViewBuilder private func orchRolePicker(busy: Bool) -> some View {
+        if let d = defaultsView, d.hasOrchestrator, d.orchestrator.mode == .dualRole {
+            OrchestratorRoleEditorView(
+                orch: d.orchestrator,
+                role: orchRole,
+                onRoleChange: { orchRole = $0 },
+                enabled: !busy
+            ) { patch in
+                onUpdateOrchestrator(agent, patch)
+            }
+        }
+    }
+
+    @ViewBuilder private var orchPresetPicker: some View {
+        if let d = defaultsView, d.hasOrchestrator {
+            ForEach(Array(d.orchestrator.presets.enumerated()), id: \.element.slug) { idx, p in
+                ListItem(
+                    p.shortName.isEmpty ? p.slug : p.shortName,
+                    checked: p.checked,
+                    last: idx == d.orchestrator.presets.count - 1
+                ) {
+                    onUpdateDefaults(agent, p.slug, nil, nil)
+                    subpage = .root
+                }
+            }
         }
     }
 }

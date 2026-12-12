@@ -29,7 +29,8 @@ func ModelIs(id, slug string) bool {
 	return projection.ModelIs(id, slug)
 }
 
-// FindModel finds the ModelInfo entry matching id by exact slug or alias word, stripping any "[1m]" suffix.
+// FindModel finds the ModelInfo entry matching id by exact slug, Orchestrator
+// preset/legacy slug, or alias word, stripping any "[1m]" suffix.
 func FindModel(models []*v1.ModelInfo, id string) *v1.ModelInfo {
 	if id == "" || len(models) == 0 {
 		return nil
@@ -38,6 +39,18 @@ func FindModel(models []*v1.ModelInfo, id string) *v1.ModelInfo {
 	for _, m := range models {
 		if m != nil && m.Slug == id {
 			return m
+		}
+		if m != nil && m.Orchestrator != nil {
+			for _, p := range m.Orchestrator.Presets {
+				if p != nil && p.Slug == id {
+					return m
+				}
+			}
+		}
+	}
+	if IsOrchestratorSlug(id) {
+		if orch := FindOrchestratorModel(models); orch != nil {
+			return orch
 		}
 	}
 	words := splitModelWords(id)
@@ -97,22 +110,29 @@ func ModelLabel(models []*v1.ModelInfo, hasModels bool, id string, agent v1.Agen
 	return id
 }
 
-// ShownModels returns either the full model list or its first 3 entries plus picked (when list > 5).
+// ShownModels returns either the full model list or its first 3 entries plus
+// Orchestrator (when present) and picked (when list > 6).
 func ShownModels(models []*v1.ModelInfo, picked *v1.ModelInfo, all bool) []*v1.ModelInfo {
-	if all || len(models) <= 5 {
+	if all || len(models) <= 6 {
 		return models
 	}
-	top := make([]*v1.ModelInfo, 0, 4)
+	top := make([]*v1.ModelInfo, 0, 5)
 	top = append(top, models[:3]...)
-	if picked == nil {
-		return top
-	}
-	for _, m := range top {
-		if m != nil && m.Slug == picked.Slug {
-			return top
+	contains := func(slug string) bool {
+		for _, m := range top {
+			if m != nil && m.Slug == slug {
+				return true
+			}
 		}
+		return false
 	}
-	return append(top, picked)
+	if orch := FindOrchestratorModel(models); orch != nil && !contains(orch.Slug) {
+		top = append(top, orch)
+	}
+	if picked != nil && !contains(picked.Slug) {
+		top = append(top, picked)
+	}
+	return top
 }
 
 // DefaultModeOf reads the CLI's effective default approval mode on machine m.
@@ -186,6 +206,11 @@ func PickModel(c StartConfig, m *v1.ModelInfo) StartConfig {
 	}
 	out.Model = m.Slug
 	out.Effort = m.DefaultEffort
+	if !IsOrchestratorModel(m) {
+		out.Orchestrator = nil
+	} else {
+		out.Orchestrator = CloneOrchestrator(out.Orchestrator)
+	}
 	if m.AutoUnavailable && out.Mode == v1.ApprovalMode_APPROVAL_MODE_AUTO {
 		out.Mode = v1.ApprovalMode_APPROVAL_MODE_UNSPECIFIED
 	}

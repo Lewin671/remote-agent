@@ -729,7 +729,7 @@ func (d *Daemon) prepareSchedule(ctx context.Context, t *schedule.Task, now time
 			return err
 		}
 		target.Session = s.info().Id
-		if target.Cwd != "" || target.Agent != "" || target.Model != "" || target.Effort != "" || target.Mode != "" {
+		if target.Cwd != "" || target.Agent != "" || target.Model != "" || target.Effort != "" || target.Mode != "" || !target.Orchestrator.IsEmpty() {
 			return errors.New("resume_session only accepts session; it preserves that conversation's settings")
 		}
 	case "new_session":
@@ -746,11 +746,16 @@ func (d *Daemon) prepareSchedule(ctx context.Context, t *schedule.Task, now time
 				target.Agent = sourceID
 			}
 			if target.Agent == sourceID {
+				inheritedModel := false
 				if target.Model == "" {
 					target.Model = info.Model
+					inheritedModel = true
 				}
 				if target.Effort == "" {
 					target.Effort = info.Effort
+				}
+				if target.Orchestrator.IsEmpty() && info.Orchestrator != nil && (inheritedModel || target.Model == info.Model) {
+					target.Orchestrator = scheduleOrchFromPB(info.Orchestrator)
 				}
 			}
 			// The client-facing label is not enough to inherit from: ASK also
@@ -794,7 +799,10 @@ func (d *Daemon) prepareSchedule(ctx context.Context, t *schedule.Task, now time
 		if err != nil {
 			return err
 		}
-		if _, err = d.sessionArgsContext(ctx, ag, &pb.CreateSessionRequest{Model: target.Model, Effort: target.Effort, Mode: mode}); err != nil {
+		if target.Orchestrator.IsEmpty() {
+			target.Orchestrator = nil
+		}
+		if _, err = d.sessionArgsContext(ctx, ag, &pb.CreateSessionRequest{Model: target.Model, Effort: target.Effort, Mode: mode, Orchestrator: pbOrchFromSchedule(target.Orchestrator)}); err != nil {
 			return err
 		}
 	default:
@@ -1263,7 +1271,7 @@ func (d *Daemon) launchScheduledSession(ctx context.Context, t *schedule.Task) (
 		}
 		terminal := t.SourceSession != "" && !shell
 		// No prompt here: the scheduled input uses its own stable request ID.
-		s, err = d.createByContext(ctx, &pb.CreateSessionRequest{Cwd: target.Cwd, Agent: kind, Model: target.Model, Effort: target.Effort, Mode: mode, Env: env}, &pb.Origin{Kind: pb.OriginKind_ORIGIN_KIND_SYSTEM, ScheduledTaskId: t.ID, ScheduledRunId: t.Active.ID}, shell, terminal, "the session's saved PATH")
+		s, err = d.createByContext(ctx, &pb.CreateSessionRequest{Cwd: target.Cwd, Agent: kind, Model: target.Model, Effort: target.Effort, Mode: mode, Env: env, Orchestrator: pbOrchFromSchedule(target.Orchestrator)}, &pb.Origin{Kind: pb.OriginKind_ORIGIN_KIND_SYSTEM, ScheduledTaskId: t.ID, ScheduledRunId: t.Active.ID}, shell, terminal, "the session's saved PATH")
 	}
 	return s, err
 }
@@ -2051,4 +2059,28 @@ func (d *Daemon) watchScheduledFollowupDetailed(run *schedule.Run, beforeSemanti
 		return true
 	})
 	return semantic, cursor
+}
+
+func scheduleOrchFromPB(o *pb.OrchestratorSelection) *schedule.OrchestratorSelection {
+	if isEmptyOrchestratorSelection(o) {
+		return nil
+	}
+	return &schedule.OrchestratorSelection{
+		PlannerModel:   o.PlannerModel,
+		PlannerEffort:  o.PlannerEffort,
+		ExecutorModel:  o.ExecutorModel,
+		ExecutorEffort: o.ExecutorEffort,
+	}
+}
+
+func pbOrchFromSchedule(o *schedule.OrchestratorSelection) *pb.OrchestratorSelection {
+	if o.IsEmpty() {
+		return nil
+	}
+	return &pb.OrchestratorSelection{
+		PlannerModel:   o.PlannerModel,
+		PlannerEffort:  o.PlannerEffort,
+		ExecutorModel:  o.ExecutorModel,
+		ExecutorEffort: o.ExecutorEffort,
+	}
 }

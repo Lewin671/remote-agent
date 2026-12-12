@@ -167,11 +167,25 @@ func sortEfforts(effs []string) {
 
 // ModelCache caches `agy models` output in memory.
 type ModelCache struct {
-	mu        sync.Mutex
-	cached    *pb.ListModelsResponse
-	fetchedAt time.Time
-	ttl       time.Duration
-	bin       string
+	mu         sync.Mutex
+	cached     *pb.ListModelsResponse
+	rawAliases map[string]string
+	fetchedAt  time.Time
+	ttl        time.Duration
+	bin        string
+}
+
+func (mc *ModelCache) snapshotAliases() map[string]string {
+	mc.mu.Lock()
+	defer mc.mu.Unlock()
+	if len(mc.rawAliases) == 0 {
+		return nil
+	}
+	out := make(map[string]string, len(mc.rawAliases))
+	for k, v := range mc.rawAliases {
+		out[k] = v
+	}
+	return out
 }
 
 // NewModelCache creates a ModelCache with the given TTL.
@@ -186,8 +200,11 @@ func (mc *ModelCache) SupportsEffort(bin, raw string) (supported, known bool) {
 	if raw == "" {
 		return false, false
 	}
+	if isOrchestratorRawName(raw) {
+		return false, true
+	}
 	baseID, inlineEffort := splitModelEffort(raw)
-	if strings.HasPrefix(baseID, "gemini-pro-orchestrator") {
+	if isOrchestratorSlug(baseID) {
 		return false, true
 	}
 	if inlineEffort != "" {
@@ -231,17 +248,31 @@ func (mc *ModelCache) Resolve(bin, raw string) string {
 			}
 			id = model.Slug
 		}
+		if model.Orchestrator != nil {
+			for _, preset := range model.Orchestrator.Presets {
+				if (preset.DisplayName != "" && strings.EqualFold(name, preset.DisplayName)) ||
+					(preset.ShortName != "" && strings.EqualFold(name, fmt.Sprintf("Orchestrator (%s)", preset.ShortName))) {
+					return preset.Slug
+				}
+			}
+		}
 	}
-	return id
+	if id != "" {
+		return id
+	}
+	if alias, ok := mc.rawAliases[strings.ToLower(strings.TrimSpace(name))]; ok {
+		return alias
+	}
+	return ""
 }
 
 // Get returns the cached models response if fresh, or invokes fetch.
-func (mc *ModelCache) Get(ctx context.Context, bin string, defaultModel string, env []string) (*pb.ListModelsResponse, error) {
+func (mc *ModelCache) Get(ctx context.Context, bin, version, defaultModel string, userOrch *orchestratorSetting, env []string) (*pb.ListModelsResponse, error) {
 	mc.mu.Lock()
 	defer mc.mu.Unlock()
 
 	if mc.cached != nil && mc.bin == bin && time.Since(mc.fetchedAt) < mc.ttl {
-		return modelResponse(mc.cached, defaultModel), nil
+		return modelResponse(mc.cached, defaultModel, userOrch, mc.rawAliases), nil
 	}
 
 	cmd := exec.CommandContext(ctx, bin, "models")
@@ -249,35 +280,70 @@ func (mc *ModelCache) Get(ctx context.Context, bin string, defaultModel string, 
 	out, err := cmd.Output()
 	if err != nil {
 		if mc.cached != nil && mc.bin == bin {
-			return modelResponse(mc.cached, defaultModel), nil
+			return modelResponse(mc.cached, defaultModel, userOrch, mc.rawAliases), nil
 		}
 		return nil, fmt.Errorf("agy models: %w", err)
 	}
 
-	models, err := ParseModels(string(out))
+	rawModels, err := ParseModels(string(out))
 	if err != nil {
 		if mc.cached != nil && mc.bin == bin {
-			return modelResponse(mc.cached, defaultModel), nil
+			return modelResponse(mc.cached, defaultModel, userOrch, mc.rawAliases), nil
 		}
 		return nil, err
 	}
 
+	models, aliases := CollapseOrchestratorModels(rawModels, version)
 	resp := &pb.ListModelsResponse{
 		Models: models,
 	}
 
 	mc.cached = resp
+	mc.rawAliases = aliases
 	mc.fetchedAt = time.Now()
 	mc.bin = bin
-	return modelResponse(resp, defaultModel), nil
+	return modelResponse(resp, defaultModel, userOrch, aliases), nil
 }
 
-func modelResponse(cached *pb.ListModelsResponse, defaultModel string) *pb.ListModelsResponse {
+func modelResponse(cached *pb.ListModelsResponse, defaultModel string, userOrch *orchestratorSetting, aliases map[string]string) *pb.ListModelsResponse {
 	resp := proto.CloneOf(cached)
 	baseDefault, _ := splitModelEffort(defaultModel)
+	cleanedDefault := cleanDisplayName(defaultModel, "")
 	for _, m := range resp.Models {
-		if m.Slug == baseDefault || strings.EqualFold(m.DisplayName, cleanDisplayName(defaultModel, "")) {
+		if m.Orchestrator != nil {
+			applyUserOrchestratorDefaults(m.Orchestrator, userOrch)
+		}
+		if m.Slug == baseDefault || (cleanedDefault != "" && strings.EqualFold(m.DisplayName, cleanedDefault)) {
 			resp.DefaultModel = m.Slug
+		}
+	}
+	if resp.DefaultModel == "" && defaultModel != "" {
+		// Map legacy or display-name orchestrator defaults (e.g. "Orchestrator (Carbon)"
+		// or "gemini-pro-orchestrator") to the unified Orchestrator entry or preset.
+		if aliasSlug, ok := aliases[strings.ToLower(strings.TrimSpace(cleanedDefault))]; ok && aliasSlug != "" {
+			if m := findOrchestratorModel(resp.Models); m != nil {
+				if m.Orchestrator != nil && m.Orchestrator.Mode == pb.OrchestratorMode_ORCHESTRATOR_MODE_LEGACY_PRESETS {
+					resp.DefaultModel = aliasSlug
+				} else {
+					resp.DefaultModel = m.Slug
+				}
+			}
+		} else if isOrchestratorRawName(defaultModel) {
+			if m := findOrchestratorModel(resp.Models); m != nil {
+				if m.Orchestrator != nil && m.Orchestrator.Mode == pb.OrchestratorMode_ORCHESTRATOR_MODE_LEGACY_PRESETS {
+					for _, p := range m.Orchestrator.Presets {
+						if p.Slug == baseDefault ||
+							(p.DisplayName != "" && strings.EqualFold(cleanedDefault, p.DisplayName)) ||
+							(p.ShortName != "" && strings.EqualFold(cleanedDefault, fmt.Sprintf("Orchestrator (%s)", p.ShortName))) {
+							resp.DefaultModel = p.Slug
+							break
+						}
+					}
+				}
+				if resp.DefaultModel == "" {
+					resp.DefaultModel = m.Slug
+				}
+			}
 		}
 	}
 	return resp

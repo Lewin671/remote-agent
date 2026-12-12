@@ -315,9 +315,26 @@ fun ModelSheet(sid: String, vm: SessionViewModel, onOpenUsage: (() -> Unit)? = n
                 SheetList {
                     ListItem(uiText(actions.lockedModelLabel), small = copy(UiMessages.sessionModelLocked()), enabled = false, last = true, onClick = null)
                 }
-                FieldLabel(copy(UiMessages.modelsEffort()))
-                SheetList {
-                    ListItem(uiText(actions.lockedEffortLabel), small = copy(UiMessages.sessionEffortLocked()), enabled = false, last = true, onClick = null)
+                if (actions.hasLockedOrchestrator) {
+                    FieldLabel(copy(UiMessages.modelsOrchestratorPairTitle()))
+                    val lines = listOfNotNull(
+                        if (actions.hasLockedOrchestratorPlanner()) uiText(actions.lockedOrchestratorPlanner).ifEmpty { null } else null,
+                        if (actions.hasLockedOrchestratorExecutor()) uiText(actions.lockedOrchestratorExecutor).ifEmpty { null } else null,
+                    )
+                    SheetList {
+                        ListItem(
+                            lines.joinToString("\n"),
+                            small = copy(UiMessages.sessionEffortLocked()),
+                            enabled = false,
+                            last = true,
+                            onClick = null,
+                        )
+                    }
+                } else {
+                    FieldLabel(copy(UiMessages.modelsEffort()))
+                    SheetList {
+                        ListItem(uiText(actions.lockedEffortLabel), small = copy(UiMessages.sessionEffortLocked()), enabled = false, last = true, onClick = null)
+                    }
                 }
             }
             else -> {

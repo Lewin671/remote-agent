@@ -25,6 +25,7 @@ public  final class NewSessionViewModel extends
     notices_ = emptyProtobufList();
     galleryAcceptMime_ = "";
     maxFileSizeText_ = "";
+    orchestratorSummary_ = "";
   }
   private int bitField0_;
   public static final int PROJECT_SELECTABLE_FIELD_NUMBER = 1;
@@ -1789,6 +1790,102 @@ public  final class NewSessionViewModel extends
   private void clearDraft() {
     draft_ = null;
     bitField0_ = (bitField0_ & ~0x00001000);
+  }
+
+  public static final int ORCHESTRATOR_SUMMARY_FIELD_NUMBER = 45;
+  private java.lang.String orchestratorSummary_;
+  /**
+   * <code>string orchestrator_summary = 45 [json_name = "orchestratorSummary"];</code>
+   * @return The orchestratorSummary.
+   */
+  @java.lang.Override
+  public java.lang.String getOrchestratorSummary() {
+    return orchestratorSummary_;
+  }
+  /**
+   * <code>string orchestrator_summary = 45 [json_name = "orchestratorSummary"];</code>
+   * @return The bytes for orchestratorSummary.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getOrchestratorSummaryBytes() {
+    return com.google.protobuf.ByteString.copyFromUtf8(orchestratorSummary_);
+  }
+  /**
+   * <code>string orchestrator_summary = 45 [json_name = "orchestratorSummary"];</code>
+   * @param value The orchestratorSummary to set.
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setOrchestratorSummary(
+      java.lang.String value) {
+    value.getClass();  // minimal bytecode null check
+
+    orchestratorSummary_ = value;
+  }
+  /**
+   * <code>string orchestrator_summary = 45 [json_name = "orchestratorSummary"];</code>
+   */
+  private void clearOrchestratorSummary() {
+
+    orchestratorSummary_ = getDefaultInstance().getOrchestratorSummary();
+  }
+  /**
+   * <code>string orchestrator_summary = 45 [json_name = "orchestratorSummary"];</code>
+   * @param value The bytes for orchestratorSummary to set.
+   */
+  private void setOrchestratorSummaryBytes(
+      com.google.protobuf.ByteString value) {
+    checkByteStringIsUtf8(value);
+    orchestratorSummary_ = value.toStringUtf8();
+
+  }
+
+  public static final int MODEL_SUMMARY_A11Y_FIELD_NUMBER = 46;
+  private io.github.lewin671.remoteagent.core.proto.Text modelSummaryA11Y_;
+  /**
+   * <code>.remoteagent.core.v1.Text model_summary_a11y = 46 [json_name = "modelSummaryA11y"];</code>
+   */
+  @java.lang.Override
+  public boolean hasModelSummaryA11Y() {
+    return ((bitField0_ & 0x00002000) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text model_summary_a11y = 46 [json_name = "modelSummaryA11y"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getModelSummaryA11Y() {
+    return modelSummaryA11Y_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : modelSummaryA11Y_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text model_summary_a11y = 46 [json_name = "modelSummaryA11y"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setModelSummaryA11Y(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    modelSummaryA11Y_ = value;
+    bitField0_ |= 0x00002000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text model_summary_a11y = 46 [json_name = "modelSummaryA11y"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeModelSummaryA11Y(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (modelSummaryA11Y_ != null &&
+        modelSummaryA11Y_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      modelSummaryA11Y_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(modelSummaryA11Y_).mergeFrom(value).buildPartial();
+    } else {
+      modelSummaryA11Y_ = value;
+    }
+    bitField0_ |= 0x00002000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text model_summary_a11y = 46 [json_name = "modelSummaryA11y"];</code>
+   */
+  private void clearModelSummaryA11Y() {
+    modelSummaryA11Y_ = null;
+    bitField0_ = (bitField0_ & ~0x00002000);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.NewSessionViewModel parseFrom(
@@ -3701,6 +3798,102 @@ public  final class NewSessionViewModel extends
       return this;
     }
 
+    /**
+     * <code>string orchestrator_summary = 45 [json_name = "orchestratorSummary"];</code>
+     * @return The orchestratorSummary.
+     */
+    @java.lang.Override
+    public java.lang.String getOrchestratorSummary() {
+      return instance.getOrchestratorSummary();
+    }
+    /**
+     * <code>string orchestrator_summary = 45 [json_name = "orchestratorSummary"];</code>
+     * @return The bytes for orchestratorSummary.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getOrchestratorSummaryBytes() {
+      return instance.getOrchestratorSummaryBytes();
+    }
+    /**
+     * <code>string orchestrator_summary = 45 [json_name = "orchestratorSummary"];</code>
+     * @param value The orchestratorSummary to set.
+     * @return This builder for chaining.
+     */
+    public Builder setOrchestratorSummary(
+        java.lang.String value) {
+      copyOnWrite();
+      instance.setOrchestratorSummary(value);
+      return this;
+    }
+    /**
+     * <code>string orchestrator_summary = 45 [json_name = "orchestratorSummary"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearOrchestratorSummary() {
+      copyOnWrite();
+      instance.clearOrchestratorSummary();
+      return this;
+    }
+    /**
+     * <code>string orchestrator_summary = 45 [json_name = "orchestratorSummary"];</code>
+     * @param value The bytes for orchestratorSummary to set.
+     * @return This builder for chaining.
+     */
+    public Builder setOrchestratorSummaryBytes(
+        com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setOrchestratorSummaryBytes(value);
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text model_summary_a11y = 46 [json_name = "modelSummaryA11y"];</code>
+     */
+    @java.lang.Override
+    public boolean hasModelSummaryA11Y() {
+      return instance.hasModelSummaryA11Y();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text model_summary_a11y = 46 [json_name = "modelSummaryA11y"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getModelSummaryA11Y() {
+      return instance.getModelSummaryA11Y();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text model_summary_a11y = 46 [json_name = "modelSummaryA11y"];</code>
+     */
+    public Builder setModelSummaryA11Y(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setModelSummaryA11Y(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text model_summary_a11y = 46 [json_name = "modelSummaryA11y"];</code>
+     */
+    public Builder setModelSummaryA11Y(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setModelSummaryA11Y(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text model_summary_a11y = 46 [json_name = "modelSummaryA11y"];</code>
+     */
+    public Builder mergeModelSummaryA11Y(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeModelSummaryA11Y(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text model_summary_a11y = 46 [json_name = "modelSummaryA11y"];</code>
+     */
+    public Builder clearModelSummaryA11Y() {  copyOnWrite();
+      instance.clearModelSummaryA11Y();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.NewSessionViewModel)
   }
   @java.lang.Override
@@ -3764,15 +3957,17 @@ public  final class NewSessionViewModel extends
             "originalImageHint_",
             "fileMetadataNotice_",
             "draft_",
+            "orchestratorSummary_",
+            "modelSummaryA11Y_",
           };
           java.lang.String info =
-              "\u0000,\u0000\u0001\u0001,,\u0000\u0002\u0000\u0001\u0007\u0002\u0208\u0003\u1009" +
+              "\u0000.\u0000\u0001\u0001..\u0000\u0002\u0000\u0001\u0007\u0002\u0208\u0003\u1009" +
               "\u0000\u0004\u0208\u0005\u0007\u0006\u0208\u0007\u0007\b\u0007\t\u0007\n\u0007\u000b" +
               "\u1009\u0001\f\u0208\r\u0007\u000e\u0208\u000f\u001b\u0010\u1009\u0002\u0011\u0208" +
               "\u0012\u1009\u0003\u0013\u1009\u0004\u0014\u001b\u0015\u0007\u0016\u1009\u0005\u0017" +
               "\u1009\u0006\u0018\u0007\u0019\f\u001a\u0007\u001b\u1009\u0007\u001c\u0007\u001d" +
               "\u0007\u001e\u0007\u001f\u0004 \u0004!\u0002\"\u1009\b#\u0007$\u1009\t%\u0007&\u0208" +
-              "\'\u0004(\u0208)\u0002*\u1009\n+\u1009\u000b,\u1009\f";
+              "\'\u0004(\u0208)\u0002*\u1009\n+\u1009\u000b,\u1009\f-\u0208.\u1009\r";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

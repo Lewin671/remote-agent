@@ -1573,6 +1573,15 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 		modelList = modelsResp.Models
 	}
 	efforts, selectedEffort := lists.EffortChoices(cfg, modelsResp, daemonSettings)
+	pickedModel := lists.ProjectModel(cfg, modelsResp, daemonSettings)
+	machineDefOrch := lists.DefaultsFor(daemonSettings, cfg.Agent).Orchestrator
+	pickedIsOrch := lists.IsOrchestratorModel(pickedModel)
+	var orchPanel *corev1.OrchestratorPanelView
+	orchestratorSummary := ""
+	if pickedIsOrch {
+		orchPanel = buildOrchestratorPanelView(pickedModel.Orchestrator, cfg.Orchestrator, machineDefOrch, cfg.Model)
+		orchestratorSummary = lists.FormatOrchestratorSummary(pickedModel.Orchestrator, cfg.Orchestrator, machineDefOrch, cfg.Model)
+	}
 
 	defaultSlug := lists.DefaultsFor(daemonSettings, cfg.Agent).Model
 	if defaultSlug == "" && modelsResp != nil {
@@ -1604,11 +1613,17 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 		if dispName == "" {
 			dispName = lists.AgentModelLabel(cfg.Agent, mi.Slug)
 		}
+		checked := cfg.Model != "" && (mi.Slug == cfg.Model || (lists.IsOrchestratorModel(mi) && lists.IsOrchestratorSlug(cfg.Model)))
+		trailingHint := ""
+		if lists.IsOrchestratorModel(mi) && !pickedIsOrch {
+			trailingHint = lists.FormatOrchestratorSummary(mi.Orchestrator, nil, machineDefOrch, mi.Slug)
+		}
 		modelOpts = append(modelOpts, &corev1.ModelOptionView{
 			Slug:            mi.Slug,
 			DisplayName:     dispName,
 			FixedEffortNote: fixedNote,
-			Checked:         cfg.Model != "" && mi.Slug == cfg.Model,
+			Checked:         checked,
+			TrailingHint:    trailingHint,
 		})
 	}
 	markFoldedModelOptions(modelList, modelOpts)
@@ -1656,6 +1671,7 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 		PanelState:          panelState,
 		LoadingText:         panelLoadingTxt,
 		EffortNote:          effortNote,
+		Orchestrator:        orchPanel,
 	}
 
 	dm := lists.DefaultModeOf(mac, cfg.Agent)
@@ -1895,6 +1911,7 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 		Effort:                    selectedEffort,
 		ModelLabel:                modelLabel,
 		EffortLabel:               selectedEffort,
+		OrchestratorSummary:       orchestratorSummary,
 		ModelPanel:                modelPanel,
 		ApprovalMode:              effectiveMode,
 		ApprovalModeLabel:         modeLabel,

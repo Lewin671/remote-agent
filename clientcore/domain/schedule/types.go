@@ -52,16 +52,25 @@ type Trigger struct {
 	MaxRuns         int64  `json:"max_runs,omitempty"`
 }
 
+// OrchestratorSelection mirrors internal/schedule.OrchestratorSelection.
+type OrchestratorSelection struct {
+	PlannerModel   string `json:"planner_model,omitempty"`
+	PlannerEffort  string `json:"planner_effort,omitempty"`
+	ExecutorModel  string `json:"executor_model,omitempty"`
+	ExecutorEffort string `json:"executor_effort,omitempty"`
+}
+
 // Target mirrors internal/schedule.Target.
 type Target struct {
-	_       [0]func()
-	Type    string `json:"type"`
-	Session string `json:"session,omitempty"`
-	Cwd     string `json:"cwd,omitempty"`
-	Agent   string `json:"agent,omitempty"`
-	Model   string `json:"model,omitempty"`
-	Effort  string `json:"effort,omitempty"`
-	Mode    string `json:"mode,omitempty"`
+	_            [0]func()
+	Type         string                 `json:"type"`
+	Session      string                 `json:"session,omitempty"`
+	Cwd          string                 `json:"cwd,omitempty"`
+	Agent        string                 `json:"agent,omitempty"`
+	Model        string                 `json:"model,omitempty"`
+	Effort       string                 `json:"effort,omitempty"`
+	Mode         string                 `json:"mode,omitempty"`
+	Orchestrator *OrchestratorSelection `json:"orchestrator,omitempty"`
 }
 
 // Takeover records when a user took over an agent-delegated task.
@@ -221,6 +230,10 @@ func CloneTask(t *Task) *Task {
 		cp.ManualRequest = &mr
 	}
 	cp.Spec.Trigger.Weekdays = slices.Clone(t.Spec.Trigger.Weekdays)
+	if t.Spec.Target.Orchestrator != nil {
+		orch := *t.Spec.Target.Orchestrator
+		cp.Spec.Target.Orchestrator = &orch
+	}
 	cp.Runs = slices.Clone(t.Runs)
 	if t.Active != nil {
 		ar := *t.Active

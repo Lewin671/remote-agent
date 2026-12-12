@@ -1860,12 +1860,13 @@ func (c *Core) openEditFormForTask(ctx *sync.StepContext, mode corev1.ScheduleFo
 	} else {
 		form.ProjectKey = task.Spec.Target.Cwd
 		form.Config = lists.StartConfig{
-			MachineID: machineID,
-			Cwd:       task.Spec.Target.Cwd,
-			Agent:     schedAgentByIDString(task.Spec.Target.Agent),
-			Model:     task.Spec.Target.Model,
-			Effort:    task.Spec.Target.Effort,
-			Mode:      schedApprovalFromString(task.Spec.Target.Mode),
+			MachineID:    machineID,
+			Cwd:          task.Spec.Target.Cwd,
+			Agent:        schedAgentByIDString(task.Spec.Target.Agent),
+			Model:        task.Spec.Target.Model,
+			Effort:       task.Spec.Target.Effort,
+			Mode:         schedApprovalFromString(task.Spec.Target.Mode),
+			Orchestrator: schedOrchToProto(task.Spec.Target.Orchestrator),
 		}
 		form.ConfigInitialized = true
 		c.m.maybeFetchMachineConfig(ctx, machineID, form.Config.Agent)
@@ -2128,19 +2129,28 @@ func (c *Core) handleScheduleFormSelectModel(act *corev1.ScheduleFormSelectModel
 		return
 	}
 	form.Config.Agent = lists.EffectiveAgent(form.Config.Agent)
-	if act.Model != nil {
-		form.Config.Model = *act.Model
-		if act.Effort == nil {
-			form.Config.Effort = ""
-		}
+	effMachineID := form.MachineID
+	if effMachineID == "" {
+		effMachineID = form.Config.MachineID
 	}
-	if act.Effort != nil {
-		form.Config.Effort = *act.Effort
-	}
+	orchModel, machineDefOrch := c.m.orchestratorModelFor(effMachineID, form.Config.Agent)
+	applyStartConfigModelPatch(
+		&form.Config,
+		orchModel,
+		machineDefOrch,
+		act.Model,
+		act.Effort,
+		act.OrchestratorPlannerModel,
+		act.OrchestratorPlannerEffort,
+		act.OrchestratorExecutorModel,
+		act.OrchestratorExecutorEffort,
+	)
 	if act.Mode != nil {
 		form.Config.Mode = *act.Mode
 	}
-	if act.Model != nil || act.Effort != nil {
+	if act.Model != nil || act.Effort != nil ||
+		act.OrchestratorPlannerModel != nil || act.OrchestratorPlannerEffort != nil ||
+		act.OrchestratorExecutorModel != nil || act.OrchestratorExecutorEffort != nil {
 		form.ModelChosen = true
 	}
 	form.ConfigInitialized = true
@@ -2400,13 +2410,16 @@ func (c *Core) handleScheduleFormSubmit(ctx *sync.StepContext, act *corev1.Sched
 					if mode == v1.ApprovalMode_APPROVAL_MODE_FULL_ACCESS && !act.Value && !mut.Frozen {
 						return
 					}
+					targetCfg := form.Config
+					targetCfg.MachineID = effMachineID
 					target = schedule.Target{
-						Type:   "new_session",
-						Cwd:    form.ProjectKey,
-						Agent:  schedAgentIDString(form.Config.Agent),
-						Model:  form.Config.Model,
-						Effort: form.Config.Effort,
-						Mode:   screens.ApprovalModeToScheduleString(mode),
+						Type:         "new_session",
+						Cwd:          form.ProjectKey,
+						Agent:        schedAgentIDString(form.Config.Agent),
+						Model:        form.Config.Model,
+						Effort:       form.Config.Effort,
+						Mode:         screens.ApprovalModeToScheduleString(mode),
+						Orchestrator: protoOrchToSched(c.m.effectiveWireOrchestrator(targetCfg)),
 					}
 				}
 				notifyStr := ""
@@ -2512,14 +2525,42 @@ func (c *Core) handleScheduleFormSubmit(ctx *sync.StepContext, act *corev1.Sched
 				return
 			}
 		}
+		targetCfg := form.Config
+		targetCfg.MachineID = effMachineID
 		spec.Target = schedule.Target{
-			Type:   "new_session",
-			Cwd:    form.ProjectKey,
-			Agent:  schedAgentIDString(form.Config.Agent),
-			Model:  form.Config.Model,
-			Effort: form.Config.Effort,
-			Mode:   screens.ApprovalModeToScheduleString(mode),
+			Type:         "new_session",
+			Cwd:          form.ProjectKey,
+			Agent:        schedAgentIDString(form.Config.Agent),
+			Model:        form.Config.Model,
+			Effort:       form.Config.Effort,
+			Mode:         screens.ApprovalModeToScheduleString(mode),
+			Orchestrator: protoOrchToSched(c.m.effectiveWireOrchestrator(targetCfg)),
 		}
 	}
 	c.submitTaskUpdateSpec(ctx, effMachineID, form.TaskID, form.FormKey, "update", base.Revision, spec)
+}
+
+func schedOrchToProto(o *schedule.OrchestratorSelection) *v1.OrchestratorSelection {
+	if o == nil {
+		return nil
+	}
+	return lists.CloneOrchestrator(&v1.OrchestratorSelection{
+		PlannerModel:   o.PlannerModel,
+		PlannerEffort:  o.PlannerEffort,
+		ExecutorModel:  o.ExecutorModel,
+		ExecutorEffort: o.ExecutorEffort,
+	})
+}
+
+func protoOrchToSched(o *v1.OrchestratorSelection) *schedule.OrchestratorSelection {
+	o = lists.CloneOrchestrator(o)
+	if o == nil {
+		return nil
+	}
+	return &schedule.OrchestratorSelection{
+		PlannerModel:   o.PlannerModel,
+		PlannerEffort:  o.PlannerEffort,
+		ExecutorModel:  o.ExecutorModel,
+		ExecutorEffort: o.ExecutorEffort,
+	}
 }

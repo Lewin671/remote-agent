@@ -114,6 +114,47 @@ public  final class DraftSetTextAction extends
 
   }
 
+  public static final int FLUSH_ONLY_FIELD_NUMBER = 3;
+  private boolean flushOnly_;
+  /**
+   * <pre>
+   * When true, preserve current text and immediately flush any pending debounced persistence write
+   * for scope (or all scopes when scope is unset).
+   * </pre>
+   *
+   * <code>bool flush_only = 3 [json_name = "flushOnly"];</code>
+   * @return The flushOnly.
+   */
+  @java.lang.Override
+  public boolean getFlushOnly() {
+    return flushOnly_;
+  }
+  /**
+   * <pre>
+   * When true, preserve current text and immediately flush any pending debounced persistence write
+   * for scope (or all scopes when scope is unset).
+   * </pre>
+   *
+   * <code>bool flush_only = 3 [json_name = "flushOnly"];</code>
+   * @param value The flushOnly to set.
+   */
+  private void setFlushOnly(boolean value) {
+    
+    flushOnly_ = value;
+  }
+  /**
+   * <pre>
+   * When true, preserve current text and immediately flush any pending debounced persistence write
+   * for scope (or all scopes when scope is unset).
+   * </pre>
+   *
+   * <code>bool flush_only = 3 [json_name = "flushOnly"];</code>
+   */
+  private void clearFlushOnly() {
+
+    flushOnly_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.DraftSetTextAction parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -307,6 +348,49 @@ public  final class DraftSetTextAction extends
       return this;
     }
 
+    /**
+     * <pre>
+     * When true, preserve current text and immediately flush any pending debounced persistence write
+     * for scope (or all scopes when scope is unset).
+     * </pre>
+     *
+     * <code>bool flush_only = 3 [json_name = "flushOnly"];</code>
+     * @return The flushOnly.
+     */
+    @java.lang.Override
+    public boolean getFlushOnly() {
+      return instance.getFlushOnly();
+    }
+    /**
+     * <pre>
+     * When true, preserve current text and immediately flush any pending debounced persistence write
+     * for scope (or all scopes when scope is unset).
+     * </pre>
+     *
+     * <code>bool flush_only = 3 [json_name = "flushOnly"];</code>
+     * @param value The flushOnly to set.
+     * @return This builder for chaining.
+     */
+    public Builder setFlushOnly(boolean value) {
+      copyOnWrite();
+      instance.setFlushOnly(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * When true, preserve current text and immediately flush any pending debounced persistence write
+     * for scope (or all scopes when scope is unset).
+     * </pre>
+     *
+     * <code>bool flush_only = 3 [json_name = "flushOnly"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearFlushOnly() {
+      copyOnWrite();
+      instance.clearFlushOnly();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.DraftSetTextAction)
   }
   @java.lang.Override
@@ -326,10 +410,11 @@ public  final class DraftSetTextAction extends
             "bitField0_",
             "scope_",
             "text_",
+            "flushOnly_",
           };
           java.lang.String info =
-              "\u0000\u0002\u0000\u0001\u0001\u0002\u0002\u0000\u0000\u0000\u0001\u1009\u0000\u0002" +
-              "\u0208";
+              "\u0000\u0003\u0000\u0001\u0001\u0003\u0003\u0000\u0000\u0000\u0001\u1009\u0000\u0002" +
+              "\u0208\u0003\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

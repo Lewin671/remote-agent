@@ -679,6 +679,9 @@ func (s *session) recordStatusLine(report *agent.StatusLine, now time.Time) {
 				next.Effort = s.context.Effort
 			}
 		}
+		if next.Orchestrator == nil && s.context != nil && s.context.Orchestrator != nil && next.Model == s.context.Model {
+			next.Orchestrator = proto.CloneOf(s.context.Orchestrator)
+		}
 		if !proto.Equal(next, s.context) {
 			evs = append(evs, &pb.Event{Kind: &pb.Event_TurnContext{TurnContext: next}})
 		}
@@ -738,8 +741,16 @@ func (s *session) infoLocked() *pb.Session {
 	out.Agent = s.ag.Kind()
 	if c := s.context; c != nil {
 		out.Model, out.Effort = c.Model, c.Effort
+		out.Orchestrator = proto.CloneOf(c.Orchestrator)
 		out.ApprovalsReviewer, out.ApprovalPolicy, out.Sandbox, out.CollaborationMode = c.ApprovalsReviewer, c.ApprovalPolicy, c.Sandbox, c.CollaborationMode
 		out.PermissionMode = c.PermissionMode
+	}
+	if out.Orchestrator == nil && s.meta.Orchestrator != nil {
+		if osup, ok := s.ag.(agent.OrchestratorSupport); ok {
+			if out.Model == "" || osup.IsOrchestratorModel(out.Model) {
+				out.Orchestrator = proto.CloneOf(s.meta.Orchestrator)
+			}
+		}
 	}
 	out.Mode = s.ag.Mode(s.context)
 	if s.ag.Capabilities().ConversationIdentity {

@@ -1985,6 +1985,74 @@ public  final class Session extends
     modeLocked_ = false;
   }
 
+  public static final int ORCHESTRATOR_FIELD_NUMBER = 38;
+  private io.github.lewin671.remoteagent.proto.OrchestratorSelection orchestrator_;
+  /**
+   * <pre>
+   * Antigravity Orchestrator planner/executor pair used to launch this session.
+   * </pre>
+   *
+   * <code>.remoteagent.v1.OrchestratorSelection orchestrator = 38 [json_name = "orchestrator"];</code>
+   */
+  @java.lang.Override
+  public boolean hasOrchestrator() {
+    return ((bitField0_ & 0x00000008) != 0);
+  }
+  /**
+   * <pre>
+   * Antigravity Orchestrator planner/executor pair used to launch this session.
+   * </pre>
+   *
+   * <code>.remoteagent.v1.OrchestratorSelection orchestrator = 38 [json_name = "orchestrator"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.proto.OrchestratorSelection getOrchestrator() {
+    return orchestrator_ == null ? io.github.lewin671.remoteagent.proto.OrchestratorSelection.getDefaultInstance() : orchestrator_;
+  }
+  /**
+   * <pre>
+   * Antigravity Orchestrator planner/executor pair used to launch this session.
+   * </pre>
+   *
+   * <code>.remoteagent.v1.OrchestratorSelection orchestrator = 38 [json_name = "orchestrator"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setOrchestrator(io.github.lewin671.remoteagent.proto.OrchestratorSelection value) {
+    value.getClass();  // minimal bytecode null check
+    orchestrator_ = value;
+    bitField0_ |= 0x00000008;
+  }
+  /**
+   * <pre>
+   * Antigravity Orchestrator planner/executor pair used to launch this session.
+   * </pre>
+   *
+   * <code>.remoteagent.v1.OrchestratorSelection orchestrator = 38 [json_name = "orchestrator"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeOrchestrator(io.github.lewin671.remoteagent.proto.OrchestratorSelection value) {
+    value.getClass();  // minimal bytecode null check
+    if (orchestrator_ != null &&
+        orchestrator_ != io.github.lewin671.remoteagent.proto.OrchestratorSelection.getDefaultInstance()) {
+      orchestrator_ =
+        io.github.lewin671.remoteagent.proto.OrchestratorSelection.newBuilder(orchestrator_).mergeFrom(value).buildPartial();
+    } else {
+      orchestrator_ = value;
+    }
+    bitField0_ |= 0x00000008;
+  }
+  /**
+   * <pre>
+   * Antigravity Orchestrator planner/executor pair used to launch this session.
+   * </pre>
+   *
+   * <code>.remoteagent.v1.OrchestratorSelection orchestrator = 38 [json_name = "orchestrator"];</code>
+   */
+  private void clearOrchestrator() {
+    orchestrator_ = null;
+    bitField0_ = (bitField0_ & ~0x00000008);
+  }
+
   public static io.github.lewin671.remoteagent.proto.Session parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -4098,6 +4166,77 @@ public  final class Session extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Antigravity Orchestrator planner/executor pair used to launch this session.
+     * </pre>
+     *
+     * <code>.remoteagent.v1.OrchestratorSelection orchestrator = 38 [json_name = "orchestrator"];</code>
+     */
+    @java.lang.Override
+    public boolean hasOrchestrator() {
+      return instance.hasOrchestrator();
+    }
+    /**
+     * <pre>
+     * Antigravity Orchestrator planner/executor pair used to launch this session.
+     * </pre>
+     *
+     * <code>.remoteagent.v1.OrchestratorSelection orchestrator = 38 [json_name = "orchestrator"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.proto.OrchestratorSelection getOrchestrator() {
+      return instance.getOrchestrator();
+    }
+    /**
+     * <pre>
+     * Antigravity Orchestrator planner/executor pair used to launch this session.
+     * </pre>
+     *
+     * <code>.remoteagent.v1.OrchestratorSelection orchestrator = 38 [json_name = "orchestrator"];</code>
+     */
+    public Builder setOrchestrator(io.github.lewin671.remoteagent.proto.OrchestratorSelection value) {
+      copyOnWrite();
+      instance.setOrchestrator(value);
+      return this;
+      }
+    /**
+     * <pre>
+     * Antigravity Orchestrator planner/executor pair used to launch this session.
+     * </pre>
+     *
+     * <code>.remoteagent.v1.OrchestratorSelection orchestrator = 38 [json_name = "orchestrator"];</code>
+     */
+    public Builder setOrchestrator(
+        io.github.lewin671.remoteagent.proto.OrchestratorSelection.Builder builderForValue) {
+      copyOnWrite();
+      instance.setOrchestrator(builderForValue.build());
+      return this;
+    }
+    /**
+     * <pre>
+     * Antigravity Orchestrator planner/executor pair used to launch this session.
+     * </pre>
+     *
+     * <code>.remoteagent.v1.OrchestratorSelection orchestrator = 38 [json_name = "orchestrator"];</code>
+     */
+    public Builder mergeOrchestrator(io.github.lewin671.remoteagent.proto.OrchestratorSelection value) {
+      copyOnWrite();
+      instance.mergeOrchestrator(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Antigravity Orchestrator planner/executor pair used to launch this session.
+     * </pre>
+     *
+     * <code>.remoteagent.v1.OrchestratorSelection orchestrator = 38 [json_name = "orchestrator"];</code>
+     */
+    public Builder clearOrchestrator() {  copyOnWrite();
+      instance.clearOrchestrator();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.v1.Session)
   }
   @java.lang.Override
@@ -4153,14 +4292,15 @@ public  final class Session extends
             "scheduledTaskId_",
             "taskOwned_",
             "modeLocked_",
+            "orchestrator_",
           };
           java.lang.String info =
-              "\u0000%\u0000\u0001\u0001%%\u0000\u0001\u0000\u0001\u0208\u0002\u0208\u0003\u0208" +
+              "\u0000&\u0000\u0001\u0001&&\u0000\u0001\u0000\u0001\u0208\u0002\u0208\u0003\u0208" +
               "\u0004\f\u0005\u0208\u0006\u0208\u0007\u0208\b\u1009\u0000\t\u0003\n\u0208\u000b" +
               "\u0208\f\u0004\r\u0004\u000e\u0004\u000f\u0208\u0010\u0208\u0011\u0208\u0012\u0208" +
               "\u0013\u0208\u0014\u0208\u0015\u0002\u0016\u0002\u0017\u0007\u0018\u0208\u0019\f" +
               "\u001a\f\u001b\u0208\u001c\u0007\u001d\u1009\u0001\u001e\u1009\u0002\u001f\u0208" +
-              " \u0003!\n\"\u001b#\u0208$\u0007%\u0007";
+              " \u0003!\n\"\u001b#\u0208$\u0007%\u0007&\u1009\u0003";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

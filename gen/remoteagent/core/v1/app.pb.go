@@ -3329,13 +3329,17 @@ func (x *NewSessionSelectAgentAction) GetAgent() v1.Agent {
 }
 
 type NewSessionSelectModelAction struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	Model           *string                `protobuf:"bytes,1,opt,name=model,proto3,oneof" json:"model,omitempty"`
-	Effort          *string                `protobuf:"bytes,2,opt,name=effort,proto3,oneof" json:"effort,omitempty"`
-	StandardContext *bool                  `protobuf:"varint,3,opt,name=standard_context,json=standardContext,proto3,oneof" json:"standard_context,omitempty"`
-	Mode            *v1.ApprovalMode       `protobuf:"varint,4,opt,name=mode,proto3,enum=remoteagent.v1.ApprovalMode,oneof" json:"mode,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	state                      protoimpl.MessageState `protogen:"open.v1"`
+	Model                      *string                `protobuf:"bytes,1,opt,name=model,proto3,oneof" json:"model,omitempty"`
+	Effort                     *string                `protobuf:"bytes,2,opt,name=effort,proto3,oneof" json:"effort,omitempty"`
+	StandardContext            *bool                  `protobuf:"varint,3,opt,name=standard_context,json=standardContext,proto3,oneof" json:"standard_context,omitempty"`
+	Mode                       *v1.ApprovalMode       `protobuf:"varint,4,opt,name=mode,proto3,enum=remoteagent.v1.ApprovalMode,oneof" json:"mode,omitempty"`
+	OrchestratorPlannerModel   *string                `protobuf:"bytes,5,opt,name=orchestrator_planner_model,json=orchestratorPlannerModel,proto3,oneof" json:"orchestrator_planner_model,omitempty"`
+	OrchestratorPlannerEffort  *string                `protobuf:"bytes,6,opt,name=orchestrator_planner_effort,json=orchestratorPlannerEffort,proto3,oneof" json:"orchestrator_planner_effort,omitempty"`
+	OrchestratorExecutorModel  *string                `protobuf:"bytes,7,opt,name=orchestrator_executor_model,json=orchestratorExecutorModel,proto3,oneof" json:"orchestrator_executor_model,omitempty"`
+	OrchestratorExecutorEffort *string                `protobuf:"bytes,8,opt,name=orchestrator_executor_effort,json=orchestratorExecutorEffort,proto3,oneof" json:"orchestrator_executor_effort,omitempty"`
+	unknownFields              protoimpl.UnknownFields
+	sizeCache                  protoimpl.SizeCache
 }
 
 func (x *NewSessionSelectModelAction) Reset() {
@@ -3394,6 +3398,34 @@ func (x *NewSessionSelectModelAction) GetMode() v1.ApprovalMode {
 		return *x.Mode
 	}
 	return v1.ApprovalMode(0)
+}
+
+func (x *NewSessionSelectModelAction) GetOrchestratorPlannerModel() string {
+	if x != nil && x.OrchestratorPlannerModel != nil {
+		return *x.OrchestratorPlannerModel
+	}
+	return ""
+}
+
+func (x *NewSessionSelectModelAction) GetOrchestratorPlannerEffort() string {
+	if x != nil && x.OrchestratorPlannerEffort != nil {
+		return *x.OrchestratorPlannerEffort
+	}
+	return ""
+}
+
+func (x *NewSessionSelectModelAction) GetOrchestratorExecutorModel() string {
+	if x != nil && x.OrchestratorExecutorModel != nil {
+		return *x.OrchestratorExecutorModel
+	}
+	return ""
+}
+
+func (x *NewSessionSelectModelAction) GetOrchestratorExecutorEffort() string {
+	if x != nil && x.OrchestratorExecutorEffort != nil {
+		return *x.OrchestratorExecutorEffort
+	}
+	return ""
 }
 
 type NewSessionProjectAction struct {
@@ -11415,16 +11447,24 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\"J\n" +
 	"\x1bNewSessionSelectAgentAction\x12+\n" +
-	"\x05agent\x18\x01 \x01(\x0e2\x15.remoteagent.v1.AgentR\x05agent\"\xef\x01\n" +
+	"\x05agent\x18\x01 \x01(\x0e2\x15.remoteagent.v1.AgentR\x05agent\"\x83\x05\n" +
 	"\x1bNewSessionSelectModelAction\x12\x19\n" +
 	"\x05model\x18\x01 \x01(\tH\x00R\x05model\x88\x01\x01\x12\x1b\n" +
 	"\x06effort\x18\x02 \x01(\tH\x01R\x06effort\x88\x01\x01\x12.\n" +
 	"\x10standard_context\x18\x03 \x01(\bH\x02R\x0fstandardContext\x88\x01\x01\x125\n" +
-	"\x04mode\x18\x04 \x01(\x0e2\x1c.remoteagent.v1.ApprovalModeH\x03R\x04mode\x88\x01\x01B\b\n" +
+	"\x04mode\x18\x04 \x01(\x0e2\x1c.remoteagent.v1.ApprovalModeH\x03R\x04mode\x88\x01\x01\x12A\n" +
+	"\x1aorchestrator_planner_model\x18\x05 \x01(\tH\x04R\x18orchestratorPlannerModel\x88\x01\x01\x12C\n" +
+	"\x1borchestrator_planner_effort\x18\x06 \x01(\tH\x05R\x19orchestratorPlannerEffort\x88\x01\x01\x12C\n" +
+	"\x1borchestrator_executor_model\x18\a \x01(\tH\x06R\x19orchestratorExecutorModel\x88\x01\x01\x12E\n" +
+	"\x1corchestrator_executor_effort\x18\b \x01(\tH\aR\x1aorchestratorExecutorEffort\x88\x01\x01B\b\n" +
 	"\x06_modelB\t\n" +
 	"\a_effortB\x13\n" +
 	"\x11_standard_contextB\a\n" +
-	"\x05_mode\":\n" +
+	"\x05_modeB\x1d\n" +
+	"\x1b_orchestrator_planner_modelB\x1e\n" +
+	"\x1c_orchestrator_planner_effortB\x1e\n" +
+	"\x1c_orchestrator_executor_modelB\x1f\n" +
+	"\x1d_orchestrator_executor_effort\":\n" +
 	"\x17NewSessionProjectAction\x12\x1f\n" +
 	"\vproject_key\x18\x01 \x01(\tR\n" +
 	"projectKey\"\x8a\x01\n" +

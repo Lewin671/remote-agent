@@ -102,6 +102,16 @@ func BuildNewSessionStartSig(prompt string, cfg lists.StartConfig, draftView *co
 	}
 	b.WriteByte(0)
 	b.WriteString(strconv.Itoa(int(cfg.Mode)))
+	if o := lists.CloneOrchestrator(cfg.Orchestrator); o != nil {
+		b.WriteByte(0)
+		b.WriteString(o.PlannerModel)
+		b.WriteByte(':')
+		b.WriteString(o.PlannerEffort)
+		b.WriteByte(':')
+		b.WriteString(o.ExecutorModel)
+		b.WriteByte(':')
+		b.WriteString(o.ExecutorEffort)
+	}
 	if draftView != nil {
 		b.WriteByte(0)
 		if draftView.Original {
@@ -174,6 +184,7 @@ func BuildNewSession(st *State, projectKey string) *corev1.NewSessionViewModel {
 		cfg.Effort = draft.Config.Effort
 		cfg.StandardContext = draft.Config.StandardContext
 		cfg.Mode = draft.Config.Mode
+		cfg.Orchestrator = lists.CloneOrchestrator(draft.Config.Orchestrator)
 	}
 
 	machine := findMachine(st, cfg.MachineID)
@@ -330,6 +341,7 @@ func BuildNewSession(st *State, projectKey string) *corev1.NewSessionViewModel {
 						Model:           c.Config.Model,
 						Effort:          c.Config.Effort,
 						StandardContext: c.Config.StandardContext,
+						Orchestrator:    orchestratorConfigView(c.Config.Orchestrator),
 					},
 				})
 			}
@@ -568,10 +580,17 @@ func BuildNewSession(st *State, projectKey string) *corev1.NewSessionViewModel {
 		prefsBlockedReason = text.Msg(text.KeyCommonLoading)
 	}
 
-	modelPanel := buildModelPanelView(st, cfg, modelsResp, hasModels, modelsLoading, modelsErrText, modelsErr, pickedModel, efforts, selectedEffort, defaultModelLabel, res.Settled, frozen && !changedSinceFrozen, busy, machineOnline)
+	modelPanel := buildModelPanelView(st, cfg, modelsResp, daemonSettings, hasModels, modelsLoading, modelsErrText, modelsErr, pickedModel, efforts, selectedEffort, defaultModelLabel, res.Settled, frozen && !changedSinceFrozen, busy, machineOnline)
 	effortLabel := ""
 	if len(efforts) > 1 {
 		effortLabel = selectedEffort
+	}
+	orchestratorSummary := ""
+	var modelSummaryA11y *corev1.Text
+	if modelPanel != nil && modelPanel.Orchestrator != nil && pickedModel != nil && pickedModel.Orchestrator != nil {
+		machineDefOrch := lists.DefaultsFor(daemonSettings, cfg.Agent).Orchestrator
+		orchestratorSummary = lists.FormatOrchestratorSummary(pickedModel.Orchestrator, cfg.Orchestrator, machineDefOrch, cfg.Model)
+		modelSummaryA11y = orchestratorModelSummaryA11y(modelPanel.Orchestrator)
 	}
 
 	return &corev1.NewSessionViewModel{
@@ -592,6 +611,7 @@ func BuildNewSession(st *State, projectKey string) *corev1.NewSessionViewModel {
 			Effort:          cfg.Effort,
 			StandardContext: cfg.StandardContext,
 			Mode:            cfg.Mode,
+			Orchestrator:    orchestratorConfigView(cfg.Orchestrator),
 		},
 		MachineName:              machineName,
 		MachineSelectable:        machineSelectable,
@@ -626,6 +646,8 @@ func BuildNewSession(st *State, projectKey string) *corev1.NewSessionViewModel {
 		OriginalImageHint:        text.Msg(text.KeyImageOriginalHint),
 		FileMetadataNotice:       text.Msg(text.KeyAttachmentMetadata),
 		Draft:                    draftView,
+		OrchestratorSummary:      orchestratorSummary,
+		ModelSummaryA11Y:         modelSummaryA11y,
 	}
 }
 
@@ -646,6 +668,7 @@ func buildModelPanelView(
 	st *State,
 	cfg lists.StartConfig,
 	modelsResp *v1.ListModelsResponse,
+	daemonSettings *v1.DaemonSettings,
 	hasModels bool,
 	modelsLoading bool,
 	modelsErrText *corev1.Text,
@@ -664,6 +687,17 @@ func buildModelPanelView(
 	if modelsResp != nil {
 		modelList = modelsResp.Models
 	}
+	machineDef := lists.DefaultsFor(daemonSettings, cfg.Agent)
+	var machineDefOrch *v1.OrchestratorSelection
+	if machineDef != nil {
+		machineDefOrch = machineDef.Orchestrator
+	}
+	pickedIsOrch := lists.IsOrchestratorModel(picked)
+	var orchPanel *corev1.OrchestratorPanelView
+	if pickedIsOrch {
+		orchPanel = buildOrchestratorPanelView(picked.Orchestrator, cfg.Orchestrator, machineDefOrch, cfg.Model)
+	}
+
 	modelViews := make([]*corev1.ModelOptionView, 0, len(modelList))
 	for _, m := range modelList {
 		if m == nil {
@@ -673,13 +707,19 @@ func buildModelPanelView(
 		if len(m.Efforts) == 1 {
 			fixedNote = text.Msg(text.KeyModelsFixedEffort, text.Str("effort", m.Efforts[0]))
 		}
+		checked := cfg.Model != "" && (cfg.Model == m.Slug || (lists.IsOrchestratorModel(m) && lists.IsOrchestratorSlug(cfg.Model)))
+		trailingHint := ""
+		if lists.IsOrchestratorModel(m) && !pickedIsOrch {
+			trailingHint = lists.FormatOrchestratorSummary(m.Orchestrator, nil, machineDefOrch, m.Slug)
+		}
 		modelViews = append(modelViews, &corev1.ModelOptionView{
 			Slug:            m.Slug,
 			DisplayName:     m.DisplayName,
 			FixedEffortNote: fixedNote,
-			Checked:         cfg.Model == m.Slug,
+			Checked:         checked,
 			SupportsAuto:    !m.AutoUnavailable,
 			Supports_1M:     m.ContextWindow > lists.StandardContextWindow,
+			TrailingHint:    trailingHint,
 		})
 	}
 	markFoldedModelOptions(modelList, modelViews)
@@ -786,6 +826,7 @@ func buildModelPanelView(
 		PanelState:            panelState,
 		LoadingText:           loadingText,
 		EffortNote:            effortNote,
+		Orchestrator:          orchPanel,
 	}
 }
 

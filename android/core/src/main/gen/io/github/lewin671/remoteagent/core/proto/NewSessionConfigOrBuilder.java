@@ -73,4 +73,15 @@ public interface NewSessionConfigOrBuilder extends
    * @return The mode.
    */
   io.github.lewin671.remoteagent.proto.ApprovalMode getMode();
+
+  /**
+   * <code>.remoteagent.core.v1.OrchestratorConfig orchestrator = 7 [json_name = "orchestrator"];</code>
+   * @return Whether the orchestrator field is set.
+   */
+  boolean hasOrchestrator();
+  /**
+   * <code>.remoteagent.core.v1.OrchestratorConfig orchestrator = 7 [json_name = "orchestrator"];</code>
+   * @return The orchestrator.
+   */
+  io.github.lewin671.remoteagent.core.proto.OrchestratorConfig getOrchestrator();
 }

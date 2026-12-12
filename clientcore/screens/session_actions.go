@@ -138,6 +138,27 @@ func buildSessionActions(
 		default:
 			out.LockedEffortLabel = text.Msg(text.KeyModelsDefault)
 		}
+		var sessOrch *v1.OrchestratorSelection
+		if ls != nil && ls.Info != nil {
+			sessOrch = lists.CloneOrchestrator(ls.Info.Orchestrator)
+		}
+		var rolePlanners, roleExecutors []*v1.OrchestratorRoleModel
+		if picked != nil && picked.Orchestrator != nil {
+			rolePlanners = picked.Orchestrator.Planners
+			roleExecutors = picked.Orchestrator.Executors
+			if sessOrch == nil && picked.Orchestrator.Mode == v1.OrchestratorMode_ORCHESTRATOR_MODE_FIXED {
+				sessOrch = lists.ResolveOrchestratorSelection(picked.Orchestrator, nil, nil)
+			}
+		}
+		if sessOrch != nil && (sessOrch.PlannerModel != "" || sessOrch.ExecutorModel != "") {
+			out.HasLockedOrchestrator = true
+			if pVal := lists.FormatOrchestratorRoleValue(modelSlice, rolePlanners, sessOrch.PlannerModel, sessOrch.PlannerEffort); pVal != "" {
+				out.LockedOrchestratorPlanner = text.Msg(text.KeyModelsOrchestratorPlannerLine, text.Str("value", pVal))
+			}
+			if eVal := lists.FormatOrchestratorRoleValue(modelSlice, roleExecutors, sessOrch.ExecutorModel, sessOrch.ExecutorEffort); eVal != "" {
+				out.LockedOrchestratorExecutor = text.Msg(text.KeyModelsOrchestratorExecutorLine, text.Str("value", eVal))
+			}
+		}
 	} else {
 		shown := lists.ShownModels(modelSlice, picked, true)
 		out.ModelChoices = make([]*corev1.SessionModelChoiceView, 0, len(shown))
@@ -285,8 +306,30 @@ func buildSessionActions(
 		})
 	}
 
+	var orchSummary string
+	if ls != nil && ls.Info != nil && ls.Info.Orchestrator != nil {
+		var info *v1.OrchestratorInfo
+		if picked != nil && picked.Orchestrator != nil {
+			info = picked.Orchestrator
+		} else if om := lists.FindOrchestratorModel(modelSlice); om != nil {
+			info = om.Orchestrator
+		}
+		if info != nil {
+			orchSummary = lists.FormatOrchestratorSummary(info, ls.Info.Orchestrator, nil, header.Model)
+		} else if ls.Info.Orchestrator.PlannerModel != "" || ls.Info.Orchestrator.ExecutorModel != "" {
+			pShort := lists.ShortOrchestratorModelName(lists.ModelLabel(modelSlice, hasModels, ls.Info.Orchestrator.PlannerModel, caps.Agent), ls.Info.Orchestrator.PlannerModel)
+			eShort := lists.ShortOrchestratorModelName(lists.ModelLabel(modelSlice, hasModels, ls.Info.Orchestrator.ExecutorModel, caps.Agent), ls.Info.Orchestrator.ExecutorModel)
+			if pShort != "" && eShort != "" {
+				if pShort == eShort {
+					orchSummary = pShort
+				} else {
+					orchSummary = pShort + " / " + eShort
+				}
+			}
+		}
+	}
 	out.UsageEntry = buildSessionUsageEntry(st, lm, caps, header.Model)
-	out.MenuItems = buildSessionMenuItems(in.Found, header, out, canSwitchMode, canEnd, caps.Forks, canFork, forkBlockedReason)
+	out.MenuItems = buildSessionMenuItems(in.Found, header, out, orchSummary, canSwitchMode, canEnd, caps.Forks, canFork, forkBlockedReason)
 	return out
 }
 
@@ -432,6 +475,7 @@ func buildSessionMenuItems(
 	found bool,
 	header *corev1.SessionHeaderView,
 	actions *corev1.SessionActionsView,
+	orchSummary string,
 	canSwitchMode, canEnd, supportsFork, canFork bool,
 	forkBlockedReason *corev1.Text,
 ) []*corev1.SessionMenuItemView {
@@ -469,7 +513,9 @@ func buildSessionMenuItems(
 		if modelLabel != "" {
 			valParts = append(valParts, text.Plain(modelLabel))
 		}
-		if header.EffortLabel != nil {
+		if orchSummary != "" {
+			valParts = append(valParts, text.Plain(orchSummary))
+		} else if header.EffortLabel != nil {
 			valParts = append(valParts, header.EffortLabel)
 		} else if header.Effort != "" {
 			valParts = append(valParts, text.Plain(header.Effort))

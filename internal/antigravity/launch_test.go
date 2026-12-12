@@ -171,7 +171,7 @@ func TestLaunchTrustIncludesCanonicalWorkspaceAndAddon(t *testing.T) {
 	var settings struct {
 		Trusted []string `json:"trustedWorkspaces"`
 	}
-	if err := json.Unmarshal(buildSettingsJSON(alias, filepath.Join(alias, "addon"), "request-review", nil), &settings); err != nil {
+	if err := json.Unmarshal(buildSettingsJSON(alias, filepath.Join(alias, "addon"), "request-review", nil, nil), &settings); err != nil {
 		t.Fatal(err)
 	}
 	for _, path := range []string{alias, filepath.Join(alias, "addon")} {

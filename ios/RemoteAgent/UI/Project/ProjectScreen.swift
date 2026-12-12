@@ -170,7 +170,8 @@ struct ProjectDetailContent<Composer: View>: View {
         }
         let model = newSession.modelLabel.rendered()
         if !model.isEmpty {
-            parts.append(newSession.effortLabel.isEmpty ? model : "\(model) (\(newSession.effortLabel))")
+            let detailText = newSession.orchestratorSummary.isEmpty ? newSession.effortLabel : newSession.orchestratorSummary
+            parts.append(detailText.isEmpty ? model : "\(model) (\(detailText))")
         }
         return parts.joined(separator: sep)
     }

@@ -383,12 +383,20 @@ sealed interface CoreHostStorageOps {
         effort: String? = null,
         standardContext: Boolean? = null,
         mode: ApprovalMode? = null,
+        orchestratorPlannerModel: String? = null,
+        orchestratorPlannerEffort: String? = null,
+        orchestratorExecutorModel: String? = null,
+        orchestratorExecutorEffort: String? = null,
     ) = host.send {
         val b = NewSessionSelectModelAction.newBuilder()
         model?.let { b.setModel(it) }
         effort?.let { b.setEffort(it) }
         standardContext?.let { b.setStandardContext(it) }
         mode?.let { b.setMode(it) }
+        orchestratorPlannerModel?.let { b.setOrchestratorPlannerModel(it) }
+        orchestratorPlannerEffort?.let { b.setOrchestratorPlannerEffort(it) }
+        orchestratorExecutorModel?.let { b.setOrchestratorExecutorModel(it) }
+        orchestratorExecutorEffort?.let { b.setOrchestratorExecutorEffort(it) }
         setNavigation(NavigationEvent.newBuilder().setNewSessionSelectModel(b))
     }
 

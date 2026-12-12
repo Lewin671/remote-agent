@@ -136,6 +136,7 @@ func agentSet(from *inheritance, agent v1.Agent, saved *v1.ProjectSettings) *v1.
 	}); last != nil && last.Info != nil {
 		out.Model = last.Info.Model
 		out.Effort = last.Info.Effort
+		out.Orchestrator = CloneOrchestrator(last.Info.Orchestrator)
 	}
 	return out
 }
@@ -152,6 +153,7 @@ func configFromAgentSettings(machineID, cwd string, s *v1.AgentSettings) StartCo
 		Model:           s.Model,
 		Effort:          s.Effort,
 		StandardContext: AgentInfo(eff).StandardContextOption && s.StandardContext,
+		Orchestrator:    CloneOrchestrator(s.Orchestrator),
 	}
 }
 
@@ -163,6 +165,7 @@ func settingsFromConfig(c StartConfig) *v1.AgentSettings {
 		Effort:          c.Effort,
 		Mode:            v1.ApprovalMode_APPROVAL_MODE_UNSPECIFIED,
 		StandardContext: AgentInfo(eff).StandardContextOption && c.StandardContext,
+		Orchestrator:    CloneOrchestrator(c.Orchestrator),
 	}
 }
 
@@ -418,6 +421,7 @@ func SwitchMachine(c StartConfig, machineID string, agents []v1.Agent) StartConf
 	out.MachineID = machineID
 	out.Model = ""
 	out.Effort = ""
+	out.Orchestrator = nil
 	out.Mode = v1.ApprovalMode_APPROVAL_MODE_UNSPECIFIED
 	if !slices.Contains(agents, out.Agent) {
 		if len(agents) > 0 {
@@ -433,10 +437,12 @@ func SwitchMachine(c StartConfig, machineID string, agents []v1.Agent) StartConf
 func SwitchAgent(c StartConfig, project *StartConfig, agent v1.Agent) StartConfig {
 	if project != nil && project.Agent == agent {
 		out := *project
+		out.Orchestrator = CloneOrchestrator(out.Orchestrator)
 		if out.MachineID != c.MachineID {
 			out.MachineID = c.MachineID
 			out.Model = ""
 			out.Effort = ""
+			out.Orchestrator = nil
 		}
 		return out
 	}

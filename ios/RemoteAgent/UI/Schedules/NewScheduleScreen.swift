@@ -153,7 +153,8 @@ struct NewScheduleContent: View {
                                 ScheduleAgentRow(availableAgents: vm.availableAgents, selected: vm.agent, enabled: vm.editable && !busy, onSelect: onSelectAgent)
                                 GRow(L10n.newSessionPermissions(), value: vm.hasApprovalModeLabel ? vm.approvalModeLabel.rendered() : L10n.newSessionFollowCli(),
                                      chevron: true, valueColor: vm.approvalModeIsDanger ? DS.red : nil) { if vm.editable && !busy { onOpenMode() } }
-                                let modelValue = [vm.machineChoices.count > 1 ? vm.machineName : "", vm.hasModelLabel ? vm.modelLabel.rendered() : "", vm.effortLabel]
+                                let modelSub = vm.orchestratorSummary.isEmpty ? vm.effortLabel : vm.orchestratorSummary
+                                let modelValue = [vm.machineChoices.count > 1 ? vm.machineName : "", vm.hasModelLabel ? vm.modelLabel.rendered() : "", modelSub]
                                     .filter { !$0.isEmpty }.joined(separator: " · ")
                                 GRow(vm.machineChoices.count > 1 ? L10n.scheduleComputerAndModel() : L10n.modelsTitle(), value: modelValue, chevron: true) {
                                     if vm.editable && !busy { onOpenModels() }

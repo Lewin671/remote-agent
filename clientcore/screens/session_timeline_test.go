@@ -363,7 +363,7 @@ func TestBuildSessionMenuInterruptReachabilityUnknown(t *testing.T) {
 			ComputerReachability: corev1.ComputerReachability_COMPUTER_REACHABILITY_UNKNOWN,
 		},
 		&corev1.SessionActionsView{CanInterrupt: false},
-		false, false, false, false, nil,
+		"", false, false, false, false, nil,
 	)
 	if !hasInterrupt(unknownItems) {
 		t.Fatalf("expected INTERRUPT menu item when ComputerReachability == UNKNOWN")
@@ -379,7 +379,7 @@ func TestBuildSessionMenuInterruptReachabilityUnknown(t *testing.T) {
 			ComputerReachability: corev1.ComputerReachability_COMPUTER_REACHABILITY_OFFLINE,
 		},
 		&corev1.SessionActionsView{CanInterrupt: false},
-		false, false, false, false, nil,
+		"", false, false, false, false, nil,
 	)
 	if hasInterrupt(offlineItems) {
 		t.Fatalf("expected INTERRUPT menu item omitted when ComputerReachability == OFFLINE")
@@ -394,7 +394,7 @@ func TestBuildSessionMenuInterruptReachabilityUnknown(t *testing.T) {
 			ComputerReachability: corev1.ComputerReachability_COMPUTER_REACHABILITY_UNKNOWN,
 		},
 		&corev1.SessionActionsView{CanInterrupt: false},
-		false, false, false, false, nil,
+		"", false, false, false, false, nil,
 	)
 	if hasInterrupt(exitedItems) {
 		t.Fatalf("expected INTERRUPT menu item omitted for exited session")

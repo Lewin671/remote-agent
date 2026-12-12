@@ -310,6 +310,17 @@ func (d *Daemon) updateSettingsReq(req *pb.UpdateSettingsRequest) (settings *pb.
 		if def.Model != "" && !agent.SafeValue.MatchString(def.Model) {
 			return nil, fmt.Errorf("invalid model %q", def.Model)
 		}
+		if def.Orchestrator != nil {
+			if isEmptyOrchestratorSelection(def.Orchestrator) {
+				def.Orchestrator = nil
+			} else if osup, ok := a.(agent.OrchestratorSupport); ok {
+				if err := osup.ValidateOrchestratorSelection(def.Orchestrator); err != nil {
+					return nil, err
+				}
+			} else {
+				return nil, fmt.Errorf("%s does not support orchestrator settings", a.Name())
+			}
+		}
 	}
 	installed := d.installedKinds()
 	if len(installed) > 0 && d.enabledCountLocked(st.DisabledAgents, installed) == 0 {
@@ -385,10 +396,27 @@ func (d *Daemon) defaultMode(ag agent.Adapter, cwd string) (pb.ApprovalMode, pb.
 
 const daemonCliLocale = "en"
 
-func findCatalogModel(models []*pb.ModelInfo, raw string) *pb.ModelInfo {
+func isEmptyOrchestratorSelection(sel *pb.OrchestratorSelection) bool {
+	if sel == nil {
+		return true
+	}
+	return strings.TrimSpace(sel.PlannerModel) == "" &&
+		strings.TrimSpace(sel.PlannerEffort) == "" &&
+		strings.TrimSpace(sel.ExecutorModel) == "" &&
+		strings.TrimSpace(sel.ExecutorEffort) == ""
+}
+
+func findCatalogModel(models []*pb.ModelInfo, raw string) (*pb.ModelInfo, string) {
 	for _, m := range models {
 		if m.Slug == raw {
-			return m
+			return m, m.Slug
+		}
+		if m.Orchestrator != nil {
+			for _, p := range m.Orchestrator.Presets {
+				if p.Slug == raw {
+					return m, p.Slug
+				}
+			}
 		}
 	}
 	trimmed := strings.TrimSpace(raw)
@@ -396,12 +424,34 @@ func findCatalogModel(models []*pb.ModelInfo, raw string) *pb.ModelInfo {
 	for _, m := range models {
 		if m.DisplayName != "" && strings.EqualFold(trimmed, m.DisplayName) {
 			if byName != nil && byName.Slug != m.Slug {
-				return nil
+				return nil, ""
 			}
 			byName = m
 		}
+		if m.Orchestrator != nil {
+			for _, p := range m.Orchestrator.Presets {
+				if (p.DisplayName != "" && strings.EqualFold(trimmed, p.DisplayName)) ||
+					(p.ShortName != "" && strings.EqualFold(trimmed, fmt.Sprintf("Orchestrator (%s)", p.ShortName))) {
+					return m, p.Slug
+				}
+			}
+		}
 	}
-	return byName
+	if byName != nil {
+		return byName, byName.Slug
+	}
+	lower := strings.ToLower(trimmed)
+	if strings.HasPrefix(trimmed, "gemini-pro-orchestrator") || strings.HasPrefix(lower, "orchestrator (") {
+		for _, m := range models {
+			if m.Orchestrator != nil {
+				if strings.HasPrefix(trimmed, "gemini-pro-orchestrator") {
+					return m, trimmed
+				}
+				return m, m.Slug
+			}
+		}
+	}
+	return nil, ""
 }
 
 // resolveModelAndEffort normalizes a model slug or client display name against
@@ -413,17 +463,18 @@ func resolveModelAndEffort(ag agent.Adapter, model, effort string, inheritedEffo
 		return "", effort, nil, nil
 	}
 	var matched *pb.ModelInfo
+	matchedSlug := ""
 	if ag.ShouldLoadModels(model, effort) {
 		if resp, err := ag.Models(); err == nil && resp != nil && len(resp.Models) > 0 {
-			matched = findCatalogModel(resp.Models, model)
+			matched, matchedSlug = findCatalogModel(resp.Models, model)
 			if matched == nil {
 				base, inline := ag.SplitModelEffort(model)
 				if inline != "" {
-					if m := findCatalogModel(resp.Models, base); m != nil && slices.Contains(m.Efforts, inline) {
+					if m, slug := findCatalogModel(resp.Models, base); m != nil && slices.Contains(m.Efforts, inline) {
 						if effort != "" && effort != inline {
 							return "", "", nil, errors.New(i18n.NewSessionCliEffortUnsupportedForModel(daemonCliLocale, effort, model, inline))
 						}
-						matched = m
+						matched, matchedSlug = m, slug
 						effort = inline
 					}
 				}
@@ -431,7 +482,10 @@ func resolveModelAndEffort(ag agent.Adapter, model, effort string, inheritedEffo
 		}
 	}
 	if matched != nil {
-		model = matched.Slug
+		model = matchedSlug
+		if model == "" {
+			model = matched.Slug
+		}
 		if effort != "" {
 			if len(matched.Efforts) == 0 && ag.Capabilities().EffortlessModels {
 				if inheritedEffort {
@@ -455,39 +509,79 @@ func resolveModelAndEffort(ag agent.Adapter, model, effort string, inheritedEffo
 	return model, effort, nil, nil
 }
 
+type sessionLaunchSpec struct {
+	args        []string
+	launchOrch  *pb.OrchestratorSelection
+	displayOrch *pb.OrchestratorSelection
+}
+
 func (d *Daemon) sessionArgs(ag agent.Adapter, req *pb.CreateSessionRequest) ([]string, error) {
 	return d.sessionArgsContext(context.Background(), ag, req)
 }
 
 func (d *Daemon) sessionArgsContext(ctx context.Context, ag agent.Adapter, req *pb.CreateSessionRequest) ([]string, error) {
-	st, err := d.settingsContext(ctx)
+	spec, err := d.sessionLaunchSpecContext(ctx, ag, req)
 	if err != nil {
 		return nil, err
+	}
+	return spec.args, nil
+}
+
+func (d *Daemon) sessionLaunchSpecContext(ctx context.Context, ag agent.Adapter, req *pb.CreateSessionRequest) (sessionLaunchSpec, error) {
+	st, err := d.settingsContext(ctx)
+	if err != nil {
+		return sessionLaunchSpec{}, err
 	}
 	model, effort, mode := req.Model, req.Effort, req.Mode
 	def := defaultsFor(st, ag.Kind())
 	inheritedEffort := false
+	var orchDef *pb.OrchestratorSelection
 	if model == "" {
 		model = def.Model
 		if effort == "" && def.Effort != "" {
 			effort, inheritedEffort = def.Effort, true
 		}
-	} else if effort == "" && model == def.Model && def.Effort != "" {
-		effort, inheritedEffort = def.Effort, true
+		orchDef = def.Orchestrator
+	} else {
+		if effort == "" && model == def.Model && def.Effort != "" {
+			effort, inheritedEffort = def.Effort, true
+		}
+		if osup, ok := ag.(agent.OrchestratorSupport); ok && def.Model != "" && osup.IsOrchestratorModel(model) && osup.IsOrchestratorModel(def.Model) {
+			orchDef = def.Orchestrator
+		}
 	}
 	if mode == pb.ApprovalMode_APPROVAL_MODE_UNSPECIFIED {
 		mode = def.Mode
 	}
-	return contextio.Read(ctx, func() ([]string, error) {
+	orchReq := req.Orchestrator
+	if isEmptyOrchestratorSelection(orchReq) {
+		orchReq = nil
+	}
+	if isEmptyOrchestratorSelection(orchDef) {
+		orchDef = nil
+	}
+	return contextio.Read(ctx, func() (sessionLaunchSpec, error) {
 		resolvedModel, resolvedEffort, _, err := resolveModelAndEffort(ag, model, effort, inheritedEffort)
 		if err != nil {
-			return nil, err
+			return sessionLaunchSpec{}, err
+		}
+		var launchOrch, displayOrch *pb.OrchestratorSelection
+		if osup, ok := ag.(agent.OrchestratorSupport); ok {
+			resolvedModel, launchOrch, displayOrch, err = osup.NormalizeOrchestrator(resolvedModel, orchReq, orchDef)
+			if err != nil {
+				return sessionLaunchSpec{}, err
+			}
+		} else if orchReq != nil {
+			return sessionLaunchSpec{}, fmt.Errorf("%s does not support orchestrator settings", ag.Name())
 		}
 		args, err := ag.Options(req.Args, resolvedModel, resolvedEffort, mode)
 		var noEffort *agent.EffortNotSupportedError
 		if inheritedEffort && errors.As(err, &noEffort) {
-			return ag.Options(req.Args, resolvedModel, "", mode)
+			args, err = ag.Options(req.Args, resolvedModel, "", mode)
 		}
-		return args, err
+		if err != nil {
+			return sessionLaunchSpec{}, err
+		}
+		return sessionLaunchSpec{args: args, launchOrch: launchOrch, displayOrch: displayOrch}, nil
 	})
 }

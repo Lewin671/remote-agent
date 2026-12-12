@@ -1577,9 +1577,21 @@ public struct PBAgentSettings: Sendable {
   /// instead of 1M.
   public var standardContext: Bool = false
 
+  /// Antigravity Orchestrator planner/executor selection remembered per project.
+  public var orchestrator: PBOrchestratorSelection {
+    get {return _orchestrator ?? PBOrchestratorSelection()}
+    set {_orchestrator = newValue}
+  }
+  /// Returns true if `orchestrator` has been explicitly set.
+  public var hasOrchestrator: Bool {return self._orchestrator != nil}
+  /// Clears the value of `orchestrator`. Subsequent reads from it will return its default value.
+  public mutating func clearOrchestrator() {self._orchestrator = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
+
+  fileprivate var _orchestrator: PBOrchestratorSelection? = nil
 }
 
 public struct PBProjectPref: Sendable {
@@ -4819,7 +4831,7 @@ extension PBProjectSettings: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
 
 extension PBAgentSettings: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".AgentSettings"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}agent\0\u{1}model\0\u{1}effort\0\u{1}mode\0\u{3}standard_context\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}agent\0\u{1}model\0\u{1}effort\0\u{1}mode\0\u{3}standard_context\0\u{1}orchestrator\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -4832,12 +4844,17 @@ extension PBAgentSettings: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
       case 3: try { try decoder.decodeSingularStringField(value: &self.effort) }()
       case 4: try { try decoder.decodeSingularEnumField(value: &self.mode) }()
       case 5: try { try decoder.decodeSingularBoolField(value: &self.standardContext) }()
+      case 6: try { try decoder.decodeSingularMessageField(value: &self._orchestrator) }()
       default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
     if self.agent != .unspecified {
       try visitor.visitSingularEnumField(value: self.agent, fieldNumber: 1)
     }
@@ -4853,6 +4870,9 @@ extension PBAgentSettings: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
     if self.standardContext != false {
       try visitor.visitSingularBoolField(value: self.standardContext, fieldNumber: 5)
     }
+    try { if let v = self._orchestrator {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -4862,6 +4882,7 @@ extension PBAgentSettings: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
     if lhs.effort != rhs.effort {return false}
     if lhs.mode != rhs.mode {return false}
     if lhs.standardContext != rhs.standardContext {return false}
+    if lhs._orchestrator != rhs._orchestrator {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

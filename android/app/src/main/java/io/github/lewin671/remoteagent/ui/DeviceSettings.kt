@@ -34,6 +34,7 @@ import io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsViewModel
 import io.github.lewin671.remoteagent.core.proto.MachinePollMode
 import io.github.lewin671.remoteagent.core.proto.MachineSettingsViewModel
 import io.github.lewin671.remoteagent.core.proto.MachineStatusDot
+import io.github.lewin671.remoteagent.core.proto.OrchestratorPanelMode
 import io.github.lewin671.remoteagent.proto.Agent
 import io.github.lewin671.remoteagent.proto.ApprovalMode
 import java.util.UUID
@@ -94,6 +95,18 @@ fun DeviceScreen(
         onUpdateAgentDefaults = { agent, model, effort, mode ->
             remote.coreHost.updateMachineAgentDefaults(id, agent, model = model, effort = effort, mode = mode)
         },
+        onUpdateAgentOrchestrator = { agent, patch ->
+            remote.coreHost.updateMachineAgentDefaults(
+                id,
+                agent,
+                model = patch.model,
+                effort = patch.effort,
+                orchestratorPlannerModel = patch.orchestratorPlannerModel,
+                orchestratorPlannerEffort = patch.orchestratorPlannerEffort,
+                orchestratorExecutorModel = patch.orchestratorExecutorModel,
+                orchestratorExecutorEffort = patch.orchestratorExecutorEffort,
+            )
+        },
         onUpdateDaemonSettings = { timeoutSec, idleMin, quotaBytes, clean ->
             remote.coreHost.updateMachineDaemonSettings(
                 id,
@@ -131,6 +144,7 @@ internal fun DeviceScreenContent(
     onRetrySettings: () -> Unit = {},
     onSelectAgent: (Agent) -> Unit = {},
     onUpdateAgentDefaults: (agent: Agent, model: String?, effort: String?, mode: ApprovalMode?) -> Unit = { _, _, _, _ -> },
+    onUpdateAgentOrchestrator: (agent: Agent, patch: ModelSelectionPatch) -> Unit = { _, _ -> },
     onUpdateDaemonSettings: (approvalTimeoutSeconds: Int?, idleCloseMinutes: Int?, imageUploadQuotaBytes: Long?, cleanImages: Boolean) -> Unit = { _, _, _, _ -> },
     onRejoin: () -> Unit = {},
     onRemove: () -> Unit = {},
@@ -158,6 +172,8 @@ internal fun DeviceScreenContent(
     var pickModelAgent by remember(vm.machineId) { mutableStateOf<Agent?>(null) }
     var pickEffortAgent by remember(vm.machineId) { mutableStateOf<Agent?>(null) }
     var pickModeAgent by remember(vm.machineId) { mutableStateOf<Agent?>(null) }
+    var pickOrchRoleTarget by remember(vm.machineId) { mutableStateOf<Pair<Agent, OrchestratorRole>?>(null) }
+    var pickOrchPresetAgent by remember(vm.machineId) { mutableStateOf<Agent?>(null) }
     var pickTimeout by remember(vm.machineId) { mutableStateOf(false) }
     var pickIdleClose by remember(vm.machineId) { mutableStateOf(false) }
 
@@ -508,6 +524,8 @@ internal fun DeviceScreenContent(
             onPickEffort = { pickEffortAgent = openCli.agent },
             onPickMode = { pickModeAgent = openCli.agent },
             onClose = { openCliAgent = null },
+            onPickOrchestratorRole = { role -> pickOrchRoleTarget = openCli.agent to role },
+            onPickOrchestratorPreset = { pickOrchPresetAgent = openCli.agent },
         )
     }
 
@@ -541,6 +559,40 @@ internal fun DeviceScreenContent(
                 onUpdateAgentDefaults(targetAgent, d.modelChoicesList[i].id, "", null)
             },
             onClose = { pickModelAgent = null },
+        )
+    }
+
+    val orchRoleTarget = pickOrchRoleTarget?.let { (ag, role) ->
+        defaultsFor(ag)?.takeIf { it.second.hasOrchestrator() && it.second.orchestrator.mode == OrchestratorPanelMode.ORCHESTRATOR_PANEL_MODE_DUAL_ROLE }?.let { Triple(ag, it.second, role) }
+    }
+    if (orchRoleTarget != null) {
+        val (targetAgent, d, initialRole) = orchRoleTarget
+        var activeRole by remember(targetAgent, initialRole) { mutableStateOf(initialRole) }
+        AdaptiveSheet(onClose = { pickOrchRoleTarget = null }) {
+            SheetHead("Orchestrator", copy(UiMessages.commonDone()), { pickOrchRoleTarget = null }, onBack = { pickOrchRoleTarget = null })
+            OrchestratorRoleEditor(
+                orch = d.orchestrator,
+                role = activeRole,
+                onRoleChange = { activeRole = it },
+                enabled = vm.editable && !vm.savePending,
+                onSelect = { patch -> onUpdateAgentOrchestrator(targetAgent, patch) },
+            )
+        }
+    }
+
+    val orchPresetTarget = defaultsFor(pickOrchPresetAgent)?.takeIf { it.second.hasOrchestrator() && it.second.orchestrator.presetsCount > 0 }
+    if (orchPresetTarget != null) {
+        val (targetAgent, d) = orchPresetTarget
+        val presets = d.orchestrator.presetsList
+        ChoiceSheet(
+            copy(UiMessages.modelsOrchestratorPlannerModel()),
+            presets.map { it.shortName to null },
+            presets.indexOfFirst { it.checked }.coerceAtLeast(0),
+            onPick = { i ->
+                pickOrchPresetAgent = null
+                onUpdateAgentDefaults(targetAgent, presets[i].slug, "", null)
+            },
+            onClose = { pickOrchPresetAgent = null },
         )
     }
 

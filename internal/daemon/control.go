@@ -191,8 +191,9 @@ func (s *session) setModelBy(ctx context.Context, model, effort string, origin *
 	}
 	var matched *pb.ModelInfo
 	if resp, err := s.ag.Models(); err == nil && resp != nil {
-		if matched = findCatalogModel(resp.Models, model); matched != nil {
-			model = matched.Slug
+		if m, slug := findCatalogModel(resp.Models, model); m != nil {
+			matched = m
+			model = slug
 		}
 	}
 	if effort == "" {

@@ -35,6 +35,7 @@ import (
 	"github.com/Lewin671/remote-agent/internal/updater"
 	"github.com/Lewin671/remote-agent/internal/usagestats"
 	"golang.org/x/sys/unix"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -711,14 +712,15 @@ func (d *Daemon) createByContext(ctx context.Context, req *pb.CreateSessionReque
 	if err := checkSessionLaunch(ctx, cwd, ag); err != nil {
 		return nil, err
 	}
-	args, err := d.sessionArgsContext(ctx, ag, req)
+	spec, err := d.sessionLaunchSpecContext(ctx, ag, req)
 	if err != nil {
 		return nil, err
 	}
+	args := spec.args
 	id := newID(8)
 	m := meta{ID: id, Agent: req.Agent, Cwd: cwd, Tmux: "ra-" + id[:8], Args: args, CreatedAt: time.Now().UTC(), NoFullAccess: !ag.FullAccess(args), Starting: true, MCPPending: ag.Capabilities().WaitMCPReady,
 		ScheduledRunID: origin.GetScheduledRunId(), ScheduledTaskID: origin.GetScheduledTaskId(), TaskOwned: origin.GetScheduledTaskId() != "",
-		StandardContext: ag.StandardWindow() > 0 && req.StandardContext, Shell: viaShell}
+		StandardContext: ag.StandardWindow() > 0 && req.StandardContext, Shell: viaShell, Orchestrator: proto.CloneOf(spec.displayOrch)}
 	if ag.Capabilities().ConversationIdentity {
 		idle := false
 		m.BackgroundPossible = &idle
@@ -751,7 +753,7 @@ func (d *Daemon) createByContext(ctx context.Context, req *pb.CreateSessionReque
 	if m.Shell {
 		clearShellReport(dir)
 	}
-	launch := &agent.Launch{Dir: dir, Args: args, Cwd: cwd, Exe: d.cfg.Exe, RemoteSession: id}
+	launch := &agent.Launch{Dir: dir, Args: args, Cwd: cwd, Exe: d.cfg.Exe, RemoteSession: id, Orchestrator: proto.CloneOf(spec.launchOrch)}
 	cliArgs, err := ag.Argv(launch)
 	if err != nil {
 		return nil, err
@@ -1337,7 +1339,7 @@ drain:
 	}
 	s.restoreDeferredParser()
 	cliArgs, err := s.ag.Argv(&agent.Launch{
-		Dir: s.dir, Cwd: m.Cwd, Args: m.Args, SessionID: m.CodexSessionID, Transcript: m.RolloutPath, Resume: true, Context: turnContext, FullAccess: !m.NoFullAccess, Exe: d.cfg.Exe, RemoteSession: id,
+		Dir: s.dir, Cwd: m.Cwd, Args: m.Args, SessionID: m.CodexSessionID, Transcript: m.RolloutPath, Resume: true, Context: turnContext, FullAccess: !m.NoFullAccess, Exe: d.cfg.Exe, RemoteSession: id, Orchestrator: proto.CloneOf(m.Orchestrator),
 	})
 	if err != nil {
 		return nil, err

@@ -19,6 +19,7 @@ public  final class NewSessionConfig extends
     model_ = "";
     effort_ = "";
   }
+  private int bitField0_;
   public static final int MACHINE_ID_FIELD_NUMBER = 1;
   private java.lang.String machineId_;
   /**
@@ -271,6 +272,54 @@ public  final class NewSessionConfig extends
   private void clearMode() {
 
     mode_ = 0;
+  }
+
+  public static final int ORCHESTRATOR_FIELD_NUMBER = 7;
+  private io.github.lewin671.remoteagent.core.proto.OrchestratorConfig orchestrator_;
+  /**
+   * <code>.remoteagent.core.v1.OrchestratorConfig orchestrator = 7 [json_name = "orchestrator"];</code>
+   */
+  @java.lang.Override
+  public boolean hasOrchestrator() {
+    return ((bitField0_ & 0x00000001) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.OrchestratorConfig orchestrator = 7 [json_name = "orchestrator"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.OrchestratorConfig getOrchestrator() {
+    return orchestrator_ == null ? io.github.lewin671.remoteagent.core.proto.OrchestratorConfig.getDefaultInstance() : orchestrator_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.OrchestratorConfig orchestrator = 7 [json_name = "orchestrator"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setOrchestrator(io.github.lewin671.remoteagent.core.proto.OrchestratorConfig value) {
+    value.getClass();  // minimal bytecode null check
+    orchestrator_ = value;
+    bitField0_ |= 0x00000001;
+  }
+  /**
+   * <code>.remoteagent.core.v1.OrchestratorConfig orchestrator = 7 [json_name = "orchestrator"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeOrchestrator(io.github.lewin671.remoteagent.core.proto.OrchestratorConfig value) {
+    value.getClass();  // minimal bytecode null check
+    if (orchestrator_ != null &&
+        orchestrator_ != io.github.lewin671.remoteagent.core.proto.OrchestratorConfig.getDefaultInstance()) {
+      orchestrator_ =
+        io.github.lewin671.remoteagent.core.proto.OrchestratorConfig.newBuilder(orchestrator_).mergeFrom(value).buildPartial();
+    } else {
+      orchestrator_ = value;
+    }
+    bitField0_ |= 0x00000001;
+  }
+  /**
+   * <code>.remoteagent.core.v1.OrchestratorConfig orchestrator = 7 [json_name = "orchestrator"];</code>
+   */
+  private void clearOrchestrator() {
+    orchestrator_ = null;
+    bitField0_ = (bitField0_ & ~0x00000001);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.NewSessionConfig parseFrom(
@@ -637,6 +686,53 @@ public  final class NewSessionConfig extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.OrchestratorConfig orchestrator = 7 [json_name = "orchestrator"];</code>
+     */
+    @java.lang.Override
+    public boolean hasOrchestrator() {
+      return instance.hasOrchestrator();
+    }
+    /**
+     * <code>.remoteagent.core.v1.OrchestratorConfig orchestrator = 7 [json_name = "orchestrator"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.OrchestratorConfig getOrchestrator() {
+      return instance.getOrchestrator();
+    }
+    /**
+     * <code>.remoteagent.core.v1.OrchestratorConfig orchestrator = 7 [json_name = "orchestrator"];</code>
+     */
+    public Builder setOrchestrator(io.github.lewin671.remoteagent.core.proto.OrchestratorConfig value) {
+      copyOnWrite();
+      instance.setOrchestrator(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.OrchestratorConfig orchestrator = 7 [json_name = "orchestrator"];</code>
+     */
+    public Builder setOrchestrator(
+        io.github.lewin671.remoteagent.core.proto.OrchestratorConfig.Builder builderForValue) {
+      copyOnWrite();
+      instance.setOrchestrator(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.OrchestratorConfig orchestrator = 7 [json_name = "orchestrator"];</code>
+     */
+    public Builder mergeOrchestrator(io.github.lewin671.remoteagent.core.proto.OrchestratorConfig value) {
+      copyOnWrite();
+      instance.mergeOrchestrator(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.OrchestratorConfig orchestrator = 7 [json_name = "orchestrator"];</code>
+     */
+    public Builder clearOrchestrator() {  copyOnWrite();
+      instance.clearOrchestrator();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.NewSessionConfig)
   }
   @java.lang.Override
@@ -653,16 +749,18 @@ public  final class NewSessionConfig extends
       }
       case BUILD_MESSAGE_INFO: {
           java.lang.Object[] objects = new java.lang.Object[] {
+            "bitField0_",
             "machineId_",
             "agent_",
             "model_",
             "effort_",
             "standardContext_",
             "mode_",
+            "orchestrator_",
           };
           java.lang.String info =
-              "\u0000\u0006\u0000\u0000\u0001\u0006\u0006\u0000\u0000\u0000\u0001\u0208\u0002\f" +
-              "\u0003\u0208\u0004\u0208\u0005\u0007\u0006\f";
+              "\u0000\u0007\u0000\u0001\u0001\u0007\u0007\u0000\u0000\u0000\u0001\u0208\u0002\f" +
+              "\u0003\u0208\u0004\u0208\u0005\u0007\u0006\f\u0007\u1009\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

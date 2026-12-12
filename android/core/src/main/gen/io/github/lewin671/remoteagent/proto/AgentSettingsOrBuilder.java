@@ -74,4 +74,23 @@ public interface AgentSettingsOrBuilder extends
    * @return The standardContext.
    */
   boolean getStandardContext();
+
+  /**
+   * <pre>
+   * Antigravity Orchestrator planner/executor selection remembered per project.
+   * </pre>
+   *
+   * <code>.remoteagent.v1.OrchestratorSelection orchestrator = 6 [json_name = "orchestrator"];</code>
+   * @return Whether the orchestrator field is set.
+   */
+  boolean hasOrchestrator();
+  /**
+   * <pre>
+   * Antigravity Orchestrator planner/executor selection remembered per project.
+   * </pre>
+   *
+   * <code>.remoteagent.v1.OrchestratorSelection orchestrator = 6 [json_name = "orchestrator"];</code>
+   * @return The orchestrator.
+   */
+  io.github.lewin671.remoteagent.proto.OrchestratorSelection getOrchestrator();
 }

@@ -73,6 +73,19 @@ struct NewSessionBox: View {
                     }
                 }
             },
+            onSelectOrchestrator: { patch in
+                context.dispatch {
+                    $0.navigation.newSessionSelectModel = .with {
+                        if let m = patch.model { $0.model = m }
+                        if let e = patch.effort { $0.effort = e }
+                        if let s = patch.standardContext { $0.standardContext = s }
+                        if let pm = patch.orchestratorPlannerModel { $0.orchestratorPlannerModel = pm }
+                        if let pe = patch.orchestratorPlannerEffort { $0.orchestratorPlannerEffort = pe }
+                        if let em = patch.orchestratorExecutorModel { $0.orchestratorExecutorModel = em }
+                        if let ee = patch.orchestratorExecutorEffort { $0.orchestratorExecutorEffort = ee }
+                    }
+                }
+            },
             onSubmit: {
                 guard vm.canStart else { return }
                 let promptText = textSync.text
@@ -130,6 +143,7 @@ struct NewSessionContent: View {
     var onAbandonStart: () -> Void = {}
     var onReaddProject: () -> Void = {}
     var onSelectModel: (_ slug: String?, _ effort: String?, _ standardContext: Bool?) -> Void = { _, _, _ in }
+    var onSelectOrchestrator: (ModelSelectionPatch) -> Void = { _ in }
     var onSubmit: () -> Void = {}
     var onMachine: () -> Void = {}
     var onModel: () -> Void = {}
@@ -307,6 +321,7 @@ struct NewSessionContent: View {
                                 blocked: vm.prefsBlocked ? vm.prefsBlockedReason.rendered() : nil,
                                 onRetryModels: onRetryModels,
                                 onSelectModel: onSelectModel,
+                                onSelectOrchestrator: onSelectOrchestrator,
                                 onClose: { sheet.modelOpen = false }
                             )
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { modelPanelHeight = $0 }

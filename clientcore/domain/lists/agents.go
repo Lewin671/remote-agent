@@ -255,6 +255,20 @@ func WithDefaults(settings *v1.DaemonSettings, agent v1.Agent, model, effort *st
 	return out
 }
 
+// WithOrchestratorDefault returns a copy of settings with Antigravity's default Orchestrator pair replaced.
+func WithOrchestratorDefault(settings *v1.DaemonSettings, agent v1.Agent, orch *v1.OrchestratorSelection) *v1.DaemonSettings {
+	out := &v1.DaemonSettings{}
+	if settings != nil {
+		out = proto.CloneOf(settings)
+	}
+	if EffectiveAgent(agent) == v1.Agent_AGENT_ANTIGRAVITY {
+		cur := DefaultsFor(out, v1.Agent_AGENT_ANTIGRAVITY)
+		cur.Orchestrator = CloneOrchestrator(orch)
+		out.Antigravity = cur
+	}
+	return out
+}
+
 // MachineVersions returns per-CLI version entries from meta, synthesizing legacy Codex fields when absent.
 func MachineVersions(meta *v1.MachineMeta) []*v1.AgentInfo {
 	if meta == nil {

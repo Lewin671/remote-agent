@@ -399,6 +399,69 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
         #expect(defaults.loadUsageCache(machineID: "m1").isEmpty)
     }
 
+    @Test func orchestratorDualRolePanelAndSummaryRenderCleanly() {
+        var orch = PBCoreOrchestratorPanelView()
+        orch.mode = .dualRole
+        orch.plannerModel = "claude-opus-5-5"
+        orch.plannerDisplayName = "Claude Opus 5.5"
+        orch.plannerShortName = "Opus 5.5"
+        orch.plannerEffort = "high"
+        orch.plannerEffortChoices = ["low", "medium", "high", "max"]
+        orch.plannerModels = [
+            .with { $0.slug = "gemini-4-neon"; $0.displayName = "Gemini 4 Neon"; $0.shortName = "Neon" },
+            .with { $0.slug = "claude-opus-5-5"; $0.displayName = "Claude Opus 5.5"; $0.shortName = "Opus 5.5"; $0.checked = true },
+        ]
+        orch.executorModel = "gemini-4-hydrogen"
+        orch.executorDisplayName = "Gemini 4 Hydrogen"
+        orch.executorShortName = "Hydrogen"
+        orch.executorEffort = "high"
+        orch.executorEffortChoices = ["low", "medium", "high"]
+        orch.executorModels = [
+            .with { $0.slug = "gemini-4-hydrogen"; $0.displayName = "Gemini 4 Hydrogen"; $0.shortName = "Hydrogen"; $0.checked = true },
+            .with { $0.slug = "claude-sonnet-5-5"; $0.displayName = "Claude Sonnet 5.5"; $0.shortName = "Sonnet 5.5" },
+        ]
+
+        var vm = PBCoreNewSessionViewModel()
+        vm.modelLabel = .with { $0.literal = "Orchestrator" }
+        vm.orchestratorSummary = "Opus 5.5 / Hydrogen"
+        vm.modelSummaryA11Y = .with { $0.literal = "模型：Orchestrator，规划 Claude Opus 5.5 (high)，执行 Gemini 4 Hydrogen (high)" }
+        vm.modelPanel = .with {
+            $0.panelState = .ready
+            $0.panelEnabled = true
+            $0.defaultModelLabel = .with { $0.literal = "默认" }
+            $0.models = [
+                .with { $0.slug = "gemini-pro-orchestrator-neon"; $0.displayName = "Orchestrator"; $0.checked = true },
+                .with { $0.slug = "gemini-4-neon"; $0.displayName = "Gemini 4 Neon" },
+            ]
+            $0.orchestrator = orch
+        }
+
+        let summary = NewTaskModelSummary(vm: vm)
+        #expect(summary.orchestratorSummary == "Opus 5.5 / Hydrogen")
+        #expect(summary.accessibilityLabel.contains("Claude Opus 5.5"))
+
+        render(NewTaskModel(summary: summary, active: false, action: {}))
+        render(
+            NewTaskModelPanel(
+                vm: vm,
+                blocked: nil,
+                onRetryModels: {},
+                onSelectModel: { _, _, _ in },
+                onSelectOrchestrator: { _ in },
+                onClose: {}
+            )
+        )
+        render(
+            OrchestratorRoleEditorView(
+                orch: orch,
+                role: .planner,
+                onRoleChange: { _ in },
+                enabled: true,
+                onSelect: { _ in }
+            )
+        )
+    }
+
     private func render<V: View>(_ view: V) {
         let host = UIHostingController(rootView: view)
         let size = host.sizeThatFits(in: CGSize(width: 390, height: 1200))

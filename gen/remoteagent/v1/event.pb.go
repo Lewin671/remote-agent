@@ -2786,6 +2786,76 @@ func (x *SettingsChanged) GetCompacted() bool {
 	return false
 }
 
+// OrchestratorSelection records the Planner and Executor pair chosen for an
+// Antigravity Orchestrator session or default configuration.
+type OrchestratorSelection struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	PlannerModel   string                 `protobuf:"bytes,1,opt,name=planner_model,json=plannerModel,proto3" json:"planner_model,omitempty"`
+	PlannerEffort  string                 `protobuf:"bytes,2,opt,name=planner_effort,json=plannerEffort,proto3" json:"planner_effort,omitempty"`
+	ExecutorModel  string                 `protobuf:"bytes,3,opt,name=executor_model,json=executorModel,proto3" json:"executor_model,omitempty"`
+	ExecutorEffort string                 `protobuf:"bytes,4,opt,name=executor_effort,json=executorEffort,proto3" json:"executor_effort,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *OrchestratorSelection) Reset() {
+	*x = OrchestratorSelection{}
+	mi := &file_remoteagent_v1_event_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OrchestratorSelection) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OrchestratorSelection) ProtoMessage() {}
+
+func (x *OrchestratorSelection) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_v1_event_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OrchestratorSelection.ProtoReflect.Descriptor instead.
+func (*OrchestratorSelection) Descriptor() ([]byte, []int) {
+	return file_remoteagent_v1_event_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *OrchestratorSelection) GetPlannerModel() string {
+	if x != nil {
+		return x.PlannerModel
+	}
+	return ""
+}
+
+func (x *OrchestratorSelection) GetPlannerEffort() string {
+	if x != nil {
+		return x.PlannerEffort
+	}
+	return ""
+}
+
+func (x *OrchestratorSelection) GetExecutorModel() string {
+	if x != nil {
+		return x.ExecutorModel
+	}
+	return ""
+}
+
+func (x *OrchestratorSelection) GetExecutorEffort() string {
+	if x != nil {
+		return x.ExecutorEffort
+	}
+	return ""
+}
+
 // TurnContext is the configuration the CLI recorded at the start of a
 // turn. Codex sets the approval fields 3 to 6; Claude Code sets
 // permission_mode.
@@ -2803,13 +2873,15 @@ type TurnContext struct {
 	// Claude Code's permission mode: "default" (manual), "acceptEdits",
 	// "plan", "bypassPermissions" or "auto".
 	PermissionMode string `protobuf:"bytes,7,opt,name=permission_mode,json=permissionMode,proto3" json:"permission_mode,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Antigravity Orchestrator planner/executor selection when active.
+	Orchestrator  *OrchestratorSelection `protobuf:"bytes,8,opt,name=orchestrator,proto3" json:"orchestrator,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *TurnContext) Reset() {
 	*x = TurnContext{}
-	mi := &file_remoteagent_v1_event_proto_msgTypes[19]
+	mi := &file_remoteagent_v1_event_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2821,7 +2893,7 @@ func (x *TurnContext) String() string {
 func (*TurnContext) ProtoMessage() {}
 
 func (x *TurnContext) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_event_proto_msgTypes[19]
+	mi := &file_remoteagent_v1_event_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2834,7 +2906,7 @@ func (x *TurnContext) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TurnContext.ProtoReflect.Descriptor instead.
 func (*TurnContext) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_event_proto_rawDescGZIP(), []int{19}
+	return file_remoteagent_v1_event_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *TurnContext) GetModel() string {
@@ -2886,6 +2958,13 @@ func (x *TurnContext) GetPermissionMode() string {
 	return ""
 }
 
+func (x *TurnContext) GetOrchestrator() *OrchestratorSelection {
+	if x != nil {
+		return x.Orchestrator
+	}
+	return nil
+}
+
 type ApprovalRequested struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
 	ApprovalId  string                 `protobuf:"bytes,1,opt,name=approval_id,json=approvalId,proto3" json:"approval_id,omitempty"`
@@ -2905,7 +2984,7 @@ type ApprovalRequested struct {
 
 func (x *ApprovalRequested) Reset() {
 	*x = ApprovalRequested{}
-	mi := &file_remoteagent_v1_event_proto_msgTypes[20]
+	mi := &file_remoteagent_v1_event_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2917,7 +2996,7 @@ func (x *ApprovalRequested) String() string {
 func (*ApprovalRequested) ProtoMessage() {}
 
 func (x *ApprovalRequested) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_event_proto_msgTypes[20]
+	mi := &file_remoteagent_v1_event_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2930,7 +3009,7 @@ func (x *ApprovalRequested) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApprovalRequested.ProtoReflect.Descriptor instead.
 func (*ApprovalRequested) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_event_proto_rawDescGZIP(), []int{20}
+	return file_remoteagent_v1_event_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ApprovalRequested) GetApprovalId() string {
@@ -2993,7 +3072,7 @@ type ApprovalResolved struct {
 
 func (x *ApprovalResolved) Reset() {
 	*x = ApprovalResolved{}
-	mi := &file_remoteagent_v1_event_proto_msgTypes[21]
+	mi := &file_remoteagent_v1_event_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3005,7 +3084,7 @@ func (x *ApprovalResolved) String() string {
 func (*ApprovalResolved) ProtoMessage() {}
 
 func (x *ApprovalResolved) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_event_proto_msgTypes[21]
+	mi := &file_remoteagent_v1_event_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3018,7 +3097,7 @@ func (x *ApprovalResolved) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApprovalResolved.ProtoReflect.Descriptor instead.
 func (*ApprovalResolved) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_event_proto_rawDescGZIP(), []int{21}
+	return file_remoteagent_v1_event_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ApprovalResolved) GetApprovalId() string {
@@ -3052,7 +3131,7 @@ type QuestionOption struct {
 
 func (x *QuestionOption) Reset() {
 	*x = QuestionOption{}
-	mi := &file_remoteagent_v1_event_proto_msgTypes[22]
+	mi := &file_remoteagent_v1_event_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3064,7 +3143,7 @@ func (x *QuestionOption) String() string {
 func (*QuestionOption) ProtoMessage() {}
 
 func (x *QuestionOption) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_event_proto_msgTypes[22]
+	mi := &file_remoteagent_v1_event_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3077,7 +3156,7 @@ func (x *QuestionOption) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QuestionOption.ProtoReflect.Descriptor instead.
 func (*QuestionOption) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_event_proto_rawDescGZIP(), []int{22}
+	return file_remoteagent_v1_event_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *QuestionOption) GetLabel() string {
@@ -3111,7 +3190,7 @@ type Question struct {
 
 func (x *Question) Reset() {
 	*x = Question{}
-	mi := &file_remoteagent_v1_event_proto_msgTypes[23]
+	mi := &file_remoteagent_v1_event_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3123,7 +3202,7 @@ func (x *Question) String() string {
 func (*Question) ProtoMessage() {}
 
 func (x *Question) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_event_proto_msgTypes[23]
+	mi := &file_remoteagent_v1_event_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3136,7 +3215,7 @@ func (x *Question) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Question.ProtoReflect.Descriptor instead.
 func (*Question) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_event_proto_rawDescGZIP(), []int{23}
+	return file_remoteagent_v1_event_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *Question) GetId() string {
@@ -3187,7 +3266,7 @@ type QuestionAsked struct {
 
 func (x *QuestionAsked) Reset() {
 	*x = QuestionAsked{}
-	mi := &file_remoteagent_v1_event_proto_msgTypes[24]
+	mi := &file_remoteagent_v1_event_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3199,7 +3278,7 @@ func (x *QuestionAsked) String() string {
 func (*QuestionAsked) ProtoMessage() {}
 
 func (x *QuestionAsked) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_event_proto_msgTypes[24]
+	mi := &file_remoteagent_v1_event_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3212,7 +3291,7 @@ func (x *QuestionAsked) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QuestionAsked.ProtoReflect.Descriptor instead.
 func (*QuestionAsked) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_event_proto_rawDescGZIP(), []int{24}
+	return file_remoteagent_v1_event_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *QuestionAsked) GetQuestionId() string {
@@ -3246,7 +3325,7 @@ type QuestionAnswer struct {
 
 func (x *QuestionAnswer) Reset() {
 	*x = QuestionAnswer{}
-	mi := &file_remoteagent_v1_event_proto_msgTypes[25]
+	mi := &file_remoteagent_v1_event_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3258,7 +3337,7 @@ func (x *QuestionAnswer) String() string {
 func (*QuestionAnswer) ProtoMessage() {}
 
 func (x *QuestionAnswer) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_event_proto_msgTypes[25]
+	mi := &file_remoteagent_v1_event_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3271,7 +3350,7 @@ func (x *QuestionAnswer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QuestionAnswer.ProtoReflect.Descriptor instead.
 func (*QuestionAnswer) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_event_proto_rawDescGZIP(), []int{25}
+	return file_remoteagent_v1_event_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *QuestionAnswer) GetQuestionId() string {
@@ -3298,7 +3377,7 @@ type QuestionAnswered struct {
 
 func (x *QuestionAnswered) Reset() {
 	*x = QuestionAnswered{}
-	mi := &file_remoteagent_v1_event_proto_msgTypes[26]
+	mi := &file_remoteagent_v1_event_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3310,7 +3389,7 @@ func (x *QuestionAnswered) String() string {
 func (*QuestionAnswered) ProtoMessage() {}
 
 func (x *QuestionAnswered) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_event_proto_msgTypes[26]
+	mi := &file_remoteagent_v1_event_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3323,7 +3402,7 @@ func (x *QuestionAnswered) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QuestionAnswered.ProtoReflect.Descriptor instead.
 func (*QuestionAnswered) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_event_proto_rawDescGZIP(), []int{26}
+	return file_remoteagent_v1_event_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *QuestionAnswered) GetQuestionId() string {
@@ -3360,7 +3439,7 @@ type SessionState struct {
 
 func (x *SessionState) Reset() {
 	*x = SessionState{}
-	mi := &file_remoteagent_v1_event_proto_msgTypes[27]
+	mi := &file_remoteagent_v1_event_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3372,7 +3451,7 @@ func (x *SessionState) String() string {
 func (*SessionState) ProtoMessage() {}
 
 func (x *SessionState) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_event_proto_msgTypes[27]
+	mi := &file_remoteagent_v1_event_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3385,7 +3464,7 @@ func (x *SessionState) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SessionState.ProtoReflect.Descriptor instead.
 func (*SessionState) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_event_proto_rawDescGZIP(), []int{27}
+	return file_remoteagent_v1_event_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *SessionState) GetStatus() SessionStatus {
@@ -3456,7 +3535,7 @@ type InputState struct {
 
 func (x *InputState) Reset() {
 	*x = InputState{}
-	mi := &file_remoteagent_v1_event_proto_msgTypes[28]
+	mi := &file_remoteagent_v1_event_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3468,7 +3547,7 @@ func (x *InputState) String() string {
 func (*InputState) ProtoMessage() {}
 
 func (x *InputState) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_event_proto_msgTypes[28]
+	mi := &file_remoteagent_v1_event_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3481,7 +3560,7 @@ func (x *InputState) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InputState.ProtoReflect.Descriptor instead.
 func (*InputState) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_event_proto_rawDescGZIP(), []int{28}
+	return file_remoteagent_v1_event_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *InputState) GetRequestId() string {
@@ -3560,7 +3639,7 @@ type ScheduledNotification struct {
 
 func (x *ScheduledNotification) Reset() {
 	*x = ScheduledNotification{}
-	mi := &file_remoteagent_v1_event_proto_msgTypes[29]
+	mi := &file_remoteagent_v1_event_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3572,7 +3651,7 @@ func (x *ScheduledNotification) String() string {
 func (*ScheduledNotification) ProtoMessage() {}
 
 func (x *ScheduledNotification) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_event_proto_msgTypes[29]
+	mi := &file_remoteagent_v1_event_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3585,7 +3664,7 @@ func (x *ScheduledNotification) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduledNotification.ProtoReflect.Descriptor instead.
 func (*ScheduledNotification) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_event_proto_rawDescGZIP(), []int{29}
+	return file_remoteagent_v1_event_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *ScheduledNotification) GetTaskId() string {
@@ -3781,7 +3860,12 @@ const file_remoteagent_v1_event_proto_rawDesc = "" +
 	"\x05model\x18\x01 \x01(\tR\x05model\x12\x16\n" +
 	"\x06effort\x18\x02 \x01(\tR\x06effort\x120\n" +
 	"\x04mode\x18\x03 \x01(\x0e2\x1c.remoteagent.v1.ApprovalModeR\x04mode\x12\x1c\n" +
-	"\tcompacted\x18\x04 \x01(\bR\tcompacted\"\x85\x02\n" +
+	"\tcompacted\x18\x04 \x01(\bR\tcompacted\"\xb3\x01\n" +
+	"\x15OrchestratorSelection\x12#\n" +
+	"\rplanner_model\x18\x01 \x01(\tR\fplannerModel\x12%\n" +
+	"\x0eplanner_effort\x18\x02 \x01(\tR\rplannerEffort\x12%\n" +
+	"\x0eexecutor_model\x18\x03 \x01(\tR\rexecutorModel\x12'\n" +
+	"\x0fexecutor_effort\x18\x04 \x01(\tR\x0eexecutorEffort\"\xd0\x02\n" +
 	"\vTurnContext\x12\x14\n" +
 	"\x05model\x18\x01 \x01(\tR\x05model\x12\x16\n" +
 	"\x06effort\x18\x02 \x01(\tR\x06effort\x12'\n" +
@@ -3789,7 +3873,8 @@ const file_remoteagent_v1_event_proto_rawDesc = "" +
 	"\x12approvals_reviewer\x18\x04 \x01(\tR\x11approvalsReviewer\x12\x18\n" +
 	"\asandbox\x18\x05 \x01(\tR\asandbox\x12-\n" +
 	"\x12collaboration_mode\x18\x06 \x01(\tR\x11collaborationMode\x12'\n" +
-	"\x0fpermission_mode\x18\a \x01(\tR\x0epermissionMode\"\x90\x02\n" +
+	"\x0fpermission_mode\x18\a \x01(\tR\x0epermissionMode\x12I\n" +
+	"\forchestrator\x18\b \x01(\v2%.remoteagent.v1.OrchestratorSelectionR\forchestrator\"\x90\x02\n" +
 	"\x11ApprovalRequested\x12\x1f\n" +
 	"\vapproval_id\x18\x01 \x01(\tR\n" +
 	"approvalId\x12\x1b\n" +
@@ -3951,7 +4036,7 @@ func file_remoteagent_v1_event_proto_rawDescGZIP() []byte {
 }
 
 var file_remoteagent_v1_event_proto_enumTypes = make([]protoimpl.EnumInfo, 14)
-var file_remoteagent_v1_event_proto_msgTypes = make([]protoimpl.MessageInfo, 30)
+var file_remoteagent_v1_event_proto_msgTypes = make([]protoimpl.MessageInfo, 31)
 var file_remoteagent_v1_event_proto_goTypes = []any{
 	(OriginKind)(0),               // 0: remoteagent.v1.OriginKind
 	(ImageFormat)(0),              // 1: remoteagent.v1.ImageFormat
@@ -3986,21 +4071,22 @@ var file_remoteagent_v1_event_proto_goTypes = []any{
 	(*RateLimit)(nil),             // 30: remoteagent.v1.RateLimit
 	(*PlanProposed)(nil),          // 31: remoteagent.v1.PlanProposed
 	(*SettingsChanged)(nil),       // 32: remoteagent.v1.SettingsChanged
-	(*TurnContext)(nil),           // 33: remoteagent.v1.TurnContext
-	(*ApprovalRequested)(nil),     // 34: remoteagent.v1.ApprovalRequested
-	(*ApprovalResolved)(nil),      // 35: remoteagent.v1.ApprovalResolved
-	(*QuestionOption)(nil),        // 36: remoteagent.v1.QuestionOption
-	(*Question)(nil),              // 37: remoteagent.v1.Question
-	(*QuestionAsked)(nil),         // 38: remoteagent.v1.QuestionAsked
-	(*QuestionAnswer)(nil),        // 39: remoteagent.v1.QuestionAnswer
-	(*QuestionAnswered)(nil),      // 40: remoteagent.v1.QuestionAnswered
-	(*SessionState)(nil),          // 41: remoteagent.v1.SessionState
-	(*InputState)(nil),            // 42: remoteagent.v1.InputState
-	(*ScheduledNotification)(nil), // 43: remoteagent.v1.ScheduledNotification
-	(*timestamppb.Timestamp)(nil), // 44: google.protobuf.Timestamp
+	(*OrchestratorSelection)(nil), // 33: remoteagent.v1.OrchestratorSelection
+	(*TurnContext)(nil),           // 34: remoteagent.v1.TurnContext
+	(*ApprovalRequested)(nil),     // 35: remoteagent.v1.ApprovalRequested
+	(*ApprovalResolved)(nil),      // 36: remoteagent.v1.ApprovalResolved
+	(*QuestionOption)(nil),        // 37: remoteagent.v1.QuestionOption
+	(*Question)(nil),              // 38: remoteagent.v1.Question
+	(*QuestionAsked)(nil),         // 39: remoteagent.v1.QuestionAsked
+	(*QuestionAnswer)(nil),        // 40: remoteagent.v1.QuestionAnswer
+	(*QuestionAnswered)(nil),      // 41: remoteagent.v1.QuestionAnswered
+	(*SessionState)(nil),          // 42: remoteagent.v1.SessionState
+	(*InputState)(nil),            // 43: remoteagent.v1.InputState
+	(*ScheduledNotification)(nil), // 44: remoteagent.v1.ScheduledNotification
+	(*timestamppb.Timestamp)(nil), // 45: google.protobuf.Timestamp
 }
 var file_remoteagent_v1_event_proto_depIdxs = []int32{
-	44, // 0: remoteagent.v1.Event.time:type_name -> google.protobuf.Timestamp
+	45, // 0: remoteagent.v1.Event.time:type_name -> google.protobuf.Timestamp
 	15, // 1: remoteagent.v1.Event.origin:type_name -> remoteagent.v1.Origin
 	21, // 2: remoteagent.v1.Event.user_message:type_name -> remoteagent.v1.UserMessage
 	23, // 3: remoteagent.v1.Event.agent_message:type_name -> remoteagent.v1.AgentMessage
@@ -4009,20 +4095,20 @@ var file_remoteagent_v1_event_proto_depIdxs = []int32{
 	27, // 6: remoteagent.v1.Event.turn_started:type_name -> remoteagent.v1.TurnStarted
 	28, // 7: remoteagent.v1.Event.turn_ended:type_name -> remoteagent.v1.TurnEnded
 	29, // 8: remoteagent.v1.Event.token_usage:type_name -> remoteagent.v1.TokenUsage
-	33, // 9: remoteagent.v1.Event.turn_context:type_name -> remoteagent.v1.TurnContext
-	34, // 10: remoteagent.v1.Event.approval_requested:type_name -> remoteagent.v1.ApprovalRequested
-	35, // 11: remoteagent.v1.Event.approval_resolved:type_name -> remoteagent.v1.ApprovalResolved
-	38, // 12: remoteagent.v1.Event.question_asked:type_name -> remoteagent.v1.QuestionAsked
-	40, // 13: remoteagent.v1.Event.question_answered:type_name -> remoteagent.v1.QuestionAnswered
-	41, // 14: remoteagent.v1.Event.session_state:type_name -> remoteagent.v1.SessionState
-	42, // 15: remoteagent.v1.Event.input_state:type_name -> remoteagent.v1.InputState
+	34, // 9: remoteagent.v1.Event.turn_context:type_name -> remoteagent.v1.TurnContext
+	35, // 10: remoteagent.v1.Event.approval_requested:type_name -> remoteagent.v1.ApprovalRequested
+	36, // 11: remoteagent.v1.Event.approval_resolved:type_name -> remoteagent.v1.ApprovalResolved
+	39, // 12: remoteagent.v1.Event.question_asked:type_name -> remoteagent.v1.QuestionAsked
+	41, // 13: remoteagent.v1.Event.question_answered:type_name -> remoteagent.v1.QuestionAnswered
+	42, // 14: remoteagent.v1.Event.session_state:type_name -> remoteagent.v1.SessionState
+	43, // 15: remoteagent.v1.Event.input_state:type_name -> remoteagent.v1.InputState
 	31, // 16: remoteagent.v1.Event.plan_proposed:type_name -> remoteagent.v1.PlanProposed
 	32, // 17: remoteagent.v1.Event.settings_changed:type_name -> remoteagent.v1.SettingsChanged
 	20, // 18: remoteagent.v1.Event.tool_started:type_name -> remoteagent.v1.ToolStarted
 	17, // 19: remoteagent.v1.Event.image_generated:type_name -> remoteagent.v1.ImageGenerated
 	19, // 20: remoteagent.v1.Event.plan_answered:type_name -> remoteagent.v1.PlanAnswered
 	18, // 21: remoteagent.v1.Event.session_forked:type_name -> remoteagent.v1.SessionForked
-	43, // 22: remoteagent.v1.Event.scheduled_notification:type_name -> remoteagent.v1.ScheduledNotification
+	44, // 22: remoteagent.v1.Event.scheduled_notification:type_name -> remoteagent.v1.ScheduledNotification
 	0,  // 23: remoteagent.v1.Origin.kind:type_name -> remoteagent.v1.OriginKind
 	2,  // 24: remoteagent.v1.ImageRef.source:type_name -> remoteagent.v1.ImageSource
 	3,  // 25: remoteagent.v1.ImageRef.sync:type_name -> remoteagent.v1.ImageSync
@@ -4040,21 +4126,22 @@ var file_remoteagent_v1_event_proto_depIdxs = []int32{
 	30, // 37: remoteagent.v1.TokenUsage.primary_limit:type_name -> remoteagent.v1.RateLimit
 	30, // 38: remoteagent.v1.TokenUsage.secondary_limit:type_name -> remoteagent.v1.RateLimit
 	8,  // 39: remoteagent.v1.SettingsChanged.mode:type_name -> remoteagent.v1.ApprovalMode
-	44, // 40: remoteagent.v1.ApprovalRequested.deadline:type_name -> google.protobuf.Timestamp
-	9,  // 41: remoteagent.v1.ApprovalResolved.decision:type_name -> remoteagent.v1.ApprovalDecision
-	36, // 42: remoteagent.v1.Question.options:type_name -> remoteagent.v1.QuestionOption
-	37, // 43: remoteagent.v1.QuestionAsked.questions:type_name -> remoteagent.v1.Question
-	39, // 44: remoteagent.v1.QuestionAnswered.answers:type_name -> remoteagent.v1.QuestionAnswer
-	10, // 45: remoteagent.v1.SessionState.status:type_name -> remoteagent.v1.SessionStatus
-	11, // 46: remoteagent.v1.InputState.status:type_name -> remoteagent.v1.InputStatus
-	13, // 47: remoteagent.v1.InputState.stage:type_name -> remoteagent.v1.InputStage
-	12, // 48: remoteagent.v1.InputState.mode:type_name -> remoteagent.v1.SendMode
-	22, // 49: remoteagent.v1.InputState.files:type_name -> remoteagent.v1.SentFile
-	50, // [50:50] is the sub-list for method output_type
-	50, // [50:50] is the sub-list for method input_type
-	50, // [50:50] is the sub-list for extension type_name
-	50, // [50:50] is the sub-list for extension extendee
-	0,  // [0:50] is the sub-list for field type_name
+	33, // 40: remoteagent.v1.TurnContext.orchestrator:type_name -> remoteagent.v1.OrchestratorSelection
+	45, // 41: remoteagent.v1.ApprovalRequested.deadline:type_name -> google.protobuf.Timestamp
+	9,  // 42: remoteagent.v1.ApprovalResolved.decision:type_name -> remoteagent.v1.ApprovalDecision
+	37, // 43: remoteagent.v1.Question.options:type_name -> remoteagent.v1.QuestionOption
+	38, // 44: remoteagent.v1.QuestionAsked.questions:type_name -> remoteagent.v1.Question
+	40, // 45: remoteagent.v1.QuestionAnswered.answers:type_name -> remoteagent.v1.QuestionAnswer
+	10, // 46: remoteagent.v1.SessionState.status:type_name -> remoteagent.v1.SessionStatus
+	11, // 47: remoteagent.v1.InputState.status:type_name -> remoteagent.v1.InputStatus
+	13, // 48: remoteagent.v1.InputState.stage:type_name -> remoteagent.v1.InputStage
+	12, // 49: remoteagent.v1.InputState.mode:type_name -> remoteagent.v1.SendMode
+	22, // 50: remoteagent.v1.InputState.files:type_name -> remoteagent.v1.SentFile
+	51, // [51:51] is the sub-list for method output_type
+	51, // [51:51] is the sub-list for method input_type
+	51, // [51:51] is the sub-list for extension type_name
+	51, // [51:51] is the sub-list for extension extendee
+	0,  // [0:51] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_v1_event_proto_init() }
@@ -4092,7 +4179,7 @@ func file_remoteagent_v1_event_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_remoteagent_v1_event_proto_rawDesc), len(file_remoteagent_v1_event_proto_rawDesc)),
 			NumEnums:      14,
-			NumMessages:   30,
+			NumMessages:   31,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

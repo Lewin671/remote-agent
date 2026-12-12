@@ -189,6 +189,21 @@ type InterruptedScreen interface {
 	Interrupted(styled string) bool
 }
 
+// OrchestratorSupport is optionally implemented by adapters that offer a
+// dual-role or preset Orchestrator model (such as Antigravity).
+type OrchestratorSupport interface {
+	// IsOrchestratorModel reports whether raw names an Orchestrator model
+	// (canonical slug, legacy preset slug, or display name).
+	IsOrchestratorModel(raw string) bool
+	// NormalizeOrchestrator validates and resolves an Orchestrator selection
+	// for a session launching with model (which may be empty for CLI default).
+	// launchSel is written to session settings (nil lets the CLI inherit its
+	// own default); displaySel is persisted on session metadata for display.
+	NormalizeOrchestrator(model string, req, machineDefault *pb.OrchestratorSelection) (resolvedModel string, launchSel, displaySel *pb.OrchestratorSelection, err error)
+	// ValidateOrchestratorSelection checks a saved or requested selection.
+	ValidateOrchestratorSelection(sel *pb.OrchestratorSelection) error
+}
+
 // Launcher starts and resumes the CLI.
 type Launcher interface {
 	// ID is the CLI's short identifier and command name, e.g. "codex", "claude".
@@ -270,6 +285,9 @@ type Launch struct {
 	// FullAccess: the session could be switched to full access when it was
 	// started (Launcher.FullAccess then), for resuming it alike.
 	FullAccess bool
+	// Orchestrator holds an explicit Planner/Executor selection for an
+	// Orchestrator session launch, if any.
+	Orchestrator *pb.OrchestratorSelection
 }
 
 // Source reads what the CLI records.

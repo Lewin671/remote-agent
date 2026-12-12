@@ -32,4 +32,15 @@ public interface DraftSetTextActionOrBuilder extends
    */
   com.google.protobuf.ByteString
       getTextBytes();
+
+  /**
+   * <pre>
+   * When true, preserve current text and immediately flush any pending debounced persistence write
+   * for scope (or all scopes when scope is unset).
+   * </pre>
+   *
+   * <code>bool flush_only = 3 [json_name = "flushOnly"];</code>
+   * @return The flushOnly.
+   */
+  boolean getFlushOnly();
 }

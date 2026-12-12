@@ -54,6 +54,9 @@ import io.github.lewin671.remoteagent.proto.DaemonSettings
 import io.github.lewin671.remoteagent.proto.ListModelsResponse
 import io.github.lewin671.remoteagent.proto.MachineMeta
 import io.github.lewin671.remoteagent.proto.ModelInfo
+import io.github.lewin671.remoteagent.proto.OrchestratorInfo
+import io.github.lewin671.remoteagent.proto.OrchestratorMode
+import io.github.lewin671.remoteagent.proto.OrchestratorRoleModel
 import io.github.lewin671.remoteagent.proto.ProjectPrefs
 import io.github.lewin671.remoteagent.proto.ProjectSummary
 import org.junit.After
@@ -92,6 +95,7 @@ class NewTaskPageTest {
         .addModels(ModelInfo.newBuilder().setSlug("fourth").setDisplayName("Fourth"))
         .addModels(ModelInfo.newBuilder().setSlug("fifth").setDisplayName("Fifth"))
         .addModels(ModelInfo.newBuilder().setSlug("sixth").setDisplayName("Sixth").setDefaultEffort("ultra").addAllEfforts(listOf("low", "medium", "high", "xhigh", "max", "ultra")))
+        .addModels(ModelInfo.newBuilder().setSlug("seventh").setDisplayName("Seventh"))
         .build()
 
     private fun show(vararg ids: String) {
@@ -357,5 +361,108 @@ class NewTaskPageTest {
         show("a")
         ui.onNodeWithTag("new-project", useUnmergedTree = true).assertExists()
         ui.onNodeWithTag("new-machine", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test fun orchestratorDualRoleSubpageEditsPlannerAndExecutorIndependently() {
+        val agyModels = ListModelsResponse.newBuilder()
+            .setDefaultModel("gemini-4-neon")
+            .addModels(ModelInfo.newBuilder().setSlug("gemini-4-neon").setDisplayName("Gemini 4 Neon").setDefaultEffort("medium").addAllEfforts(listOf("low", "medium", "high", "xhigh")))
+            .addModels(ModelInfo.newBuilder().setSlug("gemini-4-carbon").setDisplayName("Gemini 4 Carbon").setDefaultEffort("high").addAllEfforts(listOf("low", "medium", "high")))
+            .addModels(ModelInfo.newBuilder().setSlug("gemini-4-hydrogen").setDisplayName("Gemini 4 Hydrogen").setDefaultEffort("high").addAllEfforts(listOf("low", "medium", "high")))
+            .addModels(
+                ModelInfo.newBuilder()
+                    .setSlug("gemini-pro-orchestrator-neon")
+                    .setDisplayName("Orchestrator")
+                    .setOrchestrator(
+                        OrchestratorInfo.newBuilder()
+                            .setMode(OrchestratorMode.ORCHESTRATOR_MODE_DUAL_ROLE)
+                            .setLaunchSlug("gemini-pro-orchestrator-neon")
+                            .addPlanners(OrchestratorRoleModel.newBuilder().setSlug("gemini-4-neon").setDisplayName("Gemini 4 Neon").addAllEfforts(listOf("low", "medium", "high", "xhigh")).setDefaultEffort("high"))
+                            .addPlanners(OrchestratorRoleModel.newBuilder().setSlug("claude-opus-5-5").setDisplayName("Claude Opus 5.5").addAllEfforts(listOf("low", "medium", "high", "max")).setDefaultEffort("high"))
+                            .addExecutors(OrchestratorRoleModel.newBuilder().setSlug("gemini-4-hydrogen").setDisplayName("Gemini 4 Hydrogen").addAllEfforts(listOf("low", "medium", "high")).setDefaultEffort("high"))
+                            .addExecutors(OrchestratorRoleModel.newBuilder().setSlug("claude-sonnet-5-5").setDisplayName("Claude Sonnet 5.5").addAllEfforts(listOf("low", "medium", "high")).setDefaultEffort("high"))
+                            .setDefaultPlannerModel("gemini-4-neon")
+                            .setDefaultPlannerEffort("high")
+                            .setDefaultExecutorModel("gemini-4-hydrogen")
+                            .setDefaultExecutorEffort("high")
+                            .build(),
+                    ),
+            )
+            .addModels(ModelInfo.newBuilder().setSlug("claude-opus-5-5").setDisplayName("Claude Opus 5.5").setDefaultEffort("high").addAllEfforts(listOf("low", "medium", "high", "max")))
+            .addModels(ModelInfo.newBuilder().setSlug("claude-sonnet-5-5").setDisplayName("Claude Sonnet 5.5").setDefaultEffort("high").addAllEfforts(listOf("low", "medium", "high")))
+            .build()
+        val state = RemoteState(
+            conn = ConnState.ONLINE,
+            loaded = true,
+            synced = true,
+            prefs = PrefsObject(1, ProjectPrefs.newBuilder().setSchema(1).build()),
+            machines = mapOf(
+                "a" to MachineView(
+                    "a", true, 0,
+                    MachineMeta.newBuilder().setHostname("host-a").setProtocolVersion(PEER_PROTOCOL_VERSION)
+                        .addProjects(ProjectSummary.newBuilder().setPath(path))
+                        .addAgents(AgentInfo.newBuilder().setAgent(Agent.AGENT_ANTIGRAVITY))
+                        .build(),
+                ),
+            ),
+        )
+        remote.showForTest(state, modelLists = mapOf(("a" to Agent.AGENT_ANTIGRAVITY) to agyModels))
+        remote.coreHost.openNewSession(path)
+        ui.setContent {
+            RaTheme(ThemeMode.LIGHT) {
+                CompositionLocalProvider(LocalRemote provides remote, LocalNav provides nav) {
+                    val vm by remote.newSessionView.collectAsState()
+                    NewSessionBox(vm, focus = false, onProject = {})
+                }
+            }
+        }
+        io.github.lewin671.remoteagent.awaitUiCondition(ui) {
+            remote.newSessionView.value.modelPanel.modelsCount == 6
+        }
+        ui.waitForIdle()
+        ui.onNodeWithTag("new-model").performClick()
+        // All 6 models are visible without folding.
+        ui.onNodeWithTag("new-model-show-all").assertDoesNotExist()
+        ui.onNodeWithText("Orchestrator").performScrollTo().performClick()
+        remote.coreHost.flushMailboxForTest()
+        ui.waitForIdle()
+        ui.runOnIdle {
+            val v = remote.newSessionView.value
+            Assert.assertEquals(
+                "model=${v.config.model} hasOrch=${v.modelPanel.hasOrchestrator()} mode=${v.modelPanel.orchestrator.mode} enabled=${v.modelPanel.panelEnabled} agent=${v.config.agent}",
+                "gemini-pro-orchestrator-neon",
+                v.config.model,
+            )
+            Assert.assertTrue("expected orchestrator panel", v.modelPanel.hasOrchestrator())
+        }
+        // Pair card appears with default Neon / Hydrogen pairing.
+        ui.onNodeWithTag("orch-pair-planner").performScrollTo().assertExists().performClick()
+        ui.onNodeWithTag("orch-subpage").assertExists()
+        ui.onNodeWithText("Claude Opus 5.5").performScrollTo().performClick()
+        remote.coreHost.flushMailboxForTest()
+        ui.waitForIdle()
+        ui.onNodeWithText("max").performScrollTo().performClick()
+        remote.coreHost.flushMailboxForTest()
+        ui.waitForIdle()
+        ui.runOnIdle {
+            val orch = remote.newSessionView.value.config.orchestrator
+            Assert.assertEquals("after max click: planner=${orch.plannerModel} eff=${orch.plannerEffort}", "max", orch.plannerEffort)
+        }
+        // Switch to Executor tab and pick Claude Sonnet 5.5 @ medium without changing Planner.
+        ui.onNodeWithTag("orch-tab-executor").performScrollTo().performClick()
+        ui.onNodeWithText("Claude Sonnet 5.5").performScrollTo().performClick()
+        remote.coreHost.flushMailboxForTest()
+        ui.waitForIdle()
+        ui.onNodeWithText("medium").performScrollTo().performClick()
+        remote.coreHost.flushMailboxForTest()
+        ui.waitForIdle()
+        ui.runOnIdle {
+            val orch = remote.newSessionView.value.config.orchestrator
+            Assert.assertEquals("claude-opus-5-5", orch.plannerModel)
+            Assert.assertEquals("max", orch.plannerEffort)
+            Assert.assertEquals("claude-sonnet-5-5", orch.executorModel)
+            Assert.assertEquals("medium", orch.executorEffort)
+            Assert.assertEquals("Opus 5.5 / Sonnet 5.5", remote.newSessionView.value.orchestratorSummary)
+        }
     }
 }

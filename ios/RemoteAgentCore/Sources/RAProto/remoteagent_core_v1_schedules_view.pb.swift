@@ -2404,6 +2404,15 @@ public struct PBScheduleModelPanelView: @unchecked Sendable {
   /// Clears the value of `effortNote`. Subsequent reads from it will return its default value.
   public mutating func clearEffortNote() {_uniqueStorage()._effortNote = nil}
 
+  public var orchestrator: PBCoreOrchestratorPanelView {
+    get {return _storage._orchestrator ?? PBCoreOrchestratorPanelView()}
+    set {_uniqueStorage()._orchestrator = newValue}
+  }
+  /// Returns true if `orchestrator` has been explicitly set.
+  public var hasOrchestrator: Bool {return _storage._orchestrator != nil}
+  /// Clears the value of `orchestrator`. Subsequent reads from it will return its default value.
+  public mutating func clearOrchestrator() {_uniqueStorage()._orchestrator = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -2735,6 +2744,11 @@ public struct PBScheduleFormViewModel: @unchecked Sendable {
   public var hasFullAccessConfirmAction: Bool {return _storage._fullAccessConfirmAction != nil}
   /// Clears the value of `fullAccessConfirmAction`. Subsequent reads from it will return its default value.
   public mutating func clearFullAccessConfirmAction() {_uniqueStorage()._fullAccessConfirmAction = nil}
+
+  public var orchestratorSummary: String {
+    get {return _storage._orchestratorSummary}
+    set {_uniqueStorage()._orchestratorSummary = newValue}
+  }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -3249,6 +3263,42 @@ public struct PBScheduleFormSelectModelAction: Sendable {
   /// Clears the value of `mode`. Subsequent reads from it will return its default value.
   public mutating func clearMode() {self._mode = nil}
 
+  public var orchestratorPlannerModel: String {
+    get {return _orchestratorPlannerModel ?? String()}
+    set {_orchestratorPlannerModel = newValue}
+  }
+  /// Returns true if `orchestratorPlannerModel` has been explicitly set.
+  public var hasOrchestratorPlannerModel: Bool {return self._orchestratorPlannerModel != nil}
+  /// Clears the value of `orchestratorPlannerModel`. Subsequent reads from it will return its default value.
+  public mutating func clearOrchestratorPlannerModel() {self._orchestratorPlannerModel = nil}
+
+  public var orchestratorPlannerEffort: String {
+    get {return _orchestratorPlannerEffort ?? String()}
+    set {_orchestratorPlannerEffort = newValue}
+  }
+  /// Returns true if `orchestratorPlannerEffort` has been explicitly set.
+  public var hasOrchestratorPlannerEffort: Bool {return self._orchestratorPlannerEffort != nil}
+  /// Clears the value of `orchestratorPlannerEffort`. Subsequent reads from it will return its default value.
+  public mutating func clearOrchestratorPlannerEffort() {self._orchestratorPlannerEffort = nil}
+
+  public var orchestratorExecutorModel: String {
+    get {return _orchestratorExecutorModel ?? String()}
+    set {_orchestratorExecutorModel = newValue}
+  }
+  /// Returns true if `orchestratorExecutorModel` has been explicitly set.
+  public var hasOrchestratorExecutorModel: Bool {return self._orchestratorExecutorModel != nil}
+  /// Clears the value of `orchestratorExecutorModel`. Subsequent reads from it will return its default value.
+  public mutating func clearOrchestratorExecutorModel() {self._orchestratorExecutorModel = nil}
+
+  public var orchestratorExecutorEffort: String {
+    get {return _orchestratorExecutorEffort ?? String()}
+    set {_orchestratorExecutorEffort = newValue}
+  }
+  /// Returns true if `orchestratorExecutorEffort` has been explicitly set.
+  public var hasOrchestratorExecutorEffort: Bool {return self._orchestratorExecutorEffort != nil}
+  /// Clears the value of `orchestratorExecutorEffort`. Subsequent reads from it will return its default value.
+  public mutating func clearOrchestratorExecutorEffort() {self._orchestratorExecutorEffort = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -3256,6 +3306,10 @@ public struct PBScheduleFormSelectModelAction: Sendable {
   fileprivate var _model: String? = nil
   fileprivate var _effort: String? = nil
   fileprivate var _mode: PBApprovalMode? = nil
+  fileprivate var _orchestratorPlannerModel: String? = nil
+  fileprivate var _orchestratorPlannerEffort: String? = nil
+  fileprivate var _orchestratorExecutorModel: String? = nil
+  fileprivate var _orchestratorExecutorEffort: String? = nil
 }
 
 public struct PBScheduleFormUpdateTimingAction: @unchecked Sendable {
@@ -6072,7 +6126,7 @@ extension PBScheduleModeOptionView: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
 extension PBScheduleModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScheduleModelPanelView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{4}\u{2}models_error\0\u{3}default_model_label\0\u{3}default_model_checked\0\u{1}models\0\u{3}effort_choices\0\u{3}selected_effort\0\u{3}panel_enabled\0\u{3}has_more_models\0\u{3}panel_state\0\u{3}loading_text\0\u{3}effort_note\0\u{b}models_loading\0\u{c}\u{1}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{4}\u{2}models_error\0\u{3}default_model_label\0\u{3}default_model_checked\0\u{1}models\0\u{3}effort_choices\0\u{3}selected_effort\0\u{3}panel_enabled\0\u{3}has_more_models\0\u{3}panel_state\0\u{3}loading_text\0\u{3}effort_note\0\u{1}orchestrator\0\u{b}models_loading\0\u{c}\u{1}\u{1}")
 
   fileprivate class _StorageClass {
     var _modelsError: PBCoreText? = nil
@@ -6086,6 +6140,7 @@ extension PBScheduleModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._Messag
     var _panelState: PBCoreNewSessionModelPanelState = .unspecified
     var _loadingText: PBCoreText? = nil
     var _effortNote: PBCoreText? = nil
+    var _orchestrator: PBCoreOrchestratorPanelView? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -6107,6 +6162,7 @@ extension PBScheduleModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._Messag
       _panelState = source._panelState
       _loadingText = source._loadingText
       _effortNote = source._effortNote
+      _orchestrator = source._orchestrator
     }
   }
 
@@ -6136,6 +6192,7 @@ extension PBScheduleModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._Messag
         case 10: try { try decoder.decodeSingularEnumField(value: &_storage._panelState) }()
         case 11: try { try decoder.decodeSingularMessageField(value: &_storage._loadingText) }()
         case 12: try { try decoder.decodeSingularMessageField(value: &_storage._effortNote) }()
+        case 13: try { try decoder.decodeSingularMessageField(value: &_storage._orchestrator) }()
         default: break
         }
       }
@@ -6181,6 +6238,9 @@ extension PBScheduleModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._Messag
       try { if let v = _storage._effortNote {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
       } }()
+      try { if let v = _storage._orchestrator {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -6201,6 +6261,7 @@ extension PBScheduleModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._Messag
         if _storage._panelState != rhs_storage._panelState {return false}
         if _storage._loadingText != rhs_storage._loadingText {return false}
         if _storage._effortNote != rhs_storage._effortNote {return false}
+        if _storage._orchestrator != rhs_storage._orchestrator {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -6256,7 +6317,7 @@ extension PBScheduleFormNoticeView: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
 extension PBScheduleFormViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScheduleFormViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}form_key\0\u{1}mode\0\u{1}open\0\u{3}machine_id\0\u{3}task_id\0\u{3}session_id\0\u{3}project_key\0\u{3}lock_machine\0\u{1}message\0\u{4}\u{2}message_too_long\0\u{3}message_error\0\u{1}title\0\u{3}title_placeholder\0\u{3}auto_title\0\u{3}notify_on_finish\0\u{3}timing_summary\0\u{1}timing\0\u{3}project_name\0\u{4}\u{2}has_project\0\u{3}project_choices\0\u{3}machine_name\0\u{3}machine_selectable\0\u{3}machine_choices\0\u{1}agent\0\u{3}agent_name\0\u{3}available_agents\0\u{1}model\0\u{1}effort\0\u{3}model_label\0\u{3}effort_label\0\u{3}model_panel\0\u{3}approval_mode\0\u{3}approval_mode_label\0\u{3}approval_mode_is_danger\0\u{3}mode_choices\0\u{3}requires_full_access_confirm\0\u{3}location_text\0\u{1}editable\0\u{3}can_submit\0\u{3}submit_label\0\u{3}submit_disabled_reason\0\u{3}has_unsaved_changes\0\u{1}notices\0\u{1}mutation\0\u{3}full_access_confirm_title\0\u{3}full_access_confirm_body\0\u{3}full_access_confirm_action\0\u{b}message_valid\0\u{b}project_short_path\0\u{c}\u{a}\u{1}\u{c}\u{14}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}form_key\0\u{1}mode\0\u{1}open\0\u{3}machine_id\0\u{3}task_id\0\u{3}session_id\0\u{3}project_key\0\u{3}lock_machine\0\u{1}message\0\u{4}\u{2}message_too_long\0\u{3}message_error\0\u{1}title\0\u{3}title_placeholder\0\u{3}auto_title\0\u{3}notify_on_finish\0\u{3}timing_summary\0\u{1}timing\0\u{3}project_name\0\u{4}\u{2}has_project\0\u{3}project_choices\0\u{3}machine_name\0\u{3}machine_selectable\0\u{3}machine_choices\0\u{1}agent\0\u{3}agent_name\0\u{3}available_agents\0\u{1}model\0\u{1}effort\0\u{3}model_label\0\u{3}effort_label\0\u{3}model_panel\0\u{3}approval_mode\0\u{3}approval_mode_label\0\u{3}approval_mode_is_danger\0\u{3}mode_choices\0\u{3}requires_full_access_confirm\0\u{3}location_text\0\u{1}editable\0\u{3}can_submit\0\u{3}submit_label\0\u{3}submit_disabled_reason\0\u{3}has_unsaved_changes\0\u{1}notices\0\u{1}mutation\0\u{3}full_access_confirm_title\0\u{3}full_access_confirm_body\0\u{3}full_access_confirm_action\0\u{3}orchestrator_summary\0\u{b}message_valid\0\u{b}project_short_path\0\u{c}\u{a}\u{1}\u{c}\u{14}\u{1}")
 
   fileprivate class _StorageClass {
     var _formKey: String = String()
@@ -6306,6 +6367,7 @@ extension PBScheduleFormViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
     var _fullAccessConfirmTitle: PBCoreText? = nil
     var _fullAccessConfirmBody: PBCoreText? = nil
     var _fullAccessConfirmAction: PBCoreText? = nil
+    var _orchestratorSummary: String = String()
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -6363,6 +6425,7 @@ extension PBScheduleFormViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
       _fullAccessConfirmTitle = source._fullAccessConfirmTitle
       _fullAccessConfirmBody = source._fullAccessConfirmBody
       _fullAccessConfirmAction = source._fullAccessConfirmAction
+      _orchestratorSummary = source._orchestratorSummary
     }
   }
 
@@ -6428,6 +6491,7 @@ extension PBScheduleFormViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
         case 47: try { try decoder.decodeSingularMessageField(value: &_storage._fullAccessConfirmTitle) }()
         case 48: try { try decoder.decodeSingularMessageField(value: &_storage._fullAccessConfirmBody) }()
         case 49: try { try decoder.decodeSingularMessageField(value: &_storage._fullAccessConfirmAction) }()
+        case 50: try { try decoder.decodeSingularStringField(value: &_storage._orchestratorSummary) }()
         default: break
         }
       }
@@ -6581,6 +6645,9 @@ extension PBScheduleFormViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
       try { if let v = _storage._fullAccessConfirmAction {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 49)
       } }()
+      if !_storage._orchestratorSummary.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._orchestratorSummary, fieldNumber: 50)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -6637,6 +6704,7 @@ extension PBScheduleFormViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
         if _storage._fullAccessConfirmTitle != rhs_storage._fullAccessConfirmTitle {return false}
         if _storage._fullAccessConfirmBody != rhs_storage._fullAccessConfirmBody {return false}
         if _storage._fullAccessConfirmAction != rhs_storage._fullAccessConfirmAction {return false}
+        if _storage._orchestratorSummary != rhs_storage._orchestratorSummary {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -7763,7 +7831,7 @@ extension PBScheduleFormSelectAgentAction: SwiftProtobuf.Message, SwiftProtobuf.
 
 extension PBScheduleFormSelectModelAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScheduleFormSelectModelAction"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}form_key\0\u{1}model\0\u{1}effort\0\u{1}mode\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}form_key\0\u{1}model\0\u{1}effort\0\u{1}mode\0\u{3}orchestrator_planner_model\0\u{3}orchestrator_planner_effort\0\u{3}orchestrator_executor_model\0\u{3}orchestrator_executor_effort\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -7775,6 +7843,10 @@ extension PBScheduleFormSelectModelAction: SwiftProtobuf.Message, SwiftProtobuf.
       case 2: try { try decoder.decodeSingularStringField(value: &self._model) }()
       case 3: try { try decoder.decodeSingularStringField(value: &self._effort) }()
       case 4: try { try decoder.decodeSingularEnumField(value: &self._mode) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self._orchestratorPlannerModel) }()
+      case 6: try { try decoder.decodeSingularStringField(value: &self._orchestratorPlannerEffort) }()
+      case 7: try { try decoder.decodeSingularStringField(value: &self._orchestratorExecutorModel) }()
+      case 8: try { try decoder.decodeSingularStringField(value: &self._orchestratorExecutorEffort) }()
       default: break
       }
     }
@@ -7797,6 +7869,18 @@ extension PBScheduleFormSelectModelAction: SwiftProtobuf.Message, SwiftProtobuf.
     try { if let v = self._mode {
       try visitor.visitSingularEnumField(value: v, fieldNumber: 4)
     } }()
+    try { if let v = self._orchestratorPlannerModel {
+      try visitor.visitSingularStringField(value: v, fieldNumber: 5)
+    } }()
+    try { if let v = self._orchestratorPlannerEffort {
+      try visitor.visitSingularStringField(value: v, fieldNumber: 6)
+    } }()
+    try { if let v = self._orchestratorExecutorModel {
+      try visitor.visitSingularStringField(value: v, fieldNumber: 7)
+    } }()
+    try { if let v = self._orchestratorExecutorEffort {
+      try visitor.visitSingularStringField(value: v, fieldNumber: 8)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -7805,6 +7889,10 @@ extension PBScheduleFormSelectModelAction: SwiftProtobuf.Message, SwiftProtobuf.
     if lhs._model != rhs._model {return false}
     if lhs._effort != rhs._effort {return false}
     if lhs._mode != rhs._mode {return false}
+    if lhs._orchestratorPlannerModel != rhs._orchestratorPlannerModel {return false}
+    if lhs._orchestratorPlannerEffort != rhs._orchestratorPlannerEffort {return false}
+    if lhs._orchestratorExecutorModel != rhs._orchestratorExecutorModel {return false}
+    if lhs._orchestratorExecutorEffort != rhs._orchestratorExecutorEffort {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

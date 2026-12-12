@@ -345,6 +345,81 @@ func TestSettingsAndSessionArgs(t *testing.T) {
 	if _, err := d.sessionArgs(agyWithCatalog, &pb.CreateSessionRequest{Model: "Unknown Display Name"}); err == nil || !strings.Contains(err.Error(), "remote-agent models agy") {
 		t.Fatalf("expected actionable models hint, got %v", err)
 	}
+
+	// Dual-role Antigravity Orchestrator settings validation and launch spec resolution.
+	dualScript := filepath.Join(t.TempDir(), "fake-agy-dual")
+	dualBody := "#!/bin/sh\n" +
+		"if [ \"$1\" = \"--version\" ]; then echo '1.5.30'; exit 0; fi\n" +
+		"cat <<'EOF'\n" +
+		"gemini-4-neon-high Gemini 4 Neon (High)\n" +
+		"gemini-4-neon-xhigh Gemini 4 Neon (XHigh)\n" +
+		"gemini-4-carbon-high Gemini 4 Carbon (High)\n" +
+		"gemini-4-hydrogen-high Gemini 4 Hydrogen (High)\n" +
+		"gemini-pro-orchestrator-neon Orchestrator (Neon)\n" +
+		"gemini-pro-orchestrator Orchestrator (Carbon)\n" +
+		"claude-opus-5-5-high Claude Opus 5.5 (High)\n" +
+		"claude-sonnet-5-5-medium Claude Sonnet 5.5 (Medium)\n" +
+		"EOF\n"
+	if err := os.WriteFile(dualScript, []byte(dualBody), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	dualAgy := antigravity.New(dualScript, t.TempDir())
+	if _, err := d.updateSettings(&pb.DaemonSettings{
+		ApprovalTimeoutSeconds: 300,
+		Antigravity: &pb.AgentDefaults{
+			Model: "gemini-pro-orchestrator-neon",
+			Orchestrator: &pb.OrchestratorSelection{
+				PlannerModel:   "claude-opus-5-5",
+				PlannerEffort:  "high",
+				ExecutorModel:  "claude-sonnet-5-5",
+				ExecutorEffort: "medium",
+			},
+		},
+	}); err != nil {
+		t.Fatalf("valid orchestrator default failed: %v", err)
+	}
+	specDef, err := d.sessionLaunchSpecContext(context.Background(), dualAgy, &pb.CreateSessionRequest{})
+	if err != nil {
+		t.Fatalf("default orchestrator spec failed: %v", err)
+	}
+	if specDef.launchOrch == nil || specDef.launchOrch.PlannerModel != "claude-opus-5-5" || specDef.launchOrch.ExecutorEffort != "medium" {
+		t.Fatalf("inherited machine default orchestrator = %+v", specDef.launchOrch)
+	}
+	// Switching to a regular model must not inherit machine default orchestrator.
+	specReg, err := d.sessionLaunchSpecContext(context.Background(), dualAgy, &pb.CreateSessionRequest{Model: "gemini-4-neon", Effort: "xhigh"})
+	if err != nil {
+		t.Fatalf("regular model spec failed: %v", err)
+	}
+	if specReg.launchOrch != nil || specReg.displayOrch != nil {
+		t.Fatalf("regular model inherited orchestrator: %+v", specReg)
+	}
+	// Explicit orchestrator selection overrides machine default.
+	specExplicit, err := d.sessionLaunchSpecContext(context.Background(), dualAgy, &pb.CreateSessionRequest{
+		Model: "Orchestrator",
+		Orchestrator: &pb.OrchestratorSelection{
+			PlannerModel:   "gemini-4-carbon",
+			PlannerEffort:  "high",
+			ExecutorModel:  "gemini-4-neon",
+			ExecutorEffort: "xhigh",
+		},
+	})
+	if err != nil {
+		t.Fatalf("explicit orchestrator spec failed: %v", err)
+	}
+	if !strings.Contains(strings.Join(specExplicit.args, " "), "--model gemini-pro-orchestrator-neon") ||
+		specExplicit.launchOrch.PlannerModel != "gemini-4-carbon" || specExplicit.launchOrch.ExecutorEffort != "xhigh" {
+		t.Fatalf("unexpected explicit orchestrator spec: %+v", specExplicit)
+	}
+	// Invalid effort in machine defaults is rejected.
+	if _, err := d.updateSettings(&pb.DaemonSettings{
+		ApprovalTimeoutSeconds: 300,
+		Antigravity: &pb.AgentDefaults{
+			Model:        "gemini-pro-orchestrator-neon",
+			Orchestrator: &pb.OrchestratorSelection{PlannerModel: "gemini-4-neon", PlannerEffort: "invalid"},
+		},
+	}); err == nil {
+		t.Fatal("accepted invalid orchestrator effort in daemon settings")
+	}
 }
 
 func mustSessionArgs(t *testing.T, d *Daemon, ag agent.Adapter, req *pb.CreateSessionRequest) []string {

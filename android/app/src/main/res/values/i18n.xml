@@ -629,6 +629,19 @@
     <string name="models_extended_window" formatted="false">"1M"</string>
     <string name="models_fixed_effort">"推理强度固定为 %1$s"</string>
     <string name="models_load_failed_reason">"没能读取模型列表，会用 %1$s 自己的默认模型：%2$s"</string>
+    <string name="models_orchestrator_executor" formatted="false">"执行"</string>
+    <string name="models_orchestrator_executor_desc" formatted="false">"编辑文件、运行构建与测试"</string>
+    <string name="models_orchestrator_executor_line">"执行 · %1$s"</string>
+    <string name="models_orchestrator_executor_model" formatted="false">"执行模型"</string>
+    <string name="models_orchestrator_fixed_note">"固定由 %2$s 规划、%1$s 执行"</string>
+    <string name="models_orchestrator_pair_title" formatted="false">"当前搭配"</string>
+    <string name="models_orchestrator_planner" formatted="false">"规划"</string>
+    <string name="models_orchestrator_planner_desc" formatted="false">"分析代码、制定方案与审查进度"</string>
+    <string name="models_orchestrator_planner_line">"规划 · %1$s"</string>
+    <string name="models_orchestrator_planner_model" formatted="false">"规划模型"</string>
+    <string name="models_orchestrator_roles_label" formatted="false">"Orchestrator 角色"</string>
+    <string name="models_orchestrator_same_model_note" formatted="false">"规划与执行配置相同，将直接以单模型运行"</string>
+    <string name="models_orchestrator_summary_a11y">"模型：Orchestrator，规划 %2$s，执行 %1$s"</string>
     <string name="models_reading_machine">"读取 %1$s 的设置…"</string>
     <string name="models_standard_only" formatted="false">"标准 200k · 这个模型只有标准窗口"</string>
     <string name="models_standard_window" formatted="false">"标准 200k"</string>

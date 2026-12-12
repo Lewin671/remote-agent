@@ -617,6 +617,19 @@ public enum L10n {
     public static func modelsIosChooseHint(locale: String = MessageLocale.current) -> String { f("models_ios_choose_hint", locale) }
     public static func modelsIosPicker(locale: String = MessageLocale.current) -> String { f("models_ios_picker", locale) }
     public static func modelsLoadFailedReason(agent: String, reason: String, locale: String = MessageLocale.current) -> String { f("models_load_failed_reason", locale, [agent, reason]) }
+    public static func modelsOrchestratorExecutor(locale: String = MessageLocale.current) -> String { f("models_orchestrator_executor", locale) }
+    public static func modelsOrchestratorExecutorDesc(locale: String = MessageLocale.current) -> String { f("models_orchestrator_executor_desc", locale) }
+    public static func modelsOrchestratorExecutorLine(value: String, locale: String = MessageLocale.current) -> String { f("models_orchestrator_executor_line", locale, [value]) }
+    public static func modelsOrchestratorExecutorModel(locale: String = MessageLocale.current) -> String { f("models_orchestrator_executor_model", locale) }
+    public static func modelsOrchestratorFixedNote(executor: String, planner: String, locale: String = MessageLocale.current) -> String { f("models_orchestrator_fixed_note", locale, [executor, planner]) }
+    public static func modelsOrchestratorPairTitle(locale: String = MessageLocale.current) -> String { f("models_orchestrator_pair_title", locale) }
+    public static func modelsOrchestratorPlanner(locale: String = MessageLocale.current) -> String { f("models_orchestrator_planner", locale) }
+    public static func modelsOrchestratorPlannerDesc(locale: String = MessageLocale.current) -> String { f("models_orchestrator_planner_desc", locale) }
+    public static func modelsOrchestratorPlannerLine(value: String, locale: String = MessageLocale.current) -> String { f("models_orchestrator_planner_line", locale, [value]) }
+    public static func modelsOrchestratorPlannerModel(locale: String = MessageLocale.current) -> String { f("models_orchestrator_planner_model", locale) }
+    public static func modelsOrchestratorRolesLabel(locale: String = MessageLocale.current) -> String { f("models_orchestrator_roles_label", locale) }
+    public static func modelsOrchestratorSameModelNote(locale: String = MessageLocale.current) -> String { f("models_orchestrator_same_model_note", locale) }
+    public static func modelsOrchestratorSummaryA11Y(executor: String, planner: String, locale: String = MessageLocale.current) -> String { f("models_orchestrator_summary_a11y", locale, [executor, planner]) }
     public static func modelsReadingMachine(name: String, locale: String = MessageLocale.current) -> String { f("models_reading_machine", locale, [name]) }
     public static func modelsStandardOnly(locale: String = MessageLocale.current) -> String { f("models_standard_only", locale) }
     public static func modelsStandardWindow(locale: String = MessageLocale.current) -> String { f("models_standard_window", locale) }
@@ -2667,6 +2680,19 @@ public enum L10nMessage {
     public static func modelsIosChooseHint() -> LocalizedMessage { .init(key: "models_ios_choose_hint") }
     public static func modelsIosPicker() -> LocalizedMessage { .init(key: "models_ios_picker") }
     public static func modelsLoadFailedReason(agent: String, reason: String) -> LocalizedMessage { .init(key: "models_load_failed_reason", arguments: [.string(agent), .string(reason)]) }
+    public static func modelsOrchestratorExecutor() -> LocalizedMessage { .init(key: "models_orchestrator_executor") }
+    public static func modelsOrchestratorExecutorDesc() -> LocalizedMessage { .init(key: "models_orchestrator_executor_desc") }
+    public static func modelsOrchestratorExecutorLine(value: String) -> LocalizedMessage { .init(key: "models_orchestrator_executor_line", arguments: [.string(value)]) }
+    public static func modelsOrchestratorExecutorModel() -> LocalizedMessage { .init(key: "models_orchestrator_executor_model") }
+    public static func modelsOrchestratorFixedNote(executor: String, planner: String) -> LocalizedMessage { .init(key: "models_orchestrator_fixed_note", arguments: [.string(executor), .string(planner)]) }
+    public static func modelsOrchestratorPairTitle() -> LocalizedMessage { .init(key: "models_orchestrator_pair_title") }
+    public static func modelsOrchestratorPlanner() -> LocalizedMessage { .init(key: "models_orchestrator_planner") }
+    public static func modelsOrchestratorPlannerDesc() -> LocalizedMessage { .init(key: "models_orchestrator_planner_desc") }
+    public static func modelsOrchestratorPlannerLine(value: String) -> LocalizedMessage { .init(key: "models_orchestrator_planner_line", arguments: [.string(value)]) }
+    public static func modelsOrchestratorPlannerModel() -> LocalizedMessage { .init(key: "models_orchestrator_planner_model") }
+    public static func modelsOrchestratorRolesLabel() -> LocalizedMessage { .init(key: "models_orchestrator_roles_label") }
+    public static func modelsOrchestratorSameModelNote() -> LocalizedMessage { .init(key: "models_orchestrator_same_model_note") }
+    public static func modelsOrchestratorSummaryA11Y(executor: String, planner: String) -> LocalizedMessage { .init(key: "models_orchestrator_summary_a11y", arguments: [.string(executor), .string(planner)]) }
     public static func modelsReadingMachine(name: String) -> LocalizedMessage { .init(key: "models_reading_machine", arguments: [.string(name)]) }
     public static func modelsStandardOnly() -> LocalizedMessage { .init(key: "models_standard_only") }
     public static func modelsStandardWindow() -> LocalizedMessage { .init(key: "models_standard_window") }
@@ -4380,19 +4406,21 @@ machine_status.pressure_high,machine_status.pressure_normal,machine_status.show_
 machine_status.storage_exhausted,machine_status.title,machine_status.top_usage,machine_status.unavailable
 machine_status.view_usage,markdown.collapse,markdown.copy_code,markdown.copy_failed,markdown.expand
 markdown.ios_task_done,markdown.ios_task_todo,models.all,models.back,models.context_window,models.default,models.effort
-models.effort_default,models.extended_window,models.ios_choose_hint,models.ios_picker,models.standard_only
-models.standard_window,models.title,models.unknown_cli,modes.account_no_auto,modes.account_unsupported
-modes.agy_ask_desc,modes.agy_plan_desc,modes.ask,modes.ask_desc,modes.ask_generic_desc,modes.auto,modes.full_access
-modes.full_current_note,modes.full_new_note,modes.full_title,modes.locked_note,modes.model_no_auto
-modes.permission_notice,modes.plan,modes.switch,modes.switching,modes.title,new_session.abandon_start
-new_session.android_abandon,new_session.change_defaults,new_session.change_machine,new_session.change_model
-new_session.choose_cli,new_session.cli_picker_label,new_session.default_model,new_session.draft_kept
-new_session.enable_agent,new_session.expired_start,new_session.first_message,new_session.follow_cli
-new_session.ios_abandon,new_session.ios_attach,new_session.ios_change_computer,new_session.ios_change_project
-new_session.ios_choose_project,new_session.ios_cli_label,new_session.ios_describe,new_session.ios_prompt_label
-new_session.ios_start,new_session.ios_where,new_session.permissions,new_session.prompt,new_session.reading_previous
-new_session.reading_settings,new_session.removed_blocked,new_session.retry_save,new_session.save_failed
-new_session.saved_machine_unavailable_choose,new_session.start,new_session.unexpected_reply
+models.effort_default,models.extended_window,models.ios_choose_hint,models.ios_picker,models.orchestrator_executor
+models.orchestrator_executor_desc,models.orchestrator_executor_model,models.orchestrator_pair_title
+models.orchestrator_planner,models.orchestrator_planner_desc,models.orchestrator_planner_model
+models.orchestrator_roles_label,models.orchestrator_same_model_note,models.standard_only,models.standard_window
+models.title,models.unknown_cli,modes.account_no_auto,modes.account_unsupported,modes.agy_ask_desc,modes.agy_plan_desc
+modes.ask,modes.ask_desc,modes.ask_generic_desc,modes.auto,modes.full_access,modes.full_current_note,modes.full_new_note
+modes.full_title,modes.locked_note,modes.model_no_auto,modes.permission_notice,modes.plan,modes.switch,modes.switching
+modes.title,new_session.abandon_start,new_session.android_abandon,new_session.change_defaults,new_session.change_machine
+new_session.change_model,new_session.choose_cli,new_session.cli_picker_label,new_session.default_model
+new_session.draft_kept,new_session.enable_agent,new_session.expired_start,new_session.first_message
+new_session.follow_cli,new_session.ios_abandon,new_session.ios_attach,new_session.ios_change_computer
+new_session.ios_change_project,new_session.ios_choose_project,new_session.ios_cli_label,new_session.ios_describe
+new_session.ios_prompt_label,new_session.ios_start,new_session.ios_where,new_session.permissions,new_session.prompt
+new_session.reading_previous,new_session.reading_settings,new_session.removed_blocked,new_session.retry_save
+new_session.save_failed,new_session.saved_machine_unavailable_choose,new_session.start,new_session.unexpected_reply
 new_session.unknown_start_retry,notifications.android_a_conversation_turn_finished
 notifications.android_a_session_needs_your_attention,notifications.android_background_push_is_disabled_in_this_build
 notifications.android_fix,notifications.android_system_notification_permission_is_disabled
@@ -4912,6 +4940,10 @@ markdown.line_count=i:count
 models.default_named=s:model
 models.fixed_effort=s:effort
 models.load_failed_reason=s:agent,s:reason
+models.orchestrator_executor_line=s:value
+models.orchestrator_fixed_note=s:executor,s:planner
+models.orchestrator_planner_line=s:value
+models.orchestrator_summary_a11y=s:executor,s:planner
 models.reading_machine=s:name
 models.summary_effort_label=s:effort,s:model
 models.summary_label=s:model

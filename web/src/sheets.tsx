@@ -330,15 +330,36 @@ export function SessionSheet({
               </div>
             </div>
           </div>
-          <div className="fl">{i18n.t("models.effort")}</div>
-          <div className="list">
-            <div className="mi dis" aria-disabled="true">
-              <div className="mt">
-                <b>{renderText(actions?.lockedEffortLabel)}</b>
-                <div className="md">{i18n.t("session.effort_locked")}</div>
+          {actions?.hasLockedOrchestrator ? (
+            <>
+              <div className="fl">{i18n.t("models.orchestrator_pair_title")}</div>
+              <div className="list">
+                <div className="mi dis" aria-disabled="true">
+                  <div className="mt">
+                    {renderText(actions.lockedOrchestratorPlanner) && (
+                      <div><b>{renderText(actions.lockedOrchestratorPlanner)}</b></div>
+                    )}
+                    {renderText(actions.lockedOrchestratorExecutor) && (
+                      <div><b>{renderText(actions.lockedOrchestratorExecutor)}</b></div>
+                    )}
+                    <div className="md">{i18n.t("session.effort_locked")}</div>
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
+            </>
+          ) : (
+            <>
+              <div className="fl">{i18n.t("models.effort")}</div>
+              <div className="list">
+                <div className="mi dis" aria-disabled="true">
+                  <div className="mt">
+                    <b>{renderText(actions?.lockedEffortLabel)}</b>
+                    <div className="md">{i18n.t("session.effort_locked")}</div>
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
         </>
       ) : (
         <>

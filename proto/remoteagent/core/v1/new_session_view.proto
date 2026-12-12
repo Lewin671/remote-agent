@@ -13,6 +13,13 @@ message DefaultModeInfo {
   Text label = 4;
 }
 
+message OrchestratorConfig {
+  string planner_model = 1;
+  string planner_effort = 2;
+  string executor_model = 3;
+  string executor_effort = 4;
+}
+
 message NewSessionConfig {
   string machine_id = 1;
   remoteagent.v1.Agent agent = 2;
@@ -20,6 +27,7 @@ message NewSessionConfig {
   string effort = 4;
   bool standard_context = 5;
   remoteagent.v1.ApprovalMode mode = 6;
+  OrchestratorConfig orchestrator = 7;
 }
 
 enum AutoIssueKind {
@@ -107,6 +115,49 @@ message ModelOptionView {
   bool supports_auto = 5;
   bool supports_1m = 6;
   bool hidden_when_folded = 7;
+  string trailing_hint = 8;
+}
+
+enum OrchestratorPanelMode {
+  ORCHESTRATOR_PANEL_MODE_UNSPECIFIED = 0;
+  ORCHESTRATOR_PANEL_MODE_DUAL_ROLE = 1;
+  ORCHESTRATOR_PANEL_MODE_LEGACY_PRESETS = 2;
+  ORCHESTRATOR_PANEL_MODE_FIXED = 3;
+}
+
+message OrchestratorRoleOptionView {
+  string slug = 1;
+  string display_name = 2;
+  string short_name = 3;
+  repeated string efforts = 4;
+  string default_effort = 5;
+  bool checked = 6;
+}
+
+message OrchestratorPresetOptionView {
+  string slug = 1;
+  string short_name = 2;
+  bool checked = 3;
+}
+
+message OrchestratorPanelView {
+  OrchestratorPanelMode mode = 1;
+  string planner_model = 2;
+  string planner_display_name = 3;
+  string planner_short_name = 4;
+  string planner_effort = 5;
+  repeated OrchestratorRoleOptionView planner_models = 6;
+  repeated string planner_effort_choices = 7;
+  string executor_model = 8;
+  string executor_display_name = 9;
+  string executor_short_name = 10;
+  string executor_effort = 11;
+  repeated OrchestratorRoleOptionView executor_models = 12;
+  repeated string executor_effort_choices = 13;
+  Text same_model_note = 14;
+  repeated OrchestratorPresetOptionView presets = 15;
+  string selected_preset_slug = 16;
+  Text fixed_note = 17;
 }
 
 message MachineChoiceView {
@@ -145,6 +196,7 @@ message NewSessionModelPanelView {
   NewSessionModelPanelState panel_state = 16;
   Text loading_text = 17;
   Text effort_note = 18;
+  OrchestratorPanelView orchestrator = 19;
 }
 
 message NewSessionViewModel {
@@ -192,4 +244,6 @@ message NewSessionViewModel {
   Text original_image_hint = 42;
   Text file_metadata_notice = 43;
   AttachmentDraftView draft = 44;
+  string orchestrator_summary = 45;
+  Text model_summary_a11y = 46;
 }

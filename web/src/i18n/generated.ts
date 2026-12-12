@@ -557,6 +557,19 @@ export interface MessageArgs {
   "models.extended_window": { [name: string]: never };
   "models.fixed_effort": { effort: string };
   "models.load_failed_reason": { agent: string; reason: string };
+  "models.orchestrator_executor": { [name: string]: never };
+  "models.orchestrator_executor_desc": { [name: string]: never };
+  "models.orchestrator_executor_line": { value: string };
+  "models.orchestrator_executor_model": { [name: string]: never };
+  "models.orchestrator_fixed_note": { executor: string; planner: string };
+  "models.orchestrator_pair_title": { [name: string]: never };
+  "models.orchestrator_planner": { [name: string]: never };
+  "models.orchestrator_planner_desc": { [name: string]: never };
+  "models.orchestrator_planner_line": { value: string };
+  "models.orchestrator_planner_model": { [name: string]: never };
+  "models.orchestrator_roles_label": { [name: string]: never };
+  "models.orchestrator_same_model_note": { [name: string]: never };
+  "models.orchestrator_summary_a11y": { executor: string; planner: string };
   "models.reading_machine": { name: string };
   "models.standard_only": { [name: string]: never };
   "models.standard_window": { [name: string]: never };
@@ -2604,6 +2617,19 @@ export const defaultMessages = {
   "models.extended_window": "1M",
   "models.fixed_effort": "推理强度固定为 {effort}",
   "models.load_failed_reason": "没能读取模型列表，会用 {agent} 自己的默认模型：{reason}",
+  "models.orchestrator_executor": "执行",
+  "models.orchestrator_executor_desc": "编辑文件、运行构建与测试",
+  "models.orchestrator_executor_line": "执行 · {value}",
+  "models.orchestrator_executor_model": "执行模型",
+  "models.orchestrator_fixed_note": "固定由 {planner} 规划、{executor} 执行",
+  "models.orchestrator_pair_title": "当前搭配",
+  "models.orchestrator_planner": "规划",
+  "models.orchestrator_planner_desc": "分析代码、制定方案与审查进度",
+  "models.orchestrator_planner_line": "规划 · {value}",
+  "models.orchestrator_planner_model": "规划模型",
+  "models.orchestrator_roles_label": "Orchestrator 角色",
+  "models.orchestrator_same_model_note": "规划与执行配置相同，将直接以单模型运行",
+  "models.orchestrator_summary_a11y": "模型：Orchestrator，规划 {planner}，执行 {executor}",
   "models.reading_machine": "读取 {name} 的设置…",
   "models.standard_only": "标准 200k · 这个模型只有标准窗口",
   "models.standard_window": "标准 200k",

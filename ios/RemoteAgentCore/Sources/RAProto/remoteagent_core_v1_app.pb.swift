@@ -1551,6 +1551,42 @@ public struct PBCoreNewSessionSelectModelAction: Sendable {
   /// Clears the value of `mode`. Subsequent reads from it will return its default value.
   public mutating func clearMode() {self._mode = nil}
 
+  public var orchestratorPlannerModel: String {
+    get {return _orchestratorPlannerModel ?? String()}
+    set {_orchestratorPlannerModel = newValue}
+  }
+  /// Returns true if `orchestratorPlannerModel` has been explicitly set.
+  public var hasOrchestratorPlannerModel: Bool {return self._orchestratorPlannerModel != nil}
+  /// Clears the value of `orchestratorPlannerModel`. Subsequent reads from it will return its default value.
+  public mutating func clearOrchestratorPlannerModel() {self._orchestratorPlannerModel = nil}
+
+  public var orchestratorPlannerEffort: String {
+    get {return _orchestratorPlannerEffort ?? String()}
+    set {_orchestratorPlannerEffort = newValue}
+  }
+  /// Returns true if `orchestratorPlannerEffort` has been explicitly set.
+  public var hasOrchestratorPlannerEffort: Bool {return self._orchestratorPlannerEffort != nil}
+  /// Clears the value of `orchestratorPlannerEffort`. Subsequent reads from it will return its default value.
+  public mutating func clearOrchestratorPlannerEffort() {self._orchestratorPlannerEffort = nil}
+
+  public var orchestratorExecutorModel: String {
+    get {return _orchestratorExecutorModel ?? String()}
+    set {_orchestratorExecutorModel = newValue}
+  }
+  /// Returns true if `orchestratorExecutorModel` has been explicitly set.
+  public var hasOrchestratorExecutorModel: Bool {return self._orchestratorExecutorModel != nil}
+  /// Clears the value of `orchestratorExecutorModel`. Subsequent reads from it will return its default value.
+  public mutating func clearOrchestratorExecutorModel() {self._orchestratorExecutorModel = nil}
+
+  public var orchestratorExecutorEffort: String {
+    get {return _orchestratorExecutorEffort ?? String()}
+    set {_orchestratorExecutorEffort = newValue}
+  }
+  /// Returns true if `orchestratorExecutorEffort` has been explicitly set.
+  public var hasOrchestratorExecutorEffort: Bool {return self._orchestratorExecutorEffort != nil}
+  /// Clears the value of `orchestratorExecutorEffort`. Subsequent reads from it will return its default value.
+  public mutating func clearOrchestratorExecutorEffort() {self._orchestratorExecutorEffort = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1559,6 +1595,10 @@ public struct PBCoreNewSessionSelectModelAction: Sendable {
   fileprivate var _effort: String? = nil
   fileprivate var _standardContext: Bool? = nil
   fileprivate var _mode: PBApprovalMode? = nil
+  fileprivate var _orchestratorPlannerModel: String? = nil
+  fileprivate var _orchestratorPlannerEffort: String? = nil
+  fileprivate var _orchestratorExecutorModel: String? = nil
+  fileprivate var _orchestratorExecutorEffort: String? = nil
 }
 
 public struct PBCoreNewSessionProjectAction: Sendable {
@@ -7619,7 +7659,7 @@ extension PBCoreNewSessionSelectAgentAction: SwiftProtobuf.Message, SwiftProtobu
 
 extension PBCoreNewSessionSelectModelAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".NewSessionSelectModelAction"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}model\0\u{1}effort\0\u{3}standard_context\0\u{1}mode\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}model\0\u{1}effort\0\u{3}standard_context\0\u{1}mode\0\u{3}orchestrator_planner_model\0\u{3}orchestrator_planner_effort\0\u{3}orchestrator_executor_model\0\u{3}orchestrator_executor_effort\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -7631,6 +7671,10 @@ extension PBCoreNewSessionSelectModelAction: SwiftProtobuf.Message, SwiftProtobu
       case 2: try { try decoder.decodeSingularStringField(value: &self._effort) }()
       case 3: try { try decoder.decodeSingularBoolField(value: &self._standardContext) }()
       case 4: try { try decoder.decodeSingularEnumField(value: &self._mode) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self._orchestratorPlannerModel) }()
+      case 6: try { try decoder.decodeSingularStringField(value: &self._orchestratorPlannerEffort) }()
+      case 7: try { try decoder.decodeSingularStringField(value: &self._orchestratorExecutorModel) }()
+      case 8: try { try decoder.decodeSingularStringField(value: &self._orchestratorExecutorEffort) }()
       default: break
       }
     }
@@ -7653,6 +7697,18 @@ extension PBCoreNewSessionSelectModelAction: SwiftProtobuf.Message, SwiftProtobu
     try { if let v = self._mode {
       try visitor.visitSingularEnumField(value: v, fieldNumber: 4)
     } }()
+    try { if let v = self._orchestratorPlannerModel {
+      try visitor.visitSingularStringField(value: v, fieldNumber: 5)
+    } }()
+    try { if let v = self._orchestratorPlannerEffort {
+      try visitor.visitSingularStringField(value: v, fieldNumber: 6)
+    } }()
+    try { if let v = self._orchestratorExecutorModel {
+      try visitor.visitSingularStringField(value: v, fieldNumber: 7)
+    } }()
+    try { if let v = self._orchestratorExecutorEffort {
+      try visitor.visitSingularStringField(value: v, fieldNumber: 8)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -7661,6 +7717,10 @@ extension PBCoreNewSessionSelectModelAction: SwiftProtobuf.Message, SwiftProtobu
     if lhs._effort != rhs._effort {return false}
     if lhs._standardContext != rhs._standardContext {return false}
     if lhs._mode != rhs._mode {return false}
+    if lhs._orchestratorPlannerModel != rhs._orchestratorPlannerModel {return false}
+    if lhs._orchestratorPlannerEffort != rhs._orchestratorPlannerEffort {return false}
+    if lhs._orchestratorExecutorModel != rhs._orchestratorExecutorModel {return false}
+    if lhs._orchestratorExecutorEffort != rhs._orchestratorExecutorEffort {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
