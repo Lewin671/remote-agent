@@ -5368,5 +5368,120 @@
     "path": "web/src/views/Schedules.tsx",
     "literal": "choice-back",
     "reason": "CSS class name, never displayed to users."
+  },
+  {
+    "path": "internal/usagestats/query.go",
+    "literal": "invalid argument",
+    "reason": "Internal sentinel error mapped to Connect CodeInvalidArgument; never displayed directly as UI text."
+  },
+  {
+    "path": "internal/usagestats/query.go",
+    "literal": "%w: bucket_bounds_ms length %d exceeds max %d",
+    "reason": "Internal RPC validation error wrapped around ErrInvalidArgument; never displayed directly as UI text."
+  },
+  {
+    "path": "internal/server/recovery.go",
+    "literal": "recovery chain exceeds response byte budget",
+    "reason": "Relay RPC CodeResourceExhausted diagnostic detail; clients map structured error codes to localized messages."
+  },
+  {
+    "path": "internal/server/recovery.go",
+    "literal": "unknown account",
+    "reason": "Relay RPC CodeNotFound diagnostic detail; clients map structured error codes to localized messages."
+  },
+  {
+    "path": "internal/server/recovery.go",
+    "literal": "account",
+    "reason": "Structured slog attribute key in server logs; never rendered to UI."
+  },
+  {
+    "path": "internal/server/recovery.go",
+    "literal": "device",
+    "reason": "Structured slog attribute key in server logs; never rendered to UI."
+  },
+  {
+    "path": "internal/server/recovery.go",
+    "literal": "security recovery push exhausted retries",
+    "reason": "Server slog diagnostic message for push delivery retry exhaustion; never rendered to UI."
+  },
+  {
+    "path": "internal/server/store.go",
+    "literal": "PRAGMA data_version",
+    "reason": "SQLite PRAGMA query string; never rendered to UI."
+  },
+  {
+    "path": "internal/server/store.go",
+    "literal": "enable wal: %w",
+    "reason": "Internal server database initialization error; logged on relay host, never rendered to UI."
+  },
+  {
+    "path": "internal/server/images.go",
+    "literal": "err",
+    "reason": "Structured slog attribute key in server logs; never rendered to UI."
+  },
+  {
+    "path": "internal/server/images.go",
+    "literal": "expire admissions",
+    "reason": "Server background maintenance slog message; never rendered to UI."
+  },
+  {
+    "path": "internal/server/security_state.go",
+    "literal": "security chain is full",
+    "reason": "Relay RPC CodeResourceExhausted diagnostic detail; clients map structured error codes to localized messages."
+  },
+  {
+    "path": "internal/server/pairing.go",
+    "literal": "the pairing is not ready",
+    "reason": "Relay RPC CodeFailedPrecondition diagnostic detail; clients map structured error codes to localized messages."
+  },
+  {
+    "path": "internal/updater/state.go",
+    "literal": ".state-generation-*",
+    "reason": "Temporary filename pattern for os.CreateTemp during atomic state-generation file initialization; never rendered to UI."
+  },
+  {
+    "path": "internal/tail/tail.go",
+    "literal": "invalid line range",
+    "reason": "Internal file-compaction bounds check error; never rendered to UI."
+  },
+  {
+    "path": "internal/daemon/images.go",
+    "literal": "not a regular file",
+    "reason": "Internal file-validation error when reading lazy media attachments; never rendered to UI."
+  },
+  {
+    "path": "internal/daemon/schedule.go",
+    "literal": "read source session events: %w",
+    "reason": "Internal daemon error wrapping eventlog scan failure during schedule precheck; never rendered to UI."
+  },
+  {
+    "path": "internal/daemon/schedule.go",
+    "literal": "pruned old terminal scheduled tasks",
+    "reason": "Daemon structured slog maintenance message; never rendered to UI."
+  },
+  {
+    "path": "internal/daemon/schedule.go",
+    "literal": "count",
+    "reason": "Structured slog attribute key in daemon logs; never rendered to UI."
+  },
+  {
+    "path": "internal/tmux/tmux.go",
+    "literal": "tmux version check timed out: %w",
+    "reason": "Internal daemon tmux probe timeout diagnostic; never rendered to UI."
+  },
+  {
+    "path": "internal/ptyhost/launch.go",
+    "literal": "%s: empty argv",
+    "reason": "Internal pty-host launch specification validation error; never rendered to UI."
+  },
+  {
+    "path": "internal/antigravity/transcript.go",
+    "literal": "full transcript line exceeds size limit",
+    "reason": "Internal parser diagnostic for oversized full-transcript line; never rendered to UI."
+  },
+  {
+    "path": "internal/antigravity/transcript.go",
+    "literal": "ServerName",
+    "reason": "JSON argument field name looked up inside MCP tool invocation parameters; never rendered to UI."
   }
 ]

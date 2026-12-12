@@ -478,6 +478,9 @@ func (e *Endpoint) persistRecord(writeAccepted bool) error {
 }
 
 func persistRecordTo(db *sql.DB, e *Endpoint, writeAccepted bool) error {
+	if db == nil {
+		return ErrStorage
+	}
 	d := e.data
 	tx, err := db.Begin()
 	if err != nil {
@@ -841,23 +844,28 @@ func (e *Endpoint) Save(path string) error {
 	if err := syncFile0600(tmpPath); err != nil {
 		return err
 	}
-	if err := os.Rename(tmpPath, path); err != nil {
-		return ErrStorage
-	}
 	if e.db != nil {
+		_ = e.db.QueryRow(`PRAGMA wal_checkpoint(TRUNCATE)`).Scan(&busy, &frames, &checkpointed)
 		_ = e.db.Close()
 		e.db = nil
 	}
 	for _, suffix := range []string{"-wal", "-shm"} {
 		if err := os.Remove(path + suffix); err != nil && !os.IsNotExist(err) {
+			e.closed = true
 			return ErrStorage
 		}
 	}
+	if err := os.Rename(tmpPath, path); err != nil {
+		e.closed = true
+		return ErrStorage
+	}
 	if err := syncDir(parent); err != nil {
+		e.closed = true
 		return err
 	}
 	db, err := openDB(path)
 	if err != nil {
+		e.closed = true
 		return err
 	}
 	e.db, e.path = db, path
@@ -1128,6 +1136,9 @@ func cloneKeys(in map[uint64][]byte) map[uint64][]byte {
 }
 
 func (e *Endpoint) persistInstall(old, next record) error {
+	if e.db == nil {
+		return ErrStorage
+	}
 	tx, err := e.db.Begin()
 	if err != nil {
 		return ErrStorage
@@ -1146,6 +1157,9 @@ func (e *Endpoint) persistInstallWithLease(old, next record, l devicesec.LeaseCe
 		bytes.Equal(old.Lease.Signature, l.Signature)
 	if unchangedLease {
 		return false, max(now, old.Floor), nil
+	}
+	if e.db == nil {
+		return false, 0, ErrStorage
 	}
 	tx, err := e.db.Begin()
 	if err != nil {

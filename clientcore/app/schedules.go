@@ -951,7 +951,7 @@ func (c *Core) reconcileSchedules(ctx *sync.StepContext, effects *[]*corev1.Effe
 			}
 		}
 
-		writable := schedule.Writable(&st.World, mid)
+		writable := st.World.Connection == lists.ConnConnected && schedule.Writable(&st.World, mid)
 		if snap.WasReachable && !writable {
 			snap.HasFetchedOnce = false
 			snap.PendingRefresh = false

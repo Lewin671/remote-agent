@@ -1138,6 +1138,12 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 			Scheduled: extra.Notifications.NotifyScheduled,
 		}
 		preserveInFlight := p.Hydrate && extra.PendingPushApplyOpID != 0
+		preservePushFailure := p.Hydrate &&
+			extra.PushPrefsHydrated &&
+			extra.Notifications.PushState == corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_FAILED &&
+			p.Permission != nil && *p.Permission == corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_GRANTED &&
+			p.PushState != nil && *p.PushState == corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_ACTIVE &&
+			(p.ErrorDetail == nil || *p.ErrorDetail == "")
 		if p.Supported != nil {
 			extra.Notifications.Supported = *p.Supported
 		}
@@ -1148,7 +1154,7 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 			extra.Notifications.ShowContent = *p.ShowContent
 		}
 		if !preserveInFlight {
-			if p.PushState != nil {
+			if p.PushState != nil && !preservePushFailure {
 				extra.Notifications.PushState = *p.PushState
 			}
 			if p.NotifyAttention != nil {
@@ -1160,10 +1166,10 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 			if p.NotifyScheduled != nil {
 				extra.Notifications.NotifyScheduled = *p.NotifyScheduled
 			}
-			if p.ErrorDetail != nil {
+			if p.ErrorDetail != nil && !preservePushFailure {
 				extra.Notifications.ErrorDetail = *p.ErrorDetail
 			}
-			if p.Hydrate || p.PushState != nil || p.ErrorDetail != nil || p.SystemFix {
+			if !preservePushFailure && (p.Hydrate || p.PushState != nil || p.ErrorDetail != nil || p.SystemFix) {
 				extra.Notifications.SystemFix = p.SystemFix
 				extra.Notifications.NoAction = false
 			}
