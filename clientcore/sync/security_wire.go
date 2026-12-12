@@ -955,6 +955,7 @@ func (e *Engine) OnSyncStatesDone(tag uint64, err error) {
 		return
 	}
 	if err != nil {
+		e.syncSecurityStateFromEngine(stepCtx, false)
 		e.emitCoordEffects(stepCtx, e.ensureTransportCoord().OnAuthorizeDone(e.nowMs, false))
 	} else {
 		e.syncSecurityStateFromEngine(stepCtx, true)

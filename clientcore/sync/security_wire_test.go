@@ -2516,3 +2516,227 @@ func TestAccountPrefsFromRemovedWriterSurvivesEpochAndCASMerges(t *testing.T) {
 		t.Fatalf("expected ReasonInvalidCiphertext for post-removal writer prefs, got %+v", e.w.PrefsGlobalError)
 	}
 }
+
+func TestFailedSyncStatesTouchDoesNotRefreshTransportFreshness(t *testing.T) {
+	nowMs := int64(1_700_000_000_000)
+	phone := newSyncTestActor(t, 1)
+	machine := newSyncTestActor(t, 2)
+	rec := newSyncTestActor(t, 3)
+	dom := devicesec.Digest("sync-touch-freshness-domain", []byte{7})
+	sec := bytes.Repeat([]byte{0x77}, 32)
+
+	u0, err := devicesec.NewGenesis(phone.id, dom, phone.member(devicesec.Client), [32]byte(rec.edP), sec, uint64(nowMs), syncTestHPKE{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sb0, _ := u0.SigningBytes()
+	u0.Signature = ed25519.Sign(phone.ed, sb0)
+	s0Raw, _ := u0.MarshalBinary()
+	s0, _ := devicesec.ParseState(s0Raw)
+	gen, _ := s0.Hash()
+
+	u1, err := devicesec.NewMembershipState(s0, []devicesec.Member{phone.member(devicesec.Client), machine.member(devicesec.Machine)}, nil, sec, sec, uint64(nowMs+10), syncTestHPKE{}, rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sb1, _ := u1.SigningBytes()
+	u1.Signature = ed25519.Sign(phone.ed, sb1)
+	s1Raw, _ := u1.MarshalBinary()
+	s1, _ := devicesec.ParseState(s1Raw)
+	lease, _ := devicesec.NewLease(s1, uint64(nowMs+10))
+	lb, _ := lease.SigningBytes()
+	lease.Signature = ed25519.Sign(phone.ed, lb)
+	leaseRaw, _ := lease.MarshalBinary()
+
+	e := NewEngine()
+	detEntropy := make([]byte, 2048)
+	for off := range detEntropy {
+		detEntropy[off] = byte(off*13 + 5)
+	}
+	e.HandleEvent(&corev1.Event{NowMs: nowMs, Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{EntropyProvided: &corev1.EntropyProvided{RandomBytes: detEntropy}}}}})
+
+	// Keep an in-memory CAS store so syncStageTouch exercises the real READ -> BATCH_WRITE path.
+	initRec := &security.PersistedRecord{
+		Pin:      devicesec.Pin{Account: phone.id, Domain: dom, Genesis: gen},
+		MemberID: phone.id,
+		Member:   true,
+		Server:   "https://relay.example.com",
+		States:   [][]byte{s0Raw, s1Raw},
+		Lease:    leaseRaw,
+		FloorMs:  nowMs,
+	}
+	storedRec, err := initRec.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	storedRev := "rev-1"
+	bootstrapTestSecurityRecord(t, e, phone, nowMs, initRec, "tok-touch")
+
+	pumpWithCAS := func(ts int64, initRes StepResult) (rpcOp uint64, sawDirectOffer bool) {
+		queue := slices.Clone(initRes.Effects)
+		for len(queue) > 0 {
+			ef := queue[0]
+			queue = queue[1:]
+			if sr := ef.GetTransport().GetRelayRpc(); sr != nil && sr.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES {
+				rpcOp = sr.OpId
+			}
+			if ef.GetTransport().GetDirectSignalSend() != nil {
+				sawDirectOffer = true
+			}
+			if st := ef.GetSecurity().GetSecurityStorage(); st != nil {
+				var resEv *corev1.SecurityStorageResultEvent
+				switch st.Op {
+				case corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ:
+					resEv = &corev1.SecurityStorageResultEvent{OpId: st.OpId, Found: true, Revision: storedRev, Data: slices.Clone(storedRec)}
+				case corev1.SecurityStorageOp_SECURITY_STORAGE_OP_BATCH_COMMIT:
+					for _, w := range st.Batch {
+						if w.Bucket == corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_RECORD && w.Key == "record" && !w.Remove {
+							storedRec = slices.Clone(w.Data)
+							storedRev = w.NextRevision
+						}
+					}
+					resEv = &corev1.SecurityStorageResultEvent{OpId: st.OpId, Found: true, Revision: storedRev}
+				}
+				if resEv != nil {
+					_, stepRes := e.HandleEvent(&corev1.Event{
+						NowMs:  ts,
+						MonoMs: ts - nowMs,
+						Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{SecurityStorageResult: resEv}}},
+					})
+					queue = append(queue, stepRes.Effects...)
+				}
+			}
+			if ag := ef.GetSecurity().GetSecurityKeyAgree(); ag != nil {
+				peer, err := ecdh.X25519().NewPublicKey(ag.PeerPublic)
+				if err != nil {
+					t.Fatal(err)
+				}
+				shared, err := phone.x.ECDH(peer)
+				if err != nil {
+					t.Fatal(err)
+				}
+				_, stepRes := e.HandleEvent(&corev1.Event{
+					NowMs:  ts,
+					MonoMs: ts - nowMs,
+					Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeyAgreed{
+						SecurityKeyAgreed: &corev1.SecurityKeyAgreedEvent{OpId: ag.OpId, Shared: shared},
+					}}},
+				})
+				queue = append(queue, stepRes.Effects...)
+			}
+		}
+		return rpcOp, sawDirectOffer
+	}
+
+	e.HandleEvent(&corev1.Event{
+		NowMs: nowMs + 5,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TransportConfig{
+			TransportConfig: &corev1.TransportConfigEvent{
+				Supported:       true,
+				Account:         phone.id,
+				ProtocolVersion: PeerVersion,
+				ServerHost:      "127.0.0.1",
+				PlatformAgent:   "TestAndroid/1.0",
+			},
+		}}},
+	})
+	e.secEngine.SetAuthToken("tok-touch", nowMs+3*24*3600_000)
+	_, startRes := e.HandleEvent(&corev1.Event{NowMs: nowMs + 10, MonoMs: 10, Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}}}}})
+	var legID uint64
+	for _, ef := range startRes.Effects {
+		if os := ef.GetTransport().GetOpenStream(); os != nil {
+			legID = os.LegId
+		}
+	}
+	initOp, _ := pumpWithCAS(nowMs+10, startRes)
+	if initOp == 0 {
+		t.Fatal("expected initial GET_SECURITY_STATES after START")
+	}
+	respBytes, _ := proto.Marshal(&v1.GetSecurityStatesResponse{HeadEpoch: 2})
+	_, okRes := e.HandleEvent(&corev1.Event{
+		NowMs: nowMs + 15, MonoMs: 15,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: initOp, ResponseBytes: respBytes},
+		}}},
+	})
+	pumpWithCAS(nowMs+15, okRes)
+	_, streamRes := e.HandleEvent(&corev1.Event{NowMs: nowMs + 20, MonoMs: 20, Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{StreamReady: &corev1.StreamReadyEvent{LegId: legID}}}}})
+	pumpWithCAS(nowMs+20, streamRes)
+
+	ciBefore, ok := e.secEngine.CoordInfo()
+	if !ok || ciBefore.StartedAt != nowMs+10 {
+		t.Fatalf("expected initial verified StartedAt=%d, got %+v ok=%v", nowMs+10, ciBefore, ok)
+	}
+
+	// Advance past FreshMs (20s): DIRECT_ENGINE tick triggers CoordAuthorize -> SyncStatesTag(touch=true).
+	// Because FloorMs < nowMs+25_000, syncStageTouch writes FloorMs BEFORE GET_SECURITY_STATES.
+	// That local touch MUST NOT bump StartedAt or start a direct round while the RPC is still pending or fails.
+	tTouch := nowMs + 25_000
+	_, tickRes := e.HandleEvent(&corev1.Event{
+		NowMs: tTouch, MonoMs: 25_000,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+			TimerFired: &corev1.TimerFiredEvent{
+				TimerId: e.timers[timerKey{kind: corev1.TimerKind_TIMER_KIND_DIRECT_ENGINE}].id,
+				Kind:    corev1.TimerKind_TIMER_KIND_DIRECT_ENGINE,
+			},
+		}}},
+	})
+	rpcOp1, directStartedOnTouch := pumpWithCAS(tTouch, tickRes)
+	if rpcOp1 == 0 {
+		t.Fatal("expected GET_SECURITY_STATES after syncStageTouch")
+	}
+	if directStartedOnTouch {
+		t.Fatal("local syncStageTouch must not refresh direct freshness before GetSecurityStates succeeds")
+	}
+	if ciMid, _ := e.secEngine.CoordInfo(); ciMid.StartedAt != ciBefore.StartedAt {
+		t.Fatalf("syncStageTouch prematurely bumped verified StartedAt from %d to %d", ciBefore.StartedAt, ciMid.StartedAt)
+	}
+
+	// Fail GetSecurityStates with timeout: RecoveryStatusStale must surface immediately and StartedAt stay stale.
+	_, errRes := e.HandleEvent(&corev1.Event{
+		NowMs: tTouch + 5_000, MonoMs: 30_000,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: &corev1.RelayRpcResultEvent{
+				OpId:               rpcOp1,
+				TransportErrorKind: corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_TIMEOUT,
+				DiagnosticMessage:  "timeout",
+			},
+		}}},
+	})
+	pumpWithCAS(tTouch+5_000, errRes)
+	if !e.security.RecoveryStatusStale {
+		t.Fatal("expected RecoveryStatusStale=true immediately after GetSecurityStates timeout")
+	}
+	if ciFail, _ := e.secEngine.CoordInfo(); ciFail.StartedAt != ciBefore.StartedAt {
+		t.Fatalf("failed GetSecurityStates must keep stale StartedAt=%d, got %d", ciBefore.StartedAt, ciFail.StartedAt)
+	}
+
+	// Next tick succeeds: RecoveryStatusStale clears and StartedAt advances to the successful sync's start time.
+	tRecover := nowMs + 40_000
+	_, tick2 := e.HandleEvent(&corev1.Event{
+		NowMs: tRecover, MonoMs: 40_000,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+			TimerFired: &corev1.TimerFiredEvent{
+				TimerId: e.timers[timerKey{kind: corev1.TimerKind_TIMER_KIND_DIRECT_ENGINE}].id,
+				Kind:    corev1.TimerKind_TIMER_KIND_DIRECT_ENGINE,
+			},
+		}}},
+	})
+	rpcOp2, _ := pumpWithCAS(tRecover, tick2)
+	if rpcOp2 == 0 || rpcOp2 == rpcOp1 {
+		t.Fatalf("expected fresh GET_SECURITY_STATES retry, got op=%d", rpcOp2)
+	}
+	_, recRes := e.HandleEvent(&corev1.Event{
+		NowMs: tRecover + 100, MonoMs: 40_100,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: rpcOp2, ResponseBytes: respBytes},
+		}}},
+	})
+	pumpWithCAS(tRecover+100, recRes)
+	if e.security.RecoveryStatusStale {
+		t.Fatal("expected RecoveryStatusStale=false after GetSecurityStates succeeds")
+	}
+	if ciOk, _ := e.secEngine.CoordInfo(); ciOk.StartedAt != tRecover {
+		t.Fatalf("expected StartedAt=%d after successful GetSecurityStates, got %d", tRecover, ciOk.StartedAt)
+	}
+}

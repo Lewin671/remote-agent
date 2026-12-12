@@ -41,17 +41,19 @@ func setPendingRemovePatch(ids []string) *recordFlagPatch {
 
 type installRecordTask struct {
 	taskBase
-	states      []devicesec.State
-	rawStates   [][]byte
-	rawProofs   [][]byte
-	leaseBytes  []byte
-	touchNowMs  int64
-	extraFlags  *recordFlagPatch
-	attempt     int
-	next        *PersistedRecord
-	nextRev     string
-	newHead     devicesec.State
-	wroteNotify bool
+	states             []devicesec.State
+	rawStates          [][]byte
+	rawProofs          [][]byte
+	leaseBytes         []byte
+	touchNowMs         int64
+	extraFlags         *recordFlagPatch
+	preserveVerifiedAt bool
+	notify             bool
+	attempt            int
+	next               *PersistedRecord
+	nextRev            string
+	newHead            devicesec.State
+	wroteNotify        bool
 }
 
 //go:noinline
@@ -59,9 +61,18 @@ func (e *Engine) installRecordCAS(
 	states []devicesec.State, rawStates, rawProofs [][]byte, leaseBytes []byte,
 	touchNowMs int64, extraFlags *recordFlagPatch, target taskTarget,
 ) {
+	e.installRecordCASOpts(states, rawStates, rawProofs, leaseBytes, touchNowMs, extraFlags, false, true, target)
+}
+
+//go:noinline
+func (e *Engine) installRecordCASOpts(
+	states []devicesec.State, rawStates, rawProofs [][]byte, leaseBytes []byte,
+	touchNowMs int64, extraFlags *recordFlagPatch, preserveVerifiedAt, notify bool, target taskTarget,
+) {
 	(&installRecordTask{
 		taskBase: taskBase{target: target}, states: states, rawStates: rawStates,
 		rawProofs: rawProofs, leaseBytes: leaseBytes, touchNowMs: touchNowMs, extraFlags: extraFlags,
+		preserveVerifiedAt: preserveVerifiedAt, notify: notify,
 	}).beginAttempt(e)
 }
 
@@ -227,7 +238,7 @@ func (t *installRecordTask) step(e *Engine, ev *secEvent) error {
 			return ev.err
 		}
 		wf.record, wf.recordRev, t.stage = t.next, t.nextRev, installRecordApply
-		e.applyPersistedRecordToEngine(t.next, parentTarget(t, 0))
+		e.applyPersistedRecordToEngineOpts(t.next, t.preserveVerifiedAt, t.notify, parentTarget(t, 0))
 	case installRecordApply:
 		if t.next.Member && !t.wroteNotify {
 			e.fireNotifyRecord(t.next, t.newHead, "")
@@ -245,14 +256,15 @@ func (e *Engine) SyncStatesTag(nowMs int64, touch bool, authToken string, tag ui
 }
 
 type syncStatesTask struct {
-	server     string
-	authToken  string
-	pages      int
-	touch      bool
-	accountGen uint64
-	cur        *PersistedRecord
-	head       devicesec.State
-	stage      uint8
+	server      string
+	authToken   string
+	pages       int
+	touch       bool
+	accountGen  uint64
+	startedAtMs int64
+	cur         *PersistedRecord
+	head        devicesec.State
+	stage       uint8
 }
 
 const (
@@ -294,14 +306,19 @@ func (e *Engine) finishSyncWaiters(err error) {
 	waiters := wf.syncWaiters
 	wf.syncWaiters = nil
 	ev := &secEvent{err: err}
+	hadSink := false
 	for _, w := range waiters {
 		if w.hasSink {
+			hadSink = true
 			if wf.asyncSink != nil {
 				wf.asyncSink.OnSyncStatesDone(w.sinkTag, err)
 			}
 			continue
 		}
 		e.completeTarget(w.target, ev)
+	}
+	if !hadSink && err == nil {
+		e.notifyStateChanged()
 	}
 }
 
@@ -322,9 +339,10 @@ func (t *syncStatesTask) nextPage(e *Engine) {
 		return
 	}
 	t.cur = cur
-	if t.touch && e.lastNowMs > cur.FloorMs {
+	if t.touch && t.pages == 0 && e.lastNowMs > cur.FloorMs {
 		t.stage = syncStageTouch
-		e.installRecordCAS(nil, nil, nil, nil, e.lastNowMs, nil, parentTarget(t, 0))
+		// Local FloorMs bump precedes the network RPC; preserve verifiedAtMs until GetSecurityStates succeeds.
+		e.installRecordCASOpts(nil, nil, nil, nil, e.lastNowMs, nil, true, false, parentTarget(t, 0))
 		return
 	}
 	t.fetchAfterTouch(e, cur)
@@ -339,6 +357,9 @@ func (t *syncStatesTask) fetchAfterTouch(e *Engine, rec *PersistedRecord) {
 	if err != nil {
 		e.finishSyncWaiters(err)
 		return
+	}
+	if t.startedAtMs == 0 {
+		t.startedAtMs = e.lastNowMs
 	}
 	t.cur, t.head, t.stage = rec, head, syncStageFetch
 	reqBytes := mustMarshal((&v1.GetSecurityStatesRequest{
@@ -381,7 +402,7 @@ func (t *syncStatesTask) step(e *Engine, ev *secEvent) error {
 				e.installRecordCAS(nil, nil, nil, resp.Lease, e.lastNowMs, nil, parentTarget(t, 1))
 				return nil
 			}
-			e.afterSyncSuccess(t.cur)
+			e.afterSyncSuccess(t.cur, t.startedAtMs)
 			return nil
 		}
 		parsed, rawStates, rawProofs := make([]devicesec.State, 0, len(resp.States)), make([][]byte, 0, len(resp.States)), make([][]byte, 0, len(resp.States))
@@ -408,7 +429,7 @@ func (t *syncStatesTask) step(e *Engine, ev *secEvent) error {
 			return ev.err
 		}
 		if ev.tag == 1 {
-			e.afterSyncSuccess(ev.rec)
+			e.afterSyncSuccess(ev.rec, t.startedAtMs)
 			return nil
 		}
 		if ev.rec != nil && len(ev.rec.States) <= len(t.cur.States) {
@@ -420,8 +441,13 @@ func (t *syncStatesTask) step(e *Engine, ev *secEvent) error {
 	return nil
 }
 
-func (e *Engine) afterSyncSuccess(rec *PersistedRecord) {
+func (e *Engine) afterSyncSuccess(rec *PersistedRecord, startedAtMs int64) {
 	wf := e.ensureWF()
+	if startedAtMs > 0 {
+		e.verifiedAtMs = startedAtMs
+	} else if e.lastNowMs > 0 {
+		e.verifiedAtMs = e.lastNowMs
+	}
 	e.verifiedNetGen = e.netGen
 	if rec != nil && !rec.Member {
 		wf.cachedToken, wf.tokenExpiresMs = "", 0

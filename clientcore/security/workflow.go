@@ -1075,6 +1075,7 @@ func (t *bootstrapTask) step(e *Engine, ev *secEvent) error {
 
 type applyPersistedRecordTask struct {
 	rec    *PersistedRecord
+	notify bool
 	target taskTarget
 }
 
@@ -1084,13 +1085,20 @@ func (t *applyPersistedRecordTask) step(e *Engine, ev *secEvent) error {
 		err = nil
 	}
 	e.syncUnlockedSecretsToRecord(t.rec)
-	e.notifyStateChanged()
+	if t.notify {
+		e.notifyStateChanged()
+	}
 	e.completeTarget(t.target, &secEvent{nowMs: ev.nowMs, err: err})
 	return nil
 }
 
 //go:noinline
 func (e *Engine) applyPersistedRecordToEngine(rec *PersistedRecord, target taskTarget) {
+	e.applyPersistedRecordToEngineOpts(rec, false, true, target)
+}
+
+//go:noinline
+func (e *Engine) applyPersistedRecordToEngineOpts(rec *PersistedRecord, preserveVerifiedAt, notify bool, target taskTarget) {
 	if rec == nil {
 		e.okTarget(target, nil)
 		return
@@ -1101,7 +1109,8 @@ func (e *Engine) applyPersistedRecordToEngine(rec *PersistedRecord, target taskT
 		Direct: true, Account: rec.Pin.Account, Domain: slices.Clone(rec.Pin.Domain[:]), Genesis: slices.Clone(rec.Pin.Genesis[:]),
 		States: rec.States, RecoveryProofs: rec.RecoveryProofs, Lease: slices.Clone(rec.Lease), FloorMs: rec.FloorMs,
 		RecoveryPending: e.recoveryPending, RecoveryReadyMs: e.recoveryReadyMs, RecoveryObjectsPending: rec.RecoveryObjectsPending,
-		ContentKeys: make([]ContentKey, 0, len(rec.ContentKeys)),
+		ContentKeys:        make([]ContentKey, 0, len(rec.ContentKeys)),
+		PreserveVerifiedAt: preserveVerifiedAt,
 	}
 	for _, ck := range rec.ContentKeys {
 		ev.ContentKeys = append(ev.ContentKeys, ContentKey{ContentEpoch: ck.Epoch, Secret: slices.Clone(ck.Secret[:])})
@@ -1110,7 +1119,7 @@ func (e *Engine) applyPersistedRecordToEngine(rec *PersistedRecord, target taskT
 	e.out = nil
 	effs := e.ApplyRecord(e.lastNowMs, ev)
 	e.out = append(prior, effs...)
-	e.waitUnlocked(e.lastNowMs, false, taskWait{task: &applyPersistedRecordTask{rec: rec, target: target}})
+	e.waitUnlocked(e.lastNowMs, false, taskWait{task: &applyPersistedRecordTask{rec: rec, notify: notify, target: target}})
 }
 
 //go:noinline

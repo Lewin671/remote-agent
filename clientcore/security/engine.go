@@ -438,6 +438,7 @@ type RecordUpdate struct {
 	Cleared                bool
 	Error                  string
 	ContentKeys            []ContentKey
+	PreserveVerifiedAt     bool
 }
 
 // ApplyRecord validates raw chain states, recovery proofs, and lease
@@ -553,10 +554,12 @@ func (e *Engine) ApplyRecord(nowMs int64, ev RecordUpdate) []*corev1.Effect {
 	e.cleared = false
 	e.recordErr = ""
 	e.loaded = true
-	if nowMs > 0 {
-		e.verifiedAtMs = nowMs
-	} else {
-		e.verifiedAtMs = e.lastNowMs
+	if !ev.PreserveVerifiedAt {
+		if nowMs > 0 {
+			e.verifiedAtMs = nowMs
+		} else {
+			e.verifiedAtMs = e.lastNowMs
+		}
 	}
 	if ev.NetworkGeneration > e.verifiedNetGen {
 		e.verifiedNetGen = ev.NetworkGeneration
