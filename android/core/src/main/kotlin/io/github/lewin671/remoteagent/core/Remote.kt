@@ -370,7 +370,7 @@ class Remote(
     val scheduleFormView: StateFlow<ScheduleFormViewModel> get() = coreHost.scheduleFormView
     val coreNavigation: Flow<NavigateEffect> get() = coreHost.navigationEvents
     val scheduleNavigationEvents: Flow<ScheduleNavigateEffect> get() = coreHost.scheduleNavigationEvents
-    val restoreComposerEvents: Flow<SessionRestoreComposerEffect> get() = coreHost.restoreComposerEvents
+    fun restoreComposerEvents(sessionId: String): Flow<SessionRestoreComposerEffect> = coreHost.restoreComposerEvents(sessionId)
     val connectionView: StateFlow<ConnectionViewModel> get() = coreHost.connectionView
     val securityClient: SecurityClient get() = coreHost.securityClient
     val securityStatus: StateFlow<SecurityWorkflowStatus?> get() = coreHost.securityClient.status

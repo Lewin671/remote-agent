@@ -496,7 +496,7 @@ sealed interface CoreHostMediaOps {
 internal fun CoreHost.handleMediaEffect(effect: MediaEffect): Boolean {
     when (effect.effectCase) {
         MediaEffect.EffectCase.SESSION_RESTORE_COMPOSER ->
-            _restoreComposerEvents.trySend(effect.sessionRestoreComposer)
+            emitRestoreComposer(effect.sessionRestoreComposer)
         MediaEffect.EffectCase.SESSION_IMAGE_LOADED -> {
             val res = effect.sessionImageLoaded
             pendingImageFetches.remove(res.opId)?.complete(res)

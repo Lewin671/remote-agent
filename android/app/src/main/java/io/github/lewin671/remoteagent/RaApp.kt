@@ -274,7 +274,7 @@ class RaApp : Application() {
     }
 
     internal fun onForegroundStop() {
-        remoteLeases.onForegroundStop(_remote.value) { r ->
+        remoteLeases.onForegroundStop({ _remote.value }) { r ->
             r.foregroundChanged(false)
         }
         Push.stop()
@@ -690,9 +690,10 @@ internal class BackgroundRemoteLeaseManager<T : Any>(
         }
     }
 
-    fun onForegroundStop(current: T?, onBackgrounded: (T) -> Unit = {}) {
+    fun onForegroundStop(currentProvider: () -> T?, onBackgrounded: (T) -> Unit = {}) {
         synchronized(lock) {
             isForeground = false
+            val current = currentProvider()
             if (current != null) {
                 onBackgrounded(current)
                 if ((counts[current] ?: 0) == 0) {

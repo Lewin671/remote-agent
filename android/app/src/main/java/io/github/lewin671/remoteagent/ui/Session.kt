@@ -900,8 +900,7 @@ internal fun Composer(
     }
     val composerFocus = remember(sid) { FocusRequester() }
     LaunchedEffect(remote, sid) {
-        remote.restoreComposerEvents.collect { eff ->
-            if (eff.sessionId != sid) return@collect
+        remote.restoreComposerEvents(sid).collect {
             runCatching { composerFocus.requestFocus() }
         }
     }

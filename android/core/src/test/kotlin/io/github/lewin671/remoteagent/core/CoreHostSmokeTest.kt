@@ -685,14 +685,17 @@ class CoreHostSmokeTest {
         try {
             val nav = NavigateEffect.newBuilder().setRoute(NavigateRoute.NAVIGATE_ROUTE_SESSION).setSessionId("s-buf").build()
             val cleanup = io.github.lewin671.remoteagent.core.proto.PrepareCleanupSessionEffect.newBuilder().setMachineId("m-buf").build()
-            val restore = io.github.lewin671.remoteagent.core.proto.SessionRestoreComposerEffect.newBuilder().setSessionId("s-buf").build()
+            val restoreA = io.github.lewin671.remoteagent.core.proto.SessionRestoreComposerEffect.newBuilder().setSessionId("s-buf").build()
+            val restoreB = io.github.lewin671.remoteagent.core.proto.SessionRestoreComposerEffect.newBuilder().setSessionId("s-other").build()
             h._navigationEvents.trySend(nav)
             h._prepareCleanupEvents.trySend(cleanup)
-            h._restoreComposerEvents.trySend(restore)
+            h.emitRestoreComposer(restoreA)
+            h.emitRestoreComposer(restoreB)
 
             assertEquals("s-buf", h.navigationEvents.first().sessionId)
             assertEquals("m-buf", h.prepareCleanupEvents.first().machineId)
-            assertEquals("s-buf", h.restoreComposerEvents.first().sessionId)
+            assertEquals("s-other", h.restoreComposerEvents("s-other").first().sessionId)
+            assertEquals("s-buf", h.restoreComposerEvents("s-buf").first().sessionId)
         } finally {
             h.close()
         }

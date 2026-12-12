@@ -416,8 +416,22 @@ class CoreHost(
     internal val _prepareCleanupEvents = Channel<PrepareCleanupSessionEffect>(capacity = 8)
     val prepareCleanupEvents: Flow<PrepareCleanupSessionEffect> = _prepareCleanupEvents.receiveAsFlow()
 
-    internal val _restoreComposerEvents = Channel<SessionRestoreComposerEffect>(capacity = 16)
-    val restoreComposerEvents: Flow<SessionRestoreComposerEffect> = _restoreComposerEvents.receiveAsFlow()
+    internal val restoreComposerChannels = ConcurrentHashMap<String, Channel<SessionRestoreComposerEffect>>()
+
+    internal fun emitRestoreComposer(effect: SessionRestoreComposerEffect) {
+        val sid = effect.sessionId
+        if (sid.isEmpty() || closed.get()) return
+        restoreComposerChannels.computeIfAbsent(sid) { Channel(capacity = 4) }.trySend(effect)
+    }
+
+    fun restoreComposerEvents(sessionId: String): Flow<SessionRestoreComposerEffect> =
+        restoreComposerChannels.computeIfAbsent(sessionId) { Channel(capacity = 4) }.receiveAsFlow()
+
+    internal fun clearRestoreComposerEvents() {
+        for (ch in restoreComposerChannels.values) {
+            while (ch.tryReceive().isSuccess) {}
+        }
+    }
 
     init {
         if (!closed.get()) {
@@ -1166,7 +1180,10 @@ class CoreHost(
             _navigationEvents.close()
             _scheduleNavigationEvents.close()
             _prepareCleanupEvents.close()
-            _restoreComposerEvents.close()
+            for (ch in restoreComposerChannels.values) {
+                ch.close()
+            }
+            restoreComposerChannels.clear()
             terminalReopenListeners.clear()
             terminalHistoryRequestListeners.clear()
             terminalHistoryUpdatedListeners.clear()

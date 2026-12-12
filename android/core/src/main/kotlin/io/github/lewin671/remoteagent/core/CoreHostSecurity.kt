@@ -112,7 +112,7 @@ sealed interface CoreHostSecurityOps {
         while (h._navigationEvents.tryReceive().isSuccess) {}
         while (h._scheduleNavigationEvents.tryReceive().isSuccess) {}
         while (h._prepareCleanupEvents.tryReceive().isSuccess) {}
-        while (h._restoreComposerEvents.tryReceive().isSuccess) {}
+        h.clearRestoreComposerEvents()
     }
 
     fun clientInit(

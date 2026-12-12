@@ -130,7 +130,7 @@ class DisplayTest {
         // Foreground worker active while entering background: stop deferred until worker releases.
         val lease4 = mgr.acquire(target)
         assertEquals(2, starts)
-        mgr.onForegroundStop(target)
+        mgr.onForegroundStop({ target })
         assertEquals(1, stops)
         lease4.release()
         assertEquals(2, stops)
