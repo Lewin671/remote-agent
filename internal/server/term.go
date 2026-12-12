@@ -36,9 +36,11 @@ type termEnd struct {
 // stay in its connection's buffers.
 
 type termHub struct {
-	s       *Server
-	mu      sync.Mutex
-	waiting map[string]*termEnd
+	s               *Server
+	mu              sync.Mutex
+	waiting         map[string]*termEnd
+	joinWait        time.Duration // test override; 0 uses termJoinWait
+	testBeforeLeave func()        // test-only hook invoked just before leave()
 }
 
 func newTermHub(s *Server) *termHub { return &termHub{s: s, waiting: map[string]*termEnd{}} }
@@ -89,21 +91,56 @@ func (t *termHub) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if peer == nil {
+		wait := t.joinWait
+		if wait <= 0 {
+			wait = termJoinWait
+		}
 		// Wait for the other side.
+		timer := time.NewTimer(wait)
 		select {
 		case peer = <-me.joined:
-		case <-time.After(termJoinWait):
-			t.leave(key, me)
+			timer.Stop()
+		case <-timer.C:
+			if t.testBeforeLeave != nil {
+				t.testBeforeLeave()
+			}
+			if !t.leave(key, me) {
+				peer = <-me.joined
+				peer.conn.Close(websocket.StatusNormalClosure, "the other side left")
+				peer.cancel()
+			}
 			conn.Close(websocket.StatusTryAgainLater, "the other side did not join")
 			return
 		case <-ctx.Done():
-			t.leave(key, me)
+			timer.Stop()
+			if t.testBeforeLeave != nil {
+				t.testBeforeLeave()
+			}
+			if !t.leave(key, me) {
+				peer = <-me.joined
+				peer.conn.Close(websocket.StatusNormalClosure, "the other side left")
+				peer.cancel()
+			}
 			return
 		}
 	}
 	slog.Info("terminal stream joined", "stream", hello.StreamId[:8])
 	// Each side pumps what it reads to the other; either ending ends both.
+	// Ping/Pong liveness probing starts alongside pump because coder/websocket's
+	// Conn.Ping requires a concurrent Read loop to receive Pong frames (while
+	// pre-join waiting is already bounded by termJoinWait).
 	defer peer.cancel()
+	var workers sync.WaitGroup
+	workers.Add(1)
+	go func() {
+		defer workers.Done()
+		t.probe(ctx, conn, cancel)
+	}()
+	defer func() {
+		cancel()
+		conn.CloseNow()
+		workers.Wait()
+	}()
 	t.pump(me, peer)
 }
 
@@ -130,11 +167,41 @@ func (t *termHub) join(id string, me *termEnd) (*termEnd, error) {
 	return other, nil
 }
 
-func (t *termHub) leave(id string, me *termEnd) {
+// leave removes me from t.waiting if it has not been paired yet. It reports
+// whether me was removed; false means join concurrently paired me and sent the
+// peer on me.joined.
+func (t *termHub) leave(id string, me *termEnd) bool {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if t.waiting[id] == me {
 		delete(t.waiting, id)
+		return true
+	}
+	return false
+}
+
+// probe drops the terminal connection when a WebSocket Ping stays unanswered
+// for PongTimeout, matching hub.probe.
+func (t *termHub) probe(ctx context.Context, conn *websocket.Conn, cancel context.CancelFunc) {
+	if t.s == nil || t.s.cfg.PingInterval <= 0 || t.s.cfg.PongTimeout <= 0 {
+		return
+	}
+	timer := time.NewTimer(t.s.cfg.PingInterval)
+	defer timer.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-timer.C:
+		}
+		pctx, pcancel := context.WithTimeout(ctx, t.s.cfg.PongTimeout)
+		err := conn.Ping(pctx)
+		pcancel()
+		if err != nil {
+			cancel()
+			return
+		}
+		timer.Reset(t.s.cfg.PingInterval)
 	}
 }
 
