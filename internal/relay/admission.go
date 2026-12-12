@@ -624,17 +624,29 @@ func (a *commandAdmission) claimInflight(waiting context.Context, route *callRou
 			pc.active++
 			a.mu.Unlock()
 			stop := a.watchInflight(waiting, pc)
+			cleanupWaiter := func() {
+				stopped := stop()
+				releaseWaiter()
+				a.mu.Lock()
+				leg.active = false
+				pc.waiters--
+				a.inflightWaiters--
+				shouldCancel := false
+				if stopped {
+					pc.active--
+					if pc.active == 0 && !pc.finished {
+						a.abandonInflightLocked(pc)
+						shouldCancel = true
+					}
+				}
+				a.mu.Unlock()
+				if shouldCancel {
+					pc.cancel()
+				}
+			}
 			timeout := min(max(time.Until(time.UnixMilli(int64(p.Header().Deadline))), 0), 30*time.Second)
 			if !a.endpoint.link.Run(func(runCtx context.Context) {
-				defer func() {
-					stop()
-					releaseWaiter()
-					a.mu.Lock()
-					leg.active = false
-					pc.waiters--
-					a.inflightWaiters--
-					a.mu.Unlock()
-				}()
+				defer cleanupWaiter()
 				timer := time.NewTimer(timeout)
 				defer timer.Stop()
 				select {
@@ -656,13 +668,7 @@ func (a *commandAdmission) claimInflight(waiting context.Context, route *callRou
 					a.result(route, p, nil, p.Decision("outcome_unknown", deviceauth.ErrOutcomeUnknown), raw)
 				}
 			}) {
-				stop()
-				releaseWaiter()
-				a.mu.Lock()
-				leg.active = false
-				pc.waiters--
-				a.inflightWaiters--
-				a.mu.Unlock()
+				cleanupWaiter()
 			}
 			return nil, nil, false
 		}

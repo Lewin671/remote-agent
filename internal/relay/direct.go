@@ -576,21 +576,11 @@ func (m *directManager) createLocked(binding deviceauth.PeerBinding, codec *peer
 					return 0, nil
 				}
 				if o.Type == 1 {
-					var caps pb.Capabilities
-					if proto.Unmarshal(o.Payload, &caps) == nil {
-						const wantTermMask uint32 = (1 << 2) | (1 << 3) | (1 << 5) | (1 << 6) | (1 << 7) | (1 << 8) | (1 << 11) | (1 << 12)
-						var mask uint32
-						for _, ct := range caps.ControlTypes {
-							if ct < 32 {
-								mask |= 1 << ct
-							}
-						}
-						if (mask & wantTermMask) == wantTermMask {
-							p.peerTerminalDirect.Store(true)
-						}
+					if parsed, ok := peerwire.ParseCapabilities(o.Payload); ok && parsed.TerminalDirect {
+						p.peerTerminalDirect.Store(true)
 					}
 				}
-				return 4, peerwire.PB(peerwire.U(4, o.Context.Class), peerwire.U(5, o.Context.Seq), peerwire.B(6, o.Hash), peerwire.U(7, o.Context.Generation), peerwire.U(8, o.Context.Use))
+				return 4, peerwire.AckPayload(o)
 			}
 			if o.Type == 15 {
 				var sub pb.DirectEventSubscription
@@ -622,7 +612,7 @@ func (m *directManager) createLocked(binding deviceauth.PeerBinding, codec *peer
 					}
 					m.mu.Unlock()
 				}
-				return 4, peerwire.PB(peerwire.U(4, o.Context.Class), peerwire.U(5, o.Context.Seq), peerwire.B(6, o.Hash), peerwire.U(7, o.Context.Generation), peerwire.U(8, o.Context.Use))
+				return 4, peerwire.AckPayload(o)
 			}
 			if o.Type == 2 || o.Type == 3 || o.Type == 4 || o.Type == 5 || o.Type == 6 || o.Type == 8 {
 				if m.d != nil && m.d.endpoint != nil {
@@ -1257,12 +1247,7 @@ func (m *directManager) refreshPeerCapabilitiesLocked(p *directPeer, capabilitie
 			return
 		}
 	}
-	body := peerwire.PB(
-		peerwire.B(1, id[:]),
-		peerwire.U(2, 1), peerwire.U(2, 2), peerwire.U(2, 3), peerwire.U(2, 4), peerwire.U(2, 5), peerwire.U(2, 6), peerwire.U(2, 7), peerwire.U(2, 8), peerwire.U(2, 9), peerwire.U(2, 10), peerwire.U(2, 11), peerwire.U(2, 12), peerwire.U(2, 13), peerwire.U(2, 14), peerwire.U(2, 15),
-		peerwire.U(3, 1), peerwire.U(3, 2), peerwire.U(3, 3), peerwire.U(3, 4), peerwire.U(3, 5), peerwire.U(3, 6), peerwire.U(3, 7), peerwire.U(3, 8), peerwire.U(3, 9),
-		peerwire.U(4, now+60000), peerwire.U(5, 1), peerwire.U(6, 1<<20),
-	)
+	body := peerwire.CapabilitiesBody(id, now+60000)
 	var cloned *pb.MachineCapabilities
 	if capabilities != nil {
 		cloned = proto.Clone(capabilities).(*pb.MachineCapabilities)

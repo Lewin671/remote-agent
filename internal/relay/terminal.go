@@ -67,6 +67,7 @@ type frozenStatusCache struct {
 }
 
 type pendingDirectAttach struct {
+	peer      *directPeer
 	peerID    string
 	sessionID string
 	legID     string
@@ -204,6 +205,41 @@ func (h *terminalHub) evictOldestZeroLegLocked(peerID string, nowMs uint64) *liv
 	return oldest
 }
 
+func snapshotCacheKey(stream string, token []byte) string {
+	return stream + "/" + hex.EncodeToString(token)
+}
+
+func buildInputStatusReplyPage(stream string, queryID []byte, snap linkcore.TermStatusSnapshot, fromSeq uint64, limit int) linkcore.InputStatusReplyMsg {
+	filtered := snap
+	if fromSeq > 0 {
+		var kept []linkcore.TermFrameStatus
+		for _, d := range snap.State.ToDaemon.Details {
+			if d.Seq >= fromSeq {
+				kept = append(kept, d)
+			}
+		}
+		filtered.State.ToDaemon.Details = kept
+	}
+	if limit <= 0 || limit > linkcore.TermInputDetailMax {
+		limit = linkcore.TermInputDetailMax
+	}
+	pages := linkcore.PaginateInputStatusReply(stream, queryID, filtered, limit)
+	if len(pages) == 0 {
+		return linkcore.InputStatusReplyMsg{
+			Stream:        stream,
+			QueryID:       append([]byte(nil), queryID...),
+			Available:     true,
+			SnapshotToken: append([]byte(nil), snap.Token[:]...),
+			State:         filtered.State,
+			Complete:      true,
+		}
+	}
+	page := pages[0]
+	// Preserve the canonical frozen snapshot token across all pages.
+	page.SnapshotToken = append([]byte(nil), snap.Token[:]...)
+	return page
+}
+
 func (h *terminalHub) storeSnapshot(key, stream, peer string, snap linkcore.TermStatusSnapshot, now uint64) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -284,6 +320,7 @@ type liveTerminal struct {
 	pendingFallbackReplay []linkcore.TermFrame
 	pendingFallbackGen    uint64
 	directGen             uint64
+	directSession         *directPeer
 	hadDirectLeg          bool
 	phase3Eligible        bool
 	explicitClosed        bool
@@ -425,11 +462,13 @@ func (c *endpoint) openTerminal(ctx context.Context, sessionID, streamID string)
 	}
 	hub.live[streamID] = lt
 	if pd, ok := hub.takePendingDirectLocked(streamID, peer, sessionID, hub.now()); ok {
-		lt.directGen = pd.gen
-		lt.hadDirectLeg = true
-		lt.phase3Eligible = true
-		_ = lt.stream.AttachLeg("direct", pd.legID, hub.instance, pd.gen)
-		lt.noteLegStateLocked(hub.now())
+		if err := lt.stream.AttachLeg("direct", pd.legID, hub.instance, pd.gen); err == nil {
+			lt.directGen = pd.gen
+			lt.directSession = pd.peer
+			lt.hadDirectLeg = true
+			lt.phase3Eligible = true
+			lt.noteLegStateLocked(hub.now())
+		}
 	}
 	hub.mu.Unlock()
 
@@ -531,7 +570,8 @@ func (lt *liveTerminal) serve() {
 	}
 	lt.mu.Unlock()
 
-	ackTicker := time.NewTicker(time.Duration(linkcore.TermAckIntervalMs) * time.Millisecond)
+	tickInterval := min(time.Duration(linkcore.TermAckIntervalMs)*time.Millisecond, max(10*time.Millisecond, lt.hub.zeroLegTimeout()))
+	ackTicker := time.NewTicker(tickInterval)
 	defer ackTicker.Stop()
 
 	for {
@@ -643,7 +683,7 @@ func (lt *liveTerminal) sendOutput(f *pb.TerminalFrame) error {
 
 	sentDirect := false
 	if dp != nil {
-		sentDirect = dp.enqueueTerm(raw, time.Now().Add(10*time.Second))
+		sentDirect = dp.enqueueTerm(raw, lt.hub.now().Add(10*time.Second))
 	}
 	if sentDirect && !mirror {
 		return nil
@@ -925,7 +965,7 @@ func (lt *liveTerminal) processInbound(raw []byte, fromDirect bool) bool {
 	if lt.ownerPeer != "" && h.Sender != lt.ownerPeer {
 		return fromDirect
 	}
-	nowMs := uint64(time.Now().UnixMilli())
+	nowMs := uint64(lt.hub.now().UnixMilli())
 	cipherHash := wireCipherHash(wire)
 	lt.hub.mu.Lock()
 	seenBefore := lt.hub.dedup.Seen(lt.ownerPeer, cipherHash, int64(nowMs))
@@ -943,7 +983,7 @@ func (lt *liveTerminal) processInbound(raw []byte, fromDirect bool) bool {
 	auth, err := lt.ep.security.endpoint.Authenticate(wire, lt.key, nowMs)
 	if errors.Is(err, deviceauth.ErrUnknown) {
 		if rerr := lt.ep.security.refreshWithin(lt.ctx, 5*time.Second); rerr == nil {
-			auth, err = lt.ep.security.endpoint.Authenticate(wire, lt.key, uint64(time.Now().UnixMilli()))
+			auth, err = lt.ep.security.endpoint.Authenticate(wire, lt.key, uint64(lt.hub.now().UnixMilli()))
 		}
 	}
 	if err != nil {
@@ -1019,7 +1059,7 @@ func (lt *liveTerminal) processInbound(raw []byte, fromDirect bool) bool {
 }
 
 func (lt *liveTerminal) executeContiguousInput(tf *linkcore.TermFrame) *linkcore.TermFrame {
-	nowMs := uint64(time.Now().UnixMilli())
+	nowMs := uint64(lt.hub.now().UnixMilli())
 	lt.mu.Lock()
 	blocked := lt.stream.IsInputBlocked(*tf)
 	lt.mu.Unlock()
@@ -1047,9 +1087,10 @@ func (lt *liveTerminal) executeContiguousInput(tf *linkcore.TermFrame) *linkcore
 		}
 	}
 
+	completeNowMs := uint64(lt.hub.now().UnixMilli())
 	lt.mu.Lock()
-	next, emitACK, failStop, resolvedQueries, resolvedBarrier := lt.stream.CompleteInput(
-		uint64(time.Now().UnixMilli()),
+	next, emitACK, failStop, resolvedQueries, resolvedBarriers := lt.stream.CompleteInput(
+		completeNowMs,
 		tf.Seq,
 		outcome,
 		definitelyInjected,
@@ -1081,26 +1122,35 @@ func (lt *liveTerminal) executeContiguousInput(tf *linkcore.TermFrame) *linkcore
 	}
 	for _, q := range resolvedQueries {
 		if qid, err := hex.DecodeString(q.QueryID); err == nil {
-			lt.hub.storeSnapshot(lt.streamID+"/"+q.QueryID, lt.streamID, lt.ownerPeer, q.Snapshot, uint64(time.Now().UnixMilli()))
-			pages := linkcore.PaginateInputStatusReply(lt.streamID, qid, q.Snapshot, 0)
-			if len(pages) > 0 {
-				lt.sendDirectControl(linkcore.ControlInputStatusReply, linkcore.EncodeInputStatusReply(pages[0]))
-			}
+			lt.hub.storeSnapshot(snapshotCacheKey(lt.streamID, q.Snapshot.Token[:]), lt.streamID, lt.ownerPeer, q.Snapshot, completeNowMs)
+			page := buildInputStatusReplyPage(lt.streamID, qid, q.Snapshot, q.FromSeq, int(q.Limit))
+			lt.sendDirectControl(linkcore.ControlInputStatusReply, linkcore.EncodeInputStatusReply(page))
 		}
 	}
-	if resolvedBarrier != nil {
-		if bid, err := hex.DecodeString(resolvedBarrier.BarrierID); err == nil {
+	stopStream := false
+	for _, b := range resolvedBarriers {
+		if bid, err := hex.DecodeString(b.BarrierID); err == nil {
 			lt.sendDirectControl(linkcore.ControlBarrierReply, linkcore.EncodeBarrierReply(linkcore.BarrierReplyMsg{
 				Stream:    lt.streamID,
 				BarrierID: bid,
-				State:     resolvedBarrier.Snapshot.State,
-				Final:     true,
+				State:     b.Snapshot.State,
+				Final:     b.Snapshot.Final,
 				Accepted:  true,
 			}))
+		}
+		if b.StopAdmission {
+			stopStream = true
 		}
 	}
 	if r := lt.ep.r; r != nil && r.termOnInputComplete != nil {
 		r.termOnInputComplete(lt.streamID, tf.Seq, outcome)
+	}
+	if stopStream {
+		lt.mu.Lock()
+		lt.explicitClosed = true
+		lt.mu.Unlock()
+		lt.cancel()
+		return nil
 	}
 	return next
 }
@@ -1362,6 +1412,7 @@ func (c *endpoint) onDirectPeerPathClosed(peerID string) {
 		// N3: reset directGen when direct leg closes so re-attaching after a new direct session
 		// (whose generation restarts at 1) is never silently ignored.
 		lt.directGen = 0
+		lt.directSession = nil
 		rp := lt.relayPath
 		relayGen := lt.relayGen
 		var replayFrames []linkcore.TermFrame
@@ -1415,13 +1466,10 @@ func (c *endpoint) handleDirectTerminalControl(m *directManager, p *directPeer, 
 	peerID := p.binding.Peer.ID
 	hub := c.terminalHubOwner()
 	receipt := func() (uint64, []byte) {
-		return 4, peerwire.PB(
-			peerwire.U(4, o.Context.Class),
-			peerwire.U(5, o.Context.Seq),
-			peerwire.B(6, o.Hash),
-			peerwire.U(7, o.Context.Generation),
-			peerwire.U(8, o.Context.Use),
-		)
+		return 4, peerwire.AckPayload(o)
+	}
+	unsupported := func() (uint64, []byte) {
+		return linkcore.ControlUnsupported, peerwire.UnsupportedPayload(o)
 	}
 
 	switch o.Type {
@@ -1436,6 +1484,7 @@ func (c *endpoint) handleDirectTerminalControl(m *directManager, p *directPeer, 
 				// H-B: buffer direct AttachPath arriving slightly ahead of openTerminal for up to 5s.
 				nowT := hub.now()
 				if hub.storePendingDirect(msg.Stream, pendingDirectAttach{
+					peer:      p,
 					peerID:    peerID,
 					sessionID: msg.Session,
 					legID:     msg.LegID,
@@ -1446,21 +1495,50 @@ func (c *endpoint) handleDirectTerminalControl(m *directManager, p *directPeer, 
 				}
 			}
 			// Explicitly reject unknown-stream AttachPath instead of silently dropping (H-B).
-			return linkcore.ControlUnsupported, peerwire.PB(peerwire.U(1, o.Context.Class), peerwire.U(2, o.Type), peerwire.U(3, o.Context.Seq), peerwire.B(4, o.Hash))
+			return unsupported()
 		}
 		if lt.ownerPeer != peerID || lt.sessionID != msg.Session {
-			return linkcore.ControlUnsupported, peerwire.PB(peerwire.U(1, o.Context.Class), peerwire.U(2, o.Type), peerwire.U(3, o.Context.Seq), peerwire.B(4, o.Hash))
+			return unsupported()
 		}
 		if strings.HasPrefix(msg.LegID, "d:") {
 			if !p.peerTerminalDirect.Load() {
-				return linkcore.ControlUnsupported, peerwire.PB(peerwire.U(1, o.Context.Class), peerwire.U(2, o.Type), peerwire.U(3, o.Context.Seq), peerwire.B(4, o.Hash))
+				return unsupported()
 			}
 			lt.mu.Lock()
-			if !lt.stream.HasLeg("direct") || msg.PathGeneration > lt.directGen || (msg.PathGeneration == lt.directGen && msg.LegID != lt.stream.LegID("direct")) {
+			if lt.shutdown || lt.closed.Load() || lt.stream.Stopped {
+				lt.mu.Unlock()
+				return unsupported()
+			}
+			// If a newer direct session superseded the previous one whose readPath
+			// defer was suppressed, detach the stale direct leg before re-attaching.
+			if lt.directSession != nil && lt.directSession != p && lt.stream.HasLeg("direct") {
+				prevRecovery := lt.stream.NetworkRecovery
+				if oldGen := lt.stream.LegGen("direct"); oldGen > 0 {
+					lt.stream.CloseLeg("direct", oldGen)
+				}
+				lt.stream.NetworkRecovery = prevRecovery
+				lt.directGen = 0
+				lt.directSession = nil
+			}
+			shouldAttach := !lt.stream.HasLeg("direct") ||
+				msg.PathGeneration > lt.directGen ||
+				(msg.PathGeneration == lt.directGen && msg.LegID != lt.stream.LegID("direct"))
+			if shouldAttach {
+				if lt.stream.HasLeg("direct") && msg.PathGeneration <= lt.stream.LegGen("direct") {
+					prevRecovery := lt.stream.NetworkRecovery
+					if oldGen := lt.stream.LegGen("direct"); oldGen > 0 {
+						lt.stream.CloseLeg("direct", oldGen)
+					}
+					lt.stream.NetworkRecovery = prevRecovery
+				}
+				if err := lt.stream.AttachLeg("direct", msg.LegID, hub.instance, msg.PathGeneration); err != nil {
+					lt.mu.Unlock()
+					return unsupported()
+				}
 				lt.directGen = msg.PathGeneration
+				lt.directSession = p
 				lt.hadDirectLeg = true
 				lt.phase3Eligible = true
-				_ = lt.stream.AttachLeg("direct", msg.LegID, hub.instance, msg.PathGeneration)
 				lt.noteLegStateLocked(hub.now())
 			}
 			lt.mu.Unlock()
@@ -1580,7 +1658,7 @@ func (c *endpoint) handleDirectTerminalControl(m *directManager, p *directPeer, 
 				// while keeping lt.mu unlocked across all network I/O.
 				lt.relayWriteMu.Lock()
 				lt.mu.Lock()
-				if lt.shutdown || lt.closed.Load() || lt.ctx.Err() != nil || cur.gen < lt.relayAttachGen {
+				if lt.shutdown || lt.closed.Load() || lt.ctx.Err() != nil || cur.gen < lt.relayAttachGen || lt.stream.AttachLeg("relay", cur.streamID, hub.instance, cur.gen) != nil {
 					lt.mu.Unlock()
 					lt.relayWriteMu.Unlock()
 					newPath.Close()
@@ -1594,7 +1672,6 @@ func (c *endpoint) handleDirectTerminalControl(m *directManager, p *directPeer, 
 					lt.pendingFallbackGen = 0
 					legCtx, legCancel := context.WithCancel(lt.ctx)
 					lt.relayCancel = legCancel
-					_ = lt.stream.AttachLeg("relay", cur.streamID, hub.instance, cur.gen)
 					lt.noteLegStateLocked(hub.now())
 					var replayFrames []linkcore.TermFrame
 					var replayErr error
@@ -1715,10 +1792,10 @@ func (c *endpoint) handleDirectTerminalControl(m *directManager, p *directPeer, 
 				Complete:  true,
 			})
 		}
-		qKey := msg.Stream + "/" + hex.EncodeToString(msg.QueryID)
 		var snap linkcore.TermStatusSnapshot
 		if len(msg.SnapshotToken) > 0 {
-			cached, ok := hub.loadSnapshot(qKey, msg.Stream, peerID, now)
+			tokKey := snapshotCacheKey(msg.Stream, msg.SnapshotToken)
+			cached, ok := hub.loadSnapshot(tokKey, msg.Stream, peerID, now)
 			if !ok || !linkcore.VerifySnapshotToken(cached.State, msg.SnapshotToken) {
 				return linkcore.ControlInputStatusReply, linkcore.EncodeInputStatusReply(linkcore.InputStatusReplyMsg{
 					Stream:    msg.Stream,
@@ -1731,42 +1808,14 @@ func (c *endpoint) handleDirectTerminalControl(m *directManager, p *directPeer, 
 		} else {
 			var ready bool
 			lt.mu.Lock()
-			snap, ready = ts.QueryStatus(now, hex.EncodeToString(msg.QueryID), o.Context.Deadline)
+			snap, ready = ts.QueryStatusPaged(now, hex.EncodeToString(msg.QueryID), msg.FromSeq, msg.Limit, o.Context.Deadline)
 			lt.mu.Unlock()
 			if !ready {
 				return receipt()
 			}
-			hub.storeSnapshot(qKey, msg.Stream, peerID, snap, now)
+			hub.storeSnapshot(snapshotCacheKey(msg.Stream, snap.Token[:]), msg.Stream, peerID, snap, now)
 		}
-		// Filter details starting at msg.FromSeq if requested.
-		filtered := snap
-		if msg.FromSeq > 0 {
-			var kept []linkcore.TermFrameStatus
-			for _, d := range snap.State.ToDaemon.Details {
-				if d.Seq >= msg.FromSeq {
-					kept = append(kept, d)
-				}
-			}
-			filtered.State.ToDaemon.Details = kept
-		}
-		limit := int(msg.Limit)
-		if limit <= 0 || limit > linkcore.TermInputDetailMax {
-			limit = linkcore.TermInputDetailMax
-		}
-		pages := linkcore.PaginateInputStatusReply(msg.Stream, msg.QueryID, filtered, limit)
-		if len(pages) == 0 {
-			return linkcore.ControlInputStatusReply, linkcore.EncodeInputStatusReply(linkcore.InputStatusReplyMsg{
-				Stream:        msg.Stream,
-				QueryID:       msg.QueryID,
-				Available:     true,
-				SnapshotToken: snap.Token[:],
-				State:         snap.State,
-				Complete:      true,
-			})
-		}
-		page := pages[0]
-		// Preserve the canonical frozen snapshot token across all pages.
-		page.SnapshotToken = append([]byte(nil), snap.Token[:]...)
+		page := buildInputStatusReplyPage(msg.Stream, msg.QueryID, snap, msg.FromSeq, int(msg.Limit))
 		return linkcore.ControlInputStatusReply, linkcore.EncodeInputStatusReply(page)
 
 	case linkcore.ControlAck:
@@ -1826,7 +1875,7 @@ func (c *endpoint) handleDirectTerminalControl(m *directManager, p *directPeer, 
 			if !m.peerAuthorized(p) {
 				break
 			}
-			_ = p.enqueueTerm(f.RawEnvelope, time.Now().Add(10*time.Second))
+			_ = p.enqueueTerm(f.RawEnvelope, hub.now().Add(10*time.Second))
 		}
 		return receipt()
 
@@ -1849,6 +1898,9 @@ func (c *endpoint) handleDirectTerminalControl(m *directManager, p *directPeer, 
 		if lt != nil {
 			lt.mu.Lock()
 			snap, ready = ts.RequestBarrier(now, hex.EncodeToString(msg.BarrierID), msg.StopAdmission)
+			if ready && msg.StopAdmission {
+				lt.explicitClosed = true
+			}
 			lt.mu.Unlock()
 		} else {
 			snap = ts.FreezeSnapshot(now, true)
@@ -1857,13 +1909,17 @@ func (c *endpoint) handleDirectTerminalControl(m *directManager, p *directPeer, 
 		if !ready {
 			return receipt()
 		}
-		return linkcore.ControlBarrierReply, linkcore.EncodeBarrierReply(linkcore.BarrierReplyMsg{
+		replyBody := linkcore.EncodeBarrierReply(linkcore.BarrierReplyMsg{
 			Stream:    msg.Stream,
 			BarrierID: msg.BarrierID,
 			State:     snap.State,
-			Final:     msg.StopAdmission,
+			Final:     snap.Final,
 			Accepted:  true,
 		})
+		if lt != nil && msg.StopAdmission {
+			lt.cancel()
+		}
+		return linkcore.ControlBarrierReply, replyBody
 
 	case linkcore.ControlClosePath:
 		msg, err := linkcore.DecodeClosePath(o.Payload)
@@ -1877,9 +1933,12 @@ func (c *endpoint) handleDirectTerminalControl(m *directManager, p *directPeer, 
 		nowT := hub.now()
 		lt.mu.Lock()
 		if strings.HasPrefix(msg.LegID, "d:") {
-			if lt.stream.LegID("direct") == msg.LegID {
+			if lt.stream.LegID("direct") == msg.LegID && lt.stream.LegGen("direct") == msg.PathGeneration {
 				lt.stream.CloseLeg("direct", msg.PathGeneration)
-				lt.directGen = 0
+				if !lt.stream.HasLeg("direct") {
+					lt.directGen = 0
+					lt.directSession = nil
+				}
 			}
 			if msg.Reason == 1 {
 				lt.explicitClosed = true

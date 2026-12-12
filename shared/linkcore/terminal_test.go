@@ -279,12 +279,12 @@ func TestTerminalTwoFakePathsFaultInjection(t *testing.T) {
 			t.Fatal("barrier must serialize behind inflight input")
 		}
 		s.NoteClientOutputAck(7)
-		_, _, _, queries, barrier := s.CompleteInput(base+5, 1, TermOutcomeApplied, 4, 4, 0)
-		if len(queries) != 1 || barrier == nil || !barrier.Snapshot.Final || !s.Stopped {
-			t.Fatalf("expected serialized query & final barrier, q=%d b=%v stopped=%v", len(queries), barrier, s.Stopped)
+		_, _, _, queries, barriers := s.CompleteInput(base+5, 1, TermOutcomeApplied, 4, 4, 0)
+		if len(queries) != 1 || len(barriers) != 1 || !barriers[0].Snapshot.Final || !s.Stopped {
+			t.Fatalf("expected serialized query & final barrier, q=%d b=%d stopped=%v", len(queries), len(barriers), s.Stopped)
 		}
-		if barrier.Snapshot.State.ToClient.Processed != 7 || !VerifySnapshotToken(barrier.Snapshot.State, barrier.Snapshot.Token[:]) {
-			t.Fatalf("unexpected frozen bidirectional snapshot: %+v", barrier.Snapshot)
+		if barriers[0].Snapshot.State.ToClient.Processed != 7 || !VerifySnapshotToken(barriers[0].Snapshot.State, barriers[0].Snapshot.Token[:]) {
+			t.Fatalf("unexpected frozen bidirectional snapshot: %+v", barriers[0].Snapshot)
 		}
 		// Paginate and verify wire round-trip + immutable token across pages.
 		pages := PaginateInputStatusReply(s.StreamID, []byte("0123456789abcdef"), queries[0].Snapshot, 1)
@@ -671,4 +671,133 @@ func TestConfirmRebuild_ReturnsBlockedAndPostFailStopInputs(t *testing.T) {
 			t.Fatalf("expected only explicit InputBlocked seq=2 when Final=false (not unknown seq=1 or in-flight seq=3), got %+v", drafts)
 		}
 	})
+}
+
+func TestTerminalHeadOfLineUnblocksFullPendingBuffers(t *testing.T) {
+	const base uint64 = 1_700_000_000_000
+
+	t.Run("output_head_of_line_and_earlier_eviction", func(t *testing.T) {
+		s := NewTerminalStream("st-hol-out", "sess", "p1", "inst", base)
+		// Fill outputPending to TermGapMaxFrames with seqs 3..130 (missing seq 1 and seq 2).
+		for seq := uint64(3); seq < 3+TermGapMaxFrames; seq++ {
+			act, _, err := s.ReceiveOutput(base+seq, mkTermFrame(seq, "o", base+60_000, false))
+			if err != nil || act != TermOutputBuffered {
+				t.Fatalf("buffer seq=%d: act=%d err=%v", seq, act, err)
+			}
+		}
+		// Higher seq 135 must still be rejected with ErrTermBudget.
+		if act, _, err := s.ReceiveOutput(base+200, mkTermFrame(135, "hi", base+60_000, false)); act != TermOutputReject || !errors.Is(err, ErrTermBudget) {
+			t.Fatalf("expected ErrTermBudget for seq 135, got act=%d err=%v", act, err)
+		}
+		// Earlier out-of-order seq 2 (< maxPendingSeq=130) evicts highest-seq pending frame (130) instead of starving.
+		if act, _, err := s.ReceiveOutput(base+201, mkTermFrame(2, "o2", base+60_000, false)); err != nil || act != TermOutputBuffered {
+			t.Fatalf("expected seq 2 buffered via highest-seq eviction, got act=%d err=%v", act, err)
+		}
+		// Head-of-line seq 1 bypasses pending cap completely and unblocks contiguous delivery 1..129.
+		act, ready, err := s.ReceiveOutput(base+202, mkTermFrame(1, "o1", base+60_000, false))
+		if err != nil || act != TermOutputReady || ready == nil || ready.Seq != 1 {
+			t.Fatalf("head-of-line seq 1 must unblock: act=%d ready=%+v err=%v", act, ready, err)
+		}
+		rendered := 0
+		for cur := ready; cur != nil; {
+			next, _, cerr := s.ConfirmRendered(base+203, cur.Seq)
+			if cerr != nil {
+				t.Fatalf("ConfirmRendered seq=%d: %v", cur.Seq, cerr)
+			}
+			rendered++
+			cur = next
+		}
+		if rendered != TermGapMaxFrames+1 || s.Rendered() != TermGapMaxFrames+1 {
+			t.Fatalf("expected %d contiguous frames drained, got rendered=%d watermark=%d", TermGapMaxFrames+1, rendered, s.Rendered())
+		}
+	})
+
+	t.Run("input_head_of_line_and_earlier_eviction_while_inflight", func(t *testing.T) {
+		s := NewTerminalStream("st-hol-in", "sess", "p1", "inst", base)
+		// Start seq 1 inflight.
+		act, run, err := s.ReceiveInput(base, mkTermFrame(1, "a", base+60_000, true))
+		if err != nil || act != TermInputRun || run == nil || run.Seq != 1 {
+			t.Fatalf("seq 1 run: act=%d err=%v", act, err)
+		}
+		// Fill inputPending with seqs 4..131 (missing seq 2 and seq 3).
+		for seq := uint64(4); seq < 4+TermGapMaxFrames; seq++ {
+			act, _, err := s.ReceiveInput(base+seq, mkTermFrame(seq, "x", base+60_000, true))
+			if err != nil || act != TermInputBuffered {
+				t.Fatalf("buffer input seq=%d: act=%d err=%v", seq, act, err)
+			}
+		}
+		// Higher seq 135 rejected with ErrTermBudget.
+		if act, _, err := s.ReceiveInput(base+200, mkTermFrame(135, "hi", base+60_000, true)); act != TermInputReject || !errors.Is(err, ErrTermBudget) {
+			t.Fatalf("expected ErrTermBudget for input seq 135, got act=%d err=%v", act, err)
+		}
+		// Earlier out-of-order seq 3 evicts seq 131.
+		if act, _, err := s.ReceiveInput(base+201, mkTermFrame(3, "c", base+60_000, true)); err != nil || act != TermInputBuffered {
+			t.Fatalf("expected input seq 3 buffered via eviction, got act=%d err=%v", act, err)
+		}
+		// Next expected head-of-line seq 2 bypasses cap while seq 1 is inflight.
+		if act, _, err := s.ReceiveInput(base+202, mkTermFrame(2, "b", base+60_000, true)); err != nil || act != TermInputBuffered {
+			t.Fatalf("expected head-of-line input seq 2 buffered, got act=%d err=%v", act, err)
+		}
+		next, _, _, _, _ := s.CompleteInput(base+205, 1, TermOutcomeApplied, 1, 1, 0)
+		if next == nil || next.Seq != 2 {
+			t.Fatalf("expected CompleteInput(1) to pop seq 2, got %+v", next)
+		}
+		next, _, _, _, _ = s.CompleteInput(base+206, 2, TermOutcomeApplied, 1, 1, 0)
+		if next == nil || next.Seq != 3 {
+			t.Fatalf("expected CompleteInput(2) to pop seq 3, got %+v", next)
+		}
+	})
+}
+
+func TestWaitingBarriersAndQueriesBoundedAndNonStopBarrierPreserved(t *testing.T) {
+	const base uint64 = 1_700_000_000_000
+	s := NewTerminalStream("st-bq", "sess", "p1", "inst", base)
+	s.NoteClientOutputAck(19)
+	if wm := s.CurrentOutputWatermark(); wm.Processed != 19 {
+		t.Fatalf("CurrentOutputWatermark = %d, want 19", wm.Processed)
+	}
+	if act, _, err := s.ReceiveInput(base, mkTermFrame(1, "k1", base+60_000, true)); err != nil || act != TermInputRun {
+		t.Fatalf("seq 1 run: %d %v", act, err)
+	}
+	if act, _, err := s.ReceiveInput(base+1, mkTermFrame(2, "k2", base+60_000, true)); err != nil || act != TermInputBuffered {
+		t.Fatalf("seq 2 buffer: %d %v", act, err)
+	}
+	// Non-stop barrier while inflight must be queued and settled on CompleteInput without stopping seq 2.
+	if _, immediate := s.RequestBarrier(base+2, "b-nonstop", false); immediate {
+		t.Fatal("non-stop barrier while inflight must wait")
+	}
+	// Duplicate query ID is deduplicated while preserving original fromSeq & limit; queue stays bounded.
+	_, _ = s.QueryStatusPaged(base+2, "q-dup", 5, 16, base+10_000)
+	_, _ = s.QueryStatusPaged(base+3, "q-dup", 99, 1, base+20_000)
+	for i := range TermMaxWaitingQueries + 10 {
+		_, _ = s.QueryStatusPaged(base+4, fmt.Sprintf("q-%02d", i), uint64(i+1), 32, base+10_000)
+	}
+	next, _, _, queries, barriers := s.CompleteInput(base+10, 1, TermOutcomeApplied, 2, 2, 0)
+	if len(queries) != TermMaxWaitingQueries {
+		t.Fatalf("waitingQueries not bounded: got %d want %d", len(queries), TermMaxWaitingQueries)
+	}
+	if queries[0].QueryID != "q-dup" || queries[0].FromSeq != 5 || queries[0].Limit != 16 {
+		t.Fatalf("deduplicated query lost original fromSeq/limit: %+v", queries[0])
+	}
+	if len(barriers) != 1 || barriers[0].BarrierID != "b-nonstop" || barriers[0].StopAdmission || barriers[0].Snapshot.Final {
+		t.Fatalf("non-stop barrier not settled cleanly: %+v", barriers)
+	}
+	if s.Stopped || next == nil || next.Seq != 2 {
+		t.Fatalf("non-stop barrier must not stop stream or block seq 2: stopped=%v next=%+v", s.Stopped, next)
+	}
+	// Queue two barriers while seq 2 is inflight (one non-stop, one stop): neither overwrites the other.
+	_, _ = s.RequestBarrier(base+11, "b1", false)
+	_, _ = s.RequestBarrier(base+12, "b2", true)
+	_, _ = s.RequestBarrier(base+13, "b3", true)
+	next2, _, _, _, barriers2 := s.CompleteInput(base+20, 2, TermOutcomeApplied, 2, 2, 0)
+	if next2 != nil || !s.Stopped || len(barriers2) != 3 {
+		t.Fatalf("expected all 3 barriers settled and stream stopped: next=%v stopped=%v barriers=%+v", next2, s.Stopped, barriers2)
+	}
+	if barriers2[0].BarrierID != "b1" || barriers2[0].StopAdmission || barriers2[0].Snapshot.Final {
+		t.Fatalf("expected b1 non-final before stop barrier: %+v", barriers2[0])
+	}
+	if barriers2[1].BarrierID != "b2" || !barriers2[1].StopAdmission || !barriers2[1].Snapshot.Final ||
+		barriers2[2].BarrierID != "b3" || !barriers2[2].StopAdmission || !barriers2[2].Snapshot.Final {
+		t.Fatalf("expected b2 and b3 both final: %+v", barriers2)
+	}
 }

@@ -11,8 +11,10 @@ const (
 	TermGapMaxFrames                           = 128
 	TermGapMaxBytes                            = 1 << 20 // 1 MiB per direction
 	TermGapTimeoutMs                    uint64 = 10_000  // 10 s per gap
-	TermAckBatchFrames                         = 16
-	TermAckIntervalMs                   uint64 = 20 // 20 ms
+	TermAckBatchFrames                         = 64
+	TermAckIntervalMs                   uint64 = 250 // 250 ms
+	TermMaxWaitingQueries                      = 16
+	TermMaxWaitingBarriers                     = 16
 	TermOutputReplayMaxFrames                  = 512
 	TermOutputReplayMaxBytes                   = 2 << 20 // 2 MiB
 	TermOutputReplayMaxMs               uint64 = 30_000  // 30 s
@@ -164,9 +166,31 @@ type termInputCacheItem struct {
 	charge   int
 }
 
+// TermResolvedQuery is a serialized InputStatus query settled by CompleteInput.
+type TermResolvedQuery struct {
+	QueryID  string
+	FromSeq  uint64
+	Limit    uint32
+	Snapshot TermStatusSnapshot
+}
+
+// TermResolvedBarrier is a serialized Barrier settled by CompleteInput.
+type TermResolvedBarrier struct {
+	BarrierID     string
+	StopAdmission bool
+	Snapshot      TermStatusSnapshot
+}
+
 type termWaitingQuery struct {
 	queryID  string
+	fromSeq  uint64
+	limit    uint32
 	deadline uint64
+}
+
+type termWaitingBarrier struct {
+	barrierID     string
+	stopAdmission bool
 }
 
 // TerminalStream is the shared sans-IO logical terminal continuity state machine
@@ -177,7 +201,7 @@ type termWaitingQuery struct {
 //   - independent input/output out-of-order reassembly buffers (128 frames / 1 MiB, 10s gap deadline)
 //   - duplicate same-hash ACK vs conflict rejection (never closes on identical duplicate)
 //   - daemon-side Input fail-stop (cannot be bypassed by any leg; Resize/History failure never fail-stops)
-//   - ACK batching (20ms / 16 frames, immediate on fail-stop)
+//   - ACK batching (250ms / 64 frames, immediate on fail-stop)
 //   - daemon-side output replay buffer (2 MiB / 512 frames / 30s) and hot-standby mirror bucket (4 KiB, 32 KiB/s, 64 KiB burst)
 //   - client-side bounded input cache (64 KiB / 30s / 128 frames), InputStatus reconciliation, Barrier gating, and user-confirmation gating
 type TerminalStream struct {
@@ -222,10 +246,9 @@ type TerminalStream struct {
 	dirtyACK int
 	lastACK  uint64
 
-	// Serialized queries and barrier:
-	waitingQueries []termWaitingQuery
-	barrierPending bool
-	barrierID      string
+	// Serialized queries and barriers:
+	waitingQueries  []termWaitingQuery
+	waitingBarriers []termWaitingBarrier
 
 	// Lifecycle & recovery flags:
 	Stopped          bool
@@ -309,6 +332,8 @@ func (s *TerminalStream) Stop(now uint64) {
 	s.outputPendBytes = 0
 	s.renderReady = nil
 	s.inflight = nil
+	s.waitingQueries = nil
+	s.waitingBarriers = nil
 }
 
 // ClearInputCache releases cached client inputs and clears non-fail-stop pause
@@ -438,9 +463,15 @@ func (s *TerminalStream) ReceiveInput(now uint64, f TermFrame) (TermInputAction,
 		s.refreshInputGap()
 		return TermInputBuffered, nil, nil
 	}
+	nextExpected := s.processed + 1
+	if s.inflight != nil && s.inflight.Seq == nextExpected {
+		nextExpected++
+	}
 	if f.Seq != s.processed+1 || s.inflight != nil {
-		if len(s.inputPending) >= TermGapMaxFrames || s.inputPendBytes+f.RawBytes > TermGapMaxBytes {
-			return TermInputReject, nil, ErrTermBudget
+		if f.Seq != nextExpected {
+			if !s.makeRoomForPending(s.inputPending, &s.inputPendBytes, f.Seq, f.RawBytes, 0, TermGapMaxFrames, TermGapMaxBytes, 0, 0) {
+				return TermInputReject, nil, ErrTermBudget
+			}
 		}
 		s.inputPending[f.Seq] = termQueued{frame: f, firstSeen: now}
 		s.inputPendBytes += f.RawBytes
@@ -485,7 +516,7 @@ func (s *TerminalStream) IsInputBlocked(f TermFrame) bool {
 }
 
 // CompleteInput settles the currently executing input frame, updates watermarks and fail-stop state,
-// resolves any serialized InputStatus queries or Barrier, and pops the next contiguous ready frame if any.
+// resolves any serialized InputStatus queries or Barriers, and pops the next contiguous ready frame if any.
 func (s *TerminalStream) CompleteInput(
 	now uint64,
 	seq uint64,
@@ -495,14 +526,8 @@ func (s *TerminalStream) CompleteInput(
 	nextReady *TermFrame,
 	emitACK bool,
 	failStop *TermFrameStatus,
-	resolvedQueries []struct {
-		QueryID  string
-		Snapshot TermStatusSnapshot
-	},
-	resolvedBarrier *struct {
-		BarrierID string
-		Snapshot  TermStatusSnapshot
-	},
+	resolvedQueries []TermResolvedQuery,
+	resolvedBarriers []TermResolvedBarrier,
 ) {
 	if s.inflight == nil || s.inflight.Seq != seq {
 		return nil, false, nil, nil, nil
@@ -562,27 +587,39 @@ func (s *TerminalStream) CompleteInput(
 			if q.deadline > 0 && now >= q.deadline {
 				continue
 			}
-			snap := s.FreezeSnapshot(now, false)
-			resolvedQueries = append(resolvedQueries, struct {
-				QueryID  string
-				Snapshot TermStatusSnapshot
-			}{QueryID: q.queryID, Snapshot: snap})
+			snap := s.FreezeSnapshot(now, s.Stopped)
+			resolvedQueries = append(resolvedQueries, TermResolvedQuery{
+				QueryID:  q.queryID,
+				FromSeq:  q.fromSeq,
+				Limit:    q.limit,
+				Snapshot: snap,
+			})
 		}
 		s.waitingQueries = nil
 	}
 
-	if s.barrierPending {
-		s.barrierPending = false
-		bid := s.barrierID
-		s.barrierID = ""
-		s.Stopped = true
-		s.RetiredAt = now
-		snap := s.FreezeSnapshot(now, true)
-		resolvedBarrier = &struct {
-			BarrierID string
-			Snapshot  TermStatusSnapshot
-		}{BarrierID: bid, Snapshot: snap}
-		return nil, emitACK, failStop, resolvedQueries, resolvedBarrier
+	if len(s.waitingBarriers) > 0 {
+		barriers := s.waitingBarriers
+		s.waitingBarriers = nil
+		anyStop := false
+		for _, b := range barriers {
+			if b.stopAdmission {
+				anyStop = true
+				s.Stopped = true
+				if s.RetiredAt == 0 {
+					s.RetiredAt = now
+				}
+			}
+			snap := s.FreezeSnapshot(now, b.stopAdmission || s.Stopped)
+			resolvedBarriers = append(resolvedBarriers, TermResolvedBarrier{
+				BarrierID:     b.barrierID,
+				StopAdmission: b.stopAdmission,
+				Snapshot:      snap,
+			})
+		}
+		if anyStop {
+			return nil, emitACK, failStop, resolvedQueries, resolvedBarriers
+		}
 	}
 
 	for {
@@ -647,35 +684,85 @@ func (s *TerminalStream) CompleteInput(
 		nextReady = &cp
 		break
 	}
-	return nextReady, emitACK, failStop, resolvedQueries, resolvedBarrier
+	return nextReady, emitACK, failStop, resolvedQueries, resolvedBarriers
 }
 
 // QueryStatus serializes an InputStatus request behind any in-flight input.
 // Returns (snap, true) immediately if idle, or (zero, false) if queued until CompleteInput.
 func (s *TerminalStream) QueryStatus(now uint64, queryID string, deadline uint64) (TermStatusSnapshot, bool) {
+	return s.QueryStatusPaged(now, queryID, 0, 0, deadline)
+}
+
+// QueryStatusPaged serializes an InputStatus request behind any in-flight input,
+// preserving original fromSeq and limit in a bounded deduplicated waiting queue.
+func (s *TerminalStream) QueryStatusPaged(now uint64, queryID string, fromSeq uint64, limit uint32, deadline uint64) (TermStatusSnapshot, bool) {
 	if s.inflight != nil {
-		s.waitingQueries = append(s.waitingQueries, termWaitingQuery{queryID: queryID, deadline: deadline})
+		// Prune expired waiting queries before checking capacity.
+		kept := s.waitingQueries[:0]
+		for _, q := range s.waitingQueries {
+			if q.deadline == 0 || now < q.deadline {
+				kept = append(kept, q)
+			}
+		}
+		s.waitingQueries = kept
+		for i := range s.waitingQueries {
+			if s.waitingQueries[i].queryID == queryID {
+				if deadline > s.waitingQueries[i].deadline {
+					s.waitingQueries[i].deadline = deadline
+				}
+				return TermStatusSnapshot{}, false
+			}
+		}
+		if len(s.waitingQueries) >= TermMaxWaitingQueries {
+			return TermStatusSnapshot{}, false
+		}
+		s.waitingQueries = append(s.waitingQueries, termWaitingQuery{
+			queryID:  queryID,
+			fromSeq:  fromSeq,
+			limit:    limit,
+			deadline: deadline,
+		})
 		return TermStatusSnapshot{}, false
 	}
 	return s.FreezeSnapshot(now, s.Stopped), true
 }
 
-// RequestBarrier serializes a stop-admission barrier behind any in-flight input.
-// Returns (snap, true) immediately if idle (stopping admission now), or (zero, false) if queued.
+// RequestBarrier serializes a barrier behind any in-flight input (both stopAdmission=true and false).
+// Returns (snap, true) immediately if idle (stopping admission if stopAdmission), or (zero, false) if queued.
 func (s *TerminalStream) RequestBarrier(now uint64, barrierID string, stopAdmission bool) (TermStatusSnapshot, bool) {
-	if !stopAdmission {
-		if s.inflight != nil {
+	if s.inflight != nil {
+		for i := range s.waitingBarriers {
+			if s.waitingBarriers[i].barrierID == barrierID {
+				if stopAdmission {
+					s.waitingBarriers[i].stopAdmission = true
+				}
+				return TermStatusSnapshot{}, false
+			}
+		}
+		if len(s.waitingBarriers) >= TermMaxWaitingBarriers {
+			if stopAdmission {
+				for i := range s.waitingBarriers {
+					if !s.waitingBarriers[i].stopAdmission {
+						s.waitingBarriers[i] = termWaitingBarrier{barrierID: barrierID, stopAdmission: true}
+						return TermStatusSnapshot{}, false
+					}
+				}
+			}
 			return TermStatusSnapshot{}, false
 		}
-		return s.FreezeSnapshot(now, s.Stopped), true
-	}
-	if s.inflight != nil {
-		s.barrierPending = true
-		s.barrierID = barrierID
+		s.waitingBarriers = append(s.waitingBarriers, termWaitingBarrier{
+			barrierID:     barrierID,
+			stopAdmission: stopAdmission,
+		})
 		return TermStatusSnapshot{}, false
 	}
+	if !stopAdmission {
+		return s.FreezeSnapshot(now, s.Stopped), true
+	}
 	s.Stopped = true
-	s.RetiredAt = now
+	if s.RetiredAt == 0 {
+		s.RetiredAt = now
+	}
 	return s.FreezeSnapshot(now, true), true
 }
 
@@ -728,10 +815,14 @@ func (s *TerminalStream) CurrentInputWatermark() TermWatermark {
 	}
 }
 
-// CurrentOutputWatermark returns the current to_client rendered watermark (for client->daemon Ack frames).
+// CurrentOutputWatermark returns the current to_client watermark (max of local rendered and client-ACKed output).
 func (s *TerminalStream) CurrentOutputWatermark() TermWatermark {
+	out := s.rendered
+	if s.clientAckOutput > out {
+		out = s.clientAckOutput
+	}
 	return TermWatermark{
-		Processed: s.rendered,
+		Processed: out,
 	}
 }
 
@@ -770,9 +861,24 @@ func (s *TerminalStream) ReceiveOutput(now uint64, f TermFrame) (TermOutputActio
 		}
 		return TermOutputBuffered, nil, nil
 	}
-	if len(s.outputPending) >= TermGapMaxFrames ||
-		len(s.outputPending)+len(s.renderedIDs) >= TermOutputMaxIdentities ||
-		f.RawBytes > TermGapMaxBytes-s.outputPendBytes {
+	if f.Seq == s.rendered+1 {
+		// Head-of-line fast path: always accept the missing contiguous frame even
+		// when outputPending is full so renderReady unblocks instead of deadlocking.
+		s.outputPending[f.Seq] = termQueued{frame: f, firstSeen: now}
+		s.outputPendBytes += f.RawBytes
+		s.refreshOutputGap()
+		if s.renderReady == nil {
+			cp := f
+			s.renderReady = &cp
+			return TermOutputReady, &cp, nil
+		}
+		return TermOutputBuffered, nil, nil
+	}
+	var protectSeq uint64
+	if s.renderReady != nil {
+		protectSeq = s.renderReady.Seq
+	}
+	if !s.makeRoomForPending(s.outputPending, &s.outputPendBytes, f.Seq, f.RawBytes, protectSeq, TermGapMaxFrames, TermGapMaxBytes, len(s.renderedIDs), TermOutputMaxIdentities) {
 		return TermOutputReject, nil, ErrTermBudget
 	}
 	s.outputPending[f.Seq] = termQueued{frame: f, firstSeen: now}
@@ -786,6 +892,72 @@ func (s *TerminalStream) ReceiveOutput(now uint64, f TermFrame) (TermOutputActio
 		}
 	}
 	return TermOutputBuffered, nil, nil
+}
+
+// makeRoomForPending ensures pending can admit a frame with seq and rawBytes
+// within frame, byte, and optional identity caps. When full, it atomically evicts
+// highest-seq pending frames strictly greater than seq (excluding protectSeq) only
+// if doing so frees enough space; otherwise pending is left unchanged.
+func (s *TerminalStream) makeRoomForPending(
+	pending map[uint64]termQueued,
+	pendBytes *int,
+	seq uint64,
+	rawBytes int,
+	protectSeq uint64,
+	maxFrames int,
+	maxBytes int,
+	extraIdentities int,
+	maxIdentities int,
+) bool {
+	fits := func(nFrames, nBytes int) bool {
+		if nFrames >= maxFrames {
+			return false
+		}
+		if rawBytes > maxBytes-nBytes {
+			return false
+		}
+		if maxIdentities > 0 && nFrames+extraIdentities >= maxIdentities {
+			return false
+		}
+		return true
+	}
+	if fits(len(pending), *pendBytes) {
+		return true
+	}
+	if rawBytes > maxBytes {
+		return false
+	}
+	var higher []uint64
+	for k := range pending {
+		if k > seq && k != protectSeq {
+			higher = append(higher, k)
+		}
+	}
+	if len(higher) == 0 {
+		return false
+	}
+	for i := 1; i < len(higher); i++ {
+		for j := i; j > 0 && higher[j] > higher[j-1]; j-- {
+			higher[j], higher[j-1] = higher[j-1], higher[j]
+		}
+	}
+	simFrames := len(pending)
+	simBytes := *pendBytes
+	evictCount := 0
+	for _, k := range higher {
+		simFrames--
+		simBytes -= pending[k].frame.RawBytes
+		evictCount++
+		if fits(simFrames, simBytes) {
+			for i := 0; i < evictCount; i++ {
+				ek := higher[i]
+				*pendBytes -= pending[ek].frame.RawBytes
+				delete(pending, ek)
+			}
+			return true
+		}
+	}
+	return false
 }
 
 // ConfirmRendered marks the head contiguous output frame rendered, advancing output ACK watermark.

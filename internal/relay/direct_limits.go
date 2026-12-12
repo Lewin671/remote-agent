@@ -60,7 +60,7 @@ func (m *directManager) reserveAuthentication(peer string, o peerwire.Opened, no
 	if m.authCounts[peer] >= 2048 || len(m.authReservations) >= 16384 {
 		return false
 	}
-	until := o.Context.Deadline + devicesec.MaxClockSkew
+	until := o.Context.Deadline
 	if wall >= until {
 		return false
 	}

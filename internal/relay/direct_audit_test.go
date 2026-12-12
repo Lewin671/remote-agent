@@ -627,11 +627,11 @@ func TestReserveAuthenticationPeriodicSweepAndFullCapacityPrune(t *testing.T) {
 	if m.reserveAuthentication("p1", mkOpened(9999, dl), base.Add(500*time.Millisecond)) {
 		t.Fatal("expected rejection at 2048 cap before expiry")
 	}
-	// Advance past expiry (wall > until && now.After(elapsed)): cap prune must immediately reclaim and admit.
-	after := base.Add(time.Duration(devicesec.MaxClockSkew+2000) * time.Millisecond)
-	newDL := uint64(after.Add(10 * time.Second).UnixMilli())
-	if !m.reserveAuthentication("p1", mkOpened(10000, newDL), after) {
-		t.Fatal("expected expired entries to be pruned on capacity check")
+	// Advance just past o.Context.Deadline (NOT +300s MaxClockSkew): cap prune must immediately reclaim and admit.
+	justAfter := base.Add(1500 * time.Millisecond)
+	newDL := uint64(justAfter.Add(10 * time.Second).UnixMilli())
+	if !m.reserveAuthentication("p1", mkOpened(10000, newDL), justAfter) {
+		t.Fatal("expected expired entries to be pruned right after o.Context.Deadline")
 	}
 	if len(m.authReservations) != 1 {
 		t.Fatalf("authReservations = %d, want 1", len(m.authReservations))

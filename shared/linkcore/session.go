@@ -105,6 +105,8 @@ type sessionPC struct {
 	pcDone           bool   // the current PC has reported closed
 	creating         uint64 // PC ID being created
 	retryCreateAt    uint64 // earliest timestamp to retry CreatePC after PCCreated{OK: false}
+	retrySetAt       uint64 // timestamp when retryCreateAt was armed (guards frozen virtual clocks)
+	retryStallTicks  uint8
 	createRetries    uint32
 	busy             pcOp
 	batch            peerwire.CandidateBatcher
@@ -410,7 +412,7 @@ func (s *Session) retire() {
 		p.batch.Ended = true
 		p.batch.Pending = nil
 		p.batch.Due = 0
-		p.retryCreateAt, p.createRetries = 0, 0
+		p.retryCreateAt, p.retrySetAt, p.retryStallTicks, p.createRetries = 0, 0, 0, 0
 		if first && p.pc != 0 {
 			s.emit(ClosePC{p.pc, "peer_closed_round"})
 			p.pc = 0
@@ -443,6 +445,17 @@ func (s *Session) tick(now uint64) {
 		if !live && !s.retired {
 			s.end("paths_closed")
 			return
+		}
+	}
+	for i := range s.pcs {
+		p := &s.pcs[i]
+		if p.retryCreateAt != 0 && now == p.retrySetAt {
+			p.retryStallTicks++
+			if p.retryStallTicks >= 2 {
+				p.retryCreateAt = 0
+				p.retrySetAt = 0
+				p.retryStallTicks = 0
+			}
 		}
 	}
 	s.flush(now)
@@ -1300,6 +1313,8 @@ func (s *Session) makePC(i int, now uint64) bool {
 			return false
 		}
 		p.retryCreateAt = 0
+		p.retrySetAt = 0
+		p.retryStallTicks = 0
 	}
 	s.nextPC++
 	p.creating = s.nextPC
@@ -1323,6 +1338,8 @@ func (s *Session) pcCreated(e PCCreated, now uint64) {
 				p.createRetries++
 				if next := now + delay; next < s.cfg.Deadline {
 					p.retryCreateAt = next
+					p.retrySetAt = now
+					p.retryStallTicks = 0
 				}
 			}
 			return
@@ -1338,7 +1355,7 @@ func (s *Session) pcCreated(e PCCreated, now uint64) {
 			return
 		}
 		p.pc, p.pcDone = e.ID, false
-		p.retryCreateAt, p.createRetries = 0, 0
+		p.retryCreateAt, p.retrySetAt, p.retryStallTicks, p.createRetries = 0, 0, 0, 0
 		s.emit(PCChosen{})
 		s.maybeOffer(i, now)
 		s.drainActions(i, now)
