@@ -1109,4 +1109,33 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
       host.dispose();
     }
   });
+
+  it("bounds AttachmentExecutor blobCache by entry count and total bytes with LRU eviction and re-read from store", async () => {
+    const store = new MemoryAttachmentStore();
+    store.seedBlob("r1", new Blob([new Uint8Array(10)]));
+    store.seedBlob("r2", new Blob([new Uint8Array(10)]));
+    store.seedBlob("r3", new Blob([new Uint8Array(10)]));
+    // Simulate OPFS-backed store where peekMemoryBlob returns undefined after persisting.
+    vi.spyOn(store, "peekMemoryBlob").mockReturnValue(undefined);
+    const getSpy = vi.spyOn(store, "getLocalBlob");
+    const exec = new AttachmentExecutor({
+      store,
+      onEvent: () => undefined,
+      blobCacheMaxEntries: 2,
+      blobCacheMaxBytes: 20,
+    });
+
+    await exec.ensureBlob("r1");
+    await exec.ensureBlob("r2");
+    expect(exec.cachedBlob("r1")?.size).toBe(10); // refresh r1 -> r2 becomes LRU
+    await exec.ensureBlob("r3");
+
+    expect(exec.cachedBlob("r2")).toBeUndefined();
+    expect(exec.cachedBlob("r1")?.size).toBe(10);
+    expect(exec.cachedBlob("r3")?.size).toBe(10);
+
+    const reloaded = await exec.ensureBlob("r2");
+    expect(reloaded?.size).toBe(10);
+    expect(getSpy).toHaveBeenCalledTimes(4);
+  });
 });

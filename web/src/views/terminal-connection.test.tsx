@@ -66,7 +66,7 @@ async function mount() {
       return { target: el, contentRect: { width, height }, borderBoxSize: [{ inlineSize: width, blockSize: height }] };
     }));
   };
-  return { remote, open, close, sendInput, sendResize, sendHistory, confirmRebuild, get frame() { return frame; }, get end() { return end; }, get onStateChange() { return onStateChange; }, hide: (value: boolean) => { hidden = value; }, resize: layout, layout };
+  return { remote, open, close, sendInput, sendResize, sendHistory, confirmRebuild, observers, get frame() { return frame; }, get end() { return end; }, get onStateChange() { return onStateChange; }, hide: (value: boolean) => { hidden = value; }, resize: layout, layout };
 }
 it("keeps the healthy independent terminal through hiding and main reconnects", async () => {
   const { remote, open, close, frame, hide } = await mount();
@@ -649,4 +649,19 @@ it("does not self-trigger resized-elsewhere on stale in-flight snapshot and clea
     getCoreHost(vm.remote).fireActiveTimer(TimerKind.UI_TRANSIENT, `term-ui:resized:${tid}`);
   });
   expect(host.querySelector(".tchip span")!.textContent).toContain("电脑上 100×30");
+});
+
+it("falls back to contentRect when ResizeObserver entries omit borderBoxSize", async () => {
+  const vm = await mount();
+  expect(() => {
+    for (const obs of vm.observers) {
+      obs.callback(
+        obs.elements.map((el, i) => ({
+          target: el,
+          borderBoxSize: i === 0 ? undefined : [],
+          contentRect: { width: 520, height: 420 },
+        })),
+      );
+    }
+  }).not.toThrow();
 });

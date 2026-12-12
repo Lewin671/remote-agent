@@ -211,10 +211,12 @@ export function TerminalView({
     };
     const sized = new ResizeObserver((entries) => {
       for (const entry of entries) {
-        const border = entry.borderBoxSize[0];
-        if (entry.target === box.current) viewport.current = { width: Math.round(border.inlineSize), height: Math.round(border.blockSize) };
+        const border = entry.borderBoxSize?.[0];
+        const inlineSize = border?.inlineSize ?? entry.contentRect.width;
+        const blockSize = border?.blockSize ?? entry.contentRect.height;
+        if (entry.target === box.current) viewport.current = { width: Math.round(inlineSize), height: Math.round(blockSize) };
         if (entry.target === pan.current) paneHeight = Math.round(entry.contentRect.height);
-        if (entry.target === host.current) screenHeight = Math.round(border.blockSize);
+        if (entry.target === host.current) screenHeight = Math.round(blockSize);
       }
       // A font change resizes the screen and produces another notification
       // before paint; do not force that layout synchronously to align it.

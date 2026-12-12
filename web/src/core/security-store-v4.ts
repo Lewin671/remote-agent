@@ -454,7 +454,10 @@ export class SecurityStoreV4 {
     );
   }
 
-  async executeStorage(eff: SecurityStorageEffect): Promise<SecurityStorageResultEvent> {
+  async executeStorage(
+    eff: SecurityStorageEffect,
+    opts?: { defaultServer?: string; defaultDeviceId?: string },
+  ): Promise<SecurityStorageResultEvent> {
     const idb = this.getIDB();
     this.ensureIDBCache(idb);
     if (eff.op === SecurityStorageOp.CLEAR_ALL) {
@@ -495,10 +498,11 @@ export class SecurityStoreV4 {
       }
 
       if (eff.op === SecurityStorageOp.READ_BOOTSTRAP) {
-        const res = await runTx(db, [V4_STORE_BUCKETS, V4_STORE_KEYS], "readonly", "bootstrap read failed", (tx) => {
+        const res = await runTx(db, [V4_STORE_BUCKETS, V4_STORE_KEYS, V4_STORE_META], "readonly", "bootstrap read failed", (tx) => {
           const bStore = tx.objectStore(V4_STORE_BUCKETS);
           const allReq = bStore.getAll() as IDBRequest<StoredBucketRow[]>;
           const keysReq = bStore.getAllKeys() as IDBRequest<string[]>;
+          const loginReq = tx.objectStore(V4_STORE_META).get(LOGIN_TOKEN_KEY) as IDBRequest<SealedLocalValue | undefined>;
           const readPubs = readPubsFromTx(tx);
           return () => {
             const entries: StoredBucketRow[] = [];
@@ -513,19 +517,41 @@ export class SecurityStoreV4 {
             }
             const pubsInfo = readPubs();
             this.syncDeviceKeyCache(pubsInfo.edRow, pubsInfo.xRow, gen);
-            return { entries, pubs: pubsInfo.pubs };
+            return { entries, pubs: pubsInfo.pubs, sealedLogin: loginReq.result };
           };
         });
+        const hasRecord = res.entries.some(
+          (e) => e.bucket === SecurityStoreBucket.RECORD && e.data.byteLength > 0,
+        );
         const hasV4 = res.entries.some(
           (e) =>
             e.data.byteLength > 0 &&
             (e.bucket === SecurityStoreBucket.RECORD || e.bucket === SecurityStoreBucket.OPERATION || e.bucket === SecurityStoreBucket.REGISTRATION_INTENT),
         );
         const legacyCleared = !hasV4 ? await this.detectAndClearLegacySecurityV3() : (this.dismissUpgradeNotice(), false);
+        let loginToken = "";
+        let loginTokenExpiresMs = 0n;
+        if (hasRecord && res.sealedLogin) {
+          const expectedBinding = opts?.defaultServer && opts?.defaultDeviceId
+            ? JSON.stringify([opts.defaultServer, opts.defaultDeviceId])
+            : undefined;
+          if (!expectedBinding || res.sealedLogin.binding === expectedBinding) {
+            try {
+              const parsed = JSON.parse(new TextDecoder().decode(await openLocalValue(res.sealedLogin))) as LoginToken;
+              if (typeof parsed.token === "string" && parsed.token && Number.isFinite(parsed.expiresMs)) {
+                loginToken = parsed.token;
+                loginTokenExpiresMs = BigInt(Math.trunc(parsed.expiresMs));
+              }
+            } catch {
+              /* Ignore unreadable login token; Core will run login challenge. */
+            }
+          }
+        }
         return create(SecurityStorageResultEventSchema, {
           opId: eff.opId,
           entries: res.entries.map((e) => create(SecurityStorageEntrySchema, { bucket: e.bucket, key: e.key, revision: e.revision, data: toAB(e.data) })),
           legacyCleared,
+          ...(loginToken ? { loginToken, loginTokenExpiresMs } : {}),
           ...res.pubs,
         });
       }
@@ -709,14 +735,14 @@ function writeMetaIfHasRecord(
   );
 }
 
-export async function saveLoginToken(server: string, memberID: string, token: LoginToken): Promise<void> {
+export async function saveLoginToken(server: string, memberID: string, token: LoginToken, idb: IDBFactory = indexedDB): Promise<void> {
   const sealed = await sealLocalValue(JSON.stringify([server, memberID]), new TextEncoder().encode(JSON.stringify(token)));
-  await writeMetaIfHasRecord("save login token failed", false, (mStore) => mStore.put(sealed, LOGIN_TOKEN_KEY));
+  await writeMetaIfHasRecord("save login token failed", false, (mStore) => mStore.put(sealed, LOGIN_TOKEN_KEY), idb);
 }
 
-export async function clearLoginToken(server: string, memberID: string): Promise<void> {
+export async function clearLoginToken(server: string, memberID: string, idb: IDBFactory = indexedDB): Promise<void> {
   const binding = JSON.stringify([server, memberID]);
-  await withDB(indexedDB, (db) =>
+  await withDB(idb, (db) =>
     new Promise<void>((resolve) => {
       const tx = db.transaction(V4_STORE_META, "readwrite", { durability: "strict" });
       const mStore = tx.objectStore(V4_STORE_META);
@@ -727,23 +753,23 @@ export async function clearLoginToken(server: string, memberID: string): Promise
   );
 }
 
-export async function loadLoginToken(server: string, memberID: string, now = Date.now()): Promise<LoginToken | undefined> {
+export async function loadLoginToken(server: string, memberID: string, now = Date.now(), idb: IDBFactory = indexedDB): Promise<LoginToken | undefined> {
   const binding = JSON.stringify([server, memberID]);
-  const stored = await withDB(indexedDB, (db) => readMetaIfHasRecord(db, LOGIN_TOKEN_KEY, "load login token failed"));
+  const stored = await withDB(idb, (db) => readMetaIfHasRecord(db, LOGIN_TOKEN_KEY, "load login token failed"));
   if (!stored || stored.binding !== binding) return undefined;
   try {
     const token = JSON.parse(new TextDecoder().decode(await openLocalValue(stored))) as LoginToken;
     if (typeof token.token !== "string" || !token.token || !Number.isFinite(token.expiresMs)) {
-      await clearLoginToken(server, memberID);
+      await clearLoginToken(server, memberID, idb);
       return undefined;
     }
     if (now > 0 && token.expiresMs < now + 86_400_000) {
-      await clearLoginToken(server, memberID);
+      await clearLoginToken(server, memberID, idb);
       return undefined;
     }
     return token;
   } catch {
-    await clearLoginToken(server, memberID);
+    await clearLoginToken(server, memberID, idb);
     return undefined;
   }
 }

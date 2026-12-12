@@ -1,4 +1,5 @@
 import { create } from "@bufbuild/protobuf";
+import { BoundedBlobCache } from "./blob-cache";
 import { equalBytes, errorMessage } from "./crypto";
 import type { MediaEvent } from "./gen/remoteagent/core/v1/app_pb";
 import {
@@ -48,10 +49,15 @@ function classifyIOError(err: unknown): { errorKind: SharedFileIOErrorKind; erro
   return { errorKind: SharedFileIOErrorKind.SHARED_FILE_IO_ERROR_KIND_OTHER, errorDetail: errorMessage(err) };
 }
 
+export const SHARED_FILE_BLOB_CACHE_MAX_ENTRIES = 32;
+export const SHARED_FILE_BLOB_CACHE_MAX_BYTES = 64 * 1024 * 1024;
+
 export interface SharedFileExecutorOptions {
   store?: SharedFileStore;
   onEvent: (ev: MediaEvent["event"]) => void;
   onDeliverOnly?: (blob: Blob, displayName: string) => void;
+  blobCacheMaxEntries?: number;
+  blobCacheMaxBytes?: number;
 }
 
 /** Pure platform I/O executor for Core's shared-file Effects (single global FIFO queue). */
@@ -64,7 +70,7 @@ export class SharedFileExecutor {
   private blockEpoch = 0;
   private clearEpoch = 0;
   private clearedWhileBlocked = false;
-  private readonly blobCache = new Map<string, Blob>();
+  private readonly blobCache: BoundedBlobCache;
   private readonly blobListeners = new Set<() => void>();
   private readonly pendingReads = new Map<string, Promise<Blob | undefined>>();
   private autoOpenHandler?: (eff: SharedFileCompletedEffect, blob: Blob) => void;
@@ -73,6 +79,10 @@ export class SharedFileExecutor {
     this.store = opts.store ?? sharedFileStore;
     this.onEvent = opts.onEvent;
     this.onDeliverOnly = opts.onDeliverOnly ?? saveBlobAsDownload;
+    this.blobCache = new BoundedBlobCache(
+      opts.blobCacheMaxEntries ?? SHARED_FILE_BLOB_CACHE_MAX_ENTRIES,
+      opts.blobCacheMaxBytes ?? SHARED_FILE_BLOB_CACHE_MAX_BYTES,
+    );
   }
 
   private key(sessionId: string, fileId: string): string {
@@ -336,11 +346,7 @@ export class SharedFileExecutor {
     void this.enqueue(async () => {
       await this.store.dropSession(eff.sessionId).catch(() => undefined);
       const prefix = eff.sessionId + "\0";
-      let removed = false;
-      for (const k of [...this.blobCache.keys()]) {
-        if (k.startsWith(prefix)) { this.blobCache.delete(k); removed = true; }
-      }
-      if (removed) this.emitBlobs();
+      if (this.blobCache.deletePrefix(prefix)) this.emitBlobs();
     });
   }
 

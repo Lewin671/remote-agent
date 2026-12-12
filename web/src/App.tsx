@@ -96,7 +96,10 @@ function CoreDrivenApp({
       })();
     };
     host.setOnAccountRuntimeChanged(onRuntime);
-    return () => host.setOnAccountRuntimeChanged(undefined);
+    return () => {
+      activeGen.current++;
+      host.setOnAccountRuntimeChanged(undefined);
+    };
   }, [host]);
 
   useEffect(() => watchAccountLogout(() => host.externalLogout()), [host]);

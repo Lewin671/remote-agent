@@ -105,6 +105,55 @@ it("detachRemote deletes WeakMap mapping and prevents disposed Remote from resur
   }
 });
 
+it("applies token revocation and cache writes/deletes while paused (stop()) and drops them only after dispose()", async () => {
+  const { Remote } = await import("./remote");
+  const { SecurityTokenUpdatedEffectSchema } = await import("./gen/remoteagent/core/v1/security_pb");
+  const { CacheDeleteEffectSchema, CacheWriteEffectSchema } = await import("./gen/remoteagent/core/v1/app_pb");
+  const secStoreMod = await import("./core/security-store-v4");
+  const saveSpy = vi.spyOn(secStoreMod, "saveLoginToken").mockResolvedValue(undefined);
+  const clearSpy = vi.spyOn(secStoreMod, "clearLoginToken").mockResolvedValue(undefined);
+  const putPrefs = vi.fn(async () => undefined);
+  const drop = vi.fn(async () => undefined);
+  const fakeCache = { putPrefs, drop } as any;
+
+  class PausedRemote extends Remote {
+    constructor() { super({ server: "https://ra.example.com", deviceId: "dev-paused" }, fakeCache); }
+    override securityConfig() { return undefined; }
+  }
+  const r = new PausedRemote();
+  try {
+    r.stop(); // background pause — NOT disposed!
+    r.securityTokenUpdated(create(SecurityTokenUpdatedEffectSchema, { token: "bg-tok", expiresMs: 999n }));
+    await (r as any).tokenWrites;
+    expect(saveSpy).toHaveBeenCalledTimes(1);
+
+    r.securityTokenUpdated(create(SecurityTokenUpdatedEffectSchema, { cleared: true }));
+    await (r as any).tokenWrites;
+    expect(clearSpy).toHaveBeenCalledTimes(1);
+
+    const writeFn = r.prepareCacheWrite(create(CacheWriteEffectSchema, {
+      kind: { case: "rawWritePrefs", value: new Uint8Array([1, 2, 3]) },
+    }));
+    await writeFn?.();
+    expect(putPrefs).toHaveBeenCalledTimes(1);
+
+    await r.deleteCache(create(CacheDeleteEffectSchema, { kind: { case: "dropEventsSessionId", value: "s1" } }));
+    expect(drop).toHaveBeenCalledWith("s1");
+
+    // Once disposed, token updates and cache operations must be dropped.
+    r.dispose(false);
+    r.securityTokenUpdated(create(SecurityTokenUpdatedEffectSchema, { token: "late-tok", expiresMs: 999n }));
+    await (r as any).tokenWrites;
+    expect(saveSpy).toHaveBeenCalledTimes(1);
+    await writeFn?.();
+    expect(putPrefs).toHaveBeenCalledTimes(1);
+    await r.deleteCache(create(CacheDeleteEffectSchema, { kind: { case: "dropEventsSessionId", value: "s2" } }));
+    expect(drop).toHaveBeenCalledTimes(1);
+  } finally {
+    r.dispose(false);
+  }
+});
+
 it("persists schedule seen tuples under ra-schedule-seen and tolerates corrupt storage", async () => {
   const mem = new Map<string, string>();
   vi.stubGlobal("localStorage", {

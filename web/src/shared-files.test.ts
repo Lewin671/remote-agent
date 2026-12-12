@@ -1175,4 +1175,34 @@ describe("CoreHost real Core WASM shared-file smoke test", () => {
     expect(scanned).toHaveLength(1);
     expect(scanned[0].completed).toBe(false);
   });
+
+  it("bounds SharedFileExecutor blobCache by entry count and total bytes with LRU eviction and on-demand store re-read", async () => {
+    const store = new MemorySharedFileStore();
+    store.seedCompleted("s1", "f1", new Blob([new Uint8Array(6)]));
+    store.seedCompleted("s1", "f2", new Blob([new Uint8Array(6)]));
+    store.seedCompleted("s1", "f3", new Blob([new Uint8Array(6)]));
+    const getSpy = vi.spyOn(store, "getCompletedBlob");
+    const exec = new SharedFileExecutor({
+      store,
+      onEvent: () => undefined,
+      blobCacheMaxEntries: 2,
+      blobCacheMaxBytes: 12,
+    });
+
+    await exec.ensureBlob("s1", "f1");
+    await exec.ensureBlob("s1", "f2");
+    // Touch f1 so f2 becomes LRU.
+    expect(exec.cachedBlob("s1", "f1")?.size).toBe(6);
+    await exec.ensureBlob("s1", "f3");
+
+    // f2 evicted; f1 and f3 stay cached.
+    expect(exec.cachedBlob("s1", "f2")).toBeUndefined();
+    expect(exec.cachedBlob("s1", "f1")?.size).toBe(6);
+    expect(exec.cachedBlob("s1", "f3")?.size).toBe(6);
+
+    // Re-reading f2 fetches from store on demand.
+    const reloaded = await exec.ensureBlob("s1", "f2");
+    expect(reloaded?.size).toBe(6);
+    expect(getSpy).toHaveBeenCalledTimes(4);
+  });
 });

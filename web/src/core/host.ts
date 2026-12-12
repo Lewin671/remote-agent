@@ -245,6 +245,7 @@ export class CoreHost {
 
     this.storage = new HostStorageBridge(this, {
       hasExplicitExecutor: !!opts.executor,
+      remote,
       securityStore: opts.securityStore,
       securityFetch: opts.securityFetch,
       onAccountRuntimeChanged: opts.onAccountRuntimeChanged,
@@ -337,6 +338,7 @@ export class CoreHost {
     if (!this.explicitExecutor) this._executor = remote;
     hosts.set(remote, this);
     remote.attachHost(this);
+    this.storage.syncRemoteSecurityDefaults(remote);
     if (hadRemote) this.media.resetAttachmentStore();
     this.storage.allowCacheWrites();
     this.media.allowCacheWrites();
@@ -352,6 +354,9 @@ export class CoreHost {
       prev.dispose(false);
     }
     this.started = false;
+    this.startGen++;
+    clearInterval(this.clockTimer);
+    this.clockTimer = undefined;
     this.storage.resetOnDetach();
     this.media.resetOnDetach();
     this.transport.resetOnDetach();
@@ -398,7 +403,7 @@ export class CoreHost {
       this.storage.restoreScheduleEndedPref();
       this.syncBrowserPrefs();
     };
-    if (this._executor?.securityEffect && this._executor?.securityConfig?.() && !this.storage.isSecurityBootstrapped) {
+    if (this.storage.hasSecurityExecutor && this._executor?.securityConfig?.() && !this.storage.isSecurityBootstrapped) {
       void this.storage.ensureSecurityBootstrapped().then(emitLifecycleStart);
     } else {
       void this.storage.ensureSecurityBootstrapped();
@@ -1119,7 +1124,12 @@ export class CoreHost {
             }
             for (const eff of batch.effects) {
               if (this.closed) break;
-              this.handleEffect(eff);
+              try {
+                this.handleEffect(eff);
+              } catch (err) {
+                if (globalThis.reportError) globalThis.reportError(err);
+                else console.error(err);
+              }
             }
           } finally {
             next.onProcessed?.();
@@ -1128,7 +1138,11 @@ export class CoreHost {
         this.flushRenders();
       }
     } finally {
-      this.draining = false;
+      try {
+        if (!this.closed) this.flushRenders();
+      } finally {
+        this.draining = false;
+      }
     }
   }
 

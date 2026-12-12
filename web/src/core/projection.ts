@@ -169,6 +169,13 @@ export async function concatWasmResponses(
   });
 }
 
+export class CoreWasmExitError extends Error {
+  constructor() {
+    super();
+    this.name = "CoreWasmExitError";
+  }
+}
+
 export class RemoteAgentCore {
   private readonly api: CoreWasmApi;
 
@@ -216,11 +223,42 @@ export class RemoteAgentCore {
       instantiated = await WebAssembly.instantiate(source, go.importObject);
     }
 
-    const ready = new Promise<CoreWasmApi>((resolve) => {
-      globalThis.__remoteAgentCoreReady = resolve;
+    let resolveReady!: (api: CoreWasmApi) => void;
+    let rejectReady!: (err: unknown) => void;
+    const ready = new Promise<CoreWasmApi>((resolve, reject) => {
+      resolveReady = resolve;
+      rejectReady = reject;
     });
-    void go.run(instantiated.instance);
-    const api = globalThis.__remoteAgentCore ?? (await ready);
+    globalThis.__remoteAgentCoreReady = resolveReady;
+    let api: CoreWasmApi;
+    try {
+      let runPromise: Promise<void>;
+      try {
+        runPromise = Promise.resolve(go.run(instantiated.instance));
+      } catch (err) {
+        runPromise = Promise.reject(err);
+      }
+      void runPromise.then(
+        () => {
+          if (!globalThis.__remoteAgentCore) {
+            rejectReady(new CoreWasmExitError());
+          }
+        },
+        (err) => {
+          rejectReady(err);
+        },
+      );
+      if (globalThis.__remoteAgentCore) {
+        ready.catch(() => undefined);
+        api = globalThis.__remoteAgentCore;
+      } else {
+        api = await ready;
+      }
+    } finally {
+      if (globalThis.__remoteAgentCoreReady === resolveReady) {
+        globalThis.__remoteAgentCoreReady = undefined;
+      }
+    }
     return new RemoteAgentCore(api);
   }
 

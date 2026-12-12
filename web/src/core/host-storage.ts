@@ -21,6 +21,7 @@ import {
   decodeBytesBase64, defaultRaceTimeout, dispatchScheduleNavigate,
   encodeBytesBase64, localTimeZoneId, parseWarmTaskRoute, USAGE_CACHE_PRESETS,
 } from "./host-routes";
+import type { Remote } from "../remote";
 import type { CoreHost } from "./host";
 import {
   CacheBootstrapLoadedEventSchema, CacheEventsLoadedEventSchema, EventSchema,
@@ -149,6 +150,7 @@ function writeStoredPushPrefs(prefs: PushPrefs): void {
 
 interface HostStorageInitOptions {
   hasExplicitExecutor: boolean;
+  remote?: Remote;
   securityStore?: SecurityStoreV4;
   securityFetch?: typeof fetch;
   onAccountRuntimeChanged?: (eff: AccountRuntimeChangedEffect) => void;
@@ -159,7 +161,7 @@ interface HostStorageInitOptions {
  * schedule cache/seen/form state, usage cache hydration, and single-core security executor.
  */
 export class HostStorageBridge {
-  readonly ownSecExec?: WebSecurityExecutor;
+  readonly secExec?: WebSecurityExecutor;
   readonly securityClient: SecurityClient;
   onAccountRuntimeChanged?: (eff: AccountRuntimeChangedEffect) => void;
   lastRuntimeEffect?: AccountRuntimeChangedEffect;
@@ -184,9 +186,11 @@ export class HostStorageBridge {
   constructor(private readonly host: CoreHost, opts: HostStorageInitOptions) {
     this.onAccountRuntimeChanged = opts.onAccountRuntimeChanged;
     if (!opts.hasExplicitExecutor) {
-      this.ownSecExec = new WebSecurityExecutor({
-        store: opts.securityStore ?? securityStoreV4,
-        fetch: opts.securityFetch,
+      this.secExec = new WebSecurityExecutor({
+        store: opts.securityStore ?? opts.remote?.securityStoreOverride ?? securityStoreV4,
+        fetch: opts.securityFetch ?? opts.remote?.securityFetchOverride,
+        defaultServer: opts.remote?.account.server,
+        defaultDeviceId: opts.remote?.account.deviceId,
         emit: (ev) => this.host.dispatch(ev),
       });
     }
@@ -233,8 +237,18 @@ export class HostStorageBridge {
   }
 
   get isSecurityBootstrapped(): boolean { return this.securityBootstrapped; }
+  get hasSecurityExecutor(): boolean { return Boolean(this.host.executor?.securityEffect || this.secExec); }
   markBootstrapped(): void { this.bootstrapped = true; }
   trackOpenScheduleFormKey(formKey: string): void { if (formKey) this.openFormKeys.add(formKey); }
+
+  syncRemoteSecurityDefaults(remote: Remote): void {
+    this.secExec?.setAccountDefaults({
+      defaultServer: remote.account.server,
+      defaultDeviceId: remote.account.deviceId,
+      store: remote.securityStoreOverride,
+      fetch: remote.securityFetchOverride,
+    });
+  }
 
   setOnAccountRuntimeChanged(fn?: (eff: AccountRuntimeChangedEffect) => void): void {
     this.onAccountRuntimeChanged = fn;
@@ -252,6 +266,7 @@ export class HostStorageBridge {
   resetOnDetach(): void {
     clearOpenSessions();
     void this.drainAndClearEventCache(true);
+    this.secExec?.clearAccountDefaults();
     this.securityConfigured = false;
     this.securityBootstrapped = false;
     this.securityBootstrapPromise = undefined;
@@ -272,7 +287,7 @@ export class HostStorageBridge {
     this.scheduleFocus.clear();
     this.openFormKeys.clear();
     this.securityClient.rejectAll();
-    this.ownSecExec?.close();
+    this.secExec?.close();
   }
 
   ensureSecurityConfigured(): void {
@@ -297,7 +312,7 @@ export class HostStorageBridge {
   async ensureSecurityBootstrapped(): Promise<void> {
     if (this.host.isClosed) return;
     const exec = this.host.executor;
-    if (!exec?.securityEffect || this.securityBootstrapped || !exec.securityConfig?.()) return;
+    if (!this.hasSecurityExecutor || this.securityBootstrapped || !exec?.securityConfig?.()) return;
     this.ensureSecurityConfigured();
     if (!this.securityBootstrapPromise) {
       this.securityBootstrapPromise = this.securityClient
@@ -354,7 +369,7 @@ export class HostStorageBridge {
 
   externalLogout(): void {
     this.blockCacheWrites();
-    this.ownSecExec?.clearKeyCache();
+    this.secExec?.clearKeyCache();
     this.host.dispatchSecurity({ case: "externalLogout", value: create(ExternalLogoutEventSchema, {}) });
   }
 
@@ -885,7 +900,7 @@ export class HostStorageBridge {
 
       default:
         if (exec?.securityEffect) exec.securityEffect(val);
-        else if (this.ownSecExec) dispatchSecurityEffect(this.ownSecExec, val);
+        else if (this.secExec) dispatchSecurityEffect(this.secExec, val);
         return true;
     }
   }

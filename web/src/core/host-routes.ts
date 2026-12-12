@@ -153,7 +153,7 @@ export function routeForProjects(machineId = ""): string {
 }
 
 export function routeForMachineSettings(machineId: string): string {
-  return "m/" + machineId;
+  return "m/" + encodeURIComponent(machineId);
 }
 
 export function routeForMachineStorage(machineId: string): string {

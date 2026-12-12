@@ -6,11 +6,19 @@ export type View = "chat" | "term" | "split";
 const KEY = "ra-view";
 
 export function getView(): View {
-  const v = localStorage.getItem(KEY);
-  return v === "term" || v === "split" ? v : "chat";
+  try {
+    const v = localStorage.getItem(KEY);
+    return v === "term" || v === "split" ? v : "chat";
+  } catch {
+    return "chat";
+  }
 }
 
 export function setView(v: View) {
-  if (v === "chat") localStorage.removeItem(KEY);
-  else localStorage.setItem(KEY, v);
+  try {
+    if (v === "chat") localStorage.removeItem(KEY);
+    else localStorage.setItem(KEY, v);
+  } catch {
+    /* ignore restricted storage */
+  }
 }

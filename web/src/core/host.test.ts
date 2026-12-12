@@ -1883,3 +1883,43 @@ test("connectionQualityStore handles load, save, delete, read errors, and cacheW
     vi.restoreAllMocks();
   }
 });
+
+test("detachRemote resolves pending retryNowWaiters, clears clockTimer, and isolates effect errors in dispatch", async () => {
+  vi.useFakeTimers();
+  const clearIntervalSpy = vi.spyOn(globalThis, "clearInterval");
+  const errSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const reportSpy = typeof globalThis.reportError === "function"
+    ? vi.spyOn(globalThis, "reportError").mockImplementation(() => undefined)
+    : undefined;
+  let throwOnce = true;
+  const host = new CoreHost(undefined, {
+    executor: makeExecutor(),
+    onEffect: () => {
+      if (throwOnce) {
+        throwOnce = false;
+        throw new Error("effect observer boom");
+      }
+    },
+  });
+  hosts.push(host);
+  try {
+    // 1) dispatch isolates effect handler throws and still flushes render subscribers.
+    let renderCalls = 0;
+    const unsub = host.subscribe(ScreenTarget.HOME, () => { renderCalls++; });
+    host.homeSetFilter("abc");
+    expect(renderCalls).toBeGreaterThan(0);
+    unsub();
+
+    // 2) detachRemote clears clockTimer and resolves pending retryDirectNow waiters to false.
+    host.start();
+    const retryPromise = host.retryDirectNow("m-pending");
+    clearIntervalSpy.mockClear();
+    host.detachRemote();
+    expect(await retryPromise).toBe(false);
+    expect(clearIntervalSpy).toHaveBeenCalled();
+  } finally {
+    reportSpy?.mockRestore();
+    errSpy.mockRestore();
+    vi.useRealTimers();
+  }
+});

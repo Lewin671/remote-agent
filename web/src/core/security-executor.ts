@@ -22,7 +22,6 @@ import {
   SecurityKeyKind,
   SecurityKeyEncapsulatedEventSchema,
   SecurityKeySignedEventSchema,
-  SecurityStorageOp,
   SecurityStorageResultEventSchema,
   type SecurityCryptoBatchEffect,
   type SecurityCryptoBatchResult,
@@ -34,7 +33,7 @@ import {
   type SecurityStorageEffect,
 } from "../gen/remoteagent/core/v1/security_pb";
 import { RELAY_EPOCH_HEADER, relayFetch } from "../transport";
-import { loadLoginToken, SecurityStoreV4, securityStoreV4 } from "./security-store-v4";
+import { SecurityStoreV4, securityStoreV4 } from "./security-store-v4";
 
 const HEALTHZ_PATH = "/healthz";
 const DEFAULT_RELAY_RPC_TIMEOUT_MS = 45_000;
@@ -165,10 +164,12 @@ export function dispatchSecurityEffect(
 export class WebSecurityExecutor {
   private readonly caches = new Map<string, Promise<CryptoKey>>();
   private readonly activeRpcs = new Map<bigint, { ctrl: AbortController; canceled: boolean }>();
-  private readonly store: SecurityStoreV4;
-  private readonly fetchFn: typeof fetch;
-  private readonly defaultServer?: string;
-  private readonly defaultDeviceId?: string;
+  private readonly baseStore: SecurityStoreV4;
+  private readonly baseFetchFn: typeof fetch;
+  private store: SecurityStoreV4;
+  private fetchFn: typeof fetch;
+  private defaultServer?: string;
+  private defaultDeviceId?: string;
   private closed = false;
 
   constructor(
@@ -182,10 +183,31 @@ export class WebSecurityExecutor {
       emit: (ev: CoreEvent) => void;
     },
   ) {
-    this.store = options.store ?? securityStoreV4;
-    this.fetchFn = options.fetch ?? relayFetch;
+    this.baseStore = options.store ?? securityStoreV4;
+    this.baseFetchFn = options.fetch ?? relayFetch;
+    this.store = this.baseStore;
+    this.fetchFn = this.baseFetchFn;
     this.defaultServer = options.defaultServer;
     this.defaultDeviceId = options.defaultDeviceId;
+  }
+
+  setAccountDefaults(opts: {
+    defaultServer?: string;
+    defaultDeviceId?: string;
+    store?: SecurityStoreV4;
+    fetch?: typeof fetch;
+  }): void {
+    this.defaultServer = opts.defaultServer;
+    this.defaultDeviceId = opts.defaultDeviceId;
+    this.store = opts.store ?? this.baseStore;
+    this.fetchFn = opts.fetch ?? this.baseFetchFn;
+  }
+
+  clearAccountDefaults(): void {
+    this.defaultServer = undefined;
+    this.defaultDeviceId = undefined;
+    this.store = this.baseStore;
+    this.fetchFn = this.baseFetchFn;
   }
 
   close() {
@@ -282,21 +304,11 @@ export class WebSecurityExecutor {
       "securityStorageResult",
       SecurityStorageResultEventSchema,
       eff.opId,
-      async () => {
-        const res = await this.store.executeStorage(eff);
-        if (eff.op === SecurityStorageOp.READ_BOOTSTRAP && this.defaultServer && this.defaultDeviceId && !res.loginToken) {
-          try {
-            const saved = await loadLoginToken(this.defaultServer, this.defaultDeviceId, 0);
-            if (saved && saved.token) {
-              res.loginToken = saved.token;
-              res.loginTokenExpiresMs = BigInt(Math.trunc(saved.expiresMs));
-            }
-          } catch {
-            /* Ignore unreadable login token; Core will run login challenge. */
-          }
-        }
-        return res;
-      },
+      async () =>
+        this.store.executeStorage(eff, {
+          defaultServer: this.defaultServer,
+          defaultDeviceId: this.defaultDeviceId,
+        }),
       (v) => v,
     );
   }

@@ -15,6 +15,7 @@ import {
 import { ManageProjectsViewSchema } from "../gen/remoteagent/core/v1/project_view_pb";
 import {
   AttachmentStorageViewSchema,
+  ClientDetailViewModelSchema,
   ClientRowViewSchema,
   CliVersionViewSchema,
   ConnectionGroupStage,
@@ -40,6 +41,7 @@ import { localeStore, t as message } from "../i18n";
 import { ManageProjectsScreen } from "./Projects";
 import {
   AttachmentStorageScreenView,
+  ClientDetailScreenView,
   ClientsScreenView,
   LicensesPage,
   MachineSettingsScreenView,
@@ -861,5 +863,61 @@ describe("Browser notification prefs sync on direct subroute visit and visibilit
       root = undefined;
       coreHost.dispose();
     }
+  });
+
+  it("does not submit client rename on Enter while IME is composing or renameSaving is active", async () => {
+    const onUpdateName = vi.fn();
+    const baseVm = create(ClientDetailViewModelSchema, {
+      found: true,
+      displayName: "My Browser",
+      defaultName: "Chrome",
+      showNameRow: true,
+      canRename: true,
+      renameSaving: false,
+    });
+    await mountAsync(
+      <ClientDetailScreenView
+        vm={baseVm}
+        onBack={() => undefined}
+        onUpdateName={onUpdateName}
+      />,
+    );
+
+    const nameRow = [...host.querySelectorAll<HTMLButtonElement>("button.row")].find((b) =>
+      b.textContent?.includes(message("settings.name")),
+    )!;
+    await act(async () => nameRow.click());
+    const input = document.querySelector<HTMLInputElement>(".sheet input.field")!;
+    expect(input).toBeTruthy();
+
+    // IME composing Enter must NOT submit.
+    await act(async () => {
+      const ev = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, isComposing: true });
+      input.dispatchEvent(ev);
+    });
+    expect(onUpdateName).not.toHaveBeenCalled();
+
+    // Normal Enter submits once.
+    await act(async () => {
+      input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, isComposing: false }));
+    });
+    expect(onUpdateName).toHaveBeenCalledTimes(1);
+
+    // While renameSaving=true on the same mounted sheet, Enter must NOT submit a second time.
+    await act(async () => {
+      root!.render(
+        <ClientDetailScreenView
+          vm={create(ClientDetailViewModelSchema, { ...baseVm, renameSaving: true })}
+          onBack={() => undefined}
+          onUpdateName={onUpdateName}
+        />,
+      );
+    });
+    const savingInput = document.querySelector<HTMLInputElement>(".sheet input.field")!;
+    expect(savingInput).toBeTruthy();
+    await act(async () => {
+      savingInput.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, isComposing: false }));
+    });
+    expect(onUpdateName).toHaveBeenCalledTimes(1);
   });
 });

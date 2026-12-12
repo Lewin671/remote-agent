@@ -511,12 +511,14 @@ it("starts from what the browser kept: the token, and the last listing", async (
     deviceId: r.account.deviceId,
     server: r.account.server,
   };
-  vi.spyOn(await import("./core/security-store-v4"), "loadLoginToken").mockImplementation(
-    async (_server, member) => member === r.account.deviceId
-      ? { token: "kept-token", expiresMs: Date.now() + 10 * 86_400_000 }
-      : undefined,
+  const secStoreMod = await import("./core/security-store-v4");
+  await secStoreMod.saveLoginToken(
+    r.account.server,
+    r.account.deviceId,
+    { token: "kept-token", expiresMs: Date.now() + 10 * 86_400_000 },
+    r.member.idb,
   );
-  const clearToken = vi.spyOn(await import("./core/security-store-v4"), "clearLoginToken").mockResolvedValue(undefined);
+  const clearToken = vi.spyOn(secStoreMod, "clearLoginToken").mockResolvedValue(undefined);
   (r as any).cache = {
     read: vi.fn(async () => []),
     readNewest: vi.fn(async () => []),

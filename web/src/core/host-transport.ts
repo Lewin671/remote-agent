@@ -191,8 +191,16 @@ export class HostTransportBridge {
     this.pushRpcWaiters.clear();
   }
 
+  private resolveRetryNowWaiters(): void {
+    for (const list of this.retryNowWaiters.values()) {
+      for (const fn of list) fn(false);
+    }
+    this.retryNowWaiters.clear();
+  }
+
   resetOnDetach(): void {
     this.rejectPushWaiters();
+    this.resolveRetryNowWaiters();
     this.clearMachinePollTimers();
   }
 
@@ -203,10 +211,7 @@ export class HostTransportBridge {
     this.terminalHistoryUpdatedListeners.clear();
     this.clearMachinePollTimers();
     this.rejectPushWaiters();
-    for (const list of this.retryNowWaiters.values()) {
-      for (const fn of list) fn(false);
-    }
-    this.retryNowWaiters.clear();
+    this.resolveRetryNowWaiters();
   }
 
   // --- Relay RPC, Push RPC & Device Refresh ---
@@ -366,18 +371,18 @@ export class HostTransportBridge {
         return true;
 
       case "relayRpc": {
-        const ownSec = this.host.storage.ownSecExec;
+        const secExec = this.host.storage.secExec;
         if (exec?.relayRpc) exec.relayRpc(val.value);
         else if (exec?.securityEffect) exec.securityEffect(val);
-        else if (ownSec) void ownSec.relayRpc(val.value);
+        else if (secExec) void secExec.relayRpc(val.value);
         return true;
       }
 
       case "relayRpcCancel": {
-        const ownSec = this.host.storage.ownSecExec;
+        const secExec = this.host.storage.secExec;
         if (exec?.relayRpcCancel) exec.relayRpcCancel(val.value);
         else if (exec?.securityEffect) exec.securityEffect(val);
-        else if (ownSec) ownSec.relayRpcCancel(val.value);
+        else if (secExec) secExec.relayRpcCancel(val.value);
         return true;
       }
 

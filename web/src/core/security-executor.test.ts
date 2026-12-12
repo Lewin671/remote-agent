@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 
 import { create } from "@bufbuild/protobuf";
+import { IDBFactory } from "fake-indexeddb";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CoreHost, type CoreExecutor } from "./host";
 import { WebSecurityExecutor, executeRelayRpcUnary } from "./security-executor";
@@ -15,10 +16,13 @@ import {
   type TransportEvent,
 } from "../gen/remoteagent/core/v1/app_pb";
 import {
+  RelayRpcCancelEffectSchema,
   RelayRpcEffectSchema,
   RelayRpcMethod,
   RelayTransportErrorKind,
 } from "../gen/remoteagent/core/v1/relay_pipe_pb";
+import { Remote } from "../remote";
+import { saveLoginToken, SecurityStoreV4 } from "./security-store-v4";
 import {
   CryptoBatchAeadOpenItemSchema,
   CryptoBatchAeadSealItemSchema,
@@ -29,7 +33,10 @@ import {
   SecurityKeyAgreeEffectSchema,
   SecurityKeyKind,
   SecurityKeySignEffectSchema,
+  SecurityStorageEffectSchema,
+  SecurityStorageOp,
   SecurityStorageResultEventSchema,
+  SecurityStoreBucket,
 } from "../gen/remoteagent/core/v1/security_pb";
 import { RelayErrorDetailSchema, RelayErrorReason } from "../gen/remoteagent/v1/relay_pb";
 import { toBinary } from "@bufbuild/protobuf";
@@ -472,5 +479,85 @@ describe("CoreHost cold-boot security ordering", () => {
     expect(cfgIdx).toBeGreaterThanOrEqual(0);
     expect(actIdx).toBeGreaterThan(cfgIdx);
     expect(bootIdx).toBeGreaterThan(actIdx);
+  });
+
+  it("unifies WebSecurityExecutor on HostStorageBridge so pre-attach relayRpc cancels after attachRemote and READ_BOOTSTRAP loads login token in one tx", async () => {
+    const idb = new IDBFactory();
+    const store = new SecurityStoreV4(() => idb);
+    let aborted = false;
+    let seenUrl = "";
+    const fetchFn: typeof fetch = (input, init) => {
+      seenUrl = String(input);
+      return new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => {
+          aborted = true;
+          reject(new DOMException("aborted", "AbortError"));
+        }, { once: true });
+      });
+    };
+
+    const host = new CoreHost(undefined, { securityStore: store, securityFetch: fetchFn });
+    hosts.push(host);
+    const transport = (host as unknown as {
+      transport: { handleEffect(eff: unknown): boolean };
+    }).transport;
+
+    // 1) Start relayRpc BEFORE attachRemote -> tracked on HostStorageBridge's single secExec.
+    transport.handleEffect({
+      effect: {
+        case: "relayRpc",
+        value: create(RelayRpcEffectSchema, {
+          opId: 777n,
+          method: RelayRpcMethod.HEALTHZ,
+          path: "/healthz",
+          server: "https://pre.example.com",
+          timeoutMs: 5000n,
+        }),
+      },
+    });
+    await Promise.resolve();
+    expect(seenUrl).toBe("https://pre.example.com/healthz");
+
+    // 2) Attach a Remote -> updates account defaults on the SAME secExec; relayRpcCancel must abort opId=777n!
+    class PlainRemote extends Remote {
+      constructor() { super({ server: "https://acct.example.com", deviceId: "dev-unified" }); }
+      override securityConfig() { return undefined; }
+    }
+    const remote = new PlainRemote();
+    host.attachRemote(remote);
+    transport.handleEffect({
+      effect: {
+        case: "relayRpcCancel",
+        value: create(RelayRpcCancelEffectSchema, { opId: 777n }),
+      },
+    });
+    expect(aborted).toBe(true);
+
+    // 3) Single-tx READ_BOOTSTRAP loads saved login token directly without calling loadLoginToken() again.
+    await store.executeStorage(
+      create(SecurityStorageEffectSchema, {
+        opId: 1n,
+        op: SecurityStorageOp.WRITE_CAS,
+        bucket: SecurityStoreBucket.RECORD,
+        key: "record",
+        nextRevision: "rev-1",
+        createOnly: true,
+        data: new Uint8Array([1, 2, 3]),
+      }),
+    );
+    await saveLoginToken("https://acct.example.com", "dev-unified", { token: "single-tx-tok", expiresMs: 9_999_999_999 }, idb);
+    const bootRes = await store.executeStorage(
+      create(SecurityStorageEffectSchema, { opId: 2n, op: SecurityStorageOp.READ_BOOTSTRAP }),
+      { defaultServer: "https://acct.example.com", defaultDeviceId: "dev-unified" },
+    );
+    expect(bootRes.loginToken).toBe("single-tx-tok");
+    expect(bootRes.loginTokenExpiresMs).toBe(9_999_999_999n);
+
+    // Mismatched account binding must not load the token.
+    const otherRes = await store.executeStorage(
+      create(SecurityStorageEffectSchema, { opId: 3n, op: SecurityStorageOp.READ_BOOTSTRAP }),
+      { defaultServer: "https://other.example.com", defaultDeviceId: "dev-other" },
+    );
+    expect(otherRes.loginToken).toBe("");
   });
 });

@@ -1,6 +1,7 @@
 import { createElement, Suspense } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
+import { routeForMachineSettings } from "../core/host-routes";
 import { parseRoute, safeDecodeURIComponent } from "../Workspace";
 import { inOwnFile, page } from "./pages";
 
@@ -23,4 +24,5 @@ it("tolerates malformed percent-encoding in hash routes without throwing URIErro
   expect(safeDecodeURIComponent("a%2Fb")).toBe("a/b");
   expect(parseRoute("s/%E0%A4%A")).toMatchObject({ kind: "s", arg: "%E0%A4%A" });
   expect(parseRoute("tasks/%E0%A4%A/%ZZ")).toMatchObject({ kind: "tasks", rest: ["%E0%A4%A", "%ZZ"] });
+  expect(routeForMachineSettings("mac/1?x#y")).toBe("m/" + encodeURIComponent("mac/1?x#y"));
 });

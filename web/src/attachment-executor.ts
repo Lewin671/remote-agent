@@ -1,5 +1,6 @@
 import { create } from "@bufbuild/protobuf";
 import type { AttachmentStore } from "./attachment-store";
+import { BoundedBlobCache } from "./blob-cache";
 import { errorMessage, errorName } from "./crypto";
 import type { MediaEvent } from "./gen/remoteagent/core/v1/app_pb";
 import {
@@ -51,6 +52,9 @@ export type ImagePrepareFn = (
   opts: ImagePrepareOptions,
 ) => Promise<PreparedImageOutput>;
 
+export const ATTACHMENT_BLOB_CACHE_MAX_ENTRIES = 64;
+export const ATTACHMENT_BLOB_CACHE_MAX_BYTES = 32 * 1024 * 1024;
+
 export interface AttachmentExecutorOptions {
   store: AttachmentStore;
   onEvent: (ev: MediaEvent["event"]) => void;
@@ -60,6 +64,8 @@ export interface AttachmentExecutorOptions {
   prepareImage?: ImagePrepareFn;
   /** Optional video duration probe override (used by tests). */
   probeVideoDurationMs?: (blob: Blob) => Promise<number | undefined>;
+  blobCacheMaxEntries?: number;
+  blobCacheMaxBytes?: number;
 }
 
 const VIDEO_PROBE_TIMEOUT_MS = 3_000;
@@ -239,7 +245,7 @@ export class AttachmentExecutor {
   private blockEpoch = 0;
   private clearEpoch = 0;
   private clearedWhileBlocked = false;
-  private readonly blobCache = new Map<string, Blob>();
+  private readonly blobCache: BoundedBlobCache;
   private readonly blobLoads = new Map<string, Promise<Blob | undefined>>();
   private readonly blobListeners = new Set<() => void>();
 
@@ -249,6 +255,10 @@ export class AttachmentExecutor {
     this.ensureStorageReady = opts.ensureStorageReady;
     this.prepareImageFn = opts.prepareImage ?? defaultPrepareImage;
     this.probeVideoDurationFn = opts.probeVideoDurationMs ?? defaultProbeVideoDurationMs;
+    this.blobCache = new BoundedBlobCache(
+      opts.blobCacheMaxEntries ?? ATTACHMENT_BLOB_CACHE_MAX_ENTRIES,
+      opts.blobCacheMaxBytes ?? ATTACHMENT_BLOB_CACHE_MAX_BYTES,
+    );
   }
 
   allowWrites(): void {

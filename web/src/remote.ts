@@ -6,7 +6,6 @@ import type { AttachmentStore } from "./attachment-store";
 import {
   clearLoginToken,
   saveLoginToken,
-  securityStoreV4,
   type SecurityStoreV4,
 } from "./core/security-store-v4";
 import {
@@ -26,8 +25,6 @@ import {
   type CacheEventsLoadedEvent,
   type CacheWriteEffect,
   type Event,
-  type SecurityEffect,
-  type TransportEffect,
 } from "./gen/remoteagent/core/v1/app_pb";
 import {
   SessionImageLoadStatus,
@@ -58,9 +55,7 @@ import {
   type ScheduleSeenToken,
 } from "./gen/remoteagent/core/v1/schedules_view_pb";
 import type { SharedFileStore } from "./shared-file-store";
-import { dispatchSecurityEffect, WebSecurityExecutor } from "./core/security-executor";
 import { NotifyKind } from "./gen/remoteagent/v1/relay_pb";
-import { relayFetch } from "./transport";
 import { DirectExecutor } from "./transport/direct-executor";
 import { closeScheduleNotification, watchSecurityPush } from "./push";
 import { apiBase, errorMessage as errorText, hex } from "./crypto";
@@ -136,14 +131,15 @@ export class Remote implements CoreExecutor {
   directExec: DirectExecutor;
   readonly sharedFileStore?: SharedFileStore;
   readonly attachmentStore?: AttachmentStore;
+  readonly securityStoreOverride?: SecurityStoreV4;
+  readonly securityFetchOverride?: typeof fetch;
   prepareImageOverride?: ImagePrepareFn;
-  private readonly secExec: WebSecurityExecutor;
   private readonly termStreams = new Set<{ end(reason: string, notify?: boolean): void }>();
 
   private unwatchSecurityPush?: () => void;
   private token = "";
   private tokenWrites: Promise<void> = Promise.resolve();
-  private closed = false;
+  private paused = false;
   private disposed = false;
   private legs = new Map<bigint, { ws: FrameStream; stopped: boolean }>();
   private listeners = new Set<() => void>();
@@ -163,19 +159,14 @@ export class Remote implements CoreExecutor {
     readonly account: StoredAccount,
     private cache?: EventCache,
     initialStatus?: SecurityWorkflowStatus,
-    store: SecurityStoreV4 = securityStoreV4,
-    fetchFn: typeof fetch = relayFetch,
+    store?: SecurityStoreV4,
+    fetchFn?: typeof fetch,
   ) {
+    this.securityStoreOverride = store;
+    this.securityFetchOverride = fetchFn;
     if (initialStatus) {
       this.applySecurityStatusSnapshot(initialStatus);
     }
-    this.secExec = new WebSecurityExecutor({
-      store,
-      fetch: fetchFn,
-      defaultServer: account.server,
-      defaultDeviceId: account.deviceId,
-      emit: (ev) => this.host?.dispatch(ev),
-    });
     this.directExec = this.newDirectExecutor();
   }
 
@@ -262,13 +253,13 @@ export class Remote implements CoreExecutor {
 
   start() {
     if (this.disposed) return;
-    this.closed = false;
+    this.paused = false;
     // stop() closes the executor for good, so a page that was hidden and came
     // back needs a fresh one; otherwise every handshake is silently dropped.
     if (this.directExec.isClosed) this.directExec = this.newDirectExecutor();
     this.unwatchSecurityPush?.();
     this.unwatchSecurityPush = watchSecurityPush(() => {
-      if (!this.closed && !this.disposed) {
+      if (!this.paused && !this.disposed) {
         void this.ensureHost().securityClient.syncNow(true, this.token).catch(() => undefined);
       }
     });
@@ -276,7 +267,7 @@ export class Remote implements CoreExecutor {
   }
 
   stop() {
-    this.closed = true;
+    this.paused = true;
     this.directExec.close();
     this.unwatchSecurityPush?.();
     this.unwatchSecurityPush = undefined;
@@ -290,7 +281,6 @@ export class Remote implements CoreExecutor {
     if (this.disposed) return;
     this.disposed = true;
     this.stop();
-    this.secExec.close();
     if (disposeHost) {
       disposeCoreHost(this);
     }
@@ -303,7 +293,7 @@ export class Remote implements CoreExecutor {
     if (status.removed && !this.removalVerified) {
       this.removalVerified = true;
       this.clearLocalToken();
-      if (!this.closed) this.stop();
+      if (!this.paused) this.stop();
     }
     if (this.removed !== prevRemoved || this.host) {
       this.changed();
@@ -333,11 +323,11 @@ export class Remote implements CoreExecutor {
   // --- CoreExecutor: Stream / Auth / Security / Cache / Relay Pipe ---
 
   relayRpc(eff: RelayRpcEffect) {
-    void this.secExec.relayRpc(eff);
+    void this.host?.storage.secExec?.relayRpc(eff);
   }
 
   relayRpcCancel(eff: RelayRpcCancelEffect) {
-    this.secExec.relayRpcCancel(eff);
+    this.host?.storage.secExec?.relayRpcCancel(eff);
   }
 
   openStreamLeg(legId: bigint, token: string, callbacks: StreamLegCallbacks, helloFrame?: Uint8Array<ArrayBuffer>) {
@@ -397,12 +387,8 @@ export class Remote implements CoreExecutor {
     };
   }
 
-  securityEffect(eff: SecurityEffect["effect"] | TransportEffect["effect"]) {
-    dispatchSecurityEffect(this.secExec, eff);
-  }
-
   securityTokenUpdated(eff: SecurityTokenUpdatedEffect) {
-    if (this.closed) return;
+    if (this.disposed) return;
     if (eff.cleared) {
       this.clearLocalToken();
       return;
@@ -517,14 +503,14 @@ export class Remote implements CoreExecutor {
 
   prepareCacheWrite(eff: CacheWriteEffect): (() => Promise<void>) | undefined {
     const payload = this.extractCacheWrite(eff);
-    if (payload?.kind === "sessionOpen" && payload.open && !this.closed) {
+    if (payload?.kind === "sessionOpen" && payload.open && !this.disposed) {
       pinSessionOpen(payload.sessionId);
     }
     return payload ? () => this.writeCachePayload(payload) : undefined;
   }
 
   private async writeCachePayload(payload: CacheWritePayload): Promise<void> {
-    if (this.closed) return;
+    if (this.disposed) return;
     switch (payload.kind) {
       case "machine": await this.cache?.putMachine(payload.machineId, payload.raw, this.account); break;
       case "session": await this.cache?.putSession(payload.sessionId, payload.machineId, payload.raw, this.account); break;
@@ -536,7 +522,7 @@ export class Remote implements CoreExecutor {
   }
 
   async deleteCache(eff: CacheDeleteEffect): Promise<void> {
-    if (this.closed) return;
+    if (this.disposed) return;
     switch (eff.kind.case) {
       case "dropEventsSessionId":
         await this.cache?.drop(eff.kind.value);
@@ -586,7 +572,7 @@ export class Remote implements CoreExecutor {
   // --- Schedules / Images / Terminal / Devices ---
 
   async readScheduleCache(opId: bigint, machineId: string): Promise<ScheduleCacheLoadedEvent> {
-    if (!machineId || this.closed) {
+    if (!machineId || this.disposed) {
       return create(ScheduleCacheLoadedEventSchema, { opId, machineId });
     }
     try {
@@ -611,7 +597,7 @@ export class Remote implements CoreExecutor {
   }
 
   async writeScheduleCache(machineId: string, blob: Uint8Array): Promise<void> {
-    if (!machineId || this.closed || !blob.length) return;
+    if (!machineId || this.disposed || !blob.length) return;
     await this.keepValue("schedules:" + machineId, { blob });
   }
 
@@ -670,7 +656,7 @@ export class Remote implements CoreExecutor {
     onStateChange?: (ev: TermStateEvent) => void,
     terminalId = "",
   ): Promise<TermConn> {
-    if (this.closed) throw new TerminalOpenError(l10n.t("errors.terminal_connection_closed"), TerminalStateReason.CLOSED);
+    if (this.paused || this.disposed) throw new TerminalOpenError(l10n.t("errors.terminal_connection_closed"), TerminalStateReason.CLOSED);
     if (signal?.aborted) throw new TerminalOpenError(l10n.t("errors.terminal_connection_canceled"), TerminalStateReason.CANCELED);
     const host = this.ensureHost();
     const machineId = this.sessionMachineId(sid);
