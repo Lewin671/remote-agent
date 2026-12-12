@@ -61,9 +61,7 @@ func (s *session) readBatch() (more, ok bool) {
 	}
 	if pending {
 		p := s.ag.NewParser()
-		if located, ok := p.(interface{ SetTranscriptPath(string) }); ok {
-			located.SetTranscriptPath(replayPath)
-		}
+		p.SetTranscriptPath(replayPath)
 		if deferred {
 			if snapshot, ok := p.(agent.AttachSnapshotSource); ok {
 				if err := snapshot.CaptureAttachSnapshot(replayPath); err != nil {
@@ -103,8 +101,10 @@ func (s *session) readBatch() (more, ok bool) {
 	}
 	lines, truncated, err := r.Next()
 	if truncated {
-		// The same pathname now names a new byte sequence. Invalidate the
-		// diagnostic watermark before comparing any of its positions.
+		// The same pathname now names a new byte sequence. Reset the parser
+		// and invalidate the diagnostic watermark before reading from byte 0.
+		s.parser.Reset()
+		s.parser.SetTranscriptPath(r.Path)
 		if resetErr := s.resetParseWatermark(r.Path); resetErr != nil {
 			s.mu.Lock()
 			s.reader = tail.NewReader(r.Path, 0)
@@ -137,6 +137,7 @@ func (s *session) readBatch() (more, ok bool) {
 		if err != nil {
 			// The tail reader could not compact a complete oversized line.
 		} else if s.copied != nil && s.copied(l.Data) {
+			s.parser.SkipLine()
 			evs = nil
 		} else {
 			evs, err = s.parser.Parse(l.Data)
@@ -165,6 +166,7 @@ func (s *session) readBatch() (more, ok bool) {
 				s.mu.Unlock()
 				return false, false
 			}
+			s.parser.SkipLine()
 			evs = nil
 		}
 		found := s.parser.Images()
@@ -286,9 +288,7 @@ func (s *session) bindRollout(cliSessionID, path string) {
 	offset := s.rolloutOffset(path, s.meta.RolloutOffsets[path])
 	s.mu.Unlock()
 	p := s.ag.NewParser()
-	if located, ok := p.(interface{ SetTranscriptPath(string) }); ok {
-		located.SetTranscriptPath(path)
-	}
+	p.SetTranscriptPath(path)
 	if snapshot, ok := p.(agent.AttachSnapshotSource); ok {
 		if err := snapshot.CaptureAttachSnapshot(path); err != nil {
 			slog.Warn("capture rebound source boundary", "session", s.meta.ID, "err", errClass(err))

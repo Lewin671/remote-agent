@@ -756,7 +756,7 @@ func TestAutoNoteIgnored(t *testing.T) {
 // models are Claude Code's to choose.
 func TestModels(t *testing.T) {
 	a, cat := testAdapter(t)
-	list, err := a.Models()
+	list, err := a.Models(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -774,10 +774,10 @@ func TestModels(t *testing.T) {
 		t.Errorf("default model %q, want none: the test home has no settings", list.DefaultModel)
 	}
 	os.WriteFile(filepath.Join(a.home, "settings.json"), []byte(`{"model":"claude-opus-5-5"}`), 0o600)
-	if list, err = a.Models(); err != nil || list.DefaultModel != "claude-opus-5-5" {
+	if list, err = a.Models(context.Background()); err != nil || list.DefaultModel != "claude-opus-5-5" {
 		t.Fatalf("default model from settings: %q, %v", list.DefaultModel, err)
 	}
-	if _, err := New("claude", t.TempDir()).Models(); err == nil {
+	if _, err := New("claude", t.TempDir()).Models(context.Background()); err == nil {
 		t.Fatal("a home without a catalog gave a list")
 	}
 }

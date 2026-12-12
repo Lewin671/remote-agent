@@ -9,7 +9,6 @@ import (
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/gen/remoteagent/v1/remoteagentv1connect"
 	"github.com/Lewin671/remote-agent/internal/agent"
-	"github.com/Lewin671/remote-agent/internal/contextio"
 	"github.com/Lewin671/remote-agent/internal/eventlog"
 	"github.com/Lewin671/remote-agent/internal/i18n"
 	"github.com/Lewin671/remote-agent/internal/machinestatus"
@@ -257,7 +256,7 @@ func (h *handler) SetModel(ctx context.Context, req *connect.Request[pb.SetModel
 }
 
 func (h *handler) ListModels(ctx context.Context, req *connect.Request[pb.ListModelsRequest]) (*connect.Response[pb.ListModelsResponse], error) {
-	res, err := contextio.Read(ctx, func() (*pb.ListModelsResponse, error) { return h.d.listModels(req.Msg.Agent) })
+	res, err := h.d.listModelsContext(ctx, req.Msg.Agent)
 	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
 		return nil, h.d.rpcErr(err)
 	}

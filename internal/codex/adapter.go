@@ -14,7 +14,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/BurntSushi/toml"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/internal/agent"
 	"github.com/Lewin671/remote-agent/internal/outcome"
@@ -95,10 +94,11 @@ func (a *Adapter) SetBin(bin string) {
 // Version is `codex --version` without the program name, read again when
 // the executable changes.
 func (a *Adapter) Version() string {
-	return a.version.Get(a.Bin(), func() string {
+	bin := a.Bin()
+	return a.version.Get(bin, func() string {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		out, err := exec.CommandContext(ctx, a.Bin(), "--version").Output()
+		out, err := exec.CommandContext(ctx, bin, "--version").Output()
 		if err == nil {
 			if f := strings.Fields(string(out)); len(f) > 0 {
 				return f[len(f)-1]
@@ -111,7 +111,10 @@ func (a *Adapter) Version() string {
 func (a *Adapter) Tested(v string) bool { return slices.Contains(TestedVersions, v) }
 
 // Models reads the models Codex offers in /model from its cache.
-func (a *Adapter) Models() (*pb.ListModelsResponse, error) {
+func (a *Adapter) Models(ctx context.Context) (*pb.ListModelsResponse, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	b, err := os.ReadFile(filepath.Join(a.home, "models_cache.json"))
 	if err != nil {
 		return nil, fmt.Errorf("read Codex's model list: %w", err)
@@ -164,20 +167,20 @@ func modelName(slug string) string {
 	return strings.Join(parts, "-")
 }
 
-// defaultModel is the model set at the top of Codex's config.toml.
+// defaultModel is the effective model set in Codex's config.toml, honoring
+// the selected profile if one is configured.
 func defaultModel(codexHome string) string {
-	var top struct {
-		Model string `toml:"model"`
+	cfg, ok := config(filepath.Join(codexHome, "config.toml"))
+	if !ok {
+		return ""
 	}
-	if b, err := os.ReadFile(filepath.Join(codexHome, "config.toml")); err == nil {
-		_ = toml.Unmarshal(b, &top)
-	}
-	return top.Model
+	model, _ := cfg["model"].(string)
+	return model
 }
 
 // displayName is the name /model shows for a model slug.
 func (a *Adapter) displayName(slug string) (string, error) {
-	models, err := a.Models()
+	models, err := a.Models(context.Background())
 	if err != nil {
 		return "", outcome.FinalError(err)
 	}
@@ -295,6 +298,13 @@ func (a *Adapter) Argv(l *agent.Launch) ([]string, error) {
 		return argv, err
 	}
 	config := "mcp_servers.remote_agent={command=" + tomlString(l.Exe) + ",args=[\"mcp\",\"--session\"," + tomlString(l.RemoteSession) + "],env_vars=[\"REMOTE_AGENT_HOME\"],enabled=true}"
+	if idx := slices.Index(argv, "--"); idx >= 0 {
+		out := make([]string, 0, len(argv)+2)
+		out = append(out, argv[:idx]...)
+		out = append(out, "-c", config)
+		out = append(out, argv[idx:]...)
+		return out, nil
+	}
 	return append(argv, "-c", config), nil
 }
 

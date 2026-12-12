@@ -223,7 +223,7 @@ type Launcher interface {
 	// Tested reports whether the adapter was checked against version.
 	Tested(version string) bool
 	// Models lists the models a session can switch to.
-	Models() (*pb.ListModelsResponse, error)
+	Models(ctx context.Context) (*pb.ListModelsResponse, error)
 	// ShouldLoadModels reports whether resolving model and effort for a new
 	// session should load Models() from this CLI.
 	ShouldLoadModels(model, effort string) bool
@@ -339,6 +339,17 @@ type Parser interface {
 	// transcript at path up to offset end what the parser needs of the
 	// past and no event records.
 	Restore(path string, end int64) error
+	// Reset clears transcript-position and open-turn state when the source
+	// transcript is truncated or replaced and reading restarts from byte 0.
+	Reset()
+	// SetTranscriptPath binds the parser to the source transcript path so
+	// adapters with sibling files (full transcript, media, artifacts) can
+	// locate them.
+	SetTranscriptPath(path string)
+	// SkipLine advances physical line tracking when a complete source line
+	// is permanently skipped by the caller (e.g. copied fork record or
+	// recorded parse failure) without being accepted by Parse.
+	SkipLine()
 	// Reported tells whether an event a hook reports (Source.HookEvents)
 	// was already parsed from the transcript.
 	Reported(e *pb.Event) bool
@@ -356,6 +367,9 @@ type FoundImage struct {
 	// Data is the image as recorded: base64, possibly as a data: URL, or
 	// a tail.BlobPrefix marker for a string left in the file.
 	Data string
+	// Path, when non-empty and Data is empty, points to a confined local
+	// image file to be read lazily under imageproc.Permit.
+	Path string
 }
 
 // Controller operates the CLI's terminal. Methods that take a Term run

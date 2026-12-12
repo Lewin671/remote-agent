@@ -371,9 +371,7 @@ func initSession(d *Daemon, dir string, m meta, term terminal, log *eventlog.Log
 		s.backgroundPossible = true
 	}
 	if m.RolloutPath != "" {
-		if located, ok := s.parser.(interface{ SetTranscriptPath(string) }); ok {
-			located.SetTranscriptPath(m.RolloutPath)
-		}
+		s.parser.SetTranscriptPath(m.RolloutPath)
 		path, off := log.Checkpoint()
 		if path != m.RolloutPath {
 			off = m.RolloutOffsets[m.RolloutPath]
@@ -426,9 +424,7 @@ func (s *session) restoreDeferredParser() {
 
 	p := s.ag.NewParser()
 	if path != "" {
-		if located, ok := p.(interface{ SetTranscriptPath(string) }); ok {
-			located.SetTranscriptPath(path)
-		}
+		p.SetTranscriptPath(path)
 		if snapshot, ok := p.(agent.AttachSnapshotSource); ok {
 			if err := snapshot.CaptureAttachSnapshot(path); err != nil {
 				slog.Warn("capture source attach boundary", "session", s.meta.ID, "err", errClass(err))

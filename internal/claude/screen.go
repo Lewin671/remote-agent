@@ -52,7 +52,7 @@ type line struct {
 func screenLines(styled string) []line {
 	var lines []line
 	for _, l := range strings.Split(strings.TrimRight(styled, "\n"), "\n") {
-		lines = append(lines, line{styled: l, plain: strings.ReplaceAll(agent.StripANSI(l), "\u00a0", " ")})
+		lines = append(lines, line{styled: l, plain: plainText(l)})
 	}
 	for len(lines) > 0 && strings.TrimSpace(lines[len(lines)-1].plain) == "" {
 		lines = lines[:len(lines)-1]
@@ -265,7 +265,7 @@ func busy(lines []line, top int) bool {
 func ComposerText(styled string) (string, bool) {
 	var lines []line
 	for _, l := range strings.Split(strings.TrimRight(styled, "\n"), "\n") {
-		lines = append(lines, line{styled: l, plain: strings.ReplaceAll(agent.StripANSI(l), "\u00a0", " ")})
+		lines = append(lines, line{styled: l, plain: plainText(l)})
 	}
 	for len(lines) > 0 && strings.TrimSpace(lines[len(lines)-1].plain) == "" {
 		lines = lines[:len(lines)-1]

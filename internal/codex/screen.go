@@ -3,6 +3,8 @@ package codex
 import (
 	"regexp"
 	"strings"
+
+	"github.com/Lewin671/remote-agent/internal/agent"
 )
 
 // Screen is what remote-agent can tell from a capture of the Codex TUI.
@@ -36,10 +38,8 @@ var loadingFooterRE = regexp.MustCompile(`^\? for shortcuts(?:\s+⚠ \d+ warning
 // A current footer may append the cycle shortcut and warning indicators.
 var planModeRE = regexp.MustCompile(`(?:^|\s)Plan mode(?:$|\s+(?:\(|⚠))`)
 
-var sgrRE = regexp.MustCompile("\x1b\\[[0-9;:]*[A-Za-z]")
-
-// StripANSI removes SGR and other CSI sequences.
-func StripANSI(s string) string { return sgrRE.ReplaceAllString(s, "") }
+// StripANSI removes SGR, CSI, and OSC sequences.
+func StripANSI(s string) string { return agent.StripANSI(s) }
 
 // Codex draws a few marks that tell the screen's state. They are told
 // apart by their style, not by exact escape sequences: versions write the
@@ -86,13 +86,14 @@ func AnalyzeScreen(styled string) Screen {
 		// This header can belong to StartupDraft or a non-YOLO live
 		// session. It is only a loading hint, never proof of unreadiness.
 		header := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(plain), "│"))
-		_, rest := leadingStyle(l, true)
-		if strings.HasPrefix(rest, ">_ ") {
-			st, name := leadingStyle(strings.TrimPrefix(rest, ">_ "), true)
-			if st.bold && !st.dim && !st.reverse && strings.HasPrefix(name, "OpenAI Codex") {
-				startupHeader = true
+		if _, _, rem := firstRun(agent.Runs(l), true); len(rem) > 0 {
+			if after, ok := trimRunPrefix(rem, ">_ "); ok {
+				if st, name, _ := firstRun(after, true); st.Bold && !st.Dim && !st.Reverse && strings.HasPrefix(name, "OpenAI Codex") {
+					startupHeader = true
+				}
 			}
-		} else if strings.HasPrefix(header, "permissions:") || strings.HasPrefix(header, "model:") {
+		}
+		if strings.HasPrefix(header, "permissions:") || strings.HasPrefix(header, "model:") {
 			startupHeader = false
 		}
 	}
@@ -110,10 +111,11 @@ func AnalyzeScreen(styled string) Screen {
 				s.Popup = p.name
 			}
 		}
-		if st, rest := leadingStyle(l, true); strings.HasPrefix(rest, promptMark) && st.reverse {
+		runs := agent.Runs(l)
+		if st, text, _ := firstRun(runs, true); strings.HasPrefix(text, promptMark) && st.Reverse {
 			selection = true
 		}
-		if st, rest := leadingStyle(l, false); strings.HasPrefix(rest, promptMark) && st.bold && !st.dim && !st.reverse {
+		if st, text, _ := firstRun(runs, false); strings.HasPrefix(text, promptMark) && st.Bold && !st.Dim && !st.Reverse {
 			composer = i
 		}
 	}
@@ -151,75 +153,56 @@ func AnalyzeScreen(styled string) Screen {
 		// Only the placeholder proves the box is empty. A bare prompt may
 		// head a multi-line draft whose text is on later lines, and those
 		// cannot be told apart from the footer, so it counts as a draft.
-		_, rest := leadingStyle(lines[composer], false)
-		s.DraftEmpty = startsDim(strings.TrimPrefix(rest, promptMark))
+		if after, ok := trimRunPrefix(agent.Runs(lines[composer]), promptMark); ok {
+			if st, text, _ := firstRun(after, true); text != "" && st.Dim {
+				s.DraftEmpty = true
+			}
+		}
 	}
 	return s
 }
 
-// style is the SGR state that matters here.
-type style struct{ bold, dim, reverse bool }
-
-// apply updates st with one SGR sequence's parameters.
-func (st *style) apply(params string) {
-	ps := strings.FieldsFunc(params, func(r rune) bool { return r == ';' || r == ':' })
-	if len(ps) == 0 {
-		*st = style{} // ESC[m resets
-		return
-	}
-	for i := 0; i < len(ps); i++ {
-		switch ps[i] {
-		case "0":
-			*st = style{}
-		case "1":
-			st.bold = true
-		case "2":
-			st.dim = true
-		case "7":
-			st.reverse = true
-		case "22":
-			st.bold, st.dim = false, false
-		case "27":
-			st.reverse = false
-		case "38", "48", "58":
-			// Extended colors carry their own arguments: 5;n or 2;r;g;b.
-			if i+1 < len(ps) && ps[i+1] == "5" {
-				i += 2
-			} else if i+1 < len(ps) && ps[i+1] == "2" {
-				i += 4
-			}
+// firstRun returns the style and remaining text of the first non-empty run
+// (skipping leading ASCII spaces when skipSpaces is true) and the remaining
+// runs starting there.
+func firstRun(runs []agent.Run, skipSpaces bool) (agent.Style, string, []agent.Run) {
+	for i, r := range runs {
+		t := r.Text
+		if skipSpaces {
+			t = strings.TrimLeft(t, " ")
 		}
-	}
-}
-
-// leadingStyle skips the escape sequences, and with skipSpaces the spaces,
-// at the start of s. It returns the style in effect and the rest.
-func leadingStyle(s string, skipSpaces bool) (style, string) {
-	var st style
-	for s != "" {
-		if skipSpaces && s[0] == ' ' {
-			s = s[1:]
+		if t == "" {
 			continue
 		}
-		loc := sgrRE.FindStringIndex(s)
-		if loc == nil || loc[0] != 0 {
-			break
-		}
-		if seq := s[:loc[1]]; strings.HasSuffix(seq, "m") {
-			st.apply(strings.TrimSuffix(strings.TrimPrefix(seq, "\x1b["), "m"))
-		}
-		s = s[loc[1]:]
+		rem := make([]agent.Run, 0, len(runs)-i)
+		rem = append(rem, agent.Run{Style: r.Style, Text: t})
+		rem = append(rem, runs[i+1:]...)
+		return r.Style, t, rem
 	}
-	return st, s
+	return agent.Reset, "", nil
 }
 
-// startsDim reports whether the first visible text of s is drawn dim.
-// Codex may color the input box's background first, when the attached
-// terminal reports its own background color, so leading spaces and other
-// style changes are skipped.
-func startsDim(s string) bool {
-	st, rest := leadingStyle(s, true)
-	return rest != "" && st.dim
+// trimRunPrefix trims prefix from the beginning of runs (across run boundaries
+// if needed) and returns the remaining runs and ok.
+func trimRunPrefix(runs []agent.Run, prefix string) ([]agent.Run, bool) {
+	for i, r := range runs {
+		if len(r.Text) >= len(prefix) {
+			if !strings.HasPrefix(r.Text, prefix) {
+				return nil, false
+			}
+			rem := make([]agent.Run, 0, len(runs)-i)
+			if tail := r.Text[len(prefix):]; tail != "" {
+				rem = append(rem, agent.Run{Style: r.Style, Text: tail})
+			}
+			rem = append(rem, runs[i+1:]...)
+			return rem, true
+		}
+		if !strings.HasPrefix(prefix, r.Text) {
+			return nil, false
+		}
+		prefix = prefix[len(r.Text):]
+	}
+	return nil, prefix == ""
 }
 
 // ComposerText is the text in the input box, its lines joined with "\n":
@@ -247,7 +230,7 @@ func ComposerText(styled, footer string) (string, bool) {
 	footer = strings.TrimSpace(footer)
 	composer := -1
 	for i, l := range lines {
-		if st, rest := leadingStyle(l, false); strings.HasPrefix(rest, promptMark) && st.bold && !st.dim && !st.reverse {
+		if st, text, _ := firstRun(agent.Runs(l), false); strings.HasPrefix(text, promptMark) && st.Bold && !st.Dim && !st.Reverse {
 			composer = i
 		}
 	}
@@ -282,8 +265,7 @@ func ComposerText(styled, footer string) (string, bool) {
 	if end < 0 {
 		return "", false
 	}
-	_, rest := leadingStyle(lines[composer], false)
-	parts := []string{strings.TrimSpace(StripANSI(strings.TrimPrefix(rest, promptMark)))}
+	parts := []string{strings.TrimSpace(strings.TrimPrefix(StripANSI(lines[composer]), promptMark))}
 	for _, l := range lines[composer+1 : end] {
 		parts = append(parts, strings.TrimSpace(StripANSI(l)))
 	}
@@ -298,8 +280,8 @@ func ComposerText(styled, footer string) (string, bool) {
 var nativeDraftFooterRE = regexp.MustCompile(`^tab to queue(?: message)?(?:\s+\d{1,3}% context left)?$`)
 
 func nativeDraftFooter(line string) bool {
-	st, rest := leadingStyle(line, true)
-	return st.bold && !st.dim && !st.reverse && nativeDraftFooterRE.MatchString(strings.TrimSpace(StripANSI(rest)))
+	st, text, _ := firstRun(agent.Runs(line), true)
+	return text != "" && st.Bold && !st.Dim && !st.Reverse && nativeDraftFooterRE.MatchString(strings.TrimSpace(StripANSI(line)))
 }
 
 // These are UI chrome, not a second part of the composer. Keep this

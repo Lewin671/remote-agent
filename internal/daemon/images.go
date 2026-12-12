@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -169,6 +170,36 @@ func decodeImageData(data, transcript string) ([]byte, error) {
 	return b, err
 }
 
+// maxLazyImageBytes caps a local image file read lazily under imageproc.Permit.
+const maxLazyImageBytes = 20 << 20
+
+// readImageFile loads a local image file bounded by limit.
+func readImageFile(path string, limit int64) ([]byte, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	st, err := f.Stat()
+	if err != nil {
+		return nil, err
+	}
+	if !st.Mode().IsRegular() {
+		return nil, errors.New("not a regular file")
+	}
+	if st.Size() > limit {
+		return nil, imageproc.ErrTooLarge
+	}
+	b, err := io.ReadAll(io.LimitReader(f, limit+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(b)) > limit {
+		return nil, imageproc.ErrTooLarge
+	}
+	return b, nil
+}
+
 // process fills in the ref of a found image: its ID, sizes and preview,
 // making and keeping its display copy for the relay. Whatever fails, the
 // ref says what is left (a preview, or only its name).
@@ -180,7 +211,15 @@ func (st *imageStore) process(f agent.FoundImage, transcript string) {
 	permit := imageproc.Acquire()
 	defer permit.Release()
 	ref := f.Ref
-	raw, err := decodeImageData(f.Data, transcript)
+	var (
+		raw []byte
+		err error
+	)
+	if f.Data == "" && f.Path != "" {
+		raw, err = readImageFile(f.Path, maxLazyImageBytes)
+	} else {
+		raw, err = decodeImageData(f.Data, transcript)
+	}
 	if err != nil {
 		ref.Sync = pb.ImageSync_IMAGE_SYNC_NAME_ONLY
 		slog.Warn("image in transcript not readable", "err", errClass(err))

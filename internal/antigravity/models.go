@@ -165,6 +165,15 @@ func sortEfforts(effs []string) {
 	})
 }
 
+type modelFlight struct {
+	done    chan struct{}
+	cancel  context.CancelFunc
+	waiters int
+	resp    *pb.ListModelsResponse
+	aliases map[string]string
+	err     error
+}
+
 // ModelCache caches `agy models` output in memory.
 type ModelCache struct {
 	mu         sync.Mutex
@@ -173,6 +182,7 @@ type ModelCache struct {
 	fetchedAt  time.Time
 	ttl        time.Duration
 	bin        string
+	inflight   map[string]*modelFlight
 }
 
 func (mc *ModelCache) snapshotAliases() map[string]string {
@@ -266,43 +276,102 @@ func (mc *ModelCache) Resolve(bin, raw string) string {
 	return ""
 }
 
-// Get returns the cached models response if fresh, or invokes fetch.
+// Get returns the cached models response if fresh, or coalesces concurrent
+// refreshes for the same binary without holding mc.mu across subprocess I/O.
 func (mc *ModelCache) Get(ctx context.Context, bin, version, defaultModel string, userOrch *orchestratorSetting, env []string) (*pb.ListModelsResponse, error) {
-	mc.mu.Lock()
-	defer mc.mu.Unlock()
-
-	if mc.cached != nil && mc.bin == bin && time.Since(mc.fetchedAt) < mc.ttl {
-		return modelResponse(mc.cached, defaultModel, userOrch, mc.rawAliases), nil
+	if ctx == nil {
+		ctx = context.Background()
 	}
-
-	cmd := exec.CommandContext(ctx, bin, "models")
-	cmd.Env = env
-	out, err := cmd.Output()
-	if err != nil {
-		if mc.cached != nil && mc.bin == bin {
-			return modelResponse(mc.cached, defaultModel, userOrch, mc.rawAliases), nil
-		}
-		return nil, fmt.Errorf("agy models: %w", err)
-	}
-
-	rawModels, err := ParseModels(string(out))
-	if err != nil {
-		if mc.cached != nil && mc.bin == bin {
-			return modelResponse(mc.cached, defaultModel, userOrch, mc.rawAliases), nil
-		}
+	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-
-	models, aliases := CollapseOrchestratorModels(rawModels, version)
-	resp := &pb.ListModelsResponse{
-		Models: models,
+	mc.mu.Lock()
+	if mc.cached != nil && mc.bin == bin && time.Since(mc.fetchedAt) < mc.ttl {
+		resp := modelResponse(mc.cached, defaultModel, userOrch, mc.rawAliases)
+		mc.mu.Unlock()
+		return resp, nil
 	}
+	if mc.inflight == nil {
+		mc.inflight = map[string]*modelFlight{}
+	}
+	flight := mc.inflight[bin]
+	if flight == nil {
+		flightCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		flight = &modelFlight{
+			done:    make(chan struct{}),
+			cancel:  cancel,
+			waiters: 1,
+		}
+		mc.inflight[bin] = flight
+		envCopy := append([]string(nil), env...)
+		go func(f *modelFlight) {
+			defer close(f.done)
+			defer f.cancel()
+			cmd := exec.CommandContext(flightCtx, bin, "models")
+			cmd.Env = envCopy
+			cmd.WaitDelay = time.Second
+			out, err := cmd.Output()
+			var resp *pb.ListModelsResponse
+			var aliases map[string]string
+			if err != nil {
+				err = fmt.Errorf("agy models: %w", err)
+			} else {
+				var rawModels []*pb.ModelInfo
+				rawModels, err = ParseModels(string(out))
+				if err == nil {
+					models, a := CollapseOrchestratorModels(rawModels, version)
+					resp = &pb.ListModelsResponse{Models: models}
+					aliases = a
+				}
+			}
+			mc.mu.Lock()
+			if mc.inflight[bin] == f {
+				delete(mc.inflight, bin)
+			}
+			if err == nil {
+				mc.cached = resp
+				mc.rawAliases = aliases
+				mc.fetchedAt = time.Now()
+				mc.bin = bin
+			}
+			f.resp = resp
+			f.aliases = aliases
+			f.err = err
+			mc.mu.Unlock()
+		}(flight)
+	} else {
+		flight.waiters++
+	}
+	mc.mu.Unlock()
 
-	mc.cached = resp
-	mc.rawAliases = aliases
-	mc.fetchedAt = time.Now()
-	mc.bin = bin
-	return modelResponse(resp, defaultModel, userOrch, aliases), nil
+	select {
+	case <-flight.done:
+		mc.mu.Lock()
+		flight.waiters--
+		var resp *pb.ListModelsResponse
+		err := flight.err
+		if err != nil {
+			if mc.cached != nil && mc.bin == bin {
+				resp = modelResponse(mc.cached, defaultModel, userOrch, mc.rawAliases)
+				err = nil
+			}
+		} else {
+			resp = modelResponse(flight.resp, defaultModel, userOrch, flight.aliases)
+		}
+		mc.mu.Unlock()
+		return resp, err
+	case <-ctx.Done():
+		mc.mu.Lock()
+		flight.waiters--
+		if flight.waiters == 0 {
+			if mc.inflight[bin] == flight {
+				delete(mc.inflight, bin)
+			}
+			flight.cancel()
+		}
+		mc.mu.Unlock()
+		return nil, ctx.Err()
+	}
 }
 
 func modelResponse(cached *pb.ListModelsResponse, defaultModel string, userOrch *orchestratorSetting, aliases map[string]string) *pb.ListModelsResponse {

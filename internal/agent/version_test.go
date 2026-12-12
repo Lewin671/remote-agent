@@ -52,3 +52,21 @@ func TestBinVersionRereadsWhenTheExecutableChanges(t *testing.T) {
 		t.Fatal("no executable should have no version")
 	}
 }
+
+func TestBinVersionDoesNotCacheEmptyFailure(t *testing.T) {
+	bin := filepath.Join(t.TempDir(), "cli")
+	if err := os.WriteFile(bin, []byte("#!/bin/sh\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	var c BinVersion
+	calls := 0
+	if got := c.Get(bin, func() string { calls++; return "" }); got != "" {
+		t.Fatalf("transient failure returned %q, want empty", got)
+	}
+	if got := c.Get(bin, func() string { calls++; return "2.1.0" }); got != "2.1.0" || calls != 2 {
+		t.Fatalf("retry after empty failure = (%q, calls=%d), want (\"2.1.0\", 2)", got, calls)
+	}
+	if got := c.Get(bin, func() string { calls++; return "9.9.9" }); got != "2.1.0" || calls != 2 {
+		t.Fatalf("cached version after success = (%q, calls=%d), want (\"2.1.0\", 2)", got, calls)
+	}
+}

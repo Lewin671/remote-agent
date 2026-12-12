@@ -1,6 +1,7 @@
 package antigravity
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"slices"
@@ -134,7 +135,7 @@ esac
 		t.Fatal("metadata command did not receive agent environment")
 	}
 	mustWrite(t, filepath.Join(dir, "settings.json"), []byte(`{"model":"Gemini 3.8 Flash (Low)"}`))
-	list, err := a.Models()
+	list, err := a.Models(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -143,7 +144,7 @@ esac
 	}
 	list.Models[0].Slug = "mutated"
 	_ = a.Analyze("warning: --mode auto is not available for this account")
-	list, err = a.Models()
+	list, err = a.Models(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}

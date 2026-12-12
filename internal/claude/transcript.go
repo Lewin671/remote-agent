@@ -31,11 +31,12 @@ type Parser struct {
 	plans     map[string]bool // ExitPlanMode calls
 	// reported are AskUserQuestion and ExitPlanMode calls already turned
 	// into events, from the transcript or a PreToolUse hook.
-	reported  map[string]bool
-	ctx       *pb.TurnContext // last context emitted
-	usage     *pb.TokenUsage  // running totals
-	lastMsgID string          // assistant message whose usage was counted
-	found     []agent.FoundImage
+	reported      map[string]bool
+	reportedOrder []string
+	ctx           *pb.TurnContext // last context emitted
+	usage         *pb.TokenUsage  // running totals
+	lastMsgID     string          // assistant message whose usage was counted
+	found         []agent.FoundImage
 	// catalog is Claude Code's model catalog, read by the adapter when the
 	// parser is made: the parser names models by the ID the transcript
 	// records, and the rows give a model's name, effort levels and context
@@ -110,6 +111,7 @@ func (p *Parser) Replay(e *pb.Event) {
 		p.inTurn = false
 		clear(p.calls)
 		clear(p.questions)
+		clear(p.plans)
 	case *pb.Event_PlanProposed:
 		if id := k.PlanProposed.CallId; id != "" {
 			p.report(id)
@@ -149,12 +151,38 @@ func (p *Parser) Replay(e *pb.Event) {
 // for has an event.
 func (p *Parser) Restore(string, int64) error { return nil }
 
-// report records that a question or plan call has its event.
+// Reset clears per-transcript state when reading restarts from byte 0.
+func (p *Parser) Reset() {
+	p.inTurn = false
+	p.turnID = ""
+	clear(p.calls)
+	clear(p.questions)
+	clear(p.plans)
+	p.found = nil
+}
+
+// SetTranscriptPath is a no-op for Claude Code.
+func (p *Parser) SetTranscriptPath(string) {}
+
+// SkipLine is a no-op for Claude Code.
+func (p *Parser) SkipLine() {}
+
+// report records that a question or plan call has its event, evicting the
+// oldest entry once the bounded window fills instead of clearing everything.
 func (p *Parser) report(id string) {
-	if len(p.reported) > 1000 {
-		clear(p.reported)
+	if id == "" || p.reported[id] {
+		return
 	}
+	const reportedLimit = 1000
 	p.reported[id] = true
+	p.reportedOrder = append(p.reportedOrder, id)
+	if len(p.reportedOrder) > reportedLimit {
+		evicted := p.reportedOrder[0]
+		copy(p.reportedOrder, p.reportedOrder[1:])
+		p.reportedOrder[len(p.reportedOrder)-1] = ""
+		p.reportedOrder = p.reportedOrder[:reportedLimit]
+		delete(p.reported, evicted)
+	}
 }
 
 // Reported tells whether the question or plan in e, reported by a hook,
@@ -458,6 +486,7 @@ func (p *Parser) endTurn(outcome pb.TurnOutcome, reason string, ms int64) []*pb.
 	}
 	p.inTurn = false
 	clear(p.calls)
+	clear(p.plans)
 	e := &pb.Event{TurnId: p.turnID, Kind: &pb.Event_TurnEnded{TurnEnded: &pb.TurnEnded{Outcome: outcome, Reason: reason, DurationMs: ms}}}
 	// Questions of an ended turn can no longer be answered.
 	clear(p.questions)

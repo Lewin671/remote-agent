@@ -1,6 +1,7 @@
 package antigravity
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -248,7 +249,7 @@ func (a *Adapter) Argv(l *agent.Launch) ([]string, error) {
 	// 5. Construct CLI argv
 	// Discover display-name/slug associations before status callbacks arrive.
 	// Failure leaves the reported model unknown; never invent a resume slug.
-	_, _ = a.Models()
+	_, _ = a.Models(context.Background())
 	argv := []string{
 		"--add-dir", addonPath,
 		"--settings", settingsPath,

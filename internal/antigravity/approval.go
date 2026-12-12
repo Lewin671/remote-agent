@@ -45,14 +45,53 @@ func managedMCPTool(name string) (string, bool) {
 var fileDiffHeaderRE = regexp.MustCompile(`^(/.+?)\s+[+-][0-9]+(?:\s+[+-][0-9]+)?$`)
 
 func permissionPosition(plain string) int {
-	pos := strings.LastIndex(plain, "Requesting permission for:")
-	for _, title := range []string{"Allow creation of this file?", "Allow access to this file?", "Allow calling this tool?"} {
-		if at := strings.LastIndex(plain, title); at > pos {
-			pos = at
+	pos := -1
+	off := 0
+	for {
+		nl := strings.IndexByte(plain[off:], '\n')
+		var line string
+		if nl < 0 {
+			line = plain[off:]
+		} else {
+			line = plain[off : off+nl]
 		}
+		switch strings.TrimRight(line, " \t\r") {
+		case "Requesting permission for:",
+			"Allow creation of this file?",
+			"Allow access to this file?",
+			"Allow calling this tool?":
+			pos = off
+		}
+		if nl < 0 {
+			break
+		}
+		off += nl + 1
 	}
 	return pos
 }
+
+func findHeaderLine(area, title string) int {
+	pos := -1
+	off := 0
+	for {
+		nl := strings.IndexByte(area[off:], '\n')
+		var line string
+		if nl < 0 {
+			line = area[off:]
+		} else {
+			line = area[off : off+nl]
+		}
+		if strings.TrimRight(line, " \t\r") == title {
+			pos = off
+		}
+		if nl < 0 {
+			break
+		}
+		off += nl + 1
+	}
+	return pos
+}
+
 func permissionBody(plain string) (body, deny string, ok bool) {
 	pos := permissionPosition(plain)
 	if pos < 0 {
@@ -65,14 +104,14 @@ func permissionBody(plain string) (body, deny string, ok bool) {
 	}
 	if strings.HasPrefix(area, "Requesting permission for:") {
 		area = strings.TrimPrefix(area, "Requesting permission for:")
-		if j := strings.Index(area, "Run this command?"); j >= 0 {
+		if j := findHeaderLine(area, "Run this command?"); j >= 0 {
 			rows := questionRows(area[j:])
 			if len(rows) == 4 && rows[1].label == "Yes, run command" && rows[4].label == "No, cancel" && strings.HasPrefix(rows[2].label, "Yes, and always allow in this conversation for commands that start with ") && strings.HasPrefix(rows[3].label, "Yes, and always allow for commands that start with ") && strings.Contains(rows[3].label, "Persist to settings.json") {
 				return strings.TrimSpace(area[:j]), "4", true
 			}
 		}
 		for _, title := range []string{"Allow creation of this file?", "Allow access to this file?"} {
-			if j := strings.Index(area, title); j >= 0 && validFileMenu(area[j:]) && len(questionRows(area[j:])) == 2 {
+			if j := findHeaderLine(area, title); j >= 0 && validFileMenu(area[j:]) && len(questionRows(area[j:])) == 2 {
 				return strings.TrimSpace(area[:j]), "2", true
 			}
 		}

@@ -85,10 +85,11 @@ func (a *Adapter) SetBin(bin string) {
 }
 
 func (a *Adapter) Version() string {
-	return a.version.Get(a.Bin(), func() string {
+	bin := a.Bin()
+	return a.version.Get(bin, func() string {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		cmd := exec.CommandContext(ctx, a.Bin(), "--version")
+		cmd := exec.CommandContext(ctx, bin, "--version")
 		cmd.Env = a.execEnv()
 		out, err := cmd.Output()
 		if err != nil {
@@ -104,8 +105,11 @@ func (a *Adapter) Tested(version string) bool {
 	return slices.Contains(TestedVersions, version)
 }
 
-func (a *Adapter) Models() (*pb.ListModelsResponse, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+func (a *Adapter) Models(ctx context.Context) (*pb.ListModelsResponse, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	defaultModel := a.readDefaultModel()
 	return a.models.Get(ctx, a.Bin(), a.Version(), defaultModel, a.readUserOrchestrator(), a.execEnv())

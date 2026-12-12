@@ -1,6 +1,7 @@
 package daemon
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -62,7 +63,7 @@ func TestAgyStartupStatusLineDoesNotLogBogusDefaultModelBeforeFlagsApply(t *test
 		t.Fatal(err)
 	}
 	a := antigravity.New(bin, t.TempDir())
-	if _, err := a.Models(); err != nil {
+	if _, err := a.Models(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	h.d.agents[a.Kind()] = a

@@ -2,8 +2,8 @@ package antigravity
 
 import (
 	"bufio"
+	"bytes"
 	"crypto/sha256"
-	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -18,6 +18,7 @@ import (
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/internal/agent"
+	"github.com/Lewin671/remote-agent/internal/tail"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -55,6 +56,12 @@ type pendingCall struct {
 	plan                           *agent.PlanFacts
 	artifact                       string
 }
+
+// maxToolFieldBytes bounds tool input and output copied into events.
+const maxToolFieldBytes = 16 * 1024
+
+// maxFullTranscriptLine bounds a single resolved record read from transcript_full.jsonl.
+const maxFullTranscriptLine = 32 << 20
 
 // parserMapLimit bounds auxiliary dedup and tracking maps on Parser so long
 // sessions cannot leak unbounded memory while preserving recent history.
@@ -149,6 +156,36 @@ func (p *Parser) Replay(e *pb.Event) {
 	}
 }
 
+// Reset clears per-transcript position and open-turn state when the source
+// transcript is truncated or replaced and reading restarts from byte 0.
+func (p *Parser) Reset() {
+	p.lineIndex = 0
+	p.inTurn = false
+	p.turnID = ""
+	clear(p.pendingCalls)
+	clear(p.questions)
+	clear(p.plans)
+	clear(p.planMessages)
+	p.planMessageOrder = nil
+	p.lastPlanID = ""
+	p.pendingOutcome = nil
+	p.pendingTime = ""
+	p.pendingLine = 0
+	clear(p.artifacts)
+	clear(p.artifactDecisions)
+	p.artifactOrder = nil
+	p.artifactIndexComplete = true
+	p.fullOffset = 0
+	p.fullLine = 0
+	p.found = nil
+	p.answeringPlan = ""
+	p.planAcknowledgement = nil
+}
+
+// SkipLine advances the physical line index when the caller permanently skips
+// a complete source line without Parse accepting it.
+func (p *Parser) SkipLine() { p.lineIndex++ }
+
 // Restore reconstructs pending tool/result pairing and the absolute physical
 // line number, which events alone cannot recover. Token totals, inferred ends
 // and hook-only questions are then retained from the durable event replay.
@@ -172,30 +209,39 @@ func (p *Parser) Restore(path string, end int64) error {
 		p.fullLine = 0
 		return nil
 	}
-	f, err := os.Open(path)
-	if err != nil {
+	if _, err := os.Stat(path); err != nil {
 		return err
 	}
-	defer f.Close()
 	rebuilt := NewParser()
 	rebuilt.SetTranscriptPath(path)
 	rebuilt.conversation, rebuilt.restoring = p.conversation, true
-	rd := bufio.NewReader(io.LimitReader(f, end))
+	r := tail.NewReader(path, 0)
+read:
 	for {
-		line, err := rd.ReadBytes('\n')
-		if len(line) > 0 {
-			if _, parseErr := rebuilt.Parse(line); errors.Is(parseErr, agent.ErrSourcePending) {
-				return parseErr
-			}
-		}
-		if err == io.EOF {
-			break
-		}
+		lines, _, err := r.Next()
 		if err != nil {
 			return err
 		}
+		if len(lines) == 0 {
+			break
+		}
+		for _, l := range lines {
+			if l.End > end {
+				break read
+			}
+			if l.Err != nil {
+				rebuilt.SkipLine()
+				continue
+			}
+			if _, parseErr := rebuilt.Parse(l.Data); errors.Is(parseErr, agent.ErrSourcePending) {
+				return parseErr
+			} else if parseErr != nil {
+				rebuilt.SkipLine()
+			}
+		}
 	}
-	p.transcriptPath, p.lineIndex = path, rebuilt.lineIndex
+	p.SetTranscriptPath(path)
+	p.lineIndex = rebuilt.lineIndex
 	p.fullOffset, p.fullLine = rebuilt.fullOffset, rebuilt.fullLine
 	p.plans = rebuilt.plans
 	p.artifacts = rebuilt.artifacts
@@ -204,9 +250,9 @@ func (p *Parser) Restore(path string, end int64) error {
 	p.artifactIndexComplete = rebuilt.artifactIndexComplete
 	p.planMessages = rebuilt.planMessages
 	p.planMessageOrder = rebuilt.planMessageOrder
-	for path, plan := range p.plans {
+	for planPath, plan := range p.plans {
 		if p.answeredPlans[plan.CallID] {
-			delete(p.plans, path)
+			delete(p.plans, planPath)
 		}
 	}
 	if p.inTurn {
@@ -303,7 +349,6 @@ func (p *Parser) Reported(e *pb.Event) bool {
 }
 func (p *Parser) Parse(raw []byte) ([]*pb.Event, error) {
 	line := p.lineIndex
-	p.lineIndex++
 	var r transcriptRecord
 	if err := json.Unmarshal(raw, &r); err != nil {
 		return nil, fmt.Errorf("agy transcript: %w", err)
@@ -311,13 +356,11 @@ func (p *Parser) Parse(raw []byte) ([]*pb.Event, error) {
 	nativeArgs := false
 	if len(r.TruncatedFields) > 0 {
 		if err := p.resolveTruncated(&r, line); err != nil {
-			if errors.Is(err, agent.ErrSourcePending) {
-				p.lineIndex--
-			}
 			return nil, err
 		}
 		nativeArgs = true
 	}
+	p.lineIndex++
 	if line == 0 && r.StepIndex > 1 {
 		p.artifactIndexComplete = false
 	}
@@ -466,7 +509,9 @@ func (p *Parser) Parse(raw []byte) ([]*pb.Event, error) {
 			if !nativeArgs {
 				args = normalizeTranscriptArgs(args)
 			}
-			call := pendingCall{id: id, name: tc.Name, title: describeTool(tc.Name, args).title, input: string(args), digest: agent.InputDigest(tc.Name, args), kind: toolKindFor(tc.Name)}
+			digest := agent.InputDigest(tc.Name, args)
+			input, _ := truncateUTF8(string(args), maxToolFieldBytes)
+			call := pendingCall{id: id, name: tc.Name, title: describeTool(tc.Name, args).title, input: input, digest: digest, kind: toolKindFor(tc.Name)}
 			if tc.Name == "write_file" {
 				call.artifact = userFacingArtifactPath(args)
 			}
@@ -538,7 +583,8 @@ func (p *Parser) Parse(raw []byte) ([]*pb.Event, error) {
 			if r.Status == "ERROR" {
 				status = "failed"
 			}
-			emit(&pb.ToolCall{CallId: call.id, Kind: call.kind, ItemType: call.name, Title: call.title, Input: call.input, InputDigest: call.digest, Output: r.Content, Status: status})
+			output, truncated := truncateUTF8(r.Content, maxToolFieldBytes)
+			emit(&pb.ToolCall{CallId: call.id, Kind: call.kind, ItemType: call.name, Title: call.title, Input: call.input, InputDigest: call.digest, Output: output, OutputTruncated: truncated, Status: status})
 			if r.Status != "ERROR" && call.plan != nil {
 				p.plans[call.plan.Path] = call.plan
 				p.lastPlanID = call.id
@@ -555,15 +601,7 @@ func (p *Parser) Parse(raw []byte) ([]*pb.Event, error) {
 			if r.Status == "ERROR" {
 				status = "failed"
 			}
-			output := r.Content
-			truncated := len(output) > 16*1024
-			if truncated {
-				cut := 16 * 1024
-				for cut > 0 && output[cut]&0xc0 == 0x80 {
-					cut--
-				}
-				output = strings.Clone(output[:cut])
-			}
+			output, truncated := truncateUTF8(r.Content, maxToolFieldBytes)
 			background := pb.ToolBackground_TOOL_BACKGROUND_UNSPECIFIED
 			if strings.Contains(r.Content, "Tool is running as a background task") || call.name == "invoke_subagent" {
 				background = pb.ToolBackground_TOOL_BACKGROUND_TIMED_OUT
@@ -574,6 +612,17 @@ func (p *Parser) Parse(raw []byte) ([]*pb.Event, error) {
 		emit(&pb.SettingsChanged{Compacted: true})
 	}
 	return evs, nil
+}
+
+func truncateUTF8(s string, maxBytes int) (string, bool) {
+	if len(s) <= maxBytes {
+		return s, false
+	}
+	cut := maxBytes
+	for cut > 0 && s[cut]&0xc0 == 0x80 {
+		cut--
+	}
+	return strings.Clone(s[:cut]), true
 }
 
 func (p *Parser) resolveTruncated(r *transcriptRecord, line int) error {
@@ -592,26 +641,53 @@ func (p *Parser) resolveTruncated(r *transcriptRecord, line int) error {
 	if _, err = f.Seek(offset, io.SeekStart); err != nil {
 		return err
 	}
-	rd := bufio.NewReader(f)
+	rd := bufio.NewReaderSize(f, 64<<10)
 	for index <= line {
-		b, err := rd.ReadBytes('\n')
-		if err != nil && len(b) == 0 {
-			return agent.ErrSourcePending
-		}
-		if len(b) == 0 || b[len(b)-1] != '\n' {
-			return agent.ErrSourcePending
-		}
-		offset += int64(len(b))
-		if index == line {
-			var full transcriptRecord
-			if json.Unmarshal(b, &full) != nil || full.StepIndex != r.StepIndex || full.Type != r.Type {
-				return errors.New("full transcript line does not match")
+		if index < line {
+			// Skip preceding lines without buffering them in memory.
+			for {
+				chunk, rerr := rd.ReadSlice('\n')
+				offset += int64(len(chunk))
+				if rerr == nil {
+					break
+				}
+				if errors.Is(rerr, bufio.ErrBufferFull) {
+					continue
+				}
+				if errors.Is(rerr, io.EOF) {
+					return agent.ErrSourcePending
+				}
+				return rerr
 			}
-			*r = full
-			p.fullOffset, p.fullLine = offset, index+1
-			return nil
+			index++
+			continue
 		}
-		index++
+		var b []byte
+		for {
+			chunk, rerr := rd.ReadSlice('\n')
+			offset += int64(len(chunk))
+			if len(b)+len(chunk) > maxFullTranscriptLine {
+				return errors.New("full transcript line exceeds size limit")
+			}
+			b = append(b, chunk...)
+			if rerr == nil {
+				break
+			}
+			if errors.Is(rerr, bufio.ErrBufferFull) {
+				continue
+			}
+			if errors.Is(rerr, io.EOF) {
+				return agent.ErrSourcePending
+			}
+			return rerr
+		}
+		var full transcriptRecord
+		if json.Unmarshal(b, &full) != nil || full.StepIndex != r.StepIndex || full.Type != r.Type {
+			return errors.New("full transcript line does not match")
+		}
+		*r = full
+		p.fullOffset, p.fullLine = offset, index+1
+		return nil
 	}
 	return nil
 }
@@ -709,24 +785,19 @@ func (p *Parser) readMedia(media []transcriptMedia, source pb.ImageSource) []*pb
 			continue
 		}
 		st, err := f.Stat()
-		if err != nil || !st.Mode().IsRegular() || st.Size() > 20<<20 {
-			f.Close()
-			continue
-		}
-		data, err := io.ReadAll(io.LimitReader(f, 20<<20+1))
 		f.Close()
-		if err != nil || len(data) > 20<<20 {
+		if err != nil || !st.Mode().IsRegular() || st.Size() > 20<<20 {
 			continue
 		}
 		ref := &pb.ImageRef{Source: source, CliIndex: int32(i + 1)}
 		// Native user media is a copy, not the original uploaded file. Keep
 		// reconciliation on the session-bound image index; bytes are loaded
-		// from the confined media path above, independently of upload identity.
+		// lazily by the daemon under imageproc.Permit from the confined path.
 		if source != pb.ImageSource_IMAGE_SOURCE_USER {
 			ref.Path = path
 		}
 		refs = append(refs, ref)
-		p.found = append(p.found, agent.FoundImage{Ref: ref, Data: base64.StdEncoding.EncodeToString(data)})
+		p.found = append(p.found, agent.FoundImage{Ref: ref, Path: path})
 	}
 	return refs
 }
@@ -778,12 +849,6 @@ func extractPlanContent(raw json.RawMessage) string {
 	}
 	switch v := contentVal.(type) {
 	case string:
-		if strings.HasPrefix(v, "\"") && strings.HasSuffix(v, "\"") {
-			var unquoted string
-			if json.Unmarshal([]byte(v), &unquoted) == nil {
-				return unquoted
-			}
-		}
 		return v
 	default:
 		b, _ := json.Marshal(v)
@@ -802,17 +867,17 @@ func describeTool(name string, raw json.RawMessage) toolDesc {
 	switch name {
 	case "run_command":
 		if summary, ok := m["toolSummary"].(string); ok && summary != "" {
-			return toolDesc{title: unquoteString(summary)}
+			return toolDesc{title: summary}
 		}
 		if cmd, ok := m["CommandLine"].(string); ok && cmd != "" {
-			return toolDesc{title: unquoteString(cmd)}
+			return toolDesc{title: cmd}
 		}
 	case "write_file", "edit_file", "read_file":
 		if path, ok := m["Path"].(string); ok && path != "" {
 			if name == "read_file" {
-				return toolDesc{title: "Read " + unquoteString(path)}
+				return toolDesc{title: "Read " + path}
 			}
-			return toolDesc{title: unquoteString(path)}
+			return toolDesc{title: path}
 		}
 	case "call_mcp_tool":
 		srv, _ := m["ServerName"].(string)
@@ -821,7 +886,7 @@ func describeTool(name string, raw json.RawMessage) toolDesc {
 			return toolDesc{title: managedMCPDisplayPrefix + tl}
 		}
 		if srv != "" || tl != "" {
-			return toolDesc{title: fmt.Sprintf("%s/%s", unquoteString(srv), unquoteString(tl))}
+			return toolDesc{title: fmt.Sprintf("%s/%s", srv, tl)}
 		}
 	default:
 		if tool, ok := managedMCPTool(name); ok {
@@ -829,16 +894,6 @@ func describeTool(name string, raw json.RawMessage) toolDesc {
 		}
 	}
 	return toolDesc{title: name}
-}
-
-func unquoteString(s string) string {
-	if strings.HasPrefix(s, "\"") && strings.HasSuffix(s, "\"") {
-		var u string
-		if json.Unmarshal([]byte(s), &u) == nil {
-			return u
-		}
-	}
-	return s
 }
 
 func toolKindFor(name string) pb.ToolKind {
@@ -1057,18 +1112,19 @@ func (p *Parser) CaptureAttachSnapshot(path string) error {
 	if err != nil {
 		return err
 	}
-	rd := bufio.NewReader(io.LimitReader(f, st.Size()))
+	var buf [64 << 10]byte
+	lr := io.LimitReader(f, st.Size())
 	count := 0
 	for {
-		line, err := rd.ReadBytes('\n')
-		if len(line) > 0 && line[len(line)-1] == '\n' {
-			count++
+		n, rerr := lr.Read(buf[:])
+		if n > 0 {
+			count += bytes.Count(buf[:n], []byte{'\n'})
 		}
-		if err == io.EOF {
+		if errors.Is(rerr, io.EOF) {
 			break
 		}
-		if err != nil {
-			return err
+		if rerr != nil {
+			return rerr
 		}
 	}
 	p.attachLines = count

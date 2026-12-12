@@ -1,13 +1,13 @@
 package claude
 
 import (
-	"bufio"
 	"bytes"
 	"encoding/json"
-	"io"
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/Lewin671/remote-agent/internal/tail"
 )
 
 // CopiedFile lists, one per line, the uuid of every record the source's
@@ -17,26 +17,33 @@ import (
 const CopiedFile = "fork-copied"
 
 // writeCopied saves the uuids of the records in the first upTo bytes of
-// transcript, for Copied.
+// transcript, for Copied, using tail.Reader to bound per-line memory.
 func writeCopied(dir, transcript string, upTo int64) error {
-	f, err := os.Open(transcript)
-	if err != nil {
+	if _, err := os.Stat(transcript); err != nil {
 		return err
 	}
-	defer f.Close()
-	r := bufio.NewReaderSize(io.LimitReader(f, upTo), 64<<10)
+	r := tail.NewReader(transcript, 0)
 	var out bytes.Buffer
+read:
 	for {
-		line, err := r.ReadBytes('\n')
-		if id := recordUUID(line); id != "" {
-			out.WriteString(id)
-			out.WriteByte('\n')
-		}
-		if err == io.EOF {
-			break
-		}
+		lines, _, err := r.Next()
 		if err != nil {
 			return err
+		}
+		if len(lines) == 0 {
+			break
+		}
+		for _, l := range lines {
+			if l.End > upTo {
+				break read
+			}
+			if l.Err != nil {
+				continue
+			}
+			if id := recordUUID(l.Data); id != "" {
+				out.WriteString(id)
+				out.WriteByte('\n')
+			}
 		}
 	}
 	return os.WriteFile(filepath.Join(dir, CopiedFile), out.Bytes(), 0o600)

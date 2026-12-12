@@ -74,7 +74,7 @@ func (d *Daemon) Doctor(ctx context.Context, kind pb.Agent, dir string, out io.W
 	// The model list is what the check switches between, so a list that
 	// cannot be read is told apart from a switch that fails.
 	if !step("read the model list", func() error {
-		list, err := ag.Models()
+		list, err := ag.Models(ctx)
 		if err != nil {
 			return err
 		}

@@ -69,10 +69,11 @@ type Parser struct {
 	// calls are tool calls started and not yet ended, by call ID; cells
 	// maps a running exec cell to its call; current is the call running
 	// now, which items completed meanwhile belong to.
-	calls   map[string]*openCall
-	cells   map[string]string
-	waits   map[string]string // wait call ID -> the call it waits for
-	current string
+	calls          map[string]*openCall
+	cells          map[string]string
+	waits          map[string]string // wait call ID -> the call it waits for
+	current        string
+	replayedClosed bool
 }
 
 // openCall is a tool call between its start and its output.
@@ -121,7 +122,11 @@ func (p *Parser) Replay(e *pb.Event) {
 	if g := e.GetImageGenerated(); g != nil && g.CallId != "" {
 		p.generated.Add(g.CallId)
 	}
+	if e.GetTurnStarted() != nil || e.GetUserMessage() != nil {
+		p.replayedClosed = false
+	}
 	if t := e.GetToolStarted(); t != nil && t.CallId != "" {
+		p.replayedClosed = false
 		p.calls[t.CallId] = &openCall{
 			title:   t.Title,
 			exec:    t.ItemType == "exec",
@@ -135,27 +140,39 @@ func (p *Parser) Replay(e *pb.Event) {
 		}
 	}
 	if e.GetTurnEnded() != nil {
+		p.replayedClosed = true
 		p.endCalls()
 	}
 }
 
-// Restore reads again the rollout at path up to end for what no event
-// records: the exec cell a yielded call runs in, the waits that continue
-// it, and which call runs now. Without them a wait after a restart would
-// be a call of its own and the exec would never end, and what completes
-// inside a wait would go to another call. Only a call still open can have
-// yielded.
+// Reset clears per-transcript state when reading restarts from byte 0.
+func (p *Parser) Reset() {
+	p.endCalls()
+	p.userImages = nil
+	p.views = nil
+	p.found = nil
+	p.replayedClosed = false
+}
+
+// SetTranscriptPath is a no-op for Codex.
+func (p *Parser) SetTranscriptPath(string) {}
+
+// SkipLine is a no-op for Codex.
+func (p *Parser) SkipLine() {}
+
+// Restore reads again the rollout at path up to end to rebuild transient
+// parser state that events alone do not record: open tool calls (with their
+// item counts and reported flags, excluding calls already completed), exec
+// cells and waits, the active call, pending user images, and pending image
+// views.
 func (p *Parser) Restore(path string, end int64) error {
-	open := false
-	for _, oc := range p.calls {
-		open = open || oc.exec
-	}
-	if !open {
+	if end <= 0 {
 		return nil
 	}
 	past := NewParser()
 	// The lines come in batches of bounded size (tail.MaxBatch).
 	r := tail.NewReader(path, 0)
+	seen := false
 read:
 	for {
 		lines, _, err := r.Next()
@@ -169,25 +186,48 @@ read:
 			if l.End > end {
 				break read
 			}
-			_, _ = past.Parse(l.Data)
+			seen = true
+			if l.Err == nil {
+				_, _ = past.Parse(l.Data)
+			}
 		}
 	}
+	if !seen {
+		return nil
+	}
+	p.userImages = past.userImages
+	if p.replayedClosed {
+		p.endCalls()
+		p.views = nil
+		return nil
+	}
+	oldCalls := p.calls
+	p.calls = make(map[string]*openCall, len(past.calls))
+	for id, oc := range past.calls {
+		copied := *oc
+		if prev := oldCalls[id]; prev != nil && prev.reported {
+			copied.reported = true
+		}
+		p.calls[id] = &copied
+	}
+	clear(p.cells)
 	for cell, call := range past.cells {
 		if p.calls[call] != nil {
 			p.cells[cell] = call
 		}
 	}
+	clear(p.waits)
 	for wait, call := range past.waits {
 		if p.calls[call] != nil {
 			p.waits[wait] = call
 		}
 	}
-	// Replay takes the call started last for the one running now. A wait
-	// that went back to an earlier exec, or that call's end, has no event
-	// either.
 	if past.current == "" || p.calls[past.current] != nil {
 		p.current = past.current
+	} else {
+		p.current = ""
 	}
+	p.views = past.views
 	return nil
 }
 

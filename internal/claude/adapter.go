@@ -116,10 +116,11 @@ func (a *Adapter) SetBin(bin string) {
 // Version is the first word of `claude --version` ("2.1.284 (Claude
 // Code)"), read again when the executable changes.
 func (a *Adapter) Version() string {
-	return a.version.Get(a.Bin(), func() string {
+	bin := a.Bin()
+	return a.version.Get(bin, func() string {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		out, err := exec.CommandContext(ctx, a.Bin(), "--version").Output()
+		out, err := exec.CommandContext(ctx, bin, "--version").Output()
 		if err == nil {
 			if f := strings.Fields(string(out)); len(f) > 0 {
 				return f[0]
@@ -148,7 +149,10 @@ const (
 
 // Models lists the models of Claude Code's own catalog (catalog). The
 // default is the model set in ~/.claude/settings.json, if any.
-func (a *Adapter) Models() (*pb.ListModelsResponse, error) {
+func (a *Adapter) Models(ctx context.Context) (*pb.ListModelsResponse, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	cat, err := a.catalog()
 	if err != nil {
 		return nil, err
@@ -330,7 +334,8 @@ func (a *Adapter) FullAccess(args []string) bool {
 		}
 	}
 	if mode == "" {
-		mode = a.defaultMode()
+		dm, known, _ := a.DefaultMode("")
+		return known && dm == pb.ApprovalMode_APPROVAL_MODE_FULL_ACCESS
 	}
 	return mode == "bypassPermissions"
 }
@@ -384,19 +389,6 @@ func (a *Adapter) DefaultMode(cwd string) (pb.ApprovalMode, bool, bool) {
 		}
 	}
 	return pb.ApprovalMode_APPROVAL_MODE_ASK, true, true
-}
-
-// defaultMode is permissions.defaultMode in ~/.claude/settings.json.
-func (a *Adapter) defaultMode() string {
-	var st struct {
-		Permissions struct {
-			DefaultMode string `json:"defaultMode"`
-		} `json:"permissions"`
-	}
-	if b, err := os.ReadFile(filepath.Join(a.home, "settings.json")); err == nil {
-		_ = json.Unmarshal(b, &st)
-	}
-	return st.Permissions.DefaultMode
 }
 
 // settings is the --settings file: remote-agent's hooks, which run
@@ -532,10 +524,12 @@ func (a *Adapter) argv(l *agent.Launch) ([]string, error) {
 			drop["--permission-mode"], drop["--dangerously-skip-permissions"] = true, true
 		}
 	}
-	if !l.FullAccess && !drop["--permission-mode"] && !hasFlag(l.Args, "--permission-mode") && a.defaultMode() == "bypassPermissions" {
-		// Started without bypass, and the default mode has become bypass
-		// since: resume as it was, not in bypass (review C9).
-		over = append(over, "--permission-mode", "default")
+	if !l.FullAccess && !drop["--permission-mode"] && !hasFlag(l.Args, "--permission-mode") {
+		if dm, known, _ := a.DefaultMode(l.Cwd); known && dm == pb.ApprovalMode_APPROVAL_MODE_FULL_ACCESS {
+			// Started without bypass, and the effective default mode has become
+			// bypass since: resume as it was, not in bypass (review C9).
+			over = append(over, "--permission-mode", "default")
+		}
 	}
 	if l.FullAccess && !slices.Contains(l.Args, "--allow-dangerously-skip-permissions") {
 		// Keep bypass on offer, as it was at launch, even when resuming in

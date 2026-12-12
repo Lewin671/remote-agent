@@ -44,8 +44,13 @@ func TestAgyCopiedUserMediaRetainsRequestAndUploadIdentity(t *testing.T) {
 			if msg.RequestId != "image-request" || len(msg.Images) != 1 || msg.Images[0].UploadId != "image-upload" || msg.Images[0].Path != "" || len(h.s.recent) != 0 {
 				t.Fatalf("image identity was not reconciled: %v", msg)
 			}
-			if found := p.Images(); len(found) != 1 || found[0].Data == "" {
-				t.Fatal("media bytes were lost while separating upload identity")
+			found := p.Images()
+			if len(found) != 1 || found[0].Path == "" || found[0].Data != "" {
+				t.Fatalf("expected lazy image path without eager base64: %+v", found)
+			}
+			h.s.images.process(found[0], filepath.Join(filepath.Dir(media), "transcript.jsonl"))
+			if msg.Images[0].ImageId == "" || msg.Images[0].Width != 2 || msg.Images[0].Height != 2 {
+				t.Fatalf("lazy image file was not decoded under permit: %+v", msg.Images[0])
 			}
 			return
 		}

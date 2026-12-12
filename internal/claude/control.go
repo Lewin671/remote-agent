@@ -29,7 +29,7 @@ func screenNow(t agent.Term) (agent.Screen, string, error) {
 }
 
 func plainText(styled string) string {
-	return strings.ReplaceAll(agent.StripANSI(styled), " ", " ")
+	return strings.ReplaceAll(agent.StripANSI(styled), "\u00a0", " ")
 }
 
 func waitFor(t agent.Term, what string, ok func(agent.Screen, string) bool) (string, error) {
@@ -633,6 +633,10 @@ func enterPlan(t agent.Term) error {
 // once (architecture §16); pressing too many cannot happen. A target that
 // turns out not to be on offer is left for the mode it started in.
 func burst(t agent.Term, start, want string, offer map[string]bool) error {
+	return burstDepth(t, start, want, offer, 0)
+}
+
+func burstDepth(t agent.Term, start, want string, offer map[string]bool, depth int) error {
 	count := func(from string) int {
 		n := 0
 		for i := index(from) + 1; ; i++ {
@@ -668,9 +672,9 @@ func burst(t agent.Term, start, want string, offer map[string]bool) error {
 		// The target was skipped: it is not on offer.
 		if start == "plan" {
 			_ = enterPlan(t)
-		} else if m != start {
+		} else if m != start && depth < 1 {
 			offer[want] = false
-			_ = burst(t, m, start, offer)
+			_ = burstDepth(t, m, start, offer, depth+1)
 		}
 		return modeRejection(t, start, want, fmt.Errorf("%w: %s is not on offer in this session", agent.ErrUnsupported, want))
 	}

@@ -26,11 +26,15 @@ import (
 
 // listModels lists the models a CLI's sessions can switch to.
 func (d *Daemon) listModels(k pb.Agent) (*pb.ListModelsResponse, error) {
+	return d.listModelsContext(context.Background(), k)
+}
+
+func (d *Daemon) listModelsContext(ctx context.Context, k pb.Agent) (*pb.ListModelsResponse, error) {
 	ag, err := d.knownAgent(k)
 	if err != nil {
 		return nil, err
 	}
-	return ag.Models()
+	return ag.Models(ctx)
 }
 
 // --- directories ---
@@ -462,7 +466,7 @@ func findCatalogModel(models []*pb.ModelInfo, raw string) (*pb.ModelInfo, string
 
 // resolveModelAndEffort normalizes a model slug or client display name against
 // the CLI's catalog when available and validates per-model effort support.
-func resolveModelAndEffort(ag agent.Adapter, model, effort string, inheritedEffort bool) (string, string, *pb.ModelInfo, error) {
+func resolveModelAndEffort(ctx context.Context, ag agent.Adapter, model, effort string, inheritedEffort bool) (string, string, *pb.ModelInfo, error) {
 	model = strings.TrimSpace(model)
 	effort = strings.TrimSpace(effort)
 	if model == "" {
@@ -471,7 +475,7 @@ func resolveModelAndEffort(ag agent.Adapter, model, effort string, inheritedEffo
 	var matched *pb.ModelInfo
 	matchedSlug := ""
 	if ag.ShouldLoadModels(model, effort) {
-		if resp, err := ag.Models(); err == nil && resp != nil && len(resp.Models) > 0 {
+		if resp, err := ag.Models(ctx); err == nil && resp != nil && len(resp.Models) > 0 {
 			matched, matchedSlug = findCatalogModel(resp.Models, model)
 			if matched == nil {
 				base, inline := ag.SplitModelEffort(model)
@@ -566,11 +570,14 @@ func (d *Daemon) sessionLaunchSpecContext(ctx context.Context, ag agent.Adapter,
 	if isEmptyOrchestratorSelection(orchDef) {
 		orchDef = nil
 	}
+	resolvedModel, resolvedEffort, _, err := resolveModelAndEffort(ctx, ag, model, effort, inheritedEffort)
+	if err != nil {
+		return sessionLaunchSpec{}, err
+	}
+	if err := ctx.Err(); err != nil {
+		return sessionLaunchSpec{}, err
+	}
 	return contextio.Read(ctx, func() (sessionLaunchSpec, error) {
-		resolvedModel, resolvedEffort, _, err := resolveModelAndEffort(ag, model, effort, inheritedEffort)
-		if err != nil {
-			return sessionLaunchSpec{}, err
-		}
 		var launchOrch, displayOrch *pb.OrchestratorSelection
 		if osup, ok := ag.(agent.OrchestratorSupport); ok {
 			resolvedModel, launchOrch, displayOrch, err = osup.NormalizeOrchestrator(resolvedModel, orchReq, orchDef)

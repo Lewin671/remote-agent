@@ -65,11 +65,15 @@ func (c *BinVersion) Get(bin string, read func() string) string {
 	generation := c.generation
 	c.mu.Unlock()
 	version := read() // the CLI/filesystem may wait on user interaction
+	if version == "" {
+		// Never cache an empty result from a transient timeout or error.
+		return ""
+	}
 	c.mu.Lock()
 	if c.generation == generation {
 		c.version, c.id, c.read = version, id, true
 		c.generation++
-	} else if id.equal(c.id) {
+	} else if c.read && id.equal(c.id) {
 		version = c.version
 	}
 	c.mu.Unlock()

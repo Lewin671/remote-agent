@@ -391,6 +391,47 @@ func newestNewCLILog(dir string, before map[string]bool) string {
 	return filepath.Join(dir, newest)
 }
 
+const maxUsageLogLine = 1 << 20
+
+// scanLogLines iterates lines from r without aborting on lines longer than
+// maxUsageLogLine (unlike bufio.Scanner's ErrTooLong). Oversized lines are
+// truncated to maxUsageLogLine and the remainder of that line is drained.
+func scanLogLines(r io.Reader, visit func(line string) bool) {
+	br := bufio.NewReaderSize(r, 64*1024)
+	var buf []byte
+	for {
+		buf = buf[:0]
+		discard := false
+		for {
+			chunk, err := br.ReadSlice('\n')
+			if !discard {
+				if len(buf)+len(chunk) > maxUsageLogLine {
+					rem := maxUsageLogLine - len(buf)
+					if rem > 0 {
+						buf = append(buf, chunk[:rem]...)
+					}
+					discard = true
+				} else {
+					buf = append(buf, chunk...)
+				}
+			}
+			if errors.Is(err, bufio.ErrBufferFull) {
+				continue
+			}
+			if len(buf) > 0 {
+				line := strings.TrimRight(string(buf), "\r\n")
+				if !visit(line) {
+					return
+				}
+			}
+			if err != nil {
+				return
+			}
+			break
+		}
+	}
+}
+
 // ExtractLogEmailFingerprint reads only the `applyAuthResult: email=...` line
 // from an agy CLI log file and returns its hashed account fingerprint.
 func ExtractLogEmailFingerprint(path string) string {
@@ -400,18 +441,16 @@ func ExtractLogEmailFingerprint(path string) string {
 	}
 	defer f.Close()
 
-	sc := bufio.NewScanner(f)
-	sc.Buffer(make([]byte, 64*1024), 1024*1024)
-	for sc.Scan() {
-		line := sc.Text()
+	var fingerprint string
+	scanLogLines(f, func(line string) bool {
 		idx := strings.Index(line, "applyAuthResult:")
 		if idx < 0 {
-			continue
+			return true
 		}
 		rest := line[idx+len("applyAuthResult:"):]
 		eIdx := strings.Index(rest, "email=")
 		if eIdx < 0 {
-			continue
+			return true
 		}
 		val := rest[eIdx+len("email="):]
 		if cut := strings.IndexAny(val, ", \t\r\n)"); cut >= 0 {
@@ -419,10 +458,12 @@ func ExtractLogEmailFingerprint(path string) string {
 		}
 		val = strings.Trim(strings.TrimSpace(val), `"'`)
 		if val != "" {
-			return EmailFingerprint(val)
+			fingerprint = EmailFingerprint(val)
+			return false
 		}
-	}
-	return ""
+		return true
+	})
+	return fingerprint
 }
 
 // logIndicatesNotLoggedIn checks a probe's own cli-*.log for explicit
@@ -433,17 +474,17 @@ func logIndicatesNotLoggedIn(path string) bool {
 		return false
 	}
 	defer f.Close()
-	sc := bufio.NewScanner(f)
-	sc.Buffer(make([]byte, 64*1024), 1024*1024)
-	for sc.Scan() {
-		line := sc.Text()
+	notLoggedIn := false
+	scanLogLines(f, func(line string) bool {
 		if strings.Contains(line, "triggering interactive OAuth") ||
 			strings.Contains(line, "starting OAuth flow") ||
 			strings.Contains(line, "You are not logged into Antigravity") {
-			return true
+			notLoggedIn = true
+			return false
 		}
-	}
-	return false
+		return true
+	})
+	return notLoggedIn
 }
 
 func classifyUsageText(parts ...string) error {

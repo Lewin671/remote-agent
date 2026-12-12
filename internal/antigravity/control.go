@@ -40,12 +40,10 @@ func (a *Adapter) Answer(t agent.Term, q *pb.QuestionAsked, index *int32, option
 	if !a.Analyze(styled).QuestionOpen || q == nil {
 		return agent.ErrNotAnswering
 	}
-	plain := StripANSI(styled)
-	loc := questionHeaderRE.FindStringSubmatchIndex(plain)
-	if loc == nil {
+	area, ok := activeQuestionArea(StripANSI(styled))
+	if !ok {
 		return agent.ErrNotAnswering
 	}
-	area := plain[loc[1]:]
 	i := -1
 	for j, item := range q.Questions {
 		if strings.HasPrefix(normalize(area), normalize(item.Text)) {
@@ -100,13 +98,27 @@ func (a *Adapter) Answer(t agent.Term, q *pb.QuestionAsked, index *int32, option
 			if err != nil {
 				return err
 			}
-			current := questionRows(StripANSI(captured))
-			if !a.Analyze(captured).QuestionOpen || current[int(n)].checked != seen[n] {
+			curArea, ok := activeQuestionArea(StripANSI(captured))
+			if !ok || !a.Analyze(captured).QuestionOpen {
+				return agent.ErrNotAnswering
+			}
+			current := questionRows(curArea)
+			if current[int(n)].checked != seen[n] {
 				return agent.ErrNotAnswering
 			}
 		}
 	}
 	return t.Write([]byte(agent.KeyEnter))
+}
+
+// activeQuestionArea returns the screen text after the last "Question X/Y:"
+// header so earlier answered questions in scrollback cannot shadow the active one.
+func activeQuestionArea(plain string) (string, bool) {
+	locs := questionHeaderRE.FindAllStringSubmatchIndex(plain, -1)
+	if len(locs) == 0 {
+		return "", false
+	}
+	return plain[locs[len(locs)-1][1]:], true
 }
 
 type questionRow struct {

@@ -14,9 +14,8 @@ func applySettings(ctx *pb.TurnContext, ch *pb.SettingsChanged) *pb.TurnContext 
 		next = proto.Clone(ctx).(*pb.TurnContext)
 	}
 	if ch.Model != "" {
-		next.Model = ch.Model
-	}
-	if ch.Effort != "" {
+		next.Model, next.Effort = ch.Model, ch.Effort
+	} else if ch.Effort != "" {
 		next.Effort = ch.Effort
 	}
 	switch ch.Mode {

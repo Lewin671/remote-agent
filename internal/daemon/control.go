@@ -190,7 +190,7 @@ func (s *session) setModelBy(ctx context.Context, model, effort string, origin *
 		return outcome.FinalError(agent.ErrUnsupported)
 	}
 	var matched *pb.ModelInfo
-	if resp, err := s.ag.Models(); err == nil && resp != nil {
+	if resp, err := s.ag.Models(ctx); err == nil && resp != nil {
 		if m, slug := findCatalogModel(resp.Models, model); m != nil {
 			matched = m
 			model = slug
