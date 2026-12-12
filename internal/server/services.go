@@ -120,7 +120,8 @@ func (a *authService) RegisterDevice(ctx context.Context, req *connect.Request[p
 	if sig == nil {
 		sig = []byte{}
 	}
-	if err := a.s.store.addDevice(ctx, acct, create, id, reg, req.Msg.Registration, sig, limit, approval); err != nil {
+	revokedDeviceID, err := a.s.store.addDevice(ctx, acct, create, id, reg, req.Msg.Registration, sig, limit, approval)
+	if err != nil {
 		// No account was made: the signup it was admitted for is not used up.
 		undo()
 		var apiErr *connect.Error
@@ -136,6 +137,7 @@ func (a *authService) RegisterDevice(ctx context.Context, req *connect.Request[p
 		}
 		return nil, internal(err)
 	}
+	a.s.onDeviceTokensRevoked(revokedDeviceID)
 	if create != nil {
 		slog.Info("account created", "account", acct, "plan", create.plan)
 	}

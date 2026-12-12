@@ -31,8 +31,13 @@ type store struct {
 	reader               *sql.DB
 	secHeads             *securityHeadCache
 	authEpoch            atomic.Uint64
+	diskLow              *atomic.Bool
 	testAfterEventsRead  func()                // Test-only hook invoked inside getEventsPage before reading session_snapshots.
 	testBeforeTokenQuery func(context.Context) // Test-only hook invoked inside tokenDevice before QueryRowContext.
+}
+
+func (s *store) isDiskLow() bool {
+	return s != nil && s.diskLow != nil && s.diskLow.Load()
 }
 
 func (s *store) invalidateSecurityHead(account string) {
@@ -62,8 +67,13 @@ type tstore struct {
 	reader          reader
 	secHeads        *securityHeadCache
 	authEpoch       *atomic.Uint64
+	diskLow         *atomic.Bool
 	acct            string
 	afterEventsRead func()
+}
+
+func (t *tstore) isDiskLow() bool {
+	return t != nil && t.diskLow != nil && t.diskLow.Load()
 }
 
 func (t *tstore) invalidateSecurityHead() {
@@ -83,7 +93,7 @@ func (s *store) tenant(account string) *tstore {
 	if account == "" {
 		panic("tenant store without an account")
 	}
-	return &tstore{db: s.db, reader: s.reader, secHeads: s.secHeads, authEpoch: &s.authEpoch, acct: account, afterEventsRead: s.testAfterEventsRead}
+	return &tstore{db: s.db, reader: s.reader, secHeads: s.secHeads, authEpoch: &s.authEpoch, diskLow: s.diskLow, acct: account, afterEventsRead: s.testAfterEventsRead}
 }
 
 // schemaVersion is PRAGMA user_version of the current layout. The layout
@@ -484,19 +494,20 @@ var errNoRoom = errors.New("this relay has no room for another account")
 // addDevice stores a registered device of account, creating the account
 // first when create is not nil. Registering the same key again is a no-op.
 // limit, if not nil, is checked against the account's usage before a new
-// device is stored.
-func (s *store) addDevice(ctx context.Context, account string, create *newAccount, id string, reg *pb.DeviceRegistration, raw, sig []byte, limit func(accountUsage) error, approval *enrollmentApproval) error {
+// device is stored. When an existing device's login tokens are deleted, it
+// returns that device ID so the caller can revoke its live streams after commit.
+func (s *store) addDevice(ctx context.Context, account string, create *newAccount, id string, reg *pb.DeviceRegistration, raw, sig []byte, limit func(accountUsage) error, approval *enrollmentApproval) (string, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return err
+		return "", err
 	}
 	defer tx.Rollback()
 	var revoked int
 	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM revoked_devices WHERE id = ?`, id).Scan(&revoked); err != nil {
-		return err
+		return "", err
 	}
 	if revoked != 0 {
-		return errDeviceRevoked
+		return "", errDeviceRevoked
 	}
 	created := false
 	if create != nil {
@@ -504,25 +515,25 @@ func (s *store) addDevice(ctx context.Context, account string, create *newAccoun
 		// second finds the account made and must obtain a device approval.
 		var exists, n int
 		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FILTER (WHERE id = ?), COUNT(*) FROM accounts`, account).Scan(&exists, &n); err != nil {
-			return err
+			return "", err
 		}
 		if exists == 0 {
 			if n >= create.max {
-				return errNoRoom
+				return "", errNoRoom
 			}
 			if _, err := tx.ExecContext(ctx, `INSERT INTO accounts (id, public_key, plan, created_ms, last_active_ms) VALUES (?, ?, ?, ?, ?)`,
 				account, create.publicKey, create.plan, nowMs(), nowMs()); err != nil {
-				return err
+				return "", err
 			}
 			created = true
 		}
 	}
 	var state int
 	if err := tx.QueryRowContext(ctx, `SELECT status FROM accounts WHERE id = ?`, account).Scan(&state); err != nil {
-		return err
+		return "", err
 	}
 	if state != accountActive {
-		return errSuspended
+		return "", errSuspended
 	}
 	var owner string
 	var priorRaw, priorSig, priorPub []byte
@@ -530,18 +541,23 @@ func (s *store) addDevice(ctx context.Context, account string, create *newAccoun
 	err = tx.QueryRowContext(ctx, `SELECT account_id, registration, signature, public_key, kind FROM devices WHERE id = ?`, id).Scan(&owner, &priorRaw, &priorSig, &priorPub, &priorKind)
 	switch {
 	case err == nil && owner != account:
-		return errOtherAccount
+		return "", errOtherAccount
 	case err == nil:
 		if bytes.Equal(priorRaw, raw) && bytes.Equal(priorSig, sig) {
-			return tx.Commit() // Exact response-loss retry, before admission consumption.
+			return "", tx.Commit() // Exact response-loss retry, before admission consumption.
+		}
+		// Never flip an existing registered device's kind (CLIENT <-> MACHINE),
+		// preserving the 1:1 invariant between machine rows in devices and machines.
+		if priorKind != int32(reg.Kind) {
+			return "", errAdmissionRequired
 		}
 		// The phone may register the candidate while preparing the pairing
 		// and the candidate then registers with the same approval. A
 		// replacement for the same device key/kind is that same device, not
 		// a new admission; otherwise require a fresh unused admission.
-		if approval == nil || !bytes.Equal(priorPub, reg.DevicePublicKey) || priorKind != int32(reg.Kind) {
-			if err := consumeAdmission(ctx, tx, account, id, reg, approval); err != nil {
-				return err
+		if approval == nil || !bytes.Equal(priorPub, reg.DevicePublicKey) {
+			if err := consumeAdmission(ctx, tx, account, id, reg, approval, s.isDiskLow()); err != nil {
+				return "", err
 			}
 		} else {
 			// Replacing an existing row still needs the current authority's
@@ -549,44 +565,44 @@ func (s *store) addDevice(ctx context.Context, account string, create *newAccoun
 			// recovery-code holder could wipe another device's tokens and
 			// push targets by re-registering its public key.
 			if err := checkApprover(ctx, tx, approval.info); err != nil {
-				return err
+				return "", err
 			}
 			if err := requireAdmission(ctx, tx, approval, account, id, reg.Kind); err != nil {
-				return err
+				return "", err
 			}
 		}
 		if _, err := tx.ExecContext(ctx, `DELETE FROM tokens WHERE account_id = ? AND device_id = ?`, account, id); err != nil {
-			return err
+			return "", err
 		}
 		if _, err := tx.ExecContext(ctx, `DELETE FROM push_subs WHERE account_id = ? AND device_id = ?`, account, id); err != nil {
-			return err
+			return "", err
 		}
 		if _, err := tx.ExecContext(ctx, `DELETE FROM fcm_targets WHERE account_id = ? AND device_id = ?`, account, id); err != nil {
-			return err
+			return "", err
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE devices SET public_key = ?, kind = ?, registration = ?, signature = ? WHERE account_id = ? AND id = ?`,
 			reg.DevicePublicKey, int32(reg.Kind), raw, sig, account, id); err != nil {
-			return err
+			return "", err
 		}
 		if err := tx.Commit(); err != nil {
-			return err
+			return "", err
 		}
 		s.bumpAuthEpoch()
-		return nil
+		return id, nil
 	case !errors.Is(err, sql.ErrNoRows):
-		return err
+		return "", err
 	}
 	if !created {
-		if err := consumeAdmission(ctx, tx, account, id, reg, approval); err != nil {
-			return err
+		if err := consumeAdmission(ctx, tx, account, id, reg, approval, s.isDiskLow()); err != nil {
+			return "", err
 		}
 	}
 	var floor int64
 	if err := tx.QueryRowContext(ctx, `SELECT registration_floor_ms FROM accounts WHERE id = ?`, account).Scan(&floor); err != nil {
-		return err
+		return "", err
 	}
 	if reg.CreatedMs < floor {
-		return errRegistrationStale
+		return "", errRegistrationStale
 	}
 	replaces := ""
 	if approval != nil {
@@ -594,33 +610,33 @@ func (s *store) addDevice(ctx context.Context, account string, create *newAccoun
 	}
 	if replaces != "" {
 		if err := transferRevokedMachine(ctx, tx, account, replaces, id, reg.Kind); err != nil {
-			return err
+			return "", err
 		}
 	}
 	if limit != nil {
 		u, err := usageTx(ctx, tx, account)
 		if err != nil {
-			return err
+			return "", err
 		}
 		if reg.Kind == pb.DeviceKind_DEVICE_KIND_MACHINE && replaces == "" {
 			u.machines++
 		}
 		u.devices++
 		if err := limit(u); err != nil {
-			return err
+			return "", err
 		}
 	}
 	if _, err := tx.ExecContext(ctx, `INSERT INTO devices (id, account_id, public_key, kind, registration, signature, created_ms)
 		VALUES (?, ?, ?, ?, ?, ?, ?)`,
 		id, account, reg.DevicePublicKey, int32(reg.Kind), raw, sig, nowMs()); err != nil {
-		return err
+		return "", err
 	}
 	if reg.Kind == pb.DeviceKind_DEVICE_KIND_MACHINE && replaces == "" {
 		if _, err := tx.ExecContext(ctx, `INSERT INTO machines (id, account_id) VALUES (?, ?)`, id, account); err != nil {
-			return err
+			return "", err
 		}
 	}
-	return tx.Commit()
+	return "", tx.Commit()
 }
 
 type device struct {

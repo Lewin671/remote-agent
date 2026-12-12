@@ -154,7 +154,7 @@ func (ts *testServer) bootstrapChain(t *testing.T, acct string, priv ed25519.Pri
 		t.Fatal(err)
 	}
 	reg, _ := proto.Marshal(&pb.DeviceRegistration{AccountPublicKey: ts.keys.AccountPublicKey(), DevicePublicKey: phone.EdPublic[:], Kind: pb.DeviceKind_DEVICE_KIND_CLIENT, CreatedMs: time.Now().UnixMilli()})
-	if err := ts.srv.store.addDevice(ctx, acct, nil, phone.ID, &pb.DeviceRegistration{AccountPublicKey: ts.keys.AccountPublicKey(), DevicePublicKey: phone.EdPublic[:], Kind: pb.DeviceKind_DEVICE_KIND_CLIENT, CreatedMs: time.Now().UnixMilli()}, reg, []byte{}, nil, a); err != nil {
+	if _, err := ts.srv.store.addDevice(ctx, acct, nil, phone.ID, &pb.DeviceRegistration{AccountPublicKey: ts.keys.AccountPublicKey(), DevicePublicKey: phone.EdPublic[:], Kind: pb.DeviceKind_DEVICE_KIND_CLIENT, CreatedMs: time.Now().UnixMilli()}, reg, []byte{}, nil, a); err != nil {
 		t.Fatal(err)
 	}
 	_, recovery, err := ed25519.GenerateKey(nil)

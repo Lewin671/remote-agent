@@ -113,6 +113,13 @@ func (s *Server) beginStream(parent context.Context, token string) (context.Cont
 	}
 }
 
+func (s *Server) onDeviceTokensRevoked(deviceID string) {
+	if deviceID == "" {
+		return
+	}
+	s.revokeStreams(deviceID)
+}
+
 func (s *Server) revokeStreams(deviceID string) {
 	if s.store != nil {
 		s.store.bumpAuthEpoch()

@@ -142,7 +142,7 @@ func (s *store) expireImages(ctx context.Context) (int64, error) {
 	return dropped, nil
 }
 
-// expireLoop drops expired images and login tokens every hour until stop is closed.
+// expireLoop drops expired images, login tokens and pairing admissions every hour until stop is closed.
 func (s *Server) expireLoop(stop <-chan struct{}) {
 	t := time.NewTicker(time.Hour)
 	defer t.Stop()
@@ -154,6 +154,9 @@ func (s *Server) expireLoop(stop <-chan struct{}) {
 		}
 		if err := s.store.expireTokens(s.ctx); err != nil {
 			slog.Error("expire tokens", "err", err)
+		}
+		if err := s.store.expireAdmissions(s.ctx); err != nil {
+			slog.Error("expire admissions", "err", err)
 		}
 		select {
 		case <-stop:

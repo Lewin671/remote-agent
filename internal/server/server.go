@@ -216,6 +216,7 @@ func New(cfg Config) (*Server, error) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &Server{ctx: ctx, cancel: cancel, cfg: cfg, store: st, signup: newSignupGuard(), challenges: map[string]challenge{}, challengeNodes: map[string]*challengeNode{}, deviceChallenges: map[string][]string{}, accountChallenges: map[string][]string{}, streams: map[string]map[*streamAuth]struct{}{}, accountStreams: map[string]int{}, pendingStreamHellos: make(chan struct{}, maxPendingStreamHellos), rpcRequests: make(chan struct{}, maxConcurrentRPCRequests), rpcAuthLookups: make(chan struct{}, maxConcurrentRPCAuthLookups), smallRPCRequests: make(chan struct{}, maxConcurrentSmallRPCRequests), stop: make(chan struct{})}
+	st.diskLow = &s.diskLow
 	s.hub = newHub(s)
 	s.forwardRPCRequests = make(chan struct{}, maxConcurrentForwardRequests)
 	s.accountRPCRequests = make(map[string][3]int)

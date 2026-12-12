@@ -5,11 +5,30 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"time"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/internal/e2e"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
 )
+
+const (
+	// maxApprovalTTL bounds PairApproval.ExpiresMs accepted by the relay
+	// (pairingTTL + clock skew + margin) so admission rows cannot persist indefinitely.
+	maxApprovalTTL = 15 * time.Minute
+	// maxAccountPendingAdmissions bounds unused, uncanceled approvals per account.
+	maxAccountPendingAdmissions = maxAccountPairings
+	// maxAccountAdmissions bounds total unexpired admission rows (pending, used,
+	// and canceled) retained per account within maxApprovalTTL.
+	maxAccountAdmissions = 64
+	// maxTotalAdmissions bounds total unexpired rows in pairing_admissions across
+	// all accounts to cap SQLite growth.
+	maxTotalAdmissions = maxPairings * 8
+)
+
+func approvalWindowValid(expiresMs, now int64) bool {
+	return expiresMs > now && expiresMs <= now+maxApprovalTTL.Milliseconds()
+}
 
 var errAdmissionRequired = errors.New("adding a device requires a fresh pairing approved by a currently enrolled device")
 var errEnrollmentCommitted = errors.New("device already joined; remove it from the device list")
@@ -64,7 +83,8 @@ func checkApprover(ctx context.Context, tx *sql.Tx, a *pb.PairApproval) error {
 // approveAdmission stores only public identity and signature bytes. It does
 // not trust the caller's earlier authentication to survive a revocation race.
 func (s *store) approveAdmission(ctx context.Context, a *enrollmentApproval, candidateTokenHash []byte) error {
-	if a == nil || a.info.ExpiresMs <= nowMs() || len(candidateTokenHash) != 32 {
+	now := nowMs()
+	if a == nil || !approvalWindowValid(a.info.ExpiresMs, now) || len(candidateTokenHash) != 32 {
 		return errAdmissionRequired
 	}
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -75,15 +95,8 @@ func (s *store) approveAdmission(ctx context.Context, a *enrollmentApproval, can
 	if err := checkApprover(ctx, tx, a.info); err != nil {
 		return err
 	}
-	if _, err := tx.ExecContext(ctx, `DELETE FROM pairing_admissions WHERE expires_ms <= ?`, nowMs()); err != nil {
+	if _, err := tx.ExecContext(ctx, `DELETE FROM pairing_admissions WHERE expires_ms <= ?`, now); err != nil {
 		return err
-	}
-	var n int
-	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM pairing_admissions`).Scan(&n); err != nil {
-		return err
-	}
-	if n >= maxPairings {
-		return errFullReason("too many device approvals in progress", pb.RelayErrorReason_RELAY_ERROR_REASON_RATE_LIMITED)
 	}
 	var existingAccount, existingCandidate string
 	var existingKind int32
@@ -101,6 +114,23 @@ func (s *store) approveAdmission(ctx context.Context, a *enrollmentApproval, can
 	case !errors.Is(err, sql.ErrNoRows):
 		return err
 	}
+	if s.isDiskLow() {
+		return errFullReason("this relay is out of storage; try again later", pb.RelayErrorReason_RELAY_ERROR_REASON_RELAY_DISK_LOW)
+	}
+	// Separate active/pending approvals from consumed or canceled rows so one
+	// account's churn cannot lock out ApprovePairing for other accounts.
+	var activeTotal, activeAcct, totalAll, acctAll int
+	if err := tx.QueryRowContext(ctx, `SELECT
+		COUNT(*) FILTER (WHERE used_ms = 0 AND canceled_ms = 0),
+		COUNT(*) FILTER (WHERE account_id = ? AND used_ms = 0 AND canceled_ms = 0),
+		COUNT(*),
+		COUNT(*) FILTER (WHERE account_id = ?)
+		FROM pairing_admissions`, a.info.AccountId, a.info.AccountId).Scan(&activeTotal, &activeAcct, &totalAll, &acctAll); err != nil {
+		return err
+	}
+	if activeTotal >= maxPairings || activeAcct >= maxAccountPendingAdmissions || totalAll >= maxTotalAdmissions || acctAll >= maxAccountAdmissions {
+		return errFullReason("too many device approvals in progress", pb.RelayErrorReason_RELAY_ERROR_REASON_RATE_LIMITED)
+	}
 	_, err = tx.ExecContext(ctx, `INSERT INTO pairing_admissions (pairing_id, account_id, approver_device_id, candidate_device_id, candidate_kind, approval, signature, expires_ms, candidate_token_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, a.info.PairingId, a.info.AccountId, a.info.ApproverDeviceId, e2e.DeviceID(a.info.CandidateDevicePublicKey), int32(a.info.CandidateKind), a.raw, a.signature, a.info.ExpiresMs, candidateTokenHash)
 	if err != nil {
 		return err
@@ -110,18 +140,22 @@ func (s *store) approveAdmission(ctx context.Context, a *enrollmentApproval, can
 
 // consumeAdmission is deliberately called inside addDevice's insertion
 // transaction, including when a concurrent first-device request lost bootstrap.
-func consumeAdmission(ctx context.Context, tx *sql.Tx, account, id string, reg *pb.DeviceRegistration, a *enrollmentApproval) error {
+func consumeAdmission(ctx context.Context, tx *sql.Tx, account, id string, reg *pb.DeviceRegistration, a *enrollmentApproval, diskLow bool) error {
 	if a == nil {
 		return errAdmissionRequired
 	}
+	now := nowMs()
 	p := a.info
-	if p.AccountId != account || e2e.DeviceID(p.CandidateDevicePublicKey) != id || !bytes.Equal(p.CandidateDevicePublicKey, reg.DevicePublicKey) || p.CandidateKind != reg.Kind || p.ExpiresMs <= nowMs() {
+	if p.AccountId != account || e2e.DeviceID(p.CandidateDevicePublicKey) != id || !bytes.Equal(p.CandidateDevicePublicKey, reg.DevicePublicKey) || p.CandidateKind != reg.Kind || !approvalWindowValid(p.ExpiresMs, now) {
 		return errAdmissionRequired
 	}
 	if err := checkApprover(ctx, tx, p); err != nil {
 		return err
 	}
-	res, err := tx.ExecContext(ctx, `UPDATE pairing_admissions SET used_ms = ? WHERE pairing_id = ? AND account_id = ? AND approver_device_id = ? AND candidate_device_id = ? AND candidate_kind = ? AND approval = ? AND signature = ? AND expires_ms > ? AND used_ms = 0 AND canceled_ms = 0`, nowMs(), p.PairingId, account, p.ApproverDeviceId, id, int32(reg.Kind), a.raw, a.signature, nowMs())
+	if _, err := tx.ExecContext(ctx, `DELETE FROM pairing_admissions WHERE expires_ms <= ?`, now); err != nil {
+		return err
+	}
+	res, err := tx.ExecContext(ctx, `UPDATE pairing_admissions SET used_ms = ? WHERE pairing_id = ? AND account_id = ? AND approver_device_id = ? AND candidate_device_id = ? AND candidate_kind = ? AND approval = ? AND signature = ? AND expires_ms > ? AND used_ms = 0 AND canceled_ms = 0`, now, p.PairingId, account, p.ApproverDeviceId, id, int32(reg.Kind), a.raw, a.signature, now)
 	if err != nil {
 		return err
 	}
@@ -142,8 +176,23 @@ func consumeAdmission(ctx context.Context, tx *sql.Tx, account, id string, reg *
 	if exists != 0 {
 		return errAdmissionRequired
 	}
+	if diskLow {
+		return errFullReason("this relay is out of storage; try again later", pb.RelayErrorReason_RELAY_ERROR_REASON_RELAY_DISK_LOW)
+	}
+	var totalAll, acctAll int
+	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*), COUNT(*) FILTER (WHERE account_id = ?) FROM pairing_admissions`, account).Scan(&totalAll, &acctAll); err != nil {
+		return err
+	}
+	if totalAll >= maxTotalAdmissions || acctAll >= maxAccountAdmissions {
+		return errFullReason("too many device approvals in progress", pb.RelayErrorReason_RELAY_ERROR_REASON_RATE_LIMITED)
+	}
 	_, err = tx.ExecContext(ctx, `INSERT INTO pairing_admissions (pairing_id, account_id, approver_device_id, candidate_device_id, candidate_kind, approval, signature, candidate_token_hash, expires_ms, used_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		p.PairingId, account, p.ApproverDeviceId, id, int32(reg.Kind), a.raw, a.signature, make([]byte, 32), p.ExpiresMs, nowMs())
+		p.PairingId, account, p.ApproverDeviceId, id, int32(reg.Kind), a.raw, a.signature, make([]byte, 32), p.ExpiresMs, now)
+	return err
+}
+
+func (s *store) expireAdmissions(ctx context.Context) error {
+	_, err := s.db.ExecContext(ctx, `DELETE FROM pairing_admissions WHERE expires_ms <= ?`, nowMs())
 	return err
 }
 

@@ -3,11 +3,14 @@ package server
 import (
 	"connectrpc.com/connect"
 	"context"
+	"crypto/ed25519"
+	"fmt"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/gen/remoteagent/v1/remoteagentv1connect"
 	"github.com/Lewin671/remote-agent/internal/e2e"
 	"github.com/Lewin671/remote-agent/internal/relayproto"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
+	"google.golang.org/protobuf/proto"
 	"net/http"
 	"testing"
 	"time"
@@ -218,5 +221,186 @@ func TestPairingJoinerMetaForwardingValidationAndCleanup(t *testing.T) {
 	}
 	if initRes.Msg.JoinerMeta != nil {
 		t.Fatalf("expected joiner_meta cleared on cancel, got %v", initRes.Msg.JoinerMeta)
+	}
+}
+
+func TestPairApprovalMaxTTLAndAdmissionIsolation(t *testing.T) {
+	ts := newTestServerWithConfig(t, Config{MaxAccounts: 2})
+	ctx := context.Background()
+	acctA := ts.account(t, ts.keys)
+	keysB, _ := e2e.Derive(e2e.NewKey())
+	acctB := ts.account(t, keysB)
+	acctAID := e2e.AccountID(acctA.keys.AccountPublicKey())
+	acctBID := e2e.AccountID(acctB.keys.AccountPublicKey())
+	authA := ts.authority(t)
+
+	// 1. PairApproval with ExpiresMs beyond maxApprovalTTL must be rejected in
+	// both approveAdmission and RegisterDevice (consumeAdmission).
+	candPub, _, _ := ed25519.GenerateKey(nil)
+	farExp := time.Now().Add(maxApprovalTTL + time.Minute).UnixMilli()
+	farRaw, farSig, err := e2e.NewPairApproval(acctAID, randomHex(16), authA.phoneEd, candPub, pb.DeviceKind_DEVICE_KIND_CLIENT, farExp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	farApproval, err := parseApproval(farRaw, farSig)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := ts.srv.store.approveAdmission(ctx, farApproval, hashToken("tok")); err == nil {
+		t.Fatal("approveAdmission accepted approval exceeding maxApprovalTTL")
+	}
+	regBytes, _ := proto.Marshal(&pb.DeviceRegistration{
+		AccountPublicKey: ts.keys.AccountPublicKey(),
+		DevicePublicKey:  candPub,
+		Kind:             pb.DeviceKind_DEVICE_KIND_CLIENT,
+		CreatedMs:        time.Now().UnixMilli(),
+	})
+	if _, err := ts.auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{
+		ProtocolVersion:   relayproto.Version,
+		Registration:      regBytes,
+		Approval:          farRaw,
+		ApprovalSignature: farSig,
+	})); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("RegisterDevice accepted far-future approval: %v", err)
+	}
+
+	// 2. Consumed/canceled rows from account A must not lock out ApprovePairing
+	// for account B, even when exceeding maxPairings.
+	now := nowMs()
+	exp := now + int64(5*time.Minute/time.Millisecond)
+	for i := range maxPairings + 10 {
+		used := now
+		canceled := int64(0)
+		if i%2 == 1 {
+			used = 0
+			canceled = now
+		}
+		if _, err := ts.srv.store.db.ExecContext(ctx,
+			`INSERT INTO pairing_admissions (pairing_id, account_id, approver_device_id, candidate_device_id, candidate_kind, approval, signature, candidate_token_hash, expires_ms, used_ms, canceled_ms) VALUES (?, ?, 'a', 'c', 2, X'01', X'01', zeroblob(32), ?, ?, ?)`,
+			fmt.Sprintf("churn-%d", i), acctAID, exp, used, canceled); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Account A is capped at maxAccountAdmissions, while account B can still approve.
+	candA2, _, _ := ed25519.GenerateKey(nil)
+	rawA2, sigA2, _ := e2e.NewPairApproval(acctAID, randomHex(16), authA.phoneEd, candA2, pb.DeviceKind_DEVICE_KIND_CLIENT, exp)
+	regA2, _ := proto.Marshal(&pb.DeviceRegistration{AccountPublicKey: ts.keys.AccountPublicKey(), DevicePublicKey: candA2, Kind: pb.DeviceKind_DEVICE_KIND_CLIENT, CreatedMs: now})
+	if _, err := ts.auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{
+		ProtocolVersion: relayproto.Version, Registration: regA2, Approval: rawA2, ApprovalSignature: sigA2,
+	})); connect.CodeOf(err) != connect.CodeResourceExhausted {
+		t.Fatalf("account A exceeded per-account admission cap: %v", err)
+	}
+	// Account B's authority client can still approve and register cleanly.
+	bChain := ts.chains[acctBID]
+	candB, _, _ := ed25519.GenerateKey(nil)
+	rawB, sigB, _ := e2e.NewPairApproval(acctBID, randomHex(16), bChain.phoneEd, candB, pb.DeviceKind_DEVICE_KIND_CLIENT, exp)
+	appB, err := parseApproval(rawB, sigB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := ts.srv.store.approveAdmission(ctx, appB, hashToken("cand-b")); err != nil {
+		t.Fatalf("account A churn blocked account B approveAdmission: %v", err)
+	}
+
+	// 3. expireAdmissions purges expired rows, and diskLow blocks new consumeAdmission rows.
+	if _, err := ts.srv.store.db.ExecContext(ctx, `UPDATE pairing_admissions SET expires_ms = ? WHERE account_id = ?`, now-1, acctAID); err != nil {
+		t.Fatal(err)
+	}
+	if err := ts.srv.store.expireAdmissions(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var left int
+	if err := ts.srv.store.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM pairing_admissions WHERE account_id = ?`, acctAID).Scan(&left); err != nil || left != 0 {
+		t.Fatalf("expireAdmissions left %d expired rows (err=%v)", left, err)
+	}
+	ts.srv.diskLow.Store(true)
+	if _, err := ts.auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{
+		ProtocolVersion: relayproto.Version, Registration: regA2, Approval: rawA2, ApprovalSignature: sigA2,
+	})); connect.CodeOf(err) != connect.CodeResourceExhausted {
+		t.Fatalf("consumeAdmission allowed new row during diskLow: %v", err)
+	}
+	ts.srv.diskLow.Store(false)
+}
+
+func TestAddDeviceForbidsKindFlipAndRevokesStreamsOnTokenReset(t *testing.T) {
+	ts := newTestServer(t)
+	ctx := context.Background()
+	a := ts.account(t, ts.keys)
+	acctID := e2e.AccountID(a.keys.AccountPublicKey())
+	auth := ts.authority(t)
+
+	// 1. Attempting to re-register an existing MACHINE as CLIENT (or CLIENT as
+	// MACHINE) must be rejected, preserving devices/machines 1:1 invariant.
+	mDev, err := ts.srv.store.device(ctx, a.mid)
+	if err != nil {
+		t.Fatal(err)
+	}
+	flipExp := time.Now().Add(time.Minute).UnixMilli()
+	flipRaw, flipSig, err := e2e.NewPairApproval(acctID, randomHex(16), auth.phoneEd, mDev.publicKey, pb.DeviceKind_DEVICE_KIND_CLIENT, flipExp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	flipReg, _ := proto.Marshal(&pb.DeviceRegistration{
+		AccountPublicKey: ts.keys.AccountPublicKey(),
+		DevicePublicKey:  mDev.publicKey,
+		Kind:             pb.DeviceKind_DEVICE_KIND_CLIENT,
+		CreatedMs:        time.Now().UnixMilli(),
+	})
+	if _, err := ts.auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{
+		ProtocolVersion:   relayproto.Version,
+		Registration:      flipReg,
+		Approval:          flipRaw,
+		ApprovalSignature: flipSig,
+	})); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("kind flip MACHINE->CLIENT was accepted: %v", err)
+	}
+	d, err := ts.srv.store.device(ctx, a.mid)
+	if err != nil || d.kind != pb.DeviceKind_DEVICE_KIND_MACHINE {
+		t.Fatalf("machine kind mutated: d=%+v err=%v", d, err)
+	}
+
+	// 2. Re-registering an existing client with same key/kind under a valid
+	// stored admission deletes its tokens and immediately closes its live streams.
+	stream := ts.stream(t, a.ctok)
+	cDev, err := ts.srv.store.device(ctx, a.cid)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rePID := randomHex(16)
+	reExp := time.Now().Add(time.Minute).UnixMilli()
+	reRaw, reSig, err := e2e.NewPairApproval(acctID, rePID, auth.phoneEd, cDev.publicKey, pb.DeviceKind_DEVICE_KIND_CLIENT, reExp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reApp, err := parseApproval(reRaw, reSig)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := ts.srv.store.approveAdmission(ctx, reApp, hashToken("re-reg-cand")); err != nil {
+		t.Fatal(err)
+	}
+	reReg, _ := proto.Marshal(&pb.DeviceRegistration{
+		AccountPublicKey: ts.keys.AccountPublicKey(),
+		DevicePublicKey:  cDev.publicKey,
+		Kind:             pb.DeviceKind_DEVICE_KIND_CLIENT,
+		CreatedMs:        time.Now().UnixMilli() + 1,
+	})
+	if _, err := ts.auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{
+		ProtocolVersion:   relayproto.Version,
+		Registration:      reReg,
+		Approval:          reRaw,
+		ApprovalSignature: reSig,
+	})); err != nil {
+		t.Fatalf("valid same-kind re-registration failed: %v", err)
+	}
+	rctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	for {
+		if _, _, err := stream.ws.Read(rctx); err != nil {
+			if rctx.Err() != nil {
+				t.Fatal("live stream stayed open after re-registration wiped device tokens")
+			}
+			break
+		}
 	}
 }

@@ -125,7 +125,7 @@ func TestReplacementAdmissionRejectsUnsafeSourcesAndRollsBack(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				err = ts.srv.store.addDevice(ctx, ts.acct(), nil, e2e.DeviceID(pub), reg, registration, []byte{}, func(u accountUsage) error {
+				_, err = ts.srv.store.addDevice(ctx, ts.acct(), nil, e2e.DeviceID(pub), reg, registration, []byte{}, func(u accountUsage) error {
 					if u.machines != 1 || u.sessions != 1 {
 						t.Fatalf("transfer duplicated quota: %+v", u)
 					}
