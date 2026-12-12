@@ -352,8 +352,6 @@ public struct PBCoreDirectStatsReport: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var iceState: String = String()
-
   public var dtlsState: String = String()
 
   public var dcState: String = String()
@@ -381,22 +379,6 @@ public struct PBCoreTransportConfigEvent: Sendable {
   public var configuredStun: String = String()
 
   public var platformAgent: String = String()
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
-public struct PBCoreDirectSignalDeliveryEvent: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var frameID: Data = Data()
-
-  public var status: UInt32 = 0
-
-  public var retryAfterMs: UInt64 = 0
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1083,7 +1065,7 @@ extension PBCoreDirectStatsPair: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
 
 extension PBCoreDirectStatsReport: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".DirectStatsReport"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}ice_state\0\u{3}dtls_state\0\u{3}dc_state\0\u{1}pairs\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{4}\u{2}dtls_state\0\u{3}dc_state\0\u{1}pairs\0\u{b}ice_state\0\u{c}\u{1}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1091,7 +1073,6 @@ extension PBCoreDirectStatsReport: SwiftProtobuf.Message, SwiftProtobuf._Message
       // allocates stack space for every case branch when no optimizations are
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.iceState) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.dtlsState) }()
       case 3: try { try decoder.decodeSingularStringField(value: &self.dcState) }()
       case 4: try { try decoder.decodeRepeatedMessageField(value: &self.pairs) }()
@@ -1101,9 +1082,6 @@ extension PBCoreDirectStatsReport: SwiftProtobuf.Message, SwiftProtobuf._Message
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.iceState.isEmpty {
-      try visitor.visitSingularStringField(value: self.iceState, fieldNumber: 1)
-    }
     if !self.dtlsState.isEmpty {
       try visitor.visitSingularStringField(value: self.dtlsState, fieldNumber: 2)
     }
@@ -1117,7 +1095,6 @@ extension PBCoreDirectStatsReport: SwiftProtobuf.Message, SwiftProtobuf._Message
   }
 
   public static func ==(lhs: PBCoreDirectStatsReport, rhs: PBCoreDirectStatsReport) -> Bool {
-    if lhs.iceState != rhs.iceState {return false}
     if lhs.dtlsState != rhs.dtlsState {return false}
     if lhs.dcState != rhs.dcState {return false}
     if lhs.pairs != rhs.pairs {return false}
@@ -1176,46 +1153,6 @@ extension PBCoreTransportConfigEvent: SwiftProtobuf.Message, SwiftProtobuf._Mess
     if lhs.serverHost != rhs.serverHost {return false}
     if lhs.configuredStun != rhs.configuredStun {return false}
     if lhs.platformAgent != rhs.platformAgent {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-extension PBCoreDirectSignalDeliveryEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".DirectSignalDeliveryEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}frame_id\0\u{1}status\0\u{3}retry_after_ms\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularBytesField(value: &self.frameID) }()
-      case 2: try { try decoder.decodeSingularUInt32Field(value: &self.status) }()
-      case 3: try { try decoder.decodeSingularUInt64Field(value: &self.retryAfterMs) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.frameID.isEmpty {
-      try visitor.visitSingularBytesField(value: self.frameID, fieldNumber: 1)
-    }
-    if self.status != 0 {
-      try visitor.visitSingularUInt32Field(value: self.status, fieldNumber: 2)
-    }
-    if self.retryAfterMs != 0 {
-      try visitor.visitSingularUInt64Field(value: self.retryAfterMs, fieldNumber: 3)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: PBCoreDirectSignalDeliveryEvent, rhs: PBCoreDirectSignalDeliveryEvent) -> Bool {
-    if lhs.frameID != rhs.frameID {return false}
-    if lhs.status != rhs.status {return false}
-    if lhs.retryAfterMs != rhs.retryAfterMs {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

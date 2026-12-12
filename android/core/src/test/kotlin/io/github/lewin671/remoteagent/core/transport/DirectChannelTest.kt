@@ -239,7 +239,6 @@ class DirectChannelTest {
         val (dispatcher, closeScope) = testRuntime()
         var fakePc: FakePeerConnection? = null
         val statsReport = DirectStatsReport.newBuilder()
-            .setIceState("connected")
             .setDtlsState("connected")
             .addPairs(
                 DirectStatsPair.newBuilder()
@@ -273,7 +272,7 @@ class DirectChannelTest {
         try {
             fakePc!!.channels.getValue(0).open()
             val stats = channel.readStats()
-            assertEquals("connected", stats.iceState)
+            assertEquals("connected", stats.dtlsState)
             assertEquals("open", stats.dcState)
             assertEquals(1, stats.pairsCount)
             assertEquals(DirectCandType.DIRECT_CAND_TYPE_HOST, stats.pairsList[0].localType)

@@ -2498,8 +2498,8 @@ func TestAttachments_PreSendMachineSwitchABA_RejectsStaleAbortedRemoteID(t *test
 	outWrite := findDraftWriteEffects(sendEff)[0]
 
 	// 3. WHILE Outbox write is in flight, retarget A -> B -> A (aborting "img-a-old" and re-uploading "img-a-new" on machineA with gen=2)!
-	toB := h.dispatch(&corev1.Event{Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetTargetMachine{DraftSetTargetMachine: &corev1.DraftSetTargetMachineAction{Scope: scope, MachineId: h.machineB}}}}})
-	backToA := h.dispatch(&corev1.Event{Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetTargetMachine{DraftSetTargetMachine: &corev1.DraftSetTargetMachineAction{Scope: scope, MachineId: h.machineA}}}}})
+	toB := h.dispatch(&corev1.Event{Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftOpen{DraftOpen: &corev1.DraftOpenAction{Scope: scope, MachineId: h.machineB}}}}})
+	backToA := h.dispatch(&corev1.Event{Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftOpen{DraftOpen: &corev1.DraftOpenAction{Scope: scope, MachineId: h.machineA}}}}})
 	var beginA2 *attDispatchedCmd
 	for _, sc := range append(findDispatchedCmds(toB), findDispatchedCmds(backToA)...) {
 		if sc.cmd.GetBeginBlobWrite() != nil && sc.dc.MachineId == h.machineA {
@@ -3369,7 +3369,9 @@ func TestAttachments_LoweredAttachmentLimits_BlockCanSendAndSendActions(t *testi
 	}
 
 	// 4. Clear images, add 2 ready files, lower max_files_per_message to 1 -> CanSend becomes false and DraftSendSession is blocked with attachment.max_files.
-	h.dispatch(&corev1.Event{Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftClear{DraftClear: &corev1.DraftClearAction{Scope: scope}}}}})
+	for _, it := range h.draftView(scope).Items {
+		h.dispatch(&corev1.Event{Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftRemoveItem{DraftRemoveItem: &corev1.DraftRemoveItemAction{Scope: scope, ItemId: it.ItemId}}}}})
+	}
 	setLimits(6, 6)
 	for i, name := range []string{"f1.txt", "f2.txt"} {
 		addF := h.dispatch(&corev1.Event{
@@ -4417,21 +4419,6 @@ func TestAttachments_DraftShowNoticePriorityAndTimerLifecycle(t *testing.T) {
 	if dv := h.draftView(scope); dv.BannerText.GetLiteral() != "disk full" || !dv.BannerIsError || !dv.BannerCanRetry {
 		t.Fatalf("persistent storage error must reappear after 4s notice expires, got text=%+v err=%v retry=%v",
 			dv.BannerText, dv.BannerIsError, dv.BannerCanRetry)
-	}
-
-	// DraftClear cancels active notice timer.
-	h.dispatch(&corev1.Event{
-		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftShowNotice{
-			DraftShowNotice: &corev1.DraftShowNoticeAction{Scope: scope, Text: "before clear"},
-		}}},
-	})
-	clearEff := h.dispatch(&corev1.Event{
-		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftClear{
-			DraftClear: &corev1.DraftClearAction{Scope: scope},
-		}}},
-	})
-	if _, canc := findNoticeTimers(clearEff); len(canc) != 1 {
-		t.Fatalf("DraftClear must cancel active draft_notice timer, got %d cancels", len(canc))
 	}
 
 	// DraftForgetSession cancels active notice timer.

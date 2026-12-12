@@ -102,7 +102,7 @@ import Testing
         #expect(b.received == [frame])
         #expect(a.unexpected == 0 && b.unexpected == 0)
         let liveStats = try #require(await pa.readStats())
-        #expect(!liveStats.iceState.isEmpty)
+        #expect(!liveStats.dtlsState.isEmpty || !liveStats.dcState.isEmpty)
         pa.close()
         #expect(ra.state == .closed)
         let closedStats = await pa.readStats()

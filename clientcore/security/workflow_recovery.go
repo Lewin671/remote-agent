@@ -517,7 +517,7 @@ func (t *continueRecoverySigningTask) step(e *Engine, ev *secEvent) error {
 		e.saveOperationCAS(t.op, &nextOp, parentTarget(t, 0))
 	case contRecSave:
 		e.okTarget(t.target, &WorkflowResult{
-			Recovery: &corev1.SecurityRecoveryInfo{
+			Recovery: &RecoveryInfo{
 				RecoveryId:    t.recoveryID,
 				RecoveryPhase: corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_SUBMITTED_WAITING,
 				ReadyMs:       t.readyMs,
@@ -597,13 +597,13 @@ func (t *resumeRecoveryTask) step(e *Engine, ev *secEvent) error {
 		}
 		e.okTarget(t.target, &WorkflowResult{
 			ResumedDraft: true, CodeSaved: t.op.CodeSaved,
-			Recovery: &corev1.SecurityRecoveryInfo{RecoveryId: draft.RecoveryID, RecoveryPhase: t.phase, ReadyMs: draft.ReadyMs},
+			Recovery: &RecoveryInfo{RecoveryId: draft.RecoveryID, RecoveryPhase: t.phase, ReadyMs: draft.ReadyMs},
 		})
 	case resumeRecSaveReady:
 		saved := ev.op
 		e.okTarget(t.target, &WorkflowResult{
 			ResumedDraft: true, CodeSaved: saved.CodeSaved,
-			Recovery: &corev1.SecurityRecoveryInfo{RecoveryId: saved.Recovery.RecoveryID, RecoveryPhase: t.phase, ReadyMs: saved.Recovery.ReadyMs},
+			Recovery: &RecoveryInfo{RecoveryId: saved.Recovery.RecoveryID, RecoveryPhase: t.phase, ReadyMs: saved.Recovery.ReadyMs},
 		})
 	}
 	return nil
@@ -850,7 +850,7 @@ func (t *completeRecoveryTask) step(e *Engine, ev *secEvent) error {
 		e.fireNotifyRecord(t.rec, t.finalHead, t.rev)
 		e.republishRecoveryObjects(taskTarget{})
 		e.okTarget(t.target, &WorkflowResult{
-			AccountAdopted: &corev1.SecurityAccountAdopted{Server: t.op.Server, DeviceId: t.op.MemberID, AccountId: t.pin.Account},
+			AccountAdopted: &AccountAdopted{Server: t.op.Server, DeviceId: t.op.MemberID, AccountId: t.pin.Account},
 		})
 	}
 	return nil

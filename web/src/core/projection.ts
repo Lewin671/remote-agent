@@ -1,10 +1,64 @@
 // Minimal loader and wrapper for the Go WASM core (built by scripts/core/build.sh web).
 
+export interface WireTextArg {
+  readonly name: string;
+  readonly str?: string;
+  readonly int?: number;
+  readonly float?: number;
+  readonly text?: WireText;
+  readonly timestamp?: { readonly unixMs: number; readonly style: number };
+}
+
+export interface WireText {
+  readonly key?: string;
+  readonly literal?: string;
+  readonly separatorKey?: string;
+  readonly separatorLiteral?: string;
+  readonly join?: readonly WireText[];
+  readonly args?: readonly WireTextArg[];
+  readonly timestamp?: { readonly unixMs: number; readonly style: number };
+}
+
+export interface WireNotifyDisplay {
+  readonly valid: boolean;
+  readonly kind: number;
+  readonly machineId: string;
+  readonly tag: string;
+  readonly title?: WireText;
+  readonly body?: WireText;
+  readonly fullGenericBody?: WireText;
+}
+
+export type NotifyStepResult =
+  | { readonly error: string }
+  | { readonly step: "none" }
+  | { readonly step: "agree"; readonly opId: number; readonly peerPublic: Uint8Array }
+  | { readonly step: "opened"; readonly error: string; readonly verifyRecordUnchanged: boolean; readonly display?: WireNotifyDisplay };
+
 export interface CoreWasmApi {
   readonly new: () => number;
   dispatch(handle: number, eventBytes?: Uint8Array): CoreWasmResult;
   view(handle: number, screenBytes?: Uint8Array): CoreWasmResult;
   close(handle: number): void;
+  openNotifyStart(
+    handle: number,
+    nowMs: number,
+    recordBlob: Uint8Array,
+    rawEnvelope: Uint8Array,
+    expectedKind: number,
+    sessionId: string,
+    machineId: string,
+    tag: string,
+    eventKey: string,
+    fallbackBody: string,
+  ): NotifyStepResult;
+  openNotifyKeyAgreed(
+    handle: number,
+    nowMs: number,
+    opId: number,
+    shared: Uint8Array | undefined,
+    errMsg: string,
+  ): NotifyStepResult;
   parseMarkdown(md: string): CoreWasmResult;
   sniffImageFormat(header?: Uint8Array): number;
   imagePlanMaxSteps(totalLen: number): number;
@@ -58,6 +112,46 @@ export class WasmAppCore {
   view(screenBytes?: Uint8Array): Uint8Array {
     this.assertAlive();
     return unwrap(this.api.view(this.handle, screenBytes));
+  }
+
+  openNotifyStart(
+    nowMs: number,
+    recordBlob: Uint8Array,
+    rawEnvelope: Uint8Array,
+    expectedKind: number,
+    sessionId: string,
+    machineId: string,
+    tag: string,
+    eventKey: string,
+    fallbackBody: string,
+  ): Exclude<NotifyStepResult, { readonly error: string }> {
+    this.assertAlive();
+    const res = this.api.openNotifyStart(
+      this.handle,
+      nowMs,
+      recordBlob,
+      rawEnvelope,
+      expectedKind,
+      sessionId,
+      machineId,
+      tag,
+      eventKey,
+      fallbackBody,
+    );
+    if ("error" in res && !("step" in res)) throw new Error(res.error);
+    return res as Exclude<NotifyStepResult, { readonly error: string }>;
+  }
+
+  openNotifyKeyAgreed(
+    nowMs: number,
+    opId: number,
+    shared: Uint8Array | undefined,
+    errMsg: string,
+  ): Exclude<NotifyStepResult, { readonly error: string }> {
+    this.assertAlive();
+    const res = this.api.openNotifyKeyAgreed(this.handle, nowMs, opId, shared, errMsg);
+    if ("error" in res && !("step" in res)) throw new Error(res.error);
+    return res as Exclude<NotifyStepResult, { readonly error: string }>;
   }
 
   close(): void {

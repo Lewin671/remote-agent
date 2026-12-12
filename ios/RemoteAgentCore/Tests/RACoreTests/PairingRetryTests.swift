@@ -113,11 +113,7 @@ extension ServerTests {
             #expect(msg == L10n.securityPairingExpiredOrWasCanceled())
             #expect(!msg.contains("security."))
 
-            let adv = PBSecurityExitAdvice.with {
-                $0.authority = true
-                $0.messageText = PBCoreText.with { $0.key = "security.this_device_is_the_only_managing_client_transfer_management" }
-            }
-            let rendered = renderCoreText(adv.messageText)
+            let rendered = renderCoreText(PBCoreText.with { $0.key = "security.this_device_is_the_only_managing_client_transfer_management" })
             #expect(rendered == L10n.securityThisDeviceIsTheOnlyManagingClientTransferManagement())
             #expect(!rendered.contains("浏览器"))
             #expect(!rendered.lowercased().contains("browser"))

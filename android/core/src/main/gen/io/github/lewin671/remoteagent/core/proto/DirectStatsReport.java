@@ -15,59 +15,10 @@ public  final class DirectStatsReport extends
     // @@protoc_insertion_point(message_implements:remoteagent.core.v1.DirectStatsReport)
     DirectStatsReportOrBuilder {
   private DirectStatsReport() {
-    iceState_ = "";
     dtlsState_ = "";
     dcState_ = "";
     pairs_ = emptyProtobufList();
   }
-  public static final int ICE_STATE_FIELD_NUMBER = 1;
-  private java.lang.String iceState_;
-  /**
-   * <code>string ice_state = 1 [json_name = "iceState"];</code>
-   * @return The iceState.
-   */
-  @java.lang.Override
-  public java.lang.String getIceState() {
-    return iceState_;
-  }
-  /**
-   * <code>string ice_state = 1 [json_name = "iceState"];</code>
-   * @return The bytes for iceState.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getIceStateBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(iceState_);
-  }
-  /**
-   * <code>string ice_state = 1 [json_name = "iceState"];</code>
-   * @param value The iceState to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setIceState(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    iceState_ = value;
-  }
-  /**
-   * <code>string ice_state = 1 [json_name = "iceState"];</code>
-   */
-  private void clearIceState() {
-
-    iceState_ = getDefaultInstance().getIceState();
-  }
-  /**
-   * <code>string ice_state = 1 [json_name = "iceState"];</code>
-   * @param value The bytes for iceState to set.
-   */
-  private void setIceStateBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    iceState_ = value.toStringUtf8();
-
-  }
-
   public static final int DTLS_STATE_FIELD_NUMBER = 2;
   private java.lang.String dtlsState_;
   /**
@@ -359,55 +310,6 @@ public  final class DirectStatsReport extends
 
 
     /**
-     * <code>string ice_state = 1 [json_name = "iceState"];</code>
-     * @return The iceState.
-     */
-    @java.lang.Override
-    public java.lang.String getIceState() {
-      return instance.getIceState();
-    }
-    /**
-     * <code>string ice_state = 1 [json_name = "iceState"];</code>
-     * @return The bytes for iceState.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getIceStateBytes() {
-      return instance.getIceStateBytes();
-    }
-    /**
-     * <code>string ice_state = 1 [json_name = "iceState"];</code>
-     * @param value The iceState to set.
-     * @return This builder for chaining.
-     */
-    public Builder setIceState(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setIceState(value);
-      return this;
-    }
-    /**
-     * <code>string ice_state = 1 [json_name = "iceState"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearIceState() {
-      copyOnWrite();
-      instance.clearIceState();
-      return this;
-    }
-    /**
-     * <code>string ice_state = 1 [json_name = "iceState"];</code>
-     * @param value The bytes for iceState to set.
-     * @return This builder for chaining.
-     */
-    public Builder setIceStateBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setIceStateBytes(value);
-      return this;
-    }
-
-    /**
      * <code>string dtls_state = 2 [json_name = "dtlsState"];</code>
      * @return The dtlsState.
      */
@@ -623,15 +525,14 @@ public  final class DirectStatsReport extends
       }
       case BUILD_MESSAGE_INFO: {
           java.lang.Object[] objects = new java.lang.Object[] {
-            "iceState_",
             "dtlsState_",
             "dcState_",
             "pairs_",
             io.github.lewin671.remoteagent.core.proto.DirectStatsPair.class,
           };
           java.lang.String info =
-              "\u0000\u0004\u0000\u0000\u0001\u0004\u0004\u0000\u0001\u0000\u0001\u0208\u0002\u0208" +
-              "\u0003\u0208\u0004\u001b";
+              "\u0000\u0003\u0000\u0000\u0002\u0004\u0003\u0000\u0001\u0000\u0002\u0208\u0003\u0208" +
+              "\u0004\u001b";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

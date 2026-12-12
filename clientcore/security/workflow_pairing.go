@@ -1532,7 +1532,7 @@ func (t *resumeRegistrationTask) step(e *Engine, ev *secEvent) error {
 			}
 		}
 		e.okTarget(t.target, &WorkflowResult{
-			AccountAdopted: &corev1.SecurityAccountAdopted{
+			AccountAdopted: &AccountAdopted{
 				Server: intent.Server, DeviceId: rec.MemberID, AccountId: rec.Pin.Account, NeedsRecoveryRotation: rec.NeedsRecoveryRotation,
 			},
 		})

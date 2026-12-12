@@ -205,7 +205,6 @@ private final class FakeUploadDaemon: @unchecked Sendable {
                     $0.persistDrafts = true
                     $0.persistOutbox = true
                     $0.scanStorage = true
-                    $0.maxChunkBytes = 0
                     $0.hasPersistedPreparedImages_p = true
                 }
             })

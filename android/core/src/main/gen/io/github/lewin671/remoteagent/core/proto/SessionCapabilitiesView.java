@@ -305,54 +305,6 @@ public  final class SessionCapabilitiesView extends
     terminalAvailable_ = false;
   }
 
-  public static final int TERMINAL_HINT_FIELD_NUMBER = 14;
-  private io.github.lewin671.remoteagent.core.proto.Text terminalHint_;
-  /**
-   * <code>.remoteagent.core.v1.Text terminal_hint = 14 [json_name = "terminalHint"];</code>
-   */
-  @java.lang.Override
-  public boolean hasTerminalHint() {
-    return ((bitField0_ & 0x00000001) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text terminal_hint = 14 [json_name = "terminalHint"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getTerminalHint() {
-    return terminalHint_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : terminalHint_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text terminal_hint = 14 [json_name = "terminalHint"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setTerminalHint(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    terminalHint_ = value;
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text terminal_hint = 14 [json_name = "terminalHint"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeTerminalHint(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (terminalHint_ != null &&
-        terminalHint_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      terminalHint_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(terminalHint_).mergeFrom(value).buildPartial();
-    } else {
-      terminalHint_ = value;
-    }
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text terminal_hint = 14 [json_name = "terminalHint"];</code>
-   */
-  private void clearTerminalHint() {
-    terminalHint_ = null;
-    bitField0_ = (bitField0_ & ~0x00000001);
-  }
-
   public static final int MAX_IMAGES_FIELD_NUMBER = 15;
   private int maxImages_;
   /**
@@ -464,7 +416,7 @@ public  final class SessionCapabilitiesView extends
    */
   @java.lang.Override
   public boolean hasImageUploadBlockedReason() {
-    return ((bitField0_ & 0x00000002) != 0);
+    return ((bitField0_ & 0x00000001) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text image_upload_blocked_reason = 19 [json_name = "imageUploadBlockedReason"];</code>
@@ -480,7 +432,7 @@ public  final class SessionCapabilitiesView extends
   private void setImageUploadBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     imageUploadBlockedReason_ = value;
-    bitField0_ |= 0x00000002;
+    bitField0_ |= 0x00000001;
   }
   /**
    * <code>.remoteagent.core.v1.Text image_upload_blocked_reason = 19 [json_name = "imageUploadBlockedReason"];</code>
@@ -495,14 +447,14 @@ public  final class SessionCapabilitiesView extends
     } else {
       imageUploadBlockedReason_ = value;
     }
-    bitField0_ |= 0x00000002;
+    bitField0_ |= 0x00000001;
   }
   /**
    * <code>.remoteagent.core.v1.Text image_upload_blocked_reason = 19 [json_name = "imageUploadBlockedReason"];</code>
    */
   private void clearImageUploadBlockedReason() {
     imageUploadBlockedReason_ = null;
-    bitField0_ = (bitField0_ & ~0x00000002);
+    bitField0_ = (bitField0_ & ~0x00000001);
   }
 
   public static final int FILE_UPLOAD_BLOCKED_REASON_FIELD_NUMBER = 20;
@@ -512,7 +464,7 @@ public  final class SessionCapabilitiesView extends
    */
   @java.lang.Override
   public boolean hasFileUploadBlockedReason() {
-    return ((bitField0_ & 0x00000004) != 0);
+    return ((bitField0_ & 0x00000002) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text file_upload_blocked_reason = 20 [json_name = "fileUploadBlockedReason"];</code>
@@ -528,7 +480,7 @@ public  final class SessionCapabilitiesView extends
   private void setFileUploadBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     fileUploadBlockedReason_ = value;
-    bitField0_ |= 0x00000004;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <code>.remoteagent.core.v1.Text file_upload_blocked_reason = 20 [json_name = "fileUploadBlockedReason"];</code>
@@ -543,14 +495,14 @@ public  final class SessionCapabilitiesView extends
     } else {
       fileUploadBlockedReason_ = value;
     }
-    bitField0_ |= 0x00000004;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <code>.remoteagent.core.v1.Text file_upload_blocked_reason = 20 [json_name = "fileUploadBlockedReason"];</code>
    */
   private void clearFileUploadBlockedReason() {
     fileUploadBlockedReason_ = null;
-    bitField0_ = (bitField0_ & ~0x00000004);
+    bitField0_ = (bitField0_ & ~0x00000002);
   }
 
   public static final int GALLERY_ALLOWS_VIDEO_FIELD_NUMBER = 21;
@@ -734,7 +686,7 @@ public  final class SessionCapabilitiesView extends
    */
   @java.lang.Override
   public boolean hasOriginalImageHint() {
-    return ((bitField0_ & 0x00000008) != 0);
+    return ((bitField0_ & 0x00000004) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text original_image_hint = 26 [json_name = "originalImageHint"];</code>
@@ -750,7 +702,7 @@ public  final class SessionCapabilitiesView extends
   private void setOriginalImageHint(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     originalImageHint_ = value;
-    bitField0_ |= 0x00000008;
+    bitField0_ |= 0x00000004;
   }
   /**
    * <code>.remoteagent.core.v1.Text original_image_hint = 26 [json_name = "originalImageHint"];</code>
@@ -765,14 +717,14 @@ public  final class SessionCapabilitiesView extends
     } else {
       originalImageHint_ = value;
     }
-    bitField0_ |= 0x00000008;
+    bitField0_ |= 0x00000004;
   }
   /**
    * <code>.remoteagent.core.v1.Text original_image_hint = 26 [json_name = "originalImageHint"];</code>
    */
   private void clearOriginalImageHint() {
     originalImageHint_ = null;
-    bitField0_ = (bitField0_ & ~0x00000008);
+    bitField0_ = (bitField0_ & ~0x00000004);
   }
 
   public static final int FILE_METADATA_NOTICE_FIELD_NUMBER = 27;
@@ -782,7 +734,7 @@ public  final class SessionCapabilitiesView extends
    */
   @java.lang.Override
   public boolean hasFileMetadataNotice() {
-    return ((bitField0_ & 0x00000010) != 0);
+    return ((bitField0_ & 0x00000008) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text file_metadata_notice = 27 [json_name = "fileMetadataNotice"];</code>
@@ -798,7 +750,7 @@ public  final class SessionCapabilitiesView extends
   private void setFileMetadataNotice(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     fileMetadataNotice_ = value;
-    bitField0_ |= 0x00000010;
+    bitField0_ |= 0x00000008;
   }
   /**
    * <code>.remoteagent.core.v1.Text file_metadata_notice = 27 [json_name = "fileMetadataNotice"];</code>
@@ -813,14 +765,14 @@ public  final class SessionCapabilitiesView extends
     } else {
       fileMetadataNotice_ = value;
     }
-    bitField0_ |= 0x00000010;
+    bitField0_ |= 0x00000008;
   }
   /**
    * <code>.remoteagent.core.v1.Text file_metadata_notice = 27 [json_name = "fileMetadataNotice"];</code>
    */
   private void clearFileMetadataNotice() {
     fileMetadataNotice_ = null;
-    bitField0_ = (bitField0_ & ~0x00000010);
+    bitField0_ = (bitField0_ & ~0x00000008);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SessionCapabilitiesView parseFrom(
@@ -1225,53 +1177,6 @@ public  final class SessionCapabilitiesView extends
     public Builder clearTerminalAvailable() {
       copyOnWrite();
       instance.clearTerminalAvailable();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text terminal_hint = 14 [json_name = "terminalHint"];</code>
-     */
-    @java.lang.Override
-    public boolean hasTerminalHint() {
-      return instance.hasTerminalHint();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text terminal_hint = 14 [json_name = "terminalHint"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getTerminalHint() {
-      return instance.getTerminalHint();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text terminal_hint = 14 [json_name = "terminalHint"];</code>
-     */
-    public Builder setTerminalHint(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setTerminalHint(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text terminal_hint = 14 [json_name = "terminalHint"];</code>
-     */
-    public Builder setTerminalHint(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setTerminalHint(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text terminal_hint = 14 [json_name = "terminalHint"];</code>
-     */
-    public Builder mergeTerminalHint(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeTerminalHint(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text terminal_hint = 14 [json_name = "terminalHint"];</code>
-     */
-    public Builder clearTerminalHint() {  copyOnWrite();
-      instance.clearTerminalHint();
       return this;
     }
 
@@ -1785,7 +1690,6 @@ public  final class SessionCapabilitiesView extends
             "supportsFork_",
             "supportsSchedule_",
             "terminalAvailable_",
-            "terminalHint_",
             "maxImages_",
             "maxFiles_",
             "maxFileBytes_",
@@ -1801,11 +1705,11 @@ public  final class SessionCapabilitiesView extends
             "fileMetadataNotice_",
           };
           java.lang.String info =
-              "\u0000\u0019\u0000\u0001\u0001\u001b\u0019\u0000\u0000\u0000\u0001\u0007\u0002\u0007" +
+              "\u0000\u0018\u0000\u0001\u0001\u001b\u0018\u0000\u0000\u0000\u0001\u0007\u0002\u0007" +
               "\u0003\u0007\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0007\b\u0007\t\u0007\f\u0007" +
-              "\r\u0007\u000e\u1009\u0000\u000f\u0004\u0010\u0004\u0011\u0002\u0012\u0007\u0013" +
-              "\u1009\u0001\u0014\u1009\u0002\u0015\u0007\u0016\u0208\u0017\u0004\u0018\u0208\u0019" +
-              "\u0002\u001a\u1009\u0003\u001b\u1009\u0004";
+              "\r\u0007\u000f\u0004\u0010\u0004\u0011\u0002\u0012\u0007\u0013\u1009\u0000\u0014" +
+              "\u1009\u0001\u0015\u0007\u0016\u0208\u0017\u0004\u0018\u0208\u0019\u0002\u001a\u1009" +
+              "\u0002\u001b\u1009\u0003";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -132,17 +132,6 @@ public interface ViewModelOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsViewModel getDirectDiagnostics();
 
   /**
-   * <code>.remoteagent.core.v1.AttachmentEvalViewModel attachment_eval = 38 [json_name = "attachmentEval"];</code>
-   * @return Whether the attachmentEval field is set.
-   */
-  boolean hasAttachmentEval();
-  /**
-   * <code>.remoteagent.core.v1.AttachmentEvalViewModel attachment_eval = 38 [json_name = "attachmentEval"];</code>
-   * @return The attachmentEval.
-   */
-  io.github.lewin671.remoteagent.core.proto.AttachmentEvalViewModel getAttachmentEval();
-
-  /**
    * <code>.remoteagent.core.v1.AttachmentDraftViewModel attachment_draft = 39 [json_name = "attachmentDraft"];</code>
    * @return Whether the attachmentDraft field is set.
    */

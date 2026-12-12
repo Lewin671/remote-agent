@@ -66,32 +66,6 @@ public  final class SessionAgentMessageItem extends
 
   }
 
-  public static final int INTERMEDIATE_FIELD_NUMBER = 2;
-  private boolean intermediate_;
-  /**
-   * <code>bool intermediate = 2 [json_name = "intermediate"];</code>
-   * @return The intermediate.
-   */
-  @java.lang.Override
-  public boolean getIntermediate() {
-    return intermediate_;
-  }
-  /**
-   * <code>bool intermediate = 2 [json_name = "intermediate"];</code>
-   * @param value The intermediate to set.
-   */
-  private void setIntermediate(boolean value) {
-    
-    intermediate_ = value;
-  }
-  /**
-   * <code>bool intermediate = 2 [json_name = "intermediate"];</code>
-   */
-  private void clearIntermediate() {
-
-    intermediate_ = false;
-  }
-
   public static final int DOCUMENT_FIELD_NUMBER = 3;
   private io.github.lewin671.remoteagent.core.proto.MarkdownDocument document_;
   /**
@@ -287,34 +261,6 @@ public  final class SessionAgentMessageItem extends
     }
 
     /**
-     * <code>bool intermediate = 2 [json_name = "intermediate"];</code>
-     * @return The intermediate.
-     */
-    @java.lang.Override
-    public boolean getIntermediate() {
-      return instance.getIntermediate();
-    }
-    /**
-     * <code>bool intermediate = 2 [json_name = "intermediate"];</code>
-     * @param value The intermediate to set.
-     * @return This builder for chaining.
-     */
-    public Builder setIntermediate(boolean value) {
-      copyOnWrite();
-      instance.setIntermediate(value);
-      return this;
-    }
-    /**
-     * <code>bool intermediate = 2 [json_name = "intermediate"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearIntermediate() {
-      copyOnWrite();
-      instance.clearIntermediate();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.MarkdownDocument document = 3 [json_name = "document"];</code>
      */
     @java.lang.Override
@@ -379,12 +325,11 @@ public  final class SessionAgentMessageItem extends
           java.lang.Object[] objects = new java.lang.Object[] {
             "bitField0_",
             "markdown_",
-            "intermediate_",
             "document_",
           };
           java.lang.String info =
-              "\u0000\u0003\u0000\u0001\u0001\u0003\u0003\u0000\u0000\u0000\u0001\u0208\u0002\u0007" +
-              "\u0003\u1009\u0000";
+              "\u0000\u0002\u0000\u0001\u0001\u0003\u0002\u0000\u0000\u0000\u0001\u0208\u0003\u1009" +
+              "\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

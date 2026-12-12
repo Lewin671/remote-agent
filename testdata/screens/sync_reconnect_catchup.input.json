@@ -134,7 +134,6 @@
         "nowMs": "1791078060100",
         "transport": {
           "streamClosed": {
-            "diagnosticDetail": "drop",
             "legId": "1",
             "reason": "STREAM_CLOSE_REASON_DISCONNECTED"
           }

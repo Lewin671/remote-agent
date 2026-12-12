@@ -696,7 +696,7 @@ describe("CoreHost real Core WASM shared-file smoke test", () => {
         }),
       });
       host.watchSession("s-smoke");
-      host.sessionOpen("s-smoke", false, false);
+      host.sessionOpen("s-smoke", false);
       const leaveVisible = host.enterVisibleSession("s-smoke");
 
       const getCard = (fid: string) => {

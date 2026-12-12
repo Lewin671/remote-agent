@@ -1860,9 +1860,8 @@ func TestWireLifecycleHomeScopePinNewSessionCancelAndReconnectCatchUp(t *testing
 		NowMs:  baseMs + 90,
 		MonoMs: baseMs + 90,
 		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamClosed{StreamClosed: &corev1.StreamClosedEvent{
-			LegId:            fx.legID,
-			Reason:           corev1.StreamCloseReason_STREAM_CLOSE_REASON_DISCONNECTED,
-			DiagnosticDetail: "server restarting",
+			LegId:  fx.legID,
+			Reason: corev1.StreamCloseReason_STREAM_CLOSE_REASON_DISCONNECTED,
 		}}}},
 	})
 	connVM, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Connection{Connection: &corev1.ConnectionScreenRequest{}}})

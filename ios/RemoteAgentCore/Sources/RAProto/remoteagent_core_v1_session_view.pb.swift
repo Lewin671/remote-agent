@@ -1349,15 +1349,6 @@ public struct PBSessionCapabilitiesView: @unchecked Sendable {
     set {_uniqueStorage()._terminalAvailable = newValue}
   }
 
-  public var terminalHint: PBCoreText {
-    get {return _storage._terminalHint ?? PBCoreText()}
-    set {_uniqueStorage()._terminalHint = newValue}
-  }
-  /// Returns true if `terminalHint` has been explicitly set.
-  public var hasTerminalHint: Bool {return _storage._terminalHint != nil}
-  /// Clears the value of `terminalHint`. Subsequent reads from it will return its default value.
-  public mutating func clearTerminalHint() {_uniqueStorage()._terminalHint = nil}
-
   public var maxImages: Int32 {
     get {return _storage._maxImages}
     set {_uniqueStorage()._maxImages = newValue}
@@ -3578,16 +3569,6 @@ public struct PBSessionTimelineItem: @unchecked Sendable {
     set {_uniqueStorage()._endSeq = newValue}
   }
 
-  public var timestampMs: Int64 {
-    get {return _storage._timestampMs}
-    set {_uniqueStorage()._timestampMs = newValue}
-  }
-
-  public var turnID: String {
-    get {return _storage._turnID}
-    set {_uniqueStorage()._turnID = newValue}
-  }
-
   public var kind: OneOf_Kind? {
     get {return _storage._kind}
     set {_uniqueStorage()._kind = newValue}
@@ -3944,8 +3925,6 @@ public struct PBSessionAgentMessageItem: Sendable {
 
   public var markdown: String = String()
 
-  public var intermediate: Bool = false
-
   public var document: PBMarkdownDocument {
     get {return _document ?? PBMarkdownDocument()}
     set {_document = newValue}
@@ -3968,8 +3947,6 @@ public struct PBSessionReasoningItem: Sendable {
   // methods supported on all messages.
 
   public var markdown: String = String()
-
-  public var streaming: Bool = false
 
   public var document: PBMarkdownDocument {
     get {return _document ?? PBMarkdownDocument()}
@@ -4920,8 +4897,6 @@ public struct PBSessionOpenAction: Sendable {
 
   public var refreshModels: Bool = false
 
-  public var refreshSettings: Bool = false
-
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -5746,7 +5721,7 @@ extension PBSessionBottomCardView: SwiftProtobuf.Message, SwiftProtobuf._Message
 
 extension PBSessionCapabilitiesView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionCapabilitiesView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}can_send\0\u{3}supports_images\0\u{3}supports_files\0\u{3}supports_send_modes\0\u{3}supports_shared_files\0\u{3}supports_always_allow\0\u{3}supports_steer\0\u{3}supports_compact\0\u{3}supports_fork\0\u{4}\u{3}supports_schedule\0\u{3}terminal_available\0\u{3}terminal_hint\0\u{3}max_images\0\u{3}max_files\0\u{3}max_file_bytes\0\u{3}capabilities_loaded\0\u{3}image_upload_blocked_reason\0\u{3}file_upload_blocked_reason\0\u{3}gallery_allows_video\0\u{3}gallery_accept_mime\0\u{3}max_file_name_bytes\0\u{3}max_file_size_text\0\u{3}original_image_max_bytes\0\u{3}original_image_hint\0\u{3}file_metadata_notice\0\u{b}supports_model_switch\0\u{b}supports_mode_switch\0\u{c}\u{a}\u{1}\u{c}\u{b}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}can_send\0\u{3}supports_images\0\u{3}supports_files\0\u{3}supports_send_modes\0\u{3}supports_shared_files\0\u{3}supports_always_allow\0\u{3}supports_steer\0\u{3}supports_compact\0\u{3}supports_fork\0\u{4}\u{3}supports_schedule\0\u{3}terminal_available\0\u{4}\u{2}max_images\0\u{3}max_files\0\u{3}max_file_bytes\0\u{3}capabilities_loaded\0\u{3}image_upload_blocked_reason\0\u{3}file_upload_blocked_reason\0\u{3}gallery_allows_video\0\u{3}gallery_accept_mime\0\u{3}max_file_name_bytes\0\u{3}max_file_size_text\0\u{3}original_image_max_bytes\0\u{3}original_image_hint\0\u{3}file_metadata_notice\0\u{b}supports_model_switch\0\u{b}supports_mode_switch\0\u{b}terminal_hint\0\u{c}\u{a}\u{1}\u{c}\u{b}\u{1}\u{c}\u{e}\u{1}")
 
   fileprivate class _StorageClass {
     var _canSend: Bool = false
@@ -5760,7 +5735,6 @@ extension PBSessionCapabilitiesView: SwiftProtobuf.Message, SwiftProtobuf._Messa
     var _supportsFork: Bool = false
     var _supportsSchedule: Bool = false
     var _terminalAvailable: Bool = false
-    var _terminalHint: PBCoreText? = nil
     var _maxImages: Int32 = 0
     var _maxFiles: Int32 = 0
     var _maxFileBytes: Int64 = 0
@@ -5795,7 +5769,6 @@ extension PBSessionCapabilitiesView: SwiftProtobuf.Message, SwiftProtobuf._Messa
       _supportsFork = source._supportsFork
       _supportsSchedule = source._supportsSchedule
       _terminalAvailable = source._terminalAvailable
-      _terminalHint = source._terminalHint
       _maxImages = source._maxImages
       _maxFiles = source._maxFiles
       _maxFileBytes = source._maxFileBytes
@@ -5838,7 +5811,6 @@ extension PBSessionCapabilitiesView: SwiftProtobuf.Message, SwiftProtobuf._Messa
         case 9: try { try decoder.decodeSingularBoolField(value: &_storage._supportsFork) }()
         case 12: try { try decoder.decodeSingularBoolField(value: &_storage._supportsSchedule) }()
         case 13: try { try decoder.decodeSingularBoolField(value: &_storage._terminalAvailable) }()
-        case 14: try { try decoder.decodeSingularMessageField(value: &_storage._terminalHint) }()
         case 15: try { try decoder.decodeSingularInt32Field(value: &_storage._maxImages) }()
         case 16: try { try decoder.decodeSingularInt32Field(value: &_storage._maxFiles) }()
         case 17: try { try decoder.decodeSingularInt64Field(value: &_storage._maxFileBytes) }()
@@ -5897,9 +5869,6 @@ extension PBSessionCapabilitiesView: SwiftProtobuf.Message, SwiftProtobuf._Messa
       if _storage._terminalAvailable != false {
         try visitor.visitSingularBoolField(value: _storage._terminalAvailable, fieldNumber: 13)
       }
-      try { if let v = _storage._terminalHint {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
-      } }()
       if _storage._maxImages != 0 {
         try visitor.visitSingularInt32Field(value: _storage._maxImages, fieldNumber: 15)
       }
@@ -5959,7 +5928,6 @@ extension PBSessionCapabilitiesView: SwiftProtobuf.Message, SwiftProtobuf._Messa
         if _storage._supportsFork != rhs_storage._supportsFork {return false}
         if _storage._supportsSchedule != rhs_storage._supportsSchedule {return false}
         if _storage._terminalAvailable != rhs_storage._terminalAvailable {return false}
-        if _storage._terminalHint != rhs_storage._terminalHint {return false}
         if _storage._maxImages != rhs_storage._maxImages {return false}
         if _storage._maxFiles != rhs_storage._maxFiles {return false}
         if _storage._maxFileBytes != rhs_storage._maxFileBytes {return false}
@@ -9318,14 +9286,12 @@ extension PBSessionTimelineView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
 
 extension PBSessionTimelineItem: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionTimelineItem"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}seq\0\u{3}end_seq\0\u{3}timestamp_ms\0\u{3}turn_id\0\u{4}\u{5}user_message\0\u{3}agent_message\0\u{1}reasoning\0\u{3}tool_call\0\u{3}tool_group\0\u{3}shared_files\0\u{3}generated_images\0\u{3}async_question\0\u{1}plan\0\u{1}note\0\u{3}turn_end\0\u{3}error_line\0\u{3}fork_marker\0\u{3}input_state\0\u{3}quiet_scheduled_group\0\u{1}skeleton\0\u{3}notify_receipt\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}seq\0\u{3}end_seq\0\u{4}\u{7}user_message\0\u{3}agent_message\0\u{1}reasoning\0\u{3}tool_call\0\u{3}tool_group\0\u{3}shared_files\0\u{3}generated_images\0\u{3}async_question\0\u{1}plan\0\u{1}note\0\u{3}turn_end\0\u{3}error_line\0\u{3}fork_marker\0\u{3}input_state\0\u{3}quiet_scheduled_group\0\u{1}skeleton\0\u{3}notify_receipt\0\u{b}timestamp_ms\0\u{b}turn_id\0\u{c}\u{4}\u{1}\u{c}\u{5}\u{1}")
 
   fileprivate class _StorageClass {
     var _id: String = String()
     var _seq: UInt64 = 0
     var _endSeq: UInt64 = 0
-    var _timestampMs: Int64 = 0
-    var _turnID: String = String()
     var _kind: PBSessionTimelineItem.OneOf_Kind?
 
       // This property is used as the initial default value for new instances of the type.
@@ -9340,8 +9306,6 @@ extension PBSessionTimelineItem: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       _id = source._id
       _seq = source._seq
       _endSeq = source._endSeq
-      _timestampMs = source._timestampMs
-      _turnID = source._turnID
       _kind = source._kind
     }
   }
@@ -9364,8 +9328,6 @@ extension PBSessionTimelineItem: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         case 1: try { try decoder.decodeSingularStringField(value: &_storage._id) }()
         case 2: try { try decoder.decodeSingularUInt64Field(value: &_storage._seq) }()
         case 3: try { try decoder.decodeSingularUInt64Field(value: &_storage._endSeq) }()
-        case 4: try { try decoder.decodeSingularInt64Field(value: &_storage._timestampMs) }()
-        case 5: try { try decoder.decodeSingularStringField(value: &_storage._turnID) }()
         case 10: try {
           var v: PBSessionUserMessageItem?
           var hadOneofValue = false
@@ -9608,12 +9570,6 @@ extension PBSessionTimelineItem: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       if _storage._endSeq != 0 {
         try visitor.visitSingularUInt64Field(value: _storage._endSeq, fieldNumber: 3)
       }
-      if _storage._timestampMs != 0 {
-        try visitor.visitSingularInt64Field(value: _storage._timestampMs, fieldNumber: 4)
-      }
-      if !_storage._turnID.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._turnID, fieldNumber: 5)
-      }
       switch _storage._kind {
       case .userMessage?: try {
         guard case .userMessage(let v)? = _storage._kind else { preconditionFailure() }
@@ -9697,8 +9653,6 @@ extension PBSessionTimelineItem: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         if _storage._id != rhs_storage._id {return false}
         if _storage._seq != rhs_storage._seq {return false}
         if _storage._endSeq != rhs_storage._endSeq {return false}
-        if _storage._timestampMs != rhs_storage._timestampMs {return false}
-        if _storage._turnID != rhs_storage._turnID {return false}
         if _storage._kind != rhs_storage._kind {return false}
         return true
       }
@@ -10060,7 +10014,7 @@ extension PBSessionUserMessageItem: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
 extension PBSessionAgentMessageItem: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionAgentMessageItem"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}markdown\0\u{1}intermediate\0\u{1}document\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}markdown\0\u{2}\u{2}document\0\u{b}intermediate\0\u{c}\u{2}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -10069,7 +10023,6 @@ extension PBSessionAgentMessageItem: SwiftProtobuf.Message, SwiftProtobuf._Messa
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.markdown) }()
-      case 2: try { try decoder.decodeSingularBoolField(value: &self.intermediate) }()
       case 3: try { try decoder.decodeSingularMessageField(value: &self._document) }()
       default: break
       }
@@ -10083,9 +10036,6 @@ extension PBSessionAgentMessageItem: SwiftProtobuf.Message, SwiftProtobuf._Messa
     // https://github.com/apple/swift-protobuf/issues/1182
     if !self.markdown.isEmpty {
       try visitor.visitSingularStringField(value: self.markdown, fieldNumber: 1)
-    }
-    if self.intermediate != false {
-      try visitor.visitSingularBoolField(value: self.intermediate, fieldNumber: 2)
     }
     try { if let v = self._document {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
@@ -10095,7 +10045,6 @@ extension PBSessionAgentMessageItem: SwiftProtobuf.Message, SwiftProtobuf._Messa
 
   public static func ==(lhs: PBSessionAgentMessageItem, rhs: PBSessionAgentMessageItem) -> Bool {
     if lhs.markdown != rhs.markdown {return false}
-    if lhs.intermediate != rhs.intermediate {return false}
     if lhs._document != rhs._document {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -10104,7 +10053,7 @@ extension PBSessionAgentMessageItem: SwiftProtobuf.Message, SwiftProtobuf._Messa
 
 extension PBSessionReasoningItem: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionReasoningItem"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}markdown\0\u{1}streaming\0\u{1}document\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}markdown\0\u{2}\u{2}document\0\u{b}streaming\0\u{c}\u{2}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -10113,7 +10062,6 @@ extension PBSessionReasoningItem: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.markdown) }()
-      case 2: try { try decoder.decodeSingularBoolField(value: &self.streaming) }()
       case 3: try { try decoder.decodeSingularMessageField(value: &self._document) }()
       default: break
       }
@@ -10128,9 +10076,6 @@ extension PBSessionReasoningItem: SwiftProtobuf.Message, SwiftProtobuf._MessageI
     if !self.markdown.isEmpty {
       try visitor.visitSingularStringField(value: self.markdown, fieldNumber: 1)
     }
-    if self.streaming != false {
-      try visitor.visitSingularBoolField(value: self.streaming, fieldNumber: 2)
-    }
     try { if let v = self._document {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
     } }()
@@ -10139,7 +10084,6 @@ extension PBSessionReasoningItem: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
   public static func ==(lhs: PBSessionReasoningItem, rhs: PBSessionReasoningItem) -> Bool {
     if lhs.markdown != rhs.markdown {return false}
-    if lhs.streaming != rhs.streaming {return false}
     if lhs._document != rhs._document {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -11721,7 +11665,7 @@ extension PBSessionSlotAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
 
 extension PBSessionOpenAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionOpenAction"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{3}refresh_models\0\u{3}refresh_settings\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{3}refresh_models\0\u{b}refresh_settings\0\u{c}\u{3}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -11731,7 +11675,6 @@ extension PBSessionOpenAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.sessionID) }()
       case 2: try { try decoder.decodeSingularBoolField(value: &self.refreshModels) }()
-      case 3: try { try decoder.decodeSingularBoolField(value: &self.refreshSettings) }()
       default: break
       }
     }
@@ -11744,16 +11687,12 @@ extension PBSessionOpenAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
     if self.refreshModels != false {
       try visitor.visitSingularBoolField(value: self.refreshModels, fieldNumber: 2)
     }
-    if self.refreshSettings != false {
-      try visitor.visitSingularBoolField(value: self.refreshSettings, fieldNumber: 3)
-    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBSessionOpenAction, rhs: PBSessionOpenAction) -> Bool {
     if lhs.sessionID != rhs.sessionID {return false}
     if lhs.refreshModels != rhs.refreshModels {return false}
-    if lhs.refreshSettings != rhs.refreshSettings {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

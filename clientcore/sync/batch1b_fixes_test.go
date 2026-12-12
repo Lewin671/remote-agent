@@ -225,7 +225,7 @@ func TestColdStartUnreachableTransitionsToOfflineAfterGrace(t *testing.T) {
 			NowMs:  4_000,
 			MonoMs: 4_000,
 			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamClosed{
-				StreamClosed: &corev1.StreamClosedEvent{LegId: leg1, Reason: corev1.StreamCloseReason_STREAM_CLOSE_REASON_TIMEOUT, DiagnosticDetail: "dial tcp: i/o timeout"},
+				StreamClosed: &corev1.StreamClosedEvent{LegId: leg1, Reason: corev1.StreamCloseReason_STREAM_CLOSE_REASON_TIMEOUT},
 			}}},
 		})
 		if e.Connection() != lists.ConnOffline {

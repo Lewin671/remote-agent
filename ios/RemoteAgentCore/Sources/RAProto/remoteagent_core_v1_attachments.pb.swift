@@ -21,6 +21,179 @@ fileprivate struct _GeneratedWithProtocGenSwiftVersion: SwiftProtobuf.ProtobufAP
   typealias Version = _2
 }
 
+/// Stable user-facing image attachment error category shared across all three shells.
+public enum PBImageProblemKind: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+  case unspecified // = 0
+  case originalTooLarge // = 1
+  case dimensions // = 2
+  case sourceMissing // = 3
+  case decode // = 4
+  case storageFull // = 5
+  case uploadFailed // = 6
+  case processingFailed // = 7
+  case compressedTooLarge // = 8
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .unspecified
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .originalTooLarge
+    case 2: self = .dimensions
+    case 3: self = .sourceMissing
+    case 4: self = .decode
+    case 5: self = .storageFull
+    case 6: self = .uploadFailed
+    case 7: self = .processingFailed
+    case 8: self = .compressedTooLarge
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .originalTooLarge: return 1
+    case .dimensions: return 2
+    case .sourceMissing: return 3
+    case .decode: return 4
+    case .storageFull: return 5
+    case .uploadFailed: return 6
+    case .processingFailed: return 7
+    case .compressedTooLarge: return 8
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [PBImageProblemKind] = [
+    .unspecified,
+    .originalTooLarge,
+    .dimensions,
+    .sourceMissing,
+    .decode,
+    .storageFull,
+    .uploadFailed,
+    .processingFailed,
+    .compressedTooLarge,
+  ]
+
+}
+
+/// How a picked attachment candidate should be routed by the shell's draft/upload pipeline.
+public enum PBAttachmentCandidateRoute: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+  case unspecified // = 0
+  case image // = 1
+  case videoFile // = 2
+  case file // = 3
+  case rejected // = 4
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .unspecified
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .image
+    case 2: self = .videoFile
+    case 3: self = .file
+    case 4: self = .rejected
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .image: return 1
+    case .videoFile: return 2
+    case .file: return 3
+    case .rejected: return 4
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [PBAttachmentCandidateRoute] = [
+    .unspecified,
+    .image,
+    .videoFile,
+    .file,
+    .rejected,
+  ]
+
+}
+
+/// Why a picked attachment candidate was rejected.
+public enum PBAttachmentRejectKind: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+  case unspecified // = 0
+  case imagesUnsupported // = 1
+  case filesUnsupported // = 2
+  case directory // = 3
+  case imageLimit // = 4
+  case fileLimit // = 5
+  case sizeUnknown // = 6
+  case fileTooLarge // = 7
+  case filenameInvalid // = 8
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .unspecified
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .imagesUnsupported
+    case 2: self = .filesUnsupported
+    case 3: self = .directory
+    case 4: self = .imageLimit
+    case 5: self = .fileLimit
+    case 6: self = .sizeUnknown
+    case 7: self = .fileTooLarge
+    case 8: self = .filenameInvalid
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .imagesUnsupported: return 1
+    case .filesUnsupported: return 2
+    case .directory: return 3
+    case .imageLimit: return 4
+    case .fileLimit: return 5
+    case .sizeUnknown: return 6
+    case .fileTooLarge: return 7
+    case .filenameInvalid: return 8
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [PBAttachmentRejectKind] = [
+    .unspecified,
+    .imagesUnsupported,
+    .filesUnsupported,
+    .directory,
+    .imageLimit,
+    .fileLimit,
+    .sizeUnknown,
+    .fileTooLarge,
+    .filenameInvalid,
+  ]
+
+}
+
 /// Identifies which composer owns a draft (existing session or new-session project).
 public enum PBDraftScopeKind: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
@@ -265,6 +438,108 @@ public enum PBDraftStorageBucket: SwiftProtobuf.Enum, Swift.CaseIterable {
     .outbox,
   ]
 
+}
+
+/// Structured input for Core's image error classifier.
+public struct PBImageProblemInput: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var explicitKind: PBImageProblemKind = .unspecified
+
+  public var errorCode: String = String()
+
+  public var rawDiagnostic: String = String()
+
+  public var isReadingSource: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// Classified user-facing image problem returned by Core.
+public struct PBImageProblemView: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var kind: PBImageProblemKind = .unspecified
+
+  public var message: PBCoreText {
+    get {return _message ?? PBCoreText()}
+    set {_message = newValue}
+  }
+  /// Returns true if `message` has been explicitly set.
+  public var hasMessage: Bool {return self._message != nil}
+  /// Clears the value of `message`. Subsequent reads from it will return its default value.
+  public mutating func clearMessage() {self._message = nil}
+
+  public var retryable: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _message: PBCoreText? = nil
+}
+
+/// One candidate picked from the photo library, file picker, clipboard, or drag-and-drop.
+public struct PBAttachmentCandidateInput: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var name: String = String()
+
+  public var mimeType: String = String()
+
+  public var sizeBytes: Int64 = 0
+
+  public var sizeUnknown: Bool = false
+
+  public var isDirectory: Bool = false
+
+  public var forceFile: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// Core's routing and validation verdict for one picked candidate.
+public struct PBAttachmentCandidateDecision: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var route: PBAttachmentCandidateRoute = .unspecified
+
+  public var accepted: Bool = false
+
+  public var rejectKind: PBAttachmentRejectKind = .unspecified
+
+  public var rejectReason: PBCoreText {
+    get {return _rejectReason ?? PBCoreText()}
+    set {_rejectReason = newValue}
+  }
+  /// Returns true if `rejectReason` has been explicitly set.
+  public var hasRejectReason: Bool {return self._rejectReason != nil}
+  /// Clears the value of `rejectReason`. Subsequent reads from it will return its default value.
+  public mutating func clearRejectReason() {self._rejectReason = nil}
+
+  public var displayName: String = String()
+
+  public var formattedSize: String = String()
+
+  public var isVideo: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _rejectReason: PBCoreText? = nil
 }
 
 public struct PBDraftScope: Sendable {
@@ -1047,6 +1322,11 @@ public struct PBAttachmentDraftView: @unchecked Sendable {
   /// Clears the value of `attachBlockedReason`. Subsequent reads from it will return its default value.
   public mutating func clearAttachBlockedReason() {_uniqueStorage()._attachBlockedReason = nil}
 
+  public var maxFileBytes: Int64 {
+    get {return _storage._maxFileBytes}
+    set {_uniqueStorage()._maxFileBytes = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1110,9 +1390,6 @@ public struct PBAttachmentConfigEvent: Sendable {
   /// When true, Core immediately emits DraftStorageListEffect to recover persisted outbox
   /// records (and prune corrupt/legacy entries).
   public var scanStorage: Bool = false
-
-  /// Optional upper cap on upload chunk bytes (0 defaults to 768 KiB = 786432).
-  public var maxChunkBytes: Int32 = 0
 
   /// True when the shell persists prepared image bytes across restarts (mobile);
   /// false when only original source blobs are persisted (web).
@@ -1292,29 +1569,6 @@ public struct PBDraftAppendTextAction: Sendable {
   fileprivate var _scope: PBDraftScope? = nil
 }
 
-public struct PBDraftSetTargetMachineAction: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var scope: PBDraftScope {
-    get {return _scope ?? PBDraftScope()}
-    set {_scope = newValue}
-  }
-  /// Returns true if `scope` has been explicitly set.
-  public var hasScope: Bool {return self._scope != nil}
-  /// Clears the value of `scope`. Subsequent reads from it will return its default value.
-  public mutating func clearScope() {self._scope = nil}
-
-  public var machineID: String = String()
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-
-  fileprivate var _scope: PBDraftScope? = nil
-}
-
 public struct PBDraftReserveSlotsAction: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1483,27 +1737,6 @@ public struct PBDraftSetOriginalAction: Sendable {
   public mutating func clearScope() {self._scope = nil}
 
   public var original: Bool = false
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-
-  fileprivate var _scope: PBDraftScope? = nil
-}
-
-public struct PBDraftClearAction: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var scope: PBDraftScope {
-    get {return _scope ?? PBDraftScope()}
-    set {_scope = newValue}
-  }
-  /// Returns true if `scope` has been explicitly set.
-  public var hasScope: Bool {return self._scope != nil}
-  /// Clears the value of `scope`. Subsequent reads from it will return its default value.
-  public mutating func clearScope() {self._scope = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -2119,6 +2352,18 @@ public struct PBAttachmentReleaseLocalEffect: Sendable {
 
 fileprivate let _protobuf_package = "remoteagent.core.v1"
 
+extension PBImageProblemKind: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0IMAGE_PROBLEM_KIND_UNSPECIFIED\0\u{1}IMAGE_PROBLEM_KIND_ORIGINAL_TOO_LARGE\0\u{1}IMAGE_PROBLEM_KIND_DIMENSIONS\0\u{1}IMAGE_PROBLEM_KIND_SOURCE_MISSING\0\u{1}IMAGE_PROBLEM_KIND_DECODE\0\u{1}IMAGE_PROBLEM_KIND_STORAGE_FULL\0\u{1}IMAGE_PROBLEM_KIND_UPLOAD_FAILED\0\u{1}IMAGE_PROBLEM_KIND_PROCESSING_FAILED\0\u{1}IMAGE_PROBLEM_KIND_COMPRESSED_TOO_LARGE\0")
+}
+
+extension PBAttachmentCandidateRoute: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0ATTACHMENT_CANDIDATE_ROUTE_UNSPECIFIED\0\u{1}ATTACHMENT_CANDIDATE_ROUTE_IMAGE\0\u{1}ATTACHMENT_CANDIDATE_ROUTE_VIDEO_FILE\0\u{1}ATTACHMENT_CANDIDATE_ROUTE_FILE\0\u{1}ATTACHMENT_CANDIDATE_ROUTE_REJECTED\0")
+}
+
+extension PBAttachmentRejectKind: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0ATTACHMENT_REJECT_KIND_UNSPECIFIED\0\u{1}ATTACHMENT_REJECT_KIND_IMAGES_UNSUPPORTED\0\u{1}ATTACHMENT_REJECT_KIND_FILES_UNSUPPORTED\0\u{1}ATTACHMENT_REJECT_KIND_DIRECTORY\0\u{1}ATTACHMENT_REJECT_KIND_IMAGE_LIMIT\0\u{1}ATTACHMENT_REJECT_KIND_FILE_LIMIT\0\u{1}ATTACHMENT_REJECT_KIND_SIZE_UNKNOWN\0\u{1}ATTACHMENT_REJECT_KIND_FILE_TOO_LARGE\0\u{1}ATTACHMENT_REJECT_KIND_FILENAME_INVALID\0")
+}
+
 extension PBDraftScopeKind: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0DRAFT_SCOPE_KIND_UNSPECIFIED\0\u{1}DRAFT_SCOPE_KIND_SESSION\0\u{1}DRAFT_SCOPE_KIND_NEW_SESSION\0")
 }
@@ -2137,6 +2382,214 @@ extension PBAttachmentIOErrorKind: SwiftProtobuf._ProtoNameProviding {
 
 extension PBDraftStorageBucket: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0DRAFT_STORAGE_BUCKET_UNSPECIFIED\0\u{1}DRAFT_STORAGE_BUCKET_DRAFT\0\u{1}DRAFT_STORAGE_BUCKET_OUTBOX\0")
+}
+
+extension PBImageProblemInput: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ImageProblemInput"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}explicit_kind\0\u{4}\u{2}error_code\0\u{3}raw_diagnostic\0\u{3}is_reading_source\0\u{b}local_key\0\u{c}\u{2}\u{1}")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.explicitKind) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.errorCode) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.rawDiagnostic) }()
+      case 5: try { try decoder.decodeSingularBoolField(value: &self.isReadingSource) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.explicitKind != .unspecified {
+      try visitor.visitSingularEnumField(value: self.explicitKind, fieldNumber: 1)
+    }
+    if !self.errorCode.isEmpty {
+      try visitor.visitSingularStringField(value: self.errorCode, fieldNumber: 3)
+    }
+    if !self.rawDiagnostic.isEmpty {
+      try visitor.visitSingularStringField(value: self.rawDiagnostic, fieldNumber: 4)
+    }
+    if self.isReadingSource != false {
+      try visitor.visitSingularBoolField(value: self.isReadingSource, fieldNumber: 5)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBImageProblemInput, rhs: PBImageProblemInput) -> Bool {
+    if lhs.explicitKind != rhs.explicitKind {return false}
+    if lhs.errorCode != rhs.errorCode {return false}
+    if lhs.rawDiagnostic != rhs.rawDiagnostic {return false}
+    if lhs.isReadingSource != rhs.isReadingSource {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBImageProblemView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ImageProblemView"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}message\0\u{1}retryable\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.kind) }()
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._message) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self.retryable) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if self.kind != .unspecified {
+      try visitor.visitSingularEnumField(value: self.kind, fieldNumber: 1)
+    }
+    try { if let v = self._message {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    } }()
+    if self.retryable != false {
+      try visitor.visitSingularBoolField(value: self.retryable, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBImageProblemView, rhs: PBImageProblemView) -> Bool {
+    if lhs.kind != rhs.kind {return false}
+    if lhs._message != rhs._message {return false}
+    if lhs.retryable != rhs.retryable {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBAttachmentCandidateInput: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".AttachmentCandidateInput"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{3}mime_type\0\u{3}size_bytes\0\u{3}size_unknown\0\u{3}is_directory\0\u{3}force_file\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.name) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.mimeType) }()
+      case 3: try { try decoder.decodeSingularInt64Field(value: &self.sizeBytes) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self.sizeUnknown) }()
+      case 5: try { try decoder.decodeSingularBoolField(value: &self.isDirectory) }()
+      case 6: try { try decoder.decodeSingularBoolField(value: &self.forceFile) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.name.isEmpty {
+      try visitor.visitSingularStringField(value: self.name, fieldNumber: 1)
+    }
+    if !self.mimeType.isEmpty {
+      try visitor.visitSingularStringField(value: self.mimeType, fieldNumber: 2)
+    }
+    if self.sizeBytes != 0 {
+      try visitor.visitSingularInt64Field(value: self.sizeBytes, fieldNumber: 3)
+    }
+    if self.sizeUnknown != false {
+      try visitor.visitSingularBoolField(value: self.sizeUnknown, fieldNumber: 4)
+    }
+    if self.isDirectory != false {
+      try visitor.visitSingularBoolField(value: self.isDirectory, fieldNumber: 5)
+    }
+    if self.forceFile != false {
+      try visitor.visitSingularBoolField(value: self.forceFile, fieldNumber: 6)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBAttachmentCandidateInput, rhs: PBAttachmentCandidateInput) -> Bool {
+    if lhs.name != rhs.name {return false}
+    if lhs.mimeType != rhs.mimeType {return false}
+    if lhs.sizeBytes != rhs.sizeBytes {return false}
+    if lhs.sizeUnknown != rhs.sizeUnknown {return false}
+    if lhs.isDirectory != rhs.isDirectory {return false}
+    if lhs.forceFile != rhs.forceFile {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBAttachmentCandidateDecision: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".AttachmentCandidateDecision"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}route\0\u{1}accepted\0\u{3}reject_kind\0\u{3}reject_reason\0\u{3}display_name\0\u{3}formatted_size\0\u{3}is_video\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.route) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.accepted) }()
+      case 3: try { try decoder.decodeSingularEnumField(value: &self.rejectKind) }()
+      case 4: try { try decoder.decodeSingularMessageField(value: &self._rejectReason) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.displayName) }()
+      case 6: try { try decoder.decodeSingularStringField(value: &self.formattedSize) }()
+      case 7: try { try decoder.decodeSingularBoolField(value: &self.isVideo) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if self.route != .unspecified {
+      try visitor.visitSingularEnumField(value: self.route, fieldNumber: 1)
+    }
+    if self.accepted != false {
+      try visitor.visitSingularBoolField(value: self.accepted, fieldNumber: 2)
+    }
+    if self.rejectKind != .unspecified {
+      try visitor.visitSingularEnumField(value: self.rejectKind, fieldNumber: 3)
+    }
+    try { if let v = self._rejectReason {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+    } }()
+    if !self.displayName.isEmpty {
+      try visitor.visitSingularStringField(value: self.displayName, fieldNumber: 5)
+    }
+    if !self.formattedSize.isEmpty {
+      try visitor.visitSingularStringField(value: self.formattedSize, fieldNumber: 6)
+    }
+    if self.isVideo != false {
+      try visitor.visitSingularBoolField(value: self.isVideo, fieldNumber: 7)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBAttachmentCandidateDecision, rhs: PBAttachmentCandidateDecision) -> Bool {
+    if lhs.route != rhs.route {return false}
+    if lhs.accepted != rhs.accepted {return false}
+    if lhs.rejectKind != rhs.rejectKind {return false}
+    if lhs._rejectReason != rhs._rejectReason {return false}
+    if lhs.displayName != rhs.displayName {return false}
+    if lhs.formattedSize != rhs.formattedSize {return false}
+    if lhs.isVideo != rhs.isVideo {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
 }
 
 extension PBDraftScope: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
@@ -3039,7 +3492,7 @@ extension PBDraftImageViewerView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
 extension PBAttachmentDraftView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".AttachmentDraftView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}scope\0\u{1}text\0\u{3}text_revision\0\u{1}restoring\0\u{1}sending\0\u{3}has_pending_picks\0\u{2}\u{3}original\0\u{3}can_toggle_original\0\u{3}original_toggle_disabled_reason\0\u{4}\u{2}original_total_size_text\0\u{3}original_hint\0\u{3}file_metadata_notice\0\u{3}image_count\0\u{3}file_count\0\u{3}max_images\0\u{4}\u{2}image_count_text\0\u{3}file_count_text\0\u{1}items\0\u{1}images\0\u{2}\u{2}busy\0\u{4}\u{2}can_send\0\u{3}send_blocked_reason\0\u{3}has_unsaved_content\0\u{4}\u{4}can_pick_images\0\u{3}can_pick_files\0\u{3}can_pick_gallery\0\u{3}library_room\0\u{3}gallery_allows_video\0\u{3}gallery_accept_mime\0\u{3}images_pick_blocked_reason\0\u{3}files_pick_blocked_reason\0\u{3}gallery_blocked_reason\0\u{3}image_viewer\0\u{1}thumbs\0\u{3}file_chips\0\u{3}banner_text\0\u{3}banner_is_error\0\u{3}banner_can_retry\0\u{3}can_attach\0\u{3}attach_blocked_reason\0\u{b}reserved_images\0\u{b}reserved_files\0\u{b}total_image_bytes\0\u{b}max_files\0\u{b}files\0\u{b}ready\0\u{b}notice\0\u{b}failure_summary\0\u{b}storage_error\0\u{c}\u{7}\u{1}\u{c}\u{8}\u{1}\u{c}\u{c}\u{1}\u{c}\u{13}\u{1}\u{c}\u{18}\u{1}\u{c}\u{1a}\u{1}\u{c}\u{1e}\u{1}\u{c}\u{1f}\u{1}\u{c} \u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}scope\0\u{1}text\0\u{3}text_revision\0\u{1}restoring\0\u{1}sending\0\u{3}has_pending_picks\0\u{2}\u{3}original\0\u{3}can_toggle_original\0\u{3}original_toggle_disabled_reason\0\u{4}\u{2}original_total_size_text\0\u{3}original_hint\0\u{3}file_metadata_notice\0\u{3}image_count\0\u{3}file_count\0\u{3}max_images\0\u{4}\u{2}image_count_text\0\u{3}file_count_text\0\u{1}items\0\u{1}images\0\u{2}\u{2}busy\0\u{4}\u{2}can_send\0\u{3}send_blocked_reason\0\u{3}has_unsaved_content\0\u{4}\u{4}can_pick_images\0\u{3}can_pick_files\0\u{3}can_pick_gallery\0\u{3}library_room\0\u{3}gallery_allows_video\0\u{3}gallery_accept_mime\0\u{3}images_pick_blocked_reason\0\u{3}files_pick_blocked_reason\0\u{3}gallery_blocked_reason\0\u{3}image_viewer\0\u{1}thumbs\0\u{3}file_chips\0\u{3}banner_text\0\u{3}banner_is_error\0\u{3}banner_can_retry\0\u{3}can_attach\0\u{3}attach_blocked_reason\0\u{3}max_file_bytes\0\u{b}reserved_images\0\u{b}reserved_files\0\u{b}total_image_bytes\0\u{b}max_files\0\u{b}files\0\u{b}ready\0\u{b}notice\0\u{b}failure_summary\0\u{b}storage_error\0\u{c}\u{7}\u{1}\u{c}\u{8}\u{1}\u{c}\u{c}\u{1}\u{c}\u{13}\u{1}\u{c}\u{18}\u{1}\u{c}\u{1a}\u{1}\u{c}\u{1e}\u{1}\u{c}\u{1f}\u{1}\u{c} \u{1}")
 
   fileprivate class _StorageClass {
     var _scope: PBDraftScope? = nil
@@ -3082,6 +3535,7 @@ extension PBAttachmentDraftView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     var _bannerCanRetry: Bool = false
     var _canAttach: Bool = false
     var _attachBlockedReason: PBCoreText? = nil
+    var _maxFileBytes: Int64 = 0
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -3132,6 +3586,7 @@ extension PBAttachmentDraftView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       _bannerCanRetry = source._bannerCanRetry
       _canAttach = source._canAttach
       _attachBlockedReason = source._attachBlockedReason
+      _maxFileBytes = source._maxFileBytes
     }
   }
 
@@ -3190,6 +3645,7 @@ extension PBAttachmentDraftView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         case 47: try { try decoder.decodeSingularBoolField(value: &_storage._bannerCanRetry) }()
         case 48: try { try decoder.decodeSingularBoolField(value: &_storage._canAttach) }()
         case 49: try { try decoder.decodeSingularMessageField(value: &_storage._attachBlockedReason) }()
+        case 50: try { try decoder.decodeSingularInt64Field(value: &_storage._maxFileBytes) }()
         default: break
         }
       }
@@ -3322,6 +3778,9 @@ extension PBAttachmentDraftView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       try { if let v = _storage._attachBlockedReason {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 49)
       } }()
+      if _storage._maxFileBytes != 0 {
+        try visitor.visitSingularInt64Field(value: _storage._maxFileBytes, fieldNumber: 50)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -3371,6 +3830,7 @@ extension PBAttachmentDraftView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         if _storage._bannerCanRetry != rhs_storage._bannerCanRetry {return false}
         if _storage._canAttach != rhs_storage._canAttach {return false}
         if _storage._attachBlockedReason != rhs_storage._attachBlockedReason {return false}
+        if _storage._maxFileBytes != rhs_storage._maxFileBytes {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -3450,7 +3910,7 @@ extension PBAttachmentDraftViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
 
 extension PBAttachmentConfigEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".AttachmentConfigEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}persist_drafts\0\u{3}persist_outbox\0\u{3}scan_storage\0\u{3}max_chunk_bytes\0\u{3}has_persisted_prepared_images\0\u{3}storage_locked_by_other\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}persist_drafts\0\u{3}persist_outbox\0\u{3}scan_storage\0\u{4}\u{2}has_persisted_prepared_images\0\u{3}storage_locked_by_other\0\u{b}max_chunk_bytes\0\u{c}\u{4}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3461,7 +3921,6 @@ extension PBAttachmentConfigEvent: SwiftProtobuf.Message, SwiftProtobuf._Message
       case 1: try { try decoder.decodeSingularBoolField(value: &self.persistDrafts) }()
       case 2: try { try decoder.decodeSingularBoolField(value: &self.persistOutbox) }()
       case 3: try { try decoder.decodeSingularBoolField(value: &self.scanStorage) }()
-      case 4: try { try decoder.decodeSingularInt32Field(value: &self.maxChunkBytes) }()
       case 5: try { try decoder.decodeSingularBoolField(value: &self.hasPersistedPreparedImages_p) }()
       case 6: try { try decoder.decodeSingularBoolField(value: &self.storageLockedByOther) }()
       default: break
@@ -3479,9 +3938,6 @@ extension PBAttachmentConfigEvent: SwiftProtobuf.Message, SwiftProtobuf._Message
     if self.scanStorage != false {
       try visitor.visitSingularBoolField(value: self.scanStorage, fieldNumber: 3)
     }
-    if self.maxChunkBytes != 0 {
-      try visitor.visitSingularInt32Field(value: self.maxChunkBytes, fieldNumber: 4)
-    }
     if self.hasPersistedPreparedImages_p != false {
       try visitor.visitSingularBoolField(value: self.hasPersistedPreparedImages_p, fieldNumber: 5)
     }
@@ -3495,7 +3951,6 @@ extension PBAttachmentConfigEvent: SwiftProtobuf.Message, SwiftProtobuf._Message
     if lhs.persistDrafts != rhs.persistDrafts {return false}
     if lhs.persistOutbox != rhs.persistOutbox {return false}
     if lhs.scanStorage != rhs.scanStorage {return false}
-    if lhs.maxChunkBytes != rhs.maxChunkBytes {return false}
     if lhs.hasPersistedPreparedImages_p != rhs.hasPersistedPreparedImages_p {return false}
     if lhs.storageLockedByOther != rhs.storageLockedByOther {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
@@ -3840,45 +4295,6 @@ extension PBDraftAppendTextAction: SwiftProtobuf.Message, SwiftProtobuf._Message
   }
 }
 
-extension PBDraftSetTargetMachineAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".DraftSetTargetMachineAction"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}scope\0\u{3}machine_id\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularMessageField(value: &self._scope) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.machineID) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    try { if let v = self._scope {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
-    } }()
-    if !self.machineID.isEmpty {
-      try visitor.visitSingularStringField(value: self.machineID, fieldNumber: 2)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: PBDraftSetTargetMachineAction, rhs: PBDraftSetTargetMachineAction) -> Bool {
-    if lhs._scope != rhs._scope {return false}
-    if lhs.machineID != rhs.machineID {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
 extension PBDraftReserveSlotsAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".DraftReserveSlotsAction"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}scope\0\u{3}reservation_id\0\u{3}image_slots\0\u{3}file_slots\0")
@@ -4182,40 +4598,6 @@ extension PBDraftSetOriginalAction: SwiftProtobuf.Message, SwiftProtobuf._Messag
   public static func ==(lhs: PBDraftSetOriginalAction, rhs: PBDraftSetOriginalAction) -> Bool {
     if lhs._scope != rhs._scope {return false}
     if lhs.original != rhs.original {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-extension PBDraftClearAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".DraftClearAction"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}scope\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularMessageField(value: &self._scope) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    try { if let v = self._scope {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
-    } }()
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: PBDraftClearAction, rhs: PBDraftClearAction) -> Bool {
-    if lhs._scope != rhs._scope {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

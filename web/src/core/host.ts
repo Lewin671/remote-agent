@@ -803,8 +803,8 @@ export class CoreHost {
 
   watchSession(sessionId: string): void { this.media.watchSession(sessionId); }
   unwatchSession(sessionId: string): void { this.media.unwatchSession(sessionId); }
-  sessionOpen(sessionId: string, refreshModels = false, refreshSettings = false): void {
-    if (sessionId) this.dispatchSession({ case: "sessionOpen", value: create(SessionOpenActionSchema, { sessionId, refreshModels, refreshSettings }) });
+  sessionOpen(sessionId: string, refreshModels = false): void {
+    if (sessionId) this.dispatchSession({ case: "sessionOpen", value: create(SessionOpenActionSchema, { sessionId, refreshModels }) });
   }
   sessionEditApprovalDeny(sessionId: string, approvalId: string, denyingOpen: boolean): void {
     this.dispatchSession({ case: "sessionApprovalUi", value: create(SessionApprovalUiActionSchema, { sessionId, approvalId, denyingOpen }) });
@@ -1355,16 +1355,15 @@ export function useSessionHeader(host: CoreHost, sessionId: string): SessionHead
 
 export function useSessionView(
   host: CoreHost, sessionId: string, window?: SessionWindowOptions,
-  openOpts?: { refreshModels?: boolean; refreshSettings?: boolean },
+  openOpts?: { refreshModels?: boolean },
 ): SessionViewModel {
   const refreshModels = !!openOpts?.refreshModels;
-  const refreshSettings = !!openOpts?.refreshSettings;
   useEffect(() => {
     if (!sessionId) return;
     host.watchSession(sessionId);
-    host.sessionOpen(sessionId, refreshModels, refreshSettings);
+    host.sessionOpen(sessionId, refreshModels);
     return () => host.unwatchSession(sessionId);
-  }, [host, sessionId, refreshModels, refreshSettings]);
+  }, [host, sessionId, refreshModels]);
   useScreenVersion(host, ScreenTarget.SESSION);
   return host.viewSession(sessionId, window);
 }

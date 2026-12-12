@@ -139,7 +139,6 @@ class DirectExecutorTest {
         val events = CopyOnWriteArrayList<TransportEvent>()
         val eventSignals = kotlinx.coroutines.channels.Channel<TransportEvent>(kotlinx.coroutines.channels.Channel.UNLIMITED)
         val report = DirectStatsReport.newBuilder()
-            .setIceState("connected")
             .setDcState("open")
             .addPairs(
                 DirectStatsPair.newBuilder()

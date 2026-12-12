@@ -545,7 +545,6 @@ extension CoreHost {
                     $0.persistDrafts = false
                     $0.persistOutbox = false
                     $0.scanStorage = false
-                    $0.maxChunkBytes = 0
                     $0.hasPersistedPreparedImages_p = true
                 }
             }

@@ -35,24 +35,6 @@ public interface SessionTimelineItemOrBuilder extends
   long getEndSeq();
 
   /**
-   * <code>int64 timestamp_ms = 4 [json_name = "timestampMs"];</code>
-   * @return The timestampMs.
-   */
-  long getTimestampMs();
-
-  /**
-   * <code>string turn_id = 5 [json_name = "turnId"];</code>
-   * @return The turnId.
-   */
-  java.lang.String getTurnId();
-  /**
-   * <code>string turn_id = 5 [json_name = "turnId"];</code>
-   * @return The bytes for turnId.
-   */
-  com.google.protobuf.ByteString
-      getTurnIdBytes();
-
-  /**
    * <code>.remoteagent.core.v1.SessionUserMessageItem user_message = 10 [json_name = "userMessage"];</code>
    * @return Whether the userMessage field is set.
    */

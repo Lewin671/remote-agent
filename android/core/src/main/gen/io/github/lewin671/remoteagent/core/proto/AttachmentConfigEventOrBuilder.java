@@ -35,16 +35,6 @@ public interface AttachmentConfigEventOrBuilder extends
 
   /**
    * <pre>
-   * Optional upper cap on upload chunk bytes (0 defaults to 768 KiB = 786432).
-   * </pre>
-   *
-   * <code>int32 max_chunk_bytes = 4 [json_name = "maxChunkBytes"];</code>
-   * @return The maxChunkBytes.
-   */
-  int getMaxChunkBytes();
-
-  /**
-   * <pre>
    * True when the shell persists prepared image bytes across restarts (mobile);
    * false when only original source blobs are persisted (web).
    * </pre>

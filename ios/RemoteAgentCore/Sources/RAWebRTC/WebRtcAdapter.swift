@@ -306,7 +306,6 @@ func parseDirectStatsReport(iceState: String, records: [DirectStatsRecord]) -> P
         }
     }
     var out = PBCoreDirectStatsReport()
-    out.iceState = iceState
     out.dtlsState = dtlsState
     out.dcState = dcState
     out.pairs = rawPairs.map { p in

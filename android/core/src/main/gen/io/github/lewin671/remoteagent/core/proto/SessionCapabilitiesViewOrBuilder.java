@@ -77,17 +77,6 @@ public interface SessionCapabilitiesViewOrBuilder extends
   boolean getTerminalAvailable();
 
   /**
-   * <code>.remoteagent.core.v1.Text terminal_hint = 14 [json_name = "terminalHint"];</code>
-   * @return Whether the terminalHint field is set.
-   */
-  boolean hasTerminalHint();
-  /**
-   * <code>.remoteagent.core.v1.Text terminal_hint = 14 [json_name = "terminalHint"];</code>
-   * @return The terminalHint.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getTerminalHint();
-
-  /**
    * <code>int32 max_images = 15 [json_name = "maxImages"];</code>
    * @return The maxImages.
    */

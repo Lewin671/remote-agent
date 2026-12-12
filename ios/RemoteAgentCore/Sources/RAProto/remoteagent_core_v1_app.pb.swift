@@ -470,8 +470,6 @@ public enum PBCoreNavigateRoute: SwiftProtobuf.Enum, Swift.CaseIterable {
   case unspecified // = 0
   case session // = 1
   case project // = 2
-  case machineSettings // = 3
-  case machineStatus // = 4
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -483,8 +481,6 @@ public enum PBCoreNavigateRoute: SwiftProtobuf.Enum, Swift.CaseIterable {
     case 0: self = .unspecified
     case 1: self = .session
     case 2: self = .project
-    case 3: self = .machineSettings
-    case 4: self = .machineStatus
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -494,8 +490,6 @@ public enum PBCoreNavigateRoute: SwiftProtobuf.Enum, Swift.CaseIterable {
     case .unspecified: return 0
     case .session: return 1
     case .project: return 2
-    case .machineSettings: return 3
-    case .machineStatus: return 4
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -505,8 +499,6 @@ public enum PBCoreNavigateRoute: SwiftProtobuf.Enum, Swift.CaseIterable {
     .unspecified,
     .session,
     .project,
-    .machineSettings,
-    .machineStatus,
   ]
 
 }
@@ -650,14 +642,6 @@ public struct PBCoreScreen: Sendable {
     set {screen = .directDiagnostics(newValue)}
   }
 
-  public var attachmentEval: PBAttachmentEvalScreenRequest {
-    get {
-      if case .attachmentEval(let v)? = screen {return v}
-      return PBAttachmentEvalScreenRequest()
-    }
-    set {screen = .attachmentEval(newValue)}
-  }
-
   public var attachmentDraft: PBAttachmentDraftScreenRequest {
     get {
       if case .attachmentDraft(let v)? = screen {return v}
@@ -776,7 +760,6 @@ public struct PBCoreScreen: Sendable {
     case clientDetail(PBClientDetailScreenRequest)
     case usage(PBCoreUsageScreenRequest)
     case directDiagnostics(PBDirectDiagnosticsScreenRequest)
-    case attachmentEval(PBAttachmentEvalScreenRequest)
     case attachmentDraft(PBAttachmentDraftScreenRequest)
     case connection(PBConnectionScreenRequest)
     case session(PBSessionScreenRequest)
@@ -889,14 +872,6 @@ public struct PBCoreViewModel: Sendable {
       return PBDirectDiagnosticsViewModel()
     }
     set {view = .directDiagnostics(newValue)}
-  }
-
-  public var attachmentEval: PBAttachmentEvalViewModel {
-    get {
-      if case .attachmentEval(let v)? = view {return v}
-      return PBAttachmentEvalViewModel()
-    }
-    set {view = .attachmentEval(newValue)}
   }
 
   public var attachmentDraft: PBAttachmentDraftViewModel {
@@ -1017,7 +992,6 @@ public struct PBCoreViewModel: Sendable {
     case clientDetail(PBClientDetailViewModel)
     case usage(PBCoreUsageViewModel)
     case directDiagnostics(PBDirectDiagnosticsViewModel)
-    case attachmentEval(PBAttachmentEvalViewModel)
     case attachmentDraft(PBAttachmentDraftViewModel)
     case connection(PBConnectionViewModel)
     case session(PBSessionViewModel)
@@ -1239,9 +1213,6 @@ public struct PBCoreStreamClosedEvent: Sendable {
   public var reason: PBCoreStreamCloseReason = .unspecified
 
   public var wsCloseCode: UInt32 = 0
-
-  /// Locale-independent ASCII diagnostic detail for logs/diagnostics only (never shown in UI).
-  public var diagnosticDetail: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -2427,14 +2398,6 @@ public struct PBCoreMediaEvent: Sendable {
     set {event = .draftSetText(newValue)}
   }
 
-  public var draftSetTargetMachine: PBDraftSetTargetMachineAction {
-    get {
-      if case .draftSetTargetMachine(let v)? = event {return v}
-      return PBDraftSetTargetMachineAction()
-    }
-    set {event = .draftSetTargetMachine(newValue)}
-  }
-
   public var draftReserveSlots: PBDraftReserveSlotsAction {
     get {
       if case .draftReserveSlots(let v)? = event {return v}
@@ -2481,14 +2444,6 @@ public struct PBCoreMediaEvent: Sendable {
       return PBDraftSetOriginalAction()
     }
     set {event = .draftSetOriginal(newValue)}
-  }
-
-  public var draftClear: PBDraftClearAction {
-    get {
-      if case .draftClear(let v)? = event {return v}
-      return PBDraftClearAction()
-    }
-    set {event = .draftClear(newValue)}
   }
 
   public var draftForgetSession: PBDraftForgetSessionAction {
@@ -2626,14 +2581,12 @@ public struct PBCoreMediaEvent: Sendable {
     case draftStorageWriteResult(PBDraftStorageWriteResultEvent)
     case draftOpen(PBDraftOpenAction)
     case draftSetText(PBDraftSetTextAction)
-    case draftSetTargetMachine(PBDraftSetTargetMachineAction)
     case draftReserveSlots(PBDraftReserveSlotsAction)
     case draftReleaseSlots(PBDraftReleaseSlotsAction)
     case draftAddItems(PBDraftAddItemsAction)
     case draftRemoveItem(PBDraftRemoveItemAction)
     case draftRetryItem(PBDraftRetryItemAction)
     case draftSetOriginal(PBDraftSetOriginalAction)
-    case draftClear(PBDraftClearAction)
     case draftForgetSession(PBDraftForgetSessionAction)
     case draftClearAll(PBDraftClearAllAction)
     case attachmentPauseUpload(PBAttachmentPauseUploadAction)
@@ -3377,14 +3330,6 @@ public struct PBCoreTransportEvent: Sendable {
     set {event = .directPreferencesLoaded(newValue)}
   }
 
-  public var directSignalDelivery: PBCoreDirectSignalDeliveryEvent {
-    get {
-      if case .directSignalDelivery(let v)? = event {return v}
-      return PBCoreDirectSignalDeliveryEvent()
-    }
-    set {event = .directSignalDelivery(newValue)}
-  }
-
   public var directPcCreated: PBCoreDirectPcCreatedEvent {
     get {
       if case .directPcCreated(let v)? = event {return v}
@@ -3581,7 +3526,6 @@ public struct PBCoreTransportEvent: Sendable {
     case pushRpc(PBPushRpcAction)
     case transportConfig(PBCoreTransportConfigEvent)
     case directPreferencesLoaded(PBCoreDirectPreferencesLoadedEvent)
-    case directSignalDelivery(PBCoreDirectSignalDeliveryEvent)
     case directPcCreated(PBCoreDirectPcCreatedEvent)
     case directPcDescription(PBCoreDirectPcDescriptionEvent)
     case directPcRemoteSet(PBCoreDirectPcRemoteSetEvent)
@@ -5489,7 +5433,7 @@ extension PBCoreCommandRouteHint: SwiftProtobuf._ProtoNameProviding {
 }
 
 extension PBCoreNavigateRoute: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0NAVIGATE_ROUTE_UNSPECIFIED\0\u{1}NAVIGATE_ROUTE_SESSION\0\u{1}NAVIGATE_ROUTE_PROJECT\0\u{1}NAVIGATE_ROUTE_MACHINE_SETTINGS\0\u{1}NAVIGATE_ROUTE_MACHINE_STATUS\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0NAVIGATE_ROUTE_UNSPECIFIED\0\u{1}NAVIGATE_ROUTE_SESSION\0\u{1}NAVIGATE_ROUTE_PROJECT\0")
 }
 
 extension PBCoreHomeScreenRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
@@ -5599,7 +5543,7 @@ extension PBCoreNewSessionScreenRequest: SwiftProtobuf.Message, SwiftProtobuf._M
 
 extension PBCoreScreen: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Screen"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}home\0\u{1}project\0\u{3}new_session\0\u{2}\u{7}session\0\u{2}\u{a}schedules\0\u{3}schedule_detail\0\u{3}schedule_form\0\u{3}schedule_session_strip\0\u{2}\u{7}settings\0\u{3}machine_status\0\u{3}machine_settings\0\u{1}quota\0\u{1}devices\0\u{3}client_detail\0\u{1}usage\0\u{3}direct_diagnostics\0\u{3}attachment_eval\0\u{3}attachment_draft\0\u{1}connection\0\u{4}\u{a}app_root\0\u{1}onboarding\0\u{3}add_device\0\u{3}account_security\0\u{1}handoff\0\u{3}exit_confirm\0\u{b}sync_state\0\u{b}session_data\0\u{c}\u{4}\u{1}\u{c}\u{5}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}home\0\u{1}project\0\u{3}new_session\0\u{2}\u{7}session\0\u{2}\u{a}schedules\0\u{3}schedule_detail\0\u{3}schedule_form\0\u{3}schedule_session_strip\0\u{2}\u{7}settings\0\u{3}machine_status\0\u{3}machine_settings\0\u{1}quota\0\u{1}devices\0\u{3}client_detail\0\u{1}usage\0\u{3}direct_diagnostics\0\u{4}\u{2}attachment_draft\0\u{1}connection\0\u{4}\u{a}app_root\0\u{1}onboarding\0\u{3}add_device\0\u{3}account_security\0\u{1}handoff\0\u{3}exit_confirm\0\u{b}sync_state\0\u{b}session_data\0\u{b}attachment_eval\0\u{c}\u{4}\u{1}\u{c}\u{5}\u{1}\u{c}&\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -5815,19 +5759,6 @@ extension PBCoreScreen: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.screen = .directDiagnostics(v)
         }
       }()
-      case 38: try {
-        var v: PBAttachmentEvalScreenRequest?
-        var hadOneofValue = false
-        if let current = self.screen {
-          hadOneofValue = true
-          if case .attachmentEval(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.screen = .attachmentEval(v)
-        }
-      }()
       case 39: try {
         var v: PBAttachmentDraftScreenRequest?
         var hadOneofValue = false
@@ -6007,10 +5938,6 @@ extension PBCoreScreen: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
       guard case .directDiagnostics(let v)? = self.screen else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 37)
     }()
-    case .attachmentEval?: try {
-      guard case .attachmentEval(let v)? = self.screen else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 38)
-    }()
     case .attachmentDraft?: try {
       guard case .attachmentDraft(let v)? = self.screen else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 39)
@@ -6057,7 +5984,7 @@ extension PBCoreScreen: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
 
 extension PBCoreViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}home\0\u{1}project\0\u{3}new_session\0\u{2}\u{7}session\0\u{2}\u{a}schedules\0\u{3}schedule_detail\0\u{3}schedule_form\0\u{3}schedule_session_strip\0\u{2}\u{7}settings\0\u{3}machine_status\0\u{3}machine_settings\0\u{1}quota\0\u{1}devices\0\u{3}client_detail\0\u{1}usage\0\u{3}direct_diagnostics\0\u{3}attachment_eval\0\u{3}attachment_draft\0\u{1}connection\0\u{4}\u{a}app_root\0\u{1}onboarding\0\u{3}add_device\0\u{3}account_security\0\u{1}handoff\0\u{3}exit_confirm\0\u{b}sync_state\0\u{b}session_data\0\u{c}\u{4}\u{1}\u{c}\u{5}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}home\0\u{1}project\0\u{3}new_session\0\u{2}\u{7}session\0\u{2}\u{a}schedules\0\u{3}schedule_detail\0\u{3}schedule_form\0\u{3}schedule_session_strip\0\u{2}\u{7}settings\0\u{3}machine_status\0\u{3}machine_settings\0\u{1}quota\0\u{1}devices\0\u{3}client_detail\0\u{1}usage\0\u{3}direct_diagnostics\0\u{4}\u{2}attachment_draft\0\u{1}connection\0\u{4}\u{a}app_root\0\u{1}onboarding\0\u{3}add_device\0\u{3}account_security\0\u{1}handoff\0\u{3}exit_confirm\0\u{b}sync_state\0\u{b}session_data\0\u{b}attachment_eval\0\u{c}\u{4}\u{1}\u{c}\u{5}\u{1}\u{c}&\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -6273,19 +6200,6 @@ extension PBCoreViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
           self.view = .directDiagnostics(v)
         }
       }()
-      case 38: try {
-        var v: PBAttachmentEvalViewModel?
-        var hadOneofValue = false
-        if let current = self.view {
-          hadOneofValue = true
-          if case .attachmentEval(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.view = .attachmentEval(v)
-        }
-      }()
       case 39: try {
         var v: PBAttachmentDraftViewModel?
         var hadOneofValue = false
@@ -6464,10 +6378,6 @@ extension PBCoreViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
     case .directDiagnostics?: try {
       guard case .directDiagnostics(let v)? = self.view else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 37)
-    }()
-    case .attachmentEval?: try {
-      guard case .attachmentEval(let v)? = self.view else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 38)
     }()
     case .attachmentDraft?: try {
       guard case .attachmentDraft(let v)? = self.view else { preconditionFailure() }
@@ -6970,7 +6880,7 @@ extension PBCoreStreamReadyEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
 extension PBCoreStreamClosedEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".StreamClosedEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}leg_id\0\u{2}\u{5}reason\0\u{3}ws_close_code\0\u{3}diagnostic_detail\0\u{b}policy_violation\0\u{b}error_code\0\u{b}error\0\u{b}unresolved_host\0\u{c}\u{2}\u{1}\u{c}\u{3}\u{1}\u{c}\u{4}\u{1}\u{c}\u{5}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}leg_id\0\u{2}\u{5}reason\0\u{3}ws_close_code\0\u{b}policy_violation\0\u{b}error_code\0\u{b}error\0\u{b}unresolved_host\0\u{b}diagnostic_detail\0\u{c}\u{2}\u{1}\u{c}\u{3}\u{1}\u{c}\u{4}\u{1}\u{c}\u{5}\u{1}\u{c}\u{8}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -6981,7 +6891,6 @@ extension PBCoreStreamClosedEvent: SwiftProtobuf.Message, SwiftProtobuf._Message
       case 1: try { try decoder.decodeSingularUInt64Field(value: &self.legID) }()
       case 6: try { try decoder.decodeSingularEnumField(value: &self.reason) }()
       case 7: try { try decoder.decodeSingularUInt32Field(value: &self.wsCloseCode) }()
-      case 8: try { try decoder.decodeSingularStringField(value: &self.diagnosticDetail) }()
       default: break
       }
     }
@@ -6997,9 +6906,6 @@ extension PBCoreStreamClosedEvent: SwiftProtobuf.Message, SwiftProtobuf._Message
     if self.wsCloseCode != 0 {
       try visitor.visitSingularUInt32Field(value: self.wsCloseCode, fieldNumber: 7)
     }
-    if !self.diagnosticDetail.isEmpty {
-      try visitor.visitSingularStringField(value: self.diagnosticDetail, fieldNumber: 8)
-    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -7007,7 +6913,6 @@ extension PBCoreStreamClosedEvent: SwiftProtobuf.Message, SwiftProtobuf._Message
     if lhs.legID != rhs.legID {return false}
     if lhs.reason != rhs.reason {return false}
     if lhs.wsCloseCode != rhs.wsCloseCode {return false}
-    if lhs.diagnosticDetail != rhs.diagnosticDetail {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -8997,7 +8902,7 @@ extension PBCoreSessionEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
 
 extension PBCoreMediaEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".MediaEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_fetch_image\0\u{3}shared_file_config\0\u{3}shared_file_local_scanned\0\u{3}shared_file_start_download\0\u{3}shared_file_pause_download\0\u{3}shared_file_cancel_download\0\u{3}shared_file_delete_local\0\u{4}\u{2}shared_file_forget_session\0\u{3}shared_file_duration_probed\0\u{3}shared_file_local_missing\0\u{3}shared_file_clear_all\0\u{3}shared_file_disk_inspected\0\u{3}shared_file_write_chunk_result\0\u{3}shared_file_verify_and_commit_result\0\u{3}attachment_config\0\u{3}draft_storage_listed\0\u{3}draft_storage_read_result\0\u{3}draft_storage_write_result\0\u{3}draft_open\0\u{3}draft_set_text\0\u{3}draft_set_target_machine\0\u{3}draft_reserve_slots\0\u{3}draft_release_slots\0\u{3}draft_add_items\0\u{3}draft_remove_item\0\u{3}draft_retry_item\0\u{3}draft_set_original\0\u{3}draft_clear\0\u{3}draft_forget_session\0\u{3}draft_clear_all\0\u{4}\u{2}attachment_pause_upload\0\u{3}attachment_resume_upload\0\u{3}attachment_prepare_image_result\0\u{3}attachment_hash_file_result\0\u{3}attachment_read_chunk_result\0\u{3}draft_send_session\0\u{3}draft_put_back_input\0\u{3}draft_image_viewer_open\0\u{3}draft_image_viewer_navigate\0\u{3}draft_image_viewer_close\0\u{3}draft_append_text\0\u{3}draft_show_notice\0\u{b}shared_file_set_visible_session\0\u{b}draft_dismiss_notice\0\u{c}\u{8}\u{1}\u{c} \u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_fetch_image\0\u{3}shared_file_config\0\u{3}shared_file_local_scanned\0\u{3}shared_file_start_download\0\u{3}shared_file_pause_download\0\u{3}shared_file_cancel_download\0\u{3}shared_file_delete_local\0\u{4}\u{2}shared_file_forget_session\0\u{3}shared_file_duration_probed\0\u{3}shared_file_local_missing\0\u{3}shared_file_clear_all\0\u{3}shared_file_disk_inspected\0\u{3}shared_file_write_chunk_result\0\u{3}shared_file_verify_and_commit_result\0\u{3}attachment_config\0\u{3}draft_storage_listed\0\u{3}draft_storage_read_result\0\u{3}draft_storage_write_result\0\u{3}draft_open\0\u{3}draft_set_text\0\u{4}\u{2}draft_reserve_slots\0\u{3}draft_release_slots\0\u{3}draft_add_items\0\u{3}draft_remove_item\0\u{3}draft_retry_item\0\u{3}draft_set_original\0\u{4}\u{2}draft_forget_session\0\u{3}draft_clear_all\0\u{4}\u{2}attachment_pause_upload\0\u{3}attachment_resume_upload\0\u{3}attachment_prepare_image_result\0\u{3}attachment_hash_file_result\0\u{3}attachment_read_chunk_result\0\u{3}draft_send_session\0\u{3}draft_put_back_input\0\u{3}draft_image_viewer_open\0\u{3}draft_image_viewer_navigate\0\u{3}draft_image_viewer_close\0\u{3}draft_append_text\0\u{3}draft_show_notice\0\u{b}shared_file_set_visible_session\0\u{b}draft_set_target_machine\0\u{b}draft_clear\0\u{b}draft_dismiss_notice\0\u{c}\u{8}\u{1}\u{c}\u{16}\u{1}\u{c}\u{1d}\u{1}\u{c} \u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -9265,19 +9170,6 @@ extension PBCoreMediaEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
           self.event = .draftSetText(v)
         }
       }()
-      case 22: try {
-        var v: PBDraftSetTargetMachineAction?
-        var hadOneofValue = false
-        if let current = self.event {
-          hadOneofValue = true
-          if case .draftSetTargetMachine(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.event = .draftSetTargetMachine(v)
-        }
-      }()
       case 23: try {
         var v: PBDraftReserveSlotsAction?
         var hadOneofValue = false
@@ -9354,19 +9246,6 @@ extension PBCoreMediaEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.event = .draftSetOriginal(v)
-        }
-      }()
-      case 29: try {
-        var v: PBDraftClearAction?
-        var hadOneofValue = false
-        if let current = self.event {
-          hadOneofValue = true
-          if case .draftClear(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.event = .draftClear(v)
         }
       }()
       case 30: try {
@@ -9642,10 +9521,6 @@ extension PBCoreMediaEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
       guard case .draftSetText(let v)? = self.event else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 21)
     }()
-    case .draftSetTargetMachine?: try {
-      guard case .draftSetTargetMachine(let v)? = self.event else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 22)
-    }()
     case .draftReserveSlots?: try {
       guard case .draftReserveSlots(let v)? = self.event else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 23)
@@ -9669,10 +9544,6 @@ extension PBCoreMediaEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
     case .draftSetOriginal?: try {
       guard case .draftSetOriginal(let v)? = self.event else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 28)
-    }()
-    case .draftClear?: try {
-      guard case .draftClear(let v)? = self.event else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 29)
     }()
     case .draftForgetSession?: try {
       guard case .draftForgetSession(let v)? = self.event else { preconditionFailure() }
@@ -10966,7 +10837,7 @@ extension PBCoreSettingsEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
 
 extension PBCoreTransportEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".TransportEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}stream_ready\0\u{3}stream_closed\0\u{3}stream_raw_frame\0\u{3}command_outcome\0\u{3}relay_rpc_result\0\u{3}refresh_devices\0\u{3}push_rpc\0\u{3}transport_config\0\u{3}direct_preferences_loaded\0\u{4}\u{3}direct_signal_delivery\0\u{3}direct_pc_created\0\u{3}direct_pc_description\0\u{3}direct_pc_remote_set\0\u{3}direct_pc_candidates_added\0\u{3}direct_pc_local_candidate\0\u{3}direct_pc_state\0\u{3}direct_pc_stun_error\0\u{3}direct_pc_closed\0\u{3}direct_pc_probe_received\0\u{3}direct_dc_state\0\u{3}direct_dc_stats\0\u{3}direct_retry_now\0\u{3}direct_diagnostics_watch\0\u{3}terminal_stream\0\u{3}terminal_history\0\u{3}terminal_open\0\u{3}terminal_close\0\u{3}terminal_socket\0\u{3}terminal_inbound_bytes\0\u{3}terminal_input\0\u{3}terminal_confirm_rebuild\0\u{3}direct_dc_message_received\0\u{3}direct_dc_send_result\0\u{b}direct_events_received\0\u{b}direct_signal_received\0\u{c}\u{a}\u{1}\u{c}\u{b}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}stream_ready\0\u{3}stream_closed\0\u{3}stream_raw_frame\0\u{3}command_outcome\0\u{3}relay_rpc_result\0\u{3}refresh_devices\0\u{3}push_rpc\0\u{3}transport_config\0\u{3}direct_preferences_loaded\0\u{4}\u{4}direct_pc_created\0\u{3}direct_pc_description\0\u{3}direct_pc_remote_set\0\u{3}direct_pc_candidates_added\0\u{3}direct_pc_local_candidate\0\u{3}direct_pc_state\0\u{3}direct_pc_stun_error\0\u{3}direct_pc_closed\0\u{3}direct_pc_probe_received\0\u{3}direct_dc_state\0\u{3}direct_dc_stats\0\u{3}direct_retry_now\0\u{3}direct_diagnostics_watch\0\u{3}terminal_stream\0\u{3}terminal_history\0\u{3}terminal_open\0\u{3}terminal_close\0\u{3}terminal_socket\0\u{3}terminal_inbound_bytes\0\u{3}terminal_input\0\u{3}terminal_confirm_rebuild\0\u{3}direct_dc_message_received\0\u{3}direct_dc_send_result\0\u{b}direct_events_received\0\u{b}direct_signal_received\0\u{b}direct_signal_delivery\0\u{c}\u{a}\u{1}\u{c}\u{b}\u{1}\u{c}\u{c}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -11089,19 +10960,6 @@ extension PBCoreTransportEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.event = .directPreferencesLoaded(v)
-        }
-      }()
-      case 12: try {
-        var v: PBCoreDirectSignalDeliveryEvent?
-        var hadOneofValue = false
-        if let current = self.event {
-          hadOneofValue = true
-          if case .directSignalDelivery(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.event = .directSignalDelivery(v)
         }
       }()
       case 13: try {
@@ -11449,10 +11307,6 @@ extension PBCoreTransportEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
     case .directPreferencesLoaded?: try {
       guard case .directPreferencesLoaded(let v)? = self.event else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
-    }()
-    case .directSignalDelivery?: try {
-      guard case .directSignalDelivery(let v)? = self.event else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
     }()
     case .directPcCreated?: try {
       guard case .directPcCreated(let v)? = self.event else { preconditionFailure() }

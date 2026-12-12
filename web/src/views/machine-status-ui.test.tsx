@@ -12,7 +12,7 @@ import { waitForDom } from "../test/wait";
 import { patchSyncState, demoMachines } from "../test/remote-fixture";
 import { getCoreHost, newSessionDraftScope } from "../core/host";
 import { DemoRemote, type CommandKind } from "../dev/demo";
-import { ScreenGoldenFileSchema } from "../gen/remoteagent/core/v1/golden_pb";
+import { ScreenGoldenFileSchema } from "../gen/remoteagent/core/golden/v1/golden_pb";
 import { MachineChartKind } from "../gen/remoteagent/core/v1/machine_view_pb";
 import { NoticeActionKind, NoticeKind, NewSessionNoticeViewSchema, NewSessionViewModelSchema } from "../gen/remoteagent/core/v1/new_session_view_pb";
 import { TextSchema } from "../gen/remoteagent/core/v1/text_pb";

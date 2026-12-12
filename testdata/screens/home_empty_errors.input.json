@@ -155,7 +155,6 @@
         "nowMs": "1791078060070",
         "transport": {
           "streamClosed": {
-            "diagnosticDetail": "server unavailable",
             "legId": "1",
             "reason": "STREAM_CLOSE_REASON_DISCONNECTED"
           }

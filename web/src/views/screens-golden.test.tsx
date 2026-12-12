@@ -8,7 +8,7 @@ import { fromBinary } from "@bufbuild/protobuf";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type ScreenGoldenFile, ScreenGoldenFileSchema } from "../gen/remoteagent/core/v1/golden_pb";
+import { type ScreenGoldenFile, ScreenGoldenFileSchema } from "../gen/remoteagent/core/golden/v1/golden_pb";
 import type { ViewModel } from "../gen/remoteagent/core/v1/app_pb";
 import { ScheduleFormMode, ScheduleOperationKind } from "../gen/remoteagent/core/v1/schedules_view_pb";
 import type { SessionViewModel } from "../gen/remoteagent/core/v1/session_view_pb";

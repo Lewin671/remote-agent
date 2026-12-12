@@ -57,8 +57,8 @@ message SessionBottomCardView {
 }
 
 message SessionCapabilitiesView {
-  reserved 10, 11;
-  reserved "supports_model_switch", "supports_mode_switch";
+  reserved 10, 11, 14;
+  reserved "supports_model_switch", "supports_mode_switch", "terminal_hint";
   bool can_send = 1;
   bool supports_images = 2;
   bool supports_files = 3;
@@ -70,7 +70,6 @@ message SessionCapabilitiesView {
   bool supports_fork = 9;
   bool supports_schedule = 12;
   bool terminal_available = 13;
-  Text terminal_hint = 14;
   int32 max_images = 15;
   int32 max_files = 16;
   int64 max_file_bytes = 17;
@@ -589,11 +588,11 @@ message SessionTimelineView {
 }
 
 message SessionTimelineItem {
+  reserved 4, 5;
+  reserved "timestamp_ms", "turn_id";
   string id = 1;
   uint64 seq = 2;
   uint64 end_seq = 3;
-  int64 timestamp_ms = 4;
-  string turn_id = 5;
 
   oneof kind {
     SessionUserMessageItem user_message = 10;
@@ -673,14 +672,16 @@ message SessionUserMessageItem {
 }
 
 message SessionAgentMessageItem {
+  reserved 2;
+  reserved "intermediate";
   string markdown = 1;
-  bool intermediate = 2;
   MarkdownDocument document = 3;
 }
 
 message SessionReasoningItem {
+  reserved 2;
+  reserved "streaming";
   string markdown = 1;
-  bool streaming = 2;
   MarkdownDocument document = 3;
 }
 
@@ -1012,9 +1013,10 @@ message SessionSlotAction {
 
 // SessionOpenAction opens the session screen, fetching models/settings as needed.
 message SessionOpenAction {
+  reserved 3;
+  reserved "refresh_settings";
   string session_id = 1;
   bool refresh_models = 2;
-  bool refresh_settings = 3;
 }
 
 // SessionTrayItemAction acts on a single item inside the composer's pending tray.

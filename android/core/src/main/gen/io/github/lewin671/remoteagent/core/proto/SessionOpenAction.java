@@ -95,32 +95,6 @@ public  final class SessionOpenAction extends
     refreshModels_ = false;
   }
 
-  public static final int REFRESH_SETTINGS_FIELD_NUMBER = 3;
-  private boolean refreshSettings_;
-  /**
-   * <code>bool refresh_settings = 3 [json_name = "refreshSettings"];</code>
-   * @return The refreshSettings.
-   */
-  @java.lang.Override
-  public boolean getRefreshSettings() {
-    return refreshSettings_;
-  }
-  /**
-   * <code>bool refresh_settings = 3 [json_name = "refreshSettings"];</code>
-   * @param value The refreshSettings to set.
-   */
-  private void setRefreshSettings(boolean value) {
-    
-    refreshSettings_ = value;
-  }
-  /**
-   * <code>bool refresh_settings = 3 [json_name = "refreshSettings"];</code>
-   */
-  private void clearRefreshSettings() {
-
-    refreshSettings_ = false;
-  }
-
   public static io.github.lewin671.remoteagent.core.proto.SessionOpenAction parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -299,34 +273,6 @@ public  final class SessionOpenAction extends
       return this;
     }
 
-    /**
-     * <code>bool refresh_settings = 3 [json_name = "refreshSettings"];</code>
-     * @return The refreshSettings.
-     */
-    @java.lang.Override
-    public boolean getRefreshSettings() {
-      return instance.getRefreshSettings();
-    }
-    /**
-     * <code>bool refresh_settings = 3 [json_name = "refreshSettings"];</code>
-     * @param value The refreshSettings to set.
-     * @return This builder for chaining.
-     */
-    public Builder setRefreshSettings(boolean value) {
-      copyOnWrite();
-      instance.setRefreshSettings(value);
-      return this;
-    }
-    /**
-     * <code>bool refresh_settings = 3 [json_name = "refreshSettings"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearRefreshSettings() {
-      copyOnWrite();
-      instance.clearRefreshSettings();
-      return this;
-    }
-
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionOpenAction)
   }
   @java.lang.Override
@@ -345,11 +291,10 @@ public  final class SessionOpenAction extends
           java.lang.Object[] objects = new java.lang.Object[] {
             "sessionId_",
             "refreshModels_",
-            "refreshSettings_",
           };
           java.lang.String info =
-              "\u0000\u0003\u0000\u0000\u0001\u0003\u0003\u0000\u0000\u0000\u0001\u0208\u0002\u0007" +
-              "\u0003\u0007";
+              "\u0000\u0002\u0000\u0000\u0001\u0002\u0002\u0000\u0000\u0000\u0001\u0208\u0002\u0007" +
+              "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

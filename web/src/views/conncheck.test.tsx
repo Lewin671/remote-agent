@@ -11,7 +11,7 @@ import { waitForDom } from "../test/wait";
 import { ConnProbeState } from "../core/host";
 import { renderText } from "../core/text";
 import { DemoRemote } from "../dev/demo";
-import { ScreenGoldenFileSchema, type ScreenGoldenFile } from "../gen/remoteagent/core/v1/golden_pb";
+import { ScreenGoldenFileSchema, type ScreenGoldenFile } from "../gen/remoteagent/core/golden/v1/golden_pb";
 import { ConnState } from "../gen/remoteagent/core/v1/home_view_pb";
 import {
   ConnCheckSummaryViewSchema,

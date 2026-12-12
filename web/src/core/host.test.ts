@@ -549,7 +549,7 @@ test("viewSession + viewSessionHeader computes core.view(SESSION) at most once p
 
   // Trigger a new SESSION version bump via sessionOpen -> exactly one fresh core.view call.
   viewSpy.mockClear();
-  host.sessionOpen("s1", false, false);
+  host.sessionOpen("s1", false);
   const vm2 = host.viewSession("s1", { limit: 80 });
   const hdr2 = host.viewSessionHeader("s1");
   expect(hdr2).toBe(vm2.header);

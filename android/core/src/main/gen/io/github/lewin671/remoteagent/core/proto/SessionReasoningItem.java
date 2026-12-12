@@ -66,32 +66,6 @@ public  final class SessionReasoningItem extends
 
   }
 
-  public static final int STREAMING_FIELD_NUMBER = 2;
-  private boolean streaming_;
-  /**
-   * <code>bool streaming = 2 [json_name = "streaming"];</code>
-   * @return The streaming.
-   */
-  @java.lang.Override
-  public boolean getStreaming() {
-    return streaming_;
-  }
-  /**
-   * <code>bool streaming = 2 [json_name = "streaming"];</code>
-   * @param value The streaming to set.
-   */
-  private void setStreaming(boolean value) {
-    
-    streaming_ = value;
-  }
-  /**
-   * <code>bool streaming = 2 [json_name = "streaming"];</code>
-   */
-  private void clearStreaming() {
-
-    streaming_ = false;
-  }
-
   public static final int DOCUMENT_FIELD_NUMBER = 3;
   private io.github.lewin671.remoteagent.core.proto.MarkdownDocument document_;
   /**
@@ -287,34 +261,6 @@ public  final class SessionReasoningItem extends
     }
 
     /**
-     * <code>bool streaming = 2 [json_name = "streaming"];</code>
-     * @return The streaming.
-     */
-    @java.lang.Override
-    public boolean getStreaming() {
-      return instance.getStreaming();
-    }
-    /**
-     * <code>bool streaming = 2 [json_name = "streaming"];</code>
-     * @param value The streaming to set.
-     * @return This builder for chaining.
-     */
-    public Builder setStreaming(boolean value) {
-      copyOnWrite();
-      instance.setStreaming(value);
-      return this;
-    }
-    /**
-     * <code>bool streaming = 2 [json_name = "streaming"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearStreaming() {
-      copyOnWrite();
-      instance.clearStreaming();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.MarkdownDocument document = 3 [json_name = "document"];</code>
      */
     @java.lang.Override
@@ -379,12 +325,11 @@ public  final class SessionReasoningItem extends
           java.lang.Object[] objects = new java.lang.Object[] {
             "bitField0_",
             "markdown_",
-            "streaming_",
             "document_",
           };
           java.lang.String info =
-              "\u0000\u0003\u0000\u0001\u0001\u0003\u0003\u0000\u0000\u0000\u0001\u0208\u0002\u0007" +
-              "\u0003\u1009\u0000";
+              "\u0000\u0002\u0000\u0001\u0001\u0003\u0002\u0000\u0000\u0000\u0001\u0208\u0003\u1009" +
+              "\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -60,6 +60,7 @@ type timelineCache struct {
 	rawItems          []*corev1.SessionTimelineItem
 	spans             []quietSpan
 	refsBySeq         map[uint64][]*v1.ImageRef
+	timeBySeq         map[uint64]int64
 	allSharedFiles    []*corev1.SessionSharedFileItem
 	viewerImages      []*corev1.SessionViewerImageView
 	viewerHeaderTitle *corev1.Text
@@ -283,8 +284,6 @@ type timelineToolRun struct {
 	items  []*corev1.SessionToolCallItem
 	seq    uint64
 	endSeq uint64
-	ts     int64
-	turnID string
 	key    string
 }
 
@@ -294,22 +293,18 @@ func (r *timelineToolRun) flush(rawItems *[]*corev1.SessionTimelineItem) {
 	}
 	if len(r.items) == 1 {
 		*rawItems = append(*rawItems, &corev1.SessionTimelineItem{
-			Id:          r.key,
-			Seq:         r.seq,
-			EndSeq:      r.seq,
-			TimestampMs: r.ts,
-			TurnId:      r.turnID,
-			Kind:        &corev1.SessionTimelineItem_ToolCall{ToolCall: r.items[0]},
+			Id:     r.key,
+			Seq:    r.seq,
+			EndSeq: r.seq,
+			Kind:   &corev1.SessionTimelineItem_ToolCall{ToolCall: r.items[0]},
 		})
 	} else {
 		grp := buildToolGroupItem(r.items)
 		*rawItems = append(*rawItems, &corev1.SessionTimelineItem{
-			Id:          r.key,
-			Seq:         r.seq,
-			EndSeq:      r.endSeq,
-			TimestampMs: r.ts,
-			TurnId:      r.turnID,
-			Kind:        &corev1.SessionTimelineItem_ToolGroup{ToolGroup: grp},
+			Id:     r.key,
+			Seq:    r.seq,
+			EndSeq: r.endSeq,
+			Kind:   &corev1.SessionTimelineItem_ToolGroup{ToolGroup: grp},
 		})
 	}
 	*r = timelineToolRun{}
@@ -324,11 +319,9 @@ func (r *timelineToolRun) add(tcCtx *timelineToolCtx, rawItems *[]*corev1.Sessio
 	if tcCtx.supportsSharedFiles && len(tc.SharedFiles) > 0 {
 		r.flush(rawItems)
 		*rawItems = append(*rawItems, &corev1.SessionTimelineItem{
-			Id:          eventItemID(e.Seq),
-			Seq:         e.Seq,
-			EndSeq:      e.Seq,
-			TimestampMs: projection.EventTimeMs(e),
-			TurnId:      e.TurnId,
+			Id:     eventItemID(e.Seq),
+			Seq:    e.Seq,
+			EndSeq: e.Seq,
 			Kind: &corev1.SessionTimelineItem_SharedFiles{
 				SharedFiles: buildSharedFilesItem(
 					tc.SharedFiles,
@@ -352,12 +345,10 @@ func (r *timelineToolRun) add(tcCtx *timelineToolCtx, rawItems *[]*corev1.Sessio
 			item.DecisionAllowed = ra.Decision == v1.ApprovalDecision_APPROVAL_DECISION_ALLOW || ra.Decision == v1.ApprovalDecision_APPROVAL_DECISION_ALLOW_ALWAYS
 			item.CompletedMetaText = buildCompletedToolMeta(item.Status, tc.ExitCode, item.DecisionLabel, tc.DurationMs)
 			*rawItems = append(*rawItems, &corev1.SessionTimelineItem{
-				Id:          eventItemID(e.Seq),
-				Seq:         e.Seq,
-				EndSeq:      e.Seq,
-				TimestampMs: projection.EventTimeMs(e),
-				TurnId:      e.TurnId,
-				Kind:        &corev1.SessionTimelineItem_ToolCall{ToolCall: item},
+				Id:     eventItemID(e.Seq),
+				Seq:    e.Seq,
+				EndSeq: e.Seq,
+				Kind:   &corev1.SessionTimelineItem_ToolCall{ToolCall: item},
 			})
 			return
 		}
@@ -365,20 +356,16 @@ func (r *timelineToolRun) add(tcCtx *timelineToolCtx, rawItems *[]*corev1.Sessio
 	if wentBg || item.Status != corev1.SessionToolStatus_SESSION_TOOL_STATUS_OK {
 		r.flush(rawItems)
 		*rawItems = append(*rawItems, &corev1.SessionTimelineItem{
-			Id:          eventItemID(e.Seq),
-			Seq:         e.Seq,
-			EndSeq:      e.Seq,
-			TimestampMs: projection.EventTimeMs(e),
-			TurnId:      e.TurnId,
-			Kind:        &corev1.SessionTimelineItem_ToolCall{ToolCall: item},
+			Id:     eventItemID(e.Seq),
+			Seq:    e.Seq,
+			EndSeq: e.Seq,
+			Kind:   &corev1.SessionTimelineItem_ToolCall{ToolCall: item},
 		})
 		return
 	}
 	if len(r.items) == 0 {
 		r.key = eventItemID(e.Seq)
 		r.seq = e.Seq
-		r.ts = projection.EventTimeMs(e)
-		r.turnID = e.TurnId
 	}
 	r.items = append(r.items, item)
 	r.endSeq = e.Seq
@@ -519,7 +506,7 @@ func buildSessionTimeline(
 					headerTitle = header.Title
 				}
 				if !ui.timeline.viewerImagesValid || !proto.Equal(ui.timeline.viewerHeaderTitle, headerTitle) {
-					ui.timeline.viewerImages = images.CollectViewerImages(folded, ui.timeline.refsBySeq, caps.Name, home, headerTitle)
+					ui.timeline.viewerImages = images.CollectViewerImages(folded, ui.timeline.refsBySeq, ui.timeline.timeBySeq, caps.Name, home, headerTitle)
 					if headerTitle != nil {
 						ui.timeline.viewerHeaderTitle = proto.Clone(headerTitle).(*corev1.Text)
 					} else {
@@ -632,14 +619,27 @@ func buildSessionTimeline(
 	hasTurnTokenBase := false
 	var forkSources []forkSourceRef
 	var refsBySeq map[uint64][]*v1.ImageRef
-	recordRefs := func(seq uint64, refs []*v1.ImageRef) {
+	var timeBySeq map[uint64]int64
+	var turnIDBySeq map[uint64]string
+	recordRefs := func(seq uint64, refTS int64, refs []*v1.ImageRef) {
 		if len(refs) == 0 {
 			return
 		}
 		if refsBySeq == nil {
 			refsBySeq = make(map[uint64][]*v1.ImageRef)
+			timeBySeq = make(map[uint64]int64)
 		}
 		refsBySeq[seq] = refs
+		timeBySeq[seq] = refTS
+	}
+	recordTurnID := func(seq uint64, turnID string) {
+		if turnID == "" {
+			return
+		}
+		if turnIDBySeq == nil {
+			turnIDBySeq = make(map[uint64]string)
+		}
+		turnIDBySeq[seq] = turnID
 	}
 
 	for _, e := range events {
@@ -652,12 +652,10 @@ func buildSessionTimeline(
 		if projection.IsSkeleton(e) {
 			tools.flush(&rawItems)
 			rawItems = append(rawItems, &corev1.SessionTimelineItem{
-				Id:          key,
-				Seq:         e.Seq,
-				EndSeq:      e.Seq,
-				TimestampMs: ts,
-				TurnId:      e.TurnId,
-				Kind:        &corev1.SessionTimelineItem_Skeleton{Skeleton: &corev1.SessionSkeletonItem{Text: text.Msg(text.KeySessionSkeleton)}},
+				Id:     key,
+				Seq:    e.Seq,
+				EndSeq: e.Seq,
+				Kind:   &corev1.SessionTimelineItem_Skeleton{Skeleton: &corev1.SessionSkeletonItem{Text: text.Msg(text.KeySessionSkeleton)}},
 			})
 			continue
 		}
@@ -666,11 +664,9 @@ func buildSessionTimeline(
 			tools.flush(&rawItems)
 			preview := findPromptText(reqID, p, ui)
 			rawItems = append(rawItems, &corev1.SessionTimelineItem{
-				Id:          "u:" + reqID,
-				Seq:         e.Seq,
-				EndSeq:      e.Seq,
-				TimestampMs: ts,
-				TurnId:      e.TurnId,
+				Id:     "u:" + reqID,
+				Seq:    e.Seq,
+				EndSeq: e.Seq,
 				Kind: &corev1.SessionTimelineItem_InputState{
 					InputState: &corev1.SessionInputStateItem{
 						Kind:       corev1.SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_UNSENT_ON_EXIT,
@@ -699,7 +695,7 @@ func buildSessionTimeline(
 		case *v1.Event_ToolStarted:
 			if ce := callAt[e.Seq]; ce != nil {
 				if tc := ce.GetToolCall(); tc != nil {
-					recordRefs(ce.Seq, tc.Images)
+					recordRefs(ce.Seq, projection.EventTimeMs(ce), tc.Images)
 					tools.add(&tcCtx, &rawItems, ce, tc)
 				}
 			} else if r := runningBySeq[e.Seq]; r != nil || unfinishedSet[e.Seq] {
@@ -711,11 +707,9 @@ func buildSessionTimeline(
 					unfin = true
 				}
 				rawItems = append(rawItems, &corev1.SessionTimelineItem{
-					Id:          key,
-					Seq:         e.Seq,
-					EndSeq:      e.Seq,
-					TimestampMs: ts,
-					TurnId:      e.TurnId,
+					Id:     key,
+					Seq:    e.Seq,
+					EndSeq: e.Seq,
 					Kind: &corev1.SessionTimelineItem_ToolCall{
 						ToolCall: buildRunningToolView(e, rt, cwd, home, unfin),
 					},
@@ -725,7 +719,7 @@ func buildSessionTimeline(
 		case *v1.Event_ToolCall:
 			if !placed[e.Seq] {
 				if k.ToolCall != nil {
-					recordRefs(e.Seq, k.ToolCall.Images)
+					recordRefs(e.Seq, ts, k.ToolCall.Images)
 				}
 				tools.add(&tcCtx, &rawItems, e, k.ToolCall)
 			}
@@ -768,13 +762,11 @@ func buildSessionTimeline(
 					SizeText:    text.Plain(sharedfiles.FormatFileSize(sf.SizeBytes)),
 				})
 			}
-			recordRefs(e.Seq, um.Images)
+			recordRefs(e.Seq, ts, um.Images)
 			rawItems = append(rawItems, &corev1.SessionTimelineItem{
-				Id:          key,
-				Seq:         e.Seq,
-				EndSeq:      e.Seq,
-				TimestampMs: ts,
-				TurnId:      e.TurnId,
+				Id:     key,
+				Seq:    e.Seq,
+				EndSeq: e.Seq,
 				Kind: &corev1.SessionTimelineItem_UserMessage{
 					UserMessage: &corev1.SessionUserMessageItem{
 						Text:            clean,
@@ -796,12 +788,11 @@ func buildSessionTimeline(
 				continue
 			}
 			tools.flush(&rawItems)
+			recordTurnID(e.Seq, e.TurnId)
 			rawItems = append(rawItems, &corev1.SessionTimelineItem{
-				Id:          key,
-				Seq:         e.Seq,
-				EndSeq:      e.Seq,
-				TimestampMs: ts,
-				TurnId:      e.TurnId,
+				Id:     key,
+				Seq:    e.Seq,
+				EndSeq: e.Seq,
 				Kind: &corev1.SessionTimelineItem_NotifyReceipt{
 					NotifyReceipt: buildNotifyReceipt(e, k.ScheduledNotification, ts, replies, st.Cal),
 				},
@@ -813,11 +804,9 @@ func buildSessionTimeline(
 			}
 			tools.flush(&rawItems)
 			rawItems = append(rawItems, &corev1.SessionTimelineItem{
-				Id:          key,
-				Seq:         e.Seq,
-				EndSeq:      e.Seq,
-				TimestampMs: ts,
-				TurnId:      e.TurnId,
+				Id:     key,
+				Seq:    e.Seq,
+				EndSeq: e.Seq,
 				Kind: &corev1.SessionTimelineItem_AgentMessage{
 					AgentMessage: &corev1.SessionAgentMessageItem{
 						Markdown: k.AgentMessage.Text,
@@ -835,11 +824,9 @@ func buildSessionTimeline(
 				steps = append(steps, buildQuestionStep(st, q))
 			}
 			rawItems = append(rawItems, &corev1.SessionTimelineItem{
-				Id:          key,
-				Seq:         e.Seq,
-				EndSeq:      e.Seq,
-				TimestampMs: ts,
-				TurnId:      e.TurnId,
+				Id:     key,
+				Seq:    e.Seq,
+				EndSeq: e.Seq,
 				Kind: &corev1.SessionTimelineItem_AsyncQuestion{
 					AsyncQuestion: &corev1.SessionAsyncQuestionItem{
 						QuestionId: k.QuestionAsked.QuestionId,
@@ -854,11 +841,9 @@ func buildSessionTimeline(
 			}
 			tools.flush(&rawItems)
 			rawItems = append(rawItems, &corev1.SessionTimelineItem{
-				Id:          key,
-				Seq:         e.Seq,
-				EndSeq:      e.Seq,
-				TimestampMs: ts,
-				TurnId:      e.TurnId,
+				Id:     key,
+				Seq:    e.Seq,
+				EndSeq: e.Seq,
 				Kind: &corev1.SessionTimelineItem_Reasoning{
 					Reasoning: &corev1.SessionReasoningItem{
 						Markdown: k.Reasoning.Text,
@@ -893,11 +878,9 @@ func buildSessionTimeline(
 				tone = corev1.SessionNoteTone_SESSION_NOTE_TONE_POSITIVE
 			}
 			rawItems = append(rawItems, &corev1.SessionTimelineItem{
-				Id:          key,
-				Seq:         e.Seq,
-				EndSeq:      e.Seq,
-				TimestampMs: ts,
-				TurnId:      e.TurnId,
+				Id:     key,
+				Seq:    e.Seq,
+				EndSeq: e.Seq,
 				Kind: &corev1.SessionTimelineItem_Note{
 					Note: &corev1.SessionNoteItem{
 						Kind: corev1.SessionNoteKind_SESSION_NOTE_KIND_APPROVAL,
@@ -929,11 +912,9 @@ func buildSessionTimeline(
 				label = text.JoinLiteral("", label, src)
 			}
 			rawItems = append(rawItems, &corev1.SessionTimelineItem{
-				Id:          key,
-				Seq:         e.Seq,
-				EndSeq:      e.Seq,
-				TimestampMs: ts,
-				TurnId:      e.TurnId,
+				Id:     key,
+				Seq:    e.Seq,
+				EndSeq: e.Seq,
 				Kind: &corev1.SessionTimelineItem_Note{
 					Note: &corev1.SessionNoteItem{
 						Kind: corev1.SessionNoteKind_SESSION_NOTE_KIND_QUESTION,
@@ -948,13 +929,11 @@ func buildSessionTimeline(
 				continue
 			}
 			tools.flush(&rawItems)
-			recordRefs(e.Seq, k.ImageGenerated.Images)
+			recordRefs(e.Seq, ts, k.ImageGenerated.Images)
 			rawItems = append(rawItems, &corev1.SessionTimelineItem{
-				Id:          key,
-				Seq:         e.Seq,
-				EndSeq:      e.Seq,
-				TimestampMs: ts,
-				TurnId:      e.TurnId,
+				Id:     key,
+				Seq:    e.Seq,
+				EndSeq: e.Seq,
 				Kind: &corev1.SessionTimelineItem_GeneratedImages{
 					GeneratedImages: &corev1.SessionGeneratedImagesItem{
 						RevisedPrompt: k.ImageGenerated.RevisedPrompt,
@@ -970,11 +949,9 @@ func buildSessionTimeline(
 			}
 			tools.flush(&rawItems)
 			rawItems = append(rawItems, &corev1.SessionTimelineItem{
-				Id:          key,
-				Seq:         e.Seq,
-				EndSeq:      e.Seq,
-				TimestampMs: ts,
-				TurnId:      e.TurnId,
+				Id:     key,
+				Seq:    e.Seq,
+				EndSeq: e.Seq,
 				Kind: &corev1.SessionTimelineItem_Plan{
 					Plan: &corev1.SessionPlanItem{
 						Markdown: k.PlanProposed.Text,
@@ -987,14 +964,13 @@ func buildSessionTimeline(
 				continue
 			}
 			tools.flush(&rawItems)
+			recordTurnID(e.Seq, e.TurnId)
 			t := k.TurnEnded
 			if errReason := cliErrorTurnReason(t.Reason); errReason != "" {
 				rawItems = append(rawItems, &corev1.SessionTimelineItem{
-					Id:          key + "-error",
-					Seq:         e.Seq,
-					EndSeq:      e.Seq,
-					TimestampMs: ts,
-					TurnId:      e.TurnId,
+					Id:     key + "-error",
+					Seq:    e.Seq,
+					EndSeq: e.Seq,
 					Kind: &corev1.SessionTimelineItem_ErrorLine{
 						ErrorLine: &corev1.SessionErrorLineItem{
 							RawReason: errReason,
@@ -1004,11 +980,9 @@ func buildSessionTimeline(
 				})
 			} else if t.Outcome == v1.TurnOutcome_TURN_OUTCOME_ABORTED {
 				rawItems = append(rawItems, &corev1.SessionTimelineItem{
-					Id:          key + "-interrupted",
-					Seq:         e.Seq,
-					EndSeq:      e.Seq,
-					TimestampMs: ts,
-					TurnId:      e.TurnId,
+					Id:     key + "-interrupted",
+					Seq:    e.Seq,
+					EndSeq: e.Seq,
 					Kind: &corev1.SessionTimelineItem_Note{
 						Note: &corev1.SessionNoteItem{
 							Kind: corev1.SessionNoteKind_SESSION_NOTE_KIND_INTERRUPTED,
@@ -1035,11 +1009,9 @@ func buildSessionTimeline(
 			}
 			if t.DurationMs >= turnDurationMinMs {
 				rawItems = append(rawItems, &corev1.SessionTimelineItem{
-					Id:          key,
-					Seq:         e.Seq,
-					EndSeq:      e.Seq,
-					TimestampMs: ts,
-					TurnId:      e.TurnId,
+					Id:     key,
+					Seq:    e.Seq,
+					EndSeq: e.Seq,
 					Kind: &corev1.SessionTimelineItem_TurnEnd{
 						TurnEnd: &corev1.SessionTurnEndItem{
 							Outcome:     t.Outcome,
@@ -1059,12 +1031,10 @@ func buildSessionTimeline(
 			if note != nil {
 				tools.flush(&rawItems)
 				rawItems = append(rawItems, &corev1.SessionTimelineItem{
-					Id:          key,
-					Seq:         e.Seq,
-					EndSeq:      e.Seq,
-					TimestampMs: ts,
-					TurnId:      e.TurnId,
-					Kind:        &corev1.SessionTimelineItem_Note{Note: note},
+					Id:     key,
+					Seq:    e.Seq,
+					EndSeq: e.Seq,
+					Kind:   &corev1.SessionTimelineItem_Note{Note: note},
 				})
 			}
 
@@ -1073,11 +1043,9 @@ func buildSessionTimeline(
 				tools.flush(&rawItems)
 				changesTxt := terminalChangesText(ch.Changes, caps.Name)
 				rawItems = append(rawItems, &corev1.SessionTimelineItem{
-					Id:          key,
-					Seq:         e.Seq,
-					EndSeq:      e.Seq,
-					TimestampMs: ts,
-					TurnId:      e.TurnId,
+					Id:     key,
+					Seq:    e.Seq,
+					EndSeq: e.Seq,
 					Kind: &corev1.SessionTimelineItem_Note{
 						Note: &corev1.SessionNoteItem{
 							Kind: corev1.SessionNoteKind_SESSION_NOTE_KIND_TERMINAL_CHANGES,
@@ -1092,11 +1060,9 @@ func buildSessionTimeline(
 			if k.SessionState != nil && k.SessionState.Status == v1.SessionStatus_SESSION_STATUS_EXITED {
 				tools.flush(&rawItems)
 				rawItems = append(rawItems, &corev1.SessionTimelineItem{
-					Id:          key,
-					Seq:         e.Seq,
-					EndSeq:      e.Seq,
-					TimestampMs: ts,
-					TurnId:      e.TurnId,
+					Id:     key,
+					Seq:    e.Seq,
+					EndSeq: e.Seq,
 					Kind: &corev1.SessionTimelineItem_TurnEnd{
 						TurnEnd: &corev1.SessionTurnEndItem{
 							IsSessionEnded: true,
@@ -1116,11 +1082,9 @@ func buildSessionTimeline(
 				})
 				srcTitle := forkSourceTitle(sf.SourceSessionId, sf.SourceTitle, st, caps)
 				rawItems = append(rawItems, &corev1.SessionTimelineItem{
-					Id:          key,
-					Seq:         e.Seq,
-					EndSeq:      e.Seq,
-					TimestampMs: ts,
-					TurnId:      e.TurnId,
+					Id:     key,
+					Seq:    e.Seq,
+					EndSeq: e.Seq,
 					Kind: &corev1.SessionTimelineItem_ForkMarker{
 						ForkMarker: &corev1.SessionForkItem{
 							SourceSessionId: sf.SourceSessionId,
@@ -1142,7 +1106,7 @@ func buildSessionTimeline(
 		}
 	}
 	tools.flush(&rawItems)
-	placeReceiptsInTurns(rawItems)
+	placeReceiptsInTurns(rawItems, turnIDBySeq)
 
 	// Fold contiguous same-day quiet scheduled runs.
 	spans := findQuietSpans(events, p)
@@ -1157,7 +1121,7 @@ func buildSessionTimeline(
 	if header != nil && header.Found {
 		headerTitle = header.Title
 	}
-	viewerImages := images.CollectViewerImages(folded, refsBySeq, caps.Name, home, headerTitle)
+	viewerImages := images.CollectViewerImages(folded, refsBySeq, timeBySeq, caps.Name, home, headerTitle)
 	allSharedFiles := collectTimelineSharedFiles(folded)
 	if canUseCache {
 		cacheKey.forkSourceSig = computeForkSourceSig(forkSources, st)
@@ -1171,6 +1135,7 @@ func buildSessionTimeline(
 			rawItems:          rawItems,
 			spans:             spans,
 			refsBySeq:         refsBySeq,
+			timeBySeq:         timeBySeq,
 			allSharedFiles:    allSharedFiles,
 			viewerImages:      viewerImages,
 			viewerHeaderTitle: cachedHeaderTitle,
@@ -1963,10 +1928,9 @@ func buildInputStateTimelineItem(ip *projection.InputProjection, seq uint64, ts 
 		canRestore = preview != ""
 	}
 	return &corev1.SessionTimelineItem{
-		Id:          "is:" + ip.RequestId,
-		Seq:         seq,
-		EndSeq:      seq,
-		TimestampMs: ts,
+		Id:     "is:" + ip.RequestId,
+		Seq:    seq,
+		EndSeq: seq,
 		Kind: &corev1.SessionTimelineItem_InputState{
 			InputState: &corev1.SessionInputStateItem{
 				Kind:            kind,
@@ -2261,10 +2225,9 @@ func foldQuietScheduledItemsWithSpans(
 			}
 			title := text.Msg(text.KeySessionQuietChecks, text.ArgText("times", text.Join(text.KeyCommonListSeparator, timeParts...)))
 			out = append(out, &corev1.SessionTimelineItem{
-				Id:          groupID,
-				Seq:         sp.fromSeq,
-				EndSeq:      cur.endSeq,
-				TimestampMs: sp.timeMs,
+				Id:     groupID,
+				Seq:    sp.fromSeq,
+				EndSeq: cur.endSeq,
 				Kind: &corev1.SessionTimelineItem_QuietScheduledGroup{
 					QuietScheduledGroup: &corev1.SessionQuietScheduledGroupItem{
 						GroupId:         groupID,

@@ -43,16 +43,5 @@ public interface SecurityCryptoBatchItemOrBuilder extends
    */
   io.github.lewin671.remoteagent.core.proto.CryptoBatchAeadSealItem getAeadSeal();
 
-  /**
-   * <code>.remoteagent.core.v1.CryptoBatchSha256Item sha256 = 4 [json_name = "sha256"];</code>
-   * @return Whether the sha256 field is set.
-   */
-  boolean hasSha256();
-  /**
-   * <code>.remoteagent.core.v1.CryptoBatchSha256Item sha256 = 4 [json_name = "sha256"];</code>
-   * @return The sha256.
-   */
-  io.github.lewin671.remoteagent.core.proto.CryptoBatchSha256Item getSha256();
-
   public io.github.lewin671.remoteagent.core.proto.SecurityCryptoBatchItem.KindCase getKindCase();
 }

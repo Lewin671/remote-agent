@@ -961,50 +961,6 @@ func (x *CryptoBatchAeadSealItem) GetPlaintext() []byte {
 	return nil
 }
 
-type CryptoBatchSha256Item struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Data          []byte                 `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CryptoBatchSha256Item) Reset() {
-	*x = CryptoBatchSha256Item{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[9]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CryptoBatchSha256Item) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CryptoBatchSha256Item) ProtoMessage() {}
-
-func (x *CryptoBatchSha256Item) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[9]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CryptoBatchSha256Item.ProtoReflect.Descriptor instead.
-func (*CryptoBatchSha256Item) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{9}
-}
-
-func (x *CryptoBatchSha256Item) GetData() []byte {
-	if x != nil {
-		return x.Data
-	}
-	return nil
-}
-
 type SecurityCryptoBatchItem struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to Kind:
@@ -1012,7 +968,6 @@ type SecurityCryptoBatchItem struct {
 	//	*SecurityCryptoBatchItem_Verify
 	//	*SecurityCryptoBatchItem_AeadOpen
 	//	*SecurityCryptoBatchItem_AeadSeal
-	//	*SecurityCryptoBatchItem_Sha256
 	Kind          isSecurityCryptoBatchItem_Kind `protobuf_oneof:"kind"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1020,7 +975,7 @@ type SecurityCryptoBatchItem struct {
 
 func (x *SecurityCryptoBatchItem) Reset() {
 	*x = SecurityCryptoBatchItem{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[10]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1032,7 +987,7 @@ func (x *SecurityCryptoBatchItem) String() string {
 func (*SecurityCryptoBatchItem) ProtoMessage() {}
 
 func (x *SecurityCryptoBatchItem) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[10]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1045,7 +1000,7 @@ func (x *SecurityCryptoBatchItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityCryptoBatchItem.ProtoReflect.Descriptor instead.
 func (*SecurityCryptoBatchItem) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{10}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *SecurityCryptoBatchItem) GetKind() isSecurityCryptoBatchItem_Kind {
@@ -1082,15 +1037,6 @@ func (x *SecurityCryptoBatchItem) GetAeadSeal() *CryptoBatchAeadSealItem {
 	return nil
 }
 
-func (x *SecurityCryptoBatchItem) GetSha256() *CryptoBatchSha256Item {
-	if x != nil {
-		if x, ok := x.Kind.(*SecurityCryptoBatchItem_Sha256); ok {
-			return x.Sha256
-		}
-	}
-	return nil
-}
-
 type isSecurityCryptoBatchItem_Kind interface {
 	isSecurityCryptoBatchItem_Kind()
 }
@@ -1107,17 +1053,11 @@ type SecurityCryptoBatchItem_AeadSeal struct {
 	AeadSeal *CryptoBatchAeadSealItem `protobuf:"bytes,3,opt,name=aead_seal,json=aeadSeal,proto3,oneof"`
 }
 
-type SecurityCryptoBatchItem_Sha256 struct {
-	Sha256 *CryptoBatchSha256Item `protobuf:"bytes,4,opt,name=sha256,proto3,oneof"`
-}
-
 func (*SecurityCryptoBatchItem_Verify) isSecurityCryptoBatchItem_Kind() {}
 
 func (*SecurityCryptoBatchItem_AeadOpen) isSecurityCryptoBatchItem_Kind() {}
 
 func (*SecurityCryptoBatchItem_AeadSeal) isSecurityCryptoBatchItem_Kind() {}
-
-func (*SecurityCryptoBatchItem_Sha256) isSecurityCryptoBatchItem_Kind() {}
 
 type SecurityCryptoBatchEffect struct {
 	state         protoimpl.MessageState     `protogen:"open.v1"`
@@ -1129,7 +1069,7 @@ type SecurityCryptoBatchEffect struct {
 
 func (x *SecurityCryptoBatchEffect) Reset() {
 	*x = SecurityCryptoBatchEffect{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[11]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1141,7 +1081,7 @@ func (x *SecurityCryptoBatchEffect) String() string {
 func (*SecurityCryptoBatchEffect) ProtoMessage() {}
 
 func (x *SecurityCryptoBatchEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[11]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1154,7 +1094,7 @@ func (x *SecurityCryptoBatchEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityCryptoBatchEffect.ProtoReflect.Descriptor instead.
 func (*SecurityCryptoBatchEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{11}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *SecurityCryptoBatchEffect) GetOpId() uint64 {
@@ -1182,7 +1122,7 @@ type SecurityCryptoBatchResult struct {
 
 func (x *SecurityCryptoBatchResult) Reset() {
 	*x = SecurityCryptoBatchResult{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[12]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1194,7 +1134,7 @@ func (x *SecurityCryptoBatchResult) String() string {
 func (*SecurityCryptoBatchResult) ProtoMessage() {}
 
 func (x *SecurityCryptoBatchResult) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[12]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1207,7 +1147,7 @@ func (x *SecurityCryptoBatchResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityCryptoBatchResult.ProtoReflect.Descriptor instead.
 func (*SecurityCryptoBatchResult) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{12}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *SecurityCryptoBatchResult) GetOk() bool {
@@ -1242,7 +1182,7 @@ type SecurityCryptoBatchDoneEvent struct {
 
 func (x *SecurityCryptoBatchDoneEvent) Reset() {
 	*x = SecurityCryptoBatchDoneEvent{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[13]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1254,7 +1194,7 @@ func (x *SecurityCryptoBatchDoneEvent) String() string {
 func (*SecurityCryptoBatchDoneEvent) ProtoMessage() {}
 
 func (x *SecurityCryptoBatchDoneEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[13]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1267,7 +1207,7 @@ func (x *SecurityCryptoBatchDoneEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityCryptoBatchDoneEvent.ProtoReflect.Descriptor instead.
 func (*SecurityCryptoBatchDoneEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{13}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *SecurityCryptoBatchDoneEvent) GetOpId() uint64 {
@@ -1303,7 +1243,7 @@ type DemoMachine struct {
 
 func (x *DemoMachine) Reset() {
 	*x = DemoMachine{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[14]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1315,7 +1255,7 @@ func (x *DemoMachine) String() string {
 func (*DemoMachine) ProtoMessage() {}
 
 func (x *DemoMachine) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[14]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1328,7 +1268,7 @@ func (x *DemoMachine) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DemoMachine.ProtoReflect.Descriptor instead.
 func (*DemoMachine) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{14}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *DemoMachine) GetMachineId() string {
@@ -1374,7 +1314,7 @@ type DemoSession struct {
 
 func (x *DemoSession) Reset() {
 	*x = DemoSession{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[15]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1386,7 +1326,7 @@ func (x *DemoSession) String() string {
 func (*DemoSession) ProtoMessage() {}
 
 func (x *DemoSession) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[15]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1399,7 +1339,7 @@ func (x *DemoSession) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DemoSession.ProtoReflect.Descriptor instead.
 func (*DemoSession) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{15}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *DemoSession) GetSessionId() string {
@@ -1464,7 +1404,7 @@ type DemoDevice struct {
 
 func (x *DemoDevice) Reset() {
 	*x = DemoDevice{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[16]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1476,7 +1416,7 @@ func (x *DemoDevice) String() string {
 func (*DemoDevice) ProtoMessage() {}
 
 func (x *DemoDevice) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[16]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1489,7 +1429,7 @@ func (x *DemoDevice) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DemoDevice.ProtoReflect.Descriptor instead.
 func (*DemoDevice) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{16}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *DemoDevice) GetDeviceId() string {
@@ -1541,7 +1481,7 @@ type DemoSessionEvents struct {
 
 func (x *DemoSessionEvents) Reset() {
 	*x = DemoSessionEvents{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[17]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1553,7 +1493,7 @@ func (x *DemoSessionEvents) String() string {
 func (*DemoSessionEvents) ProtoMessage() {}
 
 func (x *DemoSessionEvents) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[17]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1566,7 +1506,7 @@ func (x *DemoSessionEvents) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DemoSessionEvents.ProtoReflect.Descriptor instead.
 func (*DemoSessionEvents) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{17}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *DemoSessionEvents) GetSessionId() string {
@@ -1633,7 +1573,7 @@ type DemoSecurity struct {
 
 func (x *DemoSecurity) Reset() {
 	*x = DemoSecurity{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[18]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1645,7 +1585,7 @@ func (x *DemoSecurity) String() string {
 func (*DemoSecurity) ProtoMessage() {}
 
 func (x *DemoSecurity) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[18]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1658,7 +1598,7 @@ func (x *DemoSecurity) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DemoSecurity.ProtoReflect.Descriptor instead.
 func (*DemoSecurity) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{18}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *DemoSecurity) GetIsMember() bool {
@@ -1770,7 +1710,7 @@ type DemoDirectReport struct {
 
 func (x *DemoDirectReport) Reset() {
 	*x = DemoDirectReport{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[19]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1782,7 +1722,7 @@ func (x *DemoDirectReport) String() string {
 func (*DemoDirectReport) ProtoMessage() {}
 
 func (x *DemoDirectReport) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[19]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1795,7 +1735,7 @@ func (x *DemoDirectReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DemoDirectReport.ProtoReflect.Descriptor instead.
 func (*DemoDirectReport) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{19}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *DemoDirectReport) GetMachineId() string {
@@ -1847,7 +1787,7 @@ type SeedDemoWorldEvent struct {
 
 func (x *SeedDemoWorldEvent) Reset() {
 	*x = SeedDemoWorldEvent{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[20]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1859,7 +1799,7 @@ func (x *SeedDemoWorldEvent) String() string {
 func (*SeedDemoWorldEvent) ProtoMessage() {}
 
 func (x *SeedDemoWorldEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[20]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1872,7 +1812,7 @@ func (x *SeedDemoWorldEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SeedDemoWorldEvent.ProtoReflect.Descriptor instead.
 func (*SeedDemoWorldEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{20}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *SeedDemoWorldEvent) GetMachines() []*DemoMachine {
@@ -2027,7 +1967,7 @@ type CacheStoredEvent struct {
 
 func (x *CacheStoredEvent) Reset() {
 	*x = CacheStoredEvent{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[21]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2039,7 +1979,7 @@ func (x *CacheStoredEvent) String() string {
 func (*CacheStoredEvent) ProtoMessage() {}
 
 func (x *CacheStoredEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[21]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2052,7 +1992,7 @@ func (x *CacheStoredEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CacheStoredEvent.ProtoReflect.Descriptor instead.
 func (*CacheStoredEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{21}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *CacheStoredEvent) GetSeq() uint64 {
@@ -2080,7 +2020,7 @@ type CacheWriteStoredEvents struct {
 
 func (x *CacheWriteStoredEvents) Reset() {
 	*x = CacheWriteStoredEvents{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[22]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2092,7 +2032,7 @@ func (x *CacheWriteStoredEvents) String() string {
 func (*CacheWriteStoredEvents) ProtoMessage() {}
 
 func (x *CacheWriteStoredEvents) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[22]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2105,7 +2045,7 @@ func (x *CacheWriteStoredEvents) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CacheWriteStoredEvents.ProtoReflect.Descriptor instead.
 func (*CacheWriteStoredEvents) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{22}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *CacheWriteStoredEvents) GetSessionId() string {
@@ -2141,7 +2081,7 @@ type SecurityKeyGenerateEffect struct {
 
 func (x *SecurityKeyGenerateEffect) Reset() {
 	*x = SecurityKeyGenerateEffect{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[23]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2153,7 +2093,7 @@ func (x *SecurityKeyGenerateEffect) String() string {
 func (*SecurityKeyGenerateEffect) ProtoMessage() {}
 
 func (x *SecurityKeyGenerateEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[23]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2166,7 +2106,7 @@ func (x *SecurityKeyGenerateEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityKeyGenerateEffect.ProtoReflect.Descriptor instead.
 func (*SecurityKeyGenerateEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{23}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *SecurityKeyGenerateEffect) GetOpId() uint64 {
@@ -2208,7 +2148,7 @@ type SecurityKeyGeneratedEvent struct {
 
 func (x *SecurityKeyGeneratedEvent) Reset() {
 	*x = SecurityKeyGeneratedEvent{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[24]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2220,7 +2160,7 @@ func (x *SecurityKeyGeneratedEvent) String() string {
 func (*SecurityKeyGeneratedEvent) ProtoMessage() {}
 
 func (x *SecurityKeyGeneratedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[24]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2233,7 +2173,7 @@ func (x *SecurityKeyGeneratedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityKeyGeneratedEvent.ProtoReflect.Descriptor instead.
 func (*SecurityKeyGeneratedEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{24}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *SecurityKeyGeneratedEvent) GetOpId() uint64 {
@@ -2267,7 +2207,7 @@ type SecurityEncapsulateRecipient struct {
 
 func (x *SecurityEncapsulateRecipient) Reset() {
 	*x = SecurityEncapsulateRecipient{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[25]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2279,7 +2219,7 @@ func (x *SecurityEncapsulateRecipient) String() string {
 func (*SecurityEncapsulateRecipient) ProtoMessage() {}
 
 func (x *SecurityEncapsulateRecipient) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[25]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2292,7 +2232,7 @@ func (x *SecurityEncapsulateRecipient) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityEncapsulateRecipient.ProtoReflect.Descriptor instead.
 func (*SecurityEncapsulateRecipient) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{25}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *SecurityEncapsulateRecipient) GetMemberId() string {
@@ -2319,7 +2259,7 @@ type SecurityKeyEncapsulateEffect struct {
 
 func (x *SecurityKeyEncapsulateEffect) Reset() {
 	*x = SecurityKeyEncapsulateEffect{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[26]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2331,7 +2271,7 @@ func (x *SecurityKeyEncapsulateEffect) String() string {
 func (*SecurityKeyEncapsulateEffect) ProtoMessage() {}
 
 func (x *SecurityKeyEncapsulateEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[26]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2344,7 +2284,7 @@ func (x *SecurityKeyEncapsulateEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityKeyEncapsulateEffect.ProtoReflect.Descriptor instead.
 func (*SecurityKeyEncapsulateEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{26}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *SecurityKeyEncapsulateEffect) GetOpId() uint64 {
@@ -2372,7 +2312,7 @@ type SecurityEncapsulatedPair struct {
 
 func (x *SecurityEncapsulatedPair) Reset() {
 	*x = SecurityEncapsulatedPair{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[27]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2384,7 +2324,7 @@ func (x *SecurityEncapsulatedPair) String() string {
 func (*SecurityEncapsulatedPair) ProtoMessage() {}
 
 func (x *SecurityEncapsulatedPair) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[27]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2397,7 +2337,7 @@ func (x *SecurityEncapsulatedPair) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityEncapsulatedPair.ProtoReflect.Descriptor instead.
 func (*SecurityEncapsulatedPair) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{27}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *SecurityEncapsulatedPair) GetMemberId() string {
@@ -2432,7 +2372,7 @@ type SecurityKeyEncapsulatedEvent struct {
 
 func (x *SecurityKeyEncapsulatedEvent) Reset() {
 	*x = SecurityKeyEncapsulatedEvent{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[28]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2444,7 +2384,7 @@ func (x *SecurityKeyEncapsulatedEvent) String() string {
 func (*SecurityKeyEncapsulatedEvent) ProtoMessage() {}
 
 func (x *SecurityKeyEncapsulatedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[28]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2457,7 +2397,7 @@ func (x *SecurityKeyEncapsulatedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityKeyEncapsulatedEvent.ProtoReflect.Descriptor instead.
 func (*SecurityKeyEncapsulatedEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{28}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *SecurityKeyEncapsulatedEvent) GetOpId() uint64 {
@@ -2491,7 +2431,7 @@ type SecurityKeyDiscardEffect struct {
 
 func (x *SecurityKeyDiscardEffect) Reset() {
 	*x = SecurityKeyDiscardEffect{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[29]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2503,7 +2443,7 @@ func (x *SecurityKeyDiscardEffect) String() string {
 func (*SecurityKeyDiscardEffect) ProtoMessage() {}
 
 func (x *SecurityKeyDiscardEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[29]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2516,7 +2456,7 @@ func (x *SecurityKeyDiscardEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityKeyDiscardEffect.ProtoReflect.Descriptor instead.
 func (*SecurityKeyDiscardEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{29}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *SecurityKeyDiscardEffect) GetKeyKind() SecurityKeyKind {
@@ -2545,7 +2485,7 @@ type SecurityStorageEntry struct {
 
 func (x *SecurityStorageEntry) Reset() {
 	*x = SecurityStorageEntry{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[30]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2557,7 +2497,7 @@ func (x *SecurityStorageEntry) String() string {
 func (*SecurityStorageEntry) ProtoMessage() {}
 
 func (x *SecurityStorageEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[30]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2570,7 +2510,7 @@ func (x *SecurityStorageEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityStorageEntry.ProtoReflect.Descriptor instead.
 func (*SecurityStorageEntry) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{30}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *SecurityStorageEntry) GetBucket() SecurityStoreBucket {
@@ -2616,7 +2556,7 @@ type SecurityStorageWrite struct {
 
 func (x *SecurityStorageWrite) Reset() {
 	*x = SecurityStorageWrite{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[31]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2628,7 +2568,7 @@ func (x *SecurityStorageWrite) String() string {
 func (*SecurityStorageWrite) ProtoMessage() {}
 
 func (x *SecurityStorageWrite) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[31]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2641,7 +2581,7 @@ func (x *SecurityStorageWrite) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityStorageWrite.ProtoReflect.Descriptor instead.
 func (*SecurityStorageWrite) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{31}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *SecurityStorageWrite) GetBucket() SecurityStoreBucket {
@@ -2714,7 +2654,7 @@ type SecurityStorageEffect struct {
 
 func (x *SecurityStorageEffect) Reset() {
 	*x = SecurityStorageEffect{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[32]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2726,7 +2666,7 @@ func (x *SecurityStorageEffect) String() string {
 func (*SecurityStorageEffect) ProtoMessage() {}
 
 func (x *SecurityStorageEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[32]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2739,7 +2679,7 @@ func (x *SecurityStorageEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityStorageEffect.ProtoReflect.Descriptor instead.
 func (*SecurityStorageEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{32}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *SecurityStorageEffect) GetOpId() uint64 {
@@ -2855,7 +2795,7 @@ type SecurityStorageResultEvent struct {
 
 func (x *SecurityStorageResultEvent) Reset() {
 	*x = SecurityStorageResultEvent{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[33]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2867,7 +2807,7 @@ func (x *SecurityStorageResultEvent) String() string {
 func (*SecurityStorageResultEvent) ProtoMessage() {}
 
 func (x *SecurityStorageResultEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[33]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2880,7 +2820,7 @@ func (x *SecurityStorageResultEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityStorageResultEvent.ProtoReflect.Descriptor instead.
 func (*SecurityStorageResultEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{33}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *SecurityStorageResultEvent) GetOpId() uint64 {
@@ -2992,7 +2932,7 @@ type SecurityTokenUpdatedEffect struct {
 
 func (x *SecurityTokenUpdatedEffect) Reset() {
 	*x = SecurityTokenUpdatedEffect{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[34]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3004,7 +2944,7 @@ func (x *SecurityTokenUpdatedEffect) String() string {
 func (*SecurityTokenUpdatedEffect) ProtoMessage() {}
 
 func (x *SecurityTokenUpdatedEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[34]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3017,7 +2957,7 @@ func (x *SecurityTokenUpdatedEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityTokenUpdatedEffect.ProtoReflect.Descriptor instead.
 func (*SecurityTokenUpdatedEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{34}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *SecurityTokenUpdatedEffect) GetToken() string {
@@ -3062,7 +3002,7 @@ type SecurityPendingOpSummary struct {
 
 func (x *SecurityPendingOpSummary) Reset() {
 	*x = SecurityPendingOpSummary{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[35]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3074,7 +3014,7 @@ func (x *SecurityPendingOpSummary) String() string {
 func (*SecurityPendingOpSummary) ProtoMessage() {}
 
 func (x *SecurityPendingOpSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[35]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3087,7 +3027,7 @@ func (x *SecurityPendingOpSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityPendingOpSummary.ProtoReflect.Descriptor instead.
 func (*SecurityPendingOpSummary) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{35}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *SecurityPendingOpSummary) GetKind() string {
@@ -3213,7 +3153,7 @@ type SecurityWorkflowStatus struct {
 
 func (x *SecurityWorkflowStatus) Reset() {
 	*x = SecurityWorkflowStatus{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[36]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3225,7 +3165,7 @@ func (x *SecurityWorkflowStatus) String() string {
 func (*SecurityWorkflowStatus) ProtoMessage() {}
 
 func (x *SecurityWorkflowStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[36]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3238,7 +3178,7 @@ func (x *SecurityWorkflowStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityWorkflowStatus.ProtoReflect.Descriptor instead.
 func (*SecurityWorkflowStatus) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{36}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *SecurityWorkflowStatus) GetBootstrap() SecurityBootstrapKind {
@@ -3424,7 +3364,7 @@ type SecurityPairingReplacementCandidate struct {
 
 func (x *SecurityPairingReplacementCandidate) Reset() {
 	*x = SecurityPairingReplacementCandidate{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[37]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3436,7 +3376,7 @@ func (x *SecurityPairingReplacementCandidate) String() string {
 func (*SecurityPairingReplacementCandidate) ProtoMessage() {}
 
 func (x *SecurityPairingReplacementCandidate) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[37]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3449,7 +3389,7 @@ func (x *SecurityPairingReplacementCandidate) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use SecurityPairingReplacementCandidate.ProtoReflect.Descriptor instead.
 func (*SecurityPairingReplacementCandidate) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{37}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *SecurityPairingReplacementCandidate) GetDeviceId() string {
@@ -3525,7 +3465,7 @@ type SecurityPairingInfo struct {
 
 func (x *SecurityPairingInfo) Reset() {
 	*x = SecurityPairingInfo{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[38]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3537,7 +3477,7 @@ func (x *SecurityPairingInfo) String() string {
 func (*SecurityPairingInfo) ProtoMessage() {}
 
 func (x *SecurityPairingInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[38]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3550,7 +3490,7 @@ func (x *SecurityPairingInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityPairingInfo.ProtoReflect.Descriptor instead.
 func (*SecurityPairingInfo) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{38}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *SecurityPairingInfo) GetPairingId() string {
@@ -3665,254 +3605,6 @@ func (x *SecurityPairingInfo) GetRemoveOldNotice() *Text {
 	return nil
 }
 
-type SecurityRecoveryInfo struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	RecoveryId    string                 `protobuf:"bytes,1,opt,name=recovery_id,json=recoveryId,proto3" json:"recovery_id,omitempty"`
-	ReadyMs       int64                  `protobuf:"varint,3,opt,name=ready_ms,json=readyMs,proto3" json:"ready_ms,omitempty"`
-	RecoveryPhase SecurityRecoveryPhase  `protobuf:"varint,4,opt,name=recovery_phase,json=recoveryPhase,proto3,enum=remoteagent.core.v1.SecurityRecoveryPhase" json:"recovery_phase,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *SecurityRecoveryInfo) Reset() {
-	*x = SecurityRecoveryInfo{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[39]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SecurityRecoveryInfo) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SecurityRecoveryInfo) ProtoMessage() {}
-
-func (x *SecurityRecoveryInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[39]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SecurityRecoveryInfo.ProtoReflect.Descriptor instead.
-func (*SecurityRecoveryInfo) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{39}
-}
-
-func (x *SecurityRecoveryInfo) GetRecoveryId() string {
-	if x != nil {
-		return x.RecoveryId
-	}
-	return ""
-}
-
-func (x *SecurityRecoveryInfo) GetReadyMs() int64 {
-	if x != nil {
-		return x.ReadyMs
-	}
-	return 0
-}
-
-func (x *SecurityRecoveryInfo) GetRecoveryPhase() SecurityRecoveryPhase {
-	if x != nil {
-		return x.RecoveryPhase
-	}
-	return SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_UNSPECIFIED
-}
-
-type SecurityHandoffCandidate struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	DeviceId      string                 `protobuf:"bytes,1,opt,name=device_id,json=deviceId,proto3" json:"device_id,omitempty"`
-	RecoveryEd    []byte                 `protobuf:"bytes,2,opt,name=recovery_ed,json=recoveryEd,proto3" json:"recovery_ed,omitempty"`
-	DisplayName   string                 `protobuf:"bytes,3,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *SecurityHandoffCandidate) Reset() {
-	*x = SecurityHandoffCandidate{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[40]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SecurityHandoffCandidate) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SecurityHandoffCandidate) ProtoMessage() {}
-
-func (x *SecurityHandoffCandidate) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[40]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SecurityHandoffCandidate.ProtoReflect.Descriptor instead.
-func (*SecurityHandoffCandidate) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{40}
-}
-
-func (x *SecurityHandoffCandidate) GetDeviceId() string {
-	if x != nil {
-		return x.DeviceId
-	}
-	return ""
-}
-
-func (x *SecurityHandoffCandidate) GetRecoveryEd() []byte {
-	if x != nil {
-		return x.RecoveryEd
-	}
-	return nil
-}
-
-func (x *SecurityHandoffCandidate) GetDisplayName() string {
-	if x != nil {
-		return x.DisplayName
-	}
-	return ""
-}
-
-type SecurityExitAdvice struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Authority     bool                   `protobuf:"varint,1,opt,name=authority,proto3" json:"authority,omitempty"`
-	Unresolved    bool                   `protobuf:"varint,2,opt,name=unresolved,proto3" json:"unresolved,omitempty"`
-	MessageText   *Text                  `protobuf:"bytes,4,opt,name=message_text,json=messageText,proto3" json:"message_text,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *SecurityExitAdvice) Reset() {
-	*x = SecurityExitAdvice{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[41]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SecurityExitAdvice) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SecurityExitAdvice) ProtoMessage() {}
-
-func (x *SecurityExitAdvice) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[41]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SecurityExitAdvice.ProtoReflect.Descriptor instead.
-func (*SecurityExitAdvice) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{41}
-}
-
-func (x *SecurityExitAdvice) GetAuthority() bool {
-	if x != nil {
-		return x.Authority
-	}
-	return false
-}
-
-func (x *SecurityExitAdvice) GetUnresolved() bool {
-	if x != nil {
-		return x.Unresolved
-	}
-	return false
-}
-
-func (x *SecurityExitAdvice) GetMessageText() *Text {
-	if x != nil {
-		return x.MessageText
-	}
-	return nil
-}
-
-type SecurityAccountAdopted struct {
-	state                 protoimpl.MessageState `protogen:"open.v1"`
-	Server                string                 `protobuf:"bytes,1,opt,name=server,proto3" json:"server,omitempty"`
-	DeviceId              string                 `protobuf:"bytes,2,opt,name=device_id,json=deviceId,proto3" json:"device_id,omitempty"`
-	AccountId             string                 `protobuf:"bytes,3,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
-	NeedsRecoveryRotation bool                   `protobuf:"varint,4,opt,name=needs_recovery_rotation,json=needsRecoveryRotation,proto3" json:"needs_recovery_rotation,omitempty"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
-}
-
-func (x *SecurityAccountAdopted) Reset() {
-	*x = SecurityAccountAdopted{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[42]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SecurityAccountAdopted) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SecurityAccountAdopted) ProtoMessage() {}
-
-func (x *SecurityAccountAdopted) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[42]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SecurityAccountAdopted.ProtoReflect.Descriptor instead.
-func (*SecurityAccountAdopted) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{42}
-}
-
-func (x *SecurityAccountAdopted) GetServer() string {
-	if x != nil {
-		return x.Server
-	}
-	return ""
-}
-
-func (x *SecurityAccountAdopted) GetDeviceId() string {
-	if x != nil {
-		return x.DeviceId
-	}
-	return ""
-}
-
-func (x *SecurityAccountAdopted) GetAccountId() string {
-	if x != nil {
-		return x.AccountId
-	}
-	return ""
-}
-
-func (x *SecurityAccountAdopted) GetNeedsRecoveryRotation() bool {
-	if x != nil {
-		return x.NeedsRecoveryRotation
-	}
-	return false
-}
-
 type SecurityActionEmpty struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -3921,7 +3613,7 @@ type SecurityActionEmpty struct {
 
 func (x *SecurityActionEmpty) Reset() {
 	*x = SecurityActionEmpty{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[43]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3933,7 +3625,7 @@ func (x *SecurityActionEmpty) String() string {
 func (*SecurityActionEmpty) ProtoMessage() {}
 
 func (x *SecurityActionEmpty) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[43]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3946,7 +3638,7 @@ func (x *SecurityActionEmpty) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityActionEmpty.ProtoReflect.Descriptor instead.
 func (*SecurityActionEmpty) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{43}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{38}
 }
 
 type SecurityBoolAction struct {
@@ -3958,7 +3650,7 @@ type SecurityBoolAction struct {
 
 func (x *SecurityBoolAction) Reset() {
 	*x = SecurityBoolAction{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[44]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3970,7 +3662,7 @@ func (x *SecurityBoolAction) String() string {
 func (*SecurityBoolAction) ProtoMessage() {}
 
 func (x *SecurityBoolAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[44]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3983,7 +3675,7 @@ func (x *SecurityBoolAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityBoolAction.ProtoReflect.Descriptor instead.
 func (*SecurityBoolAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{44}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *SecurityBoolAction) GetFlag() bool {
@@ -4002,7 +3694,7 @@ type SecurityStringAction struct {
 
 func (x *SecurityStringAction) Reset() {
 	*x = SecurityStringAction{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[45]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4014,7 +3706,7 @@ func (x *SecurityStringAction) String() string {
 func (*SecurityStringAction) ProtoMessage() {}
 
 func (x *SecurityStringAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[45]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4027,7 +3719,7 @@ func (x *SecurityStringAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityStringAction.ProtoReflect.Descriptor instead.
 func (*SecurityStringAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{45}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *SecurityStringAction) GetValue() string {
@@ -4047,7 +3739,7 @@ type SecuritySyncNowAction struct {
 
 func (x *SecuritySyncNowAction) Reset() {
 	*x = SecuritySyncNowAction{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[46]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4059,7 +3751,7 @@ func (x *SecuritySyncNowAction) String() string {
 func (*SecuritySyncNowAction) ProtoMessage() {}
 
 func (x *SecuritySyncNowAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[46]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4072,7 +3764,7 @@ func (x *SecuritySyncNowAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecuritySyncNowAction.ProtoReflect.Descriptor instead.
 func (*SecuritySyncNowAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{46}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *SecuritySyncNowAction) GetTouch() bool {
@@ -4099,7 +3791,7 @@ type SecurityPrepareCreationAction struct {
 
 func (x *SecurityPrepareCreationAction) Reset() {
 	*x = SecurityPrepareCreationAction{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[47]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4111,7 +3803,7 @@ func (x *SecurityPrepareCreationAction) String() string {
 func (*SecurityPrepareCreationAction) ProtoMessage() {}
 
 func (x *SecurityPrepareCreationAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[47]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4124,7 +3816,7 @@ func (x *SecurityPrepareCreationAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityPrepareCreationAction.ProtoReflect.Descriptor instead.
 func (*SecurityPrepareCreationAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{47}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *SecurityPrepareCreationAction) GetServer() string {
@@ -4141,58 +3833,6 @@ func (x *SecurityPrepareCreationAction) GetStoragePersisted() bool {
 	return false
 }
 
-type SecurityServerCodeAction struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Server        string                 `protobuf:"bytes,1,opt,name=server,proto3" json:"server,omitempty"`
-	Code          string                 `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *SecurityServerCodeAction) Reset() {
-	*x = SecurityServerCodeAction{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[48]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SecurityServerCodeAction) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SecurityServerCodeAction) ProtoMessage() {}
-
-func (x *SecurityServerCodeAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[48]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SecurityServerCodeAction.ProtoReflect.Descriptor instead.
-func (*SecurityServerCodeAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{48}
-}
-
-func (x *SecurityServerCodeAction) GetServer() string {
-	if x != nil {
-		return x.Server
-	}
-	return ""
-}
-
-func (x *SecurityServerCodeAction) GetCode() string {
-	if x != nil {
-		return x.Code
-	}
-	return ""
-}
-
 type SecurityStartPairingAction struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
 	WebOrigin        string                 `protobuf:"bytes,1,opt,name=web_origin,json=webOrigin,proto3" json:"web_origin,omitempty"`
@@ -4203,7 +3843,7 @@ type SecurityStartPairingAction struct {
 
 func (x *SecurityStartPairingAction) Reset() {
 	*x = SecurityStartPairingAction{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[49]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4215,7 +3855,7 @@ func (x *SecurityStartPairingAction) String() string {
 func (*SecurityStartPairingAction) ProtoMessage() {}
 
 func (x *SecurityStartPairingAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[49]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4228,7 +3868,7 @@ func (x *SecurityStartPairingAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityStartPairingAction.ProtoReflect.Descriptor instead.
 func (*SecurityStartPairingAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{49}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *SecurityStartPairingAction) GetWebOrigin() string {
@@ -4256,7 +3896,7 @@ type SecurityApprovePairingAction struct {
 
 func (x *SecurityApprovePairingAction) Reset() {
 	*x = SecurityApprovePairingAction{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[50]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4268,7 +3908,7 @@ func (x *SecurityApprovePairingAction) String() string {
 func (*SecurityApprovePairingAction) ProtoMessage() {}
 
 func (x *SecurityApprovePairingAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[50]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4281,7 +3921,7 @@ func (x *SecurityApprovePairingAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityApprovePairingAction.ProtoReflect.Descriptor instead.
 func (*SecurityApprovePairingAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{50}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *SecurityApprovePairingAction) GetPairingId() string {
@@ -4321,7 +3961,7 @@ type SecurityStartJoinPairingAction struct {
 
 func (x *SecurityStartJoinPairingAction) Reset() {
 	*x = SecurityStartJoinPairingAction{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[51]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4333,7 +3973,7 @@ func (x *SecurityStartJoinPairingAction) String() string {
 func (*SecurityStartJoinPairingAction) ProtoMessage() {}
 
 func (x *SecurityStartJoinPairingAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[51]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4346,7 +3986,7 @@ func (x *SecurityStartJoinPairingAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityStartJoinPairingAction.ProtoReflect.Descriptor instead.
 func (*SecurityStartJoinPairingAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{51}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *SecurityStartJoinPairingAction) GetServer() string {
@@ -4414,39 +4054,15 @@ type SecurityWorkflowActionEvent struct {
 	//	*SecurityWorkflowActionEvent_DismissUpgradeNotice
 	//	*SecurityWorkflowActionEvent_SyncNow
 	//	*SecurityWorkflowActionEvent_RenewLease
-	//	*SecurityWorkflowActionEvent_ResumePendingOp
-	//	*SecurityWorkflowActionEvent_DiscardPendingOp
 	//	*SecurityWorkflowActionEvent_PrepareCreation
 	//	*SecurityWorkflowActionEvent_ConfirmCreationCodeSaved
-	//	*SecurityWorkflowActionEvent_ContinueCreation
-	//	*SecurityWorkflowActionEvent_AdoptCreationWithoutCode
-	//	*SecurityWorkflowActionEvent_PrepareRecoveryRotation
-	//	*SecurityWorkflowActionEvent_ConfirmRecoveryRotation
-	//	*SecurityWorkflowActionEvent_PrepareHandoffCode
-	//	*SecurityWorkflowActionEvent_PublishHandoffOffer
-	//	*SecurityWorkflowActionEvent_HandoffAuthority
-	//	*SecurityWorkflowActionEvent_CompleteAccountPublicProfile
 	//	*SecurityWorkflowActionEvent_StartPairing
 	//	*SecurityWorkflowActionEvent_PollPairing
 	//	*SecurityWorkflowActionEvent_ApprovePairing
-	//	*SecurityWorkflowActionEvent_FinishPairingDelivery
-	//	*SecurityWorkflowActionEvent_CancelPairing
 	//	*SecurityWorkflowActionEvent_StartJoinPairing
 	//	*SecurityWorkflowActionEvent_ConfirmJoinSas
 	//	*SecurityWorkflowActionEvent_CancelJoinPairing
-	//	*SecurityWorkflowActionEvent_PrepareEmergencyRecovery
-	//	*SecurityWorkflowActionEvent_ContinueRecoverySigning
-	//	*SecurityWorkflowActionEvent_ConfirmRecoveryCodeSaved
-	//	*SecurityWorkflowActionEvent_ResumeRecovery
-	//	*SecurityWorkflowActionEvent_CompleteRecovery
-	//	*SecurityWorkflowActionEvent_DiscardUnsignedRecovery
-	//	*SecurityWorkflowActionEvent_DiscardRejectedRecovery
-	//	*SecurityWorkflowActionEvent_CheckExitAdvice
-	//	*SecurityWorkflowActionEvent_ClearSecurity
-	//	*SecurityWorkflowActionEvent_ListHandoffCandidates
 	//	*SecurityWorkflowActionEvent_GetStatus
-	//	*SecurityWorkflowActionEvent_CheckRetainedDenied
-	//	*SecurityWorkflowActionEvent_RepublishRecoveryObjects
 	Action        isSecurityWorkflowActionEvent_Action `protobuf_oneof:"action"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -4454,7 +4070,7 @@ type SecurityWorkflowActionEvent struct {
 
 func (x *SecurityWorkflowActionEvent) Reset() {
 	*x = SecurityWorkflowActionEvent{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[52]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4466,7 +4082,7 @@ func (x *SecurityWorkflowActionEvent) String() string {
 func (*SecurityWorkflowActionEvent) ProtoMessage() {}
 
 func (x *SecurityWorkflowActionEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[52]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4479,7 +4095,7 @@ func (x *SecurityWorkflowActionEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityWorkflowActionEvent.ProtoReflect.Descriptor instead.
 func (*SecurityWorkflowActionEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{52}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *SecurityWorkflowActionEvent) GetActionId() uint64 {
@@ -4532,24 +4148,6 @@ func (x *SecurityWorkflowActionEvent) GetRenewLease() *SecurityBoolAction {
 	return nil
 }
 
-func (x *SecurityWorkflowActionEvent) GetResumePendingOp() *SecurityActionEmpty {
-	if x != nil {
-		if x, ok := x.Action.(*SecurityWorkflowActionEvent_ResumePendingOp); ok {
-			return x.ResumePendingOp
-		}
-	}
-	return nil
-}
-
-func (x *SecurityWorkflowActionEvent) GetDiscardPendingOp() *SecurityBoolAction {
-	if x != nil {
-		if x, ok := x.Action.(*SecurityWorkflowActionEvent_DiscardPendingOp); ok {
-			return x.DiscardPendingOp
-		}
-	}
-	return nil
-}
-
 func (x *SecurityWorkflowActionEvent) GetPrepareCreation() *SecurityPrepareCreationAction {
 	if x != nil {
 		if x, ok := x.Action.(*SecurityWorkflowActionEvent_PrepareCreation); ok {
@@ -4563,78 +4161,6 @@ func (x *SecurityWorkflowActionEvent) GetConfirmCreationCodeSaved() *SecurityAct
 	if x != nil {
 		if x, ok := x.Action.(*SecurityWorkflowActionEvent_ConfirmCreationCodeSaved); ok {
 			return x.ConfirmCreationCodeSaved
-		}
-	}
-	return nil
-}
-
-func (x *SecurityWorkflowActionEvent) GetContinueCreation() *SecurityStringAction {
-	if x != nil {
-		if x, ok := x.Action.(*SecurityWorkflowActionEvent_ContinueCreation); ok {
-			return x.ContinueCreation
-		}
-	}
-	return nil
-}
-
-func (x *SecurityWorkflowActionEvent) GetAdoptCreationWithoutCode() *SecurityActionEmpty {
-	if x != nil {
-		if x, ok := x.Action.(*SecurityWorkflowActionEvent_AdoptCreationWithoutCode); ok {
-			return x.AdoptCreationWithoutCode
-		}
-	}
-	return nil
-}
-
-func (x *SecurityWorkflowActionEvent) GetPrepareRecoveryRotation() *SecurityActionEmpty {
-	if x != nil {
-		if x, ok := x.Action.(*SecurityWorkflowActionEvent_PrepareRecoveryRotation); ok {
-			return x.PrepareRecoveryRotation
-		}
-	}
-	return nil
-}
-
-func (x *SecurityWorkflowActionEvent) GetConfirmRecoveryRotation() *SecurityActionEmpty {
-	if x != nil {
-		if x, ok := x.Action.(*SecurityWorkflowActionEvent_ConfirmRecoveryRotation); ok {
-			return x.ConfirmRecoveryRotation
-		}
-	}
-	return nil
-}
-
-func (x *SecurityWorkflowActionEvent) GetPrepareHandoffCode() *SecurityBoolAction {
-	if x != nil {
-		if x, ok := x.Action.(*SecurityWorkflowActionEvent_PrepareHandoffCode); ok {
-			return x.PrepareHandoffCode
-		}
-	}
-	return nil
-}
-
-func (x *SecurityWorkflowActionEvent) GetPublishHandoffOffer() *SecurityActionEmpty {
-	if x != nil {
-		if x, ok := x.Action.(*SecurityWorkflowActionEvent_PublishHandoffOffer); ok {
-			return x.PublishHandoffOffer
-		}
-	}
-	return nil
-}
-
-func (x *SecurityWorkflowActionEvent) GetHandoffAuthority() *SecurityStringAction {
-	if x != nil {
-		if x, ok := x.Action.(*SecurityWorkflowActionEvent_HandoffAuthority); ok {
-			return x.HandoffAuthority
-		}
-	}
-	return nil
-}
-
-func (x *SecurityWorkflowActionEvent) GetCompleteAccountPublicProfile() *SecurityServerCodeAction {
-	if x != nil {
-		if x, ok := x.Action.(*SecurityWorkflowActionEvent_CompleteAccountPublicProfile); ok {
-			return x.CompleteAccountPublicProfile
 		}
 	}
 	return nil
@@ -4667,24 +4193,6 @@ func (x *SecurityWorkflowActionEvent) GetApprovePairing() *SecurityApprovePairin
 	return nil
 }
 
-func (x *SecurityWorkflowActionEvent) GetFinishPairingDelivery() *SecurityStringAction {
-	if x != nil {
-		if x, ok := x.Action.(*SecurityWorkflowActionEvent_FinishPairingDelivery); ok {
-			return x.FinishPairingDelivery
-		}
-	}
-	return nil
-}
-
-func (x *SecurityWorkflowActionEvent) GetCancelPairing() *SecurityStringAction {
-	if x != nil {
-		if x, ok := x.Action.(*SecurityWorkflowActionEvent_CancelPairing); ok {
-			return x.CancelPairing
-		}
-	}
-	return nil
-}
-
 func (x *SecurityWorkflowActionEvent) GetStartJoinPairing() *SecurityStartJoinPairingAction {
 	if x != nil {
 		if x, ok := x.Action.(*SecurityWorkflowActionEvent_StartJoinPairing); ok {
@@ -4712,118 +4220,10 @@ func (x *SecurityWorkflowActionEvent) GetCancelJoinPairing() *SecurityStringActi
 	return nil
 }
 
-func (x *SecurityWorkflowActionEvent) GetPrepareEmergencyRecovery() *SecurityServerCodeAction {
-	if x != nil {
-		if x, ok := x.Action.(*SecurityWorkflowActionEvent_PrepareEmergencyRecovery); ok {
-			return x.PrepareEmergencyRecovery
-		}
-	}
-	return nil
-}
-
-func (x *SecurityWorkflowActionEvent) GetContinueRecoverySigning() *SecurityStringAction {
-	if x != nil {
-		if x, ok := x.Action.(*SecurityWorkflowActionEvent_ContinueRecoverySigning); ok {
-			return x.ContinueRecoverySigning
-		}
-	}
-	return nil
-}
-
-func (x *SecurityWorkflowActionEvent) GetConfirmRecoveryCodeSaved() *SecurityActionEmpty {
-	if x != nil {
-		if x, ok := x.Action.(*SecurityWorkflowActionEvent_ConfirmRecoveryCodeSaved); ok {
-			return x.ConfirmRecoveryCodeSaved
-		}
-	}
-	return nil
-}
-
-func (x *SecurityWorkflowActionEvent) GetResumeRecovery() *SecurityActionEmpty {
-	if x != nil {
-		if x, ok := x.Action.(*SecurityWorkflowActionEvent_ResumeRecovery); ok {
-			return x.ResumeRecovery
-		}
-	}
-	return nil
-}
-
-func (x *SecurityWorkflowActionEvent) GetCompleteRecovery() *SecurityActionEmpty {
-	if x != nil {
-		if x, ok := x.Action.(*SecurityWorkflowActionEvent_CompleteRecovery); ok {
-			return x.CompleteRecovery
-		}
-	}
-	return nil
-}
-
-func (x *SecurityWorkflowActionEvent) GetDiscardUnsignedRecovery() *SecurityActionEmpty {
-	if x != nil {
-		if x, ok := x.Action.(*SecurityWorkflowActionEvent_DiscardUnsignedRecovery); ok {
-			return x.DiscardUnsignedRecovery
-		}
-	}
-	return nil
-}
-
-func (x *SecurityWorkflowActionEvent) GetDiscardRejectedRecovery() *SecurityActionEmpty {
-	if x != nil {
-		if x, ok := x.Action.(*SecurityWorkflowActionEvent_DiscardRejectedRecovery); ok {
-			return x.DiscardRejectedRecovery
-		}
-	}
-	return nil
-}
-
-func (x *SecurityWorkflowActionEvent) GetCheckExitAdvice() *SecurityActionEmpty {
-	if x != nil {
-		if x, ok := x.Action.(*SecurityWorkflowActionEvent_CheckExitAdvice); ok {
-			return x.CheckExitAdvice
-		}
-	}
-	return nil
-}
-
-func (x *SecurityWorkflowActionEvent) GetClearSecurity() *SecurityActionEmpty {
-	if x != nil {
-		if x, ok := x.Action.(*SecurityWorkflowActionEvent_ClearSecurity); ok {
-			return x.ClearSecurity
-		}
-	}
-	return nil
-}
-
-func (x *SecurityWorkflowActionEvent) GetListHandoffCandidates() *SecurityActionEmpty {
-	if x != nil {
-		if x, ok := x.Action.(*SecurityWorkflowActionEvent_ListHandoffCandidates); ok {
-			return x.ListHandoffCandidates
-		}
-	}
-	return nil
-}
-
 func (x *SecurityWorkflowActionEvent) GetGetStatus() *SecurityActionEmpty {
 	if x != nil {
 		if x, ok := x.Action.(*SecurityWorkflowActionEvent_GetStatus); ok {
 			return x.GetStatus
-		}
-	}
-	return nil
-}
-
-func (x *SecurityWorkflowActionEvent) GetCheckRetainedDenied() *SecurityActionEmpty {
-	if x != nil {
-		if x, ok := x.Action.(*SecurityWorkflowActionEvent_CheckRetainedDenied); ok {
-			return x.CheckRetainedDenied
-		}
-	}
-	return nil
-}
-
-func (x *SecurityWorkflowActionEvent) GetRepublishRecoveryObjects() *SecurityBoolAction {
-	if x != nil {
-		if x, ok := x.Action.(*SecurityWorkflowActionEvent_RepublishRecoveryObjects); ok {
-			return x.RepublishRecoveryObjects
 		}
 	}
 	return nil
@@ -4849,52 +4249,12 @@ type SecurityWorkflowActionEvent_RenewLease struct {
 	RenewLease *SecurityBoolAction `protobuf:"bytes,5,opt,name=renew_lease,json=renewLease,proto3,oneof"`
 }
 
-type SecurityWorkflowActionEvent_ResumePendingOp struct {
-	ResumePendingOp *SecurityActionEmpty `protobuf:"bytes,6,opt,name=resume_pending_op,json=resumePendingOp,proto3,oneof"`
-}
-
-type SecurityWorkflowActionEvent_DiscardPendingOp struct {
-	DiscardPendingOp *SecurityBoolAction `protobuf:"bytes,7,opt,name=discard_pending_op,json=discardPendingOp,proto3,oneof"`
-}
-
 type SecurityWorkflowActionEvent_PrepareCreation struct {
 	PrepareCreation *SecurityPrepareCreationAction `protobuf:"bytes,8,opt,name=prepare_creation,json=prepareCreation,proto3,oneof"`
 }
 
 type SecurityWorkflowActionEvent_ConfirmCreationCodeSaved struct {
 	ConfirmCreationCodeSaved *SecurityActionEmpty `protobuf:"bytes,9,opt,name=confirm_creation_code_saved,json=confirmCreationCodeSaved,proto3,oneof"`
-}
-
-type SecurityWorkflowActionEvent_ContinueCreation struct {
-	ContinueCreation *SecurityStringAction `protobuf:"bytes,10,opt,name=continue_creation,json=continueCreation,proto3,oneof"`
-}
-
-type SecurityWorkflowActionEvent_AdoptCreationWithoutCode struct {
-	AdoptCreationWithoutCode *SecurityActionEmpty `protobuf:"bytes,11,opt,name=adopt_creation_without_code,json=adoptCreationWithoutCode,proto3,oneof"`
-}
-
-type SecurityWorkflowActionEvent_PrepareRecoveryRotation struct {
-	PrepareRecoveryRotation *SecurityActionEmpty `protobuf:"bytes,15,opt,name=prepare_recovery_rotation,json=prepareRecoveryRotation,proto3,oneof"`
-}
-
-type SecurityWorkflowActionEvent_ConfirmRecoveryRotation struct {
-	ConfirmRecoveryRotation *SecurityActionEmpty `protobuf:"bytes,16,opt,name=confirm_recovery_rotation,json=confirmRecoveryRotation,proto3,oneof"`
-}
-
-type SecurityWorkflowActionEvent_PrepareHandoffCode struct {
-	PrepareHandoffCode *SecurityBoolAction `protobuf:"bytes,17,opt,name=prepare_handoff_code,json=prepareHandoffCode,proto3,oneof"`
-}
-
-type SecurityWorkflowActionEvent_PublishHandoffOffer struct {
-	PublishHandoffOffer *SecurityActionEmpty `protobuf:"bytes,18,opt,name=publish_handoff_offer,json=publishHandoffOffer,proto3,oneof"`
-}
-
-type SecurityWorkflowActionEvent_HandoffAuthority struct {
-	HandoffAuthority *SecurityStringAction `protobuf:"bytes,19,opt,name=handoff_authority,json=handoffAuthority,proto3,oneof"`
-}
-
-type SecurityWorkflowActionEvent_CompleteAccountPublicProfile struct {
-	CompleteAccountPublicProfile *SecurityServerCodeAction `protobuf:"bytes,20,opt,name=complete_account_public_profile,json=completeAccountPublicProfile,proto3,oneof"`
 }
 
 type SecurityWorkflowActionEvent_StartPairing struct {
@@ -4909,14 +4269,6 @@ type SecurityWorkflowActionEvent_ApprovePairing struct {
 	ApprovePairing *SecurityApprovePairingAction `protobuf:"bytes,23,opt,name=approve_pairing,json=approvePairing,proto3,oneof"`
 }
 
-type SecurityWorkflowActionEvent_FinishPairingDelivery struct {
-	FinishPairingDelivery *SecurityStringAction `protobuf:"bytes,24,opt,name=finish_pairing_delivery,json=finishPairingDelivery,proto3,oneof"`
-}
-
-type SecurityWorkflowActionEvent_CancelPairing struct {
-	CancelPairing *SecurityStringAction `protobuf:"bytes,25,opt,name=cancel_pairing,json=cancelPairing,proto3,oneof"`
-}
-
 type SecurityWorkflowActionEvent_StartJoinPairing struct {
 	StartJoinPairing *SecurityStartJoinPairingAction `protobuf:"bytes,26,opt,name=start_join_pairing,json=startJoinPairing,proto3,oneof"`
 }
@@ -4929,56 +4281,8 @@ type SecurityWorkflowActionEvent_CancelJoinPairing struct {
 	CancelJoinPairing *SecurityStringAction `protobuf:"bytes,28,opt,name=cancel_join_pairing,json=cancelJoinPairing,proto3,oneof"`
 }
 
-type SecurityWorkflowActionEvent_PrepareEmergencyRecovery struct {
-	PrepareEmergencyRecovery *SecurityServerCodeAction `protobuf:"bytes,29,opt,name=prepare_emergency_recovery,json=prepareEmergencyRecovery,proto3,oneof"`
-}
-
-type SecurityWorkflowActionEvent_ContinueRecoverySigning struct {
-	ContinueRecoverySigning *SecurityStringAction `protobuf:"bytes,30,opt,name=continue_recovery_signing,json=continueRecoverySigning,proto3,oneof"`
-}
-
-type SecurityWorkflowActionEvent_ConfirmRecoveryCodeSaved struct {
-	ConfirmRecoveryCodeSaved *SecurityActionEmpty `protobuf:"bytes,31,opt,name=confirm_recovery_code_saved,json=confirmRecoveryCodeSaved,proto3,oneof"`
-}
-
-type SecurityWorkflowActionEvent_ResumeRecovery struct {
-	ResumeRecovery *SecurityActionEmpty `protobuf:"bytes,32,opt,name=resume_recovery,json=resumeRecovery,proto3,oneof"`
-}
-
-type SecurityWorkflowActionEvent_CompleteRecovery struct {
-	CompleteRecovery *SecurityActionEmpty `protobuf:"bytes,33,opt,name=complete_recovery,json=completeRecovery,proto3,oneof"`
-}
-
-type SecurityWorkflowActionEvent_DiscardUnsignedRecovery struct {
-	DiscardUnsignedRecovery *SecurityActionEmpty `protobuf:"bytes,34,opt,name=discard_unsigned_recovery,json=discardUnsignedRecovery,proto3,oneof"`
-}
-
-type SecurityWorkflowActionEvent_DiscardRejectedRecovery struct {
-	DiscardRejectedRecovery *SecurityActionEmpty `protobuf:"bytes,35,opt,name=discard_rejected_recovery,json=discardRejectedRecovery,proto3,oneof"`
-}
-
-type SecurityWorkflowActionEvent_CheckExitAdvice struct {
-	CheckExitAdvice *SecurityActionEmpty `protobuf:"bytes,36,opt,name=check_exit_advice,json=checkExitAdvice,proto3,oneof"`
-}
-
-type SecurityWorkflowActionEvent_ClearSecurity struct {
-	ClearSecurity *SecurityActionEmpty `protobuf:"bytes,37,opt,name=clear_security,json=clearSecurity,proto3,oneof"`
-}
-
-type SecurityWorkflowActionEvent_ListHandoffCandidates struct {
-	ListHandoffCandidates *SecurityActionEmpty `protobuf:"bytes,39,opt,name=list_handoff_candidates,json=listHandoffCandidates,proto3,oneof"`
-}
-
 type SecurityWorkflowActionEvent_GetStatus struct {
 	GetStatus *SecurityActionEmpty `protobuf:"bytes,40,opt,name=get_status,json=getStatus,proto3,oneof"`
-}
-
-type SecurityWorkflowActionEvent_CheckRetainedDenied struct {
-	CheckRetainedDenied *SecurityActionEmpty `protobuf:"bytes,41,opt,name=check_retained_denied,json=checkRetainedDenied,proto3,oneof"`
-}
-
-type SecurityWorkflowActionEvent_RepublishRecoveryObjects struct {
-	RepublishRecoveryObjects *SecurityBoolAction `protobuf:"bytes,42,opt,name=republish_recovery_objects,json=republishRecoveryObjects,proto3,oneof"`
 }
 
 func (*SecurityWorkflowActionEvent_Bootstrap) isSecurityWorkflowActionEvent_Action() {}
@@ -4989,30 +4293,9 @@ func (*SecurityWorkflowActionEvent_SyncNow) isSecurityWorkflowActionEvent_Action
 
 func (*SecurityWorkflowActionEvent_RenewLease) isSecurityWorkflowActionEvent_Action() {}
 
-func (*SecurityWorkflowActionEvent_ResumePendingOp) isSecurityWorkflowActionEvent_Action() {}
-
-func (*SecurityWorkflowActionEvent_DiscardPendingOp) isSecurityWorkflowActionEvent_Action() {}
-
 func (*SecurityWorkflowActionEvent_PrepareCreation) isSecurityWorkflowActionEvent_Action() {}
 
 func (*SecurityWorkflowActionEvent_ConfirmCreationCodeSaved) isSecurityWorkflowActionEvent_Action() {}
-
-func (*SecurityWorkflowActionEvent_ContinueCreation) isSecurityWorkflowActionEvent_Action() {}
-
-func (*SecurityWorkflowActionEvent_AdoptCreationWithoutCode) isSecurityWorkflowActionEvent_Action() {}
-
-func (*SecurityWorkflowActionEvent_PrepareRecoveryRotation) isSecurityWorkflowActionEvent_Action() {}
-
-func (*SecurityWorkflowActionEvent_ConfirmRecoveryRotation) isSecurityWorkflowActionEvent_Action() {}
-
-func (*SecurityWorkflowActionEvent_PrepareHandoffCode) isSecurityWorkflowActionEvent_Action() {}
-
-func (*SecurityWorkflowActionEvent_PublishHandoffOffer) isSecurityWorkflowActionEvent_Action() {}
-
-func (*SecurityWorkflowActionEvent_HandoffAuthority) isSecurityWorkflowActionEvent_Action() {}
-
-func (*SecurityWorkflowActionEvent_CompleteAccountPublicProfile) isSecurityWorkflowActionEvent_Action() {
-}
 
 func (*SecurityWorkflowActionEvent_StartPairing) isSecurityWorkflowActionEvent_Action() {}
 
@@ -5020,69 +4303,33 @@ func (*SecurityWorkflowActionEvent_PollPairing) isSecurityWorkflowActionEvent_Ac
 
 func (*SecurityWorkflowActionEvent_ApprovePairing) isSecurityWorkflowActionEvent_Action() {}
 
-func (*SecurityWorkflowActionEvent_FinishPairingDelivery) isSecurityWorkflowActionEvent_Action() {}
-
-func (*SecurityWorkflowActionEvent_CancelPairing) isSecurityWorkflowActionEvent_Action() {}
-
 func (*SecurityWorkflowActionEvent_StartJoinPairing) isSecurityWorkflowActionEvent_Action() {}
 
 func (*SecurityWorkflowActionEvent_ConfirmJoinSas) isSecurityWorkflowActionEvent_Action() {}
 
 func (*SecurityWorkflowActionEvent_CancelJoinPairing) isSecurityWorkflowActionEvent_Action() {}
 
-func (*SecurityWorkflowActionEvent_PrepareEmergencyRecovery) isSecurityWorkflowActionEvent_Action() {}
-
-func (*SecurityWorkflowActionEvent_ContinueRecoverySigning) isSecurityWorkflowActionEvent_Action() {}
-
-func (*SecurityWorkflowActionEvent_ConfirmRecoveryCodeSaved) isSecurityWorkflowActionEvent_Action() {}
-
-func (*SecurityWorkflowActionEvent_ResumeRecovery) isSecurityWorkflowActionEvent_Action() {}
-
-func (*SecurityWorkflowActionEvent_CompleteRecovery) isSecurityWorkflowActionEvent_Action() {}
-
-func (*SecurityWorkflowActionEvent_DiscardUnsignedRecovery) isSecurityWorkflowActionEvent_Action() {}
-
-func (*SecurityWorkflowActionEvent_DiscardRejectedRecovery) isSecurityWorkflowActionEvent_Action() {}
-
-func (*SecurityWorkflowActionEvent_CheckExitAdvice) isSecurityWorkflowActionEvent_Action() {}
-
-func (*SecurityWorkflowActionEvent_ClearSecurity) isSecurityWorkflowActionEvent_Action() {}
-
-func (*SecurityWorkflowActionEvent_ListHandoffCandidates) isSecurityWorkflowActionEvent_Action() {}
-
 func (*SecurityWorkflowActionEvent_GetStatus) isSecurityWorkflowActionEvent_Action() {}
 
-func (*SecurityWorkflowActionEvent_CheckRetainedDenied) isSecurityWorkflowActionEvent_Action() {}
-
-func (*SecurityWorkflowActionEvent_RepublishRecoveryObjects) isSecurityWorkflowActionEvent_Action() {}
-
 type SecurityWorkflowResultEffect struct {
-	state                 protoimpl.MessageState      `protogen:"open.v1"`
-	ActionId              uint64                      `protobuf:"varint,1,opt,name=action_id,json=actionId,proto3" json:"action_id,omitempty"`
-	Ok                    bool                        `protobuf:"varint,2,opt,name=ok,proto3" json:"ok,omitempty"`
-	Retryable             bool                        `protobuf:"varint,5,opt,name=retryable,proto3" json:"retryable,omitempty"`
-	Uncertain             bool                        `protobuf:"varint,6,opt,name=uncertain,proto3" json:"uncertain,omitempty"`
-	ErrorAction           string                      `protobuf:"bytes,7,opt,name=error_action,json=errorAction,proto3" json:"error_action,omitempty"`
-	Status                *SecurityWorkflowStatus     `protobuf:"bytes,8,opt,name=status,proto3" json:"status,omitempty"`
-	RecoveryCode          string                      `protobuf:"bytes,9,opt,name=recovery_code,json=recoveryCode,proto3" json:"recovery_code,omitempty"`
-	ResumedDraft          bool                        `protobuf:"varint,10,opt,name=resumed_draft,json=resumedDraft,proto3" json:"resumed_draft,omitempty"`
-	CodeSaved             bool                        `protobuf:"varint,11,opt,name=code_saved,json=codeSaved,proto3" json:"code_saved,omitempty"`
-	NeedsRecoveryRotation bool                        `protobuf:"varint,12,opt,name=needs_recovery_rotation,json=needsRecoveryRotation,proto3" json:"needs_recovery_rotation,omitempty"`
-	Pairing               *SecurityPairingInfo        `protobuf:"bytes,13,opt,name=pairing,proto3" json:"pairing,omitempty"`
-	Recovery              *SecurityRecoveryInfo       `protobuf:"bytes,14,opt,name=recovery,proto3" json:"recovery,omitempty"`
-	HandoffCandidates     []*SecurityHandoffCandidate `protobuf:"bytes,15,rep,name=handoff_candidates,json=handoffCandidates,proto3" json:"handoff_candidates,omitempty"`
-	ExitAdvice            *SecurityExitAdvice         `protobuf:"bytes,16,opt,name=exit_advice,json=exitAdvice,proto3" json:"exit_advice,omitempty"`
-	AccountAdopted        *SecurityAccountAdopted     `protobuf:"bytes,17,opt,name=account_adopted,json=accountAdopted,proto3" json:"account_adopted,omitempty"`
-	Flag                  bool                        `protobuf:"varint,18,opt,name=flag,proto3" json:"flag,omitempty"`
-	StructuredErrorCode   SecurityErrorCode           `protobuf:"varint,19,opt,name=structured_error_code,json=structuredErrorCode,proto3,enum=remoteagent.core.v1.SecurityErrorCode" json:"structured_error_code,omitempty"`
-	ErrorText             *Text                       `protobuf:"bytes,20,opt,name=error_text,json=errorText,proto3" json:"error_text,omitempty"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
+	state               protoimpl.MessageState  `protogen:"open.v1"`
+	ActionId            uint64                  `protobuf:"varint,1,opt,name=action_id,json=actionId,proto3" json:"action_id,omitempty"`
+	Ok                  bool                    `protobuf:"varint,2,opt,name=ok,proto3" json:"ok,omitempty"`
+	Retryable           bool                    `protobuf:"varint,5,opt,name=retryable,proto3" json:"retryable,omitempty"`
+	Uncertain           bool                    `protobuf:"varint,6,opt,name=uncertain,proto3" json:"uncertain,omitempty"`
+	ErrorAction         string                  `protobuf:"bytes,7,opt,name=error_action,json=errorAction,proto3" json:"error_action,omitempty"`
+	Status              *SecurityWorkflowStatus `protobuf:"bytes,8,opt,name=status,proto3" json:"status,omitempty"`
+	RecoveryCode        string                  `protobuf:"bytes,9,opt,name=recovery_code,json=recoveryCode,proto3" json:"recovery_code,omitempty"`
+	Pairing             *SecurityPairingInfo    `protobuf:"bytes,13,opt,name=pairing,proto3" json:"pairing,omitempty"`
+	StructuredErrorCode SecurityErrorCode       `protobuf:"varint,19,opt,name=structured_error_code,json=structuredErrorCode,proto3,enum=remoteagent.core.v1.SecurityErrorCode" json:"structured_error_code,omitempty"`
+	ErrorText           *Text                   `protobuf:"bytes,20,opt,name=error_text,json=errorText,proto3" json:"error_text,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *SecurityWorkflowResultEffect) Reset() {
 	*x = SecurityWorkflowResultEffect{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[53]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5094,7 +4341,7 @@ func (x *SecurityWorkflowResultEffect) String() string {
 func (*SecurityWorkflowResultEffect) ProtoMessage() {}
 
 func (x *SecurityWorkflowResultEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[53]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5107,7 +4354,7 @@ func (x *SecurityWorkflowResultEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityWorkflowResultEffect.ProtoReflect.Descriptor instead.
 func (*SecurityWorkflowResultEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{53}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *SecurityWorkflowResultEffect) GetActionId() uint64 {
@@ -5159,67 +4406,11 @@ func (x *SecurityWorkflowResultEffect) GetRecoveryCode() string {
 	return ""
 }
 
-func (x *SecurityWorkflowResultEffect) GetResumedDraft() bool {
-	if x != nil {
-		return x.ResumedDraft
-	}
-	return false
-}
-
-func (x *SecurityWorkflowResultEffect) GetCodeSaved() bool {
-	if x != nil {
-		return x.CodeSaved
-	}
-	return false
-}
-
-func (x *SecurityWorkflowResultEffect) GetNeedsRecoveryRotation() bool {
-	if x != nil {
-		return x.NeedsRecoveryRotation
-	}
-	return false
-}
-
 func (x *SecurityWorkflowResultEffect) GetPairing() *SecurityPairingInfo {
 	if x != nil {
 		return x.Pairing
 	}
 	return nil
-}
-
-func (x *SecurityWorkflowResultEffect) GetRecovery() *SecurityRecoveryInfo {
-	if x != nil {
-		return x.Recovery
-	}
-	return nil
-}
-
-func (x *SecurityWorkflowResultEffect) GetHandoffCandidates() []*SecurityHandoffCandidate {
-	if x != nil {
-		return x.HandoffCandidates
-	}
-	return nil
-}
-
-func (x *SecurityWorkflowResultEffect) GetExitAdvice() *SecurityExitAdvice {
-	if x != nil {
-		return x.ExitAdvice
-	}
-	return nil
-}
-
-func (x *SecurityWorkflowResultEffect) GetAccountAdopted() *SecurityAccountAdopted {
-	if x != nil {
-		return x.AccountAdopted
-	}
-	return nil
-}
-
-func (x *SecurityWorkflowResultEffect) GetFlag() bool {
-	if x != nil {
-		return x.Flag
-	}
-	return false
 }
 
 func (x *SecurityWorkflowResultEffect) GetStructuredErrorCode() SecurityErrorCode {
@@ -5245,7 +4436,7 @@ type SecurityStatusChangedEffect struct {
 
 func (x *SecurityStatusChangedEffect) Reset() {
 	*x = SecurityStatusChangedEffect{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[54]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5257,7 +4448,7 @@ func (x *SecurityStatusChangedEffect) String() string {
 func (*SecurityStatusChangedEffect) ProtoMessage() {}
 
 func (x *SecurityStatusChangedEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[54]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5270,7 +4461,7 @@ func (x *SecurityStatusChangedEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityStatusChangedEffect.ProtoReflect.Descriptor instead.
 func (*SecurityStatusChangedEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{54}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *SecurityStatusChangedEffect) GetStatus() *SecurityWorkflowStatus {
@@ -5299,7 +4490,7 @@ type SecurityOpenNotifyEvent struct {
 
 func (x *SecurityOpenNotifyEvent) Reset() {
 	*x = SecurityOpenNotifyEvent{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[55]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5311,7 +4502,7 @@ func (x *SecurityOpenNotifyEvent) String() string {
 func (*SecurityOpenNotifyEvent) ProtoMessage() {}
 
 func (x *SecurityOpenNotifyEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[55]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5324,7 +4515,7 @@ func (x *SecurityOpenNotifyEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityOpenNotifyEvent.ProtoReflect.Descriptor instead.
 func (*SecurityOpenNotifyEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{55}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *SecurityOpenNotifyEvent) GetOpId() uint64 {
@@ -5429,7 +4620,7 @@ type SecurityNotifyDisplay struct {
 
 func (x *SecurityNotifyDisplay) Reset() {
 	*x = SecurityNotifyDisplay{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[56]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5441,7 +4632,7 @@ func (x *SecurityNotifyDisplay) String() string {
 func (*SecurityNotifyDisplay) ProtoMessage() {}
 
 func (x *SecurityNotifyDisplay) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[56]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5454,7 +4645,7 @@ func (x *SecurityNotifyDisplay) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityNotifyDisplay.ProtoReflect.Descriptor instead.
 func (*SecurityNotifyDisplay) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{56}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *SecurityNotifyDisplay) GetValid() bool {
@@ -5588,7 +4779,7 @@ type SecurityNotifyOpenedEffect struct {
 
 func (x *SecurityNotifyOpenedEffect) Reset() {
 	*x = SecurityNotifyOpenedEffect{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[57]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5600,7 +4791,7 @@ func (x *SecurityNotifyOpenedEffect) String() string {
 func (*SecurityNotifyOpenedEffect) ProtoMessage() {}
 
 func (x *SecurityNotifyOpenedEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[57]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5613,7 +4804,7 @@ func (x *SecurityNotifyOpenedEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityNotifyOpenedEffect.ProtoReflect.Descriptor instead.
 func (*SecurityNotifyOpenedEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{57}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *SecurityNotifyOpenedEffect) GetOpId() uint64 {
@@ -5648,7 +4839,7 @@ var File_remoteagent_core_v1_security_proto protoreflect.FileDescriptor
 
 const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	"\n" +
-	"\"remoteagent/core/v1/security.proto\x12\x13remoteagent.core.v1\x1a'remoteagent/core/v1/security_view.proto\x1a'remoteagent/core/v1/settings_view.proto\x1a\x1eremoteagent/core/v1/text.proto\x1a\x1aremoteagent/v1/relay.proto\"\x9b\x02\n" +
+	"\"remoteagent/core/v1/security.proto\x12\x13remoteagent.core.v1\x1a'remoteagent/core/v1/settings_view.proto\x1a\x1eremoteagent/core/v1/text.proto\x1a\x1aremoteagent/v1/relay.proto\"\x9b\x02\n" +
 	"\x13SecurityConfigEvent\x12\x18\n" +
 	"\aaccount\x18\x01 \x01(\tR\aaccount\x12\x1b\n" +
 	"\tdevice_id\x18\x02 \x01(\tR\bdeviceId\x12#\n" +
@@ -5699,15 +4890,12 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	"\x03key\x18\x01 \x01(\fR\x03key\x12\x14\n" +
 	"\x05nonce\x18\x02 \x01(\fR\x05nonce\x12\x10\n" +
 	"\x03aad\x18\x03 \x01(\fR\x03aad\x12\x1c\n" +
-	"\tplaintext\x18\x04 \x01(\fR\tplaintext\"+\n" +
-	"\x15CryptoBatchSha256Item\x12\x12\n" +
-	"\x04data\x18\x01 \x01(\fR\x04data\"\xc7\x02\n" +
+	"\tplaintext\x18\x04 \x01(\fR\tplaintext\"\x8f\x02\n" +
 	"\x17SecurityCryptoBatchItem\x12D\n" +
 	"\x06verify\x18\x01 \x01(\v2*.remoteagent.core.v1.CryptoBatchVerifyItemH\x00R\x06verify\x12K\n" +
 	"\taead_open\x18\x02 \x01(\v2,.remoteagent.core.v1.CryptoBatchAeadOpenItemH\x00R\baeadOpen\x12K\n" +
-	"\taead_seal\x18\x03 \x01(\v2,.remoteagent.core.v1.CryptoBatchAeadSealItemH\x00R\baeadSeal\x12D\n" +
-	"\x06sha256\x18\x04 \x01(\v2*.remoteagent.core.v1.CryptoBatchSha256ItemH\x00R\x06sha256B\x06\n" +
-	"\x04kind\"t\n" +
+	"\taead_seal\x18\x03 \x01(\v2,.remoteagent.core.v1.CryptoBatchAeadSealItemH\x00R\baeadSealB\x06\n" +
+	"\x04kindJ\x04\b\x04\x10\x05R\x06sha256\"t\n" +
 	"\x19SecurityCryptoBatchEffect\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x12B\n" +
 	"\x05items\x18\x02 \x03(\v2,.remoteagent.core.v1.SecurityCryptoBatchItemR\x05items\"U\n" +
@@ -5976,29 +5164,7 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	"\x11replace_old_label\x18\x0e \x01(\v2\x19.remoteagent.core.v1.TextR\x0freplaceOldLabel\x12C\n" +
 	"\x10replace_old_hint\x18\x0f \x01(\v2\x19.remoteagent.core.v1.TextR\x0ereplaceOldHint\x12-\n" +
 	"\x12joiner_description\x18\x10 \x01(\tR\x11joinerDescription\x12E\n" +
-	"\x11remove_old_notice\x18\x11 \x01(\v2\x19.remoteagent.core.v1.TextR\x0fremoveOldNoticeJ\x04\b\r\x10\x0eR\x12remove_old_default\"\xb2\x01\n" +
-	"\x14SecurityRecoveryInfo\x12\x1f\n" +
-	"\vrecovery_id\x18\x01 \x01(\tR\n" +
-	"recoveryId\x12\x19\n" +
-	"\bready_ms\x18\x03 \x01(\x03R\areadyMs\x12Q\n" +
-	"\x0erecovery_phase\x18\x04 \x01(\x0e2*.remoteagent.core.v1.SecurityRecoveryPhaseR\rrecoveryPhaseJ\x04\b\x02\x10\x03R\x05phase\"{\n" +
-	"\x18SecurityHandoffCandidate\x12\x1b\n" +
-	"\tdevice_id\x18\x01 \x01(\tR\bdeviceId\x12\x1f\n" +
-	"\vrecovery_ed\x18\x02 \x01(\fR\n" +
-	"recoveryEd\x12!\n" +
-	"\fdisplay_name\x18\x03 \x01(\tR\vdisplayName\"\x9f\x01\n" +
-	"\x12SecurityExitAdvice\x12\x1c\n" +
-	"\tauthority\x18\x01 \x01(\bR\tauthority\x12\x1e\n" +
-	"\n" +
-	"unresolved\x18\x02 \x01(\bR\n" +
-	"unresolved\x12<\n" +
-	"\fmessage_text\x18\x04 \x01(\v2\x19.remoteagent.core.v1.TextR\vmessageTextJ\x04\b\x03\x10\x04R\amessage\"\xa4\x01\n" +
-	"\x16SecurityAccountAdopted\x12\x16\n" +
-	"\x06server\x18\x01 \x01(\tR\x06server\x12\x1b\n" +
-	"\tdevice_id\x18\x02 \x01(\tR\bdeviceId\x12\x1d\n" +
-	"\n" +
-	"account_id\x18\x03 \x01(\tR\taccountId\x126\n" +
-	"\x17needs_recovery_rotation\x18\x04 \x01(\bR\x15needsRecoveryRotation\"\x15\n" +
+	"\x11remove_old_notice\x18\x11 \x01(\v2\x19.remoteagent.core.v1.TextR\x0fremoveOldNoticeJ\x04\b\r\x10\x0eR\x12remove_old_default\"\x15\n" +
 	"\x13SecurityActionEmpty\"(\n" +
 	"\x12SecurityBoolAction\x12\x12\n" +
 	"\x04flag\x18\x01 \x01(\bR\x04flag\",\n" +
@@ -6010,10 +5176,7 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	"auth_token\x18\x02 \x01(\tR\tauthToken\"d\n" +
 	"\x1dSecurityPrepareCreationAction\x12\x16\n" +
 	"\x06server\x18\x01 \x01(\tR\x06server\x12+\n" +
-	"\x11storage_persisted\x18\x02 \x01(\bR\x10storagePersisted\"F\n" +
-	"\x18SecurityServerCodeAction\x12\x16\n" +
-	"\x06server\x18\x01 \x01(\tR\x06server\x12\x12\n" +
-	"\x04code\x18\x02 \x01(\tR\x04code\"i\n" +
+	"\x11storage_persisted\x18\x02 \x01(\bR\x10storagePersisted\"i\n" +
 	"\x1aSecurityStartPairingAction\x12\x1d\n" +
 	"\n" +
 	"web_origin\x18\x01 \x01(\tR\twebOrigin\x12,\n" +
@@ -6032,50 +5195,26 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	"\x0fexisting_server\x18\x05 \x01(\tR\x0eexistingServer\x12\x19\n" +
 	"\braw_link\x18\x06 \x01(\tR\arawLink\x12\x1a\n" +
 	"\bplatform\x18\a \x01(\tR\bplatform\x12 \n" +
-	"\vdescription\x18\b \x01(\tR\vdescription\"\xc5\x1c\n" +
+	"\vdescription\x18\b \x01(\tR\vdescription\"\xe2\x0f\n" +
 	"\x1bSecurityWorkflowActionEvent\x12\x1b\n" +
 	"\taction_id\x18\x01 \x01(\x04R\bactionId\x12H\n" +
 	"\tbootstrap\x18\x02 \x01(\v2(.remoteagent.core.v1.SecurityActionEmptyH\x00R\tbootstrap\x12`\n" +
 	"\x16dismiss_upgrade_notice\x18\x03 \x01(\v2(.remoteagent.core.v1.SecurityActionEmptyH\x00R\x14dismissUpgradeNotice\x12G\n" +
 	"\bsync_now\x18\x04 \x01(\v2*.remoteagent.core.v1.SecuritySyncNowActionH\x00R\asyncNow\x12J\n" +
 	"\vrenew_lease\x18\x05 \x01(\v2'.remoteagent.core.v1.SecurityBoolActionH\x00R\n" +
-	"renewLease\x12V\n" +
-	"\x11resume_pending_op\x18\x06 \x01(\v2(.remoteagent.core.v1.SecurityActionEmptyH\x00R\x0fresumePendingOp\x12W\n" +
-	"\x12discard_pending_op\x18\a \x01(\v2'.remoteagent.core.v1.SecurityBoolActionH\x00R\x10discardPendingOp\x12_\n" +
+	"renewLease\x12_\n" +
 	"\x10prepare_creation\x18\b \x01(\v22.remoteagent.core.v1.SecurityPrepareCreationActionH\x00R\x0fprepareCreation\x12i\n" +
-	"\x1bconfirm_creation_code_saved\x18\t \x01(\v2(.remoteagent.core.v1.SecurityActionEmptyH\x00R\x18confirmCreationCodeSaved\x12X\n" +
-	"\x11continue_creation\x18\n" +
-	" \x01(\v2).remoteagent.core.v1.SecurityStringActionH\x00R\x10continueCreation\x12i\n" +
-	"\x1badopt_creation_without_code\x18\v \x01(\v2(.remoteagent.core.v1.SecurityActionEmptyH\x00R\x18adoptCreationWithoutCode\x12f\n" +
-	"\x19prepare_recovery_rotation\x18\x0f \x01(\v2(.remoteagent.core.v1.SecurityActionEmptyH\x00R\x17prepareRecoveryRotation\x12f\n" +
-	"\x19confirm_recovery_rotation\x18\x10 \x01(\v2(.remoteagent.core.v1.SecurityActionEmptyH\x00R\x17confirmRecoveryRotation\x12[\n" +
-	"\x14prepare_handoff_code\x18\x11 \x01(\v2'.remoteagent.core.v1.SecurityBoolActionH\x00R\x12prepareHandoffCode\x12^\n" +
-	"\x15publish_handoff_offer\x18\x12 \x01(\v2(.remoteagent.core.v1.SecurityActionEmptyH\x00R\x13publishHandoffOffer\x12X\n" +
-	"\x11handoff_authority\x18\x13 \x01(\v2).remoteagent.core.v1.SecurityStringActionH\x00R\x10handoffAuthority\x12v\n" +
-	"\x1fcomplete_account_public_profile\x18\x14 \x01(\v2-.remoteagent.core.v1.SecurityServerCodeActionH\x00R\x1ccompleteAccountPublicProfile\x12V\n" +
+	"\x1bconfirm_creation_code_saved\x18\t \x01(\v2(.remoteagent.core.v1.SecurityActionEmptyH\x00R\x18confirmCreationCodeSaved\x12V\n" +
 	"\rstart_pairing\x18\x15 \x01(\v2/.remoteagent.core.v1.SecurityStartPairingActionH\x00R\fstartPairing\x12N\n" +
 	"\fpoll_pairing\x18\x16 \x01(\v2).remoteagent.core.v1.SecurityStringActionH\x00R\vpollPairing\x12\\\n" +
 	"\x0fapprove_pairing\x18\x17 \x01(\v21.remoteagent.core.v1.SecurityApprovePairingActionH\x00R\x0eapprovePairing\x12c\n" +
-	"\x17finish_pairing_delivery\x18\x18 \x01(\v2).remoteagent.core.v1.SecurityStringActionH\x00R\x15finishPairingDelivery\x12R\n" +
-	"\x0ecancel_pairing\x18\x19 \x01(\v2).remoteagent.core.v1.SecurityStringActionH\x00R\rcancelPairing\x12c\n" +
 	"\x12start_join_pairing\x18\x1a \x01(\v23.remoteagent.core.v1.SecurityStartJoinPairingActionH\x00R\x10startJoinPairing\x12U\n" +
 	"\x10confirm_join_sas\x18\x1b \x01(\v2).remoteagent.core.v1.SecurityStringActionH\x00R\x0econfirmJoinSas\x12[\n" +
-	"\x13cancel_join_pairing\x18\x1c \x01(\v2).remoteagent.core.v1.SecurityStringActionH\x00R\x11cancelJoinPairing\x12m\n" +
-	"\x1aprepare_emergency_recovery\x18\x1d \x01(\v2-.remoteagent.core.v1.SecurityServerCodeActionH\x00R\x18prepareEmergencyRecovery\x12g\n" +
-	"\x19continue_recovery_signing\x18\x1e \x01(\v2).remoteagent.core.v1.SecurityStringActionH\x00R\x17continueRecoverySigning\x12i\n" +
-	"\x1bconfirm_recovery_code_saved\x18\x1f \x01(\v2(.remoteagent.core.v1.SecurityActionEmptyH\x00R\x18confirmRecoveryCodeSaved\x12S\n" +
-	"\x0fresume_recovery\x18  \x01(\v2(.remoteagent.core.v1.SecurityActionEmptyH\x00R\x0eresumeRecovery\x12W\n" +
-	"\x11complete_recovery\x18! \x01(\v2(.remoteagent.core.v1.SecurityActionEmptyH\x00R\x10completeRecovery\x12f\n" +
-	"\x19discard_unsigned_recovery\x18\" \x01(\v2(.remoteagent.core.v1.SecurityActionEmptyH\x00R\x17discardUnsignedRecovery\x12f\n" +
-	"\x19discard_rejected_recovery\x18# \x01(\v2(.remoteagent.core.v1.SecurityActionEmptyH\x00R\x17discardRejectedRecovery\x12V\n" +
-	"\x11check_exit_advice\x18$ \x01(\v2(.remoteagent.core.v1.SecurityActionEmptyH\x00R\x0fcheckExitAdvice\x12Q\n" +
-	"\x0eclear_security\x18% \x01(\v2(.remoteagent.core.v1.SecurityActionEmptyH\x00R\rclearSecurity\x12b\n" +
-	"\x17list_handoff_candidates\x18' \x01(\v2(.remoteagent.core.v1.SecurityActionEmptyH\x00R\x15listHandoffCandidates\x12I\n" +
+	"\x13cancel_join_pairing\x18\x1c \x01(\v2).remoteagent.core.v1.SecurityStringActionH\x00R\x11cancelJoinPairing\x12I\n" +
 	"\n" +
-	"get_status\x18( \x01(\v2(.remoteagent.core.v1.SecurityActionEmptyH\x00R\tgetStatus\x12^\n" +
-	"\x15check_retained_denied\x18) \x01(\v2(.remoteagent.core.v1.SecurityActionEmptyH\x00R\x13checkRetainedDenied\x12g\n" +
-	"\x1arepublish_recovery_objects\x18* \x01(\v2'.remoteagent.core.v1.SecurityBoolActionH\x00R\x18republishRecoveryObjectsB\b\n" +
-	"\x06actionJ\x04\b\f\x10\rJ\x04\b\r\x10\x0eJ\x04\b\x0e\x10\x0fJ\x04\b&\x10'R\rremove_deviceR\x16delete_machine_recordsR\x0edelete_accountR\x12update_device_meta\"\xe2\a\n" +
+	"get_status\x18( \x01(\v2(.remoteagent.core.v1.SecurityActionEmptyH\x00R\tgetStatusB\b\n" +
+	"\x06actionJ\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\n" +
+	"\x10\vJ\x04\b\v\x10\fJ\x04\b\f\x10\rJ\x04\b\r\x10\x0eJ\x04\b\x0e\x10\x0fJ\x04\b\x0f\x10\x10J\x04\b\x10\x10\x11J\x04\b\x11\x10\x12J\x04\b\x12\x10\x13J\x04\b\x13\x10\x14J\x04\b\x14\x10\x15J\x04\b\x18\x10\x19J\x04\b\x19\x10\x1aJ\x04\b\x1d\x10\x1eJ\x04\b\x1e\x10\x1fJ\x04\b\x1f\x10 J\x04\b \x10!J\x04\b!\x10\"J\x04\b\"\x10#J\x04\b#\x10$J\x04\b$\x10%J\x04\b%\x10&J\x04\b&\x10'J\x04\b'\x10(J\x04\b)\x10*J\x04\b*\x10+R\x11resume_pending_opR\x12discard_pending_opR\x11continue_creationR\x1badopt_creation_without_codeR\rremove_deviceR\x16delete_machine_recordsR\x0edelete_accountR\x19prepare_recovery_rotationR\x19confirm_recovery_rotationR\x14prepare_handoff_codeR\x15publish_handoff_offerR\x11handoff_authorityR\x1fcomplete_account_public_profileR\x17finish_pairing_deliveryR\x0ecancel_pairingR\x1aprepare_emergency_recoveryR\x19continue_recovery_signingR\x1bconfirm_recovery_code_savedR\x0fresume_recoveryR\x11complete_recoveryR\x19discard_unsigned_recoveryR\x19discard_rejected_recoveryR\x11check_exit_adviceR\x0eclear_securityR\x12update_device_metaR\x17list_handoff_candidatesR\x15check_retained_deniedR\x1arepublish_recovery_objects\"\xb3\x05\n" +
 	"\x1cSecurityWorkflowResultEffect\x12\x1b\n" +
 	"\taction_id\x18\x01 \x01(\x04R\bactionId\x12\x0e\n" +
 	"\x02ok\x18\x02 \x01(\bR\x02ok\x12\x1c\n" +
@@ -6083,23 +5222,14 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	"\tuncertain\x18\x06 \x01(\bR\tuncertain\x12!\n" +
 	"\ferror_action\x18\a \x01(\tR\verrorAction\x12C\n" +
 	"\x06status\x18\b \x01(\v2+.remoteagent.core.v1.SecurityWorkflowStatusR\x06status\x12#\n" +
-	"\rrecovery_code\x18\t \x01(\tR\frecoveryCode\x12#\n" +
-	"\rresumed_draft\x18\n" +
-	" \x01(\bR\fresumedDraft\x12\x1d\n" +
-	"\n" +
-	"code_saved\x18\v \x01(\bR\tcodeSaved\x126\n" +
-	"\x17needs_recovery_rotation\x18\f \x01(\bR\x15needsRecoveryRotation\x12B\n" +
-	"\apairing\x18\r \x01(\v2(.remoteagent.core.v1.SecurityPairingInfoR\apairing\x12E\n" +
-	"\brecovery\x18\x0e \x01(\v2).remoteagent.core.v1.SecurityRecoveryInfoR\brecovery\x12\\\n" +
-	"\x12handoff_candidates\x18\x0f \x03(\v2-.remoteagent.core.v1.SecurityHandoffCandidateR\x11handoffCandidates\x12H\n" +
-	"\vexit_advice\x18\x10 \x01(\v2'.remoteagent.core.v1.SecurityExitAdviceR\n" +
-	"exitAdvice\x12T\n" +
-	"\x0faccount_adopted\x18\x11 \x01(\v2+.remoteagent.core.v1.SecurityAccountAdoptedR\x0eaccountAdopted\x12\x12\n" +
-	"\x04flag\x18\x12 \x01(\bR\x04flag\x12Z\n" +
+	"\rrecovery_code\x18\t \x01(\tR\frecoveryCode\x12B\n" +
+	"\apairing\x18\r \x01(\v2(.remoteagent.core.v1.SecurityPairingInfoR\apairing\x12Z\n" +
 	"\x15structured_error_code\x18\x13 \x01(\x0e2&.remoteagent.core.v1.SecurityErrorCodeR\x13structuredErrorCode\x128\n" +
 	"\n" +
-	"error_text\x18\x14 \x01(\v2\x19.remoteagent.core.v1.TextR\terrorTextJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05R\x05errorR\n" +
-	"error_code\"b\n" +
+	"error_text\x18\x14 \x01(\v2\x19.remoteagent.core.v1.TextR\terrorTextJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\n" +
+	"\x10\vJ\x04\b\v\x10\fJ\x04\b\f\x10\rJ\x04\b\x0e\x10\x0fJ\x04\b\x0f\x10\x10J\x04\b\x10\x10\x11J\x04\b\x11\x10\x12J\x04\b\x12\x10\x13R\x05errorR\n" +
+	"error_codeR\rresumed_draftR\n" +
+	"code_savedR\x17needs_recovery_rotationR\brecoveryR\x12handoff_candidatesR\vexit_adviceR\x0faccount_adoptedR\x04flag\"b\n" +
 	"\x1bSecurityStatusChangedEffect\x12C\n" +
 	"\x06status\x18\x01 \x01(\v2+.remoteagent.core.v1.SecurityWorkflowStatusR\x06status\"\xa4\x03\n" +
 	"\x17SecurityOpenNotifyEvent\x12\x13\n" +
@@ -6220,7 +5350,7 @@ func file_remoteagent_core_v1_security_proto_rawDescGZIP() []byte {
 }
 
 var file_remoteagent_core_v1_security_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
-var file_remoteagent_core_v1_security_proto_msgTypes = make([]protoimpl.MessageInfo, 58)
+var file_remoteagent_core_v1_security_proto_msgTypes = make([]protoimpl.MessageInfo, 52)
 var file_remoteagent_core_v1_security_proto_goTypes = []any{
 	(SecurityKeyKind)(0),                        // 0: remoteagent.core.v1.SecurityKeyKind
 	(SecurityErrorCode)(0),                      // 1: remoteagent.core.v1.SecurityErrorCode
@@ -6236,60 +5366,53 @@ var file_remoteagent_core_v1_security_proto_goTypes = []any{
 	(*CryptoBatchVerifyItem)(nil),               // 11: remoteagent.core.v1.CryptoBatchVerifyItem
 	(*CryptoBatchAeadOpenItem)(nil),             // 12: remoteagent.core.v1.CryptoBatchAeadOpenItem
 	(*CryptoBatchAeadSealItem)(nil),             // 13: remoteagent.core.v1.CryptoBatchAeadSealItem
-	(*CryptoBatchSha256Item)(nil),               // 14: remoteagent.core.v1.CryptoBatchSha256Item
-	(*SecurityCryptoBatchItem)(nil),             // 15: remoteagent.core.v1.SecurityCryptoBatchItem
-	(*SecurityCryptoBatchEffect)(nil),           // 16: remoteagent.core.v1.SecurityCryptoBatchEffect
-	(*SecurityCryptoBatchResult)(nil),           // 17: remoteagent.core.v1.SecurityCryptoBatchResult
-	(*SecurityCryptoBatchDoneEvent)(nil),        // 18: remoteagent.core.v1.SecurityCryptoBatchDoneEvent
-	(*DemoMachine)(nil),                         // 19: remoteagent.core.v1.DemoMachine
-	(*DemoSession)(nil),                         // 20: remoteagent.core.v1.DemoSession
-	(*DemoDevice)(nil),                          // 21: remoteagent.core.v1.DemoDevice
-	(*DemoSessionEvents)(nil),                   // 22: remoteagent.core.v1.DemoSessionEvents
-	(*DemoSecurity)(nil),                        // 23: remoteagent.core.v1.DemoSecurity
-	(*DemoDirectReport)(nil),                    // 24: remoteagent.core.v1.DemoDirectReport
-	(*SeedDemoWorldEvent)(nil),                  // 25: remoteagent.core.v1.SeedDemoWorldEvent
-	(*CacheStoredEvent)(nil),                    // 26: remoteagent.core.v1.CacheStoredEvent
-	(*CacheWriteStoredEvents)(nil),              // 27: remoteagent.core.v1.CacheWriteStoredEvents
-	(*SecurityKeyGenerateEffect)(nil),           // 28: remoteagent.core.v1.SecurityKeyGenerateEffect
-	(*SecurityKeyGeneratedEvent)(nil),           // 29: remoteagent.core.v1.SecurityKeyGeneratedEvent
-	(*SecurityEncapsulateRecipient)(nil),        // 30: remoteagent.core.v1.SecurityEncapsulateRecipient
-	(*SecurityKeyEncapsulateEffect)(nil),        // 31: remoteagent.core.v1.SecurityKeyEncapsulateEffect
-	(*SecurityEncapsulatedPair)(nil),            // 32: remoteagent.core.v1.SecurityEncapsulatedPair
-	(*SecurityKeyEncapsulatedEvent)(nil),        // 33: remoteagent.core.v1.SecurityKeyEncapsulatedEvent
-	(*SecurityKeyDiscardEffect)(nil),            // 34: remoteagent.core.v1.SecurityKeyDiscardEffect
-	(*SecurityStorageEntry)(nil),                // 35: remoteagent.core.v1.SecurityStorageEntry
-	(*SecurityStorageWrite)(nil),                // 36: remoteagent.core.v1.SecurityStorageWrite
-	(*SecurityStorageEffect)(nil),               // 37: remoteagent.core.v1.SecurityStorageEffect
-	(*SecurityStorageResultEvent)(nil),          // 38: remoteagent.core.v1.SecurityStorageResultEvent
-	(*SecurityTokenUpdatedEffect)(nil),          // 39: remoteagent.core.v1.SecurityTokenUpdatedEffect
-	(*SecurityPendingOpSummary)(nil),            // 40: remoteagent.core.v1.SecurityPendingOpSummary
-	(*SecurityWorkflowStatus)(nil),              // 41: remoteagent.core.v1.SecurityWorkflowStatus
-	(*SecurityPairingReplacementCandidate)(nil), // 42: remoteagent.core.v1.SecurityPairingReplacementCandidate
-	(*SecurityPairingInfo)(nil),                 // 43: remoteagent.core.v1.SecurityPairingInfo
-	(*SecurityRecoveryInfo)(nil),                // 44: remoteagent.core.v1.SecurityRecoveryInfo
-	(*SecurityHandoffCandidate)(nil),            // 45: remoteagent.core.v1.SecurityHandoffCandidate
-	(*SecurityExitAdvice)(nil),                  // 46: remoteagent.core.v1.SecurityExitAdvice
-	(*SecurityAccountAdopted)(nil),              // 47: remoteagent.core.v1.SecurityAccountAdopted
-	(*SecurityActionEmpty)(nil),                 // 48: remoteagent.core.v1.SecurityActionEmpty
-	(*SecurityBoolAction)(nil),                  // 49: remoteagent.core.v1.SecurityBoolAction
-	(*SecurityStringAction)(nil),                // 50: remoteagent.core.v1.SecurityStringAction
-	(*SecuritySyncNowAction)(nil),               // 51: remoteagent.core.v1.SecuritySyncNowAction
-	(*SecurityPrepareCreationAction)(nil),       // 52: remoteagent.core.v1.SecurityPrepareCreationAction
-	(*SecurityServerCodeAction)(nil),            // 53: remoteagent.core.v1.SecurityServerCodeAction
-	(*SecurityStartPairingAction)(nil),          // 54: remoteagent.core.v1.SecurityStartPairingAction
-	(*SecurityApprovePairingAction)(nil),        // 55: remoteagent.core.v1.SecurityApprovePairingAction
-	(*SecurityStartJoinPairingAction)(nil),      // 56: remoteagent.core.v1.SecurityStartJoinPairingAction
-	(*SecurityWorkflowActionEvent)(nil),         // 57: remoteagent.core.v1.SecurityWorkflowActionEvent
-	(*SecurityWorkflowResultEffect)(nil),        // 58: remoteagent.core.v1.SecurityWorkflowResultEffect
-	(*SecurityStatusChangedEffect)(nil),         // 59: remoteagent.core.v1.SecurityStatusChangedEffect
-	(*SecurityOpenNotifyEvent)(nil),             // 60: remoteagent.core.v1.SecurityOpenNotifyEvent
-	(*SecurityNotifyDisplay)(nil),               // 61: remoteagent.core.v1.SecurityNotifyDisplay
-	(*SecurityNotifyOpenedEffect)(nil),          // 62: remoteagent.core.v1.SecurityNotifyOpenedEffect
-	(v1.DeviceKind)(0),                          // 63: remoteagent.v1.DeviceKind
-	(*DirectRouteReport)(nil),                   // 64: remoteagent.core.v1.DirectRouteReport
-	(*Text)(nil),                                // 65: remoteagent.core.v1.Text
-	(SecurityRecoveryPhase)(0),                  // 66: remoteagent.core.v1.SecurityRecoveryPhase
-	(v1.NotifyKind)(0),                          // 67: remoteagent.v1.NotifyKind
+	(*SecurityCryptoBatchItem)(nil),             // 14: remoteagent.core.v1.SecurityCryptoBatchItem
+	(*SecurityCryptoBatchEffect)(nil),           // 15: remoteagent.core.v1.SecurityCryptoBatchEffect
+	(*SecurityCryptoBatchResult)(nil),           // 16: remoteagent.core.v1.SecurityCryptoBatchResult
+	(*SecurityCryptoBatchDoneEvent)(nil),        // 17: remoteagent.core.v1.SecurityCryptoBatchDoneEvent
+	(*DemoMachine)(nil),                         // 18: remoteagent.core.v1.DemoMachine
+	(*DemoSession)(nil),                         // 19: remoteagent.core.v1.DemoSession
+	(*DemoDevice)(nil),                          // 20: remoteagent.core.v1.DemoDevice
+	(*DemoSessionEvents)(nil),                   // 21: remoteagent.core.v1.DemoSessionEvents
+	(*DemoSecurity)(nil),                        // 22: remoteagent.core.v1.DemoSecurity
+	(*DemoDirectReport)(nil),                    // 23: remoteagent.core.v1.DemoDirectReport
+	(*SeedDemoWorldEvent)(nil),                  // 24: remoteagent.core.v1.SeedDemoWorldEvent
+	(*CacheStoredEvent)(nil),                    // 25: remoteagent.core.v1.CacheStoredEvent
+	(*CacheWriteStoredEvents)(nil),              // 26: remoteagent.core.v1.CacheWriteStoredEvents
+	(*SecurityKeyGenerateEffect)(nil),           // 27: remoteagent.core.v1.SecurityKeyGenerateEffect
+	(*SecurityKeyGeneratedEvent)(nil),           // 28: remoteagent.core.v1.SecurityKeyGeneratedEvent
+	(*SecurityEncapsulateRecipient)(nil),        // 29: remoteagent.core.v1.SecurityEncapsulateRecipient
+	(*SecurityKeyEncapsulateEffect)(nil),        // 30: remoteagent.core.v1.SecurityKeyEncapsulateEffect
+	(*SecurityEncapsulatedPair)(nil),            // 31: remoteagent.core.v1.SecurityEncapsulatedPair
+	(*SecurityKeyEncapsulatedEvent)(nil),        // 32: remoteagent.core.v1.SecurityKeyEncapsulatedEvent
+	(*SecurityKeyDiscardEffect)(nil),            // 33: remoteagent.core.v1.SecurityKeyDiscardEffect
+	(*SecurityStorageEntry)(nil),                // 34: remoteagent.core.v1.SecurityStorageEntry
+	(*SecurityStorageWrite)(nil),                // 35: remoteagent.core.v1.SecurityStorageWrite
+	(*SecurityStorageEffect)(nil),               // 36: remoteagent.core.v1.SecurityStorageEffect
+	(*SecurityStorageResultEvent)(nil),          // 37: remoteagent.core.v1.SecurityStorageResultEvent
+	(*SecurityTokenUpdatedEffect)(nil),          // 38: remoteagent.core.v1.SecurityTokenUpdatedEffect
+	(*SecurityPendingOpSummary)(nil),            // 39: remoteagent.core.v1.SecurityPendingOpSummary
+	(*SecurityWorkflowStatus)(nil),              // 40: remoteagent.core.v1.SecurityWorkflowStatus
+	(*SecurityPairingReplacementCandidate)(nil), // 41: remoteagent.core.v1.SecurityPairingReplacementCandidate
+	(*SecurityPairingInfo)(nil),                 // 42: remoteagent.core.v1.SecurityPairingInfo
+	(*SecurityActionEmpty)(nil),                 // 43: remoteagent.core.v1.SecurityActionEmpty
+	(*SecurityBoolAction)(nil),                  // 44: remoteagent.core.v1.SecurityBoolAction
+	(*SecurityStringAction)(nil),                // 45: remoteagent.core.v1.SecurityStringAction
+	(*SecuritySyncNowAction)(nil),               // 46: remoteagent.core.v1.SecuritySyncNowAction
+	(*SecurityPrepareCreationAction)(nil),       // 47: remoteagent.core.v1.SecurityPrepareCreationAction
+	(*SecurityStartPairingAction)(nil),          // 48: remoteagent.core.v1.SecurityStartPairingAction
+	(*SecurityApprovePairingAction)(nil),        // 49: remoteagent.core.v1.SecurityApprovePairingAction
+	(*SecurityStartJoinPairingAction)(nil),      // 50: remoteagent.core.v1.SecurityStartJoinPairingAction
+	(*SecurityWorkflowActionEvent)(nil),         // 51: remoteagent.core.v1.SecurityWorkflowActionEvent
+	(*SecurityWorkflowResultEffect)(nil),        // 52: remoteagent.core.v1.SecurityWorkflowResultEffect
+	(*SecurityStatusChangedEffect)(nil),         // 53: remoteagent.core.v1.SecurityStatusChangedEffect
+	(*SecurityOpenNotifyEvent)(nil),             // 54: remoteagent.core.v1.SecurityOpenNotifyEvent
+	(*SecurityNotifyDisplay)(nil),               // 55: remoteagent.core.v1.SecurityNotifyDisplay
+	(*SecurityNotifyOpenedEffect)(nil),          // 56: remoteagent.core.v1.SecurityNotifyOpenedEffect
+	(v1.DeviceKind)(0),                          // 57: remoteagent.v1.DeviceKind
+	(*DirectRouteReport)(nil),                   // 58: remoteagent.core.v1.DirectRouteReport
+	(*Text)(nil),                                // 59: remoteagent.core.v1.Text
+	(v1.NotifyKind)(0),                          // 60: remoteagent.v1.NotifyKind
 }
 var file_remoteagent_core_v1_security_proto_depIdxs = []int32{
 	0,  // 0: remoteagent.core.v1.SecurityKeySignEffect.key_kind:type_name -> remoteagent.core.v1.SecurityKeyKind
@@ -6297,99 +5420,68 @@ var file_remoteagent_core_v1_security_proto_depIdxs = []int32{
 	11, // 2: remoteagent.core.v1.SecurityCryptoBatchItem.verify:type_name -> remoteagent.core.v1.CryptoBatchVerifyItem
 	12, // 3: remoteagent.core.v1.SecurityCryptoBatchItem.aead_open:type_name -> remoteagent.core.v1.CryptoBatchAeadOpenItem
 	13, // 4: remoteagent.core.v1.SecurityCryptoBatchItem.aead_seal:type_name -> remoteagent.core.v1.CryptoBatchAeadSealItem
-	14, // 5: remoteagent.core.v1.SecurityCryptoBatchItem.sha256:type_name -> remoteagent.core.v1.CryptoBatchSha256Item
-	15, // 6: remoteagent.core.v1.SecurityCryptoBatchEffect.items:type_name -> remoteagent.core.v1.SecurityCryptoBatchItem
-	17, // 7: remoteagent.core.v1.SecurityCryptoBatchDoneEvent.results:type_name -> remoteagent.core.v1.SecurityCryptoBatchResult
-	63, // 8: remoteagent.core.v1.DemoDevice.kind:type_name -> remoteagent.v1.DeviceKind
-	64, // 9: remoteagent.core.v1.DemoDirectReport.report:type_name -> remoteagent.core.v1.DirectRouteReport
-	19, // 10: remoteagent.core.v1.SeedDemoWorldEvent.machines:type_name -> remoteagent.core.v1.DemoMachine
-	20, // 11: remoteagent.core.v1.SeedDemoWorldEvent.sessions:type_name -> remoteagent.core.v1.DemoSession
-	21, // 12: remoteagent.core.v1.SeedDemoWorldEvent.devices:type_name -> remoteagent.core.v1.DemoDevice
-	22, // 13: remoteagent.core.v1.SeedDemoWorldEvent.session_events:type_name -> remoteagent.core.v1.DemoSessionEvents
-	23, // 14: remoteagent.core.v1.SeedDemoWorldEvent.security:type_name -> remoteagent.core.v1.DemoSecurity
-	24, // 15: remoteagent.core.v1.SeedDemoWorldEvent.direct_reports:type_name -> remoteagent.core.v1.DemoDirectReport
-	26, // 16: remoteagent.core.v1.CacheWriteStoredEvents.rows:type_name -> remoteagent.core.v1.CacheStoredEvent
-	0,  // 17: remoteagent.core.v1.SecurityKeyGenerateEffect.key_kind:type_name -> remoteagent.core.v1.SecurityKeyKind
-	30, // 18: remoteagent.core.v1.SecurityKeyEncapsulateEffect.recipients:type_name -> remoteagent.core.v1.SecurityEncapsulateRecipient
-	32, // 19: remoteagent.core.v1.SecurityKeyEncapsulatedEvent.pairs:type_name -> remoteagent.core.v1.SecurityEncapsulatedPair
-	0,  // 20: remoteagent.core.v1.SecurityKeyDiscardEffect.key_kind:type_name -> remoteagent.core.v1.SecurityKeyKind
-	2,  // 21: remoteagent.core.v1.SecurityStorageEntry.bucket:type_name -> remoteagent.core.v1.SecurityStoreBucket
-	2,  // 22: remoteagent.core.v1.SecurityStorageWrite.bucket:type_name -> remoteagent.core.v1.SecurityStoreBucket
-	3,  // 23: remoteagent.core.v1.SecurityStorageEffect.op:type_name -> remoteagent.core.v1.SecurityStorageOp
-	2,  // 24: remoteagent.core.v1.SecurityStorageEffect.bucket:type_name -> remoteagent.core.v1.SecurityStoreBucket
-	36, // 25: remoteagent.core.v1.SecurityStorageEffect.batch:type_name -> remoteagent.core.v1.SecurityStorageWrite
-	35, // 26: remoteagent.core.v1.SecurityStorageResultEvent.entries:type_name -> remoteagent.core.v1.SecurityStorageEntry
-	4,  // 27: remoteagent.core.v1.SecurityWorkflowStatus.bootstrap:type_name -> remoteagent.core.v1.SecurityBootstrapKind
-	40, // 28: remoteagent.core.v1.SecurityWorkflowStatus.pending_op:type_name -> remoteagent.core.v1.SecurityPendingOpSummary
-	65, // 29: remoteagent.core.v1.SecurityWorkflowStatus.error_text:type_name -> remoteagent.core.v1.Text
-	65, // 30: remoteagent.core.v1.SecurityWorkflowStatus.pending_remove_notice:type_name -> remoteagent.core.v1.Text
-	65, // 31: remoteagent.core.v1.SecurityPairingReplacementCandidate.last_active_text:type_name -> remoteagent.core.v1.Text
-	63, // 32: remoteagent.core.v1.SecurityPairingInfo.joiner_kind:type_name -> remoteagent.v1.DeviceKind
-	42, // 33: remoteagent.core.v1.SecurityPairingInfo.replacement_candidates:type_name -> remoteagent.core.v1.SecurityPairingReplacementCandidate
-	65, // 34: remoteagent.core.v1.SecurityPairingInfo.replace_old_label:type_name -> remoteagent.core.v1.Text
-	65, // 35: remoteagent.core.v1.SecurityPairingInfo.replace_old_hint:type_name -> remoteagent.core.v1.Text
-	65, // 36: remoteagent.core.v1.SecurityPairingInfo.remove_old_notice:type_name -> remoteagent.core.v1.Text
-	66, // 37: remoteagent.core.v1.SecurityRecoveryInfo.recovery_phase:type_name -> remoteagent.core.v1.SecurityRecoveryPhase
-	65, // 38: remoteagent.core.v1.SecurityExitAdvice.message_text:type_name -> remoteagent.core.v1.Text
-	48, // 39: remoteagent.core.v1.SecurityWorkflowActionEvent.bootstrap:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	48, // 40: remoteagent.core.v1.SecurityWorkflowActionEvent.dismiss_upgrade_notice:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	51, // 41: remoteagent.core.v1.SecurityWorkflowActionEvent.sync_now:type_name -> remoteagent.core.v1.SecuritySyncNowAction
-	49, // 42: remoteagent.core.v1.SecurityWorkflowActionEvent.renew_lease:type_name -> remoteagent.core.v1.SecurityBoolAction
-	48, // 43: remoteagent.core.v1.SecurityWorkflowActionEvent.resume_pending_op:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	49, // 44: remoteagent.core.v1.SecurityWorkflowActionEvent.discard_pending_op:type_name -> remoteagent.core.v1.SecurityBoolAction
-	52, // 45: remoteagent.core.v1.SecurityWorkflowActionEvent.prepare_creation:type_name -> remoteagent.core.v1.SecurityPrepareCreationAction
-	48, // 46: remoteagent.core.v1.SecurityWorkflowActionEvent.confirm_creation_code_saved:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	50, // 47: remoteagent.core.v1.SecurityWorkflowActionEvent.continue_creation:type_name -> remoteagent.core.v1.SecurityStringAction
-	48, // 48: remoteagent.core.v1.SecurityWorkflowActionEvent.adopt_creation_without_code:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	48, // 49: remoteagent.core.v1.SecurityWorkflowActionEvent.prepare_recovery_rotation:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	48, // 50: remoteagent.core.v1.SecurityWorkflowActionEvent.confirm_recovery_rotation:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	49, // 51: remoteagent.core.v1.SecurityWorkflowActionEvent.prepare_handoff_code:type_name -> remoteagent.core.v1.SecurityBoolAction
-	48, // 52: remoteagent.core.v1.SecurityWorkflowActionEvent.publish_handoff_offer:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	50, // 53: remoteagent.core.v1.SecurityWorkflowActionEvent.handoff_authority:type_name -> remoteagent.core.v1.SecurityStringAction
-	53, // 54: remoteagent.core.v1.SecurityWorkflowActionEvent.complete_account_public_profile:type_name -> remoteagent.core.v1.SecurityServerCodeAction
-	54, // 55: remoteagent.core.v1.SecurityWorkflowActionEvent.start_pairing:type_name -> remoteagent.core.v1.SecurityStartPairingAction
-	50, // 56: remoteagent.core.v1.SecurityWorkflowActionEvent.poll_pairing:type_name -> remoteagent.core.v1.SecurityStringAction
-	55, // 57: remoteagent.core.v1.SecurityWorkflowActionEvent.approve_pairing:type_name -> remoteagent.core.v1.SecurityApprovePairingAction
-	50, // 58: remoteagent.core.v1.SecurityWorkflowActionEvent.finish_pairing_delivery:type_name -> remoteagent.core.v1.SecurityStringAction
-	50, // 59: remoteagent.core.v1.SecurityWorkflowActionEvent.cancel_pairing:type_name -> remoteagent.core.v1.SecurityStringAction
-	56, // 60: remoteagent.core.v1.SecurityWorkflowActionEvent.start_join_pairing:type_name -> remoteagent.core.v1.SecurityStartJoinPairingAction
-	50, // 61: remoteagent.core.v1.SecurityWorkflowActionEvent.confirm_join_sas:type_name -> remoteagent.core.v1.SecurityStringAction
-	50, // 62: remoteagent.core.v1.SecurityWorkflowActionEvent.cancel_join_pairing:type_name -> remoteagent.core.v1.SecurityStringAction
-	53, // 63: remoteagent.core.v1.SecurityWorkflowActionEvent.prepare_emergency_recovery:type_name -> remoteagent.core.v1.SecurityServerCodeAction
-	50, // 64: remoteagent.core.v1.SecurityWorkflowActionEvent.continue_recovery_signing:type_name -> remoteagent.core.v1.SecurityStringAction
-	48, // 65: remoteagent.core.v1.SecurityWorkflowActionEvent.confirm_recovery_code_saved:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	48, // 66: remoteagent.core.v1.SecurityWorkflowActionEvent.resume_recovery:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	48, // 67: remoteagent.core.v1.SecurityWorkflowActionEvent.complete_recovery:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	48, // 68: remoteagent.core.v1.SecurityWorkflowActionEvent.discard_unsigned_recovery:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	48, // 69: remoteagent.core.v1.SecurityWorkflowActionEvent.discard_rejected_recovery:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	48, // 70: remoteagent.core.v1.SecurityWorkflowActionEvent.check_exit_advice:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	48, // 71: remoteagent.core.v1.SecurityWorkflowActionEvent.clear_security:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	48, // 72: remoteagent.core.v1.SecurityWorkflowActionEvent.list_handoff_candidates:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	48, // 73: remoteagent.core.v1.SecurityWorkflowActionEvent.get_status:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	48, // 74: remoteagent.core.v1.SecurityWorkflowActionEvent.check_retained_denied:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	49, // 75: remoteagent.core.v1.SecurityWorkflowActionEvent.republish_recovery_objects:type_name -> remoteagent.core.v1.SecurityBoolAction
-	41, // 76: remoteagent.core.v1.SecurityWorkflowResultEffect.status:type_name -> remoteagent.core.v1.SecurityWorkflowStatus
-	43, // 77: remoteagent.core.v1.SecurityWorkflowResultEffect.pairing:type_name -> remoteagent.core.v1.SecurityPairingInfo
-	44, // 78: remoteagent.core.v1.SecurityWorkflowResultEffect.recovery:type_name -> remoteagent.core.v1.SecurityRecoveryInfo
-	45, // 79: remoteagent.core.v1.SecurityWorkflowResultEffect.handoff_candidates:type_name -> remoteagent.core.v1.SecurityHandoffCandidate
-	46, // 80: remoteagent.core.v1.SecurityWorkflowResultEffect.exit_advice:type_name -> remoteagent.core.v1.SecurityExitAdvice
-	47, // 81: remoteagent.core.v1.SecurityWorkflowResultEffect.account_adopted:type_name -> remoteagent.core.v1.SecurityAccountAdopted
-	1,  // 82: remoteagent.core.v1.SecurityWorkflowResultEffect.structured_error_code:type_name -> remoteagent.core.v1.SecurityErrorCode
-	65, // 83: remoteagent.core.v1.SecurityWorkflowResultEffect.error_text:type_name -> remoteagent.core.v1.Text
-	41, // 84: remoteagent.core.v1.SecurityStatusChangedEffect.status:type_name -> remoteagent.core.v1.SecurityWorkflowStatus
-	67, // 85: remoteagent.core.v1.SecurityOpenNotifyEvent.expected_kind:type_name -> remoteagent.v1.NotifyKind
-	67, // 86: remoteagent.core.v1.SecurityNotifyDisplay.kind:type_name -> remoteagent.v1.NotifyKind
-	65, // 87: remoteagent.core.v1.SecurityNotifyDisplay.title:type_name -> remoteagent.core.v1.Text
-	65, // 88: remoteagent.core.v1.SecurityNotifyDisplay.body:type_name -> remoteagent.core.v1.Text
-	65, // 89: remoteagent.core.v1.SecurityNotifyDisplay.sub_text:type_name -> remoteagent.core.v1.Text
-	65, // 90: remoteagent.core.v1.SecurityNotifyDisplay.big_text:type_name -> remoteagent.core.v1.Text
-	65, // 91: remoteagent.core.v1.SecurityNotifyDisplay.full_generic_body:type_name -> remoteagent.core.v1.Text
-	61, // 92: remoteagent.core.v1.SecurityNotifyOpenedEffect.display:type_name -> remoteagent.core.v1.SecurityNotifyDisplay
-	93, // [93:93] is the sub-list for method output_type
-	93, // [93:93] is the sub-list for method input_type
-	93, // [93:93] is the sub-list for extension type_name
-	93, // [93:93] is the sub-list for extension extendee
-	0,  // [0:93] is the sub-list for field type_name
+	14, // 5: remoteagent.core.v1.SecurityCryptoBatchEffect.items:type_name -> remoteagent.core.v1.SecurityCryptoBatchItem
+	16, // 6: remoteagent.core.v1.SecurityCryptoBatchDoneEvent.results:type_name -> remoteagent.core.v1.SecurityCryptoBatchResult
+	57, // 7: remoteagent.core.v1.DemoDevice.kind:type_name -> remoteagent.v1.DeviceKind
+	58, // 8: remoteagent.core.v1.DemoDirectReport.report:type_name -> remoteagent.core.v1.DirectRouteReport
+	18, // 9: remoteagent.core.v1.SeedDemoWorldEvent.machines:type_name -> remoteagent.core.v1.DemoMachine
+	19, // 10: remoteagent.core.v1.SeedDemoWorldEvent.sessions:type_name -> remoteagent.core.v1.DemoSession
+	20, // 11: remoteagent.core.v1.SeedDemoWorldEvent.devices:type_name -> remoteagent.core.v1.DemoDevice
+	21, // 12: remoteagent.core.v1.SeedDemoWorldEvent.session_events:type_name -> remoteagent.core.v1.DemoSessionEvents
+	22, // 13: remoteagent.core.v1.SeedDemoWorldEvent.security:type_name -> remoteagent.core.v1.DemoSecurity
+	23, // 14: remoteagent.core.v1.SeedDemoWorldEvent.direct_reports:type_name -> remoteagent.core.v1.DemoDirectReport
+	25, // 15: remoteagent.core.v1.CacheWriteStoredEvents.rows:type_name -> remoteagent.core.v1.CacheStoredEvent
+	0,  // 16: remoteagent.core.v1.SecurityKeyGenerateEffect.key_kind:type_name -> remoteagent.core.v1.SecurityKeyKind
+	29, // 17: remoteagent.core.v1.SecurityKeyEncapsulateEffect.recipients:type_name -> remoteagent.core.v1.SecurityEncapsulateRecipient
+	31, // 18: remoteagent.core.v1.SecurityKeyEncapsulatedEvent.pairs:type_name -> remoteagent.core.v1.SecurityEncapsulatedPair
+	0,  // 19: remoteagent.core.v1.SecurityKeyDiscardEffect.key_kind:type_name -> remoteagent.core.v1.SecurityKeyKind
+	2,  // 20: remoteagent.core.v1.SecurityStorageEntry.bucket:type_name -> remoteagent.core.v1.SecurityStoreBucket
+	2,  // 21: remoteagent.core.v1.SecurityStorageWrite.bucket:type_name -> remoteagent.core.v1.SecurityStoreBucket
+	3,  // 22: remoteagent.core.v1.SecurityStorageEffect.op:type_name -> remoteagent.core.v1.SecurityStorageOp
+	2,  // 23: remoteagent.core.v1.SecurityStorageEffect.bucket:type_name -> remoteagent.core.v1.SecurityStoreBucket
+	35, // 24: remoteagent.core.v1.SecurityStorageEffect.batch:type_name -> remoteagent.core.v1.SecurityStorageWrite
+	34, // 25: remoteagent.core.v1.SecurityStorageResultEvent.entries:type_name -> remoteagent.core.v1.SecurityStorageEntry
+	4,  // 26: remoteagent.core.v1.SecurityWorkflowStatus.bootstrap:type_name -> remoteagent.core.v1.SecurityBootstrapKind
+	39, // 27: remoteagent.core.v1.SecurityWorkflowStatus.pending_op:type_name -> remoteagent.core.v1.SecurityPendingOpSummary
+	59, // 28: remoteagent.core.v1.SecurityWorkflowStatus.error_text:type_name -> remoteagent.core.v1.Text
+	59, // 29: remoteagent.core.v1.SecurityWorkflowStatus.pending_remove_notice:type_name -> remoteagent.core.v1.Text
+	59, // 30: remoteagent.core.v1.SecurityPairingReplacementCandidate.last_active_text:type_name -> remoteagent.core.v1.Text
+	57, // 31: remoteagent.core.v1.SecurityPairingInfo.joiner_kind:type_name -> remoteagent.v1.DeviceKind
+	41, // 32: remoteagent.core.v1.SecurityPairingInfo.replacement_candidates:type_name -> remoteagent.core.v1.SecurityPairingReplacementCandidate
+	59, // 33: remoteagent.core.v1.SecurityPairingInfo.replace_old_label:type_name -> remoteagent.core.v1.Text
+	59, // 34: remoteagent.core.v1.SecurityPairingInfo.replace_old_hint:type_name -> remoteagent.core.v1.Text
+	59, // 35: remoteagent.core.v1.SecurityPairingInfo.remove_old_notice:type_name -> remoteagent.core.v1.Text
+	43, // 36: remoteagent.core.v1.SecurityWorkflowActionEvent.bootstrap:type_name -> remoteagent.core.v1.SecurityActionEmpty
+	43, // 37: remoteagent.core.v1.SecurityWorkflowActionEvent.dismiss_upgrade_notice:type_name -> remoteagent.core.v1.SecurityActionEmpty
+	46, // 38: remoteagent.core.v1.SecurityWorkflowActionEvent.sync_now:type_name -> remoteagent.core.v1.SecuritySyncNowAction
+	44, // 39: remoteagent.core.v1.SecurityWorkflowActionEvent.renew_lease:type_name -> remoteagent.core.v1.SecurityBoolAction
+	47, // 40: remoteagent.core.v1.SecurityWorkflowActionEvent.prepare_creation:type_name -> remoteagent.core.v1.SecurityPrepareCreationAction
+	43, // 41: remoteagent.core.v1.SecurityWorkflowActionEvent.confirm_creation_code_saved:type_name -> remoteagent.core.v1.SecurityActionEmpty
+	48, // 42: remoteagent.core.v1.SecurityWorkflowActionEvent.start_pairing:type_name -> remoteagent.core.v1.SecurityStartPairingAction
+	45, // 43: remoteagent.core.v1.SecurityWorkflowActionEvent.poll_pairing:type_name -> remoteagent.core.v1.SecurityStringAction
+	49, // 44: remoteagent.core.v1.SecurityWorkflowActionEvent.approve_pairing:type_name -> remoteagent.core.v1.SecurityApprovePairingAction
+	50, // 45: remoteagent.core.v1.SecurityWorkflowActionEvent.start_join_pairing:type_name -> remoteagent.core.v1.SecurityStartJoinPairingAction
+	45, // 46: remoteagent.core.v1.SecurityWorkflowActionEvent.confirm_join_sas:type_name -> remoteagent.core.v1.SecurityStringAction
+	45, // 47: remoteagent.core.v1.SecurityWorkflowActionEvent.cancel_join_pairing:type_name -> remoteagent.core.v1.SecurityStringAction
+	43, // 48: remoteagent.core.v1.SecurityWorkflowActionEvent.get_status:type_name -> remoteagent.core.v1.SecurityActionEmpty
+	40, // 49: remoteagent.core.v1.SecurityWorkflowResultEffect.status:type_name -> remoteagent.core.v1.SecurityWorkflowStatus
+	42, // 50: remoteagent.core.v1.SecurityWorkflowResultEffect.pairing:type_name -> remoteagent.core.v1.SecurityPairingInfo
+	1,  // 51: remoteagent.core.v1.SecurityWorkflowResultEffect.structured_error_code:type_name -> remoteagent.core.v1.SecurityErrorCode
+	59, // 52: remoteagent.core.v1.SecurityWorkflowResultEffect.error_text:type_name -> remoteagent.core.v1.Text
+	40, // 53: remoteagent.core.v1.SecurityStatusChangedEffect.status:type_name -> remoteagent.core.v1.SecurityWorkflowStatus
+	60, // 54: remoteagent.core.v1.SecurityOpenNotifyEvent.expected_kind:type_name -> remoteagent.v1.NotifyKind
+	60, // 55: remoteagent.core.v1.SecurityNotifyDisplay.kind:type_name -> remoteagent.v1.NotifyKind
+	59, // 56: remoteagent.core.v1.SecurityNotifyDisplay.title:type_name -> remoteagent.core.v1.Text
+	59, // 57: remoteagent.core.v1.SecurityNotifyDisplay.body:type_name -> remoteagent.core.v1.Text
+	59, // 58: remoteagent.core.v1.SecurityNotifyDisplay.sub_text:type_name -> remoteagent.core.v1.Text
+	59, // 59: remoteagent.core.v1.SecurityNotifyDisplay.big_text:type_name -> remoteagent.core.v1.Text
+	59, // 60: remoteagent.core.v1.SecurityNotifyDisplay.full_generic_body:type_name -> remoteagent.core.v1.Text
+	55, // 61: remoteagent.core.v1.SecurityNotifyOpenedEffect.display:type_name -> remoteagent.core.v1.SecurityNotifyDisplay
+	62, // [62:62] is the sub-list for method output_type
+	62, // [62:62] is the sub-list for method input_type
+	62, // [62:62] is the sub-list for extension type_name
+	62, // [62:62] is the sub-list for extension extendee
+	0,  // [0:62] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_security_proto_init() }
@@ -6397,63 +5489,37 @@ func file_remoteagent_core_v1_security_proto_init() {
 	if File_remoteagent_core_v1_security_proto != nil {
 		return
 	}
-	file_remoteagent_core_v1_security_view_proto_init()
 	file_remoteagent_core_v1_settings_view_proto_init()
 	file_remoteagent_core_v1_text_proto_init()
-	file_remoteagent_core_v1_security_proto_msgTypes[10].OneofWrappers = []any{
+	file_remoteagent_core_v1_security_proto_msgTypes[9].OneofWrappers = []any{
 		(*SecurityCryptoBatchItem_Verify)(nil),
 		(*SecurityCryptoBatchItem_AeadOpen)(nil),
 		(*SecurityCryptoBatchItem_AeadSeal)(nil),
-		(*SecurityCryptoBatchItem_Sha256)(nil),
 	}
-	file_remoteagent_core_v1_security_proto_msgTypes[20].OneofWrappers = []any{}
-	file_remoteagent_core_v1_security_proto_msgTypes[52].OneofWrappers = []any{
+	file_remoteagent_core_v1_security_proto_msgTypes[19].OneofWrappers = []any{}
+	file_remoteagent_core_v1_security_proto_msgTypes[46].OneofWrappers = []any{
 		(*SecurityWorkflowActionEvent_Bootstrap)(nil),
 		(*SecurityWorkflowActionEvent_DismissUpgradeNotice)(nil),
 		(*SecurityWorkflowActionEvent_SyncNow)(nil),
 		(*SecurityWorkflowActionEvent_RenewLease)(nil),
-		(*SecurityWorkflowActionEvent_ResumePendingOp)(nil),
-		(*SecurityWorkflowActionEvent_DiscardPendingOp)(nil),
 		(*SecurityWorkflowActionEvent_PrepareCreation)(nil),
 		(*SecurityWorkflowActionEvent_ConfirmCreationCodeSaved)(nil),
-		(*SecurityWorkflowActionEvent_ContinueCreation)(nil),
-		(*SecurityWorkflowActionEvent_AdoptCreationWithoutCode)(nil),
-		(*SecurityWorkflowActionEvent_PrepareRecoveryRotation)(nil),
-		(*SecurityWorkflowActionEvent_ConfirmRecoveryRotation)(nil),
-		(*SecurityWorkflowActionEvent_PrepareHandoffCode)(nil),
-		(*SecurityWorkflowActionEvent_PublishHandoffOffer)(nil),
-		(*SecurityWorkflowActionEvent_HandoffAuthority)(nil),
-		(*SecurityWorkflowActionEvent_CompleteAccountPublicProfile)(nil),
 		(*SecurityWorkflowActionEvent_StartPairing)(nil),
 		(*SecurityWorkflowActionEvent_PollPairing)(nil),
 		(*SecurityWorkflowActionEvent_ApprovePairing)(nil),
-		(*SecurityWorkflowActionEvent_FinishPairingDelivery)(nil),
-		(*SecurityWorkflowActionEvent_CancelPairing)(nil),
 		(*SecurityWorkflowActionEvent_StartJoinPairing)(nil),
 		(*SecurityWorkflowActionEvent_ConfirmJoinSas)(nil),
 		(*SecurityWorkflowActionEvent_CancelJoinPairing)(nil),
-		(*SecurityWorkflowActionEvent_PrepareEmergencyRecovery)(nil),
-		(*SecurityWorkflowActionEvent_ContinueRecoverySigning)(nil),
-		(*SecurityWorkflowActionEvent_ConfirmRecoveryCodeSaved)(nil),
-		(*SecurityWorkflowActionEvent_ResumeRecovery)(nil),
-		(*SecurityWorkflowActionEvent_CompleteRecovery)(nil),
-		(*SecurityWorkflowActionEvent_DiscardUnsignedRecovery)(nil),
-		(*SecurityWorkflowActionEvent_DiscardRejectedRecovery)(nil),
-		(*SecurityWorkflowActionEvent_CheckExitAdvice)(nil),
-		(*SecurityWorkflowActionEvent_ClearSecurity)(nil),
-		(*SecurityWorkflowActionEvent_ListHandoffCandidates)(nil),
 		(*SecurityWorkflowActionEvent_GetStatus)(nil),
-		(*SecurityWorkflowActionEvent_CheckRetainedDenied)(nil),
-		(*SecurityWorkflowActionEvent_RepublishRecoveryObjects)(nil),
 	}
-	file_remoteagent_core_v1_security_proto_msgTypes[55].OneofWrappers = []any{}
+	file_remoteagent_core_v1_security_proto_msgTypes[49].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_remoteagent_core_v1_security_proto_rawDesc), len(file_remoteagent_core_v1_security_proto_rawDesc)),
 			NumEnums:      5,
-			NumMessages:   58,
+			NumMessages:   52,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

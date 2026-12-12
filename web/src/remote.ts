@@ -337,13 +337,13 @@ export class Remote implements CoreExecutor {
     const state = { ws, stopped: false };
     this.legs.set(legId, state);
 
-    const drop = (reason: StreamCloseReason, wsCloseCode = 0, diagnosticDetail = "") => {
+    const drop = (reason: StreamCloseReason, wsCloseCode = 0) => {
       if (state.stopped) return;
       state.stopped = true;
       if (this.legs.get(legId) === state) this.legs.delete(legId);
       this.directExec.detachLeg(ws);
       ws.close();
-      callbacks.onClosed(legId, { reason, wsCloseCode, diagnosticDetail });
+      callbacks.onClosed(legId, { reason, wsCloseCode });
     };
 
     ws.onOpen = () => {
@@ -352,15 +352,15 @@ export class Remote implements CoreExecutor {
         if (!helloFrame || helloFrame.byteLength === 0) throw new Error("missing stream hello frame");
         ws.send(helloFrame);
         this.directExec.attachLeg(ws);
-      } catch (e) {
-        drop(StreamCloseReason.TRANSPORT_ERROR, 0, errorText(e));
+      } catch {
+        drop(StreamCloseReason.TRANSPORT_ERROR, 0);
       }
     };
     ws.onError = () => drop(StreamCloseReason.TRANSPORT_ERROR);
     ws.onEnd = (code) => drop(code === 1008 ? StreamCloseReason.POLICY_VIOLATION : StreamCloseReason.DISCONNECTED, code ?? 0);
     ws.onFrame = (data) => {
       if (state.stopped || this.legs.get(legId) !== state) return;
-      if (data.byteLength > 2 * 1024 * 1024) { drop(StreamCloseReason.BACKLOG_OVERFLOW, 0, "frame_too_large"); return; }
+      if (data.byteLength > 2 * 1024 * 1024) { drop(StreamCloseReason.BACKLOG_OVERFLOW, 0); return; }
       callbacks.onRawFrame(legId, new Uint8Array(data));
     };
   }

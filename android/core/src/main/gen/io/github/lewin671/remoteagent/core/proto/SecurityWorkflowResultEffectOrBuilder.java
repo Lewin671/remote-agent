@@ -70,24 +70,6 @@ public interface SecurityWorkflowResultEffectOrBuilder extends
       getRecoveryCodeBytes();
 
   /**
-   * <code>bool resumed_draft = 10 [json_name = "resumedDraft"];</code>
-   * @return The resumedDraft.
-   */
-  boolean getResumedDraft();
-
-  /**
-   * <code>bool code_saved = 11 [json_name = "codeSaved"];</code>
-   * @return The codeSaved.
-   */
-  boolean getCodeSaved();
-
-  /**
-   * <code>bool needs_recovery_rotation = 12 [json_name = "needsRecoveryRotation"];</code>
-   * @return The needsRecoveryRotation.
-   */
-  boolean getNeedsRecoveryRotation();
-
-  /**
    * <code>.remoteagent.core.v1.SecurityPairingInfo pairing = 13 [json_name = "pairing"];</code>
    * @return Whether the pairing field is set.
    */
@@ -97,59 +79,6 @@ public interface SecurityWorkflowResultEffectOrBuilder extends
    * @return The pairing.
    */
   io.github.lewin671.remoteagent.core.proto.SecurityPairingInfo getPairing();
-
-  /**
-   * <code>.remoteagent.core.v1.SecurityRecoveryInfo recovery = 14 [json_name = "recovery"];</code>
-   * @return Whether the recovery field is set.
-   */
-  boolean hasRecovery();
-  /**
-   * <code>.remoteagent.core.v1.SecurityRecoveryInfo recovery = 14 [json_name = "recovery"];</code>
-   * @return The recovery.
-   */
-  io.github.lewin671.remoteagent.core.proto.SecurityRecoveryInfo getRecovery();
-
-  /**
-   * <code>repeated .remoteagent.core.v1.SecurityHandoffCandidate handoff_candidates = 15 [json_name = "handoffCandidates"];</code>
-   */
-  java.util.List<io.github.lewin671.remoteagent.core.proto.SecurityHandoffCandidate> 
-      getHandoffCandidatesList();
-  /**
-   * <code>repeated .remoteagent.core.v1.SecurityHandoffCandidate handoff_candidates = 15 [json_name = "handoffCandidates"];</code>
-   */
-  io.github.lewin671.remoteagent.core.proto.SecurityHandoffCandidate getHandoffCandidates(int index);
-  /**
-   * <code>repeated .remoteagent.core.v1.SecurityHandoffCandidate handoff_candidates = 15 [json_name = "handoffCandidates"];</code>
-   */
-  int getHandoffCandidatesCount();
-
-  /**
-   * <code>.remoteagent.core.v1.SecurityExitAdvice exit_advice = 16 [json_name = "exitAdvice"];</code>
-   * @return Whether the exitAdvice field is set.
-   */
-  boolean hasExitAdvice();
-  /**
-   * <code>.remoteagent.core.v1.SecurityExitAdvice exit_advice = 16 [json_name = "exitAdvice"];</code>
-   * @return The exitAdvice.
-   */
-  io.github.lewin671.remoteagent.core.proto.SecurityExitAdvice getExitAdvice();
-
-  /**
-   * <code>.remoteagent.core.v1.SecurityAccountAdopted account_adopted = 17 [json_name = "accountAdopted"];</code>
-   * @return Whether the accountAdopted field is set.
-   */
-  boolean hasAccountAdopted();
-  /**
-   * <code>.remoteagent.core.v1.SecurityAccountAdopted account_adopted = 17 [json_name = "accountAdopted"];</code>
-   * @return The accountAdopted.
-   */
-  io.github.lewin671.remoteagent.core.proto.SecurityAccountAdopted getAccountAdopted();
-
-  /**
-   * <code>bool flag = 18 [json_name = "flag"];</code>
-   * @return The flag.
-   */
-  boolean getFlag();
 
   /**
    * <code>.remoteagent.core.v1.SecurityErrorCode structured_error_code = 19 [json_name = "structuredErrorCode"];</code>

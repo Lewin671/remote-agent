@@ -1861,16 +1861,8 @@ func TestDemoSeedThenSecurityConfigThenClearRejectsUnsignedEnvelope(t *testing.T
 	}
 
 	// 3. Clear local security (resets secEngine.securityLocked back to false).
-	_, clearRes := e.HandleEvent(&corev1.Event{
-		NowMs: nowMs + 20,
-		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityAction{
-			SecurityAction: &corev1.SecurityWorkflowActionEvent{
-				ActionId: 99,
-				Action:   &corev1.SecurityWorkflowActionEvent_ClearSecurity{ClearSecurity: &corev1.SecurityActionEmpty{}},
-			},
-		}}},
-	})
-	for _, eff := range clearRes.Effects {
+	clearEffs := e.secEngine.RunWorkflow(nowMs+20, security.WorkflowRequest{ID: 99, Kind: security.WorkflowClearSecurity, EmitEffect: true}, e.securityDeviceOffers())
+	for _, eff := range clearEffs {
 		if st := eff.GetSecurity().GetSecurityStorage(); st != nil {
 			e.HandleEvent(&corev1.Event{
 				NowMs: nowMs + 25,

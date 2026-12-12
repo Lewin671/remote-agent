@@ -369,10 +369,6 @@ struct MainView: View {
                     navigator.open(.session(id: effect.sessionID))
                 case .project:
                     navigator.open(.project(key: effect.projectKey))
-                case .machineSettings:
-                    navigator.open(.machine(id: effect.machineID))
-                case .machineStatus:
-                    navigator.open(.machineStatus(id: effect.machineID))
                 case .unspecified, .UNRECOGNIZED:
                     break
                 }

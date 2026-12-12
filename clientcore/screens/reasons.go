@@ -595,20 +595,6 @@ func DecorateSecurityEffects(
 					)
 				}
 			}
-			if res.ExitAdvice != nil {
-				exitReason := meta.ExitReason
-				if exitReason == security.ExitAdviceNone {
-					switch {
-					case res.ExitAdvice.Unresolved:
-						exitReason = security.ExitAdviceUnresolvedOp
-					case res.ExitAdvice.Authority:
-						exitReason = security.ExitAdviceOnlyManagingClient
-					default:
-						exitReason = security.ExitAdviceDefault
-					}
-				}
-				res.ExitAdvice.MessageText = SecurityExitAdviceText(exitReason)
-			}
 		case *corev1.SecurityEffect_SecurityStatusChanged:
 			sc := k.SecurityStatusChanged
 			if sc != nil {

@@ -115,14 +115,18 @@ func lettersAndDigits(s string) string {
 // 「本轮用时」 line to just before it: the computer sends its push only once
 // the turn has ended, but the receipt belongs to that turn. The moved item
 // takes the line's sequence so that items stay in sequence order for paging.
-func placeReceiptsInTurns(items []*corev1.SessionTimelineItem) {
+func placeReceiptsInTurns(items []*corev1.SessionTimelineItem, turnIDBySeq map[uint64]string) {
+	if len(turnIDBySeq) == 0 {
+		return
+	}
 	for i, it := range items {
-		if it.GetNotifyReceipt() == nil || it.TurnId == "" {
+		tid := turnIDBySeq[it.Seq]
+		if it.GetNotifyReceipt() == nil || tid == "" {
 			continue
 		}
 		at := -1
 		for j := i - 1; j >= 0; j-- {
-			if te := items[j].GetTurnEnd(); te != nil && !te.IsSessionEnded && items[j].TurnId == it.TurnId {
+			if te := items[j].GetTurnEnd(); te != nil && !te.IsSessionEnded && turnIDBySeq[items[j].Seq] == tid {
 				at = j
 				break
 			}

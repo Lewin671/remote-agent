@@ -32,24 +32,4 @@ public interface StreamClosedEventOrBuilder extends
    * @return The wsCloseCode.
    */
   int getWsCloseCode();
-
-  /**
-   * <pre>
-   * Locale-independent ASCII diagnostic detail for logs/diagnostics only (never shown in UI).
-   * </pre>
-   *
-   * <code>string diagnostic_detail = 8 [json_name = "diagnosticDetail"];</code>
-   * @return The diagnosticDetail.
-   */
-  java.lang.String getDiagnosticDetail();
-  /**
-   * <pre>
-   * Locale-independent ASCII diagnostic detail for logs/diagnostics only (never shown in UI).
-   * </pre>
-   *
-   * <code>string diagnostic_detail = 8 [json_name = "diagnosticDetail"];</code>
-   * @return The bytes for diagnosticDetail.
-   */
-  com.google.protobuf.ByteString
-      getDiagnosticDetailBytes();
 }

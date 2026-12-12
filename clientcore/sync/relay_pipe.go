@@ -1538,11 +1538,7 @@ func (e *Engine) handleStreamRawFrame(ctx *StepContext, ev *corev1.StreamRawFram
 		}
 		var res v1.PeerFrameResult
 		if proto.Unmarshal(rawResult, &res) == nil && len(res.FrameId) > 0 {
-			e.handleDirectSignalDelivery(ctx, &corev1.DirectSignalDeliveryEvent{
-				FrameId:      res.FrameId,
-				Status:       uint32(res.Status),
-				RetryAfterMs: uint64(res.RetryAfterMs),
-			})
+			e.handleDirectSignalDelivery(ctx, res.FrameId, uint32(res.Status), uint64(res.RetryAfterMs))
 		}
 		return
 	}

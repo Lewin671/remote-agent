@@ -341,7 +341,6 @@ func TestSecurityReasonTextAndBuildNotifyDisplay(t *testing.T) {
 				{DeviceId: "old-1", LastSeenMs: nowMs - 5*60_000},
 			},
 		},
-		ExitAdvice: &corev1.SecurityExitAdvice{Authority: true},
 	}
 	scEff := &corev1.SecurityStatusChangedEffect{
 		Status: &corev1.SecurityWorkflowStatus{
@@ -367,9 +366,6 @@ func TestSecurityReasonTextAndBuildNotifyDisplay(t *testing.T) {
 	)
 	if wfRes.ErrorText.GetKey() != text.KeySecurityInvalidPairingKey {
 		t.Fatalf("unexpected decorated workflow error: text=%+v", wfRes.ErrorText)
-	}
-	if wfRes.ExitAdvice.MessageText.GetKey() != text.KeySecurityThisDeviceIsTheOnlyManagingClientTransferManagement {
-		t.Fatalf("unexpected decorated exit advice: %+v", wfRes.ExitAdvice)
 	}
 	if wfRes.Status.ErrorText.GetKey() != text.KeySecurityAccountPublicKeyMissingPairAgainOrUseA ||
 		scEff.Status.ErrorText.GetKey() != text.KeySecurityAccountPublicKeyMissingPairAgainOrUseA {

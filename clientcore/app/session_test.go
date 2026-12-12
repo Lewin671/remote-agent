@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/Lewin671/remote-agent/clientcore/domain/attachments"
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/projection"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
@@ -2498,94 +2499,69 @@ func newAttachmentEvalCore(t *testing.T, online bool) *Core {
 	return c
 }
 
-func TestAttachmentEvalScreenAndCapabilities(t *testing.T) {
+func TestAttachmentDraftCapabilitiesAndDomainEval(t *testing.T) {
 	c := newAttachmentEvalCore(t, true)
 	defer c.Close()
 
+	scope := &corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION, Id: "s-att"}
 	vm, err := c.View(&corev1.Screen{
-		Screen: &corev1.Screen_AttachmentEval{
-			AttachmentEval: &corev1.AttachmentEvalScreenRequest{
-				SessionId:     "s-att",
-				CurrentImages: 5,
-				CurrentFiles:  5,
-				Candidates: []*corev1.AttachmentCandidateInput{
-					{Name: "pasted.jpg", MimeType: "image/jpeg", SizeBytes: 2048},
-					{Name: "dropped.jpg", MimeType: "image/jpeg", SizeBytes: 2048},
-					{Name: "clip.mov", MimeType: "", SizeBytes: 120 * 1024 * 1024},
-					{Name: "short.mp4", MimeType: "video/mp4", SizeBytes: 4 * 1024 * 1024},
-				},
-				Problems: []*corev1.ImageProblemInput{
-					{ErrorCode: "resource_exhausted"},
-					{RawDiagnostic: "upload png: network timeout"},
-				},
-			},
+		Screen: &corev1.Screen_AttachmentDraft{
+			AttachmentDraft: &corev1.AttachmentDraftScreenRequest{Scope: scope},
 		},
 	})
 	if err != nil {
-		t.Fatalf("AttachmentEval View error: %v", err)
+		t.Fatalf("AttachmentDraft View error: %v", err)
 	}
-	ev := vm.GetAttachmentEval()
-	if ev.GetMaxImages() != 6 || ev.GetMaxFiles() != 6 || ev.GetMaxFileBytes() != 100*1024*1024 {
-		t.Fatalf("unexpected clamped limits: images=%d files=%d bytes=%d", ev.GetMaxImages(), ev.GetMaxFiles(), ev.GetMaxFileBytes())
+	dv := vm.GetAttachmentDraft().GetDraft()
+	if dv.GetMaxImages() != 6 || dv.GetMaxFileBytes() != 100*1024*1024 {
+		t.Fatalf("unexpected clamped limits: images=%d bytes=%d", dv.GetMaxImages(), dv.GetMaxFileBytes())
 	}
-	if !ev.GetGalleryAllowsVideo() || ev.GetGalleryAcceptMime() != "image/*,video/*" || ev.GetLibraryRoom() != 2 {
-		t.Fatalf("unexpected gallery caps: allows=%v accept=%q room=%d", ev.GetGalleryAllowsVideo(), ev.GetGalleryAcceptMime(), ev.GetLibraryRoom())
-	}
-	if len(ev.GetDecisions()) != 4 {
-		t.Fatalf("expected 4 decisions, got %d", len(ev.GetDecisions()))
-	}
-	if !ev.Decisions[0].Accepted || ev.Decisions[1].Accepted || ev.Decisions[2].Accepted || !ev.Decisions[3].Accepted {
-		t.Fatalf("unexpected acceptance vector: %+v", ev.Decisions)
-	}
-	if ev.Decisions[3].Route != corev1.AttachmentCandidateRoute_ATTACHMENT_CANDIDATE_ROUTE_VIDEO_FILE {
-		t.Fatalf("expected VIDEO_FILE route, got %v", ev.Decisions[3].Route)
-	}
-	if len(ev.GetProblems()) != 2 || ev.GetFailureSummary().GetKey() != "image.attach_failed" {
-		t.Fatalf("unexpected problems/summary: %+v / %+v", ev.GetProblems(), ev.GetFailureSummary())
-	}
-	if ev.GetImagesPickBlockedReason() != nil || ev.GetFilesPickBlockedReason() != nil {
-		t.Fatalf("pick reasons must be unset below the limits: %+v / %+v", ev.GetImagesPickBlockedReason(), ev.GetFilesPickBlockedReason())
+	if !dv.GetGalleryAllowsVideo() || dv.GetGalleryAcceptMime() != "image/*,video/*" {
+		t.Fatalf("unexpected gallery caps: allows=%v accept=%q", dv.GetGalleryAllowsVideo(), dv.GetGalleryAcceptMime())
 	}
 
-	full, err := c.View(&corev1.Screen{Screen: &corev1.Screen_AttachmentEval{AttachmentEval: &corev1.AttachmentEvalScreenRequest{
-		SessionId: "s-att", CurrentImages: 6, CurrentFiles: 6,
-	}}})
-	if err != nil {
-		t.Fatalf("AttachmentEval View error: %v", err)
+	caps := attachments.ResolveCaps(c.m.state.World.Machines[0], "m-att", true, true)
+	decisions, _ := attachments.EvaluateCandidates(caps, 5, 5, []*corev1.AttachmentCandidateInput{
+		{Name: "pasted.jpg", MimeType: "image/jpeg", SizeBytes: 2048},
+		{Name: "dropped.jpg", MimeType: "image/jpeg", SizeBytes: 2048},
+		{Name: "clip.mov", MimeType: "", SizeBytes: 120 * 1024 * 1024},
+		{Name: "short.mp4", MimeType: "video/mp4", SizeBytes: 4 * 1024 * 1024},
+	})
+	if len(decisions) != 4 || !decisions[0].Accepted || decisions[1].Accepted || decisions[2].Accepted || !decisions[3].Accepted {
+		t.Fatalf("unexpected acceptance vector: %+v", decisions)
 	}
-	fev := full.GetAttachmentEval()
-	if fev.GetCanPickImages() || fev.GetCanPickFiles() ||
-		fev.GetImagesPickBlockedReason().GetKey() != "attachment.max_images" ||
-		fev.GetFilesPickBlockedReason().GetKey() != "attachment.max_files" {
-		t.Fatalf("at the limits the core must explain why picking is blocked: %+v / %+v", fev.GetImagesPickBlockedReason(), fev.GetFilesPickBlockedReason())
+	if decisions[3].Route != corev1.AttachmentCandidateRoute_ATTACHMENT_CANDIDATE_ROUTE_VIDEO_FILE {
+		t.Fatalf("expected VIDEO_FILE route, got %v", decisions[3].Route)
+	}
+	probs := []*corev1.ImageProblemView{
+		attachments.ClassifyImageProblem(&corev1.ImageProblemInput{ErrorCode: "resource_exhausted"}),
+		attachments.ClassifyImageProblem(&corev1.ImageProblemInput{RawDiagnostic: "upload png: network timeout"}),
+	}
+	if summary := attachments.SummarizeImageFailures(probs); summary.GetKey() != "image.attach_failed" {
+		t.Fatalf("unexpected failure summary: %+v", summary)
 	}
 }
 
-func TestAttachmentEvalPutBackIgnoresOffline(t *testing.T) {
+func TestAttachmentPutBackIgnoresOffline(t *testing.T) {
 	c := newAttachmentEvalCore(t, false)
 	defer c.Close()
 
-	eval := func(putBack bool) *corev1.AttachmentEvalViewModel {
-		vm, err := c.View(&corev1.Screen{Screen: &corev1.Screen_AttachmentEval{AttachmentEval: &corev1.AttachmentEvalScreenRequest{
-			SessionId:     "s-att",
-			CurrentImages: 5,
-			PutBack:       putBack,
-			Candidates: []*corev1.AttachmentCandidateInput{
-				{Name: "a.png", MimeType: "image/png", SizeBytes: 1024},
-				{Name: "b.png", MimeType: "image/png", SizeBytes: 1024},
-			},
-		}}})
-		if err != nil {
-			t.Fatalf("AttachmentEval View error: %v", err)
-		}
-		return vm.GetAttachmentEval()
+	lm := c.m.state.World.Machines[0]
+	liveCaps := attachments.ResolveCaps(lm, "m-att", false, false)
+	liveDecs, _ := attachments.EvaluateCandidates(liveCaps, 5, 0, []*corev1.AttachmentCandidateInput{
+		{Name: "a.png", MimeType: "image/png", SizeBytes: 1024},
+		{Name: "b.png", MimeType: "image/png", SizeBytes: 1024},
+	})
+	if liveDecs[0].Accepted {
+		t.Fatalf("an offline machine must block new images: %+v", liveDecs)
 	}
-	if live := eval(false); live.Decisions[0].Accepted {
-		t.Fatalf("an offline machine must block new images: %+v", live.Decisions)
-	}
-	back := eval(true)
-	if !back.Decisions[0].Accepted || back.Decisions[1].Accepted {
-		t.Fatalf("put-back must ignore offline but keep the 6-image limit: %+v", back.Decisions)
+	backCaps := attachments.ResolveCaps(lm, "m-att", true, true)
+	backDecs, _ := attachments.EvaluateCandidates(backCaps, 5, 0, []*corev1.AttachmentCandidateInput{
+		{Name: "a.png", MimeType: "image/png", SizeBytes: 1024},
+		{Name: "b.png", MimeType: "image/png", SizeBytes: 1024},
+	})
+	if !backDecs[0].Accepted || backDecs[1].Accepted {
+		t.Fatalf("put-back must ignore offline but keep the 6-image limit: %+v", backDecs)
 	}
 }
 
@@ -2952,7 +2928,7 @@ func TestSessionUnwatchStopsSessionRendersAndUsageHydration(t *testing.T) {
 		NowMs:  nowMs + 110,
 		MonoMs: 1_110,
 		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamClosed{
-			StreamClosed: &corev1.StreamClosedEvent{LegId: legID, Reason: corev1.StreamCloseReason_STREAM_CLOSE_REASON_DISCONNECTED, DiagnosticDetail: "closed"},
+			StreamClosed: &corev1.StreamClosedEvent{LegId: legID, Reason: corev1.StreamCloseReason_STREAM_CLOSE_REASON_DISCONNECTED},
 		}}},
 	})
 	if !batchHasRenderTarget(bConnAfter, corev1.ScreenTarget_SCREEN_TARGET_SESSION) {

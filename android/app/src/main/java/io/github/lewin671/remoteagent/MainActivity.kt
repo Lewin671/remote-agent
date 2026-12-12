@@ -280,10 +280,6 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         }
-                        io.github.lewin671.remoteagent.core.proto.NavigateRoute.NAVIGATE_ROUTE_MACHINE_SETTINGS ->
-                            actions.device(eff.machineId)
-                        io.github.lewin671.remoteagent.core.proto.NavigateRoute.NAVIGATE_ROUTE_MACHINE_STATUS ->
-                            actions.machineStatus(eff.machineId)
                         else -> {}
                     }
                 }

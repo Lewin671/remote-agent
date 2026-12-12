@@ -23,12 +23,6 @@ public interface SessionReasoningItemOrBuilder extends
       getMarkdownBytes();
 
   /**
-   * <code>bool streaming = 2 [json_name = "streaming"];</code>
-   * @return The streaming.
-   */
-  boolean getStreaming();
-
-  /**
    * <code>.remoteagent.core.v1.MarkdownDocument document = 3 [json_name = "document"];</code>
    * @return Whether the document field is set.
    */

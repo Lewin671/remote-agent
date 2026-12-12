@@ -291,7 +291,6 @@ class AttachmentManager(
             persistDrafts = true,
             persistOutbox = true,
             scanStorage = true,
-            maxChunkBytes = 0,
             hasPersistedPreparedImages = true,
         )
     }

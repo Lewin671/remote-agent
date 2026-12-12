@@ -148,7 +148,6 @@ sealed interface CoreHostMediaOps {
         persistDrafts: Boolean = true,
         persistOutbox: Boolean = true,
         scanStorage: Boolean = true,
-        maxChunkBytes: Int = 0,
         hasPersistedPreparedImages: Boolean = true,
     ) = host.send {
         setMedia(MediaEvent.newBuilder().setAttachmentConfig(
@@ -156,7 +155,6 @@ sealed interface CoreHostMediaOps {
                 .setPersistDrafts(persistDrafts)
                 .setPersistOutbox(persistOutbox)
                 .setScanStorage(scanStorage)
-                .setMaxChunkBytes(maxChunkBytes)
                 .setHasPersistedPreparedImages(hasPersistedPreparedImages),
         ))
     }
@@ -307,12 +305,11 @@ sealed interface CoreHostMediaOps {
     fun closeSessionImageViewer(sessionId: String) =
         host.send { setSession(SessionEvent.newBuilder().setSessionImageViewerClose(SessionImageViewerCloseAction.newBuilder().setSessionId(sessionId))) }
 
-    fun openSession(sessionId: String, refreshModels: Boolean = false, refreshSettings: Boolean = false) = host.send {
+    fun openSession(sessionId: String, refreshModels: Boolean = false) = host.send {
         setSession(SessionEvent.newBuilder().setSessionOpen(
             SessionOpenAction.newBuilder()
                 .setSessionId(sessionId)
-                .setRefreshModels(refreshModels)
-                .setRefreshSettings(refreshSettings),
+                .setRefreshModels(refreshModels),
         ))
     }
 

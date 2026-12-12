@@ -601,7 +601,7 @@ import Testing
         pc1.readStatsHandler = {
             await statsEntered.open()
             try? await statsGate.wait()
-            return PBCoreDirectStatsReport.with { $0.iceState = "failed" }
+            return PBCoreDirectStatsReport.with { $0.dtlsState = "failed" }
         }
         try #require(pc1.channels[0]).set(.open)
         pc1.listener.onConnectionStateChange(.connected)
@@ -625,7 +625,7 @@ import Testing
         await statsGate.open()
         await statsTask.value
         #expect(emitted.items.contains {
-            if case .directDcStats(let s)? = $0.transport.event { return s.pcID == 501 && !s.failed && s.report.iceState == "failed" }
+            if case .directDcStats(let s)? = $0.transport.event { return s.pcID == 501 && !s.failed && s.report.dtlsState == "failed" }
             return false
         })
         exec.pcClose(.with { $0.pcID = 501; $0.reason = "pc_failed" })
@@ -641,7 +641,7 @@ import Testing
         pc2.readStatsHandler = {
             await hungEntered.open()
             try? await hungGate.wait()
-            return PBCoreDirectStatsReport.with { $0.iceState = "late-hung" }
+            return PBCoreDirectStatsReport.with { $0.dtlsState = "late-hung" }
         }
         let lateStatsTask = Task { await exec.dcReadStats(.with { $0.pcID = 502 }) }
         try await hungEntered.wait()

@@ -2,11 +2,12 @@
 // versions:
 // 	protoc-gen-go v1.36.12
 // 	protoc        (unknown)
-// source: remoteagent/core/v1/golden.proto
+// source: remoteagent/core/golden/v1/golden.proto
 
-package corev1
+package goldenv1
 
 import (
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -25,14 +26,14 @@ const (
 type ScreenGoldenView struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	ViewModel     *ViewModel             `protobuf:"bytes,2,opt,name=view_model,json=viewModel,proto3" json:"view_model,omitempty"`
+	ViewModel     *v1.ViewModel          `protobuf:"bytes,2,opt,name=view_model,json=viewModel,proto3" json:"view_model,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ScreenGoldenView) Reset() {
 	*x = ScreenGoldenView{}
-	mi := &file_remoteagent_core_v1_golden_proto_msgTypes[0]
+	mi := &file_remoteagent_core_golden_v1_golden_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -44,7 +45,7 @@ func (x *ScreenGoldenView) String() string {
 func (*ScreenGoldenView) ProtoMessage() {}
 
 func (x *ScreenGoldenView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_golden_proto_msgTypes[0]
+	mi := &file_remoteagent_core_golden_v1_golden_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -57,7 +58,7 @@ func (x *ScreenGoldenView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScreenGoldenView.ProtoReflect.Descriptor instead.
 func (*ScreenGoldenView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_golden_proto_rawDescGZIP(), []int{0}
+	return file_remoteagent_core_golden_v1_golden_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *ScreenGoldenView) GetName() string {
@@ -67,7 +68,7 @@ func (x *ScreenGoldenView) GetName() string {
 	return ""
 }
 
-func (x *ScreenGoldenView) GetViewModel() *ViewModel {
+func (x *ScreenGoldenView) GetViewModel() *v1.ViewModel {
 	if x != nil {
 		return x.ViewModel
 	}
@@ -78,7 +79,7 @@ func (x *ScreenGoldenView) GetViewModel() *ViewModel {
 // by one step of a testdata/screens/*.input.json scenario.
 type ScreenGoldenStep struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Effects       *EffectBatch           `protobuf:"bytes,1,opt,name=effects,proto3" json:"effects,omitempty"`
+	Effects       *v1.EffectBatch        `protobuf:"bytes,1,opt,name=effects,proto3" json:"effects,omitempty"`
 	Views         []*ScreenGoldenView    `protobuf:"bytes,2,rep,name=views,proto3" json:"views,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -86,7 +87,7 @@ type ScreenGoldenStep struct {
 
 func (x *ScreenGoldenStep) Reset() {
 	*x = ScreenGoldenStep{}
-	mi := &file_remoteagent_core_v1_golden_proto_msgTypes[1]
+	mi := &file_remoteagent_core_golden_v1_golden_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -98,7 +99,7 @@ func (x *ScreenGoldenStep) String() string {
 func (*ScreenGoldenStep) ProtoMessage() {}
 
 func (x *ScreenGoldenStep) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_golden_proto_msgTypes[1]
+	mi := &file_remoteagent_core_golden_v1_golden_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -111,10 +112,10 @@ func (x *ScreenGoldenStep) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScreenGoldenStep.ProtoReflect.Descriptor instead.
 func (*ScreenGoldenStep) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_golden_proto_rawDescGZIP(), []int{1}
+	return file_remoteagent_core_golden_v1_golden_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *ScreenGoldenStep) GetEffects() *EffectBatch {
+func (x *ScreenGoldenStep) GetEffects() *v1.EffectBatch {
 	if x != nil {
 		return x.Effects
 	}
@@ -139,7 +140,7 @@ type ScreenGoldenFile struct {
 
 func (x *ScreenGoldenFile) Reset() {
 	*x = ScreenGoldenFile{}
-	mi := &file_remoteagent_core_v1_golden_proto_msgTypes[2]
+	mi := &file_remoteagent_core_golden_v1_golden_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -151,7 +152,7 @@ func (x *ScreenGoldenFile) String() string {
 func (*ScreenGoldenFile) ProtoMessage() {}
 
 func (x *ScreenGoldenFile) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_golden_proto_msgTypes[2]
+	mi := &file_remoteagent_core_golden_v1_golden_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -164,7 +165,7 @@ func (x *ScreenGoldenFile) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScreenGoldenFile.ProtoReflect.Descriptor instead.
 func (*ScreenGoldenFile) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_golden_proto_rawDescGZIP(), []int{2}
+	return file_remoteagent_core_golden_v1_golden_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *ScreenGoldenFile) GetSteps() []*ScreenGoldenStep {
@@ -174,47 +175,47 @@ func (x *ScreenGoldenFile) GetSteps() []*ScreenGoldenStep {
 	return nil
 }
 
-var File_remoteagent_core_v1_golden_proto protoreflect.FileDescriptor
+var File_remoteagent_core_golden_v1_golden_proto protoreflect.FileDescriptor
 
-const file_remoteagent_core_v1_golden_proto_rawDesc = "" +
+const file_remoteagent_core_golden_v1_golden_proto_rawDesc = "" +
 	"\n" +
-	" remoteagent/core/v1/golden.proto\x12\x13remoteagent.core.v1\x1a\x1dremoteagent/core/v1/app.proto\"e\n" +
+	"'remoteagent/core/golden/v1/golden.proto\x12\x1aremoteagent.core.golden.v1\x1a\x1dremoteagent/core/v1/app.proto\"e\n" +
 	"\x10ScreenGoldenView\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12=\n" +
 	"\n" +
-	"view_model\x18\x02 \x01(\v2\x1e.remoteagent.core.v1.ViewModelR\tviewModel\"\x8b\x01\n" +
+	"view_model\x18\x02 \x01(\v2\x1e.remoteagent.core.v1.ViewModelR\tviewModel\"\x92\x01\n" +
 	"\x10ScreenGoldenStep\x12:\n" +
-	"\aeffects\x18\x01 \x01(\v2 .remoteagent.core.v1.EffectBatchR\aeffects\x12;\n" +
-	"\x05views\x18\x02 \x03(\v2%.remoteagent.core.v1.ScreenGoldenViewR\x05views\"O\n" +
-	"\x10ScreenGoldenFile\x12;\n" +
-	"\x05steps\x18\x01 \x03(\v2%.remoteagent.core.v1.ScreenGoldenStepR\x05stepsB\xd5\x01\n" +
-	"\x17com.remoteagent.core.v1B\vGoldenProtoP\x01Z?github.com/Lewin671/remote-agent/gen/remoteagent/core/v1;corev1\xa2\x02\x03RCX\xaa\x02\x13Remoteagent.Core.V1\xca\x02\x13Remoteagent\\Core\\V1\xe2\x02\x1fRemoteagent\\Core\\V1\\GPBMetadata\xea\x02\x15Remoteagent::Core::V1b\x06proto3"
+	"\aeffects\x18\x01 \x01(\v2 .remoteagent.core.v1.EffectBatchR\aeffects\x12B\n" +
+	"\x05views\x18\x02 \x03(\v2,.remoteagent.core.golden.v1.ScreenGoldenViewR\x05views\"V\n" +
+	"\x10ScreenGoldenFile\x12B\n" +
+	"\x05steps\x18\x01 \x03(\v2,.remoteagent.core.golden.v1.ScreenGoldenStepR\x05stepsB\x82\x02\n" +
+	"\x1ecom.remoteagent.core.golden.v1B\vGoldenProtoP\x01ZHgithub.com/Lewin671/remote-agent/gen/remoteagent/core/golden/v1;goldenv1\xa2\x02\x03RCG\xaa\x02\x1aRemoteagent.Core.Golden.V1\xca\x02\x1aRemoteagent\\Core\\Golden\\V1\xe2\x02&Remoteagent\\Core\\Golden\\V1\\GPBMetadata\xea\x02\x1dRemoteagent::Core::Golden::V1b\x06proto3"
 
 var (
-	file_remoteagent_core_v1_golden_proto_rawDescOnce sync.Once
-	file_remoteagent_core_v1_golden_proto_rawDescData []byte
+	file_remoteagent_core_golden_v1_golden_proto_rawDescOnce sync.Once
+	file_remoteagent_core_golden_v1_golden_proto_rawDescData []byte
 )
 
-func file_remoteagent_core_v1_golden_proto_rawDescGZIP() []byte {
-	file_remoteagent_core_v1_golden_proto_rawDescOnce.Do(func() {
-		file_remoteagent_core_v1_golden_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_remoteagent_core_v1_golden_proto_rawDesc), len(file_remoteagent_core_v1_golden_proto_rawDesc)))
+func file_remoteagent_core_golden_v1_golden_proto_rawDescGZIP() []byte {
+	file_remoteagent_core_golden_v1_golden_proto_rawDescOnce.Do(func() {
+		file_remoteagent_core_golden_v1_golden_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_remoteagent_core_golden_v1_golden_proto_rawDesc), len(file_remoteagent_core_golden_v1_golden_proto_rawDesc)))
 	})
-	return file_remoteagent_core_v1_golden_proto_rawDescData
+	return file_remoteagent_core_golden_v1_golden_proto_rawDescData
 }
 
-var file_remoteagent_core_v1_golden_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
-var file_remoteagent_core_v1_golden_proto_goTypes = []any{
-	(*ScreenGoldenView)(nil), // 0: remoteagent.core.v1.ScreenGoldenView
-	(*ScreenGoldenStep)(nil), // 1: remoteagent.core.v1.ScreenGoldenStep
-	(*ScreenGoldenFile)(nil), // 2: remoteagent.core.v1.ScreenGoldenFile
-	(*ViewModel)(nil),        // 3: remoteagent.core.v1.ViewModel
-	(*EffectBatch)(nil),      // 4: remoteagent.core.v1.EffectBatch
+var file_remoteagent_core_golden_v1_golden_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_remoteagent_core_golden_v1_golden_proto_goTypes = []any{
+	(*ScreenGoldenView)(nil), // 0: remoteagent.core.golden.v1.ScreenGoldenView
+	(*ScreenGoldenStep)(nil), // 1: remoteagent.core.golden.v1.ScreenGoldenStep
+	(*ScreenGoldenFile)(nil), // 2: remoteagent.core.golden.v1.ScreenGoldenFile
+	(*v1.ViewModel)(nil),     // 3: remoteagent.core.v1.ViewModel
+	(*v1.EffectBatch)(nil),   // 4: remoteagent.core.v1.EffectBatch
 }
-var file_remoteagent_core_v1_golden_proto_depIdxs = []int32{
-	3, // 0: remoteagent.core.v1.ScreenGoldenView.view_model:type_name -> remoteagent.core.v1.ViewModel
-	4, // 1: remoteagent.core.v1.ScreenGoldenStep.effects:type_name -> remoteagent.core.v1.EffectBatch
-	0, // 2: remoteagent.core.v1.ScreenGoldenStep.views:type_name -> remoteagent.core.v1.ScreenGoldenView
-	1, // 3: remoteagent.core.v1.ScreenGoldenFile.steps:type_name -> remoteagent.core.v1.ScreenGoldenStep
+var file_remoteagent_core_golden_v1_golden_proto_depIdxs = []int32{
+	3, // 0: remoteagent.core.golden.v1.ScreenGoldenView.view_model:type_name -> remoteagent.core.v1.ViewModel
+	4, // 1: remoteagent.core.golden.v1.ScreenGoldenStep.effects:type_name -> remoteagent.core.v1.EffectBatch
+	0, // 2: remoteagent.core.golden.v1.ScreenGoldenStep.views:type_name -> remoteagent.core.golden.v1.ScreenGoldenView
+	1, // 3: remoteagent.core.golden.v1.ScreenGoldenFile.steps:type_name -> remoteagent.core.golden.v1.ScreenGoldenStep
 	4, // [4:4] is the sub-list for method output_type
 	4, // [4:4] is the sub-list for method input_type
 	4, // [4:4] is the sub-list for extension type_name
@@ -222,27 +223,26 @@ var file_remoteagent_core_v1_golden_proto_depIdxs = []int32{
 	0, // [0:4] is the sub-list for field type_name
 }
 
-func init() { file_remoteagent_core_v1_golden_proto_init() }
-func file_remoteagent_core_v1_golden_proto_init() {
-	if File_remoteagent_core_v1_golden_proto != nil {
+func init() { file_remoteagent_core_golden_v1_golden_proto_init() }
+func file_remoteagent_core_golden_v1_golden_proto_init() {
+	if File_remoteagent_core_golden_v1_golden_proto != nil {
 		return
 	}
-	file_remoteagent_core_v1_app_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_remoteagent_core_v1_golden_proto_rawDesc), len(file_remoteagent_core_v1_golden_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_remoteagent_core_golden_v1_golden_proto_rawDesc), len(file_remoteagent_core_golden_v1_golden_proto_rawDesc)),
 			NumEnums:      0,
 			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
-		GoTypes:           file_remoteagent_core_v1_golden_proto_goTypes,
-		DependencyIndexes: file_remoteagent_core_v1_golden_proto_depIdxs,
-		MessageInfos:      file_remoteagent_core_v1_golden_proto_msgTypes,
+		GoTypes:           file_remoteagent_core_golden_v1_golden_proto_goTypes,
+		DependencyIndexes: file_remoteagent_core_golden_v1_golden_proto_depIdxs,
+		MessageInfos:      file_remoteagent_core_golden_v1_golden_proto_msgTypes,
 	}.Build()
-	File_remoteagent_core_v1_golden_proto = out.File
-	file_remoteagent_core_v1_golden_proto_goTypes = nil
-	file_remoteagent_core_v1_golden_proto_depIdxs = nil
+	File_remoteagent_core_golden_v1_golden_proto = out.File
+	file_remoteagent_core_golden_v1_golden_proto_goTypes = nil
+	file_remoteagent_core_golden_v1_golden_proto_depIdxs = nil
 }

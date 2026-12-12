@@ -61,28 +61,6 @@ public interface SecurityWorkflowActionEventOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.SecurityBoolAction getRenewLease();
 
   /**
-   * <code>.remoteagent.core.v1.SecurityActionEmpty resume_pending_op = 6 [json_name = "resumePendingOp"];</code>
-   * @return Whether the resumePendingOp field is set.
-   */
-  boolean hasResumePendingOp();
-  /**
-   * <code>.remoteagent.core.v1.SecurityActionEmpty resume_pending_op = 6 [json_name = "resumePendingOp"];</code>
-   * @return The resumePendingOp.
-   */
-  io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty getResumePendingOp();
-
-  /**
-   * <code>.remoteagent.core.v1.SecurityBoolAction discard_pending_op = 7 [json_name = "discardPendingOp"];</code>
-   * @return Whether the discardPendingOp field is set.
-   */
-  boolean hasDiscardPendingOp();
-  /**
-   * <code>.remoteagent.core.v1.SecurityBoolAction discard_pending_op = 7 [json_name = "discardPendingOp"];</code>
-   * @return The discardPendingOp.
-   */
-  io.github.lewin671.remoteagent.core.proto.SecurityBoolAction getDiscardPendingOp();
-
-  /**
    * <code>.remoteagent.core.v1.SecurityPrepareCreationAction prepare_creation = 8 [json_name = "prepareCreation"];</code>
    * @return Whether the prepareCreation field is set.
    */
@@ -103,94 +81,6 @@ public interface SecurityWorkflowActionEventOrBuilder extends
    * @return The confirmCreationCodeSaved.
    */
   io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty getConfirmCreationCodeSaved();
-
-  /**
-   * <code>.remoteagent.core.v1.SecurityStringAction continue_creation = 10 [json_name = "continueCreation"];</code>
-   * @return Whether the continueCreation field is set.
-   */
-  boolean hasContinueCreation();
-  /**
-   * <code>.remoteagent.core.v1.SecurityStringAction continue_creation = 10 [json_name = "continueCreation"];</code>
-   * @return The continueCreation.
-   */
-  io.github.lewin671.remoteagent.core.proto.SecurityStringAction getContinueCreation();
-
-  /**
-   * <code>.remoteagent.core.v1.SecurityActionEmpty adopt_creation_without_code = 11 [json_name = "adoptCreationWithoutCode"];</code>
-   * @return Whether the adoptCreationWithoutCode field is set.
-   */
-  boolean hasAdoptCreationWithoutCode();
-  /**
-   * <code>.remoteagent.core.v1.SecurityActionEmpty adopt_creation_without_code = 11 [json_name = "adoptCreationWithoutCode"];</code>
-   * @return The adoptCreationWithoutCode.
-   */
-  io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty getAdoptCreationWithoutCode();
-
-  /**
-   * <code>.remoteagent.core.v1.SecurityActionEmpty prepare_recovery_rotation = 15 [json_name = "prepareRecoveryRotation"];</code>
-   * @return Whether the prepareRecoveryRotation field is set.
-   */
-  boolean hasPrepareRecoveryRotation();
-  /**
-   * <code>.remoteagent.core.v1.SecurityActionEmpty prepare_recovery_rotation = 15 [json_name = "prepareRecoveryRotation"];</code>
-   * @return The prepareRecoveryRotation.
-   */
-  io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty getPrepareRecoveryRotation();
-
-  /**
-   * <code>.remoteagent.core.v1.SecurityActionEmpty confirm_recovery_rotation = 16 [json_name = "confirmRecoveryRotation"];</code>
-   * @return Whether the confirmRecoveryRotation field is set.
-   */
-  boolean hasConfirmRecoveryRotation();
-  /**
-   * <code>.remoteagent.core.v1.SecurityActionEmpty confirm_recovery_rotation = 16 [json_name = "confirmRecoveryRotation"];</code>
-   * @return The confirmRecoveryRotation.
-   */
-  io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty getConfirmRecoveryRotation();
-
-  /**
-   * <code>.remoteagent.core.v1.SecurityBoolAction prepare_handoff_code = 17 [json_name = "prepareHandoffCode"];</code>
-   * @return Whether the prepareHandoffCode field is set.
-   */
-  boolean hasPrepareHandoffCode();
-  /**
-   * <code>.remoteagent.core.v1.SecurityBoolAction prepare_handoff_code = 17 [json_name = "prepareHandoffCode"];</code>
-   * @return The prepareHandoffCode.
-   */
-  io.github.lewin671.remoteagent.core.proto.SecurityBoolAction getPrepareHandoffCode();
-
-  /**
-   * <code>.remoteagent.core.v1.SecurityActionEmpty publish_handoff_offer = 18 [json_name = "publishHandoffOffer"];</code>
-   * @return Whether the publishHandoffOffer field is set.
-   */
-  boolean hasPublishHandoffOffer();
-  /**
-   * <code>.remoteagent.core.v1.SecurityActionEmpty publish_handoff_offer = 18 [json_name = "publishHandoffOffer"];</code>
-   * @return The publishHandoffOffer.
-   */
-  io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty getPublishHandoffOffer();
-
-  /**
-   * <code>.remoteagent.core.v1.SecurityStringAction handoff_authority = 19 [json_name = "handoffAuthority"];</code>
-   * @return Whether the handoffAuthority field is set.
-   */
-  boolean hasHandoffAuthority();
-  /**
-   * <code>.remoteagent.core.v1.SecurityStringAction handoff_authority = 19 [json_name = "handoffAuthority"];</code>
-   * @return The handoffAuthority.
-   */
-  io.github.lewin671.remoteagent.core.proto.SecurityStringAction getHandoffAuthority();
-
-  /**
-   * <code>.remoteagent.core.v1.SecurityServerCodeAction complete_account_public_profile = 20 [json_name = "completeAccountPublicProfile"];</code>
-   * @return Whether the completeAccountPublicProfile field is set.
-   */
-  boolean hasCompleteAccountPublicProfile();
-  /**
-   * <code>.remoteagent.core.v1.SecurityServerCodeAction complete_account_public_profile = 20 [json_name = "completeAccountPublicProfile"];</code>
-   * @return The completeAccountPublicProfile.
-   */
-  io.github.lewin671.remoteagent.core.proto.SecurityServerCodeAction getCompleteAccountPublicProfile();
 
   /**
    * <code>.remoteagent.core.v1.SecurityStartPairingAction start_pairing = 21 [json_name = "startPairing"];</code>
@@ -226,28 +116,6 @@ public interface SecurityWorkflowActionEventOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.SecurityApprovePairingAction getApprovePairing();
 
   /**
-   * <code>.remoteagent.core.v1.SecurityStringAction finish_pairing_delivery = 24 [json_name = "finishPairingDelivery"];</code>
-   * @return Whether the finishPairingDelivery field is set.
-   */
-  boolean hasFinishPairingDelivery();
-  /**
-   * <code>.remoteagent.core.v1.SecurityStringAction finish_pairing_delivery = 24 [json_name = "finishPairingDelivery"];</code>
-   * @return The finishPairingDelivery.
-   */
-  io.github.lewin671.remoteagent.core.proto.SecurityStringAction getFinishPairingDelivery();
-
-  /**
-   * <code>.remoteagent.core.v1.SecurityStringAction cancel_pairing = 25 [json_name = "cancelPairing"];</code>
-   * @return Whether the cancelPairing field is set.
-   */
-  boolean hasCancelPairing();
-  /**
-   * <code>.remoteagent.core.v1.SecurityStringAction cancel_pairing = 25 [json_name = "cancelPairing"];</code>
-   * @return The cancelPairing.
-   */
-  io.github.lewin671.remoteagent.core.proto.SecurityStringAction getCancelPairing();
-
-  /**
    * <code>.remoteagent.core.v1.SecurityStartJoinPairingAction start_join_pairing = 26 [json_name = "startJoinPairing"];</code>
    * @return Whether the startJoinPairing field is set.
    */
@@ -281,116 +149,6 @@ public interface SecurityWorkflowActionEventOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.SecurityStringAction getCancelJoinPairing();
 
   /**
-   * <code>.remoteagent.core.v1.SecurityServerCodeAction prepare_emergency_recovery = 29 [json_name = "prepareEmergencyRecovery"];</code>
-   * @return Whether the prepareEmergencyRecovery field is set.
-   */
-  boolean hasPrepareEmergencyRecovery();
-  /**
-   * <code>.remoteagent.core.v1.SecurityServerCodeAction prepare_emergency_recovery = 29 [json_name = "prepareEmergencyRecovery"];</code>
-   * @return The prepareEmergencyRecovery.
-   */
-  io.github.lewin671.remoteagent.core.proto.SecurityServerCodeAction getPrepareEmergencyRecovery();
-
-  /**
-   * <code>.remoteagent.core.v1.SecurityStringAction continue_recovery_signing = 30 [json_name = "continueRecoverySigning"];</code>
-   * @return Whether the continueRecoverySigning field is set.
-   */
-  boolean hasContinueRecoverySigning();
-  /**
-   * <code>.remoteagent.core.v1.SecurityStringAction continue_recovery_signing = 30 [json_name = "continueRecoverySigning"];</code>
-   * @return The continueRecoverySigning.
-   */
-  io.github.lewin671.remoteagent.core.proto.SecurityStringAction getContinueRecoverySigning();
-
-  /**
-   * <code>.remoteagent.core.v1.SecurityActionEmpty confirm_recovery_code_saved = 31 [json_name = "confirmRecoveryCodeSaved"];</code>
-   * @return Whether the confirmRecoveryCodeSaved field is set.
-   */
-  boolean hasConfirmRecoveryCodeSaved();
-  /**
-   * <code>.remoteagent.core.v1.SecurityActionEmpty confirm_recovery_code_saved = 31 [json_name = "confirmRecoveryCodeSaved"];</code>
-   * @return The confirmRecoveryCodeSaved.
-   */
-  io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty getConfirmRecoveryCodeSaved();
-
-  /**
-   * <code>.remoteagent.core.v1.SecurityActionEmpty resume_recovery = 32 [json_name = "resumeRecovery"];</code>
-   * @return Whether the resumeRecovery field is set.
-   */
-  boolean hasResumeRecovery();
-  /**
-   * <code>.remoteagent.core.v1.SecurityActionEmpty resume_recovery = 32 [json_name = "resumeRecovery"];</code>
-   * @return The resumeRecovery.
-   */
-  io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty getResumeRecovery();
-
-  /**
-   * <code>.remoteagent.core.v1.SecurityActionEmpty complete_recovery = 33 [json_name = "completeRecovery"];</code>
-   * @return Whether the completeRecovery field is set.
-   */
-  boolean hasCompleteRecovery();
-  /**
-   * <code>.remoteagent.core.v1.SecurityActionEmpty complete_recovery = 33 [json_name = "completeRecovery"];</code>
-   * @return The completeRecovery.
-   */
-  io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty getCompleteRecovery();
-
-  /**
-   * <code>.remoteagent.core.v1.SecurityActionEmpty discard_unsigned_recovery = 34 [json_name = "discardUnsignedRecovery"];</code>
-   * @return Whether the discardUnsignedRecovery field is set.
-   */
-  boolean hasDiscardUnsignedRecovery();
-  /**
-   * <code>.remoteagent.core.v1.SecurityActionEmpty discard_unsigned_recovery = 34 [json_name = "discardUnsignedRecovery"];</code>
-   * @return The discardUnsignedRecovery.
-   */
-  io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty getDiscardUnsignedRecovery();
-
-  /**
-   * <code>.remoteagent.core.v1.SecurityActionEmpty discard_rejected_recovery = 35 [json_name = "discardRejectedRecovery"];</code>
-   * @return Whether the discardRejectedRecovery field is set.
-   */
-  boolean hasDiscardRejectedRecovery();
-  /**
-   * <code>.remoteagent.core.v1.SecurityActionEmpty discard_rejected_recovery = 35 [json_name = "discardRejectedRecovery"];</code>
-   * @return The discardRejectedRecovery.
-   */
-  io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty getDiscardRejectedRecovery();
-
-  /**
-   * <code>.remoteagent.core.v1.SecurityActionEmpty check_exit_advice = 36 [json_name = "checkExitAdvice"];</code>
-   * @return Whether the checkExitAdvice field is set.
-   */
-  boolean hasCheckExitAdvice();
-  /**
-   * <code>.remoteagent.core.v1.SecurityActionEmpty check_exit_advice = 36 [json_name = "checkExitAdvice"];</code>
-   * @return The checkExitAdvice.
-   */
-  io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty getCheckExitAdvice();
-
-  /**
-   * <code>.remoteagent.core.v1.SecurityActionEmpty clear_security = 37 [json_name = "clearSecurity"];</code>
-   * @return Whether the clearSecurity field is set.
-   */
-  boolean hasClearSecurity();
-  /**
-   * <code>.remoteagent.core.v1.SecurityActionEmpty clear_security = 37 [json_name = "clearSecurity"];</code>
-   * @return The clearSecurity.
-   */
-  io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty getClearSecurity();
-
-  /**
-   * <code>.remoteagent.core.v1.SecurityActionEmpty list_handoff_candidates = 39 [json_name = "listHandoffCandidates"];</code>
-   * @return Whether the listHandoffCandidates field is set.
-   */
-  boolean hasListHandoffCandidates();
-  /**
-   * <code>.remoteagent.core.v1.SecurityActionEmpty list_handoff_candidates = 39 [json_name = "listHandoffCandidates"];</code>
-   * @return The listHandoffCandidates.
-   */
-  io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty getListHandoffCandidates();
-
-  /**
    * <code>.remoteagent.core.v1.SecurityActionEmpty get_status = 40 [json_name = "getStatus"];</code>
    * @return Whether the getStatus field is set.
    */
@@ -400,28 +158,6 @@ public interface SecurityWorkflowActionEventOrBuilder extends
    * @return The getStatus.
    */
   io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty getGetStatus();
-
-  /**
-   * <code>.remoteagent.core.v1.SecurityActionEmpty check_retained_denied = 41 [json_name = "checkRetainedDenied"];</code>
-   * @return Whether the checkRetainedDenied field is set.
-   */
-  boolean hasCheckRetainedDenied();
-  /**
-   * <code>.remoteagent.core.v1.SecurityActionEmpty check_retained_denied = 41 [json_name = "checkRetainedDenied"];</code>
-   * @return The checkRetainedDenied.
-   */
-  io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty getCheckRetainedDenied();
-
-  /**
-   * <code>.remoteagent.core.v1.SecurityBoolAction republish_recovery_objects = 42 [json_name = "republishRecoveryObjects"];</code>
-   * @return Whether the republishRecoveryObjects field is set.
-   */
-  boolean hasRepublishRecoveryObjects();
-  /**
-   * <code>.remoteagent.core.v1.SecurityBoolAction republish_recovery_objects = 42 [json_name = "republishRecoveryObjects"];</code>
-   * @return The republishRecoveryObjects.
-   */
-  io.github.lewin671.remoteagent.core.proto.SecurityBoolAction getRepublishRecoveryObjects();
 
   public io.github.lewin671.remoteagent.core.proto.SecurityWorkflowActionEvent.ActionCase getActionCase();
 }

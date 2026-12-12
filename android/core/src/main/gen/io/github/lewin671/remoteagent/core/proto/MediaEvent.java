@@ -39,14 +39,12 @@ public  final class MediaEvent extends
     DRAFT_STORAGE_WRITE_RESULT(19),
     DRAFT_OPEN(20),
     DRAFT_SET_TEXT(21),
-    DRAFT_SET_TARGET_MACHINE(22),
     DRAFT_RESERVE_SLOTS(23),
     DRAFT_RELEASE_SLOTS(24),
     DRAFT_ADD_ITEMS(25),
     DRAFT_REMOVE_ITEM(26),
     DRAFT_RETRY_ITEM(27),
     DRAFT_SET_ORIGINAL(28),
-    DRAFT_CLEAR(29),
     DRAFT_FORGET_SESSION(30),
     DRAFT_CLEAR_ALL(31),
     ATTACHMENT_PAUSE_UPLOAD(33),
@@ -96,14 +94,12 @@ public  final class MediaEvent extends
         case 19: return DRAFT_STORAGE_WRITE_RESULT;
         case 20: return DRAFT_OPEN;
         case 21: return DRAFT_SET_TEXT;
-        case 22: return DRAFT_SET_TARGET_MACHINE;
         case 23: return DRAFT_RESERVE_SLOTS;
         case 24: return DRAFT_RELEASE_SLOTS;
         case 25: return DRAFT_ADD_ITEMS;
         case 26: return DRAFT_REMOVE_ITEM;
         case 27: return DRAFT_RETRY_ITEM;
         case 28: return DRAFT_SET_ORIGINAL;
-        case 29: return DRAFT_CLEAR;
         case 30: return DRAFT_FORGET_SESSION;
         case 31: return DRAFT_CLEAR_ALL;
         case 33: return ATTACHMENT_PAUSE_UPLOAD;
@@ -1179,58 +1175,6 @@ public  final class MediaEvent extends
     }
   }
 
-  public static final int DRAFT_SET_TARGET_MACHINE_FIELD_NUMBER = 22;
-  /**
-   * <code>.remoteagent.core.v1.DraftSetTargetMachineAction draft_set_target_machine = 22 [json_name = "draftSetTargetMachine"];</code>
-   */
-  @java.lang.Override
-  public boolean hasDraftSetTargetMachine() {
-    return eventCase_ == 22;
-  }
-  /**
-   * <code>.remoteagent.core.v1.DraftSetTargetMachineAction draft_set_target_machine = 22 [json_name = "draftSetTargetMachine"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.DraftSetTargetMachineAction getDraftSetTargetMachine() {
-    if (eventCase_ == 22) {
-       return (io.github.lewin671.remoteagent.core.proto.DraftSetTargetMachineAction) event_;
-    }
-    return io.github.lewin671.remoteagent.core.proto.DraftSetTargetMachineAction.getDefaultInstance();
-  }
-  /**
-   * <code>.remoteagent.core.v1.DraftSetTargetMachineAction draft_set_target_machine = 22 [json_name = "draftSetTargetMachine"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setDraftSetTargetMachine(io.github.lewin671.remoteagent.core.proto.DraftSetTargetMachineAction value) {
-    value.getClass();  // minimal bytecode null check
-    event_ = value;
-    eventCase_ = 22;
-  }
-  /**
-   * <code>.remoteagent.core.v1.DraftSetTargetMachineAction draft_set_target_machine = 22 [json_name = "draftSetTargetMachine"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeDraftSetTargetMachine(io.github.lewin671.remoteagent.core.proto.DraftSetTargetMachineAction value) {
-    value.getClass();  // minimal bytecode null check
-    if (eventCase_ == 22 &&
-        event_ != io.github.lewin671.remoteagent.core.proto.DraftSetTargetMachineAction.getDefaultInstance()) {
-      event_ = io.github.lewin671.remoteagent.core.proto.DraftSetTargetMachineAction.newBuilder((io.github.lewin671.remoteagent.core.proto.DraftSetTargetMachineAction) event_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      event_ = value;
-    }
-    eventCase_ = 22;
-  }
-  /**
-   * <code>.remoteagent.core.v1.DraftSetTargetMachineAction draft_set_target_machine = 22 [json_name = "draftSetTargetMachine"];</code>
-   */
-  private void clearDraftSetTargetMachine() {
-    if (eventCase_ == 22) {
-      eventCase_ = 0;
-      event_ = null;
-    }
-  }
-
   public static final int DRAFT_RESERVE_SLOTS_FIELD_NUMBER = 23;
   /**
    * <code>.remoteagent.core.v1.DraftReserveSlotsAction draft_reserve_slots = 23 [json_name = "draftReserveSlots"];</code>
@@ -1538,58 +1482,6 @@ public  final class MediaEvent extends
    */
   private void clearDraftSetOriginal() {
     if (eventCase_ == 28) {
-      eventCase_ = 0;
-      event_ = null;
-    }
-  }
-
-  public static final int DRAFT_CLEAR_FIELD_NUMBER = 29;
-  /**
-   * <code>.remoteagent.core.v1.DraftClearAction draft_clear = 29 [json_name = "draftClear"];</code>
-   */
-  @java.lang.Override
-  public boolean hasDraftClear() {
-    return eventCase_ == 29;
-  }
-  /**
-   * <code>.remoteagent.core.v1.DraftClearAction draft_clear = 29 [json_name = "draftClear"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.DraftClearAction getDraftClear() {
-    if (eventCase_ == 29) {
-       return (io.github.lewin671.remoteagent.core.proto.DraftClearAction) event_;
-    }
-    return io.github.lewin671.remoteagent.core.proto.DraftClearAction.getDefaultInstance();
-  }
-  /**
-   * <code>.remoteagent.core.v1.DraftClearAction draft_clear = 29 [json_name = "draftClear"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setDraftClear(io.github.lewin671.remoteagent.core.proto.DraftClearAction value) {
-    value.getClass();  // minimal bytecode null check
-    event_ = value;
-    eventCase_ = 29;
-  }
-  /**
-   * <code>.remoteagent.core.v1.DraftClearAction draft_clear = 29 [json_name = "draftClear"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeDraftClear(io.github.lewin671.remoteagent.core.proto.DraftClearAction value) {
-    value.getClass();  // minimal bytecode null check
-    if (eventCase_ == 29 &&
-        event_ != io.github.lewin671.remoteagent.core.proto.DraftClearAction.getDefaultInstance()) {
-      event_ = io.github.lewin671.remoteagent.core.proto.DraftClearAction.newBuilder((io.github.lewin671.remoteagent.core.proto.DraftClearAction) event_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      event_ = value;
-    }
-    eventCase_ = 29;
-  }
-  /**
-   * <code>.remoteagent.core.v1.DraftClearAction draft_clear = 29 [json_name = "draftClear"];</code>
-   */
-  private void clearDraftClear() {
-    if (eventCase_ == 29) {
       eventCase_ = 0;
       event_ = null;
     }
@@ -3393,54 +3285,6 @@ public  final class MediaEvent extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.DraftSetTargetMachineAction draft_set_target_machine = 22 [json_name = "draftSetTargetMachine"];</code>
-     */
-    @java.lang.Override
-    public boolean hasDraftSetTargetMachine() {
-      return instance.hasDraftSetTargetMachine();
-    }
-    /**
-     * <code>.remoteagent.core.v1.DraftSetTargetMachineAction draft_set_target_machine = 22 [json_name = "draftSetTargetMachine"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.DraftSetTargetMachineAction getDraftSetTargetMachine() {
-      return instance.getDraftSetTargetMachine();
-    }
-    /**
-     * <code>.remoteagent.core.v1.DraftSetTargetMachineAction draft_set_target_machine = 22 [json_name = "draftSetTargetMachine"];</code>
-     */
-    public Builder setDraftSetTargetMachine(io.github.lewin671.remoteagent.core.proto.DraftSetTargetMachineAction value) {
-      copyOnWrite();
-      instance.setDraftSetTargetMachine(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.DraftSetTargetMachineAction draft_set_target_machine = 22 [json_name = "draftSetTargetMachine"];</code>
-     */
-    public Builder setDraftSetTargetMachine(
-        io.github.lewin671.remoteagent.core.proto.DraftSetTargetMachineAction.Builder builderForValue) {
-      copyOnWrite();
-      instance.setDraftSetTargetMachine(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.DraftSetTargetMachineAction draft_set_target_machine = 22 [json_name = "draftSetTargetMachine"];</code>
-     */
-    public Builder mergeDraftSetTargetMachine(io.github.lewin671.remoteagent.core.proto.DraftSetTargetMachineAction value) {
-      copyOnWrite();
-      instance.mergeDraftSetTargetMachine(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.DraftSetTargetMachineAction draft_set_target_machine = 22 [json_name = "draftSetTargetMachine"];</code>
-     */
-    public Builder clearDraftSetTargetMachine() {
-      copyOnWrite();
-      instance.clearDraftSetTargetMachine();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.DraftReserveSlotsAction draft_reserve_slots = 23 [json_name = "draftReserveSlots"];</code>
      */
     @java.lang.Override
@@ -3725,54 +3569,6 @@ public  final class MediaEvent extends
     public Builder clearDraftSetOriginal() {
       copyOnWrite();
       instance.clearDraftSetOriginal();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.DraftClearAction draft_clear = 29 [json_name = "draftClear"];</code>
-     */
-    @java.lang.Override
-    public boolean hasDraftClear() {
-      return instance.hasDraftClear();
-    }
-    /**
-     * <code>.remoteagent.core.v1.DraftClearAction draft_clear = 29 [json_name = "draftClear"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.DraftClearAction getDraftClear() {
-      return instance.getDraftClear();
-    }
-    /**
-     * <code>.remoteagent.core.v1.DraftClearAction draft_clear = 29 [json_name = "draftClear"];</code>
-     */
-    public Builder setDraftClear(io.github.lewin671.remoteagent.core.proto.DraftClearAction value) {
-      copyOnWrite();
-      instance.setDraftClear(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.DraftClearAction draft_clear = 29 [json_name = "draftClear"];</code>
-     */
-    public Builder setDraftClear(
-        io.github.lewin671.remoteagent.core.proto.DraftClearAction.Builder builderForValue) {
-      copyOnWrite();
-      instance.setDraftClear(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.DraftClearAction draft_clear = 29 [json_name = "draftClear"];</code>
-     */
-    public Builder mergeDraftClear(io.github.lewin671.remoteagent.core.proto.DraftClearAction value) {
-      copyOnWrite();
-      instance.mergeDraftClear(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.DraftClearAction draft_clear = 29 [json_name = "draftClear"];</code>
-     */
-    public Builder clearDraftClear() {
-      copyOnWrite();
-      instance.clearDraftClear();
       return this;
     }
 
@@ -4486,14 +4282,12 @@ public  final class MediaEvent extends
             io.github.lewin671.remoteagent.core.proto.DraftStorageWriteResultEvent.class,
             io.github.lewin671.remoteagent.core.proto.DraftOpenAction.class,
             io.github.lewin671.remoteagent.core.proto.DraftSetTextAction.class,
-            io.github.lewin671.remoteagent.core.proto.DraftSetTargetMachineAction.class,
             io.github.lewin671.remoteagent.core.proto.DraftReserveSlotsAction.class,
             io.github.lewin671.remoteagent.core.proto.DraftReleaseSlotsAction.class,
             io.github.lewin671.remoteagent.core.proto.DraftAddItemsAction.class,
             io.github.lewin671.remoteagent.core.proto.DraftRemoveItemAction.class,
             io.github.lewin671.remoteagent.core.proto.DraftRetryItemAction.class,
             io.github.lewin671.remoteagent.core.proto.DraftSetOriginalAction.class,
-            io.github.lewin671.remoteagent.core.proto.DraftClearAction.class,
             io.github.lewin671.remoteagent.core.proto.DraftForgetSessionAction.class,
             io.github.lewin671.remoteagent.core.proto.DraftClearAllAction.class,
             io.github.lewin671.remoteagent.core.proto.AttachmentPauseUploadAction.class,
@@ -4510,13 +4304,12 @@ public  final class MediaEvent extends
             io.github.lewin671.remoteagent.core.proto.DraftShowNoticeAction.class,
           };
           java.lang.String info =
-              "\u0000*\u0001\u0000\u0001,*\u0000\u0000\u0000\u0001<\u0000\u0002<\u0000\u0003<\u0000" +
+              "\u0000(\u0001\u0000\u0001,(\u0000\u0000\u0000\u0001<\u0000\u0002<\u0000\u0003<\u0000" +
               "\u0004<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\t<\u0000\n<\u0000\u000b<\u0000" +
               "\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000\u0012<\u0000" +
-              "\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0016<\u0000\u0017<\u0000\u0018<\u0000\u0019" +
-              "<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d<\u0000\u001e<\u0000\u001f<\u0000" +
-              "!<\u0000\"<\u0000#<\u0000$<\u0000%<\u0000&<\u0000\'<\u0000(<\u0000)<\u0000*<\u0000" +
-              "+<\u0000,<\u0000";
+              "\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0017<\u0000\u0018<\u0000\u0019<\u0000\u001a" +
+              "<\u0000\u001b<\u0000\u001c<\u0000\u001e<\u0000\u001f<\u0000!<\u0000\"<\u0000#<\u0000" +
+              "$<\u0000%<\u0000&<\u0000\'<\u0000(<\u0000)<\u0000*<\u0000+<\u0000,<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -213,7 +213,7 @@ export function navigateToCoreRoute(
   route: NavigateRoute,
   projectKey: string,
   sessionId: string,
-  machineId: string,
+  _machineId: string,
   replace = false,
 ): void {
   if (!go) return;
@@ -223,12 +223,6 @@ export function navigateToCoreRoute(
       break;
     case NavigateRoute.PROJECT:
       go(routeForProject(projectKey));
-      break;
-    case NavigateRoute.MACHINE_SETTINGS:
-      if (machineId) go(routeForMachineSettings(machineId));
-      break;
-    case NavigateRoute.MACHINE_STATUS:
-      if (machineId) go(routeForMachineStatus(machineId));
       break;
     case NavigateRoute.UNSPECIFIED:
       break;

@@ -471,8 +471,6 @@ func (c *Core) dispatchAttachmentEvent(ctx *sync.StepContext, ev *corev1.MediaEv
 		return c.handleDraftSetText(ctx, k.DraftSetText), true
 	case *corev1.MediaEvent_DraftAppendText:
 		return c.handleDraftAppendText(ctx, k.DraftAppendText), true
-	case *corev1.MediaEvent_DraftSetTargetMachine:
-		return c.handleDraftSetTargetMachine(ctx, k.DraftSetTargetMachine), true
 	case *corev1.MediaEvent_DraftReserveSlots:
 		return c.handleDraftReserveSlots(ctx, k.DraftReserveSlots), true
 	case *corev1.MediaEvent_DraftReleaseSlots:
@@ -485,8 +483,6 @@ func (c *Core) dispatchAttachmentEvent(ctx *sync.StepContext, ev *corev1.MediaEv
 		return c.handleDraftRetryItem(ctx, k.DraftRetryItem), true
 	case *corev1.MediaEvent_DraftSetOriginal:
 		return c.handleDraftSetOriginal(ctx, k.DraftSetOriginal), true
-	case *corev1.MediaEvent_DraftClear:
-		return c.handleDraftClear(ctx, k.DraftClear), true
 	case *corev1.MediaEvent_DraftForgetSession:
 		return c.handleDraftForgetSession(ctx, k.DraftForgetSession), true
 	case *corev1.MediaEvent_DraftClearAll:
@@ -1021,18 +1017,6 @@ func (c *Core) syncNewSessionAttachmentCount(d *attDraft) {
 	}
 }
 
-func (c *Core) handleDraftSetTargetMachine(ctx *sync.StepContext, act *corev1.DraftSetTargetMachineAction) []*corev1.Effect {
-	if act == nil || attachments.ScopeStorageKey(act.Scope) == "" {
-		return nil
-	}
-	d := c.ensureDraftState(act.Scope)
-	var effects []*corev1.Effect
-	c.retargetDraftLocked(ctx, d, act.MachineId, &effects)
-	c.pumpAttachmentQueues(ctx, &effects)
-	c.markDraftDirty(ctx, d.scope)
-	return effects
-}
-
 func (c *Core) retargetDraftLocked(ctx *sync.StepContext, d *attDraft, machineID string, effects *[]*corev1.Effect) bool {
 	if d == nil || machineID == "" {
 		return false
@@ -1385,49 +1369,6 @@ func (c *Core) handleDraftSetOriginal(ctx *sync.StepContext, act *corev1.DraftSe
 		targetSeq = c.enqueueDraftWrite(d, &effects)
 	}
 	c.releaseDraftLocalRefsAfterWrite(d, targetSeq, oldPrepared, &effects)
-	c.pumpAttachmentQueues(ctx, &effects)
-	c.markDraftDirty(ctx, d.scope)
-	return effects
-}
-
-func (c *Core) handleDraftClear(ctx *sync.StepContext, act *corev1.DraftClearAction) []*corev1.Effect {
-	if act == nil || c.m.attachments == nil {
-		return nil
-	}
-	d := c.m.attachments.drafts[attachments.ScopeStorageKey(act.Scope)]
-	if d == nil {
-		return nil
-	}
-	var effects []*corev1.Effect
-	var refs []string
-	for _, it := range d.items {
-		if it == nil {
-			continue
-		}
-		c.invalidateItem(ctx, attOwnerDraft, d.key, it, true, &effects)
-		refs = append(refs, it.localRefs()...)
-	}
-	d.items = nil
-	d.text = ""
-	d.pendingAppends = nil
-	d.textRev++
-	d.original = false
-	d.activeLoadOpID = 0
-	d.loadState = draftLoadLoaded
-	c.setDraftNotice(ctx, d, nil)
-	d.storageError = nil
-	d.viewerOpen = false
-	d.viewerIndex = 0
-	clear(d.reservations)
-	d.expiryTimerTargetMs = 0
-	c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_DRAFT_EXPIRY, d.key)
-	c.syncNewSessionPromptFromDraft(d)
-	c.syncNewSessionAttachmentCount(d)
-	var targetSeq uint64
-	if c.m.attachments.persistDrafts && d.loadState == draftLoadLoaded {
-		targetSeq = c.enqueueDraftWrite(d, &effects)
-	}
-	c.releaseDraftLocalRefsAfterWrite(d, targetSeq, refs, &effects)
 	c.pumpAttachmentQueues(ctx, &effects)
 	c.markDraftDirty(ctx, d.scope)
 	return effects
@@ -2114,6 +2055,7 @@ func (c *Core) buildAttachmentDraftView(scope *corev1.DraftScope, alwaysBuild bo
 		ImageCount:                   curImgs,
 		FileCount:                    curFiles,
 		MaxImages:                    caps.MaxImages,
+		MaxFileBytes:                 caps.MaxFileBytes,
 		ImageCountText:               text.Plain(strconv.Itoa(int(curImgs)) + " / " + strconv.Itoa(int(caps.MaxImages))),
 		FileCountText:                text.Plain(strconv.Itoa(int(curFiles)) + " / " + strconv.Itoa(int(caps.MaxFiles))),
 		Items:                        allViews,

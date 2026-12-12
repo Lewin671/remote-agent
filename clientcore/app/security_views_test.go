@@ -1684,7 +1684,7 @@ func TestCheckExitAdviceDoesNotMutateEngineState(t *testing.T) {
 func TestEnterReadyAccountAdoptedOnlyEmitsSecurityStatusChanged(t *testing.T) {
 	c := New()
 	prev, stepCtx := c.m.sync.BeginStep()
-	out := c.enterReadyAccount(stepCtx, nil, &corev1.SecurityAccountAdopted{
+	out := c.enterReadyAccount(stepCtx, nil, &security.AccountAdopted{
 		Server:                "https://adopted.example.com",
 		DeviceId:              "dev-adopted",
 		AccountId:             "acct-adopted",
@@ -1786,7 +1786,7 @@ func TestAccountSecurityAndHandoffAndAddDeviceViewModels(t *testing.T) {
 
 	// Handoff: CONFIRM_TRANSFER without prior REQUEST_TRANSFER must be ignored by Core.
 	sc.ui.Status.PendingOp = nil
-	sc.ui.HandoffCandidates = []*corev1.SecurityHandoffCandidate{{DeviceId: "client-2", DisplayName: "Pixel 9"}}
+	sc.ui.HandoffCandidates = []*security.HandoffCandidate{{DeviceId: "client-2", DisplayName: "Pixel 9"}}
 	c.Dispatch(&corev1.Event{
 		NowMs: 5180,
 		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_HandoffAction{
@@ -1995,11 +1995,11 @@ func TestExitInvalidatesRelayPipeAuthAndDropsLateLogin(t *testing.T) {
 			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityForeground{SecurityForeground: &corev1.SecurityForegroundEvent{Foreground: true}}}},
 		})
 		c.m.sync.SecurityEngine().SetAuthToken("tmp-sync-tok", 999_999_999)
+		c.m.ensureSec().ui.HandoffConfirmTargetID = "target-dev"
 		fgBatch := c.Dispatch(&corev1.Event{
 			NowMs: 50_135,
-			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityAction{SecurityAction: &corev1.SecurityWorkflowActionEvent{
-				ActionId: 76,
-				Action:   &corev1.SecurityWorkflowActionEvent_HandoffAuthority{HandoffAuthority: &corev1.SecurityStringAction{Value: "target-dev"}},
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_HandoffAction{HandoffAction: &corev1.HandoffAction{
+				Kind: corev1.HandoffActionKind_HANDOFF_ACTION_KIND_CONFIRM_TRANSFER,
 			}}}},
 		})
 		var syncStatesOpID uint64

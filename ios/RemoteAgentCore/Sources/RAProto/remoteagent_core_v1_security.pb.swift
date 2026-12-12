@@ -499,18 +499,6 @@ public struct PBCryptoBatchAeadSealItem: Sendable {
   public init() {}
 }
 
-public struct PBCryptoBatchSha256Item: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var data: Data = Data()
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
 public struct PBSecurityCryptoBatchItem: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -542,21 +530,12 @@ public struct PBSecurityCryptoBatchItem: Sendable {
     set {kind = .aeadSeal(newValue)}
   }
 
-  public var sha256: PBCryptoBatchSha256Item {
-    get {
-      if case .sha256(let v)? = kind {return v}
-      return PBCryptoBatchSha256Item()
-    }
-    set {kind = .sha256(newValue)}
-  }
-
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public enum OneOf_Kind: Equatable, Sendable {
     case verify(PBCryptoBatchVerifyItem)
     case aeadOpen(PBCryptoBatchAeadOpenItem)
     case aeadSeal(PBCryptoBatchAeadSealItem)
-    case sha256(PBCryptoBatchSha256Item)
 
   }
 
@@ -1465,81 +1444,6 @@ public struct PBSecurityPairingInfo: @unchecked Sendable {
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
-public struct PBSecurityRecoveryInfo: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var recoveryID: String = String()
-
-  public var readyMs: Int64 = 0
-
-  public var recoveryPhase: PBSecurityRecoveryPhase = .unspecified
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
-public struct PBSecurityHandoffCandidate: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var deviceID: String = String()
-
-  public var recoveryEd: Data = Data()
-
-  public var displayName: String = String()
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
-public struct PBSecurityExitAdvice: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var authority: Bool = false
-
-  public var unresolved: Bool = false
-
-  public var messageText: PBCoreText {
-    get {return _messageText ?? PBCoreText()}
-    set {_messageText = newValue}
-  }
-  /// Returns true if `messageText` has been explicitly set.
-  public var hasMessageText: Bool {return self._messageText != nil}
-  /// Clears the value of `messageText`. Subsequent reads from it will return its default value.
-  public mutating func clearMessageText() {self._messageText = nil}
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-
-  fileprivate var _messageText: PBCoreText? = nil
-}
-
-public struct PBSecurityAccountAdopted: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var server: String = String()
-
-  public var deviceID: String = String()
-
-  public var accountID: String = String()
-
-  public var needsRecoveryRotation: Bool = false
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
 public struct PBSecurityActionEmpty: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1596,20 +1500,6 @@ public struct PBSecurityPrepareCreationAction: Sendable {
   public var server: String = String()
 
   public var storagePersisted: Bool = false
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
-public struct PBSecurityServerCodeAction: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var server: String = String()
-
-  public var code: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1713,22 +1603,6 @@ public struct PBSecurityWorkflowActionEvent: Sendable {
     set {action = .renewLease(newValue)}
   }
 
-  public var resumePendingOp: PBSecurityActionEmpty {
-    get {
-      if case .resumePendingOp(let v)? = action {return v}
-      return PBSecurityActionEmpty()
-    }
-    set {action = .resumePendingOp(newValue)}
-  }
-
-  public var discardPendingOp: PBSecurityBoolAction {
-    get {
-      if case .discardPendingOp(let v)? = action {return v}
-      return PBSecurityBoolAction()
-    }
-    set {action = .discardPendingOp(newValue)}
-  }
-
   public var prepareCreation: PBSecurityPrepareCreationAction {
     get {
       if case .prepareCreation(let v)? = action {return v}
@@ -1743,70 +1617,6 @@ public struct PBSecurityWorkflowActionEvent: Sendable {
       return PBSecurityActionEmpty()
     }
     set {action = .confirmCreationCodeSaved(newValue)}
-  }
-
-  public var continueCreation: PBSecurityStringAction {
-    get {
-      if case .continueCreation(let v)? = action {return v}
-      return PBSecurityStringAction()
-    }
-    set {action = .continueCreation(newValue)}
-  }
-
-  public var adoptCreationWithoutCode: PBSecurityActionEmpty {
-    get {
-      if case .adoptCreationWithoutCode(let v)? = action {return v}
-      return PBSecurityActionEmpty()
-    }
-    set {action = .adoptCreationWithoutCode(newValue)}
-  }
-
-  public var prepareRecoveryRotation: PBSecurityActionEmpty {
-    get {
-      if case .prepareRecoveryRotation(let v)? = action {return v}
-      return PBSecurityActionEmpty()
-    }
-    set {action = .prepareRecoveryRotation(newValue)}
-  }
-
-  public var confirmRecoveryRotation: PBSecurityActionEmpty {
-    get {
-      if case .confirmRecoveryRotation(let v)? = action {return v}
-      return PBSecurityActionEmpty()
-    }
-    set {action = .confirmRecoveryRotation(newValue)}
-  }
-
-  public var prepareHandoffCode: PBSecurityBoolAction {
-    get {
-      if case .prepareHandoffCode(let v)? = action {return v}
-      return PBSecurityBoolAction()
-    }
-    set {action = .prepareHandoffCode(newValue)}
-  }
-
-  public var publishHandoffOffer: PBSecurityActionEmpty {
-    get {
-      if case .publishHandoffOffer(let v)? = action {return v}
-      return PBSecurityActionEmpty()
-    }
-    set {action = .publishHandoffOffer(newValue)}
-  }
-
-  public var handoffAuthority: PBSecurityStringAction {
-    get {
-      if case .handoffAuthority(let v)? = action {return v}
-      return PBSecurityStringAction()
-    }
-    set {action = .handoffAuthority(newValue)}
-  }
-
-  public var completeAccountPublicProfile: PBSecurityServerCodeAction {
-    get {
-      if case .completeAccountPublicProfile(let v)? = action {return v}
-      return PBSecurityServerCodeAction()
-    }
-    set {action = .completeAccountPublicProfile(newValue)}
   }
 
   public var startPairing: PBSecurityStartPairingAction {
@@ -1833,22 +1643,6 @@ public struct PBSecurityWorkflowActionEvent: Sendable {
     set {action = .approvePairing(newValue)}
   }
 
-  public var finishPairingDelivery: PBSecurityStringAction {
-    get {
-      if case .finishPairingDelivery(let v)? = action {return v}
-      return PBSecurityStringAction()
-    }
-    set {action = .finishPairingDelivery(newValue)}
-  }
-
-  public var cancelPairing: PBSecurityStringAction {
-    get {
-      if case .cancelPairing(let v)? = action {return v}
-      return PBSecurityStringAction()
-    }
-    set {action = .cancelPairing(newValue)}
-  }
-
   public var startJoinPairing: PBSecurityStartJoinPairingAction {
     get {
       if case .startJoinPairing(let v)? = action {return v}
@@ -1873,108 +1667,12 @@ public struct PBSecurityWorkflowActionEvent: Sendable {
     set {action = .cancelJoinPairing(newValue)}
   }
 
-  public var prepareEmergencyRecovery: PBSecurityServerCodeAction {
-    get {
-      if case .prepareEmergencyRecovery(let v)? = action {return v}
-      return PBSecurityServerCodeAction()
-    }
-    set {action = .prepareEmergencyRecovery(newValue)}
-  }
-
-  public var continueRecoverySigning: PBSecurityStringAction {
-    get {
-      if case .continueRecoverySigning(let v)? = action {return v}
-      return PBSecurityStringAction()
-    }
-    set {action = .continueRecoverySigning(newValue)}
-  }
-
-  public var confirmRecoveryCodeSaved: PBSecurityActionEmpty {
-    get {
-      if case .confirmRecoveryCodeSaved(let v)? = action {return v}
-      return PBSecurityActionEmpty()
-    }
-    set {action = .confirmRecoveryCodeSaved(newValue)}
-  }
-
-  public var resumeRecovery: PBSecurityActionEmpty {
-    get {
-      if case .resumeRecovery(let v)? = action {return v}
-      return PBSecurityActionEmpty()
-    }
-    set {action = .resumeRecovery(newValue)}
-  }
-
-  public var completeRecovery: PBSecurityActionEmpty {
-    get {
-      if case .completeRecovery(let v)? = action {return v}
-      return PBSecurityActionEmpty()
-    }
-    set {action = .completeRecovery(newValue)}
-  }
-
-  public var discardUnsignedRecovery: PBSecurityActionEmpty {
-    get {
-      if case .discardUnsignedRecovery(let v)? = action {return v}
-      return PBSecurityActionEmpty()
-    }
-    set {action = .discardUnsignedRecovery(newValue)}
-  }
-
-  public var discardRejectedRecovery: PBSecurityActionEmpty {
-    get {
-      if case .discardRejectedRecovery(let v)? = action {return v}
-      return PBSecurityActionEmpty()
-    }
-    set {action = .discardRejectedRecovery(newValue)}
-  }
-
-  public var checkExitAdvice: PBSecurityActionEmpty {
-    get {
-      if case .checkExitAdvice(let v)? = action {return v}
-      return PBSecurityActionEmpty()
-    }
-    set {action = .checkExitAdvice(newValue)}
-  }
-
-  public var clearSecurity_p: PBSecurityActionEmpty {
-    get {
-      if case .clearSecurity_p(let v)? = action {return v}
-      return PBSecurityActionEmpty()
-    }
-    set {action = .clearSecurity_p(newValue)}
-  }
-
-  public var listHandoffCandidates: PBSecurityActionEmpty {
-    get {
-      if case .listHandoffCandidates(let v)? = action {return v}
-      return PBSecurityActionEmpty()
-    }
-    set {action = .listHandoffCandidates(newValue)}
-  }
-
   public var getStatus: PBSecurityActionEmpty {
     get {
       if case .getStatus(let v)? = action {return v}
       return PBSecurityActionEmpty()
     }
     set {action = .getStatus(newValue)}
-  }
-
-  public var checkRetainedDenied: PBSecurityActionEmpty {
-    get {
-      if case .checkRetainedDenied(let v)? = action {return v}
-      return PBSecurityActionEmpty()
-    }
-    set {action = .checkRetainedDenied(newValue)}
-  }
-
-  public var republishRecoveryObjects: PBSecurityBoolAction {
-    get {
-      if case .republishRecoveryObjects(let v)? = action {return v}
-      return PBSecurityBoolAction()
-    }
-    set {action = .republishRecoveryObjects(newValue)}
   }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -1984,39 +1682,15 @@ public struct PBSecurityWorkflowActionEvent: Sendable {
     case dismissUpgradeNotice(PBSecurityActionEmpty)
     case syncNow(PBSecuritySyncNowAction)
     case renewLease(PBSecurityBoolAction)
-    case resumePendingOp(PBSecurityActionEmpty)
-    case discardPendingOp(PBSecurityBoolAction)
     case prepareCreation(PBSecurityPrepareCreationAction)
     case confirmCreationCodeSaved(PBSecurityActionEmpty)
-    case continueCreation(PBSecurityStringAction)
-    case adoptCreationWithoutCode(PBSecurityActionEmpty)
-    case prepareRecoveryRotation(PBSecurityActionEmpty)
-    case confirmRecoveryRotation(PBSecurityActionEmpty)
-    case prepareHandoffCode(PBSecurityBoolAction)
-    case publishHandoffOffer(PBSecurityActionEmpty)
-    case handoffAuthority(PBSecurityStringAction)
-    case completeAccountPublicProfile(PBSecurityServerCodeAction)
     case startPairing(PBSecurityStartPairingAction)
     case pollPairing(PBSecurityStringAction)
     case approvePairing(PBSecurityApprovePairingAction)
-    case finishPairingDelivery(PBSecurityStringAction)
-    case cancelPairing(PBSecurityStringAction)
     case startJoinPairing(PBSecurityStartJoinPairingAction)
     case confirmJoinSas(PBSecurityStringAction)
     case cancelJoinPairing(PBSecurityStringAction)
-    case prepareEmergencyRecovery(PBSecurityServerCodeAction)
-    case continueRecoverySigning(PBSecurityStringAction)
-    case confirmRecoveryCodeSaved(PBSecurityActionEmpty)
-    case resumeRecovery(PBSecurityActionEmpty)
-    case completeRecovery(PBSecurityActionEmpty)
-    case discardUnsignedRecovery(PBSecurityActionEmpty)
-    case discardRejectedRecovery(PBSecurityActionEmpty)
-    case checkExitAdvice(PBSecurityActionEmpty)
-    case clearSecurity_p(PBSecurityActionEmpty)
-    case listHandoffCandidates(PBSecurityActionEmpty)
     case getStatus(PBSecurityActionEmpty)
-    case checkRetainedDenied(PBSecurityActionEmpty)
-    case republishRecoveryObjects(PBSecurityBoolAction)
 
   }
 
@@ -2067,21 +1741,6 @@ public struct PBSecurityWorkflowResultEffect: @unchecked Sendable {
     set {_uniqueStorage()._recoveryCode = newValue}
   }
 
-  public var resumedDraft: Bool {
-    get {return _storage._resumedDraft}
-    set {_uniqueStorage()._resumedDraft = newValue}
-  }
-
-  public var codeSaved: Bool {
-    get {return _storage._codeSaved}
-    set {_uniqueStorage()._codeSaved = newValue}
-  }
-
-  public var needsRecoveryRotation: Bool {
-    get {return _storage._needsRecoveryRotation}
-    set {_uniqueStorage()._needsRecoveryRotation = newValue}
-  }
-
   public var pairing: PBSecurityPairingInfo {
     get {return _storage._pairing ?? PBSecurityPairingInfo()}
     set {_uniqueStorage()._pairing = newValue}
@@ -2090,43 +1749,6 @@ public struct PBSecurityWorkflowResultEffect: @unchecked Sendable {
   public var hasPairing: Bool {return _storage._pairing != nil}
   /// Clears the value of `pairing`. Subsequent reads from it will return its default value.
   public mutating func clearPairing() {_uniqueStorage()._pairing = nil}
-
-  public var recovery: PBSecurityRecoveryInfo {
-    get {return _storage._recovery ?? PBSecurityRecoveryInfo()}
-    set {_uniqueStorage()._recovery = newValue}
-  }
-  /// Returns true if `recovery` has been explicitly set.
-  public var hasRecovery: Bool {return _storage._recovery != nil}
-  /// Clears the value of `recovery`. Subsequent reads from it will return its default value.
-  public mutating func clearRecovery() {_uniqueStorage()._recovery = nil}
-
-  public var handoffCandidates: [PBSecurityHandoffCandidate] {
-    get {return _storage._handoffCandidates}
-    set {_uniqueStorage()._handoffCandidates = newValue}
-  }
-
-  public var exitAdvice: PBSecurityExitAdvice {
-    get {return _storage._exitAdvice ?? PBSecurityExitAdvice()}
-    set {_uniqueStorage()._exitAdvice = newValue}
-  }
-  /// Returns true if `exitAdvice` has been explicitly set.
-  public var hasExitAdvice: Bool {return _storage._exitAdvice != nil}
-  /// Clears the value of `exitAdvice`. Subsequent reads from it will return its default value.
-  public mutating func clearExitAdvice() {_uniqueStorage()._exitAdvice = nil}
-
-  public var accountAdopted: PBSecurityAccountAdopted {
-    get {return _storage._accountAdopted ?? PBSecurityAccountAdopted()}
-    set {_uniqueStorage()._accountAdopted = newValue}
-  }
-  /// Returns true if `accountAdopted` has been explicitly set.
-  public var hasAccountAdopted: Bool {return _storage._accountAdopted != nil}
-  /// Clears the value of `accountAdopted`. Subsequent reads from it will return its default value.
-  public mutating func clearAccountAdopted() {_uniqueStorage()._accountAdopted = nil}
-
-  public var flag: Bool {
-    get {return _storage._flag}
-    set {_uniqueStorage()._flag = newValue}
-  }
 
   public var structuredErrorCode: PBSecurityErrorCode {
     get {return _storage._structuredErrorCode}
@@ -2774,39 +2396,9 @@ extension PBCryptoBatchAeadSealItem: SwiftProtobuf.Message, SwiftProtobuf._Messa
   }
 }
 
-extension PBCryptoBatchSha256Item: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".CryptoBatchSha256Item"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}data\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularBytesField(value: &self.data) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.data.isEmpty {
-      try visitor.visitSingularBytesField(value: self.data, fieldNumber: 1)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: PBCryptoBatchSha256Item, rhs: PBCryptoBatchSha256Item) -> Bool {
-    if lhs.data != rhs.data {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
 extension PBSecurityCryptoBatchItem: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SecurityCryptoBatchItem"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}verify\0\u{3}aead_open\0\u{3}aead_seal\0\u{1}sha256\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}verify\0\u{3}aead_open\0\u{3}aead_seal\0\u{b}sha256\0\u{c}\u{4}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2853,19 +2445,6 @@ extension PBSecurityCryptoBatchItem: SwiftProtobuf.Message, SwiftProtobuf._Messa
           self.kind = .aeadSeal(v)
         }
       }()
-      case 4: try {
-        var v: PBCryptoBatchSha256Item?
-        var hadOneofValue = false
-        if let current = self.kind {
-          hadOneofValue = true
-          if case .sha256(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.kind = .sha256(v)
-        }
-      }()
       default: break
       }
     }
@@ -2888,10 +2467,6 @@ extension PBSecurityCryptoBatchItem: SwiftProtobuf.Message, SwiftProtobuf._Messa
     case .aeadSeal?: try {
       guard case .aeadSeal(let v)? = self.kind else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
-    }()
-    case .sha256?: try {
-      guard case .sha256(let v)? = self.kind else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
     }()
     case nil: break
     }
@@ -4807,175 +4382,6 @@ extension PBSecurityPairingInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
   }
 }
 
-extension PBSecurityRecoveryInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".SecurityRecoveryInfo"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}recovery_id\0\u{4}\u{2}ready_ms\0\u{3}recovery_phase\0\u{b}phase\0\u{c}\u{2}\u{1}")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.recoveryID) }()
-      case 3: try { try decoder.decodeSingularInt64Field(value: &self.readyMs) }()
-      case 4: try { try decoder.decodeSingularEnumField(value: &self.recoveryPhase) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.recoveryID.isEmpty {
-      try visitor.visitSingularStringField(value: self.recoveryID, fieldNumber: 1)
-    }
-    if self.readyMs != 0 {
-      try visitor.visitSingularInt64Field(value: self.readyMs, fieldNumber: 3)
-    }
-    if self.recoveryPhase != .unspecified {
-      try visitor.visitSingularEnumField(value: self.recoveryPhase, fieldNumber: 4)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: PBSecurityRecoveryInfo, rhs: PBSecurityRecoveryInfo) -> Bool {
-    if lhs.recoveryID != rhs.recoveryID {return false}
-    if lhs.readyMs != rhs.readyMs {return false}
-    if lhs.recoveryPhase != rhs.recoveryPhase {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-extension PBSecurityHandoffCandidate: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".SecurityHandoffCandidate"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0\u{3}recovery_ed\0\u{3}display_name\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.deviceID) }()
-      case 2: try { try decoder.decodeSingularBytesField(value: &self.recoveryEd) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.displayName) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.deviceID.isEmpty {
-      try visitor.visitSingularStringField(value: self.deviceID, fieldNumber: 1)
-    }
-    if !self.recoveryEd.isEmpty {
-      try visitor.visitSingularBytesField(value: self.recoveryEd, fieldNumber: 2)
-    }
-    if !self.displayName.isEmpty {
-      try visitor.visitSingularStringField(value: self.displayName, fieldNumber: 3)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: PBSecurityHandoffCandidate, rhs: PBSecurityHandoffCandidate) -> Bool {
-    if lhs.deviceID != rhs.deviceID {return false}
-    if lhs.recoveryEd != rhs.recoveryEd {return false}
-    if lhs.displayName != rhs.displayName {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-extension PBSecurityExitAdvice: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".SecurityExitAdvice"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}authority\0\u{1}unresolved\0\u{4}\u{2}message_text\0\u{b}message\0\u{c}\u{3}\u{1}")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularBoolField(value: &self.authority) }()
-      case 2: try { try decoder.decodeSingularBoolField(value: &self.unresolved) }()
-      case 4: try { try decoder.decodeSingularMessageField(value: &self._messageText) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    if self.authority != false {
-      try visitor.visitSingularBoolField(value: self.authority, fieldNumber: 1)
-    }
-    if self.unresolved != false {
-      try visitor.visitSingularBoolField(value: self.unresolved, fieldNumber: 2)
-    }
-    try { if let v = self._messageText {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
-    } }()
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: PBSecurityExitAdvice, rhs: PBSecurityExitAdvice) -> Bool {
-    if lhs.authority != rhs.authority {return false}
-    if lhs.unresolved != rhs.unresolved {return false}
-    if lhs._messageText != rhs._messageText {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-extension PBSecurityAccountAdopted: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".SecurityAccountAdopted"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}server\0\u{3}device_id\0\u{3}account_id\0\u{3}needs_recovery_rotation\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.server) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.deviceID) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.accountID) }()
-      case 4: try { try decoder.decodeSingularBoolField(value: &self.needsRecoveryRotation) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.server.isEmpty {
-      try visitor.visitSingularStringField(value: self.server, fieldNumber: 1)
-    }
-    if !self.deviceID.isEmpty {
-      try visitor.visitSingularStringField(value: self.deviceID, fieldNumber: 2)
-    }
-    if !self.accountID.isEmpty {
-      try visitor.visitSingularStringField(value: self.accountID, fieldNumber: 3)
-    }
-    if self.needsRecoveryRotation != false {
-      try visitor.visitSingularBoolField(value: self.needsRecoveryRotation, fieldNumber: 4)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: PBSecurityAccountAdopted, rhs: PBSecurityAccountAdopted) -> Bool {
-    if lhs.server != rhs.server {return false}
-    if lhs.deviceID != rhs.deviceID {return false}
-    if lhs.accountID != rhs.accountID {return false}
-    if lhs.needsRecoveryRotation != rhs.needsRecoveryRotation {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
 extension PBSecurityActionEmpty: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SecurityActionEmpty"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap()
@@ -5125,41 +4531,6 @@ extension PBSecurityPrepareCreationAction: SwiftProtobuf.Message, SwiftProtobuf.
   }
 }
 
-extension PBSecurityServerCodeAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".SecurityServerCodeAction"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}server\0\u{1}code\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.server) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.code) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.server.isEmpty {
-      try visitor.visitSingularStringField(value: self.server, fieldNumber: 1)
-    }
-    if !self.code.isEmpty {
-      try visitor.visitSingularStringField(value: self.code, fieldNumber: 2)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: PBSecurityServerCodeAction, rhs: PBSecurityServerCodeAction) -> Bool {
-    if lhs.server != rhs.server {return false}
-    if lhs.code != rhs.code {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
 extension PBSecurityStartPairingAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SecurityStartPairingAction"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}web_origin\0\u{3}replaces_device_id\0")
@@ -5302,7 +4673,7 @@ extension PBSecurityStartJoinPairingAction: SwiftProtobuf.Message, SwiftProtobuf
 
 extension PBSecurityWorkflowActionEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SecurityWorkflowActionEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}action_id\0\u{1}bootstrap\0\u{3}dismiss_upgrade_notice\0\u{3}sync_now\0\u{3}renew_lease\0\u{3}resume_pending_op\0\u{3}discard_pending_op\0\u{3}prepare_creation\0\u{3}confirm_creation_code_saved\0\u{3}continue_creation\0\u{3}adopt_creation_without_code\0\u{4}\u{4}prepare_recovery_rotation\0\u{3}confirm_recovery_rotation\0\u{3}prepare_handoff_code\0\u{3}publish_handoff_offer\0\u{3}handoff_authority\0\u{3}complete_account_public_profile\0\u{3}start_pairing\0\u{3}poll_pairing\0\u{3}approve_pairing\0\u{3}finish_pairing_delivery\0\u{3}cancel_pairing\0\u{3}start_join_pairing\0\u{3}confirm_join_sas\0\u{3}cancel_join_pairing\0\u{3}prepare_emergency_recovery\0\u{3}continue_recovery_signing\0\u{3}confirm_recovery_code_saved\0\u{3}resume_recovery\0\u{3}complete_recovery\0\u{3}discard_unsigned_recovery\0\u{3}discard_rejected_recovery\0\u{3}check_exit_advice\0\u{3}clear_security\0\u{4}\u{2}list_handoff_candidates\0\u{3}get_status\0\u{3}check_retained_denied\0\u{3}republish_recovery_objects\0\u{b}remove_device\0\u{b}delete_machine_records\0\u{b}delete_account\0\u{b}update_device_meta\0\u{c}\u{c}\u{1}\u{c}\u{d}\u{1}\u{c}\u{e}\u{1}\u{c}&\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}action_id\0\u{1}bootstrap\0\u{3}dismiss_upgrade_notice\0\u{3}sync_now\0\u{3}renew_lease\0\u{4}\u{3}prepare_creation\0\u{3}confirm_creation_code_saved\0\u{4}\u{c}start_pairing\0\u{3}poll_pairing\0\u{3}approve_pairing\0\u{4}\u{3}start_join_pairing\0\u{3}confirm_join_sas\0\u{3}cancel_join_pairing\0\u{4}\u{c}get_status\0\u{b}resume_pending_op\0\u{b}discard_pending_op\0\u{b}continue_creation\0\u{b}adopt_creation_without_code\0\u{b}remove_device\0\u{b}delete_machine_records\0\u{b}delete_account\0\u{b}prepare_recovery_rotation\0\u{b}confirm_recovery_rotation\0\u{b}prepare_handoff_code\0\u{b}publish_handoff_offer\0\u{b}handoff_authority\0\u{b}complete_account_public_profile\0\u{b}finish_pairing_delivery\0\u{b}cancel_pairing\0\u{b}prepare_emergency_recovery\0\u{b}continue_recovery_signing\0\u{b}confirm_recovery_code_saved\0\u{b}resume_recovery\0\u{b}complete_recovery\0\u{b}discard_unsigned_recovery\0\u{b}discard_rejected_recovery\0\u{b}check_exit_advice\0\u{b}clear_security\0\u{b}update_device_meta\0\u{b}list_handoff_candidates\0\u{b}check_retained_denied\0\u{b}republish_recovery_objects\0\u{c}\u{6}\u{1}\u{c}\u{7}\u{1}\u{c}\u{a}\u{1}\u{c}\u{b}\u{1}\u{c}\u{c}\u{1}\u{c}\u{d}\u{1}\u{c}\u{e}\u{1}\u{c}\u{f}\u{1}\u{c}\u{10}\u{1}\u{c}\u{11}\u{1}\u{c}\u{12}\u{1}\u{c}\u{13}\u{1}\u{c}\u{14}\u{1}\u{c}\u{18}\u{1}\u{c}\u{19}\u{1}\u{c}\u{1d}\u{1}\u{c}\u{1e}\u{1}\u{c}\u{1f}\u{1}\u{c} \u{1}\u{c}!\u{1}\u{c}\"\u{1}\u{c}#\u{1}\u{c}$\u{1}\u{c}%\u{1}\u{c}&\u{1}\u{c}'\u{1}\u{c})\u{1}\u{c}*\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -5363,32 +4734,6 @@ extension PBSecurityWorkflowActionEvent: SwiftProtobuf.Message, SwiftProtobuf._M
           self.action = .renewLease(v)
         }
       }()
-      case 6: try {
-        var v: PBSecurityActionEmpty?
-        var hadOneofValue = false
-        if let current = self.action {
-          hadOneofValue = true
-          if case .resumePendingOp(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.action = .resumePendingOp(v)
-        }
-      }()
-      case 7: try {
-        var v: PBSecurityBoolAction?
-        var hadOneofValue = false
-        if let current = self.action {
-          hadOneofValue = true
-          if case .discardPendingOp(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.action = .discardPendingOp(v)
-        }
-      }()
       case 8: try {
         var v: PBSecurityPrepareCreationAction?
         var hadOneofValue = false
@@ -5413,110 +4758,6 @@ extension PBSecurityWorkflowActionEvent: SwiftProtobuf.Message, SwiftProtobuf._M
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.action = .confirmCreationCodeSaved(v)
-        }
-      }()
-      case 10: try {
-        var v: PBSecurityStringAction?
-        var hadOneofValue = false
-        if let current = self.action {
-          hadOneofValue = true
-          if case .continueCreation(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.action = .continueCreation(v)
-        }
-      }()
-      case 11: try {
-        var v: PBSecurityActionEmpty?
-        var hadOneofValue = false
-        if let current = self.action {
-          hadOneofValue = true
-          if case .adoptCreationWithoutCode(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.action = .adoptCreationWithoutCode(v)
-        }
-      }()
-      case 15: try {
-        var v: PBSecurityActionEmpty?
-        var hadOneofValue = false
-        if let current = self.action {
-          hadOneofValue = true
-          if case .prepareRecoveryRotation(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.action = .prepareRecoveryRotation(v)
-        }
-      }()
-      case 16: try {
-        var v: PBSecurityActionEmpty?
-        var hadOneofValue = false
-        if let current = self.action {
-          hadOneofValue = true
-          if case .confirmRecoveryRotation(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.action = .confirmRecoveryRotation(v)
-        }
-      }()
-      case 17: try {
-        var v: PBSecurityBoolAction?
-        var hadOneofValue = false
-        if let current = self.action {
-          hadOneofValue = true
-          if case .prepareHandoffCode(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.action = .prepareHandoffCode(v)
-        }
-      }()
-      case 18: try {
-        var v: PBSecurityActionEmpty?
-        var hadOneofValue = false
-        if let current = self.action {
-          hadOneofValue = true
-          if case .publishHandoffOffer(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.action = .publishHandoffOffer(v)
-        }
-      }()
-      case 19: try {
-        var v: PBSecurityStringAction?
-        var hadOneofValue = false
-        if let current = self.action {
-          hadOneofValue = true
-          if case .handoffAuthority(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.action = .handoffAuthority(v)
-        }
-      }()
-      case 20: try {
-        var v: PBSecurityServerCodeAction?
-        var hadOneofValue = false
-        if let current = self.action {
-          hadOneofValue = true
-          if case .completeAccountPublicProfile(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.action = .completeAccountPublicProfile(v)
         }
       }()
       case 21: try {
@@ -5558,32 +4799,6 @@ extension PBSecurityWorkflowActionEvent: SwiftProtobuf.Message, SwiftProtobuf._M
           self.action = .approvePairing(v)
         }
       }()
-      case 24: try {
-        var v: PBSecurityStringAction?
-        var hadOneofValue = false
-        if let current = self.action {
-          hadOneofValue = true
-          if case .finishPairingDelivery(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.action = .finishPairingDelivery(v)
-        }
-      }()
-      case 25: try {
-        var v: PBSecurityStringAction?
-        var hadOneofValue = false
-        if let current = self.action {
-          hadOneofValue = true
-          if case .cancelPairing(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.action = .cancelPairing(v)
-        }
-      }()
       case 26: try {
         var v: PBSecurityStartJoinPairingAction?
         var hadOneofValue = false
@@ -5623,136 +4838,6 @@ extension PBSecurityWorkflowActionEvent: SwiftProtobuf.Message, SwiftProtobuf._M
           self.action = .cancelJoinPairing(v)
         }
       }()
-      case 29: try {
-        var v: PBSecurityServerCodeAction?
-        var hadOneofValue = false
-        if let current = self.action {
-          hadOneofValue = true
-          if case .prepareEmergencyRecovery(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.action = .prepareEmergencyRecovery(v)
-        }
-      }()
-      case 30: try {
-        var v: PBSecurityStringAction?
-        var hadOneofValue = false
-        if let current = self.action {
-          hadOneofValue = true
-          if case .continueRecoverySigning(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.action = .continueRecoverySigning(v)
-        }
-      }()
-      case 31: try {
-        var v: PBSecurityActionEmpty?
-        var hadOneofValue = false
-        if let current = self.action {
-          hadOneofValue = true
-          if case .confirmRecoveryCodeSaved(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.action = .confirmRecoveryCodeSaved(v)
-        }
-      }()
-      case 32: try {
-        var v: PBSecurityActionEmpty?
-        var hadOneofValue = false
-        if let current = self.action {
-          hadOneofValue = true
-          if case .resumeRecovery(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.action = .resumeRecovery(v)
-        }
-      }()
-      case 33: try {
-        var v: PBSecurityActionEmpty?
-        var hadOneofValue = false
-        if let current = self.action {
-          hadOneofValue = true
-          if case .completeRecovery(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.action = .completeRecovery(v)
-        }
-      }()
-      case 34: try {
-        var v: PBSecurityActionEmpty?
-        var hadOneofValue = false
-        if let current = self.action {
-          hadOneofValue = true
-          if case .discardUnsignedRecovery(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.action = .discardUnsignedRecovery(v)
-        }
-      }()
-      case 35: try {
-        var v: PBSecurityActionEmpty?
-        var hadOneofValue = false
-        if let current = self.action {
-          hadOneofValue = true
-          if case .discardRejectedRecovery(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.action = .discardRejectedRecovery(v)
-        }
-      }()
-      case 36: try {
-        var v: PBSecurityActionEmpty?
-        var hadOneofValue = false
-        if let current = self.action {
-          hadOneofValue = true
-          if case .checkExitAdvice(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.action = .checkExitAdvice(v)
-        }
-      }()
-      case 37: try {
-        var v: PBSecurityActionEmpty?
-        var hadOneofValue = false
-        if let current = self.action {
-          hadOneofValue = true
-          if case .clearSecurity_p(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.action = .clearSecurity_p(v)
-        }
-      }()
-      case 39: try {
-        var v: PBSecurityActionEmpty?
-        var hadOneofValue = false
-        if let current = self.action {
-          hadOneofValue = true
-          if case .listHandoffCandidates(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.action = .listHandoffCandidates(v)
-        }
-      }()
       case 40: try {
         var v: PBSecurityActionEmpty?
         var hadOneofValue = false
@@ -5764,32 +4849,6 @@ extension PBSecurityWorkflowActionEvent: SwiftProtobuf.Message, SwiftProtobuf._M
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.action = .getStatus(v)
-        }
-      }()
-      case 41: try {
-        var v: PBSecurityActionEmpty?
-        var hadOneofValue = false
-        if let current = self.action {
-          hadOneofValue = true
-          if case .checkRetainedDenied(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.action = .checkRetainedDenied(v)
-        }
-      }()
-      case 42: try {
-        var v: PBSecurityBoolAction?
-        var hadOneofValue = false
-        if let current = self.action {
-          hadOneofValue = true
-          if case .republishRecoveryObjects(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.action = .republishRecoveryObjects(v)
         }
       }()
       default: break
@@ -5822,14 +4881,6 @@ extension PBSecurityWorkflowActionEvent: SwiftProtobuf.Message, SwiftProtobuf._M
       guard case .renewLease(let v)? = self.action else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
     }()
-    case .resumePendingOp?: try {
-      guard case .resumePendingOp(let v)? = self.action else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
-    }()
-    case .discardPendingOp?: try {
-      guard case .discardPendingOp(let v)? = self.action else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
-    }()
     case .prepareCreation?: try {
       guard case .prepareCreation(let v)? = self.action else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
@@ -5837,38 +4888,6 @@ extension PBSecurityWorkflowActionEvent: SwiftProtobuf.Message, SwiftProtobuf._M
     case .confirmCreationCodeSaved?: try {
       guard case .confirmCreationCodeSaved(let v)? = self.action else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
-    }()
-    case .continueCreation?: try {
-      guard case .continueCreation(let v)? = self.action else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
-    }()
-    case .adoptCreationWithoutCode?: try {
-      guard case .adoptCreationWithoutCode(let v)? = self.action else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
-    }()
-    case .prepareRecoveryRotation?: try {
-      guard case .prepareRecoveryRotation(let v)? = self.action else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
-    }()
-    case .confirmRecoveryRotation?: try {
-      guard case .confirmRecoveryRotation(let v)? = self.action else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 16)
-    }()
-    case .prepareHandoffCode?: try {
-      guard case .prepareHandoffCode(let v)? = self.action else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 17)
-    }()
-    case .publishHandoffOffer?: try {
-      guard case .publishHandoffOffer(let v)? = self.action else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 18)
-    }()
-    case .handoffAuthority?: try {
-      guard case .handoffAuthority(let v)? = self.action else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 19)
-    }()
-    case .completeAccountPublicProfile?: try {
-      guard case .completeAccountPublicProfile(let v)? = self.action else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 20)
     }()
     case .startPairing?: try {
       guard case .startPairing(let v)? = self.action else { preconditionFailure() }
@@ -5882,14 +4901,6 @@ extension PBSecurityWorkflowActionEvent: SwiftProtobuf.Message, SwiftProtobuf._M
       guard case .approvePairing(let v)? = self.action else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 23)
     }()
-    case .finishPairingDelivery?: try {
-      guard case .finishPairingDelivery(let v)? = self.action else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 24)
-    }()
-    case .cancelPairing?: try {
-      guard case .cancelPairing(let v)? = self.action else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 25)
-    }()
     case .startJoinPairing?: try {
       guard case .startJoinPairing(let v)? = self.action else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 26)
@@ -5902,57 +4913,9 @@ extension PBSecurityWorkflowActionEvent: SwiftProtobuf.Message, SwiftProtobuf._M
       guard case .cancelJoinPairing(let v)? = self.action else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 28)
     }()
-    case .prepareEmergencyRecovery?: try {
-      guard case .prepareEmergencyRecovery(let v)? = self.action else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 29)
-    }()
-    case .continueRecoverySigning?: try {
-      guard case .continueRecoverySigning(let v)? = self.action else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 30)
-    }()
-    case .confirmRecoveryCodeSaved?: try {
-      guard case .confirmRecoveryCodeSaved(let v)? = self.action else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 31)
-    }()
-    case .resumeRecovery?: try {
-      guard case .resumeRecovery(let v)? = self.action else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 32)
-    }()
-    case .completeRecovery?: try {
-      guard case .completeRecovery(let v)? = self.action else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 33)
-    }()
-    case .discardUnsignedRecovery?: try {
-      guard case .discardUnsignedRecovery(let v)? = self.action else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 34)
-    }()
-    case .discardRejectedRecovery?: try {
-      guard case .discardRejectedRecovery(let v)? = self.action else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 35)
-    }()
-    case .checkExitAdvice?: try {
-      guard case .checkExitAdvice(let v)? = self.action else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 36)
-    }()
-    case .clearSecurity_p?: try {
-      guard case .clearSecurity_p(let v)? = self.action else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 37)
-    }()
-    case .listHandoffCandidates?: try {
-      guard case .listHandoffCandidates(let v)? = self.action else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 39)
-    }()
     case .getStatus?: try {
       guard case .getStatus(let v)? = self.action else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 40)
-    }()
-    case .checkRetainedDenied?: try {
-      guard case .checkRetainedDenied(let v)? = self.action else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 41)
-    }()
-    case .republishRecoveryObjects?: try {
-      guard case .republishRecoveryObjects(let v)? = self.action else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 42)
     }()
     case nil: break
     }
@@ -5969,7 +4932,7 @@ extension PBSecurityWorkflowActionEvent: SwiftProtobuf.Message, SwiftProtobuf._M
 
 extension PBSecurityWorkflowResultEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SecurityWorkflowResultEffect"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}action_id\0\u{1}ok\0\u{2}\u{3}retryable\0\u{1}uncertain\0\u{3}error_action\0\u{1}status\0\u{3}recovery_code\0\u{3}resumed_draft\0\u{3}code_saved\0\u{3}needs_recovery_rotation\0\u{1}pairing\0\u{1}recovery\0\u{3}handoff_candidates\0\u{3}exit_advice\0\u{3}account_adopted\0\u{1}flag\0\u{3}structured_error_code\0\u{3}error_text\0\u{b}error\0\u{b}error_code\0\u{c}\u{3}\u{1}\u{c}\u{4}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}action_id\0\u{1}ok\0\u{2}\u{3}retryable\0\u{1}uncertain\0\u{3}error_action\0\u{1}status\0\u{3}recovery_code\0\u{2}\u{4}pairing\0\u{4}\u{6}structured_error_code\0\u{3}error_text\0\u{b}error\0\u{b}error_code\0\u{b}resumed_draft\0\u{b}code_saved\0\u{b}needs_recovery_rotation\0\u{b}recovery\0\u{b}handoff_candidates\0\u{b}exit_advice\0\u{b}account_adopted\0\u{b}flag\0\u{c}\u{3}\u{1}\u{c}\u{4}\u{1}\u{c}\u{a}\u{1}\u{c}\u{b}\u{1}\u{c}\u{c}\u{1}\u{c}\u{e}\u{1}\u{c}\u{f}\u{1}\u{c}\u{10}\u{1}\u{c}\u{11}\u{1}\u{c}\u{12}\u{1}")
 
   fileprivate class _StorageClass {
     var _actionID: UInt64 = 0
@@ -5979,15 +4942,7 @@ extension PBSecurityWorkflowResultEffect: SwiftProtobuf.Message, SwiftProtobuf._
     var _errorAction: String = String()
     var _status: PBSecurityWorkflowStatus? = nil
     var _recoveryCode: String = String()
-    var _resumedDraft: Bool = false
-    var _codeSaved: Bool = false
-    var _needsRecoveryRotation: Bool = false
     var _pairing: PBSecurityPairingInfo? = nil
-    var _recovery: PBSecurityRecoveryInfo? = nil
-    var _handoffCandidates: [PBSecurityHandoffCandidate] = []
-    var _exitAdvice: PBSecurityExitAdvice? = nil
-    var _accountAdopted: PBSecurityAccountAdopted? = nil
-    var _flag: Bool = false
     var _structuredErrorCode: PBSecurityErrorCode = .unspecified
     var _errorText: PBCoreText? = nil
 
@@ -6007,15 +4962,7 @@ extension PBSecurityWorkflowResultEffect: SwiftProtobuf.Message, SwiftProtobuf._
       _errorAction = source._errorAction
       _status = source._status
       _recoveryCode = source._recoveryCode
-      _resumedDraft = source._resumedDraft
-      _codeSaved = source._codeSaved
-      _needsRecoveryRotation = source._needsRecoveryRotation
       _pairing = source._pairing
-      _recovery = source._recovery
-      _handoffCandidates = source._handoffCandidates
-      _exitAdvice = source._exitAdvice
-      _accountAdopted = source._accountAdopted
-      _flag = source._flag
       _structuredErrorCode = source._structuredErrorCode
       _errorText = source._errorText
     }
@@ -6043,15 +4990,7 @@ extension PBSecurityWorkflowResultEffect: SwiftProtobuf.Message, SwiftProtobuf._
         case 7: try { try decoder.decodeSingularStringField(value: &_storage._errorAction) }()
         case 8: try { try decoder.decodeSingularMessageField(value: &_storage._status) }()
         case 9: try { try decoder.decodeSingularStringField(value: &_storage._recoveryCode) }()
-        case 10: try { try decoder.decodeSingularBoolField(value: &_storage._resumedDraft) }()
-        case 11: try { try decoder.decodeSingularBoolField(value: &_storage._codeSaved) }()
-        case 12: try { try decoder.decodeSingularBoolField(value: &_storage._needsRecoveryRotation) }()
         case 13: try { try decoder.decodeSingularMessageField(value: &_storage._pairing) }()
-        case 14: try { try decoder.decodeSingularMessageField(value: &_storage._recovery) }()
-        case 15: try { try decoder.decodeRepeatedMessageField(value: &_storage._handoffCandidates) }()
-        case 16: try { try decoder.decodeSingularMessageField(value: &_storage._exitAdvice) }()
-        case 17: try { try decoder.decodeSingularMessageField(value: &_storage._accountAdopted) }()
-        case 18: try { try decoder.decodeSingularBoolField(value: &_storage._flag) }()
         case 19: try { try decoder.decodeSingularEnumField(value: &_storage._structuredErrorCode) }()
         case 20: try { try decoder.decodeSingularMessageField(value: &_storage._errorText) }()
         default: break
@@ -6087,33 +5026,9 @@ extension PBSecurityWorkflowResultEffect: SwiftProtobuf.Message, SwiftProtobuf._
       if !_storage._recoveryCode.isEmpty {
         try visitor.visitSingularStringField(value: _storage._recoveryCode, fieldNumber: 9)
       }
-      if _storage._resumedDraft != false {
-        try visitor.visitSingularBoolField(value: _storage._resumedDraft, fieldNumber: 10)
-      }
-      if _storage._codeSaved != false {
-        try visitor.visitSingularBoolField(value: _storage._codeSaved, fieldNumber: 11)
-      }
-      if _storage._needsRecoveryRotation != false {
-        try visitor.visitSingularBoolField(value: _storage._needsRecoveryRotation, fieldNumber: 12)
-      }
       try { if let v = _storage._pairing {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
       } }()
-      try { if let v = _storage._recovery {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
-      } }()
-      if !_storage._handoffCandidates.isEmpty {
-        try visitor.visitRepeatedMessageField(value: _storage._handoffCandidates, fieldNumber: 15)
-      }
-      try { if let v = _storage._exitAdvice {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 16)
-      } }()
-      try { if let v = _storage._accountAdopted {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 17)
-      } }()
-      if _storage._flag != false {
-        try visitor.visitSingularBoolField(value: _storage._flag, fieldNumber: 18)
-      }
       if _storage._structuredErrorCode != .unspecified {
         try visitor.visitSingularEnumField(value: _storage._structuredErrorCode, fieldNumber: 19)
       }
@@ -6136,15 +5051,7 @@ extension PBSecurityWorkflowResultEffect: SwiftProtobuf.Message, SwiftProtobuf._
         if _storage._errorAction != rhs_storage._errorAction {return false}
         if _storage._status != rhs_storage._status {return false}
         if _storage._recoveryCode != rhs_storage._recoveryCode {return false}
-        if _storage._resumedDraft != rhs_storage._resumedDraft {return false}
-        if _storage._codeSaved != rhs_storage._codeSaved {return false}
-        if _storage._needsRecoveryRotation != rhs_storage._needsRecoveryRotation {return false}
         if _storage._pairing != rhs_storage._pairing {return false}
-        if _storage._recovery != rhs_storage._recovery {return false}
-        if _storage._handoffCandidates != rhs_storage._handoffCandidates {return false}
-        if _storage._exitAdvice != rhs_storage._exitAdvice {return false}
-        if _storage._accountAdopted != rhs_storage._accountAdopted {return false}
-        if _storage._flag != rhs_storage._flag {return false}
         if _storage._structuredErrorCode != rhs_storage._structuredErrorCode {return false}
         if _storage._errorText != rhs_storage._errorText {return false}
         return true

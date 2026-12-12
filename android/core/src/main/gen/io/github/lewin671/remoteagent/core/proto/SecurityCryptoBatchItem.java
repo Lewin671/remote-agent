@@ -22,7 +22,6 @@ public  final class SecurityCryptoBatchItem extends
     VERIFY(1),
     AEAD_OPEN(2),
     AEAD_SEAL(3),
-    SHA256(4),
     KIND_NOT_SET(0);
     private final int value;
     private KindCase(int value) {
@@ -41,7 +40,6 @@ public  final class SecurityCryptoBatchItem extends
         case 1: return VERIFY;
         case 2: return AEAD_OPEN;
         case 3: return AEAD_SEAL;
-        case 4: return SHA256;
         case 0: return KIND_NOT_SET;
         default: return null;
       }
@@ -214,58 +212,6 @@ public  final class SecurityCryptoBatchItem extends
    */
   private void clearAeadSeal() {
     if (kindCase_ == 3) {
-      kindCase_ = 0;
-      kind_ = null;
-    }
-  }
-
-  public static final int SHA256_FIELD_NUMBER = 4;
-  /**
-   * <code>.remoteagent.core.v1.CryptoBatchSha256Item sha256 = 4 [json_name = "sha256"];</code>
-   */
-  @java.lang.Override
-  public boolean hasSha256() {
-    return kindCase_ == 4;
-  }
-  /**
-   * <code>.remoteagent.core.v1.CryptoBatchSha256Item sha256 = 4 [json_name = "sha256"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.CryptoBatchSha256Item getSha256() {
-    if (kindCase_ == 4) {
-       return (io.github.lewin671.remoteagent.core.proto.CryptoBatchSha256Item) kind_;
-    }
-    return io.github.lewin671.remoteagent.core.proto.CryptoBatchSha256Item.getDefaultInstance();
-  }
-  /**
-   * <code>.remoteagent.core.v1.CryptoBatchSha256Item sha256 = 4 [json_name = "sha256"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setSha256(io.github.lewin671.remoteagent.core.proto.CryptoBatchSha256Item value) {
-    value.getClass();  // minimal bytecode null check
-    kind_ = value;
-    kindCase_ = 4;
-  }
-  /**
-   * <code>.remoteagent.core.v1.CryptoBatchSha256Item sha256 = 4 [json_name = "sha256"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeSha256(io.github.lewin671.remoteagent.core.proto.CryptoBatchSha256Item value) {
-    value.getClass();  // minimal bytecode null check
-    if (kindCase_ == 4 &&
-        kind_ != io.github.lewin671.remoteagent.core.proto.CryptoBatchSha256Item.getDefaultInstance()) {
-      kind_ = io.github.lewin671.remoteagent.core.proto.CryptoBatchSha256Item.newBuilder((io.github.lewin671.remoteagent.core.proto.CryptoBatchSha256Item) kind_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      kind_ = value;
-    }
-    kindCase_ = 4;
-  }
-  /**
-   * <code>.remoteagent.core.v1.CryptoBatchSha256Item sha256 = 4 [json_name = "sha256"];</code>
-   */
-  private void clearSha256() {
-    if (kindCase_ == 4) {
       kindCase_ = 0;
       kind_ = null;
     }
@@ -524,54 +470,6 @@ public  final class SecurityCryptoBatchItem extends
       return this;
     }
 
-    /**
-     * <code>.remoteagent.core.v1.CryptoBatchSha256Item sha256 = 4 [json_name = "sha256"];</code>
-     */
-    @java.lang.Override
-    public boolean hasSha256() {
-      return instance.hasSha256();
-    }
-    /**
-     * <code>.remoteagent.core.v1.CryptoBatchSha256Item sha256 = 4 [json_name = "sha256"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.CryptoBatchSha256Item getSha256() {
-      return instance.getSha256();
-    }
-    /**
-     * <code>.remoteagent.core.v1.CryptoBatchSha256Item sha256 = 4 [json_name = "sha256"];</code>
-     */
-    public Builder setSha256(io.github.lewin671.remoteagent.core.proto.CryptoBatchSha256Item value) {
-      copyOnWrite();
-      instance.setSha256(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.CryptoBatchSha256Item sha256 = 4 [json_name = "sha256"];</code>
-     */
-    public Builder setSha256(
-        io.github.lewin671.remoteagent.core.proto.CryptoBatchSha256Item.Builder builderForValue) {
-      copyOnWrite();
-      instance.setSha256(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.CryptoBatchSha256Item sha256 = 4 [json_name = "sha256"];</code>
-     */
-    public Builder mergeSha256(io.github.lewin671.remoteagent.core.proto.CryptoBatchSha256Item value) {
-      copyOnWrite();
-      instance.mergeSha256(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.CryptoBatchSha256Item sha256 = 4 [json_name = "sha256"];</code>
-     */
-    public Builder clearSha256() {
-      copyOnWrite();
-      instance.clearSha256();
-      return this;
-    }
-
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SecurityCryptoBatchItem)
   }
   @java.lang.Override
@@ -593,11 +491,10 @@ public  final class SecurityCryptoBatchItem extends
             io.github.lewin671.remoteagent.core.proto.CryptoBatchVerifyItem.class,
             io.github.lewin671.remoteagent.core.proto.CryptoBatchAeadOpenItem.class,
             io.github.lewin671.remoteagent.core.proto.CryptoBatchAeadSealItem.class,
-            io.github.lewin671.remoteagent.core.proto.CryptoBatchSha256Item.class,
           };
           java.lang.String info =
-              "\u0000\u0004\u0001\u0000\u0001\u0004\u0004\u0000\u0000\u0000\u0001<\u0000\u0002<" +
-              "\u0000\u0003<\u0000\u0004<\u0000";
+              "\u0000\u0003\u0001\u0000\u0001\u0003\u0003\u0000\u0000\u0000\u0001<\u0000\u0002<" +
+              "\u0000\u0003<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

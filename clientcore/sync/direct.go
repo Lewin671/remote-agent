@@ -140,11 +140,11 @@ func (e *Engine) handleDirectPreferencesLoaded(ctx *StepContext, ev *corev1.Dire
 	ctx.Dirty.MarkDirect()
 }
 
-func (e *Engine) handleDirectSignalDelivery(ctx *StepContext, ev *corev1.DirectSignalDeliveryEvent) {
-	if ev == nil || len(ev.FrameId) == 0 {
+func (e *Engine) handleDirectSignalDelivery(ctx *StepContext, frameID []byte, status uint32, retryAfterMs uint64) {
+	if len(frameID) == 0 {
 		return
 	}
-	e.emitCoordEffects(ctx, e.ensureTransportCoord().OnSignalDelivery(e.nowMs, ev.FrameId, ev.Status, ev.RetryAfterMs))
+	e.emitCoordEffects(ctx, e.ensureTransportCoord().OnSignalDelivery(e.nowMs, frameID, status, retryAfterMs))
 }
 
 func (e *Engine) handleDirectPcCreated(ctx *StepContext, ev *corev1.DirectPcCreatedEvent) {

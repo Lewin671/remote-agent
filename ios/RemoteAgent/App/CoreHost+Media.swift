@@ -88,7 +88,6 @@ extension CoreHost {
                 $0.persistDrafts = pd
                 $0.persistOutbox = po
                 $0.scanStorage = scan
-                $0.maxChunkBytes = 0
                 $0.hasPersistedPreparedImages_p = true
             }
         }
@@ -141,13 +140,12 @@ extension CoreHost {
         }
     }
 
-    func openSession(_ sid: String, refreshModels: Bool = false, refreshSettings: Bool = false) async {
+    func openSession(_ sid: String, refreshModels: Bool = false) async {
         guard !closed, !sid.isEmpty else { return }
         await dispatch {
             $0.session.sessionOpen = .with {
                 $0.sessionID = sid
                 $0.refreshModels = refreshModels
-                $0.refreshSettings = refreshSettings
             }
         }
     }
@@ -285,19 +283,14 @@ extension CoreHost {
         await dispatch { $0.session.sessionImageViewerClose = .with { $0.sessionID = sessionID } }
     }
 
-    func evaluateAttachments(_ request: PBAttachmentEvalScreenRequest) -> PBAttachmentEvalViewModel {
-        guard !closed else { return PBAttachmentEvalViewModel() }
-        return (try? client.view(PBCoreScreen.with {
-            $0.attachmentEval = request
-        }).attachmentEval) ?? PBAttachmentEvalViewModel()
-    }
-
     /// Queries Core's authoritative per-file byte limit for `scope` (0 when unavailable).
     func maxFileBytes(for scope: PBDraftScope) -> Int64 {
         guard !closed else { return 0 }
         switch scope.kind {
         case .session:
-            return evaluateAttachments(.with { $0.sessionID = scope.id }).maxFileBytes
+            return (try? client.view(PBCoreScreen.with {
+                $0.attachmentDraft = .with { $0.scope = scope }
+            }).attachmentDraft.draft.maxFileBytes) ?? 0
         case .newSession:
             return (try? client.view(PBCoreScreen.with {
                 $0.newSession = .with { $0.projectKey = scope.id }

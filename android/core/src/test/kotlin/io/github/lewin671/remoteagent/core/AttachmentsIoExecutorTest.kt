@@ -487,7 +487,6 @@ class AttachmentsIoExecutorTest {
                     persistDrafts = true,
                     persistOutbox = true,
                     scanStorage = true,
-                    maxChunkBytes = 0,
                     hasPersistedPreparedImages = true,
                 )
                 host1.dispatchAndWait(
@@ -571,7 +570,6 @@ class AttachmentsIoExecutorTest {
                     persistDrafts = true,
                     persistOutbox = true,
                     scanStorage = true,
-                    maxChunkBytes = 0,
                     hasPersistedPreparedImages = true,
                 )
                 // Wait for AttachmentConfig -> DraftStorageList -> DraftStorageListed (and any GC effects).
@@ -634,7 +632,6 @@ class AttachmentsIoExecutorTest {
                     persistDrafts = false,
                     persistOutbox = false,
                     scanStorage = false,
-                    maxChunkBytes = 0,
                     hasPersistedPreparedImages = true,
                 )
                 host.dispatchAndWait(

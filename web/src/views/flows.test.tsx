@@ -219,7 +219,7 @@ function HostPlanPage({ r, sid, text = "1. do it" }: { r: DemoRemote; sid: strin
 function HostModeSheet({ r, sid, onClose }: { r: DemoRemote; sid: string; onClose: () => void }) {
   useRemote(r);
   const host = useCoreHost(r);
-  const vm = useSessionView(host, sid, undefined, { refreshModels: true, refreshSettings: true });
+  const vm = useSessionView(host, sid, undefined, { refreshModels: true });
   return (
     <ModeSheet
       header={vm.header}
@@ -233,13 +233,13 @@ function HostModeSheet({ r, sid, onClose }: { r: DemoRemote; sid: string; onClos
 function HostSessionSheet({ r, sid, onClose }: { r: DemoRemote; sid: string; onClose: () => void }) {
   useRemote(r);
   const host = useCoreHost(r);
-  const vm = useSessionView(host, sid, undefined, { refreshModels: true, refreshSettings: true });
+  const vm = useSessionView(host, sid, undefined, { refreshModels: true });
   return (
     <SessionSheet
       header={vm.header}
       actions={vm.actions}
       onClose={onClose}
-      onRefreshModels={() => host.sessionOpen(sid, true, false)}
+      onRefreshModels={() => host.sessionOpen(sid, true)}
       onSetModel={(model, effort) => host.sessionSetModel(sid, model, effort)}
       onCompact={() => host.sessionSimpleCommand(sid, SessionSimpleCommandKind.COMPACT)}
       onAbandonCommand={(slotKey) => host.sessionAbandonCommand(slotKey, sid)}

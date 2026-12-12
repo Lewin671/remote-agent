@@ -3,7 +3,6 @@ package io.github.lewin671.remoteagent.core
 import com.google.protobuf.ByteString
 import io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty
 import io.github.lewin671.remoteagent.core.proto.SecurityApprovePairingAction
-import io.github.lewin671.remoteagent.core.proto.SecurityBoolAction
 import io.github.lewin671.remoteagent.core.proto.SecurityPairingInfo
 import io.github.lewin671.remoteagent.core.proto.SecurityPrepareCreationAction
 import io.github.lewin671.remoteagent.core.proto.SecurityStartJoinPairingAction
@@ -25,17 +24,6 @@ internal suspend fun SecurityClient.prepareCreation(server: String, storagePersi
 
 internal suspend fun SecurityClient.confirmCreationCodeSaved() {
     run { setConfirmCreationCodeSaved(SecurityActionEmpty.getDefaultInstance()) }
-}
-
-internal suspend fun SecurityClient.prepareHandoffCode(storagePersisted: Boolean = true): String =
-    run { setPrepareHandoffCode(SecurityBoolAction.newBuilder().setFlag(storagePersisted).build()) }.recoveryCode
-
-internal suspend fun SecurityClient.publishHandoffOffer() {
-    run { setPublishHandoffOffer(SecurityActionEmpty.getDefaultInstance()) }
-}
-
-internal suspend fun SecurityClient.handoffAuthority(targetDeviceId: String) {
-    run { setHandoffAuthority(SecurityStringAction.newBuilder().setValue(targetDeviceId).build()) }
 }
 
 internal suspend fun SecurityClient.startPairing(webOrigin: String, replacesDeviceId: String = ""): SecurityPairingInfo =
@@ -63,9 +51,6 @@ internal suspend fun SecurityClient.approvePairing(
         )
     }.pairing
 
-internal suspend fun SecurityClient.finishPairingDelivery(pairingId: String): SecurityPairingInfo =
-    run { setFinishPairingDelivery(SecurityStringAction.newBuilder().setValue(pairingId).build()) }.pairing
-
 internal suspend fun SecurityClient.startJoinPairing(
     server: String = "",
     code: String = "",
@@ -88,18 +73,6 @@ internal suspend fun SecurityClient.startJoinPairing(
 
 internal suspend fun SecurityClient.confirmJoinSas(pairingId: String): SecurityWorkflowResultEffect =
     run { setConfirmJoinSas(SecurityStringAction.newBuilder().setValue(pairingId).build()) }
-
-internal suspend fun Remote.prepareHandoffCode(storagePersisted: Boolean = true): String =
-    securityClient.prepareHandoffCode(storagePersisted)
-
-internal suspend fun Remote.publishHandoffOffer() {
-    securityClient.publishHandoffOffer()
-    refreshDevices()
-}
-
-internal suspend fun Remote.handoffAuthority(incoming: String) {
-    securityClient.handoffAuthority(incoming)
-}
 
 internal suspend fun Remote.syncSecurity(@Suppress("UNUSED_PARAMETER") budgetMs: Long = Long.MAX_VALUE) {
     ensureSecurityBootstrapped()

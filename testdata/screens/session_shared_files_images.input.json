@@ -110,45 +110,6 @@
               "sessionId": "s-media"
             }
           }
-        },
-        {
-          "name": "attachment_eval",
-          "screen": {
-            "attachmentEval": {
-              "candidates": [
-                {
-                  "mimeType": "image/jpeg",
-                  "name": "ok.jpg",
-                  "sizeBytes": "2048"
-                },
-                {
-                  "mimeType": "image/jpeg",
-                  "name": "overflow.jpg",
-                  "sizeBytes": "2048"
-                },
-                {
-                  "name": "huge.mov",
-                  "sizeBytes": "125829120"
-                },
-                {
-                  "mimeType": "video/mp4",
-                  "name": "clip.mp4",
-                  "sizeBytes": "5242880"
-                }
-              ],
-              "currentFiles": 5,
-              "currentImages": 5,
-              "problems": [
-                {
-                  "errorCode": "resource_exhausted"
-                },
-                {
-                  "rawDiagnostic": "upload png: network timeout"
-                }
-              ],
-              "sessionId": "s-media"
-            }
-          }
         }
       ]
     },

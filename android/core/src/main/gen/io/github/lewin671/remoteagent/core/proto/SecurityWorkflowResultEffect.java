@@ -17,7 +17,6 @@ public  final class SecurityWorkflowResultEffect extends
   private SecurityWorkflowResultEffect() {
     errorAction_ = "";
     recoveryCode_ = "";
-    handoffCandidates_ = emptyProtobufList();
   }
   private int bitField0_;
   public static final int ACTION_ID_FIELD_NUMBER = 1;
@@ -268,84 +267,6 @@ public  final class SecurityWorkflowResultEffect extends
 
   }
 
-  public static final int RESUMED_DRAFT_FIELD_NUMBER = 10;
-  private boolean resumedDraft_;
-  /**
-   * <code>bool resumed_draft = 10 [json_name = "resumedDraft"];</code>
-   * @return The resumedDraft.
-   */
-  @java.lang.Override
-  public boolean getResumedDraft() {
-    return resumedDraft_;
-  }
-  /**
-   * <code>bool resumed_draft = 10 [json_name = "resumedDraft"];</code>
-   * @param value The resumedDraft to set.
-   */
-  private void setResumedDraft(boolean value) {
-    
-    resumedDraft_ = value;
-  }
-  /**
-   * <code>bool resumed_draft = 10 [json_name = "resumedDraft"];</code>
-   */
-  private void clearResumedDraft() {
-
-    resumedDraft_ = false;
-  }
-
-  public static final int CODE_SAVED_FIELD_NUMBER = 11;
-  private boolean codeSaved_;
-  /**
-   * <code>bool code_saved = 11 [json_name = "codeSaved"];</code>
-   * @return The codeSaved.
-   */
-  @java.lang.Override
-  public boolean getCodeSaved() {
-    return codeSaved_;
-  }
-  /**
-   * <code>bool code_saved = 11 [json_name = "codeSaved"];</code>
-   * @param value The codeSaved to set.
-   */
-  private void setCodeSaved(boolean value) {
-    
-    codeSaved_ = value;
-  }
-  /**
-   * <code>bool code_saved = 11 [json_name = "codeSaved"];</code>
-   */
-  private void clearCodeSaved() {
-
-    codeSaved_ = false;
-  }
-
-  public static final int NEEDS_RECOVERY_ROTATION_FIELD_NUMBER = 12;
-  private boolean needsRecoveryRotation_;
-  /**
-   * <code>bool needs_recovery_rotation = 12 [json_name = "needsRecoveryRotation"];</code>
-   * @return The needsRecoveryRotation.
-   */
-  @java.lang.Override
-  public boolean getNeedsRecoveryRotation() {
-    return needsRecoveryRotation_;
-  }
-  /**
-   * <code>bool needs_recovery_rotation = 12 [json_name = "needsRecoveryRotation"];</code>
-   * @param value The needsRecoveryRotation to set.
-   */
-  private void setNeedsRecoveryRotation(boolean value) {
-    
-    needsRecoveryRotation_ = value;
-  }
-  /**
-   * <code>bool needs_recovery_rotation = 12 [json_name = "needsRecoveryRotation"];</code>
-   */
-  private void clearNeedsRecoveryRotation() {
-
-    needsRecoveryRotation_ = false;
-  }
-
   public static final int PAIRING_FIELD_NUMBER = 13;
   private io.github.lewin671.remoteagent.core.proto.SecurityPairingInfo pairing_;
   /**
@@ -392,273 +313,6 @@ public  final class SecurityWorkflowResultEffect extends
   private void clearPairing() {
     pairing_ = null;
     bitField0_ = (bitField0_ & ~0x00000002);
-  }
-
-  public static final int RECOVERY_FIELD_NUMBER = 14;
-  private io.github.lewin671.remoteagent.core.proto.SecurityRecoveryInfo recovery_;
-  /**
-   * <code>.remoteagent.core.v1.SecurityRecoveryInfo recovery = 14 [json_name = "recovery"];</code>
-   */
-  @java.lang.Override
-  public boolean hasRecovery() {
-    return ((bitField0_ & 0x00000004) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.SecurityRecoveryInfo recovery = 14 [json_name = "recovery"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.SecurityRecoveryInfo getRecovery() {
-    return recovery_ == null ? io.github.lewin671.remoteagent.core.proto.SecurityRecoveryInfo.getDefaultInstance() : recovery_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SecurityRecoveryInfo recovery = 14 [json_name = "recovery"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setRecovery(io.github.lewin671.remoteagent.core.proto.SecurityRecoveryInfo value) {
-    value.getClass();  // minimal bytecode null check
-    recovery_ = value;
-    bitField0_ |= 0x00000004;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SecurityRecoveryInfo recovery = 14 [json_name = "recovery"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeRecovery(io.github.lewin671.remoteagent.core.proto.SecurityRecoveryInfo value) {
-    value.getClass();  // minimal bytecode null check
-    if (recovery_ != null &&
-        recovery_ != io.github.lewin671.remoteagent.core.proto.SecurityRecoveryInfo.getDefaultInstance()) {
-      recovery_ =
-        io.github.lewin671.remoteagent.core.proto.SecurityRecoveryInfo.newBuilder(recovery_).mergeFrom(value).buildPartial();
-    } else {
-      recovery_ = value;
-    }
-    bitField0_ |= 0x00000004;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SecurityRecoveryInfo recovery = 14 [json_name = "recovery"];</code>
-   */
-  private void clearRecovery() {
-    recovery_ = null;
-    bitField0_ = (bitField0_ & ~0x00000004);
-  }
-
-  public static final int HANDOFF_CANDIDATES_FIELD_NUMBER = 15;
-  private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.SecurityHandoffCandidate> handoffCandidates_;
-  /**
-   * <code>repeated .remoteagent.core.v1.SecurityHandoffCandidate handoff_candidates = 15 [json_name = "handoffCandidates"];</code>
-   */
-  @java.lang.Override
-  public java.util.List<io.github.lewin671.remoteagent.core.proto.SecurityHandoffCandidate> getHandoffCandidatesList() {
-    return handoffCandidates_;
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.SecurityHandoffCandidate handoff_candidates = 15 [json_name = "handoffCandidates"];</code>
-   */
-  public java.util.List<? extends io.github.lewin671.remoteagent.core.proto.SecurityHandoffCandidateOrBuilder> 
-      getHandoffCandidatesOrBuilderList() {
-    return handoffCandidates_;
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.SecurityHandoffCandidate handoff_candidates = 15 [json_name = "handoffCandidates"];</code>
-   */
-  @java.lang.Override
-  public int getHandoffCandidatesCount() {
-    return handoffCandidates_.size();
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.SecurityHandoffCandidate handoff_candidates = 15 [json_name = "handoffCandidates"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.SecurityHandoffCandidate getHandoffCandidates(int index) {
-    return handoffCandidates_.get(index);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.SecurityHandoffCandidate handoff_candidates = 15 [json_name = "handoffCandidates"];</code>
-   */
-  public io.github.lewin671.remoteagent.core.proto.SecurityHandoffCandidateOrBuilder getHandoffCandidatesOrBuilder(
-      int index) {
-    return handoffCandidates_.get(index);
-  }
-  private void ensureHandoffCandidatesIsMutable() {
-    com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.SecurityHandoffCandidate> tmp = handoffCandidates_;
-    if (!tmp.isModifiable()) {
-      handoffCandidates_ =
-          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
-     }
-  }
-
-  /**
-   * <code>repeated .remoteagent.core.v1.SecurityHandoffCandidate handoff_candidates = 15 [json_name = "handoffCandidates"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setHandoffCandidates(
-      int index, io.github.lewin671.remoteagent.core.proto.SecurityHandoffCandidate value) {
-    value.getClass();  // minimal bytecode null check
-    ensureHandoffCandidatesIsMutable();
-    handoffCandidates_.set(index, value);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.SecurityHandoffCandidate handoff_candidates = 15 [json_name = "handoffCandidates"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void addHandoffCandidates(io.github.lewin671.remoteagent.core.proto.SecurityHandoffCandidate value) {
-    value.getClass();  // minimal bytecode null check
-    ensureHandoffCandidatesIsMutable();
-    handoffCandidates_.add(value);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.SecurityHandoffCandidate handoff_candidates = 15 [json_name = "handoffCandidates"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void addHandoffCandidates(
-      int index, io.github.lewin671.remoteagent.core.proto.SecurityHandoffCandidate value) {
-    value.getClass();  // minimal bytecode null check
-    ensureHandoffCandidatesIsMutable();
-    handoffCandidates_.add(index, value);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.SecurityHandoffCandidate handoff_candidates = 15 [json_name = "handoffCandidates"];</code>
-   */
-  private void addAllHandoffCandidates(
-      java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.SecurityHandoffCandidate> values) {
-    ensureHandoffCandidatesIsMutable();
-    com.google.protobuf.AbstractMessageLite.addAll(
-        values, handoffCandidates_);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.SecurityHandoffCandidate handoff_candidates = 15 [json_name = "handoffCandidates"];</code>
-   */
-  private void clearHandoffCandidates() {
-    handoffCandidates_ = emptyProtobufList();
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.SecurityHandoffCandidate handoff_candidates = 15 [json_name = "handoffCandidates"];</code>
-   */
-  private void removeHandoffCandidates(int index) {
-    ensureHandoffCandidatesIsMutable();
-    handoffCandidates_.remove(index);
-  }
-
-  public static final int EXIT_ADVICE_FIELD_NUMBER = 16;
-  private io.github.lewin671.remoteagent.core.proto.SecurityExitAdvice exitAdvice_;
-  /**
-   * <code>.remoteagent.core.v1.SecurityExitAdvice exit_advice = 16 [json_name = "exitAdvice"];</code>
-   */
-  @java.lang.Override
-  public boolean hasExitAdvice() {
-    return ((bitField0_ & 0x00000008) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.SecurityExitAdvice exit_advice = 16 [json_name = "exitAdvice"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.SecurityExitAdvice getExitAdvice() {
-    return exitAdvice_ == null ? io.github.lewin671.remoteagent.core.proto.SecurityExitAdvice.getDefaultInstance() : exitAdvice_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SecurityExitAdvice exit_advice = 16 [json_name = "exitAdvice"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setExitAdvice(io.github.lewin671.remoteagent.core.proto.SecurityExitAdvice value) {
-    value.getClass();  // minimal bytecode null check
-    exitAdvice_ = value;
-    bitField0_ |= 0x00000008;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SecurityExitAdvice exit_advice = 16 [json_name = "exitAdvice"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeExitAdvice(io.github.lewin671.remoteagent.core.proto.SecurityExitAdvice value) {
-    value.getClass();  // minimal bytecode null check
-    if (exitAdvice_ != null &&
-        exitAdvice_ != io.github.lewin671.remoteagent.core.proto.SecurityExitAdvice.getDefaultInstance()) {
-      exitAdvice_ =
-        io.github.lewin671.remoteagent.core.proto.SecurityExitAdvice.newBuilder(exitAdvice_).mergeFrom(value).buildPartial();
-    } else {
-      exitAdvice_ = value;
-    }
-    bitField0_ |= 0x00000008;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SecurityExitAdvice exit_advice = 16 [json_name = "exitAdvice"];</code>
-   */
-  private void clearExitAdvice() {
-    exitAdvice_ = null;
-    bitField0_ = (bitField0_ & ~0x00000008);
-  }
-
-  public static final int ACCOUNT_ADOPTED_FIELD_NUMBER = 17;
-  private io.github.lewin671.remoteagent.core.proto.SecurityAccountAdopted accountAdopted_;
-  /**
-   * <code>.remoteagent.core.v1.SecurityAccountAdopted account_adopted = 17 [json_name = "accountAdopted"];</code>
-   */
-  @java.lang.Override
-  public boolean hasAccountAdopted() {
-    return ((bitField0_ & 0x00000010) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.SecurityAccountAdopted account_adopted = 17 [json_name = "accountAdopted"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.SecurityAccountAdopted getAccountAdopted() {
-    return accountAdopted_ == null ? io.github.lewin671.remoteagent.core.proto.SecurityAccountAdopted.getDefaultInstance() : accountAdopted_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SecurityAccountAdopted account_adopted = 17 [json_name = "accountAdopted"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setAccountAdopted(io.github.lewin671.remoteagent.core.proto.SecurityAccountAdopted value) {
-    value.getClass();  // minimal bytecode null check
-    accountAdopted_ = value;
-    bitField0_ |= 0x00000010;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SecurityAccountAdopted account_adopted = 17 [json_name = "accountAdopted"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeAccountAdopted(io.github.lewin671.remoteagent.core.proto.SecurityAccountAdopted value) {
-    value.getClass();  // minimal bytecode null check
-    if (accountAdopted_ != null &&
-        accountAdopted_ != io.github.lewin671.remoteagent.core.proto.SecurityAccountAdopted.getDefaultInstance()) {
-      accountAdopted_ =
-        io.github.lewin671.remoteagent.core.proto.SecurityAccountAdopted.newBuilder(accountAdopted_).mergeFrom(value).buildPartial();
-    } else {
-      accountAdopted_ = value;
-    }
-    bitField0_ |= 0x00000010;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SecurityAccountAdopted account_adopted = 17 [json_name = "accountAdopted"];</code>
-   */
-  private void clearAccountAdopted() {
-    accountAdopted_ = null;
-    bitField0_ = (bitField0_ & ~0x00000010);
-  }
-
-  public static final int FLAG_FIELD_NUMBER = 18;
-  private boolean flag_;
-  /**
-   * <code>bool flag = 18 [json_name = "flag"];</code>
-   * @return The flag.
-   */
-  @java.lang.Override
-  public boolean getFlag() {
-    return flag_;
-  }
-  /**
-   * <code>bool flag = 18 [json_name = "flag"];</code>
-   * @param value The flag to set.
-   */
-  private void setFlag(boolean value) {
-    
-    flag_ = value;
-  }
-  /**
-   * <code>bool flag = 18 [json_name = "flag"];</code>
-   */
-  private void clearFlag() {
-
-    flag_ = false;
   }
 
   public static final int STRUCTURED_ERROR_CODE_FIELD_NUMBER = 19;
@@ -710,7 +364,7 @@ public  final class SecurityWorkflowResultEffect extends
    */
   @java.lang.Override
   public boolean hasErrorText() {
-    return ((bitField0_ & 0x00000020) != 0);
+    return ((bitField0_ & 0x00000004) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text error_text = 20 [json_name = "errorText"];</code>
@@ -726,7 +380,7 @@ public  final class SecurityWorkflowResultEffect extends
   private void setErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     errorText_ = value;
-    bitField0_ |= 0x00000020;
+    bitField0_ |= 0x00000004;
   }
   /**
    * <code>.remoteagent.core.v1.Text error_text = 20 [json_name = "errorText"];</code>
@@ -741,14 +395,14 @@ public  final class SecurityWorkflowResultEffect extends
     } else {
       errorText_ = value;
     }
-    bitField0_ |= 0x00000020;
+    bitField0_ |= 0x00000004;
   }
   /**
    * <code>.remoteagent.core.v1.Text error_text = 20 [json_name = "errorText"];</code>
    */
   private void clearErrorText() {
     errorText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000020);
+    bitField0_ = (bitField0_ & ~0x00000004);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SecurityWorkflowResultEffect parseFrom(
@@ -1106,90 +760,6 @@ public  final class SecurityWorkflowResultEffect extends
     }
 
     /**
-     * <code>bool resumed_draft = 10 [json_name = "resumedDraft"];</code>
-     * @return The resumedDraft.
-     */
-    @java.lang.Override
-    public boolean getResumedDraft() {
-      return instance.getResumedDraft();
-    }
-    /**
-     * <code>bool resumed_draft = 10 [json_name = "resumedDraft"];</code>
-     * @param value The resumedDraft to set.
-     * @return This builder for chaining.
-     */
-    public Builder setResumedDraft(boolean value) {
-      copyOnWrite();
-      instance.setResumedDraft(value);
-      return this;
-    }
-    /**
-     * <code>bool resumed_draft = 10 [json_name = "resumedDraft"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearResumedDraft() {
-      copyOnWrite();
-      instance.clearResumedDraft();
-      return this;
-    }
-
-    /**
-     * <code>bool code_saved = 11 [json_name = "codeSaved"];</code>
-     * @return The codeSaved.
-     */
-    @java.lang.Override
-    public boolean getCodeSaved() {
-      return instance.getCodeSaved();
-    }
-    /**
-     * <code>bool code_saved = 11 [json_name = "codeSaved"];</code>
-     * @param value The codeSaved to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCodeSaved(boolean value) {
-      copyOnWrite();
-      instance.setCodeSaved(value);
-      return this;
-    }
-    /**
-     * <code>bool code_saved = 11 [json_name = "codeSaved"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCodeSaved() {
-      copyOnWrite();
-      instance.clearCodeSaved();
-      return this;
-    }
-
-    /**
-     * <code>bool needs_recovery_rotation = 12 [json_name = "needsRecoveryRotation"];</code>
-     * @return The needsRecoveryRotation.
-     */
-    @java.lang.Override
-    public boolean getNeedsRecoveryRotation() {
-      return instance.getNeedsRecoveryRotation();
-    }
-    /**
-     * <code>bool needs_recovery_rotation = 12 [json_name = "needsRecoveryRotation"];</code>
-     * @param value The needsRecoveryRotation to set.
-     * @return This builder for chaining.
-     */
-    public Builder setNeedsRecoveryRotation(boolean value) {
-      copyOnWrite();
-      instance.setNeedsRecoveryRotation(value);
-      return this;
-    }
-    /**
-     * <code>bool needs_recovery_rotation = 12 [json_name = "needsRecoveryRotation"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearNeedsRecoveryRotation() {
-      copyOnWrite();
-      instance.clearNeedsRecoveryRotation();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.SecurityPairingInfo pairing = 13 [json_name = "pairing"];</code>
      */
     @java.lang.Override
@@ -1233,277 +803,6 @@ public  final class SecurityWorkflowResultEffect extends
      */
     public Builder clearPairing() {  copyOnWrite();
       instance.clearPairing();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.SecurityRecoveryInfo recovery = 14 [json_name = "recovery"];</code>
-     */
-    @java.lang.Override
-    public boolean hasRecovery() {
-      return instance.hasRecovery();
-    }
-    /**
-     * <code>.remoteagent.core.v1.SecurityRecoveryInfo recovery = 14 [json_name = "recovery"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.SecurityRecoveryInfo getRecovery() {
-      return instance.getRecovery();
-    }
-    /**
-     * <code>.remoteagent.core.v1.SecurityRecoveryInfo recovery = 14 [json_name = "recovery"];</code>
-     */
-    public Builder setRecovery(io.github.lewin671.remoteagent.core.proto.SecurityRecoveryInfo value) {
-      copyOnWrite();
-      instance.setRecovery(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.SecurityRecoveryInfo recovery = 14 [json_name = "recovery"];</code>
-     */
-    public Builder setRecovery(
-        io.github.lewin671.remoteagent.core.proto.SecurityRecoveryInfo.Builder builderForValue) {
-      copyOnWrite();
-      instance.setRecovery(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.SecurityRecoveryInfo recovery = 14 [json_name = "recovery"];</code>
-     */
-    public Builder mergeRecovery(io.github.lewin671.remoteagent.core.proto.SecurityRecoveryInfo value) {
-      copyOnWrite();
-      instance.mergeRecovery(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.SecurityRecoveryInfo recovery = 14 [json_name = "recovery"];</code>
-     */
-    public Builder clearRecovery() {  copyOnWrite();
-      instance.clearRecovery();
-      return this;
-    }
-
-    /**
-     * <code>repeated .remoteagent.core.v1.SecurityHandoffCandidate handoff_candidates = 15 [json_name = "handoffCandidates"];</code>
-     */
-    @java.lang.Override
-    public java.util.List<io.github.lewin671.remoteagent.core.proto.SecurityHandoffCandidate> getHandoffCandidatesList() {
-      return java.util.Collections.unmodifiableList(
-          instance.getHandoffCandidatesList());
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.SecurityHandoffCandidate handoff_candidates = 15 [json_name = "handoffCandidates"];</code>
-     */
-    @java.lang.Override
-    public int getHandoffCandidatesCount() {
-      return instance.getHandoffCandidatesCount();
-    }/**
-     * <code>repeated .remoteagent.core.v1.SecurityHandoffCandidate handoff_candidates = 15 [json_name = "handoffCandidates"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.SecurityHandoffCandidate getHandoffCandidates(int index) {
-      return instance.getHandoffCandidates(index);
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.SecurityHandoffCandidate handoff_candidates = 15 [json_name = "handoffCandidates"];</code>
-     */
-    public Builder setHandoffCandidates(
-        int index, io.github.lewin671.remoteagent.core.proto.SecurityHandoffCandidate value) {
-      copyOnWrite();
-      instance.setHandoffCandidates(index, value);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.SecurityHandoffCandidate handoff_candidates = 15 [json_name = "handoffCandidates"];</code>
-     */
-    public Builder setHandoffCandidates(
-        int index, io.github.lewin671.remoteagent.core.proto.SecurityHandoffCandidate.Builder builderForValue) {
-      copyOnWrite();
-      instance.setHandoffCandidates(index,
-          builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.SecurityHandoffCandidate handoff_candidates = 15 [json_name = "handoffCandidates"];</code>
-     */
-    public Builder addHandoffCandidates(io.github.lewin671.remoteagent.core.proto.SecurityHandoffCandidate value) {
-      copyOnWrite();
-      instance.addHandoffCandidates(value);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.SecurityHandoffCandidate handoff_candidates = 15 [json_name = "handoffCandidates"];</code>
-     */
-    public Builder addHandoffCandidates(
-        int index, io.github.lewin671.remoteagent.core.proto.SecurityHandoffCandidate value) {
-      copyOnWrite();
-      instance.addHandoffCandidates(index, value);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.SecurityHandoffCandidate handoff_candidates = 15 [json_name = "handoffCandidates"];</code>
-     */
-    public Builder addHandoffCandidates(
-        io.github.lewin671.remoteagent.core.proto.SecurityHandoffCandidate.Builder builderForValue) {
-      copyOnWrite();
-      instance.addHandoffCandidates(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.SecurityHandoffCandidate handoff_candidates = 15 [json_name = "handoffCandidates"];</code>
-     */
-    public Builder addHandoffCandidates(
-        int index, io.github.lewin671.remoteagent.core.proto.SecurityHandoffCandidate.Builder builderForValue) {
-      copyOnWrite();
-      instance.addHandoffCandidates(index,
-          builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.SecurityHandoffCandidate handoff_candidates = 15 [json_name = "handoffCandidates"];</code>
-     */
-    public Builder addAllHandoffCandidates(
-        java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.SecurityHandoffCandidate> values) {
-      copyOnWrite();
-      instance.addAllHandoffCandidates(values);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.SecurityHandoffCandidate handoff_candidates = 15 [json_name = "handoffCandidates"];</code>
-     */
-    public Builder clearHandoffCandidates() {
-      copyOnWrite();
-      instance.clearHandoffCandidates();
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.SecurityHandoffCandidate handoff_candidates = 15 [json_name = "handoffCandidates"];</code>
-     */
-    public Builder removeHandoffCandidates(int index) {
-      copyOnWrite();
-      instance.removeHandoffCandidates(index);
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.SecurityExitAdvice exit_advice = 16 [json_name = "exitAdvice"];</code>
-     */
-    @java.lang.Override
-    public boolean hasExitAdvice() {
-      return instance.hasExitAdvice();
-    }
-    /**
-     * <code>.remoteagent.core.v1.SecurityExitAdvice exit_advice = 16 [json_name = "exitAdvice"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.SecurityExitAdvice getExitAdvice() {
-      return instance.getExitAdvice();
-    }
-    /**
-     * <code>.remoteagent.core.v1.SecurityExitAdvice exit_advice = 16 [json_name = "exitAdvice"];</code>
-     */
-    public Builder setExitAdvice(io.github.lewin671.remoteagent.core.proto.SecurityExitAdvice value) {
-      copyOnWrite();
-      instance.setExitAdvice(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.SecurityExitAdvice exit_advice = 16 [json_name = "exitAdvice"];</code>
-     */
-    public Builder setExitAdvice(
-        io.github.lewin671.remoteagent.core.proto.SecurityExitAdvice.Builder builderForValue) {
-      copyOnWrite();
-      instance.setExitAdvice(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.SecurityExitAdvice exit_advice = 16 [json_name = "exitAdvice"];</code>
-     */
-    public Builder mergeExitAdvice(io.github.lewin671.remoteagent.core.proto.SecurityExitAdvice value) {
-      copyOnWrite();
-      instance.mergeExitAdvice(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.SecurityExitAdvice exit_advice = 16 [json_name = "exitAdvice"];</code>
-     */
-    public Builder clearExitAdvice() {  copyOnWrite();
-      instance.clearExitAdvice();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.SecurityAccountAdopted account_adopted = 17 [json_name = "accountAdopted"];</code>
-     */
-    @java.lang.Override
-    public boolean hasAccountAdopted() {
-      return instance.hasAccountAdopted();
-    }
-    /**
-     * <code>.remoteagent.core.v1.SecurityAccountAdopted account_adopted = 17 [json_name = "accountAdopted"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.SecurityAccountAdopted getAccountAdopted() {
-      return instance.getAccountAdopted();
-    }
-    /**
-     * <code>.remoteagent.core.v1.SecurityAccountAdopted account_adopted = 17 [json_name = "accountAdopted"];</code>
-     */
-    public Builder setAccountAdopted(io.github.lewin671.remoteagent.core.proto.SecurityAccountAdopted value) {
-      copyOnWrite();
-      instance.setAccountAdopted(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.SecurityAccountAdopted account_adopted = 17 [json_name = "accountAdopted"];</code>
-     */
-    public Builder setAccountAdopted(
-        io.github.lewin671.remoteagent.core.proto.SecurityAccountAdopted.Builder builderForValue) {
-      copyOnWrite();
-      instance.setAccountAdopted(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.SecurityAccountAdopted account_adopted = 17 [json_name = "accountAdopted"];</code>
-     */
-    public Builder mergeAccountAdopted(io.github.lewin671.remoteagent.core.proto.SecurityAccountAdopted value) {
-      copyOnWrite();
-      instance.mergeAccountAdopted(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.SecurityAccountAdopted account_adopted = 17 [json_name = "accountAdopted"];</code>
-     */
-    public Builder clearAccountAdopted() {  copyOnWrite();
-      instance.clearAccountAdopted();
-      return this;
-    }
-
-    /**
-     * <code>bool flag = 18 [json_name = "flag"];</code>
-     * @return The flag.
-     */
-    @java.lang.Override
-    public boolean getFlag() {
-      return instance.getFlag();
-    }
-    /**
-     * <code>bool flag = 18 [json_name = "flag"];</code>
-     * @param value The flag to set.
-     * @return This builder for chaining.
-     */
-    public Builder setFlag(boolean value) {
-      copyOnWrite();
-      instance.setFlag(value);
-      return this;
-    }
-    /**
-     * <code>bool flag = 18 [json_name = "flag"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearFlag() {
-      copyOnWrite();
-      instance.clearFlag();
       return this;
     }
 
@@ -1624,24 +923,14 @@ public  final class SecurityWorkflowResultEffect extends
             "errorAction_",
             "status_",
             "recoveryCode_",
-            "resumedDraft_",
-            "codeSaved_",
-            "needsRecoveryRotation_",
             "pairing_",
-            "recovery_",
-            "handoffCandidates_",
-            io.github.lewin671.remoteagent.core.proto.SecurityHandoffCandidate.class,
-            "exitAdvice_",
-            "accountAdopted_",
-            "flag_",
             "structuredErrorCode_",
             "errorText_",
           };
           java.lang.String info =
-              "\u0000\u0012\u0000\u0001\u0001\u0014\u0012\u0000\u0001\u0000\u0001\u0003\u0002\u0007" +
-              "\u0005\u0007\u0006\u0007\u0007\u0208\b\u1009\u0000\t\u0208\n\u0007\u000b\u0007\f" +
-              "\u0007\r\u1009\u0001\u000e\u1009\u0002\u000f\u001b\u0010\u1009\u0003\u0011\u1009" +
-              "\u0004\u0012\u0007\u0013\f\u0014\u1009\u0005";
+              "\u0000\n\u0000\u0001\u0001\u0014\n\u0000\u0000\u0000\u0001\u0003\u0002\u0007\u0005" +
+              "\u0007\u0006\u0007\u0007\u0208\b\u1009\u0000\t\u0208\r\u1009\u0001\u0013\f\u0014" +
+              "\u1009\u0002";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

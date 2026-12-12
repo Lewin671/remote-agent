@@ -11,6 +11,7 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
 	"github.com/Lewin671/remote-agent/clientcore/text"
+	goldenv1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/golden/v1"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"google.golang.org/protobuf/proto"
@@ -870,7 +871,7 @@ func TestSettingsOverviewGoldenConnCheckBreakdown(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read settings_overview.golden.pb: %v", err)
 	}
-	var bundle corev1.ScreenGoldenFile
+	var bundle goldenv1.ScreenGoldenFile
 	if err := proto.Unmarshal(raw, &bundle); err != nil {
 		t.Fatalf("unmarshal golden bundle: %v", err)
 	}
@@ -1368,9 +1369,8 @@ func TestConnCheckElapsedTimerAndServerHost(t *testing.T) {
 		MonoMs: t0 + 2_000,
 		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamClosed{
 			StreamClosed: &corev1.StreamClosedEvent{
-				LegId:            legID,
-				Reason:           corev1.StreamCloseReason_STREAM_CLOSE_REASON_TIMEOUT,
-				DiagnosticDetail: "dial tcp: timeout",
+				LegId:  legID,
+				Reason: corev1.StreamCloseReason_STREAM_CLOSE_REASON_TIMEOUT,
 			},
 		}}},
 	})

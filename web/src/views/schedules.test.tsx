@@ -6,7 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { getCoreHost, type CoreHost } from "../core/host";
 import { DemoRemote } from "../dev/demo";
-import { ScreenGoldenFileSchema } from "../gen/remoteagent/core/v1/golden_pb";
+import { ScreenGoldenFileSchema } from "../gen/remoteagent/core/golden/v1/golden_pb";
 import {
   ScheduleCacheLoadedEventSchema,
   ScheduleFormMode,

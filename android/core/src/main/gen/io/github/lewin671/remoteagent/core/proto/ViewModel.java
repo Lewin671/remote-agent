@@ -30,7 +30,6 @@ public  final class ViewModel extends
     CLIENT_DETAIL(35),
     USAGE(36),
     DIRECT_DIAGNOSTICS(37),
-    ATTACHMENT_EVAL(38),
     ATTACHMENT_DRAFT(39),
     CONNECTION(40),
     SESSION(10),
@@ -70,7 +69,6 @@ public  final class ViewModel extends
         case 35: return CLIENT_DETAIL;
         case 36: return USAGE;
         case 37: return DIRECT_DIAGNOSTICS;
-        case 38: return ATTACHMENT_EVAL;
         case 39: return ATTACHMENT_DRAFT;
         case 40: return CONNECTION;
         case 10: return SESSION;
@@ -672,58 +670,6 @@ public  final class ViewModel extends
    */
   private void clearDirectDiagnostics() {
     if (viewCase_ == 37) {
-      viewCase_ = 0;
-      view_ = null;
-    }
-  }
-
-  public static final int ATTACHMENT_EVAL_FIELD_NUMBER = 38;
-  /**
-   * <code>.remoteagent.core.v1.AttachmentEvalViewModel attachment_eval = 38 [json_name = "attachmentEval"];</code>
-   */
-  @java.lang.Override
-  public boolean hasAttachmentEval() {
-    return viewCase_ == 38;
-  }
-  /**
-   * <code>.remoteagent.core.v1.AttachmentEvalViewModel attachment_eval = 38 [json_name = "attachmentEval"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.AttachmentEvalViewModel getAttachmentEval() {
-    if (viewCase_ == 38) {
-       return (io.github.lewin671.remoteagent.core.proto.AttachmentEvalViewModel) view_;
-    }
-    return io.github.lewin671.remoteagent.core.proto.AttachmentEvalViewModel.getDefaultInstance();
-  }
-  /**
-   * <code>.remoteagent.core.v1.AttachmentEvalViewModel attachment_eval = 38 [json_name = "attachmentEval"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setAttachmentEval(io.github.lewin671.remoteagent.core.proto.AttachmentEvalViewModel value) {
-    value.getClass();  // minimal bytecode null check
-    view_ = value;
-    viewCase_ = 38;
-  }
-  /**
-   * <code>.remoteagent.core.v1.AttachmentEvalViewModel attachment_eval = 38 [json_name = "attachmentEval"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeAttachmentEval(io.github.lewin671.remoteagent.core.proto.AttachmentEvalViewModel value) {
-    value.getClass();  // minimal bytecode null check
-    if (viewCase_ == 38 &&
-        view_ != io.github.lewin671.remoteagent.core.proto.AttachmentEvalViewModel.getDefaultInstance()) {
-      view_ = io.github.lewin671.remoteagent.core.proto.AttachmentEvalViewModel.newBuilder((io.github.lewin671.remoteagent.core.proto.AttachmentEvalViewModel) view_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      view_ = value;
-    }
-    viewCase_ = 38;
-  }
-  /**
-   * <code>.remoteagent.core.v1.AttachmentEvalViewModel attachment_eval = 38 [json_name = "attachmentEval"];</code>
-   */
-  private void clearAttachmentEval() {
-    if (viewCase_ == 38) {
       viewCase_ = 0;
       view_ = null;
     }
@@ -2043,54 +1989,6 @@ public  final class ViewModel extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.AttachmentEvalViewModel attachment_eval = 38 [json_name = "attachmentEval"];</code>
-     */
-    @java.lang.Override
-    public boolean hasAttachmentEval() {
-      return instance.hasAttachmentEval();
-    }
-    /**
-     * <code>.remoteagent.core.v1.AttachmentEvalViewModel attachment_eval = 38 [json_name = "attachmentEval"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.AttachmentEvalViewModel getAttachmentEval() {
-      return instance.getAttachmentEval();
-    }
-    /**
-     * <code>.remoteagent.core.v1.AttachmentEvalViewModel attachment_eval = 38 [json_name = "attachmentEval"];</code>
-     */
-    public Builder setAttachmentEval(io.github.lewin671.remoteagent.core.proto.AttachmentEvalViewModel value) {
-      copyOnWrite();
-      instance.setAttachmentEval(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.AttachmentEvalViewModel attachment_eval = 38 [json_name = "attachmentEval"];</code>
-     */
-    public Builder setAttachmentEval(
-        io.github.lewin671.remoteagent.core.proto.AttachmentEvalViewModel.Builder builderForValue) {
-      copyOnWrite();
-      instance.setAttachmentEval(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.AttachmentEvalViewModel attachment_eval = 38 [json_name = "attachmentEval"];</code>
-     */
-    public Builder mergeAttachmentEval(io.github.lewin671.remoteagent.core.proto.AttachmentEvalViewModel value) {
-      copyOnWrite();
-      instance.mergeAttachmentEval(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.AttachmentEvalViewModel attachment_eval = 38 [json_name = "attachmentEval"];</code>
-     */
-    public Builder clearAttachmentEval() {
-      copyOnWrite();
-      instance.clearAttachmentEval();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.AttachmentDraftViewModel attachment_draft = 39 [json_name = "attachmentDraft"];</code>
      */
     @java.lang.Override
@@ -2748,7 +2646,6 @@ public  final class ViewModel extends
             io.github.lewin671.remoteagent.core.proto.ClientDetailViewModel.class,
             io.github.lewin671.remoteagent.core.proto.UsageViewModel.class,
             io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsViewModel.class,
-            io.github.lewin671.remoteagent.core.proto.AttachmentEvalViewModel.class,
             io.github.lewin671.remoteagent.core.proto.AttachmentDraftViewModel.class,
             io.github.lewin671.remoteagent.core.proto.ConnectionViewModel.class,
             io.github.lewin671.remoteagent.core.proto.AppRootViewModel.class,
@@ -2759,10 +2656,10 @@ public  final class ViewModel extends
             io.github.lewin671.remoteagent.core.proto.ExitConfirmView.class,
           };
           java.lang.String info =
-              "\u0000\u0019\u0001\u0000\u00017\u0019\u0000\u0000\u0000\u0001<\u0000\u0002<\u0000" +
+              "\u0000\u0018\u0001\u0000\u00017\u0018\u0000\u0000\u0000\u0001<\u0000\u0002<\u0000" +
               "\u0003<\u0000\n<\u0000\u0014<\u0000\u0015<\u0000\u0016<\u0000\u0017<\u0000\u001e" +
-              "<\u0000\u001f<\u0000 <\u0000!<\u0000\"<\u0000#<\u0000$<\u0000%<\u0000&<\u0000\'<" +
-              "\u0000(<\u00002<\u00003<\u00004<\u00005<\u00006<\u00007<\u0000";
+              "<\u0000\u001f<\u0000 <\u0000!<\u0000\"<\u0000#<\u0000$<\u0000%<\u0000\'<\u0000(<" +
+              "\u00002<\u00003<\u00004<\u00005<\u00006<\u00007<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

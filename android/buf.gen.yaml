@@ -11,9 +11,12 @@ managed:
   override:
     - file_option: java_package
       value: io.github.lewin671.remoteagent.proto
-    # Every client-core message lives under remoteagent/core/v1.
+    # Every client-core message lives under remoteagent/core/v1 (and test-only core/golden/v1).
     - file_option: java_package
       path: remoteagent/core/v1
+      value: io.github.lewin671.remoteagent.core.proto
+    - file_option: java_package
+      path: remoteagent/core/golden/v1
       value: io.github.lewin671.remoteagent.core.proto
     - file_option: java_multiple_files
       value: true

@@ -16,7 +16,6 @@ public  final class SessionTimelineItem extends
     SessionTimelineItemOrBuilder {
   private SessionTimelineItem() {
     id_ = "";
-    turnId_ = "";
   }
   private int kindCase_ = 0;
   private java.lang.Object kind_;
@@ -189,80 +188,6 @@ public  final class SessionTimelineItem extends
   private void clearEndSeq() {
 
     endSeq_ = 0L;
-  }
-
-  public static final int TIMESTAMP_MS_FIELD_NUMBER = 4;
-  private long timestampMs_;
-  /**
-   * <code>int64 timestamp_ms = 4 [json_name = "timestampMs"];</code>
-   * @return The timestampMs.
-   */
-  @java.lang.Override
-  public long getTimestampMs() {
-    return timestampMs_;
-  }
-  /**
-   * <code>int64 timestamp_ms = 4 [json_name = "timestampMs"];</code>
-   * @param value The timestampMs to set.
-   */
-  private void setTimestampMs(long value) {
-    
-    timestampMs_ = value;
-  }
-  /**
-   * <code>int64 timestamp_ms = 4 [json_name = "timestampMs"];</code>
-   */
-  private void clearTimestampMs() {
-
-    timestampMs_ = 0L;
-  }
-
-  public static final int TURN_ID_FIELD_NUMBER = 5;
-  private java.lang.String turnId_;
-  /**
-   * <code>string turn_id = 5 [json_name = "turnId"];</code>
-   * @return The turnId.
-   */
-  @java.lang.Override
-  public java.lang.String getTurnId() {
-    return turnId_;
-  }
-  /**
-   * <code>string turn_id = 5 [json_name = "turnId"];</code>
-   * @return The bytes for turnId.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getTurnIdBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(turnId_);
-  }
-  /**
-   * <code>string turn_id = 5 [json_name = "turnId"];</code>
-   * @param value The turnId to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setTurnId(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    turnId_ = value;
-  }
-  /**
-   * <code>string turn_id = 5 [json_name = "turnId"];</code>
-   */
-  private void clearTurnId() {
-
-    turnId_ = getDefaultInstance().getTurnId();
-  }
-  /**
-   * <code>string turn_id = 5 [json_name = "turnId"];</code>
-   * @param value The bytes for turnId to set.
-   */
-  private void setTurnIdBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    turnId_ = value.toStringUtf8();
-
   }
 
   public static final int USER_MESSAGE_FIELD_NUMBER = 10;
@@ -1364,83 +1289,6 @@ public  final class SessionTimelineItem extends
     }
 
     /**
-     * <code>int64 timestamp_ms = 4 [json_name = "timestampMs"];</code>
-     * @return The timestampMs.
-     */
-    @java.lang.Override
-    public long getTimestampMs() {
-      return instance.getTimestampMs();
-    }
-    /**
-     * <code>int64 timestamp_ms = 4 [json_name = "timestampMs"];</code>
-     * @param value The timestampMs to set.
-     * @return This builder for chaining.
-     */
-    public Builder setTimestampMs(long value) {
-      copyOnWrite();
-      instance.setTimestampMs(value);
-      return this;
-    }
-    /**
-     * <code>int64 timestamp_ms = 4 [json_name = "timestampMs"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearTimestampMs() {
-      copyOnWrite();
-      instance.clearTimestampMs();
-      return this;
-    }
-
-    /**
-     * <code>string turn_id = 5 [json_name = "turnId"];</code>
-     * @return The turnId.
-     */
-    @java.lang.Override
-    public java.lang.String getTurnId() {
-      return instance.getTurnId();
-    }
-    /**
-     * <code>string turn_id = 5 [json_name = "turnId"];</code>
-     * @return The bytes for turnId.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getTurnIdBytes() {
-      return instance.getTurnIdBytes();
-    }
-    /**
-     * <code>string turn_id = 5 [json_name = "turnId"];</code>
-     * @param value The turnId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setTurnId(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setTurnId(value);
-      return this;
-    }
-    /**
-     * <code>string turn_id = 5 [json_name = "turnId"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearTurnId() {
-      copyOnWrite();
-      instance.clearTurnId();
-      return this;
-    }
-    /**
-     * <code>string turn_id = 5 [json_name = "turnId"];</code>
-     * @param value The bytes for turnId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setTurnIdBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setTurnIdBytes(value);
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.SessionUserMessageItem user_message = 10 [json_name = "userMessage"];</code>
      */
     @java.lang.Override
@@ -2277,8 +2125,6 @@ public  final class SessionTimelineItem extends
             "id_",
             "seq_",
             "endSeq_",
-            "timestampMs_",
-            "turnId_",
             io.github.lewin671.remoteagent.core.proto.SessionUserMessageItem.class,
             io.github.lewin671.remoteagent.core.proto.SessionAgentMessageItem.class,
             io.github.lewin671.remoteagent.core.proto.SessionReasoningItem.class,
@@ -2298,10 +2144,10 @@ public  final class SessionTimelineItem extends
             io.github.lewin671.remoteagent.core.proto.SessionNotifyReceiptItem.class,
           };
           java.lang.String info =
-              "\u0000\u0016\u0001\u0000\u0001\u001a\u0016\u0000\u0000\u0000\u0001\u0208\u0002\u0003" +
-              "\u0003\u0003\u0004\u0002\u0005\u0208\n<\u0000\u000b<\u0000\f<\u0000\r<\u0000\u000e" +
-              "<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000\u0012<\u0000\u0013<\u0000\u0014<\u0000" +
-              "\u0015<\u0000\u0016<\u0000\u0017<\u0000\u0018<\u0000\u0019<\u0000\u001a<\u0000";
+              "\u0000\u0014\u0001\u0000\u0001\u001a\u0014\u0000\u0000\u0000\u0001\u0208\u0002\u0003" +
+              "\u0003\u0003\n<\u0000\u000b<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010" +
+              "<\u0000\u0011<\u0000\u0012<\u0000\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0016<\u0000" +
+              "\u0017<\u0000\u0018<\u0000\u0019<\u0000\u001a<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

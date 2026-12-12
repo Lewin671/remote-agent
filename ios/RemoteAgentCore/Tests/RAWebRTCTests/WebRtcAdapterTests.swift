@@ -256,7 +256,6 @@ import Testing
             ]),
         ]
         let report = parseDirectStatsReport(iceState: "connected", records: records)
-        #expect(report.iceState == "connected")
         #expect(report.dtlsState == "connected")
         #expect(report.dcState == "open")
         #expect(report.pairs.count == 2)

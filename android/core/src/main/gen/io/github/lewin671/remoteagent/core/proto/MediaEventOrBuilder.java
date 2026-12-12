@@ -231,17 +231,6 @@ public interface MediaEventOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.DraftSetTextAction getDraftSetText();
 
   /**
-   * <code>.remoteagent.core.v1.DraftSetTargetMachineAction draft_set_target_machine = 22 [json_name = "draftSetTargetMachine"];</code>
-   * @return Whether the draftSetTargetMachine field is set.
-   */
-  boolean hasDraftSetTargetMachine();
-  /**
-   * <code>.remoteagent.core.v1.DraftSetTargetMachineAction draft_set_target_machine = 22 [json_name = "draftSetTargetMachine"];</code>
-   * @return The draftSetTargetMachine.
-   */
-  io.github.lewin671.remoteagent.core.proto.DraftSetTargetMachineAction getDraftSetTargetMachine();
-
-  /**
    * <code>.remoteagent.core.v1.DraftReserveSlotsAction draft_reserve_slots = 23 [json_name = "draftReserveSlots"];</code>
    * @return Whether the draftReserveSlots field is set.
    */
@@ -306,17 +295,6 @@ public interface MediaEventOrBuilder extends
    * @return The draftSetOriginal.
    */
   io.github.lewin671.remoteagent.core.proto.DraftSetOriginalAction getDraftSetOriginal();
-
-  /**
-   * <code>.remoteagent.core.v1.DraftClearAction draft_clear = 29 [json_name = "draftClear"];</code>
-   * @return Whether the draftClear field is set.
-   */
-  boolean hasDraftClear();
-  /**
-   * <code>.remoteagent.core.v1.DraftClearAction draft_clear = 29 [json_name = "draftClear"];</code>
-   * @return The draftClear.
-   */
-  io.github.lewin671.remoteagent.core.proto.DraftClearAction getDraftClear();
 
   /**
    * <code>.remoteagent.core.v1.DraftForgetSessionAction draft_forget_session = 30 [json_name = "draftForgetSession"];</code>

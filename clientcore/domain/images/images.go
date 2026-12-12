@@ -335,6 +335,7 @@ func DownloadName(displayName, ext string, viewerIndex int32) string {
 func CollectViewerImages(
 	items []*corev1.SessionTimelineItem,
 	refsBySeq map[uint64][]*v1.ImageRef,
+	timeBySeq map[uint64]int64,
 	agentName, machineHome string,
 	headerTitle *corev1.Text,
 ) []*corev1.SessionViewerImageView {
@@ -419,7 +420,7 @@ func CollectViewerImages(
 							src = SourceGenerated
 						}
 					}
-					appendRef(item.Seq, int32(i), item.TimestampMs, src, ref, "")
+					appendRef(item.Seq, int32(i), timeBySeq[item.Seq], src, ref, "")
 				}
 			case *corev1.SessionTimelineItem_ToolCall:
 				if k.ToolCall == nil {
@@ -430,7 +431,7 @@ func CollectViewerImages(
 					seq = item.Seq
 				}
 				for i, ref := range refsBySeq[seq] {
-					appendRef(seq, int32(i), item.TimestampMs, SourceTool, ref, "")
+					appendRef(seq, int32(i), timeBySeq[seq], SourceTool, ref, "")
 				}
 			case *corev1.SessionTimelineItem_ToolGroup:
 				if k.ToolGroup == nil {
@@ -445,7 +446,7 @@ func CollectViewerImages(
 						seq = item.Seq
 					}
 					for i, ref := range refsBySeq[seq] {
-						appendRef(seq, int32(i), item.TimestampMs, SourceTool, ref, "")
+						appendRef(seq, int32(i), timeBySeq[seq], SourceTool, ref, "")
 					}
 				}
 			case *corev1.SessionTimelineItem_GeneratedImages:
@@ -453,7 +454,7 @@ func CollectViewerImages(
 					continue
 				}
 				for i, ref := range refsBySeq[item.Seq] {
-					appendRef(item.Seq, int32(i), item.TimestampMs, SourceGenerated, ref, k.GeneratedImages.RevisedPrompt)
+					appendRef(item.Seq, int32(i), timeBySeq[item.Seq], SourceGenerated, ref, k.GeneratedImages.RevisedPrompt)
 				}
 			case *corev1.SessionTimelineItem_QuietScheduledGroup:
 				if k.QuietScheduledGroup == nil {

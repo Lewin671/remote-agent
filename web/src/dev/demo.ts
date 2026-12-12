@@ -1815,7 +1815,7 @@ export class DemoRemote extends Remote {
         host.dispatch(create(CoreEventSchema, { domain: { case: "security", value: { event: { case: "seedDemoWorld", value: world } } } }));
         host.start();
         if (conn === "fail") {
-          this.dropDemoStream({ reason: StreamCloseReason.TRANSPORT_ERROR, diagnosticDetail: "tls_invalid" });
+          this.dropDemoStream({ reason: StreamCloseReason.TRANSPORT_ERROR });
         } else if (conn === "noserver") {
           this.dropDemoStream({ reason: StreamCloseReason.TIMEOUT });
           host.fireActiveTimer(TimerKind.LINK_GRACE, "display");

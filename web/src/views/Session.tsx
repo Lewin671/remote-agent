@@ -72,7 +72,7 @@ export function SessionPage({
     [scheduleFocus?.seq, scheduleFocus?.runId, expandedGroups],
   );
 
-  const vm = useSessionView(host, sessionId, windowOpts, { refreshModels: true, refreshSettings: true });
+  const vm = useSessionView(host, sessionId, windowOpts, { refreshModels: true });
   const header = vm.header;
   const headerFound = !!header?.found;
   const headerScheduleRoute =
@@ -185,7 +185,7 @@ export function SessionPage({
   const onDraft = useCallback((text: string) => host.draftSetText(scope, text), [host, scope]);
   const onLoadEarlier = useCallback((auto = false, windowFirstSeq = 0n) => host.sessionLoadEarlier(sessionId, auto, windowFirstSeq), [host, sessionId]);
   const onRetrySession = useCallback(() => host.retrySession(sessionId), [host, sessionId]);
-  const onRefreshModels = useCallback(() => host.sessionOpen(sessionId, true, false), [host, sessionId]);
+  const onRefreshModels = useCallback(() => host.sessionOpen(sessionId, true), [host, sessionId]);
   const onExpandGroup = useCallback(
     (groupId: string) => setExpandedGroups((old) => (old.includes(groupId) ? old : [...old, groupId])),
     [],

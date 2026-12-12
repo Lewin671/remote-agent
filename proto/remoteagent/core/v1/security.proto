@@ -2,7 +2,6 @@ syntax = "proto3";
 
 package remoteagent.core.v1;
 
-import "remoteagent/core/v1/security_view.proto";
 import "remoteagent/core/v1/settings_view.proto";
 import "remoteagent/core/v1/text.proto";
 import "remoteagent/v1/relay.proto";
@@ -85,16 +84,13 @@ message CryptoBatchAeadSealItem {
   bytes plaintext = 4;
 }
 
-message CryptoBatchSha256Item {
-  bytes data = 1;
-}
-
 message SecurityCryptoBatchItem {
+  reserved 4;
+  reserved "sha256";
   oneof kind {
     CryptoBatchVerifyItem verify = 1;
     CryptoBatchAeadOpenItem aead_open = 2;
     CryptoBatchAeadSealItem aead_seal = 3;
-    CryptoBatchSha256Item sha256 = 4;
   }
 }
 
@@ -455,35 +451,6 @@ message SecurityPairingInfo {
   Text remove_old_notice = 17;
 }
 
-message SecurityRecoveryInfo {
-  reserved 2;
-  reserved "phase";
-  string recovery_id = 1;
-  int64 ready_ms = 3;
-  SecurityRecoveryPhase recovery_phase = 4;
-}
-
-message SecurityHandoffCandidate {
-  string device_id = 1;
-  bytes recovery_ed = 2;
-  string display_name = 3;
-}
-
-message SecurityExitAdvice {
-  reserved 3;
-  reserved "message";
-  bool authority = 1;
-  bool unresolved = 2;
-  Text message_text = 4;
-}
-
-message SecurityAccountAdopted {
-  string server = 1;
-  string device_id = 2;
-  string account_id = 3;
-  bool needs_recovery_rotation = 4;
-}
-
 message SecurityActionEmpty {}
 
 message SecurityBoolAction {
@@ -502,11 +469,6 @@ message SecuritySyncNowAction {
 message SecurityPrepareCreationAction {
   string server = 1;
   bool storage_persisted = 2;
-}
-
-message SecurityServerCodeAction {
-  string server = 1;
-  string code = 2;
 }
 
 message SecurityStartPairingAction {
@@ -532,53 +494,29 @@ message SecurityStartJoinPairingAction {
 }
 
 message SecurityWorkflowActionEvent {
-  reserved 12, 13, 14, 38;
-  reserved "remove_device", "delete_machine_records", "delete_account", "update_device_meta";
+  reserved 6, 7, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 24, 25, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 41, 42;
+  reserved "resume_pending_op", "discard_pending_op", "continue_creation", "adopt_creation_without_code", "remove_device", "delete_machine_records", "delete_account", "prepare_recovery_rotation", "confirm_recovery_rotation", "prepare_handoff_code", "publish_handoff_offer", "handoff_authority", "complete_account_public_profile", "finish_pairing_delivery", "cancel_pairing", "prepare_emergency_recovery", "continue_recovery_signing", "confirm_recovery_code_saved", "resume_recovery", "complete_recovery", "discard_unsigned_recovery", "discard_rejected_recovery", "check_exit_advice", "clear_security", "update_device_meta", "list_handoff_candidates", "check_retained_denied", "republish_recovery_objects";
   uint64 action_id = 1;
   oneof action {
     SecurityActionEmpty bootstrap = 2;
     SecurityActionEmpty dismiss_upgrade_notice = 3;
     SecuritySyncNowAction sync_now = 4;
     SecurityBoolAction renew_lease = 5;
-    SecurityActionEmpty resume_pending_op = 6;
-    SecurityBoolAction discard_pending_op = 7;
     SecurityPrepareCreationAction prepare_creation = 8;
     SecurityActionEmpty confirm_creation_code_saved = 9;
-    SecurityStringAction continue_creation = 10;
-    SecurityActionEmpty adopt_creation_without_code = 11;
-    SecurityActionEmpty prepare_recovery_rotation = 15;
-    SecurityActionEmpty confirm_recovery_rotation = 16;
-    SecurityBoolAction prepare_handoff_code = 17;
-    SecurityActionEmpty publish_handoff_offer = 18;
-    SecurityStringAction handoff_authority = 19;
-    SecurityServerCodeAction complete_account_public_profile = 20;
     SecurityStartPairingAction start_pairing = 21;
     SecurityStringAction poll_pairing = 22;
     SecurityApprovePairingAction approve_pairing = 23;
-    SecurityStringAction finish_pairing_delivery = 24;
-    SecurityStringAction cancel_pairing = 25;
     SecurityStartJoinPairingAction start_join_pairing = 26;
     SecurityStringAction confirm_join_sas = 27;
     SecurityStringAction cancel_join_pairing = 28;
-    SecurityServerCodeAction prepare_emergency_recovery = 29;
-    SecurityStringAction continue_recovery_signing = 30;
-    SecurityActionEmpty confirm_recovery_code_saved = 31;
-    SecurityActionEmpty resume_recovery = 32;
-    SecurityActionEmpty complete_recovery = 33;
-    SecurityActionEmpty discard_unsigned_recovery = 34;
-    SecurityActionEmpty discard_rejected_recovery = 35;
-    SecurityActionEmpty check_exit_advice = 36;
-    SecurityActionEmpty clear_security = 37;
-    SecurityActionEmpty list_handoff_candidates = 39;
     SecurityActionEmpty get_status = 40;
-    SecurityActionEmpty check_retained_denied = 41;
-    SecurityBoolAction republish_recovery_objects = 42;
   }
 }
 
 message SecurityWorkflowResultEffect {
-  reserved 3, 4;
-  reserved "error", "error_code";
+  reserved 3, 4, 10, 11, 12, 14, 15, 16, 17, 18;
+  reserved "error", "error_code", "resumed_draft", "code_saved", "needs_recovery_rotation", "recovery", "handoff_candidates", "exit_advice", "account_adopted", "flag";
   uint64 action_id = 1;
   bool ok = 2;
   bool retryable = 5;
@@ -586,15 +524,7 @@ message SecurityWorkflowResultEffect {
   string error_action = 7;
   SecurityWorkflowStatus status = 8;
   string recovery_code = 9;
-  bool resumed_draft = 10;
-  bool code_saved = 11;
-  bool needs_recovery_rotation = 12;
   SecurityPairingInfo pairing = 13;
-  SecurityRecoveryInfo recovery = 14;
-  repeated SecurityHandoffCandidate handoff_candidates = 15;
-  SecurityExitAdvice exit_advice = 16;
-  SecurityAccountAdopted account_adopted = 17;
-  bool flag = 18;
   SecurityErrorCode structured_error_code = 19;
   Text error_text = 20;
 }

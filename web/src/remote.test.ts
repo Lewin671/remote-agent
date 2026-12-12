@@ -713,7 +713,7 @@ it("maps /v1/stream platform close, error, and oversized frames to structured St
     ];
     for (let i = 0; i < cases.length; i++) {
       const tc = cases[i];
-      const closed: Array<{ reason?: number; wsCloseCode?: number; diagnosticDetail?: string }> = [];
+      const closed: Array<{ reason?: number; wsCloseCode?: number }> = [];
       r.openStreamLeg(
         BigInt(i + 1),
         "tok",
@@ -724,8 +724,6 @@ it("maps /v1/stream platform close, error, and oversized frames to structured St
       expect(closed, tc.name).toHaveLength(1);
       expect(closed[0].reason, tc.name).toBe(tc.wantReason);
       expect(closed[0].wsCloseCode ?? 0, tc.name).toBe(tc.wantCode);
-      // Diagnostic detail must remain ASCII / non-localized.
-      expect(closed[0].diagnosticDetail ?? "", tc.name).toMatch(/^[\x20-\x7e]*$/);
     }
   } finally {
     vi.unstubAllGlobals();

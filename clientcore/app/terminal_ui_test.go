@@ -573,7 +573,7 @@ func TestTerminalUiWaitingMachineAndImmediateRecovery(t *testing.T) {
 	bStreamClosed := cLink.Dispatch(&corev1.Event{
 		NowMs: 1_700_000_000_000 + testMonoMs, MonoMs: testMonoMs,
 		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamClosed{
-			StreamClosed: &corev1.StreamClosedEvent{LegId: legLink, Reason: corev1.StreamCloseReason_STREAM_CLOSE_REASON_DISCONNECTED, DiagnosticDetail: "drop"},
+			StreamClosed: &corev1.StreamClosedEvent{LegId: legLink, Reason: corev1.StreamCloseReason_STREAM_CLOSE_REASON_DISCONNECTED},
 		}}},
 	})
 	for _, ef := range bStreamClosed.GetEffects() {
@@ -1339,7 +1339,7 @@ func TestTerminalUiOfflineAndSeedPendingCombination(t *testing.T) {
 	bClose := c.Dispatch(&corev1.Event{
 		NowMs: 1_700_000_000_000 + testMonoMs, MonoMs: testMonoMs,
 		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamClosed{
-			StreamClosed: &corev1.StreamClosedEvent{LegId: legID, Reason: corev1.StreamCloseReason_STREAM_CLOSE_REASON_DISCONNECTED, DiagnosticDetail: "net down"},
+			StreamClosed: &corev1.StreamClosedEvent{LegId: legID, Reason: corev1.StreamCloseReason_STREAM_CLOSE_REASON_DISCONNECTED},
 		}}},
 	})
 	seedCancelled := findCancelUiTimer(bClose, termUISeedPrefix+tid)

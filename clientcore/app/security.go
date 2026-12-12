@@ -1729,7 +1729,7 @@ func (c *Core) handleHandoffAction(ctx *sync.StepContext, act *corev1.HandoffAct
 
 // ---- Exit Flow (Two-Phase Storage Re-Read Risk Check + Push Unregister + In-Place Reset) ----
 
-func (c *Core) classifyExitRisk(advice *corev1.SecurityExitAdvice, status *corev1.SecurityWorkflowStatus, checkFailed bool, intent corev1.ExitIntentKind) screens.ExitRisk {
+func (c *Core) classifyExitRisk(advice *security.ExitAdvice, status *corev1.SecurityWorkflowStatus, checkFailed bool, intent corev1.ExitIntentKind) screens.ExitRisk {
 	if checkFailed && intent == corev1.ExitIntentKind_EXIT_INTENT_KIND_SETUP_RESET {
 		return screens.ExitRiskCorruptForceReset
 	}
@@ -2423,7 +2423,7 @@ func (c *Core) emitRuntimeChangedIfNeeded(emit *[]*corev1.Effect, active, remove
 	)
 }
 
-func (c *Core) enterReadyAccount(ctx *sync.StepContext, st *corev1.SecurityWorkflowStatus, adopted *corev1.SecurityAccountAdopted) []*corev1.Effect {
+func (c *Core) enterReadyAccount(ctx *sync.StepContext, st *corev1.SecurityWorkflowStatus, adopted *security.AccountAdopted) []*corev1.Effect {
 	sc := c.m.ensureSec()
 	ui := &sc.ui
 	if st == nil && adopted != nil {

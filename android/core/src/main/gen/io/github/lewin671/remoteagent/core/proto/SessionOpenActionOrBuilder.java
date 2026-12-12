@@ -27,10 +27,4 @@ public interface SessionOpenActionOrBuilder extends
    * @return The refreshModels.
    */
   boolean getRefreshModels();
-
-  /**
-   * <code>bool refresh_settings = 3 [json_name = "refreshSettings"];</code>
-   * @return The refreshSettings.
-   */
-  boolean getRefreshSettings();
 }

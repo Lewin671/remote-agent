@@ -643,7 +643,6 @@ class CoreHostSmokeTest {
             )
             val emptyEv = emptyClosed.await()
             assertEquals(StreamCloseReason.STREAM_CLOSE_REASON_TRANSPORT_ERROR, emptyEv.reason)
-            assertEquals("missing_hello_frame", emptyEv.diagnosticDetail)
             assertTrue("empty hello must not open WebSocket", listeners.isEmpty())
 
             // 2. Late onOpen on a superseded leg must cancel that socket without sending hello.

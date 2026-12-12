@@ -28,7 +28,6 @@ public  final class TransportEvent extends
     PUSH_RPC(7),
     TRANSPORT_CONFIG(8),
     DIRECT_PREFERENCES_LOADED(9),
-    DIRECT_SIGNAL_DELIVERY(12),
     DIRECT_PC_CREATED(13),
     DIRECT_PC_DESCRIPTION(14),
     DIRECT_PC_REMOTE_SET(15),
@@ -76,7 +75,6 @@ public  final class TransportEvent extends
         case 7: return PUSH_RPC;
         case 8: return TRANSPORT_CONFIG;
         case 9: return DIRECT_PREFERENCES_LOADED;
-        case 12: return DIRECT_SIGNAL_DELIVERY;
         case 13: return DIRECT_PC_CREATED;
         case 14: return DIRECT_PC_DESCRIPTION;
         case 15: return DIRECT_PC_REMOTE_SET;
@@ -584,58 +582,6 @@ public  final class TransportEvent extends
    */
   private void clearDirectPreferencesLoaded() {
     if (eventCase_ == 9) {
-      eventCase_ = 0;
-      event_ = null;
-    }
-  }
-
-  public static final int DIRECT_SIGNAL_DELIVERY_FIELD_NUMBER = 12;
-  /**
-   * <code>.remoteagent.core.v1.DirectSignalDeliveryEvent direct_signal_delivery = 12 [json_name = "directSignalDelivery"];</code>
-   */
-  @java.lang.Override
-  public boolean hasDirectSignalDelivery() {
-    return eventCase_ == 12;
-  }
-  /**
-   * <code>.remoteagent.core.v1.DirectSignalDeliveryEvent direct_signal_delivery = 12 [json_name = "directSignalDelivery"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.DirectSignalDeliveryEvent getDirectSignalDelivery() {
-    if (eventCase_ == 12) {
-       return (io.github.lewin671.remoteagent.core.proto.DirectSignalDeliveryEvent) event_;
-    }
-    return io.github.lewin671.remoteagent.core.proto.DirectSignalDeliveryEvent.getDefaultInstance();
-  }
-  /**
-   * <code>.remoteagent.core.v1.DirectSignalDeliveryEvent direct_signal_delivery = 12 [json_name = "directSignalDelivery"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setDirectSignalDelivery(io.github.lewin671.remoteagent.core.proto.DirectSignalDeliveryEvent value) {
-    value.getClass();  // minimal bytecode null check
-    event_ = value;
-    eventCase_ = 12;
-  }
-  /**
-   * <code>.remoteagent.core.v1.DirectSignalDeliveryEvent direct_signal_delivery = 12 [json_name = "directSignalDelivery"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeDirectSignalDelivery(io.github.lewin671.remoteagent.core.proto.DirectSignalDeliveryEvent value) {
-    value.getClass();  // minimal bytecode null check
-    if (eventCase_ == 12 &&
-        event_ != io.github.lewin671.remoteagent.core.proto.DirectSignalDeliveryEvent.getDefaultInstance()) {
-      event_ = io.github.lewin671.remoteagent.core.proto.DirectSignalDeliveryEvent.newBuilder((io.github.lewin671.remoteagent.core.proto.DirectSignalDeliveryEvent) event_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      event_ = value;
-    }
-    eventCase_ = 12;
-  }
-  /**
-   * <code>.remoteagent.core.v1.DirectSignalDeliveryEvent direct_signal_delivery = 12 [json_name = "directSignalDelivery"];</code>
-   */
-  private void clearDirectSignalDelivery() {
-    if (eventCase_ == 12) {
       eventCase_ = 0;
       event_ = null;
     }
@@ -2379,54 +2325,6 @@ public  final class TransportEvent extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.DirectSignalDeliveryEvent direct_signal_delivery = 12 [json_name = "directSignalDelivery"];</code>
-     */
-    @java.lang.Override
-    public boolean hasDirectSignalDelivery() {
-      return instance.hasDirectSignalDelivery();
-    }
-    /**
-     * <code>.remoteagent.core.v1.DirectSignalDeliveryEvent direct_signal_delivery = 12 [json_name = "directSignalDelivery"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.DirectSignalDeliveryEvent getDirectSignalDelivery() {
-      return instance.getDirectSignalDelivery();
-    }
-    /**
-     * <code>.remoteagent.core.v1.DirectSignalDeliveryEvent direct_signal_delivery = 12 [json_name = "directSignalDelivery"];</code>
-     */
-    public Builder setDirectSignalDelivery(io.github.lewin671.remoteagent.core.proto.DirectSignalDeliveryEvent value) {
-      copyOnWrite();
-      instance.setDirectSignalDelivery(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.DirectSignalDeliveryEvent direct_signal_delivery = 12 [json_name = "directSignalDelivery"];</code>
-     */
-    public Builder setDirectSignalDelivery(
-        io.github.lewin671.remoteagent.core.proto.DirectSignalDeliveryEvent.Builder builderForValue) {
-      copyOnWrite();
-      instance.setDirectSignalDelivery(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.DirectSignalDeliveryEvent direct_signal_delivery = 12 [json_name = "directSignalDelivery"];</code>
-     */
-    public Builder mergeDirectSignalDelivery(io.github.lewin671.remoteagent.core.proto.DirectSignalDeliveryEvent value) {
-      copyOnWrite();
-      instance.mergeDirectSignalDelivery(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.DirectSignalDeliveryEvent direct_signal_delivery = 12 [json_name = "directSignalDelivery"];</code>
-     */
-    public Builder clearDirectSignalDelivery() {
-      copyOnWrite();
-      instance.clearDirectSignalDelivery();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.DirectPcCreatedEvent direct_pc_created = 13 [json_name = "directPcCreated"];</code>
      */
     @java.lang.Override
@@ -3557,7 +3455,6 @@ public  final class TransportEvent extends
             io.github.lewin671.remoteagent.core.proto.PushRpcAction.class,
             io.github.lewin671.remoteagent.core.proto.TransportConfigEvent.class,
             io.github.lewin671.remoteagent.core.proto.DirectPreferencesLoadedEvent.class,
-            io.github.lewin671.remoteagent.core.proto.DirectSignalDeliveryEvent.class,
             io.github.lewin671.remoteagent.core.proto.DirectPcCreatedEvent.class,
             io.github.lewin671.remoteagent.core.proto.DirectPcDescriptionEvent.class,
             io.github.lewin671.remoteagent.core.proto.DirectPcRemoteSetEvent.class,
@@ -3583,12 +3480,12 @@ public  final class TransportEvent extends
             io.github.lewin671.remoteagent.core.proto.DirectDcSendResultEvent.class,
           };
           java.lang.String info =
-              "\u0000!\u0001\u0000\u0001#!\u0000\u0000\u0000\u0001<\u0000\u0002<\u0000\u0003<\u0000" +
-              "\u0004<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\b<\u0000\t<\u0000\f<\u0000\r" +
-              "<\u0000\u000e<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000\u0012<\u0000\u0013<\u0000" +
-              "\u0014<\u0000\u0015<\u0000\u0016<\u0000\u0017<\u0000\u0018<\u0000\u0019<\u0000\u001a" +
-              "<\u0000\u001b<\u0000\u001c<\u0000\u001d<\u0000\u001e<\u0000\u001f<\u0000 <\u0000" +
-              "!<\u0000\"<\u0000#<\u0000";
+              "\u0000 \u0001\u0000\u0001# \u0000\u0000\u0000\u0001<\u0000\u0002<\u0000\u0003<\u0000" +
+              "\u0004<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\b<\u0000\t<\u0000\r<\u0000\u000e" +
+              "<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000\u0012<\u0000\u0013<\u0000\u0014<\u0000" +
+              "\u0015<\u0000\u0016<\u0000\u0017<\u0000\u0018<\u0000\u0019<\u0000\u001a<\u0000\u001b" +
+              "<\u0000\u001c<\u0000\u001d<\u0000\u001e<\u0000\u001f<\u0000 <\u0000!<\u0000\"<\u0000" +
+              "#<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -11,18 +11,6 @@ public interface DirectStatsReportOrBuilder extends
     com.google.protobuf.MessageLiteOrBuilder {
 
   /**
-   * <code>string ice_state = 1 [json_name = "iceState"];</code>
-   * @return The iceState.
-   */
-  java.lang.String getIceState();
-  /**
-   * <code>string ice_state = 1 [json_name = "iceState"];</code>
-   * @return The bytes for iceState.
-   */
-  com.google.protobuf.ByteString
-      getIceStateBytes();
-
-  /**
    * <code>string dtls_state = 2 [json_name = "dtlsState"];</code>
    * @return The dtlsState.
    */

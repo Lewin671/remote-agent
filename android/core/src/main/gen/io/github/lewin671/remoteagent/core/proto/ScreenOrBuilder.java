@@ -132,17 +132,6 @@ public interface ScreenOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsScreenRequest getDirectDiagnostics();
 
   /**
-   * <code>.remoteagent.core.v1.AttachmentEvalScreenRequest attachment_eval = 38 [json_name = "attachmentEval"];</code>
-   * @return Whether the attachmentEval field is set.
-   */
-  boolean hasAttachmentEval();
-  /**
-   * <code>.remoteagent.core.v1.AttachmentEvalScreenRequest attachment_eval = 38 [json_name = "attachmentEval"];</code>
-   * @return The attachmentEval.
-   */
-  io.github.lewin671.remoteagent.core.proto.AttachmentEvalScreenRequest getAttachmentEval();
-
-  /**
    * <code>.remoteagent.core.v1.AttachmentDraftScreenRequest attachment_draft = 39 [json_name = "attachmentDraft"];</code>
    * @return Whether the attachmentDraft field is set.
    */

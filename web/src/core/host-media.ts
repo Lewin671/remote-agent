@@ -22,8 +22,8 @@ import {
   SessionWatchEventSchema,
   type MediaEffect,
 } from "../gen/remoteagent/core/v1/app_pb";
-import { AttachmentCandidateInputSchema } from "../gen/remoteagent/core/v1/attachments_view_pb";
 import {
+  AttachmentCandidateInputSchema,
   AttachmentConfigEventSchema,
   DraftAddItemsActionSchema,
   DraftAppendTextActionSchema,
@@ -380,7 +380,6 @@ export class HostMediaBridge {
         persistDrafts: owned,
         persistOutbox: owned,
         scanStorage: owned,
-        maxChunkBytes: 0,
         hasPersistedPreparedImages: owned && this.attachments.store.hasPersistedPreparedImages,
         storageLockedByOther: !owned,
       }),
@@ -407,7 +406,6 @@ export class HostMediaBridge {
         persistDrafts: owned,
         persistOutbox: owned,
         scanStorage: false,
-        maxChunkBytes: 0,
         hasPersistedPreparedImages: false,
         storageLockedByOther: !owned,
       }),

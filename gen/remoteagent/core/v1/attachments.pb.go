@@ -22,6 +22,198 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// Stable user-facing image attachment error category shared across all three shells.
+type ImageProblemKind int32
+
+const (
+	ImageProblemKind_IMAGE_PROBLEM_KIND_UNSPECIFIED          ImageProblemKind = 0
+	ImageProblemKind_IMAGE_PROBLEM_KIND_ORIGINAL_TOO_LARGE   ImageProblemKind = 1
+	ImageProblemKind_IMAGE_PROBLEM_KIND_DIMENSIONS           ImageProblemKind = 2
+	ImageProblemKind_IMAGE_PROBLEM_KIND_SOURCE_MISSING       ImageProblemKind = 3
+	ImageProblemKind_IMAGE_PROBLEM_KIND_DECODE               ImageProblemKind = 4
+	ImageProblemKind_IMAGE_PROBLEM_KIND_STORAGE_FULL         ImageProblemKind = 5
+	ImageProblemKind_IMAGE_PROBLEM_KIND_UPLOAD_FAILED        ImageProblemKind = 6
+	ImageProblemKind_IMAGE_PROBLEM_KIND_PROCESSING_FAILED    ImageProblemKind = 7
+	ImageProblemKind_IMAGE_PROBLEM_KIND_COMPRESSED_TOO_LARGE ImageProblemKind = 8
+)
+
+// Enum value maps for ImageProblemKind.
+var (
+	ImageProblemKind_name = map[int32]string{
+		0: "IMAGE_PROBLEM_KIND_UNSPECIFIED",
+		1: "IMAGE_PROBLEM_KIND_ORIGINAL_TOO_LARGE",
+		2: "IMAGE_PROBLEM_KIND_DIMENSIONS",
+		3: "IMAGE_PROBLEM_KIND_SOURCE_MISSING",
+		4: "IMAGE_PROBLEM_KIND_DECODE",
+		5: "IMAGE_PROBLEM_KIND_STORAGE_FULL",
+		6: "IMAGE_PROBLEM_KIND_UPLOAD_FAILED",
+		7: "IMAGE_PROBLEM_KIND_PROCESSING_FAILED",
+		8: "IMAGE_PROBLEM_KIND_COMPRESSED_TOO_LARGE",
+	}
+	ImageProblemKind_value = map[string]int32{
+		"IMAGE_PROBLEM_KIND_UNSPECIFIED":          0,
+		"IMAGE_PROBLEM_KIND_ORIGINAL_TOO_LARGE":   1,
+		"IMAGE_PROBLEM_KIND_DIMENSIONS":           2,
+		"IMAGE_PROBLEM_KIND_SOURCE_MISSING":       3,
+		"IMAGE_PROBLEM_KIND_DECODE":               4,
+		"IMAGE_PROBLEM_KIND_STORAGE_FULL":         5,
+		"IMAGE_PROBLEM_KIND_UPLOAD_FAILED":        6,
+		"IMAGE_PROBLEM_KIND_PROCESSING_FAILED":    7,
+		"IMAGE_PROBLEM_KIND_COMPRESSED_TOO_LARGE": 8,
+	}
+)
+
+func (x ImageProblemKind) Enum() *ImageProblemKind {
+	p := new(ImageProblemKind)
+	*p = x
+	return p
+}
+
+func (x ImageProblemKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ImageProblemKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_remoteagent_core_v1_attachments_proto_enumTypes[0].Descriptor()
+}
+
+func (ImageProblemKind) Type() protoreflect.EnumType {
+	return &file_remoteagent_core_v1_attachments_proto_enumTypes[0]
+}
+
+func (x ImageProblemKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ImageProblemKind.Descriptor instead.
+func (ImageProblemKind) EnumDescriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{0}
+}
+
+// How a picked attachment candidate should be routed by the shell's draft/upload pipeline.
+type AttachmentCandidateRoute int32
+
+const (
+	AttachmentCandidateRoute_ATTACHMENT_CANDIDATE_ROUTE_UNSPECIFIED AttachmentCandidateRoute = 0
+	AttachmentCandidateRoute_ATTACHMENT_CANDIDATE_ROUTE_IMAGE       AttachmentCandidateRoute = 1
+	AttachmentCandidateRoute_ATTACHMENT_CANDIDATE_ROUTE_VIDEO_FILE  AttachmentCandidateRoute = 2
+	AttachmentCandidateRoute_ATTACHMENT_CANDIDATE_ROUTE_FILE        AttachmentCandidateRoute = 3
+	AttachmentCandidateRoute_ATTACHMENT_CANDIDATE_ROUTE_REJECTED    AttachmentCandidateRoute = 4
+)
+
+// Enum value maps for AttachmentCandidateRoute.
+var (
+	AttachmentCandidateRoute_name = map[int32]string{
+		0: "ATTACHMENT_CANDIDATE_ROUTE_UNSPECIFIED",
+		1: "ATTACHMENT_CANDIDATE_ROUTE_IMAGE",
+		2: "ATTACHMENT_CANDIDATE_ROUTE_VIDEO_FILE",
+		3: "ATTACHMENT_CANDIDATE_ROUTE_FILE",
+		4: "ATTACHMENT_CANDIDATE_ROUTE_REJECTED",
+	}
+	AttachmentCandidateRoute_value = map[string]int32{
+		"ATTACHMENT_CANDIDATE_ROUTE_UNSPECIFIED": 0,
+		"ATTACHMENT_CANDIDATE_ROUTE_IMAGE":       1,
+		"ATTACHMENT_CANDIDATE_ROUTE_VIDEO_FILE":  2,
+		"ATTACHMENT_CANDIDATE_ROUTE_FILE":        3,
+		"ATTACHMENT_CANDIDATE_ROUTE_REJECTED":    4,
+	}
+)
+
+func (x AttachmentCandidateRoute) Enum() *AttachmentCandidateRoute {
+	p := new(AttachmentCandidateRoute)
+	*p = x
+	return p
+}
+
+func (x AttachmentCandidateRoute) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (AttachmentCandidateRoute) Descriptor() protoreflect.EnumDescriptor {
+	return file_remoteagent_core_v1_attachments_proto_enumTypes[1].Descriptor()
+}
+
+func (AttachmentCandidateRoute) Type() protoreflect.EnumType {
+	return &file_remoteagent_core_v1_attachments_proto_enumTypes[1]
+}
+
+func (x AttachmentCandidateRoute) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use AttachmentCandidateRoute.Descriptor instead.
+func (AttachmentCandidateRoute) EnumDescriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{1}
+}
+
+// Why a picked attachment candidate was rejected.
+type AttachmentRejectKind int32
+
+const (
+	AttachmentRejectKind_ATTACHMENT_REJECT_KIND_UNSPECIFIED        AttachmentRejectKind = 0
+	AttachmentRejectKind_ATTACHMENT_REJECT_KIND_IMAGES_UNSUPPORTED AttachmentRejectKind = 1
+	AttachmentRejectKind_ATTACHMENT_REJECT_KIND_FILES_UNSUPPORTED  AttachmentRejectKind = 2
+	AttachmentRejectKind_ATTACHMENT_REJECT_KIND_DIRECTORY          AttachmentRejectKind = 3
+	AttachmentRejectKind_ATTACHMENT_REJECT_KIND_IMAGE_LIMIT        AttachmentRejectKind = 4
+	AttachmentRejectKind_ATTACHMENT_REJECT_KIND_FILE_LIMIT         AttachmentRejectKind = 5
+	AttachmentRejectKind_ATTACHMENT_REJECT_KIND_SIZE_UNKNOWN       AttachmentRejectKind = 6
+	AttachmentRejectKind_ATTACHMENT_REJECT_KIND_FILE_TOO_LARGE     AttachmentRejectKind = 7
+	AttachmentRejectKind_ATTACHMENT_REJECT_KIND_FILENAME_INVALID   AttachmentRejectKind = 8
+)
+
+// Enum value maps for AttachmentRejectKind.
+var (
+	AttachmentRejectKind_name = map[int32]string{
+		0: "ATTACHMENT_REJECT_KIND_UNSPECIFIED",
+		1: "ATTACHMENT_REJECT_KIND_IMAGES_UNSUPPORTED",
+		2: "ATTACHMENT_REJECT_KIND_FILES_UNSUPPORTED",
+		3: "ATTACHMENT_REJECT_KIND_DIRECTORY",
+		4: "ATTACHMENT_REJECT_KIND_IMAGE_LIMIT",
+		5: "ATTACHMENT_REJECT_KIND_FILE_LIMIT",
+		6: "ATTACHMENT_REJECT_KIND_SIZE_UNKNOWN",
+		7: "ATTACHMENT_REJECT_KIND_FILE_TOO_LARGE",
+		8: "ATTACHMENT_REJECT_KIND_FILENAME_INVALID",
+	}
+	AttachmentRejectKind_value = map[string]int32{
+		"ATTACHMENT_REJECT_KIND_UNSPECIFIED":        0,
+		"ATTACHMENT_REJECT_KIND_IMAGES_UNSUPPORTED": 1,
+		"ATTACHMENT_REJECT_KIND_FILES_UNSUPPORTED":  2,
+		"ATTACHMENT_REJECT_KIND_DIRECTORY":          3,
+		"ATTACHMENT_REJECT_KIND_IMAGE_LIMIT":        4,
+		"ATTACHMENT_REJECT_KIND_FILE_LIMIT":         5,
+		"ATTACHMENT_REJECT_KIND_SIZE_UNKNOWN":       6,
+		"ATTACHMENT_REJECT_KIND_FILE_TOO_LARGE":     7,
+		"ATTACHMENT_REJECT_KIND_FILENAME_INVALID":   8,
+	}
+)
+
+func (x AttachmentRejectKind) Enum() *AttachmentRejectKind {
+	p := new(AttachmentRejectKind)
+	*p = x
+	return p
+}
+
+func (x AttachmentRejectKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (AttachmentRejectKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_remoteagent_core_v1_attachments_proto_enumTypes[2].Descriptor()
+}
+
+func (AttachmentRejectKind) Type() protoreflect.EnumType {
+	return &file_remoteagent_core_v1_attachments_proto_enumTypes[2]
+}
+
+func (x AttachmentRejectKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use AttachmentRejectKind.Descriptor instead.
+func (AttachmentRejectKind) EnumDescriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{2}
+}
+
 // Identifies which composer owns a draft (existing session or new-session project).
 type DraftScopeKind int32
 
@@ -56,11 +248,11 @@ func (x DraftScopeKind) String() string {
 }
 
 func (DraftScopeKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_attachments_proto_enumTypes[0].Descriptor()
+	return file_remoteagent_core_v1_attachments_proto_enumTypes[3].Descriptor()
 }
 
 func (DraftScopeKind) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_attachments_proto_enumTypes[0]
+	return &file_remoteagent_core_v1_attachments_proto_enumTypes[3]
 }
 
 func (x DraftScopeKind) Number() protoreflect.EnumNumber {
@@ -69,7 +261,7 @@ func (x DraftScopeKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use DraftScopeKind.Descriptor instead.
 func (DraftScopeKind) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{0}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{3}
 }
 
 type AttachmentItemKind int32
@@ -105,11 +297,11 @@ func (x AttachmentItemKind) String() string {
 }
 
 func (AttachmentItemKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_attachments_proto_enumTypes[1].Descriptor()
+	return file_remoteagent_core_v1_attachments_proto_enumTypes[4].Descriptor()
 }
 
 func (AttachmentItemKind) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_attachments_proto_enumTypes[1]
+	return &file_remoteagent_core_v1_attachments_proto_enumTypes[4]
 }
 
 func (x AttachmentItemKind) Number() protoreflect.EnumNumber {
@@ -118,7 +310,7 @@ func (x AttachmentItemKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use AttachmentItemKind.Descriptor instead.
 func (AttachmentItemKind) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{1}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{4}
 }
 
 type AttachmentItemState int32
@@ -166,11 +358,11 @@ func (x AttachmentItemState) String() string {
 }
 
 func (AttachmentItemState) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_attachments_proto_enumTypes[2].Descriptor()
+	return file_remoteagent_core_v1_attachments_proto_enumTypes[5].Descriptor()
 }
 
 func (AttachmentItemState) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_attachments_proto_enumTypes[2]
+	return &file_remoteagent_core_v1_attachments_proto_enumTypes[5]
 }
 
 func (x AttachmentItemState) Number() protoreflect.EnumNumber {
@@ -179,7 +371,7 @@ func (x AttachmentItemState) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use AttachmentItemState.Descriptor instead.
 func (AttachmentItemState) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{2}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{5}
 }
 
 // Structured local I/O or image-preparation error reported by shell executors back to Core.
@@ -245,11 +437,11 @@ func (x AttachmentIOErrorKind) String() string {
 }
 
 func (AttachmentIOErrorKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_attachments_proto_enumTypes[3].Descriptor()
+	return file_remoteagent_core_v1_attachments_proto_enumTypes[6].Descriptor()
 }
 
 func (AttachmentIOErrorKind) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_attachments_proto_enumTypes[3]
+	return &file_remoteagent_core_v1_attachments_proto_enumTypes[6]
 }
 
 func (x AttachmentIOErrorKind) Number() protoreflect.EnumNumber {
@@ -258,7 +450,7 @@ func (x AttachmentIOErrorKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use AttachmentIOErrorKind.Descriptor instead.
 func (AttachmentIOErrorKind) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{3}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{6}
 }
 
 type DraftStorageBucket int32
@@ -294,11 +486,11 @@ func (x DraftStorageBucket) String() string {
 }
 
 func (DraftStorageBucket) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_attachments_proto_enumTypes[4].Descriptor()
+	return file_remoteagent_core_v1_attachments_proto_enumTypes[7].Descriptor()
 }
 
 func (DraftStorageBucket) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_attachments_proto_enumTypes[4]
+	return &file_remoteagent_core_v1_attachments_proto_enumTypes[7]
 }
 
 func (x DraftStorageBucket) Number() protoreflect.EnumNumber {
@@ -307,7 +499,315 @@ func (x DraftStorageBucket) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use DraftStorageBucket.Descriptor instead.
 func (DraftStorageBucket) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{4}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{7}
+}
+
+// Structured input for Core's image error classifier.
+type ImageProblemInput struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	ExplicitKind    ImageProblemKind       `protobuf:"varint,1,opt,name=explicit_kind,json=explicitKind,proto3,enum=remoteagent.core.v1.ImageProblemKind" json:"explicit_kind,omitempty"`
+	ErrorCode       string                 `protobuf:"bytes,3,opt,name=error_code,json=errorCode,proto3" json:"error_code,omitempty"`
+	RawDiagnostic   string                 `protobuf:"bytes,4,opt,name=raw_diagnostic,json=rawDiagnostic,proto3" json:"raw_diagnostic,omitempty"`
+	IsReadingSource bool                   `protobuf:"varint,5,opt,name=is_reading_source,json=isReadingSource,proto3" json:"is_reading_source,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *ImageProblemInput) Reset() {
+	*x = ImageProblemInput{}
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ImageProblemInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ImageProblemInput) ProtoMessage() {}
+
+func (x *ImageProblemInput) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ImageProblemInput.ProtoReflect.Descriptor instead.
+func (*ImageProblemInput) Descriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *ImageProblemInput) GetExplicitKind() ImageProblemKind {
+	if x != nil {
+		return x.ExplicitKind
+	}
+	return ImageProblemKind_IMAGE_PROBLEM_KIND_UNSPECIFIED
+}
+
+func (x *ImageProblemInput) GetErrorCode() string {
+	if x != nil {
+		return x.ErrorCode
+	}
+	return ""
+}
+
+func (x *ImageProblemInput) GetRawDiagnostic() string {
+	if x != nil {
+		return x.RawDiagnostic
+	}
+	return ""
+}
+
+func (x *ImageProblemInput) GetIsReadingSource() bool {
+	if x != nil {
+		return x.IsReadingSource
+	}
+	return false
+}
+
+// Classified user-facing image problem returned by Core.
+type ImageProblemView struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Kind          ImageProblemKind       `protobuf:"varint,1,opt,name=kind,proto3,enum=remoteagent.core.v1.ImageProblemKind" json:"kind,omitempty"`
+	Message       *Text                  `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
+	Retryable     bool                   `protobuf:"varint,3,opt,name=retryable,proto3" json:"retryable,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ImageProblemView) Reset() {
+	*x = ImageProblemView{}
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ImageProblemView) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ImageProblemView) ProtoMessage() {}
+
+func (x *ImageProblemView) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ImageProblemView.ProtoReflect.Descriptor instead.
+func (*ImageProblemView) Descriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *ImageProblemView) GetKind() ImageProblemKind {
+	if x != nil {
+		return x.Kind
+	}
+	return ImageProblemKind_IMAGE_PROBLEM_KIND_UNSPECIFIED
+}
+
+func (x *ImageProblemView) GetMessage() *Text {
+	if x != nil {
+		return x.Message
+	}
+	return nil
+}
+
+func (x *ImageProblemView) GetRetryable() bool {
+	if x != nil {
+		return x.Retryable
+	}
+	return false
+}
+
+// One candidate picked from the photo library, file picker, clipboard, or drag-and-drop.
+type AttachmentCandidateInput struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	MimeType      string                 `protobuf:"bytes,2,opt,name=mime_type,json=mimeType,proto3" json:"mime_type,omitempty"`
+	SizeBytes     int64                  `protobuf:"varint,3,opt,name=size_bytes,json=sizeBytes,proto3" json:"size_bytes,omitempty"`
+	SizeUnknown   bool                   `protobuf:"varint,4,opt,name=size_unknown,json=sizeUnknown,proto3" json:"size_unknown,omitempty"`
+	IsDirectory   bool                   `protobuf:"varint,5,opt,name=is_directory,json=isDirectory,proto3" json:"is_directory,omitempty"`
+	ForceFile     bool                   `protobuf:"varint,6,opt,name=force_file,json=forceFile,proto3" json:"force_file,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AttachmentCandidateInput) Reset() {
+	*x = AttachmentCandidateInput{}
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AttachmentCandidateInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AttachmentCandidateInput) ProtoMessage() {}
+
+func (x *AttachmentCandidateInput) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AttachmentCandidateInput.ProtoReflect.Descriptor instead.
+func (*AttachmentCandidateInput) Descriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *AttachmentCandidateInput) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *AttachmentCandidateInput) GetMimeType() string {
+	if x != nil {
+		return x.MimeType
+	}
+	return ""
+}
+
+func (x *AttachmentCandidateInput) GetSizeBytes() int64 {
+	if x != nil {
+		return x.SizeBytes
+	}
+	return 0
+}
+
+func (x *AttachmentCandidateInput) GetSizeUnknown() bool {
+	if x != nil {
+		return x.SizeUnknown
+	}
+	return false
+}
+
+func (x *AttachmentCandidateInput) GetIsDirectory() bool {
+	if x != nil {
+		return x.IsDirectory
+	}
+	return false
+}
+
+func (x *AttachmentCandidateInput) GetForceFile() bool {
+	if x != nil {
+		return x.ForceFile
+	}
+	return false
+}
+
+// Core's routing and validation verdict for one picked candidate.
+type AttachmentCandidateDecision struct {
+	state         protoimpl.MessageState   `protogen:"open.v1"`
+	Route         AttachmentCandidateRoute `protobuf:"varint,1,opt,name=route,proto3,enum=remoteagent.core.v1.AttachmentCandidateRoute" json:"route,omitempty"`
+	Accepted      bool                     `protobuf:"varint,2,opt,name=accepted,proto3" json:"accepted,omitempty"`
+	RejectKind    AttachmentRejectKind     `protobuf:"varint,3,opt,name=reject_kind,json=rejectKind,proto3,enum=remoteagent.core.v1.AttachmentRejectKind" json:"reject_kind,omitempty"`
+	RejectReason  *Text                    `protobuf:"bytes,4,opt,name=reject_reason,json=rejectReason,proto3" json:"reject_reason,omitempty"`
+	DisplayName   string                   `protobuf:"bytes,5,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	FormattedSize string                   `protobuf:"bytes,6,opt,name=formatted_size,json=formattedSize,proto3" json:"formatted_size,omitempty"`
+	IsVideo       bool                     `protobuf:"varint,7,opt,name=is_video,json=isVideo,proto3" json:"is_video,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AttachmentCandidateDecision) Reset() {
+	*x = AttachmentCandidateDecision{}
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AttachmentCandidateDecision) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AttachmentCandidateDecision) ProtoMessage() {}
+
+func (x *AttachmentCandidateDecision) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AttachmentCandidateDecision.ProtoReflect.Descriptor instead.
+func (*AttachmentCandidateDecision) Descriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *AttachmentCandidateDecision) GetRoute() AttachmentCandidateRoute {
+	if x != nil {
+		return x.Route
+	}
+	return AttachmentCandidateRoute_ATTACHMENT_CANDIDATE_ROUTE_UNSPECIFIED
+}
+
+func (x *AttachmentCandidateDecision) GetAccepted() bool {
+	if x != nil {
+		return x.Accepted
+	}
+	return false
+}
+
+func (x *AttachmentCandidateDecision) GetRejectKind() AttachmentRejectKind {
+	if x != nil {
+		return x.RejectKind
+	}
+	return AttachmentRejectKind_ATTACHMENT_REJECT_KIND_UNSPECIFIED
+}
+
+func (x *AttachmentCandidateDecision) GetRejectReason() *Text {
+	if x != nil {
+		return x.RejectReason
+	}
+	return nil
+}
+
+func (x *AttachmentCandidateDecision) GetDisplayName() string {
+	if x != nil {
+		return x.DisplayName
+	}
+	return ""
+}
+
+func (x *AttachmentCandidateDecision) GetFormattedSize() string {
+	if x != nil {
+		return x.FormattedSize
+	}
+	return ""
+}
+
+func (x *AttachmentCandidateDecision) GetIsVideo() bool {
+	if x != nil {
+		return x.IsVideo
+	}
+	return false
 }
 
 type DraftScope struct {
@@ -321,7 +821,7 @@ type DraftScope struct {
 
 func (x *DraftScope) Reset() {
 	*x = DraftScope{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[0]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -333,7 +833,7 @@ func (x *DraftScope) String() string {
 func (*DraftScope) ProtoMessage() {}
 
 func (x *DraftScope) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[0]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -346,7 +846,7 @@ func (x *DraftScope) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DraftScope.ProtoReflect.Descriptor instead.
 func (*DraftScope) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{0}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *DraftScope) GetKind() DraftScopeKind {
@@ -394,7 +894,7 @@ type PersistedAttachmentItem struct {
 
 func (x *PersistedAttachmentItem) Reset() {
 	*x = PersistedAttachmentItem{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[1]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -406,7 +906,7 @@ func (x *PersistedAttachmentItem) String() string {
 func (*PersistedAttachmentItem) ProtoMessage() {}
 
 func (x *PersistedAttachmentItem) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[1]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -419,7 +919,7 @@ func (x *PersistedAttachmentItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PersistedAttachmentItem.ProtoReflect.Descriptor instead.
 func (*PersistedAttachmentItem) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{1}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *PersistedAttachmentItem) GetItemId() string {
@@ -590,7 +1090,7 @@ type PersistedDraftRecord struct {
 
 func (x *PersistedDraftRecord) Reset() {
 	*x = PersistedDraftRecord{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[2]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -602,7 +1102,7 @@ func (x *PersistedDraftRecord) String() string {
 func (*PersistedDraftRecord) ProtoMessage() {}
 
 func (x *PersistedDraftRecord) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[2]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -615,7 +1115,7 @@ func (x *PersistedDraftRecord) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PersistedDraftRecord.ProtoReflect.Descriptor instead.
 func (*PersistedDraftRecord) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{2}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *PersistedDraftRecord) GetSchemaVersion() uint32 {
@@ -679,7 +1179,7 @@ type PersistedOutboxRecord struct {
 
 func (x *PersistedOutboxRecord) Reset() {
 	*x = PersistedOutboxRecord{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[3]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -691,7 +1191,7 @@ func (x *PersistedOutboxRecord) String() string {
 func (*PersistedOutboxRecord) ProtoMessage() {}
 
 func (x *PersistedOutboxRecord) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[3]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -704,7 +1204,7 @@ func (x *PersistedOutboxRecord) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PersistedOutboxRecord.ProtoReflect.Descriptor instead.
 func (*PersistedOutboxRecord) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{3}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *PersistedOutboxRecord) GetSchemaVersion() uint32 {
@@ -803,7 +1303,7 @@ type OutboxAttachmentSummary struct {
 
 func (x *OutboxAttachmentSummary) Reset() {
 	*x = OutboxAttachmentSummary{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[4]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -815,7 +1315,7 @@ func (x *OutboxAttachmentSummary) String() string {
 func (*OutboxAttachmentSummary) ProtoMessage() {}
 
 func (x *OutboxAttachmentSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[4]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -828,7 +1328,7 @@ func (x *OutboxAttachmentSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OutboxAttachmentSummary.ProtoReflect.Descriptor instead.
 func (*OutboxAttachmentSummary) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{4}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *OutboxAttachmentSummary) GetItemId() string {
@@ -942,7 +1442,7 @@ type AttachmentDraftItemView struct {
 
 func (x *AttachmentDraftItemView) Reset() {
 	*x = AttachmentDraftItemView{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[5]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -954,7 +1454,7 @@ func (x *AttachmentDraftItemView) String() string {
 func (*AttachmentDraftItemView) ProtoMessage() {}
 
 func (x *AttachmentDraftItemView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[5]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -967,7 +1467,7 @@ func (x *AttachmentDraftItemView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttachmentDraftItemView.ProtoReflect.Descriptor instead.
 func (*AttachmentDraftItemView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{5}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *AttachmentDraftItemView) GetItemId() string {
@@ -1169,7 +1669,7 @@ type DraftImageViewerView struct {
 
 func (x *DraftImageViewerView) Reset() {
 	*x = DraftImageViewerView{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[6]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1181,7 +1681,7 @@ func (x *DraftImageViewerView) String() string {
 func (*DraftImageViewerView) ProtoMessage() {}
 
 func (x *DraftImageViewerView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[6]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1194,7 +1694,7 @@ func (x *DraftImageViewerView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DraftImageViewerView.ProtoReflect.Descriptor instead.
 func (*DraftImageViewerView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{6}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *DraftImageViewerView) GetOpen() bool {
@@ -1302,13 +1802,14 @@ type AttachmentDraftView struct {
 	BannerCanRetry               bool                       `protobuf:"varint,47,opt,name=banner_can_retry,json=bannerCanRetry,proto3" json:"banner_can_retry,omitempty"`
 	CanAttach                    bool                       `protobuf:"varint,48,opt,name=can_attach,json=canAttach,proto3" json:"can_attach,omitempty"`
 	AttachBlockedReason          *Text                      `protobuf:"bytes,49,opt,name=attach_blocked_reason,json=attachBlockedReason,proto3" json:"attach_blocked_reason,omitempty"`
+	MaxFileBytes                 int64                      `protobuf:"varint,50,opt,name=max_file_bytes,json=maxFileBytes,proto3" json:"max_file_bytes,omitempty"`
 	unknownFields                protoimpl.UnknownFields
 	sizeCache                    protoimpl.SizeCache
 }
 
 func (x *AttachmentDraftView) Reset() {
 	*x = AttachmentDraftView{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[7]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1320,7 +1821,7 @@ func (x *AttachmentDraftView) String() string {
 func (*AttachmentDraftView) ProtoMessage() {}
 
 func (x *AttachmentDraftView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[7]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1333,7 +1834,7 @@ func (x *AttachmentDraftView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttachmentDraftView.ProtoReflect.Descriptor instead.
 func (*AttachmentDraftView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{7}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *AttachmentDraftView) GetScope() *DraftScope {
@@ -1616,6 +2117,13 @@ func (x *AttachmentDraftView) GetAttachBlockedReason() *Text {
 	return nil
 }
 
+func (x *AttachmentDraftView) GetMaxFileBytes() int64 {
+	if x != nil {
+		return x.MaxFileBytes
+	}
+	return 0
+}
+
 type AttachmentDraftScreenRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Scope         *DraftScope            `protobuf:"bytes,1,opt,name=scope,proto3" json:"scope,omitempty"`
@@ -1625,7 +2133,7 @@ type AttachmentDraftScreenRequest struct {
 
 func (x *AttachmentDraftScreenRequest) Reset() {
 	*x = AttachmentDraftScreenRequest{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[8]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1637,7 +2145,7 @@ func (x *AttachmentDraftScreenRequest) String() string {
 func (*AttachmentDraftScreenRequest) ProtoMessage() {}
 
 func (x *AttachmentDraftScreenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[8]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1650,7 +2158,7 @@ func (x *AttachmentDraftScreenRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttachmentDraftScreenRequest.ProtoReflect.Descriptor instead.
 func (*AttachmentDraftScreenRequest) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{8}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *AttachmentDraftScreenRequest) GetScope() *DraftScope {
@@ -1669,7 +2177,7 @@ type AttachmentDraftViewModel struct {
 
 func (x *AttachmentDraftViewModel) Reset() {
 	*x = AttachmentDraftViewModel{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[9]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1681,7 +2189,7 @@ func (x *AttachmentDraftViewModel) String() string {
 func (*AttachmentDraftViewModel) ProtoMessage() {}
 
 func (x *AttachmentDraftViewModel) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[9]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1694,7 +2202,7 @@ func (x *AttachmentDraftViewModel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttachmentDraftViewModel.ProtoReflect.Descriptor instead.
 func (*AttachmentDraftViewModel) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{9}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *AttachmentDraftViewModel) GetDraft() *AttachmentDraftView {
@@ -1713,8 +2221,6 @@ type AttachmentConfigEvent struct {
 	// When true, Core immediately emits DraftStorageListEffect to recover persisted outbox
 	// records (and prune corrupt/legacy entries).
 	ScanStorage bool `protobuf:"varint,3,opt,name=scan_storage,json=scanStorage,proto3" json:"scan_storage,omitempty"`
-	// Optional upper cap on upload chunk bytes (0 defaults to 768 KiB = 786432).
-	MaxChunkBytes int32 `protobuf:"varint,4,opt,name=max_chunk_bytes,json=maxChunkBytes,proto3" json:"max_chunk_bytes,omitempty"`
 	// True when the shell persists prepared image bytes across restarts (mobile);
 	// false when only original source blobs are persisted (web).
 	HasPersistedPreparedImages bool `protobuf:"varint,5,opt,name=has_persisted_prepared_images,json=hasPersistedPreparedImages,proto3" json:"has_persisted_prepared_images,omitempty"`
@@ -1728,7 +2234,7 @@ type AttachmentConfigEvent struct {
 
 func (x *AttachmentConfigEvent) Reset() {
 	*x = AttachmentConfigEvent{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[10]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1740,7 +2246,7 @@ func (x *AttachmentConfigEvent) String() string {
 func (*AttachmentConfigEvent) ProtoMessage() {}
 
 func (x *AttachmentConfigEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[10]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1753,7 +2259,7 @@ func (x *AttachmentConfigEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttachmentConfigEvent.ProtoReflect.Descriptor instead.
 func (*AttachmentConfigEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{10}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *AttachmentConfigEvent) GetPersistDrafts() bool {
@@ -1775,13 +2281,6 @@ func (x *AttachmentConfigEvent) GetScanStorage() bool {
 		return x.ScanStorage
 	}
 	return false
-}
-
-func (x *AttachmentConfigEvent) GetMaxChunkBytes() int32 {
-	if x != nil {
-		return x.MaxChunkBytes
-	}
-	return 0
 }
 
 func (x *AttachmentConfigEvent) GetHasPersistedPreparedImages() bool {
@@ -1811,7 +2310,7 @@ type DraftStorageEntry struct {
 
 func (x *DraftStorageEntry) Reset() {
 	*x = DraftStorageEntry{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[11]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1823,7 +2322,7 @@ func (x *DraftStorageEntry) String() string {
 func (*DraftStorageEntry) ProtoMessage() {}
 
 func (x *DraftStorageEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[11]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1836,7 +2335,7 @@ func (x *DraftStorageEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DraftStorageEntry.ProtoReflect.Descriptor instead.
 func (*DraftStorageEntry) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{11}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *DraftStorageEntry) GetBucket() DraftStorageBucket {
@@ -1882,7 +2381,7 @@ type DraftStorageListedEvent struct {
 
 func (x *DraftStorageListedEvent) Reset() {
 	*x = DraftStorageListedEvent{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[12]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1894,7 +2393,7 @@ func (x *DraftStorageListedEvent) String() string {
 func (*DraftStorageListedEvent) ProtoMessage() {}
 
 func (x *DraftStorageListedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[12]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1907,7 +2406,7 @@ func (x *DraftStorageListedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DraftStorageListedEvent.ProtoReflect.Descriptor instead.
 func (*DraftStorageListedEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{12}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *DraftStorageListedEvent) GetOpId() uint64 {
@@ -1960,7 +2459,7 @@ type DraftStorageReadResultEvent struct {
 
 func (x *DraftStorageReadResultEvent) Reset() {
 	*x = DraftStorageReadResultEvent{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[13]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1972,7 +2471,7 @@ func (x *DraftStorageReadResultEvent) String() string {
 func (*DraftStorageReadResultEvent) ProtoMessage() {}
 
 func (x *DraftStorageReadResultEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[13]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1985,7 +2484,7 @@ func (x *DraftStorageReadResultEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DraftStorageReadResultEvent.ProtoReflect.Descriptor instead.
 func (*DraftStorageReadResultEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{13}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *DraftStorageReadResultEvent) GetOpId() uint64 {
@@ -2051,7 +2550,7 @@ type DraftStorageWriteResultEvent struct {
 
 func (x *DraftStorageWriteResultEvent) Reset() {
 	*x = DraftStorageWriteResultEvent{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[14]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2063,7 +2562,7 @@ func (x *DraftStorageWriteResultEvent) String() string {
 func (*DraftStorageWriteResultEvent) ProtoMessage() {}
 
 func (x *DraftStorageWriteResultEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[14]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2076,7 +2575,7 @@ func (x *DraftStorageWriteResultEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DraftStorageWriteResultEvent.ProtoReflect.Descriptor instead.
 func (*DraftStorageWriteResultEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{14}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *DraftStorageWriteResultEvent) GetOpId() uint64 {
@@ -2131,7 +2630,7 @@ type DraftOpenAction struct {
 
 func (x *DraftOpenAction) Reset() {
 	*x = DraftOpenAction{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[15]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2143,7 +2642,7 @@ func (x *DraftOpenAction) String() string {
 func (*DraftOpenAction) ProtoMessage() {}
 
 func (x *DraftOpenAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[15]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2156,7 +2655,7 @@ func (x *DraftOpenAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DraftOpenAction.ProtoReflect.Descriptor instead.
 func (*DraftOpenAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{15}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *DraftOpenAction) GetScope() *DraftScope {
@@ -2186,7 +2685,7 @@ type DraftSetTextAction struct {
 
 func (x *DraftSetTextAction) Reset() {
 	*x = DraftSetTextAction{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[16]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2198,7 +2697,7 @@ func (x *DraftSetTextAction) String() string {
 func (*DraftSetTextAction) ProtoMessage() {}
 
 func (x *DraftSetTextAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[16]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2211,7 +2710,7 @@ func (x *DraftSetTextAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DraftSetTextAction.ProtoReflect.Descriptor instead.
 func (*DraftSetTextAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{16}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *DraftSetTextAction) GetScope() *DraftScope {
@@ -2248,7 +2747,7 @@ type DraftAppendTextAction struct {
 
 func (x *DraftAppendTextAction) Reset() {
 	*x = DraftAppendTextAction{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[17]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2260,7 +2759,7 @@ func (x *DraftAppendTextAction) String() string {
 func (*DraftAppendTextAction) ProtoMessage() {}
 
 func (x *DraftAppendTextAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[17]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2273,7 +2772,7 @@ func (x *DraftAppendTextAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DraftAppendTextAction.ProtoReflect.Descriptor instead.
 func (*DraftAppendTextAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{17}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *DraftAppendTextAction) GetScope() *DraftScope {
@@ -2297,58 +2796,6 @@ func (x *DraftAppendTextAction) GetMachineId() string {
 	return ""
 }
 
-type DraftSetTargetMachineAction struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Scope         *DraftScope            `protobuf:"bytes,1,opt,name=scope,proto3" json:"scope,omitempty"`
-	MachineId     string                 `protobuf:"bytes,2,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *DraftSetTargetMachineAction) Reset() {
-	*x = DraftSetTargetMachineAction{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[18]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *DraftSetTargetMachineAction) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*DraftSetTargetMachineAction) ProtoMessage() {}
-
-func (x *DraftSetTargetMachineAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[18]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use DraftSetTargetMachineAction.ProtoReflect.Descriptor instead.
-func (*DraftSetTargetMachineAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{18}
-}
-
-func (x *DraftSetTargetMachineAction) GetScope() *DraftScope {
-	if x != nil {
-		return x.Scope
-	}
-	return nil
-}
-
-func (x *DraftSetTargetMachineAction) GetMachineId() string {
-	if x != nil {
-		return x.MachineId
-	}
-	return ""
-}
-
 type DraftReserveSlotsAction struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Scope         *DraftScope            `protobuf:"bytes,1,opt,name=scope,proto3" json:"scope,omitempty"`
@@ -2361,7 +2808,7 @@ type DraftReserveSlotsAction struct {
 
 func (x *DraftReserveSlotsAction) Reset() {
 	*x = DraftReserveSlotsAction{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[19]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2373,7 +2820,7 @@ func (x *DraftReserveSlotsAction) String() string {
 func (*DraftReserveSlotsAction) ProtoMessage() {}
 
 func (x *DraftReserveSlotsAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[19]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2386,7 +2833,7 @@ func (x *DraftReserveSlotsAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DraftReserveSlotsAction.ProtoReflect.Descriptor instead.
 func (*DraftReserveSlotsAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{19}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *DraftReserveSlotsAction) GetScope() *DraftScope {
@@ -2427,7 +2874,7 @@ type DraftReleaseSlotsAction struct {
 
 func (x *DraftReleaseSlotsAction) Reset() {
 	*x = DraftReleaseSlotsAction{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[20]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2439,7 +2886,7 @@ func (x *DraftReleaseSlotsAction) String() string {
 func (*DraftReleaseSlotsAction) ProtoMessage() {}
 
 func (x *DraftReleaseSlotsAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[20]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2452,7 +2899,7 @@ func (x *DraftReleaseSlotsAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DraftReleaseSlotsAction.ProtoReflect.Descriptor instead.
 func (*DraftReleaseSlotsAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{20}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *DraftReleaseSlotsAction) GetScope() *DraftScope {
@@ -2483,7 +2930,7 @@ type DraftPickedItem struct {
 
 func (x *DraftPickedItem) Reset() {
 	*x = DraftPickedItem{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[21]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2495,7 +2942,7 @@ func (x *DraftPickedItem) String() string {
 func (*DraftPickedItem) ProtoMessage() {}
 
 func (x *DraftPickedItem) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[21]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2508,7 +2955,7 @@ func (x *DraftPickedItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DraftPickedItem.ProtoReflect.Descriptor instead.
 func (*DraftPickedItem) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{21}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *DraftPickedItem) GetCandidate() *AttachmentCandidateInput {
@@ -2565,7 +3012,7 @@ type DraftAddItemsAction struct {
 
 func (x *DraftAddItemsAction) Reset() {
 	*x = DraftAddItemsAction{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[22]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2577,7 +3024,7 @@ func (x *DraftAddItemsAction) String() string {
 func (*DraftAddItemsAction) ProtoMessage() {}
 
 func (x *DraftAddItemsAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[22]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2590,7 +3037,7 @@ func (x *DraftAddItemsAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DraftAddItemsAction.ProtoReflect.Descriptor instead.
 func (*DraftAddItemsAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{22}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *DraftAddItemsAction) GetScope() *DraftScope {
@@ -2624,7 +3071,7 @@ type DraftRemoveItemAction struct {
 
 func (x *DraftRemoveItemAction) Reset() {
 	*x = DraftRemoveItemAction{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[23]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2636,7 +3083,7 @@ func (x *DraftRemoveItemAction) String() string {
 func (*DraftRemoveItemAction) ProtoMessage() {}
 
 func (x *DraftRemoveItemAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[23]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2649,7 +3096,7 @@ func (x *DraftRemoveItemAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DraftRemoveItemAction.ProtoReflect.Descriptor instead.
 func (*DraftRemoveItemAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{23}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *DraftRemoveItemAction) GetScope() *DraftScope {
@@ -2676,7 +3123,7 @@ type DraftRetryItemAction struct {
 
 func (x *DraftRetryItemAction) Reset() {
 	*x = DraftRetryItemAction{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[24]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2688,7 +3135,7 @@ func (x *DraftRetryItemAction) String() string {
 func (*DraftRetryItemAction) ProtoMessage() {}
 
 func (x *DraftRetryItemAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[24]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2701,7 +3148,7 @@ func (x *DraftRetryItemAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DraftRetryItemAction.ProtoReflect.Descriptor instead.
 func (*DraftRetryItemAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{24}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *DraftRetryItemAction) GetScope() *DraftScope {
@@ -2728,7 +3175,7 @@ type DraftSetOriginalAction struct {
 
 func (x *DraftSetOriginalAction) Reset() {
 	*x = DraftSetOriginalAction{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[25]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2740,7 +3187,7 @@ func (x *DraftSetOriginalAction) String() string {
 func (*DraftSetOriginalAction) ProtoMessage() {}
 
 func (x *DraftSetOriginalAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[25]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2753,7 +3200,7 @@ func (x *DraftSetOriginalAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DraftSetOriginalAction.ProtoReflect.Descriptor instead.
 func (*DraftSetOriginalAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{25}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *DraftSetOriginalAction) GetScope() *DraftScope {
@@ -2770,50 +3217,6 @@ func (x *DraftSetOriginalAction) GetOriginal() bool {
 	return false
 }
 
-type DraftClearAction struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Scope         *DraftScope            `protobuf:"bytes,1,opt,name=scope,proto3" json:"scope,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *DraftClearAction) Reset() {
-	*x = DraftClearAction{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[26]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *DraftClearAction) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*DraftClearAction) ProtoMessage() {}
-
-func (x *DraftClearAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[26]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use DraftClearAction.ProtoReflect.Descriptor instead.
-func (*DraftClearAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{26}
-}
-
-func (x *DraftClearAction) GetScope() *DraftScope {
-	if x != nil {
-		return x.Scope
-	}
-	return nil
-}
-
 type DraftForgetSessionAction struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	SessionId     string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
@@ -2823,7 +3226,7 @@ type DraftForgetSessionAction struct {
 
 func (x *DraftForgetSessionAction) Reset() {
 	*x = DraftForgetSessionAction{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[27]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2835,7 +3238,7 @@ func (x *DraftForgetSessionAction) String() string {
 func (*DraftForgetSessionAction) ProtoMessage() {}
 
 func (x *DraftForgetSessionAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[27]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2848,7 +3251,7 @@ func (x *DraftForgetSessionAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DraftForgetSessionAction.ProtoReflect.Descriptor instead.
 func (*DraftForgetSessionAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{27}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *DraftForgetSessionAction) GetSessionId() string {
@@ -2866,7 +3269,7 @@ type DraftClearAllAction struct {
 
 func (x *DraftClearAllAction) Reset() {
 	*x = DraftClearAllAction{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[28]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2878,7 +3281,7 @@ func (x *DraftClearAllAction) String() string {
 func (*DraftClearAllAction) ProtoMessage() {}
 
 func (x *DraftClearAllAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[28]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2891,7 +3294,7 @@ func (x *DraftClearAllAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DraftClearAllAction.ProtoReflect.Descriptor instead.
 func (*DraftClearAllAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{28}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{30}
 }
 
 type DraftShowNoticeAction struct {
@@ -2904,7 +3307,7 @@ type DraftShowNoticeAction struct {
 
 func (x *DraftShowNoticeAction) Reset() {
 	*x = DraftShowNoticeAction{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[29]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2916,7 +3319,7 @@ func (x *DraftShowNoticeAction) String() string {
 func (*DraftShowNoticeAction) ProtoMessage() {}
 
 func (x *DraftShowNoticeAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[29]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2929,7 +3332,7 @@ func (x *DraftShowNoticeAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DraftShowNoticeAction.ProtoReflect.Descriptor instead.
 func (*DraftShowNoticeAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{29}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *DraftShowNoticeAction) GetScope() *DraftScope {
@@ -2956,7 +3359,7 @@ type AttachmentPauseUploadAction struct {
 
 func (x *AttachmentPauseUploadAction) Reset() {
 	*x = AttachmentPauseUploadAction{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[30]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2968,7 +3371,7 @@ func (x *AttachmentPauseUploadAction) String() string {
 func (*AttachmentPauseUploadAction) ProtoMessage() {}
 
 func (x *AttachmentPauseUploadAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[30]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2981,7 +3384,7 @@ func (x *AttachmentPauseUploadAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttachmentPauseUploadAction.ProtoReflect.Descriptor instead.
 func (*AttachmentPauseUploadAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{30}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *AttachmentPauseUploadAction) GetScope() *DraftScope {
@@ -3008,7 +3411,7 @@ type AttachmentResumeUploadAction struct {
 
 func (x *AttachmentResumeUploadAction) Reset() {
 	*x = AttachmentResumeUploadAction{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[31]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3020,7 +3423,7 @@ func (x *AttachmentResumeUploadAction) String() string {
 func (*AttachmentResumeUploadAction) ProtoMessage() {}
 
 func (x *AttachmentResumeUploadAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[31]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3033,7 +3436,7 @@ func (x *AttachmentResumeUploadAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttachmentResumeUploadAction.ProtoReflect.Descriptor instead.
 func (*AttachmentResumeUploadAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{31}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *AttachmentResumeUploadAction) GetScope() *DraftScope {
@@ -3073,7 +3476,7 @@ type AttachmentPrepareImageResultEvent struct {
 
 func (x *AttachmentPrepareImageResultEvent) Reset() {
 	*x = AttachmentPrepareImageResultEvent{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[32]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3085,7 +3488,7 @@ func (x *AttachmentPrepareImageResultEvent) String() string {
 func (*AttachmentPrepareImageResultEvent) ProtoMessage() {}
 
 func (x *AttachmentPrepareImageResultEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[32]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3098,7 +3501,7 @@ func (x *AttachmentPrepareImageResultEvent) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use AttachmentPrepareImageResultEvent.ProtoReflect.Descriptor instead.
 func (*AttachmentPrepareImageResultEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{32}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *AttachmentPrepareImageResultEvent) GetOpId() uint64 {
@@ -3227,7 +3630,7 @@ type AttachmentHashFileResultEvent struct {
 
 func (x *AttachmentHashFileResultEvent) Reset() {
 	*x = AttachmentHashFileResultEvent{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[33]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3239,7 +3642,7 @@ func (x *AttachmentHashFileResultEvent) String() string {
 func (*AttachmentHashFileResultEvent) ProtoMessage() {}
 
 func (x *AttachmentHashFileResultEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[33]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3252,7 +3655,7 @@ func (x *AttachmentHashFileResultEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttachmentHashFileResultEvent.ProtoReflect.Descriptor instead.
 func (*AttachmentHashFileResultEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{33}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *AttachmentHashFileResultEvent) GetOpId() uint64 {
@@ -3356,7 +3759,7 @@ type AttachmentReadChunkResultEvent struct {
 
 func (x *AttachmentReadChunkResultEvent) Reset() {
 	*x = AttachmentReadChunkResultEvent{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[34]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3368,7 +3771,7 @@ func (x *AttachmentReadChunkResultEvent) String() string {
 func (*AttachmentReadChunkResultEvent) ProtoMessage() {}
 
 func (x *AttachmentReadChunkResultEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[34]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3381,7 +3784,7 @@ func (x *AttachmentReadChunkResultEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttachmentReadChunkResultEvent.ProtoReflect.Descriptor instead.
 func (*AttachmentReadChunkResultEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{34}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *AttachmentReadChunkResultEvent) GetOpId() uint64 {
@@ -3457,7 +3860,7 @@ type DraftSendSessionAction struct {
 
 func (x *DraftSendSessionAction) Reset() {
 	*x = DraftSendSessionAction{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[35]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3469,7 +3872,7 @@ func (x *DraftSendSessionAction) String() string {
 func (*DraftSendSessionAction) ProtoMessage() {}
 
 func (x *DraftSendSessionAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[35]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3482,7 +3885,7 @@ func (x *DraftSendSessionAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DraftSendSessionAction.ProtoReflect.Descriptor instead.
 func (*DraftSendSessionAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{35}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *DraftSendSessionAction) GetSessionId() string {
@@ -3509,7 +3912,7 @@ type DraftPutBackInputAction struct {
 
 func (x *DraftPutBackInputAction) Reset() {
 	*x = DraftPutBackInputAction{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[36]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3521,7 +3924,7 @@ func (x *DraftPutBackInputAction) String() string {
 func (*DraftPutBackInputAction) ProtoMessage() {}
 
 func (x *DraftPutBackInputAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[36]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3534,7 +3937,7 @@ func (x *DraftPutBackInputAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DraftPutBackInputAction.ProtoReflect.Descriptor instead.
 func (*DraftPutBackInputAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{36}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *DraftPutBackInputAction) GetSessionId() string {
@@ -3561,7 +3964,7 @@ type DraftImageViewerOpenAction struct {
 
 func (x *DraftImageViewerOpenAction) Reset() {
 	*x = DraftImageViewerOpenAction{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[37]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3573,7 +3976,7 @@ func (x *DraftImageViewerOpenAction) String() string {
 func (*DraftImageViewerOpenAction) ProtoMessage() {}
 
 func (x *DraftImageViewerOpenAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[37]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3586,7 +3989,7 @@ func (x *DraftImageViewerOpenAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DraftImageViewerOpenAction.ProtoReflect.Descriptor instead.
 func (*DraftImageViewerOpenAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{37}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *DraftImageViewerOpenAction) GetScope() *DraftScope {
@@ -3615,7 +4018,7 @@ type DraftImageViewerNavigateAction struct {
 
 func (x *DraftImageViewerNavigateAction) Reset() {
 	*x = DraftImageViewerNavigateAction{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[38]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3627,7 +4030,7 @@ func (x *DraftImageViewerNavigateAction) String() string {
 func (*DraftImageViewerNavigateAction) ProtoMessage() {}
 
 func (x *DraftImageViewerNavigateAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[38]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3640,7 +4043,7 @@ func (x *DraftImageViewerNavigateAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DraftImageViewerNavigateAction.ProtoReflect.Descriptor instead.
 func (*DraftImageViewerNavigateAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{38}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *DraftImageViewerNavigateAction) GetScope() *DraftScope {
@@ -3680,7 +4083,7 @@ type DraftImageViewerCloseAction struct {
 
 func (x *DraftImageViewerCloseAction) Reset() {
 	*x = DraftImageViewerCloseAction{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[39]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3692,7 +4095,7 @@ func (x *DraftImageViewerCloseAction) String() string {
 func (*DraftImageViewerCloseAction) ProtoMessage() {}
 
 func (x *DraftImageViewerCloseAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[39]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3705,7 +4108,7 @@ func (x *DraftImageViewerCloseAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DraftImageViewerCloseAction.ProtoReflect.Descriptor instead.
 func (*DraftImageViewerCloseAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{39}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *DraftImageViewerCloseAction) GetScope() *DraftScope {
@@ -3724,7 +4127,7 @@ type DraftStorageListEffect struct {
 
 func (x *DraftStorageListEffect) Reset() {
 	*x = DraftStorageListEffect{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[40]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3736,7 +4139,7 @@ func (x *DraftStorageListEffect) String() string {
 func (*DraftStorageListEffect) ProtoMessage() {}
 
 func (x *DraftStorageListEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[40]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3749,7 +4152,7 @@ func (x *DraftStorageListEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DraftStorageListEffect.ProtoReflect.Descriptor instead.
 func (*DraftStorageListEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{40}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *DraftStorageListEffect) GetOpId() uint64 {
@@ -3770,7 +4173,7 @@ type DraftStorageReadEffect struct {
 
 func (x *DraftStorageReadEffect) Reset() {
 	*x = DraftStorageReadEffect{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[41]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3782,7 +4185,7 @@ func (x *DraftStorageReadEffect) String() string {
 func (*DraftStorageReadEffect) ProtoMessage() {}
 
 func (x *DraftStorageReadEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[41]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3795,7 +4198,7 @@ func (x *DraftStorageReadEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DraftStorageReadEffect.ProtoReflect.Descriptor instead.
 func (*DraftStorageReadEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{41}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *DraftStorageReadEffect) GetOpId() uint64 {
@@ -3833,7 +4236,7 @@ type DraftStorageWriteEffect struct {
 
 func (x *DraftStorageWriteEffect) Reset() {
 	*x = DraftStorageWriteEffect{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[42]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3845,7 +4248,7 @@ func (x *DraftStorageWriteEffect) String() string {
 func (*DraftStorageWriteEffect) ProtoMessage() {}
 
 func (x *DraftStorageWriteEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[42]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3858,7 +4261,7 @@ func (x *DraftStorageWriteEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DraftStorageWriteEffect.ProtoReflect.Descriptor instead.
 func (*DraftStorageWriteEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{42}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *DraftStorageWriteEffect) GetOpId() uint64 {
@@ -3906,7 +4309,7 @@ type DraftStorageDeleteEffect struct {
 
 func (x *DraftStorageDeleteEffect) Reset() {
 	*x = DraftStorageDeleteEffect{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[43]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3918,7 +4321,7 @@ func (x *DraftStorageDeleteEffect) String() string {
 func (*DraftStorageDeleteEffect) ProtoMessage() {}
 
 func (x *DraftStorageDeleteEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[43]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3931,7 +4334,7 @@ func (x *DraftStorageDeleteEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DraftStorageDeleteEffect.ProtoReflect.Descriptor instead.
 func (*DraftStorageDeleteEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{43}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *DraftStorageDeleteEffect) GetBucket() DraftStorageBucket {
@@ -3956,7 +4359,7 @@ type DraftStorageClearAllEffect struct {
 
 func (x *DraftStorageClearAllEffect) Reset() {
 	*x = DraftStorageClearAllEffect{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[44]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3968,7 +4371,7 @@ func (x *DraftStorageClearAllEffect) String() string {
 func (*DraftStorageClearAllEffect) ProtoMessage() {}
 
 func (x *DraftStorageClearAllEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[44]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3981,7 +4384,7 @@ func (x *DraftStorageClearAllEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DraftStorageClearAllEffect.ProtoReflect.Descriptor instead.
 func (*DraftStorageClearAllEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{44}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{46}
 }
 
 type AttachmentPrepareImageEffect struct {
@@ -4026,7 +4429,7 @@ type AttachmentPrepareImageEffect struct {
 
 func (x *AttachmentPrepareImageEffect) Reset() {
 	*x = AttachmentPrepareImageEffect{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[45]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4038,7 +4441,7 @@ func (x *AttachmentPrepareImageEffect) String() string {
 func (*AttachmentPrepareImageEffect) ProtoMessage() {}
 
 func (x *AttachmentPrepareImageEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[45]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4051,7 +4454,7 @@ func (x *AttachmentPrepareImageEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttachmentPrepareImageEffect.ProtoReflect.Descriptor instead.
 func (*AttachmentPrepareImageEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{45}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *AttachmentPrepareImageEffect) GetOpId() uint64 {
@@ -4195,7 +4598,7 @@ type AttachmentHashFileEffect struct {
 
 func (x *AttachmentHashFileEffect) Reset() {
 	*x = AttachmentHashFileEffect{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[46]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4207,7 +4610,7 @@ func (x *AttachmentHashFileEffect) String() string {
 func (*AttachmentHashFileEffect) ProtoMessage() {}
 
 func (x *AttachmentHashFileEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[46]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4220,7 +4623,7 @@ func (x *AttachmentHashFileEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttachmentHashFileEffect.ProtoReflect.Descriptor instead.
 func (*AttachmentHashFileEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{46}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *AttachmentHashFileEffect) GetOpId() uint64 {
@@ -4291,7 +4694,7 @@ type AttachmentReadChunkEffect struct {
 
 func (x *AttachmentReadChunkEffect) Reset() {
 	*x = AttachmentReadChunkEffect{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[47]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4303,7 +4706,7 @@ func (x *AttachmentReadChunkEffect) String() string {
 func (*AttachmentReadChunkEffect) ProtoMessage() {}
 
 func (x *AttachmentReadChunkEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[47]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4316,7 +4719,7 @@ func (x *AttachmentReadChunkEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttachmentReadChunkEffect.ProtoReflect.Descriptor instead.
 func (*AttachmentReadChunkEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{47}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *AttachmentReadChunkEffect) GetOpId() uint64 {
@@ -4407,7 +4810,7 @@ type AttachmentReleaseLocalEffect struct {
 
 func (x *AttachmentReleaseLocalEffect) Reset() {
 	*x = AttachmentReleaseLocalEffect{}
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[48]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4419,7 +4822,7 @@ func (x *AttachmentReleaseLocalEffect) String() string {
 func (*AttachmentReleaseLocalEffect) ProtoMessage() {}
 
 func (x *AttachmentReleaseLocalEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[48]
+	mi := &file_remoteagent_core_v1_attachments_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4432,7 +4835,7 @@ func (x *AttachmentReleaseLocalEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttachmentReleaseLocalEffect.ProtoReflect.Descriptor instead.
 func (*AttachmentReleaseLocalEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{48}
+	return file_remoteagent_core_v1_attachments_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *AttachmentReleaseLocalEffect) GetRefs() []string {
@@ -4446,7 +4849,35 @@ var File_remoteagent_core_v1_attachments_proto protoreflect.FileDescriptor
 
 const file_remoteagent_core_v1_attachments_proto_rawDesc = "" +
 	"\n" +
-	"%remoteagent/core/v1/attachments.proto\x12\x13remoteagent.core.v1\x1a*remoteagent/core/v1/attachments_view.proto\x1a\x1eremoteagent/core/v1/text.proto\x1a\x1aremoteagent/v1/event.proto\"U\n" +
+	"%remoteagent/core/v1/attachments.proto\x12\x13remoteagent.core.v1\x1a\x1eremoteagent/core/v1/text.proto\x1a\x1aremoteagent/v1/event.proto\"\xe2\x01\n" +
+	"\x11ImageProblemInput\x12J\n" +
+	"\rexplicit_kind\x18\x01 \x01(\x0e2%.remoteagent.core.v1.ImageProblemKindR\fexplicitKind\x12\x1d\n" +
+	"\n" +
+	"error_code\x18\x03 \x01(\tR\terrorCode\x12%\n" +
+	"\x0eraw_diagnostic\x18\x04 \x01(\tR\rrawDiagnostic\x12*\n" +
+	"\x11is_reading_source\x18\x05 \x01(\bR\x0fisReadingSourceJ\x04\b\x02\x10\x03R\tlocal_key\"\xa0\x01\n" +
+	"\x10ImageProblemView\x129\n" +
+	"\x04kind\x18\x01 \x01(\x0e2%.remoteagent.core.v1.ImageProblemKindR\x04kind\x123\n" +
+	"\amessage\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\amessage\x12\x1c\n" +
+	"\tretryable\x18\x03 \x01(\bR\tretryable\"\xcf\x01\n" +
+	"\x18AttachmentCandidateInput\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1b\n" +
+	"\tmime_type\x18\x02 \x01(\tR\bmimeType\x12\x1d\n" +
+	"\n" +
+	"size_bytes\x18\x03 \x01(\x03R\tsizeBytes\x12!\n" +
+	"\fsize_unknown\x18\x04 \x01(\bR\vsizeUnknown\x12!\n" +
+	"\fis_directory\x18\x05 \x01(\bR\visDirectory\x12\x1d\n" +
+	"\n" +
+	"force_file\x18\x06 \x01(\bR\tforceFile\"\xef\x02\n" +
+	"\x1bAttachmentCandidateDecision\x12C\n" +
+	"\x05route\x18\x01 \x01(\x0e2-.remoteagent.core.v1.AttachmentCandidateRouteR\x05route\x12\x1a\n" +
+	"\baccepted\x18\x02 \x01(\bR\baccepted\x12J\n" +
+	"\vreject_kind\x18\x03 \x01(\x0e2).remoteagent.core.v1.AttachmentRejectKindR\n" +
+	"rejectKind\x12>\n" +
+	"\rreject_reason\x18\x04 \x01(\v2\x19.remoteagent.core.v1.TextR\frejectReason\x12!\n" +
+	"\fdisplay_name\x18\x05 \x01(\tR\vdisplayName\x12%\n" +
+	"\x0eformatted_size\x18\x06 \x01(\tR\rformattedSize\x12\x19\n" +
+	"\bis_video\x18\a \x01(\bR\aisVideo\"U\n" +
 	"\n" +
 	"DraftScope\x127\n" +
 	"\x04kind\x18\x01 \x01(\x0e2#.remoteagent.core.v1.DraftScopeKindR\x04kind\x12\x0e\n" +
@@ -4567,7 +4998,7 @@ const file_remoteagent_core_v1_attachments_proto_rawDesc = "" +
 	"\rposition_a11y\x18\a \x01(\v2\x19.remoteagent.core.v1.TextR\fpositionA11y\x12Q\n" +
 	"\rcurrent_image\x18\b \x01(\v2,.remoteagent.core.v1.AttachmentDraftItemViewR\fcurrentImage\x128\n" +
 	"\n" +
-	"empty_text\x18\t \x01(\v2\x19.remoteagent.core.v1.TextR\temptyText\"\x97\x12\n" +
+	"empty_text\x18\t \x01(\v2\x19.remoteagent.core.v1.TextR\temptyText\"\xbd\x12\n" +
 	"\x13AttachmentDraftView\x125\n" +
 	"\x05scope\x18\x01 \x01(\v2\x1f.remoteagent.core.v1.DraftScopeR\x05scope\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12#\n" +
@@ -4615,18 +5046,18 @@ const file_remoteagent_core_v1_attachments_proto_rawDesc = "" +
 	"\x10banner_can_retry\x18/ \x01(\bR\x0ebannerCanRetry\x12\x1d\n" +
 	"\n" +
 	"can_attach\x180 \x01(\bR\tcanAttach\x12M\n" +
-	"\x15attach_blocked_reason\x181 \x01(\v2\x19.remoteagent.core.v1.TextR\x13attachBlockedReasonJ\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\f\x10\rJ\x04\b\x13\x10\x14J\x04\b\x18\x10\x19J\x04\b\x1a\x10\x1bJ\x04\b\x1e\x10\x1fJ\x04\b\x1f\x10 J\x04\b \x10!R\x0freserved_imagesR\x0ereserved_filesR\x11total_image_bytesR\tmax_filesR\x05filesR\x05readyR\x06noticeR\x0ffailure_summaryR\rstorage_error\"U\n" +
+	"\x15attach_blocked_reason\x181 \x01(\v2\x19.remoteagent.core.v1.TextR\x13attachBlockedReason\x12$\n" +
+	"\x0emax_file_bytes\x182 \x01(\x03R\fmaxFileBytesJ\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\f\x10\rJ\x04\b\x13\x10\x14J\x04\b\x18\x10\x19J\x04\b\x1a\x10\x1bJ\x04\b\x1e\x10\x1fJ\x04\b\x1f\x10 J\x04\b \x10!R\x0freserved_imagesR\x0ereserved_filesR\x11total_image_bytesR\tmax_filesR\x05filesR\x05readyR\x06noticeR\x0ffailure_summaryR\rstorage_error\"U\n" +
 	"\x1cAttachmentDraftScreenRequest\x125\n" +
 	"\x05scope\x18\x01 \x01(\v2\x1f.remoteagent.core.v1.DraftScopeR\x05scope\"Z\n" +
 	"\x18AttachmentDraftViewModel\x12>\n" +
-	"\x05draft\x18\x01 \x01(\v2(.remoteagent.core.v1.AttachmentDraftViewR\x05draft\"\xaa\x02\n" +
+	"\x05draft\x18\x01 \x01(\v2(.remoteagent.core.v1.AttachmentDraftViewR\x05draft\"\x99\x02\n" +
 	"\x15AttachmentConfigEvent\x12%\n" +
 	"\x0epersist_drafts\x18\x01 \x01(\bR\rpersistDrafts\x12%\n" +
 	"\x0epersist_outbox\x18\x02 \x01(\bR\rpersistOutbox\x12!\n" +
-	"\fscan_storage\x18\x03 \x01(\bR\vscanStorage\x12&\n" +
-	"\x0fmax_chunk_bytes\x18\x04 \x01(\x05R\rmaxChunkBytes\x12A\n" +
+	"\fscan_storage\x18\x03 \x01(\bR\vscanStorage\x12A\n" +
 	"\x1dhas_persisted_prepared_images\x18\x05 \x01(\bR\x1ahasPersistedPreparedImages\x125\n" +
-	"\x17storage_locked_by_other\x18\x06 \x01(\bR\x14storageLockedByOther\"\x94\x01\n" +
+	"\x17storage_locked_by_other\x18\x06 \x01(\bR\x14storageLockedByOtherJ\x04\b\x04\x10\x05R\x0fmax_chunk_bytes\"\x94\x01\n" +
 	"\x11DraftStorageEntry\x12?\n" +
 	"\x06bucket\x18\x01 \x01(\x0e2'.remoteagent.core.v1.DraftStorageBucketR\x06bucket\x12\x10\n" +
 	"\x03key\x18\x02 \x01(\tR\x03key\x12\x12\n" +
@@ -4670,11 +5101,7 @@ const file_remoteagent_core_v1_attachments_proto_rawDesc = "" +
 	"\x05scope\x18\x01 \x01(\v2\x1f.remoteagent.core.v1.DraftScopeR\x05scope\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x1d\n" +
 	"\n" +
-	"machine_id\x18\x03 \x01(\tR\tmachineId\"s\n" +
-	"\x1bDraftSetTargetMachineAction\x125\n" +
-	"\x05scope\x18\x01 \x01(\v2\x1f.remoteagent.core.v1.DraftScopeR\x05scope\x12\x1d\n" +
-	"\n" +
-	"machine_id\x18\x02 \x01(\tR\tmachineId\"\xb7\x01\n" +
+	"machine_id\x18\x03 \x01(\tR\tmachineId\"\xb7\x01\n" +
 	"\x17DraftReserveSlotsAction\x125\n" +
 	"\x05scope\x18\x01 \x01(\v2\x1f.remoteagent.core.v1.DraftScopeR\x05scope\x12%\n" +
 	"\x0ereservation_id\x18\x02 \x01(\tR\rreservationId\x12\x1f\n" +
@@ -4706,9 +5133,7 @@ const file_remoteagent_core_v1_attachments_proto_rawDesc = "" +
 	"\aitem_id\x18\x02 \x01(\tR\x06itemId\"k\n" +
 	"\x16DraftSetOriginalAction\x125\n" +
 	"\x05scope\x18\x01 \x01(\v2\x1f.remoteagent.core.v1.DraftScopeR\x05scope\x12\x1a\n" +
-	"\boriginal\x18\x02 \x01(\bR\boriginal\"I\n" +
-	"\x10DraftClearAction\x125\n" +
-	"\x05scope\x18\x01 \x01(\v2\x1f.remoteagent.core.v1.DraftScopeR\x05scope\"9\n" +
+	"\boriginal\x18\x02 \x01(\bR\boriginal\"9\n" +
 	"\x18DraftForgetSessionAction\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\"\x15\n" +
@@ -4850,7 +5275,33 @@ const file_remoteagent_core_v1_attachments_proto_rawDesc = "" +
 	" \x01(\x03R\x11expectedSizeBytes\x12'\n" +
 	"\x0fexpected_sha256\x18\v \x01(\fR\x0eexpectedSha256\"2\n" +
 	"\x1cAttachmentReleaseLocalEffect\x12\x12\n" +
-	"\x04refs\x18\x01 \x03(\tR\x04refs*r\n" +
+	"\x04refs\x18\x01 \x03(\tR\x04refs*\xec\x02\n" +
+	"\x10ImageProblemKind\x12\"\n" +
+	"\x1eIMAGE_PROBLEM_KIND_UNSPECIFIED\x10\x00\x12)\n" +
+	"%IMAGE_PROBLEM_KIND_ORIGINAL_TOO_LARGE\x10\x01\x12!\n" +
+	"\x1dIMAGE_PROBLEM_KIND_DIMENSIONS\x10\x02\x12%\n" +
+	"!IMAGE_PROBLEM_KIND_SOURCE_MISSING\x10\x03\x12\x1d\n" +
+	"\x19IMAGE_PROBLEM_KIND_DECODE\x10\x04\x12#\n" +
+	"\x1fIMAGE_PROBLEM_KIND_STORAGE_FULL\x10\x05\x12$\n" +
+	" IMAGE_PROBLEM_KIND_UPLOAD_FAILED\x10\x06\x12(\n" +
+	"$IMAGE_PROBLEM_KIND_PROCESSING_FAILED\x10\a\x12+\n" +
+	"'IMAGE_PROBLEM_KIND_COMPRESSED_TOO_LARGE\x10\b*\xe5\x01\n" +
+	"\x18AttachmentCandidateRoute\x12*\n" +
+	"&ATTACHMENT_CANDIDATE_ROUTE_UNSPECIFIED\x10\x00\x12$\n" +
+	" ATTACHMENT_CANDIDATE_ROUTE_IMAGE\x10\x01\x12)\n" +
+	"%ATTACHMENT_CANDIDATE_ROUTE_VIDEO_FILE\x10\x02\x12#\n" +
+	"\x1fATTACHMENT_CANDIDATE_ROUTE_FILE\x10\x03\x12'\n" +
+	"#ATTACHMENT_CANDIDATE_ROUTE_REJECTED\x10\x04*\x91\x03\n" +
+	"\x14AttachmentRejectKind\x12&\n" +
+	"\"ATTACHMENT_REJECT_KIND_UNSPECIFIED\x10\x00\x12-\n" +
+	")ATTACHMENT_REJECT_KIND_IMAGES_UNSUPPORTED\x10\x01\x12,\n" +
+	"(ATTACHMENT_REJECT_KIND_FILES_UNSUPPORTED\x10\x02\x12$\n" +
+	" ATTACHMENT_REJECT_KIND_DIRECTORY\x10\x03\x12&\n" +
+	"\"ATTACHMENT_REJECT_KIND_IMAGE_LIMIT\x10\x04\x12%\n" +
+	"!ATTACHMENT_REJECT_KIND_FILE_LIMIT\x10\x05\x12'\n" +
+	"#ATTACHMENT_REJECT_KIND_SIZE_UNKNOWN\x10\x06\x12)\n" +
+	"%ATTACHMENT_REJECT_KIND_FILE_TOO_LARGE\x10\a\x12+\n" +
+	"'ATTACHMENT_REJECT_KIND_FILENAME_INVALID\x10\b*r\n" +
 	"\x0eDraftScopeKind\x12 \n" +
 	"\x1cDRAFT_SCOPE_KIND_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18DRAFT_SCOPE_KIND_SESSION\x10\x01\x12 \n" +
@@ -4899,159 +5350,166 @@ func file_remoteagent_core_v1_attachments_proto_rawDescGZIP() []byte {
 	return file_remoteagent_core_v1_attachments_proto_rawDescData
 }
 
-var file_remoteagent_core_v1_attachments_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
-var file_remoteagent_core_v1_attachments_proto_msgTypes = make([]protoimpl.MessageInfo, 49)
+var file_remoteagent_core_v1_attachments_proto_enumTypes = make([]protoimpl.EnumInfo, 8)
+var file_remoteagent_core_v1_attachments_proto_msgTypes = make([]protoimpl.MessageInfo, 51)
 var file_remoteagent_core_v1_attachments_proto_goTypes = []any{
-	(DraftScopeKind)(0),                       // 0: remoteagent.core.v1.DraftScopeKind
-	(AttachmentItemKind)(0),                   // 1: remoteagent.core.v1.AttachmentItemKind
-	(AttachmentItemState)(0),                  // 2: remoteagent.core.v1.AttachmentItemState
-	(AttachmentIOErrorKind)(0),                // 3: remoteagent.core.v1.AttachmentIOErrorKind
-	(DraftStorageBucket)(0),                   // 4: remoteagent.core.v1.DraftStorageBucket
-	(*DraftScope)(nil),                        // 5: remoteagent.core.v1.DraftScope
-	(*PersistedAttachmentItem)(nil),           // 6: remoteagent.core.v1.PersistedAttachmentItem
-	(*PersistedDraftRecord)(nil),              // 7: remoteagent.core.v1.PersistedDraftRecord
-	(*PersistedOutboxRecord)(nil),             // 8: remoteagent.core.v1.PersistedOutboxRecord
-	(*OutboxAttachmentSummary)(nil),           // 9: remoteagent.core.v1.OutboxAttachmentSummary
-	(*AttachmentDraftItemView)(nil),           // 10: remoteagent.core.v1.AttachmentDraftItemView
-	(*DraftImageViewerView)(nil),              // 11: remoteagent.core.v1.DraftImageViewerView
-	(*AttachmentDraftView)(nil),               // 12: remoteagent.core.v1.AttachmentDraftView
-	(*AttachmentDraftScreenRequest)(nil),      // 13: remoteagent.core.v1.AttachmentDraftScreenRequest
-	(*AttachmentDraftViewModel)(nil),          // 14: remoteagent.core.v1.AttachmentDraftViewModel
-	(*AttachmentConfigEvent)(nil),             // 15: remoteagent.core.v1.AttachmentConfigEvent
-	(*DraftStorageEntry)(nil),                 // 16: remoteagent.core.v1.DraftStorageEntry
-	(*DraftStorageListedEvent)(nil),           // 17: remoteagent.core.v1.DraftStorageListedEvent
-	(*DraftStorageReadResultEvent)(nil),       // 18: remoteagent.core.v1.DraftStorageReadResultEvent
-	(*DraftStorageWriteResultEvent)(nil),      // 19: remoteagent.core.v1.DraftStorageWriteResultEvent
-	(*DraftOpenAction)(nil),                   // 20: remoteagent.core.v1.DraftOpenAction
-	(*DraftSetTextAction)(nil),                // 21: remoteagent.core.v1.DraftSetTextAction
-	(*DraftAppendTextAction)(nil),             // 22: remoteagent.core.v1.DraftAppendTextAction
-	(*DraftSetTargetMachineAction)(nil),       // 23: remoteagent.core.v1.DraftSetTargetMachineAction
-	(*DraftReserveSlotsAction)(nil),           // 24: remoteagent.core.v1.DraftReserveSlotsAction
-	(*DraftReleaseSlotsAction)(nil),           // 25: remoteagent.core.v1.DraftReleaseSlotsAction
-	(*DraftPickedItem)(nil),                   // 26: remoteagent.core.v1.DraftPickedItem
-	(*DraftAddItemsAction)(nil),               // 27: remoteagent.core.v1.DraftAddItemsAction
-	(*DraftRemoveItemAction)(nil),             // 28: remoteagent.core.v1.DraftRemoveItemAction
-	(*DraftRetryItemAction)(nil),              // 29: remoteagent.core.v1.DraftRetryItemAction
-	(*DraftSetOriginalAction)(nil),            // 30: remoteagent.core.v1.DraftSetOriginalAction
-	(*DraftClearAction)(nil),                  // 31: remoteagent.core.v1.DraftClearAction
-	(*DraftForgetSessionAction)(nil),          // 32: remoteagent.core.v1.DraftForgetSessionAction
-	(*DraftClearAllAction)(nil),               // 33: remoteagent.core.v1.DraftClearAllAction
-	(*DraftShowNoticeAction)(nil),             // 34: remoteagent.core.v1.DraftShowNoticeAction
-	(*AttachmentPauseUploadAction)(nil),       // 35: remoteagent.core.v1.AttachmentPauseUploadAction
-	(*AttachmentResumeUploadAction)(nil),      // 36: remoteagent.core.v1.AttachmentResumeUploadAction
-	(*AttachmentPrepareImageResultEvent)(nil), // 37: remoteagent.core.v1.AttachmentPrepareImageResultEvent
-	(*AttachmentHashFileResultEvent)(nil),     // 38: remoteagent.core.v1.AttachmentHashFileResultEvent
-	(*AttachmentReadChunkResultEvent)(nil),    // 39: remoteagent.core.v1.AttachmentReadChunkResultEvent
-	(*DraftSendSessionAction)(nil),            // 40: remoteagent.core.v1.DraftSendSessionAction
-	(*DraftPutBackInputAction)(nil),           // 41: remoteagent.core.v1.DraftPutBackInputAction
-	(*DraftImageViewerOpenAction)(nil),        // 42: remoteagent.core.v1.DraftImageViewerOpenAction
-	(*DraftImageViewerNavigateAction)(nil),    // 43: remoteagent.core.v1.DraftImageViewerNavigateAction
-	(*DraftImageViewerCloseAction)(nil),       // 44: remoteagent.core.v1.DraftImageViewerCloseAction
-	(*DraftStorageListEffect)(nil),            // 45: remoteagent.core.v1.DraftStorageListEffect
-	(*DraftStorageReadEffect)(nil),            // 46: remoteagent.core.v1.DraftStorageReadEffect
-	(*DraftStorageWriteEffect)(nil),           // 47: remoteagent.core.v1.DraftStorageWriteEffect
-	(*DraftStorageDeleteEffect)(nil),          // 48: remoteagent.core.v1.DraftStorageDeleteEffect
-	(*DraftStorageClearAllEffect)(nil),        // 49: remoteagent.core.v1.DraftStorageClearAllEffect
-	(*AttachmentPrepareImageEffect)(nil),      // 50: remoteagent.core.v1.AttachmentPrepareImageEffect
-	(*AttachmentHashFileEffect)(nil),          // 51: remoteagent.core.v1.AttachmentHashFileEffect
-	(*AttachmentReadChunkEffect)(nil),         // 52: remoteagent.core.v1.AttachmentReadChunkEffect
-	(*AttachmentReleaseLocalEffect)(nil),      // 53: remoteagent.core.v1.AttachmentReleaseLocalEffect
-	(v1.ImageFormat)(0),                       // 54: remoteagent.v1.ImageFormat
-	(v1.SendMode)(0),                          // 55: remoteagent.v1.SendMode
-	(*Text)(nil),                              // 56: remoteagent.core.v1.Text
-	(*ImageProblemView)(nil),                  // 57: remoteagent.core.v1.ImageProblemView
-	(*AttachmentCandidateInput)(nil),          // 58: remoteagent.core.v1.AttachmentCandidateInput
+	(ImageProblemKind)(0),                     // 0: remoteagent.core.v1.ImageProblemKind
+	(AttachmentCandidateRoute)(0),             // 1: remoteagent.core.v1.AttachmentCandidateRoute
+	(AttachmentRejectKind)(0),                 // 2: remoteagent.core.v1.AttachmentRejectKind
+	(DraftScopeKind)(0),                       // 3: remoteagent.core.v1.DraftScopeKind
+	(AttachmentItemKind)(0),                   // 4: remoteagent.core.v1.AttachmentItemKind
+	(AttachmentItemState)(0),                  // 5: remoteagent.core.v1.AttachmentItemState
+	(AttachmentIOErrorKind)(0),                // 6: remoteagent.core.v1.AttachmentIOErrorKind
+	(DraftStorageBucket)(0),                   // 7: remoteagent.core.v1.DraftStorageBucket
+	(*ImageProblemInput)(nil),                 // 8: remoteagent.core.v1.ImageProblemInput
+	(*ImageProblemView)(nil),                  // 9: remoteagent.core.v1.ImageProblemView
+	(*AttachmentCandidateInput)(nil),          // 10: remoteagent.core.v1.AttachmentCandidateInput
+	(*AttachmentCandidateDecision)(nil),       // 11: remoteagent.core.v1.AttachmentCandidateDecision
+	(*DraftScope)(nil),                        // 12: remoteagent.core.v1.DraftScope
+	(*PersistedAttachmentItem)(nil),           // 13: remoteagent.core.v1.PersistedAttachmentItem
+	(*PersistedDraftRecord)(nil),              // 14: remoteagent.core.v1.PersistedDraftRecord
+	(*PersistedOutboxRecord)(nil),             // 15: remoteagent.core.v1.PersistedOutboxRecord
+	(*OutboxAttachmentSummary)(nil),           // 16: remoteagent.core.v1.OutboxAttachmentSummary
+	(*AttachmentDraftItemView)(nil),           // 17: remoteagent.core.v1.AttachmentDraftItemView
+	(*DraftImageViewerView)(nil),              // 18: remoteagent.core.v1.DraftImageViewerView
+	(*AttachmentDraftView)(nil),               // 19: remoteagent.core.v1.AttachmentDraftView
+	(*AttachmentDraftScreenRequest)(nil),      // 20: remoteagent.core.v1.AttachmentDraftScreenRequest
+	(*AttachmentDraftViewModel)(nil),          // 21: remoteagent.core.v1.AttachmentDraftViewModel
+	(*AttachmentConfigEvent)(nil),             // 22: remoteagent.core.v1.AttachmentConfigEvent
+	(*DraftStorageEntry)(nil),                 // 23: remoteagent.core.v1.DraftStorageEntry
+	(*DraftStorageListedEvent)(nil),           // 24: remoteagent.core.v1.DraftStorageListedEvent
+	(*DraftStorageReadResultEvent)(nil),       // 25: remoteagent.core.v1.DraftStorageReadResultEvent
+	(*DraftStorageWriteResultEvent)(nil),      // 26: remoteagent.core.v1.DraftStorageWriteResultEvent
+	(*DraftOpenAction)(nil),                   // 27: remoteagent.core.v1.DraftOpenAction
+	(*DraftSetTextAction)(nil),                // 28: remoteagent.core.v1.DraftSetTextAction
+	(*DraftAppendTextAction)(nil),             // 29: remoteagent.core.v1.DraftAppendTextAction
+	(*DraftReserveSlotsAction)(nil),           // 30: remoteagent.core.v1.DraftReserveSlotsAction
+	(*DraftReleaseSlotsAction)(nil),           // 31: remoteagent.core.v1.DraftReleaseSlotsAction
+	(*DraftPickedItem)(nil),                   // 32: remoteagent.core.v1.DraftPickedItem
+	(*DraftAddItemsAction)(nil),               // 33: remoteagent.core.v1.DraftAddItemsAction
+	(*DraftRemoveItemAction)(nil),             // 34: remoteagent.core.v1.DraftRemoveItemAction
+	(*DraftRetryItemAction)(nil),              // 35: remoteagent.core.v1.DraftRetryItemAction
+	(*DraftSetOriginalAction)(nil),            // 36: remoteagent.core.v1.DraftSetOriginalAction
+	(*DraftForgetSessionAction)(nil),          // 37: remoteagent.core.v1.DraftForgetSessionAction
+	(*DraftClearAllAction)(nil),               // 38: remoteagent.core.v1.DraftClearAllAction
+	(*DraftShowNoticeAction)(nil),             // 39: remoteagent.core.v1.DraftShowNoticeAction
+	(*AttachmentPauseUploadAction)(nil),       // 40: remoteagent.core.v1.AttachmentPauseUploadAction
+	(*AttachmentResumeUploadAction)(nil),      // 41: remoteagent.core.v1.AttachmentResumeUploadAction
+	(*AttachmentPrepareImageResultEvent)(nil), // 42: remoteagent.core.v1.AttachmentPrepareImageResultEvent
+	(*AttachmentHashFileResultEvent)(nil),     // 43: remoteagent.core.v1.AttachmentHashFileResultEvent
+	(*AttachmentReadChunkResultEvent)(nil),    // 44: remoteagent.core.v1.AttachmentReadChunkResultEvent
+	(*DraftSendSessionAction)(nil),            // 45: remoteagent.core.v1.DraftSendSessionAction
+	(*DraftPutBackInputAction)(nil),           // 46: remoteagent.core.v1.DraftPutBackInputAction
+	(*DraftImageViewerOpenAction)(nil),        // 47: remoteagent.core.v1.DraftImageViewerOpenAction
+	(*DraftImageViewerNavigateAction)(nil),    // 48: remoteagent.core.v1.DraftImageViewerNavigateAction
+	(*DraftImageViewerCloseAction)(nil),       // 49: remoteagent.core.v1.DraftImageViewerCloseAction
+	(*DraftStorageListEffect)(nil),            // 50: remoteagent.core.v1.DraftStorageListEffect
+	(*DraftStorageReadEffect)(nil),            // 51: remoteagent.core.v1.DraftStorageReadEffect
+	(*DraftStorageWriteEffect)(nil),           // 52: remoteagent.core.v1.DraftStorageWriteEffect
+	(*DraftStorageDeleteEffect)(nil),          // 53: remoteagent.core.v1.DraftStorageDeleteEffect
+	(*DraftStorageClearAllEffect)(nil),        // 54: remoteagent.core.v1.DraftStorageClearAllEffect
+	(*AttachmentPrepareImageEffect)(nil),      // 55: remoteagent.core.v1.AttachmentPrepareImageEffect
+	(*AttachmentHashFileEffect)(nil),          // 56: remoteagent.core.v1.AttachmentHashFileEffect
+	(*AttachmentReadChunkEffect)(nil),         // 57: remoteagent.core.v1.AttachmentReadChunkEffect
+	(*AttachmentReleaseLocalEffect)(nil),      // 58: remoteagent.core.v1.AttachmentReleaseLocalEffect
+	(*Text)(nil),                              // 59: remoteagent.core.v1.Text
+	(v1.ImageFormat)(0),                       // 60: remoteagent.v1.ImageFormat
+	(v1.SendMode)(0),                          // 61: remoteagent.v1.SendMode
 }
 var file_remoteagent_core_v1_attachments_proto_depIdxs = []int32{
-	0,  // 0: remoteagent.core.v1.DraftScope.kind:type_name -> remoteagent.core.v1.DraftScopeKind
-	1,  // 1: remoteagent.core.v1.PersistedAttachmentItem.kind:type_name -> remoteagent.core.v1.AttachmentItemKind
-	54, // 2: remoteagent.core.v1.PersistedAttachmentItem.image_format:type_name -> remoteagent.v1.ImageFormat
-	5,  // 3: remoteagent.core.v1.PersistedDraftRecord.scope:type_name -> remoteagent.core.v1.DraftScope
-	6,  // 4: remoteagent.core.v1.PersistedDraftRecord.items:type_name -> remoteagent.core.v1.PersistedAttachmentItem
-	55, // 5: remoteagent.core.v1.PersistedOutboxRecord.mode:type_name -> remoteagent.v1.SendMode
-	6,  // 6: remoteagent.core.v1.PersistedOutboxRecord.items:type_name -> remoteagent.core.v1.PersistedAttachmentItem
-	1,  // 7: remoteagent.core.v1.OutboxAttachmentSummary.kind:type_name -> remoteagent.core.v1.AttachmentItemKind
-	56, // 8: remoteagent.core.v1.OutboxAttachmentSummary.size_text:type_name -> remoteagent.core.v1.Text
-	1,  // 9: remoteagent.core.v1.AttachmentDraftItemView.kind:type_name -> remoteagent.core.v1.AttachmentItemKind
-	2,  // 10: remoteagent.core.v1.AttachmentDraftItemView.state:type_name -> remoteagent.core.v1.AttachmentItemState
-	56, // 11: remoteagent.core.v1.AttachmentDraftItemView.status_text:type_name -> remoteagent.core.v1.Text
-	57, // 12: remoteagent.core.v1.AttachmentDraftItemView.problem:type_name -> remoteagent.core.v1.ImageProblemView
-	56, // 13: remoteagent.core.v1.AttachmentDraftItemView.position_text:type_name -> remoteagent.core.v1.Text
-	56, // 14: remoteagent.core.v1.AttachmentDraftItemView.position_a11y:type_name -> remoteagent.core.v1.Text
-	56, // 15: remoteagent.core.v1.AttachmentDraftItemView.remove_a11y:type_name -> remoteagent.core.v1.Text
-	56, // 16: remoteagent.core.v1.AttachmentDraftItemView.badge_text:type_name -> remoteagent.core.v1.Text
-	56, // 17: remoteagent.core.v1.AttachmentDraftItemView.meta_text:type_name -> remoteagent.core.v1.Text
-	56, // 18: remoteagent.core.v1.AttachmentDraftItemView.error_caption:type_name -> remoteagent.core.v1.Text
-	56, // 19: remoteagent.core.v1.DraftImageViewerView.position_text:type_name -> remoteagent.core.v1.Text
-	56, // 20: remoteagent.core.v1.DraftImageViewerView.position_a11y:type_name -> remoteagent.core.v1.Text
-	10, // 21: remoteagent.core.v1.DraftImageViewerView.current_image:type_name -> remoteagent.core.v1.AttachmentDraftItemView
-	56, // 22: remoteagent.core.v1.DraftImageViewerView.empty_text:type_name -> remoteagent.core.v1.Text
-	5,  // 23: remoteagent.core.v1.AttachmentDraftView.scope:type_name -> remoteagent.core.v1.DraftScope
-	56, // 24: remoteagent.core.v1.AttachmentDraftView.original_toggle_disabled_reason:type_name -> remoteagent.core.v1.Text
-	56, // 25: remoteagent.core.v1.AttachmentDraftView.original_total_size_text:type_name -> remoteagent.core.v1.Text
-	56, // 26: remoteagent.core.v1.AttachmentDraftView.original_hint:type_name -> remoteagent.core.v1.Text
-	56, // 27: remoteagent.core.v1.AttachmentDraftView.file_metadata_notice:type_name -> remoteagent.core.v1.Text
-	56, // 28: remoteagent.core.v1.AttachmentDraftView.image_count_text:type_name -> remoteagent.core.v1.Text
-	56, // 29: remoteagent.core.v1.AttachmentDraftView.file_count_text:type_name -> remoteagent.core.v1.Text
-	10, // 30: remoteagent.core.v1.AttachmentDraftView.items:type_name -> remoteagent.core.v1.AttachmentDraftItemView
-	10, // 31: remoteagent.core.v1.AttachmentDraftView.images:type_name -> remoteagent.core.v1.AttachmentDraftItemView
-	56, // 32: remoteagent.core.v1.AttachmentDraftView.send_blocked_reason:type_name -> remoteagent.core.v1.Text
-	56, // 33: remoteagent.core.v1.AttachmentDraftView.images_pick_blocked_reason:type_name -> remoteagent.core.v1.Text
-	56, // 34: remoteagent.core.v1.AttachmentDraftView.files_pick_blocked_reason:type_name -> remoteagent.core.v1.Text
-	56, // 35: remoteagent.core.v1.AttachmentDraftView.gallery_blocked_reason:type_name -> remoteagent.core.v1.Text
-	11, // 36: remoteagent.core.v1.AttachmentDraftView.image_viewer:type_name -> remoteagent.core.v1.DraftImageViewerView
-	10, // 37: remoteagent.core.v1.AttachmentDraftView.thumbs:type_name -> remoteagent.core.v1.AttachmentDraftItemView
-	10, // 38: remoteagent.core.v1.AttachmentDraftView.file_chips:type_name -> remoteagent.core.v1.AttachmentDraftItemView
-	56, // 39: remoteagent.core.v1.AttachmentDraftView.banner_text:type_name -> remoteagent.core.v1.Text
-	56, // 40: remoteagent.core.v1.AttachmentDraftView.attach_blocked_reason:type_name -> remoteagent.core.v1.Text
-	5,  // 41: remoteagent.core.v1.AttachmentDraftScreenRequest.scope:type_name -> remoteagent.core.v1.DraftScope
-	12, // 42: remoteagent.core.v1.AttachmentDraftViewModel.draft:type_name -> remoteagent.core.v1.AttachmentDraftView
-	4,  // 43: remoteagent.core.v1.DraftStorageEntry.bucket:type_name -> remoteagent.core.v1.DraftStorageBucket
-	16, // 44: remoteagent.core.v1.DraftStorageListedEvent.entries:type_name -> remoteagent.core.v1.DraftStorageEntry
-	3,  // 45: remoteagent.core.v1.DraftStorageListedEvent.error_kind:type_name -> remoteagent.core.v1.AttachmentIOErrorKind
-	4,  // 46: remoteagent.core.v1.DraftStorageReadResultEvent.bucket:type_name -> remoteagent.core.v1.DraftStorageBucket
-	3,  // 47: remoteagent.core.v1.DraftStorageReadResultEvent.error_kind:type_name -> remoteagent.core.v1.AttachmentIOErrorKind
-	4,  // 48: remoteagent.core.v1.DraftStorageWriteResultEvent.bucket:type_name -> remoteagent.core.v1.DraftStorageBucket
-	3,  // 49: remoteagent.core.v1.DraftStorageWriteResultEvent.error_kind:type_name -> remoteagent.core.v1.AttachmentIOErrorKind
-	5,  // 50: remoteagent.core.v1.DraftOpenAction.scope:type_name -> remoteagent.core.v1.DraftScope
-	5,  // 51: remoteagent.core.v1.DraftSetTextAction.scope:type_name -> remoteagent.core.v1.DraftScope
-	5,  // 52: remoteagent.core.v1.DraftAppendTextAction.scope:type_name -> remoteagent.core.v1.DraftScope
-	5,  // 53: remoteagent.core.v1.DraftSetTargetMachineAction.scope:type_name -> remoteagent.core.v1.DraftScope
-	5,  // 54: remoteagent.core.v1.DraftReserveSlotsAction.scope:type_name -> remoteagent.core.v1.DraftScope
-	5,  // 55: remoteagent.core.v1.DraftReleaseSlotsAction.scope:type_name -> remoteagent.core.v1.DraftScope
-	58, // 56: remoteagent.core.v1.DraftPickedItem.candidate:type_name -> remoteagent.core.v1.AttachmentCandidateInput
-	5,  // 57: remoteagent.core.v1.DraftAddItemsAction.scope:type_name -> remoteagent.core.v1.DraftScope
-	26, // 58: remoteagent.core.v1.DraftAddItemsAction.items:type_name -> remoteagent.core.v1.DraftPickedItem
-	5,  // 59: remoteagent.core.v1.DraftRemoveItemAction.scope:type_name -> remoteagent.core.v1.DraftScope
-	5,  // 60: remoteagent.core.v1.DraftRetryItemAction.scope:type_name -> remoteagent.core.v1.DraftScope
-	5,  // 61: remoteagent.core.v1.DraftSetOriginalAction.scope:type_name -> remoteagent.core.v1.DraftScope
-	5,  // 62: remoteagent.core.v1.DraftClearAction.scope:type_name -> remoteagent.core.v1.DraftScope
-	5,  // 63: remoteagent.core.v1.DraftShowNoticeAction.scope:type_name -> remoteagent.core.v1.DraftScope
-	5,  // 64: remoteagent.core.v1.AttachmentPauseUploadAction.scope:type_name -> remoteagent.core.v1.DraftScope
-	5,  // 65: remoteagent.core.v1.AttachmentResumeUploadAction.scope:type_name -> remoteagent.core.v1.DraftScope
-	5,  // 66: remoteagent.core.v1.AttachmentPrepareImageResultEvent.scope:type_name -> remoteagent.core.v1.DraftScope
-	54, // 67: remoteagent.core.v1.AttachmentPrepareImageResultEvent.format:type_name -> remoteagent.v1.ImageFormat
-	3,  // 68: remoteagent.core.v1.AttachmentPrepareImageResultEvent.error_kind:type_name -> remoteagent.core.v1.AttachmentIOErrorKind
-	5,  // 69: remoteagent.core.v1.AttachmentHashFileResultEvent.scope:type_name -> remoteagent.core.v1.DraftScope
-	3,  // 70: remoteagent.core.v1.AttachmentHashFileResultEvent.error_kind:type_name -> remoteagent.core.v1.AttachmentIOErrorKind
-	5,  // 71: remoteagent.core.v1.AttachmentReadChunkResultEvent.scope:type_name -> remoteagent.core.v1.DraftScope
-	3,  // 72: remoteagent.core.v1.AttachmentReadChunkResultEvent.error_kind:type_name -> remoteagent.core.v1.AttachmentIOErrorKind
-	55, // 73: remoteagent.core.v1.DraftSendSessionAction.mode:type_name -> remoteagent.v1.SendMode
-	5,  // 74: remoteagent.core.v1.DraftImageViewerOpenAction.scope:type_name -> remoteagent.core.v1.DraftScope
-	5,  // 75: remoteagent.core.v1.DraftImageViewerNavigateAction.scope:type_name -> remoteagent.core.v1.DraftScope
-	5,  // 76: remoteagent.core.v1.DraftImageViewerCloseAction.scope:type_name -> remoteagent.core.v1.DraftScope
-	4,  // 77: remoteagent.core.v1.DraftStorageReadEffect.bucket:type_name -> remoteagent.core.v1.DraftStorageBucket
-	4,  // 78: remoteagent.core.v1.DraftStorageWriteEffect.bucket:type_name -> remoteagent.core.v1.DraftStorageBucket
-	4,  // 79: remoteagent.core.v1.DraftStorageDeleteEffect.bucket:type_name -> remoteagent.core.v1.DraftStorageBucket
-	5,  // 80: remoteagent.core.v1.AttachmentPrepareImageEffect.scope:type_name -> remoteagent.core.v1.DraftScope
-	5,  // 81: remoteagent.core.v1.AttachmentHashFileEffect.scope:type_name -> remoteagent.core.v1.DraftScope
-	5,  // 82: remoteagent.core.v1.AttachmentReadChunkEffect.scope:type_name -> remoteagent.core.v1.DraftScope
-	1,  // 83: remoteagent.core.v1.AttachmentReadChunkEffect.kind:type_name -> remoteagent.core.v1.AttachmentItemKind
-	84, // [84:84] is the sub-list for method output_type
-	84, // [84:84] is the sub-list for method input_type
-	84, // [84:84] is the sub-list for extension type_name
-	84, // [84:84] is the sub-list for extension extendee
-	0,  // [0:84] is the sub-list for field type_name
+	0,  // 0: remoteagent.core.v1.ImageProblemInput.explicit_kind:type_name -> remoteagent.core.v1.ImageProblemKind
+	0,  // 1: remoteagent.core.v1.ImageProblemView.kind:type_name -> remoteagent.core.v1.ImageProblemKind
+	59, // 2: remoteagent.core.v1.ImageProblemView.message:type_name -> remoteagent.core.v1.Text
+	1,  // 3: remoteagent.core.v1.AttachmentCandidateDecision.route:type_name -> remoteagent.core.v1.AttachmentCandidateRoute
+	2,  // 4: remoteagent.core.v1.AttachmentCandidateDecision.reject_kind:type_name -> remoteagent.core.v1.AttachmentRejectKind
+	59, // 5: remoteagent.core.v1.AttachmentCandidateDecision.reject_reason:type_name -> remoteagent.core.v1.Text
+	3,  // 6: remoteagent.core.v1.DraftScope.kind:type_name -> remoteagent.core.v1.DraftScopeKind
+	4,  // 7: remoteagent.core.v1.PersistedAttachmentItem.kind:type_name -> remoteagent.core.v1.AttachmentItemKind
+	60, // 8: remoteagent.core.v1.PersistedAttachmentItem.image_format:type_name -> remoteagent.v1.ImageFormat
+	12, // 9: remoteagent.core.v1.PersistedDraftRecord.scope:type_name -> remoteagent.core.v1.DraftScope
+	13, // 10: remoteagent.core.v1.PersistedDraftRecord.items:type_name -> remoteagent.core.v1.PersistedAttachmentItem
+	61, // 11: remoteagent.core.v1.PersistedOutboxRecord.mode:type_name -> remoteagent.v1.SendMode
+	13, // 12: remoteagent.core.v1.PersistedOutboxRecord.items:type_name -> remoteagent.core.v1.PersistedAttachmentItem
+	4,  // 13: remoteagent.core.v1.OutboxAttachmentSummary.kind:type_name -> remoteagent.core.v1.AttachmentItemKind
+	59, // 14: remoteagent.core.v1.OutboxAttachmentSummary.size_text:type_name -> remoteagent.core.v1.Text
+	4,  // 15: remoteagent.core.v1.AttachmentDraftItemView.kind:type_name -> remoteagent.core.v1.AttachmentItemKind
+	5,  // 16: remoteagent.core.v1.AttachmentDraftItemView.state:type_name -> remoteagent.core.v1.AttachmentItemState
+	59, // 17: remoteagent.core.v1.AttachmentDraftItemView.status_text:type_name -> remoteagent.core.v1.Text
+	9,  // 18: remoteagent.core.v1.AttachmentDraftItemView.problem:type_name -> remoteagent.core.v1.ImageProblemView
+	59, // 19: remoteagent.core.v1.AttachmentDraftItemView.position_text:type_name -> remoteagent.core.v1.Text
+	59, // 20: remoteagent.core.v1.AttachmentDraftItemView.position_a11y:type_name -> remoteagent.core.v1.Text
+	59, // 21: remoteagent.core.v1.AttachmentDraftItemView.remove_a11y:type_name -> remoteagent.core.v1.Text
+	59, // 22: remoteagent.core.v1.AttachmentDraftItemView.badge_text:type_name -> remoteagent.core.v1.Text
+	59, // 23: remoteagent.core.v1.AttachmentDraftItemView.meta_text:type_name -> remoteagent.core.v1.Text
+	59, // 24: remoteagent.core.v1.AttachmentDraftItemView.error_caption:type_name -> remoteagent.core.v1.Text
+	59, // 25: remoteagent.core.v1.DraftImageViewerView.position_text:type_name -> remoteagent.core.v1.Text
+	59, // 26: remoteagent.core.v1.DraftImageViewerView.position_a11y:type_name -> remoteagent.core.v1.Text
+	17, // 27: remoteagent.core.v1.DraftImageViewerView.current_image:type_name -> remoteagent.core.v1.AttachmentDraftItemView
+	59, // 28: remoteagent.core.v1.DraftImageViewerView.empty_text:type_name -> remoteagent.core.v1.Text
+	12, // 29: remoteagent.core.v1.AttachmentDraftView.scope:type_name -> remoteagent.core.v1.DraftScope
+	59, // 30: remoteagent.core.v1.AttachmentDraftView.original_toggle_disabled_reason:type_name -> remoteagent.core.v1.Text
+	59, // 31: remoteagent.core.v1.AttachmentDraftView.original_total_size_text:type_name -> remoteagent.core.v1.Text
+	59, // 32: remoteagent.core.v1.AttachmentDraftView.original_hint:type_name -> remoteagent.core.v1.Text
+	59, // 33: remoteagent.core.v1.AttachmentDraftView.file_metadata_notice:type_name -> remoteagent.core.v1.Text
+	59, // 34: remoteagent.core.v1.AttachmentDraftView.image_count_text:type_name -> remoteagent.core.v1.Text
+	59, // 35: remoteagent.core.v1.AttachmentDraftView.file_count_text:type_name -> remoteagent.core.v1.Text
+	17, // 36: remoteagent.core.v1.AttachmentDraftView.items:type_name -> remoteagent.core.v1.AttachmentDraftItemView
+	17, // 37: remoteagent.core.v1.AttachmentDraftView.images:type_name -> remoteagent.core.v1.AttachmentDraftItemView
+	59, // 38: remoteagent.core.v1.AttachmentDraftView.send_blocked_reason:type_name -> remoteagent.core.v1.Text
+	59, // 39: remoteagent.core.v1.AttachmentDraftView.images_pick_blocked_reason:type_name -> remoteagent.core.v1.Text
+	59, // 40: remoteagent.core.v1.AttachmentDraftView.files_pick_blocked_reason:type_name -> remoteagent.core.v1.Text
+	59, // 41: remoteagent.core.v1.AttachmentDraftView.gallery_blocked_reason:type_name -> remoteagent.core.v1.Text
+	18, // 42: remoteagent.core.v1.AttachmentDraftView.image_viewer:type_name -> remoteagent.core.v1.DraftImageViewerView
+	17, // 43: remoteagent.core.v1.AttachmentDraftView.thumbs:type_name -> remoteagent.core.v1.AttachmentDraftItemView
+	17, // 44: remoteagent.core.v1.AttachmentDraftView.file_chips:type_name -> remoteagent.core.v1.AttachmentDraftItemView
+	59, // 45: remoteagent.core.v1.AttachmentDraftView.banner_text:type_name -> remoteagent.core.v1.Text
+	59, // 46: remoteagent.core.v1.AttachmentDraftView.attach_blocked_reason:type_name -> remoteagent.core.v1.Text
+	12, // 47: remoteagent.core.v1.AttachmentDraftScreenRequest.scope:type_name -> remoteagent.core.v1.DraftScope
+	19, // 48: remoteagent.core.v1.AttachmentDraftViewModel.draft:type_name -> remoteagent.core.v1.AttachmentDraftView
+	7,  // 49: remoteagent.core.v1.DraftStorageEntry.bucket:type_name -> remoteagent.core.v1.DraftStorageBucket
+	23, // 50: remoteagent.core.v1.DraftStorageListedEvent.entries:type_name -> remoteagent.core.v1.DraftStorageEntry
+	6,  // 51: remoteagent.core.v1.DraftStorageListedEvent.error_kind:type_name -> remoteagent.core.v1.AttachmentIOErrorKind
+	7,  // 52: remoteagent.core.v1.DraftStorageReadResultEvent.bucket:type_name -> remoteagent.core.v1.DraftStorageBucket
+	6,  // 53: remoteagent.core.v1.DraftStorageReadResultEvent.error_kind:type_name -> remoteagent.core.v1.AttachmentIOErrorKind
+	7,  // 54: remoteagent.core.v1.DraftStorageWriteResultEvent.bucket:type_name -> remoteagent.core.v1.DraftStorageBucket
+	6,  // 55: remoteagent.core.v1.DraftStorageWriteResultEvent.error_kind:type_name -> remoteagent.core.v1.AttachmentIOErrorKind
+	12, // 56: remoteagent.core.v1.DraftOpenAction.scope:type_name -> remoteagent.core.v1.DraftScope
+	12, // 57: remoteagent.core.v1.DraftSetTextAction.scope:type_name -> remoteagent.core.v1.DraftScope
+	12, // 58: remoteagent.core.v1.DraftAppendTextAction.scope:type_name -> remoteagent.core.v1.DraftScope
+	12, // 59: remoteagent.core.v1.DraftReserveSlotsAction.scope:type_name -> remoteagent.core.v1.DraftScope
+	12, // 60: remoteagent.core.v1.DraftReleaseSlotsAction.scope:type_name -> remoteagent.core.v1.DraftScope
+	10, // 61: remoteagent.core.v1.DraftPickedItem.candidate:type_name -> remoteagent.core.v1.AttachmentCandidateInput
+	12, // 62: remoteagent.core.v1.DraftAddItemsAction.scope:type_name -> remoteagent.core.v1.DraftScope
+	32, // 63: remoteagent.core.v1.DraftAddItemsAction.items:type_name -> remoteagent.core.v1.DraftPickedItem
+	12, // 64: remoteagent.core.v1.DraftRemoveItemAction.scope:type_name -> remoteagent.core.v1.DraftScope
+	12, // 65: remoteagent.core.v1.DraftRetryItemAction.scope:type_name -> remoteagent.core.v1.DraftScope
+	12, // 66: remoteagent.core.v1.DraftSetOriginalAction.scope:type_name -> remoteagent.core.v1.DraftScope
+	12, // 67: remoteagent.core.v1.DraftShowNoticeAction.scope:type_name -> remoteagent.core.v1.DraftScope
+	12, // 68: remoteagent.core.v1.AttachmentPauseUploadAction.scope:type_name -> remoteagent.core.v1.DraftScope
+	12, // 69: remoteagent.core.v1.AttachmentResumeUploadAction.scope:type_name -> remoteagent.core.v1.DraftScope
+	12, // 70: remoteagent.core.v1.AttachmentPrepareImageResultEvent.scope:type_name -> remoteagent.core.v1.DraftScope
+	60, // 71: remoteagent.core.v1.AttachmentPrepareImageResultEvent.format:type_name -> remoteagent.v1.ImageFormat
+	6,  // 72: remoteagent.core.v1.AttachmentPrepareImageResultEvent.error_kind:type_name -> remoteagent.core.v1.AttachmentIOErrorKind
+	12, // 73: remoteagent.core.v1.AttachmentHashFileResultEvent.scope:type_name -> remoteagent.core.v1.DraftScope
+	6,  // 74: remoteagent.core.v1.AttachmentHashFileResultEvent.error_kind:type_name -> remoteagent.core.v1.AttachmentIOErrorKind
+	12, // 75: remoteagent.core.v1.AttachmentReadChunkResultEvent.scope:type_name -> remoteagent.core.v1.DraftScope
+	6,  // 76: remoteagent.core.v1.AttachmentReadChunkResultEvent.error_kind:type_name -> remoteagent.core.v1.AttachmentIOErrorKind
+	61, // 77: remoteagent.core.v1.DraftSendSessionAction.mode:type_name -> remoteagent.v1.SendMode
+	12, // 78: remoteagent.core.v1.DraftImageViewerOpenAction.scope:type_name -> remoteagent.core.v1.DraftScope
+	12, // 79: remoteagent.core.v1.DraftImageViewerNavigateAction.scope:type_name -> remoteagent.core.v1.DraftScope
+	12, // 80: remoteagent.core.v1.DraftImageViewerCloseAction.scope:type_name -> remoteagent.core.v1.DraftScope
+	7,  // 81: remoteagent.core.v1.DraftStorageReadEffect.bucket:type_name -> remoteagent.core.v1.DraftStorageBucket
+	7,  // 82: remoteagent.core.v1.DraftStorageWriteEffect.bucket:type_name -> remoteagent.core.v1.DraftStorageBucket
+	7,  // 83: remoteagent.core.v1.DraftStorageDeleteEffect.bucket:type_name -> remoteagent.core.v1.DraftStorageBucket
+	12, // 84: remoteagent.core.v1.AttachmentPrepareImageEffect.scope:type_name -> remoteagent.core.v1.DraftScope
+	12, // 85: remoteagent.core.v1.AttachmentHashFileEffect.scope:type_name -> remoteagent.core.v1.DraftScope
+	12, // 86: remoteagent.core.v1.AttachmentReadChunkEffect.scope:type_name -> remoteagent.core.v1.DraftScope
+	4,  // 87: remoteagent.core.v1.AttachmentReadChunkEffect.kind:type_name -> remoteagent.core.v1.AttachmentItemKind
+	88, // [88:88] is the sub-list for method output_type
+	88, // [88:88] is the sub-list for method input_type
+	88, // [88:88] is the sub-list for extension type_name
+	88, // [88:88] is the sub-list for extension extendee
+	0,  // [0:88] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_attachments_proto_init() }
@@ -5059,15 +5517,14 @@ func file_remoteagent_core_v1_attachments_proto_init() {
 	if File_remoteagent_core_v1_attachments_proto != nil {
 		return
 	}
-	file_remoteagent_core_v1_attachments_view_proto_init()
 	file_remoteagent_core_v1_text_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_remoteagent_core_v1_attachments_proto_rawDesc), len(file_remoteagent_core_v1_attachments_proto_rawDesc)),
-			NumEnums:      5,
-			NumMessages:   49,
+			NumEnums:      8,
+			NumMessages:   51,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

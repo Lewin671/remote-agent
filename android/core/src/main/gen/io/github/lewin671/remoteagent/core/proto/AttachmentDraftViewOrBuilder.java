@@ -363,4 +363,10 @@ public interface AttachmentDraftViewOrBuilder extends
    * @return The attachBlockedReason.
    */
   io.github.lewin671.remoteagent.core.proto.Text getAttachBlockedReason();
+
+  /**
+   * <code>int64 max_file_bytes = 50 [json_name = "maxFileBytes"];</code>
+   * @return The maxFileBytes.
+   */
+  long getMaxFileBytes();
 }

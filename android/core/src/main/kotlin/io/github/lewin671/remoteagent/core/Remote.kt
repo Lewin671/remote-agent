@@ -378,7 +378,7 @@ class Remote(
     fun watchSession(sid: String, initialWindow: SessionWindowRequest? = null): Flow<SessionViewModel> = coreHost.watchSession(sid, initialWindow)
     fun currentSessionView(sid: String): SessionViewModel? = coreHost.currentSessionView(sid)
     fun updateSessionWindow(sid: String, window: SessionWindowRequest) = coreHost.updateSessionWindow(sid, window)
-    fun openSession(sid: String, refreshModels: Boolean = false, refreshSettings: Boolean = false) = coreHost.openSession(sid, refreshModels, refreshSettings)
+    fun openSession(sid: String, refreshModels: Boolean = false) = coreHost.openSession(sid, refreshModels)
     fun abandonSessionCommand(sid: String, slotKey: String) = coreHost.abandonSessionCommand(sid, slotKey)
     fun cancelTrayItem(sid: String, requestId: String) = coreHost.cancelTrayItem(sid, requestId)
     fun ignoreTrayItem(sid: String, requestId: String) = coreHost.ignoreTrayItem(sid, requestId)
@@ -673,7 +673,6 @@ class Remote(
                 StreamClosedEvent.newBuilder()
                     .setLegId(legId)
                     .setReason(StreamCloseReason.STREAM_CLOSE_REASON_TRANSPORT_ERROR)
-                    .setDiagnosticDetail("missing_hello_frame")
                     .build(),
             )
             return
@@ -833,17 +832,11 @@ class Remote(
                         err != null -> StreamCloseReason.STREAM_CLOSE_REASON_TRANSPORT_ERROR
                         else -> StreamCloseReason.STREAM_CLOSE_REASON_DISCONNECTED
                     }
-                    val detail = when {
-                        overflowed.get() -> "stream_overflow"
-                        err != null -> err.javaClass.simpleName + (err.message?.takeIf { it.isNotEmpty() }?.let { ": $it" } ?: "")
-                        else -> ""
-                    }
                     onClosed(
                         StreamClosedEvent.newBuilder()
                             .setLegId(legId)
                             .setReason(reason)
                             .setWsCloseCode(if (code > 0) code else 0)
-                            .setDiagnosticDetail(detail)
                             .build(),
                     )
                 }

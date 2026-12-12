@@ -9,6 +9,7 @@ import (
 	"sort"
 	"testing"
 
+	goldenv1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/golden/v1"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
@@ -103,15 +104,15 @@ func TestScreenGoldens(t *testing.T) {
 			}
 			guard := newRenderCompletenessGuard(c, extraProbes...)
 
-			actualPB := &corev1.ScreenGoldenFile{
-				Steps: make([]*corev1.ScreenGoldenStep, 0, len(in.Steps)),
+			actualPB := &goldenv1.ScreenGoldenFile{
+				Steps: make([]*goldenv1.ScreenGoldenStep, 0, len(in.Steps)),
 			}
 			seenViews := make(map[string]int)
 
 			for i, step := range in.Steps {
 				ev := unmarshalGoldenJSON[corev1.Event](t, step.Event)
 				effects := guard.Dispatch(t, fmt.Sprintf("%s#step%d", name, i), ev)
-				stepPB := &corev1.ScreenGoldenStep{
+				stepPB := &goldenv1.ScreenGoldenStep{
 					Effects: effects,
 				}
 				if len(step.Views) > 0 {
@@ -119,7 +120,7 @@ func TestScreenGoldens(t *testing.T) {
 					// deterministic and matches sorted-key iteration on all clients.
 					probes := append([]screenProbe(nil), step.Views...)
 					sort.Slice(probes, func(a, b int) bool { return probes[a].Name < probes[b].Name })
-					stepPB.Views = make([]*corev1.ScreenGoldenView, 0, len(probes))
+					stepPB.Views = make([]*goldenv1.ScreenGoldenView, 0, len(probes))
 					for _, probe := range probes {
 						if probe.Name == "" {
 							t.Fatalf("step %d has empty view probe name", i)
@@ -133,7 +134,7 @@ func TestScreenGoldens(t *testing.T) {
 						if err != nil {
 							t.Fatalf("step %d view %s: %v", i, probe.Name, err)
 						}
-						stepPB.Views = append(stepPB.Views, &corev1.ScreenGoldenView{
+						stepPB.Views = append(stepPB.Views, &goldenv1.ScreenGoldenView{
 							Name:      probe.Name,
 							ViewModel: vm,
 						})
@@ -157,7 +158,7 @@ func TestScreenGoldens(t *testing.T) {
 			if err != nil {
 				t.Fatalf("read binary golden %s (run `%s` to generate): %v", goldenPBPath, updateGoldenCmd, err)
 			}
-			var wantPB corev1.ScreenGoldenFile
+			var wantPB goldenv1.ScreenGoldenFile
 			if err := proto.Unmarshal(wantPBBytes, &wantPB); err != nil {
 				t.Fatalf("unmarshal binary golden %s (run `%s` to regenerate): %v", goldenPBPath, updateGoldenCmd, err)
 			}

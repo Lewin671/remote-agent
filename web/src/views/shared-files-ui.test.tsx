@@ -91,7 +91,7 @@ function makeDemo(): DemoRemote {
 async function coreSharedFiles(r: DemoRemote, sessionId: string): Promise<SessionSharedFileItem[]> {
   const core = getCoreHost(r);
   core.watchSession(sessionId);
-  core.sessionOpen(sessionId, false, false);
+  core.sessionOpen(sessionId, false);
   await waitForDom(() => {
     const items = core.viewSession(sessionId).timeline?.items ?? [];
     expect(items.some((it) => it.kind.case === "sharedFiles")).toBe(true);

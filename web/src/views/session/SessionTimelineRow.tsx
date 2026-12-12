@@ -85,7 +85,6 @@ export function timelineContentVersion(
       }
       case "agentMessage":
         h = fnvMix(h, it.kind.value.markdown);
-        h = fnvMixInt(h, it.kind.value.intermediate ? 1 : 0);
         break;
       case "reasoning":
         h = fnvMix(h, it.kind.value.markdown);
@@ -301,7 +300,7 @@ export const TimelineRow = memo(function TimelineRow({
     case "agentMessage": {
       const a = item.kind.value;
       return (
-        <div className={"ai" + (a.intermediate ? " commentary" : "")}>
+        <div className="ai">
           <Markdown doc={a.document} text={a.markdown} />
         </div>
       );

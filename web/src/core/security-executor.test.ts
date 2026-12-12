@@ -26,7 +26,6 @@ import { saveLoginToken, SecurityStoreV4 } from "./security-store-v4";
 import {
   CryptoBatchAeadOpenItemSchema,
   CryptoBatchAeadSealItemSchema,
-  CryptoBatchSha256ItemSchema,
   CryptoBatchVerifyItemSchema,
   SecurityCryptoBatchEffectSchema,
   SecurityCryptoBatchItemSchema,
@@ -182,7 +181,7 @@ describe("WebSecurityExecutor", () => {
     expect(noKey.value.error).toBeTruthy();
   });
 
-  it("executes mixed verify, aeadSeal, aeadOpen, and sha256 items in cryptoBatch", async () => {
+  it("executes mixed verify, aeadSeal, and aeadOpen items in cryptoBatch", async () => {
     const keyPair = await crypto.subtle.generateKey("Ed25519", false, ["sign", "verify"]) as CryptoKeyPair;
     const rawPub = new Uint8Array(await crypto.subtle.exportKey("raw", keyPair.publicKey));
     const msg = utf8("batch-verify-msg");
@@ -194,8 +193,6 @@ describe("WebSecurityExecutor", () => {
     const nonce = crypto.getRandomValues(new Uint8Array(12));
     const aad = utf8("batch-aad");
     const plain = utf8("batch-secret-payload");
-    const shaIn = utf8("batch-digest-input");
-    const expectedSha = new Uint8Array(await crypto.subtle.digest("SHA-256", shaIn));
 
     const log = createEventLog();
     const exec = track(new WebSecurityExecutor({
@@ -216,9 +213,6 @@ describe("WebSecurityExecutor", () => {
         create(SecurityCryptoBatchItemSchema, {
           kind: { case: "verify", value: create(CryptoBatchVerifyItemSchema, { publicKey: rawPub, message: msg, signature: badSig }) },
         }),
-        create(SecurityCryptoBatchItemSchema, {
-          kind: { case: "sha256", value: create(CryptoBatchSha256ItemSchema, { data: shaIn }) },
-        }),
       ],
     }));
 
@@ -226,12 +220,10 @@ describe("WebSecurityExecutor", () => {
     if (batch1.case !== "securityCryptoBatchDone") throw new Error("unexpected event");
     expect(batch1.value.error).toBe("");
     const r1 = batch1.value.results;
-    expect(r1).toHaveLength(4);
+    expect(r1).toHaveLength(3);
     expect(r1[0].ok).toBe(true);
     expect(r1[1].ok).toBe(true);
     expect(r1[2].ok).toBe(false);
-    expect(r1[3].ok).toBe(true);
-    expect(new Uint8Array(r1[3].data)).toEqual(expectedSha);
 
     const ct = new Uint8Array(r1[0].data);
     await exec.cryptoBatch(create(SecurityCryptoBatchEffectSchema, {

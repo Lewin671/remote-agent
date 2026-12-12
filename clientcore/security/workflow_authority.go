@@ -582,7 +582,7 @@ func (t *adoptCreationTask) step(e *Engine, ev *secEvent) error {
 		e.fireNotifyRecord(t.rec, t.genesis, t.rev)
 		e.okTarget(t.target, &WorkflowResult{
 			CodeSaved: t.op.CodeSaved, NeedsRecoveryRotation: !t.op.CodeSaved,
-			AccountAdopted: &corev1.SecurityAccountAdopted{Server: t.op.Server, DeviceId: t.op.MemberID, AccountId: t.pin.Account, NeedsRecoveryRotation: !t.op.CodeSaved},
+			AccountAdopted: &AccountAdopted{Server: t.op.Server, DeviceId: t.op.MemberID, AccountId: t.pin.Account, NeedsRecoveryRotation: !t.op.CodeSaved},
 		})
 	}
 	return nil
@@ -957,11 +957,11 @@ func (t *confirmCodeTask) step(e *Engine, ev *secEvent) error {
 	return nil
 }
 
-func (e *Engine) verifiedHandoffCandidates(devices []DeviceOfferInfo) []*corev1.SecurityHandoffCandidate {
+func (e *Engine) verifiedHandoffCandidates(devices []DeviceOfferInfo) []*HandoffCandidate {
 	if !e.hasHead {
 		return nil
 	}
-	var out []*corev1.SecurityHandoffCandidate
+	var out []*HandoffCandidate
 	for _, d := range devices {
 		ed := d.RecoveryEd
 		if len(ed) != 32 && d.Meta != nil && len(d.Meta.HandoffRecoveryEd) == 32 {
@@ -971,7 +971,7 @@ func (e *Engine) verifiedHandoffCandidates(devices []DeviceOfferInfo) []*corev1.
 			continue
 		}
 		if m, ok := e.head.Core.Member(d.ID); ok && m.Kind == devicesec.Client {
-			out = append(out, &corev1.SecurityHandoffCandidate{
+			out = append(out, &HandoffCandidate{
 				DeviceId:    d.ID,
 				RecoveryEd:  slices.Clone(ed),
 				DisplayName: handoffCandidateDisplayName(d.ID, d.Meta),
@@ -1083,8 +1083,8 @@ type handoffAuthorityTask struct {
 	incomingID string
 }
 
-func (t *handoffAuthorityTask) proceed(e *Engine, list []*corev1.SecurityHandoffCandidate) error {
-	var offer *corev1.SecurityHandoffCandidate
+func (t *handoffAuthorityTask) proceed(e *Engine, list []*HandoffCandidate) error {
+	var offer *HandoffCandidate
 	for _, c := range list {
 		if c.DeviceId == t.incomingID {
 			offer = c
@@ -1463,7 +1463,7 @@ func (t *checkExitAdviceTask) step(e *Engine, ev *secEvent) error {
 		}
 		// Compute advice purely from storage without mutating live Engine/workflowState.
 		e.emitActionResult(t.actionID, &WorkflowResult{
-			ExitAdvice: &corev1.SecurityExitAdvice{
+			ExitAdvice: &ExitAdvice{
 				Authority:  recordIndicatesAuthority(rec),
 				Unresolved: op != nil || intent != nil,
 			},
@@ -1472,7 +1472,7 @@ func (t *checkExitAdviceTask) step(e *Engine, ev *secEvent) error {
 	}
 	wf := e.ensureWF()
 	e.emitActionResult(t.actionID, &WorkflowResult{
-		ExitAdvice: &corev1.SecurityExitAdvice{
+		ExitAdvice: &ExitAdvice{
 			Authority:  e.recordIndicatesAuthority(),
 			Unresolved: wf.pendingOp != nil || wf.regIntent != nil,
 		},

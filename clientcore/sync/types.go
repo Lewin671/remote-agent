@@ -1070,8 +1070,6 @@ func (e *Engine) handleEvent(ev *corev1.Event) (consumed bool, res StepResult) {
 			e.handleTransportConfig(ctx, k.TransportConfig)
 		case *corev1.TransportEvent_DirectPreferencesLoaded:
 			e.handleDirectPreferencesLoaded(ctx, k.DirectPreferencesLoaded)
-		case *corev1.TransportEvent_DirectSignalDelivery:
-			e.handleDirectSignalDelivery(ctx, k.DirectSignalDelivery)
 		case *corev1.TransportEvent_DirectPcCreated:
 			e.handleDirectPcCreated(ctx, k.DirectPcCreated)
 		case *corev1.TransportEvent_DirectPcDescription:

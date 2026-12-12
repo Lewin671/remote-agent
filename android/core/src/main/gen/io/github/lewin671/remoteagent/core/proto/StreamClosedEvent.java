@@ -15,7 +15,6 @@ public  final class StreamClosedEvent extends
     // @@protoc_insertion_point(message_implements:remoteagent.core.v1.StreamClosedEvent)
     StreamClosedEventOrBuilder {
   private StreamClosedEvent() {
-    diagnosticDetail_ = "";
   }
   public static final int LEG_ID_FIELD_NUMBER = 1;
   private long legId_;
@@ -109,74 +108,6 @@ public  final class StreamClosedEvent extends
   private void clearWsCloseCode() {
 
     wsCloseCode_ = 0;
-  }
-
-  public static final int DIAGNOSTIC_DETAIL_FIELD_NUMBER = 8;
-  private java.lang.String diagnosticDetail_;
-  /**
-   * <pre>
-   * Locale-independent ASCII diagnostic detail for logs/diagnostics only (never shown in UI).
-   * </pre>
-   *
-   * <code>string diagnostic_detail = 8 [json_name = "diagnosticDetail"];</code>
-   * @return The diagnosticDetail.
-   */
-  @java.lang.Override
-  public java.lang.String getDiagnosticDetail() {
-    return diagnosticDetail_;
-  }
-  /**
-   * <pre>
-   * Locale-independent ASCII diagnostic detail for logs/diagnostics only (never shown in UI).
-   * </pre>
-   *
-   * <code>string diagnostic_detail = 8 [json_name = "diagnosticDetail"];</code>
-   * @return The bytes for diagnosticDetail.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getDiagnosticDetailBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(diagnosticDetail_);
-  }
-  /**
-   * <pre>
-   * Locale-independent ASCII diagnostic detail for logs/diagnostics only (never shown in UI).
-   * </pre>
-   *
-   * <code>string diagnostic_detail = 8 [json_name = "diagnosticDetail"];</code>
-   * @param value The diagnosticDetail to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setDiagnosticDetail(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    diagnosticDetail_ = value;
-  }
-  /**
-   * <pre>
-   * Locale-independent ASCII diagnostic detail for logs/diagnostics only (never shown in UI).
-   * </pre>
-   *
-   * <code>string diagnostic_detail = 8 [json_name = "diagnosticDetail"];</code>
-   */
-  private void clearDiagnosticDetail() {
-
-    diagnosticDetail_ = getDefaultInstance().getDiagnosticDetail();
-  }
-  /**
-   * <pre>
-   * Locale-independent ASCII diagnostic detail for logs/diagnostics only (never shown in UI).
-   * </pre>
-   *
-   * <code>string diagnostic_detail = 8 [json_name = "diagnosticDetail"];</code>
-   * @param value The bytes for diagnosticDetail to set.
-   */
-  private void setDiagnosticDetailBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    diagnosticDetail_ = value.toStringUtf8();
-
   }
 
   public static io.github.lewin671.remoteagent.core.proto.StreamClosedEvent parseFrom(
@@ -378,75 +309,6 @@ public  final class StreamClosedEvent extends
       return this;
     }
 
-    /**
-     * <pre>
-     * Locale-independent ASCII diagnostic detail for logs/diagnostics only (never shown in UI).
-     * </pre>
-     *
-     * <code>string diagnostic_detail = 8 [json_name = "diagnosticDetail"];</code>
-     * @return The diagnosticDetail.
-     */
-    @java.lang.Override
-    public java.lang.String getDiagnosticDetail() {
-      return instance.getDiagnosticDetail();
-    }
-    /**
-     * <pre>
-     * Locale-independent ASCII diagnostic detail for logs/diagnostics only (never shown in UI).
-     * </pre>
-     *
-     * <code>string diagnostic_detail = 8 [json_name = "diagnosticDetail"];</code>
-     * @return The bytes for diagnosticDetail.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getDiagnosticDetailBytes() {
-      return instance.getDiagnosticDetailBytes();
-    }
-    /**
-     * <pre>
-     * Locale-independent ASCII diagnostic detail for logs/diagnostics only (never shown in UI).
-     * </pre>
-     *
-     * <code>string diagnostic_detail = 8 [json_name = "diagnosticDetail"];</code>
-     * @param value The diagnosticDetail to set.
-     * @return This builder for chaining.
-     */
-    public Builder setDiagnosticDetail(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setDiagnosticDetail(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * Locale-independent ASCII diagnostic detail for logs/diagnostics only (never shown in UI).
-     * </pre>
-     *
-     * <code>string diagnostic_detail = 8 [json_name = "diagnosticDetail"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearDiagnosticDetail() {
-      copyOnWrite();
-      instance.clearDiagnosticDetail();
-      return this;
-    }
-    /**
-     * <pre>
-     * Locale-independent ASCII diagnostic detail for logs/diagnostics only (never shown in UI).
-     * </pre>
-     *
-     * <code>string diagnostic_detail = 8 [json_name = "diagnosticDetail"];</code>
-     * @param value The bytes for diagnosticDetail to set.
-     * @return This builder for chaining.
-     */
-    public Builder setDiagnosticDetailBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setDiagnosticDetailBytes(value);
-      return this;
-    }
-
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.StreamClosedEvent)
   }
   @java.lang.Override
@@ -466,11 +328,10 @@ public  final class StreamClosedEvent extends
             "legId_",
             "reason_",
             "wsCloseCode_",
-            "diagnosticDetail_",
           };
           java.lang.String info =
-              "\u0000\u0004\u0000\u0000\u0001\b\u0004\u0000\u0000\u0000\u0001\u0003\u0006\f\u0007" +
-              "\u000b\b\u0208";
+              "\u0000\u0003\u0000\u0000\u0001\u0007\u0003\u0000\u0000\u0000\u0001\u0003\u0006\f" +
+              "\u0007\u000b";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

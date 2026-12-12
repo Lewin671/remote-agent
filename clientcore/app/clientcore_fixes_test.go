@@ -818,28 +818,26 @@ func TestDraftClearWhileLoadingPendingSendReleaseAndFrozenCreateReplay(t *testin
 	c := h.core
 	scope := &corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION, Id: h.sessionID}
 
-	// 1. DraftClear while loadState == draftLoadLoading prevents resurrection on read result.
+	// 1. DraftClearAll while loadState == draftLoadLoading prevents resurrection on read result.
 	d := c.ensureDraftState(scope)
 	d.loadState = draftLoadLoading
 	d.activeLoadOpID = 77
 
 	clearBatch := h.dispatch(&corev1.Event{
-		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftClear{
-			DraftClear: &corev1.DraftClearAction{Scope: scope},
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftClearAll{
+			DraftClearAll: &corev1.DraftClearAllAction{},
 		}}},
 	})
-	if d.activeLoadOpID != 0 || d.loadState != draftLoadLoaded {
-		t.Fatalf("expected DraftClear to cancel active load and mark loaded, got op=%d state=%v", d.activeLoadOpID, d.loadState)
-	}
-	sawDelete := false
+	sawClearAll := false
 	for _, eff := range clearBatch.GetEffects() {
-		if eff.GetMedia().GetDraftStorageDelete() != nil {
-			sawDelete = true
+		if eff.GetMedia().GetDraftStorageClearAll() != nil {
+			sawClearAll = true
 		}
 	}
-	if !sawDelete {
-		t.Fatal("expected DraftClear during loading to schedule DraftStorageDelete for cleared draft")
+	if !sawClearAll {
+		t.Fatal("expected DraftClearAll during loading to schedule DraftStorageClearAll")
 	}
+	d = c.ensureDraftState(scope)
 	rawDisk := mustMarshal(&corev1.PersistedDraftRecord{Text: "resurrected text"})
 	h.dispatch(&corev1.Event{
 		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageReadResult{

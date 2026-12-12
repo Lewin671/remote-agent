@@ -79,7 +79,8 @@ message DirectStatsPair {
 }
 
 message DirectStatsReport {
-  string ice_state = 1;
+  reserved 1;
+  reserved "ice_state";
   string dtls_state = 2;
   string dc_state = 3;
   repeated DirectStatsPair pairs = 4;
@@ -96,12 +97,6 @@ message TransportConfigEvent {
   string server_host = 4;
   string configured_stun = 5;
   string platform_agent = 6;
-}
-
-message DirectSignalDeliveryEvent {
-  bytes frame_id = 1;
-  uint32 status = 2;
-  uint64 retry_after_ms = 3;
 }
 
 message DirectPcCreatedEvent {

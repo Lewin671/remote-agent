@@ -134,7 +134,7 @@ type SecurityUIState struct {
 	DeleteAccountError   *corev1.Text
 
 	// Handoff
-	HandoffCandidates       []*corev1.SecurityHandoffCandidate
+	HandoffCandidates       []*security.HandoffCandidate
 	HandoffConfirmTargetID  string
 	HandoffPreparedCode     string
 	HandoffCodeSaved        bool
@@ -234,9 +234,9 @@ func DecorateWorkflowResult(
 	return nil
 }
 
-// DeriveRecoveryPhase maps live SecurityRecoveryInfo and/or persisted pendingOp into
+// DeriveRecoveryPhase maps live RecoveryInfo and/or persisted pendingOp into
 // Core's single SecurityRecoveryPhase enum.
-func DeriveRecoveryPhase(rec *corev1.SecurityRecoveryInfo, pendingOp *corev1.SecurityPendingOpSummary) corev1.SecurityRecoveryPhase {
+func DeriveRecoveryPhase(rec *security.RecoveryInfo, pendingOp *corev1.SecurityPendingOpSummary) corev1.SecurityRecoveryPhase {
 	if rec != nil && rec.RecoveryPhase != corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_UNSPECIFIED {
 		return rec.RecoveryPhase
 	}

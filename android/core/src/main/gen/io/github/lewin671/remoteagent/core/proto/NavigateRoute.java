@@ -23,14 +23,6 @@ public enum NavigateRoute
    * <code>NAVIGATE_ROUTE_PROJECT = 2;</code>
    */
   NAVIGATE_ROUTE_PROJECT(2),
-  /**
-   * <code>NAVIGATE_ROUTE_MACHINE_SETTINGS = 3;</code>
-   */
-  NAVIGATE_ROUTE_MACHINE_SETTINGS(3),
-  /**
-   * <code>NAVIGATE_ROUTE_MACHINE_STATUS = 4;</code>
-   */
-  NAVIGATE_ROUTE_MACHINE_STATUS(4),
   UNRECOGNIZED(-1),
   ;
 
@@ -46,14 +38,6 @@ public enum NavigateRoute
    * <code>NAVIGATE_ROUTE_PROJECT = 2;</code>
    */
   public static final int NAVIGATE_ROUTE_PROJECT_VALUE = 2;
-  /**
-   * <code>NAVIGATE_ROUTE_MACHINE_SETTINGS = 3;</code>
-   */
-  public static final int NAVIGATE_ROUTE_MACHINE_SETTINGS_VALUE = 3;
-  /**
-   * <code>NAVIGATE_ROUTE_MACHINE_STATUS = 4;</code>
-   */
-  public static final int NAVIGATE_ROUTE_MACHINE_STATUS_VALUE = 4;
 
 
   @java.lang.Override
@@ -80,8 +64,6 @@ public enum NavigateRoute
       case 0: return NAVIGATE_ROUTE_UNSPECIFIED;
       case 1: return NAVIGATE_ROUTE_SESSION;
       case 2: return NAVIGATE_ROUTE_PROJECT;
-      case 3: return NAVIGATE_ROUTE_MACHINE_SETTINGS;
-      case 4: return NAVIGATE_ROUTE_MACHINE_STATUS;
       default: return null;
     }
   }

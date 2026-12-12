@@ -3,7 +3,6 @@ syntax = "proto3";
 package remoteagent.core.v1;
 
 import "remoteagent/core/v1/attachments.proto";
-import "remoteagent/core/v1/attachments_view.proto";
 import "remoteagent/core/v1/connection_view.proto";
 import "remoteagent/core/v1/home_view.proto";
 import "remoteagent/core/v1/machine_view.proto";
@@ -41,8 +40,8 @@ message NewSessionScreenRequest {
 }
 
 message Screen {
-  reserved 4, 5;
-  reserved "sync_state", "session_data";
+  reserved 4, 5, 38;
+  reserved "sync_state", "session_data", "attachment_eval";
   oneof screen {
     HomeScreenRequest home = 1;
     ProjectScreenRequest project = 2;
@@ -55,7 +54,6 @@ message Screen {
     ClientDetailScreenRequest client_detail = 35;
     UsageScreenRequest usage = 36;
     DirectDiagnosticsScreenRequest direct_diagnostics = 37;
-    AttachmentEvalScreenRequest attachment_eval = 38;
     AttachmentDraftScreenRequest attachment_draft = 39;
     ConnectionScreenRequest connection = 40;
     SessionScreenRequest session = 10;
@@ -73,8 +71,8 @@ message Screen {
 }
 
 message ViewModel {
-  reserved 4, 5;
-  reserved "sync_state", "session_data";
+  reserved 4, 5, 38;
+  reserved "sync_state", "session_data", "attachment_eval";
   oneof view {
     HomeViewModel home = 1;
     ProjectViewModel project = 2;
@@ -87,7 +85,6 @@ message ViewModel {
     ClientDetailViewModel client_detail = 35;
     UsageViewModel usage = 36;
     DirectDiagnosticsViewModel direct_diagnostics = 37;
-    AttachmentEvalViewModel attachment_eval = 38;
     AttachmentDraftViewModel attachment_draft = 39;
     ConnectionViewModel connection = 40;
     SessionViewModel session = 10;
@@ -241,13 +238,11 @@ enum StreamCloseReason {
 }
 
 message StreamClosedEvent {
-  reserved 2, 3, 4, 5;
-  reserved "policy_violation", "error_code", "error", "unresolved_host";
+  reserved 2, 3, 4, 5, 8;
+  reserved "policy_violation", "error_code", "error", "unresolved_host", "diagnostic_detail";
   uint64 leg_id = 1;
   StreamCloseReason reason = 6;
   uint32 ws_close_code = 7;
-  // Locale-independent ASCII diagnostic detail for logs/diagnostics only (never shown in UI).
-  string diagnostic_detail = 8;
 }
 
 enum OutcomeSource {
@@ -465,8 +460,8 @@ message SessionEvent {
 }
 
 message MediaEvent {
-  reserved 8, 32;
-  reserved "shared_file_set_visible_session", "draft_dismiss_notice";
+  reserved 8, 22, 29, 32;
+  reserved "shared_file_set_visible_session", "draft_set_target_machine", "draft_clear", "draft_dismiss_notice";
   oneof event {
     SessionFetchImageAction session_fetch_image = 1;
     SharedFileConfigEvent shared_file_config = 2;
@@ -488,14 +483,12 @@ message MediaEvent {
     DraftStorageWriteResultEvent draft_storage_write_result = 19;
     DraftOpenAction draft_open = 20;
     DraftSetTextAction draft_set_text = 21;
-    DraftSetTargetMachineAction draft_set_target_machine = 22;
     DraftReserveSlotsAction draft_reserve_slots = 23;
     DraftReleaseSlotsAction draft_release_slots = 24;
     DraftAddItemsAction draft_add_items = 25;
     DraftRemoveItemAction draft_remove_item = 26;
     DraftRetryItemAction draft_retry_item = 27;
     DraftSetOriginalAction draft_set_original = 28;
-    DraftClearAction draft_clear = 29;
     DraftForgetSessionAction draft_forget_session = 30;
     DraftClearAllAction draft_clear_all = 31;
     AttachmentPauseUploadAction attachment_pause_upload = 33;
@@ -596,8 +589,8 @@ message SettingsEvent {
 }
 
 message TransportEvent {
-  reserved 10, 11;
-  reserved "direct_events_received", "direct_signal_received";
+  reserved 10, 11, 12;
+  reserved "direct_events_received", "direct_signal_received", "direct_signal_delivery";
   oneof event {
     StreamReadyEvent stream_ready = 1;
     StreamClosedEvent stream_closed = 2;
@@ -608,7 +601,6 @@ message TransportEvent {
     PushRpcAction push_rpc = 7;
     TransportConfigEvent transport_config = 8;
     DirectPreferencesLoadedEvent direct_preferences_loaded = 9;
-    DirectSignalDeliveryEvent direct_signal_delivery = 12;
     DirectPcCreatedEvent direct_pc_created = 13;
     DirectPcDescriptionEvent direct_pc_description = 14;
     DirectPcRemoteSetEvent direct_pc_remote_set = 15;
@@ -860,11 +852,11 @@ message SaveHomeScopeEffect {
 }
 
 enum NavigateRoute {
+  reserved 3, 4;
+  reserved "NAVIGATE_ROUTE_MACHINE_SETTINGS", "NAVIGATE_ROUTE_MACHINE_STATUS";
   NAVIGATE_ROUTE_UNSPECIFIED = 0;
   NAVIGATE_ROUTE_SESSION = 1;
   NAVIGATE_ROUTE_PROJECT = 2;
-  NAVIGATE_ROUTE_MACHINE_SETTINGS = 3;
-  NAVIGATE_ROUTE_MACHINE_STATUS = 4;
 }
 
 message NavigateEffect {

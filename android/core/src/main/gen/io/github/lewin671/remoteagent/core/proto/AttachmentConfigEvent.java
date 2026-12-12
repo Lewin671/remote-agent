@@ -114,44 +114,6 @@ public  final class AttachmentConfigEvent extends
     scanStorage_ = false;
   }
 
-  public static final int MAX_CHUNK_BYTES_FIELD_NUMBER = 4;
-  private int maxChunkBytes_;
-  /**
-   * <pre>
-   * Optional upper cap on upload chunk bytes (0 defaults to 768 KiB = 786432).
-   * </pre>
-   *
-   * <code>int32 max_chunk_bytes = 4 [json_name = "maxChunkBytes"];</code>
-   * @return The maxChunkBytes.
-   */
-  @java.lang.Override
-  public int getMaxChunkBytes() {
-    return maxChunkBytes_;
-  }
-  /**
-   * <pre>
-   * Optional upper cap on upload chunk bytes (0 defaults to 768 KiB = 786432).
-   * </pre>
-   *
-   * <code>int32 max_chunk_bytes = 4 [json_name = "maxChunkBytes"];</code>
-   * @param value The maxChunkBytes to set.
-   */
-  private void setMaxChunkBytes(int value) {
-    
-    maxChunkBytes_ = value;
-  }
-  /**
-   * <pre>
-   * Optional upper cap on upload chunk bytes (0 defaults to 768 KiB = 786432).
-   * </pre>
-   *
-   * <code>int32 max_chunk_bytes = 4 [json_name = "maxChunkBytes"];</code>
-   */
-  private void clearMaxChunkBytes() {
-
-    maxChunkBytes_ = 0;
-  }
-
   public static final int HAS_PERSISTED_PREPARED_IMAGES_FIELD_NUMBER = 5;
   private boolean hasPersistedPreparedImages_;
   /**
@@ -440,46 +402,6 @@ public  final class AttachmentConfigEvent extends
 
     /**
      * <pre>
-     * Optional upper cap on upload chunk bytes (0 defaults to 768 KiB = 786432).
-     * </pre>
-     *
-     * <code>int32 max_chunk_bytes = 4 [json_name = "maxChunkBytes"];</code>
-     * @return The maxChunkBytes.
-     */
-    @java.lang.Override
-    public int getMaxChunkBytes() {
-      return instance.getMaxChunkBytes();
-    }
-    /**
-     * <pre>
-     * Optional upper cap on upload chunk bytes (0 defaults to 768 KiB = 786432).
-     * </pre>
-     *
-     * <code>int32 max_chunk_bytes = 4 [json_name = "maxChunkBytes"];</code>
-     * @param value The maxChunkBytes to set.
-     * @return This builder for chaining.
-     */
-    public Builder setMaxChunkBytes(int value) {
-      copyOnWrite();
-      instance.setMaxChunkBytes(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * Optional upper cap on upload chunk bytes (0 defaults to 768 KiB = 786432).
-     * </pre>
-     *
-     * <code>int32 max_chunk_bytes = 4 [json_name = "maxChunkBytes"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearMaxChunkBytes() {
-      copyOnWrite();
-      instance.clearMaxChunkBytes();
-      return this;
-    }
-
-    /**
-     * <pre>
      * True when the shell persists prepared image bytes across restarts (mobile);
      * false when only original source blobs are persisted (web).
      * </pre>
@@ -586,13 +508,12 @@ public  final class AttachmentConfigEvent extends
             "persistDrafts_",
             "persistOutbox_",
             "scanStorage_",
-            "maxChunkBytes_",
             "hasPersistedPreparedImages_",
             "storageLockedByOther_",
           };
           java.lang.String info =
-              "\u0000\u0006\u0000\u0000\u0001\u0006\u0006\u0000\u0000\u0000\u0001\u0007\u0002\u0007" +
-              "\u0003\u0007\u0004\u0004\u0005\u0007\u0006\u0007";
+              "\u0000\u0005\u0000\u0000\u0001\u0006\u0005\u0000\u0000\u0000\u0001\u0007\u0002\u0007" +
+              "\u0003\u0007\u0005\u0007\u0006\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

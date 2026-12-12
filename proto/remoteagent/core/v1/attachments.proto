@@ -2,9 +2,81 @@ syntax = "proto3";
 
 package remoteagent.core.v1;
 
-import "remoteagent/core/v1/attachments_view.proto";
 import "remoteagent/core/v1/text.proto";
 import "remoteagent/v1/event.proto";
+
+// Stable user-facing image attachment error category shared across all three shells.
+enum ImageProblemKind {
+  IMAGE_PROBLEM_KIND_UNSPECIFIED = 0;
+  IMAGE_PROBLEM_KIND_ORIGINAL_TOO_LARGE = 1;
+  IMAGE_PROBLEM_KIND_DIMENSIONS = 2;
+  IMAGE_PROBLEM_KIND_SOURCE_MISSING = 3;
+  IMAGE_PROBLEM_KIND_DECODE = 4;
+  IMAGE_PROBLEM_KIND_STORAGE_FULL = 5;
+  IMAGE_PROBLEM_KIND_UPLOAD_FAILED = 6;
+  IMAGE_PROBLEM_KIND_PROCESSING_FAILED = 7;
+  IMAGE_PROBLEM_KIND_COMPRESSED_TOO_LARGE = 8;
+}
+
+// How a picked attachment candidate should be routed by the shell's draft/upload pipeline.
+enum AttachmentCandidateRoute {
+  ATTACHMENT_CANDIDATE_ROUTE_UNSPECIFIED = 0;
+  ATTACHMENT_CANDIDATE_ROUTE_IMAGE = 1;
+  ATTACHMENT_CANDIDATE_ROUTE_VIDEO_FILE = 2;
+  ATTACHMENT_CANDIDATE_ROUTE_FILE = 3;
+  ATTACHMENT_CANDIDATE_ROUTE_REJECTED = 4;
+}
+
+// Why a picked attachment candidate was rejected.
+enum AttachmentRejectKind {
+  ATTACHMENT_REJECT_KIND_UNSPECIFIED = 0;
+  ATTACHMENT_REJECT_KIND_IMAGES_UNSUPPORTED = 1;
+  ATTACHMENT_REJECT_KIND_FILES_UNSUPPORTED = 2;
+  ATTACHMENT_REJECT_KIND_DIRECTORY = 3;
+  ATTACHMENT_REJECT_KIND_IMAGE_LIMIT = 4;
+  ATTACHMENT_REJECT_KIND_FILE_LIMIT = 5;
+  ATTACHMENT_REJECT_KIND_SIZE_UNKNOWN = 6;
+  ATTACHMENT_REJECT_KIND_FILE_TOO_LARGE = 7;
+  ATTACHMENT_REJECT_KIND_FILENAME_INVALID = 8;
+}
+
+// Structured input for Core's image error classifier.
+message ImageProblemInput {
+  ImageProblemKind explicit_kind = 1;
+  reserved 2;
+  reserved "local_key";
+  string error_code = 3;
+  string raw_diagnostic = 4;
+  bool is_reading_source = 5;
+}
+
+// Classified user-facing image problem returned by Core.
+message ImageProblemView {
+  ImageProblemKind kind = 1;
+  Text message = 2;
+  bool retryable = 3;
+}
+
+// One candidate picked from the photo library, file picker, clipboard, or drag-and-drop.
+message AttachmentCandidateInput {
+  string name = 1;
+  string mime_type = 2;
+  int64 size_bytes = 3;
+  bool size_unknown = 4;
+  bool is_directory = 5;
+  bool force_file = 6;
+}
+
+// Core's routing and validation verdict for one picked candidate.
+message AttachmentCandidateDecision {
+  AttachmentCandidateRoute route = 1;
+  bool accepted = 2;
+  AttachmentRejectKind reject_kind = 3;
+  Text reject_reason = 4;
+  string display_name = 5;
+  string formatted_size = 6;
+  bool is_video = 7;
+}
 
 // ---- Scope, Item State, and Structured Platform I/O Error Enums ----
 
@@ -216,6 +288,7 @@ message AttachmentDraftView {
   bool banner_can_retry = 47;
   bool can_attach = 48;
   Text attach_blocked_reason = 49;
+  int64 max_file_bytes = 50;
 }
 
 message AttachmentDraftScreenRequest {
@@ -231,13 +304,13 @@ message AttachmentDraftViewModel {
 // Configures Core-managed upload, draft tray, outbox, and composer-draft persistence.
 // All platform differences are expressed strictly via this config; Core has no platform branches.
 message AttachmentConfigEvent {
+  reserved 4;
+  reserved "max_chunk_bytes";
   bool persist_drafts = 1;
   bool persist_outbox = 2;
   // When true, Core immediately emits DraftStorageListEffect to recover persisted outbox
   // records (and prune corrupt/legacy entries).
   bool scan_storage = 3;
-  // Optional upper cap on upload chunk bytes (0 defaults to 768 KiB = 786432).
-  int32 max_chunk_bytes = 4;
   // True when the shell persists prepared image bytes across restarts (mobile);
   // false when only original source blobs are persisted (web).
   bool has_persisted_prepared_images = 5;
@@ -305,11 +378,6 @@ message DraftAppendTextAction {
   string machine_id = 3;
 }
 
-message DraftSetTargetMachineAction {
-  DraftScope scope = 1;
-  string machine_id = 2;
-}
-
 message DraftReserveSlotsAction {
   DraftScope scope = 1;
   string reservation_id = 2;
@@ -351,10 +419,6 @@ message DraftRetryItemAction {
 message DraftSetOriginalAction {
   DraftScope scope = 1;
   bool original = 2;
-}
-
-message DraftClearAction {
-  DraftScope scope = 1;
 }
 
 message DraftForgetSessionAction {

@@ -122,13 +122,13 @@ func TestCollectViewerImagesIncludesCollapsedScheduledGroupAndToolGroupSeqs(t *t
 	}
 	items := []*corev1.SessionTimelineItem{
 		{
-			Seq: 1, TimestampMs: 100,
+			Seq: 1,
 			Kind: &corev1.SessionTimelineItem_UserMessage{
 				UserMessage: &corev1.SessionUserMessageItem{},
 			},
 		},
 		{
-			Seq: 2, EndSeq: 4, TimestampMs: 200,
+			Seq: 2, EndSeq: 4,
 			Kind: &corev1.SessionTimelineItem_ToolGroup{
 				ToolGroup: &corev1.SessionToolGroupItem{
 					Calls: []*corev1.SessionToolCallItem{
@@ -139,14 +139,14 @@ func TestCollectViewerImagesIncludesCollapsedScheduledGroupAndToolGroupSeqs(t *t
 			},
 		},
 		{
-			Seq: 5, EndSeq: 8, TimestampMs: 300,
+			Seq: 5, EndSeq: 8,
 			Kind: &corev1.SessionTimelineItem_QuietScheduledGroup{
 				QuietScheduledGroup: &corev1.SessionQuietScheduledGroupItem{
 					GroupId:  "quiet-1",
 					Expanded: false,
 					Items: []*corev1.SessionTimelineItem{
 						{
-							Seq: 6, TimestampMs: 310,
+							Seq: 6,
 							Kind: &corev1.SessionTimelineItem_GeneratedImages{
 								GeneratedImages: &corev1.SessionGeneratedImagesItem{
 									RevisedPrompt: "a misty hill",
@@ -164,8 +164,9 @@ func TestCollectViewerImagesIncludesCollapsedScheduledGroupAndToolGroupSeqs(t *t
 		4: {ref("t2", v1.ImageSource_IMAGE_SOURCE_TOOL)},
 		6: {ref("g1", v1.ImageSource_IMAGE_SOURCE_GENERATED)},
 	}
+	timeBySeq := map[uint64]int64{1: 100, 2: 200, 4: 200, 6: 310}
 
-	got := CollectViewerImages(items, refsBySeq, "Codex", "/Users/alice", text.Plain("Session Title"))
+	got := CollectViewerImages(items, refsBySeq, timeBySeq, "Codex", "/Users/alice", text.Plain("Session Title"))
 	if len(got) != 4 {
 		t.Fatalf("expected 4 viewer images (including collapsed scheduled group), got %d", len(got))
 	}
@@ -277,7 +278,7 @@ func TestAspectSizeAndFormatHelpers(t *testing.T) {
 			},
 		},
 	}
-	collected := CollectViewerImages(withPreview, previewRefs, "Codex", "/Users/me", text.Plain("Title"))
+	collected := CollectViewerImages(withPreview, previewRefs, nil, "Codex", "/Users/me", text.Plain("Title"))
 	if len(collected) != 4 {
 		t.Fatalf("expected 4 viewer images, got %d", len(collected))
 	}

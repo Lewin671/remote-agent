@@ -485,10 +485,6 @@ internal class AndroidRtcPeerConnection internal constructor(
 
     override suspend fun readStats(): DirectStatsReport {
         if (closed) throw IllegalStateException("peer_connection_closed")
-        val iceState = withNativeRead("") {
-            runCatching { pc.iceConnectionState()?.name?.lowercase().orEmpty() }.getOrDefault("")
-        }
-        if (closed) throw IllegalStateException("peer_connection_closed")
         return withTimeoutOrNull(statsTimeoutMs) {
             awaitNativeCallback<DirectStatsReport> { resolve, _ ->
                 pc.getStats { report ->
@@ -519,7 +515,6 @@ internal class AndroidRtcPeerConnection internal constructor(
                         }
                     }
                     val builder = DirectStatsReport.newBuilder()
-                        .setIceState(iceState)
                         .setDtlsState(dtlsState)
                         .setDcState(dcState)
                     for (p in rawPairs) {

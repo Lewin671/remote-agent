@@ -275,7 +275,7 @@ func (t *managedPollTask) step(e *Engine, ev *secEvent) error {
 			}
 			return nil
 		}
-		var rec *corev1.SecurityRecoveryInfo
+		var rec *RecoveryInfo
 		if ev.wfRes != nil {
 			rec = ev.wfRes.Recovery
 		}
@@ -325,7 +325,7 @@ func (e *Engine) notifyPollUpdate(
 	kind ActivePollKind,
 	pairingID string,
 	pairing *corev1.SecurityPairingInfo,
-	recovery *corev1.SecurityRecoveryInfo,
+	recovery *RecoveryInfo,
 	delivered bool,
 	metaDone bool,
 	err error,

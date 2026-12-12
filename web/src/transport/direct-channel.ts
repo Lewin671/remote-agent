@@ -326,11 +326,9 @@ export class DirectChannel {
     if (typeof this.pc.getStats !== "function") {
       throw new PathChanged();
     }
-    let iceState = "";
     let dtlsState = "";
     let dcState = "";
     try {
-      iceState = this.pc.iceConnectionState ?? "";
       dtlsState = this.pc.sctp?.transport?.state ?? "";
       dcState = this.data.readyState ?? "";
     } catch { /* Best-effort snapshot. */ }
@@ -393,7 +391,7 @@ export class DirectChannel {
         hasCurrentRtt: hasRtt,
       }));
     }
-    return create(DirectStatsReportSchema, { iceState, dtlsState, dcState, pairs });
+    return create(DirectStatsReportSchema, { dtlsState, dcState, pairs });
   }
 
   write(raw: Uint8Array<ArrayBuffer>, handoff: () => void, signal?: AbortSignal): Promise<void> {

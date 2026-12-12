@@ -1273,14 +1273,12 @@ func TestTerminalPipe_NegativeRelayTamperReplaySeqJumpMismatchAndMissingSeed(t *
 		seed2 := bytes.Repeat([]byte{0x67}, 32)
 		seedSessionInCore(t, c2, dom2, s12, sec2, trusted2, "s-dropseed", seed2, nil, now2+60)
 		streamID, _ := openCoreTerminalForTest(t, c2, phone2, trusted2, dom2, s12, sec2, seed2, "s-dropseed", "", now2+100)
-		bClr := c2.Dispatch(&corev1.Event{
-			NowMs: now2 + 120, MonoMs: 1220,
-			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityAction{SecurityAction: &corev1.SecurityWorkflowActionEvent{
-				ActionId: 99,
-				Action:   &corev1.SecurityWorkflowActionEvent_ClearSecurity{ClearSecurity: &corev1.SecurityActionEmpty{}},
-			}}}},
-		})
-		for _, eff := range bClr.Effects {
+		bClr := c2.m.sync.SecurityEngine().RunWorkflow(now2+120, security.WorkflowRequest{
+			ID:         99,
+			Kind:       security.WorkflowClearSecurity,
+			EmitEffect: true,
+		}, nil)
+		for _, eff := range bClr {
 			if st := eff.GetSecurity().GetSecurityStorage(); st != nil {
 				c2.Dispatch(&corev1.Event{
 					NowMs: now2 + 121, MonoMs: 1221,

@@ -1699,6 +1699,32 @@ public  final class AttachmentDraftView extends
     bitField0_ = (bitField0_ & ~0x00002000);
   }
 
+  public static final int MAX_FILE_BYTES_FIELD_NUMBER = 50;
+  private long maxFileBytes_;
+  /**
+   * <code>int64 max_file_bytes = 50 [json_name = "maxFileBytes"];</code>
+   * @return The maxFileBytes.
+   */
+  @java.lang.Override
+  public long getMaxFileBytes() {
+    return maxFileBytes_;
+  }
+  /**
+   * <code>int64 max_file_bytes = 50 [json_name = "maxFileBytes"];</code>
+   * @param value The maxFileBytes to set.
+   */
+  private void setMaxFileBytes(long value) {
+    
+    maxFileBytes_ = value;
+  }
+  /**
+   * <code>int64 max_file_bytes = 50 [json_name = "maxFileBytes"];</code>
+   */
+  private void clearMaxFileBytes() {
+
+    maxFileBytes_ = 0L;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.AttachmentDraftView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -3520,6 +3546,34 @@ public  final class AttachmentDraftView extends
       return this;
     }
 
+    /**
+     * <code>int64 max_file_bytes = 50 [json_name = "maxFileBytes"];</code>
+     * @return The maxFileBytes.
+     */
+    @java.lang.Override
+    public long getMaxFileBytes() {
+      return instance.getMaxFileBytes();
+    }
+    /**
+     * <code>int64 max_file_bytes = 50 [json_name = "maxFileBytes"];</code>
+     * @param value The maxFileBytes to set.
+     * @return This builder for chaining.
+     */
+    public Builder setMaxFileBytes(long value) {
+      copyOnWrite();
+      instance.setMaxFileBytes(value);
+      return this;
+    }
+    /**
+     * <code>int64 max_file_bytes = 50 [json_name = "maxFileBytes"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearMaxFileBytes() {
+      copyOnWrite();
+      instance.clearMaxFileBytes();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.AttachmentDraftView)
   }
   @java.lang.Override
@@ -3581,14 +3635,16 @@ public  final class AttachmentDraftView extends
             "bannerCanRetry_",
             "canAttach_",
             "attachBlockedReason_",
+            "maxFileBytes_",
           };
           java.lang.String info =
-              "\u0000(\u0000\u0001\u00011(\u0000\u0004\u0000\u0001\u1009\u0000\u0002\u0208\u0003" +
+              "\u0000)\u0000\u0001\u00012)\u0000\u0004\u0000\u0001\u1009\u0000\u0002\u0208\u0003" +
               "\u0003\u0004\u0007\u0005\u0007\u0006\u0007\t\u0007\n\u0007\u000b\u1009\u0001\r\u1009" +
               "\u0002\u000e\u1009\u0003\u000f\u1009\u0004\u0010\u0004\u0011\u0004\u0012\u0004\u0014" +
               "\u1009\u0005\u0015\u1009\u0006\u0016\u001b\u0017\u001b\u0019\u0007\u001b\u0007\u001c" +
               "\u1009\u0007\u001d\u0007!\u0007\"\u0007#\u0007$\u0004%\u0007&\u0208\'\u1009\b(\u1009" +
-              "\t)\u1009\n*\u1009\u000b+\u001b,\u001b-\u1009\f.\u0007/\u00070\u00071\u1009\r";
+              "\t)\u1009\n*\u1009\u000b+\u001b,\u001b-\u1009\f.\u0007/\u00070\u00071\u1009\r2\u0002" +
+              "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

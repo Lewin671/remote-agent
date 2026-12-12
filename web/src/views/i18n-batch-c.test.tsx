@@ -12,8 +12,7 @@ import { getCoreHost, sessionDraftScope } from "../core/host";
 import { errorText } from "../remote";
 import { ImageError } from "../imagecodec/error";
 import { renderText } from "../core/text";
-import { AttachmentItemState } from "../gen/remoteagent/core/v1/attachments_pb";
-import { ImageProblemKind } from "../gen/remoteagent/core/v1/attachments_view_pb";
+import { AttachmentItemState, ImageProblemKind } from "../gen/remoteagent/core/v1/attachments_pb";
 import { pushContent } from "../sw-notify";
 import { t as launchText } from "../i18n/startup";
 

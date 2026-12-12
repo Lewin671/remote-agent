@@ -296,7 +296,7 @@ type PollUpdate struct {
 	Kind      ActivePollKind
 	PairingID string
 	Pairing   *corev1.SecurityPairingInfo
-	Recovery  *corev1.SecurityRecoveryInfo
+	Recovery  *RecoveryInfo
 	Delivered bool
 	MetaDone  bool
 	Err       error

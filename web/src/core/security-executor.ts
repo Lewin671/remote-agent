@@ -380,11 +380,6 @@ export class WebSecurityExecutor {
           const out = new Uint8Array(await (decrypt ? crypto.subtle.decrypt(params, key, new Uint8Array(raw)) : crypto.subtle.encrypt(params, key, new Uint8Array(raw))));
           return create(SecurityCryptoBatchResultSchema, { ok: true, data: out });
         }
-        case "sha256":
-          return create(SecurityCryptoBatchResultSchema, {
-            ok: true,
-            data: new Uint8Array(await crypto.subtle.digest("SHA-256", new Uint8Array(item.kind.value.data))),
-          });
         default:
           return create(SecurityCryptoBatchResultSchema, { ok: false, error: "unsupported batch op" });
       }

@@ -7,7 +7,6 @@ import (
 	"crypto/ecdh"
 	"crypto/ed25519"
 	"crypto/rand"
-	"crypto/sha256"
 	"errors"
 	"slices"
 	"strings"
@@ -136,9 +135,6 @@ func executeHostEffects(t *testing.T, e *Engine, actor testIdentity, nowMs int64
 					aead, _ := cipher.NewGCM(blk)
 					ct := aead.Seal(nil, it.AeadSeal.Nonce, it.AeadSeal.Plaintext, it.AeadSeal.Aad)
 					results[i] = &corev1.SecurityCryptoBatchResult{Ok: true, Data: ct}
-				case *corev1.SecurityCryptoBatchItem_Sha256:
-					sum := sha256.Sum256(it.Sha256.Data)
-					results[i] = &corev1.SecurityCryptoBatchResult{Ok: true, Data: sum[:]}
 				}
 			}
 			next := e.HandleCryptoBatchDone(nowMs, &corev1.SecurityCryptoBatchDoneEvent{

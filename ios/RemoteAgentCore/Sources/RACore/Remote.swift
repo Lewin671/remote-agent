@@ -258,7 +258,6 @@ public final actor Remote {
                 var closed = PBCoreStreamClosedEvent()
                 closed.legID = legId
                 closed.reason = .transportError
-                closed.diagnosticDetail = "missing_hello_frame"
                 await callbacks.onClosed(closed)
             }
             return
@@ -361,7 +360,6 @@ public final actor Remote {
         }
         if leg.overflowed {
             closedEvent.reason = .backlogOverflow
-            closedEvent.diagnosticDetail = "stream_overflow"
         } else if end.closeCode == policyViolation {
             closedEvent.reason = .policyViolation
         } else if let err = end.error {
@@ -373,7 +371,6 @@ public final actor Remote {
             default:
                 closedEvent.reason = .transportError
             }
-            closedEvent.diagnosticDetail = coreErrorDetail(err)
         } else {
             closedEvent.reason = .disconnected
         }
