@@ -12,10 +12,11 @@ import (
 // Conn is a control connection to a running Host. It is safe for
 // concurrent use: each request waits for its reply before the next is sent.
 type Conn struct {
-	mu  sync.Mutex
-	c   net.Conn
-	r   *bufio.Reader
-	enc *json.Encoder
+	mu        sync.Mutex
+	c         net.Conn
+	r         *bufio.Reader
+	enc       *json.Encoder
+	brokenErr error
 }
 
 // Dial connects to the control socket at path.
@@ -33,17 +34,25 @@ func (c *Conn) Close() error { return c.c.Close() }
 func (c *Conn) do(req Request) (Response, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if c.brokenErr != nil {
+		return Response{}, c.brokenErr
+	}
+	fail := func(err error) (Response, error) {
+		c.brokenErr = err
+		_ = c.c.Close()
+		return Response{}, err
+	}
 	_ = c.c.SetDeadline(time.Now().Add(5 * time.Second))
 	if err := c.enc.Encode(req); err != nil {
-		return Response{}, err
+		return fail(err)
 	}
 	line, err := c.r.ReadBytes('\n')
 	if err != nil {
-		return Response{}, err
+		return fail(err)
 	}
 	var resp Response
 	if err := json.Unmarshal(line, &resp); err != nil {
-		return Response{}, err
+		return fail(err)
 	}
 	if !resp.OK {
 		return resp, errors.New("pty-host: " + resp.Error)

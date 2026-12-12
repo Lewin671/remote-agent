@@ -12,6 +12,7 @@ package tail
 import (
 	"bufio"
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -19,6 +20,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 // MaxLine is the longest line returned as it is. Longer lines are
@@ -119,7 +121,7 @@ func (r *Reader) Next() (lines []Line, truncated bool, err error) {
 		case err == nil:
 			// A complete line, ending at pos.
 			if long {
-				if line, lerr := compactLine(r.Path, r.off, pos-1); lerr == nil {
+				if line, lerr := compactLine(f, r.off, pos-1); lerr == nil {
 					lines = append(lines, Line{Data: line, Start: r.off, End: pos, Compacted: true})
 					batch += len(line)
 				} else {
@@ -142,18 +144,14 @@ func (r *Reader) Next() (lines []Line, truncated bool, err error) {
 	return lines, truncated, nil
 }
 
-// compactLine copies the JSON line in [start, end) of the file at path,
-// replacing long strings.
-func compactLine(path string, start, end int64) ([]byte, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return nil, err
+// compactLine copies the JSON line in [start, end) of the already-open file f,
+// replacing long strings without re-opening by path.
+func compactLine(f *os.File, start, end int64) ([]byte, error) {
+	if end < start {
+		return nil, errors.New("invalid line range")
 	}
-	defer f.Close()
-	if _, err := f.Seek(start, io.SeekStart); err != nil {
-		return nil, err
-	}
-	c := &compactor{r: bufio.NewReaderSize(io.LimitReader(f, end-start), 64<<10), pos: start}
+	sr := io.NewSectionReader(f, start, end-start)
+	c := &compactor{r: bufio.NewReaderSize(sr, 64<<10), pos: start}
 	if err := c.run(); err != nil {
 		return nil, err
 	}
@@ -234,13 +232,6 @@ func (c *compactor) str() error {
 		return nil
 	}
 	keep := s[:safeCut(s, KeepText)]
-	// Do not end inside a UTF-8 character.
-	for len(keep) > 0 && keep[len(keep)-1]&0xC0 == 0x80 {
-		keep = keep[:len(keep)-1]
-	}
-	if len(keep) > 0 && keep[len(keep)-1] >= 0xC0 {
-		keep = keep[:len(keep)-1]
-	}
 	c.out = append(c.out, '"')
 	c.out = append(c.out, keep...)
 	c.out = append(c.out, "…"...)
@@ -248,19 +239,71 @@ func (c *compactor) str() error {
 	return nil
 }
 
-// looksBase64 tells base64 data, possibly as a data URL, from text by its
-// beginning.
+// looksBase64 tells base64 image data (a data:image/...;base64, URL or raw
+// base64 starting with a supported image header) from plain text or logs.
 func looksBase64(s []byte) bool {
 	head := s[:min(len(s), 4096)]
 	if bytes.HasPrefix(head, []byte("data:")) {
-		return true
-	}
-	for _, b := range head {
-		if !(b >= 'A' && b <= 'Z' || b >= 'a' && b <= 'z' || b >= '0' && b <= '9' || b == '+' || b == '/' || b == '=' || b == '\\') {
+		comma := bytes.IndexByte(head[:min(len(head), 128)], ',')
+		if comma < 0 {
 			return false
 		}
+		meta := bytes.ReplaceAll(head[:comma], []byte(`\/`), []byte(`/`))
+		if !bytes.HasPrefix(meta, []byte("data:image/")) || !bytes.HasSuffix(meta, []byte(";base64")) {
+			return false
+		}
+		return isJSONBase64(head[comma+1:])
+	}
+	if !isJSONBase64(head) {
+		return false
+	}
+	return hasImageMagicBase64(head)
+}
+
+func isJSONBase64(b []byte) bool {
+	if len(b) == 0 {
+		return false
+	}
+	for i := 0; i < len(b); i++ {
+		c := b[i]
+		if c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '+' || c == '/' || c == '=' {
+			continue
+		}
+		if c == '\\' && i+1 < len(b) && b[i+1] == '/' {
+			i++
+			continue
+		}
+		return false
 	}
 	return true
+}
+
+func hasImageMagicBase64(head []byte) bool {
+	var clean [16]byte
+	n := 0
+	for i := 0; i < len(head) && n < len(clean); i++ {
+		if head[i] == '\\' && i+1 < len(head) && head[i+1] == '/' {
+			clean[n] = '/'
+			n++
+			i++
+			continue
+		}
+		clean[n] = head[i]
+		n++
+	}
+	n -= n % 4
+	if n < 4 {
+		return false
+	}
+	raw, err := base64.StdEncoding.DecodeString(string(clean[:n]))
+	if err != nil {
+		return false
+	}
+	return bytes.HasPrefix(raw, []byte("\x89PNG\r\n\x1a\n")) ||
+		bytes.HasPrefix(raw, []byte{0xFF, 0xD8, 0xFF}) ||
+		(len(raw) >= 12 && string(raw[:4]) == "RIFF" && string(raw[8:12]) == "WEBP") ||
+		bytes.HasPrefix(raw, []byte("GIF87a")) ||
+		bytes.HasPrefix(raw, []byte("GIF89a"))
 }
 
 // IsBlob reports whether s is a Blob marker.
@@ -302,22 +345,67 @@ func ReadBlob(path, marker string, limit int64) (string, error) {
 }
 
 // safeCut returns the largest length up to n at which the JSON string
-// contents s can be cut without splitting an escape sequence.
+// contents s can be cut without splitting a JSON escape sequence or a
+// multi-byte UTF-8 rune.
 func safeCut(s []byte, n int) int {
+	limit := min(len(s), n)
 	cut := 0
-	for i := 0; i < len(s) && i < n; {
-		step := 1
-		if s[i] == '\\' {
+	for i := 0; i < limit; {
+		var step int
+		switch {
+		case s[i] == '\\':
 			step = 2
 			if i+1 < len(s) && s[i+1] == 'u' {
 				step = 6
+				// Keep a UTF-16 surrogate pair together when present.
+				if i+12 <= len(s) && s[i+6] == '\\' && s[i+7] == 'u' && isHighSurrogateHex(s[i+2:i+6]) && isLowSurrogateHex(s[i+8:i+12]) {
+					step = 12
+				}
 			}
+		case s[i] >= utf8.RuneSelf:
+			if !utf8.FullRune(s[i:]) {
+				return cut
+			}
+			_, step = utf8.DecodeRune(s[i:])
+		default:
+			step = 1
 		}
-		if i+step > n {
+		if i+step > limit {
 			break
 		}
 		i += step
 		cut = i
 	}
 	return cut
+}
+
+func parseHex4(b []byte) (uint16, bool) {
+	if len(b) != 4 {
+		return 0, false
+	}
+	var v uint16
+	for _, c := range b {
+		v <<= 4
+		switch {
+		case c >= '0' && c <= '9':
+			v |= uint16(c - '0')
+		case c >= 'a' && c <= 'f':
+			v |= uint16(c-'a') + 10
+		case c >= 'A' && c <= 'F':
+			v |= uint16(c-'A') + 10
+		default:
+			return 0, false
+		}
+	}
+	return v, true
+}
+
+func isHighSurrogateHex(b []byte) bool {
+	v, ok := parseHex4(b)
+	return ok && v >= 0xD800 && v <= 0xDBFF
+}
+
+func isLowSurrogateHex(b []byte) bool {
+	v, ok := parseHex4(b)
+	return ok && v >= 0xDC00 && v <= 0xDFFF
 }

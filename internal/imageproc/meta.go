@@ -92,7 +92,10 @@ func chunkWebP(b []byte, typ string) []byte {
 		if string(b[i:i+4]) == typ {
 			return b[i+8 : i+8+n]
 		}
-		i += 8 + n + n%2
+		i += 8 + n
+		if n%2 == 1 && i < len(b) {
+			i++
+		}
 	}
 	return nil
 }
@@ -104,13 +107,23 @@ func jpegSegment(b []byte, m byte, prefix []byte) []byte {
 		return nil
 	}
 	i := 2
-	for i+4 <= len(b) {
+	for i+2 <= len(b) {
 		if b[i] != 0xFF {
 			return nil
 		}
 		marker := b[i+1]
-		if marker == 0xDA || marker == 0xD9 {
+		switch {
+		case marker == 0xFF: // fill byte
+			i++
+			continue
+		case marker == 0xDA || marker == 0xD9:
 			return nil // image data starts: no more metadata
+		case marker >= 0xD0 && marker <= 0xD7 || marker == 0x01: // stand-alone marker
+			i += 2
+			continue
+		}
+		if i+4 > len(b) {
+			return nil
 		}
 		n := int(binary.BigEndian.Uint16(b[i+2:]))
 		if n < 2 || i+2+n > len(b) {
@@ -131,14 +144,18 @@ func orient(img image.Image, o int) image.Image {
 		return img
 	}
 	b := img.Bounds()
-	src := image.NewNRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
-	draw.Draw(src, src.Bounds(), img, b.Min, draw.Src)
+	src, ok := img.(*image.NRGBA)
+	if !ok {
+		src = image.NewNRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
+		draw.Draw(src, src.Bounds(), img, b.Min, draw.Src)
+	}
 	w, h := b.Dx(), b.Dy()
 	dw, dh := w, h
 	if o >= 5 {
 		dw, dh = h, w
 	}
 	dst := image.NewNRGBA(image.Rect(0, 0, dw, dh))
+	minX, minY := src.Bounds().Min.X, src.Bounds().Min.Y
 	for y := 0; y < h; y++ {
 		for x := 0; x < w; x++ {
 			var dx, dy int
@@ -158,7 +175,7 @@ func orient(img image.Image, o int) image.Image {
 			case 8:
 				dx, dy = y, w-1-x
 			}
-			si := src.PixOffset(x, y)
+			si := src.PixOffset(minX+x, minY+y)
 			di := dst.PixOffset(dx, dy)
 			copy(dst.Pix[di:di+4], src.Pix[si:si+4])
 		}
@@ -179,14 +196,27 @@ func StripMetadata(b []byte) ([]byte, error) {
 
 // StripMetadata reuses an existing admission while validating an upload.
 func (p *Permit) StripMetadata(b []byte) ([]byte, error) {
+	return p.StripDecodedMetadata(b, nil, Sniff(b))
+}
+
+// StripDecodedMetadata strips metadata from b, reusing an already-decoded
+// upright image produced by p.Decode when orientation requires re-encoding so
+// large rotated images are not decoded twice.
+func (p *Permit) StripDecodedMetadata(b []byte, img image.Image, f pb.ImageFormat) ([]byte, error) {
 	p.checkActive()
-	f := Sniff(b)
+	if f == pb.ImageFormat_IMAGE_FORMAT_UNSPECIFIED {
+		f = Sniff(b)
+	}
 	if Orientation(b) != 1 {
-		img, _, err := p.Decode(b, DefaultLimits)
-		if err != nil {
-			return nil, err
+		if img == nil {
+			var err error
+			img, f, err = p.Decode(b, DefaultLimits)
+			if err != nil {
+				return nil, err
+			}
 		}
 		var buf bytes.Buffer
+		var err error
 		if f == pb.ImageFormat_IMAGE_FORMAT_JPEG {
 			err = jpeg.Encode(&buf, img, &jpeg.Options{Quality: 95})
 		} else {
@@ -292,7 +322,7 @@ func stripPNG(b []byte) ([]byte, error) {
 			return nil, errCorrupt
 		}
 		n := int(binary.BigEndian.Uint32(b[i:]))
-		if n < 0 || i+12+n > len(b) {
+		if n < 0 || n > len(b)-i-12 {
 			return nil, errCorrupt
 		}
 		typ := string(b[i+4 : i+8])
@@ -323,11 +353,13 @@ func stripWebP(b []byte) ([]byte, error) {
 		}
 		typ := string(b[i : i+4])
 		n := int(binary.LittleEndian.Uint32(b[i+4:]))
-		size := 8 + n + n%2
-		if n < 0 || i+8+n > len(b) {
+		if n < 0 || n > len(b)-i-8 {
 			return nil, errCorrupt
 		}
-		end := min(i+size, len(b))
+		end := i + 8 + n
+		if n%2 == 1 && end < len(b) {
+			end++
+		}
 		switch typ {
 		case "EXIF", "XMP ":
 		case "VP8X":

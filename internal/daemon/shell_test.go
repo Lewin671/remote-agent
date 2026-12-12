@@ -2,10 +2,12 @@ package daemon
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -15,6 +17,7 @@ import (
 	"connectrpc.com/connect"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/internal/agent"
+	"github.com/Lewin671/remote-agent/internal/ptyhost"
 	"github.com/Lewin671/remote-agent/internal/tmux"
 )
 
@@ -195,6 +198,28 @@ func sessionEnvFile(t *testing.T, dir string) map[string]string {
 	return env
 }
 
+func lastLaunchSpec(t *testing.T, calls string) (ptyhost.LaunchSpec, string) {
+	t.Helper()
+	got := tmuxCalls(t, calls)
+	const needle = "ARG: --launch-file\n"
+	idx := strings.LastIndex(got, needle)
+	if idx < 0 {
+		t.Fatalf("no --launch-file in the tmux call:\n%s", got)
+	}
+	after := got[idx+len(needle):]
+	line, _, _ := strings.Cut(after, "\n")
+	path := strings.TrimPrefix(line, "ARG: ")
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read launch spec %q: %v", path, err)
+	}
+	var spec ptyhost.LaunchSpec
+	if err := json.Unmarshal(b, &spec); err != nil {
+		t.Fatalf("decode launch spec %q: %v", path, err)
+	}
+	return spec, got
+}
+
 // createSession starts a session the way callers do: through the daemon's
 // API, with the environment a terminal's command carries or none at all,
 // as a client's command arrives.
@@ -227,14 +252,20 @@ func TestClientSessionStartsThroughTheLoginShell(t *testing.T) {
 	if !s.meta.Shell {
 		t.Fatal("the session was not recorded as started through the login shell")
 	}
-	got := tmuxCalls(t, calls)
-	for _, want := range []string{"ARG: --clean-env", "ARG: -l", "ARG: -i", "ARG: -c", "ARG: codex"} {
-		if !strings.Contains(got, want+"\n") {
-			t.Fatalf("the tmux session was started without %q:\n%s", want, got)
+	spec, got := lastLaunchSpec(t, calls)
+	if !spec.CleanEnv {
+		t.Fatalf("the launch spec did not request clean env: %+v", spec)
+	}
+	for _, want := range []string{"-l", "-i", "-c", "codex"} {
+		if !slices.Contains(spec.Argv, want) {
+			t.Fatalf("the launch spec was missing %q: %q", want, spec.Argv)
 		}
 	}
-	if strings.Contains(got, "ARG: /bin/echo") {
-		t.Fatalf("the CLI's path was passed instead of its name:\n%s", got)
+	if slices.Contains(spec.Argv, "/bin/echo") {
+		t.Fatalf("the CLI's path was passed instead of its name: %q", spec.Argv)
+	}
+	if strings.Contains(got, "ARG: codex\n") || strings.Contains(got, "ARG: -l\n") {
+		t.Fatalf("child argv leaked onto tmux command line:\n%s", got)
 	}
 	env := sessionEnvFile(t, s.dir)
 	if env["PATH"] != systemPath() {
@@ -268,12 +299,15 @@ func TestTerminalSessionKeepsItsEnvironment(t *testing.T) {
 	if s.meta.Shell {
 		t.Fatal("a terminal-created session was recorded as starting through the login shell")
 	}
-	got := tmuxCalls(t, calls)
-	if strings.Contains(got, "ARG: --clean-env") {
-		t.Fatalf("the daemon's environment was replaced for a terminal session:\n%s", got)
+	spec, got := lastLaunchSpec(t, calls)
+	if spec.CleanEnv {
+		t.Fatalf("the daemon's environment was replaced for a terminal session: %+v", spec)
 	}
-	if !strings.Contains(got, "ARG: "+codex+"\n") {
-		t.Fatalf("the CLI was not started directly:\n%s", got)
+	if len(spec.Argv) == 0 || spec.Argv[0] != codex {
+		t.Fatalf("the CLI was not started directly: %q", spec.Argv)
+	}
+	if strings.Contains(got, "ARG: "+codex+"\n") {
+		t.Fatalf("child argv leaked onto tmux command line:\n%s", got)
 	}
 	env := sessionEnvFile(t, s.dir)
 	if env["PATH"] != path || env["RA_TERMINAL_MARK"] != "yes" {
@@ -305,20 +339,18 @@ func TestResumeFollowsTheLaunchStyle(t *testing.T) {
 			if _, err := h.d.resume(h.s.meta.ID); err != nil {
 				t.Fatal(err)
 			}
-			got := tmuxCalls(t, calls)
+			spec, _ := lastLaunchSpec(t, calls)
 			env := sessionEnvFile(t, h.dir)
 			if shell {
-				for _, want := range []string{"ARG: --clean-env", "ARG: codex"} {
-					if !strings.Contains(got, want+"\n") {
-						t.Fatalf("the resume did not start through the login shell (%q):\n%s", want, got)
-					}
+				if !spec.CleanEnv || !slices.Contains(spec.Argv, "codex") {
+					t.Fatalf("the resume did not start through the login shell: %+v", spec)
 				}
 				if env["PATH"] != systemPath() {
 					t.Fatalf("the resumed session kept PATH %q, want the system's %q", env["PATH"], systemPath())
 				}
 			} else {
-				if strings.Contains(got, "ARG: --clean-env") {
-					t.Fatalf("a terminal session resumed through the login shell:\n%s", got)
+				if spec.CleanEnv {
+					t.Fatalf("a terminal session resumed through the login shell: %+v", spec)
 				}
 				if env["PATH"] != savedDir || env["RA_SAVED_MARK"] != "yes" {
 					t.Fatalf("the saved environment was not used: %v", env)
@@ -360,13 +392,11 @@ func TestForkFollowsTheSourceLaunchStyle(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			got := tmuxCalls(t, calls)
+			spec, _ := lastLaunchSpec(t, calls)
 			env := sessionEnvFile(t, fs.dir)
 			if shell {
-				for _, want := range []string{"ARG: --clean-env", "ARG: codex"} {
-					if !strings.Contains(got, want+"\n") {
-						t.Fatalf("the fork did not start through the login shell (%q):\n%s", want, got)
-					}
+				if !spec.CleanEnv || !slices.Contains(spec.Argv, "codex") {
+					t.Fatalf("the fork did not start through the login shell: %+v", spec)
 				}
 				if env["PATH"] != systemPath() {
 					t.Fatalf("the fork kept PATH %q, want the system's %q", env["PATH"], systemPath())
@@ -375,8 +405,8 @@ func TestForkFollowsTheSourceLaunchStyle(t *testing.T) {
 					t.Fatal("the fork did not record its launch style")
 				}
 			} else {
-				if strings.Contains(got, "ARG: --clean-env") {
-					t.Fatalf("a terminal source's fork started through the login shell:\n%s", got)
+				if spec.CleanEnv {
+					t.Fatalf("a terminal source's fork started through the login shell: %+v", spec)
 				}
 				if env["PATH"] != savedDir || env["RA_SAVED_MARK"] != "yes" {
 					t.Fatalf("the source's environment was not used: %v", env)

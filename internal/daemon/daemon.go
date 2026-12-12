@@ -30,6 +30,7 @@ import (
 	"github.com/Lewin671/remote-agent/internal/outcome"
 	"github.com/Lewin671/remote-agent/internal/paths"
 	"github.com/Lewin671/remote-agent/internal/protocol"
+	"github.com/Lewin671/remote-agent/internal/ptyhost"
 	"github.com/Lewin671/remote-agent/internal/schedule"
 	"github.com/Lewin671/remote-agent/internal/tmux"
 	"github.com/Lewin671/remote-agent/internal/updater"
@@ -772,8 +773,7 @@ func (d *Daemon) createByContext(ctx context.Context, req *pb.CreateSessionReque
 		return nil, err
 	}
 
-	envFile, err := startEnv(dir, env)
-	if err != nil {
+	if err := writeEnvFile(filepath.Join(dir, "env.json"), env); err != nil {
 		log.Close()
 		return nil, err
 	}
@@ -783,7 +783,6 @@ func (d *Daemon) createByContext(ctx context.Context, req *pb.CreateSessionReque
 	all, err := d.uploads.takeUploads(req.ImageIds, req.FileIds, owner, id, firstRequest)
 	images, files := all.Images, all.Files
 	if err != nil {
-		os.Remove(envFile)
 		log.Close()
 		return nil, err
 	}
@@ -799,7 +798,11 @@ func (d *Daemon) createByContext(ctx context.Context, req *pb.CreateSessionReque
 		}
 		return nil, err
 	}
-	argv := d.ptyHostArgv(dir, &m, bin, cliArgs, envFile)
+	launchFile, err := d.writeLaunchSpec(dir, &m, bin, cliArgs, env)
+	if err != nil {
+		return fail(err)
+	}
+	argv := d.ptyHostArgv(m.ID, launchFile)
 	defer d.beginStart(id)()
 	err = d.uploads.step("create-cli", func() error {
 		return d.cfg.Tmux.NewSession(tmux.NewSessionOptions{
@@ -807,7 +810,7 @@ func (d *Daemon) createByContext(ctx context.Context, req *pb.CreateSessionReque
 		})
 	})
 	if err != nil {
-		os.Remove(envFile)
+		os.Remove(launchFile)
 		return fail(err)
 	}
 	if err := d.uploads.step("create-cli-id", func() error { return d.cfg.Tmux.SetSessionOption(m.Tmux, "@ra_session_id", id) }); err != nil {
@@ -1040,24 +1043,44 @@ func (d *Daemon) shellCmd(kind pb.Agent) string {
 	return ""
 }
 
-// ptyHostArgv is the command that runs a session's CLI in its tmux pane:
-// pty-host wrapping either the CLI itself (bin) or the user's login shell.
-func (d *Daemon) ptyHostArgv(dir string, m *meta, bin string, args []string, envFile string) []string {
-	argv := []string{d.cfg.Exe, "pty-host", "--socket", d.ptySocket(m.ID), "--env-file", envFile}
+// ptyHostArgv is the command that runs a session's PTY host in its tmux pane.
+// Child argv and environment travel through launchFile (0600, deleted on read)
+// rather than tmux's CLI argv.
+func (d *Daemon) ptyHostArgv(id, launchFile string) []string {
+	return []string{d.cfg.Exe, "pty-host", "--socket", d.ptySocket(id), "--launch-file", launchFile}
+}
+
+// writeLaunchSpec writes the one-shot 0600 launch specification read and
+// deleted by pty-host.
+func (d *Daemon) writeLaunchSpec(dir string, m *meta, bin string, args []string, env map[string]string) (string, error) {
+	var childArgv []string
 	if !m.Shell {
-		argv = append(argv, "--", bin)
-		return append(argv, args...)
+		childArgv = append([]string{bin}, args...)
+	} else {
+		// The login shell starts from exactly env (CleanEnv: true): the
+		// daemon's own environment, with its outdated PATH, must not leak in.
+		shell := loginShell()
+		agentName := "unknown"
+		if a, err := d.knownAgent(m.Agent); err == nil {
+			agentName = a.Name()
+		}
+		slog.Info("starting a session through the login shell", "session", m.ID, "agent", agentName, "shell", shell)
+		childArgv = shellLaunchArgv(shell, dir, d.shellCmd(m.Agent), args)
 	}
-	// The login shell starts from exactly envFile (--clean-env): the
-	// daemon's own environment, with its outdated PATH, must not leak in.
-	shell := loginShell()
-	agentName := "unknown"
-	if a, err := d.knownAgent(m.Agent); err == nil {
-		agentName = a.Name()
+	spec := ptyhost.LaunchSpec{
+		Argv:     childArgv,
+		Env:      env,
+		CleanEnv: m.Shell,
 	}
-	slog.Info("starting a session through the login shell", "session", m.ID, "agent", agentName, "shell", shell)
-	argv = append(argv, "--clean-env", "--")
-	return append(argv, shellLaunchArgv(shell, dir, d.shellCmd(m.Agent), args)...)
+	b, err := json.Marshal(spec)
+	if err != nil {
+		return "", err
+	}
+	path := filepath.Join(dir, "launch.start.json")
+	if err := writeFileSync(path, b); err != nil {
+		return "", err
+	}
+	return path, nil
 }
 
 // learnCLI records the CLI a login-shell launch or a terminal's PATH
@@ -1161,18 +1184,6 @@ func sessionEnv(fromClient, extra map[string]string) map[string]string {
 		env[k] = v
 	}
 	return env
-}
-
-// startEnv keeps the session's environment in env.json, for resuming, and
-// writes the copy the PTY host reads and deletes. The environment goes
-// through private files, not tmux's command line, where every local user
-// could read secrets such as API keys.
-func startEnv(dir string, env map[string]string) (string, error) {
-	if err := writeEnvFile(filepath.Join(dir, "env.json"), env); err != nil {
-		return "", err
-	}
-	start := filepath.Join(dir, "env.start.json")
-	return start, writeEnvFile(start, env)
 }
 
 func readEnvFile(path string) (map[string]string, error) {
@@ -1369,8 +1380,7 @@ drain:
 		clearShellReport(s.dir)
 	}
 	d.cliEnv(env, &m)
-	envFile, err := startEnv(s.dir, env)
-	if err != nil {
+	if err := writeEnvFile(filepath.Join(s.dir, "env.json"), env); err != nil {
 		return nil, err
 	}
 	if s.ag.Capabilities().ConversationIdentity {
@@ -1382,11 +1392,15 @@ drain:
 			return nil, err
 		}
 	}
-	argv := d.ptyHostArgv(s.dir, &m, bin, cliArgs, envFile)
+	launchFile, err := d.writeLaunchSpec(s.dir, &m, bin, cliArgs, env)
+	if err != nil {
+		return nil, err
+	}
+	argv := d.ptyHostArgv(m.ID, launchFile)
 	if err := d.cfg.Tmux.NewSession(tmux.NewSessionOptions{
 		Name: m.Tmux, Dir: m.Cwd, Width: d.cfg.Width, Height: d.cfg.Height, Argv: argv,
 	}); err != nil {
-		os.Remove(envFile)
+		os.Remove(launchFile)
 		return nil, err
 	}
 	if err := d.cfg.Tmux.SetSessionOption(m.Tmux, "@ra_session_id", id); err != nil {

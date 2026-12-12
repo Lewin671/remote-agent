@@ -90,8 +90,19 @@ var versionRE = regexp.MustCompile(`(\d+)\.(\d+)`)
 
 // CheckVersion verifies that tmux exists and is at least MinVersion.
 func (c *Client) CheckVersion() (string, error) {
-	out, err := exec.Command(c.bin(), "-V").Output()
+	bound := c.Timeout
+	if bound <= 0 {
+		bound = CommandTimeout
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), bound)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, c.bin(), "-V")
+	cmd.WaitDelay = time.Second
+	out, err := cmd.Output()
 	if err != nil {
+		if ctx.Err() != nil {
+			return "", fmt.Errorf("tmux version check timed out: %w", ctx.Err())
+		}
 		return "", fmt.Errorf("tmux not found: %w", err)
 	}
 	v := strings.TrimSpace(string(out))
@@ -128,9 +139,9 @@ type NewSessionOptions struct {
 
 // NewSession creates a detached session running opts.Argv.
 func (c *Client) NewSession(opts NewSessionOptions) error {
-	args := []string{"new-session", "-d", "-s", opts.Name}
+	args := []string{"new-session", "-d", "-s", escapeArg(opts.Name)}
 	if opts.Dir != "" {
-		args = append(args, "-c", opts.Dir)
+		args = append(args, "-c", escapeArg(opts.Dir))
 	}
 	if opts.Width > 0 && opts.Height > 0 {
 		args = append(args, "-x", strconv.Itoa(opts.Width), "-y", strconv.Itoa(opts.Height))
@@ -141,10 +152,12 @@ func (c *Client) NewSession(opts NewSessionOptions) error {
 	}
 	sort.Strings(keys)
 	for _, k := range keys {
-		args = append(args, "-e", k+"="+opts.Env[k])
+		args = append(args, "-e", escapeArg(k+"="+opts.Env[k]))
 	}
 	args = append(args, "--")
-	args = append(args, opts.Argv...)
+	for _, a := range opts.Argv {
+		args = append(args, escapeArg(a))
+	}
 	// Set the dedicated server default before creating the pane: tmux
 	// applies history-limit at pane creation, not to existing buffers.
 	args = append([]string{"start-server", ";", "set-option", "-g", "history-limit", strconv.Itoa(HistoryLines), ";"}, args...)
@@ -157,13 +170,13 @@ func (c *Client) Run(args ...string) (string, error) { return c.run(args...) }
 
 // Display formats information about a session's pane, as display-message.
 func (c *Client) Display(session, format string) (string, error) {
-	out, err := c.run("display-message", "-p", "-t", exactPane(session), format)
+	out, err := c.run("display-message", "-p", "-t", escapeArg(exactPane(session)), "--", escapeArg(format))
 	return strings.TrimSpace(out), err
 }
 
 // SetSessionOption sets a session option such as a user option "@name".
 func (c *Client) SetSessionOption(session, key, value string) error {
-	_, err := c.run("set-option", "-t", exactPane(session), key, value)
+	_, err := c.run("set-option", "-t", escapeArg(exactPane(session)), "--", escapeArg(key), escapeArg(value))
 	return err
 }
 
@@ -204,20 +217,20 @@ func (c *Client) ListSessions() ([]SessionInfo, error) {
 
 // HasSession reports whether the named session exists.
 func (c *Client) HasSession(name string) bool {
-	_, err := c.run("has-session", "-t", exactTarget(name))
+	_, err := c.run("has-session", "-t", escapeArg(exactTarget(name)))
 	return err == nil
 }
 
 // KillSession kills the named session.
 func (c *Client) KillSession(name string) error {
-	_, err := c.run("kill-session", "-t", exactTarget(name))
+	_, err := c.run("kill-session", "-t", escapeArg(exactTarget(name)))
 	return err
 }
 
 // Capture returns the visible contents of the session's active pane. With
 // escapes, SGR attributes are kept so that dim text can be told apart.
 func (c *Client) Capture(name string, escapes bool) (string, error) {
-	args := []string{"capture-pane", "-p", "-t", exactPane(name)}
+	args := []string{"capture-pane", "-p", "-t", escapeArg(exactPane(name))}
 	if escapes {
 		args = append(args, "-e")
 	}
@@ -229,9 +242,9 @@ func (c *Client) Capture(name string, escapes bool) (string, error) {
 // not establish exit. A session lost after the marker is checked next poll.
 func (c *Client) Poll(ctx context.Context, name string) (screen string, alive bool, err error) {
 	const marker = "ra-pane-alive\n"
-	out, err := c.RunContext(ctx, "has-session", "-t", exactTarget(name),
+	out, err := c.RunContext(ctx, "has-session", "-t", escapeArg(exactTarget(name)),
 		";", "display-message", "-p", strings.TrimSuffix(marker, "\n"),
-		";", "capture-pane", "-p", "-e", "-t", exactPane(name))
+		";", "capture-pane", "-p", "-e", "-t", escapeArg(exactPane(name)))
 	if strings.HasPrefix(out, marker) {
 		return strings.TrimPrefix(out, marker), true, err
 	}
@@ -249,7 +262,7 @@ func (c *Client) Poll(ctx context.Context, name string) (screen string, alive bo
 // ClientActivity is when a client attached to the session last had input,
 // or the zero time if none is attached.
 func (c *Client) ClientActivity(ctx context.Context, name string) (time.Time, error) {
-	out, err := c.RunContext(ctx, "list-clients", "-t", exactTarget(name), "-F", "#{client_activity}")
+	out, err := c.RunContext(ctx, "list-clients", "-t", escapeArg(exactTarget(name)), "-F", "#{client_activity}")
 	if err != nil {
 		return time.Time{}, err
 	}
@@ -268,7 +281,18 @@ func (c *Client) ClientActivity(ctx context.Context, name string) (time.Time, er
 
 // AttachArgv returns the argv that attaches the current terminal to name.
 func (c *Client) AttachArgv(name string) []string {
-	return c.Command("attach-session", "-t", exactTarget(name))
+	return c.Command("attach-session", "-t", escapeArg(exactTarget(name)))
+}
+
+// escapeArg prevents tmux's command-list parser from splitting a data argument
+// that is ";" or ends with ";" into an extra tmux command. Tmux strips one
+// backslash immediately preceding a trailing ";", so inserting "\" before any
+// trailing ";" preserves the literal token (including tokens ending in "\;").
+func escapeArg(s string) string {
+	if strings.HasSuffix(s, ";") {
+		return s[:len(s)-1] + `\;`
+	}
+	return s
 }
 
 // exactTarget names a session exactly, without tmux's prefix matching.
@@ -281,6 +305,5 @@ func exactPane(name string) string { return "=" + name + ":" }
 func isNoServer(err error) bool {
 	s := err.Error()
 	return strings.Contains(s, "no server running") ||
-		strings.Contains(s, "error connecting to") ||
-		strings.Contains(s, "No such file or directory")
+		(strings.Contains(s, "error connecting to") && strings.Contains(s, "No such file or directory"))
 }

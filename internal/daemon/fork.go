@@ -151,8 +151,7 @@ func (d *Daemon) forkContext(ctx context.Context, id string, origin *pb.Origin) 
 		return fail(err)
 	}
 	d.cliEnv(env, &nm)
-	envFile, err := startEnv(dir, env)
-	if err != nil {
+	if err := writeEnvFile(filepath.Join(dir, "env.json"), env); err != nil {
 		return fail(err)
 	}
 	log, err := eventlog.Open(filepath.Join(dir, "events.jsonl"))
@@ -177,11 +176,16 @@ func (d *Daemon) forkContext(ctx context.Context, id string, origin *pb.Origin) 
 	if err := log.Append(nid, []*pb.Event{forked}, "", 0); err != nil {
 		return fail(err)
 	}
-	argv := d.ptyHostArgv(dir, &nm, bin, cliArgs, envFile)
+	launchFile, err := d.writeLaunchSpec(dir, &nm, bin, cliArgs, env)
+	if err != nil {
+		return fail(err)
+	}
+	argv := d.ptyHostArgv(nm.ID, launchFile)
 	defer d.beginStart(nid)()
 	if err := d.cfg.Tmux.NewSession(tmux.NewSessionOptions{
 		Name: nm.Tmux, Dir: nm.Cwd, Width: d.cfg.Width, Height: d.cfg.Height, Argv: argv,
 	}); err != nil {
+		os.Remove(launchFile)
 		return fail(err)
 	}
 	if err := d.cfg.Tmux.SetSessionOption(nm.Tmux, "@ra_session_id", nid); err != nil {

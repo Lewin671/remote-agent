@@ -4,7 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
-	"strings"
+	"slices"
 	"testing"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
@@ -62,13 +62,16 @@ func TestScheduledClientEnvironmentSurvivesDaemonRestart(t *testing.T) {
 						if env["PATH"] != systemPath() || env["RA_TEST_EXTRA"] != "agent-env" || env["RA_OLD_SOURCE"] != "" {
 							t.Fatalf("not a fresh client shell environment: PATH=%q", env["PATH"])
 						}
-						got := tmuxCalls(t, calls)
-						for _, arg := range []string{"--clean-env", "-l", "-i", "-c", cli} {
-							if !strings.Contains(got, "ARG: "+arg+"\n") {
-								t.Fatalf("missing client shell launch argument %q", arg)
+						spec, _ := lastLaunchSpec(t, calls)
+						if !spec.CleanEnv {
+							t.Fatalf("missing clean_env in client shell launch spec: %+v", spec)
+						}
+						for _, arg := range []string{"-l", "-i", "-c", cli} {
+							if !slices.Contains(spec.Argv, arg) {
+								t.Fatalf("missing client shell launch argument %q in %q", arg, spec.Argv)
 							}
 						}
-						if strings.Contains(got, "ARG: /bin/echo\n") {
+						if slices.Contains(spec.Argv, "/bin/echo") {
 							t.Fatal("used daemon's cached CLI path instead of login shell lookup")
 						}
 					}

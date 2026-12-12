@@ -859,24 +859,61 @@ func forwardHook(ctx context.Context, retryFor, pause time.Duration, call func(c
 func runPTYHost(args []string) int {
 	fs := flag.NewFlagSet("pty-host", flag.ContinueOnError)
 	sock := fs.String("socket", "", "control socket path")
+	launchFile := fs.String("launch-file", "", "JSON file with argv, env, and clean_env for the command; deleted once read")
 	envFile := fs.String("env-file", "", "JSON file with environment variables for the command; deleted once read")
 	cleanEnv := fs.Bool("clean-env", false, "give the command only the environment in --env-file, not this process's")
-	if err := fs.Parse(args); err != nil || *sock == "" || fs.NArg() == 0 || (*cleanEnv && *envFile == "") {
-		fmt.Fprintln(os.Stderr, "usage: remote-agent pty-host --socket PATH [--env-file PATH] [--clean-env] -- command [args]")
+	if err := fs.Parse(args); err != nil || *sock == "" {
+		fmt.Fprintln(os.Stderr, "usage: remote-agent pty-host --socket PATH (--launch-file PATH | [--env-file PATH] [--clean-env] -- command [args])")
 		return 2
 	}
-	var env []string
-	if *envFile != "" {
-		vars, err := loadEnvFile(*envFile)
+	var (
+		childArgv []string
+		vars      map[string]string
+		hasVars   bool
+		clean     bool
+	)
+	if *launchFile != "" {
+		if *envFile != "" || *cleanEnv || fs.NArg() != 0 {
+			fmt.Fprintln(os.Stderr, "usage: remote-agent pty-host --socket PATH (--launch-file PATH | [--env-file PATH] [--clean-env] -- command [args])")
+			return 2
+		}
+		spec, err := ptyhost.LoadLaunchSpec(*launchFile)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "remote-agent pty-host:", err)
 			time.Sleep(3 * time.Second)
 			return 1
 		}
-		if *cleanEnv {
+		childArgv = spec.Argv
+		vars = spec.Env
+		hasVars = spec.Env != nil || spec.CleanEnv
+		clean = spec.CleanEnv
+	} else {
+		if fs.NArg() == 0 || (*cleanEnv && *envFile == "") {
+			fmt.Fprintln(os.Stderr, "usage: remote-agent pty-host --socket PATH (--launch-file PATH | [--env-file PATH] [--clean-env] -- command [args])")
+			return 2
+		}
+		childArgv = fs.Args()
+		clean = *cleanEnv
+		if *envFile != "" {
+			loaded, err := loadEnvFile(*envFile)
+			if err != nil {
+				fmt.Fprintln(os.Stderr, "remote-agent pty-host:", err)
+				time.Sleep(3 * time.Second)
+				return 1
+			}
+			vars = loaded
+			hasVars = true
+		}
+	}
+	var env []string
+	if hasVars {
+		if clean {
 			// The command starts with exactly these variables. A login
 			// shell must not inherit this process's environment: it is
 			// the daemon's copy, which may hold an outdated PATH.
+			if vars == nil {
+				vars = map[string]string{}
+			}
 			env = envList(vars)
 		} else {
 			daemon.ScrubParentAgentEnv()
@@ -889,7 +926,7 @@ func runPTYHost(args []string) int {
 			}
 		}
 	}
-	code, err := ptyhost.Run(*sock, fs.Args(), env)
+	code, err := ptyhost.Run(*sock, childArgv, env)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "remote-agent pty-host:", err)
 		// Keep the message visible if the pane is about to close.

@@ -51,14 +51,11 @@ func terminalPath(t *testing.T) (path, want string) {
 
 func startedCLI(t *testing.T, calls string) string {
 	t.Helper()
-	got := tmuxCalls(t, calls)
-	_, host, _ := strings.Cut(got, "ARG: pty-host\n")
-	_, after, ok := strings.Cut(host, "ARG: --\n")
-	if !ok {
-		t.Fatalf("no CLI in the tmux call:\n%s", got)
+	spec, _ := lastLaunchSpec(t, calls)
+	if len(spec.Argv) == 0 {
+		t.Fatalf("empty argv in launch spec: %+v", spec)
 	}
-	line, _, _ := strings.Cut(after, "\n")
-	return strings.TrimPrefix(line, "ARG: ")
+	return spec.Argv[0]
 }
 
 // missingCLI checks the error names the command, where it was not found and

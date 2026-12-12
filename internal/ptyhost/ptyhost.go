@@ -40,6 +40,8 @@ const (
 	childSignalGrace = 5 * time.Second
 	// Give helpers time to exit after the process group receives SIGTERM.
 	groupTermGrace = 2 * time.Second
+	// Allow buffered PTY output to flush to stdout after child exit.
+	exitDrainGrace = 250 * time.Millisecond
 )
 
 type ptyWriter interface {
@@ -50,6 +52,7 @@ type ptyWriter interface {
 type runOptions struct {
 	childSignalGrace time.Duration
 	groupTermGrace   time.Duration
+	exitDrainGrace   time.Duration
 	// env, when non-nil, is the command's whole environment instead of
 	// this process's.
 	env []string
@@ -158,7 +161,11 @@ func run(socketPath string, argv []string, stdin *os.File, stdout io.Writer, shu
 	sigs := make(chan os.Signal, 1)
 	signal.Notify(sigs, syscall.SIGHUP, syscall.SIGTERM)
 	defer signal.Stop(sigs)
-	go drainOutput(stdout, ptmx)
+	drainDone := make(chan struct{})
+	go func() {
+		defer close(drainDone)
+		drainOutput(stdout, ptmx)
+	}()
 
 	ln, err := listen(socketPath)
 	if err != nil {
@@ -172,6 +179,16 @@ func run(socketPath string, argv []string, stdin *os.File, stdout io.Writer, shu
 	go h.pumpStdin(stdin)
 
 	err = waitForChild(cmd, sigs, shutdown)
+	drainWait := shutdown.exitDrainGrace
+	if drainWait <= 0 {
+		drainWait = exitDrainGrace
+	}
+	drainTimer := time.NewTimer(drainWait)
+	select {
+	case <-drainDone:
+		drainTimer.Stop()
+	case <-drainTimer.C:
+	}
 	var exitErr *exec.ExitError
 	if errors.As(err, &exitErr) {
 		if ws, ok := exitErr.Sys().(syscall.WaitStatus); ok && ws.Signaled() {
