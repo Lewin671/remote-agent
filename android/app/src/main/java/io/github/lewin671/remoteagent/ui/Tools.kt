@@ -16,6 +16,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -74,6 +75,7 @@ fun ExpandableTool(
 }
 
 /** What the chat's timeline rows need from screen/app context. */
+@Stable
 class ChatContext(
     val sid: String,
     val onImage: (seq: Long, index: Int) -> Unit = { _, _ -> },

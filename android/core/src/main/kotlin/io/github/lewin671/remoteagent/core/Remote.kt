@@ -1265,7 +1265,7 @@ class Remote(
         coreHost.refreshDevices()
     }
 
-    suspend fun setPushTarget(type: PushType, target: String, kinds: List<NotifyKind>): SetPushTargetResponse {
+    suspend fun setPushTarget(type: PushType, target: String, kinds: List<NotifyKind>): Boolean {
         ensureSecurityConfigured()
         val res = coreHost.pushRpc {
             setTarget = true
@@ -1274,7 +1274,7 @@ class Remote(
             addAllKinds(kinds)
         }
         if (!res.ok) throw PushRpcException(res.error.ifEmpty { "push rpc failed" }, res.retryable)
-        return SetPushTargetResponse.newBuilder().setEnabled(res.enabled).build()
+        return res.enabled
     }
 
     fun renewLeaseIfNeeded() = renewLease(force = false)
@@ -1294,7 +1294,12 @@ class Remote(
     // --- Media & Terminal ---
 
     sealed interface ImageResult {
-        class Loaded(val payload: ImagePayload) : ImageResult
+        class Loaded(
+            val data: ByteString,
+            val format: ImageFormat,
+            val width: Int,
+            val height: Int,
+        ) : ImageResult
         data class Unavailable(val note: MessageText, val canRetry: Boolean) : ImageResult
     }
 
@@ -1314,12 +1319,10 @@ class Remote(
                 enqueueCacheOp { runCatchingCancellable { cache?.putImage(cacheKey, envBytes) } }
             }
             ImageResult.Loaded(
-                ImagePayload.newBuilder()
-                    .setFormat(res.format)
-                    .setWidth(res.width)
-                    .setHeight(res.height)
-                    .setData(res.data)
-                    .build(),
+                data = res.data,
+                format = res.format,
+                width = res.width,
+                height = res.height,
             )
         } else {
             ImageResult.Unavailable(coreTextToMessageText(res.noteText), res.canRetry)

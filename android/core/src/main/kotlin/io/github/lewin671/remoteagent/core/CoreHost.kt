@@ -1,6 +1,7 @@
 package io.github.lewin671.remoteagent.core
 
 import com.google.protobuf.ByteString
+import com.google.protobuf.UnsafeByteOperations
 import io.github.lewin671.remoteagent.core.proto.*
 import io.github.lewin671.remoteagent.core.proto.Event as CoreEvent
 import io.github.lewin671.remoteagent.corebind.Core
@@ -26,6 +27,9 @@ private const val WORKER_BARRIER_TIMEOUT_SECONDS = 60L
 private const val INITIAL_ENTROPY_FLOATS = 32
 private const val INITIAL_ENTROPY_RANDOM_BYTES = 4096
 private val LAZY_SUBSCREENS = setOf(
+    ScreenTarget.SCREEN_TARGET_PROJECT,
+    ScreenTarget.SCREEN_TARGET_MACHINE_STATUS,
+    ScreenTarget.SCREEN_TARGET_CLIENT_DETAIL,
     ScreenTarget.SCREEN_TARGET_DEVICES,
     ScreenTarget.SCREEN_TARGET_QUOTA,
     ScreenTarget.SCREEN_TARGET_USAGE,
@@ -44,7 +48,10 @@ internal inline fun CoreHost.send(block: CoreEvent.Builder.() -> Unit) =
     dispatch(CoreEvent.newBuilder().apply(block).build())
 
 internal inline fun CoreHost.sendOnWorker(block: CoreEvent.Builder.() -> Unit) {
-    dispatchOnWorker(CoreEvent.newBuilder().apply(block).build())
+    val b = CoreEvent.newBuilder().apply(block)
+    if (b.nowMs <= 0L) b.setNowMs(clock())
+    if (b.monoMs <= 0L) b.setMonoMs(monotonic())
+    dispatchOnWorker(b.build())
 }
 
 internal inline fun CoreHost.dispatchAction(crossinline block: () -> Unit) {
@@ -66,7 +73,7 @@ class CoreHost(
     workerDispatcher: CoroutineDispatcher? = null,
     externalScope: CoroutineScope? = null,
     internal val clock: () -> Long = System::currentTimeMillis,
-    private val monotonic: () -> Long = { System.nanoTime() / 1_000_000L },
+    internal val monotonic: () -> Long = { System.nanoTime() / 1_000_000L },
     internal val zone: () -> ZoneId = ZoneId::systemDefault,
     private val random: SecureRandom = SecureRandom(),
     internal val initialLocale: String = "zh-CN",
@@ -106,6 +113,7 @@ class CoreHost(
         val flow = MutableStateFlow(initial)
         private val dirty = AtomicBoolean(lazy)
         val view: StateFlow<V> = flow.asStateFlow()
+        fun isDirty(): Boolean = dirty.get()
         fun markDirty() { dirty.set(true) }
         fun clearDirty() { dirty.set(false) }
         fun consumeDirty(): Boolean = dirty.getAndSet(false)
@@ -126,6 +134,7 @@ class CoreHost(
     private val testScheduleStripViews = HashMap<String, ScheduleSessionStripViewModel>()
     private val dirPickerWatchers = HashMap<String, KeyedWatcher<DirPickerView, Unit>>()
     private val draftWatchers = HashMap<String, KeyedWatcher<AttachmentDraftView, DraftScope>>()
+    private val testDraftViews = HashMap<String, AttachmentDraftView>()
 
     @Volatile var onOpenStream: (OpenStreamEffect) -> Unit = {}
     @Volatile var onCloseStream: (CloseStreamEffect) -> Unit = {}
@@ -759,7 +768,7 @@ class CoreHost(
         if (minRandomBytes > 0) {
             val raw = ByteArray(maxOf(minRandomBytes, INITIAL_ENTROPY_RANDOM_BYTES))
             random.nextBytes(raw)
-            b.setRandomBytes(ByteString.copyFrom(raw))
+            b.setRandomBytes(UnsafeByteOperations.unsafeWrap(raw))
         }
         return b.build()
     }
@@ -796,9 +805,18 @@ class CoreHost(
             ScreenTarget.SCREEN_TARGET_ATTACHMENT_DRAFT -> refreshAllKeyed(draftWatchers, ::refreshDraftOnWorker)
             ScreenTarget.SCREEN_TARGET_PROJECT -> {
                 val slot = screenSlots[target]
-                val screen = slot?.build()
-                val vm = screen?.let(::viewOnWorker)
-                if (slot != null && vm != null) slot.update(vm)
+                if (slot != null) {
+                    if (fromRender && slot.flow.subscriptionCount.value == 0) {
+                        slot.markDirty()
+                    } else {
+                        val screen = slot.build()
+                        val vm = screen?.let(::viewOnWorker)
+                        if (vm != null) {
+                            slot.clearDirty()
+                            slot.update(vm)
+                        }
+                    }
+                }
                 refreshAllKeyed(dirPickerWatchers, ::refreshDirPickerOnWorker)
             }
             else -> {
@@ -868,6 +886,7 @@ class CoreHost(
 
     private fun refreshDraftOnWorker(scopeKey: String) {
         if (scopeKey.isEmpty() || closed.get() || testOverrideViews) return
+        if (synchronized(draftWatchers) { scopeKey in testDraftViews }) return
         val (watcher, scope) = synchronized(draftWatchers) {
             val w = draftWatchers[scopeKey] ?: return
             w to w.meta
@@ -1002,9 +1021,14 @@ class CoreHost(
         extract: (ViewModel) -> V?,
     ): V {
         val current = slot.flow.value
-        if (testOverrideViews || target in testOverriddenTargets || matches(current)) return current
+        if (testOverrideViews || target in testOverriddenTargets || (!slot.isDirty() && matches(current))) return current
         val vm = viewOnWorker(screen()) ?: return current
-        return extract(vm) ?: current
+        val res = extract(vm) ?: return current
+        if (matches(res)) {
+            slot.clearDirty()
+            slot.flow.value = res
+        }
+        return res
     }
 
     private fun acquireSessionWatcher(sessionId: String, initialWindow: SessionWindowRequest?): KeyedWatcher<SessionViewModel, SessionWindowRequest> {
@@ -1089,14 +1113,32 @@ class CoreHost(
         return watcher
     }
 
+    private fun computeDraftView(scope: DraftScope): AttachmentDraftView? {
+        if (testOverrideViews || closed.get()) return null
+        val vm = viewOnWorker(
+            Screen.newBuilder()
+                .setAttachmentDraft(AttachmentDraftScreenRequest.newBuilder().setScope(scope))
+                .build(),
+        ) ?: return null
+        return if (vm.viewCase == ViewModel.ViewCase.ATTACHMENT_DRAFT) vm.attachmentDraft.draft else null
+    }
+
     private fun acquireDraftWatcher(scopeKey: String, scope: DraftScope): KeyedWatcher<AttachmentDraftView, DraftScope> {
+        val needsSeed = synchronized(draftWatchers) {
+            draftWatchers[scopeKey] == null && testDraftViews[scopeKey] == null
+        }
+        val initialView = if (needsSeed) computeDraftView(scope) else null
         val (watcher, becameActive) = synchronized(draftWatchers) {
             val existing = draftWatchers[scopeKey]
             if (existing != null) {
                 existing.refCount++
                 existing to false
             } else {
-                val created = KeyedWatcher(MutableStateFlow(AttachmentDraftView.getDefaultInstance()), scope, refCount = 1)
+                val created = KeyedWatcher(
+                    MutableStateFlow(testDraftViews[scopeKey] ?: initialView ?: AttachmentDraftView.getDefaultInstance()),
+                    scope,
+                    refCount = 1,
+                )
                 draftWatchers[scopeKey] = created
                 created to true
             }
@@ -1180,6 +1222,15 @@ class CoreHost(
                 synchronized(sessionWatchers) {
                     testSessionViews.putAll(sessions)
                     for ((sid, vm) in sessions) sessionWatchers[sid]?.flow?.value = vm
+                }
+                synchronized(draftWatchers) {
+                    for ((sid, vm) in sessions) {
+                        if (vm.hasComposer() && vm.composer.hasDraft()) {
+                            val sk = draftScopeStorageKey(sessionDraftScope(sid))
+                            testDraftViews[sk] = vm.composer.draft
+                            draftWatchers[sk]?.flow?.value = vm.composer.draft
+                        }
+                    }
                 }
             }
         }

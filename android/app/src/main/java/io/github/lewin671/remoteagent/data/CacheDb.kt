@@ -320,43 +320,43 @@ class RoomCache(
         }
         Unit
     }
-    override suspend fun machines(): List<ByteArray> = lock.withLock {
-        if (closed.get()) return@withLock emptyList()
-        dao.machines().mapNotNull { it.data.takeIf { b -> b.isNotEmpty() } }
+    override suspend fun machines(): List<ByteArray> {
+        if (closed.get()) return emptyList()
+        return dao.machines().mapNotNull { it.data.takeIf { b -> b.isNotEmpty() } }
     }
-    override suspend fun sessions(): List<ByteArray> = lock.withLock {
-        if (closed.get()) return@withLock emptyList()
-        dao.sessions().mapNotNull { it.data.takeIf { b -> b.isNotEmpty() } }
+    override suspend fun sessions(): List<ByteArray> {
+        if (closed.get()) return emptyList()
+        return dao.sessions().mapNotNull { it.data.takeIf { b -> b.isNotEmpty() } }
     }
     // Pure unsigned uint64 range queries returning opaque stored-event bytes in ascending order;
     // clientcore enforces ordering, deduplication, and contiguous gap truncation.
-    override suspend fun newestEvents(sessionId: String, limit: Int): List<ByteArray> = lock.withLock {
-        if (closed.get()) return@withLock emptyList()
+    override suspend fun newestEvents(sessionId: String, limit: Int): List<ByteArray> {
+        if (closed.get()) return emptyList()
         val cap = if (limit > 0) limit else CACHE_EVENT_PAGE
         val rows = dao.newestHigh(sessionId, cap).toMutableList()
         if (rows.size < cap) rows += dao.newestLow(sessionId, cap - rows.size)
         if (rows.isNotEmpty()) access.opened(sessionId, clock())
-        rows.asReversed().mapNotNull { it.data.takeIf { b -> b.isNotEmpty() } }
+        return rows.asReversed().mapNotNull { it.data.takeIf { b -> b.isNotEmpty() } }
     }
-    override suspend fun eventPage(sessionId: String, afterSeq: Long, limit: Int): List<ByteArray> = lock.withLock {
-        if (closed.get()) return@withLock emptyList()
+    override suspend fun eventPage(sessionId: String, afterSeq: Long, limit: Int): List<ByteArray> {
+        if (closed.get()) return emptyList()
         val cap = if (limit > 0) limit else CACHE_EVENT_PAGE
         val rows = if (afterSeq < 0) dao.pageHigh(sessionId, afterSeq, cap) else {
             val low = dao.pageLow(sessionId, afterSeq, cap)
             if (low.size < cap) low + dao.firstHigh(sessionId, cap - low.size)
             else low
         }
-        rows.mapNotNull { it.data.takeIf { b -> b.isNotEmpty() } }
+        return rows.mapNotNull { it.data.takeIf { b -> b.isNotEmpty() } }
     }
-    override suspend fun eventsBefore(sessionId: String, beforeSeq: Long, limit: Int): List<ByteArray> = lock.withLock {
-        if (closed.get() || java.lang.Long.compareUnsigned(beforeSeq, 1L) <= 0 || limit <= 0) return@withLock emptyList()
+    override suspend fun eventsBefore(sessionId: String, beforeSeq: Long, limit: Int): List<ByteArray> {
+        if (closed.get() || java.lang.Long.compareUnsigned(beforeSeq, 1L) <= 0 || limit <= 0) return emptyList()
         val rows = if (beforeSeq > 0L) {
             dao.beforeLow(sessionId, beforeSeq, limit)
         } else {
             val high = dao.beforeHigh(sessionId, beforeSeq, limit)
             if (high.size < limit) high + dao.newestLow(sessionId, limit - high.size) else high
         }
-        rows.asReversed().mapNotNull { it.data.takeIf { b -> b.isNotEmpty() } }
+        return rows.asReversed().mapNotNull { it.data.takeIf { b -> b.isNotEmpty() } }
     }
     override suspend fun putMachine(id: String, raw: ByteArray) = lock.withLock {
         if (!closed.get() && id.isNotEmpty() && raw.isNotEmpty()) dao.put(MachineRow(id, raw))
@@ -414,9 +414,9 @@ class RoomCache(
     override suspend fun removeBlob(name: String) = lock.withLock {
         if (!closed.get()) dao.deleteBlob(name)
     }
-    override suspend fun blob(name: String): ByteArray? = lock.withLock {
-        if (closed.get()) return@withLock null
-        dao.blob(name)?.data
+    override suspend fun blob(name: String): ByteArray? {
+        if (closed.get()) return null
+        return dao.blob(name)?.data
     }
     override suspend fun putBlob(name: String, data: ByteArray) = lock.withLock {
         if (!closed.get()) dao.put(BlobRow(name, data))

@@ -661,12 +661,14 @@ internal fun ChatPane(
             modifier = Modifier.weight(1f),
         ) {
             Box(Modifier.fillMaxSize()) {
-                val chatCtx = ChatContext(
-                    sid = sid,
-                    onImage = { seq, i -> nav.image(sid, seq, i) },
-                    onSession = { nav.session(it) },
-                    onToggleGroup = onToggleGroup,
-                )
+                val chatCtx = remember(sid, nav, onToggleGroup) {
+                    ChatContext(
+                        sid = sid,
+                        onImage = { seq, i -> nav.image(sid, seq, i) },
+                        onSession = { nav.session(it) },
+                        onToggleGroup = onToggleGroup,
+                    )
+                }
                 CompositionLocalProvider(LocalChat provides chatCtx) {
                     LazyColumn(
                         state = list,
@@ -893,7 +895,15 @@ internal fun Composer(
     val composer = vm.composer
     val scope = remember(sid) { sessionDraftScope(sid) }
     val scopeKey = remember(scope) { draftScopeStorageKey(scope) }
-    val draft = if (composer.hasDraft()) composer.draft else AttachmentDraftView.getDefaultInstance()
+    val fallbackDraft = if (composer.hasDraft()) composer.draft else AttachmentDraftView.getDefaultInstance()
+    val watchedDraft by remember(remote, scopeKey) {
+        remote.coreHost.watchAttachmentDraft(scope)
+    }.collectAsState(initial = fallbackDraft)
+    val draft = if (watchedDraft != AttachmentDraftView.getDefaultInstance() || !composer.hasDraft()) {
+        watchedDraft
+    } else {
+        fallbackDraft
+    }
 
     val (text, onText) = rememberDraftTextState(scopeKey, draft.text, draft.textRevision) { next ->
         remote.setDraftText(scope, next)

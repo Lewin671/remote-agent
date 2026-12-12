@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 private val Context.store by preferencesDataStore("prefs")
@@ -54,7 +55,7 @@ class Prefs(private val context: Context) {
 
     val settings: Flow<Settings> = context.store.data.map { p ->
         p.toSettings().also { syncPrefs.edit().putString("theme", it.theme.name).apply() }
-    }
+    }.distinctUntilChanged()
 
     suspend fun update(f: (Settings) -> Settings) {
         context.store.edit { p ->

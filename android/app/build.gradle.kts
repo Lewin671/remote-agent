@@ -115,7 +115,19 @@ android {
         buildConfig = false
     }
     packaging {
-        resources.excludes += setOf("META-INF/versions/9/OSGI-INF/MANIFEST.MF", "META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*")
+        resources.excludes += setOf(
+            "META-INF/versions/**",
+            "META-INF/*.kotlin_module",
+            "META-INF/com/android/build/gradle/**",
+            "META-INF/DEPENDENCIES",
+            "META-INF/LICENSE*",
+            "META-INF/NOTICE*",
+            "kotlin/**",
+            "DebugProbesKt.bin",
+        )
+    }
+    androidResources {
+        localeFilters += listOf("en", "b+zh+Hans", "zh-rCN")
     }
 }
 
@@ -221,9 +233,10 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
     implementation(libs.core.ktx)
     implementation(libs.activity.compose)
-    implementation(libs.fragment)
+    constraints {
+        implementation(libs.fragment)
+    }
     implementation(libs.lifecycle.runtime.compose)
-    implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.lifecycle.process)
     implementation(libs.navigation.compose)
     implementation(libs.coroutines.android)
@@ -236,7 +249,9 @@ dependencies {
 
     implementation(libs.camera.camera2)
     implementation(libs.camera.lifecycle)
-    implementation(libs.camera.view)
+    implementation(libs.camera.view) {
+        exclude(group = "androidx.camera", module = "camera-video")
+    }
     implementation(libs.zxing)
 
     implementation(platform(libs.firebase.bom))
@@ -254,6 +269,7 @@ dependencies {
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test)
     androidTestImplementation(libs.android.test.runner)
+    androidTestImplementation(libs.serialization.json)
     debugImplementation(libs.compose.ui.test.manifest)
 }
 

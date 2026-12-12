@@ -573,21 +573,22 @@ class RaApp : Application() {
                 securityStore = foregroundGatedSecurityStore,
                 scheduleSeenStore = object : io.github.lewin671.remoteagent.core.ScheduleSeenStore {
                     private fun keyFor(machineId: String): String =
-                        "ra-schedule-seen:" + kotlinx.serialization.json.JsonArray(
-                            listOf(acct.server, acct.deviceId, machineId).map { kotlinx.serialization.json.JsonPrimitive(it) },
-                        ).toString()
+                        "ra-schedule-seen:" + org.json.JSONArray()
+                            .put(acct.server)
+                            .put(acct.deviceId)
+                            .put(machineId)
+                            .toString()
 
                     override fun load(machineId: String): List<io.github.lewin671.remoteagent.core.proto.ScheduleSeenToken>? {
                         val raw = getSharedPreferences("schedule-seen", MODE_PRIVATE)
                             .getString(keyFor(machineId), null) ?: return null
                         return try {
-                            val arr = kotlinx.serialization.json.Json.parseToJsonElement(raw) as? kotlinx.serialization.json.JsonArray
-                                ?: return emptyList()
-                            arr.mapNotNull { el ->
-                                val pair = el as? kotlinx.serialization.json.JsonArray ?: return@mapNotNull null
-                                if (pair.size < 2) return@mapNotNull null
-                                val task = (pair[0] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: return@mapNotNull null
-                                val run = (pair[1] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: return@mapNotNull null
+                            val arr = org.json.JSONArray(raw)
+                            (0 until arr.length()).mapNotNull { i ->
+                                val pair = arr.optJSONArray(i) ?: return@mapNotNull null
+                                if (pair.length() < 2 || pair.isNull(0) || pair.isNull(1)) return@mapNotNull null
+                                val task = pair.optString(0)
+                                val run = pair.optString(1)
                                 io.github.lewin671.remoteagent.core.proto.ScheduleSeenToken.newBuilder()
                                     .setTaskId(task)
                                     .setRunId(run)
@@ -602,16 +603,11 @@ class RaApp : Application() {
                         machineId: String,
                         tokens: List<io.github.lewin671.remoteagent.core.proto.ScheduleSeenToken>,
                     ) {
-                        val json = kotlinx.serialization.json.JsonArray(
-                            tokens.map { tok ->
-                                kotlinx.serialization.json.JsonArray(
-                                    listOf(
-                                        kotlinx.serialization.json.JsonPrimitive(tok.taskId),
-                                        kotlinx.serialization.json.JsonPrimitive(tok.runId),
-                                    ),
-                                )
-                            },
-                        ).toString()
+                        val json = org.json.JSONArray().apply {
+                            for (tok in tokens) {
+                                put(org.json.JSONArray().put(tok.taskId).put(tok.runId))
+                            }
+                        }.toString()
                         getSharedPreferences("schedule-seen", MODE_PRIVATE).edit().putString(keyFor(machineId), json).apply()
                     }
 

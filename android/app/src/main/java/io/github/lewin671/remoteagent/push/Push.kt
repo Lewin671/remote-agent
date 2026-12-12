@@ -209,11 +209,11 @@ object Push {
                     retryable = failure.retry,
                 )
             }
-            val res = remote.setPushTarget(PushType.PUSH_TYPE_FCM, fcm, kinds)
+            val enabled = remote.setPushTarget(PushType.PUSH_TYPE_FCM, fcm, kinds)
 
             // Only the length: the token identifies this phone to FCM.
             Log.i(TAG, "push registered, token length ${fcm.length}")
-            return if (res.enabled) {
+            return if (enabled) {
                 val anyEnabled = notifyAttention || notifyTurnEnded || notifyScheduled
                 PushSyncOutcome(
                     ok = true,

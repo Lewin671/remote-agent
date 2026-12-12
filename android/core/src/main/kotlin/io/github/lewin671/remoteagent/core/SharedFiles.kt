@@ -1,6 +1,7 @@
 package io.github.lewin671.remoteagent.core
 
 import com.google.protobuf.ByteString
+import com.google.protobuf.UnsafeByteOperations
 import io.github.lewin671.remoteagent.core.proto.SharedFileClearAllEffect
 import io.github.lewin671.remoteagent.core.proto.SharedFileDeleteLocalEffect
 import io.github.lewin671.remoteagent.core.proto.SharedFileDeletePartialEffect
@@ -165,9 +166,6 @@ class SharedFileIoExecutor(
             enqueue { executeClearAll(eff) }
         }
     }
-
-    fun localFilePath(sessionId: String, fileId: String, displayName: String): File =
-        File(File(fileDir(sessionId, fileId), COMMITTED_FILE_DIR), safeLocalFileName(displayName))
 
     fun localFileIfDownloaded(sessionId: String, fileId: String, displayName: String = ""): File? {
         val dir = fileDir(sessionId, fileId)
@@ -393,7 +391,7 @@ class SharedFileIoExecutor(
                     .setExpectedSizeBytes(expectedSize)
                     .setChunkBytes(chunkBytes)
                     .setCommittedOffset(committedOffset)
-                    .setSha256(ByteString.copyFrom(sha256Bytes))
+                    .setSha256(UnsafeByteOperations.unsafeWrap(sha256Bytes))
                     .build()
             }
             return SharedFileLocalEntry.newBuilder()

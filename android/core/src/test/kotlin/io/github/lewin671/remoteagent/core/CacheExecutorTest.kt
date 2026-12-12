@@ -492,7 +492,7 @@ class CacheExecutorTest {
             assertTrue("image() must not wait for backlogged cache queue", imageJob.isCompleted)
             val res = imageJob.await()
             assertTrue(res is Remote.ImageResult.Loaded)
-            assertArrayEquals(expectedBytes, (res as Remote.ImageResult.Loaded).payload.data.toByteArray())
+            assertArrayEquals(expectedBytes, (res as Remote.ImageResult.Loaded).data.toByteArray())
             assertNull("putImage should still be queued behind the blocked write", memory.image("s1/img-fast"))
 
             // Once the queue unblocks, the queued putImage completes asynchronously.

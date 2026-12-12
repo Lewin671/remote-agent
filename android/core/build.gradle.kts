@@ -69,7 +69,7 @@ dependencies {
     testImplementation(files(corebindClassesJar) { builtBy(extractCorebindJar) })
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)
-    api(libs.serialization.json)
+    testImplementation(libs.serialization.json)
 }
 
 // Build the two immutable Go fixtures together. Each test still owns its

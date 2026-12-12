@@ -147,6 +147,7 @@ sealed interface CoreHostStorageOps {
     fun snapshotDevicesView(): DevicesViewModel = host.snapshotSlot(
         ScreenTarget.SCREEN_TARGET_DEVICES,
         host.devicesSlot,
+        matches = { true },
         screen = { Screen.newBuilder().setDevices(DevicesScreenRequest.getDefaultInstance()).build() },
         extract = { if (it.viewCase == ViewModel.ViewCase.DEVICES) it.devices else null },
     )

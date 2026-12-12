@@ -343,7 +343,7 @@ private suspend fun load(
     return try {
         when (val r = remote.image(sid, img.imageId)) {
             is Remote.ImageResult.Loaded -> {
-                val bytes = r.payload.data.toByteArray()
+                val bytes = r.data.toByteArray()
                 val bmp = withContext(Dispatchers.Default) {
                     BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
                 } ?: return Big.Note(
@@ -352,7 +352,7 @@ private suspend fun load(
                     },
                     canRetry = false,
                 )
-                Big.Ready(bmp.asImageBitmap(), bytes, r.payload.format).also {
+                Big.Ready(bmp.asImageBitmap(), bytes, r.format).also {
                     ViewerImages.put(remote, cacheKey, it)
                 }
             }

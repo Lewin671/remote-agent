@@ -6,39 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
-
-/** One action with its progress: running, and the error of the last try. */
-class Action(private val scope: CoroutineScope) {
-    var running by mutableStateOf(false)
-        private set
-    var error by mutableStateOf("")
-
-    fun run(block: suspend () -> Unit, onDone: () -> Unit = {}) {
-        if (running) return
-        running = true
-        error = ""
-        scope.launch {
-            try {
-                block()
-                onDone()
-            } catch (e: Exception) {
-                error = displayError(e)
-            } finally {
-                running = false
-            }
-        }
-    }
-}
-
-@Composable
-fun rememberAction(vararg keys: Any?): Action {
-    val scope = rememberCoroutineScope()
-    return remember(*keys) { Action(scope) }
-}
 
 /**
  * Lag-free Compose text state synchronized with Core's [AttachmentDraftView.text] and

@@ -1,5 +1,5 @@
-# Protobuf lite keeps field names for reflection-based parsing.
--keep class * extends com.google.protobuf.GeneratedMessageLite { *; }
+# Protobuf lite keeps field names for reflection-based schema construction, while allowing R8 to strip unused messages and methods.
+-keepclassmembers class * extends com.google.protobuf.GeneratedMessageLite { <fields>; }
 -dontwarn okhttp3.internal.platform.**
 -dontwarn org.conscrypt.**
 -dontwarn org.openjsse.**

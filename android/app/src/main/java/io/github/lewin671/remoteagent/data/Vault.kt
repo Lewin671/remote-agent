@@ -202,7 +202,7 @@ class Vault internal constructor(
         onClearCache = { clearMemoryCache() },
     )
 
-    fun hasAccount(): Boolean = securityTransaction {
+    fun hasAccount(): Boolean = synchronized(SECURITY_LOCK) {
         bucketsFile.exists() || notifyFile.exists()
     }
 

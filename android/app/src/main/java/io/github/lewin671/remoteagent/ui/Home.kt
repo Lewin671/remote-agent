@@ -29,6 +29,8 @@ import io.github.lewin671.remoteagent.core.HomeScopeStore
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.*
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /**
  * Device-local Home scope persistence storing only an HMAC token ("all" or "project:<hmac>")
@@ -54,6 +56,15 @@ object HomeScopes {
     }
 }
 
+@Composable
+private fun HomeDiskReminders() {
+    val remote = LocalRemote.current
+    val reminders by remember(remote) {
+        remote.settingsView.map { it.diskRemindersList }.distinctUntilChanged()
+    }.collectAsState(initial = remote.settingsView.value.diskRemindersList)
+    DiskReminderCards(reminders)
+}
+
 /**
  * 主页 (client-v58 #home): renders Core's [HomeViewModel] directly.
  */
@@ -62,7 +73,6 @@ fun HomeScreen() {
     val remote = LocalRemote.current
     val nav = LocalNav.current
     val vm by remote.homeView.collectAsState()
-    val settingsView by remote.settingsView.collectAsState()
     val connView by remote.coreHost.connectionView.collectAsState()
 
     var filterText by remember(vm.scopeKey) { mutableStateOf(vm.filterQuery) }
@@ -143,7 +153,7 @@ fun HomeScreen() {
                 }
             }
             item(key = "disk-reminders") {
-                DiskReminderCards(settingsView.diskRemindersList)
+                HomeDiskReminders()
             }
             val emptyKind = if (vm.hasEmpty()) vm.empty.kind else HomeEmptyKind.HOME_EMPTY_KIND_UNSPECIFIED
             if (emptyKind == HomeEmptyKind.HOME_EMPTY_KIND_LOADING) {
