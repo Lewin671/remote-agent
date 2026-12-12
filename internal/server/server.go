@@ -155,7 +155,10 @@ type Server struct {
 	challengeTail     *challengeNode
 	deviceChallenges  map[string][]string
 	accountChallenges map[string][]string
-	challengeByAddr   map[string][]time.Time
+
+	challengeRateMu    sync.Mutex
+	challengeByAddr    map[string][]time.Time
+	challengeRateSweep time.Time
 
 	signup          *signupGuard
 	diskLow         atomic.Bool
@@ -475,27 +478,53 @@ const (
 	maxAccountChallenges    = 32
 	maxChallenges           = 1 << 16
 	challengesPerMinuteAddr = 120
+	maxChallengeRateAddrs   = 4096
+	challengeRateSweepEvery = 30 * time.Second
 )
 
 func (s *Server) allowChallenge(addr string) bool {
 	now := time.Now()
-	s.challengeMu.Lock()
-	defer s.challengeMu.Unlock()
+	s.challengeRateMu.Lock()
+	defer s.challengeRateMu.Unlock()
 	if s.challengeByAddr == nil {
 		s.challengeByAddr = make(map[string][]time.Time)
 	}
-	for a, ts := range s.challengeByAddr {
-		live, _ := recent(ts, now, time.Minute, challengesPerMinuteAddr)
-		if len(live) == 0 {
-			delete(s.challengeByAddr, a)
-		} else {
-			s.challengeByAddr[a] = live
+	if len(s.challengeByAddr) >= maxChallengeRateAddrs || now.Sub(s.challengeRateSweep) >= challengeRateSweepEvery {
+		s.challengeRateSweep = now
+		for a, ts := range s.challengeByAddr {
+			live, _ := recent(ts, now, time.Minute, challengesPerMinuteAddr)
+			if len(live) == 0 {
+				delete(s.challengeByAddr, a)
+			} else {
+				s.challengeByAddr[a] = live
+			}
 		}
 	}
-	if len(s.challengeByAddr[addr]) >= challengesPerMinuteAddr {
+	live, _ := recent(s.challengeByAddr[addr], now, time.Minute, challengesPerMinuteAddr)
+	if len(live) == 0 {
+		delete(s.challengeByAddr, addr)
+		if len(s.challengeByAddr) >= maxChallengeRateAddrs {
+			// Evict the least-recently-active address so spoofed/rotating sources cannot DoS or grow unboundedly.
+			var oldestAddr string
+			var oldestTime time.Time
+			for a, ts := range s.challengeByAddr {
+				last := ts[len(ts)-1]
+				if oldestAddr == "" || last.Before(oldestTime) {
+					oldestAddr = a
+					oldestTime = last
+				}
+			}
+			if oldestAddr != "" {
+				delete(s.challengeByAddr, oldestAddr)
+			}
+		}
+	} else {
+		s.challengeByAddr[addr] = live
+	}
+	if len(live) >= challengesPerMinuteAddr {
 		return false
 	}
-	s.challengeByAddr[addr] = append(s.challengeByAddr[addr], now)
+	s.challengeByAddr[addr] = append(live, now)
 	return true
 }
 

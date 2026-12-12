@@ -472,8 +472,15 @@ func (ps *pairingService) ApprovePairing(ctx context.Context, req *connect.Reque
 		ps.mu.Unlock()
 		if canceled {
 			// A concurrent CancelPairing or device removal raced approveAdmission;
-			// cancel the stored row so it cannot still admit the candidate.
-			_ = ps.s.store.cancelAdmission(ctx, id)
+			// cancel the stored row with a server-scoped context so a canceled
+			// caller context cannot leave the admission row live.
+			baseCtx := ps.s.ctx
+			if baseCtx == nil {
+				baseCtx = context.Background()
+			}
+			rbCtx, rbCancel := context.WithTimeout(baseCtx, 5*time.Second)
+			_ = ps.s.store.cancelAdmission(rbCtx, id)
+			rbCancel()
 		}
 		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("the pairing is not ready"))
 	}
@@ -511,22 +518,37 @@ func (ps *pairingService) CancelPairing(ctx context.Context, req *connect.Reques
 		}
 		return connect.NewResponse(&pb.CancelPairingResponse{}), nil
 	}
-	ps.mu.Lock()
-	id := p.id
-	ps.mu.Unlock()
-	if err := ps.s.store.cancelAdmission(ctx, id); err != nil {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, err)
+	for {
+		ps.mu.Lock()
+		if p.delivered {
+			ps.mu.Unlock()
+			return nil, connect.NewError(connect.CodeFailedPrecondition, errEnrollmentCommitted)
+		}
+		id := p.id
+		gen := p.gen
+		ps.mu.Unlock()
+		if err := ps.s.store.cancelAdmission(ctx, id); err != nil {
+			return nil, connect.NewError(connect.CodeFailedPrecondition, err)
+		}
+		ps.mu.Lock()
+		if p.delivered {
+			ps.mu.Unlock()
+			return nil, connect.NewError(connect.CodeFailedPrecondition, errEnrollmentCommitted)
+		}
+		if p.gen != gen {
+			ps.mu.Unlock()
+			continue
+		}
+		p.canceled = true
+		p.payload = nil
+		p.joinerMeta = nil
+		p.gen++
+		// Keep it briefly so the other side sees the cancellation.
+		p.expires = time.Now().Add(30 * time.Second)
+		delete(ps.byCode, p.code)
+		ps.mu.Unlock()
+		return connect.NewResponse(&pb.CancelPairingResponse{}), nil
 	}
-	ps.mu.Lock()
-	p.canceled = true
-	p.payload = nil
-	p.joinerMeta = nil
-	p.gen++
-	// Keep it briefly so the other side sees the cancellation.
-	p.expires = time.Now().Add(30 * time.Second)
-	delete(ps.byCode, p.code)
-	ps.mu.Unlock()
-	return connect.NewResponse(&pb.CancelPairingResponse{}), nil
 }
 
 func bearerToken(h string) string {
