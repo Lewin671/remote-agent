@@ -64,6 +64,7 @@ func (e *Engine) handleLifecycle(ctx *StepContext, act *corev1.SyncLifecycleActi
 		e.activeTokenOpID = 0
 		e.activeSecOpID = 0
 		e.refreshOpID = 0
+		e.refreshFailed = false
 		e.pageOpID = 0
 		e.prefsLoadOpID = 0
 		if !e.w.LivePushConnected {
@@ -136,6 +137,7 @@ func (e *Engine) handleLifecycle(ctx *StepContext, act *corev1.SyncLifecycleActi
 		e.activeSecOpID = 0
 		e.activeCacheBootID = 0
 		e.refreshOpID = 0
+		e.refreshFailed = false
 		e.pageOpID = 0
 		e.w.World.LoadingMoreSessions = false
 		e.devicesOpID = 0
@@ -454,6 +456,14 @@ func (e *Engine) requestSyncSecurity(ctx *StepContext, touch bool) {
 	effs := e.secEngine.SyncStatesTag(e.nowMs, touch, e.cachedToken, tag)
 	e.emitSecurityEffects(ctx, effs)
 	e.maybeRequestEntropy(ctx)
+}
+
+// RetrySecuritySyncIfStale re-issues GetSecurityStates when an earlier sync left recovery status stale.
+func (e *Engine) RetrySecuritySyncIfStale(ctx *StepContext) {
+	if !e.running || !e.w.LivePushConnected || e.demoMode || !e.security.RecoveryStatusStale || e.activeSecOpID != 0 {
+		return
+	}
+	e.requestSyncSecurity(ctx, true)
 }
 
 func (e *Engine) handleTokenResult(ctx *StepContext, ev tokenResult) {

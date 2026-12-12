@@ -91,6 +91,7 @@ func (e *Engine) startRefresh(ctx *StepContext) {
 		return
 	}
 	e.refreshRun++
+	e.refreshFailed = false
 	e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_LIST_RETRY, "")
 	e.refreshOpID = e.allocOpID()
 	e.refreshSnapshotM = maps.Clone(e.machinePushes)
@@ -119,14 +120,18 @@ func (e *Engine) startRefreshDevices(ctx *StepContext, force bool) {
 	)
 }
 
-// RequestMoreSessions asks for the next page of ended sessions (if connected and more remain).
+// RequestMoreSessions asks for the next page of ended sessions (if connected and more remain),
+// or retries the full directory refresh when the initial or reconnect refresh failed.
 func (e *Engine) RequestMoreSessions(ctx *StepContext) {
-	if !e.w.World.SessionsListed {
+	if !e.w.World.SessionsListed || e.refreshFailed {
 		if e.running && e.w.LivePushConnected && e.refreshOpID == 0 {
 			if e.demoMode {
 				e.demoListError = ""
 			}
+			e.w.SessionListError = world.Reason{}
+			e.w.World.SessionListError = ""
 			e.startRefresh(ctx)
+			ctx.Dirty.Add(true, true, false)
 		}
 		return
 	}
@@ -197,17 +202,24 @@ func (e *Engine) fetchSessionByID(ctx *StepContext, sessionID string) {
 	)
 }
 
+func directoryErrorReason(unresolvedHost, timedOut bool, errText string) world.Reason {
+	if unresolvedHost {
+		return world.Reason{Kind: world.ReasonNoServer}
+	}
+	if timedOut {
+		return world.Reason{Kind: world.ReasonConnectionTimedOut}
+	}
+	return world.PlainReason(errText)
+}
+
 func (e *Engine) handleListsFetched(ctx *StepContext, ev listsFetchedResult) {
 	if ev.OpID != e.refreshOpID || !e.running {
 		return
 	}
 	e.refreshOpID = 0
 	if ev.Error != "" {
-		if ev.UnresolvedHost {
-			e.w.SessionListError = world.Reason{Kind: world.ReasonNoServer}
-		} else {
-			e.w.SessionListError = world.PlainReason(ev.Error)
-		}
+		e.refreshFailed = true
+		e.w.SessionListError = directoryErrorReason(ev.UnresolvedHost, ev.TimedOut, ev.Error)
 		e.w.World.SessionListError = ev.Error
 		if !e.devicesListed {
 			e.devicesLoadFailed = true
@@ -240,7 +252,7 @@ func (e *Engine) handleSessionsPageFetched(ctx *StepContext, ev sessionsPageResu
 		return
 	}
 	if ev.Error != "" {
-		e.w.SessionListError = world.PlainReason(ev.Error)
+		e.w.SessionListError = directoryErrorReason(ev.UnresolvedHost, ev.TimedOut, ev.Error)
 		e.w.World.SessionListError = ev.Error
 		ctx.Dirty.Add(true, true, false)
 		return
@@ -260,7 +272,7 @@ func (e *Engine) handleSessionByIDFetched(ctx *StepContext, ev sessionByIDResult
 		if sid != "" {
 			e.sessionByIDFailed[sid] = true
 			if ev.Error != "" {
-				e.sessionByIDErrors[sid] = world.PlainReason(ev.Error)
+				e.sessionByIDErrors[sid] = directoryErrorReason(ev.UnresolvedHost, ev.TimedOut, ev.Error)
 			} else {
 				delete(e.sessionByIDErrors, sid)
 			}
@@ -283,7 +295,7 @@ func (e *Engine) handleDevicesFetched(ctx *StepContext, ev devicesFetchedResult)
 	deviceSnapshot := e.devicesSnapshotD
 	if ev.Error != "" {
 		e.devicesLoadFailed = true
-		e.devicesError = world.PlainReason(ev.Error)
+		e.devicesError = directoryErrorReason(ev.UnresolvedHost, ev.TimedOut, ev.Error)
 		ctx.Dirty.MarkDevices()
 		return
 	}

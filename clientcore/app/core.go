@@ -1029,6 +1029,7 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 		} else {
 			c.m.sync.RequestMoreSessions(ctx)
 			c.m.sync.RetryPrefs(ctx, "", false)
+			c.m.sync.RetrySecuritySyncIfStale(ctx)
 		}
 
 	case *corev1.NavigationEvent_HomeSelectSession:

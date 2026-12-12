@@ -617,6 +617,7 @@ type Engine struct {
 	listingGen         uint64
 	refreshRun         uint64
 	refreshOpID        uint64
+	refreshFailed      bool
 	refreshSnapshotM   map[string]uint64
 	refreshSnapshotS   map[string]uint64
 	refreshSnapshotR   map[string]uint64

@@ -32,25 +32,32 @@ type listsFetchedResult struct {
 	WireDevices    []*v1.Device
 	Error          string
 	UnresolvedHost bool
+	TimedOut       bool
 }
 
 type sessionsPageResult struct {
-	OpID         uint64
-	WireSessions []*v1.RemoteSession
-	Next         *v1.SessionCursor
-	Error        string
+	OpID           uint64
+	WireSessions   []*v1.RemoteSession
+	Next           *v1.SessionCursor
+	Error          string
+	UnresolvedHost bool
+	TimedOut       bool
 }
 
 type sessionByIDResult struct {
-	OpID        uint64
-	WireSession *v1.RemoteSession
-	Error       string
+	OpID           uint64
+	WireSession    *v1.RemoteSession
+	Error          string
+	UnresolvedHost bool
+	TimedOut       bool
 }
 
 type devicesFetchedResult struct {
-	OpID        uint64
-	WireDevices []*v1.Device
-	Error       string
+	OpID           uint64
+	WireDevices    []*v1.Device
+	Error          string
+	UnresolvedHost bool
+	TimedOut       bool
 }
 
 type eventsPageResult struct {
@@ -1072,6 +1079,7 @@ func (e *Engine) handleRefreshBundlePart(ctx *StepContext, op *pendingRelayRpc, 
 			OpID:           b.refreshOpID,
 			Error:          relayRpcErrorText(ev),
 			UnresolvedHost: ev.UnresolvedHost,
+			TimedOut:       isRelayRpcTimeout(ev),
 		})
 		return
 	}
@@ -1123,8 +1131,10 @@ func (e *Engine) handleRefreshBundlePart(ctx *StepContext, op *pendingRelayRpc, 
 func (e *Engine) handleSessionsPageRelayResult(ctx *StepContext, op *pendingRelayRpc, ev *security.NormalizedRelayRpcResult) {
 	if isRelayRpcError(ev) {
 		e.handleSessionsPageFetched(ctx, sessionsPageResult{
-			OpID:  op.opID,
-			Error: relayRpcErrorText(ev),
+			OpID:           op.opID,
+			Error:          relayRpcErrorText(ev),
+			UnresolvedHost: ev.UnresolvedHost,
+			TimedOut:       isRelayRpcTimeout(ev),
 		})
 		return
 	}
@@ -1143,8 +1153,10 @@ func (e *Engine) handleSessionsPageRelayResult(ctx *StepContext, op *pendingRela
 func (e *Engine) handleSessionByIDRelayResult(ctx *StepContext, op *pendingRelayRpc, ev *security.NormalizedRelayRpcResult) {
 	if isRelayRpcError(ev) {
 		e.handleSessionByIDFetched(ctx, sessionByIDResult{
-			OpID:  op.opID,
-			Error: relayRpcErrorText(ev),
+			OpID:           op.opID,
+			Error:          relayRpcErrorText(ev),
+			UnresolvedHost: ev.UnresolvedHost,
+			TimedOut:       isRelayRpcTimeout(ev),
 		})
 		return
 	}
@@ -1169,8 +1181,10 @@ func (e *Engine) handleSessionByIDRelayResult(ctx *StepContext, op *pendingRelay
 func (e *Engine) handleDevicesRelayResult(ctx *StepContext, op *pendingRelayRpc, ev *security.NormalizedRelayRpcResult) {
 	if isRelayRpcError(ev) {
 		e.handleDevicesFetched(ctx, devicesFetchedResult{
-			OpID:  op.opID,
-			Error: relayRpcErrorText(ev),
+			OpID:           op.opID,
+			Error:          relayRpcErrorText(ev),
+			UnresolvedHost: ev.UnresolvedHost,
+			TimedOut:       isRelayRpcTimeout(ev),
 		})
 		return
 	}
@@ -1658,6 +1672,11 @@ func extractRawPeerFrameFields(b []byte) (delivery []byte, result []byte) {
 func isRelayRpcError(ev *security.NormalizedRelayRpcResult) bool {
 	return ev.TransportErrorKind != corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_NONE ||
 		ev.ConnectCode != 0 || ev.NetworkError || ev.UnresolvedHost || ev.DiagnosticMessage != ""
+}
+
+func isRelayRpcTimeout(ev *security.NormalizedRelayRpcResult) bool {
+	return ev != nil && (ev.TransportErrorKind == corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_TIMEOUT ||
+		ev.ConnectCode == security.ConnectCodeDeadlineExceeded)
 }
 
 func relayRpcErrorText(ev *security.NormalizedRelayRpcResult) string {

@@ -1680,6 +1680,7 @@ func (e *Engine) applyListsDecoded(
 	e.w.World.LiveLoaded = true
 	e.coldStartGraceExpired = true
 	e.clearColdStartGrace(ctx)
+	e.refreshFailed = false
 	e.w.SessionListError = world.Reason{}
 	e.w.World.SessionListError = ""
 
