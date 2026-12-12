@@ -98,7 +98,7 @@ func (c *Client) Sessions(ctx context.Context) ([]Session, error) {
 			return nil, err
 		}
 		for _, rs := range res.Msg.Sessions {
-			s, err := c.OpenSession(rs)
+			s, err := c.OpenSessionContext(ctx, rs)
 			if err != nil {
 				return nil, err
 			}
@@ -113,8 +113,13 @@ func (c *Client) Sessions(ctx context.Context) ([]Session, error) {
 
 // OpenSession opens a session record.
 func (c *Client) OpenSession(rs *pb.RemoteSession) (Session, error) {
+	return c.OpenSessionContext(context.Background(), rs)
+}
+
+// OpenSessionContext opens a session record using ctx for any state sync.
+func (c *Client) OpenSessionContext(ctx context.Context, rs *pb.RemoteSession) (Session, error) {
 	s := Session{MachineID: rs.MachineId, ID: rs.SessionId, LastSeq: rs.LastSeq}
-	h, key, err := c.openEnvelope(context.Background(), nil, rs.Key, true)
+	h, key, err := c.openEnvelope(ctx, nil, rs.Key, true)
 	if err != nil {
 		return s, fmt.Errorf("session %s key: %w", rs.SessionId, err)
 	}
@@ -124,7 +129,7 @@ func (c *Client) OpenSession(rs *pb.RemoteSession) (Session, error) {
 	s.Key = key
 	if rs.Meta != nil {
 		info := &pb.Session{}
-		if _, err := c.openMessage(context.Background(), nil, rs.Meta, &pb.Header{Kind: pb.PayloadKind_PAYLOAD_KIND_SESSION_META, MachineId: rs.MachineId, SessionId: rs.SessionId}, info); err != nil {
+		if _, err := c.openMessage(ctx, nil, rs.Meta, &pb.Header{Kind: pb.PayloadKind_PAYLOAD_KIND_SESSION_META, MachineId: rs.MachineId, SessionId: rs.SessionId}, info); err != nil {
 			return s, fmt.Errorf("session %s meta: %w", rs.SessionId, err)
 		}
 		s.Info = info
@@ -141,7 +146,7 @@ func (c *Client) Events(ctx context.Context, s Session, after uint64) ([]*pb.Eve
 			return nil, err
 		}
 		for _, se := range res.Msg.Events {
-			e, err := c.OpenEvent(s, se)
+			e, err := c.OpenEventContext(ctx, s, se)
 			if err != nil {
 				return nil, err
 			}
@@ -159,6 +164,11 @@ func (c *Client) Events(ctx context.Context, s Session, after uint64) ([]*pb.Eve
 
 // OpenEvent opens one stored event of s.
 func (c *Client) OpenEvent(s Session, se *pb.StoredEvent) (*pb.Event, error) {
+	return c.OpenEventContext(context.Background(), s, se)
+}
+
+// OpenEventContext opens one stored event of s using ctx for any state sync.
+func (c *Client) OpenEventContext(ctx context.Context, s Session, se *pb.StoredEvent) (*pb.Event, error) {
 	e := &pb.Event{}
 	source := s.MachineID
 	if c.endpoint != nil && s.Info != nil && len(se.Envelope.SecurityHeader) > 0 {
@@ -175,7 +185,7 @@ func (c *Client) OpenEvent(s Session, se *pb.StoredEvent) (*pb.Event, error) {
 			source = h.Machine
 		}
 	}
-	if _, err := c.openMessage(context.Background(), s.Key, se.Envelope, &pb.Header{
+	if _, err := c.openMessage(ctx, s.Key, se.Envelope, &pb.Header{
 		Kind: pb.PayloadKind_PAYLOAD_KIND_EVENT, MachineId: source, SessionId: s.ID, Seq: se.Seq,
 	}, e); err != nil {
 		return nil, fmt.Errorf("event %d: %w", se.Seq, err)
@@ -188,6 +198,12 @@ func (c *Client) OpenEvent(s Session, se *pb.StoredEvent) (*pb.Event, error) {
 
 // OpenSnapshot opens and validates a session history snapshot envelope for s.
 func (c *Client) OpenSnapshot(s Session, env *pb.Envelope) (*pb.SessionHistorySnapshot, error) {
+	return c.OpenSnapshotContext(context.Background(), s, env)
+}
+
+// OpenSnapshotContext opens and validates a session history snapshot envelope
+// for s using ctx for any state sync.
+func (c *Client) OpenSnapshotContext(ctx context.Context, s Session, env *pb.Envelope) (*pb.SessionHistorySnapshot, error) {
 	if env == nil || len(env.SecurityHeader) == 0 {
 		return nil, devicesec.ErrInvalid
 	}
@@ -205,7 +221,7 @@ func (c *Client) OpenSnapshot(s Session, env *pb.Envelope) (*pb.SessionHistorySn
 		source = sh.Machine
 	}
 	snap := &pb.SessionHistorySnapshot{}
-	if _, err := c.openMessage(context.Background(), s.Key, env, &pb.Header{
+	if _, err := c.openMessage(ctx, s.Key, env, &pb.Header{
 		Kind:      pb.PayloadKind_PAYLOAD_KIND_SESSION_SNAPSHOT,
 		MachineId: source,
 		SessionId: s.ID,
@@ -613,52 +629,65 @@ func NewClient(server, token, deviceID string, endpoint *deviceauth.Endpoint) *C
 // Sync pulls states after the local head. An unknown state is fetched
 // immediately before an envelope is retried.
 func (c *Client) Sync(ctx context.Context) error {
-	if err := c.endpoint.Touch(uint64(time.Now().UnixMilli())); err != nil {
-		return err
-	}
-	head := c.endpoint.HeadEpoch()
-	res, err := c.api.GetSecurityStates(ctx, connect.NewRequest(&pb.GetSecurityStatesRequest{AfterEpoch: head, Limit: 8}))
-	if err != nil {
-		return err
-	}
-	installLease := func() error {
-		if len(res.Msg.Lease) == 0 {
-			return nil
+	for page := 0; page < devicesec.MaxStates; page++ {
+		if err := ctx.Err(); err != nil {
+			return err
 		}
-		l, err := devicesec.ParseLease(res.Msg.Lease)
+		if err := c.endpoint.Touch(uint64(time.Now().UnixMilli())); err != nil {
+			return err
+		}
+		head := c.endpoint.HeadEpoch()
+		res, err := c.api.GetSecurityStates(ctx, connect.NewRequest(&pb.GetSecurityStatesRequest{AfterEpoch: head, Limit: 8}))
 		if err != nil {
 			return err
 		}
-		return c.endpoint.InstallLease(l, uint64(time.Now().UnixMilli()))
-	}
-	if len(res.Msg.States) == 0 {
-		return installLease()
-	}
-	states := make([]devicesec.State, 0, len(res.Msg.States))
-	proofs := make([]*devicesec.RecoveryStatement, 0, len(res.Msg.States))
-	for _, in := range res.Msg.States {
-		st, err := devicesec.ParseState(in.State)
-		if err != nil {
-			return err
-		}
-		var proof *devicesec.RecoveryStatement
-		if len(in.Recovery) > 0 {
-			p, err := devicesec.ParseRecoveryStatement(in.Recovery)
+		installLease := func() error {
+			if len(res.Msg.Lease) == 0 {
+				return nil
+			}
+			l, err := devicesec.ParseLease(res.Msg.Lease)
 			if err != nil {
 				return err
 			}
-			proof = &p
+			return c.endpoint.InstallLease(l, uint64(time.Now().UnixMilli()))
 		}
-		states = append(states, st)
-		proofs = append(proofs, proof)
+		if len(res.Msg.States) == 0 {
+			if res.Msg.HeadEpoch > head {
+				return devicesec.ErrStale
+			}
+			return installLease()
+		}
+		states := make([]devicesec.State, 0, len(res.Msg.States))
+		proofs := make([]*devicesec.RecoveryStatement, 0, len(res.Msg.States))
+		for _, in := range res.Msg.States {
+			st, err := devicesec.ParseState(in.State)
+			if err != nil {
+				return err
+			}
+			var proof *devicesec.RecoveryStatement
+			if len(in.Recovery) > 0 {
+				p, err := devicesec.ParseRecoveryStatement(in.Recovery)
+				if err != nil {
+					return err
+				}
+				proof = &p
+			}
+			states = append(states, st)
+			proofs = append(proofs, proof)
+		}
+		if err := c.endpoint.Install(states, proofs); err != nil {
+			return err
+		}
+		newHead := c.endpoint.HeadEpoch()
+		if res.Msg.HeadEpoch > newHead {
+			if newHead <= head {
+				return devicesec.ErrStale
+			}
+			continue
+		}
+		return installLease()
 	}
-	if err := c.endpoint.Install(states, proofs); err != nil {
-		return err
-	}
-	if res.Msg.HeadEpoch > c.endpoint.HeadEpoch() {
-		return c.Sync(ctx)
-	}
-	return installLease()
+	return devicesec.ErrCapacity
 }
 
 func (c *Client) openEnvelope(ctx context.Context, seed []byte, env *pb.Envelope, history bool) (*pb.Header, []byte, error) {

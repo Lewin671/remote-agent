@@ -65,6 +65,28 @@ func ValidateBody(h devicesec.Header, p []byte) error {
 	return devicesec.ValidateBody(h, p)
 }
 
+// validateAuthenticatedBody validates an already-unpacked authenticated body
+// while still enforcing the wire compression prohibition on raw binary chunks.
+func validateAuthenticatedBody(h devicesec.Header, plain []byte, wireCompression uint32) error {
+	msg, _, err := devicesec.ValidateAndDecodeBody(h, plain)
+	if err != nil {
+		return err
+	}
+	if wireCompression != 0 {
+		switch m := msg.(type) {
+		case *pb.Command:
+			if devicesec.IsRawCommand(m) {
+				return devicesec.ErrInvalid
+			}
+		case *pb.CommandResult:
+			if devicesec.IsRawResult(m) {
+				return devicesec.ErrInvalid
+			}
+		}
+	}
+	return nil
+}
+
 // Read-only commands can be retried without an acceptance log or stored results.
 // Everything else, including unknown future command types, stays at-most-once.
 func ReadOnlyCommand(h devicesec.Header, plain []byte) bool {

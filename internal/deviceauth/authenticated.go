@@ -12,11 +12,12 @@ import (
 // It retains the original decoded protobuf bytes (never a re-serialization).
 // Ciphertext and compression buffers can be released before scheduling.
 type Authenticated struct {
-	owner   *Endpoint
-	header  devicesec.Header
-	body    []byte
-	key     string
-	payload devicesec.Hash
+	owner           *Endpoint
+	header          devicesec.Header
+	body            []byte
+	key             string
+	payload         devicesec.Hash
+	wireCompression uint32
 }
 
 func (e *Endpoint) Authenticate(w devicesec.Wire, seed []byte, now uint64) (*Authenticated, error) {
@@ -24,6 +25,7 @@ func (e *Endpoint) Authenticate(w devicesec.Wire, seed []byte, now uint64) (*Aut
 	if err != nil {
 		return nil, err
 	}
+	wireCompression := h.Compression
 	plain, err = Unpack(h, plain)
 	if err != nil {
 		return nil, err
@@ -34,7 +36,14 @@ func (e *Endpoint) Authenticate(w devicesec.Wire, seed []byte, now uint64) (*Aut
 	if err != nil {
 		return nil, err
 	}
-	return &Authenticated{owner: e, header: h, body: plain, key: acceptedKey(h), payload: payload}, nil
+	return &Authenticated{
+		owner:           e,
+		header:          h,
+		body:            plain,
+		key:             acceptedKey(h),
+		payload:         payload,
+		wireCompression: wireCompression,
+	}, nil
 }
 
 func (a *Authenticated) Header() devicesec.Header { return a.header }

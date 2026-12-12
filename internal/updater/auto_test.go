@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -69,5 +70,44 @@ func TestStorageGenerationGuard(t *testing.T) {
 		if string(b) != text {
 			t.Fatal("guard rewrote unknown state")
 		}
+	}
+}
+
+func TestEnsureStateConcurrentAtomicCreation(t *testing.T) {
+	dir := t.TempDir()
+	const workers = 16
+	errs := make(chan error, workers)
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for range workers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			errs <- EnsureState(dir)
+		}()
+	}
+	close(start)
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		if err != nil {
+			t.Fatalf("concurrent EnsureState failed: %v", err)
+		}
+	}
+	marker := filepath.Join(dir, "state-generation")
+	info, err := os.Stat(marker)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm() != 0600 {
+		t.Fatalf("state-generation perm = %o, want 0600", info.Mode().Perm())
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 || entries[0].Name() != "state-generation" {
+		t.Fatalf("unexpected files in state dir: %v", entries)
 	}
 }

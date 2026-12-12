@@ -445,6 +445,12 @@ func (l *Log) AppendGroup(sessionID string, batches []Batch) (int, error) {
 		copy(l.index, l.index[len(l.index)-indexLimit:])
 		l.index = l.index[:indexLimit]
 	}
+	if buf.Len() > 0 && !l.cacheOn {
+		l.events = nil
+		l.cacheBytes = 0
+		l.cacheStart = l.n + 1
+		l.cacheOn = true
+	}
 	for _, batch := range batches[:count] {
 		for _, e := range batch.Events {
 			l.n++

@@ -245,12 +245,69 @@ func dsn(path string) string {
 	return "file:" + path + "?_pragma=journal_mode(WAL)&_pragma=synchronous(FULL)&_pragma=busy_timeout(5000)&_pragma=foreign_keys(ON)"
 }
 
+func chmod0600IfExists(path string) {
+	if info, err := os.Stat(path); err == nil && info.Mode().Perm() != 0600 {
+		_ = os.Chmod(path, 0600)
+	}
+}
+
+func syncFile0600(path string) error {
+	f, err := os.OpenFile(path, os.O_RDWR, 0)
+	if err != nil {
+		return ErrStorage
+	}
+	err = f.Chmod(0600)
+	if err == nil {
+		err = f.Sync()
+	}
+	closeErr := f.Close()
+	if err != nil || closeErr != nil {
+		return ErrStorage
+	}
+	return nil
+}
+
+func syncDir(path string) error {
+	dir, err := os.Open(path)
+	if err != nil {
+		return ErrStorage
+	}
+	err = dir.Sync()
+	closeErr := dir.Close()
+	if err != nil || closeErr != nil {
+		return ErrStorage
+	}
+	return nil
+}
+
 func openDB(path string) (*sql.DB, error) {
+	if path != "" {
+		f, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0600)
+		if err != nil {
+			return nil, ErrStorage
+		}
+		if err := f.Chmod(0600); err != nil {
+			_ = f.Close()
+			return nil, ErrStorage
+		}
+		if err := f.Close(); err != nil {
+			return nil, ErrStorage
+		}
+	}
 	db, err := sql.Open("sqlite", dsn(path))
 	if err != nil {
 		return nil, ErrStorage
 	}
 	db.SetMaxOpenConns(1)
+	if path != "" {
+		if err := db.Ping(); err != nil {
+			_ = db.Close()
+			return nil, ErrStorage
+		}
+		chmod0600IfExists(path)
+		chmod0600IfExists(path + "-wal")
+		chmod0600IfExists(path + "-shm")
+	}
 	return db, nil
 }
 
@@ -400,31 +457,13 @@ func publishEndpoint(e *Endpoint, path string) error {
 	if err := e.Close(); err != nil {
 		return ErrStorage
 	}
-	f, err := os.OpenFile(e.path, os.O_RDWR, 0)
-	if err != nil {
-		return ErrStorage
-	}
-	err = f.Chmod(0600)
-	if err == nil {
-		err = f.Sync()
-	}
-	closeErr := f.Close()
-	if err != nil || closeErr != nil {
-		return ErrStorage
+	if err := syncFile0600(e.path); err != nil {
+		return err
 	}
 	if err := os.Link(e.path, path); err != nil {
 		return ErrStorage
 	}
-	dir, err := os.Open(filepath.Dir(path))
-	if err != nil {
-		return ErrStorage
-	}
-	err = dir.Sync()
-	closeErr = dir.Close()
-	if err != nil || closeErr != nil {
-		return ErrStorage
-	}
-	return nil
+	return syncDir(filepath.Dir(path))
 }
 
 // persistAll writes the header and every state of a fresh endpoint in one
@@ -435,8 +474,12 @@ func (e *Endpoint) persistAll() error {
 
 // Re-pair updates verified state without writing the live command log.
 func (e *Endpoint) persistRecord(writeAccepted bool) error {
+	return persistRecordTo(e.db, e, writeAccepted)
+}
+
+func persistRecordTo(db *sql.DB, e *Endpoint, writeAccepted bool) error {
 	d := e.data
-	tx, err := e.db.Begin()
+	tx, err := db.Begin()
 	if err != nil {
 		return ErrStorage
 	}
@@ -765,27 +808,60 @@ func (e *Endpoint) Save(path string) error {
 		e.path = path
 		return nil
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+	parent := filepath.Dir(path)
+	if err := os.MkdirAll(parent, 0700); err != nil {
 		return ErrStorage
 	}
-	for _, suffix := range []string{"", "-wal", "-shm"} {
+	tmpDir, err := os.MkdirTemp(parent, ".security-save-")
+	if err != nil {
+		return ErrStorage
+	}
+	defer os.RemoveAll(tmpDir)
+	tmpPath := filepath.Join(tmpDir, "security.db")
+	tmpDB, err := openDB(tmpPath)
+	if err != nil {
+		return err
+	}
+	if err := createStore(tmpDB); err != nil {
+		_ = tmpDB.Close()
+		return ErrStorage
+	}
+	if err := persistRecordTo(tmpDB, e, true); err != nil {
+		_ = tmpDB.Close()
+		return err
+	}
+	var busy, frames, checkpointed int
+	if err := tmpDB.QueryRow(`PRAGMA wal_checkpoint(TRUNCATE)`).Scan(&busy, &frames, &checkpointed); err != nil || busy != 0 {
+		_ = tmpDB.Close()
+		return ErrStorage
+	}
+	if err := tmpDB.Close(); err != nil {
+		return ErrStorage
+	}
+	if err := syncFile0600(tmpPath); err != nil {
+		return err
+	}
+	if err := os.Rename(tmpPath, path); err != nil {
+		return ErrStorage
+	}
+	if e.db != nil {
+		_ = e.db.Close()
+		e.db = nil
+	}
+	for _, suffix := range []string{"-wal", "-shm"} {
 		if err := os.Remove(path + suffix); err != nil && !os.IsNotExist(err) {
 			return ErrStorage
 		}
+	}
+	if err := syncDir(parent); err != nil {
+		return err
 	}
 	db, err := openDB(path)
 	if err != nil {
 		return err
 	}
-	if err := createStore(db); err != nil {
-		db.Close()
-		return ErrStorage
-	}
-	if e.db != nil {
-		_ = e.db.Close()
-	}
 	e.db, e.path = db, path
-	return e.persistAll()
+	return nil
 }
 
 func (e *Endpoint) Close() error {
@@ -967,6 +1043,9 @@ func (e *Endpoint) InstallWithLease(states []devicesec.State, proofs []*devicese
 				next.Secret = secret
 				next.Member = true
 			} else if next.Secret != nil {
+				if !bytes.Equal(secret, next.Secret) {
+					return devicesec.ErrUntrusted
+				}
 				next.Secret = secret
 				next.Member = true
 			}

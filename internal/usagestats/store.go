@@ -51,8 +51,25 @@ type store struct {
 	mu sync.Mutex
 }
 
+func chmod0600IfExists(path string) {
+	if info, err := os.Stat(path); err == nil && info.Mode().Perm() != 0o600 {
+		_ = os.Chmod(path, 0o600)
+	}
+}
+
 func openStore(dbPath string) (*store, error) {
 	if err := os.MkdirAll(filepath.Dir(dbPath), 0o700); err != nil {
+		return nil, err
+	}
+	f, err := os.OpenFile(dbPath, os.O_CREATE|os.O_RDWR, 0o600)
+	if err != nil {
+		return nil, err
+	}
+	if err := f.Chmod(0o600); err != nil {
+		_ = f.Close()
+		return nil, err
+	}
+	if err := f.Close(); err != nil {
 		return nil, err
 	}
 	dsn := fmt.Sprintf("file:%s?_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)&_pragma=busy_timeout(5000)", dbPath)
@@ -66,6 +83,9 @@ func openStore(dbPath string) (*store, error) {
 		_ = db.Close()
 		return nil, err
 	}
+	chmod0600IfExists(dbPath)
+	chmod0600IfExists(dbPath + "-wal")
+	chmod0600IfExists(dbPath + "-shm")
 	return s, nil
 }
 
@@ -393,8 +413,24 @@ func (s *store) prune(now time.Time) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	rawCutoff := now.Add(-rawRetentionDays * 24 * time.Hour).UnixMilli()
-	maxCutoff := now.Add(-maxRetentionDays * 24 * time.Hour).UnixMilli()
+	maxCutoffTime := now.Add(-maxRetentionDays * 24 * time.Hour)
+	maxCutoff := maxCutoffTime.UnixMilli()
+	maxCutoffNs := maxCutoffTime.UnixNano()
 	hourlyCutoff := hourFloorMs(maxCutoff)
+
+	var missingCursors []string
+	if rows, err := s.db.Query(`SELECT path FROM file_cursors WHERE mtime_ns >= ?`, maxCutoffNs); err == nil {
+		for rows.Next() {
+			var p string
+			if rows.Scan(&p) == nil {
+				if _, statErr := os.Stat(p); os.IsNotExist(statErr) {
+					missingCursors = append(missingCursors, p)
+				}
+			}
+		}
+		_ = rows.Close()
+	}
+
 	tx, err := s.db.Begin()
 	if err != nil {
 		return err
@@ -408,6 +444,14 @@ func (s *store) prune(now time.Time) error {
 	}
 	if _, err := tx.Exec(`DELETE FROM ingested_keys WHERE ts_ms < ?`, maxCutoff); err != nil {
 		return err
+	}
+	if _, err := tx.Exec(`DELETE FROM file_cursors WHERE mtime_ns < ?`, maxCutoffNs); err != nil {
+		return err
+	}
+	for _, p := range missingCursors {
+		if _, err := tx.Exec(`DELETE FROM file_cursors WHERE path = ?`, p); err != nil {
+			return err
+		}
 	}
 	return tx.Commit()
 }

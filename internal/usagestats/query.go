@@ -2,12 +2,19 @@ package usagestats
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"slices"
 	"sort"
 	"time"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 )
+
+const maxBucketBounds = 4096
+
+// ErrInvalidArgument indicates a malformed usage stats query request.
+var ErrInvalidArgument = errors.New("invalid argument")
 
 type QueryOptions struct {
 	Installed []pb.Agent
@@ -77,6 +84,9 @@ func (c *Collector) Query(ctx context.Context, req *pb.GetUsageStatsRequest, opt
 	if req == nil {
 		req = &pb.GetUsageStatsRequest{}
 	}
+	if len(req.BucketBoundsMs) > maxBucketBounds {
+		return nil, fmt.Errorf("%w: bucket_bounds_ms length %d exceeds max %d", ErrInvalidArgument, len(req.BucketBoundsMs), maxBucketBounds)
+	}
 	c.RefreshNow(ctx)
 
 	now := c.cfg.Now()
@@ -86,7 +96,10 @@ func (c *Collector) Query(ctx context.Context, req *pb.GetUsageStatsRequest, opt
 	}
 
 	loc := resolveLocation(req.Timezone, req.TzOffsetMinutes)
-	bounds, gran, prevStartMs := resolveBounds(now, loc, preset, req)
+	bounds, gran, prevStartMs, err := resolveBounds(now, loc, preset, req)
+	if err != nil {
+		return nil, err
+	}
 	startMs := bounds[0]
 	endMs := bounds[len(bounds)-1]
 
@@ -253,7 +266,10 @@ func resolveLocation(tz string, offsetMinutes int32) *time.Location {
 	return time.Local
 }
 
-func resolveBounds(now time.Time, loc *time.Location, preset pb.UsageRangePreset, req *pb.GetUsageStatsRequest) (bounds []int64, gran pb.UsageBucketGranularity, prevStartMs int64) {
+func resolveBounds(now time.Time, loc *time.Location, preset pb.UsageRangePreset, req *pb.GetUsageStatsRequest) (bounds []int64, gran pb.UsageBucketGranularity, prevStartMs int64, err error) {
+	if len(req.BucketBoundsMs) > maxBucketBounds {
+		return nil, pb.UsageBucketGranularity_USAGE_BUCKET_GRANULARITY_UNSPECIFIED, 0, fmt.Errorf("%w: bucket_bounds_ms length %d exceeds max %d", ErrInvalidArgument, len(req.BucketBoundsMs), maxBucketBounds)
+	}
 	if len(req.BucketBoundsMs) >= 2 && isStrictlyIncreasing(req.BucketBoundsMs) {
 		n := len(req.BucketBoundsMs) - 1
 		spanMs := req.BucketBoundsMs[n] - req.BucketBoundsMs[0]
@@ -270,7 +286,7 @@ func resolveBounds(now time.Time, loc *time.Location, preset pb.UsageRangePreset
 		if prev <= 0 || prev >= req.BucketBoundsMs[0] {
 			prev = req.BucketBoundsMs[0] - spanMs
 		}
-		return req.BucketBoundsMs, gran, prev
+		return req.BucketBoundsMs, gran, prev, nil
 	}
 
 	localNow := now.In(loc)
@@ -349,7 +365,7 @@ func resolveBounds(now time.Time, loc *time.Location, preset pb.UsageRangePreset
 	}
 
 	prevStartDay := startDay.AddDate(0, 0, -numDays)
-	return bounds, gran, prevStartDay.UnixMilli()
+	return bounds, gran, prevStartDay.UnixMilli(), nil
 }
 
 func countLocalDays(startDay, endExcl time.Time) int {

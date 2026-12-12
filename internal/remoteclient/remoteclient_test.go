@@ -260,6 +260,102 @@ func TestSyncPersistsObservedTimeBeforeFailedFetch(t *testing.T) {
 	}
 }
 
+func TestSyncRejectsNonProgressingServer(t *testing.T) {
+	client, _, _ := syntheticTerminalSecurity(t)
+	_, head, _ := client.endpoint.Snapshot()
+	rawHead, err := head.MarshalBinary()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var calls atomic.Int32
+	mux := http.NewServeMux()
+	path, handler := remoteagentv1connect.NewClientServiceHandler(&stubSecurityStatesHandler{
+		fn: func(ctx context.Context, req *connect.Request[pb.GetSecurityStatesRequest]) (*connect.Response[pb.GetSecurityStatesResponse], error) {
+			calls.Add(1)
+			return connect.NewResponse(&pb.GetSecurityStatesResponse{
+				HeadEpoch: head.Core.Epoch + 5,
+				States:    []*pb.SecurityState{{State: rawHead}},
+			}), nil
+		},
+	})
+	mux.Handle(path, handler)
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+
+	client.api = remoteagentv1connect.NewClientServiceClient(srv.Client(), srv.URL)
+	if err := client.Sync(context.Background()); !errors.Is(err, devicesec.ErrStale) {
+		t.Fatalf("Sync on non-progressing server = %v, want ErrStale", err)
+	}
+	if calls.Load() != 1 {
+		t.Fatalf("Sync made %d RPCs on non-progressing response, want 1", calls.Load())
+	}
+}
+
+func TestOpenContextHonorsCancellation(t *testing.T) {
+	client, machine, machineID := syntheticTerminalSecurity(t)
+	var called atomic.Int32
+	mux := http.NewServeMux()
+	path, handler := remoteagentv1connect.NewClientServiceHandler(&stubSecurityStatesHandler{
+		fn: func(ctx context.Context, req *connect.Request[pb.GetSecurityStatesRequest]) (*connect.Response[pb.GetSecurityStatesResponse], error) {
+			called.Add(1)
+			<-ctx.Done()
+			return nil, ctx.Err()
+		},
+	})
+	mux.Handle(path, handler)
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	client.api = remoteagentv1connect.NewClientServiceClient(srv.Client(), srv.URL)
+
+	// Seal an envelope for a future unknown epoch so openEnvelope triggers Sync(ctx).
+	seed := make([]byte, 32)
+	wire, err := machine.Prepare(devicesec.Header{
+		Purpose: devicesec.SessionKey,
+		Kind:    3,
+		Machine: machineID,
+		Session: "session-ctx-cancel",
+		Seq:     1,
+	}, nil, seed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hdr, err := devicesec.ParseHeader(wire.Header)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hdr.Epoch += 10
+	wire.Header, err = hdr.MarshalBinary()
+	if err != nil {
+		t.Fatal(err)
+	}
+	env, err := deviceauth.Envelope(wire)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := client.OpenSessionContext(ctx, &pb.RemoteSession{
+		MachineId: machineID,
+		SessionId: "session-ctx-cancel",
+		Key:       env,
+	}); !errors.Is(err, context.Canceled) {
+		t.Fatalf("OpenSessionContext with canceled ctx = %v, want context.Canceled", err)
+	}
+	if called.Load() != 0 {
+		t.Fatalf("canceled ctx still dispatched %d RPCs", called.Load())
+	}
+}
+
+type stubSecurityStatesHandler struct {
+	remoteagentv1connect.UnimplementedClientServiceHandler
+	fn func(context.Context, *connect.Request[pb.GetSecurityStatesRequest]) (*connect.Response[pb.GetSecurityStatesResponse], error)
+}
+
+func (s *stubSecurityStatesHandler) GetSecurityStates(ctx context.Context, req *connect.Request[pb.GetSecurityStatesRequest]) (*connect.Response[pb.GetSecurityStatesResponse], error) {
+	return s.fn(ctx, req)
+}
+
 func testEpochHandler(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set(relayEpochHeader, "fixture-epoch")

@@ -3,6 +3,7 @@ package usagestats
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -283,7 +284,10 @@ func TestCodexParserDedupAndRollupAndBillionTokens(t *testing.T) {
 		t.Fatal(err)
 	}
 	dstNow := time.Date(2026, 3, 8, 15, 0, 0, 0, loc)
-	bounds, gran, prevStart := resolveBounds(dstNow, loc, pb.UsageRangePreset_USAGE_RANGE_PRESET_TODAY, &pb.GetUsageStatsRequest{})
+	bounds, gran, prevStart, err := resolveBounds(dstNow, loc, pb.UsageRangePreset_USAGE_RANGE_PRESET_TODAY, &pb.GetUsageStatsRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
 	if gran != pb.UsageBucketGranularity_USAGE_BUCKET_GRANULARITY_HOUR || len(bounds)-1 != 23 {
 		t.Fatalf("expected 23 hourly buckets on spring-forward DST day, got gran=%v len=%d", gran, len(bounds)-1)
 	}
@@ -707,5 +711,79 @@ func TestAntigravityDBCheckpointForkDedupAndSpeedGuard(t *testing.T) {
 	}
 	if cur.SpeedP50 < 174.9 || cur.SpeedP50 > 175.1 {
 		t.Fatalf("expected speed P50=175, got %v", cur.SpeedP50)
+	}
+}
+
+func TestStorePruneCleansCursorsAndSetsPermissions(t *testing.T) {
+	dir := t.TempDir()
+	dbPath := filepath.Join(dir, "usage-stats.db")
+	st, err := openStore(dbPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.close()
+
+	info, err := os.Stat(dbPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm() != 0o600 {
+		t.Fatalf("usage-stats.db perm = %o, want 0600", info.Mode().Perm())
+	}
+
+	now := time.Date(2026, 11, 22, 12, 0, 0, 0, time.UTC)
+	keepFile := filepath.Join(dir, "keep.jsonl")
+	if err := os.WriteFile(keepFile, []byte("{}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	oldFile := filepath.Join(dir, "old.jsonl")
+	if err := os.WriteFile(oldFile, []byte("{}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	missingFile := filepath.Join(dir, "deleted.jsonl")
+
+	cursors := []fileCursor{
+		{path: keepFile, agent: pb.Agent_AGENT_CLAUDE, sizeBytes: 3, mtimeNs: now.Add(-24 * time.Hour).UnixNano(), lastTotalTokens: -1},
+		{path: oldFile, agent: pb.Agent_AGENT_CLAUDE, sizeBytes: 3, mtimeNs: now.Add(-(maxRetentionDays + 2) * 24 * time.Hour).UnixNano(), lastTotalTokens: -1},
+		{path: missingFile, agent: pb.Agent_AGENT_CLAUDE, sizeBytes: 3, mtimeNs: now.Add(-time.Hour).UnixNano(), lastTotalTokens: -1},
+	}
+	for _, cur := range cursors {
+		if err := st.applyBatch(context.Background(), cur, nil, now.Add(-maxRetentionDays*24*time.Hour).UnixMilli(), now.Add(-rawRetentionDays*24*time.Hour).UnixMilli()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := st.prune(now); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok, err := st.getCursor(keepFile); err != nil || !ok {
+		t.Fatalf("fresh existing cursor removed: ok=%v err=%v", ok, err)
+	}
+	if _, ok, err := st.getCursor(oldFile); err != nil || ok {
+		t.Fatalf("stale cursor (>90d) not pruned: ok=%v err=%v", ok, err)
+	}
+	if _, ok, err := st.getCursor(missingFile); err != nil || ok {
+		t.Fatalf("missing-file cursor not pruned: ok=%v err=%v", ok, err)
+	}
+}
+
+func TestQueryRejectsExcessiveBucketBounds(t *testing.T) {
+	dir := t.TempDir()
+	c, err := New(Config{
+		StateDir: filepath.Join(dir, "state"),
+		Now:      func() time.Time { return time.Date(2026, 11, 22, 12, 0, 0, 0, time.UTC) },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+
+	bounds := make([]int64, maxBucketBounds+1)
+	for i := range bounds {
+		bounds[i] = int64(i+1) * 1000
+	}
+	if _, err := c.Query(context.Background(), &pb.GetUsageStatsRequest{
+		BucketBoundsMs: bounds,
+	}, QueryOptions{}); !errors.Is(err, ErrInvalidArgument) {
+		t.Fatalf("Query with %d bucket bounds = %v, want ErrInvalidArgument", len(bounds), err)
 	}
 }

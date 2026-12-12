@@ -598,7 +598,7 @@ func (e *Endpoint) AcceptAuthenticated(ctx context.Context, a *Authenticated, no
 			e.mu.Unlock()
 			return nil, ErrExpired
 		}
-		if err := ValidateBody(h, plain); err != nil {
+		if err := validateAuthenticatedBody(h, plain, a.wireCompression); err != nil {
 			e.mu.Unlock()
 			return nil, RejectedEntry("invalid_body", err)
 		}

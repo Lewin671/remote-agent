@@ -3,6 +3,7 @@ package eventlog
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -318,15 +319,16 @@ func TestReleasedLogReadsItsFileAgain(t *testing.T) {
 	if l.events != nil {
 		t.Fatal("not released")
 	}
-	// Watching for more and appending need no events in memory.
+	// Watching for more needs no events in memory; appending re-enables caching
+	// only for the newly appended live tail.
 	if evs, _ := since(t, l, 2); len(evs) != 0 || l.events != nil {
 		t.Fatalf("waiting for more loaded the log: %v", evs)
 	}
 	if err := l.Append("s1", []*pb.Event{msg("c")}, "", 0); err != nil {
 		t.Fatal(err)
 	}
-	if l.events != nil || l.LastSeq() != 3 {
-		t.Fatalf("append to a released log: loaded=%v last=%d", l.events != nil, l.LastSeq())
+	if !l.cacheOn || l.cacheStart != 3 || len(l.events) != 1 || l.LastSeq() != 3 {
+		t.Fatalf("append to a released log did not re-enable live tail cache: cacheOn=%v cacheStart=%d len=%d last=%d", l.cacheOn, l.cacheStart, len(l.events), l.LastSeq())
 	}
 	evs, _ := since(t, l, 1)
 	if len(evs) != 2 || evs[0].GetAgentMessage().Text != "b" || evs[1].Seq != 3 || evs[1].GetAgentMessage().Text != "c" {
@@ -336,6 +338,9 @@ func TestReleasedLogReadsItsFileAgain(t *testing.T) {
 		t.Fatalf("reload moved the checkpoint back: %s %d", r, off)
 	}
 	l.Release(0)
+	if l.cacheOn || l.events != nil {
+		t.Fatalf("second Release did not clear live tail cache: cacheOn=%v len=%d", l.cacheOn, len(l.events))
+	}
 	n := 0
 	l.Each(func(*pb.Event) { n++ })
 	if n != 3 {
@@ -344,8 +349,52 @@ func TestReleasedLogReadsItsFileAgain(t *testing.T) {
 	if err := l.Append("s1", []*pb.Event{msg("d")}, "", 0); err != nil {
 		t.Fatal(err)
 	}
+	if !l.cacheOn || l.cacheStart != 4 || len(l.events) != 1 {
+		t.Fatalf("second append after release did not cache live tail: cacheOn=%v start=%d len=%d", l.cacheOn, l.cacheStart, len(l.events))
+	}
 	if evs, _ := since(t, l, 0); len(evs) != 4 || evs[3].Seq != 4 {
 		t.Fatalf("append to a loaded log: %v", evs)
+	}
+}
+
+func TestReleaseThenAppendReenablesLiveTailCacheBounded(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "events.jsonl")
+	l, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close()
+	if err := l.Append("s1", []*pb.Event{msg("initial")}, "", 0); err != nil {
+		t.Fatal(err)
+	}
+	l.Release(0)
+	if l.cacheOn || len(l.events) != 0 {
+		t.Fatalf("Release did not disable cache")
+	}
+	// Append more than cacheEvents new events and ensure cache stays bounded.
+	for i := range cacheEvents + 10 {
+		if err := l.Append("s1", []*pb.Event{msg(fmt.Sprintf("live-%d", i))}, "", 0); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !l.cacheOn || len(l.events) != cacheEvents {
+		t.Fatalf("post-release cache state: cacheOn=%v len=%d want %d", l.cacheOn, len(l.events), cacheEvents)
+	}
+	wantStart := l.LastSeq() - uint64(cacheEvents) + 1
+	if l.cacheStart != wantStart {
+		t.Fatalf("cacheStart=%d want %d", l.cacheStart, wantStart)
+	}
+	// Verify PageSince serves cached tail from memory even if disk file is gone.
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	page, _, err := l.PageSince(l.LastSeq()-2, 10)
+	if err != nil || len(page) != 2 || page[1].Seq != l.LastSeq() {
+		t.Fatalf("PageSince from live cache failed: len=%d err=%v", len(page), err)
+	}
+	l.Release(0)
+	if l.cacheOn || l.events != nil {
+		t.Fatalf("second Release did not clear cache")
 	}
 }
 
