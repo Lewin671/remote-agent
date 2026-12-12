@@ -73,8 +73,12 @@ type Model struct {
 	termHistories                map[string]*termhistory.Machine
 	schedActive                  bool
 	schedDirty                   scheduleDirty
+	schedConfigUpdated           bool
+	schedRefreshPending          bool
 	nextScheduleCacheOpID        uint64
 	frozenSchedOps               map[string]frozenSchedOp
+	drainingSettled              bool
+	pendingSettled               []sync.SettledCommand
 	usageDirty                   bool
 	usageActive                  bool
 	activeUsageMachineID         string
@@ -240,6 +244,7 @@ func (m *Model) maybeFetchMachineConfig(ctx *sync.StepContext, machineID string,
 			},
 		})
 		if reqID != "" {
+			me.ActiveReqID = reqID
 			m.pendingCmdMeta[reqID] = cmdMeta{
 				kind:      cmdKindListModels,
 				machineID: machineID,
@@ -269,6 +274,7 @@ func (m *Model) maybeFetchMachineConfig(ctx *sync.StepContext, machineID string,
 			},
 		})
 		if reqID != "" {
+			se.ActiveReqID = reqID
 			m.pendingCmdMeta[reqID] = cmdMeta{
 				kind:      cmdKindGetSettings,
 				machineID: machineID,

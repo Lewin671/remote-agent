@@ -673,80 +673,73 @@ func (c *Core) settleSharedFileChunk(
 	}
 	entry.activeReqID = ""
 
-	stepPrev, ctx := c.m.sync.BeginStep()
 	var stepEffects []*corev1.Effect
-
-	if sc.Category == outcome.Executed && sc.ErrorCode == "" && sc.Result != nil && sc.Result.GetReadBlobChunk() != nil {
-		resp := sc.Result.GetReadBlobChunk()
-		validData, nextCommit, valid := sharedfiles.ValidateChunk(resp, entry.sizeBytes, entry.chunkBytes, entry.activeChunkOffset)
-		if !valid {
+	c.runSyncStep(effects, dirty, func(ctx *sync.StepContext) {
+		if sc.Category == outcome.Executed && sc.ErrorCode == "" && sc.Result != nil && sc.Result.GetReadBlobChunk() != nil {
+			resp := sc.Result.GetReadBlobChunk()
+			validData, nextCommit, valid := sharedfiles.ValidateChunk(resp, entry.sizeBytes, entry.chunkBytes, entry.activeChunkOffset)
+			if !valid {
+				stepEffects = append(stepEffects, makeDeletePartialEffect(key))
+				c.failEntryChecksum(ctx, mgr, entry)
+			} else {
+				opID := mgr.allocOpID()
+				entry.phase = sfPhaseWritingChunk
+				entry.activeOpID = opID
+				entry.pendingCommittedOffset = nextCommit
+				entry.pendingValidLen = int64(len(validData))
+				stepEffects = append(stepEffects, mediaEff(&corev1.MediaEffect{Effect: &corev1.MediaEffect_SharedFileWriteChunk{
+					SharedFileWriteChunk: &corev1.SharedFileWriteChunkEffect{
+						OpId:            opID,
+						SessionId:       key.sessionID,
+						FileId:          key.fileID,
+						DisplayName:     entry.displayName,
+						Offset:          entry.activeChunkOffset,
+						Data:            validData,
+						TotalSizeBytes:  entry.sizeBytes,
+						ChunkBytes:      entry.chunkBytes,
+						CommittedOffset: nextCommit,
+						ExpectedSha256:  slices.Clone(entry.sha256),
+						ResetPartial:    entry.activeChunkOffset == 0,
+					},
+				}}),
+				)
+			}
+		} else if sc.FromDaemon && sc.ErrorCode == "not_found" {
 			stepEffects = append(stepEffects, makeDeletePartialEffect(key))
-			c.failEntryChecksum(ctx, mgr, entry)
+			c.markEntryCleanedUp(ctx, mgr, entry)
+		} else if !sc.FromDaemon && sharedfiles.IsTransientDisconnectCode(sc.ErrorCode) {
+			if !entry.retriedOnce {
+				entry.retriedOnce = true
+				entry.phase = sfPhaseWaitingReconnect
+				entry.hasEta = false
+				entry.etaSeconds = 0
+				online := c.isSessionMachineOnline(key.sessionID, entry.machineID)
+				enterBlobReconnectWait(ctx, c.m.sync, &entry.reconnect, online, corev1.TimerKind_TIMER_KIND_SHARED_FILE_RECONNECT, key.timerKey())
+				c.syncSharedFileUI(entry)
+			} else {
+				c.failEntryPreservingPartial(ctx, mgr, entry, corev1.SharedFileFailureKind_SHARED_FILE_FAILURE_KIND_DISCONNECTED, "", nil)
+			}
 		} else {
-			opID := mgr.allocOpID()
-			entry.phase = sfPhaseWritingChunk
-			entry.activeOpID = opID
-			entry.pendingCommittedOffset = nextCommit
-			entry.pendingValidLen = int64(len(validData))
-			stepEffects = append(stepEffects, mediaEff(&corev1.MediaEffect{Effect: &corev1.MediaEffect_SharedFileWriteChunk{
-				SharedFileWriteChunk: &corev1.SharedFileWriteChunkEffect{
-					OpId:            opID,
-					SessionId:       key.sessionID,
-					FileId:          key.fileID,
-					DisplayName:     entry.displayName,
-					Offset:          entry.activeChunkOffset,
-					Data:            validData,
-					TotalSizeBytes:  entry.sizeBytes,
-					ChunkBytes:      entry.chunkBytes,
-					CommittedOffset: nextCommit,
-					ExpectedSha256:  slices.Clone(entry.sha256),
-					ResetPartial:    entry.activeChunkOffset == 0,
-				},
-			}}),
-			)
-		}
-	} else if sc.FromDaemon && sc.ErrorCode == "not_found" {
-		stepEffects = append(stepEffects, makeDeletePartialEffect(key))
-		c.markEntryCleanedUp(ctx, mgr, entry)
-	} else if !sc.FromDaemon && sharedfiles.IsTransientDisconnectCode(sc.ErrorCode) {
-		if !entry.retriedOnce {
-			entry.retriedOnce = true
-			entry.phase = sfPhaseWaitingReconnect
-			entry.hasEta = false
-			entry.etaSeconds = 0
-			online := c.isSessionMachineOnline(key.sessionID, entry.machineID)
-			enterBlobReconnectWait(ctx, c.m.sync, &entry.reconnect, online, corev1.TimerKind_TIMER_KIND_SHARED_FILE_RECONNECT, key.timerKey())
-			c.syncSharedFileUI(entry)
-		} else {
-			c.failEntryPreservingPartial(ctx, mgr, entry, corev1.SharedFileFailureKind_SHARED_FILE_FAILURE_KIND_DISCONNECTED, "", nil)
-		}
-	} else {
-		var detail string
-		var errText *corev1.Text
-		if sc.FromDaemon {
-			if sc.Result != nil {
-				detail = strings.TrimSpace(sc.Result.ErrorMessage)
-				if detail == "" {
-					detail = strings.TrimSpace(sc.Result.ErrorCode)
+			var detail string
+			var errText *corev1.Text
+			if sc.FromDaemon {
+				if sc.Result != nil {
+					detail = strings.TrimSpace(sc.Result.ErrorMessage)
+					if detail == "" {
+						detail = strings.TrimSpace(sc.Result.ErrorCode)
+					}
+				}
+			} else {
+				if errTxt := screens.ReasonText(sc.ErrorReason); errTxt != nil {
+					errText = errTxt
+				} else {
+					detail = strings.TrimSpace(sc.ErrorCode)
 				}
 			}
-		} else {
-			if errTxt := screens.ReasonText(sc.ErrorReason); errTxt != nil {
-				errText = errTxt
-			} else {
-				detail = strings.TrimSpace(sc.ErrorCode)
-			}
+			c.failEntryPreservingPartial(ctx, mgr, entry, corev1.SharedFileFailureKind_SHARED_FILE_FAILURE_KIND_OTHER, detail, errText)
 		}
-		c.failEntryPreservingPartial(ctx, mgr, entry, corev1.SharedFileFailureKind_SHARED_FILE_FAILURE_KIND_OTHER, detail, errText)
-	}
-
-	stepRes := c.m.sync.EndStep(stepPrev, ctx)
-	*effects = append(*effects, stepRes.Effects...)
+	})
 	*effects = append(*effects, stepEffects...)
-	dirty.Merge(stepRes.Dirty)
-	for _, nested := range stepRes.Settled {
-		c.settleSharedFileChunk(nested, effects, dirty)
-	}
 	return true
 }
 
@@ -1076,10 +1069,20 @@ func (c *Core) handleSharedFileForgetSession(ctx *sync.StepContext, act *corev1.
 			}
 			mgr.scanForgottenSessions[sid] = true
 		}
-		for k, entry := range mgr.entries {
-			if k.sessionID != sid {
-				continue
+		var keys []sfKey
+		for k := range mgr.entries {
+			if k.sessionID == sid {
+				keys = append(keys, k)
 			}
+		}
+		slices.SortFunc(keys, func(a, b sfKey) int {
+			if d := strings.Compare(a.sessionID, b.sessionID); d != 0 {
+				return d
+			}
+			return strings.Compare(a.fileID, b.fileID)
+		})
+		for _, k := range keys {
+			entry := mgr.entries[k]
 			c.cancelActiveTransferWork(ctx, mgr, entry, false)
 			delete(mgr.entries, k)
 		}
@@ -1105,7 +1108,18 @@ func (c *Core) handleSharedFileClearAll(ctx *sync.StepContext) []*corev1.Effect 
 		mgr.scanBaselineKeys = nil
 		mgr.scanMutatedKeys = nil
 		mgr.scanForgottenSessions = nil
-		for k, entry := range mgr.entries {
+		keys := make([]sfKey, 0, len(mgr.entries))
+		for k := range mgr.entries {
+			keys = append(keys, k)
+		}
+		slices.SortFunc(keys, func(a, b sfKey) int {
+			if d := strings.Compare(a.sessionID, b.sessionID); d != 0 {
+				return d
+			}
+			return strings.Compare(a.fileID, b.fileID)
+		})
+		for _, k := range keys {
+			entry := mgr.entries[k]
 			c.cancelActiveTransferWork(ctx, mgr, entry, false)
 			delete(mgr.entries, k)
 		}
@@ -1205,7 +1219,7 @@ func (c *Core) handleSharedFileReconnectTimer(ctx *sync.StepContext, timerKey st
 }
 
 // onSharedFilesSyncEvent reacts to lifecycle and watch events handled inside sync.Engine.
-func (c *Core) onSharedFilesSyncEvent(ev *corev1.Event, effects *[]*corev1.Effect) {
+func (c *Core) onSharedFilesSyncEvent(ev *corev1.Event, effects *[]*corev1.Effect, dirty *sync.DirtyFlags) {
 	mgr := c.m.sharedFiles
 	if mgr == nil {
 		return
@@ -1238,16 +1252,15 @@ func (c *Core) onSharedFilesSyncEvent(ev *corev1.Event, effects *[]*corev1.Effec
 				return
 			}
 			slices.Sort(activeKeys)
-			stepPrev, ctx := c.m.sync.BeginStep()
-			for _, tk := range activeKeys {
-				if key, ok := parseSFTimerKey(tk); ok {
-					if entry := mgr.entries[key]; entry != nil {
-						c.pauseEntry(ctx, mgr, entry)
+			c.runSyncStep(effects, dirty, func(ctx *sync.StepContext) {
+				for _, tk := range activeKeys {
+					if key, ok := parseSFTimerKey(tk); ok {
+						if entry := mgr.entries[key]; entry != nil {
+							c.pauseEntry(ctx, mgr, entry)
+						}
 					}
 				}
-			}
-			stepRes := c.m.sync.EndStep(stepPrev, ctx)
-			*effects = append(*effects, stepRes.Effects...)
+			})
 		}
 
 	}
@@ -1277,56 +1290,49 @@ func (c *Core) reconcileSharedFileDownloads(effects *[]*corev1.Effect, dirty *sy
 	}
 	slices.Sort(ordered)
 
-	stepPrev, ctx := c.m.sync.BeginStep()
 	var extraEffects []*corev1.Effect
 	nowMono := c.m.sync.MonoMs()
-
-	for _, tk := range ordered {
-		key, ok := parseSFTimerKey(tk)
-		if !ok {
-			continue
-		}
-		entry := mgr.entries[key]
-		if entry == nil {
-			continue
-		}
-
-		// Session exited: let an already-verifying local commit finish; clean up everything else.
-		if c.isSessionExitedByID(key.sessionID) {
-			if entry.phase == sfPhaseVerifying || entry.phase == sfPhaseWaitingPriorVerify {
+	c.runSyncStep(effects, dirty, func(ctx *sync.StepContext) {
+		for _, tk := range ordered {
+			key, ok := parseSFTimerKey(tk)
+			if !ok {
 				continue
 			}
-			hadPartial := entry.hasPartial || entry.phase == sfPhaseWritingChunk || entry.pausedPendingWriteOpID != 0
-			c.cancelActiveTransferWork(ctx, mgr, entry, false)
-			if hadPartial {
-				extraEffects = append(extraEffects, makeDeletePartialEffect(key))
+			entry := mgr.entries[key]
+			if entry == nil {
+				continue
 			}
-			c.markEntryCleanedUp(ctx, mgr, entry)
-			continue
-		}
 
-		// Wake waiting-reconnect downloads immediately when the computer returns online.
-		if entry.status == sharedfiles.TransferStatusDownloading &&
-			entry.phase == sfPhaseWaitingReconnect &&
-			entry.reconnect.CanWakeOnOnline(nowMono) &&
-			c.isSessionMachineOnline(key.sessionID, entry.machineID) {
-			clearBlobReconnectWait(ctx, c.m.sync, &entry.reconnect, corev1.TimerKind_TIMER_KIND_SHARED_FILE_RECONNECT, key.timerKey())
-			entry.startedMonoMs = nowMono
-			entry.sessionBytes = 0
-			entry.hasEta = false
-			entry.etaSeconds = 0
-			c.submitNextSharedFileChunk(ctx, mgr, entry)
-			c.syncSharedFileUI(entry)
-		}
-	}
+			// Session exited: let an already-verifying local commit finish; clean up everything else.
+			if c.isSessionExitedByID(key.sessionID) {
+				if entry.phase == sfPhaseVerifying || entry.phase == sfPhaseWaitingPriorVerify {
+					continue
+				}
+				hadPartial := entry.hasPartial || entry.phase == sfPhaseWritingChunk || entry.pausedPendingWriteOpID != 0
+				c.cancelActiveTransferWork(ctx, mgr, entry, false)
+				if hadPartial {
+					extraEffects = append(extraEffects, makeDeletePartialEffect(key))
+				}
+				c.markEntryCleanedUp(ctx, mgr, entry)
+				continue
+			}
 
-	stepRes := c.m.sync.EndStep(stepPrev, ctx)
-	*effects = append(*effects, stepRes.Effects...)
+			// Wake waiting-reconnect downloads immediately when the computer returns online.
+			if entry.status == sharedfiles.TransferStatusDownloading &&
+				entry.phase == sfPhaseWaitingReconnect &&
+				entry.reconnect.CanWakeOnOnline(nowMono) &&
+				c.isSessionMachineOnline(key.sessionID, entry.machineID) {
+				clearBlobReconnectWait(ctx, c.m.sync, &entry.reconnect, corev1.TimerKind_TIMER_KIND_SHARED_FILE_RECONNECT, key.timerKey())
+				entry.startedMonoMs = nowMono
+				entry.sessionBytes = 0
+				entry.hasEta = false
+				entry.etaSeconds = 0
+				c.submitNextSharedFileChunk(ctx, mgr, entry)
+				c.syncSharedFileUI(entry)
+			}
+		}
+	})
 	*effects = append(*effects, extraEffects...)
-	dirty.Merge(stepRes.Dirty)
-	for _, nested := range stepRes.Settled {
-		c.settleSharedFileChunk(nested, effects, dirty)
-	}
 }
 
 func (c *Core) cancelActiveTransferWork(ctx *sync.StepContext, mgr *sfManager, entry *sfEntry, isPause bool) {

@@ -142,13 +142,13 @@ func (c *Core) setCQTimer(ctrl *connQualityController, on bool, effects *[]*core
 		return
 	}
 	ctrl.flushScheduled = on
-	prev, sc := c.m.sync.BeginStep()
-	if on {
-		c.m.sync.ScheduleAppTimer(sc, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, connQualityFlushTimerKey, connQualityFlushDelayMs)
-	} else {
-		c.m.sync.CancelAppTimer(sc, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, connQualityFlushTimerKey)
-	}
-	*effects = append(*effects, c.m.sync.EndStep(prev, sc).Effects...)
+	c.runSyncStep(effects, nil, func(sc *sync.StepContext) {
+		if on {
+			c.m.sync.ScheduleAppTimer(sc, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, connQualityFlushTimerKey, connQualityFlushDelayMs)
+		} else {
+			c.m.sync.CancelAppTimer(sc, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, connQualityFlushTimerKey)
+		}
+	})
 }
 
 //go:noinline

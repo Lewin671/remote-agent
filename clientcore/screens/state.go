@@ -16,20 +16,22 @@ type MachineAgentKey struct {
 
 // ModelsCacheEntry holds the fetched model list and loading/error state for one machine and agent.
 type ModelsCacheEntry struct {
-	Response  *v1.ListModelsResponse
-	Loaded    bool
-	Loading   bool
-	Error     string
-	ErrorText *corev1.Text
+	Response    *v1.ListModelsResponse
+	Loaded      bool
+	Loading     bool
+	ActiveReqID string
+	Error       string
+	ErrorText   *corev1.Text
 }
 
 // SettingsCacheEntry holds the fetched DaemonSettings and loading/error state for one machine.
 type SettingsCacheEntry struct {
-	Settings  *v1.DaemonSettings
-	Loaded    bool
-	Loading   bool
-	Error     string
-	ErrorText *corev1.Text
+	Settings    *v1.DaemonSettings
+	Loaded      bool
+	Loading     bool
+	ActiveReqID string
+	Error       string
+	ErrorText   *corev1.Text
 }
 
 // UsageCacheKey indexes passive usage snapshots per machine and range/custom interval.

@@ -2508,6 +2508,9 @@ func (e *Engine) StopAllForLogout(ctx *StepContext) {
 	e.handleLifecycle(ctx, &corev1.SyncLifecycleAction{
 		Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP,
 	})
+	// Normal STOP preserves app-owned and security-poll timers; logout discards the entire
+	// outgoing Model/Engine and must cancel every shell timer.
+	e.cancelAllTimersIncludingApp(ctx)
 	clear(e.watchedSessions)
 	// Normal STOP preserves Forward/PrefsPut/Healthz; logout must cancel every remaining relay RPC
 	// and settle every auth-retry waiter before the outgoing Engine is discarded.

@@ -62,13 +62,21 @@ func (e *Engine) cancelTimer(ctx *StepContext, kind corev1.TimerKind, key string
 }
 
 func (e *Engine) cancelAllTimers(ctx *StepContext) {
+	e.cancelTimersFiltered(ctx, false)
+}
+
+func (e *Engine) cancelAllTimersIncludingApp(ctx *StepContext) {
+	e.cancelTimersFiltered(ctx, true)
+}
+
+func (e *Engine) cancelTimersFiltered(ctx *StepContext, includeApp bool) {
 	e.clearDirectTimerTracking()
 	if len(e.timers) == 0 {
 		return
 	}
 	entries := make([]timerEntry, 0, len(e.timers))
 	for tk, entry := range e.timers {
-		if entry.appOwned || entry.kind == corev1.TimerKind_TIMER_KIND_SECURITY_POLL {
+		if !includeApp && (entry.appOwned || entry.kind == corev1.TimerKind_TIMER_KIND_SECURITY_POLL) {
 			continue
 		}
 		delete(e.timers, tk)

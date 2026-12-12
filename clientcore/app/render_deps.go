@@ -115,7 +115,7 @@ var screenRenderDeps = []screenRenderDep{
 	},
 	{
 		target:  corev1.ScreenTarget_SCREEN_TARGET_SESSION,
-		domains: domConnection | domMachines | domSessions | domSecurity | domDirect | domSessionData | domCalendar | domMachineModels | domUsageSnapshots | domLocale,
+		domains: domConnection | domMachines | domSessions | domDevices | domSecurity | domDirect | domSessionData | domCalendar | domMachineModels | domUsageSnapshots | domLocale,
 		explicit: func(c *Core, _ sync.DirtyFlags) bool {
 			return c.m.sessions != nil && c.m.sessions.pendingDirty
 		},

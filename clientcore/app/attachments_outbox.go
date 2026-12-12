@@ -265,9 +265,19 @@ func (c *Core) onPreSendOutboxWriteResult(
 	pending := d.pendingSend
 	d.sending = false
 	d.pendingSend = nil
+	collectPendingRefs := func() []string {
+		var refs []string
+		for _, snap := range pending.items {
+			if snap != nil {
+				refs = append(refs, snap.localRefs()...)
+			}
+		}
+		return refs
+	}
 
 	if !ev.Ok {
 		d.storageError = attachments.ClassifyStorageErrorText(ev.ErrorKind, false)
+		c.emitUnreferencedLocalReleases(collectPendingRefs(), effects)
 		c.markDraftDirty(ctx, d.scope)
 		return
 	}
@@ -299,8 +309,9 @@ func (c *Core) onPreSendOutboxWriteResult(
 		}
 	}
 	if !recheckOK {
-		// Abort send, delete persisted outbox record, refresh expired items if needed.
+		// Abort send, delete persisted outbox record, release orphaned pendingSend local refs, refresh expired items if needed.
 		*effects = append(*effects, makeDraftStorageDeleteEffect(corev1.DraftStorageBucket_DRAFT_STORAGE_BUCKET_OUTBOX, pending.outboxKey))
+		c.emitUnreferencedLocalReleases(collectPendingRefs(), effects)
 		if len(pending.fileIDs) > 0 && !caps.SupportsFiles {
 			c.setDraftNotice(ctx, d, text.Msg(text.KeyAttachmentUpdateRequired))
 		} else if len(pending.imageIDs) > int(caps.MaxImages) {
@@ -733,8 +744,27 @@ func (c *Core) onResendItemFinished(ctx *sync.StepContext, newReqID string, effe
 	}
 	nowMs := c.m.sync.NowMs()
 	var imageIDs, fileIDs []string
+	restarted := false
+	scope := &corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION, Id: job.sessionID}
 	for _, it := range job.items {
-		if it == nil || !it.isReadyFor(job.machineID, job.original, nowMs) {
+		if it == nil {
+			return
+		}
+		if !it.isReadyFor(job.machineID, job.original, nowMs) {
+			// A sibling that previously finished READY may have exceeded its staging TTL while
+			// another sibling was uploading; reset and restart its pipeline instead of hanging.
+			if it.state == corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_READY && it.phase == attPhaseIdle {
+				c.invalidateItem(ctx, attOwnerResend, job.newRequestID, it, false, effects)
+				c.startItemPipeline(ctx, attOwnerResend, job.newRequestID, scope, job.machineID, job.original, it, effects)
+				if job.aborted {
+					return
+				}
+				restarted = true
+				continue
+			}
+			if restarted {
+				c.pumpAttachmentQueues(ctx, effects)
+			}
 			return
 		}
 		if it.kind == corev1.AttachmentItemKind_ATTACHMENT_ITEM_KIND_IMAGE {
@@ -742,6 +772,10 @@ func (c *Core) onResendItemFinished(ctx *sync.StepContext, newReqID string, effe
 		} else {
 			fileIDs = append(fileIDs, it.remoteID)
 		}
+	}
+	if restarted {
+		c.pumpAttachmentQueues(ctx, effects)
+		return
 	}
 	if mgr.persistOutbox {
 		c.emitOutboxWrite(job.sessionID, job.machineID, job.newRequestID, job.text, job.mode, job.original, imageIDs, fileIDs, job.items, attWriteKindResendOutbox, "", &job.writeOpID, effects)
@@ -1511,7 +1545,7 @@ func (c *Core) prepareNewSessionAttachments(ctx *sync.StepContext, projectKey, m
 	return imageIDs, fileIDs, false
 }
 
-func (c *Core) onNewSessionCreateSettled(projectKey string, sc sync.SettledCommand, effects *[]*corev1.Effect) {
+func (c *Core) onNewSessionCreateSettled(projectKey string, sc sync.SettledCommand, effects *[]*corev1.Effect, dirty *sync.DirtyFlags) {
 	if c.m.attachments == nil || projectKey == "" {
 		return
 	}
@@ -1548,49 +1582,48 @@ func (c *Core) onNewSessionCreateSettled(projectKey string, sc sync.SettledComma
 		}
 		return
 	}
-	stepPrev, ctx := c.m.sync.BeginStep()
 	var localEffects []*corev1.Effect
-	takenSet := make(map[string]bool, len(st.itemIDs))
-	for _, id := range st.itemIDs {
-		takenSet[id] = true
-	}
-	var releaseRefs []string
-	draftChanged := false
-	kept := d.items[:0]
-	for _, it := range d.items {
-		if it == nil {
-			continue
+	c.runSyncStep(effects, dirty, func(ctx *sync.StepContext) {
+		takenSet := make(map[string]bool, len(st.itemIDs))
+		for _, id := range st.itemIDs {
+			takenSet[id] = true
 		}
-		if takenSet[it.id] {
+		var releaseRefs []string
+		draftChanged := false
+		kept := d.items[:0]
+		for _, it := range d.items {
+			if it == nil {
+				continue
+			}
+			if takenSet[it.id] {
+				draftChanged = true
+				c.invalidateItem(ctx, attOwnerDraft, d.key, it, false, &localEffects)
+				releaseRefs = append(releaseRefs, it.localRefs()...)
+				continue
+			}
+			kept = append(kept, it)
+		}
+		d.items = kept
+		if imgs, _ := d.itemCounts(); imgs == 0 {
+			d.original = false
+			d.viewerOpen = false
+			d.viewerIndex = 0
+		}
+		if d.textRev == st.promptRev && d.text != "" {
+			d.text = ""
+			d.textRev++
 			draftChanged = true
-			c.invalidateItem(ctx, attOwnerDraft, d.key, it, false, &localEffects)
-			releaseRefs = append(releaseRefs, it.localRefs()...)
-			continue
 		}
-		kept = append(kept, it)
-	}
-	d.items = kept
-	if imgs, _ := d.itemCounts(); imgs == 0 {
-		d.original = false
-		d.viewerOpen = false
-		d.viewerIndex = 0
-	}
-	if d.textRev == st.promptRev && d.text != "" {
-		d.text = ""
-		d.textRev++
-		draftChanged = true
-	}
-	c.syncNewSessionPromptFromDraft(d)
-	c.syncNewSessionAttachmentCount(d)
-	c.scheduleDraftExpiryTimer(ctx, d)
-	var targetSeq uint64
-	if draftChanged && d.loadState == draftLoadLoaded {
-		targetSeq = c.enqueueDraftWrite(d, &localEffects)
-	}
-	c.releaseDraftLocalRefsAfterWrite(d, targetSeq, releaseRefs, &localEffects)
-	c.markDraftDirty(ctx, d.scope)
-	stepRes := c.m.sync.EndStep(stepPrev, ctx)
-	*effects = append(*effects, stepRes.Effects...)
+		c.syncNewSessionPromptFromDraft(d)
+		c.syncNewSessionAttachmentCount(d)
+		c.scheduleDraftExpiryTimer(ctx, d)
+		var targetSeq uint64
+		if draftChanged && d.loadState == draftLoadLoaded {
+			targetSeq = c.enqueueDraftWrite(d, &localEffects)
+		}
+		c.releaseDraftLocalRefsAfterWrite(d, targetSeq, releaseRefs, &localEffects)
+		c.markDraftDirty(ctx, d.scope)
+	})
 	*effects = append(*effects, localEffects...)
 }
 
@@ -1628,6 +1661,15 @@ func (c *Core) handleDraftForgetSession(ctx *sync.StepContext, act *corev1.Draft
 				c.invalidateItem(ctx, attOwnerDraft, d.key, it, true, &effects)
 				refs = append(refs, it.localRefs()...)
 			}
+		}
+		if d.pendingSend != nil {
+			for _, snap := range d.pendingSend.items {
+				if snap != nil {
+					refs = append(refs, snap.localRefs()...)
+				}
+			}
+			d.pendingSend = nil
+			d.sending = false
 		}
 		for _, b := range d.pendingOutboxDeletes {
 			effects = append(effects, makeDraftStorageDeleteEffect(corev1.DraftStorageBucket_DRAFT_STORAGE_BUCKET_OUTBOX, b.outboxKey))
@@ -1688,7 +1730,7 @@ func (c *Core) handleDraftForgetSession(ctx *sync.StepContext, act *corev1.Draft
 
 	c.emitUnreferencedLocalReleases(refs, &effects)
 	c.pumpAttachmentQueues(ctx, &effects)
-	mgr.dirtyDraftScreen = true
+	c.markDraftDirty(ctx, &corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION, Id: sid})
 	return effects
 }
 

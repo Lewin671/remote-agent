@@ -340,6 +340,9 @@ func (c *Core) submitScheduleList(ctx *sync.StepContext, machineID string, rev u
 func (c *Core) submitSchedTaskMutation(ctx *sync.StepContext, slotKey, mutKey, machineID, taskID, formKey, opName string, kind cmdKind, cmd *v1.Command) {
 	ss := ensureSchedState(c.m.state)
 	mut := ensureSchedMutation(ss, mutKey)
+	if mut.Busy || mut.Frozen {
+		return
+	}
 	meta := cmdMeta{
 		kind:      kind,
 		machineID: machineID,
@@ -372,16 +375,16 @@ func (c *Core) submitSchedTaskMutation(ctx *sync.StepContext, slotKey, mutKey, m
 }
 
 // onSyncEventConsumed runs lightweight app-layer hooks for events handled inside sync.Engine.
-func (c *Core) onSyncEventConsumed(ev *corev1.Event, stepRes sync.StepResult, effects *[]*corev1.Effect) {
-	c.onSharedFilesSyncEvent(ev, effects)
+func (c *Core) onSyncEventConsumed(ev *corev1.Event, stepRes sync.StepResult, effects *[]*corev1.Effect, dirty *sync.DirtyFlags) {
+	c.onSharedFilesSyncEvent(ev, effects, dirty)
 	if sw := ev.GetSession().GetSessionWatch(); sw != nil && !sw.Watched {
 		c.onVisibleSessionUnwatched(sw.SessionId, effects)
 	}
-	c.onAttachmentsSyncEvent(ev, effects)
-	c.onPushLifecycleSyncEvent(ev, stepRes, effects)
+	c.onAttachmentsSyncEvent(ev, effects, dirty)
+	c.onPushLifecycleSyncEvent(ev, stepRes, effects, dirty)
 	c.onConnQualitySyncEvent(ev, effects)
 	if ev.GetTransport().GetDirectPcProbeReceived() != nil {
-		c.onConnCheckDirectProbeReceived(effects)
+		c.onConnCheckDirectProbeReceived(effects, dirty)
 	}
 	if lc := ev.GetLifecycle().GetSyncLifecycle(); lc != nil {
 		switch lc.Kind {
@@ -394,24 +397,21 @@ func (c *Core) onSyncEventConsumed(ev *corev1.Event, stepRes sync.StepResult, ef
 		}
 		if lc.Kind == corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_FOREGROUND ||
 			lc.Kind == corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START {
-			prev, stepCtx := c.m.sync.BeginStep()
-			c.resumeBackgroundAttachedTerminals(stepCtx, effects)
-			res := c.m.sync.EndStep(prev, stepCtx)
-			*effects = append(*effects, res.Effects...)
+			c.runSyncStep(effects, dirty, func(stepCtx *sync.StepContext) {
+				c.resumeBackgroundAttachedTerminals(stepCtx, effects)
+			})
 		}
 		if lc.Kind == corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP {
 			c.m.activeNewSessionPagingKey = ""
 			if c.m.connCheck != nil && c.m.connCheck.active {
-				prev, stepCtx := c.m.sync.BeginStep()
-				c.stopConnCheck(stepCtx, true)
-				res := c.m.sync.EndStep(prev, stepCtx)
-				*effects = append(*effects, res.Effects...)
+				c.runSyncStep(effects, dirty, func(stepCtx *sync.StepContext) {
+					c.stopConnCheck(stepCtx, true)
+				})
 			}
 			if c.m.pendingNotifTap != nil {
-				prev, stepCtx := c.m.sync.BeginStep()
-				c.cancelPendingNotifTap(stepCtx)
-				res := c.m.sync.EndStep(prev, stepCtx)
-				*effects = append(*effects, res.Effects...)
+				c.runSyncStep(effects, dirty, func(stepCtx *sync.StepContext) {
+					c.cancelPendingNotifTap(stepCtx)
+				})
 			}
 		}
 	}
@@ -589,262 +589,261 @@ func (c *Core) applyOpenedScheduleCache(ctx *sync.StepContext, ss *screens.Sched
 	)
 }
 
-func (c *Core) processSchedulesSyncStep(res sync.StepResult, effects *[]*corev1.Effect) {
-	c.evictUntrustedScheduleSnapshots()
-	hasScheduleSettled := false
-	for _, sc := range res.Settled {
-		if meta, ok := c.m.pendingCmdMeta[sc.RequestID]; ok && (meta.kind == cmdKindScheduleList ||
-			meta.kind == cmdKindScheduleCreate ||
-			meta.kind == cmdKindScheduleOperate ||
-			meta.kind == cmdKindScheduleUpdate) {
-			hasScheduleSettled = true
-			break
-		}
-	}
-	if !c.m.schedActive && !hasScheduleSettled && len(res.OpenedScheduleCaches) == 0 {
-		return
-	}
+func (c *Core) settleScheduleCommand(sc sync.SettledCommand, meta cmdMeta, effects *[]*corev1.Effect, _ *sync.DirtyFlags) {
 	st := c.m.state
 	ss := ensureSchedState(st)
-	if len(res.OpenedScheduleCaches) > 0 {
-		prevStep, stepCtx := c.m.sync.BeginStep()
-		for _, opened := range res.OpenedScheduleCaches {
-			c.applyOpenedScheduleCache(stepCtx, ss, opened, effects)
+	markRefresh := func(mid string) {
+		if mid == "" {
+			return
 		}
-		stepRes := c.m.sync.EndStep(prevStep, stepCtx)
-		*effects = append(*effects, stepRes.Effects...)
+		if snap := ss.Machines[mid]; snap != nil {
+			snap.PendingRefresh = true
+		}
+		c.m.schedRefreshPending = true
 	}
-	var settledRefreshMachines []string
-	var configUpdated bool
 
-	for _, sc := range res.Settled {
-		if sc.Result != nil && (sc.Result.GetListModels() != nil || sc.Result.GetGetSettings() != nil) {
-			configUpdated = true
+	switch meta.kind {
+	case cmdKindScheduleList:
+		snap := ensureSchedMachine(ss, meta.machineID)
+		if snap.InFlightReqID != "" && sc.RequestID != "" && snap.InFlightReqID != sc.RequestID {
+			return
 		}
-		meta, ok := c.m.pendingCmdMeta[sc.RequestID]
-		if !ok {
-			continue
-		}
-		if meta.kind != cmdKindScheduleList &&
-			meta.kind != cmdKindScheduleCreate &&
-			meta.kind != cmdKindScheduleOperate &&
-			meta.kind != cmdKindScheduleUpdate {
-			continue
-		}
-		delete(c.m.pendingCmdMeta, sc.RequestID)
-
-		switch meta.kind {
-		case cmdKindScheduleList:
-			snap := ensureSchedMachine(ss, meta.machineID)
-			if snap.InFlightReqID != "" && sc.RequestID != "" && snap.InFlightReqID != sc.RequestID {
-				continue
-			}
-			snap.InFlightReqID = ""
-			snap.Loading = false
-			if sc.Category == outcome.Executed && sc.ErrorCode == "" && sc.Result != nil && sc.Result.GetSchedule() != nil {
-				tasks, err := schedule.DecodeTaskList(sc.Result.GetSchedule().GetResultJson())
-				if err != nil {
-					snap.Error = ""
-					snap.ErrorText = text.Plain(err.Error())
-				} else {
-					snap.Tasks = tasks
-					snap.Live = true
-					snap.Cached = false
-					snap.Error = ""
-					snap.ErrorText = nil
-					snap.HasFetchedOnce = true
-					snap.FetchedRevision = meta.revision
-					if mac := c.m.findMachine(meta.machineID); mac != nil && mac.Meta != nil && mac.Meta.ScheduleRevision > snap.FetchedRevision {
-						// Queue another fetch if a newer ScheduleRevision arrived while list was in flight.
-						snap.PendingRefresh = true
-					}
-					out := ss.Seen.Observe(meta.machineID, tasks, true)
-					*effects = append(*effects, seenOutcomeEffects(ss, out)...)
-					if ss.Detail != nil && ss.Detail.MachineID == meta.machineID {
-						c.captureDetailResultIfNeeded(meta.machineID, ss.Detail.TaskID)
-					}
-					if sc.SealedResult != nil && len(sc.Result.GetSchedule().GetResultJson()) > 0 {
-						if c.m.sync.CanUseMachineCache(meta.machineID) {
-							if sealedBytes, err := proto.Marshal(sc.SealedResult); err == nil && len(sealedBytes) > 0 {
-								eff := &corev1.ScheduleWriteCacheEffect{
-									MachineId: meta.machineID,
-									Blob:      encodeScheduleCacheBlob(sc.RequestID, sealedBytes),
-								}
-								*effects = append(*effects, storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_ScheduleWriteCache{ScheduleWriteCache: eff}}))
-							}
-						} else {
-							*effects = append(*effects, storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_ScheduleDeleteCache{
-								ScheduleDeleteCache: &corev1.ScheduleDeleteCacheEffect{MachineId: meta.machineID},
-							}}),
-							)
-						}
-					}
-				}
+		snap.InFlightReqID = ""
+		snap.Loading = false
+		if sc.Category == outcome.Executed && sc.ErrorCode == "" && sc.Result != nil && sc.Result.GetSchedule() != nil {
+			tasks, err := schedule.DecodeTaskList(sc.Result.GetSchedule().GetResultJson())
+			if err != nil {
+				snap.Error = ""
+				snap.ErrorText = text.Plain(err.Error())
 			} else {
+				snap.Tasks = tasks
+				snap.Live = true
+				snap.Cached = false
+				snap.Error = ""
+				snap.ErrorText = nil
 				snap.HasFetchedOnce = true
 				snap.FetchedRevision = meta.revision
-				snap.Error = sc.ErrorCode
-				snap.ErrorText = screens.ReasonText(sc.ErrorReason)
-				if snap.Error == "" && text.IsEmpty(snap.ErrorText) {
-					snap.Error = "failed"
+				if mac := c.m.findMachine(meta.machineID); mac != nil && mac.Meta != nil && mac.Meta.ScheduleRevision > snap.FetchedRevision {
+					// Queue another fetch if a newer ScheduleRevision arrived while list was in flight.
+					snap.PendingRefresh = true
+					c.m.schedRefreshPending = true
+				}
+				out := ss.Seen.Observe(meta.machineID, tasks, true)
+				*effects = append(*effects, seenOutcomeEffects(ss, out)...)
+				if ss.Detail != nil && ss.Detail.MachineID == meta.machineID {
+					c.captureDetailResultIfNeeded(meta.machineID, ss.Detail.TaskID)
+				}
+				if sc.SealedResult != nil && len(sc.Result.GetSchedule().GetResultJson()) > 0 {
+					if c.m.sync.CanUseMachineCache(meta.machineID) {
+						if sealedBytes, err := proto.Marshal(sc.SealedResult); err == nil && len(sealedBytes) > 0 {
+							eff := &corev1.ScheduleWriteCacheEffect{
+								MachineId: meta.machineID,
+								Blob:      encodeScheduleCacheBlob(sc.RequestID, sealedBytes),
+							}
+							*effects = append(*effects, storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_ScheduleWriteCache{ScheduleWriteCache: eff}}))
+						}
+					} else {
+						*effects = append(*effects, storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_ScheduleDeleteCache{
+							ScheduleDeleteCache: &corev1.ScheduleDeleteCacheEffect{MachineId: meta.machineID},
+						}}),
+						)
+					}
 				}
 			}
-			c.m.markScheduleDirty(
-				corev1.ScreenTarget_SCREEN_TARGET_SCHEDULES,
-				corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_DETAIL,
-				corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_SESSION_STRIP,
-			)
+		} else {
+			snap.HasFetchedOnce = true
+			snap.FetchedRevision = meta.revision
+			snap.Error = sc.ErrorCode
+			snap.ErrorText = screens.ReasonText(sc.ErrorReason)
+			if snap.Error == "" && text.IsEmpty(snap.ErrorText) {
+				snap.Error = "failed"
+			}
+		}
+		c.m.markScheduleDirty(
+			corev1.ScreenTarget_SCREEN_TARGET_SCHEDULES,
+			corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_DETAIL,
+			corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_SESSION_STRIP,
+		)
 
-		case cmdKindScheduleCreate:
-			slotKey := "schedule_create:" + meta.formKey
-			mutKey := "form:" + meta.formKey
-			mut := ensureSchedMutation(ss, mutKey)
-			mut.Busy = false
-			form := ss.Forms[meta.formKey]
-			if sc.Category == outcome.Executed && sc.ErrorCode == "" {
-				delete(c.m.frozenSchedOps, slotKey)
-				clearSchedMutation(mut)
-				var task *schedule.Task
-				if sc.Result != nil && sc.Result.GetSchedule() != nil {
-					task, _ = schedule.DecodeTask(sc.Result.GetSchedule().GetResultJson())
+	case cmdKindScheduleCreate:
+		slotKey := "schedule_create:" + meta.formKey
+		mutKey := "form:" + meta.formKey
+		mut := ensureSchedMutation(ss, mutKey)
+		mut.Busy = false
+		form := ss.Forms[meta.formKey]
+		if sc.Category == outcome.Executed && sc.ErrorCode == "" {
+			delete(c.m.frozenSchedOps, slotKey)
+			clearSchedMutation(mut)
+			var task *schedule.Task
+			if sc.Result != nil && sc.Result.GetSchedule() != nil {
+				task, _ = schedule.DecodeTask(sc.Result.GetSchedule().GetResultJson())
+			}
+			isSession := form != nil && form.Mode == corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_CREATE_FOR_SESSION
+			var taskID string
+			if task != nil && task.ID != "" {
+				taskID = task.ID
+				snap := ensureSchedMachine(ss, meta.machineID)
+				upsertSchedTask(snap, task)
+				out := ss.Seen.Observe(meta.machineID, snap.Tasks, false)
+				*effects = append(*effects, seenOutcomeEffects(ss, out)...)
+				if !isSession && task.Spec.Target.Type == "resume_session" {
+					isSession = true
 				}
-				isSession := form != nil && form.Mode == corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_CREATE_FOR_SESSION
-				var taskID string
-				if task != nil && task.ID != "" {
-					taskID = task.ID
+			}
+			if form != nil {
+				form.Open = false
+				form.Dirty = false
+				form.FrozenSpec = nil
+				form.SubmittedSpecJSON = ""
+			}
+			delete(ss.Forms, meta.formKey)
+			if ss.ActiveFormKey == meta.formKey {
+				ss.ActiveFormKey = ""
+			}
+			markRefresh(meta.machineID)
+			if isSession || taskID == "" {
+				*effects = append(*effects, navEffect(corev1.ScheduleNavigateRoute_SCHEDULE_NAVIGATE_ROUTE_CLOSE_FORM, meta.machineID, taskID, "", "", 0, meta.formKey))
+			} else {
+				*effects = append(*effects, navEffect(corev1.ScheduleNavigateRoute_SCHEDULE_NAVIGATE_ROUTE_DETAIL, meta.machineID, taskID, "", "", 0, meta.formKey))
+			}
+		} else if sc.Category == outcome.Unknown {
+			mut.Frozen = sc.Frozen || !sc.Expired
+			mut.Expired = sc.Expired
+			mut.ErrorText = screens.ReasonText(sc.ErrorReason)
+			if sc.Expired {
+				delete(c.m.frozenSchedOps, slotKey)
+				if form != nil {
+					form.FrozenSpec = nil
+				}
+			}
+		} else {
+			delete(c.m.frozenSchedOps, slotKey)
+			mut.Frozen = false
+			mut.Expired = false
+			mut.ErrorText = screens.ReasonText(sc.ErrorReason)
+			if text.IsEmpty(mut.ErrorText) && sc.ErrorCode != "" {
+				mut.ErrorText = text.Plain(sc.ErrorCode)
+			}
+			if form != nil {
+				form.FrozenSpec = nil
+			}
+		}
+		c.m.markAllScheduleScreensDirty()
+
+	case cmdKindScheduleOperate, cmdKindScheduleUpdate:
+		slotKey := "schedule_op:" + meta.machineID + "/" + meta.taskID
+		mutKey := "op:" + meta.machineID + "/" + meta.taskID
+		mut := ensureSchedMutation(ss, mutKey)
+		mut.Busy = false
+		if sc.Category == outcome.Executed && sc.ErrorCode == "" {
+			delete(c.m.frozenSchedOps, slotKey)
+			clearSchedMutation(mut)
+			if meta.opName == "run" {
+				mut.NoticeText = text.Msg(text.KeyScheduleRequestedARunNowTheAutomaticScheduleIsUnchanged)
+			}
+			if sc.Result != nil && sc.Result.GetSchedule() != nil {
+				if task, err := schedule.DecodeTask(sc.Result.GetSchedule().GetResultJson()); err == nil && task != nil && task.ID != "" {
 					snap := ensureSchedMachine(ss, meta.machineID)
 					upsertSchedTask(snap, task)
 					out := ss.Seen.Observe(meta.machineID, snap.Tasks, false)
 					*effects = append(*effects, seenOutcomeEffects(ss, out)...)
-					if !isSession && task.Spec.Target.Type == "resume_session" {
-						isSession = true
+					if meta.formKey != "" {
+						if f := ss.Forms[meta.formKey]; f != nil {
+							f.BaseTask = schedule.CloneTask(task)
+						}
 					}
 				}
-				if form != nil {
-					form.Open = false
-					form.Dirty = false
-					form.FrozenSpec = nil
-					form.SubmittedSpecJSON = ""
+			}
+			if meta.formKey != "" {
+				if f := ss.Forms[meta.formKey]; f != nil {
+					f.Open = false
+					f.Dirty = false
+					f.FrozenSpec = nil
+					f.SubmittedSpecJSON = ""
 				}
 				delete(ss.Forms, meta.formKey)
 				if ss.ActiveFormKey == meta.formKey {
 					ss.ActiveFormKey = ""
 				}
-				settledRefreshMachines = append(settledRefreshMachines, meta.machineID)
-				if isSession || taskID == "" {
-					*effects = append(*effects, navEffect(corev1.ScheduleNavigateRoute_SCHEDULE_NAVIGATE_ROUTE_CLOSE_FORM, meta.machineID, taskID, "", "", 0, meta.formKey))
-				} else {
-					*effects = append(*effects, navEffect(corev1.ScheduleNavigateRoute_SCHEDULE_NAVIGATE_ROUTE_DETAIL, meta.machineID, taskID, "", "", 0, meta.formKey))
-				}
-			} else if sc.Category == outcome.Unknown {
-				mut.Frozen = sc.Frozen || !sc.Expired
-				mut.Expired = sc.Expired
-				mut.ErrorText = screens.ReasonText(sc.ErrorReason)
-				if sc.Expired {
-					delete(c.m.frozenSchedOps, slotKey)
-					if form != nil {
-						form.FrozenSpec = nil
-					}
-				}
-			} else {
-				delete(c.m.frozenSchedOps, slotKey)
-				mut.Frozen = false
-				mut.Expired = false
-				mut.ErrorText = screens.ReasonText(sc.ErrorReason)
-				if text.IsEmpty(mut.ErrorText) && sc.ErrorCode != "" {
-					mut.ErrorText = text.Plain(sc.ErrorCode)
-				}
-				if form != nil {
-					form.FrozenSpec = nil
-				}
+				*effects = append(*effects, navEffect(corev1.ScheduleNavigateRoute_SCHEDULE_NAVIGATE_ROUTE_CLOSE_FORM, meta.machineID, meta.taskID, "", "", 0, meta.formKey))
 			}
-			c.m.markAllScheduleScreensDirty()
-
-		case cmdKindScheduleOperate, cmdKindScheduleUpdate:
-			slotKey := "schedule_op:" + meta.machineID + "/" + meta.taskID
-			mutKey := "op:" + meta.machineID + "/" + meta.taskID
-			mut := ensureSchedMutation(ss, mutKey)
-			mut.Busy = false
-			if sc.Category == outcome.Executed && sc.ErrorCode == "" {
-				delete(c.m.frozenSchedOps, slotKey)
-				clearSchedMutation(mut)
-				if meta.opName == "run" {
-					mut.NoticeText = text.Msg(text.KeyScheduleRequestedARunNowTheAutomaticScheduleIsUnchanged)
+			if meta.opName == "cancel" {
+				if ss.Detail != nil && ss.Detail.MachineID == meta.machineID && ss.Detail.TaskID == meta.taskID {
+					ss.Seen.CloseTask(meta.machineID, meta.taskID)
+					ss.Detail = nil
 				}
-				if sc.Result != nil && sc.Result.GetSchedule() != nil {
-					if task, err := schedule.DecodeTask(sc.Result.GetSchedule().GetResultJson()); err == nil && task != nil && task.ID != "" {
-						snap := ensureSchedMachine(ss, meta.machineID)
-						upsertSchedTask(snap, task)
-						out := ss.Seen.Observe(meta.machineID, snap.Tasks, false)
-						*effects = append(*effects, seenOutcomeEffects(ss, out)...)
-						if meta.formKey != "" {
-							if f := ss.Forms[meta.formKey]; f != nil {
-								f.BaseTask = schedule.CloneTask(task)
-							}
-						}
-					}
+				if ss.SelectedMachineID == meta.machineID && ss.SelectedTaskID == meta.taskID {
+					ss.SelectedMachineID = ""
+					ss.SelectedTaskID = ""
 				}
-				if meta.formKey != "" {
-					if f := ss.Forms[meta.formKey]; f != nil {
-						f.Open = false
-						f.Dirty = false
-						f.FrozenSpec = nil
-						f.SubmittedSpecJSON = ""
-					}
-					delete(ss.Forms, meta.formKey)
-					if ss.ActiveFormKey == meta.formKey {
-						ss.ActiveFormKey = ""
-					}
-					*effects = append(*effects, navEffect(corev1.ScheduleNavigateRoute_SCHEDULE_NAVIGATE_ROUTE_CLOSE_FORM, meta.machineID, meta.taskID, "", "", 0, meta.formKey))
-				}
-				if meta.opName == "cancel" {
-					if ss.Detail != nil && ss.Detail.MachineID == meta.machineID && ss.Detail.TaskID == meta.taskID {
-						ss.Seen.CloseTask(meta.machineID, meta.taskID)
-						ss.Detail = nil
-					}
-					if ss.SelectedMachineID == meta.machineID && ss.SelectedTaskID == meta.taskID {
-						ss.SelectedMachineID = ""
-						ss.SelectedTaskID = ""
-					}
-					*effects = append(*effects, navEffect(corev1.ScheduleNavigateRoute_SCHEDULE_NAVIGATE_ROUTE_LIST, "", "", "", "", 0, ""))
-				}
-				settledRefreshMachines = append(settledRefreshMachines, meta.machineID)
-			} else if sc.Category == outcome.Conflict && sc.Result != nil && sc.Result.ConflictKind == "business" {
-				delete(c.m.frozenSchedOps, slotKey)
-				mut.Frozen = false
-				mut.Expired = false
-				mut.ErrorText = text.Msg(text.KeyErrorsTheTaskWasJustChangedUpdatedToTheLatest)
-				if meta.formKey != "" {
-					if f := ss.Forms[meta.formKey]; f != nil {
-						f.Open = false
-						f.Dirty = false
-						f.FrozenSpec = nil
-					}
-					delete(ss.Forms, meta.formKey)
-					if ss.ActiveFormKey == meta.formKey {
-						ss.ActiveFormKey = ""
-					}
-					*effects = append(*effects, navEffect(corev1.ScheduleNavigateRoute_SCHEDULE_NAVIGATE_ROUTE_CLOSE_FORM, meta.machineID, meta.taskID, "", "", 0, meta.formKey))
-				}
-				settledRefreshMachines = append(settledRefreshMachines, meta.machineID)
-			} else if sc.Category == outcome.Unknown {
-				mut.Frozen = sc.Frozen || !sc.Expired
-				mut.Expired = sc.Expired
-				mut.ErrorText = screens.ReasonText(sc.ErrorReason)
-				if sc.Expired {
-					delete(c.m.frozenSchedOps, slotKey)
-				}
-			} else {
-				delete(c.m.frozenSchedOps, slotKey)
-				mut.Frozen = false
-				mut.Expired = false
-				mut.ErrorText = screens.ReasonText(sc.ErrorReason)
-				if text.IsEmpty(mut.ErrorText) && sc.ErrorCode != "" {
-					mut.ErrorText = text.Plain(sc.ErrorCode)
-				}
+				*effects = append(*effects, navEffect(corev1.ScheduleNavigateRoute_SCHEDULE_NAVIGATE_ROUTE_LIST, "", "", "", "", 0, ""))
 			}
-			c.m.markAllScheduleScreensDirty()
+			markRefresh(meta.machineID)
+		} else if sc.Category == outcome.Conflict && sc.Result != nil && sc.Result.ConflictKind == "business" {
+			delete(c.m.frozenSchedOps, slotKey)
+			mut.Frozen = false
+			mut.Expired = false
+			mut.ErrorText = text.Msg(text.KeyErrorsTheTaskWasJustChangedUpdatedToTheLatest)
+			if meta.formKey != "" {
+				if f := ss.Forms[meta.formKey]; f != nil {
+					f.Open = false
+					f.Dirty = false
+					f.FrozenSpec = nil
+				}
+				delete(ss.Forms, meta.formKey)
+				if ss.ActiveFormKey == meta.formKey {
+					ss.ActiveFormKey = ""
+				}
+				*effects = append(*effects, navEffect(corev1.ScheduleNavigateRoute_SCHEDULE_NAVIGATE_ROUTE_CLOSE_FORM, meta.machineID, meta.taskID, "", "", 0, meta.formKey))
+			}
+			markRefresh(meta.machineID)
+		} else if sc.Category == outcome.Unknown {
+			mut.Frozen = sc.Frozen || !sc.Expired
+			mut.Expired = sc.Expired
+			mut.ErrorText = screens.ReasonText(sc.ErrorReason)
+			if sc.Expired {
+				delete(c.m.frozenSchedOps, slotKey)
+			}
+		} else {
+			delete(c.m.frozenSchedOps, slotKey)
+			mut.Frozen = false
+			mut.Expired = false
+			mut.ErrorText = screens.ReasonText(sc.ErrorReason)
+			if text.IsEmpty(mut.ErrorText) && sc.ErrorCode != "" {
+				mut.ErrorText = text.Plain(sc.ErrorCode)
+			}
 		}
+		c.m.markAllScheduleScreensDirty()
+	}
+}
+
+func (c *Core) processSchedulesSyncStep(res sync.StepResult, effects *[]*corev1.Effect, dirty *sync.DirtyFlags) {
+	c.evictUntrustedScheduleSnapshots()
+	for _, sc := range res.Settled {
+		if sc.Result != nil && (sc.Result.GetListModels() != nil || sc.Result.GetGetSettings() != nil) {
+			c.m.schedConfigUpdated = true
+		}
+		if meta, ok := c.m.pendingCmdMeta[sc.RequestID]; ok && isScheduleCmdKind(meta.kind) {
+			delete(c.m.pendingCmdMeta, sc.RequestID)
+			c.settleScheduleCommand(sc, meta, effects, dirty)
+		}
+	}
+	configUpdated := c.m.schedConfigUpdated
+	refreshPending := c.m.schedRefreshPending
+	c.m.schedConfigUpdated = false
+	c.m.schedRefreshPending = false
+
+	if !c.m.schedActive && !refreshPending && !configUpdated && len(res.OpenedScheduleCaches) == 0 {
+		return
+	}
+	st := c.m.state
+	ss := ensureSchedState(st)
+	if len(res.OpenedScheduleCaches) > 0 {
+		c.runSyncStep(effects, dirty, func(stepCtx *sync.StepContext) {
+			for _, opened := range res.OpenedScheduleCaches {
+				c.applyOpenedScheduleCache(stepCtx, ss, opened, effects)
+			}
+		})
 	}
 
 	if configUpdated && (ss.ActiveFormKey != "" || len(ss.Forms) > 0) {
@@ -861,20 +860,12 @@ func (c *Core) processSchedulesSyncStep(res sync.StepResult, effects *[]*corev1.
 		}
 	}
 
-	needReconcile := hasSchedContext || len(settledRefreshMachines) > 0 || configUpdated ||
+	needReconcile := hasSchedContext || refreshPending || configUpdated ||
 		ss.Detail != nil || ss.ActiveFormKey != ""
-	if needReconcile {
-		syncPrev, syncCtx := c.m.sync.BeginStep()
-		for _, mid := range settledRefreshMachines {
-			if snap := ss.Machines[mid]; snap != nil {
-				snap.PendingRefresh = true
-			}
-		}
-		if c.m.schedActive {
+	if needReconcile && c.m.schedActive {
+		c.runSyncStep(effects, dirty, func(syncCtx *sync.StepContext) {
 			c.reconcileSchedules(syncCtx, effects)
-		}
-		syncRes := c.m.sync.EndStep(syncPrev, syncCtx)
-		*effects = append(*effects, syncRes.Effects...)
+		})
 	}
 }
 
@@ -1800,6 +1791,9 @@ func (c *Core) handleScheduleRetryMutation(ctx *sync.StepContext, act *corev1.Sc
 		return
 	}
 	mut := ensureSchedMutation(ss, mutKey)
+	if mut.Busy {
+		return
+	}
 	reqID, dispatched := c.m.sync.SubmitCommand(ctx, sync.SubmitCommandParams{
 		SlotKey:   slotKey,
 		MachineID: frozen.machineID,
@@ -2022,8 +2016,9 @@ func (c *Core) handleScheduleFormClose(act *corev1.ScheduleFormBoolAction) {
 
 func (c *Core) handleScheduleFormSelectProject(ctx *sync.StepContext, act *corev1.ScheduleFormSelectProjectAction) {
 	st := c.m.state
+	ss := ensureSchedState(st)
 	form := c.resolveFormByKey(act.FormKey)
-	if form == nil {
+	if form == nil || !scheduleFormEditable(ss, form) {
 		return
 	}
 	locked := form.Mode != corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_CREATE_NEW
@@ -2068,8 +2063,9 @@ func (c *Core) handleScheduleFormSelectProject(ctx *sync.StepContext, act *corev
 }
 
 func (c *Core) handleScheduleFormSelectMachine(ctx *sync.StepContext, act *corev1.ScheduleFormStringAction) {
+	ss := ensureSchedState(c.m.state)
 	form := c.resolveFormByKey(act.FormKey)
-	if form == nil || act.Value == "" {
+	if form == nil || act.Value == "" || form.Mode != corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_CREATE_NEW || !scheduleFormEditable(ss, form) {
 		return
 	}
 	mac := c.m.findMachine(act.Value)
@@ -2093,8 +2089,9 @@ func (c *Core) handleScheduleFormSelectMachine(ctx *sync.StepContext, act *corev
 
 func (c *Core) handleScheduleFormSelectAgent(ctx *sync.StepContext, act *corev1.ScheduleFormSelectAgentAction) {
 	st := c.m.state
+	ss := ensureSchedState(st)
 	form := c.resolveFormByKey(act.FormKey)
-	if form == nil {
+	if form == nil || !scheduleFormEditable(ss, form) {
 		return
 	}
 	effAgent := lists.EffectiveAgent(act.Agent)
@@ -2124,8 +2121,9 @@ func (c *Core) handleScheduleFormSelectAgent(ctx *sync.StepContext, act *corev1.
 }
 
 func (c *Core) handleScheduleFormSelectModel(act *corev1.ScheduleFormSelectModelAction) {
+	ss := ensureSchedState(c.m.state)
 	form := c.resolveFormByKey(act.FormKey)
-	if form == nil {
+	if form == nil || !scheduleFormEditable(ss, form) {
 		return
 	}
 	form.Config.Agent = lists.EffectiveAgent(form.Config.Agent)
@@ -2372,6 +2370,14 @@ func (c *Core) handleScheduleFormSubmit(ctx *sync.StepContext, act *corev1.Sched
 		mutKey := "form:" + form.FormKey
 		mut := ensureSchedMutation(ss, mutKey)
 		if mut.Busy {
+			return
+		}
+		if mut.Frozen {
+			if frozen, ok := c.m.frozenSchedOps[slotKey]; !mut.Expired && ok && frozen.cmd != nil {
+				c.handleScheduleRetryMutation(ctx, &corev1.ScheduleMutationRef{
+					FormKey: form.FormKey,
+				})
+			}
 			return
 		}
 

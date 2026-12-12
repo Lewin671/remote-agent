@@ -1412,6 +1412,8 @@ func (c *Core) handleDraftClear(ctx *sync.StepContext, act *corev1.DraftClearAct
 	d.pendingAppends = nil
 	d.textRev++
 	d.original = false
+	d.activeLoadOpID = 0
+	d.loadState = draftLoadLoaded
 	c.setDraftNotice(ctx, d, nil)
 	d.storageError = nil
 	d.viewerOpen = false
@@ -1515,17 +1517,14 @@ func (c *Core) settleDraftDebounce(ctx *sync.StepContext, d *attDraft, flush boo
 		return
 	}
 	d.writeDebouncePending = false
-	var prev *sync.StepContext
-	sc := ctx
-	if sc == nil {
-		prev, sc = c.m.sync.BeginStep()
-	}
-	c.m.sync.CancelAppTimer(sc, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, draftWriteDebounceTimerPrefix+d.key)
-	c.m.sync.CancelAppTimer(sc, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, draftWriteMaxWaitTimerPrefix+d.key)
-	if ctx == nil {
-		if res := c.m.sync.EndStep(prev, sc); effects != nil {
-			*effects = append(*effects, res.Effects...)
-		}
+	if ctx != nil {
+		c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, draftWriteDebounceTimerPrefix+d.key)
+		c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, draftWriteMaxWaitTimerPrefix+d.key)
+	} else {
+		c.runSyncStep(effects, nil, func(sc *sync.StepContext) {
+			c.m.sync.CancelAppTimer(sc, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, draftWriteDebounceTimerPrefix+d.key)
+			c.m.sync.CancelAppTimer(sc, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, draftWriteMaxWaitTimerPrefix+d.key)
+		})
 	}
 	if flush && c.m.attachments != nil && c.m.attachments.persistDrafts && d.loadState == draftLoadLoaded {
 		c.enqueueDraftWrite(d, effects)
@@ -2406,7 +2405,7 @@ func (c *Core) collectAllReferencedLocalRefs() map[string]bool {
 	return inUse
 }
 
-func (c *Core) onAttachmentsSyncEvent(ev *corev1.Event, effects *[]*corev1.Effect) {
+func (c *Core) onAttachmentsSyncEvent(ev *corev1.Event, effects *[]*corev1.Effect, dirty *sync.DirtyFlags) {
 	if c.m.attachments == nil {
 		return
 	}
@@ -2422,11 +2421,11 @@ func (c *Core) onAttachmentsSyncEvent(ev *corev1.Event, effects *[]*corev1.Effec
 	case corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_BACKGROUND, corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP:
 		c.flushAllDraftDebounces(nil, effects)
 		if lc.Kind == corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP {
-			c.pauseAllActiveUploadsOnStop(effects)
+			c.pauseAllActiveUploadsOnStop(effects, dirty)
 		}
 	case corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START:
-		c.resumeStoppedUploadsOnStart(effects)
+		c.resumeStoppedUploadsOnStart(effects, dirty)
 	case corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_FOREGROUND:
-		c.refreshAllExpiredDraftsOnForeground(effects)
+		c.refreshAllExpiredDraftsOnForeground(effects, dirty)
 	}
 }

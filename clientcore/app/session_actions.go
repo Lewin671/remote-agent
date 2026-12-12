@@ -164,7 +164,7 @@ func (c *Core) prepareFrozenSlot(
 	}
 	c.m.sync.AbandonAttempt(ctx, slotKey)
 	delete(ui.Commands, slotKey)
-	delete(store.slotMeta, slotKey)
+	store.deleteSlotMeta(slotKey)
 	return true
 }
 
@@ -512,7 +512,7 @@ func (c *Core) handleSessionToggleQuestionOption(store *sessionStore, act *corev
 				base = rec.SubmittedOptionNums
 			}
 			delete(ui.Commands, slotKey)
-			delete(store.slotMeta, slotKey)
+			store.deleteSlotMeta(slotKey)
 		}
 	}
 	next := toggleInt32Sorted(base, act.OptionNum)
@@ -725,7 +725,7 @@ func (c *Core) handleSessionRename(ctx *sync.StepContext, store *sessionStore, a
 		}
 		ui.SlotSucceededSeq[slotKey]++
 		delete(ui.Commands, slotKey)
-		delete(store.slotMeta, slotKey)
+		store.deleteSlotMeta(slotKey)
 		store.pendingDirty = true
 		return nil
 	}
@@ -769,7 +769,7 @@ func (c *Core) handleSessionSetApprovalMode(ctx *sync.StepContext, store *sessio
 		}
 		ui.SlotSucceededSeq[slotKey]++
 		delete(ui.Commands, slotKey)
-		delete(store.slotMeta, slotKey)
+		store.deleteSlotMeta(slotKey)
 		store.pendingDirty = true
 		return nil
 	}
@@ -1070,7 +1070,7 @@ func (c *Core) handleHomeAbandonAttention(ctx *sync.StepContext, act *corev1.Hom
 	}
 	c.m.sync.AbandonAttempt(ctx, slotKey)
 	delete(ui.Commands, slotKey)
-	delete(store.slotMeta, slotKey)
+	store.deleteSlotMeta(slotKey)
 	if hf := c.m.state.HomeFocus; hf != nil && hf.SessionID == act.SessionId && hf.ItemID == act.ItemId {
 		hf.Phase = corev1.HomeFocusPhase_HOME_FOCUS_PHASE_IDLE
 	}
@@ -1170,11 +1170,9 @@ func (c *Core) notifyHomeAttentionSettled(
 			hf.ResolutionText = text.Msg(text.KeyApprovalAllowed)
 		}
 	}
-	stepPrev, ctx := c.m.sync.BeginStep()
-	c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, homeFocusHoldKey(hf.Kind, hf.SessionID, hf.ItemID), homeFocusHoldMs)
-	stepRes := c.m.sync.EndStep(stepPrev, ctx)
-	*effects = append(*effects, stepRes.Effects...)
-	dirty.Merge(stepRes.Dirty)
+	c.runSyncStep(effects, dirty, func(ctx *sync.StepContext) {
+		c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, homeFocusHoldKey(hf.Kind, hf.SessionID, hf.ItemID), homeFocusHoldMs)
+	})
 	dirty.Add(true, false, false)
 }
 
@@ -1349,23 +1347,19 @@ func (c *Core) reconcileSessionAndHomeTransient(sessionDirty bool, effects *[]*c
 	needsDeadlines := needsHome || c.m.homeApprovalDeadlineTargetMs != 0 || st.HomeLastTopKind == screens.HomeFocusApproval ||
 		(s != nil && (s.deadlineWatchDirty || s.deadlinePendingClock || (sessionDirty && (len(s.opened) > 0 || len(s.watched) > 0))))
 	if needsExt || needsHome || needsDeadlines {
-		stepPrev, ctx := c.m.sync.BeginStep()
-		if needsExt {
-			c.reconcileSessionExternalResolutions(ctx)
-		}
-		if needsHome {
-			c.reconcileHomeFocusState(ctx)
-			c.m.homeFocusDigest = homeDigest
-			c.m.homeFocusDigestValid = true
-		}
-		if needsDeadlines {
-			c.reconcileApprovalDeadlines(ctx)
-		}
-		stepRes := c.m.sync.EndStep(stepPrev, ctx)
-		if len(stepRes.Effects) > 0 {
-			*effects = append(*effects, stepRes.Effects...)
-		}
-		dirty.Merge(stepRes.Dirty)
+		c.runSyncStep(effects, dirty, func(ctx *sync.StepContext) {
+			if needsExt {
+				c.reconcileSessionExternalResolutions(ctx)
+			}
+			if needsHome {
+				c.reconcileHomeFocusState(ctx)
+				c.m.homeFocusDigest = homeDigest
+				c.m.homeFocusDigestValid = true
+			}
+			if needsDeadlines {
+				c.reconcileApprovalDeadlines(ctx)
+			}
+		})
 	}
 	if sessionDirty && hasSessionTrackingToPrune(c.m.sessions) {
 		c.pruneAllSessionResolvedTracking()
@@ -1891,35 +1885,33 @@ func (c *Core) sessionWantsToolTick(sid string) bool {
 }
 
 func (c *Core) reconcileSessionTimers(stepDirty sync.DirtyFlags, effects *[]*corev1.Effect) {
-	var prevStep, ctx *sync.StepContext
-	ensureStep := func() {
-		if ctx == nil {
-			prevStep, ctx = c.m.sync.BeginStep()
-		}
-	}
 	vis := c.effectiveVisibleSessionID()
 	toolDirty := c.m.toolTickDirty || stepDirty.SessionData || stepDirty.Sessions || stepDirty.Machines || stepDirty.Connection
 	c.m.toolTickDirty = false
+	var cancelToolKey, scheduleToolKey, nextToolSID string
+	updateTool := false
 	if toolDirty || (c.m.activeToolTickSID != "" && c.m.activeToolTickSID != vis) {
 		wantSID := ""
 		if vis != "" && c.m.sync.SessionHasRunningTool(vis) && c.sessionWantsToolTick(vis) {
 			wantSID = vis
 		}
 		if prevSID := c.m.activeToolTickSID; prevSID != "" && prevSID != wantSID {
-			ensureStep()
-			c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, sessionToolTickPrefix+prevSID)
+			cancelToolKey = sessionToolTickPrefix + prevSID
 			c.m.activeToolTickSID = ""
+			updateTool = true
 		}
 		if wantSID != "" && !c.m.sync.IsAppTimerActive(corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, sessionToolTickPrefix+wantSID) {
-			ensureStep()
-			c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, sessionToolTickPrefix+wantSID, sessionToolTickMs)
-			c.m.activeToolTickSID = wantSID
+			scheduleToolKey = sessionToolTickPrefix + wantSID
+			nextToolSID = wantSID
+			c.m.activeToolTickSID = nextToolSID
+			updateTool = true
 		}
 	}
 	store := c.m.sessions
 	openingDirty := store != nil &&
 		(len(store.opened) > 0 || len(store.watched) > 0 || len(store.openingTimers) > 0) &&
 		(store.openingWatchDirty || store.pendingDirty || stepDirty.SessionData || stepDirty.Sessions || stepDirty.Connection)
+	var cancelOpeningKeys, scheduleOpeningKeys []string
 	if openingDirty {
 		store.openingWatchDirty = false
 		for _, sid := range collectSessionIDs(store, false, store.openingTimers) {
@@ -1932,8 +1924,7 @@ func (c *Core) reconcileSessionTimers(stepDirty sync.DirtyFlags, effects *[]*cor
 					ui.OpeningStage = corev1.SessionOpeningStage_SESSION_OPENING_STAGE_UNSPECIFIED
 				}
 				if c.m.sync.IsAppTimerActive(corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, key) {
-					ensureStep()
-					c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, key)
+					cancelOpeningKeys = append(cancelOpeningKeys, key)
 				}
 				continue
 			}
@@ -1942,13 +1933,25 @@ func (c *Core) reconcileSessionTimers(stepDirty sync.DirtyFlags, effects *[]*cor
 				ui.OpeningWaiting = true
 				ui.OpeningStage = corev1.SessionOpeningStage_SESSION_OPENING_STAGE_HIDDEN
 				store.openingTimers[sid] = true
-				ensureStep()
-				c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, key, sessionOpeningPlaceholderMs)
+				scheduleOpeningKeys = append(scheduleOpeningKeys, key)
 			}
 		}
 	}
-	if ctx != nil {
-		res := c.m.sync.EndStep(prevStep, ctx)
-		*effects = append(*effects, res.Effects...)
+	if !updateTool && len(cancelOpeningKeys) == 0 && len(scheduleOpeningKeys) == 0 {
+		return
 	}
+	c.runSyncStep(effects, nil, func(ctx *sync.StepContext) {
+		if cancelToolKey != "" {
+			c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, cancelToolKey)
+		}
+		if scheduleToolKey != "" {
+			c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, scheduleToolKey, sessionToolTickMs)
+		}
+		for _, key := range cancelOpeningKeys {
+			c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, key)
+		}
+		for _, key := range scheduleOpeningKeys {
+			c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, key, sessionOpeningPlaceholderMs)
+		}
+	})
 }

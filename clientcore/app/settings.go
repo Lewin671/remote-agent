@@ -160,7 +160,21 @@ func (c *Core) onGetSettingsSettled(sc sync.SettledCommand, meta cmdMeta) []*cor
 	return nil
 }
 
-func (c *Core) onOtherSettingsCmdSettled(sc sync.SettledCommand, meta cmdMeta) []*corev1.Effect {
+func applyMachineSettingsIfFresh(se *screens.SettingsCacheEntry, incoming *v1.DaemonSettings) bool {
+	if se == nil {
+		return false
+	}
+	if incoming != nil && incoming.Revision > 0 && se.Settings != nil && se.Settings.Revision > 0 && incoming.Revision < se.Settings.Revision {
+		return false
+	}
+	se.Settings = proto.CloneOf(incoming)
+	se.Loaded = true
+	se.Error = ""
+	se.ErrorText = nil
+	return true
+}
+
+func (c *Core) onOtherSettingsCmdSettled(sc sync.SettledCommand, meta cmdMeta, dirty *sync.DirtyFlags) []*corev1.Effect {
 	extra := c.m.ensureSettings()
 	var out []*corev1.Effect
 
@@ -220,6 +234,9 @@ func (c *Core) onOtherSettingsCmdSettled(sc sync.SettledCommand, meta cmdMeta) [
 
 	case cmdKindUpdateSettings:
 		me := extra.EnsureMachine(meta.machineID)
+		if me.ActiveSaveReqID != "" && sc.RequestID != "" && me.ActiveSaveReqID != sc.RequestID {
+			return out
+		}
 		me.SavePending = false
 		me.CleaningImages = false
 		switch sc.Category {
@@ -233,20 +250,17 @@ func (c *Core) onOtherSettingsCmdSettled(sc sync.SettledCommand, meta cmdMeta) [
 					se = &screens.SettingsCacheEntry{}
 					c.m.state.MachineSettings[meta.machineID] = se
 				}
-				se.Settings = proto.CloneOf(resp.GetSettings())
-				se.Loaded = true
-				se.Error = ""
-				se.ErrorText = nil
-				c.m.stateDirty |= domMachineSettings
-				me.ImageStorage = proto.CloneOf(resp.GetImageStorage())
+				if applyMachineSettingsIfFresh(se, resp.GetSettings()) {
+					c.m.stateDirty |= domMachineSettings
+					me.ImageStorage = proto.CloneOf(resp.GetImageStorage())
+				}
 			}
 		case outcome.Unknown:
 			me.SaveUnknown = true
 			me.SaveError = nil
-			prevStep, ctx := c.m.sync.BeginStep()
-			c.submitGetSettings(ctx, meta.machineID)
-			res := c.m.sync.EndStep(prevStep, ctx)
-			out = append(out, res.Effects...)
+			c.runSyncStep(&out, dirty, func(ctx *sync.StepContext) {
+				c.submitGetSettings(ctx, meta.machineID)
+			})
 		default:
 			me.SaveUnknown = false
 			if errTxt := screens.ReasonText(sc.ErrorReason); errTxt != nil {
@@ -373,17 +387,18 @@ func (c *Core) submitGetSettings(ctx *sync.StepContext, machineID string) {
 			},
 		},
 	})
-	if !ok {
-		se.Loading = false
-		return
-	}
-	c.m.stateDirty |= domMachineSettings
 	if reqID != "" {
+		se.ActiveReqID = reqID
 		c.m.pendingCmdMeta[reqID] = cmdMeta{
 			kind:      cmdKindGetSettings,
 			machineID: machineID,
 		}
 	}
+	if !ok {
+		se.Loading = false
+		return
+	}
+	c.m.stateDirty |= domMachineSettings
 }
 
 func (c *Core) reconcilePollFeed(ctx *sync.StepContext, machineID string, feed *screens.MachinePollFeed, modeChanged bool) []*corev1.Effect {
@@ -449,12 +464,11 @@ func (c *Core) reconcileWatchedMachinePolls(effects *[]*corev1.Effect) {
 		return
 	}
 	slices.Sort(ids)
-	prevStep, ctx := c.m.sync.BeginStep()
-	for _, id := range ids {
-		*effects = append(*effects, c.reconcilePollFeed(ctx, id, c.m.settings.PollFeeds[id], false)...)
-	}
-	res := c.m.sync.EndStep(prevStep, ctx)
-	*effects = append(*effects, res.Effects...)
+	c.runSyncStep(effects, nil, func(ctx *sync.StepContext) {
+		for _, id := range ids {
+			*effects = append(*effects, c.reconcilePollFeed(ctx, id, c.m.settings.PollFeeds[id], false)...)
+		}
+	})
 }
 
 func (c *Core) cancelActiveMachinePolls() []*corev1.Effect {
@@ -527,13 +541,12 @@ func (c *Core) pruneRemovedMachineWatchers(removedIDs []string, demoReplaced boo
 		affected = append(affected, mid)
 	}
 	slices.Sort(affected)
-	prevStep, ctx := c.m.sync.BeginStep()
-	for _, mid := range affected {
-		nextVisible, nextMode := mergedMachineWatchMode(extra, mid)
-		*effects = append(*effects, c.applyMachineStatusWatch(ctx, extra, mid, nextVisible, nextMode)...)
-	}
-	res := c.m.sync.EndStep(prevStep, ctx)
-	*effects = append(*effects, res.Effects...)
+	c.runSyncStep(effects, nil, func(ctx *sync.StepContext) {
+		for _, mid := range affected {
+			nextVisible, nextMode := mergedMachineWatchMode(extra, mid)
+			*effects = append(*effects, c.applyMachineStatusWatch(ctx, extra, mid, nextVisible, nextMode)...)
+		}
+	})
 }
 
 func mergedMachineWatchMode(extra *screens.SettingsExtra, machineID string) (bool, corev1.MachinePollMode) {
@@ -918,6 +931,9 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 		}
 		agent := lists.EffectiveAgent(t.Agent)
 		me := extra.EnsureMachine(id)
+		if me.ToggleSaving[agent] {
+			return nil, true
+		}
 		disabled := lists.MachineDisabledSet(mac.Meta)
 		if disabled == nil {
 			disabled = make(map[v1.Agent]bool)
@@ -969,6 +985,10 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 			delete(me.TogglePendingValue, agent)
 			me.ToggleBanner = text.Msg(text.KeySettingsCliSwitchesUpdateError)
 		} else if reqID != "" {
+			if me.ActiveToggleReqID == nil {
+				me.ActiveToggleReqID = make(map[v1.Agent]string)
+			}
+			me.ActiveToggleReqID[agent] = reqID
 			c.m.pendingCmdMeta[reqID] = cmdMeta{
 				kind:          cmdKindToggleMachineAgent,
 				machineID:     id,
@@ -1470,6 +1490,7 @@ func (c *Core) dispatchUpdateSettings(ctx *sync.StepContext, machineID string, n
 		return
 	}
 	if reqID != "" {
+		me.ActiveSaveReqID = reqID
 		c.m.pendingCmdMeta[reqID] = cmdMeta{
 			kind:      cmdKindUpdateSettings,
 			machineID: machineID,
@@ -1555,7 +1576,7 @@ func (c *Core) handlePushRetryTimer(ctx *sync.StepContext) []*corev1.Effect {
 	return []*corev1.Effect{emitSyncPushSubscription()}
 }
 
-func (c *Core) onPushLifecycleSyncEvent(ev *corev1.Event, stepRes sync.StepResult, effects *[]*corev1.Effect) {
+func (c *Core) onPushLifecycleSyncEvent(ev *corev1.Event, stepRes sync.StepResult, effects *[]*corev1.Effect, dirty *sync.DirtyFlags) {
 	extra := c.m.settings
 	if extra == nil {
 		return
@@ -1564,28 +1585,44 @@ func (c *Core) onPushLifecycleSyncEvent(ev *corev1.Event, stepRes sync.StepResul
 		switch lc.Kind {
 		case corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START,
 			corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP:
-			// sync.Engine already canceled all timers on START and STOP.
-			extra.PushRetryScheduled, extra.PushRetryBackoffMs = false, 0
-			for _, me := range extra.Machines {
+			// Explicitly cancel app-owned push retry and direct-sheet timers; sync.Engine no
+			// longer cancels app-owned timers during START/STOP lifecycle transitions.
+			mids := make([]string, 0, len(extra.Machines))
+			for id, me := range extra.Machines {
 				if me != nil && (me.DirectTrying || me.DirectCooldown || me.DirectPoll || me.DirectPrevTry || me.DirectPrefOp != 0) {
-					me.DirectTrying, me.DirectCooldown, me.DirectPoll, me.DirectPrevTry, me.DirectPrefOp = false, false, false, false, 0
-					c.m.stateDirty |= domDirectSheet
+					mids = append(mids, id)
 				}
 			}
+			slices.Sort(mids)
+			if extra.PushRetryScheduled || extra.PushRetryBackoffMs != 0 || len(mids) > 0 {
+				c.runSyncStep(effects, dirty, func(stepCtx *sync.StepContext) {
+					c.clearPushRetry(stepCtx, extra)
+					for _, id := range mids {
+						me := extra.Machines[id]
+						if me == nil {
+							continue
+						}
+						c.setDirectTimer(stepCtx, &me.DirectTrying, false, directTryingPrefix, id, 0)
+						c.setDirectTimer(stepCtx, &me.DirectCooldown, false, directCooldownPrefix, id, 0)
+						c.setDirectTimer(stepCtx, &me.DirectPoll, false, directPollPrefix, id, 0)
+						me.DirectPrevTry = false
+						me.DirectPrefOp = 0
+						c.m.stateDirty |= domDirectSheet
+					}
+				})
+			}
 		case corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_BACKGROUND:
-			prev, stepCtx := c.m.sync.BeginStep()
-			c.clearPushRetry(stepCtx, extra)
-			res := c.m.sync.EndStep(prev, stepCtx)
-			*effects = append(*effects, res.Effects...)
+			c.runSyncStep(effects, dirty, func(stepCtx *sync.StepContext) {
+				c.clearPushRetry(stepCtx, extra)
+			})
 		case corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_FOREGROUND:
 			if c.m.sync.CanSchedulePushRetry() && c.m.sync.IsConnected() && extra.PendingPushApplyOpID == 0 &&
 				(extra.PushRetryScheduled ||
 					extra.Notifications.PushState == corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_FAILED ||
 					extra.Notifications.Permission == corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_DENIED) {
-				prev, stepCtx := c.m.sync.BeginStep()
-				c.clearPushRetry(stepCtx, extra)
-				res := c.m.sync.EndStep(prev, stepCtx)
-				*effects = append(*effects, res.Effects...)
+				c.runSyncStep(effects, dirty, func(stepCtx *sync.StepContext) {
+					c.clearPushRetry(stepCtx, extra)
+				})
 				*effects = append(*effects, emitSyncPushSubscription())
 			}
 		}
@@ -1593,10 +1630,9 @@ func (c *Core) onPushLifecycleSyncEvent(ev *corev1.Event, stepRes sync.StepResul
 	}
 	if nc := ev.GetLifecycle().GetNetworkChanged(); nc != nil && nc.Available && stepRes.NetworkChanged {
 		if extra.PushRetryScheduled && c.m.sync.CanSchedulePushRetry() && extra.PendingPushApplyOpID == 0 {
-			prev, stepCtx := c.m.sync.BeginStep()
-			c.clearPushRetry(stepCtx, extra)
-			res := c.m.sync.EndStep(prev, stepCtx)
-			*effects = append(*effects, res.Effects...)
+			c.runSyncStep(effects, dirty, func(stepCtx *sync.StepContext) {
+				c.clearPushRetry(stepCtx, extra)
+			})
 			*effects = append(*effects, emitSyncPushSubscription())
 		}
 	}
@@ -1605,6 +1641,9 @@ func (c *Core) onPushLifecycleSyncEvent(ev *corev1.Event, stepRes sync.StepResul
 func (c *Core) onToggleMachineAgentSettled(sc sync.SettledCommand, meta cmdMeta, dirty *sync.DirtyFlags) []*corev1.Effect {
 	extra := c.m.ensureSettings()
 	me := extra.EnsureMachine(meta.machineID)
+	if active := me.ActiveToggleReqID[meta.agent]; active != "" && sc.RequestID != "" && active != sc.RequestID {
+		return nil
+	}
 	delete(me.ToggleSaving, meta.agent)
 	delete(me.TogglePendingValue, meta.agent)
 
@@ -1617,13 +1656,11 @@ func (c *Core) onToggleMachineAgentSettled(sc sync.SettledCommand, meta cmdMeta,
 				se = &screens.SettingsCacheEntry{}
 				c.m.state.MachineSettings[meta.machineID] = se
 			}
-			se.Settings = proto.CloneOf(st)
-			se.Loaded = true
-			se.Error = ""
-			se.ErrorText = nil
-			c.m.stateDirty |= domMachineSettings
-			me.ImageStorage = proto.CloneOf(resp.GetImageStorage())
-			c.m.sync.ApplyMachineSettingsSnapshot(meta.machineID, st)
+			if applyMachineSettingsIfFresh(se, st) {
+				c.m.stateDirty |= domMachineSettings
+				me.ImageStorage = proto.CloneOf(resp.GetImageStorage())
+				c.m.sync.ApplyMachineSettingsSnapshot(meta.machineID, st)
+			}
 		}
 		me.ToggleBanner = nil
 
@@ -1632,10 +1669,9 @@ func (c *Core) onToggleMachineAgentSettled(sc sync.SettledCommand, meta cmdMeta,
 				enabled := lists.MachineAgents(mac.Meta)
 				if len(enabled) > 0 && enabled[0] != meta.agent {
 					me.SelectedAgent = enabled[0]
-					fetchPrev, fetchCtx := c.m.sync.BeginStep()
-					c.m.maybeFetchMachineConfig(fetchCtx, meta.machineID, enabled[0])
-					fetchRes := c.m.sync.EndStep(fetchPrev, fetchCtx)
-					out = append(out, fetchRes.Effects...)
+					c.runSyncStep(&out, dirty, func(fetchCtx *sync.StepContext) {
+						c.m.maybeFetchMachineConfig(fetchCtx, meta.machineID, enabled[0])
+					})
 				}
 			}
 		}
@@ -1654,10 +1690,9 @@ func (c *Core) onToggleMachineAgentSettled(sc sync.SettledCommand, meta cmdMeta,
 		sc.Category == outcome.Unknown
 	if isConflict {
 		me.ToggleBanner = text.Msg(text.KeySettingsCliSwitchesConflict)
-		prevStep, ctx := c.m.sync.BeginStep()
-		c.submitGetSettings(ctx, meta.machineID)
-		res := c.m.sync.EndStep(prevStep, ctx)
-		out = append(out, res.Effects...)
+		c.runSyncStep(&out, dirty, func(ctx *sync.StepContext) {
+			c.submitGetSettings(ctx, meta.machineID)
+		})
 	} else {
 		me.ToggleBanner = text.Msg(text.KeySettingsCliSwitchesUpdateError)
 	}
@@ -1697,17 +1732,16 @@ func (c *Core) reconcileMachineStaleTicks(effects *[]*corev1.Effect) {
 		return
 	}
 	slices.Sort(changed)
-	prevStep, ctx := c.m.sync.BeginStep()
-	for _, id := range changed {
-		key := machineStaleTickPrefix + id
-		if c.wantsStaleTick(id, c.m.settings.PollFeeds[id]) {
-			c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, key, machineStaleTickMs)
-		} else {
-			c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, key)
+	c.runSyncStep(effects, nil, func(ctx *sync.StepContext) {
+		for _, id := range changed {
+			key := machineStaleTickPrefix + id
+			if c.wantsStaleTick(id, c.m.settings.PollFeeds[id]) {
+				c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, key, machineStaleTickMs)
+			} else {
+				c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, key)
+			}
 		}
-	}
-	res := c.m.sync.EndStep(prevStep, ctx)
-	*effects = append(*effects, res.Effects...)
+	})
 }
 
 func (c *Core) setDirectTimer(ctx *sync.StepContext, flag *bool, want bool, prefix, id string, delayMs int64) {
@@ -1741,28 +1775,34 @@ func (c *Core) reconcileOneDirectSheet(ctx *sync.StepContext, id string, me *scr
 	}
 }
 
-func (c *Core) reconcileDirectSheets(syncEffects []*corev1.Effect, directChanged bool, effects *[]*corev1.Effect) {
-	var prev, ctx *sync.StepContext
+func (c *Core) reconcileDirectSheets(syncEffects []*corev1.Effect, directChanged bool, effects *[]*corev1.Effect, dirty *sync.DirtyFlags) {
+	var retryCooldownIDs []string
 	for _, eff := range syncEffects {
 		if res := eff.GetTransport().GetDirectRetryNowResult(); res != nil && !res.Started && res.MachineId != "" {
-			if ctx == nil {
-				prev, ctx = c.m.sync.BeginStep()
-			}
-			c.setDirectTimer(ctx, &c.m.ensureSettings().EnsureMachine(res.MachineId).DirectCooldown, true, directCooldownPrefix, res.MachineId, 2_000)
-			c.m.stateDirty |= domDirectSheet
+			retryCooldownIDs = append(retryCooldownIDs, res.MachineId)
 		}
 	}
+	var sheetIDs []string
 	if directChanged && c.m.settings != nil {
 		for id, me := range c.m.settings.Machines {
 			if me != nil && (me.DirectOpen || me.DirectTrying || me.DirectCooldown || me.DirectPoll || me.DirectPrevTry) {
-				if ctx == nil {
-					prev, ctx = c.m.sync.BeginStep()
-				}
+				sheetIDs = append(sheetIDs, id)
+			}
+		}
+		slices.Sort(sheetIDs)
+	}
+	if len(retryCooldownIDs) == 0 && len(sheetIDs) == 0 {
+		return
+	}
+	c.runSyncStep(effects, dirty, func(ctx *sync.StepContext) {
+		for _, id := range retryCooldownIDs {
+			c.setDirectTimer(ctx, &c.m.ensureSettings().EnsureMachine(id).DirectCooldown, true, directCooldownPrefix, id, 2_000)
+			c.m.stateDirty |= domDirectSheet
+		}
+		for _, id := range sheetIDs {
+			if me := c.m.settings.Machines[id]; me != nil {
 				c.reconcileOneDirectSheet(ctx, id, me)
 			}
 		}
-	}
-	if ctx != nil {
-		*effects = append(*effects, c.m.sync.EndStep(prev, ctx).Effects...)
-	}
+	})
 }

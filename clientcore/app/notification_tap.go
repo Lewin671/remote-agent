@@ -42,18 +42,17 @@ func (c *Core) handleResolveNotificationTap(ctx *sync.StepContext, act *corev1.R
 	return effects
 }
 
-func (c *Core) reconcilePendingNotifTap(effects *[]*corev1.Effect) {
+func (c *Core) reconcilePendingNotifTap(effects *[]*corev1.Effect, dirty *sync.DirtyFlags) {
 	act := c.m.pendingNotifTap
 	if act == nil {
 		return
 	}
-	prev, ctx := c.m.sync.BeginStep()
-	resolved := c.tryResolveScheduledNotifTap(ctx, act, effects)
-	if resolved {
-		c.cancelPendingNotifTap(ctx)
-	}
-	res := c.m.sync.EndStep(prev, ctx)
-	*effects = append(*effects, res.Effects...)
+	c.runSyncStep(effects, dirty, func(ctx *sync.StepContext) {
+		resolved := c.tryResolveScheduledNotifTap(ctx, act, effects)
+		if resolved {
+			c.cancelPendingNotifTap(ctx)
+		}
+	})
 }
 
 func (c *Core) handleNotifTapTimeout() []*corev1.Effect {

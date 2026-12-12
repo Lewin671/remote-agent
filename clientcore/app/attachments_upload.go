@@ -883,42 +883,30 @@ func (c *Core) settleAttachmentUpload(sc sync.SettledCommand, effects *[]*corev1
 		return false
 	}
 
-	stepPrev, ctx := c.m.sync.BeginStep()
 	var localEffects []*corev1.Effect
-
-	scope, _, _, it, _ := c.lookupUploadItem(meta.ownerKind, meta.ownerKey, meta.itemID)
-	if it == nil || it.generation != meta.generation || it.activeReqID != sc.RequestID {
-		// Stale RPC outcome: if Begin or Complete succeeded on daemon for an unprotected superseded transfer, abort it!
-		if sc.Category == outcome.Executed && sc.ErrorCode == "" &&
-			(meta.step == attPhaseBegin || meta.step == attPhaseCompleting) &&
-			meta.machineID != "" && meta.transferID != "" && !c.isTransferProtected(meta.machineID, meta.transferID) {
-			c.emitAbortUpload(ctx, meta.machineID, meta.transferID)
+	c.runSyncStep(effects, dirty, func(ctx *sync.StepContext) {
+		scope, _, _, it, _ := c.lookupUploadItem(meta.ownerKind, meta.ownerKey, meta.itemID)
+		if it == nil || it.generation != meta.generation || it.activeReqID != sc.RequestID {
+			// Stale RPC outcome: if Begin or Complete succeeded on daemon for an unprotected superseded transfer, abort it!
+			if sc.Category == outcome.Executed && sc.ErrorCode == "" &&
+				(meta.step == attPhaseBegin || meta.step == attPhaseCompleting) &&
+				meta.machineID != "" && meta.transferID != "" && !c.isTransferProtected(meta.machineID, meta.transferID) {
+				c.emitAbortUpload(ctx, meta.machineID, meta.transferID)
+			}
+			c.pumpAttachmentQueues(ctx, &localEffects)
+			return
 		}
+		it.activeReqID = ""
+
+		if sc.Category == outcome.Executed && sc.ErrorCode == "" {
+			c.handleUploadStepSuccess(ctx, meta, scope, it, sc.Result, &localEffects)
+		} else {
+			c.handleUploadStepFailure(ctx, meta, scope, it, sc, &localEffects)
+		}
+
 		c.pumpAttachmentQueues(ctx, &localEffects)
-		stepRes := c.m.sync.EndStep(stepPrev, ctx)
-		*effects = append(*effects, stepRes.Effects...)
-		*effects = append(*effects, localEffects...)
-		dirty.Merge(stepRes.Dirty)
-		return true
-	}
-	it.activeReqID = ""
-
-	if sc.Category == outcome.Executed && sc.ErrorCode == "" {
-		c.handleUploadStepSuccess(ctx, meta, scope, it, sc.Result, &localEffects)
-	} else {
-		c.handleUploadStepFailure(ctx, meta, scope, it, sc, &localEffects)
-	}
-
-	c.pumpAttachmentQueues(ctx, &localEffects)
-	stepRes := c.m.sync.EndStep(stepPrev, ctx)
-	*effects = append(*effects, stepRes.Effects...)
+	})
 	*effects = append(*effects, localEffects...)
-	dirty.Merge(stepRes.Dirty)
-	for _, nested := range stepRes.Settled {
-		if !c.settleAttachmentUpload(nested, effects, dirty) {
-			c.processSessionSettled(nested, effects, dirty)
-		}
-	}
 	return true
 }
 
@@ -1384,13 +1372,12 @@ func isItemActiveForStop(it *attItem) bool {
 		it.state == corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_PREPARING
 }
 
-func (c *Core) pauseAllActiveUploadsOnStop(effects *[]*corev1.Effect) {
+func (c *Core) pauseAllActiveUploadsOnStop(effects *[]*corev1.Effect, dirty *sync.DirtyFlags) {
 	if c.m.attachments == nil {
 		return
 	}
 	mgr := c.m.attachments
 	mgr.syncStopped = true
-	stepPrev, ctx := c.m.sync.BeginStep()
 
 	// Clear queued prepare/file slots; pausedByStop items will re-enqueue cleanly on START.
 	mgr.activePrepareOpID = 0
@@ -1398,50 +1385,49 @@ func (c *Core) pauseAllActiveUploadsOnStop(effects *[]*corev1.Effect) {
 	mgr.activeFileUpload = nil
 	mgr.fileUploadQueue = nil
 
-	keys := make([]string, 0, len(mgr.drafts))
-	for k := range mgr.drafts {
-		keys = append(keys, k)
-	}
-	slices.Sort(keys)
-	for _, k := range keys {
-		d := mgr.drafts[k]
-		if d == nil {
-			continue
+	c.runSyncStep(effects, dirty, func(ctx *sync.StepContext) {
+		keys := make([]string, 0, len(mgr.drafts))
+		for k := range mgr.drafts {
+			keys = append(keys, k)
 		}
-		if d.expiryTimerTargetMs != 0 {
-			d.expiryTimerTargetMs = 0
-			c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_DRAFT_EXPIRY, d.key)
-		}
-		for _, it := range d.items {
-			if isItemActiveForStop(it) {
-				it.pausedByStop = true
-				c.pauseUploadItem(ctx, attOwnerDraft, d.key, it)
-				c.markDraftDirty(ctx, d.scope)
+		slices.Sort(keys)
+		for _, k := range keys {
+			d := mgr.drafts[k]
+			if d == nil {
+				continue
+			}
+			if d.expiryTimerTargetMs != 0 {
+				d.expiryTimerTargetMs = 0
+				c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_DRAFT_EXPIRY, d.key)
+			}
+			for _, it := range d.items {
+				if isItemActiveForStop(it) {
+					it.pausedByStop = true
+					c.pauseUploadItem(ctx, attOwnerDraft, d.key, it)
+					c.markDraftDirty(ctx, d.scope)
+				}
 			}
 		}
-	}
 
-	// Also pause all in-flight outbox resend jobs without aborting daemon transfers.
-	resendKeys := make([]string, 0, len(mgr.resendJobs))
-	for k := range mgr.resendJobs {
-		resendKeys = append(resendKeys, k)
-	}
-	slices.Sort(resendKeys)
-	for _, rk := range resendKeys {
-		job := mgr.resendJobs[rk]
-		if job == nil || job.aborted {
-			continue
+		// Also pause all in-flight outbox resend jobs without aborting daemon transfers.
+		resendKeys := make([]string, 0, len(mgr.resendJobs))
+		for k := range mgr.resendJobs {
+			resendKeys = append(resendKeys, k)
 		}
-		for _, it := range job.items {
-			if isItemActiveForStop(it) {
-				it.pausedByStop = true
-				c.pauseUploadItem(ctx, attOwnerResend, rk, it)
+		slices.Sort(resendKeys)
+		for _, rk := range resendKeys {
+			job := mgr.resendJobs[rk]
+			if job == nil || job.aborted {
+				continue
+			}
+			for _, it := range job.items {
+				if isItemActiveForStop(it) {
+					it.pausedByStop = true
+					c.pauseUploadItem(ctx, attOwnerResend, rk, it)
+				}
 			}
 		}
-	}
-
-	stepRes := c.m.sync.EndStep(stepPrev, ctx)
-	*effects = append(*effects, stepRes.Effects...)
+	})
 }
 
 func (c *Core) uploadNetworkReady(machineID string) bool {
@@ -1452,156 +1438,41 @@ func (c *Core) uploadNetworkReady(machineID string) bool {
 	return onlineReady
 }
 
-func (c *Core) resumeStoppedUploadsOnStart(effects *[]*corev1.Effect) {
+func (c *Core) resumeStoppedUploadsOnStart(effects *[]*corev1.Effect, dirty *sync.DirtyFlags) {
 	if c.m.attachments == nil {
 		return
 	}
 	mgr := c.m.attachments
 	mgr.syncStopped = false
-	stepPrev, ctx := c.m.sync.BeginStep()
 	var localEffects []*corev1.Effect
-
-	keys := make([]string, 0, len(mgr.drafts))
-	for k := range mgr.drafts {
-		keys = append(keys, k)
-	}
-	slices.Sort(keys)
-	for _, k := range keys {
-		d := mgr.drafts[k]
-		if d == nil {
-			continue
-		}
-		machineID := c.resolveDraftMachineID(d)
-		netReady := c.uploadNetworkReady(machineID)
-		resumed := false
-		for _, it := range d.items {
-			if it != nil && it.pausedByStop && netReady {
-				it.pausedByStop = false
-				it.retriedReconnect = false
-				c.startItemPipeline(ctx, attOwnerDraft, d.key, d.scope, machineID, d.original, it, &localEffects)
-				resumed = true
-			}
-		}
-		if resumed {
-			c.markDraftDirty(ctx, d.scope)
-		}
-		c.scheduleDraftExpiryTimer(ctx, d)
-	}
-
-	resendKeys := make([]string, 0, len(mgr.resendJobs))
-	for k := range mgr.resendJobs {
-		resendKeys = append(resendKeys, k)
-	}
-	slices.Sort(resendKeys)
-	for _, rk := range resendKeys {
-		job := mgr.resendJobs[rk]
-		if job == nil || job.aborted {
-			continue
-		}
-		if !c.uploadNetworkReady(job.machineID) {
-			continue
-		}
-		scope := &corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION, Id: job.sessionID}
-		for _, it := range job.items {
-			if it != nil && it.pausedByStop {
-				it.pausedByStop = false
-				it.retriedReconnect = false
-				c.startItemPipeline(ctx, attOwnerResend, rk, scope, job.machineID, job.original, it, &localEffects)
-			}
-		}
-	}
-
-	c.pumpAttachmentQueues(ctx, &localEffects)
-	stepRes := c.m.sync.EndStep(stepPrev, ctx)
-	*effects = append(*effects, stepRes.Effects...)
-	*effects = append(*effects, localEffects...)
-}
-
-func (c *Core) refreshAllExpiredDraftsOnForeground(effects *[]*corev1.Effect) {
-	if c.m.attachments == nil {
-		return
-	}
-	mgr := c.m.attachments
-	stepPrev, ctx := c.m.sync.BeginStep()
-	var localEffects []*corev1.Effect
-	keys := make([]string, 0, len(mgr.drafts))
-	for k := range mgr.drafts {
-		keys = append(keys, k)
-	}
-	slices.Sort(keys)
-	for _, k := range keys {
-		d := mgr.drafts[k]
-		if d == nil {
-			continue
-		}
-		// Force timer rescheduling on foreground in case the OS cleared timers while backgrounded.
-		d.expiryTimerTargetMs = 0
-		if c.refreshDraftExpiredItems(ctx, d, &localEffects) {
-			c.markDraftDirty(ctx, d.scope)
-		}
-		c.scheduleDraftExpiryTimer(ctx, d)
-	}
-	c.pumpAttachmentQueues(ctx, &localEffects)
-	stepRes := c.m.sync.EndStep(stepPrev, ctx)
-	*effects = append(*effects, stepRes.Effects...)
-	*effects = append(*effects, localEffects...)
-}
-
-func (c *Core) reconcileAttachments(effects *[]*corev1.Effect, dirty *sync.DirtyFlags) {
-	if c.m.attachments == nil {
-		return
-	}
-	mgr := c.m.attachments
-	stepPrev, ctx := c.m.sync.BeginStep()
-	var localEffects []*corev1.Effect
-	nowMono := c.m.sync.MonoMs()
-
-	if !mgr.syncStopped {
-		// 1. Wake WAITING_RECONNECT and STOP-paused draft uploads & refresh expiry timers when machines come online.
-		draftKeys := make([]string, 0, len(mgr.drafts))
+	c.runSyncStep(effects, dirty, func(ctx *sync.StepContext) {
+		keys := make([]string, 0, len(mgr.drafts))
 		for k := range mgr.drafts {
-			draftKeys = append(draftKeys, k)
+			keys = append(keys, k)
 		}
-		slices.Sort(draftKeys)
-		for _, k := range draftKeys {
+		slices.Sort(keys)
+		for _, k := range keys {
 			d := mgr.drafts[k]
 			if d == nil {
 				continue
 			}
 			machineID := c.resolveDraftMachineID(d)
 			netReady := c.uploadNetworkReady(machineID)
-			woke := false
+			resumed := false
 			for _, it := range d.items {
-				if it == nil {
-					continue
-				}
-				if it.pausedByStop && netReady && d.activated {
+				if it != nil && it.pausedByStop && netReady {
 					it.pausedByStop = false
 					it.retriedReconnect = false
 					c.startItemPipeline(ctx, attOwnerDraft, d.key, d.scope, machineID, d.original, it, &localEffects)
-					woke = true
-					continue
-				}
-				if it.phase == attPhaseWaitingOnline && netReady && d.activated {
-					it.phase = attPhaseIdle
-					c.startItemPipeline(ctx, attOwnerDraft, d.key, d.scope, machineID, d.original, it, &localEffects)
-					woke = true
-					continue
-				}
-				if it.phase == attPhaseWaitingReconnect && netReady && it.reconnect.CanWakeOnOnline(nowMono) {
-					clearBlobReconnectWait(ctx, c.m.sync, &it.reconnect, corev1.TimerKind_TIMER_KIND_ATTACHMENT_UPLOAD_RECONNECT, uploadTimerKey(attOwnerDraft, d.key, it.id))
-					it.phase = attPhaseIdle
-					c.startItemPipeline(ctx, attOwnerDraft, d.key, d.scope, machineID, d.original, it, &localEffects)
-					woke = true
+					resumed = true
 				}
 			}
-			if woke {
+			if resumed {
 				c.markDraftDirty(ctx, d.scope)
 			}
 			c.scheduleDraftExpiryTimer(ctx, d)
 		}
 
-		// 2. Wake WAITING_RECONNECT and STOP-paused outbox resend uploads.
 		resendKeys := make([]string, 0, len(mgr.resendJobs))
 		for k := range mgr.resendJobs {
 			resendKeys = append(resendKeys, k)
@@ -1617,40 +1488,144 @@ func (c *Core) reconcileAttachments(effects *[]*corev1.Effect, dirty *sync.Dirty
 			}
 			scope := &corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION, Id: job.sessionID}
 			for _, it := range job.items {
-				if it == nil {
-					continue
-				}
-				if it.pausedByStop {
+				if it != nil && it.pausedByStop {
 					it.pausedByStop = false
 					it.retriedReconnect = false
-					c.startItemPipeline(ctx, attOwnerResend, job.newRequestID, scope, job.machineID, job.original, it, &localEffects)
-					continue
-				}
-				if it.phase == attPhaseWaitingOnline {
-					it.phase = attPhaseIdle
-					c.startItemPipeline(ctx, attOwnerResend, job.newRequestID, scope, job.machineID, job.original, it, &localEffects)
-					continue
-				}
-				if it.phase == attPhaseWaitingReconnect && it.reconnect.CanWakeOnOnline(nowMono) {
-					clearBlobReconnectWait(ctx, c.m.sync, &it.reconnect, corev1.TimerKind_TIMER_KIND_ATTACHMENT_UPLOAD_RECONNECT, uploadTimerKey(attOwnerResend, job.newRequestID, it.id))
-					it.phase = attPhaseIdle
-					c.startItemPipeline(ctx, attOwnerResend, job.newRequestID, scope, job.machineID, job.original, it, &localEffects)
+					c.startItemPipeline(ctx, attOwnerResend, rk, scope, job.machineID, job.original, it, &localEffects)
 				}
 			}
 		}
-	}
 
-	// 3. Reconcile & prune settled outbox records against session events/projection.
-	c.pruneSettledOutboxRecords(ctx, &localEffects)
-
-	c.pumpAttachmentQueues(ctx, &localEffects)
-	stepRes := c.m.sync.EndStep(stepPrev, ctx)
-	*effects = append(*effects, stepRes.Effects...)
+		c.pumpAttachmentQueues(ctx, &localEffects)
+	})
 	*effects = append(*effects, localEffects...)
-	dirty.Merge(stepRes.Dirty)
-	for _, nested := range stepRes.Settled {
-		if !c.settleAttachmentUpload(nested, effects, dirty) {
-			c.processSessionSettled(nested, effects, dirty)
-		}
+}
+
+func (c *Core) refreshAllExpiredDraftsOnForeground(effects *[]*corev1.Effect, dirty *sync.DirtyFlags) {
+	if c.m.attachments == nil {
+		return
 	}
+	mgr := c.m.attachments
+	var localEffects []*corev1.Effect
+	c.runSyncStep(effects, dirty, func(ctx *sync.StepContext) {
+		keys := make([]string, 0, len(mgr.drafts))
+		for k := range mgr.drafts {
+			keys = append(keys, k)
+		}
+		slices.Sort(keys)
+		for _, k := range keys {
+			d := mgr.drafts[k]
+			if d == nil {
+				continue
+			}
+			// Force timer rescheduling on foreground in case the OS cleared timers while backgrounded.
+			d.expiryTimerTargetMs = 0
+			if c.refreshDraftExpiredItems(ctx, d, &localEffects) {
+				c.markDraftDirty(ctx, d.scope)
+			}
+			c.scheduleDraftExpiryTimer(ctx, d)
+		}
+		c.pumpAttachmentQueues(ctx, &localEffects)
+	})
+	*effects = append(*effects, localEffects...)
+}
+
+func (c *Core) reconcileAttachments(effects *[]*corev1.Effect, dirty *sync.DirtyFlags) {
+	if c.m.attachments == nil {
+		return
+	}
+	mgr := c.m.attachments
+	var localEffects []*corev1.Effect
+	nowMono := c.m.sync.MonoMs()
+	c.runSyncStep(effects, dirty, func(ctx *sync.StepContext) {
+		if !mgr.syncStopped {
+			// 1. Wake WAITING_RECONNECT and STOP-paused draft uploads & refresh expiry timers when machines come online.
+			draftKeys := make([]string, 0, len(mgr.drafts))
+			for k := range mgr.drafts {
+				draftKeys = append(draftKeys, k)
+			}
+			slices.Sort(draftKeys)
+			for _, k := range draftKeys {
+				d := mgr.drafts[k]
+				if d == nil {
+					continue
+				}
+				machineID := c.resolveDraftMachineID(d)
+				netReady := c.uploadNetworkReady(machineID)
+				woke := false
+				for _, it := range d.items {
+					if it == nil {
+						continue
+					}
+					if it.pausedByStop && netReady && d.activated {
+						it.pausedByStop = false
+						it.retriedReconnect = false
+						c.startItemPipeline(ctx, attOwnerDraft, d.key, d.scope, machineID, d.original, it, &localEffects)
+						woke = true
+						continue
+					}
+					if it.phase == attPhaseWaitingOnline && netReady && d.activated {
+						it.phase = attPhaseIdle
+						c.startItemPipeline(ctx, attOwnerDraft, d.key, d.scope, machineID, d.original, it, &localEffects)
+						woke = true
+						continue
+					}
+					if it.phase == attPhaseWaitingReconnect && netReady && it.reconnect.CanWakeOnOnline(nowMono) {
+						clearBlobReconnectWait(ctx, c.m.sync, &it.reconnect, corev1.TimerKind_TIMER_KIND_ATTACHMENT_UPLOAD_RECONNECT, uploadTimerKey(attOwnerDraft, d.key, it.id))
+						it.phase = attPhaseIdle
+						c.startItemPipeline(ctx, attOwnerDraft, d.key, d.scope, machineID, d.original, it, &localEffects)
+						woke = true
+					}
+				}
+				if woke {
+					c.markDraftDirty(ctx, d.scope)
+				}
+				c.scheduleDraftExpiryTimer(ctx, d)
+			}
+
+			// 2. Wake WAITING_RECONNECT and STOP-paused outbox resend uploads.
+			resendKeys := make([]string, 0, len(mgr.resendJobs))
+			for k := range mgr.resendJobs {
+				resendKeys = append(resendKeys, k)
+			}
+			slices.Sort(resendKeys)
+			for _, rk := range resendKeys {
+				job := mgr.resendJobs[rk]
+				if job == nil || job.aborted {
+					continue
+				}
+				if !c.uploadNetworkReady(job.machineID) {
+					continue
+				}
+				scope := &corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION, Id: job.sessionID}
+				for _, it := range job.items {
+					if it == nil {
+						continue
+					}
+					if it.pausedByStop {
+						it.pausedByStop = false
+						it.retriedReconnect = false
+						c.startItemPipeline(ctx, attOwnerResend, job.newRequestID, scope, job.machineID, job.original, it, &localEffects)
+						continue
+					}
+					if it.phase == attPhaseWaitingOnline {
+						it.phase = attPhaseIdle
+						c.startItemPipeline(ctx, attOwnerResend, job.newRequestID, scope, job.machineID, job.original, it, &localEffects)
+						continue
+					}
+					if it.phase == attPhaseWaitingReconnect && it.reconnect.CanWakeOnOnline(nowMono) {
+						clearBlobReconnectWait(ctx, c.m.sync, &it.reconnect, corev1.TimerKind_TIMER_KIND_ATTACHMENT_UPLOAD_RECONNECT, uploadTimerKey(attOwnerResend, job.newRequestID, it.id))
+						it.phase = attPhaseIdle
+						c.startItemPipeline(ctx, attOwnerResend, job.newRequestID, scope, job.machineID, job.original, it, &localEffects)
+					}
+				}
+			}
+		}
+
+		// 3. Reconcile & prune settled outbox records against session events/projection.
+		c.pruneSettledOutboxRecords(ctx, &localEffects)
+
+		c.pumpAttachmentQueues(ctx, &localEffects)
+	})
+	*effects = append(*effects, localEffects...)
 }

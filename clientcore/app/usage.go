@@ -573,10 +573,9 @@ func (c *Core) onUsageStatsSettled(sc sync.SettledCommand, meta cmdMeta, dirty *
 		}
 
 		if meta.usageKey.Preset == v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS && len(usage.ActiveSeries(resp)) == 0 {
-			prevStep, ctx := c.m.sync.BeginStep()
-			c.maybeFetchUsage(ctx, meta.machineID, v1.UsageRangePreset_USAGE_RANGE_PRESET_THIRTY_DAYS)
-			res := c.m.sync.EndStep(prevStep, ctx)
-			out = append(out, res.Effects...)
+			c.runSyncStep(&out, dirty, func(ctx *sync.StepContext) {
+				c.maybeFetchUsage(ctx, meta.machineID, v1.UsageRangePreset_USAGE_RANGE_PRESET_THIRTY_DAYS)
+			})
 		}
 	} else {
 		entry.ErrorText = screens.ReasonText(sc.ErrorReason)

@@ -446,7 +446,7 @@ func TestOpaqueCache_SingleFormatByRelayPipeMode(t *testing.T) {
 			Result:       schedRes,
 			SealedResult: env,
 		}},
-	}, &schedEffs)
+	}, &schedEffs, nil)
 	var wc *corev1.ScheduleWriteCacheEffect
 	for _, eff := range schedEffs {
 		if w := eff.GetStorage().GetScheduleWriteCache(); w != nil {

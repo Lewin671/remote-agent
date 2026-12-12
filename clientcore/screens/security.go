@@ -47,6 +47,7 @@ type SecurityExitState struct {
 	CacheOpID         uint64
 	PreserveServer    string
 	SkipClearSecurity bool
+	SecurityCleared   bool
 }
 
 // SecurityUIState stores all Core-owned pre-login, pairing, recovery, handoff, and exit UI state.

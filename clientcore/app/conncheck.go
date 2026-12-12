@@ -192,7 +192,7 @@ func (c *Core) onConnCheckStart(ctx *sync.StepContext) {
 	c.m.settingsDirty.Settings = true
 }
 
-func (c *Core) onConnCheckHealthzResult(res sync.HealthzProbeResult) []*corev1.Effect {
+func (c *Core) onConnCheckHealthzResult(res sync.HealthzProbeResult, dirty *sync.DirtyFlags) []*corev1.Effect {
 	cc := c.m.connCheck
 	if cc == nil || !cc.active || cc.serverProbeOpID == 0 || cc.serverProbeOpID != res.OpID {
 		return nil
@@ -203,40 +203,42 @@ func (c *Core) onConnCheckHealthzResult(res sync.HealthzProbeResult) []*corev1.E
 	}
 
 	extra := c.m.ensureSettings()
-	prev, stepCtx := c.m.sync.BeginStep()
-	if !res.OK {
-		extra.ConnCheck.ServerState = corev1.ConnProbeState_CONN_PROBE_STATE_UNAVAILABLE
-		extra.ConnCheck.LatencyMs = 0
-		switch {
-		case res.HTTPStatus >= 400:
-			extra.ConnCheck.ServerFailureText = text.Msg(text.KeyErrorsServerReturned, text.Str("value", strconv.Itoa(int(res.HTTPStatus))))
-		case res.TimedOut || res.ErrorDetail == "":
-			extra.ConnCheck.ServerFailureText = text.Msg(text.KeyConnectionNoResponse)
-		default:
-			extra.ConnCheck.ServerFailureText = text.Plain(res.ErrorDetail)
+	var effects []*corev1.Effect
+	c.runSyncStep(&effects, dirty, func(stepCtx *sync.StepContext) {
+		if !res.OK {
+			extra.ConnCheck.ServerState = corev1.ConnProbeState_CONN_PROBE_STATE_UNAVAILABLE
+			extra.ConnCheck.LatencyMs = 0
+			switch {
+			case res.HTTPStatus >= 400:
+				extra.ConnCheck.ServerFailureText = text.Msg(text.KeyErrorsServerReturned, text.Str("value", strconv.Itoa(int(res.HTTPStatus))))
+			case res.TimedOut || res.ErrorDetail == "":
+				extra.ConnCheck.ServerFailureText = text.Msg(text.KeyConnectionNoResponse)
+			default:
+				extra.ConnCheck.ServerFailureText = text.Plain(res.ErrorDetail)
+			}
+			c.onConnCheckStatusUpdated(stepCtx)
+			c.m.settingsDirty.Settings = true
+			return
 		}
+
+		cc.serverProbeSamples = append(cc.serverProbeSamples, max(int64(0), res.RTTMs))
+		if len(cc.serverProbeSamples) < latency.ServerHealthzSamples {
+			cc.serverProbeOpID = c.m.sync.StartHealthzProbe(stepCtx, latency.ServerHealthzTimeoutMs)
+			return
+		}
+
+		med, _ := latency.MedianInt64(cc.serverProbeSamples)
+		if med >= latency.SlowServerMs {
+			extra.ConnCheck.ServerState = corev1.ConnProbeState_CONN_PROBE_STATE_SLOW
+		} else {
+			extra.ConnCheck.ServerState = corev1.ConnProbeState_CONN_PROBE_STATE_WORKING
+		}
+		extra.ConnCheck.LatencyMs = int32(med)
+		extra.ConnCheck.ServerFailureText = nil
 		c.onConnCheckStatusUpdated(stepCtx)
 		c.m.settingsDirty.Settings = true
-		return c.m.sync.EndStep(prev, stepCtx).Effects
-	}
-
-	cc.serverProbeSamples = append(cc.serverProbeSamples, max(int64(0), res.RTTMs))
-	if len(cc.serverProbeSamples) < latency.ServerHealthzSamples {
-		cc.serverProbeOpID = c.m.sync.StartHealthzProbe(stepCtx, latency.ServerHealthzTimeoutMs)
-		return c.m.sync.EndStep(prev, stepCtx).Effects
-	}
-
-	med, _ := latency.MedianInt64(cc.serverProbeSamples)
-	if med >= latency.SlowServerMs {
-		extra.ConnCheck.ServerState = corev1.ConnProbeState_CONN_PROBE_STATE_SLOW
-	} else {
-		extra.ConnCheck.ServerState = corev1.ConnProbeState_CONN_PROBE_STATE_WORKING
-	}
-	extra.ConnCheck.LatencyMs = int32(med)
-	extra.ConnCheck.ServerFailureText = nil
-	c.onConnCheckStatusUpdated(stepCtx)
-	c.m.settingsDirty.Settings = true
-	return c.m.sync.EndStep(prev, stepCtx).Effects
+	})
+	return effects
 }
 
 func (c *Core) cancelConnCheckServerProbe(ctx *sync.StepContext) {
@@ -342,7 +344,7 @@ func (c *Core) onConnCheckStatusUpdated(ctx *sync.StepContext) {
 	}
 }
 
-func (c *Core) onConnCheckDirectProbeReceived(effects *[]*corev1.Effect) {
+func (c *Core) onConnCheckDirectProbeReceived(effects *[]*corev1.Effect, dirty *sync.DirtyFlags) {
 	cc := c.m.connCheck
 	if cc == nil || !cc.active {
 		return
@@ -362,27 +364,24 @@ func (c *Core) onConnCheckDirectProbeReceived(effects *[]*corev1.Effect) {
 	}
 	slices.Sort(waitingIDs)
 
-	prev, stepCtx := c.m.sync.BeginStep()
 	changed := false
-	for _, id := range waitingIDs {
-		job := cc.jobs[id]
-		snap := extra.MachineLatency[id]
-		if job == nil || snap == nil || job.phase != connCheckPhaseWaitDirectSample {
-			continue
+	c.runSyncStep(effects, dirty, func(stepCtx *sync.StepContext) {
+		for _, id := range waitingIDs {
+			job := cc.jobs[id]
+			snap := extra.MachineLatency[id]
+			if job == nil || snap == nil || job.phase != connCheckPhaseWaitDirectSample {
+				continue
+			}
+			if med, ok := c.directProbeMedianMs(id); ok {
+				c.m.sync.CancelAppTimer(stepCtx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, connCheckTimerKey(connCheckSampleTimerPrefix, job.roundID, id))
+				snap.HasNetwork = true
+				snap.NetworkMs = med
+				snap.NetworkIsDirect = true
+				c.startConnCheckWork(stepCtx, job, snap)
+				changed = true
+			}
 		}
-		if med, ok := c.directProbeMedianMs(id); ok {
-			c.m.sync.CancelAppTimer(stepCtx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, connCheckTimerKey(connCheckSampleTimerPrefix, job.roundID, id))
-			snap.HasNetwork = true
-			snap.NetworkMs = med
-			snap.NetworkIsDirect = true
-			c.startConnCheckWork(stepCtx, job, snap)
-			changed = true
-		}
-	}
-	stepRes := c.m.sync.EndStep(prev, stepCtx)
-	if len(stepRes.Effects) > 0 {
-		*effects = append(*effects, stepRes.Effects...)
-	}
+	})
 	if changed {
 		c.m.settingsDirty.Settings = true
 	}
@@ -470,7 +469,7 @@ func isProbeUnsupported(sc sync.SettledCommand) bool {
 	return sc.Category == outcome.Rejected && sc.Result != nil && (sc.Result.Reason == "invalid_body" || sc.Result.Reason == "unsupported_command")
 }
 
-func (c *Core) onConnCheckCommandSettled(sc sync.SettledCommand, meta cmdMeta) []*corev1.Effect {
+func (c *Core) onConnCheckCommandSettled(sc sync.SettledCommand, meta cmdMeta, dirtyFlags *sync.DirtyFlags) []*corev1.Effect {
 	cc := c.m.connCheck
 	if cc == nil || !cc.active || cc.roundID != meta.roundID {
 		return nil
@@ -488,102 +487,102 @@ func (c *Core) onConnCheckCommandSettled(sc sync.SettledCommand, meta cmdMeta) [
 	}
 	job.activeReqID = ""
 
-	prev, stepCtx := c.m.sync.BeginStep()
+	var effects []*corev1.Effect
 	dirty := false
-	switch meta.kind {
-	case cmdKindConnCheckEcho:
-		c.m.sync.CancelAppTimer(stepCtx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, connCheckTimerKey(connCheckEchoTimerPrefix, job.roundID, job.machineID))
-		if isProbeUnsupported(sc) {
-			snap.State = corev1.MachineLatencyState_MACHINE_LATENCY_STATE_UNSUPPORTED
-			job.phase = connCheckPhaseDone
-			dirty = true
-			break
-		}
-		if sc.Category != outcome.Executed || sc.ErrorCode != "" || sc.Result == nil || sc.Result.GetProbeLatency() == nil {
-			snap.State = corev1.MachineLatencyState_MACHINE_LATENCY_STATE_FAILED
-			snap.ErrorText = screens.ReasonText(sc.ErrorReason)
-			if text.IsEmpty(snap.ErrorText) {
-				snap.ErrorText = text.Msg(text.KeyErrorsCommandFailed)
-			}
-			job.phase = connCheckPhaseDone
-			dirty = true
-			break
-		}
-		wireMs := sc.WireElapsedMs
-		if wireMs <= 0 {
-			wireMs = float64(max(int64(0), c.m.sync.MonoMs()-job.reqStartedMonoMs))
-		}
-		sampleMs := latency.NetRoundTripMs(wireMs, sc.Result.GetProbeLatency().GetProcessUs())
-		job.echoSamples = append(job.echoSamples, sampleMs)
-		if len(job.echoSamples) < latency.RelayEchoSamples {
-			c.startConnCheckEcho(stepCtx, job, snap)
-			if snap.State != corev1.MachineLatencyState_MACHINE_LATENCY_STATE_MEASURING {
+	c.runSyncStep(&effects, dirtyFlags, func(stepCtx *sync.StepContext) {
+		switch meta.kind {
+		case cmdKindConnCheckEcho:
+			c.m.sync.CancelAppTimer(stepCtx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, connCheckTimerKey(connCheckEchoTimerPrefix, job.roundID, job.machineID))
+			if isProbeUnsupported(sc) {
+				snap.State = corev1.MachineLatencyState_MACHINE_LATENCY_STATE_UNSUPPORTED
+				job.phase = connCheckPhaseDone
 				dirty = true
+				break
 			}
-		} else {
-			if med, ok := latency.MedianInt64(job.echoSamples); ok {
-				snap.HasNetwork = true
-				snap.NetworkMs = med
-				snap.NetworkIsDirect = false
+			if sc.Category != outcome.Executed || sc.ErrorCode != "" || sc.Result == nil || sc.Result.GetProbeLatency() == nil {
+				snap.State = corev1.MachineLatencyState_MACHINE_LATENCY_STATE_FAILED
+				snap.ErrorText = screens.ReasonText(sc.ErrorReason)
+				if text.IsEmpty(snap.ErrorText) {
+					snap.ErrorText = text.Msg(text.KeyErrorsCommandFailed)
+				}
+				job.phase = connCheckPhaseDone
 				dirty = true
+				break
 			}
-			c.startConnCheckWork(stepCtx, job, snap)
-			if snap.State != corev1.MachineLatencyState_MACHINE_LATENCY_STATE_MEASURING {
-				dirty = true
+			wireMs := sc.WireElapsedMs
+			if wireMs <= 0 {
+				wireMs = float64(max(int64(0), c.m.sync.MonoMs()-job.reqStartedMonoMs))
 			}
-		}
+			sampleMs := latency.NetRoundTripMs(wireMs, sc.Result.GetProbeLatency().GetProcessUs())
+			job.echoSamples = append(job.echoSamples, sampleMs)
+			if len(job.echoSamples) < latency.RelayEchoSamples {
+				c.startConnCheckEcho(stepCtx, job, snap)
+				if snap.State != corev1.MachineLatencyState_MACHINE_LATENCY_STATE_MEASURING {
+					dirty = true
+				}
+			} else {
+				if med, ok := latency.MedianInt64(job.echoSamples); ok {
+					snap.HasNetwork = true
+					snap.NetworkMs = med
+					snap.NetworkIsDirect = false
+					dirty = true
+				}
+				c.startConnCheckWork(stepCtx, job, snap)
+				if snap.State != corev1.MachineLatencyState_MACHINE_LATENCY_STATE_MEASURING {
+					dirty = true
+				}
+			}
 
-	case cmdKindConnCheckWork:
-		c.m.sync.CancelAppTimer(stepCtx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, connCheckTimerKey(connCheckWorkTimerPrefix, job.roundID, job.machineID))
-		if isProbeUnsupported(sc) {
-			snap.State = corev1.MachineLatencyState_MACHINE_LATENCY_STATE_UNSUPPORTED
-			job.phase = connCheckPhaseDone
-			dirty = true
-			break
-		}
-		if sc.Category != outcome.Executed || sc.ErrorCode != "" || sc.Result == nil || sc.Result.GetProbeLatency() == nil {
-			snap.State = corev1.MachineLatencyState_MACHINE_LATENCY_STATE_FAILED
-			snap.ErrorText = screens.ReasonText(sc.ErrorReason)
-			if text.IsEmpty(snap.ErrorText) {
-				snap.ErrorText = text.Msg(text.KeyErrorsCommandFailed)
-			}
-			job.phase = connCheckPhaseDone
-			dirty = true
-			break
-		}
-		totalMs := max(int64(0), c.m.sync.MonoMs()-job.workStartedMonoMs)
-		pl := sc.Result.GetProbeLatency()
-		sample := latency.WorkSample{
-			QueueMs:         latency.MicrosToMs(pl.QueueUs),
-			ExecuteMs:       latency.MicrosToMs(pl.ExecuteUs),
-			NetworkIsDirect: sc.RouteWasDirect,
-			// Direct machine settled over relay after sync actually tried
-			// direct first: the rest of the round trip was spent waiting.
-			Rerouted: job.startedDirect && !sc.RouteWasDirect && sc.AttemptCount > 1 && sc.TriedDirect,
-		}
-		sample.NetworkMs, sample.ComputerMs, sample.RestMs = latency.SplitWork(totalMs, sc.WireElapsedMs, pl.ProcessUs)
-		sample.TotalMs = sample.NetworkMs + sample.ComputerMs + sample.RestMs
-		job.workSamples = append(job.workSamples, sample)
-		// A reroute is the answer for this round; more probes would each
-		// wait for direct again.
-		if !sample.Rerouted && len(job.workSamples) < latency.WorkSamples {
-			c.startConnCheckWork(stepCtx, job, snap)
-			if snap.State != corev1.MachineLatencyState_MACHINE_LATENCY_STATE_MEASURING {
+		case cmdKindConnCheckWork:
+			c.m.sync.CancelAppTimer(stepCtx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, connCheckTimerKey(connCheckWorkTimerPrefix, job.roundID, job.machineID))
+			if isProbeUnsupported(sc) {
+				snap.State = corev1.MachineLatencyState_MACHINE_LATENCY_STATE_UNSUPPORTED
+				job.phase = connCheckPhaseDone
 				dirty = true
+				break
 			}
-			break
+			if sc.Category != outcome.Executed || sc.ErrorCode != "" || sc.Result == nil || sc.Result.GetProbeLatency() == nil {
+				snap.State = corev1.MachineLatencyState_MACHINE_LATENCY_STATE_FAILED
+				snap.ErrorText = screens.ReasonText(sc.ErrorReason)
+				if text.IsEmpty(snap.ErrorText) {
+					snap.ErrorText = text.Msg(text.KeyErrorsCommandFailed)
+				}
+				job.phase = connCheckPhaseDone
+				dirty = true
+				break
+			}
+			totalMs := max(int64(0), c.m.sync.MonoMs()-job.workStartedMonoMs)
+			pl := sc.Result.GetProbeLatency()
+			sample := latency.WorkSample{
+				QueueMs:         latency.MicrosToMs(pl.QueueUs),
+				ExecuteMs:       latency.MicrosToMs(pl.ExecuteUs),
+				NetworkIsDirect: sc.RouteWasDirect,
+				// Direct machine settled over relay after sync actually tried
+				// direct first: the rest of the round trip was spent waiting.
+				Rerouted: job.startedDirect && !sc.RouteWasDirect && sc.AttemptCount > 1 && sc.TriedDirect,
+			}
+			sample.NetworkMs, sample.ComputerMs, sample.RestMs = latency.SplitWork(totalMs, sc.WireElapsedMs, pl.ProcessUs)
+			sample.TotalMs = sample.NetworkMs + sample.ComputerMs + sample.RestMs
+			job.workSamples = append(job.workSamples, sample)
+			// A reroute is the answer for this round; more probes would each
+			// wait for direct again.
+			if !sample.Rerouted && len(job.workSamples) < latency.WorkSamples {
+				c.startConnCheckWork(stepCtx, job, snap)
+				if snap.State != corev1.MachineLatencyState_MACHINE_LATENCY_STATE_MEASURING {
+					dirty = true
+				}
+				break
+			}
+			applyConnCheckWorkSamples(snap, job.workSamples)
+			snap.State = corev1.MachineLatencyState_MACHINE_LATENCY_STATE_DONE
+			job.phase = connCheckPhaseDone
+			dirty = true
 		}
-		applyConnCheckWorkSamples(snap, job.workSamples)
-		snap.State = corev1.MachineLatencyState_MACHINE_LATENCY_STATE_DONE
-		job.phase = connCheckPhaseDone
-		dirty = true
-	}
-
-	stepRes := c.m.sync.EndStep(prev, stepCtx)
+	})
 	if dirty {
 		c.m.settingsDirty.Settings = true
 	}
-	return stepRes.Effects
+	return effects
 }
 
 func (c *Core) handleConnCheckTimer(ctx *sync.StepContext, key string) []*corev1.Effect {

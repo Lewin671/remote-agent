@@ -33,6 +33,7 @@ const (
 
 type sessionSlotMeta struct {
 	_               [0]func()
+	requestID       string
 	sessionID       string
 	machineID       string
 	kind            sessionSlotKind
@@ -114,6 +115,23 @@ func (m *Model) ensureSessionStore() *sessionStore {
 		m.sessions = newSessionStore()
 	}
 	return m.sessions
+}
+
+func (s *sessionStore) deleteSlotMeta(slotKey string) {
+	if s == nil || slotKey == "" {
+		return
+	}
+	if meta, ok := s.slotMeta[slotKey]; ok {
+		if meta.requestID != "" {
+			delete(s.slotsByReqID, meta.requestID)
+		}
+		delete(s.slotMeta, slotKey)
+	}
+	for reqID, sk := range s.slotsByReqID {
+		if sk == slotKey {
+			delete(s.slotsByReqID, reqID)
+		}
+	}
 }
 
 func (s *sessionStore) touchUI(sid string) {
@@ -767,6 +785,7 @@ func (c *Core) processSessionSettled(
 	if slotKey == "" {
 		slotKey = store.slotsByReqID[sc.RequestID]
 	}
+	delete(store.slotsByReqID, sc.RequestID)
 	if slotKey == "" {
 		return
 	}
@@ -774,10 +793,15 @@ func (c *Core) processSessionSettled(
 	if !tracked {
 		return
 	}
-	delete(store.slotsByReqID, sc.RequestID)
+	if meta.requestID != "" && sc.RequestID != "" && meta.requestID != sc.RequestID {
+		return
+	}
 
 	ui := store.ensureUI(meta.sessionID)
 	rec := ui.Commands[slotKey]
+	if rec != nil && rec.RequestID != "" && sc.RequestID != "" && rec.RequestID != sc.RequestID {
+		return
+	}
 	if rec == nil {
 		rec = &screens.SessionCommandRecord{SlotKey: slotKey, RequestID: sc.RequestID}
 		ui.Commands[slotKey] = rec
@@ -799,7 +823,7 @@ func (c *Core) processSessionSettled(
 				ui.SlotSucceededSeq[slotKey]++
 			}
 			delete(ui.Commands, slotKey)
-			delete(store.slotMeta, slotKey)
+			store.deleteSlotMeta(slotKey)
 			if meta.kind == slotKindResolveApproval && meta.approvalID != "" {
 				ui.LocalSucceededItems["approval:"+meta.approvalID] = true
 				delete(ui.ApprovalDenyOpen, meta.approvalID)
@@ -827,11 +851,9 @@ func (c *Core) processSessionSettled(
 			}
 			if meta.kind == slotKindFork && sc.Result != nil && sc.Result.GetForkSession() != nil {
 				if ns := sc.Result.GetForkSession().GetSession(); ns != nil && ns.Id != "" {
-					seedPrev, seedCtx := c.m.sync.BeginStep()
-					c.m.sync.SeedSession(seedCtx, meta.machineID, ns)
-					seedRes := c.m.sync.EndStep(seedPrev, seedCtx)
-					*effects = append(*effects, seedRes.Effects...)
-					dirty.Merge(seedRes.Dirty)
+					c.runSyncStep(effects, dirty, func(seedCtx *sync.StepContext) {
+						c.m.sync.SeedSession(seedCtx, meta.machineID, ns)
+					})
 					*effects = append(*effects, lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_Navigate{
 						Navigate: &corev1.NavigateEffect{
 							Route:      corev1.NavigateRoute_NAVIGATE_ROUTE_SESSION,
@@ -895,7 +917,9 @@ func (c *Core) submitSessionCommandDirect(
 	if ra := cmd.GetResolveApproval(); ra != nil {
 		approvalID = ra.ApprovalId
 	}
+	store.deleteSlotMeta(slotKey)
 	store.slotMeta[slotKey] = sessionSlotMeta{
+		requestID:       reqID,
 		sessionID:       sid,
 		machineID:       machineID,
 		kind:            kind,
@@ -1032,58 +1056,52 @@ func (c *Core) settlePlanPreflight(
 	}
 	delete(store.pendingPlanPreflights, sc.RequestID)
 
-	stepPrev, ctx := c.m.sync.BeginStep()
-	ui := store.ensureUI(pf.sessionID)
-	rec := ui.Commands[pf.slotKey]
-	if rec == nil {
-		rec = &screens.SessionCommandRecord{SlotKey: pf.slotKey}
-		ui.Commands[pf.slotKey] = rec
-	}
-
-	var fresh *v1.LiveSnapshot
-	if sc.Category == outcome.Executed && sc.ErrorCode == "" && sc.Result != nil {
-		fresh = sc.Result.GetLiveSnapshot()
-	}
-	if fresh == nil {
-		errTxt := screens.ReasonText(sc.ErrorReason)
-		code := sc.ErrorCode
-		if code == "" && errTxt == nil {
-			code = "failed_precondition"
+	c.runSyncStep(effects, dirty, func(ctx *sync.StepContext) {
+		ui := store.ensureUI(pf.sessionID)
+		rec := ui.Commands[pf.slotKey]
+		if rec == nil {
+			rec = &screens.SessionCommandRecord{SlotKey: pf.slotKey}
+			ui.Commands[pf.slotKey] = rec
 		}
-		setPlanPreflightFailed(rec, code, errTxt)
-		store.pendingDirty = true
-		ctx.Dirty.Add(true, true, false)
-		ctx.Dirty.MarkSessionData()
-	} else {
-		c.m.sync.ApplyLiveSnapshot(ctx, pf.sessionID, fresh)
-		snap := c.m.sync.SessionSnapshot(pf.sessionID)
-		reconcileSessionSnapshot(snap, ui)
 
-		planOpen := fresh.GetSession() == nil || fresh.GetSession().GetPlanOpen()
-		matches := planOpen &&
-			fresh.PlanEventSeq > 0 &&
-			fresh.PlanEventSeq == pf.shownSeq &&
-			len(fresh.PlanScreenHash) == 32 &&
-			bytes.Equal(fresh.PlanScreenHash, pf.shownHash)
-		if !matches {
-			setPlanPreflightFailed(rec, "failed_precondition", text.Msg(text.KeyErrorsThePlanDisplayChangedReviewItAgain))
-			store.pendingDirty = true
-		} else {
-			cmd := proto.CloneOf(pf.command)
-			if ap := cmd.GetAnswerPlan(); ap != nil {
-				ap.ObservedEventSeq = fresh.PlanEventSeq
-				ap.ObservedScreenHash = slices.Clone(fresh.PlanScreenHash)
+		var fresh *v1.LiveSnapshot
+		if sc.Category == outcome.Executed && sc.ErrorCode == "" && sc.Result != nil {
+			fresh = sc.Result.GetLiveSnapshot()
+		}
+		if fresh == nil {
+			errTxt := screens.ReasonText(sc.ErrorReason)
+			code := sc.ErrorCode
+			if code == "" && errTxt == nil {
+				code = "failed_precondition"
 			}
-			c.submitSessionCommandDirect(ctx, store, ui, pf.sessionID, pf.machineID, pf.slotKey, slotKindAnswerPlan, "", 0, "", cmd)
-		}
-	}
-	stepRes := c.m.sync.EndStep(stepPrev, ctx)
+			setPlanPreflightFailed(rec, code, errTxt)
+			store.pendingDirty = true
+			ctx.Dirty.Add(true, true, false)
+			ctx.Dirty.MarkSessionData()
+		} else {
+			c.m.sync.ApplyLiveSnapshot(ctx, pf.sessionID, fresh)
+			snap := c.m.sync.SessionSnapshot(pf.sessionID)
+			reconcileSessionSnapshot(snap, ui)
 
-	*effects = append(*effects, stepRes.Effects...)
-	dirty.Merge(stepRes.Dirty)
-	for _, nested := range stepRes.Settled {
-		c.processSessionSettled(nested, effects, dirty)
-	}
+			planOpen := fresh.GetSession() == nil || fresh.GetSession().GetPlanOpen()
+			matches := planOpen &&
+				fresh.PlanEventSeq > 0 &&
+				fresh.PlanEventSeq == pf.shownSeq &&
+				len(fresh.PlanScreenHash) == 32 &&
+				bytes.Equal(fresh.PlanScreenHash, pf.shownHash)
+			if !matches {
+				setPlanPreflightFailed(rec, "failed_precondition", text.Msg(text.KeyErrorsThePlanDisplayChangedReviewItAgain))
+				store.pendingDirty = true
+			} else {
+				cmd := proto.CloneOf(pf.command)
+				if ap := cmd.GetAnswerPlan(); ap != nil {
+					ap.ObservedEventSeq = fresh.PlanEventSeq
+					ap.ObservedScreenHash = slices.Clone(fresh.PlanScreenHash)
+				}
+				c.submitSessionCommandDirect(ctx, store, ui, pf.sessionID, pf.machineID, pf.slotKey, slotKindAnswerPlan, "", 0, "", cmd)
+			}
+		}
+	})
 	return true
 }
 
@@ -1294,11 +1312,13 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.SessionEvent)
 						}
 					}
 				}
-				delete(store.slotMeta, act.SlotKey)
+				store.deleteSlotMeta(act.SlotKey)
 				store.pendingDirty = true
 				return abortEff
 			}
-			delete(store.slotMeta, act.SlotKey)
+			store.deleteSlotMeta(act.SlotKey)
+		} else {
+			store.deleteSlotMeta(act.SlotKey)
 		}
 		store.pendingDirty = true
 		return nil
@@ -1738,7 +1758,7 @@ func (c *Core) clearOutgoingAndSlot(ctx *sync.StepContext, store *sessionStore, 
 	if slotKey != "" && ctx != nil {
 		c.m.sync.AbandonAttempt(ctx, slotKey)
 		delete(ui.Commands, slotKey)
-		delete(store.slotMeta, slotKey)
+		store.deleteSlotMeta(slotKey)
 	}
 }
 
@@ -2084,36 +2104,34 @@ func (c *Core) settleCancelInput(
 	if machineID == "" {
 		machineID = c.sessionMachineID(meta.sessionID, snap)
 	}
-	stepPrev, ctx := c.m.sync.BeginStep()
-	switch intent.Kind {
-	case screens.CancelIntentPromote:
-		if effs := c.resendTrayContent(ctx, store, ui, meta.sessionID, machineID, intent.SourceReqID, intent.Text, v1.SendMode_SEND_MODE_STEER, intent.ImageIDs, intent.FileIDs); len(effs) > 0 {
-			*effects = append(*effects, effs...)
+	c.runSyncStep(effects, dirty, func(ctx *sync.StepContext) {
+		switch intent.Kind {
+		case screens.CancelIntentPromote:
+			if effs := c.resendTrayContent(ctx, store, ui, meta.sessionID, machineID, intent.SourceReqID, intent.Text, v1.SendMode_SEND_MODE_STEER, intent.ImageIDs, intent.FileIDs); len(effs) > 0 {
+				*effects = append(*effects, effs...)
+			}
+		case screens.CancelIntentRestore:
+			c.applyPutBackToDraft(ctx, meta.sessionID, intent.SourceReqID, intent.Text, intent.ImageIDs, intent.FileIDs, true, effects)
+			*effects = append(*effects, mediaEff(&corev1.MediaEffect{Effect: &corev1.MediaEffect_SessionRestoreComposer{
+				SessionRestoreComposer: &corev1.SessionRestoreComposerEffect{
+					SessionId: meta.sessionID,
+					RequestId: intent.SourceReqID,
+				},
+			}}),
+			)
+		case screens.CancelIntentCancel, screens.CancelIntentCancelAll:
+			if intent.HasLocalContent {
+				c.scheduleUndoBatch(ctx, ui, meta.sessionID, intent.BatchID, &screens.SessionUndoItem{
+					SourceReqID: intent.SourceReqID,
+					Text:        intent.Text,
+					ImageIDs:    append([]string(nil), intent.ImageIDs...),
+					FileIDs:     append([]string(nil), intent.FileIDs...),
+					Mode:        intent.Mode,
+				})
+			}
 		}
-	case screens.CancelIntentRestore:
-		c.applyPutBackToDraft(ctx, meta.sessionID, intent.SourceReqID, intent.Text, intent.ImageIDs, intent.FileIDs, true, effects)
-		*effects = append(*effects, mediaEff(&corev1.MediaEffect{Effect: &corev1.MediaEffect_SessionRestoreComposer{
-			SessionRestoreComposer: &corev1.SessionRestoreComposerEffect{
-				SessionId: meta.sessionID,
-				RequestId: intent.SourceReqID,
-			},
-		}}),
-		)
-	case screens.CancelIntentCancel, screens.CancelIntentCancelAll:
-		if intent.HasLocalContent {
-			c.scheduleUndoBatch(ctx, ui, meta.sessionID, intent.BatchID, &screens.SessionUndoItem{
-				SourceReqID: intent.SourceReqID,
-				Text:        intent.Text,
-				ImageIDs:    append([]string(nil), intent.ImageIDs...),
-				FileIDs:     append([]string(nil), intent.FileIDs...),
-				Mode:        intent.Mode,
-			})
-		}
-	}
-	pruneSessionLocalContents(ui, map[string]bool{}, activeInputSetFromSnap(snap, ui))
-	stepRes := c.m.sync.EndStep(stepPrev, ctx)
-	*effects = append(*effects, stepRes.Effects...)
-	dirty.Merge(stepRes.Dirty)
+		pruneSessionLocalContents(ui, map[string]bool{}, activeInputSetFromSnap(snap, ui))
+	})
 }
 
 func (c *Core) maybeStartCodexSteerGrace(ctx *sync.StepContext, ui *screens.SessionUIState, og *screens.SessionOutgoingRecord, sid string) {

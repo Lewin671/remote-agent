@@ -218,7 +218,7 @@ func (c *Core) Dispatch(ev *corev1.Event) *corev1.EffectBatch {
 
 	var tailEffects []*corev1.Effect
 	if consumed {
-		c.onSyncEventConsumed(ev, stepRes, &tailEffects)
+		c.onSyncEventConsumed(ev, stepRes, &tailEffects, &stepRes.Dirty)
 		c.onSessionSyncEvent(ev)
 	} else {
 		stepPrev, stepCtx := c.m.sync.BeginStep()
@@ -243,23 +243,28 @@ func (c *Core) Dispatch(ev *corev1.Event) *corev1.EffectBatch {
 	var secRes sync.StepResult
 	effects = c.processSecurityEffects(effects, stepRes.SecurityWorkflowMeta, stepRes.SecurityBootstrapError, nowMs, &secRes)
 	stepRes.Merge(secRes)
+	if len(secRes.Settled) > 0 {
+		c.drainSettledCommands(secRes.Settled, &effects, &stepRes.Dirty)
+	}
 	c.pruneRemovedWatchesAndVisibleSessions(stepRes, &effects)
 	if stepRes.Dirty.Connection || stepRes.Dirty.Machines || stepRes.Dirty.Sessions || stepRes.Dirty.Direct || stepRes.Dirty.Security {
-		refPrev, refCtx := c.m.sync.BeginStep()
-		c.refreshTerminalUIs(refCtx, &effects)
-		refRes := c.m.sync.EndStep(refPrev, refCtx)
-		effects = append(effects, refRes.Effects...)
-		stepRes.Merge(refRes)
+		refRes := c.runSyncStep(&effects, &stepRes.Dirty, func(refCtx *sync.StepContext) {
+			c.refreshTerminalUIs(refCtx, &effects)
+		})
+		stepRes.Merge(sync.StepResult{
+			RemovedSessions:      refRes.RemovedSessions,
+			RemovedMachines:      refRes.RemovedMachines,
+			DemoSessionsReplaced: refRes.DemoSessionsReplaced,
+			DemoMachinesReplaced: refRes.DemoMachinesReplaced,
+		})
 	}
 	if secRes.Dirty.Machines || secRes.Dirty.Security {
 		c.reconcileWatchedMachinePolls(&effects)
 		c.evictUntrustedScheduleSnapshots()
 		if c.m.schedActive {
-			syncPrev, syncCtx := c.m.sync.BeginStep()
-			c.reconcileSchedules(syncCtx, &effects)
-			syncRes := c.m.sync.EndStep(syncPrev, syncCtx)
-			effects = append(effects, syncRes.Effects...)
-			stepRes.Dirty.Merge(syncRes.Dirty)
+			c.runSyncStep(&effects, &stepRes.Dirty, func(syncCtx *sync.StepContext) {
+				c.reconcileSchedules(syncCtx, &effects)
+			})
 		}
 	}
 	if prevDemo != c.m.sync.IsDemoMode() {
@@ -468,79 +473,74 @@ func decorateTerminalStateEffects(effects []*corev1.Effect) {
 	}
 }
 
-func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.DirtyFlags) {
-	c.m.decodeScopeIfReady()
+// runSyncStep runs fn inside a nested sync.StepContext, merges its Effects and Dirty flags
+// into the caller's accumulators, and drains any Settled commands through the unified handler.
+func (c *Core) runSyncStep(effects *[]*corev1.Effect, dirty *sync.DirtyFlags, fn func(ctx *sync.StepContext)) sync.StepResult {
+	prev, ctx := c.m.sync.BeginStep()
+	fn(ctx)
+	res := c.m.sync.EndStep(prev, ctx)
+	if effects != nil && len(res.Effects) > 0 {
+		*effects = append(*effects, res.Effects...)
+	}
+	if dirty != nil {
+		dirty.Merge(res.Dirty)
+	}
+	if len(res.Settled) > 0 {
+		c.drainSettledCommands(res.Settled, effects, dirty)
+	}
+	return res
+}
 
-	var effects []*corev1.Effect
-	var dirty sync.DirtyFlags
-	if len(res.DeliveredTermHistoryPages) > 0 && c.m.termHistories != nil {
-		prev, thCtx := c.m.sync.BeginStep()
-		for _, item := range res.DeliveredTermHistoryPages {
-			if item.TerminalID == "" || item.Page == nil {
-				continue
-			}
-			if h := c.m.termHistories[item.TerminalID]; h != nil {
-				tr := h.ReceivePage(item.Page)
-				effects = append(effects, c.applyTermHistoryTransition(thCtx, item.TerminalID, h, tr)...)
-			}
-		}
-		thRes := c.m.sync.EndStep(prev, thCtx)
-		effects = append(effects, thRes.Effects...)
-		dirty.Merge(thRes.Dirty)
+func (c *Core) drainSettledCommands(settled []sync.SettledCommand, effects *[]*corev1.Effect, dirty *sync.DirtyFlags) {
+	if len(settled) == 0 {
+		return
 	}
-	for _, eff := range res.Effects {
-		if req := eff.GetStorage().GetUsageCacheRequest(); req != nil && req.DeleteCache && req.MachineId != "" {
-			c.forgetUsageMachine(req.MachineId)
-		}
-		if eff.GetStorage().GetSyncPushSubscription() != nil && c.m.settings != nil && c.m.settings.PushRetryScheduled {
-			prev, prCtx := c.m.sync.BeginStep()
-			c.clearPushRetry(prCtx, c.m.settings)
-			prRes := c.m.sync.EndStep(prev, prCtx)
-			effects = append(effects, prRes.Effects...)
-		}
+	c.m.pendingSettled = append(c.m.pendingSettled, settled...)
+	if c.m.drainingSettled {
+		return
 	}
-	if res.Dirty.Home && c.m.sessions != nil && len(c.m.sessions.opened) > 0 {
-		openedSids := make([]string, 0, len(c.m.sessions.opened))
-		for sid := range c.m.sessions.opened {
-			openedSids = append(openedSids, sid)
-		}
-		slices.Sort(openedSids)
-		for _, sid := range openedSids {
-			if sess := c.m.sync.SessionEntry(sid); sess != nil && sess.MachineID != "" {
-				c.maybeHydrateUsageCache(sess.MachineID, &effects)
-			}
-		}
+	c.m.drainingSettled = true
+	defer func() {
+		c.m.drainingSettled = false
+		c.m.pendingSettled = c.m.pendingSettled[:0]
+	}()
+	var localEff []*corev1.Effect
+	if effects == nil {
+		effects = &localEff
 	}
-	for _, hr := range res.HealthzProbeResults {
-		effects = append(effects, c.onConnCheckHealthzResult(hr)...)
+	var localDirty sync.DirtyFlags
+	if dirty == nil {
+		dirty = &localDirty
 	}
-	c.applySyncQualityRecords(res.QualityRecords, &effects)
-	if len(res.ExitPushUnregisterDone) > 0 {
-		prev, exCtx := c.m.sync.BeginStep()
-		for _, opID := range res.ExitPushUnregisterDone {
-			c.handleExitPushRpcDone(exCtx, opID)
+	for len(c.m.pendingSettled) > 0 {
+		batch := append([]sync.SettledCommand(nil), c.m.pendingSettled...)
+		c.m.pendingSettled = c.m.pendingSettled[:0]
+		c.handleSettledBatch(batch, effects, dirty)
+	}
+}
+
+func (c *Core) handleSettledBatch(batch []sync.SettledCommand, effects *[]*corev1.Effect, dirty *sync.DirtyFlags) {
+	for _, sc := range batch {
+		if sc.Result != nil && (sc.Result.GetListModels() != nil || sc.Result.GetGetSettings() != nil) {
+			c.m.schedConfigUpdated = true
 		}
-		exRes := c.m.sync.EndStep(prev, exCtx)
-		effects = append(effects, exRes.Effects...)
-		dirty.Merge(exRes.Dirty)
-	}
-	for _, sc := range res.Settled {
-		if c.settlePlanPreflight(sc, &effects, &dirty) {
+		if c.settlePlanPreflight(sc, effects, dirty) {
 			continue
 		}
-		if c.settleSharedFileChunk(sc, &effects, &dirty) {
+		if c.settleSharedFileChunk(sc, effects, dirty) {
 			continue
 		}
-		if c.settleAttachmentUpload(sc, &effects, &dirty) {
+		if c.settleAttachmentUpload(sc, effects, dirty) {
 			continue
 		}
-		c.processSessionSettled(sc, &effects, &dirty)
+		c.processSessionSettled(sc, effects, dirty)
 		meta, hasMeta := c.m.pendingCmdMeta[sc.RequestID]
 		if hasMeta {
+			delete(c.m.pendingCmdMeta, sc.RequestID)
 			if isScheduleCmdKind(meta.kind) {
+				c.settleScheduleCommand(sc, meta, effects, dirty)
 				continue
 			}
-			delete(c.m.pendingCmdMeta, sc.RequestID)
 		} else if sc.SlotKey == "" {
 			continue
 		}
@@ -555,6 +555,9 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 		case cmdKindListModels:
 			k := screens.MachineAgentKey{MachineID: meta.machineID, Agent: meta.agent}
 			me := c.m.state.MachineModels[k]
+			if me != nil && me.ActiveReqID != "" && sc.RequestID != "" && me.ActiveReqID != sc.RequestID {
+				continue
+			}
 			if me == nil {
 				me = &screens.ModelsCacheEntry{}
 				c.m.state.MachineModels[k] = me
@@ -576,21 +579,23 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 
 		case cmdKindGetSettings:
 			se := c.m.state.MachineSettings[meta.machineID]
+			if se != nil && se.ActiveReqID != "" && sc.RequestID != "" && se.ActiveReqID != sc.RequestID {
+				continue
+			}
 			if se == nil {
 				se = &screens.SettingsCacheEntry{}
 				c.m.state.MachineSettings[meta.machineID] = se
 			}
 			se.Loading = false
 			if sc.Category == outcome.Executed && sc.Result != nil && sc.Result.GetGetSettings() != nil {
-				se.Settings = proto.CloneOf(sc.Result.GetGetSettings().GetSettings())
-				se.Loaded = true
-				se.Error = ""
-				se.ErrorText = nil
-				if c.m.sync.ApplyMachineSettingsSnapshot(meta.machineID, se.Settings) {
-					dirty.MarkMachines()
-					c.m.markAllScheduleScreensDirty()
-					c.m.usageDirty = true
-					c.m.settingsDirty.markAll()
+				if applyMachineSettingsIfFresh(se, sc.Result.GetGetSettings().GetSettings()) {
+					if c.m.sync.ApplyMachineSettingsSnapshot(meta.machineID, se.Settings) {
+						dirty.MarkMachines()
+						c.m.markAllScheduleScreensDirty()
+						c.m.usageDirty = true
+						c.m.settingsDirty.markAll()
+					}
+					*effects = append(*effects, c.onGetSettingsSettled(sc, meta)...)
 				}
 			} else {
 				se.ErrorText = screens.ReasonText(sc.ErrorReason)
@@ -598,18 +603,18 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 				if se.Error == "" && se.ErrorText == nil {
 					se.Error = "failed"
 				}
+				*effects = append(*effects, c.onGetSettingsSettled(sc, meta)...)
 			}
-			effects = append(effects, c.onGetSettingsSettled(sc, meta)...)
 			c.m.stateDirty |= domMachineSettings
 
 		case cmdKindToggleMachineAgent:
-			effects = append(effects, c.onToggleMachineAgentSettled(sc, meta, &dirty)...)
+			*effects = append(*effects, c.onToggleMachineAgentSettled(sc, meta, dirty)...)
 
 		case cmdKindGetUsageStats:
-			effects = append(effects, c.onUsageStatsSettled(sc, meta, &dirty)...)
+			*effects = append(*effects, c.onUsageStatsSettled(sc, meta, dirty)...)
 
 		case cmdKindConnCheckEcho, cmdKindConnCheckWork:
-			effects = append(effects, c.onConnCheckCommandSettled(sc, meta)...)
+			*effects = append(*effects, c.onConnCheckCommandSettled(sc, meta, dirty)...)
 
 		case cmdKindListDirs:
 			if meta.pickerKey == "" {
@@ -654,6 +659,9 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 			if d == nil {
 				continue
 			}
+			if sc.RequestID != "" && d.ActiveStartRequestID != sc.RequestID {
+				continue
+			}
 			d.Busy = false
 			if sc.Category == outcome.Executed && sc.ErrorCode == "" && sc.Result != nil && sc.Result.GetCreateSession() != nil {
 				sess := sc.Result.GetCreateSession().GetSession()
@@ -677,46 +685,44 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 				}
 				d.ResetOnNextOpen = true
 
-				savePrev, saveCtx := c.m.sync.BeginStep()
-				if sess != nil && sess.Id != "" {
-					c.m.sync.SeedSession(saveCtx, sc.MachineID, sess)
-				}
-				cfg := d.Config
-				if cfg.Cwd == "" {
-					cfg.Cwd = meta.projectKey
-				}
-				saved := lists.SavedSettings(c.m.state.World.Prefs, cfg.Cwd)
-				op := lists.PlanStartSettings(cfg, &cfg, saved)
-				if c.m.state.World.MachinesListed && saved != nil && saved.MachineId != "" && saved.MachineId != cfg.MachineID {
-					savedMac := c.m.findMachine(saved.MachineId)
-					if savedMac == nil || savedMac.Archived {
-						if op == nil {
-							agent := lists.EffectiveAgent(cfg.Agent)
-							op = &lists.FullPrefsOp{
-								Kind: lists.PrefsOpSetSettings,
-								Path: cfg.Cwd,
-								SetSettings: &lists.PrefsSetSettingsOp{
-									Path:          cfg.Cwd,
-									MachineID:     cfg.MachineID,
-									UpdateMachine: true,
-									Agent:         &agent,
-									KeepExisting:  true,
-								},
+				c.runSyncStep(effects, dirty, func(saveCtx *sync.StepContext) {
+					if sess != nil && sess.Id != "" {
+						c.m.sync.SeedSession(saveCtx, sc.MachineID, sess)
+					}
+					cfg := d.Config
+					if cfg.Cwd == "" {
+						cfg.Cwd = meta.projectKey
+					}
+					saved := lists.SavedSettings(c.m.state.World.Prefs, cfg.Cwd)
+					op := lists.PlanStartSettings(cfg, &cfg, saved)
+					if c.m.state.World.MachinesListed && saved != nil && saved.MachineId != "" && saved.MachineId != cfg.MachineID {
+						savedMac := c.m.findMachine(saved.MachineId)
+						if savedMac == nil || savedMac.Archived {
+							if op == nil {
+								agent := lists.EffectiveAgent(cfg.Agent)
+								op = &lists.FullPrefsOp{
+									Kind: lists.PrefsOpSetSettings,
+									Path: cfg.Cwd,
+									SetSettings: &lists.PrefsSetSettingsOp{
+										Path:          cfg.Cwd,
+										MachineID:     cfg.MachineID,
+										UpdateMachine: true,
+										Agent:         &agent,
+										KeepExisting:  true,
+									},
+								}
+							} else if op.SetSettings != nil {
+								op.SetSettings.MachineID = cfg.MachineID
+								op.SetSettings.UpdateMachine = true
 							}
-						} else if op.SetSettings != nil {
-							op.SetSettings.MachineID = cfg.MachineID
-							op.SetSettings.UpdateMachine = true
 						}
 					}
-				}
-				if op != nil {
-					c.m.sync.EnqueuePrefsOp(saveCtx, op, true, meta.projectKey)
-				}
-				saveRes := c.m.sync.EndStep(savePrev, saveCtx)
-				effects = append(effects, saveRes.Effects...)
-				dirty.Merge(saveRes.Dirty)
+					if op != nil {
+						c.m.sync.EnqueuePrefsOp(saveCtx, op, true, meta.projectKey)
+					}
+				})
 				if sessionID != "" {
-					effects = append(effects, lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_Navigate{
+					*effects = append(*effects, lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_Navigate{
 						Navigate: &corev1.NavigateEffect{
 							Route:      corev1.NavigateRoute_NAVIGATE_ROUTE_SESSION,
 							ProjectKey: meta.projectKey,
@@ -746,65 +752,127 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 					d.StartError = "failed"
 				}
 			}
-			c.onNewSessionCreateSettled(meta.projectKey, sc, &effects)
+			c.onNewSessionCreateSettled(meta.projectKey, sc, effects, dirty)
 			if sc.Category == outcome.Executed && c.m.activeNewSessionPagingKey == meta.projectKey {
 				c.m.activeNewSessionPagingKey = ""
 			}
 			dirty.Add(true, true, true)
 		default:
-			effects = append(effects, c.onOtherSettingsCmdSettled(sc, meta)...)
+			*effects = append(*effects, c.onOtherSettingsCmdSettled(sc, meta, dirty)...)
 		}
 	}
+}
 
-	if res.Dirty.NewSession || dirty.NewSession || (c.m.activeNewSessionPagingKey != "" && res.Dirty.Home) {
-		extraPrev, extraCtx := c.m.sync.BeginStep()
-		for key, d := range c.m.state.NewSessions {
-			if d == nil {
-				continue
+func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.DirtyFlags) {
+	c.m.decodeScopeIfReady()
+
+	var effects []*corev1.Effect
+	var dirty sync.DirtyFlags
+	if len(res.DeliveredTermHistoryPages) > 0 && c.m.termHistories != nil {
+		c.runSyncStep(&effects, &dirty, func(thCtx *sync.StepContext) {
+			for _, item := range res.DeliveredTermHistoryPages {
+				if item.TerminalID == "" || item.Page == nil {
+					continue
+				}
+				if h := c.m.termHistories[item.TerminalID]; h != nil {
+					tr := h.ReceivePage(item.Page)
+					effects = append(effects, c.applyTermHistoryTransition(thCtx, item.TerminalID, h, tr)...)
+				}
 			}
-			if !(res.Dirty.NewSession || dirty.NewSession) && key != c.m.activeNewSessionPagingKey {
-				continue
-			}
-			psr := c.m.resolveDraftConfig(key, d)
-			c.m.syncDraftAutoSupport(key, psr)
-			if d.Config.MachineID != "" {
-				c.m.maybeFetchMachineConfig(extraCtx, d.Config.MachineID, d.Config.Agent)
-			}
-			if key == c.m.activeNewSessionPagingKey {
-				c.maybeAutoPageNewSession(extraCtx, key, psr)
+		})
+	}
+	for _, eff := range res.Effects {
+		if req := eff.GetStorage().GetUsageCacheRequest(); req != nil && req.DeleteCache && req.MachineId != "" {
+			c.forgetUsageMachine(req.MachineId)
+		}
+		if eff.GetStorage().GetSyncPushSubscription() != nil && c.m.settings != nil && c.m.settings.PushRetryScheduled {
+			c.runSyncStep(&effects, &dirty, func(prCtx *sync.StepContext) {
+				c.clearPushRetry(prCtx, c.m.settings)
+			})
+		}
+	}
+	if res.Dirty.Home && c.m.sessions != nil && len(c.m.sessions.opened) > 0 {
+		openedSids := make([]string, 0, len(c.m.sessions.opened))
+		for sid := range c.m.sessions.opened {
+			openedSids = append(openedSids, sid)
+		}
+		slices.Sort(openedSids)
+		for _, sid := range openedSids {
+			if sess := c.m.sync.SessionEntry(sid); sess != nil && sess.MachineID != "" {
+				c.maybeHydrateUsageCache(sess.MachineID, &effects)
 			}
 		}
-		extraRes := c.m.sync.EndStep(extraPrev, extraCtx)
-		effects = append(effects, extraRes.Effects...)
-		dirty.Merge(extraRes.Dirty)
+	}
+	for _, hr := range res.HealthzProbeResults {
+		effects = append(effects, c.onConnCheckHealthzResult(hr, &dirty)...)
+	}
+	c.applySyncQualityRecords(res.QualityRecords, &effects)
+	if len(res.ExitPushUnregisterDone) > 0 {
+		c.runSyncStep(&effects, &dirty, func(exCtx *sync.StepContext) {
+			for _, opID := range res.ExitPushUnregisterDone {
+				c.handleExitPushRpcDone(exCtx, opID)
+			}
+		})
+	}
+	c.drainSettledCommands(res.Settled, &effects, &dirty)
+
+	if res.Dirty.NewSession || dirty.NewSession || (c.m.activeNewSessionPagingKey != "" && res.Dirty.Home) {
+		newSessionKeys := make([]string, 0, len(c.m.state.NewSessions))
+		for key := range c.m.state.NewSessions {
+			newSessionKeys = append(newSessionKeys, key)
+		}
+		slices.Sort(newSessionKeys)
+		c.runSyncStep(&effects, &dirty, func(extraCtx *sync.StepContext) {
+			for _, key := range newSessionKeys {
+				d := c.m.state.NewSessions[key]
+				if d == nil {
+					continue
+				}
+				if !(res.Dirty.NewSession || dirty.NewSession) && key != c.m.activeNewSessionPagingKey {
+					continue
+				}
+				psr := c.m.resolveDraftConfig(key, d)
+				c.m.syncDraftAutoSupport(key, psr)
+				if d.Config.MachineID != "" {
+					c.m.maybeFetchMachineConfig(extraCtx, d.Config.MachineID, d.Config.Agent)
+				}
+				if key == c.m.activeNewSessionPagingKey {
+					c.maybeAutoPageNewSession(extraCtx, key, psr)
+				}
+			}
+		})
 	}
 
 	if res.Dirty.Home || res.Dirty.SyncState {
 		c.reconcileWatchedMachinePolls(&effects)
 		if !(res.Dirty.NewSession || dirty.NewSession) {
-			extraPrev, extraCtx := c.m.sync.BeginStep()
-			for key, d := range c.m.state.NewSessions {
-				if d == nil || !d.ConfigInitialized || d.Busy || d.Frozen || d.Config.MachineID == "" {
-					continue
-				}
-				if mac := c.m.findMachine(d.Config.MachineID); mac != nil && lists.IsAgentDisabled(mac.Meta, d.Config.Agent) {
-					psr := c.m.resolveDraftConfig(key, d)
-					c.m.syncDraftAutoSupport(key, psr)
-					c.m.maybeFetchMachineConfig(extraCtx, d.Config.MachineID, d.Config.Agent)
-					dirty.Add(false, false, true)
-				}
+			newSessionKeys := make([]string, 0, len(c.m.state.NewSessions))
+			for key := range c.m.state.NewSessions {
+				newSessionKeys = append(newSessionKeys, key)
 			}
-			extraRes := c.m.sync.EndStep(extraPrev, extraCtx)
-			effects = append(effects, extraRes.Effects...)
-			dirty.Merge(extraRes.Dirty)
+			slices.Sort(newSessionKeys)
+			c.runSyncStep(&effects, &dirty, func(extraCtx *sync.StepContext) {
+				for _, key := range newSessionKeys {
+					d := c.m.state.NewSessions[key]
+					if d == nil || !d.ConfigInitialized || d.Busy || d.Frozen || d.Config.MachineID == "" {
+						continue
+					}
+					if mac := c.m.findMachine(d.Config.MachineID); mac != nil && lists.IsAgentDisabled(mac.Meta, d.Config.Agent) {
+						psr := c.m.resolveDraftConfig(key, d)
+						c.m.syncDraftAutoSupport(key, psr)
+						c.m.maybeFetchMachineConfig(extraCtx, d.Config.MachineID, d.Config.Agent)
+						dirty.Add(false, false, true)
+					}
+				}
+			})
 		}
 	}
 
-	c.processSchedulesSyncStep(res, &effects)
-	c.reconcilePendingNotifTap(&effects)
+	c.processSchedulesSyncStep(res, &effects, &dirty)
+	c.reconcilePendingNotifTap(&effects, &dirty)
 	c.reconcileSharedFileDownloads(&effects, &dirty)
 	c.reconcileAttachments(&effects, &dirty)
-	c.reconcileDirectSheets(res.Effects, res.Dirty.Direct || dirty.Direct, &effects)
+	c.reconcileDirectSheets(res.Effects, res.Dirty.Direct || dirty.Direct, &effects, &dirty)
 	if res.Dirty.Home || res.Dirty.SessionData || res.Dirty.Sessions || res.Dirty.Calendar ||
 		dirty.Home || dirty.SessionData || dirty.Sessions || dirty.Calendar ||
 		(c.m.sessions != nil && c.m.sessions.deadlineWatchDirty) {
@@ -1399,10 +1467,15 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 				if d.Frozen && d.SubmittedSig != "" && curSig != d.SubmittedSig {
 					c.abandonNewSessionStart(ctx, key)
 				}
-				imgIDs, fileIDs, blocked := c.prepareNewSessionAttachments(ctx, key, cfg.MachineID, "", &effects)
-				if blocked {
-					ctx.Dirty.Add(false, false, true)
-					break
+				replayingFrozen := d.Frozen && c.m.sync.HasFrozenAttempt("create_session:"+key)
+				var imgIDs, fileIDs []string
+				if !replayingFrozen {
+					var blocked bool
+					imgIDs, fileIDs, blocked = c.prepareNewSessionAttachments(ctx, key, cfg.MachineID, "", &effects)
+					if blocked {
+						ctx.Dirty.Add(false, false, true)
+						break
+					}
 				}
 				cmd := &v1.Command{
 					Kind: &v1.Command_CreateSession{
@@ -1431,6 +1504,7 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 						machineID:  cfg.MachineID,
 						projectKey: key,
 					}
+					d.ActiveStartRequestID = reqID
 				}
 				if dispatched {
 					if c.m.attachments != nil {
@@ -1442,12 +1516,13 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 					d.DiskFull = false
 					d.StartError = ""
 					d.StartErrorText = nil
-					d.ActiveStartRequestID = reqID
 					d.SubmittedSig = curSig
-				} else {
+				} else if !replayingFrozen {
 					c.releaseNewSessionStartProtection(key)
 				}
-				c.noteCreateSessionSubmitted(key, cmd.GetCreateSession())
+				if !replayingFrozen {
+					c.noteCreateSessionSubmitted(key, cmd.GetCreateSession())
+				}
 				ctx.Dirty.Add(true, true, true)
 			}
 		}
@@ -1468,6 +1543,9 @@ func (c *Core) abandonNewSessionStart(ctx *sync.StepContext, key string) {
 	c.m.sync.AbandonAttempt(ctx, "create_session:"+key)
 	c.releaseNewSessionStartProtection(key)
 	if d := c.m.state.NewSessions[key]; d != nil {
+		if d.ActiveStartRequestID != "" {
+			delete(c.m.pendingCmdMeta, d.ActiveStartRequestID)
+		}
 		d.Busy = false
 		d.Frozen = false
 		d.Expired = false
@@ -1562,14 +1640,13 @@ func (c *Core) reconcileConnDisconnectTick(effects *[]*corev1.Effect) {
 	if want == active {
 		return
 	}
-	prevStep, ctx := c.m.sync.BeginStep()
-	if want {
-		c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, connDisconnectTickKey, connDisconnectTickMs)
-	} else {
-		c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, connDisconnectTickKey)
-	}
-	res := c.m.sync.EndStep(prevStep, ctx)
-	*effects = append(*effects, res.Effects...)
+	c.runSyncStep(effects, nil, func(ctx *sync.StepContext) {
+		if want {
+			c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, connDisconnectTickKey, connDisconnectTickMs)
+		} else {
+			c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, connDisconnectTickKey)
+		}
+	})
 }
 
 func (c *Core) reconcileConnCheckElapsedTick(effects *[]*corev1.Effect) {
@@ -1579,14 +1656,13 @@ func (c *Core) reconcileConnCheckElapsedTick(effects *[]*corev1.Effect) {
 	if want == active {
 		return
 	}
-	prevStep, ctx := c.m.sync.BeginStep()
-	if want {
-		c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, connCheckElapsedTickKey, connCheckElapsedTickMs)
-	} else {
-		c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, connCheckElapsedTickKey)
-	}
-	res := c.m.sync.EndStep(prevStep, ctx)
-	*effects = append(*effects, res.Effects...)
+	c.runSyncStep(effects, nil, func(ctx *sync.StepContext) {
+		if want {
+			c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, connCheckElapsedTickKey, connCheckElapsedTickMs)
+		} else {
+			c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, connCheckElapsedTickKey)
+		}
+	})
 }
 
 func (c *Core) reconcileUsageSkeletonTimer(effects *[]*corev1.Effect) {
@@ -1628,12 +1704,11 @@ func (c *Core) reconcileUsageSkeletonTimer(effects *[]*corev1.Effect) {
 	if !schedule && !cancel {
 		return
 	}
-	prevStep, ctx := c.m.sync.BeginStep()
-	if schedule {
-		c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, usageSkeletonTimerKey, usageSkeletonDelayMs)
-	} else {
-		c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, usageSkeletonTimerKey)
-	}
-	res := c.m.sync.EndStep(prevStep, ctx)
-	*effects = append(*effects, res.Effects...)
+	c.runSyncStep(effects, nil, func(ctx *sync.StepContext) {
+		if schedule {
+			c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, usageSkeletonTimerKey, usageSkeletonDelayMs)
+		} else {
+			c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, usageSkeletonTimerKey)
+		}
+	})
 }

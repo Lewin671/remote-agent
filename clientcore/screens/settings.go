@@ -23,8 +23,10 @@ type MachineSettingsExtra struct {
 	SelectedAgent                                                          v1.Agent
 	ImageStorage                                                           *v1.ImageStorageUsage
 	SavePending, SaveUnknown, CleaningImages                               bool
+	ActiveSaveReqID                                                        string
 	SaveError, ToggleBanner, DirectPrefErr                                 *corev1.Text
 	ToggleSaving, TogglePendingValue                                       map[v1.Agent]bool
+	ActiveToggleReqID                                                      map[v1.Agent]string
 	ToggleBaseRevision, DirectPrefOp                                       uint64
 	DirectOpen, DirectTrying, DirectCooldown, DirectWasDiag, DirectPrevTry bool
 	DirectPoll, DirectPrefCommitted                                        bool
