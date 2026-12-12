@@ -11,6 +11,7 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"errors"
+	"log/slog"
 	"sync"
 	"time"
 
@@ -39,10 +40,11 @@ const (
 type recoveryService struct {
 	s *Server
 
-	mu          sync.Mutex
-	byAddr      map[string][]time.Time
-	global      []time.Time
-	challengeHi []byte
+	mu              sync.Mutex
+	byAddr          map[string][]time.Time
+	global          []time.Time
+	challengeHi     []byte
+	notifyRetryBase time.Duration // test override; 0 uses 1s
 }
 
 func newRecoveryService(s *Server) *recoveryService {
@@ -424,8 +426,43 @@ func (rs *recoveryService) SubmitRecovery(ctx context.Context, req *connect.Requ
 	}
 	// Generic text only; the push never signs anything. The current
 	// authority client is the only recipient.
-	_ = rs.s.push.notifyDevice(ctx, t, authority, "", pb.NotifyKind_NOTIFY_KIND_SECURITY, nil, "security/"+recoveryID)
+	rs.notifyRecoverySubmitted(t, authority, recoveryID)
 	return connect.NewResponse(&pb.SubmitRecoveryResponse{RecoveryId: recoveryID, ReadyMs: uint64(ready)}), nil
+}
+
+func (rs *recoveryService) notifyRecoverySubmitted(t *tstore, authority, recoveryID string) {
+	dedupeKey := "security/" + recoveryID
+	err := rs.s.push.notifyDevice(rs.s.ctx, t, authority, "", pb.NotifyKind_NOTIFY_KIND_SECURITY, nil, dedupeKey)
+	if err == nil {
+		return
+	}
+	slog.Warn("security recovery push failed; scheduling retries", "account", t.acct, "device", authority, "err", err)
+	rs.s.startWorker(func() {
+		backoff := rs.notifyRetryBase
+		if backoff <= 0 {
+			backoff = time.Second
+		}
+		const maxRetries = 3
+		for attempt := 1; attempt <= maxRetries; attempt++ {
+			timer := time.NewTimer(backoff)
+			select {
+			case <-rs.s.stop:
+				timer.Stop()
+				return
+			case <-rs.s.ctx.Done():
+				timer.Stop()
+				return
+			case <-timer.C:
+			}
+			if err := rs.s.push.notifyDevice(rs.s.ctx, t, authority, "", pb.NotifyKind_NOTIFY_KIND_SECURITY, nil, dedupeKey); err == nil {
+				return
+			} else {
+				slog.Warn("security recovery push retry failed", "account", t.acct, "device", authority, "attempt", attempt, "err", err)
+			}
+			backoff *= 2
+		}
+		slog.Error("security recovery push exhausted retries", "account", t.acct, "device", authority)
+	})
 }
 
 func (rs *recoveryService) CompleteRecovery(ctx context.Context, req *connect.Request[pb.CompleteRecoveryRequest]) (*connect.Response[pb.CompleteRecoveryResponse], error) {

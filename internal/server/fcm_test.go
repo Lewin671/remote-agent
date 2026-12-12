@@ -19,6 +19,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -354,4 +355,115 @@ func TestFCMRespectsRetryAfter(t *testing.T) {
 			t.Fatalf("%d sends, virtual time %v, context %v; want one send without waiting", calls, time.Since(start), ctx.Err())
 		}
 	})
+}
+
+func TestFCMUnauthorizedDoesNotWipeNewerToken(t *testing.T) {
+	f := &fcm{
+		access:  "stale-access",
+		expires: time.Now().Add(time.Hour),
+		sendURL: "https://example.com/send",
+	}
+	f.client = &http.Client{Transport: roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+		// Simulate another goroutine already refreshing f.access before our 401 arrives.
+		f.mu.Lock()
+		f.access = "fresh-access"
+		f.mu.Unlock()
+		return &http.Response{
+			StatusCode: http.StatusUnauthorized,
+			Body:       io.NopCloser(strings.NewReader("unauthorized")),
+			Header:     make(http.Header),
+		}, nil
+	})}
+	if err := f.send(context.Background(), "tok", map[string]string{}, time.Minute); err == nil {
+		t.Fatal("expected 401 transient error")
+	}
+	f.mu.Lock()
+	got := f.access
+	f.mu.Unlock()
+	if got != "fresh-access" {
+		t.Fatalf("401 wiped newer token: f.access = %q, want %q", got, "fresh-access")
+	}
+}
+
+func TestFCMOAuthRefreshSingleflightAndContextCancel(t *testing.T) {
+	fake := newFakeFCM(t)
+	f, err := loadFCM(fake.account)
+	if err != nil {
+		t.Fatal(err)
+	}
+	started := make(chan struct{})
+	release := make(chan struct{})
+	var oauthCalls atomic.Int32
+	f.client = &http.Client{
+		Timeout: 5 * time.Second,
+		Transport: roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+			if oauthCalls.Add(1) == 1 {
+				close(started)
+			}
+			<-release
+			return &http.Response{
+				StatusCode: http.StatusOK,
+				Body:       io.NopCloser(strings.NewReader(`{"access_token":"singleflight-tok","expires_in":3600}`)),
+				Header:     make(http.Header),
+			}, nil
+		}),
+	}
+
+	const waiters = 4
+	results := make(chan string, waiters)
+	errs := make(chan error, waiters)
+	for range waiters {
+		go func() {
+			tok, err := f.accessToken(context.Background())
+			if err != nil {
+				errs <- err
+				return
+			}
+			results <- tok
+		}()
+	}
+	<-started
+
+	// f.mu MUST NOT be held while the OAuth HTTP request is in flight.
+	if !f.mu.TryLock() {
+		close(release)
+		t.Fatal("f.mu is held across OAuth HTTP call")
+	}
+	f.mu.Unlock()
+
+	// A waiter whose context cancels must return promptly without waiting for OAuth.
+	cctx, cancel := context.WithCancel(context.Background())
+	canceledDone := make(chan error, 1)
+	go func() {
+		_, err := f.accessToken(cctx)
+		canceledDone <- err
+	}()
+	cancel()
+	select {
+	case err := <-canceledDone:
+		if !errors.Is(err, context.Canceled) {
+			close(release)
+			t.Fatalf("canceled waiter err = %v, want context.Canceled", err)
+		}
+	case <-time.After(2 * time.Second):
+		close(release)
+		t.Fatal("canceled waiter blocked on in-flight OAuth refresh")
+	}
+
+	close(release)
+	for range waiters {
+		select {
+		case tok := <-results:
+			if tok != "singleflight-tok" {
+				t.Fatalf("got token %q, want singleflight-tok", tok)
+			}
+		case err := <-errs:
+			t.Fatalf("waiter failed: %v", err)
+		case <-time.After(5 * time.Second):
+			t.Fatal("waiter timed out after OAuth release")
+		}
+	}
+	if got := oauthCalls.Load(); got != 1 {
+		t.Fatalf("OAuth endpoint called %d times, want 1 (singleflight)", got)
+	}
 }

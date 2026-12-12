@@ -13,6 +13,7 @@ import (
 	"connectrpc.com/connect"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/gen/remoteagent/v1/remoteagentv1connect"
+	"sync/atomic"
 )
 
 func TestNotificationDedupeStateIsBounded(t *testing.T) {
@@ -199,4 +200,120 @@ func TestInvalidNotificationKindsReturnErrorWithoutPanic(t *testing.T) {
 			}
 		}
 	}
+}
+
+func TestOwnerCombinedPushTargetsDoNotBlackhole(t *testing.T) {
+	fake := newFakeFCM(t)
+	ts := newTestServerWithConfig(t, Config{FCMServiceAccount: fake.account})
+	p := ts.srv.push
+	p.fcm.sendURL = fake.srv.URL + "/send"
+	var webSent atomic.Int32
+	p.client = &http.Client{Transport: roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+		webSent.Add(1)
+		return &http.Response{StatusCode: http.StatusCreated, Body: io.NopCloser(strings.NewReader("")), Header: make(http.Header)}, nil
+	})}
+	acct := "owner-acct"
+	seedPushAccount(t, ts, acct)
+	st := ts.srv.store.tenant(acct)
+	ctx := context.Background()
+	kinds := []pb.NotifyKind{pb.NotifyKind_NOTIFY_KIND_ATTENTION}
+	// Owner plan allows 32 devices; each with both WebPush and FCM gives 64 targets.
+	const ownerDevices = 32
+	for i := range ownerDevices {
+		devID := fmt.Sprintf("dev-%02d", i)
+		sub := pushSubscription(t, fmt.Sprintf("https://push.example/endpoint/%d", i))
+		if err := p.subscribe(ctx, st, devID, sub, kinds); err != nil {
+			t.Fatal(err)
+		}
+		if err := p.setFCM(ctx, st, devID, fmt.Sprintf("fcm-tok-%d", i), kinds); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := p.notify(ctx, st, "s1", pb.NotifyKind_NOTIFY_KIND_ATTENTION, nil, "owner-64"); err != nil {
+		t.Fatalf("64 combined owner push targets failed: %v", err)
+	}
+	waitFor(t, "all 64 targets delivered", func() bool {
+		return webSent.Load() == ownerDevices && fake.count() == ownerDevices
+	})
+}
+
+func TestSecurityPushIsolatedFromRegularTrafficAndRetries(t *testing.T) {
+	ts, head, oldRecovery, c := recoveryFixture(t)
+	ctx := context.Background()
+	p := ts.srv.push
+	var secSent atomic.Int32
+	p.client = &http.Client{Transport: roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+		secSent.Add(1)
+		return &http.Response{StatusCode: http.StatusCreated, Body: io.NopCloser(strings.NewReader("")), Header: make(http.Header)}, nil
+	})}
+	sub := pushSubscription(t, "https://push.example/authority-security")
+	if err := p.subscribe(ctx, ts.tenant(), c.phoneID, sub, []pb.NotifyKind{pb.NotifyKind_NOTIFY_KIND_SECURITY}); err != nil {
+		t.Fatal(err)
+	}
+
+	// Exhaust regular push deliveries and regular dedupe capacity completely.
+	p.mu.Lock()
+	for len(p.deliveries) < cap(p.deliveries) {
+		p.deliveries <- struct{}{}
+	}
+	p.busy[ts.acct()] = maxAccountPushDeliveries
+	for i := range maxAccountPushRecent {
+		p.recordRecentLocked(fmt.Sprintf("d/fill-%d", i), ts.acct(), time.Now())
+	}
+	p.mu.Unlock()
+	defer func() {
+		p.mu.Lock()
+		for len(p.deliveries) > 0 {
+			<-p.deliveries
+		}
+		delete(p.busy, ts.acct())
+		p.mu.Unlock()
+	}()
+
+	// Regular notify is rejected with errPushBusy...
+	if err := p.notify(ctx, ts.tenant(), "s", pb.NotifyKind_NOTIFY_KIND_ATTENTION, nil, "blocked"); !errors.Is(err, errPushBusy) {
+		t.Fatalf("regular notify unexpectedly succeeded: %v", err)
+	}
+	// ...but NOTIFY_KIND_SECURITY still succeeds via its dedicated pool!
+	if err := p.notifyDevice(ctx, ts.tenant(), c.phoneID, "", pb.NotifyKind_NOTIFY_KIND_SECURITY, nil, "security/isolated"); err != nil {
+		t.Fatalf("security push starved by regular push load: %v", err)
+	}
+	waitFor(t, "isolated security push delivered", func() bool { return secSent.Load() == 1 })
+
+	// MachineService.Notify must reject NOTIFY_KIND_SECURITY.
+	c.states = append(c.states, head)
+	mp, mid, err := ts.register(t, ts.keys, pb.DeviceKind_DEVICE_KIND_MACHINE, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mc := remoteagentv1connect.NewMachineServiceClient(http.DefaultClient, ts.url, withToken(ts.login(t, mp, mid)))
+	if _, err := mc.Notify(ctx, connect.NewRequest(&pb.NotifyRequest{Kind: pb.NotifyKind_NOTIFY_KIND_SECURITY})); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("MachineService.Notify accepted NOTIFY_KIND_SECURITY: %v", err)
+	}
+
+	// SubmitRecovery logs and retries when security push initially fails.
+	ts.srv.recovery.notifyRetryBase = 15 * time.Millisecond
+	p.mu.Lock()
+	p.security.busy[ts.acct()] = maxAccountSecurityPushDeliveries
+	p.mu.Unlock()
+
+	// Note: ts.register added a member on top of c.states; fetch current head.
+	curHead, _, err := ts.tenant().securityHead(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// If head's RecoveryEd was overwritten or matches head, use head from fixture
+	// when curHead kept the rotated recovery key.
+	_ = head
+	rec := buildRecovery(t, curHead, oldRecovery, 0xaa)
+	pc := remoteagentv1connect.NewRecoveryServiceClient(http.DefaultClient, ts.url)
+	_ = submitRecovery(t, pc, rec)
+	if secSent.Load() != 1 {
+		t.Fatalf("expected initial security push to be deferred while security pool full, got %d", secSent.Load())
+	}
+	// Release security pool capacity -> retry worker delivers the takeover alert.
+	p.mu.Lock()
+	delete(p.security.busy, ts.acct())
+	p.mu.Unlock()
+	waitFor(t, "retried SubmitRecovery security push delivered", func() bool { return secSent.Load() == 2 })
 }

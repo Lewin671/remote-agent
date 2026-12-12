@@ -69,18 +69,27 @@ func retryAfter(v string, now time.Time) time.Duration {
 	return 0
 }
 
+type fcmTokenRefresh struct {
+	done  chan struct{}
+	token string
+	err   error
+}
+
 type fcm struct {
-	projectID string
-	email     string
-	key       *rsa.PrivateKey
-	tokenURI  string
-	sendURL   string // overridable in tests
-	client    *http.Client
-	retryBase time.Duration // first backoff; doubles per attempt
+	projectID   string
+	email       string
+	key         *rsa.PrivateKey
+	tokenURI    string
+	sendURL     string // overridable in tests
+	client      *http.Client
+	retryBase   time.Duration // first backoff; doubles per attempt
+	baseCtx     context.Context
+	startWorker func(func()) bool
 
 	mu      sync.Mutex
 	access  string
 	expires time.Time
+	refresh *fcmTokenRefresh
 }
 
 // loadFCM reads a service account JSON file. It never logs its contents.
@@ -127,13 +136,79 @@ func loadFCM(path string) (*fcm, error) {
 
 func b64(b []byte) string { return base64.RawURLEncoding.EncodeToString(b) }
 
-// accessToken returns an OAuth token for FCM, refreshing it before it expires.
+// accessToken returns an OAuth token for FCM, refreshing it before it expires
+// without holding f.mu across HTTP I/O. Concurrent callers coalesce onto a
+// single in-flight refresh and still honor their own ctx.Done().
 func (f *fcm) accessToken(ctx context.Context) (string, error) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if f.access != "" && time.Until(f.expires) > 5*time.Minute {
-		return f.access, nil
+	if err := ctx.Err(); err != nil {
+		return "", err
 	}
+	f.mu.Lock()
+	if f.access != "" && time.Until(f.expires) > 5*time.Minute {
+		tok := f.access
+		f.mu.Unlock()
+		return tok, nil
+	}
+	if r := f.refresh; r != nil {
+		f.mu.Unlock()
+		select {
+		case <-ctx.Done():
+			return "", ctx.Err()
+		case <-r.done:
+			return r.token, r.err
+		}
+	}
+	r := &fcmTokenRefresh{done: make(chan struct{})}
+	f.refresh = r
+	f.mu.Unlock()
+
+	run := func() {
+		base := f.baseCtx
+		if base == nil {
+			base = context.Background()
+		}
+		timeout := f.client.Timeout
+		if timeout <= 0 {
+			timeout = 20 * time.Second
+		}
+		rctx, cancel := context.WithTimeout(base, timeout)
+		defer cancel()
+		tok, exp, err := f.fetchAccessToken(rctx)
+		f.mu.Lock()
+		if err == nil {
+			f.access = tok
+			f.expires = exp
+		}
+		r.token, r.err = tok, err
+		if f.refresh == r {
+			f.refresh = nil
+		}
+		close(r.done)
+		f.mu.Unlock()
+	}
+	if f.startWorker != nil {
+		if !f.startWorker(run) {
+			f.mu.Lock()
+			r.err = context.Canceled
+			if f.refresh == r {
+				f.refresh = nil
+			}
+			close(r.done)
+			f.mu.Unlock()
+			return "", context.Canceled
+		}
+	} else {
+		go run()
+	}
+	select {
+	case <-ctx.Done():
+		return "", ctx.Err()
+	case <-r.done:
+		return r.token, r.err
+	}
+}
+
+func (f *fcm) fetchAccessToken(ctx context.Context) (string, time.Time, error) {
 	now := time.Now()
 	head, _ := json.Marshal(map[string]string{"alg": "RS256", "typ": "JWT"})
 	claims, _ := json.Marshal(map[string]any{
@@ -144,17 +219,17 @@ func (f *fcm) accessToken(ctx context.Context) (string, error) {
 	sum := sha256.Sum256([]byte(unsigned))
 	sig, err := rsa.SignPKCS1v15(rand.Reader, f.key, crypto.SHA256, sum[:])
 	if err != nil {
-		return "", err
+		return "", time.Time{}, err
 	}
 	form := url.Values{"grant_type": {"urn:ietf:params:oauth:grant-type:jwt-bearer"}, "assertion": {unsigned + "." + b64(sig)}}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, f.tokenURI, strings.NewReader(form.Encode()))
 	if err != nil {
-		return "", err
+		return "", time.Time{}, err
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	res, err := f.client.Do(req)
 	if err != nil {
-		return "", fmt.Errorf("fcm auth: %w", err)
+		return "", time.Time{}, fmt.Errorf("fcm auth: %w", err)
 	}
 	defer res.Body.Close()
 	var tok struct {
@@ -162,11 +237,9 @@ func (f *fcm) accessToken(ctx context.Context) (string, error) {
 		ExpiresIn   int    `json:"expires_in"`
 	}
 	if res.StatusCode != http.StatusOK || json.NewDecoder(res.Body).Decode(&tok) != nil || tok.AccessToken == "" {
-		return "", fmt.Errorf("fcm auth: status %d", res.StatusCode)
+		return "", time.Time{}, fmt.Errorf("fcm auth: status %d", res.StatusCode)
 	}
-	f.access = tok.AccessToken
-	f.expires = now.Add(time.Duration(tok.ExpiresIn) * time.Second)
-	return f.access, nil
+	return tok.AccessToken, now.Add(time.Duration(tok.ExpiresIn) * time.Second), nil
 }
 
 // send delivers a high-priority data message to one registration token.
@@ -207,9 +280,12 @@ func (f *fcm) send(ctx context.Context, token string, data map[string]string, tt
 	err = fmt.Errorf("fcm send: status %d", res.StatusCode)
 	switch {
 	case res.StatusCode == http.StatusUnauthorized:
-		// The access token went stale early: fetch a new one and try again.
+		// The access token went stale early: fetch a new one and try again,
+		// without wiping a newer token already refreshed by another goroutine.
 		f.mu.Lock()
-		f.access = ""
+		if f.access == access {
+			f.access = ""
+		}
 		f.mu.Unlock()
 		return &fcmTransient{err: err}
 	case res.StatusCode == http.StatusTooManyRequests || res.StatusCode >= 500:

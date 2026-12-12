@@ -65,8 +65,15 @@ const pushDedupe = time.Hour
 const (
 	maxPushRecent            = 4096
 	maxAccountPushRecent     = 256
-	maxPushDeliveries        = 128
-	maxAccountPushDeliveries = 32
+	maxPushDeliveries        = 256
+	maxAccountPushDeliveries = 64
+
+	// Dedicated capacity for NOTIFY_KIND_SECURITY so regular Notify traffic or
+	// slow push endpoints cannot starve takeover alerts.
+	maxSecurityPushRecent            = 512
+	maxAccountSecurityPushRecent     = 16
+	maxSecurityPushDeliveries        = 32
+	maxAccountSecurityPushDeliveries = 4
 )
 
 var (
@@ -133,6 +140,89 @@ func (l *pushRecentList) remove(n *pushRecentNode) {
 	n.prev, n.next = nil, nil
 }
 
+// pushBucket holds independent dedupe and in-flight delivery accounting for a
+// traffic class (currently used to isolate NOTIFY_KIND_SECURITY).
+type pushBucket struct {
+	recent          map[string]pushRecent
+	recentNodes     map[string]*pushRecentNode
+	recentByAccount map[string]int
+	coalesceQueue   pushRecentList
+	dedupeQueue     pushRecentList
+	busy            map[string]int
+	deliveries      chan struct{}
+	maxRecent       int
+	maxAcctRecent   int
+	maxAcctDelivery int
+}
+
+func newPushBucket(maxRecent, maxAcctRecent, maxDeliveries, maxAcctDelivery int) *pushBucket {
+	return &pushBucket{
+		recent:          map[string]pushRecent{},
+		recentNodes:     map[string]*pushRecentNode{},
+		recentByAccount: map[string]int{},
+		busy:            map[string]int{},
+		deliveries:      make(chan struct{}, maxDeliveries),
+		maxRecent:       maxRecent,
+		maxAcctRecent:   maxAcctRecent,
+		maxAcctDelivery: maxAcctDelivery,
+	}
+}
+
+func (b *pushBucket) deleteRecentLocked(key string) {
+	if r, ok := b.recent[key]; ok {
+		delete(b.recent, key)
+		if b.recentByAccount[r.acct]--; b.recentByAccount[r.acct] <= 0 {
+			delete(b.recentByAccount, r.acct)
+		}
+	}
+	if node, ok := b.recentNodes[key]; ok {
+		if node.dedupe {
+			b.dedupeQueue.remove(node)
+		} else {
+			b.coalesceQueue.remove(node)
+		}
+		delete(b.recentNodes, key)
+	}
+}
+
+func (b *pushBucket) sweepRecentQueueLocked(q *pushRecentList, ttl time.Duration, now time.Time) {
+	for q.head != nil {
+		k := q.head.key
+		r, ok := b.recent[k]
+		if !ok {
+			node := q.head
+			q.remove(node)
+			delete(b.recentNodes, k)
+			continue
+		}
+		if now.Sub(r.at) < ttl {
+			break
+		}
+		b.deleteRecentLocked(k)
+	}
+}
+
+func (b *pushBucket) sweepRecentLocked(now time.Time) {
+	b.sweepRecentQueueLocked(&b.coalesceQueue, pushCoalesce, now)
+	b.sweepRecentQueueLocked(&b.dedupeQueue, pushDedupe, now)
+}
+
+func (b *pushBucket) recordRecentLocked(key, acct string, at time.Time) {
+	if _, ok := b.recent[key]; ok {
+		b.deleteRecentLocked(key)
+	}
+	b.recent[key] = pushRecent{acct: acct, at: at}
+	b.recentByAccount[acct]++
+	dedupe := strings.HasPrefix(key, "d/")
+	node := &pushRecentNode{key: key, dedupe: dedupe}
+	if dedupe {
+		b.dedupeQueue.pushBack(node)
+	} else {
+		b.coalesceQueue.pushBack(node)
+	}
+	b.recentNodes[key] = node
+}
+
 // pusher sends the notifications of every account. Its VAPID keys and
 // clients identify the relay, not an account; what it reads and deletes
 // is the targets of the account it notifies.
@@ -151,15 +241,23 @@ type pusher struct {
 	client     *http.Client
 	fcm        *fcm // nil when not configured
 	deliveries chan struct{}
+	security   *pushBucket
 }
 
 func newPusher(s *Server) (*pusher, error) {
-	p := &pusher{s: s, recent: map[string]pushRecent{}, recentNodes: map[string]*pushRecentNode{}, recentByAccount: map[string]int{}, busy: map[string]int{}, subscriber: "https://github.com/Lewin671/remote-agent", client: newPushHTTPClient(), deliveries: make(chan struct{}, maxPushDeliveries)}
+	p := &pusher{
+		s: s, recent: map[string]pushRecent{}, recentNodes: map[string]*pushRecentNode{}, recentByAccount: map[string]int{},
+		busy: map[string]int{}, subscriber: "https://github.com/Lewin671/remote-agent", client: newPushHTTPClient(),
+		deliveries: make(chan struct{}, maxPushDeliveries),
+		security:   newPushBucket(maxSecurityPushRecent, maxAccountSecurityPushRecent, maxSecurityPushDeliveries, maxAccountSecurityPushDeliveries),
+	}
 	if s.cfg.FCMServiceAccount != "" {
 		f, err := loadFCM(s.cfg.FCMServiceAccount)
 		if err != nil {
 			return nil, err
 		}
+		f.baseCtx = s.ctx
+		f.startWorker = s.startWorker
 		p.fcm = f
 		slog.Info("fcm enabled", "project", f.projectID)
 	}
@@ -448,8 +546,27 @@ func (p *pusher) notifyTo(ctx context.Context, st *tstore, deviceID, sessionID s
 	if dedupeKey != "" {
 		window = pushDedupe
 	}
+	isSecurity := kind == pb.NotifyKind_NOTIFY_KIND_SECURITY
+	maxAcctDelivery := maxAccountPushDeliveries
+	if isSecurity {
+		maxAcctDelivery = maxAccountSecurityPushDeliveries
+	}
 	checkRecent := func() (bool, error) {
 		now := time.Now()
+		if isSecurity {
+			if p.security == nil {
+				p.security = newPushBucket(maxSecurityPushRecent, maxAccountSecurityPushRecent, maxSecurityPushDeliveries, maxAccountSecurityPushDeliveries)
+			}
+			b := p.security
+			b.sweepRecentLocked(now)
+			if r, ok := b.recent[key]; ok && now.Sub(r.at) < window {
+				return true, nil
+			}
+			if len(b.recent) >= b.maxRecent || b.recentByAccount[st.acct] >= b.maxAcctRecent {
+				return false, errPushBusy
+			}
+			return false, nil
+		}
 		p.sweepRecentLocked(now)
 		if r, ok := p.recent[key]; ok && now.Sub(r.at) < window {
 			return true, nil
@@ -475,7 +592,7 @@ func (p *pusher) notifyTo(ctx context.Context, st *tstore, deviceID, sessionID s
 		webArgs = append(webArgs, deviceID)
 	}
 	webQuery += ` LIMIT ?`
-	webArgs = append(webArgs, maxAccountPushDeliveries+1)
+	webArgs = append(webArgs, maxAcctDelivery+1)
 	rows, err := st.reader.QueryContext(ctx, webQuery, webArgs...)
 	if err != nil {
 		return err
@@ -509,7 +626,7 @@ func (p *pusher) notifyTo(ctx context.Context, st *tstore, deviceID, sessionID s
 			fcmArgs = append(fcmArgs, deviceID)
 		}
 		fcmQuery += ` LIMIT ?`
-		fcmArgs = append(fcmArgs, maxAccountPushDeliveries+1)
+		fcmArgs = append(fcmArgs, maxAcctDelivery+1)
 		rows, err := st.reader.QueryContext(ctx, fcmQuery, fcmArgs...)
 		if err != nil {
 			return err
@@ -543,7 +660,13 @@ func (p *pusher) notifyTo(ctx context.Context, st *tstore, deviceID, sessionID s
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if len(targets) > cap(p.deliveries)-len(p.deliveries) || p.busy[st.acct]+len(targets) > maxAccountPushDeliveries {
+	deliveries := p.deliveries
+	busy := p.busy
+	if isSecurity {
+		deliveries = p.security.deliveries
+		busy = p.security.busy
+	}
+	if len(targets) > cap(deliveries)-len(deliveries) || busy[st.acct]+len(targets) > maxAcctDelivery {
 		return errPushBusy
 	}
 	if len(targets) > 0 {
@@ -557,12 +680,16 @@ func (p *pusher) notifyTo(ctx context.Context, st *tstore, deviceID, sessionID s
 	// Reserve every delivery before remembering the key. Rejected work can
 	// be retried with the same key, and no notification is partially queued.
 	for range targets {
-		p.deliveries <- struct{}{}
+		deliveries <- struct{}{}
 	}
 	if len(targets) > 0 {
-		p.busy[st.acct] += len(targets)
+		busy[st.acct] += len(targets)
 	}
-	p.recordRecentLocked(key, st.acct, time.Now())
+	if isSecurity {
+		p.security.recordRecentLocked(key, st.acct, time.Now())
+	} else {
+		p.recordRecentLocked(key, st.acct, time.Now())
+	}
 	payload := webPushPayload(sessionID, kind, content, dedupeKey, machineID...)
 	data := map[string]string{"session": sessionID, "kind": strconv.Itoa(int(kind))}
 	if kind == pb.NotifyKind_NOTIFY_KIND_MACHINE_DISK && len(machineID) > 0 {
@@ -581,11 +708,11 @@ func (p *pusher) notifyTo(ctx context.Context, st *tstore, deviceID, sessionID s
 			defer p.s.activities.Done()
 			defer func() {
 				p.mu.Lock()
-				if p.busy[st.acct]--; p.busy[st.acct] <= 0 {
-					delete(p.busy, st.acct)
+				if busy[st.acct]--; busy[st.acct] <= 0 {
+					delete(busy, st.acct)
 				}
 				p.mu.Unlock()
-				<-p.deliveries
+				<-deliveries
 			}()
 			if t.sub != "" {
 				p.send(st, t.device, t.sub, payload)
@@ -711,6 +838,9 @@ func (m *machineService) Notify(ctx context.Context, req *connect.Request[pb.Not
 	id, err := machineFrom(ctx)
 	if err != nil {
 		return nil, err
+	}
+	if req.Msg.Kind == pb.NotifyKind_NOTIFY_KIND_SECURITY {
+		return nil, invalid("security notifications are server-generated")
 	}
 	t := m.s.tenantFrom(ctx)
 	if req.Msg.Kind == pb.NotifyKind_NOTIFY_KIND_MACHINE_DISK {
