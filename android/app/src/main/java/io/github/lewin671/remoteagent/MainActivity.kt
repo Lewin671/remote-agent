@@ -87,7 +87,7 @@ class MainActivity : ComponentActivity() {
         }
         enableEdgeToEdge()
         openSession.value = target(intent)
-        openMachineStatus.value = intent?.getStringExtra(Notifier.EXTRA_MACHINE_STATUS)
+        openMachineStatus.value = parseLaunchMachineStatus(intent)
         openDevices.value = intent?.getBooleanExtra(Notifier.EXTRA_SECURITY, false) == true
         setContent {
             val settings by app.prefs.settings.collectAsState(Settings(theme = initialTheme))
@@ -154,18 +154,18 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         target(intent)?.let { openSession.value = it }
-        intent.getStringExtra(Notifier.EXTRA_MACHINE_STATUS)?.let { openMachineStatus.value = it }
-        if (intent?.getBooleanExtra(Notifier.EXTRA_SECURITY, false) == true)
+        parseLaunchMachineStatus(intent)?.let { openMachineStatus.value = it }
+        if (intent.getBooleanExtra(Notifier.EXTRA_SECURITY, false))
             openDevices.value = true
     }
 
     private fun target(i: Intent?): Pair<String, String?>? =
-        // A disk notification names a computer, not a session.
-        i?.takeIf { !it.hasExtra(Notifier.EXTRA_MACHINE_STATUS) }?.getStringExtra(EXTRA_SESSION)?.let {
-            openScheduled.value = i.getBooleanExtra(Notifier.EXTRA_SCHEDULED, false)
-            val seq = i.getLongExtra(Notifier.EXTRA_SCHEDULE_SEQ, 0)
-            if (seq > 0) io.github.lewin671.remoteagent.ui.ScheduleJump.requested[it] = seq
-            it to i.getStringExtra(Notifier.EXTRA_APPROVAL)
+        parseLaunchSessionTarget(i)?.let { parsed ->
+            openScheduled.value = parsed.scheduled
+            if (parsed.scheduleSeq > 0) {
+                io.github.lewin671.remoteagent.ui.ScheduleJump.requested[parsed.sessionId] = parsed.scheduleSeq
+            }
+            parsed.sessionId to parsed.approvalId
         }
 
     @Composable
@@ -403,7 +403,7 @@ class MainActivity : ComponentActivity() {
                 leave()
                 if (!nav.popBackStack()) finish()
             },
-            session = { go("session/$it", single = true) },
+            session = { sid -> sessionRoute(sid)?.let { go(it, single = true) } },
             project = { go("project/${routeArg(it)}") },
             projectNew = { go("project/${routeArg(it)}?focus=1") },
             // Home is the root: going there is going back, and it keeps its place.
@@ -417,51 +417,63 @@ class MainActivity : ComponentActivity() {
                 if (!nav.popBackStack("schedules", inclusive = false)) nav.navigate("schedules") { popUpTo("home"); launchSingleTop = true }
             },
             task = { machine, id ->
-                val current = nav.currentBackStackEntry
-                val sid = current?.arguments?.getString("id")
-                if (current?.destination?.route == "session/{id}" &&
-                    sid != null && remote.currentSessionView(sid)?.header?.taskOwned == true
-                ) {
-                    leave()
-                    nav.popBackStack()
+                val safeMachine = sanitizeRouteExtra(machine)
+                val safeId = sanitizeRouteExtra(id)
+                if (safeMachine != null && safeId != null) {
+                    val current = nav.currentBackStackEntry
+                    val sid = current?.arguments?.getString("id")
+                    if (current?.destination?.route == "session/{id}" &&
+                        sid != null && remote.currentSessionView(sid)?.header?.taskOwned == true
+                    ) {
+                        leave()
+                        nav.popBackStack()
+                    }
+                    val currentTask = nav.currentBackStackEntry
+                    if (currentTask?.destination?.route != "task/{machine}/{id}" || currentTask.arguments?.getString("id") != safeId || currentTask.arguments?.getString("machine") != safeMachine) {
+                        go("task/${routeArg(safeMachine)}/${routeArg(safeId)}", true)
+                    }
                 }
-                val currentTask = nav.currentBackStackEntry
-                if (currentTask?.destination?.route != "task/{machine}/{id}" || currentTask.arguments?.getString("id") != id || currentTask.arguments?.getString("machine") != machine) go("task/$machine/$id", true)
             },
-            newTask = { go("newtask?session=$it") },
+            newTask = { go("newtask?session=${routeArg(it)}") },
             startedSession = { sid ->
-                leave()
-                val page = nav.currentBackStackEntry
-                val route = page?.destination?.route.orEmpty()
-                nav.navigate("session/$sid") {
-                    launchSingleTop = true
-                    if (route.startsWith("project/")) popUpTo(page!!.destination.id) { inclusive = true }
+                sessionRoute(sid)?.let { targetRoute ->
+                    leave()
+                    val page = nav.currentBackStackEntry
+                    val route = page?.destination?.route.orEmpty()
+                    nav.navigate(targetRoute) {
+                        launchSingleTop = true
+                        if (route.startsWith("project/")) popUpTo(page!!.destination.id) { inclusive = true }
+                    }
                 }
             },
             scheduledSession = { sid, seq ->
-                io.github.lewin671.remoteagent.ui.ScheduleJump.requested[sid] = seq
-                go("session/$sid", single = true)
-            },
-            device = { go("device/$it") },
-            deviceConnection = { go("device/$it?connection=1") },
-            deviceForAgent = { id, agent ->
-                if (agent != io.github.lewin671.remoteagent.proto.Agent.AGENT_UNSPECIFIED &&
-                    agent != io.github.lewin671.remoteagent.proto.Agent.UNRECOGNIZED
-                ) {
-                    go("device/$id?agent=${agent.number}")
-                } else {
-                    go("device/$id")
+                sessionRoute(sid)?.let { targetRoute ->
+                    io.github.lewin671.remoteagent.ui.ScheduleJump.requested[sid] = seq
+                    go(targetRoute, single = true)
                 }
             },
-            machineStatus = { go("machine/$it", single = true) },
-            deviceStorage = { go("device/$it/storage") },
+            device = { id -> sanitizeRouteExtra(id)?.let { go("device/${routeArg(it)}") } },
+            deviceConnection = { id -> sanitizeRouteExtra(id)?.let { go("device/${routeArg(it)}?connection=1") } },
+            deviceForAgent = { id, agent ->
+                sanitizeRouteExtra(id)?.let { safeId ->
+                    if (agent != io.github.lewin671.remoteagent.proto.Agent.AGENT_UNSPECIFIED &&
+                        agent != io.github.lewin671.remoteagent.proto.Agent.UNRECOGNIZED
+                    ) {
+                        go("device/${routeArg(safeId)}?agent=${agent.number}")
+                    } else {
+                        go("device/${routeArg(safeId)}")
+                    }
+                }
+            },
+            machineStatus = { id -> machineStatusRoute(id)?.let { go(it, single = true) } },
+            deviceStorage = { id -> sanitizeRouteExtra(id)?.let { go("device/${routeArg(it)}/storage") } },
             notifications = { go("notifications") },
             cleanup = { machine -> remote.coreHost.prepareCleanupSession(machine) },
             pair = { go("pair") },
-            rejoin = { go("pair?replace=$it") },
+            rejoin = { go("pair?replace=${routeArg(it)}") },
             recovery = { go("recovery") },
-            approval = { sid, aid -> go("approval/$sid/$aid") },
-            plan = { go("plan/$it") },
+            approval = { sid, aid -> approvalRoute(sid, aid)?.let { go(it) } },
+            plan = { sid -> sanitizeRouteExtra(sid)?.let { go("plan/${routeArg(it)}") } },
             newProject = { go("newproject") },
             pickProject = {},
             manageProjects = { go("projects") },
@@ -470,18 +482,26 @@ class MainActivity : ComponentActivity() {
                 else go("projects")
             },
             devices = { go("devices") },
-            quota = { go("quota/$it") },
-            question = { sid, qid -> go("question/$sid/${routeArg(qid)}") },
-            image = { sid, seq, i -> go("image/$sid/$seq/$i") },
-            client = { go("client/$it") },
+            quota = { id -> sanitizeRouteExtra(id)?.let { go("quota/${routeArg(it)}") } },
+            question = { sid, qid ->
+                val safeSid = sanitizeRouteExtra(sid)
+                val safeQid = sanitizeRouteExtra(qid)
+                if (safeSid != null && safeQid != null) go("question/${routeArg(safeSid)}/${routeArg(safeQid)}")
+            },
+            image = { sid, seq, i -> sanitizeRouteExtra(sid)?.let { go("image/${routeArg(it)}/$seq/$i") } },
+            client = { id -> sanitizeRouteExtra(id)?.let { go("client/${routeArg(it)}") } },
             licenses = { go("licenses") },
             phoneStorage = { go("phonestorage") },
             sessionTerminal = { sid ->
-                OpenTerminal.requested[sid] = true
-                go("session/$sid", single = true)
+                sessionRoute(sid)?.let { targetRoute ->
+                    OpenTerminal.requested[sid] = true
+                    go(targetRoute, single = true)
+                }
             },
             openUsage = { machine, agent, model ->
-                go("usage/${routeArg(machine)}?agent=${agent.number}&model=${routeArg(model)}", single = true)
+                sanitizeRouteExtra(machine)?.let { safeMachine ->
+                    go("usage/${routeArg(safeMachine)}?agent=${agent.number}&model=${routeArg(model)}", single = true)
+                }
             },
         )
     }
@@ -503,6 +523,50 @@ fun routeArg(s: String): String = buildString {
             append(c.toChar())
         else append('%').append("0123456789ABCDEF"[c shr 4]).append("0123456789ABCDEF"[c and 15])
     }
+}
+
+/** Rejects blank, dot-segment, or control-character strings from external Intent extras before routing. */
+internal fun sanitizeRouteExtra(raw: String?): String? {
+    if (raw.isNullOrBlank()) return null
+    if (raw == "." || raw == "..") return null
+    if (raw.any { it.isISOControl() }) return null
+    return raw
+}
+
+internal data class LaunchSessionTarget(
+    val sessionId: String,
+    val approvalId: String?,
+    val scheduled: Boolean,
+    val scheduleSeq: Long,
+)
+
+internal fun parseLaunchMachineStatus(intent: Intent?): String? =
+    sanitizeRouteExtra(intent?.getStringExtra(Notifier.EXTRA_MACHINE_STATUS))
+
+internal fun parseLaunchSessionTarget(intent: Intent?): LaunchSessionTarget? {
+    // A disk notification names a computer, not a session.
+    if (intent == null || intent.hasExtra(Notifier.EXTRA_MACHINE_STATUS)) return null
+    val sessionId = sanitizeRouteExtra(intent.getStringExtra(MainActivity.EXTRA_SESSION)) ?: return null
+    val rawApproval = intent.getStringExtra(Notifier.EXTRA_APPROVAL)
+    val approvalId = if (rawApproval != null) sanitizeRouteExtra(rawApproval) else null
+    return LaunchSessionTarget(
+        sessionId = sessionId,
+        approvalId = approvalId,
+        scheduled = intent.getBooleanExtra(Notifier.EXTRA_SCHEDULED, false),
+        scheduleSeq = intent.getLongExtra(Notifier.EXTRA_SCHEDULE_SEQ, 0L).coerceAtLeast(0L),
+    )
+}
+
+internal fun sessionRoute(sid: String): String? =
+    sanitizeRouteExtra(sid)?.let { "session/${routeArg(it)}" }
+
+internal fun machineStatusRoute(machineId: String): String? =
+    sanitizeRouteExtra(machineId)?.let { "machine/${routeArg(it)}" }
+
+internal fun approvalRoute(sid: String, aid: String): String? {
+    val safeSid = sanitizeRouteExtra(sid) ?: return null
+    val safeAid = sanitizeRouteExtra(aid) ?: return null
+    return "approval/${routeArg(safeSid)}/${routeArg(safeAid)}"
 }
 
 internal fun routeCoreProjectNavigation(

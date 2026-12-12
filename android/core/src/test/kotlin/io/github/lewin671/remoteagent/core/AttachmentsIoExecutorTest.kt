@@ -41,6 +41,7 @@ import java.nio.file.Files
 import java.util.Collections
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
@@ -814,6 +815,46 @@ class AttachmentsIoExecutorTest {
                 exec.classifyIoError(java.io.FileNotFoundException("missing")),
             )
         } finally {
+            exec.close()
+        }
+    }
+
+    @Test
+    fun closeCompletesPendingClearAndIdleBarriers() = withTempDir { root ->
+        val blocked = java.util.concurrent.CountDownLatch(1)
+        val release = java.util.concurrent.CountDownLatch(1)
+        val platformIo = object : AttachmentPlatformIo {
+            override fun prepareImage(eff: AttachmentPrepareImageEffect, storeBlob: (String, ByteArray) -> String) =
+                PreparedImageOutcome(ok = false)
+            override fun hashFile(eff: AttachmentHashFileEffect) = HashedFileOutcome(ok = false)
+            override fun readFileChunk(eff: AttachmentReadChunkEffect) = ReadChunkOutcome(ok = false)
+            override fun releaseAllExternalRefs() {
+                blocked.countDown()
+                release.await(5, java.util.concurrent.TimeUnit.SECONDS)
+            }
+        }
+        val exec = AttachmentIoExecutor(rootDir = root, keyProvider = InMemoryAttachmentKeyProvider(), platformIo = platformIo)
+        try {
+            kotlinx.coroutines.runBlocking {
+                exec.enqueueClearAll()
+                assertTrue(blocked.await(5, java.util.concurrent.TimeUnit.SECONDS))
+
+                val idleJob = async(kotlinx.coroutines.Dispatchers.IO) { exec.awaitStorageIdle() }
+                val clearJob = async(kotlinx.coroutines.Dispatchers.IO) { exec.clearAllAndWait() }
+                kotlinx.coroutines.withTimeout(5_000) {
+                    while (exec.pendingBarriersForTest() < 2) kotlinx.coroutines.yield()
+                }
+                exec.close()
+                release.countDown()
+
+                kotlinx.coroutines.withTimeout(5_000) {
+                    idleJob.await()
+                    clearJob.await()
+                }
+                assertEquals(0, exec.pendingBarriersForTest())
+            }
+        } finally {
+            release.countDown()
             exec.close()
         }
     }

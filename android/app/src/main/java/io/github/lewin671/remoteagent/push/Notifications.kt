@@ -415,6 +415,12 @@ class ApprovalReceiver : BroadcastReceiver() {
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
             try {
                 kotlinx.coroutines.withTimeout(8000) { handleTap(context, intent) }
+            } catch (e: CancellationException) {
+                if (e is kotlinx.coroutines.TimeoutCancellationException) {
+                    Notifier.update(context, intent.getIntExtra("nid", 0), sessionText(UiMessages.notificationsAndroidCurrentAuthorizationCouldNotBeVerifiedOpenTheAppTo()), true)
+                } else {
+                    throw e
+                }
             } catch (_: Exception) {
                 Notifier.update(context, intent.getIntExtra("nid", 0), sessionText(UiMessages.notificationsAndroidCurrentAuthorizationCouldNotBeVerifiedOpenTheAppTo()), true)
             } finally {
@@ -442,6 +448,8 @@ class ApprovalReceiver : BroadcastReceiver() {
         }
         try {
             RaApp.instance.ensureRemoteForBackgroundWork()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             null
         } ?: return Notifier.update(context, nid, sessionText(UiMessages.notificationsAndroidCouldNotReadTheAccountOpenTheAppToContinue()), true)
@@ -457,15 +465,16 @@ class ApprovalReceiver : BroadcastReceiver() {
                 .putBoolean("allow", allow)
                 .putInt("nid", nid)
                 .build()
+        val workTag = approvalWorkTag(approval)
         val work =
             OneTimeWorkRequestBuilder<ApprovalWorker>()
                 .setInputData(data)
-                .addTag("approval-$approval")
+                .addTag(workTag)
                 .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
                 .setBackoffCriteria(BackoffPolicy.LINEAR, 10, TimeUnit.SECONDS)
                 .build()
         WorkManager.getInstance(context)
-            .enqueueUniqueWork("approval-$approval", ExistingWorkPolicy.KEEP, work)
+            .enqueueUniqueWork(workTag, ExistingWorkPolicy.KEEP, work)
     }
 }
 
@@ -479,6 +488,26 @@ fun acceptPush(hasAccount: Boolean, kind: NotifyKind, settings: Settings): Boole
 }
 
 private enum class ApprovalRecord { SENT, DONE }
+
+internal fun approvalWorkTag(approvalId: String): String = "approval-$approvalId"
+
+internal fun approvalWorkTagForRecordKey(recordKey: String): String? {
+    val sep = recordKey.indexOf(':')
+    if (sep < 0) return null
+    val approvalId = recordKey.substring(sep + 1)
+    if (approvalId.isEmpty()) return null
+    return approvalWorkTag(approvalId)
+}
+
+internal fun staleApprovalRecordKeys(
+    keys: Set<String>,
+    currentKey: String,
+    isTagFinished: (String) -> Boolean,
+): List<String> = keys.filter { recordKey ->
+    if (recordKey == currentKey) return@filter false
+    val tag = approvalWorkTagForRecordKey(recordKey) ?: return@filter true
+    isTagFinished(tag)
+}
 
 /**
  * Dispatches an approval reply from a push notification through CoreHost.
@@ -515,8 +544,8 @@ class ApprovalWorker(context: Context, params: WorkerParameters) :
         withContext(Dispatchers.IO) {
             val wm = WorkManager.getInstance(applicationContext)
             val over =
-                records.all.keys.filter {
-                    it != key && wm.getWorkInfosByTag(it).get().all { w -> w.state.isFinished }
+                staleApprovalRecordKeys(records.all.keys, key) { tag ->
+                    wm.getWorkInfosByTag(tag).get().all { w -> w.state.isFinished }
                 }
             if (over.isNotEmpty()) records.edit().apply { over.forEach { remove(it) } }.commit()
         }
@@ -524,6 +553,8 @@ class ApprovalWorker(context: Context, params: WorkerParameters) :
         val remote =
             try {
                 RaApp.instance.ensureRemoteForBackgroundWork()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 if (deadline == 0L || System.currentTimeMillis() + 5_000 < deadline) {
                     Notifier.update(applicationContext, nid, sessionText(UiMessages.notificationsAndroidPhoneLockedSubmissionContinuesAfterUnlocking()), false)
@@ -532,9 +563,8 @@ class ApprovalWorker(context: Context, params: WorkerParameters) :
                 return finish(if (wasUnknown()) sessionText(UiMessages.notificationsAndroidOutcomeUnknownOpenTheAppToCheck()) else sessionText(UiMessages.notificationsAndroidCouldNotSubmitPhoneStayedLockedUntilApprovalTimedOut()))
             } ?: return finish(if (wasUnknown()) sessionText(UiMessages.notificationsAndroidOutcomeUnknownOpenTheAppToCheck()) else sessionText(UiMessages.notificationsAndroidCouldNotSubmitThisPhoneHasNoAccount()))
         if (machine.isEmpty() || session.isEmpty() || approval.isEmpty()) return Result.failure()
-        val startedByWorker = !RaApp.instance.isForeground
+        val lease = RaApp.instance.acquireBackgroundRemoteLease(remote)
         try {
-            if (startedByWorker) remote.start()
             val vmFlow = remote.watchSession(session)
             val ready = withTimeoutOrNull(10_000L) {
                 vmFlow.first { vm ->
@@ -621,7 +651,7 @@ class ApprovalWorker(context: Context, params: WorkerParameters) :
         } catch (e: Exception) {
             return finish(if (wasUnknown()) sessionText(UiMessages.notificationsAndroidOutcomeUnknownOpenTheAppToCheck()) else sessionText(UiMessages.dockSubmitFailed(e.message ?: e.javaClass.simpleName)))
         } finally {
-            if (startedByWorker && !RaApp.instance.isForeground) remote.stop()
+            lease.release()
         }
     }
 

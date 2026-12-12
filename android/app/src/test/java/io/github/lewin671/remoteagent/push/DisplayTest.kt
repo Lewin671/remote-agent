@@ -8,7 +8,14 @@ import io.github.lewin671.remoteagent.core.proto.SecurityNotifyDisplay
 import io.github.lewin671.remoteagent.core.proto.Text as CoreText
 import io.github.lewin671.remoteagent.proto.NotifyKind
 import io.github.lewin671.remoteagent.ui.messageTextForTest
+import android.content.Intent
+import io.github.lewin671.remoteagent.BackgroundRemoteLeaseManager
+import io.github.lewin671.remoteagent.MainActivity
+import io.github.lewin671.remoteagent.parseLaunchMachineStatus
+import io.github.lewin671.remoteagent.parseLaunchSessionTarget
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
@@ -65,5 +72,107 @@ class DisplayTest {
             viewFullNotif.actions.map { it.title.toString() },
         )
         assertEquals("line1\nline2\nline3\nline4\nline5", viewFullNotif.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString())
+    }
+
+    @Test
+    fun approvalRecordPruningUsesWorkManagerTagAndPreservesConcurrentRecords() {
+        assertEquals("approval-ap-1", approvalWorkTagForRecordKey("s1:ap-1"))
+        assertEquals("approval-ap:with:colon", approvalWorkTagForRecordKey("s1:ap:with:colon"))
+        assertNull(approvalWorkTagForRecordKey("malformed"))
+        assertNull(approvalWorkTagForRecordKey("s1:"))
+
+        val queriedTags = mutableListOf<String>()
+        val stale = staleApprovalRecordKeys(
+            keys = setOf("s1:current", "s2:running", "s3:finished", "broken-key", "s4:"),
+            currentKey = "s1:current",
+        ) { tag ->
+            queriedTags += tag
+            tag != "approval-running"
+        }
+
+        assertEquals(setOf("approval-running", "approval-finished"), queriedTags.toSet())
+        assertEquals(setOf("s3:finished", "broken-key", "s4:"), stale.toSet())
+    }
+
+    @Test
+    fun backgroundRemoteLeaseRefCountsConcurrentWorkersAndForegroundTransitions() {
+        var starts = 0
+        var stops = 0
+        val target = Any()
+        val mgr = BackgroundRemoteLeaseManager<Any>(
+            start = { starts++ },
+            stop = { stops++ },
+        )
+
+        // Two concurrent background workers: start on 0->1, stop only on 1->0.
+        val lease1 = mgr.acquire(target)
+        val lease2 = mgr.acquire(target)
+        assertEquals(1, starts)
+        assertEquals(0, stops)
+        assertEquals(2, mgr.activeCount(target))
+
+        lease1.release()
+        lease1.release() // idempotent
+        assertEquals(0, stops)
+        assertEquals(1, mgr.activeCount(target))
+
+        lease2.release()
+        assertEquals(1, stops)
+        assertEquals(0, mgr.activeCount(target))
+
+        // Background worker active while transitioning to foreground: release must NOT stop.
+        val lease3 = mgr.acquire(target)
+        assertEquals(2, starts)
+        mgr.setForeground(true)
+        lease3.release()
+        assertEquals(1, stops)
+
+        // Foreground worker active while entering background: stop deferred until worker releases.
+        val lease4 = mgr.acquire(target)
+        assertEquals(2, starts)
+        mgr.onForegroundStop(target)
+        assertEquals(1, stops)
+        lease4.release()
+        assertEquals(2, stops)
+
+        // Detached target never triggers stop on late release.
+        val lease5 = mgr.acquire(target)
+        assertEquals(3, starts)
+        mgr.detach(target)
+        lease5.release()
+        assertEquals(2, stops)
+    }
+
+    @Test
+    fun launchIntentParsersRejectBlankInvalidExtrasAndPreserveValidIds() {
+        val blankSession = Intent().putExtra(MainActivity.EXTRA_SESSION, "   ")
+        assertNull(parseLaunchSessionTarget(blankSession))
+
+        val traversalSession = Intent().putExtra(MainActivity.EXTRA_SESSION, "..")
+        assertNull(parseLaunchSessionTarget(traversalSession))
+
+        val controlMachine = Intent().putExtra(Notifier.EXTRA_MACHINE_STATUS, "m1\n/settings")
+        assertNull(parseLaunchMachineStatus(controlMachine))
+
+        val blankMachine = Intent().putExtra(Notifier.EXTRA_MACHINE_STATUS, "")
+        assertNull(parseLaunchMachineStatus(blankMachine))
+
+        val validWithBlankApproval = Intent()
+            .putExtra(MainActivity.EXTRA_SESSION, "s/1?x=2")
+            .putExtra(Notifier.EXTRA_APPROVAL, "   ")
+        val parsed = parseLaunchSessionTarget(validWithBlankApproval)
+        assertEquals("s/1?x=2", parsed?.sessionId)
+        assertNull(parsed?.approvalId)
+
+        val validWithApproval = Intent()
+            .putExtra(MainActivity.EXTRA_SESSION, "s-1")
+            .putExtra(Notifier.EXTRA_APPROVAL, "a/2")
+            .putExtra(Notifier.EXTRA_SCHEDULED, true)
+            .putExtra(Notifier.EXTRA_SCHEDULE_SEQ, 9L)
+        val parsed2 = parseLaunchSessionTarget(validWithApproval)
+        assertEquals("s-1", parsed2?.sessionId)
+        assertEquals("a/2", parsed2?.approvalId)
+        assertTrue(parsed2?.scheduled == true)
+        assertEquals(9L, parsed2?.scheduleSeq)
     }
 }

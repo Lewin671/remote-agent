@@ -2,6 +2,7 @@ package io.github.lewin671.remoteagent
 
 import java.io.ByteArrayOutputStream
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -30,5 +31,31 @@ class RoutesTest {
             assertTrue(arg, arg.none { it in "/?&#+ " })
             assertEquals(path, navDecode(arg))
         }
+    }
+
+    @Test
+    fun routeHelpersEscapeParametersAndRejectInvalidExtras() {
+        for (bad in listOf("", "   ", ".", "..", "a\nb", "a\u0000b")) {
+            assertNull(bad, sanitizeRouteExtra(bad))
+            assertNull(bad, sessionRoute(bad))
+            assertNull(bad, machineStatusRoute(bad))
+            assertNull(bad, approvalRoute(bad, "ap1"))
+            assertNull(bad, approvalRoute("s1", bad))
+        }
+
+        val sRoute = sessionRoute("s1/../../pair?replace=evil#x")!!
+        assertEquals("session/s1%2F..%2F..%2Fpair%3Freplace%3Devil%23x", sRoute)
+        assertEquals("s1/../../pair?replace=evil#x", navDecode(sRoute.removePrefix("session/")))
+
+        val mRoute = machineStatusRoute("m/1?a=b")!!
+        assertEquals("machine/m%2F1%3Fa%3Db", mRoute)
+        assertEquals("m/1?a=b", navDecode(mRoute.removePrefix("machine/")))
+
+        val aRoute = approvalRoute("s/1", "a?2&3")!!
+        assertEquals("approval/s%2F1/a%3F2%263", aRoute)
+        val parts = aRoute.split('/')
+        assertEquals(3, parts.size)
+        assertEquals("s/1", navDecode(parts[1]))
+        assertEquals("a?2&3", navDecode(parts[2]))
     }
 }

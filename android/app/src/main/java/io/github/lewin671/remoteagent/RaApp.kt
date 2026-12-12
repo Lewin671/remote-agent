@@ -116,8 +116,10 @@ class RaApp : Application() {
     /** Releases the lazy singleton CoreHost, active Remote, and test resources during fixture teardown. */
     internal fun closeCoreHostForTest() {
         testCacheDaoDecorator = null
-        _remote.value?.close()
+        val old = _remote.value
         _remote.value = null
+        remoteLeases.clear()
+        old?.close()
         Push.close()
         io.github.lewin671.remoteagent.ui.SettingsExecutor.detach()
         synchronized(coreHostLock) {
@@ -145,9 +147,14 @@ class RaApp : Application() {
 
     /** The session page currently visible; cleared when its activity stops or leaves it. */
     @Volatile internal var visibleSession: String? = null
-    @Volatile private var foreground = false
+    internal val remoteLeases = BackgroundRemoteLeaseManager<Remote>(
+        start = { it.start() },
+        stop = { it.stop() },
+    )
+    private val foreground: Boolean
+        get() = remoteLeases.isForeground
     internal val isForeground: Boolean
-        get() = foreground
+        get() = remoteLeases.isForeground
     @Volatile private var erasePending = false
     val acceptsPush: Boolean
         get() = !erasePending && vault.hasAccount()
@@ -245,17 +252,37 @@ class RaApp : Application() {
         }
     }
 
+    internal fun acquireBackgroundRemoteLease(remote: Remote): BackgroundRemoteLease =
+        remoteLeases.acquire(remote) { _remote.value === remote }
+
     internal fun onForegroundStart() {
-        foreground = true
+        remoteLeases.setForeground(true)
         evictIdleHttpConnections()
         prewarmRtcIfAccountPresent()
         val host = ensureForegroundCoreHost()
         host.sendSecurityForeground(true)
         io.github.lewin671.remoteagent.update.Updater.check(this)
-        _remote.value?.let { r ->
-            r.foregroundChanged(true)
-            r.start()
-            r.renewLeaseIfNeeded()
+        remoteLeases.withLock {
+            if (remoteLeases.isForeground) {
+                _remote.value?.let { r ->
+                    r.foregroundChanged(true)
+                    r.start()
+                    r.renewLeaseIfNeeded()
+                }
+            }
+        }
+    }
+
+    internal fun onForegroundStop() {
+        remoteLeases.onForegroundStop(_remote.value) { r ->
+            r.foregroundChanged(false)
+        }
+        Push.stop()
+        _coreHost?.sendSecurityForeground(false)
+        // Clearing waits for an in-flight security read; keep it off the main thread.
+        scope.launch(Dispatchers.IO) {
+            evictIdleHttpConnections()
+            vault.clearMemoryCache()
         }
     }
 
@@ -275,20 +302,7 @@ class RaApp : Application() {
                 object : DefaultLifecycleObserver {
                     override fun onStart(owner: LifecycleOwner) = onForegroundStart()
 
-                    override fun onStop(owner: LifecycleOwner) {
-                        foreground = false
-                        Push.stop()
-                        _coreHost?.sendSecurityForeground(false)
-                        _remote.value?.let { r ->
-                            r.foregroundChanged(false)
-                            r.stop()
-                        }
-                        // Clearing waits for an in-flight security read; keep it off the main thread.
-                        scope.launch(Dispatchers.IO) {
-                            evictIdleHttpConnections()
-                            vault.clearMemoryCache()
-                        }
-                    }
+                    override fun onStop(owner: LifecycleOwner) = onForegroundStop()
                 },
             )
         // Without a network at start no callback comes.
@@ -466,6 +480,7 @@ class RaApp : Application() {
                     coreSecurityExecutor?.setDefaultAccount("", "")
                     val old = _remote.value
                     _remote.value = null
+                    if (old != null) remoteLeases.detach(old)
                     Push.close()
                     io.github.lewin671.remoteagent.ui.SettingsExecutor.detach()
                     old?.closeAndDrainCache()
@@ -483,6 +498,7 @@ class RaApp : Application() {
                 return@withLock
             }
             _remote.value = null
+            if (cur != null) remoteLeases.detach(cur)
             io.github.lewin671.remoteagent.ui.SettingsExecutor.detach()
             cur?.closeAndDrainCache()
             use(Account(eff.server, eff.deviceId, eff.accountId), host)
@@ -497,6 +513,7 @@ class RaApp : Application() {
             val leaving = _remote.value
             leaving?.let { if (lastServer.isEmpty()) lastServer = it.account.server }
             _remote.value = null
+            if (leaving != null) remoteLeases.detach(leaving)
             Push.close()
             AccountMemory.clear()
             io.github.lewin671.remoteagent.ui.SettingsExecutor.detach()
@@ -620,11 +637,13 @@ class RaApp : Application() {
         sharedFiles.attachRemote(r)
         attachNetwork(r)
         Push.open()
-        _remote.value = r
-        // Only in the foreground: a process started for a push just shows it.
-        if (foreground) {
-            r.start()
-            r.renewLeaseIfNeeded()
+        remoteLeases.withLock {
+            _remote.value = r
+            // Only in the foreground: a process started for a push just shows it.
+            if (remoteLeases.isForeground) {
+                r.start()
+                r.renewLeaseIfNeeded()
+            }
         }
     }
 
@@ -639,4 +658,103 @@ class RaApp : Application() {
         /** The app instance, or null outside the app (pure JVM tests). */
         fun instanceOrNull(): RaApp? = if (::instance.isInitialized) instance else null
     }
+}
+
+internal interface BackgroundRemoteLease : AutoCloseable {
+    fun release()
+    override fun close() = release()
+}
+
+/**
+ * Thread-safe reference-counted lease manager coordinating foreground lifecycle transitions with
+ * concurrent background workers (e.g. multiple [io.github.lewin671.remoteagent.push.ApprovalWorker]s)
+ * sharing a single [Remote].
+ *
+ * Calls [start] only on `0 -> 1` while backgrounded, and calls [stop] only on `1 -> 0` (or when
+ * entering background with count `0`) while backgrounded.
+ */
+internal class BackgroundRemoteLeaseManager<T : Any>(
+    private val start: (T) -> Unit,
+    private val stop: (T) -> Unit,
+) {
+    private val lock = Any()
+    @Volatile var isForeground: Boolean = false
+        private set
+    private val counts = java.util.IdentityHashMap<T, Int>()
+
+    fun <R> withLock(block: () -> R): R = synchronized(lock) { block() }
+
+    fun setForeground(foreground: Boolean) {
+        synchronized(lock) {
+            isForeground = foreground
+        }
+    }
+
+    fun onForegroundStop(current: T?, onBackgrounded: (T) -> Unit = {}) {
+        synchronized(lock) {
+            isForeground = false
+            if (current != null) {
+                onBackgrounded(current)
+                if ((counts[current] ?: 0) == 0) {
+                    stop(current)
+                }
+            }
+        }
+    }
+
+    fun acquire(target: T, isActive: () -> Boolean = { true }): BackgroundRemoteLease {
+        val acquired = synchronized(lock) {
+            if (!isActive()) {
+                false
+            } else {
+                val prev = counts[target] ?: 0
+                counts[target] = prev + 1
+                if (prev == 0 && !isForeground) {
+                    try {
+                        start(target)
+                    } catch (t: Throwable) {
+                        counts.remove(target)
+                        throw t
+                    }
+                }
+                true
+            }
+        }
+        if (!acquired) {
+            return object : BackgroundRemoteLease {
+                override fun release() {}
+            }
+        }
+        val released = java.util.concurrent.atomic.AtomicBoolean(false)
+        return object : BackgroundRemoteLease {
+            override fun release() {
+                if (!released.compareAndSet(false, true)) return
+                synchronized(lock) {
+                    val prev = counts[target] ?: 0
+                    if (prev <= 1) {
+                        counts.remove(target)
+                        if (prev == 1 && !isForeground && isActive()) {
+                            stop(target)
+                        }
+                    } else {
+                        counts[target] = prev - 1
+                    }
+                }
+            }
+        }
+    }
+
+    fun detach(target: T) {
+        synchronized(lock) {
+            counts.remove(target)
+        }
+    }
+
+    fun clear() {
+        synchronized(lock) {
+            counts.clear()
+        }
+    }
+
+    fun activeCount(target: T): Int = synchronized(lock) { counts[target] ?: 0 }
 }

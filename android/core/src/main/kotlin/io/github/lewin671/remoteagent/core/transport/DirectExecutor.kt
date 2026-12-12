@@ -91,7 +91,7 @@ internal class DirectExecutor(
         @Volatile var confirmed: Boolean = false,
         @Volatile var closedByCore: Boolean = false,
     ) {
-        lateinit var channel: DirectChannel
+        @Volatile var channel: DirectChannel? = null
         val sendQueue = Channel<QueuedSend>(
             capacity = SEND_QUEUE_CAPACITY,
             onUndeliveredElement = { it.reservation.release() },
@@ -172,6 +172,7 @@ internal class DirectExecutor(
 
     private val sendScope = CoroutineScope(SupervisorJob() + dispatcher)
     val budget = DirectBudget()
+    private val pcsLock = Any()
     private val pcs = ConcurrentHashMap<Long, PcEntry>()
     private val activeSends = ConcurrentHashMap<Long, ActiveSend>()
     @Volatile private var leg: FrameStream? = null
@@ -235,21 +236,33 @@ internal class DirectExecutor(
             }
             return
         }
-        pcs.remove(eff.pcId)?.let { prev ->
-            prev.closedByCore = true
-            logEvent("pc=${eff.pcId} use=${useName(prev.use)} close=core reason=replaced at_ms=${elapsedMs(prev)}")
-            prev.closeSendQueue()
-            prev.cancelInFlightJobs()
-            failActiveSendsForPc(eff.pcId, "pc_replaced")
-            runCatching { prev.channel.close("replaced") }
-        }
         val entry = PcEntry(
             machineId = eff.machineId,
             use = eff.use,
             createdAtMs = monotonic(),
         )
         // Register before constructing DirectChannel so synchronous SDK callbacks never miss the entry.
-        pcs[eff.pcId] = entry
+        val (accepted, prev) = synchronized(pcsLock) {
+            if (closed.get()) {
+                false to null
+            } else {
+                true to pcs.put(eff.pcId, entry)
+            }
+        }
+        if (!accepted) {
+            emitEvent {
+                setDirectPcCreated(DirectPcCreatedEvent.newBuilder().setPcId(eff.pcId).setOk(false))
+            }
+            return
+        }
+        prev?.let {
+            it.closedByCore = true
+            logEvent("pc=${eff.pcId} use=${useName(it.use)} close=core reason=replaced at_ms=${elapsedMs(it)}")
+            it.closeSendQueue()
+            it.cancelInFlightJobs()
+            failActiveSendsForPc(eff.pcId, "pc_replaced")
+            runCatching { it.channel?.close("replaced") }
+        }
         try {
             val ch = DirectChannel(
                 DirectChannelOptions(
@@ -318,7 +331,7 @@ internal class DirectExecutor(
                     },
                     frame = { raw -> handleDcFrame(eff.pcId, entry, raw) },
                     closed = { reason ->
-                        pcs.remove(eff.pcId, entry)
+                        synchronized(pcsLock) { pcs.remove(eff.pcId, entry) }
                         entry.closeSendQueue()
                         entry.cancelInFlightJobs()
                         // Flush active writes with exact handedOff state BEFORE emitting DirectPcClosedEvent.
@@ -340,14 +353,30 @@ internal class DirectExecutor(
                     receiveDispatcher = if (eff.use == 2) bulkReceiveDispatcher else dispatcher,
                 ),
             )
-            entry.channel = ch
-            entry.sendWorker = sendScope.launch { processSendQueue(entry) }
-            pcs[eff.pcId] = entry
+            val stillActive = synchronized(pcsLock) {
+                if (!closed.get() && pcs[eff.pcId] === entry) {
+                    entry.channel = ch
+                    entry.sendWorker = sendScope.launch { processSendQueue(entry, ch) }
+                    true
+                } else {
+                    false
+                }
+            }
+            if (!stillActive) {
+                entry.closedByCore = true
+                entry.closeSendQueue()
+                entry.cancelInFlightJobs()
+                runCatching { ch.close("executor_close") }
+                emitEvent {
+                    setDirectPcCreated(DirectPcCreatedEvent.newBuilder().setPcId(eff.pcId).setOk(false))
+                }
+                return
+            }
             emitEvent {
                 setDirectPcCreated(DirectPcCreatedEvent.newBuilder().setPcId(eff.pcId).setOk(true))
             }
         } catch (_: Exception) {
-            pcs.remove(eff.pcId, entry)
+            synchronized(pcsLock) { pcs.remove(eff.pcId, entry) }
             emitEvent {
                 setDirectPcCreated(DirectPcCreatedEvent.newBuilder().setPcId(eff.pcId).setOk(false))
             }
@@ -356,14 +385,15 @@ internal class DirectExecutor(
 
     suspend fun pcDescribe(eff: DirectPcDescribeEffect) {
         val entry = pcs[eff.pcId]
-        if (entry == null) {
+        val ch = entry?.channel
+        if (entry == null || ch == null) {
             emitEvent {
                 setDirectPcDescription(DirectPcDescriptionEvent.newBuilder().setPcId(eff.pcId).setOk(false))
             }
             return
         }
         try {
-            val sdp = withEntryJob(entry) { entry.channel.description(eff.offer, eff.iceRestart) }
+            val sdp = withEntryJob(entry) { ch.description(eff.offer, eff.iceRestart) }
             emitEvent {
                 setDirectPcDescription(
                     DirectPcDescriptionEvent.newBuilder()
@@ -383,14 +413,15 @@ internal class DirectExecutor(
 
     suspend fun pcSetRemote(eff: DirectPcSetRemoteEffect) {
         val entry = pcs[eff.pcId]
-        if (entry == null) {
+        val ch = entry?.channel
+        if (entry == null || ch == null) {
             emitEvent {
                 setDirectPcRemoteSet(DirectPcRemoteSetEvent.newBuilder().setPcId(eff.pcId).setOk(false).setError("closed"))
             }
             return
         }
         try {
-            withEntryJob(entry) { entry.channel.remote(eff.sdp.toByteArray(), eff.offer) }
+            withEntryJob(entry) { ch.remote(eff.sdp.toByteArray(), eff.offer) }
             emitEvent {
                 setDirectPcRemoteSet(DirectPcRemoteSetEvent.newBuilder().setPcId(eff.pcId).setOk(true))
             }
@@ -410,7 +441,8 @@ internal class DirectExecutor(
 
     suspend fun pcAddCandidates(eff: DirectPcAddCandidatesEffect) {
         val entry = pcs[eff.pcId]
-        if (entry == null) {
+        val ch = entry?.channel
+        if (entry == null || ch == null) {
             emitEvent {
                 setDirectPcCandidatesAdded(
                     DirectPcCandidatesAddedEvent.newBuilder().setPcId(eff.pcId).setOk(false).setError("closed"),
@@ -424,10 +456,10 @@ internal class DirectExecutor(
                     val line = decodeUtf8Strict(c.line.toByteArray())
                     val ufrag = if (c.ufrag.isEmpty) "" else decodeUtf8Strict(c.ufrag.toByteArray())
                     val mid = if (c.mid.isEmpty) "" else decodeUtf8Strict(c.mid.toByteArray())
-                    entry.channel.addCandidate(line, mid, c.mlineIndex, ufrag)
+                    ch.addCandidate(line, mid, c.mlineIndex, ufrag)
                 }
                 if (eff.endOfCandidates) {
-                    entry.channel.endOfCandidates()
+                    ch.endOfCandidates()
                 }
             }
             emitEvent {
@@ -450,36 +482,38 @@ internal class DirectExecutor(
     fun pcConfirm(eff: DirectPcConfirmEffect) {
         val entry = pcs[eff.pcId] ?: return
         if (entry.machineId != eff.machineId || entry.use != eff.use) return
+        val ch = entry.channel ?: return
         entry.confirmed = true
-        entry.channel.confirm()
+        ch.confirm()
     }
 
     fun pcClose(eff: DirectPcCloseEffect) {
-        val entry = pcs.remove(eff.pcId) ?: return
+        val entry = synchronized(pcsLock) { pcs.remove(eff.pcId) } ?: return
         entry.closedByCore = true
         val reason = eff.reason.ifEmpty { "core_close" }
         logEvent("pc=${eff.pcId} use=${useName(entry.use)} close=core reason=$reason at_ms=${elapsedMs(entry)}")
         entry.closeSendQueue()
         entry.cancelInFlightJobs()
         failActiveSendsForPc(eff.pcId, reason)
-        entry.channel.close(reason)
+        entry.channel?.close(reason)
     }
 
     fun pcSendProbe(eff: DirectPcSendProbeEffect) {
         val entry = pcs[eff.pcId] ?: return
-        entry.channel.sendProbe(eff.raw.toByteArray())
+        entry.channel?.sendProbe(eff.raw.toByteArray())
     }
 
     suspend fun dcReadStats(eff: DirectDcReadStatsEffect) {
         val entry = pcs[eff.pcId]
-        if (entry == null) {
+        val ch = entry?.channel
+        if (entry == null || ch == null) {
             emitEvent {
                 setDirectDcStats(DirectDcStatsEvent.newBuilder().setPcId(eff.pcId).setFailed(true))
             }
             return
         }
         try {
-            val report = withEntryJob(entry) { entry.channel.readStats() }
+            val report = withEntryJob(entry) { ch.readStats() }
             emitEvent {
                 setDirectDcStats(DirectDcStatsEvent.newBuilder().setPcId(eff.pcId).setReport(report))
             }
@@ -492,12 +526,12 @@ internal class DirectExecutor(
         }
     }
 
-    private suspend fun processSendQueue(entry: PcEntry) {
+    private suspend fun processSendQueue(entry: PcEntry, ch: DirectChannel) {
         for (item in entry.sendQueue) {
             val send = item.send
             if (send == null) {
                 try {
-                    entry.channel.writeReserved(item.raw, item.reservation) {}
+                    ch.writeReserved(item.raw, item.reservation) {}
                 } catch (e: CancellationException) {
                     item.reservation.release()
                     throw e
@@ -513,7 +547,7 @@ internal class DirectExecutor(
             }
             val job = sendScope.launch(start = CoroutineStart.LAZY) {
                 try {
-                    entry.channel.writeReserved(item.raw, item.reservation) {
+                    ch.writeReserved(item.raw, item.reservation) {
                         synchronized(send.lock) {
                             if (send.canceled || send.settled) throw CancellationException("canceled")
                             send.handedOff = true
@@ -546,12 +580,13 @@ internal class DirectExecutor(
 
     fun dcSendMessage(eff: DirectDcSendMessageEffect) {
         val entry = pcs[eff.pcId]
-        if (closed.get() || entry == null || !entry.confirmed || !entry.channel.ready) {
+        val ch = entry?.channel
+        if (closed.get() || entry == null || ch == null || !entry.confirmed || !ch.ready) {
             emitSendResult(eff.pcId, eff.sendId, ok = false, handedOff = false, error = "not_ready")
             return
         }
         val raw = eff.payload.toByteArray()
-        val reservation = entry.channel.reserveWrite(raw)
+        val reservation = ch.reserveWrite(raw)
         if (reservation == null) {
             emitSendResult(eff.pcId, eff.sendId, ok = false, handedOff = false, error = "not_ready")
             return
@@ -675,7 +710,10 @@ internal class DirectExecutor(
     }
 
     fun close() {
-        if (!closed.compareAndSet(false, true)) return
+        val entriesToClose = synchronized(pcsLock) {
+            if (!closed.compareAndSet(false, true)) return
+            pcs.entries.map { (k, v) -> k to v }.also { pcs.clear() }
+        }
         leg = null
         val sendsIter = activeSends.values.iterator()
         while (sendsIter.hasNext()) {
@@ -693,15 +731,12 @@ internal class DirectExecutor(
             if (tookOver) send.emitted.countDown()
         }
         sendScope.cancel()
-        val pcsIter = pcs.entries.iterator()
-        while (pcsIter.hasNext()) {
-            val (pcId, entry) = pcsIter.next()
-            pcsIter.remove()
+        for ((pcId, entry) in entriesToClose) {
             entry.closedByCore = true
             logEvent("pc=$pcId use=${useName(entry.use)} close=core reason=executor_close at_ms=${elapsedMs(entry)}")
             entry.closeSendQueue()
             entry.cancelInFlightJobs()
-            runCatching { entry.channel.close("executor_close") }
+            runCatching { entry.channel?.close("executor_close") }
         }
     }
 }

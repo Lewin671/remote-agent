@@ -220,18 +220,24 @@ class AttachmentIoExecutor(
     private val fifo = Channel<() -> Unit>(Channel.UNLIMITED)
     private val closed = AtomicBoolean(false)
     private val clearEpoch = AtomicLong(0L)
+    private val pendingBarriers = LinkedHashSet<CompletableDeferred<Unit>>()
+    private var consumerExited = false
 
     init {
         storageScope.launch {
-            for (task in fifo) {
-                if (closed.get()) break
-                try {
-                    task()
-                } catch (e: CancellationException) {
+            try {
+                for (task in fifo) {
                     if (closed.get()) break
-                } catch (_: Throwable) {
-                    // Isolate unexpected exceptions so the global FIFO queue never dies.
+                    try {
+                        task()
+                    } catch (e: CancellationException) {
+                        if (closed.get()) break
+                    } catch (_: Throwable) {
+                        // Isolate unexpected exceptions so the global FIFO queue never dies.
+                    }
                 }
+            } finally {
+                completePendingBarriers(markExited = true)
             }
         }
     }
@@ -359,25 +365,50 @@ class AttachmentIoExecutor(
 
     /** Wipes all persisted drafts, outbox records, blobs, key, and URI grants on the FIFO queue and suspends until done. */
     suspend fun clearAllAndWait() {
-        val done = CompletableDeferred<Unit>()
-        if (closed.get() || fifo.trySend {
-            try {
-                executeClearAll(DraftStorageClearAllEffect.getDefaultInstance(), wipeKey = true)
-            } finally {
-                done.complete(Unit)
-            }
-        }.isFailure) {
-            return
+        enqueueAndAwaitBarrier {
+            executeClearAll(DraftStorageClearAllEffect.getDefaultInstance(), wipeKey = true)
         }
-        done.await()
     }
 
     /** Suspends until all previously enqueued FIFO storage operations have completed. */
     suspend fun awaitStorageIdle() {
-        val barrier = CompletableDeferred<Unit>()
-        if (closed.get() || fifo.trySend { barrier.complete(Unit) }.isFailure) return
-        barrier.await()
+        enqueueAndAwaitBarrier {}
     }
+
+    private suspend fun enqueueAndAwaitBarrier(action: () -> Unit) {
+        val barrier = CompletableDeferred<Unit>()
+        synchronized(pendingBarriers) {
+            if (closed.get() || consumerExited) return
+            pendingBarriers.add(barrier)
+        }
+        val sent = fifo.trySend {
+            try {
+                action()
+            } finally {
+                synchronized(pendingBarriers) { pendingBarriers.remove(barrier) }
+                barrier.complete(Unit)
+            }
+        }
+        if (sent.isFailure) {
+            synchronized(pendingBarriers) { pendingBarriers.remove(barrier) }
+            return
+        }
+        try {
+            barrier.await()
+        } finally {
+            synchronized(pendingBarriers) { pendingBarriers.remove(barrier) }
+        }
+    }
+
+    private fun completePendingBarriers(markExited: Boolean = false) {
+        val pending = synchronized(pendingBarriers) {
+            if (markExited) consumerExited = true
+            pendingBarriers.toList().also { pendingBarriers.clear() }
+        }
+        for (b in pending) b.complete(Unit)
+    }
+
+    internal fun pendingBarriersForTest(): Int = synchronized(pendingBarriers) { pendingBarriers.size }
 
     fun usedBytes(): Long = if (rootDir.exists()) ImageDiskPolicy.bytes(rootDir) else 0L
 
@@ -386,6 +417,7 @@ class AttachmentIoExecutor(
             fifo.close()
             storageScope.cancel()
             workScope.cancel()
+            completePendingBarriers()
         }
     }
 

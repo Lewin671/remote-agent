@@ -1077,4 +1077,49 @@ class DirectExecutorTest {
             remote.close()
         }
     }
+
+    @Test
+    fun closeDuringPcCreateClosesPeerConnectionWithoutLeaking() = runBlocking {
+        val entered = java.util.concurrent.CountDownLatch(1)
+        val proceed = java.util.concurrent.CountDownLatch(1)
+        val createdPc = java.util.concurrent.atomic.AtomicReference<StubPeerConnection?>()
+        val events = CopyOnWriteArrayList<TransportEvent>()
+
+        val factory = object : RtcFactory {
+            override fun create(stunUrls: List<String>, listener: RtcPeerListener): RtcPeerConnection {
+                val pc = StubPeerConnection(listener, DirectStatsReport.getDefaultInstance())
+                createdPc.set(pc)
+                entered.countDown()
+                proceed.await(5, java.util.concurrent.TimeUnit.SECONDS)
+                return pc
+            }
+        }
+        val executor = DirectExecutor(
+            emit = { ev -> if (ev.hasTransport()) events.add(ev.transport) },
+            factory = factory,
+        )
+        val createThread = Thread {
+            executor.pcCreate(
+                DirectPcCreateEffect.newBuilder()
+                    .setPcId(99L)
+                    .setMachineId("m1")
+                    .setUse(1)
+                    .setRoundId(1L)
+                    .setGeneration(1)
+                    .build(),
+            )
+        }
+        createThread.start()
+        assertTrue("pcCreate must enter factory.create", entered.await(5, java.util.concurrent.TimeUnit.SECONDS))
+        executor.close()
+        proceed.countDown()
+        createThread.join(5_000)
+
+        val pc = createdPc.get()!!
+        assertTrue("PeerConnection created racing with executor.close() must be closed", pc.closed)
+        assertTrue(
+            "no DirectPcCreated(ok=true) should be emitted after close",
+            events.none { it.hasDirectPcCreated() && it.directPcCreated.ok },
+        )
+    }
 }

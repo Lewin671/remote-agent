@@ -362,9 +362,15 @@ sealed interface CoreHostTransportOps {
     suspend fun retryDirectNow(machineId: String): Boolean {
         if (machineId.isEmpty() || host.closed.get()) return false
         val waiter = CompletableDeferred<Boolean>()
-        synchronized(host.retryNowWaiters) {
-            host.retryNowWaiters.getOrPut(machineId) { ArrayList() }.add(waiter)
+        val registered = synchronized(host.retryNowWaiters) {
+            if (host.closed.get()) {
+                false
+            } else {
+                host.retryNowWaiters.getOrPut(machineId) { ArrayList() }.add(waiter)
+                true
+            }
         }
+        if (!registered) return false
         host.send { setTransport(TransportEvent.newBuilder().setDirectRetryNow(DirectRetryNowAction.newBuilder().setMachineId(machineId))) }
         return try {
             waiter.await()
@@ -478,7 +484,7 @@ internal fun CoreHost.handleTransportEffect(outer: Effect): Boolean {
         }
         TransportEffect.EffectCase.SCHEDULE_MACHINE_POLL -> scheduleMachinePoll(effect.scheduleMachinePoll)
         TransportEffect.EffectCase.PREPARE_CLEANUP_SESSION -> {
-            _prepareCleanupEvents.tryEmit(effect.prepareCleanupSession)
+            _prepareCleanupEvents.trySend(effect.prepareCleanupSession)
         }
         TransportEffect.EffectCase.DIRECT_PREFERENCE -> {
             val eff = effect.directPreference

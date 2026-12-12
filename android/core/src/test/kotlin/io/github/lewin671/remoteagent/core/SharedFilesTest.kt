@@ -23,6 +23,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
@@ -477,6 +478,44 @@ class SharedFilesTest {
             assertFalse("subsequent task must still run after earlier task threw", survivor.exists())
         } finally {
             host.close()
+            executor.close()
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun closeCompletesPendingClearAndIdleBarriers() {
+        val root = tempRoot()
+        val blocked = java.util.concurrent.CountDownLatch(1)
+        val release = java.util.concurrent.CountDownLatch(1)
+        val executor = SharedFileIoExecutor(
+            rootDir = root,
+            onLocalDeleted = { _, _ ->
+                blocked.countDown()
+                release.await(5, java.util.concurrent.TimeUnit.SECONDS)
+            },
+        )
+        try {
+            kotlinx.coroutines.runBlocking {
+                executor.enqueueClearAll()
+                assertTrue(blocked.await(5, java.util.concurrent.TimeUnit.SECONDS))
+
+                val idleJob = async(kotlinx.coroutines.Dispatchers.IO) { executor.awaitIdle() }
+                val clearJob = async(kotlinx.coroutines.Dispatchers.IO) { executor.clearAllAndWait() }
+                kotlinx.coroutines.withTimeout(5_000) {
+                    while (executor.pendingBarriersForTest() < 2) kotlinx.coroutines.yield()
+                }
+                executor.close()
+                release.countDown()
+
+                kotlinx.coroutines.withTimeout(5_000) {
+                    idleJob.await()
+                    clearJob.await()
+                }
+                assertEquals(0, executor.pendingBarriersForTest())
+            }
+        } finally {
+            release.countDown()
             executor.close()
             root.deleteRecursively()
         }

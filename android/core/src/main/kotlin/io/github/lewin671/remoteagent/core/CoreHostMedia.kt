@@ -25,6 +25,12 @@ sealed interface CoreHostMediaOps {
         val opId = host.nextImageFetchOpId.getAndIncrement()
         val deferred = CompletableDeferred<SessionImageLoadedEffect>()
         host.pendingImageFetches[opId] = deferred
+        if (host.closed.get()) {
+            if (host.pendingImageFetches.remove(opId, deferred)) {
+                deferred.completeExceptionally(CommandException("canceled", UiMessages.terminalAndroidClosed().messageText()))
+            }
+            return deferred.await()
+        }
         val b = SessionFetchImageAction.newBuilder()
             .setOpId(opId)
             .setSessionId(sessionId)
@@ -490,7 +496,7 @@ sealed interface CoreHostMediaOps {
 internal fun CoreHost.handleMediaEffect(effect: MediaEffect): Boolean {
     when (effect.effectCase) {
         MediaEffect.EffectCase.SESSION_RESTORE_COMPOSER ->
-            _restoreComposerEvents.tryEmit(effect.sessionRestoreComposer)
+            _restoreComposerEvents.trySend(effect.sessionRestoreComposer)
         MediaEffect.EffectCase.SESSION_IMAGE_LOADED -> {
             val res = effect.sessionImageLoaded
             pendingImageFetches.remove(res.opId)?.complete(res)

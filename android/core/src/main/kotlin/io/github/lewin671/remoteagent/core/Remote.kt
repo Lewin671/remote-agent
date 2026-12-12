@@ -155,10 +155,14 @@ class Remote(
     @Volatile private var running = false
     @Volatile private var closed = false
 
-    private val streamMutex = Mutex()
-    private var activeLegId = 0L
-    @Volatile private var activeSocket: FrameStream? = null
-    private var activeLegJob: Job? = null
+    private class ActiveStreamLeg(val legId: Long) {
+        @Volatile var socket: FrameStream? = null
+        @Volatile var job: Job? = null
+        var detached: Boolean = false
+    }
+
+    private val streamLock = Any()
+    private var activeLeg: ActiveStreamLeg? = null
 
     private sealed interface CacheWritePayload {
         class MachineWrite(val machineId: String, val raw: ByteArray) : CacheWritePayload
@@ -364,9 +368,9 @@ class Remote(
     val schedulesView: StateFlow<SchedulesViewModel> get() = coreHost.schedulesView
     val scheduleDetailView: StateFlow<ScheduleDetailViewModel> get() = coreHost.scheduleDetailView
     val scheduleFormView: StateFlow<ScheduleFormViewModel> get() = coreHost.scheduleFormView
-    val coreNavigation: SharedFlow<NavigateEffect> get() = coreHost.navigationEvents
+    val coreNavigation: Flow<NavigateEffect> get() = coreHost.navigationEvents
     val scheduleNavigationEvents: Flow<ScheduleNavigateEffect> get() = coreHost.scheduleNavigationEvents
-    val restoreComposerEvents: SharedFlow<SessionRestoreComposerEffect> get() = coreHost.restoreComposerEvents
+    val restoreComposerEvents: Flow<SessionRestoreComposerEffect> get() = coreHost.restoreComposerEvents
     val connectionView: StateFlow<ConnectionViewModel> get() = coreHost.connectionView
     val securityClient: SecurityClient get() = coreHost.securityClient
     val securityStatus: StateFlow<SecurityWorkflowStatus?> get() = coreHost.securityClient.status
@@ -582,7 +586,7 @@ class Remote(
             if (mid.isNotEmpty() && cache != null && usageHydratedMachines.add(mid)) {
                 enqueueCacheOp {
                     for (preset in CacheBlobKeys.usagePresets) {
-                        val bytes = runCatching { cache?.blob(CacheBlobKeys.usage(mid, preset)) }.getOrNull() ?: continue
+                        val bytes = runCatchingCancellable { cache?.blob(CacheBlobKeys.usage(mid, preset)) }.getOrNull() ?: continue
                         if (bytes.isNotEmpty()) {
                             coreHost.deliverUsageCacheLoadedRaw(mid, preset, bytes)
                         }
@@ -631,25 +635,25 @@ class Remote(
         if (closed) return
         if (eff.cleared) {
             cachedToken = null
-            scope.launch { runCatching { securityStore.clearLoginToken(account.server, account.deviceId) } }
+            scope.launch { runCatchingCancellable { securityStore.clearLoginToken(account.server, account.deviceId) } }
             return
         }
         val tok = LoginToken(eff.token, eff.expiresMs)
         cachedToken = tok
-        scope.launch { runCatching { securityStore.saveLoginToken(account.server, account.deviceId, tok) } }
+        scope.launch { runCatchingCancellable { securityStore.saveLoginToken(account.server, account.deviceId, tok) } }
     }
 
     private fun applySecurityStatusSnapshot(status: SecurityWorkflowStatus) {
         if (status.removed) {
             cachedToken = null
-            scope.launch { runCatching { securityStore.clearLoginToken(account.server, account.deviceId) } }
+            scope.launch { runCatchingCancellable { securityStore.clearLoginToken(account.server, account.deviceId) } }
         }
     }
 
     internal suspend fun applySecurityStatusSnapshotAndPrune(status: SecurityWorkflowStatus) {
         if (status.removed) {
             cachedToken = null
-            runCatching { securityStore.clearLoginToken(account.server, account.deviceId) }
+            runCatchingCancellable { securityStore.clearLoginToken(account.server, account.deviceId) }
         }
         coreHost.dispatchAndWait(CoreEvent.getDefaultInstance())
     }
@@ -662,22 +666,76 @@ class Remote(
         onRawFrame: suspend (Long, ByteArray) -> Unit = { id, raw -> coreHost.dispatchStreamRawFrame(id, raw) },
         onClosed: (StreamClosedEvent) -> Unit = { ev -> sendEvent { setTransport(TransportEvent.newBuilder().setStreamClosed(ev)) } },
     ) {
+        if (this.closed) return
+        if (helloFrame.isEmpty()) {
+            closeStreamLeg(0L)
+            onClosed(
+                StreamClosedEvent.newBuilder()
+                    .setLegId(legId)
+                    .setReason(StreamCloseReason.STREAM_CLOSE_REASON_TRANSPORT_ERROR)
+                    .setDiagnosticDetail("missing_hello_frame")
+                    .build(),
+            )
+            return
+        }
         val url = account.server.replaceFirst(Regex("^http"), "ws") + "/v1/stream"
         val queuedBytes = AtomicLong()
         val frames = Channel<ByteArray>(frameQueue, onUndeliveredElement = { queuedBytes.addAndGet(-it.size.toLong()) })
         val signalQueuedBytes = AtomicLong()
         val signalFrames = Channel<ByteArray>(STREAM_SIGNAL_QUEUE_FRAMES, onUndeliveredElement = { signalQueuedBytes.addAndGet(-it.size.toLong()) })
-        val closed = AtomicBoolean(false)
+        val leg = ActiveStreamLeg(legId)
         val overflowed = AtomicBoolean(false)
         val closeCode = AtomicInteger(0)
         val streamError = java.util.concurrent.atomic.AtomicReference<Throwable?>(null)
-        lateinit var legJob: Job
+
+        val prevLeg = synchronized(streamLock) {
+            if (this.closed) return
+            val prev = activeLeg
+            if (prev != null) {
+                prev.detached = true
+                prev.socket?.let { directExecutor.detachLeg(it) }
+            }
+            activeLeg = leg
+            prev
+        }
+        prevLeg?.let { old ->
+            old.job?.cancel()
+            old.socket?.cancel()
+        }
 
         val listener = object : FrameListener() {
             override fun onOpen(stream: FrameStream) {
-                if (helloFrame.isNotEmpty()) {
-                    stream.send(helloFrame)
-                    directExecutor.attachLeg(stream)
+                val valid = synchronized(streamLock) {
+                    if (this@Remote.closed || leg.detached || activeLeg !== leg) {
+                        false
+                    } else if (leg.socket != null && leg.socket !== stream) {
+                        false
+                    } else {
+                        if (leg.socket == null) leg.socket = stream
+                        true
+                    }
+                }
+                if (!valid) {
+                    stream.cancel()
+                    return
+                }
+                if (helloFrame.isEmpty()) {
+                    streamError.compareAndSet(null, IllegalStateException("missing_hello_frame"))
+                    cleanup({ stream.cancel() }, { frames.close() }, { signalFrames.close() })
+                    return
+                }
+                stream.send(helloFrame)
+                val attached = synchronized(streamLock) {
+                    if (!this@Remote.closed && !leg.detached && activeLeg === leg && leg.socket === stream) {
+                        directExecutor.attachLeg(stream)
+                        true
+                    } else {
+                        directExecutor.detachLeg(stream)
+                        false
+                    }
+                }
+                if (!attached) {
+                    stream.cancel()
                 }
             }
 
@@ -730,7 +788,7 @@ class Remote(
         val socket = deviceLink.path.openStream(url, listener)
         // Registered as the active leg before it runs: a stream that fails at once
         // must still find itself current and report its close to Core.
-        legJob = scope.launch(start = CoroutineStart.LAZY) {
+        val legJob = scope.launch(start = CoroutineStart.LAZY) {
             var notifyClose = true
             val signalJob = launch(directDispatcher) {
                 for (raw in signalFrames) {
@@ -753,77 +811,80 @@ class Remote(
                 streamError.compareAndSet(null, e)
             } finally {
                 cleanup({ signalJob.cancel() }, { signalFrames.cancel() })
-                if (closed.compareAndSet(false, true)) {
+                val wasCurrent = synchronized(streamLock) {
+                    leg.detached = true
                     directExecutor.detachLeg(socket)
-                    cleanup({ socket.cancel() }, { frames.cancel() })
-                    val wasCurrent = streamMutex.withLock {
-                        if (activeLegId == legId) {
-                            activeSocket = null
-                            activeLegJob = null
-                            activeLegId = 0L
-                            true
-                        } else {
-                            false
-                        }
+                    if (activeLeg === leg) {
+                        activeLeg = null
+                        true
+                    } else {
+                        false
                     }
-                    if (notifyClose && wasCurrent) {
-                        val code = closeCode.get()
-                        val err = streamError.get()
-                        val reason = when {
-                            overflowed.get() -> StreamCloseReason.STREAM_CLOSE_REASON_BACKLOG_OVERFLOW
-                            code == POLICY_VIOLATION -> StreamCloseReason.STREAM_CLOSE_REASON_POLICY_VIOLATION
-                            err != null && unresolvedHost(err) -> StreamCloseReason.STREAM_CLOSE_REASON_UNRESOLVED_HOST
-                            err is java.io.InterruptedIOException -> StreamCloseReason.STREAM_CLOSE_REASON_TIMEOUT
-                            err != null -> StreamCloseReason.STREAM_CLOSE_REASON_TRANSPORT_ERROR
-                            else -> StreamCloseReason.STREAM_CLOSE_REASON_DISCONNECTED
-                        }
-                        val detail = when {
-                            overflowed.get() -> "stream_overflow"
-                            err != null -> err.javaClass.simpleName + (err.message?.takeIf { it.isNotEmpty() }?.let { ": $it" } ?: "")
-                            else -> ""
-                        }
-                        onClosed(
-                            StreamClosedEvent.newBuilder()
-                                .setLegId(legId)
-                                .setReason(reason)
-                                .setWsCloseCode(if (code > 0) code else 0)
-                                .setDiagnosticDetail(detail)
-                                .build(),
-                        )
+                }
+                cleanup({ socket.cancel() }, { frames.cancel() })
+                if (notifyClose && wasCurrent) {
+                    val code = closeCode.get()
+                    val err = streamError.get()
+                    val reason = when {
+                        overflowed.get() -> StreamCloseReason.STREAM_CLOSE_REASON_BACKLOG_OVERFLOW
+                        code == POLICY_VIOLATION -> StreamCloseReason.STREAM_CLOSE_REASON_POLICY_VIOLATION
+                        err != null && unresolvedHost(err) -> StreamCloseReason.STREAM_CLOSE_REASON_UNRESOLVED_HOST
+                        err is java.io.InterruptedIOException -> StreamCloseReason.STREAM_CLOSE_REASON_TIMEOUT
+                        err != null -> StreamCloseReason.STREAM_CLOSE_REASON_TRANSPORT_ERROR
+                        else -> StreamCloseReason.STREAM_CLOSE_REASON_DISCONNECTED
                     }
+                    val detail = when {
+                        overflowed.get() -> "stream_overflow"
+                        err != null -> err.javaClass.simpleName + (err.message?.takeIf { it.isNotEmpty() }?.let { ": $it" } ?: "")
+                        else -> ""
+                    }
+                    onClosed(
+                        StreamClosedEvent.newBuilder()
+                            .setLegId(legId)
+                            .setReason(reason)
+                            .setWsCloseCode(if (code > 0) code else 0)
+                            .setDiagnosticDetail(detail)
+                            .build(),
+                    )
                 }
             }
         }
 
-        val stale = streamMutex.withLock {
-            val prevSocket = activeSocket
-            val prevJob = activeLegJob
-            activeLegId = legId
-            activeSocket = socket
-            activeLegJob = legJob
-            prevSocket to prevJob
+        val stillActive = synchronized(streamLock) {
+            if (this.closed || leg.detached || activeLeg !== leg) {
+                false
+            } else {
+                leg.socket = socket
+                leg.job = legJob
+                true
+            }
         }
-        stale.second?.cancel()
-        stale.first?.cancel()
+        if (!stillActive) {
+            directExecutor.detachLeg(socket)
+            legJob.cancel()
+            socket.cancel()
+            cleanup({ frames.cancel() }, { signalFrames.cancel() })
+            return
+        }
         legJob.start()
     }
 
-    private suspend fun closeStreamLeg(legId: Long) {
-        val toClose = streamMutex.withLock {
-            if (legId == 0L || activeLegId == legId) {
-                val s = activeSocket
-                val j = activeLegJob
-                activeSocket = null
-                activeLegJob = null
-                if (activeLegId == legId) activeLegId = 0L
-                s to j
+    private fun closeStreamLeg(legId: Long) {
+        val toClose = synchronized(streamLock) {
+            val cur = activeLeg
+            if (cur != null && (legId == 0L || cur.legId == legId)) {
+                cur.detached = true
+                activeLeg = null
+                cur.socket?.let { directExecutor.detachLeg(it) }
+                cur
             } else {
-                null to null
+                null
             }
         }
-        toClose.first?.let { directExecutor.detachLeg(it) }
-        toClose.second?.cancel()
-        toClose.first?.cancel()
+        toClose?.let {
+            it.job?.cancel()
+            it.socket?.cancel()
+        }
     }
 
     // --- Security Gate: Opening wire & cached objects ---
@@ -977,7 +1038,7 @@ class Remote(
                 CacheDeleteEffect.KindCase.REMOVE_SESSION_ID -> {
                     val sid = eff.removeSessionId
                     cache?.removeSession(sid)
-                    runCatching { onSessionRemoved(sid) }
+                    runCatchingCancellable { onSessionRemoved(sid) }
                 }
                 CacheDeleteEffect.KindCase.UNLIST_SESSION_ID ->
                     cache?.unlistSession(eff.unlistSessionId)
@@ -1006,7 +1067,7 @@ class Remote(
         running = true
         if (!authorityJob.isActive) authorityJob = SupervisorJob(scope.coroutineContext[Job])
         if (rtcFactory != null) {
-            scope.launch(Dispatchers.Default) { runCatching { rtcFactory.prewarm() } }
+            scope.launch(Dispatchers.Default) { runCatchingCancellable { rtcFactory.prewarm() } }
         }
         coreHost.sendTransportConfig(
             supported = rtcFactory != null,
@@ -1023,12 +1084,11 @@ class Remote(
         val token = homeScopeStore?.readToken().orEmpty()
         val hmacKey = deriveScopeKey(account.localKey, "home-scope")
         scope.launch {
-            runCatching {
+            runCatchingCancellable {
                 ensureSecurityBootstrapped()
                 if (!running || closed) return@launch
                 coreHost.syncLifecycle(SyncLifecycleKind.SYNC_LIFECYCLE_KIND_START, token, hmacKey)
-            }.onFailure { err ->
-                if (err is CancellationException) throw err
+            }.onFailure {
                 if (running && !closed) {
                     coreHost.syncLifecycle(SyncLifecycleKind.SYNC_LIFECYCLE_KIND_START, token, hmacKey)
                 }
@@ -1040,9 +1100,10 @@ class Remote(
         running = false
         authorityJob.cancel()
         directExecutor.detachAll()
+        closeStreamLeg(0L)
         coreHost.securityClient.rejectAll()
         coreHost.syncLifecycle(SyncLifecycleKind.SYNC_LIFECYCLE_KIND_STOP)
-        scope.launch { closeStreamLeg(0L) }
+        scope.launch { if (!running) closeStreamLeg(0L) }
     }
 
     fun foregroundChanged(foreground: Boolean) {
@@ -1107,6 +1168,7 @@ class Remote(
         cleanup(
             { authorityJob.cancel() },
             { securityBootstrapJob?.cancel() },
+            { closeStreamLeg(0L) },
             { directExecutor.close() },
             { deviceLink.closeStreams() },
             { standaloneSecurityExecutor?.close() },
@@ -1246,7 +1308,7 @@ class Remote(
     suspend fun image(sid: String, imageId: String): ImageResult = withContext(dispatcher) {
         ensureSecurityConfigured()
         val cacheKey = "$sid/$imageId"
-        val cachedBytes = runCatching { cache?.image(cacheKey) }.getOrNull()
+        val cachedBytes = runCatchingCancellable { cache?.image(cacheKey) }.getOrNull()
         val res = coreHost.fetchSessionImage(
             sessionId = sid,
             imageId = imageId,
@@ -1256,7 +1318,7 @@ class Remote(
         if (res.status == SessionImageLoadStatus.SESSION_IMAGE_LOAD_STATUS_OK) {
             if (!closed && !res.cacheEnvelopeBytes.isEmpty) {
                 val envBytes = res.cacheEnvelopeBytes.toByteArray()
-                enqueueCacheOp { runCatching { cache?.putImage(cacheKey, envBytes) } }
+                enqueueCacheOp { runCatchingCancellable { cache?.putImage(cacheKey, envBytes) } }
             }
             ImageResult.Loaded(
                 ImagePayload.newBuilder()
@@ -1581,3 +1643,13 @@ class Remote(
 }
 
 class PushRpcException(message: String, val retryable: Boolean) : Exception(message)
+
+/** Cancellation-preserving equivalent of [runCatching] for use inside coroutines and `suspend` calls. */
+internal inline fun <T> runCatchingCancellable(block: () -> T): Result<T> =
+    try {
+        Result.success(block())
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        Result.failure(e)
+    }

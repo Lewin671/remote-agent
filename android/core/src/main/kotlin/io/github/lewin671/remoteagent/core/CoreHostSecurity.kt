@@ -26,6 +26,12 @@ sealed interface CoreHostSecurityOps {
         val opId = host.nextPushRpcOpId.getAndIncrement()
         val deferred = CompletableDeferred<PushRpcResultEffect>()
         host.pendingPushRpcs[opId] = deferred
+        if (host.closed.get()) {
+            if (host.pendingPushRpcs.remove(opId, deferred)) {
+                deferred.completeExceptionally(IllegalStateException("core closed"))
+            }
+            return deferred.await()
+        }
         host.dispatch(
             CoreEvent.newBuilder()
                 .setTransport(TransportEvent.newBuilder().setPushRpc(PushRpcAction.newBuilder().setOpId(opId).apply(block)))
@@ -103,6 +109,10 @@ sealed interface CoreHostSecurityOps {
         h.onScheduleDismissNotifications = {}
         h.onConnectionQualityStore = null
         h.clearMachinePollTimers()
+        while (h._navigationEvents.tryReceive().isSuccess) {}
+        while (h._scheduleNavigationEvents.tryReceive().isSuccess) {}
+        while (h._prepareCleanupEvents.tryReceive().isSuccess) {}
+        while (h._restoreComposerEvents.tryReceive().isSuccess) {}
     }
 
     fun clientInit(

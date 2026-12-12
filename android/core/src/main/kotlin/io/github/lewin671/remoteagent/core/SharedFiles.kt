@@ -64,18 +64,24 @@ class SharedFileIoExecutor(
     private val queue = Channel<() -> Unit>(Channel.UNLIMITED)
     private val closed = AtomicBoolean(false)
     private val diskLock = Any()
+    private val pendingBarriers = LinkedHashSet<CompletableDeferred<Unit>>()
+    private var consumerExited = false
 
     init {
         scope.launch {
-            for (task in queue) {
-                if (closed.get()) break
-                try {
-                    synchronized(diskLock) { task() }
-                } catch (e: CancellationException) {
+            try {
+                for (task in queue) {
                     if (closed.get()) break
-                } catch (_: Throwable) {
-                    // Isolate task errors so the global FIFO queue never dies or crashes the app.
+                    try {
+                        synchronized(diskLock) { task() }
+                    } catch (e: CancellationException) {
+                        if (closed.get()) break
+                    } catch (_: Throwable) {
+                        // Isolate task errors so the global FIFO queue never dies or crashes the app.
+                    }
                 }
+            } finally {
+                completePendingBarriers(markExited = true)
             }
         }
     }
@@ -200,24 +206,47 @@ class SharedFileIoExecutor(
 
     /** Enqueues a direct wipe of all cached shared files onto the global FIFO queue and suspends until done. */
     suspend fun clearAllAndWait() {
-        val done = CompletableDeferred<Unit>()
-        if (closed.get() || queue.trySend {
-            try {
-                executeClearAll(SharedFileClearAllEffect.getDefaultInstance())
-            } finally {
-                done.complete(Unit)
-            }
-        }.isFailure) {
-            return
+        enqueueAndAwaitBarrier {
+            executeClearAll(SharedFileClearAllEffect.getDefaultInstance())
         }
-        done.await()
     }
 
     /** Suspends until all previously enqueued FIFO storage operations have completed. */
     suspend fun awaitIdle() {
+        enqueueAndAwaitBarrier {}
+    }
+
+    private suspend fun enqueueAndAwaitBarrier(action: () -> Unit) {
         val barrier = CompletableDeferred<Unit>()
-        if (closed.get() || queue.trySend { barrier.complete(Unit) }.isFailure) return
-        barrier.await()
+        synchronized(pendingBarriers) {
+            if (closed.get() || consumerExited) return
+            pendingBarriers.add(barrier)
+        }
+        val sent = queue.trySend {
+            try {
+                action()
+            } finally {
+                synchronized(pendingBarriers) { pendingBarriers.remove(barrier) }
+                barrier.complete(Unit)
+            }
+        }
+        if (sent.isFailure) {
+            synchronized(pendingBarriers) { pendingBarriers.remove(barrier) }
+            return
+        }
+        try {
+            barrier.await()
+        } finally {
+            synchronized(pendingBarriers) { pendingBarriers.remove(barrier) }
+        }
+    }
+
+    private fun completePendingBarriers(markExited: Boolean = false) {
+        val pending = synchronized(pendingBarriers) {
+            if (markExited) consumerExited = true
+            pendingBarriers.toList().also { pendingBarriers.clear() }
+        }
+        for (b in pending) b.complete(Unit)
     }
 
     /** Writes a valid v2 committed file + metadata directly on disk for deterministic tests. */
@@ -245,12 +274,15 @@ class SharedFileIoExecutor(
         finalFile
     }
 
+    internal fun pendingBarriersForTest(): Int = synchronized(pendingBarriers) { pendingBarriers.size }
+
     fun usedBytes(): Long = ImageDiskPolicy.bytes(rootDir)
 
     fun close() {
         if (closed.compareAndSet(false, true)) {
             queue.close()
             scope.cancel()
+            completePendingBarriers()
         }
     }
 

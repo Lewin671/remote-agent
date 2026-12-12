@@ -80,9 +80,11 @@ class CoreHost(
     internal val mailbox = Channel<() -> Unit>(Channel.UNLIMITED)
     private val pendingRenders = LinkedHashSet<ScreenTarget>()
     private var coalescingRenders = false
+    private class WorkerBarrier(val onAbort: (Throwable) -> Unit)
+
     @Volatile private var workerThread: Thread? = null
     private var mailboxExited = false
-    private val workerBarriers = mutableListOf<CompletableFuture<*>>()
+    private val workerBarriers = LinkedHashSet<WorkerBarrier>()
 
     private val timers = HashMap<Long, Job>()
     internal val machinePollTimers = HashMap<String, Job>()
@@ -130,19 +132,19 @@ class CoreHost(
     @Volatile var onCacheRead: (CacheReadEffect) -> Unit = {}
     @Volatile var onCacheWrite: (CacheWriteEffect) -> Unit = {}
     @Volatile var onCacheDelete: (CacheDeleteEffect) -> Unit = {}
-    var onDispatchCommand: ((DispatchCommandEffect) -> Unit)? = null
-    var onSaveHomeScope: (SaveHomeScopeEffect) -> Unit = {}
-    var onDirectPreference: (DirectPreferenceEffect) -> Unit = {}
-    var onSecurityEffect: (Effect) -> Boolean = { false }
-    var onSecurityTokenUpdated: (SecurityTokenUpdatedEffect) -> Unit = {}
-    var onSecurityStatusChanged: (SecurityStatusChangedEffect) -> Unit = {}
-    var onDismissUpgradeNotice: () -> Unit = {}
-    var onRequestStoragePersist: (RequestStoragePersistEffect) -> Unit = {}
-    var onUnregisterPushOnExit: (UnregisterPushOnExitEffect) -> Unit = {}
-    var onClearAccountCaches: (ClearAccountCachesEffect) -> Unit = {}
-    var onAccountRuntimeChanged: (AccountRuntimeChangedEffect) -> Unit = {}
-    var onPersistLastServer: (PersistLastServerEffect) -> Unit = {}
-    var resolveUiMessage: MessageResolver = { it.key }
+    @Volatile var onDispatchCommand: ((DispatchCommandEffect) -> Unit)? = null
+    @Volatile var onSaveHomeScope: (SaveHomeScopeEffect) -> Unit = {}
+    @Volatile var onDirectPreference: (DirectPreferenceEffect) -> Unit = {}
+    @Volatile var onSecurityEffect: (Effect) -> Boolean = { false }
+    @Volatile var onSecurityTokenUpdated: (SecurityTokenUpdatedEffect) -> Unit = {}
+    @Volatile var onSecurityStatusChanged: (SecurityStatusChangedEffect) -> Unit = {}
+    @Volatile var onDismissUpgradeNotice: () -> Unit = {}
+    @Volatile var onRequestStoragePersist: (RequestStoragePersistEffect) -> Unit = {}
+    @Volatile var onUnregisterPushOnExit: (UnregisterPushOnExitEffect) -> Unit = {}
+    @Volatile var onClearAccountCaches: (ClearAccountCachesEffect) -> Unit = {}
+    @Volatile var onAccountRuntimeChanged: (AccountRuntimeChangedEffect) -> Unit = {}
+    @Volatile var onPersistLastServer: (PersistLastServerEffect) -> Unit = {}
+    @Volatile var resolveUiMessage: MessageResolver = { it.key }
     val securityClient: SecurityClient by lazy {
         SecurityClient(
             dispatchEvent = ::dispatch,
@@ -150,20 +152,20 @@ class CoreHost(
             messageResolver = { resolveUiMessage(it) },
         )
     }
-    var onDirectSignalSend: (DirectSignalSendEffect) -> Unit = {}
-    var onDirectPcCreate: (DirectPcCreateEffect) -> Unit = {}
-    var onDirectPcDescribe: (DirectPcDescribeEffect) -> Unit = {}
-    var onDirectPcSetRemote: (DirectPcSetRemoteEffect) -> Unit = {}
-    var onDirectPcAddCandidates: (DirectPcAddCandidatesEffect) -> Unit = {}
-    var onDirectPcConfirm: (DirectPcConfirmEffect) -> Unit = {}
-    var onDirectPcClose: (DirectPcCloseEffect) -> Unit = {}
-    var onDirectPcSendProbe: (DirectPcSendProbeEffect) -> Unit = {}
-    var onDirectDcReadStats: (DirectDcReadStatsEffect) -> Unit = {}
-    var onDirectDcSendMessage: (DirectDcSendMessageEffect) -> Unit = {}
-    var onDirectDcCancelSend: (DirectDcCancelSendEffect) -> Unit = {}
-    var onTerminalRelaySend: (TerminalRelaySendEffect) -> Unit = {}
-    var onCheckUpdates: (CheckUpdatesEffect) -> Unit = {}
-    var onPersistClientPrefs: (PersistClientPrefsEffect) -> Unit = {}
+    @Volatile var onDirectSignalSend: (DirectSignalSendEffect) -> Unit = {}
+    @Volatile var onDirectPcCreate: (DirectPcCreateEffect) -> Unit = {}
+    @Volatile var onDirectPcDescribe: (DirectPcDescribeEffect) -> Unit = {}
+    @Volatile var onDirectPcSetRemote: (DirectPcSetRemoteEffect) -> Unit = {}
+    @Volatile var onDirectPcAddCandidates: (DirectPcAddCandidatesEffect) -> Unit = {}
+    @Volatile var onDirectPcConfirm: (DirectPcConfirmEffect) -> Unit = {}
+    @Volatile var onDirectPcClose: (DirectPcCloseEffect) -> Unit = {}
+    @Volatile var onDirectPcSendProbe: (DirectPcSendProbeEffect) -> Unit = {}
+    @Volatile var onDirectDcReadStats: (DirectDcReadStatsEffect) -> Unit = {}
+    @Volatile var onDirectDcSendMessage: (DirectDcSendMessageEffect) -> Unit = {}
+    @Volatile var onDirectDcCancelSend: (DirectDcCancelSendEffect) -> Unit = {}
+    @Volatile var onTerminalRelaySend: (TerminalRelaySendEffect) -> Unit = {}
+    @Volatile var onCheckUpdates: (CheckUpdatesEffect) -> Unit = {}
+    @Volatile var onPersistClientPrefs: (PersistClientPrefsEffect) -> Unit = {}
     @Volatile var onSyncPushSubscription: () -> Unit = {}
     @Volatile var onUsageCacheRequest: (UsageCacheRequestEffect) -> Unit = {}
     @Volatile var onScheduleReadCache: (ScheduleReadCacheEffect) -> Unit = {}
@@ -175,28 +177,28 @@ class CoreHost(
     @Volatile var onUsageCacheWrite: (UsageCacheWriteEffect) -> Unit = {}
     @Volatile var onHydrateUsageCache: (String) -> Unit = {}
     @Volatile var onConnectionQualityStore: ((ConnectionQualityStoreEffect) -> Unit)? = null
-    var onSharedFileScanLocal: (SharedFileScanLocalEffect) -> Unit = {}
-    var onSharedFileInspectDisk: (SharedFileInspectDiskEffect) -> Unit = {}
-    var onSharedFileWriteChunk: (SharedFileWriteChunkEffect) -> Unit = {}
-    var onSharedFileVerifyAndCommit: (SharedFileVerifyAndCommitEffect) -> Unit = {}
-    var onSharedFileDeletePartial: (SharedFileDeletePartialEffect) -> Unit = {}
-    var onSharedFileDeleteLocal: (SharedFileDeleteLocalEffect) -> Unit = {}
-    var onSharedFileDeleteSession: (SharedFileDeleteSessionEffect) -> Unit = {}
-    var onSharedFileClearAll: (SharedFileClearAllEffect) -> Unit = {}
-    var onSharedFileCompleted: (SharedFileCompletedEffect) -> Unit = {}
-    var onDraftStorageList: (DraftStorageListEffect) -> Unit = {}
-    var onDraftStorageRead: (DraftStorageReadEffect) -> Unit = {}
-    var onDraftStorageWrite: (DraftStorageWriteEffect) -> Unit = {}
-    var onDraftStorageDelete: (DraftStorageDeleteEffect) -> Unit = {}
-    var onDraftStorageClearAll: (DraftStorageClearAllEffect) -> Unit = {}
-    var onAttachmentPrepareImage: (AttachmentPrepareImageEffect) -> Unit = {}
-    var onAttachmentHashFile: (AttachmentHashFileEffect) -> Unit = {}
-    var onAttachmentReadChunk: (AttachmentReadChunkEffect) -> Unit = {}
-    var onAttachmentReleaseLocal: (AttachmentReleaseLocalEffect) -> Unit = {}
-    var onTerminalOpenSocket: (TerminalOpenSocketEffect) -> Unit = {}
-    var onTerminalCloseSocket: (TerminalCloseSocketEffect) -> Unit = {}
-    var onTerminalDeliverOutput: (TerminalDeliverOutputEffect) -> Unit = {}
-    var onTerminalStateChanged: (TerminalStateChangedEffect) -> Unit = {}
+    @Volatile var onSharedFileScanLocal: (SharedFileScanLocalEffect) -> Unit = {}
+    @Volatile var onSharedFileInspectDisk: (SharedFileInspectDiskEffect) -> Unit = {}
+    @Volatile var onSharedFileWriteChunk: (SharedFileWriteChunkEffect) -> Unit = {}
+    @Volatile var onSharedFileVerifyAndCommit: (SharedFileVerifyAndCommitEffect) -> Unit = {}
+    @Volatile var onSharedFileDeletePartial: (SharedFileDeletePartialEffect) -> Unit = {}
+    @Volatile var onSharedFileDeleteLocal: (SharedFileDeleteLocalEffect) -> Unit = {}
+    @Volatile var onSharedFileDeleteSession: (SharedFileDeleteSessionEffect) -> Unit = {}
+    @Volatile var onSharedFileClearAll: (SharedFileClearAllEffect) -> Unit = {}
+    @Volatile var onSharedFileCompleted: (SharedFileCompletedEffect) -> Unit = {}
+    @Volatile var onDraftStorageList: (DraftStorageListEffect) -> Unit = {}
+    @Volatile var onDraftStorageRead: (DraftStorageReadEffect) -> Unit = {}
+    @Volatile var onDraftStorageWrite: (DraftStorageWriteEffect) -> Unit = {}
+    @Volatile var onDraftStorageDelete: (DraftStorageDeleteEffect) -> Unit = {}
+    @Volatile var onDraftStorageClearAll: (DraftStorageClearAllEffect) -> Unit = {}
+    @Volatile var onAttachmentPrepareImage: (AttachmentPrepareImageEffect) -> Unit = {}
+    @Volatile var onAttachmentHashFile: (AttachmentHashFileEffect) -> Unit = {}
+    @Volatile var onAttachmentReadChunk: (AttachmentReadChunkEffect) -> Unit = {}
+    @Volatile var onAttachmentReleaseLocal: (AttachmentReleaseLocalEffect) -> Unit = {}
+    @Volatile var onTerminalOpenSocket: (TerminalOpenSocketEffect) -> Unit = {}
+    @Volatile var onTerminalCloseSocket: (TerminalCloseSocketEffect) -> Unit = {}
+    @Volatile var onTerminalDeliverOutput: (TerminalDeliverOutputEffect) -> Unit = {}
+    @Volatile var onTerminalStateChanged: (TerminalStateChangedEffect) -> Unit = {}
 
     internal val nextPushRpcOpId = AtomicLong(1L)
     internal val nextImageFetchOpId = AtomicLong(1L)
@@ -214,23 +216,23 @@ class CoreHost(
 
     private var calendarMonthHistory: Int = 0
     private var calendarDayHistory: Int = 0
-    internal var projectMachineId: String = ""
-    internal var newSessionProjectKey: String = ""
+    @Volatile internal var projectMachineId: String = ""
+    @Volatile internal var newSessionProjectKey: String = ""
     @Volatile internal var machineStatusId: String = ""
-    internal var machineSettingsId: String = ""
-    internal var directDiagnosticsId: String = ""
-    internal var quotaMachineId: String = ""
-    internal var quotaFilterAgent: Agent = Agent.AGENT_UNSPECIFIED
-    internal var clientDetailId: String = ""
-    internal var usageMachineId: String = ""
-    internal var usageFocusAgent: Agent = Agent.AGENT_UNSPECIFIED
-    internal var usageFocusModel: String = ""
-    internal var usagePreset: UsageRangePreset = UsageRangePreset.USAGE_RANGE_PRESET_UNSPECIFIED
-    internal var usageCustomStartMs: Long = 0L
-    internal var usageCustomEndMs: Long = 0L
-    internal var scheduleDetailMachineId: String = ""
-    internal var scheduleDetailTaskId: String = ""
-    private var testOverrideViews = false
+    @Volatile internal var machineSettingsId: String = ""
+    @Volatile internal var directDiagnosticsId: String = ""
+    @Volatile internal var quotaMachineId: String = ""
+    @Volatile internal var quotaFilterAgent: Agent = Agent.AGENT_UNSPECIFIED
+    @Volatile internal var clientDetailId: String = ""
+    @Volatile internal var usageMachineId: String = ""
+    @Volatile internal var usageFocusAgent: Agent = Agent.AGENT_UNSPECIFIED
+    @Volatile internal var usageFocusModel: String = ""
+    @Volatile internal var usagePreset: UsageRangePreset = UsageRangePreset.USAGE_RANGE_PRESET_UNSPECIFIED
+    @Volatile internal var usageCustomStartMs: Long = 0L
+    @Volatile internal var usageCustomEndMs: Long = 0L
+    @Volatile internal var scheduleDetailMachineId: String = ""
+    @Volatile internal var scheduleDetailTaskId: String = ""
+    @Volatile private var testOverrideViews = false
     private val testOverriddenTargets = java.util.Collections.synchronizedSet(HashSet<ScreenTarget>())
 
     private val homeSlot = registerScreen(
@@ -405,17 +407,17 @@ class CoreHost(
     )
     val exitConfirmView: StateFlow<ExitConfirmView> = exitConfirmSlot.flow.asStateFlow()
 
-    private val _navigationEvents = MutableSharedFlow<NavigateEffect>(extraBufferCapacity = 16)
-    val navigationEvents: SharedFlow<NavigateEffect> = _navigationEvents.asSharedFlow()
+    internal val _navigationEvents = Channel<NavigateEffect>(capacity = 16)
+    val navigationEvents: Flow<NavigateEffect> = _navigationEvents.receiveAsFlow()
 
     internal val _scheduleNavigationEvents = Channel<ScheduleNavigateEffect>(capacity = 16)
     val scheduleNavigationEvents: Flow<ScheduleNavigateEffect> = _scheduleNavigationEvents.receiveAsFlow()
 
-    internal val _prepareCleanupEvents = MutableSharedFlow<PrepareCleanupSessionEffect>(extraBufferCapacity = 8)
-    val prepareCleanupEvents: SharedFlow<PrepareCleanupSessionEffect> = _prepareCleanupEvents.asSharedFlow()
+    internal val _prepareCleanupEvents = Channel<PrepareCleanupSessionEffect>(capacity = 8)
+    val prepareCleanupEvents: Flow<PrepareCleanupSessionEffect> = _prepareCleanupEvents.receiveAsFlow()
 
-    internal val _restoreComposerEvents = MutableSharedFlow<SessionRestoreComposerEffect>(extraBufferCapacity = 16)
-    val restoreComposerEvents: SharedFlow<SessionRestoreComposerEffect> = _restoreComposerEvents.asSharedFlow()
+    internal val _restoreComposerEvents = Channel<SessionRestoreComposerEffect>(capacity = 16)
+    val restoreComposerEvents: Flow<SessionRestoreComposerEffect> = _restoreComposerEvents.receiveAsFlow()
 
     init {
         if (!closed.get()) {
@@ -478,7 +480,7 @@ class CoreHost(
                         mailboxExited = true
                         workerBarriers.toList().also { workerBarriers.clear() }
                     }
-                    pending.forEach { it.completeExceptionally(err) }
+                    pending.forEach { it.onAbort(err) }
                 }
             }
             val lazySubCounts = LAZY_SUBSCREENS.mapNotNull { target ->
@@ -516,9 +518,16 @@ class CoreHost(
     suspend fun dispatchAndWait(event: CoreEvent): EffectBatch {
         if (closed.get()) return EffectBatch.getDefaultInstance()
         val deferred = CompletableDeferred<EffectBatch>()
+        val barrier = WorkerBarrier { err -> deferred.completeExceptionally(err) }
+        synchronized(workerBarriers) {
+            if (closed.get() || mailboxExited) return EffectBatch.getDefaultInstance()
+            workerBarriers.add(barrier)
+        }
         val result = mailbox.trySend {
+            val removed = synchronized(workerBarriers) { workerBarriers.remove(barrier) }
+            if (!removed || deferred.isCompleted) return@trySend
             if (closed.get()) {
-                deferred.complete(EffectBatch.getDefaultInstance())
+                deferred.completeExceptionally(IllegalStateException("CoreHost closed"))
             } else {
                 try {
                     val batch = dispatchOnWorker(event)
@@ -529,8 +538,15 @@ class CoreHost(
                 }
             }
         }
-        if (result.isFailure) return EffectBatch.getDefaultInstance()
-        return deferred.await()
+        if (result.isFailure) {
+            synchronized(workerBarriers) { workerBarriers.remove(barrier) }
+            return EffectBatch.getDefaultInstance()
+        }
+        return try {
+            deferred.await()
+        } finally {
+            synchronized(workerBarriers) { workerBarriers.remove(barrier) }
+        }
     }
 
     internal fun pendingWorkerBarriersForTest(): Int = synchronized(workerBarriers) { workerBarriers.size }
@@ -538,12 +554,13 @@ class CoreHost(
     internal fun <T> runOnWorkerBlocking(block: () -> T): T {
         if (Thread.currentThread() === workerThread) return block()
         val future = CompletableFuture<T>()
+        val barrier = WorkerBarrier { err -> future.completeExceptionally(err) }
         synchronized(workerBarriers) {
             if (closed.get() || mailboxExited) throw IllegalStateException("CoreHost closed")
-            workerBarriers.add(future)
+            workerBarriers.add(barrier)
         }
         val sent = mailbox.trySend {
-            val removed = synchronized(workerBarriers) { workerBarriers.remove(future) }
+            val removed = synchronized(workerBarriers) { workerBarriers.remove(barrier) }
             if (future.isDone || !removed) return@trySend
             if (closed.get()) {
                 future.completeExceptionally(IllegalStateException("CoreHost closed"))
@@ -558,14 +575,14 @@ class CoreHost(
             }
         }
         if (sent.isFailure) {
-            synchronized(workerBarriers) { workerBarriers.remove(future) }
+            synchronized(workerBarriers) { workerBarriers.remove(barrier) }
             throw IllegalStateException("CoreHost mailbox closed")
         }
         return try {
             future.get(WORKER_BARRIER_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         } catch (e: TimeoutException) {
             future.cancel(false)
-            synchronized(workerBarriers) { workerBarriers.remove(future) }
+            synchronized(workerBarriers) { workerBarriers.remove(barrier) }
             throw IllegalStateException(
                 "CoreHost.runOnWorkerBlocking timed out after ${WORKER_BARRIER_TIMEOUT_SECONDS}s " +
                     "(worker dispatcher may be paused or deadlocked)",
@@ -573,7 +590,7 @@ class CoreHost(
             )
         } catch (e: InterruptedException) {
             future.cancel(false)
-            synchronized(workerBarriers) { workerBarriers.remove(future) }
+            synchronized(workerBarriers) { workerBarriers.remove(barrier) }
             Thread.currentThread().interrupt()
             throw IllegalStateException("CoreHost.runOnWorkerBlocking interrupted", e)
         } catch (e: ExecutionException) {
@@ -653,7 +670,7 @@ class CoreHost(
             LifecycleEffect.EffectCase.SCHEDULE_TIMER -> scheduleTimer(effect.scheduleTimer)
             LifecycleEffect.EffectCase.CANCEL_TIMER -> cancelTimer(effect.cancelTimer)
             LifecycleEffect.EffectCase.NAVIGATE -> {
-                _navigationEvents.tryEmit(effect.navigate)
+                _navigationEvents.trySend(effect.navigate)
             }
             LifecycleEffect.EffectCase.REQUEST_ENTROPY -> {
                 val req = effect.requestEntropy
@@ -1142,10 +1159,14 @@ class CoreHost(
                 for (list in retryNowWaiters.values) list.forEach { it.complete(false) }
                 retryNowWaiters.clear()
             }
-            synchronized(workerBarriers) {
-                workerBarriers.forEach { it.completeExceptionally(IllegalStateException("CoreHost closed")) }
-                workerBarriers.clear()
+            val pendingBarriers = synchronized(workerBarriers) {
+                workerBarriers.toList().also { workerBarriers.clear() }
             }
+            pendingBarriers.forEach { it.onAbort(IllegalStateException("CoreHost closed")) }
+            _navigationEvents.close()
+            _scheduleNavigationEvents.close()
+            _prepareCleanupEvents.close()
+            _restoreComposerEvents.close()
             terminalReopenListeners.clear()
             terminalHistoryRequestListeners.clear()
             terminalHistoryUpdatedListeners.clear()

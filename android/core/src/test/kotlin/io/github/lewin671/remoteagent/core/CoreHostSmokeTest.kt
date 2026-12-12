@@ -606,4 +606,157 @@ class CoreHostSmokeTest {
             h.close()
         }
     }
+
+    @Test
+    fun openStreamLegRejectsEmptyHelloAndStaleOnOpen() = runBlocking {
+        val sentFrames = java.util.concurrent.CopyOnWriteArrayList<ByteArray>()
+        val canceledSockets = java.util.concurrent.atomic.AtomicInteger(0)
+        val listeners = java.util.concurrent.CopyOnWriteArrayList<Pair<okhttp3.WebSocket, okhttp3.WebSocketListener>>()
+        val factory = okhttp3.WebSocket.Factory { req, listener ->
+            object : okhttp3.WebSocket {
+                override fun request() = req
+                override fun queueSize() = 0L
+                override fun send(text: String) = true
+                override fun send(bytes: okio.ByteString): Boolean {
+                    sentFrames.add(bytes.toByteArray())
+                    return true
+                }
+                override fun close(code: Int, reason: String?) = true
+                override fun cancel() { canceledSockets.incrementAndGet() }
+            }.also { ws -> listeners.add(ws to listener) }
+        }
+        val h = host()
+        val remote = Remote(
+            account = Account(server = "https://example.com", deviceId = "dev-1", accountId = "acct-1"),
+            http = okhttp3.OkHttpClient(),
+            socketFactory = factory,
+            sharedCoreHost = h,
+        )
+        try {
+            // 1. Empty helloFrame reports TRANSPORT_ERROR without opening a socket.
+            val emptyClosed = kotlinx.coroutines.CompletableDeferred<StreamClosedEvent>()
+            remote.openStreamLeg(
+                legId = 1L,
+                helloFrame = ByteArray(0),
+                onRawFrame = { _, _ -> },
+                onClosed = { emptyClosed.complete(it) },
+            )
+            val emptyEv = emptyClosed.await()
+            assertEquals(StreamCloseReason.STREAM_CLOSE_REASON_TRANSPORT_ERROR, emptyEv.reason)
+            assertEquals("missing_hello_frame", emptyEv.diagnosticDetail)
+            assertTrue("empty hello must not open WebSocket", listeners.isEmpty())
+
+            // 2. Late onOpen on a superseded leg must cancel that socket without sending hello.
+            remote.openStreamLeg(legId = 2L, helloFrame = byteArrayOf(0x02), onRawFrame = { _, _ -> }, onClosed = {})
+            remote.openStreamLeg(legId = 3L, helloFrame = byteArrayOf(0x03), onRawFrame = { _, _ -> }, onClosed = {})
+            assertEquals(2, listeners.size)
+            val (staleWs, staleListener) = listeners[0]
+            val cancelsBefore = canceledSockets.get()
+            val fakeResp = okhttp3.Response.Builder()
+                .request(staleWs.request())
+                .protocol(okhttp3.Protocol.HTTP_1_1)
+                .code(101)
+                .message("Switching Protocols")
+                .build()
+            staleListener.onOpen(staleWs, fakeResp)
+            assertTrue("stale socket must be cancelled on late onOpen", canceledSockets.get() > cancelsBefore)
+            assertTrue("stale socket must not send helloFrame", sentFrames.isEmpty())
+
+            // 3. Active leg sends hello on onOpen, then close() rejects late onOpen on any new/closed leg.
+            val (liveWs, liveListener) = listeners[1]
+            liveListener.onOpen(liveWs, fakeResp)
+            assertEquals(1, sentFrames.size)
+            assertEquals(0x03.toByte(), sentFrames[0][0])
+
+            remote.close()
+            val cancelsAfterClose = canceledSockets.get()
+            liveListener.onOpen(liveWs, fakeResp)
+            assertTrue("closed remote must cancel socket on late onOpen", canceledSockets.get() > cancelsAfterClose)
+            assertEquals(1, sentFrames.size)
+        } finally {
+            remote.close()
+            h.close()
+        }
+    }
+
+    @Test
+    fun oneShotUiEventsBufferUntilCollected() = runBlocking {
+        val h = host()
+        try {
+            val nav = NavigateEffect.newBuilder().setRoute(NavigateRoute.NAVIGATE_ROUTE_SESSION).setSessionId("s-buf").build()
+            val cleanup = io.github.lewin671.remoteagent.core.proto.PrepareCleanupSessionEffect.newBuilder().setMachineId("m-buf").build()
+            val restore = io.github.lewin671.remoteagent.core.proto.SessionRestoreComposerEffect.newBuilder().setSessionId("s-buf").build()
+            h._navigationEvents.trySend(nav)
+            h._prepareCleanupEvents.trySend(cleanup)
+            h._restoreComposerEvents.trySend(restore)
+
+            assertEquals("s-buf", h.navigationEvents.first().sessionId)
+            assertEquals("m-buf", h.prepareCleanupEvents.first().machineId)
+            assertEquals("s-buf", h.restoreComposerEvents.first().sessionId)
+        } finally {
+            h.close()
+        }
+    }
+
+    @Test
+    fun runCatchingCancellableRethrowsCancellationException() {
+        var threwCancellation = false
+        try {
+            runCatchingCancellable<Unit> { throw kotlinx.coroutines.CancellationException("stop") }
+        } catch (_: kotlinx.coroutines.CancellationException) {
+            threwCancellation = true
+        }
+        assertTrue("CancellationException must not be swallowed", threwCancellation)
+        val failed = runCatchingCancellable<Unit> { throw IllegalStateException("boom") }
+        assertTrue(failed.isFailure)
+    }
+
+    @Test
+    fun closeAbortsInFlightDispatchAndWaitAndPendingRequests() = runBlocking {
+        val h = CoreHost(clock = { nowMs }, monotonic = { 1_000L }, zone = { ZoneId.of("UTC") })
+        val workerBlocked = java.util.concurrent.CountDownLatch(1)
+        val releaseWorker = java.util.concurrent.CountDownLatch(1)
+        try {
+            h.dispatchAction {
+                workerBlocked.countDown()
+                releaseWorker.await(5, java.util.concurrent.TimeUnit.SECONDS)
+            }
+            assertTrue(workerBlocked.await(5, java.util.concurrent.TimeUnit.SECONDS))
+
+            val waitDeferred = this.async(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { h.dispatchAndWait(CoreEvent.getDefaultInstance()) }.exceptionOrNull()
+            }
+            val imgDeferred = this.async(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { h.fetchSessionImage(sessionId = "s1", imageId = "i1") }.exceptionOrNull()
+            }
+            val pushDeferred = this.async(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { h.pushRpc { setTarget = false } }.exceptionOrNull()
+            }
+
+            // Wait until all three requests have registered before closing.
+            kotlinx.coroutines.withTimeout(5_000) {
+                while (
+                    h.pendingWorkerBarriersForTest() == 0 ||
+                    h.pendingImageFetches.isEmpty() ||
+                    h.pendingPushRpcs.isEmpty()
+                ) {
+                    kotlinx.coroutines.yield()
+                }
+            }
+
+            h.close()
+            releaseWorker.countDown()
+
+            val waitErr = kotlinx.coroutines.withTimeout(5_000) { waitDeferred.await() }
+            val imgErr = kotlinx.coroutines.withTimeout(5_000) { imgDeferred.await() }
+            val pushErr = kotlinx.coroutines.withTimeout(5_000) { pushDeferred.await() }
+            assertTrue("dispatchAndWait must fail cleanly on close: $waitErr", waitErr is IllegalStateException)
+            assertTrue("fetchSessionImage must fail cleanly on close: $imgErr", imgErr is CommandException)
+            assertTrue("pushRpc must fail cleanly on close: $pushErr", pushErr is IllegalStateException)
+            assertEquals(0, h.pendingWorkerBarriersForTest())
+        } finally {
+            releaseWorker.countDown()
+            h.close()
+        }
+    }
 }
