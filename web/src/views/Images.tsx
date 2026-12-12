@@ -108,15 +108,33 @@ export function useLocalAttachmentBlob(
       return;
     }
     let alive = true;
+    let loaded = false;
+    let loadedEpoch = attachments.blobClearEpoch;
+    const loadFromStore = () => {
+      const reqEpoch = attachments.blobClearEpoch;
+      void attachments.ensureBlob(ref).then((resolved) => {
+        if (!alive) return;
+        if (resolved) {
+          loaded = true;
+          loadedEpoch = reqEpoch;
+        }
+        setBlob(resolved);
+      });
+    };
     const sync = () => {
+      const curEpoch = attachments.blobClearEpoch;
       const hit = attachments.cachedBlob(ref);
       if (hit) {
+        loaded = true;
+        loadedEpoch = curEpoch;
         if (alive) setBlob(hit);
         return;
       }
-      void attachments.ensureBlob(ref).then((loaded) => {
-        if (alive) setBlob(loaded);
-      });
+      // Do not re-fetch on LRU cache eviction while this component already holds the loaded Blob;
+      // only reload after an explicit clear/release (clearEpoch change) or initial load.
+      if (loaded && curEpoch === loadedEpoch) return;
+      loaded = false;
+      loadFromStore();
     };
     sync();
     const unsub = attachments.subscribeBlobs(sync);

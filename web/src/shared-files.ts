@@ -131,6 +131,10 @@ export class SharedFileExecutor {
     return this.queue;
   }
 
+  get blobClearEpoch(): number {
+    return this.clearEpoch;
+  }
+
   subscribeBlobs(listener: () => void): () => void {
     this.blobListeners.add(listener);
     return () => this.blobListeners.delete(listener);
@@ -337,7 +341,9 @@ export class SharedFileExecutor {
     if (this.writesBlocked) return;
     void this.enqueue(async () => {
       await this.store.deleteLocal(eff.sessionId, eff.fileId).catch(() => undefined);
-      if (this.blobCache.delete(this.key(eff.sessionId, eff.fileId))) this.emitBlobs();
+      this.clearEpoch++;
+      this.blobCache.delete(this.key(eff.sessionId, eff.fileId));
+      this.emitBlobs();
     });
   }
 
@@ -346,7 +352,9 @@ export class SharedFileExecutor {
     void this.enqueue(async () => {
       await this.store.dropSession(eff.sessionId).catch(() => undefined);
       const prefix = eff.sessionId + "\0";
-      if (this.blobCache.deletePrefix(prefix)) this.emitBlobs();
+      this.clearEpoch++;
+      this.blobCache.deletePrefix(prefix);
+      this.emitBlobs();
     });
   }
 

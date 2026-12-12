@@ -12,7 +12,7 @@ import { renderText } from "./core/text";
 import { useLocale } from "./i18n";
 import { Startup } from "./Startup";
 import { RetainedIdentityDeniedScreen } from "./Rejoin";
-import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { Component, lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ExitConfirmDialog, SetupReset } from "./SetupReset";
 import { Remote, errorText } from "./remote";
 import { bindNetworkChanges, type NetworkConnection } from "./transport/network";
@@ -54,7 +54,9 @@ function CoreDrivenApp({
   initialWorkspace?: WorkspaceModule;
 }) {
   const appRoot = useAppRootView(host);
+  useSyncExternalStore(host.subscribeRemote, host.getRemoteVersion);
   const [remote, setRemote] = useState<Remote | null>(() => host.remote ?? null);
+  const activeRemote = remote && !remote.isDisposed && !host.isRemoteDetached(remote) ? remote : null;
   const [workspace, setWorkspace] = useState(initialWorkspace as WorkspaceModule | undefined);
   const activeGen = useRef(0);
 
@@ -105,19 +107,19 @@ function CoreDrivenApp({
   useEffect(() => watchAccountLogout(() => host.externalLogout()), [host]);
 
   useEffect(() => {
-    if (!remote) return;
-    const activeHost = getCoreHost(remote);
+    if (!activeRemote) return;
+    const activeHost = getCoreHost(activeRemote);
     return guardUpdateInput(
       () =>
-        [...remote.approvalReasons.values()].some((text) => text.length > 0) ||
+        [...activeRemote.approvalReasons.values()].some((text) => text.length > 0) ||
         activeHost.hasUnsavedDrafts() ||
         activeHost.hasUnsavedScheduleDrafts(),
     );
-  }, [remote]);
+  }, [activeRemote]);
 
   // Keep Core's foreground state synced across both pre-login (pairing/recovery polls) and active sessions.
   useEffect(() => {
-    if (!remote) {
+    if (!activeRemote) {
       const onVis = () => host.setForeground(!document.hidden);
       const onHide = () => host.setForeground(false);
       document.addEventListener("visibilitychange", onVis);
@@ -139,21 +141,22 @@ function CoreDrivenApp({
       cancelHidden();
       if (!running) return;
       running = false;
-      remote.stop();
+      activeRemote.stop();
     };
     const netBinding = bindNetworkChanges(
-      remote,
+      activeRemote,
       navigator as Navigator & { connection?: NetworkConnection },
       window,
       () => running,
     );
-    const activeHost = getCoreHost(remote);
+    const activeHost = getCoreHost(activeRemote);
     const resume = () => {
       if (document.hidden) return;
       cancelHidden();
       running = true;
       activeHost.setForeground(true);
-      remote.start();
+      activeRemote.start();
+      activeHost.syncBrowserPrefs();
       netBinding.report();
     };
     const visibility = () => {
@@ -180,9 +183,9 @@ function CoreDrivenApp({
       removeEventListener("pagehide", pause);
       removeEventListener("pageshow", resume);
       cancelHidden();
-      remote.stop();
+      activeRemote.stop();
     };
-  }, [host, remote]);
+  }, [host, activeRemote]);
 
   let stageBody: React.ReactNode;
   if (appRoot.stage === AppRootStage.LOADING || appRoot.stage === AppRootStage.UNSPECIFIED) {
@@ -210,16 +213,16 @@ function CoreDrivenApp({
   } else if (appRoot.stage === AppRootStage.REMOVED) {
     stageBody = (
       <Suspense fallback={loading}>
-        <RemovedScreen host={host} remote={remote ?? undefined} />
+        <RemovedScreen host={host} remote={activeRemote ?? undefined} />
       </Suspense>
     );
-  } else if (!remote) {
+  } else if (!activeRemote) {
     stageBody = loading;
   } else {
     const Workspace = workspace?.default ?? WorkspaceFallback;
     stageBody = (
       <Suspense fallback={loading}>
-        <Workspace remote={remote} />
+        <Workspace remote={activeRemote} />
       </Suspense>
     );
   }

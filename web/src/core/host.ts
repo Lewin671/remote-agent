@@ -213,6 +213,9 @@ export class CoreHost {
 
   private readonly screenVersions = new Map<ScreenTarget, number>(ALL_TARGETS.map((t) => [t, 0]));
   private readonly listeners = new Map<ScreenTarget, Set<() => void>>(ALL_TARGETS.map((t) => [t, new Set()]));
+  private readonly remoteListeners = new Set<() => void>();
+  private readonly detachedRemotes = new WeakSet<Remote>();
+  private remoteGeneration = 0;
   private readonly singleCaches = new Map<ScreenTarget, { version: number; key: string; vm: unknown }>();
   private readonly mapCaches = new Map<ScreenTarget, Map<string, { version: number; vm: unknown }>>();
 
@@ -282,6 +285,17 @@ export class CoreHost {
   }
 
   get remote(): Remote | undefined { return this._remote; }
+  get remoteVersion(): number { return this.remoteGeneration; }
+  getRemoteVersion = (): number => this.remoteGeneration;
+  isRemoteDetached(remote: Remote): boolean { return this.detachedRemotes.has(remote); }
+  subscribeRemote = (fn: () => void): (() => void) => {
+    this.remoteListeners.add(fn);
+    return () => this.remoteListeners.delete(fn);
+  };
+  private notifyRemoteChanged(): void {
+    this.remoteGeneration++;
+    for (const fn of this.remoteListeners) fn();
+  }
   get executor(): CoreExecutor | undefined { return this._executor; }
   get navigator(): Go | undefined { return this.go; }
   get isClosed(): boolean { return this.closed; }
@@ -330,12 +344,14 @@ export class CoreHost {
   attachRemote(remote: Remote): void {
     if (this._remote === remote) return;
     const hadRemote = !!this._remote;
-    if (this._remote) {
-      hosts.delete(this._remote);
-      this._remote.dispose(false);
-    }
+    const prev = this._remote;
     this._remote = remote;
     if (!this.explicitExecutor) this._executor = remote;
+    if (prev) {
+      this.detachedRemotes.add(prev);
+      hosts.delete(prev);
+      this.storage.bumpCacheEpoch();
+    }
     hosts.set(remote, this);
     remote.attachHost(this);
     this.storage.syncRemoteSecurityDefaults(remote);
@@ -343,6 +359,8 @@ export class CoreHost {
     this.storage.allowCacheWrites();
     this.media.allowCacheWrites();
     this.storage.markSecurityReadyIfActive();
+    this.notifyRemoteChanged();
+    if (prev) prev.dispose(false);
   }
 
   detachRemote(): void {
@@ -350,13 +368,17 @@ export class CoreHost {
     this._remote = undefined;
     this._executor = this.explicitExecutor;
     if (prev) {
+      this.detachedRemotes.add(prev);
       hosts.delete(prev);
-      prev.dispose(false);
     }
     this.started = false;
     this.startGen++;
     clearInterval(this.clockTimer);
     this.clockTimer = undefined;
+    this.notifyRemoteChanged();
+    if (prev) {
+      prev.dispose(false);
+    }
     this.storage.resetOnDetach();
     this.media.resetOnDetach();
     this.transport.resetOnDetach();
@@ -1259,6 +1281,7 @@ export class CoreHost {
     this.pendingEvents = [];
     this.dirtyTargets.clear();
     for (const set of this.listeners.values()) set.clear();
+    this.remoteListeners.clear();
     this.singleCaches.clear();
     this.mapCaches.clear();
     this.media.dispose();

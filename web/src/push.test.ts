@@ -231,7 +231,8 @@ it("honors isCurrent cancellation in setPushPrefs and guards localStorage.setIte
   await keyStarted.promise;
   current = false;
   resolveKey("AAAA");
-  await work;
+  const canceledApplied = await work;
+  expect(canceledApplied).toBe(false);
   expect(subscribe).not.toHaveBeenCalled();
   expect(setPushSubscription).not.toHaveBeenCalled();
 
@@ -241,7 +242,7 @@ it("honors isCurrent cancellation in setPushPrefs and guards localStorage.setIte
     serviceWorker: { ready: Promise.resolve({ pushManager: { getSubscription: async () => sub } }) },
   });
   vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("QuotaExceededError"); });
-  await expect(setPushPrefs(remote, { attention: true, turns: true, scheduled: true }, () => true)).resolves.toBeUndefined();
+  await expect(setPushPrefs(remote, { attention: true, turns: true, scheduled: true }, () => true)).resolves.toBe(true);
   expect(setPushSubscription).toHaveBeenCalledTimes(1);
 });
 

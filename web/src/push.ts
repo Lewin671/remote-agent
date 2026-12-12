@@ -148,27 +148,27 @@ export function restorePushPrefs(remote: Remote, isCurrent?: () => boolean): Pro
   });
 }
 
-/** Subscribes or unsubscribes to match prefs. */
-export function setPushPrefs(remote: Remote, prefs: PushPrefs, isCurrent: () => boolean = () => true): Promise<void> {
+/** Subscribes or unsubscribes to match prefs. Returns true if synced to the relay for the current account. */
+export function setPushPrefs(remote: Remote, prefs: PushPrefs, isCurrent: () => boolean = () => true): Promise<boolean> {
   return inTurn(async () => {
-    if (!isCurrent()) return;
+    if (!isCurrent()) return false;
     if (Notification.permission !== "granted") {
       const permission = await Notification.requestPermission();
-      if (!isCurrent()) return;
+      if (!isCurrent()) return false;
       if (permission !== "granted") {
         throw new PushSyncError(l10n.t("notifications.the_browser_did_not_allow_notifications"), false);
       }
     }
     const sub = await ensureSubscription(remote, isCurrent);
-    if (!sub || !isCurrent()) return;
+    if (!sub || !isCurrent()) return false;
     await remote.setPushSubscription(JSON.stringify(sub), notifyKinds(prefs));
-    if (isCurrent()) {
-      try {
-        localStorage.setItem(KEY, JSON.stringify(prefs));
-      } catch {
-        /* ignore restricted storage */
-      }
+    if (!isCurrent()) return false;
+    try {
+      localStorage.setItem(KEY, JSON.stringify(prefs));
+    } catch {
+      /* ignore restricted storage */
     }
+    return true;
   });
 }
 

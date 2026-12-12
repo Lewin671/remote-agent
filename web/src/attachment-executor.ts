@@ -330,6 +330,10 @@ export class AttachmentExecutor {
     }
   }
 
+  get blobClearEpoch(): number {
+    return this.clearEpoch;
+  }
+
   subscribeBlobs(listener: () => void): () => void {
     this.blobListeners.add(listener);
     return () => this.blobListeners.delete(listener);
@@ -518,7 +522,10 @@ export class AttachmentExecutor {
       for (const ref of eff.refs) {
         if (this.blobCache.delete(ref)) removed = true;
       }
-      if (removed) this.emitBlobs();
+      if (removed) {
+        this.clearEpoch++;
+        this.emitBlobs();
+      }
     });
   }
 

@@ -32,7 +32,9 @@ import {
   MachineListCardViewSchema,
   MachineSettingsViewModelSchema,
   ModeChoiceViewSchema,
+  NotificationPermissionState,
   NotificationsViewSchema,
+  PushPrefsAppliedEventSchema,
   QuotaSizeChoiceViewSchema,
   SettingsViewModelSchema,
 } from "../gen/remoteagent/core/v1/settings_view_pb";
@@ -851,13 +853,32 @@ describe("Browser notification prefs sync on direct subroute visit and visibilit
       expect(coreHost.viewSettings().notifications?.notifyAttention).toBe(true);
       expect(coreHost.viewSettings().notifications?.pushState).toBe(PushRegistrationState.DISABLED);
 
-      // User grants permission in browser settings and returns to foreground tab.
+      // User grants permission in browser settings and foreground resume syncs prefs.
       permission = "granted";
-      Object.defineProperty(document, "hidden", { value: false, configurable: true });
       await act(async () => {
-        document.dispatchEvent(new Event("visibilitychange"));
+        coreHost.setForeground(true);
+        coreHost.syncBrowserPrefs();
       });
       expect(coreHost.viewSettings().notifications?.pushState).toBe(PushRegistrationState.ACTIVE);
+
+      // Re-hydrating while a push registration failure is active must NOT clobber FAILED state.
+      coreHost.dispatchSettings({
+        case: "pushPrefsApplied",
+        value: create(PushPrefsAppliedEventSchema, {
+          opId: 0n,
+          ok: false,
+          supported: true,
+          permission: NotificationPermissionState.GRANTED,
+          pushState: PushRegistrationState.FAILED,
+          errorDetail: "relay unreachable",
+          retryable: true,
+        }),
+      });
+      expect(coreHost.viewSettings().notifications?.pushState).toBe(PushRegistrationState.FAILED);
+      await act(async () => {
+        coreHost.syncBrowserPrefs();
+      });
+      expect(coreHost.viewSettings().notifications?.pushState).toBe(PushRegistrationState.FAILED);
     } finally {
       await act(async () => { root?.unmount(); });
       root = undefined;

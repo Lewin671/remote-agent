@@ -109,11 +109,6 @@ export default function Workspace({ remote }: { remote: Remote }) {
   const selectedSessionId = activeSessionMeta?.found ? arg : undefined;
   useEffect(() => {
     host.syncBrowserPrefs();
-    const onVis = () => {
-      if (!document.hidden) host.syncBrowserPrefs();
-    };
-    document.addEventListener("visibilitychange", onVis);
-    return () => document.removeEventListener("visibilitychange", onVis);
   }, [host]);
   useEffect(() => {
     if (kind === "tasks" && wide && rest[0] !== "new" && !rest[1]) host.scheduleSelectTask("", "");

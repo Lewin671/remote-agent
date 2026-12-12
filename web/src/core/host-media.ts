@@ -102,6 +102,7 @@ class LazyAttachmentStore implements AttachmentStore {
   private readonly staged = new Map<string, Blob>();
   private _onOpfsDegraded?: () => void;
   private gen = 0;
+  private disposed = false;
 
   constructor(private readonly getRemote: () => Remote | undefined) {}
 
@@ -112,6 +113,11 @@ class LazyAttachmentStore implements AttachmentStore {
     this.loading = undefined;
     this.staged.clear();
     prev?.releaseStorageLock?.();
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    this.reset();
   }
 
   get hasPersistedPreparedImages(): boolean {
@@ -132,6 +138,9 @@ class LazyAttachmentStore implements AttachmentStore {
   }
 
   private loadReal(): Promise<AttachmentStore> {
+    if (this.disposed) {
+      return import("../attachment-store").then((mod) => new mod.MemoryAttachmentStore());
+    }
     if (this.real) return Promise.resolve(this.real);
     if (!this.loading) {
       const gen = this.gen;
@@ -142,7 +151,14 @@ class LazyAttachmentStore implements AttachmentStore {
           store = remote.attachmentStore;
         } else {
           const mod = await import("../attachment-store");
+          if (this.disposed) {
+            return new mod.MemoryAttachmentStore();
+          }
           store = remote ? new mod.WebAttachmentStore(remote.account) : new mod.MemoryAttachmentStore();
+        }
+        if (this.disposed) {
+          store.releaseStorageLock?.();
+          return store;
         }
         if (this.gen !== gen) {
           store.releaseStorageLock?.();
@@ -161,8 +177,19 @@ class LazyAttachmentStore implements AttachmentStore {
   }
 
   async acquireStorageLock(): Promise<boolean> {
+    if (this.disposed) return false;
+    const gen = this.gen;
     const store = await this.loadReal();
-    return store.acquireStorageLock ? store.acquireStorageLock() : true;
+    if (this.disposed || this.gen !== gen) {
+      store.releaseStorageLock?.();
+      return false;
+    }
+    const owned = store.acquireStorageLock ? await store.acquireStorageLock() : true;
+    if (this.disposed || this.gen !== gen) {
+      store.releaseStorageLock?.();
+      return false;
+    }
+    return owned;
   }
 
   releaseStorageLock(): void {
@@ -289,7 +316,7 @@ export class HostMediaBridge {
     } else if (opts.remote?.attachmentStore) {
       attStore = opts.remote.attachmentStore;
     } else {
-      this.lazyAttachmentStore = new LazyAttachmentStore(() => this.host.remote);
+      this.lazyAttachmentStore = new LazyAttachmentStore(() => (this.host.isClosed ? undefined : this.host.remote));
       attStore = this.lazyAttachmentStore;
     }
     attStore.onOpfsDegraded = () => this.onAttachmentStorageDegraded();
@@ -417,7 +444,7 @@ export class HostMediaBridge {
     this.detachGen++;
     this.attachmentConfigured = false;
     if (this.lazyAttachmentStore) {
-      this.lazyAttachmentStore.reset();
+      this.lazyAttachmentStore.dispose();
     } else {
       this.attachments.store.releaseStorageLock?.();
     }
@@ -457,7 +484,7 @@ export class HostMediaBridge {
     this.restoreComposerListeners.clear();
     this.rejectImageWaiters();
     if (this.lazyAttachmentStore) {
-      this.lazyAttachmentStore.reset();
+      this.lazyAttachmentStore.dispose();
     } else {
       this.attachments.store.releaseStorageLock?.();
     }

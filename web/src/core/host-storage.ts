@@ -241,6 +241,10 @@ export class HostStorageBridge {
   markBootstrapped(): void { this.bootstrapped = true; }
   trackOpenScheduleFormKey(formKey: string): void { if (formKey) this.openFormKeys.add(formKey); }
 
+  bumpCacheEpoch(): void {
+    this.cacheEpoch++;
+  }
+
   syncRemoteSecurityDefaults(remote: Remote): void {
     this.secExec?.setAccountDefaults({
       defaultServer: remote.account.server,
@@ -721,13 +725,13 @@ export class HostStorageBridge {
               nextPrefs,
               () => !this.cacheWritesBlocked && !this.host.isClosed && this.cacheEpoch === epoch && this.host.remote === remote,
             ).then(
-              () => {
-                if (!this.host.isClosed && this.cacheEpoch === epoch) {
+              (applied) => {
+                if (applied && !this.host.isClosed && this.cacheEpoch === epoch && this.host.remote === remote) {
                   this.host.dispatchSettings({ case: "pushPrefsApplied", value: buildApplied(true) });
                 }
               },
               (err) => {
-                if (!this.host.isClosed && this.cacheEpoch === epoch) {
+                if (!this.host.isClosed && this.cacheEpoch === epoch && this.host.remote === remote) {
                   const retryable = typeof (err as { retryable?: unknown })?.retryable === "boolean"
                     ? Boolean((err as { retryable?: boolean }).retryable)
                     : false;

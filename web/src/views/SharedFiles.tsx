@@ -4,7 +4,6 @@ import {
   useEffect,
   useRef,
   useState,
-  useSyncExternalStore,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
@@ -65,16 +64,50 @@ function useLocalBlob(
 ): Blob | undefined {
   const executor = remote ? getCoreHost(remote).sharedFiles : undefined;
   const isDownloaded = file.status === SharedFileCardStatus.DOWNLOADED;
-  useEffect(() => {
-    if (executor && isDownloaded) {
-      void executor.ensureBlob(sessionId, file.fileId, { reportMissing: true });
-    }
-  }, [executor, isDownloaded, sessionId, file.fileId]);
-
-  return useSyncExternalStore(
-    (cb) => (executor ? executor.subscribeBlobs(cb) : () => undefined),
-    () => (isDownloaded ? executor?.cachedBlob(sessionId, file.fileId) : undefined),
+  const [blob, setBlob] = useState<Blob | undefined>(() =>
+    executor && isDownloaded ? executor.cachedBlob(sessionId, file.fileId) : undefined,
   );
+  useEffect(() => {
+    if (!executor || !isDownloaded) {
+      setBlob(undefined);
+      return;
+    }
+    let alive = true;
+    let loaded = false;
+    let loadedEpoch = executor.blobClearEpoch;
+    const load = () => {
+      const reqEpoch = executor.blobClearEpoch;
+      void executor.ensureBlob(sessionId, file.fileId, { reportMissing: true }).then((resolved) => {
+        if (!alive) return;
+        if (resolved) {
+          loaded = true;
+          loadedEpoch = reqEpoch;
+        }
+        setBlob(resolved);
+      });
+    };
+    const sync = () => {
+      const curEpoch = executor.blobClearEpoch;
+      const hit = executor.cachedBlob(sessionId, file.fileId);
+      if (hit) {
+        loaded = true;
+        loadedEpoch = curEpoch;
+        if (alive) setBlob(hit);
+        return;
+      }
+      // Retain mounted card's loaded blob across LRU cache evictions; only reload/clear when deleted/cleared.
+      if (loaded && curEpoch === loadedEpoch) return;
+      loaded = false;
+      load();
+    };
+    sync();
+    const unsub = executor.subscribeBlobs(sync);
+    return () => {
+      alive = false;
+      unsub();
+    };
+  }, [executor, isDownloaded, sessionId, file.fileId]);
+  return blob;
 }
 
 function useLocalMediaThumb(
@@ -516,6 +549,9 @@ export function SharedFileCard({
         break;
       case SharedFileMenuAction.SHARE:
         if (blob) void systemShareBlob(blob, displayName, file.webPreviewMime, onToast);
+        else void host.sharedFiles.ensureBlob(sessionId, file.fileId, { reportMissing: true }).then((b) => {
+          if (b) void systemShareBlob(b, displayName, file.webPreviewMime, onToast);
+        });
         break;
       case SharedFileMenuAction.DELETE_LOCAL:
         host.sharedFileDeleteLocal(sessionId, file.fileId);
