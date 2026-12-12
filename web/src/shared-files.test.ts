@@ -32,6 +32,7 @@ import { hashBlobStreaming } from "./shared-file-sha256";
 import {
   bytesToHex,
   decodeSegment,
+  DELIVER_CLEANUP_DELAY_MS,
   MemorySharedFileStore,
   OpfsSharedFileStore,
   parsePartialMeta,
@@ -43,7 +44,7 @@ import {
   type SharedFileStore,
   type WriteChunkParams,
 } from "./shared-file-store";
-import { SharedFileExecutor, WEB_LOCAL_CACHE_MAX_BYTES } from "./shared-files";
+import { DELIVER_REVOKE_DELAY_MS, saveBlobAsDownload, SharedFileExecutor, WEB_LOCAL_CACHE_MAX_BYTES } from "./shared-files";
 
 async function sha256Of(data: Uint8Array): Promise<Uint8Array> {
   const buf = new ArrayBuffer(data.byteLength);
@@ -831,6 +832,225 @@ describe("CoreHost real Core WASM shared-file smoke test", () => {
       expect(await baseStore.scanLocal()).toEqual([]);
     } finally {
       host.dispose();
+    }
+  });
+
+  it("moves OPFS .part to .delivering on deliverOnly so browser reads succeed and cleans up after grace window or reload", async () => {
+    vi.useFakeTimers();
+    try {
+      // Minimal in-memory OPFS directory mock where File snapshots read live from the underlying OPFS entry.
+      type DirMap = Map<string, Uint8Array | DirMap>;
+      const rootMap: DirMap = new Map();
+      const makeDir = (name: string, map: DirMap): FileSystemDirectoryHandle => {
+        const makeFileHandle = (fname: string): FileSystemFileHandle => ({
+          kind: "file",
+          name: fname,
+          async createWritable(opts?: { keepExistingData?: boolean }) {
+            let buf = opts?.keepExistingData && map.get(fname) instanceof Uint8Array
+              ? new Uint8Array(map.get(fname) as Uint8Array)
+              : new Uint8Array(0);
+            return {
+              async write(chunk: unknown) {
+                if (typeof chunk === "string") {
+                  buf = new TextEncoder().encode(chunk);
+                  return;
+                }
+                if (chunk instanceof Uint8Array) {
+                  buf = chunk.slice();
+                  return;
+                }
+                const rec = chunk as { type: string; position?: number; data: Uint8Array };
+                const pos = rec.position ?? 0;
+                const end = pos + rec.data.byteLength;
+                const next = new Uint8Array(Math.max(buf.byteLength, end));
+                next.set(buf);
+                next.set(rec.data, pos);
+                buf = next;
+              },
+              async truncate(size: number) {
+                const next = new Uint8Array(size);
+                next.set(buf.subarray(0, size));
+                buf = next;
+              },
+              async close() {
+                map.set(fname, buf);
+              },
+              async abort() {},
+            };
+          },
+          async getFile() {
+            const existing = map.get(fname);
+            if (!(existing instanceof Uint8Array)) {
+              const err = new Error("missing");
+              err.name = "NotFoundError";
+              throw err;
+            }
+            // Simulate Chromium OPFS File handle: reading fails if the backing entry was deleted.
+            return {
+              get size() {
+                const cur = map.get(fname);
+                return cur instanceof Uint8Array ? cur.byteLength : 0;
+              },
+              type: "",
+              async arrayBuffer() {
+                const cur = map.get(fname);
+                if (!(cur instanceof Uint8Array)) throw new Error("ERR_FILE_NOT_FOUND");
+                return cur.slice().buffer;
+              },
+              slice(start?: number, end?: number) {
+                return {
+                  get size() {
+                    const cur = map.get(fname);
+                    if (!(cur instanceof Uint8Array)) return 0;
+                    return cur.subarray(start ?? 0, end ?? cur.byteLength).byteLength;
+                  },
+                  async arrayBuffer() {
+                    const cur = map.get(fname);
+                    if (!(cur instanceof Uint8Array)) throw new Error("ERR_FILE_NOT_FOUND");
+                    return cur.slice(start ?? 0, end ?? cur.byteLength).buffer;
+                  },
+                };
+              },
+            } as unknown as File;
+          },
+          async move(newName: string) {
+            const cur = map.get(fname);
+            if (!(cur instanceof Uint8Array)) throw new Error("missing");
+            map.delete(fname);
+            map.set(newName, cur);
+          },
+        } as unknown as FileSystemFileHandle);
+
+        return {
+          kind: "directory",
+          name,
+          async getDirectoryHandle(sub: string, opts?: { create?: boolean }) {
+            let next = map.get(sub);
+            if (!next) {
+              if (!opts?.create) {
+                const err = new Error("missing");
+                err.name = "NotFoundError";
+                throw err;
+              }
+              next = new Map();
+              map.set(sub, next);
+            }
+            return makeDir(sub, next as DirMap);
+          },
+          async getFileHandle(fname: string, opts?: { create?: boolean }) {
+            if (!map.has(fname)) {
+              if (!opts?.create) {
+                const err = new Error("missing");
+                err.name = "NotFoundError";
+                throw err;
+              }
+              map.set(fname, new Uint8Array());
+            }
+            return makeFileHandle(fname);
+          },
+          async removeEntry(entryName: string) {
+            map.delete(entryName);
+          },
+          async *entries() {
+            for (const [k, v] of map.entries()) {
+              yield [k, v instanceof Uint8Array ? makeFileHandle(k) : makeDir(k, v)];
+            }
+          },
+        } as unknown as FileSystemDirectoryHandle;
+      };
+
+      vi.stubGlobal("navigator", {
+        storage: { getDirectory: async () => makeDir("", rootMap) },
+      });
+
+      const store = new OpfsSharedFileStore();
+      const events: MediaEvent["event"][] = [];
+      let deliveredBlob: Blob | undefined;
+      const exec = new SharedFileExecutor({
+        store,
+        onEvent: (ev) => events.push(ev),
+        onDeliverOnly: (blob) => { deliveredBlob = blob; },
+      });
+
+      const payload = new Uint8Array([10, 20, 30, 40, 50, 60]);
+      const digest = await sha256Of(payload);
+      exec.handleWriteChunk(
+        create(SharedFileWriteChunkEffectSchema, {
+          opId: 1n,
+          sessionId: "s-big",
+          fileId: "f-big",
+          displayName: "movie.bin",
+          offset: 0n,
+          data: payload,
+          totalSizeBytes: BigInt(payload.byteLength),
+          chunkBytes: 16,
+          committedOffset: BigInt(payload.byteLength),
+          expectedSha256: digest,
+          resetPartial: true,
+        }),
+      );
+      exec.handleVerifyAndCommit(
+        create(SharedFileVerifyAndCommitEffectSchema, {
+          opId: 2n,
+          sessionId: "s-big",
+          fileId: "f-big",
+          displayName: "movie.bin",
+          totalSizeBytes: BigInt(payload.byteLength),
+          expectedSha256: digest,
+          deliverOnly: true,
+        }),
+      );
+      await exec.whenIdle();
+
+      expect(deliveredBlob).toBeDefined();
+      // .part and .meta.json are gone, .delivering holds the file for the browser's async download read.
+      expect(await store.readPartialBlob("s-big", "f-big")).toBeUndefined();
+      const sessionDir = (rootMap.get("remote-agent-shared-files") as DirMap).get(safeSegment("s-big")) as DirMap;
+      const namesAfterDeliver = [...sessionDir.keys()];
+      expect(namesAfterDeliver.some((n) => n.endsWith(".delivering"))).toBe(true);
+      expect(namesAfterDeliver.some((n) => n.endsWith(".part") || n.endsWith(".meta.json"))).toBe(false);
+
+      // Browser reads the blob asynchronously AFTER handleVerifyAndCommit returns -> must succeed!
+      expect(new Uint8Array(await deliveredBlob!.arrayBuffer())).toEqual(payload);
+      // Active .delivering is ignored by scanLocal() and NOT prematurely deleted.
+      expect(await store.scanLocal()).toEqual([]);
+      expect([...sessionDir.keys()].some((n) => n.endsWith(".delivering"))).toBe(true);
+
+      // After grace period expires, deferred cleanup deletes .delivering.
+      await vi.advanceTimersByTimeAsync(DELIVER_CLEANUP_DELAY_MS);
+      expect([...sessionDir.keys()]).toEqual([]);
+
+      // Simulate orphaned .delivering left over from a previous tab crash/reload -> pruned by fresh store's scanLocal().
+      sessionDir.set(`${safeSegment("f-stale")}.1.delivering`, payload);
+      const freshStore = new OpfsSharedFileStore();
+      expect(await freshStore.scanLocal()).toEqual([]);
+      expect(sessionDir.has(`${safeSegment("f-stale")}.1.delivering`)).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps saveBlobAsDownload ObjectURL alive for 60s before revoking", async () => {
+    vi.useFakeTimers();
+    const createUrl = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:large-file");
+    const revokeUrl = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+    const click = vi.fn();
+    const remove = vi.fn();
+    const appendChild = vi.fn();
+    vi.stubGlobal("document", {
+      createElement: () => ({ href: "", download: "", style: {}, click, remove }),
+      body: { appendChild },
+    });
+    try {
+      saveBlobAsDownload(new Blob([new Uint8Array([1, 2, 3])], { type: "application/octet-stream" }), "large.bin");
+      expect(createUrl).toHaveBeenCalledTimes(1);
+      expect(click).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(revokeUrl).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(DELIVER_REVOKE_DELAY_MS - 10_000);
+      expect(revokeUrl).toHaveBeenCalledWith("blob:large-file");
+    } finally {
+      vi.useRealTimers();
     }
   });
 });

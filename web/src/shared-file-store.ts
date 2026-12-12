@@ -6,6 +6,8 @@ import { fromHex as hexToBytes, hex as bytesToHex } from "./crypto";
 
 export { bytesToHex, hexToBytes };
 export const SHARED_FILE_META_VERSION = 2;
+/** Keep OPFS `.delivering` files alive longer than the 60s ObjectURL revoke grace window. */
+export const DELIVER_CLEANUP_DELAY_MS = 65_000;
 
 export interface SharedFilePartialMeta {
   v: 2;
@@ -54,6 +56,7 @@ export interface SharedFileStore {
   inspectDisk(): Promise<DiskInspectResult>;
   writeChunk(params: WriteChunkParams): Promise<void>;
   readPartialBlob(sessionId: string, fileId: string): Promise<Blob | undefined>;
+  detachPartialForDelivery?(sessionId: string, fileId: string, totalSizeBytes: number): Promise<Blob | undefined>;
   commitPartial(sessionId: string, fileId: string, totalSizeBytes: number): Promise<Blob>;
   getCompletedBlob(sessionId: string, fileId: string): Promise<Blob | undefined>;
   deletePartial(sessionId: string, fileId: string): Promise<void>;
@@ -253,6 +256,17 @@ export class MemorySharedFileStore implements SharedFileStore {
     return new Blob(chunksToBlobParts(rec.chunks, rec.length), { type: "application/octet-stream" });
   }
 
+  async detachPartialForDelivery(sessionId: string, fileId: string, totalSizeBytes: number): Promise<Blob | undefined> {
+    const k = this.key(sessionId, fileId);
+    const prev = this.partials.get(k);
+    if (!prev) return undefined;
+    const parts = totalSizeBytes === 0 ? [] : chunksToBlobParts(prev.chunks, totalSizeBytes);
+    const blob = new Blob(parts, { type: "application/octet-stream" });
+    this.usedBytes = Math.max(0, this.usedBytes - prev.length);
+    this.partials.delete(k);
+    return blob;
+  }
+
   async commitPartial(sessionId: string, fileId: string, totalSizeBytes: number): Promise<Blob> {
     const k = this.key(sessionId, fileId);
     const prevPartial = this.partials.get(k);
@@ -364,6 +378,28 @@ async function writeOpfs(
 export class OpfsSharedFileStore implements SharedFileStore {
   private readonly fallback = new MemorySharedFileStore();
   private opfsDisabled = false;
+  private readonly activeDeliveries = new Map<string, ReturnType<typeof setTimeout>>();
+  private readonly activePartDeliveries = new Map<string, ReturnType<typeof setTimeout>>();
+  private deliverySeq = 0;
+
+  private cancelDeliveryTimers(prefix?: string) {
+    for (const map of [this.activeDeliveries, this.activePartDeliveries]) {
+      for (const [key, timer] of [...map.entries()]) {
+        if (prefix && !key.startsWith(prefix)) continue;
+        clearTimeout(timer);
+        map.delete(key);
+      }
+    }
+  }
+
+  private cancelPartDelivery(sessionId: string, fileId: string) {
+    const key = `${safeSegment(sessionId)}/${this.names(fileId).part}`;
+    const timer = this.activePartDeliveries.get(key);
+    if (timer !== undefined) {
+      clearTimeout(timer);
+      this.activePartDeliveries.delete(key);
+    }
+  }
 
   private async opfsRoot(create: boolean): Promise<FileSystemDirectoryHandle | undefined> {
     if (this.opfsDisabled) return undefined;
@@ -418,6 +454,15 @@ export class OpfsSharedFileStore implements SharedFileStore {
               if (!s) { s = {}; bySeg.set(seg, s); }
               return s;
             };
+            if (name.endsWith(".delivering")) {
+              if (!this.activeDeliveries.has(`${dirName}/${name}`)) {
+                await removeEntryQuiet(handle as FileSystemDirectoryHandle, name);
+              }
+              continue;
+            }
+            if (name.endsWith(".part") && this.activePartDeliveries.has(`${dirName}/${name}`)) {
+              continue;
+            }
             if (name.endsWith(".bin")) slot(name.slice(0, -4)).bin = fh;
             else if (name.endsWith(".part")) slot(name.slice(0, -5)).part = fh;
             else if (name.endsWith(".meta.json")) slot(name.slice(0, -10)).meta = fh;
@@ -460,6 +505,7 @@ export class OpfsSharedFileStore implements SharedFileStore {
   }
 
   async writeChunk(params: WriteChunkParams): Promise<void> {
+    this.cancelPartDelivery(params.sessionId, params.fileId);
     const dir = await this.sessionDir(params.sessionId, true);
     if (!dir) return this.fallback.writeChunk(params);
     const { part, meta } = this.names(params.fileId);
@@ -491,7 +537,66 @@ export class OpfsSharedFileStore implements SharedFileStore {
     }
   }
 
+  async detachPartialForDelivery(sessionId: string, fileId: string, totalSizeBytes: number): Promise<Blob | undefined> {
+    if (totalSizeBytes <= 0) {
+      await this.deletePartial(sessionId, fileId);
+      return new Blob([], { type: "application/octet-stream" });
+    }
+    const dir = await this.sessionDir(sessionId, false);
+    if (!dir) return this.fallback.detachPartialForDelivery(sessionId, fileId, totalSizeBytes);
+    const { part, meta } = this.names(fileId);
+    let partHandle: FileSystemFileHandle;
+    try {
+      partHandle = await dir.getFileHandle(part);
+    } catch (e) {
+      if (isNotFound(e)) return this.fallback.detachPartialForDelivery(sessionId, fileId, totalSizeBytes);
+      rethrowQuota(e);
+    }
+    await this.fallback.deletePartial(sessionId, fileId);
+    try {
+      const partFile = await partHandle.getFile();
+      if (partFile.size > totalSizeBytes && typeof partHandle.createWritable === "function") {
+        await writeOpfs(partHandle, true, async (w) => {
+          await w.truncate(totalSizeBytes);
+        });
+      }
+      await removeEntryQuiet(dir, meta);
+      const dirSeg = safeSegment(sessionId);
+      const movable = partHandle as FileSystemFileHandle & { move?: (newName: string) => Promise<void> };
+      if (typeof movable.move === "function") {
+        const deliverName = `${safeSegment(fileId)}.${++this.deliverySeq}.delivering`;
+        await movable.move(deliverName);
+        const deliverHandle = await dir.getFileHandle(deliverName);
+        const deliverFile = await deliverHandle.getFile();
+        const key = `${dirSeg}/${deliverName}`;
+        const timer = setTimeout(() => {
+          this.activeDeliveries.delete(key);
+          void removeEntryQuiet(dir, deliverName);
+        }, DELIVER_CLEANUP_DELAY_MS);
+        this.activeDeliveries.set(key, timer);
+        return deliverFile.size === totalSizeBytes
+          ? deliverFile
+          : deliverFile.slice(0, totalSizeBytes, "application/octet-stream");
+      }
+      // Browser lacks OPFS move(): keep .part alive during the download grace window and hide from scanLocal().
+      const deliverFile = await partHandle.getFile();
+      const key = `${dirSeg}/${part}`;
+      this.cancelPartDelivery(sessionId, fileId);
+      const timer = setTimeout(() => {
+        this.activePartDeliveries.delete(key);
+        void removeEntryQuiet(dir, part);
+      }, DELIVER_CLEANUP_DELAY_MS);
+      this.activePartDeliveries.set(key, timer);
+      return deliverFile.size === totalSizeBytes
+        ? deliverFile
+        : deliverFile.slice(0, totalSizeBytes, "application/octet-stream");
+    } catch (e) {
+      rethrowQuota(e);
+    }
+  }
+
   async commitPartial(sessionId: string, fileId: string, totalSizeBytes: number): Promise<Blob> {
+    this.cancelPartDelivery(sessionId, fileId);
     const dir = await this.sessionDir(sessionId, true);
     if (!dir) return this.fallback.commitPartial(sessionId, fileId, totalSizeBytes);
     const { part, meta, bin } = this.names(fileId);
@@ -563,6 +668,7 @@ export class OpfsSharedFileStore implements SharedFileStore {
   }
 
   async deletePartial(sessionId: string, fileId: string): Promise<void> {
+    this.cancelPartDelivery(sessionId, fileId);
     await this.fallback.deletePartial(sessionId, fileId);
     const dir = await this.sessionDir(sessionId, false);
     if (!dir) return;
@@ -572,6 +678,7 @@ export class OpfsSharedFileStore implements SharedFileStore {
   }
 
   async deleteLocal(sessionId: string, fileId: string): Promise<void> {
+    this.cancelPartDelivery(sessionId, fileId);
     await this.fallback.deleteLocal(sessionId, fileId);
     const dir = await this.sessionDir(sessionId, false);
     if (!dir) return;
@@ -582,12 +689,14 @@ export class OpfsSharedFileStore implements SharedFileStore {
   }
 
   async dropSession(sessionId: string): Promise<void> {
+    this.cancelDeliveryTimers(`${safeSegment(sessionId)}/`);
     await this.fallback.dropSession(sessionId);
     const root = await this.opfsRoot(false);
     if (root) await removeEntryQuiet(root, safeSegment(sessionId), true);
   }
 
   async clearAll(): Promise<void> {
+    this.cancelDeliveryTimers();
     await this.fallback.clearAll();
     if (typeof navigator === "undefined" || typeof navigator.storage?.getDirectory !== "function") return;
     try { await removeEntryQuiet(await navigator.storage.getDirectory(), ROOT_DIR, true); } catch { /* ignore */ }

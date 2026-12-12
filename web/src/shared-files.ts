@@ -19,10 +19,12 @@ import {
   type SharedFileWriteChunkEffect,
 } from "./gen/remoteagent/core/v1/shared_files_pb";
 import { hashBlobStreaming, PartialTruncatedError } from "./shared-file-sha256";
-import { hasQuotaExceeded, sharedFileStore, type SharedFileStore } from "./shared-file-store";
+import { DELIVER_CLEANUP_DELAY_MS, hasQuotaExceeded, sharedFileStore, type SharedFileStore } from "./shared-file-store";
 
 /** Files strictly larger than 50 MiB are delivered directly via browser save without local caching. */
 export const WEB_LOCAL_CACHE_MAX_BYTES = 52_428_800n;
+/** Keep download ObjectURLs alive long enough for large >50 MiB browser saves to start reading. */
+export const DELIVER_REVOKE_DELAY_MS = 60_000;
 
 /** Triggers a generic browser download save with forced application/octet-stream MIME type. */
 export function saveBlobAsDownload(blob: Blob, safeFileName: string) {
@@ -36,7 +38,7 @@ export function saveBlobAsDownload(blob: Blob, safeFileName: string) {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  setTimeout(() => URL.revokeObjectURL(url), DELIVER_REVOKE_DELAY_MS);
 }
 
 function classifyIOError(err: unknown): { errorKind: SharedFileIOErrorKind; errorDetail: string } {
@@ -270,14 +272,29 @@ export class SharedFileExecutor {
             } else if (epoch !== this.blockEpoch || this.writesBlocked) {
               return;
             } else if (eff.deliverOnly) {
-              const deliverBlob =
-                totalSize === 0 || !partial
-                  ? new Blob([], { type: "application/octet-stream" })
-                  : partial.size === totalSize
+              let deliverBlob: Blob;
+              if (totalSize === 0 || !partial) {
+                deliverBlob = new Blob([], { type: "application/octet-stream" });
+                await this.store.deletePartial(eff.sessionId, eff.fileId).catch(() => undefined);
+              } else if (this.store.detachPartialForDelivery) {
+                const detached = await this.store.detachPartialForDelivery(eff.sessionId, eff.fileId, totalSize);
+                deliverBlob =
+                  detached ??
+                  (partial.size === totalSize
+                    ? partial
+                    : partial.slice(0, totalSize, "application/octet-stream"));
+              } else {
+                deliverBlob =
+                  partial.size === totalSize
                     ? partial
                     : partial.slice(0, totalSize, "application/octet-stream");
+                const sid = eff.sessionId;
+                const fid = eff.fileId;
+                setTimeout(() => {
+                  void this.store.deletePartial(sid, fid).catch(() => undefined);
+                }, DELIVER_CLEANUP_DELAY_MS);
+              }
               this.onDeliverOnly(deliverBlob, eff.displayName);
-              await this.store.deletePartial(eff.sessionId, eff.fileId).catch(() => undefined);
               ok = true;
             } else {
               const committed = await this.store.commitPartial(eff.sessionId, eff.fileId, totalSize);

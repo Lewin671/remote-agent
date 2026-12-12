@@ -487,6 +487,7 @@ export class WebAttachmentStore implements AttachmentStore {
   private blobKey?: CryptoKey;
   private _storageOwned = true;
   private lockAttempted = false;
+  private lockReleased = false;
   private lockPromise?: Promise<boolean>;
   private releaseLockFn?: () => void;
   onOpfsDegraded?: () => void;
@@ -518,6 +519,7 @@ export class WebAttachmentStore implements AttachmentStore {
 
   /** Acquires exclusive multi-tab ownership via Web Locks (M5). Non-owner tabs stay memory-only. */
   async acquireStorageLock(): Promise<boolean> {
+    if (this.lockReleased) return false;
     if (this.lockAttempted) return this._storageOwned;
     if (this.lockPromise) return this.lockPromise;
     if (!this.useIdb()) {
@@ -546,7 +548,7 @@ export class WebAttachmentStore implements AttachmentStore {
       };
       void Promise.resolve(
         locks.request(lockName, { ifAvailable: true }, (lock) => {
-          if (!lock) {
+          if (!lock || this.lockReleased) {
             done(false);
             return;
           }
@@ -556,13 +558,14 @@ export class WebAttachmentStore implements AttachmentStore {
           });
         }),
       ).catch(() => {
-        done(true);
+        done(!this.lockReleased);
       });
     });
     return this.lockPromise;
   }
 
   releaseStorageLock(): void {
+    this.lockReleased = true;
     const fn = this.releaseLockFn;
     this.releaseLockFn = undefined;
     fn?.();

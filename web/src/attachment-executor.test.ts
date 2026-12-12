@@ -1,10 +1,12 @@
 // @vitest-environment happy-dom
 import { create } from "@bufbuild/protobuf";
 import { demoMachines } from "./test/remote-fixture";
-import { IDBKeyRange } from "fake-indexeddb";
+import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AttachmentExecutor } from "./attachment-executor";
 import { MemoryAttachmentStore, WebAttachmentStore } from "./attachment-store";
+import { CoreHost } from "./core/host";
+import { Remote } from "./remote";
 import { ScreenTarget, type MediaEvent } from "./gen/remoteagent/core/v1/app_pb";
 import { deferred, waitForScreen } from "./test/wait";
 import {
@@ -999,5 +1001,112 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
     const { readFileSync } = await import("node:fs");
     const src = readFileSync("src/core/host-media.ts", "utf8");
     expect(src).not.toMatch(/^\s*import\s+(?!type\b)[^;]*from\s+["']\.\.\/attachment-store["']/m);
+  });
+
+  it("resets LazyAttachmentStore on detach, releases old Web Lock after drain, and rebinds to new account", async () => {
+    const idb = new IDBFactory();
+    vi.stubGlobal("indexedDB", idb);
+    const heldLocks = new Set<string>();
+    const requestedLocks: string[] = [];
+    const releasedLocks: string[] = [];
+    let probeCount = 0;
+
+    const fakeLocks: Pick<LockManager, "request"> = {
+      request(name: string, optsOrCb: unknown, maybeCb?: unknown) {
+        const cb = (typeof optsOrCb === "function" ? optsOrCb : maybeCb) as (lock: Lock | null) => Promise<void> | void;
+        requestedLocks.push(name);
+        if (heldLocks.has(name)) return Promise.resolve(cb(null));
+        heldLocks.add(name);
+        return Promise.resolve(cb({ name, mode: "exclusive" } as Lock)).finally(() => {
+          heldLocks.delete(name);
+          releasedLocks.push(name);
+        });
+      },
+    };
+
+    const opfsFiles = new Map<string, Uint8Array>();
+    const makeBlobsDir = (): FileSystemDirectoryHandle => ({
+      kind: "directory",
+      name: "blobs",
+      async getFileHandle(name: string, opts?: { create?: boolean }) {
+        if (!opfsFiles.has(name)) {
+          if (!opts?.create) {
+            const err = new Error("missing");
+            err.name = "NotFoundError";
+            throw err;
+          }
+          if (name === ".probe") probeCount++;
+          opfsFiles.set(name, new Uint8Array());
+        }
+        return {
+          kind: "file",
+          name,
+          async createWritable() {
+            return { write: async () => undefined, close: async () => undefined, abort: async () => undefined };
+          },
+          async getFile() {
+            return new File([new Uint8Array(opfsFiles.get(name) ?? [])], name);
+          },
+        } as unknown as FileSystemFileHandle;
+      },
+      async removeEntry(name: string) { opfsFiles.delete(name); },
+      async *entries() { for (const k of opfsFiles.keys()) yield [k, { kind: "file", name: k }]; },
+    } as unknown as FileSystemDirectoryHandle);
+
+    const makeRoot = (): FileSystemDirectoryHandle => ({
+      kind: "directory",
+      name: "",
+      async getDirectoryHandle(name: string) {
+        if (name === "remote-agent-attachments") {
+          return {
+            kind: "directory",
+            name,
+            async getDirectoryHandle() { return makeBlobsDir(); },
+          } as unknown as FileSystemDirectoryHandle;
+        }
+        return makeBlobsDir();
+      },
+      async removeEntry() { opfsFiles.clear(); },
+    } as unknown as FileSystemDirectoryHandle);
+
+    vi.stubGlobal("navigator", {
+      locks: fakeLocks,
+      storage: { getDirectory: async () => makeRoot() },
+      userAgent: "TestAgent",
+      onLine: true,
+    });
+
+    class AccountRemote extends Remote {
+      constructor(server: string, deviceId: string) {
+        super({ server, deviceId });
+      }
+      override securityConfig() { return undefined; }
+    }
+
+    const host = new CoreHost(undefined);
+    try {
+      const remoteA = new AccountRemote("https://a.example.com", "dev-a");
+      host.attachRemote(remoteA);
+      await host.media.acquireAndProbeStorage();
+      expect(heldLocks.has("ra-draft-owner:https://a.example.com:dev-a")).toBe(true);
+      expect(probeCount).toBe(1);
+
+      // Detach account A and immediately attach account B + acquireAndProbeStorage.
+      host.detachRemote();
+      const remoteB = new AccountRemote("https://b.example.com", "dev-b");
+      host.attachRemote(remoteB);
+      await host.media.acquireAndProbeStorage();
+
+      expect(releasedLocks).toContain("ra-draft-owner:https://a.example.com:dev-a");
+      expect(heldLocks.has("ra-draft-owner:https://a.example.com:dev-a")).toBe(false);
+      expect(heldLocks.has("ra-draft-owner:https://b.example.com:dev-b")).toBe(true);
+      expect(probeCount).toBe(2);
+      expect(requestedLocks).toEqual([
+        "ra-draft-owner:https://a.example.com:dev-a",
+        "ra-draft-owner:https://b.example.com:dev-b",
+      ]);
+    } finally {
+      host.dispose();
+    }
   });
 });

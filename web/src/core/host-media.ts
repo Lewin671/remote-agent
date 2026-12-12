@@ -101,8 +101,18 @@ class LazyAttachmentStore implements AttachmentStore {
   private loading?: Promise<AttachmentStore>;
   private readonly staged = new Map<string, Blob>();
   private _onOpfsDegraded?: () => void;
+  private gen = 0;
 
   constructor(private readonly getRemote: () => Remote | undefined) {}
+
+  reset(): void {
+    this.gen++;
+    const prev = this.real;
+    this.real = undefined;
+    this.loading = undefined;
+    this.staged.clear();
+    prev?.releaseStorageLock?.();
+  }
 
   get hasPersistedPreparedImages(): boolean {
     return this.real?.hasPersistedPreparedImages ?? false;
@@ -124,7 +134,8 @@ class LazyAttachmentStore implements AttachmentStore {
   private loadReal(): Promise<AttachmentStore> {
     if (this.real) return Promise.resolve(this.real);
     if (!this.loading) {
-      this.loading = (async () => {
+      const gen = this.gen;
+      const p = (async () => {
         const remote = this.getRemote();
         let store: AttachmentStore;
         if (remote?.attachmentStore) {
@@ -133,13 +144,18 @@ class LazyAttachmentStore implements AttachmentStore {
           const mod = await import("../attachment-store");
           store = remote ? new mod.WebAttachmentStore(remote.account) : new mod.MemoryAttachmentStore();
         }
+        if (this.gen !== gen) {
+          store.releaseStorageLock?.();
+          return this.loadReal();
+        }
         store.onOpfsDegraded = this._onOpfsDegraded;
         this.real = store;
         return store;
       })().catch((err) => {
-        this.loading = undefined;
+        if (this.loading === p) this.loading = undefined;
         throw err;
       });
+      this.loading = p;
     }
     return this.loading;
   }
@@ -239,7 +255,10 @@ class LazyAttachmentStore implements AttachmentStore {
 export class HostMediaBridge {
   readonly sharedFiles: SharedFileExecutor;
   readonly attachments: AttachmentExecutor;
+  private readonly lazyAttachmentStore?: LazyAttachmentStore;
   private attachmentConfigured = false;
+  private detachGen = 0;
+  private pendingDetachReset: Promise<void> = Promise.resolve();
   private readonly knownDraftScopes = new Map<string, DraftScope>();
   private readonly watchCounts = new Map<string, number>();
   private readonly restoreComposerListeners = new Map<string, Set<(eff: SessionRestoreComposerEffect) => void>>();
@@ -264,10 +283,15 @@ export class HostMediaBridge {
       },
       onDeliverOnly: opts.onDeliverLargeSharedFile,
     });
-    const attStore: AttachmentStore =
-      opts.attachmentStore ??
-      opts.remote?.attachmentStore ??
-      new LazyAttachmentStore(() => this.host.remote ?? opts.remote);
+    let attStore: AttachmentStore;
+    if (opts.attachmentStore) {
+      attStore = opts.attachmentStore;
+    } else if (opts.remote?.attachmentStore) {
+      attStore = opts.remote.attachmentStore;
+    } else {
+      this.lazyAttachmentStore = new LazyAttachmentStore(() => this.host.remote);
+      attStore = this.lazyAttachmentStore;
+    }
     attStore.onOpfsDegraded = () => this.onAttachmentStorageDegraded();
     const initialRemote = opts.remote;
     this.attachments = new AttachmentExecutor({
@@ -365,11 +389,19 @@ export class HostMediaBridge {
   }
 
   async acquireAndProbeStorage(): Promise<void> {
+    let pending = this.pendingDetachReset;
+    for (;;) {
+      await pending;
+      if (this.host.isClosed) return;
+      if (this.pendingDetachReset === pending) break;
+      pending = this.pendingDetachReset;
+    }
+    const gen = this.detachGen;
     const owned = await (this.attachments.store.acquireStorageLock?.() ?? Promise.resolve(true)).catch(() => true);
-    if (this.host.isClosed) return;
+    if (this.host.isClosed || gen !== this.detachGen) return;
     if (owned) {
       await this.attachments.store.probe().catch(() => false);
-      if (this.host.isClosed) return;
+      if (this.host.isClosed || gen !== this.detachGen) return;
     }
     this.ensureAttachmentConfigured();
   }
@@ -381,15 +413,37 @@ export class HostMediaBridge {
     this.imageFetchWaiters.clear();
   }
 
+  resetAttachmentStore(): void {
+    this.detachGen++;
+    this.attachmentConfigured = false;
+    if (this.lazyAttachmentStore) {
+      this.lazyAttachmentStore.reset();
+    } else {
+      this.attachments.store.releaseStorageLock?.();
+    }
+  }
+
   resetOnDetach(): void {
+    this.detachGen++;
     this.rejectImageWaiters();
     this.attachmentConfigured = false;
     this.knownDraftScopes.clear();
     this.watchCounts.clear();
-    void this.drainAndClearCaches(true);
+    const drain = this.drainAndClearCaches(true);
+    const reset = this.pendingDetachReset
+      .then(() => drain)
+      .finally(() => {
+        if (this.lazyAttachmentStore) {
+          this.lazyAttachmentStore.reset();
+        } else {
+          this.attachments.store.releaseStorageLock?.();
+        }
+      });
+    this.pendingDetachReset = reset.catch(() => undefined);
   }
 
   dispose(): void {
+    this.detachGen++;
     this.blockCacheWrites();
     this.unregisterSharedFileClearer?.();
     this.unregisterSharedFileClearer = undefined;
@@ -402,7 +456,11 @@ export class HostMediaBridge {
     this.watchCounts.clear();
     this.restoreComposerListeners.clear();
     this.rejectImageWaiters();
-    this.attachments.store.releaseStorageLock?.();
+    if (this.lazyAttachmentStore) {
+      this.lazyAttachmentStore.reset();
+    } else {
+      this.attachments.store.releaseStorageLock?.();
+    }
   }
 
   fetchSessionImage(

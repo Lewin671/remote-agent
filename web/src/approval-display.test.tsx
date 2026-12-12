@@ -6,6 +6,8 @@ import { create } from "@bufbuild/protobuf";
 import { expect, it, vi } from "vitest";
 import {
   ApprovalActionsViewSchema,
+  AttentionCardViewSchema,
+  HomeFocusPhase,
   SessionCommandStateSchema,
   SessionCommandStatus,
 } from "./gen/remoteagent/core/v1/home_view_pb";
@@ -15,7 +17,11 @@ import {
   SessionDockViewSchema,
 } from "./gen/remoteagent/core/v1/session_view_pb";
 import { TextSchema } from "./gen/remoteagent/core/v1/text_pb";
+import { AppErrorBoundary } from "./App";
+import { CoreHost } from "./core/host";
+import { Remote } from "./remote";
 import { ApprovalPage } from "./views/Dock";
+import { TopApproval } from "./views/Home";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -136,5 +142,110 @@ it("blocks allow and allow-always when approval payload was truncated", async ()
   } finally {
     act(() => root.unmount());
     host.remove();
+  }
+});
+
+it("transitions TopApproval from ACTIVE to RESOLVED_THIS_CLIENT and RESOLVED_ELSEWHERE without Rules of Hooks crash", () => {
+  class StubRemote extends Remote {
+    constructor() { super({ server: "https://ra.example.com", deviceId: "dev-top-approval" }); }
+    override securityConfig() { return undefined; }
+  }
+  const remote = new StubRemote();
+  const coreHost = new CoreHost(undefined);
+  coreHost.attachRemote(remote);
+  const el = document.createElement("div");
+  document.body.append(el);
+  const root = createRoot(el);
+  const baseCard = {
+    sessionId: "s-1",
+    approvalId: "a-1",
+    body: "ls -la",
+    title: create(TextSchema, { literal: "Session 1" }),
+    kindText: create(TextSchema, { key: "approval.title" }),
+    actions: create(ApprovalActionsViewSchema, { allowEnabled: true, showAlwaysAllow: false }),
+    command: create(SessionCommandStateSchema, { slotKey: "approval:s-1:a-1", status: SessionCommandStatus.IDLE }),
+  };
+  try {
+    act(() => {
+      root.render(
+        <TopApproval
+          card={create(AttentionCardViewSchema, { ...baseCard, phase: HomeFocusPhase.IDLE })}
+          remote={remote}
+          onOpen={() => undefined}
+        />,
+      );
+    });
+    expect(el.textContent).toContain("ls -la");
+
+    act(() => {
+      root.render(
+        <TopApproval
+          card={create(AttentionCardViewSchema, {
+            ...baseCard,
+            phase: HomeFocusPhase.RESOLVED_THIS_CLIENT,
+            resolutionText: create(TextSchema, { literal: "Allowed" }),
+          })}
+          remote={remote}
+          onOpen={() => undefined}
+        />,
+      );
+    });
+    expect(el.querySelector('[role="status"]')?.textContent).toContain("Allowed");
+
+    act(() => {
+      root.render(
+        <TopApproval
+          card={create(AttentionCardViewSchema, {
+            ...baseCard,
+            phase: HomeFocusPhase.RESOLVED_ELSEWHERE,
+            resolutionText: create(TextSchema, { literal: "Handled elsewhere" }),
+          })}
+          remote={remote}
+          onOpen={() => undefined}
+        />,
+      );
+    });
+    expect(el.querySelector('[role="status"]')?.textContent).toContain("Handled elsewhere");
+  } finally {
+    act(() => root.unmount());
+    el.remove();
+    coreHost.dispose();
+  }
+});
+
+it("AppErrorBoundary catches render errors and recovers on retry", () => {
+  let shouldThrow = true;
+  function FlakyChild() {
+    if (shouldThrow) throw new Error("render boom");
+    return <div className="ok">recovered</div>;
+  }
+  const reportSpy = typeof globalThis.reportError === "function"
+    ? vi.spyOn(globalThis, "reportError").mockImplementation(() => undefined)
+    : undefined;
+  const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const el = document.createElement("div");
+  document.body.append(el);
+  const root = createRoot(el);
+  try {
+    act(() => {
+      root.render(
+        <AppErrorBoundary>
+          <FlakyChild />
+        </AppErrorBoundary>,
+      );
+    });
+    const alert = el.querySelector('[role="alert"]');
+    expect(alert).not.toBeNull();
+    expect(alert!.textContent).toContain(message("startup.the_page_could_not_load_check_your_connection_and"));
+
+    shouldThrow = false;
+    const retryBtn = [...el.querySelectorAll("button")].find((b) => b.textContent === message("common.retry"))!;
+    act(() => retryBtn.click());
+    expect(el.querySelector(".ok")?.textContent).toBe("recovered");
+  } finally {
+    act(() => root.unmount());
+    el.remove();
+    reportSpy?.mockRestore();
+    consoleSpy.mockRestore();
   }
 });

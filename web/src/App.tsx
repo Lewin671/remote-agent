@@ -12,7 +12,7 @@ import { renderText } from "./core/text";
 import { useLocale } from "./i18n";
 import { Startup } from "./Startup";
 import { RetainedIdentityDeniedScreen } from "./Rejoin";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { ExitConfirmDialog, SetupReset } from "./SetupReset";
 import { Remote, errorText } from "./remote";
 import { bindNetworkChanges, type NetworkConnection } from "./transport/network";
@@ -228,8 +228,49 @@ function CoreDrivenApp({
   );
 }
 
-export function App() {
-  useLocale();
+export class AppErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
+  override state: { error: Error | null } = { error: null };
+
+  static getDerivedStateFromError(error: unknown): { error: Error } {
+    return { error: error instanceof Error ? error : new Error(errorText(error)) };
+  }
+
+  override componentDidCatch(error: Error): void {
+    if (globalThis.reportError) globalThis.reportError(error);
+    else console.error(error);
+  }
+
+  private readonly handleRetry = () => {
+    this.setState({ error: null });
+  };
+
+  private readonly handleReload = () => {
+    location.reload();
+  };
+
+  override render() {
+    if (this.state.error) {
+      return (
+        <div className="center" role="alert">
+          <div>
+            <p>{l10n.t("startup.the_page_could_not_load_check_your_connection_and")}</p>
+            <div className="btns">
+              <button type="button" className="btn" onClick={this.handleRetry}>
+                {l10n.t("common.retry")}
+              </button>
+              <button type="button" className="btn pri" onClick={this.handleReload}>
+                {l10n.t("common.reload")}
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function AppRoot() {
   const [host, setHost] = useState(undefined as CoreHost | undefined);
   const [workspace, setWorkspace] = useState(undefined as WorkspaceModule | undefined);
   const [coreError, setCoreError] = useState("");
@@ -305,4 +346,13 @@ export function App() {
   }
   if (!host) return loading;
   return <CoreDrivenApp host={host} initialWorkspace={workspace} />;
+}
+
+export function App() {
+  useLocale();
+  return (
+    <AppErrorBoundary>
+      <AppRoot />
+    </AppErrorBoundary>
+  );
 }

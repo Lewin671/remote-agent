@@ -264,18 +264,7 @@ function TopQuestionSlot({
   );
 }
 
-function TopApproval({ card, remote, onOpen }: { card: AttentionCardView; remote?: Remote; onOpen: () => void }) {
-  if (card.phase === HomeFocusPhase.RESOLVED_THIS_CLIENT || card.phase === HomeFocusPhase.RESOLVED_ELSEWHERE) {
-    return (
-      <div className="tc line" role="status">
-        <div className="k">
-          {card.phase === HomeFocusPhase.RESOLVED_THIS_CLIENT && <Check />}
-          <span>{renderText(card.resolutionText)}</span>
-        </div>
-      </div>
-    );
-  }
-  if (!remote) return <TopApprovalPreview card={card} onOpen={onOpen} />;
+function TopApprovalActive({ card, remote, onOpen }: { card: AttentionCardView; remote: Remote; onOpen: () => void }) {
   const host = getCoreHost(remote);
   const reason = remote.approvalReasons.get(card.approvalId) ?? "";
   const handleHomeLayout = useCallback(
@@ -315,6 +304,21 @@ function TopApproval({ card, remote, onOpen }: { card: AttentionCardView; remote
       onAbandon={() => host.homeAbandonAttention(card.sessionId, card.approvalId)}
     />
   );
+}
+
+export function TopApproval({ card, remote, onOpen }: { card: AttentionCardView; remote?: Remote; onOpen: () => void }) {
+  if (card.phase === HomeFocusPhase.RESOLVED_THIS_CLIENT || card.phase === HomeFocusPhase.RESOLVED_ELSEWHERE) {
+    return (
+      <div className="tc line" role="status">
+        <div className="k">
+          {card.phase === HomeFocusPhase.RESOLVED_THIS_CLIENT && <Check />}
+          <span>{renderText(card.resolutionText)}</span>
+        </div>
+      </div>
+    );
+  }
+  if (!remote) return <TopApprovalPreview card={card} onOpen={onOpen} />;
+  return <TopApprovalActive card={card} remote={remote} onOpen={onOpen} />;
 }
 
 function TopApprovalPreview({ card, onOpen }: { card: AttentionCardView; onOpen: () => void }) {

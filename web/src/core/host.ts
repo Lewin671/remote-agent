@@ -328,6 +328,7 @@ export class CoreHost {
 
   attachRemote(remote: Remote): void {
     if (this._remote === remote) return;
+    const hadRemote = !!this._remote;
     if (this._remote) {
       hosts.delete(this._remote);
       this._remote.dispose(false);
@@ -336,6 +337,7 @@ export class CoreHost {
     if (!this.explicitExecutor) this._executor = remote;
     hosts.set(remote, this);
     remote.attachHost(this);
+    if (hadRemote) this.media.resetAttachmentStore();
     this.storage.allowCacheWrites();
     this.media.allowCacheWrites();
     this.storage.markSecurityReadyIfActive();
