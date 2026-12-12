@@ -52,8 +52,13 @@ var conversionWindow = 10 * time.Second
 
 // recentInputs bounds the submitted messages remembered for matching the
 // CLI's record of them, which may come late (Codex writes a message sent
-// during a turn after the next tool call).
-const recentInputs = 20
+// during a turn after the next tool call). recentInputTTL bounds how long an
+// unmatched entry (such as a slash command like /compact or /clear) stays
+// pending while idle so it cannot starve idle-close or updates forever.
+const (
+	recentInputs   = 20
+	recentInputTTL = 2 * time.Minute
+)
 
 // lease holds local input and renews the hold until end, or until the
 // deadline, after which the PTY host lets the hold lapse.
@@ -189,6 +194,11 @@ func (s *session) enqueueInputContext(ctx context.Context, text, requestID strin
 			return 0, err
 		}
 		s.mu.Lock()
+		if s.pruned {
+			s.mu.Unlock()
+			s.lifecycleMu.Unlock()
+			return 0, outcome.FinalError(errNotFound)
+		}
 		// A durable retry must not start a new CLI lifetime or claim ownership.
 		if requestID != "" && s.queue.seen(requestID) {
 			if !s.meta.Exited && !s.closing {
@@ -230,6 +240,9 @@ func (s *session) enqueueInputReady(text, requestID string, images []queuedImage
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.pruned {
+		return 0, outcome.FinalError(errNotFound)
+	}
 	if s.queueLost {
 		return 0, outcome.FinalError(errQueueUnreadable)
 	}
@@ -906,7 +919,7 @@ func (s *session) unconfirm(in input) bool {
 	}
 	slog.Warn("injected message not confirmed; not sending it again", "session", s.meta.ID, "request", in.RequestID)
 	s.mu.Lock()
-	s.unproven[in.RequestID] = true
+	s.markUnprovenLocked(in.RequestID, s.nowTime())
 	s.mu.Unlock()
 	s.finishInput(in, pb.InputStatus_INPUT_STATUS_UNCONFIRMED, "")
 	return true
@@ -1051,10 +1064,96 @@ func (s *session) annotateUserMessage(e *pb.Event, m *pb.UserMessage) func() {
 // rememberLocked keeps a written message a while, to match the CLI's
 // record of it. Callers hold s.mu.
 func (s *session) rememberLocked(in input) {
+	now := s.nowTime()
+	s.pruneExpiredRecentLocked(now)
+	if in.rememberedAt.IsZero() {
+		in.rememberedAt = now
+	}
 	s.recent = append(s.recent, in)
 	if len(s.recent) > recentInputs {
-		delete(s.unproven, s.recent[0].RequestID)
+		dropped := s.recent[0].RequestID
+		delete(s.unproven, dropped)
+		delete(s.unprovenAt, dropped)
 		s.recent = s.recent[1:]
+	}
+}
+
+func (s *session) markUnprovenLocked(requestID string, at time.Time) {
+	if s.unproven == nil {
+		s.unproven = map[string]bool{}
+	}
+	if s.unprovenAt == nil {
+		s.unprovenAt = map[string]time.Time{}
+	}
+	s.unproven[requestID] = true
+	if !at.IsZero() {
+		s.unprovenAt[requestID] = at
+	}
+}
+
+// pruneExpiredRecentLocked drops unmatched recent/unproven entries that have
+// outlived recentInputTTL while the session is idle (not running a turn and
+// not held in the CLI's own queue). Callers hold s.mu.
+func (s *session) pruneExpiredRecentLocked(now time.Time) {
+	if s.running || (len(s.recent) == 0 && len(s.unproven) == 0) {
+		return
+	}
+	var held map[string]bool
+	if s.queue != nil && len(s.queue.Held) > 0 {
+		held = make(map[string]bool, len(s.queue.Held))
+		for _, h := range s.queue.Held {
+			if h.RequestID != "" {
+				held[h.RequestID] = true
+			}
+		}
+	}
+	if len(s.recent) > 0 {
+		kept := s.recent[:0]
+		for _, r := range s.recent {
+			if held[r.RequestID] {
+				kept = append(kept, r)
+				continue
+			}
+			if r.rememberedAt.IsZero() {
+				r.rememberedAt = now
+			}
+			base := r.rememberedAt
+			if s.turnEndedAt.After(base) {
+				base = s.turnEndedAt
+			}
+			if now.Sub(base) >= recentInputTTL {
+				delete(s.unproven, r.RequestID)
+				delete(s.unprovenAt, r.RequestID)
+				continue
+			}
+			kept = append(kept, r)
+		}
+		if len(kept) == 0 {
+			s.recent = nil
+		} else {
+			s.recent = kept
+		}
+	}
+	for id := range s.unproven {
+		if held[id] {
+			continue
+		}
+		if s.unprovenAt == nil {
+			s.unprovenAt = map[string]time.Time{}
+		}
+		at := s.unprovenAt[id]
+		if at.IsZero() {
+			s.unprovenAt[id] = now
+			continue
+		}
+		base := at
+		if s.turnEndedAt.After(base) {
+			base = s.turnEndedAt
+		}
+		if now.Sub(base) >= recentInputTTL {
+			delete(s.unproven, id)
+			delete(s.unprovenAt, id)
+		}
 	}
 }
 

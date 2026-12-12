@@ -22,8 +22,10 @@ const (
 // start runs the session's background loops until it exits or ctx ends.
 func (s *session) start(ctx context.Context) {
 	ctx, stop := context.WithCancel(ctx)
-	loops := &sessionLoops{stop: stop, done: make(chan struct{})}
+	loops := &sessionLoops{ctx: ctx, stop: stop, done: make(chan struct{})}
+	s.mu.Lock()
 	s.sessionLoops = loops
+	s.mu.Unlock()
 	s.d.sessionWorkers.Add(1)
 	var wg sync.WaitGroup
 	wg.Add(2)
@@ -169,12 +171,13 @@ const (
 
 func (s *session) markExitedWithCauseLocked(detail string, cause exitCause) error {
 	scheduledClosed, idleClosed := cause == exitScheduled, cause == exitIdle
-	loops := s.sessionLoops
 	s.mu.Lock()
+	loops := s.sessionLoops
 	if s.meta.Exited {
 		s.mu.Unlock()
 		return nil
 	}
+	s.cancelHeldSweepLocked()
 	s.meta.Exited = true
 	s.meta.ScheduledClosed, s.meta.IdleClosed = scheduledClosed, idleClosed
 	m := s.meta

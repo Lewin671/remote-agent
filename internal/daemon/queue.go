@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"time"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 )
@@ -46,6 +47,9 @@ type input struct {
 	// InflightSeq is the last event sequence number at that moment; a
 	// matching user message after it also confirms submission.
 	InflightSeq uint64 `json:"inflight_seq,omitempty"`
+	// rememberedAt tracks when an unmatched written input entered s.recent so
+	// slash commands that never emit a UserMessage expire while idle.
+	rememberedAt time.Time
 }
 
 // queueState is queue.json: accepted input that has not been submitted,

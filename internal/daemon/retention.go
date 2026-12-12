@@ -67,6 +67,7 @@ func (d *Daemon) sessionRetentionLoop(ctx context.Context) {
 	case <-timer.C:
 	}
 	d.pruneExitedSessions(ctx)
+	d.pruneTerminalTasks(ctx)
 
 	ticker := time.NewTicker(d.retentionIntervalOrDefault())
 	defer ticker.Stop()
@@ -76,6 +77,7 @@ func (d *Daemon) sessionRetentionLoop(ctx context.Context) {
 			return
 		case <-ticker.C:
 			d.pruneExitedSessions(ctx)
+			d.pruneTerminalTasks(ctx)
 		}
 	}
 }
@@ -200,6 +202,8 @@ func (d *Daemon) tryDetachPrunedSession(s *session, now time.Time, age time.Dura
 			latest := s.infoLocked()
 			if latest.LastSeq == info.LastSeq && latest.Title == info.Title && latest.TaskOwned == info.TaskOwned && s.lastEventAt.Equal(lastEventAt) {
 				delete(d.sessions, id)
+				s.pruned = true
+				s.cancelHeldSweepLocked()
 				detached = true
 			}
 		}
@@ -233,7 +237,7 @@ func (s *session) lastActivityLocked() time.Time {
 }
 
 func (s *session) retentionCandidateLocked(now time.Time, age time.Duration) (bool, time.Time) {
-	if !s.meta.Exited || s.meta.Starting || s.closing || s.status != pb.SessionStatus_SESSION_STATUS_EXITED {
+	if s.pruned || !s.meta.Exited || s.meta.Starting || s.closing || s.status != pb.SessionStatus_SESSION_STATUS_EXITED {
 		return false, time.Time{}
 	}
 	if s.running || len(s.approvals) > 0 || len(s.staleApprovals) > 0 {

@@ -87,6 +87,7 @@ func (s *session) commitTranscript(group []transcriptBatch) error {
 			for _, e := range line.batch.Events {
 				if st := e.GetInputState(); st != nil {
 					delete(s.unproven, st.RequestId)
+					delete(s.unprovenAt, st.RequestId)
 				}
 			}
 			line.consume()

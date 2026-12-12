@@ -10,6 +10,7 @@ import (
 	"github.com/Lewin671/remote-agent/gen/remoteagent/v1/remoteagentv1connect"
 	"github.com/Lewin671/remote-agent/internal/agent"
 	"github.com/Lewin671/remote-agent/internal/contextio"
+	"github.com/Lewin671/remote-agent/internal/eventlog"
 	"github.com/Lewin671/remote-agent/internal/i18n"
 	"github.com/Lewin671/remote-agent/internal/machinestatus"
 	"github.com/Lewin671/remote-agent/internal/outcome"
@@ -196,6 +197,14 @@ func (h *handler) WatchEvents(ctx context.Context, req *connect.Request[pb.Watch
 			return nil
 		})
 		if err != nil {
+			if errors.Is(err, eventlog.ErrClosed) {
+				s.mu.Lock()
+				pruned := s.pruned
+				s.mu.Unlock()
+				if pruned {
+					return rpcErr(outcome.FinalError(errNotFound))
+				}
+			}
 			return err
 		}
 		if !req.Msg.Follow {

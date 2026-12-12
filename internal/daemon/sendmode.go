@@ -1,6 +1,7 @@
 package daemon
 
 import (
+	"context"
 	"fmt"
 	"github.com/Lewin671/remote-agent/internal/outcome"
 	"time"
@@ -69,9 +70,54 @@ func (s *session) afterTurn() {
 	held := len(s.queue.Held) > 0
 	s.mu.Unlock()
 	if held {
-		time.AfterFunc(heldSweep, s.sweepHeld)
+		s.scheduleHeldSweep()
 	}
 	s.poke()
+}
+
+// cancelHeldSweepLocked stops any pending held-message sweep timer. Callers hold s.mu.
+func (s *session) cancelHeldSweepLocked() {
+	if s.heldSweepCancel != nil {
+		s.heldSweepCancel()
+		s.heldSweepCancel = nil
+	}
+}
+
+// scheduleHeldSweep schedules a lifecycle-tracked held-message sweep that is
+// cancelled automatically when the session generation or daemon shuts down.
+func (s *session) scheduleHeldSweep() {
+	s.mu.Lock()
+	if s.meta.Exited || s.pruned {
+		s.mu.Unlock()
+		return
+	}
+	s.cancelHeldSweepLocked()
+	parent := context.Background()
+	if s.sessionLoops != nil && s.sessionLoops.ctx != nil {
+		parent = s.sessionLoops.ctx
+	} else if s.d != nil && s.d.ctx != nil {
+		parent = s.d.ctx
+	}
+	sweepCtx, cancel := context.WithCancel(parent)
+	s.heldSweepCancel = cancel
+	s.mu.Unlock()
+
+	run := func() {
+		defer cancel()
+		timer := time.NewTimer(heldSweep)
+		defer timer.Stop()
+		select {
+		case <-sweepCtx.Done():
+			return
+		case <-timer.C:
+		}
+		s.sweepHeld()
+	}
+	if s.d != nil {
+		s.d.sessionWorkers.Go(run)
+	} else {
+		go run()
+	}
 }
 
 // pausedState reports a message paused by an interruption.

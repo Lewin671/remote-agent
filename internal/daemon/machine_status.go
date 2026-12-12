@@ -80,15 +80,68 @@ type usageService struct {
 	mu        sync.Mutex
 	build     func() *usagestats.Collector
 	collector *usagestats.Collector
+	runCtx    context.Context
+	wg        *sync.WaitGroup
+	running   bool
+	closed    bool
+}
+
+func (u *usageService) bind(ctx context.Context, wg *sync.WaitGroup) {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	u.runCtx = ctx
+	u.wg = wg
+	u.closed = false
+	if u.collector != nil && !u.running && ctx != nil {
+		u.startLocked(u.collector)
+	}
+}
+
+func (u *usageService) startLocked(uc *usagestats.Collector) {
+	u.running = true
+	ctx := u.runCtx
+	if u.wg != nil {
+		u.wg.Go(func() { uc.Run(ctx) })
+	} else {
+		go uc.Run(ctx)
+	}
 }
 
 func (u *usageService) ensure() *usagestats.Collector {
 	u.mu.Lock()
 	defer u.mu.Unlock()
+	if u.closed {
+		return nil
+	}
 	if u.collector == nil {
 		u.collector = u.build()
 	}
+	if u.collector != nil && !u.running && u.runCtx != nil {
+		u.startLocked(u.collector)
+	}
 	return u.collector
+}
+
+// stop prevents new lazy collectors from launching background goroutines
+// while Run is draining its background WaitGroup.
+func (u *usageService) stop() {
+	u.mu.Lock()
+	u.closed = true
+	u.mu.Unlock()
+}
+
+// close releases the underlying SQLite store after background goroutines exit.
+func (u *usageService) close() error {
+	u.mu.Lock()
+	u.closed = true
+	uc := u.collector
+	u.collector = nil
+	u.running = false
+	u.mu.Unlock()
+	if uc == nil {
+		return nil
+	}
+	return uc.Close()
 }
 
 func (h *handler) GetUsageStats(ctx context.Context, req *connect.Request[pb.GetUsageStatsRequest]) (*connect.Response[pb.UsageStatsResponse], error) {
@@ -106,6 +159,9 @@ func (h *handler) GetUsageStats(ctx context.Context, req *connect.Request[pb.Get
 		Disabled:  disabled,
 	})
 	if err != nil {
+		if errors.Is(err, usagestats.ErrInvalidArgument) {
+			return nil, connect.NewError(connect.CodeInvalidArgument, err)
+		}
 		return nil, h.d.rpcErr(err)
 	}
 	return connect.NewResponse(resp), nil

@@ -33,7 +33,6 @@ import (
 	"github.com/Lewin671/remote-agent/internal/schedule"
 	"github.com/Lewin671/remote-agent/internal/tmux"
 	"github.com/Lewin671/remote-agent/internal/updater"
-	"github.com/Lewin671/remote-agent/internal/usagestats"
 	"golang.org/x/sys/unix"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -292,12 +291,13 @@ func (d *Daemon) Run(ctx context.Context) error {
 	ctx, cancel := context.WithCancel(ctx)
 	d.ctx = ctx
 	var background sync.WaitGroup
+	d.usage.bind(ctx, &background)
 	var stopSchedules, stopIdleClose func()
-	var usageCol *usagestats.Collector
 	defer func() {
 		// No locks are held while joining: workers can finish event commits or
 		// session lifecycle work here. The daemon lock outlives every worker.
 		cancel()
+		d.usage.stop()
 		if stopSchedules != nil {
 			stopSchedules()
 		}
@@ -305,9 +305,7 @@ func (d *Daemon) Run(ctx context.Context) error {
 			stopIdleClose()
 		}
 		background.Wait()
-		if usageCol != nil {
-			_ = usageCol.Close()
-		}
+		_ = d.usage.close()
 		// HTTP has drained and all producers have stopped; no generation can
 		// be added now. Shutdown detaches workers, never kills native tmux/CLI.
 		d.sessionWorkers.Wait()
@@ -322,10 +320,7 @@ func (d *Daemon) Run(ctx context.Context) error {
 	d.reconcileEnabledAgents()
 	d.quota.load()
 	background.Go(func() { d.statusCollector.Run(ctx) })
-	if uc := d.usage.ensure(); uc != nil {
-		usageCol = uc
-		background.Go(func() { uc.Run(ctx) })
-	}
+	_ = d.usage.ensure()
 	background.Go(func() { d.diskLoop(ctx) })
 	background.Go(func() { d.quota.accountLimitsLoop(ctx) })
 	background.Go(func() { d.quota.probeLoop(ctx) })
@@ -571,14 +566,24 @@ func (d *Daemon) terminal(m *meta) terminal {
 // cancelStaleApprovals resolves approvals that were pending when a previous
 // daemon stopped; their hooks have given up on that daemon.
 func (s *session) cancelStaleApprovals() {
-	order := s.staleApprovals
-	for _, id := range order {
+	for {
+		s.mu.Lock()
+		if len(s.staleApprovals) == 0 {
+			s.mu.Unlock()
+			return
+		}
+		id := s.staleApprovals[0]
+		s.mu.Unlock()
 		if err := s.emit(&pb.Event{Kind: &pb.Event_ApprovalResolved{ApprovalResolved: &pb.ApprovalResolved{
 			ApprovalId: id, Decision: pb.ApprovalDecision_APPROVAL_DECISION_CANCELED, Message: "daemon restarted",
 		}}}); err != nil {
 			return
 		}
-		s.staleApprovals = s.staleApprovals[1:]
+		s.mu.Lock()
+		if len(s.staleApprovals) > 0 && s.staleApprovals[0] == id {
+			s.staleApprovals = s.staleApprovals[1:]
+		}
+		s.mu.Unlock()
 	}
 }
 
@@ -1248,8 +1253,12 @@ func (d *Daemon) resumeSessionLifetimeLocked(ctx context.Context, s *session, or
 		}
 	}()
 	s.mu.Lock()
+	pruned := s.pruned
 	m, turnContext := s.meta, s.context
 	s.mu.Unlock()
+	if pruned {
+		return nil, outcome.FinalError(errNotFound)
+	}
 	if !m.Exited {
 		return nil, outcome.FinalError(errRunning)
 	}
@@ -1282,13 +1291,17 @@ drain:
 			return nil, err
 		}
 		s.mu.Lock()
+		pruned := s.pruned
 		exited := s.meta.Exited
+		loops := s.sessionLoops
 		s.mu.Unlock()
+		if pruned {
+			return nil, outcome.FinalError(errNotFound)
+		}
 		if !exited {
 			return nil, outcome.FinalError(errRunning)
 		}
-		loops := s.sessionLoops
-		if loops.stop == nil {
+		if loops == nil || loops.stop == nil {
 			break
 		}
 		select {
@@ -1315,9 +1328,13 @@ drain:
 		return nil, err
 	}
 	s.mu.Lock()
+	pruned = s.pruned
 	m = s.meta
 	turnContext = s.context
 	s.mu.Unlock()
+	if pruned {
+		return nil, outcome.FinalError(errNotFound)
+	}
 	if !m.Exited {
 		return nil, outcome.FinalError(errRunning)
 	}

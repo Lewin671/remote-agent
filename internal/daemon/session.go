@@ -124,6 +124,7 @@ type session struct {
 	scheduledCloseRejected bool
 	scheduledCloseTimedOut bool
 	closing                bool
+	pruned                 bool
 	mu                     sync.Mutex // 4. leaf state mutex (see Lock Hierarchy above)
 	meta                   meta
 	running                bool   // a turn is in progress
@@ -133,8 +134,9 @@ type session struct {
 	restoredPromptSince    time.Time
 	// turnEnds counts the turns that ended; aborted is set when the last
 	// one was interrupted, until the waiting input is paused.
-	turnEnds uint64
-	aborted  bool
+	turnEnds    uint64
+	turnEndedAt time.Time
+	aborted     bool
 	// A queue message waits until turnEnds reaches gate: the turn in
 	// which the last message was written has ended (sendmode.go).
 	gate         uint64
@@ -198,6 +200,8 @@ type session struct {
 	// unproven are the remembered messages that were reported
 	// UNCONFIRMED: a record of one, coming late, still confirms it.
 	unproven              map[string]bool
+	unprovenAt            map[string]time.Time
+	heldSweepCancel       context.CancelFunc
 	now                   func() time.Time
 	sleep                 func(time.Duration)
 	wake                  chan struct{} // pokes the injector
@@ -227,6 +231,7 @@ type session struct {
 // Each generation owns its cancellation and completion handles. Workers keep
 // this instance even when a later resume installs another generation.
 type sessionLoops struct {
+	ctx  context.Context
 	stop context.CancelFunc
 	done chan struct{}
 }
@@ -487,6 +492,13 @@ func (s *session) observe(e *pb.Event) {
 	case *pb.Event_TurnEnded:
 		s.running = false
 		s.turnEnds++
+		if e.Time != nil {
+			if at := e.Time.AsTime(); at.After(s.turnEndedAt) {
+				s.turnEndedAt = at
+			}
+		} else {
+			s.turnEndedAt = s.nowTime()
+		}
 		if k.TurnEnded.Outcome == pb.TurnOutcome_TURN_OUTCOME_ABORTED {
 			s.aborted = true
 		}
@@ -851,6 +863,10 @@ func (s *session) renameUsing(title string, save func(*meta, string) error) erro
 		return outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("the title has %d characters; at most %d fit", n, renameMax)))
 	}
 	s.mu.Lock()
+	if s.pruned {
+		s.mu.Unlock()
+		return outcome.FinalError(errNotFound)
+	}
 	m := s.meta
 	m.Title = title
 	if err := save(&m, s.dir); err != nil {

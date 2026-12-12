@@ -58,6 +58,12 @@ func (d *Daemon) forkContext(ctx context.Context, id string, origin *pb.Origin) 
 		return nil, err
 	}
 	defer src.lifecycleMu.Unlock()
+	src.mu.Lock()
+	pruned := src.pruned
+	src.mu.Unlock()
+	if pruned {
+		return nil, outcome.FinalError(errNotFound)
+	}
 	if err := src.ctlMu.LockContext(ctx); err != nil {
 		return nil, err
 	}
@@ -73,6 +79,11 @@ func (d *Daemon) forkContext(ctx context.Context, id string, origin *pb.Origin) 
 	// has recorded past it is the fork's to read.
 	src.readMu.Lock()
 	src.mu.Lock()
+	if src.pruned {
+		src.mu.Unlock()
+		src.readMu.Unlock()
+		return nil, outcome.FinalError(errNotFound)
+	}
 	m, turnContext := src.meta, src.context
 	busy := !m.Exited && (src.running || src.status != pb.SessionStatus_SESSION_STATUS_IDLE ||
 		len(src.approvals) > 0 || len(src.questions) > 0 || src.planOpen)

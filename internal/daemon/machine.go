@@ -215,14 +215,20 @@ func (d *Daemon) enabledCountLocked(disabled []pb.Agent, installed []pb.Agent) i
 // reconcileEnabledAgents re-enables one installed CLI if the user uninstalled the
 // last remaining enabled CLI locally while other disabled CLIs are still installed.
 func (d *Daemon) reconcileEnabledAgents() {
+	d.settingsCommitMu.Lock()
+	defer d.settingsCommitMu.Unlock()
 	installed := d.installedKinds()
 	if len(installed) == 0 {
 		return
 	}
-	st := d.settings()
-	if d.enabledCountLocked(st.DisabledAgents, installed) > 0 {
+	cur, err := d.settingsContext(context.Background())
+	if err != nil {
 		return
 	}
+	if d.enabledCountLocked(cur.DisabledAgents, installed) > 0 {
+		return
+	}
+	st := proto.CloneOf(cur)
 	var nextDisabled []pb.Agent
 	for _, a := range st.DisabledAgents {
 		if a != installed[0] {
@@ -230,8 +236,8 @@ func (d *Daemon) reconcileEnabledAgents() {
 		}
 	}
 	st.DisabledAgents = normalizeDisabledAgents(nextDisabled)
-	st.Revision++
-	_, _ = d.saveSettings(st, writeFileAtomic)
+	st.Revision = cur.Revision + 1
+	_, _ = d.saveSettingsLocked(st, writeFileAtomic)
 }
 
 // maxApprovalTimeout keeps the timeout below the hook's own, after which

@@ -63,6 +63,11 @@ func TestTitleNotifyOnlyUpdatePreservesPlanAndTakesOver(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
+					gotTask := decodeScopedTask(t, raw)
+					if gotTask.UpdatedAt.Before(before.UpdatedAt) {
+						t.Fatalf("light update moved UpdatedAt backwards: before=%s after=%s", before.UpdatedAt, gotTask.UpdatedAt)
+					}
+					want.UpdatedAt = gotTask.UpdatedAt
 					expected, _ := json.Marshal(want)
 					if !bytes.Equal(raw, expected) {
 						t.Fatalf("light update replanned or changed a snapshot:\nwant %s\n got %s", expected, raw)
@@ -133,6 +138,11 @@ func TestDefaultNotifySpellingsPreserveDelegation(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
+					gotTask := decodeScopedTask(t, raw)
+					if gotTask.UpdatedAt.Before(before.UpdatedAt) {
+						t.Fatalf("light update moved UpdatedAt backwards: before=%s after=%s", before.UpdatedAt, gotTask.UpdatedAt)
+					}
+					want.UpdatedAt = gotTask.UpdatedAt
 					expected, _ := json.Marshal(want)
 					if !bytes.Equal(raw, expected) {
 						t.Fatalf("equivalent notification policy changed task ownership or execution:\nwant %s\n got %s", expected, raw)

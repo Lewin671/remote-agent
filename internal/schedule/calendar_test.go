@@ -85,3 +85,42 @@ func TestCalendarJitter(t *testing.T) {
 		t.Fatalf("no jitter moved the time: %s", got)
 	}
 }
+
+func TestCalendarMidnightSpringForwardAmericaNuuk(t *testing.T) {
+	loc, err := time.LoadLocation("America/Nuuk")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tr := Trigger{Type: "calendar", Time: "23:30", Timezone: "America/Nuuk"}
+	if err := tr.ValidateCalendar(); err != nil {
+		t.Fatal(err)
+	}
+	// On 2026-03-28, America/Nuuk jumps from 22:59 -0200 directly to 2026-03-29 00:00 -0100.
+	// 23:30 on 2026-03-28 must resolve to 2026-03-29 00:00 -0100 (2026-03-29 01:00 UTC)
+	// while keeping logical calendar date "2026-03-28" so Sunday 2026-03-29 23:30 is not skipped.
+	satNoon := time.Date(2026, 3, 28, 12, 0, 0, 0, loc)
+	wantSat := time.Date(2026, 3, 29, 1, 0, 0, 0, time.UTC)
+	if got := tr.CalendarOn(satNoon); !got.Equal(wantSat) {
+		t.Fatalf("CalendarOn(2026-03-28) = %s (%s), want %s", got, got.In(loc), wantSat)
+	}
+	if date := tr.CalendarDateFor(wantSat); date != "2026-03-28" {
+		t.Fatalf("CalendarDateFor(spring-forward) = %q, want %q", date, "2026-03-28")
+	}
+	occ := tr.NextCalendarAfter(satNoon, "")
+	if !occ.At.Equal(wantSat) || occ.Date != "2026-03-28" {
+		t.Fatalf("NextCalendarAfter(satNoon) = %+v, want at=%s date=2026-03-28", occ, wantSat)
+	}
+	latest := tr.LatestCalendarOccurrence(wantSat.Add(5 * time.Minute))
+	if !latest.At.Equal(wantSat) || latest.Date != "2026-03-28" {
+		t.Fatalf("LatestCalendarOccurrence(sat+5m) = %+v, want at=%s date=2026-03-28", latest, wantSat)
+	}
+	// After 2026-03-28 dispatches, the next run must be Sunday 2026-03-29 23:30 -0100.
+	wantSun := time.Date(2026, 3, 29, 23, 30, 0, 0, loc)
+	nextSun := tr.NextCalendarAfter(wantSat.Add(5*time.Minute), "2026-03-28")
+	if !nextSun.At.Equal(wantSun) || nextSun.Date != "2026-03-29" {
+		t.Fatalf("NextCalendarAfter(post-spring-forward) = %+v, want at=%s date=2026-03-29", nextSun, wantSun)
+	}
+	if date := tr.CalendarDateFor(wantSun); date != "2026-03-29" {
+		t.Fatalf("CalendarDateFor(sunday) = %q, want %q", date, "2026-03-29")
+	}
+}

@@ -3,6 +3,7 @@ package daemon
 import (
 	"errors"
 	"slices"
+	"time"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/internal/eventlog"
@@ -64,6 +65,7 @@ type sentInput struct {
 	files   []*pb.SentFile
 	written bool
 	last    loggedInput
+	lastAt  time.Time
 }
 
 func newLogged(q *queueState, recent []string) *logged {
@@ -219,6 +221,9 @@ func (l *logged) note(e *pb.Event) {
 			}
 		}
 		in.last = state
+		if e.Time != nil {
+			in.lastAt = e.Time.AsTime()
+		}
 		switch st.Status {
 		case pb.InputStatus_INPUT_STATUS_QUEUED:
 			if st.Stage == pb.InputStage_INPUT_STAGE_SUBMITTING {
@@ -271,7 +276,7 @@ func (s *session) restoreRecent(l *logged) {
 			if len(files) > 0 {
 				composed = composeFiles(in.text, files, s.meta.Agent)
 			}
-			s.recent = append(s.recent, input{Text: in.text, Files: files, Composed: composed, RequestID: id, Origin: storeOrigin(in.origin)})
+			s.recent = append(s.recent, input{Text: in.text, Files: files, Composed: composed, RequestID: id, Origin: storeOrigin(in.origin), rememberedAt: in.lastAt})
 		}
 	}
 	for _, in := range s.queue.Held {
@@ -284,7 +289,7 @@ func (s *session) restoreRecent(l *logged) {
 	}
 	for _, in := range s.recent {
 		if recent := l.sent[in.RequestID]; recent != nil && recent.last.status == pb.InputStatus_INPUT_STATUS_UNCONFIRMED {
-			s.unproven[in.RequestID] = true
+			s.markUnprovenLocked(in.RequestID, recent.lastAt)
 		}
 	}
 }

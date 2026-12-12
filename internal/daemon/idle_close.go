@@ -42,10 +42,13 @@ func (s *session) observeActivity(e *pb.Event) {
 
 // idleLocked reports whether the session is open with nothing going on
 // that closing it could lose: no turn, no pending request or input, no
-// command possibly left running in the background, and not a scheduled
-// run's session, which its task closes. Its idle clock restarts otherwise.
+// command possibly left running in the background, and not a task-owned
+// session, which its task closes. Active/late scheduled runs on human
+// sessions are guarded via live task state in idleClosures and claimIdleClose.
+// Its idle clock restarts otherwise.
 func (s *session) idleLocked(now time.Time) bool {
-	if s.meta.Exited || s.closing || s.meta.TaskOwned || s.scheduledTask != "" || s.backgroundPossible || s.busyLocked() {
+	s.pruneExpiredRecentLocked(now)
+	if s.meta.Exited || s.closing || s.meta.TaskOwned || s.backgroundPossible || s.busyLocked() {
 		s.activeAt = now
 		return false
 	}
@@ -101,8 +104,16 @@ func (s *session) claimIdleClose(ctx context.Context, after time.Duration) bool 
 	if !s.idleDue(ctx, after, now) {
 		return false
 	}
+	if s.d != nil {
+		s.d.scheduleMu.Lock()
+		defer s.d.scheduleMu.Unlock()
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.d != nil && s.d.sessionHasActiveScheduledRunLocked(s.meta.ID) {
+		s.activeAt = now
+		return false
+	}
 	if !s.idleLocked(now) || now.Sub(s.activeAt) < after {
 		return false
 	}
@@ -148,6 +159,25 @@ func (d *Daemon) startIdleCloseLoop(ctx context.Context) func() {
 	return func() { cancel(); <-done }
 }
 
+func (d *Daemon) sessionHasActiveScheduledRunLocked(id string) bool {
+	if id == "" {
+		return false
+	}
+	for _, t := range d.tasks {
+		if t.Active != nil && t.Active.SessionID == id {
+			return true
+		}
+		if lateID := d.lateRuns[t.ID]; lateID != "" {
+			for i := range t.Runs {
+				if t.Runs[i].ID == lateID && t.Runs[i].SessionID == id {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
 // idleClosures are the sessions idle for longer than the setting. Every
 // open session is looked at, so that busy ones restart their idle clocks.
 func (d *Daemon) idleClosures(ctx context.Context) []*session {
@@ -157,6 +187,13 @@ func (d *Daemon) idleClosures(ctx context.Context) []*session {
 	for _, t := range d.tasks {
 		if t.Active != nil && t.Active.SessionID != "" {
 			active[t.Active.SessionID] = true
+		}
+		if lateID := d.lateRuns[t.ID]; lateID != "" {
+			for i := range t.Runs {
+				if t.Runs[i].ID == lateID && t.Runs[i].SessionID != "" {
+					active[t.Runs[i].SessionID] = true
+				}
+			}
 		}
 	}
 	d.scheduleMu.Unlock()

@@ -256,6 +256,15 @@ func (d *Daemon) scheduleCommandScopedContext(ctx context.Context, q *pb.Schedul
 			return nil, err
 		}
 	}
+	// Admission linearizes while holding both readMu and scheduleMu. Keep
+	// scheduleMu through effects, so task controls cannot overtake the decision,
+	// but release readMu before validation, filesystem I/O or durable saves.
+	// Run blocking validation I/O (directory stat, CLI model listing, full log
+	// scan for after_turn) outside scheduleMu first.
+	prefetch := d.prefetchScheduleRequest(ctx, q, origin, scope)
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	locked := false
 	lockAndCheck := func() error {
 		d.scheduleMu.Lock()
@@ -277,10 +286,202 @@ func (d *Daemon) scheduleCommandScopedContext(ctx context.Context, q *pb.Schedul
 	if err != nil {
 		return nil, err
 	}
-	// Admission linearizes while holding both readMu and scheduleMu. Keep
-	// scheduleMu through effects, so task controls cannot overtake the decision,
-	// but release readMu before validation, filesystem I/O or durable saves.
-	return d.scheduleCommandAdmittedContext(ctx, q, origin, scope)
+	return d.scheduleCommandAdmittedContext(ctx, q, origin, scope, prefetch)
+}
+
+type schedulePrefetch struct {
+	hasStat bool
+	statCwd string
+	statOK  bool
+	statErr error
+
+	hasArgs          bool
+	argsKind         pb.Agent
+	argsModel        string
+	argsEffort       string
+	argsMode         pb.ApprovalMode
+	argsOrchestrator *pb.OrchestratorConfig
+	argsErr          error
+
+	hasAnchor     bool
+	anchorSession string
+	anchorSeq     uint64
+	anchorTurn    string
+	anchorRunning bool
+	anchorErr     error
+}
+
+func (d *Daemon) prefetchScheduleRequest(ctx context.Context, q *pb.ScheduleRequest, origin *pb.Origin, scope string) *schedulePrefetch {
+	if ctx.Err() != nil {
+		return nil
+	}
+	var spec schedule.Spec
+	sourceSession := q.SessionId
+	switch q.Operation {
+	case "create":
+		if len(q.SpecJson) > 64<<10 || len(q.RequestId) > 256 {
+			return nil
+		}
+		decoded, err := schedule.DecodeSpec(q.SpecJson)
+		if err != nil {
+			return nil
+		}
+		if q.RequestId != "" {
+			key := origin.DeviceId + ":" + q.RequestId
+			if scope != "" {
+				key = "mcp:" + scope + ":" + q.RequestId
+			}
+			d.scheduleMu.Lock()
+			dup := false
+			for _, t := range d.tasks {
+				if t.CreationKey == key {
+					dup = true
+					break
+				}
+			}
+			d.scheduleMu.Unlock()
+			if dup {
+				return nil
+			}
+		}
+		spec = decoded
+	case "update":
+		if len(q.SpecJson) > 64<<10 {
+			return nil
+		}
+		decoded, err := schedule.DecodeSpec(q.SpecJson)
+		if err != nil {
+			return nil
+		}
+		d.scheduleMu.Lock()
+		existing := d.tasks[q.TaskId]
+		var prevSpec schedule.Spec
+		var prevSource string
+		skip := existing == nil || existing.Active != nil
+		if !skip {
+			prevSpec = existing.Spec
+			prevSource = existing.SourceSession
+		}
+		d.scheduleMu.Unlock()
+		if skip || onlyScheduleTitleOrNotifyChanged(prevSpec, decoded) {
+			return nil
+		}
+		spec = decoded
+		if sourceSession == "" {
+			sourceSession = prevSource
+		}
+	case "resume":
+		d.scheduleMu.Lock()
+		existing := d.tasks[q.TaskId]
+		skip := existing == nil || existing.Spec.Trigger.Type != "after_turn" || existing.NextRunAt != nil || existing.Reason == "completed_while_paused"
+		if !skip {
+			spec = existing.Spec
+			sourceSession = existing.SourceSession
+		}
+		d.scheduleMu.Unlock()
+		if skip {
+			return nil
+		}
+	default:
+		return nil
+	}
+	return d.prefetchScheduleIO(ctx, spec, sourceSession)
+}
+
+func (d *Daemon) prefetchScheduleIO(ctx context.Context, spec schedule.Spec, sourceSession string) *schedulePrefetch {
+	pf := &schedulePrefetch{}
+	var source *session
+	if sourceSession != "" {
+		if s, err := d.session(sourceSession); err == nil {
+			source = s
+			sourceSession = s.info().Id
+		}
+	}
+	target := spec.Target
+	if target.Type == "new_session" {
+		if source != nil {
+			info := source.info()
+			if target.Cwd == "" {
+				target.Cwd = info.Cwd
+			}
+			sourceID := d.agentID(info.Agent)
+			if target.Agent == "" {
+				target.Agent = sourceID
+			}
+			if target.Agent == sourceID {
+				if target.Model == "" {
+					target.Model = info.Model
+				}
+				if target.Effort == "" {
+					target.Effort = info.Effort
+				}
+			}
+			if target.Mode == "" {
+				target.Mode = exactScheduleMode(info)
+			}
+		}
+		if filepath.IsAbs(target.Cwd) {
+			st, err := contextio.Stat(ctx, target.Cwd)
+			pf.hasStat = true
+			pf.statCwd = target.Cwd
+			pf.statOK = err == nil && st.IsDir()
+			pf.statErr = err
+			if ctx.Err() != nil {
+				return pf
+			}
+		}
+		if target.Agent == "" {
+			target.Agent = d.agentID(pb.Agent_AGENT_UNSPECIFIED)
+		}
+		if kind, err := scheduleAgent(target.Agent); err == nil {
+			if ag, err := d.knownAgent(kind); err == nil && ag.Bin() != "" && !d.isAgentDisabled(kind) {
+				if mode, err := scheduleMode(target.Mode); err == nil {
+					if target.Orchestrator.IsEmpty() {
+						target.Orchestrator = nil
+					}
+					orch := pbOrchFromSchedule(target.Orchestrator)
+					_, argsErr := d.sessionArgsContext(ctx, ag, &pb.CreateSessionRequest{Model: target.Model, Effort: target.Effort, Mode: mode, Orchestrator: orch})
+					pf.hasArgs = true
+					pf.argsKind = kind
+					pf.argsModel = target.Model
+					pf.argsEffort = target.Effort
+					pf.argsMode = mode
+					pf.argsOrchestrator = orch
+					pf.argsErr = argsErr
+					if ctx.Err() != nil {
+						return pf
+					}
+				}
+			}
+		}
+	}
+	if spec.Trigger.Type == "after_turn" {
+		anchor := sourceSession
+		if target.Type == "resume_session" {
+			id := target.Session
+			if id == "current" || id == "" {
+				id = sourceSession
+			}
+			anchor = id
+		}
+		if anchor != "" {
+			if s, err := d.session(anchor); err == nil {
+				pf.hasAnchor = true
+				pf.anchorSession = s.info().Id
+				pf.anchorErr = s.log.Each(func(e *pb.Event) {
+					pf.anchorSeq = e.Seq
+					if e.GetTurnStarted() != nil {
+						pf.anchorTurn = e.TurnId
+						pf.anchorRunning = true
+					}
+					if e.GetTurnEnded() != nil {
+						pf.anchorRunning = false
+					}
+				})
+			}
+		}
+	}
+	return pf
 }
 
 // Only these fields remain visible to the original MCP after user takeover.
@@ -294,7 +495,7 @@ type takenOverScheduleView struct {
 }
 
 // Caller holds scheduleMu, but never the transcript read lock.
-func (d *Daemon) scheduleCommandAdmittedContext(ctx context.Context, q *pb.ScheduleRequest, origin *pb.Origin, scope string) ([]byte, error) {
+func (d *Daemon) scheduleCommandAdmittedContext(ctx context.Context, q *pb.ScheduleRequest, origin *pb.Origin, scope string, prefetch *schedulePrefetch) ([]byte, error) {
 	if d.tasks == nil {
 		d.tasks = map[string]*schedule.Task{}
 	}
@@ -369,32 +570,47 @@ func (d *Daemon) scheduleCommandAdmittedContext(ctx context.Context, q *pb.Sched
 				}
 			}
 		}
+		var evicted []*schedule.Task
+		restoreEvicted := func() {
+			for _, old := range evicted {
+				d.tasks[old.ID] = old
+			}
+		}
 		if len(d.tasks) >= maxScheduledTasks {
+			evicted = d.evictExpiredTerminalTasksLocked(now, len(d.tasks)-maxScheduledTasks+1)
+		}
+		if len(d.tasks) >= maxScheduledTasks {
+			restoreEvicted()
 			return nil, scheduleAdmissionCapacityError()
 		}
 		if d.nonTerminalTasksLocked() >= maxNonTerminalTasks {
+			restoreEvicted()
 			return nil, scheduleCapacityError()
 		}
 		t := &schedule.Task{ID: newID(16), Revision: 1, Spec: spec, CreatedAt: now, UpdatedAt: now, SourceSession: q.SessionId, Source: "local", CreationKey: key, CreationHash: hash}
 		if scope != "" {
 			t.Source, t.ScopedSession = "agent", scope
 			if err := d.restrictMCPTask(t, true); err != nil {
+				restoreEvicted()
 				return nil, err
 			}
 		}
 		if origin.Kind == pb.OriginKind_ORIGIN_KIND_CLIENT {
 			t.Source = "client"
 		}
-		if err := d.prepareSchedule(ctx, t, now); err != nil {
+		if err := d.prepareScheduleWithPrefetch(ctx, t, now, prefetch); err != nil {
+			restoreEvicted()
 			return nil, err
 		}
 		if err := checkScheduleDefinitionGrowth(nil, t.Spec); err != nil {
+			restoreEvicted()
 			return nil, err
 		}
 		d.tasks[t.ID] = t
 		if err := d.saveSchedulesLocked(); err != nil {
 			if !fileReplaced(err) {
 				delete(d.tasks, t.ID)
+				restoreEvicted()
 			}
 			return nil, fmt.Errorf("could not persist scheduled task: %w", err)
 		}
@@ -447,7 +663,7 @@ func (d *Daemon) scheduleCommandAdmittedContext(ctx context.Context, q *pb.Sched
 			if scope == "" && notifyChanged {
 				takeOverScheduledTask(t, origin)
 			}
-			t.Revision++
+			touchTask(t, now)
 			if err := d.saveSchedulesLocked(); err != nil {
 				if !fileReplaced(err) {
 					d.tasks[t.ID] = prev
@@ -493,7 +709,7 @@ func (d *Daemon) scheduleCommandAdmittedContext(ctx context.Context, q *pb.Sched
 				return nil, err
 			}
 		}
-		if err := d.prepareSchedule(ctx, t, now); err != nil {
+		if err := d.prepareScheduleWithPrefetch(ctx, t, now, prefetch); err != nil {
 			d.tasks[t.ID] = prev
 			return nil, err
 		}
@@ -541,7 +757,7 @@ func (d *Daemon) scheduleCommandAdmittedContext(ctx context.Context, q *pb.Sched
 		} else if t.NextRunAt != nil {
 			t.Status = "scheduled"
 		} else if t.Spec.Trigger.Type == "after_turn" && prev.Reason != "completed_while_paused" {
-			if err := d.prepareSchedule(ctx, t, now); err != nil {
+			if err := d.prepareScheduleWithPrefetch(ctx, t, now, prefetch); err != nil {
 				d.tasks[t.ID] = prev
 				return nil, err
 			}
@@ -674,7 +890,11 @@ func scheduleMode(name string) (pb.ApprovalMode, error) {
 
 // Preparation validates a candidate and reads its source; no task is committed
 // and no native CLI is started here. Cancellation retains its unknown status.
-func (d *Daemon) prepareSchedule(ctx context.Context, t *schedule.Task, now time.Time) (resultErr error) {
+func (d *Daemon) prepareSchedule(ctx context.Context, t *schedule.Task, now time.Time) error {
+	return d.prepareScheduleWithPrefetch(ctx, t, now, nil)
+}
+
+func (d *Daemon) prepareScheduleWithPrefetch(ctx context.Context, t *schedule.Task, now time.Time, prefetch *schedulePrefetch) (resultErr error) {
 	defer func() {
 		if resultErr != nil && !errors.Is(resultErr, context.Canceled) && !errors.Is(resultErr, context.DeadlineExceeded) {
 			resultErr = outcome.FinalError(resultErr)
@@ -772,7 +992,15 @@ func (d *Daemon) prepareSchedule(ctx context.Context, t *schedule.Task, now time
 		if !filepath.IsAbs(target.Cwd) {
 			return errors.New("new_session needs an absolute cwd or a creating session")
 		}
-		if st, err := contextio.Stat(ctx, target.Cwd); err != nil || !st.IsDir() {
+		var statOK bool
+		var statErr error
+		if prefetch != nil && prefetch.hasStat && prefetch.statCwd == target.Cwd {
+			statOK, statErr = prefetch.statOK, prefetch.statErr
+		} else {
+			st, err := contextio.Stat(ctx, target.Cwd)
+			statOK, statErr = err == nil && st.IsDir(), err
+		}
+		if statErr != nil || !statOK {
 			if ctx.Err() != nil {
 				return ctx.Err()
 			}
@@ -802,8 +1030,15 @@ func (d *Daemon) prepareSchedule(ctx context.Context, t *schedule.Task, now time
 		if target.Orchestrator.IsEmpty() {
 			target.Orchestrator = nil
 		}
-		if _, err = d.sessionArgsContext(ctx, ag, &pb.CreateSessionRequest{Model: target.Model, Effort: target.Effort, Mode: mode, Orchestrator: pbOrchFromSchedule(target.Orchestrator)}); err != nil {
-			return err
+		orch := pbOrchFromSchedule(target.Orchestrator)
+		var argsErr error
+		if prefetch != nil && prefetch.hasArgs && prefetch.argsKind == kind && prefetch.argsModel == target.Model && prefetch.argsEffort == target.Effort && prefetch.argsMode == mode && proto.Equal(prefetch.argsOrchestrator, orch) {
+			argsErr = prefetch.argsErr
+		} else {
+			_, argsErr = d.sessionArgsContext(ctx, ag, &pb.CreateSessionRequest{Model: target.Model, Effort: target.Effort, Mode: mode, Orchestrator: orch})
+		}
+		if argsErr != nil {
+			return argsErr
 		}
 	default:
 		return errors.New("target type must be resume_session or new_session")
@@ -820,7 +1055,12 @@ func (d *Daemon) prepareSchedule(ctx context.Context, t *schedule.Task, now time
 	switch tr.Type {
 	case "calendar":
 		at := nextCalendar(t, now)
-		t.NextRunAt, t.Status = &at, "scheduled"
+		if at.IsZero() {
+			t.NextRunAt = nil
+			t.Status, t.Reason = "paused", "no_upcoming_calendar_occurrence"
+		} else {
+			t.NextRunAt, t.Status = &at, "scheduled"
+		}
 	case "at":
 		if tr.At == nil || tr.At.IsZero() || tr.Repeat || tr.IntervalSeconds != 0 || tr.DelaySeconds != 0 {
 			return errors.New("at requires a timestamp and no recurrence or delay")
@@ -859,7 +1099,26 @@ func (d *Daemon) prepareSchedule(ctx context.Context, t *schedule.Task, now time
 		exited := s.meta.Exited
 		s.mu.Unlock()
 		running := false
-		if err := s.log.Each(func(e *pb.Event) {
+		if prefetch != nil && prefetch.hasAnchor && prefetch.anchorSession == t.AnchorSession && prefetch.anchorErr == nil {
+			t.AnchorSeq = prefetch.anchorSeq
+			t.AnchorTurn = prefetch.anchorTurn
+			running = prefetch.anchorRunning
+			if s.log.LastSeq() > t.AnchorSeq {
+				if _, err := s.log.EachSince(t.AnchorSeq, func(e *pb.Event) error {
+					t.AnchorSeq = e.Seq
+					if e.GetTurnStarted() != nil {
+						t.AnchorTurn = e.TurnId
+						running = true
+					}
+					if e.GetTurnEnded() != nil {
+						running = false
+					}
+					return nil
+				}); err != nil {
+					return fmt.Errorf("read source session events: %w", err)
+				}
+			}
+		} else if err := s.log.Each(func(e *pb.Event) {
 			t.AnchorSeq = e.Seq
 			if e.GetTurnStarted() != nil {
 				t.AnchorTurn = e.TurnId
@@ -1099,7 +1358,7 @@ func (d *Daemon) prepareScheduledDispatchesContext(ctx context.Context, now time
 			}
 			if tr := t.Spec.Trigger; tr.Type == "calendar" {
 				latest := tr.LatestCalendar(now)
-				if latest.After(*t.NextRunAt) {
+				if !latest.IsZero() && latest.After(*t.NextRunAt) {
 					t.NextRunAt = &latest
 				}
 			}
@@ -1166,7 +1425,10 @@ func (d *Daemon) prepareScheduledDispatchesContext(ctx context.Context, now time
 				}
 			} else {
 				for _, p := range pending {
-					if cur := d.tasks[p.id]; cur != nil && cur.Active != nil {
+					if !p.dispatch {
+						continue
+					}
+					if cur := d.tasks[p.id]; cur != nil && cur.Active != nil && cur.Active.Status == "dispatching" {
 						d.uncertainDispatchLocked(cur, "could_not_persist_dispatch_result")
 					}
 				}
@@ -1772,7 +2034,12 @@ func (d *Daemon) nextSchedule(t *schedule.Task, now time.Time) {
 		t.Status = "scheduled"
 	case tr.Type == "calendar":
 		next := nextCalendar(t, now)
-		t.NextRunAt, t.Status = &next, "scheduled"
+		if next.IsZero() {
+			t.NextRunAt = nil
+			t.Status, t.Reason = "paused", "no_upcoming_calendar_occurrence"
+		} else {
+			t.NextRunAt, t.Status = &next, "scheduled"
+		}
 	case tr.Type == "after_turn" && tr.Repeat:
 		next := now.Add(time.Duration(tr.DelaySeconds) * time.Second)
 		t.NextRunAt = &next
@@ -1850,21 +2117,94 @@ func (d *Daemon) expireSchedule(t *schedule.Task, now time.Time) bool {
 }
 
 func calendarDate(tr schedule.Trigger, at time.Time) string {
-	loc, err := time.LoadLocation(tr.Timezone)
-	if err != nil {
-		return ""
-	}
-	return at.In(loc).Format("2006-01-02")
+	return tr.CalendarDateFor(at)
 }
 
 // Only dates durably reserved by actual automatic dispatches are occupied;
 // skipped occurrences and their bookkeeping times are irrelevant.
 func nextCalendar(t *schedule.Task, now time.Time) time.Time {
-	next := t.Spec.Trigger.NextCalendar(now)
-	for !next.IsZero() && calendarDate(t.Spec.Trigger, next) <= t.LastCalendarDate {
-		next = t.Spec.Trigger.NextCalendar(next)
+	return t.Spec.Trigger.NextCalendarAfter(now, t.LastCalendarDate).At
+}
+
+func (d *Daemon) isEvictableTerminalTaskLocked(t *schedule.Task, now time.Time, minAge time.Duration) bool {
+	if t == nil || !t.Terminal() {
+		return false
 	}
-	return next
+	if t.Active != nil || d.lateRuns[t.ID] != "" || t.ManualRequest != nil {
+		return false
+	}
+	if hasPendingFinishNotifications(t) || hasPendingScheduledFollowups(t) {
+		return false
+	}
+	lastAt := t.UpdatedAt
+	if lastAt.IsZero() {
+		lastAt = t.CreatedAt
+	}
+	if lastAt.IsZero() || now.Sub(lastAt) < minAge {
+		return false
+	}
+	return true
+}
+
+func (d *Daemon) evictExpiredTerminalTasksLocked(now time.Time, maxCount int) []*schedule.Task {
+	minAge := d.retentionAgeOrDefault()
+	type candidate struct {
+		t      *schedule.Task
+		lastAt time.Time
+	}
+	var cands []candidate
+	for _, t := range d.tasks {
+		if !d.isEvictableTerminalTaskLocked(t, now, minAge) {
+			continue
+		}
+		lastAt := t.UpdatedAt
+		if lastAt.IsZero() {
+			lastAt = t.CreatedAt
+		}
+		cands = append(cands, candidate{t: t, lastAt: lastAt})
+	}
+	sort.Slice(cands, func(i, j int) bool {
+		if !cands[i].lastAt.Equal(cands[j].lastAt) {
+			return cands[i].lastAt.Before(cands[j].lastAt)
+		}
+		return cands[i].t.ID < cands[j].t.ID
+	})
+	if maxCount > 0 && len(cands) > maxCount {
+		cands = cands[:maxCount]
+	}
+	evicted := make([]*schedule.Task, 0, len(cands))
+	for _, c := range cands {
+		delete(d.tasks, c.t.ID)
+		evicted = append(evicted, c.t)
+	}
+	return evicted
+}
+
+// pruneTerminalTasks removes old terminal scheduled tasks past retention age
+// that have no active runs, late runs, pending notifications, or follow-ups.
+func (d *Daemon) pruneTerminalTasks(ctx context.Context) int {
+	if ctx.Err() != nil {
+		return 0
+	}
+	now := d.retentionNowTime().UTC()
+	d.scheduleMu.Lock()
+	defer d.scheduleMu.Unlock()
+	evicted := d.evictExpiredTerminalTasksLocked(now, 0)
+	if len(evicted) == 0 {
+		return 0
+	}
+	if err := d.saveSchedulesLocked(); err != nil {
+		if !fileReplaced(err) {
+			for _, old := range evicted {
+				d.tasks[old.ID] = old
+			}
+			logSaveSchedulesError(err)
+			return 0
+		}
+		logSaveSchedulesError(err)
+	}
+	slog.Info("pruned old terminal scheduled tasks", "count", len(evicted))
+	return len(evicted)
 }
 
 // Cursors are durable recovery bookkeeping, not client-visible changes.

@@ -83,6 +83,11 @@ func TestTitleOnlyUpdatePreservesExecutionState(t *testing.T) {
 				if err != nil {
 					t.Fatalf("title-only update failed: %v", err)
 				}
+				gotTask := decodeScopedTask(t, raw)
+				if gotTask.UpdatedAt.IsZero() {
+					t.Fatal("rename cleared UpdatedAt")
+				}
+				want.UpdatedAt = gotTask.UpdatedAt
 				expected, _ := json.Marshal(want)
 				if !bytes.Equal(raw, expected) || h.d.lateRuns[task.ID] != late {
 					t.Fatalf("rename changed execution state or ownership:\nwant %s\n got %s", expected, raw)
@@ -123,6 +128,11 @@ func TestTitleOnlyUpdatePreservesDelegation(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			gotTask := decodeScopedTask(t, got)
+			if gotTask.UpdatedAt.Before(before.UpdatedAt) {
+				t.Fatalf("rename moved UpdatedAt backwards: before=%s after=%s", before.UpdatedAt, gotTask.UpdatedAt)
+			}
+			want.UpdatedAt = gotTask.UpdatedAt
 			expected, _ := json.Marshal(want)
 			if !bytes.Equal(got, expected) {
 				t.Fatalf("rename changed delegation or another field:\nwant %s\n got %s", expected, got)
