@@ -1,78 +1,52 @@
 <div align="center">
 
+<img src="web/public/icon-192.png" width="76" height="76" alt="remote-agent icon">
+
 # remote-agent
 
-**Use Claude Code, Codex and Antigravity from your phone: the real CLI, running in tmux on your own computer.**
+**Your coding agents on your computer — controlled from your phone.**
 
-Open-source remote control for AI coding agents. Chat, approve permissions, watch the live terminal, send files and schedule runs from the web, Android or iOS. End-to-end encrypted and self-hostable.
+Drive **Claude Code**, **Codex**, and **Antigravity** running natively in `tmux` on your Mac or Linux<br>from Web, Android, or iOS. End-to-end encrypted and self-hostable.
 
-[![Latest release](https://img.shields.io/github/v/release/Lewin671/remote-agent?label=release&color=1a7f37)](https://github.com/Lewin671/remote-agent/releases/latest)
-[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
-![Daemon](https://img.shields.io/badge/daemon-macOS%20%7C%20Linux-555)
-![Clients](https://img.shields.io/badge/clients-Web%20%7C%20Android%20%7C%20iOS%20preview-555)
+[Try in 60s](#quick-start-on-the-public-relay) · [Self-host](#host-your-own) · [How it works](#how-it-works) · [Comparison](#how-it-compares) · [FAQ](#faq) · [Reference](docs/reference.md) · [简体中文](README.zh-CN.md)
 
-[Quick start](#quick-start-on-the-public-relay) · [Host your own](#host-your-own) · [Comparison](#how-it-compares) · [FAQ](#faq) · [Reference](docs/reference.md) · [简体中文](README.zh-CN.md)
+[![Latest release](https://img.shields.io/github/v/release/Lewin671/remote-agent?label=release&color=1d1d1f)](https://github.com/Lewin671/remote-agent/releases/latest) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-0066cc)](LICENSE) [![Android APK](https://img.shields.io/badge/Android-Download_APK-248a3d?logo=android&logoColor=white)](https://github.com/Lewin671/remote-agent/releases/latest) [![US App Store](https://img.shields.io/badge/App_Store-iOS_Preview-0066cc?logo=apple&logoColor=white)](https://apps.apple.com/us/app/remote-agent/id6831608344)
 
-[![Download Android APK](https://img.shields.io/badge/Android-Download_APK-3DDC84?logo=android&logoColor=white)](https://github.com/Lewin671/remote-agent/releases/latest)
-[![Download on the US App Store](https://img.shields.io/badge/App_Store-Download_for_iOS-0D96F6?logo=apple&logoColor=white)](https://apps.apple.com/us/app/remote-agent/id6831608344)
+<br>
 
-Android 8.0+ · Download the `.apk` file under **Assets** in the latest release.
-
-iOS preview · iPhone & iPad · iOS 17+ · US App Store only
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/demo-dark.svg">
-  <img src="docs/assets/demo-light.svg" alt="Animated overview: Claude Code runs natively in tmux on your computer and asks to run go test; the request is encrypted and crosses a relay you host, which sees only ciphertext; you approve it on your phone; the tests run on the computer and the results reach the phone; the phone opens the live terminal of the same session; the next message is sent from the phone and appears in the terminal." width="880">
-</picture>
+<img src="docs/assets/keynote.webp" width="920" alt="Product tour: Start a Claude Code, Codex, or Antigravity task in tmux on your Mac or Linux computer; approve permission requests with one tap on your phone over an end-to-end encrypted relay; switch instantaneously to the live tmux terminal fitted to your phone screen; receive push notifications, exchange 100 MiB files, and run scheduled tasks.">
 
 </div>
 
-## What is remote-agent?
+---
 
-remote-agent lets you drive [Claude Code](https://github.com/anthropics/claude-code), [OpenAI Codex CLI](https://github.com/openai/codex) and Antigravity (`agy`) on your Mac or Linux computer from a phone or a browser. A small daemon starts each agent in tmux, exactly as you would in a terminal; the web, Android and iOS clients reach it through a relay that only forwards ciphertext. Your terminal and your phone drive the same session: start a task at your desk, approve its next command from the train, and pick it up again at the keyboard.
+## Why remote-agent?
 
-## What you can do from your phone
+Start a refactor at your desk, walk away, approve `go test` from the train, and sit back down at your keyboard to the **exact same session**.
 
-| Feature | What you get |
-|---|---|
-| **Follow and steer** | Replies, reasoning summaries, tool calls and their results as they stream. Send follow-ups, interrupt, switch model and reasoning effort where supported, compact the context. |
-| **Approve** | Permission requests and the agent's questions arrive as cards: tap Allow or Deny, or pick an answer. On Android, approve straight from the notification. |
-| **Live terminal** | The actual tmux screen, fitted to your phone, with a bar of special keys. |
-| **Images and files** | Send screenshots, photos and any file (up to 100 MiB, six per message); see the images the agent pastes, views or generates. |
-| **Start sessions** | Open Claude Code, Codex or Antigravity in any project on any of your computers; sessions are grouped by project. |
-| **Schedule runs** | Run a prompt at a set time, on an interval or on a calendar schedule, in a new conversation or by resuming one; get a summary when it finishes. |
-| **Get notified** | When a turn ends, an approval is waiting or a scheduled run finishes: Web Push and Android push. |
-| **Give the agent tools** | Agents in managed sessions get MCP tools to notify you and to manage their own scheduled tasks. |
-
-## How it works
-
-1. **Your computer**: `remote-agent`, a single Go binary, runs Claude Code, Codex or Antigravity in tmux, follows their transcripts and hooks, and encrypts everything before it leaves the machine. It connects out to the relay, so there are no ports to open and no VPN or public IP to set up.
-2. **The relay**: `remote-agent-server` authenticates devices and stores and forwards ciphertext. It never holds a key. Host your own, or try the public one.
-3. **Your clients**: the web client (an installable PWA), the Android app and the iOS app (preview) decrypt locally. A device joins by scanning a QR code or entering a pairing code, after both sides compare four symbols.
-
-The client that creates the account is its sole authority and signs membership with its device key; every device signs its own traffic, removing a device rotates keys immediately, and remote control has a 72-hour lease. See the [security model and limits](docs/reference.md#security-model).
+| The Real CLI, Not a Wrapper | Designed for a Phone Screen | Zero-Knowledge Privacy |
+|---|---|---|
+| Runs [Claude Code](https://github.com/anthropics/claude-code), [Codex CLI](https://github.com/openai/codex), and Antigravity (`agy`) natively inside `tmux` on macOS or Linux — using your existing CLI login, hooks, MCP servers, and local tools. | Follow clean chat replies and diffs, tap **Allow** on permission cards, exchange 100 MiB files, and schedule runs — or flip to the live `tmux` screen in one tap. | Everything is encrypted on your devices before leaving the machine. The relay only forwards ciphertext, with no open ports, public IP, or VPN required. |
 
 ## Quick start on the public relay
 
-**1. Create an account** in the web client at [remote-agent.top](https://remote-agent.top), the Android app (the APK on the [latest release](https://github.com/Lewin671/remote-agent/releases/latest)) or the iOS app (preview, on the [US App Store](https://apps.apple.com/us/app/remote-agent/id6831608344)). Save the recovery code it shows once, offline.
+You can try `remote-agent` in about a minute using the maintainer's public relay before hosting your own.
 
-**2. Install the daemon** on macOS or Linux with tmux 3.2+ and a signed-in `codex` or `claude`:
+### 1. Create an account on your phone or browser
 
-```sh
-curl -fsSL https://raw.githubusercontent.com/Lewin671/remote-agent/main/install.sh | sh
-remote-agent-service install                                     # run the daemon in the background
-```
+Open one of the clients, create an account, and **save the one-time recovery code offline**:
 
-**3. Join and start a session.** Open **Settings › Add device** in the client to get a pairing code, then:
+- **Web (PWA, iPhone & Desktop):** [remote-agent.top](https://remote-agent.top) *(on iPhone, tap Share › Add to Home Screen for Web Push)*
+- **Android (8.0+):** Download the `.apk` under **Assets** in the [latest release](https://github.com/Lewin671/remote-agent/releases/latest)
+- **iOS Preview (17+):** [US App Store](https://apps.apple.com/us/app/remote-agent/id6831608344) *(iPhone & iPad)*
 
-```sh
-remote-agent account join --server https://relay.remote-agent.top --code <code from the authority>
-remote-agent codex                                               # or: remote-agent claude
-```
+Then open **Settings › Add device** in that client to get a pairing code.
 
-The session is now on your phone too. The relay `relay.remote-agent.top` and the page `remote-agent.top` are run by the maintainer for trying it out: still end-to-end encrypted, but you trust the maintainer's copy of the web page. Up to 8 devices, 2 computers and 200 sessions per account, no uptime promise.
+### 2. Connect your Mac or Linux computer
 
-**Or let your coding agent do steps 2 and 3.** Paste this into Claude Code, Codex or Antigravity:
+**Option A — Let your coding agent set it up for you (easiest)**
+
+Paste this prompt into Claude Code, Codex, or Antigravity on your computer (`tmux` 3.2+ required):
 
 ```text
 Install remote-agent on this computer by following
@@ -81,19 +55,64 @@ Run the installer and `remote-agent-service install`, then stop and ask me for
 the pairing code before running `remote-agent account join`.
 ```
 
+**Option B — Run four commands in your terminal**
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Lewin671/remote-agent/main/install.sh | sh
+remote-agent-service install                                                         # keep daemon running in background
+remote-agent account join --server https://relay.remote-agent.top --code <PAIR_CODE>
+remote-agent claude                                                                  # or: remote-agent codex / agy
+```
+
+Your terminal session now appears live on your phone.
+
+> [!NOTE]
+> `relay.remote-agent.top` and `remote-agent.top` are run by the maintainer for evaluation. Traffic is still end-to-end encrypted, though using the hosted web page trusts the maintainer's copy of that static bundle. Limits: up to 8 devices, 2 computers, and 200 sessions per account, with no uptime SLA. For full sovereignty, [host your own](#host-your-own).
+
+## What you can do from your phone
+
+| Capability | Details |
+|---|---|
+| **Follow & steer** | Read replies, reasoning summaries, tool calls, and diffs cleanly formatted for mobile. Send follow-ups, queue messages, interrupt, compact context, or switch model and effort where supported. |
+| **One-tap approvals** | Command permissions, agent questions, and execution plans appear as focused bottom cards (`Allow` / `Deny` or multiple-choice). Long commands require scrolling to the end before `Allow` unlocks. On Android, approve short commands straight from the notification. |
+| **Live `tmux` terminal** | View and type in the real `tmux` screen at any time — auto-fitted to your phone's width with a tactile bar for `Esc`, `Tab`, `Ctrl+C`, and arrow keys. |
+| **Images & 100 MiB files** | Attach screenshots, photos, or any file (up to 100 MiB, 6 per message). Agents can also offer generated reports, videos, or archives back to your phone as downloadable cards via `send_file`. |
+| **Multi-machine sessions** | Launch Claude Code, Codex, or Antigravity in any project across your paired computers, inspect computer disk/memory status, and track CLI quota or token output speed. |
+| **Scheduled runs** | Run prompts once, on an interval, or on a daily/weekly calendar — either in a fresh session or resuming an existing conversation — with unread result summaries in a dedicated inbox. |
+| **Push notifications** | Get alerted via Web Push or Android push when a turn finishes, an approval is waiting, a scheduled run completes, or disk space runs low. |
+| **Built-in MCP tools** | Managed sessions automatically get session-scoped MCP tools (`send_file`, `notify_user`, and `schedule_*`) without modifying your global or repo config. |
+
+## How it works
+
+```text
+┌─────────────────────────────┐         ciphertext only          ┌─────────────────────────────┐
+│  Your Mac or Linux          │ ◄══════ Relay (HTTPS/WS) ══════► │  Web · Android · iOS        │
+│  remote-agent + tmux        │ ◄── optional WebRTC direct ────► │  Holds authority & keys     │
+│  claude · codex · agy       │    end-to-end encrypted (E2EE)   │  Decrypts locally           │
+└─────────────────────────────┘                                  └─────────────────────────────┘
+         outbound only                                                    outbound only
+   (no open ports or VPN)
+```
+
+1. **Daemon on your computer (`remote-agent`):** A single Go binary runs each CLI natively in `tmux`, follows its transcripts and hooks, and encrypts every payload before it leaves the machine. Because it dials out to the relay, you never open inbound ports or configure a VPN.
+2. **Untrusted relay (`remote-agent-server`):** Authenticates devices and stores/forwards ciphertext. It never holds decryption keys and cannot read prompts, code, terminal output, file contents, or project paths.
+3. **Clients (`Web PWA`, `Android`, `iOS preview`):** Decrypt locally on your device. Where network conditions allow (such as IPv6 or LAN), peers can upgrade to an end-to-end authenticated WebRTC direct path automatically and fall back to the relay seamlessly.
+
+The client that creates the account acts as its sole **authority** and signs device membership with its hardware/local key; new devices join via pairing code after verifying four symbols, removing a device rotates content keys immediately, and remote control is bounded by a 72-hour lease. Full details in [Reference › Security model](docs/reference.md#security-model).
+
 ## Host your own
 
-Three pieces: a **relay** on a server, the **web client** on a static host, the **daemon** on your computer. Details in the [self-hosting guide](docs/self-hosting.md).
+Self-hosting requires three lightweight pieces: the **relay** on a Linux server, the **web client** on a static HTTPS host (kept separate from the relay so a compromised relay cannot swap client JavaScript), and the **daemon** on your computer. Full walkthrough in the [self-hosting guide](docs/self-hosting.md).
 
-**1. Relay**: on a Linux server with Docker and a domain pointing at it:
+**1. Relay** — on a Linux server with Docker and a domain pointing to it:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Lewin671/remote-agent/main/install.sh | sh -s -- server
-# Set RELAY_DOMAIN and ALLOWED_ORIGINS in remote-agent-server/.env, then:
+# Edit remote-agent-server/.env to set RELAY_DOMAIN and ALLOWED_ORIGINS, then:
 cd remote-agent-server && docker compose up -d --build
 ```
 
-**2. Web client**: static files for Cloudflare Pages or any HTTPS host:
+**2. Web client** — static files deployed to Cloudflare Pages or any HTTPS static host:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Lewin671/remote-agent/main/install.sh | sh -s -- web
@@ -101,70 +120,64 @@ npx wrangler pages deploy remote-agent-web --project-name <your-project>
 ```
 
 > [!IMPORTANT]
-> Put the relay and the web client under the same registrable domain, such as `ra.example.com` and `app.example.com`. Some content blockers drop cross-site WebSockets, and the client then signs in but never connects.
+> Put the relay and web client under the **same registrable domain** (for example `ra.example.com` and `app.example.com`). Content blockers such as AdGuard drop cross-site WebSockets, causing the web client to sign in without connecting.
 
-**3. Your computer**: macOS or Linux with tmux 3.2+ and a signed-in `codex` or `claude`:
+**3. Computer** — macOS or Linux with `tmux` 3.2+ and a signed-in CLI:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Lewin671/remote-agent/main/install.sh | sh
-remote-agent-service install                                # run the daemon in the background
-remote-agent account join --server https://ra.example.com --code <code from the authority>
-remote-agent codex                                          # or: remote-agent claude
+remote-agent-service install
+remote-agent account join --server https://ra.example.com --code <PAIR_CODE>
+remote-agent codex                                          # or: remote-agent claude / agy
 ```
 
-Create the account in a client (Web, Android or iOS preview; it asks for the relay's setup token) and use **Settings › Add device** on that authority to join this computer; the session you just started is already there.
+Create your account in a client first (using the relay's setup token), grab a pairing code from **Settings › Add device**, and join your computer.
 
 ## How it compares
 
-| | remote-agent | SSH + tmux from a phone | Claude Code Remote Control |
+| | remote-agent | Phone SSH + tmux | Claude Code Remote Control |
 |---|---|---|---|
-| Agents | Claude Code, Codex and Antigravity | Any CLI | Claude Code only |
-| On the phone | Chat, approval cards, push notifications, plus the live terminal | A raw terminal | Chat in the Claude app or on claude.ai |
-| Network setup | None: everything connects out to the relay | Your computer must be reachable over SSH | None: connects out to Anthropic |
-| What carries the session | Your relay or the public one, which sees only ciphertext | A direct connection | Anthropic's servers |
-| Session lifetime | Lives in tmux; survives closing the terminal or the app | Lives in tmux | Ends when the local Claude Code process exits |
-| Self-hosted, open source | Yes, AGPL-3.0 | Yes | No |
+| **Supported agents** | Claude Code, Codex, and Antigravity | Any CLI | Claude Code only |
+| **Mobile experience** | Native chat, approval cards, push notifications, files, schedules + live terminal | Raw terminal only | Chat in the Claude app or on claude.ai |
+| **Network setup** | Zero inbound setup (outbound HTTPS/WS + optional direct WebRTC) | SSH reachability / VPN / tailnet required | Zero inbound setup (outbound to Anthropic) |
+| **Where traffic goes** | Your relay or public relay — **ciphertext only** | Direct SSH tunnel | Anthropic's servers |
+| **Session lifetime** | Persists in `tmux`; survives closing terminal or phone app | Persists in `tmux` | Ends if the local Claude Code process exits |
+| **Open source & self-hosted** | Yes (AGPL-3.0) | Yes | No |
 
 ## FAQ
 
-**Can I use Claude Code, Codex or Antigravity on an iPhone or an Android phone?**
-Yes. On Android, install the APK from the [latest release](https://github.com/Lewin671/remote-agent/releases/latest); it updates itself. On iPhone, add the web client to the home screen (Web Push works there), or install the iOS preview from the [US App Store](https://apps.apple.com/us/app/remote-agent/id6831608344) (iOS 17+).
+**Does it use API keys, and does it cost anything extra?**
+No extra cost. `remote-agent` drives the CLI you are already signed in to on your computer, so usage counts toward your existing Claude, Codex, or Antigravity subscription/key. `remote-agent` itself makes zero model calls and is free under AGPL-3.0.
 
-**Can the relay read my code or prompts?**
-No. Messages, tool output, terminal output, images, files, project names and paths are encrypted on your devices. The relay sees IDs, timestamps, ciphertext sizes and IP addresses. See [what the relay can see](docs/reference.md#security-model).
+**Can the relay read my source code, prompts, or file names?**
+No. Messages, tool output, terminal streams, images, files, project names, machine names, and directory paths are all encrypted end-to-end on your devices. The relay sees only opaque IDs, public keys, timestamps, ciphertext sizes, and IP addresses. See [what the relay can see](docs/reference.md#security-model).
 
-**Does it use the API, and what does it cost?**
-It drives the CLI you are already signed in to, so usage counts against that CLI's own plan or API key; remote-agent makes no model calls of its own. The software is free under AGPL-3.0.
+**Can I type on my computer and my phone in the same session?**
+Yes. Starting a session with `remote-agent claude`, `remote-agent codex`, or `remote-agent agy` (or attaching via `remote-agent session attach <id>`) attaches to the exact `tmux` session shown on your phone. Input from any device goes into the same session in arrival order.
 
-**Do I need a public IP, port forwarding or a VPN?**
-No. The daemon and the clients all connect out to the relay over HTTPS and WebSocket.
+**What happens if my phone loses signal or I close the app?**
+The agent keeps running inside `tmux` on your computer. When your phone reconnects, it catches up from encrypted snapshots and events automatically. If the computer sleeps, the CLI pauses with the OS; if the daemon restarts, it reattaches to running `tmux` sessions.
 
-**Can I keep using the terminal on my computer?**
-Yes. The session you start with `remote-agent claude`, `remote-agent codex` or `remote-agent agy`, or attach to with `remote-agent session attach <id>`, is the same tmux session the phone sees. Input from every device goes in, in order of arrival.
-
-**What happens when I close the app or lose signal?**
-The agent keeps running in tmux, and the client catches up when it reconnects. If the computer sleeps, the agent pauses with it; if the daemon restarts, it reattaches to the sessions still running.
-
-**Does it run on Windows?**
-No. The daemon runs on macOS and Linux.
+**Does the daemon run on Windows?**
+Not natively — the daemon runs on **macOS** and **Linux** (arm64 and amd64).
 
 ## Status and limitations
 
-- **Pre-1.0.** Upgrade all components together and read the release notes first; stored data may have to be recreated.
-- **Antigravity chooses its model and effort at launch.** See [CLI differences](docs/scope.md#mvp-之后要做) for its current session controls.
-- **The client UI is in Simplified Chinese.**
-- **iOS is a preview:** available only on the [US App Store](https://apps.apple.com/us/app/remote-agent/id6831608344) (iOS 17+); elsewhere, build it from source with Xcode. No push yet.
-- **No Android push on a self-hosted relay:** the published app gets pushes only through the maintainer's relay; use the web client's Web Push instead.
-- **One person per account.** No teams or sharing; a relay can host many separate accounts.
+- **Pre-1.0:** Upgrade relay, daemon, and clients together and check release notes; protocol or storage format updates may require re-pairing or clearing local state.
+- **Client UI language:** The client interface currently defaults to **Simplified Chinese** (bilingual localization infrastructure is underway).
+- **Antigravity session controls:** Model and reasoning effort for Antigravity (`agy`) are chosen when creating a session.
+- **iOS preview:** Available on the [US App Store](https://apps.apple.com/us/app/remote-agent/id6831608344) (iOS 17+, iPhone & iPad) or built from source with Xcode; native iOS push notifications are not yet implemented (use the Web PWA added to Home Screen if you need iOS Web Push).
+- **Android push on self-hosted relays:** The prebuilt release APK receives FCM push only via the maintainer's relay; on a self-hosted relay, use the Web PWA's Web Push (or build the APK with your own Firebase config).
+- **Single-user accounts:** One account belongs to one person across their devices; a single relay can host many independent accounts.
 
 ## Documentation
 
-- [Reference](docs/reference.md): components, commands, security model, downloads and verification, updating
-- [Self-hosting guide](docs/self-hosting.md): relay, web client and daemon from a release
-- [Development](docs/development.md): building and running from source (in Chinese)
-- [AGENTS.md](AGENTS.md): the rules for contributors and coding agents working in this repository (in Chinese)
-- Bugs: [Issues](https://github.com/Lewin671/remote-agent/issues) (never paste keys, tokens, pairing links or raw logs) · Vulnerabilities: [security advisories](https://github.com/Lewin671/remote-agent/security/advisories/new)
+- **[Reference](docs/reference.md)** — Components, CLI & MCP commands, security model, SHA-256 verification, and updates
+- **[Self-hosting guide](docs/self-hosting.md)** — Production setup for the relay, web client, and daemon
+- **[Development](docs/development.md)** — Building, testing, and running from source *(in Chinese)*
+- **[AGENTS.md](AGENTS.md)** — Contributor and coding-agent guidelines *(in Chinese)*
+- **Issues & Security** — Report bugs in [Issues](https://github.com/Lewin671/remote-agent/issues) *(never paste keys, tokens, pairing codes, or raw logs)* · Report vulnerabilities privately via [Security Advisories](https://github.com/Lewin671/remote-agent/security/advisories/new)
 
 ## License
 
-[AGPL-3.0](LICENSE). If you run a modified version as a network service, offer its source to that service's users.
+[AGPL-3.0](LICENSE). If you run a modified version as a network service, you must make its complete source code available to that service's users.

@@ -1,0 +1,1662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, initial-scale=1">
+<title>remote-agent Keynote Stage</title>
+<style>
+  :root {
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+    --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+    --p-paper: #ffffff;
+    --p-gbg: #f5f5f7;
+    --p-ink: #1d1d1f;
+    --p-ink2: #6e6e73;
+    --p-ink3: #a1a1a6;
+    --p-sep: rgba(0,0,0,0.09);
+    --p-fill: rgba(0,0,0,0.05);
+    --p-fill2: rgba(0,0,0,0.09);
+    --p-bubble: #f0f0f3;
+    --p-blue: #0066cc;
+    --p-orange: #e06c00;
+    --p-green: #248a3d;
+    --p-glass: rgba(255,255,255,0.80);
+    --p-glass-line: rgba(0,0,0,0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background: transparent;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+  }
+
+  .stage {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    border-radius: 36px;
+    overflow: hidden;
+    background:
+      radial-gradient(1200px 660px at 50% -10%, rgba(255,255,255,0.075) 0%, rgba(255,255,255,0.018) 48%, transparent 78%),
+      radial-gradient(760px 500px at 78% 60%, rgba(255,159,46,0.038) 0%, transparent 70%),
+      radial-gradient(840px 540px at 22% 58%, rgba(255,255,255,0.025) 0%, transparent 72%),
+      #09090c;
+    color: #f5f5f7;
+    box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.12), inset 0 1px 0 rgba(255,255,255,0.22);
+  }
+
+  .stage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 36px;
+    box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.11);
+    pointer-events: none;
+    z-index: 90;
+  }
+
+  .act {
+    position: absolute;
+    inset: 0;
+    will-change: opacity, transform;
+  }
+
+  .act-head {
+    position: absolute;
+    top: 52px;
+    left: 96px;
+    right: 96px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    z-index: 20;
+  }
+  .act-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: #a1a1aa;
+    margin-bottom: 10px;
+  }
+  .act-eyebrow i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #ff9f2e;
+  }
+  .act-title {
+    font-size: 42px;
+    line-height: 1.15;
+    font-weight: 700;
+    letter-spacing: -0.028em;
+    color: #f5f5f7;
+  }
+  .act-title span {
+    color: #8e8e98;
+    font-weight: 500;
+  }
+
+  /* ==================== ACT 1: OPENING KEYNOTE CARD ==================== */
+  .act1 {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 0 120px;
+  }
+  .app-icon-hero {
+    width: 120px;
+    height: 120px;
+    border-radius: 28px;
+    background: linear-gradient(180deg, #ffffff 0%, #eaeaf0 100%);
+    box-shadow:
+      0 26px 60px rgba(0,0,0,0.65),
+      0 0 0 1px rgba(255,255,255,0.45),
+      inset 0 1.5px 1px #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 34px;
+  }
+  .hero-brand {
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: #9e9ea8;
+    margin-bottom: 16px;
+  }
+  .hero-h1 {
+    font-size: 76px;
+    line-height: 1.07;
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    color: #f5f5f7;
+    max-width: 1460px;
+  }
+  .hero-sub {
+    margin-top: 22px;
+    font-size: 27px;
+    line-height: 1.42;
+    font-weight: 400;
+    letter-spacing: -0.012em;
+    color: #94949e;
+    max-width: 1160px;
+  }
+  .cli-strip {
+    margin-top: 46px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .cli-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 11px;
+    height: 50px;
+    padding: 0 24px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.055);
+    border: 1px solid rgba(255,255,255,0.11);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+    font-size: 18.5px;
+    font-weight: 500;
+    color: #ebebf0;
+  }
+  .cli-pill svg { fill: currentColor; color: #f5f5f7; }
+
+  /* ==================== ACT 2 & 3: MAC + RELAY + IPHONE ==================== */
+  .mac-win {
+    position: absolute;
+    left: 104px;
+    top: 214px;
+    width: 876px;
+    height: 690px;
+    border-radius: 20px;
+    background: #0f1014;
+    border: 1px solid rgba(255,255,255,0.14);
+    box-shadow:
+      0 36px 90px rgba(0,0,0,0.72),
+      inset 0 1px 0 rgba(255,255,255,0.12);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    will-change: transform, opacity;
+  }
+  .mac-bar {
+    height: 46px;
+    background: #17181f;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    align-items: center;
+    padding: 0 18px;
+    position: relative;
+  }
+  .mac-dots { display: flex; gap: 9px; }
+  .mac-dots i { width: 13px; height: 13px; border-radius: 50%; }
+  .mac-dots i:nth-child(1) { background: #ff5f57; }
+  .mac-dots i:nth-child(2) { background: #febc2e; }
+  .mac-dots i:nth-child(3) { background: #28c840; }
+  .mac-title {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: var(--font-mono);
+    font-size: 14px;
+    color: #9a9ca6;
+  }
+  .mac-body {
+    flex: 1;
+    padding: 24px 28px;
+    font-family: var(--font-mono);
+    font-size: 16px;
+    line-height: 1.58;
+    color: #e5e7eb;
+    position: relative;
+  }
+  .t-prompt {
+    background: rgba(255,255,255,0.065);
+    border-radius: 8px;
+    padding: 7px 12px;
+    color: #f5f5f7;
+    margin-bottom: 16px;
+  }
+  .t-prompt b { color: #8e929f; font-weight: 500; margin-right: 6px; }
+  .t-row { margin-bottom: 12px; }
+  .t-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 10px; vertical-align: 1px; }
+  .t-dot.w { background: #e5e7eb; }
+  .t-dot.g { background: #32d15d; }
+  .t-sub { color: #8f95a3; padding-left: 24px; font-size: 15px; }
+  .t-add { color: #32d15d; }
+  .t-del { color: #ff6961; }
+  .t-box {
+    margin-top: 16px;
+    border-top: 1px solid rgba(255,159,46,0.45);
+    padding-top: 16px;
+  }
+  .t-box-hd { color: #ff9f2e; font-weight: 600; margin-bottom: 8px; }
+  .t-cmd { padding-left: 16px; color: #ffffff; font-weight: 500; }
+  .t-cmd-desc { padding-left: 16px; color: #8f95a3; margin-bottom: 14px; }
+  .t-choice { line-height: 1.62; }
+  .t-choice .sel { color: #58a6ff; font-weight: 600; }
+  .mac-tmux {
+    height: 34px;
+    background: #1f883d;
+    color: #071b0c;
+    font-family: var(--font-mono);
+    font-size: 14.5px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+  }
+
+  /* Center Encrypted Conduit linking Mac (x=980) to iPhone (x=1392) */
+  .e2ee-bridge {
+    position: absolute;
+    left: 980px;
+    top: 492px;
+    width: 412px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    will-change: opacity, transform;
+  }
+  .e2ee-rail {
+    position: relative;
+    width: 372px;
+    height: 2px;
+    background: linear-gradient(90deg, rgba(255,255,255,0.06), rgba(255,255,255,0.22) 50%, rgba(255,255,255,0.06));
+    margin-top: 16px;
+    border-radius: 2px;
+  }
+  .e2ee-pulse {
+    position: absolute;
+    top: -5px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #ff9f2e;
+    box-shadow: 0 0 18px 4px rgba(255,159,46,0.7);
+  }
+  .e2ee-pulse.green {
+    background: #32d15d;
+    box-shadow: 0 0 18px 4px rgba(50,209,93,0.7);
+  }
+  .e2ee-card {
+    padding: 13px 22px;
+    border-radius: 18px;
+    background: rgba(24,24,29,0.88);
+    border: 1px solid rgba(255,255,255,0.12);
+    box-shadow: 0 16px 40px rgba(0,0,0,0.45);
+  }
+  .e2ee-lbl {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: #f5f5f7;
+  }
+  .e2ee-sub {
+    font-size: 12.5px;
+    color: #8e8e98;
+    margin-top: 3px;
+  }
+  .e2ee-hex {
+    margin-top: 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: #6c707d;
+    letter-spacing: 0.04em;
+  }
+
+  /* ==================== IPHONE TITANIUM HARDWARE ==================== */
+  .iphone-wrap {
+    position: absolute;
+    left: 1392px;
+    top: 164px;
+    width: 416px;
+    height: 836px;
+    transform-origin: center center;
+    will-change: transform, opacity;
+    z-index: 30;
+  }
+  .iphone {
+    width: 416px;
+    height: 836px;
+    border-radius: 60px;
+    padding: 12px;
+    background: linear-gradient(145deg, #3c3c42 0%, #1c1c20 48%, #2f2f35 100%);
+    box-shadow:
+      0 40px 96px rgba(0,0,0,0.82),
+      0 0 0 1px rgba(255,255,255,0.22),
+      inset 0 1px 1px rgba(255,255,255,0.3);
+    position: relative;
+  }
+  .iphone-screen {
+    width: 100%;
+    height: 100%;
+    border-radius: 49px;
+    background: var(--p-paper);
+    color: var(--p-ink);
+    position: relative;
+    overflow: hidden;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.12);
+  }
+  /* NO CSS transition on anything driven by setTime! */
+  .ip-sb {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 50px;
+    padding: 15px 28px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 15px;
+    font-weight: 600;
+    z-index: 25;
+  }
+  .ip-island {
+    position: absolute;
+    top: 11px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 110px;
+    height: 30px;
+    border-radius: 19px;
+    background: #000000;
+    z-index: 26;
+  }
+  .ip-bat { display: inline-flex; align-items: center; gap: 5px; }
+  .ip-bat-box {
+    width: 24px;
+    height: 11.5px;
+    border-radius: 3.5px;
+    border: 1.2px solid currentColor;
+    opacity: 0.85;
+    padding: 1.5px;
+  }
+  .ip-bat-box i {
+    display: block;
+    width: 78%;
+    height: 100%;
+    background: currentColor;
+    border-radius: 1.5px;
+  }
+
+  .ip-edge-t {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 110px;
+    background: linear-gradient(to bottom, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.65) 55%, rgba(255,255,255,0) 100%);
+    z-index: 14;
+    pointer-events: none;
+  }
+  .ip-tbar {
+    position: absolute;
+    top: 54px;
+    left: 16px;
+    right: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    z-index: 18;
+  }
+  .gbtn {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--p-glass);
+    backdrop-filter: saturate(180%) blur(20px);
+    border: 0.5px solid var(--p-glass-line);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.75);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: inherit;
+    flex: none;
+  }
+  .ip-ttl { flex: 1; min-width: 0; text-align: center; }
+  .ip-ttl b {
+    display: block;
+    font-size: 16.5px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ip-ttl span {
+    display: block;
+    font-size: 12px;
+    color: var(--p-ink2);
+    margin-top: 2px;
+  }
+
+  .ip-vseg {
+    position: absolute;
+    top: 104px;
+    left: 50%;
+    width: 188px;
+    margin-left: -94px;
+    height: 38px;
+    border-radius: 19px;
+    padding: 3px;
+    display: flex;
+    background: var(--p-glass);
+    backdrop-filter: saturate(180%) blur(20px);
+    border: 0.5px solid var(--p-glass-line);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+    z-index: 18;
+  }
+  .ip-vseg span {
+    flex: 1;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--p-ink2);
+  }
+  .ip-vseg span.on {
+    background: #ffffff;
+    color: #1d1d1f;
+    font-weight: 600;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+  }
+
+  .ip-chat-layer {
+    position: absolute;
+    inset: 0;
+    background: #ffffff;
+    z-index: 10;
+  }
+  .ip-chat-scroll {
+    position: absolute;
+    top: 154px;
+    left: 0;
+    right: 0;
+    bottom: 88px;
+    padding: 8px 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+  .c-me-wrap {
+    align-self: flex-end;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    max-width: 86%;
+  }
+  .c-me {
+    background: var(--p-bubble);
+    color: var(--p-ink);
+    padding: 10px 14px;
+    border-radius: 18px;
+    font-size: 15px;
+    line-height: 1.38;
+  }
+  .c-src {
+    font-size: 11.5px;
+    color: var(--p-ink2);
+    margin-top: 4px;
+    padding-right: 4px;
+  }
+  .c-tl {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    color: var(--p-ink2);
+  }
+  .c-tl code {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    background: var(--p-fill);
+    padding: 2px 7px;
+    border-radius: 6px;
+    color: var(--p-ink);
+  }
+  .c-tl .rt { margin-left: auto; font-size: 12px; color: var(--p-ink2); }
+  .c-ai { font-size: 15px; line-height: 1.44; color: var(--p-ink); }
+  .c-ai code {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    background: var(--p-fill);
+    padding: 2px 6px;
+    border-radius: 6px;
+  }
+
+  /* Authentic client-v68 Dark Concentric Approval Dock Card */
+  .ip-dock {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 76px;
+    z-index: 20;
+    will-change: transform, opacity;
+  }
+  .tc-card {
+    background: #18181b;
+    color: #f5f5f7;
+    border-radius: 24px;
+    padding: 14px 12px 12px;
+    box-shadow: 0 16px 38px rgba(0,0,0,0.25);
+  }
+  .tc-k {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #ff9f2e;
+  }
+  .tc-k i { width: 8px; height: 8px; border-radius: 50%; background: #ff9f2e; }
+  .tc-k span { margin-left: auto; font-weight: 400; color: rgba(245,245,247,0.58); }
+  .tc-k b.col { font-weight: 400; color: #6cb4ff; margin-left: 10px; }
+  .tc-cmd {
+    margin-top: 11px;
+    background: #000000;
+    border-radius: 12px;
+    padding: 11px 12px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: #f0f0f4;
+    box-shadow: inset 0 0 0 0.5px rgba(255,255,255,0.09);
+  }
+  .tc-cmd em { font-style: normal; color: #ff9f2e; margin-right: 4px; }
+  .tc-desc { margin-top: 9px; padding: 0 4px; font-size: 13.5px; color: rgba(245,245,247,0.68); }
+  .tc-btns { display: flex; gap: 8px; margin-top: 12px; }
+  .tc-btn {
+    flex: 1;
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15.5px;
+    font-weight: 600;
+  }
+  .tc-btn.no { background: rgba(255,255,255,0.12); color: #f5f5f7; }
+  .tc-btn.yes { background: #f5f5f7; color: #0c0c0e; transform-origin: center center; }
+
+  .ip-cbar {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 22px;
+    height: 45px;
+    border-radius: 23px;
+    background: var(--p-glass);
+    backdrop-filter: saturate(180%) blur(20px);
+    border: 0.5px solid var(--p-glass-line);
+    box-shadow: 0 4px 18px rgba(0,0,0,0.08);
+    display: flex;
+    align-items: center;
+    padding: 0 7px 0 10px;
+    gap: 9px;
+    z-index: 19;
+  }
+  .ip-plus {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--p-fill);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--p-ink); font-size: 19px;
+  }
+  .ip-ph {
+    flex: 1; font-size: 15px; color: var(--p-ink3);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .ip-snd {
+    width: 31px; height: 31px; border-radius: 50%;
+    background: var(--p-fill2);
+    color: var(--p-ink3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 700;
+  }
+  .ip-snd.stop {
+    background: var(--p-fill2);
+    color: var(--p-ink);
+  }
+
+  /* Dark Terminal Layer inside iPhone (Act 3) */
+  .ip-term-layer {
+    position: absolute;
+    inset: 0;
+    background: #0c0c0f;
+    color: #f5f5f7;
+    z-index: 15;
+    opacity: 0;
+  }
+  .term-strip {
+    position: absolute;
+    top: 152px;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .term-chip {
+    flex: 1;
+    height: 34px;
+    border-radius: 17px;
+    background: rgba(255,255,255,0.08);
+    border: 0.5px solid rgba(255,255,255,0.12);
+    padding: 0 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #a1a1a8;
+  }
+  .term-chip b { color: #6cb4ff; font-weight: 500; }
+  .term-fz {
+    height: 34px;
+    border-radius: 17px;
+    background: rgba(255,255,255,0.08);
+    border: 0.5px solid rgba(255,255,255,0.12);
+    padding: 0 11px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #e5e5ea;
+  }
+  .term-tty {
+    position: absolute;
+    top: 200px;
+    left: 16px;
+    right: 16px;
+    bottom: 118px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.56;
+    color: #e2e4e9;
+    white-space: pre-wrap;
+  }
+  .term-keys {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 22px;
+    border-radius: 20px;
+    padding: 6px;
+    background: rgba(36,36,40,0.85);
+    backdrop-filter: blur(20px);
+    border: 0.5px solid rgba(255,255,255,0.13);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .term-kr { display: flex; gap: 6px; }
+  .term-kr span {
+    flex: 1;
+    height: 35px;
+    border-radius: 11px;
+    background: rgba(255,255,255,0.09);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 500;
+    color: #f5f5f7;
+  }
+  .term-kr span.wide { flex: 1.8; }
+
+  .ip-homebar {
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    width: 130px;
+    height: 5px;
+    margin-left: -65px;
+    border-radius: 3px;
+    background: currentColor;
+    opacity: 0.28;
+    z-index: 30;
+  }
+
+  .touch-ring {
+    position: absolute;
+    width: 52px;
+    height: 52px;
+    margin-left: -26px;
+    margin-top: -26px;
+    border-radius: 50%;
+    background: rgba(255,159,46,0.34);
+    border: 2px solid rgba(255,159,46,0.92);
+    pointer-events: none;
+    z-index: 40;
+    opacity: 0;
+  }
+
+  /* Act 3 Left Callout — optically centered pair with iPhone at x=1136 */
+  .act3-callout {
+    position: absolute;
+    left: 260px;
+    top: 305px;
+    width: 680px;
+    z-index: 25;
+    opacity: 0;
+  }
+  .callout-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 15px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.13);
+    color: #e5e5ea;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 20px;
+  }
+  .callout-pill b { color: #32d15d; }
+  .callout-h3 {
+    font-size: 46px;
+    line-height: 1.15;
+    font-weight: 700;
+    letter-spacing: -0.028em;
+    color: #f5f5f7;
+    margin-bottom: 18px;
+  }
+  .callout-p {
+    font-size: 21.5px;
+    line-height: 1.5;
+    color: #9898a2;
+    margin-bottom: 30px;
+  }
+  .callout-points { display: flex; flex-direction: column; gap: 14px; }
+  .callout-pt { display: flex; align-items: center; gap: 14px; font-size: 19px; color: #e5e5ea; }
+  .callout-pt i {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: rgba(255,255,255,0.09);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-style: normal; font-size: 14px; color: #f5f5f7;
+  }
+
+  /* ==================== ACT 4: 3-CARD APPLE BENTO SHOWCASE ==================== */
+  .bento-grid {
+    position: absolute;
+    top: 242px;
+    left: 104px;
+    right: 104px;
+    height: 640px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 26px;
+  }
+  .bento-card {
+    background: #131317;
+    border-radius: 28px;
+    border: 1px solid rgba(255,255,255,0.10);
+    box-shadow: 0 28px 70px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.08);
+    padding: 32px 30px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    will-change: transform, opacity;
+  }
+  .bento-tag {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #8f8f99;
+    margin-bottom: 8px;
+  }
+  .bento-h {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #f5f5f7;
+    margin-bottom: 10px;
+  }
+  .bento-p {
+    font-size: 16px;
+    line-height: 1.48;
+    color: #94949e;
+    margin-bottom: 24px;
+  }
+  .bento-stage {
+    flex: 1;
+    border-radius: 20px;
+    background: #0b0b0e;
+    border: 1px solid rgba(255,255,255,0.07);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .notif-card {
+    background: #1c1c21;
+    border: 0.5px solid rgba(255,255,255,0.12);
+    border-radius: 18px;
+    padding: 15px 17px;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.4);
+  }
+  .notif-card.muted {
+    opacity: 0.72;
+    padding: 12px 16px;
+  }
+  .notif-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #a1a1a8;
+    margin-bottom: 6px;
+  }
+  .notif-app {
+    width: 19px; height: 19px; border-radius: 5px;
+    background: #f5f5f7; color: #1d1d1f;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: var(--font-mono); font-weight: 700; font-size: 10.5px;
+  }
+  .notif-ttl { font-size: 15px; font-weight: 600; color: #f5f5f7; margin-bottom: 4px; }
+  .notif-sub { font-size: 13px; color: #a1a1a8; }
+  .notif-cmd {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: #f0f0f4;
+    background: #000;
+    padding: 8px 11px;
+    border-radius: 10px;
+    margin: 7px 0 11px;
+  }
+  .notif-cmd i { font-style: normal; color: #ff9f2e; margin-right: 4px; }
+  .notif-acts { display: flex; gap: 8px; }
+  .notif-acts span {
+    flex: 1; height: 34px; border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13.5px; font-weight: 600;
+    background: rgba(255,255,255,0.1); color: #f5f5f7;
+  }
+  .notif-acts span.pri { background: #f5f5f7; color: #0c0c0e; }
+
+  .sf-me-bub {
+    align-self: flex-end;
+    background: #26262b;
+    color: #ebebf0;
+    border-radius: 15px;
+    padding: 8px 13px;
+    font-size: 13.5px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .sf-me-bub i {
+    font-style: normal;
+    background: rgba(255,255,255,0.12);
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+  .sf-card {
+    background: #1e1e23;
+    border: 0.5px solid rgba(255,255,255,0.11);
+    border-radius: 17px;
+    padding: 12px 13px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .sf-icon {
+    width: 44px; height: 44px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 12.5px; color: #fff; flex: none;
+  }
+  .sf-icon.pdf { background: linear-gradient(180deg, #ff6259, #d70015); }
+  .sf-icon.vid { background: linear-gradient(180deg, #5e9eff, #0066cc); }
+  .sf-meta { flex: 1; min-width: 0; }
+  .sf-name { font-size: 15px; font-weight: 600; color: #f5f5f7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sf-size { font-size: 12.5px; color: #a1a1a8; margin-top: 2px; }
+  .sf-open {
+    padding: 6px 14px; border-radius: 999px;
+    background: rgba(255,255,255,0.13); color: #f5f5f7;
+    font-size: 13px; font-weight: 600;
+  }
+
+  .sch-card {
+    background: #1c1c21;
+    border: 0.5px solid rgba(255,255,255,0.11);
+    border-radius: 18px;
+    padding: 15px 17px;
+  }
+  .sch-top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .sch-dot { width: 8px; height: 8px; border-radius: 50%; background: #4da3ff; flex: none; }
+  .sch-top b { font-size: 15.5px; font-weight: 600; color: #f5f5f7; flex: 1; }
+  .sch-top time { font-size: 12.5px; color: #a1a1a8; }
+  .sch-body { font-size: 13.5px; line-height: 1.46; color: #c8c8d0; margin-bottom: 10px; }
+  .sch-foot { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; color: #8e8e96; }
+  .sch-foot em { font-style: normal; color: #4da3ff; font-weight: 500; }
+  .sch-row-mini {
+    padding: 11px 15px;
+    border-radius: 14px;
+    background: rgba(255,255,255,0.04);
+    border: 0.5px solid rgba(255,255,255,0.08);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    color: #a1a1a8;
+  }
+  .sch-row-mini b { color: #e5e5ea; font-weight: 500; }
+
+  /* ==================== ACT 5: ARCHITECTURE & CLOSING FINALE ==================== */
+  .act5 {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 0 120px;
+  }
+  .finale-icon {
+    width: 68px;
+    height: 68px;
+    border-radius: 17px;
+    background: linear-gradient(180deg, #ffffff 0%, #eaeaf0 100%);
+    box-shadow: 0 14px 36px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 34px;
+  }
+  .arch-flow {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-bottom: 44px;
+  }
+  .arch-node {
+    padding: 16px 26px;
+    border-radius: 18px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.12);
+    text-align: left;
+  }
+  .arch-node b {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 18px;
+    color: #f5f5f7;
+    margin-bottom: 4px;
+  }
+  .arch-node span { font-size: 13.5px; color: #9696a0; }
+  .arch-node.mid {
+    background: rgba(255,255,255,0.075);
+    border-color: rgba(255,255,255,0.20);
+  }
+  .arch-arrow { font-family: var(--font-mono); font-size: 17px; color: #686872; }
+  .finale-h2 {
+    font-size: 60px;
+    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: -0.032em;
+    color: #f5f5f7;
+    margin-bottom: 16px;
+  }
+  .finale-sub {
+    font-size: 23px;
+    color: #9898a2;
+    margin-bottom: 36px;
+  }
+  .cmd-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    padding: 17px 28px;
+    border-radius: 16px;
+    background: #131317;
+    border: 1px solid rgba(255,255,255,0.15);
+    box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    font-family: var(--font-mono);
+    font-size: 19px;
+    color: #f5f5f7;
+  }
+  .cmd-pill i { font-style: normal; color: #ff9f2e; }
+  .finale-badges {
+    margin-top: 26px;
+    font-size: 15.5px;
+    color: #7c7c86;
+    letter-spacing: 0.02em;
+  }
+
+  .progress-rail {
+    position: absolute;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+    z-index: 80;
+  }
+  .p-seg {
+    width: 48px;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(255,255,255,0.14);
+    overflow: hidden;
+  }
+  .p-seg i {
+    display: block;
+    height: 100%;
+    width: 0%;
+    background: rgba(255,255,255,0.72);
+    border-radius: 2px;
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark-claude" viewBox="0 0 24 24"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></symbol>
+  <symbol id="mark-codex" viewBox="0 0 24 24"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></symbol>
+  <symbol id="mark-agy" viewBox="10.9 12.2 90 90"><path d="M89.6992 93.695C94.3659 97.195 101.366 94.8617 94.9492 88.445C75.6992 69.7783 79.7825 18.445 55.8659 18.445C31.9492 18.445 36.0325 69.7783 16.7825 88.445C9.78251 95.445 17.3658 97.195 22.0325 93.695C40.1159 81.445 38.9492 59.8617 55.8659 59.8617C72.7825 59.8617 71.6159 81.445 89.6992 93.695Z"/></symbol>
+</svg>
+
+<div class="stage" id="stage">
+
+  <!-- ==================== ACT 1: OPENING ==================== -->
+  <section class="act act1" id="act1">
+    <div class="app-icon-hero">
+      <svg width="76" height="76" viewBox="0 0 64 64" fill="none">
+        <path d="M18 17L33 31.5L18 46" stroke="#18181B" stroke-width="7.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="36" y="40" width="15" height="7.5" rx="3.75" fill="#E67700"/>
+      </svg>
+    </div>
+    <div class="hero-brand">remote-agent</div>
+    <h1 class="hero-h1" data-en="Your coding agents, in your pocket." data-zh="电脑上的编程 Agent，随身掌控。"></h1>
+    <p class="hero-sub" data-en="Drive the real CLI running in tmux on your Mac or Linux — from Web, Android, or iOS. End-to-end encrypted." data-zh="在手机或网页上，直接操作跑在电脑 tmux 里的原生 CLI。端到端加密，随时接力。"></p>
+    <div class="cli-strip">
+      <div class="cli-pill"><svg width="20" height="20"><use href="#mark-claude"/></svg><span>Claude Code</span></div>
+      <div class="cli-pill"><svg width="20" height="20"><use href="#mark-codex"/></svg><span>Codex</span></div>
+      <div class="cli-pill"><svg width="20" height="20"><use href="#mark-agy"/></svg><span>Antigravity</span></div>
+    </div>
+  </section>
+
+  <!-- ==================== ACT 2 & 3: LIVE WORKFLOW ==================== -->
+  <section class="act" id="act23">
+    <div class="act-head" id="head2">
+      <div class="act-eyebrow"><i></i><span data-en="01 · Same Session, Anywhere" data-zh="01 · 同一会话，无缝接力"></span></div>
+      <h2 class="act-title" data-en="Start at your desk. <span>Approve from the train.</span>" data-zh="在工位开任务，<span>在路上点允许。</span>"></h2>
+    </div>
+
+    <div class="act-head" id="head3" style="opacity:0">
+      <div class="act-eyebrow"><i></i><span data-en="02 · Native Chat + Live Terminal" data-zh="02 · 原生对话 + 实时终端"></span></div>
+      <h2 class="act-title" data-en="Not an API wrapper. <span>The exact tmux screen on your phone.</span>" data-zh="不是套壳网页，<span>就是电脑上那块 tmux 终端。</span>"></h2>
+    </div>
+
+    <!-- MacBook tmux Window (Authentic Claude Code CLI TUI chrome) -->
+    <div class="mac-win" id="mac-win">
+      <div class="mac-bar">
+        <div class="mac-dots"><i></i><i></i><i></i></div>
+        <div class="mac-title">~/api — remote-agent claude — tmux</div>
+      </div>
+      <div class="mac-body">
+        <div class="t-prompt"><b>❯</b><span data-en="Split the HTTP handlers into internal/handler" data-zh="把 HTTP handler 拆到单独的 internal/handler 包里"></span></div>
+        <div class="t-row"><i class="t-dot w"></i><span data-en="I'll move the handlers into internal/handler and update imports." data-zh="我把 handler 迁到 internal/handler，并更新所有引用。"></span></div>
+        <div class="t-row">
+          <div><i class="t-dot g"></i><b>Update</b>(internal/handler/routes.go)</div>
+          <div class="t-sub">└ Updated 5 files (<span class="t-add">+84</span> <span class="t-del">−61</span>)</div>
+        </div>
+        <div class="t-row"><i class="t-dot w"></i><span data-en="Split done. Running the test suite to verify nothing broke." data-zh="拆分完成，跑一遍测试确认没有破坏现有行为。"></span></div>
+
+        <!-- Real Claude Code TUI Permission Box -->
+        <div class="t-box" id="mac-ask">
+          <div class="t-box-hd">Bash command</div>
+          <div class="t-cmd">go test ./... -count=1</div>
+          <div class="t-cmd-desc" data-en="Run all tests after package split" data-zh="运行全部测试，确认拆包没有回归"></div>
+          <div class="t-choice">
+            <div>Do you want to proceed?</div>
+            <div class="sel">❯ 1. Yes</div>
+            <div style="color:#8f95a3">  2. No, and tell Claude what to do differently</div>
+          </div>
+        </div>
+
+        <!-- Executed output in terminal -->
+        <div id="mac-ran" style="opacity:0; position:absolute; left:28px; right:28px; top:270px;">
+          <div class="t-row">
+            <div><i class="t-dot g"></i><b>Bash</b>(go test ./... -count=1)</div>
+            <div class="t-sub">└ <span class="t-add">ok</span>  api/internal/handler  0.42s (42 tests)</div>
+          </div>
+          <div class="t-row" id="mac-done" style="opacity:0; margin-top:14px;">
+            <i class="t-dot w"></i><span data-en="All 42 tests pass. Handlers now live cleanly in internal/handler." data-zh="42 项测试全部通过，handler 已迁移至 internal/handler。"></span>
+          </div>
+        </div>
+      </div>
+      <div class="mac-tmux">
+        <span>[api] 0:claude*  1:codex  2:agy</span>
+        <span>"MacBook-Pro" 09:41</span>
+      </div>
+    </div>
+
+    <!-- Encrypted Relay Bridge -->
+    <div class="e2ee-bridge" id="e2ee-bridge">
+      <div class="e2ee-card">
+        <div class="e2ee-lbl">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#32d15d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span data-en="Zero-Knowledge Relay" data-zh="端到端加密中继"></span>
+        </div>
+        <div class="e2ee-sub" data-en="Ciphertext only · No open ports" data-zh="只转发密文 · 无需公网端口"></div>
+        <div class="e2ee-hex">e15d 9a07 · 3fc8 b62e</div>
+      </div>
+      <div class="e2ee-rail">
+        <div class="e2ee-pulse" id="pulse-req"></div>
+        <div class="e2ee-pulse green" id="pulse-ack" style="opacity:0"></div>
+      </div>
+    </div>
+
+    <!-- Act 3 Left Editorial Callout (optically centered with iPhone at x=1136) -->
+    <div class="act3-callout" id="act3-callout">
+      <div class="callout-pill">
+        <b>●</b>
+        <span data-en="Live tmux Sync" data-zh="实时同步电脑 tmux"></span>
+      </div>
+      <h3 class="callout-h3" data-en="One tap from structured chat to the real terminal." data-zh="点一下，从清爽对话切回真实终端。"></h3>
+      <p class="callout-p" data-en="Auto-fits your phone's width, renders full ANSI diffs, and gives you a tactile bar for Esc, Tab, Ctrl+C, and arrow keys." data-zh="自动适配手机屏幕列宽，完整保留彩色 diff 与交互弹窗，自带 Esc、方向键与 Ctrl+C 快捷栏。"></p>
+      <div class="callout-points">
+        <div class="callout-pt"><i>✓</i><span data-en="Survives closing the app or losing signal" data-zh="关掉 App 或断网重连，任务在后台照跑"></span></div>
+        <div class="callout-pt"><i>✓</i><span data-en="Type on your phone or Mac keyboard interchangeably" data-zh="手机与电脑键盘随时交替输入，零冲突"></span></div>
+      </div>
+    </div>
+
+    <!-- iPhone Hardware + client-v68 Screen -->
+    <div class="iphone-wrap" id="iphone-wrap">
+      <div class="iphone">
+        <div class="iphone-screen">
+          <div class="ip-island"></div>
+          <div class="ip-sb" id="ip-sb">
+            <span>9:41</span>
+            <span class="ip-bat">
+              <span style="font-size:12px">5G</span>
+              <span class="ip-bat-box"><i></i></span>
+            </span>
+          </div>
+
+          <div class="ip-tbar" id="ip-tbar">
+            <div class="gbtn" id="gbtn-l">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            </div>
+            <div class="ip-ttl">
+              <b data-en="Refactor API layer" data-zh="重构 API 层"></b>
+              <span id="ip-stxt"></span>
+            </div>
+            <div class="gbtn" id="gbtn-r">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>
+            </div>
+          </div>
+
+          <div class="ip-vseg" id="ip-vseg">
+            <span id="seg-chat" class="on" data-en="Chat" data-zh="聊天"></span>
+            <span id="seg-term" data-en="Terminal" data-zh="终端"></span>
+          </div>
+
+          <!-- LAYER A: Conversation Screen -->
+          <div class="ip-chat-layer" id="ip-chat-layer">
+            <div class="ip-edge-t"></div>
+            <div class="ip-chat-scroll">
+              <div class="c-me-wrap">
+                <div class="c-me" data-en="Split the HTTP handlers into internal/handler" data-zh="把 HTTP handler 拆到单独的 internal/handler 包里"></div>
+                <div class="c-src" data-en="MacBook terminal" data-zh="MacBook 终端"></div>
+              </div>
+              <div class="c-tl">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6e6e73" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                <span data-en="Edited 5 files &ensp;+84 −61" data-zh="编辑了 5 个文件 &ensp;+84 −61"></span>
+              </div>
+              <div class="c-ai" data-en="Split done. Running the test suite to verify nothing broke." data-zh="拆分完成，跑一遍测试确认没有破坏现有行为。"></div>
+
+              <div class="c-tl" id="c-approved-row" style="opacity:0">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6e6e73" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                <code>go test ./... -count=1</code>
+                <span class="rt" data-en="Allowed" data-zh="已允许"></span>
+              </div>
+              <div class="c-ai" id="c-ai-done" style="opacity:0" data-en="All 42 tests pass. Handlers now live cleanly in <code>internal/handler</code>." data-zh="42 项测试全部通过，handler 已迁移至 <code>internal/handler</code>。"></div>
+            </div>
+
+            <div class="ip-dock" id="ip-dock">
+              <div class="tc-card">
+                <div class="tc-k">
+                  <i></i>
+                  <em style="font-style:normal" data-en="Run command" data-zh="请求执行"></em>
+                  <span data-en="8 min left" data-zh="剩 8 分钟"></span>
+                  <b class="col" data-en="Collapse" data-zh="收起"></b>
+                </div>
+                <div class="tc-cmd"><em>❯</em>go test ./... -count=1</div>
+                <div class="tc-desc" data-en="Run all tests after package split" data-zh="运行全部测试，确认拆包没有回归"></div>
+                <div class="tc-btns">
+                  <div class="tc-btn no" data-en="Deny" data-zh="拒绝"></div>
+                  <div class="tc-btn yes" id="btn-allow" data-en="Allow" data-zh="允许"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="ip-cbar">
+              <span class="ip-plus">+</span>
+              <span class="ip-ph" data-en="Message" data-zh="消息"></span>
+              <span class="ip-snd stop" id="ip-snd">■</span>
+            </div>
+          </div>
+
+          <!-- LAYER B: Live Dark Terminal Screen -->
+          <div class="ip-term-layer" id="ip-term-layer">
+            <div class="term-strip">
+              <div class="term-chip">
+                <span data-en="Fitted to screen · 40×26" data-zh="已适配这块屏幕 · 40×26"></span>
+                <b data-en="Restore" data-zh="还原"></b>
+              </div>
+              <div class="term-fz"><span>A−</span><b>14</b><span>A+</span></div>
+            </div>
+            <div class="term-tty"><span style="color:#8f95a3">• Edited internal/handler/routes.go</span>
+  <span style="color:#ff6961">- mux.HandleFunc("/v1/users", userHandler)</span>
+  <span style="color:#32d15d">+ handler.RegisterUsers(mux, svc)</span>
+  <span style="color:#32d15d">+ handler.RegisterAuth(mux, authSvc)</span>
+
+<span style="color:#8f95a3">• Bash(go test ./... -count=1)</span>
+  <span style="color:#32d15d">ok</span>  api/internal/handler  0.42s
+
+<span style="color:#f5f5f7" id="tty-summary"></span>
+
+<span style="color:#58a6ff">❯</span> <span id="tty-typed" style="color:#f5f5f7"></span><span style="display:inline-block;width:8px;height:15px;background:#ff9f2e;vertical-align:-2px;margin-left:2px"></span></div>
+
+            <div class="term-keys">
+              <div class="term-kr">
+                <span>Esc</span><span>←</span><span>↑</span><span>↓</span><span>→</span><span>↵</span>
+              </div>
+              <div class="term-kr">
+                <span>Tab</span><span>Ctrl+C</span><span class="wide" data-en="⌨ Keyboard" data-zh="⌨ 键盘"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="touch-ring" id="touch-ring"></div>
+          <div class="ip-homebar" id="ip-homebar"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== ACT 4: 3-CARD BENTO ==================== -->
+  <section class="act" id="act4" style="opacity:0">
+    <div class="act-head">
+      <div class="act-eyebrow"><i></i><span data-en="03 · Complete Mobile Workflow" data-zh="03 · 完整的移动工作流"></span></div>
+      <h2 class="act-title" data-en="Notifications, large files, <span>and scheduled runs.</span>" data-zh="通知秒批、收发大文件、<span>定时自动巡检。</span>"></h2>
+    </div>
+
+    <div class="bento-grid">
+      <!-- Card 1: Push & Notification Approval -->
+      <div class="bento-card" id="bento1">
+        <div class="bento-tag" data-en="Push & Quick Actions" data-zh="实时推送与通知审批"></div>
+        <div class="bento-h" data-en="Approve from the notification" data-zh="锁屏提醒，通知栏直接批"></div>
+        <div class="bento-p" data-en="Web Push and Android push alert you when a turn finishes or waits. Approve short commands right from the notification." data-zh="一轮对话结束或等待权限时即刻推送；Android 上无需打开 App，在通知栏点一下直接放行短命令。"></div>
+        <div class="bento-stage">
+          <div class="notif-card muted">
+            <div class="notif-top">
+              <span class="notif-app">&gt;_</span>
+              <span>remote-agent · iMac</span>
+              <span style="margin-left:auto">2m</span>
+            </div>
+            <div class="notif-ttl" data-en="Auth benchmark · Turn finished" data-zh="登录压测 · 本轮已完成"></div>
+            <div class="notif-sub" data-en="p99 latency dropped from 180ms to 34ms." data-zh="连接池复用已生效，p99 从 180ms 降至 34ms。"></div>
+          </div>
+          <div class="notif-card">
+            <div class="notif-top">
+              <span class="notif-app">&gt;_</span>
+              <span>remote-agent · MacBook</span>
+              <span style="margin-left:auto" data-en="now" data-zh="刚刚"></span>
+            </div>
+            <div class="notif-ttl" data-en="Refactor API layer · Needs approval" data-zh="重构 API 层 · 等待审批"></div>
+            <div class="notif-cmd"><i>❯</i>go test ./... -count=1</div>
+            <div class="notif-acts">
+              <span data-en="Open" data-zh="查看"></span>
+              <span class="pri" data-en="Allow" data-zh="允许"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2: Bidirectional 100 MiB Files -->
+      <div class="bento-card" id="bento2">
+        <div class="bento-tag" data-en="Images & 100 MiB Files" data-zh="图片与 100 MiB 文件互传"></div>
+        <div class="bento-h" data-en="Send screenshots. Receive builds." data-zh="发截图排障，收成品文件"></div>
+        <div class="bento-p" data-en="Send photos or files from your phone, and receive agent-generated reports, videos, or archives as downloadable cards." data-zh="手机拍张截图就能发给 CLI；Agent 也能调用 send_file 把导出的报告、视频或压缩包发回手机下载。"></div>
+        <div class="bento-stage">
+          <div class="sf-me-bub">
+            <i>IMG_4082.png</i>
+            <span data-en="Fix layout overflow & export report" data-zh="修掉这个排版溢出，导出压测报告"></span>
+          </div>
+          <div class="sf-card">
+            <div class="sf-icon pdf">PDF</div>
+            <div class="sf-meta">
+              <div class="sf-name">api-benchmark-report.pdf</div>
+              <div class="sf-size" data-en="PDF · 1.8 MB · End-to-end encrypted" data-zh="PDF · 1.8 MB · 端到端加密"></div>
+            </div>
+            <span class="sf-open" data-en="Open" data-zh="打开"></span>
+          </div>
+          <div class="sf-card">
+            <div class="sf-icon vid">MP4</div>
+            <div class="sf-meta">
+              <div class="sf-name">checkout-flow-capture.mp4</div>
+              <div class="sf-size" data-en="Video · 24.3 MB · From MacBook" data-zh="视频 · 24.3 MB · 来自 MacBook"></div>
+            </div>
+            <span class="sf-open" data-en="Save" data-zh="保存"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 3: Scheduled Tasks -->
+      <div class="bento-card" id="bento3">
+        <div class="bento-tag" data-en="Scheduled Runs & MCP" data-zh="定时运行与结果收件箱"></div>
+        <div class="bento-h" data-en="Put recurring tasks on autopilot" data-zh="定时巡检，跑完收摘要"></div>
+        <div class="bento-p" data-en="Run prompts on a calendar or interval — or tell the agent in chat to schedule a recurring job for you." data-zh="按日历或固定间隔自动唤醒 CLI 执行任务，也可以在聊天里一句话让 Agent 替你建好定时计划。"></div>
+        <div class="bento-stage">
+          <div class="sch-card">
+            <div class="sch-top">
+              <i class="sch-dot"></i>
+              <b data-en="Daily build & dependency check" data-zh="每日构建与依赖巡检"></b>
+              <time>08:02</time>
+            </div>
+            <div class="sch-body" data-en="Build and unit tests passed. 2 patch updates ready; 1 major update needs manual review." data-zh="构建与单元测试均已通过；整理出 2 项补丁更新、1 项需手动确认的大版本升级。"></div>
+            <div class="sch-foot">
+              <span data-en="Every day 08:00 · Claude Code" data-zh="每天 08:00 · Claude Code"></span>
+              <em data-en="Read full ›" data-zh="看全文 ›"></em>
+            </div>
+          </div>
+          <div class="sch-row-mini">
+            <b data-en="Watch PR #482 review comments" data-zh="盯 PR #482 的评审回复"></b>
+            <span data-en="Every hour · Running" data-zh="每小时 · 正在运行"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== ACT 5: PRIVACY & FINALE ==================== -->
+  <section class="act act5" id="act5" style="opacity:0">
+    <div class="finale-icon">
+      <svg width="42" height="42" viewBox="0 0 64 64" fill="none">
+        <path d="M18 17L33 31.5L18 46" stroke="#18181B" stroke-width="7.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="36" y="40" width="15" height="7.5" rx="3.75" fill="#E67700"/>
+      </svg>
+    </div>
+
+    <div class="arch-flow">
+      <div class="arch-node">
+        <b data-en="Your Mac or Linux" data-zh="你的 Mac / Linux 电脑"></b>
+        <span data-en="Single Go binary · Native tmux" data-zh="Go 单二进制 · 原生 tmux 会话"></span>
+      </div>
+      <div class="arch-arrow">───▶</div>
+      <div class="arch-node mid">
+        <b>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#32d15d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <em style="font-style:normal" data-en="End-to-End Encrypted" data-zh="全程端到端加密"></em>
+        </b>
+        <span data-en="Ciphertext relay · Optional WebRTC direct" data-zh="零知识密文中继 · 支持直连加速"></span>
+      </div>
+      <div class="arch-arrow">───▶</div>
+      <div class="arch-node">
+        <b data-en="Web · Android · iOS" data-zh="网页 · Android · iOS"></b>
+        <span data-en="Phone holds authority & keys" data-zh="密钥留在本机 · 手机掌管授权"></span>
+      </div>
+    </div>
+
+    <h2 class="finale-h2" data-en="Your code never leaves in plaintext." data-zh="你的代码与提示词，中继一行也看不见。"></h2>
+    <p class="finale-sub" data-en="Try on the public relay in 60 seconds — or self-host the entire stack with Docker." data-zh="60 秒在公共中继上快速体验，或用 Docker 一键自建整套私有服务。"></p>
+
+    <div class="cmd-pill">
+      <i>$</i>
+      <span>curl -fsSL https://raw.githubusercontent.com/Lewin671/remote-agent/main/install.sh | sh</span>
+    </div>
+    <div class="finale-badges" data-en="Open Source (AGPL-3.0)  ·  No VPN or Port Forwarding  ·  Uses Your Existing CLI Plan" data-zh="AGPL-3.0 开源免费  ·  无需公网 IP 与端口映射  ·  直接复用现有 CLI 订阅额度"></div>
+  </section>
+
+  <!-- Chapter Progress Rail -->
+  <div class="progress-rail">
+    <div class="p-seg"><i id="p0"></i></div>
+    <div class="p-seg"><i id="p1"></i></div>
+    <div class="p-seg"><i id="p2"></i></div>
+    <div class="p-seg"><i id="p3"></i></div>
+    <div class="p-seg"><i id="p4"></i></div>
+  </div>
+
+</div>
+
+<script>
+  const params = new URLSearchParams(location.search);
+  const LANG = params.get("lang") === "zh" ? "zh" : "en";
+  document.documentElement.lang = LANG === "zh" ? "zh-CN" : "en";
+
+  document.querySelectorAll("[data-" + LANG + "]").forEach(el => {
+    el.innerHTML = el.getAttribute("data-" + LANG);
+  });
+
+  const COPY = {
+    en: {
+      waiting: "Needs approval · Ask",
+      running: "Running · Ask",
+      idle: "Idle · Ask",
+      ttySummary: "• All 42 tests pass in internal/handler.",
+      typedCmd: "Commit and open a PR"
+    },
+    zh: {
+      waiting: "等待审批 · 询问",
+      running: "运行中 · 询问",
+      idle: "空闲 · 询问",
+      ttySummary: "• 42 项测试全部通过，已迁至 internal/handler。",
+      typedCmd: "提交改动并创建 PR"
+    }
+  }[LANG];
+
+  document.getElementById("tty-summary").textContent = COPY.ttySummary;
+
+  const TOTAL = 25.0;
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const prog = (t, t0, t1) => clamp((t - t0) / (t1 - t0));
+  const easeOut = x => 1 - Math.pow(1 - clamp(x), 3);
+  const easeInOut = x => {
+    x = clamp(x);
+    return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  };
+
+  const chapters = [
+    [0.0, 4.2],
+    [4.2, 11.4],
+    [11.4, 16.6],
+    [16.6, 21.4],
+    [21.4, 25.0]
+  ];
+
+  window.setTime = function(rawT) {
+    const t = ((rawT % TOTAL) + TOTAL) % TOTAL;
+
+    chapters.forEach(([c0, c1], idx) => {
+      const fill = t < c0 ? 0 : t >= c1 ? 100 : ((t - c0) / (c1 - c0)) * 100;
+      document.getElementById("p" + idx).style.width = fill.toFixed(1) + "%";
+    });
+
+    // -------- ACT 1 --------
+    const a1In = t >= 24.5 ? easeInOut(prog(t, 24.5, 25.0)) : 1 - easeInOut(prog(t, 3.7, 4.3));
+    const act1 = document.getElementById("act1");
+    act1.style.opacity = a1In.toFixed(4);
+    const a1Intro = t >= 24.5 ? 1 : easeOut(prog(t, 0.0, 0.75));
+    act1.style.transform = `translate3d(0, ${((1 - a1Intro) * 18).toFixed(2)}px, 0) scale(${(0.985 + 0.015 * a1Intro).toFixed(4)})`;
+
+    // -------- ACT 2 & 3 --------
+    const a23Vis = easeInOut(prog(t, 3.9, 4.5)) * (1 - easeInOut(prog(t, 16.2, 16.8)));
+    const act23 = document.getElementById("act23");
+    act23.style.opacity = a23Vis.toFixed(4);
+
+    const toAct3 = easeInOut(prog(t, 11.2, 11.9));
+    document.getElementById("head2").style.opacity = (1 - toAct3).toFixed(4);
+    document.getElementById("head3").style.opacity = toAct3.toFixed(4);
+
+    const macEnter = easeOut(prog(t, 4.1, 4.8));
+    const macWin = document.getElementById("mac-win");
+    macWin.style.opacity = (macEnter * (1 - toAct3)).toFixed(4);
+    macWin.style.transform = `translate3d(${(-90 * toAct3).toFixed(1)}px, ${(24 * (1 - macEnter)).toFixed(1)}px, 0) scale(${(1 - 0.05 * toAct3).toFixed(4)})`;
+
+    const bridge = document.getElementById("e2ee-bridge");
+    bridge.style.opacity = (macEnter * (1 - toAct3)).toFixed(4);
+
+    const reqP = prog(t, 4.8, 5.7);
+    const pulseReq = document.getElementById("pulse-req");
+    pulseReq.style.opacity = (reqP > 0 && reqP < 1 ? Math.sin(reqP * Math.PI) : 0).toFixed(3);
+    pulseReq.style.left = (reqP * 360).toFixed(1) + "px";
+
+    const ackP = prog(t, 7.7, 8.4);
+    const pulseAck = document.getElementById("pulse-ack");
+    pulseAck.style.opacity = (ackP > 0 && ackP < 1 ? Math.sin(ackP * Math.PI) : 0).toFixed(3);
+    pulseAck.style.left = ((1 - ackP) * 360).toFixed(1) + "px";
+
+    // iPhone moves from x=1392 (Act 2) to x=1136 (Act 3, optically balanced with left callout at x=260..940)
+    const ipEnter = easeOut(prog(t, 4.25, 4.95));
+    const ipWrap = document.getElementById("iphone-wrap");
+    const ipX = -256 * toAct3;
+    const ipY = 24 * (1 - ipEnter) + 6 * toAct3;
+    const ipScale = 1 + 0.025 * toAct3;
+    ipWrap.style.opacity = ipEnter.toFixed(4);
+    ipWrap.style.transform = `translate3d(${ipX.toFixed(1)}px, ${ipY.toFixed(1)}px, 0) scale(${ipScale.toFixed(4)})`;
+
+    const calloutIn = easeOut(prog(t, 11.5, 12.2));
+    const callout = document.getElementById("act3-callout");
+    callout.style.opacity = calloutIn.toFixed(4);
+    callout.style.transform = `translate3d(${(-24 * (1 - calloutIn)).toFixed(1)}px, 0, 0)`;
+
+    const tapAllow = prog(t, 7.35, 7.75);
+    const tapTerm = prog(t, 12.0, 12.4);
+    const touchRing = document.getElementById("touch-ring");
+
+    if (tapAllow > 0 && tapAllow < 1) {
+      touchRing.style.left = "282px";
+      touchRing.style.top = "674px";
+      touchRing.style.opacity = Math.sin(tapAllow * Math.PI).toFixed(3);
+      touchRing.style.transform = `scale(${(0.7 + 0.55 * tapAllow).toFixed(3)})`;
+    } else if (tapTerm > 0 && tapTerm < 1) {
+      touchRing.style.left = "240px";
+      touchRing.style.top = "123px";
+      touchRing.style.opacity = Math.sin(tapTerm * Math.PI).toFixed(3);
+      touchRing.style.transform = `scale(${(0.7 + 0.55 * tapTerm).toFixed(3)})`;
+    } else {
+      touchRing.style.opacity = "0";
+    }
+
+    const btnPress = tapAllow > 0 && tapAllow < 1 ? 1 - 0.06 * Math.sin(tapAllow * Math.PI) : 1;
+    document.getElementById("btn-allow").style.transform = `scale(${btnPress.toFixed(4)})`;
+
+    const approved = easeInOut(prog(t, 7.75, 8.15));
+    const ipDock = document.getElementById("ip-dock");
+    ipDock.style.opacity = (1 - approved).toFixed(4);
+    ipDock.style.transform = `translate3d(0, ${(approved * 28).toFixed(1)}px, 0) scale(${(1 - 0.03 * approved).toFixed(4)})`;
+
+    const macExec = easeOut(prog(t, 8.3, 8.7));
+    document.getElementById("mac-ask").style.opacity = (1 - macExec).toFixed(4);
+    document.getElementById("mac-ran").style.opacity = macExec.toFixed(4);
+
+    const testsDone = easeOut(prog(t, 9.2, 9.7));
+    document.getElementById("mac-done").style.opacity = testsDone.toFixed(4);
+    document.getElementById("c-approved-row").style.opacity = macExec.toFixed(4);
+    document.getElementById("c-ai-done").style.opacity = testsDone.toFixed(4);
+
+    // Authentic client-v68 composer button: demoted ■ while waiting/running, muted ↑ when idle & empty
+    const ipSnd = document.getElementById("ip-snd");
+    const stxt = document.getElementById("ip-stxt");
+    if (t < 7.8) {
+      stxt.textContent = COPY.waiting;
+      ipSnd.textContent = "■";
+      ipSnd.className = "ip-snd stop";
+    } else if (t < 9.3) {
+      stxt.textContent = COPY.running;
+      ipSnd.textContent = "■";
+      ipSnd.className = "ip-snd stop";
+    } else {
+      stxt.textContent = COPY.idle;
+      ipSnd.textContent = "↑";
+      ipSnd.className = "ip-snd";
+    }
+
+    // Switch iPhone Chat -> Dark Live Terminal at t = 12.2 -> 12.7s
+    const termOn = easeInOut(prog(t, 12.2, 12.7));
+    document.getElementById("ip-term-layer").style.opacity = termOn.toFixed(4);
+    const isDarkScreen = termOn > 0.5;
+    document.getElementById("ip-sb").style.color = isDarkScreen ? "#f5f5f7" : "#1d1d1f";
+    document.getElementById("ip-tbar").style.color = isDarkScreen ? "#f5f5f7" : "#1d1d1f";
+    document.getElementById("ip-homebar").style.color = isDarkScreen ? "#f5f5f7" : "#1d1d1f";
+    stxt.style.color = isDarkScreen ? "#a1a1a8" : "#6e6e73";
+
+    const darkGlassBg = isDarkScreen ? "rgba(38,38,42,0.82)" : "rgba(255,255,255,0.80)";
+    const darkGlassBd = isDarkScreen ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.08)";
+    ["gbtn-l", "gbtn-r", "ip-vseg"].forEach(id => {
+      const el = document.getElementById(id);
+      el.style.background = darkGlassBg;
+      el.style.borderColor = darkGlassBd;
+      el.style.boxShadow = isDarkScreen ? "0 4px 16px rgba(0,0,0,0.45)" : "0 4px 16px rgba(0,0,0,0.08)";
+    });
+    const segChat = document.getElementById("seg-chat");
+    const segTerm = document.getElementById("seg-term");
+    if (isDarkScreen) {
+      segChat.className = "";
+      segChat.style.background = "transparent";
+      segChat.style.color = "#a1a1a8";
+      segTerm.className = "on";
+      segTerm.style.background = "#3a3a40";
+      segTerm.style.color = "#f5f5f7";
+    } else {
+      segTerm.className = "";
+      segTerm.style.background = "transparent";
+      segTerm.style.color = "#6e6e73";
+      segChat.className = "on";
+      segChat.style.background = "#ffffff";
+      segChat.style.color = "#1d1d1f";
+    }
+
+    const typeP = clamp(prog(t, 13.6, 15.1));
+    const chars = Math.floor(typeP * COPY.typedCmd.length);
+    document.getElementById("tty-typed").textContent = COPY.typedCmd.slice(0, chars);
+
+    // -------- ACT 4 --------
+    const a4Vis = easeInOut(prog(t, 16.4, 17.0)) * (1 - easeInOut(prog(t, 21.0, 21.6)));
+    const act4 = document.getElementById("act4");
+    act4.style.opacity = a4Vis.toFixed(4);
+    ["bento1", "bento2", "bento3"].forEach((id, i) => {
+      const bIn = easeOut(prog(t, 16.55 + i * 0.14, 17.35 + i * 0.14));
+      const el = document.getElementById(id);
+      el.style.opacity = bIn.toFixed(4);
+      el.style.transform = `translate3d(0, ${(26 * (1 - bIn)).toFixed(1)}px, 0)`;
+    });
+
+    // -------- ACT 5 --------
+    const a5Vis = easeInOut(prog(t, 21.2, 21.8)) * (1 - easeInOut(prog(t, 24.45, 24.95)));
+    const act5 = document.getElementById("act5");
+    act5.style.opacity = a5Vis.toFixed(4);
+    const a5In = easeOut(prog(t, 21.25, 22.0));
+    act5.style.transform = `translate3d(0, ${(22 * (1 - a5In)).toFixed(1)}px, 0)`;
+  };
+
+  window.setTime(Number(params.get("t") || 0));
+</script>
+</body>
+</html>
