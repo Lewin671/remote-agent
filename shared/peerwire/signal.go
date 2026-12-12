@@ -141,7 +141,7 @@ func (s *Signal) Accept(o Opened, now uint64) ([]Action, error) {
 			s.Unsupported++
 			s.Seen[key] = o.Hash
 			s.CacheUntil[key] = c.Deadline + 300000
-			return []Action{{2, 10, PB(U(1, c.Class), U(2, o.Type), U(3, c.Seq), B(4, o.Hash)), c.Generation, o.Raw}}, nil
+			return []Action{{2, 10, UnsupportedPayload(o), c.Generation, o.Raw}}, nil
 		}
 		s.Seen[key] = o.Hash
 		s.CacheUntil[key] = c.Deadline + 300000
@@ -217,12 +217,18 @@ func (s *Signal) Accept(o Opened, now uint64) ([]Action, error) {
 		return nil, ErrSignal
 	}
 	if c.Seq > s.Next {
+		if old, ok := s.Pending[c.Seq]; ok {
+			if !bytes.Equal(old.Hash, o.Hash) {
+				s.Conflicts++
+				return nil, ErrSignal
+			}
+			s.Duplicates++
+			return nil, nil
+		}
 		if len(s.Pending) >= 32 {
 			s.Rejected++
 			return nil, ErrSignal
 		}
-		s.Seen[key] = o.Hash
-		s.CacheUntil[key] = c.Deadline + 300000
 		s.Pending[c.Seq] = o
 		s.PendingAt[c.Seq] = now
 		s.refreshGap()
@@ -238,11 +244,13 @@ func (s *Signal) Accept(o Opened, now uint64) ([]Action, error) {
 		o = live
 		key = Key(o.Context)
 		if e := s.preflight(&o); e != nil {
-			return nil, e
+			s.refreshGap()
+			return actions, e
 		}
 		action, e := s.apply(o)
 		if e != nil {
 			s.Rejected++
+			s.refreshGap()
 			return actions, e
 		}
 		key = Key(o.Context)
@@ -347,7 +355,7 @@ func (s *Signal) apply(o Opened) (Action, error) {
 		s.GapDeadline = 0
 	default:
 		s.Unsupported++
-		action = Action{2, 10, PB(U(1, o.Context.Class), U(2, o.Type), U(3, o.Context.Seq), B(4, o.Hash)), o.Context.Generation, o.Raw}
+		action = Action{2, 10, UnsupportedPayload(o), o.Context.Generation, o.Raw}
 	}
 	return action, nil
 }

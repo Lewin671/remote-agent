@@ -3,6 +3,7 @@ package direct
 import (
 	"bytes"
 	"context"
+	"errors"
 	"net"
 	"net/netip"
 	"strconv"
@@ -95,11 +96,16 @@ func TestFixedPortFollowsAddressChanges(t *testing.T) {
 	m := NewPortMux(port, true)
 	defer m.Close()
 	lo := netip.MustParseAddr("127.0.0.1")
-	m.addrs = func() []netip.Addr { return []netip.Addr{lo} }
+	m.addrs = func() ([]netip.Addr, error) { return []netip.Addr{lo}, nil }
 	if m.current() == nil || len(m.muxes) != 1 {
 		t.Fatal("did not bind the loopback address")
 	}
-	m.addrs = func() []netip.Addr { return nil }
+	// Transient interface enumeration error must preserve existing muxes.
+	m.addrs = func() ([]netip.Addr, error) { return nil, errors.New("transient netlink error") }
+	if m.current() == nil || len(m.muxes) != 1 {
+		t.Fatal("transient addrs error dropped existing sockets")
+	}
+	m.addrs = func() ([]netip.Addr, error) { return nil, nil }
 	if m.current() != nil || len(m.muxes) != 0 {
 		t.Fatal("kept a socket for an address that went away")
 	}
@@ -108,7 +114,7 @@ func TestFixedPortFollowsAddressChanges(t *testing.T) {
 		t.Fatalf("port not released: %v", err)
 	}
 	// The port taken by someone else: no mux, the path falls back to ephemeral ports.
-	m.addrs = func() []netip.Addr { return []netip.Addr{lo} }
+	m.addrs = func() ([]netip.Addr, error) { return []netip.Addr{lo}, nil }
 	if m.current() != nil {
 		t.Fatal("claimed a port another socket holds")
 	}

@@ -609,3 +609,72 @@ func TestProbeEchoesBeforeConfirmWhileBusinessTrafficStaysGated(t *testing.T) {
 		t.Fatalf("probe diag = echoed:%d unready:%d, want 1/0", b.diag.echoed.Load(), b.diag.unready.Load())
 	}
 }
+
+func TestPathCloseReleasesPoolSlotSynchronouslyWhenIdle(t *testing.T) {
+	pool := NewPool(1)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	cfg := Config{
+		Peer:         "peer-sync-release",
+		Owner:        "round",
+		Use:          1,
+		Generation:   1,
+		Pool:         pool,
+		Allow:        func() bool { return true },
+		LoopbackOnly: true,
+	}
+	p1, err := New(ctx, cfg)
+	if err != nil {
+		t.Fatalf("New p1: %v", err)
+	}
+	// Close without Wait: with no in-flight writers, Pool slot is freed immediately
+	// so an immediate restartPC does not fail with ErrLimit.
+	p1.Close()
+	cfg.Generation = 2
+	p2, err := New(ctx, cfg)
+	if err != nil {
+		t.Fatalf("immediate replacement after Close failed with %v", err)
+	}
+	p2.Close()
+	p1.Wait()
+	p2.Wait()
+}
+
+func TestPathWriteGuardsZeroMaxMessageSizeAndNilSCTP(t *testing.T) {
+	pool := NewPool(1)
+	if !pool.acquire("peer-sctp", "round", 1) {
+		t.Fatal("acquire")
+	}
+	defer pool.release("peer-sctp", 1)
+	pc, err := webrtc.NewPeerConnection(webrtc.Configuration{})
+	if err != nil {
+		t.Fatalf("NewPeerConnection: %v", err)
+	}
+	defer pc.Close()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	confirmed := make(chan struct{})
+	close(confirmed)
+	sent := 0
+	p := &Path{
+		ctx:          ctx,
+		cancel:       cancel,
+		pc:           pc,
+		data:         &fakeDataSender{send: func([]byte) error { sent++; return nil }},
+		cfg:          Config{Use: 1, Owner: "round", Peer: "peer-sctp", Pool: pool, Generation: 1, Allow: func() bool { return true }},
+		confirmed:    true,
+		confirmation: confirmed,
+		pending:      map[string]*partial{},
+		received:     make(chan message, 4),
+		ready:        make(chan struct{}, 1),
+		low:          make(chan struct{}, 1),
+		sendMu:       make(chan struct{}, 1),
+		closed:       make(chan struct{}),
+	}
+	if err := p.Write(ctx, []byte("hello")); err != nil {
+		t.Fatalf("Write with unopened PC/zero MaxMessageSize failed: %v", err)
+	}
+	if sent != 1 {
+		t.Fatalf("expected 1 sent fragment, got %d", sent)
+	}
+}

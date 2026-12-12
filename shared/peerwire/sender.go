@@ -105,14 +105,27 @@ func (s *Sender) Limited(hash []byte, now, delay uint64) {
 		}
 	}
 }
+
+// BackoffDelay computes min(maxDelay, base << attempt) without shift overflow.
+func BackoffDelay(base, maxDelay uint64, attempt uint32) uint64 {
+	if base == 0 || maxDelay == 0 {
+		return 0
+	}
+	if base >= maxDelay {
+		return maxDelay
+	}
+	d := base
+	for range attempt {
+		if d >= maxDelay-d {
+			return maxDelay
+		}
+		d <<= 1
+	}
+	return d
+}
+
 func (s *Sender) Backoff(now uint64, fraction float64) uint64 {
-	cap := uint64(30000)
-	if s.Failures < 5 {
-		cap = 1000 << s.Failures
-	}
-	if cap > 30000 {
-		cap = 30000
-	}
+	cap := BackoffDelay(1000, 30000, s.Failures)
 	s.Failures++
 	s.RetryAt = now + uint64(float64(cap)*fraction)
 	return s.RetryAt
@@ -161,8 +174,36 @@ func (b *CandidateBatcher) Add(raw []byte, g, now, binding uint64) bool {
 	b.Count++
 	return true
 }
+
+// PendingBatches returns how many candidate batches Flush would emit right now
+// without mutating the batcher state.
+func (b *CandidateBatcher) PendingBatches(now uint64, end bool, g, binding uint64) int {
+	if g != b.Generation || binding != b.Binding || now >= b.Deadline {
+		return 0
+	}
+	if !end && now < b.Due {
+		return 0
+	}
+	rem := len(b.Pending)
+	batches := b.Batches
+	out := 0
+	for rem >= 16 || (end && rem > 0) || (!b.noEarlyFlush && batches < 2 && rem > 0) {
+		if batches >= 4 {
+			break
+		}
+		n := min(16, rem)
+		rem -= n
+		batches++
+		out++
+	}
+	return out
+}
+
 func (b *CandidateBatcher) Flush(now uint64, end bool, g, binding uint64) [][][]byte {
-	if now >= b.Deadline || g != b.Generation || binding != b.Binding {
+	if g != b.Generation || binding != b.Binding {
+		return nil
+	}
+	if now >= b.Deadline {
 		b.Ended = true
 		b.Pending = nil
 		b.Due = 0

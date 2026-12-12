@@ -113,17 +113,53 @@ func TestSourceAndGlobalBudgetsAndExpiry(t *testing.T) {
 		t.Fatal("refill")
 	}
 	third := netip.MustParseAddrPort("192.0.2.3:4321")
-	if s.Reply(q, third, now.Add(2*time.Second)) != nil {
-		t.Fatal("address memory unbounded")
+	// At MaxSources=2, a new source evicts the least-recently-seen entry (b)
+	// rather than rejecting legitimate clients, while keeping len(sources) bounded.
+	if s.Reply(q, third, now.Add(2*time.Second)) == nil || len(s.sources) != 2 {
+		t.Fatalf("expected LRU eviction at MaxSources: len=%d", len(s.sources))
 	}
-	if s.Reply(q, third, now.Add(61*time.Second)) == nil || len(s.sources) != 1 {
-		t.Fatal("addresses retained past short TTL")
+	// After short idle TTL (5s), older sources expire leaving only third.
+	if s.Reply(q, third, now.Add(7*time.Second)) == nil || len(s.sources) != 1 {
+		t.Fatalf("addresses retained past short TTL: len=%d", len(s.sources))
 	}
 	c = DefaultConfig()
 	c.BytesPerSecond = 32
 	s = New(c)
 	if s.Reply(q, a, now) == nil || s.Reply(q, b, now) != nil {
 		t.Fatal("global byte cap")
+	}
+}
+
+func TestSpoofedSourceFloodDoesNotDoSLegitimateClients(t *testing.T) {
+	c := DefaultConfig()
+	c.PacketsPerSecond = 10000
+	c.Burst = 10000
+	c.BytesPerSecond = 1 << 20
+	c.MaxSources = 64
+	s := New(c)
+	now := time.Now()
+	q := request(false)
+	// Flood > MaxSources distinct spoofed source IPs within 100ms.
+	for i := range c.MaxSources * 2 {
+		ip := netip.AddrFrom4([4]byte{198, 51, byte(i >> 8), byte(i)})
+		if s.Reply(q, netip.AddrPortFrom(ip, 4000), now.Add(time.Duration(i)*time.Millisecond)) == nil {
+			t.Fatalf("spoofed packet %d unexpectedly rejected under high global cap", i)
+		}
+		if len(s.sources) > c.MaxSources {
+			t.Fatalf("sources exceeded MaxSources: %d > %d", len(s.sources), c.MaxSources)
+		}
+	}
+	// Legitimate client must still be served immediately without waiting 60s.
+	legit := netip.MustParseAddrPort("203.0.113.9:51234")
+	if s.Reply(q, legit, now.Add(200*time.Millisecond)) == nil {
+		t.Fatal("legitimate client was locked out after spoofed source flood")
+	}
+	if len(s.sources) != c.MaxSources {
+		t.Fatalf("expected bounded MaxSources=%d, got %d", c.MaxSources, len(s.sources))
+	}
+	// After 5s idle TTL, all idle spoofed entries are evicted cleanly.
+	if s.Reply(q, legit, now.Add(6*time.Second)) == nil || len(s.sources) != 1 {
+		t.Fatalf("expected idle spoofed sources evicted after short TTL, got len=%d", len(s.sources))
 	}
 }
 func TestLocalUDPAndCancellation(t *testing.T) {

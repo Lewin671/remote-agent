@@ -18,7 +18,7 @@ import (
 const (
 	maxPacket      = 576
 	cookie         = uint32(0x2112a442)
-	sourceLifetime = time.Minute
+	sourceLifetime = 5 * time.Second
 )
 
 type Config struct {
@@ -37,15 +37,18 @@ type bucket struct {
 	packets, bytes float64
 }
 type source struct {
+	addr netip.Addr
 	bucket
-	seen time.Time
+	seen       time.Time
+	prev, next *source
 }
 type Server struct {
-	mu      sync.Mutex
-	config  Config
-	global  bucket
-	sources map[netip.Addr]source
-	sweep   time.Time
+	mu         sync.Mutex
+	config     Config
+	global     bucket
+	sources    map[netip.Addr]*source
+	head, tail *source // MRU head .. LRU tail
+	sweep      time.Time
 }
 
 // New takes explicit limits. The caller validates flags without exposing peer
@@ -61,7 +64,7 @@ func New(config Config) *Server {
 	if !config.valid() {
 		return nil
 	}
-	return &Server{config: config, sources: make(map[netip.Addr]source)}
+	return &Server{config: config, sources: make(map[netip.Addr]*source)}
 }
 func refill(b bucket, now time.Time, rate, burst, byteRate int) bucket {
 	if b.at.IsZero() {
@@ -69,6 +72,47 @@ func refill(b bucket, now time.Time, rate, burst, byteRate int) bucket {
 	}
 	dt := max(0, now.Sub(b.at).Seconds())
 	return bucket{now, min(float64(burst), b.packets+dt*float64(rate)), min(float64(byteRate), b.bytes+dt*float64(byteRate))}
+}
+func (s *Server) sourceTTL() time.Duration {
+	refillDur := time.Duration(float64(s.config.SourceBurst)/float64(s.config.SourcePacketsPerSecond)*float64(time.Second)) + time.Second
+	return max(sourceLifetime, refillDur)
+}
+func (s *Server) unlinkLocked(e *source) {
+	if e.prev != nil {
+		e.prev.next = e.next
+	} else if s.head == e {
+		s.head = e.next
+	}
+	if e.next != nil {
+		e.next.prev = e.prev
+	} else if s.tail == e {
+		s.tail = e.prev
+	}
+	e.prev, e.next = nil, nil
+}
+func (s *Server) pushFrontLocked(e *source) {
+	e.prev, e.next = nil, s.head
+	if s.head != nil {
+		s.head.prev = e
+	} else {
+		s.tail = e
+	}
+	s.head = e
+}
+func (s *Server) removeSourceLocked(e *source) {
+	s.unlinkLocked(e)
+	delete(s.sources, e.addr)
+}
+func (s *Server) sweepSourcesLocked(now time.Time) {
+	ttl := s.sourceTTL()
+	for s.tail != nil && now.Sub(s.tail.seen) >= ttl {
+		s.removeSourceLocked(s.tail)
+	}
+	s.sweep = now
+}
+func (s *Server) clearSourcesLocked() {
+	clear(s.sources)
+	s.head, s.tail = nil, nil
 }
 func (s *Server) allow(ip netip.Addr, n int, now time.Time) bool {
 	s.mu.Lock()
@@ -79,25 +123,33 @@ func (s *Server) allow(ip netip.Addr, n int, now time.Time) bool {
 		return false
 	}
 	if now.Sub(s.sweep) >= time.Second {
-		for addr, v := range s.sources {
-			if now.Sub(v.seen) >= sourceLifetime {
-				delete(s.sources, addr)
-			}
-		}
-		s.sweep = now
+		s.sweepSourcesLocked(now)
 	}
 	v, exists := s.sources[ip]
-	if !exists && len(s.sources) >= c.MaxSources {
-		return false
+	if !exists {
+		if len(s.sources) >= c.MaxSources {
+			s.sweepSourcesLocked(now)
+		}
+		if len(s.sources) >= c.MaxSources && s.tail != nil {
+			s.removeSourceLocked(s.tail)
+		}
+		v = &source{addr: ip}
 	}
-	v.bucket = refill(v.bucket, now, c.SourcePacketsPerSecond, c.SourceBurst, c.BytesPerSecond)
+	b := refill(v.bucket, now, c.SourcePacketsPerSecond, c.SourceBurst, c.BytesPerSecond)
 	// Failed requests do not extend the address retention period.
-	if v.packets < 1 {
+	if b.packets < 1 {
 		return false
 	}
-	v.packets--
+	b.packets--
+	v.bucket = b
 	v.seen = now
-	s.sources[ip] = v
+	if !exists {
+		s.sources[ip] = v
+		s.pushFrontLocked(v)
+	} else if s.head != v {
+		s.unlinkLocked(v)
+		s.pushFrontLocked(v)
+	}
 	s.global.packets--
 	s.global.bytes -= float64(n)
 	return true
@@ -198,7 +250,7 @@ func isPermanentUDPReadError(err error) bool {
 func (s *Server) serve(ctx context.Context, conn udpConn) error {
 	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
 	defer stop()
-	defer func() { s.mu.Lock(); clear(s.sources); s.mu.Unlock() }()
+	defer func() { s.mu.Lock(); s.clearSourcesLocked(); s.mu.Unlock() }()
 	var buffer [maxPacket + 1]byte
 	var lastWarn time.Time
 	for {
@@ -210,12 +262,7 @@ func (s *Server) serve(ctx context.Context, conn udpConn) error {
 			}
 			if timeout, ok := err.(net.Error); ok && timeout.Timeout() {
 				s.mu.Lock()
-				now := time.Now()
-				for addr, v := range s.sources {
-					if now.Sub(v.seen) >= sourceLifetime {
-						delete(s.sources, addr)
-					}
-				}
+				s.sweepSourcesLocked(time.Now())
 				s.mu.Unlock()
 				continue
 			}

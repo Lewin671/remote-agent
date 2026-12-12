@@ -27,21 +27,21 @@ type PortMux struct {
 	mu       sync.Mutex
 	closed   bool
 	muxes    map[netip.Addr]*ice.UDPMuxDefault
-	addrs    func() []netip.Addr
+	addrs    func() ([]netip.Addr, error)
 }
 
 // NewPortMux shares port among paths; loopback is for isolated tests only and
 // takes loopback addresses instead of the real ones.
 func NewPortMux(port int, loopback bool) *PortMux {
 	m := &PortMux{port: port, loopback: loopback, muxes: map[netip.Addr]*ice.UDPMuxDefault{}}
-	m.addrs = func() []netip.Addr { return localAddrs(loopback) }
+	m.addrs = func() ([]netip.Addr, error) { return localAddrs(loopback) }
 	return m
 }
 
-func localAddrs(loopback bool) []netip.Addr {
+func localAddrs(loopback bool) ([]netip.Addr, error) {
 	ifaces, err := net.Interfaces()
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	var out []netip.Addr
 	for _, iface := range ifaces {
@@ -64,7 +64,7 @@ func localAddrs(loopback bool) []netip.Addr {
 			out = append(out, ip)
 		}
 	}
-	return out
+	return out, nil
 }
 
 // current returns a mux over this moment's addresses, or nil when none could
@@ -78,8 +78,19 @@ func (m *PortMux) current() ice.UDPMux {
 	if m.closed {
 		return nil
 	}
+	addrs, err := m.addrs()
+	if err != nil {
+		if len(m.muxes) == 0 {
+			return nil
+		}
+		list := make([]ice.UDPMux, 0, len(m.muxes))
+		for _, mux := range m.muxes {
+			list = append(list, mux)
+		}
+		return ice.NewMultiUDPMuxDefault(list...)
+	}
 	now := map[netip.Addr]bool{}
-	for _, ip := range m.addrs() {
+	for _, ip := range addrs {
 		now[ip] = true
 		if m.muxes[ip] != nil {
 			continue

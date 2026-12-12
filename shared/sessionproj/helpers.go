@@ -284,7 +284,7 @@ func LivePlanText(live *v1.LiveSnapshot, events []*v1.Event) string {
 	}
 	seq := live.PlanEventSeq
 	var e *v1.Event
-	if seq > 0 && int(seq-1) < len(events) {
+	if seq > 0 && seq-1 < uint64(len(events)) {
 		cand := events[seq-1]
 		if cand != nil && cand.Seq == seq {
 			e = cand

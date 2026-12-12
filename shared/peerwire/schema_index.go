@@ -30,6 +30,7 @@ type compiledSchema struct {
 var compiledSchemas = make(map[string]*compiledSchema, 48)
 
 func init() {
+	initSchemaData()
 	for name, rules := range schemaRules {
 		limit := 65536
 		if name == "LogicalFrame" {

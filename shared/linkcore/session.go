@@ -104,6 +104,8 @@ type sessionPC struct {
 	pc               uint64 // current PC ID, 0 if none
 	pcDone           bool   // the current PC has reported closed
 	creating         uint64 // PC ID being created
+	retryCreateAt    uint64 // earliest timestamp to retry CreatePC after PCCreated{OK: false}
+	createRetries    uint32
 	busy             pcOp
 	batch            peerwire.CandidateBatcher
 	localUfrag       []byte
@@ -205,6 +207,9 @@ func (s *Session) NextTimer() (due uint64, ok bool) {
 	}
 	for i := range s.pcs {
 		p := &s.pcs[i]
+		if !p.signal.Closed && p.pc == 0 && p.creating == 0 && p.retryCreateAt != 0 && p.retryCreateAt < s.cfg.Deadline {
+			at(p.retryCreateAt)
+		}
 		if !p.signal.Closed && p.signal.LocalSDP && p.pc != 0 && len(p.batch.Pending) > 0 && p.batch.Due != 0 {
 			at(p.batch.Due)
 		}
@@ -405,6 +410,7 @@ func (s *Session) retire() {
 		p.batch.Ended = true
 		p.batch.Pending = nil
 		p.batch.Due = 0
+		p.retryCreateAt, p.createRetries = 0, 0
 		if first && p.pc != 0 {
 			s.emit(ClosePC{p.pc, "peer_closed_round"})
 			p.pc = 0
@@ -504,32 +510,42 @@ func (s *Session) flush(now uint64) {
 			s.drainActions(i, now)
 		}
 		if now < s.cfg.Deadline && p.signal.LocalSDP && !p.signal.Closed && p.pc != 0 {
-			batchIndex := p.batch.Batches
-			for _, group := range p.batch.Flush(now, p.ended, p.signal.Generation, 1) {
-				candidates := make([]peerwire.Candidate, len(group))
-				for j, raw := range group {
-					candidates[j] = peerwire.Candidate{Original: raw, Ufrag: p.localUfrag, Mid: p.localMid, Generation: p.signal.Generation}
+			want := p.batch.PendingBatches(now, p.ended, p.signal.Generation, 1)
+			if want == 0 || s.canSeal(want) {
+				batchIndex := p.batch.Batches
+				allSent := true
+				for _, group := range p.batch.Flush(now, p.ended, p.signal.Generation, 1) {
+					candidates := make([]peerwire.Candidate, len(group))
+					for j, raw := range group {
+						candidates[j] = peerwire.Candidate{Original: raw, Ufrag: p.localUfrag, Mid: p.localMid, Generation: p.signal.Generation}
+					}
+					if !s.sendSignal(i, 5, peerwire.CandidateBody(candidates, uint64(batchIndex)), now) {
+						allSent = false
+						break
+					}
+					batchIndex++
 				}
-				if !s.sendSignal(i, 5, peerwire.CandidateBody(candidates, uint64(batchIndex)), now) {
-					return
+				// EndCandidates is sent only after all full/tail candidate batches.
+				if allSent && p.ended && p.batch.Ended && len(p.batch.Pending) == 0 && p.pc != 0 && s.canSeal(1) {
+					if s.sendSignal(i, 6, peerwire.EndBody(p.localUfrag, uint64(p.batch.Count), uint64(p.batch.Batches)), now) {
+						p.ended = false
+					}
 				}
-				batchIndex++
-			}
-			// EndCandidates is sent only after all full/tail candidate batches.
-			if p.ended && p.batch.Ended && len(p.batch.Pending) == 0 && p.pc != 0 {
-				p.ended = false
-				s.sendSignal(i, 6, peerwire.EndBody(p.localUfrag, uint64(p.batch.Count), uint64(p.batch.Batches)), now)
 			}
 		}
 		s.send(p.sender, now)
 	}
 }
 
+func (s *Session) canSeal(n int) bool {
+	return len(s.signing)+len(s.waitingEntropy)+n <= maxSigning
+}
+
 // seal prepares a frame and asks for its signature; job says where the
 // signed frame goes. If cfg.Entropy temporarily returns ErrNeedEntropy, the
 // seal is queued FIFO and resumed on EntropyReady.
 func (s *Session) seal(to peerwire.Public, c peerwire.Context, typ uint64, body []byte, job *sealJob) bool {
-	if len(s.signing)+len(s.waitingEntropy) >= maxSigning {
+	if !s.canSeal(1) {
 		return false
 	}
 	item := &pendingSeal{
@@ -733,7 +749,7 @@ func (s *Session) controlUntil(typ uint64, body []byte, now, deadline uint64, jo
 
 // reply prepares a receipt for the frame with hash, replacing any cached one.
 func (s *Session) reply(typ uint64, body []byte, hash []byte, frameDeadline, now uint64) {
-	s.controlUntil(typ, body, now, frameDeadline, &sealJob{kind: jobReceipt, key: string(hash), until: frameDeadline + 300000})
+	s.controlUntil(typ, body, now, frameDeadline, &sealJob{kind: jobReceipt, key: string(hash), until: frameDeadline})
 }
 
 func (s *Session) acknowledge(o peerwire.Opened, now uint64) {
@@ -752,8 +768,8 @@ func (s *Session) acknowledge(o peerwire.Opened, now uint64) {
 		if len(s.receipts) >= 2048 {
 			return
 		}
-		entry = &cached{until: o.Context.Deadline + 300000}
-		body := peerwire.PB(peerwire.U(4, o.Context.Class), peerwire.U(5, o.Context.Seq), peerwire.B(6, o.Hash), peerwire.U(7, o.Context.Generation), peerwire.U(8, o.Context.Use))
+		entry = &cached{until: o.Context.Deadline}
+		body := peerwire.AckPayload(o)
 		if s.controlUntil(4, body, now, o.Context.Deadline, &sealJob{kind: jobReceipt, key: key, entry: entry}) {
 			s.receipts[key] = entry
 		}
@@ -821,6 +837,8 @@ func (s *Session) receive(raw []byte, now uint64) {
 	s.emit(FrameObserved{o.Type, o.Context.Use})
 	if len(s.pcs[0].signal.Seen)+len(s.pcs[1].signal.Seen)+len(s.controlSeen) >= 2047 {
 		s.pruneControl(now)
+		s.pcs[0].signal.Prune(now)
+		s.pcs[1].signal.Prune(now)
 	}
 	if len(s.pcs[0].signal.Seen)+len(s.pcs[1].signal.Seen)+len(s.controlSeen) >= 2047 {
 		key := peerwire.Key(o.Context)
@@ -877,7 +895,9 @@ func (s *Session) receive(raw []byte, now uint64) {
 	actions, err := p.signal.Receive(raw, now)
 	if err != nil {
 		s.emit(SignalRejected{Use: c.Use, Type: o.Type, Reason: err.Error()})
-		return
+		if len(actions) == 0 {
+			return
+		}
 	}
 	s.retainUntil = max(s.retainUntil, c.Deadline+300000)
 	if p.signal.ReplyAllowed(raw, now) {
@@ -889,6 +909,11 @@ func (s *Session) receive(raw []byte, now uint64) {
 				s.reply(10, a.Payload, original.Hash, original.Context.Deadline, now)
 			}
 		} else if a.Class == 1 {
+			if !bytes.Equal(a.Original, raw) && p.signal.ReplyAllowed(a.Original, now) {
+				if original, err := s.cfg.Codec.Open(a.Original, p.signal.Peer, s.cfg.Self, s.cfg.Shared, now); err == nil {
+					s.acknowledge(original, now)
+				}
+			}
 			if len(p.actions) >= 32 {
 				s.retire()
 				return
@@ -999,7 +1024,7 @@ func (s *Session) receiveControl(o peerwire.Opened, now uint64) {
 	if o.Type != 10 && len(s.controls) >= maxControls {
 		return // the peer retransmits
 	}
-	s.controlSeen[key] = cached{bytes: append([]byte(nil), o.Hash...), until: c.Deadline + 300000}
+	s.controlSeen[key] = cached{bytes: append([]byte(nil), o.Hash...), until: c.Deadline}
 	s.retainUntil = max(s.retainUntil, c.Deadline+300000)
 	if o.Type == 10 {
 		s.receiveUnsupported(o, now)
@@ -1118,7 +1143,7 @@ func (s *Session) controlHandled(e ControlHandled, now uint64) {
 			return
 		}
 		typ = 10
-		body = peerwire.PB(peerwire.U(1, c.Class), peerwire.U(2, o.Type), peerwire.U(3, c.Seq), peerwire.B(4, o.Hash))
+		body = peerwire.UnsupportedPayload(o)
 	}
 	if !s.cfg.Allow() || now >= c.Deadline {
 		return
@@ -1149,7 +1174,7 @@ func (s *Session) receivePeerScope(o peerwire.Opened, now uint64) {
 	if admit == ScopeDrop {
 		return
 	}
-	s.controlSeen[key] = cached{bytes: append([]byte(nil), o.Hash...), until: o.Context.Deadline + 300000}
+	s.controlSeen[key] = cached{bytes: append([]byte(nil), o.Hash...), until: o.Context.Deadline}
 	if admit == ScopeBuffered {
 		return
 	}
@@ -1270,6 +1295,12 @@ func (s *Session) makePC(i int, now uint64) bool {
 	if p.creating != 0 || s.retired || now >= s.cfg.Deadline || !s.cfg.Allow() || s.cfg.Policy != nil && !s.cfg.Policy() {
 		return false
 	}
+	if p.retryCreateAt != 0 {
+		if now < p.retryCreateAt {
+			return false
+		}
+		p.retryCreateAt = 0
+	}
 	s.nextPC++
 	p.creating = s.nextPC
 	s.emit(CreatePC{s.nextPC, uint64(i + 1), p.signal.Generation})
@@ -1287,6 +1318,13 @@ func (s *Session) pcCreated(e PCCreated, now uint64) {
 		}
 		p.creating = 0
 		if !e.OK {
+			if !s.retired && !p.signal.Closed && now < s.cfg.Deadline {
+				delay := peerwire.BackoffDelay(50, 500, p.createRetries)
+				p.createRetries++
+				if next := now + delay; next < s.cfg.Deadline {
+					p.retryCreateAt = next
+				}
+			}
 			return
 		}
 		if s.retired || p.signal.Closed || now >= s.cfg.Deadline {
@@ -1300,6 +1338,7 @@ func (s *Session) pcCreated(e PCCreated, now uint64) {
 			return
 		}
 		p.pc, p.pcDone = e.ID, false
+		p.retryCreateAt, p.createRetries = 0, 0
 		s.emit(PCChosen{})
 		s.maybeOffer(i, now)
 		s.drainActions(i, now)
@@ -1441,6 +1480,7 @@ func (s *Session) resetPC(i int) {
 		s.emit(ClosePC{p.pc, "generation_reset"})
 	}
 	p.pc, p.pcDone, p.creating, p.busy = 0, false, 0, opNone
+	p.retryCreateAt, p.createRetries = 0, 0
 	p.generation = p.signal.Generation
 	p.seq = 0
 	p.sender = peerwire.NewSender(s.cfg.Deadline)

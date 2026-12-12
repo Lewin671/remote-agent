@@ -82,3 +82,24 @@ func ReadCandidates(raw []byte) ([]Candidate, uint64, error) {
 func EndBody(ufrag []byte, count, batches uint64) []byte {
 	return PB(B(1, ufrag), U(2, count), U(3, batches))
 }
+
+// AckPayload builds the Control 4 transport-receipt ACK body answering o.
+func AckPayload(o Opened) []byte {
+	return PB(
+		U(4, o.Context.Class),
+		U(5, o.Context.Seq),
+		B(6, o.Hash),
+		U(7, o.Context.Generation),
+		U(8, o.Context.Use),
+	)
+}
+
+// UnsupportedPayload builds the Control 10 Unsupported body answering o.
+func UnsupportedPayload(o Opened) []byte {
+	return PB(
+		U(1, o.Context.Class),
+		U(2, o.Type),
+		U(3, o.Context.Seq),
+		B(4, o.Hash),
+	)
+}

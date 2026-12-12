@@ -1,6 +1,10 @@
 package peerwire
 
-import "testing"
+import (
+	"bytes"
+	"os"
+	"testing"
+)
 
 func TestSenderAndBatcher(t *testing.T) {
 	check := func(ok bool) {
@@ -185,5 +189,116 @@ func TestCandidateBatcherTrickleAndBounds(t *testing.T) {
 	groups = b2.Flush(15, true, 1, 1)
 	if len(groups) != 1 || len(groups[0]) != 1 || !b2.Ended {
 		t.Fatalf("expected immediate flush on end=true, got %d", len(groups))
+	}
+
+	// 5. Mismatched generation or binding on Flush returns nil WITHOUT corrupting
+	//    Pending or Ended on the active batcher.
+	b3 := CandidateBatcher{Generation: 2, Deadline: 10000, Binding: 1}
+	if !b3.Add([]byte{42}, 2, 10, 1) {
+		t.Fatal("b3 add failed")
+	}
+	if got := b3.Flush(60, true, 1, 1); got != nil {
+		t.Fatalf("wrong generation flush emitted %d batches", len(got))
+	}
+	if got := b3.Flush(60, true, 2, 99); got != nil {
+		t.Fatalf("wrong binding flush emitted %d batches", len(got))
+	}
+	if b3.Ended || len(b3.Pending) != 1 || b3.Due != 60 {
+		t.Fatalf("mismatched flush corrupted batcher: ended=%v pending=%d due=%d", b3.Ended, len(b3.Pending), b3.Due)
+	}
+	if want := b3.PendingBatches(60, false, 2, 1); want != 1 {
+		t.Fatalf("PendingBatches = %d, want 1", want)
+	}
+	if got := b3.Flush(60, false, 2, 1); len(got) != 1 || len(got[0]) != 1 {
+		t.Fatalf("valid flush after mismatched flush failed: %+v", got)
+	}
+}
+
+func TestBackoffDelayAndCapabilitiesHelpers(t *testing.T) {
+	if got := BackoffDelay(50, 500, 0); got != 50 {
+		t.Fatalf("attempt 0: %d", got)
+	}
+	if got := BackoffDelay(50, 500, 3); got != 400 {
+		t.Fatalf("attempt 3: %d", got)
+	}
+	if got := BackoffDelay(50, 500, 100); got != 500 {
+		t.Fatalf("overflow clamp: %d", got)
+	}
+	var id [16]byte
+	id[0] = 7
+	body := CapabilitiesBody(id, 12345)
+	parsed, ok := ParseCapabilities(body)
+	if !ok || !parsed.FileDownload || !parsed.EventPush || !parsed.Phase2Commands || !parsed.TerminalDirect {
+		t.Fatalf("ParseCapabilities failed: ok=%v parsed=%+v", ok, parsed)
+	}
+}
+
+func TestSignalOutOfOrderInvalidFrameDoesNotPoisonSeen(t *testing.T) {
+	codec := fixtureCodec()
+	a := fixture("c000000000000001", 1)
+	b := fixture("m000000000000001", 2)
+	if bytes.Compare(a.Public.ID, b.Public.ID) > 0 {
+		a, b = b, a
+	}
+	conn := Hash([]byte("ooo-invalid-test"))[:16]
+	var now uint64 = 1_700_000_000_000
+	sB := newTestSignal(codec, b, a.Public, conn, 1, now)
+	sB.Peer = a.Public
+	sB.BootReady = true
+
+	sdp, err := os.ReadFile("../../testdata/transport/sdp/pion-offer.sdp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	info, err := InspectSDP(sdp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	offerCtx := NewContext(a.Public, b.Public, conn, 1, 1, 1, now, 1, false)
+	offerRaw, err := codec.seal(a, b.Public, offerCtx, 3, SDPBody(sdp), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Out-of-order seq 2 with mismatched ufrag ("wrongufrag") passes preflight and buffers in Pending.
+	badCandCtx := NewContext(a.Public, b.Public, conn, 1, 1, 2, now, 1, false)
+	badCand := Candidate{
+		Original:   []byte("candidate:1 1 UDP 2122252543 192.0.2.1 50000 typ host ufrag wrongufrag"),
+		Ufrag:      []byte("wrongufrag"),
+		Mid:        info.Mid,
+		Generation: 1,
+	}
+	badCandRaw, err := codec.seal(a, b.Public, badCandCtx, 5, CandidateBody([]Candidate{badCand}, 0), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sB.Receive(badCandRaw, now); err != nil {
+		t.Fatalf("buffer out-of-order seq 2: %v", err)
+	}
+	if _, poisoned := sB.Seen[Key(badCandCtx)]; poisoned {
+		t.Fatal("buffered out-of-order frame must not be recorded in Seen before apply")
+	}
+	// Offer seq 1 arrives, applies seq 1, then rejects buffered invalid seq 2.
+	acts, err := sB.Receive(offerRaw, now+10)
+	if err == nil || len(acts) != 1 || acts[0].Type != 3 {
+		t.Fatalf("expected offer applied + buffered seq 2 rejected: acts=%d err=%v", len(acts), err)
+	}
+	if sB.Next != 2 {
+		t.Fatalf("expected Next=2 after seq 1 applied and seq 2 rejected, got %d", sB.Next)
+	}
+	// Now a valid seq 2 arrives and MUST succeed (not hit a permanent conflict in Seen).
+	goodCandCtx := NewContext(a.Public, b.Public, conn, 1, 1, 2, now+20, 1, false)
+	goodCand := Candidate{
+		Original:   []byte("candidate:1 1 UDP 2122252543 192.0.2.1 50000 typ host ufrag " + string(info.Ufrag)),
+		Ufrag:      info.Ufrag,
+		Mid:        info.Mid,
+		Generation: 1,
+	}
+	goodCandRaw, err := codec.seal(a, b.Public, goodCandCtx, 5, CandidateBody([]Candidate{goodCand}, 0), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	acts, err = sB.Receive(goodCandRaw, now+20)
+	if err != nil || len(acts) != 1 || acts[0].Type != 5 || sB.Next != 3 {
+		t.Fatalf("valid seq 2 stalled after invalid out-of-order seq 2: acts=%d next=%d err=%v", len(acts), sB.Next, err)
 	}
 }

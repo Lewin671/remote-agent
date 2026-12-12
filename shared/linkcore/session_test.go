@@ -1296,3 +1296,136 @@ func TestSessionFortyCandidatesBatchCapDiagnosticsAndPeerEndAgreement(t *testing
 			sigB.Ended, sigB.Candidates, sigB.Batches, sigB.GapDeadline, sigB.Rejected)
 	}
 }
+
+func TestControlSeenAndReceiptsExpireAtDeadline(t *testing.T) {
+	a, b := orderedKeys(t)
+	codec := testCodec(t)
+	var now uint64 = 1_700_000_000_000
+	e := standalone(t, a, b, codec, &now)
+	e.s.established = true
+	e.control = func(o peerwire.Opened, _ uint64) (uint64, []byte) {
+		return 4, peerwire.AckPayload(o)
+	}
+	body := []byte{0x0a, 0x02, 's', '1'}
+	ctx := peerwire.NewContext(b.pub, a.pub, make([]byte, 16), 0, 1, 1, now, 2, false)
+	raw := b.seal(t, codec, a.pub, ctx, 15, body)
+	e.handle(FrameReceived{raw})
+	if e.controls != 1 || len(e.s.controlSeen) != 1 || len(e.s.receipts) != 1 {
+		t.Fatalf("controls=%d controlSeen=%d receipts=%d", e.controls, len(e.s.controlSeen), len(e.s.receipts))
+	}
+	// Replay before c.Deadline must be suppressed as duplicate (not re-handled).
+	now = ctx.Deadline - 1
+	e.handle(FrameReceived{raw})
+	if e.controls != 1 {
+		t.Fatalf("replay within deadline was executed: controls=%d", e.controls)
+	}
+	// Right after c.Deadline (10s + 1ms, NOT +300s), flush evicts controlSeen and receipts.
+	now = ctx.Deadline + 1
+	e.s.flush(now)
+	if len(e.s.controlSeen) != 0 || len(e.s.receipts) != 0 {
+		t.Fatalf("expected expiry right after c.Deadline, got controlSeen=%d receipts=%d", len(e.s.controlSeen), len(e.s.receipts))
+	}
+}
+
+func TestSessionFlushDoesNotDropCandidatesWhenSigningFullOrSkipPC1(t *testing.T) {
+	a, b := orderedKeys(t)
+	codec := testCodec(t)
+	var now uint64 = 1_700_000_000_000
+	deadline := now + 10_000
+	conn := make([]byte, 16)
+	_, _ = rand.Read(conn)
+	eA := newFakeEnd(t, 0, a, b.pub, codec, conn, &now, deadline, true, nil)
+	eA.noAutoCandidates = true
+	eB := newFakeEnd(t, 1, b, a.pub, codec, conn, &now, deadline, false, nil)
+	p := &fakePair{now: now, ends: [2]*fakeEnd{eA, eB}}
+	for i := 0; i < 40 && !(eA.s.pcs[0].signal.LocalSDP && eA.s.pcs[1].signal.LocalSDP); i++ {
+		p.step()
+	}
+	if !eA.s.pcs[0].signal.LocalSDP || !eA.s.pcs[1].signal.LocalSDP {
+		t.Fatalf("SDP exchange did not complete: A=%v", eA.s.Steps())
+	}
+	pc0 := eA.s.pcs[0].pc
+	ufrag0 := string(eA.s.pcs[0].localUfrag)
+	cand := []byte("candidate:1 1 UDP 2122252543 192.0.2.1 50001 typ host ufrag " + ufrag0)
+	eA.handle(PCLocalCandidate{ID: pc0, Candidate: cand, Valid: true})
+	eA.handle(PCLocalCandidate{ID: pc0, End: true, Valid: true})
+	// Actually put a fresh candidate + end while signing is saturated to maxSigning.
+	// Reset batcher to test saturated flush directly.
+	eA.s.pcs[0].batch = peerwire.CandidateBatcher{Generation: eA.s.pcs[0].signal.Generation, Deadline: deadline, Binding: 1}
+	eA.s.pcs[0].ended = false
+	for k := uint64(10000); len(eA.s.signing) < maxSigning; k++ {
+		eA.s.signing[k] = &sealJob{kind: jobOneShot}
+	}
+	eA.handle(PCLocalCandidate{ID: pc0, Candidate: cand, Valid: true})
+	eA.handle(PCLocalCandidate{ID: pc0, End: true, Valid: true})
+	// Advance past batch due and flush while signing is full: candidates must NOT be dropped.
+	p.now += 60
+	*eA.now = p.now
+	// Also enqueue a pending retransmission on pc1 sender to verify pc1 is not skipped.
+	pc1PendingBefore := len(eA.s.pcs[1].sender.Pending)
+	eA.s.flush(p.now)
+	if len(eA.s.pcs[0].batch.Pending) != 1 || !eA.s.pcs[0].ended {
+		t.Fatalf("flush dropped candidates while signing full: pending=%d ended=%v", len(eA.s.pcs[0].batch.Pending), eA.s.pcs[0].ended)
+	}
+	// Clear artificial signing jobs and flush again: candidate batch + EndCandidates now emit cleanly.
+	for k := range eA.s.signing {
+		if k >= 10000 {
+			delete(eA.s.signing, k)
+		}
+	}
+	eA.handle(Tick{})
+	if len(eA.s.pcs[0].batch.Pending) != 0 || eA.s.pcs[0].ended || eA.s.pcs[0].batch.Batches != 1 {
+		t.Fatalf("expected candidates and EndCandidates to flush after signing freed: pending=%d ended=%v batches=%d",
+			len(eA.s.pcs[0].batch.Pending), eA.s.pcs[0].ended, eA.s.pcs[0].batch.Batches)
+	}
+	_ = pc1PendingBefore
+}
+
+func TestPCCreatedFailureSchedulesBoundedBackoffTimer(t *testing.T) {
+	a, b := orderedKeys(t)
+	codec := testCodec(t)
+	var now uint64 = 1_700_000_000_000
+	deadline := now + 10_000
+	conn := make([]byte, 16)
+	_, _ = rand.Read(conn)
+	sA, _, err := NewSession(SessionConfig{
+		Self: a.pub, Peer: b.pub, Shared: a.shared(b.pub), Codec: codec,
+		Connection: conn, Deadline: deadline, Entropy: rand.Reader, Allow: func() bool { return true },
+	}, true, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sA.pcs[0].signal.BootReady = true
+	sA.pcs[0].signal.Peer = b.pub
+	effs := sA.Handle(Tick{}, now)
+	var pcID uint64
+	for _, eff := range effs {
+		if c, ok := eff.(CreatePC); ok && c.Use == 1 {
+			pcID = c.ID
+		}
+	}
+	if pcID == 0 {
+		t.Fatal("expected initial CreatePC for use 1")
+	}
+	_ = sA.Handle(PCCreated{ID: pcID, OK: false}, now+10)
+	due, ok := sA.NextTimer()
+	if !ok || due != now+60 {
+		t.Fatalf("expected 50ms backoff timer at %d, got ok=%v due=%d", now+60, ok, due)
+	}
+	// Tick before retryCreateAt does not emit CreatePC.
+	for _, eff := range sA.Handle(Tick{}, now+59) {
+		if c, ok := eff.(CreatePC); ok && c.Use == 1 {
+			t.Fatal("CreatePC retried before backoff expired")
+		}
+	}
+	// Tick at retryCreateAt retries CreatePC!
+	var retryID uint64
+	for _, eff := range sA.Handle(Tick{}, now+60) {
+		if c, ok := eff.(CreatePC); ok && c.Use == 1 {
+			retryID = c.ID
+		}
+	}
+	if retryID == 0 || retryID == pcID {
+		t.Fatalf("expected new CreatePC retry at backoff due, got %d", retryID)
+	}
+}

@@ -74,7 +74,7 @@ var (
 	schemaBounds = make(map[string]map[uint64][2]uint64, 24)
 )
 
-func init() {
+func initSchemaData() {
 	for _, line := range strings.Split(schemaRulesSpec, "\n") {
 		name, rest, _ := strings.Cut(line, ":")
 		parts := strings.Split(rest, ",")

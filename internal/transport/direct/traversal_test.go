@@ -20,7 +20,7 @@ import (
 // no server-reflexive candidate exists, and the session must still hand the
 // path over. A connected transport plus the peer's confirmation is the proof.
 func TestHostOnlyPairIsHandedOverWithoutAnyServerReflexiveCandidate(t *testing.T) {
-	if len(localAddrs(false)) == 0 {
+	if addrs, err := localAddrs(false); err != nil || len(addrs) == 0 {
 		t.Skip("no routable local address on this machine")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)

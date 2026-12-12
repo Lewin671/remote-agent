@@ -68,13 +68,12 @@ type Reducer struct {
 	activePlanMarkdown string
 	plansBySeq         map[uint64]string
 
-	prevInputTokens        int64
-	prevOutputTokens       int64
-	hasTurnTokenBase       bool
-	turnStartInputTokens   int64
-	turnStartOutputTokens  int64
-	turnTokens             map[uint64]int64
-	compactingBeforeTokens *int64
+	prevInputTokens       int64
+	prevOutputTokens      int64
+	hasTurnTokenBase      bool
+	turnStartInputTokens  int64
+	turnStartOutputTokens int64
+	turnTokens            map[uint64]int64
 
 	tools            []*RunningTool
 	background       []*BackgroundTool
@@ -153,7 +152,6 @@ func (r *Reducer) Reset(agent v1.Agent) {
 	r.turnStartInputTokens = 0
 	r.turnStartOutputTokens = 0
 	r.turnTokens = make(map[uint64]int64)
-	r.compactingBeforeTokens = nil
 
 	r.tools = nil
 	r.background = nil
@@ -481,7 +479,6 @@ func (r *Reducer) reduceOne(e *v1.Event) {
 			}
 			r.hasCompacting = false
 			r.compactingSeq = 0
-			r.compactingBeforeTokens = nil
 		}
 
 	case *v1.Event_PlanProposed:
@@ -503,12 +500,6 @@ func (r *Reducer) reduceOne(e *v1.Event) {
 			r.compactions[e.Seq] = compactionState{before: UsagePercent(r.usage)}
 			r.compactingSeq = e.Seq
 			r.hasCompacting = true
-			if r.usage != nil {
-				tok := r.usage.LastTotalTokens
-				r.compactingBeforeTokens = &tok
-			} else {
-				r.compactingBeforeTokens = nil
-			}
 		}
 		if c.Model != "" {
 			r.hasExpected = true
@@ -917,7 +908,7 @@ func Derive(events []*v1.Event, agent v1.Agent) *State {
 // CurrentActions overlays live onto a historical ProjectionState, looking up plan text from events or snapshot state.
 func CurrentActions(history *State, live *v1.LiveSnapshot, events []*v1.Event) *State {
 	return applyLiveSnapshot(cloneStateShallowForActions(history), live, func(seq uint64) (string, bool) {
-		if seq > 0 && int(seq-1) < len(events) {
+		if seq > 0 && seq-1 < uint64(len(events)) {
 			if e := events[seq-1]; e != nil && e.Seq == seq {
 				if p := e.GetPlanProposed(); p != nil {
 					return p.Text, true

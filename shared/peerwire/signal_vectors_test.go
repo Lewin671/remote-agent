@@ -127,8 +127,12 @@ func TestFrozenSignalVectors(t *testing.T) {
 			}
 			assertions++
 		case "BATCH_BOUND_FLUSH":
-			if len(batch.Flush(n(p[1]), p[2] == "1", n(p[3]), n(p[4]))) != 0 || len(batch.Pending) != 0 {
+			nowFlush, endFlush, gFlush, bindFlush := n(p[1]), p[2] == "1", n(p[3]), n(p[4])
+			if len(batch.Flush(nowFlush, endFlush, gFlush, bindFlush)) != 0 {
 				panic("stale batch")
+			}
+			if nowFlush >= batch.Deadline && len(batch.Pending) != 0 {
+				panic("expired batch not cleared")
 			}
 			assertions++
 		case "POLICY":

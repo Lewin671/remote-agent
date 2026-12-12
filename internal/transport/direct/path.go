@@ -138,6 +138,7 @@ type Path struct {
 	closed          chan struct{}
 	sendMu          chan struct{}
 	writers         sync.WaitGroup
+	activeWriters   int
 	diag            pathDiag
 }
 
@@ -465,7 +466,14 @@ func (p *Path) reserveWrite(raw []byte) ([]byte, func(), error) {
 		return nil, nil, ErrLimit
 	}
 	p.writers.Add(1)
-	return append([]byte(nil), raw...), func() { p.cfg.Pool.free(p.cfg.Peer, 0, len(raw), count); p.writers.Done() }, nil
+	p.activeWriters++
+	return append([]byte(nil), raw...), func() {
+		p.cfg.Pool.free(p.cfg.Peer, 0, len(raw), count)
+		p.mu.Lock()
+		p.activeWriters--
+		p.mu.Unlock()
+		p.writers.Done()
+	}, nil
 }
 func (p *Path) Write(ctx context.Context, raw []byte) error {
 	frozen, release, err := p.reserveWrite(raw)
@@ -518,9 +526,11 @@ func (p *Path) TryWriteLow(raw []byte, maxBuffered uint64) bool {
 	if err != nil || len(frame) > maxFrame {
 		return false
 	}
-	if sctp := p.pc.SCTP(); sctp != nil {
-		if caps := sctp.GetCapabilities(); caps.MaxMessageSize > 0 && uint32(len(frame)) > caps.MaxMessageSize {
-			return false
+	if p.pc != nil {
+		if sctp := p.pc.SCTP(); sctp != nil {
+			if caps := sctp.GetCapabilities(); caps.MaxMessageSize > 0 && uint32(len(frame)) > caps.MaxMessageSize {
+				return false
+			}
 		}
 	}
 	if p.data.Send(frame) != nil {
@@ -582,8 +592,15 @@ func (p *Path) write(ctx context.Context, raw []byte) error {
 		if err != nil {
 			return err
 		}
-		if len(frame) > maxFrame || (p.pc != nil && uint32(len(frame)) > p.pc.SCTP().GetCapabilities().MaxMessageSize) {
+		if len(frame) > maxFrame {
 			return ErrLimit
+		}
+		if p.pc != nil {
+			if sctp := p.pc.SCTP(); sctp != nil {
+				if caps := sctp.GetCapabilities(); caps.MaxMessageSize > 0 && uint32(len(frame)) > caps.MaxMessageSize {
+					return ErrLimit
+				}
+			}
 		}
 		if err = p.data.Send(frame); err != nil {
 			return err
@@ -760,15 +777,25 @@ func (p *Path) Close() {
 				break drain
 			}
 		}
+		releaseNow := p.activeWriters == 0
 		p.mu.Unlock()
+		if releaseNow {
+			// Release the pool slot synchronously when no writers remain so an
+			// immediate restartPC does not collide with ErrLimit during async
+			// pion PeerConnection teardown.
+			p.cfg.Pool.release(p.cfg.Peer, p.cfg.Use)
+		}
 		// Pion callbacks can call Close. Do not wait for that callback from inside
-		// PeerConnection.Close; the reservation stays held until SDK shutdown ends.
+		// PeerConnection.Close; when a write is still in flight, the reservation
+		// stays held until writers drain.
 		go func() {
 			if p.pc != nil {
 				_ = p.pc.Close()
 			}
 			p.writers.Wait()
-			p.cfg.Pool.release(p.cfg.Peer, p.cfg.Use)
+			if !releaseNow {
+				p.cfg.Pool.release(p.cfg.Peer, p.cfg.Use)
+			}
 			close(p.closed)
 		}()
 	})

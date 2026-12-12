@@ -43,10 +43,6 @@ func (r *Reducer) ExportSnapshot(throughSeq uint64) *v1.SessionHistorySnapshot {
 		TypedLocallySeqs:      sortedSeqs(r.typedLocally),
 		SeenUserMessage:       r.seenUserMessage,
 	}
-	if r.compactingBeforeTokens != nil {
-		v := *r.compactingBeforeTokens
-		snap.CompactingBeforeTokens = &v
-	}
 
 	if len(r.tools) > 0 {
 		snap.RunningTools = make([]*v1.SnapshotRunningTool, len(r.tools))
@@ -439,10 +435,6 @@ func (r *Reducer) LoadSnapshot(agent v1.Agent, snap *v1.SessionHistorySnapshot) 
 	}
 	r.hasCompacting = snap.HasCompacting
 	r.compactingSeq = snap.CompactingSeq
-	if snap.CompactingBeforeTokens != nil {
-		v := *snap.CompactingBeforeTokens
-		r.compactingBeforeTokens = &v
-	}
 	for _, sc := range snap.Compactions {
 		if sc == nil {
 			continue
