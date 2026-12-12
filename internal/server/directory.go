@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"math"
 
 	"connectrpc.com/connect"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
@@ -230,6 +231,9 @@ func (c *clientService) PutDeviceMeta(ctx context.Context, req *connect.Request[
 	if m.DeviceId != me.id {
 		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("a device may only write its own metadata"))
 	}
+	if m.ExpectedRevision > math.MaxInt64-1 {
+		return nil, invalid("expected_revision out of range")
+	}
 	if _, err := checkEnvelope(m.Meta, &pb.Header{
 		Kind: pb.PayloadKind_PAYLOAD_KIND_DEVICE_META, RequestId: m.DeviceId, Seq: m.ExpectedRevision + 1, Sender: me.id,
 	}); err != nil {
@@ -280,6 +284,9 @@ func (c *clientService) PutAccountPrefs(ctx context.Context, req *connect.Reques
 	m := req.Msg
 	if !validObjectID(m.ObjectId) {
 		return nil, invalid("malformed object ID")
+	}
+	if m.ExpectedRevision > math.MaxInt64-1 {
+		return nil, invalid("expected_revision out of range")
 	}
 	if _, err := checkEnvelope(m.Envelope, &pb.Header{
 		Kind: pb.PayloadKind_PAYLOAD_KIND_ACCOUNT_PREFS, RequestId: m.ObjectId, Seq: m.ExpectedRevision + 1, Sender: me.id,

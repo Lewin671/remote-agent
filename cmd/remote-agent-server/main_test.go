@@ -3,12 +3,17 @@ package main
 import (
 	"bufio"
 	"context"
+	"database/sql"
 	"io"
 	"net"
 	"net/http"
+	"path/filepath"
 	"sync"
 	"testing"
 	"testing/synctest"
+
+	"github.com/Lewin671/remote-agent/internal/server"
+	_ "modernc.org/sqlite"
 )
 
 // pipeListener keeps HTTP I/O inside the synctest bubble, so waiting for
@@ -88,4 +93,40 @@ func TestServeHTTPWaitsForShutdown(t *testing.T) {
 			}
 		}
 	})
+}
+
+func TestRunAdminAccountsArgsAndDBError(t *testing.T) {
+	dbPath := filepath.Join(t.TempDir(), "admin.db")
+	srv, err := server.New(server.Config{DBPath: dbPath})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := srv.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	// Extra arguments to `admin accounts` must fail with usage exit code 2.
+	if code := runAdmin([]string{"-db", dbPath, "accounts", "unexpected"}); code != 2 {
+		t.Fatalf("admin accounts with extra arg returned %d, want 2", code)
+	}
+	// Normal `admin accounts` returns 0.
+	if code := runAdmin([]string{"-db", dbPath, "accounts"}); code != 0 {
+		t.Fatalf("admin accounts returned %d, want 0", code)
+	}
+
+	// Break the accounts table while keeping schemaVersion valid so OpenAdmin
+	// succeeds and a.Accounts(ctx) fails: runAdmin must return 1 (not shadowed 0).
+	db, err := sql.Open("sqlite", "file:"+filepath.ToSlash(dbPath))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`DROP TABLE accounts`); err != nil {
+		db.Close()
+		t.Fatal(err)
+	}
+	db.Close()
+
+	if code := runAdmin([]string{"-db", dbPath, "accounts"}); code != 1 {
+		t.Fatalf("admin accounts after DB query failure returned %d, want 1", code)
+	}
 }

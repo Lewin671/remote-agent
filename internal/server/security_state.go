@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"math"
 	"sync"
 
 	"connectrpc.com/connect"
@@ -465,6 +466,9 @@ func (t *tstore) commitSecurityStates(ctx context.Context, accepted []securityRo
 
 // GetSecurityStates serves the chain to any current member, machine or client.
 func (c *clientService) GetSecurityStates(ctx context.Context, req *connect.Request[pb.GetSecurityStatesRequest]) (*connect.Response[pb.GetSecurityStatesResponse], error) {
+	if req.Msg.AfterEpoch > math.MaxInt64 {
+		return nil, invalid("after_epoch out of range")
+	}
 	limit := int(req.Msg.Limit)
 	if limit <= 0 {
 		limit = maxSecurityStates

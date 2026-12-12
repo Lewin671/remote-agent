@@ -81,6 +81,22 @@ var (
 	errPushTargetOwned = errors.New("push target belongs to another device")
 )
 
+type pushInvalidError struct{ msg string }
+
+func (e pushInvalidError) Error() string { return e.msg }
+
+func pushTargetError(err error) error {
+	var inv pushInvalidError
+	switch {
+	case errors.Is(err, errPushTargetOwned):
+		return connect.NewError(connect.CodePermissionDenied, err)
+	case errors.As(err, &inv) || errors.Is(err, errPushEndpoint):
+		return invalid("%s", err.Error())
+	default:
+		return internal(err)
+	}
+}
+
 // Retained keys have a fixed size even when a peer supplies a very long
 // session identifier. JSON framing also keeps the fields unambiguous.
 func pushRecentKey(acct, sessionID string, kind pb.NotifyKind, dedupeKey string) string {
@@ -319,7 +335,7 @@ func isAccountAuthorityTx(ctx context.Context, tx *sql.Tx, accountID, deviceID s
 
 func (p *pusher) subscribe(ctx context.Context, t *tstore, deviceID, sub string, kinds []pb.NotifyKind) error {
 	if !validNotifyKinds(kinds) {
-		return errors.New("unknown notification kind")
+		return pushInvalidError{msg: "unknown notification kind"}
 	}
 	if sub == "" {
 		_, err := t.db.ExecContext(ctx, `DELETE FROM push_subs WHERE account_id = ? AND device_id = ?`, t.acct, deviceID)
@@ -327,7 +343,7 @@ func (p *pusher) subscribe(ctx context.Context, t *tstore, deviceID, sub string,
 	}
 	var s webpush.Subscription
 	if err := json.Unmarshal([]byte(sub), &s); err != nil || s.Endpoint == "" || s.Keys.P256dh == "" || s.Keys.Auth == "" {
-		return errors.New("malformed push subscription")
+		return pushInvalidError{msg: "malformed push subscription"}
 	}
 	if err := validatePushEndpoint(s.Endpoint); err != nil {
 		return err
@@ -400,14 +416,14 @@ func kindMask(kinds []pb.NotifyKind) int {
 
 func (p *pusher) setFCM(ctx context.Context, t *tstore, deviceID, token string, kinds []pb.NotifyKind) error {
 	if !validNotifyKinds(kinds) {
-		return errors.New("unknown notification kind")
+		return pushInvalidError{msg: "unknown notification kind"}
 	}
 	if token == "" {
 		_, err := t.db.ExecContext(ctx, `DELETE FROM fcm_targets WHERE account_id = ? AND device_id = ?`, t.acct, deviceID)
 		return err
 	}
 	if len(token) > 4096 || strings.ContainsAny(token, " \n\t") {
-		return errors.New("malformed FCM token")
+		return pushInvalidError{msg: "malformed FCM token"}
 	}
 	tx, err := t.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -797,10 +813,7 @@ func (c *clientService) SetPushSubscription(ctx context.Context, req *connect.Re
 		return nil, invalid("subscription too large")
 	}
 	if err := c.s.push.subscribe(ctx, c.s.tenantOf(d).store, d.id, req.Msg.SubscriptionJson, req.Msg.Kinds); err != nil {
-		if errors.Is(err, errPushTargetOwned) {
-			return nil, connect.NewError(connect.CodePermissionDenied, err)
-		}
-		return nil, invalid("%v", err)
+		return nil, pushTargetError(err)
 	}
 	return connect.NewResponse(&pb.SetPushSubscriptionResponse{}), nil
 }
@@ -826,10 +839,7 @@ func (c *clientService) SetPushTarget(ctx context.Context, req *connect.Request[
 		return nil, invalid("unknown push type")
 	}
 	if err != nil {
-		if errors.Is(err, errPushTargetOwned) {
-			return nil, connect.NewError(connect.CodePermissionDenied, err)
-		}
-		return nil, invalid("%v", err)
+		return nil, pushTargetError(err)
 	}
 	return connect.NewResponse(&pb.SetPushTargetResponse{Enabled: enabled}), nil
 }

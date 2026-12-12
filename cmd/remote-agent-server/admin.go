@@ -51,7 +51,11 @@ func runAdmin(args []string) int {
 	}
 	switch args[0] {
 	case "accounts":
-		list, err := a.Accounts(ctx)
+		if !need(0) {
+			return 2
+		}
+		var list []server.AccountInfo
+		list, err = a.Accounts(ctx)
 		if err != nil {
 			break
 		}

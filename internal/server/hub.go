@@ -198,8 +198,13 @@ func (h *hub) serve(w http.ResponseWriter, r *http.Request) {
 	h.initDirected(p)
 	// Ready must be the first frame: peers drop a stream that starts with
 	// anything else. Queue it before the peer can be sent broadcasts,
-	// forwarded commands or heartbeats.
-	h.send(p, &pb.ServerFrame{Kind: &pb.ServerFrame_Ready{Ready: &pb.Ready{ServerTimeMs: nowMs(), StunUrls: h.s.cfg.StunURLs}}})
+	// forwarded commands or heartbeats. If backpressure rejects Ready, abort
+	// before h.add so a healthy existing machine connection is not evicted.
+	if !h.send(p, &pb.ServerFrame{Kind: &pb.ServerFrame_Ready{Ready: &pb.Ready{ServerTimeMs: nowMs(), StunUrls: h.s.cfg.StunURLs}}}) {
+		h.closeDirected(p)
+		h.closeQueue(p)
+		return
+	}
 	h.add(p)
 	defer h.remove(p)
 

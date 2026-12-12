@@ -65,6 +65,7 @@ type pairing struct {
 	joinerMeta            *pb.Envelope
 	canceled              bool
 	delivered             bool
+	gen                   uint64
 }
 
 func (p *pairing) state() pb.PairingState {
@@ -87,6 +88,7 @@ type pairingService struct {
 	s *Server
 
 	mu           sync.Mutex
+	cancelGen    uint64
 	byID         map[string]*pairing
 	byCode       map[string]*pairing
 	badCodes     []time.Time
@@ -128,45 +130,56 @@ func errNoPairing() error {
 }
 
 func (ps *pairingService) CreatePairing(ctx context.Context, req *connect.Request[pb.CreatePairingRequest]) (*connect.Response[pb.CreatePairingResponse], error) {
-	d, err := ps.s.authenticate(ctx, bearerToken(req.Header().Get("Authorization")))
-	if err != nil {
-		return nil, err
-	}
 	if len(req.Msg.Commit) != 32 {
 		return nil, invalid("the commitment must be 32 bytes")
 	}
-	ps.mu.Lock()
-	defer ps.mu.Unlock()
-	// Serialize the membership check with the normal removal path.
-	d, err = ps.s.authenticate(ctx, bearerToken(req.Header().Get("Authorization")))
-	if err != nil {
-		return nil, err
-	}
-	if err := ps.requireAuthority(ctx, d); err != nil {
-		return nil, err
-	}
-	ps.sweepLocked()
-	mine := 0
-	for _, p := range ps.byID {
-		if p.account == d.account {
-			mine++
-		}
-	}
-	if len(ps.byID) >= maxPairings || mine >= maxAccountPairings {
-		return nil, relayError(connect.CodeResourceExhausted, errors.New("too many pairings in progress"), pb.RelayErrorReason_RELAY_ERROR_REASON_RATE_LIMITED)
-	}
-	var code string
+	token := bearerToken(req.Header().Get("Authorization"))
 	for {
-		if code, err = randomCode(); err != nil {
-			return nil, internal(err)
+		// Snapshot cancelGen before performing SQLite auth/authority I/O so
+		// ps.mu is never held across DB queries while preserving the removal
+		// race invariant: any concurrent device removal forces a re-check.
+		ps.mu.Lock()
+		gen := ps.cancelGen
+		ps.mu.Unlock()
+		d, err := ps.s.authenticate(ctx, token)
+		if err != nil {
+			return nil, err
 		}
-		if ps.byCode[code] == nil {
-			break
+		if err := ps.requireAuthority(ctx, d); err != nil {
+			return nil, err
 		}
+		ps.mu.Lock()
+		if ps.cancelGen != gen {
+			ps.mu.Unlock()
+			continue
+		}
+		ps.sweepLocked()
+		mine := 0
+		for _, p := range ps.byID {
+			if p.account == d.account {
+				mine++
+			}
+		}
+		if len(ps.byID) >= maxPairings || mine >= maxAccountPairings {
+			ps.mu.Unlock()
+			return nil, relayError(connect.CodeResourceExhausted, errors.New("too many pairings in progress"), pb.RelayErrorReason_RELAY_ERROR_REASON_RATE_LIMITED)
+		}
+		var code string
+		for {
+			if code, err = randomCode(); err != nil {
+				ps.mu.Unlock()
+				return nil, internal(err)
+			}
+			if ps.byCode[code] == nil {
+				break
+			}
+		}
+		p := &pairing{id: randomHex(16), code: code, account: d.account, initiator: d.id, commit: req.Msg.Commit, expires: time.Now().Add(pairingTTL)}
+		ps.byID[p.id], ps.byCode[code] = p, p
+		expiresMs := p.expires.UnixMilli()
+		ps.mu.Unlock()
+		return connect.NewResponse(&pb.CreatePairingResponse{PairingId: p.id, Code: code, ExpiresMs: expiresMs, ApproverPublicKey: bytes.Clone(d.publicKey)}), nil
 	}
-	p := &pairing{id: randomHex(16), code: code, account: d.account, initiator: d.id, commit: req.Msg.Commit, expires: time.Now().Add(pairingTTL)}
-	ps.byID[p.id], ps.byCode[code] = p, p
-	return connect.NewResponse(&pb.CreatePairingResponse{PairingId: p.id, Code: code, ExpiresMs: p.expires.UnixMilli(), ApproverPublicKey: bytes.Clone(d.publicKey)}), nil
 }
 
 func (ps *pairingService) JoinPairing(ctx context.Context, req *connect.Request[pb.JoinPairingRequest]) (*connect.Response[pb.JoinPairingResponse], error) {
@@ -199,6 +212,7 @@ func (ps *pairingService) JoinPairing(ctx context.Context, req *connect.Request[
 	p.devicePub = bytes.Clone(req.Msg.DevicePublicKey)
 	p.deviceX = bytes.Clone(req.Msg.DeviceHpkePublicKey)
 	p.joinerPub, p.joinerKind = bytes.Clone(req.Msg.JoinerPublic), req.Msg.JoinerKind
+	p.gen++
 	return connect.NewResponse(&pb.JoinPairingResponse{PairingId: p.id, Commit: p.commit, CandidateToken: token}), nil
 }
 
@@ -223,6 +237,7 @@ func (ps *pairingService) dropLocked(p *pairing) {
 func (ps *pairingService) cancelForDevice(account, deviceID string) {
 	ps.mu.Lock()
 	defer ps.mu.Unlock()
+	ps.cancelGen++
 	for _, p := range ps.byID {
 		if p.account != account || p.delivered {
 			continue
@@ -231,6 +246,7 @@ func (ps *pairingService) cancelForDevice(account, deviceID string) {
 			p.canceled = true
 			p.payload = nil
 			p.joinerMeta = nil
+			p.gen++
 			delete(ps.byCode, p.code)
 		}
 	}
@@ -274,39 +290,87 @@ func (ps *pairingService) GetPairing(ctx context.Context, req *connect.Request[p
 		return nil, err
 	}
 	ps.mu.Lock()
-	defer ps.mu.Unlock()
-	actor, actorErr := ps.s.store.device(ctx, p.initiator)
-	account, accountErr := ps.s.store.account(ctx, p.account)
-	if actorErr != nil || actor.account != p.account || accountErr != nil || account.status != accountActive || time.Now().After(p.expires) {
-		if err := ps.s.store.cancelAdmission(ctx, p.id); err != nil && !errors.Is(err, errEnrollmentCommitted) {
+	id, acct, initiatorID, expires := p.id, p.account, p.initiator, p.expires
+	alreadyCanceled := p.canceled
+	alreadyDelivered := p.delivered
+	hasPayload := p.payload != nil
+	devicePub := bytes.Clone(p.devicePub)
+	ps.mu.Unlock()
+
+	// Perform all SQLite reads/writes outside ps.mu.
+	actor, actorErr := ps.s.store.device(ctx, initiatorID)
+	account, accountErr := ps.s.store.account(ctx, acct)
+	invalidated := actorErr != nil || actor.account != acct || accountErr != nil || account.status != accountActive || time.Now().After(expires)
+	if invalidated && !alreadyCanceled {
+		if err := ps.s.store.cancelAdmission(ctx, id); err != nil && !errors.Is(err, errEnrollmentCommitted) {
 			return nil, internal(err)
 		}
-		p.canceled = true
-		p.payload = nil
-		p.joinerMeta = nil
 	}
-	if !initiator && req.Msg.JoinerMeta != nil && p.joinerMeta == nil && p.initPub != nil && !p.canceled && !p.delivered {
+	var checkedCandidate, candidateRegistered bool
+	if !invalidated && !initiator && req.Msg.Received && hasPayload && !alreadyCanceled && !alreadyDelivered && len(devicePub) > 0 {
+		checkedCandidate = true
+		d, err := ps.s.store.device(ctx, e2e.DeviceID(devicePub))
+		candidateRegistered = err == nil && d.account == acct
+	}
+
+	// Pre-validate joinerMeta outside ps.mu so envelope parsing never holds the lock.
+	var clonedMeta *pb.Envelope
+	if !initiator && req.Msg.JoinerMeta != nil {
 		if proto.Size(req.Msg.JoinerMeta) > maxDeviceMetaBytes {
 			return nil, invalid("joiner metadata too large")
 		}
-		if _, err := checkEnvelope(req.Msg.JoinerMeta, &pb.Header{Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: p.id}); err != nil {
+		if _, err := checkEnvelope(req.Msg.JoinerMeta, &pb.Header{Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: id}); err != nil {
 			return nil, err
 		}
-		p.joinerMeta = proto.Clone(req.Msg.JoinerMeta).(*pb.Envelope)
+		clonedMeta = proto.Clone(req.Msg.JoinerMeta).(*pb.Envelope)
 	}
-	res := &pb.GetPairingResponse{State: p.state(), Commit: p.commit, JoinerPublic: p.joinerPub, JoinerKind: p.joinerKind, InitiatorPublic: p.initPub, DevicePublicKey: p.devicePub, DeviceHpkePublicKey: p.deviceX, Trust: p.trust}
+
+	ps.mu.Lock()
+	if invalidated || time.Now().After(p.expires) {
+		if !p.canceled {
+			p.canceled = true
+			p.payload = nil
+			p.joinerMeta = nil
+			p.gen++
+			delete(ps.byCode, p.code)
+		}
+	}
+	// If ApprovePairing raced in while we were outside ps.mu and req.Msg.Received
+	// is set, check the candidate device registration outside ps.mu before delivering.
+	if !initiator && req.Msg.Received && p.payload != nil && !p.canceled && !p.delivered && !checkedCandidate && len(p.devicePub) > 0 {
+		candPub := bytes.Clone(p.devicePub)
+		ps.mu.Unlock()
+		d, err := ps.s.store.device(ctx, e2e.DeviceID(candPub))
+		checkedCandidate = true
+		candidateRegistered = err == nil && d.account == acct
+		ps.mu.Lock()
+	}
+	defer ps.mu.Unlock()
+	if !initiator && clonedMeta != nil && p.joinerMeta == nil && p.initPub != nil && !p.canceled && !p.delivered {
+		p.joinerMeta = clonedMeta
+	}
+	res := &pb.GetPairingResponse{
+		State:               p.state(),
+		Commit:              bytes.Clone(p.commit),
+		JoinerPublic:        bytes.Clone(p.joinerPub),
+		JoinerKind:          p.joinerKind,
+		InitiatorPublic:     bytes.Clone(p.initPub),
+		DevicePublicKey:     bytes.Clone(p.devicePub),
+		DeviceHpkePublicKey: bytes.Clone(p.deviceX),
+		Trust:               bytes.Clone(p.trust),
+	}
 	if initiator && p.joinerMeta != nil {
 		res.JoinerMeta = p.joinerMeta
 	}
 	switch {
 	case initiator || p.payload == nil:
 	case req.Msg.Received:
-		d, err := ps.s.store.device(ctx, e2e.DeviceID(p.devicePub))
-		if err != nil || d.account != p.account {
+		if !candidateRegistered {
 			return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("device registration is not complete"))
 		}
 		// The joiner has the key: drop it, and let the initiator know.
 		p.payload, p.joinerMeta, p.delivered = nil, nil, true
+		p.gen++
 		p.expires = time.Now().Add(pairingDeliveredTTL)
 		delete(ps.byCode, p.code)
 		res.State = p.state()
@@ -338,6 +402,7 @@ func (ps *pairingService) RevealPairing(ctx context.Context, req *connect.Reques
 	}
 	p.trust = bytes.Clone(req.Msg.Trust)
 	p.initPub = bytes.Clone(req.Msg.InitiatorPublic)
+	p.gen++
 	return connect.NewResponse(&pb.RevealPairingResponse{}), nil
 }
 
@@ -354,15 +419,26 @@ func (ps *pairingService) ApprovePairing(ctx context.Context, req *connect.Reque
 		return nil, invalid("malformed pairing payload")
 	}
 	payloadHash := sha256.Sum256(payloadBytes)
+
 	ps.mu.Lock()
-	defer ps.mu.Unlock()
 	if (p.payload != nil || p.delivered) && !p.canceled && bytes.Equal(p.approval, req.Msg.Approval) && bytes.Equal(p.approvalSig, req.Msg.ApprovalSignature) && p.payloadHash == payloadHash {
+		ps.mu.Unlock()
 		return connect.NewResponse(&pb.ApprovePairingResponse{}), nil
 	}
 	if p.initPub == nil || p.canceled || p.delivered {
+		ps.mu.Unlock()
 		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("the pairing is not ready"))
 	}
-	approver, err := ps.s.store.device(ctx, p.initiator)
+	pGen := p.gen
+	acct, id, initiatorID := p.account, p.id, p.initiator
+	devicePub := bytes.Clone(p.devicePub)
+	joinerKind := p.joinerKind
+	expiresMs := p.expires.UnixMilli()
+	candidate := bytes.Clone(p.candidate)
+	ps.mu.Unlock()
+
+	// Perform SQLite authority verification and admission persistence outside ps.mu.
+	approver, err := ps.s.store.device(ctx, initiatorID)
 	if err != nil || ps.requireAuthority(ctx, approver) != nil {
 		return nil, relayError(connect.CodePermissionDenied, errors.New("only the current authority client may approve pairings"), pb.RelayErrorReason_RELAY_ERROR_REASON_NOT_AUTHORITY)
 	}
@@ -371,10 +447,10 @@ func (ps *pairingService) ApprovePairing(ctx context.Context, req *connect.Reque
 		return nil, connect.NewError(connect.CodePermissionDenied, errAdmissionRequired)
 	}
 	cert := a.info
-	if cert.AccountId != p.account || cert.PairingId != p.id || cert.ApproverDeviceId != p.initiator || !bytes.Equal(cert.CandidateDevicePublicKey, p.devicePub) || cert.CandidateKind != p.joinerKind || cert.ExpiresMs > p.expires.UnixMilli() || cert.ExpiresMs <= nowMs() {
+	if cert.AccountId != acct || cert.PairingId != id || cert.ApproverDeviceId != initiatorID || !bytes.Equal(cert.CandidateDevicePublicKey, devicePub) || cert.CandidateKind != joinerKind || cert.ExpiresMs > expiresMs || cert.ExpiresMs <= nowMs() {
 		return nil, connect.NewError(connect.CodePermissionDenied, errAdmissionRequired)
 	}
-	if err := ps.s.store.approveAdmission(ctx, a, p.candidate); err != nil {
+	if err := ps.s.store.approveAdmission(ctx, a, candidate); err != nil {
 		var apiErr *connect.Error
 		switch {
 		case errors.As(err, &apiErr):
@@ -385,9 +461,27 @@ func (ps *pairingService) ApprovePairing(ctx context.Context, req *connect.Reque
 			return nil, internal(err)
 		}
 	}
+
+	ps.mu.Lock()
+	if (p.payload != nil || p.delivered) && !p.canceled && bytes.Equal(p.approval, req.Msg.Approval) && bytes.Equal(p.approvalSig, req.Msg.ApprovalSignature) && p.payloadHash == payloadHash {
+		ps.mu.Unlock()
+		return connect.NewResponse(&pb.ApprovePairingResponse{}), nil
+	}
+	if p.canceled || p.delivered || p.gen != pGen || ps.byID[id] != p {
+		canceled := p.canceled || ps.byID[id] != p
+		ps.mu.Unlock()
+		if canceled {
+			// A concurrent CancelPairing or device removal raced approveAdmission;
+			// cancel the stored row so it cannot still admit the candidate.
+			_ = ps.s.store.cancelAdmission(ctx, id)
+		}
+		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("the pairing is not ready"))
+	}
 	p.approval, p.approvalSig = bytes.Clone(a.raw), bytes.Clone(a.signature)
 	p.payloadHash = payloadHash
 	p.payload = proto.Clone(req.Msg.Payload).(*pb.Envelope)
+	p.gen++
+	ps.mu.Unlock()
 	return connect.NewResponse(&pb.ApprovePairingResponse{}), nil
 }
 
@@ -418,16 +512,20 @@ func (ps *pairingService) CancelPairing(ctx context.Context, req *connect.Reques
 		return connect.NewResponse(&pb.CancelPairingResponse{}), nil
 	}
 	ps.mu.Lock()
-	defer ps.mu.Unlock()
-	if err := ps.s.store.cancelAdmission(ctx, p.id); err != nil {
+	id := p.id
+	ps.mu.Unlock()
+	if err := ps.s.store.cancelAdmission(ctx, id); err != nil {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, err)
 	}
+	ps.mu.Lock()
 	p.canceled = true
 	p.payload = nil
 	p.joinerMeta = nil
+	p.gen++
 	// Keep it briefly so the other side sees the cancellation.
 	p.expires = time.Now().Add(30 * time.Second)
 	delete(ps.byCode, p.code)
+	ps.mu.Unlock()
 	return connect.NewResponse(&pb.CancelPairingResponse{}), nil
 }
 

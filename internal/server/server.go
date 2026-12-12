@@ -155,6 +155,7 @@ type Server struct {
 	challengeTail     *challengeNode
 	deviceChallenges  map[string][]string
 	accountChallenges map[string][]string
+	challengeByAddr   map[string][]time.Time
 
 	signup          *signupGuard
 	diskLow         atomic.Bool
@@ -215,7 +216,7 @@ func New(cfg Config) (*Server, error) {
 		return nil, err
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	s := &Server{ctx: ctx, cancel: cancel, cfg: cfg, store: st, signup: newSignupGuard(), challenges: map[string]challenge{}, challengeNodes: map[string]*challengeNode{}, deviceChallenges: map[string][]string{}, accountChallenges: map[string][]string{}, streams: map[string]map[*streamAuth]struct{}{}, accountStreams: map[string]int{}, pendingStreamHellos: make(chan struct{}, maxPendingStreamHellos), rpcRequests: make(chan struct{}, maxConcurrentRPCRequests), rpcAuthLookups: make(chan struct{}, maxConcurrentRPCAuthLookups), smallRPCRequests: make(chan struct{}, maxConcurrentSmallRPCRequests), stop: make(chan struct{})}
+	s := &Server{ctx: ctx, cancel: cancel, cfg: cfg, store: st, signup: newSignupGuard(), challenges: map[string]challenge{}, challengeNodes: map[string]*challengeNode{}, deviceChallenges: map[string][]string{}, accountChallenges: map[string][]string{}, challengeByAddr: map[string][]time.Time{}, streams: map[string]map[*streamAuth]struct{}{}, accountStreams: map[string]int{}, pendingStreamHellos: make(chan struct{}, maxPendingStreamHellos), rpcRequests: make(chan struct{}, maxConcurrentRPCRequests), rpcAuthLookups: make(chan struct{}, maxConcurrentRPCAuthLookups), smallRPCRequests: make(chan struct{}, maxConcurrentSmallRPCRequests), stop: make(chan struct{})}
 	st.diskLow = &s.diskLow
 	s.hub = newHub(s)
 	s.forwardRPCRequests = make(chan struct{}, maxConcurrentForwardRequests)
@@ -470,10 +471,33 @@ func internal(err error) error {
 // giving way, so that no account can take the others' logins. The relay
 // holds the share of every account it may have, up to maxChallenges.
 const (
-	maxDeviceChallenges  = 8
-	maxAccountChallenges = 32
-	maxChallenges        = 1 << 16
+	maxDeviceChallenges     = 8
+	maxAccountChallenges    = 32
+	maxChallenges           = 1 << 16
+	challengesPerMinuteAddr = 120
 )
+
+func (s *Server) allowChallenge(addr string) bool {
+	now := time.Now()
+	s.challengeMu.Lock()
+	defer s.challengeMu.Unlock()
+	if s.challengeByAddr == nil {
+		s.challengeByAddr = make(map[string][]time.Time)
+	}
+	for a, ts := range s.challengeByAddr {
+		live, _ := recent(ts, now, time.Minute, challengesPerMinuteAddr)
+		if len(live) == 0 {
+			delete(s.challengeByAddr, a)
+		} else {
+			s.challengeByAddr[a] = live
+		}
+	}
+	if len(s.challengeByAddr[addr]) >= challengesPerMinuteAddr {
+		return false
+	}
+	s.challengeByAddr[addr] = append(s.challengeByAddr[addr], now)
+	return true
+}
 
 func (s *Server) challengeRoom() int {
 	return min(max(s.cfg.MaxAccounts, 1)*maxAccountChallenges, maxChallenges)

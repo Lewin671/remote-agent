@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 	"time"
 
 	"connectrpc.com/connect"
@@ -150,6 +151,9 @@ func (a *authService) RegisterDevice(ctx context.Context, req *connect.Request[p
 }
 
 func (a *authService) GetChallenge(ctx context.Context, req *connect.Request[pb.GetChallengeRequest]) (*connect.Response[pb.GetChallengeResponse], error) {
+	if !a.s.allowChallenge(a.s.clientAddr(req.Peer().Addr, req.Header())) {
+		return nil, relayError(connect.CodeResourceExhausted, errTooManyChallenges, pb.RelayErrorReason_RELAY_ERROR_REASON_RATE_LIMITED)
+	}
 	if !validDeviceID(req.Msg.DeviceId) {
 		return nil, invalid("malformed device ID")
 	}
@@ -266,6 +270,9 @@ func sessionListError(err error) error {
 }
 
 func (c *clientService) GetEvents(ctx context.Context, req *connect.Request[pb.GetEventsRequest]) (*connect.Response[pb.GetEventsResponse], error) {
+	if req.Msg.AfterSeq > math.MaxInt64-1 {
+		return nil, invalid("after_seq out of range")
+	}
 	if req.Msg.BeforeSeq < 0 {
 		return nil, invalid("before_seq must not be negative")
 	}
@@ -353,6 +360,9 @@ func (m *machineService) PutMachine(ctx context.Context, req *connect.Request[pb
 	if err != nil {
 		return nil, err
 	}
+	if h.Seq > math.MaxInt64 {
+		return nil, invalid("meta revision out of range")
+	}
 	b, _ := proto.Marshal(req.Msg.Meta)
 	t := m.s.tenantFrom(ctx)
 	if err := t.hub.updateMachine(ctx, id, b, h.Seq); err != nil {
@@ -381,12 +391,18 @@ func (m *machineService) PutSession(ctx context.Context, req *connect.Request[pb
 				keyEpoch = h.ContentEpoch
 			}
 		}
+		if keyEpoch > math.MaxInt64 {
+			return nil, invalid("session key epoch out of range")
+		}
 		key, _ = proto.Marshal(req.Msg.Key)
 	}
 	if req.Msg.Meta != nil {
 		h, err := checkEnvelope(req.Msg.Meta, &pb.Header{Kind: pb.PayloadKind_PAYLOAD_KIND_SESSION_META, MachineId: id, SessionId: sid})
 		if err != nil {
 			return nil, err
+		}
+		if h.Seq > math.MaxInt64 {
+			return nil, invalid("meta revision out of range")
 		}
 		meta, _ = proto.Marshal(req.Msg.Meta)
 		revision = h.Seq
@@ -426,8 +442,8 @@ func (m *machineService) UploadEvents(ctx context.Context, req *connect.Request[
 		}); err != nil {
 			return nil, err
 		}
-		if e.Seq == 0 {
-			return nil, invalid("event seq must start at 1")
+		if e.Seq == 0 || e.Seq > math.MaxInt64 {
+			return nil, invalid("event seq out of range")
 		}
 	}
 	var snapSeq uint64
@@ -439,8 +455,8 @@ func (m *machineService) UploadEvents(ctx context.Context, req *connect.Request[
 		if err != nil {
 			return nil, err
 		}
-		if snapHdr.Seq == 0 {
-			return nil, invalid("snapshot seq must start at 1")
+		if snapHdr.Seq == 0 || snapHdr.Seq > math.MaxInt64 {
+			return nil, invalid("snapshot seq out of range")
 		}
 		if snapHdr.RequestId != "" {
 			return nil, invalid("snapshot request_id must be empty")

@@ -62,8 +62,11 @@ func (c *clientService) DeleteAccount(ctx context.Context, req *connect.Request[
 	}
 	c.s.clearAccountChallenges(d.account)
 	c.s.pairing.mu.Lock()
+	c.s.pairing.cancelGen++
 	for id, p := range c.s.pairing.byID {
 		if p.account == d.account {
+			p.canceled = true
+			p.gen++
 			delete(c.s.pairing.byCode, p.code)
 			delete(c.s.pairing.byID, id)
 		}
