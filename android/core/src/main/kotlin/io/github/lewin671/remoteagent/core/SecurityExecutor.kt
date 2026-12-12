@@ -55,14 +55,30 @@ import kotlin.coroutines.resume
 
 private val PROTO_MEDIA_TYPE = "application/proto".toMediaType()
 private const val DEFAULT_RELAY_RPC_TIMEOUT_MS = 45_000L
+private const val RPC_HTTP2_PING_INTERVAL_MS = 20_000L
 
 private fun errorMessage(t: Throwable): String = t.message?.takeIf { it.isNotEmpty() } ?: t.javaClass.simpleName
+
+/**
+ * Keeps OkHttp's per-stream HTTP/2 read timeout slightly below [callTimeoutMs] so a hung pooled
+ * HTTP/2 stream fires `Http2Stream.StreamTimeout` (triggering OkHttp's degraded-ping health check)
+ * before whole-call `RealCall.cancel()` resets the stream without marking the connection unhealthy.
+ */
+internal fun rpcPhaseReadTimeoutMs(callTimeoutMs: Long): Long {
+    if (callTimeoutMs <= 100L) return callTimeoutMs
+    val margin = minOf(250L, maxOf(25L, callTimeoutMs / 20L))
+    return maxOf(1L, callTimeoutMs - margin)
+}
 
 private fun buildRpcHttpClient(http: OkHttpClient): OkHttpClient =
     http.newBuilder()
         .connectTimeout(0L, TimeUnit.MILLISECONDS)
         .readTimeout(0L, TimeUnit.MILLISECONDS)
         .writeTimeout(0L, TimeUnit.MILLISECONDS)
+        .pingInterval(
+            if (http.pingIntervalMillis > 0) http.pingIntervalMillis.toLong() else RPC_HTTP2_PING_INTERVAL_MS,
+            TimeUnit.MILLISECONDS,
+        )
         .retryOnConnectionFailure(false)
         .followRedirects(false)
         .followSslRedirects(false)
@@ -70,6 +86,16 @@ private fun buildRpcHttpClient(http: OkHttpClient): OkHttpClient =
         .proxyAuthenticator(Authenticator.NONE)
         .apply { interceptors().add(0, OneShotRPCBody) }
         .build()
+
+private fun applyRpcTimeouts(baseHttp: OkHttpClient, timeoutMs: Long): OkHttpClient {
+    val effectiveMs = if (timeoutMs > 0L) timeoutMs else DEFAULT_RELAY_RPC_TIMEOUT_MS
+    return baseHttp.newBuilder()
+        .callTimeout(effectiveMs, TimeUnit.MILLISECONDS)
+        .connectTimeout(effectiveMs, TimeUnit.MILLISECONDS)
+        .readTimeout(rpcPhaseReadTimeoutMs(effectiveMs), TimeUnit.MILLISECONDS)
+        .writeTimeout(effectiveMs, TimeUnit.MILLISECONDS)
+        .build()
+}
 
 /**
  * Executes all host-side security and universal relay byte-pipe effects emitted by Go `clientcore`:
@@ -249,7 +275,7 @@ class SecurityExecutor(
     private fun rpcClientForTimeout(timeoutMs: Long): OkHttpClient {
         val effectiveMs = if (timeoutMs > 0L) timeoutMs else DEFAULT_RELAY_RPC_TIMEOUT_MS
         timedRpcClients[effectiveMs]?.let { return it }
-        val built = rpcHttp.newBuilder().callTimeout(effectiveMs, TimeUnit.MILLISECONDS).build()
+        val built = applyRpcTimeouts(rpcHttp, effectiveMs)
         if (timedRpcClients.size < MAX_TIMED_RPC_CLIENTS) {
             return timedRpcClients.putIfAbsent(effectiveMs, built) ?: built
         }
@@ -346,8 +372,7 @@ suspend fun executeRelayRpcUnary(
     val client = if (preconfiguredHttp) {
         baseHttp
     } else {
-        val effectiveTimeoutMs = if (timeoutMs > 0L) timeoutMs else DEFAULT_RELAY_RPC_TIMEOUT_MS
-        baseHttp.newBuilder().callTimeout(effectiveTimeoutMs, TimeUnit.MILLISECONDS).build()
+        applyRpcTimeouts(baseHttp, timeoutMs)
     }
     return suspendCancellableCoroutine { cont ->
         val call = client.newCall(reqBuilder.build())

@@ -298,7 +298,8 @@ class SecurityExecutorTest {
         assertEquals(RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_INVALID_INPUT, badUrl.transportErrorKind)
 
         // 2) Whole-call timeout_ms overrides shorter per-phase readTimeout on base OkHttpClient
-        // (prevents 45s readTimeout truncation when Core sets timeout_ms > 45s).
+        // (prevents 45s readTimeout truncation when Core sets timeout_ms > 45s) while keeping
+        // per-stream readTimeout slightly below callTimeout so OkHttp's HTTP/2 degraded-ping check fires.
         var seenReadTimeoutMs = -1
         var seenConnectTimeoutMs = -1
         var seenWriteTimeoutMs = -1
@@ -328,11 +329,160 @@ class SecurityExecutorTest {
             timeoutMs = 1_500L,
             opId = 202L,
         )
-        assertEquals(0, seenConnectTimeoutMs)
-        assertEquals(0, seenReadTimeoutMs)
-        assertEquals(0, seenWriteTimeoutMs)
+        assertEquals(1_500, seenConnectTimeoutMs)
+        assertEquals(rpcPhaseReadTimeoutMs(1_500L).toInt(), seenReadTimeoutMs)
+        assertTrue("readTimeout ($seenReadTimeoutMs) must stay strictly below callTimeout (1500)", seenReadTimeoutMs in 1..1_499)
+        assertEquals(1_500, seenWriteTimeoutMs)
         assertEquals(java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(1_500L), seenCallTimeoutNanos)
         assertEquals(RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_NONE, ev.transportErrorKind)
         assertArrayEquals("ok".toByteArray(), ev.responseBytes.toByteArray())
+
+        // Also confirm timeout_ms > 45s is not truncated by base 45s readTimeout.
+        val evLong = executeRelayRpcUnary(
+            http = shortReadBase,
+            path = "/healthz",
+            server = "https://relay.example.com",
+            timeoutMs = 60_000L,
+            opId = 203L,
+        )
+        assertEquals(60_000, seenConnectTimeoutMs)
+        assertEquals(rpcPhaseReadTimeoutMs(60_000L).toInt(), seenReadTimeoutMs)
+        assertTrue("long timeout must not truncate to 45s", seenReadTimeoutMs > 45_000)
+        assertEquals(60_000, seenWriteTimeoutMs)
+        assertEquals(java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(60_000L), seenCallTimeoutNanos)
+        assertEquals(RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_NONE, evLong.transportErrorKind)
+    }
+
+    @Test
+    fun executeRelayRpcUnaryRecoversFromBlackholedHttp2Connection(): Unit = kotlinx.coroutines.runBlocking {
+        // Reproduces a silently dead/blackholed pooled HTTP/2 connection:
+        // Conn #1 completes RPC #1, then stops replying (no FIN/RST/PONG).
+        // RPC #2 times out via Http2Stream.StreamTimeout, triggering OkHttp's degraded PING probe.
+        // Once the degraded PING deadline (1s) elapses without PONG, RPC #3 opens Conn #2 and succeeds.
+        val serverSocket = java.net.ServerSocket(0, 8, java.net.InetAddress.getByName("127.0.0.1"))
+        val accepted = java.util.concurrent.atomic.AtomicInteger(0)
+        val pingSeenOnConn1 = java.util.concurrent.CountDownLatch(1)
+        val openSockets = java.util.Collections.synchronizedList(mutableListOf<java.net.Socket>())
+
+        fun writeH2Frame(out: java.io.OutputStream, type: Int, flags: Int, streamId: Int, payload: ByteArray) {
+            val len = payload.size
+            val hdr = byteArrayOf(
+                ((len ushr 16) and 0xff).toByte(),
+                ((len ushr 8) and 0xff).toByte(),
+                (len and 0xff).toByte(),
+                type.toByte(),
+                flags.toByte(),
+                ((streamId ushr 24) and 0x7f).toByte(),
+                ((streamId ushr 16) and 0xff).toByte(),
+                ((streamId ushr 8) and 0xff).toByte(),
+                (streamId and 0xff).toByte(),
+            )
+            out.write(hdr)
+            if (payload.isNotEmpty()) out.write(payload)
+            out.flush()
+        }
+
+        val serverThread = Thread {
+            while (!serverSocket.isClosed) {
+                val sock = try {
+                    serverSocket.accept()
+                } catch (_: java.io.IOException) {
+                    break
+                }
+                openSockets.add(sock)
+                val connNum = accepted.incrementAndGet()
+                Thread {
+                    try {
+                        val input = java.io.DataInputStream(sock.getInputStream())
+                        val out = sock.getOutputStream()
+                        val preface = ByteArray(24)
+                        input.readFully(preface)
+                        // Empty server SETTINGS frame.
+                        writeH2Frame(out, type = 0x04, flags = 0x00, streamId = 0, payload = ByteArray(0))
+                        var answeredOnce = false
+                        while (!sock.isClosed) {
+                            val h = ByteArray(9)
+                            input.readFully(h)
+                            val len = ((h[0].toInt() and 0xff) shl 16) or ((h[1].toInt() and 0xff) shl 8) or (h[2].toInt() and 0xff)
+                            val type = h[3].toInt() and 0xff
+                            val flags = h[4].toInt() and 0xff
+                            val streamId = ((h[5].toInt() and 0x7f) shl 24) or
+                                ((h[6].toInt() and 0xff) shl 16) or
+                                ((h[7].toInt() and 0xff) shl 8) or
+                                (h[8].toInt() and 0xff)
+                            val payload = ByteArray(len)
+                            if (len > 0) input.readFully(payload)
+                            val blackholed = connNum == 1 && answeredOnce
+                            if (type == 0x06 && connNum == 1) {
+                                // HTTP/2 PING frame emitted by OkHttp degraded-connection probe.
+                                pingSeenOnConn1.countDown()
+                            }
+                            if (blackholed) continue
+                            when (type) {
+                                0x04 -> if ((flags and 0x01) == 0) {
+                                    writeH2Frame(out, type = 0x04, flags = 0x01, streamId = 0, payload = ByteArray(0))
+                                }
+                                0x01 -> {
+                                    // HPACK indexed header 0x88 = ":status: 200"
+                                    val body = if (connNum == 1) "first".toByteArray() else "second".toByteArray()
+                                    writeH2Frame(out, type = 0x01, flags = 0x04, streamId = streamId, payload = byteArrayOf(0x88.toByte()))
+                                    writeH2Frame(out, type = 0x00, flags = 0x01, streamId = streamId, payload = body)
+                                    answeredOnce = true
+                                }
+                            }
+                        }
+                    } catch (_: java.io.IOException) {
+                    }
+                }.apply { isDaemon = true }.start()
+            }
+        }.apply { isDaemon = true }
+        serverThread.start()
+
+        val baseClient = Api.defaultHttp().newBuilder()
+            .protocols(listOf(okhttp3.Protocol.H2_PRIOR_KNOWLEDGE))
+            .build()
+        val serverUrl = "http://127.0.0.1:${serverSocket.localPort}"
+        try {
+            val ev1 = executeRelayRpcUnary(
+                http = baseClient,
+                path = "/healthz",
+                server = serverUrl,
+                timeoutMs = 2_000L,
+                opId = 301L,
+            )
+            assertEquals(RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_NONE, ev1.transportErrorKind)
+            assertArrayEquals("first".toByteArray(), ev1.responseBytes.toByteArray())
+            assertEquals(1, accepted.get())
+
+            // RPC #2 reuses blackholed Conn #1 and must time out via StreamTimeout + send degraded PING.
+            val ev2 = executeRelayRpcUnary(
+                http = baseClient,
+                path = "/healthz",
+                server = serverUrl,
+                timeoutMs = 300L,
+                opId = 302L,
+            )
+            assertEquals(RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_TIMEOUT, ev2.transportErrorKind)
+            assertTrue("expected OkHttp HTTP/2 degraded PING on timed-out connection", pingSeenOnConn1.await(2, java.util.concurrent.TimeUnit.SECONDS))
+
+            // Wait past OkHttp's 1s DEGRADED_PONG_TIMEOUT_NS so Conn #1 becomes unhealthy.
+            Thread.sleep(1_150L)
+
+            val ev3 = executeRelayRpcUnary(
+                http = baseClient,
+                path = "/healthz",
+                server = serverUrl,
+                timeoutMs = 2_000L,
+                opId = 303L,
+            )
+            assertEquals(RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_NONE, ev3.transportErrorKind)
+            assertArrayEquals("second".toByteArray(), ev3.responseBytes.toByteArray())
+            assertEquals(2, accepted.get())
+        } finally {
+            runCatching { serverSocket.close() }
+            synchronized(openSockets) { openSockets.forEach { runCatching { it.close() } } }
+            baseClient.dispatcher.cancelAll()
+            baseClient.connectionPool.evictAll()
+        }
     }
 }

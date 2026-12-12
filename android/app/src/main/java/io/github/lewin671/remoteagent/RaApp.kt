@@ -239,8 +239,15 @@ class RaApp : Application() {
         return host
     }
 
+    private fun evictIdleHttpConnections() {
+        if (httpLazy.isInitialized()) {
+            runCatching { http.connectionPool.evictAll() }
+        }
+    }
+
     internal fun onForegroundStart() {
         foreground = true
+        evictIdleHttpConnections()
         prewarmRtcIfAccountPresent()
         val host = ensureForegroundCoreHost()
         host.sendSecurityForeground(true)
@@ -277,7 +284,10 @@ class RaApp : Application() {
                             r.stop()
                         }
                         // Clearing waits for an in-flight security read; keep it off the main thread.
-                        scope.launch(Dispatchers.IO) { vault.clearMemoryCache() }
+                        scope.launch(Dispatchers.IO) {
+                            evictIdleHttpConnections()
+                            vault.clearMemoryCache()
+                        }
                     }
                 },
             )
@@ -366,13 +376,18 @@ class RaApp : Application() {
             observedNetwork = cur.copy(snapshot = snapshot)
             return
         }
+        val changed = cur != null && (cur.signature != snapshot.signature || cur.available != snapshot.available)
         observedNetwork = ObservedNetwork(snapshot.signature, snapshot.available, snapshot)
+        if (changed) evictIdleHttpConnections()
         _remote.value?.networkChanged(snapshot.signature, snapshot.available)
     }
 
     /** Called on the app's main dispatcher, including observations before account loading. */
     internal fun observeNetwork(signature: String, available: Boolean) {
+        val cur = observedNetwork
+        val changed = cur != null && (cur.signature != signature || cur.available != available)
         observedNetwork = ObservedNetwork(signature, available)
+        if (changed) evictIdleHttpConnections()
         _remote.value?.networkChanged(signature, available)
     }
 

@@ -195,4 +195,68 @@ class NetworkAttachmentTest {
             notifyMarker.delete()
         }
     }
+
+    @Test fun foregroundAndNetworkChangeEvictIdleHttpConnections() {
+        val app = fixture.app
+        val server = java.net.ServerSocket(0, 8, java.net.InetAddress.getByName("127.0.0.1"))
+        val sockets = java.util.Collections.synchronizedList(mutableListOf<java.net.Socket>())
+        val worker = Thread {
+            while (!server.isClosed) {
+                val s = try {
+                    server.accept()
+                } catch (_: java.io.IOException) {
+                    break
+                }
+                sockets.add(s)
+                Thread {
+                    try {
+                        val reader = s.getInputStream().bufferedReader()
+                        val out = s.getOutputStream()
+                        while (!s.isClosed) {
+                            val line = reader.readLine() ?: break
+                            if (line.isEmpty()) continue
+                            while (true) {
+                                val h = reader.readLine() ?: return@Thread
+                                if (h.isEmpty()) break
+                            }
+                            out.write("HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: keep-alive\r\n\r\nok".toByteArray())
+                            out.flush()
+                        }
+                    } catch (_: java.io.IOException) {
+                    }
+                }.apply { isDaemon = true }.start()
+            }
+        }.apply { isDaemon = true }
+        worker.start()
+
+        fun seedIdleConnection() {
+            val req = okhttp3.Request.Builder().url("http://127.0.0.1:${server.localPort}/ping").build()
+            app.http.newCall(req).execute().use { res ->
+                assertEquals(200, res.code)
+                assertEquals("ok", res.body?.string())
+            }
+            assertTrue("expected pooled idle connection", app.http.connectionPool.idleConnectionCount() >= 1)
+        }
+
+        try {
+            // 1) Initial network observation + duplicate observation keep pooled connection.
+            app.observeNetwork("wifi-a", true)
+            seedIdleConnection()
+            app.observeNetwork("wifi-a", true)
+            assertTrue("duplicate network observation must not evict", app.http.connectionPool.idleConnectionCount() >= 1)
+
+            // 2) Switching network evicts idle HTTP connections.
+            app.observeNetwork("cellular-b", true)
+            assertEquals(0, app.http.connectionPool.idleConnectionCount())
+
+            // 3) Returning to foreground evicts stale idle HTTP connections.
+            seedIdleConnection()
+            app.onForegroundStart()
+            assertEquals(0, app.http.connectionPool.idleConnectionCount())
+        } finally {
+            runCatching { server.close() }
+            synchronized(sockets) { sockets.forEach { runCatching { it.close() } } }
+            app.http.connectionPool.evictAll()
+        }
+    }
 }
