@@ -102,7 +102,9 @@ func (e *Engine) handleLifecycle(ctx *StepContext, act *corev1.SyncLifecycleActi
 		}
 		e.assertWatchedCacheOpenSessions(ctx)
 		e.rescheduleTerminalOpenTimers(ctx)
-		if len(e.prefsQueue) > 0 && e.prefsQueue[0].ActiveOpID == 0 {
+		e.rescheduleDirectRpcTimers(ctx)
+		e.rescheduleCommandRetryTimers(ctx)
+		if len(e.prefsQueue) > 0 && e.prefsQueue[0].ActiveOpID == 0 && !e.prefsQueue[0].CryptoInFlight {
 			e.startNextPrefsOp(ctx)
 		}
 		c := e.ensureTransportCoord()
@@ -160,8 +162,10 @@ func (e *Engine) handleLifecycle(ctx *StepContext, act *corev1.SyncLifecycleActi
 		e.updateLivePollers(ctx)
 		e.releaseAllCacheOpenSessions(ctx)
 		e.cancelAllEventsRetries(ctx)
-		e.cancelAllTimers(ctx)
+		e.failAllDirectRpcs(ctx, "sync_stopped")
 		e.cancelAllSyncRelayRpcs(ctx, false)
+		e.settleStoppedRetryCommands(ctx)
+		e.cancelAllTimers(ctx)
 		e.closeAllActiveTerminals(ctx)
 		if e.secEngine != nil {
 			e.emitSecurityEffects(ctx, e.secEngine.CancelAuthToken())

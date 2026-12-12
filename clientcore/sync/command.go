@@ -99,6 +99,7 @@ type PreparedCommand struct {
 	WinningDirect             bool
 	WinningElapsedMs          float64
 	RecoveryUntilMs           int64
+	RetryDeadlineMonoMs       int64
 	PendingAttempts           map[string]bool
 	DualMode                  bool
 	ActiveLegs                map[string]*CommandLeg
@@ -595,7 +596,7 @@ func (e *Engine) finishCommandOutcome(ctx *StepContext, ev *cmdOutcome) {
 				}
 			}
 		} else if ticketID != 0 {
-			if ev.RouteWasDirect && ev.TransportDetail != "direct_rpc_limit" && ev.TransportDetail != "marshal_failed" {
+			if ev.RouteWasDirect && ev.TransportDetail != "direct_rpc_limit" && ev.TransportDetail != "marshal_failed" && ev.TransportDetail != "sync_stopped" {
 				e.emitCoordEffects(ctx, c.FailTicket(e.nowMs, ticketID))
 			} else {
 				c.ReleaseTicket(ticketID)
@@ -864,6 +865,7 @@ func (e *Engine) handleRetryableTransportOutcome(ctx *StepContext, prep *Prepare
 		}
 		if e.monoMs+CommandUnavailableRetryMs < prep.RecoveryUntilMs {
 			e.retryReqByTimer[prep.RequestID] = prep.RequestID
+			prep.RetryDeadlineMonoMs = e.monoMs + CommandUnavailableRetryMs
 			e.scheduleTimer(ctx, corev1.TimerKind_TIMER_KIND_COMMAND_RETRY, prep.RequestID, CommandUnavailableRetryMs)
 			return
 		}
@@ -871,6 +873,7 @@ func (e *Engine) handleRetryableTransportOutcome(ctx *StepContext, prep *Prepare
 	if ev.TransportCode == errCodeUnauthenticated && prep.AttemptCount < CommandRetryMaxAttempts {
 		prep.AttemptCount++
 		e.retryReqByTimer[prep.RequestID] = prep.RequestID
+		prep.RetryDeadlineMonoMs = e.monoMs + CommandUnavailableRetryMs
 		e.scheduleTimer(ctx, corev1.TimerKind_TIMER_KIND_COMMAND_RETRY, prep.RequestID, CommandUnavailableRetryMs)
 		return
 	}
@@ -882,6 +885,7 @@ func (e *Engine) handleRetryableTransportOutcome(ctx *StepContext, prep *Prepare
 		prep.AttemptCount++
 		wait := int64(1_000) * int64(prep.AttemptCount)
 		e.retryReqByTimer[prep.RequestID] = prep.RequestID
+		prep.RetryDeadlineMonoMs = e.monoMs + wait
 		e.scheduleTimer(ctx, corev1.TimerKind_TIMER_KIND_COMMAND_RETRY, prep.RequestID, wait)
 		return
 	}
@@ -904,11 +908,68 @@ func (e *Engine) onCommandRetryTimer(ctx *StepContext, key string) {
 	if prep == nil || !e.running {
 		return
 	}
+	prep.RetryDeadlineMonoMs = 0
 	if e.nowMs >= prep.RecoveryDeadlineMs {
 		e.settleCommand(ctx, prep, outcome.Unknown, nil, errCodeUnknown, world.Reason{Kind: world.ReasonRelayNoVerifiableResult}, true)
 		return
 	}
 	e.preflightAndEmit(ctx, prep, true)
+}
+
+func (e *Engine) settleStoppedRetryCommands(ctx *StepContext) {
+	if len(e.retryReqByTimer) == 0 {
+		return
+	}
+	keys := make([]string, 0, len(e.retryReqByTimer))
+	for k := range e.retryReqByTimer {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	for _, k := range keys {
+		reqID := e.retryReqByTimer[k]
+		delete(e.retryReqByTimer, k)
+		if reqID == "" {
+			reqID = k
+		}
+		prep := e.inFlightCmds[reqID]
+		if prep == nil {
+			continue
+		}
+		prep.RetryDeadlineMonoMs = 0
+		if prep.Dispatch.Unresolved() || prep.Dispatch.HasPrior() {
+			e.settleCommand(ctx, prep, outcome.Unknown, nil, errCodeUnknown, world.Reason{Kind: world.ReasonRelayNoVerifiableResult}, false)
+		} else {
+			e.settleCommand(ctx, prep, outcome.NotSent, nil, errCodeUnavailable, world.Reason{Kind: world.ReasonNotConnected}, false)
+		}
+	}
+}
+
+func (e *Engine) rescheduleCommandRetryTimers(ctx *StepContext) {
+	if len(e.retryReqByTimer) == 0 {
+		return
+	}
+	keys := make([]string, 0, len(e.retryReqByTimer))
+	for k := range e.retryReqByTimer {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	for _, k := range keys {
+		reqID := e.retryReqByTimer[k]
+		if reqID == "" {
+			reqID = k
+		}
+		prep := e.inFlightCmds[reqID]
+		if prep == nil {
+			delete(e.retryReqByTimer, k)
+			continue
+		}
+		rem := prep.RetryDeadlineMonoMs - e.monoMs
+		if rem <= 0 {
+			e.onCommandRetryTimer(ctx, k)
+			continue
+		}
+		e.scheduleTimer(ctx, corev1.TimerKind_TIMER_KIND_COMMAND_RETRY, k, rem)
+	}
 }
 
 func (e *Engine) settleCommand(

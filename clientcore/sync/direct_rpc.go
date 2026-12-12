@@ -33,17 +33,18 @@ type directRpcKey struct {
 }
 
 type pendingDirectRpc struct {
-	sendID        uint64
-	pcID          uint64
-	machineID     string
-	requestID     string
-	attemptID     string
-	ticketID      uint64
-	startedMonoMs int64
-	handedOff     bool
-	sendDone      bool
-	timedOut      bool
-	timerKey      string
+	sendID         uint64
+	pcID           uint64
+	machineID      string
+	requestID      string
+	attemptID      string
+	ticketID       uint64
+	startedMonoMs  int64
+	deadlineMonoMs int64
+	handedOff      bool
+	sendDone       bool
+	timedOut       bool
+	timerKey       string
 }
 
 func (e *Engine) allocDirectSendID() uint64 {
@@ -146,20 +147,22 @@ func (e *Engine) emitCommandDirectLegViaPipe(
 	key := directRpcKey{pcID: dec.pcID, requestID: prep.RequestID}
 	sendID := e.allocDirectSendID()
 	timerKey := directRpcTimerPrefix + strconv.FormatUint(sendID, 10)
+	timeoutMs := clampDirectRpcTimeoutMs(dec.timeoutMs)
 	p := &pendingDirectRpc{
-		sendID:        sendID,
-		pcID:          dec.pcID,
-		machineID:     prep.MachineID,
-		requestID:     prep.RequestID,
-		attemptID:     attemptID,
-		ticketID:      dec.ticketID,
-		startedMonoMs: e.monoMs,
-		timerKey:      timerKey,
+		sendID:         sendID,
+		pcID:           dec.pcID,
+		machineID:      prep.MachineID,
+		requestID:      prep.RequestID,
+		attemptID:      attemptID,
+		ticketID:       dec.ticketID,
+		startedMonoMs:  e.monoMs,
+		deadlineMonoMs: e.monoMs + timeoutMs,
+		timerKey:       timerKey,
 	}
 	e.directPendingRpc[key] = p
 	e.directPendingBySendID[sendID] = p
 	e.directPendingByAttempt[attemptID] = p
-	e.scheduleTimer(ctx, corev1.TimerKind_TIMER_KIND_DIRECT_SESSION, timerKey, clampDirectRpcTimeoutMs(dec.timeoutMs))
+	e.scheduleTimer(ctx, corev1.TimerKind_TIMER_KIND_DIRECT_SESSION, timerKey, timeoutMs)
 	ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_DirectDcSendMessage{
 		DirectDcSendMessage: &corev1.DirectDcSendMessageEffect{
 			PcId:    dec.pcID,
@@ -309,6 +312,80 @@ func (e *Engine) failDirectRpcsForPC(ctx *StepContext, pcID uint64, reason strin
 			DirectTicketID: p.ticketID,
 			HandedOff:      handedOff,
 		})
+	}
+}
+
+func (e *Engine) failAllDirectRpcs(ctx *StepContext, reason string) {
+	if len(e.directPendingRpc) == 0 {
+		return
+	}
+	matched := make([]*pendingDirectRpc, 0, len(e.directPendingRpc))
+	for _, p := range e.directPendingRpc {
+		if p != nil {
+			matched = append(matched, p)
+		}
+	}
+	slices.SortFunc(matched, func(a, b *pendingDirectRpc) int {
+		if a.sendID < b.sendID {
+			return -1
+		}
+		if a.sendID > b.sendID {
+			return 1
+		}
+		return 0
+	})
+	for _, p := range matched {
+		if !p.sendDone {
+			e.emitDirectDcCancelSend(ctx, p.pcID, p.sendID)
+		}
+		e.removeDirectRpc(ctx, p, true)
+		handedOff := p.handedOff || !p.sendDone
+		e.handleCommandOutcomeInternal(ctx, &cmdOutcome{
+			CommandOutcomeEvent: &corev1.CommandOutcomeEvent{
+				RequestId:       p.requestID,
+				AttemptId:       p.attemptID,
+				Source:          corev1.OutcomeSource_OUTCOME_SOURCE_TRANSPORT,
+				NotForwarded:    !handedOff,
+				TransportCode:   errCodePathChanged,
+				TransportDetail: reason,
+				RouteWasDirect:  true,
+				ElapsedMs:       e.directElapsedMs(p.startedMonoMs),
+			},
+			DirectTicketID: 0,
+			HandedOff:      handedOff,
+		})
+	}
+}
+
+func (e *Engine) rescheduleDirectRpcTimers(ctx *StepContext) {
+	if len(e.directPendingBySendID) == 0 {
+		return
+	}
+	list := make([]*pendingDirectRpc, 0, len(e.directPendingBySendID))
+	for _, p := range e.directPendingBySendID {
+		if p != nil && !p.timedOut && p.timerKey != "" {
+			list = append(list, p)
+		}
+	}
+	slices.SortFunc(list, func(a, b *pendingDirectRpc) int {
+		if a.sendID < b.sendID {
+			return -1
+		}
+		if a.sendID > b.sendID {
+			return 1
+		}
+		return 0
+	})
+	for _, p := range list {
+		if e.directPendingBySendID[p.sendID] != p || p.timedOut {
+			continue
+		}
+		rem := p.deadlineMonoMs - e.monoMs
+		if rem <= 0 {
+			e.onDirectRpcTimer(ctx, p.timerKey)
+			continue
+		}
+		e.scheduleTimer(ctx, corev1.TimerKind_TIMER_KIND_DIRECT_SESSION, p.timerKey, rem)
 	}
 }
 

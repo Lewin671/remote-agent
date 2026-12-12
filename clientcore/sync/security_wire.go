@@ -985,7 +985,7 @@ func (e *Engine) OnAuthTokenDone(tag uint64, res security.AuthTokenResult) {
 			Error:          res.Error,
 		})
 	case secOpAuthRetry:
-		e.finishAuthRetry(stepCtx, res)
+		e.finishAuthRetry(stepCtx, tag, res)
 	case secOpForwardAuth:
 		e.finishForwardAuth(stepCtx, op.fwdLeg, res)
 	case secOpPushAuth:
@@ -1598,6 +1598,7 @@ func (e *Engine) finishDirectoryBatch(stepCtx *StepContext, op *pendingSecOp, re
 			return
 		}
 		curHead := &e.prefsQueue[0]
+		curHead.CryptoInFlight = false
 		var dp *decodedPrefs
 		if len(outP) > 0 {
 			dp = outP[0]
@@ -1626,6 +1627,11 @@ func (e *Engine) finishDirectoryBatch(stepCtx *StepContext, op *pendingSecOp, re
 			e.finishPrefsOp(stepCtx, world.Reason{})
 			return
 		}
+		if !e.running {
+			curHead.Phase = prefsPhaseIdle
+			curHead.ActiveOpID = 0
+			return
+		}
 		nextPrefs := lists.ApplyPrefsOp(basePrefs, curHead.Op, curHead.OpID, e.nowMs)
 		e.sealAndEmitPrefsPut(stepCtx, curHead, baseRev, nextPrefs)
 	case dirKindPrefsCASPut:
@@ -1633,6 +1639,10 @@ func (e *Engine) finishDirectoryBatch(stepCtx *StepContext, op *pendingSecOp, re
 			e.applyAccountPrefsDecoded(outP[0], true)
 			e.writePrefsCache(stepCtx, outP[0].Wire)
 		}
+		if len(e.prefsQueue) == 0 || e.prefsQueue[0].OpID != m.headOpID {
+			return
+		}
+		e.prefsQueue[0].CryptoInFlight = false
 		e.finishPrefsOp(stepCtx, world.Reason{})
 	}
 }
@@ -2015,7 +2025,16 @@ func (e *Engine) sealAndEmitCommandAttempt(ctx *StepContext, prep *PreparedComma
 func (e *Engine) finishSealCmd(stepCtx *StepContext, op *pendingSecOp, sr security.SealResult) {
 	prep := op.prep
 	prep.Sealing = false
-	if e.inFlightCmds[prep.RequestID] != prep || !e.running {
+	if e.inFlightCmds[prep.RequestID] != prep {
+		return
+	}
+	if !e.running {
+		prior := prep.Dispatch.Unresolved() || prep.SealingRetry
+		if prior {
+			e.settleCommand(stepCtx, prep, outcome.Unknown, nil, errCodeUnknown, world.Reason{Kind: world.ReasonRelayNoVerifiableResult}, false)
+		} else {
+			e.settleCommand(stepCtx, prep, outcome.NotSent, nil, errCodeUnavailable, world.Reason{Kind: world.ReasonNotConnected}, false)
+		}
 		return
 	}
 	if sr.Err != nil {
@@ -2120,6 +2139,7 @@ func (e *Engine) sealAndEmitPrefsPut(ctx *StepContext, head *prefsQueueItem, bas
 		e.finishPrefsOp(ctx, world.PlainReason(err.Error()))
 		return
 	}
+	head.CryptoInFlight = true
 	tag := e.allocSecOp(&pendingSecOp{
 		kind: secOpSealPrefs, headOpID: head.OpID, baseRev: baseRev, nextPrefs: nextPrefs,
 	})
@@ -2133,6 +2153,13 @@ func (e *Engine) finishSealPrefs(stepCtx *StepContext, op *pendingSecOp, sr secu
 	if len(e.prefsQueue) == 0 || e.prefsQueue[0].OpID != op.headOpID {
 		return
 	}
+	curHead := &e.prefsQueue[0]
+	curHead.CryptoInFlight = false
+	if !e.running {
+		curHead.Phase = prefsPhaseIdle
+		curHead.ActiveOpID = 0
+		return
+	}
 	if sr.Err != nil {
 		if errors.Is(sr.Err, security.ErrNeedEntropy) {
 			e.maybeRequestEntropy(stepCtx)
@@ -2140,7 +2167,6 @@ func (e *Engine) finishSealPrefs(stepCtx *StepContext, op *pendingSecOp, sr secu
 		e.finishPrefsOp(stepCtx, world.PlainReason(sr.Err.Error()))
 		return
 	}
-	curHead := &e.prefsQueue[0]
 	curHead.Phase = prefsPhasePut
 	curHead.ActiveOpID = e.allocOpID()
 	e.emitRelayRpc(

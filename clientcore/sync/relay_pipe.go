@@ -362,6 +362,7 @@ func (e *Engine) cancelAllSyncRelayRpcs(ctx *StepContext, forLogout bool) {
 	}
 	queue := e.authRetryQueue
 	e.authRetryInFlight = false
+	e.activeAuthRetryTag = 0
 	e.authRetryQueue = nil
 	for _, item := range queue {
 		if item == nil || item.op == nil {
@@ -961,6 +962,7 @@ func (e *Engine) handleRelayRpcResult(ctx *StepContext, rawEv *corev1.RelayRpcRe
 		if !e.authRetryInFlight {
 			e.authRetryInFlight = true
 			tag := e.allocSecOp(&pendingSecOp{kind: secOpAuthRetry})
+			e.activeAuthRetryTag = tag
 			effs := e.secEngine.EnsureAuthTokenTag(e.nowMs, true, relayRpcDefaultTimeoutMs, tag)
 			e.emitSecurityEffects(ctx, effs)
 			e.maybeRequestEntropy(ctx)
@@ -1025,7 +1027,11 @@ func (e *Engine) dispatchRelayRpcResult(ctx *StepContext, op *pendingRelayRpc, e
 	}
 }
 
-func (e *Engine) finishAuthRetry(ctx *StepContext, res security.AuthTokenResult) {
+func (e *Engine) finishAuthRetry(ctx *StepContext, tag uint64, res security.AuthTokenResult) {
+	if tag == 0 || tag != e.activeAuthRetryTag {
+		return
+	}
+	e.activeAuthRetryTag = 0
 	e.authRetryInFlight = false
 	queue := e.authRetryQueue
 	e.authRetryQueue = nil

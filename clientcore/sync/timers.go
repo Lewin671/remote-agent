@@ -10,6 +10,10 @@ import (
 )
 
 func (e *Engine) scheduleTimer(ctx *StepContext, kind corev1.TimerKind, key string, delayMs int64) uint64 {
+	return e.scheduleTimerWithOwner(ctx, kind, key, delayMs, false)
+}
+
+func (e *Engine) scheduleTimerWithOwner(ctx *StepContext, kind corev1.TimerKind, key string, delayMs int64, appOwned bool) uint64 {
 	if delayMs < 0 {
 		delayMs = 0
 	}
@@ -27,7 +31,7 @@ func (e *Engine) scheduleTimer(ctx *StepContext, kind corev1.TimerKind, key stri
 	}
 	e.nextTimerSeq++
 	id := e.nextTimerSeq
-	e.timers[tk] = timerEntry{id: id, kind: kind, key: key}
+	e.timers[tk] = timerEntry{id: id, kind: kind, key: key, appOwned: appOwned}
 	ctx.emit(lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_ScheduleTimer{
 		ScheduleTimer: &corev1.ScheduleTimerEffect{
 			TimerId: id,
@@ -64,6 +68,9 @@ func (e *Engine) cancelAllTimers(ctx *StepContext) {
 	}
 	entries := make([]timerEntry, 0, len(e.timers))
 	for tk, entry := range e.timers {
+		if entry.appOwned || entry.kind == corev1.TimerKind_TIMER_KIND_SECURITY_POLL {
+			continue
+		}
 		delete(e.timers, tk)
 		entries = append(entries, entry)
 	}
@@ -92,7 +99,7 @@ func (e *Engine) IsAppTimerActive(kind corev1.TimerKind, key string) bool {
 
 // ScheduleAppTimer schedules or replaces an application-managed timer.
 func (e *Engine) ScheduleAppTimer(ctx *StepContext, kind corev1.TimerKind, key string, delayMs int64) uint64 {
-	return e.scheduleTimer(ctx, kind, key, delayMs)
+	return e.scheduleTimerWithOwner(ctx, kind, key, delayMs, true)
 }
 
 // CancelAppTimer cancels an application-managed timer if currently scheduled.

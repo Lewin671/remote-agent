@@ -1880,7 +1880,10 @@ func (e *Engine) ingestDecodedEvents(
 				b.tailRequested = false
 			}
 		case pe.Seq > expected:
-			if _, exists := b.pending[pe.Seq]; !exists {
+			if existing, exists := b.pending[pe.Seq]; !exists {
+				b.pending[pe.Seq] = ev
+				changedEvents = true
+			} else if pe.Verified && projection.IsSkeleton(existing) && !projection.IsSkeleton(ev) {
 				b.pending[pe.Seq] = ev
 				changedEvents = true
 			}

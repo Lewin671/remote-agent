@@ -466,9 +466,10 @@ type timerKey struct {
 }
 
 type timerEntry struct {
-	id   uint64
-	kind corev1.TimerKind
-	key  string
+	id       uint64
+	kind     corev1.TimerKind
+	key      string
+	appOwned bool
 }
 
 type entropyPool struct {
@@ -716,6 +717,7 @@ type Engine struct {
 	refreshBundle           *pendingRefreshBundle
 	forwardRelayOpByAttempt map[string]uint64
 	authRetryInFlight       bool
+	activeAuthRetryTag      uint64
 	authRetryQueue          []*pendingAuthRetry
 	activeTerminals         map[string]*activeTerminal
 	terminalOpenByReqID     map[string]string

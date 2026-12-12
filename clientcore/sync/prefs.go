@@ -19,16 +19,17 @@ const (
 )
 
 type prefsQueueItem struct {
-	_           [0]func()
-	OpID        string
-	Path        string
-	ForSettings bool
-	DraftKey    string
-	Op          *lists.FullPrefsOp
-	Attempt     int
-	ActiveOpID  uint64
-	Phase       prefsPhase
-	InitialBase uint64
+	_              [0]func()
+	OpID           string
+	Path           string
+	ForSettings    bool
+	DraftKey       string
+	Op             *lists.FullPrefsOp
+	Attempt        int
+	ActiveOpID     uint64
+	CryptoInFlight bool
+	Phase          prefsPhase
+	InitialBase    uint64
 }
 
 // PrefsResultCallback can be handled via SettledPrefs if needed by UI drafts.
@@ -265,6 +266,7 @@ func (e *Engine) handlePrefsCASGetResult(ctx *StepContext, ev accountPrefsResult
 	if ev.WirePrefs != nil {
 		slice = []*v1.AccountPrefsObject{ev.WirePrefs}
 	}
+	head.CryptoInFlight = true
 	e.openWireDirectoryBatchTag(ctx, nil, nil, nil, slice, dirBatchMeta{
 		kind: dirKindPrefsCASGet, headOpID: head.OpID,
 	})
@@ -290,12 +292,14 @@ func (e *Engine) handleAccountPrefsPutResult(ctx *StepContext, ev accountPrefsPu
 			e.finishPrefsOp(ctx, world.Reason{Kind: world.ReasonPrefsConflict})
 			return
 		}
+		head.Phase = prefsPhaseIdle
 		e.startNextPrefsOp(ctx)
 		return
 	}
 	if ev.WireCurrent != nil {
+		head.CryptoInFlight = true
 		e.openWireDirectoryBatchTag(ctx, nil, nil, nil, []*v1.AccountPrefsObject{ev.WireCurrent}, dirBatchMeta{
-			kind: dirKindPrefsCASPut,
+			kind: dirKindPrefsCASPut, headOpID: head.OpID,
 		})
 		return
 	}

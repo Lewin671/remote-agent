@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
+	"github.com/Lewin671/remote-agent/clientcore/domain/projection"
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
 	"github.com/Lewin671/remote-agent/clientcore/security"
 	"github.com/Lewin671/remote-agent/clientcore/transport"
@@ -559,4 +560,361 @@ func TestTerminalFinishSealPlumbsDeadlineMsDirectly(t *testing.T) {
 		t.Fatalf("expected TerminalRelaySend emitted from finishTerminalSeal, got %+v", res.Effects)
 	}
 	_ = devicesec.TerminalInput
+}
+
+func TestSyncLifecycleStopAndReentrantStartTimerAndCommandCleanup(t *testing.T) {
+	t.Run("app_timers_survive_stop_and_start", func(t *testing.T) {
+		e := NewEngine()
+		var appTimerID uint64
+		e.Run(func(ctx *StepContext) {
+			e.scheduleTimer(ctx, corev1.TimerKind_TIMER_KIND_RECONNECT, "", 5_000)
+			appTimerID = e.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, "draft:write:p1", 1_000)
+		})
+		_, stopRes := e.HandleEvent(&corev1.Event{
+			NowMs: 1_000, MonoMs: 1_000,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+				SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP},
+			}}},
+		})
+		var canceledSync, canceledApp bool
+		for _, eff := range stopRes.Effects {
+			if ct := eff.GetLifecycle().GetCancelTimer(); ct != nil {
+				if ct.Kind == corev1.TimerKind_TIMER_KIND_RECONNECT {
+					canceledSync = true
+				}
+				if ct.Kind == corev1.TimerKind_TIMER_KIND_UI_TRANSIENT && ct.Key == "draft:write:p1" {
+					canceledApp = true
+				}
+			}
+		}
+		if !canceledSync || canceledApp {
+			t.Fatalf("STOP timer cleanup: canceledSync=%v canceledApp=%v, want true/false", canceledSync, canceledApp)
+		}
+		if !e.IsAppTimerActive(corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, "draft:write:p1") {
+			t.Fatal("app-owned timer must stay active after STOP")
+		}
+		_, startRes := e.HandleEvent(&corev1.Event{
+			NowMs: 1_100, MonoMs: 1_100,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+				SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+			}}},
+		})
+		for _, eff := range startRes.Effects {
+			if ct := eff.GetLifecycle().GetCancelTimer(); ct != nil && ct.Kind == corev1.TimerKind_TIMER_KIND_UI_TRANSIENT {
+				t.Fatalf("START must not cancel app-owned timer: %+v", ct)
+			}
+		}
+		if !e.ConsumeAppTimer(&corev1.TimerFiredEvent{TimerId: appTimerID, Kind: corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, Key: "draft:write:p1"}) {
+			t.Fatal("expected app-owned timer to remain consumable after STOP+START")
+		}
+	})
+
+	t.Run("stop_settles_retry_and_direct_and_finishSealCmd", func(t *testing.T) {
+		e := NewEngine()
+		e.running = true
+		e.nowMs, e.monoMs = 10_000, 10_000
+
+		// 1. Command waiting on TIMER_KIND_COMMAND_RETRY.
+		retryPrep := &PreparedCommand{
+			RequestID:       "req-retry",
+			MachineID:       "m1",
+			SlotKey:         "slot-retry",
+			Dispatch:        DispatchState{PriorUnknown: true},
+			PendingAttempts: map[string]bool{},
+		}
+		e.inFlightCmds["req-retry"] = retryPrep
+		e.retryReqByTimer["req-retry"] = "req-retry"
+		e.Run(func(ctx *StepContext) {
+			retryPrep.RetryDeadlineMonoMs = e.monoMs + 1_000
+			e.scheduleTimer(ctx, corev1.TimerKind_TIMER_KIND_COMMAND_RETRY, "req-retry", 1_000)
+		})
+
+		// 2. Command with active direct RPC.
+		directPrep := &PreparedCommand{
+			RequestID:       "req-direct",
+			MachineID:       "m1",
+			PendingAttempts: map[string]bool{"att-d1": true},
+			Dispatch:        DispatchState{Active: 1, Possible: 1},
+		}
+		e.inFlightCmds["req-direct"] = directPrep
+		e.directPendingRpc = map[directRpcKey]*pendingDirectRpc{
+			{pcID: 7, requestID: "req-direct"}: {
+				sendID: 11, pcID: 7, machineID: "m1", requestID: "req-direct", attemptID: "att-d1",
+				startedMonoMs: 9_500, deadlineMonoMs: 12_500, timerKey: "rpc:11",
+			},
+		}
+		e.directPendingBySendID = map[uint64]*pendingDirectRpc{11: e.directPendingRpc[directRpcKey{pcID: 7, requestID: "req-direct"}]}
+		e.directPendingByAttempt = map[string]*pendingDirectRpc{"att-d1": e.directPendingBySendID[11]}
+
+		// 3. Command sealing while STOP happens.
+		sealPrep := &PreparedCommand{
+			RequestID:       "req-seal",
+			MachineID:       "m1",
+			Sealing:         true,
+			PendingAttempts: map[string]bool{},
+		}
+		e.inFlightCmds["req-seal"] = sealPrep
+
+		_, stopRes := e.HandleEvent(&corev1.Event{
+			NowMs: 10_100, MonoMs: 10_100,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+				SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP},
+			}}},
+		})
+		if e.inFlightCmds["req-retry"] != nil || len(e.retryReqByTimer) != 0 {
+			t.Fatalf("STOP must settle retry command and clear retryReqByTimer")
+		}
+		if e.inFlightCmds["req-direct"] != nil || len(e.directPendingRpc) != 0 {
+			t.Fatalf("STOP must fail and remove pending direct RPC command")
+		}
+		settledIDs := map[string]bool{}
+		for _, sc := range stopRes.Settled {
+			settledIDs[sc.RequestID] = true
+		}
+		if !settledIDs["req-retry"] || !settledIDs["req-direct"] {
+			t.Fatalf("expected req-retry and req-direct settled on STOP, got %+v", stopRes.Settled)
+		}
+
+		// Sealing finishes after STOP -> finishSealCmd must settle and remove req-seal.
+		sealRes := e.Run(func(ctx *StepContext) {
+			e.finishSealCmd(ctx, &pendingSecOp{kind: secOpSealCmd, prep: sealPrep}, security.SealResult{
+				Envelope: &v1.Envelope{Header: []byte("h"), Ciphertext: []byte("c")},
+			})
+		})
+		if e.inFlightCmds["req-seal"] != nil {
+			t.Fatal("finishSealCmd while stopped must remove req-seal from inFlightCmds")
+		}
+		if len(sealRes.Settled) != 1 || sealRes.Settled[0].RequestID != "req-seal" {
+			t.Fatalf("expected req-seal settled by finishSealCmd while stopped, got %+v", sealRes.Settled)
+		}
+	})
+
+	t.Run("reentrant_start_reschedules_direct_rpc_and_retry_timers", func(t *testing.T) {
+		e := NewEngine()
+		e.running = true
+		e.nowMs, e.monoMs = 20_000, 20_000
+		p := &pendingDirectRpc{
+			sendID: 21, pcID: 5, machineID: "m1", requestID: "req-d", attemptID: "att-d",
+			startedMonoMs: 20_000, deadlineMonoMs: 23_000, timerKey: "rpc:21",
+		}
+		e.directPendingRpc = map[directRpcKey]*pendingDirectRpc{{pcID: 5, requestID: "req-d"}: p}
+		e.directPendingBySendID = map[uint64]*pendingDirectRpc{21: p}
+		e.directPendingByAttempt = map[string]*pendingDirectRpc{"att-d": p}
+		e.inFlightCmds["req-r"] = &PreparedCommand{RequestID: "req-r", RetryDeadlineMonoMs: 22_000, PendingAttempts: map[string]bool{}}
+		e.retryReqByTimer["req-r"] = "req-r"
+		e.Run(func(ctx *StepContext) {
+			e.scheduleTimer(ctx, corev1.TimerKind_TIMER_KIND_DIRECT_SESSION, "rpc:21", 3_000)
+			e.scheduleTimer(ctx, corev1.TimerKind_TIMER_KIND_COMMAND_RETRY, "req-r", 2_000)
+		})
+
+		_, startRes := e.HandleEvent(&corev1.Event{
+			NowMs: 20_500, MonoMs: 20_500,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+				SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+			}}},
+		})
+		var sawDirectTimer, sawRetryTimer bool
+		for _, eff := range startRes.Effects {
+			if st := eff.GetLifecycle().GetScheduleTimer(); st != nil {
+				if st.Kind == corev1.TimerKind_TIMER_KIND_DIRECT_SESSION && st.Key == "rpc:21" && st.DelayMs == 2_500 {
+					sawDirectTimer = true
+				}
+				if st.Kind == corev1.TimerKind_TIMER_KIND_COMMAND_RETRY && st.Key == "req-r" && st.DelayMs == 1_500 {
+					sawRetryTimer = true
+				}
+			}
+		}
+		if !sawDirectTimer || !sawRetryTimer {
+			t.Fatalf("reentrant START must reschedule direct (%v) and retry (%v) timers", sawDirectTimer, sawRetryTimer)
+		}
+	})
+}
+
+func TestPrefsCASQueueReentrancyAndStopStartSafety(t *testing.T) {
+	e := NewEngine()
+	e.running = true
+	e.nowMs = 50_000
+	e.prefsQueue = []prefsQueueItem{
+		{OpID: "op-1", Path: "/proj/a", Phase: prefsPhaseGet, ActiveOpID: 0, CryptoInFlight: true},
+		{OpID: "op-2", Path: "/proj/b", Phase: prefsPhaseIdle},
+	}
+
+	// 1. START while CryptoInFlight=true must NOT launch duplicate GET_ACCOUNT_PREFS.
+	_, startRes := e.HandleEvent(&corev1.Event{
+		NowMs: 50_100, MonoMs: 50_100,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+		}}},
+	})
+	for _, eff := range startRes.Effects {
+		if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_ACCOUNT_PREFS {
+			t.Fatal("START must not launch duplicate GET_ACCOUNT_PREFS while CryptoInFlight is true")
+		}
+	}
+
+	// 2. Stale dirKindPrefsCASPut with mismatched headOpID must not pop prefsQueue[0].
+	e.Run(func(ctx *StepContext) {
+		e.finishDirectoryBatch(ctx, &pendingSecOp{
+			kind: secOpDirBatch,
+			dir:  dirBatchMeta{kind: dirKindPrefsCASPut, headOpID: "op-stale"},
+		}, nil)
+	})
+	if len(e.prefsQueue) != 2 || e.prefsQueue[0].OpID != "op-1" {
+		t.Fatalf("stale dirKindPrefsCASPut popped wrong queue item: %+v", e.prefsQueue)
+	}
+
+	// 3. finishSealPrefs while !e.running resets head for next START instead of emitting PUT_ACCOUNT_PREFS.
+	e.running = false
+	sealRes := e.Run(func(ctx *StepContext) {
+		e.finishSealPrefs(ctx, &pendingSecOp{
+			kind:     secOpSealPrefs,
+			headOpID: "op-1",
+			baseRev:  3,
+		}, security.SealResult{
+			Envelope: &v1.Envelope{Header: []byte("h"), Ciphertext: []byte("c")},
+		})
+	})
+	for _, eff := range sealRes.Effects {
+		if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_PUT_ACCOUNT_PREFS {
+			t.Fatal("finishSealPrefs must not emit PUT_ACCOUNT_PREFS while stopped")
+		}
+	}
+	if len(e.prefsQueue) != 2 || e.prefsQueue[0].ActiveOpID != 0 || e.prefsQueue[0].CryptoInFlight || e.prefsQueue[0].Phase != prefsPhaseIdle {
+		t.Fatalf("finishSealPrefs while stopped must reset head to idle, got %+v", e.prefsQueue[0])
+	}
+	// Next START launches GET_ACCOUNT_PREFS for op-1 cleanly.
+	_, nextStart := e.HandleEvent(&corev1.Event{
+		NowMs: 50_200, MonoMs: 50_200,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+		}}},
+	})
+	var sawGetPrefs bool
+	for _, eff := range nextStart.Effects {
+		if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_ACCOUNT_PREFS {
+			sawGetPrefs = true
+		}
+	}
+	if !sawGetPrefs {
+		t.Fatal("expected START after stopped finishSealPrefs to emit GET_ACCOUNT_PREFS")
+	}
+}
+
+func TestRelayAuthRetryIgnoresStaleCrossGenCallback(t *testing.T) {
+	e := NewEngine()
+	fx := testrelay.New(t, 10_000)
+	fx.Bootstrap(dispatchEngine(e), 10_000)
+	e.running = true
+	e.nowMs = 10_000
+	e.cachedToken = "old-tok"
+	e.relayRpcOps = make(map[uint64]*pendingRelayRpc)
+
+	opID1 := syncRelayOpBase + 1
+	op1 := &pendingRelayRpc{kind: relayRpcDevices, opID: opID1, method: corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_DEVICES, usedToken: "old-tok"}
+	e.relayRpcOps[opID1] = op1
+	e.Run(func(ctx *StepContext) {
+		e.handleRelayRpcResult(ctx, testrelay.ConnectErrorResult(opID1, security.ConnectCodeUnauthenticated, "expired"))
+	})
+	tag1 := e.activeAuthRetryTag
+	if tag1 == 0 || !e.authRetryInFlight {
+		t.Fatalf("expected gen-1 authRetryInFlight with non-zero tag, got tag=%d inFlight=%v", tag1, e.authRetryInFlight)
+	}
+
+	// STOP cancels relay RPCs and clears activeAuthRetryTag.
+	e.Run(func(ctx *StepContext) {
+		e.cancelAllSyncRelayRpcs(ctx, false)
+	})
+	if e.activeAuthRetryTag != 0 || e.authRetryInFlight {
+		t.Fatalf("expected activeAuthRetryTag cleared on cancel, got tag=%d inFlight=%v", e.activeAuthRetryTag, e.authRetryInFlight)
+	}
+
+	// Gen-2 starts a new auth retry.
+	e.cachedToken = "tok-gen2-expired"
+	opID2 := syncRelayOpBase + 2
+	op2 := &pendingRelayRpc{kind: relayRpcDevices, opID: opID2, method: corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_DEVICES, usedToken: "tok-gen2-expired"}
+	e.relayRpcOps[opID2] = op2
+	e.Run(func(ctx *StepContext) {
+		e.handleRelayRpcResult(ctx, testrelay.ConnectErrorResult(opID2, security.ConnectCodeUnauthenticated, "expired"))
+	})
+	tag2 := e.activeAuthRetryTag
+	if tag2 == 0 || tag2 == tag1 || !e.authRetryInFlight || len(e.authRetryQueue) != 1 {
+		t.Fatalf("expected gen-2 auth retry active (tag2=%d, queue=%d)", tag2, len(e.authRetryQueue))
+	}
+
+	// Stale callback from tag1 must be ignored and must not hijack gen-2's queue or clear authRetryInFlight.
+	staleRes := e.Run(func(ctx *StepContext) {
+		e.finishAuthRetry(ctx, tag1, security.AuthTokenResult{Error: "stale_canceled"})
+	})
+	if !e.authRetryInFlight || e.activeAuthRetryTag != tag2 || len(e.authRetryQueue) != 1 {
+		t.Fatalf("stale tag1 hijacked gen-2 authRetry state: inFlight=%v tag=%d queue=%d", e.authRetryInFlight, e.activeAuthRetryTag, len(e.authRetryQueue))
+	}
+	if len(staleRes.Effects) != 0 {
+		t.Fatalf("expected no effects from stale tag1 callback, got %d", len(staleRes.Effects))
+	}
+
+	// Valid tag2 callback retries op2 cleanly.
+	okRes := e.Run(func(ctx *StepContext) {
+		e.finishAuthRetry(ctx, tag2, security.AuthTokenResult{Token: "fresh-tok", ExpiresMs: 99_999})
+	})
+	if e.authRetryInFlight || e.activeAuthRetryTag != 0 || len(e.authRetryQueue) != 0 {
+		t.Fatalf("expected auth retry cleared after tag2 completion")
+	}
+	var retried bool
+	for _, eff := range okRes.Effects {
+		if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_DEVICES && r.AuthToken == "fresh-tok" {
+			retried = true
+		}
+	}
+	if !retried {
+		t.Fatal("expected op2 re-emitted with fresh-tok on matching tag2")
+	}
+}
+
+func TestEventBufferPendingSkeletonReplacedByVerifiedEvent(t *testing.T) {
+	e := NewEngine()
+	e.sessions["s1"] = &SessionEntry{
+		Session: lists.Session{
+			ID:        "s1",
+			MachineID: "m1",
+			Info:      &v1.Session{Id: "s1", Agent: v1.Agent_AGENT_CODEX},
+		},
+	}
+	b := newEventBuffer("s1", v1.Agent_AGENT_CODEX, 1_000)
+	e.buffers["s1"] = b
+	e.Run(func(ctx *StepContext) {
+		// Seed seq 1 so expectedNextSeq() is 2 and seq 3 lands in b.pending[3].
+		e.ingestDecodedEvents(ctx, "s1", b, []decodedEventItem{{
+			Seq:      1,
+			Verified: true,
+			Event:    &v1.Event{Seq: 1, SessionId: "s1", Kind: &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "first"}}},
+		}}, false, false, false, false)
+
+		// Put a skeleton at seq 3 in b.pending[3].
+		e.ingestDecodedEvents(ctx, "s1", b, []decodedEventItem{{
+			Seq:      3,
+			Verified: false,
+			Event:    &v1.Event{Seq: 3, SessionId: "s1", Kind: &v1.Event_AgentMessage{AgentMessage: &v1.AgentMessage{Text: "placeholder" + projection.SkeletonNote}}},
+		}}, false, false, false, false)
+
+		// Verified event at seq 3 must replace the skeleton in b.pending[3].
+		e.ingestDecodedEvents(ctx, "s1", b, []decodedEventItem{{
+			Seq:      3,
+			Verified: true,
+			Event:    &v1.Event{Seq: 3, SessionId: "s1", Kind: &v1.Event_AgentMessage{AgentMessage: &v1.AgentMessage{Text: "verified-reply"}}},
+		}}, false, false, false, false)
+
+		// Filling seq 2 drains b.pending[3] into b.events.
+		e.ingestDecodedEvents(ctx, "s1", b, []decodedEventItem{{
+			Seq:      2,
+			Verified: true,
+			Event:    &v1.Event{Seq: 2, SessionId: "s1", Kind: &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "second"}}},
+		}}, false, false, false, false)
+	})
+
+	if len(b.events) != 3 {
+		t.Fatalf("expected 3 events in buffer, got %+v", b.events)
+	}
+	if got := b.events[2].GetAgentMessage().GetText(); got != "verified-reply" {
+		t.Fatalf("seq 3 text = %q, want verified-reply (skeleton in b.pending must be replaced)", got)
+	}
 }
