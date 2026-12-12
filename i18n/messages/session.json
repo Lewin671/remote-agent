@@ -2210,5 +2210,47 @@
       "zh-CN": "source"
     },
     "zh-CN": "读取失败"
+  },
+  {
+    "key": "session.native_identity_blocked",
+    "zh-CN": "无法确认原生对话的写入归属。请停止 CLI，再恢复原对话。",
+    "en": "Native conversation input is blocked. Stop the CLI and resume its original conversation.",
+    "notes": "Antigravity 原生会话输入或恢复的拒绝提示。",
+    "params": {},
+    "platforms": [
+      "go"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "session.native_identity_missing",
+    "zh-CN": "缺少原生对话 ID，无法恢复此会话。",
+    "en": "Cannot resume without a native conversation ID.",
+    "notes": "Antigravity 原生会话输入或恢复的拒绝提示。",
+    "params": {},
+    "platforms": [
+      "go"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "session.native_slash_input",
+    "zh-CN": "请在终端手动执行原生命令。",
+    "en": "Run native slash commands in the terminal.",
+    "notes": "Antigravity 原生会话输入或恢复的拒绝提示。",
+    "params": {},
+    "platforms": [
+      "go"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
   }
 ]

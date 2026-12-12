@@ -2303,7 +2303,8 @@ func TestSessionModelSheetProjection(t *testing.T) {
 		t.Fatalf("blocked compact slot must populate plain compact_note_text, got %+v", actsRaw.GetCompactNoteText())
 	}
 
-	// 5) Antigravity produces LOCKED state with locked model/effort labels and no footer hint.
+	// 5) Antigravity is model-switch capable in the custom Remote Agent
+	// integration, so the model sheet is READY rather than locked.
 	sAgy := testrelay.DemoSession("s-agy", "m-on", 0, 1_791_078_060_000, 0, &v1.Session{
 		Id: "s-agy", Cwd: "/work/app", Agent: v1.Agent_AGENT_ANTIGRAVITY, Model: "gemini-3.1-pro", Effort: "high",
 	}, nil)
@@ -2312,14 +2313,11 @@ func TestSessionModelSheetProjection(t *testing.T) {
 	})
 	vmAgy, _ := cAgy.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-agy"}}})
 	actsAgy := vmAgy.GetSession().GetActions()
-	if actsAgy.GetModelSheetState() != corev1.SessionModelSheetState_SESSION_MODEL_SHEET_STATE_LOCKED {
-		t.Fatalf("expected LOCKED for Antigravity, got %v", actsAgy.GetModelSheetState())
+	if actsAgy.GetModelSheetState() != corev1.SessionModelSheetState_SESSION_MODEL_SHEET_STATE_READY {
+		t.Fatalf("expected READY for Antigravity, got %v", actsAgy.GetModelSheetState())
 	}
-	if actsAgy.GetLockedModelLabel().GetLiteral() != "Gemini 3.1 Pro" || actsAgy.GetLockedEffortLabel().GetLiteral() != "high" {
-		t.Fatalf("unexpected locked labels: model=%+v effort=%+v", actsAgy.GetLockedModelLabel(), actsAgy.GetLockedEffortLabel())
-	}
-	if actsAgy.GetModelFooterText() != nil {
-		t.Fatalf("expected nil model_footer_text for LOCKED state, got %+v", actsAgy.GetModelFooterText())
+	if actsAgy.GetLockedModelLabel() != nil || actsAgy.GetLockedEffortLabel() != nil {
+		t.Fatalf("Antigravity model switch must not expose locked labels: model=%+v effort=%+v", actsAgy.GetLockedModelLabel(), actsAgy.GetLockedEffortLabel())
 	}
 }
 

@@ -849,6 +849,9 @@ func TestTitleInputCodePointsAndAgents(t *testing.T) {
 	if got := SendModeFor(v1.Agent_AGENT_ANTIGRAVITY, v1.SendMode_SEND_MODE_STEER, true); got != v1.SendMode_SEND_MODE_QUEUE {
 		t.Fatalf("Antigravity SendModeFor running: got %v", got)
 	}
+	if !AgentInfo(v1.Agent_AGENT_ANTIGRAVITY).SwitchesModelInSession {
+		t.Fatal("Antigravity must offer idle in-session model switching")
+	}
 	vers := MachineVersions(&v1.MachineMeta{CodexVersion: "1.2.3", CodexVerified: true})
 	if len(vers) != 1 || vers[0].Version != "1.2.3" {
 		t.Fatalf("MachineVersions legacy synthesis: %+v", vers)

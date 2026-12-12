@@ -89,6 +89,10 @@ func (s *session) resumeInputBy(requestID string, origin *pb.Origin) error {
 		s.mu.Unlock()
 		return outcome.FinalError(errExited)
 	}
+	if s.identityFailed {
+		s.mu.Unlock()
+		return outcome.FinalError(errNativeIdentityBlocked)
+	}
 	idx := -1
 	for i, in := range s.queue.Queue {
 		if in.RequestID == requestID {

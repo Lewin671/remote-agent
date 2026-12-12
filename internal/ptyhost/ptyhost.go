@@ -74,6 +74,7 @@ type Response struct {
 	Held  bool   `json:"held,omitempty"`
 	// Unix milliseconds of the last local keystroke, 0 if none yet.
 	LastLocalInput int64 `json:"last_local_input,omitempty"`
+	WriteRefused   bool  `json:"write_refused,omitempty"`
 }
 
 // Host owns the child process and its PTY.
@@ -87,6 +88,7 @@ type Host struct {
 	held           bool
 	holder         int // connection that holds input, 0 when not held
 	nextConn       int
+	holdUntil      time.Time
 	holdTimer      *time.Timer
 	holdGeneration uint64 // distinguishes renewed leases from already-running timer callbacks
 	pending        []byte
@@ -398,6 +400,9 @@ func (h *Host) flushLocalLocked() {
 }
 
 // errHeld is returned when another connection already holds input.
+var errRawInput = errors.New("raw terminal input already reached this session")
+var errHoldLost = errors.New("terminal hold lost before write")
+
 var errHeld = errors.New("input is held by another controller")
 
 // Waiting for prior input shares the same bound as the remote write itself.
@@ -451,6 +456,7 @@ func (h *Host) hold(conn int, d time.Duration) error {
 		return err
 	}
 	h.held, h.holder = true, conn
+	h.holdUntil = time.Now().Add(d)
 	if h.holdTimer != nil {
 		h.holdTimer.Stop()
 	}
@@ -494,6 +500,10 @@ func (h *Host) releaseLocked(conn int) {
 // write sends b to the CLI. While input is held, only the holder may
 // write.
 func (h *Host) write(conn int, b []byte) error {
+	return h.writeInput(conn, b, false)
+}
+
+func (h *Host) writeInput(conn int, b []byte, guarded bool) error {
 	// Queueing and I/O consume one shared budget, so contention cannot push
 	// the reply past the control connection's five-second deadline.
 	deadline := time.Now().Add(remoteWriteTimeout)
@@ -501,6 +511,21 @@ func (h *Host) write(conn int, b []byte) error {
 	if err := h.waitForWriterLocked(conn, false, deadline); err != nil {
 		h.mu.Unlock()
 		return err
+	}
+	if guarded {
+		// Wait for any local batch that has already reached the PTY. A
+		// local keystroke is not a permanent lock: once its bytes have
+		// drained, the screen checks in the daemon decide whether the
+		// composer is safe to write. Keep refusing while a local batch is
+		// still queued, because that batch must retain its ordering.
+		if len(h.pending) > 0 {
+			h.mu.Unlock()
+			return errRawInput
+		}
+		if !h.held || h.holder != conn || !time.Now().Before(h.holdUntil) {
+			h.mu.Unlock()
+			return errHoldLost
+		}
 	}
 	h.writing = make(chan struct{})
 	h.mu.Unlock()
@@ -598,6 +623,13 @@ func (h *Host) handle(c net.Conn) {
 					resp = Response{Error: err.Error()}
 				} else {
 					resp = Response{OK: true}
+				}
+			case "write-guarded":
+				err := h.writeInput(conn, req.Data, true)
+				resp = Response{OK: err == nil}
+				if err != nil {
+					resp.Error = err.Error()
+					resp.WriteRefused = errors.Is(err, errRawInput) || errors.Is(err, errHoldLost) || errors.Is(err, errHeld) || errors.Is(err, errWriting)
 				}
 			case "status":
 				resp = h.status()

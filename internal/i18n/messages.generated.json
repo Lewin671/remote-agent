@@ -1098,6 +1098,48 @@
       },
       "zh-CN": "本机安全库需要升级到第 4 代。请先停止 daemon，运行 scripts/migrate-security-v4；无需重新配对。旧请求结果无法恢复，请先核对在途操作。"
     },
+    "session.native_identity_blocked": {
+      "en": "Native conversation input is blocked. Stop the CLI and resume its original conversation.",
+      "key": "session.native_identity_blocked",
+      "notes": "Antigravity 原生会话输入或恢复的拒绝提示。",
+      "params": {},
+      "platforms": [
+        "go"
+      ],
+      "status": {
+        "en": "draft",
+        "zh-CN": "source"
+      },
+      "zh-CN": "无法确认原生对话的写入归属。请停止 CLI，再恢复原对话。"
+    },
+    "session.native_identity_missing": {
+      "en": "Cannot resume without a native conversation ID.",
+      "key": "session.native_identity_missing",
+      "notes": "Antigravity 原生会话输入或恢复的拒绝提示。",
+      "params": {},
+      "platforms": [
+        "go"
+      ],
+      "status": {
+        "en": "draft",
+        "zh-CN": "source"
+      },
+      "zh-CN": "缺少原生对话 ID，无法恢复此会话。"
+    },
+    "session.native_slash_input": {
+      "en": "Run native slash commands in the terminal.",
+      "key": "session.native_slash_input",
+      "notes": "Antigravity 原生会话输入或恢复的拒绝提示。",
+      "params": {},
+      "platforms": [
+        "go"
+      ],
+      "status": {
+        "en": "draft",
+        "zh-CN": "source"
+      },
+      "zh-CN": "请在终端手动执行原生命令。"
+    },
     "startup.cli_removed_session_cmd": {
       "en": "remote-agent: \"{cmd}\" moved to \"remote-agent {replacement}\" (see \"remote-agent session help\")",
       "key": "startup.cli_removed_session_cmd",

@@ -36,7 +36,9 @@ func runStatusLine(args []string) int {
 		payload, _ := json.Marshal(map[string]any{"hook_event_name": "StatusLine", "status": json.RawMessage(input)})
 		ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
 		defer cancel()
-		_, _ = dial().Hook(ctx, connect.NewRequest(&pb.HookRequest{SessionId: sessionID, Payload: payload}))
+		req := connect.NewRequest(&pb.HookRequest{SessionId: sessionID, Payload: payload})
+		req.Header().Set(agent.IdentityLaunchHeader, os.Getenv(agent.IdentityLaunchEnv))
+		_, _ = dial().Hook(ctx, req)
 	}()
 	id := "claude"
 	if len(args) > 0 {

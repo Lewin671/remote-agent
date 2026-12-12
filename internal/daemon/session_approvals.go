@@ -99,6 +99,14 @@ func (s *session) trustedHookSource(ctx context.Context, p *agent.Hook) bool {
 
 // hook handles one hook call and returns what the hook prints.
 func (s *session) hook(ctx context.Context, p *agent.Hook) ([]byte, error) {
+	if s.ag.Capabilities().ConversationIdentity {
+		s.mu.Lock()
+		current := s.identityCallbackLocked(ctx)
+		s.mu.Unlock()
+		if !current || !s.trustedHookProcess(ctx, p.HookEventName) {
+			return nil, nil
+		}
+	}
 	if p.HookEventName == "StatusLine" {
 		s.d.statusLineContext(ctx, s.meta.ID, p.Status, time.Now())
 		return nil, nil
@@ -117,7 +125,7 @@ func (s *session) hook(ctx context.Context, p *agent.Hook) ([]byte, error) {
 			}
 		} else {
 			s.mu.Lock()
-			valid := p.SessionID == s.meta.CodexSessionID && !s.identityPending && !s.identityFailed
+			valid := s.identityCallbackLocked(ctx) && p.SessionID == s.meta.CodexSessionID && !s.identityPending && !s.identityFailed
 			s.mu.Unlock()
 			if !valid {
 				return nil, nil
@@ -565,6 +573,10 @@ func (s *session) resolveNativeBy(ctx context.Context, a *approval, allow bool, 
 		}
 		attempt := &answerAttempt{Term: t}
 		if err := s.ag.AnswerApproval(attempt, a.native, allow, consumed); err != nil {
+			if !attempt.wrote && errors.Is(err, errNativeIdentityBlocked) {
+				s.withdrawNativeOne(a, errNativeIdentityBlocked.Error())
+				return err
+			}
 			if !attempt.wrote && ctx.Err() != nil {
 				return ctx.Err()
 			}

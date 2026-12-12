@@ -396,7 +396,7 @@ Android 和 iOS 解锁后私钥字节在内存里，可以交给核心直接用�
 | 询问 | `Ask for approval`（`/permissions`） | manual | Default + `toolPermission: request-review`（启动时定） |
 | 自动 | `Approve for me`（`auto_review`） | auto | Auto（部分账户不可用） |
 | 计划 | Plan mode（空闲时 `/plan` 进入、Shift+Tab 退出，和权限相互独立） | plan | Plan |
-| 完全放行 | `Full Access` | bypass（启动时没允许的会话置灰） | `toolPermission: always-proceed`（只能启动时选，选了不能切回） |
+| 完全放行 | `Full Access` | bypass（启动时没允许的会话置灰） | `toolPermission: always-proceed`（空闲时重启同一 conversation 可进入；进入后暂不支持远程切回） |
 | 不提供 | — | accept edits | accept edits |
 
 各项的实测情况见 [codex-notes §4](codex-notes.md#4-审批模式)、[claude-code-notes.md](claude-code-notes.md) 和 [antigravity-notes.md](antigravity-notes.md)，Antigravity 的做法见第 19 节。
@@ -978,11 +978,11 @@ Antigravity CLI（`agy`）走和 Codex、Claude Code 同一条路：原生 TUI �
 - **审批模式**：
   - 模式由持久化的 `toolPermission` 和最新 `cycle_mode` 共同决定：`request-review + Default/Auto/Plan` 分别为询问、自动、计划；`always-proceed + Default` 为完全放行。仅观察过期时显示最后确认的模式，模式切换和调度仍严格核验新鲜度。其余组合（包括 `always-proceed + Plan`）、自定义值和从未确认的模式显示 UNSPECIFIED，提示未知审批模式，不显示内部字段。定时任务同样比较完整组合，未知不能授权更宽的目标。
   - 托管启动显式传入并保存权限：询问、自动、计划选 `request-review`，完全放行选 `always-proceed`；终端启动没有 remote-agent 默认设置时先读取 CLI 的有效配置并固定到这次会话。配置缺失的新托管会话采用明确的 request-review，恢复时不能重新套用后来变化的全局默认值。
-  - remote-agent 不在运行中改写 `toolPermission`：普通会话不能远程切到完全放行（`full_access_unavailable`），以 always-proceed 启动的会话锁住远程模式切换（`mode_locked`）。这是 remote-agent 的策略，不是声称 agy 不能改变该值；`/settings`、`/permissions` 是否会改写全局设置仍按 notes 的证据等级，不自动尝试，也不用 `--dangerously-skip-permissions`。
+  - remote-agent 不在运行中直接改写 `toolPermission`：Antigravity 普通会话在空闲时通过重启同一原生 conversation 进入完全放行；以 always-proceed 启动的会话暂不支持远程切回需审批模式（`mode_locked`）。这是 remote-agent 的策略，不是声称 agy 不能改变该值；`/settings`、`/permissions` 是否会改写全局设置仍按 notes 的证据等级，不自动尝试，也不用 `--dangerously-skip-permissions`。
   - Shift+Tab 每一格都由新鲜的状态栏 `cycle_mode` 确认；缺失、过期或后台工作状态不明时拒绝。按第 16 节的安全规则，经过更宽模式的路径只能在当前轮、后台任务和子 agent 都不能继续执行时操作；当前实现对全部路径采取这一空闲限制。request-review 的实际循环顺序见 notes §12。
   - 启动时 Auto 警告不能证明运行中 Auto 不可用，不据此标记模型 `auto_unavailable`。启动请求 Auto 而 CLI 实际落在 Default 时，按实际回报显示询问。
   - 定时任务授权在调度锁之外刷新运行中源会话的过期观察；暂时没有新观察时保留待执行任务，不把时间经过当成权限改变。源 CLI 已退出时，恢复会沿用持久化的启动权限和最终上下文，按这些完整事实与任务冻结的权限比较，不等待已经退出的进程报告状态；身份未确认、权限未知或已改变仍不授权，也不套用后来变化的全局默认值。
-- **模型和推理强度**：模型列表来自 `agy models`（ID 带 `-low`/`-medium`/`-high` 后缀，按基础 ID 合并成一行、档位列为可选推理强度），新建时传 `--model <基础 ID> --effort <档位>`。**会话中不换模型和推理强度**：agy 的 `/model` 会改写用户的全局设置（notes §6），daemon 对 Antigravity 会话的切换请求返回不支持，客户端在会话设置里置灰并说明「运行中不能换模型，新建会话时可选」
+- **模型和推理强度**：模型列表来自 `agy models`（ID 带 `-low`/`-medium`/`-high` 后缀，按基础 ID 合并成一行、档位列为可选推理强度），新建时传 `--model <基础 ID> --effort <档位>`。agy 的 `/model` 会改写用户的全局设置（notes §6），所以会话内切换由 daemon 在空闲时停止当前 CLI，更新本会话的启动参数，再用 `--conversation <原 ID> --model <基础 ID> --effort <档位>` 恢复同一个原生 conversation；运行中或仍有排队输入时拒绝切换。这不改用户的全局设置，客户端会话设置提供模型和推理强度选择。
 - **模型提问**：`ask_question` 由 `PreToolUse` hook 上报为提问卡片；回答按屏幕上的编号：单选按数字即提交，多选按数字切换勾选再回车。自由输入（Other）不远程代答，提示去终端
 - **计划**：成功写出带 RequestFeedback 的工件后，PlanProposed 绑定该工件的具体路径、调用身份和内容修订摘要；轮次空闲且原生 footer 提示待审工件时，daemon 即报告 plan_open，客户端沿用「修改计划… / 批准」。回答时由 daemon 打开 Ctrl-R，再核对当前文件修订、选中的工件和原生 approve/reject 菜单，任何不匹配均不发回答键并退回终端。未显示待审控件或存在本地草稿时，仅撤回远程计划入口，不据此把普通输入框标成弹窗。空列表、多份无法唯一定位的待审计划、同名但不同路径的工件、展示后修改或本地已答都不能复用旧审批。当前远程审批限定为本对话工件根目录中的直接文件；分叉 transcript 缺少继承工件的完整索引时也退回终端处理。批准按 `y`，修改计划按 `n`；列表需要 Submit 时，先核对全部可见工件的状态都与已知记录一致、只有目标的选择发生了预期改变，再完成原生 Submit。以会话绑定的原生反馈记录确认实际提交后才持久记录 PlanAnswered；拒绝的反馈是其后单独提交的普通 Send，不能先发或与拒绝键混为一次操作。CLI 自动生成的 `[Approved]`、`[Rejected]` USER_INPUT 保持 system 来源，不算解除定时上下文的人类输入；明确排队的同文人类消息仍按自己的来源处理。没有「清空上下文后执行」
 - **压缩**：空闲时 `/compact`，以 transcript 出现 `CHECKPOINT` 为完成

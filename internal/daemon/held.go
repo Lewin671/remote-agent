@@ -175,7 +175,7 @@ func (s *session) cancelHeld(requestID string, origin *pb.Origin) (resultErr err
 			return outcome.FinalError(errHeldChanged) // images cannot be written again as they were
 		}
 	}
-	c, err := s.term.Control()
+	c, err := s.structuredControl(false)
 	if err != nil {
 		return err
 	}
@@ -202,8 +202,9 @@ func (s *session) cancelHeld(requestID string, origin *pb.Origin) (resultErr err
 	if !l.holding() {
 		return outcome.FinalError(errHeldChanged)
 	}
-	wrote = true
-	if err := c.Write([]byte("\x1b[A")); err != nil {
+	err = c.Write([]byte("\x1b[A"))
+	wrote = !errors.Is(err, agent.ErrNativeWriteRefused)
+	if err != nil {
 		return err
 	}
 	text, ok := s.waitComposer(footer)

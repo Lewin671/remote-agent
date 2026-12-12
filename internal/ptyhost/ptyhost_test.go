@@ -1313,3 +1313,53 @@ func TestRemoteWriteSharesDeadlineWithWriterWait(t *testing.T) {
 		w.releaseAll()
 	})
 }
+
+func TestGuardedWriteRequiresNoPendingLocalInputAndLiveHold(t *testing.T) {
+	for _, when := range []string{"held", "released", "expired", "before-hold", "during-hold"} {
+		t.Run(when, func(t *testing.T) {
+			w := newFakePTYWriter(false)
+			h := &Host{ptmx: w, cmd: &exec.Cmd{}}
+			ln, err := listen(filepath.Join(shortTempDir(t), "guard.sock"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer ln.Close()
+			go h.serve(ln)
+			c := waitForSocket(t, ln.Addr().String())
+			defer c.Close()
+			if when == "before-hold" {
+				h.local([]byte("raw"))
+			}
+			if _, err := c.Hold(time.Second); err != nil {
+				t.Fatal(err)
+			}
+			if when == "expired" {
+				h.mu.Lock()
+				h.holdUntil = time.Now().Add(-time.Second)
+				h.mu.Unlock()
+			}
+			if when == "during-hold" {
+				h.local([]byte("raw"))
+			}
+			if when == "released" {
+				if err := c.Release(); err != nil {
+					t.Fatal(err)
+				}
+			}
+			err = c.WriteGuarded([]byte("structured"))
+			if when == "held" || when == "before-hold" {
+				want := "structured"
+				if when == "before-hold" {
+					want = "rawstructured"
+				}
+				if err != nil || string(w.bytes()) != want {
+					t.Fatalf("guarded write after local drain: %v, bytes=%q want=%q", err, w.bytes(), want)
+				}
+				return
+			}
+			if !errors.Is(err, ErrWriteRefused) || bytes.Contains(w.bytes(), []byte("structured")) {
+				t.Fatalf("write not refused: %v, bytes=%q", err, w.bytes())
+			}
+		})
+	}
+}

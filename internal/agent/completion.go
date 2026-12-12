@@ -8,6 +8,9 @@ import (
 	"github.com/Lewin671/remote-agent/internal/outcome"
 )
 
+// ErrNativeWriteRefused means the current key was rejected before submission.
+var ErrNativeWriteRefused = errors.New("native key rejected before write")
+
 // NativeWrites observes attempted writes, including failed/partial writes and
 // cleanup keys. It cannot turn a diagnostic sentinel into completion evidence.
 type NativeWrites struct{ attempted atomic.Bool }
@@ -16,7 +19,13 @@ type observedTerm struct {
 	writes *NativeWrites
 }
 
-func (t observedTerm) Write(b []byte) error { t.writes.attempted.Store(true); return t.Term.Write(b) }
+func (t observedTerm) Write(b []byte) error {
+	err := t.Term.Write(b)
+	if !errors.Is(err, ErrNativeWriteRefused) {
+		t.writes.attempted.Store(true)
+	}
+	return err
+}
 
 type observedViewTerm struct {
 	observedTerm

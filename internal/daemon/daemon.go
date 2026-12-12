@@ -4,6 +4,7 @@ package daemon
 
 import (
 	"context"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -715,11 +716,29 @@ func (d *Daemon) createByContext(ctx context.Context, req *pb.CreateSessionReque
 	if err != nil {
 		return nil, err
 	}
+	nativeID := strings.TrimSpace(req.Env["RA_NATIVE_SESSION_ID"])
+	nativeTranscript := strings.TrimSpace(req.Env["RA_NATIVE_TRANSCRIPT"])
+	if nativeID != "" {
+		resumer, ok := ag.(interface{ SupportsNativeResume() bool })
+		if !ok || !resumer.SupportsNativeResume() {
+			return nil, errors.New("native resume is not supported by this CLI")
+		}
+		if !validNativeUUID(nativeID) {
+			return nil, errors.New("native Claude session ID must be a UUID")
+		}
+		if nativeTranscript == "" || !filepath.IsAbs(nativeTranscript) {
+			return nil, errors.New("native Claude transcript must be an absolute path")
+		}
+		if _, err := os.Stat(nativeTranscript); err != nil {
+			return nil, fmt.Errorf("native Claude transcript: %w", err)
+		}
+	}
 	id := newID(8)
 	m := meta{ID: id, Agent: req.Agent, Cwd: cwd, Tmux: "ra-" + id[:8], Args: args, CreatedAt: time.Now().UTC(), NoFullAccess: !ag.FullAccess(args), Starting: true, MCPPending: ag.Capabilities().WaitMCPReady,
 		ScheduledRunID: origin.GetScheduledRunId(), ScheduledTaskID: origin.GetScheduledTaskId(), TaskOwned: origin.GetScheduledTaskId() != "",
 		StandardContext: ag.StandardWindow() > 0 && req.StandardContext, Shell: viaShell}
 	if ag.Capabilities().ConversationIdentity {
+		m.IdentityLaunch = newID(16)
 		idle := false
 		m.BackgroundPossible = &idle
 	}
@@ -742,6 +761,8 @@ func (d *Daemon) createByContext(ctx context.Context, req *pb.CreateSessionReque
 			}
 		}
 	}
+	delete(env, "RA_NATIVE_SESSION_ID")
+	delete(env, "RA_NATIVE_TRANSCRIPT")
 	d.cliEnv(env, &m)
 	dir := d.sessionDir(id)
 	effectsStarted = true
@@ -751,12 +772,15 @@ func (d *Daemon) createByContext(ctx context.Context, req *pb.CreateSessionReque
 	if m.Shell {
 		clearShellReport(dir)
 	}
-	launch := &agent.Launch{Dir: dir, Args: args, Cwd: cwd, Exe: d.cfg.Exe, RemoteSession: id}
+	launch := &agent.Launch{Dir: dir, Args: args, Cwd: cwd, Exe: d.cfg.Exe, RemoteSession: id, Resume: nativeID != "", SessionID: nativeID, Transcript: nativeTranscript}
 	cliArgs, err := ag.Argv(launch)
 	if err != nil {
 		return nil, err
 	}
 	m.CodexSessionID = launch.SessionID
+	if nativeTranscript != "" {
+		m.RolloutPath = nativeTranscript
+	}
 	if err := m.save(dir); err != nil {
 		return nil, err
 	}
@@ -814,6 +838,11 @@ func (d *Daemon) createByContext(ctx context.Context, req *pb.CreateSessionReque
 	if err != nil {
 		_ = d.cfg.Tmux.KillSession(m.Tmux)
 		return fail(err)
+	}
+	if ag.Capabilities().ConversationIdentity {
+		s.identityBootstrap = true
+		s.identityPending = false
+		s.identityResume = false
 	}
 	s.noteShellLaunch()
 	if err := d.uploads.step("create-starting-event", func() error {
@@ -1001,6 +1030,10 @@ func (d *Daemon) ownEnv(env map[string]string, id string) {
 // the executable the hooks run, and the CLI's own switches.
 func (d *Daemon) cliEnv(env map[string]string, m *meta) {
 	d.ownEnv(env, m.ID)
+	delete(env, agent.IdentityLaunchEnv)
+	if m.IdentityLaunch != "" {
+		env[agent.IdentityLaunchEnv] = m.IdentityLaunch
+	}
 	if ag, err := d.knownAgent(m.Agent); err == nil {
 		for k, v := range ag.Env(m.StandardContext) {
 			env[k] = v
@@ -1251,6 +1284,14 @@ func (d *Daemon) resumeSessionLifetimeLocked(ctx context.Context, s *session, or
 	if !m.Exited {
 		return nil, outcome.FinalError(errRunning)
 	}
+	if s.ag.Capabilities().ConversationIdentity {
+		if strings.TrimSpace(m.CodexSessionID) == "" {
+			return nil, outcome.FinalError(agent.ErrMissingNativeIdentity)
+		}
+		if m.IdentityBlocked && (pendingInput || !humanOrigin(origin)) {
+			return nil, outcome.FinalError(errNativeIdentityBlocked)
+		}
+	}
 	if err := checkSessionLaunch(ctx, m.Cwd, s.ag); err != nil {
 		return nil, err
 	}
@@ -1319,6 +1360,14 @@ drain:
 	if !m.Exited {
 		return nil, outcome.FinalError(errRunning)
 	}
+	if s.ag.Capabilities().ConversationIdentity {
+		if strings.TrimSpace(m.CodexSessionID) == "" {
+			return nil, outcome.FinalError(agent.ErrMissingNativeIdentity)
+		}
+		if m.IdentityBlocked && (pendingInput || !humanOrigin(origin)) {
+			return nil, outcome.FinalError(errNativeIdentityBlocked)
+		}
+	}
 	if d.cfg.Tmux.HasSession(m.Tmux) {
 		return nil, outcome.FinalError(errRunning)
 	}
@@ -1336,7 +1385,15 @@ drain:
 		return nil, err
 	}
 	s.restoreDeferredParser()
-	cliArgs, err := s.ag.Argv(&agent.Launch{
+	// The launch args are the persisted fallback, not a time capsule. A model
+	// changed inside the native UI is observed in the turn context; rebase the
+	// model/effort flags on that observation before restarting or resuming.
+	cliArgs, err := resumeArgsForContext(s, m.Args, turnContext)
+	if err != nil {
+		return nil, err
+	}
+	m.Args = cliArgs
+	cliArgs, err = s.ag.Argv(&agent.Launch{
 		Dir: s.dir, Cwd: m.Cwd, Args: m.Args, SessionID: m.CodexSessionID, Transcript: m.RolloutPath, Resume: true, Context: turnContext, FullAccess: !m.NoFullAccess, Exe: d.cfg.Exe, RemoteSession: id,
 	})
 	if err != nil {
@@ -1349,6 +1406,9 @@ drain:
 	if m.Shell {
 		clearShellReport(s.dir)
 	}
+	if s.ag.Capabilities().ConversationIdentity {
+		m.IdentityLaunch = newID(16)
+	}
 	d.cliEnv(env, &m)
 	envFile, err := startEnv(s.dir, env)
 	if err != nil {
@@ -1357,6 +1417,7 @@ drain:
 	if s.ag.Capabilities().ConversationIdentity {
 		s.mu.Lock()
 		s.meta.ExpectedConversation = s.meta.CodexSessionID
+		s.meta.IdentityLaunch = m.IdentityLaunch
 		err = s.meta.save(s.dir)
 		s.mu.Unlock()
 		if err != nil {
@@ -1427,6 +1488,33 @@ func (d *Daemon) ptySocket(id string) string {
 	return filepath.Join(d.dir, "run", id[:min(len(id), 12)]+".sock")
 }
 
+func validNativeUUID(s string) bool {
+	if len(s) != 36 || s[8] != '-' || s[13] != '-' || s[18] != '-' || s[23] != '-' {
+		return false
+	}
+	_, err := hex.DecodeString(strings.ReplaceAll(s, "-", ""))
+	return err == nil
+}
+
+// resumeArgsForContext rebases the model flags on the latest observed turn
+// context. The persisted Args are only a fallback for sessions whose native
+// UI has not reported a model yet.
+func resumeArgsForContext(s *session, args []string, context *pb.TurnContext) ([]string, error) {
+	out := append([]string(nil), args...)
+	if context == nil || context.Model == "" {
+		return out, nil
+	}
+	replacer, ok := s.ag.(modelArgsReplacer)
+	if !ok {
+		return out, nil
+	}
+	updated, err := replacer.ReplaceModelArgs(out, context.Model, context.Effort)
+	if err != nil {
+		return nil, fmt.Errorf("restore the observed model %q: %w", context.Model, err)
+	}
+	return updated, nil
+}
+
 // resumeStateLocked records the newly launched lifetime without claiming a
 // pending human input. Queue persistence remains the ownership boundary.
 // The caller holds mu and persists this state before starting workers.
@@ -1441,6 +1529,9 @@ func (s *session) resumeStateLocked(pendingInput bool) {
 	s.identityObservedAt = time.Now()
 	s.identityEmptySince = time.Time{}
 	s.identityFailed = false
+	s.identityBootstrap = false
+	s.statusLineAt, s.statusLineIdle = time.Time{}, false
+	s.identityRefreshAt = time.Time{}
 	s.meta.ScheduledClosed, s.meta.IdleClosed = false, false
 	s.activeAt = time.Now()
 	// Explicit/scheduled resume is independent of the old creation. An

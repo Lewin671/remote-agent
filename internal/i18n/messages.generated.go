@@ -373,6 +373,18 @@ func SecurityStorageV4Required(locale string) string {
 	return render(locale, "security.storage_v4_required", map[string]any{})
 }
 
+func SessionNativeIdentityBlocked(locale string) string {
+	return render(locale, "session.native_identity_blocked", map[string]any{})
+}
+
+func SessionNativeIdentityMissing(locale string) string {
+	return render(locale, "session.native_identity_missing", map[string]any{})
+}
+
+func SessionNativeSlashInput(locale string) string {
+	return render(locale, "session.native_slash_input", map[string]any{})
+}
+
 func StartupCliRemovedSessionCmd(locale string, cmd string, replacement string) string {
 	return render(locale, "startup.cli_removed_session_cmd", map[string]any{"cmd": cmd, "replacement": replacement})
 }

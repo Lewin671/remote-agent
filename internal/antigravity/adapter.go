@@ -19,7 +19,7 @@ import (
 )
 
 // TestedVersions lists the Antigravity CLI versions verified against this adapter.
-var TestedVersions = []string{"1.4.12", "1.5.0"}
+var TestedVersions = []string{"1.4.12", "1.5.0", "1.5.24"}
 
 // Adapter is Antigravity's agent.Adapter implementation.
 type Adapter struct {
@@ -104,14 +104,14 @@ func (a *Adapter) Tested(version string) bool {
 }
 
 func (a *Adapter) Models() (*pb.ListModelsResponse, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	defaultModel := a.readDefaultModel()
 	return a.models.Get(ctx, a.Bin(), defaultModel, a.execEnv())
 }
 
 func (a *Adapter) PrepareReattach(parent context.Context) error {
-	ctx, cancel := context.WithTimeout(parent, 15*time.Second)
+	ctx, cancel := context.WithTimeout(parent, 30*time.Second)
 	defer cancel()
 	_, err := a.models.Get(ctx, a.Bin(), a.readDefaultModel(), a.execEnv())
 	return err
@@ -178,7 +178,7 @@ func (a *Adapter) HoldsInputMidTurn() bool {
 }
 
 func (a *Adapter) Capabilities() agent.Capabilities {
-	return agent.Capabilities{NativeApproval: true, ConversationIdentity: true, ImagesNeedIdle: true, WaitMCPReady: true, EffortlessModels: true}
+	return agent.Capabilities{NativeApproval: true, ConversationIdentity: true, ImagesNeedIdle: true, WaitMCPReady: true, EffortlessModels: true, ModelSwitch: true}
 }
 func (a *Adapter) ExactScheduleMode(info *pb.Session) string {
 	if info.Mode == pb.ApprovalMode_APPROVAL_MODE_UNSPECIFIED {
@@ -248,7 +248,7 @@ func EmailFingerprint(email string) string {
 
 // DoctorModels returns low-cost test model and effort settings.
 func (a *Adapter) DoctorModels() (string, string, string, string) {
-	return "gemini-3.8-flash", "low", "", ""
+	return "gemini-4-neon", "high", "gemini-4-carbon", "medium"
 }
 
 // DoctorModes returns the approval modes doctor cycles through.
@@ -303,6 +303,14 @@ func (a *Adapter) ValidTranscriptPath(path string, allowMissing bool) bool {
 	return agent.ValidTranscriptFile(a.home, "brain", path, allowMissing, func(rel string) bool {
 		return strings.HasSuffix(filepath.ToSlash(rel), "/.system_generated/logs/transcript.jsonl")
 	})
+}
+
+// ValidConversationTranscript checks the ID against the canonical path inside brain.
+func (a *Adapter) ValidConversationTranscript(id, path string, allowMissing bool) bool {
+	return id != "" && id != "." && id != ".." && filepath.Base(id) == id &&
+		agent.ValidTranscriptFile(a.home, "brain", path, allowMissing, func(rel string) bool {
+			return filepath.ToSlash(rel) == id+"/.system_generated/logs/transcript.jsonl"
+		})
 }
 
 func (a *Adapter) execEnv() []string {

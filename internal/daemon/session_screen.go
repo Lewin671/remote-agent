@@ -54,8 +54,9 @@ func (s *session) checkScreenContext(ctx context.Context) bool {
 		scr.PlanOpen = !s.running && inspector.PlanScreen(styled, s.planFacts)
 	}
 	if s.identityPending && s.identityResume && scr.IdentityError != "" {
-		s.identityFailed = true
-		s.pauseConversationQueueLocked("requested conversation was not found")
+		if !s.identityFailed {
+			s.blockIdentityLocked(errNativeIdentityBlocked.Error())
+		}
 	}
 	s.screen = scr
 	// Act only on a screen seen twice in a row, so that frames drawn
@@ -106,7 +107,7 @@ func (s *session) checkScreenContext(ctx context.Context) bool {
 	next, nextDetail := status, detail
 	switch {
 	case s.identityFailed:
-		next, nextDetail = pb.SessionStatus_SESSION_STATUS_BLOCKED, "恢复的对话身份不匹配；请在终端处理"
+		next, nextDetail = pb.SessionStatus_SESSION_STATUS_BLOCKED, errNativeIdentityBlocked.Error()
 	case s.identityPending:
 		next, nextDetail = pb.SessionStatus_SESSION_STATUS_STARTING, "等待 CLI 确认对话身份"
 	case scr.PlanOpen:
@@ -312,11 +313,17 @@ func (s *session) interruptBy(ctx context.Context, origin *pb.Origin) (bool, err
 	if err := ctx.Err(); err != nil {
 		return false, err
 	}
-	c, err := s.term.Control()
+	c, err := s.structuredControl(false)
 	if err != nil {
 		return false, err
 	}
 	defer c.Close()
+	if s.ag.Capabilities().ConversationIdentity {
+		if err := c.Hold(holdFor); err != nil {
+			return false, err
+		}
+		defer c.Release()
+	}
 	// Known before the key goes out: the transcript may record the end of
 	// the turn before the write returns.
 	s.mu.Lock()
@@ -329,7 +336,7 @@ func (s *session) interruptBy(ctx context.Context, origin *pb.Origin) (bool, err
 			s.interruptedBy = prev
 		}
 		s.mu.Unlock()
-		return true, err
+		return !errors.Is(err, agent.ErrNativeWriteRefused), err
 	}
 	return true, nil
 }
@@ -375,7 +382,7 @@ func (s *session) answerBy(ctx context.Context, questionID string, options []int
 		return err
 	}
 	defer s.ctlMu.Unlock()
-	c, err := s.term.Control()
+	c, err := s.structuredControl(false)
 	if err != nil {
 		return err
 	}

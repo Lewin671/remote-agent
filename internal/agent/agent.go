@@ -17,6 +17,7 @@ import (
 	"unicode/utf8"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"github.com/Lewin671/remote-agent/internal/i18n"
 )
 
 // Errors an adapter returns for conditions the caller can fix by waiting or
@@ -49,6 +50,10 @@ const HookTimeoutSeconds = 3600
 // has not finished appending yet. The parser leaves its state unchanged so the
 // daemon can retry this same line without recording a malformed-record skip.
 var ErrSourcePending = errors.New("CLI source data is not ready")
+
+// ErrMissingNativeIdentity prevents a resume from falling back to a new conversation.
+var ErrMissingNativeIdentity = errors.New(i18n.SessionNativeIdentityMissing("en"))
+
 var ErrDeliveryUnconfirmed = errors.New("native key delivery could not be confirmed; handle in terminal")
 
 // StatusLineFile holds the user's custom statusline configuration in the session dir.
@@ -508,6 +513,12 @@ type Hook struct {
 	// passes on (Claude Code), with HookEventName "StatusLine".
 	Status json.RawMessage `json:"status"`
 }
+
+// IdentityLaunchEnv and IdentityLaunchHeader identify the local CLI lifetime of a callback.
+const (
+	IdentityLaunchEnv    = "RA_IDENTITY_LAUNCH"
+	IdentityLaunchHeader = "Remote-Agent-Identity-Launch"
+)
 
 // HookEnvelope carries the event named by a configured hook command. Native
 // payloads remain opaque to both the local command and hook RPC.

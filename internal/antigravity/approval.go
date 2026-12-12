@@ -2,6 +2,7 @@ package antigravity
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"regexp"
@@ -238,6 +239,9 @@ func (a *Adapter) AnswerApproval(t agent.Term, h *agent.Hook, allow bool, consum
 		key = "1"
 	}
 	if err := t.Write([]byte(key)); err != nil {
+		if errors.Is(err, agent.ErrNativeWriteRefused) {
+			return err
+		}
 		return fmt.Errorf("%w: key write failed", agent.ErrDeliveryUnconfirmed)
 	}
 	_, err = agent.WaitFor(t, "native permission prompt consumption", func(screen string) bool {

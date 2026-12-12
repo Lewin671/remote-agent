@@ -2,6 +2,7 @@ package antigravity
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -127,6 +128,9 @@ func (a *Adapter) FullAccess(args []string) bool {
 	return a.launchPermission(args) == "always-proceed"
 }
 
+// FullAccessRequiresRestart marks full access as a launch-time native setting.
+func (a *Adapter) FullAccessRequiresRestart() bool { return true }
+
 func (a *Adapter) launchPermission(args []string) string {
 	for _, arg := range args {
 		if v, ok := strings.CutPrefix(arg, "--ra-tool-permission="); ok {
@@ -169,6 +173,10 @@ func (a *Adapter) DefaultMode(_ string) (mode pb.ApprovalMode, known, varies boo
 func (a *Adapter) Argv(l *agent.Launch) ([]string, error) {
 	if l.ForkOf != "" {
 		return nil, agent.ErrUnsupported
+	}
+
+	if l.Resume && strings.TrimSpace(l.SessionID) == "" {
+		return nil, agent.ErrMissingNativeIdentity
 	}
 
 	addonPath := filepath.Join(l.Dir, AddonDir)
@@ -247,9 +255,7 @@ func (a *Adapter) Argv(l *agent.Launch) ([]string, error) {
 	}
 
 	if l.Resume {
-		if l.SessionID != "" {
-			argv = append(argv, "--conversation", l.SessionID)
-		}
+		argv = append(argv, "--conversation", l.SessionID)
 		// Apply latest context overrides if present
 		args := resumeArgs(l.Args)
 		if l.Context != nil {
@@ -420,6 +426,33 @@ func filterValueFlag(args []string, name string) []string {
 		out = append(out, args[i])
 	}
 	return out
+}
+
+// ReplaceModelArgs returns the native launch arguments for the same session
+// with the requested model and effort. Antigravity has no safe in-session
+// model switch: /model changes the user's global settings. Remote Agent
+// therefore restarts the CLI against the same conversation with these args.
+func (a *Adapter) ReplaceModelArgs(args []string, model, effort string) ([]string, error) {
+	if model == "" {
+		return nil, errors.New("model is required")
+	}
+	if !agent.SafeModelValue.MatchString(model) {
+		return nil, fmt.Errorf("invalid model %q", model)
+	}
+	base, inlineEffort := a.SplitModelEffort(model)
+	if effort == "" {
+		effort = inlineEffort
+	}
+	if err := a.CheckEffort(effort); err != nil {
+		return nil, err
+	}
+	out := filterValueFlag(args, "--model")
+	out = filterValueFlag(out, "--effort")
+	out = append(out, "--model", base)
+	if effort != "" {
+		out = append(out, "--effort", effort)
+	}
+	return out, nil
 }
 
 // Resume keeps each flag's full value and every repeated add-dir, but drops
