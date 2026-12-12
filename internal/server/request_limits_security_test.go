@@ -193,7 +193,7 @@ func TestCompressedRPCBodyIsNotASmallRequest(t *testing.T) {
 		t.Fatalf("the compressed body is %d bytes, not a small one", body.Len())
 	}
 	for _, header := range []string{"Content-Encoding", "Connect-Content-Encoding", "Grpc-Encoding"} {
-		req, _ := http.NewRequest(http.MethodPost, ts.url+"/remoteagent.v1.ClientService/GetEvents", bytes.NewReader(body.Bytes()))
+		req, _ := http.NewRequest(http.MethodPost, ts.url+remoteagentv1connect.ClientServiceListMachinesProcedure, bytes.NewReader(body.Bytes()))
 		req.Header.Set("Content-Type", "application/proto")
 		req.Header.Set(header, "gzip")
 		res, err := (&http.Client{Timeout: 5 * time.Second}).Do(req)
@@ -207,5 +207,45 @@ func TestCompressedRPCBodyIsNotASmallRequest(t *testing.T) {
 	}
 	if len(ts.srv.smallRPCRequests) != 0 {
 		t.Fatal("a compressed body took a small request's slot")
+	}
+}
+
+func TestHeavyResponseRPCsUseLargePool(t *testing.T) {
+	ts := newTestServer(t)
+	var conns []net.Conn
+	defer func() {
+		for _, conn := range conns {
+			conn.Close()
+		}
+	}()
+	for range maxConcurrentRPCRequests {
+		conns = append(conns, slowRPCBody(t, ts.url))
+	}
+	deadline := time.Now().Add(10 * time.Second)
+	for len(ts.srv.rpcRequests) != maxConcurrentRPCRequests {
+		if time.Now().After(deadline) {
+			t.Fatal("slow request bodies did not fill large RPC pool")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	for _, proc := range []string{
+		remoteagentv1connect.ClientServiceGetEventsProcedure,
+		remoteagentv1connect.ClientServiceGetImageProcedure,
+		remoteagentv1connect.ClientServiceListRemoteSessionsProcedure,
+		remoteagentv1connect.RecoveryServiceGetRecoveryContextProcedure,
+	} {
+		req, _ := http.NewRequest(http.MethodPost, ts.url+proc, strings.NewReader(""))
+		req.Header.Set("Content-Type", "application/proto")
+		res, err := (&http.Client{Timeout: 5 * time.Second}).Do(req)
+		if err != nil {
+			t.Fatalf("%s: %v", proc, err)
+		}
+		res.Body.Close()
+		if res.StatusCode != http.StatusServiceUnavailable {
+			t.Fatalf("%s: small-body heavy-response RPC bypassed largeRPCPool (status %d)", proc, res.StatusCode)
+		}
+	}
+	if len(ts.srv.smallRPCRequests) != 0 {
+		t.Fatal("heavy-response RPC took a small pool slot")
 	}
 }

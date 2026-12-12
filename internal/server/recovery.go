@@ -17,6 +17,7 @@ import (
 	"connectrpc.com/connect"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
+	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -176,6 +177,12 @@ func (rs *recoveryService) accountByRecoveryKey(ctx context.Context, ed []byte) 
 	return account, publicKey, err
 }
 
+// maxRecoveryChainBytes bounds the total serialized security chain size held
+// in memory for GetRecoveryContext (and stored per account in security_states).
+const maxRecoveryChainBytes = 32 << 20
+
+var errRecoveryChainTooLarge = errors.New("recovery chain exceeds response byte budget")
+
 func (rs *recoveryService) chain(ctx context.Context, account string) ([]*pb.SecurityState, error) {
 	rows, err := rs.s.store.reader.QueryContext(ctx, `SELECT state, recovery FROM security_states WHERE account_id = ? ORDER BY epoch`, account)
 	if err != nil {
@@ -183,11 +190,21 @@ func (rs *recoveryService) chain(ctx context.Context, account string) ([]*pb.Sec
 	}
 	defer rows.Close()
 	var out []*pb.SecurityState
+	var used int
 	for rows.Next() {
 		var state, rec []byte
 		if err := rows.Scan(&state, &rec); err != nil {
 			return nil, err
 		}
+		itemBytes := protowire.SizeTag(1) + protowire.SizeBytes(len(state))
+		if len(rec) > 0 {
+			itemBytes += protowire.SizeTag(2) + protowire.SizeBytes(len(rec))
+		}
+		entryBytes := protowire.SizeTag(2) + protowire.SizeBytes(itemBytes)
+		if entryBytes > maxRecoveryChainBytes-used {
+			return nil, errRecoveryChainTooLarge
+		}
+		used += entryBytes
 		out = append(out, &pb.SecurityState{State: state, Recovery: rec})
 	}
 	return out, rows.Err()
@@ -275,6 +292,9 @@ func (rs *recoveryService) GetRecoveryContext(ctx context.Context, req *connect.
 		}
 	}
 	chain, err := rs.chain(ctx, account)
+	if errors.Is(err, errRecoveryChainTooLarge) {
+		return nil, errFull(err.Error())
+	}
 	if err != nil {
 		return nil, internal(err)
 	}

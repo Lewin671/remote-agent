@@ -45,7 +45,7 @@ func TestRPCAccountAdmissionBeforeBodyRead(t *testing.T) {
 			}), rpcBodyReadTimeout)
 			done := make(chan struct{}, tc.limit+1)
 			request := func(ctx context.Context, token string) *httptest.ResponseRecorder {
-				r := httptest.NewRequest(http.MethodPost, remoteagentv1connect.ClientServiceGetEventsProcedure, strings.NewReader("x"))
+				r := httptest.NewRequest(http.MethodPost, remoteagentv1connect.ClientServiceListMachinesProcedure, strings.NewReader("x"))
 				r.ContentLength = int64(tc.length)
 				r.Header.Set("Content-Type", "application/proto")
 				r.Header.Set("Authorization", "Bearer "+token)

@@ -229,11 +229,16 @@ func (s *Server) limitRPCRequestsWithWriteTimeouts(next http.Handler, readTimeou
 				admission.release()
 			}
 		}()
-		pool := largeRPCPool
-		if r.ContentLength >= 0 && r.ContentLength <= smallRPCBodyBytes && !compressedRPC(r.Header) {
-			pool = smallRPCPool
+		smallBody := r.ContentLength >= 0 && r.ContentLength <= smallRPCBodyBytes && !compressedRPC(r.Header)
+		if smallBody {
 			// The declared length is not trusted to bound the read.
 			r.Body = http.MaxBytesReader(response.ResponseWriter, r.Body, smallRPCBodyBytes)
+		}
+		// Classify by max(requestWeight, responseWeight): small-body RPCs that
+		// materialize large responses still use the bounded large RPC pool.
+		pool := largeRPCPool
+		if smallBody && !isLargeResponseRPC(r.URL.Path) {
+			pool = smallRPCPool
 		}
 		// Determine the account before waiting; cache the resolved device on
 		// the request context so authInterceptor avoids a duplicate DB lookup

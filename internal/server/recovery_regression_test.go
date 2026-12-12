@@ -324,3 +324,75 @@ func TestArchivedRecoveryDoesNotExposeChainToRemovedPhone(t *testing.T) {
 		t.Fatalf("removed phone read archived context: %v", err)
 	}
 }
+
+func TestRecoveryChainByteBudgetAndPutSecurityStateDiskLow(t *testing.T) {
+	ts, head, recKey, c := recoveryFixture(t)
+	ctx := context.Background()
+	pc := remoteagentv1connect.NewRecoveryServiceClient(http.DefaultClient, ts.url)
+
+	// 1. PutSecurityState during diskLow:
+	//    - non-urgent rotation (no removals, no pending recovery) is rejected with RELAY_DISK_LOW
+	//    - vetoing a pending recovery is allowed
+	//    - removing a compromised device is allowed
+	_, extraEd, _ := ed25519.GenerateKey(nil)
+	_, extraX, _ := deviceauth.NewXKey()
+	extraMember, err := devicesec.NewMember(extraEd.Public().(ed25519.PublicKey), extraX, devicesec.Client)
+	if err != nil {
+		t.Fatal(err)
+	}
+	newSec := bytes.Repeat([]byte{0x51}, 32)
+	addedState, err := deviceauth.BuildPairState(head, extraMember, extraX, c.secret, newSec, c.phoneEd, uint64(time.Now().UnixMilli()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := ts.putState(t, addedState); err != nil {
+		t.Fatal(err)
+	}
+	c.secret = newSec
+
+	ts.srv.diskLow.Store(true)
+	_, rotPub := newRecoveryKey(t, 0xe1)
+	nonUrgentRot, err := deviceauth.BuildRecoveryKeyRotation(addedState, c.secret, rotPub, c.phoneEd, uint64(time.Now().UnixMilli()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := ts.putState(t, nonUrgentRot); connect.CodeOf(err) != connect.CodeResourceExhausted {
+		t.Fatalf("non-urgent PutSecurityState succeeded under diskLow: %v", err)
+	}
+
+	// Submitting a recovery creates a pending row; vetoing it via rotation MUST succeed under diskLow.
+	recAttempt := buildRecovery(t, addedState, recKey, 0xe2)
+	_ = submitRecovery(t, pc, recAttempt)
+	if err := ts.putState(t, nonUrgentRot); err != nil {
+		t.Fatalf("recovery veto PutSecurityState blocked under diskLow: %v", err)
+	}
+
+	// Removing a device MUST also succeed under diskLow.
+	remSec := bytes.Repeat([]byte{0x52}, 32)
+	var kept []devicesec.Member
+	for _, m := range nonUrgentRot.Core.Members {
+		if m.ID != extraMember.ID {
+			kept = append(kept, m)
+		}
+	}
+	remState, err := deviceauth.BuildMembershipState(nonUrgentRot, kept, append(append([]string(nil), nonUrgentRot.Core.Removed...), extraMember.ID), c.secret, remSec, c.phoneEd, uint64(time.Now().UnixMilli()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := ts.putState(t, remState); err != nil {
+		t.Fatalf("device revocation PutSecurityState blocked under diskLow: %v", err)
+	}
+	ts.srv.diskLow.Store(false)
+
+	// 2. recoveryService.chain enforces maxRecoveryChainBytes without OOM.
+	blob := bytes.Repeat([]byte{0x41}, 1<<20) // 1 MiB synthetic row
+	for epoch := remState.Core.Epoch + 1; epoch <= remState.Core.Epoch+34; epoch++ {
+		if _, err := ts.srv.store.db.ExecContext(ctx, `INSERT INTO security_states (account_id, epoch, state, hash) VALUES (?, ?, ?, X'01')`, ts.acct(), epoch, blob); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rotKey, _ := newRecoveryKey(t, 0xe1)
+	if _, err := getRecoveryContext(t, pc, rotKey, mustPub(t, rotKey), ""); connect.CodeOf(err) != connect.CodeResourceExhausted {
+		t.Fatalf("oversized recovery chain was not rejected by byte budget: %v", err)
+	}
+}

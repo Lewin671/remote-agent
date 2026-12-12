@@ -416,6 +416,25 @@ func (t *tstore) commitSecurityStates(ctx context.Context, accepted []securityRo
 	if !advanced {
 		return last, nil, nil
 	}
+	// Under diskLow, still allow emergency revocations (removing a member or
+	// authority handoff) and recovery vetoes (while a pending recovery exists),
+	// while refusing non-urgent chain growth.
+	if t.isDiskLow() && len(removed) == 0 {
+		var pendingRecovery bool
+		if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM security_recovery WHERE account_id=? AND completed_ms=0 AND rejected_ms=0)`, t.acct).Scan(&pendingRecovery); err != nil {
+			return securityRow{}, nil, internal(err)
+		}
+		if !pendingRecovery {
+			return securityRow{}, nil, errFullReason("this relay is out of storage; try again later", pb.RelayErrorReason_RELAY_ERROR_REASON_RELAY_DISK_LOW)
+		}
+	}
+	var chainBytes int64
+	if err := tx.QueryRowContext(ctx, `SELECT COALESCE(SUM(LENGTH(state) + COALESCE(LENGTH(recovery), 0)), 0) FROM security_states WHERE account_id=?`, t.acct).Scan(&chainBytes); err != nil {
+		return securityRow{}, nil, internal(err)
+	}
+	if chainBytes > maxRecoveryChainBytes {
+		return securityRow{}, nil, relayError(connect.CodeResourceExhausted, errors.New("security chain is full"), pb.RelayErrorReason_RELAY_ERROR_REASON_SECURITY_CHAIN_FULL)
+	}
 	if _, err := tx.ExecContext(ctx, `UPDATE accounts SET recovery_ed=? WHERE id=?`, last.state.Core.RecoveryEd[:], t.acct); err != nil {
 		return securityRow{}, nil, internal(err)
 	}

@@ -40,6 +40,7 @@ func TestRPCWriteDeadlinePolicyAndLifetime(t *testing.T) {
 			{remoteagentv1connect.ClientServiceGetEventsProcedure, 60 * time.Second},
 			{remoteagentv1connect.ClientServiceGetImageProcedure, 60 * time.Second},
 			{remoteagentv1connect.ClientServiceListRemoteSessionsProcedure, 60 * time.Second},
+			{remoteagentv1connect.RecoveryServiceGetRecoveryContextProcedure, 60 * time.Second},
 			{"/v1/stream", 0}, {"/v1/term", 0}, {"/healthz", 0},
 		} {
 			s := &Server{rpcRequests: make(chan struct{}, maxConcurrentRPCRequests), smallRPCRequests: make(chan struct{}, maxConcurrentSmallRPCRequests)}
@@ -200,7 +201,7 @@ func TestHTTP2StalledRPCDeadlineIsStreamScoped(t *testing.T) {
 	case <-time.After(2 * time.Second):
 		t.Fatal("HTTP/2 stalled response retained its slot")
 	}
-	if len(ts.srv.smallRPCRequests) != 0 {
+	if len(ts.srv.rpcRequests) != 0 || len(ts.srv.smallRPCRequests) != 0 {
 		t.Fatal("HTTP/2 decoder slot leaked")
 	}
 	// Reuse the one HTTP/2 connection while the unread response remains open.

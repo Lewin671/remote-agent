@@ -18,15 +18,27 @@ const (
 	largeRPCResponseWriteTimeout = 60 * time.Second
 )
 
-func rpcWriteTimeout(procedure string, normal, large time.Duration) time.Duration {
+// isLargeResponseRPC classifies procedures whose responses can be megabytes
+// (event pages, images, session listings, or full security chains). They share
+// the large write deadline and the large RPC concurrency pool even when their
+// request body is tiny.
+func isLargeResponseRPC(procedure string) bool {
 	switch procedure {
 	case remoteagentv1connect.ClientServiceGetEventsProcedure,
 		remoteagentv1connect.ClientServiceGetImageProcedure,
-		remoteagentv1connect.ClientServiceListRemoteSessionsProcedure:
-		return large
+		remoteagentv1connect.ClientServiceListRemoteSessionsProcedure,
+		remoteagentv1connect.RecoveryServiceGetRecoveryContextProcedure:
+		return true
 	default:
-		return normal
+		return false
 	}
+}
+
+func rpcWriteTimeout(procedure string, normal, large time.Duration) time.Duration {
+	if isLargeResponseRPC(procedure) {
+		return large
+	}
+	return normal
 }
 
 // Connect serializes unary responses after its interceptor returns. Start
