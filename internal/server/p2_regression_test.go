@@ -239,11 +239,11 @@ func TestHubReadyBackpressureDoesNotKickExistingMachine(t *testing.T) {
 
 	// Saturate relay send-queue budget so Ready on a second connection fails h.send().
 	ts.srv.hub.queueMu.Lock()
-	ts.srv.hub.queueBytes = relaySendQueueBytes
+	ts.srv.hub.queueBytes += relaySendQueueBytes
 	ts.srv.hub.queueMu.Unlock()
 	defer func() {
 		ts.srv.hub.queueMu.Lock()
-		ts.srv.hub.queueBytes = 0
+		ts.srv.hub.queueBytes -= relaySendQueueBytes
 		ts.srv.hub.queueMu.Unlock()
 	}()
 
