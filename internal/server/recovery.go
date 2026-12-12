@@ -365,6 +365,15 @@ func (rs *recoveryService) SubmitRecovery(ctx context.Context, req *connect.Requ
 		return nil, internal(err)
 	}
 	defer tx.Rollback()
+	var status int
+	if err := tx.QueryRowContext(ctx, `SELECT status FROM accounts WHERE id = ?`, stmt.Account).Scan(&status); errors.Is(err, errNoRows) {
+		return nil, relayError(connect.CodeNotFound, errors.New("unknown account"), pb.RelayErrorReason_RELAY_ERROR_REASON_RECOVERY_INVALID)
+	} else if err != nil {
+		return nil, internal(err)
+	}
+	if status != accountActive {
+		return nil, relayError(connect.CodePermissionDenied, errSuspended, pb.RelayErrorReason_RELAY_ERROR_REASON_ACCOUNT_SUSPENDED)
+	}
 	existing, err := scanRecovery(tx.QueryRowContext(ctx, `SELECT `+recoveryColumns+` FROM security_recovery WHERE account_id = ?`, stmt.Account))
 	if err != nil && !errors.Is(err, errNoRows) {
 		return nil, internal(err)
@@ -441,8 +450,14 @@ func (rs *recoveryService) completeRecovery(ctx context.Context, req *connect.Re
 		return nil, relayError(connect.CodePermissionDenied, errors.New("bad recovery signature"), pb.RelayErrorReason_RELAY_ERROR_REASON_RECOVERY_INVALID)
 	}
 	acct, err := rs.s.store.account(ctx, row.account)
+	if errors.Is(err, errNoRows) {
+		return nil, relayError(connect.CodeNotFound, errors.New("unknown account"), pb.RelayErrorReason_RELAY_ERROR_REASON_RECOVERY_INVALID)
+	}
 	if err != nil {
 		return nil, internal(err)
+	}
+	if acct.status != accountActive {
+		return nil, relayError(connect.CodePermissionDenied, errSuspended, pb.RelayErrorReason_RELAY_ERROR_REASON_ACCOUNT_SUSPENDED)
 	}
 	if row.rejected != 0 {
 		return nil, relayError(connect.CodeFailedPrecondition, errors.New("the recovery was vetoed"), pb.RelayErrorReason_RELAY_ERROR_REASON_RECOVERY_REJECTED)
@@ -464,17 +479,33 @@ func (rs *recoveryService) completeRecovery(ctx context.Context, req *connect.Re
 		return nil, internal(err)
 	}
 	defer tx.Rollback()
+	var status int
+	var acctPub []byte
+	if err := tx.QueryRowContext(ctx, `SELECT status, public_key FROM accounts WHERE id = ?`, row.account).Scan(&status, &acctPub); errors.Is(err, errNoRows) {
+		return nil, relayError(connect.CodeNotFound, errors.New("unknown account"), pb.RelayErrorReason_RELAY_ERROR_REASON_RECOVERY_INVALID)
+	} else if err != nil {
+		return nil, internal(err)
+	}
+	if status != accountActive {
+		return nil, relayError(connect.CodePermissionDenied, errSuspended, pb.RelayErrorReason_RELAY_ERROR_REASON_ACCOUNT_SUSPENDED)
+	}
 	// The row may have changed since the check above; re-read it in the
-	// transaction and refuse if the veto won.
+	// transaction and refuse if the veto won, or answer idempotently if a
+	// concurrent completion already succeeded.
 	var completed, rejected int64
 	if err := tx.QueryRowContext(ctx, `SELECT completed_ms, rejected_ms FROM security_recovery WHERE recovery_id = ?`, req.Msg.RecoveryId).Scan(&completed, &rejected); err != nil {
+		if errors.Is(err, errNoRows) {
+			if aerr := tx.QueryRowContext(ctx, `SELECT completed_ms, rejected_ms FROM security_recovery_completed WHERE recovery_id = ?`, req.Msg.RecoveryId).Scan(&completed, &rejected); aerr == nil && completed != 0 {
+				return connect.NewResponse(&pb.CompleteRecoveryResponse{DeviceId: row.statement.NewAuthorityID, AccountPublicKey: acctPub}), nil
+			}
+		}
 		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("the recovery is stale"))
 	}
 	if rejected != 0 {
 		return nil, relayError(connect.CodeFailedPrecondition, errors.New("the recovery was vetoed"), pb.RelayErrorReason_RELAY_ERROR_REASON_RECOVERY_REJECTED)
 	}
 	if completed != 0 {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("the recovery is stale"))
+		return connect.NewResponse(&pb.CompleteRecoveryResponse{DeviceId: row.statement.NewAuthorityID, AccountPublicKey: acctPub}), nil
 	}
 	var headRaw []byte
 	if err := tx.QueryRowContext(ctx, `SELECT state FROM security_states WHERE account_id = ? ORDER BY epoch DESC LIMIT 1`, row.account).Scan(&headRaw); err != nil {
@@ -521,8 +552,16 @@ func (rs *recoveryService) completeRecovery(ctx context.Context, req *connect.Re
 			}
 		}
 	}
-	if err := registerRecoveredDevice(ctx, tx, row.account, row.statement.NewMember); err != nil {
-		return nil, internal(err)
+	revokedExistingID, err := registerRecoveredDevice(ctx, tx, row.account, row.statement.NewMember)
+	if err != nil {
+		switch {
+		case errors.Is(err, errDeviceRevoked):
+			return nil, connect.NewError(connect.CodeFailedPrecondition, err)
+		case errors.Is(err, errOtherAccount):
+			return nil, connect.NewError(connect.CodePermissionDenied, err)
+		default:
+			return nil, internal(err)
+		}
 	}
 	res, err = tx.ExecContext(ctx, `UPDATE security_recovery SET completed_ms = ? WHERE recovery_id = ? AND completed_ms = 0 AND rejected_ms = 0`,
 		nowMs(), req.Msg.RecoveryId)
@@ -541,6 +580,7 @@ func (rs *recoveryService) completeRecovery(ctx context.Context, req *connect.Re
 	}
 	rs.s.store.invalidateSecurityHead(row.account)
 	rs.s.store.bumpAuthEpoch()
+	rs.s.onDeviceTokensRevoked(revokedExistingID)
 	for _, old := range head.Core.Members {
 		if _, ok := row.state.Core.Member(old.ID); !ok {
 			rs.s.revokeStreams(old.ID)
@@ -549,7 +589,7 @@ func (rs *recoveryService) completeRecovery(ctx context.Context, req *connect.Re
 		}
 	}
 
-	return connect.NewResponse(&pb.CompleteRecoveryResponse{DeviceId: row.statement.NewAuthorityID, AccountPublicKey: acct.publicKey}), nil
+	return connect.NewResponse(&pb.CompleteRecoveryResponse{DeviceId: row.statement.NewAuthorityID, AccountPublicKey: acctPub}), nil
 }
 
 func checkRecoveryEpoch(epoch uint64) error {
@@ -568,35 +608,38 @@ func reqStatementRaw(s devicesec.RecoveryStatement) []byte {
 	return b
 }
 
-func registerRecoveredDevice(ctx context.Context, tx *sql.Tx, account string, m devicesec.Member) error {
+func registerRecoveredDevice(ctx context.Context, tx *sql.Tx, account string, m devicesec.Member) (string, error) {
 	var revoked int
 	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM revoked_devices WHERE id = ?`, m.ID).Scan(&revoked); err != nil {
-		return err
+		return "", err
 	}
 	if revoked != 0 {
-		return errDeviceRevoked
+		return "", errDeviceRevoked
 	}
 	reg, _ := proto.Marshal(&pb.DeviceRegistration{DevicePublicKey: m.EdPublic[:], Kind: pb.DeviceKind_DEVICE_KIND_CLIENT, CreatedMs: nowMs()})
 	var owner string
 	err := tx.QueryRowContext(ctx, `SELECT account_id FROM devices WHERE id = ?`, m.ID).Scan(&owner)
 	switch {
 	case err == nil && owner != account:
-		return errOtherAccount
+		return "", errOtherAccount
 	case err == nil:
 		if _, err := tx.ExecContext(ctx, `DELETE FROM tokens WHERE account_id = ? AND device_id = ?`, account, m.ID); err != nil {
-			return err
+			return "", err
 		}
 		_, err = tx.ExecContext(ctx, `UPDATE devices SET public_key = ?, kind = ?, registration = ?, signature = ? WHERE account_id = ? AND id = ?`,
 			m.EdPublic[:], int32(pb.DeviceKind_DEVICE_KIND_CLIENT), reg, []byte{}, account, m.ID)
 		if err == nil {
 			_, err = tx.ExecContext(ctx, `DELETE FROM machines WHERE account_id = ? AND id = ?`, account, m.ID)
 		}
-		return err
+		if err != nil {
+			return "", err
+		}
+		return m.ID, nil
 	case errors.Is(err, sql.ErrNoRows):
 		_, err = tx.ExecContext(ctx, `INSERT INTO devices (id, account_id, public_key, kind, registration, signature, created_ms) VALUES (?, ?, ?, ?, ?, ?, ?)`,
 			m.ID, account, m.EdPublic[:], int32(pb.DeviceKind_DEVICE_KIND_CLIENT), reg, []byte{}, nowMs())
-		return err
+		return "", err
 	default:
-		return err
+		return "", err
 	}
 }

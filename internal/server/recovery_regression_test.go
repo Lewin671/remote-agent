@@ -396,3 +396,172 @@ func TestRecoveryChainByteBudgetAndPutSecurityStateDiskLow(t *testing.T) {
 		t.Fatalf("oversized recovery chain was not rejected by byte budget: %v", err)
 	}
 }
+
+func TestCompleteRecoverySuspendedIdempotencyAndErrorMapping(t *testing.T) {
+	// 1. Suspended account cannot complete recovery (early + in-tx check) and
+	// returns CodePermissionDenied with ACCOUNT_SUSPENDED detail.
+	t.Run("suspended", func(t *testing.T) {
+		ts, head, oldRecovery, _ := recoveryFixture(t)
+		ctx := context.Background()
+		pc := remoteagentv1connect.NewRecoveryServiceClient(http.DefaultClient, ts.url)
+		rec := buildRecovery(t, head, oldRecovery, 0xf1)
+		id := submitRecovery(t, pc, rec)
+		if _, err := ts.srv.store.db.ExecContext(ctx, `UPDATE security_recovery SET ready_ms = 0 WHERE recovery_id = ?`, id); err != nil {
+			t.Fatal(err)
+		}
+		if err := ts.srv.store.setAccountStatus(ctx, ts.acct(), accountSuspended); err != nil {
+			t.Fatal(err)
+		}
+		label := append([]byte("ra3/recovery-complete\x00"), []byte(id)...)
+		_, err := pc.CompleteRecovery(ctx, connect.NewRequest(&pb.CompleteRecoveryRequest{RecoveryId: id, Signature: ed25519.Sign(rec.ed, label)}))
+		if connect.CodeOf(err) != connect.CodePermissionDenied {
+			t.Fatalf("suspended CompleteRecovery code = %v, want PermissionDenied (%v)", connect.CodeOf(err), err)
+		}
+		var gotReason pb.RelayErrorReason
+		if ce, ok := err.(*connect.Error); ok {
+			for _, d := range ce.Details() {
+				if det := devicesec.UnmarshalRelayErrorDetail(d.Type(), d.Bytes()); det != nil {
+					gotReason = det.Reason
+				}
+			}
+		}
+		if gotReason != pb.RelayErrorReason_RELAY_ERROR_REASON_ACCOUNT_SUSPENDED {
+			t.Fatalf("suspended CompleteRecovery reason = %v, want ACCOUNT_SUSPENDED", gotReason)
+		}
+	})
+
+	// 2. Concurrent CompleteRecovery racing into the write transaction both
+	// return idempotent success instead of CodeFailedPrecondition("the recovery is stale").
+	t.Run("concurrent-idempotent", func(t *testing.T) {
+		ts, head, oldRecovery, _ := recoveryFixture(t)
+		ctx := context.Background()
+		pc := remoteagentv1connect.NewRecoveryServiceClient(http.DefaultClient, ts.url)
+		rec := buildRecovery(t, head, oldRecovery, 0xf2)
+		id := submitRecovery(t, pc, rec)
+		if _, err := ts.srv.store.db.ExecContext(ctx, `UPDATE security_recovery SET ready_ms = 0 WHERE recovery_id = ?`, id); err != nil {
+			t.Fatal(err)
+		}
+		label := append([]byte("ra3/recovery-complete\x00"), []byte(id)...)
+		sig := ed25519.Sign(rec.ed, label)
+
+		// Hold the single writer briefly so both RPCs read completed_ms==0
+		// before either enters the write transaction.
+		tx, err := ts.srv.store.db.BeginTx(ctx, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		results := make(chan error, 2)
+		for range 2 {
+			go func() {
+				res, err := pc.CompleteRecovery(ctx, connect.NewRequest(&pb.CompleteRecoveryRequest{RecoveryId: id, Signature: sig}))
+				if err == nil && res.Msg.DeviceId != rec.member.ID {
+					results <- connect.NewError(connect.CodeInternal, nil)
+					return
+				}
+				results <- err
+			}()
+		}
+		time.Sleep(40 * time.Millisecond)
+		if err := tx.Rollback(); err != nil {
+			t.Fatal(err)
+		}
+		for range 2 {
+			if err := <-results; err != nil {
+				t.Fatalf("concurrent CompleteRecovery failed: %v", err)
+			}
+		}
+	})
+
+	// 3. errDeviceRevoked -> CodeFailedPrecondition, errOtherAccount -> CodePermissionDenied
+	// (never 500 CodeInternal).
+	t.Run("error-mapping", func(t *testing.T) {
+		ts, head, oldRecovery, _ := recoveryFixture(t)
+		ctx := context.Background()
+		pc := remoteagentv1connect.NewRecoveryServiceClient(http.DefaultClient, ts.url)
+		rec := buildRecovery(t, head, oldRecovery, 0xf3)
+		id := submitRecovery(t, pc, rec)
+		if _, err := ts.srv.store.db.ExecContext(ctx, `UPDATE security_recovery SET ready_ms = 0 WHERE recovery_id = ?`, id); err != nil {
+			t.Fatal(err)
+		}
+		label := append([]byte("ra3/recovery-complete\x00"), []byte(id)...)
+		req := &pb.CompleteRecoveryRequest{RecoveryId: id, Signature: ed25519.Sign(rec.ed, label)}
+
+		if _, err := ts.srv.store.db.ExecContext(ctx, `INSERT INTO revoked_devices (id, account_id, revoked_ms) VALUES (?, ?, 1)`, rec.member.ID, ts.acct()); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := pc.CompleteRecovery(ctx, connect.NewRequest(req)); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+			t.Fatalf("revoked recovered device code = %v, want FailedPrecondition (%v)", connect.CodeOf(err), err)
+		}
+
+		if _, err := ts.srv.store.db.ExecContext(ctx, `DELETE FROM revoked_devices WHERE id = ?`, rec.member.ID); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := ts.srv.store.db.ExecContext(ctx, `INSERT INTO accounts (id, public_key, plan, created_ms) VALUES ('other-acct', X'99', 'owner', 1)`); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := ts.srv.store.db.ExecContext(ctx, `INSERT INTO devices (id, account_id, public_key, kind, registration, signature, created_ms) VALUES (?, 'other-acct', X'01', 2, X'01', X'01', 1)`, rec.member.ID); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := pc.CompleteRecovery(ctx, connect.NewRequest(req)); connect.CodeOf(err) != connect.CodePermissionDenied {
+			t.Fatalf("cross-account recovered device code = %v, want PermissionDenied (%v)", connect.CodeOf(err), err)
+		}
+	})
+
+	// 4. If the recovered device already existed in this account (pre-registered
+	// member), CompleteRecovery wipes its tokens AND revokes its live stream.
+	t.Run("revokes-existing-device-streams", func(t *testing.T) {
+		ts := newTestServer(t)
+		ctx := context.Background()
+		if _, _, err := ts.register(t, ts.keys, pb.DeviceKind_DEVICE_KIND_CLIENT, "setup"); err != nil {
+			t.Fatal(err)
+		}
+		// Register a second client so it has a live stream, then rotate recovery
+		// key and recover TO that same device key.
+		cPriv, cID, err := ts.register(t, ts.keys, pb.DeviceKind_DEVICE_KIND_CLIENT, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		c := ts.authority(t)
+		oldRecovery, oldRecoveryPub := newRecoveryKey(t, 0xa9)
+		curHead, err := deviceauth.BuildRecoveryKeyRotation(c.states[len(c.states)-1], c.secret, oldRecoveryPub, c.phoneEd, uint64(time.Now().UnixMilli()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := ts.putState(t, curHead); err != nil {
+			t.Fatal(err)
+		}
+		stream := ts.stream(t, ts.login(t, cPriv, cID))
+		pc := remoteagentv1connect.NewRecoveryServiceClient(http.DefaultClient, ts.url)
+
+		m, ok := curHead.Core.Member(cID)
+		if !ok {
+			t.Fatal("client not in head")
+		}
+		var nextMembers []devicesec.Member
+		for _, mm := range curHead.Core.Members {
+			if mm.ID != curHead.Core.AuthorityID {
+				nextMembers = append(nextMembers, mm)
+			}
+		}
+		secret := bytes.Repeat([]byte{0x77}, 32)
+		_, newRecPub := newRecoveryKey(t, 0xf4)
+		state, stmt, err := deviceauth.BuildRecovery(curHead, m, nextMembers, secret, cPriv, oldRecovery, newRecPub, uint64(time.Now().UnixMilli()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		rb := recoveryBuild{state: state, stmt: stmt, ed: cPriv, member: m}
+		id := submitRecovery(t, pc, rb)
+		completeRecovery(t, ts, pc, id, rb)
+
+		rctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		defer cancel()
+		for {
+			if _, _, err := stream.ws.Read(rctx); err != nil {
+				if rctx.Err() != nil {
+					t.Fatal("existing device stream stayed open after CompleteRecovery deleted its tokens")
+				}
+				break
+			}
+		}
+	})
+}
