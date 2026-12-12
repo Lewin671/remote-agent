@@ -280,10 +280,16 @@ func (a *Adapter) Argv(l *agent.Launch) ([]string, error) {
 				args = setFlag(args, "--mode", l.Context.PermissionMode)
 			}
 		}
+		if slug := a.orchestratorLaunchSlug(args, l.Orchestrator, orch); slug != "" {
+			args = setFlag(args, "--model", slug)
+		}
 		argv = append(argv, args...)
 	} else {
 		// New session
 		args := filterArgs(l.Args, "--ra-tool-permission")
+		if slug := a.orchestratorLaunchSlug(args, l.Orchestrator, orch); slug != "" {
+			args = setFlag(args, "--model", slug)
+		}
 		argv = append(argv, args...)
 	}
 
@@ -396,6 +402,18 @@ func filterArgs(args []string, exclude ...string) []string {
 		}
 	}
 	return out
+}
+
+func flagValue(args []string, name string) string {
+	for i := 0; i < len(args); i++ {
+		if args[i] == name && i+1 < len(args) {
+			return args[i+1]
+		}
+		if v, ok := strings.CutPrefix(args[i], name+"="); ok {
+			return v
+		}
+	}
+	return ""
 }
 
 func setFlag(args []string, name, value string) []string {

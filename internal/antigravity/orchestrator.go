@@ -43,6 +43,11 @@ var (
 		"claude-opus-5-5":   "Claude Opus 5.5",
 		"claude-sonnet-5-5": "Claude Sonnet 5.5",
 	}
+	orchestratorPresetByPlanner = map[string]string{
+		"gemini-4-neon":   "gemini-pro-orchestrator-neon",
+		"gemini-4-carbon": "gemini-pro-orchestrator",
+		"gemini-4-argon":  "gemini-pro-orchestrator-argon",
+	}
 )
 
 type orchestratorSetting struct {
@@ -433,6 +438,72 @@ func (a *Adapter) formatOrchestratorSetting(sel *pb.OrchestratorSelection) *orch
 		return nil
 	}
 	return out
+}
+
+// orchestratorLaunchSlug aligns the --model orchestrator preset slug with the
+// selected Planner when the account exposes that preset (e.g. gemini-4-carbon
+// -> gemini-pro-orchestrator so agy's startup banner and statusLine display
+// "Orchestrator (Carbon)" instead of "Orchestrator (Neon)"). Returns "" when
+// no rewrite is needed or safe.
+func (a *Adapter) orchestratorLaunchSlug(args []string, sel *pb.OrchestratorSelection, orch *orchestratorSetting) string {
+	curModel := flagValue(args, "--model")
+	if !isOrchestratorSlug(curModel) {
+		return ""
+	}
+	plannerSlug := ""
+	if sel != nil {
+		plannerSlug = strings.TrimSpace(sel.PlannerModel)
+	}
+	if plannerSlug == "" && orch != nil && orch.Planner != "" {
+		name, _ := parseRoleDisplay(orch.Planner)
+		if _, ok := orchestratorPresetByPlanner[name]; ok {
+			plannerSlug = name
+		} else {
+			for slug, disp := range knownRoleDisplayNames {
+				if strings.EqualFold(name, disp) {
+					plannerSlug = slug
+					break
+				}
+			}
+		}
+	}
+	want, ok := orchestratorPresetByPlanner[plannerSlug]
+	if !ok || want == curModel {
+		return ""
+	}
+	a.models.mu.Lock()
+	cached := a.models.cached
+	aliases := a.models.rawAliases
+	a.models.mu.Unlock()
+	if cached != nil {
+		available := false
+		for _, slug := range aliases {
+			if slug == want {
+				available = true
+				break
+			}
+		}
+		if !available {
+			for _, m := range cached.Models {
+				if m.Slug == want {
+					available = true
+					break
+				}
+				if m.Orchestrator != nil {
+					for _, p := range m.Orchestrator.Presets {
+						if p.Slug == want {
+							available = true
+							break
+						}
+					}
+				}
+			}
+		}
+		if !available {
+			return ""
+		}
+	}
+	return want
 }
 
 func (a *Adapter) canFetchModels() bool {

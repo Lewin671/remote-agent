@@ -246,3 +246,116 @@ func TestEffortlessOrchestratorModelsRejectExplicitEffortAndClearOnResume(t *tes
 		t.Fatalf("resume kept --effort for effortless model: %v", resumed)
 	}
 }
+
+func TestOrchestratorLaunchSlugMatchesPlannerPreset(t *testing.T) {
+	home := t.TempDir()
+	mustWrite(t, filepath.Join(home, "settings.json"), []byte(`{"toolPermission":"request-review"}`))
+	a := launchTestAdapter(t, home)
+	// Seed dual-role catalog with all 3 presets in rawAliases (like real agy 1.5.30).
+	a.models.mu.Lock()
+	a.models.bin = a.Bin()
+	a.models.cached = &pb.ListModelsResponse{
+		Models: []*pb.ModelInfo{
+			{Slug: "gemini-4-neon", DisplayName: "Gemini 4 Neon"},
+			{Slug: "gemini-4-carbon", DisplayName: "Gemini 4 Carbon"},
+			{Slug: "claude-opus-5-5", DisplayName: "Claude Opus 5.5"},
+			{
+				Slug:        "gemini-pro-orchestrator-neon",
+				DisplayName: "Orchestrator",
+				Orchestrator: &pb.OrchestratorInfo{
+					Mode:       pb.OrchestratorMode_ORCHESTRATOR_MODE_DUAL_ROLE,
+					LaunchSlug: "gemini-pro-orchestrator-neon",
+				},
+			},
+		},
+	}
+	a.models.rawAliases = map[string]string{
+		"orchestrator":          "gemini-pro-orchestrator-neon",
+		"orchestrator (neon)":   "gemini-pro-orchestrator-neon",
+		"orchestrator (carbon)": "gemini-pro-orchestrator",
+		"orchestrator (argon)":  "gemini-pro-orchestrator-argon",
+	}
+	a.models.fetchedAt = time.Now()
+	a.models.mu.Unlock()
+
+	dir := t.TempDir()
+	// 1. Carbon planner -> rewrites --model to gemini-pro-orchestrator.
+	argv, err := a.Argv(&agent.Launch{
+		Dir:           dir,
+		Cwd:           "/workspace",
+		Args:          []string{"--model", "gemini-pro-orchestrator-neon", "--ra-tool-permission=always-proceed"},
+		Exe:           "/bin/remote-agent",
+		RemoteSession: "s-carbon",
+		Orchestrator: &pb.OrchestratorSelection{
+			PlannerModel:   "gemini-4-carbon",
+			PlannerEffort:  "high",
+			ExecutorModel:  "gemini-4-neon",
+			ExecutorEffort: "high",
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := flagValue(argv, "--model"); got != "gemini-pro-orchestrator" {
+		t.Fatalf("carbon planner launch --model = %q, want gemini-pro-orchestrator (argv=%v)", got, argv)
+	}
+
+	// 2. Resume preserves gemini-pro-orchestrator from saved agy-settings.json even if Context carries canonical slug.
+	resumed, err := a.Argv(&agent.Launch{
+		Dir:       dir,
+		Cwd:       "/workspace",
+		Args:      []string{"--model", "gemini-pro-orchestrator-neon", "--ra-tool-permission=always-proceed"},
+		Resume:    true,
+		SessionID: "conv-carbon",
+		Context:   &pb.TurnContext{Model: "gemini-pro-orchestrator-neon", PermissionMode: "auto"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := flagValue(resumed, "--model"); got != "gemini-pro-orchestrator" {
+		t.Fatalf("carbon planner resume --model = %q, want gemini-pro-orchestrator (argv=%v)", got, resumed)
+	}
+
+	// 3. Claude Opus 5.5 planner (no dedicated agy preset) keeps canonical launch slug.
+	opusArgv, err := a.Argv(&agent.Launch{
+		Dir:           t.TempDir(),
+		Cwd:           "/workspace",
+		Args:          []string{"--model", "gemini-pro-orchestrator-neon", "--ra-tool-permission=always-proceed"},
+		Exe:           "/bin/remote-agent",
+		RemoteSession: "s-opus",
+		Orchestrator: &pb.OrchestratorSelection{
+			PlannerModel:   "claude-opus-5-5",
+			PlannerEffort:  "high",
+			ExecutorModel:  "claude-sonnet-5-5",
+			ExecutorEffort: "medium",
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := flagValue(opusArgv, "--model"); got != "gemini-pro-orchestrator-neon" {
+		t.Fatalf("opus planner launch --model = %q, want gemini-pro-orchestrator-neon", got)
+	}
+
+	// 4. Single-preset account without gemini-pro-orchestrator never switches to unavailable slug.
+	a.models.mu.Lock()
+	a.models.rawAliases = map[string]string{"orchestrator (neon)": "gemini-pro-orchestrator-neon"}
+	a.models.mu.Unlock()
+	singleArgv, err := a.Argv(&agent.Launch{
+		Dir:           t.TempDir(),
+		Cwd:           "/workspace",
+		Args:          []string{"--model", "gemini-pro-orchestrator-neon", "--ra-tool-permission=always-proceed"},
+		Exe:           "/bin/remote-agent",
+		RemoteSession: "s-single",
+		Orchestrator: &pb.OrchestratorSelection{
+			PlannerModel:  "gemini-4-carbon",
+			PlannerEffort: "high",
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := flagValue(singleArgv, "--model"); got != "gemini-pro-orchestrator-neon" {
+		t.Fatalf("single-preset launch --model = %q, want gemini-pro-orchestrator-neon", got)
+	}
+}
