@@ -587,7 +587,9 @@ final class AppModel {
         }
         await host.setSessionRemovedHandler(cleanup)
         await host.setPersistClientPrefsHandler { [weak self] eff in
-            self?.settings.update { $0.theme = eff.theme.normalized }
+            if eff.theme != .unspecified {
+                self?.settings.update { $0.theme = eff.theme.normalized }
+            }
         }
         await host.reportAppearancePref(settings.settings.theme)
         await host.reportNotificationPref(supported: false)
@@ -757,7 +759,9 @@ final class AppModel {
                 await host.setAttachmentHandlers(imageCenter.handlers())
                 await host.setSharedFileHandlers(sharedCenter.handlers())
                 await host.setPersistClientPrefsHandler { eff in
-                    self?.settings.update { $0.theme = eff.theme.normalized }
+                    if eff.theme != .unspecified {
+                        self?.settings.update { $0.theme = eff.theme.normalized }
+                    }
                 }
                 await host.configureAttachments(
                     persistDrafts: true,

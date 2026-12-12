@@ -81,25 +81,30 @@ public final class SecurityExecutor: @unchecked Sendable {
         }
     }
 
-    private func enqueueOp(_ work: @escaping @Sendable () async -> PBCoreEvent) {
-        spawnAsync { [self] in await sendEvent(await work()) }
+    private func enqueueOp(_ work: @escaping @Sendable () async -> PBCoreEvent?) {
+        spawnAsync { [weak self] in
+            guard let self, let ev = await work() else { return }
+            await self.sendEvent(ev)
+        }
     }
 
     public func keyGenerate(_ eff: PBSecurityKeyGenerateEffect) {
-        enqueueOp { [self] in
+        enqueueOp { [weak self] in
+            guard let self else { return nil }
             var ev = PBSecurityKeyGeneratedEvent(); ev.opID = eff.opID
-            do { ev.publicKey = try store.generateKey(kind: eff.keyKind, slot: eff.slot, persist: eff.persist) }
+            do { ev.publicKey = try self.store.generateKey(kind: eff.keyKind, slot: eff.slot, persist: eff.persist) }
             catch { ev.error = coreErrorDetail(error) }
             return PBCoreEvent.with { $0.security.securityKeyGenerated = ev }
         }
     }
 
     public func keySign(_ eff: PBSecurityKeySignEffect) {
-        enqueueOp { [self] in
+        enqueueOp { [weak self] in
+            guard let self else { return nil }
             var ev = PBSecurityKeySignedEvent(); ev.opID = eff.opID
             if eff.message.isEmpty { ev.error = "empty message to sign" }
             else {
-                do { ev.signature = try store.signKey(kind: eff.keyKind == .unspecified ? .deviceEd : eff.keyKind, slot: eff.slot, message: eff.message) }
+                do { ev.signature = try self.store.signKey(kind: eff.keyKind == .unspecified ? .deviceEd : eff.keyKind, slot: eff.slot, message: eff.message) }
                 catch { ev.error = coreErrorDetail(error) }
             }
             return PBCoreEvent.with { $0.security.securityKeySigned = ev }
@@ -107,34 +112,37 @@ public final class SecurityExecutor: @unchecked Sendable {
     }
 
     public func keyAgree(_ eff: PBSecurityKeyAgreeEffect) {
-        enqueueOp { [self] in
+        enqueueOp { [weak self] in
+            guard let self else { return nil }
             var ev = PBSecurityKeyAgreedEvent(); ev.opID = eff.opID
-            do { ev.shared = try store.agreeKey(kind: eff.keyKind == .unspecified ? .deviceX : eff.keyKind, slot: eff.slot, peerPublic: eff.peerPublic) }
+            do { ev.shared = try self.store.agreeKey(kind: eff.keyKind == .unspecified ? .deviceX : eff.keyKind, slot: eff.slot, peerPublic: eff.peerPublic) }
             catch { ev.error = coreErrorDetail(error) }
             return PBCoreEvent.with { $0.security.securityKeyAgreed = ev }
         }
     }
 
     public func keyEncapsulate(_ eff: PBSecurityKeyEncapsulateEffect) {
-        enqueueOp { [self] in
+        enqueueOp { [weak self] in
+            guard let self else { return nil }
             var ev = PBSecurityKeyEncapsulatedEvent(); ev.opID = eff.opID
-            do { ev.pairs = try store.encapsulate(recipients: eff.recipients) }
+            do { ev.pairs = try self.store.encapsulate(recipients: eff.recipients) }
             catch { ev.error = coreErrorDetail(error) }
             return PBCoreEvent.with { $0.security.securityKeyEncapsulated = ev }
         }
     }
 
     public func keyDiscard(_ eff: PBSecurityKeyDiscardEffect) {
-        spawnAsync { [self] in store.discardKey(kind: eff.keyKind, slot: eff.slot) }
+        spawnAsync { [weak self] in self?.store.discardKey(kind: eff.keyKind, slot: eff.slot) }
     }
 
     public func storage(_ eff: PBSecurityStorageEffect) {
-        enqueueOp { [self] in
-            var res = store.executeStorage(eff)
+        enqueueOp { [weak self] in
+            guard let self else { return nil }
+            var res = self.store.executeStorage(eff)
             if eff.op == .readBootstrap && res.loginToken.isEmpty {
-                let (server, deviceId) = lock.withLock { (defaultServer, defaultDeviceId) }
+                let (server, deviceId) = self.lock.withLock { (self.defaultServer, self.defaultDeviceId) }
                 if !server.isEmpty && !deviceId.isEmpty,
-                   let saved = store.loadLoginToken(server: server, deviceId: deviceId),
+                   let saved = self.store.loadLoginToken(server: server, deviceId: deviceId),
                    !saved.token.isEmpty
                 {
                     res.loginToken = saved.token
@@ -331,20 +339,23 @@ public final class SecurityExecutor: @unchecked Sendable {
         return false
     }
 
+    #if DEBUG
+    var inFlightTaskCountForTesting: Int {
+        lock.withLock { inFlightTasks.count }
+    }
+    #endif
+
     private func spawnAsync(_ work: @escaping @Sendable () async -> Void) {
-        let isClosed = lock.withLock { closed }
-        if isClosed { return }
         let id = UUID()
-        let task = Task { [weak self] in
-            await work()
-            _ = self?.lock.withLock { self?.inFlightTasks.removeValue(forKey: id) }
-        }
         lock.withLock {
-            if closed {
-                task.cancel()
-            } else {
-                inFlightTasks[id] = task
+            guard !closed else { return }
+            let task = Task { [weak self] in
+                defer {
+                    _ = self?.lock.withLock { self?.inFlightTasks.removeValue(forKey: id) }
+                }
+                await work()
             }
+            inFlightTasks[id] = task
         }
     }
 

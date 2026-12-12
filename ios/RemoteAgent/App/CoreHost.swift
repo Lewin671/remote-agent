@@ -80,12 +80,30 @@ final class CoreScreens {
         case session(String)
         case sessionDraft(String)
         case scheduleStrip(String)
+
+        var isAccountScoped: Bool {
+            switch self {
+            case .appRoot, .onboarding, .exitConfirm:
+                return false
+            case .home, .connection, .addDevice, .accountSecurity, .handoff,
+                 .projectDetail, .manageProjects, .dirPicker, .newSession,
+                 .schedules, .scheduleDetail, .scheduleForm, .settings,
+                 .machineStatus, .machineSettings, .quota, .usageView,
+                 .devices, .clientDetail, .directDiagnostics,
+                 .session, .sessionDraft, .scheduleStrip:
+                return true
+            }
+        }
     }
 
     @ObservationIgnored private var appliedRenderSeq: [RenderSlot: UInt64] = [:]
+    @ObservationIgnored private var accountRenderFloorSeq: UInt64 = 0
 
-    /// Rejects stale snapshots that resumed after a newer CoreHost render already published.
+    /// Rejects stale snapshots that resumed after a newer CoreHost render or account reset already published.
     func acceptRender(_ slot: RenderSlot, seq: UInt64) -> Bool {
+        if slot.isAccountScoped && seq < accountRenderFloorSeq {
+            return false
+        }
         if let prev = appliedRenderSeq[slot], seq < prev {
             return false
         }
@@ -93,7 +111,15 @@ final class CoreScreens {
         return true
     }
 
-    func resetAccountViews() {
+    func resetAccountViews(floorSeq: UInt64 = 0) {
+        if floorSeq > accountRenderFloorSeq {
+            accountRenderFloorSeq = floorSeq
+        }
+        if floorSeq > 0 {
+            appliedRenderSeq = appliedRenderSeq.filter { slot, seq in
+                !slot.isAccountScoped || seq >= accountRenderFloorSeq
+            }
+        }
         home = PBCoreHomeViewModel()
         connection = PBConnectionViewModel()
         addDevice = PBAddDeviceViewModel()
@@ -169,6 +195,8 @@ actor CoreHost {
     var securityCallbacks = SecurityHostCallbacks()
     let closedFlag: OSAllocatedUnfairLock<Bool>
     let lifecycleChain = SerialChain()
+    nonisolated let securityCallbackChain = SerialChain()
+    let accountGenLock = OSAllocatedUnfairLock<UInt64>(initialState: 0)
     let onboardingEditSeqLock = OSAllocatedUnfairLock<UInt64>(initialState: 0)
     let screens: CoreScreens
     var defaults: ScopeDefaults
@@ -320,6 +348,14 @@ actor CoreHost {
         self.unitFloatPool = (0..<16).map { _ in Double.random(in: 0..<1) }
     }
 
+    @discardableResult
+    private func bumpAccountGeneration() -> UInt64 {
+        accountGeneration &+= 1
+        let next = accountGeneration
+        accountGenLock.withLock { $0 = next }
+        return next
+    }
+
     func attachAccount(
         executor: any CoreHostExecutor,
         account: Account,
@@ -328,7 +364,7 @@ actor CoreHost {
         sharedFileStore: SharedFileStore
     ) async {
         guard !closed else { return }
-        accountGeneration &+= 1
+        bumpAccountGeneration()
         self.executor = executor
         self.accountBox.withLock { $0 = account }
         self.defaults = defaults
@@ -346,7 +382,7 @@ actor CoreHost {
         hooksInstalled = false
         attachmentConfigured = false
         accountDeletionOpen = false
-        accountGeneration &+= 1
+        bumpAccountGeneration()
         let leavingExecutor = executor
         executor = nil
         accountBox.withLock { $0 = Account(server: "", deviceId: "", accountId: "") }
@@ -356,6 +392,8 @@ actor CoreHost {
         attachmentHandlers = nil
         onSessionRemoved = nil
         onPersistClientPrefs = nil
+        onNavigate = { _ in }
+        onScheduleNavigate = { _ in }
         usageHydratedMachines.removeAll()
         sessionWatches.removeAll()
         sessionWatchOrder.removeAll()
@@ -388,8 +426,9 @@ actor CoreHost {
             old.detachDirectStreams()
             await old.close()
         }
-        await MainActor.run { [screens] in
-            screens.resetAccountViews()
+        let floorSeq = nextRenderSeq()
+        await MainActor.run { [screens, floorSeq] in
+            screens.resetAccountViews(floorSeq: floorSeq)
         }
     }
 
@@ -421,6 +460,10 @@ actor CoreHost {
     nonisolated func lifecycleIdleForTesting() async {
         await lifecycleChain.drain()
     }
+
+    nonisolated func securityCallbacksIdleForTesting() async {
+        await securityCallbackChain.drain()
+    }
     #endif
 
     nonisolated func start() { enqueueLifecycle { await $0.startAsync() } }
@@ -440,6 +483,7 @@ actor CoreHost {
     nonisolated func close() {
         closedFlag.withLock { $0 = true }
         lifecycleChain.cancelPending()
+        securityCallbackChain.cancelPending()
         Task { await self.closeAsync() }
     }
 
@@ -576,8 +620,9 @@ actor CoreHost {
         guard !closed else { return }
         closed = true
         closedFlag.withLock { $0 = true }
+        securityCallbackChain.cancelPending()
         started = false
-        accountGeneration &+= 1
+        bumpAccountGeneration()
         let leavingExecutor = executor
         executor = nil
         clockTask?.cancel()
@@ -588,6 +633,10 @@ actor CoreHost {
         cancelIOTasks()
         sharedFileHandlers = nil
         attachmentHandlers = nil
+        onSessionRemoved = nil
+        onPersistClientPrefs = nil
+        onNavigate = { _ in }
+        onScheduleNavigate = { _ in }
         let pendingRetry = retryNowWaiters
         retryNowWaiters.removeAll()
         for list in pendingRetry.values {
@@ -818,6 +867,7 @@ actor CoreHost {
 
     func renderTargets(_ targets: Set<PBCoreScreenTarget>, fromRender: Bool = false) async {
         guard !closed else { return }
+        let gen = accountGeneration
         var homeVM: PBCoreHomeViewModel?
         var projectVM: PBCoreProjectViewModel?
         var newSessionVM: PBCoreNewSessionViewModel?
@@ -990,23 +1040,25 @@ actor CoreHost {
             }
         }
 
+        guard !closed, accountGeneration == gen else { return }
         let seq = nextRenderSeq()
 
         await MainActor.run { [
-            screens, seq, homeVM, connectionVM, appRootVM, onboardingVM, addDeviceVM,
+            screens, seq, gen, accountGenLock, homeVM, connectionVM, appRootVM, onboardingVM, addDeviceVM,
             accountSecurityVM, handoffVM, exitConfirmVM, projectVM, dirPickerVMs, newSessionVM,
             schedulesVM, scheduleDetailVM, scheduleFormVM,
             settingsVM, machineStatusVM, machineSettingsVM, quotaVM, usageVM, devicesVM, clientDetailVM,
             directDiagnosticsVM, sessionVMs, sessionDraftVMs, scheduleStripVMs
         ] in
-            if let homeVM, screens.acceptRender(.home, seq: seq) { screens.home = homeVM }
-            if let connectionVM, screens.acceptRender(.connection, seq: seq) { screens.connection = connectionVM }
             if let appRootVM, screens.acceptRender(.appRoot, seq: seq) { screens.appRoot = appRootVM }
             if let onboardingVM, screens.acceptRender(.onboarding, seq: seq) { screens.onboarding = onboardingVM }
+            if let exitConfirmVM, screens.acceptRender(.exitConfirm, seq: seq) { screens.exitConfirm = exitConfirmVM }
+            guard accountGenLock.withLock({ $0 == gen }) else { return }
+            if let homeVM, screens.acceptRender(.home, seq: seq) { screens.home = homeVM }
+            if let connectionVM, screens.acceptRender(.connection, seq: seq) { screens.connection = connectionVM }
             if let addDeviceVM, screens.acceptRender(.addDevice, seq: seq) { screens.addDevice = addDeviceVM }
             if let accountSecurityVM, screens.acceptRender(.accountSecurity, seq: seq) { screens.accountSecurity = accountSecurityVM }
             if let handoffVM, screens.acceptRender(.handoff, seq: seq) { screens.handoff = handoffVM }
-            if let exitConfirmVM, screens.acceptRender(.exitConfirm, seq: seq) { screens.exitConfirm = exitConfirmVM }
             if let projectVM {
                 if projectVM.hasDetail, screens.acceptRender(.projectDetail, seq: seq) { screens.projectDetail = projectVM.detail }
                 if projectVM.hasManage, screens.acceptRender(.manageProjects, seq: seq) { screens.manageProjects = projectVM.manage }
@@ -1063,6 +1115,7 @@ actor CoreHost {
 
     func refreshSessionViews(for sessionIDs: Set<String>) async {
         guard !closed else { return }
+        let gen = accountGeneration
         var updates: [String: PBSessionViewModel] = [:]
         for sid in sessionIDs {
             guard let window = effectiveSessionWindow(for: sid) else { continue }
@@ -1072,9 +1125,10 @@ actor CoreHost {
                 updates[sid] = vm
             }
         }
-        guard !updates.isEmpty else { return }
+        guard !updates.isEmpty, !closed, accountGeneration == gen else { return }
         let seq = nextRenderSeq()
-        await MainActor.run { [screens, seq, updates] in
+        await MainActor.run { [screens, seq, gen, accountGenLock, updates] in
+            guard accountGenLock.withLock({ $0 == gen }) else { return }
             for (sid, vm) in updates where screens.acceptRender(.session(sid), seq: seq) {
                 screens.sessions[sid] = vm
                 if vm.composer.hasDraft, screens.acceptRender(.sessionDraft(sid), seq: seq) {

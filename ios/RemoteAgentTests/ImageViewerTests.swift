@@ -165,5 +165,30 @@ import UIKit
         // Other slots track their own high-water marks independently.
         #expect(screens.acceptRender(.home, seq: 1))
     }
+
+    @Test func resetAccountViewsFloorSeqRejectsOlderAccountSnapshotsOnly() {
+        let screens = CoreScreens()
+        #expect(screens.acceptRender(.home, seq: 3))
+        #expect(screens.acceptRender(.session("s-old"), seq: 3))
+        #expect(screens.acceptRender(.appRoot, seq: 3))
+
+        screens.resetAccountViews(floorSeq: 5)
+
+        // Stale account-scoped slots (including previously unseen dynamic keys) are rejected.
+        #expect(!screens.acceptRender(.home, seq: 4))
+        #expect(!screens.acceptRender(.session("s-old"), seq: 4))
+        #expect(!screens.acceptRender(.session("s-unseen"), seq: 4))
+        #expect(!screens.acceptRender(.dirPicker("p1"), seq: 4))
+        #expect(!screens.acceptRender(.scheduleStrip("s-old"), seq: 4))
+
+        // App-wide non-account slots remain unaffected by account reset.
+        #expect(screens.acceptRender(.appRoot, seq: 4))
+        #expect(screens.acceptRender(.onboarding, seq: 1))
+        #expect(screens.acceptRender(.exitConfirm, seq: 1))
+
+        // Newer renders at or above floorSeq are accepted.
+        #expect(screens.acceptRender(.home, seq: 5))
+        #expect(screens.acceptRender(.session("s-new"), seq: 6))
+    }
     #endif
 }

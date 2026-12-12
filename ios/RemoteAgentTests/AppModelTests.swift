@@ -1288,6 +1288,123 @@ func withHarness<T>(
             }
         }
     }
+
+    @Test func securityLifecycleCallbacksExecuteInStrictFIFOOrder() async throws {
+        let screens = CoreScreens()
+        let firstStarted = SignalCounter()
+        let releaseFirst = SignalCounter()
+        let order = OSAllocatedUnfairLock<[String]>(initialState: [])
+
+        let host = try CoreHost.singleCore(
+            store: MemorySecurityStoreV4(),
+            http: HTTP(),
+            allowPlainHttp: true,
+            screens: screens,
+            callbacks: CoreHost.SecurityHostCallbacks(
+                onUnregisterPushOnExit: { _ in
+                    order.withLock { $0.append("unregister") }
+                },
+                onClearAccountCaches: { _ in
+                    order.withLock { $0.append("clear") }
+                },
+                onAccountRuntimeChanged: { _ in
+                    order.withLock { $0.append("runtime") }
+                },
+                onPersistLastServer: { _ in
+                    order.withLock { $0.append("persist:start") }
+                    firstStarted.signal()
+                    try? await releaseFirst.wait(atLeast: 1)
+                    order.withLock { $0.append("persist:end") }
+                }
+            )
+        )
+        await withAsyncCleanup({ await host.closeAsync() }) {
+            await host.processEffectBatchForTesting([
+                PBCoreEffect.with { $0.security.persistLastServer.server = "https://example.com" },
+                PBCoreEffect.with { $0.security.unregisterPushOnExit.opID = 1 },
+                PBCoreEffect.with { $0.security.clearAccountCaches_p.opID = 2 },
+                PBCoreEffect.with { $0.security.accountRuntimeChanged.active = false },
+            ])
+            try await firstStarted.wait(atLeast: 1)
+            // Later callbacks must wait until the earlier callback finishes.
+            #expect(order.withLock { $0 } == ["persist:start"])
+            releaseFirst.signal()
+            await host.securityCallbacksIdleForTesting()
+            #expect(order.withLock { $0 } == ["persist:start", "persist:end", "unregister", "clear", "runtime"])
+        }
+    }
+
+    @Test func detachAccountAndCloseReleaseNavigationHandlers() async throws {
+        final class Sentinel: Sendable {}
+        let screens = CoreScreens()
+        let host = try CoreHost.singleCore(
+            store: MemorySecurityStoreV4(),
+            http: HTTP(),
+            allowPlainHttp: true,
+            screens: screens
+        )
+        await withAsyncCleanup({ await host.closeAsync() }) {
+            weak var weakNav1: Sentinel?
+            weak var weakSched1: Sentinel?
+            do {
+                let s1 = Sentinel()
+                let s2 = Sentinel()
+                weakNav1 = s1
+                weakSched1 = s2
+                await host.setNavigateHandler { _ in _ = s1 }
+                await host.setScheduleNavigateHandler { _ in _ = s2 }
+            }
+            #expect(weakNav1 != nil)
+            #expect(weakSched1 != nil)
+
+            await host.detachAccount()
+            #expect(weakNav1 == nil)
+            #expect(weakSched1 == nil)
+
+            weak var weakNav2: Sentinel?
+            weak var weakSched2: Sentinel?
+            do {
+                let s1 = Sentinel()
+                let s2 = Sentinel()
+                weakNav2 = s1
+                weakSched2 = s2
+                await host.setNavigateHandler { _ in _ = s1 }
+                await host.setScheduleNavigateHandler { _ in _ = s2 }
+            }
+            #expect(weakNav2 != nil)
+            #expect(weakSched2 != nil)
+
+            await host.closeAsync()
+            #expect(weakNav2 == nil)
+            #expect(weakSched2 == nil)
+        }
+    }
+
+    @Test func persistClientPrefsWithUnspecifiedThemePreservesCurrentTheme() async throws {
+        try await withHarness { h in
+            try await h.activateSyntheticAccount()
+            h.settings.update { $0.theme = .dark }
+            #expect(h.settings.settings.theme == .dark)
+
+            await h.model.coreHost.processEffectBatchForTesting([
+                PBCoreEffect.with {
+                    $0.storage.persistClientPrefs = .with {
+                        $0.theme = .unspecified
+                    }
+                },
+            ])
+            #expect(h.settings.settings.theme == .dark)
+
+            await h.model.coreHost.processEffectBatchForTesting([
+                PBCoreEffect.with {
+                    $0.storage.persistClientPrefs = .with {
+                        $0.theme = .light
+                    }
+                },
+            ])
+            #expect(h.settings.settings.theme == .light)
+        }
+    }
 }
 
 @Suite(.timeLimit(.minutes(1))) struct StorageQueuePriorityTests {

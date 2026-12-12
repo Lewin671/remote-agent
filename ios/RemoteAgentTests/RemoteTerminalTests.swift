@@ -1150,4 +1150,37 @@ import UIKit
         scheduler.drain()
         #expect(t.ui.phase == .live)
     }
+
+    @Test func disposeReleasesLinkAndBreaksRetainCycle() {
+        final class Token: Sendable {}
+        weak var weakTerminal: RemoteTerminal?
+        weak var weakToken: Token?
+        do {
+            let token = Token()
+            weakToken = token
+            let t = RemoteTerminal()
+            weakTerminal = t
+            let driver = CoreHistoryDriver()
+            t.use(
+                RemoteTerminal.Link(
+                    open: { _ in
+                        _ = token
+                        throw CancellationError()
+                    },
+                    foreground: { false },
+                    hold: { _ in UUID() },
+                    release: { _ in },
+                    reportStream: { event in driver.sendStream(event) },
+                    subscribeReopen: { _, handler in driver.subscribeReopen(handler) },
+                    sendHistory: { id, kind, rawPage in driver.send(terminalID: id, kind: kind, rawPage: rawPage) },
+                    subscribeHistory: { _, onRequest, onUpdated in driver.subscribe(onRequest: onRequest, onUpdated: onUpdated) }
+                ),
+                sessionId: "s-dispose",
+                autoStart: false
+            )
+            t.dispose()
+        }
+        #expect(weakTerminal == nil)
+        #expect(weakToken == nil)
+    }
 }

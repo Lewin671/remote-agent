@@ -599,6 +599,7 @@ final class RemoteTerminal {
         link?.sendHistory(terminalId, .disposed, nil)
         sendStream { $0.kind = .disposed }
         history = TerminalHistoryState()
+        link = nil
     }
 
     private func drop() {

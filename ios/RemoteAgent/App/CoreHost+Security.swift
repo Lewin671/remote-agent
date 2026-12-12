@@ -495,17 +495,26 @@ extension CoreHost {
 
         case .unregisterPushOnExit(let exitEff):
             let handler = securityCallbacks.onUnregisterPushOnExit
-            Task { await handler(exitEff) }
+            securityCallbackChain.run { [weak self] in
+                guard let self, !self.closedFlag.withLock({ $0 }) else { return }
+                await handler(exitEff)
+            }
             return true
 
         case .clearAccountCaches_p(let clearEff):
             let handler = securityCallbacks.onClearAccountCaches
-            Task { await handler(clearEff) }
+            securityCallbackChain.run { [weak self] in
+                guard let self, !self.closedFlag.withLock({ $0 }) else { return }
+                await handler(clearEff)
+            }
             return true
 
         case .accountRuntimeChanged(let runtimeEff):
             let handler = securityCallbacks.onAccountRuntimeChanged
-            Task { await handler(runtimeEff) }
+            securityCallbackChain.run { [weak self] in
+                guard let self, !self.closedFlag.withLock({ $0 }) else { return }
+                await handler(runtimeEff)
+            }
             return true
 
         case .dismissUpgradeNotice:
@@ -514,7 +523,11 @@ extension CoreHost {
 
         case .persistLastServer(let srvEff):
             let handler = securityCallbacks.onPersistLastServer
-            Task { await handler(srvEff.server) }
+            let server = srvEff.server
+            securityCallbackChain.run { [weak self] in
+                guard let self, !self.closedFlag.withLock({ $0 }) else { return }
+                await handler(server)
+            }
             return true
 
         default:

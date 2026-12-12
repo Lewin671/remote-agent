@@ -10,26 +10,6 @@ import RAProto
 import SwiftUI
 import UIKit
 
-/// The previews, decoded once and kept while there is memory for them.
-@MainActor
-private enum ChatPreviews {
-    private static let cache: NSCache<NSString, UIImage> = {
-        let c = NSCache<NSString, UIImage>()
-        c.countLimit = 200
-        return c
-    }()
-
-    /// The preview embedded in an image view; nil without one or when it does not decode.
-    static func image(_ image: PBSessionImageView) -> UIImage? {
-        if image.preview.isEmpty { return nil }
-        let key = "\(image.imageID)/\(image.preview.count)/\(image.displayName)" as NSString
-        if let held = cache.object(forKey: key) { return held }
-        guard let decoded = UIImage(data: image.preview) else { return nil }
-        cache.setObject(decoded, forKey: key)
-        return decoded
-    }
-}
-
 private func clampedAspect(_ image: PBSessionImageView) -> CGFloat {
     image.clampedAspectRatio > 0 ? CGFloat(image.clampedAspectRatio) : 1
 }
@@ -94,6 +74,7 @@ private struct ChatThumb: View {
     let image: PBSessionImageView
     let more: Int
     let onOpen: () -> Void
+    @Environment(AccountContext.self) private var context
 
     private func badge(_ text: String) -> some View {
         Text(text).font(.caption2).ink(Color.white).lineLimit(1)
@@ -103,7 +84,11 @@ private struct ChatThumb: View {
     }
 
     var body: some View {
-        let preview = ChatPreviews.image(image)
+        let preview = ImageCenter.of(context).preview(
+            imageID: image.imageID,
+            displayName: image.displayName,
+            data: image.preview
+        )
         Button(action: onOpen) {
             DS.fill
                 .overlay {
@@ -149,12 +134,17 @@ struct GeneratedCard: View {
     let item: PBSessionGeneratedImagesItem
     let onOpen: (Int) -> Void
     @Environment(ChatOpen.self) private var open
+    @Environment(AccountContext.self) private var context
 
     var body: some View {
         let isOpen = open.isOpen(key)
         VStack(alignment: .leading, spacing: 8) {
             ForEach(Array(item.imageViews.enumerated()), id: \.offset) { i, image in
-                let preview = ChatPreviews.image(image)
+                let preview = ImageCenter.of(context).preview(
+                    imageID: image.imageID,
+                    displayName: image.displayName,
+                    data: image.preview
+                )
                 Button {
                     onOpen(i)
                 } label: {

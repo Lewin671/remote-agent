@@ -700,4 +700,44 @@ private final class TimeoutInspectRPCProtocol: URLProtocol, @unchecked Sendable 
             "removeMachine:m1",
         ])
     }
+
+    @Test func spawnAsyncDoesNotLeakCompletedTasksOrRetainExecutor() async throws {
+        weak var weakExec: SecurityExecutor?
+        do {
+            let store = MemorySecurityStoreV4()
+            let mailbox = Mailbox<PBCoreEvent>()
+            let exec = SecurityExecutor(store: store, http: HTTP()) { ev in
+                mailbox.put(ev)
+            }
+            weakExec = exec
+
+            let count = 200
+            for i in 1...count {
+                exec.keyGenerate(.with {
+                    $0.opID = UInt64(i)
+                    $0.keyKind = .deviceEd
+                    $0.slot = "slot-\(i)"
+                    $0.persist = false
+                })
+                exec.keyDiscard(.with {
+                    $0.keyKind = .deviceEd
+                    $0.slot = "slot-\(i)"
+                })
+            }
+            for _ in 1...count {
+                let ev = try await mailbox.take()
+                #expect(ev.security.securityKeyGenerated.error.isEmpty)
+            }
+            while exec.inFlightTaskCountForTesting > 0 {
+                try Task.checkCancellation()
+                await Task.yield()
+            }
+            #expect(exec.inFlightTaskCountForTesting == 0)
+        }
+        while weakExec != nil {
+            try Task.checkCancellation()
+            await Task.yield()
+        }
+        #expect(weakExec == nil)
+    }
 }

@@ -86,8 +86,8 @@ struct TerminalPane: View {
     }
 
     private func start() {
-        let (remote, app, sid, core, host, queue) = (
-            context.remote, model, sessionId, context.core, context.coreHost, coreQueue
+        let (remote, app, sid, core, host, queue, terminalID) = (
+            context.remote, model, sessionId, context.core, context.coreHost, coreQueue, terminal.terminalId
         )
         #if DEBUG
         let demoSample = model.isDemo
@@ -98,7 +98,7 @@ struct TerminalPane: View {
             RemoteTerminal.Link(
                 open: {
                     let machineId = await MainActor.run { core.sessions[sid]?.header.machineID ?? "" }
-                    return try await remote.openTerminal(sid, listener: $0, terminalId: terminal.terminalId, machineId: machineId)
+                    return try await remote.openTerminal(sid, listener: $0, terminalId: terminalID, machineId: machineId)
                 },
                 foreground: { app.foreground },
                 hold: { app.holdTerminal($0) },

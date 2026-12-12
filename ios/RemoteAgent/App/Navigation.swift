@@ -358,51 +358,55 @@ struct MainView: View {
         }
         .debugSignal("app.back") { nav.back() }
         .task {
-            await context.coreHost.setUILocale(MessageLocale.current)
-            await context.coreHost.setNavigateHandler { effect in
+            let ctx = context
+            let navigator = self.nav
+            await ctx.coreHost.setUILocale(MessageLocale.current)
+            await ctx.coreHost.setNavigateHandler { [weak ctx, weak navigator] effect in
+                guard let ctx, let navigator else { return }
                 switch effect.route {
                 case .session:
-                    context.dismissNewTask?()
-                    nav.open(.session(id: effect.sessionID))
+                    ctx.dismissNewTask?()
+                    navigator.open(.session(id: effect.sessionID))
                 case .project:
-                    nav.open(.project(key: effect.projectKey))
+                    navigator.open(.project(key: effect.projectKey))
                 case .machineSettings:
-                    nav.open(.machine(id: effect.machineID))
+                    navigator.open(.machine(id: effect.machineID))
                 case .machineStatus:
-                    nav.open(.machineStatus(id: effect.machineID))
+                    navigator.open(.machineStatus(id: effect.machineID))
                 case .unspecified, .UNRECOGNIZED:
                     break
                 }
             }
-            await context.coreHost.setScheduleNavigateHandler { effect in
+            await ctx.coreHost.setScheduleNavigateHandler { [weak ctx, weak navigator] effect in
+                guard let ctx, let navigator else { return }
                 switch effect.route {
                 case .list:
-                    context.dismissNewSchedule?()
-                    if case .schedule? = nav.path.last {
-                        nav.back()
+                    ctx.dismissNewSchedule?()
+                    if case .schedule? = navigator.path.last {
+                        navigator.back()
                     } else {
-                        nav.open(.schedules)
+                        navigator.open(.schedules)
                     }
                 case .detail:
-                    context.dismissNewSchedule?()
-                    if case .newSchedule? = nav.path.last {
-                        nav.back()
+                    ctx.dismissNewSchedule?()
+                    if case .newSchedule? = navigator.path.last {
+                        navigator.back()
                     }
-                    nav.open(.schedule(machine: effect.machineID, id: effect.taskID))
+                    navigator.open(.schedule(machine: effect.machineID, id: effect.taskID))
                 case .session:
                     if effect.firstSeq > 0 {
-                        context.sessionStore.jumpToScheduledRun(effect.sessionID, runID: effect.runID, seq: effect.firstSeq)
+                        ctx.sessionStore.jumpToScheduledRun(effect.sessionID, runID: effect.runID, seq: effect.firstSeq)
                     }
-                    nav.open(.session(id: effect.sessionID))
+                    navigator.open(.session(id: effect.sessionID))
                 case .closeForm:
-                    context.dismissNewSchedule?()
-                    if case .newSchedule? = nav.path.last {
-                        nav.back()
+                    ctx.dismissNewSchedule?()
+                    if case .newSchedule? = navigator.path.last {
+                        navigator.back()
                     }
                 case .formTiming:
                     if !effect.machineID.isEmpty, !effect.taskID.isEmpty,
-                       nav.path.last != .schedule(machine: effect.machineID, id: effect.taskID) {
-                        nav.open(.schedule(machine: effect.machineID, id: effect.taskID))
+                       navigator.path.last != .schedule(machine: effect.machineID, id: effect.taskID) {
+                        navigator.open(.schedule(machine: effect.machineID, id: effect.taskID))
                     }
                 case .unspecified, .UNRECOGNIZED:
                     break
