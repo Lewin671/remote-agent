@@ -87,6 +87,8 @@ func BuildConnectionGroup(online bool, prefEnabled bool, report *corev1.DirectRo
 			view.StatusText = text.Msg(text.KeyTransportStatusDirect)
 			if fileDirect && !readDirect {
 				view.DetailText = text.Msg(text.KeyTransportUseFile)
+				// Read traffic is on relay; never display relay RTT next to a direct-active label.
+				view.MetricText = nil
 			} else if readDirect && !fileDirect {
 				view.DetailText = text.Msg(text.KeyTransportUseRead)
 			}
@@ -174,22 +176,38 @@ func BuildConnCheckDirectRow(online bool, prefEnabled bool, report *corev1.Direc
 			Tone:    cg.Tone,
 		}
 	}
+	stage := cg.Stage
+	tone := cg.Tone
 	status := cg.StatusText
 	detail := cg.DetailText
-	switch cg.Stage {
+	switch stage {
 	case corev1.ConnectionGroupStage_CONNECTION_GROUP_STAGE_DISABLED:
 		if !report.DaemonDisabled && report.Reason != corev1.DirectRouteReason_DIRECT_ROUTE_REASON_DAEMON_DISABLED {
 			status = text.Msg(text.KeyTransportSummaryOff)
 			detail = nil
 		}
+	case corev1.ConnectionGroupStage_CONNECTION_GROUP_STAGE_DIRECT:
+		// ConnCheck probes the read/command path (ProbeLatency). When reads go
+		// over relay and only file transfers use direct, report relay so the
+		// route summary matches the measured latency rows and Settings card.
+		if report.ReadRoute != corev1.DirectPathChoice_DIRECT_PATH_CHOICE_DIRECT {
+			stage = corev1.ConnectionGroupStage_CONNECTION_GROUP_STAGE_RELAY
+			tone = corev1.ConnectionGroupTone_CONNECTION_GROUP_TONE_MUTED
+			status = text.Msg(text.KeyTransportStatusRelay)
+			if report.ReadSlow {
+				detail = text.Msg(text.KeyTransportDirectSlow)
+			} else {
+				detail = text.Msg(text.KeyTransportPopoverFileOnly)
+			}
+		}
 	}
-	if report.Reason == corev1.DirectRouteReason_DIRECT_ROUTE_REASON_AT_CAP && cg.Stage == corev1.ConnectionGroupStage_CONNECTION_GROUP_STAGE_RELAY {
+	if report.Reason == corev1.DirectRouteReason_DIRECT_ROUTE_REASON_AT_CAP && stage == corev1.ConnectionGroupStage_CONNECTION_GROUP_STAGE_RELAY {
 		detail = text.Msg(text.KeyTransportReasonAtCap)
 	}
 	return &ConnCheckDirectRow{
 		Visible:    true,
-		Stage:      cg.Stage,
-		Tone:       cg.Tone,
+		Stage:      stage,
+		Tone:       tone,
 		LabelText:  text.Msg(text.KeyTransportDirect),
 		StatusText: status,
 		DetailText: detail,
@@ -301,20 +319,21 @@ func activeRttMillisString(r *corev1.DirectRouteReport, preferDirect bool) strin
 	if r == nil {
 		return ""
 	}
-	if preferDirect && r.HasDirectReadMs && r.DirectReadMs >= 0 {
-		return strconv.FormatInt(int64(r.DirectReadMs), 10)
-	}
-	if !preferDirect && r.HasRelayReadMs && r.RelayReadMs >= 0 {
-		return strconv.FormatInt(int64(r.RelayReadMs), 10)
-	}
-	if r.HasActiveRttMs && r.ActiveRttMs >= 0 {
-		return strconv.FormatInt(int64(r.ActiveRttMs), 10)
-	}
-	if r.HasDirectReadMs && r.DirectReadMs >= 0 {
-		return strconv.FormatInt(int64(r.DirectReadMs), 10)
+	readDirect := r.ReadRoute == corev1.DirectPathChoice_DIRECT_PATH_CHOICE_DIRECT
+	if preferDirect {
+		if r.HasDirectReadMs && r.DirectReadMs >= 0 {
+			return strconv.FormatInt(int64(r.DirectReadMs), 10)
+		}
+		if readDirect && r.HasActiveRttMs && r.ActiveRttMs >= 0 {
+			return strconv.FormatInt(int64(r.ActiveRttMs), 10)
+		}
+		return ""
 	}
 	if r.HasRelayReadMs && r.RelayReadMs >= 0 {
 		return strconv.FormatInt(int64(r.RelayReadMs), 10)
+	}
+	if !readDirect && r.HasActiveRttMs && r.ActiveRttMs >= 0 {
+		return strconv.FormatInt(int64(r.ActiveRttMs), 10)
 	}
 	return ""
 }

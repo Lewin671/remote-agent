@@ -706,8 +706,21 @@ func (e *Engine) commandTransportHint(prep *PreparedCommand) (transport.Hint, bo
 			return transport.Hint{
 				Use:             transport.UseRead,
 				NoControlSample: prep.NoControlSample || prep.Command.GetProbeLatency() != nil,
+				SlowCompute:     isSlowComputeReadCommand(prep.Command),
 			}, true
 		}
 		return transport.Hint{}, false
+	}
+}
+
+func isSlowComputeReadCommand(cmd *v1.Command) bool {
+	if cmd == nil {
+		return false
+	}
+	switch cmd.Kind.(type) {
+	case *v1.Command_ListModels, *v1.Command_GetUsageStats:
+		return true
+	default:
+		return false
 	}
 }

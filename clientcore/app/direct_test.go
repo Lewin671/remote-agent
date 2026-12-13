@@ -137,16 +137,65 @@ func TestAppDirectDiagnosticsViewAndPreferences(t *testing.T) {
 	if chip.PopoverTitle.GetKey() != text.KeyTransportPopoverDirectTitleRtt || chip.PopoverFoot.GetKey() != text.KeyTransportPopoverStable {
 		t.Fatalf("unexpected chip popover keys: title=%v foot=%v", chip.PopoverTitle, chip.PopoverFoot)
 	}
-	// Phase 3: terminal-only direct route still activates the top-bar direct chip.
-	termOnlyRep := screens.BuildDirectRouteReport(transport.Status{
-		State:    transport.StateConnected,
-		Read:     transport.Relay,
-		File:     transport.Relay,
-		Terminal: transport.Direct,
+	// When reads fell back to relay (even if file or terminal paths stay up), the chat-tab
+	// direct chip hides to match Settings card ("在线 · 中继") and ConnCheck, while keeping
+	// any already-open popover alive with relay fallback copy (never putting relay RTT into a direct title).
+	for _, tc := range []struct {
+		name   string
+		status transport.Status
+	}{
+		{
+			name: "file_and_terminal_direct_read_slow_relay",
+			status: transport.Status{
+				State:    transport.StateConnected,
+				Read:     transport.Relay,
+				File:     transport.Direct,
+				Terminal: transport.Direct,
+				ReadSlow: true,
+				Measured: transport.Measured{
+					HasReadMs: [2]bool{true, false},
+					ReadMs:    [2]float64{307, 0},
+				},
+			},
+		},
+		{
+			name: "terminal_only_direct",
+			status: transport.Status{
+				State:    transport.StateConnected,
+				Read:     transport.Relay,
+				File:     transport.Relay,
+				Terminal: transport.Direct,
+			},
+		},
+	} {
+		repPartial := screens.BuildDirectRouteReport(tc.status, true, false, 0)
+		partialChip := screens.BuildSessionDirectChip(repPartial, text.Plain("MacBook"), true, false, false)
+		if partialChip == nil || partialChip.Visible || partialChip.Active || !partialChip.CanKeepPopoverOpen {
+			t.Fatalf("%s: expected chip hidden while read is on relay, got %+v", tc.name, partialChip)
+		}
+		if partialChip.PopoverTitle.GetKey() != text.KeyTransportPopoverRelayTitle ||
+			partialChip.PopoverBody.GetKey() != text.KeyTransportPopoverRelayBody ||
+			partialChip.PopoverFoot.GetKey() != text.KeyTransportPopoverSwitchedRelay {
+			t.Fatalf("%s: expected relay fallback popover copy, got title=%v body=%v foot=%v",
+				tc.name, partialChip.PopoverTitle, partialChip.PopoverBody, partialChip.PopoverFoot)
+		}
+	}
+	// Read-only direct (file on relay) activates the chip with "Loading only over direct".
+	readOnlyRep := screens.BuildDirectRouteReport(transport.Status{
+		State: transport.StateConnected,
+		Read:  transport.Direct,
+		File:  transport.Relay,
+		Measured: transport.Measured{
+			HasReadMs: [2]bool{true, true},
+			ReadMs:    [2]float64{307, 148},
+		},
 	}, true, false, 0)
-	termOnlyChip := screens.BuildSessionDirectChip(termOnlyRep, text.Plain("MacBook"), true, false, false)
-	if termOnlyChip == nil || !termOnlyChip.Visible || !termOnlyChip.Active || !termOnlyChip.TerminalDirect || termOnlyChip.ReadDirect || termOnlyChip.FileDirect || !termOnlyChip.CanKeepPopoverOpen {
-		t.Fatalf("expected terminal-only direct chip active, got %+v", termOnlyChip)
+	readOnlyChip := screens.BuildSessionDirectChip(readOnlyRep, text.Plain("MacBook"), true, false, false)
+	if readOnlyChip == nil || !readOnlyChip.Visible || !readOnlyChip.Active ||
+		readOnlyChip.PopoverTitle.GetKey() != text.KeyTransportPopoverDirectTitleRtt ||
+		readOnlyChip.PopoverTitle.GetArgs()[1].GetStrValue() != "148" ||
+		readOnlyChip.PopoverFoot.GetKey() != text.KeyTransportPopoverReadOnly {
+		t.Fatalf("unexpected read-only direct chip: %+v", readOnlyChip)
 	}
 	// Dropped to relay while online/unexited: chip hidden, popover stays open with relay fallback copy.
 	relayChip := screens.BuildSessionDirectChip(nil, text.Plain("MacBook"), true, false, false)

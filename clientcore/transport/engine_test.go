@@ -965,6 +965,60 @@ func TestEngineInteractiveFailedDoesNotPolluteReadFallback(t *testing.T) {
 	}
 }
 
+func TestEngineInteractiveObserveDoesNotPolluteReadFallback(t *testing.T) {
+	r := newRig(t, 0.5)
+	r.connected("m1", UseRead)
+	// Dual-send interactive commands (CreateSession/Send) only track the direct leg;
+	// slow daemon execution on them must not contaminate reads[Direct] vs reads[Relay].
+	for range ReadDirectMin + 2 {
+		tk, ok := r.e.AttemptInteractive(r.now, "m1")
+		if !ok {
+			t.Fatal("expected interactive direct ticket")
+		}
+		if effs := r.e.Observe(r.now, tk, true, 0, 4500); effs != nil {
+			t.Fatalf("interactive Observe should be ignored, got %+v", effs)
+		}
+		r.advance(50)
+	}
+	for range ReadRelayMin {
+		tk := r.e.Track("m1", read)
+		r.e.Observe(r.now, tk, false, 0, 200)
+		r.advance(50)
+	}
+	if r.e.routing("m1").ReadSlow(r.now) || r.e.routing("m1").ReadRoute(r.now) != Direct {
+		t.Fatal("interactive Observe polluted UseRead fallback state")
+	}
+	if HeavyAttemptTimeoutMs(r.now+60_000, r.now) != 15_000 || HeavyAttemptTimeoutMs(r.now+500, r.now) != 500 || HeavyAttemptTimeoutMs(r.now-5, r.now) != 1 {
+		t.Fatal("unexpected HeavyAttemptTimeoutMs bounds")
+	}
+}
+
+func TestEngineTickEmitsChangedWhenReadBackoffExpires(t *testing.T) {
+	r := newRig(t, 0.5)
+	r.connected("m1", UseRead, UseBulk)
+	r.e.routing("m1").Fail(UseRead, r.now)
+	if r.e.Status(r.now, "m1").Read != Relay {
+		t.Fatal("expected Relay during read backoff")
+	}
+	// Keep security proof fresh while advancing right up to expiry.
+	r.advance(FallbackFirstMs - 1000)
+	r.sync()
+	if out := r.do(Tick{}); has[Changed](out) {
+		t.Fatalf("unexpected Changed before backoff expiry: %+v", out)
+	}
+	r.advance(1000)
+	if out := r.do(Tick{}); !has[Changed](out) {
+		t.Fatalf("expected Changed when read backoff expires, got %+v", out)
+	}
+	if r.e.Status(r.now, "m1").Read != Direct {
+		t.Fatal("expected Direct after backoff expiry")
+	}
+	r.advance(1000)
+	if out := r.do(Tick{}); has[Changed](out) {
+		t.Fatalf("expected no repeated Changed on subsequent tick, got %+v", out)
+	}
+}
+
 func TestEngineOfflineIdleCancelsTickAndSortedRoundsScales(t *testing.T) {
 	// Audit core O5:
 	// 1) Offline with no peers/rounds cancels the 1s idle tick.

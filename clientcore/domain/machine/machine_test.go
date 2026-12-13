@@ -247,6 +247,24 @@ func TestDirectConnectionAndClientsAndUpdates(t *testing.T) {
 	}
 
 	readFallback := BuildConnectionGroup(true, true, &corev1.DirectRouteReport{
+		Enabled:        true,
+		Capable:        true,
+		State:          corev1.DirectRouteState_DIRECT_ROUTE_STATE_CONNECTED,
+		ReadRoute:      corev1.DirectPathChoice_DIRECT_PATH_CHOICE_RELAY,
+		FileRoute:      corev1.DirectPathChoice_DIRECT_PATH_CHOICE_DIRECT,
+		ReadSlow:       true,
+		HasActiveRttMs: true,
+		ActiveRttMs:    307,
+		HasRelayReadMs: true,
+		RelayReadMs:    307,
+	})
+	if keyOf(readFallback.DetailText) != text.KeyTransportUseFile {
+		t.Fatalf("expected UseFile when file is direct and read fell back, got %q", keyOf(readFallback.DetailText))
+	}
+	if readFallback.MetricText != nil || keyOf(readFallback.RowValueText) != text.KeyTransportRowUsingDirect {
+		t.Fatalf("file-only direct must never show relay RTT under direct label, got metric=%+v row=%+v", readFallback.MetricText, readFallback.RowValueText)
+	}
+	ccReadSlow := BuildConnCheckDirectRow(true, true, &corev1.DirectRouteReport{
 		Enabled:   true,
 		Capable:   true,
 		State:     corev1.DirectRouteState_DIRECT_ROUTE_STATE_CONNECTED,
@@ -254,8 +272,35 @@ func TestDirectConnectionAndClientsAndUpdates(t *testing.T) {
 		FileRoute: corev1.DirectPathChoice_DIRECT_PATH_CHOICE_DIRECT,
 		ReadSlow:  true,
 	})
-	if keyOf(readFallback.DetailText) != text.KeyTransportUseFile {
-		t.Fatalf("expected UseFile when file is direct and read fell back, got %q", keyOf(readFallback.DetailText))
+	if ccReadSlow.Stage != corev1.ConnectionGroupStage_CONNECTION_GROUP_STAGE_RELAY ||
+		keyOf(ccReadSlow.StatusText) != text.KeyTransportStatusRelay ||
+		keyOf(ccReadSlow.DetailText) != text.KeyTransportDirectSlow {
+		t.Fatalf("expected ConnCheck to report relay + DirectSlow when read fell back and only file is direct, got %+v", ccReadSlow)
+	}
+	ccFileOnly := BuildConnCheckDirectRow(true, true, &corev1.DirectRouteReport{
+		Enabled:   true,
+		Capable:   true,
+		State:     corev1.DirectRouteState_DIRECT_ROUTE_STATE_CONNECTED,
+		ReadRoute: corev1.DirectPathChoice_DIRECT_PATH_CHOICE_RELAY,
+		FileRoute: corev1.DirectPathChoice_DIRECT_PATH_CHOICE_DIRECT,
+	})
+	if ccFileOnly.Stage != corev1.ConnectionGroupStage_CONNECTION_GROUP_STAGE_RELAY ||
+		keyOf(ccFileOnly.StatusText) != text.KeyTransportStatusRelay ||
+		keyOf(ccFileOnly.DetailText) != text.KeyTransportPopoverFileOnly {
+		t.Fatalf("expected ConnCheck to report relay + PopoverFileOnly when only file path is direct, got %+v", ccFileOnly)
+	}
+	relayNoRelayRtt := BuildConnectionGroup(true, true, &corev1.DirectRouteReport{
+		Enabled:         true,
+		Capable:         true,
+		State:           corev1.DirectRouteState_DIRECT_ROUTE_STATE_CONNECTED,
+		ReadRoute:       corev1.DirectPathChoice_DIRECT_PATH_CHOICE_RELAY,
+		FileRoute:       corev1.DirectPathChoice_DIRECT_PATH_CHOICE_RELAY,
+		ReadSlow:        true,
+		HasDirectReadMs: true,
+		DirectReadMs:    14,
+	})
+	if keyOf(relayNoRelayRtt.RowValueText) != text.KeyTransportRowRelay {
+		t.Fatalf("relay stage must never display stale direct RTT, got %+v", relayNoRelayRtt.RowValueText)
 	}
 
 	fileFallback := BuildConnectionGroup(true, true, &corev1.DirectRouteReport{

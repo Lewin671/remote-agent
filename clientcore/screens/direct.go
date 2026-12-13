@@ -126,26 +126,33 @@ func BuildSessionDirectChip(report *corev1.DirectRouteReport, computerName *core
 	readDirect := connected && report.ReadRoute == corev1.DirectPathChoice_DIRECT_PATH_CHOICE_DIRECT
 	fileDirect := connected && report.FileRoute == corev1.DirectPathChoice_DIRECT_PATH_CHOICE_DIRECT
 	terminalDirect := connected && report.TerminalRoute == corev1.DirectPathChoice_DIRECT_PATH_CHOICE_DIRECT
-	active := readDirect || fileDirect || terminalDirect
+	// Match Settings card and ConnCheck: the chat-tab header chip only reports
+	// direct when reads/loads actively use direct (not when reads fell back to
+	// relay and only bulk/terminal remain direct).
+	active := readDirect
 
 	var title, body, foot *corev1.Text
 	if active {
-		if report.HasActiveRttMs && report.ActiveRttMs >= 0 {
+		var rttMs int32
+		hasRtt := false
+		if report.HasDirectReadMs && report.DirectReadMs >= 0 {
+			rttMs, hasRtt = report.DirectReadMs, true
+		} else if report.HasActiveRttMs && report.ActiveRttMs >= 0 {
+			rttMs, hasRtt = report.ActiveRttMs, true
+		}
+		if hasRtt {
 			title = text.Msg(text.KeyTransportPopoverDirectTitleRtt,
 				text.ArgText("name", nameArg),
-				text.Str("ms", strconv.FormatInt(int64(report.ActiveRttMs), 10)),
+				text.Str("ms", strconv.FormatInt(int64(rttMs), 10)),
 			)
 		} else {
 			title = text.Msg(text.KeyTransportPopoverDirectTitle, text.ArgText("name", nameArg))
 		}
 		body = text.Msg(text.KeyTransportPopoverDirectBody)
-		switch {
-		case (readDirect || terminalDirect) && fileDirect:
+		if readDirect && fileDirect {
 			foot = text.Msg(text.KeyTransportPopoverStable)
-		case readDirect || terminalDirect:
+		} else {
 			foot = text.Msg(text.KeyTransportPopoverReadOnly)
-		default:
-			foot = text.Msg(text.KeyTransportPopoverFileOnly)
 		}
 	} else {
 		title = text.Msg(text.KeyTransportPopoverRelayTitle, text.ArgText("name", nameArg))

@@ -367,6 +367,11 @@ func (e *Engine) tick(now int64) {
 		}
 	} else {
 		e.discover(now)
+		for _, m := range e.machines {
+			if p := e.peers[m]; p != nil && e.active(p, now) && e.routing(m).CheckRecovery(now) {
+				e.markChanged()
+			}
+		}
 	}
 	if e.foreground && e.legReady && (e.freshUntil-now <= AuthorizeNearMs || !e.hasAuthAt || now-e.authorizeAt >= AuthorizeEveryMs) {
 		e.authorize(now, false)
@@ -962,7 +967,7 @@ func (e *Engine) AttemptInteractive(now int64, m string) (Ticket, bool) {
 
 // Observe records a verified completion of a tracked request.
 func (e *Engine) Observe(now int64, t Ticket, direct bool, bytes int64, ms float64) []Effect {
-	if !e.tracked(t) {
+	if !e.tracked(t) || t.interactive || (t.Hint.Use != UseBulk && t.Hint.SlowCompute) {
 		return nil
 	}
 	p := Relay
@@ -985,6 +990,11 @@ func (e *Engine) Failed(now int64, t Ticket) []Effect {
 // AttemptTimeoutMs bounds one direct attempt: at most 3 s, never past the
 // request's own deadline, at least 1 ms.
 func AttemptTimeoutMs(deadline, now int64) int64 { return max(1, min(3000, deadline-now)) }
+
+// HeavyAttemptTimeoutMs bounds a direct attempt for read commands whose daemon
+// compute can legitimately exceed 3 s (e.g., ListModels, GetUsageStats); the
+// 1 s liveness probe still tears down dead paths in ~3-4 s.
+func HeavyAttemptTimeoutMs(deadline, now int64) int64 { return max(1, min(15_000, deadline-now)) }
 
 // PushedEventAllowed reports whether an event envelope that arrived on a
 // round's path may be handed to sync: only on the read path of the

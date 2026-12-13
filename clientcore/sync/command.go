@@ -596,7 +596,8 @@ func (e *Engine) finishCommandOutcome(ctx *StepContext, ev *cmdOutcome) {
 				}
 			}
 		} else if ticketID != 0 {
-			if ev.RouteWasDirect && ev.TransportDetail != "direct_rpc_limit" && ev.TransportDetail != "marshal_failed" && ev.TransportDetail != "sync_stopped" {
+			liveProbeTimeout := ev.TransportDetail == "direct_rpc_timeout" && c.HasLiveProbeEcho(e.nowMs, ticketID)
+			if ev.RouteWasDirect && !liveProbeTimeout && ev.TransportDetail != "direct_rpc_limit" && ev.TransportDetail != "marshal_failed" && ev.TransportDetail != "sync_stopped" {
 				e.emitCoordEffects(ctx, c.FailTicket(e.nowMs, ticketID))
 			} else {
 				c.ReleaseTicket(ticketID)

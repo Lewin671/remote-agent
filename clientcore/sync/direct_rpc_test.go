@@ -1426,6 +1426,140 @@ func TestDirectRpcLimitDoesNotPenalizePeerHealth(t *testing.T) {
 	}
 }
 
+func TestDirectSlowComputeTimeoutAndLiveProbeTimeoutPreservesDirectRead(t *testing.T) {
+	h := newDirectSyncHarness(t)
+	h.connectMainAndList("s-live-probe")
+	h.driveDirectHandshake()
+	h.eng.relayEpoch = "ep-1"
+	h.eng.cachedToken = "tok-1"
+	h.eng.tokenExpiresMs = h.now + 60_000
+
+	// 1. Slow-compute read commands (ListModels, GetUsageStats) get the 15s direct
+	// timeout instead of 3s so cold daemon probes don't trip false direct timeouts.
+	_, ok, listEffs := h.submitAndDrain(SubmitCommandParams{
+		MachineID: h.daemon.id,
+		Command:   &v1.Command{Kind: &v1.Command_ListModels{ListModels: &v1.ListModelsRequest{Agent: v1.Agent_AGENT_ANTIGRAVITY}}},
+	})
+	if !ok {
+		t.Fatal("submit ListModels failed")
+	}
+	listTimer := findDirectRpcTimer(listEffs)
+	if listTimer == nil || listTimer.DelayMs != 15_000 {
+		t.Fatalf("expected 15000ms direct RPC timer for ListModels, got %+v", listTimer)
+	}
+
+	// 2. When the direct PC has a fresh liveness probe echo (Missed == 0), a single
+	// 3s direct_rpc_timeout retries over relay without exiling UseRead to 60s backoff.
+	fireDirectSession := func() StepResult {
+		tk := timerKey{kind: corev1.TimerKind_TIMER_KIND_DIRECT_SESSION}
+		return h.step(&corev1.Event{
+			NowMs: h.now,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+				TimerFired: &corev1.TimerFiredEvent{
+					TimerId: h.eng.timers[tk].id,
+					Kind:    corev1.TimerKind_TIMER_KIND_DIRECT_SESSION,
+				},
+			}}},
+		})
+	}
+	_, ok, readEffs := h.submitAndDrain(SubmitCommandParams{
+		MachineID: h.daemon.id,
+		Command:   &v1.Command{Kind: &v1.Command_GetSettings{GetSettings: &v1.GetSettingsRequest{}}},
+	})
+	if !ok {
+		t.Fatal("submit GetSettings failed")
+	}
+	sendEff := findDirectDcSend(readEffs)
+	rpcTimer := findDirectRpcTimer(readEffs)
+	if sendEff == nil || rpcTimer == nil || rpcTimer.DelayMs != 3_000 {
+		t.Fatalf("expected 3000ms direct send/timer for GetSettings, send=%+v timer=%+v", sendEff, rpcTimer)
+	}
+	// Mark DC send handed off, then send and echo a fresh liveness probe shortly before the 3s timeout.
+	h.step(&corev1.Event{
+		NowMs: h.now + 10,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcSendResult{
+			DirectDcSendResult: &corev1.DirectDcSendResultEvent{PcId: sendEff.PcId, SendId: sendEff.SendId, Ok: true, HandedOff: true},
+		}}},
+	})
+	h.now += 2_000
+	h.eng.monoMs = h.now
+	probeEffs := fireDirectSession()
+	var probeRaw []byte
+	for _, eff := range probeEffs.Effects {
+		if sp := eff.GetTransport().GetDirectPcSendProbe(); sp != nil && sp.PcId == h.readPCID {
+			probeRaw = sp.Raw
+			break
+		}
+	}
+	if len(probeRaw) == 0 {
+		t.Fatal("expected liveness probe send on read PC")
+	}
+	probeReply := append([]byte(nil), probeRaw...)
+	probeReply[0] = 1
+	h.step(&corev1.Event{
+		NowMs: h.now + 120,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectPcProbeReceived{
+			DirectPcProbeReceived: &corev1.DirectPcProbeReceivedEvent{PcId: h.readPCID, Raw: probeReply},
+		}}},
+	})
+	h.now += 1_000
+	h.eng.monoMs = h.now
+	timeoutEffs := h.step(&corev1.Event{
+		NowMs: h.now,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+			TimerFired: &corev1.TimerFiredEvent{TimerId: rpcTimer.TimerId, Kind: corev1.TimerKind_TIMER_KIND_DIRECT_SESSION, Key: rpcTimer.Key},
+		}}},
+	})
+	// The timed-out command must fall back to relay...
+	sawRelayRetry := false
+	for _, eff := range timeoutEffs.Effects {
+		if rr := eff.GetTransport().GetRelayRpc(); rr != nil && rr.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
+			sawRelayRetry = true
+		}
+	}
+	if !sawRelayRetry {
+		t.Fatalf("expected timed-out direct read to fall back to relay, got %+v", timeoutEffs)
+	}
+	// ...while UseRead stays Direct because liveness probes are actively echoing.
+	st := h.eng.transportCoord.Status(h.now, h.daemon.id)
+	if st.Read != transport.Direct || st.ReadSlow {
+		t.Fatalf("expected UseRead to stay Direct when liveness probe is healthy, got %+v", st)
+	}
+
+	// 3. Conversely, once liveness echoes go stale (>2.5s without echo), a direct_rpc_timeout
+	// DOES penalize UseRead into Relay fallback.
+	_, ok, readEffs2 := h.submitAndDrain(SubmitCommandParams{
+		MachineID: h.daemon.id,
+		Command:   &v1.Command{Kind: &v1.Command_GetSettings{GetSettings: &v1.GetSettingsRequest{}}},
+	})
+	if !ok {
+		t.Fatal("submit 2nd GetSettings failed")
+	}
+	sendEff2 := findDirectDcSend(readEffs2)
+	rpcTimer2 := findDirectRpcTimer(readEffs2)
+	if sendEff2 == nil || rpcTimer2 == nil {
+		t.Fatalf("expected direct send/timer for 2nd GetSettings, send=%+v timer=%+v", sendEff2, rpcTimer2)
+	}
+	h.step(&corev1.Event{
+		NowMs: h.now + 10,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcSendResult{
+			DirectDcSendResult: &corev1.DirectDcSendResultEvent{PcId: sendEff2.PcId, SendId: sendEff2.SendId, Ok: true, HandedOff: true},
+		}}},
+	})
+	h.now += 3_000
+	h.eng.monoMs = h.now
+	h.step(&corev1.Event{
+		NowMs: h.now,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+			TimerFired: &corev1.TimerFiredEvent{TimerId: rpcTimer2.TimerId, Kind: corev1.TimerKind_TIMER_KIND_DIRECT_SESSION, Key: rpcTimer2.Key},
+		}}},
+	})
+	st2 := h.eng.transportCoord.Status(h.now, h.daemon.id)
+	if st2.Read != transport.Relay || !st2.ReadSlow {
+		t.Fatalf("expected UseRead to fall back to Relay when probe echoes are stale, got %+v", st2)
+	}
+}
+
 // Benchmarks for the DirectDc byte-pipe path.
 func BenchmarkDirectPushedEvents1000(b *testing.B) {
 	t := &testing.T{}

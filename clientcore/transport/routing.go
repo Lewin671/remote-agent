@@ -48,6 +48,7 @@ type Hint struct {
 	Upload          Upload
 	Bytes           int64
 	NoControlSample bool // do not advance or trigger the 1-in-8 relay control sample
+	SlowCompute     bool // daemon compute may exceed normal direct RPC timeout; exclude from read RTT comparison
 }
 
 // Direct liveness probe RTT retention bounds for connection check.
@@ -213,6 +214,21 @@ func (r *Routing) ReadSlow(now int64) bool { return r.read.slow && now < r.read.
 // FileSlow reports a file fallback under rule 4 that is still waiting.
 func (r *Routing) FileSlow(now int64) bool { return r.bulk.slow && now < r.bulk.stableAfter }
 
+// CheckRecovery clears expired slow-fallback flags so callers can emit a status
+// change as soon as a lane returns from backoff to Direct.
+func (r *Routing) CheckRecovery(now int64) bool {
+	recovered := false
+	if r.read.slow && now >= r.read.stableAfter {
+		r.read.slow = false
+		recovered = true
+	}
+	if r.bulk.slow && now >= r.bulk.stableAfter {
+		r.bulk.slow = false
+		recovered = true
+	}
+	return recovered
+}
+
 // Measured returns the display numbers, refreshing each route's latency from
 // the samples of the last minute when there are at least three.
 func (r *Routing) Measured(now int64) Measured {
@@ -240,6 +256,9 @@ func (r *Routing) Observe(h Hint, p Route, bytes int64, ms float64, now int64) {
 		return
 	}
 	if h.Use != UseBulk {
+		if h.SlowCompute {
+			return
+		}
 		r.reads[p] = append(r.reads[p], sample{now, ms})
 		for i := range r.reads {
 			q := r.reads[i]

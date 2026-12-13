@@ -1512,11 +1512,15 @@ func (c *Coordinator) PrepareAttempt(now int64, machineID string, h Hint, deadli
 						c.nextTicketID++
 						tid := c.nextTicketID
 						c.tickets[tid] = trackedTicket{ticket: ticket, useDirect: true, pcID: pcID, deadlineMs: ticketDeadline}
+						timeoutMs := AttemptTimeoutMs(deadlineMs, now)
+						if h.SlowCompute {
+							timeoutMs = HeavyAttemptTimeoutMs(deadlineMs, now)
+						}
 						return RouteDecision{
 							UseDirect: true,
 							PCID:      pcID,
 							TicketID:  tid,
-							TimeoutMs: AttemptTimeoutMs(deadlineMs, now),
+							TimeoutMs: timeoutMs,
 						}
 					}
 				}
@@ -1573,6 +1577,26 @@ func (c *Coordinator) ObserveTicket(now int64, ticketID uint64, direct bool, byt
 		c.applyEngineEffects(now, effs, nil)
 	}
 	return c.take()
+}
+
+// HasLiveProbeEcho reports whether ticketID's direct PeerConnection has a fresh
+// liveness probe echo with no missed probes, indicating the direct transport
+// itself is healthy even if a slow daemon command hit its attempt timeout.
+func (c *Coordinator) HasLiveProbeEcho(now int64, ticketID uint64) bool {
+	t, ok := c.tickets[ticketID]
+	if !ok || !t.useDirect || t.pcID == 0 {
+		return false
+	}
+	b := c.pcs[t.pcID]
+	if b == nil || !b.confirmed || b.closingOnFailure {
+		return false
+	}
+	st := b.probe.Stats()
+	if !st.HasLastEcho || st.Missed > 0 {
+		return false
+	}
+	const liveEchoWindowMs = 2*linkcore.ProbeIntervalMs + 500
+	return now-st.LastEchoAt <= liveEchoWindowMs
 }
 
 // FailTicket records a transport failure on a tracked direct ticket.

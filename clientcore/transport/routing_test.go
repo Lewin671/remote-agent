@@ -265,3 +265,34 @@ func TestRoutingFallbackCountResetsAfterStableWindow(t *testing.T) {
 		t.Fatalf("B15: bulk fallbacks did not reset after passing segment (still Relay at +60s)")
 	}
 }
+
+func TestSlowComputeReadExcludedFromReadFallbackAndCheckRecovery(t *testing.T) {
+	var r Routing
+	c := &clock{10_000}
+	slowHint := Hint{Use: UseRead, SlowCompute: true}
+	for range ReadDirectMin + 2 {
+		r.Observe(slowHint, Direct, 0, 5500, c.now)
+		c.advance(100)
+	}
+	for range ReadRelayMin {
+		r.Observe(read, Relay, 0, 200, c.now)
+		c.advance(100)
+	}
+	if r.ReadRoute(c.now) != Direct || r.ReadSlow(c.now) {
+		t.Fatalf("SlowCompute read samples must not trigger ReadSlow fallback")
+	}
+	if m := r.Measured(c.now); m.HasReadMs[Direct] {
+		t.Fatalf("SlowCompute read samples must not populate direct ReadMs display, got %+v", m)
+	}
+
+	r.Fail(UseRead, c.now)
+	if r.CheckRecovery(c.now + FallbackFirstMs - 1) {
+		t.Fatal("CheckRecovery must stay false before backoff expires")
+	}
+	if !r.CheckRecovery(c.now + FallbackFirstMs) {
+		t.Fatal("CheckRecovery must return true once backoff expires")
+	}
+	if r.CheckRecovery(c.now + FallbackFirstMs + 1000) {
+		t.Fatal("CheckRecovery must return false on subsequent calls after recovery")
+	}
+}
