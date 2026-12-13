@@ -1265,7 +1265,7 @@ func (d *Daemon) resumeSessionLifetimeLocked(ctx context.Context, s *session, or
 	}()
 	s.mu.Lock()
 	pruned := s.pruned
-	m, turnContext := s.meta, s.context
+	m := s.meta
 	s.mu.Unlock()
 	if pruned {
 		return nil, outcome.FinalError(errNotFound)
@@ -1341,7 +1341,6 @@ drain:
 	s.mu.Lock()
 	pruned = s.pruned
 	m = s.meta
-	turnContext = s.context
 	s.mu.Unlock()
 	if pruned {
 		return nil, outcome.FinalError(errNotFound)
@@ -1366,6 +1365,12 @@ drain:
 		return nil, err
 	}
 	s.restoreDeferredParser()
+	// Re-read metadata and turnContext after settleExited() drains any final
+	// unread transcript lines so resume honors the latest observed model/effort.
+	s.mu.Lock()
+	m = s.meta
+	turnContext := proto.CloneOf(s.context)
+	s.mu.Unlock()
 	cliArgs, err := s.ag.Argv(&agent.Launch{
 		Dir: s.dir, Cwd: m.Cwd, Args: m.Args, SessionID: m.CodexSessionID, Transcript: m.RolloutPath, Resume: true, Context: turnContext, FullAccess: !m.NoFullAccess, Exe: d.cfg.Exe, RemoteSession: id, Orchestrator: proto.CloneOf(m.Orchestrator),
 	})

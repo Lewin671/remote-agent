@@ -308,12 +308,45 @@ func (a *Adapter) Argv(l *agent.Launch) ([]string, error) {
 	return append(argv, "-c", config), nil
 }
 
+func dropConfigKey(args []string, key string) []string {
+	var out []string
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		if a == "--" {
+			out = append(out, args[i:]...)
+			break
+		}
+		if (a == "-c" || a == "--config") && i+1 < len(args) {
+			if k, _, ok := strings.Cut(args[i+1], "="); ok && strings.TrimSpace(k) == key {
+				i++
+				continue
+			}
+			out = append(out, a, args[i+1])
+			i++
+			continue
+		}
+		if v, ok := strings.CutPrefix(a, "-c="); ok {
+			if k, _, hasEq := strings.Cut(v, "="); hasEq && strings.TrimSpace(k) == key {
+				continue
+			}
+		}
+		if v, ok := strings.CutPrefix(a, "--config="); ok {
+			if k, _, hasEq := strings.Cut(v, "="); hasEq && strings.TrimSpace(k) == key {
+				continue
+			}
+		}
+		out = append(out, a)
+	}
+	return out
+}
+
 func (a *Adapter) argv(l *agent.Launch) ([]string, error) {
 	if !l.Resume && l.ForkOf == "" {
 		return Args(l.Args), nil
 	}
 	var over []string
 	drop := map[string]bool{}
+	dropReasoningEffort := false
 	if ctx := l.Context; ctx != nil {
 		if ctx.Model != "" && SafeValue.MatchString(ctx.Model) {
 			over = append(over, "-m", ctx.Model)
@@ -321,6 +354,9 @@ func (a *Adapter) argv(l *agent.Launch) ([]string, error) {
 		}
 		if _, ok := effortLabels[ctx.Effort]; ok {
 			over = append(over, "-c", fmt.Sprintf("model_reasoning_effort=%q", ctx.Effort))
+			dropReasoningEffort = true
+		} else if ctx.Model != "" {
+			dropReasoningEffort = true
 		}
 		if ma := modeArgs(exactMode(ctx)); ma != nil {
 			over = append(over, ma...)
@@ -329,7 +365,11 @@ func (a *Adapter) argv(l *agent.Launch) ([]string, error) {
 			}
 		}
 	}
-	args := append(FlagArgs(l.Args, drop, valueFlags), over...)
+	base := FlagArgs(l.Args, drop, valueFlags)
+	if dropReasoningEffort {
+		base = dropConfigKey(base, "model_reasoning_effort")
+	}
+	args := append(base, over...)
 	if l.ForkOf != "" {
 		argv := append([]string{"fork"}, Args(args)...)
 		return append(argv, l.ForkOf), nil

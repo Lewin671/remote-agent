@@ -66,6 +66,36 @@ func TestResumeArgv(t *testing.T) {
 	if argv[0] == "resume" || !strings.Contains(strings.Join(argv, " "), "-m gpt-6-sol") {
 		t.Fatalf("argv %q", argv)
 	}
+	// Switching effort replaces prior model_reasoning_effort without duplicating it
+	// or dropping unrelated -c flags.
+	argv, err = a.Argv(&agent.Launch{
+		Args:      []string{"-m", "gpt-6-sol", "-c", `model_reasoning_effort="high"`, "--config=model_reasoning_effort=\"xhigh\"", "-c", `foo="bar"`},
+		SessionID: "019a",
+		Resume:    true,
+		Context:   &pb.TurnContext{Model: "gpt-6-luna", Effort: "low"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	j = strings.Join(argv, " ")
+	if strings.Contains(j, `model_reasoning_effort="high"`) || strings.Contains(j, `model_reasoning_effort="xhigh"`) ||
+		strings.Count(j, "model_reasoning_effort=") != 1 || !strings.Contains(j, `model_reasoning_effort="low"`) || !strings.Contains(j, `foo="bar"`) {
+		t.Fatalf("replaced effort argv = %q", argv)
+	}
+	// Switching to a model with empty effort drops stale model_reasoning_effort.
+	argv, err = a.Argv(&agent.Launch{
+		Args:      []string{"-m", "gpt-6-sol", "-c", `model_reasoning_effort="high"`, "-c", `foo="bar"`},
+		SessionID: "019a",
+		Resume:    true,
+		Context:   &pb.TurnContext{Model: "gpt-6-plain", Effort: ""},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	j = strings.Join(argv, " ")
+	if strings.Contains(j, "model_reasoning_effort=") || !strings.Contains(j, "-m gpt-6-plain") || !strings.Contains(j, `foo="bar"`) {
+		t.Fatalf("cleared effort argv = %q", argv)
+	}
 }
 
 // A fork takes its options as a resume does and names the source.

@@ -662,6 +662,56 @@ func TestResumeDoesNotTakeUpALaterBypassDefault(t *testing.T) {
 	}
 }
 
+func TestResumeDropsStaleOrUnsupportedEffort(t *testing.T) {
+	a := New("claude", t.TempDir())
+
+	// Effortless model (Haiku 4.5): drop initial --effort so it does not leak back.
+	argv, err := a.Argv(&agent.Launch{
+		Dir:       t.TempDir(),
+		SessionID: "x",
+		Resume:    true,
+		Args:      []string{"--model", "claude-opus-5-5", "--effort", "high"},
+		Context:   &pb.TurnContext{Model: "claude-haiku-4-5-20251001"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if j := strings.Join(argv, " "); strings.Contains(j, "--effort") || !strings.Contains(j, "--model claude-haiku-4-5-20251001") {
+		t.Fatalf("effortless model kept --effort: %q", argv)
+	}
+
+	// Model that does not support the initial effort (Sonnet 4.6 lacks xhigh): drop it.
+	argv, err = a.Argv(&agent.Launch{
+		Dir:       t.TempDir(),
+		SessionID: "x",
+		Resume:    true,
+		Args:      []string{"--model", "claude-opus-5-5", "--effort=xhigh"},
+		Context:   &pb.TurnContext{Model: "claude-sonnet-4-6"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if j := strings.Join(argv, " "); strings.Contains(j, "--effort") || !strings.Contains(j, "--model claude-sonnet-4-6") {
+		t.Fatalf("incompatible effort kept on resume: %q", argv)
+	}
+
+	// Compatible model with empty observed effort (e.g. transcript without perTurnEffort):
+	// keep the initial --effort.
+	argv, err = a.Argv(&agent.Launch{
+		Dir:       t.TempDir(),
+		SessionID: "x",
+		Resume:    true,
+		Args:      []string{"--model", "claude-opus-5-5", "--effort", "high"},
+		Context:   &pb.TurnContext{Model: "claude-opus-5-5"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if j := strings.Join(argv, " "); !strings.Contains(j, "--effort high") || !strings.Contains(j, "--model claude-opus-5-5") {
+		t.Fatalf("compatible model dropped --effort: %q", argv)
+	}
+}
+
 // Idle, a way through looser modes is taken in one write of all its
 // presses, counted from what is known to be on offer (review C1). Only
 // when auto is not known and turns out to be on offer do the missing

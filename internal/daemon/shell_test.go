@@ -360,6 +360,49 @@ func TestResumeFollowsTheLaunchStyle(t *testing.T) {
 	}
 }
 
+// Unread transcript records drained by settleExited() during resume must be
+// reflected in the resumed CLI launch arguments rather than using a stale
+// pre-settle turnContext snapshot.
+func TestResumeUsesContextDrainedBySettleExited(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t, Config{Exe: "remote-agent-test", Agents: testEchoCodexConfig()})
+	h.d.sessions[h.s.meta.ID] = h.s
+	calls := fakeTmux(t, h)
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(func() {
+		cancel()
+		h.d.sessionWorkers.Wait()
+	})
+	h.d.ctx = ctx
+
+	savedDir, _ := terminalBin(t)
+	if err := writeEnvFile(filepath.Join(h.dir, "env.json"), map[string]string{"PATH": savedDir}); err != nil {
+		t.Fatal(err)
+	}
+	h.writeRollout(`{"timestamp":"2026-09-29T10:00:00Z","type":"turn_context","payload":{"turn_id":"t1","model":"gpt-6-sol","effort":"high"}}`)
+	h.s.bindRollout("019a", filepath.Join(h.dir, "rollout.jsonl"))
+	h.s.mu.Lock()
+	h.s.meta.Args = []string{"-m", "gpt-6-sol", "-c", `model_reasoning_effort="high"`}
+	h.s.mu.Unlock()
+	if err := h.s.markExited("test"); err != nil {
+		t.Fatal(err)
+	}
+
+	// Append a final turn_context that arrived after markExited's initial settle
+	// and has not yet been read into s.context until resume calls settleExited().
+	h.writeRollout(`{"timestamp":"2026-09-29T10:01:00Z","type":"turn_context","payload":{"turn_id":"t2","model":"gpt-6-luna","effort":"low"}}`)
+
+	if _, err := h.d.resume(h.s.meta.ID); err != nil {
+		t.Fatal(err)
+	}
+	spec, _ := lastLaunchSpec(t, calls)
+	joined := strings.Join(spec.Argv, " ")
+	if !strings.Contains(joined, "-m gpt-6-luna") || !strings.Contains(joined, `model_reasoning_effort="low"`) ||
+		strings.Contains(joined, "gpt-6-sol") || strings.Contains(joined, `model_reasoning_effort="high"`) {
+		t.Fatalf("resume used stale context args: %v", spec.Argv)
+	}
+}
+
 // A fork of a session started through the login shell starts that way too.
 func TestForkFollowsTheSourceLaunchStyle(t *testing.T) {
 	t.Parallel()

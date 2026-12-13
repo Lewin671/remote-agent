@@ -269,11 +269,31 @@ var valueFlags = map[string]bool{
 // hasFlag reports whether args give the option, as "--x v" or "--x=v".
 func hasFlag(args []string, name string) bool {
 	for _, a := range args {
+		if a == "--" {
+			break
+		}
 		if a == name || strings.HasPrefix(a, name+"=") {
 			return true
 		}
 	}
 	return false
+}
+
+// flagValue returns the last value given for flag name (before "--"), or "".
+func flagValue(args []string, name string) string {
+	val := ""
+	for i := 0; i < len(args); i++ {
+		if args[i] == "--" {
+			break
+		}
+		if args[i] == name && i+1 < len(args) {
+			val = args[i+1]
+			i++
+		} else if v, ok := strings.CutPrefix(args[i], name+"="); ok {
+			val = v
+		}
+	}
+	return val
 }
 
 // variadic are claude options that take every value up to the next
@@ -518,6 +538,15 @@ func (a *Adapter) argv(l *agent.Launch) ([]string, error) {
 		if c.Effort != "" && slices.Contains(efforts, c.Effort) {
 			over = append(over, "--effort", c.Effort)
 			drop["--effort"] = true
+		} else if c.Model != "" && hasFlag(l.Args, "--effort") {
+			if cat, err := CurrentCatalog(a.home); err == nil {
+				if info := cat.ByID(c.Model); info != nil {
+					initEffort := flagValue(l.Args, "--effort")
+					if len(info.Efforts) == 0 || (initEffort != "" && !slices.Contains(info.Efforts, initEffort)) {
+						drop["--effort"] = true
+					}
+				}
+			}
 		}
 		if c.PermissionMode != "" && (modeOf(c.PermissionMode) != pb.ApprovalMode_APPROVAL_MODE_UNSPECIFIED || c.PermissionMode == "acceptEdits") {
 			over = append(over, "--permission-mode", c.PermissionMode)
