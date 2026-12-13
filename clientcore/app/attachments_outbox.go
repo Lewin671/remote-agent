@@ -1385,13 +1385,14 @@ func (c *Core) pruneSettledOutboxRecords(ctx *sync.StepContext, effects *[]*core
 			keep[reqID] = true
 		}
 		if snap.Projection != nil {
+			latestUserSeq := screens.LatestUserInputSeq(snap)
 			for _, pi := range snap.Projection.PendingInputs {
 				if pi != nil && pi.RequestId != "" && !ui.DismissedInputIDs[pi.RequestId] {
 					keep[pi.RequestId] = true
 				}
 			}
 			for _, ip := range snap.Projection.Inputs {
-				if ip == nil || ip.RequestId == "" || ui.DismissedInputIDs[ip.RequestId] {
+				if ip == nil || ip.RequestId == "" || ui.DismissedInputIDs[ip.RequestId] || screens.IsStaleTerminalInput(ip, latestUserSeq) {
 					continue
 				}
 				switch ip.Status {

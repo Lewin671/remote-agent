@@ -826,6 +826,94 @@ func TestPendingTrayBodyCollapseAndActionAvailability(t *testing.T) {
 	})
 }
 
+func TestSessionTrayIgnoresStaleFailedInputsBeforeLatestUserMessage(t *testing.T) {
+	baseSnap := func(events []*v1.Event, proj *projection.State) world.SessionSnapshot {
+		return world.SessionSnapshot{
+			Found:       true,
+			LiveLoaded:  true,
+			Conn:        lists.ConnConnected,
+			EventRev:    1,
+			Events:      events,
+			Session:     &lists.Session{ID: "s1", MachineID: "m1", Info: &v1.Session{Id: "s1", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_IDLE}},
+			Machine:     &lists.Machine{ID: "m1", Online: true, LastSeenMs: 1_791_078_060_000, Meta: &v1.MachineMeta{Hostname: "Mac"}},
+			Projection:  proj,
+		}
+	}
+	st := screens.NewState(nil)
+	st.Cal.NowMs = 1_791_078_060_000
+
+	// 1. Fresh UI (simulating reopen / refresh): failures before latest UserMessage (seq 20)
+	// are auto-ignored, while failures after seq 20 remain visible for retry.
+	events := []*v1.Event{
+		{Seq: 20, Kind: &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "ok msg"}}},
+		// Skeleton UserMessage at a higher seq must not dismiss later failures.
+		{Seq: 50, Kind: &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: projection.SkeletonNote}}},
+	}
+	proj := &projection.State{
+		Inputs: []*projection.InputProjection{
+			{RequestId: "old-fail", Status: v1.InputStatus_INPUT_STATUS_FAILED, LastSeq: 10, Detail: &v1.InputState{RequestId: "old-fail", Status: v1.InputStatus_INPUT_STATUS_FAILED, Text: "old fail"}},
+			{RequestId: "old-term", Status: v1.InputStatus_INPUT_STATUS_NEEDS_TERMINAL, LastSeq: 12, Detail: &v1.InputState{RequestId: "old-term", Status: v1.InputStatus_INPUT_STATUS_NEEDS_TERMINAL, Text: "old term"}},
+			{RequestId: "old-unconf", Status: v1.InputStatus_INPUT_STATUS_UNCONFIRMED, LastSeq: 15, Detail: &v1.InputState{RequestId: "old-unconf", Status: v1.InputStatus_INPUT_STATUS_UNCONFIRMED, Text: "old unconf"}},
+			{RequestId: "new-fail", Status: v1.InputStatus_INPUT_STATUS_FAILED, LastSeq: 25, Detail: &v1.InputState{RequestId: "new-fail", Status: v1.InputStatus_INPUT_STATUS_FAILED, Text: "new fail"}},
+			{RequestId: "new-term", Status: v1.InputStatus_INPUT_STATUS_NEEDS_TERMINAL, LastSeq: 28, Detail: &v1.InputState{RequestId: "new-term", Status: v1.InputStatus_INPUT_STATUS_NEEDS_TERMINAL, Text: "new term"}},
+			{RequestId: "new-unconf", Status: v1.InputStatus_INPUT_STATUS_UNCONFIRMED, LastSeq: 30, Detail: &v1.InputState{RequestId: "new-unconf", Status: v1.InputStatus_INPUT_STATUS_UNCONFIRMED, Text: "new unconf"}},
+		},
+	}
+	snap := baseSnap(events, proj)
+	ui := screens.NewSessionUIState()
+	ui.LocalContents["old-fail"] = &screens.LocalSentContent{Text: "old fail"}
+	ui.LocalContents["new-fail"] = &screens.LocalSentContent{Text: "new fail"}
+
+	reconcileSessionSnapshot(snap, ui)
+	if ui.LocalContents["old-fail"] != nil {
+		t.Fatalf("stale failed input LocalContents was not pruned")
+	}
+	if ui.LocalContents["new-fail"] == nil {
+		t.Fatalf("post-UserMessage failed input LocalContents was unexpectedly pruned")
+	}
+	if len(ui.DismissedInputIDs) != 0 {
+		t.Fatalf("auto-filtering stale failures should not pollute DismissedInputIDs: %+v", ui.DismissedInputIDs)
+	}
+
+	vm := screens.BuildSessionView(snap, st, &corev1.SessionScreenRequest{SessionId: "s1"}, ui)
+	got := map[string]bool{}
+	for _, it := range vm.GetComposer().GetPendingTray().GetOrderedItems() {
+		got[it.GetRequestId()] = true
+	}
+	for _, stale := range []string{"old-fail", "old-term", "old-unconf"} {
+		if got[stale] {
+			t.Fatalf("stale historical input %s reappeared in tray: %+v", stale, got)
+		}
+	}
+	for _, fresh := range []string{"new-fail", "new-term", "new-unconf"} {
+		if !got[fresh] {
+			t.Fatalf("recent post-UserMessage input %s missing from tray: %+v", fresh, got)
+		}
+	}
+
+	// 2. Snapshot-truncated window (no UserMessage in snap.Events): TypedLocallySeqs
+	// and SUBMITTED InputProjection still suppress earlier failures.
+	truncProj := &projection.State{
+		TypedLocallySeqs: []uint64{40},
+		Inputs: []*projection.InputProjection{
+			{RequestId: "before-local", Status: v1.InputStatus_INPUT_STATUS_FAILED, LastSeq: 35, Detail: &v1.InputState{RequestId: "before-local", Status: v1.InputStatus_INPUT_STATUS_FAILED, Text: "stale"}},
+			{RequestId: "submitted-later", Status: v1.InputStatus_INPUT_STATUS_SUBMITTED, LastSeq: 60},
+			{RequestId: "before-submitted", Status: v1.InputStatus_INPUT_STATUS_UNCONFIRMED, LastSeq: 55, Detail: &v1.InputState{RequestId: "before-submitted", Status: v1.InputStatus_INPUT_STATUS_UNCONFIRMED, Text: "stale2"}},
+			{RequestId: "after-all", Status: v1.InputStatus_INPUT_STATUS_FAILED, LastSeq: 65, Detail: &v1.InputState{RequestId: "after-all", Status: v1.InputStatus_INPUT_STATUS_FAILED, Text: "keep"}},
+		},
+	}
+	truncSnap := baseSnap(nil, truncProj)
+	truncVM := screens.BuildSessionView(truncSnap, st, &corev1.SessionScreenRequest{SessionId: "s1"}, screens.NewSessionUIState())
+	truncItems := truncVM.GetComposer().GetPendingTray().GetOrderedItems()
+	if len(truncItems) != 1 || truncItems[0].GetRequestId() != "after-all" {
+		t.Fatalf("truncated snapshot tray = %+v, want only after-all", truncItems)
+	}
+	active := activeInputSetFromSnap(truncSnap, nil)
+	if active["before-local"] || active["before-submitted"] || !active["after-all"] {
+		t.Fatalf("activeInputSetFromSnap = %+v, want only after-all", active)
+	}
+}
+
 func hasRestoreEffect(effs []*corev1.Effect) bool {
 	for _, eff := range effs {
 		if eff.GetMedia().GetSessionRestoreComposer() != nil {

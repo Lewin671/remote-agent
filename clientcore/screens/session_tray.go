@@ -35,6 +35,49 @@ type trayBuildParams struct {
 	nowMs         int64
 }
 
+// LatestUserInputSeq returns the highest event sequence number of a confirmed
+// user input in snap: non-skeleton UserMessage events, local user messages
+// preserved in Projection.TypedLocallySeqs, and submitted inputs in
+// Projection.Inputs.
+func LatestUserInputSeq(snap world.SessionSnapshot) uint64 {
+	var latest uint64
+	for _, ev := range snap.Events {
+		if ev != nil && ev.Seq > latest && ev.GetUserMessage() != nil && !projection.IsSkeleton(ev) {
+			latest = ev.Seq
+		}
+	}
+	if snap.Projection != nil {
+		for _, seq := range snap.Projection.TypedLocallySeqs {
+			if seq > latest {
+				latest = seq
+			}
+		}
+		for _, ip := range snap.Projection.Inputs {
+			if ip != nil && ip.Status == v1.InputStatus_INPUT_STATUS_SUBMITTED && ip.LastSeq > latest {
+				latest = ip.LastSeq
+			}
+		}
+	}
+	return latest
+}
+
+// IsStaleTerminalInput reports whether a terminal FAILED / NEEDS_TERMINAL /
+// UNCONFIRMED input predates latestUserSeq and should be ignored automatically
+// in the active input tray and local-content retention.
+func IsStaleTerminalInput(ip *projection.InputProjection, latestUserSeq uint64) bool {
+	if ip == nil || latestUserSeq == 0 || ip.LastSeq == 0 {
+		return false
+	}
+	switch ip.Status {
+	case v1.InputStatus_INPUT_STATUS_FAILED,
+		v1.InputStatus_INPUT_STATUS_NEEDS_TERMINAL,
+		v1.InputStatus_INPUT_STATUS_UNCONFIRMED:
+		return ip.LastSeq < latestUserSeq
+	default:
+		return false
+	}
+}
+
 func buildSessionPendingTray(p trayBuildParams) *corev1.SessionPendingTrayView {
 	tray := &corev1.SessionPendingTrayView{
 		Offline: !p.onlineReady,
@@ -78,11 +121,15 @@ func buildSessionPendingTray(p trayBuildParams) *corev1.SessionPendingTrayView {
 			}
 		}
 		if !p.exited {
+			latestUserSeq := LatestUserInputSeq(p.in)
 			for _, ip := range p.in.Projection.Inputs {
 				if ip == nil || ip.RequestId == "" || seen[ip.RequestId] {
 					continue
 				}
 				if p.ui != nil && p.ui.DismissedInputIDs[ip.RequestId] {
+					continue
+				}
+				if IsStaleTerminalInput(ip, latestUserSeq) {
 					continue
 				}
 				og := outgoingByID[ip.RequestId]

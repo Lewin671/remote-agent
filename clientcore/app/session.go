@@ -481,7 +481,9 @@ func reconcileSessionSnapshot(snap world.SessionSnapshot, ui *screens.SessionUIS
 			}
 		}
 		if snap.Projection != nil && (recordedReqs != nil || activeInputReqs != nil) {
+			var latestUserSeq uint64
 			if activeInputReqs != nil {
+				latestUserSeq = screens.LatestUserInputSeq(snap)
 				for _, pi := range snap.Projection.PendingInputs {
 					if pi != nil && pi.RequestId != "" {
 						activeInputReqs[pi.RequestId] = true
@@ -495,7 +497,7 @@ func reconcileSessionSnapshot(snap world.SessionSnapshot, ui *screens.SessionUIS
 				if recordedReqs != nil {
 					recordedReqs[ip.RequestId] = true
 				}
-				if activeInputReqs != nil && !ui.DismissedInputIDs[ip.RequestId] {
+				if activeInputReqs != nil && !ui.DismissedInputIDs[ip.RequestId] && !screens.IsStaleTerminalInput(ip, latestUserSeq) {
 					switch ip.Status {
 					case v1.InputStatus_INPUT_STATUS_FAILED,
 						v1.InputStatus_INPUT_STATUS_NEEDS_TERMINAL,
@@ -2174,13 +2176,14 @@ func activeInputSetFromSnap(snap world.SessionSnapshot, ui *screens.SessionUISta
 	if snap.Projection == nil {
 		return out
 	}
+	latestUserSeq := screens.LatestUserInputSeq(snap)
 	for _, pi := range snap.Projection.PendingInputs {
 		if pi != nil && pi.RequestId != "" && (ui == nil || !ui.DismissedInputIDs[pi.RequestId]) {
 			out[pi.RequestId] = true
 		}
 	}
 	for _, ip := range snap.Projection.Inputs {
-		if ip == nil || ip.RequestId == "" || (ui != nil && ui.DismissedInputIDs[ip.RequestId]) {
+		if ip == nil || ip.RequestId == "" || (ui != nil && ui.DismissedInputIDs[ip.RequestId]) || screens.IsStaleTerminalInput(ip, latestUserSeq) {
 			continue
 		}
 		switch ip.Status {
