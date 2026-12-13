@@ -72,7 +72,7 @@ func TestCancelHeldMessage(t *testing.T) {
 	h.s.mu.Lock()
 	held, queue, recent := h.s.queue.Held, h.s.queue.Queue, len(h.s.recent)
 	h.s.mu.Unlock()
-	if len(held) != 0 || len(queue) != 1 || queue[0].RequestID != "b" || queue[0].Paused || queue[0].writing() || recent != 1 {
+	if len(held) != 0 || len(queue) != 1 || queue[0].RequestID != "b" || queue[0].Paused || queue[0].writing() || recent != 0 {
 		t.Fatalf("held %v, queue %+v, %d remembered", held, queue, recent)
 	}
 	st := inputStates(h, "a")
@@ -87,6 +87,39 @@ func TestCancelHeldMessage(t *testing.T) {
 		w := h.term.written()
 		return len(w) == 3 && strings.Contains(w[2], "second")
 	})
+}
+
+// A canceled held message is forgotten: when the same text is sent again
+// from the same device (edit, then send), the CLI's record of it is tied
+// to the new request, which is settled instead of left held.
+func TestResentAfterCancelHeldIsReceived(t *testing.T) {
+	t.Parallel()
+	h, _, _ := heldPair(t)
+	dev := func(req string) *storedOrigin {
+		return storeOrigin(&pb.Origin{Kind: pb.OriginKind_ORIGIN_KIND_CLIENT, DeviceId: "dev", RequestId: req})
+	}
+	h.s.mu.Lock()
+	h.s.queue.Held[0].Origin, h.s.recent[0].Origin = dev("r1"), dev("r1")
+	h.s.mu.Unlock()
+	if err := h.s.cancelInputBy("a", originLocal); err != nil {
+		t.Fatal(err)
+	}
+	h.s.mu.Lock()
+	c := input{RequestID: "c", Text: "first", Origin: dev("r2")}
+	h.s.queue.Held = append(h.s.queue.Held, c)
+	h.s.rememberLocked(c)
+	h.s.mu.Unlock()
+	msg := &pb.UserMessage{Text: "first"}
+	e := &pb.Event{Kind: &pb.Event_UserMessage{UserMessage: msg}}
+	annotateLogged(h.s, e)
+	h.s.emit(e)
+	h.s.received(msg.RequestId)
+	if msg.RequestId != "c" {
+		t.Fatalf("user message tied to %q", msg.RequestId)
+	}
+	if st := inputStates(h, "c"); len(st) == 0 || st[len(st)-1].Status != pb.InputStatus_INPUT_STATUS_SUBMITTED {
+		t.Fatalf("states %v", st)
+	}
 }
 
 // The other messages are saved back to the daemon's queue before the input

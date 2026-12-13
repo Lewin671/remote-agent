@@ -99,7 +99,8 @@ func (s *session) settleReceived() {
 }
 
 // dropHeld logs the outcome of a held message and removes it from the held
-// list (see logOutcomeLocked); it reports whether it did.
+// list and the memory of written messages (see logOutcomeLocked); it
+// reports whether it did.
 func (s *session) dropHeld(requestID string, status pb.InputStatus, reason string, origin *pb.Origin) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -113,6 +114,11 @@ func (s *session) dropHeld(requestID string, status pb.InputStatus, reason strin
 	}
 	files := s.queue.Held[i].Files
 	s.queue.Held = append(s.queue.Held[:i:i], s.queue.Held[i+1:]...)
+	// Settled, it is not matched again: a canceled one kept in memory would
+	// make the same text sent again ambiguous, and its record go unnamed.
+	s.recent = slices.DeleteFunc(slices.Clone(s.recent), func(in input) bool { return in.RequestID == requestID })
+	delete(s.unproven, requestID)
+	delete(s.unprovenAt, requestID)
 	s.saveSettledLocked()
 	s.d.uploads.releaseFiles(files, s.meta.ID, requestID)
 	return true
