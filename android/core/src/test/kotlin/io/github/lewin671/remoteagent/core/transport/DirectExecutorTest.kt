@@ -21,6 +21,7 @@ import io.github.lewin671.remoteagent.proto.Fragment
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -38,7 +39,7 @@ class DirectExecutorTest {
         @Volatile var onBufferedAmountChecked: (() -> Unit)? = null
         val sent = CopyOnWriteArrayList<ByteArray>()
         private val sentSignals = kotlinx.coroutines.channels.Channel<Int>(kotlinx.coroutines.channels.Channel.UNLIMITED)
-        var closed = false
+        @Volatile var closed = false
 
         override fun state(): RtcChannelState = chState
         override fun bufferedAmount(): Long {
@@ -89,7 +90,7 @@ class DirectExecutorTest {
         private val onReadStatsEntered: CompletableDeferred<Unit>? = null,
     ) : RtcPeerConnection {
         val channels = LinkedHashMap<Int, StubDataChannel>()
-        var closed = false
+        @Volatile var closed = false
         val closedDeferred = CompletableDeferred<Unit>()
         val endOfCandidatesCalls = java.util.concurrent.atomic.AtomicInteger(0)
 
@@ -1115,7 +1116,12 @@ class DirectExecutorTest {
         createThread.join(5_000)
 
         val pc = createdPc.get()!!
-        assertTrue("PeerConnection created racing with executor.close() must be closed", pc.closed)
+        // DirectChannel.close() runs pc.close() asynchronously on its closeScope; wait for that completion.
+        val closedInTime = withTimeoutOrNull(5_000) {
+            pc.closedDeferred.await()
+            true
+        } == true
+        assertTrue("PeerConnection created racing with executor.close() must be closed", closedInTime && pc.closed)
         assertTrue(
             "no DirectPcCreated(ok=true) should be emitted after close",
             events.none { it.hasDirectPcCreated() && it.directPcCreated.ok },
