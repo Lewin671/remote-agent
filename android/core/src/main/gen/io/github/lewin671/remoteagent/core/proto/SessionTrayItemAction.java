@@ -118,6 +118,32 @@ public  final class SessionTrayItemAction extends
 
   }
 
+  public static final int REPLACE_DRAFT_FIELD_NUMBER = 3;
+  private boolean replaceDraft_;
+  /**
+   * <code>bool replace_draft = 3 [json_name = "replaceDraft"];</code>
+   * @return The replaceDraft.
+   */
+  @java.lang.Override
+  public boolean getReplaceDraft() {
+    return replaceDraft_;
+  }
+  /**
+   * <code>bool replace_draft = 3 [json_name = "replaceDraft"];</code>
+   * @param value The replaceDraft to set.
+   */
+  private void setReplaceDraft(boolean value) {
+    
+    replaceDraft_ = value;
+  }
+  /**
+   * <code>bool replace_draft = 3 [json_name = "replaceDraft"];</code>
+   */
+  private void clearReplaceDraft() {
+
+    replaceDraft_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SessionTrayItemAction parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -317,6 +343,34 @@ public  final class SessionTrayItemAction extends
       return this;
     }
 
+    /**
+     * <code>bool replace_draft = 3 [json_name = "replaceDraft"];</code>
+     * @return The replaceDraft.
+     */
+    @java.lang.Override
+    public boolean getReplaceDraft() {
+      return instance.getReplaceDraft();
+    }
+    /**
+     * <code>bool replace_draft = 3 [json_name = "replaceDraft"];</code>
+     * @param value The replaceDraft to set.
+     * @return This builder for chaining.
+     */
+    public Builder setReplaceDraft(boolean value) {
+      copyOnWrite();
+      instance.setReplaceDraft(value);
+      return this;
+    }
+    /**
+     * <code>bool replace_draft = 3 [json_name = "replaceDraft"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearReplaceDraft() {
+      copyOnWrite();
+      instance.clearReplaceDraft();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionTrayItemAction)
   }
   @java.lang.Override
@@ -335,10 +389,11 @@ public  final class SessionTrayItemAction extends
           java.lang.Object[] objects = new java.lang.Object[] {
             "sessionId_",
             "requestId_",
+            "replaceDraft_",
           };
           java.lang.String info =
-              "\u0000\u0002\u0000\u0000\u0001\u0002\u0002\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
-              "";
+              "\u0000\u0003\u0000\u0000\u0001\u0003\u0003\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
+              "\u0003\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

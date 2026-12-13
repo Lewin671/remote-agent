@@ -552,6 +552,14 @@ sealed interface CoreHostStorageOps {
         setSettings(SettingsEvent.newBuilder().setSetAppearancePref(SetAppearancePrefEvent.newBuilder().setTheme(theme)))
     }
 
+    fun setRunningSendPref(mode: RunningSendPreference, hydrate: Boolean = false) = host.send {
+        setSettings(
+            SettingsEvent.newBuilder().setSetRunningSendPref(
+                SetRunningSendPrefEvent.newBuilder().setMode(mode).setHydrate(hydrate),
+            ),
+        )
+    }
+
     fun reportClientUpdateState(event: ClientUpdateStateEvent) = host.send {
         setSettings(SettingsEvent.newBuilder().setClientUpdateState(event))
     }

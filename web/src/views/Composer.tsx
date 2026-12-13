@@ -1,9 +1,19 @@
 import * as i18n from "../i18n";
-// The session composer (design-system §6 输入框): optional PendingTray at the
-// top of the same card, chosen attachments, auto-growing draft, and up to two
-// send actions when running ("做完再发" + ↑, or ■ when empty).
+// The session composer (design-system §6 输入框): chosen attachments,
+// auto-growing draft, and a single right-hand action button (↑ using the
+// configured default mode, with right-click / long-press / Alt+Enter to send
+// in the alternate mode once, or a low-noise ■ interrupt button when empty).
 
-import { useLayoutEffect, useRef, useState, type HTMLAttributes, type ReactNode, type RefObject } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type HTMLAttributes,
+  type PointerEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { renderText } from "../core/text";
 import type { AttachmentDraftView } from "../gen/remoteagent/core/v1/attachments_pb";
 import type { SessionComposerView } from "../gen/remoteagent/core/v1/session_view_pb";
@@ -11,11 +21,12 @@ import { SendMode } from "../gen/remoteagent/v1/event_pb";
 import { ArrowUp, Square } from "../icons";
 import { easeBetween, easing, heightNow, stopEasing, Swap } from "../motion";
 import { Alert, Banner, queueKeys, sendKeys, usePointerFine } from "../ui";
-import { keepComposerFocus } from "./ComposerPicker";
+import { keepComposerFocus, useComposerMenuDismiss } from "./ComposerPicker";
 
 /** The draft grows to about six lines (17 / 1.4, and its padding), then
  * scrolls inside. */
 const DRAFT_MAX = 150;
+const LONG_PRESS_MS = 420;
 
 function sizesItself(el: HTMLElement): boolean {
   return typeof CSS !== "undefined" && !!CSS.supports?.("field-sizing", "content") && getComputedStyle(el).getPropertyValue("field-sizing") === "content";
@@ -59,11 +70,11 @@ export function Composer({
   composer,
   onSend,
   onInterrupt,
+  onEditLatest,
   draft,
   onDraft,
   draftView,
   trayView,
-  pendingTray,
   attach,
   cardProps,
   dropping,
@@ -75,11 +86,11 @@ export function Composer({
   composer?: SessionComposerView;
   onSend: (text: string, mode: SendMode) => void;
   onInterrupt: () => void;
+  onEditLatest?: () => void;
   draft: string;
   onDraft: (text: string) => void;
   draftView?: AttachmentDraftView;
   trayView?: ReactNode;
-  pendingTray?: ReactNode;
   attach?: ReactNode;
   cardProps?: HTMLAttributes<HTMLDivElement>;
   dropping?: boolean;
@@ -95,9 +106,12 @@ export function Composer({
   };
   const fine = usePointerFine();
   const [slash, setSlash] = useState(undefined as SendMode | undefined);
-
-  const running = !!composer?.hasActiveTurn;
-  const supportsQueueMode = !!composer?.supportsQueueMode;
+  const [altOpen, setAltOpen] = useState(false);
+  const sendWrapRef = useRef<HTMLDivElement>(null);
+  const longPressTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const longPressed = useRef(false);
+  const pressOrigin = useRef<{ x: number; y: number } | undefined>(undefined);
+  useComposerMenuDismiss(altOpen, sendWrapRef, () => setAltOpen(false));
 
   const input = ref;
   useAutoGrow(input, text);
@@ -107,11 +121,32 @@ export function Composer({
   const itemCount = draftView?.items.length ?? 0;
   const hasDraft = !!(t || itemCount || draftView?.hasPendingPicks);
   const canSend = !!composer?.canSend;
-  const showSendAfter = running && hasDraft && supportsQueueMode;
-  const twoRow = showSendAfter || t.length > 20 || text.includes("\n");
+  const twoRow = t.length > 20 || text.includes("\n");
 
-  const defaultMode = composer ? composer.defaultSendMode : SendMode.STEER;
+  const defaultMode = composer && composer.defaultSendMode !== SendMode.UNSPECIFIED ? composer.defaultSendMode : SendMode.STEER;
+  const altMode = composer?.alternateSendMode ?? SendMode.UNSPECIFIED;
+  const hasAltMode = altMode !== SendMode.UNSPECIFIED && hasDraft && canSend;
+
+  useEffect(() => {
+    if (!hasAltMode && altOpen) setAltOpen(false);
+  }, [hasAltMode, altOpen]);
+
+  useEffect(() => {
+    return () => {
+      if (longPressTimer.current) clearTimeout(longPressTimer.current);
+    };
+  }, []);
+
+  const clearLongPress = () => {
+    if (longPressTimer.current) {
+      clearTimeout(longPressTimer.current);
+      longPressTimer.current = undefined;
+    }
+    pressOrigin.current = undefined;
+  };
+
   const submit = (force = false, sendMode: SendMode = defaultMode) => {
+    setAltOpen(false);
     if (!canSend) return;
     if (t.startsWith("/") && !force && !itemCount) return setSlash(sendMode);
     onSend(t, sendMode);
@@ -121,6 +156,7 @@ export function Composer({
   const keys = sendKeys(fine);
   const qKeys = wide ? queueKeys(fine) : "";
   const interruptError = renderText(composer?.interruptError);
+  const imagesWaitIdleNote = composer?.imagesWaitIdle ? renderText(composer.imagesWaitIdleText) : "";
   const corePlaceholder = renderText(composer?.placeholder);
   const placeholder =
     corePlaceholder && !composer?.isDefaultPlaceholder
@@ -132,9 +168,32 @@ export function Composer({
   const demoteCls = demoted ? " demote" : "";
   const stopping = !!composer?.interruptVisible && !hasDraft;
   const stopEnabled = !!composer?.canInterrupt;
+  const altLabel = altMode === SendMode.STEER ? i18n.t("composer.alt_steer") : i18n.t("composer.alt_queue");
+
+  const onSendPointerDown = (e: PointerEvent<HTMLButtonElement>) => {
+    keepComposerFocus(e);
+    longPressed.current = false;
+    clearLongPress();
+    if (!hasAltMode || e.button !== 0) return;
+    pressOrigin.current = { x: e.clientX, y: e.clientY };
+    longPressTimer.current = setTimeout(() => {
+      longPressTimer.current = undefined;
+      longPressed.current = true;
+      setAltOpen(true);
+    }, LONG_PRESS_MS);
+  };
+
+  const onSendPointerMove = (e: PointerEvent<HTMLButtonElement>) => {
+    const start = pressOrigin.current;
+    if (!start || !longPressTimer.current) return;
+    if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8) {
+      clearLongPress();
+    }
+  };
 
   const send = stopping ? (
     <button
+      type="button"
       className={"snd stop" + demoteCls}
       disabled={!stopEnabled}
       onMouseDown={keepComposerFocus}
@@ -145,14 +204,47 @@ export function Composer({
       <Square />
     </button>
   ) : (
-    <div className="send-wrap">
+    <div className="send-wrap" ref={sendWrapRef}>
+      {altOpen && hasAltMode && (
+        <div className="alt-send-menu glass" role="menu">
+          <button
+            type="button"
+            role="menuitem"
+            onPointerDown={keepComposerFocus}
+            onMouseDown={keepComposerFocus}
+            onClick={() => submit(false, altMode)}
+          >
+            <span>{altLabel}</span>
+            {qKeys && <kbd>{qKeys}</kbd>}
+          </button>
+        </div>
+      )}
       <button
+        type="button"
         className={"snd" + (canSend ? "" : " off") + demoteCls}
         disabled={!canSend}
         onMouseDown={keepComposerFocus}
-        onPointerDown={keepComposerFocus}
-        onClick={() => submit(false, defaultMode)}
+        onPointerDown={onSendPointerDown}
+        onPointerMove={onSendPointerMove}
+        onPointerUp={clearLongPress}
+        onPointerCancel={clearLongPress}
+        onPointerLeave={clearLongPress}
+        onContextMenu={(e) => {
+          if (!hasAltMode) return;
+          e.preventDefault();
+          clearLongPress();
+          setAltOpen((open) => !open);
+        }}
+        onClick={() => {
+          if (longPressed.current) {
+            longPressed.current = false;
+            return;
+          }
+          submit(false, defaultMode);
+        }}
         aria-label={i18n.t("composer.send")}
+        aria-haspopup={hasAltMode ? "menu" : undefined}
+        aria-expanded={hasAltMode ? altOpen : undefined}
       >
         <ArrowUp />
       </button>
@@ -165,10 +257,10 @@ export function Composer({
       data-drop-label={i18n.t("attachment.release_to_add")}
       {...cardProps}
     >
-      {pendingTray}
       {trayView}
+      {imagesWaitIdleNote && <div className="draft-wait-note">{imagesWaitIdleNote}</div>}
       {interruptError && <Banner kind="err">{interruptError}</Banner>}
-      <div className={"cline" + (showSendAfter ? " two" : twoRow ? " wrap" : "")}>
+      <div className={"cline" + (twoRow ? " wrap" : "")}>
         {attach}
         <textarea
           ref={input}
@@ -183,26 +275,25 @@ export function Composer({
             if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) {
               e.preventDefault();
               submit(false, defaultMode);
-            } else if (e.key === "Enter" && e.altKey && running && supportsQueueMode && !e.nativeEvent.isComposing) {
+            } else if (e.key === "Enter" && e.altKey && altMode !== SendMode.UNSPECIFIED && !e.nativeEvent.isComposing) {
               e.preventDefault();
-              submit(false, SendMode.QUEUE);
+              submit(false, altMode);
+            } else if (
+              e.key === "ArrowUp" &&
+              !hasDraft &&
+              !e.altKey &&
+              !e.ctrlKey &&
+              !e.metaKey &&
+              !e.shiftKey &&
+              !e.nativeEvent.isComposing &&
+              onEditLatest
+            ) {
+              e.preventDefault();
+              onEditLatest();
             }
           }}
           aria-label={i18n.t("composer.message")}
         />
-        {showSendAfter && (
-          <button
-            type="button"
-            className="later"
-            disabled={!canSend}
-            onMouseDown={keepComposerFocus}
-            onPointerDown={keepComposerFocus}
-            onClick={() => submit(false, SendMode.QUEUE)}
-          >
-            <span>{i18n.t("composer.send_after")}</span>
-            {qKeys && <kbd>{qKeys}</kbd>}
-          </button>
-        )}
         <Swap k={stopping ? "stop" : "send"} className="mo-send" hold>
           {send}
         </Swap>

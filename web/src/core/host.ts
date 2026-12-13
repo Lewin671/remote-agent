@@ -115,7 +115,8 @@ import {
   ClientUpdateStateEventSchema, ConnCheckStartEventSchema, ConnCheckStopEventSchema,
   ConnectionQualityResetActionSchema, DeleteMachineRecordsActionSchema, DirectDiagnosticsScreenRequestSchema,
   MachineSettingsOpenEventSchema, MachineSettingsScreenRequestSchema,
-  RemoveDeviceActionSchema, SetAppearancePrefEventSchema, SetNotificationPrefEventSchema,
+  RemoveDeviceActionSchema, RunningSendPreference, SetAppearancePrefEventSchema,
+  SetNotificationPrefEventSchema, SetRunningSendPrefEventSchema,
   ThemePreference, ToggleMachineAgentEventSchema, UpdateClientNameEventSchema,
   UpdateMachineAgentDefaultsEventSchema, UpdateMachineDaemonSettingsEventSchema,
   type ClientDetailViewModel, type ClientUpdateStateEvent, type DevicesViewModel,
@@ -669,6 +670,9 @@ export class CoreHost {
   setAppearancePref(theme: ThemePreference): void {
     if (!this.closed) this.dispatchSettings({ case: "setAppearancePref", value: create(SetAppearancePrefEventSchema, { theme }) });
   }
+  setRunningSendPref(mode: RunningSendPreference): void {
+    if (!this.closed) this.dispatchSettings({ case: "setRunningSendPref", value: create(SetRunningSendPrefEventSchema, { mode }) });
+  }
   private dispatchClientName(fields: { deviceId: string; name?: string; restoreDefault?: boolean; clearError?: boolean }): void {
     if (!this.closed) this.dispatchSettings({ case: "updateClientName", value: create(UpdateClientNameEventSchema, fields) });
   }
@@ -879,7 +883,9 @@ export class CoreHost {
   sessionCancelTrayItem(sessionId: string, requestId: string): void { this.sessionTrayItem("sessionCancelTrayItem", sessionId, requestId); }
   sessionIgnoreTrayItem(sessionId: string, requestId: string): void { this.sessionTrayItem("sessionIgnoreTrayItem", sessionId, requestId); }
   sessionPromoteTrayItem(sessionId: string, requestId: string): void { this.sessionTrayItem("sessionPromoteTrayItem", sessionId, requestId); }
-  sessionRestoreTrayItem(sessionId: string, requestId: string): void { this.sessionTrayItem("sessionRestoreTrayItem", sessionId, requestId); }
+  sessionRestoreTrayItem(sessionId: string, requestId: string, replaceDraft = false): void {
+    this.dispatchSession({ case: "sessionRestoreTrayItem", value: create(SessionTrayItemActionSchema, { sessionId, requestId, replaceDraft }) });
+  }
   sessionRetryTrayItem(sessionId: string, requestId: string): void { this.sessionTrayItem("sessionRetryTrayItem", sessionId, requestId); }
   sessionResumeTrayItem(sessionId: string, requestId: string): void { this.sessionTrayItem("sessionResumeTrayItem", sessionId, requestId); }
   sessionCancelAllPaused(sessionId: string): void { this.dispatchSession({ case: "sessionCancelAllPaused", value: create(SessionTraySessionActionSchema, { sessionId }) }); }

@@ -35,22 +35,19 @@ afterEach(() => { act(() => root?.unmount()); host?.remove(); root = undefined; 
 const demo = (params = "") => { const r = DemoRemote.create(new URLSearchParams(params)); remotes.push(r); r.start(); return r; };
 const event = (seq: number, value: object, deviceId = ME) => create(EventSchema, { seq: BigInt(seq), kind: value as never, origin: { deviceId } });
 
-it("shows pending tray in place and folds more than three", async () => {
+it("renders all pending items in stream with hairline dividers and source labels", async () => {
   const r = demo();
   (r as unknown as { metas: Map<string, { meta: { name: string } }> }).metas.get(
     (await import("./dev/demo")).ANDROID,
   )!.meta.name = "Android";
   await r.loadDevices();
   await mount(<SessionPage remote={r} sessionId="s-multi" onBack={() => undefined} wide={false} />);
-  expect(host.querySelectorAll(".ptray-row")).toHaveLength(2);
-  expect(host.textContent).toContain(t("queue.more_items", { count: 2 }));
-  await act(async () => host.querySelector<HTMLButtonElement>(".ptray-more")!.click());
-  expect(host.querySelectorAll(".ptray-row")).toHaveLength(4);
-  const headers = [...host.querySelectorAll(".ptray-gl span")].map((x) => x.textContent ?? "");
-  expect(headers).toContain(t("queue.group_steer"));
-  expect(headers).toContain(t("queue.group_count", { title: t("queue.group_queue"), count: 2 }));
-  expect(headers).toContain(t("queue.group_paused"));
-  expect(host.querySelector(".ptray")?.textContent).toContain("Android");
+  expect(host.querySelectorAll(".pstream-item")).toHaveLength(4);
+  const rules = [...host.querySelectorAll(".stream-rule span")].map((x) => x.textContent ?? "");
+  expect(rules).toContain(t("queue.divider_after_turn"));
+  expect(rules).toContain(t("queue.group_paused"));
+  expect(host.querySelector(".pstream")?.textContent).toContain(t("queue.status_steer"));
+  expect(host.querySelector(".pstream")?.textContent).toContain("Android");
 });
 
 it("uses Alt+Enter for queue and Ctrl+Enter for steer while running", async () => {
@@ -237,11 +234,15 @@ it.each([InputStatus.FAILED, InputStatus.NEEDS_TERMINAL])("does not claim delive
   demoS.lastSeq = 2n;
   r.syncDemoToCore(true);
   await mount(<SessionPage remote={r} sessionId="s-idle" onBack={() => undefined} wide={false} />);
-  const row = host.querySelector<HTMLElement>(".ptray-row")!;
+  const row = host.querySelector<HTMLElement>(".pstream-item")!;
   expect(row).toBeTruthy();
   expect(row.textContent).toContain("核实图片中的内容");
-  await act(async () => row.querySelector<HTMLElement>(".ptray-hit")!.click());
-  expect(host.textContent).toContain(t("composer.restore"));
+  if (status === InputStatus.FAILED) {
+    expect(row.textContent).toContain(t("queue.edit"));
+  } else {
+    expect(row.textContent).toContain(t("session.go_terminal"));
+    expect(row.textContent).toContain(t("queue.ignore"));
+  }
   expect(host.textContent).not.toContain("已送达电脑");
   expect(host.querySelectorAll(".me")).toHaveLength(0);
 });

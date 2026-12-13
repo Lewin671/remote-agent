@@ -36,6 +36,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import io.github.lewin671.remoteagent.RaAppTestRule
@@ -248,7 +249,8 @@ class V63UiInteractionsTest {
                     true,
                     { sends++ },
                     {},
-                    onQueue = { queues++ },
+                    onAlternateSend = { queues++ },
+                    alternateSendLabel = "改用「本轮结束后发」",
                     demoted = demoted,
                 )
             }
@@ -257,13 +259,14 @@ class V63UiInteractionsTest {
         field.performTouchInput { click() }
         field.assertIsFocused()
 
-        val sendAfter = ui.onNodeWithText("做完再发")
-        sendAfter.assertIsDisplayed()
+        ui.onNodeWithText("做完再发").assertDoesNotExist()
         field.performTextInput(" now")
         ui.waitForIdle()
         assertEquals("check logs now", text)
 
-        sendAfter.performClick()
+        ui.onNodeWithContentDescription("发送").performTouchInput { longClick() }
+        ui.waitForIdle()
+        ui.onNodeWithText("改用「本轮结束后发」").assertIsDisplayed().performClick()
         demoted = true
         ui.waitForIdle()
         ui.onNodeWithContentDescription("发送").performClick()

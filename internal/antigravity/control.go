@@ -29,9 +29,10 @@ func (a *Adapter) Interrupt() []byte {
 }
 
 const (
-	steerAppearWait  = 1200 * time.Millisecond
-	steerConfirmWait = time.Second
-	steerPollStep    = 40 * time.Millisecond
+	steerAppearWait     = 1200 * time.Millisecond
+	steerPostSubmitWait = 350 * time.Millisecond
+	steerConfirmWait    = time.Second
+	steerPollStep       = 40 * time.Millisecond
 )
 
 // PromoteSteer promotes a message that Antigravity queued for the next turn
@@ -42,7 +43,8 @@ func (a *Adapter) PromoteSteer(t agent.Term, submitted func() bool) (operationEr
 	defer func() { operationErr = nativeWrites.Failure(operationErr) }()
 
 	appearDeadline := time.Now().Add(steerAppearWait)
-	sawSubmitted := false
+	var postSubmitDeadline time.Time
+	sawIdleAfterSubmit := false
 	for {
 		if err := t.Context().Err(); err != nil {
 			return err
@@ -66,15 +68,29 @@ func (a *Adapter) PromoteSteer(t agent.Term, submitted func() bool) (operationEr
 				}
 			}
 		}
-		// history.jsonl can flush slightly before Bubble Tea repaints the queued
+		// history.jsonl can flush well before Bubble Tea repaints the queued
 		// hint row, and a second steered message shares the prior "Sending to
-		// agent..." row until agy processes the new Enter. Require one extra poll
-		// after submitted() turns true before concluding no Alt+M is needed.
-		if sawSubmitted {
-			return nil
-		}
-		if submitted != nil && submitted() {
-			sawSubmitted = true
+		// agent..." row until agy processes the new Enter. After submitted()
+		// turns true, keep polling up to steerPostSubmitWait while the screen
+		// stays busy so delayed repaints still receive Alt+M; on an idle
+		// screen (fresh turn), exit after one extra poll.
+		if !postSubmitDeadline.IsZero() {
+			if err == nil && !a.Analyze(styled).Busy {
+				if sawIdleAfterSubmit {
+					return nil
+				}
+				sawIdleAfterSubmit = true
+			} else {
+				sawIdleAfterSubmit = false
+			}
+			if !time.Now().Before(postSubmitDeadline) {
+				return nil
+			}
+		} else if submitted != nil && submitted() {
+			postSubmitDeadline = time.Now().Add(steerPostSubmitWait)
+			if err == nil && !a.Analyze(styled).Busy {
+				sawIdleAfterSubmit = true
+			}
 		}
 		if time.Now().After(appearDeadline) {
 			return nil

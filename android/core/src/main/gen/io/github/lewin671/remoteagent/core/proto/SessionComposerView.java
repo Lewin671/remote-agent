@@ -777,6 +777,122 @@ public  final class SessionComposerView extends
     showDisabledReason_ = false;
   }
 
+  public static final int IMAGES_WAIT_IDLE_FIELD_NUMBER = 21;
+  private boolean imagesWaitIdle_;
+  /**
+   * <code>bool images_wait_idle = 21 [json_name = "imagesWaitIdle"];</code>
+   * @return The imagesWaitIdle.
+   */
+  @java.lang.Override
+  public boolean getImagesWaitIdle() {
+    return imagesWaitIdle_;
+  }
+  /**
+   * <code>bool images_wait_idle = 21 [json_name = "imagesWaitIdle"];</code>
+   * @param value The imagesWaitIdle to set.
+   */
+  private void setImagesWaitIdle(boolean value) {
+    
+    imagesWaitIdle_ = value;
+  }
+  /**
+   * <code>bool images_wait_idle = 21 [json_name = "imagesWaitIdle"];</code>
+   */
+  private void clearImagesWaitIdle() {
+
+    imagesWaitIdle_ = false;
+  }
+
+  public static final int IMAGES_WAIT_IDLE_TEXT_FIELD_NUMBER = 22;
+  private io.github.lewin671.remoteagent.core.proto.Text imagesWaitIdleText_;
+  /**
+   * <code>.remoteagent.core.v1.Text images_wait_idle_text = 22 [json_name = "imagesWaitIdleText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasImagesWaitIdleText() {
+    return ((bitField0_ & 0x00000080) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text images_wait_idle_text = 22 [json_name = "imagesWaitIdleText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getImagesWaitIdleText() {
+    return imagesWaitIdleText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : imagesWaitIdleText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text images_wait_idle_text = 22 [json_name = "imagesWaitIdleText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setImagesWaitIdleText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    imagesWaitIdleText_ = value;
+    bitField0_ |= 0x00000080;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text images_wait_idle_text = 22 [json_name = "imagesWaitIdleText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeImagesWaitIdleText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (imagesWaitIdleText_ != null &&
+        imagesWaitIdleText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      imagesWaitIdleText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(imagesWaitIdleText_).mergeFrom(value).buildPartial();
+    } else {
+      imagesWaitIdleText_ = value;
+    }
+    bitField0_ |= 0x00000080;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text images_wait_idle_text = 22 [json_name = "imagesWaitIdleText"];</code>
+   */
+  private void clearImagesWaitIdleText() {
+    imagesWaitIdleText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000080);
+  }
+
+  public static final int ALTERNATE_SEND_MODE_FIELD_NUMBER = 23;
+  private int alternateSendMode_;
+  /**
+   * <code>.remoteagent.v1.SendMode alternate_send_mode = 23 [json_name = "alternateSendMode"];</code>
+   * @return The enum numeric value on the wire for alternateSendMode.
+   */
+  @java.lang.Override
+  public int getAlternateSendModeValue() {
+    return alternateSendMode_;
+  }
+  /**
+   * <code>.remoteagent.v1.SendMode alternate_send_mode = 23 [json_name = "alternateSendMode"];</code>
+   * @return The alternateSendMode.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.proto.SendMode getAlternateSendMode() {
+    io.github.lewin671.remoteagent.proto.SendMode result = io.github.lewin671.remoteagent.proto.SendMode.forNumber(alternateSendMode_);
+    return result == null ? io.github.lewin671.remoteagent.proto.SendMode.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.v1.SendMode alternate_send_mode = 23 [json_name = "alternateSendMode"];</code>
+   * @param value The enum numeric value on the wire for alternateSendMode to set.
+   */
+  private void setAlternateSendModeValue(int value) {
+      alternateSendMode_ = value;
+  }
+  /**
+   * <code>.remoteagent.v1.SendMode alternate_send_mode = 23 [json_name = "alternateSendMode"];</code>
+   * @param value The alternateSendMode to set.
+   */
+  private void setAlternateSendMode(io.github.lewin671.remoteagent.proto.SendMode value) {
+    alternateSendMode_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.v1.SendMode alternate_send_mode = 23 [json_name = "alternateSendMode"];</code>
+   */
+  private void clearAlternateSendMode() {
+
+    alternateSendMode_ = 0;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SessionComposerView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1649,6 +1765,127 @@ public  final class SessionComposerView extends
       return this;
     }
 
+    /**
+     * <code>bool images_wait_idle = 21 [json_name = "imagesWaitIdle"];</code>
+     * @return The imagesWaitIdle.
+     */
+    @java.lang.Override
+    public boolean getImagesWaitIdle() {
+      return instance.getImagesWaitIdle();
+    }
+    /**
+     * <code>bool images_wait_idle = 21 [json_name = "imagesWaitIdle"];</code>
+     * @param value The imagesWaitIdle to set.
+     * @return This builder for chaining.
+     */
+    public Builder setImagesWaitIdle(boolean value) {
+      copyOnWrite();
+      instance.setImagesWaitIdle(value);
+      return this;
+    }
+    /**
+     * <code>bool images_wait_idle = 21 [json_name = "imagesWaitIdle"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearImagesWaitIdle() {
+      copyOnWrite();
+      instance.clearImagesWaitIdle();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text images_wait_idle_text = 22 [json_name = "imagesWaitIdleText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasImagesWaitIdleText() {
+      return instance.hasImagesWaitIdleText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text images_wait_idle_text = 22 [json_name = "imagesWaitIdleText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getImagesWaitIdleText() {
+      return instance.getImagesWaitIdleText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text images_wait_idle_text = 22 [json_name = "imagesWaitIdleText"];</code>
+     */
+    public Builder setImagesWaitIdleText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setImagesWaitIdleText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text images_wait_idle_text = 22 [json_name = "imagesWaitIdleText"];</code>
+     */
+    public Builder setImagesWaitIdleText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setImagesWaitIdleText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text images_wait_idle_text = 22 [json_name = "imagesWaitIdleText"];</code>
+     */
+    public Builder mergeImagesWaitIdleText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeImagesWaitIdleText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text images_wait_idle_text = 22 [json_name = "imagesWaitIdleText"];</code>
+     */
+    public Builder clearImagesWaitIdleText() {  copyOnWrite();
+      instance.clearImagesWaitIdleText();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.v1.SendMode alternate_send_mode = 23 [json_name = "alternateSendMode"];</code>
+     * @return The enum numeric value on the wire for alternateSendMode.
+     */
+    @java.lang.Override
+    public int getAlternateSendModeValue() {
+      return instance.getAlternateSendModeValue();
+    }
+    /**
+     * <code>.remoteagent.v1.SendMode alternate_send_mode = 23 [json_name = "alternateSendMode"];</code>
+     * @param value The alternateSendMode to set.
+     * @return This builder for chaining.
+     */
+    public Builder setAlternateSendModeValue(int value) {
+      copyOnWrite();
+      instance.setAlternateSendModeValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.v1.SendMode alternate_send_mode = 23 [json_name = "alternateSendMode"];</code>
+     * @return The alternateSendMode.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.proto.SendMode getAlternateSendMode() {
+      return instance.getAlternateSendMode();
+    }
+    /**
+     * <code>.remoteagent.v1.SendMode alternate_send_mode = 23 [json_name = "alternateSendMode"];</code>
+     * @param value The enum numeric value on the wire for alternateSendMode to set.
+     * @return This builder for chaining.
+     */
+    public Builder setAlternateSendMode(io.github.lewin671.remoteagent.proto.SendMode value) {
+      copyOnWrite();
+      instance.setAlternateSendMode(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.v1.SendMode alternate_send_mode = 23 [json_name = "alternateSendMode"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearAlternateSendMode() {
+      copyOnWrite();
+      instance.clearAlternateSendMode();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionComposerView)
   }
   @java.lang.Override
@@ -1686,12 +1923,16 @@ public  final class SessionComposerView extends
             "interruptError_",
             "trayVisible_",
             "showDisabledReason_",
+            "imagesWaitIdle_",
+            "imagesWaitIdleText_",
+            "alternateSendMode_",
           };
           java.lang.String info =
-              "\u0000\u0014\u0000\u0001\u0001\u0014\u0014\u0000\u0001\u0000\u0001\u0007\u0002\u1009" +
+              "\u0000\u0017\u0000\u0001\u0001\u0017\u0017\u0000\u0001\u0000\u0001\u0007\u0002\u1009" +
               "\u0000\u0003\u1009\u0001\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0007\b\u0007" +
               "\t\u1009\u0002\n\u021a\u000b\f\f\u0007\r\u1009\u0003\u000e\u1009\u0004\u000f\u1009" +
-              "\u0005\u0010\u0007\u0011\u0007\u0012\u1009\u0006\u0013\u0007\u0014\u0007";
+              "\u0005\u0010\u0007\u0011\u0007\u0012\u1009\u0006\u0013\u0007\u0014\u0007\u0015\u0007" +
+              "\u0016\u1009\u0007\u0017\f";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

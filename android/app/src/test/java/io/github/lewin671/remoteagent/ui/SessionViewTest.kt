@@ -147,6 +147,7 @@ class SessionViewTest {
             .setGroup(SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_STEER)
             .setTone(SessionTrayTone.SESSION_TRAY_TONE_NEUTRAL)
             .setShowSpinner(true)
+            .setStatusText(Text.newBuilder().setKey("queue.status_steer"))
             .setText("hi")
             .setBodyText(Text.newBuilder().setLiteral("hi"))
             .setMode(SendMode.SEND_MODE_STEER)
@@ -214,7 +215,7 @@ class SessionViewTest {
             }
             ui.waitForIdle()
             ui.onNodeWithText("MyPhone · hi").assertIsDisplayed()
-            ui.onNodeWithText("这一步结束就送达").assertIsDisplayed()
+            ui.onNodeWithText("本步后插入").assertIsDisplayed()
         } finally {
             remote.close()
         }

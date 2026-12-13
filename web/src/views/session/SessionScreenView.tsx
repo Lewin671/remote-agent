@@ -111,7 +111,7 @@ export interface SessionScreenViewProps {
   onCancelTrayItem?: (requestId: string) => void;
   onIgnoreTrayItem?: (requestId: string) => void;
   onPromoteTrayItem?: (requestId: string) => void;
-  onRestoreTrayItem?: (requestId: string) => void;
+  onRestoreTrayItem?: (requestId: string, replaceDraft?: boolean) => void;
   onRetryTrayItem?: (requestId: string) => void;
   onResumeTrayItem?: (requestId: string) => void;
   onCancelAllPaused?: () => void;

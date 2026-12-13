@@ -69,7 +69,17 @@ class FilesLayoutTest {
         var queues = 0
         ui.setContent {
             RaTheme(ThemeMode.LIGHT) {
-                ComposeBox("Draft", {}, "消息", true, { sends++ }, { media++ }, onFile = { files++ }, onQueue = { queues++ })
+                ComposeBox(
+                    "Draft",
+                    {},
+                    "消息",
+                    true,
+                    { sends++ },
+                    { media++ },
+                    onFile = { files++ },
+                    onAlternateSend = { queues++ },
+                    alternateSendLabel = "改用「本轮结束后发」",
+                )
             }
         }
         val field = ui.onNode(hasSetTextAction())
@@ -81,7 +91,8 @@ class FilesLayoutTest {
             ui.onNodeWithText("照片和视频").assertDoesNotExist()
             field.assertIsFocused()
         }
-        ui.onNodeWithText("做完再发").assertIsDisplayed().performClick()
+        ui.onNodeWithContentDescription("发送").performTouchInput { longClick() }
+        ui.onNodeWithText("改用「本轮结束后发」").assertIsDisplayed().performClick()
         field.assertIsFocused()
         ui.onNodeWithContentDescription("发送").performClick()
         field.assertIsFocused()

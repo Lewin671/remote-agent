@@ -480,30 +480,29 @@ describe("golden SessionScreenView layout and interaction", () => {
     const bothVm = sessionGoldenView(sessionQueueRetryGolden as GoldenDoc, "outgoingFailedAndUnknown");
     renderSessionGolden(bothVm, { onCancelTrayItem, onIgnoreTrayItem, onRestoreTrayItem, onRetryTrayItem });
 
-    expect(host.querySelector(".ptray")?.textContent).toContain("steer failed msg");
-    expect(host.querySelector(".ptray")?.textContent).toContain("queued second");
-    expect(host.querySelector(".ptray-gl.red")).toBeTruthy();
-    expect(host.querySelector(".ptray-gl.orange")).toBeTruthy();
-    expect(host.querySelector(".ptray")?.textContent).toContain(t("errors.disconnected_from_server"));
-    expect(host.querySelector(".ptray")?.textContent).toContain(
+    expect(host.querySelector(".pstream")?.textContent).toContain("steer failed msg");
+    expect(host.querySelector(".pstream")?.textContent).toContain("queued second");
+    expect(host.querySelector(".pstream-st.err")).toBeTruthy();
+    expect(host.querySelector(".pstream-st.warn")).toBeTruthy();
+    expect(host.querySelector(".pstream")?.textContent).toContain(t("errors.disconnected_from_server"));
+    expect(host.querySelector(".pstream")?.textContent).toContain(
       t("errors.the_computer_s_reply_could_not_be_verified_command"),
     );
 
-    const rows = [...host.querySelectorAll<HTMLElement>(".ptray-row")];
-    act(() => rows[0].querySelector<HTMLElement>(".ptray-hit")!.click());
-    const restoreBtn = [...rows[0].querySelectorAll<HTMLButtonElement>(".ptray-opts button")].find((b) =>
-      b.textContent?.includes(t("composer.restore")),
+    const rows = [...host.querySelectorAll<HTMLElement>(".pstream-item")];
+    const restoreBtn = [...rows[0].querySelectorAll<HTMLButtonElement>(".pstream-meta button")].find((b) =>
+      b.textContent?.includes(t("queue.edit")),
     )!;
     act(() => restoreBtn.click());
-    expect(onRestoreTrayItem).toHaveBeenCalledWith("msg-fail");
+    expect(onRestoreTrayItem).toHaveBeenCalledWith("msg-fail", false);
 
-    const retryBtn = [...rows[0].querySelectorAll<HTMLButtonElement>(".ptray-acts button")].find((b) =>
+    const retryBtn = [...rows[0].querySelectorAll<HTMLButtonElement>(".pstream-meta button")].find((b) =>
       b.textContent?.includes(t("common.retry")),
     )!;
     act(() => retryBtn.click());
     expect(onRetryTrayItem).toHaveBeenCalledWith("msg-fail");
 
-    const ignoreBtn = [...rows[1].querySelectorAll<HTMLButtonElement>(".ptray-acts button")].find((b) =>
+    const ignoreBtn = [...rows[1].querySelectorAll<HTMLButtonElement>(".pstream-meta button")].find((b) =>
       b.textContent?.includes(t("queue.ignore")),
     )!;
     act(() => ignoreBtn.click());
@@ -511,11 +510,13 @@ describe("golden SessionScreenView layout and interaction", () => {
 
     const queuedVm = sessionGoldenView(sessionQueueRetryGolden as GoldenDoc, "queuedPendingAndFailedOutgoing");
     renderSessionGolden(queuedVm, { onCancelTrayItem, onIgnoreTrayItem, onRestoreTrayItem, onRetryTrayItem });
-    const queuedRow = [...host.querySelectorAll<HTMLElement>(".ptray-row")].find((el) =>
+    const queuedRow = [...host.querySelectorAll<HTMLElement>(".pstream-item")].find((el) =>
       el.textContent?.includes("queued second"),
     )!;
-    expect(host.querySelector(".ptray")?.textContent).toContain(t("queue.group_queue"));
-    const cancelQueueBtn = queuedRow.querySelector<HTMLButtonElement>(".ptray-acts button.x")!;
+    expect(host.querySelector(".stream-rule")?.textContent).toContain(t("queue.divider_after_turn"));
+    const cancelQueueBtn = [...queuedRow.querySelectorAll<HTMLButtonElement>(".pstream-meta button")].find((b) =>
+      b.textContent === t("queue.delete"),
+    )!;
     act(() => cancelQueueBtn.click());
     expect(onCancelTrayItem).toHaveBeenCalledWith("msg-q");
   });
@@ -1117,6 +1118,6 @@ describe("golden SessionScreenView layout and interaction", () => {
 
     const afterSendVm = sessionGoldenView(sessionAttachmentsDraftGolden as GoldenDoc, "session_after_send");
     renderSessionGolden(afterSendVm);
-    expect(host.querySelector(".ptray")?.textContent).toContain("review screenshot");
+    expect(host.querySelector(".pstream")?.textContent).toContain("review screenshot");
   });
 });

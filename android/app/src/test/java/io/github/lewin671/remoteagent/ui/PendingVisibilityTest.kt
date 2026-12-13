@@ -102,7 +102,9 @@ class PendingVisibilityTest {
         ui.runOnIdle { remote.showForTest(state, sessions = mapOf("s" to vmWithTray(queued, paused = false))) }
         ui.waitForIdle()
         ui.onNodeWithText("Queued message line", substring = true).assertIsDisplayed()
-        ui.onNodeWithContentDescription("取消").assertIsDisplayed()
+        ui.onNodeWithText("立即插入").assertIsDisplayed()
+        ui.onNodeWithText("编辑").assertIsDisplayed()
+        ui.onNodeWithText("删除").assertIsDisplayed()
         val paused = queued.toBuilder()
             .setGroup(SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_PAUSED)
             .setQueueNumber(0)
@@ -112,7 +114,7 @@ class PendingVisibilityTest {
         ui.runOnIdle { remote.showForTest(state, sessions = mapOf("s" to vmWithTray(paused, paused = true))) }
         ui.waitForIdle()
         ui.onNodeWithText("发送", substring = false).assertIsDisplayed()
-        ui.onNodeWithContentDescription("取消").assertIsDisplayed()
+        ui.onNodeWithText("删除").assertIsDisplayed()
     }
 
     @Test fun skeletonTrayItemRendersPlaceholderWithoutInteractiveControls() {
@@ -130,9 +132,54 @@ class PendingVisibilityTest {
                 PendingTray(tray = vm.composer.pendingTray)
             }
         }
-        ui.onNodeWithContentDescription("取消").assertDoesNotExist()
+        ui.onNodeWithText("删除").assertDoesNotExist()
         ui.onNodeWithText("重试").assertDoesNotExist()
         ui.onNodeWithText(resolveCoreText(androidx.test.core.app.ApplicationProvider.getApplicationContext(), skeleton.bodyText)).assertIsDisplayed()
+    }
+
+    @Test fun editWithNonEmptyDraftShowsConflictDialogAndSupportsMergeReplaceCancel() {
+        val steer = SessionTrayItemView.newBuilder()
+            .setRequestId("req-edit")
+            .setGroup(SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_STEER)
+            .setTone(SessionTrayTone.SESSION_TRAY_TONE_NEUTRAL)
+            .setShowSpinner(true)
+            .setStatusText(Text.newBuilder().setKey(UiMessages.queueStatusSteer().key))
+            .setText("待插入消息")
+            .setBodyText(Text.newBuilder().setLiteral("待插入消息"))
+            .setMode(SendMode.SEND_MODE_STEER)
+            .setCanCancel(true)
+            .setCanRestore(true)
+            .build()
+        val vm = vmWithTray(steer).toBuilder()
+            .setComposer(
+                vmWithTray(steer).composer.toBuilder()
+                    .setCanSend(true)
+                    .setDraft(
+                        AttachmentDraftView.newBuilder()
+                            .setText("当前草稿")
+                            .setTextRevision(1),
+                    ),
+            )
+            .build()
+        remote.showForTest(state, sessions = mapOf("s" to vm))
+        ui.setContent {
+            RaTheme(ThemeMode.LIGHT) {
+                CompositionLocalProvider(LocalRemote provides remote, LocalNav provides Nav({}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {})) {
+                    Box(Modifier.height(520.dp)) {
+                        ChatPane("s", vm, Modifier, {}, { _, _ -> }, {})
+                    }
+                }
+            }
+        }
+        ui.waitForIdle()
+        ui.onNodeWithText("编辑").performClick()
+        ui.waitForIdle()
+        ui.onNodeWithText("输入框里还有未发送的内容").assertIsDisplayed()
+        ui.onNodeWithText("合并到输入框").assertIsDisplayed()
+        ui.onNodeWithText("替换当前草稿").assertIsDisplayed()
+        ui.onNodeWithText("取消").performClick()
+        ui.waitForIdle()
+        ui.onNodeWithText("输入框里还有未发送的内容").assertDoesNotExist()
     }
 
     @Test fun quietScheduledGroupReportsToggleToChatContext() {

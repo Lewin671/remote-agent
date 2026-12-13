@@ -146,10 +146,13 @@ export interface MessageArgs {
   "common.sentence_join": { first: string; second: string };
   "common.settings": { [name: string]: never };
   "common.unknown_computer": { [name: string]: never };
+  "composer.alt_queue": { [name: string]: never };
+  "composer.alt_steer": { [name: string]: never };
   "composer.android_unknown_reason": { [name: string]: never };
   "composer.answer_first_placeholder": { [name: string]: never };
   "composer.computer_restarted": { [name: string]: never };
   "composer.images_unrecognized": { agent: string };
+  "composer.images_wait_idle_note": { [name: string]: never };
   "composer.input_unconfirmed": { [name: string]: never };
   "composer.ios_connect_send": { [name: string]: never };
   "composer.message": { [name: string]: never };
@@ -160,6 +163,7 @@ export interface MessageArgs {
   "composer.ready_timeout": { [name: string]: never };
   "composer.restore": { [name: string]: never };
   "composer.running_placeholder": { [name: string]: never };
+  "composer.running_queue_placeholder": { [name: string]: never };
   "composer.send": { [name: string]: never };
   "composer.send_after": { [name: string]: never };
   "composer.send_failure": { reason: string };
@@ -712,6 +716,13 @@ export interface MessageArgs {
   "queue.canceled_count": { count: number };
   "queue.canceling": { [name: string]: never };
   "queue.collapse": { [name: string]: never };
+  "queue.delete": { [name: string]: never };
+  "queue.divider_after_turn": { [name: string]: never };
+  "queue.edit": { [name: string]: never };
+  "queue.edit_conflict_body": { [name: string]: never };
+  "queue.edit_conflict_merge": { [name: string]: never };
+  "queue.edit_conflict_replace": { [name: string]: never };
+  "queue.edit_conflict_title": { [name: string]: never };
   "queue.group_count": { count: number; title: string };
   "queue.group_failed": { [name: string]: never };
   "queue.group_paused": { [name: string]: never };
@@ -730,8 +741,13 @@ export interface MessageArgs {
   "queue.resuming": { [name: string]: never };
   "queue.scheduled_time": { time: string };
   "queue.send_now": { [name: string]: never };
+  "queue.status_image_wait_idle": { [name: string]: never };
+  "queue.status_steer": { [name: string]: never };
   "queue.unconfirmed_reason": { [name: string]: never };
   "queue.undo": { [name: string]: never };
+  "queue.wait_terminal_draft": { [name: string]: never };
+  "queue.wait_terminal_popup": { [name: string]: never };
+  "queue.wait_terminal_unrecognized": { [name: string]: never };
   "quota.agy_waiting": { [name: string]: never };
   "quota.awaiting_update": { [name: string]: never };
   "quota.days": { count: number };
@@ -1435,6 +1451,9 @@ export interface MessageArgs {
   "settings.remove_computer_ellipsis": { [name: string]: never };
   "settings.remove_non_authority_footer": { name: string };
   "settings.restore_default_name": { [name: string]: never };
+  "settings.running_send": { [name: string]: never };
+  "settings.running_send_queue": { [name: string]: never };
+  "settings.running_send_steer": { [name: string]: never };
   "settings.runs_on": { [name: string]: never };
   "settings.save_error": { reason: string };
   "settings.scheduled_task_results": { [name: string]: never };
@@ -2036,10 +2055,13 @@ export const defaultMessages = {
   "common.sentence_join": "{first}{second}",
   "common.settings": "设置",
   "common.unknown_computer": "未知电脑",
+  "composer.alt_queue": "改用「本轮结束后发」",
+  "composer.alt_steer": "改用「立即插入这一轮」",
   "composer.android_unknown_reason": "原因未知",
   "composer.answer_first_placeholder": "回答后它才会看到",
   "composer.computer_restarted": "电脑上的 remote-agent 写入时重启了",
   "composer.images_unrecognized": "{agent} 没认出图片",
+  "composer.images_wait_idle_note": "带图将在本轮结束后发送",
   "composer.input_unconfirmed": "无法确认终端输入框的内容",
   "composer.ios_connect_send": "连上服务器后才能发送",
   "composer.message": "消息",
@@ -2049,7 +2071,8 @@ export const defaultMessages = {
   "composer.plan_placeholder": "补充你对计划的要求…",
   "composer.ready_timeout": "等终端就绪超时",
   "composer.restore": "放回输入框",
-  "composer.running_placeholder": "补充一句…",
+  "composer.running_placeholder": "补充这一轮…",
+  "composer.running_queue_placeholder": "排到下一轮…",
   "composer.send": "发送",
   "composer.send_after": "做完再发",
   "composer.send_failure": "没发出去：{reason}",
@@ -2791,8 +2814,8 @@ export const defaultMessages = {
     },
     "plural": "count"
   },
-  "queue.cancel_all": "全部取消",
-  "queue.cancel_failed": "取消没成功，还在排队",
+  "queue.cancel_all": "全部删除",
+  "queue.cancel_failed": "删除没成功，还在等待",
   "queue.canceled": "已取消",
   "queue.canceled_count": {
     "forms": {
@@ -2800,8 +2823,15 @@ export const defaultMessages = {
     },
     "plural": "count"
   },
-  "queue.canceling": "正在取消…",
+  "queue.canceling": "正在删除…",
   "queue.collapse": "收起",
+  "queue.delete": "删除",
+  "queue.divider_after_turn": "本轮结束后",
+  "queue.edit": "编辑",
+  "queue.edit_conflict_body": "要保留当前草稿并合并，还是直接替换为这条待发消息？",
+  "queue.edit_conflict_merge": "合并到输入框",
+  "queue.edit_conflict_replace": "替换当前草稿",
+  "queue.edit_conflict_title": "输入框里还有未发送的内容",
   "queue.group_count": "{title} · {count}",
   "queue.group_failed": "没发出去",
   "queue.group_paused": "已中断，先不发",
@@ -2834,9 +2864,14 @@ export const defaultMessages = {
   "queue.resume_failed": "发送没成功，仍已暂停",
   "queue.resuming": "正在发送…",
   "queue.scheduled_time": "定时 {time}",
-  "queue.send_now": "现在发",
+  "queue.send_now": "立即插入",
+  "queue.status_image_wait_idle": "带图等本轮结束",
+  "queue.status_steer": "本步后插入",
   "queue.unconfirmed_reason": "已送到终端，但没确认",
   "queue.undo": "撤销",
+  "queue.wait_terminal_draft": "终端有未发草稿，清完就发",
+  "queue.wait_terminal_popup": "终端有弹窗，处理完就发",
+  "queue.wait_terminal_unrecognized": "无法识别终端输入框",
   "quota.agy_waiting": "尚未收到 Antigravity 的额度。Antigravity 在这台电脑上运行后会自动查询额度。",
   "quota.awaiting_update": "等待更新",
   "quota.days": {
@@ -3740,6 +3775,9 @@ export const defaultMessages = {
   "settings.remove_computer_ellipsis": "移除这台电脑…",
   "settings.remove_non_authority_footer": "要移除这台电脑，请在管理端（{name}）上操作。",
   "settings.restore_default_name": "恢复默认名称",
+  "settings.running_send": "运行中发送",
+  "settings.running_send_queue": "排队到下一轮",
+  "settings.running_send_steer": "插入这一轮",
   "settings.runs_on": "运行在",
   "settings.save_error": "没能保存：{reason}",
   "settings.scheduled_task_results": "定时任务结果",

@@ -395,5 +395,16 @@ public interface SettingsEventOrBuilder extends
    */
   io.github.lewin671.remoteagent.core.proto.UsageScreenCloseEvent getUsageScreenClose();
 
+  /**
+   * <code>.remoteagent.core.v1.SetRunningSendPrefEvent set_running_send_pref = 37 [json_name = "setRunningSendPref"];</code>
+   * @return Whether the setRunningSendPref field is set.
+   */
+  boolean hasSetRunningSendPref();
+  /**
+   * <code>.remoteagent.core.v1.SetRunningSendPrefEvent set_running_send_pref = 37 [json_name = "setRunningSendPref"];</code>
+   * @return The setRunningSendPref.
+   */
+  io.github.lewin671.remoteagent.core.proto.SetRunningSendPrefEvent getSetRunningSendPref();
+
   public io.github.lewin671.remoteagent.core.proto.SettingsEvent.EventCase getEventCase();
 }

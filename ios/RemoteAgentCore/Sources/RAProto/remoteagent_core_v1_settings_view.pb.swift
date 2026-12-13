@@ -325,6 +325,44 @@ public enum PBThemePreference: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
+public enum PBRunningSendPreference: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+  case unspecified // = 0
+  case steer // = 1
+  case queue // = 2
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .unspecified
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .steer
+    case 2: self = .queue
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .steer: return 1
+    case .queue: return 2
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [PBRunningSendPreference] = [
+    .unspecified,
+    .steer,
+    .queue,
+  ]
+
+}
+
 public enum PBNotificationPermissionState: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
@@ -1797,6 +1835,11 @@ public struct PBSettingsViewModel: @unchecked Sendable {
   public var hasLocalStorage: Bool {return _storage._localStorage != nil}
   /// Clears the value of `localStorage`. Subsequent reads from it will return its default value.
   public mutating func clearLocalStorage() {_uniqueStorage()._localStorage = nil}
+
+  public var runningSendMode: PBRunningSendPreference {
+    get {return _storage._runningSendMode}
+    set {_uniqueStorage()._runningSendMode = newValue}
+  }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -4094,6 +4137,20 @@ public struct PBSetAppearancePrefEvent: Sendable {
   public init() {}
 }
 
+public struct PBSetRunningSendPrefEvent: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var mode: PBRunningSendPreference = .unspecified
+
+  public var hydrate: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 public struct PBConnCheckStartEvent: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -4207,6 +4264,8 @@ public struct PBPersistClientPrefsEffect: Sendable {
   /// push service and reply via PushPrefsAppliedEvent(op_id = push_apply_op_id).
   public var pushApplyOpID: UInt64 = 0
 
+  public var runningSendMode: PBRunningSendPreference = .unspecified
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -4301,6 +4360,10 @@ extension PBConnectionGroupTone: SwiftProtobuf._ProtoNameProviding {
 
 extension PBThemePreference: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0THEME_PREFERENCE_UNSPECIFIED\0\u{1}THEME_PREFERENCE_AUTO\0\u{1}THEME_PREFERENCE_LIGHT\0\u{1}THEME_PREFERENCE_DARK\0")
+}
+
+extension PBRunningSendPreference: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0RUNNING_SEND_PREFERENCE_UNSPECIFIED\0\u{1}RUNNING_SEND_PREFERENCE_STEER\0\u{1}RUNNING_SEND_PREFERENCE_QUEUE\0")
 }
 
 extension PBNotificationPermissionState: SwiftProtobuf._ProtoNameProviding {
@@ -5784,7 +5847,7 @@ extension PBLocalStorageView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
 
 extension PBSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SettingsViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}online\0\u{3}clock_skewed\0\u{1}unlinked\0\u{3}has_account\0\u{3}is_manager\0\u{3}authority_name\0\u{3}recovery_pending\0\u{3}recovery_ready_ms\0\u{3}recovery_banner_text\0\u{3}unlinked_banner_text\0\u{3}clock_skew_banner_text\0\u{1}machines\0\u{3}can_add_device\0\u{3}add_device_hint\0\u{3}empty_machines_text\0\u{2}\u{4}security\0\u{1}notifications\0\u{1}appearance\0\u{1}update\0\u{3}conn_check\0\u{3}disk_reminders\0\u{4}\u{2}can_exit_account\0\u{4}\u{2}machines_loading\0\u{3}machine_count_text\0\u{3}clients_summary_text\0\u{3}clients_summary_warn\0\u{4}\u{2}empty_machines_body\0\u{3}local_storage\0\u{b}recent_clients\0\u{b}has_more_clients\0\u{b}total_devices_count\0\u{b}quota_banner\0\u{b}exit_needs_transfer\0\u{b}unfinished_pairing_count\0\u{c}\u{10}\u{1}\u{c}\u{11}\u{1}\u{c}\u{12}\u{1}\u{c}\u{19}\u{1}\u{c}\u{1b}\u{1}\u{c} \u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}online\0\u{3}clock_skewed\0\u{1}unlinked\0\u{3}has_account\0\u{3}is_manager\0\u{3}authority_name\0\u{3}recovery_pending\0\u{3}recovery_ready_ms\0\u{3}recovery_banner_text\0\u{3}unlinked_banner_text\0\u{3}clock_skew_banner_text\0\u{1}machines\0\u{3}can_add_device\0\u{3}add_device_hint\0\u{3}empty_machines_text\0\u{2}\u{4}security\0\u{1}notifications\0\u{1}appearance\0\u{1}update\0\u{3}conn_check\0\u{3}disk_reminders\0\u{4}\u{2}can_exit_account\0\u{4}\u{2}machines_loading\0\u{3}machine_count_text\0\u{3}clients_summary_text\0\u{3}clients_summary_warn\0\u{4}\u{2}empty_machines_body\0\u{3}local_storage\0\u{3}running_send_mode\0\u{b}recent_clients\0\u{b}has_more_clients\0\u{b}total_devices_count\0\u{b}quota_banner\0\u{b}exit_needs_transfer\0\u{b}unfinished_pairing_count\0\u{c}\u{10}\u{1}\u{c}\u{11}\u{1}\u{c}\u{12}\u{1}\u{c}\u{19}\u{1}\u{c}\u{1b}\u{1}\u{c} \u{1}")
 
   fileprivate class _StorageClass {
     var _online: Bool = false
@@ -5815,6 +5878,7 @@ extension PBSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
     var _clientsSummaryWarn: Bool = false
     var _emptyMachinesBody: PBCoreText? = nil
     var _localStorage: PBLocalStorageView? = nil
+    var _runningSendMode: PBRunningSendPreference = .unspecified
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -5853,6 +5917,7 @@ extension PBSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
       _clientsSummaryWarn = source._clientsSummaryWarn
       _emptyMachinesBody = source._emptyMachinesBody
       _localStorage = source._localStorage
+      _runningSendMode = source._runningSendMode
     }
   }
 
@@ -5899,6 +5964,7 @@ extension PBSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
         case 31: try { try decoder.decodeSingularBoolField(value: &_storage._clientsSummaryWarn) }()
         case 33: try { try decoder.decodeSingularMessageField(value: &_storage._emptyMachinesBody) }()
         case 34: try { try decoder.decodeSingularMessageField(value: &_storage._localStorage) }()
+        case 35: try { try decoder.decodeSingularEnumField(value: &_storage._runningSendMode) }()
         default: break
         }
       }
@@ -5995,6 +6061,9 @@ extension PBSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
       try { if let v = _storage._localStorage {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 34)
       } }()
+      if _storage._runningSendMode != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._runningSendMode, fieldNumber: 35)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -6032,6 +6101,7 @@ extension PBSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
         if _storage._clientsSummaryWarn != rhs_storage._clientsSummaryWarn {return false}
         if _storage._emptyMachinesBody != rhs_storage._emptyMachinesBody {return false}
         if _storage._localStorage != rhs_storage._localStorage {return false}
+        if _storage._runningSendMode != rhs_storage._runningSendMode {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -9546,6 +9616,41 @@ extension PBSetAppearancePrefEvent: SwiftProtobuf.Message, SwiftProtobuf._Messag
   }
 }
 
+extension PBSetRunningSendPrefEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SetRunningSendPrefEvent"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}mode\0\u{1}hydrate\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.mode) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.hydrate) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.mode != .unspecified {
+      try visitor.visitSingularEnumField(value: self.mode, fieldNumber: 1)
+    }
+    if self.hydrate != false {
+      try visitor.visitSingularBoolField(value: self.hydrate, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBSetRunningSendPrefEvent, rhs: PBSetRunningSendPrefEvent) -> Bool {
+    if lhs.mode != rhs.mode {return false}
+    if lhs.hydrate != rhs.hydrate {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
 extension PBConnCheckStartEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ConnCheckStartEvent"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap()
@@ -9759,7 +9864,7 @@ extension PBCheckUpdatesEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
 
 extension PBPersistClientPrefsEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".PersistClientPrefsEffect"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}notify_attention\0\u{3}notify_turn_ended\0\u{3}notify_scheduled\0\u{3}show_content\0\u{1}theme\0\u{3}push_apply_op_id\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}notify_attention\0\u{3}notify_turn_ended\0\u{3}notify_scheduled\0\u{3}show_content\0\u{1}theme\0\u{3}push_apply_op_id\0\u{3}running_send_mode\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -9773,6 +9878,7 @@ extension PBPersistClientPrefsEffect: SwiftProtobuf.Message, SwiftProtobuf._Mess
       case 4: try { try decoder.decodeSingularBoolField(value: &self.showContent) }()
       case 5: try { try decoder.decodeSingularEnumField(value: &self.theme) }()
       case 6: try { try decoder.decodeSingularUInt64Field(value: &self.pushApplyOpID) }()
+      case 7: try { try decoder.decodeSingularEnumField(value: &self.runningSendMode) }()
       default: break
       }
     }
@@ -9797,6 +9903,9 @@ extension PBPersistClientPrefsEffect: SwiftProtobuf.Message, SwiftProtobuf._Mess
     if self.pushApplyOpID != 0 {
       try visitor.visitSingularUInt64Field(value: self.pushApplyOpID, fieldNumber: 6)
     }
+    if self.runningSendMode != .unspecified {
+      try visitor.visitSingularEnumField(value: self.runningSendMode, fieldNumber: 7)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -9807,6 +9916,7 @@ extension PBPersistClientPrefsEffect: SwiftProtobuf.Message, SwiftProtobuf._Mess
     if lhs.showContent != rhs.showContent {return false}
     if lhs.theme != rhs.theme {return false}
     if lhs.pushApplyOpID != rhs.pushApplyOpID {return false}
+    if lhs.runningSendMode != rhs.runningSendMode {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

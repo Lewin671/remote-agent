@@ -46,8 +46,8 @@ import {
 import {
   ConnectionQualityLoadedEventSchema,
   NotificationPermissionState, PushPrefsAppliedEventSchema, PushRegistrationState,
-  SetAppearancePrefEventSchema, SetNotificationPrefEventSchema,
-  ThemePreference,
+  RunningSendPreference, SetAppearancePrefEventSchema, SetNotificationPrefEventSchema,
+  SetRunningSendPrefEventSchema, ThemePreference,
 } from "../gen/remoteagent/core/v1/settings_view_pb";
 import {
   UsageCacheLoadedEventSchema, UsageCacheWrittenEventSchema, UsageSortColumn,
@@ -56,6 +56,7 @@ import { UsageRangePreset } from "../gen/remoteagent/v1/local_pb";
 
 const SCOPE_STORAGE_KEY = "ra-scope";
 const CONN_QUALITY_STORAGE_KEY = "ra-conn-quality-v1";
+const RUNNING_SEND_STORAGE_KEY = "ra-running-send";
 
 const ACCOUNT_LOCAL_STORAGE_KEYS = [
   SCOPE_STORAGE_KEY,
@@ -112,6 +113,22 @@ function fromCoreTheme(t: ThemePreference): Theme {
   if (t === ThemePreference.LIGHT) return "light";
   if (t === ThemePreference.DARK) return "dark";
   return "auto";
+}
+
+function readStoredRunningSend(): RunningSendPreference {
+  try {
+    return localStorage.getItem(RUNNING_SEND_STORAGE_KEY) === "queue"
+      ? RunningSendPreference.QUEUE
+      : RunningSendPreference.STEER;
+  } catch {
+    return RunningSendPreference.STEER;
+  }
+}
+
+function writeStoredRunningSend(mode: RunningSendPreference): void {
+  try {
+    localStorage.setItem(RUNNING_SEND_STORAGE_KEY, mode === RunningSendPreference.QUEUE ? "queue" : "steer");
+  } catch { /* Private storage may be unavailable. */ }
 }
 
 function readNotificationState(): {
@@ -447,6 +464,7 @@ export class HostStorageBridge {
       }),
     });
     this.host.dispatchSettings({ case: "setAppearancePref", value: create(SetAppearancePrefEventSchema, { theme: toCoreTheme(getTheme()) }) });
+    this.host.dispatchSettings({ case: "setRunningSendPref", value: create(SetRunningSendPrefEventSchema, { mode: readStoredRunningSend(), hydrate: true }) });
   }
 
   private usageCacheStorageKey(machineId: string, preset: UsageRangePreset): string {
@@ -683,6 +701,9 @@ export class HostStorageBridge {
           const nextTheme = fromCoreTheme(eff.theme);
           if (getTheme() !== nextTheme) setTheme(nextTheme);
         }
+        if (eff.runningSendMode !== RunningSendPreference.UNSPECIFIED) {
+          writeStoredRunningSend(eff.runningSendMode);
+        }
         const nextPrefs: PushPrefs = {
           attention: eff.notifyAttention,
           turns: eff.notifyTurnEnded,
@@ -915,7 +936,7 @@ export {
   AppRootStage, CreateAccountStep,
   ExitConfirmStep, ExitIntentKind, HandoffActionKind,
   HandoffRole, JoinPairingStep, NotificationPermissionState, OnboardingMode,
-  OnboardingRecoveryActionKind, PushRegistrationState,
+  OnboardingRecoveryActionKind, PushRegistrationState, RunningSendPreference,
   SecurityBannerAction, SecurityBannerTone, SecurityRecoveryPhase, ThemePreference,
   UsageRangePreset, UsageSortColumn,
 };

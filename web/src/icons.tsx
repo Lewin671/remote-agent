@@ -22,6 +22,7 @@ import {
   MessageCircle as LMessageCircle,
   Minus as LMinus,
   Paperclip as LPaperclip,
+  Pencil as LPencil,
   Plus as LPlus,
   Search as LSearch,
   Settings as LSettings,
@@ -67,6 +68,7 @@ export const Ellipsis = icon(LEllipsis);
 /** Adds to the message, or to the end of a list. */
 export const Plus = icon(LPlus);
 export const Paperclip = icon(LPaperclip);
+export const Pencil = icon(LPencil);
 /** Sends. */
 export const ArrowUp = icon(LArrowUp);
 /** Interrupts the turn; the one filled icon. */

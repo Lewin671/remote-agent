@@ -196,12 +196,17 @@ describe("Running Composer two-button actions, DOM identity, and dock demotion",
       setTextarea(textareaBefore, "先排到后面");
     });
 
-    const later = host.querySelector<HTMLButtonElement>("button.later")!;
-    expect(later.textContent).toContain(message("composer.send_after"));
+    expect(host.querySelector("button.later")).toBeNull();
     expect(host.querySelector("textarea.draft")).toBe(textareaBefore);
     expect(document.activeElement).toBe(textareaBefore);
 
-    await click(later);
+    const sendBtn = host.querySelector<HTMLButtonElement>("button.snd")!;
+    await act(async () => {
+      sendBtn.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    });
+    const altBtn = host.querySelector<HTMLButtonElement>(".alt-send-menu button")!;
+    expect(altBtn.textContent).toContain(message("composer.alt_queue"));
+    await click(altBtn);
     expect(sent).toEqual([SendMode.QUEUE]);
     expect(textareaBefore.value).toBe("");
 
@@ -234,6 +239,7 @@ describe("Running Composer two-button actions, DOM identity, and dock demotion",
         hasActiveTurn: true,
         supportsQueueMode,
         defaultSendMode: supportsQueueMode ? SendMode.STEER : SendMode.QUEUE,
+        alternateSendMode: supportsQueueMode ? SendMode.QUEUE : SendMode.UNSPECIFIED,
       });
 
     mount(

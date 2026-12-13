@@ -1,5 +1,37 @@
 [
   {
+    "en": "Send after this turn instead",
+    "key": "composer.alt_queue",
+    "notes": "发送按钮长按或右键临时切换菜单：默认插入这一轮时改用本轮结束后发送。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "en": "draft",
+      "zh-CN": "source"
+    },
+    "zh-CN": "改用「本轮结束后发」"
+  },
+  {
+    "en": "Send in this turn instead",
+    "key": "composer.alt_steer",
+    "notes": "发送按钮长按或右键临时切换菜单：默认排队到下一轮时改用立即插入这一轮。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "en": "draft",
+      "zh-CN": "source"
+    },
+    "zh-CN": "改用「立即插入这一轮」"
+  },
+  {
     "en": "Seen after you answer",
     "key": "composer.answer_first_placeholder",
     "notes": "等待批准或提问时输入框占位文字。",
@@ -46,6 +78,22 @@
       "zh-CN": "source"
     },
     "zh-CN": "电脑上的 remote-agent 写入时重启了"
+  },
+  {
+    "en": "Images will send after this turn",
+    "key": "composer.images_wait_idle_note",
+    "notes": "Antigravity 运行中附加图片时，在草稿附件区显示的轻提示，说明带图消息会在本轮结束后发送。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "en": "draft",
+      "zh-CN": "source"
+    },
+    "zh-CN": "带图将在本轮结束后发送"
   },
   {
     "en": "{agent} did not recognize the images",
@@ -213,9 +261,9 @@
     "zh-CN": "放回输入框"
   },
   {
-    "en": "Add a note…",
+    "en": "Add to this turn…",
     "key": "composer.running_placeholder",
-    "notes": "Agent 运行中时输入框占位文字。",
+    "notes": "Agent 运行中且默认行为为插入这一轮时的输入框占位文字。",
     "params": {},
     "platforms": [
       "web",
@@ -226,7 +274,23 @@
       "en": "draft",
       "zh-CN": "source"
     },
-    "zh-CN": "补充一句…"
+    "zh-CN": "补充这一轮…"
+  },
+  {
+    "en": "Send after this turn…",
+    "key": "composer.running_queue_placeholder",
+    "notes": "Agent 运行中且当前发送会排到本轮结束后（如默认排队或 Antigravity 带图）时的输入框占位文字。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "en": "draft",
+      "zh-CN": "source"
+    },
+    "zh-CN": "排到下一轮…"
   },
   {
     "en": "Send",

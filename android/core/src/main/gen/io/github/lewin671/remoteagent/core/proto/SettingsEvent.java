@@ -54,6 +54,7 @@ public  final class SettingsEvent extends
     MACHINE_STATUS_MAIN_METRIC(34),
     REPORT_LOCAL_STORAGE(35),
     USAGE_SCREEN_CLOSE(36),
+    SET_RUNNING_SEND_PREF(37),
     EVENT_NOT_SET(0);
     private final int value;
     private EventCase(int value) {
@@ -104,6 +105,7 @@ public  final class SettingsEvent extends
         case 34: return MACHINE_STATUS_MAIN_METRIC;
         case 35: return REPORT_LOCAL_STORAGE;
         case 36: return USAGE_SCREEN_CLOSE;
+        case 37: return SET_RUNNING_SEND_PREF;
         case 0: return EVENT_NOT_SET;
         default: return null;
       }
@@ -1945,6 +1947,58 @@ public  final class SettingsEvent extends
     }
   }
 
+  public static final int SET_RUNNING_SEND_PREF_FIELD_NUMBER = 37;
+  /**
+   * <code>.remoteagent.core.v1.SetRunningSendPrefEvent set_running_send_pref = 37 [json_name = "setRunningSendPref"];</code>
+   */
+  @java.lang.Override
+  public boolean hasSetRunningSendPref() {
+    return eventCase_ == 37;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SetRunningSendPrefEvent set_running_send_pref = 37 [json_name = "setRunningSendPref"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.SetRunningSendPrefEvent getSetRunningSendPref() {
+    if (eventCase_ == 37) {
+       return (io.github.lewin671.remoteagent.core.proto.SetRunningSendPrefEvent) event_;
+    }
+    return io.github.lewin671.remoteagent.core.proto.SetRunningSendPrefEvent.getDefaultInstance();
+  }
+  /**
+   * <code>.remoteagent.core.v1.SetRunningSendPrefEvent set_running_send_pref = 37 [json_name = "setRunningSendPref"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setSetRunningSendPref(io.github.lewin671.remoteagent.core.proto.SetRunningSendPrefEvent value) {
+    value.getClass();  // minimal bytecode null check
+    event_ = value;
+    eventCase_ = 37;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SetRunningSendPrefEvent set_running_send_pref = 37 [json_name = "setRunningSendPref"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void mergeSetRunningSendPref(io.github.lewin671.remoteagent.core.proto.SetRunningSendPrefEvent value) {
+    value.getClass();  // minimal bytecode null check
+    if (eventCase_ == 37 &&
+        event_ != io.github.lewin671.remoteagent.core.proto.SetRunningSendPrefEvent.getDefaultInstance()) {
+      event_ = io.github.lewin671.remoteagent.core.proto.SetRunningSendPrefEvent.newBuilder((io.github.lewin671.remoteagent.core.proto.SetRunningSendPrefEvent) event_)
+          .mergeFrom(value).buildPartial();
+    } else {
+      event_ = value;
+    }
+    eventCase_ = 37;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SetRunningSendPrefEvent set_running_send_pref = 37 [json_name = "setRunningSendPref"];</code>
+   */
+  private void clearSetRunningSendPref() {
+    if (eventCase_ == 37) {
+      eventCase_ = 0;
+      event_ = null;
+    }
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SettingsEvent parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -3734,6 +3788,54 @@ public  final class SettingsEvent extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.SetRunningSendPrefEvent set_running_send_pref = 37 [json_name = "setRunningSendPref"];</code>
+     */
+    @java.lang.Override
+    public boolean hasSetRunningSendPref() {
+      return instance.hasSetRunningSendPref();
+    }
+    /**
+     * <code>.remoteagent.core.v1.SetRunningSendPrefEvent set_running_send_pref = 37 [json_name = "setRunningSendPref"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.SetRunningSendPrefEvent getSetRunningSendPref() {
+      return instance.getSetRunningSendPref();
+    }
+    /**
+     * <code>.remoteagent.core.v1.SetRunningSendPrefEvent set_running_send_pref = 37 [json_name = "setRunningSendPref"];</code>
+     */
+    public Builder setSetRunningSendPref(io.github.lewin671.remoteagent.core.proto.SetRunningSendPrefEvent value) {
+      copyOnWrite();
+      instance.setSetRunningSendPref(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.SetRunningSendPrefEvent set_running_send_pref = 37 [json_name = "setRunningSendPref"];</code>
+     */
+    public Builder setSetRunningSendPref(
+        io.github.lewin671.remoteagent.core.proto.SetRunningSendPrefEvent.Builder builderForValue) {
+      copyOnWrite();
+      instance.setSetRunningSendPref(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.SetRunningSendPrefEvent set_running_send_pref = 37 [json_name = "setRunningSendPref"];</code>
+     */
+    public Builder mergeSetRunningSendPref(io.github.lewin671.remoteagent.core.proto.SetRunningSendPrefEvent value) {
+      copyOnWrite();
+      instance.mergeSetRunningSendPref(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.SetRunningSendPrefEvent set_running_send_pref = 37 [json_name = "setRunningSendPref"];</code>
+     */
+    public Builder clearSetRunningSendPref() {
+      copyOnWrite();
+      instance.clearSetRunningSendPref();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SettingsEvent)
   }
   @java.lang.Override
@@ -3787,14 +3889,15 @@ public  final class SettingsEvent extends
             io.github.lewin671.remoteagent.core.proto.MachineStatusMainMetricEvent.class,
             io.github.lewin671.remoteagent.core.proto.ReportLocalStorageEvent.class,
             io.github.lewin671.remoteagent.core.proto.UsageScreenCloseEvent.class,
+            io.github.lewin671.remoteagent.core.proto.SetRunningSendPrefEvent.class,
           };
           java.lang.String info =
-              "\u0000#\u0001\u0000\u0001$#\u0000\u0000\u0000\u0001<\u0000\u0002<\u0000\u0003<\u0000" +
+              "\u0000$\u0001\u0000\u0001%$\u0000\u0000\u0000\u0001<\u0000\u0002<\u0000\u0003<\u0000" +
               "\u0004<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\b<\u0000\t<\u0000\n<\u0000\u000b" +
               "<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000\u0012" +
               "<\u0000\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0017<\u0000\u0018<\u0000\u0019<\u0000" +
               "\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d<\u0000\u001e<\u0000\u001f<\u0000 <" +
-              "\u0000!<\u0000\"<\u0000#<\u0000$<\u0000";
+              "\u0000!<\u0000\"<\u0000#<\u0000$<\u0000%<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

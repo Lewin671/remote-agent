@@ -33,4 +33,10 @@ public interface SessionTrayItemActionOrBuilder extends
    */
   com.google.protobuf.ByteString
       getRequestIdBytes();
+
+  /**
+   * <code>bool replace_draft = 3 [json_name = "replaceDraft"];</code>
+   * @return The replaceDraft.
+   */
+  boolean getReplaceDraft();
 }

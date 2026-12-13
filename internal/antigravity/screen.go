@@ -207,7 +207,14 @@ func (a *Adapter) needsAltMPromote(styled string) bool {
 		return false
 	}
 	prev := strings.TrimSpace(StripANSI(lines[top-1]))
-	return strings.HasPrefix(prev, "▸ ") && strings.HasSuffix(prev, "(alt+m to send immediately)")
+	if strings.HasPrefix(prev, "▸ ") && strings.HasSuffix(prev, "to send immediately)") {
+		return true
+	}
+	if top >= 2 && strings.HasSuffix(prev, "to send immediately)") && strings.Contains(prev, "alt+m") {
+		above := strings.TrimSpace(StripANSI(lines[top-2]))
+		return strings.HasPrefix(above, "▸ ")
+	}
+	return false
 }
 func (a *Adapter) ComposerText(styled, _ string) (string, bool) {
 	lines, top, bottom, ok := composerRegion(styled)

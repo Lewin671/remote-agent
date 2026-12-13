@@ -388,7 +388,24 @@ func TestPromoteSteer(t *testing.T) {
 		})
 	})
 
-	t.Run("already_immediate_or_idle_skips_alt_m", func(t *testing.T) {
+	t.Run("idle_turn_exits_quickly_without_alt_m", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			a := New("agy", t.TempDir())
+			term := &steerFakeTerm{screen: composer}
+			start := time.Now()
+			if err := a.PromoteSteer(term, func() bool { return true }); err != nil {
+				t.Fatalf("PromoteSteer: %v", err)
+			}
+			if len(term.written) != 0 {
+				t.Fatalf("unexpected writes when idle: %q", term.written)
+			}
+			if elapsed := time.Since(start); elapsed >= 150*time.Millisecond {
+				t.Fatalf("expected fast exit on idle screen, took %v", elapsed)
+			}
+		})
+	})
+
+	t.Run("already_immediate_busy_skips_alt_m", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			a := New("agy", t.TempDir())
 			term := &steerFakeTerm{screen: promotedScreen}
@@ -399,8 +416,34 @@ func TestPromoteSteer(t *testing.T) {
 			if len(term.written) != 0 {
 				t.Fatalf("unexpected writes when already immediate: %q", term.written)
 			}
-			if elapsed := time.Since(start); elapsed >= 200*time.Millisecond {
-				t.Fatalf("expected fast exit after one extra poll, took %v", elapsed)
+			if elapsed := time.Since(start); elapsed >= 500*time.Millisecond {
+				t.Fatalf("expected exit after post-submit grace, took %v", elapsed)
+			}
+		})
+	})
+
+	t.Run("delayed_repaint_after_history_flush_still_promotes", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			a := New("agy", t.TempDir())
+			// history.jsonl flushed at t=0 (submitted() == true immediately), while
+			// Bubble Tea repaints the queued hint row 200ms later (call 6).
+			term := &steerFakeTerm{screen: busyScreen}
+			term.onCapture = func(call int) string {
+				if call >= 6 && len(term.written) == 0 {
+					return queuedScreen
+				}
+				return term.screen
+			}
+			term.onWrite = func(b []byte) {
+				if string(b) == agent.KeyAltM {
+					term.screen = promotedScreen
+				}
+			}
+			if err := a.PromoteSteer(term, func() bool { return true }); err != nil {
+				t.Fatalf("PromoteSteer delayed repaint: %v", err)
+			}
+			if string(term.written) != agent.KeyAltM {
+				t.Fatalf("written = %q, want %q", term.written, agent.KeyAltM)
 			}
 		})
 	})

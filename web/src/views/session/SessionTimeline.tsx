@@ -25,7 +25,7 @@ import {
   TimelineRow,
   type TimelineRowEntry,
 } from "./SessionTimelineRow";
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 export const EMPTY_ITEMS: SessionTimelineItem[] = [];
 const LOCAL_SCROLL = new WeakMap<object, Map<string, { top: number; stick: boolean }>>();
@@ -37,6 +37,8 @@ export const ChatBody = memo(function ChatBody({
   attachments,
   outboxAttachments,
   retainedReasons = [],
+  pendingFooter,
+  pendingVersion = "",
   onRestoreText,
   onTerminal,
   onLoadEarlier,
@@ -50,6 +52,8 @@ export const ChatBody = memo(function ChatBody({
   attachments?: AttachmentExecutor;
   outboxAttachments?: Map<string, readonly OutboxAttachmentSummary[]>;
   retainedReasons?: Array<{ id: string; reason: string }>;
+  pendingFooter?: ReactNode;
+  pendingVersion?: string;
   onRestoreText?: (text: string, requestId?: string) => void;
   onTerminal?: () => void;
   onLoadEarlier: (auto?: boolean, windowFirstSeq?: bigint) => void;
@@ -287,6 +291,7 @@ export const ChatBody = memo(function ChatBody({
       protocolNotice ? 1 : 0,
       header?.status ?? 0,
       retainedReasons.length,
+      pendingVersion,
     ].join("|");
     return timelineContentVersion(rows, chromeTag, outboxAttachments);
   }, [
@@ -300,6 +305,7 @@ export const ChatBody = memo(function ChatBody({
     protocolNotice,
     header?.status,
     retainedReasons.length,
+    pendingVersion,
     outboxAttachments,
   ]);
   const canAutoLoad = !!timeline?.canAutoLoadEarlier;
@@ -327,7 +333,7 @@ export const ChatBody = memo(function ChatBody({
       return;
     }
     updateUnseen(countUnseenRows(rows, seenWaterSeq.current, seenKeys.current));
-  }, [count, tailSeq, ready, focusKey, rawItems]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [count, tailSeq, ready, focusKey, rawItems, pendingVersion]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const listHeader = useMemo(
     () => (
@@ -379,9 +385,10 @@ export const ChatBody = memo(function ChatBody({
             </button>
           </div>
         ))}
+        {pendingFooter}
       </>
     ),
-    [bottomBanner, onRetrySession, header?.status, header?.computerName, header?.agentName, retainedReasons, locale],
+    [bottomBanner, onRetrySession, header?.status, header?.computerName, header?.agentName, retainedReasons, pendingFooter, locale],
   );
 
   const renderEntry = useCallback(

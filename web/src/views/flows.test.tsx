@@ -2069,8 +2069,7 @@ it("shows failure and retry when resuming a paused message", async () => {
   const r = demo();
   r.command = async () => { throw new CommandError("unavailable", "电脑不在线"); };
   await mountAsync(<SessionPage remote={r} sessionId="s-multi" onBack={() => undefined} wide={false} />);
-  await click(button(/还有 2 条/));
-  const findPaused = () => [...host.querySelectorAll<HTMLElement>(".ptray-row")].find((b) => b.textContent?.includes("中断前排着的这条消息需要手动发送。"))!;
+  const findPaused = () => [...host.querySelectorAll<HTMLElement>(".pstream-item")].find((b) => b.textContent?.includes("中断前排着的这条消息需要手动发送。"))!;
   await click(button(message("composer.send"), findPaused()));
   await waitForDom(() => expect(findPaused().textContent).toContain(message("queue.resume_failed")));
   expect(button(message("composer.send"), findPaused())).toBeTruthy();
@@ -2193,12 +2192,13 @@ it("rejects restoring a failed file message before changing draft or dismissing 
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
   await click(sendButton());
-  await waitForDom(() => expect(host.querySelector(".ptray-why.red")).toBeTruthy());
+  await waitForDom(() => expect(host.querySelector(".pstream-st.err")).toBeTruthy());
   core.draftSetText(scope, "existing draft");
   updateDemoMachine(r, s.machineId, (m) => { m.meta!.capabilities!.fileUpload = false; });
   const uploadSpy = vi.spyOn(r, "machineCommand");
-  await act(async () => host.querySelector<HTMLElement>(".ptray-row .ptray-hit")!.click());
-  await click(button(message("composer.restore"), host.querySelector(".ptray-row")!));
+  await click(button(message("queue.edit"), host.querySelector(".pstream-item")!));
+  await waitForDom(() => expect(host.querySelector(".dialog")).toBeTruthy());
+  await click(button(message("queue.edit_conflict_merge"), host.querySelector(".dialog")!));
   expect(host.textContent).toContain(message("session.update_computer"));
   expect(core.viewAttachmentDraft(scope).draft?.text).toBe("existing draft");
   expect(core.viewSession(s.id).composer?.pendingTray?.orderedItems ?? []).toHaveLength(1);
@@ -2257,11 +2257,15 @@ it("keeps focus while clicking 做完再发, and supports promoting and re-uploa
     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(input, "Promote with image");
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
-  const laterBtn = host.querySelector<HTMLButtonElement>("button.later")!;
-  await click(laterBtn);
-  await waitForDom(() => expect([...host.querySelectorAll(".ptray-row")].some((el) => el.textContent?.includes("Promote with image"))).toBe(true));
-  const queuedRow = [...host.querySelectorAll<HTMLElement>(".ptray-row")].find((el) => el.textContent?.includes("Promote with image"))!;
-  await act(async () => queuedRow.querySelector<HTMLElement>(".ptray-hit")!.click());
+  const sendBtn = host.querySelector<HTMLButtonElement>("button.snd")!;
+  await act(async () => {
+    sendBtn.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+  });
+  const altBtn = host.querySelector<HTMLButtonElement>(".alt-send-menu button")!;
+  expect(altBtn.textContent).toContain(message("composer.alt_queue"));
+  await click(altBtn);
+  await waitForDom(() => expect([...host.querySelectorAll(".pstream-item")].some((el) => el.textContent?.includes("Promote with image"))).toBe(true));
+  const queuedRow = [...host.querySelectorAll<HTMLElement>(".pstream-item")].find((el) => el.textContent?.includes("Promote with image"))!;
   await click(button(message("queue.send_now"), queuedRow));
   await waitForDom(() => expect(up).toBe(2));
   await waitForDom(() =>

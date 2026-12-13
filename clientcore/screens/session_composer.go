@@ -42,10 +42,40 @@ func buildSessionComposer(
 	hasQuestion := dock != nil && dock.Kind == corev1.SessionDockKind_SESSION_DOCK_KIND_QUESTION && dock.HasItem
 	hasApproval := dock != nil && dock.Kind == corev1.SessionDockKind_SESSION_DOCK_KIND_APPROVAL && dock.HasItem
 
+	if st != nil && st.DraftViewFn != nil && sid != "" {
+		out.Draft = st.DraftViewFn(&corev1.DraftScope{
+			Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION,
+			Id:   sid,
+		})
+	}
+
 	out.Enabled = onlineReady
 	out.HasActiveTurn = runningTurn
 	out.SupportsQueueMode = caps.SteersDuringTurn
-	out.DefaultSendMode = lists.SendModeFor(caps.Agent, v1.SendMode_SEND_MODE_STEER, runningTurn)
+
+	prefMode := v1.SendMode_SEND_MODE_STEER
+	if st != nil && st.RunningSendMode == corev1.RunningSendPreference_RUNNING_SEND_PREFERENCE_QUEUE {
+		prefMode = v1.SendMode_SEND_MODE_QUEUE
+	}
+	draftHasImages := out.Draft != nil && len(out.Draft.Images) > 0
+	imagesWaitIdle := runningTurn && caps.ImagesNeedIdle && draftHasImages
+	out.ImagesWaitIdle = imagesWaitIdle
+	if imagesWaitIdle {
+		out.ImagesWaitIdleText = text.Msg(text.KeyComposerImagesWaitIdleNote)
+	}
+	effectiveMode := lists.SendModeFor(caps.Agent, prefMode, runningTurn)
+	if imagesWaitIdle {
+		effectiveMode = v1.SendMode_SEND_MODE_QUEUE
+	}
+	out.DefaultSendMode = effectiveMode
+	if runningTurn && caps.SteersDuringTurn && !imagesWaitIdle {
+		if effectiveMode == v1.SendMode_SEND_MODE_QUEUE {
+			out.AlternateSendMode = v1.SendMode_SEND_MODE_STEER
+		} else {
+			out.AlternateSendMode = v1.SendMode_SEND_MODE_QUEUE
+		}
+	}
+
 	out.CanAttachImages = onlineReady && header.Capabilities.SupportsImages
 	out.CanAttachFiles = onlineReady && header.Capabilities.SupportsFiles
 	out.InterruptVisible = runningTurn && !header.Exited && header.ComputerOnline && !header.ComputerUnlinked && (in.Conn == lists.ConnConnected || st.DisplayGrace)
@@ -83,13 +113,21 @@ func buildSessionComposer(
 	case hasQuestion || hasApproval:
 		out.Placeholder = text.Msg(text.KeyComposerAnswerFirstPlaceholder)
 	case runningTurn:
-		out.Placeholder = text.Msg(text.KeyComposerRunningPlaceholder)
+		if effectiveMode == v1.SendMode_SEND_MODE_QUEUE {
+			out.Placeholder = text.Msg(text.KeyComposerRunningQueuePlaceholder)
+		} else {
+			out.Placeholder = text.Msg(text.KeyComposerRunningPlaceholder)
+		}
 	default:
 		out.IsDefaultPlaceholder = true
 		out.Placeholder = text.Msg(text.KeyComposerMessage)
 	}
 
 	starting := ls != nil && ls.Info != nil && ls.Info.Status == v1.SessionStatus_SESSION_STATUS_STARTING
+	inputWait := ""
+	if ls != nil && ls.Info != nil {
+		inputWait = ls.Info.InputWait
+	}
 	nowMs := int64(0)
 	if st != nil {
 		nowMs = st.Cal.NowMs
@@ -104,18 +142,14 @@ func buildSessionComposer(
 		onlineReady:   onlineReady,
 		exited:        header.Exited,
 		starting:      starting,
+		runningTurn:   runningTurn,
 		waitingAnswer: hasApproval || hasQuestion,
+		inputWait:     inputWait,
 		nowMs:         nowMs,
 	})
 	out.TrayVisible = out.PendingTray != nil && (out.PendingTray.TotalCount > 0 || (out.PendingTray.Undo != nil && out.PendingTray.Undo.Visible))
 	out.ShowDisabledReason = !out.Enabled && out.DisabledReason != nil && !out.TrayVisible
 	out.RetainedAttachmentRequestIds = collectRetainedAttachmentIDs(in.Projection, ui)
-	if st != nil && st.DraftViewFn != nil && sid != "" {
-		out.Draft = st.DraftViewFn(&corev1.DraftScope{
-			Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION,
-			Id:   sid,
-		})
-	}
 	out.CanSend = out.Enabled && out.Draft != nil && out.Draft.CanSend && !out.Draft.Sending && !out.Draft.Restoring
 	return out
 }

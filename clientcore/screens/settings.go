@@ -212,6 +212,7 @@ type SettingsExtra struct {
 	PushRetryBackoffMs      int64
 	PushRetryScheduled      bool
 	Theme                   corev1.ThemePreference
+	RunningSendMode         corev1.RunningSendPreference
 	ConnCheck               ConnCheckState
 	ConnQuality             *connquality.Store
 	MachineLatency          map[string]*MachineLatencySnapshot
@@ -236,7 +237,8 @@ func NewSettingsExtra() *SettingsExtra {
 			NotifyScheduled: true,
 			ShowContent:     true,
 		},
-		Theme: corev1.ThemePreference_THEME_PREFERENCE_AUTO,
+		Theme:           corev1.ThemePreference_THEME_PREFERENCE_AUTO,
+		RunningSendMode: corev1.RunningSendPreference_RUNNING_SEND_PREFERENCE_STEER,
 		ConnCheck: ConnCheckState{
 			ServerState: corev1.ConnProbeState_CONN_PROBE_STATE_NOT_CHECKED,
 		},
@@ -1087,6 +1089,13 @@ func buildClientUpdateView(u UpdateState, clientProto uint32, nativeApp bool) *c
 	return v
 }
 
+func normalizeRunningSendMode(mode corev1.RunningSendPreference) corev1.RunningSendPreference {
+	if mode == corev1.RunningSendPreference_RUNNING_SEND_PREFERENCE_QUEUE {
+		return corev1.RunningSendPreference_RUNNING_SEND_PREFERENCE_QUEUE
+	}
+	return corev1.RunningSendPreference_RUNNING_SEND_PREFERENCE_STEER
+}
+
 // BuildSettings builds the top-level Settings screen ViewModel.
 func BuildSettings(st *State, syncView *world.SyncState, extra *SettingsExtra) *corev1.SettingsViewModel {
 	if extra == nil {
@@ -1122,6 +1131,7 @@ func BuildSettings(st *State, syncView *world.SyncState, extra *SettingsExtra) *
 		DiskReminders:   machine.BuildDiskReminders(st.World.Machines),
 		CanExitAccount:  syncView.SelfDeviceID != "",
 		LocalStorage:    buildLocalStorageView(extra.LocalStorage),
+		RunningSendMode: normalizeRunningSendMode(extra.RunningSendMode),
 	}
 
 	if vm.ClockSkewed {

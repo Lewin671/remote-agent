@@ -55,4 +55,15 @@ public interface PersistClientPrefsEffectOrBuilder extends
    * @return The pushApplyOpId.
    */
   long getPushApplyOpId();
+
+  /**
+   * <code>.remoteagent.core.v1.RunningSendPreference running_send_mode = 7 [json_name = "runningSendMode"];</code>
+   * @return The enum numeric value on the wire for runningSendMode.
+   */
+  int getRunningSendModeValue();
+  /**
+   * <code>.remoteagent.core.v1.RunningSendPreference running_send_mode = 7 [json_name = "runningSendMode"];</code>
+   * @return The runningSendMode.
+   */
+  io.github.lewin671.remoteagent.core.proto.RunningSendPreference getRunningSendMode();
 }

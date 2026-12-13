@@ -451,6 +451,16 @@ func TestBusyDetectionWithStepChecklistAndQueuedRows(t *testing.T) {
 			t.Fatal("narrow queued row must still trigger needsAltMPromote")
 		}
 
+		clipped := "▸ 不要... to send immediately)\n" + composer
+		if !a.needsAltMPromote(clipped) {
+			t.Fatal("clipped narrow queued row must still trigger needsAltMPromote")
+		}
+
+		wrapped := "▸ a very long message that wraps\n  (alt+m to send immediately)\n" + composer
+		if !a.needsAltMPromote(wrapped) {
+			t.Fatal("wrapped narrow queued row must still trigger needsAltMPromote")
+		}
+
 		promoted := "▸ 不要用codex。\n  ⎿  Sending to agent...\n" + composer
 		if s := a.Analyze(promoted); !s.Busy || !s.ComposerReady || !s.DraftEmpty {
 			t.Fatalf("promoted row not busy: %+v", s)

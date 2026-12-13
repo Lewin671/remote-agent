@@ -914,6 +914,7 @@ it("renders scheduled source metadata from Core pending tray and keeps cancellat
     requestId: "scheduled-input",
     text: "检查新回复",
     bodyText: create(TextSchema, { literal: "检查新回复" }),
+    statusText: create(TextSchema, { key: "queue.group_wait_answer" }),
     sourceLabel: create(TextSchema, { literal: "定时 15:00" }),
     group: SessionTrayGroupKind.WAIT_ANSWER,
     tone: SessionTrayTone.NEUTRAL,
@@ -943,12 +944,14 @@ it("renders scheduled source metadata from Core pending tray and keeps cancellat
       onRetryItem={vi.fn()}
       onResumeItem={vi.fn()}
       onCancelAllPaused={vi.fn()}
-      onUndo={vi.fn()}
     />,
   );
-  expect(host.querySelector(".ptray-gl")?.textContent).toContain(message("queue.group_wait_answer"));
-  expect(host.querySelector(".ptray-t .src")?.textContent).toContain("定时 15:00");
-  await act(async () => host.querySelector<HTMLButtonElement>(".ptray-acts button.x")!.click());
+  expect(host.querySelector(".pstream-st")?.textContent).toContain(message("queue.group_wait_answer"));
+  expect(host.querySelector(".pstream-txt .src")?.textContent).toContain("定时 15:00");
+  const deleteBtn = [...host.querySelectorAll<HTMLButtonElement>(".pstream-meta button")].find(
+    (b) => b.textContent === message("queue.delete"),
+  )!;
+  await act(async () => deleteBtn.click());
   expect(onCancelItem).toHaveBeenCalledTimes(1);
   expect(onCancelItem).toHaveBeenCalledWith("scheduled-input");
 });

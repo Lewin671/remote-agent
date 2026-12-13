@@ -60,6 +60,13 @@ object Lucide {
     val Paperclip = lucide("paperclip", "m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48")
     val Plus = lucide("plus", "M5 12h14", "M12 5v14")
 
+    /** Edits a pending message. */
+    val Pencil = lucide(
+        "pencil",
+        "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z",
+        "m15 5 4 4",
+    )
+
     /** A new session. */
     val SquarePen = lucide(
         "square-pen",

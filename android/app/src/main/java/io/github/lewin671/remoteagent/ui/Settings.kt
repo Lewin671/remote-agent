@@ -31,6 +31,7 @@ import io.github.lewin671.remoteagent.core.proto.ConnectionViewModel
 import io.github.lewin671.remoteagent.core.proto.ExitConfirmView
 import io.github.lewin671.remoteagent.core.proto.ExitIntentKind
 import io.github.lewin671.remoteagent.core.proto.MachineStatusDot
+import io.github.lewin671.remoteagent.core.proto.RunningSendPreference
 import io.github.lewin671.remoteagent.core.proto.SettingsViewModel
 import io.github.lewin671.remoteagent.core.proto.ThemePreference
 import io.github.lewin671.remoteagent.update.Updater
@@ -93,6 +94,7 @@ fun SettingsScreen() {
         onPair = { nav.pair() },
         onPhoneStorage = nav.phoneStorage,
         onTheme = { remote.coreHost.setAppearancePref(it) },
+        onRunningSend = { remote.coreHost.setRunningSendPref(it) },
         onOpenUpdate = { updating = true },
         onLicenses = nav.licenses,
         onOpenConnCheck = { checking = true },
@@ -120,6 +122,7 @@ internal fun SettingsScreenContent(
     onPair: () -> Unit = {},
     onPhoneStorage: () -> Unit = {},
     onTheme: (ThemePreference) -> Unit = {},
+    onRunningSend: (RunningSendPreference) -> Unit = {},
     onOpenUpdate: () -> Unit = {},
     onLicenses: () -> Unit = {},
     onOpenConnCheck: () -> Unit = {},
@@ -171,6 +174,15 @@ internal fun SettingsScreenContent(
                 ThemePreference.THEME_PREFERENCE_LIGHT to copy(UiMessages.settingsLight()),
                 ThemePreference.THEME_PREFERENCE_DARK to copy(UiMessages.settingsDark()),
             )
+            val runningSendOpts = listOf(
+                RunningSendPreference.RUNNING_SEND_PREFERENCE_STEER to copy(UiMessages.settingsRunningSendSteer()),
+                RunningSendPreference.RUNNING_SEND_PREFERENCE_QUEUE to copy(UiMessages.settingsRunningSendQueue()),
+            )
+            val runningSendValue = if (vm.runningSendMode == RunningSendPreference.RUNNING_SEND_PREFERENCE_QUEUE) {
+                RunningSendPreference.RUNNING_SEND_PREFERENCE_QUEUE
+            } else {
+                RunningSendPreference.RUNNING_SEND_PREFERENCE_STEER
+            }
             Group(
                 rows = listOf(
                     {
@@ -191,6 +203,17 @@ internal fun SettingsScreenContent(
                                     appearanceOpts.map { it.second },
                                     appearanceOpts.indexOfFirst { it.first == vm.appearance.theme }.coerceAtLeast(0),
                                 ) { i -> onTheme(appearanceOpts[i].first) }
+                            },
+                        )
+                    },
+                    {
+                        GRow(
+                            copy(UiMessages.settingsRunningSend()),
+                            trailing = {
+                                SegPick(
+                                    runningSendOpts.map { it.second },
+                                    runningSendOpts.indexOfFirst { it.first == runningSendValue }.coerceAtLeast(0),
+                                ) { i -> onRunningSend(runningSendOpts[i].first) }
                             },
                         )
                     },

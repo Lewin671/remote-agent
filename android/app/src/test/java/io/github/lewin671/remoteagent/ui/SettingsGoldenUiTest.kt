@@ -22,6 +22,7 @@ import io.github.lewin671.remoteagent.core.MachineView
 import io.github.lewin671.remoteagent.core.PEER_PROTOCOL_VERSION
 import io.github.lewin671.remoteagent.core.Remote
 import io.github.lewin671.remoteagent.core.RemoteState
+import io.github.lewin671.remoteagent.core.proto.RunningSendPreference
 import io.github.lewin671.remoteagent.core.proto.ThemePreference
 import io.github.lewin671.remoteagent.data.ThemeMode
 import io.github.lewin671.remoteagent.proto.Agent
@@ -304,6 +305,10 @@ class SettingsGoldenUiTest {
             remote.coreHost.setAppearancePref(ThemePreference.THEME_PREFERENCE_DARK)
             remote.settingsView.first { it.appearance.theme == ThemePreference.THEME_PREFERENCE_DARK }
             assertEquals(ThemePreference.THEME_PREFERENCE_DARK, remote.settingsView.value.appearance.theme)
+
+            remote.coreHost.setRunningSendPref(RunningSendPreference.RUNNING_SEND_PREFERENCE_QUEUE)
+            remote.settingsView.first { it.runningSendMode == RunningSendPreference.RUNNING_SEND_PREFERENCE_QUEUE }
+            assertEquals(RunningSendPreference.RUNNING_SEND_PREFERENCE_QUEUE, remote.settingsView.value.runningSendMode)
 
             remote.coreHost.checkForUpdates()
             checkUpdatesSeen.await()

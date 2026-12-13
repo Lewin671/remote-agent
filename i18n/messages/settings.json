@@ -3100,6 +3100,54 @@
     }
   },
   {
+    "key": "settings.running_send",
+    "zh-CN": "运行中发送",
+    "en": "Send while running",
+    "params": {},
+    "notes": "设置页本机分组：配置 Agent 运行中点击发送时的默认行为。短行标题，无变量。",
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "settings.running_send_steer",
+    "zh-CN": "插入这一轮",
+    "en": "Send now",
+    "params": {},
+    "notes": "运行中发送默认行为分段选项：立即插入当前这一轮。分段按钮紧凑，无变量。",
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "settings.running_send_queue",
+    "zh-CN": "排队到下一轮",
+    "en": "Send after",
+    "params": {},
+    "notes": "运行中发送默认行为分段选项：排队等本轮结束后发送。分段按钮紧凑，无变量。",
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
     "key": "settings.idle_close_off",
     "zh-CN": "关闭",
     "en": "Off",

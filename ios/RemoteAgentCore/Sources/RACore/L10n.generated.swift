@@ -159,10 +159,13 @@ public enum L10n {
     public static func commonSentenceJoin(first: String, second: String, locale: String = MessageLocale.current) -> String { f("common_sentence_join", locale, [first, second]) }
     public static func commonSettings(locale: String = MessageLocale.current) -> String { f("common_settings", locale) }
     public static func commonUnknownComputer(locale: String = MessageLocale.current) -> String { f("common_unknown_computer", locale) }
+    public static func composerAltQueue(locale: String = MessageLocale.current) -> String { f("composer_alt_queue", locale) }
+    public static func composerAltSteer(locale: String = MessageLocale.current) -> String { f("composer_alt_steer", locale) }
     public static func composerAndroidUnknownReason(locale: String = MessageLocale.current) -> String { f("composer_android_unknown_reason", locale) }
     public static func composerAnswerFirstPlaceholder(locale: String = MessageLocale.current) -> String { f("composer_answer_first_placeholder", locale) }
     public static func composerComputerRestarted(locale: String = MessageLocale.current) -> String { f("composer_computer_restarted", locale) }
     public static func composerImagesUnrecognized(agent: String, locale: String = MessageLocale.current) -> String { f("composer_images_unrecognized", locale, [agent]) }
+    public static func composerImagesWaitIdleNote(locale: String = MessageLocale.current) -> String { f("composer_images_wait_idle_note", locale) }
     public static func composerInputUnconfirmed(locale: String = MessageLocale.current) -> String { f("composer_input_unconfirmed", locale) }
     public static func composerIosConnectSend(locale: String = MessageLocale.current) -> String { f("composer_ios_connect_send", locale) }
     public static func composerMessage(locale: String = MessageLocale.current) -> String { f("composer_message", locale) }
@@ -173,6 +176,7 @@ public enum L10n {
     public static func composerReadyTimeout(locale: String = MessageLocale.current) -> String { f("composer_ready_timeout", locale) }
     public static func composerRestore(locale: String = MessageLocale.current) -> String { f("composer_restore", locale) }
     public static func composerRunningPlaceholder(locale: String = MessageLocale.current) -> String { f("composer_running_placeholder", locale) }
+    public static func composerRunningQueuePlaceholder(locale: String = MessageLocale.current) -> String { f("composer_running_queue_placeholder", locale) }
     public static func composerSend(locale: String = MessageLocale.current) -> String { f("composer_send", locale) }
     public static func composerSendAfter(locale: String = MessageLocale.current) -> String { f("composer_send_after", locale) }
     public static func composerSendFailure(reason: String, locale: String = MessageLocale.current) -> String { f("composer_send_failure", locale, [reason]) }
@@ -795,6 +799,13 @@ public enum L10n {
     public static func queueCanceledCount(count: Int, locale: String = MessageLocale.current) -> String { f("queue_canceled_count", locale, [Int64(count)]) }
     public static func queueCanceling(locale: String = MessageLocale.current) -> String { f("queue_canceling", locale) }
     public static func queueCollapse(locale: String = MessageLocale.current) -> String { f("queue_collapse", locale) }
+    public static func queueDelete(locale: String = MessageLocale.current) -> String { f("queue_delete", locale) }
+    public static func queueDividerAfterTurn(locale: String = MessageLocale.current) -> String { f("queue_divider_after_turn", locale) }
+    public static func queueEdit(locale: String = MessageLocale.current) -> String { f("queue_edit", locale) }
+    public static func queueEditConflictBody(locale: String = MessageLocale.current) -> String { f("queue_edit_conflict_body", locale) }
+    public static func queueEditConflictMerge(locale: String = MessageLocale.current) -> String { f("queue_edit_conflict_merge", locale) }
+    public static func queueEditConflictReplace(locale: String = MessageLocale.current) -> String { f("queue_edit_conflict_replace", locale) }
+    public static func queueEditConflictTitle(locale: String = MessageLocale.current) -> String { f("queue_edit_conflict_title", locale) }
     public static func queueGroupCount(count: Int, title: String, locale: String = MessageLocale.current) -> String { f("queue_group_count", locale, [Int64(count), title]) }
     public static func queueGroupFailed(locale: String = MessageLocale.current) -> String { f("queue_group_failed", locale) }
     public static func queueGroupPaused(locale: String = MessageLocale.current) -> String { f("queue_group_paused", locale) }
@@ -814,8 +825,13 @@ public enum L10n {
     public static func queueResuming(locale: String = MessageLocale.current) -> String { f("queue_resuming", locale) }
     public static func queueScheduledTime(time: String, locale: String = MessageLocale.current) -> String { f("queue_scheduled_time", locale, [time]) }
     public static func queueSendNow(locale: String = MessageLocale.current) -> String { f("queue_send_now", locale) }
+    public static func queueStatusImageWaitIdle(locale: String = MessageLocale.current) -> String { f("queue_status_image_wait_idle", locale) }
+    public static func queueStatusSteer(locale: String = MessageLocale.current) -> String { f("queue_status_steer", locale) }
     public static func queueUnconfirmedReason(locale: String = MessageLocale.current) -> String { f("queue_unconfirmed_reason", locale) }
     public static func queueUndo(locale: String = MessageLocale.current) -> String { f("queue_undo", locale) }
+    public static func queueWaitTerminalDraft(locale: String = MessageLocale.current) -> String { f("queue_wait_terminal_draft", locale) }
+    public static func queueWaitTerminalPopup(locale: String = MessageLocale.current) -> String { f("queue_wait_terminal_popup", locale) }
+    public static func queueWaitTerminalUnrecognized(locale: String = MessageLocale.current) -> String { f("queue_wait_terminal_unrecognized", locale) }
     public static func quotaAgyWaiting(locale: String = MessageLocale.current) -> String { f("quota_agy_waiting", locale) }
     public static func quotaAwaitingUpdate(locale: String = MessageLocale.current) -> String { f("quota_awaiting_update", locale) }
     public static func quotaDays(count: Int, locale: String = MessageLocale.current) -> String { f("quota_days", locale, [Int64(count)]) }
@@ -1621,6 +1637,9 @@ public enum L10n {
     public static func settingsRemoveComputerEllipsis(locale: String = MessageLocale.current) -> String { f("settings_remove_computer_ellipsis", locale) }
     public static func settingsRemoveNonAuthorityFooter(name: String, locale: String = MessageLocale.current) -> String { f("settings_remove_non_authority_footer", locale, [name]) }
     public static func settingsRestoreDefaultName(locale: String = MessageLocale.current) -> String { f("settings_restore_default_name", locale) }
+    public static func settingsRunningSend(locale: String = MessageLocale.current) -> String { f("settings_running_send", locale) }
+    public static func settingsRunningSendQueue(locale: String = MessageLocale.current) -> String { f("settings_running_send_queue", locale) }
+    public static func settingsRunningSendSteer(locale: String = MessageLocale.current) -> String { f("settings_running_send_steer", locale) }
     public static func settingsRunsOn(locale: String = MessageLocale.current) -> String { f("settings_runs_on", locale) }
     public static func settingsSaveError(reason: String, locale: String = MessageLocale.current) -> String { f("settings_save_error", locale, [reason]) }
     public static func settingsScheduledTaskResults(locale: String = MessageLocale.current) -> String { f("settings_scheduled_task_results", locale) }
@@ -2222,10 +2241,13 @@ public enum L10nMessage {
     public static func commonSentenceJoin(first: String, second: String) -> LocalizedMessage { .init(key: "common_sentence_join", arguments: [.string(first), .string(second)]) }
     public static func commonSettings() -> LocalizedMessage { .init(key: "common_settings") }
     public static func commonUnknownComputer() -> LocalizedMessage { .init(key: "common_unknown_computer") }
+    public static func composerAltQueue() -> LocalizedMessage { .init(key: "composer_alt_queue") }
+    public static func composerAltSteer() -> LocalizedMessage { .init(key: "composer_alt_steer") }
     public static func composerAndroidUnknownReason() -> LocalizedMessage { .init(key: "composer_android_unknown_reason") }
     public static func composerAnswerFirstPlaceholder() -> LocalizedMessage { .init(key: "composer_answer_first_placeholder") }
     public static func composerComputerRestarted() -> LocalizedMessage { .init(key: "composer_computer_restarted") }
     public static func composerImagesUnrecognized(agent: String) -> LocalizedMessage { .init(key: "composer_images_unrecognized", arguments: [.string(agent)]) }
+    public static func composerImagesWaitIdleNote() -> LocalizedMessage { .init(key: "composer_images_wait_idle_note") }
     public static func composerInputUnconfirmed() -> LocalizedMessage { .init(key: "composer_input_unconfirmed") }
     public static func composerIosConnectSend() -> LocalizedMessage { .init(key: "composer_ios_connect_send") }
     public static func composerMessage() -> LocalizedMessage { .init(key: "composer_message") }
@@ -2236,6 +2258,7 @@ public enum L10nMessage {
     public static func composerReadyTimeout() -> LocalizedMessage { .init(key: "composer_ready_timeout") }
     public static func composerRestore() -> LocalizedMessage { .init(key: "composer_restore") }
     public static func composerRunningPlaceholder() -> LocalizedMessage { .init(key: "composer_running_placeholder") }
+    public static func composerRunningQueuePlaceholder() -> LocalizedMessage { .init(key: "composer_running_queue_placeholder") }
     public static func composerSend() -> LocalizedMessage { .init(key: "composer_send") }
     public static func composerSendAfter() -> LocalizedMessage { .init(key: "composer_send_after") }
     public static func composerSendFailure(reason: String) -> LocalizedMessage { .init(key: "composer_send_failure", arguments: [.string(reason)]) }
@@ -2858,6 +2881,13 @@ public enum L10nMessage {
     public static func queueCanceledCount(count: Int) -> LocalizedMessage { .init(key: "queue_canceled_count", arguments: [.integer(Int64(count))]) }
     public static func queueCanceling() -> LocalizedMessage { .init(key: "queue_canceling") }
     public static func queueCollapse() -> LocalizedMessage { .init(key: "queue_collapse") }
+    public static func queueDelete() -> LocalizedMessage { .init(key: "queue_delete") }
+    public static func queueDividerAfterTurn() -> LocalizedMessage { .init(key: "queue_divider_after_turn") }
+    public static func queueEdit() -> LocalizedMessage { .init(key: "queue_edit") }
+    public static func queueEditConflictBody() -> LocalizedMessage { .init(key: "queue_edit_conflict_body") }
+    public static func queueEditConflictMerge() -> LocalizedMessage { .init(key: "queue_edit_conflict_merge") }
+    public static func queueEditConflictReplace() -> LocalizedMessage { .init(key: "queue_edit_conflict_replace") }
+    public static func queueEditConflictTitle() -> LocalizedMessage { .init(key: "queue_edit_conflict_title") }
     public static func queueGroupCount(count: Int, title: String) -> LocalizedMessage { .init(key: "queue_group_count", arguments: [.integer(Int64(count)), .string(title)]) }
     public static func queueGroupFailed() -> LocalizedMessage { .init(key: "queue_group_failed") }
     public static func queueGroupPaused() -> LocalizedMessage { .init(key: "queue_group_paused") }
@@ -2877,8 +2907,13 @@ public enum L10nMessage {
     public static func queueResuming() -> LocalizedMessage { .init(key: "queue_resuming") }
     public static func queueScheduledTime(time: String) -> LocalizedMessage { .init(key: "queue_scheduled_time", arguments: [.string(time)]) }
     public static func queueSendNow() -> LocalizedMessage { .init(key: "queue_send_now") }
+    public static func queueStatusImageWaitIdle() -> LocalizedMessage { .init(key: "queue_status_image_wait_idle") }
+    public static func queueStatusSteer() -> LocalizedMessage { .init(key: "queue_status_steer") }
     public static func queueUnconfirmedReason() -> LocalizedMessage { .init(key: "queue_unconfirmed_reason") }
     public static func queueUndo() -> LocalizedMessage { .init(key: "queue_undo") }
+    public static func queueWaitTerminalDraft() -> LocalizedMessage { .init(key: "queue_wait_terminal_draft") }
+    public static func queueWaitTerminalPopup() -> LocalizedMessage { .init(key: "queue_wait_terminal_popup") }
+    public static func queueWaitTerminalUnrecognized() -> LocalizedMessage { .init(key: "queue_wait_terminal_unrecognized") }
     public static func quotaAgyWaiting() -> LocalizedMessage { .init(key: "quota_agy_waiting") }
     public static func quotaAwaitingUpdate() -> LocalizedMessage { .init(key: "quota_awaiting_update") }
     public static func quotaDays(count: Int) -> LocalizedMessage { .init(key: "quota_days", arguments: [.integer(Int64(count))]) }
@@ -3684,6 +3719,9 @@ public enum L10nMessage {
     public static func settingsRemoveComputerEllipsis() -> LocalizedMessage { .init(key: "settings_remove_computer_ellipsis") }
     public static func settingsRemoveNonAuthorityFooter(name: String) -> LocalizedMessage { .init(key: "settings_remove_non_authority_footer", arguments: [.string(name)]) }
     public static func settingsRestoreDefaultName() -> LocalizedMessage { .init(key: "settings_restore_default_name") }
+    public static func settingsRunningSend() -> LocalizedMessage { .init(key: "settings_running_send") }
+    public static func settingsRunningSendQueue() -> LocalizedMessage { .init(key: "settings_running_send_queue") }
+    public static func settingsRunningSendSteer() -> LocalizedMessage { .init(key: "settings_running_send_steer") }
     public static func settingsRunsOn() -> LocalizedMessage { .init(key: "settings_runs_on") }
     public static func settingsSaveError(reason: String) -> LocalizedMessage { .init(key: "settings_save_error", arguments: [.string(reason)]) }
     public static func settingsScheduledTaskResults() -> LocalizedMessage { .init(key: "settings_scheduled_task_results") }
@@ -4314,37 +4352,38 @@ common.cancel,common.cannot_find_this_session,common.clear_search,common.close,c
 common.done,common.got_it,common.ios_attention,common.ios_list_separator,common.ios_loading,common.ios_more
 common.ios_offline,common.ios_online,common.ios_saving,common.ios_spoken_separator,common.list_separator,common.loading
 common.machine,common.note_separator,common.offline,common.online,common.reload,common.remove,common.retry,common.save
-common.saving,common.settings,common.unknown_computer,composer.android_unknown_reason,composer.answer_first_placeholder
-composer.computer_restarted,composer.input_unconfirmed,composer.ios_connect_send,composer.message
+common.saving,common.settings,common.unknown_computer,composer.alt_queue,composer.alt_steer
+composer.android_unknown_reason,composer.answer_first_placeholder,composer.computer_restarted
+composer.images_wait_idle_note,composer.input_unconfirmed,composer.ios_connect_send,composer.message
 composer.message_fallback,composer.message_unconfirmed,composer.not_written,composer.plan_placeholder
-composer.ready_timeout,composer.restore,composer.running_placeholder,composer.send,composer.send_after
-composer.slash_note,composer.slash_title,composer.unconfirmed,composer.write_failed,connection.checking
-connection.connected,connection.connecting,connection.connecting_conn_check,connection.connecting_conn_check_label
-connection.ios_explanation,connection.ios_retry_now,connection.latency_computer,connection.latency_computer_no_reply
-connection.latency_footer_breakdown,connection.latency_is_one_round_trip_the_server_row_measures
-connection.latency_local,connection.latency_network,connection.latency_no_reply,connection.latency_outdated
-connection.latency_outdated_all,connection.latency_outdated_computer,connection.latency_pending
-connection.latency_rerouted,connection.latency_slow,connection.latency_wait_direct,connection.live_push
-connection.live_push_is_not_connected,connection.local_network,connection.network_required,connection.no_network
-connection.no_network_empty,connection.no_network_previous,connection.no_response,connection.no_server
-connection.not_checked,connection.previous_below,connection.quality_approval_routes,connection.quality_clear
-connection.quality_clear_confirm,connection.quality_copy,connection.quality_direct_attempts
-connection.quality_direct_fails,connection.quality_direct_pairs,connection.quality_fg_resume
-connection.quality_net_recovery,connection.quality_relay_drops,connection.quality_relay_reasons
-connection.quality_relay_recovery,connection.reconnect_now,connection.reconnecting,connection.reconnecting_conn_check
-connection.reconnecting_conn_check_label,connection.server_retrying,connection.test_again
-connection.this_device_has_no_network_it_will_reconnect_when,connection.unavailable,connection.unreachable
-connection.working,dock.agy_plan_note,dock.answer_title,dock.claude_plan_note,dock.handle,dock.handle_terminal
-dock.ios_question_answered,dock.multiselect,dock.none_fit,dock.other_terminal,dock.plan_clear_record,dock.plan_full
-dock.plan_implement_record,dock.plan_keep,dock.plan_unread,dock.question_answered,dock.question_changed,dock.recommended
-dock.select_then_submit,dock.submitting,dock.trust_folder,dock.waiting_confirmation,errors.cannot_connect_to_terminal
-errors.client_out_of_date,errors.command_failed,errors.connection_timed_out,errors.connection_timed_out_reconnecting
-errors.disconnected_from_server,errors.establishing_push_connection,errors.executed_result_unavailable
-errors.history_could_not_continue_loading_retry,errors.history_has_a_gap_retry
-errors.history_keys_unavailable_records_from_before_recovery_cannot_be,errors.image_content_does_not_match_its_format
-errors.invalid_ciphertext_signature_key_or_content_verification_failed,errors.invalid_command
-errors.ios_cannot_find_the_server_check_your_network,errors.ios_invalid_server_address,errors.ios_terminal_closed
-errors.it_may_have_been_deleted_or_belong_to_a
+composer.ready_timeout,composer.restore,composer.running_placeholder,composer.running_queue_placeholder,composer.send
+composer.send_after,composer.slash_note,composer.slash_title,composer.unconfirmed,composer.write_failed
+connection.checking,connection.connected,connection.connecting,connection.connecting_conn_check
+connection.connecting_conn_check_label,connection.ios_explanation,connection.ios_retry_now,connection.latency_computer
+connection.latency_computer_no_reply,connection.latency_footer_breakdown
+connection.latency_is_one_round_trip_the_server_row_measures,connection.latency_local,connection.latency_network
+connection.latency_no_reply,connection.latency_outdated,connection.latency_outdated_all
+connection.latency_outdated_computer,connection.latency_pending,connection.latency_rerouted,connection.latency_slow
+connection.latency_wait_direct,connection.live_push,connection.live_push_is_not_connected,connection.local_network
+connection.network_required,connection.no_network,connection.no_network_empty,connection.no_network_previous
+connection.no_response,connection.no_server,connection.not_checked,connection.previous_below
+connection.quality_approval_routes,connection.quality_clear,connection.quality_clear_confirm,connection.quality_copy
+connection.quality_direct_attempts,connection.quality_direct_fails,connection.quality_direct_pairs
+connection.quality_fg_resume,connection.quality_net_recovery,connection.quality_relay_drops
+connection.quality_relay_reasons,connection.quality_relay_recovery,connection.reconnect_now,connection.reconnecting
+connection.reconnecting_conn_check,connection.reconnecting_conn_check_label,connection.server_retrying
+connection.test_again,connection.this_device_has_no_network_it_will_reconnect_when,connection.unavailable
+connection.unreachable,connection.working,dock.agy_plan_note,dock.answer_title,dock.claude_plan_note,dock.handle
+dock.handle_terminal,dock.ios_question_answered,dock.multiselect,dock.none_fit,dock.other_terminal
+dock.plan_clear_record,dock.plan_full,dock.plan_implement_record,dock.plan_keep,dock.plan_unread,dock.question_answered
+dock.question_changed,dock.recommended,dock.select_then_submit,dock.submitting,dock.trust_folder
+dock.waiting_confirmation,errors.cannot_connect_to_terminal,errors.client_out_of_date,errors.command_failed
+errors.connection_timed_out,errors.connection_timed_out_reconnecting,errors.disconnected_from_server
+errors.establishing_push_connection,errors.executed_result_unavailable,errors.history_could_not_continue_loading_retry
+errors.history_has_a_gap_retry,errors.history_keys_unavailable_records_from_before_recovery_cannot_be
+errors.image_content_does_not_match_its_format,errors.invalid_ciphertext_signature_key_or_content_verification_failed
+errors.invalid_command,errors.ios_cannot_find_the_server_check_your_network,errors.ios_invalid_server_address
+errors.ios_terminal_closed,errors.it_may_have_been_deleted_or_belong_to_a
 errors.membership_chain_conflict_security_operations_stopped_verify_devices_and
 errors.names_can_only_be_changed_on_that_device,errors.not_connected
 errors.other_clients_kept_changing_the_project_list_changes_could,errors.push_backlog_reconnecting
@@ -4433,14 +4472,17 @@ projects.no_online,projects.no_online_computers,projects.no_sessions,projects.no
 projects.parent_directory,projects.pin,projects.pinned,projects.reading_directory,projects.remove_action
 projects.remove_explanation,projects.remove_note,projects.removed,projects.saving_settings,projects.search
 projects.syncing,projects.unknown,projects.unpin,queue.android_scheduled,queue.cancel_all,queue.cancel_failed
-queue.canceled,queue.canceling,queue.collapse,queue.group_failed,queue.group_paused,queue.group_queue,queue.group_steer
-queue.group_unsure,queue.group_wait_answer,queue.ignore,queue.ios_message,queue.other_message,queue.paused
-queue.resume_failed,queue.resuming,queue.send_now,queue.unconfirmed_reason,queue.undo,quota.agy_waiting
-quota.awaiting_update,quota.exhausted_quota,quota.last_reading,quota.no_data_received_for_this_quota
-quota.quota_lookup_is_not_supported_yet,quota.quota_not_available_yet,quota.resetting_soon,quota.third_party_models
-quota.third_party_models_claude_gpt_oss,quota.unknown_time,schedule.after_a_run_count
-schedule.android_agent_notification,schedule.android_agent_notification_completion_notification
-schedule.android_cannot_request_notification,schedule.android_choose_a_project,schedule.android_choose_a_time_type
+queue.canceled,queue.canceling,queue.collapse,queue.delete,queue.divider_after_turn,queue.edit,queue.edit_conflict_body
+queue.edit_conflict_merge,queue.edit_conflict_replace,queue.edit_conflict_title,queue.group_failed,queue.group_paused
+queue.group_queue,queue.group_steer,queue.group_unsure,queue.group_wait_answer,queue.ignore,queue.ios_message
+queue.other_message,queue.paused,queue.resume_failed,queue.resuming,queue.send_now,queue.status_image_wait_idle
+queue.status_steer,queue.unconfirmed_reason,queue.undo,queue.wait_terminal_draft,queue.wait_terminal_popup
+queue.wait_terminal_unrecognized,quota.agy_waiting,quota.awaiting_update,quota.exhausted_quota,quota.last_reading
+quota.no_data_received_for_this_quota,quota.quota_lookup_is_not_supported_yet,quota.quota_not_available_yet
+quota.resetting_soon,quota.third_party_models,quota.third_party_models_claude_gpt_oss,quota.unknown_time
+schedule.after_a_run_count,schedule.android_agent_notification
+schedule.android_agent_notification_completion_notification,schedule.android_cannot_request_notification
+schedule.android_choose_a_project,schedule.android_choose_a_time_type
 schedule.android_computer_offline_tasks_cannot_be_edited,schedule.android_follow_conversation
 schedule.android_new_result,schedule.android_run_once_now_does_not_count_toward_automatic_runs_or
 schedule.android_saving,schedule.android_task,schedule.android_the_end_date_is_in_the_past,schedule.android_unknown_time
@@ -4679,11 +4721,11 @@ settings.notifications_summary_on,settings.notifications_summary_pending_only,se
 settings.notifications_title,settings.notifications_when_a_turn_ends_desc,settings.notifications_when_i_need_to_act_desc
 settings.now,settings.offline,settings.on_iphone_add_to_home_screen_and_open_from,settings.open_source_licenses
 settings.paired_client,settings.preview_cache,settings.projects_row,settings.recovery_waiting_banner
-settings.rejoin_account,settings.remove_computer_ellipsis,settings.restore_default_name,settings.runs_on
-settings.scheduled_task_results,settings.section_account_and_devices,settings.section_coding_clis
-settings.section_computers,settings.section_management,settings.section_quota_and_usage
-settings.section_runtime_and_storage,settings.section_this_device,settings.security_notifications
-settings.server_and_connection,settings.session_alerts_are_off_you_will_not_be_notified
+settings.rejoin_account,settings.remove_computer_ellipsis,settings.restore_default_name,settings.running_send
+settings.running_send_queue,settings.running_send_steer,settings.runs_on,settings.scheduled_task_results
+settings.section_account_and_devices,settings.section_coding_clis,settings.section_computers,settings.section_management
+settings.section_quota_and_usage,settings.section_runtime_and_storage,settings.section_this_device
+settings.security_notifications,settings.server_and_connection,settings.session_alerts_are_off_you_will_not_be_notified
 settings.sessions_end_automatically_after_this_much_inactivity_not_running
 settings.set_the_name_and_notification_preferences_on_that_device
 settings.signed_account_state_confirms_this_device_was_removed_sessions,settings.status_card_disk_tight

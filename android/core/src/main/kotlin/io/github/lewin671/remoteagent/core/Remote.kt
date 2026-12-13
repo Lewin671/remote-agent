@@ -383,7 +383,7 @@ class Remote(
     fun cancelTrayItem(sid: String, requestId: String) = coreHost.cancelTrayItem(sid, requestId)
     fun ignoreTrayItem(sid: String, requestId: String) = coreHost.ignoreTrayItem(sid, requestId)
     fun promoteTrayItem(sid: String, requestId: String) = coreHost.promoteTrayItem(sid, requestId)
-    fun restoreTrayItem(sid: String, requestId: String) = coreHost.restoreTrayItem(sid, requestId)
+    fun restoreTrayItem(sid: String, requestId: String, replaceDraft: Boolean = false) = coreHost.restoreTrayItem(sid, requestId, replaceDraft)
     fun retryTrayItem(sid: String, requestId: String) = coreHost.retryTrayItem(sid, requestId)
     fun resumeTrayItem(sid: String, requestId: String) = coreHost.resumeTrayItem(sid, requestId)
     fun cancelAllPaused(sid: String) = coreHost.cancelAllPaused(sid)

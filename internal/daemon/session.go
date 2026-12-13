@@ -740,7 +740,7 @@ func (s *session) infoLocked() *pb.Session {
 		QueuedInputs:     int32(len(s.queue.Queue)),
 		PlanOpen:         s.planOpen,
 	}
-	if len(s.queue.Queue) > 0 {
+	if len(s.queue.Queue) > 0 && !s.holdsLocked(s.queue.Queue[0]) {
 		out.InputWait = s.waitReason
 		if s.waitReason == "unrecognized" && !s.warned {
 			out.InputWait = "" // not yet: it may be a passing frame

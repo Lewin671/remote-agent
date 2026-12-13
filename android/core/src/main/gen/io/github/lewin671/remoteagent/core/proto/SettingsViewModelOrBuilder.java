@@ -269,4 +269,15 @@ public interface SettingsViewModelOrBuilder extends
    * @return The localStorage.
    */
   io.github.lewin671.remoteagent.core.proto.LocalStorageView getLocalStorage();
+
+  /**
+   * <code>.remoteagent.core.v1.RunningSendPreference running_send_mode = 35 [json_name = "runningSendMode"];</code>
+   * @return The enum numeric value on the wire for runningSendMode.
+   */
+  int getRunningSendModeValue();
+  /**
+   * <code>.remoteagent.core.v1.RunningSendPreference running_send_mode = 35 [json_name = "runningSendMode"];</code>
+   * @return The runningSendMode.
+   */
+  io.github.lewin671.remoteagent.core.proto.RunningSendPreference getRunningSendMode();
 }

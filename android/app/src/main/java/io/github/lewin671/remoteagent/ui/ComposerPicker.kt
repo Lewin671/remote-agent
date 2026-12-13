@@ -57,6 +57,7 @@ internal class ComposerPicker(private val onClose: () -> Unit = {}) {
     var agent by mutableStateOf(Rect.Zero)
     var model by mutableStateOf(Rect.Zero)
     var attach by mutableStateOf(Rect.Zero)
+    var send by mutableStateOf(Rect.Zero)
     var origin = Offset.Zero
     private var outsideChip: String? = null
     private var outsideTime = Long.MIN_VALUE
@@ -115,6 +116,7 @@ internal fun Modifier.composerPickerEvents(picker: ComposerPicker): Modifier =
                         "agent" -> picker.agent
                         "model" -> picker.model
                         "attach" -> picker.attach
+                        "send" -> picker.send
                         else -> Rect.Zero
                     }
                     if (chip.contains(down.position + picker.origin)) down.consume()

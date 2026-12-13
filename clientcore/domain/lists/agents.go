@@ -29,6 +29,7 @@ type AgentCapabilities struct {
 	SwitchesModelInSession bool
 	Forks                  bool
 	SteersDuringTurn       bool
+	ImagesNeedIdle         bool
 	ShowMaxEffort          bool
 	NormalizesPlanName     bool
 	FormatsGptSlug         bool
@@ -70,6 +71,7 @@ var (
 		AutoMayBeUnavailable:  true,
 		SessionNeedsModelList: true,
 		SteersDuringTurn:      true,
+		ImagesNeedIdle:        true,
 	}
 	unknownCapabilities = AgentCapabilities{
 		Agent: v1.Agent_AGENT_UNSPECIFIED,

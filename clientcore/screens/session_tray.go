@@ -31,7 +31,9 @@ type trayBuildParams struct {
 	onlineReady   bool
 	exited        bool
 	starting      bool
+	runningTurn   bool
 	waitingAnswer bool
+	inputWait     string
 	nowMs         int64
 }
 
@@ -106,6 +108,22 @@ func buildSessionPendingTray(p trayBuildParams) *corev1.SessionPendingTrayView {
 	}
 
 	if p.in.Projection != nil {
+		waitHeadID := ""
+		if p.inputWait != "" {
+			for _, pi := range p.in.Projection.PendingInputs {
+				if pi == nil || pi.RequestId == "" {
+					continue
+				}
+				if p.ui != nil && p.ui.DismissedInputIDs[pi.RequestId] {
+					continue
+				}
+				if pi.Held || pi.Paused || (pi.Mode == v1.SendMode_SEND_MODE_QUEUE && p.runningTurn) {
+					continue
+				}
+				waitHeadID = pi.RequestId
+				break
+			}
+		}
 		for _, pi := range p.in.Projection.PendingInputs {
 			if pi == nil || pi.RequestId == "" {
 				continue
@@ -115,7 +133,11 @@ func buildSessionPendingTray(p trayBuildParams) *corev1.SessionPendingTrayView {
 				continue
 			}
 			seen[pi.RequestId] = true
-			item, visible := buildPendingInputTrayItem(p, pi, projByID[pi.RequestId])
+			waitReason := ""
+			if pi.RequestId == waitHeadID {
+				waitReason = p.inputWait
+			}
+			item, visible := buildPendingInputTrayItem(p, pi, projByID[pi.RequestId], waitReason)
 			if visible {
 				buckets[item.Group] = append(buckets[item.Group], item)
 			}
@@ -222,7 +244,7 @@ const (
 	trayActivityCanceling
 )
 
-func buildPendingInputTrayItem(p trayBuildParams, pi *projection.PendingInput, ip *projection.InputProjection) (*corev1.SessionTrayItemView, bool) {
+func buildPendingInputTrayItem(p trayBuildParams, pi *projection.PendingInput, ip *projection.InputProjection, waitReason string) (*corev1.SessionTrayItemView, bool) {
 	cancelSlot := "cancel_input:" + p.sid + ":" + pi.RequestId
 	resumeSlot := "resume_input:" + p.sid + ":" + pi.RequestId
 	cancelState := commandSlotState(p.ui, cancelSlot, nil, nil)
@@ -274,6 +296,7 @@ func buildPendingInputTrayItem(p trayBuildParams, pi *projection.PendingInput, i
 	}
 
 	idle := activity == trayActivityIdle
+	imagesWaitIdle := p.runningTurn && p.caps.ImagesNeedIdle && imgCount > 0 && group == corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_QUEUE
 	var localAtts []*corev1.OutboxAttachmentSummary
 	if local != nil && len(local.LocalAttachments) > 0 {
 		localAtts = local.LocalAttachments
@@ -283,7 +306,7 @@ func buildPendingInputTrayItem(p trayBuildParams, pi *projection.PendingInput, i
 		SlotKey:                "send:" + p.sid + ":" + pi.RequestId,
 		Group:                  group,
 		Tone:                   trayGroupTone(group),
-		ShowSpinner:            group == corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_STEER || !idle,
+		ShowSpinner:            (group == corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_STEER && waitReason == "") || !idle,
 		Text:                   itemText,
 		SourceLabel:            traySourceLabel(origin, acceptedMs, p.st, p.in.DeviceNames, p.in.ThisDeviceID, p.lm),
 		ForeignDimmed:          foreignDimmed,
@@ -294,13 +317,15 @@ func buildPendingInputTrayItem(p trayBuildParams, pi *projection.PendingInput, i
 		ReasonText:             reasonText,
 		CanCancel:              idle,
 		CanResume:              idle && group == corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_PAUSED,
-		CanPromote:             idle && p.caps.SteersDuringTurn && group == corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_QUEUE && hasLocalCopy,
+		CanPromote:             idle && p.caps.SteersDuringTurn && group == corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_QUEUE && hasLocalCopy && !imagesWaitIdle,
 		CanRestore:             idle && hasLocalCopy,
 		NetworkActionsDisabled: !p.onlineReady,
 		ServerBacked:           true,
 		IsSkeleton:             projection.IsSkeletonText(pi.RequestId) || projection.IsSkeletonText(itemText),
 		LocalAttachments:       localAtts,
-	}, activity, imgCount, fileCount), true
+		IsHeld:                 pi.Held,
+		ImagesWaitIdle:         imagesWaitIdle,
+	}, activity, imgCount, fileCount, waitReason, p.caps.Name), true
 }
 
 func buildTerminalInputTrayItem(p trayBuildParams, ip *projection.InputProjection, og *SessionOutgoingRecord) (*corev1.SessionTrayItemView, bool) {
@@ -436,7 +461,7 @@ func buildTerminalInputTrayItem(p trayBuildParams, ip *projection.InputProjectio
 		IsSkeleton:             projection.IsSkeletonText(ip.RequestId) || projection.IsSkeletonText(itemText),
 		LocalAttachments:       localAtts,
 		RestoredFromCrash:      og != nil && og.RestoredFromCrash,
-	}, trayActivityIdle, imgCount, fileCount), true
+	}, trayActivityIdle, imgCount, fileCount, "", p.caps.Name), true
 }
 
 func buildLocalOutgoingTrayItem(p trayBuildParams, og *SessionOutgoingRecord) (*corev1.SessionTrayItemView, bool) {
@@ -471,11 +496,12 @@ func buildLocalOutgoingTrayItem(p trayBuildParams, og *SessionOutgoingRecord) (*
 		item.Group = group
 		item.Tone = trayGroupTone(group)
 		item.ShowSpinner = true
+		item.ImagesWaitIdle = p.runningTurn && p.caps.ImagesNeedIdle && imgCount > 0 && group == corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_QUEUE
 		if og.State == OutgoingSending && og.Resending {
 			item.CanCancel = true
 			item.CanRestore = true
 		}
-		return finalizeTrayItem(item, trayActivitySending, imgCount, fileCount), true
+		return finalizeTrayItem(item, trayActivitySending, imgCount, fileCount, "", p.caps.Name), true
 
 	case OutgoingFailed:
 		item.Group = corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_FAILED
@@ -484,7 +510,7 @@ func buildLocalOutgoingTrayItem(p trayBuildParams, og *SessionOutgoingRecord) (*
 		item.CanRetry = !og.Expired
 		item.CanCancel = true
 		item.CanRestore = true
-		return finalizeTrayItem(item, trayActivityIdle, imgCount, fileCount), true
+		return finalizeTrayItem(item, trayActivityIdle, imgCount, fileCount, "", p.caps.Name), true
 
 	case OutgoingUnknown:
 		item.Group = corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_UNSURE
@@ -493,7 +519,7 @@ func buildLocalOutgoingTrayItem(p trayBuildParams, og *SessionOutgoingRecord) (*
 		item.CanOpenTerminal = true
 		item.CanIgnore = true
 		item.CanRestore = true
-		return finalizeTrayItem(item, trayActivityIdle, imgCount, fileCount), true
+		return finalizeTrayItem(item, trayActivityIdle, imgCount, fileCount, "", p.caps.Name), true
 	}
 	return nil, false
 }
@@ -530,10 +556,23 @@ func buildStartPromptTrayItem(p trayBuildParams) *corev1.SessionTrayItemView {
 		NetworkActionsDisabled: !p.onlineReady,
 		ServerBacked:           false,
 		IsSkeleton:             projection.IsSkeletonText(reqID) || projection.IsSkeletonText(p.ui.PendingStartPrompt.Text),
-	}, trayActivityIdle, imgCount, fileCount)
+	}, trayActivityIdle, imgCount, fileCount, "", p.caps.Name)
 }
 
-func finalizeTrayItem(it *corev1.SessionTrayItemView, activity trayRowActivity, imgCount, fileCount int32) *corev1.SessionTrayItemView {
+func trayWaitReasonText(waitReason string) *corev1.Text {
+	switch waitReason {
+	case "draft":
+		return text.Msg(text.KeyQueueWaitTerminalDraft)
+	case "popup":
+		return text.Msg(text.KeyQueueWaitTerminalPopup)
+	case "unrecognized":
+		return text.Msg(text.KeyQueueWaitTerminalUnrecognized)
+	default:
+		return nil
+	}
+}
+
+func finalizeTrayItem(it *corev1.SessionTrayItemView, activity trayRowActivity, imgCount, fileCount int32, waitReason, agentName string) *corev1.SessionTrayItemView {
 	switch {
 	case it.IsSkeleton:
 		it.BodyText = text.Msg(text.KeySessionSkeleton)
@@ -551,6 +590,7 @@ func finalizeTrayItem(it *corev1.SessionTrayItemView, activity trayRowActivity, 
 	switch activity {
 	case trayActivityCanceling:
 		it.ActivityText = text.Msg(text.KeyQueueCanceling)
+		it.StatusText = it.ActivityText
 		it.CanCancel = false
 		it.CanResume = false
 		it.CanRetry = false
@@ -560,6 +600,33 @@ func finalizeTrayItem(it *corev1.SessionTrayItemView, activity trayRowActivity, 
 		it.CanRestore = false
 	case trayActivitySending:
 		it.ActivityText = text.Msg(text.KeyQueueResuming)
+		it.StatusText = it.ActivityText
+	default:
+		switch it.Group {
+		case corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_STEER:
+			if wt := trayWaitReasonText(waitReason); wt != nil {
+				it.StatusText = wt
+			} else {
+				it.StatusText = text.Msg(text.KeyQueueStatusSteer)
+			}
+		case corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_QUEUE:
+			if it.ImagesWaitIdle {
+				it.StatusText = text.Msg(text.KeyQueueStatusImageWaitIdle)
+			} else if wt := trayWaitReasonText(waitReason); wt != nil {
+				it.StatusText = wt
+			}
+		case corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_PAUSED:
+			// The hairline section divider already labels the paused group;
+			// leave per-item status quiet unless an active operation or reason is present.
+		case corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_FAILED:
+			it.StatusText = text.Msg(text.KeyQueueGroupFailed)
+		case corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_UNSURE:
+			it.StatusText = text.Msg(text.KeyQueueGroupUnsure)
+		case corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_WAIT_READY:
+			it.StatusText = text.Msg(text.KeyQueueGroupWaitReady, text.Str("agent", agentName))
+		case corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_WAIT_ANSWER:
+			it.StatusText = text.Msg(text.KeyQueueGroupWaitAnswer)
+		}
 	}
 	it.HasExpandActions = it.CanPromote || it.CanRestore
 	netOff := it.NetworkActionsDisabled

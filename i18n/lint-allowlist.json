@@ -5483,5 +5483,70 @@
     "path": "internal/antigravity/transcript.go",
     "literal": "ServerName",
     "reason": "JSON argument field name looked up inside MCP tool invocation parameters; never rendered to UI."
+  },
+  {
+    "path": "web/src/views/Settings.tsx",
+    "literal": "= [ [RunningSendPreference.STEER, l10n.t(\"settings.running_send_steer\")], [RunningSendPreference.QUEUE, l10n.t(\"settings.running_send_queue\")], ]; return (",
+    "reason": "Lexical JSX scanner false positive: TypeScript expression between angle brackets, not a rendered text node."
+  },
+  {
+    "path": "web/src/views/Queue.tsx",
+    "literal": "0 && !hasRenderedLocalAtts; const showEdit = it.canRestore && (it.group !== SessionTrayGroupKind.UNSURE || it.restoredFromCrash); const showStatusDot = statusLine !== \"\" && (it.group === SessionTrayGroupKind.FAILED || it.group === SessionTrayGroupKind.UNSURE || it.group === SessionTrayGroupKind.STEER || it.group === SessionTrayGroupKind.WAIT_READY || it.group === SessionTrayGroupKind.WAIT_ANSWER || it.group === SessionTrayGroupKind.PAUSED || !it.imagesWaitIdle); return (",
+    "reason": "Lexical JSX scanner false positive: TypeScript expression between angle brackets, not a rendered text node."
+  },
+  {
+    "path": "web/src/views/Composer.tsx",
+    "literal": "void; draftView?: AttachmentDraftView; trayView?: ReactNode; attach?: ReactNode; cardProps?: HTMLAttributes",
+    "reason": "Lexical JSX scanner false positive: TypeScript expression between angle brackets, not a rendered text node."
+  },
+  {
+    "path": "web/src/views/Composer.tsx",
+    "literal": "(null); const longPressTimer = useRef",
+    "reason": "Lexical JSX scanner false positive: TypeScript expression between angle brackets, not a rendered text node."
+  },
+  {
+    "path": "web/src/views/Composer.tsx",
+    "literal": "(undefined); const longPressed = useRef(false); const pressOrigin = useRef",
+    "reason": "Lexical JSX scanner false positive: TypeScript expression between angle brackets, not a rendered text node."
+  },
+  {
+    "path": "web/src/views/session/SessionChatColumn.tsx",
+    "literal": "0 ? colHeight - 230 : Infinity; const [conflictEditId, setConflictEditId] = useState",
+    "reason": "Lexical JSX scanner false positive: TypeScript expression between angle brackets, not a rendered text node."
+  },
+  {
+    "path": "web/src/views/session/SessionChatColumn.tsx",
+    "literal": "(null); const trayRowRefs = useRef(new Map",
+    "reason": "Lexical JSX scanner false positive: TypeScript expression between angle brackets, not a rendered text node."
+  },
+  {
+    "path": "web/src/views/session/SessionChatColumn.tsx",
+    "literal": "), [ pendingTray, attachments, host?.attachments, exited, onToTerminal, onCancelTrayItem, onIgnoreTrayItem, onPromoteTrayItem, handleRequestEditItem, onRetryTrayItem, onResumeTrayItem, onCancelAllPaused, ], ); return (",
+    "reason": "Lexical JSX scanner false positive: TypeScript expression between angle brackets, not a rendered text node."
+  },
+  {
+    "path": "web/src/views/session/SessionChatColumn.tsx",
+    "literal": "(null); useOverlayExit(root); useDialogFocus(root); return (",
+    "reason": "Lexical JSX scanner false positive: TypeScript expression between angle brackets, not a rendered text node."
+  },
+  {
+    "path": "android/app/src/main/java/io/github/lewin671/remoteagent/ui/ComposeBox.kt",
+    "literal": "send",
+    "reason": "Internal ComposerPicker slot key (send), never displayed to users."
+  },
+  {
+    "path": "android/app/src/main/java/io/github/lewin671/remoteagent/ui/PendingTray.kt",
+    "literal": "pending-dot",
+    "reason": "Compose animation debug label, never displayed to users."
+  },
+  {
+    "path": "android/app/src/main/java/io/github/lewin671/remoteagent/ui/PendingTray.kt",
+    "literal": "pending-dot-alpha",
+    "reason": "Compose animation debug label, never displayed to users."
+  },
+  {
+    "path": "clientcore/screens/session_tray.go",
+    "literal": "draft",
+    "reason": "Internal daemon InputWait wire code matched in switch case, mapped to localized i18n key."
   }
 ]

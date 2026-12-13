@@ -275,6 +275,7 @@ func (s *session) enqueueInputReady(text, requestID string, images []queuedImage
 			return 0, err
 		}
 	}
+	mode = s.effectiveModeLocked(mode, images)
 	prevQueue, prevSeen := s.queue.Queue, s.queue.Seen
 	composed := ""
 	if len(files) > 0 {
@@ -328,6 +329,9 @@ func (s *session) injectLoop(ctx context.Context) {
 		if ok {
 			next = s.queue.Queue[0]
 			held = s.holdsLocked(next)
+		}
+		if !ok || held {
+			s.waitReason, s.waitSince, s.warned = "", time.Time{}, false
 		}
 		s.mu.Unlock()
 		if held {
@@ -566,10 +570,16 @@ func (s *session) inject(in input) (inputOutcome, error) {
 	mediaWaits := len(in.Images) > 0 && s.ag.Capabilities().ImagesNeedIdle && wasBusy
 	mcpWaits := !starting && !loading && !mediaWaits && s.checkMCPWaitLocked()
 	s.mu.Unlock()
-	if starting || loading || mediaWaits || mcpWaits {
+	s.noteWait(scr)
+	if starting || loading || mcpWaits {
 		return notWritten, nil
 	}
-	s.noteWait(scr)
+	if mediaWaits {
+		if !in.queued() && s.demoteMediaToQueue(in.RequestID) {
+			s.poke()
+		}
+		return notWritten, nil
+	}
 	// The status line under the empty input box tells where the box ends
 	// once it holds several lines.
 	footer := scr.Footer

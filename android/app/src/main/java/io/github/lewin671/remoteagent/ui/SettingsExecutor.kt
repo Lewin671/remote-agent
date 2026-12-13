@@ -9,8 +9,10 @@ import io.github.lewin671.remoteagent.core.proto.ClientUpdateStateEvent
 import io.github.lewin671.remoteagent.core.proto.NotificationPermissionState
 import io.github.lewin671.remoteagent.core.proto.PersistClientPrefsEffect
 import io.github.lewin671.remoteagent.core.proto.PushRegistrationState
+import io.github.lewin671.remoteagent.core.proto.RunningSendPreference
 import io.github.lewin671.remoteagent.core.proto.ThemePreference
 import io.github.lewin671.remoteagent.data.Prefs
+import io.github.lewin671.remoteagent.data.RunningSendMode
 import io.github.lewin671.remoteagent.data.Settings as AppSettings
 import io.github.lewin671.remoteagent.data.ThemeMode
 import io.github.lewin671.remoteagent.push.Push
@@ -133,20 +135,27 @@ object SettingsExecutor {
             systemFix = initEnv.systemFix,
         )
         core.setAppearancePref(initial.theme.toThemePreference())
+        core.setRunningSendPref(initial.runningSendMode.toRunningSendPreference(), hydrate = true)
 
         for (work in queue) {
             when (work) {
                 is PushWork.Persist -> {
                     val eff = work.eff
                     val before = prefs.settings.first()
-                    // Core emits UNSPECIFIED before setAppearancePref arrives; never clobber the user's saved theme.
+                    // Core emits UNSPECIFIED before prefs hydrate; never clobber the user's saved choices.
                     val nextTheme = if (eff.theme == ThemePreference.THEME_PREFERENCE_UNSPECIFIED) before.theme else eff.theme.toThemeMode()
+                    val nextRunningSend = if (eff.runningSendMode == RunningSendPreference.RUNNING_SEND_PREFERENCE_UNSPECIFIED) {
+                        before.runningSendMode
+                    } else {
+                        eff.runningSendMode.toRunningSendMode()
+                    }
                     val next = before.copy(
                         notifyAttention = eff.notifyAttention,
                         notifyTurnEnded = eff.notifyTurnEnded,
                         notifyScheduled = eff.notifyScheduled,
                         showContent = eff.showContent,
                         theme = nextTheme,
+                        runningSendMode = nextRunningSend,
                     )
                     if (next != before) {
                         prefs.update { next }
@@ -267,4 +276,14 @@ private fun ThemePreference.toThemeMode(): ThemeMode = when (this) {
     ThemePreference.THEME_PREFERENCE_LIGHT -> ThemeMode.LIGHT
     ThemePreference.THEME_PREFERENCE_DARK -> ThemeMode.DARK
     else -> ThemeMode.SYSTEM
+}
+
+private fun RunningSendMode.toRunningSendPreference(): RunningSendPreference = when (this) {
+    RunningSendMode.QUEUE -> RunningSendPreference.RUNNING_SEND_PREFERENCE_QUEUE
+    RunningSendMode.STEER -> RunningSendPreference.RUNNING_SEND_PREFERENCE_STEER
+}
+
+private fun RunningSendPreference.toRunningSendMode(): RunningSendMode = when (this) {
+    RunningSendPreference.RUNNING_SEND_PREFERENCE_QUEUE -> RunningSendMode.QUEUE
+    else -> RunningSendMode.STEER
 }

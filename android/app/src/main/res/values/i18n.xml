@@ -118,10 +118,13 @@
     <string name="common_sentence_join">"%1$s%2$s"</string>
     <string name="common_settings" formatted="false">"设置"</string>
     <string name="common_unknown_computer" formatted="false">"未知电脑"</string>
+    <string name="composer_alt_queue" formatted="false">"改用「本轮结束后发」"</string>
+    <string name="composer_alt_steer" formatted="false">"改用「立即插入这一轮」"</string>
     <string name="composer_android_unknown_reason" formatted="false">"原因未知"</string>
     <string name="composer_answer_first_placeholder" formatted="false">"回答后它才会看到"</string>
     <string name="composer_computer_restarted" formatted="false">"电脑上的 remote-agent 写入时重启了"</string>
     <string name="composer_images_unrecognized">"%1$s 没认出图片"</string>
+    <string name="composer_images_wait_idle_note" formatted="false">"带图将在本轮结束后发送"</string>
     <string name="composer_input_unconfirmed" formatted="false">"无法确认终端输入框的内容"</string>
     <string name="composer_ios_connect_send" formatted="false">"连上服务器后才能发送"</string>
     <string name="composer_message" formatted="false">"消息"</string>
@@ -131,7 +134,8 @@
     <string name="composer_plan_placeholder" formatted="false">"补充你对计划的要求…"</string>
     <string name="composer_ready_timeout" formatted="false">"等终端就绪超时"</string>
     <string name="composer_restore" formatted="false">"放回输入框"</string>
-    <string name="composer_running_placeholder" formatted="false">"补充一句…"</string>
+    <string name="composer_running_placeholder" formatted="false">"补充这一轮…"</string>
+    <string name="composer_running_queue_placeholder" formatted="false">"排到下一轮…"</string>
     <string name="composer_send" formatted="false">"发送"</string>
     <string name="composer_send_after" formatted="false">"做完再发"</string>
     <string name="composer_send_failure">"没发出去：%1$s"</string>
@@ -827,14 +831,21 @@
     <plurals name="queue_attachments_a11y">
         <item quantity="other">"%1$d 个附件"</item>
     </plurals>
-    <string name="queue_cancel_all" formatted="false">"全部取消"</string>
-    <string name="queue_cancel_failed" formatted="false">"取消没成功，还在排队"</string>
+    <string name="queue_cancel_all" formatted="false">"全部删除"</string>
+    <string name="queue_cancel_failed" formatted="false">"删除没成功，还在等待"</string>
     <string name="queue_canceled" formatted="false">"已取消"</string>
     <plurals name="queue_canceled_count">
         <item quantity="other">"已取消 %1$d 条"</item>
     </plurals>
-    <string name="queue_canceling" formatted="false">"正在取消…"</string>
+    <string name="queue_canceling" formatted="false">"正在删除…"</string>
     <string name="queue_collapse" formatted="false">"收起"</string>
+    <string name="queue_delete" formatted="false">"删除"</string>
+    <string name="queue_divider_after_turn" formatted="false">"本轮结束后"</string>
+    <string name="queue_edit" formatted="false">"编辑"</string>
+    <string name="queue_edit_conflict_body" formatted="false">"要保留当前草稿并合并，还是直接替换为这条待发消息？"</string>
+    <string name="queue_edit_conflict_merge" formatted="false">"合并到输入框"</string>
+    <string name="queue_edit_conflict_replace" formatted="false">"替换当前草稿"</string>
+    <string name="queue_edit_conflict_title" formatted="false">"输入框里还有未发送的内容"</string>
     <string name="queue_group_count">"%2$s · %1$d"</string>
     <string name="queue_group_failed" formatted="false">"没发出去"</string>
     <string name="queue_group_paused" formatted="false">"已中断，先不发"</string>
@@ -858,9 +869,14 @@
     <string name="queue_resume_failed" formatted="false">"发送没成功，仍已暂停"</string>
     <string name="queue_resuming" formatted="false">"正在发送…"</string>
     <string name="queue_scheduled_time">"定时 %1$s"</string>
-    <string name="queue_send_now" formatted="false">"现在发"</string>
+    <string name="queue_send_now" formatted="false">"立即插入"</string>
+    <string name="queue_status_image_wait_idle" formatted="false">"带图等本轮结束"</string>
+    <string name="queue_status_steer" formatted="false">"本步后插入"</string>
     <string name="queue_unconfirmed_reason" formatted="false">"已送到终端，但没确认"</string>
     <string name="queue_undo" formatted="false">"撤销"</string>
+    <string name="queue_wait_terminal_draft" formatted="false">"终端有未发草稿，清完就发"</string>
+    <string name="queue_wait_terminal_popup" formatted="false">"终端有弹窗，处理完就发"</string>
+    <string name="queue_wait_terminal_unrecognized" formatted="false">"无法识别终端输入框"</string>
     <string name="quota_agy_waiting" formatted="false">"尚未收到 Antigravity 的额度。Antigravity 在这台电脑上运行后会自动查询额度。"</string>
     <string name="quota_awaiting_update" formatted="false">"等待更新"</string>
     <plurals name="quota_days">
@@ -1757,6 +1773,9 @@
     <string name="settings_remove_computer_ellipsis" formatted="false">"移除这台电脑…"</string>
     <string name="settings_remove_non_authority_footer">"要移除这台电脑，请在管理端（%1$s）上操作。"</string>
     <string name="settings_restore_default_name" formatted="false">"恢复默认名称"</string>
+    <string name="settings_running_send" formatted="false">"运行中发送"</string>
+    <string name="settings_running_send_queue" formatted="false">"排队到下一轮"</string>
+    <string name="settings_running_send_steer" formatted="false">"插入这一轮"</string>
     <string name="settings_runs_on" formatted="false">"运行在"</string>
     <string name="settings_save_error">"没能保存：%1$s"</string>
     <string name="settings_scheduled_task_results" formatted="false">"定时任务结果"</string>

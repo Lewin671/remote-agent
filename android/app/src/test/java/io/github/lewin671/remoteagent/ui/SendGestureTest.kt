@@ -19,39 +19,56 @@ import org.robolectric.annotation.Config
 class SendGestureTest {
     @get:Rule val ui = createComposeRule()
     private var sent = 0
-    private var queued = 0
-    private fun show() {
+    private var altSent = 0
+    private fun show(waitNote: String = "") {
         val draft = mutableStateOf("Long draft\n".repeat(12))
-        ui.setContent { RaTheme(io.github.lewin671.remoteagent.data.ThemeMode.LIGHT) {
-            ComposeBox(draft.value, { draft.value = it }, "", true, { sent++ }, {}, onQueue = { queued++ })
-        } }
+        ui.setContent {
+            RaTheme(io.github.lewin671.remoteagent.data.ThemeMode.LIGHT) {
+                ComposeBox(
+                    text = draft.value,
+                    onText = { draft.value = it },
+                    placeholder = "",
+                    canSend = true,
+                    onSend = { sent++ },
+                    onPlus = {},
+                    waitNote = waitNote,
+                    onAlternateSend = { altSent++ },
+                    alternateSendLabel = "改用「本轮结束后发」",
+                )
+            }
+        }
     }
-    @Test fun sendAfterButtonTriggersQueueWithoutChangingSendButton() {
+
+    @Test fun singleSendButtonOpensAlternatePopoverOnLongPress() {
         show()
+        ui.onNodeWithText("做完再发").assertDoesNotExist()
         val send = ui.onNodeWithContentDescription("发送")
         send.assertWidthIsAtLeast(44.dp).assertHeightIsAtLeast(44.dp)
-        val sendAfter = ui.onNodeWithText("做完再发")
-        sendAfter.assertIsDisplayed().assertHeightIsAtLeast(44.dp)
-        sendAfter.performClick()
+        send.performTouchInput { longClick() }
+        ui.waitForIdle()
+        val altOption = ui.onNodeWithText("改用「本轮结束后发」")
+        altOption.assertIsDisplayed()
+        altOption.performClick()
+        ui.waitForIdle()
         assertEquals(0, sent)
-        assertEquals(1, queued)
+        assertEquals(1, altSent)
     }
+
     @Test fun defaultSendActionTriggersOnSendWithoutOpeningMenu() {
         show()
         val send = ui.onNodeWithContentDescription("发送")
-        ui.onNodeWithText("做完再发").assertIsDisplayed()
         send.performClick()
         assertEquals(1, sent)
-        assertEquals(0, queued)
+        assertEquals(0, altSent)
+        ui.onNodeWithTag("alt-send-menu").assertDoesNotExist()
     }
-    @Test fun noLegacyModeMenuTextAppearsWhenRunningWithDraft() {
-        show()
-        ui.onNodeWithText("插入这一轮").assertDoesNotExist()
-        ui.onNodeWithText("这一轮结束后再发").assertDoesNotExist()
-        ui.onNodeWithText("本轮结束后发").assertDoesNotExist()
-        assertEquals(0, sent)
-        assertEquals(0, queued)
+
+    @Test fun waitNoteRendersQuietNoticeAboveInput() {
+        show(waitNote = "带图将在本轮结束后发送")
+        ui.onNodeWithTag("composer-wait-note").assertIsDisplayed()
+        ui.onNodeWithText("带图将在本轮结束后发送").assertIsDisplayed()
     }
+
     @Test fun switchingSingleAndTwoRowLayoutKeepsTextFieldFocused() {
         val draft = mutableStateOf("")
         val focusRequester = FocusRequester()

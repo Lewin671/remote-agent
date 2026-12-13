@@ -268,15 +268,14 @@ it.each([false, true])("renders attachment indicator in pending tray row (text=%
       onRetryItem={vi.fn()}
       onResumeItem={vi.fn()}
       onCancelAllPaused={vi.fn()}
-      onUndo={vi.fn()}
     />,
   );
-  expect(host.querySelectorAll(".ptray-row")).toHaveLength(1);
-  expect(host.querySelector(".ptray-t .clip")?.getAttribute("aria-label")).toBe(
+  expect(host.querySelectorAll(".pstream-item")).toHaveLength(1);
+  expect(host.querySelector(".pstream-txt .clip")?.getAttribute("aria-label")).toBe(
     message("queue.attachments_a11y", { count: 1 }),
   );
   if (text) {
-    expect(host.querySelector(".ptray-t")?.textContent).toContain("inspect this");
+    expect(host.querySelector(".pstream-txt")?.textContent).toContain("inspect this");
   }
   expect(host.textContent).not.toContain(message("queue.other_message"));
 });

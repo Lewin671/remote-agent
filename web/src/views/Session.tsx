@@ -171,7 +171,10 @@ export function SessionPage({
   const onCancelTrayItem = useCallback((reqId: string) => host.sessionCancelTrayItem(sessionId, reqId), [host, sessionId]);
   const onIgnoreTrayItem = useCallback((reqId: string) => host.sessionIgnoreTrayItem(sessionId, reqId), [host, sessionId]);
   const onPromoteTrayItem = useCallback((reqId: string) => host.sessionPromoteTrayItem(sessionId, reqId), [host, sessionId]);
-  const onRestoreTrayItem = useCallback((reqId: string) => host.sessionRestoreTrayItem(sessionId, reqId), [host, sessionId]);
+  const onRestoreTrayItem = useCallback(
+    (reqId: string, replaceDraft = false) => host.sessionRestoreTrayItem(sessionId, reqId, replaceDraft),
+    [host, sessionId],
+  );
   const onRetryTrayItem = useCallback((reqId: string) => host.sessionRetryTrayItem(sessionId, reqId), [host, sessionId]);
   const onResumeTrayItem = useCallback((reqId: string) => host.sessionResumeTrayItem(sessionId, reqId), [host, sessionId]);
   const onCancelAllPaused = useCallback(() => host.sessionCancelAllPaused(sessionId), [host, sessionId]);

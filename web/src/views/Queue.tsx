@@ -1,20 +1,25 @@
 import * as i18n from "../i18n";
-// Pending tray above the composer (design-system §6 输入框): all unsent,
-// waiting, paused, failed, and unconfirmed messages in fixed 7-group order.
+// Form A in-stream pending messages: soft right-aligned bubbles at the bottom
+// of the chat timeline with inline local image thumbnails, hairline section
+// dividers, and an explicit monochrome action row underneath each bubble.
 
-import { useEffect, useState, type MouseEvent, type MutableRefObject, type PointerEvent } from "react";
+import { type MouseEvent, type MutableRefObject, type PointerEvent } from "react";
+import type { AttachmentExecutor } from "../attachment-executor";
 import { renderText } from "../core/text";
+import { AttachmentItemKind } from "../gen/remoteagent/core/v1/attachments_pb";
 import {
   SessionTrayGroupKind,
   SessionTrayTone,
   type SessionPendingTrayView,
+  type SessionTrayItemView,
 } from "../gen/remoteagent/core/v1/session_view_pb";
-import { ChevronDown, ChevronUp, LoaderCircle, Paperclip, X } from "../icons";
+import { FileIcon, Paperclip, Pencil } from "../icons";
 import { useFresh } from "../motion";
+import { OutboxThumbs } from "./Images";
 
 interface PendingTrayProps {
   tray?: SessionPendingTrayView;
-  keyboardCollapsed?: boolean;
+  attachments?: AttachmentExecutor;
   onTerminal?: () => void;
   onCancelItem: (requestId: string) => void;
   onIgnoreItem: (requestId: string) => void;
@@ -23,7 +28,6 @@ interface PendingTrayProps {
   onRetryItem: (requestId: string) => void;
   onResumeItem: (requestId: string) => void;
   onCancelAllPaused: () => void;
-  onUndo: () => void;
   rowRefs?: MutableRefObject<Map<string, HTMLDivElement>>;
 }
 
@@ -31,15 +35,33 @@ const keepFocus = (e: PointerEvent | MouseEvent) => {
   e.preventDefault();
 };
 
-function toneClass(tone: SessionTrayTone): string {
-  if (tone === SessionTrayTone.RED) return " red";
-  if (tone === SessionTrayTone.ORANGE) return " orange";
-  return "";
+function dotClass(item: SessionTrayItemView): string {
+  if (item.tone === SessionTrayTone.RED) return "pdot red";
+  if (item.tone === SessionTrayTone.ORANGE) return "pdot orange";
+  if (item.group === SessionTrayGroupKind.STEER && item.showSpinner) return "pdot pulse";
+  return "pdot";
+}
+
+function statusClass(item: SessionTrayItemView): string {
+  if (item.tone === SessionTrayTone.RED) return "pstream-st err";
+  if (item.tone === SessionTrayTone.ORANGE) return "pstream-st warn";
+  return "pstream-st";
+}
+
+function buildStatusLine(item: SessionTrayItemView): string {
+  const status = renderText(item.statusText);
+  const reason = renderText(item.reasonText);
+  if (item.group === SessionTrayGroupKind.FAILED || item.group === SessionTrayGroupKind.UNSURE) {
+    if (status && reason) return `${status} · ${reason}`;
+    return status || reason;
+  }
+  if (reason) return reason;
+  return status;
 }
 
 export function PendingTray({
   tray,
-  keyboardCollapsed = false,
+  attachments,
   onTerminal,
   onCancelItem,
   onIgnoreItem,
@@ -48,26 +70,9 @@ export function PendingTray({
   onRetryItem,
   onResumeItem,
   onCancelAllPaused,
-  onUndo,
   rowRefs,
 }: PendingTrayProps) {
-  const [all, setAll] = useState(false);
-  const [openID, setOpenID] = useState<string | null>(null);
-  const [kbExpanded, setKbExpanded] = useState(false);
-
   const totalCount = tray?.totalCount ?? 0;
-  useEffect(() => {
-    if (!keyboardCollapsed || totalCount === 0) {
-      setKbExpanded(false);
-    }
-  }, [keyboardCollapsed, totalCount]);
-
-  useEffect(() => {
-    if (openID && !tray?.orderedItems.some((it) => it.requestId === openID)) {
-      setOpenID(null);
-    }
-  }, [openID, tray?.orderedItems]);
-
   const ordered = tray?.orderedItems ?? [];
   const fresh = useFresh(
     ordered.map((it) => it.requestId),
@@ -75,81 +80,74 @@ export function PendingTray({
     { bulk: 3 },
   );
 
-  if (!tray || (totalCount === 0 && !tray.undo?.visible)) {
+  if (!tray || totalCount === 0) {
     return null;
   }
 
-  if (keyboardCollapsed && !kbExpanded && totalCount > 0) {
-    return (
-      <div className="ptray">
-        <button
-          type="button"
-          className="ptray-sum"
-          onPointerDown={keepFocus}
-          onClick={() => setKbExpanded(true)}
-        >
-          <span>
-            {i18n.t("queue.keyboard_summary", { count: totalCount })}
-            {tray.failedCount > 0 && (
-              <b>{" · " + i18n.t("queue.keyboard_failed", { count: tray.failedCount })}</b>
-            )}
-          </span>
-          <ChevronUp />
-        </button>
-      </div>
-    );
-  }
-
-  const collapsedLimit = tray.collapsedVisibleCount || ordered.length;
-  const collapsible = collapsedLimit !== ordered.length && ordered.length > collapsedLimit;
-  const limit = collapsible && !all ? collapsedLimit : ordered.length;
-  const visibleIDs = new Set(ordered.slice(0, limit).map((it) => it.requestId));
-
   return (
     <div
-      className="ptray"
+      className="pstream"
       role="region"
-      aria-label={totalCount > 0 ? i18n.t("queue.keyboard_summary", { count: totalCount }) : undefined}
+      aria-label={i18n.t("queue.keyboard_summary", { count: totalCount })}
     >
       {tray.groups.map((group) => {
-        const visibleItems = group.items.filter((it) => visibleIDs.has(it.requestId));
-        if (visibleItems.length === 0) return null;
-        const gTone = toneClass(group.tone);
+        if (group.items.length === 0) return null;
+        const showQueueRule = group.kind === SessionTrayGroupKind.QUEUE;
+        const showPausedRule = group.kind === SessionTrayGroupKind.PAUSED;
+
         return (
-          <div className="ptray-grp" key={SessionTrayGroupKind[group.kind] ?? group.kind}>
-            <div className={"ptray-gl" + gTone}>
-              <span>{renderText(group.headerText)}</span>
-              {group.canCancelAll && (
-                <button
-                  type="button"
-                  disabled={group.cancelAllDisabled}
-                  onPointerDown={keepFocus}
-                  onClick={onCancelAllPaused}
-                >
-                  {i18n.t("queue.cancel_all")}
-                </button>
-              )}
-            </div>
-            {visibleItems.map((it) => {
+          <div className="pstream-grp" key={SessionTrayGroupKind[group.kind] ?? group.kind}>
+            {showQueueRule && (
+              <div className="stream-rule">
+                <span>{i18n.t("queue.divider_after_turn")}</span>
+              </div>
+            )}
+            {showPausedRule && (
+              <div className="stream-rule">
+                <span>{renderText(group.title) || i18n.t("queue.group_paused")}</span>
+                {group.canCancelAll && (
+                  <button
+                    type="button"
+                    className="rule-act"
+                    disabled={group.cancelAllDisabled}
+                    onPointerDown={keepFocus}
+                    onClick={onCancelAllPaused}
+                  >
+                    {i18n.t("queue.cancel_all")}
+                  </button>
+                )}
+              </div>
+            )}
+            {group.items.map((it) => {
               const id = it.requestId;
               if (it.isSkeleton) {
                 return (
-                  <div className="ptray-row" key={id}>
-                    <span className="ptray-lead" />
-                    <div className="ptray-body">{renderText(it.bodyText) || i18n.t("session.skeleton")}</div>
+                  <div className="pstream-item" key={id}>
+                    <div className="pstream-bub dimtxt">
+                      {renderText(it.bodyText) || i18n.t("session.skeleton")}
+                    </div>
                   </div>
                 );
               }
-              const isOpen = openID === id;
-              const rTone = toneClass(it.tone);
+
               const src = renderText(it.sourceLabel);
-              const body = renderText(it.bodyText);
-              const reason = renderText(it.reasonText);
-              const activityText = renderText(it.activityText);
-              const toggleOpen = () => {
-                setOpenID((prev) => (prev === id ? null : id));
-              };
-              const hasExpandOpts = isOpen && it.hasExpandActions;
+              const rawText = it.text.trim();
+              const body = rawText ? it.text : renderText(it.bodyText);
+              const statusLine = buildStatusLine(it);
+              const localImages = it.localAttachments.filter((a) => a.kind === AttachmentItemKind.IMAGE && a.thumbRef);
+              const localFiles = it.localAttachments.filter((a) => a.kind === AttachmentItemKind.FILE);
+              const hasRenderedLocalAtts = localImages.length > 0 || localFiles.length > 0;
+              const showFallbackClip = it.attachmentCount > 0 && !hasRenderedLocalAtts;
+              const showEdit = it.canRestore && (it.group !== SessionTrayGroupKind.UNSURE || it.restoredFromCrash);
+              const showStatusDot =
+                statusLine !== "" &&
+                (it.group === SessionTrayGroupKind.FAILED ||
+                  it.group === SessionTrayGroupKind.UNSURE ||
+                  it.group === SessionTrayGroupKind.STEER ||
+                  it.group === SessionTrayGroupKind.WAIT_READY ||
+                  it.group === SessionTrayGroupKind.WAIT_ANSWER ||
+                  it.group === SessionTrayGroupKind.PAUSED ||
+                  !it.imagesWaitIdle);
 
               return (
                 <div
@@ -161,34 +159,32 @@ export function PendingTray({
                     else rowRefs.current.delete(id);
                   }}
                   className={
-                    "ptray-row" +
-                    (isOpen ? " open" : "") +
+                    "pstream-item" +
                     (fresh(id) ? " new" : "") +
-                    (reason ? " has-why" : "")
+                    (it.tone === SessionTrayTone.RED ? " is-red" : it.tone === SessionTrayTone.ORANGE ? " is-orange" : "")
                   }
                 >
-                  <span className="ptray-lead" aria-hidden="true">
-                    {it.showSpinner ? <LoaderCircle /> : it.queueNumber > 0 ? it.queueNumber : null}
-                  </span>
-                  <div className="ptray-body">
-                    <div
-                      className="ptray-hit"
-                      role="button"
-                      tabIndex={0}
-                      aria-expanded={isOpen}
-                      onPointerDown={keepFocus}
-                      onClick={toggleOpen}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          toggleOpen();
-                        }
-                      }}
-                    >
-                      <div className={"ptray-t" + (it.foreignDimmed ? " dimtxt" : "")}>
+                  <div className={"pstream-bub" + (it.foreignDimmed ? " dimtxt" : "")}>
+                    {localImages.length > 0 && (
+                      <div className="pstream-thumbs">
+                        <OutboxThumbs items={localImages} attachments={attachments} />
+                      </div>
+                    )}
+                    {localFiles.length > 0 && (
+                      <div className="pstream-files">
+                        {localFiles.map((f) => (
+                          <span key={f.itemId || f.displayName} className="pstream-file">
+                            <FileIcon />
+                            <span>{f.displayName}</span>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    {(src || body || showFallbackClip) && (
+                      <div className="pstream-txt">
                         {src && <span className="src">{body ? src + " · " : src}</span>}
                         {body}
-                        {it.attachmentCount > 0 && (
+                        {showFallbackClip && (
                           <span
                             className="clip"
                             aria-label={i18n.t("queue.attachments_a11y", { count: it.attachmentCount })}
@@ -198,77 +194,33 @@ export function PendingTray({
                           </span>
                         )}
                       </div>
-                      {reason && <div className={"ptray-why" + rTone}>{reason}</div>}
-                    </div>
-                    {hasExpandOpts && (
-                      <div className="ptray-opts">
-                        {it.canPromote && (
-                          <button
-                            type="button"
-                            disabled={it.promoteDisabled}
-                            onPointerDown={keepFocus}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setOpenID(null);
-                              onPromoteItem(id);
-                            }}
-                          >
-                            {i18n.t("queue.send_now")}
-                          </button>
-                        )}
-                        {it.canRestore && (
-                          <button
-                            type="button"
-                            disabled={it.restoreDisabled}
-                            onPointerDown={keepFocus}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setOpenID(null);
-                              onRestoreItem(id);
-                            }}
-                          >
-                            {i18n.t("composer.restore")}
-                          </button>
-                        )}
-                      </div>
                     )}
                   </div>
-                  <div className="ptray-acts">
-                    {activityText && <em>{activityText}</em>}
-                    {it.canOpenTerminal && onTerminal && (
-                      <button
-                        type="button"
-                        disabled={it.openTerminalDisabled}
-                        onPointerDown={keepFocus}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onTerminal();
-                        }}
-                      >
-                        {i18n.t("session.go_terminal")}
-                      </button>
+                  <div className="pstream-meta">
+                    {statusLine && (
+                      <span className={statusClass(it)}>
+                        {showStatusDot && <i className={dotClass(it)} aria-hidden="true" />}
+                        <span>{statusLine}</span>
+                      </span>
                     )}
-                    {it.canIgnore && (
+                    {it.canPromote && (
                       <button
                         type="button"
+                        className="pchip pri"
+                        disabled={it.promoteDisabled}
                         onPointerDown={keepFocus}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onIgnoreItem(id);
-                        }}
+                        onClick={() => onPromoteItem(id)}
                       >
-                        {i18n.t("queue.ignore")}
+                        {i18n.t("queue.send_now")}
                       </button>
                     )}
                     {it.canResume && (
                       <button
                         type="button"
+                        className="pchip pri"
                         disabled={it.resumeDisabled}
                         onPointerDown={keepFocus}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onResumeItem(id);
-                        }}
+                        onClick={() => onResumeItem(id)}
                       >
                         {i18n.t("composer.send")}
                       </button>
@@ -276,29 +228,56 @@ export function PendingTray({
                     {it.canRetry && (
                       <button
                         type="button"
+                        className="pchip pri"
                         disabled={it.retryDisabled}
                         onPointerDown={keepFocus}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onRetryItem(id);
-                        }}
+                        onClick={() => onRetryItem(id)}
                       >
                         {i18n.t("common.retry")}
+                      </button>
+                    )}
+                    {it.canOpenTerminal && onTerminal && (
+                      <button
+                        type="button"
+                        className="pchip pri"
+                        disabled={it.openTerminalDisabled}
+                        onPointerDown={keepFocus}
+                        onClick={onTerminal}
+                      >
+                        {i18n.t("session.go_terminal")}
+                      </button>
+                    )}
+                    {showEdit && (
+                      <button
+                        type="button"
+                        className="pchip"
+                        disabled={it.restoreDisabled}
+                        onPointerDown={keepFocus}
+                        onClick={() => onRestoreItem(id)}
+                      >
+                        <Pencil />
+                        <span>{i18n.t("queue.edit")}</span>
                       </button>
                     )}
                     {it.canCancel && (
                       <button
                         type="button"
-                        className="x"
-                        aria-label={i18n.t("common.cancel")}
+                        className="pplain"
                         disabled={it.cancelDisabled}
                         onPointerDown={keepFocus}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onCancelItem(id);
-                        }}
+                        onClick={() => onCancelItem(id)}
                       >
-                        <X />
+                        {i18n.t("queue.delete")}
+                      </button>
+                    )}
+                    {it.canIgnore && (
+                      <button
+                        type="button"
+                        className="pplain"
+                        onPointerDown={keepFocus}
+                        onClick={() => onIgnoreItem(id)}
+                      >
+                        {i18n.t("queue.ignore")}
                       </button>
                     )}
                   </div>
@@ -308,41 +287,6 @@ export function PendingTray({
           </div>
         );
       })}
-      {limit < ordered.length && (
-        <button
-          type="button"
-          className="ptray-more"
-          onPointerDown={keepFocus}
-          onClick={() => setAll(true)}
-        >
-          <span>{i18n.t("queue.more_items", { count: ordered.length - limit })}</span>
-          <ChevronDown />
-        </button>
-      )}
-      {all && collapsible && (
-        <button
-          type="button"
-          className="ptray-more"
-          onPointerDown={keepFocus}
-          onClick={() => setAll(false)}
-        >
-          <span>{i18n.t("queue.collapse")}</span>
-          <ChevronUp />
-        </button>
-      )}
-      {tray.undo?.visible && (
-        <div className="ptray-undo">
-          <span>{renderText(tray.undo.label)}</span>
-          <button
-            type="button"
-            disabled={!tray.undo.canUndo}
-            onPointerDown={keepFocus}
-            onClick={onUndo}
-          >
-            {i18n.t("queue.undo")}
-          </button>
-        </div>
-      )}
     </div>
   );
 }

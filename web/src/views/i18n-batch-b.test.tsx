@@ -97,9 +97,7 @@ it.each(["zh-CN", "en"] as const)("resumes the same paused queue item in %s", as
   remote = DemoRemote.create(new URLSearchParams("queue-all=1"), async () => {}); remote.start();
   const cmd = vi.spyOn(remote, "command");
   await mount("s-multi");
-  const more = host.querySelector<HTMLButtonElement>(".ptray-more");
-  if (more) await act(async () => more.click());
-  const paused = [...host.querySelectorAll<HTMLElement>(".ptray-row")].find(el => el.textContent?.includes("中断前排着的这条消息需要手动发送。"))!;
+  const paused = [...host.querySelectorAll<HTMLElement>(".pstream-item")].find(el => el.textContent?.includes("中断前排着的这条消息需要手动发送。"))!;
   const send = [...paused.querySelectorAll<HTMLButtonElement>("button")].find(b => b.textContent === t("composer.send"))!;
   expect(send.disabled).toBe(false);
   await act(async () => send.click());

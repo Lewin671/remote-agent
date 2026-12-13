@@ -1312,6 +1312,24 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 		c.m.settingsDirty.Settings = true
 		effects = append(effects, c.emitPersistPrefs(0))
 
+	case *corev1.SettingsEvent_SetRunningSendPref:
+		if a.SetRunningSendPref == nil {
+			return nil, true
+		}
+		mode := a.SetRunningSendPref.Mode
+		if mode == corev1.RunningSendPreference_RUNNING_SEND_PREFERENCE_UNSPECIFIED {
+			mode = corev1.RunningSendPreference_RUNNING_SEND_PREFERENCE_STEER
+		}
+		if extra.RunningSendMode != mode || c.m.state.RunningSendMode != mode {
+			extra.RunningSendMode = mode
+			c.m.state.RunningSendMode = mode
+			c.m.settingsDirty.Settings = true
+			c.m.ensureSessionStore().pendingDirty = true
+		}
+		if !a.SetRunningSendPref.Hydrate {
+			effects = append(effects, c.emitPersistPrefs(0))
+		}
+
 	case *corev1.SettingsEvent_ConnCheckStart:
 		c.onConnCheckStart(ctx)
 
@@ -1526,6 +1544,7 @@ func (c *Core) emitPersistPrefs(pushApplyOpID uint64) *corev1.Effect {
 			ShowContent:     extra.Notifications.ShowContent,
 			Theme:           extra.Theme,
 			PushApplyOpId:   pushApplyOpID,
+			RunningSendMode: extra.RunningSendMode,
 		},
 	}})
 

@@ -490,6 +490,9 @@ message SessionTrayItemView {
   bool open_terminal_disabled = 36;
   bool promote_disabled = 38;
   bool restore_disabled = 39;
+  bool is_held = 40;
+  Text status_text = 41;
+  bool images_wait_idle = 42;
 }
 
 message SessionTrayGroupView {
@@ -541,6 +544,9 @@ message SessionComposerView {
   Text interrupt_error = 18;
   bool tray_visible = 19;
   bool show_disabled_reason = 20;
+  bool images_wait_idle = 21;
+  Text images_wait_idle_text = 22;
+  remoteagent.v1.SendMode alternate_send_mode = 23;
 }
 
 message SessionTimelineBannerView {
@@ -1023,6 +1029,7 @@ message SessionOpenAction {
 message SessionTrayItemAction {
   string session_id = 1;
   string request_id = 2;
+  bool replace_draft = 3;
 }
 
 // SessionTraySessionAction acts on session-wide pending tray state (cancel all paused / undo).

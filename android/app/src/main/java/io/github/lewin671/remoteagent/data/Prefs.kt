@@ -15,8 +15,12 @@ private val Context.store by preferencesDataStore("prefs")
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+enum class RunningSendMode { STEER, QUEUE }
+
 data class Settings(
     val theme: ThemeMode = ThemeMode.SYSTEM,
+    /** Default send behavior while a turn is running. */
+    val runningSendMode: RunningSendMode = RunningSendMode.STEER,
     /** Push when a session waits for the user (approvals, questions, plans, popups). */
     val notifyAttention: Boolean = true,
     /** Push when a turn ends. */
@@ -31,6 +35,7 @@ data class Settings(
 /** Preferences; none of them are secret or content. */
 class Prefs(private val context: Context) {
     private val theme = stringPreferencesKey("theme")
+    private val runningSend = stringPreferencesKey("running_send_mode")
     private val attention = booleanPreferencesKey("notify_attention")
     private val turnEnded = booleanPreferencesKey("notify_turn_ended")
     private val scheduled = booleanPreferencesKey("notify_scheduled")
@@ -46,6 +51,7 @@ class Prefs(private val context: Context) {
 
     private fun Preferences.toSettings(): Settings = Settings(
         theme = this[theme]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
+        runningSendMode = this[runningSend]?.let { runCatching { RunningSendMode.valueOf(it) }.getOrNull() } ?: RunningSendMode.STEER,
         notifyAttention = this[attention] ?: true,
         notifyTurnEnded = this[turnEnded] ?: false,
         notifyScheduled = this[scheduled] ?: true,
@@ -62,6 +68,7 @@ class Prefs(private val context: Context) {
             val n = f(p.toSettings())
             syncPrefs.edit().putString("theme", n.theme.name).apply()
             p[theme] = n.theme.name
+            p[runningSend] = n.runningSendMode.name
             p[attention] = n.notifyAttention
             p[turnEnded] = n.notifyTurnEnded
             p[scheduled] = n.notifyScheduled

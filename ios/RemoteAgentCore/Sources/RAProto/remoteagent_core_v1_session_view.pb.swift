@@ -3093,6 +3093,25 @@ public struct PBSessionTrayItemView: @unchecked Sendable {
     set {_uniqueStorage()._restoreDisabled = newValue}
   }
 
+  public var isHeld: Bool {
+    get {return _storage._isHeld}
+    set {_uniqueStorage()._isHeld = newValue}
+  }
+
+  public var statusText: PBCoreText {
+    get {return _storage._statusText ?? PBCoreText()}
+    set {_uniqueStorage()._statusText = newValue}
+  }
+  /// Returns true if `statusText` has been explicitly set.
+  public var hasStatusText: Bool {return _storage._statusText != nil}
+  /// Clears the value of `statusText`. Subsequent reads from it will return its default value.
+  public mutating func clearStatusText() {_uniqueStorage()._statusText = nil}
+
+  public var imagesWaitIdle: Bool {
+    get {return _storage._imagesWaitIdle}
+    set {_uniqueStorage()._imagesWaitIdle = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -3369,6 +3388,25 @@ public struct PBSessionComposerView: @unchecked Sendable {
   public var showDisabledReason: Bool {
     get {return _storage._showDisabledReason}
     set {_uniqueStorage()._showDisabledReason = newValue}
+  }
+
+  public var imagesWaitIdle: Bool {
+    get {return _storage._imagesWaitIdle}
+    set {_uniqueStorage()._imagesWaitIdle = newValue}
+  }
+
+  public var imagesWaitIdleText: PBCoreText {
+    get {return _storage._imagesWaitIdleText ?? PBCoreText()}
+    set {_uniqueStorage()._imagesWaitIdleText = newValue}
+  }
+  /// Returns true if `imagesWaitIdleText` has been explicitly set.
+  public var hasImagesWaitIdleText: Bool {return _storage._imagesWaitIdleText != nil}
+  /// Clears the value of `imagesWaitIdleText`. Subsequent reads from it will return its default value.
+  public mutating func clearImagesWaitIdleText() {_uniqueStorage()._imagesWaitIdleText = nil}
+
+  public var alternateSendMode: PBSendMode {
+    get {return _storage._alternateSendMode}
+    set {_uniqueStorage()._alternateSendMode = newValue}
   }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -4911,6 +4949,8 @@ public struct PBSessionTrayItemAction: Sendable {
   public var sessionID: String = String()
 
   public var requestID: String = String()
+
+  public var replaceDraft: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -8208,7 +8248,7 @@ extension PBSessionTerminalPopupDockView: SwiftProtobuf.Message, SwiftProtobuf._
 
 extension PBSessionTrayItemView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionTrayItemView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}request_id\0\u{3}slot_key\0\u{1}group\0\u{1}tone\0\u{4}\u{2}queue_number\0\u{3}show_spinner\0\u{1}text\0\u{3}source_label\0\u{3}foreign_dimmed\0\u{3}attachment_count\0\u{4}\u{3}image_ids\0\u{3}file_ids\0\u{1}mode\0\u{3}reason_text\0\u{3}can_cancel\0\u{3}can_resume\0\u{3}can_retry\0\u{3}can_open_terminal\0\u{3}can_ignore\0\u{3}can_promote\0\u{3}can_restore\0\u{3}network_actions_disabled\0\u{3}server_backed\0\u{3}is_skeleton\0\u{3}local_attachments\0\u{3}restored_from_crash\0\u{3}body_text\0\u{3}activity_text\0\u{3}has_expand_actions\0\u{3}cancel_disabled\0\u{3}resume_disabled\0\u{3}retry_disabled\0\u{3}open_terminal_disabled\0\u{4}\u{2}promote_disabled\0\u{3}restore_disabled\0\u{b}activity\0\u{b}image_count\0\u{b}file_count\0\u{b}ignore_disabled\0\u{c}\u{5}\u{1}\u{c}\u{c}\u{1}\u{c}\u{d}\u{1}\u{c}%\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}request_id\0\u{3}slot_key\0\u{1}group\0\u{1}tone\0\u{4}\u{2}queue_number\0\u{3}show_spinner\0\u{1}text\0\u{3}source_label\0\u{3}foreign_dimmed\0\u{3}attachment_count\0\u{4}\u{3}image_ids\0\u{3}file_ids\0\u{1}mode\0\u{3}reason_text\0\u{3}can_cancel\0\u{3}can_resume\0\u{3}can_retry\0\u{3}can_open_terminal\0\u{3}can_ignore\0\u{3}can_promote\0\u{3}can_restore\0\u{3}network_actions_disabled\0\u{3}server_backed\0\u{3}is_skeleton\0\u{3}local_attachments\0\u{3}restored_from_crash\0\u{3}body_text\0\u{3}activity_text\0\u{3}has_expand_actions\0\u{3}cancel_disabled\0\u{3}resume_disabled\0\u{3}retry_disabled\0\u{3}open_terminal_disabled\0\u{4}\u{2}promote_disabled\0\u{3}restore_disabled\0\u{3}is_held\0\u{3}status_text\0\u{3}images_wait_idle\0\u{b}activity\0\u{b}image_count\0\u{b}file_count\0\u{b}ignore_disabled\0\u{c}\u{5}\u{1}\u{c}\u{c}\u{1}\u{c}\u{d}\u{1}\u{c}%\u{1}")
 
   fileprivate class _StorageClass {
     var _requestID: String = String()
@@ -8246,6 +8286,9 @@ extension PBSessionTrayItemView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     var _openTerminalDisabled: Bool = false
     var _promoteDisabled: Bool = false
     var _restoreDisabled: Bool = false
+    var _isHeld: Bool = false
+    var _statusText: PBCoreText? = nil
+    var _imagesWaitIdle: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -8291,6 +8334,9 @@ extension PBSessionTrayItemView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       _openTerminalDisabled = source._openTerminalDisabled
       _promoteDisabled = source._promoteDisabled
       _restoreDisabled = source._restoreDisabled
+      _isHeld = source._isHeld
+      _statusText = source._statusText
+      _imagesWaitIdle = source._imagesWaitIdle
     }
   }
 
@@ -8344,6 +8390,9 @@ extension PBSessionTrayItemView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         case 36: try { try decoder.decodeSingularBoolField(value: &_storage._openTerminalDisabled) }()
         case 38: try { try decoder.decodeSingularBoolField(value: &_storage._promoteDisabled) }()
         case 39: try { try decoder.decodeSingularBoolField(value: &_storage._restoreDisabled) }()
+        case 40: try { try decoder.decodeSingularBoolField(value: &_storage._isHeld) }()
+        case 41: try { try decoder.decodeSingularMessageField(value: &_storage._statusText) }()
+        case 42: try { try decoder.decodeSingularBoolField(value: &_storage._imagesWaitIdle) }()
         default: break
         }
       }
@@ -8461,6 +8510,15 @@ extension PBSessionTrayItemView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       if _storage._restoreDisabled != false {
         try visitor.visitSingularBoolField(value: _storage._restoreDisabled, fieldNumber: 39)
       }
+      if _storage._isHeld != false {
+        try visitor.visitSingularBoolField(value: _storage._isHeld, fieldNumber: 40)
+      }
+      try { if let v = _storage._statusText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 41)
+      } }()
+      if _storage._imagesWaitIdle != false {
+        try visitor.visitSingularBoolField(value: _storage._imagesWaitIdle, fieldNumber: 42)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -8505,6 +8563,9 @@ extension PBSessionTrayItemView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         if _storage._openTerminalDisabled != rhs_storage._openTerminalDisabled {return false}
         if _storage._promoteDisabled != rhs_storage._promoteDisabled {return false}
         if _storage._restoreDisabled != rhs_storage._restoreDisabled {return false}
+        if _storage._isHeld != rhs_storage._isHeld {return false}
+        if _storage._statusText != rhs_storage._statusText {return false}
+        if _storage._imagesWaitIdle != rhs_storage._imagesWaitIdle {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -8796,7 +8857,7 @@ extension PBSessionPendingTrayView: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
 extension PBSessionComposerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionComposerView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}enabled\0\u{3}disabled_reason\0\u{1}placeholder\0\u{3}has_active_turn\0\u{3}supports_queue_mode\0\u{3}can_attach_images\0\u{3}can_attach_files\0\u{3}interrupt_visible\0\u{3}pending_tray\0\u{3}retained_attachment_request_ids\0\u{3}default_send_mode\0\u{3}is_default_placeholder\0\u{3}slash_warning_title\0\u{3}slash_warning_text\0\u{1}draft\0\u{3}can_send\0\u{3}can_interrupt\0\u{3}interrupt_error\0\u{3}tray_visible\0\u{3}show_disabled_reason\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}enabled\0\u{3}disabled_reason\0\u{1}placeholder\0\u{3}has_active_turn\0\u{3}supports_queue_mode\0\u{3}can_attach_images\0\u{3}can_attach_files\0\u{3}interrupt_visible\0\u{3}pending_tray\0\u{3}retained_attachment_request_ids\0\u{3}default_send_mode\0\u{3}is_default_placeholder\0\u{3}slash_warning_title\0\u{3}slash_warning_text\0\u{1}draft\0\u{3}can_send\0\u{3}can_interrupt\0\u{3}interrupt_error\0\u{3}tray_visible\0\u{3}show_disabled_reason\0\u{3}images_wait_idle\0\u{3}images_wait_idle_text\0\u{3}alternate_send_mode\0")
 
   fileprivate class _StorageClass {
     var _enabled: Bool = false
@@ -8819,6 +8880,9 @@ extension PBSessionComposerView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     var _interruptError: PBCoreText? = nil
     var _trayVisible: Bool = false
     var _showDisabledReason: Bool = false
+    var _imagesWaitIdle: Bool = false
+    var _imagesWaitIdleText: PBCoreText? = nil
+    var _alternateSendMode: PBSendMode = .unspecified
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -8849,6 +8913,9 @@ extension PBSessionComposerView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       _interruptError = source._interruptError
       _trayVisible = source._trayVisible
       _showDisabledReason = source._showDisabledReason
+      _imagesWaitIdle = source._imagesWaitIdle
+      _imagesWaitIdleText = source._imagesWaitIdleText
+      _alternateSendMode = source._alternateSendMode
     }
   }
 
@@ -8887,6 +8954,9 @@ extension PBSessionComposerView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         case 18: try { try decoder.decodeSingularMessageField(value: &_storage._interruptError) }()
         case 19: try { try decoder.decodeSingularBoolField(value: &_storage._trayVisible) }()
         case 20: try { try decoder.decodeSingularBoolField(value: &_storage._showDisabledReason) }()
+        case 21: try { try decoder.decodeSingularBoolField(value: &_storage._imagesWaitIdle) }()
+        case 22: try { try decoder.decodeSingularMessageField(value: &_storage._imagesWaitIdleText) }()
+        case 23: try { try decoder.decodeSingularEnumField(value: &_storage._alternateSendMode) }()
         default: break
         }
       }
@@ -8959,6 +9029,15 @@ extension PBSessionComposerView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       if _storage._showDisabledReason != false {
         try visitor.visitSingularBoolField(value: _storage._showDisabledReason, fieldNumber: 20)
       }
+      if _storage._imagesWaitIdle != false {
+        try visitor.visitSingularBoolField(value: _storage._imagesWaitIdle, fieldNumber: 21)
+      }
+      try { if let v = _storage._imagesWaitIdleText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 22)
+      } }()
+      if _storage._alternateSendMode != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._alternateSendMode, fieldNumber: 23)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -8988,6 +9067,9 @@ extension PBSessionComposerView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         if _storage._interruptError != rhs_storage._interruptError {return false}
         if _storage._trayVisible != rhs_storage._trayVisible {return false}
         if _storage._showDisabledReason != rhs_storage._showDisabledReason {return false}
+        if _storage._imagesWaitIdle != rhs_storage._imagesWaitIdle {return false}
+        if _storage._imagesWaitIdleText != rhs_storage._imagesWaitIdleText {return false}
+        if _storage._alternateSendMode != rhs_storage._alternateSendMode {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -11700,7 +11782,7 @@ extension PBSessionOpenAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
 
 extension PBSessionTrayItemAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionTrayItemAction"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{3}request_id\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{3}request_id\0\u{3}replace_draft\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -11710,6 +11792,7 @@ extension PBSessionTrayItemAction: SwiftProtobuf.Message, SwiftProtobuf._Message
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.sessionID) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.requestID) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self.replaceDraft) }()
       default: break
       }
     }
@@ -11722,12 +11805,16 @@ extension PBSessionTrayItemAction: SwiftProtobuf.Message, SwiftProtobuf._Message
     if !self.requestID.isEmpty {
       try visitor.visitSingularStringField(value: self.requestID, fieldNumber: 2)
     }
+    if self.replaceDraft != false {
+      try visitor.visitSingularBoolField(value: self.replaceDraft, fieldNumber: 3)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBSessionTrayItemAction, rhs: PBSessionTrayItemAction) -> Bool {
     if lhs.sessionID != rhs.sessionID {return false}
     if lhs.requestID != rhs.requestID {return false}
+    if lhs.replaceDraft != rhs.replaceDraft {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

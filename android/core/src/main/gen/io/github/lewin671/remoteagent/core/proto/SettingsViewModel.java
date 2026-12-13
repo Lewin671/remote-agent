@@ -1220,6 +1220,48 @@ public  final class SettingsViewModel extends
     bitField0_ = (bitField0_ & ~0x00002000);
   }
 
+  public static final int RUNNING_SEND_MODE_FIELD_NUMBER = 35;
+  private int runningSendMode_;
+  /**
+   * <code>.remoteagent.core.v1.RunningSendPreference running_send_mode = 35 [json_name = "runningSendMode"];</code>
+   * @return The enum numeric value on the wire for runningSendMode.
+   */
+  @java.lang.Override
+  public int getRunningSendModeValue() {
+    return runningSendMode_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.RunningSendPreference running_send_mode = 35 [json_name = "runningSendMode"];</code>
+   * @return The runningSendMode.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.RunningSendPreference getRunningSendMode() {
+    io.github.lewin671.remoteagent.core.proto.RunningSendPreference result = io.github.lewin671.remoteagent.core.proto.RunningSendPreference.forNumber(runningSendMode_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.RunningSendPreference.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.core.v1.RunningSendPreference running_send_mode = 35 [json_name = "runningSendMode"];</code>
+   * @param value The enum numeric value on the wire for runningSendMode to set.
+   */
+  private void setRunningSendModeValue(int value) {
+      runningSendMode_ = value;
+  }
+  /**
+   * <code>.remoteagent.core.v1.RunningSendPreference running_send_mode = 35 [json_name = "runningSendMode"];</code>
+   * @param value The runningSendMode to set.
+   */
+  private void setRunningSendMode(io.github.lewin671.remoteagent.core.proto.RunningSendPreference value) {
+    runningSendMode_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.core.v1.RunningSendPreference running_send_mode = 35 [json_name = "runningSendMode"];</code>
+   */
+  private void clearRunningSendMode() {
+
+    runningSendMode_ = 0;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SettingsViewModel parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -2536,6 +2578,52 @@ public  final class SettingsViewModel extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.RunningSendPreference running_send_mode = 35 [json_name = "runningSendMode"];</code>
+     * @return The enum numeric value on the wire for runningSendMode.
+     */
+    @java.lang.Override
+    public int getRunningSendModeValue() {
+      return instance.getRunningSendModeValue();
+    }
+    /**
+     * <code>.remoteagent.core.v1.RunningSendPreference running_send_mode = 35 [json_name = "runningSendMode"];</code>
+     * @param value The runningSendMode to set.
+     * @return This builder for chaining.
+     */
+    public Builder setRunningSendModeValue(int value) {
+      copyOnWrite();
+      instance.setRunningSendModeValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.RunningSendPreference running_send_mode = 35 [json_name = "runningSendMode"];</code>
+     * @return The runningSendMode.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.RunningSendPreference getRunningSendMode() {
+      return instance.getRunningSendMode();
+    }
+    /**
+     * <code>.remoteagent.core.v1.RunningSendPreference running_send_mode = 35 [json_name = "runningSendMode"];</code>
+     * @param value The enum numeric value on the wire for runningSendMode to set.
+     * @return This builder for chaining.
+     */
+    public Builder setRunningSendMode(io.github.lewin671.remoteagent.core.proto.RunningSendPreference value) {
+      copyOnWrite();
+      instance.setRunningSendMode(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.RunningSendPreference running_send_mode = 35 [json_name = "runningSendMode"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearRunningSendMode() {
+      copyOnWrite();
+      instance.clearRunningSendMode();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SettingsViewModel)
   }
   @java.lang.Override
@@ -2583,14 +2671,15 @@ public  final class SettingsViewModel extends
             "clientsSummaryWarn_",
             "emptyMachinesBody_",
             "localStorage_",
+            "runningSendMode_",
           };
           java.lang.String info =
-              "\u0000\u001c\u0000\u0001\u0001\"\u001c\u0000\u0002\u0000\u0001\u0007\u0002\u0007" +
-              "\u0003\u0007\u0004\u0007\u0005\u0007\u0006\u0208\u0007\u0007\b\u0002\t\u1009\u0000" +
-              "\n\u1009\u0001\u000b\u1009\u0002\f\u001b\r\u0007\u000e\u1009\u0003\u000f\u1009\u0004" +
-              "\u0013\u1009\u0005\u0014\u1009\u0006\u0015\u1009\u0007\u0016\u1009\b\u0017\u1009" +
-              "\t\u0018\u001b\u001a\u0007\u001c\u0007\u001d\u1009\n\u001e\u1009\u000b\u001f\u0007" +
-              "!\u1009\f\"\u1009\r";
+              "\u0000\u001d\u0000\u0001\u0001#\u001d\u0000\u0002\u0000\u0001\u0007\u0002\u0007\u0003" +
+              "\u0007\u0004\u0007\u0005\u0007\u0006\u0208\u0007\u0007\b\u0002\t\u1009\u0000\n\u1009" +
+              "\u0001\u000b\u1009\u0002\f\u001b\r\u0007\u000e\u1009\u0003\u000f\u1009\u0004\u0013" +
+              "\u1009\u0005\u0014\u1009\u0006\u0015\u1009\u0007\u0016\u1009\b\u0017\u1009\t\u0018" +
+              "\u001b\u001a\u0007\u001c\u0007\u001d\u1009\n\u001e\u1009\u000b\u001f\u0007!\u1009" +
+              "\f\"\u1009\r#\f";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -66,6 +66,12 @@ enum ThemePreference {
   THEME_PREFERENCE_DARK = 3;
 }
 
+enum RunningSendPreference {
+  RUNNING_SEND_PREFERENCE_UNSPECIFIED = 0;
+  RUNNING_SEND_PREFERENCE_STEER = 1;
+  RUNNING_SEND_PREFERENCE_QUEUE = 2;
+}
+
 enum NotificationPermissionState {
   NOTIFICATION_PERMISSION_STATE_UNSPECIFIED = 0;
   NOTIFICATION_PERMISSION_STATE_GRANTED = 1;
@@ -345,6 +351,7 @@ message SettingsViewModel {
   bool clients_summary_warn = 31;
   Text empty_machines_body = 33;
   LocalStorageView local_storage = 34;
+  RunningSendPreference running_send_mode = 35;
 }
 
 // ---- Per-Machine Settings Screen ----
@@ -811,6 +818,11 @@ message SetAppearancePrefEvent {
   ThemePreference theme = 1;
 }
 
+message SetRunningSendPrefEvent {
+  RunningSendPreference mode = 1;
+  bool hydrate = 2;
+}
+
 message ConnCheckStartEvent {}
 
 message ConnCheckStopEvent {}
@@ -853,6 +865,7 @@ message PersistClientPrefsEffect {
   // Non-zero when the shell should sync the persisted notification prefs with the
   // push service and reply via PushPrefsAppliedEvent(op_id = push_apply_op_id).
   uint64 push_apply_op_id = 6;
+  RunningSendPreference running_send_mode = 7;
 }
 
 // op: 1 = load, 2 = save, 3 = delete.

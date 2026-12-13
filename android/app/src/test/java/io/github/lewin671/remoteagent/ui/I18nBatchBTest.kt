@@ -193,10 +193,21 @@ class I18nBatchBTest(private val locale: String) {
     }
     @Test fun composerMenus() {
         show { Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Bottom) {
-            ComposeBox("Preserve draft text", {}, text(UiMessages.composerMessage()), true, {}, {}, onFile = {}, onQueue = {})
+            ComposeBox(
+                "Preserve draft text",
+                {},
+                text(UiMessages.composerMessage()),
+                true,
+                {},
+                {},
+                onFile = {},
+                onAlternateSend = {},
+                alternateSendLabel = text(UiMessages.composerAltQueue()),
+            )
         } }
+        ui.onNodeWithContentDescription(text(UiMessages.composerSend())).performTouchInput { longClick() }
         shot("composer")
-        ui.onNodeWithText(text(UiMessages.composerSendAfter())).assertExists()
+        ui.onNodeWithText(text(UiMessages.composerAltQueue())).assertExists()
     }
     @Test fun attachmentMenu() {
         show { Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Bottom) {

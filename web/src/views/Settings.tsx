@@ -27,6 +27,7 @@ import {
 import {
   ExitIntentKind,
   PushRegistrationState,
+  RunningSendPreference,
   ThemePreference,
   routeForMachineSettings,
   useAppRootView,
@@ -218,6 +219,7 @@ export function SettingsScreenView({
   onCheckForUpdates,
   onApplyUpdate = applyUpdate,
   onSetTheme,
+  onSetRunningSend,
   onAddDevice,
   onOpenConnCheck,
   onOpenLeave,
@@ -230,6 +232,7 @@ export function SettingsScreenView({
   onCheckForUpdates: () => void;
   onApplyUpdate?: () => void;
   onSetTheme: (theme: ThemePreference) => void;
+  onSetRunningSend?: (mode: RunningSendPreference) => void;
   onAddDevice?: () => void;
   onOpenConnCheck?: () => void;
   onOpenLeave?: () => void;
@@ -341,6 +344,13 @@ export function SettingsScreenView({
           <span className="row-name">{l10n.t("settings.appearance")}</span>
           <ThemeSeg value={vm.appearance?.theme ?? ThemePreference.AUTO} onChange={onSetTheme} />
         </div>
+        <div className="row">
+          <span className="row-name">{l10n.t("settings.running_send")}</span>
+          <RunningSendSeg
+            value={vm.runningSendMode || RunningSendPreference.STEER}
+            onChange={(mode) => onSetRunningSend?.(mode)}
+          />
+        </div>
       </div>
 
       {/* Group 3: Account & Devices (Clients, Security, Server & Connection) */}
@@ -442,6 +452,7 @@ export function Settings({ remote, go, onBack }: { remote: Remote; go: Go; onBac
       onBack={onBack}
       onCheckForUpdates={() => host.checkForUpdates()}
       onSetTheme={(theme) => host.setAppearancePref(theme)}
+      onSetRunningSend={(mode) => host.setRunningSendPref(mode)}
       onOpenConnCheck={() => setChecking(true)}
       onOpenLeave={() => host.exitRequest(ExitIntentKind.LEAVE_ACCOUNT, remote.account.server)}
       syncEffectsSlot={<SyncClientEffects remote={remote} />}
@@ -1098,6 +1109,34 @@ function ThemeSeg({ value, onChange }: { value: ThemePreference; onChange: (t: T
   ];
   return (
     <div className="seg" role="radiogroup" aria-label={l10n.t("settings.appearance")}>
+      {choices.map(([pref, label]) => (
+        <button
+          key={pref}
+          role="radio"
+          aria-checked={value === pref}
+          className={value === pref ? "on" : ""}
+          onClick={() => onChange(pref)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function RunningSendSeg({
+  value,
+  onChange,
+}: {
+  value: RunningSendPreference;
+  onChange: (mode: RunningSendPreference) => void;
+}) {
+  const choices: Array<[RunningSendPreference, string]> = [
+    [RunningSendPreference.STEER, l10n.t("settings.running_send_steer")],
+    [RunningSendPreference.QUEUE, l10n.t("settings.running_send_queue")],
+  ];
+  return (
+    <div className="seg" role="radiogroup" aria-label={l10n.t("settings.running_send")}>
       {choices.map(([pref, label]) => (
         <button
           key={pref}

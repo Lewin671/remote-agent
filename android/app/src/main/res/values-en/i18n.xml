@@ -122,10 +122,13 @@
     <string name="common_sentence_join">"%1$s %2$s"</string>
     <string name="common_settings" formatted="false">"Settings"</string>
     <string name="common_unknown_computer" formatted="false">"Unknown computer"</string>
+    <string name="composer_alt_queue" formatted="false">"Send after this turn instead"</string>
+    <string name="composer_alt_steer" formatted="false">"Send in this turn instead"</string>
     <string name="composer_android_unknown_reason" formatted="false">"Unknown reason"</string>
     <string name="composer_answer_first_placeholder" formatted="false">"Seen after you answer"</string>
     <string name="composer_computer_restarted" formatted="false">"remote-agent on the computer restarted while writing"</string>
     <string name="composer_images_unrecognized">"%1$s did not recognize the images"</string>
+    <string name="composer_images_wait_idle_note" formatted="false">"Images will send after this turn"</string>
     <string name="composer_input_unconfirmed" formatted="false">"Could not confirm terminal input"</string>
     <string name="composer_ios_connect_send" formatted="false">"Connect to the server to send"</string>
     <string name="composer_message" formatted="false">"Message"</string>
@@ -135,7 +138,8 @@
     <string name="composer_plan_placeholder" formatted="false">"Add requirements for the plan…"</string>
     <string name="composer_ready_timeout" formatted="false">"Timed out waiting for the terminal"</string>
     <string name="composer_restore" formatted="false">"Restore to input"</string>
-    <string name="composer_running_placeholder" formatted="false">"Add a note…"</string>
+    <string name="composer_running_placeholder" formatted="false">"Add to this turn…"</string>
+    <string name="composer_running_queue_placeholder" formatted="false">"Send after this turn…"</string>
     <string name="composer_send" formatted="false">"Send"</string>
     <string name="composer_send_after" formatted="false">"Send after"</string>
     <string name="composer_send_failure">"Not sent: %1$s"</string>
@@ -871,15 +875,22 @@
         <item quantity="one">"%1$d attachment"</item>
         <item quantity="other">"%1$d attachments"</item>
     </plurals>
-    <string name="queue_cancel_all" formatted="false">"Cancel all"</string>
-    <string name="queue_cancel_failed" formatted="false">"Could not cancel; still waiting"</string>
+    <string name="queue_cancel_all" formatted="false">"Delete all"</string>
+    <string name="queue_cancel_failed" formatted="false">"Could not delete; still waiting"</string>
     <string name="queue_canceled" formatted="false">"Canceled"</string>
     <plurals name="queue_canceled_count">
         <item quantity="one">"Canceled %1$d message"</item>
         <item quantity="other">"Canceled %1$d messages"</item>
     </plurals>
-    <string name="queue_canceling" formatted="false">"Canceling…"</string>
+    <string name="queue_canceling" formatted="false">"Deleting…"</string>
     <string name="queue_collapse" formatted="false">"Collapse"</string>
+    <string name="queue_delete" formatted="false">"Delete"</string>
+    <string name="queue_divider_after_turn" formatted="false">"After this turn"</string>
+    <string name="queue_edit" formatted="false">"Edit"</string>
+    <string name="queue_edit_conflict_body" formatted="false">"Keep and merge with your current draft, or replace it with this pending message?"</string>
+    <string name="queue_edit_conflict_merge" formatted="false">"Merge into draft"</string>
+    <string name="queue_edit_conflict_replace" formatted="false">"Replace draft"</string>
+    <string name="queue_edit_conflict_title" formatted="false">"Unsent draft in input"</string>
     <string name="queue_group_count">"%2$s · %1$d"</string>
     <string name="queue_group_failed" formatted="false">"Not sent"</string>
     <string name="queue_group_paused" formatted="false">"Interrupted, paused"</string>
@@ -906,9 +917,14 @@
     <string name="queue_resume_failed" formatted="false">"Could not send; still paused"</string>
     <string name="queue_resuming" formatted="false">"Sending…"</string>
     <string name="queue_scheduled_time">"Scheduled %1$s"</string>
-    <string name="queue_send_now" formatted="false">"Send now"</string>
+    <string name="queue_send_now" formatted="false">"Insert now"</string>
+    <string name="queue_status_image_wait_idle" formatted="false">"Images wait for turn end"</string>
+    <string name="queue_status_steer" formatted="false">"Inserting after this step"</string>
     <string name="queue_unconfirmed_reason" formatted="false">"Sent to terminal, unconfirmed"</string>
     <string name="queue_undo" formatted="false">"Undo"</string>
+    <string name="queue_wait_terminal_draft" formatted="false">"Waiting for terminal draft to clear"</string>
+    <string name="queue_wait_terminal_popup" formatted="false">"Waiting for terminal popup to close"</string>
+    <string name="queue_wait_terminal_unrecognized" formatted="false">"Terminal input box unrecognized"</string>
     <string name="quota_agy_waiting" formatted="false">"No quota received from Antigravity. Quota is checked automatically after Antigravity runs on this computer."</string>
     <string name="quota_awaiting_update" formatted="false">"Awaiting update"</string>
     <plurals name="quota_days">
@@ -1845,6 +1861,9 @@
     <string name="settings_remove_computer_ellipsis" formatted="false">"Remove this computer…"</string>
     <string name="settings_remove_non_authority_footer">"To remove this computer, do it on the managing client (%1$s)."</string>
     <string name="settings_restore_default_name" formatted="false">"Restore default name"</string>
+    <string name="settings_running_send" formatted="false">"Send while running"</string>
+    <string name="settings_running_send_queue" formatted="false">"Send after"</string>
+    <string name="settings_running_send_steer" formatted="false">"Send now"</string>
     <string name="settings_runs_on" formatted="false">"Runs on"</string>
     <string name="settings_save_error">"Could not save: %1$s"</string>
     <string name="settings_scheduled_task_results" formatted="false">"Scheduled task results"</string>

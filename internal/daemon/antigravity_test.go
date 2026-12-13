@@ -833,3 +833,87 @@ func TestAgyMidTurnSteerPromotesAndPreservesQueuedInput(t *testing.T) {
 		h.s.mu.Unlock()
 	})
 }
+
+func TestAgyImageSteerNormalizesAndDoesNotBlockTextSteer(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		agyHome := t.TempDir()
+		h := newHarness(t, Config{SubmitTimeout: 2 * time.Second})
+		a := antigravity.New("/bin/true", agyHome)
+		h.d.agents[a.Kind()] = a
+		h.s.ag = a
+		h.s.parser = a.NewParser()
+		h.s.meta.Agent = a.Kind()
+		h.s.meta.CodexSessionID = "conv-img-queue"
+		h.s.status = pb.SessionStatus_SESSION_STATUS_RUNNING
+		h.d.sessions[h.s.meta.ID] = h.s
+
+		composer := "────────────────────\n> \n────────────────────\n? for shortcuts\n"
+		busyScreen := "⠋ Running command...\n" + composer
+
+		// Case 1: Active turn + image sent with STEER normalizes to QUEUE at enqueue time;
+		// plain file without images stays STEER and sorts ahead of the image message.
+		h.s.mu.Lock()
+		h.s.running = true
+		h.s.mu.Unlock()
+
+		img := []queuedImage{{ID: "img-1", Path: filepath.Join(agyHome, "a.png")}}
+		if _, err := h.s.enqueueMode("check image", "req-img", img, originLocal, pb.SendMode_SEND_MODE_STEER); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := h.s.enqueueInput("with file", "req-file", nil, []queuedFile{{ID: "f-1", Path: filepath.Join(agyHome, "doc.txt"), Name: "doc.txt"}}, originLocal, pb.SendMode_SEND_MODE_STEER, nil, nil); err != nil {
+			t.Fatal(err)
+		}
+		h.s.mu.Lock()
+		if len(h.s.queue.Queue) != 2 ||
+			h.s.queue.Queue[0].RequestID != "req-file" || h.s.queue.Queue[0].Mode != pb.SendMode_SEND_MODE_STEER ||
+			h.s.queue.Queue[1].RequestID != "req-img" || h.s.queue.Queue[1].Mode != pb.SendMode_SEND_MODE_QUEUE {
+			q := h.s.queue.Queue
+			h.s.mu.Unlock()
+			t.Fatalf("unexpected queue order/modes: %+v", q)
+		}
+		h.s.mu.Unlock()
+		if st := inputStates(h, "req-img"); len(st) == 0 || st[len(st)-1].Mode != pb.SendMode_SEND_MODE_QUEUE {
+			t.Fatalf("expected req-img InputState mode=QUEUE, got %+v", st)
+		}
+
+		// Case 2: Busy race at inject time — image enters while daemon thinks idle,
+		// then terminal shows busy before inject runs; inject must demote it to QUEUE
+		// behind text steer and clear stale waitReason.
+		h.s.mu.Lock()
+		h.s.running = false
+		h.s.queue.Queue = nil
+		h.s.waitReason = "draft"
+		h.s.mu.Unlock()
+
+		if _, err := h.s.enqueueMode("race image", "req-img-race", img, originLocal, pb.SendMode_SEND_MODE_STEER); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := h.s.enqueueMode("text steer", "req-text-race", nil, originLocal, pb.SendMode_SEND_MODE_STEER); err != nil {
+			t.Fatal(err)
+		}
+		h.term.setScreen(busyScreen)
+		h.s.mu.Lock()
+		head := h.s.queue.Queue[0]
+		h.s.mu.Unlock()
+		if head.RequestID != "req-img-race" {
+			t.Fatalf("expected req-img-race at head before inject, got %s", head.RequestID)
+		}
+		res, err := h.s.inject(head)
+		if err != nil || res != notWritten {
+			t.Fatalf("inject(req-img-race) = (%v, %v), want notWritten", res, err)
+		}
+		h.s.mu.Lock()
+		q := append([]input(nil), h.s.queue.Queue...)
+		wait := h.s.waitReason
+		h.s.mu.Unlock()
+		if len(q) != 2 || q[0].RequestID != "req-text-race" || q[1].RequestID != "req-img-race" || q[1].Mode != pb.SendMode_SEND_MODE_QUEUE {
+			t.Fatalf("expected req-img-race demoted behind req-text-race, got %+v", q)
+		}
+		if wait != "" {
+			t.Fatalf("expected stale waitReason cleared on mediaWaits, got %q", wait)
+		}
+		if st := inputStates(h, "req-img-race"); len(st) < 2 || st[len(st)-1].Mode != pb.SendMode_SEND_MODE_QUEUE {
+			t.Fatalf("expected demotion InputState mode=QUEUE, got %+v", st)
+		}
+	})
+}

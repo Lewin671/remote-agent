@@ -1,60 +1,66 @@
 package io.github.lewin671.remoteagent.ui
 
-import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.lewin671.remoteagent.RaApp
 import io.github.lewin671.remoteagent.core.UiMessages
+import io.github.lewin671.remoteagent.core.proto.AttachmentItemKind
 import io.github.lewin671.remoteagent.core.proto.SessionPendingTrayView
+import io.github.lewin671.remoteagent.core.proto.SessionTrayGroupKind
+import io.github.lewin671.remoteagent.core.proto.SessionTrayItemView
 import io.github.lewin671.remoteagent.core.proto.SessionTrayTone
 
-private fun trayToneColor(tone: SessionTrayTone, p: Palette): Color = when (tone) {
-    SessionTrayTone.SESSION_TRAY_TONE_RED -> p.red
-    SessionTrayTone.SESSION_TRAY_TONE_ORANGE -> p.orangeInk
-    else -> p.ink2
-}
-
+/**
+ * Form A in-stream pending messages: right-aligned translucent bubbles rendered at the bottom of
+ * the chat timeline with inline local image thumbnails, hairline section dividers, and an explicit
+ * monochrome status + action row underneath each bubble.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PendingTray(
     tray: SessionPendingTrayView,
-    keyboardCollapsed: Boolean = false,
-    onExpandKeyboard: () -> Unit = {},
     onTerminal: (() -> Unit)? = null,
     onCancelItem: (String) -> Unit = {},
     onIgnoreItem: (String) -> Unit = {},
@@ -63,335 +69,445 @@ internal fun PendingTray(
     onRetryItem: (String) -> Unit = {},
     onResumeItem: (String) -> Unit = {},
     onCancelAllPaused: () -> Unit = {},
-    onUndo: () -> Unit = {},
-    defaultExpandedAll: Boolean = false,
+    thumbLoader: suspend (thumbRef: String, preparedRef: String) -> ImageBitmap? = { t, p ->
+        RaApp.instanceOrNull()?.attachments?.loadThumbnail(t, p)
+    },
     modifier: Modifier = Modifier,
 ) {
     val copy = uiText()
     val p = pal
-    val totalCount = tray.totalCount
-    val undoVisible = tray.hasUndo() && tray.undo.visible
-    if (totalCount == 0 && !undoVisible) return
+    if (tray.totalCount == 0) return
 
-    var expandedAll by remember(defaultExpandedAll) { mutableStateOf(defaultExpandedAll) }
-    var openId by remember { mutableStateOf<String?>(null) }
-    var kbExpanded by remember { mutableStateOf(false) }
-
-    LaunchedEffect(keyboardCollapsed, totalCount) {
-        if (!keyboardCollapsed || totalCount == 0) kbExpanded = false
-    }
-    LaunchedEffect(openId, tray.orderedItemsList) {
-        if (openId != null && tray.orderedItemsList.none { it.requestId == openId }) {
-            openId = null
-        }
-    }
-
-    val halfScreen = (LocalConfiguration.current.screenHeightDp * 0.5f).coerceAtLeast(180f).dp
     Column(
         modifier
             .fillMaxWidth()
-            .heightIn(max = halfScreen)
-            .verticalScroll(rememberScrollState())
-            .padding(vertical = 4.dp),
+            .testTag("pending-stream")
+            .padding(horizontal = ChatSide, vertical = 4.dp),
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        if (keyboardCollapsed && !kbExpanded && totalCount > 0) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 36.dp)
-                    .clickable(role = Role.Button) {
-                        kbExpanded = true
-                        onExpandKeyboard()
-                    }
-                    .padding(start = 16.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    buildAnnotatedString {
-                        withStyle(SpanStyle(color = p.ink2)) {
-                            append(copy(UiMessages.queueKeyboardSummary(count = totalCount)))
-                        }
-                        if (tray.failedCount > 0) {
-                            withStyle(SpanStyle(color = p.red)) {
-                                append(" · ")
-                                append(copy(UiMessages.queueKeyboardFailed(count = tray.failedCount)))
-                            }
-                        }
-                    },
-                    style = T.s13,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Ic(Lucide.ChevronUp, 15.dp, p.ink2)
-            }
-            Box(Modifier.fillMaxWidth().height(0.5.dp).background(p.sep))
-            return@Column
-        }
-
-        val ordered = tray.orderedItemsList
-        val collapsedLimit = if (tray.collapsedVisibleCount > 0) tray.collapsedVisibleCount else ordered.size
-        val collapsible = collapsedLimit < ordered.size
-        val limit = if (collapsible && !expandedAll) collapsedLimit else ordered.size
-        val visibleIds = ordered.take(limit).map { it.requestId }.toSet()
-
         for (group in tray.groupsList) {
-            val visibleItems = group.itemsList.filter { it.requestId in visibleIds }
-            if (visibleItems.isEmpty()) continue
-            val gColor = trayToneColor(group.tone, p)
-            Row(
-                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 2.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    uiText(group.headerText),
-                    style = T.s12.copy(fontWeight = platformWeight(FontWeight.Medium), fontSize = 11.5.sp),
-                    color = gColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+            if (group.itemsList.isEmpty()) continue
+            val showQueueRule = group.kind == SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_QUEUE
+            val showPausedRule = group.kind == SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_PAUSED
+
+            if (showQueueRule) {
+                PendingStreamDivider(label = copy(UiMessages.queueDividerAfterTurn()))
+            } else if (showPausedRule) {
+                val title = (if (group.hasTitle()) uiText(group.title) else "").ifEmpty {
+                    copy(UiMessages.queueGroupPaused())
+                }
+                PendingStreamDivider(
+                    label = title,
+                    actionLabel = if (group.canCancelAll) copy(UiMessages.queueCancelAll()) else null,
+                    actionEnabled = !group.cancelAllDisabled,
+                    onAction = onCancelAllPaused,
                 )
-                if (group.canCancelAll) {
-                    Text(
-                        copy(UiMessages.queueCancelAll()),
-                        style = T.s12,
-                        color = p.blue,
-                        modifier = Modifier
-                            .alpha(if (group.cancelAllDisabled) 0.35f else 1f)
-                            .clickable(enabled = !group.cancelAllDisabled, role = Role.Button) { onCancelAllPaused() }
-                            .padding(horizontal = 4.dp, vertical = 2.dp),
-                    )
-                }
             }
 
-            for (it in visibleItems) {
-                if (it.isSkeleton) {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 38.dp)
-                            .padding(horizontal = 14.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Box(Modifier.width(18.dp))
-                        Text(
-                            if (it.hasBodyText()) uiText(it.bodyText) else copy(UiMessages.sessionSkeleton()),
-                            style = T.s15.copy(fontSize = 14.5.sp, lineHeight = 19.6.sp),
-                            color = p.ink2,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    continue
-                }
-                val id = it.requestId
-                val isOpen = openId == id
-                val reason = if (it.hasReasonText()) uiText(it.reasonText) else ""
-                val src = if (it.hasSourceLabel()) uiText(it.sourceLabel) else ""
-                val rColor = trayToneColor(it.tone, p)
-                val body = if (it.hasBodyText()) uiText(it.bodyText) else ""
-                val activityText = if (it.hasActivityText()) uiText(it.activityText) else ""
-                val hasExpandOpts = isOpen && it.hasExpandActions
-                val bodyStyle = T.s15.copy(fontSize = 14.5.sp, lineHeight = 19.6.sp)
-
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .background(if (isOpen) p.fill else Color.Transparent)
-                        .animateContentSize(Motion.enter(Motion.BASE))
-                        .heightIn(min = 38.dp)
-                        .padding(start = 14.dp, end = 4.dp, top = if (isOpen) 8.dp else if (reason.isNotEmpty()) 6.dp else 0.dp),
-                    verticalAlignment = if (isOpen) Alignment.Top else Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Box(
-                        Modifier.width(18.dp).padding(top = if (isOpen) 3.dp else 0.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        when {
-                            it.showSpinner -> Spinner(p.ink2, size = 13.dp)
-                            it.queueNumber > 0 -> Text(
-                                it.queueNumber.toString(),
-                                style = T.s12.copy(fontFeatureSettings = "tnum"),
-                                color = p.ink2,
-                                textAlign = TextAlign.Center,
-                            )
-                        }
-                    }
-
-                    Column(
-                        Modifier
-                            .weight(1f)
-                            .clickable(role = Role.Button) {
-                                openId = if (openId == id) null else id
-                            }
-                            .padding(
-                                top = if (isOpen) 0.dp else 8.dp,
-                                bottom = if (isOpen || reason.isNotEmpty() || hasExpandOpts) 4.dp else 8.dp,
-                            ),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (src.isNotEmpty() || body.isNotEmpty()) {
-                                Text(
-                                    buildAnnotatedString {
-                                        if (src.isNotEmpty()) {
-                                            withStyle(SpanStyle(color = p.ink2)) { append(if (body.isNotEmpty()) "$src · " else src) }
-                                        }
-                                        withStyle(SpanStyle(color = if (it.foreignDimmed) p.ink2 else p.ink)) {
-                                            append(body)
-                                        }
-                                    },
-                                    style = bodyStyle,
-                                    maxLines = if (isOpen) 6 else 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false),
-                                )
-                            }
-                            if (it.attachmentCount > 0) {
-                                val a11y = copy(UiMessages.queueAttachmentsA11Y(count = it.attachmentCount))
-                                Row(
-                                    Modifier
-                                        .padding(start = if (src.isNotEmpty() || body.isNotEmpty()) 6.dp else 0.dp)
-                                        .semantics(mergeDescendants = true) { contentDescription = a11y },
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                ) {
-                                    Ic(Lucide.Paperclip, 12.dp, p.ink2)
-                                    Text(it.attachmentCount.toString(), style = T.s12, color = p.ink2)
-                                }
-                            }
-                        }
-
-                        if (reason.isNotEmpty()) {
-                            Text(
-                                reason,
-                                style = T.s12.copy(lineHeight = 15.6.sp),
-                                color = rColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(top = 2.dp, bottom = 2.dp),
-                            )
-                        }
-
-                        if (hasExpandOpts) {
-                            Row(
-                                Modifier.padding(top = 6.dp, bottom = 6.dp),
-                                horizontalArrangement = Arrangement.spacedBy(18.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                if (it.canPromote) TrayActionText(
-                                    copy(UiMessages.queueSendNow()),
-                                    enabled = !it.promoteDisabled,
-                                    horizontalPad = 0.dp,
-                                    verticalPad = 4.dp,
-                                ) { openId = null; onPromoteItem(id) }
-                                if (it.canRestore) TrayActionText(
-                                    copy(UiMessages.composerRestore()),
-                                    enabled = !it.restoreDisabled,
-                                    horizontalPad = 0.dp,
-                                    verticalPad = 4.dp,
-                                ) { openId = null; onRestoreItem(id) }
-                            }
-                        }
-                    }
-
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (activityText.isNotEmpty()) {
-                            Text(
-                                activityText,
-                                style = T.s12.copy(fontSize = 12.5.sp),
-                                color = p.ink2,
-                                maxLines = 1,
-                                modifier = Modifier.padding(start = 4.dp, end = if (it.canCancel) 4.dp else 10.dp),
-                            )
-                        }
-                        if (it.canOpenTerminal && onTerminal != null) TrayActionText(copy(UiMessages.sessionGoTerminal()), !it.openTerminalDisabled, onClick = onTerminal)
-                        if (it.canIgnore) TrayActionText(copy(UiMessages.queueIgnore())) { onIgnoreItem(id) }
-                        if (it.canResume) TrayActionText(copy(UiMessages.composerSend()), !it.resumeDisabled) { onResumeItem(id) }
-                        if (it.canRetry) TrayActionText(copy(UiMessages.commonRetry()), !it.retryDisabled) { onRetryItem(id) }
-                        if (it.canCancel) TrayCancelButton(isOpen, !it.cancelDisabled) { onCancelItem(id) }
-                    }
-                }
-            }
-        }
-
-        if (collapsible) {
-            val collapsing = limit >= ordered.size
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clickable(role = Role.Button) { expandedAll = !collapsing }
-                    .padding(start = 40.dp, end = 16.dp, top = 7.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    if (collapsing) copy(UiMessages.queueCollapse()) else copy(UiMessages.queueMoreItems(count = ordered.size - limit)),
-                    style = T.s13,
-                    color = p.blue,
-                )
-                Ic(if (collapsing) Lucide.ChevronUp else Lucide.ChevronDown, 13.dp, p.blue)
-            }
-        }
-
-        if (undoVisible) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(uiText(tray.undo.label), style = T.s13, color = p.ink2)
-                val canUndo = tray.undo.canUndo
-                Text(
-                    copy(UiMessages.queueUndo()),
-                    style = T.s13,
-                    color = p.blue,
-                    modifier = Modifier
-                        .alpha(if (canUndo) 1f else 0.35f)
-                        .clickable(enabled = canUndo, role = Role.Button) { onUndo() }
-                        .padding(horizontal = 4.dp, vertical = 2.dp),
+            for (it in group.itemsList) {
+                PendingStreamItem(
+                    item = it,
+                    onTerminal = onTerminal,
+                    onCancel = { onCancelItem(it.requestId) },
+                    onIgnore = { onIgnoreItem(it.requestId) },
+                    onPromote = { onPromoteItem(it.requestId) },
+                    onRestore = { onRestoreItem(it.requestId) },
+                    onRetry = { onRetryItem(it.requestId) },
+                    onResume = { onResumeItem(it.requestId) },
+                    thumbLoader = thumbLoader,
+                    p = p,
                 )
             }
         }
-        Box(Modifier.fillMaxWidth().height(0.5.dp).background(p.sep))
     }
 }
 
 @Composable
-private fun TrayActionText(
+private fun PendingStreamDivider(
     label: String,
-    enabled: Boolean = true,
-    horizontalPad: Dp = 6.dp,
-    verticalPad: Dp = 8.dp,
-    onClick: () -> Unit,
+    actionLabel: String? = null,
+    actionEnabled: Boolean = true,
+    onAction: () -> Unit = {},
 ) {
-    Text(
-        label,
-        style = T.s13.copy(fontSize = 13.5.sp),
-        color = pal.blue,
-        modifier = Modifier
-            .alpha(if (enabled) 1f else 0.35f)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = horizontalPad, vertical = verticalPad),
+    val p = pal
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(Modifier.weight(1f).height(0.5.dp).background(p.sep))
+        Text(
+            label,
+            style = T.s12.copy(fontSize = 11.5.sp),
+            color = p.ink3,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (actionLabel != null) {
+            Text(
+                actionLabel,
+                style = T.s12.copy(fontSize = 11.5.sp),
+                color = p.ink2,
+                modifier = Modifier
+                    .alpha(if (actionEnabled) 1f else 0.38f)
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(enabled = actionEnabled, role = Role.Button, onClick = onAction)
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+            )
+        }
+        Box(Modifier.weight(1f).height(0.5.dp).background(p.sep))
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PendingStreamItem(
+    item: SessionTrayItemView,
+    onTerminal: (() -> Unit)?,
+    onCancel: () -> Unit,
+    onIgnore: () -> Unit,
+    onPromote: () -> Unit,
+    onRestore: () -> Unit,
+    onRetry: () -> Unit,
+    onResume: () -> Unit,
+    thumbLoader: suspend (thumbRef: String, preparedRef: String) -> ImageBitmap?,
+    p: Palette,
+) {
+    val copy = uiText()
+    val id = item.requestId
+
+    if (item.isSkeleton) {
+        Box(Modifier.fillMaxWidth(0.84f), contentAlignment = Alignment.CenterEnd) {
+            Box(
+                Modifier
+                    .clip(Radii.R22)
+                    .background(p.bubble.copy(alpha = 0.72f))
+                    .border(0.5.dp, p.sep, Radii.R22)
+                    .padding(horizontal = 15.dp, vertical = 10.dp),
+            ) {
+                Text(
+                    if (item.hasBodyText()) uiText(item.bodyText) else copy(UiMessages.sessionSkeleton()),
+                    style = T.s15,
+                    color = p.ink2,
+                )
+            }
+        }
+        return
+    }
+
+    val src = if (item.hasSourceLabel()) uiText(item.sourceLabel) else ""
+    val body = item.text.trim().ifEmpty { if (item.hasBodyText()) uiText(item.bodyText) else "" }
+    val statusLine = buildPendingStatusLine(item)
+    val localImages = item.localAttachmentsList.filter {
+        it.kind == AttachmentItemKind.ATTACHMENT_ITEM_KIND_IMAGE && it.thumbRef.isNotEmpty()
+    }
+    val localFiles = item.localAttachmentsList.filter {
+        it.kind == AttachmentItemKind.ATTACHMENT_ITEM_KIND_FILE
+    }
+    val hasLocalAtts = localImages.isNotEmpty() || localFiles.isNotEmpty()
+    val showFallbackClip = item.attachmentCount > 0 && !hasLocalAtts
+    val showEdit = item.canRestore &&
+        (item.group != SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_UNSURE || item.restoredFromCrash)
+    val showStatusDot = statusLine.isNotEmpty() &&
+        !(item.group == SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_QUEUE && item.imagesWaitIdle)
+
+    val borderColor = when (item.tone) {
+        SessionTrayTone.SESSION_TRAY_TONE_RED -> p.red.copy(alpha = 0.35f)
+        SessionTrayTone.SESSION_TRAY_TONE_ORANGE -> p.orangeInk.copy(alpha = 0.35f)
+        else -> p.sep
+    }
+    val statusColor = when (item.tone) {
+        SessionTrayTone.SESSION_TRAY_TONE_RED -> p.red
+        SessionTrayTone.SESSION_TRAY_TONE_ORANGE -> p.orangeInk
+        else -> p.ink2
+    }
+    val dotColor = when (item.tone) {
+        SessionTrayTone.SESSION_TRAY_TONE_RED -> p.red
+        SessionTrayTone.SESSION_TRAY_TONE_ORANGE -> p.orangeInk
+        else -> p.ink3
+    }
+
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .testTag("pending-item-$id"),
+        horizontalAlignment = Alignment.End,
+    ) {
+        Box(Modifier.fillMaxWidth(0.84f), contentAlignment = Alignment.CenterEnd) {
+            Column(
+                Modifier
+                    .clip(Radii.R22)
+                    .background(p.bubble.copy(alpha = 0.72f))
+                    .border(0.5.dp, borderColor, Radii.R22)
+                    .padding(horizontal = 15.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (localImages.isNotEmpty()) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        val single = localImages.size == 1
+                        for (img in localImages) {
+                            Box(
+                                Modifier
+                                    .width(if (single) 88.dp else 56.dp)
+                                    .height(if (single) 64.dp else 56.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(p.fill2)
+                                    .border(0.5.dp, p.sep, RoundedCornerShape(10.dp)),
+                            ) {
+                                DraftImageThumb(img.thumbRef, "", loader = thumbLoader)
+                            }
+                        }
+                    }
+                }
+                if (localFiles.isNotEmpty()) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        for (f in localFiles) {
+                            Row(
+                                Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(p.fill2)
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Ic(Lucide.File, 12.dp, p.ink2)
+                                Text(
+                                    f.displayName,
+                                    style = T.s12,
+                                    color = p.ink,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.widthIn(max = 180.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+                if (src.isNotEmpty() || body.isNotEmpty() || showFallbackClip) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (src.isNotEmpty() || body.isNotEmpty()) {
+                            Text(
+                                buildAnnotatedString {
+                                    if (src.isNotEmpty()) {
+                                        withStyle(SpanStyle(color = p.ink2)) {
+                                            append(if (body.isNotEmpty()) "$src · " else src)
+                                        }
+                                    }
+                                    withStyle(SpanStyle(color = if (item.foreignDimmed) p.ink2 else p.ink)) {
+                                        append(body)
+                                    }
+                                },
+                                style = T.s17,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                        }
+                        if (showFallbackClip) {
+                            val a11y = copy(UiMessages.queueAttachmentsA11Y(count = item.attachmentCount))
+                            Row(
+                                Modifier
+                                    .padding(start = if (src.isNotEmpty() || body.isNotEmpty()) 6.dp else 0.dp)
+                                    .semantics(mergeDescendants = true) { contentDescription = a11y },
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Ic(Lucide.Paperclip, 13.dp, p.ink2)
+                                Text(item.attachmentCount.toString(), style = T.s12, color = p.ink2)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        FlowRow(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = 5.dp, end = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (statusLine.isNotEmpty()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    if (showStatusDot) {
+                        PendingStatusDot(
+                            color = dotColor,
+                            pulsing = item.group == SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_STEER && item.showSpinner,
+                        )
+                    }
+                    Text(
+                        statusLine,
+                        style = T.s12.copy(fontSize = 12.sp),
+                        color = statusColor,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            if (item.canPromote) {
+                PendingActionChip(
+                    label = copy(UiMessages.queueSendNow()),
+                    primary = true,
+                    enabled = !item.promoteDisabled,
+                    onClick = onPromote,
+                )
+            }
+            if (item.canResume) {
+                PendingActionChip(
+                    label = copy(UiMessages.composerSend()),
+                    primary = true,
+                    enabled = !item.resumeDisabled,
+                    onClick = onResume,
+                )
+            }
+            if (item.canRetry) {
+                PendingActionChip(
+                    label = copy(UiMessages.commonRetry()),
+                    primary = true,
+                    enabled = !item.retryDisabled,
+                    onClick = onRetry,
+                )
+            }
+            if (item.canOpenTerminal && onTerminal != null) {
+                PendingActionChip(
+                    label = copy(UiMessages.sessionGoTerminal()),
+                    primary = true,
+                    enabled = !item.openTerminalDisabled,
+                    onClick = onTerminal,
+                )
+            }
+            if (showEdit) {
+                PendingActionChip(
+                    label = copy(UiMessages.queueEdit()),
+                    icon = Lucide.Pencil,
+                    primary = false,
+                    enabled = !item.restoreDisabled,
+                    onClick = onRestore,
+                )
+            }
+            if (item.canCancel) {
+                PendingPlainAction(
+                    label = copy(UiMessages.queueDelete()),
+                    enabled = !item.cancelDisabled,
+                    onClick = onCancel,
+                )
+            }
+            if (item.canIgnore) {
+                PendingPlainAction(
+                    label = copy(UiMessages.queueIgnore()),
+                    enabled = true,
+                    onClick = onIgnore,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun buildPendingStatusLine(item: SessionTrayItemView): String {
+    val status = if (item.hasStatusText()) uiText(item.statusText) else ""
+    val reason = if (item.hasReasonText()) uiText(item.reasonText) else ""
+    if (item.group == SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_FAILED ||
+        item.group == SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_UNSURE
+    ) {
+        if (status.isNotEmpty() && reason.isNotEmpty()) return "$status · $reason"
+        return status.ifEmpty { reason }
+    }
+    return reason.ifEmpty { status }
+}
+
+@Composable
+private fun PendingStatusDot(color: Color, pulsing: Boolean) {
+    val alpha = if (pulsing && !Motion.reduced) {
+        val transition = rememberInfiniteTransition(label = "pending-dot")
+        val anim by transition.animateFloat(
+            initialValue = 1f,
+            targetValue = 0.28f,
+            animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
+            label = "pending-dot-alpha",
+        )
+        anim
+    } else {
+        1f
+    }
+    Box(
+        Modifier
+            .size(6.dp)
+            .alpha(alpha)
+            .clip(CircleShape)
+            .background(color),
     )
 }
 
 @Composable
-private fun TrayCancelButton(isOpen: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    val cancelLabel = uiText(UiMessages.commonCancel())
+private fun PendingActionChip(
+    label: String,
+    primary: Boolean,
+    enabled: Boolean,
+    icon: ImageVector? = null,
+    onClick: () -> Unit,
+) {
+    val p = pal
+    Row(
+        Modifier
+            .heightIn(min = 28.dp)
+            .alpha(if (enabled) 1f else 0.38f)
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (primary) p.fill2 else p.fill)
+            .border(0.5.dp, p.sep, RoundedCornerShape(14.dp))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 9.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        if (icon != null) {
+            Ic(icon, 11.dp, if (primary) p.ink else p.ink2)
+        }
+        Text(
+            label,
+            style = T.s12.copy(
+                fontSize = 12.sp,
+                fontWeight = platformWeight(if (primary) FontWeight.Medium else FontWeight.Normal),
+            ),
+            color = if (primary) p.ink else p.ink2,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun PendingPlainAction(
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val p = pal
     Box(
         Modifier
-            .width(36.dp)
-            .height(if (isOpen) 26.dp else 38.dp)
-            .alpha(if (enabled) 1f else 0.35f)
-            .clip(RoundedCornerShape(18.dp))
-            .clickable(enabled = enabled, role = Role.Button, onClickLabel = cancelLabel, onClick = onClick)
-            .semantics { contentDescription = cancelLabel },
+            .heightIn(min = 28.dp)
+            .alpha(if (enabled) 1f else 0.38f)
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Ic(Lucide.X, 15.dp, pal.ink2)
+        Text(
+            label,
+            style = T.s12.copy(fontSize = 12.sp),
+            color = p.ink2,
+            maxLines = 1,
+        )
     }
 }

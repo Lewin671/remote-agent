@@ -90,6 +90,7 @@ import io.github.lewin671.remoteagent.core.proto.SessionSharedFileItem
 import io.github.lewin671.remoteagent.core.proto.SessionSimpleCommandKind
 import io.github.lewin671.remoteagent.core.proto.SessionTimelineItem
 import io.github.lewin671.remoteagent.core.proto.SessionTimelineView
+import io.github.lewin671.remoteagent.core.proto.SessionTrayGroupKind
 import io.github.lewin671.remoteagent.core.proto.SessionViewModel
 import io.github.lewin671.remoteagent.core.proto.SessionWindowRequest
 import io.github.lewin671.remoteagent.core.sessionDraftScope
@@ -565,12 +566,20 @@ internal fun ChatPane(
     }
 
     val trayItems = vm.composer.pendingTray.orderedItemsList
+    var draftHasContent by remember(sid) { mutableStateOf(false) }
+    var editConflictReqId by remember(sid) { mutableStateOf<String?>(null) }
+    LaunchedEffect(editConflictReqId, trayItems) {
+        val cid = editConflictReqId
+        if (cid != null && trayItems.none { it.requestId == cid }) {
+            editConflictReqId = null
+        }
+    }
     val scope = rememberCoroutineScope()
     val atBottom by remember { derivedStateOf { !list.canScrollForward } }
     val dragged by list.interactionSource.collectIsDraggedAsState()
     LaunchedEffect(dragged, atBottom) { followState.observe(dragged, atBottom) }
     val follow = followState.on
-    val endIndex by rememberUpdatedState(items.size + 4)
+    val endIndex by rememberUpdatedState(items.size + 5)
     val ime = WindowInsets.ime.getBottom(LocalDensity.current)
 
     LaunchedEffect(
@@ -583,9 +592,9 @@ internal fun ChatPane(
         header.exited,
         header.computerOnline,
     ) {
-        if (follow && items.isNotEmpty()) list.scrollToItem(endIndex)
+        if (follow && (items.isNotEmpty() || trayItems.isNotEmpty())) list.scrollToItem(endIndex)
         if (follow) unseen.saw(items.size)
-        if (follow && items.isNotEmpty()) list.pinBottom({ endIndex }, { followState.on }, { list.moved() })
+        if (follow && (items.isNotEmpty() || trayItems.isNotEmpty())) list.pinBottom({ endIndex }, { followState.on }, { list.moved() })
     }
     LaunchedEffect(list) {
         snapshotFlow { list.layoutInfo.totalItemsCount to list.layoutInfo.viewportEndOffset }.collect { (count, _) ->
@@ -754,6 +763,27 @@ internal fun ChatPane(
                                 )
                             }
                         }
+                        if (vm.composer.trayVisible && vm.composer.pendingTray.totalCount > 0) {
+                            item(key = "pending-stream") {
+                                PendingTray(
+                                    tray = vm.composer.pendingTray,
+                                    onTerminal = if (header.exited) null else onTerminal,
+                                    onCancelItem = { remote.cancelTrayItem(sid, it) },
+                                    onIgnoreItem = { remote.ignoreTrayItem(sid, it) },
+                                    onPromoteItem = { remote.promoteTrayItem(sid, it) },
+                                    onRestoreItem = { reqId ->
+                                        if (draftHasContent) {
+                                            editConflictReqId = reqId
+                                        } else {
+                                            remote.restoreTrayItem(sid, reqId, replaceDraft = false)
+                                        }
+                                    },
+                                    onRetryItem = { remote.retryTrayItem(sid, it) },
+                                    onResumeItem = { remote.resumeTrayItem(sid, it) },
+                                    onCancelAllPaused = { remote.cancelAllPaused(sid) },
+                                )
+                            }
+                        }
                         item(key = "end-spacer") { Spacer(Modifier.height(8.dp)) }
                     }
                 }
@@ -786,7 +816,61 @@ internal fun ChatPane(
                 onQuestion = { qid -> nav.question(sid, qid) },
                 onApproval = { aid -> nav.approval(sid, aid) },
                 onSent = followState::sent,
+                onDraftHasContent = { draftHasContent = it },
+                onEditLatest = {
+                    val latest = trayItems.lastOrNull { it ->
+                        it.canRestore && !it.restoreDisabled &&
+                            (it.group != SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_UNSURE || it.restoredFromCrash)
+                    }
+                    if (latest != null) {
+                        remote.restoreTrayItem(sid, latest.requestId, replaceDraft = false)
+                    }
+                },
             )
+        }
+        val conflictId = editConflictReqId
+        if (conflictId != null) {
+            EditConflictDialog(
+                onMerge = {
+                    editConflictReqId = null
+                    remote.restoreTrayItem(sid, conflictId, replaceDraft = false)
+                },
+                onReplace = {
+                    editConflictReqId = null
+                    remote.restoreTrayItem(sid, conflictId, replaceDraft = true)
+                },
+                onDismiss = { editConflictReqId = null },
+            )
+        }
+    }
+}
+
+@Composable
+private fun EditConflictDialog(
+    onMerge: () -> Unit,
+    onReplace: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val copy = uiText()
+    DialogCard(onDismiss = onDismiss) {
+        Text(
+            copy(UiMessages.queueEditConflictTitle()),
+            style = T.s17b,
+            color = pal.ink,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+        )
+        Text(
+            copy(UiMessages.queueEditConflictBody()),
+            style = T.s15,
+            color = pal.ink2,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp),
+        )
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            PillButton(copy(UiMessages.queueEditConflictMerge()), onMerge, Modifier.fillMaxWidth(), ButtonKind.INK)
+            PillButton(copy(UiMessages.queueEditConflictReplace()), onReplace, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)
+            PillButton(copy(UiMessages.commonCancel()), onDismiss, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)
         }
     }
 }
@@ -800,6 +884,8 @@ private fun BottomArea(
     onQuestion: (String) -> Unit,
     onApproval: (String) -> Unit,
     onSent: () -> Unit,
+    onDraftHasContent: (Boolean) -> Unit = {},
+    onEditLatest: () -> Unit = {},
 ) {
     val p = pal
     val remote = LocalRemote.current
@@ -848,7 +934,15 @@ private fun BottomArea(
     }
 
     if (!dockDenying) {
-        Composer(sid = sid, vm = vm, onSent = onSent, onFocus = {}, onTerminal = onTerminal, demoted = showDock && dockOpen)
+        Composer(
+            sid = sid,
+            vm = vm,
+            onSent = onSent,
+            onFocus = {},
+            onDraftHasContent = onDraftHasContent,
+            onEditLatest = onEditLatest,
+            demoted = showDock && dockOpen,
+        )
     }
 }
 
@@ -884,7 +978,8 @@ internal fun Composer(
     vm: SessionViewModel,
     onSent: () -> Unit,
     onFocus: (Boolean) -> Unit,
-    onTerminal: (() -> Unit)? = null,
+    onDraftHasContent: (Boolean) -> Unit = {},
+    onEditLatest: () -> Unit = {},
     demoted: Boolean = false,
 ) {
     val copy = uiText()
@@ -926,12 +1021,21 @@ internal fun Composer(
     }
 
     val placeholder = uiText(composer.placeholder)
-    val hasPendingTray = composer.trayVisible
-    val ime = WindowInsets.ime
-    val density = LocalDensity.current
-    val imeOpen by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
-    val compactWidth = LocalConfiguration.current.screenWidthDp < 600
     val hasDraftContent = text.isNotBlank() || draft.itemsCount > 0 || draft.hasPendingPicks
+    SideEffect { onDraftHasContent(hasDraftContent) }
+
+    val altMode = composer.alternateSendMode
+    val hasAltMode = altMode != SendMode.SEND_MODE_UNSPECIFIED
+    val altLabel = if (altMode == SendMode.SEND_MODE_STEER) {
+        copy(UiMessages.composerAltSteer())
+    } else {
+        copy(UiMessages.composerAltQueue())
+    }
+    val waitNote = if (composer.imagesWaitIdle && composer.hasImagesWaitIdleText()) {
+        uiText(composer.imagesWaitIdleText)
+    } else {
+        ""
+    }
 
     ComposeBox(
         text = text,
@@ -945,7 +1049,10 @@ internal fun Composer(
         fileMetadataNotice = uiText(draft.fileMetadataNotice),
         plusEnabled = draft.canAttach,
         focusRequester = composerFocus,
-        onQueue = if (composer.supportsQueueMode && composer.hasActiveTurn) ({ send(SendMode.SEND_MODE_QUEUE) }) else null,
+        waitNote = waitNote,
+        onAlternateSend = if (hasAltMode) ({ send(altMode) }) else null,
+        alternateSendLabel = if (hasAltMode) altLabel else "",
+        onEditLatest = onEditLatest,
         onInterrupt = if (composer.interruptVisible) ({
             remote.sessionSimpleCommand(sid, SessionSimpleCommandKind.SESSION_SIMPLE_COMMAND_KIND_INTERRUPT)
         }) else null,
@@ -953,22 +1060,6 @@ internal fun Composer(
         hasDraft = hasDraftContent,
         demoted = demoted,
         onFocus = onFocus,
-        hasPendingTray = hasPendingTray,
-        pendingTray = if (hasPendingTray) ({
-            PendingTray(
-                tray = composer.pendingTray,
-                keyboardCollapsed = imeOpen && compactWidth,
-                onTerminal = onTerminal,
-                onCancelItem = { remote.cancelTrayItem(sid, it) },
-                onIgnoreItem = { remote.ignoreTrayItem(sid, it) },
-                onPromoteItem = { remote.promoteTrayItem(sid, it) },
-                onRestoreItem = { reqId -> remote.restoreTrayItem(sid, reqId) },
-                onRetryItem = { remote.retryTrayItem(sid, it) },
-                onResumeItem = { remote.resumeTrayItem(sid, it) },
-                onCancelAllPaused = { remote.cancelAllPaused(sid) },
-                onUndo = { remote.undoCancel(sid) },
-            )
-        }) else null,
         top = { AttachmentDraftStrip(draft = draft, scope = scope, remote = remote) },
     )
     if (composer.hasInterruptError()) {

@@ -166,6 +166,9 @@ type State struct {
 	// UILocale stores the shell's active BCP 47 UI locale tag (empty defaults to "zh-CN").
 	UILocale string
 
+	// RunningSendMode stores the device-local default send mode while a turn is running.
+	RunningSendMode corev1.RunningSendPreference
+
 	// DirectReportFn returns the live direct-path preference & report when transport is owned by Core.
 	DirectReportFn func(machineID string) (enabled bool, report *corev1.DirectRouteReport, ok bool)
 
@@ -194,6 +197,7 @@ func NewState(w *world.State) *State {
 		UsageUI:         make(map[string]*UsageUIState),
 		NewSessions:     make(map[string]*NewSessionDraft),
 		Schedules:       NewScheduleState(),
+		RunningSendMode: corev1.RunningSendPreference_RUNNING_SEND_PREFERENCE_STEER,
 	}
 }
 

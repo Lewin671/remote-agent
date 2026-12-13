@@ -1344,6 +1344,106 @@ public  final class SessionTrayItemView extends
     restoreDisabled_ = false;
   }
 
+  public static final int IS_HELD_FIELD_NUMBER = 40;
+  private boolean isHeld_;
+  /**
+   * <code>bool is_held = 40 [json_name = "isHeld"];</code>
+   * @return The isHeld.
+   */
+  @java.lang.Override
+  public boolean getIsHeld() {
+    return isHeld_;
+  }
+  /**
+   * <code>bool is_held = 40 [json_name = "isHeld"];</code>
+   * @param value The isHeld to set.
+   */
+  private void setIsHeld(boolean value) {
+    
+    isHeld_ = value;
+  }
+  /**
+   * <code>bool is_held = 40 [json_name = "isHeld"];</code>
+   */
+  private void clearIsHeld() {
+
+    isHeld_ = false;
+  }
+
+  public static final int STATUS_TEXT_FIELD_NUMBER = 41;
+  private io.github.lewin671.remoteagent.core.proto.Text statusText_;
+  /**
+   * <code>.remoteagent.core.v1.Text status_text = 41 [json_name = "statusText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasStatusText() {
+    return ((bitField0_ & 0x00000010) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text status_text = 41 [json_name = "statusText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getStatusText() {
+    return statusText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : statusText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text status_text = 41 [json_name = "statusText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setStatusText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    statusText_ = value;
+    bitField0_ |= 0x00000010;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text status_text = 41 [json_name = "statusText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeStatusText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (statusText_ != null &&
+        statusText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      statusText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(statusText_).mergeFrom(value).buildPartial();
+    } else {
+      statusText_ = value;
+    }
+    bitField0_ |= 0x00000010;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text status_text = 41 [json_name = "statusText"];</code>
+   */
+  private void clearStatusText() {
+    statusText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000010);
+  }
+
+  public static final int IMAGES_WAIT_IDLE_FIELD_NUMBER = 42;
+  private boolean imagesWaitIdle_;
+  /**
+   * <code>bool images_wait_idle = 42 [json_name = "imagesWaitIdle"];</code>
+   * @return The imagesWaitIdle.
+   */
+  @java.lang.Override
+  public boolean getImagesWaitIdle() {
+    return imagesWaitIdle_;
+  }
+  /**
+   * <code>bool images_wait_idle = 42 [json_name = "imagesWaitIdle"];</code>
+   * @param value The imagesWaitIdle to set.
+   */
+  private void setImagesWaitIdle(boolean value) {
+    
+    imagesWaitIdle_ = value;
+  }
+  /**
+   * <code>bool images_wait_idle = 42 [json_name = "imagesWaitIdle"];</code>
+   */
+  private void clearImagesWaitIdle() {
+
+    imagesWaitIdle_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SessionTrayItemView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -2816,6 +2916,109 @@ public  final class SessionTrayItemView extends
       return this;
     }
 
+    /**
+     * <code>bool is_held = 40 [json_name = "isHeld"];</code>
+     * @return The isHeld.
+     */
+    @java.lang.Override
+    public boolean getIsHeld() {
+      return instance.getIsHeld();
+    }
+    /**
+     * <code>bool is_held = 40 [json_name = "isHeld"];</code>
+     * @param value The isHeld to set.
+     * @return This builder for chaining.
+     */
+    public Builder setIsHeld(boolean value) {
+      copyOnWrite();
+      instance.setIsHeld(value);
+      return this;
+    }
+    /**
+     * <code>bool is_held = 40 [json_name = "isHeld"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearIsHeld() {
+      copyOnWrite();
+      instance.clearIsHeld();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text status_text = 41 [json_name = "statusText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasStatusText() {
+      return instance.hasStatusText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text status_text = 41 [json_name = "statusText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getStatusText() {
+      return instance.getStatusText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text status_text = 41 [json_name = "statusText"];</code>
+     */
+    public Builder setStatusText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setStatusText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text status_text = 41 [json_name = "statusText"];</code>
+     */
+    public Builder setStatusText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setStatusText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text status_text = 41 [json_name = "statusText"];</code>
+     */
+    public Builder mergeStatusText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeStatusText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text status_text = 41 [json_name = "statusText"];</code>
+     */
+    public Builder clearStatusText() {  copyOnWrite();
+      instance.clearStatusText();
+      return this;
+    }
+
+    /**
+     * <code>bool images_wait_idle = 42 [json_name = "imagesWaitIdle"];</code>
+     * @return The imagesWaitIdle.
+     */
+    @java.lang.Override
+    public boolean getImagesWaitIdle() {
+      return instance.getImagesWaitIdle();
+    }
+    /**
+     * <code>bool images_wait_idle = 42 [json_name = "imagesWaitIdle"];</code>
+     * @param value The imagesWaitIdle to set.
+     * @return This builder for chaining.
+     */
+    public Builder setImagesWaitIdle(boolean value) {
+      copyOnWrite();
+      instance.setImagesWaitIdle(value);
+      return this;
+    }
+    /**
+     * <code>bool images_wait_idle = 42 [json_name = "imagesWaitIdle"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearImagesWaitIdle() {
+      copyOnWrite();
+      instance.clearImagesWaitIdle();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionTrayItemView)
   }
   @java.lang.Override
@@ -2869,14 +3072,17 @@ public  final class SessionTrayItemView extends
             "openTerminalDisabled_",
             "promoteDisabled_",
             "restoreDisabled_",
+            "isHeld_",
+            "statusText_",
+            "imagesWaitIdle_",
           };
           java.lang.String info =
-              "\u0000#\u0000\u0001\u0001\'#\u0000\u0003\u0000\u0001\u0208\u0002\u0208\u0003\f\u0004" +
+              "\u0000&\u0000\u0001\u0001*&\u0000\u0003\u0000\u0001\u0208\u0002\u0208\u0003\f\u0004" +
               "\f\u0006\u0004\u0007\u0007\b\u0208\t\u1009\u0000\n\u0007\u000b\u0004\u000e\u021a" +
               "\u000f\u021a\u0010\f\u0011\u1009\u0001\u0012\u0007\u0013\u0007\u0014\u0007\u0015" +
               "\u0007\u0016\u0007\u0017\u0007\u0018\u0007\u0019\u0007\u001a\u0007\u001b\u0007\u001c" +
               "\u001b\u001d\u0007\u001e\u1009\u0002\u001f\u1009\u0003 \u0007!\u0007\"\u0007#\u0007" +
-              "$\u0007&\u0007\'\u0007";
+              "$\u0007&\u0007\'\u0007(\u0007)\u1009\u0004*\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

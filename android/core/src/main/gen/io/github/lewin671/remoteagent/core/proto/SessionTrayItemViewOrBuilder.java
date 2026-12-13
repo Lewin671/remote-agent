@@ -318,4 +318,27 @@ public interface SessionTrayItemViewOrBuilder extends
    * @return The restoreDisabled.
    */
   boolean getRestoreDisabled();
+
+  /**
+   * <code>bool is_held = 40 [json_name = "isHeld"];</code>
+   * @return The isHeld.
+   */
+  boolean getIsHeld();
+
+  /**
+   * <code>.remoteagent.core.v1.Text status_text = 41 [json_name = "statusText"];</code>
+   * @return Whether the statusText field is set.
+   */
+  boolean hasStatusText();
+  /**
+   * <code>.remoteagent.core.v1.Text status_text = 41 [json_name = "statusText"];</code>
+   * @return The statusText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getStatusText();
+
+  /**
+   * <code>bool images_wait_idle = 42 [json_name = "imagesWaitIdle"];</code>
+   * @return The imagesWaitIdle.
+   */
+  boolean getImagesWaitIdle();
 }

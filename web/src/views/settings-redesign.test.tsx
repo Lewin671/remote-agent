@@ -182,7 +182,13 @@ describe("Settings home redesign (4 groups + separated danger card)", () => {
     expect(onOpenConnCheck).toHaveBeenCalledTimes(1);
 
     const radios = [...host.querySelectorAll<HTMLButtonElement>('[role="radiogroup"] [role="radio"]')];
-    expect(radios.map((x) => x.textContent)).toEqual([message("settings.theme_auto"), message("settings.light"), message("settings.dark")]);
+    expect(radios.map((x) => x.textContent)).toEqual([
+      message("settings.theme_auto"),
+      message("settings.light"),
+      message("settings.dark"),
+      message("settings.running_send_steer"),
+      message("settings.running_send_queue"),
+    ]);
   });
 
   it("renders empty computer state card with authority CTA vs member guidance", async () => {

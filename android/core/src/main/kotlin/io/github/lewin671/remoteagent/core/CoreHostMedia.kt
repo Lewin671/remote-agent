@@ -337,8 +337,15 @@ sealed interface CoreHostMediaOps {
         setSession(SessionEvent.newBuilder().setSessionPromoteTrayItem(SessionTrayItemAction.newBuilder().setSessionId(sessionId).setRequestId(requestId)))
     }
 
-    fun restoreTrayItem(sessionId: String, requestId: String) = host.send {
-        setSession(SessionEvent.newBuilder().setSessionRestoreTrayItem(SessionTrayItemAction.newBuilder().setSessionId(sessionId).setRequestId(requestId)))
+    fun restoreTrayItem(sessionId: String, requestId: String, replaceDraft: Boolean = false) = host.send {
+        setSession(
+            SessionEvent.newBuilder().setSessionRestoreTrayItem(
+                SessionTrayItemAction.newBuilder()
+                    .setSessionId(sessionId)
+                    .setRequestId(requestId)
+                    .setReplaceDraft(replaceDraft),
+            ),
+        )
     }
 
     fun retryTrayItem(sessionId: String, requestId: String) = host.send {

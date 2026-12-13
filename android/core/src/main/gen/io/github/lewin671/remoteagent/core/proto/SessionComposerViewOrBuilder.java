@@ -188,4 +188,32 @@ public interface SessionComposerViewOrBuilder extends
    * @return The showDisabledReason.
    */
   boolean getShowDisabledReason();
+
+  /**
+   * <code>bool images_wait_idle = 21 [json_name = "imagesWaitIdle"];</code>
+   * @return The imagesWaitIdle.
+   */
+  boolean getImagesWaitIdle();
+
+  /**
+   * <code>.remoteagent.core.v1.Text images_wait_idle_text = 22 [json_name = "imagesWaitIdleText"];</code>
+   * @return Whether the imagesWaitIdleText field is set.
+   */
+  boolean hasImagesWaitIdleText();
+  /**
+   * <code>.remoteagent.core.v1.Text images_wait_idle_text = 22 [json_name = "imagesWaitIdleText"];</code>
+   * @return The imagesWaitIdleText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getImagesWaitIdleText();
+
+  /**
+   * <code>.remoteagent.v1.SendMode alternate_send_mode = 23 [json_name = "alternateSendMode"];</code>
+   * @return The enum numeric value on the wire for alternateSendMode.
+   */
+  int getAlternateSendModeValue();
+  /**
+   * <code>.remoteagent.v1.SendMode alternate_send_mode = 23 [json_name = "alternateSendMode"];</code>
+   * @return The alternateSendMode.
+   */
+  io.github.lewin671.remoteagent.proto.SendMode getAlternateSendMode();
 }

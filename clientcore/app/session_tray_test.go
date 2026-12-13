@@ -470,7 +470,7 @@ func TestPromoteTrayItemThreeOutcomes(t *testing.T) {
 	}
 }
 
-func TestRestoreCancelAllUndoTimerAndAttachmentRetention(t *testing.T) {
+func TestRestoreCancelAllNoUndoAndReplaceDraft(t *testing.T) {
 	c, sessID := bootstrapTrayApp(t, v1.Agent_AGENT_CLAUDE, v1.SessionStatus_SESSION_STATUS_RUNNING, true)
 
 	// Populate one paused message WITH attachments and one text-only paused message via stream events.
@@ -489,7 +489,7 @@ func TestRestoreCancelAllUndoTimerAndAttachmentRetention(t *testing.T) {
 		},
 	})
 
-	// CancelAllPaused -> cancels both; when both succeed, Undo bar shows count=2 and att-1 remains retained.
+	// CancelAllPaused -> cancels both immediately with NO 5s Undo bar or timer.
 	cancelAllBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_200,
 		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionCancelAllPaused{
@@ -500,63 +500,39 @@ func TestRestoreCancelAllUndoTimerAndAttachmentRetention(t *testing.T) {
 	if len(cCmds) != 2 {
 		t.Fatalf("expected 2 CancelInput commands for CancelAllPaused, got %d", len(cCmds))
 	}
-	u1Batch := dispatchExecutedOutcome(c, 1_791_078_060_210, cCmds[0], "")
-	if findScheduleTimer(u1Batch, corev1.TimerKind_TIMER_KIND_SESSION_UNDO) == nil {
-		t.Fatalf("expected 5s TIMER_KIND_SESSION_UNDO scheduled")
+	if u1Batch := dispatchExecutedOutcome(c, 1_791_078_060_210, cCmds[0], ""); findScheduleTimer(u1Batch, corev1.TimerKind_TIMER_KIND_SESSION_UNDO) != nil {
+		t.Fatalf("did not expect undo timer scheduled on delete")
 	}
-	u2Batch := dispatchExecutedOutcome(c, 1_791_078_060_220, cCmds[1], "")
-	undoTimer := findScheduleTimer(u2Batch, corev1.TimerKind_TIMER_KIND_SESSION_UNDO)
-	if undoTimer == nil || undoTimer.DelayMs != 5000 {
-		t.Fatalf("expected 5000ms undo timer reset, got %+v", undoTimer)
+	if u2Batch := dispatchExecutedOutcome(c, 1_791_078_060_220, cCmds[1], ""); findScheduleTimer(u2Batch, corev1.TimerKind_TIMER_KIND_SESSION_UNDO) != nil {
+		t.Fatalf("did not expect undo timer scheduled on delete")
 	}
-	// Stream reports them canceled.
 	appendStreamEvents(c, sessID, 1_791_078_060_230, []*v1.Event{
 		{Seq: 4, Kind: &v1.Event_InputState{InputState: &v1.InputState{RequestId: "att-1", Status: v1.InputStatus_INPUT_STATUS_CANCELED}}},
 		{Seq: 5, Kind: &v1.Event_InputState{InputState: &v1.InputState{RequestId: "txt-2", Status: v1.InputStatus_INPUT_STATUS_CANCELED}}},
 	})
 
-	vmUndo := viewSession(t, c, sessID)
-	if len(vmUndo.GetTimeline().GetItems()) != 1 {
-		t.Fatalf("non-exited cancellations must NOT add timeline notices, got %+v", vmUndo.GetTimeline().GetItems())
+	vmAfter := viewSession(t, c, sessID)
+	if len(vmAfter.GetTimeline().GetItems()) != 1 {
+		t.Fatalf("non-exited cancellations must NOT add timeline notices, got %+v", vmAfter.GetTimeline().GetItems())
 	}
-	trayUndo := vmUndo.GetComposer().GetPendingTray()
-	if !trayUndo.GetUndo().GetVisible() || trayUndo.GetUndo().GetCount() != 2 || trayUndo.GetUndo().GetLabel().GetKey() != text.KeyQueueCanceledCount {
-		t.Fatalf("expected undo bar with count=2, got %+v", trayUndo.GetUndo())
+	if vmAfter.GetComposer().GetPendingTray().GetUndo().GetVisible() {
+		t.Fatalf("expected no undo bar after delete, got %+v", vmAfter.GetComposer().GetPendingTray().GetUndo())
 	}
-	if ids := vmUndo.GetComposer().GetRetainedAttachmentRequestIds(); len(ids) != 1 || ids[0] != "att-1" {
-		t.Fatalf("expected [att-1] retained during 5s undo window, got %+v", ids)
-	}
-
-	// UndoCancel -> Core handles att-1 resend directly (fails explicitly with missing local outbox copy)
-	// AND dispatches direct QUEUE Send for txt-2.
-	undoBatch := c.Dispatch(&corev1.Event{
-		NowMs: 1_791_078_061_000,
-		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionUndoCancel{
-			SessionUndoCancel: &corev1.SessionTraySessionAction{SessionId: sessID},
-		}}},
-	})
-	if !hasCancelTimer(undoBatch, corev1.TimerKind_TIMER_KIND_SESSION_UNDO) {
-		t.Fatalf("expected TIMER_KIND_SESSION_UNDO canceled on undo")
-	}
-	undoSendCmds := extractSendCommands(undoBatch)
-	if len(undoSendCmds) != 1 || undoSendCmds[0].cmd.GetSend().GetText() != "second paused" || undoSendCmds[0].cmd.GetSend().GetMode() != v1.SendMode_SEND_MODE_QUEUE {
-		t.Fatalf("expected direct QUEUE Send for text-only undo item, got %+v", undoSendCmds)
-	}
-	// att-1 had no Core outbox local copy, so Core surfaces an explicit failed row in the pending tray.
-	trayAfterUndo := viewSession(t, c, sessID).GetComposer().GetPendingTray()
-	var sawFailedMissing bool
-	for _, it := range trayAfterUndo.GetOrderedItems() {
-		if it.GetGroup() == corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_FAILED && it.GetText() == "check screenshot" {
-			sawFailedMissing = true
-		}
-	}
-	if !sawFailedMissing {
-		t.Fatalf("expected failed tray item for attachment undo without local outbox copy, got %+v", trayAfterUndo.GetOrderedItems())
+	if ids := vmAfter.GetComposer().GetRetainedAttachmentRequestIds(); len(ids) != 0 {
+		t.Fatalf("expected no retained attachments after delete, got %+v", ids)
 	}
 
-	// Simulate a queued item and verify CancelInput failure vs success on SessionRestoreTrayItem.
+	// Simulate a queued item and verify CancelInput failure vs success on SessionRestoreTrayItem (merge & replace).
 	appendStreamEvents(c, sessID, 1_791_078_061_120, []*v1.Event{
 		{Seq: 6, Kind: &v1.Event_InputState{InputState: &v1.InputState{RequestId: "queued-txt-2", Status: v1.InputStatus_INPUT_STATUS_QUEUED, Text: "restore me", Mode: v1.SendMode_SEND_MODE_QUEUE}}},
+		{Seq: 7, Kind: &v1.Event_InputState{InputState: &v1.InputState{RequestId: "queued-txt-3", Status: v1.InputStatus_INPUT_STATUS_QUEUED, Text: "replace me", Mode: v1.SendMode_SEND_MODE_QUEUE}}},
+	})
+	scope := &corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION, Id: sessID}
+	c.Dispatch(&corev1.Event{
+		NowMs: 1_791_078_061_130,
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{
+			DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "existing draft"},
+		}}},
 	})
 	restoreFailBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_150,
@@ -569,22 +545,37 @@ func TestRestoreCancelAllUndoTimerAndAttachmentRetention(t *testing.T) {
 	if effs := dispatchExecutedOutcome(c, 1_791_078_061_160, rCmd, "busy").GetEffects(); hasRestoreEffect(effs) {
 		t.Fatalf("must NOT restore composer when CancelInput fails")
 	}
-	// Restore retry succeeds -> emits SessionRestoreComposerEffect and puts text back into Core draft.
+	// Restore retry with ReplaceDraft=false merges with existing draft text.
 	restoreOkBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_200,
 		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRestoreTrayItem{
-			SessionRestoreTrayItem: &corev1.SessionTrayItemAction{SessionId: sessID, RequestId: "queued-txt-2"},
+			SessionRestoreTrayItem: &corev1.SessionTrayItemAction{SessionId: sessID, RequestId: "queued-txt-2", ReplaceDraft: false},
 		}}},
 	})
 	restoreSettled := dispatchExecutedOutcome(c, 1_791_078_061_210, extractCancelCommands(restoreOkBatch)[0], "")
 	if !hasRestoreEffect(restoreSettled.GetEffects()) {
 		t.Fatalf("expected SessionRestoreComposerEffect after CancelInput succeeded")
 	}
-	if got := viewSession(t, c, sessID).GetComposer().GetDraft().GetText(); got != "restore me" {
-		t.Fatalf("expected restored draft text %q, got %q", "restore me", got)
+	if got := viewSession(t, c, sessID).GetComposer().GetDraft().GetText(); got != "existing draft\nrestore me" {
+		t.Fatalf("expected merged draft text %q, got %q", "existing draft\nrestore me", got)
 	}
 
-	// Cancel another item then fire 5s TIMER_KIND_SESSION_UNDO -> Undo disappears.
+	// Restore with ReplaceDraft=true replaces existing draft text cleanly.
+	replaceBatch := c.Dispatch(&corev1.Event{
+		NowMs: 1_791_078_061_250,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRestoreTrayItem{
+			SessionRestoreTrayItem: &corev1.SessionTrayItemAction{SessionId: sessID, RequestId: "queued-txt-3", ReplaceDraft: true},
+		}}},
+	})
+	replaceSettled := dispatchExecutedOutcome(c, 1_791_078_061_260, extractCancelCommands(replaceBatch)[0], "")
+	if !hasRestoreEffect(replaceSettled.GetEffects()) {
+		t.Fatalf("expected SessionRestoreComposerEffect after ReplaceDraft cancel succeeded")
+	}
+	if got := viewSession(t, c, sessID).GetComposer().GetDraft().GetText(); got != "replace me" {
+		t.Fatalf("expected replaced draft text %q, got %q", "replace me", got)
+	}
+
+	// Deleting a local failed item immediately removes it with NO undo bar.
 	cFail := sendDraftMsg(t, c, 1_791_078_061_300, sessID, "fail local", v1.SendMode_SEND_MODE_QUEUE)
 	failDc := extractSendCommands(cFail)[0]
 	failReqID := failDc.cmd.GetSend().GetRequestId()
@@ -595,22 +586,137 @@ func TestRestoreCancelAllUndoTimerAndAttachmentRetention(t *testing.T) {
 			SessionCancelTrayItem: &corev1.SessionTrayItemAction{SessionId: sessID, RequestId: failReqID},
 		}}},
 	})
-	undoExpTimer := findScheduleTimer(cancelLocalBatch, corev1.TimerKind_TIMER_KIND_SESSION_UNDO)
-	if undoExpTimer == nil || !viewSession(t, c, sessID).GetComposer().GetPendingTray().GetUndo().GetVisible() {
-		t.Fatalf("expected undo visible after dismissing local failed item")
+	if findScheduleTimer(cancelLocalBatch, corev1.TimerKind_TIMER_KIND_SESSION_UNDO) != nil {
+		t.Fatalf("did not expect undo timer on local failed delete")
 	}
-	c.Dispatch(&corev1.Event{
-		NowMs: 1_791_078_066_320,
-		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
-			TimerFired: &corev1.TimerFiredEvent{TimerId: undoExpTimer.TimerId, Kind: corev1.TimerKind_TIMER_KIND_SESSION_UNDO, Key: sessID},
-		}}},
-	})
 	vmExp := viewSession(t, c, sessID)
 	if vmExp.GetComposer().GetPendingTray().GetUndo().GetVisible() {
-		t.Fatalf("expected undo hidden after 5s timer")
+		t.Fatalf("expected no undo bar after deleting local failed item")
 	}
-	if len(vmExp.GetComposer().GetRetainedAttachmentRequestIds()) != 0 {
-		t.Fatalf("expected retained attachments cleared after undo expires, got %+v", vmExp.GetComposer().GetRetainedAttachmentRequestIds())
+}
+
+func TestRunningSendPrefAntigravityImagesAndInputWait(t *testing.T) {
+	st := screens.NewState(nil)
+	st.Cal.NowMs = 1_791_078_060_000
+	ls := &lists.Session{
+		ID:        "s-agy",
+		MachineID: "m1",
+		Info: &v1.Session{
+			Id:        "s-agy",
+			Agent:     v1.Agent_AGENT_ANTIGRAVITY,
+			Status:    v1.SessionStatus_SESSION_STATUS_RUNNING,
+			InputWait: "draft",
+		},
+	}
+	draftWithImage := &corev1.AttachmentDraftView{
+		Images: []*corev1.AttachmentDraftItemView{{ItemId: "img-1"}},
+	}
+	st.DraftViewFn = func(_ *corev1.DraftScope) *corev1.AttachmentDraftView { return draftWithImage }
+	in := world.SessionSnapshot{
+		Found:        true,
+		Loaded:       true,
+		Conn:         lists.ConnConnected,
+		Machine:      &lists.Machine{ID: "m1", Online: true},
+		Session:      ls,
+		ThisDeviceID: "dev-self",
+		Projection: &projection.State{
+			Running: true,
+			PendingInputs: []*projection.PendingInput{
+				// Held by CLI: must NOT get InputWait("draft").
+				{RequestId: "held-1", Text: "already in cli", Mode: v1.SendMode_SEND_MODE_STEER, Held: true},
+				// First daemon-queued non-held steer: MUST get InputWait("draft") and ShowSpinner=false.
+				{RequestId: "steer-head", Text: "waiting on terminal draft", Mode: v1.SendMode_SEND_MODE_STEER},
+				// Second daemon-queued steer: must NOT duplicate InputWait.
+				{RequestId: "steer-2", Text: "second steer", Mode: v1.SendMode_SEND_MODE_STEER},
+				// Queued image item during running Antigravity turn: ImagesWaitIdle=true, CanPromote=false.
+				{RequestId: "q-img", Text: "image queued", Mode: v1.SendMode_SEND_MODE_QUEUE},
+			},
+			Inputs: []*projection.InputProjection{
+				{RequestId: "q-img", Accepted: &projection.AcceptedInput{Text: "image queued", ImageIds: []string{"im-1"}}},
+			},
+		},
+	}
+	ui := screens.NewSessionUIState()
+	ui.LocalContents["q-img"] = &screens.LocalSentContent{RequestID: "q-img", Text: "image queued", ImageIDs: []string{"im-1"}}
+
+	vm := screens.BuildSessionView(in, st, &corev1.SessionScreenRequest{SessionId: "s-agy"}, ui)
+	comp := vm.GetComposer()
+	if !comp.GetImagesWaitIdle() || comp.GetImagesWaitIdleText().GetKey() != text.KeyComposerImagesWaitIdleNote {
+		t.Fatalf("expected ImagesWaitIdle notice for running Antigravity image draft, got %+v", comp)
+	}
+	if comp.GetDefaultSendMode() != v1.SendMode_SEND_MODE_QUEUE || comp.GetAlternateSendMode() != v1.SendMode_SEND_MODE_UNSPECIFIED {
+		t.Fatalf("expected QUEUE default and no alternate mode for Antigravity image draft, got default=%v alt=%v", comp.GetDefaultSendMode(), comp.GetAlternateSendMode())
+	}
+	if comp.GetPlaceholder().GetKey() != text.KeyComposerRunningQueuePlaceholder {
+		t.Fatalf("expected running_queue_placeholder, got %+v", comp.GetPlaceholder())
+	}
+
+	byID := map[string]*corev1.SessionTrayItemView{}
+	for _, it := range comp.GetPendingTray().GetOrderedItems() {
+		byID[it.GetRequestId()] = it
+	}
+	if !byID["held-1"].GetIsHeld() || byID["held-1"].GetStatusText().GetKey() != text.KeyQueueStatusSteer || !byID["held-1"].GetShowSpinner() {
+		t.Fatalf("expected held-1 to be held with normal steer status, got %+v", byID["held-1"])
+	}
+	if byID["steer-head"].GetIsHeld() || byID["steer-head"].GetStatusText().GetKey() != text.KeyQueueWaitTerminalDraft || byID["steer-head"].GetShowSpinner() {
+		t.Fatalf("expected steer-head to show terminal draft wait without spinner, got %+v", byID["steer-head"])
+	}
+	if byID["steer-2"].GetStatusText().GetKey() != text.KeyQueueStatusSteer || !byID["steer-2"].GetShowSpinner() {
+		t.Fatalf("expected steer-2 not to duplicate wait reason, got %+v", byID["steer-2"])
+	}
+	if !byID["q-img"].GetImagesWaitIdle() || byID["q-img"].GetCanPromote() || byID["q-img"].GetStatusText().GetKey() != text.KeyQueueStatusImageWaitIdle {
+		t.Fatalf("expected q-img to report ImagesWaitIdle without CanPromote, got %+v", byID["q-img"])
+	}
+
+	// Text-only draft with device preference = QUEUE -> DefaultSendMode=QUEUE, AlternateSendMode=STEER.
+	st.DraftViewFn = func(_ *corev1.DraftScope) *corev1.AttachmentDraftView { return &corev1.AttachmentDraftView{} }
+	st.RunningSendMode = corev1.RunningSendPreference_RUNNING_SEND_PREFERENCE_QUEUE
+	vmQ := screens.BuildSessionView(in, st, &corev1.SessionScreenRequest{SessionId: "s-agy"}, ui)
+	if vmQ.GetComposer().GetDefaultSendMode() != v1.SendMode_SEND_MODE_QUEUE ||
+		vmQ.GetComposer().GetAlternateSendMode() != v1.SendMode_SEND_MODE_STEER ||
+		vmQ.GetComposer().GetPlaceholder().GetKey() != text.KeyComposerRunningQueuePlaceholder {
+		t.Fatalf("expected QUEUE pref with STEER alternate, got %+v", vmQ.GetComposer())
+	}
+
+	// Text-only draft with device preference = STEER -> DefaultSendMode=STEER, AlternateSendMode=QUEUE.
+	st.RunningSendMode = corev1.RunningSendPreference_RUNNING_SEND_PREFERENCE_STEER
+	vmS := screens.BuildSessionView(in, st, &corev1.SessionScreenRequest{SessionId: "s-agy"}, ui)
+	if vmS.GetComposer().GetDefaultSendMode() != v1.SendMode_SEND_MODE_STEER ||
+		vmS.GetComposer().GetAlternateSendMode() != v1.SendMode_SEND_MODE_QUEUE ||
+		vmS.GetComposer().GetPlaceholder().GetKey() != text.KeyComposerRunningPlaceholder {
+		t.Fatalf("expected STEER pref with QUEUE alternate, got %+v", vmS.GetComposer())
+	}
+
+	// End-to-end SetRunningSendPrefEvent dispatch updates SettingsViewModel, SessionComposerView, and emits PersistClientPrefsEffect.
+	c, sessID := bootstrapTrayApp(t, v1.Agent_AGENT_ANTIGRAVITY, v1.SessionStatus_SESSION_STATUS_RUNNING, true)
+	prefBatch := c.Dispatch(&corev1.Event{
+		NowMs: 1_791_078_060_500,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_SetRunningSendPref{
+			SetRunningSendPref: &corev1.SetRunningSendPrefEvent{Mode: corev1.RunningSendPreference_RUNNING_SEND_PREFERENCE_QUEUE},
+		}}},
+	})
+	var persisted corev1.RunningSendPreference
+	var renderedSession bool
+	for _, eff := range prefBatch.GetEffects() {
+		if p := eff.GetStorage().GetPersistClientPrefs(); p != nil {
+			persisted = p.GetRunningSendMode()
+		}
+		for _, sc := range eff.GetLifecycle().GetRender().GetScreens() {
+			if sc == corev1.ScreenTarget_SCREEN_TARGET_SESSION {
+				renderedSession = true
+			}
+		}
+	}
+	if persisted != corev1.RunningSendPreference_RUNNING_SEND_PREFERENCE_QUEUE || !renderedSession {
+		t.Fatalf("expected PersistClientPrefs(QUEUE) and session render, persisted=%v renderedSession=%v", persisted, renderedSession)
+	}
+	setVM, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Settings{Settings: &corev1.SettingsScreenRequest{}}})
+	if err != nil || setVM.GetSettings().GetRunningSendMode() != corev1.RunningSendPreference_RUNNING_SEND_PREFERENCE_QUEUE {
+		t.Fatalf("expected SettingsViewModel.RunningSendMode=QUEUE, got %v (err=%v)", setVM.GetSettings().GetRunningSendMode(), err)
+	}
+	if vmSess := viewSession(t, c, sessID); vmSess.GetComposer().GetDefaultSendMode() != v1.SendMode_SEND_MODE_QUEUE ||
+		vmSess.GetComposer().GetAlternateSendMode() != v1.SendMode_SEND_MODE_STEER {
+		t.Fatalf("expected session composer to follow QUEUE pref, got %+v", vmSess.GetComposer())
 	}
 }
 

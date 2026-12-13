@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/attachments"
+	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
 	"github.com/Lewin671/remote-agent/clientcore/screens"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
@@ -142,6 +143,21 @@ func (c *Core) handleDraftSendSession(ctx *sync.StepContext, act *corev1.DraftSe
 	mode := act.Mode
 	if mode == v1.SendMode_SEND_MODE_UNSPECIFIED {
 		mode = v1.SendMode_SEND_MODE_STEER
+		if c.m.state.RunningSendMode == corev1.RunningSendPreference_RUNNING_SEND_PREFERENCE_QUEUE {
+			mode = v1.SendMode_SEND_MODE_QUEUE
+		}
+	}
+	if len(imageIDs) > 0 {
+		snap := c.m.sync.SessionSnapshot(sid)
+		if snap.Projection != nil && snap.Projection.Running {
+			var agent v1.Agent
+			if snap.Session != nil && snap.Session.Info != nil {
+				agent = snap.Session.Info.Agent
+			}
+			if lists.AgentInfo(agent).ImagesNeedIdle {
+				mode = v1.SendMode_SEND_MODE_QUEUE
+			}
+		}
 	}
 	reqID := c.m.sync.NextID(ctx)
 	sentText := d.text
@@ -968,10 +984,10 @@ func (c *Core) markOutgoingFailed(sid, reqID, errCode string, errText *corev1.Te
 
 // canPutBackRequest evaluates put-back preconditions (not restoring, capabilities with put_back=true, per-message limits)
 // BEFORE modifying the draft or canceling a server-backed message (docs/session-files.md:9).
-func (c *Core) canPutBackRequest(sid, reqID string, imgIDs, fileIDs []string) (*corev1.Text, bool) {
+func (c *Core) canPutBackRequest(sid, reqID string, imgIDs, fileIDs []string, replaceDraft bool) (*corev1.Text, bool) {
 	scope := &corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION, Id: sid}
 	d := c.ensureDraftState(scope)
-	if d.loadState == draftLoadLoading {
+	if d.loadState == draftLoadLoading || d.sending {
 		return attachments.RestoreWaitReason(), false
 	}
 
@@ -1029,6 +1045,9 @@ func (c *Core) canPutBackRequest(sid, reqID string, imgIDs, fileIDs []string) (*
 	caps, _ := c.resolveAttachmentCaps(machineID, true)
 	curImgs, curFiles := d.itemCounts()
 	resImgs, resFiles := d.reservedCounts()
+	if replaceDraft {
+		curImgs, curFiles = 0, 0
+	}
 	decisions, notice := attachments.EvaluateCandidates(caps, curImgs+resImgs, curFiles+resFiles, cands)
 	for _, dec := range decisions {
 		if dec != nil && !dec.Accepted {
@@ -1053,6 +1072,7 @@ func (c *Core) applyPutBackToDraft(
 	sid, reqID, restoredText string,
 	imgIDs, fileIDs []string,
 	alreadyCanceled bool,
+	replaceDraft bool,
 	effects *[]*corev1.Effect,
 ) {
 	scope := &corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION, Id: sid}
@@ -1060,7 +1080,7 @@ func (c *Core) applyPutBackToDraft(
 	d.activated = true
 	mgr := c.m.ensureAttachments()
 
-	if reason, ok := c.canPutBackRequest(sid, reqID, imgIDs, fileIDs); !ok {
+	if reason, ok := c.canPutBackRequest(sid, reqID, imgIDs, fileIDs, replaceDraft); !ok {
 		c.setDraftNotice(ctx, d, reason)
 		if alreadyCanceled {
 			// Server already canceled the message: never drop content!
@@ -1127,8 +1147,25 @@ func (c *Core) applyPutBackToDraft(
 		return
 	}
 
-	// 1. Merge text preserving what user already typed.
-	if restoredText != "" {
+	var oldRefs []string
+	if replaceDraft {
+		// Clear existing draft text & attachments before restoring the pending message.
+		for _, oldIt := range d.items {
+			if oldIt == nil {
+				continue
+			}
+			c.invalidateItem(ctx, attOwnerDraft, d.key, oldIt, true, effects)
+			oldRefs = append(oldRefs, oldIt.localRefs()...)
+		}
+		d.items = nil
+		d.original = false
+		d.viewerOpen = false
+		d.viewerIndex = 0
+		c.setDraftNotice(ctx, d, nil)
+		d.text = restoredText
+		d.textRev++
+	} else if restoredText != "" {
+		// 1. Merge text preserving what user already typed.
 		d.text = attachments.MergePutBackText(d.text, restoredText)
 		d.textRev++
 	}
@@ -1209,6 +1246,9 @@ func (c *Core) applyPutBackToDraft(
 				c.startDraftLoad(d, effects)
 			}
 		}
+	}
+	if len(oldRefs) > 0 {
+		c.releaseDraftLocalRefsAfterWrite(d, targetSeq, oldRefs, effects)
 	}
 	if outRec != nil {
 		// Drop from in-memory outbox & release transfer protection; defer disk deletion until draft load+write lands!
@@ -1293,7 +1333,7 @@ func (c *Core) handleDraftPutBackInput(ctx *sync.StepContext, act *corev1.DraftP
 	}
 
 	// Pre-check BEFORE removing/dismissing the failed record!
-	if reason, ok := c.canPutBackRequest(sid, reqID, imgIDs, fileIDs); !ok {
+	if reason, ok := c.canPutBackRequest(sid, reqID, imgIDs, fileIDs, false); !ok {
 		scope := &corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION, Id: sid}
 		d := c.ensureDraftState(scope)
 		c.setDraftNotice(ctx, d, reason)
@@ -1304,7 +1344,7 @@ func (c *Core) handleDraftPutBackInput(ctx *sync.StepContext, act *corev1.DraftP
 	var effects []*corev1.Effect
 	c.clearOutgoingAndSlot(ctx, store, ui, reqID, "", true)
 	ui.DismissedInputIDs[reqID] = true
-	c.applyPutBackToDraft(ctx, sid, reqID, textStr, imgIDs, fileIDs, false, &effects)
+	c.applyPutBackToDraft(ctx, sid, reqID, textStr, imgIDs, fileIDs, false, false, &effects)
 	pruneSessionLocalContents(ui, map[string]bool{}, activeInputSetFromSnap(snap, ui))
 	store.pendingDirty = true
 	effects = append(effects, mediaEff(&corev1.MediaEffect{Effect: &corev1.MediaEffect_SessionRestoreComposer{

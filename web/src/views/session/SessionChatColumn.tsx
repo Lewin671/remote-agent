@@ -11,15 +11,16 @@ import { renderText } from "../../core/text";
 import type { AttachmentDraftView, OutboxAttachmentSummary } from "../../gen/remoteagent/core/v1/attachments_pb";
 import {
   SessionSimpleCommandKind,
+  SessionTrayGroupKind,
   type SessionBottomCardView,
   type SessionComposerView,
   type SessionViewModel,
 } from "../../gen/remoteagent/core/v1/session_view_pb";
 import { SendMode } from "../../gen/remoteagent/v1/event_pb";
 import { type PlanChoice } from "../../gen/remoteagent/v1/local_pb";
-import { canAnimate, easeBetween } from "../../motion";
+import { canAnimate } from "../../motion";
 import { type Remote } from "../../remote";
-import { StateMark } from "../../ui";
+import { StateMark, useDialogFocus, useEscape, useOverlayExit } from "../../ui";
 import { AttachButton, TrayView, useDropPaste } from "../Attach";
 import { Composer } from "../Composer";
 import { Dock } from "../Dock";
@@ -105,7 +106,7 @@ interface SessionChatColumnProps {
   onCancelTrayItem: (requestId: string) => void;
   onIgnoreTrayItem: (requestId: string) => void;
   onPromoteTrayItem: (requestId: string) => void;
-  onRestoreTrayItem: (requestId: string) => void;
+  onRestoreTrayItem: (requestId: string, replaceDraft?: boolean) => void;
   onRetryTrayItem: (requestId: string) => void;
   onResumeTrayItem: (requestId: string) => void;
   onCancelAllPaused: () => void;
@@ -164,7 +165,6 @@ export function SessionChatColumn({
   onRetryTrayItem,
   onResumeTrayItem,
   onCancelAllPaused,
-  onUndoCancel,
   onRestoreText,
   onLoadEarlier,
   onRetrySession,
@@ -188,30 +188,17 @@ export function SessionChatColumn({
   );
   const room = colHeight > 0 ? colHeight - 230 : Infinity;
 
-  // Mobile soft-keyboard tray collapse and 200ms FLIP row-to-bubble transition.
-  const [composerFocused, setComposerFocused] = useState(false);
-  const [kbCollapsed, setKbCollapsed] = useState(false);
-  useEffect(() => {
-    if (wide) {
-      setKbCollapsed(false);
-      return;
-    }
-    const vv = typeof window !== "undefined" ? window.visualViewport : null;
-    if (!vv) return;
-    const syncKb = () => {
-      const drop = window.innerHeight - vv.height;
-      setKbCollapsed(composerFocused && drop > 120);
-    };
-    syncKb();
-    vv.addEventListener("resize", syncKb);
-    return () => vv.removeEventListener("resize", syncKb);
-  }, [wide, composerFocused]);
-
+  const [conflictEditId, setConflictEditId] = useState<string | null>(null);
   const trayRowRefs = useRef(new Map<string, HTMLDivElement>());
   const prevTraySnapRef = useRef<Array<{ id: string; text: string; top: number; left: number }>>([]);
   const prevUserIDsRef = useRef<{ sid: string; ids: Set<string> }>({ sid: "", ids: new Set() });
-  const prevTrayHeightRef = useRef<{ sid: string; h: number }>({ sid: "", h: 0 });
   const pendingTray = composer?.pendingTray;
+
+  useEffect(() => {
+    if (conflictEditId && !pendingTray?.orderedItems.some((it) => it.requestId === conflictEditId)) {
+      setConflictEditId(null);
+    }
+  }, [conflictEditId, pendingTray?.orderedItems]);
 
   useLayoutEffect(() => {
     const items = timeline?.items ?? [];
@@ -256,7 +243,7 @@ export function SessionChatColumn({
         if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
           msgEl.animate(
             [
-              { transform: `translate(${dx}px, ${dy}px) scale(.96)`, opacity: 0.72 },
+              { transform: `translate(${dx}px, ${dy}px) scale(.98)`, opacity: 0.78 },
               { transform: "none", opacity: 1 },
             ],
             { duration: 200, easing: "cubic-bezier(.2, .8, .2, 1)" },
@@ -264,13 +251,6 @@ export function SessionChatColumn({
         }
       }
     }
-
-    const ptrayEl = colEl?.querySelector<HTMLElement>(".ptray");
-    const curTrayH = ptrayEl ? ptrayEl.getBoundingClientRect().height : 0;
-    if (ptrayEl && prevTrayHeightRef.current.sid === sid && prevTrayHeightRef.current.h > 0 && curTrayH > 0 && !reduceMotion) {
-      easeBetween(ptrayEl, prevTrayHeightRef.current.h, curTrayH);
-    }
-    prevTrayHeightRef.current = { sid, h: curTrayH };
 
     prevUserIDsRef.current = { sid, ids: curUserIDs };
     const nextSnap: Array<{ id: string; text: string; top: number; left: number }> = [];
@@ -290,24 +270,91 @@ export function SessionChatColumn({
   }
   const host = remote ? getCoreHost(remote) : undefined;
   const subscribeDraftLocally = !!host && draftView === undefined && trayView === undefined && attach === undefined;
-  const renderPendingTray = () => {
-    return (
+
+  const hasUnsentDraftContent = useCallback((): boolean => {
+    if (composerElRef.current?.value.trim()) return true;
+    if (host) {
+      const liveDraft = host.viewAttachmentDraft(sessionDraftScope(sid)).draft;
+      if (liveDraft && (liveDraft.text.trim() || liveDraft.items.length > 0 || liveDraft.hasPendingPicks)) {
+        return true;
+      }
+    }
+    if (draft.trim()) return true;
+    const dv = draftView ?? composer?.draft;
+    return !!(dv && (dv.text.trim() || dv.items.length > 0 || dv.hasPendingPicks));
+  }, [composerElRef, host, sid, draft, draftView, composer?.draft]);
+
+  const performRestore = useCallback(
+    (reqId: string, replaceDraft: boolean) => {
+      if (host) host.draftFlush(sessionDraftScope(sid));
+      onRestoreTrayItem(reqId, replaceDraft);
+      composerElRef.current?.focus();
+    },
+    [host, sid, onRestoreTrayItem, composerElRef],
+  );
+
+  const handleRequestEditItem = useCallback(
+    (reqId: string) => {
+      if (hasUnsentDraftContent()) {
+        setConflictEditId(reqId);
+        return;
+      }
+      performRestore(reqId, false);
+    },
+    [hasUnsentDraftContent, performRestore],
+  );
+
+  const handleEditLatest = useCallback(() => {
+    const ordered = pendingTray?.orderedItems ?? [];
+    for (let i = ordered.length - 1; i >= 0; i--) {
+      const it = ordered[i];
+      const editable = it.canRestore && !it.restoreDisabled && (it.group !== SessionTrayGroupKind.UNSURE || it.restoredFromCrash);
+      if (editable) {
+        performRestore(it.requestId, false);
+        return;
+      }
+    }
+  }, [pendingTray?.orderedItems, performRestore]);
+
+  const pendingVersion = useMemo(() => {
+    const items = pendingTray?.orderedItems ?? [];
+    if (items.length === 0) return "";
+    return items
+      .map((it) => `${it.requestId}:${it.group}:${it.statusText?.key ?? ""}:${it.reasonText?.key ?? ""}:${it.localAttachments.length}`)
+      .join(",");
+  }, [pendingTray?.orderedItems]);
+
+  const pendingFooter = useMemo(
+    () => (
       <PendingTray
-        tray={composer?.pendingTray}
-        keyboardCollapsed={kbCollapsed}
+        tray={pendingTray}
+        attachments={attachments ?? host?.attachments}
         onTerminal={exited ? undefined : onToTerminal}
         onCancelItem={onCancelTrayItem}
         onIgnoreItem={onIgnoreTrayItem}
         onPromoteItem={onPromoteTrayItem}
-        onRestoreItem={onRestoreTrayItem}
+        onRestoreItem={handleRequestEditItem}
         onRetryItem={onRetryTrayItem}
         onResumeItem={onResumeTrayItem}
         onCancelAllPaused={onCancelAllPaused}
-        onUndo={onUndoCancel}
         rowRefs={trayRowRefs}
       />
-    );
-  };
+    ),
+    [
+      pendingTray,
+      attachments,
+      host?.attachments,
+      exited,
+      onToTerminal,
+      onCancelTrayItem,
+      onIgnoreTrayItem,
+      onPromoteTrayItem,
+      handleRequestEditItem,
+      onRetryTrayItem,
+      onResumeTrayItem,
+      onCancelAllPaused,
+    ],
+  );
 
   return (
     <div className="ccol" ref={setColRef}>
@@ -318,6 +365,8 @@ export function SessionChatColumn({
         attachments={attachments}
         outboxAttachments={outboxAttachments}
         retainedReasons={retainedReasons}
+        pendingFooter={pendingFooter}
+        pendingVersion={pendingVersion}
         onRestoreText={onRestoreText}
         onTerminal={exited ? undefined : onToTerminal}
         onLoadEarlier={onLoadEarlier}
@@ -372,11 +421,10 @@ export function SessionChatColumn({
             composer={composer}
             onSend={onSend}
             onInterrupt={() => onSimpleCommand(SessionSimpleCommandKind.INTERRUPT)}
+            onEditLatest={handleEditLatest}
             onDraft={onDraft}
-            pendingTray={renderPendingTray()}
             demoted={dockOpen}
             wide={wide}
-            onFocusChange={setComposerFocused}
           />
         ) : (
           <Composer
@@ -385,20 +433,69 @@ export function SessionChatColumn({
             composer={composer}
             onSend={onSend}
             onInterrupt={() => onSimpleCommand(SessionSimpleCommandKind.INTERRUPT)}
+            onEditLatest={handleEditLatest}
             draft={draft}
             onDraft={onDraft}
             draftView={activeDraft}
             trayView={resolvedTrayView}
-            pendingTray={renderPendingTray()}
             attach={attach}
             cardProps={cardProps}
             dropping={dropping}
             demoted={dockOpen}
             wide={wide}
-            onFocusChange={setComposerFocused}
           />
         )
       )}
+      {conflictEditId && (
+        <EditConflictDialog
+          onMerge={() => {
+            const id = conflictEditId;
+            setConflictEditId(null);
+            performRestore(id, false);
+          }}
+          onReplace={() => {
+            const id = conflictEditId;
+            setConflictEditId(null);
+            performRestore(id, true);
+          }}
+          onCancel={() => setConflictEditId(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+function EditConflictDialog({
+  onMerge,
+  onReplace,
+  onCancel,
+}: {
+  onMerge: () => void;
+  onReplace: () => void;
+  onCancel: () => void;
+}) {
+  useEscape(onCancel);
+  const root = useRef<HTMLDivElement>(null);
+  useOverlayExit(root);
+  useDialogFocus(root);
+  return (
+    <div className="overlay" ref={root}>
+      <div className="dim" onClick={onCancel} />
+      <div className="dialog" role="alertdialog" aria-modal="true">
+        <h5>{i18n.t("queue.edit_conflict_title")}</h5>
+        <p>{i18n.t("queue.edit_conflict_body")}</p>
+        <div className="btns stack">
+          <button type="button" className="btn pri" onClick={onMerge}>
+            {i18n.t("queue.edit_conflict_merge")}
+          </button>
+          <button type="button" className="btn" onClick={onReplace}>
+            {i18n.t("queue.edit_conflict_replace")}
+          </button>
+          <button type="button" className="btn" onClick={onCancel}>
+            {i18n.t("common.cancel")}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -412,11 +509,10 @@ function SessionDraftComposer({
   composer,
   onSend,
   onInterrupt,
+  onEditLatest,
   onDraft,
-  pendingTray,
   demoted,
   wide,
-  onFocusChange,
 }: {
   host: CoreHost;
   sessionId: string;
@@ -425,11 +521,10 @@ function SessionDraftComposer({
   composer?: SessionComposerView;
   onSend: (text: string, mode: SendMode) => void;
   onInterrupt: () => void;
+  onEditLatest: () => void;
   onDraft: (v: string) => void;
-  pendingTray: ReactNode;
   demoted: boolean;
   wide: boolean;
-  onFocusChange: (focused: boolean) => void;
 }) {
   const scope = useMemo(() => sessionDraftScope(sessionId), [sessionId]);
   const draftVm = useAttachmentDraftView(host, scope);
@@ -453,10 +548,9 @@ function SessionDraftComposer({
   const drop = useDropPaste(onPickFiles, attachWhy, onShowDraftNotice);
   const handleFocusChange = useCallback(
     (focused: boolean) => {
-      onFocusChange(focused);
       if (!focused) host.draftFlush(scope);
     },
-    [host, scope, onFocusChange],
+    [host, scope],
   );
 
   return (
@@ -466,6 +560,7 @@ function SessionDraftComposer({
       composer={composer}
       onSend={onSend}
       onInterrupt={onInterrupt}
+      onEditLatest={onEditLatest}
       draft={draft?.text ?? ""}
       onDraft={onDraft}
       draftView={draft}
@@ -483,7 +578,6 @@ function SessionDraftComposer({
           onCloseViewer={() => host.draftImageViewerClose(scope)}
         />
       }
-      pendingTray={pendingTray}
       attach={<AttachButton draft={draft} onPickFiles={onPickFiles} onBlocked={onShowDraftNotice} />}
       cardProps={wide ? drop.props : { onPaste: drop.props.onPaste }}
       dropping={drop.over}

@@ -203,6 +203,48 @@ public  final class PersistClientPrefsEffect extends
     pushApplyOpId_ = 0L;
   }
 
+  public static final int RUNNING_SEND_MODE_FIELD_NUMBER = 7;
+  private int runningSendMode_;
+  /**
+   * <code>.remoteagent.core.v1.RunningSendPreference running_send_mode = 7 [json_name = "runningSendMode"];</code>
+   * @return The enum numeric value on the wire for runningSendMode.
+   */
+  @java.lang.Override
+  public int getRunningSendModeValue() {
+    return runningSendMode_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.RunningSendPreference running_send_mode = 7 [json_name = "runningSendMode"];</code>
+   * @return The runningSendMode.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.RunningSendPreference getRunningSendMode() {
+    io.github.lewin671.remoteagent.core.proto.RunningSendPreference result = io.github.lewin671.remoteagent.core.proto.RunningSendPreference.forNumber(runningSendMode_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.RunningSendPreference.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.core.v1.RunningSendPreference running_send_mode = 7 [json_name = "runningSendMode"];</code>
+   * @param value The enum numeric value on the wire for runningSendMode to set.
+   */
+  private void setRunningSendModeValue(int value) {
+      runningSendMode_ = value;
+  }
+  /**
+   * <code>.remoteagent.core.v1.RunningSendPreference running_send_mode = 7 [json_name = "runningSendMode"];</code>
+   * @param value The runningSendMode to set.
+   */
+  private void setRunningSendMode(io.github.lewin671.remoteagent.core.proto.RunningSendPreference value) {
+    runningSendMode_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.core.v1.RunningSendPreference running_send_mode = 7 [json_name = "runningSendMode"];</code>
+   */
+  private void clearRunningSendMode() {
+
+    runningSendMode_ = 0;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.PersistClientPrefsEffect parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -501,6 +543,52 @@ public  final class PersistClientPrefsEffect extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.RunningSendPreference running_send_mode = 7 [json_name = "runningSendMode"];</code>
+     * @return The enum numeric value on the wire for runningSendMode.
+     */
+    @java.lang.Override
+    public int getRunningSendModeValue() {
+      return instance.getRunningSendModeValue();
+    }
+    /**
+     * <code>.remoteagent.core.v1.RunningSendPreference running_send_mode = 7 [json_name = "runningSendMode"];</code>
+     * @param value The runningSendMode to set.
+     * @return This builder for chaining.
+     */
+    public Builder setRunningSendModeValue(int value) {
+      copyOnWrite();
+      instance.setRunningSendModeValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.RunningSendPreference running_send_mode = 7 [json_name = "runningSendMode"];</code>
+     * @return The runningSendMode.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.RunningSendPreference getRunningSendMode() {
+      return instance.getRunningSendMode();
+    }
+    /**
+     * <code>.remoteagent.core.v1.RunningSendPreference running_send_mode = 7 [json_name = "runningSendMode"];</code>
+     * @param value The enum numeric value on the wire for runningSendMode to set.
+     * @return This builder for chaining.
+     */
+    public Builder setRunningSendMode(io.github.lewin671.remoteagent.core.proto.RunningSendPreference value) {
+      copyOnWrite();
+      instance.setRunningSendMode(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.RunningSendPreference running_send_mode = 7 [json_name = "runningSendMode"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearRunningSendMode() {
+      copyOnWrite();
+      instance.clearRunningSendMode();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.PersistClientPrefsEffect)
   }
   @java.lang.Override
@@ -523,10 +611,11 @@ public  final class PersistClientPrefsEffect extends
             "showContent_",
             "theme_",
             "pushApplyOpId_",
+            "runningSendMode_",
           };
           java.lang.String info =
-              "\u0000\u0006\u0000\u0000\u0001\u0006\u0006\u0000\u0000\u0000\u0001\u0007\u0002\u0007" +
-              "\u0003\u0007\u0004\u0007\u0005\f\u0006\u0003";
+              "\u0000\u0007\u0000\u0000\u0001\u0007\u0007\u0000\u0000\u0000\u0001\u0007\u0002\u0007" +
+              "\u0003\u0007\u0004\u0007\u0005\f\u0006\u0003\u0007\f";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

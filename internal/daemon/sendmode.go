@@ -20,6 +20,26 @@ import (
 // started no turn (a slash command, say) and nothing runs.
 const gateFallback = 15 * time.Second
 
+// turnBusyLocked reports whether a turn is running or a recently submitted
+// message is still within the turn-start gate. Callers hold s.mu.
+func (s *session) turnBusyLocked() bool {
+	return s.running || (s.turnEnds < s.gate && time.Since(s.gateAt) < gateFallback)
+}
+
+// effectiveModeLocked normalizes mode for the session's capabilities.
+// CLIs with ImagesNeedIdle cannot safely inject images mid-turn, so an image
+// steer accepted while a turn is busy becomes a queued message instead of
+// stalling text steers behind it. Callers hold s.mu.
+func (s *session) effectiveModeLocked(mode pb.SendMode, images []queuedImage) pb.SendMode {
+	if mode == pb.SendMode_SEND_MODE_UNSPECIFIED {
+		mode = pb.SendMode_SEND_MODE_STEER
+	}
+	if len(images) > 0 && s.ag.Capabilities().ImagesNeedIdle && s.turnBusyLocked() {
+		return pb.SendMode_SEND_MODE_QUEUE
+	}
+	return mode
+}
+
 // holdsLocked reports whether the head message must wait. Callers hold
 // s.mu.
 func (s *session) holdsLocked(in input) bool {
@@ -32,10 +52,47 @@ func (s *session) holdsLocked(in input) bool {
 	if !in.queued() {
 		return false
 	}
-	if s.running {
-		return true
+	return s.turnBusyLocked()
+}
+
+// demoteMediaToQueue moves a waiting media steer to the queue segment when
+// the CLI turns busy before injection, preventing head-of-line blocking of
+// pure-text steers behind it. Returns true when a different unheld message is
+// now at the head of the queue.
+func (s *session) demoteMediaToQueue(requestID string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.meta.Exited || len(s.queue.Queue) == 0 {
+		return false
 	}
-	return s.turnEnds < s.gate && time.Since(s.gateAt) < gateFallback
+	idx := -1
+	for i, in := range s.queue.Queue {
+		if in.RequestID == requestID {
+			idx = i
+			break
+		}
+	}
+	if idx < 0 {
+		return false
+	}
+	in := s.queue.Queue[idx]
+	if in.writing() || in.Paused || in.queued() || len(in.Images) == 0 {
+		return false
+	}
+	prev := s.queue.Queue
+	rest := append(append([]input{}, prev[:idx]...), prev[idx+1:]...)
+	in.Mode = pb.SendMode_SEND_MODE_QUEUE
+	s.queue.Queue = rest
+	s.queue.insert(in)
+	e := withOrigin(&pb.Event{Kind: &pb.Event_InputState{InputState: &pb.InputState{
+		RequestId: requestID, Status: pb.InputStatus_INPUT_STATUS_QUEUED, Stage: pb.InputStage_INPUT_STAGE_WAITING, Mode: pb.SendMode_SEND_MODE_QUEUE,
+	}}}, in.Origin.pb())
+	saved, _ := s.saveQueueLocked(e)
+	if !saved {
+		s.queue.Queue = prev
+		return false
+	}
+	return len(s.queue.Queue) > 0 && s.queue.Queue[0].RequestID != requestID && !s.holdsLocked(s.queue.Queue[0])
 }
 
 // poke wakes the injector.
@@ -154,11 +211,12 @@ func (s *session) resumeInputBy(requestID string, origin *pb.Origin) error {
 	}
 	prev := s.queue.Queue
 	rest := append(append([]input{}, prev[:idx]...), prev[idx+1:]...)
-	in.Paused, in.Mode = false, pb.SendMode_SEND_MODE_STEER
+	nextMode := s.effectiveModeLocked(pb.SendMode_SEND_MODE_STEER, in.Images)
+	in.Paused, in.Mode = false, nextMode
 	s.queue.Queue = rest
 	s.queue.insert(in)
 	e := withOrigin(&pb.Event{Kind: &pb.Event_InputState{InputState: &pb.InputState{
-		RequestId: requestID, Status: pb.InputStatus_INPUT_STATUS_QUEUED, Stage: pb.InputStage_INPUT_STAGE_WAITING, Mode: pb.SendMode_SEND_MODE_STEER,
+		RequestId: requestID, Status: pb.InputStatus_INPUT_STATUS_QUEUED, Stage: pb.InputStage_INPUT_STAGE_WAITING, Mode: nextMode,
 	}}}, origin)
 	saved, err := s.saveQueueLocked(e)
 	if !saved {

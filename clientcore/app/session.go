@@ -1347,7 +1347,7 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.SessionEvent)
 		if k.SessionRestoreTrayItem == nil || k.SessionRestoreTrayItem.SessionId == "" || k.SessionRestoreTrayItem.RequestId == "" {
 			return nil
 		}
-		return c.handleRestoreTrayItem(ctx, store, k.SessionRestoreTrayItem.SessionId, k.SessionRestoreTrayItem.RequestId)
+		return c.handleRestoreTrayItem(ctx, store, k.SessionRestoreTrayItem.SessionId, k.SessionRestoreTrayItem.RequestId, k.SessionRestoreTrayItem.ReplaceDraft)
 
 	case *corev1.SessionEvent_SessionRetryTrayItem:
 		if k.SessionRetryTrayItem == nil || k.SessionRetryTrayItem.SessionId == "" || k.SessionRetryTrayItem.RequestId == "" {
@@ -1819,19 +1819,9 @@ func (c *Core) handleCancelTrayItem(ctx *sync.StepContext, store *sessionStore, 
 	hasLocal := !item.ForeignDimmed && (item.Text != "" || len(item.ImageIds) > 0 || len(item.FileIds) > 0)
 	if !item.ServerBacked {
 		var effects []*corev1.Effect
-		c.abortResendJob(ctx, reqID, hasLocal, &effects)
+		c.abortResendJob(ctx, reqID, false, &effects)
 		c.clearOutgoingAndSlot(ctx, store, ui, reqID, item.SlotKey, false)
 		ui.DismissedInputIDs[reqID] = true
-		if hasLocal {
-			batchID := c.m.sync.NextID(ctx)
-			c.scheduleUndoBatch(ctx, ui, sid, batchID, &screens.SessionUndoItem{
-				SourceReqID: reqID,
-				Text:        item.Text,
-				ImageIDs:    append([]string(nil), item.ImageIds...),
-				FileIDs:     append([]string(nil), item.FileIds...),
-				Mode:        item.Mode,
-			})
-		}
 		pruneSessionLocalContents(ui, map[string]bool{}, activeInputSetFromSnap(snap, ui))
 		store.pendingDirty = true
 		return effects
@@ -1887,14 +1877,14 @@ func (c *Core) handlePromoteTrayItem(ctx *sync.StepContext, store *sessionStore,
 	return nil
 }
 
-func (c *Core) handleRestoreTrayItem(ctx *sync.StepContext, store *sessionStore, sid, reqID string) []*corev1.Effect {
+func (c *Core) handleRestoreTrayItem(ctx *sync.StepContext, store *sessionStore, sid, reqID string, replaceDraft bool) []*corev1.Effect {
 	ui, snap, _, item := c.findTrayViewAndItem(store, sid, reqID)
 	if item == nil || !item.CanRestore {
 		return nil
 	}
 	attActive := c.m.attachments != nil && (c.m.attachments.configured || c.m.attachments.outbox[reqID] != nil || c.m.attachments.drafts["session:"+sid] != nil)
 	if attActive {
-		if reason, ok := c.canPutBackRequest(sid, reqID, item.ImageIds, item.FileIds); !ok {
+		if reason, ok := c.canPutBackRequest(sid, reqID, item.ImageIds, item.FileIds, replaceDraft); !ok {
 			scope := &corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION, Id: sid}
 			d := c.ensureDraftState(scope)
 			c.setDraftNotice(ctx, d, reason)
@@ -1907,7 +1897,7 @@ func (c *Core) handleRestoreTrayItem(ctx *sync.StepContext, store *sessionStore,
 		c.abortResendJob(ctx, reqID, true, &effects)
 		c.clearOutgoingAndSlot(ctx, store, ui, reqID, item.SlotKey, true)
 		ui.DismissedInputIDs[reqID] = true
-		c.applyPutBackToDraft(ctx, sid, reqID, item.Text, item.ImageIds, item.FileIds, false, &effects)
+		c.applyPutBackToDraft(ctx, sid, reqID, item.Text, item.ImageIds, item.FileIds, false, replaceDraft, &effects)
 		pruneSessionLocalContents(ui, map[string]bool{}, activeInputSetFromSnap(snap, ui))
 		store.pendingDirty = true
 		effects = append(effects, mediaEff(&corev1.MediaEffect{Effect: &corev1.MediaEffect_SessionRestoreComposer{
@@ -1931,6 +1921,7 @@ func (c *Core) handleRestoreTrayItem(ctx *sync.StepContext, store *sessionStore,
 		Mode:            item.Mode,
 		HasLocalContent: true,
 		HasAttachments:  len(item.ImageIds) > 0 || len(item.FileIds) > 0,
+		ReplaceDraft:    replaceDraft,
 	}
 	c.submitCancelInput(ctx, store, ui, snap, sid, reqID)
 	return nil
@@ -2113,7 +2104,7 @@ func (c *Core) settleCancelInput(
 				*effects = append(*effects, effs...)
 			}
 		case screens.CancelIntentRestore:
-			c.applyPutBackToDraft(ctx, meta.sessionID, intent.SourceReqID, intent.Text, intent.ImageIDs, intent.FileIDs, true, effects)
+			c.applyPutBackToDraft(ctx, meta.sessionID, intent.SourceReqID, intent.Text, intent.ImageIDs, intent.FileIDs, true, intent.ReplaceDraft, effects)
 			*effects = append(*effects, mediaEff(&corev1.MediaEffect{Effect: &corev1.MediaEffect_SessionRestoreComposer{
 				SessionRestoreComposer: &corev1.SessionRestoreComposerEffect{
 					SessionId: meta.sessionID,
@@ -2122,15 +2113,7 @@ func (c *Core) settleCancelInput(
 			}}),
 			)
 		case screens.CancelIntentCancel, screens.CancelIntentCancelAll:
-			if intent.HasLocalContent {
-				c.scheduleUndoBatch(ctx, ui, meta.sessionID, intent.BatchID, &screens.SessionUndoItem{
-					SourceReqID: intent.SourceReqID,
-					Text:        intent.Text,
-					ImageIDs:    append([]string(nil), intent.ImageIDs...),
-					FileIDs:     append([]string(nil), intent.FileIDs...),
-					Mode:        intent.Mode,
-				})
-			}
+			// Deleting a pending item takes effect immediately without an undo bar.
 		}
 		pruneSessionLocalContents(ui, map[string]bool{}, activeInputSetFromSnap(snap, ui))
 	})

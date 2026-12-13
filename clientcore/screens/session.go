@@ -68,6 +68,7 @@ type SessionCancelIntent struct {
 	Mode            v1.SendMode
 	HasLocalContent bool
 	HasAttachments  bool
+	ReplaceDraft    bool
 }
 
 // LocalSentContent retains local text/attachments for retry, promote, restore, and 5-second undo.

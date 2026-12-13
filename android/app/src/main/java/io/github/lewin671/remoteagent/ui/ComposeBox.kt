@@ -7,9 +7,11 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +33,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -48,6 +51,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -55,10 +59,11 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -66,20 +71,25 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.PopupPositionProvider
 
-/** Places a menu above the message box, at its left (the ＋ menu). */
+/** Places a menu above the message box, aligned to the anchor's left (the ＋ menu). */
 private class AboveProvider(private val gap: Int) : PopupPositionProvider {
     override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset =
         IntOffset(anchorBounds.left.coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0)), (anchorBounds.top - popupContentSize.height - gap).coerceAtLeast(0))
 }
 
+/** Places a menu above the right-hand send button, aligned to its right edge. */
+private class AboveEndProvider(private val gap: Int) : PopupPositionProvider {
+    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset =
+        IntOffset((anchorBounds.right - popupContentSize.width).coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0)), (anchorBounds.top - popupContentSize.height - gap).coerceAtLeast(0))
+}
+
 /**
- * The shared message box (design-system §6 输入框): a glass card optionally
- * hosting [pendingTray] on top, [top] (draft attachments) above the field,
- * ＋ at the left, one to six lines of 17 text, and up to two action buttons at
- * the right ("做完再发" + ↑ when running with draft, or ■ interrupt while empty).
+ * The shared message box (design-system §6 输入框): a glass card hosting [top] (draft attachments)
+ * above the field, optional [waitNote] (e.g. image-wait-idle notice), ＋ at the left, one to six
+ * lines of 17 text, and a single right-hand action button (↑ using the default mode with long-press
+ * / Alt+Enter for the alternate mode, or a low-noise ■ interrupt button while empty).
  *
  * With [tools] it is the new task's box (design-system §6 新任务).
  */
@@ -100,9 +110,10 @@ fun ComposeBox(
     focusRequester: FocusRequester? = null,
     onFocus: (Boolean) -> Unit = {},
     top: (@Composable () -> Unit)? = null,
-    pendingTray: (@Composable () -> Unit)? = null,
-    hasPendingTray: Boolean = false,
-    onQueue: (() -> Unit)? = null,
+    waitNote: String = "",
+    onAlternateSend: (() -> Unit)? = null,
+    alternateSendLabel: String = "",
+    onEditLatest: (() -> Unit)? = null,
     onInterrupt: (() -> Unit)? = null,
     canInterrupt: Boolean = false,
     hasDraft: Boolean = text.isNotBlank(),
@@ -112,12 +123,15 @@ fun ComposeBox(
     val p = pal
     val menu = remember { ComposerPicker() }
     ComposerPickerBack(menu)
-    val canChooseMode = tools == null && onQueue != null
-    val showSendAfter = canChooseMode && hasDraft
-    val useTwoRow = tools == null && (showSendAfter || text.length > 20 || text.contains('\n'))
+    val useTwoRow = tools == null && (text.length > 20 || text.contains('\n'))
     val interrupt = !hasDraft && onInterrupt != null
     val on = if (interrupt) canInterrupt else canSend
-    val shape = if (tools != null || hasPendingTray || useTwoRow) Radii.R24 else RoundedCornerShape(27.dp)
+    val hasAltAction = tools == null && !interrupt && canSend && onAlternateSend != null && alternateSendLabel.isNotEmpty()
+    val shape = if (tools != null || useTwoRow || waitNote.isNotEmpty()) Radii.R24 else RoundedCornerShape(27.dp)
+
+    LaunchedEffect(hasAltAction) {
+        if (!hasAltAction && menu.open == "send") menu.close()
+    }
 
     Box(modifier.fillMaxWidth().composerPickerEvents(menu), contentAlignment = Alignment.TopCenter) {
         Box(Modifier.widthIn(max = ChatMax).fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 12.dp)) {
@@ -127,14 +141,24 @@ fun ComposeBox(
                     m.then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
                         .onFocusChanged { onFocus(it.isFocused) }
                         .onPreviewKeyEvent { ev ->
-                            if (ev.type != KeyEventType.KeyDown || ev.key != Key.Enter) return@onPreviewKeyEvent false
+                            if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                             when {
-                                ev.isAltPressed && !ev.isCtrlPressed && !ev.isMetaPressed && onQueue != null -> {
-                                    if (canSend) onQueue()
+                                ev.key == Key.Enter && ev.isAltPressed && !ev.isCtrlPressed && !ev.isMetaPressed && onAlternateSend != null -> {
+                                    if (canSend) {
+                                        menu.close()
+                                        onAlternateSend()
+                                    }
                                     true
                                 }
-                                (ev.isCtrlPressed || ev.isMetaPressed) && !ev.isAltPressed && !interrupt -> {
-                                    if (canSend) onSend()
+                                ev.key == Key.Enter && (ev.isCtrlPressed || ev.isMetaPressed) && !ev.isAltPressed && !interrupt -> {
+                                    if (canSend) {
+                                        menu.close()
+                                        onSend()
+                                    }
+                                    true
+                                }
+                                ev.key == Key.DirectionUp && !hasDraft && !ev.isAltPressed && !ev.isCtrlPressed && !ev.isMetaPressed && !ev.isShiftPressed && onEditLatest != null -> {
+                                    onEditLatest()
                                     true
                                 }
                                 else -> false
@@ -152,10 +176,20 @@ fun ComposeBox(
                 )
             }
             val triggerSend: () -> Unit = {
+                menu.close()
                 if (interrupt) onInterrupt?.invoke() else onSend()
             }
             val send = @Composable {
-                SendButton(interrupt, on, sendLabel, triggerSend, demoted = demoted)
+                SendButton(
+                    interrupt = interrupt,
+                    on = on,
+                    sendLabel = sendLabel,
+                    onClick = triggerSend,
+                    onAlternateSend = if (hasAltAction) ({ menu.close(); onAlternateSend?.invoke() }) else null,
+                    alternateSendLabel = alternateSendLabel,
+                    menu = menu,
+                    demoted = demoted,
+                )
             }
 
             val ime = WindowInsets.ime
@@ -199,7 +233,6 @@ fun ComposeBox(
                         .glass(p, shape, onGrey = LocalOnSoft.current)
                         .animateContentSize(Motion.enter(Motion.BASE), Alignment.BottomCenter),
                 ) {
-                    pendingTray?.invoke()
                     Box(
                         Modifier
                             .fillMaxWidth()
@@ -209,9 +242,23 @@ fun ComposeBox(
                             maxTopHeight = maxDraftHeight,
                             maxTopRatio = maxDraftRatio,
                             top = {
-                                if (top != null) {
-                                    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-                                        top()
+                                Column(Modifier.fillMaxWidth()) {
+                                    if (top != null) {
+                                        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                                            top()
+                                        }
+                                    }
+                                    if (waitNote.isNotEmpty()) {
+                                        Text(
+                                            waitNote,
+                                            style = T.s12,
+                                            color = p.ink2,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier
+                                                .testTag("composer-wait-note")
+                                                .padding(start = 10.dp, end = 10.dp, top = 4.dp, bottom = 2.dp),
+                                        )
                                     }
                                 }
                             },
@@ -227,17 +274,7 @@ fun ComposeBox(
                                         }
                                         field(fieldMod, 6)
                                     },
-                                    trailing = {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        ) {
-                                            if (showSendAfter) {
-                                                onQueue?.let { SendAfterButton(enabled = canSend, onClick = it) }
-                                            }
-                                            send()
-                                        }
-                                    },
+                                    trailing = { send() },
                                 )
                             },
                         )
@@ -413,73 +450,92 @@ private fun ComposerInputLayout(
     }
 }
 
-@Composable
-private fun SendAfterButton(enabled: Boolean, onClick: () -> Unit) {
-    val copy = uiText()
-    val p = pal
-    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        if (pressed && enabled) 0.98f else 1f,
-        if (Motion.reduced) snap() else tween(Motion.FAST, easing = Motion.Decelerate),
-        label = "later-press",
-    )
-    val label = copy(UiMessages.composerSendAfter())
-    Box(
-        Modifier
-            .heightIn(min = 36.dp)
-            .graphicsLayer { scaleX = scale; scaleY = scale }
-            .disabledAlpha(enabled)
-            .clip(RoundedCornerShape(18.dp))
-            .background(p.fill2)
-            .clickable(
-                interactionSource = source,
-                indication = LocalIndication.current,
-                enabled = enabled,
-                role = Role.Button,
-                onClickLabel = label,
-                onClick = onClick,
-            )
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            label,
-            style = T.s15.copy(fontSize = 14.sp, fontWeight = platformWeight(FontWeight.Medium)),
-            color = p.ink,
-            maxLines = 1,
-        )
-    }
-}
-
 /**
- * The round ink button at the right of the message box: ↑ sends, ■ interrupts while the box is empty in
- * a running session. Pressed, it shrinks a little and comes back; ink or grey, and ↑ or ■, change by
- * cross-fading (design-system §4 动效, 快).
+ * The round action button at the right of the message box:
+ * - ↑ sends in the configured default mode; long-pressing opens the one-off alternate-mode menu.
+ * - ■ interrupts while the box is empty in a running session, rendered as a low-noise secondary
+ *   control (`fill2` + `ink`) rather than solid primary ink.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun SendButton(interrupt: Boolean, on: Boolean, sendLabel: String, onClick: () -> Unit, demoted: Boolean = false) {
+private fun SendButton(
+    interrupt: Boolean,
+    on: Boolean,
+    sendLabel: String,
+    onClick: () -> Unit,
+    onAlternateSend: (() -> Unit)?,
+    alternateSendLabel: String,
+    menu: ComposerPicker,
+    demoted: Boolean = false,
+) {
     val copy = uiText()
     val p = pal
+    val view = LocalView.current
     val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed && on) Motion.PRESS_SCALE else 1f, if (Motion.reduced) snap() else tween(Motion.FAST, easing = Motion.Decelerate), label = "send-press")
     val fade = tween<Color>(Motion.FAST, easing = Motion.Decelerate)
-    val bg by animateColorAsState(if (interrupt || on) p.btn else p.fill2, fade, label = "send-bg")
-    val fg by animateColorAsState(if (interrupt || on) p.btnFg else p.ink3, fade, label = "send-fg")
+    val bg by animateColorAsState(if (interrupt) p.fill2 else if (on) p.btn else p.fill2, fade, label = "send-bg")
+    val fg by animateColorAsState(if (interrupt) p.ink else if (on) p.btnFg else p.ink3, fade, label = "send-fg")
+    val open = menu.open == "send" && onAlternateSend != null
+    val gap = with(LocalDensity.current) { 8.dp.roundToPx() }
+    val desc = if (interrupt) copy(UiMessages.sessionInterruptTurn()) else sendLabel
+
     Box(
-        // Keep the touch target fixed while only the 40dp ink circle shrinks on press.
-        Modifier.size(44.dp).disabledAlpha(!interrupt || on).graphicsLayer { alpha = if (demoted && !interrupt) 0.5f else 1f }
-            .clickable(interactionSource = source, indication = null, enabled = on, role = Role.Button,
-                onClickLabel = if (interrupt) copy(UiMessages.sessionInterruptTurn()) else sendLabel,
-                onClick = onClick)
-            .semantics { contentDescription = if (interrupt) copy(UiMessages.sessionInterruptTurn()) else sendLabel },
+        // Keep the touch target fixed while only the 40dp circle shrinks on press.
+        Modifier.size(44.dp)
+            .onGloballyPositioned { menu.send = it.boundsInWindow() }
+            .disabledAlpha(!interrupt || on)
+            .graphicsLayer { alpha = if (demoted && !interrupt) 0.5f else 1f }
+            .combinedClickable(
+                interactionSource = source,
+                indication = null,
+                enabled = on,
+                role = Role.Button,
+                onClickLabel = desc,
+                onLongClickLabel = if (onAlternateSend != null) alternateSendLabel else null,
+                onClick = onClick,
+                onLongClick = if (onAlternateSend != null) {
+                    {
+                        Motion.tap(view)
+                        menu.toggle("send")
+                    }
+                } else null,
+            )
+            .semantics { contentDescription = desc },
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(40.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(CircleShape)
-            .background(bg).indication(source, LocalIndication.current), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.size(40.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(CircleShape)
+                .background(bg).indication(source, LocalIndication.current),
+            contentAlignment = Alignment.Center,
+        ) {
             Crossfade(interrupt, animationSpec = Motion.fadeInSpec(Motion.FAST), label = "send-icon") { stop ->
                 if (stop) Ic(Lucide.Square, 14.dp, fg) else Ic(Lucide.ArrowUp, 20.dp, fg)
+            }
+        }
+        if (open) {
+            val altSend = onAlternateSend!!
+            ComposerMenuPopup(menu, AboveEndProvider(gap)) {
+                Column(
+                    Modifier
+                        .padding(12.dp)
+                        .floating(p, Radii.R24)
+                        .glass(p, Radii.R24)
+                        .padding(6.dp)
+                        .testTag("alt-send-menu"),
+                ) {
+                    Row(
+                        Modifier
+                            .heightIn(min = 44.dp)
+                            .clip(Radii.R18)
+                            .clickable(role = Role.Button, onClick = altSend)
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(alternateSendLabel, style = T.s15, color = p.ink, maxLines = 1)
+                    }
+                }
             }
         }
     }
