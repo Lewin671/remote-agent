@@ -191,20 +191,27 @@ func (e *rpcError) isResumeRegFallbackLogin() bool {
 }
 
 type codeDraft struct {
-	kind             PendingOpKind // PendingOpKindState (recovery rotation) or PendingOpKindOffer
+	kind             PendingOpKind   // PendingOpKindState (recovery rotation / PQ upgrade) or PendingOpKindOffer
+	action           PendingOpAction // PendingOpActionRecovery, PendingOpActionUpgradePQ, or PendingOpActionNone
 	parent           [32]byte
 	recoveryEd       []byte
+	recoveryPQHash   [32]byte
+	recoveryPQPub    []byte
 	storagePersisted bool
 }
 
 type initiatorPairingSession struct {
 	pairingID             string
+	pairingVersion        uint32 // 1 = classic X25519; 2 = PQ hybrid KEM
 	code                  string
 	url                   string
 	server                string
 	expiresMs             int64
 	ephemSlot             string
-	ephemPub              []byte
+	ephemMLKemSlot        string
+	ephemPub              []byte // 32 B X25519 (v1) or 1216 B hybrid (v2)
+	initNonce             [32]byte
+	commit                []byte
 	trust                 []byte
 	replacesDeviceID      string
 	joined                bool
@@ -213,6 +220,9 @@ type initiatorPairingSession struct {
 	candidateID           string
 	candidateEd           []byte
 	candidateX            []byte
+	candidateMLKEM        []byte
+	joinerKemEnc          []byte
+	joinerNonce           []byte
 	candidateKind         v1.DeviceKind
 	sasEmoji              []string
 	pairKey               []byte
@@ -224,6 +234,7 @@ type initiatorPairingSession struct {
 
 type joinerPairingSession struct {
 	pairingID      string
+	pairingVersion uint32 // 1 = classic X25519; 2 = PQ hybrid KEM
 	server         string
 	code           string
 	commitHint     []byte
@@ -234,10 +245,17 @@ type joinerPairingSession struct {
 	description    string
 	ephemSlot      string
 	ephemPub       []byte
+	initPub        []byte // v2 pre-committed pk_I (1216 B)
+	initTrustRaw   []byte // v2 pre-committed trust bytes
+	joinerKemEnc   []byte // v2 enc (1120 B)
+	joinerKemSS    []byte // v2 exported 32 B ss
+	joinerNonce    [32]byte
 	edSlot         string
 	xSlot          string
+	mlkemSlot      string
 	edPublic       []byte
 	xPublic        []byte
+	mlkemPublic    []byte
 	reusesDeviceEd bool
 	candidateToken string
 	trust          devicesec.Pin
@@ -258,6 +276,10 @@ type storageReply struct {
 	deviceEdPub         []byte
 	hasDeviceX          bool
 	deviceXPub          []byte
+	hasDeviceMLKem      bool
+	deviceMLKemPub      []byte
+	hasDeviceMLDSA      bool
+	deviceMLDSAPub      []byte
 	legacyCleared       bool
 	loginToken          string
 	loginTokenExpiresMs int64
@@ -337,10 +359,19 @@ type workflowState struct {
 	regIntent       *PersistedRegistrationIntent
 	regIntentRev    string
 	publicProfiles  map[string]*PersistedPublicProfile // by PublicProfileStorageKey
-	deviceEdPresent bool
-	deviceEdPub     []byte
-	deviceXPresent  bool
-	deviceXPub      []byte
+	deviceEdPresent    bool
+	deviceEdPub        []byte
+	deviceXPresent     bool
+	deviceXPub         []byte
+	deviceMLKemPresent bool
+	deviceMLKemPub     []byte
+	deviceMLDSAPresent bool
+	deviceMLDSAPub     []byte
+
+	pqBindInFlight     bool
+	pqBindWaiters      []pqBindWaiter
+	relayPQUnsupported bool
+	pqReadiness        *PQReadinessInfo
 
 	codeDraft          *codeDraft
 	opBusy             bool
@@ -638,8 +669,10 @@ func (e *Engine) HandleStorageResult(nowMs int64, ev *corev1.SecurityStorageResu
 			kind: evStorage, tag: w.tag, err: err,
 			storage: &storageReply{
 				found: ev.Found, revision: ev.Revision, data: ev.Data, conflict: ev.Conflict, entries: ev.Entries,
-				hasDeviceEd: ev.HasDeviceEd, deviceEdPub: ev.DeviceEdPub, hasDeviceX: ev.HasDeviceX, deviceXPub: ev.DeviceXPub, legacyCleared: ev.LegacyCleared,
-				loginToken: ev.LoginToken, loginTokenExpiresMs: ev.LoginTokenExpiresMs,
+				hasDeviceEd: ev.HasDeviceEd, deviceEdPub: ev.DeviceEdPub, hasDeviceX: ev.HasDeviceX, deviceXPub: ev.DeviceXPub,
+				hasDeviceMLKem: ev.HasDeviceMlkem, deviceMLKemPub: ev.DeviceMlkemPub, hasDeviceMLDSA: ev.HasDeviceMldsa, deviceMLDSAPub: ev.DeviceMldsaPub,
+				legacyCleared: ev.LegacyCleared,
+				loginToken:    ev.LoginToken, loginTokenExpiresMs: ev.LoginTokenExpiresMs,
 			},
 		})
 	}
@@ -775,6 +808,7 @@ func (e *Engine) BuildWorkflowStatus() *corev1.SecurityWorkflowStatus {
 			st.Server = wf.record.Server
 		}
 		st.HeadEpoch = e.head.Core.Epoch
+		st.PqEnabled = e.head.Core.IsPQ()
 		if e.hasLease && e.lease.Head == e.headHash {
 			st.LeaseEndMs, st.LeaseValid = int64(e.lease.NotAfter), e.checkLiveLease(e.lastNowMs) == nil
 		}
@@ -954,6 +988,12 @@ func (e *Engine) RunWorkflow(nowMs int64, req WorkflowRequest, devices []DeviceO
 		e.checkRetainedDeniedOp(aid)
 	case WorkflowRepublishRecoveryObjects:
 		e.republishRecoveryObjects(actionTarget(aid, targetActionStatus))
+	case WorkflowPreparePQUpgrade:
+		e.runOpTask(aid, true, &preparePQUpgradeTask{})
+	case WorkflowConfirmPQUpgrade:
+		e.runOpTask(aid, true, &confirmPQUpgradeTask{})
+	case WorkflowRefreshPQReadiness:
+		e.startRefreshPQReadiness(actionTarget(aid, targetActionStatus))
 	default:
 		e.emitActionResult(aid, nil, devicesec.ErrInvalid)
 	}
@@ -1017,6 +1057,10 @@ func (t *bootstrapTask) step(e *Engine, ev *secEvent) error {
 	st := ev.storage
 	wf.deviceEdPresent, wf.deviceEdPub = st.hasDeviceEd, slices.Clone(st.deviceEdPub)
 	wf.deviceXPresent, wf.deviceXPub = st.hasDeviceX, slices.Clone(st.deviceXPub)
+	wf.deviceMLKemPresent, wf.deviceMLKemPub = st.hasDeviceMLKem, slices.Clone(st.deviceMLKemPub)
+	wf.deviceMLDSAPresent, wf.deviceMLDSAPub = st.hasDeviceMLDSA, slices.Clone(st.deviceMLDSAPub)
+	wf.relayPQUnsupported = false
+	wf.pqReadiness = nil
 	wf.record, wf.recordRev, wf.pendingOp, wf.pendingOpRev, wf.regIntent, wf.regIntentRev = nil, "", nil, "", nil, ""
 	clear(wf.publicProfiles)
 
@@ -1113,6 +1157,8 @@ func (e *Engine) applyPersistedRecordToEngineOpts(rec *PersistedRecord, preserve
 		RecoveryPending: e.recoveryPending, RecoveryReadyMs: e.recoveryReadyMs, RecoveryObjectsPending: rec.RecoveryObjectsPending,
 		ContentKeys:        make([]ContentKey, 0, len(rec.ContentKeys)),
 		PreserveVerifiedAt: preserveVerifiedAt,
+		TrustedLocalChain:  true,
+		SelfMLKemPub:       slices.Clone(rec.DeviceMLKemPub),
 	}
 	for _, ck := range rec.ContentKeys {
 		ev.ContentKeys = append(ev.ContentKeys, ContentKey{ContentEpoch: ck.Epoch, Secret: slices.Clone(ck.Secret[:])})
@@ -1720,22 +1766,31 @@ const (
 	kemBuildHandoff
 	kemBuildPair
 	kemBuildRecovery
+	kemBuildUpgradePQ
 )
 
 type kemBuildParams struct {
-	kind       kemBuildKind
-	accountID  string
-	domain     devicesec.Hash
-	member     devicesec.Member
-	parent     devicesec.State
-	members    []devicesec.Member
-	removed    []string
-	oldSecret  [32]byte
-	newSecret  [32]byte
-	recoveryEd [32]byte
-	targetID   string
-	candX      []byte
-	now        uint64
+	kind             kemBuildKind
+	isPQ             bool
+	pqKeyKind        corev1.SecurityKeyKind
+	pqSlot           string
+	accountID        string
+	domain           devicesec.Hash
+	member           devicesec.Member
+	parent           devicesec.State
+	members          []devicesec.Member
+	removed          []string
+	oldSecret        [32]byte
+	newSecret        [32]byte
+	recoveryEd       [32]byte
+	recoveryPQHash   devicesec.Hash
+	authorityPQHash  devicesec.Hash
+	authorityPQPub   []byte
+	recoveryPQPub    []byte
+	mlkemPubByMember map[string][]byte
+	targetID         string
+	candX            []byte
+	now              uint64
 }
 
 type kemStateTask struct {
@@ -1745,12 +1800,15 @@ type kemStateTask struct {
 	fgCheck  bool
 	params   kemBuildParams
 	members  []devicesec.Member
+	pqCore   devicesec.Core
+	pqSecret [32]byte
 	unsigned devicesec.State
 }
 
 func (t *kemStateTask) clearSecrets() {
 	zeroBytes(t.params.oldSecret[:])
 	zeroBytes(t.params.newSecret[:])
+	zeroBytes(t.pqSecret[:])
 }
 
 func (t *kemStateTask) onError(e *Engine, err error) { t.clearSecrets(); e.failTarget(t.target, err) }
@@ -1775,11 +1833,186 @@ func (t *kemStateTask) buildUnsigned(e *Engine, hpke devicesec.HPKESender) (devi
 	}
 }
 
+func (p *kemBuildParams) buildPQCore() (devicesec.Core, devicesec.Hash, [32]byte, bool, error) {
+	var secret [32]byte
+	switch p.kind {
+	case kemBuildGenesis:
+		secret = p.newSecret
+		c := devicesec.Core{
+			Version:         devicesec.StateVersionPQ,
+			Account:         p.accountID,
+			Domain:          p.domain,
+			Epoch:           1,
+			ContentEpoch:    1,
+			IssuedAt:        p.now,
+			AuthorityID:     p.member.ID,
+			AuthorityPQHash: p.authorityPQHash,
+			RecoveryEd:      p.recoveryEd,
+			RecoveryPQHash:  p.recoveryPQHash,
+			Members:         []devicesec.Member{p.member},
+		}
+		core, ch, err := devicesec.PreparePQCore(c, secret[:])
+		return core, ch, secret, false, err
+	case kemBuildUpgradePQ:
+		secret = p.newSecret
+		hashes := make(map[string]devicesec.Hash, len(p.parent.Core.Members))
+		for _, m := range p.parent.Core.Members {
+			pub := p.mlkemPubByMember[m.ID]
+			h, err := devicesec.PQPubHashMLKEM768(pub)
+			if err != nil {
+				return devicesec.Core{}, devicesec.Hash{}, secret, false, err
+			}
+			hashes[m.ID] = h
+		}
+		core, ch, err := devicesec.NewPQUpgradeCore(p.parent, hashes, p.authorityPQPub, p.recoveryPQPub, p.recoveryEd, secret[:], p.now)
+		return core, ch, secret, true, err
+	case kemBuildMembership:
+		secret = p.newSecret
+		ph, err := p.parent.Hash()
+		if err != nil {
+			return devicesec.Core{}, devicesec.Hash{}, secret, false, err
+		}
+		c := p.parent.Core
+		c.Version = devicesec.StateVersionPQ
+		c.Epoch = p.parent.Core.Epoch + 1
+		c.Parent = ph
+		c.ContentEpoch = p.parent.Core.ContentEpoch + 1
+		c.IssuedAt = max(p.now, p.parent.Core.IssuedAt)
+		c.Members = slices.Clone(p.members)
+		c.Removed = slices.Clone(p.removed)
+		core, ch, err := devicesec.PreparePQCore(c, secret[:])
+		return core, ch, secret, true, err
+	case kemBuildRecoveryRot:
+		secret = p.oldSecret
+		ph, err := p.parent.Hash()
+		if err != nil {
+			return devicesec.Core{}, devicesec.Hash{}, secret, false, err
+		}
+		c := p.parent.Core
+		c.Version = devicesec.StateVersionPQ
+		c.Epoch = p.parent.Core.Epoch + 1
+		c.Parent = ph
+		c.IssuedAt = max(p.now, p.parent.Core.IssuedAt)
+		c.RecoveryEd = p.recoveryEd
+		c.RecoveryPQHash = p.recoveryPQHash
+		c.Members = slices.Clone(p.parent.Core.Members)
+		c.Removed = slices.Clone(p.parent.Core.Removed)
+		core, ch, err := devicesec.PreparePQCore(c, secret[:])
+		return core, ch, secret, false, err
+	case kemBuildHandoff:
+		secret = p.newSecret
+		ph, err := p.parent.Hash()
+		if err != nil {
+			return devicesec.Core{}, devicesec.Hash{}, secret, false, err
+		}
+		var kept []devicesec.Member
+		for _, m := range p.parent.Core.Members {
+			if m.ID != p.parent.Core.AuthorityID {
+				kept = append(kept, m)
+			}
+		}
+		removed := append(slices.Clone(p.parent.Core.Removed), p.parent.Core.AuthorityID)
+		c := p.parent.Core
+		c.Version = devicesec.StateVersionPQ
+		c.Epoch = p.parent.Core.Epoch + 1
+		c.Parent = ph
+		c.ContentEpoch = p.parent.Core.ContentEpoch + 1
+		c.IssuedAt = max(p.now, p.parent.Core.IssuedAt)
+		c.AuthorityID = p.targetID
+		c.AuthorityPQHash = p.authorityPQHash
+		c.RecoveryEd = p.recoveryEd
+		c.RecoveryPQHash = p.recoveryPQHash
+		c.Members = kept
+		c.Removed = removed
+		core, ch, err := devicesec.PreparePQCore(c, secret[:])
+		return core, ch, secret, true, err
+	case kemBuildPair:
+		secret = p.newSecret
+		ph, err := p.parent.Hash()
+		if err != nil {
+			return devicesec.Core{}, devicesec.Hash{}, secret, false, err
+		}
+		members := append(slices.Clone(p.parent.Core.Members), p.member)
+		c := p.parent.Core
+		c.Version = devicesec.StateVersionPQ
+		c.Epoch = p.parent.Core.Epoch + 1
+		c.Parent = ph
+		c.ContentEpoch = p.parent.Core.ContentEpoch + 1
+		c.IssuedAt = max(p.now, p.parent.Core.IssuedAt)
+		c.Members = members
+		c.Removed = slices.Clone(p.parent.Core.Removed)
+		core, ch, err := devicesec.PreparePQCore(c, secret[:])
+		return core, ch, secret, true, err
+	case kemBuildRecovery:
+		secret = p.newSecret
+		ph, err := p.parent.Hash()
+		if err != nil {
+			return devicesec.Core{}, devicesec.Hash{}, secret, false, err
+		}
+		var kept []devicesec.Member
+		for _, m := range p.members {
+			if m.ID != p.parent.Core.AuthorityID {
+				kept = append(kept, m)
+			}
+		}
+		removed := append(slices.Clone(p.parent.Core.Removed), p.parent.Core.AuthorityID)
+		c := p.parent.Core
+		c.Version = devicesec.StateVersionPQ
+		c.Epoch = p.parent.Core.Epoch + 1
+		c.Parent = ph
+		c.ContentEpoch = p.parent.Core.ContentEpoch + 1
+		c.IssuedAt = max(p.now, p.parent.Core.IssuedAt)
+		c.AuthorityID = p.member.ID
+		c.AuthorityPQHash = p.authorityPQHash
+		c.RecoveryEd = p.recoveryEd
+		c.RecoveryPQHash = p.recoveryPQHash
+		c.Members = kept
+		c.Removed = removed
+		core, ch, err := devicesec.PreparePQCore(c, secret[:])
+		return core, ch, secret, false, err
+	default:
+		return devicesec.Core{}, devicesec.Hash{}, secret, false, devicesec.ErrInvalid
+	}
+}
+
 //go:noinline
 func (e *Engine) buildAndSignStateWithKEM(
 	keyKind corev1.SecurityKeyKind, slot string, fgCheck bool, capturedGen uint64,
 	params kemBuildParams, members []devicesec.Member, target taskTarget,
 ) {
+	if params.isPQ {
+		core, ch, sec, _, err := params.buildPQCore()
+		if err != nil {
+			params.zeroSecrets()
+			zeroBytes(sec[:])
+			e.failTarget(target, err)
+			return
+		}
+		recips := make([]*corev1.SecurityEncapsulateRecipient, 0, len(core.Members))
+		for _, m := range core.Members {
+			mlkemPub := params.mlkemPubByMember[m.ID]
+			if len(mlkemPub) != devicesec.MLKEM768PublicKeySize {
+				params.zeroSecrets()
+				zeroBytes(sec[:])
+				e.failTarget(target, devicesec.ErrInvalid)
+				return
+			}
+			info := devicesec.GrantHPKEInfo(core, ch, m.ID)
+			recips = append(recips, &corev1.SecurityEncapsulateRecipient{
+				MemberId:    m.ID,
+				XPublic:     slices.Clone(m.XPublic[:]),
+				MlkemPublic: slices.Clone(mlkemPub),
+				Info:        info,
+				ExportLabel: []byte(devicesec.PQGrantExportLabel),
+			})
+		}
+		e.waitEncap(recips, &kemStateTask{
+			taskBase: taskBase{fgGen: capturedGen, target: target},
+			keyKind:  keyKind, slot: slot, fgCheck: fgCheck,
+			params: params, members: core.Members, pqCore: core, pqSecret: sec,
+		}, 0)
+		return
+	}
 	uniq := make(map[string]struct{}, len(members))
 	recips := make([]*corev1.SecurityEncapsulateRecipient, 0, len(members))
 	for _, m := range members {
@@ -1797,6 +2030,7 @@ func (e *Engine) buildAndSignStateWithKEM(
 const (
 	kemStageEncap uint8 = iota
 	kemStageSign
+	kemStageSignPQ
 )
 
 func (t *kemStateTask) step(e *Engine, ev *secEvent) error {
@@ -1810,6 +2044,39 @@ func (t *kemStateTask) step(e *Engine, ev *secEvent) error {
 	}
 	switch t.stage {
 	case kemStageEncap:
+		if t.params.isPQ {
+			wraps := make(map[string]devicesec.PQWrapKeyOutput, len(ev.encap))
+			for _, p := range ev.encap {
+				if p == nil || len(p.Enc) != devicesec.MLKEM768HybridEncSize || len(p.ExportedKey) != 32 {
+					return devicesec.ErrInvalid
+				}
+				wraps[p.MemberId] = devicesec.PQWrapKeyOutput{
+					Enc:     slices.Clone(p.Enc),
+					WrapKey: slices.Clone(p.ExportedKey),
+				}
+			}
+			var prevSealed []byte
+			if t.params.kind == kemBuildUpgradePQ || t.params.kind == kemBuildMembership || t.params.kind == kemBuildHandoff || t.params.kind == kemBuildPair {
+				var err error
+				prevSealed, err = devicesec.SealPQPrevSecret(t.pqSecret[:], t.params.oldSecret[:], e.entropy)
+				if err != nil {
+					t.clearSecrets()
+					return err
+				}
+			}
+			unsigned, err := devicesec.NewStateForCorePQ(t.pqCore, t.pqSecret[:], prevSealed, wraps, t.params.authorityPQPub, t.params.recoveryPQPub)
+			t.clearSecrets()
+			if err != nil {
+				return err
+			}
+			sb, err := unsigned.SigningBytes()
+			if err != nil {
+				return err
+			}
+			t.unsigned, t.stage = unsigned, kemStageSign
+			e.waitSign(t.keyKind, t.slot, sb, t, 0)
+			return nil
+		}
 		byX := make(map[[32]byte]struct{ enc, dh [32]byte }, len(ev.encap))
 		for _, p := range ev.encap {
 			if p == nil || len(p.Enc) != 32 || len(p.Dh) != 32 {
@@ -1840,6 +2107,29 @@ func (t *kemStateTask) step(e *Engine, ev *secEvent) error {
 			return devicesec.ErrUntrusted
 		}
 		t.unsigned.Signature = slices.Clone(ev.bytes)
+		if t.params.isPQ {
+			h, err := t.unsigned.Hash()
+			if err != nil {
+				return err
+			}
+			pqKind := t.params.pqKeyKind
+			if pqKind == corev1.SecurityKeyKind_SECURITY_KEY_KIND_UNSPECIFIED {
+				pqKind = keyDevMLDSA
+			}
+			t.stage = kemStageSignPQ
+			e.waitSignPQ(pqKind, t.params.pqSlot, h[:], devicesec.PQStateSigContext, t, 0)
+			return nil
+		}
+		if _, err := t.unsigned.MarshalBinary(); err != nil {
+			return err
+		}
+		st := t.unsigned
+		e.completeTarget(t.target, &secEvent{state: &st})
+	case kemStageSignPQ:
+		if len(ev.bytes) != devicesec.MLDSA65SignatureSize {
+			return devicesec.ErrUntrusted
+		}
+		t.unsigned.PQSignature = slices.Clone(ev.bytes)
 		if _, err := t.unsigned.MarshalBinary(); err != nil {
 			return err
 		}
@@ -1870,14 +2160,40 @@ func (s *encapHPKESender) Seal(recipient, info, aad, plaintext []byte) ([]byte, 
 	return slices.Clone(pair.enc[:]), ct, nil
 }
 
+const (
+	leaseStageSignEd uint8 = iota
+	leaseStageSignPQ
+)
+
 type leaseTask struct {
 	taskBase
-	head  devicesec.State
-	lease devicesec.LeaseCertificate
+	head         devicesec.State
+	lease        devicesec.LeaseCertificate
+	signingBytes []byte
+	pqKeyKind    corev1.SecurityKeyKind
+	pqSlot       string
+	pqPub        []byte
 }
 
 //go:noinline
 func (e *Engine) buildAndSignLease(head devicesec.State, keyKind corev1.SecurityKeyKind, slot string, nowMs uint64, target taskTarget) {
+	pqKind := keyDevMLDSA
+	pqSlot := ""
+	var pqPub []byte
+	if head.Core.IsPQ() {
+		if len(head.AuthorityPQPub) == devicesec.MLDSA65PublicKeySize {
+			pqPub = head.AuthorityPQPub
+		} else if len(e.chainPQKeys.AuthorityPQPub) == devicesec.MLDSA65PublicKeySize {
+			pqPub = e.chainPQKeys.AuthorityPQPub
+		} else if e.wf != nil && len(e.wf.deviceMLDSAPub) == devicesec.MLDSA65PublicKeySize {
+			pqPub = e.wf.deviceMLDSAPub
+		}
+	}
+	e.buildAndSignLeasePQ(head, keyKind, slot, pqKind, pqSlot, pqPub, nowMs, target)
+}
+
+//go:noinline
+func (e *Engine) buildAndSignLeasePQ(head devicesec.State, keyKind corev1.SecurityKeyKind, slot string, pqKeyKind corev1.SecurityKeyKind, pqSlot string, pqPub []byte, nowMs uint64, target taskTarget) {
 	l, err := devicesec.NewLease(head, nowMs)
 	if err != nil {
 		e.failTarget(target, err)
@@ -1888,19 +2204,41 @@ func (e *Engine) buildAndSignLease(head devicesec.State, keyKind corev1.Security
 		e.failTarget(target, err)
 		return
 	}
-	e.waitSign(keyKind, slot, sb, &leaseTask{taskBase: taskBase{target: target}, head: head, lease: l}, 0)
+	e.waitSign(keyKind, slot, sb, &leaseTask{
+		taskBase: taskBase{target: target, stage: leaseStageSignEd},
+		head: head, lease: l, signingBytes: sb,
+		pqKeyKind: pqKeyKind, pqSlot: pqSlot, pqPub: slices.Clone(pqPub),
+	}, 0)
 }
 
 func (t *leaseTask) step(e *Engine, ev *secEvent) error {
 	if ev != nil && ev.err != nil {
 		return ev.err
 	}
-	t.lease.Signature = slices.Clone(ev.bytes)
-	if err := t.lease.Verify(t.head); err != nil {
-		return err
+	switch t.stage {
+	case leaseStageSignEd:
+		t.lease.Signature = slices.Clone(ev.bytes)
+		if t.head.Core.IsPQ() {
+			t.stage = leaseStageSignPQ
+			e.waitSignPQ(t.pqKeyKind, t.pqSlot, t.signingBytes, devicesec.PQLeaseContext, t, 0)
+			return nil
+		}
+		if err := t.lease.Verify(t.head); err != nil {
+			return err
+		}
+		l := t.lease
+		e.completeTarget(t.target, &secEvent{lease: &l})
+	case leaseStageSignPQ:
+		if len(ev.bytes) != devicesec.MLDSA65SignatureSize {
+			return devicesec.ErrUntrusted
+		}
+		t.lease.PQSignature = slices.Clone(ev.bytes)
+		if err := t.lease.VerifyPQ(t.head, t.pqPub); err != nil {
+			return err
+		}
+		l := t.lease
+		e.completeTarget(t.target, &secEvent{lease: &l})
 	}
-	l := t.lease
-	e.completeTarget(t.target, &secEvent{lease: &l})
 	return nil
 }
 

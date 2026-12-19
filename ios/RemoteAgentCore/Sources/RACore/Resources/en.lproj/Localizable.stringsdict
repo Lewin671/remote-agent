@@ -1426,6 +1426,22 @@
 			<string>The new device joined, but %1$lld old devices could not be removed automatically. Retry later or remove them manually in Devices.</string>
 		</dict>
 	</dict>
+	<key>security_pq_upgrade_waiting_devices</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld device is not ready yet. Update and bring it online, or remove it if no longer used.</string>
+			<key>other</key>
+			<string>%1$lld devices are not ready yet. Update and bring them online, or remove any that are no longer used.</string>
+		</dict>
+	</dict>
 	<key>session_history_unavailable</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

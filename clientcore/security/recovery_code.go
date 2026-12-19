@@ -5,11 +5,14 @@ import (
 	"cmp"
 	"crypto/aes"
 	"crypto/cipher"
+	"crypto/hkdf"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
 	"slices"
 	"strings"
 
+	"github.com/Lewin671/remote-agent/clientcore/pqverify"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
 )
 
@@ -22,6 +25,17 @@ var (
 
 // EncodeRecoveryCode encodes 10 bytes of genesis prefix + 32-byte Ed25519 seed in Crockford Base32.
 func EncodeRecoveryCode(seed, genesis [32]byte) string {
+	return encodeRecoveryCodeWithPad(seed, genesis, 0)
+}
+
+// EncodeRecoveryCodePQ encodes 10 bytes of genesis prefix + 32-byte master seed
+// with low padding bit 0b0001 marking a post-quantum (Ed25519 + ML-DSA-65) recovery code.
+// Legacy decoders enforce zero padding bits and therefore reject PQ codes cleanly.
+func EncodeRecoveryCodePQ(seed, genesis [32]byte) string {
+	return encodeRecoveryCodeWithPad(seed, genesis, 1)
+}
+
+func encodeRecoveryCodeWithPad(seed, genesis [32]byte, padBits uint32) string {
 	var payload [42]byte
 	copy(payload[:10], genesis[:10])
 	copy(payload[10:], seed[:])
@@ -39,7 +53,7 @@ func EncodeRecoveryCode(seed, genesis [32]byte) string {
 		}
 	}
 	if bits > 0 {
-		raw[rawLen] = crockfordAlphabet[(value<<(5-bits))&31]
+		raw[rawLen] = crockfordAlphabet[((value<<(5-bits))|(padBits&((1<<(5-bits))-1)))&31]
 		rawLen++
 	}
 	var out strings.Builder
@@ -53,8 +67,18 @@ func EncodeRecoveryCode(seed, genesis [32]byte) string {
 	return out.String()
 }
 
-// DecodeRecoveryCode parses Crockford Base32 into a 32-byte recovery seed and 10-byte genesis prefix.
+// DecodeRecoveryCode parses a classic (padding == 0) Crockford Base32 recovery code.
 func DecodeRecoveryCode(text string) (seed [32]byte, genesisPrefix [10]byte, ok bool) {
+	s, gp, isPQ, ok := DecodeRecoveryCodeVersioned(text)
+	if !ok || isPQ {
+		return [32]byte{}, [10]byte{}, false
+	}
+	return s, gp, true
+}
+
+// DecodeRecoveryCodeVersioned parses Crockford Base32 into a 32-byte seed, 10-byte
+// genesis prefix, and version flag (pad==0 classic, pad==1 PQ; pad 2..15 rejected).
+func DecodeRecoveryCodeVersioned(text string) (seed [32]byte, genesisPrefix [10]byte, isPQ bool, ok bool) {
 	var out []byte
 	var bits, value uint32
 	for i := 0; i < len(text); i++ {
@@ -73,7 +97,7 @@ func DecodeRecoveryCode(text string) (seed [32]byte, genesisPrefix [10]byte, ok 
 		}
 		idx := strings.IndexByte(crockfordAlphabet, c)
 		if idx < 0 {
-			return seed, genesisPrefix, false
+			return seed, genesisPrefix, false, false
 		}
 		value = (value << 5) | uint32(idx)
 		bits += 5
@@ -81,16 +105,67 @@ func DecodeRecoveryCode(text string) (seed [32]byte, genesisPrefix [10]byte, ok 
 			bits -= 8
 			out = append(out, byte((value>>bits)&0xff))
 			if len(out) > 42 {
-				return seed, genesisPrefix, false
+				return seed, genesisPrefix, false, false
 			}
 		}
 	}
-	if bits >= 5 || (value&((1<<bits)-1)) != 0 || len(out) != 42 {
-		return seed, genesisPrefix, false
+	if bits != 4 || len(out) != 42 {
+		return seed, genesisPrefix, false, false
+	}
+	pad := value & 0x0f
+	if pad != 0 && pad != 1 {
+		return seed, genesisPrefix, false, false
 	}
 	copy(genesisPrefix[:], out[:10])
 	copy(seed[:], out[10:42])
-	return seed, genesisPrefix, true
+	return seed, genesisPrefix, pad == 1, true
+}
+
+// DerivePQRecoverySeeds derives independent Ed25519 and ML-DSA-65 32-byte seeds
+// from a 32-byte PQ recovery master seed via HKDF-SHA256.
+func DerivePQRecoverySeeds(masterSeed []byte) (edSeed, mldsaSeed [32]byte, err error) {
+	if len(masterSeed) != 32 {
+		return edSeed, mldsaSeed, devicesec.ErrInvalid
+	}
+	ed, err := hkdf.Key(sha256.New, masterSeed, nil, "ra-pq/recovery-ed\x00", 32)
+	if err != nil {
+		return edSeed, mldsaSeed, err
+	}
+	mldsa, err := hkdf.Key(sha256.New, masterSeed, nil, "ra-pq/recovery-mldsa\x00", 32)
+	if err != nil {
+		zeroBytes(ed)
+		return edSeed, mldsaSeed, err
+	}
+	copy(edSeed[:], ed)
+	copy(mldsaSeed[:], mldsa)
+	zeroBytes(ed)
+	zeroBytes(mldsa)
+	return edSeed, mldsaSeed, nil
+}
+
+// DerivePQRecoveryPublicKeys derives the Ed25519 public key, ML-DSA-65 public key,
+// and ML-DSA-65 public key hash from a 32-byte PQ recovery master seed.
+func DerivePQRecoveryPublicKeys(masterSeed []byte) (edPub [32]byte, mldsaPub []byte, mldsaHash devicesec.Hash, err error) {
+	edSeed, mldsaSeed, err := DerivePQRecoverySeeds(masterSeed)
+	if err != nil {
+		return edPub, nil, mldsaHash, err
+	}
+	defer zeroBytes(edSeed[:])
+	defer zeroBytes(mldsaSeed[:])
+	edBytes, err := devicesec.Ed25519PublicFromSeed(edSeed[:])
+	if err != nil {
+		return edPub, nil, mldsaHash, err
+	}
+	copy(edPub[:], edBytes)
+	mldsaPub, err = pqverify.PublicKeyFromSeed(mldsaSeed[:])
+	if err != nil {
+		return edPub, nil, mldsaHash, err
+	}
+	mldsaHash, err = devicesec.PQPubHashMLDSA65(mldsaPub)
+	if err != nil {
+		return edPub, nil, mldsaHash, err
+	}
+	return edPub, mldsaPub, mldsaHash, nil
 }
 
 // CheckServerURL validates and normalizes a server origin matching Web/Android/iOS policy.

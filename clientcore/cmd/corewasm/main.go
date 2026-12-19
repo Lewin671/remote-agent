@@ -119,11 +119,17 @@ func notifyStepResult(batch *corev1.EffectBatch, err error) any {
 			switch k := sec.Effect.(type) {
 			case *corev1.SecurityEffect_SecurityKeyAgree:
 				ka := k.SecurityKeyAgree
-				return map[string]any{
+				res := map[string]any{
 					"step":       "agree",
 					"opId":       float64(ka.GetOpId()),
 					"peerPublic": bytesToJS(ka.GetPeerPublic()),
 				}
+				if ka.GetMlkemKeyKind() != corev1.SecurityKeyKind_SECURITY_KEY_KIND_UNSPECIFIED {
+					res["mlkemKeyKind"] = int(ka.GetMlkemKeyKind())
+					res["info"] = bytesToJS(ka.GetInfo())
+					res["exportLabel"] = bytesToJS(ka.GetExportLabel())
+				}
+				return res
 			case *corev1.SecurityEffect_SecurityNotifyOpened:
 				no := k.SecurityNotifyOpened
 				if no == nil {

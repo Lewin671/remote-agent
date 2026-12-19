@@ -290,6 +290,7 @@ func (t *resumePendingTask) step(e *Engine, ev *secEvent) error {
 
 const (
 	offerSync uint8 = iota
+	offerEnsurePQKeys
 	offerClearOp
 	offerListDevices
 	offerOpenMeta
@@ -345,11 +346,28 @@ func (t *resumeOfferTask) sendPutReq(e *Engine) error {
 	return nil
 }
 
+func (t *resumeOfferTask) continueAfterPQKeys(e *Engine) error {
+	if len(t.op.Signed) > 0 {
+		var req v1.PutDeviceMetaRequest
+		if proto.Unmarshal(t.op.Signed, &req) != nil {
+			return devicesec.ErrInvalid
+		}
+		t.req, t.reqBytes = &req, t.op.Signed
+		return t.sendPutReq(e)
+	}
+	t.stage = offerListDevices
+	e.callAuthedProtoRPC(corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_DEVICES, t.op.Server, t.fgGen, &v1.ListDevicesRequest{}, parentTarget(t, 0))
+	return nil
+}
+
 func (t *resumeOfferTask) startSealForMeta(e *Engine, base *v1.DeviceMeta) {
 	if base == nil {
 		base = &v1.DeviceMeta{}
 	}
 	base.HandoffRecoveryEd = slices.Clone(t.op.RecoveryEd)
+	if len(t.op.RecoveryPQPub) == devicesec.MLDSA65PublicKeySize {
+		base.HandoffRecoveryPqPub = slices.Clone(t.op.RecoveryPQPub)
+	}
 	t.baseMeta, t.stage = base, offerEntropy
 	e.waitEntropy(64, t, 0)
 }
@@ -375,16 +393,17 @@ func (t *resumeOfferTask) step(e *Engine, ev *secEvent) error {
 			e.okTarget(t.target, nil)
 			return nil
 		}
-		if len(t.op.Signed) > 0 {
-			var req v1.PutDeviceMetaRequest
-			if proto.Unmarshal(t.op.Signed, &req) != nil {
-				return devicesec.ErrInvalid
-			}
-			t.req, t.reqBytes = &req, t.op.Signed
-			return t.sendPutReq(e)
+		if e.head.Core.IsPQ() {
+			t.stage = offerEnsurePQKeys
+			e.ensurePQKeysForTarget(true, parentTarget(t, 0))
+			return nil
 		}
-		t.stage = offerListDevices
-		e.callAuthedProtoRPC(corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_DEVICES, t.op.Server, t.fgGen, &v1.ListDevicesRequest{}, parentTarget(t, 0))
+		return t.continueAfterPQKeys(e)
+	case offerEnsurePQKeys:
+		if err := e.checkFG(t.fgGen); err != nil {
+			return err
+		}
+		return t.continueAfterPQKeys(e)
 	case offerClearOp, offerDone:
 		e.okTarget(t.target, nil)
 	case offerListDevices:
@@ -453,7 +472,8 @@ func (t *resumeOfferTask) step(e *Engine, ev *secEvent) error {
 			return t.finishOffer(e, false)
 		}
 		dm, ok := ev.opened[0].Body.(*v1.DeviceMeta)
-		return t.finishOffer(e, ok && dm != nil && sameBytes(dm.HandoffRecoveryEd, t.op.RecoveryEd))
+		pqMatch := len(t.op.RecoveryPQPub) == 0 || sameBytes(dm.GetHandoffRecoveryPqPub(), t.op.RecoveryPQPub)
+		return t.finishOffer(e, ok && dm != nil && sameBytes(dm.HandoffRecoveryEd, t.op.RecoveryEd) && pqMatch)
 	case offerSaveRejected:
 		return newWfError("conflict", WorkflowReasonDeviceInfoChangedTransferAborted)
 	case offerSaveDelivered:
@@ -468,6 +488,9 @@ func (t *resumeOfferTask) step(e *Engine, ev *secEvent) error {
 
 const (
 	delRecSync uint8 = iota
+	delRecChallenge
+	delRecSignEd
+	delRecSignPQ
 	delRecSaveSigned
 	delRecRPC
 	delRecClear
@@ -475,7 +498,10 @@ const (
 
 type resumeDeleteRecordsTask struct {
 	taskBase
-	op *PersistedOperation
+	op        *PersistedOperation
+	challenge []byte
+	msg       []byte
+	edSig     []byte
 }
 
 func (e *Engine) startResumeDeleteRecordsOp(op *PersistedOperation, fgGen uint64, target taskTarget) {
@@ -483,9 +509,9 @@ func (e *Engine) startResumeDeleteRecordsOp(op *PersistedOperation, fgGen uint64
 	e.syncStates(false, "", parentTarget(t, 0))
 }
 
-func (t *resumeDeleteRecordsTask) sendRPC(e *Engine, curOp *PersistedOperation) {
+func (t *resumeDeleteRecordsTask) sendRPC(e *Engine, curOp *PersistedOperation, reqBytes []byte) {
 	t.op, t.stage = curOp, delRecRPC
-	e.callAuthedRpc(corev1.RelayRpcMethod_RELAY_RPC_METHOD_DELETE_MACHINE_RECORDS, curOp.Server, "", true, t.fgGen, curOp.Signed, parentTarget(t, 0))
+	e.callAuthedRpc(corev1.RelayRpcMethod_RELAY_RPC_METHOD_DELETE_MACHINE_RECORDS, curOp.Server, "", true, t.fgGen, reqBytes, parentTarget(t, 0))
 }
 
 func (t *resumeDeleteRecordsTask) step(e *Engine, ev *secEvent) error {
@@ -503,8 +529,13 @@ func (t *resumeDeleteRecordsTask) step(e *Engine, ev *secEvent) error {
 		if e.headHash != t.op.Parent {
 			return devicesec.ErrStale
 		}
+		if e.head.Core.IsPQ() {
+			t.stage = delRecChallenge
+			e.callAuthedProtoRPC(corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE, t.op.Server, t.fgGen, &v1.GetChallengeRequest{DeviceId: e.selfDeviceID}, parentTarget(t, 0))
+			return nil
+		}
 		if len(t.op.Signed) > 0 {
-			t.sendRPC(e, t.op)
+			t.sendRPC(e, t.op, t.op.Signed)
 			return nil
 		}
 		reqBytes, err := proto.Marshal((&v1.DeleteMachineRecordsRequest{MachineId: t.op.TargetDeviceID}))
@@ -514,8 +545,48 @@ func (t *resumeDeleteRecordsTask) step(e *Engine, ev *secEvent) error {
 		next := *t.op
 		next.Signed, t.stage = reqBytes, delRecSaveSigned
 		e.saveOperationCAS(t.op, &next, parentTarget(t, 0))
+	case delRecChallenge:
+		var chal v1.GetChallengeResponse
+		if proto.Unmarshal(ev.bytes, &chal) != nil || len(chal.Challenge) != 32 {
+			return devicesec.ErrInvalid
+		}
+		if err := e.checkFG(t.fgGen); err != nil {
+			return err
+		}
+		if !e.isAuthority() || e.headHash != t.op.Parent {
+			return devicesec.ErrStale
+		}
+		t.challenge = chal.Challenge
+		t.msg = devicesec.MachineRecordsDeletionMessage(e.pin.Account, t.op.TargetDeviceID, e.headHash[:], chal.Challenge)
+		t.stage = delRecSignEd
+		e.waitSign(keyDevEd, "", t.msg, t, 0)
+	case delRecSignEd:
+		if len(ev.bytes) != devicesec.Ed25519SignatureSize {
+			return devicesec.ErrUntrusted
+		}
+		t.edSig = slices.Clone(ev.bytes)
+		t.stage = delRecSignPQ
+		e.waitSignPQ(keyDevMLDSA, "", t.msg, devicesec.PQDeleteMachineCtx, t, 0)
+	case delRecSignPQ:
+		if len(ev.bytes) != devicesec.MLDSA65SignatureSize {
+			return devicesec.ErrUntrusted
+		}
+		if err := e.checkFG(t.fgGen); err != nil {
+			return err
+		}
+		reqBytes, err := proto.Marshal(&v1.DeleteMachineRecordsRequest{
+			MachineId:   t.op.TargetDeviceID,
+			StateHash:   slices.Clone(e.headHash[:]),
+			Challenge:   t.challenge,
+			Signature:   t.edSig,
+			PqSignature: ev.bytes,
+		})
+		if err != nil {
+			return err
+		}
+		t.sendRPC(e, t.op, reqBytes)
 	case delRecSaveSigned:
-		t.sendRPC(e, ev.op)
+		t.sendRPC(e, ev.op, ev.op.Signed)
 	case delRecRPC:
 		if err := e.checkFG(t.fgGen); err != nil {
 			return err
@@ -579,7 +650,7 @@ func (e *Engine) startResumeLeaseOp(op *PersistedOperation, fgGen uint64, target
 func (t *resumeLeaseTask) publishReq(e *Engine, curOp *PersistedOperation, req *v1.PutSecurityStateRequest, reqBytes []byte) {
 	t.op = curOp
 	cert, err := devicesec.ParseLease(req.Lease)
-	if err != nil || cert.Verify(e.head) != nil {
+	if err != nil || cert.VerifyPQ(e.head, e.chainPQKeys.AuthorityPQPub) != nil {
 		e.failTarget(t.target, devicesec.ErrInvalid)
 		return
 	}
@@ -664,6 +735,7 @@ func (t *resumeStateTask) step(e *Engine, ev *secEvent) error {
 const (
 	draftSync uint8 = iota
 	draftGetPairing
+	draftListPQKeys
 	draftEntropy
 	draftKEM
 	draftLease
@@ -675,6 +747,8 @@ type signStateDraftTask struct {
 	taskBase
 	op             *PersistedOperation
 	now            uint64
+	mlkemByMember  map[string][]byte
+	mldsaByMember  map[string][]byte
 	nextState      devicesec.State
 	nextStateBytes []byte
 	leaseRaw       []byte
@@ -684,6 +758,15 @@ type signStateDraftTask struct {
 func (e *Engine) startSignStateDraft(op *PersistedOperation, fgGen uint64, target taskTarget) {
 	t := &signStateDraftTask{taskBase: taskBase{fgGen: fgGen, target: target}, op: op}
 	e.syncStates(false, "", parentTarget(t, 0))
+}
+
+func (t *signStateDraftTask) beginDraftOrPQKeys(e *Engine) error {
+	if e.head.Core.IsPQ() || t.op.Action == PendingOpActionUpgradePQ {
+		t.stage = draftListPQKeys
+		e.callAuthedProtoRPC(corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_DEVICES, t.op.Server, t.fgGen, &v1.ListDevicesRequest{IncludePqKeys: true}, parentTarget(t, 0))
+		return nil
+	}
+	return t.beginDraftEntropy(e)
 }
 
 func (t *signStateDraftTask) beginDraftEntropy(e *Engine) error {
@@ -714,7 +797,7 @@ func (t *signStateDraftTask) finishWithLease(e *Engine, leaseCert *devicesec.Lea
 		return nil
 	}
 	t.stage = draftDelivery
-	e.startBuildPairDelivery(t.op, nextStateBytes, leaseRaw, t.fgGen, parentTarget(t, 0))
+	e.startBuildPairDelivery(t.op, t.nextState, nextStateBytes, leaseRaw, t.fgGen, parentTarget(t, 0))
 	return nil
 }
 
@@ -747,7 +830,7 @@ func (t *signStateDraftTask) step(e *Engine, ev *secEvent) error {
 			e.callAuthedProtoRPC(corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_PAIRING, t.op.Server, t.fgGen, &v1.GetPairingRequest{PairingId: t.op.Pair.PairingID}, parentTarget(t, 0))
 			return nil
 		}
-		return t.beginDraftEntropy(e)
+		return t.beginDraftOrPQKeys(e)
 	case draftGetPairing:
 		var st v1.GetPairingResponse
 		if proto.Unmarshal(ev.bytes, &st) != nil {
@@ -757,6 +840,27 @@ func (t *signStateDraftTask) step(e *Engine, ev *secEvent) error {
 			(t.op.Pair.ReplacesDeviceID != "" && st.JoinerKind != v1.DeviceKind_DEVICE_KIND_MACHINE) ||
 			!sameBytes(st.DevicePublicKey, t.op.Pair.CandidateEd) || !sameBytes(st.DeviceHpkePublicKey, t.op.Pair.CandidateX) {
 			return newWfError("canceled", WorkflowReasonUnpublishedPairingDraftCanceled)
+		}
+		if e.head.Core.IsPQ() && !sameBytes(st.DeviceMlkemPublicKey, t.op.Pair.CandidateMLKEM) {
+			return newWfError("canceled", WorkflowReasonUnpublishedPairingDraftCanceled)
+		}
+		return t.beginDraftOrPQKeys(e)
+	case draftListPQKeys:
+		var lr v1.ListDevicesResponse
+		if proto.Unmarshal(ev.bytes, &lr) != nil {
+			return devicesec.ErrInvalid
+		}
+		info := e.evaluatePQReadinessFromList(&lr)
+		if t.op.Action == PendingOpActionUpgradePQ && (!info.RelaySupported || len(info.UnreadyDeviceIDs) > 0) {
+			return devicesec.ErrStale
+		}
+		t.mlkemByMember = make(map[string][]byte, len(info.MemberMLKemPubs)+1)
+		for id, pub := range info.MemberMLKemPubs {
+			t.mlkemByMember[id] = slices.Clone(pub)
+		}
+		t.mldsaByMember = info.MemberMLDSAPubs
+		if t.op.Pair != nil && len(t.op.Pair.CandidateMLKEM) == devicesec.MLKEM768PublicKeySize {
+			t.mlkemByMember[t.op.Pair.CandidateID] = slices.Clone(t.op.Pair.CandidateMLKEM)
 		}
 		return t.beginDraftEntropy(e)
 	case draftEntropy:
@@ -775,11 +879,32 @@ func (t *signStateDraftTask) step(e *Engine, ev *secEvent) error {
 		}
 		now, parent := e.currentSigningTime(e.lastNowMs), e.head
 		t.now = now
-		params := kemBuildParams{parent: parent, oldSecret: oldSecret, newSecret: newSecret, now: now}
+		isPQ := parent.Core.IsPQ() || t.op.Action == PendingOpActionUpgradePQ
+		params := kemBuildParams{
+			parent:           parent,
+			isPQ:             isPQ,
+			pqKeyKind:        keyDevMLDSA,
+			oldSecret:        oldSecret,
+			newSecret:        newSecret,
+			now:              now,
+			mlkemPubByMember: t.mlkemByMember,
+		}
 		zeroBytes(oldSecret[:])
 		zeroBytes(newSecret[:])
 		var kemMembers []devicesec.Member
 		switch t.op.Action {
+		case PendingOpActionUpgradePQ:
+			if parent.Core.IsPQ() || len(t.op.RecoveryEd) != 32 ||
+				len(t.op.RecoveryPQPub) != devicesec.MLDSA65PublicKeySize ||
+				len(t.op.AuthorityPQPub) != devicesec.MLDSA65PublicKeySize {
+				params.zeroSecrets()
+				return devicesec.ErrInvalid
+			}
+			copy(params.recoveryEd[:], t.op.RecoveryEd)
+			params.recoveryPQHash = t.op.RecoveryPQHash
+			params.recoveryPQPub = slices.Clone(t.op.RecoveryPQPub)
+			params.authorityPQPub = slices.Clone(t.op.AuthorityPQPub)
+			kemMembers, params.kind = parent.Core.Members, kemBuildUpgradePQ
 		case PendingOpActionRemove:
 			var members []devicesec.Member
 			for _, m := range parent.Core.Members {
@@ -796,6 +921,14 @@ func (t *signStateDraftTask) step(e *Engine, ev *secEvent) error {
 				return devicesec.ErrInvalid
 			}
 			copy(params.recoveryEd[:], t.op.RecoveryEd)
+			if isPQ {
+				if len(t.op.RecoveryPQPub) != devicesec.MLDSA65PublicKeySize {
+					params.zeroSecrets()
+					return devicesec.ErrInvalid
+				}
+				params.recoveryPQHash = t.op.RecoveryPQHash
+				params.recoveryPQPub = slices.Clone(t.op.RecoveryPQPub)
+			}
 			kemMembers, params.kind = parent.Core.Members, kemBuildRecoveryRot
 		case PendingOpActionHandoff:
 			if len(t.op.RecoveryEd) != 32 {
@@ -803,6 +936,22 @@ func (t *signStateDraftTask) step(e *Engine, ev *secEvent) error {
 				return devicesec.ErrInvalid
 			}
 			copy(params.recoveryEd[:], t.op.RecoveryEd)
+			if isPQ {
+				targetMLDSA := t.mldsaByMember[t.op.TargetDeviceID]
+				if len(targetMLDSA) != devicesec.MLDSA65PublicKeySize || len(t.op.RecoveryPQPub) != devicesec.MLDSA65PublicKeySize {
+					params.zeroSecrets()
+					return devicesec.ErrInvalid
+				}
+				authPQHash, err := devicesec.PQPubHashMLDSA65(targetMLDSA)
+				if err != nil {
+					params.zeroSecrets()
+					return err
+				}
+				params.authorityPQHash = authPQHash
+				params.authorityPQPub = slices.Clone(targetMLDSA)
+				params.recoveryPQHash = t.op.RecoveryPQHash
+				params.recoveryPQPub = slices.Clone(t.op.RecoveryPQPub)
+			}
 			for _, m := range parent.Core.Members {
 				if m.ID != parent.Core.AuthorityID {
 					kemMembers = append(kemMembers, m)
@@ -819,6 +968,14 @@ func (t *signStateDraftTask) step(e *Engine, ev *secEvent) error {
 			if err != nil {
 				params.zeroSecrets()
 				return err
+			}
+			if isPQ {
+				h, err := devicesec.PQPubHashMLKEM768(p.CandidateMLKEM)
+				if err != nil {
+					params.zeroSecrets()
+					return err
+				}
+				cand.MLKemPubHash = h
 			}
 			if existing, found := parent.Core.Member(cand.ID); found {
 				if existing.Kind != cand.Kind || existing.EdPublic != cand.EdPublic {
@@ -868,20 +1025,23 @@ func (t *signStateDraftTask) step(e *Engine, ev *secEvent) error {
 const (
 	deliveryEntropy uint8 = iota
 	deliverySign
+	deliverySignPQ
 )
 
 type buildPairDeliveryTask struct {
 	taskBase
 	op          *PersistedOperation
+	isPQ        bool
 	acctPub     []byte
 	leaseRaw    []byte
 	chainStates []*v1.SecurityState
 	authPub     [32]byte
 	envNonce    [12]byte
 	apBytes     []byte
+	apEdSig     []byte
 }
 
-func (e *Engine) startBuildPairDelivery(op *PersistedOperation, nextStateBytes, leaseRaw []byte, fgGen uint64, target taskTarget) {
+func (e *Engine) startBuildPairDelivery(op *PersistedOperation, nextState devicesec.State, nextStateBytes, leaseRaw []byte, fgGen uint64, target taskTarget) {
 	wf := e.ensureWF()
 	rec := wf.record
 	if rec == nil || len(rec.States) == 0 {
@@ -910,18 +1070,77 @@ func (e *Engine) startBuildPairDelivery(op *PersistedOperation, nextStateBytes, 
 		if i < len(rec.RecoveryProofs) {
 			rp = rec.RecoveryProofs[i]
 		}
-		totalBytes += len(s) + len(rp)
-		chainStates = append(chainStates, &v1.SecurityState{State: s, Recovery: rp})
+		stateBytes := s
+		if parsed, perr := devicesec.ParseState(s); perr == nil && parsed.Core.IsPQ() {
+			if trimmed, merr := parsed.TrimGrants("").MarshalBinary(); merr == nil {
+				stateBytes = trimmed
+			}
+		}
+		totalBytes += len(stateBytes) + len(rp)
+		chainStates = append(chainStates, &v1.SecurityState{State: stateBytes, Recovery: rp})
 	}
-	totalBytes += len(nextStateBytes)
-	chainStates = append(chainStates, &v1.SecurityState{State: nextStateBytes})
+	headBytes := nextStateBytes
+	if nextState.Core.IsPQ() {
+		trimmed, merr := nextState.TrimGrants(op.Pair.CandidateID).MarshalBinary()
+		if merr != nil {
+			e.failTarget(target, merr)
+			return
+		}
+		headBytes = trimmed
+	}
+	totalBytes += len(headBytes)
+	chainStates = append(chainStates, &v1.SecurityState{State: headBytes})
 	if len(chainStates) > devicesec.MaxPairStates || totalBytes > devicesec.MaxPairChainBytes {
 		e.failTarget(target, devicesec.ErrChainTooLarge)
 		return
 	}
 	e.waitEntropy(64, &buildPairDeliveryTask{
-		taskBase: taskBase{fgGen: fgGen, target: target}, op: op, acctPub: acctPub, leaseRaw: leaseRaw, chainStates: chainStates, authPub: authMem.EdPublic,
+		taskBase: taskBase{fgGen: fgGen, target: target}, op: op, isPQ: nextState.Core.IsPQ(),
+		acctPub: acctPub, leaseRaw: leaseRaw, chainStates: chainStates, authPub: authMem.EdPublic,
 	}, 0)
+}
+
+func (t *buildPairDeliveryTask) finishDelivery(e *Engine, pqSig []byte) error {
+	p := t.op.Pair
+	plain, err := proto.Marshal((&v1.PairingPayload{
+		Server: t.op.Server, Approval: t.apBytes, ApprovalSignature: t.apEdSig,
+		ApprovalPqSignature: pqSig,
+		SecurityStates:      t.chainStates, AccountPublicKey: slices.Clone(t.acctPub), Lease: slices.Clone(t.leaseRaw),
+	}))
+	if err != nil {
+		return err
+	}
+	var version uint32 = 1
+	comp := v1.Compression_COMPRESSION_NONE
+	body := plain
+	if p.PairingVersion == 2 {
+		version = 2
+		comp = v1.Compression_COMPRESSION_DEFLATE
+		body, err = deflateCompress(plain)
+		if err != nil {
+			return err
+		}
+	}
+	hdrBytes, err := proto.Marshal((&v1.Header{
+		Version: version, Kind: v1.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: p.PairingID,
+		Sender: e.selfDeviceID, Compression: comp,
+	}))
+	if err != nil {
+		return err
+	}
+	ct, err := sealPairingEnvelopeAESGCM(p.PairKey, t.envNonce[:], hdrBytes, body)
+	if err != nil {
+		return err
+	}
+	reqBytes, err := proto.Marshal((&v1.ApprovePairingRequest{
+		PairingId: p.PairingID, Payload: &v1.Envelope{Header: hdrBytes, Nonce: t.envNonce[:], Ciphertext: ct},
+		Approval: t.apBytes, ApprovalSignature: t.apEdSig, ApprovalPqSignature: pqSig,
+	}))
+	if err != nil {
+		return err
+	}
+	e.completeTarget(t.target, &secEvent{bytes: reqBytes})
+	return nil
 }
 
 func (t *buildPairDeliveryTask) step(e *Engine, ev *secEvent) error {
@@ -949,32 +1168,18 @@ func (t *buildPairDeliveryTask) step(e *Engine, ev *secEvent) error {
 		t.apBytes, t.stage = apBytes, deliverySign
 		e.waitSign(keyDevEd, "", append(append([]byte{}, PairApprovalContext...), apBytes...), t, 0)
 	case deliverySign:
-		plain, err := proto.Marshal((&v1.PairingPayload{
-			Server: t.op.Server, Approval: t.apBytes, ApprovalSignature: ev.bytes,
-			SecurityStates: t.chainStates, AccountPublicKey: slices.Clone(t.acctPub), Lease: slices.Clone(t.leaseRaw),
-		}))
-		if err != nil {
-			return err
+		t.apEdSig = slices.Clone(ev.bytes)
+		if t.isPQ {
+			t.stage = deliverySignPQ
+			e.waitSignPQ(keyDevMLDSA, "", t.apBytes, devicesec.PQPairApprovalCtx, t, 0)
+			return nil
 		}
-		hdrBytes, err := proto.Marshal((&v1.Header{
-			Version: 1, Kind: v1.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: p.PairingID,
-			Sender: e.selfDeviceID, Compression: v1.Compression_COMPRESSION_NONE,
-		}))
-		if err != nil {
-			return err
+		return t.finishDelivery(e, nil)
+	case deliverySignPQ:
+		if len(ev.bytes) != devicesec.MLDSA65SignatureSize {
+			return devicesec.ErrUntrusted
 		}
-		ct, err := sealPairingEnvelopeAESGCM(p.PairKey, t.envNonce[:], hdrBytes, plain)
-		if err != nil {
-			return err
-		}
-		reqBytes, err := proto.Marshal((&v1.ApprovePairingRequest{
-			PairingId: p.PairingID, Payload: &v1.Envelope{Header: hdrBytes, Nonce: t.envNonce[:], Ciphertext: ct},
-			Approval: t.apBytes, ApprovalSignature: ev.bytes,
-		}))
-		if err != nil {
-			return err
-		}
-		e.completeTarget(t.target, &secEvent{bytes: reqBytes})
+		return t.finishDelivery(e, ev.bytes)
 	}
 	return nil
 }
@@ -1145,8 +1350,10 @@ func (t *continueStateOpTask) step(e *Engine, ev *secEvent) error {
 		}
 		var leaseCert *devicesec.LeaseCertificate
 		if len(req.Lease) > 0 {
+			targetPQKeys := e.chainPQKeys.Clone()
+			_ = targetPQKeys.Advance(t.targetState)
 			lc, err := devicesec.ParseLease(req.Lease)
-			if err != nil || lc.Verify(t.targetState) != nil {
+			if err != nil || lc.VerifyPQ(t.targetState, targetPQKeys.AuthorityPQPub) != nil {
 				return devicesec.ErrInvalid
 			}
 			leaseCert = &lc
@@ -1235,7 +1442,15 @@ func (t *continueStateOpTask) step(e *Engine, ev *secEvent) error {
 		if proto.Unmarshal(ev.bytes, &lr) != nil {
 			return devicesec.ErrInvalid
 		}
-		ap, err := VerifyPairApproval(t.delivery.Approval, t.delivery.ApprovalSignature)
+		var ap *v1.PairApproval
+		var err error
+		if t.targetState.Core.IsPQ() {
+			targetPQKeys := e.chainPQKeys.Clone()
+			_ = targetPQKeys.Advance(t.targetState)
+			ap, err = devicesec.VerifyPairApprovalPQ(t.delivery.Approval, t.delivery.ApprovalSignature, t.delivery.ApprovalPqSignature, targetPQKeys.AuthorityPQPub)
+		} else {
+			ap, err = VerifyPairApproval(t.delivery.Approval, t.delivery.ApprovalSignature)
+		}
 		if err != nil {
 			return err
 		}
@@ -1296,11 +1511,13 @@ func (t *discardPendingTask) step(e *Engine, ev *secEvent) error {
 	case op.Kind == PendingOpKindCreate && op.Phase == PendingOpPhasePrepared && !op.CodeSaved:
 		if op.Create != nil {
 			e.discardCandidatePair(op.Create.EdSlot, op.Create.XSlot)
+			e.discardCandidatePQ(op.Create.MLKemSlot, op.Create.MLDSASlot)
 		}
-	case op.Kind == PendingOpKindState && op.Phase == PendingOpPhasePrepared && len(op.Signed) == 0 && !(op.Action == PendingOpActionRecovery && op.CodeSaved):
+	case op.Kind == PendingOpKindState && op.Phase == PendingOpPhasePrepared && len(op.Signed) == 0 && !((op.Action == PendingOpActionRecovery || op.Action == PendingOpActionUpgradePQ) && op.CodeSaved):
 	case op.Kind == PendingOpKindRecovery && op.Phase == PendingOpPhasePrepared && len(op.Signed) == 0:
 		if op.Recovery != nil {
 			e.discardCandidatePair(op.Recovery.EdSlot, op.Recovery.XSlot)
+			e.discardCandidatePQ(op.Recovery.MLKemSlot, op.Recovery.MLDSASlot)
 		}
 	default:
 		return devicesec.ErrStale

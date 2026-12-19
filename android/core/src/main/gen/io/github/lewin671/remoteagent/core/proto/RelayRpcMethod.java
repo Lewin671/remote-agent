@@ -153,6 +153,10 @@ public enum RelayRpcMethod
    * <code>RELAY_RPC_METHOD_HEALTHZ = 33;</code>
    */
   RELAY_RPC_METHOD_HEALTHZ(33),
+  /**
+   * <code>RELAY_RPC_METHOD_PUT_DEVICE_PQ_KEYS = 34;</code>
+   */
+  RELAY_RPC_METHOD_PUT_DEVICE_PQ_KEYS(34),
   UNRECOGNIZED(-1),
   ;
 
@@ -292,6 +296,10 @@ public enum RelayRpcMethod
    * <code>RELAY_RPC_METHOD_HEALTHZ = 33;</code>
    */
   public static final int RELAY_RPC_METHOD_HEALTHZ_VALUE = 33;
+  /**
+   * <code>RELAY_RPC_METHOD_PUT_DEVICE_PQ_KEYS = 34;</code>
+   */
+  public static final int RELAY_RPC_METHOD_PUT_DEVICE_PQ_KEYS_VALUE = 34;
 
 
   @java.lang.Override
@@ -349,6 +357,7 @@ public enum RelayRpcMethod
       case 31: return RELAY_RPC_METHOD_SET_PUSH_SUBSCRIPTION;
       case 32: return RELAY_RPC_METHOD_SET_PUSH_TARGET;
       case 33: return RELAY_RPC_METHOD_HEALTHZ;
+      case 34: return RELAY_RPC_METHOD_PUT_DEVICE_PQ_KEYS;
       default: return null;
     }
   }

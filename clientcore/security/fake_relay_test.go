@@ -10,6 +10,7 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/Lewin671/remote-agent/clientcore/pqverify"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
@@ -18,36 +19,43 @@ import (
 )
 
 type fakePairingRow struct {
-	id         string
-	code       string
-	accountID  string
-	initiator  string
-	approverEd []byte
-	commit     []byte
-	expiresMs  int64
-	state      v1.PairingState
-	joinerPub  []byte
-	joinerKind v1.DeviceKind
-	candEd     []byte
-	candX      []byte
-	candToken  string
-	initPub    []byte
-	trust      []byte
-	payload    *v1.Envelope
-	joinerMeta *v1.Envelope
-	approval   []byte
-	appSig     []byte
+	id             string
+	code           string
+	accountID      string
+	initiator      string
+	approverEd     []byte
+	pairingVersion uint32
+	commit         []byte
+	expiresMs      int64
+	state          v1.PairingState
+	joinerPub      []byte
+	joinerKemEnc   []byte
+	joinerNonce    []byte
+	joinerKind     v1.DeviceKind
+	candEd         []byte
+	candX          []byte
+	candMLKEM      []byte
+	candToken      string
+	initPub        []byte
+	initNonce      []byte
+	trust          []byte
+	payload        *v1.Envelope
+	joinerMeta     *v1.Envelope
+	approval       []byte
+	appSig         []byte
+	appPQSig       []byte
 }
 
 type fakeRecoveryRow struct {
-	id        string
-	accountID string
-	stmt      devicesec.RecoveryStatement
-	target    devicesec.State
-	newRecEd  []byte
-	readyMs   int64
-	rejected  bool
-	completed bool
+	id            string
+	accountID     string
+	stmt          devicesec.RecoveryStatement
+	target        devicesec.State
+	newRecEd      []byte
+	newAuthMLKEM  []byte
+	readyMs       int64
+	rejected      bool
+	completed     bool
 }
 
 type fakeRelay struct {
@@ -56,17 +64,21 @@ type fakeRelay struct {
 	powBits      uint32
 	challengeSeq int
 
-	accounts       map[string][]byte // accountID -> accountPub
-	devices        map[string]*v1.Device
-	devicePubs     map[string][]byte
-	deviceAcct     map[string]string
-	removedDevices map[string]bool
-	machines       map[string]map[string]bool // accountID -> machineID -> exists
-	states         map[string][]*v1.SecurityState
-	leases         map[string][]byte
-	prefs          map[string]*v1.AccountPrefsObject
-	tokens         map[string]string // token -> deviceID
-	loginChal      map[string]string // chalHex -> deviceID
+	accounts        map[string][]byte // accountID -> accountPub
+	devices         map[string]*v1.Device
+	devicePubs      map[string][]byte
+	deviceMLKEM     map[string][]byte
+	deviceMLDSA     map[string][]byte
+	devicePQBindSeq map[string]uint64
+	devicePQBindSig map[string][]byte
+	deviceAcct      map[string]string
+	removedDevices  map[string]bool
+	machines        map[string]map[string]bool // accountID -> machineID -> exists
+	states          map[string][]*v1.SecurityState
+	leases          map[string][]byte
+	prefs           map[string]*v1.AccountPrefsObject
+	tokens          map[string]string // token -> deviceID
+	loginChal       map[string]string // chalHex -> deviceID
 
 	pairings   map[string]*fakePairingRow
 	byPairCode map[string]*fakePairingRow
@@ -74,6 +86,7 @@ type fakeRelay struct {
 	recChals   map[string]bool
 	recoveries map[string]*fakeRecoveryRow
 
+	pqUnsupported        bool
 	forceApproveNotFound bool
 	bumpMetaOnPutOnce    bool
 	failNextMethod       corev1.RelayRpcMethod
@@ -82,22 +95,26 @@ type fakeRelay struct {
 
 func newFakeRelay(nowMs int64) *fakeRelay {
 	return &fakeRelay{
-		nowMs:          nowMs,
-		accounts:       make(map[string][]byte),
-		devices:        make(map[string]*v1.Device),
-		devicePubs:     make(map[string][]byte),
-		deviceAcct:     make(map[string]string),
-		removedDevices: make(map[string]bool),
-		machines:       make(map[string]map[string]bool),
-		states:         make(map[string][]*v1.SecurityState),
-		leases:         make(map[string][]byte),
-		prefs:          make(map[string]*v1.AccountPrefsObject),
-		tokens:         make(map[string]string),
-		loginChal:      make(map[string]string),
-		pairings:       make(map[string]*fakePairingRow),
-		byPairCode:     make(map[string]*fakePairingRow),
-		recChals:       make(map[string]bool),
-		recoveries:     make(map[string]*fakeRecoveryRow),
+		nowMs:           nowMs,
+		accounts:        make(map[string][]byte),
+		devices:         make(map[string]*v1.Device),
+		devicePubs:      make(map[string][]byte),
+		deviceMLKEM:     make(map[string][]byte),
+		deviceMLDSA:     make(map[string][]byte),
+		devicePQBindSeq: make(map[string]uint64),
+		devicePQBindSig: make(map[string][]byte),
+		deviceAcct:      make(map[string]string),
+		removedDevices:  make(map[string]bool),
+		machines:        make(map[string]map[string]bool),
+		states:          make(map[string][]*v1.SecurityState),
+		leases:          make(map[string][]byte),
+		prefs:           make(map[string]*v1.AccountPrefsObject),
+		tokens:          make(map[string]string),
+		loginChal:       make(map[string]string),
+		pairings:        make(map[string]*fakePairingRow),
+		byPairCode:      make(map[string]*fakePairingRow),
+		recChals:        make(map[string]bool),
+		recoveries:      make(map[string]*fakeRecoveryRow),
 	}
 }
 
@@ -116,10 +133,27 @@ func (r *fakeRelay) addMachine(acctID string, m devicesec.Member) {
 	}
 }
 
+func (r *fakeRelay) chainPQKeysLocked(acctID string) (devicesec.ChainPQKeys, error) {
+	var pqKeys devicesec.ChainPQKeys
+	for _, ss := range r.states[acctID] {
+		s, err := devicesec.ParseState(ss.State)
+		if err != nil {
+			return devicesec.ChainPQKeys{}, err
+		}
+		if err := pqKeys.Advance(s); err != nil {
+			return devicesec.ChainPQKeys{}, err
+		}
+	}
+	return pqKeys, nil
+}
+
 func (r *fakeRelay) appendStateLocked(acctID string, sBytes []byte) *rpcError {
 	st, err := devicesec.ParseState(sBytes)
 	if err != nil {
 		return &rpcError{code: connectCodeInvalidArgument, msg: err.Error()}
+	}
+	if st.Core.IsPQ() && r.pqUnsupported {
+		return &rpcError{code: connectCodeInvalidArgument, msg: "pq unsupported"}
 	}
 	cur := r.states[acctID]
 	if len(cur) == 0 {
@@ -134,7 +168,11 @@ func (r *fakeRelay) appendStateLocked(acctID string, sBytes []byte) *rpcError {
 		if err != nil {
 			return &rpcError{code: connectCodeUnknown, msg: err.Error()}
 		}
-		if err := devicesec.VerifyTransition(parent, st, nil); err != nil {
+		pqKeys, err := r.chainPQKeysLocked(acctID)
+		if err != nil {
+			return &rpcError{code: connectCodeUnknown, msg: err.Error()}
+		}
+		if err := devicesec.VerifyTransitionWithPQ(parent, st, nil, &pqKeys); err != nil {
 			return &rpcError{code: connectCodeFailedPrecondition, msg: err.Error()}
 		}
 		if rec := r.recoveries[acctID]; rec != nil && !rec.completed && !rec.rejected {
@@ -143,6 +181,8 @@ func (r *fakeRelay) appendStateLocked(acctID string, sBytes []byte) *rpcError {
 		for _, rem := range st.Core.Removed {
 			if r.deviceAcct[rem] == acctID {
 				delete(r.devices, rem)
+				delete(r.deviceMLKEM, rem)
+				delete(r.deviceMLDSA, rem)
 				r.removedDevices[rem] = true
 			}
 		}
@@ -243,12 +283,65 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 			if err != nil || ap.AccountId != acctID || !bytes.Equal(ap.CandidateDevicePublicKey, reg.DevicePublicKey) {
 				return nil, &rpcError{code: connectCodePermissionDenied, msg: "bad approval"}
 			}
+			if cur := r.states[acctID]; len(cur) > 0 {
+				head, _ := devicesec.ParseState(cur[len(cur)-1].State)
+				if head.Core.IsPQ() {
+					pqKeys, _ := r.chainPQKeysLocked(acctID)
+					if len(pqKeys.AuthorityPQPub) != devicesec.MLDSA65PublicKeySize ||
+						!pqverify.Verify(pqKeys.AuthorityPQPub, req.Approval, devicesec.PQPairApprovalCtx, req.ApprovalPqSignature) {
+						return nil, &rpcError{code: connectCodePermissionDenied, msg: "bad approval pq sig"}
+					}
+				}
+			}
 		}
 		delete(r.removedDevices, devID)
 		r.deviceAcct[devID] = acctID
 		r.devicePubs[devID] = slices.Clone(reg.DevicePublicKey)
 		r.devices[devID] = &v1.Device{Id: devID, Kind: reg.Kind}
+		if len(req.DeviceMlkemPublicKey) == devicesec.MLKEM768PublicKeySize {
+			r.deviceMLKEM[devID] = slices.Clone(req.DeviceMlkemPublicKey)
+		}
 		return mustMarshal(&v1.RegisterDeviceResponse{DeviceId: devID}), nil
+
+	case corev1.RelayRpcMethod_RELAY_RPC_METHOD_PUT_DEVICE_PQ_KEYS:
+		if r.pqUnsupported {
+			return nil, &rpcError{code: ConnectCodeUnimplemented, msg: "unimplemented"}
+		}
+		devID, acctID, aErr := r.auth(token)
+		if aErr != nil {
+			return nil, aErr
+		}
+		var req v1.PutDevicePQKeysRequest
+		if err := proto.Unmarshal(reqBytes, &req); err != nil {
+			return nil, &rpcError{code: connectCodeInvalidArgument, msg: err.Error()}
+		}
+		if len(req.MlkemPublicKey) != devicesec.MLKEM768PublicKeySize {
+			return nil, &rpcError{code: connectCodeInvalidArgument, msg: "bad mlkem"}
+		}
+		if len(req.MldsaPublicKey) != 0 && len(req.MldsaPublicKey) != devicesec.MLDSA65PublicKeySize {
+			return nil, &rpcError{code: connectCodeInvalidArgument, msg: "bad mldsa"}
+		}
+		if req.PqBindSeq == 0 || req.PqBindSeq <= r.devicePQBindSeq[devID] {
+			return nil, &rpcError{code: connectCodeFailedPrecondition, msg: "stale pq_bind_seq"}
+		}
+		cur := r.states[acctID]
+		if len(cur) == 0 {
+			return nil, &rpcError{code: connectCodeFailedPrecondition, msg: "no states"}
+		}
+		head, _ := devicesec.ParseState(cur[len(cur)-1].State)
+		m, ok := head.Core.Member(devID)
+		if !ok {
+			return nil, &rpcError{code: connectCodePermissionDenied, msg: "not member"}
+		}
+		msg := devicesec.PQBindSigningBytes(acctID, devID, m.XPublic, req.PqBindSeq, req.MlkemPublicKey, req.MldsaPublicKey)
+		if !ed25519.Verify(m.EdPublic[:], msg, req.BindSignature) {
+			return nil, &rpcError{code: connectCodePermissionDenied, msg: "bad pq bind sig"}
+		}
+		r.deviceMLKEM[devID] = slices.Clone(req.MlkemPublicKey)
+		r.deviceMLDSA[devID] = slices.Clone(req.MldsaPublicKey)
+		r.devicePQBindSeq[devID] = req.PqBindSeq
+		r.devicePQBindSig[devID] = slices.Clone(req.BindSignature)
+		return nil, nil
 
 	case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE:
 		var req v1.GetChallengeRequest
@@ -340,7 +433,8 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 				return nil, &rpcError{code: connectCodePermissionDenied, msg: "not authority for lease"}
 			}
 			l, err := devicesec.ParseLease(req.Lease)
-			if err != nil || l.Verify(head) != nil {
+			pqKeys, _ := r.chainPQKeysLocked(acctID)
+			if err != nil || l.VerifyPQ(head, pqKeys.AuthorityPQPub) != nil {
 				return nil, &rpcError{code: connectCodeInvalidArgument, msg: "bad lease"}
 			}
 			r.leases[acctID] = slices.Clone(req.Lease)
@@ -351,7 +445,7 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 		return mustMarshal(&v1.PutSecurityStateResponse{HeadEpoch: head.Core.Epoch, Head: headBytes}), nil
 
 	case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES:
-		_, acctID, aErr := r.auth(token)
+		devID, acctID, aErr := r.auth(token)
 		if aErr != nil {
 			return nil, aErr
 		}
@@ -359,10 +453,20 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 		_ = proto.Unmarshal(reqBytes, &req)
 		all := r.states[acctID]
 		var slice []*v1.SecurityState
-		for _, ss := range all {
+		for idx, ss := range all {
 			st, _ := devicesec.ParseState(ss.State)
 			if st.Core.Epoch > req.AfterEpoch {
-				slice = append(slice, ss)
+				stateBytes := ss.State
+				if st.Core.IsPQ() {
+					keepID := ""
+					if idx == len(all)-1 {
+						keepID = devID
+					}
+					if tb, err := st.TrimGrants(keepID).MarshalBinary(); err == nil {
+						stateBytes = tb
+					}
+				}
+				slice = append(slice, &v1.SecurityState{State: stateBytes, Recovery: ss.Recovery})
 				if req.Limit > 0 && len(slice) >= int(req.Limit) {
 					break
 				}
@@ -392,7 +496,8 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 			RecoveryReadyMs: uint64(recReady),
 		}
 		if lease := r.leases[acctID]; len(lease) > 0 && hasHeadState {
-			if l, err := devicesec.ParseLease(lease); err == nil && l.Verify(headState) == nil {
+			pqKeys, _ := r.chainPQKeysLocked(acctID)
+			if l, err := devicesec.ParseLease(lease); err == nil && l.VerifyPQ(headState, pqKeys.AuthorityPQPub) == nil {
 				resp.Lease = lease
 			}
 		}
@@ -418,14 +523,17 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 			code = u64Str(uint64(len(r.pairings) + 12345679))
 		}
 		row := &fakePairingRow{
-			id:         pid,
-			code:       code,
-			accountID:  acctID,
-			initiator:  devID,
-			approverEd: slices.Clone(r.devicePubs[devID]),
-			commit:     slices.Clone(commit),
-			expiresMs:  r.nowMs + 5*60*1000,
-			state:      v1.PairingState_PAIRING_STATE_OPEN,
+			id:             pid,
+			code:           code,
+			accountID:      acctID,
+			initiator:      devID,
+			approverEd:     slices.Clone(r.devicePubs[devID]),
+			pairingVersion: req.PairingVersion,
+			commit:         slices.Clone(commit),
+			initPub:        slices.Clone(req.InitiatorPublic),
+			trust:          slices.Clone(req.Trust),
+			expiresMs:      r.nowMs + 5*60*1000,
+			state:          v1.PairingState_PAIRING_STATE_OPEN,
 		}
 		r.pairings[pid] = row
 		r.byPairCode[code] = row
@@ -443,7 +551,13 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 		if row == nil || row.state == v1.PairingState_PAIRING_STATE_CANCELED {
 			return nil, &rpcError{code: connectCodeNotFound, msg: "no pairing"}
 		}
-		return mustMarshal(&v1.PeekPairingResponse{PairingId: row.id, Commit: row.commit}), nil
+		return mustMarshal(&v1.PeekPairingResponse{
+			PairingId:       row.id,
+			Commit:          row.commit,
+			PairingVersion:  row.pairingVersion,
+			InitiatorPublic: row.initPub,
+			Trust:           row.trust,
+		}), nil
 
 	case corev1.RelayRpcMethod_RELAY_RPC_METHOD_JOIN_PAIRING:
 		var req v1.JoinPairingRequest
@@ -454,9 +568,12 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 		}
 		row.state = v1.PairingState_PAIRING_STATE_JOINED
 		row.joinerPub = slices.Clone(req.JoinerPublic)
+		row.joinerKemEnc = slices.Clone(req.JoinerKemEnc)
+		row.joinerNonce = slices.Clone(req.JoinerNonce)
 		row.joinerKind = req.JoinerKind
 		row.candEd = slices.Clone(req.DevicePublicKey)
 		row.candX = slices.Clone(req.DeviceHpkePublicKey)
+		row.candMLKEM = slices.Clone(req.DeviceMlkemPublicKey)
 		row.candToken = "cand-" + row.id
 		return mustMarshal(&v1.JoinPairingResponse{
 			PairingId:      row.id,
@@ -475,8 +592,13 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 		if row == nil || row.initiator != devID {
 			return nil, &rpcError{code: connectCodeNotFound, msg: "no pairing"}
 		}
-		row.initPub = slices.Clone(req.InitiatorPublic)
-		row.trust = slices.Clone(req.Trust)
+		if len(req.InitiatorPublic) > 0 {
+			row.initPub = slices.Clone(req.InitiatorPublic)
+		}
+		row.initNonce = slices.Clone(req.InitiatorNonce)
+		if len(req.Trust) > 0 {
+			row.trust = slices.Clone(req.Trust)
+		}
 		row.state = v1.PairingState_PAIRING_STATE_REVEALED
 		return nil, nil
 
@@ -498,7 +620,7 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 		if row.state == v1.PairingState_PAIRING_STATE_DELIVERED {
 			return nil, nil
 		}
-		if row.state == v1.PairingState_PAIRING_STATE_APPROVED && bytes.Equal(row.approval, req.Approval) && bytes.Equal(row.appSig, req.ApprovalSignature) {
+		if row.state == v1.PairingState_PAIRING_STATE_APPROVED && bytes.Equal(row.approval, req.Approval) && bytes.Equal(row.appSig, req.ApprovalSignature) && bytes.Equal(row.appPQSig, req.ApprovalPqSignature) {
 			return nil, nil
 		}
 		if req.Payload != nil {
@@ -506,6 +628,7 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 		}
 		row.approval = slices.Clone(req.Approval)
 		row.appSig = slices.Clone(req.ApprovalSignature)
+		row.appPQSig = slices.Clone(req.ApprovalPqSignature)
 		row.state = v1.PairingState_PAIRING_STATE_APPROVED
 		return nil, nil
 
@@ -521,7 +644,7 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 			if req.CandidateToken != row.candToken {
 				return nil, &rpcError{code: connectCodePermissionDenied, msg: "bad token"}
 			}
-			if req.JoinerMeta != nil && row.joinerMeta == nil && len(row.initPub) > 0 {
+			if req.JoinerMeta != nil && row.joinerMeta == nil && (row.state == v1.PairingState_PAIRING_STATE_REVEALED || len(row.initPub) > 0) {
 				row.joinerMeta = proto.CloneOf(req.JoinerMeta)
 			}
 			if req.Received {
@@ -537,15 +660,20 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 			initiator = true
 		}
 		resp := &v1.GetPairingResponse{
-			State:               row.state,
-			Commit:              row.commit,
-			JoinerPublic:        row.joinerPub,
-			JoinerKind:          row.joinerKind,
-			InitiatorPublic:     row.initPub,
-			Payload:             row.payload,
-			DevicePublicKey:     row.candEd,
-			DeviceHpkePublicKey: row.candX,
-			Trust:               row.trust,
+			State:                row.state,
+			Commit:               row.commit,
+			JoinerPublic:         row.joinerPub,
+			JoinerKemEnc:         row.joinerKemEnc,
+			JoinerKind:           row.joinerKind,
+			InitiatorPublic:      row.initPub,
+			Payload:              row.payload,
+			DevicePublicKey:      row.candEd,
+			DeviceHpkePublicKey:  row.candX,
+			Trust:                row.trust,
+			PairingVersion:       row.pairingVersion,
+			InitiatorNonce:       row.initNonce,
+			JoinerNonce:          row.joinerNonce,
+			DeviceMlkemPublicKey: row.candMLKEM,
 		}
 		if initiator && row.joinerMeta != nil {
 			resp.JoinerMeta = row.joinerMeta
@@ -566,13 +694,22 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 		if aErr != nil {
 			return nil, aErr
 		}
+		var req v1.ListDevicesRequest
+		_ = proto.Unmarshal(reqBytes, &req)
 		var devs []*v1.Device
 		for id, d := range r.devices {
 			if r.deviceAcct[id] == acctID {
-				devs = append(devs, d)
+				cp := proto.CloneOf(d)
+				if req.IncludePqKeys {
+					cp.MlkemPublicKey = slices.Clone(r.deviceMLKEM[id])
+					cp.MldsaPublicKey = slices.Clone(r.deviceMLDSA[id])
+					cp.PqBindSeq = r.devicePQBindSeq[id]
+					cp.PqBindSignature = slices.Clone(r.devicePQBindSig[id])
+				}
+				devs = append(devs, cp)
 			}
 		}
-		return mustMarshal(&v1.ListDevicesResponse{Devices: devs}), nil
+		return mustMarshal(&v1.ListDevicesResponse{Devices: devs, PqStateSupported: !r.pqUnsupported}), nil
 
 	case corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_MACHINES:
 		_, acctID, aErr := r.auth(token)
@@ -619,6 +756,19 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 		}
 		var req v1.DeleteMachineRecordsRequest
 		_ = proto.Unmarshal(reqBytes, &req)
+		if cur := r.states[acctID]; len(cur) > 0 {
+			head, _ := devicesec.ParseState(cur[len(cur)-1].State)
+			if head.Core.IsPQ() {
+				pqKeys, _ := r.chainPQKeysLocked(acctID)
+				headHash, _ := head.Hash()
+				msg := devicesec.MachineRecordsDeletionMessage(acctID, req.MachineId, headHash[:], req.Challenge)
+				m, _ := head.Core.Member(devID)
+				if !ed25519.Verify(m.EdPublic[:], msg, req.Signature) ||
+					!pqverify.Verify(pqKeys.AuthorityPQPub, msg, devicesec.PQDeleteMachineCtx, req.PqSignature) {
+					return nil, &rpcError{code: connectCodePermissionDenied, msg: "bad delete machine sig"}
+				}
+			}
+		}
 		delete(r.machines[acctID], req.MachineId)
 		return nil, nil
 
@@ -630,6 +780,21 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 		if !r.isAuthorityLocked(acctID, devID) {
 			return nil, &rpcError{code: connectCodePermissionDenied, msg: "not authority"}
 		}
+		var req v1.DeleteAccountRequest
+		_ = proto.Unmarshal(reqBytes, &req)
+		if cur := r.states[acctID]; len(cur) > 0 {
+			head, _ := devicesec.ParseState(cur[len(cur)-1].State)
+			if head.Core.IsPQ() {
+				pqKeys, _ := r.chainPQKeysLocked(acctID)
+				headHash, _ := head.Hash()
+				msg := devicesec.AccountDeletionMessage(acctID, headHash[:], req.Challenge)
+				m, _ := head.Core.Member(devID)
+				if !ed25519.Verify(m.EdPublic[:], msg, req.Signature) ||
+					!pqverify.Verify(pqKeys.AuthorityPQPub, msg, devicesec.PQDeleteAccountCtx, req.PqSignature) {
+					return nil, &rpcError{code: connectCodePermissionDenied, msg: "bad delete account sig"}
+				}
+			}
+		}
 		delete(r.accounts, acctID)
 		delete(r.states, acctID)
 		delete(r.leases, acctID)
@@ -640,6 +805,8 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 				delete(r.devices, id)
 				delete(r.deviceAcct, id)
 				delete(r.devicePubs, id)
+				delete(r.deviceMLKEM, id)
+				delete(r.deviceMLDSA, id)
 			}
 		}
 		return nil, nil
@@ -694,10 +861,21 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 				return nil, &rpcError{code: connectCodeNotFound, msg: "unknown rec key"}
 			}
 		}
+		memberMLKem := make(map[string][]byte)
+		if cur := r.states[acctID]; len(cur) > 0 {
+			if head, err := devicesec.ParseState(cur[len(cur)-1].State); err == nil && head.Core.IsPQ() {
+				for _, m := range head.Core.Members {
+					if pk := r.deviceMLKEM[m.ID]; len(pk) == devicesec.MLKEM768PublicKeySize {
+						memberMLKem[m.ID] = slices.Clone(pk)
+					}
+				}
+			}
+		}
 		resp := &v1.GetRecoveryContextResponse{
-			AccountId:        acctID,
-			States:           r.states[acctID],
-			AccountPublicKey: r.accounts[acctID],
+			AccountId:             acctID,
+			States:                r.states[acctID],
+			AccountPublicKey:      r.accounts[acctID],
+			MemberMlkemPublicKeys: memberMLKem,
 		}
 		if recRow != nil {
 			switch {
@@ -731,18 +909,20 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 			return nil, &rpcError{code: connectCodeFailedPrecondition, msg: "no states"}
 		}
 		head, _ := devicesec.ParseState(cur[len(cur)-1].State)
-		if err := devicesec.VerifyTransition(head, st, &stmt); err != nil {
+		pqKeys, _ := r.chainPQKeysLocked(stmt.Account)
+		if err := devicesec.VerifyTransitionWithPQ(head, st, &stmt, &pqKeys); err != nil {
 			return nil, &rpcError{code: connectCodePermissionDenied, msg: err.Error()}
 		}
 		rid := "rec-" + hex.EncodeToString(stmt.Nonce[:6])
 		readyMs := r.nowMs + 2*dayMs
 		r.recoveries[stmt.Account] = &fakeRecoveryRow{
-			id:        rid,
-			accountID: stmt.Account,
-			stmt:      stmt,
-			target:    st,
-			newRecEd:  slices.Clone(stmt.NewRecoveryEd[:]),
-			readyMs:   readyMs,
+			id:           rid,
+			accountID:    stmt.Account,
+			stmt:         stmt,
+			target:       st,
+			newRecEd:     slices.Clone(stmt.NewRecoveryEd[:]),
+			newAuthMLKEM: slices.Clone(req.NewAuthorityMlkemPublicKey),
+			readyMs:      readyMs,
 		}
 		return mustMarshal(&v1.SubmitRecoveryResponse{RecoveryId: rid, ReadyMs: uint64(max(0, readyMs))}), nil
 
@@ -773,7 +953,8 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 			}
 			cur := r.states[rec.accountID]
 			head, _ := devicesec.ParseState(cur[len(cur)-1].State)
-			if err := devicesec.VerifyTransition(head, rec.target, &rec.stmt); err != nil {
+			pqKeys, _ := r.chainPQKeysLocked(rec.accountID)
+			if err := devicesec.VerifyTransitionWithPQ(head, rec.target, &rec.stmt, &pqKeys); err != nil {
 				rec.rejected = true
 				return nil, &rpcError{code: connectCodeFailedPrecondition, msg: err.Error()}
 			}
@@ -783,12 +964,17 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 			for _, rem := range rec.target.Core.Removed {
 				if r.deviceAcct[rem] == rec.accountID {
 					delete(r.devices, rem)
+					delete(r.deviceMLKEM, rem)
+					delete(r.deviceMLDSA, rem)
 					r.removedDevices[rem] = true
 				}
 			}
 			delete(r.removedDevices, rec.stmt.NewMember.ID)
 			r.deviceAcct[rec.stmt.NewMember.ID] = rec.accountID
 			r.devicePubs[rec.stmt.NewMember.ID] = slices.Clone(rec.stmt.NewMember.EdPublic[:])
+			if len(rec.newAuthMLKEM) == devicesec.MLKEM768PublicKeySize {
+				r.deviceMLKEM[rec.stmt.NewMember.ID] = slices.Clone(rec.newAuthMLKEM)
+			}
 			r.devices[rec.stmt.NewMember.ID] = &v1.Device{
 				Id:   rec.stmt.NewMember.ID,
 				Kind: v1.DeviceKind_DEVICE_KIND_CLIENT,

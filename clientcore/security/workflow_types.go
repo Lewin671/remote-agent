@@ -52,6 +52,9 @@ const (
 	WorkflowUpdateDeviceMeta
 	WorkflowCheckRetainedDenied
 	WorkflowRepublishRecoveryObjects
+	WorkflowPreparePQUpgrade
+	WorkflowConfirmPQUpgrade
+	WorkflowRefreshPQReadiness
 )
 
 // WorkflowRequest is a typed Go security workflow request dispatched to Engine.RunWorkflow.
@@ -100,9 +103,10 @@ type RecoveryInfo struct {
 
 // HandoffCandidate carries an internal verified successor candidate.
 type HandoffCandidate struct {
-	DeviceId    string
-	RecoveryEd  []byte
-	DisplayName string
+	DeviceId      string
+	RecoveryEd    []byte
+	RecoveryPQPub []byte
+	DisplayName   string
 }
 
 // ExitAdvice carries internal pre-exit risk advice.

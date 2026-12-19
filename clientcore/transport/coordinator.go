@@ -63,6 +63,7 @@ type CoordSecuritySnapshot struct {
 	SelfID        string
 	SelfEdPub     [32]byte
 	SelfXPub      [32]byte
+	PeerPSK       []byte
 	Members       []CoordMember
 }
 
@@ -853,7 +854,7 @@ func (c *Coordinator) rebuildCodec() {
 		c.codec = nil
 		return
 	}
-	codec, err := peerwire.NewCodec(c.snap.Account, c.snap.Domain, c.snap.HeadHash, c.snap.Epoch, c.cfg.ProtocolVersion)
+	codec, err := peerwire.NewCodec(c.snap.Account, c.snap.Domain, c.snap.HeadHash, c.snap.Epoch, c.cfg.ProtocolVersion, c.snap.PeerPSK)
 	if err != nil {
 		c.codec = nil
 		return

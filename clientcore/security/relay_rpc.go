@@ -44,6 +44,7 @@ var relayRpcPaths = map[corev1.RelayRpcMethod]string{
 	corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_PUSH_KEY:           "/remoteagent.v1.ClientService/GetPushKey",
 	corev1.RelayRpcMethod_RELAY_RPC_METHOD_SET_PUSH_SUBSCRIPTION:  "/remoteagent.v1.ClientService/SetPushSubscription",
 	corev1.RelayRpcMethod_RELAY_RPC_METHOD_SET_PUSH_TARGET:        "/remoteagent.v1.ClientService/SetPushTarget",
+	corev1.RelayRpcMethod_RELAY_RPC_METHOD_PUT_DEVICE_PQ_KEYS:     "/remoteagent.v1.ClientService/PutDevicePQKeys",
 	corev1.RelayRpcMethod_RELAY_RPC_METHOD_HEALTHZ:                "/healthz",
 }
 

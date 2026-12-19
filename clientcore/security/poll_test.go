@@ -5,6 +5,7 @@ import (
 
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"github.com/Lewin671/remote-agent/shared/devicesec"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -470,21 +471,31 @@ func TestManagedPollsSerializedAndForegroundPaused(t *testing.T) {
 		}, nil)
 		// Drive keygens until PEEK_PAIRING is in flight.
 		var peekOpID uint64
-		for step := 0; step < 5; step++ {
+		for step := 0; step < 6; step++ {
 			if rpc := findRPCEffect(effs, corev1.RelayRpcMethod_RELAY_RPC_METHOD_PEEK_PAIRING); rpc != nil {
 				peekOpID = rpc.OpId
 				break
 			}
-			var keyOp uint64
+			var kg *corev1.SecurityKeyGenerateEffect
 			for _, eff := range effs {
-				if kg := eff.GetSecurity().GetSecurityKeyGenerate(); kg != nil {
-					keyOp = kg.OpId
+				if g := eff.GetSecurity().GetSecurityKeyGenerate(); g != nil {
+					kg = g
 				}
 			}
-			if keyOp == 0 {
+			if kg == nil {
 				t.Fatalf("step %d: expected keygen or peek, got %+v", step, effs)
 			}
-			effs = e.HandleKeyGenerated(1_000, &corev1.SecurityKeyGeneratedEvent{OpId: keyOp, PublicKey: make([]byte, 32)})
+			pubLen := 32
+			switch kg.KeyKind {
+			case corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_MLKEM,
+				corev1.SecurityKeyKind_SECURITY_KEY_KIND_CANDIDATE_MLKEM,
+				corev1.SecurityKeyKind_SECURITY_KEY_KIND_EPHEMERAL_MLKEM:
+				pubLen = devicesec.MLKEM768PublicKeySize
+			case corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_MLDSA,
+				corev1.SecurityKeyKind_SECURITY_KEY_KIND_CANDIDATE_MLDSA:
+				pubLen = devicesec.MLDSA65PublicKeySize
+			}
+			effs = e.HandleKeyGenerated(1_000, &corev1.SecurityKeyGeneratedEvent{OpId: kg.OpId, PublicKey: make([]byte, pubLen)})
 		}
 		if peekOpID == 0 {
 			t.Fatal("did not reach PEEK_PAIRING")

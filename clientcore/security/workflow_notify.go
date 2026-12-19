@@ -240,6 +240,7 @@ type openNotifyTask struct {
 	ct   devicesec.Ciphertext
 	rec  *PersistedRecord
 	head devicesec.State
+	isPQ bool
 }
 
 func (t *openNotifyTask) onError(e *Engine, err error) {
@@ -254,7 +255,13 @@ func (t *openNotifyTask) step(e *Engine, ev *secEvent) error {
 	if ev.err != nil {
 		return ev.err
 	}
-	sec, err := t.rec.Pin.OpenGrantWithDH(t.head, t.rec.MemberID, ev.bytes)
+	var sec []byte
+	var err error
+	if t.isPQ {
+		sec, err = t.rec.Pin.OpenGrantWithWrapKey(t.head, t.rec.MemberID, t.rec.DeviceMLKemPub, ev.bytes)
+	} else {
+		sec, err = t.rec.Pin.OpenGrantWithDH(t.head, t.rec.MemberID, ev.bytes)
+	}
 	if err != nil || len(sec) != 32 {
 		return devicesec.ErrUntrusted
 	}
@@ -340,7 +347,7 @@ func (e *Engine) handleOpenNotifyErr(ev *corev1.SecurityOpenNotifyEvent) error {
 		if err != nil {
 			return err
 		}
-		states, _, _, err := parseAndVerifyChain(rec.Pin, rec.States, rec.RecoveryProofs)
+		states, _, _, pqKeys, err := parseAndVerifyLocalRecordChain(rec.Pin, rec.States, rec.RecoveryProofs, rec.MemberID, rec.DeviceMLKemPub)
 		if err != nil {
 			return err
 		}
@@ -360,7 +367,7 @@ func (e *Engine) handleOpenNotifyErr(ev *corev1.SecurityOpenNotifyEvent) error {
 			atNow = e.lastNowMs
 		}
 		atNow = max(max(atNow, rec.FloorMs), 1)
-		if err := lease.Valid(head, uint64(atNow)); err != nil {
+		if err := lease.ValidPQ(head, pqKeys.AuthorityPQPub, uint64(atNow)); err != nil {
 			return err
 		}
 		byHash := make(map[devicesec.Hash]devicesec.State, len(states))
@@ -374,6 +381,14 @@ func (e *Engine) handleOpenNotifyErr(ev *corev1.SecurityOpenNotifyEvent) error {
 		}
 		if _, err := ct.VerifyOrigin(srcState, head, false, uint64(atNow)); err != nil {
 			return err
+		}
+		if head.Core.IsPQ() {
+			enc, info, _, err := rec.Pin.PQGrantChallenge(head, rec.MemberID, rec.DeviceMLKemPub)
+			if err != nil {
+				return err
+			}
+			e.waitAgreeHybrid(keyDevX, "", keyDevMLKEM, "", enc, info, []byte(devicesec.PQGrantExportLabel), &openNotifyTask{ev: ev, h: h, ct: ct, rec: rec, head: head, isPQ: true}, 0)
+			return nil
 		}
 		enc, _, err := rec.Pin.GrantChallenge(head, rec.MemberID)
 		if err != nil {

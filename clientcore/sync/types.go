@@ -292,6 +292,7 @@ type SecurityState struct {
 	RecoveryStatusStale    bool
 	RecoveryObjectsPending bool
 	HasHandoffOffer        bool
+	PQEnabled              bool
 	NetworkGen             uint64
 	VerifiedNetGen         uint64
 }

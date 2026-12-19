@@ -26,7 +26,7 @@ const (
 	storeMagicProfile        = "RA4PRF\x00"
 	storeMagicNotify         = "RA4NTF\x00"
 
-	maxStoreBlobBytes = 2 << 20
+	maxStoreBlobBytes = 6 << 20
 	maxStoreStringLen = 64 << 10
 	maxStoreListCount = 8192
 
@@ -38,11 +38,12 @@ const (
 	PendingOpKindState         PendingOpKind = "state"
 	PendingOpKindDeleteRecords PendingOpKind = "delete-records"
 
-	PendingOpActionNone     PendingOpAction = ""
-	PendingOpActionRecovery PendingOpAction = "recovery"
-	PendingOpActionPair     PendingOpAction = "pair"
-	PendingOpActionRemove   PendingOpAction = "remove"
-	PendingOpActionHandoff  PendingOpAction = "handoff"
+	PendingOpActionNone      PendingOpAction = ""
+	PendingOpActionRecovery  PendingOpAction = "recovery"
+	PendingOpActionPair      PendingOpAction = "pair"
+	PendingOpActionRemove    PendingOpAction = "remove"
+	PendingOpActionHandoff   PendingOpAction = "handoff"
+	PendingOpActionUpgradePQ PendingOpAction = "upgrade-pq"
 
 	PendingOpPhaseNone      PendingOpPhase = ""
 	PendingOpPhasePrepared  PendingOpPhase = "PREPARED"
@@ -289,6 +290,11 @@ type PersistedRecord struct {
 	NeedsRecoveryRotation  bool
 	RecoveryObjectsPending bool
 	PendingRemoveDeviceIDs []string
+	// Optional 2nd trailer fields for post-quantum device key binding state.
+	DeviceMLKemPub    []byte
+	AuthorityMLDSAPub []byte
+	PQBindSeq         uint64
+	PQBindUploadedSeq uint64
 }
 
 // Clone returns a deep copy of r.
@@ -299,6 +305,8 @@ func (r *PersistedRecord) Clone() *PersistedRecord {
 	cp := *r
 	cp.AccountPublicKey, cp.Lease, cp.ContentKeys = slices.Clone(r.AccountPublicKey), slices.Clone(r.Lease), slices.Clone(r.ContentKeys)
 	cp.PendingRemoveDeviceIDs = slices.Clone(r.PendingRemoveDeviceIDs)
+	cp.DeviceMLKemPub = slices.Clone(r.DeviceMLKemPub)
+	cp.AuthorityMLDSAPub = slices.Clone(r.AuthorityMLDSAPub)
 	cp.States = make([][]byte, len(r.States))
 	for i, s := range r.States {
 		cp.States[i] = slices.Clone(s)
@@ -310,6 +318,10 @@ func (r *PersistedRecord) Clone() *PersistedRecord {
 	return &cp
 }
 
+func (r *PersistedRecord) hasPQTrailer() bool {
+	return len(r.DeviceMLKemPub) > 0 || len(r.AuthorityMLDSAPub) > 0 || r.PQBindSeq > 0 || r.PQBindUploadedSeq > 0
+}
+
 // Encode serializes r in canonical v4 format.
 //
 //go:noinline
@@ -317,6 +329,12 @@ func (r *PersistedRecord) Encode() ([]byte, error) {
 	if r == nil || !pinValid(r.Pin) || !devicesec.IsDeviceID(r.MemberID) ||
 		len(r.States) == 0 || len(r.States) > devicesec.MaxStates ||
 		(len(r.RecoveryProofs) != 0 && len(r.RecoveryProofs) != len(r.States)) {
+		return nil, devicesec.ErrInvalid
+	}
+	if len(r.DeviceMLKemPub) != 0 && len(r.DeviceMLKemPub) != devicesec.MLKEM768PublicKeySize {
+		return nil, devicesec.ErrInvalid
+	}
+	if len(r.AuthorityMLDSAPub) != 0 && len(r.AuthorityMLDSAPub) != devicesec.MLDSA65PublicKeySize {
 		return nil, devicesec.ErrInvalid
 	}
 	w := newSCWriter(storeMagicRecord)
@@ -335,16 +353,25 @@ func (r *PersistedRecord) Encode() ([]byte, error) {
 	}
 	w.bool(r.NeedsRecoveryRotation)
 	w.bool(r.RecoveryObjectsPending)
-	if len(r.PendingRemoveDeviceIDs) > 0 {
+	hasPQ := r.hasPQTrailer()
+	if len(r.PendingRemoveDeviceIDs) > 0 || hasPQ {
 		w.U32(uint32(len(r.PendingRemoveDeviceIDs)))
 		for _, id := range r.PendingRemoveDeviceIDs {
 			w.Str(id)
 		}
 	}
+	if hasPQ {
+		w.U8(1)
+		w.LP(r.DeviceMLKemPub)
+		w.LP(r.AuthorityMLDSAPub)
+		w.U64(r.PQBindSeq)
+		w.U64(r.PQBindUploadedSeq)
+	}
 	return w.B, nil
 }
 
-// DecodePersistedRecord decodes and cryptographically verifies a persisted v4 record.
+// DecodePersistedRecord decodes and verifies a persisted v4 record.
+// Local persisted chains use fast hash-chain + head/lease cryptographic verification.
 //
 //go:noinline
 func DecodePersistedRecord(raw []byte) (*PersistedRecord, error) {
@@ -356,7 +383,7 @@ func DecodePersistedRecord(raw []byte) (*PersistedRecord, error) {
 	br.pin(&r.Pin)
 	r.MemberID, r.Member, r.Server, r.AccountPublicKey = br.str(), br.bool(), br.str(), br.lp(64)
 	r.States, r.RecoveryProofs = br.stateProofs(true)
-	r.Lease, r.FloorMs = br.lp(512), br.i64()
+	r.Lease, r.FloorMs = br.lp(4096), br.i64()
 	kc := br.u32()
 	if br.err != nil || kc > maxStoreListCount {
 		return nil, errStoreCorrupt
@@ -371,16 +398,36 @@ func DecodePersistedRecord(raw []byte) (*PersistedRecord, error) {
 	r.NeedsRecoveryRotation, r.RecoveryObjectsPending = br.bool(), br.bool()
 	if len(br.b) > 0 {
 		rc := br.u32()
-		if br.err != nil || rc == 0 || rc > maxStoreListCount {
+		if br.err != nil || rc > maxStoreListCount {
 			return nil, errStoreCorrupt
 		}
-		r.PendingRemoveDeviceIDs = make([]string, rc)
-		for i := range rc {
-			id := br.str()
-			if br.err != nil || !devicesec.IsDeviceID(id) {
+		if rc == 0 && len(br.b) == 0 {
+			return nil, errStoreCorrupt
+		}
+		if rc > 0 {
+			r.PendingRemoveDeviceIDs = make([]string, rc)
+			for i := range rc {
+				id := br.str()
+				if br.err != nil || !devicesec.IsDeviceID(id) {
+					return nil, errStoreCorrupt
+				}
+				r.PendingRemoveDeviceIDs[i] = id
+			}
+		}
+		if len(br.b) > 0 {
+			pqVer := br.u8()
+			if br.err != nil || pqVer != 1 {
 				return nil, errStoreCorrupt
 			}
-			r.PendingRemoveDeviceIDs[i] = id
+			r.DeviceMLKemPub = br.lp(devicesec.MLKEM768PublicKeySize)
+			r.AuthorityMLDSAPub = br.lp(devicesec.MLDSA65PublicKeySize)
+			r.PQBindSeq = br.u64()
+			r.PQBindUploadedSeq = br.u64()
+			if br.err != nil ||
+				(len(r.DeviceMLKemPub) != 0 && len(r.DeviceMLKemPub) != devicesec.MLKEM768PublicKeySize) ||
+				(len(r.AuthorityMLDSAPub) != 0 && len(r.AuthorityMLDSAPub) != devicesec.MLDSA65PublicKeySize) {
+				return nil, errStoreCorrupt
+			}
 		}
 	}
 	if err := br.done(); err != nil {
@@ -389,7 +436,7 @@ func DecodePersistedRecord(raw []byte) (*PersistedRecord, error) {
 	if !pinValid(r.Pin) || !devicesec.IsDeviceID(r.MemberID) {
 		return nil, devicesec.ErrInvalid
 	}
-	states, _, _, err := parseAndVerifyChain(r.Pin, r.States, r.RecoveryProofs)
+	states, _, _, pqKeys, err := parseAndVerifyLocalRecordChain(r.Pin, r.States, r.RecoveryProofs, r.MemberID, r.DeviceMLKemPub)
 	if err != nil {
 		return nil, err
 	}
@@ -397,7 +444,7 @@ func DecodePersistedRecord(raw []byte) (*PersistedRecord, error) {
 		return nil, errStoreCorrupt
 	}
 	if len(r.Lease) > 0 {
-		if l, err := devicesec.ParseLease(r.Lease); err != nil || l.Verify(states[len(states)-1]) != nil {
+		if l, err := devicesec.ParseLease(r.Lease); err != nil || l.VerifyPQ(states[len(states)-1], pqKeys.AuthorityPQPub) != nil {
 			return nil, devicesec.ErrInvalid
 		}
 	}
@@ -411,28 +458,35 @@ func DecodePersistedRecord(raw []byte) (*PersistedRecord, error) {
 type PersistedOpPair struct {
 	PairingID, CandidateID, ReplacesDeviceID string
 	CandidateEd, CandidateX, PairKey         []byte
-	CandidateKind                            uint32
+	CandidateMLKEM, ApprovalPQSig            []byte
+	CandidateKind, PairingVersion            uint32
 	ExpiresMs                                int64
 	RemoveDeviceIDs                          []string
 }
 
 // PersistedCreateDraft captures durable local account creation draft material.
 type PersistedCreateDraft struct {
-	AccountPublicKey, Lease []byte
-	EdSlot, XSlot           string
-	StoragePersisted        bool
-	States                  [][]byte
+	AccountPublicKey, Lease          []byte
+	EdSlot, XSlot                    string
+	MLKemSlot, MLDSASlot             string
+	MLKemPub, MLDSAPub               []byte
+	StoragePersisted                 bool
+	States                           [][]byte
 }
 
 // PersistedRecoveryDraft captures durable local recovery draft material.
 type PersistedRecoveryDraft struct {
 	AccountID, EdSlot, XSlot, RetiringMemberID, RecoveryID string
+	MLKemSlot, MLDSASlot                                   string
 	AccountPublicKey, CandidateEdPub, CandidateXPub        []byte
+	CandidateMLKemPub, CandidateMLDSAPub                   []byte
 	RecoveryEd, Secret, TargetState, Proof                 []byte
 	CompleteRequest, RetirementRequest                     []byte
 	Domain, Genesis                                        [32]byte
 	NowMs, ReadyMs                                         int64
 	States, RecoveryProofs                                 [][]byte
+	IsPQ                                                   bool
+	MemberMLKemPubs                                        map[string][]byte
 }
 
 // PersistedOperation is Core's canonical v4 durable pending security operation.
@@ -445,6 +499,8 @@ type PersistedOperation struct {
 	Parent                                     [32]byte
 	CodeSaved, OfferRejected, StoragePersisted bool
 	Signed, Delivery, Retry, RecoveryEd        []byte
+	RecoveryPQHash                             [32]byte
+	RecoveryPQPub, AuthorityPQPub              []byte
 	Pair                                       *PersistedOpPair
 	Create                                     *PersistedCreateDraft
 	Recovery                                   *PersistedRecoveryDraft
@@ -536,6 +592,44 @@ func (op *PersistedOperation) Encode() ([]byte, error) {
 		w.LP(r.CompleteRequest)
 		w.LP(r.RetirementRequest)
 	}
+	hasPQ := op.RecoveryPQHash != [32]byte{} || len(op.RecoveryPQPub) > 0 || len(op.AuthorityPQPub) > 0 ||
+		(op.Pair != nil && (len(op.Pair.CandidateMLKEM) > 0 || op.Pair.PairingVersion != 0 || len(op.Pair.ApprovalPQSig) > 0)) ||
+		(op.Create != nil && (op.Create.MLKemSlot != "" || op.Create.MLDSASlot != "" || len(op.Create.MLKemPub) > 0 || len(op.Create.MLDSAPub) > 0)) ||
+		(op.Recovery != nil && (op.Recovery.MLKemSlot != "" || op.Recovery.MLDSASlot != "" || len(op.Recovery.CandidateMLKemPub) > 0 || len(op.Recovery.CandidateMLDSAPub) > 0 || op.Recovery.IsPQ))
+	if hasPQ {
+		w.U8(1)
+		w.Raw(op.RecoveryPQHash[:])
+		w.LP(op.RecoveryPQPub)
+		w.LP(op.AuthorityPQPub)
+		if p := op.Pair; p != nil {
+			w.LP(p.CandidateMLKEM)
+			w.U32(p.PairingVersion)
+			w.LP(p.ApprovalPQSig)
+		}
+		if c := op.Create; c != nil {
+			w.Str(c.MLKemSlot)
+			w.Str(c.MLDSASlot)
+			w.LP(c.MLKemPub)
+			w.LP(c.MLDSAPub)
+		}
+		if r := op.Recovery; r != nil {
+			w.Str(r.MLKemSlot)
+			w.Str(r.MLDSASlot)
+			w.LP(r.CandidateMLKemPub)
+			w.LP(r.CandidateMLDSAPub)
+			w.bool(r.IsPQ)
+			ids := make([]string, 0, len(r.MemberMLKemPubs))
+			for id := range r.MemberMLKemPubs {
+				ids = append(ids, id)
+			}
+			slices.Sort(ids)
+			w.U32(uint32(len(ids)))
+			for _, id := range ids {
+				w.Str(id)
+				w.LP(r.MemberMLKemPubs[id])
+			}
+		}
+	}
 	return w.B, nil
 }
 
@@ -581,7 +675,7 @@ func DecodePersistedOperation(raw []byte) (*PersistedOperation, error) {
 		for i := range sc {
 			c.States[i] = br.lp(devicesec.MaxStateBytes)
 		}
-		c.Lease, op.Create = br.lp(512), c
+		c.Lease, op.Create = br.lp(4096), c
 	}
 	if br.bool() {
 		r := &PersistedRecoveryDraft{AccountID: br.str(), AccountPublicKey: br.lp(64)}
@@ -594,6 +688,47 @@ func DecodePersistedOperation(raw []byte) (*PersistedOperation, error) {
 		r.States, r.RecoveryProofs = br.stateProofs(false)
 		r.CompleteRequest, r.RetirementRequest = br.lp(maxStoreBlobBytes), br.lp(maxStoreBlobBytes)
 		op.Recovery = r
+	}
+	if len(br.b) > 0 {
+		if br.u8() != 1 || br.err != nil {
+			return nil, errStoreCorrupt
+		}
+		br.hash(op.RecoveryPQHash[:])
+		op.RecoveryPQPub = br.lp(devicesec.MLDSA65PublicKeySize)
+		op.AuthorityPQPub = br.lp(devicesec.MLDSA65PublicKeySize)
+		if op.Pair != nil {
+			op.Pair.CandidateMLKEM = br.lp(devicesec.MLKEM768PublicKeySize)
+			op.Pair.PairingVersion = br.u32()
+			op.Pair.ApprovalPQSig = br.lp(devicesec.MLDSA65SignatureSize)
+		}
+		if op.Create != nil {
+			op.Create.MLKemSlot = br.str()
+			op.Create.MLDSASlot = br.str()
+			op.Create.MLKemPub = br.lp(devicesec.MLKEM768PublicKeySize)
+			op.Create.MLDSAPub = br.lp(devicesec.MLDSA65PublicKeySize)
+		}
+		if op.Recovery != nil {
+			op.Recovery.MLKemSlot = br.str()
+			op.Recovery.MLDSASlot = br.str()
+			op.Recovery.CandidateMLKemPub = br.lp(devicesec.MLKEM768PublicKeySize)
+			op.Recovery.CandidateMLDSAPub = br.lp(devicesec.MLDSA65PublicKeySize)
+			op.Recovery.IsPQ = br.bool()
+			mc := br.u32()
+			if br.err != nil || mc > maxStoreListCount {
+				return nil, errStoreCorrupt
+			}
+			if mc > 0 {
+				op.Recovery.MemberMLKemPubs = make(map[string][]byte, mc)
+				for range mc {
+					id := br.str()
+					pub := br.lp(devicesec.MLKEM768PublicKeySize)
+					if br.err != nil || id == "" || len(pub) != devicesec.MLKEM768PublicKeySize {
+						return nil, errStoreCorrupt
+					}
+					op.Recovery.MemberMLKemPubs[id] = pub
+				}
+			}
+		}
 	}
 	if err := br.done(); err != nil {
 		return nil, err
@@ -625,7 +760,9 @@ func (op *PersistedOperation) ValidateProgress(next *PersistedOperation) error {
 // PersistedRegistrationIntent stores approved registration state across crashes before completion.
 type PersistedRegistrationIntent struct {
 	Server, DeviceID, PairingID, CandidateToken, EdSlot, XSlot string
+	MLKemSlot, MLDSASlot                                       string
 	RegisterRequest, AccountPublicKey                          []byte
+	MLKemPub, MLDSAPub                                         []byte
 	Replace, ReusesDeviceEd                                    bool
 	Record                                                     *PersistedRecord
 }
@@ -653,6 +790,13 @@ func (in *PersistedRegistrationIntent) Encode() ([]byte, error) {
 	w.Str(in.XSlot)
 	w.bool(in.ReusesDeviceEd)
 	w.LP(recBytes)
+	if in.MLKemSlot != "" || in.MLDSASlot != "" || len(in.MLKemPub) > 0 || len(in.MLDSAPub) > 0 {
+		w.U8(1)
+		w.Str(in.MLKemSlot)
+		w.Str(in.MLDSASlot)
+		w.LP(in.MLKemPub)
+		w.LP(in.MLDSAPub)
+	}
 	return w.B, nil
 }
 
@@ -670,6 +814,15 @@ func DecodePersistedRegistrationIntent(raw []byte) (*PersistedRegistrationIntent
 		EdSlot: br.str(), XSlot: br.str(), ReusesDeviceEd: br.bool(),
 	}
 	recRaw := br.lp(maxStoreBlobBytes)
+	if len(br.b) > 0 {
+		if br.u8() != 1 || br.err != nil {
+			return nil, errStoreCorrupt
+		}
+		in.MLKemSlot = br.str()
+		in.MLDSASlot = br.str()
+		in.MLKemPub = br.lp(devicesec.MLKEM768PublicKeySize)
+		in.MLDSAPub = br.lp(devicesec.MLDSA65PublicKeySize)
+	}
 	if err := br.done(); err != nil {
 		return nil, err
 	}
@@ -688,7 +841,8 @@ func DecodePersistedRegistrationIntent(raw []byte) (*PersistedRegistrationIntent
 // PersistedPairingCandidate stores pre-join candidate key slots before approval arrives.
 type PersistedPairingCandidate struct {
 	Server, PairingID, EdSlot, XSlot string
-	EdPublic, XPublic                []byte
+	MLKemSlot                        string
+	EdPublic, XPublic, MLKemPublic   []byte
 	ReusesDeviceEd                   bool
 }
 
@@ -705,18 +859,30 @@ func (c *PersistedPairingCandidate) Encode() ([]byte, error) {
 	w.LP(c.EdPublic)
 	w.LP(c.XPublic)
 	w.bool(c.ReusesDeviceEd)
+	if c.MLKemSlot != "" || len(c.MLKemPublic) > 0 {
+		w.U8(1)
+		w.Str(c.MLKemSlot)
+		w.LP(c.MLKemPublic)
+	}
 	return w.B, nil
 }
 
 // DecodePersistedPairingCandidate decodes a v4 pairing candidate.
 func DecodePersistedPairingCandidate(raw []byte) (*PersistedPairingCandidate, error) {
-	br, ok := newSCReader(raw, 4096, storeMagicCand)
+	br, ok := newSCReader(raw, 8192, storeMagicCand)
 	if !ok {
 		return nil, errStoreCorrupt
 	}
 	c := PersistedPairingCandidate{
 		Server: br.str(), PairingID: br.str(), EdSlot: br.str(), XSlot: br.str(),
 		EdPublic: br.lp(64), XPublic: br.lp(64), ReusesDeviceEd: br.bool(),
+	}
+	if len(br.b) > 0 {
+		if br.u8() != 1 || br.err != nil {
+			return nil, errStoreCorrupt
+		}
+		c.MLKemSlot = br.str()
+		c.MLKemPublic = br.lp(devicesec.MLKEM768PublicKeySize)
 	}
 	if err := br.done(); err != nil {
 		return nil, err

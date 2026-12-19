@@ -54,9 +54,16 @@ func (e *Engine) resolveActivePoll(pairingID string, res *WorkflowResult, err er
 }
 
 func (e *Engine) discardInitSlot(sess *initiatorPairingSession) {
-	if sess != nil && sess.ephemSlot != "" {
+	if sess == nil {
+		return
+	}
+	if sess.ephemSlot != "" {
 		e.reqKeyDiscard(keyEphemX, sess.ephemSlot)
 		sess.ephemSlot = ""
+	}
+	if sess.ephemMLKemSlot != "" {
+		e.reqKeyDiscard(keyEphemMLKEM, sess.ephemMLKemSlot)
+		sess.ephemMLKemSlot = ""
 	}
 }
 
@@ -85,6 +92,7 @@ func (e *Engine) discardJoinSessionKeys(s *joinerPairingSession) {
 		ed = s.edSlot
 	}
 	e.discardCandidatePair(ed, s.xSlot)
+	e.discardCandidatePQ(s.mlkemSlot, "")
 }
 
 func shortDeviceSuffix(id string) string {
@@ -251,26 +259,32 @@ const (
 	startPairListMachines
 	startPairEntropy
 	startPairKeyGen
+	startPairKeyGenMLKEM
 	startPairCreateRPC
 )
 
 type startPairingTask struct {
 	taskBase
-	webOrigin, replacesDeviceID, server, ephemSlot string
-	trust, ephemPub, commit                        []byte
-	hasEphem                                       bool
+	webOrigin, replacesDeviceID, server, ephemSlot, ephemMLKemSlot string
+	trust, ephemXPub, ephemPub, commit                             []byte
+	initNonce                                                      [32]byte
+	pairingVersion                                                 uint32
+	hasEphem, hasEphemMLKem                                        bool
 }
 
 func (t *startPairingTask) onError(e *Engine, err error) {
 	if t.hasEphem {
 		e.reqKeyDiscard(keyEphemX, t.ephemSlot)
 	}
+	if t.hasEphemMLKem {
+		e.reqKeyDiscard(keyEphemMLKEM, t.ephemMLKemSlot)
+	}
 	e.failTarget(t.target, err)
 }
 
 func (t *startPairingTask) beginCreate(e *Engine) {
 	t.stage = startPairEntropy
-	e.waitEntropy(64, t, 0)
+	e.waitEntropy(96, t, 0)
 }
 
 func (t *startPairingTask) step(e *Engine, ev *secEvent) error {
@@ -348,7 +362,18 @@ func (t *startPairingTask) step(e *Engine, ev *secEvent) error {
 		if err := e.checkFG(t.fgGen); err != nil {
 			return err
 		}
-		t.ephemSlot, t.stage = "pair-init-"+e.nextWorkflowToken(), startPairKeyGen
+		tok := e.nextWorkflowToken()
+		t.ephemSlot = "pair-init-" + tok
+		if e.head.Core.IsPQ() {
+			t.pairingVersion = 2
+			t.ephemMLKemSlot = "pair-init-mlkem-" + tok
+			if !e.readRandom(t.initNonce[:]) {
+				return ErrNeedEntropy
+			}
+		} else {
+			t.pairingVersion = 1
+		}
+		t.stage = startPairKeyGen
 		e.waitKeyGen(keyEphemX, t.ephemSlot, false, t, 0)
 	case startPairKeyGen:
 		t.hasEphem = true
@@ -358,9 +383,34 @@ func (t *startPairingTask) step(e *Engine, ev *secEvent) error {
 		if err := e.checkFG(t.fgGen); err != nil {
 			return err
 		}
+		if t.pairingVersion == 2 {
+			t.ephemXPub = slices.Clone(ev.bytes)
+			t.stage = startPairKeyGenMLKEM
+			e.waitKeyGen(keyEphemMLKEM, t.ephemMLKemSlot, false, t, 0)
+			return nil
+		}
 		commit := devicesec.PairDomainCommit(ev.bytes, t.trust)
 		t.ephemPub, t.commit, t.stage = ev.bytes, commit, startPairCreateRPC
-		e.callAuthedProtoRPC(corev1.RelayRpcMethod_RELAY_RPC_METHOD_CREATE_PAIRING, t.server, t.fgGen, &v1.CreatePairingRequest{Commit: commit}, parentTarget(t, 0))
+		e.callAuthedProtoRPC(corev1.RelayRpcMethod_RELAY_RPC_METHOD_CREATE_PAIRING, t.server, t.fgGen, &v1.CreatePairingRequest{Commit: commit, PairingVersion: 1}, parentTarget(t, 0))
+	case startPairKeyGenMLKEM:
+		t.hasEphemMLKem = true
+		if len(ev.bytes) != devicesec.MLKEM768PublicKeySize {
+			return devicesec.ErrInvalid
+		}
+		if err := e.checkFG(t.fgGen); err != nil {
+			return err
+		}
+		pkI := make([]byte, 0, devicesec.MLKEM768HybridPublicSize)
+		pkI = append(pkI, ev.bytes...)
+		pkI = append(pkI, t.ephemXPub...)
+		commit := devicesec.PairPQCommit(pkI, t.trust, t.initNonce)
+		t.ephemPub, t.commit, t.stage = pkI, commit, startPairCreateRPC
+		e.callAuthedProtoRPC(corev1.RelayRpcMethod_RELAY_RPC_METHOD_CREATE_PAIRING, t.server, t.fgGen, &v1.CreatePairingRequest{
+			Commit:          commit,
+			PairingVersion:  2,
+			InitiatorPublic: pkI,
+			Trust:           t.trust,
+		}, parentTarget(t, 0))
 	case startPairCreateRPC:
 		var resp v1.CreatePairingResponse
 		if proto.Unmarshal(ev.bytes, &resp) != nil || resp.PairingId == "" || resp.Code == "" {
@@ -372,8 +422,9 @@ func (t *startPairingTask) step(e *Engine, ev *secEvent) error {
 		var commitArr [32]byte
 		copy(commitArr[:], t.commit)
 		sess := &initiatorPairingSession{
-			pairingID: resp.PairingId, code: resp.Code, url: FormatPairLink(t.webOrigin, t.server, resp.Code, commitArr),
-			server: t.server, expiresMs: resp.ExpiresMs, ephemSlot: t.ephemSlot, ephemPub: slices.Clone(t.ephemPub),
+			pairingID: resp.PairingId, pairingVersion: t.pairingVersion, code: resp.Code, url: FormatPairLink(t.webOrigin, t.server, resp.Code, commitArr),
+			server: t.server, expiresMs: resp.ExpiresMs, ephemSlot: t.ephemSlot, ephemMLKemSlot: t.ephemMLKemSlot,
+			ephemPub: slices.Clone(t.ephemPub), initNonce: t.initNonce, commit: slices.Clone(t.commit),
 			trust: t.trust, replacesDeviceID: t.replacesDeviceID,
 		}
 		wf.initPairings[resp.PairingId] = sess
@@ -463,7 +514,7 @@ func (t *pollPairingInitiatorTask) step(e *Engine, ev *secEvent) error {
 			if sess.joined {
 				break
 			}
-			if len(st.JoinerPublic) != 32 || len(st.DevicePublicKey) != 32 || len(st.DeviceHpkePublicKey) != 32 ||
+			if len(st.DevicePublicKey) != 32 || len(st.DeviceHpkePublicKey) != 32 ||
 				(st.JoinerKind != v1.DeviceKind_DEVICE_KIND_MACHINE && st.JoinerKind != v1.DeviceKind_DEVICE_KIND_CLIENT) ||
 				(sess.replacesDeviceID != "" && st.JoinerKind != v1.DeviceKind_DEVICE_KIND_MACHINE) {
 				return devicesec.ErrUntrusted
@@ -477,6 +528,21 @@ func (t *pollPairingInitiatorTask) step(e *Engine, ev *secEvent) error {
 					return devicesec.ErrUntrusted
 				}
 			}
+			if sess.pairingVersion == 2 {
+				if len(st.JoinerKemEnc) != devicesec.MLKEM768HybridEncSize || len(st.JoinerNonce) != 32 || len(st.DeviceMlkemPublicKey) != devicesec.MLKEM768PublicKeySize {
+					return devicesec.ErrUntrusted
+				}
+				info := devicesec.PairPQHPKEInfo(
+					sess.pairingID, sess.commit, sess.ephemPub, sess.trust,
+					int32(st.JoinerKind), st.DevicePublicKey, st.DeviceHpkePublicKey, st.DeviceMlkemPublicKey,
+				)
+				t.st, t.candID, t.stage = &st, candID, pollInitAgree
+				e.waitAgreeHybrid(keyEphemX, sess.ephemSlot, keyEphemMLKEM, sess.ephemMLKemSlot, st.JoinerKemEnc, info, []byte(devicesec.PQPairExportLabel), t, 0)
+				return nil
+			}
+			if len(st.JoinerPublic) != 32 {
+				return devicesec.ErrUntrusted
+			}
 			var peerX32 [32]byte
 			copy(peerX32[:], st.JoinerPublic)
 			t.st, t.candID, t.stage = &st, candID, pollInitAgree
@@ -484,7 +550,7 @@ func (t *pollPairingInitiatorTask) step(e *Engine, ev *secEvent) error {
 			return nil
 		case v1.PairingState_PAIRING_STATE_REVEALED:
 			if !sess.joinerMetaReceived && st.JoinerMeta != nil && len(sess.pairKey) == 32 {
-				if dm := openJoinerMetaEnvelope(sess.pairKey, sess.pairingID, st.JoinerMeta); dm != nil {
+				if dm := openJoinerMetaEnvelope(sess.pairKey, sess.pairingID, sess.pairingVersion, st.JoinerMeta); dm != nil {
 					sess.joinerMeta = dm
 					sess.joinerMetaReceived = true
 					sess.replacementCandidates = e.matchReplacementCandidates(sess)
@@ -499,6 +565,24 @@ func (t *pollPairingInitiatorTask) step(e *Engine, ev *secEvent) error {
 			return err
 		}
 		sess := t.sess
+		if sess.pairingVersion == 2 {
+			var rJ [32]byte
+			copy(rJ[:], t.st.JoinerNonce)
+			transcript := devicesec.PairPQTranscript(
+				sess.pairingID, sess.commit, sess.ephemPub, sess.trust, t.st.JoinerKemEnc,
+				int32(t.st.JoinerKind), t.st.DevicePublicKey, t.st.DeviceHpkePublicKey, t.st.DeviceMlkemPublicKey,
+			)
+			ps, err := devicesec.DerivePQPairSecrets(ev.bytes, transcript, sess.initNonce, rJ)
+			if err != nil {
+				return err
+			}
+			t.ps, t.stage = ps, pollInitReveal
+			e.callAuthedProtoRPC(corev1.RelayRpcMethod_RELAY_RPC_METHOD_REVEAL_PAIRING, sess.server, t.fgGen, &v1.RevealPairingRequest{
+				PairingId:      sess.pairingID,
+				InitiatorNonce: slices.Clone(sess.initNonce[:]),
+			}, parentTarget(t, 0))
+			return nil
+		}
 		transcript := devicesec.PairDomainTranscript(sess.pairingID, sess.ephemPub, t.st.JoinerPublic, t.st.DevicePublicKey, t.st.DeviceHpkePublicKey, int32(t.st.JoinerKind), sess.trust)
 		ps, err := devicesec.DerivePairSecrets(ev.bytes, transcript)
 		if err != nil {
@@ -513,6 +597,7 @@ func (t *pollPairingInitiatorTask) step(e *Engine, ev *secEvent) error {
 		e.discardInitSlot(sess)
 		sess.joined = true
 		sess.candidateID, sess.candidateEd, sess.candidateX = t.candID, slices.Clone(t.st.DevicePublicKey), slices.Clone(t.st.DeviceHpkePublicKey)
+		sess.candidateMLKEM = slices.Clone(t.st.DeviceMlkemPublicKey)
 		sess.candidateKind, sess.pairKey, sess.sasEmoji = t.st.JoinerKind, slices.Clone(t.ps.Key), t.ps.Emoji()
 		if t.st.JoinerKind != v1.DeviceKind_DEVICE_KIND_CLIENT {
 			sess.joinerMetaReceived = true
@@ -526,7 +611,7 @@ func (t *pollPairingInitiatorTask) step(e *Engine, ev *secEvent) error {
 
 const joinerMetaHeaderSeq uint64 = 1
 
-func sealJoinerMetaEnvelope(pairKey, nonce []byte, pairingID string, meta *v1.DeviceMeta) *v1.Envelope {
+func sealJoinerMetaEnvelope(pairKey, nonce []byte, pairingID string, pairingVersion uint32, meta *v1.DeviceMeta) *v1.Envelope {
 	if len(pairKey) != 32 || len(nonce) != 12 || pairingID == "" || meta == nil {
 		return nil
 	}
@@ -534,8 +619,12 @@ func sealJoinerMetaEnvelope(pairKey, nonce []byte, pairingID string, meta *v1.De
 	if err != nil || len(plain) == 0 {
 		return nil
 	}
+	ver := uint32(1)
+	if pairingVersion == 2 {
+		ver = 2
+	}
 	hdrBytes, err := proto.Marshal((&v1.Header{
-		Version:     1,
+		Version:     ver,
 		Kind:        v1.PayloadKind_PAYLOAD_KIND_PAIRING,
 		RequestId:   pairingID,
 		Seq:         joinerMetaHeaderSeq,
@@ -551,12 +640,16 @@ func sealJoinerMetaEnvelope(pairKey, nonce []byte, pairingID string, meta *v1.De
 	return &v1.Envelope{Header: hdrBytes, Nonce: slices.Clone(nonce), Ciphertext: ct}
 }
 
-func openJoinerMetaEnvelope(pairKey []byte, pairingID string, env *v1.Envelope) *v1.DeviceMeta {
+func openJoinerMetaEnvelope(pairKey []byte, pairingID string, pairingVersion uint32, env *v1.Envelope) *v1.DeviceMeta {
 	if len(pairKey) != 32 || pairingID == "" || env == nil || devicesec.HasUnknownFields(env) {
 		return nil
 	}
+	wantVer := uint32(1)
+	if pairingVersion == 2 {
+		wantVer = 2
+	}
 	var hdr v1.Header
-	if devicesec.UnmarshalKnown(env.Header, &hdr) != nil || hdr.Kind != v1.PayloadKind_PAYLOAD_KIND_PAIRING || hdr.RequestId != pairingID || hdr.Seq != joinerMetaHeaderSeq || hdr.Compression != v1.Compression_COMPRESSION_NONE {
+	if devicesec.UnmarshalKnown(env.Header, &hdr) != nil || hdr.Version != wantVer || hdr.Kind != v1.PayloadKind_PAYLOAD_KIND_PAIRING || hdr.RequestId != pairingID || hdr.Seq != joinerMetaHeaderSeq || hdr.Compression != v1.Compression_COMPRESSION_NONE {
 		return nil
 	}
 	plain, err := openPairingEnvelopeAESGCM(pairKey, env.Nonce, env.Header, env.Ciphertext)
@@ -714,7 +807,8 @@ func (t *approvePairingTask) step(e *Engine, ev *secEvent) error {
 		op.TargetDeviceID = sess.candidateID
 		op.Pair = &PersistedOpPair{
 			PairingID: sess.pairingID, CandidateID: sess.candidateID, CandidateEd: slices.Clone(sess.candidateEd),
-			CandidateX: slices.Clone(sess.candidateX), CandidateKind: uint32(sess.candidateKind),
+			CandidateX: slices.Clone(sess.candidateX), CandidateMLKEM: slices.Clone(sess.candidateMLKEM),
+			CandidateKind: uint32(sess.candidateKind), PairingVersion: sess.pairingVersion,
 			PairKey: slices.Clone(sess.pairKey), ExpiresMs: exp, ReplacesDeviceID: sess.replacesDeviceID,
 			RemoveDeviceIDs: slices.Clone(toRemove),
 		}
@@ -862,48 +956,73 @@ const (
 	joinStartEntropy uint8 = iota
 	joinStartKeyEd
 	joinStartKeyX
-	joinStartKeyEphem
+	joinStartKeyMLKEM
 	joinStartPeek
+	joinStartKeyEphem
+	joinStartEncapPQ
 	joinStartSaveCand
 	joinStartRPC
 )
 
 type startJoinPairingTask struct {
 	taskBase
-	joinGen                                uint64
-	server, code, edSlot, xSlot, ephemSlot string
-	platform, description                  string
-	commitHint, edPub, xPub, ephemPub      []byte
-	existingRepair                         bool
-	peekResp                               *v1.PeekPairingResponse
-	cleanLevel                             uint8 // 0:none 1:ed 2:ed+x 3:all 4:deleteCand+all
+	joinGen                                            uint64
+	server, code, edSlot, xSlot, mlkemSlot, ephemSlot  string
+	platform, description                              string
+	commitHint, edPub, xPub, mlkemPub, ephemPub        []byte
+	joinerKemEnc, joinerKemSS                          []byte
+	joinerNonce                                        [32]byte
+	pairingVersion                                     uint32
+	initPin                                            devicesec.Pin
+	initApprover                                       string
+	existingRepair                                     bool
+	peekResp                                           *v1.PeekPairingResponse
+	cleanLevel                                         uint8 // 0:none 1:ed 2:ed+x 3:ed+x+mlkem 4:+ephem 5:deleteCand+all
 }
 
 func (t *startJoinPairingTask) discardSlots(e *Engine, lvl uint8) {
-	if lvl >= 3 && t.ephemSlot != "" {
+	if lvl >= 4 && t.ephemSlot != "" {
 		e.reqKeyDiscard(keyEphemX, t.ephemSlot)
 	}
-	if lvl >= 4 && t.peekResp != nil && t.peekResp.PairingId != "" {
+	if lvl >= 5 && t.peekResp != nil && t.peekResp.PairingId != "" {
 		e.fireDeleteStorage(bktCand, PairingCandidateStorageKey(t.server, t.peekResp.PairingId))
 	}
-	ed, x := "", ""
+	ed, x, mlkem := "", "", ""
 	if lvl >= 1 && !t.existingRepair {
 		ed = t.edSlot
 	}
 	if lvl >= 2 {
 		x = t.xSlot
 	}
+	if lvl >= 3 {
+		mlkem = t.mlkemSlot
+	}
 	e.discardCandidatePair(ed, x)
+	e.discardCandidatePQ(mlkem, "")
 }
 
 func (t *startJoinPairingTask) onError(e *Engine, err error) {
+	zeroBytes(t.joinerKemSS)
 	t.discardSlots(e, t.cleanLevel)
 	e.failTarget(t.target, err)
 }
 
-func (t *startJoinPairingTask) genXAndEphem(e *Engine, edPub []byte) {
+func (t *startJoinPairingTask) genXAndMLKEM(e *Engine, edPub []byte) {
 	t.edPub, t.cleanLevel, t.stage = edPub, 1, joinStartKeyX
 	e.waitKeyGen(keyCandX, t.xSlot, true, t, 0)
+}
+
+func (t *startJoinPairingTask) saveCandidate(e *Engine) error {
+	candBytes, err := (&PersistedPairingCandidate{
+		Server: t.server, PairingID: t.peekResp.PairingId, EdSlot: t.edSlot, XSlot: t.xSlot, MLKemSlot: t.mlkemSlot,
+		EdPublic: slices.Clone(t.edPub), XPublic: slices.Clone(t.xPub), MLKemPublic: slices.Clone(t.mlkemPub), ReusesDeviceEd: t.existingRepair,
+	}).Encode()
+	if err != nil {
+		return err
+	}
+	t.stage = joinStartSaveCand
+	e.writeStorageCAS(bktCand, PairingCandidateStorageKey(t.server, t.peekResp.PairingId), "", e.nextWorkflowToken(), false, candBytes, t)
+	return nil
 }
 
 func (e *Engine) startJoinPairingAction(actionID uint64, req WorkflowRequest) {
@@ -970,12 +1089,14 @@ func (t *startJoinPairingTask) step(e *Engine, ev *secEvent) error {
 				t.cleanLevel = max(t.cleanLevel, 1)
 			case joinStartKeyX:
 				t.cleanLevel = max(t.cleanLevel, 2)
-			case joinStartKeyEphem:
+			case joinStartKeyMLKEM:
 				t.cleanLevel = max(t.cleanLevel, 3)
+			case joinStartKeyEphem:
+				t.cleanLevel = max(t.cleanLevel, 4)
 			case joinStartSaveCand:
-				t.cleanLevel = max(t.cleanLevel, 4)
+				t.cleanLevel = max(t.cleanLevel, 5)
 			case joinStartRPC:
-				t.cleanLevel = max(t.cleanLevel, 4)
+				t.cleanLevel = max(t.cleanLevel, 5)
 				if ev != nil {
 					var jr v1.JoinPairingResponse
 					if proto.Unmarshal(ev.bytes, &jr) == nil && jr.PairingId != "" && jr.CandidateToken != "" {
@@ -997,20 +1118,26 @@ func (t *startJoinPairingTask) step(e *Engine, ev *secEvent) error {
 		if !t.existingRepair {
 			t.edSlot = "join-ed-" + tok
 		}
-		t.xSlot, t.ephemSlot = "join-x-"+tok, "join-ephem-"+tok
+		t.xSlot, t.mlkemSlot, t.ephemSlot = "join-x-"+tok, "join-mlkem-"+tok, "join-ephem-"+tok
+		if !e.readRandom(t.joinerNonce[:]) {
+			return ErrNeedEntropy
+		}
 		if t.existingRepair {
-			t.genXAndEphem(e, slices.Clone(wf.deviceEdPub))
+			t.genXAndMLKEM(e, slices.Clone(wf.deviceEdPub))
 			return nil
 		}
 		t.stage = joinStartKeyEd
 		e.waitKeyGen(keyCandEd, t.edSlot, true, t, 0)
 	case joinStartKeyEd:
-		t.genXAndEphem(e, ev.bytes)
+		t.genXAndMLKEM(e, ev.bytes)
 	case joinStartKeyX:
-		t.xPub, t.cleanLevel, t.stage = ev.bytes, 2, joinStartKeyEphem
-		e.waitKeyGen(keyEphemX, t.ephemSlot, false, t, 0)
-	case joinStartKeyEphem:
-		t.ephemPub, t.cleanLevel, t.stage = ev.bytes, 3, joinStartPeek
+		t.xPub, t.cleanLevel, t.stage = ev.bytes, 2, joinStartKeyMLKEM
+		e.waitKeyGen(keyCandMLKEM, t.mlkemSlot, true, t, 0)
+	case joinStartKeyMLKEM:
+		if len(ev.bytes) != devicesec.MLKEM768PublicKeySize {
+			return devicesec.ErrInvalid
+		}
+		t.mlkemPub, t.cleanLevel, t.stage = slices.Clone(ev.bytes), 3, joinStartPeek
 		e.waitProtoRPC(corev1.RelayRpcMethod_RELAY_RPC_METHOD_PEEK_PAIRING, t.server, "", &v1.PeekPairingRequest{Code: t.code, ProtocolVersion: e.relayVersion}, t)
 	case joinStartPeek:
 		var pr v1.PeekPairingResponse
@@ -1020,21 +1147,60 @@ func (t *startJoinPairingTask) step(e *Engine, ev *secEvent) error {
 		if len(t.commitHint) == 32 && !sameBytes(pr.Commit, t.commitHint) {
 			return devicesec.ErrUntrusted
 		}
-		candBytes, err := (&PersistedPairingCandidate{
-			Server: t.server, PairingID: pr.PairingId, EdSlot: t.edSlot, XSlot: t.xSlot,
-			EdPublic: slices.Clone(t.edPub), XPublic: slices.Clone(t.xPub), ReusesDeviceEd: t.existingRepair,
-		}).Encode()
-		if err != nil {
-			return err
+		t.peekResp = &pr
+		if pr.PairingVersion == 2 {
+			if len(pr.InitiatorPublic) != devicesec.MLKEM768HybridPublicSize || len(pr.Trust) == 0 {
+				return devicesec.ErrUntrusted
+			}
+			pin, approver, err := devicesec.ParsePairTrustDescriptor(pr.Trust)
+			if err != nil || !devicesec.IsDeviceID(approver) || (t.existingRepair && wf.record != nil && pin != wf.record.Pin) {
+				return devicesec.ErrUntrusted
+			}
+			t.pairingVersion, t.initPin, t.initApprover, t.ephemSlot = 2, pin, approver, ""
+			info := devicesec.PairPQHPKEInfo(
+				pr.PairingId, pr.Commit, pr.InitiatorPublic, pr.Trust,
+				int32(v1.DeviceKind_DEVICE_KIND_CLIENT), t.edPub, t.xPub, t.mlkemPub,
+			)
+			t.stage = joinStartEncapPQ
+			e.waitEncap([]*corev1.SecurityEncapsulateRecipient{{
+				MemberId:    pr.PairingId,
+				MlkemPublic: slices.Clone(pr.InitiatorPublic[:devicesec.MLKEM768PublicKeySize]),
+				XPublic:     slices.Clone(pr.InitiatorPublic[devicesec.MLKEM768PublicKeySize:]),
+				Info:        info,
+				ExportLabel: []byte(devicesec.PQPairExportLabel),
+			}}, t, 0)
+			return nil
 		}
-		t.peekResp, t.stage = &pr, joinStartSaveCand
-		e.writeStorageCAS(bktCand, PairingCandidateStorageKey(t.server, pr.PairingId), "", e.nextWorkflowToken(), false, candBytes, t)
+		t.pairingVersion = 1
+		t.stage = joinStartKeyEphem
+		e.waitKeyGen(keyEphemX, t.ephemSlot, false, t, 0)
+	case joinStartKeyEphem:
+		t.ephemPub, t.cleanLevel = ev.bytes, 4
+		return t.saveCandidate(e)
+	case joinStartEncapPQ:
+		if len(ev.encap) != 1 || ev.encap[0] == nil || len(ev.encap[0].Enc) != devicesec.MLKEM768HybridEncSize || len(ev.encap[0].ExportedKey) != 32 {
+			return devicesec.ErrInvalid
+		}
+		t.joinerKemEnc = slices.Clone(ev.encap[0].Enc)
+		t.joinerKemSS = slices.Clone(ev.encap[0].ExportedKey)
+		return t.saveCandidate(e)
 	case joinStartSaveCand:
-		t.cleanLevel, t.stage = 4, joinStartRPC
-		e.waitProtoRPC(corev1.RelayRpcMethod_RELAY_RPC_METHOD_JOIN_PAIRING, t.server, "", &v1.JoinPairingRequest{
-			Code: t.code, JoinerPublic: slices.Clone(t.ephemPub), JoinerKind: v1.DeviceKind_DEVICE_KIND_CLIENT,
-			DevicePublicKey: slices.Clone(t.edPub), DeviceHpkePublicKey: slices.Clone(t.xPub), ProtocolVersion: e.relayVersion,
-		}, t)
+		t.cleanLevel, t.stage = 5, joinStartRPC
+		req := &v1.JoinPairingRequest{
+			Code:                 t.code,
+			JoinerKind:           v1.DeviceKind_DEVICE_KIND_CLIENT,
+			DevicePublicKey:      slices.Clone(t.edPub),
+			DeviceHpkePublicKey:  slices.Clone(t.xPub),
+			DeviceMlkemPublicKey: slices.Clone(t.mlkemPub),
+			ProtocolVersion:      e.relayVersion,
+		}
+		if t.pairingVersion == 2 {
+			req.JoinerKemEnc = slices.Clone(t.joinerKemEnc)
+			req.JoinerNonce = slices.Clone(t.joinerNonce[:])
+		} else {
+			req.JoinerPublic = slices.Clone(t.ephemPub)
+		}
+		e.waitProtoRPC(corev1.RelayRpcMethod_RELAY_RPC_METHOD_JOIN_PAIRING, t.server, "", req, t)
 	case joinStartRPC:
 		var jr v1.JoinPairingResponse
 		if proto.Unmarshal(ev.bytes, &jr) != nil || jr.PairingId == "" || jr.CandidateToken == "" || len(jr.Commit) != 32 {
@@ -1043,13 +1209,26 @@ func (t *startJoinPairingTask) step(e *Engine, ev *secEvent) error {
 		if jr.PairingId != t.peekResp.PairingId || !sameBytes(jr.Commit, t.peekResp.Commit) || (len(t.commitHint) == 32 && !sameBytes(jr.Commit, t.commitHint)) {
 			return devicesec.ErrUntrusted
 		}
-		wf.joinPairings[jr.PairingId] = &joinerPairingSession{
-			pairingID: jr.PairingId, server: t.server, code: t.code, commitHint: t.commitHint,
+		sess := &joinerPairingSession{
+			pairingID: jr.PairingId, pairingVersion: t.pairingVersion, server: t.server, code: t.code, commitHint: t.commitHint,
 			commit: slices.Clone(jr.Commit), existingRepair: t.existingRepair, replace: t.existingRepair,
 			platform: t.platform, description: t.description,
-			ephemSlot: t.ephemSlot, ephemPub: slices.Clone(t.ephemPub), edSlot: t.edSlot, xSlot: t.xSlot,
-			edPublic: slices.Clone(t.edPub), xPublic: slices.Clone(t.xPub), reusesDeviceEd: t.existingRepair, candidateToken: jr.CandidateToken,
+			ephemSlot: t.ephemSlot, ephemPub: slices.Clone(t.ephemPub),
+			edSlot: t.edSlot, xSlot: t.xSlot, mlkemSlot: t.mlkemSlot,
+			edPublic: slices.Clone(t.edPub), xPublic: slices.Clone(t.xPub), mlkemPublic: slices.Clone(t.mlkemPub),
+			reusesDeviceEd: t.existingRepair, candidateToken: jr.CandidateToken,
 		}
+		if t.pairingVersion == 2 {
+			sess.initPub = slices.Clone(t.peekResp.InitiatorPublic)
+			sess.initTrustRaw = slices.Clone(t.peekResp.Trust)
+			sess.joinerKemEnc = slices.Clone(t.joinerKemEnc)
+			sess.joinerKemSS = slices.Clone(t.joinerKemSS)
+			sess.joinerNonce = t.joinerNonce
+			sess.trust = t.initPin
+			sess.approver = t.initApprover
+			zeroBytes(t.joinerKemSS)
+		}
+		wf.joinPairings[jr.PairingId] = sess
 		wf.activePoll = &activePoll{kind: PollJoinRevealed, pairingID: jr.PairingId, actionID: t.target.actionID}
 		e.pollJoinState(jr.PairingId, v1.PairingState_PAIRING_STATE_REVEALED)
 	}
@@ -1173,6 +1352,36 @@ func (e *Engine) pollJoinState(pairingID string, want v1.PairingState) {
 
 func (t *pollJoinTask) handleRevealed(e *Engine, st *v1.GetPairingResponse) error {
 	wf, sess := e.ensureWF(), t.sess
+	if sess.pairingVersion == 2 {
+		if len(st.InitiatorNonce) != 32 {
+			return devicesec.ErrUntrusted
+		}
+		var rI [32]byte
+		copy(rI[:], st.InitiatorNonce)
+		if !sameBytes(devicesec.PairPQCommit(sess.initPub, sess.initTrustRaw, rI), sess.commit) ||
+			(len(sess.commitHint) == 32 && !sameBytes(sess.commit, sess.commitHint)) {
+			return devicesec.ErrUntrusted
+		}
+		transcript := devicesec.PairPQTranscript(
+			sess.pairingID, sess.commit, sess.initPub, sess.initTrustRaw, sess.joinerKemEnc,
+			int32(v1.DeviceKind_DEVICE_KIND_CLIENT), sess.edPublic, sess.xPublic, sess.mlkemPublic,
+		)
+		ps, err := devicesec.DerivePQPairSecrets(sess.joinerKemSS, transcript, rI, sess.joinerNonce)
+		zeroBytes(sess.joinerKemSS)
+		sess.joinerKemSS = nil
+		if err != nil {
+			return err
+		}
+		sess.pairKey, sess.sasEmoji = slices.Clone(ps.Key), ps.Emoji()
+		if sess.platform != "" && sess.description != "" {
+			t.stage = pollJoinMetaEntropy
+			e.waitEntropy(16, t, 0)
+			return nil
+		}
+		t.clearInFlight()
+		e.resolveActivePoll(t.pairingID, &WorkflowResult{Pairing: joinerSessionToProto(sess)}, nil)
+		return nil
+	}
 	if len(st.InitiatorPublic) != 32 || len(st.Trust) == 0 ||
 		!sameBytes(devicesec.PairDomainCommit(st.InitiatorPublic, st.Trust), sess.commit) ||
 		(len(sess.commitHint) == 32 && !sameBytes(sess.commit, sess.commitHint)) {
@@ -1204,8 +1413,12 @@ func (t *pollJoinTask) handleApproved(e *Engine, st *v1.GetPairingResponse) erro
 	if devicesec.HasUnknownFields(st.Payload) {
 		return devicesec.ErrInvalid
 	}
+	wantVer := uint32(1)
+	if sess.pairingVersion == 2 {
+		wantVer = 2
+	}
 	var hdr v1.Header
-	if devicesec.UnmarshalKnown(st.Payload.Header, &hdr) != nil || hdr.Kind != v1.PayloadKind_PAYLOAD_KIND_PAIRING || hdr.RequestId != sess.pairingID || hdr.Seq != 0 {
+	if devicesec.UnmarshalKnown(st.Payload.Header, &hdr) != nil || hdr.Version != wantVer || hdr.Kind != v1.PayloadKind_PAYLOAD_KIND_PAIRING || hdr.RequestId != sess.pairingID || hdr.Seq != 0 {
 		return devicesec.ErrUntrusted
 	}
 	plain, err := openPairingEnvelopeAESGCM(sess.pairKey, st.Payload.Nonce, st.Payload.Header, st.Payload.Ciphertext)
@@ -1213,7 +1426,7 @@ func (t *pollJoinTask) handleApproved(e *Engine, st *v1.GetPairingResponse) erro
 		return devicesec.ErrUntrusted
 	}
 	if hdr.Compression == v1.Compression_COMPRESSION_DEFLATE {
-		if plain, err = devicesec.InflateBounded(plain, maxStoreBlobBytes); err != nil {
+		if plain, err = deflateDecompress(plain, maxStoreBlobBytes); err != nil {
 			return err
 		}
 	} else if hdr.Compression != v1.Compression_COMPRESSION_NONE {
@@ -1234,23 +1447,36 @@ func (t *pollJoinTask) handleApproved(e *Engine, st *v1.GetPairingResponse) erro
 		}
 		rawStates, rawProofs = append(rawStates, ss.State), append(rawProofs, ss.Recovery)
 	}
-	states, _, _, err := parseAndVerifyChain(sess.trust, rawStates, rawProofs)
+	states, _, _, pqKeys, err := parseAndVerifyChainWithPQ(sess.trust, rawStates, rawProofs)
 	if err != nil || len(states) == 0 {
 		return devicesec.ErrUntrusted
 	}
 	head := states[len(states)-1]
 	selfID := devicesec.ID(sess.edPublic)
-	if selfMem, ok := head.Core.Member(selfID); !ok || selfMem.Kind != devicesec.Client || !sameBytes(selfMem.XPublic[:], sess.xPublic) {
+	selfMem, ok := head.Core.Member(selfID)
+	if !ok || selfMem.Kind != devicesec.Client || !sameBytes(selfMem.XPublic[:], sess.xPublic) {
 		return devicesec.ErrUntrusted
 	}
-	if ap, err := VerifyPairApproval(payload.Approval, payload.ApprovalSignature); err != nil ||
+	if head.Core.IsPQ() {
+		mh, herr := devicesec.PQPubHashMLKEM768(sess.mlkemPublic)
+		if herr != nil || mh != selfMem.MLKemPubHash {
+			return devicesec.ErrUntrusted
+		}
+	}
+	var ap *v1.PairApproval
+	if head.Core.IsPQ() {
+		ap, err = devicesec.VerifyPairApprovalPQ(payload.Approval, payload.ApprovalSignature, payload.ApprovalPqSignature, pqKeys.AuthorityPQPub)
+	} else {
+		ap, err = VerifyPairApproval(payload.Approval, payload.ApprovalSignature)
+	}
+	if err != nil ||
 		ap.AccountId != sess.trust.Account || ap.PairingId != sess.pairingID || ap.ApproverDeviceId != sess.approver ||
 		head.Core.AuthorityID != ap.ApproverDeviceId || ap.CandidateKind != v1.DeviceKind_DEVICE_KIND_CLIENT ||
 		!sameBytes(ap.CandidateDevicePublicKey, sess.edPublic) || ap.ReplacesDeviceId != "" {
 		return devicesec.ErrUntrusted
 	}
 	if len(payload.Lease) > 0 {
-		if lease, err := devicesec.ParseLease(payload.Lease); err != nil || lease.Verify(head) != nil {
+		if lease, err := devicesec.ParseLease(payload.Lease); err != nil || lease.VerifyPQ(head, pqKeys.AuthorityPQPub) != nil {
 			return devicesec.ErrUntrusted
 		}
 	}
@@ -1262,8 +1488,18 @@ func (t *pollJoinTask) handleApproved(e *Engine, st *v1.GetPairingResponse) erro
 			return devicesec.ErrStale
 		}
 		for i, prevRaw := range oldRec.States {
+			// For PQ states, grants may be stripped on historical states while State.Hash() stays identical.
 			if !sameBytes(rawStates[i], prevRaw) {
-				return devicesec.ErrStale
+				oldSt, oerr := devicesec.ParseState(prevRaw)
+				newSt, nerr := devicesec.ParseState(rawStates[i])
+				if oerr != nil || nerr != nil {
+					return devicesec.ErrStale
+				}
+				oh, _ := oldSt.Hash()
+				nh, _ := newSt.Hash()
+				if oh != nh {
+					return devicesec.ErrStale
+				}
 			}
 		}
 		floorMs, priorKeys = oldRec.FloorMs, slices.Clone(oldRec.ContentKeys)
@@ -1274,6 +1510,7 @@ func (t *pollJoinTask) handleApproved(e *Engine, st *v1.GetPairingResponse) erro
 	newRec := &PersistedRecord{
 		Pin: sess.trust, MemberID: selfID, Member: true, Server: sess.server, AccountPublicKey: slices.Clone(acctPub32[:]),
 		States: rawStates, RecoveryProofs: rawProofs, Lease: slices.Clone(payload.Lease), FloorMs: floorMs, ContentKeys: priorKeys,
+		DeviceMLKemPub: slices.Clone(sess.mlkemPublic),
 	}
 	regBody, err := proto.Marshal((&v1.DeviceRegistration{
 		AccountPublicKey: slices.Clone(payload.AccountPublicKey), DevicePublicKey: slices.Clone(sess.edPublic),
@@ -1354,7 +1591,7 @@ func (t *pollJoinTask) step(e *Engine, ev *secEvent) error {
 	case pollJoinMetaEntropy:
 		var nonce [12]byte
 		if e.readRandom(nonce[:]) {
-			if env := sealJoinerMetaEnvelope(sess.pairKey, nonce[:], sess.pairingID, &v1.DeviceMeta{
+			if env := sealJoinerMetaEnvelope(sess.pairKey, nonce[:], sess.pairingID, sess.pairingVersion, &v1.DeviceMeta{
 				Platform: sess.platform, Description: sess.description,
 			}); env != nil {
 				t.stage = pollJoinSendMeta
@@ -1372,7 +1609,10 @@ func (t *pollJoinTask) step(e *Engine, ev *secEvent) error {
 	case pollJoinSignReg:
 		regReqBytes, err := proto.Marshal((&v1.RegisterDeviceRequest{
 			Registration: t.regBody, Signature: ev.bytes, Approval: slices.Clone(t.payload.Approval),
-			ApprovalSignature: slices.Clone(t.payload.ApprovalSignature), ProtocolVersion: e.relayVersion,
+			ApprovalSignature:   slices.Clone(t.payload.ApprovalSignature),
+			ApprovalPqSignature: slices.Clone(t.payload.ApprovalPqSignature),
+			DeviceMlkemPublicKey: slices.Clone(sess.mlkemPublic),
+			ProtocolVersion:     e.relayVersion,
 		}))
 		if err != nil {
 			return err
@@ -1380,7 +1620,8 @@ func (t *pollJoinTask) step(e *Engine, ev *secEvent) error {
 		intent := &PersistedRegistrationIntent{
 			Server: sess.server, DeviceID: t.selfID, RegisterRequest: regReqBytes, Replace: sess.existingRepair,
 			AccountPublicKey: slices.Clone(t.acctPub32[:]), PairingID: sess.pairingID, CandidateToken: sess.candidateToken,
-			EdSlot: sess.edSlot, XSlot: sess.xSlot, ReusesDeviceEd: sess.reusesDeviceEd, Record: t.newRec,
+			EdSlot: sess.edSlot, XSlot: sess.xSlot, MLKemSlot: sess.mlkemSlot, MLKemPub: slices.Clone(sess.mlkemPublic),
+			ReusesDeviceEd: sess.reusesDeviceEd, Record: t.newRec,
 		}
 		intentBytes, err := intent.Encode()
 		if err != nil {
@@ -1471,8 +1712,14 @@ func (t *resumeRegistrationTask) commitIntent(e *Engine) error {
 	if intent.XSlot != "" {
 		discard = append(discard, intent.XSlot)
 	}
+	if intent.MLKemSlot != "" {
+		discard = append(discard, intent.MLKemSlot)
+	}
+	if intent.MLDSASlot != "" {
+		discard = append(discard, intent.MLDSASlot)
+	}
 	t.prof, t.rev, t.stage = prof, rev, resumeRegCommit
-	e.batchCommitStorage(promoteEd, intent.XSlot, discard, true, batch, t)
+	e.batchCommitStoragePQ(promoteEd, intent.XSlot, intent.MLKemSlot, intent.MLDSASlot, discard, true, batch, t)
 	return nil
 }
 

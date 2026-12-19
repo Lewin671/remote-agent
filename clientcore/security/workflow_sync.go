@@ -19,6 +19,10 @@ type recordFlagPatch struct {
 	addPendingRemove       []string
 	setPendingRemove       bool
 	pendingRemove          []string
+	deviceMLKemPub         []byte
+	authorityMLDSAPub      []byte
+	pqBindSeq              uint64
+	pqBindUploadedSeq      uint64
 }
 
 func clearRecoveryObjectsPatch() *recordFlagPatch {
@@ -110,7 +114,7 @@ func (t *installRecordTask) step(e *Engine, ev *secEvent) error {
 		if cur.Pin != e.pin || cur.MemberID != e.selfDeviceID {
 			return devicesec.ErrStale
 		}
-		curStates, _, _, err := parseAndVerifyChain(cur.Pin, cur.States, cur.RecoveryProofs)
+		curStates, _, _, pqKeys, err := parseAndVerifyLocalRecordChain(cur.Pin, cur.States, cur.RecoveryProofs, cur.MemberID, cur.DeviceMLKemPub)
 		if err != nil {
 			return err
 		}
@@ -142,7 +146,7 @@ func (t *installRecordTask) step(e *Engine, ev *secEvent) error {
 					}
 					rs, next.RecoveryObjectsPending = &parsed, true
 				}
-				if err := devicesec.VerifyTransition(mergedStates[len(mergedStates)-1], s, rs); err != nil {
+				if err := devicesec.VerifyTransitionWithPQ(mergedStates[len(mergedStates)-1], s, rs, &pqKeys); err != nil {
 					return err
 				}
 				mergedStates = append(mergedStates, s)
@@ -155,7 +159,7 @@ func (t *installRecordTask) step(e *Engine, ev *secEvent) error {
 		_, next.Member = newHead.Core.Member(next.MemberID)
 		if len(t.leaseBytes) > 0 {
 			l, err := devicesec.ParseLease(t.leaseBytes)
-			if err != nil || l.Verify(newHead) != nil {
+			if err != nil || l.VerifyPQ(newHead, pqKeys.AuthorityPQPub) != nil {
 				return devicesec.ErrInvalid
 			}
 			if l.IssuedAt > uint64(max(1, next.FloorMs))+devicesec.MaxClockSkew {
@@ -186,6 +190,34 @@ func (t *installRecordTask) step(e *Engine, ev *secEvent) error {
 			}
 			if len(t.extraFlags.addPendingRemove) > 0 {
 				next.PendingRemoveDeviceIDs = append(next.PendingRemoveDeviceIDs, t.extraFlags.addPendingRemove...)
+			}
+			if len(t.extraFlags.deviceMLKemPub) == devicesec.MLKEM768PublicKeySize {
+				next.DeviceMLKemPub = slices.Clone(t.extraFlags.deviceMLKemPub)
+			}
+			if len(t.extraFlags.authorityMLDSAPub) == devicesec.MLDSA65PublicKeySize {
+				next.AuthorityMLDSAPub = slices.Clone(t.extraFlags.authorityMLDSAPub)
+			}
+			if t.extraFlags.pqBindSeq > next.PQBindSeq {
+				next.PQBindSeq = t.extraFlags.pqBindSeq
+			}
+			if t.extraFlags.pqBindUploadedSeq > next.PQBindUploadedSeq {
+				next.PQBindUploadedSeq = t.extraFlags.pqBindUploadedSeq
+			}
+		}
+		if len(next.DeviceMLKemPub) == 0 && len(wf.deviceMLKemPub) == devicesec.MLKEM768PublicKeySize {
+			next.DeviceMLKemPub = slices.Clone(wf.deviceMLKemPub)
+		}
+		if len(next.AuthorityMLDSAPub) == 0 && len(wf.deviceMLDSAPub) == devicesec.MLDSA65PublicKeySize {
+			next.AuthorityMLDSAPub = slices.Clone(wf.deviceMLDSAPub)
+		}
+		if newHead.Core.IsPQ() && next.Member {
+			m, ok := newHead.Core.Member(next.MemberID)
+			if !ok || len(next.DeviceMLKemPub) != devicesec.MLKEM768PublicKeySize {
+				return devicesec.ErrUntrusted
+			}
+			h, herr := devicesec.PQPubHashMLKEM768(next.DeviceMLKemPub)
+			if herr != nil || h != m.MLKemPubHash {
+				return devicesec.ErrUntrusted
 			}
 		}
 		if len(next.PendingRemoveDeviceIDs) > 0 {
@@ -419,7 +451,11 @@ func (t *syncStatesTask) step(e *Engine, ev *secEvent) error {
 		}
 		var pageLease []byte
 		if len(resp.Lease) > 0 && len(parsed) > 0 {
-			if l, lErr := devicesec.ParseLease(resp.Lease); lErr == nil && l.Verify(parsed[len(parsed)-1]) == nil {
+			pqKeys := e.chainPQKeys.Clone()
+			for _, ps := range parsed {
+				_ = pqKeys.Advance(ps)
+			}
+			if l, lErr := devicesec.ParseLease(resp.Lease); lErr == nil && l.VerifyPQ(parsed[len(parsed)-1], pqKeys.AuthorityPQPub) == nil {
 				pageLease = resp.Lease
 			}
 		}
@@ -458,6 +494,9 @@ func (e *Engine) afterSyncSuccess(rec *PersistedRecord, startedAtMs int64, start
 	}
 	if rec != nil && rec.Member && rec.RecoveryObjectsPending {
 		e.republishRecoveryObjects(taskTarget{})
+	}
+	if rec != nil && rec.Member {
+		e.maybeEnsurePQKeysPublished()
 	}
 	if rec != nil && e.isAuthority() && wf.foreground && !wf.opBusy && !e.isClockSkewed(e.lastNowMs) {
 		if wf.pendingOp == nil || wf.pendingOp.Kind == PendingOpKindOffer || wf.pendingOp.Kind == PendingOpKindDeleteRecords {

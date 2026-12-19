@@ -62,6 +62,7 @@ const (
 	RelayRpcMethod_RELAY_RPC_METHOD_SET_PUSH_SUBSCRIPTION  RelayRpcMethod = 31
 	RelayRpcMethod_RELAY_RPC_METHOD_SET_PUSH_TARGET        RelayRpcMethod = 32
 	RelayRpcMethod_RELAY_RPC_METHOD_HEALTHZ                RelayRpcMethod = 33
+	RelayRpcMethod_RELAY_RPC_METHOD_PUT_DEVICE_PQ_KEYS     RelayRpcMethod = 34
 )
 
 // Enum value maps for RelayRpcMethod.
@@ -101,6 +102,7 @@ var (
 		31: "RELAY_RPC_METHOD_SET_PUSH_SUBSCRIPTION",
 		32: "RELAY_RPC_METHOD_SET_PUSH_TARGET",
 		33: "RELAY_RPC_METHOD_HEALTHZ",
+		34: "RELAY_RPC_METHOD_PUT_DEVICE_PQ_KEYS",
 	}
 	RelayRpcMethod_value = map[string]int32{
 		"RELAY_RPC_METHOD_UNSPECIFIED":            0,
@@ -137,6 +139,7 @@ var (
 		"RELAY_RPC_METHOD_SET_PUSH_SUBSCRIPTION":  31,
 		"RELAY_RPC_METHOD_SET_PUSH_TARGET":        32,
 		"RELAY_RPC_METHOD_HEALTHZ":                33,
+		"RELAY_RPC_METHOD_PUT_DEVICE_PQ_KEYS":     34,
 	}
 )
 
@@ -2568,7 +2571,7 @@ const file_remoteagent_core_v1_relay_pipe_proto_rawDesc = "" +
 	"open_error\x18\b \x01(\v2\x19.remoteagent.core.v1.TextR\topenError\x12@\n" +
 	"\x06reason\x18\t \x01(\x0e2(.remoteagent.core.v1.TerminalStateReasonR\x06reason\x12.\n" +
 	"\x13unsent_input_drafts\x18\n" +
-	" \x03(\fR\x11unsentInputDraftsJ\x04\b\x05\x10\x06R\vreason_code*\x8f\n" +
+	" \x03(\fR\x11unsentInputDraftsJ\x04\b\x05\x10\x06R\vreason_code*\xb8\n" +
 	"\n" +
 	"\x0eRelayRpcMethod\x12 \n" +
 	"\x1cRELAY_RPC_METHOD_UNSPECIFIED\x10\x00\x12(\n" +
@@ -2605,7 +2608,8 @@ const file_remoteagent_core_v1_relay_pipe_proto_rawDesc = "" +
 	"\x1dRELAY_RPC_METHOD_GET_PUSH_KEY\x10\x1e\x12*\n" +
 	"&RELAY_RPC_METHOD_SET_PUSH_SUBSCRIPTION\x10\x1f\x12$\n" +
 	" RELAY_RPC_METHOD_SET_PUSH_TARGET\x10 \x12\x1c\n" +
-	"\x18RELAY_RPC_METHOD_HEALTHZ\x10!*\x94\x02\n" +
+	"\x18RELAY_RPC_METHOD_HEALTHZ\x10!\x12'\n" +
+	"#RELAY_RPC_METHOD_PUT_DEVICE_PQ_KEYS\x10\"*\x94\x02\n" +
 	"\x17RelayTransportErrorKind\x12#\n" +
 	"\x1fRELAY_TRANSPORT_ERROR_KIND_NONE\x10\x00\x12'\n" +
 	"#RELAY_TRANSPORT_ERROR_KIND_CANCELED\x10\x01\x12&\n" +

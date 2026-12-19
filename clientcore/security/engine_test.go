@@ -1282,14 +1282,14 @@ func TestPairingUnknownFieldBoundaries(t *testing.T) {
 		t.Fatal(err)
 	}
 	envMeta := &v1.Envelope{Header: hdrBytes, Nonce: nonce, Ciphertext: ctMeta}
-	gotMeta := openJoinerMetaEnvelope(pairKey, pairingID, envMeta)
+	gotMeta := openJoinerMetaEnvelope(pairKey, pairingID, 1, envMeta)
 	if gotMeta == nil || gotMeta.Name != "iPhone" || !devicesec.HasUnknownFields(gotMeta) {
 		t.Fatalf("expected openJoinerMetaEnvelope to accept unknown fields in DeviceMeta, got %+v", gotMeta)
 	}
 
 	hdrWithUnknown := append(append([]byte(nil), hdrBytes...), 0xb8, 0x3e, 0x01)
 	ctBadHdr, _ := sealPairingEnvelopeAESGCM(pairKey, nonce, hdrWithUnknown, dmRaw)
-	if openJoinerMetaEnvelope(pairKey, pairingID, &v1.Envelope{Header: hdrWithUnknown, Nonce: nonce, Ciphertext: ctBadHdr}) != nil {
+	if openJoinerMetaEnvelope(pairKey, pairingID, 1, &v1.Envelope{Header: hdrWithUnknown, Nonce: nonce, Ciphertext: ctBadHdr}) != nil {
 		t.Fatal("expected openJoinerMetaEnvelope to reject unknown fields in Header")
 	}
 
@@ -1298,7 +1298,7 @@ func TestPairingUnknownFieldBoundaries(t *testing.T) {
 	if err := proto.Unmarshal(append(rawMetaEnv, 0xb8, 0x3e, 0x01), &metaEnvOuterUnknown); err != nil {
 		t.Fatal(err)
 	}
-	if openJoinerMetaEnvelope(pairKey, pairingID, &metaEnvOuterUnknown) != nil {
+	if openJoinerMetaEnvelope(pairKey, pairingID, 1, &metaEnvOuterUnknown) != nil {
 		t.Fatal("expected openJoinerMetaEnvelope to reject unknown fields in outer Envelope")
 	}
 

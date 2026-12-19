@@ -1495,6 +1495,9 @@ public struct PBDeviceMeta: Sendable {
   /// confirms the corresponding emergency code has been saved offline.
   public var handoffRecoveryEd: Data = Data()
 
+  /// Optional 1952-byte ML-DSA-65 recovery public key for PQ account handoff.
+  public var handoffRecoveryPqPub: Data = Data()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -4694,7 +4697,7 @@ extension PBImagePayload: SwiftProtobuf.Message, SwiftProtobuf._MessageImplement
 
 extension PBDeviceMeta: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".DeviceMeta"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}platform\0\u{1}description\0\u{3}handoff_recovery_ed\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}platform\0\u{1}description\0\u{3}handoff_recovery_ed\0\u{3}handoff_recovery_pq_pub\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -4706,6 +4709,7 @@ extension PBDeviceMeta: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
       case 2: try { try decoder.decodeSingularStringField(value: &self.platform) }()
       case 3: try { try decoder.decodeSingularStringField(value: &self.description_p) }()
       case 4: try { try decoder.decodeSingularBytesField(value: &self.handoffRecoveryEd) }()
+      case 5: try { try decoder.decodeSingularBytesField(value: &self.handoffRecoveryPqPub) }()
       default: break
       }
     }
@@ -4724,6 +4728,9 @@ extension PBDeviceMeta: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
     if !self.handoffRecoveryEd.isEmpty {
       try visitor.visitSingularBytesField(value: self.handoffRecoveryEd, fieldNumber: 4)
     }
+    if !self.handoffRecoveryPqPub.isEmpty {
+      try visitor.visitSingularBytesField(value: self.handoffRecoveryPqPub, fieldNumber: 5)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -4732,6 +4739,7 @@ extension PBDeviceMeta: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
     if lhs.platform != rhs.platform {return false}
     if lhs.description_p != rhs.description_p {return false}
     if lhs.handoffRecoveryEd != rhs.handoffRecoveryEd {return false}
+    if lhs.handoffRecoveryPqPub != rhs.handoffRecoveryPqPub {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

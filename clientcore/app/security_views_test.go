@@ -303,7 +303,7 @@ func TestClientInitBootstrapStages(t *testing.T) {
 				EntropyProvided: &corev1.EntropyProvided{RandomBytes: entBytes},
 			}}},
 		})
-		for step := 0; step < 4; step++ {
+		for step := 0; step < 6; step++ {
 			var kg *corev1.SecurityKeyGenerateEffect
 			for _, eff := range curBatch.Effects {
 				if g := eff.GetSecurity().GetSecurityKeyGenerate(); g != nil {
@@ -314,7 +314,18 @@ func TestClientInitBootstrapStages(t *testing.T) {
 			if kg == nil {
 				break
 			}
-			pub, _, _ := ed25519.GenerateKey(rand.Reader)
+			var pub []byte
+			switch kg.KeyKind {
+			case corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_MLKEM,
+				corev1.SecurityKeyKind_SECURITY_KEY_KIND_CANDIDATE_MLKEM,
+				corev1.SecurityKeyKind_SECURITY_KEY_KIND_EPHEMERAL_MLKEM:
+				pub = make([]byte, devicesec.MLKEM768PublicKeySize)
+			case corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_MLDSA,
+				corev1.SecurityKeyKind_SECURITY_KEY_KIND_CANDIDATE_MLDSA:
+				pub = make([]byte, devicesec.MLDSA65PublicKeySize)
+			default:
+				pub, _, _ = ed25519.GenerateKey(rand.Reader)
+			}
 			curBatch = c.Dispatch(&corev1.Event{
 				NowMs: int64(1070 + step),
 				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeyGenerated{

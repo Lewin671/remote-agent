@@ -25,6 +25,7 @@ public  final class DeviceMeta extends
     platform_ = "";
     description_ = "";
     handoffRecoveryEd_ = com.google.protobuf.ByteString.EMPTY;
+    handoffRecoveryPqPub_ = com.google.protobuf.ByteString.EMPTY;
   }
   public static final int NAME_FIELD_NUMBER = 1;
   private java.lang.String name_;
@@ -270,6 +271,45 @@ public  final class DeviceMeta extends
   private void clearHandoffRecoveryEd() {
 
     handoffRecoveryEd_ = getDefaultInstance().getHandoffRecoveryEd();
+  }
+
+  public static final int HANDOFF_RECOVERY_PQ_PUB_FIELD_NUMBER = 5;
+  private com.google.protobuf.ByteString handoffRecoveryPqPub_;
+  /**
+   * <pre>
+   * Optional 1952-byte ML-DSA-65 recovery public key for PQ account handoff.
+   * </pre>
+   *
+   * <code>bytes handoff_recovery_pq_pub = 5 [json_name = "handoffRecoveryPqPub"];</code>
+   * @return The handoffRecoveryPqPub.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getHandoffRecoveryPqPub() {
+    return handoffRecoveryPqPub_;
+  }
+  /**
+   * <pre>
+   * Optional 1952-byte ML-DSA-65 recovery public key for PQ account handoff.
+   * </pre>
+   *
+   * <code>bytes handoff_recovery_pq_pub = 5 [json_name = "handoffRecoveryPqPub"];</code>
+   * @param value The handoffRecoveryPqPub to set.
+   */
+  private void setHandoffRecoveryPqPub(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    handoffRecoveryPqPub_ = value;
+  }
+  /**
+   * <pre>
+   * Optional 1952-byte ML-DSA-65 recovery public key for PQ account handoff.
+   * </pre>
+   *
+   * <code>bytes handoff_recovery_pq_pub = 5 [json_name = "handoffRecoveryPqPub"];</code>
+   */
+  private void clearHandoffRecoveryPqPub() {
+
+    handoffRecoveryPqPub_ = getDefaultInstance().getHandoffRecoveryPqPub();
   }
 
   public static io.github.lewin671.remoteagent.proto.DeviceMeta parseFrom(
@@ -625,6 +665,46 @@ public  final class DeviceMeta extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Optional 1952-byte ML-DSA-65 recovery public key for PQ account handoff.
+     * </pre>
+     *
+     * <code>bytes handoff_recovery_pq_pub = 5 [json_name = "handoffRecoveryPqPub"];</code>
+     * @return The handoffRecoveryPqPub.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getHandoffRecoveryPqPub() {
+      return instance.getHandoffRecoveryPqPub();
+    }
+    /**
+     * <pre>
+     * Optional 1952-byte ML-DSA-65 recovery public key for PQ account handoff.
+     * </pre>
+     *
+     * <code>bytes handoff_recovery_pq_pub = 5 [json_name = "handoffRecoveryPqPub"];</code>
+     * @param value The handoffRecoveryPqPub to set.
+     * @return This builder for chaining.
+     */
+    public Builder setHandoffRecoveryPqPub(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setHandoffRecoveryPqPub(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Optional 1952-byte ML-DSA-65 recovery public key for PQ account handoff.
+     * </pre>
+     *
+     * <code>bytes handoff_recovery_pq_pub = 5 [json_name = "handoffRecoveryPqPub"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearHandoffRecoveryPqPub() {
+      copyOnWrite();
+      instance.clearHandoffRecoveryPqPub();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.v1.DeviceMeta)
   }
   @java.lang.Override
@@ -645,10 +725,11 @@ public  final class DeviceMeta extends
             "platform_",
             "description_",
             "handoffRecoveryEd_",
+            "handoffRecoveryPqPub_",
           };
           java.lang.String info =
-              "\u0000\u0004\u0000\u0000\u0001\u0004\u0004\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
-              "\u0003\u0208\u0004\n";
+              "\u0000\u0005\u0000\u0000\u0001\u0005\u0005\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
+              "\u0003\u0208\u0004\n\u0005\n";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

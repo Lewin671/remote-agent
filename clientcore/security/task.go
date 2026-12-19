@@ -27,19 +27,26 @@ const (
 )
 
 type recoveryContextResult struct {
-	resp      *v1.GetRecoveryContextResponse
-	pin       devicesec.Pin
-	acctPub   [32]byte
-	rawStates [][]byte
-	rawProofs [][]byte
+	resp            *v1.GetRecoveryContextResponse
+	pin             devicesec.Pin
+	acctPub         [32]byte
+	rawStates       [][]byte
+	rawProofs       [][]byte
+	pqKeys          devicesec.ChainPQKeys
+	memberMLKemPubs map[string][]byte
 }
 
 const (
-	keyDevEd  = corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_ED
-	keyDevX   = corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_X
-	keyCandEd = corev1.SecurityKeyKind_SECURITY_KEY_KIND_CANDIDATE_ED
-	keyCandX  = corev1.SecurityKeyKind_SECURITY_KEY_KIND_CANDIDATE_X
-	keyEphemX = corev1.SecurityKeyKind_SECURITY_KEY_KIND_EPHEMERAL_X
+	keyDevEd      = corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_ED
+	keyDevX       = corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_X
+	keyCandEd     = corev1.SecurityKeyKind_SECURITY_KEY_KIND_CANDIDATE_ED
+	keyCandX      = corev1.SecurityKeyKind_SECURITY_KEY_KIND_CANDIDATE_X
+	keyEphemX     = corev1.SecurityKeyKind_SECURITY_KEY_KIND_EPHEMERAL_X
+	keyDevMLKEM   = corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_MLKEM
+	keyDevMLDSA   = corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_MLDSA
+	keyCandMLKEM  = corev1.SecurityKeyKind_SECURITY_KEY_KIND_CANDIDATE_MLKEM
+	keyCandMLDSA  = corev1.SecurityKeyKind_SECURITY_KEY_KIND_CANDIDATE_MLDSA
+	keyEphemMLKEM = corev1.SecurityKeyKind_SECURITY_KEY_KIND_EPHEMERAL_MLKEM
 
 	bktRec    = corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_RECORD
 	bktOp     = corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_OPERATION
@@ -277,6 +284,16 @@ func (e *Engine) discardCandidatePair(edSlot, xSlot string) {
 }
 
 //go:noinline
+func (e *Engine) discardCandidatePQ(mlkemSlot, mldsaSlot string) {
+	if mlkemSlot != "" {
+		e.reqKeyDiscard(keyCandMLKEM, mlkemSlot)
+	}
+	if mldsaSlot != "" {
+		e.reqKeyDiscard(keyCandMLDSA, mldsaSlot)
+	}
+}
+
+//go:noinline
 func (e *Engine) emitTokenUpdated(token string, expiresMs int64, cleared bool) {
 	e.out = append(e.out, securityEff(&corev1.SecurityEffect{Effect: &corev1.SecurityEffect_SecurityTokenUpdated{
 		SecurityTokenUpdated: &corev1.SecurityTokenUpdatedEffect{Token: token, ExpiresMs: expiresMs, Cleared: cleared},
@@ -310,6 +327,16 @@ func (e *Engine) installCommittedAccount(server, rev string, rec *PersistedRecor
 	} else if len(fallbackX) == 32 {
 		wf.deviceXPub = slices.Clone(fallbackX)
 	}
+	if st != nil && len(st.deviceMLKemPub) == devicesec.MLKEM768PublicKeySize {
+		wf.deviceMLKemPresent, wf.deviceMLKemPub = true, slices.Clone(st.deviceMLKemPub)
+	} else if rec != nil && len(rec.DeviceMLKemPub) == devicesec.MLKEM768PublicKeySize {
+		wf.deviceMLKemPresent, wf.deviceMLKemPub = true, slices.Clone(rec.DeviceMLKemPub)
+	}
+	if st != nil && len(st.deviceMLDSAPub) == devicesec.MLDSA65PublicKeySize {
+		wf.deviceMLDSAPresent, wf.deviceMLDSAPub = true, slices.Clone(st.deviceMLDSAPub)
+	} else if rec != nil && len(rec.AuthorityMLDSAPub) == devicesec.MLDSA65PublicKeySize {
+		wf.deviceMLDSAPresent, wf.deviceMLDSAPub = true, slices.Clone(rec.AuthorityMLDSAPub)
+	}
 }
 
 func (e *Engine) regTask(w taskWait) uint64 {
@@ -336,6 +363,32 @@ func (e *Engine) takeTask(opID uint64) (taskWait, bool) {
 func (e *Engine) waitSign(kind corev1.SecurityKeyKind, slot string, msg []byte, task secTask, tag uint8) {
 	e.out = append(e.out, securityEff(&corev1.SecurityEffect{Effect: &corev1.SecurityEffect_SecurityKeySign{
 		SecurityKeySign: &corev1.SecurityKeySignEffect{OpId: e.regTask(taskWait{task: task, tag: tag}), KeyKind: kind, Slot: slot, Message: slices.Clone(msg)},
+	}}),
+	)
+}
+
+//go:noinline
+func (e *Engine) waitSignPQ(kind corev1.SecurityKeyKind, slot string, msg []byte, ctx string, task secTask, tag uint8) {
+	e.out = append(e.out, securityEff(&corev1.SecurityEffect{Effect: &corev1.SecurityEffect_SecurityKeySign{
+		SecurityKeySign: &corev1.SecurityKeySignEffect{OpId: e.regTask(taskWait{task: task, tag: tag}), KeyKind: kind, Slot: slot, Message: slices.Clone(msg), Context: ctx},
+	}}),
+	)
+}
+
+//go:noinline
+func (e *Engine) waitAgreeHybrid(xKind corev1.SecurityKeyKind, xSlot string, mlkemKind corev1.SecurityKeyKind, mlkemSlot string, enc, info, exportLabel []byte, task secTask, tag uint8) {
+	opID := e.regTask(taskWait{task: task, tag: tag})
+	e.out = append(e.out, securityEff(&corev1.SecurityEffect{Effect: &corev1.SecurityEffect_SecurityKeyAgree{
+		SecurityKeyAgree: &corev1.SecurityKeyAgreeEffect{
+			OpId:         opID,
+			KeyKind:      xKind,
+			Slot:         xSlot,
+			PeerPublic:   slices.Clone(enc),
+			MlkemKeyKind: mlkemKind,
+			MlkemSlot:    mlkemSlot,
+			Info:         slices.Clone(info),
+			ExportLabel:  slices.Clone(exportLabel),
+		},
 	}}),
 	)
 }
@@ -493,8 +546,14 @@ func (e *Engine) fireDeleteStorage(bucket corev1.SecurityStoreBucket, key string
 
 //go:noinline
 func (e *Engine) batchCommitStorage(promoteEd, promoteX string, discard []string, clearLogin bool, batch []*corev1.SecurityStorageWrite, task secTask) {
+	e.batchCommitStoragePQ(promoteEd, promoteX, "", "", discard, clearLogin, batch, task)
+}
+
+//go:noinline
+func (e *Engine) batchCommitStoragePQ(promoteEd, promoteX, promoteMLKEM, promoteMLDSA string, discard []string, clearLogin bool, batch []*corev1.SecurityStorageWrite, task secTask) {
 	e.waitStorage(&corev1.SecurityStorageEffect{
 		Op: corev1.SecurityStorageOp_SECURITY_STORAGE_OP_BATCH_COMMIT, PromoteEdSlot: promoteEd, PromoteXSlot: promoteX,
+		PromoteMlkemSlot: promoteMLKEM, PromoteMldsaSlot: promoteMLDSA,
 		DiscardSlots: discard, ClearLoginToken: clearLogin, Batch: batch,
 	}, task, 0)
 }

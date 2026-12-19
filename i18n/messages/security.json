@@ -4523,5 +4523,133 @@
       "zh-CN": "source",
       "en": "draft"
     }
+  },
+  {
+    "key": "security.pq_upgrade_enabled",
+    "zh-CN": "已启用抗量子加密（ML-KEM-768 与 ML-DSA-65）",
+    "en": "Post-quantum encryption enabled (ML-KEM-768 and ML-DSA-65)",
+    "notes": "账户已升级至抗量子状态时的状态说明。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "security.pq_upgrade_relay_unsupported",
+    "zh-CN": "当前中继尚未升级到支持抗量子加密的版本，请先升级中继服务器。",
+    "en": "This relay does not support post-quantum encryption yet. Upgrade the relay server first.",
+    "notes": "中继未宣告支持 PQ 状态时升级卡的提示文案。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "security.pq_upgrade_blocked_pending_op",
+    "zh-CN": "请先完成或清理当前未完成的安全操作，再升级到抗量子加密。",
+    "en": "Finish or discard the current security operation before upgrading to post-quantum encryption.",
+    "notes": "存在未完成的 PendingOperation 时升级卡的互斥提示。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "security.pq_upgrade_waiting_devices",
+    "zh-CN": {
+      "plural": "count",
+      "forms": {
+        "other": "还有 {count} 台设备尚未就绪。请升级并上线这些设备，或移除不再使用的离线设备。"
+      }
+    },
+    "en": {
+      "plural": "count",
+      "forms": {
+        "one": "{count} device is not ready yet. Update and bring it online, or remove it if no longer used.",
+        "other": "{count} devices are not ready yet. Update and bring them online, or remove any that are no longer used."
+      }
+    },
+    "notes": "账户中仍有未上报抗量子公钥的设备时的提示。count 为未就绪设备数量。",
+    "params": {
+      "count": {
+        "type": "integer",
+        "example": 1
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "security.pq_upgrade_ready",
+    "zh-CN": "全部设备与中继已就绪，可以升级到抗量子加密。升级将生成新的恢复码并轮换内容密钥。",
+    "en": "All devices and the relay are ready. Upgrading will generate a new recovery code and rotate content keys.",
+    "notes": "全部设备与中继就绪、可开始升级到抗量子加密时的说明。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "security.pq_upgrade_completed_notice",
+    "zh-CN": "已升级到抗量子加密，新恢复码已生效，旧恢复码已作废。",
+    "en": "Upgraded to post-quantum encryption. The new recovery code is active and the previous code is invalidated.",
+    "notes": "3->4 抗量子升级完成后的成功提示横幅。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "security.pq_upgrade_checking",
+    "zh-CN": "正在检查设备与中继的抗量子支持状态…",
+    "en": "Checking post-quantum readiness for devices and relay…",
+    "notes": "刚打开账户安全页、尚未拉取完成设备 PQ 就绪状态时的占位说明。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
   }
 ]

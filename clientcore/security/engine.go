@@ -8,9 +8,11 @@ import (
 	"slices"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/entropy"
+	_ "github.com/Lewin671/remote-agent/clientcore/pqverify"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
+	"github.com/Lewin671/remote-agent/shared/peerwire"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -120,6 +122,7 @@ type Snapshot struct {
 	RecoveryStatusStale    bool
 	RecoveryObjectsPending bool
 	HasHandoffOffer        bool
+	PQEnabled              bool
 	NetworkGen             uint64
 	VerifiedNetGen         uint64
 }
@@ -193,6 +196,7 @@ type Engine struct {
 	hasHead      bool
 	head         devicesec.State
 	headHash     devicesec.Hash
+	chainPQKeys  devicesec.ChainPQKeys
 	hasLease     bool
 	lease        devicesec.LeaseCertificate
 	epochSecrets map[uint64][32]byte
@@ -448,6 +452,8 @@ type RecordUpdate struct {
 	Error                  string
 	ContentKeys            []ContentKey
 	PreserveVerifiedAt     bool
+	TrustedLocalChain      bool
+	SelfMLKemPub           []byte
 }
 
 // ApplyRecord validates raw chain states, recovery proofs, and lease
@@ -517,13 +523,38 @@ func (e *Engine) ApplyRecord(nowMs int64, ev RecordUpdate) []*corev1.Effect {
 	copy(gen[:], ev.Genesis)
 	pin := devicesec.Pin{Account: acct, Domain: dom, Genesis: gen}
 
-	parsedStates, byHash, proofPresent, err := parseAndVerifyChain(pin, ev.States, ev.RecoveryProofs)
+	selfMLKem := ev.SelfMLKemPub
+	if len(selfMLKem) == 0 && e.wf != nil {
+		selfMLKem = e.wf.deviceMLKemPub
+	}
+	var parsedStates []devicesec.State
+	var byHash map[devicesec.Hash]devicesec.State
+	var proofPresent []bool
+	var pqKeys devicesec.ChainPQKeys
+	var err error
+	if ev.TrustedLocalChain {
+		parsedStates, byHash, proofPresent, pqKeys, err = parseAndVerifyLocalRecordChain(pin, ev.States, ev.RecoveryProofs, e.selfDeviceID, selfMLKem)
+	} else {
+		parsedStates, byHash, proofPresent, pqKeys, err = parseAndVerifyChainWithPQ(pin, ev.States, ev.RecoveryProofs)
+	}
 	if err != nil {
 		return e.failRecord(err)
 	}
 
 	head := parsedStates[len(parsedStates)-1]
 	headHash, _ := head.Hash()
+
+	if head.Core.IsPQ() && e.selfDeviceID != "" {
+		if m, ok := head.Core.Member(e.selfDeviceID); ok {
+			if len(selfMLKem) != devicesec.MLKEM768PublicKeySize {
+				return e.failRecord(devicesec.ErrUntrusted)
+			}
+			h, herr := devicesec.PQPubHashMLKEM768(selfMLKem)
+			if herr != nil || h != m.MLKemPubHash {
+				return e.failRecord(devicesec.ErrUntrusted)
+			}
+		}
+	}
 
 	var lease devicesec.LeaseCertificate
 	var hasLease bool
@@ -532,7 +563,7 @@ func (e *Engine) ApplyRecord(nowMs int64, ev RecordUpdate) []*corev1.Effect {
 		if err != nil {
 			return e.failRecord(err)
 		}
-		if err := lease.Verify(head); err != nil {
+		if err := lease.VerifyPQ(head, pqKeys.AuthorityPQPub); err != nil {
 			return e.failRecord(err)
 		}
 		hasLease = true
@@ -556,6 +587,7 @@ func (e *Engine) ApplyRecord(nowMs int64, ev RecordUpdate) []*corev1.Effect {
 	e.byHash = byHash
 	e.head = head
 	e.headHash = headHash
+	e.chainPQKeys = pqKeys
 	e.hasHead = true
 	e.hasLease = hasLease
 	e.lease = lease
@@ -640,6 +672,7 @@ func (e *Engine) resetChainState() {
 	e.states = nil
 	e.recoveryAt = nil
 	clear(e.byHash)
+	e.chainPQKeys = devicesec.ChainPQKeys{}
 	e.hasLease = false
 	e.lease = devicesec.LeaseCertificate{}
 	clear(e.epochSecrets)
@@ -653,6 +686,11 @@ func (e *Engine) resetChainState() {
 }
 
 func parseAndVerifyChain(pin devicesec.Pin, rawStates, rawProofs [][]byte) ([]devicesec.State, map[devicesec.Hash]devicesec.State, []bool, error) {
+	states, byHash, proofPresent, _, err := parseAndVerifyChainWithPQ(pin, rawStates, rawProofs)
+	return states, byHash, proofPresent, err
+}
+
+func parseAndVerifyChainWithPQ(pin devicesec.Pin, rawStates, rawProofs [][]byte) ([]devicesec.State, map[devicesec.Hash]devicesec.State, []bool, devicesec.ChainPQKeys, error) {
 	proofByState := make(map[devicesec.Hash]devicesec.RecoveryStatement, len(rawProofs))
 	for _, raw := range rawProofs {
 		if len(raw) == 0 {
@@ -660,10 +698,10 @@ func parseAndVerifyChain(pin devicesec.Pin, rawStates, rawProofs [][]byte) ([]de
 		}
 		rs, err := devicesec.ParseRecoveryStatement(raw)
 		if err != nil {
-			return nil, nil, nil, err
+			return nil, nil, nil, devicesec.ChainPQKeys{}, err
 		}
 		if _, dup := proofByState[rs.StateHash]; dup {
-			return nil, nil, nil, devicesec.ErrInvalid
+			return nil, nil, nil, devicesec.ChainPQKeys{}, devicesec.ErrInvalid
 		}
 		proofByState[rs.StateHash] = rs
 	}
@@ -671,36 +709,129 @@ func parseAndVerifyChain(pin devicesec.Pin, rawStates, rawProofs [][]byte) ([]de
 	states := make([]devicesec.State, len(rawStates))
 	byHash := make(map[devicesec.Hash]devicesec.State, len(rawStates))
 	proofPresent := make([]bool, len(rawStates))
+	var pqKeys devicesec.ChainPQKeys
 	for i, raw := range rawStates {
 		s, err := devicesec.ParseState(raw)
 		if err != nil {
-			return nil, nil, nil, err
+			return nil, nil, nil, devicesec.ChainPQKeys{}, err
 		}
 		h, err := s.Hash()
 		if err != nil {
-			return nil, nil, nil, err
+			return nil, nil, nil, devicesec.ChainPQKeys{}, err
 		}
 		if i == 0 {
 			if err := pin.VerifyGenesis(s); err != nil {
-				return nil, nil, nil, err
+				return nil, nil, nil, devicesec.ChainPQKeys{}, err
+			}
+			if err := pqKeys.Advance(s); err != nil {
+				return nil, nil, nil, devicesec.ChainPQKeys{}, err
 			}
 		} else {
 			if err := pin.Verify(s); err != nil {
-				return nil, nil, nil, err
+				return nil, nil, nil, devicesec.ChainPQKeys{}, err
 			}
 			var rec *devicesec.RecoveryStatement
 			if rs, ok := proofByState[h]; ok {
 				rec = &rs
 				proofPresent[i] = true
 			}
-			if err := devicesec.VerifyTransition(states[i-1], s, rec); err != nil {
-				return nil, nil, nil, err
+			if err := devicesec.VerifyTransitionWithPQ(states[i-1], s, rec, &pqKeys); err != nil {
+				return nil, nil, nil, devicesec.ChainPQKeys{}, err
 			}
 		}
 		states[i] = s
 		byHash[h] = s
 	}
-	return states, byHash, proofPresent, nil
+	return states, byHash, proofPresent, pqKeys, nil
+}
+
+// parseAndVerifyLocalRecordChain verifies an already-persisted local chain at startup:
+// contiguous SHA-256 parent hash chain + inherited ChainPQKeys + cryptographic
+// signature verification on head (and fail-closed self MLKemPubHash match when PQ).
+// All network, pairing, and recovery chains still run full per-hop parseAndVerifyChainWithPQ.
+func parseAndVerifyLocalRecordChain(pin devicesec.Pin, rawStates, rawProofs [][]byte, selfID string, selfMLKemPub []byte) ([]devicesec.State, map[devicesec.Hash]devicesec.State, []bool, devicesec.ChainPQKeys, error) {
+	if len(rawStates) == 0 {
+		return nil, nil, nil, devicesec.ChainPQKeys{}, devicesec.ErrInvalid
+	}
+	proofByState := make(map[devicesec.Hash]devicesec.RecoveryStatement, len(rawProofs))
+	for _, raw := range rawProofs {
+		if len(raw) == 0 {
+			continue
+		}
+		rs, err := devicesec.ParseRecoveryStatement(raw)
+		if err != nil {
+			return nil, nil, nil, devicesec.ChainPQKeys{}, err
+		}
+		if _, dup := proofByState[rs.StateHash]; dup {
+			return nil, nil, nil, devicesec.ChainPQKeys{}, devicesec.ErrInvalid
+		}
+		proofByState[rs.StateHash] = rs
+	}
+
+	states := make([]devicesec.State, len(rawStates))
+	byHash := make(map[devicesec.Hash]devicesec.State, len(rawStates))
+	proofPresent := make([]bool, len(rawStates))
+	var pqKeys devicesec.ChainPQKeys
+	var prevHash devicesec.Hash
+	lastIdx := len(rawStates) - 1
+	for i, raw := range rawStates {
+		s, err := devicesec.ParseState(raw)
+		if err != nil {
+			return nil, nil, nil, devicesec.ChainPQKeys{}, err
+		}
+		h, err := s.Hash()
+		if err != nil {
+			return nil, nil, nil, devicesec.ChainPQKeys{}, err
+		}
+		if i == 0 {
+			if s.Core.Epoch != 1 || s.Core.Account != pin.Account || s.Core.Domain != pin.Domain || h != pin.Genesis {
+				return nil, nil, nil, devicesec.ChainPQKeys{}, devicesec.ErrUntrusted
+			}
+			if lastIdx == 0 {
+				if err := pin.VerifyGenesis(s); err != nil {
+					return nil, nil, nil, devicesec.ChainPQKeys{}, err
+				}
+			}
+			if err := pqKeys.Advance(s); err != nil {
+				return nil, nil, nil, devicesec.ChainPQKeys{}, err
+			}
+		} else {
+			if s.Core.Account != pin.Account || s.Core.Domain != pin.Domain ||
+				s.Core.Epoch != states[i-1].Core.Epoch+1 || s.Core.Parent != prevHash ||
+				s.Core.EffectiveVersion() < states[i-1].Core.EffectiveVersion() ||
+				s.Core.IssuedAt < states[i-1].Core.IssuedAt {
+				return nil, nil, nil, devicesec.ChainPQKeys{}, devicesec.ErrUntrusted
+			}
+			var rec *devicesec.RecoveryStatement
+			if rs, ok := proofByState[h]; ok {
+				rec = &rs
+				proofPresent[i] = true
+			}
+			if i == lastIdx {
+				if err := devicesec.VerifyTransitionWithPQ(states[i-1], s, rec, &pqKeys); err != nil {
+					return nil, nil, nil, devicesec.ChainPQKeys{}, err
+				}
+			} else if err := pqKeys.Advance(s); err != nil {
+				return nil, nil, nil, devicesec.ChainPQKeys{}, err
+			}
+		}
+		states[i] = s
+		byHash[h] = s
+		prevHash = h
+	}
+	head := states[lastIdx]
+	if head.Core.IsPQ() && selfID != "" {
+		if m, ok := head.Core.Member(selfID); ok {
+			if len(selfMLKemPub) != devicesec.MLKEM768PublicKeySize {
+				return nil, nil, nil, devicesec.ChainPQKeys{}, devicesec.ErrUntrusted
+			}
+			h, err := devicesec.PQPubHashMLKEM768(selfMLKemPub)
+			if err != nil || h != m.MLKemPubHash {
+				return nil, nil, nil, devicesec.ChainPQKeys{}, devicesec.ErrUntrusted
+			}
+		}
+	}
+	return states, byHash, proofPresent, pqKeys, nil
 }
 
 func (e *Engine) latestSelfStateIndex() int {
@@ -717,6 +848,20 @@ type unlockTask struct {
 	idx    int
 	target devicesec.State
 	epoch  uint64
+	isPQ   bool
+}
+
+func (e *Engine) selfMLKemPub() []byte {
+	if e.wf == nil {
+		return nil
+	}
+	if len(e.wf.deviceMLKemPub) == devicesec.MLKEM768PublicKeySize {
+		return e.wf.deviceMLKemPub
+	}
+	if e.wf.record != nil && len(e.wf.record.DeviceMLKemPub) == devicesec.MLKEM768PublicKeySize {
+		return e.wf.record.DeviceMLKemPub
+	}
+	return nil
 }
 
 func (t *unlockTask) step(e *Engine, ev *secEvent) error {
@@ -728,7 +873,13 @@ func (t *unlockTask) step(e *Engine, ev *secEvent) error {
 		e.flushUnlockWaiters(e.lastNowMs, ev.err)
 		return nil
 	}
-	sec, err := e.pin.OpenGrantWithDH(t.target, e.selfDeviceID, ev.bytes)
+	var sec []byte
+	var err error
+	if t.isPQ {
+		sec, err = e.pin.OpenGrantWithWrapKey(t.target, e.selfDeviceID, e.selfMLKemPub(), ev.bytes)
+	} else {
+		sec, err = e.pin.OpenGrantWithDH(t.target, e.selfDeviceID, ev.bytes)
+	}
 	if err != nil || len(sec) != 32 {
 		if err == nil {
 			err = devicesec.ErrUntrusted
@@ -757,6 +908,22 @@ func (e *Engine) startUnlockForState(idx int) {
 		return
 	}
 	target := e.states[idx]
+	if target.Core.IsPQ() {
+		enc, info, _, err := e.pin.PQGrantChallenge(target, e.selfDeviceID, e.selfMLKemPub())
+		if err != nil {
+			e.flushUnlockWaiters(e.lastNowMs, err)
+			return
+		}
+		e.unlocking = true
+		e.waitAgreeHybrid(keyDevX, "", keyDevMLKEM, "", enc, info, []byte(devicesec.PQGrantExportLabel), &unlockTask{
+			gen:    e.unlockGen,
+			idx:    idx,
+			target: target,
+			epoch:  target.Core.ContentEpoch,
+			isPQ:   true,
+		}, 0)
+		return
+	}
 	enc, _, err := e.pin.GrantChallenge(target, e.selfDeviceID)
 	if err != nil {
 		e.flushUnlockWaiters(e.lastNowMs, err)
@@ -893,6 +1060,7 @@ func (e *Engine) Snapshot() Snapshot {
 	snap.AuthorityDeviceID = e.head.Core.AuthorityID
 	snap.HeadEpoch = e.head.Core.Epoch
 	snap.ContentEpoch = e.head.Core.ContentEpoch
+	snap.PQEnabled = e.head.Core.IsPQ()
 	if e.hasLease {
 		snap.LeaseEndMs = int64(e.lease.NotAfter)
 	}
@@ -937,6 +1105,7 @@ type CoordInfo struct {
 	SelfID        string
 	SelfEdPub     [32]byte
 	SelfXPub      [32]byte
+	PeerPSK       []byte
 	Members       []CoordMemberInfo
 }
 
@@ -965,6 +1134,14 @@ func (e *Engine) CoordInfo() (CoordInfo, bool) {
 	if e.hasLease {
 		leaseNotAfter = int64(e.lease.NotAfter)
 	}
+	var peerPSK []byte
+	if e.head.Core.IsPQ() && e.isMember {
+		if sec, ok := e.epochSecrets[e.head.Core.ContentEpoch]; ok {
+			if psk, err := peerwire.DerivePeerPSK(sec[:], e.pin.Domain, e.headHash); err == nil {
+				peerPSK = psk
+			}
+		}
+	}
 	return CoordInfo{
 		Member:        e.isMember,
 		Account:       e.pin.Account,
@@ -977,6 +1154,7 @@ func (e *Engine) CoordInfo() (CoordInfo, bool) {
 		SelfID:        e.selfDeviceID,
 		SelfEdPub:     selfEd,
 		SelfXPub:      selfX,
+		PeerPSK:       peerPSK,
 		Members:       members,
 	}, true
 }
@@ -1063,7 +1241,7 @@ func (e *Engine) checkLiveLease(nowMs int64) error {
 	if !e.hasLease {
 		return ErrLeaseExpired
 	}
-	if err := e.lease.Valid(e.head, e.effectiveNow(nowMs)); err != nil {
+	if err := e.lease.ValidPQ(e.head, e.chainPQKeys.AuthorityPQPub, e.effectiveNow(nowMs)); err != nil {
 		if errors.Is(err, devicesec.ErrClock) {
 			return ErrClockSkewed
 		}

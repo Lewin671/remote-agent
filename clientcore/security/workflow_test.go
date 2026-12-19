@@ -5,6 +5,8 @@ import (
 	"compress/flate"
 	"crypto/ecdh"
 	"crypto/ed25519"
+	"crypto/hpke"
+	"crypto/mlkem"
 	"crypto/rand"
 	"errors"
 	"slices"
@@ -12,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/entropy"
+	"github.com/Lewin671/remote-agent/clientcore/pqverify"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
@@ -50,11 +53,16 @@ type fakeClientHarness struct {
 	storageReadErr string
 	keyAgreeErr    string
 
-	deviceEd ed25519.PrivateKey
-	deviceX  *ecdh.PrivateKey
-	candEd   map[string]ed25519.PrivateKey
-	candX    map[string]*ecdh.PrivateKey
-	ephemX   map[string]*ecdh.PrivateKey
+	deviceEd    ed25519.PrivateKey
+	deviceX     *ecdh.PrivateKey
+	deviceMLKEM *mlkem.DecapsulationKey768
+	deviceMLDSA []byte // 32-byte seed
+	candEd      map[string]ed25519.PrivateKey
+	candX       map[string]*ecdh.PrivateKey
+	candMLKEM   map[string]*mlkem.DecapsulationKey768
+	candMLDSA   map[string][]byte
+	ephemX      map[string]*ecdh.PrivateKey
+	ephemMLKEM  map[string]*mlkem.DecapsulationKey768
 
 	signCalls       []recordedSignCall
 	actionResults   map[uint64]*WorkflowResult
@@ -84,7 +92,10 @@ func newFakeClientHarness(t *testing.T, relay *fakeRelay, tag byte) *fakeClientH
 		store:          make(map[mockStoreKey]mockStoreEntry),
 		candEd:         make(map[string]ed25519.PrivateKey),
 		candX:          make(map[string]*ecdh.PrivateKey),
+		candMLKEM:      make(map[string]*mlkem.DecapsulationKey768),
+		candMLDSA:      make(map[string][]byte),
 		ephemX:         make(map[string]*ecdh.PrivateKey),
+		ephemMLKEM:     make(map[string]*mlkem.DecapsulationKey768),
 		actionResults:  make(map[uint64]*WorkflowResult),
 		notifyOpened:   make(map[uint64]*corev1.SecurityNotifyOpenedEffect),
 		notifyOutcomes: make(map[uint64]NotifyOutcome),
@@ -107,6 +118,7 @@ func (h *fakeClientHarness) restart(server string, legacyCleared bool) {
 	h.tokenEvents = nil
 	h.pollTimerActive = false
 	h.ephemX = make(map[string]*ecdh.PrivateKey)
+	h.ephemMLKEM = make(map[string]*mlkem.DecapsulationKey768)
 	eng.Configure(&corev1.SecurityConfigEvent{
 		InlineCrypto:  true,
 		Server:        server,
@@ -239,6 +251,36 @@ func (h *fakeClientHarness) pump(effs []*corev1.Effect) {
 					case corev1.SecurityKeyKind_SECURITY_KEY_KIND_EPHEMERAL_X:
 						h.ephemX[kg.Slot] = priv
 					}
+				case corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_MLKEM, corev1.SecurityKeyKind_SECURITY_KEY_KIND_CANDIDATE_MLKEM, corev1.SecurityKeyKind_SECURITY_KEY_KIND_EPHEMERAL_MLKEM:
+					dk, err := mlkem.NewDecapsulationKey768(h.genRandomKey(mlkem.SeedSize))
+					if err != nil {
+						h.t.Fatal(err)
+					}
+					pub = slices.Clone(dk.EncapsulationKey().Bytes())
+					switch kg.KeyKind {
+					case corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_MLKEM:
+						if kg.Slot == "" {
+							h.deviceMLKEM = dk
+						} else {
+							h.candMLKEM[kg.Slot] = dk
+						}
+					case corev1.SecurityKeyKind_SECURITY_KEY_KIND_CANDIDATE_MLKEM:
+						h.candMLKEM[kg.Slot] = dk
+					case corev1.SecurityKeyKind_SECURITY_KEY_KIND_EPHEMERAL_MLKEM:
+						h.ephemMLKEM[kg.Slot] = dk
+					}
+				case corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_MLDSA, corev1.SecurityKeyKind_SECURITY_KEY_KIND_CANDIDATE_MLDSA:
+					seed := h.genRandomKey(32)
+					pk, err := pqverify.PublicKeyFromSeed(seed)
+					if err != nil {
+						h.t.Fatal(err)
+					}
+					pub = pk
+					if kg.KeyKind == corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_MLDSA && kg.Slot == "" {
+						h.deviceMLDSA = seed
+					} else {
+						h.candMLDSA[kg.Slot] = seed
+					}
 				}
 				queue = append(queue, h.eng.HandleKeyGenerated(h.nowMs, &corev1.SecurityKeyGeneratedEvent{
 					OpId:      kg.OpId,
@@ -247,6 +289,40 @@ func (h *fakeClientHarness) pump(effs []*corev1.Effect) {
 
 			case *corev1.SecurityEffect_SecurityKeySign:
 				ks := k.SecurityKeySign
+				if ks.KeyKind == corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_MLDSA || ks.KeyKind == corev1.SecurityKeyKind_SECURITY_KEY_KIND_CANDIDATE_MLDSA {
+					var seed []byte
+					if ks.KeyKind == corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_MLDSA && ks.Slot == "" {
+						seed = h.deviceMLDSA
+					} else {
+						seed = h.candMLDSA[ks.Slot]
+					}
+					if len(seed) != 32 {
+						queue = append(queue, h.eng.HandleKeySigned(h.nowMs, &corev1.SecurityKeySignedEvent{
+							OpId:  ks.OpId,
+							Error: "missing mldsa signing key",
+						})...)
+						continue
+					}
+					sig, err := pqverify.SignWithSeed(seed, ks.Message, ks.Context)
+					if err != nil {
+						queue = append(queue, h.eng.HandleKeySigned(h.nowMs, &corev1.SecurityKeySignedEvent{
+							OpId:  ks.OpId,
+							Error: err.Error(),
+						})...)
+						continue
+					}
+					h.signCalls = append(h.signCalls, recordedSignCall{
+						Kind: ks.KeyKind,
+						Slot: ks.Slot,
+						Msg:  slices.Clone(ks.Message),
+						Sig:  slices.Clone(sig),
+					})
+					queue = append(queue, h.eng.HandleKeySigned(h.nowMs, &corev1.SecurityKeySignedEvent{
+						OpId:      ks.OpId,
+						Signature: sig,
+					})...)
+					continue
+				}
 				var priv ed25519.PrivateKey
 				if ks.KeyKind == corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_ED && ks.Slot == "" {
 					priv = h.deviceEd
@@ -297,6 +373,53 @@ func (h *fakeClientHarness) pump(effs []*corev1.Effect) {
 					})...)
 					continue
 				}
+				if ka.MlkemKeyKind != corev1.SecurityKeyKind_SECURITY_KEY_KIND_UNSPECIFIED {
+					var dk *mlkem.DecapsulationKey768
+					switch ka.MlkemKeyKind {
+					case corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_MLKEM:
+						dk = h.deviceMLKEM
+					case corev1.SecurityKeyKind_SECURITY_KEY_KIND_CANDIDATE_MLKEM:
+						dk = h.candMLKEM[ka.MlkemSlot]
+					case corev1.SecurityKeyKind_SECURITY_KEY_KIND_EPHEMERAL_MLKEM:
+						dk = h.ephemMLKEM[ka.MlkemSlot]
+					}
+					if dk == nil {
+						queue = append(queue, h.eng.HandleKeyAgreed(h.nowMs, &corev1.SecurityKeyAgreedEvent{
+							OpId:  ka.OpId,
+							Error: "missing mlkem agree key",
+						})...)
+						continue
+					}
+					hybridPriv, err := hpke.NewHybridPrivateKey(dk, priv)
+					if err != nil {
+						queue = append(queue, h.eng.HandleKeyAgreed(h.nowMs, &corev1.SecurityKeyAgreedEvent{
+							OpId:  ka.OpId,
+							Error: err.Error(),
+						})...)
+						continue
+					}
+					recip, err := hpke.NewRecipient(ka.PeerPublic, hybridPriv, hpke.HKDFSHA256(), hpke.ExportOnly(), ka.Info)
+					if err != nil {
+						queue = append(queue, h.eng.HandleKeyAgreed(h.nowMs, &corev1.SecurityKeyAgreedEvent{
+							OpId:  ka.OpId,
+							Error: err.Error(),
+						})...)
+						continue
+					}
+					exported, err := recip.Export(string(ka.ExportLabel), 32)
+					if err != nil {
+						queue = append(queue, h.eng.HandleKeyAgreed(h.nowMs, &corev1.SecurityKeyAgreedEvent{
+							OpId:  ka.OpId,
+							Error: err.Error(),
+						})...)
+						continue
+					}
+					queue = append(queue, h.eng.HandleKeyAgreed(h.nowMs, &corev1.SecurityKeyAgreedEvent{
+						OpId:   ka.OpId,
+						Shared: exported,
+					})...)
+					continue
+				}
 				peer, err := ecdh.X25519().NewPublicKey(ka.PeerPublic)
 				if err != nil {
 					queue = append(queue, h.eng.HandleKeyAgreed(h.nowMs, &corev1.SecurityKeyAgreedEvent{
@@ -322,6 +445,34 @@ func (h *fakeClientHarness) pump(effs []*corev1.Effect) {
 				ke := k.SecurityKeyEncapsulate
 				var pairs []*corev1.SecurityEncapsulatedPair
 				for _, rec := range ke.Recipients {
+					if len(rec.MlkemPublic) > 0 {
+						ek, err := mlkem.NewEncapsulationKey768(rec.MlkemPublic)
+						if err != nil {
+							h.t.Fatal(err)
+						}
+						xPub, err := ecdh.X25519().NewPublicKey(rec.XPublic)
+						if err != nil {
+							h.t.Fatal(err)
+						}
+						hybridPub, err := hpke.NewHybridPublicKey(ek, xPub)
+						if err != nil {
+							h.t.Fatal(err)
+						}
+						enc, sender, err := hpke.NewSender(hybridPub, hpke.HKDFSHA256(), hpke.ExportOnly(), rec.Info)
+						if err != nil {
+							h.t.Fatal(err)
+						}
+						exported, err := sender.Export(string(rec.ExportLabel), 32)
+						if err != nil {
+							h.t.Fatal(err)
+						}
+						pairs = append(pairs, &corev1.SecurityEncapsulatedPair{
+							MemberId:    rec.MemberId,
+							Enc:         enc,
+							ExportedKey: exported,
+						})
+						continue
+					}
 					eph, err := ecdh.X25519().GenerateKey(rand.Reader)
 					if err != nil {
 						h.t.Fatal(err)
@@ -354,6 +505,12 @@ func (h *fakeClientHarness) pump(effs []*corev1.Effect) {
 					delete(h.candX, kd.Slot)
 				case corev1.SecurityKeyKind_SECURITY_KEY_KIND_EPHEMERAL_X:
 					delete(h.ephemX, kd.Slot)
+				case corev1.SecurityKeyKind_SECURITY_KEY_KIND_CANDIDATE_MLKEM:
+					delete(h.candMLKEM, kd.Slot)
+				case corev1.SecurityKeyKind_SECURITY_KEY_KIND_EPHEMERAL_MLKEM:
+					delete(h.ephemMLKEM, kd.Slot)
+				case corev1.SecurityKeyKind_SECURITY_KEY_KIND_CANDIDATE_MLDSA:
+					delete(h.candMLDSA, kd.Slot)
 				}
 
 			case *corev1.SecurityEffect_SecurityStorage:
@@ -409,6 +566,14 @@ func (h *fakeClientHarness) handleStorageEffect(st *corev1.SecurityStorageEffect
 	if h.deviceX != nil {
 		ev.HasDeviceX = true
 		ev.DeviceXPub = slices.Clone(h.deviceX.PublicKey().Bytes())
+	}
+	if h.deviceMLKEM != nil {
+		ev.HasDeviceMlkem = true
+		ev.DeviceMlkemPub = slices.Clone(h.deviceMLKEM.EncapsulationKey().Bytes())
+	}
+	if len(h.deviceMLDSA) == 32 {
+		ev.HasDeviceMldsa = true
+		ev.DeviceMldsaPub, _ = pqverify.PublicKeyFromSeed(h.deviceMLDSA)
 	}
 
 	switch st.Op {
@@ -499,6 +664,24 @@ func (h *fakeClientHarness) handleStorageEffect(st *corev1.SecurityStorageEffect
 			h.deviceX = priv
 			delete(h.candX, st.PromoteXSlot)
 		}
+		if st.PromoteMlkemSlot != "" {
+			dk, ok := h.candMLKEM[st.PromoteMlkemSlot]
+			if !ok {
+				ev.Error = "missing promote mlkem slot"
+				break
+			}
+			h.deviceMLKEM = dk
+			delete(h.candMLKEM, st.PromoteMlkemSlot)
+		}
+		if st.PromoteMldsaSlot != "" {
+			seed, ok := h.candMLDSA[st.PromoteMldsaSlot]
+			if !ok {
+				ev.Error = "missing promote mldsa slot"
+				break
+			}
+			h.deviceMLDSA = seed
+			delete(h.candMLDSA, st.PromoteMldsaSlot)
+		}
 		for _, w := range st.Batch {
 			sk := mockStoreKey{w.Bucket, w.Key}
 			if w.Remove {
@@ -511,6 +694,9 @@ func (h *fakeClientHarness) handleStorageEffect(st *corev1.SecurityStorageEffect
 			delete(h.candEd, slot)
 			delete(h.candX, slot)
 			delete(h.ephemX, slot)
+			delete(h.candMLKEM, slot)
+			delete(h.ephemMLKEM, slot)
+			delete(h.candMLDSA, slot)
 		}
 		if h.deviceEd != nil {
 			ev.HasDeviceEd = true
@@ -520,17 +706,34 @@ func (h *fakeClientHarness) handleStorageEffect(st *corev1.SecurityStorageEffect
 			ev.HasDeviceX = true
 			ev.DeviceXPub = slices.Clone(h.deviceX.PublicKey().Bytes())
 		}
+		if h.deviceMLKEM != nil {
+			ev.HasDeviceMlkem = true
+			ev.DeviceMlkemPub = slices.Clone(h.deviceMLKEM.EncapsulationKey().Bytes())
+		}
+		if len(h.deviceMLDSA) == 32 {
+			ev.HasDeviceMldsa = true
+			ev.DeviceMldsaPub, _ = pqverify.PublicKeyFromSeed(h.deviceMLDSA)
+		}
 	case corev1.SecurityStorageOp_SECURITY_STORAGE_OP_CLEAR_ALL:
 		clear(h.store)
 		h.deviceEd = nil
 		h.deviceX = nil
+		h.deviceMLKEM = nil
+		h.deviceMLDSA = nil
 		clear(h.candEd)
 		clear(h.candX)
 		clear(h.ephemX)
+		clear(h.candMLKEM)
+		clear(h.ephemMLKEM)
+		clear(h.candMLDSA)
 		ev.HasDeviceEd = false
 		ev.HasDeviceX = false
+		ev.HasDeviceMlkem = false
+		ev.HasDeviceMldsa = false
 		ev.DeviceEdPub = nil
 		ev.DeviceXPub = nil
+		ev.DeviceMlkemPub = nil
+		ev.DeviceMldsaPub = nil
 	}
 	return h.eng.HandleStorageResult(h.nowMs, ev)
 }
@@ -944,16 +1147,7 @@ func TestWorkflowLeaseRenewalClockSkewLegacyAndNotify(t *testing.T) {
 	machMem, _ := devicesec.NewMember(machEd.Public().(ed25519.PublicKey), machXPub[:], devicesec.Machine)
 
 	pMach := h.runAction(WorkflowRequest{Kind: WorkflowStartPairing})
-	machEphem, _ := ecdh.X25519().NewPrivateKey(bytes.Repeat([]byte{0x93}, 32))
-	joinBytes, _ := proto.Marshal((&v1.JoinPairingRequest{
-		Code:                pMach.Pairing.Code,
-		JoinerPublic:        machEphem.PublicKey().Bytes(),
-		JoinerKind:          v1.DeviceKind_DEVICE_KIND_MACHINE,
-		DevicePublicKey:     machMem.EdPublic[:],
-		DeviceHpkePublicKey: machMem.XPublic[:],
-		ProtocolVersion:     testRelayVersion,
-	}))
-	_, _ = relay.call(corev1.RelayRpcMethod_RELAY_RPC_METHOD_JOIN_PAIRING, "", joinBytes)
+	fakeMachineJoinPairing(t, relay, pMach.Pairing.Code, machMem, 0x93)
 	_ = h.runAction(WorkflowRequest{Kind: WorkflowPollPairing, PairingID: pMach.Pairing.PairingId})
 	_ = h.runAction(WorkflowRequest{
 		Kind:         WorkflowApprovePairing,
@@ -1345,7 +1539,10 @@ func TestConcurrentPrepareCreationUsesDistinctSlotsAndDiscardsLoser(t *testing.T
 	h2.store = h1.store
 	h2.candEd = h1.candEd
 	h2.candX = h1.candX
+	h2.candMLKEM = h1.candMLKEM
+	h2.candMLDSA = h1.candMLDSA
 	h2.ephemX = h1.ephemX
+	h2.ephemMLKEM = h1.ephemMLKEM
 
 	b1 := h1.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
 	b2 := h2.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
@@ -2209,19 +2406,8 @@ func TestApprovePairingRejectsInvalidRemoveDeviceIDs(t *testing.T) {
 		if kind == v1.DeviceKind_DEVICE_KIND_MACHINE {
 			machEd := ed25519.NewKeyFromSeed(bytes.Repeat([]byte{seed}, 32))
 			machX, _ := ecdh.X25519().NewPrivateKey(bytes.Repeat([]byte{seed + 1}, 32))
-			machEphem, _ := ecdh.X25519().NewPrivateKey(bytes.Repeat([]byte{seed + 2}, 32))
 			machMem, _ := devicesec.NewMember(machEd.Public().(ed25519.PublicKey), machX.PublicKey().Bytes(), devicesec.Machine)
-			joinBytes, _ := proto.Marshal((&v1.JoinPairingRequest{
-				Code:                p.Pairing.Code,
-				JoinerPublic:        machEphem.PublicKey().Bytes(),
-				JoinerKind:          v1.DeviceKind_DEVICE_KIND_MACHINE,
-				DevicePublicKey:     machMem.EdPublic[:],
-				DeviceHpkePublicKey: machMem.XPublic[:],
-				ProtocolVersion:     testRelayVersion,
-			}))
-			if _, rpcErr := relay.call(corev1.RelayRpcMethod_RELAY_RPC_METHOD_JOIN_PAIRING, "", joinBytes); rpcErr != nil {
-				t.Fatalf("machine join failed: %+v", rpcErr)
-			}
+			fakeMachineJoinPairing(t, relay, p.Pairing.Code, machMem, seed+2)
 			_ = a.runAction(WorkflowRequest{Kind: WorkflowPollPairing, PairingID: p.Pairing.PairingId})
 			app := a.runAction(WorkflowRequest{
 				Kind:         WorkflowApprovePairing,
@@ -2234,6 +2420,12 @@ func TestApprovePairingRejectsInvalidRemoveDeviceIDs(t *testing.T) {
 			relay.mu.Lock()
 			if pr := relay.pairings[p.Pairing.PairingId]; pr != nil {
 				pr.state = v1.PairingState_PAIRING_STATE_DELIVERED
+				relay.deviceAcct[machMem.ID] = a.eng.pin.Account
+				relay.devicePubs[machMem.ID] = slices.Clone(machMem.EdPublic[:])
+				relay.devices[machMem.ID] = &v1.Device{Id: machMem.ID, Kind: v1.DeviceKind_DEVICE_KIND_MACHINE}
+				if len(pr.candMLKEM) == devicesec.MLKEM768PublicKeySize {
+					relay.deviceMLKEM[machMem.ID] = slices.Clone(pr.candMLKEM)
+				}
 			}
 			relay.mu.Unlock()
 			_ = a.runAction(WorkflowRequest{Kind: WorkflowFinishPairingDelivery, PairingID: p.Pairing.PairingId})
@@ -2581,5 +2773,62 @@ func TestClearSecurityFailureResetsRemovingOldDevicesAndFailsSyncWaiters(t *test
 	}
 	if _, live := a.eng.head.Core.Member(oldPhoneID); live {
 		t.Fatal("expected oldPhoneID to be removed by subsequent ResumePendingOp after failed ClearSecurity")
+	}
+}
+
+func fakeMachineJoinPairing(t *testing.T, relay *fakeRelay, code string, machMem devicesec.Member, seed byte) {
+	t.Helper()
+	peekBytes, _ := proto.Marshal(&v1.PeekPairingRequest{Code: code, ProtocolVersion: testRelayVersion})
+	peekRespBytes, rpcErr := relay.call(corev1.RelayRpcMethod_RELAY_RPC_METHOD_PEEK_PAIRING, "", peekBytes)
+	if rpcErr != nil {
+		t.Fatalf("machine peek failed: %+v", rpcErr)
+	}
+	var pr v1.PeekPairingResponse
+	if err := proto.Unmarshal(peekRespBytes, &pr); err != nil {
+		t.Fatal(err)
+	}
+	req := &v1.JoinPairingRequest{
+		Code:                code,
+		JoinerKind:          v1.DeviceKind_DEVICE_KIND_MACHINE,
+		DevicePublicKey:     machMem.EdPublic[:],
+		DeviceHpkePublicKey: machMem.XPublic[:],
+		ProtocolVersion:     testRelayVersion,
+	}
+	if pr.PairingVersion == 2 {
+		dk, err := mlkem.NewDecapsulationKey768(bytes.Repeat([]byte{seed + 5}, mlkem.SeedSize))
+		if err != nil {
+			t.Fatal(err)
+		}
+		mlkemPub := dk.EncapsulationKey().Bytes()
+		info := devicesec.PairPQHPKEInfo(
+			pr.PairingId, pr.Commit, pr.InitiatorPublic, pr.Trust,
+			int32(v1.DeviceKind_DEVICE_KIND_MACHINE), machMem.EdPublic[:], machMem.XPublic[:], mlkemPub,
+		)
+		ek, err := mlkem.NewEncapsulationKey768(pr.InitiatorPublic[:devicesec.MLKEM768PublicKeySize])
+		if err != nil {
+			t.Fatal(err)
+		}
+		xPub, err := ecdh.X25519().NewPublicKey(pr.InitiatorPublic[devicesec.MLKEM768PublicKeySize:])
+		if err != nil {
+			t.Fatal(err)
+		}
+		hPub, err := hpke.NewHybridPublicKey(ek, xPub)
+		if err != nil {
+			t.Fatal(err)
+		}
+		enc, _, err := hpke.NewSender(hPub, hpke.HKDFSHA256(), hpke.ExportOnly(), info)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.JoinerKemEnc = enc
+		req.JoinerNonce = bytes.Repeat([]byte{seed + 6}, 32)
+		req.DeviceMlkemPublicKey = mlkemPub
+	} else {
+		machEphem, _ := ecdh.X25519().NewPrivateKey(bytes.Repeat([]byte{seed}, 32))
+		req.JoinerPublic = machEphem.PublicKey().Bytes()
+	}
+	joinBytes, _ := proto.Marshal(req)
+	if _, rpcErr := relay.call(corev1.RelayRpcMethod_RELAY_RPC_METHOD_JOIN_PAIRING, "", joinBytes); rpcErr != nil {
+		t.Fatalf("machine join failed: %+v", rpcErr)
 	}
 }

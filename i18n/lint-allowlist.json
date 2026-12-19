@@ -5548,5 +5548,145 @@
     "path": "clientcore/screens/session_tray.go",
     "literal": "draft",
     "reason": "Internal daemon InputWait wire code matched in switch case, mapped to localized i18n key."
+  },
+  {
+    "path": "clientcore/corebind/crypto_pq.go",
+    "literal": "corebind: invalid post-quantum crypto input",
+    "reason": "Internal Go sentinel error at the corebind FFI boundary, never displayed directly as UI copy."
+  },
+  {
+    "path": "clientcore/pqverify/pqverify.go",
+    "literal": "pqverify: invalid ML-DSA-65 input",
+    "reason": "Internal Go sentinel error for ML-DSA-65 verification/signing parameter checks, never displayed as UI copy."
+  },
+  {
+    "path": "clientcore/security/workflow_pq.go",
+    "literal": "pending",
+    "reason": "Internal security workflow error code tag mapped to localized WorkflowReason; never displayed as UI copy."
+  },
+  {
+    "path": "internal/pqcrypto/pqcrypto.go",
+    "literal": "pqcrypto: invalid key or parameter size",
+    "reason": "Internal Go sentinel error for post-quantum crypto parameter checks, never displayed as UI copy."
+  },
+  {
+    "path": "internal/relay/pair.go",
+    "literal": "the existing device's trust descriptor is invalid; pairing stopped",
+    "reason": "Internal daemon pairing validation diagnostic reused across v1/v2 pairing paths; never rendered as client UI copy."
+  },
+  {
+    "path": "internal/relay/pair.go",
+    "literal": "the existing device's trust descriptor does not match its commitment; pairing stopped",
+    "reason": "Internal daemon pairing validation diagnostic reused across v1/v2 pairing paths; never rendered as client UI copy."
+  },
+  {
+    "path": "internal/relay/pair.go",
+    "literal": "the pairing binding changed after revealing this device's key; pairing stopped",
+    "reason": "Internal daemon pairing validation diagnostic reused across v1/v2 pairing paths; never rendered as client UI copy."
+  },
+  {
+    "path": "internal/server/account_delete.go",
+    "literal": "a fresh post-quantum account deletion signature is required",
+    "reason": "Relay ConnectRPC diagnostic error text; clients map errors via structured status/RelayErrorReason, never showing raw server prose."
+  },
+  {
+    "path": "internal/server/directory.go",
+    "literal": "device authentication required",
+    "reason": "Relay ConnectRPC diagnostic error text; clients map errors via structured status codes, never showing raw server prose."
+  },
+  {
+    "path": "internal/server/directory.go",
+    "literal": "this device is not a current account member",
+    "reason": "Relay ConnectRPC diagnostic error text; clients map errors via structured status codes, never showing raw server prose."
+  },
+  {
+    "path": "internal/server/directory.go",
+    "literal": "stale pq_bind_seq",
+    "reason": "Relay ConnectRPC diagnostic error text for monotonic PQ key binding replay protection; never displayed as UI copy."
+  },
+  {
+    "path": "internal/server/directory.go",
+    "literal": "conflicting pq_bind_seq",
+    "reason": "Relay ConnectRPC diagnostic error text for monotonic PQ key binding replay protection; never displayed as UI copy."
+  },
+  {
+    "path": "internal/server/directory.go",
+    "literal": "invalid PQ key binding signature",
+    "reason": "Relay ConnectRPC diagnostic error text for PQ key binding verification; never displayed as UI copy."
+  },
+  {
+    "path": "internal/server/directory.go",
+    "literal": "the security domain is not pinned yet",
+    "reason": "Relay ConnectRPC diagnostic error text; clients map errors via structured status codes, never showing raw server prose."
+  },
+  {
+    "path": "internal/server/pairing.go",
+    "literal": "only the current authority client may approve pairings",
+    "reason": "Relay ConnectRPC diagnostic error text; clients map errors via structured status codes, never showing raw server prose."
+  },
+  {
+    "path": "internal/server/security_lease.go",
+    "literal": "lease does not bind the current head",
+    "reason": "Relay ConnectRPC diagnostic error text; clients map errors via structured status codes, never showing raw server prose."
+  },
+  {
+    "path": "internal/server/security_lease.go",
+    "literal": "the security domain is not pinned yet",
+    "reason": "Relay ConnectRPC diagnostic error text; clients map errors via structured status codes, never showing raw server prose."
+  },
+  {
+    "path": "internal/server/security_lease.go",
+    "literal": "the account security state changed; review the deletion again",
+    "reason": "Relay ConnectRPC diagnostic error text; clients map errors via structured status codes, never showing raw server prose."
+  },
+  {
+    "path": "internal/server/security_lease.go",
+    "literal": "a fresh dual-signed machine deletion proof is required",
+    "reason": "Relay ConnectRPC diagnostic error text; clients map errors via structured status codes, never showing raw server prose."
+  },
+  {
+    "path": "internal/server/security_state.go",
+    "literal": "security transition rejected",
+    "reason": "Relay ConnectRPC diagnostic error text; clients map errors via structured status codes, never showing raw server prose."
+  },
+  {
+    "path": "internal/server/security_state.go",
+    "literal": "invalid security state",
+    "reason": "Relay ConnectRPC diagnostic error text; clients map errors via structured status codes, never showing raw server prose."
+  },
+  {
+    "path": "shared/devicesec/pairing.go",
+    "literal": "ra-pq/pair-transcript\\x00",
+    "reason": "Cryptographic domain-separation label for PQ pairing transcript hashing; never displayed as UI copy."
+  },
+  {
+    "path": "shared/devicesec/pairing.go",
+    "literal": "ra-pq/pair-commit\\x00",
+    "reason": "Cryptographic domain-separation label for PQ pairing commitment hashing; never displayed as UI copy."
+  },
+  {
+    "path": "shared/devicesec/pq_state.go",
+    "literal": "ra-pq/recovery",
+    "reason": "Cryptographic FIPS 204 ML-DSA-65 context string for PQ recovery statements; never displayed as UI copy."
+  },
+  {
+    "path": "shared/devicesec/pq_state.go",
+    "literal": "ra-pq/content-commit\\x00",
+    "reason": "Cryptographic HMAC domain-separation label for PQ ContentCommit; never displayed as UI copy."
+  },
+  {
+    "path": "shared/devicesec/pq_state.go",
+    "literal": "ra-pq/state-sig",
+    "reason": "Cryptographic FIPS 204 ML-DSA-65 context string for PQ state signatures; never displayed as UI copy."
+  },
+  {
+    "path": "shared/devicesec/pq_state.go",
+    "literal": "ra-pq/pair-approval",
+    "reason": "Cryptographic FIPS 204 ML-DSA-65 context string for PQ pairing approvals; never displayed as UI copy."
+  },
+  {
+    "path": "shared/devicesec/pq_state.go",
+    "literal": "ra-pq/lease",
+    "reason": "Cryptographic FIPS 204 ML-DSA-65 context string for PQ authority leases; never displayed as UI copy."
   }
 ]

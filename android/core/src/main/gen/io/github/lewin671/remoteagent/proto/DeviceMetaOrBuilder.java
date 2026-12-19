@@ -80,4 +80,14 @@ public interface DeviceMetaOrBuilder extends
    * @return The handoffRecoveryEd.
    */
   com.google.protobuf.ByteString getHandoffRecoveryEd();
+
+  /**
+   * <pre>
+   * Optional 1952-byte ML-DSA-65 recovery public key for PQ account handoff.
+   * </pre>
+   *
+   * <code>bytes handoff_recovery_pq_pub = 5 [json_name = "handoffRecoveryPqPub"];</code>
+   * @return The handoffRecoveryPqPub.
+   */
+  com.google.protobuf.ByteString getHandoffRecoveryPqPub();
 }

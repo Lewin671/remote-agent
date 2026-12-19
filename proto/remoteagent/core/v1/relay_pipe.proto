@@ -44,6 +44,7 @@ enum RelayRpcMethod {
   RELAY_RPC_METHOD_SET_PUSH_SUBSCRIPTION = 31;
   RELAY_RPC_METHOD_SET_PUSH_TARGET = 32;
   RELAY_RPC_METHOD_HEALTHZ = 33;
+  RELAY_RPC_METHOD_PUT_DEVICE_PQ_KEYS = 34;
 }
 
 // Universal unary HTTP/Connect byte-pipe effect. The shell sends request_bytes

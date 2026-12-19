@@ -124,14 +124,16 @@ type SecurityUIState struct {
 	AddBanner                SecurityBannerState
 
 	// AccountSecurity
-	SecSubpage           corev1.AccountSecuritySubpage
-	SecBusy              bool
-	SecSuccessNotice     *corev1.Text
-	SecErrorBanner       SecurityBannerState
-	SecRotationCode      string
-	SecRotationCodeSaved bool
-	DeleteAccountBusy    bool
-	DeleteAccountError   *corev1.Text
+	SecSubpage            corev1.AccountSecuritySubpage
+	SecBusy               bool
+	SecSuccessNotice      *corev1.Text
+	SecErrorBanner        SecurityBannerState
+	SecRotationCode       string
+	SecRotationCodeSaved  bool
+	SecPQUpgradeCode      string
+	SecPQUpgradeCodeSaved bool
+	DeleteAccountBusy     bool
+	DeleteAccountError    *corev1.Text
 
 	// Handoff
 	HandoffCandidates       []*security.HandoffCandidate
@@ -162,6 +164,8 @@ type SecurityViewContext struct {
 	ManagerDisplay      *corev1.Text
 	MachineDisplayName  func(id string) string
 	IsDemo              bool
+	PQEnabled           bool
+	PQReadiness         security.PQReadinessInfo
 }
 
 // FormatSpacedPairingCode formats an 8-digit pairing code as "1234 5678" (or returns trimmed partial digits).
@@ -687,7 +691,8 @@ func EvaluatePendingOpDiscard(p *corev1.SecurityPendingOpSummary) (canDiscard bo
 		if p.Signed || p.HasDelivery {
 			return false, false
 		}
-		if security.SummaryOpAction(p) == security.PendingOpActionRecovery && p.CodeSaved {
+		act := security.SummaryOpAction(p)
+		if (act == security.PendingOpActionRecovery || act == security.PendingOpActionUpgradePQ) && p.CodeSaved {
 			return false, false
 		}
 		return true, false
@@ -734,6 +739,15 @@ func BuildAccountSecurity(ui *SecurityUIState, vc SecurityViewContext) *corev1.A
 	leaseAdvice := leaseRenewalAdvice(st != nil || vc.SyncLoaded, isManager, mgrDisplay)
 	canOpenHandoff := isManager || canPrepareHandoff(isManager, vc.SelfDeviceID, vc.Devices)
 
+	preparedCode := ui.SecRotationCode
+	codeSavedChecked := ui.SecRotationCodeSaved
+	canPublishRotation := isManager && ui.SecRotationCode != "" && ui.SecRotationCodeSaved && !ui.SecBusy
+	if sub == corev1.AccountSecuritySubpage_ACCOUNT_SECURITY_SUBPAGE_UPGRADE_PQ {
+		preparedCode = ui.SecPQUpgradeCode
+		codeSavedChecked = ui.SecPQUpgradeCodeSaved
+		canPublishRotation = isManager && ui.SecPQUpgradeCode != "" && ui.SecPQUpgradeCodeSaved && !ui.SecBusy
+	}
+
 	vm := &corev1.AccountSecurityViewModel{
 		Subpage:            sub,
 		IsManager:          isManager,
@@ -746,14 +760,15 @@ func BuildAccountSecurity(ui *SecurityUIState, vc SecurityViewContext) *corev1.A
 		CanOpenHandoff:     canOpenHandoff,
 		SuccessNotice:      ui.SecSuccessNotice,
 		ErrorBanner:        buildSecurityBanner(ui.SecErrorBanner),
-		PreparedCode:       ui.SecRotationCode,
-		CodeSavedChecked:   ui.SecRotationCodeSaved,
+		PreparedCode:       preparedCode,
+		CodeSavedChecked:   codeSavedChecked,
 		CanPrepareRotation: isManager && ui.SecRotationCode == "" && !ui.SecBusy && pendingOp == nil,
-		CanPublishRotation: isManager && ui.SecRotationCode != "" && ui.SecRotationCodeSaved && !ui.SecBusy,
+		CanPublishRotation: canPublishRotation,
 		Busy:               ui.SecBusy,
 		CanDeleteAccount:   isManager && !vc.IsDemo,
 		DeleteAccountBusy:  ui.DeleteAccountBusy,
 		DeleteAccountError: ui.DeleteAccountError,
+		PqUpgrade:          buildPQUpgradeCard(ui, vc, isManager, pendingOp != nil),
 	}
 
 	recPending := vc.SyncRecoveryPending
@@ -868,13 +883,93 @@ func buildAccountSecurityPendingOp(p *corev1.SecurityPendingOpSummary, busy bool
 		out.DiscardConfirmBody = text.Msg(text.KeySecurityThePublicKeyMayAlreadyBePublishedAbandoningOnly)
 		out.DiscardConfirmOk = text.Msg(text.KeyNewSessionAndroidAbandon)
 	case security.PendingOpKindState:
-		if security.SummaryOpAction(p) == security.PendingOpActionRecovery {
+		act := security.SummaryOpAction(p)
+		if act == security.PendingOpActionRecovery || act == security.PendingOpActionUpgradePQ {
 			out.DiscardLabel = text.Msg(text.KeySecurityAbandonUnpublishedRecoveryCode)
 		} else {
 			out.DiscardLabel = text.Msg(text.KeySecurityAbandonUnsignedOperation)
 		}
 	}
 	return out
+}
+
+func buildPQUpgradeCard(ui *SecurityUIState, vc SecurityViewContext, isManager, hasPendingOp bool) *corev1.PqUpgradeCardView {
+	if !isManager || vc.IsDemo {
+		return nil
+	}
+	card := &corev1.PqUpgradeCardView{
+		Visible:            true,
+		Upgraded:           vc.PQEnabled,
+		BlockedByPendingOp: hasPendingOp,
+	}
+	if vc.PQEnabled {
+		card.StatusText = text.Msg(text.KeySecurityPqUpgradeEnabled)
+		return card
+	}
+	r := vc.PQReadiness
+	if !r.Known {
+		card.StatusText = text.Msg(text.KeySecurityPqUpgradeChecking)
+		return card
+	}
+	if !r.RelaySupported {
+		card.RelayUnsupported = true
+		card.StatusText = text.Msg(text.KeySecurityPqUpgradeRelayUnsupported)
+		return card
+	}
+	card.ReadyCount = int32(r.ReadyCount)
+	card.TotalCount = int32(r.TotalCount)
+
+	byID := make(map[string]*world.SyncDevice, len(vc.Devices))
+	for _, d := range vc.Devices {
+		if d != nil && d.DeviceID != "" {
+			byID[d.DeviceID] = d
+		}
+	}
+	sortedClients := machine.SortClients(vc.Devices, vc.SelfDeviceID)
+	for _, id := range r.UnreadyDeviceIDs {
+		d := byID[id]
+		var kind v1.DeviceKind
+		var name *corev1.Text
+		if d != nil {
+			kind = d.Kind
+			if d.Kind == v1.DeviceKind_DEVICE_KIND_CLIENT {
+				name = machine.ReadableClientNameText(d, sortedClients)
+			}
+		}
+		if text.IsEmpty(name) && vc.MachineDisplayName != nil {
+			if m := vc.MachineDisplayName(id); m != "" {
+				name = text.Plain(m)
+			}
+		}
+		if text.IsEmpty(name) {
+			short := id
+			if len(short) > 8 {
+				short = short[:8]
+			}
+			name = text.Plain(short)
+		}
+		card.UnreadyDevices = append(card.UnreadyDevices, &corev1.PqUpgradeUnreadyDeviceView{
+			DeviceId:    id,
+			DisplayName: name,
+			Kind:        kind,
+			CanRemove:   id != vc.SelfDeviceID && !ui.SecBusy && !hasPendingOp,
+		})
+	}
+	switch {
+	case hasPendingOp:
+		card.StatusText = text.Msg(text.KeySecurityPqUpgradeBlockedPendingOp)
+	case len(r.UnreadyDeviceIDs) > 0:
+		card.StatusText = text.Msg(
+			text.KeySecurityPqUpgradeWaitingDevices,
+			text.Int("count", int64(len(r.UnreadyDeviceIDs))),
+		)
+	case r.TotalCount > 0:
+		card.CanStartUpgrade = !ui.SecBusy
+		card.StatusText = text.Msg(text.KeySecurityPqUpgradeReady)
+	default:
+		card.StatusText = text.Msg(text.KeySecurityPqUpgradeChecking)
+	}
+	return card
 }
 
 // BuildHandoff builds Screen 54 (HandoffViewModel).

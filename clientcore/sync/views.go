@@ -99,6 +99,7 @@ type SecurityScreenSnapshot struct {
 	SelfDeviceID        string
 	AuthorityDeviceID   string
 	Devices             []*world.SyncDevice
+	PQEnabled           bool
 }
 
 // SecuritySnapshot returns security & client-device metadata without copying sessions or machines.
@@ -114,6 +115,7 @@ func (e *Engine) SecuritySnapshot() SecurityScreenSnapshot {
 		SelfDeviceID:        e.security.SelfDeviceID,
 		AuthorityDeviceID:   e.security.AuthorityDeviceID,
 		Devices:             e.sortedSyncDevices(),
+		PQEnabled:           e.security.PQEnabled,
 	}
 }
 
