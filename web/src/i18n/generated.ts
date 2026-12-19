@@ -146,6 +146,8 @@ export interface MessageArgs {
   "common.sentence_join": { first: string; second: string };
   "common.settings": { [name: string]: never };
   "common.unknown_computer": { [name: string]: never };
+  "common.web_open_compat": { [name: string]: never };
+  "common.web_open_latest": { [name: string]: never };
   "composer.alt_queue": { [name: string]: never };
   "composer.alt_steer": { [name: string]: never };
   "composer.android_unknown_reason": { [name: string]: never };
@@ -347,6 +349,7 @@ export interface MessageArgs {
   "home.all_projects": { [name: string]: never };
   "home.choose_scope": { [name: string]: never };
   "home.clear_filter": { [name: string]: never };
+  "home.compat_web_notice": { [name: string]: never };
   "home.connection_check": { [name: string]: never };
   "home.connection_label": { state: string };
   "home.earlier_failed_retry": { reason: string };
@@ -2055,6 +2058,8 @@ export const defaultMessages = {
   "common.sentence_join": "{first}{second}",
   "common.settings": "设置",
   "common.unknown_computer": "未知电脑",
+  "common.web_open_compat": "使用旧版网页",
+  "common.web_open_latest": "返回最新版",
   "composer.alt_queue": "改用「本轮结束后发」",
   "composer.alt_steer": "改用「立即插入这一轮」",
   "composer.android_unknown_reason": "原因未知",
@@ -2296,6 +2301,7 @@ export const defaultMessages = {
   "home.all_projects": "全部项目",
   "home.choose_scope": "看哪个项目",
   "home.clear_filter": "清空筛选",
+  "home.compat_web_notice": "正在使用旧版兼容网页；电脑端升级后可切回最新版",
   "home.connection_check": "连接检测",
   "home.connection_label": "{state}，连接检测",
   "home.earlier_failed_retry": "没能读取更早的会话：{reason} · 点这里重试",

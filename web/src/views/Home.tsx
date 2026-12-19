@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { AgentMark } from "../agent-mark";
+import { isArchivedWeb, openLatestWeb } from "../compat-web";
 import { getCoreHost, useCoreHost, useHomeView, useNewSessionView, useProjectView, useSchedulesView, type Go } from "../core/host";
 import { renderText } from "../core/text";
 import {
@@ -52,7 +53,11 @@ function highlightTitle(text: string, n: number): ReactNode {
 }
 
 function UpdateBanner() {
-  return useUpdate() === "ready" ? <Banner action={t("common.reload")} onAction={applyUpdate}>{t("home.update_ready")}</Banner> : null;
+  const ready = useUpdate() === "ready";
+  if (isArchivedWeb()) {
+    return <Banner action={t("common.web_open_latest")} onAction={openLatestWeb}>{t("home.compat_web_notice")}</Banner>;
+  }
+  return ready ? <Banner action={t("common.reload")} onAction={applyUpdate}>{t("home.update_ready")}</Banner> : null;
 }
 
 function HomeBanners({ vm, remote, go, quiet, hideClockSkew }: { vm: HomeViewModel; remote: Remote; go: Go; quiet?: boolean; hideClockSkew?: boolean }) {

@@ -1,4 +1,5 @@
 import * as l10n from "../i18n";
+import { isArchivedWeb } from "../compat-web";
 import { pairingQRCode } from "../qr-code";
 import { LoaderCircle } from "../icons";
 import { useEffect, useRef, useState } from "react";
@@ -127,7 +128,7 @@ export function PairCodePage({
   useEffect(() => {
     host.addDeviceOpen({
       replacesDeviceId: replaces,
-      webOrigin: location.origin + location.pathname,
+      webOrigin: location.origin + (isArchivedWeb() ? "/" : location.pathname),
       autoStart: false,
     });
     return () => host.addDeviceClose(replaces);

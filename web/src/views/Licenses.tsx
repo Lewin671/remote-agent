@@ -10,6 +10,8 @@ interface LicenseEntry {
   path: string;
 }
 
+const ASSET_BASE = import.meta.env.BASE_URL || "/";
+
 const LICENSE_GROUPS: Array<{
   id: string;
   title: () => string;
@@ -19,22 +21,22 @@ const LICENSE_GROUPS: Array<{
     id: "fonts",
     title: () => l10n.t("settings.licenses_web_fonts_title"),
     items: [
-      { id: "inter", name: "Inter", license: "SIL Open Font License 1.1", path: "/fonts/OFL-Inter.txt" },
-      { id: "jetbrains-mono", name: "JetBrains Mono", license: "SIL Open Font License 1.1", path: "/fonts/OFL-JetBrainsMono.txt" },
+      { id: "inter", name: "Inter", license: "SIL Open Font License 1.1", path: `${ASSET_BASE}fonts/OFL-Inter.txt` },
+      { id: "jetbrains-mono", name: "JetBrains Mono", license: "SIL Open Font License 1.1", path: `${ASSET_BASE}fonts/OFL-JetBrainsMono.txt` },
     ],
   },
   {
     id: "icons",
     title: () => l10n.t("settings.licenses_web_icons_title"),
     items: [
-      { id: "lucide", name: "Lucide", license: "ISC License", path: "/licenses/ISC-Lucide.txt" },
+      { id: "lucide", name: "Lucide", license: "ISC License", path: `${ASSET_BASE}licenses/ISC-Lucide.txt` },
     ],
   },
   {
     id: "packages",
     title: () => l10n.t("settings.licenses_web_packages_title"),
     items: [
-      { id: "notices", name: "THIRD_PARTY_NOTICES.txt", license: "Web / Runtime Dependencies", path: "/licenses/THIRD_PARTY_NOTICES.txt" },
+      { id: "notices", name: "THIRD_PARTY_NOTICES.txt", license: "Web / Runtime Dependencies", path: `${ASSET_BASE}licenses/THIRD_PARTY_NOTICES.txt` },
     ],
   },
 ];

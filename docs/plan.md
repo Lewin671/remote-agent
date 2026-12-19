@@ -47,7 +47,7 @@ MVP（[scope.md](scope.md) 里「做」的全部内容）已经完成。**所有
 **直连传输、终端恢复、安全原语与安全流程已迁入共享核心并完成三端接线（S4 / S5 / S6）**：
 - S4：Go 共享包（`shared/linkcore`、`shared/peerwire`）、`clientcore/transport`（直连状态机、退避/选路、诊断、终端重连恢复，退避熵改用壳通过 Effect 注入的操作系统 CSPRNG 字节池）与三端（S4a 网页、S4b Android、S4c iOS）均已完成接线并拆除过渡桥接。WebRTC、socket、计时器执行和私钥留在各端，签名、密钥协商、HPKE 封装走 Effect 由壳执行；核心里不自写加密原语。
 - S5（安全原语与安全门，已合入发布）：`shared/devicesec` 与 `clientcore/security` 承接信封封解、成员链验证、租约检查与内容密钥解密，三端安全门改为调用共享核心，`CryptoBatch` 对称批量加解密与 `Key*` 私钥操作走 Effect 由各端原生 WebCrypto / Keystore+Bouncy Castle / Keychain+CryptoKit 执行，保留「核心里不自写加密原语」原则。
-- S6（安全流程与统一安全存储，已合入发布）：持久化安全操作状态机、建号/配对/移除/X 轮换/恢复码轮换与否决/管理权交接/紧急恢复与独立 CLI/App 安全门控均已迁入 `clientcore/security`，彻底移除 `SecCall` 过渡桥并改为 `app` 直接调用类型化 Go 工作流 API。协议仍保持 `17`（daemon 状态格式不变），三端升级后的本地安全记录改由核心定义统一 `v4` 格式，不写数据迁移：遇到升级前旧格式记录时清掉本地安全记录并提示重新配对，详见[S5+S6 验收记录](acceptance-notes.md#s5s6-安全原语安全门与安全流程进核心验收2026-11-22)与 [architecture §5](architecture.md#迁移顺序)。
+- S6（安全流程与统一安全存储，已合入发布）：持久化安全操作状态机、建号/配对/移除/X 轮换/恢复码轮换与否决/管理权交接/紧急恢复与独立 CLI/App 安全门控均已迁入 `clientcore/security`，彻底移除 `SecCall` 过渡桥并改为 `app` 直接调用类型化 Go 工作流 API。三端本地安全记录由核心定义统一 `v4` 格式（仅遇到 S6 前的历史旧格式记录时清理并提示重新配对；`v4` 起按 [architecture §4](architecture.md#4-协议设计要点) 保持向前兼容、不再清库升级），详见[S5+S6 验收记录](acceptance-notes.md#s5s6-安全原语安全门与安全流程进核心验收2026-11-22)与 [architecture §5](architecture.md#迁移顺序)。
 - 体积：2026-12-04 起核心库按当时大小冻结，`scripts/core/build.sh` 检查上限（`core.wasm` brotli 质量 6 实测 `4,905,136 B`、Android arm64 `libgojni.so` `18,011,984 B`、iOS `ios-arm64` 切片 `22,187,496 B`），见 [architecture · 体积与性能预算](architecture.md#体积与性能预算)；网页首屏只报告不设门槛。
 - 三端直连行为已按 [transport.md](transport.md) 在 `clientcore/transport` 统一：就绪即优先 + `1.5× + 20 ms` + `60 s` 起指数等待；一轮最后一条路径关闭即退役；换安全 head 不记为失败；主连接恢复、网络换代、打开开关使现有轮次整体失效；后台关闭全部直连；不支持 WebRTC 不发起；状态带「确有重试排定」；退避熵不足时取满上限；STUN 列表由核心随 Effect 给出；「重新尝试」2 秒冷却、不清失败计数、证明过期先授权；信令步骤在 20 秒新鲜期内不再重复同步；并移除 `clientcore/sync/recovery.go` 中与 `shared/linkcore` 重复的退避与活性逻辑。
 
@@ -106,7 +106,6 @@ MVP（[scope.md](scope.md) 里「做」的全部内容）已经完成。**所有
 
 所有还没定的问题和待实测的行为都列在这里，有了结论就写进对应的文档，再从这里删掉。
 
-- **官方网页在 `PeerVersion` 升级后兼容未升级电脑**：官方网页由公共中继所有账户共用，`PeerVersion` 升级后其他账户尚未升级的电脑在网页上只能查看、不能操作；是否按 `PeerVersion` 保留上一版网页未定（见 [architecture §4](architecture.md#4-协议设计要点)）。
 - Codex 命令中心在进程内新建会话也会使用 StartupDraftPump；此入口的完整真实消息链路尚未验收。本次有界等待仅保护托管 CLI 进程的首次确认阶段，后续内部切换仍依靠逐条提交证据和图片失败清理，见 [codex-notes](codex-notes.md#10-屏幕和输入) 和[本轮验收](acceptance-notes.md#codex-loading-有界等待与清理2026-11-06)。
 
 

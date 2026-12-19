@@ -3,6 +3,7 @@
 // kept page runs another script than this one. Then reloading starts it.
 
 import { useSyncExternalStore } from "react";
+import { isArchivedWeb, openLatestWeb } from "./compat-web";
 import { registerWorker } from "./push";
 
 export type UpdateState = "idle" | "checking" | "latest" | "ready" | "failed";
@@ -83,6 +84,10 @@ let checking = false;
  * the worker reply and reading the kept page. Late results cannot change
  * the outcome of a timed out check or a subsequent retry. */
 export async function checkUpdate(asked = false): Promise<void> {
+  if (isArchivedWeb()) {
+    if (asked) set("ready");
+    return;
+  }
   if (state === "ready" || checking || !("serviceWorker" in navigator)) return;
   checking = true;
   if (asked) set("checking");
@@ -106,6 +111,10 @@ export async function checkUpdate(asked = false): Promise<void> {
 }
 
 export function applyUpdate() {
+  if (isArchivedWeb()) {
+    openLatestWeb();
+    return;
+  }
   location.reload();
 }
 
@@ -129,7 +138,7 @@ function hasUnsentInput(): boolean {
     [...document.querySelectorAll<HTMLElement>('[contenteditable]:not([contenteditable="false"])')].some(input => !!input.textContent);
 }
 export function watchUpdates() {
-  if (!("serviceWorker" in navigator)) return;
+  if (isArchivedWeb() || !("serviceWorker" in navigator)) return;
   const sw = navigator.serviceWorker;
   let controlled = !!sw.controller;
   let upgrade = controlled;

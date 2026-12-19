@@ -1,5 +1,6 @@
 import * as i18n from "../../i18n";
 import type { AttachmentExecutor } from "../../attachment-executor";
+import { compatWebBase, isArchivedWeb, openCompatWeb, openLatestWeb } from "../../compat-web";
 import { renderText } from "../../core/text";
 import type { OutboxAttachmentSummary } from "../../gen/remoteagent/core/v1/attachments_pb";
 import { SessionDisplayStatus } from "../../gen/remoteagent/core/v1/home_view_pb";
@@ -110,6 +111,15 @@ export const ChatBody = memo(function ChatBody({
   const focusKey = timeline?.anchorItemId || undefined;
 
   const protocolNotice = header?.protocolMismatch ? renderText(header.protocolMismatchText) : "";
+  const protocolKey = header?.protocolMismatch ? header.protocolMismatchText?.key : undefined;
+  const protocolCompat = protocolKey === "session.update_computer" && !!compatWebBase();
+  const protocolLatest = protocolKey === "common.android_this_app_version_is_old_update_and_retry" && isArchivedWeb();
+  const protocolAction = protocolCompat
+    ? i18n.t("common.web_open_compat")
+    : protocolLatest
+      ? i18n.t("common.web_open_latest")
+      : undefined;
+  const onProtocolAction = protocolCompat ? () => openCompatWeb() : protocolLatest ? openLatestWeb : undefined;
   const historyNotice = renderText(timeline?.historyNotice);
   const topBanner = timeline?.topBanner;
   const bottomBanner = timeline?.bottomBanner;
@@ -354,10 +364,10 @@ export const ChatBody = memo(function ChatBody({
           </div>
         )}
         {historyNotice && <div className="sysline">{historyNotice}</div>}
-        {protocolNotice && <Banner kind="warn">{protocolNotice}</Banner>}
+        {protocolNotice && <Banner kind="warn" action={protocolAction} onAction={onProtocolAction}>{protocolNotice}</Banner>}
       </>
     ),
-    [showTopEarlier, timeline?.loadingEarlier, timeline?.loadingEarlierLabel, timeline?.canLoadEarlier, timeline?.loadEarlierLabel, topBanner, onRetrySession, onLoadEarlier, historyNotice, protocolNotice],
+    [showTopEarlier, timeline?.loadingEarlier, timeline?.loadingEarlierLabel, timeline?.canLoadEarlier, timeline?.loadEarlierLabel, topBanner, onRetrySession, onLoadEarlier, historyNotice, protocolNotice, protocolAction, onProtocolAction],
   );
 
   const listFooter = useMemo(

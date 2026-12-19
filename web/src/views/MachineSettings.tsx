@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as l10n from "../i18n";
 import { t } from "../i18n";
 import { AgentMark } from "../agent-mark";
+import { compatWebBase, isArchivedWeb, openCompatWeb, openLatestWeb } from "../compat-web";
 import { ApprovalMode, Agent } from "../gen/remoteagent/v1/event_pb";
 import {
   MachineRingKind,
@@ -538,7 +539,15 @@ export function AttachmentStorageScreenView({
       <NavBar onBack={onBack} title={l10n.t("settings.attachment_storage")} sub={name} />
       <div className="body set">
         {renderText(vm.offlineOrMismatchBanner) && (
-          <div className="set-banners"><Banner kind="warn">{renderText(vm.offlineOrMismatchBanner)}</Banner></div>
+          <div className="set-banners">
+            <Banner
+              kind="warn"
+              action={vm.protocolMismatch < 0 && compatWebBase() ? t("common.web_open_compat") : vm.protocolMismatch > 0 && isArchivedWeb() ? t("common.web_open_latest") : undefined}
+              onAction={vm.protocolMismatch < 0 && compatWebBase() ? () => openCompatWeb() : vm.protocolMismatch > 0 && isArchivedWeb() ? openLatestWeb : undefined}
+            >
+              {renderText(vm.offlineOrMismatchBanner)}
+            </Banner>
+          </div>
         )}
         {renderText(vm.removedBanner) && (
           <div className="set-banners"><Banner kind="warn">{renderText(vm.removedBanner)}</Banner></div>
@@ -835,7 +844,15 @@ export function MachineSettingsScreenView({
       <NavBar onBack={onBack} title={name} sub={headerSub} />
       <div className="body set">
         {renderText(vm.offlineOrMismatchBanner) && (
-          <div className="set-banners"><Banner kind="warn">{renderText(vm.offlineOrMismatchBanner)}</Banner></div>
+          <div className="set-banners">
+            <Banner
+              kind="warn"
+              action={vm.protocolMismatch < 0 && compatWebBase() ? t("common.web_open_compat") : vm.protocolMismatch > 0 && isArchivedWeb() ? t("common.web_open_latest") : undefined}
+              onAction={vm.protocolMismatch < 0 && compatWebBase() ? () => openCompatWeb() : vm.protocolMismatch > 0 && isArchivedWeb() ? openLatestWeb : undefined}
+            >
+              {renderText(vm.offlineOrMismatchBanner)}
+            </Banner>
+          </div>
         )}
         {renderText(vm.removedBanner) && (
           <div className="set-banners"><Banner kind="warn">{renderText(vm.removedBanner)}</Banner></div>

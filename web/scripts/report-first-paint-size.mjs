@@ -16,7 +16,7 @@ if (appFilesMeta) {
     if (token.startsWith("/")) urls.add(token);
   }
 }
-for (const m of indexHtml.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)="(\/assets\/[^"]+)"/gi)) {
+for (const m of indexHtml.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)="((?:\/[^"]*)?\/assets\/[^"]+)"/gi)) {
   urls.add(m[1]);
 }
 
@@ -38,7 +38,8 @@ let fpCss = 0;
 let fpWasm = 0;
 
 for (const u of [...urls].sort()) {
-  const rel = u.replace(/^\/+/, "");
+  const assetsIdx = u.indexOf("/assets/");
+  const rel = assetsIdx >= 0 ? u.slice(assetsIdx + 1) : u.replace(/^\/+/, "");
   const full = resolve(distDir, rel);
   const sz = brotliSize(full);
   if (u.endsWith(".js") || u.endsWith(".mjs")) {

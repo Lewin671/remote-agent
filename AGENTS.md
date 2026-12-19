@@ -18,9 +18,9 @@
 - 改动会被旧版本的另一端误解时，按所属层提升协议版本号（`RelayVersion` 或 `PeerVersion`，各自严格一致，中继暂不做 N-1 兼容；五处常量位置、中继可见面清单、客户端共享对象、`PairingPayload` 与发布门槛完整规则见 [docs/architecture.md](docs/architecture.md) 第 4 节的「版本」）
 - 凡是触及中继可见面的改动（包括触发这些边界的 Peer 功能），必须判断是否升 `RelayVersion`；wire 变化同步更新指纹金样（`go test ./internal/relayproto -update [-additive "<理由>"]`）
 - 改动 `internal/server/**`（不含 `*_test.go`）、`proto/remoteagent/v1/{relay,envelope,transport}.proto` 或中继可见面金样的提交（含 `git revert`），提交说明末尾必须带 `Relay-Impact: none|additive|bump` 尾注；已进 `main` 的漏写提交在 `scripts/relay-impact-overrides.txt` 补记
-- 不写数据迁移代码。存储格式要变时，一次性手动迁移或清掉重建，并在发布说明里写明升级要求
-- 这些不算兼容逻辑，照常保留：适配外部工具的不同版本（Codex、Claude Code、浏览器、Android 和 iOS 系统），以及当前版本自己也会出现的缺失值
-- 有其他人开始使用或到 1.0 时，重新讨论这条规则。v0.32.0（2026-10-10）起产物公开发布，别人可以自己部署，这个条件已经出现；用户还没有重新决定，在那之前规则照旧，但任何要求一起升级或重建数据的改动，都必须在发布说明里写清楚
+- **升级不丢安全身份与持久状态**：可从远端或原始记录重建的纯本地缓存（如客户端密文事件快照缓存、缩略图缓存）在格式变化时可直接清空重拉，不写迁移代码；但**不可自动恢复的安全身份与持久状态**（客户端 `v4` 本地安全记录与设备私钥、daemon 的 `security-v4.db` 配对身份、会话日志与定时任务定义、server 的账户与成员状态库）禁止以「升级清库重建或要求重新配对」的方式变更格式（唯一管理端也在客户端本地，清库会丢失管理权）。这类存储只做原地向前兼容扩展（可选字段、可选尾段或新表）；确需破坏性变更时，必须先经用户确认并提供保留身份与配对的原地迁移
+- **官方网页保留上一版 `PeerVersion`**：端到端业务代码仍只支持当前 `PeerVersion`，不写跨版本降级分支；当 `PeerVersion` 递增而 `RelayVersion` 未变时，`scripts/ship.sh` 自动将上一 `PeerVersion` 的最新正式版网页构建到同源子路径 `/p<N-1>/`（共享同一浏览器源下的本地密钥与安全记录），供尚未升级电脑的账户过渡操作（见 [docs/architecture.md](docs/architecture.md) 第 4 节）
+- 这些不算兼容逻辑，照常保留：适配外部工具的不同版本（Codex、Claude Code、Antigravity、浏览器、Android 和 iOS 系统），以及当前版本自己也会出现的缺失值
 
 改动或新建 `docs/` 下的文档前，先读 [docs/README.md](docs/README.md)，里面规定了每类内容写在哪。
 

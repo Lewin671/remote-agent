@@ -694,5 +694,33 @@
       "zh-CN": "source",
       "en": "draft"
     }
+  },
+  {
+    "key": "common.web_open_compat",
+    "zh-CN": "使用旧版网页",
+    "en": "Use older web version",
+    "notes": "官方网页升级 PeerVersion 后，对尚未升级的旧协议电脑提供的同源旧版兼容网页跳转按钮。无变量。",
+    "params": {},
+    "platforms": [
+      "web"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "common.web_open_latest",
+    "zh-CN": "返回最新版",
+    "en": "Switch to latest",
+    "notes": "在 /p<N>/ 旧版兼容网页中切回根路径最新版网页的操作按钮。无变量。",
+    "params": {},
+    "platforms": [
+      "web"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
   }
 ]

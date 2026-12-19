@@ -115,7 +115,7 @@ function coreWasm(): Plugin {
   };
 }
 
-function csp(): Plugin {
+function csp(base: string): Plugin {
   return {
     name: "csp",
     apply: "build",
@@ -149,13 +149,13 @@ function csp(): Plugin {
         }
         const wasmAssets = Object.keys(bundle).filter((name) => /^assets\/core-.*\.wasm$/.test(name)).sort();
         for (const name of wasmAssets) required.add(name);
-        const parts = Object.keys(bundle).filter((name) => /^assets\/.*\.(js|css|wasm)$/.test(name) && !required.has(name) && !html.includes("/" + name)).sort();
+        const parts = Object.keys(bundle).filter((name) => /^assets\/.*\.(js|css|wasm)$/.test(name) && !required.has(name) && !html.includes(base + name)).sort();
         const preloads = [
-          ...(appEntryChunk ? [`\n    <link rel="modulepreload" href="/${appEntryChunk}" crossorigin>`] : []),
-          ...wasmAssets.map((name) => `\n    <link rel="preload" href="/${name}" as="fetch" crossorigin="anonymous">`),
+          ...(appEntryChunk ? [`\n    <link rel="modulepreload" href="${base}${appEntryChunk}" crossorigin>`] : []),
+          ...wasmAssets.map((name) => `\n    <link rel="preload" href="${base}${name}" as="fetch" crossorigin="anonymous">`),
         ].join("");
-        const keep = (required.size ? `\n    <meta name="app-files" content="${[...required].sort().map((name) => "/" + name).join(" ")}">` : "") +
-          (parts.length ? `\n    <meta name="on-demand-files" content="${parts.map((name) => "/" + name).join(" ")}">` : "");
+        const keep = (required.size ? `\n    <meta name="app-files" content="${[...required].sort().map((name) => base + name).join(" ")}">` : "") +
+          (parts.length ? `\n    <meta name="on-demand-files" content="${parts.map((name) => base + name).join(" ")}">` : "");
         return html.replace("<head>", `<head>\n    <meta http-equiv="Content-Security-Policy" content="${policy.join("; ")}">${keep}${preloads}`);
       },
     },
@@ -165,6 +165,11 @@ function csp(): Plugin {
         if (size > MAX_PAGES_ASSET_BYTES) {
           this.error(`${name} is ${(size / (1024 * 1024)).toFixed(2)} MiB, exceeding Cloudflare Pages 25 MiB per-file limit`);
         }
+      }
+      if (base !== "/") {
+        // Archived /p<N>/ compatibility builds are copied inside the root
+        // deployment's dist/ directory; root owns _headers and 404.html.
+        return;
       }
       // Only the files this build made are kept for good. A name it did
       // not make must not be: a host may answer it with something else
@@ -176,7 +181,7 @@ function csp(): Plugin {
         .sort()
         .flatMap((name) => [`/${name}`, "  Cache-Control: public, max-age=31536000, immutable"]);
       // Cloudflare Pages reads at most 100 rules and drops the rest.
-      if (hashed.length / 2 > 90) this.error(`${hashed.length / 2} built assets: too many header rules for Cloudflare Pages`);
+      if (hashed.length / 2 + 1 > 90) this.error(`${hashed.length / 2} built assets: too many header rules for Cloudflare Pages`);
       const headers = [
         "/*",
         `  Content-Security-Policy: ${[...policy, "frame-ancestors 'none'"].join("; ")}`,
@@ -187,6 +192,8 @@ function csp(): Plugin {
         // Built assets carry a content hash in their name: never asked for
         // again. Fonts keep their names, so they are only kept for a while.
         ...hashed,
+        "/p*/assets/*",
+        "  Cache-Control: public, max-age=31536000, immutable",
         "/fonts/*",
         "  Cache-Control: public, max-age=2592000",
         "",
@@ -222,12 +229,29 @@ const productVersion = readFileSync(new URL("../version.properties", import.meta
 const commit = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
 const version = process.env.RA_OFFICIAL_RELEASE === "true" ? productVersion : `${productVersion}-dev.${commit.slice(0, 7)}`;
 
+function normalizeBase(raw?: string): string {
+  const s = (raw ?? "/").trim();
+  if (!s || s === "/") return "/";
+  if (!/^\/[A-Za-z0-9._/-]+\/$/.test(s) || s.includes("//") || s.includes("..")) {
+    throw new Error(`VITE_BASE must be "/" or a normalized subpath like "/p18/", got ${JSON.stringify(raw)}`);
+  }
+  return s;
+}
+
+const base = normalizeBase(process.env.VITE_BASE);
+const compatPeer = (process.env.VITE_COMPAT_PEER ?? "").trim();
+if (compatPeer && !/^[1-9]\d*$/.test(compatPeer)) {
+  throw new Error(`VITE_COMPAT_PEER must be a positive integer, got ${JSON.stringify(compatPeer)}`);
+}
+
 export default defineConfig({
+  base,
   define: {
     "import.meta.env.VITE_PRODUCT_VERSION": JSON.stringify(version),
     "import.meta.env.VITE_BUILD_COMMIT": JSON.stringify(commit),
+    "import.meta.env.VITE_COMPAT_PEER": JSON.stringify(compatPeer),
   },
-  plugins: [coreWasm(), react(), csp(), serviceWorker()],
+  plugins: [coreWasm(), react(), csp(base), ...(base === "/" ? [serviceWorker()] : [])],
   build: {
     rollupOptions: {
       output: {

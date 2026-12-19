@@ -178,10 +178,10 @@ RelayPath 的指令由客户端 HTTPS `Forward` 经 server 转给 daemon 主 Web
     - **提交尾注与发布门禁**：`scripts/release.py`（`prepare`、`validate`、`check-relay-impact`，以及 `scripts/dev/check.py go full`）校验改动 `internal/server/**`（不含 `*_test.go`）、`proto/remoteagent/v1/{relay,envelope,transport}.proto` 或 `internal/relayproto/testdata/relay_surface.golden` 的提交必须带 `Relay-Impact: none|additive|bump` 尾注（已推到 `main` 的漏写提交可在 `scripts/relay-impact-overrides.txt` 补记）；声明 `bump` 时核对 `relayproto.Version` 相对上一正式 tag 确实变化，且只要 `relayproto.Version` 变化就强制 `internal/updater/policy.json` 将 `automatic` 设为 `false`（即清单 `daemonAutomatic=false`）。
   - **客户端之间共享的对象（不受 `PeerVersion` 保护）**：经中继存储并在客户端之间共享、daemon 不核对的对象（`ProjectPrefs`、`DEVICE_META`）在拆分后可能被不同 `PeerVersion` 的客户端交替读写。这类对象只能做「旧端原样保留未知字段」的纯增量改动（`clientcore` 在 `ProjectPrefs` 读-改-写重新封装 `PutAccountPrefs` 时逐层克隆并原样保留顶层、`ProjectPref`、`ProjectSettings` 与 `AgentSettings` 的未知字段字节）；否则必须递增对象自带的 `schema`，并要求三端遇到不认识的 `schema` 时拒绝写入、提示更新。
   - **配对载荷（`PairingPayload`）**：封装在 `e2e.Version` 的配对信封内，外层 `Envelope`、`Header` 与 `PairingPayload` 作为信任根严格拒收未知字段，改动结构须升 `e2e.Version`（入网端附带的 `DeviceMeta` 允许增量未知字段，但其外层 `Envelope` 与 `Header` 仍严格拒收未知字段）。配对时不做 `PeerVersion` 早检，两端 `PeerVersion` 不一致在配对完成后由既有版本不匹配提示引导升级。
-  - **信封格式、持久化布局与升级要求**：信封格式另有版本号 `Header.version`，安全域内容以 `shared/devicesec` 的 `devicesec.Version` 为准，配对以 `internal/e2e` 的 `e2e.Version` 为准；协议号变化本身不改变已存信封。协议 10 之前的 version-1 历史已停止支持，客户端显示「这条历史是旧版加密格式，已不再支持查看」，不迁移或清除旧密文。中继数据库布局以 `internal/server/store.go` 的 `schemaVersion` 为准，daemon 状态代数与自动安装许可由 `internal/updater/policy.json` 定义。传输的新约定与安全绑定见 [transport.md](transport.md#5-协议与安全绑定)，历史版本搭配说明见[第 18 节](#协议版本与升级)。恶意中继不会替用户阻止旧程序。协议 9 或更早版本升级必须先按[手动升级指南](self-hosting.zh-CN.md#升级到手机管理端协议-10)让手机成为管理端并重新配对保留设备。
-  - **拆分解决不了的问题**：
-    1. 同一个用户的电脑、网页和手机三端之间仍然要求 `PeerVersion` 一致，iOS 审核那 1–3 天的空窗照旧。
-    2. 官方网页（`remote-agent.top`）是所有账户共用的：`PeerVersion` 升级并上线后，公共中继上其他账户尚未升级的电脑在网页上只能看、不能操作（是否按 `PeerVersion` 保留上一版网页未定，见 [plan.md](plan.md#待确认)）。
+  - **信封格式、持久化布局与升级要求**：信封格式另有版本号 `Header.version`，安全域内容以 `shared/devicesec` 的 `devicesec.Version` 为准，配对以 `internal/e2e` 的 `e2e.Version` 为准；协议号变化本身不改变已存信封。协议 10 之前的 version-1 历史已停止支持，客户端显示「这条历史是旧版加密格式，已不再支持查看」，不迁移或清除旧密文。中继数据库布局以 `internal/server/store.go` 的 `schemaVersion` 为准，daemon 状态代数与自动安装许可由 `internal/updater/policy.json` 定义。客户端 `v4` 本地安全记录（`clientcore/security` 的 `storeCodecVersion = 4` 与设备私钥）、daemon 的 `security-v4.db` 配对身份及会话/定时状态、server 的账户与成员状态库属于不可自动恢复状态，后续演进只做原地向前兼容扩展（可选尾段、新表或可选列）或保留身份的原地迁移，禁止通过清库重建升级；纯本地密文缓存与缩略图缓存仍可直接清空重拉。传输的新约定与安全绑定见 [transport.md](transport.md#5-协议与安全绑定)，历史版本搭配说明见[第 18 节](#协议版本与升级)。恶意中继不会替用户阻止旧程序。协议 9 或更早版本升级必须先按[手动升级指南](self-hosting.zh-CN.md#升级到手机管理端协议-10)让手机成为管理端并重新配对保留设备。
+  - **拆分后的跨端过渡边界**：
+    1. 同一个用户的电脑、原生客户端和同版本网页之间仍然要求 `PeerVersion` 一致，iOS App Store 审核那 1–3 天的原生端空窗照旧。
+    2. 官方网页（`remote-agent.top`）由公共中继所有账户共用：当 `PeerVersion` 递增而 `RelayVersion` 未变时，`scripts/ship.sh` 自动找出上一 `PeerVersion`（`N-1`）的最后一个正式 Release tag，以 `VITE_BASE=/p<N-1>/` 构建到同源子路径 `/p<N-1>/` 并随根路径新版一并部署到 Cloudflare Pages。子路径构建与根路径共享同一浏览器源（复用现有的 `remote-agent-security-v4`、不可导出 WebCrypto 设备密钥与密文事件缓存，无需重新登录或配对），不注册或抢占根路径 `/sw.js`，也不自动刷新到根路径新版；根路径网页检测到电脑端 `PeerVersion` 较旧时在横幅提供「使用旧版网页」跳转入口，子路径网页在首页及电脑升级后提供「返回最新版」入口。若 `RelayVersion` 一同递增，旧网页无法登录新中继，则不保留该子路径。
     3. 协议 10→17 的 7 次升级里，有 4 次中继代码未改动却被迫一起升级；往后多少次升级不碰中继（例如 70%–85%）只是推测，尚无证据。
 
 ## 5. 技术决策
@@ -308,7 +308,7 @@ Android 和 iOS 解锁后私钥字节在内存里，可以交给核心直接用�
 2. `sync`：连接状态机与重连、机器和会话目录、分页、事件缓冲与补缺口、偏好、指令生命周期进核心，壳的 Remote 退成传输、密钥、存储和计时器的执行器（与第 1 步一起交付）
 3. session 界面：聊天行、审批、提问、队列、计划，复用 `projection`
 4. schedules、machine status、quota、settings
-5. `security`：信封、成员链、租约、HPKE/加密门、持久安全操作状态机、建号/配对/删除/轮换/交接/恢复流程、统一 v4 本地安全记录管理与退出推送注销均在 `clientcore/security`、`clientcore/app` 与 `shared/devicesec` 中实现；各端仅保留平台安全存储适配、`Key*`/`CryptoBatch` 密钥执行器、本地推送清理与界面，坚持「核心里不自写加密原语」；客户端遇到旧格式本地安全记录时清掉本地安全记录并提示按正常流程重新配对（不写迁移代码）
+5. `security`：信封、成员链、租约、HPKE/加密门、持久安全操作状态机、建号/配对/删除/轮换/交接/恢复流程、统一 v4 本地安全记录管理与退出推送注销均在 `clientcore/security`、`clientcore/app` 与 `shared/devicesec` 中实现；各端仅保留平台安全存储适配、`Key*`/`CryptoBatch` 密钥执行器、本地推送清理与界面，坚持「核心里不自写加密原语」；客户端仅在遇到 S6 之前的历史 `v2`/`v3` 本地安全记录时清理旧记录并提示重新配对，`v4` 起本地安全记录按第 4 节规则保持向前兼容、不再清库重建
 6. 附件上传与共享文件下载的状态机（`clientcore/app/attachments*.go`、`shared_files.go`，规则在 `domain/attachments`、`domain/sharedfiles`）；直连选路策略、信令与 DataChannel 字节管道（路径可用性、退回与等待、指令两路同发、在途直连 RPC/推送事件限流与终端恢复重连）均在 `clientcore/transport` 与 `sync` 中实现，三端壳仅保留平台原生 WebRTC / WebSocket / HTTP / Timer / 密钥 / 加密字节执行器
 7. Markdown 和终端 SGR 的解析（渲染留在壳）：终端回看历史与 SGR 已在 `clientcore/domain/termhistory`；Markdown 块级、行内与保守 LaTeX 数学公式解析已迁入 `clientcore/domain/markdown`（会话与定时等视图模型预带解析好的 `MarkdownDocument` 保持行渲染零跨边界调用，独立本地 `.md` 查看器经无状态 `ParseMarkdown` 单次解析，三端壳仅保留纯视图渲染器）
 

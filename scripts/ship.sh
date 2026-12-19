@@ -66,9 +66,11 @@ git -C "$ROOT" merge-base --is-ancestor "$commit" origin/main || fail "$tag is n
 lock=${TMPDIR:-/tmp}/remote-agent-ship.lock
 mkdir "$lock" 2>/dev/null || fail "another ship is running (or remove $lock if none is)"
 work=
+compat_work=
 cloudflare_record=
 cleanup() {
 	[ -z "$work" ] || git -C "$ROOT" worktree remove --force "$work"
+	[ -z "$compat_work" ] || git -C "$ROOT" worktree remove --force "$compat_work"
 	[ -z "$cloudflare_record" ] || rm -f "$cloudflare_record"
 	rmdir "$lock"
 }
@@ -191,19 +193,41 @@ if [ "$web_only" = true ]; then
 	target_relay=$(commit_relay_protocol "$commit")
 	[ -n "$previous_peer" ] && [ "$previous_peer" = "$target_peer" ] && [ -n "$previous_relay" ] && [ "$previous_relay" = "$target_relay" ] || fail "web-only deployment cannot change protocol; coordinate a full ship"
 fi
+# When PeerVersion advances without changing RelayVersion, keep the last
+# release of PeerVersion N-1 reachable under /p<N-1>/ on the same origin so
+# un-upgraded computers on the shared official web remain operable.
+compat_peer=
+compat_tag=
+compat_commit=
+compat_line=$(python3 "$ROOT/scripts/web-deployment.py" --compat "$ROOT" "$commit") || compat_line=
+if [ -n "$compat_line" ]; then
+	# shellcheck disable=SC2086
+	set -- $compat_line
+	compat_peer=$1
+	compat_tag=$2
+	compat_commit=$3
+fi
+
 # One of the page's scripts carries the commit it was built from.
+web_path_has() {
+	page=$(curl -fsS --retry 2 --max-time 60 "$WEB_URL$1?ship=$2") || return 1
+	# Which chunk carries it is the bundler's choice, so look in every script the page names.
+	for js in $(printf '%s' "$page" | grep -oE '(/p[0-9]+)?/assets/[A-Za-z0-9_-]+\.js' | sort -u); do
+		curl -fsS --retry 2 --max-time 180 "$WEB_URL$js" | grep -q "$2" && return 0
+	done
+	return 1
+}
 web_has() {
 	if [ "$web_only" = true ]; then
 		cloudflare_source >/dev/null || return 1
 		python3 "$ROOT/scripts/web-deployment.py" --commit "$1" <"$cloudflare_record"
 		return
 	fi
-	page=$(curl -fsS --retry 2 --max-time 60 "$WEB_URL/?ship=$1") || return 1
-	# Which chunk carries it is the bundler's choice, so look in every script the page names.
-	for js in $(printf '%s' "$page" | grep -oE '/assets/[A-Za-z0-9_-]+\.js' | sort -u); do
-		curl -fsS --retry 2 --max-time 180 "$WEB_URL$js" | grep -q "$1" && return 0
-	done
-	return 1
+	web_path_has "/" "$1" || return 1
+	if [ -n "$compat_commit" ]; then
+		web_path_has "/p$compat_peer/" "$compat_commit" || return 1
+	fi
+	return 0
 }
 # Our own STUN host is not in this public repository: the web build reads it
 # from the environment or ~/.config/remote-agent/direct-stun (one line, a
@@ -232,7 +256,20 @@ else
 		cp -f "$ROOT/build/core/web/core.wasm" "$ROOT/build/core/web/wasm_exec.js" "$work/build/core/web/"
 		touch "$work/build/core/web/core.wasm"
 	fi
-	if [ "$web_only" = true ]; then
+	if [ -n "$compat_commit" ]; then
+		echo "bundling compat web /p$compat_peer/ from $compat_tag ($compat_commit)"
+		compat_work=$(mktemp -d "${TMPDIR:-/tmp}/remote-agent-ship-compat.XXXXXX")
+		rmdir "$compat_work"
+		git -C "$ROOT" worktree add -q --detach "$compat_work" "$compat_commit"
+		(cd "$compat_work/web" && pnpm install --frozen-lockfile --prefer-offline --silent && VITE_BASE="/p$compat_peer/" VITE_DEFAULT_SERVER=$WEB_DEFAULT_SERVER VITE_DIRECT_STUN_URL=$stun_url pnpm run build)
+		if [ "$web_only" = false ]; then
+			(cd "$work/web" && pnpm install --frozen-lockfile --prefer-offline --silent)
+		fi
+		(cd "$work/web" && VITE_COMPAT_PEER=$compat_peer VITE_DEFAULT_SERVER=$WEB_DEFAULT_SERVER VITE_DIRECT_STUN_URL=$stun_url pnpm run build)
+		rm -rf "$work/web/dist/p$compat_peer"
+		cp -R "$compat_work/web/dist" "$work/web/dist/p$compat_peer"
+		(cd "$work/web" && pnpm exec wrangler pages deploy dist --project-name remote-agent --branch main)
+	elif [ "$web_only" = true ]; then
 		(cd "$work/web" && VITE_DEFAULT_SERVER=$WEB_DEFAULT_SERVER VITE_DIRECT_STUN_URL=$stun_url pnpm run deploy)
 	else
 		(cd "$work/web" && pnpm install --frozen-lockfile --prefer-offline --silent && VITE_DEFAULT_SERVER=$WEB_DEFAULT_SERVER VITE_DIRECT_STUN_URL=$stun_url pnpm run deploy)

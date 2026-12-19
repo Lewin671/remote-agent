@@ -1349,5 +1349,19 @@
       "zh-CN": "source",
       "en": "draft"
     }
+  },
+  {
+    "key": "home.compat_web_notice",
+    "zh-CN": "正在使用旧版兼容网页；电脑端升级后可切回最新版",
+    "en": "Using the older compatible web version; switch back after updating your computer",
+    "notes": "在 /p<N>/ 旧版兼容网页首页顶部显示的提示条正文。无变量。",
+    "params": {},
+    "platforms": [
+      "web"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
   }
 ]

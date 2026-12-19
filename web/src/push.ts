@@ -1,6 +1,7 @@
 import * as l10n from "./i18n";
 // Web Push: subscribe this browser and choose which notifications to get.
 
+import { isArchivedWeb } from "./compat-web";
 import { defaultRaceTimeout, getCoreHost } from "./core/host";
 import { NotifyKind } from "./gen/remoteagent/v1/relay_pb";
 import type { Remote } from "./remote";
@@ -84,7 +85,7 @@ export function pushPrefs(): PushPrefs {
 }
 
 export function registerWorker() {
-  if ("serviceWorker" in navigator) return navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+  if (!isArchivedWeb() && "serviceWorker" in navigator) return navigator.serviceWorker.register("/sw.js").catch(() => undefined);
 }
 
 function keyBytes(b64url: string): Uint8Array<ArrayBuffer> {

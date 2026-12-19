@@ -150,3 +150,53 @@ elif name in ('ssh','daemon','curl'): sys.exit('forbidden non-web operation')
         self.assertIn('not found locally', result.stderr)
         self.assertNotIn('cannot change protocol', result.stderr)
         self.assertNotIn('pnpm run deploy', calls)
+
+
+class CompatReleaseSelectionTests(unittest.TestCase):
+    def _init_repo(self, tmp):
+        repo = Path(tmp) / 'repo'
+        repo.mkdir()
+        subprocess.run(['git', 'init', '-q'], cwd=repo, check=True)
+        subprocess.run(['git', 'config', 'user.email', 'test@example.com'], cwd=repo, check=True)
+        subprocess.run(['git', 'config', 'user.name', 'Test'], cwd=repo, check=True)
+        return repo
+
+    def _commit_release(self, repo, tag, peer, relay, vite_base=True):
+        (repo / 'internal/protocol').mkdir(parents=True, exist_ok=True)
+        (repo / 'internal/relayproto').mkdir(parents=True, exist_ok=True)
+        (repo / 'web').mkdir(parents=True, exist_ok=True)
+        (repo / 'version.properties').write_text(f'version={tag.lstrip("v")}\n')
+        (repo / 'internal/protocol/protocol.go').write_text(f'package protocol\nconst PeerVersion = {peer}\n')
+        (repo / 'internal/relayproto/relayproto.go').write_text(f'package relayproto\nconst Version = {relay}\n')
+        (repo / 'web/vite.config.ts').write_text('const base = process.env.VITE_BASE || "/";\n' if vite_base else 'export default {};\n')
+        subprocess.run(['git', 'add', '.'], cwd=repo, check=True)
+        subprocess.run(['git', 'commit', '-q', '-m', f'release {tag}'], cwd=repo, check=True)
+        subprocess.run(['git', 'tag', '-a', tag, '-m', tag], cwd=repo, check=True)
+        return subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=repo, text=True).strip()
+
+    def test_picks_latest_prev_peer_tag_even_on_subsequent_patch_releases(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = self._init_repo(tmp)
+            self._commit_release(repo, 'v0.116.0', peer=18, relay=17, vite_base=False)
+            sha_116_1 = self._commit_release(repo, 'v0.116.1', peer=18, relay=17, vite_base=True)
+            sha_117_0 = self._commit_release(repo, 'v0.117.0', peer=19, relay=17, vite_base=True)
+            sha_117_1 = self._commit_release(repo, 'v0.117.1', peer=19, relay=17, vite_base=True)
+
+            self.assertEqual(web.find_compat_release(repo, sha_117_0), (18, 'v0.116.1', sha_116_1))
+            self.assertEqual(web.find_compat_release(repo, sha_117_1), (18, 'v0.116.1', sha_116_1))
+
+    def test_skips_when_relay_version_changed_or_prev_tag_lacks_vite_base(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = self._init_repo(tmp)
+            sha_no_base = self._commit_release(repo, 'v0.116.0', peer=18, relay=17, vite_base=False)
+            sha_19_no_base = self._commit_release(repo, 'v0.117.0', peer=19, relay=17, vite_base=True)
+            self.assertIsNone(web.find_compat_release(repo, sha_no_base))
+            self.assertIsNone(web.find_compat_release(repo, sha_19_no_base))
+
+            self._commit_release(repo, 'v0.117.1', peer=19, relay=17, vite_base=True)
+            sha_20_relay_bump = self._commit_release(repo, 'v0.118.0', peer=20, relay=18, vite_base=True)
+            self.assertIsNone(web.find_compat_release(repo, sha_20_relay_bump))
+
+
+if __name__ == '__main__':
+    unittest.main()
