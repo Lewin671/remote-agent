@@ -17,6 +17,7 @@ public  final class SubmitRecoveryRequest extends
   private SubmitRecoveryRequest() {
     statement_ = com.google.protobuf.ByteString.EMPTY;
     state_ = com.google.protobuf.ByteString.EMPTY;
+    newAuthorityMlkemPublicKey_ = com.google.protobuf.ByteString.EMPTY;
   }
   public static final int STATEMENT_FIELD_NUMBER = 1;
   private com.google.protobuf.ByteString statement_;
@@ -94,6 +95,48 @@ public  final class SubmitRecoveryRequest extends
   private void clearState() {
 
     state_ = getDefaultInstance().getState();
+  }
+
+  public static final int NEW_AUTHORITY_MLKEM_PUBLIC_KEY_FIELD_NUMBER = 3;
+  private com.google.protobuf.ByteString newAuthorityMlkemPublicKey_;
+  /**
+   * <pre>
+   * Optional 1184-byte ML-KEM-768 public key of the recovered authority device,
+   * verified against statement.NewMember.MLKemPubHash and seeded on completion.
+   * </pre>
+   *
+   * <code>bytes new_authority_mlkem_public_key = 3 [json_name = "newAuthorityMlkemPublicKey"];</code>
+   * @return The newAuthorityMlkemPublicKey.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getNewAuthorityMlkemPublicKey() {
+    return newAuthorityMlkemPublicKey_;
+  }
+  /**
+   * <pre>
+   * Optional 1184-byte ML-KEM-768 public key of the recovered authority device,
+   * verified against statement.NewMember.MLKemPubHash and seeded on completion.
+   * </pre>
+   *
+   * <code>bytes new_authority_mlkem_public_key = 3 [json_name = "newAuthorityMlkemPublicKey"];</code>
+   * @param value The newAuthorityMlkemPublicKey to set.
+   */
+  private void setNewAuthorityMlkemPublicKey(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    newAuthorityMlkemPublicKey_ = value;
+  }
+  /**
+   * <pre>
+   * Optional 1184-byte ML-KEM-768 public key of the recovered authority device,
+   * verified against statement.NewMember.MLKemPubHash and seeded on completion.
+   * </pre>
+   *
+   * <code>bytes new_authority_mlkem_public_key = 3 [json_name = "newAuthorityMlkemPublicKey"];</code>
+   */
+  private void clearNewAuthorityMlkemPublicKey() {
+
+    newAuthorityMlkemPublicKey_ = getDefaultInstance().getNewAuthorityMlkemPublicKey();
   }
 
   public static io.github.lewin671.remoteagent.proto.SubmitRecoveryRequest parseFrom(
@@ -273,6 +316,49 @@ public  final class SubmitRecoveryRequest extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Optional 1184-byte ML-KEM-768 public key of the recovered authority device,
+     * verified against statement.NewMember.MLKemPubHash and seeded on completion.
+     * </pre>
+     *
+     * <code>bytes new_authority_mlkem_public_key = 3 [json_name = "newAuthorityMlkemPublicKey"];</code>
+     * @return The newAuthorityMlkemPublicKey.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getNewAuthorityMlkemPublicKey() {
+      return instance.getNewAuthorityMlkemPublicKey();
+    }
+    /**
+     * <pre>
+     * Optional 1184-byte ML-KEM-768 public key of the recovered authority device,
+     * verified against statement.NewMember.MLKemPubHash and seeded on completion.
+     * </pre>
+     *
+     * <code>bytes new_authority_mlkem_public_key = 3 [json_name = "newAuthorityMlkemPublicKey"];</code>
+     * @param value The newAuthorityMlkemPublicKey to set.
+     * @return This builder for chaining.
+     */
+    public Builder setNewAuthorityMlkemPublicKey(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setNewAuthorityMlkemPublicKey(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Optional 1184-byte ML-KEM-768 public key of the recovered authority device,
+     * verified against statement.NewMember.MLKemPubHash and seeded on completion.
+     * </pre>
+     *
+     * <code>bytes new_authority_mlkem_public_key = 3 [json_name = "newAuthorityMlkemPublicKey"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearNewAuthorityMlkemPublicKey() {
+      copyOnWrite();
+      instance.clearNewAuthorityMlkemPublicKey();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.v1.SubmitRecoveryRequest)
   }
   @java.lang.Override
@@ -291,9 +377,11 @@ public  final class SubmitRecoveryRequest extends
           java.lang.Object[] objects = new java.lang.Object[] {
             "statement_",
             "state_",
+            "newAuthorityMlkemPublicKey_",
           };
           java.lang.String info =
-              "\u0000\u0002\u0000\u0000\u0001\u0002\u0002\u0000\u0000\u0000\u0001\n\u0002\n";
+              "\u0000\u0003\u0000\u0000\u0001\u0003\u0003\u0000\u0000\u0000\u0001\n\u0002\n\u0003" +
+              "\n";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

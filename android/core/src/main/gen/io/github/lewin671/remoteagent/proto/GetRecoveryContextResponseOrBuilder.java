@@ -87,4 +87,65 @@ public interface GetRecoveryContextResponseOrBuilder extends
    * @return The accountPublicKey.
    */
   com.google.protobuf.ByteString getAccountPublicKey();
+
+  /**
+   * <pre>
+   * Surviving members' 1184-byte ML-KEM-768 public keys (device_id -&gt; pubkey),
+   * verified by the recovering client against head.Core.Members[*].MLKemPubHash.
+   * </pre>
+   *
+   * <code>map&lt;string, bytes&gt; member_mlkem_public_keys = 7 [json_name = "memberMlkemPublicKeys"];</code>
+   */
+  int getMemberMlkemPublicKeysCount();
+  /**
+   * <pre>
+   * Surviving members' 1184-byte ML-KEM-768 public keys (device_id -&gt; pubkey),
+   * verified by the recovering client against head.Core.Members[*].MLKemPubHash.
+   * </pre>
+   *
+   * <code>map&lt;string, bytes&gt; member_mlkem_public_keys = 7 [json_name = "memberMlkemPublicKeys"];</code>
+   */
+  boolean containsMemberMlkemPublicKeys(
+      java.lang.String key);
+  /**
+   * Use {@link #getMemberMlkemPublicKeysMap()} instead.
+   */
+  @java.lang.Deprecated
+  java.util.Map<java.lang.String, com.google.protobuf.ByteString>
+  getMemberMlkemPublicKeys();
+  /**
+   * <pre>
+   * Surviving members' 1184-byte ML-KEM-768 public keys (device_id -&gt; pubkey),
+   * verified by the recovering client against head.Core.Members[*].MLKemPubHash.
+   * </pre>
+   *
+   * <code>map&lt;string, bytes&gt; member_mlkem_public_keys = 7 [json_name = "memberMlkemPublicKeys"];</code>
+   */
+  java.util.Map<java.lang.String, com.google.protobuf.ByteString>
+  getMemberMlkemPublicKeysMap();
+  /**
+   * <pre>
+   * Surviving members' 1184-byte ML-KEM-768 public keys (device_id -&gt; pubkey),
+   * verified by the recovering client against head.Core.Members[*].MLKemPubHash.
+   * </pre>
+   *
+   * <code>map&lt;string, bytes&gt; member_mlkem_public_keys = 7 [json_name = "memberMlkemPublicKeys"];</code>
+   */
+
+  /* nullable */
+com.google.protobuf.ByteString getMemberMlkemPublicKeysOrDefault(
+      java.lang.String key,
+      /* nullable */
+com.google.protobuf.ByteString defaultValue);
+  /**
+   * <pre>
+   * Surviving members' 1184-byte ML-KEM-768 public keys (device_id -&gt; pubkey),
+   * verified by the recovering client against head.Core.Members[*].MLKemPubHash.
+   * </pre>
+   *
+   * <code>map&lt;string, bytes&gt; member_mlkem_public_keys = 7 [json_name = "memberMlkemPublicKeys"];</code>
+   */
+
+  com.google.protobuf.ByteString getMemberMlkemPublicKeysOrThrow(
+      java.lang.String key);
 }

@@ -470,6 +470,10 @@ public struct PBRegisterDeviceRequest: Sendable {
   /// the account's current security head is PQ (StateVersionPQ).
   public var approvalPqSignature: Data = Data()
 
+  /// Optional 1184-byte ML-KEM-768 public key of the registering device, seeded
+  /// into the relay PQ key directory at registration time.
+  public var deviceMlkemPublicKey: Data = Data()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -2073,6 +2077,10 @@ public struct PBGetRecoveryContextResponse: Sendable {
   /// register later devices; the root key is never sent.
   public var accountPublicKey: Data = Data()
 
+  /// Surviving members' 1184-byte ML-KEM-768 public keys (device_id -> pubkey),
+  /// verified by the recovering client against head.Core.Members[*].MLKemPubHash.
+  public var memberMlkemPublicKeys: Dictionary<String,Data> = [:]
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public enum Phase: SwiftProtobuf.Enum, Swift.CaseIterable {
@@ -2134,6 +2142,10 @@ public struct PBSubmitRecoveryRequest: Sendable {
 
   /// exact new state bound by statement.StateHash
   public var state: Data = Data()
+
+  /// Optional 1184-byte ML-KEM-768 public key of the recovered authority device,
+  /// verified against statement.NewMember.MLKemPubHash and seeded on completion.
+  public var newAuthorityMlkemPublicKey: Data = Data()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -2829,7 +2841,7 @@ extension PBDeviceRegistration: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
 
 extension PBRegisterDeviceRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".RegisterDeviceRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}registration\0\u{1}signature\0\u{3}setup_token\0\u{3}signup_proof\0\u{1}approval\0\u{3}approval_signature\0\u{3}protocol_version\0\u{3}approval_pq_signature\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}registration\0\u{1}signature\0\u{3}setup_token\0\u{3}signup_proof\0\u{1}approval\0\u{3}approval_signature\0\u{3}protocol_version\0\u{3}approval_pq_signature\0\u{3}device_mlkem_public_key\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2845,6 +2857,7 @@ extension PBRegisterDeviceRequest: SwiftProtobuf.Message, SwiftProtobuf._Message
       case 6: try { try decoder.decodeSingularBytesField(value: &self.approvalSignature) }()
       case 7: try { try decoder.decodeSingularUInt32Field(value: &self.protocolVersion) }()
       case 8: try { try decoder.decodeSingularBytesField(value: &self.approvalPqSignature) }()
+      case 9: try { try decoder.decodeSingularBytesField(value: &self.deviceMlkemPublicKey) }()
       default: break
       }
     }
@@ -2879,6 +2892,9 @@ extension PBRegisterDeviceRequest: SwiftProtobuf.Message, SwiftProtobuf._Message
     if !self.approvalPqSignature.isEmpty {
       try visitor.visitSingularBytesField(value: self.approvalPqSignature, fieldNumber: 8)
     }
+    if !self.deviceMlkemPublicKey.isEmpty {
+      try visitor.visitSingularBytesField(value: self.deviceMlkemPublicKey, fieldNumber: 9)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2891,6 +2907,7 @@ extension PBRegisterDeviceRequest: SwiftProtobuf.Message, SwiftProtobuf._Message
     if lhs.approvalSignature != rhs.approvalSignature {return false}
     if lhs.protocolVersion != rhs.protocolVersion {return false}
     if lhs.approvalPqSignature != rhs.approvalPqSignature {return false}
+    if lhs.deviceMlkemPublicKey != rhs.deviceMlkemPublicKey {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -5932,7 +5949,7 @@ extension PBGetRecoveryContextRequest: SwiftProtobuf.Message, SwiftProtobuf._Mes
 
 extension PBGetRecoveryContextResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".GetRecoveryContextResponse"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}account_id\0\u{1}states\0\u{1}phase\0\u{3}ready_ms\0\u{3}recovery_id\0\u{3}account_public_key\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}account_id\0\u{1}states\0\u{1}phase\0\u{3}ready_ms\0\u{3}recovery_id\0\u{3}account_public_key\0\u{3}member_mlkem_public_keys\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -5946,6 +5963,7 @@ extension PBGetRecoveryContextResponse: SwiftProtobuf.Message, SwiftProtobuf._Me
       case 4: try { try decoder.decodeSingularUInt64Field(value: &self.readyMs) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self.recoveryID) }()
       case 6: try { try decoder.decodeSingularBytesField(value: &self.accountPublicKey) }()
+      case 7: try { try decoder.decodeMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufBytes>.self, value: &self.memberMlkemPublicKeys) }()
       default: break
       }
     }
@@ -5970,6 +5988,9 @@ extension PBGetRecoveryContextResponse: SwiftProtobuf.Message, SwiftProtobuf._Me
     if !self.accountPublicKey.isEmpty {
       try visitor.visitSingularBytesField(value: self.accountPublicKey, fieldNumber: 6)
     }
+    if !self.memberMlkemPublicKeys.isEmpty {
+      try visitor.visitMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufBytes>.self, value: self.memberMlkemPublicKeys, fieldNumber: 7)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -5980,6 +6001,7 @@ extension PBGetRecoveryContextResponse: SwiftProtobuf.Message, SwiftProtobuf._Me
     if lhs.readyMs != rhs.readyMs {return false}
     if lhs.recoveryID != rhs.recoveryID {return false}
     if lhs.accountPublicKey != rhs.accountPublicKey {return false}
+    if lhs.memberMlkemPublicKeys != rhs.memberMlkemPublicKeys {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -5991,7 +6013,7 @@ extension PBGetRecoveryContextResponse.Phase: SwiftProtobuf._ProtoNameProviding 
 
 extension PBSubmitRecoveryRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SubmitRecoveryRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}statement\0\u{1}state\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}statement\0\u{1}state\0\u{3}new_authority_mlkem_public_key\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -6001,6 +6023,7 @@ extension PBSubmitRecoveryRequest: SwiftProtobuf.Message, SwiftProtobuf._Message
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularBytesField(value: &self.statement) }()
       case 2: try { try decoder.decodeSingularBytesField(value: &self.state) }()
+      case 3: try { try decoder.decodeSingularBytesField(value: &self.newAuthorityMlkemPublicKey) }()
       default: break
       }
     }
@@ -6013,12 +6036,16 @@ extension PBSubmitRecoveryRequest: SwiftProtobuf.Message, SwiftProtobuf._Message
     if !self.state.isEmpty {
       try visitor.visitSingularBytesField(value: self.state, fieldNumber: 2)
     }
+    if !self.newAuthorityMlkemPublicKey.isEmpty {
+      try visitor.visitSingularBytesField(value: self.newAuthorityMlkemPublicKey, fieldNumber: 3)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBSubmitRecoveryRequest, rhs: PBSubmitRecoveryRequest) -> Bool {
     if lhs.statement != rhs.statement {return false}
     if lhs.state != rhs.state {return false}
+    if lhs.newAuthorityMlkemPublicKey != rhs.newAuthorityMlkemPublicKey {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

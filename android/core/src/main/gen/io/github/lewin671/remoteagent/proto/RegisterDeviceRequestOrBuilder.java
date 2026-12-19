@@ -109,4 +109,15 @@ public interface RegisterDeviceRequestOrBuilder extends
    * @return The approvalPqSignature.
    */
   com.google.protobuf.ByteString getApprovalPqSignature();
+
+  /**
+   * <pre>
+   * Optional 1184-byte ML-KEM-768 public key of the registering device, seeded
+   * into the relay PQ key directory at registration time.
+   * </pre>
+   *
+   * <code>bytes device_mlkem_public_key = 9 [json_name = "deviceMlkemPublicKey"];</code>
+   * @return The deviceMlkemPublicKey.
+   */
+  com.google.protobuf.ByteString getDeviceMlkemPublicKey();
 }

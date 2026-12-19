@@ -579,20 +579,40 @@ func TestServerPQPairingV2AndRegisterDevice(t *testing.T) {
 		t.Fatalf("RegisterDevice without approval_pq_signature accepted: %v", err)
 	}
 	if _, err := ts.auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{
-		ProtocolVersion:     relayproto.Version,
-		Registration:        regBytes,
-		Approval:            appRaw,
-		ApprovalSignature:   appEdSig,
-		ApprovalPqSignature: appPQSig,
+		ProtocolVersion:      relayproto.Version,
+		Registration:         regBytes,
+		Approval:             appRaw,
+		ApprovalSignature:    appEdSig,
+		ApprovalPqSignature:  appPQSig,
+		DeviceMlkemPublicKey: joiner.mlkemPub,
 	})); err != nil {
 		t.Fatalf("RegisterDevice(PQ): %v", err)
+	}
+	// Verify joiner's ML-KEM key was seeded into device_pq_keys immediately on RegisterDevice.
+	listAfter, err := authAPI.ListDevices(ctx, connect.NewRequest(&pb.ListDevicesRequest{IncludePqKeys: true}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	seeded := false
+	for _, d := range listAfter.Msg.Devices {
+		if d.Id == joiner.id && bytes.Equal(d.MlkemPublicKey, joiner.mlkemPub) {
+			seeded = true
+		}
+	}
+	if !seeded {
+		t.Fatal("RegisterDevice did not seed device_mlkem_public_key into device_pq_keys")
 	}
 	_ = head
 }
 
 func TestServerPQRecoveryDualSigAndGrantStripping(t *testing.T) {
-	ts, acct, auth, _, recEd, recMLDSA, mlkemByID, head, _, _, _, _ := setupPQUpgradedAccount(t)
+	ts, acct, auth, _, recEd, recMLDSA, mlkemByID, head, _, _, machineID, _ := setupPQUpgradedAccount(t)
 	ctx := context.Background()
+	// Seed machine's ML-KEM key in device_pq_keys so GetRecoveryContext exposes it.
+	if _, err := ts.srv.store.db.ExecContext(ctx, `INSERT INTO device_pq_keys (account_id, device_id, mlkem_pub, bind_seq, bind_sig, updated_ms) VALUES (?, ?, ?, 0, X'', 1)`,
+		acct, machineID, mlkemByID[machineID]); err != nil {
+		t.Fatal(err)
+	}
 	recAPI := remoteagentv1connect.NewRecoveryServiceClient(http.DefaultClient, ts.url)
 
 	chResp, err := recAPI.GetRecoveryChallenge(ctx, connect.NewRequest(&pb.GetRecoveryChallengeRequest{}))
@@ -608,6 +628,9 @@ func TestServerPQRecoveryDualSigAndGrantStripping(t *testing.T) {
 	}))
 	if err != nil {
 		t.Fatalf("GetRecoveryContext(PQ): %v", err)
+	}
+	if !bytes.Equal(rc.Msg.MemberMlkemPublicKeys[machineID], mlkemByID[machineID]) {
+		t.Fatalf("GetRecoveryContext missing surviving member ML-KEM public key for %s", machineID)
 	}
 	lastState, err := devicesec.ParseState(rc.Msg.States[len(rc.Msg.States)-1].State)
 	if err != nil {
@@ -713,8 +736,9 @@ func TestServerPQRecoveryDualSigAndGrantStripping(t *testing.T) {
 
 	stmtRaw, _ := stmt.MarshalBinary()
 	sub, err := recAPI.SubmitRecovery(ctx, connect.NewRequest(&pb.SubmitRecoveryRequest{
-		Statement: stmtRaw,
-		State:     recStateRaw,
+		Statement:                  stmtRaw,
+		State:                      recStateRaw,
+		NewAuthorityMlkemPublicKey: newAuth.mlkemPub,
 	}))
 	if err != nil {
 		t.Fatalf("SubmitRecovery(PQ): %v", err)

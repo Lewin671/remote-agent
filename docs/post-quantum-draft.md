@@ -237,7 +237,9 @@ PQ RecoveryStatement wire format:
 | `Device`（`relay.proto:773`） | `bytes mlkem_public_key = 7;`<br>`bytes mldsa_public_key = 8;`<br>`uint64 pq_bind_seq = 9;`<br>`bytes pq_bind_signature = 10;` | 仅在 `ListDevicesRequest.include_pq_keys == true` 时填充，日常设备列表保持零体积增长 |
 | `ListDevicesRequest`（`relay.proto:788`） | `bool include_pq_keys = 1;` | 仅升级卡、管理权交接、封装 `Grant` 时显式设为 `true` |
 | `ListDevicesResponse`（`relay.proto:790`） | `bool pq_state_supported = 3;` | 中继能力宣告；旧中继不回传（默认 `false`），见第 7.3 节 |
-| `RegisterDeviceRequest`（`relay.proto:42`） | `bytes approval_pq_signature = 8;` | PQ 账户注册新设备时附带 `PairApproval` 的 ML-DSA-65 签名 |
+| `RegisterDeviceRequest`（`relay.proto:42`） | `bytes approval_pq_signature = 8;`<br>`bytes device_mlkem_public_key = 9;` | PQ 账户注册新设备时附带 `PairApproval` 的 ML-DSA-65 签名，并在注册时预置设备 1184 B ML-KEM 公钥 |
+| `GetRecoveryContextResponse`（`relay.proto:714`） | `map<string, bytes> member_mlkem_public_keys = 7;` | 紧急恢复返回存活成员的 ML-KEM 公钥，恢复端按 `Core.Members[*].MLKemPubHash` 校验后封装 Grant |
+| `SubmitRecoveryRequest`（`relay.proto:720`） | `bytes new_authority_mlkem_public_key = 3;` | PQ 恢复提交新管理端 1184 B ML-KEM 公钥（按 `NewMember.MLKemPubHash` 校验），完成恢复时写入目录 |
 | `CreatePairingRequest`（`relay.proto:123`） | `uint32 pairing_version = 2;`（0/1=经典，2=PQ）<br>`bytes initiator_public = 3;`（1216 B 临时混合 `pk_I` = `mlkemPub[1184] \|\| xPub[32]`）<br>`bytes trust = 4;`（`PairTrustDescriptor`） | 区分经典与 PQ 配对会话并在加入前公开已承诺的 `(pk_I, trust)`（`r_I` 仍保密） |
 | `PeekPairingResponse`（`relay.proto:156`） | `uint32 pairing_version = 3;`<br>`bytes initiator_public = 4;`（1216 B `pk_I`）<br>`bytes trust = 5;`（`PairTrustDescriptor`） | 让加入方在 `JoinPairing` 前冻结 `(commit_I, pk_I, trust)` 并向 `pk_I` 封装 |
 | `JoinPairingRequest`（`relay.proto:158`） | `bytes joiner_kem_enc = 7;`（1120 B，由加入方对 `pk_I` 封装）<br>`bytes joiner_nonce = 8;`（32 B `r_J`）<br>`bytes device_mlkem_public_key = 9;`（1184 B 长期 ML-KEM-768 公钥） | PQ 配对加入消息（`enc`、`r_J` 与新设备长期公钥在 `r_I` 揭示前固定） |

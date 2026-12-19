@@ -307,7 +307,11 @@ func (rs *recoveryService) GetRecoveryContext(ctx context.Context, req *connect.
 	if err != nil {
 		return nil, internal(err)
 	}
-	res := &pb.GetRecoveryContextResponse{AccountId: account, States: chain, AccountPublicKey: accountKey}
+	memberPQKeys, err := rs.memberMLKemKeys(ctx, account)
+	if err != nil {
+		return nil, internal(err)
+	}
+	res := &pb.GetRecoveryContextResponse{AccountId: account, States: chain, AccountPublicKey: accountKey, MemberMlkemPublicKeys: memberPQKeys}
 	if r != nil {
 		res.ReadyMs = uint64(max(r.ready, 0))
 		res.RecoveryId = r.recoveryID
@@ -353,6 +357,14 @@ func (rs *recoveryService) SubmitRecovery(ctx context.Context, req *connect.Requ
 	}
 	if now := nowMs(); state.Core.IssuedAt > uint64(now)+devicesec.MaxClockSkew {
 		return nil, withRelayDetail(invalid("invalid recovery state"), &pb.RelayErrorDetail{Reason: pb.RelayErrorReason_RELAY_ERROR_REASON_CLOCK_AHEAD, ServerTimeMs: now})
+	}
+	if state.Core.IsPQ() && len(req.Msg.NewAuthorityMlkemPublicKey) > 0 {
+		h, err := devicesec.PQPubHashMLKEM768(req.Msg.NewAuthorityMlkemPublicKey)
+		if err != nil || h != stmt.NewMember.MLKemPubHash {
+			return nil, withRelayDetail(invalid("new_authority_mlkem_public_key does not match statement"), &pb.RelayErrorDetail{Reason: pb.RelayErrorReason_RELAY_ERROR_REASON_RECOVERY_INVALID})
+		}
+	} else if len(req.Msg.NewAuthorityMlkemPublicKey) != 0 && len(req.Msg.NewAuthorityMlkemPublicKey) != devicesec.MLKEM768PublicKeySize {
+		return nil, withRelayDetail(invalid("invalid new_authority_mlkem_public_key"), &pb.RelayErrorDetail{Reason: pb.RelayErrorReason_RELAY_ERROR_REASON_RECOVERY_INVALID})
 	}
 	acct, err := rs.s.store.account(ctx, stmt.Account)
 	if errors.Is(err, errNoRows) {
@@ -430,6 +442,12 @@ func (rs *recoveryService) SubmitRecovery(ctx context.Context, req *connect.Requ
 		ON CONFLICT (account_id) DO UPDATE SET recovery_id = excluded.recovery_id, statement = excluded.statement, state = excluded.state, new_recovery_ed = excluded.new_recovery_ed, submitted_ms = excluded.submitted_ms, ready_ms = excluded.ready_ms, completed_ms = 0, rejected_ms = 0`,
 		stmt.Account, recoveryID, stmtRaw, stateRaw, stmt.NewRecoveryEd[:], nowMs(), ready); err != nil {
 		return nil, internal(err)
+	}
+	if len(req.Msg.NewAuthorityMlkemPublicKey) == devicesec.MLKEM768PublicKeySize {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO security_recovery_pq (recovery_id, mlkem_pub) VALUES (?, ?)
+			ON CONFLICT (recovery_id) DO UPDATE SET mlkem_pub = excluded.mlkem_pub`, recoveryID, req.Msg.NewAuthorityMlkemPublicKey); err != nil {
+			return nil, internal(err)
+		}
 	}
 	authority := head.Core.AuthorityID
 	if err := tx.Commit(); err != nil {
@@ -615,6 +633,16 @@ func (rs *recoveryService) completeRecovery(ctx context.Context, req *connect.Re
 			return nil, internal(err)
 		}
 	}
+	var recMLKemPub []byte
+	if err := tx.QueryRowContext(ctx, `SELECT mlkem_pub FROM security_recovery_pq WHERE recovery_id = ?`, req.Msg.RecoveryId).Scan(&recMLKemPub); err == nil && len(recMLKemPub) == devicesec.MLKEM768PublicKeySize {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO device_pq_keys (account_id, device_id, mlkem_pub, bind_seq, bind_sig, updated_ms) VALUES (?, ?, ?, 0, X'', ?)
+			ON CONFLICT (account_id, device_id) DO UPDATE SET mlkem_pub = excluded.mlkem_pub, mldsa_pub = NULL, bind_seq = 0, bind_sig = X'', updated_ms = excluded.updated_ms`,
+			row.account, row.statement.NewMember.ID, recMLKemPub, nowMs()); err != nil {
+			return nil, internal(err)
+		}
+	} else if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return nil, internal(err)
+	}
 	res, err = tx.ExecContext(ctx, `UPDATE security_recovery SET completed_ms = ? WHERE recovery_id = ? AND completed_ms = 0 AND rejected_ms = 0`,
 		nowMs(), req.Msg.RecoveryId)
 	if err != nil {
@@ -642,6 +670,29 @@ func (rs *recoveryService) completeRecovery(ctx context.Context, req *connect.Re
 	}
 
 	return connect.NewResponse(&pb.CompleteRecoveryResponse{DeviceId: row.statement.NewAuthorityID, AccountPublicKey: acctPub}), nil
+}
+
+func (rs *recoveryService) memberMLKemKeys(ctx context.Context, account string) (map[string][]byte, error) {
+	rows, err := rs.s.store.reader.QueryContext(ctx, `SELECT device_id, mlkem_pub FROM device_pq_keys WHERE account_id = ?`, account)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out map[string][]byte
+	for rows.Next() {
+		var id string
+		var pub []byte
+		if err := rows.Scan(&id, &pub); err != nil {
+			return nil, err
+		}
+		if len(pub) == devicesec.MLKEM768PublicKeySize {
+			if out == nil {
+				out = make(map[string][]byte)
+			}
+			out[id] = pub
+		}
+	}
+	return out, rows.Err()
 }
 
 func checkRecoveryEpoch(epoch uint64) error {

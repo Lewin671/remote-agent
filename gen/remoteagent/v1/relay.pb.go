@@ -520,8 +520,11 @@ type RegisterDeviceRequest struct {
 	// ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval"), required when
 	// the account's current security head is PQ (StateVersionPQ).
 	ApprovalPqSignature []byte `protobuf:"bytes,8,opt,name=approval_pq_signature,json=approvalPqSignature,proto3" json:"approval_pq_signature,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	// Optional 1184-byte ML-KEM-768 public key of the registering device, seeded
+	// into the relay PQ key directory at registration time.
+	DeviceMlkemPublicKey []byte `protobuf:"bytes,9,opt,name=device_mlkem_public_key,json=deviceMlkemPublicKey,proto3" json:"device_mlkem_public_key,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *RegisterDeviceRequest) Reset() {
@@ -606,6 +609,13 @@ func (x *RegisterDeviceRequest) GetProtocolVersion() uint32 {
 func (x *RegisterDeviceRequest) GetApprovalPqSignature() []byte {
 	if x != nil {
 		return x.ApprovalPqSignature
+	}
+	return nil
+}
+
+func (x *RegisterDeviceRequest) GetDeviceMlkemPublicKey() []byte {
+	if x != nil {
+		return x.DeviceMlkemPublicKey
 	}
 	return nil
 }
@@ -5050,8 +5060,11 @@ type GetRecoveryContextResponse struct {
 	// The account's Ed25519 public key. The recovered client needs it to
 	// register later devices; the root key is never sent.
 	AccountPublicKey []byte `protobuf:"bytes,6,opt,name=account_public_key,json=accountPublicKey,proto3" json:"account_public_key,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// Surviving members' 1184-byte ML-KEM-768 public keys (device_id -> pubkey),
+	// verified by the recovering client against head.Core.Members[*].MLKemPubHash.
+	MemberMlkemPublicKeys map[string][]byte `protobuf:"bytes,7,rep,name=member_mlkem_public_keys,json=memberMlkemPublicKeys,proto3" json:"member_mlkem_public_keys,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *GetRecoveryContextResponse) Reset() {
@@ -5126,12 +5139,22 @@ func (x *GetRecoveryContextResponse) GetAccountPublicKey() []byte {
 	return nil
 }
 
+func (x *GetRecoveryContextResponse) GetMemberMlkemPublicKeys() map[string][]byte {
+	if x != nil {
+		return x.MemberMlkemPublicKeys
+	}
+	return nil
+}
+
 type SubmitRecoveryRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Statement     []byte                 `protobuf:"bytes,1,opt,name=statement,proto3" json:"statement,omitempty"` // canonical RecoveryStatement
-	State         []byte                 `protobuf:"bytes,2,opt,name=state,proto3" json:"state,omitempty"`         // exact new state bound by statement.StateHash
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Statement []byte                 `protobuf:"bytes,1,opt,name=statement,proto3" json:"statement,omitempty"` // canonical RecoveryStatement
+	State     []byte                 `protobuf:"bytes,2,opt,name=state,proto3" json:"state,omitempty"`         // exact new state bound by statement.StateHash
+	// Optional 1184-byte ML-KEM-768 public key of the recovered authority device,
+	// verified against statement.NewMember.MLKemPubHash and seeded on completion.
+	NewAuthorityMlkemPublicKey []byte `protobuf:"bytes,3,opt,name=new_authority_mlkem_public_key,json=newAuthorityMlkemPublicKey,proto3" json:"new_authority_mlkem_public_key,omitempty"`
+	unknownFields              protoimpl.UnknownFields
+	sizeCache                  protoimpl.SizeCache
 }
 
 func (x *SubmitRecoveryRequest) Reset() {
@@ -5174,6 +5197,13 @@ func (x *SubmitRecoveryRequest) GetStatement() []byte {
 func (x *SubmitRecoveryRequest) GetState() []byte {
 	if x != nil {
 		return x.State
+	}
+	return nil
+}
+
+func (x *SubmitRecoveryRequest) GetNewAuthorityMlkemPublicKey() []byte {
+	if x != nil {
+		return x.NewAuthorityMlkemPublicKey
 	}
 	return nil
 }
@@ -6934,7 +6964,7 @@ const file_remoteagent_v1_relay_proto_rawDesc = "" +
 	"\x11device_public_key\x18\x02 \x01(\fR\x0fdevicePublicKey\x12.\n" +
 	"\x04kind\x18\x03 \x01(\x0e2\x1a.remoteagent.v1.DeviceKindR\x04kind\x12\x1d\n" +
 	"\n" +
-	"created_ms\x18\x04 \x01(\x03R\tcreatedMs\"\xe4\x02\n" +
+	"created_ms\x18\x04 \x01(\x03R\tcreatedMs\"\x9b\x03\n" +
 	"\x15RegisterDeviceRequest\x12\"\n" +
 	"\fregistration\x18\x01 \x01(\fR\fregistration\x12\x1c\n" +
 	"\tsignature\x18\x02 \x01(\fR\tsignature\x12\x1f\n" +
@@ -6944,7 +6974,8 @@ const file_remoteagent_v1_relay_proto_rawDesc = "" +
 	"\bapproval\x18\x05 \x01(\fR\bapproval\x12-\n" +
 	"\x12approval_signature\x18\x06 \x01(\fR\x11approvalSignature\x12)\n" +
 	"\x10protocol_version\x18\a \x01(\rR\x0fprotocolVersion\x122\n" +
-	"\x15approval_pq_signature\x18\b \x01(\fR\x13approvalPqSignature\"\x1b\n" +
+	"\x15approval_pq_signature\x18\b \x01(\fR\x13approvalPqSignature\x125\n" +
+	"\x17device_mlkem_public_key\x18\t \x01(\fR\x14deviceMlkemPublicKey\"\x1b\n" +
 	"\x19GetSignupChallengeRequest\"\x82\x01\n" +
 	"\x1aGetSignupChallengeResponse\x12\x1c\n" +
 	"\tchallenge\x18\x01 \x01(\fR\tchallenge\x12'\n" +
@@ -7269,7 +7300,7 @@ const file_remoteagent_v1_relay_proto_rawDesc = "" +
 	"\vrecovery_id\x18\x02 \x01(\tR\n" +
 	"recoveryId\x12\x1c\n" +
 	"\tchallenge\x18\x03 \x01(\fR\tchallenge\x12\x1c\n" +
-	"\tsignature\x18\x04 \x01(\fR\tsignature\"\x91\x03\n" +
+	"\tsignature\x18\x04 \x01(\fR\tsignature\"\xdb\x04\n" +
 	"\x1aGetRecoveryContextResponse\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\tR\taccountId\x125\n" +
@@ -7278,16 +7309,21 @@ const file_remoteagent_v1_relay_proto_rawDesc = "" +
 	"\bready_ms\x18\x04 \x01(\x04R\areadyMs\x12\x1f\n" +
 	"\vrecovery_id\x18\x05 \x01(\tR\n" +
 	"recoveryId\x12,\n" +
-	"\x12account_public_key\x18\x06 \x01(\fR\x10accountPublicKey\"k\n" +
+	"\x12account_public_key\x18\x06 \x01(\fR\x10accountPublicKey\x12~\n" +
+	"\x18member_mlkem_public_keys\x18\a \x03(\v2E.remoteagent.v1.GetRecoveryContextResponse.MemberMlkemPublicKeysEntryR\x15memberMlkemPublicKeys\x1aH\n" +
+	"\x1aMemberMlkemPublicKeysEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\fR\x05value:\x028\x01\"k\n" +
 	"\x05Phase\x12\x15\n" +
 	"\x11PHASE_UNSPECIFIED\x10\x00\x12\x11\n" +
 	"\rPHASE_PENDING\x10\x01\x12\x0f\n" +
 	"\vPHASE_READY\x10\x02\x12\x12\n" +
 	"\x0ePHASE_REJECTED\x10\x03\x12\x13\n" +
-	"\x0fPHASE_PUBLISHED\x10\x04\"K\n" +
+	"\x0fPHASE_PUBLISHED\x10\x04\"\x8f\x01\n" +
 	"\x15SubmitRecoveryRequest\x12\x1c\n" +
 	"\tstatement\x18\x01 \x01(\fR\tstatement\x12\x14\n" +
-	"\x05state\x18\x02 \x01(\fR\x05state\"T\n" +
+	"\x05state\x18\x02 \x01(\fR\x05state\x12B\n" +
+	"\x1enew_authority_mlkem_public_key\x18\x03 \x01(\fR\x1anewAuthorityMlkemPublicKey\"T\n" +
 	"\x16SubmitRecoveryResponse\x12\x1f\n" +
 	"\vrecovery_id\x18\x01 \x01(\tR\n" +
 	"recoveryId\x12\x19\n" +
@@ -7523,7 +7559,7 @@ func file_remoteagent_v1_relay_proto_rawDescGZIP() []byte {
 }
 
 var file_remoteagent_v1_relay_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
-var file_remoteagent_v1_relay_proto_msgTypes = make([]protoimpl.MessageInfo, 106)
+var file_remoteagent_v1_relay_proto_msgTypes = make([]protoimpl.MessageInfo, 107)
 var file_remoteagent_v1_relay_proto_goTypes = []any{
 	(DeviceKind)(0),                       // 0: remoteagent.v1.DeviceKind
 	(PairingState)(0),                     // 1: remoteagent.v1.PairingState
@@ -7637,47 +7673,48 @@ var file_remoteagent_v1_relay_proto_goTypes = []any{
 	(*DeleteAccountRequest)(nil),          // 109: remoteagent.v1.DeleteAccountRequest
 	(*DeleteAccountResponse)(nil),         // 110: remoteagent.v1.DeleteAccountResponse
 	(*RelayErrorDetail)(nil),              // 111: remoteagent.v1.RelayErrorDetail
-	(*Envelope)(nil),                      // 112: remoteagent.v1.Envelope
-	(*DirectedPeerFrame)(nil),             // 113: remoteagent.v1.DirectedPeerFrame
-	(*PeerFrameDelivery)(nil),             // 114: remoteagent.v1.PeerFrameDelivery
-	(*PeerFrameResult)(nil),               // 115: remoteagent.v1.PeerFrameResult
+	nil,                                   // 112: remoteagent.v1.GetRecoveryContextResponse.MemberMlkemPublicKeysEntry
+	(*Envelope)(nil),                      // 113: remoteagent.v1.Envelope
+	(*DirectedPeerFrame)(nil),             // 114: remoteagent.v1.DirectedPeerFrame
+	(*PeerFrameDelivery)(nil),             // 115: remoteagent.v1.PeerFrameDelivery
+	(*PeerFrameResult)(nil),               // 116: remoteagent.v1.PeerFrameResult
 }
 var file_remoteagent_v1_relay_proto_depIdxs = []int32{
 	0,   // 0: remoteagent.v1.DeviceRegistration.kind:type_name -> remoteagent.v1.DeviceKind
 	10,  // 1: remoteagent.v1.RegisterDeviceRequest.signup_proof:type_name -> remoteagent.v1.SignupProof
 	0,   // 2: remoteagent.v1.PairApproval.candidate_kind:type_name -> remoteagent.v1.DeviceKind
 	0,   // 3: remoteagent.v1.JoinPairingRequest.joiner_kind:type_name -> remoteagent.v1.DeviceKind
-	112, // 4: remoteagent.v1.GetPairingRequest.joiner_meta:type_name -> remoteagent.v1.Envelope
+	113, // 4: remoteagent.v1.GetPairingRequest.joiner_meta:type_name -> remoteagent.v1.Envelope
 	1,   // 5: remoteagent.v1.GetPairingResponse.state:type_name -> remoteagent.v1.PairingState
 	0,   // 6: remoteagent.v1.GetPairingResponse.joiner_kind:type_name -> remoteagent.v1.DeviceKind
-	112, // 7: remoteagent.v1.GetPairingResponse.payload:type_name -> remoteagent.v1.Envelope
-	112, // 8: remoteagent.v1.GetPairingResponse.joiner_meta:type_name -> remoteagent.v1.Envelope
-	112, // 9: remoteagent.v1.ApprovePairingRequest.payload:type_name -> remoteagent.v1.Envelope
-	112, // 10: remoteagent.v1.Machine.meta:type_name -> remoteagent.v1.Envelope
-	112, // 11: remoteagent.v1.RemoteSession.key:type_name -> remoteagent.v1.Envelope
-	112, // 12: remoteagent.v1.RemoteSession.meta:type_name -> remoteagent.v1.Envelope
-	112, // 13: remoteagent.v1.StoredEvent.envelope:type_name -> remoteagent.v1.Envelope
+	113, // 7: remoteagent.v1.GetPairingResponse.payload:type_name -> remoteagent.v1.Envelope
+	113, // 8: remoteagent.v1.GetPairingResponse.joiner_meta:type_name -> remoteagent.v1.Envelope
+	113, // 9: remoteagent.v1.ApprovePairingRequest.payload:type_name -> remoteagent.v1.Envelope
+	113, // 10: remoteagent.v1.Machine.meta:type_name -> remoteagent.v1.Envelope
+	113, // 11: remoteagent.v1.RemoteSession.key:type_name -> remoteagent.v1.Envelope
+	113, // 12: remoteagent.v1.RemoteSession.meta:type_name -> remoteagent.v1.Envelope
+	113, // 13: remoteagent.v1.StoredEvent.envelope:type_name -> remoteagent.v1.Envelope
 	31,  // 14: remoteagent.v1.ListMachinesResponse.machines:type_name -> remoteagent.v1.Machine
 	33,  // 15: remoteagent.v1.ListRemoteSessionsRequest.after:type_name -> remoteagent.v1.SessionCursor
 	32,  // 16: remoteagent.v1.ListRemoteSessionsResponse.sessions:type_name -> remoteagent.v1.RemoteSession
 	33,  // 17: remoteagent.v1.ListRemoteSessionsResponse.next:type_name -> remoteagent.v1.SessionCursor
 	34,  // 18: remoteagent.v1.GetEventsResponse.events:type_name -> remoteagent.v1.StoredEvent
-	112, // 19: remoteagent.v1.GetEventsResponse.session_snapshot:type_name -> remoteagent.v1.Envelope
-	112, // 20: remoteagent.v1.ForwardRequest.command:type_name -> remoteagent.v1.Envelope
-	112, // 21: remoteagent.v1.ForwardResponse.result:type_name -> remoteagent.v1.Envelope
-	112, // 22: remoteagent.v1.PutMachineRequest.meta:type_name -> remoteagent.v1.Envelope
-	112, // 23: remoteagent.v1.PutSessionRequest.key:type_name -> remoteagent.v1.Envelope
-	112, // 24: remoteagent.v1.PutSessionRequest.meta:type_name -> remoteagent.v1.Envelope
+	113, // 19: remoteagent.v1.GetEventsResponse.session_snapshot:type_name -> remoteagent.v1.Envelope
+	113, // 20: remoteagent.v1.ForwardRequest.command:type_name -> remoteagent.v1.Envelope
+	113, // 21: remoteagent.v1.ForwardResponse.result:type_name -> remoteagent.v1.Envelope
+	113, // 22: remoteagent.v1.PutMachineRequest.meta:type_name -> remoteagent.v1.Envelope
+	113, // 23: remoteagent.v1.PutSessionRequest.key:type_name -> remoteagent.v1.Envelope
+	113, // 24: remoteagent.v1.PutSessionRequest.meta:type_name -> remoteagent.v1.Envelope
 	34,  // 25: remoteagent.v1.UploadEventsRequest.events:type_name -> remoteagent.v1.StoredEvent
-	112, // 26: remoteagent.v1.UploadEventsRequest.session_snapshot:type_name -> remoteagent.v1.Envelope
+	113, // 26: remoteagent.v1.UploadEventsRequest.session_snapshot:type_name -> remoteagent.v1.Envelope
 	51,  // 27: remoteagent.v1.ListSessionHeadsResponse.sessions:type_name -> remoteagent.v1.SessionHead
 	53,  // 28: remoteagent.v1.PeerFrame.hello:type_name -> remoteagent.v1.StreamHello
 	63,  // 29: remoteagent.v1.PeerFrame.forward_reply:type_name -> remoteagent.v1.ForwardReply
-	113, // 30: remoteagent.v1.PeerFrame.directed_peer_frame:type_name -> remoteagent.v1.DirectedPeerFrame
+	114, // 30: remoteagent.v1.PeerFrame.directed_peer_frame:type_name -> remoteagent.v1.DirectedPeerFrame
 	57,  // 31: remoteagent.v1.ServerFrame.ready:type_name -> remoteagent.v1.Ready
 	56,  // 32: remoteagent.v1.ServerFrame.heartbeat:type_name -> remoteagent.v1.Heartbeat
-	114, // 33: remoteagent.v1.ServerFrame.peer_frame_delivery:type_name -> remoteagent.v1.PeerFrameDelivery
-	115, // 34: remoteagent.v1.ServerFrame.peer_frame_result:type_name -> remoteagent.v1.PeerFrameResult
+	115, // 33: remoteagent.v1.ServerFrame.peer_frame_delivery:type_name -> remoteagent.v1.PeerFrameDelivery
+	116, // 34: remoteagent.v1.ServerFrame.peer_frame_result:type_name -> remoteagent.v1.PeerFrameResult
 	58,  // 35: remoteagent.v1.ServerFrame.events_appended:type_name -> remoteagent.v1.EventsAppended
 	59,  // 36: remoteagent.v1.ServerFrame.session_updated:type_name -> remoteagent.v1.SessionUpdated
 	60,  // 37: remoteagent.v1.ServerFrame.machine_updated:type_name -> remoteagent.v1.MachineUpdated
@@ -7689,114 +7726,115 @@ var file_remoteagent_v1_relay_proto_depIdxs = []int32{
 	34,  // 43: remoteagent.v1.EventsAppended.events:type_name -> remoteagent.v1.StoredEvent
 	32,  // 44: remoteagent.v1.SessionUpdated.session:type_name -> remoteagent.v1.RemoteSession
 	31,  // 45: remoteagent.v1.MachineUpdated.machine:type_name -> remoteagent.v1.Machine
-	112, // 46: remoteagent.v1.ForwardCall.command:type_name -> remoteagent.v1.Envelope
-	112, // 47: remoteagent.v1.ForwardReply.result:type_name -> remoteagent.v1.Envelope
+	113, // 46: remoteagent.v1.ForwardCall.command:type_name -> remoteagent.v1.Envelope
+	113, // 47: remoteagent.v1.ForwardReply.result:type_name -> remoteagent.v1.Envelope
 	2,   // 48: remoteagent.v1.SetPushSubscriptionRequest.kinds:type_name -> remoteagent.v1.NotifyKind
 	71,  // 49: remoteagent.v1.PutSecurityStateRequest.states:type_name -> remoteagent.v1.SecurityState
 	71,  // 50: remoteagent.v1.GetSecurityStatesResponse.states:type_name -> remoteagent.v1.SecurityState
 	71,  // 51: remoteagent.v1.GetRecoveryContextResponse.states:type_name -> remoteagent.v1.SecurityState
 	5,   // 52: remoteagent.v1.GetRecoveryContextResponse.phase:type_name -> remoteagent.v1.GetRecoveryContextResponse.Phase
-	2,   // 53: remoteagent.v1.NotifyRequest.kind:type_name -> remoteagent.v1.NotifyKind
-	112, // 54: remoteagent.v1.NotifyRequest.content:type_name -> remoteagent.v1.Envelope
-	3,   // 55: remoteagent.v1.SetPushTargetRequest.type:type_name -> remoteagent.v1.PushType
-	2,   // 56: remoteagent.v1.SetPushTargetRequest.kinds:type_name -> remoteagent.v1.NotifyKind
-	112, // 57: remoteagent.v1.GetImageResponse.image:type_name -> remoteagent.v1.Envelope
-	112, // 58: remoteagent.v1.PutImageRequest.image:type_name -> remoteagent.v1.Envelope
-	0,   // 59: remoteagent.v1.Device.kind:type_name -> remoteagent.v1.DeviceKind
-	112, // 60: remoteagent.v1.Device.meta:type_name -> remoteagent.v1.Envelope
-	92,  // 61: remoteagent.v1.ListDevicesResponse.devices:type_name -> remoteagent.v1.Device
-	112, // 62: remoteagent.v1.PutDeviceMetaRequest.meta:type_name -> remoteagent.v1.Envelope
-	92,  // 63: remoteagent.v1.PutDeviceMetaResponse.device:type_name -> remoteagent.v1.Device
-	112, // 64: remoteagent.v1.AccountPrefsObject.envelope:type_name -> remoteagent.v1.Envelope
-	99,  // 65: remoteagent.v1.GetAccountPrefsResponse.object:type_name -> remoteagent.v1.AccountPrefsObject
-	112, // 66: remoteagent.v1.PutAccountPrefsRequest.envelope:type_name -> remoteagent.v1.Envelope
-	99,  // 67: remoteagent.v1.PutAccountPrefsResponse.object:type_name -> remoteagent.v1.AccountPrefsObject
-	99,  // 68: remoteagent.v1.AccountPrefsUpdated.object:type_name -> remoteagent.v1.AccountPrefsObject
-	92,  // 69: remoteagent.v1.DeviceUpdated.device:type_name -> remoteagent.v1.Device
-	4,   // 70: remoteagent.v1.RelayErrorDetail.reason:type_name -> remoteagent.v1.RelayErrorReason
-	7,   // 71: remoteagent.v1.AuthService.RegisterDevice:input_type -> remoteagent.v1.RegisterDeviceRequest
-	12,  // 72: remoteagent.v1.AuthService.GetChallenge:input_type -> remoteagent.v1.GetChallengeRequest
-	14,  // 73: remoteagent.v1.AuthService.Login:input_type -> remoteagent.v1.LoginRequest
-	8,   // 74: remoteagent.v1.AuthService.GetSignupChallenge:input_type -> remoteagent.v1.GetSignupChallengeRequest
-	19,  // 75: remoteagent.v1.PairingService.PeekPairing:input_type -> remoteagent.v1.PeekPairingRequest
-	16,  // 76: remoteagent.v1.PairingService.CreatePairing:input_type -> remoteagent.v1.CreatePairingRequest
-	21,  // 77: remoteagent.v1.PairingService.JoinPairing:input_type -> remoteagent.v1.JoinPairingRequest
-	23,  // 78: remoteagent.v1.PairingService.GetPairing:input_type -> remoteagent.v1.GetPairingRequest
-	25,  // 79: remoteagent.v1.PairingService.RevealPairing:input_type -> remoteagent.v1.RevealPairingRequest
-	27,  // 80: remoteagent.v1.PairingService.ApprovePairing:input_type -> remoteagent.v1.ApprovePairingRequest
-	29,  // 81: remoteagent.v1.PairingService.CancelPairing:input_type -> remoteagent.v1.CancelPairingRequest
-	35,  // 82: remoteagent.v1.ClientService.ListMachines:input_type -> remoteagent.v1.ListMachinesRequest
-	37,  // 83: remoteagent.v1.ClientService.ListRemoteSessions:input_type -> remoteagent.v1.ListRemoteSessionsRequest
-	39,  // 84: remoteagent.v1.ClientService.GetEvents:input_type -> remoteagent.v1.GetEventsRequest
-	41,  // 85: remoteagent.v1.ClientService.Forward:input_type -> remoteagent.v1.ForwardRequest
-	65,  // 86: remoteagent.v1.ClientService.GetPushKey:input_type -> remoteagent.v1.GetPushKeyRequest
-	67,  // 87: remoteagent.v1.ClientService.SetPushSubscription:input_type -> remoteagent.v1.SetPushSubscriptionRequest
-	85,  // 88: remoteagent.v1.ClientService.SetPushTarget:input_type -> remoteagent.v1.SetPushTargetRequest
-	88,  // 89: remoteagent.v1.ClientService.GetImage:input_type -> remoteagent.v1.GetImageRequest
-	93,  // 90: remoteagent.v1.ClientService.ListDevices:input_type -> remoteagent.v1.ListDevicesRequest
-	97,  // 91: remoteagent.v1.ClientService.PutDeviceMeta:input_type -> remoteagent.v1.PutDeviceMetaRequest
-	100, // 92: remoteagent.v1.ClientService.GetAccountPrefs:input_type -> remoteagent.v1.GetAccountPrefsRequest
-	102, // 93: remoteagent.v1.ClientService.PutAccountPrefs:input_type -> remoteagent.v1.PutAccountPrefsRequest
-	69,  // 94: remoteagent.v1.ClientService.PinSecurityDomain:input_type -> remoteagent.v1.PinSecurityDomainRequest
-	72,  // 95: remoteagent.v1.ClientService.PutSecurityState:input_type -> remoteagent.v1.PutSecurityStateRequest
-	74,  // 96: remoteagent.v1.ClientService.GetSecurityStates:input_type -> remoteagent.v1.GetSecurityStatesRequest
-	107, // 97: remoteagent.v1.ClientService.DeleteMachineRecords:input_type -> remoteagent.v1.DeleteMachineRecordsRequest
-	109, // 98: remoteagent.v1.ClientService.DeleteAccount:input_type -> remoteagent.v1.DeleteAccountRequest
-	95,  // 99: remoteagent.v1.ClientService.PutDevicePQKeys:input_type -> remoteagent.v1.PutDevicePQKeysRequest
-	44,  // 100: remoteagent.v1.MachineService.PutMachine:input_type -> remoteagent.v1.PutMachineRequest
-	46,  // 101: remoteagent.v1.MachineService.PutSession:input_type -> remoteagent.v1.PutSessionRequest
-	48,  // 102: remoteagent.v1.MachineService.UploadEvents:input_type -> remoteagent.v1.UploadEventsRequest
-	50,  // 103: remoteagent.v1.MachineService.ListSessionHeads:input_type -> remoteagent.v1.ListSessionHeadsRequest
-	84,  // 104: remoteagent.v1.MachineService.Notify:input_type -> remoteagent.v1.NotifyRequest
-	90,  // 105: remoteagent.v1.MachineService.PutImage:input_type -> remoteagent.v1.PutImageRequest
-	76,  // 106: remoteagent.v1.RecoveryService.GetRecoveryChallenge:input_type -> remoteagent.v1.GetRecoveryChallengeRequest
-	78,  // 107: remoteagent.v1.RecoveryService.GetRecoveryContext:input_type -> remoteagent.v1.GetRecoveryContextRequest
-	80,  // 108: remoteagent.v1.RecoveryService.SubmitRecovery:input_type -> remoteagent.v1.SubmitRecoveryRequest
-	82,  // 109: remoteagent.v1.RecoveryService.CompleteRecovery:input_type -> remoteagent.v1.CompleteRecoveryRequest
-	11,  // 110: remoteagent.v1.AuthService.RegisterDevice:output_type -> remoteagent.v1.RegisterDeviceResponse
-	13,  // 111: remoteagent.v1.AuthService.GetChallenge:output_type -> remoteagent.v1.GetChallengeResponse
-	15,  // 112: remoteagent.v1.AuthService.Login:output_type -> remoteagent.v1.LoginResponse
-	9,   // 113: remoteagent.v1.AuthService.GetSignupChallenge:output_type -> remoteagent.v1.GetSignupChallengeResponse
-	20,  // 114: remoteagent.v1.PairingService.PeekPairing:output_type -> remoteagent.v1.PeekPairingResponse
-	17,  // 115: remoteagent.v1.PairingService.CreatePairing:output_type -> remoteagent.v1.CreatePairingResponse
-	22,  // 116: remoteagent.v1.PairingService.JoinPairing:output_type -> remoteagent.v1.JoinPairingResponse
-	24,  // 117: remoteagent.v1.PairingService.GetPairing:output_type -> remoteagent.v1.GetPairingResponse
-	26,  // 118: remoteagent.v1.PairingService.RevealPairing:output_type -> remoteagent.v1.RevealPairingResponse
-	28,  // 119: remoteagent.v1.PairingService.ApprovePairing:output_type -> remoteagent.v1.ApprovePairingResponse
-	30,  // 120: remoteagent.v1.PairingService.CancelPairing:output_type -> remoteagent.v1.CancelPairingResponse
-	36,  // 121: remoteagent.v1.ClientService.ListMachines:output_type -> remoteagent.v1.ListMachinesResponse
-	38,  // 122: remoteagent.v1.ClientService.ListRemoteSessions:output_type -> remoteagent.v1.ListRemoteSessionsResponse
-	40,  // 123: remoteagent.v1.ClientService.GetEvents:output_type -> remoteagent.v1.GetEventsResponse
-	42,  // 124: remoteagent.v1.ClientService.Forward:output_type -> remoteagent.v1.ForwardResponse
-	66,  // 125: remoteagent.v1.ClientService.GetPushKey:output_type -> remoteagent.v1.GetPushKeyResponse
-	68,  // 126: remoteagent.v1.ClientService.SetPushSubscription:output_type -> remoteagent.v1.SetPushSubscriptionResponse
-	86,  // 127: remoteagent.v1.ClientService.SetPushTarget:output_type -> remoteagent.v1.SetPushTargetResponse
-	89,  // 128: remoteagent.v1.ClientService.GetImage:output_type -> remoteagent.v1.GetImageResponse
-	94,  // 129: remoteagent.v1.ClientService.ListDevices:output_type -> remoteagent.v1.ListDevicesResponse
-	98,  // 130: remoteagent.v1.ClientService.PutDeviceMeta:output_type -> remoteagent.v1.PutDeviceMetaResponse
-	101, // 131: remoteagent.v1.ClientService.GetAccountPrefs:output_type -> remoteagent.v1.GetAccountPrefsResponse
-	103, // 132: remoteagent.v1.ClientService.PutAccountPrefs:output_type -> remoteagent.v1.PutAccountPrefsResponse
-	70,  // 133: remoteagent.v1.ClientService.PinSecurityDomain:output_type -> remoteagent.v1.PinSecurityDomainResponse
-	73,  // 134: remoteagent.v1.ClientService.PutSecurityState:output_type -> remoteagent.v1.PutSecurityStateResponse
-	75,  // 135: remoteagent.v1.ClientService.GetSecurityStates:output_type -> remoteagent.v1.GetSecurityStatesResponse
-	108, // 136: remoteagent.v1.ClientService.DeleteMachineRecords:output_type -> remoteagent.v1.DeleteMachineRecordsResponse
-	110, // 137: remoteagent.v1.ClientService.DeleteAccount:output_type -> remoteagent.v1.DeleteAccountResponse
-	96,  // 138: remoteagent.v1.ClientService.PutDevicePQKeys:output_type -> remoteagent.v1.PutDevicePQKeysResponse
-	45,  // 139: remoteagent.v1.MachineService.PutMachine:output_type -> remoteagent.v1.PutMachineResponse
-	47,  // 140: remoteagent.v1.MachineService.PutSession:output_type -> remoteagent.v1.PutSessionResponse
-	49,  // 141: remoteagent.v1.MachineService.UploadEvents:output_type -> remoteagent.v1.UploadEventsResponse
-	52,  // 142: remoteagent.v1.MachineService.ListSessionHeads:output_type -> remoteagent.v1.ListSessionHeadsResponse
-	87,  // 143: remoteagent.v1.MachineService.Notify:output_type -> remoteagent.v1.NotifyResponse
-	91,  // 144: remoteagent.v1.MachineService.PutImage:output_type -> remoteagent.v1.PutImageResponse
-	77,  // 145: remoteagent.v1.RecoveryService.GetRecoveryChallenge:output_type -> remoteagent.v1.GetRecoveryChallengeResponse
-	79,  // 146: remoteagent.v1.RecoveryService.GetRecoveryContext:output_type -> remoteagent.v1.GetRecoveryContextResponse
-	81,  // 147: remoteagent.v1.RecoveryService.SubmitRecovery:output_type -> remoteagent.v1.SubmitRecoveryResponse
-	83,  // 148: remoteagent.v1.RecoveryService.CompleteRecovery:output_type -> remoteagent.v1.CompleteRecoveryResponse
-	110, // [110:149] is the sub-list for method output_type
-	71,  // [71:110] is the sub-list for method input_type
-	71,  // [71:71] is the sub-list for extension type_name
-	71,  // [71:71] is the sub-list for extension extendee
-	0,   // [0:71] is the sub-list for field type_name
+	112, // 53: remoteagent.v1.GetRecoveryContextResponse.member_mlkem_public_keys:type_name -> remoteagent.v1.GetRecoveryContextResponse.MemberMlkemPublicKeysEntry
+	2,   // 54: remoteagent.v1.NotifyRequest.kind:type_name -> remoteagent.v1.NotifyKind
+	113, // 55: remoteagent.v1.NotifyRequest.content:type_name -> remoteagent.v1.Envelope
+	3,   // 56: remoteagent.v1.SetPushTargetRequest.type:type_name -> remoteagent.v1.PushType
+	2,   // 57: remoteagent.v1.SetPushTargetRequest.kinds:type_name -> remoteagent.v1.NotifyKind
+	113, // 58: remoteagent.v1.GetImageResponse.image:type_name -> remoteagent.v1.Envelope
+	113, // 59: remoteagent.v1.PutImageRequest.image:type_name -> remoteagent.v1.Envelope
+	0,   // 60: remoteagent.v1.Device.kind:type_name -> remoteagent.v1.DeviceKind
+	113, // 61: remoteagent.v1.Device.meta:type_name -> remoteagent.v1.Envelope
+	92,  // 62: remoteagent.v1.ListDevicesResponse.devices:type_name -> remoteagent.v1.Device
+	113, // 63: remoteagent.v1.PutDeviceMetaRequest.meta:type_name -> remoteagent.v1.Envelope
+	92,  // 64: remoteagent.v1.PutDeviceMetaResponse.device:type_name -> remoteagent.v1.Device
+	113, // 65: remoteagent.v1.AccountPrefsObject.envelope:type_name -> remoteagent.v1.Envelope
+	99,  // 66: remoteagent.v1.GetAccountPrefsResponse.object:type_name -> remoteagent.v1.AccountPrefsObject
+	113, // 67: remoteagent.v1.PutAccountPrefsRequest.envelope:type_name -> remoteagent.v1.Envelope
+	99,  // 68: remoteagent.v1.PutAccountPrefsResponse.object:type_name -> remoteagent.v1.AccountPrefsObject
+	99,  // 69: remoteagent.v1.AccountPrefsUpdated.object:type_name -> remoteagent.v1.AccountPrefsObject
+	92,  // 70: remoteagent.v1.DeviceUpdated.device:type_name -> remoteagent.v1.Device
+	4,   // 71: remoteagent.v1.RelayErrorDetail.reason:type_name -> remoteagent.v1.RelayErrorReason
+	7,   // 72: remoteagent.v1.AuthService.RegisterDevice:input_type -> remoteagent.v1.RegisterDeviceRequest
+	12,  // 73: remoteagent.v1.AuthService.GetChallenge:input_type -> remoteagent.v1.GetChallengeRequest
+	14,  // 74: remoteagent.v1.AuthService.Login:input_type -> remoteagent.v1.LoginRequest
+	8,   // 75: remoteagent.v1.AuthService.GetSignupChallenge:input_type -> remoteagent.v1.GetSignupChallengeRequest
+	19,  // 76: remoteagent.v1.PairingService.PeekPairing:input_type -> remoteagent.v1.PeekPairingRequest
+	16,  // 77: remoteagent.v1.PairingService.CreatePairing:input_type -> remoteagent.v1.CreatePairingRequest
+	21,  // 78: remoteagent.v1.PairingService.JoinPairing:input_type -> remoteagent.v1.JoinPairingRequest
+	23,  // 79: remoteagent.v1.PairingService.GetPairing:input_type -> remoteagent.v1.GetPairingRequest
+	25,  // 80: remoteagent.v1.PairingService.RevealPairing:input_type -> remoteagent.v1.RevealPairingRequest
+	27,  // 81: remoteagent.v1.PairingService.ApprovePairing:input_type -> remoteagent.v1.ApprovePairingRequest
+	29,  // 82: remoteagent.v1.PairingService.CancelPairing:input_type -> remoteagent.v1.CancelPairingRequest
+	35,  // 83: remoteagent.v1.ClientService.ListMachines:input_type -> remoteagent.v1.ListMachinesRequest
+	37,  // 84: remoteagent.v1.ClientService.ListRemoteSessions:input_type -> remoteagent.v1.ListRemoteSessionsRequest
+	39,  // 85: remoteagent.v1.ClientService.GetEvents:input_type -> remoteagent.v1.GetEventsRequest
+	41,  // 86: remoteagent.v1.ClientService.Forward:input_type -> remoteagent.v1.ForwardRequest
+	65,  // 87: remoteagent.v1.ClientService.GetPushKey:input_type -> remoteagent.v1.GetPushKeyRequest
+	67,  // 88: remoteagent.v1.ClientService.SetPushSubscription:input_type -> remoteagent.v1.SetPushSubscriptionRequest
+	85,  // 89: remoteagent.v1.ClientService.SetPushTarget:input_type -> remoteagent.v1.SetPushTargetRequest
+	88,  // 90: remoteagent.v1.ClientService.GetImage:input_type -> remoteagent.v1.GetImageRequest
+	93,  // 91: remoteagent.v1.ClientService.ListDevices:input_type -> remoteagent.v1.ListDevicesRequest
+	97,  // 92: remoteagent.v1.ClientService.PutDeviceMeta:input_type -> remoteagent.v1.PutDeviceMetaRequest
+	100, // 93: remoteagent.v1.ClientService.GetAccountPrefs:input_type -> remoteagent.v1.GetAccountPrefsRequest
+	102, // 94: remoteagent.v1.ClientService.PutAccountPrefs:input_type -> remoteagent.v1.PutAccountPrefsRequest
+	69,  // 95: remoteagent.v1.ClientService.PinSecurityDomain:input_type -> remoteagent.v1.PinSecurityDomainRequest
+	72,  // 96: remoteagent.v1.ClientService.PutSecurityState:input_type -> remoteagent.v1.PutSecurityStateRequest
+	74,  // 97: remoteagent.v1.ClientService.GetSecurityStates:input_type -> remoteagent.v1.GetSecurityStatesRequest
+	107, // 98: remoteagent.v1.ClientService.DeleteMachineRecords:input_type -> remoteagent.v1.DeleteMachineRecordsRequest
+	109, // 99: remoteagent.v1.ClientService.DeleteAccount:input_type -> remoteagent.v1.DeleteAccountRequest
+	95,  // 100: remoteagent.v1.ClientService.PutDevicePQKeys:input_type -> remoteagent.v1.PutDevicePQKeysRequest
+	44,  // 101: remoteagent.v1.MachineService.PutMachine:input_type -> remoteagent.v1.PutMachineRequest
+	46,  // 102: remoteagent.v1.MachineService.PutSession:input_type -> remoteagent.v1.PutSessionRequest
+	48,  // 103: remoteagent.v1.MachineService.UploadEvents:input_type -> remoteagent.v1.UploadEventsRequest
+	50,  // 104: remoteagent.v1.MachineService.ListSessionHeads:input_type -> remoteagent.v1.ListSessionHeadsRequest
+	84,  // 105: remoteagent.v1.MachineService.Notify:input_type -> remoteagent.v1.NotifyRequest
+	90,  // 106: remoteagent.v1.MachineService.PutImage:input_type -> remoteagent.v1.PutImageRequest
+	76,  // 107: remoteagent.v1.RecoveryService.GetRecoveryChallenge:input_type -> remoteagent.v1.GetRecoveryChallengeRequest
+	78,  // 108: remoteagent.v1.RecoveryService.GetRecoveryContext:input_type -> remoteagent.v1.GetRecoveryContextRequest
+	80,  // 109: remoteagent.v1.RecoveryService.SubmitRecovery:input_type -> remoteagent.v1.SubmitRecoveryRequest
+	82,  // 110: remoteagent.v1.RecoveryService.CompleteRecovery:input_type -> remoteagent.v1.CompleteRecoveryRequest
+	11,  // 111: remoteagent.v1.AuthService.RegisterDevice:output_type -> remoteagent.v1.RegisterDeviceResponse
+	13,  // 112: remoteagent.v1.AuthService.GetChallenge:output_type -> remoteagent.v1.GetChallengeResponse
+	15,  // 113: remoteagent.v1.AuthService.Login:output_type -> remoteagent.v1.LoginResponse
+	9,   // 114: remoteagent.v1.AuthService.GetSignupChallenge:output_type -> remoteagent.v1.GetSignupChallengeResponse
+	20,  // 115: remoteagent.v1.PairingService.PeekPairing:output_type -> remoteagent.v1.PeekPairingResponse
+	17,  // 116: remoteagent.v1.PairingService.CreatePairing:output_type -> remoteagent.v1.CreatePairingResponse
+	22,  // 117: remoteagent.v1.PairingService.JoinPairing:output_type -> remoteagent.v1.JoinPairingResponse
+	24,  // 118: remoteagent.v1.PairingService.GetPairing:output_type -> remoteagent.v1.GetPairingResponse
+	26,  // 119: remoteagent.v1.PairingService.RevealPairing:output_type -> remoteagent.v1.RevealPairingResponse
+	28,  // 120: remoteagent.v1.PairingService.ApprovePairing:output_type -> remoteagent.v1.ApprovePairingResponse
+	30,  // 121: remoteagent.v1.PairingService.CancelPairing:output_type -> remoteagent.v1.CancelPairingResponse
+	36,  // 122: remoteagent.v1.ClientService.ListMachines:output_type -> remoteagent.v1.ListMachinesResponse
+	38,  // 123: remoteagent.v1.ClientService.ListRemoteSessions:output_type -> remoteagent.v1.ListRemoteSessionsResponse
+	40,  // 124: remoteagent.v1.ClientService.GetEvents:output_type -> remoteagent.v1.GetEventsResponse
+	42,  // 125: remoteagent.v1.ClientService.Forward:output_type -> remoteagent.v1.ForwardResponse
+	66,  // 126: remoteagent.v1.ClientService.GetPushKey:output_type -> remoteagent.v1.GetPushKeyResponse
+	68,  // 127: remoteagent.v1.ClientService.SetPushSubscription:output_type -> remoteagent.v1.SetPushSubscriptionResponse
+	86,  // 128: remoteagent.v1.ClientService.SetPushTarget:output_type -> remoteagent.v1.SetPushTargetResponse
+	89,  // 129: remoteagent.v1.ClientService.GetImage:output_type -> remoteagent.v1.GetImageResponse
+	94,  // 130: remoteagent.v1.ClientService.ListDevices:output_type -> remoteagent.v1.ListDevicesResponse
+	98,  // 131: remoteagent.v1.ClientService.PutDeviceMeta:output_type -> remoteagent.v1.PutDeviceMetaResponse
+	101, // 132: remoteagent.v1.ClientService.GetAccountPrefs:output_type -> remoteagent.v1.GetAccountPrefsResponse
+	103, // 133: remoteagent.v1.ClientService.PutAccountPrefs:output_type -> remoteagent.v1.PutAccountPrefsResponse
+	70,  // 134: remoteagent.v1.ClientService.PinSecurityDomain:output_type -> remoteagent.v1.PinSecurityDomainResponse
+	73,  // 135: remoteagent.v1.ClientService.PutSecurityState:output_type -> remoteagent.v1.PutSecurityStateResponse
+	75,  // 136: remoteagent.v1.ClientService.GetSecurityStates:output_type -> remoteagent.v1.GetSecurityStatesResponse
+	108, // 137: remoteagent.v1.ClientService.DeleteMachineRecords:output_type -> remoteagent.v1.DeleteMachineRecordsResponse
+	110, // 138: remoteagent.v1.ClientService.DeleteAccount:output_type -> remoteagent.v1.DeleteAccountResponse
+	96,  // 139: remoteagent.v1.ClientService.PutDevicePQKeys:output_type -> remoteagent.v1.PutDevicePQKeysResponse
+	45,  // 140: remoteagent.v1.MachineService.PutMachine:output_type -> remoteagent.v1.PutMachineResponse
+	47,  // 141: remoteagent.v1.MachineService.PutSession:output_type -> remoteagent.v1.PutSessionResponse
+	49,  // 142: remoteagent.v1.MachineService.UploadEvents:output_type -> remoteagent.v1.UploadEventsResponse
+	52,  // 143: remoteagent.v1.MachineService.ListSessionHeads:output_type -> remoteagent.v1.ListSessionHeadsResponse
+	87,  // 144: remoteagent.v1.MachineService.Notify:output_type -> remoteagent.v1.NotifyResponse
+	91,  // 145: remoteagent.v1.MachineService.PutImage:output_type -> remoteagent.v1.PutImageResponse
+	77,  // 146: remoteagent.v1.RecoveryService.GetRecoveryChallenge:output_type -> remoteagent.v1.GetRecoveryChallengeResponse
+	79,  // 147: remoteagent.v1.RecoveryService.GetRecoveryContext:output_type -> remoteagent.v1.GetRecoveryContextResponse
+	81,  // 148: remoteagent.v1.RecoveryService.SubmitRecovery:output_type -> remoteagent.v1.SubmitRecoveryResponse
+	83,  // 149: remoteagent.v1.RecoveryService.CompleteRecovery:output_type -> remoteagent.v1.CompleteRecoveryResponse
+	111, // [111:150] is the sub-list for method output_type
+	72,  // [72:111] is the sub-list for method input_type
+	72,  // [72:72] is the sub-list for extension type_name
+	72,  // [72:72] is the sub-list for extension extendee
+	0,   // [0:72] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_v1_relay_proto_init() }
@@ -7831,7 +7869,7 @@ func file_remoteagent_v1_relay_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_remoteagent_v1_relay_proto_rawDesc), len(file_remoteagent_v1_relay_proto_rawDesc)),
 			NumEnums:      6,
-			NumMessages:   106,
+			NumMessages:   107,
 			NumExtensions: 0,
 			NumServices:   5,
 		},

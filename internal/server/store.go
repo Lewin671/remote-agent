@@ -314,6 +314,10 @@ CREATE TABLE IF NOT EXISTS pairing_admission_pq (
 	pairing_id TEXT PRIMARY KEY,
 	pq_signature BLOB NOT NULL
 ) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS security_recovery_pq (
+	recovery_id TEXT PRIMARY KEY,
+	mlkem_pub BLOB NOT NULL
+) WITHOUT ROWID;
 `
 
 var errOldLayout = errors.New("this database has the layout of a relay with a single account; " +
@@ -528,6 +532,9 @@ func deleteAccountRows(ctx context.Context, tx *sql.Tx, id string) error {
 	if _, err := tx.ExecContext(ctx, `DELETE FROM pairing_admission_pq WHERE pairing_id IN (SELECT pairing_id FROM pairing_admissions WHERE account_id = ?)`, id); err != nil {
 		return err
 	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM security_recovery_pq WHERE recovery_id IN (SELECT recovery_id FROM security_recovery WHERE account_id = ? UNION SELECT recovery_id FROM security_recovery_completed WHERE account_id = ?)`, id, id); err != nil {
+		return err
+	}
 	for _, t := range accountTables {
 		if _, err := tx.ExecContext(ctx, `DELETE FROM `+t+` WHERE account_id = ?`, id); err != nil {
 			return err
@@ -587,7 +594,7 @@ var errNoRoom = errors.New("this relay has no room for another account")
 // limit, if not nil, is checked against the account's usage before a new
 // device is stored. When an existing device's login tokens are deleted, it
 // returns that device ID so the caller can revoke its live streams after commit.
-func (s *store) addDevice(ctx context.Context, account string, create *newAccount, id string, reg *pb.DeviceRegistration, raw, sig []byte, limit func(accountUsage) error, approval *enrollmentApproval) (string, error) {
+func (s *store) addDevice(ctx context.Context, account string, create *newAccount, id string, reg *pb.DeviceRegistration, raw, sig, mlkemPub []byte, limit func(accountUsage) error, approval *enrollmentApproval) (string, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return "", err
@@ -676,6 +683,13 @@ func (s *store) addDevice(ctx context.Context, account string, create *newAccoun
 			reg.DevicePublicKey, int32(reg.Kind), raw, sig, account, id); err != nil {
 			return "", err
 		}
+		if len(mlkemPub) > 0 {
+			if _, err := tx.ExecContext(ctx, `INSERT INTO device_pq_keys (account_id, device_id, mlkem_pub, bind_seq, bind_sig, updated_ms) VALUES (?, ?, ?, 0, X'', ?)
+				ON CONFLICT (account_id, device_id) DO UPDATE SET mlkem_pub = excluded.mlkem_pub, mldsa_pub = NULL, bind_seq = 0, bind_sig = X'', updated_ms = excluded.updated_ms`,
+				account, id, mlkemPub, nowMs()); err != nil {
+				return "", err
+			}
+		}
 		if err := tx.Commit(); err != nil {
 			return "", err
 		}
@@ -725,6 +739,13 @@ func (s *store) addDevice(ctx context.Context, account string, create *newAccoun
 	}
 	if reg.Kind == pb.DeviceKind_DEVICE_KIND_MACHINE && replaces == "" {
 		if _, err := tx.ExecContext(ctx, `INSERT INTO machines (id, account_id) VALUES (?, ?)`, id, account); err != nil {
+			return "", err
+		}
+	}
+	if len(mlkemPub) > 0 {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO device_pq_keys (account_id, device_id, mlkem_pub, bind_seq, bind_sig, updated_ms) VALUES (?, ?, ?, 0, X'', ?)
+			ON CONFLICT (account_id, device_id) DO NOTHING`,
+			account, id, mlkemPub, nowMs()); err != nil {
 			return "", err
 		}
 	}

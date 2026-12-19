@@ -59,6 +59,9 @@ message RegisterDeviceRequest {
   // ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval"), required when
   // the account's current security head is PQ (StateVersionPQ).
   bytes approval_pq_signature = 8;
+  // Optional 1184-byte ML-KEM-768 public key of the registering device, seeded
+  // into the relay PQ key directory at registration time.
+  bytes device_mlkem_public_key = 9;
 }
 
 message GetSignupChallengeRequest {}
@@ -717,11 +720,17 @@ message GetRecoveryContextResponse {
   // The account's Ed25519 public key. The recovered client needs it to
   // register later devices; the root key is never sent.
   bytes account_public_key = 6;
+  // Surviving members' 1184-byte ML-KEM-768 public keys (device_id -> pubkey),
+  // verified by the recovering client against head.Core.Members[*].MLKemPubHash.
+  map<string, bytes> member_mlkem_public_keys = 7;
 }
 
 message SubmitRecoveryRequest {
   bytes statement = 1; // canonical RecoveryStatement
   bytes state = 2;     // exact new state bound by statement.StateHash
+  // Optional 1184-byte ML-KEM-768 public key of the recovered authority device,
+  // verified against statement.NewMember.MLKemPubHash and seeded on completion.
+  bytes new_authority_mlkem_public_key = 3;
 }
 message SubmitRecoveryResponse {
   string recovery_id = 1;

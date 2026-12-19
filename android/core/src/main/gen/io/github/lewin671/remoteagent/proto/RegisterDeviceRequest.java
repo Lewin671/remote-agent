@@ -21,6 +21,7 @@ public  final class RegisterDeviceRequest extends
     approval_ = com.google.protobuf.ByteString.EMPTY;
     approvalSignature_ = com.google.protobuf.ByteString.EMPTY;
     approvalPqSignature_ = com.google.protobuf.ByteString.EMPTY;
+    deviceMlkemPublicKey_ = com.google.protobuf.ByteString.EMPTY;
   }
   private int bitField0_;
   public static final int REGISTRATION_FIELD_NUMBER = 1;
@@ -392,6 +393,48 @@ public  final class RegisterDeviceRequest extends
   private void clearApprovalPqSignature() {
 
     approvalPqSignature_ = getDefaultInstance().getApprovalPqSignature();
+  }
+
+  public static final int DEVICE_MLKEM_PUBLIC_KEY_FIELD_NUMBER = 9;
+  private com.google.protobuf.ByteString deviceMlkemPublicKey_;
+  /**
+   * <pre>
+   * Optional 1184-byte ML-KEM-768 public key of the registering device, seeded
+   * into the relay PQ key directory at registration time.
+   * </pre>
+   *
+   * <code>bytes device_mlkem_public_key = 9 [json_name = "deviceMlkemPublicKey"];</code>
+   * @return The deviceMlkemPublicKey.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getDeviceMlkemPublicKey() {
+    return deviceMlkemPublicKey_;
+  }
+  /**
+   * <pre>
+   * Optional 1184-byte ML-KEM-768 public key of the registering device, seeded
+   * into the relay PQ key directory at registration time.
+   * </pre>
+   *
+   * <code>bytes device_mlkem_public_key = 9 [json_name = "deviceMlkemPublicKey"];</code>
+   * @param value The deviceMlkemPublicKey to set.
+   */
+  private void setDeviceMlkemPublicKey(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    deviceMlkemPublicKey_ = value;
+  }
+  /**
+   * <pre>
+   * Optional 1184-byte ML-KEM-768 public key of the registering device, seeded
+   * into the relay PQ key directory at registration time.
+   * </pre>
+   *
+   * <code>bytes device_mlkem_public_key = 9 [json_name = "deviceMlkemPublicKey"];</code>
+   */
+  private void clearDeviceMlkemPublicKey() {
+
+    deviceMlkemPublicKey_ = getDefaultInstance().getDeviceMlkemPublicKey();
   }
 
   public static io.github.lewin671.remoteagent.proto.RegisterDeviceRequest parseFrom(
@@ -873,6 +916,49 @@ public  final class RegisterDeviceRequest extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Optional 1184-byte ML-KEM-768 public key of the registering device, seeded
+     * into the relay PQ key directory at registration time.
+     * </pre>
+     *
+     * <code>bytes device_mlkem_public_key = 9 [json_name = "deviceMlkemPublicKey"];</code>
+     * @return The deviceMlkemPublicKey.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getDeviceMlkemPublicKey() {
+      return instance.getDeviceMlkemPublicKey();
+    }
+    /**
+     * <pre>
+     * Optional 1184-byte ML-KEM-768 public key of the registering device, seeded
+     * into the relay PQ key directory at registration time.
+     * </pre>
+     *
+     * <code>bytes device_mlkem_public_key = 9 [json_name = "deviceMlkemPublicKey"];</code>
+     * @param value The deviceMlkemPublicKey to set.
+     * @return This builder for chaining.
+     */
+    public Builder setDeviceMlkemPublicKey(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setDeviceMlkemPublicKey(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Optional 1184-byte ML-KEM-768 public key of the registering device, seeded
+     * into the relay PQ key directory at registration time.
+     * </pre>
+     *
+     * <code>bytes device_mlkem_public_key = 9 [json_name = "deviceMlkemPublicKey"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearDeviceMlkemPublicKey() {
+      copyOnWrite();
+      instance.clearDeviceMlkemPublicKey();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.v1.RegisterDeviceRequest)
   }
   @java.lang.Override
@@ -898,10 +984,11 @@ public  final class RegisterDeviceRequest extends
             "approvalSignature_",
             "protocolVersion_",
             "approvalPqSignature_",
+            "deviceMlkemPublicKey_",
           };
           java.lang.String info =
-              "\u0000\b\u0000\u0001\u0001\b\b\u0000\u0000\u0000\u0001\n\u0002\n\u0003\u0208\u0004" +
-              "\u1009\u0000\u0005\n\u0006\n\u0007\u000b\b\n";
+              "\u0000\t\u0000\u0001\u0001\t\t\u0000\u0000\u0000\u0001\n\u0002\n\u0003\u0208\u0004" +
+              "\u1009\u0000\u0005\n\u0006\n\u0007\u000b\b\n\t\n";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -117,11 +117,15 @@ func (a *authService) RegisterDevice(ctx context.Context, req *connect.Request[p
 		undo()
 		return nil, connect.NewError(connect.CodePermissionDenied, err)
 	}
+	if len(req.Msg.DeviceMlkemPublicKey) != 0 && len(req.Msg.DeviceMlkemPublicKey) != devicesec.MLKEM768PublicKeySize {
+		undo()
+		return nil, invalid("device_mlkem_public_key must be 0 or %d bytes", devicesec.MLKEM768PublicKeySize)
+	}
 	sig := req.Msg.Signature
 	if sig == nil {
 		sig = []byte{}
 	}
-	revokedDeviceID, err := a.s.store.addDevice(ctx, acct, create, id, reg, req.Msg.Registration, sig, limit, approval)
+	revokedDeviceID, err := a.s.store.addDevice(ctx, acct, create, id, reg, req.Msg.Registration, sig, req.Msg.DeviceMlkemPublicKey, limit, approval)
 	if err != nil {
 		// No account was made: the signup it was admitted for is not used up.
 		undo()

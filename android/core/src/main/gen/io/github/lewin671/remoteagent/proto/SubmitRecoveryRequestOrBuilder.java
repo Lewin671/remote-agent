@@ -29,4 +29,15 @@ public interface SubmitRecoveryRequestOrBuilder extends
    * @return The state.
    */
   com.google.protobuf.ByteString getState();
+
+  /**
+   * <pre>
+   * Optional 1184-byte ML-KEM-768 public key of the recovered authority device,
+   * verified against statement.NewMember.MLKemPubHash and seeded on completion.
+   * </pre>
+   *
+   * <code>bytes new_authority_mlkem_public_key = 3 [json_name = "newAuthorityMlkemPublicKey"];</code>
+   * @return The newAuthorityMlkemPublicKey.
+   */
+  com.google.protobuf.ByteString getNewAuthorityMlkemPublicKey();
 }

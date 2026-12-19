@@ -484,6 +484,126 @@ public  final class GetRecoveryContextResponse extends
     accountPublicKey_ = getDefaultInstance().getAccountPublicKey();
   }
 
+  public static final int MEMBER_MLKEM_PUBLIC_KEYS_FIELD_NUMBER = 7;
+  private static final class MemberMlkemPublicKeysDefaultEntryHolder {
+    static final com.google.protobuf.MapEntryLite<
+        java.lang.String, com.google.protobuf.ByteString> defaultEntry =
+            com.google.protobuf.MapEntryLite
+            .<java.lang.String, com.google.protobuf.ByteString>newDefaultInstance(
+                com.google.protobuf.WireFormat.FieldType.STRING,
+                "",
+                com.google.protobuf.WireFormat.FieldType.BYTES,
+                com.google.protobuf.ByteString.EMPTY);
+  }
+  private com.google.protobuf.MapFieldLite<
+      java.lang.String, com.google.protobuf.ByteString> memberMlkemPublicKeys_ =
+          com.google.protobuf.MapFieldLite.emptyMapField();
+  private com.google.protobuf.MapFieldLite<java.lang.String, com.google.protobuf.ByteString>
+  internalGetMemberMlkemPublicKeys() {
+    return memberMlkemPublicKeys_;
+  }
+  private com.google.protobuf.MapFieldLite<java.lang.String, com.google.protobuf.ByteString>
+  internalGetMutableMemberMlkemPublicKeys() {
+    if (!memberMlkemPublicKeys_.isMutable()) {
+      memberMlkemPublicKeys_ = memberMlkemPublicKeys_.mutableCopy();
+    }
+    return memberMlkemPublicKeys_;
+  }
+  @java.lang.Override
+
+  public int getMemberMlkemPublicKeysCount() {
+    return internalGetMemberMlkemPublicKeys().size();
+  }
+  /**
+   * <pre>
+   * Surviving members' 1184-byte ML-KEM-768 public keys (device_id -&gt; pubkey),
+   * verified by the recovering client against head.Core.Members[*].MLKemPubHash.
+   * </pre>
+   *
+   * <code>map&lt;string, bytes&gt; member_mlkem_public_keys = 7 [json_name = "memberMlkemPublicKeys"];</code>
+   */
+  @java.lang.Override
+
+  public boolean containsMemberMlkemPublicKeys(
+      java.lang.String key) {
+    java.lang.Class<?> keyClass = key.getClass();
+    return internalGetMemberMlkemPublicKeys().containsKey(key);
+  }
+  /**
+   * Use {@link #getMemberMlkemPublicKeysMap()} instead.
+   */
+  @java.lang.Override
+  @java.lang.Deprecated
+  public java.util.Map<java.lang.String, com.google.protobuf.ByteString> getMemberMlkemPublicKeys() {
+    return getMemberMlkemPublicKeysMap();
+  }
+  /**
+   * <pre>
+   * Surviving members' 1184-byte ML-KEM-768 public keys (device_id -&gt; pubkey),
+   * verified by the recovering client against head.Core.Members[*].MLKemPubHash.
+   * </pre>
+   *
+   * <code>map&lt;string, bytes&gt; member_mlkem_public_keys = 7 [json_name = "memberMlkemPublicKeys"];</code>
+   */
+  @java.lang.Override
+
+  public java.util.Map<java.lang.String, com.google.protobuf.ByteString> getMemberMlkemPublicKeysMap() {
+    return java.util.Collections.unmodifiableMap(
+        internalGetMemberMlkemPublicKeys());
+  }
+  /**
+   * <pre>
+   * Surviving members' 1184-byte ML-KEM-768 public keys (device_id -&gt; pubkey),
+   * verified by the recovering client against head.Core.Members[*].MLKemPubHash.
+   * </pre>
+   *
+   * <code>map&lt;string, bytes&gt; member_mlkem_public_keys = 7 [json_name = "memberMlkemPublicKeys"];</code>
+   */
+  @java.lang.Override
+
+  public /* nullable */
+com.google.protobuf.ByteString getMemberMlkemPublicKeysOrDefault(
+      java.lang.String key,
+      /* nullable */
+com.google.protobuf.ByteString defaultValue) {
+    java.lang.Class<?> keyClass = key.getClass();
+    java.util.Map<java.lang.String, com.google.protobuf.ByteString> map =
+        internalGetMemberMlkemPublicKeys();
+    return map.containsKey(key) ? map.get(key) : defaultValue;
+  }
+  /**
+   * <pre>
+   * Surviving members' 1184-byte ML-KEM-768 public keys (device_id -&gt; pubkey),
+   * verified by the recovering client against head.Core.Members[*].MLKemPubHash.
+   * </pre>
+   *
+   * <code>map&lt;string, bytes&gt; member_mlkem_public_keys = 7 [json_name = "memberMlkemPublicKeys"];</code>
+   */
+  @java.lang.Override
+
+  public com.google.protobuf.ByteString getMemberMlkemPublicKeysOrThrow(
+      java.lang.String key) {
+    java.lang.Class<?> keyClass = key.getClass();
+    java.util.Map<java.lang.String, com.google.protobuf.ByteString> map =
+        internalGetMemberMlkemPublicKeys();
+    if (!map.containsKey(key)) {
+      throw new java.lang.IllegalArgumentException();
+    }
+    return map.get(key);
+  }
+  /**
+   * <pre>
+   * Surviving members' 1184-byte ML-KEM-768 public keys (device_id -&gt; pubkey),
+   * verified by the recovering client against head.Core.Members[*].MLKemPubHash.
+   * </pre>
+   *
+   * <code>map&lt;string, bytes&gt; member_mlkem_public_keys = 7 [json_name = "memberMlkemPublicKeys"];</code>
+   */
+  private java.util.Map<java.lang.String, com.google.protobuf.ByteString>
+  getMutableMemberMlkemPublicKeysMap() {
+    return internalGetMutableMemberMlkemPublicKeys();
+  }
+
   public static io.github.lewin671.remoteagent.proto.GetRecoveryContextResponse parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -946,6 +1066,141 @@ public  final class GetRecoveryContextResponse extends
       return this;
     }
 
+    @java.lang.Override
+
+    public int getMemberMlkemPublicKeysCount() {
+      return instance.getMemberMlkemPublicKeysMap().size();
+    }
+    /**
+     * <pre>
+     * Surviving members' 1184-byte ML-KEM-768 public keys (device_id -&gt; pubkey),
+     * verified by the recovering client against head.Core.Members[*].MLKemPubHash.
+     * </pre>
+     *
+     * <code>map&lt;string, bytes&gt; member_mlkem_public_keys = 7 [json_name = "memberMlkemPublicKeys"];</code>
+     */
+    @java.lang.Override
+
+    public boolean containsMemberMlkemPublicKeys(
+        java.lang.String key) {
+      java.lang.Class<?> keyClass = key.getClass();
+      return instance.getMemberMlkemPublicKeysMap().containsKey(key);
+    }
+
+    public Builder clearMemberMlkemPublicKeys() {
+      copyOnWrite();
+      instance.getMutableMemberMlkemPublicKeysMap().clear();
+      return this;
+    }
+    /**
+     * <pre>
+     * Surviving members' 1184-byte ML-KEM-768 public keys (device_id -&gt; pubkey),
+     * verified by the recovering client against head.Core.Members[*].MLKemPubHash.
+     * </pre>
+     *
+     * <code>map&lt;string, bytes&gt; member_mlkem_public_keys = 7 [json_name = "memberMlkemPublicKeys"];</code>
+     */
+
+    public Builder removeMemberMlkemPublicKeys(
+        java.lang.String key) {
+      java.lang.Class<?> keyClass = key.getClass();
+      copyOnWrite();
+      instance.getMutableMemberMlkemPublicKeysMap().remove(key);
+      return this;
+    }
+    /**
+     * Use {@link #getMemberMlkemPublicKeysMap()} instead.
+     */
+    @java.lang.Override
+    @java.lang.Deprecated
+    public java.util.Map<java.lang.String, com.google.protobuf.ByteString> getMemberMlkemPublicKeys() {
+      return getMemberMlkemPublicKeysMap();
+    }
+    /**
+     * <pre>
+     * Surviving members' 1184-byte ML-KEM-768 public keys (device_id -&gt; pubkey),
+     * verified by the recovering client against head.Core.Members[*].MLKemPubHash.
+     * </pre>
+     *
+     * <code>map&lt;string, bytes&gt; member_mlkem_public_keys = 7 [json_name = "memberMlkemPublicKeys"];</code>
+     */
+    @java.lang.Override
+    public java.util.Map<java.lang.String, com.google.protobuf.ByteString> getMemberMlkemPublicKeysMap() {
+      return java.util.Collections.unmodifiableMap(
+          instance.getMemberMlkemPublicKeysMap());
+    }
+    /**
+     * <pre>
+     * Surviving members' 1184-byte ML-KEM-768 public keys (device_id -&gt; pubkey),
+     * verified by the recovering client against head.Core.Members[*].MLKemPubHash.
+     * </pre>
+     *
+     * <code>map&lt;string, bytes&gt; member_mlkem_public_keys = 7 [json_name = "memberMlkemPublicKeys"];</code>
+     */
+    @java.lang.Override
+
+    public /* nullable */
+com.google.protobuf.ByteString getMemberMlkemPublicKeysOrDefault(
+        java.lang.String key,
+        /* nullable */
+com.google.protobuf.ByteString defaultValue) {
+      java.lang.Class<?> keyClass = key.getClass();
+      java.util.Map<java.lang.String, com.google.protobuf.ByteString> map =
+          instance.getMemberMlkemPublicKeysMap();
+      return map.containsKey(key) ? map.get(key) : defaultValue;
+    }
+    /**
+     * <pre>
+     * Surviving members' 1184-byte ML-KEM-768 public keys (device_id -&gt; pubkey),
+     * verified by the recovering client against head.Core.Members[*].MLKemPubHash.
+     * </pre>
+     *
+     * <code>map&lt;string, bytes&gt; member_mlkem_public_keys = 7 [json_name = "memberMlkemPublicKeys"];</code>
+     */
+    @java.lang.Override
+
+    public com.google.protobuf.ByteString getMemberMlkemPublicKeysOrThrow(
+        java.lang.String key) {
+      java.lang.Class<?> keyClass = key.getClass();
+      java.util.Map<java.lang.String, com.google.protobuf.ByteString> map =
+          instance.getMemberMlkemPublicKeysMap();
+      if (!map.containsKey(key)) {
+        throw new java.lang.IllegalArgumentException();
+      }
+      return map.get(key);
+    }
+    /**
+     * <pre>
+     * Surviving members' 1184-byte ML-KEM-768 public keys (device_id -&gt; pubkey),
+     * verified by the recovering client against head.Core.Members[*].MLKemPubHash.
+     * </pre>
+     *
+     * <code>map&lt;string, bytes&gt; member_mlkem_public_keys = 7 [json_name = "memberMlkemPublicKeys"];</code>
+     */
+    public Builder putMemberMlkemPublicKeys(
+        java.lang.String key,
+        com.google.protobuf.ByteString value) {
+      java.lang.Class<?> keyClass = key.getClass();
+      java.lang.Class<?> valueClass = value.getClass();
+      copyOnWrite();
+      instance.getMutableMemberMlkemPublicKeysMap().put(key, value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Surviving members' 1184-byte ML-KEM-768 public keys (device_id -&gt; pubkey),
+     * verified by the recovering client against head.Core.Members[*].MLKemPubHash.
+     * </pre>
+     *
+     * <code>map&lt;string, bytes&gt; member_mlkem_public_keys = 7 [json_name = "memberMlkemPublicKeys"];</code>
+     */
+    public Builder putAllMemberMlkemPublicKeys(
+        java.util.Map<java.lang.String, com.google.protobuf.ByteString> values) {
+      copyOnWrite();
+      instance.getMutableMemberMlkemPublicKeysMap().putAll(values);
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.v1.GetRecoveryContextResponse)
   }
   @java.lang.Override
@@ -969,10 +1224,12 @@ public  final class GetRecoveryContextResponse extends
             "readyMs_",
             "recoveryId_",
             "accountPublicKey_",
+            "memberMlkemPublicKeys_",
+            MemberMlkemPublicKeysDefaultEntryHolder.defaultEntry,
           };
           java.lang.String info =
-              "\u0000\u0006\u0000\u0000\u0001\u0006\u0006\u0000\u0001\u0000\u0001\u0208\u0002\u001b" +
-              "\u0003\f\u0004\u0003\u0005\u0208\u0006\n";
+              "\u0000\u0007\u0000\u0000\u0001\u0007\u0007\u0001\u0001\u0000\u0001\u0208\u0002\u001b" +
+              "\u0003\f\u0004\u0003\u0005\u0208\u0006\n\u00072";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

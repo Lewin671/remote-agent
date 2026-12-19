@@ -396,11 +396,12 @@ func JoinByPairing(ctx context.Context, link PairLink, confirm func(emoji []stri
 	acct.Security = &SecurityConfig{Pin: pin, XPrivate: x, MLKemSeed: mlkemSeed}
 	auth := remoteagentv1connect.NewAuthServiceClient(httpClient(), server)
 	request := &pb.RegisterDeviceRequest{
-		ProtocolVersion:     relayproto.Version,
-		Registration:        reg,
-		Approval:            payload.Approval,
-		ApprovalSignature:   payload.ApprovalSignature,
-		ApprovalPqSignature: payload.ApprovalPqSignature,
+		ProtocolVersion:      relayproto.Version,
+		Registration:         reg,
+		Approval:             payload.Approval,
+		ApprovalSignature:    payload.ApprovalSignature,
+		ApprovalPqSignature:  payload.ApprovalPqSignature,
+		DeviceMlkemPublicKey: mlkemPub,
 	}
 	rawRequest, err := proto.Marshal(request)
 	if err != nil {

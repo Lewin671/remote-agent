@@ -6,6 +6,7 @@ additive: attach structured RelayErrorDetail to relay Connect errors
 additive: session history snapshots and upward event pagination
 additive: Ready carries the optional STUN servers a relay offers
 additive: add post-quantum key directory, pairing v2, and destructive RPC PQ signatures
+additive: post-quantum recovery member ML-KEM public keys and registration seeding
 
 enum remoteagent.v1.Compression.0=COMPRESSION_NONE
 enum remoteagent.v1.Compression.1=COMPRESSION_DEFLATE
@@ -212,6 +213,7 @@ field remoteagent.v1.GetRecoveryContextResponse.3:enum(remoteagent.v1.GetRecover
 field remoteagent.v1.GetRecoveryContextResponse.4:uint64
 field remoteagent.v1.GetRecoveryContextResponse.5:string
 field remoteagent.v1.GetRecoveryContextResponse.6:bytes
+field remoteagent.v1.GetRecoveryContextResponse.7:map<string,bytes>
 field remoteagent.v1.GetSecurityStatesRequest.1:uint64
 field remoteagent.v1.GetSecurityStatesRequest.2:uint32
 field remoteagent.v1.GetSecurityStatesResponse.1:repeated message(remoteagent.v1.SecurityState)
@@ -341,6 +343,7 @@ field remoteagent.v1.RegisterDeviceRequest.5:bytes
 field remoteagent.v1.RegisterDeviceRequest.6:bytes
 field remoteagent.v1.RegisterDeviceRequest.7:uint32
 field remoteagent.v1.RegisterDeviceRequest.8:bytes
+field remoteagent.v1.RegisterDeviceRequest.9:bytes
 field remoteagent.v1.RegisterDeviceResponse.1:string
 field remoteagent.v1.RelayErrorDetail.1:enum(remoteagent.v1.RelayErrorReason)
 field remoteagent.v1.RelayErrorDetail.2:uint32
@@ -391,6 +394,7 @@ field remoteagent.v1.StoredEvent.2:message(remoteagent.v1.Envelope)
 field remoteagent.v1.StreamHello.1:string
 field remoteagent.v1.SubmitRecoveryRequest.1:bytes
 field remoteagent.v1.SubmitRecoveryRequest.2:bytes
+field remoteagent.v1.SubmitRecoveryRequest.3:bytes
 field remoteagent.v1.SubmitRecoveryResponse.1:string
 field remoteagent.v1.SubmitRecoveryResponse.2:uint64
 field remoteagent.v1.TermHello.1:string
