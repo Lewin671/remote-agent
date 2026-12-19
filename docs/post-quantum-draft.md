@@ -71,7 +71,7 @@ PQ 恢复码复用同一 68 字符长度与分组格式，**将末尾 4 bit 填�
 2. **`directForbidden`（`deps_test.go:53-57`）与 `forbidden`（`deps_test.go:250-254`）**：保留 `"crypto/hpke"`、`"crypto/ecdh"`，新增 `"crypto/mlkem"`；仅允许薄网关文件 `clientcore/corebind/crypto.go` 与 `clientcore/cmd/corewasm` 直接 import（对应 `deps_test.go:294` 放行条目）。
 3. **新增 `circlGateways` 白名单（镜像 `ed25519Gateways`，`deps_test.go:72, 138, 173, 198, 294`）**：限定为单一网关包 `clientcore/pqverify`（只封装 `mldsa65.Verify`、`mldsa65.NewKeyFromSeed` 与只读公钥解析）。在闭包 BFS 中于 `circlGateways` 边界剪枝，隔离 `mldsa65` 传递依赖的 `crypto/rand`、`encoding/asn1 -> time / math/big`、`golang.org/x/sys/cpu -> os / syscall`；同时在 `disallowedCalls`（`deps_test.go:269`）中禁止在核心调用 `mldsa65.GenerateKey`（随机数与密钥生成一律留在壳/网关）。
 4. **WASM 分支放宽 `crypto/ecdh` 与 `crypto/hpke` 禁令（`deps_test.go:149-151, 164, 207, 215`）**：现有 wasm 闭包检查（`allowNativeCorebind=false`）禁止 `crypto/ecdh` 与 `crypto/internal/fips140deps/time -> time`。因为网页端在 Go wasm 网关内运行 `hpke.MLKEM768X25519()` 并在 `corewasm` 组装 `hpke.NewHybridPrivateKey`（需要 `ecdh.KeyExchanger` 接口），设计上显式放宽 `cmd/corewasm` 与标准库 `crypto/hpke` 对 `crypto/ecdh` 及 `crypto/internal/fips140deps/time` 的依赖；其余 `clientcore/**` 业务包仍严禁直接 import `crypto/ecdh`、`crypto/hpke`、`crypto/mlkem`。
-5. **`compress/flate.NewWriter` AST 禁令（`deps_test.go:272, 280`）**：仅对 `shared/devicesec/unpack.go` 中的受限压缩辅助函数 `DeflateBounded` 放行（用于 `PairingPayload` 的确定性 DEFLATE 压缩，见第 5.4 节），其余 `clientcore/**` 仍禁止调用 `flate.NewWriter` / `flate.NewWriterDict`。
+5. **`compress/flate.NewWriter` AST 禁令（`deps_test.go:272, 280`）**：仅对 `clientcore/security/deflate.go` 中的受限压缩辅助函数放行（用于 `PairingPayload` 的确定性 DEFLATE 压缩，见第 5.4 节；`shared/deps_test.go` 保持零修改），其余 `clientcore/**` 仍禁止调用 `flate.NewWriter` / `flate.NewWriterDict`。
 
 ---
 
@@ -238,12 +238,12 @@ PQ RecoveryStatement wire format:
 | `ListDevicesRequest`（`relay.proto:788`） | `bool include_pq_keys = 1;` | 仅升级卡、管理权交接、封装 `Grant` 时显式设为 `true` |
 | `ListDevicesResponse`（`relay.proto:790`） | `bool pq_state_supported = 3;` | 中继能力宣告；旧中继不回传（默认 `false`），见第 7.3 节 |
 | `RegisterDeviceRequest`（`relay.proto:42`） | `bytes approval_pq_signature = 8;` | PQ 账户注册新设备时附带 `PairApproval` 的 ML-DSA-65 签名 |
-| `CreatePairingRequest`（`relay.proto:123`） | `uint32 pairing_version = 2;`（0/1=经典，2=PQ） | 区分经典与 PQ 配对会话 |
-| `PeekPairingResponse`（`relay.proto:156`） | `uint32 pairing_version = 3;` | 让加入方在 `JoinPairing` 前获知配对版本 |
-| `JoinPairingRequest`（`relay.proto:158`） | `bytes joiner_mlkem_public = 7;`（1184 B 临时 ML-KEM-768 公钥，与既有 `joiner_public` 32 B 临时 X25519 拼成 1216 B `pk_J`）<br>`bytes joiner_nonce = 8;`（32 B `r_J`）<br>`bytes device_mlkem_public_key = 9;`（1184 B 长期 ML-KEM-768 公钥） | PQ 配对加入消息与新设备长期 ML-KEM-768 公钥 |
+| `CreatePairingRequest`（`relay.proto:123`） | `uint32 pairing_version = 2;`（0/1=经典，2=PQ）<br>`bytes initiator_public = 3;`（1216 B 临时混合 `pk_I` = `mlkemPub[1184] \|\| xPub[32]`）<br>`bytes trust = 4;`（`PairTrustDescriptor`） | 区分经典与 PQ 配对会话并在加入前公开已承诺的 `(pk_I, trust)`（`r_I` 仍保密） |
+| `PeekPairingResponse`（`relay.proto:156`） | `uint32 pairing_version = 3;`<br>`bytes initiator_public = 4;`（1216 B `pk_I`）<br>`bytes trust = 5;`（`PairTrustDescriptor`） | 让加入方在 `JoinPairing` 前冻结 `(commit_I, pk_I, trust)` 并向 `pk_I` 封装 |
+| `JoinPairingRequest`（`relay.proto:158`） | `bytes joiner_kem_enc = 7;`（1120 B，由加入方对 `pk_I` 封装）<br>`bytes joiner_nonce = 8;`（32 B `r_J`）<br>`bytes device_mlkem_public_key = 9;`（1184 B 长期 ML-KEM-768 公钥） | PQ 配对加入消息（`enc`、`r_J` 与新设备长期公钥在 `r_I` 揭示前固定） |
 | `JoinPairingResponse`（`relay.proto:170`） | `uint32 pairing_version = 4;` | 回显协商的配对版本 |
-| `RevealPairingRequest`（`relay.proto:226`） | `bytes initiator_nonce = 4;`（32 B `r_I`）<br>`bytes initiator_kem_enc = 5;`（1120 B，由发起方对 `pk_J` 封装；PQ 配对下既有 `initiator_public` 置空） | 第 5.2 节 Reveal 阶段揭露 `r_I` 与混合 KEM 密文 |
-| `GetPairingResponse`（`relay.proto:209`） | `uint32 pairing_version = 11;`<br>`bytes joiner_mlkem_public = 12;`<br>`bytes joiner_nonce = 13;`<br>`bytes initiator_nonce = 14;`<br>`bytes initiator_kem_enc = 15;`<br>`bytes device_mlkem_public_key = 16;` | 双方轮询获取完整 PQ 配对转录本字段 |
+| `RevealPairingRequest`（`relay.proto:226`） | `bytes initiator_nonce = 4;`（32 B `r_I`；同时回显既有 `initiator_public` 1216 B 与 `trust` 供中继核对与 `CreatePairing` 一致） | 第 5.2 节 Reveal 阶段揭露 `r_I` 并核验 `commit_I` |
+| `GetPairingResponse`（`relay.proto:209`） | `uint32 pairing_version = 11;`<br>`bytes joiner_kem_enc = 12;`<br>`bytes joiner_nonce = 13;`<br>`bytes initiator_nonce = 14;`<br>`bytes device_mlkem_public_key = 15;` | 双方轮询获取完整 PQ 配对转录本字段 |
 | `ApprovePairingRequest`（`relay.proto:235`） | `bytes approval_pq_signature = 5;` | PQ 账户审批配对的双签 |
 | `DeleteMachineRecordsRequest`（`relay.proto:867`） | `bytes state_hash = 2;`<br>`bytes challenge = 3;`<br>`bytes signature = 4;`<br>`bytes pq_signature = 5;` | PQ 账户删除电脑归档记录的强认证双签（复用 `AuthService.GetChallenge` 签发的 32 B 一次性 challenge） |
 | `DeleteAccountRequest`（`relay.proto:870`） | `bytes pq_signature = 4;` | PQ 账户删号双签 |
@@ -282,58 +282,67 @@ PQ RecoveryStatement wire format:
 | ctx `"ra-pq/pair-approval"` | ML-DSA-65 | msg=`PairApproval` raw bytes（Ed 沿用 `"remote-agent/v1/pair-approval\x00"`） |
 | ctx `"ra-pq/delete-account"` | ML-DSA-65 | msg=`"remote-agent/v1/delete-account\x00" \|\| accountID \|\| 0x00 \|\| stateHash[32] \|\| challenge[32]` |
 | `"remote-agent/v1/delete-machine-records\x00"` / ctx `"ra-pq/delete-machine-records"` | Ed25519 / ML-DSA-65 | msg=`label \|\| accountID \|\| 0x00 \|\| machineID \|\| 0x00 \|\| stateHash[32] \|\| challenge[32]` |
-| `"ra-pq/pair-commit\x00"` | SHA-256 | `label \|\| lp(trustBytes) \|\| r_I[32]` -> 32 B `commit` |
-| `"ra-pq/pair-hpke\x00"` | HPKE `info` | `label \|\| pairingID \|\| 0x00 \|\| commit[32] \|\| lp(pk_J_hybrid) \|\| r_J[32] \|\| lp(trustBytes) \|\| r_I[32]` |
+| `"ra-pq/pair-commit\x00"` | SHA-256 | `label \|\| lp(pk_I[1216]) \|\| lp(trustBytes) \|\| r_I[32]` -> 32 B `commit_I` |
+| `"ra-pq/pair-hpke\x00"` | HPKE `info` | `label \|\| lp(pairingID) \|\| commit_I[32] \|\| lp(pk_I[1216]) \|\| lp(trustBytes) \|\| u32be(joinerKind) \|\| lp(devEd[32]) \|\| lp(devX[32]) \|\| lp(devMLKEM[1184])` |
 | `"ra-pq/pair-kem-ss\x00"` | HPKE `Export` | `Export(label, 32)` -> 32 B 临时混合共享秘密 `ss` |
-| `"ra-pq/pair-sas\x00"` | SHA-256 | `label \|\| pairTranscriptHash[32] \|\| r_I[32] \|\| r_J[32]` -> SAS 6 emoji / 32-bit |
-| `"ra-pq/pair-key\x00"` | HKDF-SHA256 | ikm=`ss[32]`, salt=`pairTranscriptHash[32]`, info=`label \|\| r_I[32] \|\| r_J[32]` -> 32 B `pairKey` |
+| `"ra-pq/pair-transcript\x00"` | SHA-256 | `label \|\| lp(pairingID) \|\| commit_I[32] \|\| lp(pk_I[1216]) \|\| lp(trustBytes) \|\| lp(enc[1120]) \|\| u32be(joinerKind) \|\| lp(devEd[32]) \|\| lp(devX[32]) \|\| lp(devMLKEM[1184])` -> 32 B `T` |
+| `"ra-pq/pair-sas\x00"` | HKDF-SHA256 | ikm=`r_I[32] \|\| r_J[32]`, salt=`T[32]`, info=label -> 4 B `[4]byte`（既有 4-emoji SAS，32-bit） |
+| `"ra-pq/pair-key\x00"` | HKDF-SHA256 | ikm=`ss[32]`, salt=`T[32]`, info=`label \|\| r_I[32] \|\| r_J[32]` -> 32 B `pairKey` |
 | `"ra-pq/peer-psk\x00"` | HKDF-SHA256 | ikm=`contentSecret[32]`, salt=`domain[32]`, info=`label \|\| head[32]` -> 32 B `peerwire` `psk` |
 
 ---
 
-## 5. 抗量子配对协议（临时混合 KEM + 精简 Commit-Reveal SAS + DEFLATE）
+## 5. 抗量子配对协议（预承诺临时混合 KEM + Commit-Reveal SAS + DEFLATE）
 
 ### 5.1 设计原则与角色方向
 
-保留配对的临时混合 KEM（`hpke.MLKEM768X25519()`）以保护 `JoinerMeta`（含设备名）和 `PairingPayload` 不受「先录后解」威胁；为保持消息极简并完全复用第 9.1 节的 `ExportOnly()` 路径，**由加入方（Joiner）生成临时混合公钥 `pk_J`（1216 B = X25519 32 B + ML-KEM-768 1184 B），发起方（Initiator）在 `RevealPairing` 时一次性封装生成 `enc`（1120 B）**：
+保留配对的临时混合 KEM（`hpke.MLKEM768X25519()`）以保护 `JoinerMeta`（含设备名）和 `PairingPayload` 不受「先录后解」威胁，并严格遵守 **「每一方进入 SAS 的全部输入必须在看到对方随机数之前被承诺锁定」**：
 
-- 好处 1：`CreatePairing` 只需要提交 32 B `commit_I = SHA-256("ra-pq/pair-commit\x00" || lp(trustBytes) || r_I[32])`，发起方甚至无需生成临时 KEM 密钥对。
-- 好处 2：`RevealPairing` 只需揭露 `trustBytes`、`r_I[32]` 与 `enc[1120]`，不重复发送多余的 `pk_I`；消息往返次数与现有协议完全一致（Zero extra RTT）。
+- **发起方（Initiator）**在 `CreatePairing` 生成临时混合密钥对 `(sk_I, pk_I)`（`pk_I` 1216 B = `mlkemPub[1184] || xPub[32]`，与 Go 1.26 `hpke.MLKEM768X25519().NewPublicKey` 字节序一致）与 32 B 保密随机数 `r_I`，先计算承诺 `commit_I = SHA-256("ra-pq/pair-commit\x00" || lp(pk_I) || lp(trustBytes) || r_I)`，将 `(commit_I, pk_I, trustBytes)` 提交中继（`r_I` 严格保密）。QR 链接仍只带 `code`、`server` 与 32 B `c=commit_I`。
+- **加入方（Joiner）**在 `PeekPairing` 获取并**本地冻结** `(pairing_id, commit_I, pk_I, trustBytes)`，在 `JoinPairing` 时对 `pk_I` 执行混合 HPKE `ExportOnly` 封装得到 `(enc[1120], ss[32])`（复用第 9.1 节路径），同时生成 32 B 随机数 `r_J`，**本地保留 `(enc, ss, r_J, devEd, devX, devMLKEM)`** 并发送给中继（后续绝不以 `GetPairingResponse` 覆盖本地 `enc` 或 `pk_I`）。
+- **发起方（Initiator）**在 `RevealPairing` 先用 `sk_I` 解封 `enc` 验证合法性，再揭露 `r_I`（并回显 `pk_I`、`trustBytes` 供中继核对与 `CreatePairing` 一致）；加入方核对 `commit_I` 后，双方用完全相同的转录本与 `(r_I, r_J)` 派生既有长度的 **4 位 SAS Emoji（`[4]byte`，来自 `SASEmoji[256]`，32-bit，不改界面）** 与 32 B `pairKey`。
 
 ### 5.2 消息序列（PQ 配对，`pairing_version = 2`）
 
 ```
 Initiator (Authority)                 Relay                        Joiner (New Device)
        |                                |                                   |
-  r_I <- 32B rand                       |                                   |
+  生成临时 (sk_I, pk_I[1216])           |                                   |
+  r_I <- 32B rand (保密)                |                                   |
   commit_I = H("ra-pq/pair-commit\0"    |                                   |
-               || lp(trust) || r_I)     |                                   |
-       |--- CreatePairing(commit_I, v=2)--->|                               |
-       |<-- (pairing_id, 8-digit code) -----|                               |
+               || lp(pk_I) || lp(trust) |                                   |
+               || r_I)                  |                                   |
+       |--- CreatePairing(commit_I,     |                                   |
+       |      v=2, pk_I, trust) ------->|                                   |
+       |<-- (pairing_id, 8-digit code) -|                                   |
        |                (QR 链接含 code+commit_I 或手输 8 位 code)           |
        |                                |<--- PeekPairing(code) ------------|
-       |                                |---- (pairing_id, commit_I, v=2)-->|
-       |                                |         [冻结 commit_I]           |
-       |                                |         生成临时 pk_J (1216 B)    |
-       |                                |         生成长期 (Ed, X, ML-KEM)  |
-       |                                |         r_J <- 32B rand           |
-       |                                |<--- JoinPairing(code, pk_J, r_J,  |
-       |                                |      devEd, devX, devMLKEM) ------|
+       |                                |---- (pairing_id, commit_I, v=2,   |
+       |                                |      pk_I, trust) --------------->|
+       |                                |     [冻结 commit_I, pk_I, trust]  |
+       |                                |     (若扫 QR 则核对 commit_I==c)  |
+       |                                |     生成长期 (Ed, X, ML-KEM)      |
+       |                                |     (enc, ss) = HPKE.ExportSeal(  |
+       |                                |                  pk_I, info)      |
+       |                                |     r_J <- 32B rand               |
+       |                                |     [本地保留 enc, ss, r_J]       |
+       |                                |<--- JoinPairing(code, enc[1120],  |
+       |                                |      r_J, devEd, devX, devMLKEM) -|
        |                                |---- (pairing_id, commit_I, tok)-->|
-       |<-- GetPairing (JOINED: pk_J, r_J, devEd, devX, devMLKEM) ----------|
-  校验 pk_J (1216 B) 与长期公钥合法性   |                                   |
-  (enc, ss) = HPKE.Export(pk_J, info)   |                                   |
-       |--- RevealPairing(trust, r_I, enc) ->|                              |
-       |                                |<--- GetPairing (REVEALED) --------|
-       |                                |     校验 H(trust, r_I)==commit_I  |
-       |                                |     ss = HPKE.Export(sk_J, enc,   |
-       |                                |                      info)        |
-  两边独立算 T = TranscriptHash(...)    |     两边独立算 T、SAS、pairKey    |
-  SAS = H("ra-pq/pair-sas\0"||T||r_I||r_J)                                  |
-  pairKey = HKDF(ss, T, "ra-pq/pair-key\0"||r_I||r_J)                       |
+       |<-- GetPairing (JOINED: enc, r_J, devEd, devX, devMLKEM) -----------|
+  校验 enc[1120] 与长期公钥合法性       |                                   |
+  ss = HPKE.ExportOpen(sk_I, enc, info) |                                   |
+       |--- RevealPairing(pk_I, trust,  |                                   |
+       |      r_I) -------------------->|                                   |
+       |                                |<--- GetPairing (REVEALED: r_I) ---|
+       |                                |     核对 H(frozen pk_I,           |
+       |                                |      frozen trust, r_I)==commit_I |
+  两边独立算 T = TranscriptHash(...)    |     两边独立算 T、SAS[4]、pairKey |
+  SAS[4] = HKDF(r_I||r_J, T, "ra-pq/pair-sas\0", 4)  // 既有 4-emoji UI     |
+  pairKey = HKDF(ss, T, "ra-pq/pair-key\0"||r_I||r_J, 32)                   |
        |                                |<--- GetPairing(joiner_meta 密文)--|
        |<-- GetPairing(joiner_meta) ----|     [e2e.VersionPQ=2, pairKey]    |
-       |     [人类核对 6 位 SAS Emoji]   |                                   |
+       |     [人类核对 4 位 SAS Emoji]   |                                   |
        |--- ApprovePairing(payload 密文, |                                   |
        |      approval, edSig, pqSig) -->|                                   |
        |                                |<--- GetPairing (APPROVED) --------|
@@ -343,21 +352,36 @@ Initiator (Authority)                 Relay                        Joiner (New D
        |                                |<--- GetPairing(received=true) ----|
 ```
 
+HPKE `info`（仅绑定 `JoinPairing` 时已确定的公开字段，不含尚未揭示的 `r_I`）：
+```
+info = "ra-pq/pair-hpke\x00" || lp(pairingID) || commit_I[32] ||
+       lp(pk_I[1216]) || lp(trustBytes) || u32be(joinerKind) ||
+       lp(devEd[32]) || lp(devX[32]) || lp(devMLKEM[1184])
+```
+
 完整转录本哈希 `T = pairTranscriptHash` 覆盖全部公开参数：
 ```
 T = SHA-256(
   "ra-pq/pair-transcript\x00" ||
-  lp(pairingID) || commit_I[32] || lp(trustBytes) ||
-  lp(pk_J[1216]) || lp(enc[1120]) ||
-  u8(joinerKind) || devEd[32] || devX[32] || devMLKEM[1184]
+  lp(pairingID) || commit_I[32] || lp(pk_I[1216]) || lp(trustBytes) ||
+  lp(enc[1120]) || u32be(joinerKind) ||
+  lp(devEd[32]) || lp(devX[32]) || lp(devMLKEM[1184])
 )
 ```
 
-### 5.3 8 位手输码场景下的抗中间人安全性
+### 5.3 8 位手输码场景下的抗中间人安全性与对 `enc` 离线穷举攻击的防御
 
-- 即使没有 QR 码传递 `commit_I`（纯手输 8 位码），攻击者在 `JoinPairing` 时必须向发起方提交自己的 `r_J'` 和 `pk_J'`，此时攻击者尚未看到发起方的 `r_I`（仅见 `commit_I = H(..., r_I)`，SHA-256 在量子下仍有 128-bit 原像/抗碰撞安全）。
-- 加入方先在 `PeekPairing` 冻结了 `commit_I`，再发出 `r_J`；若攻击者尝试重算两个不同转录本的 SAS 使两边匹配，因 `r_I` 在收到 `r_J` 之后才揭露，攻击者对 `SAS = H("ra-pq/pair-sas\x00" || T || r_I || r_J)` 只有一次在线盲猜机会。
-- 6 个 emoji（每个从 64 选 1，或 32-bit 截断展示）单次盲猜成功概率严格界于 $2^{-32}$，且单次配对码仅允许一次 `JoinPairing` + 10 分钟 TTL。
+**为何不能由发起方在 `RevealPairing` 生成 `enc`（被否决的角色反转攻击）**：
+若改为加入方先发 `(pk_J, r_J)`、发起方在 `RevealPairing` 时才封装 `enc = Encap(pk_J)` 并把 `enc` 纳入 `T` 和 `SAS`，则在手输 8 位码场景下存在经典离线穷举漏洞：恶意中继 `M` 在 `PeekPairing` 把 `I` 的 `commit_I` 原样转给 `J`；收到 `J` 的 `(pk_J, r_J)` 后，`M` 冒充加入方与 `I` 完成 `RevealPairing` 拿到 `(trust, r_I, enc_I)`（此时 `SAS_I` 完全确定）；随后 `M` 对 `J` 揭示同一组 `(trust, r_I)`（完全通过 `J` 冻结的 `commit_I` 校验），并在离线循环中反复生成随机 `enc_M = Encap(pk_J)` 约 $2^{32}$ 次（单次约 40 µs，并行可在配对 TTL 内完成）直到 `SAS_J == SAS_I`，从而在两侧同时持有 `pairKey` 实现完整中间人攻击。根本原因在于：承诺方在看到对方随机数后，仍保留了可自由选择的进 SAS 输入（`enc`）。
+
+**本协议顺序如何彻底阻断该攻击（严格 $2^{-32}$ 单次在线猜测上界）**：
+本顺序保证**每一方进入 `SAS` 的全部输入，都在看到对方随机数之前被密码学固定**：
+1. 发起方 `I` 的全部输入 `(pk_I, trust, r_I)` 在 `CreatePairing` 经 `commit_I` 承诺锁定（SHA-256 在量子下仍有 128-bit 抗碰撞/原像安全）；`J` 在 `PeekPairing` 冻结 `(commit_I, pk_I, trust)`。
+2. 加入方 `J` 的全部输入 `(enc, r_J, devEd, devX, devMLKEM)` 在 `JoinPairing` 发送并固定（且 `J` 本地保留自己的 `enc`，绝不采用中继回显的 `enc`），此时 `r_I` 尚未揭示。
+3. 恶意中继 `M` 无论按哪种时序编排 `I↔M` 与 `M↔J` 两条腿：
+   - 若 `M` 先与 `J` 交互，在 `PeekPairing` 发出 `commit_M` 时就锁死了 `(pk_M, trust_M, r_M_to_J)`，随后 `J` 返回随机 `(enc_J, r_J)` 立即冻死 `SAS_J`；再转去与 `I` 交互时，`M` 必须在未知 `r_I` 前提交 `(enc_M, r_M_to_I)`，只有一次盲猜机会。
+   - 若 `M` 先与 `I` 交互骗出 `r_I` 冻死 `SAS_I`，再转去与 `J` 交互，`M` 必须在 `J` 生成 `(enc_J, r_J)` 前通过 `PeekPairing` 提交锁死的 `commit_M`；随后 `J` 随机选出 `r_J` 且用本地 `enc_J` 计算 `SAS_J`，`M` 无任何剩余自由度可改 `enc_J` 或 `r_M_to_J`，同样只有一次盲猜机会。
+4. 若 `M` 在传输中篡改 `enc`（令 `I` 收到的 `enc_M != enc_J`），双方 `T` 不同导致 `SAS_I != SAS_J`（且 `M` 必须在得知 `r_I` 前提交 `enc_M`，无法事后重搜）。因此既有 **4 位 SAS Emoji（32-bit，`[4]byte`）** 在单次加入 + 5 分钟配对 TTL 约束下严格保持 $2^{-32}$ 防中间人上界，无需改变现有 SAS 展示长度或界面。
 
 ### 5.4 `e2e.VersionPQ = 2` 与 `PairingPayload` DEFLATE 压缩
 
@@ -369,7 +393,7 @@ T = SHA-256(
 2. **`PairingPayload` 启用 DEFLATE 压缩（不动 `maxEnvelopeBytes = 1 MiB`）**：
    - 保持 `internal/server/server.go:83` 的 `maxEnvelopeBytes = 1 << 20`（1 MiB）不变，避免放宽中继全局信封内存上限。
    - 现有 `internal/e2e/e2e.go:162` 的 `Open` 已原生支持 `COMPRESSION_DEFLATE`（`MaxUnpacked = 64 MiB`，配对侧额外受 `MaxPairChainBytes` 限制），仅 `sealWithNonce`（`e2e.go:109`）当前硬编码 `COMPRESSION_NONE`。
-   - 对 `e2e.VersionPQ == 2` 的 `PairingPayload`，在 `sealWithNonce` 启用确定性 `flate.DefaultCompression` 并标记 `COMPRESSION_DEFLATE`（在 `shared/devicesec/unpack.go` 提供 `DeflateBounded`，避免在其他核心路径开放压缩）。
+   - 对 `e2e.VersionPQ == 2` 的 `PairingPayload`，在 `internal/e2e/e2e.go` 与 `clientcore/security/deflate.go` 启用确定性 `flate.DefaultCompression` 并标记 `COMPRESSION_DEFLATE`（保持 `shared/deps_test.go` 零修改，且不在其他核心路径开放压缩）。
    - **`MaxPairChainBytes` 定义为解压后的链字节上限**：从 `800 KiB`（`shared/devicesec/codec.go:34`）提升至 `4 MiB`（`4 << 20`）；中继校验压缩后的外层信封不超过 `1 MiB`。
    - **实测压缩比与大账户可配对状态数**（Go `compress/flate` `DefaultCompression`，真实 PQ 状态链结构：历史状态 0 Grant、`head` 1 条本设备 Grant、每跳 3309 B ML-DSA-65 + 64 B Ed25519 + 32 B `ContentCommit` + 60 B `PrevSecret`、创世附 2×1952 B PQ 公钥，成员每跳递增 1 至 $M$ 后稳态 $M$ 成员）：
 
@@ -424,7 +448,7 @@ T = SHA-256(
 
 严格遵守「升级不丢安全身份与持久状态」，以下版本号**全部保持原值，不递增、不清库**：
 
-- **daemon SQLite（`internal/deviceauth/endpoint.go:25, 628`）**：`storageVersion = 4` 严格相等检查不动。原地通过 `ALTER TABLE security ADD COLUMN ...`（缺列补齐，带默认空值）新增 `mlkem_seed BLOB NOT NULL DEFAULT X''`、`pq_bind_seq INTEGER NOT NULL DEFAULT 0`；状态表新增可选列或由既有 `state BLOB` 原样存 PQ 状态字节。
+- **daemon SQLite（`internal/deviceauth/endpoint.go:25, 628`）**：`storageVersion = 4` 严格相等检查不动。原地通过 `CREATE TABLE IF NOT EXISTS security_pq (id INTEGER PRIMARY KEY CHECK (id = 1), mlkem_seed BLOB NOT NULL, pq_bind_seq INTEGER NOT NULL DEFAULT 0, authority_pq_pub BLOB, recovery_pq_pub BLOB)` 伴生表扩展；既有 `states` 表 `state BLOB` 与 `recovery` 表原样存 PQ 字节。
 - **clientcore 持久化编解码（`clientcore/security/store_codec.go:21`）**：`storeCodecVersion = 4` 不变。
   - `PersistedRecord` 已有第一个无标签可选尾段 `PendingRemoveDeviceIDs`（`store_codec.go:338-344, 376-384`，格式为 `u32(rc) + rc × str`，通过 `len(br.b) > 0` 判断）。
   - 为避免歧义，新增**第二个可选尾段（PQ 扩展段）**的布局与顺序约定如下：
@@ -434,7 +458,7 @@ T = SHA-256(
     4. 读取端逻辑：当 `len(br.b) > 0` 时读 `rc := br.u32()`；若 `rc == 0 && len(br.b) == 0` 视为损坏（`errStoreCorrupt`）；否则读 `rc` 个 `PendingRemoveDeviceIDs`；之后若仍有剩余字节（`len(br.b) > 0`），按标签 `u8(1)` 解码 PQ 扩展段，未知标签或多余尾字节一律 `errStoreCorrupt`。
     5. 兼容性语义：新客户端无缝读取旧记录（无尾段或仅尾段 1）；若用户人为将客户端降级回旧版，旧版遇到 `rc == 0` 或多出尾段字节会按损坏 fail-closed 处理，只保证前向兼容。
   - `PersistedPendingOp`（`CreateDraft` / `RecoveryDraft` / `PairDraft`）和 `PersistedJoinCandidate` 同理：仅在结构末尾通过 `len(br.b) > 0` 读取可选 PQ 字段（如候选设备 `MLKemPublic`、`MLKemSlot`、`MLDSASlot`、`RecoveryPQPub`），并将 `store_codec.go` 中读取 `Lease` 的 `br.lp(512)`（`L359, L584`）放宽至 `br.lp(4096)`、将 `storeMagicCand` 上限 `4096`（`L713`）放宽至 `8192`。
-- **server SQLite**：原地迁移加列（`devices` 表新增 `mlkem_public_key BLOB`、`mldsa_public_key BLOB`、`pq_bind_seq INTEGER NOT NULL DEFAULT 0`、`pq_bind_signature BLOB`；`pairing` 表新增 `pairing_version INTEGER NOT NULL DEFAULT 1`、`joiner_mlkem_public BLOB`、`joiner_nonce BLOB`、`initiator_nonce BLOB`、`initiator_kem_enc BLOB`、`device_mlkem_public_key BLOB`、`approval_pq_signature BLOB`；`security_states` 表保持原 `state BLOB` 与 `recovery BLOB`，新增 `state_version INTEGER NOT NULL DEFAULT 3` 便于快速判断单调性）。
+- **server SQLite（`internal/server/store.go:147`）**：`schemaVersion = 6` 不变；沿用 `task_owned_sessions` 既有伴生表模式通过 `CREATE TABLE IF NOT EXISTS` 新增 `device_pq_keys`（存 `mlkem_public_key`、`mldsa_public_key`、`pq_bind_seq`、`pq_bind_signature`）与 `pairing_admission_pq`（存 `pairing_id` 与 `pq_signature`）；内存态 `pairing` 结构扩展 PQ 字段；`security_states` 表保持原 `state BLOB` 与 `recovery BLOB` 不变。
 
 ### 7.2 设备 PQ 公钥自签绑定与防回放（`pq-bind`）
 
@@ -608,7 +632,7 @@ T = SHA-256(
    - **中继替换 `Grant`**：中继用目标成员合法公钥重新封装随机 32 B 密钥替换其 `Grant`，成员解开后必因 `ContentCommit` 不匹配而 fail-closed。
    - **设备安装自检**：`Core.Member(selfID).MLKemPubHash` 与本地 ML-KEM 公钥不符时，安装状态立即 fail-closed。
    - **`pq-bind` 回放与篡改**：中继回放旧 `pq_bind_seq`、同序号改公钥、或替换 `xPub` 均被拒绝。
-   - **配对 SAS 与 `e2e.Version` 负向**：篡改 `commit_I`、`trustBytes`、`r_I`、`r_J`、`pk_J`、`enc` 或任一设备长期公钥导致 SAS 不一致或 `Reveal` 验承诺失败；向 PQ 配对注入 `e2e.Version = 1` 信封被拒绝；8 位手输码场景下中间人替换 `pk_J'` 后无法构造相同 SAS。
+   - **配对 SAS 与 `e2e.Version` 负向**：篡改 `commit_I`、`trustBytes`、`r_I`、`r_J`、`pk_I`、`enc` 或任一设备长期公钥导致 SAS 不一致或 `Reveal` 验承诺失败；模拟中间人 `M` 在得知 `r_I, r_J` 后修改 `enc`（令两端 `enc` 不一致），验证 `SAS_I != SAS_J`；向 PQ 配对注入 `e2e.Version = 1` 信封被拒绝；8 位手输码场景下中间人替换 `pk_I'` 或 `enc'` 后无法在已知双方随机数时构造相同 SAS。
    - **不可逆操作双签缺失/篡改**：PQ 账户下 `DeleteAccount`、`DeleteMachineRecords`、`RegisterDevice`、`ApprovePairing`、`MachineReplacementProof` 缺少 `pq_signature` 或篡改任一字节均被拒绝。
    - **`VerifyTransition` 边缘**：`3 -> 4` 附带 `RecoveryStatement`、漏填 `PrevSecret`、未轮换 `RecoveryEd`、成员增删均被拒绝；`4 -> 4` 下 `existingRepair` 同时更换 `XPublic` 与 `MLKemPubHash` 被正确计为单次 `rotated=1` 并通过。
    - **旧中继协商**：模拟中继返回 `Unimplemented` / HTTP `404` 且 `pq_state_supported=false`，验证设备停止重试且升级卡准确展示「中继未升级」原因。
