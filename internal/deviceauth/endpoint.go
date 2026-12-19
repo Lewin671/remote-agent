@@ -17,7 +17,9 @@ import (
 
 	_ "modernc.org/sqlite"
 
+	"github.com/Lewin671/remote-agent/internal/pqcrypto"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
+	"github.com/Lewin671/remote-agent/shared/peerwire"
 )
 
 // The endpoint stores verified states, content keys, a time floor and the
@@ -71,6 +73,14 @@ CREATE TABLE IF NOT EXISTS accepted_meta (
 );
 `
 
+const pqStoreSchema = `
+CREATE TABLE IF NOT EXISTS security_pq (
+	id INTEGER PRIMARY KEY CHECK (id = 1),
+	mlkem_seed BLOB NOT NULL,
+	pq_bind_seq INTEGER NOT NULL DEFAULT 0
+);
+`
+
 // floorWriteInterval is how often the receive time floor is persisted in the
 // background. Control envelopes advance Floor in memory on every admission;
 // persistent write commands coalesce the security table update into their
@@ -89,6 +99,9 @@ type record struct {
 	MemberID      string
 	EdSeed        []byte
 	XPrivate      []byte
+	MLKemSeed     []byte
+	PQBindSeq     uint64
+	PQKeys        devicesec.ChainPQKeys
 	Secret        []byte
 	Member        bool
 	Floor         uint64
@@ -176,7 +189,7 @@ func (e *Endpoint) refreshDerivedLocked() {
 }
 
 func (e *Endpoint) refreshLeaseCacheLocked() {
-	if e.data.Lease != nil && e.cachedHeadHashOK && e.data.Lease.Head == e.cachedHeadHash && e.data.Lease.Verify(chainHead(e.data)) == nil {
+	if e.data.Lease != nil && e.cachedHeadHashOK && e.data.Lease.Head == e.cachedHeadHash && e.data.Lease.VerifyPQ(chainHead(e.data), e.data.PQKeys.AuthorityPQPub) == nil {
 		e.cachedLeaseVerified = true
 		e.cachedLeasePtr = e.data.Lease
 	} else {
@@ -213,25 +226,29 @@ func (e *Endpoint) stateHashLocked(epoch uint64) (devicesec.Hash, bool) {
 
 func chainHead(r record) devicesec.State { return r.States[r.HeadEpoch] }
 
-func verifyChain(pin devicesec.Pin, states []devicesec.State, proofs []*devicesec.RecoveryStatement) error {
+func verifyChain(pin devicesec.Pin, states []devicesec.State, proofs []*devicesec.RecoveryStatement) (devicesec.ChainPQKeys, error) {
+	var keys devicesec.ChainPQKeys
 	if len(states) == 0 || len(states) > devicesec.MaxStates || len(proofs) != len(states) {
-		return devicesec.ErrInvalid
+		return keys, devicesec.ErrInvalid
 	}
 	if pin.VerifyGenesis(states[0]) != nil {
-		return devicesec.ErrUntrusted
+		return keys, devicesec.ErrUntrusted
+	}
+	if err := keys.Advance(states[0]); err != nil {
+		return keys, err
 	}
 	now := uint64(time.Now().UnixMilli())
 	for i, s := range states {
 		if s.Core.IssuedAt > now+devicesec.MaxClockSkew {
-			return devicesec.ErrClock
+			return keys, devicesec.ErrClock
 		}
 		if i > 0 {
-			if err := devicesec.VerifyTransition(states[i-1], s, proofs[i]); err != nil {
-				return err
+			if err := devicesec.VerifyTransitionWithPQ(states[i-1], s, proofs[i], &keys); err != nil {
+				return keys, err
 			}
 		}
 	}
-	return nil
+	return keys, nil
 }
 
 var memSeq atomic.Uint64
@@ -321,6 +338,9 @@ func createStore(db *sql.DB) error {
 	if _, err := tx.Exec(storeSchema); err != nil {
 		return err
 	}
+	if _, err := tx.Exec(pqStoreSchema); err != nil {
+		return err
+	}
 	if _, err := tx.Exec(`INSERT INTO security (id, version, pin_account, pin_domain, pin_genesis, member_id, ed_seed, x_private, floor_ms, floor_saved_ms, member) VALUES (1, ?, '', X'', X'', '', X'', X'', 0, 0, 0)`, storageVersion); err != nil {
 		return err
 	}
@@ -333,14 +353,24 @@ func createStore(db *sql.DB) error {
 // InitEndpoint verifies a chain from the pinned genesis and stores the local
 // device state. An empty path keeps it in memory.
 func InitEndpoint(path string, pin devicesec.Pin, states []devicesec.State, proofs []*devicesec.RecoveryStatement, id string, edSeed, xPrivate []byte, leases ...devicesec.LeaseCertificate) (*Endpoint, error) {
+	return InitEndpointPQ(path, pin, states, proofs, id, edSeed, xPrivate, nil, leases...)
+}
+
+// InitEndpointPQ verifies a classic or PQ chain from the pinned genesis and stores
+// the local device state alongside the device's 64-byte ML-KEM-768 seed.
+func InitEndpointPQ(path string, pin devicesec.Pin, states []devicesec.State, proofs []*devicesec.RecoveryStatement, id string, edSeed, xPrivate, mlkemSeed []byte, leases ...devicesec.LeaseCertificate) (*Endpoint, error) {
 	if len(edSeed) != 32 || devicesec.ID(ed25519.NewKeyFromSeed(edSeed).Public().(ed25519.PublicKey)) != id || len(xPrivate) != 32 {
 		return nil, devicesec.ErrInvalid
 	}
-	if err := verifyChain(pin, states, proofs); err != nil {
+	if len(mlkemSeed) > 0 && len(mlkemSeed) != devicesec.MLKEM768SeedSize {
+		return nil, devicesec.ErrInvalid
+	}
+	pqKeys, err := verifyChain(pin, states, proofs)
+	if err != nil {
 		return nil, err
 	}
 	head := states[len(states)-1]
-	secret, err := OpenGrant(pin, head, id, xPrivate)
+	secret, err := OpenGrantAny(pin, head, id, xPrivate, mlkemSeed)
 	if err != nil {
 		return nil, err
 	}
@@ -366,7 +396,7 @@ func InitEndpoint(path string, pin devicesec.Pin, states []devicesec.State, proo
 				existing.Close()
 				return nil, err
 			}
-			next, err := InitEndpoint("", pin, states, proofs, id, edSeed, xPrivate, leases...)
+			next, err := InitEndpointPQ("", pin, states, proofs, id, edSeed, xPrivate, mlkemSeed, leases...)
 			if err != nil {
 				existing.Close()
 				return nil, err
@@ -375,6 +405,12 @@ func InitEndpoint(path string, pin devicesec.Pin, states []devicesec.State, proo
 			next.data.Accepted = existing.data.Accepted
 			next.data.AcceptedFloor = existing.data.AcceptedFloor
 			next.data.Floor, next.data.FloorSaved = existing.data.Floor, existing.data.FloorSaved
+			if len(next.data.MLKemSeed) == 0 && len(existing.data.MLKemSeed) == devicesec.MLKEM768SeedSize {
+				next.data.MLKemSeed = bytes.Clone(existing.data.MLKemSeed)
+				next.data.PQBindSeq = existing.data.PQBindSeq
+			} else if len(next.data.MLKemSeed) == devicesec.MLKEM768SeedSize && next.data.PQBindSeq <= existing.data.PQBindSeq {
+				next.data.PQBindSeq = existing.data.PQBindSeq + 1
+			}
 			for epoch, key := range existing.data.ContentKeys {
 				next.data.ContentKeys[epoch] = bytes.Clone(key)
 			}
@@ -412,7 +448,27 @@ func InitEndpoint(path string, pin devicesec.Pin, states []devicesec.State, proo
 		db.Close()
 		return nil, ErrStorage
 	}
-	r := record{Version: storageVersion, Pin: pin, States: map[uint64]devicesec.State{}, HeadEpoch: head.Core.Epoch, MemberID: id, EdSeed: bytes.Clone(edSeed), XPrivate: bytes.Clone(xPrivate), Secret: secret, Member: true, ContentKeys: map[uint64][]byte{}, Recovery: map[uint64]devicesec.RecoveryStatement{}, Accepted: map[string]accepted{}}
+	pqBindSeq := uint64(0)
+	if len(mlkemSeed) == devicesec.MLKEM768SeedSize {
+		pqBindSeq = 1
+	}
+	r := record{
+		Version:     storageVersion,
+		Pin:         pin,
+		States:      map[uint64]devicesec.State{},
+		HeadEpoch:   head.Core.Epoch,
+		MemberID:    id,
+		EdSeed:      bytes.Clone(edSeed),
+		XPrivate:    bytes.Clone(xPrivate),
+		MLKemSeed:   bytes.Clone(mlkemSeed),
+		PQBindSeq:   pqBindSeq,
+		PQKeys:      pqKeys,
+		Secret:      secret,
+		Member:      true,
+		ContentKeys: map[uint64][]byte{},
+		Recovery:    map[uint64]devicesec.RecoveryStatement{},
+		Accepted:    map[string]accepted{},
+	}
 	for i, s := range states {
 		r.States[s.Core.Epoch] = s
 		if proofs[i] != nil {
@@ -421,7 +477,7 @@ func InitEndpoint(path string, pin devicesec.Pin, states []devicesec.State, proo
 	}
 	if len(leases) > 0 {
 		l := leases[0]
-		if err := l.Verify(head); err != nil {
+		if err := l.VerifyPQ(head, pqKeys.AuthorityPQPub); err != nil {
 			db.Close()
 			return nil, err
 		}
@@ -524,6 +580,14 @@ func persistRecordTo(db *sql.DB, e *Endpoint, writeAccepted bool) error {
 	if _, err := tx.Exec(`UPDATE security SET version=?, pin_account=?, pin_domain=?, pin_genesis=?, member_id=?, ed_seed=?, x_private=?, secret=?, floor_ms=MAX(floor_ms,?), floor_saved_ms=MAX(floor_saved_ms,?), member=? WHERE id=1`,
 		d.Version, d.Pin.Account, d.Pin.Domain[:], d.Pin.Genesis[:], d.MemberID, d.EdSeed, d.XPrivate, d.Secret, d.Floor, d.FloorSaved, boolInt(d.Member)); err != nil {
 		return ErrStorage
+	}
+	if _, err := tx.Exec(pqStoreSchema); err != nil {
+		return ErrStorage
+	}
+	if len(d.MLKemSeed) == devicesec.MLKEM768SeedSize {
+		if _, err := tx.Exec(`INSERT OR REPLACE INTO security_pq (id, mlkem_seed, pq_bind_seq) VALUES (1, ?, ?)`, d.MLKemSeed, d.PQBindSeq); err != nil {
+			return ErrStorage
+		}
 	}
 	if d.Lease != nil {
 		raw, err := d.Lease.MarshalBinary()
@@ -629,6 +693,23 @@ func OpenEndpoint(path string) (*Endpoint, error) {
 		db.Close()
 		return nil, ErrStorageVersion
 	}
+	if _, err := db.Exec(pqStoreSchema); err != nil {
+		db.Close()
+		return nil, ErrStorage
+	}
+	var mlkemSeed []byte
+	var pqBindSeq uint64
+	if err := db.QueryRow(`SELECT mlkem_seed, pq_bind_seq FROM security_pq WHERE id=1`).Scan(&mlkemSeed, &pqBindSeq); err == nil {
+		if len(mlkemSeed) != devicesec.MLKEM768SeedSize {
+			db.Close()
+			return nil, ErrStorage
+		}
+		r.MLKemSeed = mlkemSeed
+		r.PQBindSeq = pqBindSeq
+	} else if !errors.Is(err, sql.ErrNoRows) {
+		db.Close()
+		return nil, ErrStorage
+	}
 	if len(pinDomain) != 32 || len(pinGenesis) != 32 || len(r.EdSeed) != 32 || len(r.XPrivate) != 32 {
 		db.Close()
 		return nil, ErrStorage
@@ -716,11 +797,17 @@ func OpenEndpoint(path string) (*Endpoint, error) {
 			return nil, ErrStorage
 		}
 		// A lease for an older installed head remains on disk until replacement.
-		// Verify it against the exact state it binds, never treat it as current.
+		// Verify it against the exact state it binds (resolving PQ keys along the chain).
 		found := false
-		for _, st := range r.States {
+		var leaseKeys devicesec.ChainPQKeys
+		for ep := uint64(1); ep <= r.HeadEpoch; ep++ {
+			st, ok := r.States[ep]
+			if !ok {
+				break
+			}
+			_ = leaseKeys.Advance(st)
 			h, _ := st.Hash()
-			if h == l.Head && l.Verify(st) == nil {
+			if h == l.Head && l.VerifyPQ(st, leaseKeys.AuthorityPQPub) == nil {
 				found = true
 				break
 			}
@@ -745,7 +832,7 @@ func OpenEndpoint(path string) (*Endpoint, error) {
 }
 
 func (e *Endpoint) validate() error {
-	r := e.data
+	r := &e.data
 	if len(r.States) == 0 || r.HeadEpoch == 0 || r.States[r.HeadEpoch].Core.Epoch != r.HeadEpoch {
 		return ErrStorage
 	}
@@ -753,13 +840,14 @@ func (e *Endpoint) validate() error {
 		return ErrStorage
 	}
 	var prev devicesec.State
+	var pqKeys devicesec.ChainPQKeys
 	for ep := uint64(1); ep <= r.HeadEpoch; ep++ {
 		s, ok := r.States[ep]
 		if !ok {
 			return ErrStorage
 		}
 		if ep == 1 {
-			if r.Pin.VerifyGenesis(s) != nil {
+			if r.Pin.VerifyGenesis(s) != nil || pqKeys.Advance(s) != nil {
 				return ErrStorage
 			}
 		} else {
@@ -767,16 +855,17 @@ func (e *Endpoint) validate() error {
 			if p, ok := r.Recovery[ep]; ok {
 				proof = &p
 			}
-			if devicesec.VerifyTransition(prev, s, proof) != nil {
+			if devicesec.VerifyTransitionWithPQ(prev, s, proof, &pqKeys) != nil {
 				return ErrStorage
 			}
 		}
 		prev = s
 	}
+	r.PQKeys = pqKeys
 	if r.MemberID != devicesec.ID(ed25519.NewKeyFromSeed(r.EdSeed).Public().(ed25519.PublicKey)) {
 		return ErrStorage
 	}
-	head := chainHead(r)
+	head := chainHead(*r)
 	_, present := head.Core.Member(r.MemberID)
 	if present != r.Member {
 		return ErrStorage
@@ -785,7 +874,7 @@ func (e *Endpoint) validate() error {
 		if len(r.Secret) != 32 {
 			return ErrStorage
 		}
-		secret, err := OpenGrant(r.Pin, head, r.MemberID, r.XPrivate)
+		secret, err := OpenGrantAny(r.Pin, head, r.MemberID, r.XPrivate, r.MLKemSeed)
 		if err != nil || !bytes.Equal(secret, r.Secret) {
 			return ErrStorage
 		}
@@ -914,6 +1003,7 @@ func (e *Endpoint) Close() error {
 	}
 	clear(e.data.EdSeed)
 	clear(e.data.XPrivate)
+	clear(e.data.MLKemSeed)
 	clear(e.data.Secret)
 	for k, ck := range e.data.ContentKeys {
 		clear(ck)
@@ -941,13 +1031,86 @@ func (e *Endpoint) LeaseExpiration() uint64 {
 		return 0
 	}
 	if !e.cachedLeaseVerified || e.cachedLeasePtr != e.data.Lease {
-		if e.data.Lease.Verify(chainHead(e.data)) != nil {
+		if e.data.Lease.VerifyPQ(chainHead(e.data), e.data.PQKeys.AuthorityPQPub) != nil {
 			return 0
 		}
 		e.cachedLeaseVerified = true
 		e.cachedLeasePtr = e.data.Lease
 	}
 	return e.data.Lease.NotAfter
+}
+
+// EnsureMLKemSeed ensures this endpoint has a persisted 64-byte ML-KEM-768 seed
+// and returns its 1184-byte public key, monotonic pqBindSeq, and Ed25519 pq-bind signature.
+func (e *Endpoint) PQBindPayload() (mlkemPub []byte, seq uint64, sig []byte, err error) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.closed || !e.data.Member {
+		return nil, 0, nil, devicesec.ErrUntrusted
+	}
+	if len(e.data.MLKemSeed) != devicesec.MLKEM768SeedSize {
+		seed, err := pqcrypto.GenerateMLKEM768Seed()
+		if err != nil {
+			return nil, 0, nil, err
+		}
+		nextSeq := max(e.data.PQBindSeq+1, 1)
+		if e.db != nil {
+			if _, err := e.db.Exec(`INSERT OR REPLACE INTO security_pq (id, mlkem_seed, pq_bind_seq) VALUES (1, ?, ?)`, seed, nextSeq); err != nil {
+				return nil, 0, nil, ErrStorage
+			}
+		}
+		e.data.MLKemSeed = seed
+		e.data.PQBindSeq = nextSeq
+	}
+	if e.data.PQBindSeq == 0 {
+		e.data.PQBindSeq = 1
+		if e.db != nil {
+			if _, err := e.db.Exec(`INSERT OR REPLACE INTO security_pq (id, mlkem_seed, pq_bind_seq) VALUES (1, ?, ?)`, e.data.MLKemSeed, e.data.PQBindSeq); err != nil {
+				return nil, 0, nil, ErrStorage
+			}
+		}
+	}
+	mlkemPub, err = pqcrypto.MLKEM768PublicKey(e.data.MLKemSeed)
+	if err != nil {
+		return nil, 0, nil, err
+	}
+	xPubSlice, err := XPublic(e.data.XPrivate)
+	if err != nil || len(xPubSlice) != 32 {
+		return nil, 0, nil, devicesec.ErrInvalid
+	}
+	var xPub [32]byte
+	copy(xPub[:], xPubSlice)
+	msg := devicesec.PQBindSigningBytes(e.data.Pin.Account, e.data.MemberID, xPub, e.data.PQBindSeq, mlkemPub, nil)
+	edPriv := ed25519.NewKeyFromSeed(e.data.EdSeed)
+	defer clear(edPriv)
+	sig = ed25519.Sign(edPriv, msg)
+	return mlkemPub, e.data.PQBindSeq, sig, nil
+}
+
+// PeerPSK returns the 32-byte peerwire PQ pre-shared key derived from the current
+// content secret when the installed head is PQ, or nil for classic v3 heads.
+func (e *Endpoint) PeerPSK() ([]byte, error) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.closed || !e.data.Member {
+		return nil, devicesec.ErrUntrusted
+	}
+	head := chainHead(e.data)
+	if !head.Core.IsPQ() {
+		return nil, nil
+	}
+	if len(e.data.Secret) != 32 {
+		return nil, devicesec.ErrUntrusted
+	}
+	h := e.cachedHeadHash
+	if !e.cachedHeadHashOK {
+		var err error
+		h, err = head.Hash()
+		if err != nil {
+			return nil, err
+		}
+	}
+	return peerwire.DerivePeerPSK(e.data.Secret, e.data.Pin.Domain, h)
 }
 
 // VerifiedStates returns a detached, ordered copy for historical origin proofs.
@@ -1007,6 +1170,7 @@ func (e *Endpoint) InstallWithLease(states []devicesec.State, proofs []*devicese
 	next.States = cloneStates(d.States)
 	next.Recovery = cloneRecovery(d.Recovery)
 	next.ContentKeys = cloneKeys(d.ContentKeys)
+	next.PQKeys = d.PQKeys.Clone()
 	next.Secret = bytes.Clone(d.Secret)
 	cacheDerivableKeys(&next)
 	for i, s := range states {
@@ -1031,12 +1195,12 @@ func (e *Endpoint) InstallWithLease(states []devicesec.State, proofs []*devicese
 		if proofs[i] != nil {
 			cacheDerivableKeys(&next)
 		}
-		if err := devicesec.VerifyTransition(prev, s, proofs[i]); err != nil {
+		if err := devicesec.VerifyTransitionWithPQ(prev, s, proofs[i], &next.PQKeys); err != nil {
 			return err
 		}
 		_, member := s.Core.Member(d.MemberID)
 		if member {
-			secret, err := OpenGrant(d.Pin, s, d.MemberID, d.XPrivate)
+			secret, err := OpenGrantAny(d.Pin, s, d.MemberID, d.XPrivate, d.MLKemSeed)
 			if err != nil {
 				return err
 			}
@@ -1076,7 +1240,8 @@ func (e *Endpoint) InstallWithLease(states []devicesec.State, proofs []*devicese
 	if lease != nil {
 		leaseCopy := *lease
 		leaseCopy.Signature = bytes.Clone(lease.Signature)
-		leaseErr := leaseCopy.Verify(chainHead(next))
+		leaseCopy.PQSignature = bytes.Clone(lease.PQSignature)
+		leaseErr := leaseCopy.VerifyPQ(chainHead(next), next.PQKeys.AuthorityPQPub)
 		if leaseErr == nil {
 			var rawLease []byte
 			rawLease, leaseErr = leaseCopy.MarshalBinary()
@@ -1277,7 +1442,7 @@ func (e *Endpoint) cacheChainKeys() error {
 			break
 		}
 		if s.Core.ContentEpoch == ep {
-			key, err := OpenGrant(d.Pin, s, d.MemberID, d.XPrivate)
+			key, err := OpenGrantAny(d.Pin, s, d.MemberID, d.XPrivate, d.MLKemSeed)
 			if err == nil {
 				d.ContentKeys[ep] = key
 			}

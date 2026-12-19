@@ -77,7 +77,7 @@ func TestPairingReplacementLineageAfterExplicitArchiveDeletion(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			raw, sig := []byte{1}, []byte{2}
-			got := pairingReplacements(prior, tc.removed, &pb.PairApproval{ReplacesDeviceId: tc.replaces}, raw, sig)
+			got := pairingReplacements(prior, tc.removed, &pb.PairApproval{ReplacesDeviceId: tc.replaces}, raw, sig, nil)
 			if len(got) != tc.want {
 				t.Fatalf("lineage length=%d want %d", len(got), tc.want)
 			}

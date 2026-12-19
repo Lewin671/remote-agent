@@ -21,12 +21,17 @@ import (
 	"strings"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	_ "github.com/Lewin671/remote-agent/internal/pqcrypto"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
 	"google.golang.org/protobuf/proto"
 )
 
-// Version is the current pairing envelope format; history uses deviceauth.
-const Version = 1
+// Version is the classic pairing envelope format; VersionPQ is the PQ pairing
+// envelope format (DEFLATE-compressed PairingPayload carrying approval_pq_signature).
+const (
+	Version   = 1
+	VersionPQ = 2
+)
 
 // Signature contexts. Each signed message starts with its context so that a
 // signature for one purpose never verifies for another.
@@ -88,6 +93,22 @@ func unpack(packed []byte) ([]byte, error) {
 	return out, nil
 }
 
+func packDeflate(plain []byte) ([]byte, error) {
+	var buf bytes.Buffer
+	w, err := flate.NewWriter(&buf, flate.DefaultCompression)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := w.Write(plain); err != nil {
+		_ = w.Close()
+		return nil, err
+	}
+	if err := w.Close(); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
 // Seal encrypts plaintext under key, authenticating h as additional data.
 // Only pairing uses this envelope; current content uses deviceauth.
 func Seal(key []byte, h *pb.Header, plaintext []byte) (*pb.Envelope, error) {
@@ -98,6 +119,17 @@ func Seal(key []byte, h *pb.Header, plaintext []byte) (*pb.Envelope, error) {
 	return sealWithNonce(key, h, plaintext, nonce)
 }
 
+// SealPQ encrypts plaintext under key with VersionPQ (2) and DEFLATE compression.
+func SealPQ(key []byte, h *pb.Header, plaintext []byte) (*pb.Envelope, error) {
+	nonce := make([]byte, 12)
+	if _, err := rand.Read(nonce); err != nil {
+		return nil, err
+	}
+	hCopy := proto.CloneOf(h)
+	hCopy.Version = VersionPQ
+	return sealWithNonce(key, hCopy, plaintext, nonce)
+}
+
 func sealWithNonce(key []byte, h *pb.Header, plaintext, nonce []byte) (*pb.Envelope, error) {
 	if h.Kind != pb.PayloadKind_PAYLOAD_KIND_PAIRING {
 		return nil, ErrVersion
@@ -106,7 +138,17 @@ func sealWithNonce(key []byte, h *pb.Header, plaintext, nonce []byte) (*pb.Envel
 	if h.Version == 0 {
 		h.Version = Version
 	}
-	h.Compression = pb.Compression_COMPRESSION_NONE
+	body := plaintext
+	if h.Version == VersionPQ {
+		packed, err := packDeflate(plaintext)
+		if err != nil {
+			return nil, err
+		}
+		body = packed
+		h.Compression = pb.Compression_COMPRESSION_DEFLATE
+	} else {
+		h.Compression = pb.Compression_COMPRESSION_NONE
+	}
 
 	header, err := proto.MarshalOptions{Deterministic: true}.Marshal(h)
 	if err != nil {
@@ -116,7 +158,7 @@ func sealWithNonce(key []byte, h *pb.Header, plaintext, nonce []byte) (*pb.Envel
 	if err != nil {
 		return nil, err
 	}
-	return &pb.Envelope{Header: header, Nonce: nonce, Ciphertext: aead.Seal(nil, nonce, plaintext, header)}, nil
+	return &pb.Envelope{Header: header, Nonce: nonce, Ciphertext: aead.Seal(nil, nonce, body, header)}, nil
 }
 
 // SealMessage marshals m and seals it.
@@ -126,6 +168,15 @@ func SealMessage(key []byte, h *pb.Header, m proto.Message) (*pb.Envelope, error
 		return nil, err
 	}
 	return Seal(key, h, b)
+}
+
+// SealMessagePQ marshals m and seals it with VersionPQ (2) and DEFLATE compression.
+func SealMessagePQ(key []byte, h *pb.Header, m proto.Message) (*pb.Envelope, error) {
+	b, err := proto.Marshal(m)
+	if err != nil {
+		return nil, err
+	}
+	return SealPQ(key, h, b)
 }
 
 // Errors from Open. They never include content.
@@ -154,7 +205,7 @@ func Open(key []byte, env *pb.Envelope) (*pb.Header, []byte, error) {
 	if err := proto.Unmarshal(env.Header, h); err != nil {
 		return nil, nil, ErrOpen
 	}
-	if h.Version != Version || h.Kind != pb.PayloadKind_PAYLOAD_KIND_PAIRING {
+	if (h.Version != Version && h.Version != VersionPQ) || h.Kind != pb.PayloadKind_PAYLOAD_KIND_PAIRING {
 		return nil, nil, ErrVersion
 	}
 	switch h.Compression {
@@ -169,9 +220,36 @@ func Open(key []byte, env *pb.Envelope) (*pb.Header, []byte, error) {
 	return h, plaintext, nil
 }
 
+// OpenExpectedVersion opens env and strictly requires h.Version == wantVersion.
+func OpenExpectedVersion(key []byte, env *pb.Envelope, wantVersion uint32) (*pb.Header, []byte, error) {
+	h, b, err := Open(key, env)
+	if err != nil {
+		return nil, nil, err
+	}
+	if h.Version != wantVersion {
+		return nil, nil, ErrVersion
+	}
+	return h, b, nil
+}
+
 // OpenMessage opens env into m and checks its header against want.
 func OpenMessage(key []byte, env *pb.Envelope, want *pb.Header, m proto.Message) (*pb.Header, error) {
 	h, b, err := Open(key, env)
+	if err != nil {
+		return nil, err
+	}
+	if err := Expect(h, want); err != nil {
+		return nil, err
+	}
+	if err := proto.Unmarshal(b, m); err != nil {
+		return nil, ErrOpen
+	}
+	return h, nil
+}
+
+// OpenMessageExpectedVersion opens env into m and strictly requires h.Version == wantVersion.
+func OpenMessageExpectedVersion(key []byte, env *pb.Envelope, want *pb.Header, wantVersion uint32, m proto.Message) (*pb.Header, error) {
+	h, b, err := OpenExpectedVersion(key, env, wantVersion)
 	if err != nil {
 		return nil, err
 	}

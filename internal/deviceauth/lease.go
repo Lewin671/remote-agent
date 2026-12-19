@@ -13,7 +13,7 @@ func leaseValid(r record, now uint64) error {
 	if r.Lease == nil || r.Lease.Head != h {
 		return devicesec.ErrStale
 	}
-	return r.Lease.Valid(chainHead(r), now)
+	return r.Lease.ValidPQ(chainHead(r), r.PQKeys.AuthorityPQPub, now)
 }
 
 func (e *Endpoint) leaseValidLocked(now uint64) error {
@@ -21,7 +21,7 @@ func (e *Endpoint) leaseValidLocked(now uint64) error {
 		return devicesec.ErrStale
 	}
 	if !e.cachedLeaseVerified || e.cachedLeasePtr != e.data.Lease {
-		if err := e.data.Lease.Verify(chainHead(e.data)); err != nil {
+		if err := e.data.Lease.VerifyPQ(chainHead(e.data), e.data.PQKeys.AuthorityPQPub); err != nil {
 			return err
 		}
 		e.cachedLeaseVerified = true
@@ -44,10 +44,10 @@ func (e *Endpoint) InstallLease(l devicesec.LeaseCertificate, now uint64) error 
 	if e.closed {
 		return ErrStorage
 	}
-	if err := l.Verify(chainHead(e.data)); err != nil {
+	if err := l.VerifyPQ(chainHead(e.data), e.data.PQKeys.AuthorityPQPub); err != nil {
 		return err
 	}
-	if e.data.Lease != nil && e.data.Lease.Head == l.Head && e.data.Lease.IssuedAt == l.IssuedAt && e.data.Lease.NotAfter == l.NotAfter && bytes.Equal(e.data.Lease.Signature, l.Signature) {
+	if e.data.Lease != nil && e.data.Lease.Head == l.Head && e.data.Lease.IssuedAt == l.IssuedAt && e.data.Lease.NotAfter == l.NotAfter && bytes.Equal(e.data.Lease.Signature, l.Signature) && bytes.Equal(e.data.Lease.PQSignature, l.PQSignature) {
 		if now > e.data.Floor {
 			e.data.Floor = now
 		}
@@ -121,6 +121,7 @@ func (e *Endpoint) Lease() *devicesec.LeaseCertificate {
 	}
 	l := *e.data.Lease
 	l.Signature = bytes.Clone(l.Signature)
+	l.PQSignature = bytes.Clone(l.PQSignature)
 	return &l
 }
 func (e *Endpoint) CheckLease(now uint64) error {

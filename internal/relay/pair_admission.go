@@ -137,7 +137,7 @@ func bootstrapAdmission(pending pairAdmission) error {
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
-	ep, err := deviceauth.InitEndpoint(securityPath(), a.Security.Pin, pending.States, pending.Proofs, a.DeviceID, a.DeviceSeed, a.Security.XPrivate, pending.Lease)
+	ep, err := deviceauth.InitEndpointPQ(securityPath(), a.Security.Pin, pending.States, pending.Proofs, a.DeviceID, a.DeviceSeed, a.Security.XPrivate, a.Security.MLKemSeed, pending.Lease)
 	if err != nil {
 		return err
 	}

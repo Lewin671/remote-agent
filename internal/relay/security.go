@@ -27,8 +27,9 @@ import (
 // SecurityConfig is initialized by pairing. It is never reconstructed from
 // root possession, a relay list or a missing security database.
 type SecurityConfig struct {
-	Pin      devicesec.Pin `json:"pin"`
-	XPrivate []byte        `json:"x_private"`
+	Pin       devicesec.Pin `json:"pin"`
+	XPrivate  []byte        `json:"x_private"`
+	MLKemSeed []byte        `json:"mlkem_seed,omitempty"`
 }
 
 // securityPath is daemon storage generation 4.
@@ -82,6 +83,9 @@ type securitySession struct {
 	onAuthLost           func()
 	streams              map[uint64]*authorizedStream
 	nextStream           uint64
+	pqBindMu             sync.Mutex
+	pqBindSeqUploaded    uint64
+	pqBindUnsupported    bool
 }
 
 func openSecuritySession(acct *Account, client remoteagentv1connect.ClientServiceClient) (*securitySession, error) {
@@ -422,6 +426,59 @@ func (s *securitySession) syncOnceWith(ctx context.Context, retired func() bool)
 		s.setAuthorized(true)
 	}
 	return err
+}
+
+func (s *securitySession) ensurePQKeysPublished(ctx context.Context) {
+	if s.endpoint == nil || s.client == nil || s.endpoint.Removed() {
+		return
+	}
+	s.pqBindMu.Lock()
+	if s.pqBindUnsupported {
+		s.pqBindMu.Unlock()
+		return
+	}
+	uploadedSeq := s.pqBindSeqUploaded
+	s.pqBindMu.Unlock()
+
+	mlkemPub, seq, sig, err := s.endpoint.PQBindPayload()
+	if err != nil || len(mlkemPub) != devicesec.MLKEM768PublicKeySize || seq == 0 {
+		return
+	}
+	if uploadedSeq >= seq {
+		return
+	}
+	_, err = s.client.PutDevicePQKeys(ctx, connect.NewRequest(&pb.PutDevicePQKeysRequest{
+		MlkemPublicKey: mlkemPub,
+		PqBindSeq:      seq,
+		BindSignature:  sig,
+	}))
+	if err != nil {
+		code := connect.CodeOf(err)
+		if code == connect.CodeUnimplemented || (code == connect.CodeNotFound && !hasRelayErrorDetail(err)) {
+			s.pqBindMu.Lock()
+			s.pqBindUnsupported = true
+			s.pqBindMu.Unlock()
+		}
+		return
+	}
+	s.pqBindMu.Lock()
+	if seq > s.pqBindSeqUploaded {
+		s.pqBindSeqUploaded = seq
+	}
+	s.pqBindMu.Unlock()
+}
+
+func hasRelayErrorDetail(err error) bool {
+	var ce *connect.Error
+	if !errors.As(err, &ce) {
+		return false
+	}
+	for _, d := range ce.Details() {
+		if devicesec.UnmarshalRelayErrorDetail(d.Type(), d.Bytes()) != nil {
+			return true
+		}
+	}
+	return false
 }
 
 func isRetryableSyncTransportError(ctx context.Context, err error) bool {

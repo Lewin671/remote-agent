@@ -30,6 +30,10 @@ func (c *heldMembershipClient) GetSecurityStates(ctx context.Context, _ *connect
 	return nil, context.Canceled
 }
 
+func (c *heldMembershipClient) PutDevicePQKeys(_ context.Context, _ *connect.Request[pb.PutDevicePQKeysRequest]) (*connect.Response[pb.PutDevicePQKeysResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, nil)
+}
+
 func TestUnknownEpochWaitQueueIsBoundedAndLeavesAuthenticationFree(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		var calls atomic.Int32

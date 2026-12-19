@@ -583,6 +583,9 @@ func (c *conn) publishCurrentCheckpoint(ctx context.Context, startedEpoch uint64
 func (c *conn) ensurePublished(ctx context.Context) error {
 	c.publishMu.Lock()
 	defer c.publishMu.Unlock()
+	if c.security != nil {
+		c.security.ensurePQKeysPublished(ctx)
+	}
 	marker, err := readPublishedEpoch()
 	_, head, _ := c.security.endpoint.Snapshot()
 	markerMatches := err == nil && head.Core.ContentEpoch == marker

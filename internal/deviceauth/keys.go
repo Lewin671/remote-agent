@@ -7,6 +7,7 @@ import (
 	"crypto/hpke"
 	"crypto/rand"
 
+	"github.com/Lewin671/remote-agent/internal/pqcrypto"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
 )
 
@@ -77,6 +78,59 @@ func NewXKey() (private, public []byte, err error) {
 // that member's X25519 private key.
 func OpenGrant(pin devicesec.Pin, s devicesec.State, id string, xPrivate []byte) ([]byte, error) {
 	return pin.OpenGrant(s, id, xRecipient(xPrivate))
+}
+
+// OpenGrantPQ opens a PQ state's content grant using the member's 32-byte X25519
+// private key and 64-byte ML-KEM-768 seed, enforcing both MLKemPubHash self-check
+// and Core.ContentCommit verification.
+func OpenGrantPQ(pin devicesec.Pin, s devicesec.State, id string, xPrivate, mlkemSeed []byte) ([]byte, error) {
+	mlkemPub, err := pqcrypto.MLKEM768PublicKey(mlkemSeed)
+	if err != nil {
+		return nil, devicesec.ErrUntrusted
+	}
+	enc, info, _, err := pin.PQGrantChallenge(s, id, mlkemPub)
+	if err != nil {
+		return nil, err
+	}
+	wrapKey, err := pqcrypto.HPKEExportOpen(mlkemSeed, xPrivate, enc, info, []byte(devicesec.PQGrantExportLabel))
+	if err != nil {
+		return nil, devicesec.ErrUntrusted
+	}
+	defer clear(wrapKey)
+	return pin.OpenGrantWithWrapKey(s, id, mlkemPub, wrapKey)
+}
+
+// OpenGrantAny dispatches to OpenGrantPQ for PQ states and OpenGrant for v3 states.
+func OpenGrantAny(pin devicesec.Pin, s devicesec.State, id string, xPrivate, mlkemSeed []byte) ([]byte, error) {
+	if s.Core.IsPQ() {
+		return OpenGrantPQ(pin, s, id, xPrivate, mlkemSeed)
+	}
+	return OpenGrant(pin, s, id, xPrivate)
+}
+
+// BuildLeasePQ issues head's PQ dual-signed lease, signed by head's authority Ed25519 + ML-DSA-65 keys.
+func BuildLeasePQ(head devicesec.State, edSigner ed25519.PrivateKey, mldsaSeed []byte, now uint64) (devicesec.LeaseCertificate, error) {
+	m, ok := head.Core.Member(head.Core.AuthorityID)
+	if !ok || !signedBy(edSigner, m.EdPublic[:]) {
+		return devicesec.LeaseCertificate{}, devicesec.ErrUntrusted
+	}
+	l, err := devicesec.NewLease(head, now)
+	if err != nil {
+		return l, err
+	}
+	b, err := l.SigningBytes()
+	if err != nil {
+		return l, err
+	}
+	l.Signature = ed25519.Sign(edSigner, b)
+	if head.Core.IsPQ() {
+		pqSig, err := pqcrypto.MLDSA65Sign(mldsaSeed, b, devicesec.PQLeaseContext)
+		if err != nil {
+			return devicesec.LeaseCertificate{}, err
+		}
+		l.PQSignature = pqSig
+	}
+	return l, nil
 }
 
 func signedBy(signer ed25519.PrivateKey, public []byte) bool {

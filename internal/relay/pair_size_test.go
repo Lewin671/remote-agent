@@ -9,7 +9,7 @@ import (
 
 func TestPairChainTooLarge(t *testing.T) {
 	states := make([]*pb.SecurityState, devicesec.MaxPairStates+1)
-	if _, _, _, err := verifyPairChain(devicesec.Pin{}, states, nil, nil); err != devicesec.ErrChainTooLarge {
+	if _, _, _, _, err := verifyPairChain(devicesec.Pin{}, states, nil, nil, nil); err != devicesec.ErrChainTooLarge {
 		t.Fatalf("state count: %v", err)
 	}
 	states = make([]*pb.SecurityState, 2)
@@ -17,7 +17,7 @@ func TestPairChainTooLarge(t *testing.T) {
 	for i := range states {
 		states[i] = &pb.SecurityState{State: big}
 	}
-	if _, _, _, err := verifyPairChain(devicesec.Pin{}, states, nil, nil); err != devicesec.ErrChainTooLarge {
+	if _, _, _, _, err := verifyPairChain(devicesec.Pin{}, states, nil, nil, nil); err != devicesec.ErrChainTooLarge {
 		t.Fatalf("byte size: %v", err)
 	}
 }

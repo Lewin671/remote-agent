@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/ecdh"
 	"crypto/ed25519"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
@@ -23,6 +24,7 @@ import (
 	"github.com/Lewin671/remote-agent/gen/remoteagent/v1/remoteagentv1connect"
 	"github.com/Lewin671/remote-agent/internal/deviceauth"
 	"github.com/Lewin671/remote-agent/internal/e2e"
+	"github.com/Lewin671/remote-agent/internal/pqcrypto"
 	"github.com/Lewin671/remote-agent/internal/relayproto"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
 	"google.golang.org/protobuf/proto"
@@ -145,7 +147,7 @@ func JoinByPairing(ctx context.Context, link PairLink, confirm func(emoji []stri
 	}
 	draft := pairingIdentity{Server: server, Seed: priv.Seed()}
 	if raw, err := os.ReadFile(pairingIdentityPath(server, peek.Msg.PairingId)); err == nil {
-		if len(raw) > 4096 || json.Unmarshal(raw, &draft) != nil || draft.Server != server || len(draft.Seed) != 32 || len(draft.X) != 32 {
+		if len(raw) > 8192 || json.Unmarshal(raw, &draft) != nil || draft.Server != server || len(draft.Seed) != 32 || len(draft.X) != 32 {
 			return nil, errors.New("pending pairing identity is invalid or belongs to another server")
 		}
 		saved := ed25519.NewKeyFromSeed(draft.Seed)
@@ -163,16 +165,30 @@ func JoinByPairing(ctx context.Context, link PairLink, confirm func(emoji []stri
 	}
 	if len(draft.X) == 32 {
 		x = bytes.Clone(draft.X)
-		key, kerr := ecdh.X25519().NewPrivateKey(x)
+		xk, kerr := ecdh.X25519().NewPrivateKey(x)
 		err = kerr
 		if err == nil {
-			xpub = key.PublicKey().Bytes()
+			xpub = xk.PublicKey().Bytes()
 		}
 		if err != nil {
 			return nil, err
 		}
 	}
 	draft.X = x
+	var mlkemSeed, mlkemPub []byte
+	if len(draft.MLKemSeed) == devicesec.MLKEM768SeedSize {
+		mlkemSeed = bytes.Clone(draft.MLKemSeed)
+	} else {
+		mlkemSeed, err = pqcrypto.GenerateMLKEM768Seed()
+		if err != nil {
+			return nil, err
+		}
+	}
+	mlkemPub, err = pqcrypto.MLKEM768PublicKey(mlkemSeed)
+	if err != nil {
+		return nil, err
+	}
+	draft.MLKemSeed = mlkemSeed
 	if err := os.MkdirAll(paths.Dir(), 0700); err != nil {
 		return nil, err
 	}
@@ -183,46 +199,122 @@ func JoinByPairing(ctx context.Context, link PairLink, confirm func(emoji []stri
 	if err = savePairingIdentity(server, peek.Msg.PairingId, rawIdentity); err != nil {
 		return nil, err
 	}
-	joined, err := pc.JoinPairing(ctx, connect.NewRequest(&pb.JoinPairingRequest{
-		Code: link.Code, JoinerPublic: key.Public(), JoinerKind: pb.DeviceKind_DEVICE_KIND_MACHINE, DevicePublicKey: pub, DeviceHpkePublicKey: xpub, ProtocolVersion: relayproto.Version,
-	}))
-	if err != nil {
-		return nil, err
-	}
-	if joined.Msg.PairingId != peek.Msg.PairingId || !bytes.Equal(joined.Msg.Commit, peek.Msg.Commit) {
-		return nil, errors.New("the pairing binding changed after revealing this device's key; pairing stopped")
-	}
-	id, token := joined.Msg.PairingId, joined.Msg.CandidateToken
-	commit := joined.Msg.Commit
-	if link.Commit != nil && !bytes.Equal(link.Commit, commit) {
-		return nil, errors.New("the server returned another device's commitment; pairing stopped")
-	}
-	st, err := waitPairing(ctx, pc, id, token, pb.PairingState_PAIRING_STATE_REVEALED)
-	if err != nil {
-		return nil, err
-	}
-	pin, approver, err := devicesec.ParsePairTrustDescriptor(st.Trust)
-	if err != nil || !bytes.Equal(devicesec.PairDomainCommit(st.InitiatorPublic, st.Trust), commit) {
-		return nil, errors.New("the existing device's trust descriptor does not match its commitment; pairing stopped")
-	}
-	if err := checkJoiningAccount(existing, pin, localStore); err != nil {
-		return nil, err
-	}
-	tr := devicesec.PairDomainTranscript(id, st.InitiatorPublic, key.Public(), pub, xpub, int32(pb.DeviceKind_DEVICE_KIND_MACHINE), st.Trust)
-	secrets, err := key.Derive(st.InitiatorPublic, tr)
-	if err != nil {
-		return nil, err
+
+	isPQPairing := peek.Msg.PairingVersion == 2
+	var (
+		id, token string
+		commit    []byte
+		pin       devicesec.Pin
+		approver  string
+		secrets   *devicesec.PairSecrets
+	)
+	if isPQPairing {
+		frozenID := peek.Msg.PairingId
+		frozenCommit := bytes.Clone(peek.Msg.Commit)
+		frozenPkI := bytes.Clone(peek.Msg.InitiatorPublic)
+		frozenTrust := bytes.Clone(peek.Msg.Trust)
+		if len(frozenPkI) != devicesec.MLKEM768HybridPublicSize || len(frozenTrust) == 0 {
+			return nil, devicesec.ErrInvalid
+		}
+		pin, approver, err = devicesec.ParsePairTrustDescriptor(frozenTrust)
+		if err != nil {
+			return nil, errors.New("the existing device's trust descriptor is invalid; pairing stopped")
+		}
+		if err := checkJoiningAccount(existing, pin, localStore); err != nil {
+			return nil, err
+		}
+		info := devicesec.PairPQHPKEInfo(frozenID, frozenCommit, frozenPkI, frozenTrust, int32(pb.DeviceKind_DEVICE_KIND_MACHINE), pub, xpub, mlkemPub)
+		encJ, ssJ, err := e2e.EncapsulatePairPQ(frozenPkI, info)
+		if err != nil {
+			return nil, err
+		}
+		var rJ [32]byte
+		if _, err := rand.Read(rJ[:]); err != nil {
+			return nil, err
+		}
+		joined, err := pc.JoinPairing(ctx, connect.NewRequest(&pb.JoinPairingRequest{
+			Code:                 link.Code,
+			JoinerKind:           pb.DeviceKind_DEVICE_KIND_MACHINE,
+			DevicePublicKey:      pub,
+			DeviceHpkePublicKey:  xpub,
+			DeviceMlkemPublicKey: mlkemPub,
+			JoinerKemEnc:         encJ,
+			JoinerNonce:          rJ[:],
+			ProtocolVersion:      relayproto.Version,
+		}))
+		if err != nil {
+			return nil, err
+		}
+		if joined.Msg.PairingId != frozenID || !bytes.Equal(joined.Msg.Commit, frozenCommit) || joined.Msg.PairingVersion != 2 {
+			return nil, errors.New("the pairing binding changed after revealing this device's key; pairing stopped")
+		}
+		id, token, commit = frozenID, joined.Msg.CandidateToken, frozenCommit
+		st, err := waitPairing(ctx, pc, id, token, pb.PairingState_PAIRING_STATE_REVEALED)
+		if err != nil {
+			return nil, err
+		}
+		if len(st.InitiatorNonce) != 32 {
+			return nil, devicesec.ErrInvalid
+		}
+		var rI [32]byte
+		copy(rI[:], st.InitiatorNonce)
+		// Verify commitment strictly against frozen Peek values (never server-echoed pk_I/trust).
+		if !bytes.Equal(devicesec.PairPQCommit(frozenPkI, frozenTrust, rI), commit) {
+			return nil, errors.New("the existing device's trust descriptor does not match its commitment; pairing stopped")
+		}
+		// Compute transcript strictly using locally retained frozen values and local encJ.
+		tr := devicesec.PairPQTranscript(id, commit, frozenPkI, frozenTrust, encJ, int32(pb.DeviceKind_DEVICE_KIND_MACHINE), pub, xpub, mlkemPub)
+		secrets, err = devicesec.DerivePQPairSecrets(ssJ, tr, rI, rJ)
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		joined, err := pc.JoinPairing(ctx, connect.NewRequest(&pb.JoinPairingRequest{
+			Code: link.Code, JoinerPublic: key.Public(), JoinerKind: pb.DeviceKind_DEVICE_KIND_MACHINE, DevicePublicKey: pub, DeviceHpkePublicKey: xpub, DeviceMlkemPublicKey: mlkemPub, ProtocolVersion: relayproto.Version,
+		}))
+		if err != nil {
+			return nil, err
+		}
+		if joined.Msg.PairingId != peek.Msg.PairingId || !bytes.Equal(joined.Msg.Commit, peek.Msg.Commit) {
+			return nil, errors.New("the pairing binding changed after revealing this device's key; pairing stopped")
+		}
+		id, token = joined.Msg.PairingId, joined.Msg.CandidateToken
+		commit = joined.Msg.Commit
+		if link.Commit != nil && !bytes.Equal(link.Commit, commit) {
+			return nil, errors.New("the server returned another device's commitment; pairing stopped")
+		}
+		st, err := waitPairing(ctx, pc, id, token, pb.PairingState_PAIRING_STATE_REVEALED)
+		if err != nil {
+			return nil, err
+		}
+		pin, approver, err = devicesec.ParsePairTrustDescriptor(st.Trust)
+		if err != nil || !bytes.Equal(devicesec.PairDomainCommit(st.InitiatorPublic, st.Trust), commit) {
+			return nil, errors.New("the existing device's trust descriptor does not match its commitment; pairing stopped")
+		}
+		if err := checkJoiningAccount(existing, pin, localStore); err != nil {
+			return nil, err
+		}
+		tr := devicesec.PairDomainTranscript(id, st.InitiatorPublic, key.Public(), pub, xpub, int32(pb.DeviceKind_DEVICE_KIND_MACHINE), st.Trust)
+		secrets, err = key.Derive(st.InitiatorPublic, tr)
+		if err != nil {
+			return nil, err
+		}
 	}
 	if confirm == nil || !confirm(secrets.Emoji()) {
 		_, _ = pc.CancelPairing(ctx, connect.NewRequest(&pb.CancelPairingRequest{PairingId: id, CandidateToken: token}))
 		return nil, errors.New("pairing canceled: this device did not confirm the four pictures")
 	}
-	st, err = waitPairing(ctx, pc, id, token, pb.PairingState_PAIRING_STATE_APPROVED)
+	st, err := waitPairing(ctx, pc, id, token, pb.PairingState_PAIRING_STATE_APPROVED)
 	if err != nil {
 		return nil, err
 	}
 	payload := &pb.PairingPayload{}
-	h, err := e2e.OpenMessage(secrets.Key, st.Payload, &pb.Header{Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: id}, payload)
+	var h *pb.Header
+	if isPQPairing {
+		h, err = e2e.OpenMessageExpectedVersion(secrets.Key, st.Payload, &pb.Header{Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: id}, e2e.VersionPQ, payload)
+	} else {
+		h, err = e2e.OpenMessageExpectedVersion(secrets.Key, st.Payload, &pb.Header{Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: id}, e2e.Version, payload)
+	}
 	if err == nil && (devicesec.HasUnknownFields(st.Payload) || devicesec.HasUnknownFields(h) || devicesec.HasUnknownFields(payload)) {
 		err = devicesec.ErrInvalid
 	}
@@ -251,9 +343,18 @@ func JoinByPairing(ctx context.Context, link PairLink, confirm func(emoji []stri
 			return nil, errors.New("the pairing approval does not name this computer's revoked identity; on the authority client choose the original computer's archive and rejoin it")
 		}
 	}
-	states, proofs, candidate, err := verifyPairChain(pin, payload.SecurityStates, pub, xpub)
+	states, proofs, pqKeys, candidate, err := verifyPairChain(pin, payload.SecurityStates, pub, xpub, mlkemPub)
 	if err != nil {
 		return nil, err
+	}
+	head := states[len(states)-1]
+	if head.Core.IsPQ() {
+		if !isPQPairing {
+			return nil, devicesec.ErrUntrusted
+		}
+		if _, err := devicesec.VerifyPairApprovalPQ(payload.Approval, payload.ApprovalSignature, payload.ApprovalPqSignature, pqKeys.AuthorityPQPub); err != nil {
+			return nil, e2e.ErrPairApproval
+		}
 	}
 	if localStore {
 		local, err := deviceauth.OpenEndpoint(securityPath())
@@ -268,10 +369,10 @@ func JoinByPairing(ctx context.Context, link PairLink, confirm func(emoji []stri
 	if candidate.ID != e2e.DeviceID(approval.CandidateDevicePublicKey) {
 		return nil, devicesec.ErrUntrusted
 	}
-	if last := states[len(states)-1]; last.Core.AuthorityID != approver {
+	if head.Core.AuthorityID != approver {
 		return nil, devicesec.ErrUntrusted
 	}
-	if _, err := deviceauth.OpenGrant(pin, states[len(states)-1], candidate.ID, x); err != nil {
+	if _, err := deviceauth.OpenGrantAny(pin, head, candidate.ID, x, mlkemSeed); err != nil {
 		return nil, err
 	}
 
@@ -280,7 +381,7 @@ func JoinByPairing(ctx context.Context, link PairLink, confirm func(emoji []stri
 		acct.Root = existing.Root
 		acct.Web = existing.Web
 	}
-	acct.Replacements = pairingReplacements(replacementOwner, localRemoved, approval, payload.Approval, payload.ApprovalSignature)
+	acct.Replacements = pairingReplacements(replacementOwner, localRemoved, approval, payload.Approval, payload.ApprovalSignature, payload.ApprovalPqSignature)
 	reg, err := proto.Marshal(&pb.DeviceRegistration{
 		AccountPublicKey: payload.AccountPublicKey, DevicePublicKey: pub,
 		Kind: pb.DeviceKind_DEVICE_KIND_MACHINE, CreatedMs: time.Now().UnixMilli(),
@@ -292,9 +393,15 @@ func JoinByPairing(ctx context.Context, link PairLink, confirm func(emoji []stri
 	if err != nil {
 		return nil, err
 	}
-	acct.Security = &SecurityConfig{Pin: pin, XPrivate: x}
+	acct.Security = &SecurityConfig{Pin: pin, XPrivate: x, MLKemSeed: mlkemSeed}
 	auth := remoteagentv1connect.NewAuthServiceClient(httpClient(), server)
-	request := &pb.RegisterDeviceRequest{ProtocolVersion: relayproto.Version, Registration: reg, Approval: payload.Approval, ApprovalSignature: payload.ApprovalSignature}
+	request := &pb.RegisterDeviceRequest{
+		ProtocolVersion:     relayproto.Version,
+		Registration:        reg,
+		Approval:            payload.Approval,
+		ApprovalSignature:   payload.ApprovalSignature,
+		ApprovalPqSignature: payload.ApprovalPqSignature,
+	}
 	rawRequest, err := proto.Marshal(request)
 	if err != nil {
 		return nil, err
@@ -326,64 +433,77 @@ func JoinByPairing(ctx context.Context, link PairLink, confirm func(emoji []stri
 }
 
 // pairingReplacements carries only lineage applicable to the admitted identity.
-func pairingReplacements(existing *Account, removed bool, approval *pb.PairApproval, raw, signature []byte) []*pb.MachineReplacementProof {
+func pairingReplacements(existing *Account, removed bool, approval *pb.PairApproval, raw, signature, pqSignature []byte) []*pb.MachineReplacementProof {
 	var proofs []*pb.MachineReplacementProof
 	if existing != nil && (!removed || approval.ReplacesDeviceId != "") {
 		proofs = append(proofs, existing.Replacements...)
 	}
 	if approval.ReplacesDeviceId != "" {
-		proofs = append(proofs, &pb.MachineReplacementProof{Approval: bytes.Clone(raw), Signature: bytes.Clone(signature)})
+		proofs = append(proofs, &pb.MachineReplacementProof{
+			Approval:    bytes.Clone(raw),
+			Signature:   bytes.Clone(signature),
+			PqSignature: bytes.Clone(pqSignature),
+		})
 	}
 	return proofs
 }
 
 // verifyPairChain checks every state from the pinned genesis and returns the
-// new device's member.
-func verifyPairChain(pin devicesec.Pin, in []*pb.SecurityState, devicePub, deviceX []byte) ([]devicesec.State, []*devicesec.RecoveryStatement, devicesec.Member, error) {
+// new device's member along with inherited PQ authority/recovery public keys.
+func verifyPairChain(pin devicesec.Pin, in []*pb.SecurityState, devicePub, deviceX, deviceMLKemPub []byte) ([]devicesec.State, []*devicesec.RecoveryStatement, devicesec.ChainPQKeys, devicesec.Member, error) {
+	var pqKeys devicesec.ChainPQKeys
 	if len(in) == 0 || len(in) > devicesec.MaxStates {
-		return nil, nil, devicesec.Member{}, devicesec.ErrInvalid
+		return nil, nil, pqKeys, devicesec.Member{}, devicesec.ErrInvalid
 	}
 	if len(in) > devicesec.MaxPairStates {
-		return nil, nil, devicesec.Member{}, devicesec.ErrChainTooLarge
+		return nil, nil, pqKeys, devicesec.Member{}, devicesec.ErrChainTooLarge
 	}
 	size := 0
 	for _, raw := range in {
 		size += len(raw.State) + len(raw.Recovery)
 	}
 	if size > devicesec.MaxPairChainBytes {
-		return nil, nil, devicesec.Member{}, devicesec.ErrChainTooLarge
+		return nil, nil, pqKeys, devicesec.Member{}, devicesec.ErrChainTooLarge
 	}
 	states := make([]devicesec.State, 0, len(in))
 	proofs := make([]*devicesec.RecoveryStatement, 0, len(in))
 	for _, raw := range in {
 		s, err := devicesec.ParseState(raw.State)
 		if err != nil {
-			return nil, nil, devicesec.Member{}, err
+			return nil, nil, pqKeys, devicesec.Member{}, err
 		}
 		var proof *devicesec.RecoveryStatement
 		if len(raw.Recovery) > 0 {
 			p, err := devicesec.ParseRecoveryStatement(raw.Recovery)
 			if err != nil {
-				return nil, nil, devicesec.Member{}, err
+				return nil, nil, pqKeys, devicesec.Member{}, err
 			}
 			proof = &p
 		}
 		states = append(states, s)
 		proofs = append(proofs, proof)
 	}
-	if pin.VerifyGenesis(states[0]) != nil {
-		return nil, nil, devicesec.Member{}, devicesec.ErrUntrusted
+	if pin.VerifyGenesis(states[0]) != nil || pqKeys.Advance(states[0]) != nil {
+		return nil, nil, pqKeys, devicesec.Member{}, devicesec.ErrUntrusted
 	}
 	for i := 1; i < len(states); i++ {
-		if err := devicesec.VerifyTransition(states[i-1], states[i], proofs[i]); err != nil {
-			return nil, nil, devicesec.Member{}, err
+		if err := devicesec.VerifyTransitionWithPQ(states[i-1], states[i], proofs[i], &pqKeys); err != nil {
+			return nil, nil, pqKeys, devicesec.Member{}, err
 		}
 	}
-	candidate, err := devicesec.NewMember(devicePub, deviceX, devicesec.Machine)
-	if err != nil {
-		return nil, nil, devicesec.Member{}, err
+	var (
+		candidate devicesec.Member
+		err       error
+	)
+	if states[len(states)-1].Core.IsPQ() {
+		candidate, err = devicesec.NewMemberPQ(devicePub, deviceX, deviceMLKemPub, devicesec.Machine)
+	} else {
+		candidate, err = devicesec.NewMember(devicePub, deviceX, devicesec.Machine)
 	}
-	return states, proofs, candidate, nil
+	if err != nil {
+		return nil, nil, pqKeys, devicesec.Member{}, err
+	}
+	return states, proofs, pqKeys, candidate, nil
 }
 
 // joiningIdentity reuses an existing device's Ed25519 key unless its signed
@@ -440,9 +560,10 @@ func waitPairing(ctx context.Context, pc remoteagentv1connect.PairingServiceClie
 }
 
 type pairingIdentity struct {
-	Server string
-	Seed   []byte
-	X      []byte
+	Server    string
+	Seed      []byte
+	X         []byte
+	MLKemSeed []byte
 }
 
 func pairingIdentityPath(server, pairingID string) string {

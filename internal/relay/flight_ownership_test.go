@@ -115,6 +115,10 @@ func (c ownershipSecurityClient) GetSecurityStates(ctx context.Context, _ *conne
 	return c.read(ctx)
 }
 
+func (c ownershipSecurityClient) PutDevicePQKeys(_ context.Context, _ *connect.Request[pb.PutDevicePQKeysRequest]) (*connect.Response[pb.PutDevicePQKeysResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, nil)
+}
+
 func TestSecurityPullOutlivesCanceledLeader(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		c := &conn{}

@@ -74,7 +74,7 @@ func TestOpenRejectsTampering(t *testing.T) {
 
 func TestOpenRejectsOtherVersion(t *testing.T) {
 	key := NewKey()
-	env, err := Seal(key, &pb.Header{Version: 2, Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING}, nil)
+	env, err := Seal(key, &pb.Header{Version: VersionPQ + 1, Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

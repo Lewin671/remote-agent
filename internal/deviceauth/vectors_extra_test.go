@@ -342,7 +342,7 @@ func TestChainVector(t *testing.T) {
 		t.Fatal(err)
 	}
 	proofs := make([]*devicesec.RecoveryStatement, len(states))
-	if err := verifyChain(pin, states, proofs); err != nil {
+	if _, err := verifyChain(pin, states, proofs); err != nil {
 		t.Fatal(err)
 	}
 	fork := parse(v.Fork)
