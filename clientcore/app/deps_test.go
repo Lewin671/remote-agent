@@ -21,6 +21,18 @@ import (
 func TestCoreWasmDependencies(t *testing.T) {
 	const coreModule = "github.com/Lewin671/remote-agent/"
 
+	isAllowedCirclPkg := func(imp string) bool {
+		return imp == "github.com/cloudflare/circl/sign/mldsa/mldsa65" ||
+			imp == "github.com/cloudflare/circl/sign/mldsa/mldsa65/internal" ||
+			imp == "github.com/cloudflare/circl/sign" ||
+			imp == "github.com/cloudflare/circl/sign/internal/dilithium" ||
+			strings.HasPrefix(imp, "github.com/cloudflare/circl/sign/internal/dilithium/") ||
+			imp == "github.com/cloudflare/circl/sign/mldsa/internal/common" ||
+			strings.HasPrefix(imp, "github.com/cloudflare/circl/sign/mldsa/internal/common/") ||
+			imp == "github.com/cloudflare/circl/internal/sha3" ||
+			imp == "github.com/cloudflare/circl/simd/keccakf1600"
+	}
+
 	// Never allowed anywhere in core transitive closures (wasm or native).
 	isNeverInCoreClosure := func(imp string) bool {
 		return imp == "net" ||
@@ -28,7 +40,6 @@ func TestCoreWasmDependencies(t *testing.T) {
 			imp == "os/exec" ||
 			imp == "regexp" ||
 			imp == "context" ||
-			imp == "crypto/hpke" ||
 			imp == "crypto/tls" ||
 			imp == "crypto/x509" ||
 			imp == "database/sql" ||
@@ -44,6 +55,7 @@ func TestCoreWasmDependencies(t *testing.T) {
 			strings.HasPrefix(imp, "modernc.org/") ||
 			strings.HasPrefix(imp, "github.com/pion/") ||
 			strings.HasPrefix(imp, "connectrpc.com/") ||
+			(strings.HasPrefix(imp, "github.com/cloudflare/circl/") && !isAllowedCirclPkg(imp)) ||
 			strings.HasPrefix(imp, coreModule+"internal") ||
 			imp == coreModule+"gen/remoteagent/v1/remoteagentv1connect"
 	}
@@ -54,7 +66,7 @@ func TestCoreWasmDependencies(t *testing.T) {
 		"os": true, "os/exec": true, "path/filepath": true, "syscall": true, "time": true, "time/tzdata": true,
 		"net": true, "regexp": true, "context": true, "reflect": true,
 		"sync": true, "sync/atomic": true, "unsafe": true,
-		"crypto/rand": true, "crypto/ecdh": true, "crypto/hpke": true,
+		"crypto/rand": true, "crypto/ecdh": true, "crypto/hpke": true, "crypto/mlkem": true,
 		"crypto/tls": true, "crypto/x509": true,
 		"database/sql": true, "embed": true, "plugin": true, "testing": true,
 		"math/rand": true, "math/rand/v2": true, "math/big": true,
@@ -74,7 +86,8 @@ func TestCoreWasmDependencies(t *testing.T) {
 		coreModule + "shared/devicesec": true,
 	}
 	flateGateways := map[string]bool{
-		coreModule + "shared/devicesec": true,
+		coreModule + "shared/devicesec":    true,
+		coreModule + "clientcore/security": true,
 	}
 	timeGateways := map[string]bool{
 		coreModule + "clientcore/domain/schedule": true,
@@ -84,6 +97,9 @@ func TestCoreWasmDependencies(t *testing.T) {
 	}
 	ecdhGateways := map[string]bool{
 		coreModule + "clientcore/corebind": true,
+	}
+	circlGateways := map[string]bool{
+		coreModule + "clientcore/pqverify": true,
 	}
 	protoGateways := map[string]bool{
 		"google.golang.org/protobuf/proto":                   true,
@@ -131,6 +147,7 @@ func TestCoreWasmDependencies(t *testing.T) {
 
 		edImporters := map[string]bool{}
 		flateImporters := map[string]bool{}
+		circlImporters := map[string]bool{}
 		for pkg, imports := range graph {
 			for _, imp := range imports {
 				if imp == "crypto/ed25519" {
@@ -143,12 +160,23 @@ func TestCoreWasmDependencies(t *testing.T) {
 					if flateGateways[pkg] {
 						flateImporters[pkg] = true
 					} else if pkg != "compress/gzip" {
-						t.Errorf("%s: %s imports compress/flate; only shared/devicesec (and protobuf's compress/gzip) may import it", label, pkg)
+						t.Errorf("%s: %s imports compress/flate; only shared/devicesec, clientcore/security (and protobuf's compress/gzip) may import it", label, pkg)
 					}
 				}
 				if imp == "crypto/ecdh" {
-					if !(allowNativeCorebind && ecdhGateways[pkg]) {
-						t.Errorf("%s: %s imports crypto/ecdh outside permitted native corebind gateway", label, pkg)
+					if !ecdhGateways[pkg] && pkg != "crypto/hpke" {
+						t.Errorf("%s: %s imports crypto/ecdh outside permitted corebind/hpke gateway", label, pkg)
+					}
+				}
+				if imp == "crypto/hpke" || imp == "crypto/mlkem" {
+					if !ecdhGateways[pkg] && pkg != "crypto/hpke" {
+						t.Errorf("%s: %s imports %s outside permitted corebind gateway", label, pkg, imp)
+					}
+				}
+				if imp == "github.com/cloudflare/circl/sign/mldsa/mldsa65" {
+					circlImporters[pkg] = true
+					if !circlGateways[pkg] {
+						t.Errorf("%s: %s imports mldsa65 outside permitted clientcore/pqverify gateway", label, pkg)
 					}
 				}
 				if isNeverInCoreClosure(imp) {
@@ -161,7 +189,7 @@ func TestCoreWasmDependencies(t *testing.T) {
 					if imp == "sync" && syncGateways[pkg] {
 						continue
 					}
-					if allowNativeCorebind && imp == "crypto/ecdh" && ecdhGateways[pkg] {
+					if (imp == "crypto/ecdh" || imp == "crypto/hpke" || imp == "crypto/mlkem") && ecdhGateways[pkg] {
 						continue
 					}
 					if isDisallowedDirectImport(imp) {
@@ -175,9 +203,12 @@ func TestCoreWasmDependencies(t *testing.T) {
 				t.Fatalf("%s: expected %s to import crypto/ed25519 in build graph", label, gw)
 			}
 		}
-		for gw := range flateGateways {
-			if !flateImporters[gw] {
-				t.Fatalf("%s: expected %s to import compress/flate in build graph", label, gw)
+		if !flateImporters[coreModule+"shared/devicesec"] {
+			t.Fatalf("%s: expected shared/devicesec to import compress/flate in build graph", label)
+		}
+		for gw := range circlGateways {
+			if !circlImporters[gw] {
+				t.Fatalf("%s: expected %s to import mldsa65 in build graph", label, gw)
 			}
 		}
 
@@ -204,7 +235,10 @@ func TestCoreWasmDependencies(t *testing.T) {
 				if timeGateways[s.pkg] && imp == "time" {
 					continue
 				}
-				if allowNativeCorebind && ecdhGateways[s.pkg] && imp == "crypto/ecdh" {
+				if ecdhGateways[s.pkg] && (imp == "crypto/ecdh" || imp == "crypto/hpke" || imp == "crypto/mlkem") {
+					continue
+				}
+				if circlGateways[s.pkg] && imp == "github.com/cloudflare/circl/sign/mldsa/mldsa65" {
 					continue
 				}
 				if protoGateways[imp] {
@@ -212,8 +246,8 @@ func TestCoreWasmDependencies(t *testing.T) {
 				}
 				if (s.pkg == "crypto/internal/sysrand" && (imp == "os" || imp == "time" || imp == "syscall")) ||
 					(s.pkg == "fmt" && imp == "os") ||
-					(allowNativeCorebind && ((s.pkg == "crypto/internal/fips140deps/time" && imp == "time") ||
-						(s.pkg == "internal/syscall/unix" && imp == "syscall") ||
+					(s.pkg == "crypto/internal/fips140deps/time" && imp == "time") ||
+					(allowNativeCorebind && ((s.pkg == "internal/syscall/unix" && imp == "syscall") ||
 						(s.pkg == "time" && imp == "syscall"))) {
 					continue
 				}
@@ -251,7 +285,7 @@ func checkSansIOFile(slash string, f *ast.File) []string {
 		"os": true, "os/exec": true, "path/filepath": true, "syscall": true, "time": true, "time/tzdata": true,
 		"net": true, "regexp": true, "context": true, "reflect": true,
 		"sync": true, "sync/atomic": true, "unsafe": true,
-		"crypto/rand": true, "crypto/ecdh": true, "crypto/hpke": true,
+		"crypto/rand": true, "crypto/ecdh": true, "crypto/hpke": true, "crypto/mlkem": true,
 		"crypto/tls": true, "crypto/x509": true,
 		"database/sql": true, "embed": true, "plugin": true, "testing": true,
 		"math/rand": true, "math/rand/v2": true, "math/big": true,
@@ -267,19 +301,21 @@ func checkSansIOFile(slash string, f *ast.File) []string {
 		"google.golang.org/protobuf/types/known/timestamppb": true,
 	}
 	disallowedCalls := map[string][]string{
-		"crypto/ed25519": {"GenerateKey"},
-		"crypto/cipher":  {"NewGCMWithRandomNonce"},
-		"compress/flate": {"NewWriter", "NewWriterDict"},
-		"fmt":            {"Print", "Printf", "Println", "Scan", "Scanf", "Scanln"},
-		"time":           {"Now", "Since", "Until", "Sleep", "After", "AfterFunc", "Tick", "NewTimer", "NewTicker", "Local", "LoadLocation"},
+		"crypto/ed25519":                                  {"GenerateKey"},
+		"crypto/cipher":                                   {"NewGCMWithRandomNonce"},
+		"compress/flate":                                  {"NewWriter", "NewWriterDict"},
+		"github.com/cloudflare/circl/sign/mldsa/mldsa65":  {"GenerateKey"},
+		"fmt":                                             {"Print", "Printf", "Println", "Scan", "Scanf", "Scanln"},
+		"time":                                            {"Now", "Since", "Until", "Sleep", "After", "AfterFunc", "Tick", "NewTimer", "NewTicker", "Local", "LoadLocation"},
 		"google.golang.org/protobuf/types/known/timestamppb": {"Now"},
 	}
 	disallowedReasons := map[string]string{
-		"crypto/ed25519": "reads the global random source",
-		"crypto/cipher":  "reads the global random source",
-		"compress/flate": "is forbidden in inflate-only sans-IO gateways",
-		"fmt":            "accesses process stdio",
-		"time":           "accesses wall-clock time, timers, or host local timezone/zoneinfo",
+		"crypto/ed25519":                                  "reads the global random source",
+		"crypto/cipher":                                   "reads the global random source",
+		"compress/flate":                                  "is forbidden in inflate-only sans-IO gateways",
+		"github.com/cloudflare/circl/sign/mldsa/mldsa65":  "reads the global random source",
+		"fmt":                                             "accesses process stdio",
+		"time":                                            "accesses wall-clock time, timers, or host local timezone/zoneinfo",
 		"google.golang.org/protobuf/types/known/timestamppb": "reads wall-clock time",
 	}
 
@@ -291,7 +327,8 @@ func checkSansIOFile(slash string, f *ast.File) []string {
 			errs = append(errs, slash+" uses forbidden dot-import for "+strconv.Quote(imp))
 		}
 		allowedGateway := (imp == "time" && strings.HasPrefix(slash, "../domain/schedule/")) ||
-			imp == "crypto/ecdh" && slash == "../corebind/crypto.go" ||
+			imp == "crypto/ecdh" && (slash == "../corebind/crypto.go" || slash == "../corebind/crypto_pq.go") ||
+			(imp == "crypto/hpke" || imp == "crypto/mlkem") && slash == "../corebind/crypto_pq.go" ||
 			imp == "sync" && slash == "../corebind/core.go"
 		if !allowedGateway && (forbidden[imp] ||
 			strings.HasPrefix(imp, "os/") ||
@@ -338,6 +375,9 @@ func checkSansIOFile(slash string, f *ast.File) []string {
 				imp := names[x.Name]
 				for _, bad := range disallowedCalls[imp] {
 					if node.Sel.Name == bad {
+						if imp == "compress/flate" && bad == "NewWriter" && slash == "../security/deflate.go" {
+							continue
+						}
 						reason := disallowedReasons[imp]
 						if reason == "" {
 							reason = "is forbidden in sans-IO core"

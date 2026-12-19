@@ -67,6 +67,20 @@ export interface CoreWasmApi {
   newImagePlan(mode: number, expectedFormat: number, totalLen: number): number;
   imagePlanStep(handle: number, offset: number, buf?: Uint8Array): CoreWasmResult;
   imagePlanFree(handle: number): void;
+  mlkem768PublicKey(seed: Uint8Array): CoreWasmResult;
+  mldsa65PublicKey(seed: Uint8Array): CoreWasmResult;
+  mldsa65Sign(seed: Uint8Array, message: Uint8Array, context: string): CoreWasmResult;
+  hpkeHybridPublicKey(mlkemPub: Uint8Array, xPub: Uint8Array): CoreWasmResult;
+  hpkeHybridExportSeal(mlkemOrHybridPub: Uint8Array, xPub: Uint8Array, info: Uint8Array, exportLabel: Uint8Array): CoreWasmResult;
+  hpkeHybridExportOpenWithDH(
+    mlkemSeed: Uint8Array,
+    xPublic: Uint8Array,
+    expectedPeerX: Uint8Array,
+    precomputedDH: Uint8Array,
+    enc: Uint8Array,
+    info: Uint8Array,
+    exportLabel: Uint8Array,
+  ): CoreWasmResult;
 }
 
 type CoreWasmResult = { data: Uint8Array } | { error: string };

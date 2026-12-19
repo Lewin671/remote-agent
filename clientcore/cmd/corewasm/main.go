@@ -335,6 +335,71 @@ func main() {
 		return nil
 	}))
 
+	api.Set("mlkem768PublicKey", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		if len(args) < 1 {
+			return map[string]any{"error": "missing seed"}
+		}
+		seed := bytesFromJS(args[0])
+		defer clear(seed)
+		return resultBytes(corebind.MLKEM768PublicKey(seed))
+	}))
+
+	api.Set("mldsa65PublicKey", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		if len(args) < 1 {
+			return map[string]any{"error": "missing seed"}
+		}
+		seed := bytesFromJS(args[0])
+		defer clear(seed)
+		return resultBytes(corebind.MLDSA65PublicKey(seed))
+	}))
+
+	api.Set("mldsa65Sign", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		if len(args) < 3 {
+			return map[string]any{"error": "missing arguments"}
+		}
+		seed := bytesFromJS(args[0])
+		defer clear(seed)
+		return resultBytes(corebind.MLDSA65Sign(seed, bytesFromJS(args[1]), args[2].String()))
+	}))
+
+	api.Set("hpkeHybridPublicKey", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		if len(args) < 2 {
+			return map[string]any{"error": "missing arguments"}
+		}
+		return resultBytes(corebind.HPKEHybridPublicKey(bytesFromJS(args[0]), bytesFromJS(args[1])))
+	}))
+
+	api.Set("hpkeHybridExportSeal", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		if len(args) < 4 {
+			return map[string]any{"error": "missing arguments"}
+		}
+		return resultBytes(corebind.HPKEHybridExportSeal(
+			bytesFromJS(args[0]),
+			bytesFromJS(args[1]),
+			bytesFromJS(args[2]),
+			bytesFromJS(args[3]),
+		))
+	}))
+
+	api.Set("hpkeHybridExportOpenWithDH", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		if len(args) < 7 {
+			return map[string]any{"error": "missing arguments"}
+		}
+		seed := bytesFromJS(args[0])
+		defer clear(seed)
+		dh := bytesFromJS(args[3])
+		defer clear(dh)
+		return resultBytes(corebind.HPKEHybridExportOpenWithDH(
+			seed,
+			bytesFromJS(args[1]),
+			bytesFromJS(args[2]),
+			dh,
+			bytesFromJS(args[4]),
+			bytesFromJS(args[5]),
+			bytesFromJS(args[6]),
+		))
+	}))
+
 	js.Global().Set("__remoteAgentCore", api)
 	if cb := js.Global().Get("__remoteAgentCoreReady"); cb.Type() == js.TypeFunction {
 		cb.Invoke(api)
