@@ -12,6 +12,7 @@ import (
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/ed25519"
+	"crypto/hkdf"
 	"crypto/hmac"
 	"crypto/sha256"
 	"errors"
@@ -20,20 +21,52 @@ import (
 
 var ErrPacket = errors.New("invalid peer packet")
 
+// DerivePeerPSK derives the 32-byte PQ peerwire pre-shared key from the current
+// content epoch secret, domain-separated and bound to the current membership head.
+func DerivePeerPSK(contentSecret []byte, domain, head [32]byte) ([]byte, error) {
+	if len(contentSecret) != 32 || domain == [32]byte{} || head == [32]byte{} {
+		return nil, ErrPacket
+	}
+	info := make([]byte, 0, len("ra-pq/peer-psk\x00")+32)
+	info = append(info, "ra-pq/peer-psk\x00"...)
+	info = append(info, head[:]...)
+	return hkdf.Key(sha256.New, contentSecret, domain[:], string(info), 32)
+}
+
 // Codec binds an immutable verified membership snapshot. A new head requires
 // a new Codec; do not mutate an existing generation's cryptographic context.
 type Codec struct {
 	account, accountDomain, head []byte
+	psk                          []byte // optional 32-byte PQ PSK overlaid onto static X25519 IKM
 	memberEpoch, protocol        uint64
 }
 
 // NewCodec binds the protocol version the caller speaks; it is signed into
-// every context and AAD, so both ends must pass the same value.
-func NewCodec(account string, domain, head [32]byte, epoch, protocol uint64) (*Codec, error) {
-	if len(account) != 32 || domain == [32]byte{} || head == [32]byte{} || epoch == 0 || protocol == 0 {
+// every context and AAD, so both ends must pass the same value. When psk is
+// supplied (PQ state), it must be 32 bytes and is concatenated onto the static
+// X25519 shared secret (IKM = shared || psk) rather than replacing it.
+func NewCodec(account string, domain, head [32]byte, epoch, protocol uint64, psk ...[]byte) (*Codec, error) {
+	if len(account) != 32 || domain == [32]byte{} || head == [32]byte{} || epoch == 0 || protocol == 0 || len(psk) > 1 {
 		return nil, ErrPacket
 	}
-	return &Codec{[]byte(account), append([]byte(nil), domain[:]...), append([]byte(nil), head[:]...), epoch, protocol}, nil
+	var pskCopy []byte
+	if len(psk) == 1 && len(psk[0]) > 0 {
+		if len(psk[0]) != 32 {
+			return nil, ErrPacket
+		}
+		pskCopy = append([]byte(nil), psk[0]...)
+	}
+	return &Codec{[]byte(account), append([]byte(nil), domain[:]...), append([]byte(nil), head[:]...), pskCopy, epoch, protocol}, nil
+}
+
+func (w *Codec) ikm(shared []byte) []byte {
+	if len(w.psk) == 0 {
+		return shared
+	}
+	out := make([]byte, len(shared)+len(w.psk))
+	copy(out, shared)
+	copy(out[len(shared):], w.psk)
+	return out
 }
 
 type Field struct {
@@ -285,14 +318,20 @@ func (w *Codec) Prepare(from, to Public, shared []byte, c Context, typ uint64, p
 	entropy = append([]byte(nil), entropy...)
 	frameID, nonceC, nonceB := entropy[:16], entropy[16:28], entropy[28:40]
 	ad := w.aad(from.ID, to.ID, c.Class, frameID)
-	wrapKey := KDF(shared, w.wrapInfo(from.ID, to.ID))
+	ikm := w.ikm(shared)
+	defer func() {
+		if len(w.psk) > 0 {
+			clear(ikm)
+		}
+	}()
+	wrapKey := KDF(ikm, w.wrapInfo(from.ID, to.ID))
 	ec, e := GCM(wrapKey, nonceC, ad, w.encode(c), true)
 	clear(wrapKey)
 	if e != nil {
 		return Unsigned{}, e
 	}
 	typed := PB(B(1, PB(U(1, typ), B(2, payload))))
-	bodyKey := KDF(shared, w.bodyInfo(c))
+	bodyKey := KDF(ikm, w.bodyInfo(c))
 	eb, e := GCM(bodyKey, nonceB, LP(ad, Hash(ec)), typed, true)
 	clear(bodyKey)
 	if e != nil {
@@ -364,7 +403,13 @@ func (w *Codec) openShared(raw []byte, from, to Public, shared []byte, now uint6
 	if len(nc) != 12 || len(nb) != 12 || len(sig) != 64 || !ed25519.Verify(from.Sign, sigInput(ad, nc, ec, nb, eb), sig) {
 		return fail()
 	}
-	wrapKey := KDF(shared, w.wrapInfo(from.ID, to.ID))
+	ikm := w.ikm(shared)
+	defer func() {
+		if len(w.psk) > 0 {
+			clear(ikm)
+		}
+	}()
+	wrapKey := KDF(ikm, w.wrapInfo(from.ID, to.ID))
 	rawCtx, e := GCM(wrapKey, nc, ad, ec, false)
 	clear(wrapKey)
 	if e != nil {
@@ -401,7 +446,7 @@ func (w *Codec) openShared(raw []byte, from, to Public, shared []byte, now uint6
 	if !boot && (!bytes.Equal(c.SenderInstance, from.Instance) || !bytes.Equal(c.ReceiverInstance, to.Instance) || !bytes.Equal(c.SenderBoot, from.Boot) || !bytes.Equal(c.ReceiverBoot, to.Boot) || c.Generation == 0 || c.Use > 2) {
 		return fail()
 	}
-	bodyKey := KDF(shared, w.bodyInfo(c))
+	bodyKey := KDF(ikm, w.bodyInfo(c))
 	body, e := GCM(bodyKey, nb, LP(ad, Hash(ec)), eb, false)
 	clear(bodyKey)
 	if e != nil {

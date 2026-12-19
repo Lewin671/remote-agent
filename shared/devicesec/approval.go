@@ -14,11 +14,12 @@ import (
 
 // Domain-separated Ed25519 signing contexts shared across relay, daemon, and clients.
 const (
-	RegisterContext          = "remote-agent/v1/register\x00"
-	LoginContext             = "remote-agent/v1/login\x00"
-	PairApprovalContext      = "remote-agent/v1/pair-approval\x00"
-	DeleteAccountPrefix      = "remote-agent/v1/delete-account\x00"
-	RelayErrorDetailTypeName = "remoteagent.v1.RelayErrorDetail"
+	RegisterContext            = "remote-agent/v1/register\x00"
+	LoginContext               = "remote-agent/v1/login\x00"
+	PairApprovalContext        = "remote-agent/v1/pair-approval\x00"
+	DeleteAccountPrefix        = "remote-agent/v1/delete-account\x00"
+	DeleteMachineRecordsPrefix = "remote-agent/v1/delete-machine-records\x00"
+	RelayErrorDetailTypeName   = "remoteagent.v1.RelayErrorDetail"
 )
 
 // ConnectRPC status codes shared across sans-IO client security and error classifiers.
@@ -60,6 +61,47 @@ func AccountDeletionMessage(account string, head, challenge []byte) []byte {
 	b = append(b, 0)
 	b = append(b, head...)
 	return append(b, challenge...)
+}
+
+// MachineRecordsDeletionMessage binds an irreversible machine archive deletion
+// to the current membership head and a server-issued challenge.
+func MachineRecordsDeletionMessage(account, machineID string, head, challenge []byte) []byte {
+	b := make([]byte, 0, len(DeleteMachineRecordsPrefix)+len(account)+1+len(machineID)+1+len(head)+len(challenge))
+	b = append(b, DeleteMachineRecordsPrefix...)
+	b = append(b, account...)
+	b = append(b, 0)
+	b = append(b, machineID...)
+	b = append(b, 0)
+	b = append(b, head...)
+	return append(b, challenge...)
+}
+
+// PQBindSigningBytes builds the self-signed device Ed25519 binding message for
+// PutDevicePQKeys (monotonic pqBindSeq prevents replay by an untrusted relay).
+func PQBindSigningBytes(account, deviceID string, xPub [32]byte, seq uint64, mlkemPub, mldsaPub []byte) []byte {
+	e := Encoder{B: []byte("ra-pq/pq-bind\x00")}
+	e.Raw([]byte(account))
+	e.U8(0)
+	e.Raw([]byte(deviceID))
+	e.U8(0)
+	e.Raw(xPub[:])
+	e.U64(seq)
+	e.LP(mlkemPub)
+	e.LP(mldsaPub)
+	return e.B
+}
+
+// VerifyPairApprovalPQ verifies both the Ed25519 signature and the ML-DSA-65
+// signature (ctx="ra-pq/pair-approval") over a v1.PairApproval payload.
+func VerifyPairApprovalPQ(raw, edSig, pqSig, authorityPQPub []byte) (*v1.PairApproval, error) {
+	a, err := VerifyPairApproval(raw, edSig)
+	if err != nil {
+		return nil, err
+	}
+	if !VerifyMLDSA65(authorityPQPub, raw, PQPairApprovalCtx, pqSig) {
+		return nil, ErrPairApproval
+	}
+	return a, nil
 }
 
 // VerifyPairApproval parses and verifies a signed v1.PairApproval payload using
@@ -121,14 +163,20 @@ func MachineReplacementOrigins(account, target string, states []State, proofs []
 			return nil, ErrPairApproval
 		}
 		var first *State
+		var firstPQKeys ChainPQKeys
+		var keys ChainPQKeys
 		oldMachine := false
 		for j := range states {
 			s := &states[j]
+			if err := keys.Advance(*s); err != nil {
+				return nil, ErrPairApproval
+			}
 			if m, ok := s.Core.Member(cur); ok {
 				if m.Kind != Machine || !bytes.Equal(m.EdPublic[:], a.CandidateDevicePublicKey) {
 					return nil, ErrPairApproval
 				}
 				first = s
+				firstPQKeys = keys.Clone()
 				break
 			}
 			if m, ok := s.Core.Member(a.ReplacesDeviceId); ok && m.Kind == Machine {
@@ -143,6 +191,11 @@ func MachineReplacementOrigins(account, target string, states []State, proofs []
 		signer, ok := first.Core.Member(a.ApproverDeviceId)
 		if !ok || !bytes.Equal(signer.EdPublic[:], a.ApproverPublicKey) {
 			return nil, ErrPairApproval
+		}
+		if first.Core.IsPQ() {
+			if !VerifyMLDSA65(firstPQKeys.AuthorityPQPub, p.Approval, PQPairApprovalCtx, p.PqSignature) {
+				return nil, ErrPairApproval
+			}
 		}
 		if origins[a.ReplacesDeviceId] {
 			return nil, ErrPairApproval

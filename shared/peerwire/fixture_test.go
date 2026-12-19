@@ -62,7 +62,7 @@ func (i identity) shared(peer Public) []byte {
 }
 
 func fixtureCodec() *Codec {
-	return &Codec{[]byte("0123456789abcdef0123456789abcdef"), Hash([]byte("lab/account-domain")), Hash([]byte("lab/member-head/1")), 1, testProtocol}
+	return &Codec{account: []byte("0123456789abcdef0123456789abcdef"), accountDomain: Hash([]byte("lab/account-domain")), head: Hash([]byte("lab/member-head/1")), memberEpoch: 1, protocol: testProtocol}
 }
 
 func newTestSignal(codec *Codec, self identity, peer Public, connection []byte, use, now uint64) *Signal {

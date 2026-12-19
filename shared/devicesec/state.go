@@ -25,10 +25,11 @@ func validPrevSecret(b []byte) bool {
 }
 
 type Member struct {
-	ID       string
-	EdPublic [32]byte
-	XPublic  [32]byte
-	Kind     Kind
+	ID           string
+	EdPublic     [32]byte
+	XPublic      [32]byte
+	Kind         Kind
+	MLKemPubHash Hash // zero for v3; required non-zero for StateVersionPQ
 }
 
 func NewMember(ed ed25519.PublicKey, x []byte, kind Kind) (m Member, err error) {
@@ -41,6 +42,21 @@ func NewMember(ed ed25519.PublicKey, x []byte, kind Kind) (m Member, err error) 
 	m.Kind = kind
 	return m, m.validate()
 }
+
+// NewMemberPQ constructs a PQ state member bound to an ML-KEM-768 public key hash.
+func NewMemberPQ(ed ed25519.PublicKey, x []byte, mlkemPub []byte, kind Kind) (m Member, err error) {
+	m, err = NewMember(ed, x, kind)
+	if err != nil {
+		return Member{}, err
+	}
+	h, err := PQPubHashMLKEM768(mlkemPub)
+	if err != nil {
+		return Member{}, err
+	}
+	m.MLKemPubHash = h
+	return m, nil
+}
+
 func ID(ed []byte) string { h := Digest("", ed); return h.String()[:32] }
 func (m Member) validate() error {
 	if !deviceID(m.ID) || m.ID != ID(m.EdPublic[:]) || (m.Kind != Machine && m.Kind != Client) || m.XPublic == [32]byte{} {
@@ -49,19 +65,53 @@ func (m Member) validate() error {
 	return nil
 }
 
+func (m Member) validateVersion(ver uint32) error {
+	if err := m.validate(); err != nil {
+		return err
+	}
+	if ver == StateVersionPQ {
+		if m.MLKemPubHash == (Hash{}) {
+			return ErrInvalid
+		}
+	} else if m.MLKemPubHash != (Hash{}) {
+		return ErrInvalid
+	}
+	return nil
+}
+
 type Core struct {
-	Account      string
-	Domain       Hash
-	AuthorityID  string
-	RecoveryEd   [32]byte
-	Parent       Hash
-	Epoch        uint64
-	ContentEpoch uint64
-	IssuedAt     uint64
+	Version         uint32 // 0 or StateVersionV3 (3) = classic; StateVersionPQ (4) = post-quantum
+	Account         string
+	Domain          Hash
+	AuthorityID     string
+	AuthorityPQHash Hash // PQ only
+	RecoveryEd      [32]byte
+	RecoveryPQHash  Hash // PQ only
+	Parent          Hash
+	Epoch           uint64
+	ContentEpoch    uint64
+	IssuedAt        uint64
+	ContentCommit   Hash // PQ only: HMAC-SHA256(secret, "ra-pq/content-commit\x00" || coreBodyHash)
 
 	Members []Member
 	Removed []string
 }
+
+// EffectiveVersion returns the canonical state version (StateVersionV3 when unset/3,
+// StateVersionPQ when 4, or 0 if invalid).
+func (c Core) EffectiveVersion() uint32 {
+	switch c.Version {
+	case 0, StateVersionV3:
+		return StateVersionV3
+	case StateVersionPQ:
+		return StateVersionPQ
+	default:
+		return 0
+	}
+}
+
+// IsPQ reports whether this core uses the post-quantum state format.
+func (c Core) IsPQ() bool { return c.EffectiveVersion() == StateVersionPQ }
 
 func (c Core) Member(id string) (Member, bool) {
 	i, ok := slices.BinarySearchFunc(c.Members, id, func(m Member, id string) int {
@@ -79,11 +129,24 @@ func (c Core) Member(id string) (Member, bool) {
 	return c.Members[i], true
 }
 func (c Core) validate() error {
+	ver := c.EffectiveVersion()
+	if ver == 0 {
+		return ErrInvalid
+	}
 	if !deviceID(c.Account) || c.Domain == (Hash{}) || !deviceID(c.AuthorityID) || c.RecoveryEd == [32]byte{} || c.Epoch == 0 || c.ContentEpoch == 0 || c.ContentEpoch > c.Epoch || c.IssuedAt == 0 || len(c.Members) == 0 || len(c.Members) > MaxMembers || len(c.Removed) > MaxMembers {
 		return ErrInvalid
 	}
+	if ver == StateVersionPQ {
+		if c.AuthorityPQHash == (Hash{}) || c.RecoveryPQHash == (Hash{}) || c.ContentCommit == (Hash{}) {
+			return ErrInvalid
+		}
+	} else {
+		if c.AuthorityPQHash != (Hash{}) || c.RecoveryPQHash != (Hash{}) || c.ContentCommit != (Hash{}) {
+			return ErrInvalid
+		}
+	}
 	for i, m := range c.Members {
-		if m.validate() != nil || i > 0 && c.Members[i-1].ID >= m.ID {
+		if m.validateVersion(ver) != nil || i > 0 && c.Members[i-1].ID >= m.ID {
 			return ErrInvalid
 		}
 	}
@@ -107,12 +170,87 @@ func (c Core) validate() error {
 	}
 	return nil
 }
+
+func (c Core) marshalPQBody() ([]byte, error) {
+	if c.EffectiveVersion() != StateVersionPQ {
+		return nil, ErrInvalid
+	}
+	if !deviceID(c.Account) || c.Domain == (Hash{}) || !deviceID(c.AuthorityID) || c.AuthorityPQHash == (Hash{}) || c.RecoveryEd == [32]byte{} || c.RecoveryPQHash == (Hash{}) || c.Epoch == 0 || c.ContentEpoch == 0 || c.ContentEpoch > c.Epoch || c.IssuedAt == 0 || len(c.Members) == 0 || len(c.Members) > MaxMembers || len(c.Removed) > MaxMembers {
+		return nil, ErrInvalid
+	}
+	for i, m := range c.Members {
+		if m.validateVersion(StateVersionPQ) != nil || i > 0 && c.Members[i-1].ID >= m.ID {
+			return nil, ErrInvalid
+		}
+	}
+	a, ok := c.Member(c.AuthorityID)
+	if !ok || a.Kind != Client {
+		return nil, ErrInvalid
+	}
+	for i, id := range c.Removed {
+		if !deviceID(id) || i > 0 && c.Removed[i-1] >= id {
+			return nil, ErrInvalid
+		}
+		if _, ok := c.Member(id); ok || id == c.AuthorityID {
+			return nil, ErrInvalid
+		}
+	}
+	if c.Epoch == 1 && (c.Parent != (Hash{}) || len(c.Members) != 1 || len(c.Removed) != 0 || c.ContentEpoch != 1) || c.Epoch > 1 && c.Parent == (Hash{}) {
+		return nil, ErrInvalid
+	}
+	e := Encoder{}
+	e.U32(StateVersionPQ)
+	e.Str(c.Account)
+	e.Raw(c.Domain[:])
+	e.U64(c.Epoch)
+	e.Raw(c.Parent[:])
+	e.U64(c.ContentEpoch)
+	e.U64(c.IssuedAt)
+	e.Str(c.AuthorityID)
+	e.Raw(c.AuthorityPQHash[:])
+	e.Raw(c.RecoveryEd[:])
+	e.Raw(c.RecoveryPQHash[:])
+	e.U32(uint32(len(c.Members)))
+	for _, m := range c.Members {
+		e.Str(m.ID)
+		e.U32(uint32(m.Kind))
+		e.Raw(m.EdPublic[:])
+		e.Raw(m.XPublic[:])
+		e.Raw(m.MLKemPubHash[:])
+	}
+	e.U32(uint32(len(c.Removed)))
+	for _, id := range c.Removed {
+		e.Str(id)
+	}
+	return e.B, nil
+}
+
+// BodyHash returns the PQ core body hash ("ra-pq/core-body\x00" || CoreBodyBytes),
+// used as input to ComputeContentCommit before ContentCommit is populated.
+func (c Core) BodyHash() (Hash, error) {
+	b, err := c.marshalPQBody()
+	if err != nil {
+		return Hash{}, err
+	}
+	return Digest("ra-pq/core-body\x00", b), nil
+}
+
 func (c Core) MarshalBinary() ([]byte, error) {
 	if err := c.validate(); err != nil {
 		return nil, err
 	}
+	if c.IsPQ() {
+		body, err := c.marshalPQBody()
+		if err != nil {
+			return nil, err
+		}
+		out := make([]byte, len(body)+32)
+		copy(out, body)
+		copy(out[len(body):], c.ContentCommit[:])
+		return out, nil
+	}
 	e := Encoder{}
-	e.U32(Version)
+	e.U32(StateVersionV3)
 	e.Str(c.Account)
 	e.Raw(c.Domain[:])
 	e.Str(c.AuthorityID)
@@ -140,69 +278,129 @@ func ParseCore(b []byte) (c Core, err error) {
 		return c, ErrInvalid
 	}
 	d := decoder{b: b}
-	if d.u32() != Version {
-		return c, ErrInvalid
-	}
-	c.Account = d.str()
-	c.Domain = d.hash()
-	c.AuthorityID = d.str()
-	copy(c.RecoveryEd[:], d.raw(32))
-	c.Parent = d.hash()
-	c.Epoch = d.u64()
-	c.ContentEpoch = d.u64()
-	c.IssuedAt = d.u64()
+	ver := d.u32()
+	switch ver {
+	case StateVersionV3:
+		c.Version = StateVersionV3
+		c.Account = d.str()
+		c.Domain = d.hash()
+		c.AuthorityID = d.str()
+		copy(c.RecoveryEd[:], d.raw(32))
+		c.Parent = d.hash()
+		c.Epoch = d.u64()
+		c.ContentEpoch = d.u64()
+		c.IssuedAt = d.u64()
 
-	n := d.u32()
-	if n > MaxMembers {
+		n := d.u32()
+		if n > MaxMembers {
+			return c, ErrInvalid
+		}
+		for range n {
+			m := Member{ID: d.str()}
+			copy(m.EdPublic[:], d.raw(32))
+			copy(m.XPublic[:], d.raw(32))
+			m.Kind = Kind(d.u32())
+			c.Members = append(c.Members, m)
+		}
+		n = d.u32()
+		if n > MaxMembers {
+			return c, ErrInvalid
+		}
+		for range n {
+			c.Removed = append(c.Removed, d.str())
+		}
+		if d.done() != nil {
+			return c, ErrInvalid
+		}
+		return c, c.validate()
+	case StateVersionPQ:
+		c.Version = StateVersionPQ
+		c.Account = d.str()
+		c.Domain = d.hash()
+		c.Epoch = d.u64()
+		c.Parent = d.hash()
+		c.ContentEpoch = d.u64()
+		c.IssuedAt = d.u64()
+		c.AuthorityID = d.str()
+		c.AuthorityPQHash = d.hash()
+		copy(c.RecoveryEd[:], d.raw(32))
+		c.RecoveryPQHash = d.hash()
+		n := d.u32()
+		if n > MaxMembers {
+			return c, ErrInvalid
+		}
+		for range n {
+			m := Member{ID: d.str()}
+			m.Kind = Kind(d.u32())
+			copy(m.EdPublic[:], d.raw(32))
+			copy(m.XPublic[:], d.raw(32))
+			m.MLKemPubHash = d.hash()
+			c.Members = append(c.Members, m)
+		}
+		n = d.u32()
+		if n > MaxMembers {
+			return c, ErrInvalid
+		}
+		for range n {
+			c.Removed = append(c.Removed, d.str())
+		}
+		c.ContentCommit = d.hash()
+		if d.done() != nil {
+			return c, ErrInvalid
+		}
+		return c, c.validate()
+	default:
 		return c, ErrInvalid
 	}
-	for range n {
-		m := Member{ID: d.str()}
-		copy(m.EdPublic[:], d.raw(32))
-		copy(m.XPublic[:], d.raw(32))
-		m.Kind = Kind(d.u32())
-		c.Members = append(c.Members, m)
-	}
-	n = d.u32()
-	if n > MaxMembers {
-		return c, ErrInvalid
-	}
-	for range n {
-		c.Removed = append(c.Removed, d.str())
-	}
-	if d.done() != nil {
-		return c, ErrInvalid
-	}
-	return c, c.validate()
 }
 
 type Grant struct {
 	Recipient string
-	Enc       [32]byte
+	Enc       [32]byte // v3 X25519 enc
+	PQEnc     []byte   // PQ 1120-byte MLKEM768-X25519 enc
 	Cipher    []byte
 }
 type State struct {
-	Core       Core
-	Grants     []Grant
-	PrevSecret []byte
-	Signature  []byte
+	Core           Core
+	Grants         []Grant
+	PrevSecret     []byte
+	Signature      []byte
+	PQSignature    []byte // PQ only (3309 B)
+	AuthorityPQPub []byte // PQ optional wire attachment (0 or 1952 B)
+	RecoveryPQPub  []byte // PQ optional wire attachment (0 or 1952 B)
 }
 
 func (s State) coreHash() (Hash, error) {
-	b, err := s.Core.MarshalBinary()
-	if err != nil {
-		return Hash{}, err
-	}
-	return Digest("ra3/core\x00", b), nil
+	return s.Core.Hash()
 }
 func (s State) grantBytes() ([]byte, error) {
+	if s.Core.IsPQ() {
+		if len(s.Grants) > len(s.Core.Members) {
+			return nil, ErrInvalid
+		}
+		e := Encoder{}
+		e.U32(uint32(len(s.Grants)))
+		for i, g := range s.Grants {
+			if i > 0 && s.Grants[i-1].Recipient >= g.Recipient {
+				return nil, ErrInvalid
+			}
+			if _, ok := s.Core.Member(g.Recipient); !ok || g.Enc != [32]byte{} || len(g.PQEnc) != MLKEM768HybridEncSize || len(g.Cipher) != 48 {
+				return nil, ErrInvalid
+			}
+			e.Str(g.Recipient)
+			e.U8(GrantAlgMLKEM768X25519)
+			e.LP(g.PQEnc)
+			e.LP(g.Cipher)
+		}
+		return e.B, nil
+	}
 	if len(s.Grants) != len(s.Core.Members) {
 		return nil, ErrInvalid
 	}
 	e := Encoder{}
 	e.U32(uint32(len(s.Grants)))
 	for i, g := range s.Grants {
-		if g.Recipient != s.Core.Members[i].ID || len(g.Cipher) != 48 || g.Enc == [32]byte{} {
+		if g.Recipient != s.Core.Members[i].ID || len(g.Cipher) != 48 || g.Enc == [32]byte{} || len(g.PQEnc) != 0 {
 			return nil, ErrInvalid
 		}
 		e.Str(g.Recipient)
@@ -216,15 +414,18 @@ func (s State) Hash() (Hash, error) {
 	if err != nil {
 		return Hash{}, err
 	}
-	g, err := s.grantBytes()
-	if err != nil {
-		return Hash{}, err
-	}
 	if !validPrevSecret(s.PrevSecret) {
 		return Hash{}, ErrInvalid
 	}
 	p := Encoder{}
 	p.LP(s.PrevSecret)
+	if s.Core.IsPQ() {
+		return Digest("ra-pq/state\x00", ch[:], p.B), nil
+	}
+	g, err := s.grantBytes()
+	if err != nil {
+		return Hash{}, err
+	}
 	return Digest("ra3/state\x00", ch[:], g, p.B), nil
 }
 
@@ -235,6 +436,11 @@ func (s State) SigningBytes() ([]byte, error) {
 	h, err := s.Hash()
 	if err != nil {
 		return nil, err
+	}
+	if s.Core.IsPQ() {
+		e := Encoder{B: []byte("ra-pq/state-sig\x00")}
+		e.Raw(h[:])
+		return e.B, nil
 	}
 	e := Encoder{B: []byte("ra3/state-sig\x00")}
 	e.Str(s.Core.Account)
@@ -258,6 +464,32 @@ func (s State) MarshalBinary() ([]byte, error) {
 	if err != nil || !validPrevSecret(s.PrevSecret) || len(s.Signature) != 64 {
 		return nil, ErrInvalid
 	}
+	if s.Core.IsPQ() {
+		if len(s.PQSignature) != MLDSA65SignatureSize {
+			return nil, ErrInvalid
+		}
+		if err := validateOptionalPQPub(s.AuthorityPQPub, s.Core.AuthorityPQHash); err != nil {
+			return nil, err
+		}
+		if err := validateOptionalPQPub(s.RecoveryPQPub, s.Core.RecoveryPQHash); err != nil {
+			return nil, err
+		}
+		e := Encoder{}
+		e.LP(c)
+		e.LP(s.PrevSecret)
+		e.Raw(g)
+		e.LP(s.Signature)
+		e.LP(s.PQSignature)
+		e.LP(s.AuthorityPQPub)
+		e.LP(s.RecoveryPQPub)
+		if len(e.B) > MaxStateBytes {
+			return nil, ErrCapacity
+		}
+		return e.B, nil
+	}
+	if len(s.PQSignature) != 0 || len(s.AuthorityPQPub) != 0 || len(s.RecoveryPQPub) != 0 {
+		return nil, ErrInvalid
+	}
 	e := Encoder{}
 	e.LP(c)
 	e.Raw(g)
@@ -277,24 +509,59 @@ func ParseState(b []byte) (s State, err error) {
 	if err != nil {
 		return s, err
 	}
-	n := d.u32()
-	if n > MaxMembers {
-		return s, ErrInvalid
-	}
-	for range n {
-		g := Grant{Recipient: d.str()}
-		enc := d.lp(32)
-		if len(enc) != 32 {
+	if s.Core.IsPQ() {
+		s.PrevSecret = bytes.Clone(d.lp(prevSecretBytes))
+		n := d.u32()
+		if n > MaxMembers {
 			return s, ErrInvalid
 		}
-		copy(g.Enc[:], enc)
-		g.Cipher = d.lp(48)
-		s.Grants = append(s.Grants, g)
-	}
-	s.PrevSecret = d.lp(prevSecretBytes)
-	s.Signature = d.lp(64)
-	if d.done() != nil || !validPrevSecret(s.PrevSecret) || len(s.Signature) != 64 {
-		return s, ErrInvalid
+		for range n {
+			g := Grant{Recipient: d.str()}
+			alg := d.u8()
+			if alg != GrantAlgMLKEM768X25519 {
+				return s, ErrInvalid
+			}
+			enc := d.lp(MLKEM768HybridEncSize)
+			if len(enc) != MLKEM768HybridEncSize {
+				return s, ErrInvalid
+			}
+			g.PQEnc = bytes.Clone(enc)
+			g.Cipher = bytes.Clone(d.lp(48))
+			s.Grants = append(s.Grants, g)
+		}
+		s.Signature = bytes.Clone(d.lp(64))
+		s.PQSignature = bytes.Clone(d.lp(MLDSA65SignatureSize))
+		s.AuthorityPQPub = bytes.Clone(d.lp(MLDSA65PublicKeySize))
+		s.RecoveryPQPub = bytes.Clone(d.lp(MLDSA65PublicKeySize))
+		if d.done() != nil || !validPrevSecret(s.PrevSecret) || len(s.Signature) != 64 || len(s.PQSignature) != MLDSA65SignatureSize {
+			return s, ErrInvalid
+		}
+		if err := validateOptionalPQPub(s.AuthorityPQPub, s.Core.AuthorityPQHash); err != nil {
+			return s, err
+		}
+		if err := validateOptionalPQPub(s.RecoveryPQPub, s.Core.RecoveryPQHash); err != nil {
+			return s, err
+		}
+	} else {
+		n := d.u32()
+		if n > MaxMembers {
+			return s, ErrInvalid
+		}
+		for range n {
+			g := Grant{Recipient: d.str()}
+			enc := d.lp(32)
+			if len(enc) != 32 {
+				return s, ErrInvalid
+			}
+			copy(g.Enc[:], enc)
+			g.Cipher = bytes.Clone(d.lp(48))
+			s.Grants = append(s.Grants, g)
+		}
+		s.PrevSecret = bytes.Clone(d.lp(prevSecretBytes))
+		s.Signature = bytes.Clone(d.lp(64))
+		if d.done() != nil || !validPrevSecret(s.PrevSecret) || len(s.Signature) != 64 {
+			return s, ErrInvalid
+		}
 	}
 	if _, err = s.Hash(); err != nil {
 		return s, err
@@ -346,14 +613,39 @@ func (p Pin) VerifyGenesis(s State) error {
 	if err != nil || !ed25519.Verify(m.EdPublic[:], b, s.Signature) {
 		return ErrUntrusted
 	}
+	if s.Core.IsPQ() {
+		if len(s.AuthorityPQPub) != MLDSA65PublicKeySize || len(s.RecoveryPQPub) != MLDSA65PublicKeySize {
+			return ErrUntrusted
+		}
+		if validateOptionalPQPub(s.AuthorityPQPub, s.Core.AuthorityPQHash) != nil ||
+			validateOptionalPQPub(s.RecoveryPQPub, s.Core.RecoveryPQHash) != nil {
+			return ErrUntrusted
+		}
+		sh, err := s.Hash()
+		if err != nil || !VerifyMLDSA65(s.AuthorityPQPub, sh[:], "ra-pq/state-sig", s.PQSignature) {
+			return ErrUntrusted
+		}
+	}
 	return nil
 }
 
 // VerifyTransition checks the signed transition from parent to next. A recovery
 // transition also needs a RecoveryStatement signed by the parent's recovery key.
-// It cannot open content grants; Install checks PrevSecret against the opened
-// new secret.
+// For PQ transitions where parent does not carry inline PQ public-key attachments,
+// callers should use VerifyTransitionWithPQ with ChainPQKeys tracked from genesis.
 func VerifyTransition(parent, next State, recovery *RecoveryStatement) error {
+	var keys ChainPQKeys
+	if parent.Core.IsPQ() {
+		if err := keys.Advance(parent); err != nil {
+			return ErrUntrusted
+		}
+	}
+	return VerifyTransitionWithPQ(parent, next, recovery, &keys)
+}
+
+// VerifyTransitionWithPQ checks the signed transition from parent to next using
+// inherited PQ public keys from keys, and advances keys on success.
+func VerifyTransitionWithPQ(parent, next State, recovery *RecoveryStatement, keys *ChainPQKeys) error {
 	ph, _ := parent.Hash()
 	if next.Core.Parent != ph || next.Core.Epoch != parent.Core.Epoch+1 || next.Core.Account != parent.Core.Account || next.Core.Domain != parent.Core.Domain {
 		return ErrStale
@@ -361,10 +653,146 @@ func VerifyTransition(parent, next State, recovery *RecoveryStatement) error {
 	if next.Core.IssuedAt < parent.Core.IssuedAt {
 		return ErrInvalid
 	}
+	pVer := parent.Core.EffectiveVersion()
+	nVer := next.Core.EffectiveVersion()
+	if pVer == 0 || nVer == 0 || nVer < pVer {
+		// Monotonic ratchet: 4 -> 3 downgrade is strictly forbidden.
+		return ErrInvalid
+	}
 	authority, ok := next.Core.Member(next.Core.AuthorityID)
 	if !ok || authority.Kind != Client {
 		return ErrInvalid
 	}
+
+	// Dedicated 3 -> 4 PQ upgrade transition branch.
+	if pVer == StateVersionV3 && nVer == StateVersionPQ {
+		if recovery != nil {
+			return ErrInvalid
+		}
+		if next.Core.AuthorityID != parent.Core.AuthorityID || !slices.Equal(next.Core.Removed, parent.Core.Removed) {
+			return ErrInvalid
+		}
+		if next.Core.ContentEpoch != parent.Core.ContentEpoch+1 || len(next.PrevSecret) != prevSecretBytes {
+			return ErrInvalid
+		}
+		if next.Core.RecoveryEd == parent.Core.RecoveryEd {
+			return ErrInvalid
+		}
+		if len(next.Core.Members) != len(parent.Core.Members) {
+			return ErrInvalid
+		}
+		for i, pm := range parent.Core.Members {
+			nm := next.Core.Members[i]
+			if nm.ID != pm.ID || nm.Kind != pm.Kind || nm.EdPublic != pm.EdPublic || nm.XPublic != pm.XPublic || nm.MLKemPubHash == (Hash{}) {
+				return ErrInvalid
+			}
+		}
+		if len(next.AuthorityPQPub) != MLDSA65PublicKeySize || len(next.RecoveryPQPub) != MLDSA65PublicKeySize {
+			return ErrInvalid
+		}
+		if validateOptionalPQPub(next.AuthorityPQPub, next.Core.AuthorityPQHash) != nil ||
+			validateOptionalPQPub(next.RecoveryPQPub, next.Core.RecoveryPQHash) != nil {
+			return ErrInvalid
+		}
+		oldAuthority, ok := parent.Core.Member(parent.Core.AuthorityID)
+		sigBytes, err := next.SigningBytes()
+		nh, herr := next.Hash()
+		if !ok || err != nil || herr != nil || !ed25519.Verify(oldAuthority.EdPublic[:], sigBytes, next.Signature) {
+			return ErrUntrusted
+		}
+		if !VerifyMLDSA65(next.AuthorityPQPub, nh[:], "ra-pq/state-sig", next.PQSignature) {
+			return ErrUntrusted
+		}
+		if keys != nil {
+			return keys.Advance(next)
+		}
+		return nil
+	}
+
+	// 4 -> 4 PQ transition checks.
+	if pVer == StateVersionPQ && nVer == StateVersionPQ {
+		if keys == nil || len(keys.AuthorityPQPub) != MLDSA65PublicKeySize || len(keys.RecoveryPQPub) != MLDSA65PublicKeySize {
+			return ErrUntrusted
+		}
+		if validateOptionalPQPub(keys.AuthorityPQPub, parent.Core.AuthorityPQHash) != nil ||
+			validateOptionalPQPub(keys.RecoveryPQPub, parent.Core.RecoveryPQHash) != nil {
+			return ErrUntrusted
+		}
+		// Any change in AuthorityPQHash or RecoveryPQHash MUST attach the new 1952 B PQ pubkey.
+		if next.Core.AuthorityPQHash != parent.Core.AuthorityPQHash && len(next.AuthorityPQPub) != MLDSA65PublicKeySize {
+			return ErrInvalid
+		}
+		if next.Core.RecoveryPQHash != parent.Core.RecoveryPQHash && len(next.RecoveryPQPub) != MLDSA65PublicKeySize {
+			return ErrInvalid
+		}
+		if recovery != nil {
+			if err := recovery.VerifyPQ(parent, next, keys.RecoveryPQPub); err != nil {
+				return err
+			}
+			if next.Core.ContentEpoch != parent.Core.ContentEpoch+1 || len(next.PrevSecret) != 0 {
+				return ErrInvalid
+			}
+			if _, removed := next.Core.Member(parent.Core.AuthorityID); removed {
+				return ErrInvalid
+			}
+			if !slices.Contains(next.Core.Removed, parent.Core.AuthorityID) {
+				return ErrInvalid
+			}
+			if len(next.AuthorityPQPub) != MLDSA65PublicKeySize {
+				return ErrInvalid
+			}
+			b, err := next.SigningBytes()
+			nh, herr := next.Hash()
+			if err != nil || herr != nil || !ed25519.Verify(authority.EdPublic[:], b, next.Signature) {
+				return ErrUntrusted
+			}
+			if !VerifyMLDSA65(next.AuthorityPQPub, nh[:], "ra-pq/state-sig", next.PQSignature) {
+				return ErrUntrusted
+			}
+			if err := recoveryDelta(parent, next); err != nil {
+				return err
+			}
+			return keys.Advance(next)
+		}
+		if next.Core.AuthorityID != parent.Core.AuthorityID {
+			if next.Core.ContentEpoch != parent.Core.ContentEpoch+1 || len(next.PrevSecret) != prevSecretBytes || next.Core.RecoveryEd == parent.Core.RecoveryEd || next.Core.RecoveryPQHash == parent.Core.RecoveryPQHash {
+				return ErrInvalid
+			}
+			if _, retained := next.Core.Member(parent.Core.AuthorityID); retained {
+				return ErrInvalid
+			}
+			if err := handoffDelta(parent, next); err != nil {
+				return err
+			}
+		}
+		oldAuthority, ok := parent.Core.Member(parent.Core.AuthorityID)
+		sigBytes, err := next.SigningBytes()
+		nh, herr := next.Hash()
+		if !ok || err != nil || herr != nil || !ed25519.Verify(oldAuthority.EdPublic[:], sigBytes, next.Signature) {
+			return ErrUntrusted
+		}
+		if !VerifyMLDSA65(keys.AuthorityPQPub, nh[:], "ra-pq/state-sig", next.PQSignature) {
+			return ErrUntrusted
+		}
+		switch {
+		case next.Core.ContentEpoch == parent.Core.ContentEpoch:
+			if (next.Core.RecoveryEd == parent.Core.RecoveryEd && next.Core.RecoveryPQHash == parent.Core.RecoveryPQHash) || !slices.Equal(next.Core.Removed, parent.Core.Removed) || !sameMembers(next.Core.Members, parent.Core.Members) || len(next.PrevSecret) != 0 {
+				return ErrInvalid
+			}
+		case next.Core.ContentEpoch == parent.Core.ContentEpoch+1:
+			if len(next.PrevSecret) != prevSecretBytes {
+				return ErrInvalid
+			}
+			if err := membershipDelta(parent, next); err != nil && next.Core.AuthorityID == parent.Core.AuthorityID {
+				return err
+			}
+		default:
+			return ErrInvalid
+		}
+		return keys.Advance(next)
+	}
+
+	// Classic 3 -> 3 transition.
 	if recovery != nil {
 		if err := recovery.Verify(parent, next); err != nil {
 			return err
@@ -469,7 +897,7 @@ func membershipDelta(parent, next State) error {
 			newlyRemoved = append(newlyRemoved, m.ID)
 		} else if nm.EdPublic != m.EdPublic || nm.Kind != m.Kind {
 			return ErrInvalid
-		} else if nm.XPublic != m.XPublic {
+		} else if nm.XPublic != m.XPublic || nm.MLKemPubHash != m.MLKemPubHash {
 			rotated++
 		}
 	}
@@ -577,6 +1005,9 @@ func (c Core) Hash() (Hash, error) {
 	b, err := c.MarshalBinary()
 	if err != nil {
 		return Hash{}, err
+	}
+	if c.IsPQ() {
+		return Digest("ra-pq/core\x00", b), nil
 	}
 	return Digest("ra3/core\x00", b), nil
 }

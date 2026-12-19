@@ -18,20 +18,26 @@ import (
 )
 
 const (
-	// Version is the state/header binary format version.
-	Version = 3
+	// EnvelopeVersion is the business envelope header binary format version (unchanged).
+	EnvelopeVersion = 3
+	// StateVersionV3 is the classic X25519/Ed25519 security state format version.
+	StateVersionV3 = 3
+	// StateVersionPQ is the post-quantum MLKEM768-X25519 / Ed25519+ML-DSA-65 state version.
+	StateVersionPQ = 4
+	// Version aliases EnvelopeVersion for existing envelope callers.
+	Version = EnvelopeVersion
 
 	MaxMembers      = 128
-	MaxStateBytes   = 64 << 10
+	MaxStateBytes   = 256 << 10
 	MaxHeaderBytes  = 1024
 	MaxCipherBytes  = 4 << 20
 	MaxMutableBytes = 64 << 10
 	MaxStates       = 4096
 	// A pairing payload carries the chain inside one envelope capped at
-	// 1 MiB; above this it is refused explicitly instead of failing as a
-	// generic oversized envelope. No compaction is implemented yet.
+	// 1 MiB on the wire (DEFLATE-compressed for PQ pairing); MaxPairChainBytes
+	// bounds the unpacked chain bytes.
 	MaxPairStates     = 256
-	MaxPairChainBytes = 800 << 10
+	MaxPairChainBytes = 4 << 20
 
 	// Lease is the membership lease; MaxLease is the largest accepted lease.
 	Lease    = 72 * 60 * 60 * 1000
@@ -78,6 +84,9 @@ func (h Hash) String() string { return hex.EncodeToString(h[:]) }
 type Encoder struct{ B []byte }
 
 //go:noinline
+func (e *Encoder) U8(n uint8) { e.B = append(e.B, n) }
+
+//go:noinline
 func (e *Encoder) U32(n uint32) { e.B = appendU32(e.B, n) }
 
 //go:noinline
@@ -101,6 +110,17 @@ func appendU32(b []byte, n uint32) []byte {
 type decoder struct {
 	b   []byte
 	err error
+}
+
+//go:noinline
+func (d *decoder) u8() uint8 {
+	if d.err != nil || len(d.b) < 1 {
+		d.err = ErrInvalid
+		return 0
+	}
+	n := d.b[0]
+	d.b = d.b[1:]
+	return n
 }
 
 //go:noinline
