@@ -208,6 +208,12 @@ func (a *Adapter) Argv(l *agent.Launch) ([]string, error) {
 		return nil, err
 	}
 
+	// Discover display-name/slug associations before writing agy-settings.json
+	// or receiving status callbacks so runtime `agy models` display names take
+	// precedence over fallbacks. Failure leaves the reported model unknown;
+	// never invent a resume slug.
+	_, _ = a.Models(context.Background())
+
 	// 4. Write agy-settings.json
 	permission := a.launchPermission(l.Args)
 	if permission == "" {
@@ -247,9 +253,6 @@ func (a *Adapter) Argv(l *agent.Launch) ([]string, error) {
 	}
 
 	// 5. Construct CLI argv
-	// Discover display-name/slug associations before status callbacks arrive.
-	// Failure leaves the reported model unknown; never invent a resume slug.
-	_, _ = a.Models(context.Background())
 	argv := []string{
 		"--add-dir", addonPath,
 		"--settings", settingsPath,

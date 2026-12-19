@@ -107,7 +107,7 @@ func TestParseNewOptions(t *testing.T) {
 	getEnv := func() map[string]string { return map[string]string{"PATH": "/usr/bin"} }
 
 	req, title, err := parseNewOptions(
-		[]string{"--agent", "agy", "--cwd", "/workspace/custom", "--model", "gemini-pro-orchestrator", "--mode", "auto", "--title", "  UI   Redesign  ", "--prompt", "start now", "--", "--add-dir", "/tmp/extra"},
+		[]string{"--agent", "agy", "--cwd", "/workspace/custom", "--model", "gemini-pro-orchestrator", "--planner", "gemini-4-carbon:HIGH", "--executor", "gemini-4-neon:XHigh", "--mode", "auto", "--title", "  UI   Redesign  ", "--prompt", "start now", "--", "--add-dir", "/tmp/extra"},
 		strings.NewReader(""),
 		getwd,
 		getEnv,
@@ -118,8 +118,27 @@ func TestParseNewOptions(t *testing.T) {
 	if req.Agent != pb.Agent_AGENT_ANTIGRAVITY || req.Cwd != "/workspace/custom" || req.Model != "gemini-pro-orchestrator" || req.Effort != "" || req.Mode != pb.ApprovalMode_APPROVAL_MODE_AUTO {
 		t.Fatalf("unexpected request fields: %+v", req)
 	}
+	if req.Orchestrator == nil || req.Orchestrator.PlannerModel != "gemini-4-carbon" || req.Orchestrator.PlannerEffort != "high" ||
+		req.Orchestrator.ExecutorModel != "gemini-4-neon" || req.Orchestrator.ExecutorEffort != "xhigh" {
+		t.Fatalf("unexpected orchestrator selection: %+v", req.Orchestrator)
+	}
 	if title != "UI Redesign" || req.Prompt != "start now" || !slices.Equal(req.Args, []string{"--add-dir", "/tmp/extra"}) || req.Env["PATH"] != "/usr/bin" {
 		t.Fatalf("unexpected title/prompt/args/env: title=%q req=%+v", title, req)
+	}
+
+	// Single role without effort leaves the omitted fields empty for daemon defaults.
+	reqOrchPartial, _, err := parseNewOptions(
+		[]string{"--agent", "agy", "--model", "gemini-pro-orchestrator", "--planner", "gemini-4-carbon"},
+		strings.NewReader(""),
+		getwd,
+		getEnv,
+	)
+	if err != nil {
+		t.Fatalf("partial orchestrator error: %v", err)
+	}
+	if reqOrchPartial.Orchestrator == nil || reqOrchPartial.Orchestrator.PlannerModel != "gemini-4-carbon" ||
+		reqOrchPartial.Orchestrator.PlannerEffort != "" || reqOrchPartial.Orchestrator.ExecutorModel != "" {
+		t.Fatalf("unexpected partial orchestrator: %+v", reqOrchPartial.Orchestrator)
 	}
 
 	// Stdin prompt ("-") + --login-shell + --standard-context
@@ -132,7 +151,7 @@ func TestParseNewOptions(t *testing.T) {
 	if err != nil {
 		t.Fatalf("stdin/login-shell error: %v", err)
 	}
-	if req2.Agent != pb.Agent_AGENT_CLAUDE || req2.Cwd != defaultCwd || !req2.StandardContext || len(req2.Env) != 0 || req2.Prompt != "hello from stdin" {
+	if req2.Agent != pb.Agent_AGENT_CLAUDE || req2.Cwd != defaultCwd || !req2.StandardContext || len(req2.Env) != 0 || req2.Prompt != "hello from stdin" || req2.Orchestrator != nil {
 		t.Fatalf("unexpected stdin/login-shell request: %+v", req2)
 	}
 
@@ -143,6 +162,9 @@ func TestParseNewOptions(t *testing.T) {
 	for _, bad := range [][]string{
 		{"--agent", "nonexistent"},
 		{"--mode", "invalid"},
+		{"--planner", ":high"},
+		{"--planner", "gemini-4-carbon:"},
+		{"--executor", "gemini-4-neon:high:extra"},
 		{"--title", strings.Repeat("字", 61)},
 		{"unflagged-positional-arg"},
 		{"--unknown-flag"},
@@ -155,8 +177,9 @@ func TestParseNewOptions(t *testing.T) {
 
 type newAndListTestHandler struct {
 	remoteagentv1connect.UnimplementedLocalServiceHandler
-	created *pb.CreateSessionRequest
-	renamed *pb.RenameSessionRequest
+	created     *pb.CreateSessionRequest
+	renamed     *pb.RenameSessionRequest
+	agyModelDef string
 }
 
 func (h *newAndListTestHandler) CreateSession(_ context.Context, req *connect.Request[pb.CreateSessionRequest]) (*connect.Response[pb.CreateSessionResponse], error) {
@@ -193,7 +216,14 @@ func (h *newAndListTestHandler) GetSettings(_ context.Context, _ *connect.Reques
 	return connect.NewResponse(&pb.GetSettingsResponse{
 		Settings: &pb.DaemonSettings{
 			DisabledAgents: []pb.Agent{pb.Agent_AGENT_CLAUDE},
-			Antigravity:    &pb.AgentDefaults{Mode: pb.ApprovalMode_APPROVAL_MODE_FULL_ACCESS},
+			Antigravity: &pb.AgentDefaults{
+				Model: h.agyModelDef,
+				Mode:  pb.ApprovalMode_APPROVAL_MODE_FULL_ACCESS,
+				Orchestrator: &pb.OrchestratorSelection{
+					PlannerModel:  "gemini-4-carbon",
+					PlannerEffort: "high",
+				},
+			},
 		},
 	}), nil
 }
@@ -203,8 +233,27 @@ func (h *newAndListTestHandler) ListModels(_ context.Context, req *connect.Reque
 		return connect.NewResponse(&pb.ListModelsResponse{
 			DefaultModel: "gemini-4-neon",
 			Models: []*pb.ModelInfo{
-				{Slug: "gemini-4-neon", DisplayName: "Gemini 4 Neon", Efforts: []string{"low", "medium", "high"}},
-				{Slug: "gemini-pro-orchestrator", DisplayName: "Orchestrator (Carbon)"},
+				{Slug: "gemini-4-neon", DisplayName: "Gemini Neon", Efforts: []string{"low", "medium", "high", "xhigh"}},
+				{
+					Slug:        "gemini-pro-orchestrator-neon",
+					DisplayName: "Orchestrator",
+					Orchestrator: &pb.OrchestratorInfo{
+						Mode:                  pb.OrchestratorMode_ORCHESTRATOR_MODE_DUAL_ROLE,
+						LaunchSlug:            "gemini-pro-orchestrator-neon",
+						DefaultPlannerModel:   "gemini-4-neon",
+						DefaultPlannerEffort:  "high",
+						DefaultExecutorModel:  "gemini-4-hydrogen",
+						DefaultExecutorEffort: "high",
+						Planners: []*pb.OrchestratorRoleModel{
+							{Slug: "gemini-4-neon", DisplayName: "Gemini Neon", Efforts: []string{"low", "medium", "high", "xhigh"}, DefaultEffort: "high"},
+							{Slug: "gemini-4-carbon", DisplayName: "Gemini Carbon", Efforts: []string{"low", "medium", "high"}, DefaultEffort: "high"},
+						},
+						Executors: []*pb.OrchestratorRoleModel{
+							{Slug: "gemini-4-hydrogen", DisplayName: "Gemini Hydrogen", Efforts: []string{"low", "medium", "high", "xhigh"}, DefaultEffort: "high"},
+							{Slug: "gemini-4-neon", DisplayName: "Gemini Neon", Efforts: []string{"low", "medium", "high", "xhigh"}, DefaultEffort: "high"},
+						},
+					},
+				},
 			},
 		}), nil
 	}
@@ -257,7 +306,7 @@ func TestSessionAndModelsCommandsEndToEnd(t *testing.T) {
 	}
 
 	out := captureStdout(func() error {
-		return runSession([]string{"create", "--agent", "agy", "--cwd", dir, "--model", "gemini-pro-orchestrator", "--title", "Settings Redesign", "--prompt", "implement it", "--login-shell"})
+		return runSession([]string{"create", "--agent", "agy", "--cwd", dir, "--model", "gemini-pro-orchestrator", "--planner", "gemini-4-carbon:high", "--executor", "gemini-4-neon:high", "--title", "Settings Redesign", "--prompt", "implement it", "--login-shell"})
 	})
 	if strings.TrimSpace(out) != "abcdef0123456789" {
 		t.Fatalf("unexpected stdout: %q", out)
@@ -265,8 +314,24 @@ func TestSessionAndModelsCommandsEndToEnd(t *testing.T) {
 	if h.created == nil || h.created.Model != "gemini-pro-orchestrator" || h.created.Prompt != "implement it" || len(h.created.Env) != 0 {
 		t.Fatalf("unexpected CreateSession request: %+v", h.created)
 	}
+	if h.created.Orchestrator == nil || h.created.Orchestrator.PlannerModel != "gemini-4-carbon" || h.created.Orchestrator.PlannerEffort != "high" ||
+		h.created.Orchestrator.ExecutorModel != "gemini-4-neon" || h.created.Orchestrator.ExecutorEffort != "high" {
+		t.Fatalf("unexpected CreateSession orchestrator: %+v", h.created.Orchestrator)
+	}
 	if h.renamed == nil || h.renamed.SessionId != "abcdef0123456789" || h.renamed.Title != "Settings Redesign" {
 		t.Fatalf("unexpected RenameSession request: %+v", h.renamed)
+	}
+
+	createHelp := captureStdout(func() error { return runSession([]string{"create", "--help"}) })
+	for _, want := range []string{"--planner MODEL[:EFFORT]", "--executor MODEL[:EFFORT]"} {
+		if !strings.Contains(createHelp, want) {
+			t.Fatalf("session create --help missing %q:\n%s", want, createHelp)
+		}
+	}
+
+	modelHelp := captureStdout(func() error { return runSession([]string{"model", "--help"}) })
+	if !strings.Contains(modelHelp, "Orchestrator") || !strings.Contains(modelHelp, "--planner") {
+		t.Fatalf("session model --help missing orchestrator note:\n%s", modelHelp)
 	}
 
 	tableOut := captureStdout(func() error { return runSession([]string{"list"}) })
@@ -286,12 +351,75 @@ func TestSessionAndModelsCommandsEndToEnd(t *testing.T) {
 		t.Fatalf("bad session get --json output: %q (%v)", jsonSingleOut, err)
 	}
 
-	modelsTable := captureStdout(func() error { return runModels([]string{"agy"}) })
-	for _, want := range []string{"Agent: agy (Antigravity)", "mode=full (machine)", "Orchestrator (Carbon)", "-\n"} {
-		if !strings.Contains(modelsTable, want) {
-			t.Fatalf("models agy missing %q:\n%s", want, modelsTable)
-		}
+	for _, tc := range []struct {
+		name               string
+		machineModel       string
+		wantOrchRow        string
+		wantDefaultsLine   string
+		wantPlannerDefault string
+	}{
+		{
+			name:               "empty machine model ignores machine orchestrator defaults",
+			machineModel:       "",
+			wantOrchRow:        "gemini-pro-orchestrator-neon  Orchestrator  -\n",
+			wantDefaultsLine:   "planner=gemini-4-neon:high (CLI), executor=gemini-4-hydrogen:high (CLI)",
+			wantPlannerDefault: "gemini-4-neon",
+		},
+		{
+			name:               "non-orchestrator machine model ignores machine orchestrator defaults",
+			machineModel:       "gemini-4-neon",
+			wantOrchRow:        "gemini-pro-orchestrator-neon  Orchestrator  -\n",
+			wantDefaultsLine:   "planner=gemini-4-neon:high (CLI), executor=gemini-4-hydrogen:high (CLI)",
+			wantPlannerDefault: "gemini-4-neon",
+		},
+		{
+			name:               "orchestrator machine model applies machine orchestrator defaults",
+			machineModel:       "gemini-pro-orchestrator-neon",
+			wantOrchRow:        "gemini-pro-orchestrator-neon  Orchestrator  - (default)\n",
+			wantDefaultsLine:   "planner=gemini-4-carbon:high (machine), executor=gemini-4-hydrogen:high (CLI)",
+			wantPlannerDefault: "gemini-4-carbon",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h.agyModelDef = tc.machineModel
+			modelsTable := captureStdout(func() error { return runModels([]string{"agy"}) })
+			for _, want := range []string{
+				"Agent: agy (Antigravity)",
+				"mode=full (machine)",
+				tc.wantOrchRow,
+				"Orchestrator (dual-role):",
+				tc.wantDefaultsLine,
+				tc.wantPlannerDefault,
+				"gemini-4-hydrogen",
+			} {
+				if !strings.Contains(modelsTable, want) {
+					t.Fatalf("models agy missing %q:\n%s", want, modelsTable)
+				}
+			}
+
+			// JSON always preserves CLI defaults under models[].orchestrator and machine defaults under machineDefaults.orchestrator.
+			agyModelsJSON := captureStdout(func() error { return runModels([]string{"agy", "--json"}) })
+			var agySum agentModelsSummary
+			if err := json.Unmarshal([]byte(agyModelsJSON), &agySum); err != nil {
+				t.Fatalf("models agy --json invalid: %v\n%s", err, agyModelsJSON)
+			}
+			if agySum.MachineDefaults == nil || agySum.MachineDefaults.Orchestrator == nil || agySum.MachineDefaults.Orchestrator.PlannerModel != "gemini-4-carbon" {
+				t.Fatalf("models agy --json missing machineDefaults.orchestrator: %+v", agySum.MachineDefaults)
+			}
+			var orchJSON *orchestratorInfoJSON
+			for _, m := range agySum.Models {
+				if m.Orchestrator != nil {
+					orchJSON = m.Orchestrator
+					break
+				}
+			}
+			if orchJSON == nil || orchJSON.Mode != "dual_role" || orchJSON.DefaultPlannerModel != "gemini-4-neon" ||
+				orchJSON.DefaultExecutorModel != "gemini-4-hydrogen" || len(orchJSON.Planners) != 2 || len(orchJSON.Executors) != 2 {
+				t.Fatalf("models agy --json unexpected orchestrator details: %+v", orchJSON)
+			}
+		})
 	}
+	h.agyModelDef = ""
 
 	allModelsJSON := captureStdout(func() error { return runModels([]string{"--json"}) })
 	var allSummaries []agentModelsSummary

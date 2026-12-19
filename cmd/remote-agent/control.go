@@ -19,6 +19,10 @@ import (
 )
 
 func runSessionModel(args []string) error {
+	if isHelpArg(args) {
+		os.Stdout.WriteString(i18n.NewSessionCliModelHelp(cliLocale))
+		return nil
+	}
 	if len(args) == 2 {
 		args = append(args, "")
 	}
@@ -46,18 +50,55 @@ type agentModelsSummary struct {
 }
 
 type machineDefaults struct {
-	Model  string `json:"model,omitempty"`
-	Effort string `json:"effort,omitempty"`
-	Mode   string `json:"mode,omitempty"`
+	Model        string                     `json:"model,omitempty"`
+	Effort       string                     `json:"effort,omitempty"`
+	Mode         string                     `json:"mode,omitempty"`
+	Orchestrator *orchestratorSelectionJSON `json:"orchestrator,omitempty"`
+}
+
+type orchestratorSelectionJSON struct {
+	PlannerModel   string `json:"plannerModel,omitempty"`
+	PlannerEffort  string `json:"plannerEffort,omitempty"`
+	ExecutorModel  string `json:"executorModel,omitempty"`
+	ExecutorEffort string `json:"executorEffort,omitempty"`
+}
+
+type orchestratorRoleModelJSON struct {
+	Slug          string   `json:"slug"`
+	DisplayName   string   `json:"displayName,omitempty"`
+	Efforts       []string `json:"efforts,omitempty"`
+	DefaultEffort string   `json:"defaultEffort,omitempty"`
+}
+
+type orchestratorPresetJSON struct {
+	Slug        string `json:"slug"`
+	DisplayName string `json:"displayName,omitempty"`
+	ShortName   string `json:"shortName,omitempty"`
+}
+
+type orchestratorInfoJSON struct {
+	Mode                  string                      `json:"mode"`
+	LaunchSlug            string                      `json:"launchSlug,omitempty"`
+	Planners              []orchestratorRoleModelJSON `json:"planners,omitempty"`
+	Executors             []orchestratorRoleModelJSON `json:"executors,omitempty"`
+	DefaultPlannerModel   string                      `json:"defaultPlannerModel,omitempty"`
+	DefaultPlannerEffort  string                      `json:"defaultPlannerEffort,omitempty"`
+	DefaultExecutorModel  string                      `json:"defaultExecutorModel,omitempty"`
+	DefaultExecutorEffort string                      `json:"defaultExecutorEffort,omitempty"`
+	Presets               []orchestratorPresetJSON    `json:"presets,omitempty"`
+	DefaultPresetSlug     string                      `json:"defaultPresetSlug,omitempty"`
+	FixedPlannerLabel     string                      `json:"fixedPlannerLabel,omitempty"`
+	FixedExecutorLabel    string                      `json:"fixedExecutorLabel,omitempty"`
 }
 
 type modelEntryJSON struct {
-	Slug            string   `json:"slug"`
-	DisplayName     string   `json:"displayName,omitempty"`
-	Efforts         []string `json:"efforts,omitempty"`
-	DefaultEffort   string   `json:"defaultEffort,omitempty"`
-	ContextWindow   int64    `json:"contextWindow,omitempty"`
-	AutoUnavailable bool     `json:"autoUnavailable,omitempty"`
+	Slug            string                `json:"slug"`
+	DisplayName     string                `json:"displayName,omitempty"`
+	Efforts         []string              `json:"efforts,omitempty"`
+	DefaultEffort   string                `json:"defaultEffort,omitempty"`
+	ContextWindow   int64                 `json:"contextWindow,omitempty"`
+	AutoUnavailable bool                  `json:"autoUnavailable,omitempty"`
+	Orchestrator    *orchestratorInfoJSON `json:"orchestrator,omitempty"`
 }
 
 func runModels(args []string) error {
@@ -129,14 +170,85 @@ func runModels(args []string) error {
 	return writeModelsTables(os.Stdout, summaries)
 }
 
+func buildOrchestratorSelectionJSON(sel *pb.OrchestratorSelection) *orchestratorSelectionJSON {
+	if sel == nil {
+		return nil
+	}
+	if sel.PlannerModel == "" && sel.PlannerEffort == "" && sel.ExecutorModel == "" && sel.ExecutorEffort == "" {
+		return nil
+	}
+	return &orchestratorSelectionJSON{
+		PlannerModel:   sel.PlannerModel,
+		PlannerEffort:  sel.PlannerEffort,
+		ExecutorModel:  sel.ExecutorModel,
+		ExecutorEffort: sel.ExecutorEffort,
+	}
+}
+
+func orchestratorModeName(m pb.OrchestratorMode) string {
+	return strings.ToLower(strings.TrimPrefix(m.String(), "ORCHESTRATOR_MODE_"))
+}
+
+func buildOrchestratorInfoJSON(info *pb.OrchestratorInfo) *orchestratorInfoJSON {
+	if info == nil {
+		return nil
+	}
+	out := &orchestratorInfoJSON{
+		Mode:                  orchestratorModeName(info.Mode),
+		LaunchSlug:            info.LaunchSlug,
+		DefaultPlannerModel:   info.DefaultPlannerModel,
+		DefaultPlannerEffort:  info.DefaultPlannerEffort,
+		DefaultExecutorModel:  info.DefaultExecutorModel,
+		DefaultExecutorEffort: info.DefaultExecutorEffort,
+		DefaultPresetSlug:     info.DefaultPresetSlug,
+		FixedPlannerLabel:     info.FixedPlannerLabel,
+		FixedExecutorLabel:    info.FixedExecutorLabel,
+	}
+	for _, r := range info.Planners {
+		out.Planners = append(out.Planners, orchestratorRoleModelJSON{
+			Slug:          r.Slug,
+			DisplayName:   r.DisplayName,
+			Efforts:       r.Efforts,
+			DefaultEffort: r.DefaultEffort,
+		})
+	}
+	for _, r := range info.Executors {
+		out.Executors = append(out.Executors, orchestratorRoleModelJSON{
+			Slug:          r.Slug,
+			DisplayName:   r.DisplayName,
+			Efforts:       r.Efforts,
+			DefaultEffort: r.DefaultEffort,
+		})
+	}
+	for _, p := range info.Presets {
+		out.Presets = append(out.Presets, orchestratorPresetJSON{
+			Slug:        p.Slug,
+			DisplayName: p.DisplayName,
+			ShortName:   p.ShortName,
+		})
+	}
+	return out
+}
+
+func roleDefaultEffort(roles []orchestratorRoleModelJSON, slug, fallback string) string {
+	for _, r := range roles {
+		if r.Slug == slug && r.DefaultEffort != "" {
+			return r.DefaultEffort
+		}
+	}
+	return fallback
+}
+
 func buildAgentModelsSummary(spec daemon.AgentSpec, res *pb.ListModelsResponse, st *pb.DaemonSettings) agentModelsSummary {
 	def := settingsDefaultsFor(st, spec.Kind)
+	mOrch := buildOrchestratorSelectionJSON(def.Orchestrator)
 	var mDef *machineDefaults
-	if def.Model != "" || def.Effort != "" || def.Mode != pb.ApprovalMode_APPROVAL_MODE_UNSPECIFIED {
+	if def.Model != "" || def.Effort != "" || def.Mode != pb.ApprovalMode_APPROVAL_MODE_UNSPECIFIED || mOrch != nil {
 		mDef = &machineDefaults{
-			Model:  def.Model,
-			Effort: def.Effort,
-			Mode:   approvalModeFlag(def.Mode),
+			Model:        def.Model,
+			Effort:       def.Effort,
+			Mode:         approvalModeFlag(def.Mode),
+			Orchestrator: mOrch,
 		}
 	}
 	effDefaultModel := def.Model
@@ -152,6 +264,7 @@ func buildAgentModelsSummary(spec daemon.AgentSpec, res *pb.ListModelsResponse, 
 			DefaultEffort:   m.DefaultEffort,
 			ContextWindow:   m.ContextWindow,
 			AutoUnavailable: m.AutoUnavailable,
+			Orchestrator:    buildOrchestratorInfoJSON(m.Orchestrator),
 		})
 	}
 	return agentModelsSummary{
@@ -209,7 +322,135 @@ func formatDefaultsHeader(defModel, defEffort, defMode string) string {
 const (
 	cliDefaultModelLabel = "CLI default"
 	modelsTableHeader    = "MODEL\tNAME\tEFFORTS\n"
+	orchRolesTableHeader = "  ROLE\tMODEL\tNAME\tEFFORTS\n"
 )
+
+func formatRolePair(model, effort string) string {
+	if model == "" {
+		return "-"
+	}
+	if effort != "" {
+		return model + ":" + effort
+	}
+	return model
+}
+
+func activeMachineOrchestrator(mDef *machineDefaults, m modelEntryJSON) *orchestratorSelectionJSON {
+	if mDef == nil || mDef.Orchestrator == nil || mDef.Model == "" {
+		return nil
+	}
+	defModel := strings.TrimSpace(mDef.Model)
+	if defModel == m.Slug ||
+		(m.DisplayName != "" && strings.EqualFold(defModel, m.DisplayName)) ||
+		strings.HasPrefix(defModel, "gemini-pro-orchestrator") ||
+		strings.EqualFold(defModel, "orchestrator") ||
+		strings.HasPrefix(strings.ToLower(defModel), "orchestrator (") {
+		return mDef.Orchestrator
+	}
+	if m.Orchestrator != nil {
+		for _, p := range m.Orchestrator.Presets {
+			if defModel == p.Slug || (p.DisplayName != "" && strings.EqualFold(defModel, p.DisplayName)) {
+				return mDef.Orchestrator
+			}
+		}
+	}
+	return nil
+}
+
+func resolveRoleDefault(cliModel, cliEff, mModel, mEff string, roles []orchestratorRoleModelJSON) (model, effort, source string) {
+	model, effort, source = cliModel, cliEff, "(CLI)"
+	if mModel == "" && mEff == "" {
+		return model, effort, source
+	}
+	source = "(machine)"
+	if mModel != "" {
+		model = mModel
+		if mEff != "" {
+			effort = mEff
+		} else {
+			effort = roleDefaultEffort(roles, mModel, effort)
+		}
+	} else {
+		effort = mEff
+	}
+	return model, effort, source
+}
+
+func cleanTerminal(s string) string { return terminalText(s, false) }
+
+func writeOrchestratorDetails(out io.Writer, info *orchestratorInfoJSON, mOrch *orchestratorSelectionJSON) error {
+	if info == nil {
+		return nil
+	}
+	switch info.Mode {
+	case "dual_role":
+		var mpModel, mpEff, meModel, meEff string
+		if mOrch != nil {
+			mpModel, mpEff = mOrch.PlannerModel, mOrch.PlannerEffort
+			meModel, meEff = mOrch.ExecutorModel, mOrch.ExecutorEffort
+		}
+		pModel, pEff, pSrc := resolveRoleDefault(info.DefaultPlannerModel, info.DefaultPlannerEffort, mpModel, mpEff, info.Planners)
+		eModel, eEff, eSrc := resolveRoleDefault(info.DefaultExecutorModel, info.DefaultExecutorEffort, meModel, meEff, info.Executors)
+		headerParts := []string{
+			"planner=" + cleanTerminal(formatRolePair(pModel, pEff)) + " " + pSrc,
+			"executor=" + cleanTerminal(formatRolePair(eModel, eEff)) + " " + eSrc,
+		}
+		io.WriteString(out, "\nOrchestrator (dual-role):\n  Defaults: "+strings.Join(headerParts, ", ")+"\n")
+		w := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+		io.WriteString(w, orchRolesTableHeader)
+		writeRoles := func(role string, roles []orchestratorRoleModelJSON, defModel, defEff string) {
+			for _, r := range roles {
+				eff := "-"
+				if len(r.Efforts) > 0 {
+					eff = strings.Join(r.Efforts, ",")
+				}
+				marker := ""
+				if r.Slug == defModel {
+					if defEff != "" {
+						marker = " (default: " + defEff + ")"
+					} else {
+						marker = " (default)"
+					}
+				}
+				display := r.DisplayName
+				if display == "" {
+					display = "-"
+				}
+				io.WriteString(w, "  "+role+"\t"+cleanTerminal(r.Slug)+"\t"+cleanTerminal(display)+"\t"+cleanTerminal(eff)+marker+"\n")
+			}
+		}
+		writeRoles("planner", info.Planners, pModel, pEff)
+		writeRoles("executor", info.Executors, eModel, eEff)
+		return w.Flush()
+
+	case "legacy_presets":
+		presets := make([]string, 0, len(info.Presets))
+		for _, p := range info.Presets {
+			s := cleanTerminal(p.Slug)
+			if p.Slug == info.DefaultPresetSlug {
+				s += " (default)"
+			}
+			presets = append(presets, s)
+		}
+		line := "\nOrchestrator (legacy presets)"
+		if len(presets) > 0 {
+			line += ": " + strings.Join(presets, ", ")
+		}
+		io.WriteString(out, line+"\n")
+
+	case "fixed":
+		p := info.FixedPlannerLabel
+		if p == "" {
+			p = formatRolePair(info.DefaultPlannerModel, info.DefaultPlannerEffort)
+		}
+		e := info.FixedExecutorLabel
+		if e == "" {
+			e = formatRolePair(info.DefaultExecutorModel, info.DefaultExecutorEffort)
+		}
+		io.WriteString(out, "\nOrchestrator (fixed): "+cleanTerminal(p)+" / "+cleanTerminal(e)+"\n")
+	}
+	return nil
+}
 
 func writeModelsTables(out io.Writer, summaries []agentModelsSummary) error {
 	for idx, sum := range summaries {
@@ -253,6 +494,13 @@ func writeModelsTables(out io.Writer, summaries []agentModelsSummary) error {
 		}
 		if err := w.Flush(); err != nil {
 			return err
+		}
+		for _, m := range sum.Models {
+			if m.Orchestrator != nil {
+				if err := writeOrchestratorDetails(out, m.Orchestrator, activeMachineOrchestrator(sum.MachineDefaults, m)); err != nil {
+					return err
+				}
+			}
 		}
 	}
 	return nil

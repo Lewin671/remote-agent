@@ -23,8 +23,8 @@
 | 命令 | 用途 |
 |---|---|
 | `remote-agent codex` / `remote-agent claude` / `remote-agent agy` | 在当前目录启动会话并进入 |
-| `remote-agent models [codex\|claude\|agy] [--json]` | 查看可用模型、支持的推理强度（effort）以及这台电脑新建会话的实际默认值 |
-| `remote-agent session create [flags] [-- args]` | 在后台新建会话并打印 ID（支持 `--agent`、`--cwd`、`--model`、`--effort`、`--mode`、`--standard-context`、`--title`、`--prompt`、`--login-shell`；见 `remote-agent session create help`） |
+| `remote-agent models [codex\|claude\|agy] [--json]` | 查看可用模型、支持的推理强度（effort）、Antigravity Orchestrator 可选 planner/executor 以及这台电脑新建会话的实际默认值 |
+| `remote-agent session create [flags] [-- args]` | 在后台新建会话并打印 ID（支持 `--agent`、`--cwd`、`--model`、`--effort`、`--planner`、`--executor`、`--mode`、`--standard-context`、`--title`、`--prompt`、`--login-shell`；见 `remote-agent session create help`） |
 | `remote-agent session list [-a] [--json]` | 列出会话（查看单个会话用 `remote-agent session get ID [--json]`；ID 可以只写能区分的前几位） |
 | `remote-agent session attach ID` | 进入一个正在运行的会话 |
 | `remote-agent session send [--queue] ID TEXT` | 不进入会话，直接发消息（`-` 从标准输入读取；`--queue` 等当前轮结束） |

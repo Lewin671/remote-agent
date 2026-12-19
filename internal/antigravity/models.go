@@ -269,6 +269,13 @@ func (mc *ModelCache) Resolve(bin, raw string) string {
 	if alias, ok := mc.rawAliases[strings.ToLower(strings.TrimSpace(name))]; ok {
 		return alias
 	}
+	if fbSlug := fallbackRoleSlug(name); fbSlug != "" {
+		for _, model := range mc.cached.Models {
+			if model.Slug == fbSlug {
+				return model.Slug
+			}
+		}
+	}
 	return ""
 }
 
@@ -380,6 +387,16 @@ func modelResponse(cached *pb.ListModelsResponse, defaultModel string, userOrch 
 		}
 		if m.Slug == baseDefault || (cleanedDefault != "" && strings.EqualFold(m.DisplayName, cleanedDefault)) {
 			resp.DefaultModel = m.Slug
+		}
+	}
+	if resp.DefaultModel == "" && cleanedDefault != "" {
+		if fbSlug := fallbackRoleSlug(cleanedDefault); fbSlug != "" {
+			for _, m := range resp.Models {
+				if m.Slug == fbSlug {
+					resp.DefaultModel = m.Slug
+					break
+				}
+			}
 		}
 	}
 	if resp.DefaultModel == "" && defaultModel != "" {

@@ -252,3 +252,172 @@ func TestOrchestratorSettingsLaunchAndResume(t *testing.T) {
 		t.Fatalf("expected exact display string in settings JSON")
 	}
 }
+
+const sampleAgy161ModelsOutput = `gemini-4-neon-high             Gemini Neon (High)
+gemini-4-neon-xhigh            Gemini Neon (XHigh)
+gemini-4-neon-medium           Gemini Neon (Medium)
+gemini-4-neon-low              Gemini Neon (Low)
+gemini-4-carbon-medium         Gemini Carbon (Medium)
+gemini-4-carbon-high           Gemini Carbon (High)
+gemini-4-carbon-low            Gemini Carbon (Low)
+gemini-helium-high             Gemini Helium (High)
+gemini-helium-medium           Gemini Helium (Medium)
+gemini-4-hydrogen-high         Gemini Hydrogen (High)
+gemini-4-hydrogen-xhigh        Gemini Hydrogen (XHigh)
+gemini-4-hydrogen-medium       Gemini Hydrogen (Medium)
+gemini-4-hydrogen-low          Gemini Hydrogen (Low)
+gemini-pro-orchestrator-neon   Orchestrator (Neon)
+gemini-pro-orchestrator        Orchestrator (Carbon)
+claude-opus-5-5-low            Claude Opus 5.5 (Low)
+claude-opus-5-5-medium         Claude Opus 5.5 (Medium)
+claude-opus-5-5-high           Claude Opus 5.5 (High)
+claude-sonnet-5-5-low          Claude Sonnet 5.5 (Low)
+claude-sonnet-5-5-medium       Claude Sonnet 5.5 (Medium)
+claude-sonnet-5-5-high         Claude Sonnet 5.5 (High)
+`
+
+func TestOrchestratorDisplayNameDrift(t *testing.T) {
+	renamedModelsOutput := strings.ReplaceAll(sampleAgy161ModelsOutput, "Gemini Carbon", "Gemini Carbon Next")
+
+	for _, tc := range []struct {
+		name             string
+		modelsOutput     string
+		settingsJSON     string
+		wantDefaultModel string
+		wantWrittenPlan  string
+		wantWrittenExec  string
+	}{
+		{
+			name:         "1.6.1 catalog with legacy settings",
+			modelsOutput: sampleAgy161ModelsOutput,
+			settingsJSON: `{
+				"toolPermission": "request-review",
+				"model": "Gemini 4 Carbon (High)",
+				"orchestrator": {
+					"planner": "Gemini 4 Carbon (High)",
+					"executor": "Gemini 4 Neon (XHigh)"
+				}
+			}`,
+			wantDefaultModel: "gemini-4-carbon",
+			wantWrittenPlan:  "Gemini Carbon (High)",
+			wantWrittenExec:  "Gemini Neon (XHigh)",
+		},
+		{
+			name:         "1.6.1 catalog with current settings",
+			modelsOutput: sampleAgy161ModelsOutput,
+			settingsJSON: `{
+				"toolPermission": "request-review",
+				"model": "Gemini Carbon (High)",
+				"orchestrator": {
+					"planner": "Gemini Carbon (High)",
+					"executor": "Gemini Neon (XHigh)"
+				}
+			}`,
+			wantDefaultModel: "gemini-4-carbon",
+			wantWrittenPlan:  "Gemini Carbon (High)",
+			wantWrittenExec:  "Gemini Neon (XHigh)",
+		},
+		{
+			name:         "runtime renamed display name takes precedence",
+			modelsOutput: renamedModelsOutput,
+			settingsJSON: `{
+				"toolPermission": "request-review",
+				"model": "Gemini Carbon Next (High)",
+				"orchestrator": {
+					"planner": "Gemini Carbon Next (High)",
+					"executor": "Gemini Neon (XHigh)"
+				}
+			}`,
+			wantDefaultModel: "gemini-4-carbon",
+			wantWrittenPlan:  "Gemini Carbon Next (High)",
+			wantWrittenExec:  "Gemini Neon (XHigh)",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			home := t.TempDir()
+			bin := filepath.Join(home, "fake-agy")
+			script := "#!/bin/sh\n" +
+				"if [ \"$1\" = \"--version\" ]; then echo '1.6.1'; exit 0; fi\n" +
+				"cat <<'EOF'\n" + tc.modelsOutput + "EOF\n"
+			if err := os.WriteFile(bin, []byte(script), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			mustWrite(t, filepath.Join(home, "settings.json"), []byte(tc.settingsJSON))
+
+			a := New(bin, home)
+			resp, err := a.Models(context.Background())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if resp.DefaultModel != tc.wantDefaultModel {
+				t.Fatalf("DefaultModel = %q, want %q", resp.DefaultModel, tc.wantDefaultModel)
+			}
+			orchInfo := findOrchestratorInfo(resp.Models)
+			if orchInfo == nil || orchInfo.DefaultPlannerModel != "gemini-4-carbon" || orchInfo.DefaultPlannerEffort != "high" ||
+				orchInfo.DefaultExecutorModel != "gemini-4-neon" || orchInfo.DefaultExecutorEffort != "xhigh" {
+				t.Fatalf("unexpected orchestrator defaults: %+v", orchInfo)
+			}
+
+			resolvedModel, launchSel, _, err := a.NormalizeOrchestrator("Orchestrator", &pb.OrchestratorSelection{
+				PlannerModel:   "gemini-4-carbon",
+				PlannerEffort:  "high",
+				ExecutorModel:  "gemini-4-neon",
+				ExecutorEffort: "xhigh",
+			}, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if resolvedModel != "gemini-pro-orchestrator" {
+				t.Fatalf("resolvedModel = %q, want gemini-pro-orchestrator", resolvedModel)
+			}
+			args, err := a.Options(nil, resolvedModel, "", pb.ApprovalMode_APPROVAL_MODE_AUTO)
+			if err != nil {
+				t.Fatal(err)
+			}
+			sessionDir := t.TempDir()
+			argv, err := a.Argv(&agent.Launch{
+				Dir:           sessionDir,
+				Cwd:           "/workspace/example",
+				Args:          args,
+				Exe:           "/bin/remote-agent",
+				RemoteSession: "sess-drift",
+				Orchestrator:  launchSel,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := flagValue(argv, "--model"); got != "gemini-pro-orchestrator" {
+				t.Fatalf("launch --model = %q, want gemini-pro-orchestrator", got)
+			}
+			var st struct {
+				Orchestrator *orchestratorSetting `json:"orchestrator"`
+			}
+			rawSettings, err := os.ReadFile(filepath.Join(sessionDir, SettingsFile))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := json.Unmarshal(rawSettings, &st); err != nil || st.Orchestrator == nil {
+				t.Fatalf("missing orchestrator in agy-settings.json: %s", rawSettings)
+			}
+			if st.Orchestrator.Planner != tc.wantWrittenPlan || st.Orchestrator.Executor != tc.wantWrittenExec {
+				t.Fatalf("agy-settings.json orchestrator = %+v, want (%q, %q)", st.Orchestrator, tc.wantWrittenPlan, tc.wantWrittenExec)
+			}
+
+			// Resume without Launch.Orchestrator resolves the planner display string from agy-settings.json.
+			resumed, err := a.Argv(&agent.Launch{
+				Dir:       sessionDir,
+				Cwd:       "/workspace/example",
+				Args:      []string{"--model", "gemini-pro-orchestrator-neon", "--ra-tool-permission=request-review"},
+				Resume:    true,
+				SessionID: "conv-drift",
+				Context:   &pb.TurnContext{Model: "gemini-pro-orchestrator-neon", PermissionMode: "auto"},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := flagValue(resumed, "--model"); got != "gemini-pro-orchestrator" {
+				t.Fatalf("resume --model = %q, want gemini-pro-orchestrator", got)
+			}
+		})
+	}
+}

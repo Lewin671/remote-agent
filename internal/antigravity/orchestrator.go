@@ -37,12 +37,16 @@ var (
 		"gemini-4-neon",
 		"claude-sonnet-5-5",
 	}
-	knownRoleDisplayNames = map[string]string{
-		"gemini-4-neon":     "Gemini 4 Neon",
-		"gemini-4-carbon":   "Gemini 4 Carbon",
-		"gemini-4-hydrogen": "Gemini 4 Hydrogen",
-		"claude-opus-5-5":   "Claude Opus 5.5",
-		"claude-sonnet-5-5": "Claude Sonnet 5.5",
+	// Fallback display-name aliases covering both current ("Gemini Carbon") and
+	// legacy ("Gemini 4 Carbon") formats. Runtime `agy models` display names
+	// always take precedence; the first alias is used as the fallback display name.
+	knownRoleDisplayAliases = map[string][]string{
+		"gemini-4-neon":     {"Gemini Neon", "Gemini 4 Neon"},
+		"gemini-4-carbon":   {"Gemini Carbon", "Gemini 4 Carbon"},
+		"gemini-4-hydrogen": {"Gemini Hydrogen", "Gemini 4 Hydrogen"},
+		"gemini-4-argon":    {"Gemini Argon", "Gemini 4 Argon"},
+		"claude-opus-5-5":   {"Claude Opus 5.5"},
+		"claude-sonnet-5-5": {"Claude Sonnet 5.5"},
 	}
 	orchestratorPresetByPlanner = map[string]string{
 		"gemini-4-neon":   "gemini-pro-orchestrator-neon",
@@ -201,22 +205,113 @@ func parseRoleDisplay(raw string) (name, effort string) {
 	return trimmed, ""
 }
 
+func fallbackRoleSlug(name string) string {
+	trimmed := strings.TrimSpace(name)
+	if trimmed == "" {
+		return ""
+	}
+	for slug, aliases := range knownRoleDisplayAliases {
+		for _, alias := range aliases {
+			if strings.EqualFold(alias, trimmed) {
+				return slug
+			}
+		}
+	}
+	return ""
+}
+
+func roleDisplayName(models []*pb.ModelInfo, slug string) string {
+	if slug == "" {
+		return ""
+	}
+	for _, m := range models {
+		if m.Slug == slug && m.DisplayName != "" {
+			return m.DisplayName
+		}
+		if m.Orchestrator != nil {
+			for _, r := range m.Orchestrator.Planners {
+				if r.Slug == slug && r.DisplayName != "" {
+					return r.DisplayName
+				}
+			}
+			for _, r := range m.Orchestrator.Executors {
+				if r.Slug == slug && r.DisplayName != "" {
+					return r.DisplayName
+				}
+			}
+		}
+	}
+	if aliases := knownRoleDisplayAliases[slug]; len(aliases) > 0 {
+		return aliases[0]
+	}
+	return formatDefaultName(slug)
+}
+
+func (a *Adapter) resolveRoleSlug(name string) string {
+	trimmed := strings.TrimSpace(name)
+	if trimmed == "" {
+		return ""
+	}
+	if modelIDRE.MatchString(trimmed) {
+		base, _ := splitModelEffort(trimmed)
+		return base
+	}
+	a.models.mu.Lock()
+	cached := a.models.cached
+	a.models.mu.Unlock()
+	if cached != nil {
+		for _, m := range cached.Models {
+			if m.DisplayName != "" && strings.EqualFold(m.DisplayName, trimmed) {
+				return m.Slug
+			}
+			if m.Orchestrator != nil {
+				for _, r := range m.Orchestrator.Planners {
+					if r.DisplayName != "" && strings.EqualFold(r.DisplayName, trimmed) {
+						return r.Slug
+					}
+				}
+				for _, r := range m.Orchestrator.Executors {
+					if r.DisplayName != "" && strings.EqualFold(r.DisplayName, trimmed) {
+						return r.Slug
+					}
+				}
+			}
+		}
+	}
+	return fallbackRoleSlug(trimmed)
+}
+
 func matchRoleModel(raw string, roles []*pb.OrchestratorRoleModel) (slug, effort string, ok bool) {
 	name, eff := parseRoleDisplay(raw)
 	if name == "" {
 		return "", "", false
 	}
+	var matched *pb.OrchestratorRoleModel
 	for _, r := range roles {
 		if r.Slug == name || strings.EqualFold(r.DisplayName, name) {
-			if eff == "" {
-				eff = r.DefaultEffort
-			} else if len(r.Efforts) > 0 && !slices.Contains(r.Efforts, eff) {
-				eff = r.DefaultEffort
-			}
-			return r.Slug, eff, true
+			matched = r
+			break
 		}
 	}
-	return "", "", false
+	if matched == nil {
+		if fbSlug := fallbackRoleSlug(name); fbSlug != "" {
+			for _, r := range roles {
+				if r.Slug == fbSlug {
+					matched = r
+					break
+				}
+			}
+		}
+	}
+	if matched == nil {
+		return "", "", false
+	}
+	if eff == "" {
+		eff = matched.DefaultEffort
+	} else if len(matched.Efforts) > 0 && !slices.Contains(matched.Efforts, eff) {
+		eff = matched.DefaultEffort
+	}
+	return matched.Slug, eff, true
 }
 
 // CollapseOrchestratorModels groups raw `gemini-pro-orchestrator*` rows from
@@ -316,8 +411,8 @@ func CollapseOrchestratorModels(raw []*pb.ModelInfo, version string) (models []*
 			DefaultPlannerEffort:  orchestratorDefaultEffort,
 			DefaultExecutorModel:  "gemini-4-hydrogen",
 			DefaultExecutorEffort: orchestratorDefaultEffort,
-			FixedPlannerLabel:     "Gemini 4 Carbon (high)",
-			FixedExecutorLabel:    "Gemini 4 Hydrogen (high)",
+			FixedPlannerLabel:     formatRoleDisplay(roleDisplayName(raw, "gemini-4-carbon"), orchestratorDefaultEffort),
+			FixedExecutorLabel:    formatRoleDisplay(roleDisplayName(raw, "gemini-4-hydrogen"), orchestratorDefaultEffort),
 		}
 	}
 
@@ -397,43 +492,18 @@ func (a *Adapter) formatOrchestratorSetting(sel *pb.OrchestratorSelection) *orch
 	if sel == nil {
 		return nil
 	}
-	lookupName := func(slug string) string {
-		if slug == "" {
-			return ""
-		}
-		a.models.mu.Lock()
-		cached := a.models.cached
-		a.models.mu.Unlock()
-		if cached != nil {
-			for _, m := range cached.Models {
-				if m.Slug == slug && m.DisplayName != "" {
-					return m.DisplayName
-				}
-				if m.Orchestrator != nil {
-					for _, r := range m.Orchestrator.Planners {
-						if r.Slug == slug && r.DisplayName != "" {
-							return r.DisplayName
-						}
-					}
-					for _, r := range m.Orchestrator.Executors {
-						if r.Slug == slug && r.DisplayName != "" {
-							return r.DisplayName
-						}
-					}
-				}
-			}
-		}
-		if name, ok := knownRoleDisplayNames[slug]; ok {
-			return name
-		}
-		return formatDefaultName(slug)
+	a.models.mu.Lock()
+	var cachedModels []*pb.ModelInfo
+	if a.models.cached != nil {
+		cachedModels = a.models.cached.Models
 	}
+	a.models.mu.Unlock()
 	out := &orchestratorSetting{}
 	if sel.PlannerModel != "" {
-		out.Planner = formatRoleDisplay(lookupName(sel.PlannerModel), sel.PlannerEffort)
+		out.Planner = formatRoleDisplay(roleDisplayName(cachedModels, sel.PlannerModel), sel.PlannerEffort)
 	}
 	if sel.ExecutorModel != "" {
-		out.Executor = formatRoleDisplay(lookupName(sel.ExecutorModel), sel.ExecutorEffort)
+		out.Executor = formatRoleDisplay(roleDisplayName(cachedModels, sel.ExecutorModel), sel.ExecutorEffort)
 	}
 	if out.Planner == "" && out.Executor == "" {
 		return nil
@@ -441,34 +511,16 @@ func (a *Adapter) formatOrchestratorSetting(sel *pb.OrchestratorSelection) *orch
 	return out
 }
 
-// orchestratorLaunchSlug aligns the --model orchestrator preset slug with the
-// selected Planner when the account exposes that preset (e.g. gemini-4-carbon
-// -> gemini-pro-orchestrator so agy's startup banner and statusLine display
+// alignedOrchestratorSlug returns the orchestrator preset slug matching
+// plannerSlug when the account exposes that preset (e.g. gemini-4-carbon ->
+// gemini-pro-orchestrator so agy's startup banner and statusLine display
 // "Orchestrator (Carbon)" instead of "Orchestrator (Neon)"). Returns "" when
 // no rewrite is needed or safe.
-func (a *Adapter) orchestratorLaunchSlug(args []string, sel *pb.OrchestratorSelection, orch *orchestratorSetting) string {
-	curModel := flagValue(args, "--model")
+func (a *Adapter) alignedOrchestratorSlug(curModel, plannerSlug string) string {
 	if !isOrchestratorSlug(curModel) {
 		return ""
 	}
-	plannerSlug := ""
-	if sel != nil {
-		plannerSlug = strings.TrimSpace(sel.PlannerModel)
-	}
-	if plannerSlug == "" && orch != nil && orch.Planner != "" {
-		name, _ := parseRoleDisplay(orch.Planner)
-		if _, ok := orchestratorPresetByPlanner[name]; ok {
-			plannerSlug = name
-		} else {
-			for slug, disp := range knownRoleDisplayNames {
-				if strings.EqualFold(name, disp) {
-					plannerSlug = slug
-					break
-				}
-			}
-		}
-	}
-	want, ok := orchestratorPresetByPlanner[plannerSlug]
+	want, ok := orchestratorPresetByPlanner[strings.TrimSpace(plannerSlug)]
 	if !ok || want == curModel {
 		return ""
 	}
@@ -505,6 +557,25 @@ func (a *Adapter) orchestratorLaunchSlug(args []string, sel *pb.OrchestratorSele
 		}
 	}
 	return want
+}
+
+// orchestratorLaunchSlug aligns the --model orchestrator preset slug with the
+// selected Planner when the account exposes that preset. Returns "" when no
+// rewrite is needed or safe.
+func (a *Adapter) orchestratorLaunchSlug(args []string, sel *pb.OrchestratorSelection, orch *orchestratorSetting) string {
+	curModel := flagValue(args, "--model")
+	if !isOrchestratorSlug(curModel) {
+		return ""
+	}
+	plannerSlug := ""
+	if sel != nil {
+		plannerSlug = strings.TrimSpace(sel.PlannerModel)
+	}
+	if plannerSlug == "" && orch != nil && orch.Planner != "" {
+		name, _ := parseRoleDisplay(orch.Planner)
+		plannerSlug = a.resolveRoleSlug(name)
+	}
+	return a.alignedOrchestratorSlug(curModel, plannerSlug)
 }
 
 func (a *Adapter) canFetchModels() bool {
@@ -685,7 +756,13 @@ func (a *Adapter) NormalizeOrchestrator(model string, req, machineDefault *pb.Or
 			}
 			if chosen == nil {
 				// Let agy inherit user's own settings.json; record display pair on session meta.
-				return resolvedModel, nil, orchestratorDefaultSelection(info), nil
+				displaySel := orchestratorDefaultSelection(info)
+				if resolvedModel != "" && resolvedModel == orchModel.Slug && displaySel != nil && a.readUserOrchestrator() != nil {
+					if aligned := a.alignedOrchestratorSlug(resolvedModel, displaySel.PlannerModel); aligned != "" {
+						resolvedModel = aligned
+					}
+				}
+				return resolvedModel, nil, displaySel, nil
 			}
 			if err := a.ValidateOrchestratorSelection(chosen); err != nil {
 				return resolvedModel, nil, nil, err
@@ -720,8 +797,11 @@ func (a *Adapter) NormalizeOrchestrator(model string, req, machineDefault *pb.Or
 				ExecutorModel:  em,
 				ExecutorEffort: ee,
 			}
-			if resolvedModel != "" && req != nil && orchModel.Slug != "" {
+			if (resolvedModel == "" || req != nil) && orchModel.Slug != "" {
 				resolvedModel = orchModel.Slug
+			}
+			if aligned := a.alignedOrchestratorSlug(resolvedModel, resolved.PlannerModel); aligned != "" {
+				resolvedModel = aligned
 			}
 			return resolvedModel, resolved, proto.CloneOf(resolved), nil
 		}
@@ -745,6 +825,9 @@ func (a *Adapter) NormalizeOrchestrator(model string, req, machineDefault *pb.Or
 		PlannerEffort:  pe,
 		ExecutorModel:  em,
 		ExecutorEffort: ee,
+	}
+	if aligned := a.alignedOrchestratorSlug(resolvedModel, resolved.PlannerModel); aligned != "" {
+		resolvedModel = aligned
 	}
 	return resolvedModel, resolved, proto.CloneOf(resolved), nil
 }

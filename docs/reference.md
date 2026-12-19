@@ -23,8 +23,8 @@ Sessions started from a client and sessions started in a terminal are the same k
 | Command | Purpose |
 |---|---|
 | `remote-agent codex` / `remote-agent claude` / `remote-agent agy` | Start a session in the current directory and attach to it |
-| `remote-agent models [codex\|claude\|agy] [--json]` | List available models, valid effort levels, and this computer's effective new-session defaults |
-| `remote-agent session create [flags] [-- args]` | Start a session in the background and print its ID (`--agent`, `--cwd`, `--model`, `--effort`, `--mode`, `--standard-context`, `--title`, `--prompt`, `--login-shell`; see `remote-agent session create help`) |
+| `remote-agent models [codex\|claude\|agy] [--json]` | List available models, valid effort levels, Antigravity Orchestrator planners/executors, and this computer's effective new-session defaults |
+| `remote-agent session create [flags] [-- args]` | Start a session in the background and print its ID (`--agent`, `--cwd`, `--model`, `--effort`, `--planner`, `--executor`, `--mode`, `--standard-context`, `--title`, `--prompt`, `--login-shell`; see `remote-agent session create help`) |
 | `remote-agent session list [-a] [--json]` | List sessions (`remote-agent session get ID [--json]` inspects one; IDs may be shortened to any unique prefix) |
 | `remote-agent session attach ID` | Attach to a running session |
 | `remote-agent session send [--queue] ID TEXT` | Send a message without attaching (`-` reads stdin; `--queue` waits for the current turn to end) |

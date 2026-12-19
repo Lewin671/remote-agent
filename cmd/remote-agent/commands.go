@@ -301,6 +301,22 @@ func splitDashDash(args []string) (ownArgs, cliArgs []string) {
 	return args, nil
 }
 
+func parseOrchestratorRoleFlag(flagName, raw string) (model, effort string, err error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return "", "", nil
+	}
+	if m, e, hasColon := strings.Cut(trimmed, ":"); hasColon {
+		m = strings.TrimSpace(m)
+		e = strings.ToLower(strings.TrimSpace(e))
+		if m == "" || e == "" || strings.Contains(e, ":") {
+			return "", "", errors.New(i18n.NewSessionCliOrchestratorRoleInvalid(cliLocale, flagName))
+		}
+		return m, e, nil
+	}
+	return trimmed, "", nil
+}
+
 func parseNewOptions(args []string, stdin io.Reader, getwd func() (string, error), getEnv func() map[string]string) (*pb.CreateSessionRequest, string, error) {
 	ownArgs, cliArgs := splitDashDash(args)
 	fs := flag.NewFlagSet("new", flag.ContinueOnError)
@@ -309,6 +325,8 @@ func parseNewOptions(args []string, stdin io.Reader, getwd func() (string, error
 	cwdFlag := fs.String("cwd", "", "")
 	model := fs.String("model", "", "")
 	effort := fs.String("effort", "", "")
+	planner := fs.String("planner", "", "")
+	executor := fs.String("executor", "", "")
 	modeFlag := fs.String("mode", "", "")
 	stdCtx := fs.Bool("standard-context", false, "")
 	sessionTitle := fs.String("title", "", "")
@@ -324,8 +342,24 @@ func parseNewOptions(args []string, stdin io.Reader, getwd func() (string, error
 	if !ok {
 		return nil, "", errors.New(i18n.NewSessionCliUnknownAgent(cliLocale, strings.Join(daemon.AgentIDs(), " or "), *agentID))
 	}
+	plannerModel, plannerEffort, err := parseOrchestratorRoleFlag("--planner", *planner)
+	if err != nil {
+		return nil, "", err
+	}
+	executorModel, executorEffort, err := parseOrchestratorRoleFlag("--executor", *executor)
+	if err != nil {
+		return nil, "", err
+	}
+	var orchSel *pb.OrchestratorSelection
+	if plannerModel != "" || plannerEffort != "" || executorModel != "" || executorEffort != "" {
+		orchSel = &pb.OrchestratorSelection{
+			PlannerModel:   plannerModel,
+			PlannerEffort:  plannerEffort,
+			ExecutorModel:  executorModel,
+			ExecutorEffort: executorEffort,
+		}
+	}
 	var cwd string
-	var err error
 	if *cwdFlag == "" {
 		cwd, err = getwd()
 	} else {
@@ -368,6 +402,7 @@ func parseNewOptions(args []string, stdin io.Reader, getwd func() (string, error
 		Mode:            mode,
 		Agent:           spec.Kind,
 		StandardContext: *stdCtx,
+		Orchestrator:    orchSel,
 	}, normalizedTitle, nil
 }
 

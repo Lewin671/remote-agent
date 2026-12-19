@@ -269,6 +269,10 @@ func NewSessionCliModeInvalid(locale string) string {
 	return render(locale, "new_session.cli_mode_invalid", map[string]any{})
 }
 
+func NewSessionCliModelHelp(locale string) string {
+	return render(locale, "new_session.cli_model_help", map[string]any{})
+}
+
 func NewSessionCliModelInvalid(locale string, agent string, model string) string {
 	return render(locale, "new_session.cli_model_invalid", map[string]any{"agent": agent, "model": model})
 }
@@ -279,6 +283,10 @@ func NewSessionCliModelNoEffort(locale string, model string) string {
 
 func NewSessionCliModelsHelp(locale string, agents string) string {
 	return render(locale, "new_session.cli_models_help", map[string]any{"agents": agents})
+}
+
+func NewSessionCliOrchestratorRoleInvalid(locale string, flag string) string {
+	return render(locale, "new_session.cli_orchestrator_role_invalid", map[string]any{"flag": flag})
 }
 
 func NewSessionCliSessionHelp(locale string, agents string) string {

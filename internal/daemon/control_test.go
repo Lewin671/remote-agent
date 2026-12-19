@@ -393,7 +393,7 @@ func TestSettingsAndSessionArgs(t *testing.T) {
 	if specReg.launchOrch != nil || specReg.displayOrch != nil {
 		t.Fatalf("regular model inherited orchestrator: %+v", specReg)
 	}
-	// Explicit orchestrator selection overrides machine default.
+	// Explicit orchestrator selection overrides machine default and aligns --model with the planner preset.
 	specExplicit, err := d.sessionLaunchSpecContext(context.Background(), dualAgy, &pb.CreateSessionRequest{
 		Model: "Orchestrator",
 		Orchestrator: &pb.OrchestratorSelection{
@@ -406,7 +406,8 @@ func TestSettingsAndSessionArgs(t *testing.T) {
 	if err != nil {
 		t.Fatalf("explicit orchestrator spec failed: %v", err)
 	}
-	if !strings.Contains(strings.Join(specExplicit.args, " "), "--model gemini-pro-orchestrator-neon") ||
+	if !strings.Contains(strings.Join(specExplicit.args, " "), "--model gemini-pro-orchestrator") ||
+		strings.Contains(strings.Join(specExplicit.args, " "), "--model gemini-pro-orchestrator-neon") ||
 		specExplicit.launchOrch.PlannerModel != "gemini-4-carbon" || specExplicit.launchOrch.ExecutorEffort != "xhigh" {
 		t.Fatalf("unexpected explicit orchestrator spec: %+v", specExplicit)
 	}
