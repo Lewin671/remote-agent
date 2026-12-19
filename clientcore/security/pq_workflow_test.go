@@ -9,6 +9,12 @@ import (
 	"crypto/hpke"
 	"crypto/mlkem"
 	"crypto/rand"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"flag"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -693,4 +699,208 @@ func TestPQUpgradeV3ToV4ReadinessUnreadyRemovalPrevSecretAndPairingV2(t *testing
 	// Sanity-check unused imports guard (mlkem/hpke exercised via fakeClientHarness).
 	_ = mlkem.SeedSize
 	_ = hpke.ExportOnly
+}
+
+var updateV3ClientRecord = flag.Bool("update-v3-client-record", false, "regenerate clientcore/security/testdata/frozen_v3_client_record.bin")
+
+// TestFrozenV3ClientRecordInPlacePQUpgrade verifies that a byte-frozen v3
+// client PersistedRecord (matching internal/relay/testdata/pq_v3_snapshot) loads
+// in-place via fast local startup verification without clearing keys, completes
+// the 3 -> 4 PQ upgrade, persists the PQ tail, and reboots cleanly on PQ head.
+func TestFrozenV3ClientRecordInPlacePQUpgrade(t *testing.T) {
+	manifestPath := filepath.Join("..", "..", "internal", "relay", "testdata", "pq_v3_snapshot", "manifest.json")
+	rawManifest, err := os.ReadFile(manifestPath)
+	if err != nil {
+		t.Fatalf("read shared frozen v3 manifest: %v", err)
+	}
+	var m struct {
+		AccountID           string `json:"account_id"`
+		AccountPublicKeyHex string `json:"account_public_key_hex"`
+		AuthorityID         string `json:"authority_id"`
+		AuthorityEdSeedHex  string `json:"authority_ed_seed_hex"`
+		AuthorityXPrivHex   string `json:"authority_x_priv_hex"`
+		MachineID           string `json:"machine_id"`
+		MachineEdSeedHex    string `json:"machine_ed_seed_hex"`
+		MachineXPrivHex     string `json:"machine_x_priv_hex"`
+		GenesisStateB64     string `json:"genesis_state_b64"`
+		Epoch2StateB64      string `json:"epoch2_state_b64"`
+		Lease2B64           string `json:"lease2_b64"`
+	}
+	if err := json.Unmarshal(rawManifest, &m); err != nil {
+		t.Fatal(err)
+	}
+	mustDecHex := func(s string) []byte {
+		b, err := hex.DecodeString(s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}
+	mustDecB64 := func(s string) []byte {
+		b, err := base64.StdEncoding.DecodeString(s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}
+
+	acctPub := mustDecHex(m.AccountPublicKeyHex)
+	authEd := ed25519.NewKeyFromSeed(mustDecHex(m.AuthorityEdSeedHex))
+	authX, err := ecdh.X25519().NewPrivateKey(mustDecHex(m.AuthorityXPrivHex))
+	if err != nil {
+		t.Fatal(err)
+	}
+	machEd := ed25519.NewKeyFromSeed(mustDecHex(m.MachineEdSeedHex))
+	machX, err := ecdh.X25519().NewPrivateKey(mustDecHex(m.MachineXPrivHex))
+	if err != nil {
+		t.Fatal(err)
+	}
+	genesisRaw := mustDecB64(m.GenesisStateB64)
+	epoch2Raw := mustDecB64(m.Epoch2StateB64)
+	lease2Raw := mustDecB64(m.Lease2B64)
+	genesis, err := devicesec.ParseState(genesisRaw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	epoch2, err := devicesec.ParseState(epoch2Raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pin, err := genesis.Pin()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	recPath := filepath.Join("testdata", "frozen_v3_client_record.bin")
+	if *updateV3ClientRecord {
+		if err := os.MkdirAll(filepath.Dir(recPath), 0755); err != nil {
+			t.Fatal(err)
+		}
+		v3Rec := &PersistedRecord{
+			Pin:              pin,
+			Server:           "https://relay.example.com",
+			MemberID:         m.AuthorityID,
+			AccountPublicKey: acctPub,
+			States:           [][]byte{genesisRaw, epoch2Raw},
+			RecoveryProofs:   [][]byte{nil, nil},
+			Lease:            lease2Raw,
+			FloorMs:          int64(epoch2.Core.IssuedAt),
+			Member:           true,
+		}
+		encoded, err := v3Rec.Encode()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(recPath, encoded, 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	frozenRecBytes, err := os.ReadFile(recPath)
+	if err != nil {
+		t.Fatalf("read frozen v3 client record: %v", err)
+	}
+	decodedRec, err := DecodePersistedRecord(frozenRecBytes)
+	if err != nil {
+		t.Fatalf("DecodePersistedRecord(frozen v3): %v", err)
+	}
+	if decodedRec.PQBindSeq != 0 || len(decodedRec.DeviceMLKemPub) != 0 || len(decodedRec.AuthorityMLDSAPub) != 0 {
+		t.Fatalf("frozen v3 client record unexpectedly contains PQ tail")
+	}
+	states, _, _, _, err := parseAndVerifyLocalRecordChain(decodedRec.Pin, decodedRec.States, decodedRec.RecoveryProofs, decodedRec.MemberID, nil)
+	if err != nil || len(states) != 2 || states[len(states)-1].Core.Version != devicesec.Version {
+		t.Fatalf("parseAndVerifyLocalRecordChain(frozen v3) failed: err=%v len=%d", err, len(states))
+	}
+
+	// Seed relay matching the frozen v3 snapshot and let the authority client upgrade 3 -> 4 in-place.
+	lease2, err := devicesec.ParseLease(lease2Raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := max(int64(epoch2.Core.IssuedAt), int64(lease2.IssuedAt)) + 10_000
+	relay := newFakeRelay(now)
+	relay.mu.Lock()
+	relay.accounts[m.AccountID] = slices.Clone(acctPub)
+	relay.deviceAcct[m.AuthorityID] = m.AccountID
+	relay.devicePubs[m.AuthorityID] = slices.Clone(authEd.Public().(ed25519.PublicKey))
+	relay.devices[m.AuthorityID] = &v1.Device{Id: m.AuthorityID, Kind: v1.DeviceKind_DEVICE_KIND_CLIENT}
+	relay.deviceAcct[m.MachineID] = m.AccountID
+	relay.devicePubs[m.MachineID] = slices.Clone(machEd.Public().(ed25519.PublicKey))
+	relay.devices[m.MachineID] = &v1.Device{Id: m.MachineID, Kind: v1.DeviceKind_DEVICE_KIND_MACHINE}
+	relay.machines[m.AccountID] = map[string]bool{m.MachineID: true}
+	relay.states[m.AccountID] = []*v1.SecurityState{{State: genesisRaw}, {State: epoch2Raw}}
+	relay.leases[m.AccountID] = lease2Raw
+	relay.mu.Unlock()
+
+	// Register machine's ML-KEM binding on relay (simulating upgraded daemon).
+	machMLKEM, err := mlkem.GenerateKey768()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var machXPub32 [32]byte
+	copy(machXPub32[:], machX.PublicKey().Bytes())
+	machBindSig := ed25519.Sign(machEd, devicesec.PQBindSigningBytes(m.AccountID, m.MachineID, machXPub32, 1, machMLKEM.EncapsulationKey().Bytes(), nil))
+	relay.mu.Lock()
+	relay.deviceMLKEM[m.MachineID] = slices.Clone(machMLKEM.EncapsulationKey().Bytes())
+	relay.devicePQBindSeq[m.MachineID] = 1
+	relay.devicePQBindSig[m.MachineID] = machBindSig
+	relay.mu.Unlock()
+
+	h := newFakeClientHarness(t, relay, 0x71)
+	h.deviceEd = authEd
+	h.deviceX = authX
+	h.store[mockStoreKey{bktRec, "record"}] = mockStoreEntry{rev: "1", data: frozenRecBytes}
+	prof := &PersistedPublicProfile{Server: "https://relay.example.com", Pin: pin}
+	copy(prof.AccountPublicKey[:], acctPub)
+	profRaw, err := prof.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.store[mockStoreKey{bktProf, PublicProfileStorageKey("https://relay.example.com", pin)}] = mockStoreEntry{rev: "1", data: profRaw}
+
+	boot := h.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+	if !boot.Ok || boot.Status.PqEnabled || !boot.Status.IsAuthority {
+		t.Fatalf("bootstrap from frozen v3 client record failed: %+v", boot)
+	}
+	sync1 := h.runAction(WorkflowRequest{Kind: WorkflowSyncNow})
+	if !sync1.Ok || sync1.Status.PqEnabled {
+		t.Fatalf("sync after frozen v3 bootstrap failed: %+v", sync1)
+	}
+	if rd := h.runAction(WorkflowRequest{Kind: WorkflowRefreshPQReadiness}); !rd.Ok {
+		t.Fatalf("RefreshPQReadiness failed: %+v", rd)
+	}
+	info := h.eng.PQReadiness()
+	if !info.Known || !info.RelaySupported || info.ReadyCount != 2 || info.TotalCount != 2 || len(info.UnreadyDeviceIDs) != 0 {
+		t.Fatalf("expected 2/2 PQ ready after machine+authority bind, got: %+v", info)
+	}
+
+	stUp := h.runAction(WorkflowRequest{Kind: WorkflowPreparePQUpgrade})
+	if !stUp.Ok || stUp.RecoveryCode == "" {
+		t.Fatalf("PreparePQUpgrade failed: %+v", stUp)
+	}
+	if _, _, isPQ, ok := DecodeRecoveryCodeVersioned(stUp.RecoveryCode); !ok || !isPQ {
+		t.Fatalf("expected versioned PQ recovery code, got ok=%v isPQ=%v", ok, isPQ)
+	}
+	doneUp := h.runAction(WorkflowRequest{Kind: WorkflowConfirmPQUpgrade})
+	if !doneUp.Ok || !doneUp.Status.PqEnabled || doneUp.Status.HeadEpoch != 3 {
+		t.Fatalf("ConfirmPQUpgrade from frozen v3 client record failed: %+v", doneUp)
+	}
+
+	// Reboot fresh client harness from the upgraded persisted record bytes and verify fast local chain load.
+	updatedRecBytes := h.store[mockStoreKey{bktRec, "record"}].data
+	updatedRec, err := DecodePersistedRecord(updatedRecBytes)
+	if err != nil || len(updatedRec.DeviceMLKemPub) != devicesec.MLKEM768PublicKeySize || len(updatedRec.AuthorityMLDSAPub) != devicesec.MLDSA65PublicKeySize || updatedRec.PQBindSeq == 0 {
+		t.Fatalf("upgraded persisted record missing PQ tail: err=%v mlkemLen=%d mldsaLen=%d seq=%d", err, len(updatedRec.DeviceMLKemPub), len(updatedRec.AuthorityMLDSAPub), updatedRec.PQBindSeq)
+	}
+	h2 := newFakeClientHarness(t, relay, 0x72)
+	h2.deviceEd = h.deviceEd
+	h2.deviceX = h.deviceX
+	h2.deviceMLKEM = h.deviceMLKEM
+	h2.deviceMLDSA = h.deviceMLDSA
+	h2.store[mockStoreKey{bktRec, "record"}] = h.store[mockStoreKey{bktRec, "record"}]
+	h2.store[mockStoreKey{bktProf, PublicProfileStorageKey("https://relay.example.com", pin)}] = h.store[mockStoreKey{bktProf, PublicProfileStorageKey("https://relay.example.com", pin)}]
+	boot2 := h2.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+	if !boot2.Ok || !boot2.Status.PqEnabled || boot2.Status.HeadEpoch != 3 || !boot2.Status.IsAuthority {
+		t.Fatalf("reboot after in-place PQ upgrade failed: %+v", boot2)
+	}
 }
