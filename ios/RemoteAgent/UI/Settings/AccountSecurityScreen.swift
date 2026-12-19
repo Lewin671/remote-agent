@@ -17,15 +17,20 @@ struct AccountSecurityScreen: View {
         let vm = context.core.accountSecurity
         let showPending = !app.isDemo && vm.subpage == .pendingOp && vm.hasPendingOp_p
         let showRotate = !app.isDemo && vm.subpage == .rotateRecovery
-        let inSubpage = showPending || showRotate
+        let showUpgradePq = !app.isDemo && vm.subpage == .upgradePq
+        let inSubpage = showPending || showRotate || showUpgradePq
         let navTitle = showPending
             ? L10n.securityUnfinishedSecurityOperation()
-            : (showRotate ? L10n.securityRecoveryCode() : L10n.securityAccountSecurity())
+            : (showRotate
+                ? L10n.securityRecoveryCode()
+                : (showUpgradePq ? L10n.securityPqUpgradeTitle() : L10n.securityAccountSecurity()))
         SettingsPage {
             if showPending {
                 pendingOpBody(vm)
             } else if showRotate {
                 RecoveryCodeContent(vm: vm, onRequestPublish: { confirmPublish = true })
+            } else if showUpgradePq {
+                upgradePqBody(vm)
             } else {
                 overviewBody(vm)
             }
@@ -161,6 +166,65 @@ struct AccountSecurityScreen: View {
                     GRow(L10n.securityTakeOverManagement(), chevron: true) { nav.open(.handoff) }
                 }
             }
+        }
+        if !app.isDemo && vm.hasPqUpgrade && vm.pqUpgrade.visible {
+            let pq = vm.pqUpgrade
+            let progressValue = (!pq.upgraded && pq.totalCount > 0) ? "\(pq.readyCount)/\(pq.totalCount)" : ""
+            GroupCard {
+                GRow(L10n.securityPqUpgradeTitle(), value: progressValue)
+                if !pq.upgraded {
+                    ForEach(pq.unreadyDevices, id: \.deviceID) { dev in
+                        if dev.canRemove {
+                            GRow(
+                                dev.displayName.rendered(),
+                                value: L10n.commonRemove(),
+                                action: true,
+                                enabled: !vm.busy
+                            ) {
+                                Task {
+                                    await context.coreHost.accountSecurityAction(.removeUnreadyDevice, deviceID: dev.deviceID)
+                                }
+                            }
+                        } else {
+                            GRow(dev.displayName.rendered(), value: "")
+                        }
+                    }
+                    if pq.canStartUpgrade {
+                        GRow(L10n.securityPqUpgradeAction(), action: true, enabled: !vm.busy) {
+                            Task { await context.coreHost.accountSecurityAction(.preparePqUpgrade) }
+                        }
+                    }
+                }
+            }
+            let statusText = pq.statusText.rendered()
+            if !statusText.isEmpty {
+                GroupNote(statusText)
+            }
+        }
+    }
+
+    @ViewBuilder private func upgradePqBody(_ vm: PBAccountSecurityViewModel) -> some View {
+        GroupLabel(L10n.securityPqUpgradeTitle())
+        if !vm.preparedCode.isEmpty {
+            RecoveryCodeFigure(
+                code: vm.preparedCode,
+                saved: Binding(
+                    get: { vm.codeSavedChecked },
+                    set: { checked in
+                        Task { await context.coreHost.accountSecurityAction(.setPqUpgradeSaved, flag: checked) }
+                    }
+                )
+            )
+            Btn(
+                L10n.securityPqUpgradeConfirmPublish(),
+                kind: .primary,
+                enabled: vm.canPublishRotation && !vm.busy
+            ) {
+                Task { await context.coreHost.accountSecurityAction(.publishPqUpgrade) }
+            }
+            .padding(.horizontal, 16)
+        } else {
+            GroupNote(L10n.securityPqUpgradeReady())
         }
     }
 

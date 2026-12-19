@@ -4525,6 +4525,22 @@
     }
   },
   {
+    "key": "security.pq_upgrade_title",
+    "zh-CN": "抗量子加密",
+    "en": "Post-quantum encryption",
+    "notes": "设置 > 账户安全里的抗量子加密升级卡片标题及子页面标题。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
     "key": "security.pq_upgrade_enabled",
     "zh-CN": "已启用抗量子加密（ML-KEM-768 与 ML-DSA-65）",
     "en": "Post-quantum encryption enabled (ML-KEM-768 and ML-DSA-65)",
@@ -4609,6 +4625,38 @@
     "zh-CN": "全部设备与中继已就绪，可以升级到抗量子加密。升级将生成新的恢复码并轮换内容密钥。",
     "en": "All devices and the relay are ready. Upgrading will generate a new recovery code and rotate content keys.",
     "notes": "全部设备与中继就绪、可开始升级到抗量子加密时的说明。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "security.pq_upgrade_action",
+    "zh-CN": "升级到抗量子加密",
+    "en": "Upgrade to post-quantum encryption",
+    "notes": "升级到抗量子加密的主按钮文字。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "security.pq_upgrade_confirm_publish",
+    "zh-CN": "确认升级并启用抗量子加密",
+    "en": "Confirm and enable post-quantum encryption",
+    "notes": "用户确认离线保存新恢复码后发布 3->4 抗量子升级状态的按钮文字。无变量。",
     "params": {},
     "platforms": [
       "web",

@@ -1,6 +1,8 @@
+import Corebind
 import CryptoKit
 import Foundation
 import RAProto
+import Security
 
 public struct SecurityStoreBucketKey: Hashable, Codable, Sendable {
     public var bucket: Int32
@@ -54,8 +56,8 @@ public struct SecurityStoreStoredKey: Codable, Equatable, Sendable {
 public protocol SecurityStoreV4: Sendable {
     func hasPersistedState() -> Bool
     func generateKey(kind: PBSecurityKeyKind, slot: String, persist: Bool) throws -> Data
-    func signKey(kind: PBSecurityKeyKind, slot: String, message: Data) throws -> Data
-    func agreeKey(kind: PBSecurityKeyKind, slot: String, peerPublic: Data) throws -> Data
+    func signKey(kind: PBSecurityKeyKind, slot: String, message: Data, context: String) throws -> Data
+    func agreeKey(kind: PBSecurityKeyKind, slot: String, peerPublic: Data, mlkemKind: PBSecurityKeyKind, mlkemSlot: String, info: Data, exportLabel: Data) throws -> Data
     func encapsulate(recipients: [PBSecurityEncapsulateRecipient]) throws -> [PBSecurityEncapsulatedPair]
     func discardKey(kind: PBSecurityKeyKind, slot: String)
     func executeStorage(_ effect: PBSecurityStorageEffect) -> PBSecurityStorageResultEvent
@@ -69,6 +71,12 @@ public protocol SecurityStoreV4: Sendable {
 
 public extension SecurityStoreV4 {
     func readNotifyBlob() -> Data? { nil }
+    func signKey(kind: PBSecurityKeyKind, slot: String, message: Data) throws -> Data {
+        try signKey(kind: kind, slot: slot, message: message, context: "")
+    }
+    func agreeKey(kind: PBSecurityKeyKind, slot: String, peerPublic: Data) throws -> Data {
+        try agreeKey(kind: kind, slot: slot, peerPublic: peerPublic, mlkemKind: .unspecified, mlkemSlot: "", info: Data(), exportLabel: Data())
+    }
 }
 
 public protocol SecurityStoreV4Proxy: SecurityStoreV4 {
@@ -78,8 +86,12 @@ public protocol SecurityStoreV4Proxy: SecurityStoreV4 {
 public extension SecurityStoreV4Proxy {
     func hasPersistedState() -> Bool { securityCore.hasPersistedState() }
     func generateKey(kind: PBSecurityKeyKind, slot: String, persist: Bool) throws -> Data { try securityCore.generateKey(kind: kind, slot: slot, persist: persist) }
-    func signKey(kind: PBSecurityKeyKind, slot: String, message: Data) throws -> Data { try securityCore.signKey(kind: kind, slot: slot, message: message) }
-    func agreeKey(kind: PBSecurityKeyKind, slot: String, peerPublic: Data) throws -> Data { try securityCore.agreeKey(kind: kind, slot: slot, peerPublic: peerPublic) }
+    func signKey(kind: PBSecurityKeyKind, slot: String, message: Data, context: String) throws -> Data {
+        try securityCore.signKey(kind: kind, slot: slot, message: message, context: context)
+    }
+    func agreeKey(kind: PBSecurityKeyKind, slot: String, peerPublic: Data, mlkemKind: PBSecurityKeyKind, mlkemSlot: String, info: Data, exportLabel: Data) throws -> Data {
+        try securityCore.agreeKey(kind: kind, slot: slot, peerPublic: peerPublic, mlkemKind: mlkemKind, mlkemSlot: mlkemSlot, info: info, exportLabel: exportLabel)
+    }
     func encapsulate(recipients: [PBSecurityEncapsulateRecipient]) throws -> [PBSecurityEncapsulatedPair] { try securityCore.encapsulate(recipients: recipients) }
     func discardKey(kind: PBSecurityKeyKind, slot: String) { securityCore.discardKey(kind: kind, slot: slot) }
     func executeStorage(_ effect: PBSecurityStorageEffect) -> PBSecurityStorageResultEvent { securityCore.executeStorage(effect) }
@@ -224,21 +236,47 @@ public final class SecurityStoreV4Core: @unchecked Sendable {
         return pair.publicKey
     }
 
-    public func signKey(kind: PBSecurityKeyKind, slot: String, message: Data) throws -> Data {
+    public func signKey(kind: PBSecurityKeyKind, slot: String, message: Data, context: String = "") throws -> Data {
         let effective = kind == .unspecified ? .deviceEd : kind
         guard let row = try lock.withLock({ try loadKeyLocked(kind: effective, slot: slot) }) else {
             throw SecurityStoreError.missingSigningKey
+        }
+        if effective == .deviceMldsa || effective == .candidateMldsa {
+            var err: NSError?
+            guard let sig = CorebindMLDSA65Sign(row.privateKey, message, context, &err) else {
+                throw err ?? SecurityStoreError.missingSigningKey
+            }
+            return sig
         }
         let priv = try Curve25519.Signing.PrivateKey(rawRepresentation: row.privateKey)
         return try priv.signature(for: message)
     }
 
-    public func agreeKey(kind: PBSecurityKeyKind, slot: String, peerPublic: Data) throws -> Data {
-        guard peerPublic.count == keySize else { throw SecurityStoreError.invalidPeerPublicKey }
+    public func agreeKey(
+        kind: PBSecurityKeyKind,
+        slot: String,
+        peerPublic: Data,
+        mlkemKind: PBSecurityKeyKind = .unspecified,
+        mlkemSlot: String = "",
+        info: Data = Data(),
+        exportLabel: Data = Data()
+    ) throws -> Data {
         let effective = kind == .unspecified ? .deviceX : kind
         guard let row = try lock.withLock({ try loadKeyLocked(kind: effective, slot: slot) }) else {
             throw SecurityStoreError.missingAgreementKey
         }
+        if mlkemKind != .unspecified {
+            guard peerPublic.count == 1120 else { throw SecurityStoreError.invalidPeerPublicKey }
+            guard let mlkemRow = try lock.withLock({ try loadKeyLocked(kind: mlkemKind, slot: mlkemSlot) }) else {
+                throw SecurityStoreError.missingAgreementKey
+            }
+            var err: NSError?
+            guard let exported = CorebindHPKEHybridExportOpen(mlkemRow.privateKey, row.privateKey, peerPublic, info, exportLabel, &err) else {
+                throw err ?? SecurityStoreError.missingAgreementKey
+            }
+            return exported
+        }
+        guard peerPublic.count == keySize else { throw SecurityStoreError.invalidPeerPublicKey }
         let priv = try Curve25519.KeyAgreement.PrivateKey(rawRepresentation: row.privateKey)
         let peer = try Curve25519.KeyAgreement.PublicKey(rawRepresentation: peerPublic)
         let shared = try priv.sharedSecretFromKeyAgreement(with: peer)
@@ -248,6 +286,19 @@ public final class SecurityStoreV4Core: @unchecked Sendable {
     public func encapsulate(recipients: [PBSecurityEncapsulateRecipient]) throws -> [PBSecurityEncapsulatedPair] {
         try recipients.map { rec in
             guard rec.xPublic.count == keySize else { throw SecurityStoreError.invalidPeerPublicKey }
+            if !rec.mlkemPublic.isEmpty {
+                var err: NSError?
+                guard let out = CorebindHPKEHybridExportSeal(rec.mlkemPublic, rec.xPublic, rec.info, rec.exportLabel, &err),
+                      out.count == 1120 + keySize
+                else {
+                    throw err ?? SecurityStoreError.invalidPeerPublicKey
+                }
+                return PBSecurityEncapsulatedPair.with {
+                    $0.memberID = rec.memberID
+                    $0.enc = out.prefix(1120)
+                    $0.exportedKey = out.suffix(keySize)
+                }
+            }
             let eph = Curve25519.KeyAgreement.PrivateKey()
             let peer = try Curve25519.KeyAgreement.PublicKey(rawRepresentation: rec.xPublic)
             let dh = try eph.sharedSecretFromKeyAgreement(with: peer)
@@ -263,7 +314,7 @@ public final class SecurityStoreV4Core: @unchecked Sendable {
         let id = SecurityStoreKeyId(kind: Int32(kind.rawValue), slot: slot)
         lock.withLock {
             ephemeralKeys.removeValue(forKey: id)
-            guard kind != .ephemeralX else { return }
+            guard !Self.isEphemeral(kind: kind) else { return }
             guard var keys = try? backend.readKeys(), keys.removeValue(forKey: id) != nil else { return }
             try? backend.writeKeys(keys)
         }
@@ -446,11 +497,30 @@ public final class SecurityStoreV4Core: @unchecked Sendable {
                         }
                         promotedX = x
                     }
+                    var promotedMlkem: (candId: SecurityStoreKeyId, key: SecurityStoreStoredKey)?
+                    if !effect.promoteMlkemSlot.isEmpty {
+                        guard let m = resolvePromoteKey(kind: .candidateMlkem, slot: effect.promoteMlkemSlot, keys: keys) else {
+                            out.error = "missing promote mlkem slot"; Self.populateIdentityPubs(&out, keys: keys); return out
+                        }
+                        promotedMlkem = m
+                    }
+                    var promotedMldsa: (candId: SecurityStoreKeyId, key: SecurityStoreStoredKey)?
+                    if !effect.promoteMldsaSlot.isEmpty {
+                        guard let d = resolvePromoteKey(kind: .candidateMldsa, slot: effect.promoteMldsaSlot, keys: keys) else {
+                            out.error = "missing promote mldsa slot"; Self.populateIdentityPubs(&out, keys: keys); return out
+                        }
+                        promotedMldsa = d
+                    }
 
                     // Phase 1: persist promoted DEVICE_* keys BEFORE removing candidate slots or committing buckets.
                     let originalKeys = keys
                     var promoteDirty = false
-                    for (devKind, promoted) in [(PBSecurityKeyKind.deviceEd, promotedEd), (.deviceX, promotedX)] {
+                    for (devKind, promoted) in [
+                        (PBSecurityKeyKind.deviceEd, promotedEd),
+                        (.deviceX, promotedX),
+                        (.deviceMlkem, promotedMlkem),
+                        (.deviceMldsa, promotedMldsa),
+                    ] {
                         if let p = promoted {
                             let k = Int32(devKind.rawValue)
                             keys[SecurityStoreKeyId(kind: k, slot: "")] = SecurityStoreStoredKey(
@@ -502,15 +572,15 @@ public final class SecurityStoreV4Core: @unchecked Sendable {
 
                     // Phase 3: best-effort post-commit cleanup of promoted candidates and discarded slots (with one retry).
                     var cleanupDirty = false
-                    for p in [promotedEd, promotedX].compactMap({ $0 }) {
+                    for p in [promotedEd, promotedX, promotedMlkem, promotedMldsa].compactMap({ $0 }) {
                         ephemeralKeys.removeValue(forKey: p.candId)
                         if keys.removeValue(forKey: p.candId) != nil { cleanupDirty = true }
                     }
                     for slot in effect.discardSlots {
-                        for kind in [PBSecurityKeyKind.candidateEd, .candidateX, .ephemeralX] {
+                        for kind in [PBSecurityKeyKind.candidateEd, .candidateX, .ephemeralX, .candidateMlkem, .ephemeralMlkem, .candidateMldsa] {
                             let id = SecurityStoreKeyId(kind: Int32(kind.rawValue), slot: slot)
                             ephemeralKeys.removeValue(forKey: id)
-                            if kind != .ephemeralX, keys.removeValue(forKey: id) != nil { cleanupDirty = true }
+                            if !Self.isEphemeral(kind: kind), keys.removeValue(forKey: id) != nil { cleanupDirty = true }
                         }
                     }
                     if cleanupDirty {
@@ -533,7 +603,7 @@ public final class SecurityStoreV4Core: @unchecked Sendable {
 
     private func loadKeyLocked(kind: PBSecurityKeyKind, slot: String) throws -> SecurityStoreStoredKey? {
         let id = SecurityStoreKeyId(kind: Int32(kind.rawValue), slot: slot)
-        if kind == .ephemeralX {
+        if Self.isEphemeral(kind: kind) {
             return ephemeralKeys[id]
         }
         if let eph = ephemeralKeys[id] {
@@ -542,12 +612,25 @@ public final class SecurityStoreV4Core: @unchecked Sendable {
         return try backend.readKeys()[id]
     }
 
+    private static func isEphemeral(kind: PBSecurityKeyKind) -> Bool {
+        kind == .ephemeralX || kind == .ephemeralMlkem
+    }
+
     private static func isPersistent(kind: PBSecurityKeyKind, persist: Bool) -> Bool {
         switch kind {
-        case .ephemeralX: return false
-        case .deviceEd, .deviceX: return true
+        case .ephemeralX, .ephemeralMlkem: return false
+        case .deviceEd, .deviceX, .deviceMlkem, .deviceMldsa: return true
         default: return persist
         }
+    }
+
+    private static func randomSeed(count: Int) throws -> Data {
+        var bytes = Data(count: count)
+        let status = bytes.withUnsafeMutableBytes { buf in
+            SecRandomCopyBytes(kSecRandomDefault, count, buf.baseAddress!)
+        }
+        guard status == errSecSuccess else { throw SecurityStoreError.unsupportedKeyKind }
+        return bytes
     }
 
     private static func generatePair(kind: PBSecurityKeyKind, slot: String) throws -> SecurityStoreStoredKey {
@@ -559,6 +642,20 @@ public final class SecurityStoreV4Core: @unchecked Sendable {
         case .deviceX, .candidateX, .ephemeralX:
             let priv = Curve25519.KeyAgreement.PrivateKey()
             return SecurityStoreStoredKey(kind: k, slot: slot, privateKey: priv.rawRepresentation, publicKey: priv.publicKey.rawRepresentation)
+        case .deviceMlkem, .candidateMlkem, .ephemeralMlkem:
+            let seed = try randomSeed(count: 64)
+            var err: NSError?
+            guard let pub = CorebindMLKEM768PublicKey(seed, &err) else {
+                throw err ?? SecurityStoreError.unsupportedKeyKind
+            }
+            return SecurityStoreStoredKey(kind: k, slot: slot, privateKey: seed, publicKey: pub)
+        case .deviceMldsa, .candidateMldsa:
+            let seed = try randomSeed(count: 32)
+            var err: NSError?
+            guard let pub = CorebindMLDSA65PublicKey(seed, &err) else {
+                throw err ?? SecurityStoreError.unsupportedKeyKind
+            }
+            return SecurityStoreStoredKey(kind: k, slot: slot, privateKey: seed, publicKey: pub)
         default:
             throw SecurityStoreError.unsupportedKeyKind
         }
@@ -576,6 +673,18 @@ public final class SecurityStoreV4Core: @unchecked Sendable {
             out.deviceXPub = x.publicKey
         } else {
             out.hasDeviceX_p = false
+        }
+        if let mlkem = keys[SecurityStoreKeyId(kind: Int32(PBSecurityKeyKind.deviceMlkem.rawValue), slot: "")] {
+            out.hasDeviceMlkem_p = true
+            out.deviceMlkemPub = mlkem.publicKey
+        } else {
+            out.hasDeviceMlkem_p = false
+        }
+        if let mldsa = keys[SecurityStoreKeyId(kind: Int32(PBSecurityKeyKind.deviceMldsa.rawValue), slot: "")] {
+            out.hasDeviceMldsa_p = true
+            out.deviceMldsaPub = mldsa.publicKey
+        } else {
+            out.hasDeviceMldsa_p = false
         }
     }
 #if DEBUG

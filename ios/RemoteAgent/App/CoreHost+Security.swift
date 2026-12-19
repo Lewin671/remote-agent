@@ -460,7 +460,8 @@ extension CoreHost {
     func accountSecurityAction(
         _ kind: PBAccountSecurityActionKind,
         subpage: PBAccountSecuritySubpage = .unspecified,
-        flag: Bool = false
+        flag: Bool = false,
+        deviceID: String = ""
     ) async {
         activeSubscreens.insert(.accountSecurity)
         await dispatch {
@@ -468,6 +469,7 @@ extension CoreHost {
                 $0.kind = kind
                 $0.subpage = subpage
                 $0.flag = flag
+                $0.deviceID = deviceID
             }
         }
     }

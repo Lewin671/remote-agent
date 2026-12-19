@@ -319,4 +319,82 @@ class SecurityStoreV4Test {
         assertEquals("persistent device key agreement must still go through backend transaction", 1, txCount)
         assertArrayEquals(sharedDev, sharedEph)
     }
+
+    @Test
+    fun pqKeyCustodyPromotionSignAndHybridHpkeExportRoundTrip() {
+        var storedKeys = emptyMap<SecurityStoreKeyId, SecurityStoreStoredKey>()
+        val core = SecurityStoreV4Core(
+            backend = object : SecurityStoreV4Backend {
+                override fun <T> transaction(block: () -> T): T = block()
+                override fun readBuckets() = emptyMap<SecurityStoreBucketId, SecurityStoreStoredBucket>()
+                override fun writeBuckets(buckets: Map<SecurityStoreBucketId, SecurityStoreStoredBucket>) {}
+                override fun readKeys() = storedKeys
+                override fun writeKeys(keys: Map<SecurityStoreKeyId, SecurityStoreStoredKey>) { storedKeys = LinkedHashMap(keys) }
+                override fun readNotifyBlob(): ByteArray? = null
+                override fun writeNotifyBlob(blob: ByteArray) {}
+                override fun deleteNotifyBlob() {}
+                override fun deleteLoginToken() {}
+                override fun clearUpgradeNotice() {}
+                override fun detectAndClearLegacy(): Boolean = false
+                override fun clearAll() { storedKeys = emptyMap() }
+            },
+        )
+
+        val xPub = core.generateKey(SecurityKeyKind.SECURITY_KEY_KIND_CANDIDATE_X, "pq-1", persist = true)
+        val mlkemPub = core.generateKey(SecurityKeyKind.SECURITY_KEY_KIND_CANDIDATE_MLKEM, "pq-1", persist = true)
+        val mldsaPub = core.generateKey(SecurityKeyKind.SECURITY_KEY_KIND_CANDIDATE_MLDSA, "pq-1", persist = true)
+        assertEquals(32, xPub.size)
+        assertEquals(1184, mlkemPub.size)
+        assertEquals(1952, mldsaPub.size)
+
+        val commit = core.executeStorage(
+            SecurityStorageEffect.newBuilder()
+                .setOpId(10L)
+                .setOp(SecurityStorageOp.SECURITY_STORAGE_OP_BATCH_COMMIT)
+                .setPromoteXSlot("pq-1")
+                .setPromoteMlkemSlot("pq-1")
+                .setPromoteMldsaSlot("pq-1")
+                .build(),
+        )
+        assertEquals("", commit.error)
+        assertTrue(commit.hasDeviceMlkem)
+        assertArrayEquals(mlkemPub, commit.deviceMlkemPub.toByteArray())
+        assertTrue(commit.hasDeviceMldsa)
+        assertArrayEquals(mldsaPub, commit.deviceMldsaPub.toByteArray())
+
+        val sig = core.signKey(
+            SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_MLDSA,
+            "",
+            "pq-state-digest".toByteArray(),
+            "ra-pq/state",
+        )
+        assertEquals(3309, sig.size)
+
+        val info = "ra-pq/grant-info".toByteArray()
+        val exportLabel = "ra-pq/grant-wrap".toByteArray()
+        val sealed = core.encapsulate(
+            listOf(
+                SecurityEncapsulateRecipient.newBuilder()
+                    .setMemberId("m1")
+                    .setXPublic(ByteString.copyFrom(xPub))
+                    .setMlkemPublic(ByteString.copyFrom(mlkemPub))
+                    .setInfo(ByteString.copyFrom(info))
+                    .setExportLabel(ByteString.copyFrom(exportLabel))
+                    .build(),
+            ),
+        ).single()
+        assertEquals(1120, sealed.enc.size())
+        assertEquals(32, sealed.exportedKey.size())
+
+        val opened = core.agreeKey(
+            SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_X,
+            "",
+            sealed.enc.toByteArray(),
+            SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_MLKEM,
+            "",
+            info,
+            exportLabel,
+        )
+        assertArrayEquals(sealed.exportedKey.toByteArray(), opened)
+    }
 }

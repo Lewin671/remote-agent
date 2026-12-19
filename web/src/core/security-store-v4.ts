@@ -1,6 +1,7 @@
 import { create } from "@bufbuild/protobuf";
-import { errorMessage } from "../crypto";
+import { errorMessage, hex } from "../crypto";
 import { clearEventCache } from "../eventcache";
+import { RemoteAgentCore } from "./projection";
 import {
   SecurityEncapsulatedPairSchema,
   SecurityKeyKind,
@@ -52,8 +53,39 @@ interface StoredBucketRow {
 }
 
 interface StoredKeyRow {
-  privateKey: CryptoKey;
+  privateKey?: CryptoKey;
+  sealedSeed?: SealedLocalValue;
+  rawSeed?: Uint8Array;
   publicKey: Uint8Array;
+}
+
+const MLKEM_SEED_SIZE = 64;
+const MLDSA_SEED_SIZE = 32;
+const MLKEM_HYBRID_ENC_SIZE = 1120;
+const MLKEM_CIPHERTEXT_SIZE = 1088;
+
+function isMLKemKind(kind: SecurityKeyKind): boolean {
+  return (
+    kind === SecurityKeyKind.DEVICE_MLKEM ||
+    kind === SecurityKeyKind.CANDIDATE_MLKEM ||
+    kind === SecurityKeyKind.EPHEMERAL_MLKEM
+  );
+}
+
+function isMLDSAKind(kind: SecurityKeyKind): boolean {
+  return kind === SecurityKeyKind.DEVICE_MLDSA || kind === SecurityKeyKind.CANDIDATE_MLDSA;
+}
+
+function isEphemeralKind(kind: SecurityKeyKind): boolean {
+  return kind === SecurityKeyKind.EPHEMERAL_X || kind === SecurityKeyKind.EPHEMERAL_MLKEM;
+}
+
+function hasStoredKeyMaterial(row: StoredKeyRow | undefined): boolean {
+  return !!(row && (row.privateKey || row.sealedSeed || row.rawSeed));
+}
+
+function zeroRowSeed(row: StoredKeyRow | undefined): void {
+  if (row?.rawSeed) row.rawSeed.fill(0);
 }
 
 interface SealedLocalValue {
@@ -225,17 +257,27 @@ function readPubsFromTx(tx: IDBTransaction) {
   const kStore = tx.objectStore(V4_STORE_KEYS);
   const edReq = kStore.get(keyId(SecurityKeyKind.DEVICE_ED, "")) as IDBRequest<StoredKeyRow | undefined>;
   const xReq = kStore.get(keyId(SecurityKeyKind.DEVICE_X, "")) as IDBRequest<StoredKeyRow | undefined>;
+  const mlkemReq = kStore.get(keyId(SecurityKeyKind.DEVICE_MLKEM, "")) as IDBRequest<StoredKeyRow | undefined>;
+  const mldsaReq = kStore.get(keyId(SecurityKeyKind.DEVICE_MLDSA, "")) as IDBRequest<StoredKeyRow | undefined>;
   return () => {
     const edRow = edReq.result;
     const xRow = xReq.result;
+    const mlkemRow = mlkemReq.result;
+    const mldsaRow = mldsaReq.result;
     return {
       edRow,
       xRow,
+      mlkemRow,
+      mldsaRow,
       pubs: {
         hasDeviceEd: !!edRow?.privateKey,
         deviceEdPub: edRow?.publicKey ? toAB(edRow.publicKey) : new Uint8Array(),
         hasDeviceX: !!xRow?.privateKey,
         deviceXPub: xRow?.publicKey ? toAB(xRow.publicKey) : new Uint8Array(),
+        hasDeviceMlkem: hasStoredKeyMaterial(mlkemRow),
+        deviceMlkemPub: mlkemRow?.publicKey ? toAB(mlkemRow.publicKey) : new Uint8Array(),
+        hasDeviceMldsa: hasStoredKeyMaterial(mldsaRow),
+        deviceMldsaPub: mldsaRow?.publicKey ? toAB(mldsaRow.publicKey) : new Uint8Array(),
       },
     };
   };
@@ -256,6 +298,7 @@ export class SecurityStoreV4 {
 
   clearMemoryCache(): void {
     this.cacheGeneration++;
+    for (const row of this.ephemeralKeys.values()) zeroRowSeed(row);
     this.ephemeralKeys.clear();
     this.persistentKeys.clear();
   }
@@ -268,14 +311,22 @@ export class SecurityStoreV4 {
     }
   }
 
-  private syncDeviceKeyCache(edRow: StoredKeyRow | undefined, xRow: StoredKeyRow | undefined, gen: number): void {
+  private syncDeviceKeyCache(
+    pubsInfo: { edRow?: StoredKeyRow; xRow?: StoredKeyRow; mlkemRow?: StoredKeyRow; mldsaRow?: StoredKeyRow },
+    gen: number,
+  ): void {
     if (this.cacheGeneration !== gen) return;
-    const edId = keyId(SecurityKeyKind.DEVICE_ED, "");
-    const xId = keyId(SecurityKeyKind.DEVICE_X, "");
-    if (edRow?.privateKey) this.persistentKeys.set(edId, edRow);
-    else this.persistentKeys.delete(edId);
-    if (xRow?.privateKey) this.persistentKeys.set(xId, xRow);
-    else this.persistentKeys.delete(xId);
+    const entries: Array<[SecurityKeyKind, StoredKeyRow | undefined]> = [
+      [SecurityKeyKind.DEVICE_ED, pubsInfo.edRow],
+      [SecurityKeyKind.DEVICE_X, pubsInfo.xRow],
+      [SecurityKeyKind.DEVICE_MLKEM, pubsInfo.mlkemRow],
+      [SecurityKeyKind.DEVICE_MLDSA, pubsInfo.mldsaRow],
+    ];
+    for (const [kind, row] of entries) {
+      const id = keyId(kind, "");
+      if (hasStoredKeyMaterial(row)) this.persistentKeys.set(id, row!);
+      else this.persistentKeys.delete(id);
+    }
   }
 
   private idbOrUndefined(): IDBFactory | undefined {
@@ -374,14 +425,40 @@ export class SecurityStoreV4 {
     trySetLocalFlag(false);
   }
 
+  private async openRowSeed(row: StoredKeyRow): Promise<Uint8Array> {
+    if (row.rawSeed) return new Uint8Array(row.rawSeed);
+    if (!row.sealedSeed) throw new Error("missing pq seed");
+    return openLocalValue(row.sealedSeed);
+  }
+
   async generateKey(kind: SecurityKeyKind, slot: string, persist: boolean): Promise<Uint8Array> {
-    const alg = keyAlgForKind(kind);
-    const pair = (await crypto.subtle.generateKey({ name: alg }, false, alg === "Ed25519" ? ["sign", "verify"] : ["deriveBits"])) as CryptoKeyPair;
-    const publicKey = new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey));
-    const row: StoredKeyRow = { privateKey: pair.privateKey, publicKey };
     const id = keyId(kind, slot);
-    if (!persist || kind === SecurityKeyKind.EPHEMERAL_X) {
+    let row: StoredKeyRow;
+    let publicKey: Uint8Array;
+    if (isMLKemKind(kind) || isMLDSAKind(kind)) {
+      const core = RemoteAgentCore.fromGlobal();
+      const seed = crypto.getRandomValues(new Uint8Array(isMLKemKind(kind) ? MLKEM_SEED_SIZE : MLDSA_SEED_SIZE));
+      try {
+        publicKey = isMLKemKind(kind) ? core.mlkem768PublicKey(seed) : core.mldsa65PublicKey(seed);
+        if (!persist || isEphemeralKind(kind)) {
+          row = { rawSeed: new Uint8Array(seed), publicKey };
+        } else {
+          const binding = `${isMLKemKind(kind) ? "pq-seed:mlkem:" : "pq-seed:mldsa:"}${hex(publicKey)}`;
+          const sealedSeed = await sealLocalValue(binding, seed);
+          row = { sealedSeed, publicKey };
+        }
+      } finally {
+        seed.fill(0);
+      }
+    } else {
+      const alg = keyAlgForKind(kind);
+      const pair = (await crypto.subtle.generateKey({ name: alg }, false, alg === "Ed25519" ? ["sign", "verify"] : ["deriveBits"])) as CryptoKeyPair;
+      publicKey = new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey));
+      row = { privateKey: pair.privateKey, publicKey };
+    }
+    if (!persist || isEphemeralKind(kind)) {
       this.persistentKeys.delete(id);
+      zeroRowSeed(this.ephemeralKeys.get(id));
       this.ephemeralKeys.set(id, row);
       return publicKey;
     }
@@ -404,7 +481,7 @@ export class SecurityStoreV4 {
   private async loadKey(kind: SecurityKeyKind, slot: string): Promise<StoredKeyRow | undefined> {
     const id = keyId(kind, slot);
     const mem = this.ephemeralKeys.get(id);
-    if (mem || kind === SecurityKeyKind.EPHEMERAL_X) return mem;
+    if (mem || isEphemeralKind(kind)) return mem;
     const idb = this.getIDB();
     this.ensureIDBCache(idb);
     const cached = this.persistentKeys.get(id);
@@ -416,21 +493,61 @@ export class SecurityStoreV4 {
         return () => req.result;
       }),
     );
-    if (row?.privateKey && this.cacheGeneration === gen) {
-      this.persistentKeys.set(id, row);
+    if (hasStoredKeyMaterial(row) && this.cacheGeneration === gen) {
+      this.persistentKeys.set(id, row!);
     }
     return row;
   }
 
-  async signKey(kind: SecurityKeyKind, slot: string, message: Uint8Array): Promise<Uint8Array> {
+  async signKey(kind: SecurityKeyKind, slot: string, message: Uint8Array, context = ""): Promise<Uint8Array> {
     const row = await this.loadKey(kind, slot);
-    if (!row?.privateKey) throw new Error("missing signing key");
+    if (!row) throw new Error("missing signing key");
+    if (isMLDSAKind(kind)) {
+      const seed = await this.openRowSeed(row);
+      try {
+        return RemoteAgentCore.fromGlobal().mldsa65Sign(seed, message, context);
+      } finally {
+        seed.fill(0);
+      }
+    }
+    if (!row.privateKey) throw new Error("missing signing key");
     return new Uint8Array(await crypto.subtle.sign("Ed25519", row.privateKey, toAB(message)));
   }
 
-  async agreeKey(kind: SecurityKeyKind, slot: string, peerPublic: Uint8Array): Promise<Uint8Array> {
+  async agreeKey(
+    kind: SecurityKeyKind,
+    slot: string,
+    peerPublic: Uint8Array,
+    mlkem?: { kind: SecurityKeyKind; slot: string; info: Uint8Array; exportLabel: Uint8Array },
+  ): Promise<Uint8Array> {
     const row = await this.loadKey(kind, slot);
-    if (!row?.privateKey || peerPublic.byteLength !== 32) throw new Error("missing agreement key or invalid peer public key");
+    if (!row?.privateKey) throw new Error("missing agreement key");
+    if (mlkem && mlkem.kind !== SecurityKeyKind.UNSPECIFIED) {
+      if (peerPublic.byteLength !== MLKEM_HYBRID_ENC_SIZE || row.publicKey.byteLength !== 32) {
+        throw new Error("invalid hybrid kem encapsulation");
+      }
+      const mlkemRow = await this.loadKey(mlkem.kind, mlkem.slot);
+      if (!mlkemRow) throw new Error("missing mlkem agreement key");
+      const epkX = peerPublic.subarray(MLKEM_CIPHERTEXT_SIZE, MLKEM_HYBRID_ENC_SIZE);
+      const peer = await crypto.subtle.importKey("raw", toAB(epkX), "X25519", false, []);
+      const dh = new Uint8Array(await crypto.subtle.deriveBits({ name: "X25519", public: peer }, row.privateKey, 256));
+      const seed = await this.openRowSeed(mlkemRow);
+      try {
+        return RemoteAgentCore.fromGlobal().hpkeHybridExportOpenWithDH(
+          seed,
+          row.publicKey,
+          epkX,
+          dh,
+          peerPublic,
+          mlkem.info,
+          mlkem.exportLabel,
+        );
+      } finally {
+        seed.fill(0);
+        dh.fill(0);
+      }
+    }
+    if (peerPublic.byteLength !== 32) throw new Error("missing agreement key or invalid peer public key");
     const peer = await crypto.subtle.importKey("raw", toAB(peerPublic), "X25519", false, []);
     return new Uint8Array(await crypto.subtle.deriveBits({ name: "X25519", public: peer }, row.privateKey, 256));
   }
@@ -439,6 +556,15 @@ export class SecurityStoreV4 {
     return Promise.all(
       recipients.map(async (r) => {
         if (r.xPublic.byteLength !== 32) throw new Error("invalid recipient x25519 public key");
+        if (r.mlkemPublic.byteLength > 0) {
+          const out = RemoteAgentCore.fromGlobal().hpkeHybridExportSeal(r.mlkemPublic, r.xPublic, r.info, r.exportLabel);
+          if (out.byteLength !== MLKEM_HYBRID_ENC_SIZE + 32) throw new Error("invalid hybrid seal output");
+          return create(SecurityEncapsulatedPairSchema, {
+            memberId: r.memberId,
+            enc: out.slice(0, MLKEM_HYBRID_ENC_SIZE),
+            exportedKey: out.slice(MLKEM_HYBRID_ENC_SIZE, MLKEM_HYBRID_ENC_SIZE + 32),
+          });
+        }
         const eph = (await crypto.subtle.generateKey({ name: "X25519" }, false, ["deriveBits"])) as CryptoKeyPair;
         const enc = new Uint8Array(await crypto.subtle.exportKey("raw", eph.publicKey));
         const peer = await crypto.subtle.importKey("raw", toAB(r.xPublic), "X25519", false, []);
@@ -451,9 +577,10 @@ export class SecurityStoreV4 {
   async discardKey(eff: SecurityKeyDiscardEffect): Promise<void> {
     const id = keyId(eff.keyKind, eff.slot);
     this.cacheGeneration++;
+    zeroRowSeed(this.ephemeralKeys.get(id));
     this.ephemeralKeys.delete(id);
     this.persistentKeys.delete(id);
-    if (eff.keyKind === SecurityKeyKind.EPHEMERAL_X) return;
+    if (isEphemeralKind(eff.keyKind)) return;
     const idb = this.getIDB();
     this.ensureIDBCache(idb);
     await withDB(idb, (db) =>
@@ -495,7 +622,7 @@ export class SecurityStoreV4 {
           return () => {
             const row = bReq.result;
             const pubsInfo = readPubs();
-            this.syncDeviceKeyCache(pubsInfo.edRow, pubsInfo.xRow, gen);
+            this.syncDeviceKeyCache(pubsInfo, gen);
             return create(SecurityStorageResultEventSchema, {
               opId: eff.opId,
               found: !!row,
@@ -526,7 +653,7 @@ export class SecurityStoreV4 {
               entries.push({ bucket, key, revision: vals[i].revision, data: vals[i].data });
             }
             const pubsInfo = readPubs();
-            this.syncDeviceKeyCache(pubsInfo.edRow, pubsInfo.xRow, gen);
+            this.syncDeviceKeyCache(pubsInfo, gen);
             return { entries, pubs: pubsInfo.pubs, sealedLogin: loginReq.result };
           };
         });
@@ -587,7 +714,7 @@ export class SecurityStoreV4 {
           return () => {
             if (dismissNotice) this.dismissUpgradeNotice();
             const pubsInfo = readPubs();
-            this.syncDeviceKeyCache(pubsInfo.edRow, pubsInfo.xRow, gen);
+            this.syncDeviceKeyCache(pubsInfo, gen);
             return create(SecurityStorageResultEventSchema, {
               opId: eff.opId,
               conflict,
@@ -612,9 +739,18 @@ export class SecurityStoreV4 {
           const curReqs = eff.batch.map((w) => bStore.get(bucketId(w.bucket, w.key)) as IDBRequest<StoredBucketRow | undefined>);
           const candEdId = eff.promoteEdSlot ? keyId(SecurityKeyKind.CANDIDATE_ED, eff.promoteEdSlot) : "";
           const candXId = eff.promoteXSlot ? keyId(SecurityKeyKind.CANDIDATE_X, eff.promoteXSlot) : "";
+          const candMLKemId = eff.promoteMlkemSlot ? keyId(SecurityKeyKind.CANDIDATE_MLKEM, eff.promoteMlkemSlot) : "";
+          const candMLDSAId = eff.promoteMldsaSlot ? keyId(SecurityKeyKind.CANDIDATE_MLDSA, eff.promoteMldsaSlot) : "";
           const edCandReq = candEdId ? (kStore.get(candEdId) as IDBRequest<StoredKeyRow | undefined>) : undefined;
           const xCandReq = candXId ? (kStore.get(candXId) as IDBRequest<StoredKeyRow | undefined>) : undefined;
-          let pendingReads = curReqs.length + (edCandReq ? 1 : 0) + (xCandReq ? 1 : 0);
+          const mlkemCandReq = candMLKemId ? (kStore.get(candMLKemId) as IDBRequest<StoredKeyRow | undefined>) : undefined;
+          const mldsaCandReq = candMLDSAId ? (kStore.get(candMLDSAId) as IDBRequest<StoredKeyRow | undefined>) : undefined;
+          let pendingReads =
+            curReqs.length +
+            (edCandReq ? 1 : 0) +
+            (xCandReq ? 1 : 0) +
+            (mlkemCandReq ? 1 : 0) +
+            (mldsaCandReq ? 1 : 0);
 
           const applyCommit = () => {
             try {
@@ -630,16 +766,18 @@ export class SecurityStoreV4 {
               const promote = (slot: string, id: string, req: IDBRequest<StoredKeyRow | undefined> | undefined, target: SecurityKeyKind, label: string) => {
                 if (!slot) return;
                 const cand = req?.result ?? this.ephemeralKeys.get(id);
-                if (!cand?.privateKey) throw new Error(`missing promote ${label} slot`);
+                if (!hasStoredKeyMaterial(cand)) throw new Error(`missing promote ${label} slot`);
                 const targetId = keyId(target, "");
                 kStore.put(cand, targetId);
                 kStore.delete(id);
                 ephemeralDeletes.push(id);
                 persistentDeletes.push(id);
-                promotedKeys.push([targetId, cand]);
+                promotedKeys.push([targetId, cand!]);
               };
               promote(eff.promoteEdSlot, candEdId, edCandReq, SecurityKeyKind.DEVICE_ED, "ed");
               promote(eff.promoteXSlot, candXId, xCandReq, SecurityKeyKind.DEVICE_X, "x");
+              promote(eff.promoteMlkemSlot, candMLKemId, mlkemCandReq, SecurityKeyKind.DEVICE_MLKEM, "mlkem");
+              promote(eff.promoteMldsaSlot, candMLDSAId, mldsaCandReq, SecurityKeyKind.DEVICE_MLDSA, "mldsa");
               for (const w of eff.batch) {
                 const id = bucketId(w.bucket, w.key);
                 if (w.remove) bStore.delete(id);
@@ -649,10 +787,17 @@ export class SecurityStoreV4 {
                 }
               }
               for (const slot of eff.discardSlots) {
-                for (const kind of [SecurityKeyKind.CANDIDATE_ED, SecurityKeyKind.CANDIDATE_X, SecurityKeyKind.EPHEMERAL_X]) {
+                for (const kind of [
+                  SecurityKeyKind.CANDIDATE_ED,
+                  SecurityKeyKind.CANDIDATE_X,
+                  SecurityKeyKind.EPHEMERAL_X,
+                  SecurityKeyKind.CANDIDATE_MLKEM,
+                  SecurityKeyKind.EPHEMERAL_MLKEM,
+                  SecurityKeyKind.CANDIDATE_MLDSA,
+                ]) {
                   const id = keyId(kind, slot);
                   ephemeralDeletes.push(id);
-                  if (kind !== SecurityKeyKind.EPHEMERAL_X) {
+                  if (!isEphemeralKind(kind)) {
                     kStore.delete(id);
                     persistentDeletes.push(id);
                   }
@@ -661,7 +806,10 @@ export class SecurityStoreV4 {
               if (eff.clearLoginToken) mStore.delete(LOGIN_TOKEN_KEY);
               onCommitted = () => {
                 this.cacheGeneration++;
-                for (const id of ephemeralDeletes) this.ephemeralKeys.delete(id);
+                for (const id of ephemeralDeletes) {
+                  zeroRowSeed(this.ephemeralKeys.get(id));
+                  this.ephemeralKeys.delete(id);
+                }
                 for (const id of persistentDeletes) this.persistentKeys.delete(id);
                 for (const [id, row] of promotedKeys) this.persistentKeys.set(id, row);
                 if (recordCommitted) this.dismissUpgradeNotice();
@@ -679,12 +827,14 @@ export class SecurityStoreV4 {
             for (const req of curReqs) req.onsuccess = onReadDone;
             if (edCandReq) edCandReq.onsuccess = onReadDone;
             if (xCandReq) xCandReq.onsuccess = onReadDone;
+            if (mlkemCandReq) mlkemCandReq.onsuccess = onReadDone;
+            if (mldsaCandReq) mldsaCandReq.onsuccess = onReadDone;
           }
           tx.oncomplete = () => {
             onCommitted?.();
             const pubsInfo = readPubs?.();
             if (pubsInfo) {
-              this.syncDeviceKeyCache(pubsInfo.edRow, pubsInfo.xRow, onCommitted ? this.cacheGeneration : gen);
+              this.syncDeviceKeyCache(pubsInfo, onCommitted ? this.cacheGeneration : gen);
             }
             resolve(create(SecurityStorageResultEventSchema, {
               opId: eff.opId,

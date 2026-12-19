@@ -1365,12 +1365,15 @@
     <string name="security_patterns_differ_return_to_code_entry" formatted="false">"图案不一致，返回填码"</string>
     <string name="security_patterns_match_the_new_device_confirmed_first" formatted="false">"图案一致，新设备已先确认"</string>
     <string name="security_patterns_match_trust_and_continue" formatted="false">"图案一致，信任并继续"</string>
+    <string name="security_pq_upgrade_action" formatted="false">"升级到抗量子加密"</string>
     <string name="security_pq_upgrade_blocked_pending_op" formatted="false">"请先完成或清理当前未完成的安全操作，再升级到抗量子加密。"</string>
     <string name="security_pq_upgrade_checking" formatted="false">"正在检查设备与中继的抗量子支持状态…"</string>
     <string name="security_pq_upgrade_completed_notice" formatted="false">"已升级到抗量子加密，新恢复码已生效，旧恢复码已作废。"</string>
+    <string name="security_pq_upgrade_confirm_publish" formatted="false">"确认升级并启用抗量子加密"</string>
     <string name="security_pq_upgrade_enabled" formatted="false">"已启用抗量子加密（ML-KEM-768 与 ML-DSA-65）"</string>
     <string name="security_pq_upgrade_ready" formatted="false">"全部设备与中继已就绪，可以升级到抗量子加密。升级将生成新的恢复码并轮换内容密钥。"</string>
     <string name="security_pq_upgrade_relay_unsupported" formatted="false">"当前中继尚未升级到支持抗量子加密的版本，请先升级中继服务器。"</string>
+    <string name="security_pq_upgrade_title" formatted="false">"抗量子加密"</string>
     <plurals name="security_pq_upgrade_waiting_devices">
         <item quantity="other">"还有 %1$d 台设备尚未就绪。请升级并上线这些设备，或移除不再使用的离线设备。"</item>
     </plurals>

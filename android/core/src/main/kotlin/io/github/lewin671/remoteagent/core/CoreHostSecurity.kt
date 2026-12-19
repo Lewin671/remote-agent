@@ -280,8 +280,13 @@ sealed interface CoreHostSecurityOps {
         kind: AccountSecurityActionKind,
         subpage: AccountSecuritySubpage = AccountSecuritySubpage.ACCOUNT_SECURITY_SUBPAGE_UNSPECIFIED,
         flag: Boolean = false,
+        deviceId: String = "",
     ) = host.send {
-        setSecurity(SecurityEvent.newBuilder().setAccountSecurityAction(AccountSecurityAction.newBuilder().setKind(kind).setSubpage(subpage).setFlag(flag)))
+        setSecurity(
+            SecurityEvent.newBuilder().setAccountSecurityAction(
+                AccountSecurityAction.newBuilder().setKind(kind).setSubpage(subpage).setFlag(flag).setDeviceId(deviceId),
+            ),
+        )
     }
 
     fun handoffAction(

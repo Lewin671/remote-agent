@@ -1120,12 +1120,15 @@ export interface MessageArgs {
   "security.patterns_differ_return_to_code_entry": { [name: string]: never };
   "security.patterns_match_the_new_device_confirmed_first": { [name: string]: never };
   "security.patterns_match_trust_and_continue": { [name: string]: never };
+  "security.pq_upgrade_action": { [name: string]: never };
   "security.pq_upgrade_blocked_pending_op": { [name: string]: never };
   "security.pq_upgrade_checking": { [name: string]: never };
   "security.pq_upgrade_completed_notice": { [name: string]: never };
+  "security.pq_upgrade_confirm_publish": { [name: string]: never };
   "security.pq_upgrade_enabled": { [name: string]: never };
   "security.pq_upgrade_ready": { [name: string]: never };
   "security.pq_upgrade_relay_unsupported": { [name: string]: never };
+  "security.pq_upgrade_title": { [name: string]: never };
   "security.pq_upgrade_waiting_devices": { count: number };
   "security.prepare_recovery": { [name: string]: never };
   "security.processing": { [name: string]: never };
@@ -3434,12 +3437,15 @@ export const defaultMessages = {
   "security.patterns_differ_return_to_code_entry": "图案不一致，返回填码",
   "security.patterns_match_the_new_device_confirmed_first": "图案一致，新设备已先确认",
   "security.patterns_match_trust_and_continue": "图案一致，信任并继续",
+  "security.pq_upgrade_action": "升级到抗量子加密",
   "security.pq_upgrade_blocked_pending_op": "请先完成或清理当前未完成的安全操作，再升级到抗量子加密。",
   "security.pq_upgrade_checking": "正在检查设备与中继的抗量子支持状态…",
   "security.pq_upgrade_completed_notice": "已升级到抗量子加密，新恢复码已生效，旧恢复码已作废。",
+  "security.pq_upgrade_confirm_publish": "确认升级并启用抗量子加密",
   "security.pq_upgrade_enabled": "已启用抗量子加密（ML-KEM-768 与 ML-DSA-65）",
   "security.pq_upgrade_ready": "全部设备与中继已就绪，可以升级到抗量子加密。升级将生成新的恢复码并轮换内容密钥。",
   "security.pq_upgrade_relay_unsupported": "当前中继尚未升级到支持抗量子加密的版本，请先升级中继服务器。",
+  "security.pq_upgrade_title": "抗量子加密",
   "security.pq_upgrade_waiting_devices": {
     "forms": {
       "other": "还有 {count} 台设备尚未就绪。请升级并上线这些设备，或移除不再使用的离线设备。"

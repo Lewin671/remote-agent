@@ -4,6 +4,7 @@ import { IDBFactory } from "fake-indexeddb";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SecurityStoreV4, readV4RecordForNotify } from "./security-store-v4";
 import {
+  SecurityEncapsulateRecipientSchema,
   SecurityKeyDiscardEffectSchema,
   SecurityKeyKind,
   SecurityStorageEffectSchema,
@@ -415,5 +416,68 @@ describe("SecurityStoreV4", () => {
 
     await store.executeStorage(create(SecurityStorageEffectSchema, { opId: 4n, op: SecurityStorageOp.CLEAR_ALL }));
     await expect(store.signKey(SecurityKeyKind.DEVICE_ED, "", msg)).rejects.toThrow();
+  });
+
+  it("persists wrapped PQ seeds, promotes candidate slots, signs ML-DSA-65, and round-trips hybrid HPKE Export", async () => {
+    const idb = new IDBFactory();
+    const store = new SecurityStoreV4(() => idb);
+
+    const xPub = new Uint8Array(await store.generateKey(SecurityKeyKind.CANDIDATE_X, "pq-1", true));
+    const mlkemPub = new Uint8Array(await store.generateKey(SecurityKeyKind.CANDIDATE_MLKEM, "pq-1", true));
+    const mldsaPub = new Uint8Array(await store.generateKey(SecurityKeyKind.CANDIDATE_MLDSA, "pq-1", true));
+    expect(xPub.byteLength).toBe(32);
+    expect(mlkemPub.byteLength).toBe(1184);
+    expect(mldsaPub.byteLength).toBe(1952);
+
+    const committed = await store.executeStorage(
+      create(SecurityStorageEffectSchema, {
+        opId: 10n,
+        op: SecurityStorageOp.BATCH_COMMIT,
+        promoteXSlot: "pq-1",
+        promoteMlkemSlot: "pq-1",
+        promoteMldsaSlot: "pq-1",
+      }),
+    );
+    expect(committed.error).toBe("");
+    expect(committed.hasDeviceMlkem).toBe(true);
+    expect(committed.deviceMlkemPub).toEqual(mlkemPub);
+    expect(committed.hasDeviceMldsa).toBe(true);
+    expect(committed.deviceMldsaPub).toEqual(mldsaPub);
+
+    // Reopen from fresh store instance to verify wrapped IndexedDB persistence.
+    const store2 = new SecurityStoreV4(() => idb);
+    const boot = await store2.executeStorage(
+      create(SecurityStorageEffectSchema, { opId: 11n, op: SecurityStorageOp.READ_BOOTSTRAP }),
+    );
+    expect(boot.hasDeviceMlkem).toBe(true);
+    expect(boot.deviceMlkemPub).toEqual(mlkemPub);
+    expect(boot.hasDeviceMldsa).toBe(true);
+    expect(boot.deviceMldsaPub).toEqual(mldsaPub);
+
+    const msg = new TextEncoder().encode("pq-state-digest");
+    const sig = new Uint8Array(await store2.signKey(SecurityKeyKind.DEVICE_MLDSA, "", msg, "ra-pq/state"));
+    expect(sig.byteLength).toBe(3309);
+
+    const info = new TextEncoder().encode("ra-pq/grant-info");
+    const exportLabel = new TextEncoder().encode("ra-pq/grant-wrap");
+    const [sealed] = await store2.encapsulate([
+      create(SecurityEncapsulateRecipientSchema, {
+        memberId: "m1",
+        xPublic: xPub,
+        mlkemPublic: mlkemPub,
+        info,
+        exportLabel,
+      }),
+    ]);
+    expect(sealed.enc.byteLength).toBe(1120);
+    expect(sealed.exportedKey.byteLength).toBe(32);
+
+    const opened = await store2.agreeKey(SecurityKeyKind.DEVICE_X, "", sealed.enc, {
+      kind: SecurityKeyKind.DEVICE_MLKEM,
+      slot: "",
+      info,
+      exportLabel,
+    });
+    expect(new Uint8Array(opened)).toEqual(sealed.exportedKey);
   });
 });

@@ -239,4 +239,56 @@ import Testing
             _ = try store.signKey(kind: .candidateEd, slot: "slot-retry", message: Data("gone".utf8))
         }
     }
+
+    @Test func pqKeyCustodyPromotionSignAndHybridHPKEExportRoundTrip() throws {
+        let store = MemorySecurityStoreV4()
+
+        let xPub = try store.securityCore.generateKey(kind: .candidateX, slot: "pq-1", persist: true)
+        let mlkemPub = try store.securityCore.generateKey(kind: .candidateMlkem, slot: "pq-1", persist: true)
+        let mldsaPub = try store.securityCore.generateKey(kind: .candidateMldsa, slot: "pq-1", persist: true)
+        #expect(xPub.count == 32)
+        #expect(mlkemPub.count == 1184)
+        #expect(mldsaPub.count == 1952)
+
+        let commit = store.securityCore.executeStorage(PBSecurityStorageEffect.with {
+            $0.opID = 10
+            $0.op = .batchCommit
+            $0.promoteXSlot = "pq-1"
+            $0.promoteMlkemSlot = "pq-1"
+            $0.promoteMldsaSlot = "pq-1"
+        })
+        #expect(commit.error.isEmpty)
+        #expect(commit.hasDeviceMlkem_p)
+        #expect(commit.deviceMlkemPub == mlkemPub)
+        #expect(commit.hasDeviceMldsa_p)
+        #expect(commit.deviceMldsaPub == mldsaPub)
+
+        let sig = try store.securityCore.signKey(kind: .deviceMldsa, slot: "", message: Data("pq-state-digest".utf8), context: "ra-pq/state")
+        #expect(sig.count == 3309)
+
+        let info = Data("ra-pq/grant-info".utf8)
+        let exportLabel = Data("ra-pq/grant-wrap".utf8)
+        let sealed = try #require(try store.securityCore.encapsulate(recipients: [
+            PBSecurityEncapsulateRecipient.with {
+                $0.memberID = "m1"
+                $0.xPublic = xPub
+                $0.mlkemPublic = mlkemPub
+                $0.info = info
+                $0.exportLabel = exportLabel
+            },
+        ]).first)
+        #expect(sealed.enc.count == 1120)
+        #expect(sealed.exportedKey.count == 32)
+
+        let opened = try store.securityCore.agreeKey(
+            kind: .deviceX,
+            slot: "",
+            peerPublic: sealed.enc,
+            mlkemKind: .deviceMlkem,
+            mlkemSlot: "",
+            info: info,
+            exportLabel: exportLabel
+        )
+        #expect(opened == sealed.exportedKey)
+    }
 }

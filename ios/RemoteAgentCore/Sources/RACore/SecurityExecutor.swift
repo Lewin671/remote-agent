@@ -104,8 +104,14 @@ public final class SecurityExecutor: @unchecked Sendable {
             var ev = PBSecurityKeySignedEvent(); ev.opID = eff.opID
             if eff.message.isEmpty { ev.error = "empty message to sign" }
             else {
-                do { ev.signature = try self.store.signKey(kind: eff.keyKind == .unspecified ? .deviceEd : eff.keyKind, slot: eff.slot, message: eff.message) }
-                catch { ev.error = coreErrorDetail(error) }
+                do {
+                    ev.signature = try self.store.signKey(
+                        kind: eff.keyKind == .unspecified ? .deviceEd : eff.keyKind,
+                        slot: eff.slot,
+                        message: eff.message,
+                        context: eff.context
+                    )
+                } catch { ev.error = coreErrorDetail(error) }
             }
             return PBCoreEvent.with { $0.security.securityKeySigned = ev }
         }
@@ -115,8 +121,17 @@ public final class SecurityExecutor: @unchecked Sendable {
         enqueueOp { [weak self] in
             guard let self else { return nil }
             var ev = PBSecurityKeyAgreedEvent(); ev.opID = eff.opID
-            do { ev.shared = try self.store.agreeKey(kind: eff.keyKind == .unspecified ? .deviceX : eff.keyKind, slot: eff.slot, peerPublic: eff.peerPublic) }
-            catch { ev.error = coreErrorDetail(error) }
+            do {
+                ev.shared = try self.store.agreeKey(
+                    kind: eff.keyKind == .unspecified ? .deviceX : eff.keyKind,
+                    slot: eff.slot,
+                    peerPublic: eff.peerPublic,
+                    mlkemKind: eff.mlkemKeyKind,
+                    mlkemSlot: eff.mlkemSlot,
+                    info: eff.info,
+                    exportLabel: eff.exportLabel
+                )
+            } catch { ev.error = coreErrorDetail(error) }
             return PBCoreEvent.with { $0.security.securityKeyAgreed = ev }
         }
     }

@@ -63,9 +63,11 @@ export function SecurityPage({
       : l10n.t("security.take_over_management")
     : vm.subpage === AccountSecuritySubpage.ROTATE_RECOVERY
       ? l10n.t("security.recovery_code")
-      : vm.subpage === AccountSecuritySubpage.PENDING_OP
-        ? l10n.t("security.unfinished_security_operation")
-        : l10n.t("security.account_security");
+      : vm.subpage === AccountSecuritySubpage.UPGRADE_PQ
+        ? l10n.t("security.pq_upgrade_title")
+        : vm.subpage === AccountSecuritySubpage.PENDING_OP
+          ? l10n.t("security.unfinished_security_operation")
+          : l10n.t("security.account_security");
 
   const handleBack = () => {
     if (showHandoff) {
@@ -198,6 +200,76 @@ export function SecurityPage({
                 </button>
               )}
             </div>
+            {vm.pqUpgrade?.visible && (
+              <div className="grp">
+                <div className="row">
+                  {l10n.t("security.pq_upgrade_title")}
+                  {!vm.pqUpgrade.upgraded && vm.pqUpgrade.totalCount > 0 && (
+                    <span className="v">{`${vm.pqUpgrade.readyCount}/${vm.pqUpgrade.totalCount}`}</span>
+                  )}
+                </div>
+                {fmt(vm.pqUpgrade.statusText) && (
+                  <div className="row help">{fmt(vm.pqUpgrade.statusText)}</div>
+                )}
+                {!vm.pqUpgrade.upgraded &&
+                  vm.pqUpgrade.unreadyDevices.map((dev) => (
+                    <div key={dev.deviceId} className="row">
+                      <span>{fmt(dev.displayName)}</span>
+                      {dev.canRemove && (
+                        <button
+                          className="btn danger"
+                          disabled={vm.busy}
+                          onClick={() =>
+                            host.accountSecurityAction(AccountSecurityActionKind.REMOVE_UNREADY_DEVICE, {
+                              deviceId: dev.deviceId,
+                            })
+                          }
+                        >
+                          {l10n.t("common.remove")}
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                {!vm.pqUpgrade.upgraded && vm.pqUpgrade.canStartUpgrade && (
+                  <button
+                    className="row"
+                    disabled={vm.busy}
+                    onClick={() => host.accountSecurityAction(AccountSecurityActionKind.PREPARE_PQ_UPGRADE)}
+                  >
+                    {l10n.t("security.pq_upgrade_action")}
+                    <ChevronRight className="chev" />
+                  </button>
+                )}
+              </div>
+            )}
+          </>
+        )}
+
+        {!showHandoff && vm.subpage === AccountSecuritySubpage.UPGRADE_PQ && (
+          <>
+            {vm.preparedCode ? (
+              <>
+                <CodeBackup
+                  code={vm.preparedCode}
+                  saved={vm.codeSavedChecked}
+                  onSaved={(checked) =>
+                    host.accountSecurityAction(AccountSecurityActionKind.SET_PQ_UPGRADE_SAVED, { flag: checked })
+                  }
+                />
+                <button
+                  className="btn pri"
+                  disabled={!vm.canPublishRotation}
+                  onClick={() => host.accountSecurityAction(AccountSecurityActionKind.PUBLISH_PQ_UPGRADE)}
+                >
+                  {vm.busy ? l10n.t("security.publishing") : l10n.t("security.pq_upgrade_confirm_publish")}
+                </button>
+                <p className="gf">
+                  {l10n.t("security.nothing_is_published_before_you_save_it_an_unpublished")}
+                </p>
+              </>
+            ) : (
+              <p className="txt">{l10n.t("security.pq_upgrade_ready")}</p>
+            )}
           </>
         )}
 

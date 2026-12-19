@@ -5688,5 +5688,50 @@
     "path": "shared/devicesec/pq_state.go",
     "literal": "ra-pq/lease",
     "reason": "Cryptographic FIPS 204 ML-DSA-65 context string for PQ authority leases; never displayed as UI copy."
+  },
+  {
+    "path": "android/app/src/main/java/io/github/lewin671/remoteagent/ui/Recovery.kt",
+    "literal": "${pq.readyCount}/${pq.totalCount}",
+    "reason": "Numeric ready/total device progress counter (no prose); lexical scanner matched template interpolation identifiers."
+  },
+  {
+    "path": "android/core/src/main/kotlin/io/github/lewin671/remoteagent/core/SecurityStoreV4.kt",
+    "literal": "missing promote mldsa slot",
+    "reason": "Internal storage error diagnostic returned to Go clientcore; never rendered directly as UI copy."
+  },
+  {
+    "path": "android/core/src/main/kotlin/io/github/lewin671/remoteagent/core/SecurityStoreV4.kt",
+    "literal": "missing promote mlkem slot",
+    "reason": "Internal storage error diagnostic returned to Go clientcore; never rendered directly as UI copy."
+  },
+  {
+    "path": "web/src/core/security-store-v4.ts",
+    "literal": "invalid hybrid seal output",
+    "reason": "Internal WebCrypto/WASM PQ encapsulation exception diagnostic; never rendered directly as UI copy."
+  },
+  {
+    "path": "web/src/core/security-store-v4.ts",
+    "literal": "missing mlkem agreement key",
+    "reason": "Internal WebCrypto/WASM PQ decapsulation exception diagnostic; never rendered directly as UI copy."
+  },
+  {
+    "path": "web/src/core/security-store-v4.ts",
+    "literal": "missing pq seed",
+    "reason": "Internal WebCrypto/WASM PQ seed unwrapping exception diagnostic; never rendered directly as UI copy."
+  },
+  {
+    "path": "web/src/core/security-store-v4.ts",
+    "literal": "missing agreement key",
+    "reason": "Internal WebCrypto key agreement exception diagnostic; never rendered directly as UI copy."
+  },
+  {
+    "path": "web/src/core/security-store-v4.ts",
+    "literal": "invalid hybrid kem encapsulation",
+    "reason": "Internal WebCrypto/WASM PQ decapsulation exception diagnostic; never rendered directly as UI copy."
+  },
+  {
+    "path": "web/src/sw-notify.ts",
+    "literal": "missing pq notify key",
+    "reason": "Internal Service Worker push decryption diagnostic; triggers generic fallback notification, never rendered as UI copy."
   }
 ]

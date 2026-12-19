@@ -21,9 +21,17 @@ import io.github.lewin671.remoteagent.corebind.Corebind
 interface SecurityStoreV4 {
     fun generateKey(kind: SecurityKeyKind, slot: String, persist: Boolean): ByteArray
 
-    fun signKey(kind: SecurityKeyKind, slot: String, message: ByteArray): ByteArray
+    fun signKey(kind: SecurityKeyKind, slot: String, message: ByteArray, context: String = ""): ByteArray
 
-    fun agreeKey(kind: SecurityKeyKind, slot: String, peerPublic: ByteArray): ByteArray
+    fun agreeKey(
+        kind: SecurityKeyKind,
+        slot: String,
+        peerPublic: ByteArray,
+        mlkemKind: SecurityKeyKind = SecurityKeyKind.SECURITY_KEY_KIND_UNSPECIFIED,
+        mlkemSlot: String = "",
+        info: ByteArray = ByteArray(0),
+        exportLabel: ByteArray = ByteArray(0),
+    ): ByteArray
 
     fun encapsulate(recipients: List<SecurityEncapsulateRecipient>): List<SecurityEncapsulatedPair>
 
@@ -47,8 +55,17 @@ interface SecurityStoreV4 {
 interface SecurityStoreV4Proxy : SecurityStoreV4 {
     val securityCore: SecurityStoreV4Core
     override fun generateKey(kind: SecurityKeyKind, slot: String, persist: Boolean): ByteArray = securityCore.generateKey(kind, slot, persist)
-    override fun signKey(kind: SecurityKeyKind, slot: String, message: ByteArray): ByteArray = securityCore.signKey(kind, slot, message)
-    override fun agreeKey(kind: SecurityKeyKind, slot: String, peerPublic: ByteArray): ByteArray = securityCore.agreeKey(kind, slot, peerPublic)
+    override fun signKey(kind: SecurityKeyKind, slot: String, message: ByteArray, context: String): ByteArray =
+        securityCore.signKey(kind, slot, message, context)
+    override fun agreeKey(
+        kind: SecurityKeyKind,
+        slot: String,
+        peerPublic: ByteArray,
+        mlkemKind: SecurityKeyKind,
+        mlkemSlot: String,
+        info: ByteArray,
+        exportLabel: ByteArray,
+    ): ByteArray = securityCore.agreeKey(kind, slot, peerPublic, mlkemKind, mlkemSlot, info, exportLabel)
     override fun encapsulate(recipients: List<SecurityEncapsulateRecipient>): List<SecurityEncapsulatedPair> = securityCore.encapsulate(recipients)
     override fun discardKey(kind: SecurityKeyKind, slot: String) = securityCore.discardKey(kind, slot)
     override fun executeStorage(effect: SecurityStorageEffect): SecurityStorageResultEvent = securityCore.executeStorage(effect)
@@ -104,17 +121,24 @@ class SecurityStoreV4Core(
         ephemeralKeys.clear()
     }
 
+    private fun isEphemeral(kind: SecurityKeyKind): Boolean =
+        kind == SecurityKeyKind.SECURITY_KEY_KIND_EPHEMERAL_X ||
+            kind == SecurityKeyKind.SECURITY_KEY_KIND_EPHEMERAL_MLKEM
+
     private fun isPersistent(kind: SecurityKeyKind, persist: Boolean): Boolean =
         when (kind) {
-            SecurityKeyKind.SECURITY_KEY_KIND_EPHEMERAL_X -> false
+            SecurityKeyKind.SECURITY_KEY_KIND_EPHEMERAL_X,
+            SecurityKeyKind.SECURITY_KEY_KIND_EPHEMERAL_MLKEM -> false
             SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_ED,
-            SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_X -> true
+            SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_X,
+            SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_MLKEM,
+            SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_MLDSA -> true
             else -> persist
         }
 
-    private inline fun generateRawKey(derivePub: (ByteArray) -> ByteArray): SecurityStoreStoredKey {
+    private inline fun generateRawKey(seedSize: Int = KEY_SIZE, derivePub: (ByteArray) -> ByteArray): SecurityStoreStoredKey {
         while (true) {
-            val priv = randomBytes(KEY_SIZE)
+            val priv = randomBytes(seedSize)
             val pub = runCatching { derivePub(priv) }.getOrNull() ?: continue
             return SecurityStoreStoredKey(priv, pub)
         }
@@ -122,10 +146,15 @@ class SecurityStoreV4Core(
 
     private fun generatePairForKind(kind: SecurityKeyKind): SecurityStoreStoredKey = when (kind) {
         SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_ED,
-        SecurityKeyKind.SECURITY_KEY_KIND_CANDIDATE_ED -> generateRawKey(Corebind::ed25519PublicKey)
+        SecurityKeyKind.SECURITY_KEY_KIND_CANDIDATE_ED -> generateRawKey(KEY_SIZE, Corebind::ed25519PublicKey)
         SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_X,
         SecurityKeyKind.SECURITY_KEY_KIND_CANDIDATE_X,
-        SecurityKeyKind.SECURITY_KEY_KIND_EPHEMERAL_X -> generateRawKey(Corebind::x25519PublicKey)
+        SecurityKeyKind.SECURITY_KEY_KIND_EPHEMERAL_X -> generateRawKey(KEY_SIZE, Corebind::x25519PublicKey)
+        SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_MLKEM,
+        SecurityKeyKind.SECURITY_KEY_KIND_CANDIDATE_MLKEM,
+        SecurityKeyKind.SECURITY_KEY_KIND_EPHEMERAL_MLKEM -> generateRawKey(MLKEM_SEED_SIZE, Corebind::mlkeM768PublicKey)
+        SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_MLDSA,
+        SecurityKeyKind.SECURITY_KEY_KIND_CANDIDATE_MLDSA -> generateRawKey(MLDSA_SEED_SIZE, Corebind::mldsA65PublicKey)
         else -> throw IllegalArgumentException("unsupported key kind: $kind")
     }
 
@@ -147,26 +176,46 @@ class SecurityStoreV4Core(
 
     private fun loadKeyLocked(kind: SecurityKeyKind, slot: String): SecurityStoreStoredKey? {
         val id = SecurityStoreKeyId(kind.number, slot)
-        if (kind == SecurityKeyKind.SECURITY_KEY_KIND_EPHEMERAL_X) {
+        if (isEphemeral(kind)) {
             return ephemeralKeys[id]
         }
         return ephemeralKeys[id] ?: backend.readKeys()[id]
     }
 
-    override fun signKey(kind: SecurityKeyKind, slot: String, message: ByteArray): ByteArray {
+    override fun signKey(kind: SecurityKeyKind, slot: String, message: ByteArray, context: String): ByteArray {
         val id = SecurityStoreKeyId(kind.number, slot)
         val row = ephemeralKeys[id]
-            ?: (if (kind == SecurityKeyKind.SECURITY_KEY_KIND_EPHEMERAL_X) null else backend.transaction { loadKeyLocked(kind, slot) })
+            ?: (if (isEphemeral(kind)) null else backend.transaction { loadKeyLocked(kind, slot) })
             ?: throw IllegalStateException("missing signing key")
-        return Corebind.ed25519Sign(row.privateKey, message)
+        return when (kind) {
+            SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_MLDSA,
+            SecurityKeyKind.SECURITY_KEY_KIND_CANDIDATE_MLDSA -> Corebind.mldsA65Sign(row.privateKey, message, context)
+            else -> Corebind.ed25519Sign(row.privateKey, message)
+        }
     }
 
-    override fun agreeKey(kind: SecurityKeyKind, slot: String, peerPublic: ByteArray): ByteArray {
-        require(peerPublic.size == KEY_SIZE) { "invalid peer public key" }
+    override fun agreeKey(
+        kind: SecurityKeyKind,
+        slot: String,
+        peerPublic: ByteArray,
+        mlkemKind: SecurityKeyKind,
+        mlkemSlot: String,
+        info: ByteArray,
+        exportLabel: ByteArray,
+    ): ByteArray {
         val id = SecurityStoreKeyId(kind.number, slot)
         val row = ephemeralKeys[id]
-            ?: (if (kind == SecurityKeyKind.SECURITY_KEY_KIND_EPHEMERAL_X) null else backend.transaction { loadKeyLocked(kind, slot) })
+            ?: (if (isEphemeral(kind)) null else backend.transaction { loadKeyLocked(kind, slot) })
             ?: throw IllegalStateException("missing agreement key")
+        if (mlkemKind != SecurityKeyKind.SECURITY_KEY_KIND_UNSPECIFIED) {
+            require(peerPublic.size == MLKEM_HYBRID_ENC_SIZE) { "invalid hybrid kem encapsulation" }
+            val mlkemId = SecurityStoreKeyId(mlkemKind.number, mlkemSlot)
+            val mlkemRow = ephemeralKeys[mlkemId]
+                ?: (if (isEphemeral(mlkemKind)) null else backend.transaction { loadKeyLocked(mlkemKind, mlkemSlot) })
+                ?: throw IllegalStateException("missing mlkem agreement key")
+            return Corebind.hpkeHybridExportOpen(mlkemRow.privateKey, row.privateKey, peerPublic, info, exportLabel)
+        }
+        require(peerPublic.size == KEY_SIZE) { "invalid peer public key" }
         return Corebind.x25519Shared(row.privateKey, peerPublic)
     }
 
@@ -174,19 +223,34 @@ class SecurityStoreV4Core(
         recipients.map { r ->
             val peerPub = r.xPublic.toByteArray()
             require(peerPub.size == KEY_SIZE) { "invalid recipient x25519 public key" }
-            val eph = generateRawKey(Corebind::x25519PublicKey)
-            val dh = Corebind.x25519Shared(eph.privateKey, peerPub)
-            SecurityEncapsulatedPair.newBuilder()
-                .setMemberId(r.memberId)
-                .setEnc(ByteString.copyFrom(eph.publicKey))
-                .setDh(ByteString.copyFrom(dh))
-                .build()
+            if (!r.mlkemPublic.isEmpty) {
+                val out = Corebind.hpkeHybridExportSeal(
+                    r.mlkemPublic.toByteArray(),
+                    peerPub,
+                    r.info.toByteArray(),
+                    r.exportLabel.toByteArray(),
+                )
+                require(out.size == MLKEM_HYBRID_ENC_SIZE + KEY_SIZE) { "invalid hybrid seal output" }
+                SecurityEncapsulatedPair.newBuilder()
+                    .setMemberId(r.memberId)
+                    .setEnc(ByteString.copyFrom(out, 0, MLKEM_HYBRID_ENC_SIZE))
+                    .setExportedKey(ByteString.copyFrom(out, MLKEM_HYBRID_ENC_SIZE, KEY_SIZE))
+                    .build()
+            } else {
+                val eph = generateRawKey(KEY_SIZE, Corebind::x25519PublicKey)
+                val dh = Corebind.x25519Shared(eph.privateKey, peerPub)
+                SecurityEncapsulatedPair.newBuilder()
+                    .setMemberId(r.memberId)
+                    .setEnc(ByteString.copyFrom(eph.publicKey))
+                    .setDh(ByteString.copyFrom(dh))
+                    .build()
+            }
         }
 
     override fun discardKey(kind: SecurityKeyKind, slot: String) {
         val id = SecurityStoreKeyId(kind.number, slot)
         ephemeralKeys.remove(id)
-        if (kind == SecurityKeyKind.SECURITY_KEY_KIND_EPHEMERAL_X) return
+        if (isEphemeral(kind)) return
         backend.transaction {
             val map = LinkedHashMap(backend.readKeys())
             if (map.remove(id) != null) {
@@ -200,10 +264,16 @@ class SecurityStoreV4Core(
     ): SecurityStorageResultEvent.Builder {
         val ed = keys[SecurityStoreKeyId(SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_ED.number, "")]
         val x = keys[SecurityStoreKeyId(SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_X.number, "")]
+        val mlkem = keys[SecurityStoreKeyId(SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_MLKEM.number, "")]
+        val mldsa = keys[SecurityStoreKeyId(SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_MLDSA.number, "")]
         setHasDeviceEd(ed != null)
         if (ed != null) setDeviceEdPub(ByteString.copyFrom(ed.publicKey))
         setHasDeviceX(x != null)
         if (x != null) setDeviceXPub(ByteString.copyFrom(x.publicKey))
+        setHasDeviceMlkem(mlkem != null)
+        if (mlkem != null) setDeviceMlkemPub(ByteString.copyFrom(mlkem.publicKey))
+        setHasDeviceMldsa(mldsa != null)
+        if (mldsa != null) setDeviceMldsaPub(ByteString.copyFrom(mldsa.publicKey))
         return this
     }
 
@@ -311,6 +381,14 @@ class SecurityStoreV4Core(
                             resolvePromoteKey(SecurityKeyKind.SECURITY_KEY_KIND_CANDIDATE_X, effect.promoteXSlot, keys)
                                 ?: return@transaction out.setError("missing promote x slot").populateIdentityPubs(keys).build()
                         } else null
+                        val promotedMlkem = if (effect.promoteMlkemSlot.isNotEmpty()) {
+                            resolvePromoteKey(SecurityKeyKind.SECURITY_KEY_KIND_CANDIDATE_MLKEM, effect.promoteMlkemSlot, keys)
+                                ?: return@transaction out.setError("missing promote mlkem slot").populateIdentityPubs(keys).build()
+                        } else null
+                        val promotedMldsa = if (effect.promoteMldsaSlot.isNotEmpty()) {
+                            resolvePromoteKey(SecurityKeyKind.SECURITY_KEY_KIND_CANDIDATE_MLDSA, effect.promoteMldsaSlot, keys)
+                                ?: return@transaction out.setError("missing promote mldsa slot").populateIdentityPubs(keys).build()
+                        } else null
 
                         // Phase 1: persist promoted DEVICE_* keys BEFORE deleting candidate slots or committing buckets.
                         val originalKeys = keys.toMap()
@@ -321,6 +399,14 @@ class SecurityStoreV4Core(
                         }
                         if (promotedX != null) {
                             keys[SecurityStoreKeyId(SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_X.number, "")] = promotedX.second
+                            promoteDirty = true
+                        }
+                        if (promotedMlkem != null) {
+                            keys[SecurityStoreKeyId(SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_MLKEM.number, "")] = promotedMlkem.second
+                            promoteDirty = true
+                        }
+                        if (promotedMldsa != null) {
+                            keys[SecurityStoreKeyId(SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_MLDSA.number, "")] = promotedMldsa.second
                             promoteDirty = true
                         }
                         if (promoteDirty) backend.writeKeys(keys)
@@ -368,7 +454,7 @@ class SecurityStoreV4Core(
 
                         // Phase 3: best-effort post-commit cleanup of promoted candidates and discarded slots (with one retry).
                         var cleanupDirty = false
-                        listOfNotNull(promotedEd?.first, promotedX?.first).forEach { candId ->
+                        listOfNotNull(promotedEd?.first, promotedX?.first, promotedMlkem?.first, promotedMldsa?.first).forEach { candId ->
                             ephemeralKeys.remove(candId)
                             if (keys.remove(candId) != null) cleanupDirty = true
                         }
@@ -376,7 +462,7 @@ class SecurityStoreV4Core(
                             for (kind in CLEANUP_CANDIDATE_KINDS) {
                                 val id = SecurityStoreKeyId(kind.number, slot)
                                 ephemeralKeys.remove(id)
-                                if (kind != SecurityKeyKind.SECURITY_KEY_KIND_EPHEMERAL_X && keys.remove(id) != null) {
+                                if (!isEphemeral(kind) && keys.remove(id) != null) {
                                     cleanupDirty = true
                                 }
                             }
@@ -397,6 +483,9 @@ class SecurityStoreV4Core(
         }
 
     companion object {
+        private const val MLKEM_SEED_SIZE = 64
+        private const val MLDSA_SEED_SIZE = 32
+        private const val MLKEM_HYBRID_ENC_SIZE = 1120
         private val V4_STATE_BUCKET_NUMS = setOf(
             SecurityStoreBucket.SECURITY_STORE_BUCKET_RECORD.number,
             SecurityStoreBucket.SECURITY_STORE_BUCKET_OPERATION.number,
@@ -406,6 +495,9 @@ class SecurityStoreV4Core(
             SecurityKeyKind.SECURITY_KEY_KIND_CANDIDATE_ED,
             SecurityKeyKind.SECURITY_KEY_KIND_CANDIDATE_X,
             SecurityKeyKind.SECURITY_KEY_KIND_EPHEMERAL_X,
+            SecurityKeyKind.SECURITY_KEY_KIND_CANDIDATE_MLKEM,
+            SecurityKeyKind.SECURITY_KEY_KIND_EPHEMERAL_MLKEM,
+            SecurityKeyKind.SECURITY_KEY_KIND_CANDIDATE_MLDSA,
         )
     }
 

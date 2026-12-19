@@ -32,7 +32,14 @@ export interface WireNotifyDisplay {
 export type NotifyStepResult =
   | { readonly error: string }
   | { readonly step: "none" }
-  | { readonly step: "agree"; readonly opId: number; readonly peerPublic: Uint8Array }
+  | {
+      readonly step: "agree";
+      readonly opId: number;
+      readonly peerPublic: Uint8Array;
+      readonly mlkemKeyKind?: number;
+      readonly info?: Uint8Array;
+      readonly exportLabel?: Uint8Array;
+    }
   | { readonly step: "opened"; readonly error: string; readonly verifyRecordUnchanged: boolean; readonly display?: WireNotifyDisplay };
 
 export type NotifyStepSuccess = Extract<NotifyStepResult, { readonly step: string }>;
@@ -421,6 +428,38 @@ export class RemoteAgentCore {
 
   newImagePlan(mode: number, expectedFormat: number, totalLen: number): WasmImagePlan {
     return new WasmImagePlan(this.api, mode, expectedFormat, totalLen);
+  }
+
+  mlkem768PublicKey(seed: Uint8Array): Uint8Array {
+    return unwrap(this.api.mlkem768PublicKey(seed));
+  }
+
+  mldsa65PublicKey(seed: Uint8Array): Uint8Array {
+    return unwrap(this.api.mldsa65PublicKey(seed));
+  }
+
+  mldsa65Sign(seed: Uint8Array, message: Uint8Array, context: string): Uint8Array {
+    return unwrap(this.api.mldsa65Sign(seed, message, context));
+  }
+
+  hpkeHybridPublicKey(mlkemPub: Uint8Array, xPub: Uint8Array): Uint8Array {
+    return unwrap(this.api.hpkeHybridPublicKey(mlkemPub, xPub));
+  }
+
+  hpkeHybridExportSeal(mlkemOrHybridPub: Uint8Array, xPub: Uint8Array, info: Uint8Array, exportLabel: Uint8Array): Uint8Array {
+    return unwrap(this.api.hpkeHybridExportSeal(mlkemOrHybridPub, xPub, info, exportLabel));
+  }
+
+  hpkeHybridExportOpenWithDH(
+    mlkemSeed: Uint8Array,
+    xPublic: Uint8Array,
+    expectedPeerX: Uint8Array,
+    precomputedDH: Uint8Array,
+    enc: Uint8Array,
+    info: Uint8Array,
+    exportLabel: Uint8Array,
+  ): Uint8Array {
+    return unwrap(this.api.hpkeHybridExportOpenWithDH(mlkemSeed, xPublic, expectedPeerX, precomputedDH, enc, info, exportLabel));
   }
 }
 

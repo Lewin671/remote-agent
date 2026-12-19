@@ -591,8 +591,19 @@ export class CoreHost {
   accountSecurityOpen(subpage = AccountSecuritySubpage.OVERVIEW): void { this.dispatchSecurity({ case: "accountSecurityOpen", value: create(AccountSecurityOpenActionSchema, { subpage }) }); }
   accountSecurityClose(): void { this.dispatchSecurity({ case: "accountSecurityClose", value: create(AccountSecurityCloseActionSchema, {}) }); }
   externalLogout(): void { this.storage.externalLogout(); }
-  accountSecurityAction(kind: AccountSecurityActionKind, params?: { subpage?: AccountSecuritySubpage; flag?: boolean }): void {
-    this.dispatchSecurity({ case: "accountSecurityAction", value: create(AccountSecurityActionSchema, { kind, subpage: params?.subpage ?? AccountSecuritySubpage.UNSPECIFIED, flag: !!params?.flag }) });
+  accountSecurityAction(
+    kind: AccountSecurityActionKind,
+    params?: { subpage?: AccountSecuritySubpage; flag?: boolean; deviceId?: string },
+  ): void {
+    this.dispatchSecurity({
+      case: "accountSecurityAction",
+      value: create(AccountSecurityActionSchema, {
+        kind,
+        subpage: params?.subpage ?? AccountSecuritySubpage.UNSPECIFIED,
+        flag: !!params?.flag,
+        deviceId: params?.deviceId ?? "",
+      }),
+    });
   }
   handoffAction(kind: HandoffActionKind, params?: { targetDeviceId?: string; flag?: boolean; recoveryCode?: string }): void {
     this.dispatchSecurity({ case: "handoffAction", value: create(HandoffActionSchema, { kind, targetDeviceId: params?.targetDeviceId ?? "", flag: !!params?.flag, recoveryCode: params?.recoveryCode ?? "" }) });

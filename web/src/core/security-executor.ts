@@ -271,20 +271,31 @@ export class WebSecurityExecutor {
       const override = !eff.slot && eff.keyKind === SecurityKeyKind.DEVICE_ED ? this.options.devicePrivate?.() : undefined;
       const signature = override
         ? new Uint8Array(await crypto.subtle.sign("Ed25519", override, new Uint8Array(eff.message)))
-        : await this.store.signKey(eff.keyKind || SecurityKeyKind.DEVICE_ED, eff.slot, eff.message);
+        : await this.store.signKey(eff.keyKind || SecurityKeyKind.DEVICE_ED, eff.slot, eff.message, eff.context);
       return { opId: eff.opId, signature };
     });
   }
 
   keyAgree(eff: SecurityKeyAgreeEffect): Promise<void> {
     return this.runEvent("securityKeyAgreed", SecurityKeyAgreedEventSchema, eff.opId, async () => {
-      const override = !eff.slot && (!eff.keyKind || eff.keyKind === SecurityKeyKind.DEVICE_X) ? this.options.xPrivate?.() : undefined;
+      const hasMLKem = eff.mlkemKeyKind !== SecurityKeyKind.UNSPECIFIED;
+      const override = !hasMLKem && !eff.slot && (!eff.keyKind || eff.keyKind === SecurityKeyKind.DEVICE_X) ? this.options.xPrivate?.() : undefined;
       if (override) {
         if (eff.peerPublic.byteLength !== 32) throw new Error("invalid peer public");
         const pub = await this.importCached("x:", eff.peerPublic, "X25519", []);
         return { opId: eff.opId, shared: new Uint8Array(await crypto.subtle.deriveBits({ name: "X25519", public: pub }, override, 256)) };
       }
-      return { opId: eff.opId, shared: await this.store.agreeKey(eff.keyKind || SecurityKeyKind.DEVICE_X, eff.slot, eff.peerPublic) };
+      return {
+        opId: eff.opId,
+        shared: await this.store.agreeKey(
+          eff.keyKind || SecurityKeyKind.DEVICE_X,
+          eff.slot,
+          eff.peerPublic,
+          hasMLKem
+            ? { kind: eff.mlkemKeyKind, slot: eff.mlkemSlot, info: eff.info, exportLabel: eff.exportLabel }
+            : undefined,
+        ),
+      };
     });
   }
 

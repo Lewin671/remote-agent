@@ -177,7 +177,7 @@ class SecurityExecutor(
                         val e = eff.securityKeySign
                         val msg = e.message.toByteArray()
                         require(msg.isNotEmpty()) { "empty message to sign" }
-                        val sig = store.signKey(e.keyKind, e.slot, msg)
+                        val sig = store.signKey(e.keyKind, e.slot, msg, e.context)
                         SecurityKeySignedEvent.newBuilder().setOpId(e.opId).setSignature(ByteString.copyFrom(sig)).build()
                     }
                     SecurityEffect.EffectCase.SECURITY_KEY_AGREE -> launchOp(
@@ -185,7 +185,15 @@ class SecurityExecutor(
                         { setSecurity(SecurityEvent.newBuilder().setSecurityKeyAgreed(it)) },
                     ) {
                         val e = eff.securityKeyAgree
-                        val shared = store.agreeKey(e.keyKind, e.slot, e.peerPublic.toByteArray())
+                        val shared = store.agreeKey(
+                            e.keyKind,
+                            e.slot,
+                            e.peerPublic.toByteArray(),
+                            e.mlkemKeyKind,
+                            e.mlkemSlot,
+                            e.info.toByteArray(),
+                            e.exportLabel.toByteArray(),
+                        )
                         SecurityKeyAgreedEvent.newBuilder().setOpId(e.opId).setShared(ByteString.copyFrom(shared)).build()
                     }
                     SecurityEffect.EffectCase.SECURITY_KEY_ENCAPSULATE -> launchOp(

@@ -126,6 +126,9 @@ fun RecoveryScreen() {
         vm.subpage == AccountSecuritySubpage.ACCOUNT_SECURITY_SUBPAGE_ROTATE_RECOVERY -> {
             RotateRecoveryScreen { onSubpageBack() }
         }
+        vm.subpage == AccountSecuritySubpage.ACCOUNT_SECURITY_SUBPAGE_UPGRADE_PQ -> {
+            UpgradePqScreen { onSubpageBack() }
+        }
         vm.subpage == AccountSecuritySubpage.ACCOUNT_SECURITY_SUBPAGE_PENDING_OP -> {
             PendingSecurityOperationPage(
                 vm = vm,
@@ -163,6 +166,15 @@ fun RecoveryScreen() {
                 onRenew = {
                     host.accountSecurityAction(AccountSecurityActionKind.ACCOUNT_SECURITY_ACTION_KIND_RENEW_LEASE)
                 },
+                onPreparePqUpgrade = {
+                    host.accountSecurityAction(AccountSecurityActionKind.ACCOUNT_SECURITY_ACTION_KIND_PREPARE_PQ_UPGRADE)
+                },
+                onRemoveUnreadyDevice = { deviceId ->
+                    host.accountSecurityAction(
+                        AccountSecurityActionKind.ACCOUNT_SECURITY_ACTION_KIND_REMOVE_UNREADY_DEVICE,
+                        deviceId = deviceId,
+                    )
+                },
             )
         }
     }
@@ -176,6 +188,8 @@ internal fun AccountSecurityContent(
     onRecovery: () -> Unit = {},
     onHandoff: () -> Unit = {},
     onRenew: () -> Unit = {},
+    onPreparePqUpgrade: () -> Unit = {},
+    onRemoveUnreadyDevice: (String) -> Unit = {},
 ) {
     val copy = uiText()
     val managerName = uiText(vm.managerDisplay)
@@ -227,6 +241,45 @@ internal fun AccountSecurityContent(
             }
             if (actionRows.isNotEmpty()) {
                 Group(rows = actionRows)
+            }
+            if (vm.hasPqUpgrade() && vm.pqUpgrade.visible) {
+                val pq = vm.pqUpgrade
+                val statusText = uiText(pq.statusText)
+                val progressValue = if (!pq.upgraded && pq.totalCount > 0) "${pq.readyCount}/${pq.totalCount}" else ""
+                val pqRows = buildList<@Composable () -> Unit> {
+                    add { GRow(copy(UiMessages.securityPqUpgradeTitle()), progressValue) }
+                    if (!pq.upgraded) {
+                        for (dev in pq.unreadyDevicesList) {
+                            add {
+                                GRow(
+                                    uiText(dev.displayName),
+                                    if (dev.canRemove) copy(UiMessages.commonRemove()) else "",
+                                    action = dev.canRemove,
+                                    enabled = dev.canRemove && !vm.busy,
+                                    onClick = if (dev.canRemove) {
+                                        { onRemoveUnreadyDevice(dev.deviceId) }
+                                    } else {
+                                        null
+                                    },
+                                )
+                            }
+                        }
+                        if (pq.canStartUpgrade) {
+                            add {
+                                GRow(
+                                    copy(UiMessages.securityPqUpgradeAction()),
+                                    action = true,
+                                    enabled = !vm.busy,
+                                    onClick = onPreparePqUpgrade,
+                                )
+                            }
+                        }
+                    }
+                }
+                Group(rows = pqRows)
+                if (statusText.isNotEmpty()) {
+                    Hint(statusText, Modifier.padding(bottom = 8.dp))
+                }
             }
         }
     }
@@ -480,6 +533,49 @@ internal fun RotateRecoveryContent(
                     ButtonKind.SECONDARY,
                     enabled = !vm.busy,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+fun UpgradePqScreen(onBack: () -> Unit = {}) {
+    val copy = uiText()
+    val remote = LocalRemote.current
+    val host = remote.coreHost
+    val vm by host.accountSecurityView.collectAsState()
+    val err = if (vm.errorBanner.visible) uiText(vm.errorBanner.text) else ""
+    PageScaffold(copy(UiMessages.securityPqUpgradeTitle()), onBack = onBack) {
+        FormColumn(
+            Modifier.fillMaxWidth()
+                .verticalScrollFaded()
+                .imePadding(),
+        ) {
+            if (vm.preparedCode.isNotEmpty()) {
+                GLabel(copy(UiMessages.securityNewRecoveryCodeShownOnlyOnce()))
+                RecoveryCodeFigure(vm.preparedCode)
+                Hint(copy(UiMessages.securityAndroidWriteItDownOrPhotographItBeforePublishingPublishingImmediately()), Modifier)
+                if (err.isNotEmpty()) Notice(err, Modifier.padding(vertical = 8.dp), bannerTone(vm.errorBanner.tone))
+                PillButton(
+                    if (vm.busy) copy(UiMessages.securityAndroidPublishing()) else copy(UiMessages.securityPqUpgradeConfirmPublish()),
+                    {
+                        host.accountSecurityAction(AccountSecurityActionKind.ACCOUNT_SECURITY_ACTION_KIND_SET_PQ_UPGRADE_SAVED, flag = true)
+                        host.accountSecurityAction(AccountSecurityActionKind.ACCOUNT_SECURITY_ACTION_KIND_PUBLISH_PQ_UPGRADE)
+                    },
+                    Modifier.fillMaxWidth().padding(top = 12.dp),
+                    ButtonKind.INK,
+                    enabled = !vm.busy,
+                )
+                PillButton(
+                    copy(UiMessages.securityAndroidDoNotPublishYet()),
+                    onBack,
+                    Modifier.fillMaxWidth().padding(top = 6.dp),
+                    ButtonKind.SECONDARY,
+                    enabled = !vm.busy,
+                )
+            } else {
+                Hint(copy(UiMessages.securityPqUpgradeReady()), Modifier.padding(vertical = 8.dp))
+                if (err.isNotEmpty()) Notice(err, Modifier.padding(vertical = 8.dp), bannerTone(vm.errorBanner.tone))
             }
         }
     }
