@@ -121,6 +121,9 @@ const (
 	// ClientServiceDeleteAccountProcedure is the fully-qualified name of the ClientService's
 	// DeleteAccount RPC.
 	ClientServiceDeleteAccountProcedure = "/remoteagent.v1.ClientService/DeleteAccount"
+	// ClientServicePutDevicePQKeysProcedure is the fully-qualified name of the ClientService's
+	// PutDevicePQKeys RPC.
+	ClientServicePutDevicePQKeysProcedure = "/remoteagent.v1.ClientService/PutDevicePQKeys"
 	// MachineServicePutMachineProcedure is the fully-qualified name of the MachineService's PutMachine
 	// RPC.
 	MachineServicePutMachineProcedure = "/remoteagent.v1.MachineService/PutMachine"
@@ -574,6 +577,8 @@ type ClientServiceClient interface {
 	// Permanently delete this account's relay records. Only its current authority
 	// may sign this operation, bound to the current head and a fresh login challenge.
 	DeleteAccount(context.Context, *connect.Request[v1.DeleteAccountRequest]) (*connect.Response[v1.DeleteAccountResponse], error)
+	// PutDevicePQKeys uploads a device's self-signed post-quantum public keys.
+	PutDevicePQKeys(context.Context, *connect.Request[v1.PutDevicePQKeysRequest]) (*connect.Response[v1.PutDevicePQKeysResponse], error)
 }
 
 // NewClientServiceClient constructs a client for the remoteagent.v1.ClientService service. By
@@ -689,6 +694,12 @@ func NewClientServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(clientServiceMethods.ByName("DeleteAccount")),
 			connect.WithClientOptions(opts...),
 		),
+		putDevicePQKeys: connect.NewClient[v1.PutDevicePQKeysRequest, v1.PutDevicePQKeysResponse](
+			httpClient,
+			baseURL+ClientServicePutDevicePQKeysProcedure,
+			connect.WithSchema(clientServiceMethods.ByName("PutDevicePQKeys")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -711,6 +722,7 @@ type clientServiceClient struct {
 	getSecurityStates    *connect.Client[v1.GetSecurityStatesRequest, v1.GetSecurityStatesResponse]
 	deleteMachineRecords *connect.Client[v1.DeleteMachineRecordsRequest, v1.DeleteMachineRecordsResponse]
 	deleteAccount        *connect.Client[v1.DeleteAccountRequest, v1.DeleteAccountResponse]
+	putDevicePQKeys      *connect.Client[v1.PutDevicePQKeysRequest, v1.PutDevicePQKeysResponse]
 }
 
 // ListMachines calls remoteagent.v1.ClientService.ListMachines.
@@ -798,6 +810,11 @@ func (c *clientServiceClient) DeleteAccount(ctx context.Context, req *connect.Re
 	return c.deleteAccount.CallUnary(ctx, req)
 }
 
+// PutDevicePQKeys calls remoteagent.v1.ClientService.PutDevicePQKeys.
+func (c *clientServiceClient) PutDevicePQKeys(ctx context.Context, req *connect.Request[v1.PutDevicePQKeysRequest]) (*connect.Response[v1.PutDevicePQKeysResponse], error) {
+	return c.putDevicePQKeys.CallUnary(ctx, req)
+}
+
 // ClientServiceHandler is an implementation of the remoteagent.v1.ClientService service.
 type ClientServiceHandler interface {
 	ListMachines(context.Context, *connect.Request[v1.ListMachinesRequest]) (*connect.Response[v1.ListMachinesResponse], error)
@@ -839,6 +856,8 @@ type ClientServiceHandler interface {
 	// Permanently delete this account's relay records. Only its current authority
 	// may sign this operation, bound to the current head and a fresh login challenge.
 	DeleteAccount(context.Context, *connect.Request[v1.DeleteAccountRequest]) (*connect.Response[v1.DeleteAccountResponse], error)
+	// PutDevicePQKeys uploads a device's self-signed post-quantum public keys.
+	PutDevicePQKeys(context.Context, *connect.Request[v1.PutDevicePQKeysRequest]) (*connect.Response[v1.PutDevicePQKeysResponse], error)
 }
 
 // NewClientServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -950,6 +969,12 @@ func NewClientServiceHandler(svc ClientServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(clientServiceMethods.ByName("DeleteAccount")),
 		connect.WithHandlerOptions(opts...),
 	)
+	clientServicePutDevicePQKeysHandler := connect.NewUnaryHandler(
+		ClientServicePutDevicePQKeysProcedure,
+		svc.PutDevicePQKeys,
+		connect.WithSchema(clientServiceMethods.ByName("PutDevicePQKeys")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/remoteagent.v1.ClientService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case ClientServiceListMachinesProcedure:
@@ -986,6 +1011,8 @@ func NewClientServiceHandler(svc ClientServiceHandler, opts ...connect.HandlerOp
 			clientServiceDeleteMachineRecordsHandler.ServeHTTP(w, r)
 		case ClientServiceDeleteAccountProcedure:
 			clientServiceDeleteAccountHandler.ServeHTTP(w, r)
+		case ClientServicePutDevicePQKeysProcedure:
+			clientServicePutDevicePQKeysHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -1061,6 +1088,10 @@ func (UnimplementedClientServiceHandler) DeleteMachineRecords(context.Context, *
 
 func (UnimplementedClientServiceHandler) DeleteAccount(context.Context, *connect.Request[v1.DeleteAccountRequest]) (*connect.Response[v1.DeleteAccountResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("remoteagent.v1.ClientService.DeleteAccount is not implemented"))
+}
+
+func (UnimplementedClientServiceHandler) PutDevicePQKeys(context.Context, *connect.Request[v1.PutDevicePQKeysRequest]) (*connect.Response[v1.PutDevicePQKeysResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("remoteagent.v1.ClientService.PutDevicePQKeys is not implemented"))
 }
 
 // MachineServiceClient is a client for the remoteagent.v1.MachineService service.

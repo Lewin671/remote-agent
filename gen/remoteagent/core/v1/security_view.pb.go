@@ -485,6 +485,7 @@ const (
 	AccountSecuritySubpage_ACCOUNT_SECURITY_SUBPAGE_OVERVIEW        AccountSecuritySubpage = 1
 	AccountSecuritySubpage_ACCOUNT_SECURITY_SUBPAGE_PENDING_OP      AccountSecuritySubpage = 2
 	AccountSecuritySubpage_ACCOUNT_SECURITY_SUBPAGE_ROTATE_RECOVERY AccountSecuritySubpage = 3
+	AccountSecuritySubpage_ACCOUNT_SECURITY_SUBPAGE_UPGRADE_PQ      AccountSecuritySubpage = 4
 )
 
 // Enum value maps for AccountSecuritySubpage.
@@ -494,12 +495,14 @@ var (
 		1: "ACCOUNT_SECURITY_SUBPAGE_OVERVIEW",
 		2: "ACCOUNT_SECURITY_SUBPAGE_PENDING_OP",
 		3: "ACCOUNT_SECURITY_SUBPAGE_ROTATE_RECOVERY",
+		4: "ACCOUNT_SECURITY_SUBPAGE_UPGRADE_PQ",
 	}
 	AccountSecuritySubpage_value = map[string]int32{
 		"ACCOUNT_SECURITY_SUBPAGE_UNSPECIFIED":     0,
 		"ACCOUNT_SECURITY_SUBPAGE_OVERVIEW":        1,
 		"ACCOUNT_SECURITY_SUBPAGE_PENDING_OP":      2,
 		"ACCOUNT_SECURITY_SUBPAGE_ROTATE_RECOVERY": 3,
+		"ACCOUNT_SECURITY_SUBPAGE_UPGRADE_PQ":      4,
 	}
 )
 
@@ -921,43 +924,55 @@ func (AddDeviceActionKind) EnumDescriptor() ([]byte, []int) {
 type AccountSecurityActionKind int32
 
 const (
-	AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_UNSPECIFIED          AccountSecurityActionKind = 0
-	AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_SET_SUBPAGE          AccountSecurityActionKind = 1
-	AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_REFRESH              AccountSecurityActionKind = 2
-	AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_RENEW_LEASE          AccountSecurityActionKind = 3
-	AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_CONTINUE_PENDING     AccountSecurityActionKind = 4
-	AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_DISCARD_PENDING      AccountSecurityActionKind = 5
-	AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_PREPARE_ROTATION     AccountSecurityActionKind = 6
-	AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_SET_ROTATION_SAVED   AccountSecurityActionKind = 7
-	AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_PUBLISH_ROTATION     AccountSecurityActionKind = 8
-	AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_RETRY_PENDING_REMOVE AccountSecurityActionKind = 9
+	AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_UNSPECIFIED           AccountSecurityActionKind = 0
+	AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_SET_SUBPAGE           AccountSecurityActionKind = 1
+	AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_REFRESH               AccountSecurityActionKind = 2
+	AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_RENEW_LEASE           AccountSecurityActionKind = 3
+	AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_CONTINUE_PENDING      AccountSecurityActionKind = 4
+	AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_DISCARD_PENDING       AccountSecurityActionKind = 5
+	AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_PREPARE_ROTATION      AccountSecurityActionKind = 6
+	AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_SET_ROTATION_SAVED    AccountSecurityActionKind = 7
+	AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_PUBLISH_ROTATION      AccountSecurityActionKind = 8
+	AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_RETRY_PENDING_REMOVE  AccountSecurityActionKind = 9
+	AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_PREPARE_PQ_UPGRADE    AccountSecurityActionKind = 10
+	AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_SET_PQ_UPGRADE_SAVED  AccountSecurityActionKind = 11
+	AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_PUBLISH_PQ_UPGRADE    AccountSecurityActionKind = 12
+	AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_REMOVE_UNREADY_DEVICE AccountSecurityActionKind = 13
 )
 
 // Enum value maps for AccountSecurityActionKind.
 var (
 	AccountSecurityActionKind_name = map[int32]string{
-		0: "ACCOUNT_SECURITY_ACTION_KIND_UNSPECIFIED",
-		1: "ACCOUNT_SECURITY_ACTION_KIND_SET_SUBPAGE",
-		2: "ACCOUNT_SECURITY_ACTION_KIND_REFRESH",
-		3: "ACCOUNT_SECURITY_ACTION_KIND_RENEW_LEASE",
-		4: "ACCOUNT_SECURITY_ACTION_KIND_CONTINUE_PENDING",
-		5: "ACCOUNT_SECURITY_ACTION_KIND_DISCARD_PENDING",
-		6: "ACCOUNT_SECURITY_ACTION_KIND_PREPARE_ROTATION",
-		7: "ACCOUNT_SECURITY_ACTION_KIND_SET_ROTATION_SAVED",
-		8: "ACCOUNT_SECURITY_ACTION_KIND_PUBLISH_ROTATION",
-		9: "ACCOUNT_SECURITY_ACTION_KIND_RETRY_PENDING_REMOVE",
+		0:  "ACCOUNT_SECURITY_ACTION_KIND_UNSPECIFIED",
+		1:  "ACCOUNT_SECURITY_ACTION_KIND_SET_SUBPAGE",
+		2:  "ACCOUNT_SECURITY_ACTION_KIND_REFRESH",
+		3:  "ACCOUNT_SECURITY_ACTION_KIND_RENEW_LEASE",
+		4:  "ACCOUNT_SECURITY_ACTION_KIND_CONTINUE_PENDING",
+		5:  "ACCOUNT_SECURITY_ACTION_KIND_DISCARD_PENDING",
+		6:  "ACCOUNT_SECURITY_ACTION_KIND_PREPARE_ROTATION",
+		7:  "ACCOUNT_SECURITY_ACTION_KIND_SET_ROTATION_SAVED",
+		8:  "ACCOUNT_SECURITY_ACTION_KIND_PUBLISH_ROTATION",
+		9:  "ACCOUNT_SECURITY_ACTION_KIND_RETRY_PENDING_REMOVE",
+		10: "ACCOUNT_SECURITY_ACTION_KIND_PREPARE_PQ_UPGRADE",
+		11: "ACCOUNT_SECURITY_ACTION_KIND_SET_PQ_UPGRADE_SAVED",
+		12: "ACCOUNT_SECURITY_ACTION_KIND_PUBLISH_PQ_UPGRADE",
+		13: "ACCOUNT_SECURITY_ACTION_KIND_REMOVE_UNREADY_DEVICE",
 	}
 	AccountSecurityActionKind_value = map[string]int32{
-		"ACCOUNT_SECURITY_ACTION_KIND_UNSPECIFIED":          0,
-		"ACCOUNT_SECURITY_ACTION_KIND_SET_SUBPAGE":          1,
-		"ACCOUNT_SECURITY_ACTION_KIND_REFRESH":              2,
-		"ACCOUNT_SECURITY_ACTION_KIND_RENEW_LEASE":          3,
-		"ACCOUNT_SECURITY_ACTION_KIND_CONTINUE_PENDING":     4,
-		"ACCOUNT_SECURITY_ACTION_KIND_DISCARD_PENDING":      5,
-		"ACCOUNT_SECURITY_ACTION_KIND_PREPARE_ROTATION":     6,
-		"ACCOUNT_SECURITY_ACTION_KIND_SET_ROTATION_SAVED":   7,
-		"ACCOUNT_SECURITY_ACTION_KIND_PUBLISH_ROTATION":     8,
-		"ACCOUNT_SECURITY_ACTION_KIND_RETRY_PENDING_REMOVE": 9,
+		"ACCOUNT_SECURITY_ACTION_KIND_UNSPECIFIED":           0,
+		"ACCOUNT_SECURITY_ACTION_KIND_SET_SUBPAGE":           1,
+		"ACCOUNT_SECURITY_ACTION_KIND_REFRESH":               2,
+		"ACCOUNT_SECURITY_ACTION_KIND_RENEW_LEASE":           3,
+		"ACCOUNT_SECURITY_ACTION_KIND_CONTINUE_PENDING":      4,
+		"ACCOUNT_SECURITY_ACTION_KIND_DISCARD_PENDING":       5,
+		"ACCOUNT_SECURITY_ACTION_KIND_PREPARE_ROTATION":      6,
+		"ACCOUNT_SECURITY_ACTION_KIND_SET_ROTATION_SAVED":    7,
+		"ACCOUNT_SECURITY_ACTION_KIND_PUBLISH_ROTATION":      8,
+		"ACCOUNT_SECURITY_ACTION_KIND_RETRY_PENDING_REMOVE":  9,
+		"ACCOUNT_SECURITY_ACTION_KIND_PREPARE_PQ_UPGRADE":    10,
+		"ACCOUNT_SECURITY_ACTION_KIND_SET_PQ_UPGRADE_SAVED":  11,
+		"ACCOUNT_SECURITY_ACTION_KIND_PUBLISH_PQ_UPGRADE":    12,
+		"ACCOUNT_SECURITY_ACTION_KIND_REMOVE_UNREADY_DEVICE": 13,
 	}
 )
 
@@ -2579,6 +2594,182 @@ func (x *AddDeviceViewModel) GetBanner() *SecurityBannerView {
 	return nil
 }
 
+type PqUpgradeUnreadyDeviceView struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	DeviceId      string                 `protobuf:"bytes,1,opt,name=device_id,json=deviceId,proto3" json:"device_id,omitempty"`
+	DisplayName   *Text                  `protobuf:"bytes,2,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	Kind          v1.DeviceKind          `protobuf:"varint,3,opt,name=kind,proto3,enum=remoteagent.v1.DeviceKind" json:"kind,omitempty"`
+	CanRemove     bool                   `protobuf:"varint,4,opt,name=can_remove,json=canRemove,proto3" json:"can_remove,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PqUpgradeUnreadyDeviceView) Reset() {
+	*x = PqUpgradeUnreadyDeviceView{}
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PqUpgradeUnreadyDeviceView) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PqUpgradeUnreadyDeviceView) ProtoMessage() {}
+
+func (x *PqUpgradeUnreadyDeviceView) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PqUpgradeUnreadyDeviceView.ProtoReflect.Descriptor instead.
+func (*PqUpgradeUnreadyDeviceView) Descriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *PqUpgradeUnreadyDeviceView) GetDeviceId() string {
+	if x != nil {
+		return x.DeviceId
+	}
+	return ""
+}
+
+func (x *PqUpgradeUnreadyDeviceView) GetDisplayName() *Text {
+	if x != nil {
+		return x.DisplayName
+	}
+	return nil
+}
+
+func (x *PqUpgradeUnreadyDeviceView) GetKind() v1.DeviceKind {
+	if x != nil {
+		return x.Kind
+	}
+	return v1.DeviceKind(0)
+}
+
+func (x *PqUpgradeUnreadyDeviceView) GetCanRemove() bool {
+	if x != nil {
+		return x.CanRemove
+	}
+	return false
+}
+
+type PqUpgradeCardView struct {
+	state              protoimpl.MessageState        `protogen:"open.v1"`
+	Visible            bool                          `protobuf:"varint,1,opt,name=visible,proto3" json:"visible,omitempty"`
+	Upgraded           bool                          `protobuf:"varint,2,opt,name=upgraded,proto3" json:"upgraded,omitempty"`
+	RelayUnsupported   bool                          `protobuf:"varint,3,opt,name=relay_unsupported,json=relayUnsupported,proto3" json:"relay_unsupported,omitempty"`
+	BlockedByPendingOp bool                          `protobuf:"varint,4,opt,name=blocked_by_pending_op,json=blockedByPendingOp,proto3" json:"blocked_by_pending_op,omitempty"`
+	ReadyCount         int32                         `protobuf:"varint,5,opt,name=ready_count,json=readyCount,proto3" json:"ready_count,omitempty"`
+	TotalCount         int32                         `protobuf:"varint,6,opt,name=total_count,json=totalCount,proto3" json:"total_count,omitempty"`
+	UnreadyDevices     []*PqUpgradeUnreadyDeviceView `protobuf:"bytes,7,rep,name=unready_devices,json=unreadyDevices,proto3" json:"unready_devices,omitempty"`
+	CanStartUpgrade    bool                          `protobuf:"varint,8,opt,name=can_start_upgrade,json=canStartUpgrade,proto3" json:"can_start_upgrade,omitempty"`
+	StatusText         *Text                         `protobuf:"bytes,9,opt,name=status_text,json=statusText,proto3" json:"status_text,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *PqUpgradeCardView) Reset() {
+	*x = PqUpgradeCardView{}
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PqUpgradeCardView) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PqUpgradeCardView) ProtoMessage() {}
+
+func (x *PqUpgradeCardView) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PqUpgradeCardView.ProtoReflect.Descriptor instead.
+func (*PqUpgradeCardView) Descriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *PqUpgradeCardView) GetVisible() bool {
+	if x != nil {
+		return x.Visible
+	}
+	return false
+}
+
+func (x *PqUpgradeCardView) GetUpgraded() bool {
+	if x != nil {
+		return x.Upgraded
+	}
+	return false
+}
+
+func (x *PqUpgradeCardView) GetRelayUnsupported() bool {
+	if x != nil {
+		return x.RelayUnsupported
+	}
+	return false
+}
+
+func (x *PqUpgradeCardView) GetBlockedByPendingOp() bool {
+	if x != nil {
+		return x.BlockedByPendingOp
+	}
+	return false
+}
+
+func (x *PqUpgradeCardView) GetReadyCount() int32 {
+	if x != nil {
+		return x.ReadyCount
+	}
+	return 0
+}
+
+func (x *PqUpgradeCardView) GetTotalCount() int32 {
+	if x != nil {
+		return x.TotalCount
+	}
+	return 0
+}
+
+func (x *PqUpgradeCardView) GetUnreadyDevices() []*PqUpgradeUnreadyDeviceView {
+	if x != nil {
+		return x.UnreadyDevices
+	}
+	return nil
+}
+
+func (x *PqUpgradeCardView) GetCanStartUpgrade() bool {
+	if x != nil {
+		return x.CanStartUpgrade
+	}
+	return false
+}
+
+func (x *PqUpgradeCardView) GetStatusText() *Text {
+	if x != nil {
+		return x.StatusText
+	}
+	return nil
+}
+
 type AccountSecurityBannerView struct {
 	state         protoimpl.MessageState      `protogen:"open.v1"`
 	Tone          SecurityBannerTone          `protobuf:"varint,1,opt,name=tone,proto3,enum=remoteagent.core.v1.SecurityBannerTone" json:"tone,omitempty"`
@@ -2591,7 +2782,7 @@ type AccountSecurityBannerView struct {
 
 func (x *AccountSecurityBannerView) Reset() {
 	*x = AccountSecurityBannerView{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[18]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2603,7 +2794,7 @@ func (x *AccountSecurityBannerView) String() string {
 func (*AccountSecurityBannerView) ProtoMessage() {}
 
 func (x *AccountSecurityBannerView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[18]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2616,7 +2807,7 @@ func (x *AccountSecurityBannerView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccountSecurityBannerView.ProtoReflect.Descriptor instead.
 func (*AccountSecurityBannerView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{18}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *AccountSecurityBannerView) GetTone() SecurityBannerTone {
@@ -2665,7 +2856,7 @@ type AccountSecurityPendingOpView struct {
 
 func (x *AccountSecurityPendingOpView) Reset() {
 	*x = AccountSecurityPendingOpView{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[19]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2677,7 +2868,7 @@ func (x *AccountSecurityPendingOpView) String() string {
 func (*AccountSecurityPendingOpView) ProtoMessage() {}
 
 func (x *AccountSecurityPendingOpView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[19]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2690,7 +2881,7 @@ func (x *AccountSecurityPendingOpView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccountSecurityPendingOpView.ProtoReflect.Descriptor instead.
 func (*AccountSecurityPendingOpView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{19}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *AccountSecurityPendingOpView) GetDescription() *Text {
@@ -2788,13 +2979,14 @@ type AccountSecurityViewModel struct {
 	OverviewBanners    []*AccountSecurityBannerView  `protobuf:"bytes,38,rep,name=overview_banners,json=overviewBanners,proto3" json:"overview_banners,omitempty"`
 	RotationNotice     *Text                         `protobuf:"bytes,39,opt,name=rotation_notice,json=rotationNotice,proto3" json:"rotation_notice,omitempty"`
 	PendingOp          *AccountSecurityPendingOpView `protobuf:"bytes,40,opt,name=pending_op,json=pendingOp,proto3" json:"pending_op,omitempty"`
+	PqUpgrade          *PqUpgradeCardView            `protobuf:"bytes,41,opt,name=pq_upgrade,json=pqUpgrade,proto3" json:"pq_upgrade,omitempty"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
 
 func (x *AccountSecurityViewModel) Reset() {
 	*x = AccountSecurityViewModel{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[20]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2806,7 +2998,7 @@ func (x *AccountSecurityViewModel) String() string {
 func (*AccountSecurityViewModel) ProtoMessage() {}
 
 func (x *AccountSecurityViewModel) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[20]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2819,7 +3011,7 @@ func (x *AccountSecurityViewModel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccountSecurityViewModel.ProtoReflect.Descriptor instead.
 func (*AccountSecurityViewModel) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{20}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *AccountSecurityViewModel) GetSubpage() AccountSecuritySubpage {
@@ -2983,6 +3175,13 @@ func (x *AccountSecurityViewModel) GetPendingOp() *AccountSecurityPendingOpView 
 	return nil
 }
 
+func (x *AccountSecurityViewModel) GetPqUpgrade() *PqUpgradeCardView {
+	if x != nil {
+		return x.PqUpgrade
+	}
+	return nil
+}
+
 type HandoffCandidateItemView struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	DeviceId      string                 `protobuf:"bytes,1,opt,name=device_id,json=deviceId,proto3" json:"device_id,omitempty"`
@@ -2993,7 +3192,7 @@ type HandoffCandidateItemView struct {
 
 func (x *HandoffCandidateItemView) Reset() {
 	*x = HandoffCandidateItemView{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[21]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3005,7 +3204,7 @@ func (x *HandoffCandidateItemView) String() string {
 func (*HandoffCandidateItemView) ProtoMessage() {}
 
 func (x *HandoffCandidateItemView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[21]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3018,7 +3217,7 @@ func (x *HandoffCandidateItemView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HandoffCandidateItemView.ProtoReflect.Descriptor instead.
 func (*HandoffCandidateItemView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{21}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *HandoffCandidateItemView) GetDeviceId() string {
@@ -3060,7 +3259,7 @@ type HandoffViewModel struct {
 
 func (x *HandoffViewModel) Reset() {
 	*x = HandoffViewModel{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[22]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3072,7 +3271,7 @@ func (x *HandoffViewModel) String() string {
 func (*HandoffViewModel) ProtoMessage() {}
 
 func (x *HandoffViewModel) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[22]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3085,7 +3284,7 @@ func (x *HandoffViewModel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HandoffViewModel.ProtoReflect.Descriptor instead.
 func (*HandoffViewModel) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{22}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *HandoffViewModel) GetRole() HandoffRole {
@@ -3224,7 +3423,7 @@ type ExitConfirmView struct {
 
 func (x *ExitConfirmView) Reset() {
 	*x = ExitConfirmView{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[23]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3236,7 +3435,7 @@ func (x *ExitConfirmView) String() string {
 func (*ExitConfirmView) ProtoMessage() {}
 
 func (x *ExitConfirmView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[23]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3249,7 +3448,7 @@ func (x *ExitConfirmView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExitConfirmView.ProtoReflect.Descriptor instead.
 func (*ExitConfirmView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{23}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *ExitConfirmView) GetIntent() ExitIntentKind {
@@ -3334,7 +3533,7 @@ type ClientInitEvent struct {
 
 func (x *ClientInitEvent) Reset() {
 	*x = ClientInitEvent{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[24]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3346,7 +3545,7 @@ func (x *ClientInitEvent) String() string {
 func (*ClientInitEvent) ProtoMessage() {}
 
 func (x *ClientInitEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[24]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3359,7 +3558,7 @@ func (x *ClientInitEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClientInitEvent.ProtoReflect.Descriptor instead.
 func (*ClientInitEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{24}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *ClientInitEvent) GetUiLocale() string {
@@ -3449,7 +3648,7 @@ type StoragePersistResultEvent struct {
 
 func (x *StoragePersistResultEvent) Reset() {
 	*x = StoragePersistResultEvent{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[25]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3461,7 +3660,7 @@ func (x *StoragePersistResultEvent) String() string {
 func (*StoragePersistResultEvent) ProtoMessage() {}
 
 func (x *StoragePersistResultEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[25]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3474,7 +3673,7 @@ func (x *StoragePersistResultEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StoragePersistResultEvent.ProtoReflect.Descriptor instead.
 func (*StoragePersistResultEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{25}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *StoragePersistResultEvent) GetOpId() uint64 {
@@ -3500,7 +3699,7 @@ type PushUnregisteredEvent struct {
 
 func (x *PushUnregisteredEvent) Reset() {
 	*x = PushUnregisteredEvent{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[26]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3512,7 +3711,7 @@ func (x *PushUnregisteredEvent) String() string {
 func (*PushUnregisteredEvent) ProtoMessage() {}
 
 func (x *PushUnregisteredEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[26]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3525,7 +3724,7 @@ func (x *PushUnregisteredEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PushUnregisteredEvent.ProtoReflect.Descriptor instead.
 func (*PushUnregisteredEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{26}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *PushUnregisteredEvent) GetOpId() uint64 {
@@ -3545,7 +3744,7 @@ type AccountCachesClearedEvent struct {
 
 func (x *AccountCachesClearedEvent) Reset() {
 	*x = AccountCachesClearedEvent{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[27]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3557,7 +3756,7 @@ func (x *AccountCachesClearedEvent) String() string {
 func (*AccountCachesClearedEvent) ProtoMessage() {}
 
 func (x *AccountCachesClearedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[27]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3570,7 +3769,7 @@ func (x *AccountCachesClearedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccountCachesClearedEvent.ProtoReflect.Descriptor instead.
 func (*AccountCachesClearedEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{27}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *AccountCachesClearedEvent) GetOpId() uint64 {
@@ -3595,7 +3794,7 @@ type AppRootRetryBootstrapAction struct {
 
 func (x *AppRootRetryBootstrapAction) Reset() {
 	*x = AppRootRetryBootstrapAction{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[28]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3607,7 +3806,7 @@ func (x *AppRootRetryBootstrapAction) String() string {
 func (*AppRootRetryBootstrapAction) ProtoMessage() {}
 
 func (x *AppRootRetryBootstrapAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[28]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3620,7 +3819,7 @@ func (x *AppRootRetryBootstrapAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AppRootRetryBootstrapAction.ProtoReflect.Descriptor instead.
 func (*AppRootRetryBootstrapAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{28}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{30}
 }
 
 type AppRootVerifyPendingOpAction struct {
@@ -3631,7 +3830,7 @@ type AppRootVerifyPendingOpAction struct {
 
 func (x *AppRootVerifyPendingOpAction) Reset() {
 	*x = AppRootVerifyPendingOpAction{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[29]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3643,7 +3842,7 @@ func (x *AppRootVerifyPendingOpAction) String() string {
 func (*AppRootVerifyPendingOpAction) ProtoMessage() {}
 
 func (x *AppRootVerifyPendingOpAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[29]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3656,7 +3855,7 @@ func (x *AppRootVerifyPendingOpAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AppRootVerifyPendingOpAction.ProtoReflect.Descriptor instead.
 func (*AppRootVerifyPendingOpAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{29}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{31}
 }
 
 type AppRootDismissUpgradeNoticeAction struct {
@@ -3667,7 +3866,7 @@ type AppRootDismissUpgradeNoticeAction struct {
 
 func (x *AppRootDismissUpgradeNoticeAction) Reset() {
 	*x = AppRootDismissUpgradeNoticeAction{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[30]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3679,7 +3878,7 @@ func (x *AppRootDismissUpgradeNoticeAction) String() string {
 func (*AppRootDismissUpgradeNoticeAction) ProtoMessage() {}
 
 func (x *AppRootDismissUpgradeNoticeAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[30]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3692,7 +3891,7 @@ func (x *AppRootDismissUpgradeNoticeAction) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use AppRootDismissUpgradeNoticeAction.ProtoReflect.Descriptor instead.
 func (*AppRootDismissUpgradeNoticeAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{30}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{32}
 }
 
 type OnboardingSetModeAction struct {
@@ -3707,7 +3906,7 @@ type OnboardingSetModeAction struct {
 
 func (x *OnboardingSetModeAction) Reset() {
 	*x = OnboardingSetModeAction{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[31]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3719,7 +3918,7 @@ func (x *OnboardingSetModeAction) String() string {
 func (*OnboardingSetModeAction) ProtoMessage() {}
 
 func (x *OnboardingSetModeAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[31]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3732,7 +3931,7 @@ func (x *OnboardingSetModeAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OnboardingSetModeAction.ProtoReflect.Descriptor instead.
 func (*OnboardingSetModeAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{31}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *OnboardingSetModeAction) GetMode() OnboardingMode {
@@ -3775,7 +3974,7 @@ type OnboardingCreateEditAction struct {
 
 func (x *OnboardingCreateEditAction) Reset() {
 	*x = OnboardingCreateEditAction{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[32]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3787,7 +3986,7 @@ func (x *OnboardingCreateEditAction) String() string {
 func (*OnboardingCreateEditAction) ProtoMessage() {}
 
 func (x *OnboardingCreateEditAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[32]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3800,7 +3999,7 @@ func (x *OnboardingCreateEditAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OnboardingCreateEditAction.ProtoReflect.Descriptor instead.
 func (*OnboardingCreateEditAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{32}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *OnboardingCreateEditAction) GetHasServerInput() bool {
@@ -3842,7 +4041,7 @@ type OnboardingCreateSubmitAction struct {
 
 func (x *OnboardingCreateSubmitAction) Reset() {
 	*x = OnboardingCreateSubmitAction{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[33]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3854,7 +4053,7 @@ func (x *OnboardingCreateSubmitAction) String() string {
 func (*OnboardingCreateSubmitAction) ProtoMessage() {}
 
 func (x *OnboardingCreateSubmitAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[33]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3867,7 +4066,7 @@ func (x *OnboardingCreateSubmitAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OnboardingCreateSubmitAction.ProtoReflect.Descriptor instead.
 func (*OnboardingCreateSubmitAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{33}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *OnboardingCreateSubmitAction) GetServerInput() string {
@@ -3903,7 +4102,7 @@ type OnboardingJoinEditAction struct {
 
 func (x *OnboardingJoinEditAction) Reset() {
 	*x = OnboardingJoinEditAction{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[34]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3915,7 +4114,7 @@ func (x *OnboardingJoinEditAction) String() string {
 func (*OnboardingJoinEditAction) ProtoMessage() {}
 
 func (x *OnboardingJoinEditAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[34]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3928,7 +4127,7 @@ func (x *OnboardingJoinEditAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OnboardingJoinEditAction.ProtoReflect.Descriptor instead.
 func (*OnboardingJoinEditAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{34}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *OnboardingJoinEditAction) GetHasCodeInput() bool {
@@ -3970,7 +4169,7 @@ type OnboardingJoinSubmitAction struct {
 
 func (x *OnboardingJoinSubmitAction) Reset() {
 	*x = OnboardingJoinSubmitAction{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[35]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3982,7 +4181,7 @@ func (x *OnboardingJoinSubmitAction) String() string {
 func (*OnboardingJoinSubmitAction) ProtoMessage() {}
 
 func (x *OnboardingJoinSubmitAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[35]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3995,7 +4194,7 @@ func (x *OnboardingJoinSubmitAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OnboardingJoinSubmitAction.ProtoReflect.Descriptor instead.
 func (*OnboardingJoinSubmitAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{35}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *OnboardingJoinSubmitAction) GetRawLink() string {
@@ -4027,7 +4226,7 @@ type OnboardingJoinConfirmSasAction struct {
 
 func (x *OnboardingJoinConfirmSasAction) Reset() {
 	*x = OnboardingJoinConfirmSasAction{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[36]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4039,7 +4238,7 @@ func (x *OnboardingJoinConfirmSasAction) String() string {
 func (*OnboardingJoinConfirmSasAction) ProtoMessage() {}
 
 func (x *OnboardingJoinConfirmSasAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[36]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4052,7 +4251,7 @@ func (x *OnboardingJoinConfirmSasAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OnboardingJoinConfirmSasAction.ProtoReflect.Descriptor instead.
 func (*OnboardingJoinConfirmSasAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{36}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{38}
 }
 
 type OnboardingJoinCancelAction struct {
@@ -4063,7 +4262,7 @@ type OnboardingJoinCancelAction struct {
 
 func (x *OnboardingJoinCancelAction) Reset() {
 	*x = OnboardingJoinCancelAction{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[37]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4075,7 +4274,7 @@ func (x *OnboardingJoinCancelAction) String() string {
 func (*OnboardingJoinCancelAction) ProtoMessage() {}
 
 func (x *OnboardingJoinCancelAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[37]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4088,7 +4287,7 @@ func (x *OnboardingJoinCancelAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OnboardingJoinCancelAction.ProtoReflect.Descriptor instead.
 func (*OnboardingJoinCancelAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{37}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{39}
 }
 
 type OnboardingJoinBannerAction struct {
@@ -4099,7 +4298,7 @@ type OnboardingJoinBannerAction struct {
 
 func (x *OnboardingJoinBannerAction) Reset() {
 	*x = OnboardingJoinBannerAction{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[38]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4111,7 +4310,7 @@ func (x *OnboardingJoinBannerAction) String() string {
 func (*OnboardingJoinBannerAction) ProtoMessage() {}
 
 func (x *OnboardingJoinBannerAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[38]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4124,7 +4323,7 @@ func (x *OnboardingJoinBannerAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OnboardingJoinBannerAction.ProtoReflect.Descriptor instead.
 func (*OnboardingJoinBannerAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{38}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{40}
 }
 
 type OnboardingRecoveryEditAction struct {
@@ -4139,7 +4338,7 @@ type OnboardingRecoveryEditAction struct {
 
 func (x *OnboardingRecoveryEditAction) Reset() {
 	*x = OnboardingRecoveryEditAction{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[39]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4151,7 +4350,7 @@ func (x *OnboardingRecoveryEditAction) String() string {
 func (*OnboardingRecoveryEditAction) ProtoMessage() {}
 
 func (x *OnboardingRecoveryEditAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[39]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4164,7 +4363,7 @@ func (x *OnboardingRecoveryEditAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OnboardingRecoveryEditAction.ProtoReflect.Descriptor instead.
 func (*OnboardingRecoveryEditAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{39}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *OnboardingRecoveryEditAction) GetHasServerInput() bool {
@@ -4206,7 +4405,7 @@ type OnboardingRecoveryAction struct {
 
 func (x *OnboardingRecoveryAction) Reset() {
 	*x = OnboardingRecoveryAction{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[40]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4218,7 +4417,7 @@ func (x *OnboardingRecoveryAction) String() string {
 func (*OnboardingRecoveryAction) ProtoMessage() {}
 
 func (x *OnboardingRecoveryAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[40]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4231,7 +4430,7 @@ func (x *OnboardingRecoveryAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OnboardingRecoveryAction.ProtoReflect.Descriptor instead.
 func (*OnboardingRecoveryAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{40}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *OnboardingRecoveryAction) GetKind() OnboardingRecoveryActionKind {
@@ -4266,7 +4465,7 @@ type AddDeviceOpenAction struct {
 
 func (x *AddDeviceOpenAction) Reset() {
 	*x = AddDeviceOpenAction{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[41]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4278,7 +4477,7 @@ func (x *AddDeviceOpenAction) String() string {
 func (*AddDeviceOpenAction) ProtoMessage() {}
 
 func (x *AddDeviceOpenAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[41]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4291,7 +4490,7 @@ func (x *AddDeviceOpenAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddDeviceOpenAction.ProtoReflect.Descriptor instead.
 func (*AddDeviceOpenAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{41}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *AddDeviceOpenAction) GetReplacesDeviceId() string {
@@ -4324,7 +4523,7 @@ type AddDeviceCloseAction struct {
 
 func (x *AddDeviceCloseAction) Reset() {
 	*x = AddDeviceCloseAction{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[42]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4336,7 +4535,7 @@ func (x *AddDeviceCloseAction) String() string {
 func (*AddDeviceCloseAction) ProtoMessage() {}
 
 func (x *AddDeviceCloseAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[42]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4349,7 +4548,7 @@ func (x *AddDeviceCloseAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddDeviceCloseAction.ProtoReflect.Descriptor instead.
 func (*AddDeviceCloseAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{42}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *AddDeviceCloseAction) GetReplacesDeviceId() string {
@@ -4370,7 +4569,7 @@ type AddDeviceAction struct {
 
 func (x *AddDeviceAction) Reset() {
 	*x = AddDeviceAction{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[43]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4382,7 +4581,7 @@ func (x *AddDeviceAction) String() string {
 func (*AddDeviceAction) ProtoMessage() {}
 
 func (x *AddDeviceAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[43]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4395,7 +4594,7 @@ func (x *AddDeviceAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddDeviceAction.ProtoReflect.Descriptor instead.
 func (*AddDeviceAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{43}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *AddDeviceAction) GetKind() AddDeviceActionKind {
@@ -4428,7 +4627,7 @@ type AccountSecurityOpenAction struct {
 
 func (x *AccountSecurityOpenAction) Reset() {
 	*x = AccountSecurityOpenAction{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[44]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4440,7 +4639,7 @@ func (x *AccountSecurityOpenAction) String() string {
 func (*AccountSecurityOpenAction) ProtoMessage() {}
 
 func (x *AccountSecurityOpenAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[44]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4453,7 +4652,7 @@ func (x *AccountSecurityOpenAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccountSecurityOpenAction.ProtoReflect.Descriptor instead.
 func (*AccountSecurityOpenAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{44}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *AccountSecurityOpenAction) GetSubpage() AccountSecuritySubpage {
@@ -4471,7 +4670,7 @@ type AccountSecurityCloseAction struct {
 
 func (x *AccountSecurityCloseAction) Reset() {
 	*x = AccountSecurityCloseAction{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[45]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4483,7 +4682,7 @@ func (x *AccountSecurityCloseAction) String() string {
 func (*AccountSecurityCloseAction) ProtoMessage() {}
 
 func (x *AccountSecurityCloseAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[45]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4496,7 +4695,7 @@ func (x *AccountSecurityCloseAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccountSecurityCloseAction.ProtoReflect.Descriptor instead.
 func (*AccountSecurityCloseAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{45}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{47}
 }
 
 type ExternalLogoutEvent struct {
@@ -4507,7 +4706,7 @@ type ExternalLogoutEvent struct {
 
 func (x *ExternalLogoutEvent) Reset() {
 	*x = ExternalLogoutEvent{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[46]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4519,7 +4718,7 @@ func (x *ExternalLogoutEvent) String() string {
 func (*ExternalLogoutEvent) ProtoMessage() {}
 
 func (x *ExternalLogoutEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[46]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4532,7 +4731,7 @@ func (x *ExternalLogoutEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExternalLogoutEvent.ProtoReflect.Descriptor instead.
 func (*ExternalLogoutEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{46}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{48}
 }
 
 type AccountSecurityAction struct {
@@ -4540,13 +4739,14 @@ type AccountSecurityAction struct {
 	Kind          AccountSecurityActionKind `protobuf:"varint,1,opt,name=kind,proto3,enum=remoteagent.core.v1.AccountSecurityActionKind" json:"kind,omitempty"`
 	Subpage       AccountSecuritySubpage    `protobuf:"varint,2,opt,name=subpage,proto3,enum=remoteagent.core.v1.AccountSecuritySubpage" json:"subpage,omitempty"`
 	Flag          bool                      `protobuf:"varint,3,opt,name=flag,proto3" json:"flag,omitempty"`
+	DeviceId      string                    `protobuf:"bytes,4,opt,name=device_id,json=deviceId,proto3" json:"device_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *AccountSecurityAction) Reset() {
 	*x = AccountSecurityAction{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[47]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4558,7 +4758,7 @@ func (x *AccountSecurityAction) String() string {
 func (*AccountSecurityAction) ProtoMessage() {}
 
 func (x *AccountSecurityAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[47]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4571,7 +4771,7 @@ func (x *AccountSecurityAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccountSecurityAction.ProtoReflect.Descriptor instead.
 func (*AccountSecurityAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{47}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *AccountSecurityAction) GetKind() AccountSecurityActionKind {
@@ -4595,6 +4795,13 @@ func (x *AccountSecurityAction) GetFlag() bool {
 	return false
 }
 
+func (x *AccountSecurityAction) GetDeviceId() string {
+	if x != nil {
+		return x.DeviceId
+	}
+	return ""
+}
+
 type HandoffAction struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	Kind           HandoffActionKind      `protobuf:"varint,1,opt,name=kind,proto3,enum=remoteagent.core.v1.HandoffActionKind" json:"kind,omitempty"`
@@ -4607,7 +4814,7 @@ type HandoffAction struct {
 
 func (x *HandoffAction) Reset() {
 	*x = HandoffAction{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[48]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4619,7 +4826,7 @@ func (x *HandoffAction) String() string {
 func (*HandoffAction) ProtoMessage() {}
 
 func (x *HandoffAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[48]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4632,7 +4839,7 @@ func (x *HandoffAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HandoffAction.ProtoReflect.Descriptor instead.
 func (*HandoffAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{48}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *HandoffAction) GetKind() HandoffActionKind {
@@ -4673,7 +4880,7 @@ type ExitRequestAction struct {
 
 func (x *ExitRequestAction) Reset() {
 	*x = ExitRequestAction{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[49]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4685,7 +4892,7 @@ func (x *ExitRequestAction) String() string {
 func (*ExitRequestAction) ProtoMessage() {}
 
 func (x *ExitRequestAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[49]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4698,7 +4905,7 @@ func (x *ExitRequestAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExitRequestAction.ProtoReflect.Descriptor instead.
 func (*ExitRequestAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{49}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *ExitRequestAction) GetIntent() ExitIntentKind {
@@ -4724,7 +4931,7 @@ type ExitConfirmAction struct {
 
 func (x *ExitConfirmAction) Reset() {
 	*x = ExitConfirmAction{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[50]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4736,7 +4943,7 @@ func (x *ExitConfirmAction) String() string {
 func (*ExitConfirmAction) ProtoMessage() {}
 
 func (x *ExitConfirmAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[50]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4749,7 +4956,7 @@ func (x *ExitConfirmAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExitConfirmAction.ProtoReflect.Descriptor instead.
 func (*ExitConfirmAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{50}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *ExitConfirmAction) GetConfirm() bool {
@@ -4769,7 +4976,7 @@ type DeleteAccountAction struct {
 
 func (x *DeleteAccountAction) Reset() {
 	*x = DeleteAccountAction{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[51]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4781,7 +4988,7 @@ func (x *DeleteAccountAction) String() string {
 func (*DeleteAccountAction) ProtoMessage() {}
 
 func (x *DeleteAccountAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[51]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4794,7 +5001,7 @@ func (x *DeleteAccountAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteAccountAction.ProtoReflect.Descriptor instead.
 func (*DeleteAccountAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{51}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *DeleteAccountAction) GetClearError() bool {
@@ -4813,7 +5020,7 @@ type RequestStoragePersistEffect struct {
 
 func (x *RequestStoragePersistEffect) Reset() {
 	*x = RequestStoragePersistEffect{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[52]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4825,7 +5032,7 @@ func (x *RequestStoragePersistEffect) String() string {
 func (*RequestStoragePersistEffect) ProtoMessage() {}
 
 func (x *RequestStoragePersistEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[52]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4838,7 +5045,7 @@ func (x *RequestStoragePersistEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RequestStoragePersistEffect.ProtoReflect.Descriptor instead.
 func (*RequestStoragePersistEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{52}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *RequestStoragePersistEffect) GetOpId() uint64 {
@@ -4860,7 +5067,7 @@ type UnregisterPushOnExitEffect struct {
 
 func (x *UnregisterPushOnExitEffect) Reset() {
 	*x = UnregisterPushOnExitEffect{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[53]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4872,7 +5079,7 @@ func (x *UnregisterPushOnExitEffect) String() string {
 func (*UnregisterPushOnExitEffect) ProtoMessage() {}
 
 func (x *UnregisterPushOnExitEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[53]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4885,7 +5092,7 @@ func (x *UnregisterPushOnExitEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnregisterPushOnExitEffect.ProtoReflect.Descriptor instead.
 func (*UnregisterPushOnExitEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{53}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *UnregisterPushOnExitEffect) GetOpId() uint64 {
@@ -4905,7 +5112,7 @@ type ClearAccountCachesEffect struct {
 
 func (x *ClearAccountCachesEffect) Reset() {
 	*x = ClearAccountCachesEffect{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[54]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4917,7 +5124,7 @@ func (x *ClearAccountCachesEffect) String() string {
 func (*ClearAccountCachesEffect) ProtoMessage() {}
 
 func (x *ClearAccountCachesEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[54]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4930,7 +5137,7 @@ func (x *ClearAccountCachesEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClearAccountCachesEffect.ProtoReflect.Descriptor instead.
 func (*ClearAccountCachesEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{54}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *ClearAccountCachesEffect) GetOpId() uint64 {
@@ -4961,7 +5168,7 @@ type AccountRuntimeChangedEffect struct {
 
 func (x *AccountRuntimeChangedEffect) Reset() {
 	*x = AccountRuntimeChangedEffect{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[55]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4973,7 +5180,7 @@ func (x *AccountRuntimeChangedEffect) String() string {
 func (*AccountRuntimeChangedEffect) ProtoMessage() {}
 
 func (x *AccountRuntimeChangedEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[55]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4986,7 +5193,7 @@ func (x *AccountRuntimeChangedEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccountRuntimeChangedEffect.ProtoReflect.Descriptor instead.
 func (*AccountRuntimeChangedEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{55}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *AccountRuntimeChangedEffect) GetActive() bool {
@@ -5039,7 +5246,7 @@ type DismissUpgradeNoticeEffect struct {
 
 func (x *DismissUpgradeNoticeEffect) Reset() {
 	*x = DismissUpgradeNoticeEffect{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[56]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5051,7 +5258,7 @@ func (x *DismissUpgradeNoticeEffect) String() string {
 func (*DismissUpgradeNoticeEffect) ProtoMessage() {}
 
 func (x *DismissUpgradeNoticeEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[56]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5064,7 +5271,7 @@ func (x *DismissUpgradeNoticeEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DismissUpgradeNoticeEffect.ProtoReflect.Descriptor instead.
 func (*DismissUpgradeNoticeEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{56}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{58}
 }
 
 type PersistLastServerEffect struct {
@@ -5076,7 +5283,7 @@ type PersistLastServerEffect struct {
 
 func (x *PersistLastServerEffect) Reset() {
 	*x = PersistLastServerEffect{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[57]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5088,7 +5295,7 @@ func (x *PersistLastServerEffect) String() string {
 func (*PersistLastServerEffect) ProtoMessage() {}
 
 func (x *PersistLastServerEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[57]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5101,7 +5308,7 @@ func (x *PersistLastServerEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PersistLastServerEffect.ProtoReflect.Descriptor instead.
 func (*PersistLastServerEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{57}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *PersistLastServerEffect) GetServer() string {
@@ -5256,7 +5463,26 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"\tcan_retry\x18\x14 \x01(\bR\bcanRetry\x12\x12\n" +
 	"\x04busy\x18\x15 \x01(\bR\x04busy\x12G\n" +
 	"\x12remove_old_warning\x18\x16 \x01(\v2\x19.remoteagent.core.v1.TextR\x10removeOldWarning\x12?\n" +
-	"\x06banner\x18\x17 \x01(\v2'.remoteagent.core.v1.SecurityBannerViewR\x06banner\"\x8f\x02\n" +
+	"\x06banner\x18\x17 \x01(\v2'.remoteagent.core.v1.SecurityBannerViewR\x06banner\"\xc6\x01\n" +
+	"\x1aPqUpgradeUnreadyDeviceView\x12\x1b\n" +
+	"\tdevice_id\x18\x01 \x01(\tR\bdeviceId\x12<\n" +
+	"\fdisplay_name\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\vdisplayName\x12.\n" +
+	"\x04kind\x18\x03 \x01(\x0e2\x1a.remoteagent.v1.DeviceKindR\x04kind\x12\x1d\n" +
+	"\n" +
+	"can_remove\x18\x04 \x01(\bR\tcanRemove\"\xad\x03\n" +
+	"\x11PqUpgradeCardView\x12\x18\n" +
+	"\avisible\x18\x01 \x01(\bR\avisible\x12\x1a\n" +
+	"\bupgraded\x18\x02 \x01(\bR\bupgraded\x12+\n" +
+	"\x11relay_unsupported\x18\x03 \x01(\bR\x10relayUnsupported\x121\n" +
+	"\x15blocked_by_pending_op\x18\x04 \x01(\bR\x12blockedByPendingOp\x12\x1f\n" +
+	"\vready_count\x18\x05 \x01(\x05R\n" +
+	"readyCount\x12\x1f\n" +
+	"\vtotal_count\x18\x06 \x01(\x05R\n" +
+	"totalCount\x12X\n" +
+	"\x0funready_devices\x18\a \x03(\v2/.remoteagent.core.v1.PqUpgradeUnreadyDeviceViewR\x0eunreadyDevices\x12*\n" +
+	"\x11can_start_upgrade\x18\b \x01(\bR\x0fcanStartUpgrade\x12:\n" +
+	"\vstatus_text\x18\t \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
+	"statusText\"\x8f\x02\n" +
 	"\x19AccountSecurityBannerView\x12;\n" +
 	"\x04tone\x18\x01 \x01(\x0e2'.remoteagent.core.v1.SecurityBannerToneR\x04tone\x12-\n" +
 	"\x04text\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\x04text\x12H\n" +
@@ -5273,7 +5499,7 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"\x15discard_confirm_title\x18\b \x01(\v2\x19.remoteagent.core.v1.TextR\x13discardConfirmTitle\x12K\n" +
 	"\x14discard_confirm_body\x18\t \x01(\v2\x19.remoteagent.core.v1.TextR\x12discardConfirmBody\x12G\n" +
 	"\x12discard_confirm_ok\x18\n" +
-	" \x01(\v2\x19.remoteagent.core.v1.TextR\x10discardConfirmOk\"\xd3\f\n" +
+	" \x01(\v2\x19.remoteagent.core.v1.TextR\x10discardConfirmOk\"\x9a\r\n" +
 	"\x18AccountSecurityViewModel\x12E\n" +
 	"\asubpage\x18\x01 \x01(\x0e2+.remoteagent.core.v1.AccountSecuritySubpageR\asubpage\x12\x1d\n" +
 	"\n" +
@@ -5300,7 +5526,9 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"\x10overview_banners\x18& \x03(\v2..remoteagent.core.v1.AccountSecurityBannerViewR\x0foverviewBanners\x12B\n" +
 	"\x0frotation_notice\x18' \x01(\v2\x19.remoteagent.core.v1.TextR\x0erotationNotice\x12P\n" +
 	"\n" +
-	"pending_op\x18( \x01(\v21.remoteagent.core.v1.AccountSecurityPendingOpViewR\tpendingOpJ\x04\b\v\x10\fJ\x04\b\f\x10\rJ\x04\b\r\x10\x0eJ\x04\b\x0e\x10\x0fJ\x04\b\x0f\x10\x10J\x04\b\x10\x10\x11J\x04\b\x11\x10\x12J\x04\b\x12\x10\x13J\x04\b\x16\x10\x17J\x04\b\x17\x10\x18J\x04\b\x18\x10\x19J\x04\b\x19\x10\x1aR\x10recovery_pendingR\x18recovery_takeover_bannerR\x11can_veto_recoveryR\x15recovery_status_staleR\vtaking_overR\x15needs_rotation_bannerR\x15pending_remove_bannerR\x16authority_error_bannerR\fpending_kindR\x14can_continue_pendingR\x13can_discard_pendingR\x18discard_requires_confirm\"u\n" +
+	"pending_op\x18( \x01(\v21.remoteagent.core.v1.AccountSecurityPendingOpViewR\tpendingOp\x12E\n" +
+	"\n" +
+	"pq_upgrade\x18) \x01(\v2&.remoteagent.core.v1.PqUpgradeCardViewR\tpqUpgradeJ\x04\b\v\x10\fJ\x04\b\f\x10\rJ\x04\b\r\x10\x0eJ\x04\b\x0e\x10\x0fJ\x04\b\x0f\x10\x10J\x04\b\x10\x10\x11J\x04\b\x11\x10\x12J\x04\b\x12\x10\x13J\x04\b\x16\x10\x17J\x04\b\x17\x10\x18J\x04\b\x18\x10\x19J\x04\b\x19\x10\x1aR\x10recovery_pendingR\x18recovery_takeover_bannerR\x11can_veto_recoveryR\x15recovery_status_staleR\vtaking_overR\x15needs_rotation_bannerR\x15pending_remove_bannerR\x16authority_error_bannerR\fpending_kindR\x14can_continue_pendingR\x13can_discard_pendingR\x18discard_requires_confirm\"u\n" +
 	"\x18HandoffCandidateItemView\x12\x1b\n" +
 	"\tdevice_id\x18\x01 \x01(\tR\bdeviceId\x12<\n" +
 	"\fdisplay_name\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\vdisplayName\"\xf7\x06\n" +
@@ -5423,11 +5651,12 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"\x19AccountSecurityOpenAction\x12E\n" +
 	"\asubpage\x18\x01 \x01(\x0e2+.remoteagent.core.v1.AccountSecuritySubpageR\asubpage\"\x1c\n" +
 	"\x1aAccountSecurityCloseAction\"\x15\n" +
-	"\x13ExternalLogoutEvent\"\xb6\x01\n" +
+	"\x13ExternalLogoutEvent\"\xd3\x01\n" +
 	"\x15AccountSecurityAction\x12B\n" +
 	"\x04kind\x18\x01 \x01(\x0e2..remoteagent.core.v1.AccountSecurityActionKindR\x04kind\x12E\n" +
 	"\asubpage\x18\x02 \x01(\x0e2+.remoteagent.core.v1.AccountSecuritySubpageR\asubpage\x12\x12\n" +
-	"\x04flag\x18\x03 \x01(\bR\x04flag\"\xae\x01\n" +
+	"\x04flag\x18\x03 \x01(\bR\x04flag\x12\x1b\n" +
+	"\tdevice_id\x18\x04 \x01(\tR\bdeviceId\"\xae\x01\n" +
 	"\rHandoffAction\x12:\n" +
 	"\x04kind\x18\x01 \x01(\x0e2&.remoteagent.core.v1.HandoffActionKindR\x04kind\x12(\n" +
 	"\x10target_device_id\x18\x02 \x01(\tR\x0etargetDeviceId\x12\x12\n" +
@@ -5512,12 +5741,13 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"\x19ADD_DEVICE_STEP_APPROVING\x10\x06\x12\x1e\n" +
 	"\x1aADD_DEVICE_STEP_DELIVERING\x10\a\x12\x18\n" +
 	"\x14ADD_DEVICE_STEP_DONE\x10\b\x12\x1a\n" +
-	"\x16ADD_DEVICE_STEP_FAILED\x10\t*\xc0\x01\n" +
+	"\x16ADD_DEVICE_STEP_FAILED\x10\t*\xe9\x01\n" +
 	"\x16AccountSecuritySubpage\x12(\n" +
 	"$ACCOUNT_SECURITY_SUBPAGE_UNSPECIFIED\x10\x00\x12%\n" +
 	"!ACCOUNT_SECURITY_SUBPAGE_OVERVIEW\x10\x01\x12'\n" +
 	"#ACCOUNT_SECURITY_SUBPAGE_PENDING_OP\x10\x02\x12,\n" +
-	"(ACCOUNT_SECURITY_SUBPAGE_ROTATE_RECOVERY\x10\x03*\xb8\x01\n" +
+	"(ACCOUNT_SECURITY_SUBPAGE_ROTATE_RECOVERY\x10\x03\x12'\n" +
+	"#ACCOUNT_SECURITY_SUBPAGE_UPGRADE_PQ\x10\x04*\xb8\x01\n" +
 	"\x1bAccountSecurityBannerAction\x12'\n" +
 	"#ACCOUNT_SECURITY_BANNER_ACTION_NONE\x10\x00\x127\n" +
 	"3ACCOUNT_SECURITY_BANNER_ACTION_OPEN_ROTATE_RECOVERY\x10\x01\x127\n" +
@@ -5559,7 +5789,7 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	".ADD_DEVICE_ACTION_KIND_TOGGLE_REMOVE_CANDIDATE\x10\x03\x12\"\n" +
 	"\x1eADD_DEVICE_ACTION_KIND_APPROVE\x10\x04\x12!\n" +
 	"\x1dADD_DEVICE_ACTION_KIND_CANCEL\x10\x05\x12 \n" +
-	"\x1cADD_DEVICE_ACTION_KIND_RETRY\x10\x06*\x86\x04\n" +
+	"\x1cADD_DEVICE_ACTION_KIND_RETRY\x10\x06*\xdf\x05\n" +
 	"\x19AccountSecurityActionKind\x12,\n" +
 	"(ACCOUNT_SECURITY_ACTION_KIND_UNSPECIFIED\x10\x00\x12,\n" +
 	"(ACCOUNT_SECURITY_ACTION_KIND_SET_SUBPAGE\x10\x01\x12(\n" +
@@ -5570,7 +5800,12 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"-ACCOUNT_SECURITY_ACTION_KIND_PREPARE_ROTATION\x10\x06\x123\n" +
 	"/ACCOUNT_SECURITY_ACTION_KIND_SET_ROTATION_SAVED\x10\a\x121\n" +
 	"-ACCOUNT_SECURITY_ACTION_KIND_PUBLISH_ROTATION\x10\b\x125\n" +
-	"1ACCOUNT_SECURITY_ACTION_KIND_RETRY_PENDING_REMOVE\x10\t*\xa4\x03\n" +
+	"1ACCOUNT_SECURITY_ACTION_KIND_RETRY_PENDING_REMOVE\x10\t\x123\n" +
+	"/ACCOUNT_SECURITY_ACTION_KIND_PREPARE_PQ_UPGRADE\x10\n" +
+	"\x125\n" +
+	"1ACCOUNT_SECURITY_ACTION_KIND_SET_PQ_UPGRADE_SAVED\x10\v\x123\n" +
+	"/ACCOUNT_SECURITY_ACTION_KIND_PUBLISH_PQ_UPGRADE\x10\f\x126\n" +
+	"2ACCOUNT_SECURITY_ACTION_KIND_REMOVE_UNREADY_DEVICE\x10\r*\xa4\x03\n" +
 	"\x11HandoffActionKind\x12#\n" +
 	"\x1fHANDOFF_ACTION_KIND_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18HANDOFF_ACTION_KIND_OPEN\x10\x01\x12*\n" +
@@ -5597,7 +5832,7 @@ func file_remoteagent_core_v1_security_view_proto_rawDescGZIP() []byte {
 }
 
 var file_remoteagent_core_v1_security_view_proto_enumTypes = make([]protoimpl.EnumInfo, 18)
-var file_remoteagent_core_v1_security_view_proto_msgTypes = make([]protoimpl.MessageInfo, 58)
+var file_remoteagent_core_v1_security_view_proto_msgTypes = make([]protoimpl.MessageInfo, 60)
 var file_remoteagent_core_v1_security_view_proto_goTypes = []any{
 	(SecurityBannerTone)(0),                   // 0: remoteagent.core.v1.SecurityBannerTone
 	(SecurityBannerAction)(0),                 // 1: remoteagent.core.v1.SecurityBannerAction
@@ -5635,59 +5870,61 @@ var file_remoteagent_core_v1_security_view_proto_goTypes = []any{
 	(*OnboardingViewModel)(nil),               // 33: remoteagent.core.v1.OnboardingViewModel
 	(*PairingCandidateItemView)(nil),          // 34: remoteagent.core.v1.PairingCandidateItemView
 	(*AddDeviceViewModel)(nil),                // 35: remoteagent.core.v1.AddDeviceViewModel
-	(*AccountSecurityBannerView)(nil),         // 36: remoteagent.core.v1.AccountSecurityBannerView
-	(*AccountSecurityPendingOpView)(nil),      // 37: remoteagent.core.v1.AccountSecurityPendingOpView
-	(*AccountSecurityViewModel)(nil),          // 38: remoteagent.core.v1.AccountSecurityViewModel
-	(*HandoffCandidateItemView)(nil),          // 39: remoteagent.core.v1.HandoffCandidateItemView
-	(*HandoffViewModel)(nil),                  // 40: remoteagent.core.v1.HandoffViewModel
-	(*ExitConfirmView)(nil),                   // 41: remoteagent.core.v1.ExitConfirmView
-	(*ClientInitEvent)(nil),                   // 42: remoteagent.core.v1.ClientInitEvent
-	(*StoragePersistResultEvent)(nil),         // 43: remoteagent.core.v1.StoragePersistResultEvent
-	(*PushUnregisteredEvent)(nil),             // 44: remoteagent.core.v1.PushUnregisteredEvent
-	(*AccountCachesClearedEvent)(nil),         // 45: remoteagent.core.v1.AccountCachesClearedEvent
-	(*AppRootRetryBootstrapAction)(nil),       // 46: remoteagent.core.v1.AppRootRetryBootstrapAction
-	(*AppRootVerifyPendingOpAction)(nil),      // 47: remoteagent.core.v1.AppRootVerifyPendingOpAction
-	(*AppRootDismissUpgradeNoticeAction)(nil), // 48: remoteagent.core.v1.AppRootDismissUpgradeNoticeAction
-	(*OnboardingSetModeAction)(nil),           // 49: remoteagent.core.v1.OnboardingSetModeAction
-	(*OnboardingCreateEditAction)(nil),        // 50: remoteagent.core.v1.OnboardingCreateEditAction
-	(*OnboardingCreateSubmitAction)(nil),      // 51: remoteagent.core.v1.OnboardingCreateSubmitAction
-	(*OnboardingJoinEditAction)(nil),          // 52: remoteagent.core.v1.OnboardingJoinEditAction
-	(*OnboardingJoinSubmitAction)(nil),        // 53: remoteagent.core.v1.OnboardingJoinSubmitAction
-	(*OnboardingJoinConfirmSasAction)(nil),    // 54: remoteagent.core.v1.OnboardingJoinConfirmSasAction
-	(*OnboardingJoinCancelAction)(nil),        // 55: remoteagent.core.v1.OnboardingJoinCancelAction
-	(*OnboardingJoinBannerAction)(nil),        // 56: remoteagent.core.v1.OnboardingJoinBannerAction
-	(*OnboardingRecoveryEditAction)(nil),      // 57: remoteagent.core.v1.OnboardingRecoveryEditAction
-	(*OnboardingRecoveryAction)(nil),          // 58: remoteagent.core.v1.OnboardingRecoveryAction
-	(*AddDeviceOpenAction)(nil),               // 59: remoteagent.core.v1.AddDeviceOpenAction
-	(*AddDeviceCloseAction)(nil),              // 60: remoteagent.core.v1.AddDeviceCloseAction
-	(*AddDeviceAction)(nil),                   // 61: remoteagent.core.v1.AddDeviceAction
-	(*AccountSecurityOpenAction)(nil),         // 62: remoteagent.core.v1.AccountSecurityOpenAction
-	(*AccountSecurityCloseAction)(nil),        // 63: remoteagent.core.v1.AccountSecurityCloseAction
-	(*ExternalLogoutEvent)(nil),               // 64: remoteagent.core.v1.ExternalLogoutEvent
-	(*AccountSecurityAction)(nil),             // 65: remoteagent.core.v1.AccountSecurityAction
-	(*HandoffAction)(nil),                     // 66: remoteagent.core.v1.HandoffAction
-	(*ExitRequestAction)(nil),                 // 67: remoteagent.core.v1.ExitRequestAction
-	(*ExitConfirmAction)(nil),                 // 68: remoteagent.core.v1.ExitConfirmAction
-	(*DeleteAccountAction)(nil),               // 69: remoteagent.core.v1.DeleteAccountAction
-	(*RequestStoragePersistEffect)(nil),       // 70: remoteagent.core.v1.RequestStoragePersistEffect
-	(*UnregisterPushOnExitEffect)(nil),        // 71: remoteagent.core.v1.UnregisterPushOnExitEffect
-	(*ClearAccountCachesEffect)(nil),          // 72: remoteagent.core.v1.ClearAccountCachesEffect
-	(*AccountRuntimeChangedEffect)(nil),       // 73: remoteagent.core.v1.AccountRuntimeChangedEffect
-	(*DismissUpgradeNoticeEffect)(nil),        // 74: remoteagent.core.v1.DismissUpgradeNoticeEffect
-	(*PersistLastServerEffect)(nil),           // 75: remoteagent.core.v1.PersistLastServerEffect
-	(*Text)(nil),                              // 76: remoteagent.core.v1.Text
-	(v1.DeviceKind)(0),                        // 77: remoteagent.v1.DeviceKind
+	(*PqUpgradeUnreadyDeviceView)(nil),        // 36: remoteagent.core.v1.PqUpgradeUnreadyDeviceView
+	(*PqUpgradeCardView)(nil),                 // 37: remoteagent.core.v1.PqUpgradeCardView
+	(*AccountSecurityBannerView)(nil),         // 38: remoteagent.core.v1.AccountSecurityBannerView
+	(*AccountSecurityPendingOpView)(nil),      // 39: remoteagent.core.v1.AccountSecurityPendingOpView
+	(*AccountSecurityViewModel)(nil),          // 40: remoteagent.core.v1.AccountSecurityViewModel
+	(*HandoffCandidateItemView)(nil),          // 41: remoteagent.core.v1.HandoffCandidateItemView
+	(*HandoffViewModel)(nil),                  // 42: remoteagent.core.v1.HandoffViewModel
+	(*ExitConfirmView)(nil),                   // 43: remoteagent.core.v1.ExitConfirmView
+	(*ClientInitEvent)(nil),                   // 44: remoteagent.core.v1.ClientInitEvent
+	(*StoragePersistResultEvent)(nil),         // 45: remoteagent.core.v1.StoragePersistResultEvent
+	(*PushUnregisteredEvent)(nil),             // 46: remoteagent.core.v1.PushUnregisteredEvent
+	(*AccountCachesClearedEvent)(nil),         // 47: remoteagent.core.v1.AccountCachesClearedEvent
+	(*AppRootRetryBootstrapAction)(nil),       // 48: remoteagent.core.v1.AppRootRetryBootstrapAction
+	(*AppRootVerifyPendingOpAction)(nil),      // 49: remoteagent.core.v1.AppRootVerifyPendingOpAction
+	(*AppRootDismissUpgradeNoticeAction)(nil), // 50: remoteagent.core.v1.AppRootDismissUpgradeNoticeAction
+	(*OnboardingSetModeAction)(nil),           // 51: remoteagent.core.v1.OnboardingSetModeAction
+	(*OnboardingCreateEditAction)(nil),        // 52: remoteagent.core.v1.OnboardingCreateEditAction
+	(*OnboardingCreateSubmitAction)(nil),      // 53: remoteagent.core.v1.OnboardingCreateSubmitAction
+	(*OnboardingJoinEditAction)(nil),          // 54: remoteagent.core.v1.OnboardingJoinEditAction
+	(*OnboardingJoinSubmitAction)(nil),        // 55: remoteagent.core.v1.OnboardingJoinSubmitAction
+	(*OnboardingJoinConfirmSasAction)(nil),    // 56: remoteagent.core.v1.OnboardingJoinConfirmSasAction
+	(*OnboardingJoinCancelAction)(nil),        // 57: remoteagent.core.v1.OnboardingJoinCancelAction
+	(*OnboardingJoinBannerAction)(nil),        // 58: remoteagent.core.v1.OnboardingJoinBannerAction
+	(*OnboardingRecoveryEditAction)(nil),      // 59: remoteagent.core.v1.OnboardingRecoveryEditAction
+	(*OnboardingRecoveryAction)(nil),          // 60: remoteagent.core.v1.OnboardingRecoveryAction
+	(*AddDeviceOpenAction)(nil),               // 61: remoteagent.core.v1.AddDeviceOpenAction
+	(*AddDeviceCloseAction)(nil),              // 62: remoteagent.core.v1.AddDeviceCloseAction
+	(*AddDeviceAction)(nil),                   // 63: remoteagent.core.v1.AddDeviceAction
+	(*AccountSecurityOpenAction)(nil),         // 64: remoteagent.core.v1.AccountSecurityOpenAction
+	(*AccountSecurityCloseAction)(nil),        // 65: remoteagent.core.v1.AccountSecurityCloseAction
+	(*ExternalLogoutEvent)(nil),               // 66: remoteagent.core.v1.ExternalLogoutEvent
+	(*AccountSecurityAction)(nil),             // 67: remoteagent.core.v1.AccountSecurityAction
+	(*HandoffAction)(nil),                     // 68: remoteagent.core.v1.HandoffAction
+	(*ExitRequestAction)(nil),                 // 69: remoteagent.core.v1.ExitRequestAction
+	(*ExitConfirmAction)(nil),                 // 70: remoteagent.core.v1.ExitConfirmAction
+	(*DeleteAccountAction)(nil),               // 71: remoteagent.core.v1.DeleteAccountAction
+	(*RequestStoragePersistEffect)(nil),       // 72: remoteagent.core.v1.RequestStoragePersistEffect
+	(*UnregisterPushOnExitEffect)(nil),        // 73: remoteagent.core.v1.UnregisterPushOnExitEffect
+	(*ClearAccountCachesEffect)(nil),          // 74: remoteagent.core.v1.ClearAccountCachesEffect
+	(*AccountRuntimeChangedEffect)(nil),       // 75: remoteagent.core.v1.AccountRuntimeChangedEffect
+	(*DismissUpgradeNoticeEffect)(nil),        // 76: remoteagent.core.v1.DismissUpgradeNoticeEffect
+	(*PersistLastServerEffect)(nil),           // 77: remoteagent.core.v1.PersistLastServerEffect
+	(*Text)(nil),                              // 78: remoteagent.core.v1.Text
+	(v1.DeviceKind)(0),                        // 79: remoteagent.v1.DeviceKind
 }
 var file_remoteagent_core_v1_security_view_proto_depIdxs = []int32{
 	0,  // 0: remoteagent.core.v1.SecurityBannerView.tone:type_name -> remoteagent.core.v1.SecurityBannerTone
-	76, // 1: remoteagent.core.v1.SecurityBannerView.text:type_name -> remoteagent.core.v1.Text
+	78, // 1: remoteagent.core.v1.SecurityBannerView.text:type_name -> remoteagent.core.v1.Text
 	1,  // 2: remoteagent.core.v1.SecurityBannerView.action:type_name -> remoteagent.core.v1.SecurityBannerAction
-	76, // 3: remoteagent.core.v1.SecurityBannerView.action_label:type_name -> remoteagent.core.v1.Text
-	76, // 4: remoteagent.core.v1.BootstrapErrorView.message:type_name -> remoteagent.core.v1.Text
-	76, // 5: remoteagent.core.v1.RemovedDeviceView.verify_result_text:type_name -> remoteagent.core.v1.Text
-	76, // 6: remoteagent.core.v1.RemovedDeviceView.title:type_name -> remoteagent.core.v1.Text
-	76, // 7: remoteagent.core.v1.RemovedDeviceView.body:type_name -> remoteagent.core.v1.Text
-	76, // 8: remoteagent.core.v1.RemovedDeviceView.verify_pending_label:type_name -> remoteagent.core.v1.Text
+	78, // 3: remoteagent.core.v1.SecurityBannerView.action_label:type_name -> remoteagent.core.v1.Text
+	78, // 4: remoteagent.core.v1.BootstrapErrorView.message:type_name -> remoteagent.core.v1.Text
+	78, // 5: remoteagent.core.v1.RemovedDeviceView.verify_result_text:type_name -> remoteagent.core.v1.Text
+	78, // 6: remoteagent.core.v1.RemovedDeviceView.title:type_name -> remoteagent.core.v1.Text
+	78, // 7: remoteagent.core.v1.RemovedDeviceView.body:type_name -> remoteagent.core.v1.Text
+	78, // 8: remoteagent.core.v1.RemovedDeviceView.verify_pending_label:type_name -> remoteagent.core.v1.Text
 	2,  // 9: remoteagent.core.v1.AppRootViewModel.stage:type_name -> remoteagent.core.v1.AppRootStage
 	25, // 10: remoteagent.core.v1.AppRootViewModel.bootstrap_error:type_name -> remoteagent.core.v1.BootstrapErrorView
 	26, // 11: remoteagent.core.v1.AppRootViewModel.retained_denied:type_name -> remoteagent.core.v1.RetainedDeniedView
@@ -5697,76 +5934,81 @@ var file_remoteagent_core_v1_security_view_proto_depIdxs = []int32{
 	24, // 15: remoteagent.core.v1.CreateAccountView.banner:type_name -> remoteagent.core.v1.SecurityBannerView
 	5,  // 16: remoteagent.core.v1.JoinPairingView.step:type_name -> remoteagent.core.v1.JoinPairingStep
 	24, // 17: remoteagent.core.v1.JoinPairingView.banner:type_name -> remoteagent.core.v1.SecurityBannerView
-	76, // 18: remoteagent.core.v1.JoinPairingView.primary_action_label:type_name -> remoteagent.core.v1.Text
+	78, // 18: remoteagent.core.v1.JoinPairingView.primary_action_label:type_name -> remoteagent.core.v1.Text
 	6,  // 19: remoteagent.core.v1.EmergencyRecoveryView.phase:type_name -> remoteagent.core.v1.SecurityRecoveryPhase
-	76, // 20: remoteagent.core.v1.EmergencyRecoveryView.status_hint_text:type_name -> remoteagent.core.v1.Text
+	78, // 20: remoteagent.core.v1.EmergencyRecoveryView.status_hint_text:type_name -> remoteagent.core.v1.Text
 	24, // 21: remoteagent.core.v1.EmergencyRecoveryView.banner:type_name -> remoteagent.core.v1.SecurityBannerView
 	0,  // 22: remoteagent.core.v1.EmergencyRecoveryView.status_tone:type_name -> remoteagent.core.v1.SecurityBannerTone
-	76, // 23: remoteagent.core.v1.EmergencyRecoveryView.backup_status_text:type_name -> remoteagent.core.v1.Text
+	78, // 23: remoteagent.core.v1.EmergencyRecoveryView.backup_status_text:type_name -> remoteagent.core.v1.Text
 	14, // 24: remoteagent.core.v1.EmergencyRecoveryView.primary_action:type_name -> remoteagent.core.v1.OnboardingRecoveryActionKind
-	76, // 25: remoteagent.core.v1.EmergencyRecoveryView.primary_action_label:type_name -> remoteagent.core.v1.Text
+	78, // 25: remoteagent.core.v1.EmergencyRecoveryView.primary_action_label:type_name -> remoteagent.core.v1.Text
 	14, // 26: remoteagent.core.v1.EmergencyRecoveryView.secondary_action:type_name -> remoteagent.core.v1.OnboardingRecoveryActionKind
-	76, // 27: remoteagent.core.v1.EmergencyRecoveryView.secondary_action_label:type_name -> remoteagent.core.v1.Text
+	78, // 27: remoteagent.core.v1.EmergencyRecoveryView.secondary_action_label:type_name -> remoteagent.core.v1.Text
 	3,  // 28: remoteagent.core.v1.OnboardingViewModel.mode:type_name -> remoteagent.core.v1.OnboardingMode
 	30, // 29: remoteagent.core.v1.OnboardingViewModel.create:type_name -> remoteagent.core.v1.CreateAccountView
 	31, // 30: remoteagent.core.v1.OnboardingViewModel.join:type_name -> remoteagent.core.v1.JoinPairingView
 	32, // 31: remoteagent.core.v1.OnboardingViewModel.recovery:type_name -> remoteagent.core.v1.EmergencyRecoveryView
-	76, // 32: remoteagent.core.v1.PairingCandidateItemView.subtitle:type_name -> remoteagent.core.v1.Text
+	78, // 32: remoteagent.core.v1.PairingCandidateItemView.subtitle:type_name -> remoteagent.core.v1.Text
 	7,  // 33: remoteagent.core.v1.AddDeviceViewModel.step:type_name -> remoteagent.core.v1.AddDeviceStep
-	76, // 34: remoteagent.core.v1.AddDeviceViewModel.replaces_machine_name:type_name -> remoteagent.core.v1.Text
-	76, // 35: remoteagent.core.v1.AddDeviceViewModel.non_manager_hint:type_name -> remoteagent.core.v1.Text
-	76, // 36: remoteagent.core.v1.AddDeviceViewModel.valid_until_text:type_name -> remoteagent.core.v1.Text
-	77, // 37: remoteagent.core.v1.AddDeviceViewModel.joiner_kind:type_name -> remoteagent.v1.DeviceKind
-	76, // 38: remoteagent.core.v1.AddDeviceViewModel.replace_old_label:type_name -> remoteagent.core.v1.Text
-	76, // 39: remoteagent.core.v1.AddDeviceViewModel.replace_old_hint:type_name -> remoteagent.core.v1.Text
+	78, // 34: remoteagent.core.v1.AddDeviceViewModel.replaces_machine_name:type_name -> remoteagent.core.v1.Text
+	78, // 35: remoteagent.core.v1.AddDeviceViewModel.non_manager_hint:type_name -> remoteagent.core.v1.Text
+	78, // 36: remoteagent.core.v1.AddDeviceViewModel.valid_until_text:type_name -> remoteagent.core.v1.Text
+	79, // 37: remoteagent.core.v1.AddDeviceViewModel.joiner_kind:type_name -> remoteagent.v1.DeviceKind
+	78, // 38: remoteagent.core.v1.AddDeviceViewModel.replace_old_label:type_name -> remoteagent.core.v1.Text
+	78, // 39: remoteagent.core.v1.AddDeviceViewModel.replace_old_hint:type_name -> remoteagent.core.v1.Text
 	34, // 40: remoteagent.core.v1.AddDeviceViewModel.replacement_candidates:type_name -> remoteagent.core.v1.PairingCandidateItemView
-	76, // 41: remoteagent.core.v1.AddDeviceViewModel.remove_old_warning:type_name -> remoteagent.core.v1.Text
+	78, // 41: remoteagent.core.v1.AddDeviceViewModel.remove_old_warning:type_name -> remoteagent.core.v1.Text
 	24, // 42: remoteagent.core.v1.AddDeviceViewModel.banner:type_name -> remoteagent.core.v1.SecurityBannerView
-	0,  // 43: remoteagent.core.v1.AccountSecurityBannerView.tone:type_name -> remoteagent.core.v1.SecurityBannerTone
-	76, // 44: remoteagent.core.v1.AccountSecurityBannerView.text:type_name -> remoteagent.core.v1.Text
-	9,  // 45: remoteagent.core.v1.AccountSecurityBannerView.action:type_name -> remoteagent.core.v1.AccountSecurityBannerAction
-	76, // 46: remoteagent.core.v1.AccountSecurityBannerView.action_label:type_name -> remoteagent.core.v1.Text
-	76, // 47: remoteagent.core.v1.AccountSecurityPendingOpView.description:type_name -> remoteagent.core.v1.Text
-	76, // 48: remoteagent.core.v1.AccountSecurityPendingOpView.continue_label:type_name -> remoteagent.core.v1.Text
-	76, // 49: remoteagent.core.v1.AccountSecurityPendingOpView.discard_label:type_name -> remoteagent.core.v1.Text
-	76, // 50: remoteagent.core.v1.AccountSecurityPendingOpView.discard_confirm_title:type_name -> remoteagent.core.v1.Text
-	76, // 51: remoteagent.core.v1.AccountSecurityPendingOpView.discard_confirm_body:type_name -> remoteagent.core.v1.Text
-	76, // 52: remoteagent.core.v1.AccountSecurityPendingOpView.discard_confirm_ok:type_name -> remoteagent.core.v1.Text
-	8,  // 53: remoteagent.core.v1.AccountSecurityViewModel.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
-	76, // 54: remoteagent.core.v1.AccountSecurityViewModel.manager_display:type_name -> remoteagent.core.v1.Text
-	76, // 55: remoteagent.core.v1.AccountSecurityViewModel.lease_expiry_text:type_name -> remoteagent.core.v1.Text
-	76, // 56: remoteagent.core.v1.AccountSecurityViewModel.lease_renewal_advice:type_name -> remoteagent.core.v1.Text
-	76, // 57: remoteagent.core.v1.AccountSecurityViewModel.success_notice:type_name -> remoteagent.core.v1.Text
-	24, // 58: remoteagent.core.v1.AccountSecurityViewModel.error_banner:type_name -> remoteagent.core.v1.SecurityBannerView
-	76, // 59: remoteagent.core.v1.AccountSecurityViewModel.delete_account_error:type_name -> remoteagent.core.v1.Text
-	36, // 60: remoteagent.core.v1.AccountSecurityViewModel.overview_banners:type_name -> remoteagent.core.v1.AccountSecurityBannerView
-	76, // 61: remoteagent.core.v1.AccountSecurityViewModel.rotation_notice:type_name -> remoteagent.core.v1.Text
-	37, // 62: remoteagent.core.v1.AccountSecurityViewModel.pending_op:type_name -> remoteagent.core.v1.AccountSecurityPendingOpView
-	76, // 63: remoteagent.core.v1.HandoffCandidateItemView.display_name:type_name -> remoteagent.core.v1.Text
-	10, // 64: remoteagent.core.v1.HandoffViewModel.role:type_name -> remoteagent.core.v1.HandoffRole
-	39, // 65: remoteagent.core.v1.HandoffViewModel.candidates:type_name -> remoteagent.core.v1.HandoffCandidateItemView
-	76, // 66: remoteagent.core.v1.HandoffViewModel.confirm_dialog_body:type_name -> remoteagent.core.v1.Text
-	76, // 67: remoteagent.core.v1.HandoffViewModel.message_banner:type_name -> remoteagent.core.v1.Text
-	24, // 68: remoteagent.core.v1.HandoffViewModel.error_banner:type_name -> remoteagent.core.v1.SecurityBannerView
-	11, // 69: remoteagent.core.v1.ExitConfirmView.intent:type_name -> remoteagent.core.v1.ExitIntentKind
-	12, // 70: remoteagent.core.v1.ExitConfirmView.step:type_name -> remoteagent.core.v1.ExitConfirmStep
-	76, // 71: remoteagent.core.v1.ExitConfirmView.warning_body:type_name -> remoteagent.core.v1.Text
-	76, // 72: remoteagent.core.v1.ExitConfirmView.title:type_name -> remoteagent.core.v1.Text
-	76, // 73: remoteagent.core.v1.ExitConfirmView.confirm_label:type_name -> remoteagent.core.v1.Text
-	13, // 74: remoteagent.core.v1.ClientInitEvent.exit_push_unregister_mode:type_name -> remoteagent.core.v1.ExitPushUnregisterMode
-	3,  // 75: remoteagent.core.v1.OnboardingSetModeAction.mode:type_name -> remoteagent.core.v1.OnboardingMode
-	14, // 76: remoteagent.core.v1.OnboardingRecoveryAction.kind:type_name -> remoteagent.core.v1.OnboardingRecoveryActionKind
-	15, // 77: remoteagent.core.v1.AddDeviceAction.kind:type_name -> remoteagent.core.v1.AddDeviceActionKind
-	8,  // 78: remoteagent.core.v1.AccountSecurityOpenAction.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
-	16, // 79: remoteagent.core.v1.AccountSecurityAction.kind:type_name -> remoteagent.core.v1.AccountSecurityActionKind
-	8,  // 80: remoteagent.core.v1.AccountSecurityAction.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
-	17, // 81: remoteagent.core.v1.HandoffAction.kind:type_name -> remoteagent.core.v1.HandoffActionKind
-	11, // 82: remoteagent.core.v1.ExitRequestAction.intent:type_name -> remoteagent.core.v1.ExitIntentKind
-	83, // [83:83] is the sub-list for method output_type
-	83, // [83:83] is the sub-list for method input_type
-	83, // [83:83] is the sub-list for extension type_name
-	83, // [83:83] is the sub-list for extension extendee
-	0,  // [0:83] is the sub-list for field type_name
+	78, // 43: remoteagent.core.v1.PqUpgradeUnreadyDeviceView.display_name:type_name -> remoteagent.core.v1.Text
+	79, // 44: remoteagent.core.v1.PqUpgradeUnreadyDeviceView.kind:type_name -> remoteagent.v1.DeviceKind
+	36, // 45: remoteagent.core.v1.PqUpgradeCardView.unready_devices:type_name -> remoteagent.core.v1.PqUpgradeUnreadyDeviceView
+	78, // 46: remoteagent.core.v1.PqUpgradeCardView.status_text:type_name -> remoteagent.core.v1.Text
+	0,  // 47: remoteagent.core.v1.AccountSecurityBannerView.tone:type_name -> remoteagent.core.v1.SecurityBannerTone
+	78, // 48: remoteagent.core.v1.AccountSecurityBannerView.text:type_name -> remoteagent.core.v1.Text
+	9,  // 49: remoteagent.core.v1.AccountSecurityBannerView.action:type_name -> remoteagent.core.v1.AccountSecurityBannerAction
+	78, // 50: remoteagent.core.v1.AccountSecurityBannerView.action_label:type_name -> remoteagent.core.v1.Text
+	78, // 51: remoteagent.core.v1.AccountSecurityPendingOpView.description:type_name -> remoteagent.core.v1.Text
+	78, // 52: remoteagent.core.v1.AccountSecurityPendingOpView.continue_label:type_name -> remoteagent.core.v1.Text
+	78, // 53: remoteagent.core.v1.AccountSecurityPendingOpView.discard_label:type_name -> remoteagent.core.v1.Text
+	78, // 54: remoteagent.core.v1.AccountSecurityPendingOpView.discard_confirm_title:type_name -> remoteagent.core.v1.Text
+	78, // 55: remoteagent.core.v1.AccountSecurityPendingOpView.discard_confirm_body:type_name -> remoteagent.core.v1.Text
+	78, // 56: remoteagent.core.v1.AccountSecurityPendingOpView.discard_confirm_ok:type_name -> remoteagent.core.v1.Text
+	8,  // 57: remoteagent.core.v1.AccountSecurityViewModel.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
+	78, // 58: remoteagent.core.v1.AccountSecurityViewModel.manager_display:type_name -> remoteagent.core.v1.Text
+	78, // 59: remoteagent.core.v1.AccountSecurityViewModel.lease_expiry_text:type_name -> remoteagent.core.v1.Text
+	78, // 60: remoteagent.core.v1.AccountSecurityViewModel.lease_renewal_advice:type_name -> remoteagent.core.v1.Text
+	78, // 61: remoteagent.core.v1.AccountSecurityViewModel.success_notice:type_name -> remoteagent.core.v1.Text
+	24, // 62: remoteagent.core.v1.AccountSecurityViewModel.error_banner:type_name -> remoteagent.core.v1.SecurityBannerView
+	78, // 63: remoteagent.core.v1.AccountSecurityViewModel.delete_account_error:type_name -> remoteagent.core.v1.Text
+	38, // 64: remoteagent.core.v1.AccountSecurityViewModel.overview_banners:type_name -> remoteagent.core.v1.AccountSecurityBannerView
+	78, // 65: remoteagent.core.v1.AccountSecurityViewModel.rotation_notice:type_name -> remoteagent.core.v1.Text
+	39, // 66: remoteagent.core.v1.AccountSecurityViewModel.pending_op:type_name -> remoteagent.core.v1.AccountSecurityPendingOpView
+	37, // 67: remoteagent.core.v1.AccountSecurityViewModel.pq_upgrade:type_name -> remoteagent.core.v1.PqUpgradeCardView
+	78, // 68: remoteagent.core.v1.HandoffCandidateItemView.display_name:type_name -> remoteagent.core.v1.Text
+	10, // 69: remoteagent.core.v1.HandoffViewModel.role:type_name -> remoteagent.core.v1.HandoffRole
+	41, // 70: remoteagent.core.v1.HandoffViewModel.candidates:type_name -> remoteagent.core.v1.HandoffCandidateItemView
+	78, // 71: remoteagent.core.v1.HandoffViewModel.confirm_dialog_body:type_name -> remoteagent.core.v1.Text
+	78, // 72: remoteagent.core.v1.HandoffViewModel.message_banner:type_name -> remoteagent.core.v1.Text
+	24, // 73: remoteagent.core.v1.HandoffViewModel.error_banner:type_name -> remoteagent.core.v1.SecurityBannerView
+	11, // 74: remoteagent.core.v1.ExitConfirmView.intent:type_name -> remoteagent.core.v1.ExitIntentKind
+	12, // 75: remoteagent.core.v1.ExitConfirmView.step:type_name -> remoteagent.core.v1.ExitConfirmStep
+	78, // 76: remoteagent.core.v1.ExitConfirmView.warning_body:type_name -> remoteagent.core.v1.Text
+	78, // 77: remoteagent.core.v1.ExitConfirmView.title:type_name -> remoteagent.core.v1.Text
+	78, // 78: remoteagent.core.v1.ExitConfirmView.confirm_label:type_name -> remoteagent.core.v1.Text
+	13, // 79: remoteagent.core.v1.ClientInitEvent.exit_push_unregister_mode:type_name -> remoteagent.core.v1.ExitPushUnregisterMode
+	3,  // 80: remoteagent.core.v1.OnboardingSetModeAction.mode:type_name -> remoteagent.core.v1.OnboardingMode
+	14, // 81: remoteagent.core.v1.OnboardingRecoveryAction.kind:type_name -> remoteagent.core.v1.OnboardingRecoveryActionKind
+	15, // 82: remoteagent.core.v1.AddDeviceAction.kind:type_name -> remoteagent.core.v1.AddDeviceActionKind
+	8,  // 83: remoteagent.core.v1.AccountSecurityOpenAction.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
+	16, // 84: remoteagent.core.v1.AccountSecurityAction.kind:type_name -> remoteagent.core.v1.AccountSecurityActionKind
+	8,  // 85: remoteagent.core.v1.AccountSecurityAction.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
+	17, // 86: remoteagent.core.v1.HandoffAction.kind:type_name -> remoteagent.core.v1.HandoffActionKind
+	11, // 87: remoteagent.core.v1.ExitRequestAction.intent:type_name -> remoteagent.core.v1.ExitIntentKind
+	88, // [88:88] is the sub-list for method output_type
+	88, // [88:88] is the sub-list for method input_type
+	88, // [88:88] is the sub-list for extension type_name
+	88, // [88:88] is the sub-list for extension extendee
+	0,  // [0:88] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_security_view_proto_init() }
@@ -5781,7 +6023,7 @@ func file_remoteagent_core_v1_security_view_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_remoteagent_core_v1_security_view_proto_rawDesc), len(file_remoteagent_core_v1_security_view_proto_rawDesc)),
 			NumEnums:      18,
-			NumMessages:   58,
+			NumMessages:   60,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -98,4 +98,15 @@ public interface RegisterDeviceRequestOrBuilder extends
    * @return The protocolVersion.
    */
   int getProtocolVersion();
+
+  /**
+   * <pre>
+   * ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval"), required when
+   * the account's current security head is PQ (StateVersionPQ).
+   * </pre>
+   *
+   * <code>bytes approval_pq_signature = 8 [json_name = "approvalPqSignature"];</code>
+   * @return The approvalPqSignature.
+   */
+  com.google.protobuf.ByteString getApprovalPqSignature();
 }

@@ -44,4 +44,24 @@ public interface SecurityKeySignEffectOrBuilder extends
    * @return The message.
    */
   com.google.protobuf.ByteString getMessage();
+
+  /**
+   * <pre>
+   * Optional FIPS 204 context string for ML-DSA-65 signing; empty for Ed25519.
+   * </pre>
+   *
+   * <code>string context = 5 [json_name = "context"];</code>
+   * @return The context.
+   */
+  java.lang.String getContext();
+  /**
+   * <pre>
+   * Optional FIPS 204 context string for ML-DSA-65 signing; empty for Ed25519.
+   * </pre>
+   *
+   * <code>string context = 5 [json_name = "context"];</code>
+   * @return The bytes for context.
+   */
+  com.google.protobuf.ByteString
+      getContextBytes();
 }

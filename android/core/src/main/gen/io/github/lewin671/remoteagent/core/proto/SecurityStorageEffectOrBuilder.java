@@ -154,4 +154,28 @@ public interface SecurityStorageEffectOrBuilder extends
    */
   com.google.protobuf.ByteString
       getDiscardSlotsBytes(int index);
+
+  /**
+   * <code>string promote_mlkem_slot = 14 [json_name = "promoteMlkemSlot"];</code>
+   * @return The promoteMlkemSlot.
+   */
+  java.lang.String getPromoteMlkemSlot();
+  /**
+   * <code>string promote_mlkem_slot = 14 [json_name = "promoteMlkemSlot"];</code>
+   * @return The bytes for promoteMlkemSlot.
+   */
+  com.google.protobuf.ByteString
+      getPromoteMlkemSlotBytes();
+
+  /**
+   * <code>string promote_mldsa_slot = 15 [json_name = "promoteMldsaSlot"];</code>
+   * @return The promoteMldsaSlot.
+   */
+  java.lang.String getPromoteMldsaSlot();
+  /**
+   * <code>string promote_mldsa_slot = 15 [json_name = "promoteMldsaSlot"];</code>
+   * @return The bytes for promoteMldsaSlot.
+   */
+  com.google.protobuf.ByteString
+      getPromoteMldsaSlotBytes();
 }

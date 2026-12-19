@@ -517,8 +517,11 @@ type RegisterDeviceRequest struct {
 	ApprovalSignature []byte `protobuf:"bytes,6,opt,name=approval_signature,json=approvalSignature,proto3" json:"approval_signature,omitempty"`
 	// Relay protocol version (internal/relayproto.Version), checked by the relay.
 	ProtocolVersion uint32 `protobuf:"varint,7,opt,name=protocol_version,json=protocolVersion,proto3" json:"protocol_version,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval"), required when
+	// the account's current security head is PQ (StateVersionPQ).
+	ApprovalPqSignature []byte `protobuf:"bytes,8,opt,name=approval_pq_signature,json=approvalPqSignature,proto3" json:"approval_pq_signature,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *RegisterDeviceRequest) Reset() {
@@ -598,6 +601,13 @@ func (x *RegisterDeviceRequest) GetProtocolVersion() uint32 {
 		return x.ProtocolVersion
 	}
 	return 0
+}
+
+func (x *RegisterDeviceRequest) GetApprovalPqSignature() []byte {
+	if x != nil {
+		return x.ApprovalPqSignature
+	}
+	return nil
 }
 
 type GetSignupChallengeRequest struct {
@@ -1018,8 +1028,14 @@ func (x *LoginResponse) GetDevicePublicKey() []byte {
 
 type CreatePairingRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// SHA-256 commitment to the initiator's X25519 public key.
-	Commit        []byte `protobuf:"bytes,1,opt,name=commit,proto3" json:"commit,omitempty"`
+	// SHA-256 commitment to the initiator's pairing parameters.
+	Commit []byte `protobuf:"bytes,1,opt,name=commit,proto3" json:"commit,omitempty"`
+	// 0/1 = classic X25519 pairing; 2 = PQ hybrid KEM pairing.
+	PairingVersion uint32 `protobuf:"varint,2,opt,name=pairing_version,json=pairingVersion,proto3" json:"pairing_version,omitempty"`
+	// For pairing_version == 2: initiator's 1216-byte ephemeral MLKEM768-X25519 public key.
+	InitiatorPublic []byte `protobuf:"bytes,3,opt,name=initiator_public,json=initiatorPublic,proto3" json:"initiator_public,omitempty"`
+	// For pairing_version == 2: public PairTrustDescriptor committed inside commit.
+	Trust         []byte `protobuf:"bytes,4,opt,name=trust,proto3" json:"trust,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1057,6 +1073,27 @@ func (*CreatePairingRequest) Descriptor() ([]byte, []int) {
 func (x *CreatePairingRequest) GetCommit() []byte {
 	if x != nil {
 		return x.Commit
+	}
+	return nil
+}
+
+func (x *CreatePairingRequest) GetPairingVersion() uint32 {
+	if x != nil {
+		return x.PairingVersion
+	}
+	return 0
+}
+
+func (x *CreatePairingRequest) GetInitiatorPublic() []byte {
+	if x != nil {
+		return x.InitiatorPublic
+	}
+	return nil
+}
+
+func (x *CreatePairingRequest) GetTrust() []byte {
+	if x != nil {
+		return x.Trust
 	}
 	return nil
 }
@@ -1295,11 +1332,14 @@ func (x *PeekPairingRequest) GetProtocolVersion() uint32 {
 }
 
 type PeekPairingResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	PairingId     string                 `protobuf:"bytes,1,opt,name=pairing_id,json=pairingId,proto3" json:"pairing_id,omitempty"`
-	Commit        []byte                 `protobuf:"bytes,2,opt,name=commit,proto3" json:"commit,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	PairingId       string                 `protobuf:"bytes,1,opt,name=pairing_id,json=pairingId,proto3" json:"pairing_id,omitempty"`
+	Commit          []byte                 `protobuf:"bytes,2,opt,name=commit,proto3" json:"commit,omitempty"`
+	PairingVersion  uint32                 `protobuf:"varint,3,opt,name=pairing_version,json=pairingVersion,proto3" json:"pairing_version,omitempty"`
+	InitiatorPublic []byte                 `protobuf:"bytes,4,opt,name=initiator_public,json=initiatorPublic,proto3" json:"initiator_public,omitempty"`
+	Trust           []byte                 `protobuf:"bytes,5,opt,name=trust,proto3" json:"trust,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *PeekPairingResponse) Reset() {
@@ -1346,6 +1386,27 @@ func (x *PeekPairingResponse) GetCommit() []byte {
 	return nil
 }
 
+func (x *PeekPairingResponse) GetPairingVersion() uint32 {
+	if x != nil {
+		return x.PairingVersion
+	}
+	return 0
+}
+
+func (x *PeekPairingResponse) GetInitiatorPublic() []byte {
+	if x != nil {
+		return x.InitiatorPublic
+	}
+	return nil
+}
+
+func (x *PeekPairingResponse) GetTrust() []byte {
+	if x != nil {
+		return x.Trust
+	}
+	return nil
+}
+
 type JoinPairingRequest struct {
 	state        protoimpl.MessageState `protogen:"open.v1"`
 	Code         string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
@@ -1357,8 +1418,14 @@ type JoinPairingRequest struct {
 	DeviceHpkePublicKey []byte `protobuf:"bytes,5,opt,name=device_hpke_public_key,json=deviceHpkePublicKey,proto3" json:"device_hpke_public_key,omitempty"`
 	// Relay protocol version (internal/relayproto.Version), checked by the relay.
 	ProtocolVersion uint32 `protobuf:"varint,6,opt,name=protocol_version,json=protocolVersion,proto3" json:"protocol_version,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// For pairing_version == 2: 1120-byte MLKEM768-X25519 ciphertext encapsulated to initiator_public.
+	JoinerKemEnc []byte `protobuf:"bytes,7,opt,name=joiner_kem_enc,json=joinerKemEnc,proto3" json:"joiner_kem_enc,omitempty"`
+	// For pairing_version == 2: 32-byte joiner SAS nonce r_J.
+	JoinerNonce []byte `protobuf:"bytes,8,opt,name=joiner_nonce,json=joinerNonce,proto3" json:"joiner_nonce,omitempty"`
+	// Independent long-term 1184-byte ML-KEM-768 recipient key, bound by the SAS.
+	DeviceMlkemPublicKey []byte `protobuf:"bytes,9,opt,name=device_mlkem_public_key,json=deviceMlkemPublicKey,proto3" json:"device_mlkem_public_key,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *JoinPairingRequest) Reset() {
@@ -1433,12 +1500,34 @@ func (x *JoinPairingRequest) GetProtocolVersion() uint32 {
 	return 0
 }
 
+func (x *JoinPairingRequest) GetJoinerKemEnc() []byte {
+	if x != nil {
+		return x.JoinerKemEnc
+	}
+	return nil
+}
+
+func (x *JoinPairingRequest) GetJoinerNonce() []byte {
+	if x != nil {
+		return x.JoinerNonce
+	}
+	return nil
+}
+
+func (x *JoinPairingRequest) GetDeviceMlkemPublicKey() []byte {
+	if x != nil {
+		return x.DeviceMlkemPublicKey
+	}
+	return nil
+}
+
 type JoinPairingResponse struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	PairingId string                 `protobuf:"bytes,1,opt,name=pairing_id,json=pairingId,proto3" json:"pairing_id,omitempty"`
 	Commit    []byte                 `protobuf:"bytes,2,opt,name=commit,proto3" json:"commit,omitempty"`
 	// Authorizes this joiner's GetPairing and CancelPairing.
 	CandidateToken string `protobuf:"bytes,3,opt,name=candidate_token,json=candidateToken,proto3" json:"candidate_token,omitempty"`
+	PairingVersion uint32 `protobuf:"varint,4,opt,name=pairing_version,json=pairingVersion,proto3" json:"pairing_version,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -1492,6 +1581,13 @@ func (x *JoinPairingResponse) GetCandidateToken() string {
 		return x.CandidateToken
 	}
 	return ""
+}
+
+func (x *JoinPairingResponse) GetPairingVersion() uint32 {
+	if x != nil {
+		return x.PairingVersion
+	}
+	return 0
 }
 
 type GetPairingRequest struct {
@@ -1585,9 +1681,14 @@ type GetPairingResponse struct {
 	// key. It carries account, domain, genesis hash and approver, no secret.
 	Trust []byte `protobuf:"bytes,9,opt,name=trust,proto3" json:"trust,omitempty"`
 	// Opaque PAIRING envelope uploaded by the joiner and returned to the initiator.
-	JoinerMeta    *Envelope `protobuf:"bytes,10,opt,name=joiner_meta,json=joinerMeta,proto3" json:"joiner_meta,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	JoinerMeta           *Envelope `protobuf:"bytes,10,opt,name=joiner_meta,json=joinerMeta,proto3" json:"joiner_meta,omitempty"`
+	PairingVersion       uint32    `protobuf:"varint,11,opt,name=pairing_version,json=pairingVersion,proto3" json:"pairing_version,omitempty"`
+	JoinerKemEnc         []byte    `protobuf:"bytes,12,opt,name=joiner_kem_enc,json=joinerKemEnc,proto3" json:"joiner_kem_enc,omitempty"`
+	JoinerNonce          []byte    `protobuf:"bytes,13,opt,name=joiner_nonce,json=joinerNonce,proto3" json:"joiner_nonce,omitempty"`
+	InitiatorNonce       []byte    `protobuf:"bytes,14,opt,name=initiator_nonce,json=initiatorNonce,proto3" json:"initiator_nonce,omitempty"`
+	DeviceMlkemPublicKey []byte    `protobuf:"bytes,15,opt,name=device_mlkem_public_key,json=deviceMlkemPublicKey,proto3" json:"device_mlkem_public_key,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *GetPairingResponse) Reset() {
@@ -1690,14 +1791,51 @@ func (x *GetPairingResponse) GetJoinerMeta() *Envelope {
 	return nil
 }
 
+func (x *GetPairingResponse) GetPairingVersion() uint32 {
+	if x != nil {
+		return x.PairingVersion
+	}
+	return 0
+}
+
+func (x *GetPairingResponse) GetJoinerKemEnc() []byte {
+	if x != nil {
+		return x.JoinerKemEnc
+	}
+	return nil
+}
+
+func (x *GetPairingResponse) GetJoinerNonce() []byte {
+	if x != nil {
+		return x.JoinerNonce
+	}
+	return nil
+}
+
+func (x *GetPairingResponse) GetInitiatorNonce() []byte {
+	if x != nil {
+		return x.InitiatorNonce
+	}
+	return nil
+}
+
+func (x *GetPairingResponse) GetDeviceMlkemPublicKey() []byte {
+	if x != nil {
+		return x.DeviceMlkemPublicKey
+	}
+	return nil
+}
+
 type RevealPairingRequest struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	PairingId       string                 `protobuf:"bytes,1,opt,name=pairing_id,json=pairingId,proto3" json:"pairing_id,omitempty"`
 	InitiatorPublic []byte                 `protobuf:"bytes,2,opt,name=initiator_public,json=initiatorPublic,proto3" json:"initiator_public,omitempty"`
 	// Public PairTrustDescriptor. The pairing commitment must match it.
-	Trust         []byte `protobuf:"bytes,3,opt,name=trust,proto3" json:"trust,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Trust []byte `protobuf:"bytes,3,opt,name=trust,proto3" json:"trust,omitempty"`
+	// For pairing_version == 2: 32-byte initiator SAS nonce r_I.
+	InitiatorNonce []byte `protobuf:"bytes,4,opt,name=initiator_nonce,json=initiatorNonce,proto3" json:"initiator_nonce,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *RevealPairingRequest) Reset() {
@@ -1751,6 +1889,13 @@ func (x *RevealPairingRequest) GetTrust() []byte {
 	return nil
 }
 
+func (x *RevealPairingRequest) GetInitiatorNonce() []byte {
+	if x != nil {
+		return x.InitiatorNonce
+	}
+	return nil
+}
+
 type RevealPairingResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -1793,8 +1938,10 @@ type ApprovePairingRequest struct {
 	Payload           *Envelope              `protobuf:"bytes,2,opt,name=payload,proto3" json:"payload,omitempty"`
 	Approval          []byte                 `protobuf:"bytes,3,opt,name=approval,proto3" json:"approval,omitempty"`
 	ApprovalSignature []byte                 `protobuf:"bytes,4,opt,name=approval_signature,json=approvalSignature,proto3" json:"approval_signature,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval") for PQ accounts.
+	ApprovalPqSignature []byte `protobuf:"bytes,5,opt,name=approval_pq_signature,json=approvalPqSignature,proto3" json:"approval_pq_signature,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *ApprovePairingRequest) Reset() {
@@ -1851,6 +1998,13 @@ func (x *ApprovePairingRequest) GetApproval() []byte {
 func (x *ApprovePairingRequest) GetApprovalSignature() []byte {
 	if x != nil {
 		return x.ApprovalSignature
+	}
+	return nil
+}
+
+func (x *ApprovePairingRequest) GetApprovalPqSignature() []byte {
+	if x != nil {
+		return x.ApprovalPqSignature
 	}
 	return nil
 }
@@ -5635,9 +5789,14 @@ type Device struct {
 	// while one is connected; 0 for a client that has not connected since
 	// the server began recording it, and for a machine, which has
 	// Machine.last_seen_ms.
-	LastSeenMs    int64 `protobuf:"varint,6,opt,name=last_seen_ms,json=lastSeenMs,proto3" json:"last_seen_ms,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	LastSeenMs int64 `protobuf:"varint,6,opt,name=last_seen_ms,json=lastSeenMs,proto3" json:"last_seen_ms,omitempty"`
+	// Populated only when ListDevicesRequest.include_pq_keys is true.
+	MlkemPublicKey  []byte `protobuf:"bytes,7,opt,name=mlkem_public_key,json=mlkemPublicKey,proto3" json:"mlkem_public_key,omitempty"`
+	MldsaPublicKey  []byte `protobuf:"bytes,8,opt,name=mldsa_public_key,json=mldsaPublicKey,proto3" json:"mldsa_public_key,omitempty"`
+	PqBindSeq       uint64 `protobuf:"varint,9,opt,name=pq_bind_seq,json=pqBindSeq,proto3" json:"pq_bind_seq,omitempty"`
+	PqBindSignature []byte `protobuf:"bytes,10,opt,name=pq_bind_signature,json=pqBindSignature,proto3" json:"pq_bind_signature,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *Device) Reset() {
@@ -5712,8 +5871,38 @@ func (x *Device) GetLastSeenMs() int64 {
 	return 0
 }
 
+func (x *Device) GetMlkemPublicKey() []byte {
+	if x != nil {
+		return x.MlkemPublicKey
+	}
+	return nil
+}
+
+func (x *Device) GetMldsaPublicKey() []byte {
+	if x != nil {
+		return x.MldsaPublicKey
+	}
+	return nil
+}
+
+func (x *Device) GetPqBindSeq() uint64 {
+	if x != nil {
+		return x.PqBindSeq
+	}
+	return 0
+}
+
+func (x *Device) GetPqBindSignature() []byte {
+	if x != nil {
+		return x.PqBindSignature
+	}
+	return nil
+}
+
 type ListDevicesRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// When true, includes each device's self-signed post-quantum public keys.
+	IncludePqKeys bool `protobuf:"varint,1,opt,name=include_pq_keys,json=includePqKeys,proto3" json:"include_pq_keys,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -5748,13 +5937,22 @@ func (*ListDevicesRequest) Descriptor() ([]byte, []int) {
 	return file_remoteagent_v1_relay_proto_rawDescGZIP(), []int{87}
 }
 
+func (x *ListDevicesRequest) GetIncludePqKeys() bool {
+	if x != nil {
+		return x.IncludePqKeys
+	}
+	return false
+}
+
 type ListDevicesResponse struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Devices []*Device              `protobuf:"bytes,1,rep,name=devices,proto3" json:"devices,omitempty"`
 	// The calling device.
 	CurrentDeviceId string `protobuf:"bytes,2,opt,name=current_device_id,json=currentDeviceId,proto3" json:"current_device_id,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// True when this relay supports PQ security states (StateVersionPQ).
+	PqStateSupported bool `protobuf:"varint,3,opt,name=pq_state_supported,json=pqStateSupported,proto3" json:"pq_state_supported,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *ListDevicesResponse) Reset() {
@@ -5801,6 +5999,117 @@ func (x *ListDevicesResponse) GetCurrentDeviceId() string {
 	return ""
 }
 
+func (x *ListDevicesResponse) GetPqStateSupported() bool {
+	if x != nil {
+		return x.PqStateSupported
+	}
+	return false
+}
+
+type PutDevicePQKeysRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	MlkemPublicKey []byte                 `protobuf:"bytes,1,opt,name=mlkem_public_key,json=mlkemPublicKey,proto3" json:"mlkem_public_key,omitempty"`
+	MldsaPublicKey []byte                 `protobuf:"bytes,2,opt,name=mldsa_public_key,json=mldsaPublicKey,proto3" json:"mldsa_public_key,omitempty"`
+	PqBindSeq      uint64                 `protobuf:"varint,3,opt,name=pq_bind_seq,json=pqBindSeq,proto3" json:"pq_bind_seq,omitempty"`
+	BindSignature  []byte                 `protobuf:"bytes,4,opt,name=bind_signature,json=bindSignature,proto3" json:"bind_signature,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *PutDevicePQKeysRequest) Reset() {
+	*x = PutDevicePQKeysRequest{}
+	mi := &file_remoteagent_v1_relay_proto_msgTypes[89]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PutDevicePQKeysRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PutDevicePQKeysRequest) ProtoMessage() {}
+
+func (x *PutDevicePQKeysRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_v1_relay_proto_msgTypes[89]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PutDevicePQKeysRequest.ProtoReflect.Descriptor instead.
+func (*PutDevicePQKeysRequest) Descriptor() ([]byte, []int) {
+	return file_remoteagent_v1_relay_proto_rawDescGZIP(), []int{89}
+}
+
+func (x *PutDevicePQKeysRequest) GetMlkemPublicKey() []byte {
+	if x != nil {
+		return x.MlkemPublicKey
+	}
+	return nil
+}
+
+func (x *PutDevicePQKeysRequest) GetMldsaPublicKey() []byte {
+	if x != nil {
+		return x.MldsaPublicKey
+	}
+	return nil
+}
+
+func (x *PutDevicePQKeysRequest) GetPqBindSeq() uint64 {
+	if x != nil {
+		return x.PqBindSeq
+	}
+	return 0
+}
+
+func (x *PutDevicePQKeysRequest) GetBindSignature() []byte {
+	if x != nil {
+		return x.BindSignature
+	}
+	return nil
+}
+
+type PutDevicePQKeysResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PutDevicePQKeysResponse) Reset() {
+	*x = PutDevicePQKeysResponse{}
+	mi := &file_remoteagent_v1_relay_proto_msgTypes[90]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PutDevicePQKeysResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PutDevicePQKeysResponse) ProtoMessage() {}
+
+func (x *PutDevicePQKeysResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_v1_relay_proto_msgTypes[90]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PutDevicePQKeysResponse.ProtoReflect.Descriptor instead.
+func (*PutDevicePQKeysResponse) Descriptor() ([]byte, []int) {
+	return file_remoteagent_v1_relay_proto_rawDescGZIP(), []int{90}
+}
+
 type PutDeviceMetaRequest struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	DeviceId string                 `protobuf:"bytes,1,opt,name=device_id,json=deviceId,proto3" json:"device_id,omitempty"`
@@ -5815,7 +6124,7 @@ type PutDeviceMetaRequest struct {
 
 func (x *PutDeviceMetaRequest) Reset() {
 	*x = PutDeviceMetaRequest{}
-	mi := &file_remoteagent_v1_relay_proto_msgTypes[89]
+	mi := &file_remoteagent_v1_relay_proto_msgTypes[91]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5827,7 +6136,7 @@ func (x *PutDeviceMetaRequest) String() string {
 func (*PutDeviceMetaRequest) ProtoMessage() {}
 
 func (x *PutDeviceMetaRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_relay_proto_msgTypes[89]
+	mi := &file_remoteagent_v1_relay_proto_msgTypes[91]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5840,7 +6149,7 @@ func (x *PutDeviceMetaRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PutDeviceMetaRequest.ProtoReflect.Descriptor instead.
 func (*PutDeviceMetaRequest) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_relay_proto_rawDescGZIP(), []int{89}
+	return file_remoteagent_v1_relay_proto_rawDescGZIP(), []int{91}
 }
 
 func (x *PutDeviceMetaRequest) GetDeviceId() string {
@@ -5877,7 +6186,7 @@ type PutDeviceMetaResponse struct {
 
 func (x *PutDeviceMetaResponse) Reset() {
 	*x = PutDeviceMetaResponse{}
-	mi := &file_remoteagent_v1_relay_proto_msgTypes[90]
+	mi := &file_remoteagent_v1_relay_proto_msgTypes[92]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5889,7 +6198,7 @@ func (x *PutDeviceMetaResponse) String() string {
 func (*PutDeviceMetaResponse) ProtoMessage() {}
 
 func (x *PutDeviceMetaResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_relay_proto_msgTypes[90]
+	mi := &file_remoteagent_v1_relay_proto_msgTypes[92]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5902,7 +6211,7 @@ func (x *PutDeviceMetaResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PutDeviceMetaResponse.ProtoReflect.Descriptor instead.
 func (*PutDeviceMetaResponse) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_relay_proto_rawDescGZIP(), []int{90}
+	return file_remoteagent_v1_relay_proto_rawDescGZIP(), []int{92}
 }
 
 func (x *PutDeviceMetaResponse) GetApplied() bool {
@@ -5936,7 +6245,7 @@ type AccountPrefsObject struct {
 
 func (x *AccountPrefsObject) Reset() {
 	*x = AccountPrefsObject{}
-	mi := &file_remoteagent_v1_relay_proto_msgTypes[91]
+	mi := &file_remoteagent_v1_relay_proto_msgTypes[93]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5948,7 +6257,7 @@ func (x *AccountPrefsObject) String() string {
 func (*AccountPrefsObject) ProtoMessage() {}
 
 func (x *AccountPrefsObject) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_relay_proto_msgTypes[91]
+	mi := &file_remoteagent_v1_relay_proto_msgTypes[93]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5961,7 +6270,7 @@ func (x *AccountPrefsObject) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccountPrefsObject.ProtoReflect.Descriptor instead.
 func (*AccountPrefsObject) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_relay_proto_rawDescGZIP(), []int{91}
+	return file_remoteagent_v1_relay_proto_rawDescGZIP(), []int{93}
 }
 
 func (x *AccountPrefsObject) GetObjectId() string {
@@ -6001,7 +6310,7 @@ type GetAccountPrefsRequest struct {
 
 func (x *GetAccountPrefsRequest) Reset() {
 	*x = GetAccountPrefsRequest{}
-	mi := &file_remoteagent_v1_relay_proto_msgTypes[92]
+	mi := &file_remoteagent_v1_relay_proto_msgTypes[94]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6013,7 +6322,7 @@ func (x *GetAccountPrefsRequest) String() string {
 func (*GetAccountPrefsRequest) ProtoMessage() {}
 
 func (x *GetAccountPrefsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_relay_proto_msgTypes[92]
+	mi := &file_remoteagent_v1_relay_proto_msgTypes[94]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6026,7 +6335,7 @@ func (x *GetAccountPrefsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAccountPrefsRequest.ProtoReflect.Descriptor instead.
 func (*GetAccountPrefsRequest) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_relay_proto_rawDescGZIP(), []int{92}
+	return file_remoteagent_v1_relay_proto_rawDescGZIP(), []int{94}
 }
 
 func (x *GetAccountPrefsRequest) GetObjectId() string {
@@ -6045,7 +6354,7 @@ type GetAccountPrefsResponse struct {
 
 func (x *GetAccountPrefsResponse) Reset() {
 	*x = GetAccountPrefsResponse{}
-	mi := &file_remoteagent_v1_relay_proto_msgTypes[93]
+	mi := &file_remoteagent_v1_relay_proto_msgTypes[95]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6057,7 +6366,7 @@ func (x *GetAccountPrefsResponse) String() string {
 func (*GetAccountPrefsResponse) ProtoMessage() {}
 
 func (x *GetAccountPrefsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_relay_proto_msgTypes[93]
+	mi := &file_remoteagent_v1_relay_proto_msgTypes[95]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6070,7 +6379,7 @@ func (x *GetAccountPrefsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAccountPrefsResponse.ProtoReflect.Descriptor instead.
 func (*GetAccountPrefsResponse) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_relay_proto_rawDescGZIP(), []int{93}
+	return file_remoteagent_v1_relay_proto_rawDescGZIP(), []int{95}
 }
 
 func (x *GetAccountPrefsResponse) GetObject() *AccountPrefsObject {
@@ -6093,7 +6402,7 @@ type PutAccountPrefsRequest struct {
 
 func (x *PutAccountPrefsRequest) Reset() {
 	*x = PutAccountPrefsRequest{}
-	mi := &file_remoteagent_v1_relay_proto_msgTypes[94]
+	mi := &file_remoteagent_v1_relay_proto_msgTypes[96]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6105,7 +6414,7 @@ func (x *PutAccountPrefsRequest) String() string {
 func (*PutAccountPrefsRequest) ProtoMessage() {}
 
 func (x *PutAccountPrefsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_relay_proto_msgTypes[94]
+	mi := &file_remoteagent_v1_relay_proto_msgTypes[96]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6118,7 +6427,7 @@ func (x *PutAccountPrefsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PutAccountPrefsRequest.ProtoReflect.Descriptor instead.
 func (*PutAccountPrefsRequest) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_relay_proto_rawDescGZIP(), []int{94}
+	return file_remoteagent_v1_relay_proto_rawDescGZIP(), []int{96}
 }
 
 func (x *PutAccountPrefsRequest) GetObjectId() string {
@@ -6156,7 +6465,7 @@ type PutAccountPrefsResponse struct {
 
 func (x *PutAccountPrefsResponse) Reset() {
 	*x = PutAccountPrefsResponse{}
-	mi := &file_remoteagent_v1_relay_proto_msgTypes[95]
+	mi := &file_remoteagent_v1_relay_proto_msgTypes[97]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6168,7 +6477,7 @@ func (x *PutAccountPrefsResponse) String() string {
 func (*PutAccountPrefsResponse) ProtoMessage() {}
 
 func (x *PutAccountPrefsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_relay_proto_msgTypes[95]
+	mi := &file_remoteagent_v1_relay_proto_msgTypes[97]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6181,7 +6490,7 @@ func (x *PutAccountPrefsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PutAccountPrefsResponse.ProtoReflect.Descriptor instead.
 func (*PutAccountPrefsResponse) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_relay_proto_rawDescGZIP(), []int{95}
+	return file_remoteagent_v1_relay_proto_rawDescGZIP(), []int{97}
 }
 
 func (x *PutAccountPrefsResponse) GetApplied() bool {
@@ -6208,7 +6517,7 @@ type AccountPrefsUpdated struct {
 
 func (x *AccountPrefsUpdated) Reset() {
 	*x = AccountPrefsUpdated{}
-	mi := &file_remoteagent_v1_relay_proto_msgTypes[96]
+	mi := &file_remoteagent_v1_relay_proto_msgTypes[98]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6220,7 +6529,7 @@ func (x *AccountPrefsUpdated) String() string {
 func (*AccountPrefsUpdated) ProtoMessage() {}
 
 func (x *AccountPrefsUpdated) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_relay_proto_msgTypes[96]
+	mi := &file_remoteagent_v1_relay_proto_msgTypes[98]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6233,7 +6542,7 @@ func (x *AccountPrefsUpdated) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccountPrefsUpdated.ProtoReflect.Descriptor instead.
 func (*AccountPrefsUpdated) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_relay_proto_rawDescGZIP(), []int{96}
+	return file_remoteagent_v1_relay_proto_rawDescGZIP(), []int{98}
 }
 
 func (x *AccountPrefsUpdated) GetObject() *AccountPrefsObject {
@@ -6254,7 +6563,7 @@ type DeviceUpdated struct {
 
 func (x *DeviceUpdated) Reset() {
 	*x = DeviceUpdated{}
-	mi := &file_remoteagent_v1_relay_proto_msgTypes[97]
+	mi := &file_remoteagent_v1_relay_proto_msgTypes[99]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6266,7 +6575,7 @@ func (x *DeviceUpdated) String() string {
 func (*DeviceUpdated) ProtoMessage() {}
 
 func (x *DeviceUpdated) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_relay_proto_msgTypes[97]
+	mi := &file_remoteagent_v1_relay_proto_msgTypes[99]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6279,7 +6588,7 @@ func (x *DeviceUpdated) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeviceUpdated.ProtoReflect.Descriptor instead.
 func (*DeviceUpdated) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_relay_proto_rawDescGZIP(), []int{97}
+	return file_remoteagent_v1_relay_proto_rawDescGZIP(), []int{99}
 }
 
 func (x *DeviceUpdated) GetDevice() *Device {
@@ -6299,7 +6608,7 @@ type DeviceRemoved struct {
 
 func (x *DeviceRemoved) Reset() {
 	*x = DeviceRemoved{}
-	mi := &file_remoteagent_v1_relay_proto_msgTypes[98]
+	mi := &file_remoteagent_v1_relay_proto_msgTypes[100]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6311,7 +6620,7 @@ func (x *DeviceRemoved) String() string {
 func (*DeviceRemoved) ProtoMessage() {}
 
 func (x *DeviceRemoved) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_relay_proto_msgTypes[98]
+	mi := &file_remoteagent_v1_relay_proto_msgTypes[100]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6324,7 +6633,7 @@ func (x *DeviceRemoved) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeviceRemoved.ProtoReflect.Descriptor instead.
 func (*DeviceRemoved) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_relay_proto_rawDescGZIP(), []int{98}
+	return file_remoteagent_v1_relay_proto_rawDescGZIP(), []int{100}
 }
 
 func (x *DeviceRemoved) GetDeviceId() string {
@@ -6336,15 +6645,20 @@ func (x *DeviceRemoved) GetDeviceId() string {
 
 // Only the current authority may explicitly delete a computer archive.
 type DeleteMachineRecordsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	MachineId     string                 `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	MachineId string                 `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
+	// Required when the account's current security head is PQ (StateVersionPQ).
+	StateHash     []byte `protobuf:"bytes,2,opt,name=state_hash,json=stateHash,proto3" json:"state_hash,omitempty"`
+	Challenge     []byte `protobuf:"bytes,3,opt,name=challenge,proto3" json:"challenge,omitempty"`
+	Signature     []byte `protobuf:"bytes,4,opt,name=signature,proto3" json:"signature,omitempty"`
+	PqSignature   []byte `protobuf:"bytes,5,opt,name=pq_signature,json=pqSignature,proto3" json:"pq_signature,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *DeleteMachineRecordsRequest) Reset() {
 	*x = DeleteMachineRecordsRequest{}
-	mi := &file_remoteagent_v1_relay_proto_msgTypes[99]
+	mi := &file_remoteagent_v1_relay_proto_msgTypes[101]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6356,7 +6670,7 @@ func (x *DeleteMachineRecordsRequest) String() string {
 func (*DeleteMachineRecordsRequest) ProtoMessage() {}
 
 func (x *DeleteMachineRecordsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_relay_proto_msgTypes[99]
+	mi := &file_remoteagent_v1_relay_proto_msgTypes[101]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6369,7 +6683,7 @@ func (x *DeleteMachineRecordsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteMachineRecordsRequest.ProtoReflect.Descriptor instead.
 func (*DeleteMachineRecordsRequest) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_relay_proto_rawDescGZIP(), []int{99}
+	return file_remoteagent_v1_relay_proto_rawDescGZIP(), []int{101}
 }
 
 func (x *DeleteMachineRecordsRequest) GetMachineId() string {
@@ -6377,6 +6691,34 @@ func (x *DeleteMachineRecordsRequest) GetMachineId() string {
 		return x.MachineId
 	}
 	return ""
+}
+
+func (x *DeleteMachineRecordsRequest) GetStateHash() []byte {
+	if x != nil {
+		return x.StateHash
+	}
+	return nil
+}
+
+func (x *DeleteMachineRecordsRequest) GetChallenge() []byte {
+	if x != nil {
+		return x.Challenge
+	}
+	return nil
+}
+
+func (x *DeleteMachineRecordsRequest) GetSignature() []byte {
+	if x != nil {
+		return x.Signature
+	}
+	return nil
+}
+
+func (x *DeleteMachineRecordsRequest) GetPqSignature() []byte {
+	if x != nil {
+		return x.PqSignature
+	}
+	return nil
 }
 
 type DeleteMachineRecordsResponse struct {
@@ -6387,7 +6729,7 @@ type DeleteMachineRecordsResponse struct {
 
 func (x *DeleteMachineRecordsResponse) Reset() {
 	*x = DeleteMachineRecordsResponse{}
-	mi := &file_remoteagent_v1_relay_proto_msgTypes[100]
+	mi := &file_remoteagent_v1_relay_proto_msgTypes[102]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6399,7 +6741,7 @@ func (x *DeleteMachineRecordsResponse) String() string {
 func (*DeleteMachineRecordsResponse) ProtoMessage() {}
 
 func (x *DeleteMachineRecordsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_relay_proto_msgTypes[100]
+	mi := &file_remoteagent_v1_relay_proto_msgTypes[102]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6412,7 +6754,7 @@ func (x *DeleteMachineRecordsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteMachineRecordsResponse.ProtoReflect.Descriptor instead.
 func (*DeleteMachineRecordsResponse) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_relay_proto_rawDescGZIP(), []int{100}
+	return file_remoteagent_v1_relay_proto_rawDescGZIP(), []int{102}
 }
 
 type DeleteAccountRequest struct {
@@ -6421,14 +6763,16 @@ type DeleteAccountRequest struct {
 	Challenge []byte                 `protobuf:"bytes,2,opt,name=challenge,proto3" json:"challenge,omitempty"`
 	// Ed25519 over "remote-agent/v1/delete-account\x00", account ID, a NUL,
 	// state_hash (32 bytes), and challenge (32 bytes), in that order.
-	Signature     []byte `protobuf:"bytes,3,opt,name=signature,proto3" json:"signature,omitempty"`
+	Signature []byte `protobuf:"bytes,3,opt,name=signature,proto3" json:"signature,omitempty"`
+	// ML-DSA-65 over the same message (ctx="ra-pq/delete-account") for PQ accounts.
+	PqSignature   []byte `protobuf:"bytes,4,opt,name=pq_signature,json=pqSignature,proto3" json:"pq_signature,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *DeleteAccountRequest) Reset() {
 	*x = DeleteAccountRequest{}
-	mi := &file_remoteagent_v1_relay_proto_msgTypes[101]
+	mi := &file_remoteagent_v1_relay_proto_msgTypes[103]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6440,7 +6784,7 @@ func (x *DeleteAccountRequest) String() string {
 func (*DeleteAccountRequest) ProtoMessage() {}
 
 func (x *DeleteAccountRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_relay_proto_msgTypes[101]
+	mi := &file_remoteagent_v1_relay_proto_msgTypes[103]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6453,7 +6797,7 @@ func (x *DeleteAccountRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteAccountRequest.ProtoReflect.Descriptor instead.
 func (*DeleteAccountRequest) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_relay_proto_rawDescGZIP(), []int{101}
+	return file_remoteagent_v1_relay_proto_rawDescGZIP(), []int{103}
 }
 
 func (x *DeleteAccountRequest) GetStateHash() []byte {
@@ -6477,6 +6821,13 @@ func (x *DeleteAccountRequest) GetSignature() []byte {
 	return nil
 }
 
+func (x *DeleteAccountRequest) GetPqSignature() []byte {
+	if x != nil {
+		return x.PqSignature
+	}
+	return nil
+}
+
 type DeleteAccountResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -6485,7 +6836,7 @@ type DeleteAccountResponse struct {
 
 func (x *DeleteAccountResponse) Reset() {
 	*x = DeleteAccountResponse{}
-	mi := &file_remoteagent_v1_relay_proto_msgTypes[102]
+	mi := &file_remoteagent_v1_relay_proto_msgTypes[104]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6497,7 +6848,7 @@ func (x *DeleteAccountResponse) String() string {
 func (*DeleteAccountResponse) ProtoMessage() {}
 
 func (x *DeleteAccountResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_relay_proto_msgTypes[102]
+	mi := &file_remoteagent_v1_relay_proto_msgTypes[104]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6510,7 +6861,7 @@ func (x *DeleteAccountResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteAccountResponse.ProtoReflect.Descriptor instead.
 func (*DeleteAccountResponse) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_relay_proto_rawDescGZIP(), []int{102}
+	return file_remoteagent_v1_relay_proto_rawDescGZIP(), []int{104}
 }
 
 type RelayErrorDetail struct {
@@ -6524,7 +6875,7 @@ type RelayErrorDetail struct {
 
 func (x *RelayErrorDetail) Reset() {
 	*x = RelayErrorDetail{}
-	mi := &file_remoteagent_v1_relay_proto_msgTypes[103]
+	mi := &file_remoteagent_v1_relay_proto_msgTypes[105]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6536,7 +6887,7 @@ func (x *RelayErrorDetail) String() string {
 func (*RelayErrorDetail) ProtoMessage() {}
 
 func (x *RelayErrorDetail) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_v1_relay_proto_msgTypes[103]
+	mi := &file_remoteagent_v1_relay_proto_msgTypes[105]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6549,7 +6900,7 @@ func (x *RelayErrorDetail) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RelayErrorDetail.ProtoReflect.Descriptor instead.
 func (*RelayErrorDetail) Descriptor() ([]byte, []int) {
-	return file_remoteagent_v1_relay_proto_rawDescGZIP(), []int{103}
+	return file_remoteagent_v1_relay_proto_rawDescGZIP(), []int{105}
 }
 
 func (x *RelayErrorDetail) GetReason() RelayErrorReason {
@@ -6583,7 +6934,7 @@ const file_remoteagent_v1_relay_proto_rawDesc = "" +
 	"\x11device_public_key\x18\x02 \x01(\fR\x0fdevicePublicKey\x12.\n" +
 	"\x04kind\x18\x03 \x01(\x0e2\x1a.remoteagent.v1.DeviceKindR\x04kind\x12\x1d\n" +
 	"\n" +
-	"created_ms\x18\x04 \x01(\x03R\tcreatedMs\"\xb0\x02\n" +
+	"created_ms\x18\x04 \x01(\x03R\tcreatedMs\"\xe4\x02\n" +
 	"\x15RegisterDeviceRequest\x12\"\n" +
 	"\fregistration\x18\x01 \x01(\fR\fregistration\x12\x1c\n" +
 	"\tsignature\x18\x02 \x01(\fR\tsignature\x12\x1f\n" +
@@ -6592,7 +6943,8 @@ const file_remoteagent_v1_relay_proto_rawDesc = "" +
 	"\fsignup_proof\x18\x04 \x01(\v2\x1b.remoteagent.v1.SignupProofR\vsignupProof\x12\x1a\n" +
 	"\bapproval\x18\x05 \x01(\fR\bapproval\x12-\n" +
 	"\x12approval_signature\x18\x06 \x01(\fR\x11approvalSignature\x12)\n" +
-	"\x10protocol_version\x18\a \x01(\rR\x0fprotocolVersion\"\x1b\n" +
+	"\x10protocol_version\x18\a \x01(\rR\x0fprotocolVersion\x122\n" +
+	"\x15approval_pq_signature\x18\b \x01(\fR\x13approvalPqSignature\"\x1b\n" +
 	"\x19GetSignupChallengeRequest\"\x82\x01\n" +
 	"\x1aGetSignupChallengeResponse\x12\x1c\n" +
 	"\tchallenge\x18\x01 \x01(\fR\tchallenge\x12'\n" +
@@ -6617,9 +6969,12 @@ const file_remoteagent_v1_relay_proto_rawDesc = "" +
 	"\x05token\x18\x01 \x01(\tR\x05token\x12\x1d\n" +
 	"\n" +
 	"expires_ms\x18\x02 \x01(\x03R\texpiresMs\x12*\n" +
-	"\x11device_public_key\x18\x03 \x01(\fR\x0fdevicePublicKey\".\n" +
+	"\x11device_public_key\x18\x03 \x01(\fR\x0fdevicePublicKey\"\x98\x01\n" +
 	"\x14CreatePairingRequest\x12\x16\n" +
-	"\x06commit\x18\x01 \x01(\fR\x06commit\"\x99\x01\n" +
+	"\x06commit\x18\x01 \x01(\fR\x06commit\x12'\n" +
+	"\x0fpairing_version\x18\x02 \x01(\rR\x0epairingVersion\x12)\n" +
+	"\x10initiator_public\x18\x03 \x01(\fR\x0finitiatorPublic\x12\x14\n" +
+	"\x05trust\x18\x04 \x01(\fR\x05trust\"\x99\x01\n" +
 	"\x15CreatePairingResponse\x12\x1d\n" +
 	"\n" +
 	"pairing_id\x18\x01 \x01(\tR\tpairingId\x12\x12\n" +
@@ -6642,11 +6997,14 @@ const file_remoteagent_v1_relay_proto_rawDesc = "" +
 	"\x12replaces_device_id\x18\t \x01(\tR\x10replacesDeviceId\"S\n" +
 	"\x12PeekPairingRequest\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12)\n" +
-	"\x10protocol_version\x18\x02 \x01(\rR\x0fprotocolVersion\"L\n" +
+	"\x10protocol_version\x18\x02 \x01(\rR\x0fprotocolVersion\"\xb6\x01\n" +
 	"\x13PeekPairingResponse\x12\x1d\n" +
 	"\n" +
 	"pairing_id\x18\x01 \x01(\tR\tpairingId\x12\x16\n" +
-	"\x06commit\x18\x02 \x01(\fR\x06commit\"\x96\x02\n" +
+	"\x06commit\x18\x02 \x01(\fR\x06commit\x12'\n" +
+	"\x0fpairing_version\x18\x03 \x01(\rR\x0epairingVersion\x12)\n" +
+	"\x10initiator_public\x18\x04 \x01(\fR\x0finitiatorPublic\x12\x14\n" +
+	"\x05trust\x18\x05 \x01(\fR\x05trust\"\x96\x03\n" +
 	"\x12JoinPairingRequest\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12#\n" +
 	"\rjoiner_public\x18\x02 \x01(\fR\fjoinerPublic\x12;\n" +
@@ -6654,19 +7012,23 @@ const file_remoteagent_v1_relay_proto_rawDesc = "" +
 	"joinerKind\x12*\n" +
 	"\x11device_public_key\x18\x04 \x01(\fR\x0fdevicePublicKey\x123\n" +
 	"\x16device_hpke_public_key\x18\x05 \x01(\fR\x13deviceHpkePublicKey\x12)\n" +
-	"\x10protocol_version\x18\x06 \x01(\rR\x0fprotocolVersion\"u\n" +
+	"\x10protocol_version\x18\x06 \x01(\rR\x0fprotocolVersion\x12$\n" +
+	"\x0ejoiner_kem_enc\x18\a \x01(\fR\fjoinerKemEnc\x12!\n" +
+	"\fjoiner_nonce\x18\b \x01(\fR\vjoinerNonce\x125\n" +
+	"\x17device_mlkem_public_key\x18\t \x01(\fR\x14deviceMlkemPublicKey\"\x9e\x01\n" +
 	"\x13JoinPairingResponse\x12\x1d\n" +
 	"\n" +
 	"pairing_id\x18\x01 \x01(\tR\tpairingId\x12\x16\n" +
 	"\x06commit\x18\x02 \x01(\fR\x06commit\x12'\n" +
-	"\x0fcandidate_token\x18\x03 \x01(\tR\x0ecandidateToken\"\xb2\x01\n" +
+	"\x0fcandidate_token\x18\x03 \x01(\tR\x0ecandidateToken\x12'\n" +
+	"\x0fpairing_version\x18\x04 \x01(\rR\x0epairingVersion\"\xb2\x01\n" +
 	"\x11GetPairingRequest\x12\x1d\n" +
 	"\n" +
 	"pairing_id\x18\x01 \x01(\tR\tpairingId\x12'\n" +
 	"\x0fcandidate_token\x18\x02 \x01(\tR\x0ecandidateToken\x12\x1a\n" +
 	"\breceived\x18\x03 \x01(\bR\breceived\x129\n" +
 	"\vjoiner_meta\x18\x04 \x01(\v2\x18.remoteagent.v1.EnvelopeR\n" +
-	"joinerMeta\"\xd3\x03\n" +
+	"joinerMeta\"\xa5\x05\n" +
 	"\x12GetPairingResponse\x122\n" +
 	"\x05state\x18\x01 \x01(\x0e2\x1c.remoteagent.v1.PairingStateR\x05state\x12\x16\n" +
 	"\x06commit\x18\x02 \x01(\fR\x06commit\x12#\n" +
@@ -6680,19 +7042,26 @@ const file_remoteagent_v1_relay_proto_rawDesc = "" +
 	"\x05trust\x18\t \x01(\fR\x05trust\x129\n" +
 	"\vjoiner_meta\x18\n" +
 	" \x01(\v2\x18.remoteagent.v1.EnvelopeR\n" +
-	"joinerMeta\"v\n" +
+	"joinerMeta\x12'\n" +
+	"\x0fpairing_version\x18\v \x01(\rR\x0epairingVersion\x12$\n" +
+	"\x0ejoiner_kem_enc\x18\f \x01(\fR\fjoinerKemEnc\x12!\n" +
+	"\fjoiner_nonce\x18\r \x01(\fR\vjoinerNonce\x12'\n" +
+	"\x0finitiator_nonce\x18\x0e \x01(\fR\x0einitiatorNonce\x125\n" +
+	"\x17device_mlkem_public_key\x18\x0f \x01(\fR\x14deviceMlkemPublicKey\"\x9f\x01\n" +
 	"\x14RevealPairingRequest\x12\x1d\n" +
 	"\n" +
 	"pairing_id\x18\x01 \x01(\tR\tpairingId\x12)\n" +
 	"\x10initiator_public\x18\x02 \x01(\fR\x0finitiatorPublic\x12\x14\n" +
-	"\x05trust\x18\x03 \x01(\fR\x05trust\"\x17\n" +
-	"\x15RevealPairingResponse\"\xb5\x01\n" +
+	"\x05trust\x18\x03 \x01(\fR\x05trust\x12'\n" +
+	"\x0finitiator_nonce\x18\x04 \x01(\fR\x0einitiatorNonce\"\x17\n" +
+	"\x15RevealPairingResponse\"\xe9\x01\n" +
 	"\x15ApprovePairingRequest\x12\x1d\n" +
 	"\n" +
 	"pairing_id\x18\x01 \x01(\tR\tpairingId\x122\n" +
 	"\apayload\x18\x02 \x01(\v2\x18.remoteagent.v1.EnvelopeR\apayload\x12\x1a\n" +
 	"\bapproval\x18\x03 \x01(\fR\bapproval\x12-\n" +
-	"\x12approval_signature\x18\x04 \x01(\fR\x11approvalSignature\"\x18\n" +
+	"\x12approval_signature\x18\x04 \x01(\fR\x11approvalSignature\x122\n" +
+	"\x15approval_pq_signature\x18\x05 \x01(\fR\x13approvalPqSignature\"\x18\n" +
 	"\x16ApprovePairingResponse\"^\n" +
 	"\x14CancelPairingRequest\x12\x1d\n" +
 	"\n" +
@@ -6960,7 +7329,7 @@ const file_remoteagent_v1_relay_proto_rawDesc = "" +
 	"\x05image\x18\x03 \x01(\v2\x18.remoteagent.v1.EnvelopeR\x05image\"1\n" +
 	"\x10PutImageResponse\x12\x1d\n" +
 	"\n" +
-	"expires_ms\x18\x01 \x01(\x03R\texpiresMs\"\xdc\x01\n" +
+	"expires_ms\x18\x01 \x01(\x03R\texpiresMs\"\xfc\x02\n" +
 	"\x06Device\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12.\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x1a.remoteagent.v1.DeviceKindR\x04kind\x12\x1d\n" +
@@ -6969,11 +7338,24 @@ const file_remoteagent_v1_relay_proto_rawDesc = "" +
 	"\x04meta\x18\x04 \x01(\v2\x18.remoteagent.v1.EnvelopeR\x04meta\x12#\n" +
 	"\rmeta_revision\x18\x05 \x01(\x04R\fmetaRevision\x12 \n" +
 	"\flast_seen_ms\x18\x06 \x01(\x03R\n" +
-	"lastSeenMs\"\x14\n" +
-	"\x12ListDevicesRequest\"s\n" +
+	"lastSeenMs\x12(\n" +
+	"\x10mlkem_public_key\x18\a \x01(\fR\x0emlkemPublicKey\x12(\n" +
+	"\x10mldsa_public_key\x18\b \x01(\fR\x0emldsaPublicKey\x12\x1e\n" +
+	"\vpq_bind_seq\x18\t \x01(\x04R\tpqBindSeq\x12*\n" +
+	"\x11pq_bind_signature\x18\n" +
+	" \x01(\fR\x0fpqBindSignature\"<\n" +
+	"\x12ListDevicesRequest\x12&\n" +
+	"\x0finclude_pq_keys\x18\x01 \x01(\bR\rincludePqKeys\"\xa1\x01\n" +
 	"\x13ListDevicesResponse\x120\n" +
 	"\adevices\x18\x01 \x03(\v2\x16.remoteagent.v1.DeviceR\adevices\x12*\n" +
-	"\x11current_device_id\x18\x02 \x01(\tR\x0fcurrentDeviceId\"\x8e\x01\n" +
+	"\x11current_device_id\x18\x02 \x01(\tR\x0fcurrentDeviceId\x12,\n" +
+	"\x12pq_state_supported\x18\x03 \x01(\bR\x10pqStateSupported\"\xb3\x01\n" +
+	"\x16PutDevicePQKeysRequest\x12(\n" +
+	"\x10mlkem_public_key\x18\x01 \x01(\fR\x0emlkemPublicKey\x12(\n" +
+	"\x10mldsa_public_key\x18\x02 \x01(\fR\x0emldsaPublicKey\x12\x1e\n" +
+	"\vpq_bind_seq\x18\x03 \x01(\x04R\tpqBindSeq\x12%\n" +
+	"\x0ebind_signature\x18\x04 \x01(\fR\rbindSignature\"\x19\n" +
+	"\x17PutDevicePQKeysResponse\"\x8e\x01\n" +
 	"\x14PutDeviceMetaRequest\x12\x1b\n" +
 	"\tdevice_id\x18\x01 \x01(\tR\bdeviceId\x12+\n" +
 	"\x11expected_revision\x18\x02 \x01(\x04R\x10expectedRevision\x12,\n" +
@@ -7003,16 +7385,22 @@ const file_remoteagent_v1_relay_proto_rawDesc = "" +
 	"\rDeviceUpdated\x12.\n" +
 	"\x06device\x18\x01 \x01(\v2\x16.remoteagent.v1.DeviceR\x06device\",\n" +
 	"\rDeviceRemoved\x12\x1b\n" +
-	"\tdevice_id\x18\x01 \x01(\tR\bdeviceId\"<\n" +
+	"\tdevice_id\x18\x01 \x01(\tR\bdeviceId\"\xba\x01\n" +
 	"\x1bDeleteMachineRecordsRequest\x12\x1d\n" +
 	"\n" +
-	"machine_id\x18\x01 \x01(\tR\tmachineId\"\x1e\n" +
-	"\x1cDeleteMachineRecordsResponse\"q\n" +
+	"machine_id\x18\x01 \x01(\tR\tmachineId\x12\x1d\n" +
+	"\n" +
+	"state_hash\x18\x02 \x01(\fR\tstateHash\x12\x1c\n" +
+	"\tchallenge\x18\x03 \x01(\fR\tchallenge\x12\x1c\n" +
+	"\tsignature\x18\x04 \x01(\fR\tsignature\x12!\n" +
+	"\fpq_signature\x18\x05 \x01(\fR\vpqSignature\"\x1e\n" +
+	"\x1cDeleteMachineRecordsResponse\"\x94\x01\n" +
 	"\x14DeleteAccountRequest\x12\x1d\n" +
 	"\n" +
 	"state_hash\x18\x01 \x01(\fR\tstateHash\x12\x1c\n" +
 	"\tchallenge\x18\x02 \x01(\fR\tchallenge\x12\x1c\n" +
-	"\tsignature\x18\x03 \x01(\fR\tsignature\"\x17\n" +
+	"\tsignature\x18\x03 \x01(\fR\tsignature\x12!\n" +
+	"\fpq_signature\x18\x04 \x01(\fR\vpqSignature\"\x17\n" +
 	"\x15DeleteAccountResponse\"\xa4\x01\n" +
 	"\x10RelayErrorDetail\x128\n" +
 	"\x06reason\x18\x01 \x01(\x0e2 .remoteagent.v1.RelayErrorReasonR\x06reason\x120\n" +
@@ -7084,7 +7472,7 @@ const file_remoteagent_v1_relay_proto_rawDesc = "" +
 	"GetPairing\x12!.remoteagent.v1.GetPairingRequest\x1a\".remoteagent.v1.GetPairingResponse\x12\\\n" +
 	"\rRevealPairing\x12$.remoteagent.v1.RevealPairingRequest\x1a%.remoteagent.v1.RevealPairingResponse\x12_\n" +
 	"\x0eApprovePairing\x12%.remoteagent.v1.ApprovePairingRequest\x1a&.remoteagent.v1.ApprovePairingResponse\x12\\\n" +
-	"\rCancelPairing\x12$.remoteagent.v1.CancelPairingRequest\x1a%.remoteagent.v1.CancelPairingResponse2\xf1\f\n" +
+	"\rCancelPairing\x12$.remoteagent.v1.CancelPairingRequest\x1a%.remoteagent.v1.CancelPairingResponse2\xd5\r\n" +
 	"\rClientService\x12Y\n" +
 	"\fListMachines\x12#.remoteagent.v1.ListMachinesRequest\x1a$.remoteagent.v1.ListMachinesResponse\x12k\n" +
 	"\x12ListRemoteSessions\x12).remoteagent.v1.ListRemoteSessionsRequest\x1a*.remoteagent.v1.ListRemoteSessionsResponse\x12P\n" +
@@ -7103,7 +7491,8 @@ const file_remoteagent_v1_relay_proto_rawDesc = "" +
 	"\x10PutSecurityState\x12'.remoteagent.v1.PutSecurityStateRequest\x1a(.remoteagent.v1.PutSecurityStateResponse\x12h\n" +
 	"\x11GetSecurityStates\x12(.remoteagent.v1.GetSecurityStatesRequest\x1a).remoteagent.v1.GetSecurityStatesResponse\x12q\n" +
 	"\x14DeleteMachineRecords\x12+.remoteagent.v1.DeleteMachineRecordsRequest\x1a,.remoteagent.v1.DeleteMachineRecordsResponse\x12\\\n" +
-	"\rDeleteAccount\x12$.remoteagent.v1.DeleteAccountRequest\x1a%.remoteagent.v1.DeleteAccountResponse2\x94\x04\n" +
+	"\rDeleteAccount\x12$.remoteagent.v1.DeleteAccountRequest\x1a%.remoteagent.v1.DeleteAccountResponse\x12b\n" +
+	"\x0fPutDevicePQKeys\x12&.remoteagent.v1.PutDevicePQKeysRequest\x1a'.remoteagent.v1.PutDevicePQKeysResponse2\x94\x04\n" +
 	"\x0eMachineService\x12S\n" +
 	"\n" +
 	"PutMachine\x12!.remoteagent.v1.PutMachineRequest\x1a\".remoteagent.v1.PutMachineResponse\x12S\n" +
@@ -7134,7 +7523,7 @@ func file_remoteagent_v1_relay_proto_rawDescGZIP() []byte {
 }
 
 var file_remoteagent_v1_relay_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
-var file_remoteagent_v1_relay_proto_msgTypes = make([]protoimpl.MessageInfo, 104)
+var file_remoteagent_v1_relay_proto_msgTypes = make([]protoimpl.MessageInfo, 106)
 var file_remoteagent_v1_relay_proto_goTypes = []any{
 	(DeviceKind)(0),                       // 0: remoteagent.v1.DeviceKind
 	(PairingState)(0),                     // 1: remoteagent.v1.PairingState
@@ -7231,96 +7620,98 @@ var file_remoteagent_v1_relay_proto_goTypes = []any{
 	(*Device)(nil),                        // 92: remoteagent.v1.Device
 	(*ListDevicesRequest)(nil),            // 93: remoteagent.v1.ListDevicesRequest
 	(*ListDevicesResponse)(nil),           // 94: remoteagent.v1.ListDevicesResponse
-	(*PutDeviceMetaRequest)(nil),          // 95: remoteagent.v1.PutDeviceMetaRequest
-	(*PutDeviceMetaResponse)(nil),         // 96: remoteagent.v1.PutDeviceMetaResponse
-	(*AccountPrefsObject)(nil),            // 97: remoteagent.v1.AccountPrefsObject
-	(*GetAccountPrefsRequest)(nil),        // 98: remoteagent.v1.GetAccountPrefsRequest
-	(*GetAccountPrefsResponse)(nil),       // 99: remoteagent.v1.GetAccountPrefsResponse
-	(*PutAccountPrefsRequest)(nil),        // 100: remoteagent.v1.PutAccountPrefsRequest
-	(*PutAccountPrefsResponse)(nil),       // 101: remoteagent.v1.PutAccountPrefsResponse
-	(*AccountPrefsUpdated)(nil),           // 102: remoteagent.v1.AccountPrefsUpdated
-	(*DeviceUpdated)(nil),                 // 103: remoteagent.v1.DeviceUpdated
-	(*DeviceRemoved)(nil),                 // 104: remoteagent.v1.DeviceRemoved
-	(*DeleteMachineRecordsRequest)(nil),   // 105: remoteagent.v1.DeleteMachineRecordsRequest
-	(*DeleteMachineRecordsResponse)(nil),  // 106: remoteagent.v1.DeleteMachineRecordsResponse
-	(*DeleteAccountRequest)(nil),          // 107: remoteagent.v1.DeleteAccountRequest
-	(*DeleteAccountResponse)(nil),         // 108: remoteagent.v1.DeleteAccountResponse
-	(*RelayErrorDetail)(nil),              // 109: remoteagent.v1.RelayErrorDetail
-	(*Envelope)(nil),                      // 110: remoteagent.v1.Envelope
-	(*DirectedPeerFrame)(nil),             // 111: remoteagent.v1.DirectedPeerFrame
-	(*PeerFrameDelivery)(nil),             // 112: remoteagent.v1.PeerFrameDelivery
-	(*PeerFrameResult)(nil),               // 113: remoteagent.v1.PeerFrameResult
+	(*PutDevicePQKeysRequest)(nil),        // 95: remoteagent.v1.PutDevicePQKeysRequest
+	(*PutDevicePQKeysResponse)(nil),       // 96: remoteagent.v1.PutDevicePQKeysResponse
+	(*PutDeviceMetaRequest)(nil),          // 97: remoteagent.v1.PutDeviceMetaRequest
+	(*PutDeviceMetaResponse)(nil),         // 98: remoteagent.v1.PutDeviceMetaResponse
+	(*AccountPrefsObject)(nil),            // 99: remoteagent.v1.AccountPrefsObject
+	(*GetAccountPrefsRequest)(nil),        // 100: remoteagent.v1.GetAccountPrefsRequest
+	(*GetAccountPrefsResponse)(nil),       // 101: remoteagent.v1.GetAccountPrefsResponse
+	(*PutAccountPrefsRequest)(nil),        // 102: remoteagent.v1.PutAccountPrefsRequest
+	(*PutAccountPrefsResponse)(nil),       // 103: remoteagent.v1.PutAccountPrefsResponse
+	(*AccountPrefsUpdated)(nil),           // 104: remoteagent.v1.AccountPrefsUpdated
+	(*DeviceUpdated)(nil),                 // 105: remoteagent.v1.DeviceUpdated
+	(*DeviceRemoved)(nil),                 // 106: remoteagent.v1.DeviceRemoved
+	(*DeleteMachineRecordsRequest)(nil),   // 107: remoteagent.v1.DeleteMachineRecordsRequest
+	(*DeleteMachineRecordsResponse)(nil),  // 108: remoteagent.v1.DeleteMachineRecordsResponse
+	(*DeleteAccountRequest)(nil),          // 109: remoteagent.v1.DeleteAccountRequest
+	(*DeleteAccountResponse)(nil),         // 110: remoteagent.v1.DeleteAccountResponse
+	(*RelayErrorDetail)(nil),              // 111: remoteagent.v1.RelayErrorDetail
+	(*Envelope)(nil),                      // 112: remoteagent.v1.Envelope
+	(*DirectedPeerFrame)(nil),             // 113: remoteagent.v1.DirectedPeerFrame
+	(*PeerFrameDelivery)(nil),             // 114: remoteagent.v1.PeerFrameDelivery
+	(*PeerFrameResult)(nil),               // 115: remoteagent.v1.PeerFrameResult
 }
 var file_remoteagent_v1_relay_proto_depIdxs = []int32{
 	0,   // 0: remoteagent.v1.DeviceRegistration.kind:type_name -> remoteagent.v1.DeviceKind
 	10,  // 1: remoteagent.v1.RegisterDeviceRequest.signup_proof:type_name -> remoteagent.v1.SignupProof
 	0,   // 2: remoteagent.v1.PairApproval.candidate_kind:type_name -> remoteagent.v1.DeviceKind
 	0,   // 3: remoteagent.v1.JoinPairingRequest.joiner_kind:type_name -> remoteagent.v1.DeviceKind
-	110, // 4: remoteagent.v1.GetPairingRequest.joiner_meta:type_name -> remoteagent.v1.Envelope
+	112, // 4: remoteagent.v1.GetPairingRequest.joiner_meta:type_name -> remoteagent.v1.Envelope
 	1,   // 5: remoteagent.v1.GetPairingResponse.state:type_name -> remoteagent.v1.PairingState
 	0,   // 6: remoteagent.v1.GetPairingResponse.joiner_kind:type_name -> remoteagent.v1.DeviceKind
-	110, // 7: remoteagent.v1.GetPairingResponse.payload:type_name -> remoteagent.v1.Envelope
-	110, // 8: remoteagent.v1.GetPairingResponse.joiner_meta:type_name -> remoteagent.v1.Envelope
-	110, // 9: remoteagent.v1.ApprovePairingRequest.payload:type_name -> remoteagent.v1.Envelope
-	110, // 10: remoteagent.v1.Machine.meta:type_name -> remoteagent.v1.Envelope
-	110, // 11: remoteagent.v1.RemoteSession.key:type_name -> remoteagent.v1.Envelope
-	110, // 12: remoteagent.v1.RemoteSession.meta:type_name -> remoteagent.v1.Envelope
-	110, // 13: remoteagent.v1.StoredEvent.envelope:type_name -> remoteagent.v1.Envelope
+	112, // 7: remoteagent.v1.GetPairingResponse.payload:type_name -> remoteagent.v1.Envelope
+	112, // 8: remoteagent.v1.GetPairingResponse.joiner_meta:type_name -> remoteagent.v1.Envelope
+	112, // 9: remoteagent.v1.ApprovePairingRequest.payload:type_name -> remoteagent.v1.Envelope
+	112, // 10: remoteagent.v1.Machine.meta:type_name -> remoteagent.v1.Envelope
+	112, // 11: remoteagent.v1.RemoteSession.key:type_name -> remoteagent.v1.Envelope
+	112, // 12: remoteagent.v1.RemoteSession.meta:type_name -> remoteagent.v1.Envelope
+	112, // 13: remoteagent.v1.StoredEvent.envelope:type_name -> remoteagent.v1.Envelope
 	31,  // 14: remoteagent.v1.ListMachinesResponse.machines:type_name -> remoteagent.v1.Machine
 	33,  // 15: remoteagent.v1.ListRemoteSessionsRequest.after:type_name -> remoteagent.v1.SessionCursor
 	32,  // 16: remoteagent.v1.ListRemoteSessionsResponse.sessions:type_name -> remoteagent.v1.RemoteSession
 	33,  // 17: remoteagent.v1.ListRemoteSessionsResponse.next:type_name -> remoteagent.v1.SessionCursor
 	34,  // 18: remoteagent.v1.GetEventsResponse.events:type_name -> remoteagent.v1.StoredEvent
-	110, // 19: remoteagent.v1.GetEventsResponse.session_snapshot:type_name -> remoteagent.v1.Envelope
-	110, // 20: remoteagent.v1.ForwardRequest.command:type_name -> remoteagent.v1.Envelope
-	110, // 21: remoteagent.v1.ForwardResponse.result:type_name -> remoteagent.v1.Envelope
-	110, // 22: remoteagent.v1.PutMachineRequest.meta:type_name -> remoteagent.v1.Envelope
-	110, // 23: remoteagent.v1.PutSessionRequest.key:type_name -> remoteagent.v1.Envelope
-	110, // 24: remoteagent.v1.PutSessionRequest.meta:type_name -> remoteagent.v1.Envelope
+	112, // 19: remoteagent.v1.GetEventsResponse.session_snapshot:type_name -> remoteagent.v1.Envelope
+	112, // 20: remoteagent.v1.ForwardRequest.command:type_name -> remoteagent.v1.Envelope
+	112, // 21: remoteagent.v1.ForwardResponse.result:type_name -> remoteagent.v1.Envelope
+	112, // 22: remoteagent.v1.PutMachineRequest.meta:type_name -> remoteagent.v1.Envelope
+	112, // 23: remoteagent.v1.PutSessionRequest.key:type_name -> remoteagent.v1.Envelope
+	112, // 24: remoteagent.v1.PutSessionRequest.meta:type_name -> remoteagent.v1.Envelope
 	34,  // 25: remoteagent.v1.UploadEventsRequest.events:type_name -> remoteagent.v1.StoredEvent
-	110, // 26: remoteagent.v1.UploadEventsRequest.session_snapshot:type_name -> remoteagent.v1.Envelope
+	112, // 26: remoteagent.v1.UploadEventsRequest.session_snapshot:type_name -> remoteagent.v1.Envelope
 	51,  // 27: remoteagent.v1.ListSessionHeadsResponse.sessions:type_name -> remoteagent.v1.SessionHead
 	53,  // 28: remoteagent.v1.PeerFrame.hello:type_name -> remoteagent.v1.StreamHello
 	63,  // 29: remoteagent.v1.PeerFrame.forward_reply:type_name -> remoteagent.v1.ForwardReply
-	111, // 30: remoteagent.v1.PeerFrame.directed_peer_frame:type_name -> remoteagent.v1.DirectedPeerFrame
+	113, // 30: remoteagent.v1.PeerFrame.directed_peer_frame:type_name -> remoteagent.v1.DirectedPeerFrame
 	57,  // 31: remoteagent.v1.ServerFrame.ready:type_name -> remoteagent.v1.Ready
 	56,  // 32: remoteagent.v1.ServerFrame.heartbeat:type_name -> remoteagent.v1.Heartbeat
-	112, // 33: remoteagent.v1.ServerFrame.peer_frame_delivery:type_name -> remoteagent.v1.PeerFrameDelivery
-	113, // 34: remoteagent.v1.ServerFrame.peer_frame_result:type_name -> remoteagent.v1.PeerFrameResult
+	114, // 33: remoteagent.v1.ServerFrame.peer_frame_delivery:type_name -> remoteagent.v1.PeerFrameDelivery
+	115, // 34: remoteagent.v1.ServerFrame.peer_frame_result:type_name -> remoteagent.v1.PeerFrameResult
 	58,  // 35: remoteagent.v1.ServerFrame.events_appended:type_name -> remoteagent.v1.EventsAppended
 	59,  // 36: remoteagent.v1.ServerFrame.session_updated:type_name -> remoteagent.v1.SessionUpdated
 	60,  // 37: remoteagent.v1.ServerFrame.machine_updated:type_name -> remoteagent.v1.MachineUpdated
 	61,  // 38: remoteagent.v1.ServerFrame.machine_removed:type_name -> remoteagent.v1.MachineRemoved
-	102, // 39: remoteagent.v1.ServerFrame.account_prefs_updated:type_name -> remoteagent.v1.AccountPrefsUpdated
-	103, // 40: remoteagent.v1.ServerFrame.device_updated:type_name -> remoteagent.v1.DeviceUpdated
-	104, // 41: remoteagent.v1.ServerFrame.device_removed:type_name -> remoteagent.v1.DeviceRemoved
+	104, // 39: remoteagent.v1.ServerFrame.account_prefs_updated:type_name -> remoteagent.v1.AccountPrefsUpdated
+	105, // 40: remoteagent.v1.ServerFrame.device_updated:type_name -> remoteagent.v1.DeviceUpdated
+	106, // 41: remoteagent.v1.ServerFrame.device_removed:type_name -> remoteagent.v1.DeviceRemoved
 	62,  // 42: remoteagent.v1.ServerFrame.forward_call:type_name -> remoteagent.v1.ForwardCall
 	34,  // 43: remoteagent.v1.EventsAppended.events:type_name -> remoteagent.v1.StoredEvent
 	32,  // 44: remoteagent.v1.SessionUpdated.session:type_name -> remoteagent.v1.RemoteSession
 	31,  // 45: remoteagent.v1.MachineUpdated.machine:type_name -> remoteagent.v1.Machine
-	110, // 46: remoteagent.v1.ForwardCall.command:type_name -> remoteagent.v1.Envelope
-	110, // 47: remoteagent.v1.ForwardReply.result:type_name -> remoteagent.v1.Envelope
+	112, // 46: remoteagent.v1.ForwardCall.command:type_name -> remoteagent.v1.Envelope
+	112, // 47: remoteagent.v1.ForwardReply.result:type_name -> remoteagent.v1.Envelope
 	2,   // 48: remoteagent.v1.SetPushSubscriptionRequest.kinds:type_name -> remoteagent.v1.NotifyKind
 	71,  // 49: remoteagent.v1.PutSecurityStateRequest.states:type_name -> remoteagent.v1.SecurityState
 	71,  // 50: remoteagent.v1.GetSecurityStatesResponse.states:type_name -> remoteagent.v1.SecurityState
 	71,  // 51: remoteagent.v1.GetRecoveryContextResponse.states:type_name -> remoteagent.v1.SecurityState
 	5,   // 52: remoteagent.v1.GetRecoveryContextResponse.phase:type_name -> remoteagent.v1.GetRecoveryContextResponse.Phase
 	2,   // 53: remoteagent.v1.NotifyRequest.kind:type_name -> remoteagent.v1.NotifyKind
-	110, // 54: remoteagent.v1.NotifyRequest.content:type_name -> remoteagent.v1.Envelope
+	112, // 54: remoteagent.v1.NotifyRequest.content:type_name -> remoteagent.v1.Envelope
 	3,   // 55: remoteagent.v1.SetPushTargetRequest.type:type_name -> remoteagent.v1.PushType
 	2,   // 56: remoteagent.v1.SetPushTargetRequest.kinds:type_name -> remoteagent.v1.NotifyKind
-	110, // 57: remoteagent.v1.GetImageResponse.image:type_name -> remoteagent.v1.Envelope
-	110, // 58: remoteagent.v1.PutImageRequest.image:type_name -> remoteagent.v1.Envelope
+	112, // 57: remoteagent.v1.GetImageResponse.image:type_name -> remoteagent.v1.Envelope
+	112, // 58: remoteagent.v1.PutImageRequest.image:type_name -> remoteagent.v1.Envelope
 	0,   // 59: remoteagent.v1.Device.kind:type_name -> remoteagent.v1.DeviceKind
-	110, // 60: remoteagent.v1.Device.meta:type_name -> remoteagent.v1.Envelope
+	112, // 60: remoteagent.v1.Device.meta:type_name -> remoteagent.v1.Envelope
 	92,  // 61: remoteagent.v1.ListDevicesResponse.devices:type_name -> remoteagent.v1.Device
-	110, // 62: remoteagent.v1.PutDeviceMetaRequest.meta:type_name -> remoteagent.v1.Envelope
+	112, // 62: remoteagent.v1.PutDeviceMetaRequest.meta:type_name -> remoteagent.v1.Envelope
 	92,  // 63: remoteagent.v1.PutDeviceMetaResponse.device:type_name -> remoteagent.v1.Device
-	110, // 64: remoteagent.v1.AccountPrefsObject.envelope:type_name -> remoteagent.v1.Envelope
-	97,  // 65: remoteagent.v1.GetAccountPrefsResponse.object:type_name -> remoteagent.v1.AccountPrefsObject
-	110, // 66: remoteagent.v1.PutAccountPrefsRequest.envelope:type_name -> remoteagent.v1.Envelope
-	97,  // 67: remoteagent.v1.PutAccountPrefsResponse.object:type_name -> remoteagent.v1.AccountPrefsObject
-	97,  // 68: remoteagent.v1.AccountPrefsUpdated.object:type_name -> remoteagent.v1.AccountPrefsObject
+	112, // 64: remoteagent.v1.AccountPrefsObject.envelope:type_name -> remoteagent.v1.Envelope
+	99,  // 65: remoteagent.v1.GetAccountPrefsResponse.object:type_name -> remoteagent.v1.AccountPrefsObject
+	112, // 66: remoteagent.v1.PutAccountPrefsRequest.envelope:type_name -> remoteagent.v1.Envelope
+	99,  // 67: remoteagent.v1.PutAccountPrefsResponse.object:type_name -> remoteagent.v1.AccountPrefsObject
+	99,  // 68: remoteagent.v1.AccountPrefsUpdated.object:type_name -> remoteagent.v1.AccountPrefsObject
 	92,  // 69: remoteagent.v1.DeviceUpdated.device:type_name -> remoteagent.v1.Device
 	4,   // 70: remoteagent.v1.RelayErrorDetail.reason:type_name -> remoteagent.v1.RelayErrorReason
 	7,   // 71: remoteagent.v1.AuthService.RegisterDevice:input_type -> remoteagent.v1.RegisterDeviceRequest
@@ -7343,64 +7734,66 @@ var file_remoteagent_v1_relay_proto_depIdxs = []int32{
 	85,  // 88: remoteagent.v1.ClientService.SetPushTarget:input_type -> remoteagent.v1.SetPushTargetRequest
 	88,  // 89: remoteagent.v1.ClientService.GetImage:input_type -> remoteagent.v1.GetImageRequest
 	93,  // 90: remoteagent.v1.ClientService.ListDevices:input_type -> remoteagent.v1.ListDevicesRequest
-	95,  // 91: remoteagent.v1.ClientService.PutDeviceMeta:input_type -> remoteagent.v1.PutDeviceMetaRequest
-	98,  // 92: remoteagent.v1.ClientService.GetAccountPrefs:input_type -> remoteagent.v1.GetAccountPrefsRequest
-	100, // 93: remoteagent.v1.ClientService.PutAccountPrefs:input_type -> remoteagent.v1.PutAccountPrefsRequest
+	97,  // 91: remoteagent.v1.ClientService.PutDeviceMeta:input_type -> remoteagent.v1.PutDeviceMetaRequest
+	100, // 92: remoteagent.v1.ClientService.GetAccountPrefs:input_type -> remoteagent.v1.GetAccountPrefsRequest
+	102, // 93: remoteagent.v1.ClientService.PutAccountPrefs:input_type -> remoteagent.v1.PutAccountPrefsRequest
 	69,  // 94: remoteagent.v1.ClientService.PinSecurityDomain:input_type -> remoteagent.v1.PinSecurityDomainRequest
 	72,  // 95: remoteagent.v1.ClientService.PutSecurityState:input_type -> remoteagent.v1.PutSecurityStateRequest
 	74,  // 96: remoteagent.v1.ClientService.GetSecurityStates:input_type -> remoteagent.v1.GetSecurityStatesRequest
-	105, // 97: remoteagent.v1.ClientService.DeleteMachineRecords:input_type -> remoteagent.v1.DeleteMachineRecordsRequest
-	107, // 98: remoteagent.v1.ClientService.DeleteAccount:input_type -> remoteagent.v1.DeleteAccountRequest
-	44,  // 99: remoteagent.v1.MachineService.PutMachine:input_type -> remoteagent.v1.PutMachineRequest
-	46,  // 100: remoteagent.v1.MachineService.PutSession:input_type -> remoteagent.v1.PutSessionRequest
-	48,  // 101: remoteagent.v1.MachineService.UploadEvents:input_type -> remoteagent.v1.UploadEventsRequest
-	50,  // 102: remoteagent.v1.MachineService.ListSessionHeads:input_type -> remoteagent.v1.ListSessionHeadsRequest
-	84,  // 103: remoteagent.v1.MachineService.Notify:input_type -> remoteagent.v1.NotifyRequest
-	90,  // 104: remoteagent.v1.MachineService.PutImage:input_type -> remoteagent.v1.PutImageRequest
-	76,  // 105: remoteagent.v1.RecoveryService.GetRecoveryChallenge:input_type -> remoteagent.v1.GetRecoveryChallengeRequest
-	78,  // 106: remoteagent.v1.RecoveryService.GetRecoveryContext:input_type -> remoteagent.v1.GetRecoveryContextRequest
-	80,  // 107: remoteagent.v1.RecoveryService.SubmitRecovery:input_type -> remoteagent.v1.SubmitRecoveryRequest
-	82,  // 108: remoteagent.v1.RecoveryService.CompleteRecovery:input_type -> remoteagent.v1.CompleteRecoveryRequest
-	11,  // 109: remoteagent.v1.AuthService.RegisterDevice:output_type -> remoteagent.v1.RegisterDeviceResponse
-	13,  // 110: remoteagent.v1.AuthService.GetChallenge:output_type -> remoteagent.v1.GetChallengeResponse
-	15,  // 111: remoteagent.v1.AuthService.Login:output_type -> remoteagent.v1.LoginResponse
-	9,   // 112: remoteagent.v1.AuthService.GetSignupChallenge:output_type -> remoteagent.v1.GetSignupChallengeResponse
-	20,  // 113: remoteagent.v1.PairingService.PeekPairing:output_type -> remoteagent.v1.PeekPairingResponse
-	17,  // 114: remoteagent.v1.PairingService.CreatePairing:output_type -> remoteagent.v1.CreatePairingResponse
-	22,  // 115: remoteagent.v1.PairingService.JoinPairing:output_type -> remoteagent.v1.JoinPairingResponse
-	24,  // 116: remoteagent.v1.PairingService.GetPairing:output_type -> remoteagent.v1.GetPairingResponse
-	26,  // 117: remoteagent.v1.PairingService.RevealPairing:output_type -> remoteagent.v1.RevealPairingResponse
-	28,  // 118: remoteagent.v1.PairingService.ApprovePairing:output_type -> remoteagent.v1.ApprovePairingResponse
-	30,  // 119: remoteagent.v1.PairingService.CancelPairing:output_type -> remoteagent.v1.CancelPairingResponse
-	36,  // 120: remoteagent.v1.ClientService.ListMachines:output_type -> remoteagent.v1.ListMachinesResponse
-	38,  // 121: remoteagent.v1.ClientService.ListRemoteSessions:output_type -> remoteagent.v1.ListRemoteSessionsResponse
-	40,  // 122: remoteagent.v1.ClientService.GetEvents:output_type -> remoteagent.v1.GetEventsResponse
-	42,  // 123: remoteagent.v1.ClientService.Forward:output_type -> remoteagent.v1.ForwardResponse
-	66,  // 124: remoteagent.v1.ClientService.GetPushKey:output_type -> remoteagent.v1.GetPushKeyResponse
-	68,  // 125: remoteagent.v1.ClientService.SetPushSubscription:output_type -> remoteagent.v1.SetPushSubscriptionResponse
-	86,  // 126: remoteagent.v1.ClientService.SetPushTarget:output_type -> remoteagent.v1.SetPushTargetResponse
-	89,  // 127: remoteagent.v1.ClientService.GetImage:output_type -> remoteagent.v1.GetImageResponse
-	94,  // 128: remoteagent.v1.ClientService.ListDevices:output_type -> remoteagent.v1.ListDevicesResponse
-	96,  // 129: remoteagent.v1.ClientService.PutDeviceMeta:output_type -> remoteagent.v1.PutDeviceMetaResponse
-	99,  // 130: remoteagent.v1.ClientService.GetAccountPrefs:output_type -> remoteagent.v1.GetAccountPrefsResponse
-	101, // 131: remoteagent.v1.ClientService.PutAccountPrefs:output_type -> remoteagent.v1.PutAccountPrefsResponse
-	70,  // 132: remoteagent.v1.ClientService.PinSecurityDomain:output_type -> remoteagent.v1.PinSecurityDomainResponse
-	73,  // 133: remoteagent.v1.ClientService.PutSecurityState:output_type -> remoteagent.v1.PutSecurityStateResponse
-	75,  // 134: remoteagent.v1.ClientService.GetSecurityStates:output_type -> remoteagent.v1.GetSecurityStatesResponse
-	106, // 135: remoteagent.v1.ClientService.DeleteMachineRecords:output_type -> remoteagent.v1.DeleteMachineRecordsResponse
-	108, // 136: remoteagent.v1.ClientService.DeleteAccount:output_type -> remoteagent.v1.DeleteAccountResponse
-	45,  // 137: remoteagent.v1.MachineService.PutMachine:output_type -> remoteagent.v1.PutMachineResponse
-	47,  // 138: remoteagent.v1.MachineService.PutSession:output_type -> remoteagent.v1.PutSessionResponse
-	49,  // 139: remoteagent.v1.MachineService.UploadEvents:output_type -> remoteagent.v1.UploadEventsResponse
-	52,  // 140: remoteagent.v1.MachineService.ListSessionHeads:output_type -> remoteagent.v1.ListSessionHeadsResponse
-	87,  // 141: remoteagent.v1.MachineService.Notify:output_type -> remoteagent.v1.NotifyResponse
-	91,  // 142: remoteagent.v1.MachineService.PutImage:output_type -> remoteagent.v1.PutImageResponse
-	77,  // 143: remoteagent.v1.RecoveryService.GetRecoveryChallenge:output_type -> remoteagent.v1.GetRecoveryChallengeResponse
-	79,  // 144: remoteagent.v1.RecoveryService.GetRecoveryContext:output_type -> remoteagent.v1.GetRecoveryContextResponse
-	81,  // 145: remoteagent.v1.RecoveryService.SubmitRecovery:output_type -> remoteagent.v1.SubmitRecoveryResponse
-	83,  // 146: remoteagent.v1.RecoveryService.CompleteRecovery:output_type -> remoteagent.v1.CompleteRecoveryResponse
-	109, // [109:147] is the sub-list for method output_type
-	71,  // [71:109] is the sub-list for method input_type
+	107, // 97: remoteagent.v1.ClientService.DeleteMachineRecords:input_type -> remoteagent.v1.DeleteMachineRecordsRequest
+	109, // 98: remoteagent.v1.ClientService.DeleteAccount:input_type -> remoteagent.v1.DeleteAccountRequest
+	95,  // 99: remoteagent.v1.ClientService.PutDevicePQKeys:input_type -> remoteagent.v1.PutDevicePQKeysRequest
+	44,  // 100: remoteagent.v1.MachineService.PutMachine:input_type -> remoteagent.v1.PutMachineRequest
+	46,  // 101: remoteagent.v1.MachineService.PutSession:input_type -> remoteagent.v1.PutSessionRequest
+	48,  // 102: remoteagent.v1.MachineService.UploadEvents:input_type -> remoteagent.v1.UploadEventsRequest
+	50,  // 103: remoteagent.v1.MachineService.ListSessionHeads:input_type -> remoteagent.v1.ListSessionHeadsRequest
+	84,  // 104: remoteagent.v1.MachineService.Notify:input_type -> remoteagent.v1.NotifyRequest
+	90,  // 105: remoteagent.v1.MachineService.PutImage:input_type -> remoteagent.v1.PutImageRequest
+	76,  // 106: remoteagent.v1.RecoveryService.GetRecoveryChallenge:input_type -> remoteagent.v1.GetRecoveryChallengeRequest
+	78,  // 107: remoteagent.v1.RecoveryService.GetRecoveryContext:input_type -> remoteagent.v1.GetRecoveryContextRequest
+	80,  // 108: remoteagent.v1.RecoveryService.SubmitRecovery:input_type -> remoteagent.v1.SubmitRecoveryRequest
+	82,  // 109: remoteagent.v1.RecoveryService.CompleteRecovery:input_type -> remoteagent.v1.CompleteRecoveryRequest
+	11,  // 110: remoteagent.v1.AuthService.RegisterDevice:output_type -> remoteagent.v1.RegisterDeviceResponse
+	13,  // 111: remoteagent.v1.AuthService.GetChallenge:output_type -> remoteagent.v1.GetChallengeResponse
+	15,  // 112: remoteagent.v1.AuthService.Login:output_type -> remoteagent.v1.LoginResponse
+	9,   // 113: remoteagent.v1.AuthService.GetSignupChallenge:output_type -> remoteagent.v1.GetSignupChallengeResponse
+	20,  // 114: remoteagent.v1.PairingService.PeekPairing:output_type -> remoteagent.v1.PeekPairingResponse
+	17,  // 115: remoteagent.v1.PairingService.CreatePairing:output_type -> remoteagent.v1.CreatePairingResponse
+	22,  // 116: remoteagent.v1.PairingService.JoinPairing:output_type -> remoteagent.v1.JoinPairingResponse
+	24,  // 117: remoteagent.v1.PairingService.GetPairing:output_type -> remoteagent.v1.GetPairingResponse
+	26,  // 118: remoteagent.v1.PairingService.RevealPairing:output_type -> remoteagent.v1.RevealPairingResponse
+	28,  // 119: remoteagent.v1.PairingService.ApprovePairing:output_type -> remoteagent.v1.ApprovePairingResponse
+	30,  // 120: remoteagent.v1.PairingService.CancelPairing:output_type -> remoteagent.v1.CancelPairingResponse
+	36,  // 121: remoteagent.v1.ClientService.ListMachines:output_type -> remoteagent.v1.ListMachinesResponse
+	38,  // 122: remoteagent.v1.ClientService.ListRemoteSessions:output_type -> remoteagent.v1.ListRemoteSessionsResponse
+	40,  // 123: remoteagent.v1.ClientService.GetEvents:output_type -> remoteagent.v1.GetEventsResponse
+	42,  // 124: remoteagent.v1.ClientService.Forward:output_type -> remoteagent.v1.ForwardResponse
+	66,  // 125: remoteagent.v1.ClientService.GetPushKey:output_type -> remoteagent.v1.GetPushKeyResponse
+	68,  // 126: remoteagent.v1.ClientService.SetPushSubscription:output_type -> remoteagent.v1.SetPushSubscriptionResponse
+	86,  // 127: remoteagent.v1.ClientService.SetPushTarget:output_type -> remoteagent.v1.SetPushTargetResponse
+	89,  // 128: remoteagent.v1.ClientService.GetImage:output_type -> remoteagent.v1.GetImageResponse
+	94,  // 129: remoteagent.v1.ClientService.ListDevices:output_type -> remoteagent.v1.ListDevicesResponse
+	98,  // 130: remoteagent.v1.ClientService.PutDeviceMeta:output_type -> remoteagent.v1.PutDeviceMetaResponse
+	101, // 131: remoteagent.v1.ClientService.GetAccountPrefs:output_type -> remoteagent.v1.GetAccountPrefsResponse
+	103, // 132: remoteagent.v1.ClientService.PutAccountPrefs:output_type -> remoteagent.v1.PutAccountPrefsResponse
+	70,  // 133: remoteagent.v1.ClientService.PinSecurityDomain:output_type -> remoteagent.v1.PinSecurityDomainResponse
+	73,  // 134: remoteagent.v1.ClientService.PutSecurityState:output_type -> remoteagent.v1.PutSecurityStateResponse
+	75,  // 135: remoteagent.v1.ClientService.GetSecurityStates:output_type -> remoteagent.v1.GetSecurityStatesResponse
+	108, // 136: remoteagent.v1.ClientService.DeleteMachineRecords:output_type -> remoteagent.v1.DeleteMachineRecordsResponse
+	110, // 137: remoteagent.v1.ClientService.DeleteAccount:output_type -> remoteagent.v1.DeleteAccountResponse
+	96,  // 138: remoteagent.v1.ClientService.PutDevicePQKeys:output_type -> remoteagent.v1.PutDevicePQKeysResponse
+	45,  // 139: remoteagent.v1.MachineService.PutMachine:output_type -> remoteagent.v1.PutMachineResponse
+	47,  // 140: remoteagent.v1.MachineService.PutSession:output_type -> remoteagent.v1.PutSessionResponse
+	49,  // 141: remoteagent.v1.MachineService.UploadEvents:output_type -> remoteagent.v1.UploadEventsResponse
+	52,  // 142: remoteagent.v1.MachineService.ListSessionHeads:output_type -> remoteagent.v1.ListSessionHeadsResponse
+	87,  // 143: remoteagent.v1.MachineService.Notify:output_type -> remoteagent.v1.NotifyResponse
+	91,  // 144: remoteagent.v1.MachineService.PutImage:output_type -> remoteagent.v1.PutImageResponse
+	77,  // 145: remoteagent.v1.RecoveryService.GetRecoveryChallenge:output_type -> remoteagent.v1.GetRecoveryChallengeResponse
+	79,  // 146: remoteagent.v1.RecoveryService.GetRecoveryContext:output_type -> remoteagent.v1.GetRecoveryContextResponse
+	81,  // 147: remoteagent.v1.RecoveryService.SubmitRecovery:output_type -> remoteagent.v1.SubmitRecoveryResponse
+	83,  // 148: remoteagent.v1.RecoveryService.CompleteRecovery:output_type -> remoteagent.v1.CompleteRecoveryResponse
+	110, // [110:149] is the sub-list for method output_type
+	71,  // [71:110] is the sub-list for method input_type
 	71,  // [71:71] is the sub-list for extension type_name
 	71,  // [71:71] is the sub-list for extension extendee
 	0,   // [0:71] is the sub-list for field type_name
@@ -7438,7 +7831,7 @@ func file_remoteagent_v1_relay_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_remoteagent_v1_relay_proto_rawDesc), len(file_remoteagent_v1_relay_proto_rawDesc)),
 			NumEnums:      6,
-			NumMessages:   104,
+			NumMessages:   106,
 			NumExtensions: 0,
 			NumServices:   5,
 		},

@@ -630,6 +630,8 @@ public struct PBMachineReplacementProof: Sendable {
 
   public var signature: Data = Data()
 
+  public var pqSignature: Data = Data()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -3066,7 +3068,7 @@ extension PBSession: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementation
 
 extension PBMachineReplacementProof: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".MachineReplacementProof"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}approval\0\u{1}signature\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}approval\0\u{1}signature\0\u{3}pq_signature\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3076,6 +3078,7 @@ extension PBMachineReplacementProof: SwiftProtobuf.Message, SwiftProtobuf._Messa
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularBytesField(value: &self.approval) }()
       case 2: try { try decoder.decodeSingularBytesField(value: &self.signature) }()
+      case 3: try { try decoder.decodeSingularBytesField(value: &self.pqSignature) }()
       default: break
       }
     }
@@ -3088,12 +3091,16 @@ extension PBMachineReplacementProof: SwiftProtobuf.Message, SwiftProtobuf._Messa
     if !self.signature.isEmpty {
       try visitor.visitSingularBytesField(value: self.signature, fieldNumber: 2)
     }
+    if !self.pqSignature.isEmpty {
+      try visitor.visitSingularBytesField(value: self.pqSignature, fieldNumber: 3)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBMachineReplacementProof, rhs: PBMachineReplacementProof) -> Bool {
     if lhs.approval != rhs.approval {return false}
     if lhs.signature != rhs.signature {return false}
+    if lhs.pqSignature != rhs.pqSignature {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

@@ -1336,6 +1336,9 @@ public struct PBPairingPayload: Sendable {
 
   public var lease: Data = Data()
 
+  /// ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval") for PQ accounts.
+  public var approvalPqSignature: Data = Data()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -4393,7 +4396,7 @@ extension PBTerminalResize: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
 
 extension PBPairingPayload: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".PairingPayload"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\u{2}server\0\u{1}approval\0\u{3}approval_signature\0\u{3}security_states\0\u{3}account_public_key\0\u{1}lease\0\u{b}root\0\u{c}\u{1}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\u{2}server\0\u{1}approval\0\u{3}approval_signature\0\u{3}security_states\0\u{3}account_public_key\0\u{1}lease\0\u{3}approval_pq_signature\0\u{b}root\0\u{c}\u{1}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -4407,6 +4410,7 @@ extension PBPairingPayload: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
       case 5: try { try decoder.decodeRepeatedMessageField(value: &self.securityStates) }()
       case 6: try { try decoder.decodeSingularBytesField(value: &self.accountPublicKey) }()
       case 7: try { try decoder.decodeSingularBytesField(value: &self.lease) }()
+      case 8: try { try decoder.decodeSingularBytesField(value: &self.approvalPqSignature) }()
       default: break
       }
     }
@@ -4431,6 +4435,9 @@ extension PBPairingPayload: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
     if !self.lease.isEmpty {
       try visitor.visitSingularBytesField(value: self.lease, fieldNumber: 7)
     }
+    if !self.approvalPqSignature.isEmpty {
+      try visitor.visitSingularBytesField(value: self.approvalPqSignature, fieldNumber: 8)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -4441,6 +4448,7 @@ extension PBPairingPayload: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
     if lhs.securityStates != rhs.securityStates {return false}
     if lhs.accountPublicKey != rhs.accountPublicKey {return false}
     if lhs.lease != rhs.lease {return false}
+    if lhs.approvalPqSignature != rhs.approvalPqSignature {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

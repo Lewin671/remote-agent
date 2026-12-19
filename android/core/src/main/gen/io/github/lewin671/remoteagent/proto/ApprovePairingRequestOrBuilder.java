@@ -44,4 +44,14 @@ public interface ApprovePairingRequestOrBuilder extends
    * @return The approvalSignature.
    */
   com.google.protobuf.ByteString getApprovalSignature();
+
+  /**
+   * <pre>
+   * ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval") for PQ accounts.
+   * </pre>
+   *
+   * <code>bytes approval_pq_signature = 5 [json_name = "approvalPqSignature"];</code>
+   * @return The approvalPqSignature.
+   */
+  com.google.protobuf.ByteString getApprovalPqSignature();
 }

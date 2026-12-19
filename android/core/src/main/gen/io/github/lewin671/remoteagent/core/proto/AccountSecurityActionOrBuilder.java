@@ -37,4 +37,16 @@ public interface AccountSecurityActionOrBuilder extends
    * @return The flag.
    */
   boolean getFlag();
+
+  /**
+   * <code>string device_id = 4 [json_name = "deviceId"];</code>
+   * @return The deviceId.
+   */
+  java.lang.String getDeviceId();
+  /**
+   * <code>string device_id = 4 [json_name = "deviceId"];</code>
+   * @return The bytes for deviceId.
+   */
+  com.google.protobuf.ByteString
+      getDeviceIdBytes();
 }

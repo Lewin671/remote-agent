@@ -20,6 +20,10 @@ public  final class DeleteMachineRecordsRequest extends
     DeleteMachineRecordsRequestOrBuilder {
   private DeleteMachineRecordsRequest() {
     machineId_ = "";
+    stateHash_ = com.google.protobuf.ByteString.EMPTY;
+    challenge_ = com.google.protobuf.ByteString.EMPTY;
+    signature_ = com.google.protobuf.ByteString.EMPTY;
+    pqSignature_ = com.google.protobuf.ByteString.EMPTY;
   }
   public static final int MACHINE_ID_FIELD_NUMBER = 1;
   private java.lang.String machineId_;
@@ -67,6 +71,126 @@ public  final class DeleteMachineRecordsRequest extends
     checkByteStringIsUtf8(value);
     machineId_ = value.toStringUtf8();
 
+  }
+
+  public static final int STATE_HASH_FIELD_NUMBER = 2;
+  private com.google.protobuf.ByteString stateHash_;
+  /**
+   * <pre>
+   * Required when the account's current security head is PQ (StateVersionPQ).
+   * </pre>
+   *
+   * <code>bytes state_hash = 2 [json_name = "stateHash"];</code>
+   * @return The stateHash.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getStateHash() {
+    return stateHash_;
+  }
+  /**
+   * <pre>
+   * Required when the account's current security head is PQ (StateVersionPQ).
+   * </pre>
+   *
+   * <code>bytes state_hash = 2 [json_name = "stateHash"];</code>
+   * @param value The stateHash to set.
+   */
+  private void setStateHash(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    stateHash_ = value;
+  }
+  /**
+   * <pre>
+   * Required when the account's current security head is PQ (StateVersionPQ).
+   * </pre>
+   *
+   * <code>bytes state_hash = 2 [json_name = "stateHash"];</code>
+   */
+  private void clearStateHash() {
+
+    stateHash_ = getDefaultInstance().getStateHash();
+  }
+
+  public static final int CHALLENGE_FIELD_NUMBER = 3;
+  private com.google.protobuf.ByteString challenge_;
+  /**
+   * <code>bytes challenge = 3 [json_name = "challenge"];</code>
+   * @return The challenge.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getChallenge() {
+    return challenge_;
+  }
+  /**
+   * <code>bytes challenge = 3 [json_name = "challenge"];</code>
+   * @param value The challenge to set.
+   */
+  private void setChallenge(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    challenge_ = value;
+  }
+  /**
+   * <code>bytes challenge = 3 [json_name = "challenge"];</code>
+   */
+  private void clearChallenge() {
+
+    challenge_ = getDefaultInstance().getChallenge();
+  }
+
+  public static final int SIGNATURE_FIELD_NUMBER = 4;
+  private com.google.protobuf.ByteString signature_;
+  /**
+   * <code>bytes signature = 4 [json_name = "signature"];</code>
+   * @return The signature.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getSignature() {
+    return signature_;
+  }
+  /**
+   * <code>bytes signature = 4 [json_name = "signature"];</code>
+   * @param value The signature to set.
+   */
+  private void setSignature(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    signature_ = value;
+  }
+  /**
+   * <code>bytes signature = 4 [json_name = "signature"];</code>
+   */
+  private void clearSignature() {
+
+    signature_ = getDefaultInstance().getSignature();
+  }
+
+  public static final int PQ_SIGNATURE_FIELD_NUMBER = 5;
+  private com.google.protobuf.ByteString pqSignature_;
+  /**
+   * <code>bytes pq_signature = 5 [json_name = "pqSignature"];</code>
+   * @return The pqSignature.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getPqSignature() {
+    return pqSignature_;
+  }
+  /**
+   * <code>bytes pq_signature = 5 [json_name = "pqSignature"];</code>
+   * @param value The pqSignature to set.
+   */
+  private void setPqSignature(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    pqSignature_ = value;
+  }
+  /**
+   * <code>bytes pq_signature = 5 [json_name = "pqSignature"];</code>
+   */
+  private void clearPqSignature() {
+
+    pqSignature_ = getDefaultInstance().getPqSignature();
   }
 
   public static io.github.lewin671.remoteagent.proto.DeleteMachineRecordsRequest parseFrom(
@@ -219,6 +343,130 @@ public  final class DeleteMachineRecordsRequest extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Required when the account's current security head is PQ (StateVersionPQ).
+     * </pre>
+     *
+     * <code>bytes state_hash = 2 [json_name = "stateHash"];</code>
+     * @return The stateHash.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getStateHash() {
+      return instance.getStateHash();
+    }
+    /**
+     * <pre>
+     * Required when the account's current security head is PQ (StateVersionPQ).
+     * </pre>
+     *
+     * <code>bytes state_hash = 2 [json_name = "stateHash"];</code>
+     * @param value The stateHash to set.
+     * @return This builder for chaining.
+     */
+    public Builder setStateHash(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setStateHash(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Required when the account's current security head is PQ (StateVersionPQ).
+     * </pre>
+     *
+     * <code>bytes state_hash = 2 [json_name = "stateHash"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearStateHash() {
+      copyOnWrite();
+      instance.clearStateHash();
+      return this;
+    }
+
+    /**
+     * <code>bytes challenge = 3 [json_name = "challenge"];</code>
+     * @return The challenge.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getChallenge() {
+      return instance.getChallenge();
+    }
+    /**
+     * <code>bytes challenge = 3 [json_name = "challenge"];</code>
+     * @param value The challenge to set.
+     * @return This builder for chaining.
+     */
+    public Builder setChallenge(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setChallenge(value);
+      return this;
+    }
+    /**
+     * <code>bytes challenge = 3 [json_name = "challenge"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearChallenge() {
+      copyOnWrite();
+      instance.clearChallenge();
+      return this;
+    }
+
+    /**
+     * <code>bytes signature = 4 [json_name = "signature"];</code>
+     * @return The signature.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getSignature() {
+      return instance.getSignature();
+    }
+    /**
+     * <code>bytes signature = 4 [json_name = "signature"];</code>
+     * @param value The signature to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSignature(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setSignature(value);
+      return this;
+    }
+    /**
+     * <code>bytes signature = 4 [json_name = "signature"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearSignature() {
+      copyOnWrite();
+      instance.clearSignature();
+      return this;
+    }
+
+    /**
+     * <code>bytes pq_signature = 5 [json_name = "pqSignature"];</code>
+     * @return The pqSignature.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getPqSignature() {
+      return instance.getPqSignature();
+    }
+    /**
+     * <code>bytes pq_signature = 5 [json_name = "pqSignature"];</code>
+     * @param value The pqSignature to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPqSignature(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setPqSignature(value);
+      return this;
+    }
+    /**
+     * <code>bytes pq_signature = 5 [json_name = "pqSignature"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPqSignature() {
+      copyOnWrite();
+      instance.clearPqSignature();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.v1.DeleteMachineRecordsRequest)
   }
   @java.lang.Override
@@ -236,9 +484,14 @@ public  final class DeleteMachineRecordsRequest extends
       case BUILD_MESSAGE_INFO: {
           java.lang.Object[] objects = new java.lang.Object[] {
             "machineId_",
+            "stateHash_",
+            "challenge_",
+            "signature_",
+            "pqSignature_",
           };
           java.lang.String info =
-              "\u0000\u0001\u0000\u0000\u0001\u0001\u0001\u0000\u0000\u0000\u0001\u0208";
+              "\u0000\u0005\u0000\u0000\u0001\u0005\u0005\u0000\u0000\u0000\u0001\u0208\u0002\n" +
+              "\u0003\n\u0004\n\u0005\n";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

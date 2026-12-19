@@ -44,4 +44,49 @@ public interface SecurityKeyAgreeEffectOrBuilder extends
    * @return The peerPublic.
    */
   com.google.protobuf.ByteString getPeerPublic();
+
+  /**
+   * <pre>
+   * When set, performs MLKEM768-X25519 ExportOnly decapsulation of peer_public (1120 B enc)
+   * and returns the 32-byte exported key in SecurityKeyAgreedEvent.shared.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.SecurityKeyKind mlkem_key_kind = 5 [json_name = "mlkemKeyKind"];</code>
+   * @return The enum numeric value on the wire for mlkemKeyKind.
+   */
+  int getMlkemKeyKindValue();
+  /**
+   * <pre>
+   * When set, performs MLKEM768-X25519 ExportOnly decapsulation of peer_public (1120 B enc)
+   * and returns the 32-byte exported key in SecurityKeyAgreedEvent.shared.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.SecurityKeyKind mlkem_key_kind = 5 [json_name = "mlkemKeyKind"];</code>
+   * @return The mlkemKeyKind.
+   */
+  io.github.lewin671.remoteagent.core.proto.SecurityKeyKind getMlkemKeyKind();
+
+  /**
+   * <code>string mlkem_slot = 6 [json_name = "mlkemSlot"];</code>
+   * @return The mlkemSlot.
+   */
+  java.lang.String getMlkemSlot();
+  /**
+   * <code>string mlkem_slot = 6 [json_name = "mlkemSlot"];</code>
+   * @return The bytes for mlkemSlot.
+   */
+  com.google.protobuf.ByteString
+      getMlkemSlotBytes();
+
+  /**
+   * <code>bytes info = 7 [json_name = "info"];</code>
+   * @return The info.
+   */
+  com.google.protobuf.ByteString getInfo();
+
+  /**
+   * <code>bytes export_label = 8 [json_name = "exportLabel"];</code>
+   * @return The exportLabel.
+   */
+  com.google.protobuf.ByteString getExportLabel();
 }

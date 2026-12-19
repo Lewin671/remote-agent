@@ -17,6 +17,9 @@ public  final class SecurityEncapsulateRecipient extends
   private SecurityEncapsulateRecipient() {
     memberId_ = "";
     xPublic_ = com.google.protobuf.ByteString.EMPTY;
+    mlkemPublic_ = com.google.protobuf.ByteString.EMPTY;
+    info_ = com.google.protobuf.ByteString.EMPTY;
+    exportLabel_ = com.google.protobuf.ByteString.EMPTY;
   }
   public static final int MEMBER_ID_FIELD_NUMBER = 1;
   private java.lang.String memberId_;
@@ -91,6 +94,99 @@ public  final class SecurityEncapsulateRecipient extends
   private void clearXPublic() {
 
     xPublic_ = getDefaultInstance().getXPublic();
+  }
+
+  public static final int MLKEM_PUBLIC_FIELD_NUMBER = 3;
+  private com.google.protobuf.ByteString mlkemPublic_;
+  /**
+   * <pre>
+   * When set (1184 B), performs MLKEM768-X25519 ExportOnly encapsulation.
+   * </pre>
+   *
+   * <code>bytes mlkem_public = 3 [json_name = "mlkemPublic"];</code>
+   * @return The mlkemPublic.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getMlkemPublic() {
+    return mlkemPublic_;
+  }
+  /**
+   * <pre>
+   * When set (1184 B), performs MLKEM768-X25519 ExportOnly encapsulation.
+   * </pre>
+   *
+   * <code>bytes mlkem_public = 3 [json_name = "mlkemPublic"];</code>
+   * @param value The mlkemPublic to set.
+   */
+  private void setMlkemPublic(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    mlkemPublic_ = value;
+  }
+  /**
+   * <pre>
+   * When set (1184 B), performs MLKEM768-X25519 ExportOnly encapsulation.
+   * </pre>
+   *
+   * <code>bytes mlkem_public = 3 [json_name = "mlkemPublic"];</code>
+   */
+  private void clearMlkemPublic() {
+
+    mlkemPublic_ = getDefaultInstance().getMlkemPublic();
+  }
+
+  public static final int INFO_FIELD_NUMBER = 4;
+  private com.google.protobuf.ByteString info_;
+  /**
+   * <code>bytes info = 4 [json_name = "info"];</code>
+   * @return The info.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getInfo() {
+    return info_;
+  }
+  /**
+   * <code>bytes info = 4 [json_name = "info"];</code>
+   * @param value The info to set.
+   */
+  private void setInfo(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    info_ = value;
+  }
+  /**
+   * <code>bytes info = 4 [json_name = "info"];</code>
+   */
+  private void clearInfo() {
+
+    info_ = getDefaultInstance().getInfo();
+  }
+
+  public static final int EXPORT_LABEL_FIELD_NUMBER = 5;
+  private com.google.protobuf.ByteString exportLabel_;
+  /**
+   * <code>bytes export_label = 5 [json_name = "exportLabel"];</code>
+   * @return The exportLabel.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getExportLabel() {
+    return exportLabel_;
+  }
+  /**
+   * <code>bytes export_label = 5 [json_name = "exportLabel"];</code>
+   * @param value The exportLabel to set.
+   */
+  private void setExportLabel(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    exportLabel_ = value;
+  }
+  /**
+   * <code>bytes export_label = 5 [json_name = "exportLabel"];</code>
+   */
+  private void clearExportLabel() {
+
+    exportLabel_ = getDefaultInstance().getExportLabel();
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SecurityEncapsulateRecipient parseFrom(
@@ -267,6 +363,102 @@ public  final class SecurityEncapsulateRecipient extends
       return this;
     }
 
+    /**
+     * <pre>
+     * When set (1184 B), performs MLKEM768-X25519 ExportOnly encapsulation.
+     * </pre>
+     *
+     * <code>bytes mlkem_public = 3 [json_name = "mlkemPublic"];</code>
+     * @return The mlkemPublic.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getMlkemPublic() {
+      return instance.getMlkemPublic();
+    }
+    /**
+     * <pre>
+     * When set (1184 B), performs MLKEM768-X25519 ExportOnly encapsulation.
+     * </pre>
+     *
+     * <code>bytes mlkem_public = 3 [json_name = "mlkemPublic"];</code>
+     * @param value The mlkemPublic to set.
+     * @return This builder for chaining.
+     */
+    public Builder setMlkemPublic(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setMlkemPublic(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * When set (1184 B), performs MLKEM768-X25519 ExportOnly encapsulation.
+     * </pre>
+     *
+     * <code>bytes mlkem_public = 3 [json_name = "mlkemPublic"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearMlkemPublic() {
+      copyOnWrite();
+      instance.clearMlkemPublic();
+      return this;
+    }
+
+    /**
+     * <code>bytes info = 4 [json_name = "info"];</code>
+     * @return The info.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getInfo() {
+      return instance.getInfo();
+    }
+    /**
+     * <code>bytes info = 4 [json_name = "info"];</code>
+     * @param value The info to set.
+     * @return This builder for chaining.
+     */
+    public Builder setInfo(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setInfo(value);
+      return this;
+    }
+    /**
+     * <code>bytes info = 4 [json_name = "info"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearInfo() {
+      copyOnWrite();
+      instance.clearInfo();
+      return this;
+    }
+
+    /**
+     * <code>bytes export_label = 5 [json_name = "exportLabel"];</code>
+     * @return The exportLabel.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getExportLabel() {
+      return instance.getExportLabel();
+    }
+    /**
+     * <code>bytes export_label = 5 [json_name = "exportLabel"];</code>
+     * @param value The exportLabel to set.
+     * @return This builder for chaining.
+     */
+    public Builder setExportLabel(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setExportLabel(value);
+      return this;
+    }
+    /**
+     * <code>bytes export_label = 5 [json_name = "exportLabel"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearExportLabel() {
+      copyOnWrite();
+      instance.clearExportLabel();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SecurityEncapsulateRecipient)
   }
   @java.lang.Override
@@ -285,10 +477,13 @@ public  final class SecurityEncapsulateRecipient extends
           java.lang.Object[] objects = new java.lang.Object[] {
             "memberId_",
             "xPublic_",
+            "mlkemPublic_",
+            "info_",
+            "exportLabel_",
           };
           java.lang.String info =
-              "\u0000\u0002\u0000\u0000\u0001\u0002\u0002\u0000\u0000\u0000\u0001\u0208\u0002\n" +
-              "";
+              "\u0000\u0005\u0000\u0000\u0001\u0005\u0005\u0000\u0000\u0000\u0001\u0208\u0002\n" +
+              "\u0003\n\u0004\n\u0005\n";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -17,6 +17,7 @@ public  final class MachineReplacementProof extends
   private MachineReplacementProof() {
     approval_ = com.google.protobuf.ByteString.EMPTY;
     signature_ = com.google.protobuf.ByteString.EMPTY;
+    pqSignature_ = com.google.protobuf.ByteString.EMPTY;
   }
   public static final int APPROVAL_FIELD_NUMBER = 1;
   private com.google.protobuf.ByteString approval_;
@@ -70,6 +71,33 @@ public  final class MachineReplacementProof extends
   private void clearSignature() {
 
     signature_ = getDefaultInstance().getSignature();
+  }
+
+  public static final int PQ_SIGNATURE_FIELD_NUMBER = 3;
+  private com.google.protobuf.ByteString pqSignature_;
+  /**
+   * <code>bytes pq_signature = 3 [json_name = "pqSignature"];</code>
+   * @return The pqSignature.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getPqSignature() {
+    return pqSignature_;
+  }
+  /**
+   * <code>bytes pq_signature = 3 [json_name = "pqSignature"];</code>
+   * @param value The pqSignature to set.
+   */
+  private void setPqSignature(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    pqSignature_ = value;
+  }
+  /**
+   * <code>bytes pq_signature = 3 [json_name = "pqSignature"];</code>
+   */
+  private void clearPqSignature() {
+
+    pqSignature_ = getDefaultInstance().getPqSignature();
   }
 
   public static io.github.lewin671.remoteagent.proto.MachineReplacementProof parseFrom(
@@ -225,6 +253,34 @@ public  final class MachineReplacementProof extends
       return this;
     }
 
+    /**
+     * <code>bytes pq_signature = 3 [json_name = "pqSignature"];</code>
+     * @return The pqSignature.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getPqSignature() {
+      return instance.getPqSignature();
+    }
+    /**
+     * <code>bytes pq_signature = 3 [json_name = "pqSignature"];</code>
+     * @param value The pqSignature to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPqSignature(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setPqSignature(value);
+      return this;
+    }
+    /**
+     * <code>bytes pq_signature = 3 [json_name = "pqSignature"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPqSignature() {
+      copyOnWrite();
+      instance.clearPqSignature();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.v1.MachineReplacementProof)
   }
   @java.lang.Override
@@ -243,9 +299,11 @@ public  final class MachineReplacementProof extends
           java.lang.Object[] objects = new java.lang.Object[] {
             "approval_",
             "signature_",
+            "pqSignature_",
           };
           java.lang.String info =
-              "\u0000\u0002\u0000\u0000\u0001\u0002\u0002\u0000\u0000\u0000\u0001\n\u0002\n";
+              "\u0000\u0003\u0000\u0000\u0001\u0003\u0003\u0000\u0000\u0000\u0001\n\u0002\n\u0003" +
+              "\n";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

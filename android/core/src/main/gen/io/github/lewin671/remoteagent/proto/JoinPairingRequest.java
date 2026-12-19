@@ -19,6 +19,9 @@ public  final class JoinPairingRequest extends
     joinerPublic_ = com.google.protobuf.ByteString.EMPTY;
     devicePublicKey_ = com.google.protobuf.ByteString.EMPTY;
     deviceHpkePublicKey_ = com.google.protobuf.ByteString.EMPTY;
+    joinerKemEnc_ = com.google.protobuf.ByteString.EMPTY;
+    joinerNonce_ = com.google.protobuf.ByteString.EMPTY;
+    deviceMlkemPublicKey_ = com.google.protobuf.ByteString.EMPTY;
   }
   public static final int CODE_FIELD_NUMBER = 1;
   private java.lang.String code_;
@@ -251,6 +254,123 @@ public  final class JoinPairingRequest extends
   private void clearProtocolVersion() {
 
     protocolVersion_ = 0;
+  }
+
+  public static final int JOINER_KEM_ENC_FIELD_NUMBER = 7;
+  private com.google.protobuf.ByteString joinerKemEnc_;
+  /**
+   * <pre>
+   * For pairing_version == 2: 1120-byte MLKEM768-X25519 ciphertext encapsulated to initiator_public.
+   * </pre>
+   *
+   * <code>bytes joiner_kem_enc = 7 [json_name = "joinerKemEnc"];</code>
+   * @return The joinerKemEnc.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getJoinerKemEnc() {
+    return joinerKemEnc_;
+  }
+  /**
+   * <pre>
+   * For pairing_version == 2: 1120-byte MLKEM768-X25519 ciphertext encapsulated to initiator_public.
+   * </pre>
+   *
+   * <code>bytes joiner_kem_enc = 7 [json_name = "joinerKemEnc"];</code>
+   * @param value The joinerKemEnc to set.
+   */
+  private void setJoinerKemEnc(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    joinerKemEnc_ = value;
+  }
+  /**
+   * <pre>
+   * For pairing_version == 2: 1120-byte MLKEM768-X25519 ciphertext encapsulated to initiator_public.
+   * </pre>
+   *
+   * <code>bytes joiner_kem_enc = 7 [json_name = "joinerKemEnc"];</code>
+   */
+  private void clearJoinerKemEnc() {
+
+    joinerKemEnc_ = getDefaultInstance().getJoinerKemEnc();
+  }
+
+  public static final int JOINER_NONCE_FIELD_NUMBER = 8;
+  private com.google.protobuf.ByteString joinerNonce_;
+  /**
+   * <pre>
+   * For pairing_version == 2: 32-byte joiner SAS nonce r_J.
+   * </pre>
+   *
+   * <code>bytes joiner_nonce = 8 [json_name = "joinerNonce"];</code>
+   * @return The joinerNonce.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getJoinerNonce() {
+    return joinerNonce_;
+  }
+  /**
+   * <pre>
+   * For pairing_version == 2: 32-byte joiner SAS nonce r_J.
+   * </pre>
+   *
+   * <code>bytes joiner_nonce = 8 [json_name = "joinerNonce"];</code>
+   * @param value The joinerNonce to set.
+   */
+  private void setJoinerNonce(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    joinerNonce_ = value;
+  }
+  /**
+   * <pre>
+   * For pairing_version == 2: 32-byte joiner SAS nonce r_J.
+   * </pre>
+   *
+   * <code>bytes joiner_nonce = 8 [json_name = "joinerNonce"];</code>
+   */
+  private void clearJoinerNonce() {
+
+    joinerNonce_ = getDefaultInstance().getJoinerNonce();
+  }
+
+  public static final int DEVICE_MLKEM_PUBLIC_KEY_FIELD_NUMBER = 9;
+  private com.google.protobuf.ByteString deviceMlkemPublicKey_;
+  /**
+   * <pre>
+   * Independent long-term 1184-byte ML-KEM-768 recipient key, bound by the SAS.
+   * </pre>
+   *
+   * <code>bytes device_mlkem_public_key = 9 [json_name = "deviceMlkemPublicKey"];</code>
+   * @return The deviceMlkemPublicKey.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getDeviceMlkemPublicKey() {
+    return deviceMlkemPublicKey_;
+  }
+  /**
+   * <pre>
+   * Independent long-term 1184-byte ML-KEM-768 recipient key, bound by the SAS.
+   * </pre>
+   *
+   * <code>bytes device_mlkem_public_key = 9 [json_name = "deviceMlkemPublicKey"];</code>
+   * @param value The deviceMlkemPublicKey to set.
+   */
+  private void setDeviceMlkemPublicKey(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    deviceMlkemPublicKey_ = value;
+  }
+  /**
+   * <pre>
+   * Independent long-term 1184-byte ML-KEM-768 recipient key, bound by the SAS.
+   * </pre>
+   *
+   * <code>bytes device_mlkem_public_key = 9 [json_name = "deviceMlkemPublicKey"];</code>
+   */
+  private void clearDeviceMlkemPublicKey() {
+
+    deviceMlkemPublicKey_ = getDefaultInstance().getDeviceMlkemPublicKey();
   }
 
   public static io.github.lewin671.remoteagent.proto.JoinPairingRequest parseFrom(
@@ -593,6 +713,126 @@ public  final class JoinPairingRequest extends
       return this;
     }
 
+    /**
+     * <pre>
+     * For pairing_version == 2: 1120-byte MLKEM768-X25519 ciphertext encapsulated to initiator_public.
+     * </pre>
+     *
+     * <code>bytes joiner_kem_enc = 7 [json_name = "joinerKemEnc"];</code>
+     * @return The joinerKemEnc.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getJoinerKemEnc() {
+      return instance.getJoinerKemEnc();
+    }
+    /**
+     * <pre>
+     * For pairing_version == 2: 1120-byte MLKEM768-X25519 ciphertext encapsulated to initiator_public.
+     * </pre>
+     *
+     * <code>bytes joiner_kem_enc = 7 [json_name = "joinerKemEnc"];</code>
+     * @param value The joinerKemEnc to set.
+     * @return This builder for chaining.
+     */
+    public Builder setJoinerKemEnc(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setJoinerKemEnc(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * For pairing_version == 2: 1120-byte MLKEM768-X25519 ciphertext encapsulated to initiator_public.
+     * </pre>
+     *
+     * <code>bytes joiner_kem_enc = 7 [json_name = "joinerKemEnc"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearJoinerKemEnc() {
+      copyOnWrite();
+      instance.clearJoinerKemEnc();
+      return this;
+    }
+
+    /**
+     * <pre>
+     * For pairing_version == 2: 32-byte joiner SAS nonce r_J.
+     * </pre>
+     *
+     * <code>bytes joiner_nonce = 8 [json_name = "joinerNonce"];</code>
+     * @return The joinerNonce.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getJoinerNonce() {
+      return instance.getJoinerNonce();
+    }
+    /**
+     * <pre>
+     * For pairing_version == 2: 32-byte joiner SAS nonce r_J.
+     * </pre>
+     *
+     * <code>bytes joiner_nonce = 8 [json_name = "joinerNonce"];</code>
+     * @param value The joinerNonce to set.
+     * @return This builder for chaining.
+     */
+    public Builder setJoinerNonce(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setJoinerNonce(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * For pairing_version == 2: 32-byte joiner SAS nonce r_J.
+     * </pre>
+     *
+     * <code>bytes joiner_nonce = 8 [json_name = "joinerNonce"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearJoinerNonce() {
+      copyOnWrite();
+      instance.clearJoinerNonce();
+      return this;
+    }
+
+    /**
+     * <pre>
+     * Independent long-term 1184-byte ML-KEM-768 recipient key, bound by the SAS.
+     * </pre>
+     *
+     * <code>bytes device_mlkem_public_key = 9 [json_name = "deviceMlkemPublicKey"];</code>
+     * @return The deviceMlkemPublicKey.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getDeviceMlkemPublicKey() {
+      return instance.getDeviceMlkemPublicKey();
+    }
+    /**
+     * <pre>
+     * Independent long-term 1184-byte ML-KEM-768 recipient key, bound by the SAS.
+     * </pre>
+     *
+     * <code>bytes device_mlkem_public_key = 9 [json_name = "deviceMlkemPublicKey"];</code>
+     * @param value The deviceMlkemPublicKey to set.
+     * @return This builder for chaining.
+     */
+    public Builder setDeviceMlkemPublicKey(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setDeviceMlkemPublicKey(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Independent long-term 1184-byte ML-KEM-768 recipient key, bound by the SAS.
+     * </pre>
+     *
+     * <code>bytes device_mlkem_public_key = 9 [json_name = "deviceMlkemPublicKey"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearDeviceMlkemPublicKey() {
+      copyOnWrite();
+      instance.clearDeviceMlkemPublicKey();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.v1.JoinPairingRequest)
   }
   @java.lang.Override
@@ -615,10 +855,13 @@ public  final class JoinPairingRequest extends
             "devicePublicKey_",
             "deviceHpkePublicKey_",
             "protocolVersion_",
+            "joinerKemEnc_",
+            "joinerNonce_",
+            "deviceMlkemPublicKey_",
           };
           java.lang.String info =
-              "\u0000\u0006\u0000\u0000\u0001\u0006\u0006\u0000\u0000\u0000\u0001\u0208\u0002\n" +
-              "\u0003\f\u0004\n\u0005\n\u0006\u000b";
+              "\u0000\t\u0000\u0000\u0001\t\t\u0000\u0000\u0000\u0001\u0208\u0002\n\u0003\f\u0004" +
+              "\n\u0005\n\u0006\u000b\u0007\n\b\n\t\n";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -37,4 +37,14 @@ public interface RevealPairingRequestOrBuilder extends
    * @return The trust.
    */
   com.google.protobuf.ByteString getTrust();
+
+  /**
+   * <pre>
+   * For pairing_version == 2: 32-byte initiator SAS nonce r_I.
+   * </pre>
+   *
+   * <code>bytes initiator_nonce = 4 [json_name = "initiatorNonce"];</code>
+   * @return The initiatorNonce.
+   */
+  com.google.protobuf.ByteString getInitiatorNonce();
 }

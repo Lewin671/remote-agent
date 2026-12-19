@@ -22,6 +22,8 @@ public  final class SecurityStorageResultEvent extends
     deviceEdPub_ = com.google.protobuf.ByteString.EMPTY;
     deviceXPub_ = com.google.protobuf.ByteString.EMPTY;
     loginToken_ = "";
+    deviceMlkemPub_ = com.google.protobuf.ByteString.EMPTY;
+    deviceMldsaPub_ = com.google.protobuf.ByteString.EMPTY;
   }
   public static final int OP_ID_FIELD_NUMBER = 1;
   private long opId_;
@@ -525,6 +527,112 @@ public  final class SecurityStorageResultEvent extends
   private void clearLoginTokenExpiresMs() {
 
     loginTokenExpiresMs_ = 0L;
+  }
+
+  public static final int HAS_DEVICE_MLKEM_FIELD_NUMBER = 15;
+  private boolean hasDeviceMlkem_;
+  /**
+   * <code>bool has_device_mlkem = 15 [json_name = "hasDeviceMlkem"];</code>
+   * @return The hasDeviceMlkem.
+   */
+  @java.lang.Override
+  public boolean getHasDeviceMlkem() {
+    return hasDeviceMlkem_;
+  }
+  /**
+   * <code>bool has_device_mlkem = 15 [json_name = "hasDeviceMlkem"];</code>
+   * @param value The hasDeviceMlkem to set.
+   */
+  private void setHasDeviceMlkem(boolean value) {
+    
+    hasDeviceMlkem_ = value;
+  }
+  /**
+   * <code>bool has_device_mlkem = 15 [json_name = "hasDeviceMlkem"];</code>
+   */
+  private void clearHasDeviceMlkem() {
+
+    hasDeviceMlkem_ = false;
+  }
+
+  public static final int DEVICE_MLKEM_PUB_FIELD_NUMBER = 16;
+  private com.google.protobuf.ByteString deviceMlkemPub_;
+  /**
+   * <code>bytes device_mlkem_pub = 16 [json_name = "deviceMlkemPub"];</code>
+   * @return The deviceMlkemPub.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getDeviceMlkemPub() {
+    return deviceMlkemPub_;
+  }
+  /**
+   * <code>bytes device_mlkem_pub = 16 [json_name = "deviceMlkemPub"];</code>
+   * @param value The deviceMlkemPub to set.
+   */
+  private void setDeviceMlkemPub(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    deviceMlkemPub_ = value;
+  }
+  /**
+   * <code>bytes device_mlkem_pub = 16 [json_name = "deviceMlkemPub"];</code>
+   */
+  private void clearDeviceMlkemPub() {
+
+    deviceMlkemPub_ = getDefaultInstance().getDeviceMlkemPub();
+  }
+
+  public static final int HAS_DEVICE_MLDSA_FIELD_NUMBER = 17;
+  private boolean hasDeviceMldsa_;
+  /**
+   * <code>bool has_device_mldsa = 17 [json_name = "hasDeviceMldsa"];</code>
+   * @return The hasDeviceMldsa.
+   */
+  @java.lang.Override
+  public boolean getHasDeviceMldsa() {
+    return hasDeviceMldsa_;
+  }
+  /**
+   * <code>bool has_device_mldsa = 17 [json_name = "hasDeviceMldsa"];</code>
+   * @param value The hasDeviceMldsa to set.
+   */
+  private void setHasDeviceMldsa(boolean value) {
+    
+    hasDeviceMldsa_ = value;
+  }
+  /**
+   * <code>bool has_device_mldsa = 17 [json_name = "hasDeviceMldsa"];</code>
+   */
+  private void clearHasDeviceMldsa() {
+
+    hasDeviceMldsa_ = false;
+  }
+
+  public static final int DEVICE_MLDSA_PUB_FIELD_NUMBER = 18;
+  private com.google.protobuf.ByteString deviceMldsaPub_;
+  /**
+   * <code>bytes device_mldsa_pub = 18 [json_name = "deviceMldsaPub"];</code>
+   * @return The deviceMldsaPub.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getDeviceMldsaPub() {
+    return deviceMldsaPub_;
+  }
+  /**
+   * <code>bytes device_mldsa_pub = 18 [json_name = "deviceMldsaPub"];</code>
+   * @param value The deviceMldsaPub to set.
+   */
+  private void setDeviceMldsaPub(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    deviceMldsaPub_ = value;
+  }
+  /**
+   * <code>bytes device_mldsa_pub = 18 [json_name = "deviceMldsaPub"];</code>
+   */
+  private void clearDeviceMldsaPub() {
+
+    deviceMldsaPub_ = getDefaultInstance().getDeviceMldsaPub();
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SecurityStorageResultEvent parseFrom(
@@ -1153,6 +1261,118 @@ public  final class SecurityStorageResultEvent extends
       return this;
     }
 
+    /**
+     * <code>bool has_device_mlkem = 15 [json_name = "hasDeviceMlkem"];</code>
+     * @return The hasDeviceMlkem.
+     */
+    @java.lang.Override
+    public boolean getHasDeviceMlkem() {
+      return instance.getHasDeviceMlkem();
+    }
+    /**
+     * <code>bool has_device_mlkem = 15 [json_name = "hasDeviceMlkem"];</code>
+     * @param value The hasDeviceMlkem to set.
+     * @return This builder for chaining.
+     */
+    public Builder setHasDeviceMlkem(boolean value) {
+      copyOnWrite();
+      instance.setHasDeviceMlkem(value);
+      return this;
+    }
+    /**
+     * <code>bool has_device_mlkem = 15 [json_name = "hasDeviceMlkem"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearHasDeviceMlkem() {
+      copyOnWrite();
+      instance.clearHasDeviceMlkem();
+      return this;
+    }
+
+    /**
+     * <code>bytes device_mlkem_pub = 16 [json_name = "deviceMlkemPub"];</code>
+     * @return The deviceMlkemPub.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getDeviceMlkemPub() {
+      return instance.getDeviceMlkemPub();
+    }
+    /**
+     * <code>bytes device_mlkem_pub = 16 [json_name = "deviceMlkemPub"];</code>
+     * @param value The deviceMlkemPub to set.
+     * @return This builder for chaining.
+     */
+    public Builder setDeviceMlkemPub(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setDeviceMlkemPub(value);
+      return this;
+    }
+    /**
+     * <code>bytes device_mlkem_pub = 16 [json_name = "deviceMlkemPub"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearDeviceMlkemPub() {
+      copyOnWrite();
+      instance.clearDeviceMlkemPub();
+      return this;
+    }
+
+    /**
+     * <code>bool has_device_mldsa = 17 [json_name = "hasDeviceMldsa"];</code>
+     * @return The hasDeviceMldsa.
+     */
+    @java.lang.Override
+    public boolean getHasDeviceMldsa() {
+      return instance.getHasDeviceMldsa();
+    }
+    /**
+     * <code>bool has_device_mldsa = 17 [json_name = "hasDeviceMldsa"];</code>
+     * @param value The hasDeviceMldsa to set.
+     * @return This builder for chaining.
+     */
+    public Builder setHasDeviceMldsa(boolean value) {
+      copyOnWrite();
+      instance.setHasDeviceMldsa(value);
+      return this;
+    }
+    /**
+     * <code>bool has_device_mldsa = 17 [json_name = "hasDeviceMldsa"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearHasDeviceMldsa() {
+      copyOnWrite();
+      instance.clearHasDeviceMldsa();
+      return this;
+    }
+
+    /**
+     * <code>bytes device_mldsa_pub = 18 [json_name = "deviceMldsaPub"];</code>
+     * @return The deviceMldsaPub.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getDeviceMldsaPub() {
+      return instance.getDeviceMldsaPub();
+    }
+    /**
+     * <code>bytes device_mldsa_pub = 18 [json_name = "deviceMldsaPub"];</code>
+     * @param value The deviceMldsaPub to set.
+     * @return This builder for chaining.
+     */
+    public Builder setDeviceMldsaPub(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setDeviceMldsaPub(value);
+      return this;
+    }
+    /**
+     * <code>bytes device_mldsa_pub = 18 [json_name = "deviceMldsaPub"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearDeviceMldsaPub() {
+      copyOnWrite();
+      instance.clearDeviceMldsaPub();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SecurityStorageResultEvent)
   }
   @java.lang.Override
@@ -1184,11 +1404,15 @@ public  final class SecurityStorageResultEvent extends
             "legacyCleared_",
             "loginToken_",
             "loginTokenExpiresMs_",
+            "hasDeviceMlkem_",
+            "deviceMlkemPub_",
+            "hasDeviceMldsa_",
+            "deviceMldsaPub_",
           };
           java.lang.String info =
-              "\u0000\u000e\u0000\u0000\u0001\u000e\u000e\u0000\u0001\u0000\u0001\u0003\u0002\u0007" +
+              "\u0000\u0012\u0000\u0000\u0001\u0012\u0012\u0000\u0001\u0000\u0001\u0003\u0002\u0007" +
               "\u0003\u0208\u0004\n\u0005\u0007\u0006\u0208\u0007\u001b\b\u0007\t\n\n\u0007\u000b" +
-              "\n\f\u0007\r\u0208\u000e\u0002";
+              "\n\f\u0007\r\u0208\u000e\u0002\u000f\u0007\u0010\n\u0011\u0007\u0012\n";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

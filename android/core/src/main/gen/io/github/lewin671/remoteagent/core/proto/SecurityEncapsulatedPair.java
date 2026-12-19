@@ -18,6 +18,7 @@ public  final class SecurityEncapsulatedPair extends
     memberId_ = "";
     enc_ = com.google.protobuf.ByteString.EMPTY;
     dh_ = com.google.protobuf.ByteString.EMPTY;
+    exportedKey_ = com.google.protobuf.ByteString.EMPTY;
   }
   public static final int MEMBER_ID_FIELD_NUMBER = 1;
   private java.lang.String memberId_;
@@ -119,6 +120,45 @@ public  final class SecurityEncapsulatedPair extends
   private void clearDh() {
 
     dh_ = getDefaultInstance().getDh();
+  }
+
+  public static final int EXPORTED_KEY_FIELD_NUMBER = 4;
+  private com.google.protobuf.ByteString exportedKey_;
+  /**
+   * <pre>
+   * 32-byte exported wrap key / pairing secret for MLKEM768-X25519 ExportOnly.
+   * </pre>
+   *
+   * <code>bytes exported_key = 4 [json_name = "exportedKey"];</code>
+   * @return The exportedKey.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getExportedKey() {
+    return exportedKey_;
+  }
+  /**
+   * <pre>
+   * 32-byte exported wrap key / pairing secret for MLKEM768-X25519 ExportOnly.
+   * </pre>
+   *
+   * <code>bytes exported_key = 4 [json_name = "exportedKey"];</code>
+   * @param value The exportedKey to set.
+   */
+  private void setExportedKey(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    exportedKey_ = value;
+  }
+  /**
+   * <pre>
+   * 32-byte exported wrap key / pairing secret for MLKEM768-X25519 ExportOnly.
+   * </pre>
+   *
+   * <code>bytes exported_key = 4 [json_name = "exportedKey"];</code>
+   */
+  private void clearExportedKey() {
+
+    exportedKey_ = getDefaultInstance().getExportedKey();
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SecurityEncapsulatedPair parseFrom(
@@ -323,6 +363,46 @@ public  final class SecurityEncapsulatedPair extends
       return this;
     }
 
+    /**
+     * <pre>
+     * 32-byte exported wrap key / pairing secret for MLKEM768-X25519 ExportOnly.
+     * </pre>
+     *
+     * <code>bytes exported_key = 4 [json_name = "exportedKey"];</code>
+     * @return The exportedKey.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getExportedKey() {
+      return instance.getExportedKey();
+    }
+    /**
+     * <pre>
+     * 32-byte exported wrap key / pairing secret for MLKEM768-X25519 ExportOnly.
+     * </pre>
+     *
+     * <code>bytes exported_key = 4 [json_name = "exportedKey"];</code>
+     * @param value The exportedKey to set.
+     * @return This builder for chaining.
+     */
+    public Builder setExportedKey(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setExportedKey(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * 32-byte exported wrap key / pairing secret for MLKEM768-X25519 ExportOnly.
+     * </pre>
+     *
+     * <code>bytes exported_key = 4 [json_name = "exportedKey"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearExportedKey() {
+      copyOnWrite();
+      instance.clearExportedKey();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SecurityEncapsulatedPair)
   }
   @java.lang.Override
@@ -342,10 +422,11 @@ public  final class SecurityEncapsulatedPair extends
             "memberId_",
             "enc_",
             "dh_",
+            "exportedKey_",
           };
           java.lang.String info =
-              "\u0000\u0003\u0000\u0000\u0001\u0003\u0003\u0000\u0000\u0000\u0001\u0208\u0002\n" +
-              "\u0003\n";
+              "\u0000\u0004\u0000\u0000\u0001\u0004\u0004\u0000\u0000\u0000\u0001\u0208\u0002\n" +
+              "\u0003\n\u0004\n";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

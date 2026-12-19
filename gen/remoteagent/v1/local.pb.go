@@ -822,6 +822,7 @@ type MachineReplacementProof struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Approval      []byte                 `protobuf:"bytes,1,opt,name=approval,proto3" json:"approval,omitempty"`
 	Signature     []byte                 `protobuf:"bytes,2,opt,name=signature,proto3" json:"signature,omitempty"`
+	PqSignature   []byte                 `protobuf:"bytes,3,opt,name=pq_signature,json=pqSignature,proto3" json:"pq_signature,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -866,6 +867,13 @@ func (x *MachineReplacementProof) GetApproval() []byte {
 func (x *MachineReplacementProof) GetSignature() []byte {
 	if x != nil {
 		return x.Signature
+	}
+	return nil
+}
+
+func (x *MachineReplacementProof) GetPqSignature() []byte {
+	if x != nil {
+		return x.PqSignature
 	}
 	return nil
 }
@@ -6547,10 +6555,11 @@ const file_remoteagent_v1_local_proto_rawDesc = "" +
 	"task_owned\x18$ \x01(\bR\ttaskOwned\x12\x1f\n" +
 	"\vmode_locked\x18% \x01(\bR\n" +
 	"modeLocked\x12I\n" +
-	"\forchestrator\x18& \x01(\v2%.remoteagent.v1.OrchestratorSelectionR\forchestrator\"S\n" +
+	"\forchestrator\x18& \x01(\v2%.remoteagent.v1.OrchestratorSelectionR\forchestrator\"v\n" +
 	"\x17MachineReplacementProof\x12\x1a\n" +
 	"\bapproval\x18\x01 \x01(\fR\bapproval\x12\x1c\n" +
-	"\tsignature\x18\x02 \x01(\fR\tsignature\"\x8e\x04\n" +
+	"\tsignature\x18\x02 \x01(\fR\tsignature\x12!\n" +
+	"\fpq_signature\x18\x03 \x01(\fR\vpqSignature\"\x8e\x04\n" +
 	"\x14CreateSessionRequest\x12\x10\n" +
 	"\x03cwd\x18\x01 \x01(\tR\x03cwd\x12\x12\n" +
 	"\x04args\x18\x02 \x03(\tR\x04args\x12?\n" +

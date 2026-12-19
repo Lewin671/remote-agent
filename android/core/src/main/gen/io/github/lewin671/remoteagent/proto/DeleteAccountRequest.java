@@ -18,6 +18,7 @@ public  final class DeleteAccountRequest extends
     stateHash_ = com.google.protobuf.ByteString.EMPTY;
     challenge_ = com.google.protobuf.ByteString.EMPTY;
     signature_ = com.google.protobuf.ByteString.EMPTY;
+    pqSignature_ = com.google.protobuf.ByteString.EMPTY;
   }
   public static final int STATE_HASH_FIELD_NUMBER = 1;
   private com.google.protobuf.ByteString stateHash_;
@@ -113,6 +114,45 @@ public  final class DeleteAccountRequest extends
   private void clearSignature() {
 
     signature_ = getDefaultInstance().getSignature();
+  }
+
+  public static final int PQ_SIGNATURE_FIELD_NUMBER = 4;
+  private com.google.protobuf.ByteString pqSignature_;
+  /**
+   * <pre>
+   * ML-DSA-65 over the same message (ctx="ra-pq/delete-account") for PQ accounts.
+   * </pre>
+   *
+   * <code>bytes pq_signature = 4 [json_name = "pqSignature"];</code>
+   * @return The pqSignature.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getPqSignature() {
+    return pqSignature_;
+  }
+  /**
+   * <pre>
+   * ML-DSA-65 over the same message (ctx="ra-pq/delete-account") for PQ accounts.
+   * </pre>
+   *
+   * <code>bytes pq_signature = 4 [json_name = "pqSignature"];</code>
+   * @param value The pqSignature to set.
+   */
+  private void setPqSignature(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    pqSignature_ = value;
+  }
+  /**
+   * <pre>
+   * ML-DSA-65 over the same message (ctx="ra-pq/delete-account") for PQ accounts.
+   * </pre>
+   *
+   * <code>bytes pq_signature = 4 [json_name = "pqSignature"];</code>
+   */
+  private void clearPqSignature() {
+
+    pqSignature_ = getDefaultInstance().getPqSignature();
   }
 
   public static io.github.lewin671.remoteagent.proto.DeleteAccountRequest parseFrom(
@@ -311,6 +351,46 @@ public  final class DeleteAccountRequest extends
       return this;
     }
 
+    /**
+     * <pre>
+     * ML-DSA-65 over the same message (ctx="ra-pq/delete-account") for PQ accounts.
+     * </pre>
+     *
+     * <code>bytes pq_signature = 4 [json_name = "pqSignature"];</code>
+     * @return The pqSignature.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getPqSignature() {
+      return instance.getPqSignature();
+    }
+    /**
+     * <pre>
+     * ML-DSA-65 over the same message (ctx="ra-pq/delete-account") for PQ accounts.
+     * </pre>
+     *
+     * <code>bytes pq_signature = 4 [json_name = "pqSignature"];</code>
+     * @param value The pqSignature to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPqSignature(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setPqSignature(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * ML-DSA-65 over the same message (ctx="ra-pq/delete-account") for PQ accounts.
+     * </pre>
+     *
+     * <code>bytes pq_signature = 4 [json_name = "pqSignature"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPqSignature() {
+      copyOnWrite();
+      instance.clearPqSignature();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.v1.DeleteAccountRequest)
   }
   @java.lang.Override
@@ -330,10 +410,11 @@ public  final class DeleteAccountRequest extends
             "stateHash_",
             "challenge_",
             "signature_",
+            "pqSignature_",
           };
           java.lang.String info =
-              "\u0000\u0003\u0000\u0000\u0001\u0003\u0003\u0000\u0000\u0000\u0001\n\u0002\n\u0003" +
-              "\n";
+              "\u0000\u0004\u0000\u0000\u0001\u0004\u0004\u0000\u0000\u0000\u0001\n\u0002\n\u0003" +
+              "\n\u0004\n";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

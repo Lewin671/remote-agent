@@ -23,6 +23,8 @@ public  final class SecurityStorageEffect extends
     promoteEdSlot_ = "";
     promoteXSlot_ = "";
     discardSlots_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
+    promoteMlkemSlot_ = "";
+    promoteMldsaSlot_ = "";
   }
   public static final int OP_ID_FIELD_NUMBER = 1;
   private long opId_;
@@ -643,6 +645,102 @@ public  final class SecurityStorageEffect extends
     checkByteStringIsUtf8(value);
     ensureDiscardSlotsIsMutable();
     discardSlots_.add(value.toStringUtf8());
+  }
+
+  public static final int PROMOTE_MLKEM_SLOT_FIELD_NUMBER = 14;
+  private java.lang.String promoteMlkemSlot_;
+  /**
+   * <code>string promote_mlkem_slot = 14 [json_name = "promoteMlkemSlot"];</code>
+   * @return The promoteMlkemSlot.
+   */
+  @java.lang.Override
+  public java.lang.String getPromoteMlkemSlot() {
+    return promoteMlkemSlot_;
+  }
+  /**
+   * <code>string promote_mlkem_slot = 14 [json_name = "promoteMlkemSlot"];</code>
+   * @return The bytes for promoteMlkemSlot.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getPromoteMlkemSlotBytes() {
+    return com.google.protobuf.ByteString.copyFromUtf8(promoteMlkemSlot_);
+  }
+  /**
+   * <code>string promote_mlkem_slot = 14 [json_name = "promoteMlkemSlot"];</code>
+   * @param value The promoteMlkemSlot to set.
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setPromoteMlkemSlot(
+      java.lang.String value) {
+    value.getClass();  // minimal bytecode null check
+
+    promoteMlkemSlot_ = value;
+  }
+  /**
+   * <code>string promote_mlkem_slot = 14 [json_name = "promoteMlkemSlot"];</code>
+   */
+  private void clearPromoteMlkemSlot() {
+
+    promoteMlkemSlot_ = getDefaultInstance().getPromoteMlkemSlot();
+  }
+  /**
+   * <code>string promote_mlkem_slot = 14 [json_name = "promoteMlkemSlot"];</code>
+   * @param value The bytes for promoteMlkemSlot to set.
+   */
+  private void setPromoteMlkemSlotBytes(
+      com.google.protobuf.ByteString value) {
+    checkByteStringIsUtf8(value);
+    promoteMlkemSlot_ = value.toStringUtf8();
+
+  }
+
+  public static final int PROMOTE_MLDSA_SLOT_FIELD_NUMBER = 15;
+  private java.lang.String promoteMldsaSlot_;
+  /**
+   * <code>string promote_mldsa_slot = 15 [json_name = "promoteMldsaSlot"];</code>
+   * @return The promoteMldsaSlot.
+   */
+  @java.lang.Override
+  public java.lang.String getPromoteMldsaSlot() {
+    return promoteMldsaSlot_;
+  }
+  /**
+   * <code>string promote_mldsa_slot = 15 [json_name = "promoteMldsaSlot"];</code>
+   * @return The bytes for promoteMldsaSlot.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getPromoteMldsaSlotBytes() {
+    return com.google.protobuf.ByteString.copyFromUtf8(promoteMldsaSlot_);
+  }
+  /**
+   * <code>string promote_mldsa_slot = 15 [json_name = "promoteMldsaSlot"];</code>
+   * @param value The promoteMldsaSlot to set.
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setPromoteMldsaSlot(
+      java.lang.String value) {
+    value.getClass();  // minimal bytecode null check
+
+    promoteMldsaSlot_ = value;
+  }
+  /**
+   * <code>string promote_mldsa_slot = 15 [json_name = "promoteMldsaSlot"];</code>
+   */
+  private void clearPromoteMldsaSlot() {
+
+    promoteMldsaSlot_ = getDefaultInstance().getPromoteMldsaSlot();
+  }
+  /**
+   * <code>string promote_mldsa_slot = 15 [json_name = "promoteMldsaSlot"];</code>
+   * @param value The bytes for promoteMldsaSlot to set.
+   */
+  private void setPromoteMldsaSlotBytes(
+      com.google.protobuf.ByteString value) {
+    checkByteStringIsUtf8(value);
+    promoteMldsaSlot_ = value.toStringUtf8();
+
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SecurityStorageEffect parseFrom(
@@ -1385,6 +1483,104 @@ public  final class SecurityStorageEffect extends
       return this;
     }
 
+    /**
+     * <code>string promote_mlkem_slot = 14 [json_name = "promoteMlkemSlot"];</code>
+     * @return The promoteMlkemSlot.
+     */
+    @java.lang.Override
+    public java.lang.String getPromoteMlkemSlot() {
+      return instance.getPromoteMlkemSlot();
+    }
+    /**
+     * <code>string promote_mlkem_slot = 14 [json_name = "promoteMlkemSlot"];</code>
+     * @return The bytes for promoteMlkemSlot.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getPromoteMlkemSlotBytes() {
+      return instance.getPromoteMlkemSlotBytes();
+    }
+    /**
+     * <code>string promote_mlkem_slot = 14 [json_name = "promoteMlkemSlot"];</code>
+     * @param value The promoteMlkemSlot to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPromoteMlkemSlot(
+        java.lang.String value) {
+      copyOnWrite();
+      instance.setPromoteMlkemSlot(value);
+      return this;
+    }
+    /**
+     * <code>string promote_mlkem_slot = 14 [json_name = "promoteMlkemSlot"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPromoteMlkemSlot() {
+      copyOnWrite();
+      instance.clearPromoteMlkemSlot();
+      return this;
+    }
+    /**
+     * <code>string promote_mlkem_slot = 14 [json_name = "promoteMlkemSlot"];</code>
+     * @param value The bytes for promoteMlkemSlot to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPromoteMlkemSlotBytes(
+        com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setPromoteMlkemSlotBytes(value);
+      return this;
+    }
+
+    /**
+     * <code>string promote_mldsa_slot = 15 [json_name = "promoteMldsaSlot"];</code>
+     * @return The promoteMldsaSlot.
+     */
+    @java.lang.Override
+    public java.lang.String getPromoteMldsaSlot() {
+      return instance.getPromoteMldsaSlot();
+    }
+    /**
+     * <code>string promote_mldsa_slot = 15 [json_name = "promoteMldsaSlot"];</code>
+     * @return The bytes for promoteMldsaSlot.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getPromoteMldsaSlotBytes() {
+      return instance.getPromoteMldsaSlotBytes();
+    }
+    /**
+     * <code>string promote_mldsa_slot = 15 [json_name = "promoteMldsaSlot"];</code>
+     * @param value The promoteMldsaSlot to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPromoteMldsaSlot(
+        java.lang.String value) {
+      copyOnWrite();
+      instance.setPromoteMldsaSlot(value);
+      return this;
+    }
+    /**
+     * <code>string promote_mldsa_slot = 15 [json_name = "promoteMldsaSlot"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPromoteMldsaSlot() {
+      copyOnWrite();
+      instance.clearPromoteMldsaSlot();
+      return this;
+    }
+    /**
+     * <code>string promote_mldsa_slot = 15 [json_name = "promoteMldsaSlot"];</code>
+     * @param value The bytes for promoteMldsaSlot to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPromoteMldsaSlotBytes(
+        com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setPromoteMldsaSlotBytes(value);
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SecurityStorageEffect)
   }
   @java.lang.Override
@@ -1415,11 +1611,13 @@ public  final class SecurityStorageEffect extends
             "promoteXSlot_",
             "clearLoginToken_",
             "discardSlots_",
+            "promoteMlkemSlot_",
+            "promoteMldsaSlot_",
           };
           java.lang.String info =
-              "\u0000\r\u0000\u0000\u0001\r\r\u0000\u0002\u0000\u0001\u0003\u0002\f\u0003\f\u0004" +
-              "\u0208\u0005\u0208\u0006\u0208\u0007\u0007\b\n\t\u001b\n\u0208\u000b\u0208\f\u0007" +
-              "\r\u021a";
+              "\u0000\u000f\u0000\u0000\u0001\u000f\u000f\u0000\u0002\u0000\u0001\u0003\u0002\f" +
+              "\u0003\f\u0004\u0208\u0005\u0208\u0006\u0208\u0007\u0007\b\n\t\u001b\n\u0208\u000b" +
+              "\u0208\f\u0007\r\u021a\u000e\u0208\u000f\u0208";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

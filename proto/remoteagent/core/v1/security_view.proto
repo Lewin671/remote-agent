@@ -254,6 +254,26 @@ enum AccountSecuritySubpage {
   ACCOUNT_SECURITY_SUBPAGE_OVERVIEW = 1;
   ACCOUNT_SECURITY_SUBPAGE_PENDING_OP = 2;
   ACCOUNT_SECURITY_SUBPAGE_ROTATE_RECOVERY = 3;
+  ACCOUNT_SECURITY_SUBPAGE_UPGRADE_PQ = 4;
+}
+
+message PqUpgradeUnreadyDeviceView {
+  string device_id = 1;
+  Text display_name = 2;
+  remoteagent.v1.DeviceKind kind = 3;
+  bool can_remove = 4;
+}
+
+message PqUpgradeCardView {
+  bool visible = 1;
+  bool upgraded = 2;
+  bool relay_unsupported = 3;
+  bool blocked_by_pending_op = 4;
+  int32 ready_count = 5;
+  int32 total_count = 6;
+  repeated PqUpgradeUnreadyDeviceView unready_devices = 7;
+  bool can_start_upgrade = 8;
+  Text status_text = 9;
 }
 
 enum AccountSecurityBannerAction {
@@ -313,6 +333,7 @@ message AccountSecurityViewModel {
   repeated AccountSecurityBannerView overview_banners = 38;
   Text rotation_notice = 39;
   AccountSecurityPendingOpView pending_op = 40;
+  PqUpgradeCardView pq_upgrade = 41;
 }
 
 // ---- HandoffViewModel (Screen 54) ----
@@ -534,12 +555,17 @@ enum AccountSecurityActionKind {
   ACCOUNT_SECURITY_ACTION_KIND_SET_ROTATION_SAVED = 7;
   ACCOUNT_SECURITY_ACTION_KIND_PUBLISH_ROTATION = 8;
   ACCOUNT_SECURITY_ACTION_KIND_RETRY_PENDING_REMOVE = 9;
+  ACCOUNT_SECURITY_ACTION_KIND_PREPARE_PQ_UPGRADE = 10;
+  ACCOUNT_SECURITY_ACTION_KIND_SET_PQ_UPGRADE_SAVED = 11;
+  ACCOUNT_SECURITY_ACTION_KIND_PUBLISH_PQ_UPGRADE = 12;
+  ACCOUNT_SECURITY_ACTION_KIND_REMOVE_UNREADY_DEVICE = 13;
 }
 
 message AccountSecurityAction {
   AccountSecurityActionKind kind = 1;
   AccountSecuritySubpage subpage = 2;
   bool flag = 3;
+  string device_id = 4;
 }
 
 enum HandoffActionKind {

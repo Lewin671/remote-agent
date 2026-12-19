@@ -32,4 +32,14 @@ public interface DeleteAccountRequestOrBuilder extends
    * @return The signature.
    */
   com.google.protobuf.ByteString getSignature();
+
+  /**
+   * <pre>
+   * ML-DSA-65 over the same message (ctx="ra-pq/delete-account") for PQ accounts.
+   * </pre>
+   *
+   * <code>bytes pq_signature = 4 [json_name = "pqSignature"];</code>
+   * @return The pqSignature.
+   */
+  com.google.protobuf.ByteString getPqSignature();
 }

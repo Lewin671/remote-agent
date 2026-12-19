@@ -16,6 +16,44 @@ public  final class ListDevicesRequest extends
     ListDevicesRequestOrBuilder {
   private ListDevicesRequest() {
   }
+  public static final int INCLUDE_PQ_KEYS_FIELD_NUMBER = 1;
+  private boolean includePqKeys_;
+  /**
+   * <pre>
+   * When true, includes each device's self-signed post-quantum public keys.
+   * </pre>
+   *
+   * <code>bool include_pq_keys = 1 [json_name = "includePqKeys"];</code>
+   * @return The includePqKeys.
+   */
+  @java.lang.Override
+  public boolean getIncludePqKeys() {
+    return includePqKeys_;
+  }
+  /**
+   * <pre>
+   * When true, includes each device's self-signed post-quantum public keys.
+   * </pre>
+   *
+   * <code>bool include_pq_keys = 1 [json_name = "includePqKeys"];</code>
+   * @param value The includePqKeys to set.
+   */
+  private void setIncludePqKeys(boolean value) {
+    
+    includePqKeys_ = value;
+  }
+  /**
+   * <pre>
+   * When true, includes each device's self-signed post-quantum public keys.
+   * </pre>
+   *
+   * <code>bool include_pq_keys = 1 [json_name = "includePqKeys"];</code>
+   */
+  private void clearIncludePqKeys() {
+
+    includePqKeys_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.proto.ListDevicesRequest parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -113,6 +151,46 @@ public  final class ListDevicesRequest extends
     }
 
 
+    /**
+     * <pre>
+     * When true, includes each device's self-signed post-quantum public keys.
+     * </pre>
+     *
+     * <code>bool include_pq_keys = 1 [json_name = "includePqKeys"];</code>
+     * @return The includePqKeys.
+     */
+    @java.lang.Override
+    public boolean getIncludePqKeys() {
+      return instance.getIncludePqKeys();
+    }
+    /**
+     * <pre>
+     * When true, includes each device's self-signed post-quantum public keys.
+     * </pre>
+     *
+     * <code>bool include_pq_keys = 1 [json_name = "includePqKeys"];</code>
+     * @param value The includePqKeys to set.
+     * @return This builder for chaining.
+     */
+    public Builder setIncludePqKeys(boolean value) {
+      copyOnWrite();
+      instance.setIncludePqKeys(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * When true, includes each device's self-signed post-quantum public keys.
+     * </pre>
+     *
+     * <code>bool include_pq_keys = 1 [json_name = "includePqKeys"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearIncludePqKeys() {
+      copyOnWrite();
+      instance.clearIncludePqKeys();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.v1.ListDevicesRequest)
   }
   @java.lang.Override
@@ -128,9 +206,11 @@ public  final class ListDevicesRequest extends
         return new Builder();
       }
       case BUILD_MESSAGE_INFO: {
-          java.lang.Object[] objects = null;
+          java.lang.Object[] objects = new java.lang.Object[] {
+            "includePqKeys_",
+          };
           java.lang.String info =
-              "\u0000\u0000";
+              "\u0000\u0001\u0000\u0000\u0001\u0001\u0001\u0000\u0000\u0000\u0001\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

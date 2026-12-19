@@ -79,4 +79,14 @@ public interface PairingPayloadOrBuilder extends
    * @return The lease.
    */
   com.google.protobuf.ByteString getLease();
+
+  /**
+   * <pre>
+   * ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval") for PQ accounts.
+   * </pre>
+   *
+   * <code>bytes approval_pq_signature = 8 [json_name = "approvalPqSignature"];</code>
+   * @return The approvalPqSignature.
+   */
+  com.google.protobuf.ByteString getApprovalPqSignature();
 }

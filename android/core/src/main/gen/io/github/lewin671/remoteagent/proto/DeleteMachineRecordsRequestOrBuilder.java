@@ -21,4 +21,32 @@ public interface DeleteMachineRecordsRequestOrBuilder extends
    */
   com.google.protobuf.ByteString
       getMachineIdBytes();
+
+  /**
+   * <pre>
+   * Required when the account's current security head is PQ (StateVersionPQ).
+   * </pre>
+   *
+   * <code>bytes state_hash = 2 [json_name = "stateHash"];</code>
+   * @return The stateHash.
+   */
+  com.google.protobuf.ByteString getStateHash();
+
+  /**
+   * <code>bytes challenge = 3 [json_name = "challenge"];</code>
+   * @return The challenge.
+   */
+  com.google.protobuf.ByteString getChallenge();
+
+  /**
+   * <code>bytes signature = 4 [json_name = "signature"];</code>
+   * @return The signature.
+   */
+  com.google.protobuf.ByteString getSignature();
+
+  /**
+   * <code>bytes pq_signature = 5 [json_name = "pqSignature"];</code>
+   * @return The pqSignature.
+   */
+  com.google.protobuf.ByteString getPqSignature();
 }

@@ -35,6 +35,26 @@ public enum SecurityKeyKind
    * <code>SECURITY_KEY_KIND_EPHEMERAL_X = 5;</code>
    */
   SECURITY_KEY_KIND_EPHEMERAL_X(5),
+  /**
+   * <code>SECURITY_KEY_KIND_DEVICE_MLKEM = 6;</code>
+   */
+  SECURITY_KEY_KIND_DEVICE_MLKEM(6),
+  /**
+   * <code>SECURITY_KEY_KIND_DEVICE_MLDSA = 7;</code>
+   */
+  SECURITY_KEY_KIND_DEVICE_MLDSA(7),
+  /**
+   * <code>SECURITY_KEY_KIND_CANDIDATE_MLKEM = 8;</code>
+   */
+  SECURITY_KEY_KIND_CANDIDATE_MLKEM(8),
+  /**
+   * <code>SECURITY_KEY_KIND_CANDIDATE_MLDSA = 9;</code>
+   */
+  SECURITY_KEY_KIND_CANDIDATE_MLDSA(9),
+  /**
+   * <code>SECURITY_KEY_KIND_EPHEMERAL_MLKEM = 10;</code>
+   */
+  SECURITY_KEY_KIND_EPHEMERAL_MLKEM(10),
   UNRECOGNIZED(-1),
   ;
 
@@ -62,6 +82,26 @@ public enum SecurityKeyKind
    * <code>SECURITY_KEY_KIND_EPHEMERAL_X = 5;</code>
    */
   public static final int SECURITY_KEY_KIND_EPHEMERAL_X_VALUE = 5;
+  /**
+   * <code>SECURITY_KEY_KIND_DEVICE_MLKEM = 6;</code>
+   */
+  public static final int SECURITY_KEY_KIND_DEVICE_MLKEM_VALUE = 6;
+  /**
+   * <code>SECURITY_KEY_KIND_DEVICE_MLDSA = 7;</code>
+   */
+  public static final int SECURITY_KEY_KIND_DEVICE_MLDSA_VALUE = 7;
+  /**
+   * <code>SECURITY_KEY_KIND_CANDIDATE_MLKEM = 8;</code>
+   */
+  public static final int SECURITY_KEY_KIND_CANDIDATE_MLKEM_VALUE = 8;
+  /**
+   * <code>SECURITY_KEY_KIND_CANDIDATE_MLDSA = 9;</code>
+   */
+  public static final int SECURITY_KEY_KIND_CANDIDATE_MLDSA_VALUE = 9;
+  /**
+   * <code>SECURITY_KEY_KIND_EPHEMERAL_MLKEM = 10;</code>
+   */
+  public static final int SECURITY_KEY_KIND_EPHEMERAL_MLKEM_VALUE = 10;
 
 
   @java.lang.Override
@@ -91,6 +131,11 @@ public enum SecurityKeyKind
       case 3: return SECURITY_KEY_KIND_CANDIDATE_ED;
       case 4: return SECURITY_KEY_KIND_CANDIDATE_X;
       case 5: return SECURITY_KEY_KIND_EPHEMERAL_X;
+      case 6: return SECURITY_KEY_KIND_DEVICE_MLKEM;
+      case 7: return SECURITY_KEY_KIND_DEVICE_MLDSA;
+      case 8: return SECURITY_KEY_KIND_CANDIDATE_MLKEM;
+      case 9: return SECURITY_KEY_KIND_CANDIDATE_MLDSA;
+      case 10: return SECURITY_KEY_KIND_EPHEMERAL_MLKEM;
       default: return null;
     }
   }

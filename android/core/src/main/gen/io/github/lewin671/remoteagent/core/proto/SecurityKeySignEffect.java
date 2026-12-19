@@ -17,6 +17,7 @@ public  final class SecurityKeySignEffect extends
   private SecurityKeySignEffect() {
     slot_ = "";
     message_ = com.google.protobuf.ByteString.EMPTY;
+    context_ = "";
   }
   public static final int OP_ID_FIELD_NUMBER = 1;
   private long opId_;
@@ -159,6 +160,74 @@ public  final class SecurityKeySignEffect extends
   private void clearMessage() {
 
     message_ = getDefaultInstance().getMessage();
+  }
+
+  public static final int CONTEXT_FIELD_NUMBER = 5;
+  private java.lang.String context_;
+  /**
+   * <pre>
+   * Optional FIPS 204 context string for ML-DSA-65 signing; empty for Ed25519.
+   * </pre>
+   *
+   * <code>string context = 5 [json_name = "context"];</code>
+   * @return The context.
+   */
+  @java.lang.Override
+  public java.lang.String getContext() {
+    return context_;
+  }
+  /**
+   * <pre>
+   * Optional FIPS 204 context string for ML-DSA-65 signing; empty for Ed25519.
+   * </pre>
+   *
+   * <code>string context = 5 [json_name = "context"];</code>
+   * @return The bytes for context.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getContextBytes() {
+    return com.google.protobuf.ByteString.copyFromUtf8(context_);
+  }
+  /**
+   * <pre>
+   * Optional FIPS 204 context string for ML-DSA-65 signing; empty for Ed25519.
+   * </pre>
+   *
+   * <code>string context = 5 [json_name = "context"];</code>
+   * @param value The context to set.
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setContext(
+      java.lang.String value) {
+    value.getClass();  // minimal bytecode null check
+
+    context_ = value;
+  }
+  /**
+   * <pre>
+   * Optional FIPS 204 context string for ML-DSA-65 signing; empty for Ed25519.
+   * </pre>
+   *
+   * <code>string context = 5 [json_name = "context"];</code>
+   */
+  private void clearContext() {
+
+    context_ = getDefaultInstance().getContext();
+  }
+  /**
+   * <pre>
+   * Optional FIPS 204 context string for ML-DSA-65 signing; empty for Ed25519.
+   * </pre>
+   *
+   * <code>string context = 5 [json_name = "context"];</code>
+   * @param value The bytes for context to set.
+   */
+  private void setContextBytes(
+      com.google.protobuf.ByteString value) {
+    checkByteStringIsUtf8(value);
+    context_ = value.toStringUtf8();
+
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SecurityKeySignEffect parseFrom(
@@ -409,6 +478,75 @@ public  final class SecurityKeySignEffect extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Optional FIPS 204 context string for ML-DSA-65 signing; empty for Ed25519.
+     * </pre>
+     *
+     * <code>string context = 5 [json_name = "context"];</code>
+     * @return The context.
+     */
+    @java.lang.Override
+    public java.lang.String getContext() {
+      return instance.getContext();
+    }
+    /**
+     * <pre>
+     * Optional FIPS 204 context string for ML-DSA-65 signing; empty for Ed25519.
+     * </pre>
+     *
+     * <code>string context = 5 [json_name = "context"];</code>
+     * @return The bytes for context.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getContextBytes() {
+      return instance.getContextBytes();
+    }
+    /**
+     * <pre>
+     * Optional FIPS 204 context string for ML-DSA-65 signing; empty for Ed25519.
+     * </pre>
+     *
+     * <code>string context = 5 [json_name = "context"];</code>
+     * @param value The context to set.
+     * @return This builder for chaining.
+     */
+    public Builder setContext(
+        java.lang.String value) {
+      copyOnWrite();
+      instance.setContext(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Optional FIPS 204 context string for ML-DSA-65 signing; empty for Ed25519.
+     * </pre>
+     *
+     * <code>string context = 5 [json_name = "context"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearContext() {
+      copyOnWrite();
+      instance.clearContext();
+      return this;
+    }
+    /**
+     * <pre>
+     * Optional FIPS 204 context string for ML-DSA-65 signing; empty for Ed25519.
+     * </pre>
+     *
+     * <code>string context = 5 [json_name = "context"];</code>
+     * @param value The bytes for context to set.
+     * @return This builder for chaining.
+     */
+    public Builder setContextBytes(
+        com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setContextBytes(value);
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SecurityKeySignEffect)
   }
   @java.lang.Override
@@ -429,10 +567,11 @@ public  final class SecurityKeySignEffect extends
             "keyKind_",
             "slot_",
             "message_",
+            "context_",
           };
           java.lang.String info =
-              "\u0000\u0004\u0000\u0000\u0001\u0004\u0004\u0000\u0000\u0000\u0001\u0003\u0002\f" +
-              "\u0003\u0208\u0004\n";
+              "\u0000\u0005\u0000\u0000\u0001\u0005\u0005\u0000\u0000\u0000\u0001\u0003\u0002\f" +
+              "\u0003\u0208\u0004\n\u0005\u0208";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

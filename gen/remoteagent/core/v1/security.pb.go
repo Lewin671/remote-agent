@@ -25,31 +25,46 @@ const (
 type SecurityKeyKind int32
 
 const (
-	SecurityKeyKind_SECURITY_KEY_KIND_UNSPECIFIED  SecurityKeyKind = 0
-	SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_ED    SecurityKeyKind = 1
-	SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_X     SecurityKeyKind = 2
-	SecurityKeyKind_SECURITY_KEY_KIND_CANDIDATE_ED SecurityKeyKind = 3
-	SecurityKeyKind_SECURITY_KEY_KIND_CANDIDATE_X  SecurityKeyKind = 4
-	SecurityKeyKind_SECURITY_KEY_KIND_EPHEMERAL_X  SecurityKeyKind = 5
+	SecurityKeyKind_SECURITY_KEY_KIND_UNSPECIFIED     SecurityKeyKind = 0
+	SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_ED       SecurityKeyKind = 1
+	SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_X        SecurityKeyKind = 2
+	SecurityKeyKind_SECURITY_KEY_KIND_CANDIDATE_ED    SecurityKeyKind = 3
+	SecurityKeyKind_SECURITY_KEY_KIND_CANDIDATE_X     SecurityKeyKind = 4
+	SecurityKeyKind_SECURITY_KEY_KIND_EPHEMERAL_X     SecurityKeyKind = 5
+	SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_MLKEM    SecurityKeyKind = 6
+	SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_MLDSA    SecurityKeyKind = 7
+	SecurityKeyKind_SECURITY_KEY_KIND_CANDIDATE_MLKEM SecurityKeyKind = 8
+	SecurityKeyKind_SECURITY_KEY_KIND_CANDIDATE_MLDSA SecurityKeyKind = 9
+	SecurityKeyKind_SECURITY_KEY_KIND_EPHEMERAL_MLKEM SecurityKeyKind = 10
 )
 
 // Enum value maps for SecurityKeyKind.
 var (
 	SecurityKeyKind_name = map[int32]string{
-		0: "SECURITY_KEY_KIND_UNSPECIFIED",
-		1: "SECURITY_KEY_KIND_DEVICE_ED",
-		2: "SECURITY_KEY_KIND_DEVICE_X",
-		3: "SECURITY_KEY_KIND_CANDIDATE_ED",
-		4: "SECURITY_KEY_KIND_CANDIDATE_X",
-		5: "SECURITY_KEY_KIND_EPHEMERAL_X",
+		0:  "SECURITY_KEY_KIND_UNSPECIFIED",
+		1:  "SECURITY_KEY_KIND_DEVICE_ED",
+		2:  "SECURITY_KEY_KIND_DEVICE_X",
+		3:  "SECURITY_KEY_KIND_CANDIDATE_ED",
+		4:  "SECURITY_KEY_KIND_CANDIDATE_X",
+		5:  "SECURITY_KEY_KIND_EPHEMERAL_X",
+		6:  "SECURITY_KEY_KIND_DEVICE_MLKEM",
+		7:  "SECURITY_KEY_KIND_DEVICE_MLDSA",
+		8:  "SECURITY_KEY_KIND_CANDIDATE_MLKEM",
+		9:  "SECURITY_KEY_KIND_CANDIDATE_MLDSA",
+		10: "SECURITY_KEY_KIND_EPHEMERAL_MLKEM",
 	}
 	SecurityKeyKind_value = map[string]int32{
-		"SECURITY_KEY_KIND_UNSPECIFIED":  0,
-		"SECURITY_KEY_KIND_DEVICE_ED":    1,
-		"SECURITY_KEY_KIND_DEVICE_X":     2,
-		"SECURITY_KEY_KIND_CANDIDATE_ED": 3,
-		"SECURITY_KEY_KIND_CANDIDATE_X":  4,
-		"SECURITY_KEY_KIND_EPHEMERAL_X":  5,
+		"SECURITY_KEY_KIND_UNSPECIFIED":     0,
+		"SECURITY_KEY_KIND_DEVICE_ED":       1,
+		"SECURITY_KEY_KIND_DEVICE_X":        2,
+		"SECURITY_KEY_KIND_CANDIDATE_ED":    3,
+		"SECURITY_KEY_KIND_CANDIDATE_X":     4,
+		"SECURITY_KEY_KIND_EPHEMERAL_X":     5,
+		"SECURITY_KEY_KIND_DEVICE_MLKEM":    6,
+		"SECURITY_KEY_KIND_DEVICE_MLDSA":    7,
+		"SECURITY_KEY_KIND_CANDIDATE_MLKEM": 8,
+		"SECURITY_KEY_KIND_CANDIDATE_MLDSA": 9,
+		"SECURITY_KEY_KIND_EPHEMERAL_MLKEM": 10,
 	}
 )
 
@@ -510,11 +525,13 @@ func (x *SecurityForegroundEvent) GetForeground() bool {
 }
 
 type SecurityKeySignEffect struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	OpId          uint64                 `protobuf:"varint,1,opt,name=op_id,json=opId,proto3" json:"op_id,omitempty"`
-	KeyKind       SecurityKeyKind        `protobuf:"varint,2,opt,name=key_kind,json=keyKind,proto3,enum=remoteagent.core.v1.SecurityKeyKind" json:"key_kind,omitempty"`
-	Slot          string                 `protobuf:"bytes,3,opt,name=slot,proto3" json:"slot,omitempty"`
-	Message       []byte                 `protobuf:"bytes,4,opt,name=message,proto3" json:"message,omitempty"`
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	OpId    uint64                 `protobuf:"varint,1,opt,name=op_id,json=opId,proto3" json:"op_id,omitempty"`
+	KeyKind SecurityKeyKind        `protobuf:"varint,2,opt,name=key_kind,json=keyKind,proto3,enum=remoteagent.core.v1.SecurityKeyKind" json:"key_kind,omitempty"`
+	Slot    string                 `protobuf:"bytes,3,opt,name=slot,proto3" json:"slot,omitempty"`
+	Message []byte                 `protobuf:"bytes,4,opt,name=message,proto3" json:"message,omitempty"`
+	// Optional FIPS 204 context string for ML-DSA-65 signing; empty for Ed25519.
+	Context       string `protobuf:"bytes,5,opt,name=context,proto3" json:"context,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -575,6 +592,13 @@ func (x *SecurityKeySignEffect) GetMessage() []byte {
 		return x.Message
 	}
 	return nil
+}
+
+func (x *SecurityKeySignEffect) GetContext() string {
+	if x != nil {
+		return x.Context
+	}
+	return ""
 }
 
 type SecurityKeySignedEvent struct {
@@ -638,11 +662,17 @@ func (x *SecurityKeySignedEvent) GetError() string {
 }
 
 type SecurityKeyAgreeEffect struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	OpId          uint64                 `protobuf:"varint,1,opt,name=op_id,json=opId,proto3" json:"op_id,omitempty"`
-	KeyKind       SecurityKeyKind        `protobuf:"varint,2,opt,name=key_kind,json=keyKind,proto3,enum=remoteagent.core.v1.SecurityKeyKind" json:"key_kind,omitempty"`
-	Slot          string                 `protobuf:"bytes,3,opt,name=slot,proto3" json:"slot,omitempty"`
-	PeerPublic    []byte                 `protobuf:"bytes,4,opt,name=peer_public,json=peerPublic,proto3" json:"peer_public,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	OpId       uint64                 `protobuf:"varint,1,opt,name=op_id,json=opId,proto3" json:"op_id,omitempty"`
+	KeyKind    SecurityKeyKind        `protobuf:"varint,2,opt,name=key_kind,json=keyKind,proto3,enum=remoteagent.core.v1.SecurityKeyKind" json:"key_kind,omitempty"`
+	Slot       string                 `protobuf:"bytes,3,opt,name=slot,proto3" json:"slot,omitempty"`
+	PeerPublic []byte                 `protobuf:"bytes,4,opt,name=peer_public,json=peerPublic,proto3" json:"peer_public,omitempty"`
+	// When set, performs MLKEM768-X25519 ExportOnly decapsulation of peer_public (1120 B enc)
+	// and returns the 32-byte exported key in SecurityKeyAgreedEvent.shared.
+	MlkemKeyKind  SecurityKeyKind `protobuf:"varint,5,opt,name=mlkem_key_kind,json=mlkemKeyKind,proto3,enum=remoteagent.core.v1.SecurityKeyKind" json:"mlkem_key_kind,omitempty"`
+	MlkemSlot     string          `protobuf:"bytes,6,opt,name=mlkem_slot,json=mlkemSlot,proto3" json:"mlkem_slot,omitempty"`
+	Info          []byte          `protobuf:"bytes,7,opt,name=info,proto3" json:"info,omitempty"`
+	ExportLabel   []byte          `protobuf:"bytes,8,opt,name=export_label,json=exportLabel,proto3" json:"export_label,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -701,6 +731,34 @@ func (x *SecurityKeyAgreeEffect) GetSlot() string {
 func (x *SecurityKeyAgreeEffect) GetPeerPublic() []byte {
 	if x != nil {
 		return x.PeerPublic
+	}
+	return nil
+}
+
+func (x *SecurityKeyAgreeEffect) GetMlkemKeyKind() SecurityKeyKind {
+	if x != nil {
+		return x.MlkemKeyKind
+	}
+	return SecurityKeyKind_SECURITY_KEY_KIND_UNSPECIFIED
+}
+
+func (x *SecurityKeyAgreeEffect) GetMlkemSlot() string {
+	if x != nil {
+		return x.MlkemSlot
+	}
+	return ""
+}
+
+func (x *SecurityKeyAgreeEffect) GetInfo() []byte {
+	if x != nil {
+		return x.Info
+	}
+	return nil
+}
+
+func (x *SecurityKeyAgreeEffect) GetExportLabel() []byte {
+	if x != nil {
+		return x.ExportLabel
 	}
 	return nil
 }
@@ -1567,6 +1625,7 @@ type DemoSecurity struct {
 	RecoveryReadyMs        int64                  `protobuf:"varint,12,opt,name=recovery_ready_ms,json=recoveryReadyMs,proto3" json:"recovery_ready_ms,omitempty"`
 	RecoveryObjectsPending bool                   `protobuf:"varint,13,opt,name=recovery_objects_pending,json=recoveryObjectsPending,proto3" json:"recovery_objects_pending,omitempty"`
 	NetworkGeneration      uint64                 `protobuf:"varint,14,opt,name=network_generation,json=networkGeneration,proto3" json:"network_generation,omitempty"`
+	PqEnabled              bool                   `protobuf:"varint,15,opt,name=pq_enabled,json=pqEnabled,proto3" json:"pq_enabled,omitempty"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
 }
@@ -1697,6 +1756,13 @@ func (x *DemoSecurity) GetNetworkGeneration() uint64 {
 		return x.NetworkGeneration
 	}
 	return 0
+}
+
+func (x *DemoSecurity) GetPqEnabled() bool {
+	if x != nil {
+		return x.PqEnabled
+	}
+	return false
 }
 
 type DemoDirectReport struct {
@@ -2198,9 +2264,13 @@ func (x *SecurityKeyGeneratedEvent) GetError() string {
 }
 
 type SecurityEncapsulateRecipient struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	MemberId      string                 `protobuf:"bytes,1,opt,name=member_id,json=memberId,proto3" json:"member_id,omitempty"`
-	XPublic       []byte                 `protobuf:"bytes,2,opt,name=x_public,json=xPublic,proto3" json:"x_public,omitempty"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	MemberId string                 `protobuf:"bytes,1,opt,name=member_id,json=memberId,proto3" json:"member_id,omitempty"`
+	XPublic  []byte                 `protobuf:"bytes,2,opt,name=x_public,json=xPublic,proto3" json:"x_public,omitempty"`
+	// When set (1184 B), performs MLKEM768-X25519 ExportOnly encapsulation.
+	MlkemPublic   []byte `protobuf:"bytes,3,opt,name=mlkem_public,json=mlkemPublic,proto3" json:"mlkem_public,omitempty"`
+	Info          []byte `protobuf:"bytes,4,opt,name=info,proto3" json:"info,omitempty"`
+	ExportLabel   []byte `protobuf:"bytes,5,opt,name=export_label,json=exportLabel,proto3" json:"export_label,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2245,6 +2315,27 @@ func (x *SecurityEncapsulateRecipient) GetMemberId() string {
 func (x *SecurityEncapsulateRecipient) GetXPublic() []byte {
 	if x != nil {
 		return x.XPublic
+	}
+	return nil
+}
+
+func (x *SecurityEncapsulateRecipient) GetMlkemPublic() []byte {
+	if x != nil {
+		return x.MlkemPublic
+	}
+	return nil
+}
+
+func (x *SecurityEncapsulateRecipient) GetInfo() []byte {
+	if x != nil {
+		return x.Info
+	}
+	return nil
+}
+
+func (x *SecurityEncapsulateRecipient) GetExportLabel() []byte {
+	if x != nil {
+		return x.ExportLabel
 	}
 	return nil
 }
@@ -2302,10 +2393,12 @@ func (x *SecurityKeyEncapsulateEffect) GetRecipients() []*SecurityEncapsulateRec
 }
 
 type SecurityEncapsulatedPair struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	MemberId      string                 `protobuf:"bytes,1,opt,name=member_id,json=memberId,proto3" json:"member_id,omitempty"`
-	Enc           []byte                 `protobuf:"bytes,2,opt,name=enc,proto3" json:"enc,omitempty"`
-	Dh            []byte                 `protobuf:"bytes,3,opt,name=dh,proto3" json:"dh,omitempty"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	MemberId string                 `protobuf:"bytes,1,opt,name=member_id,json=memberId,proto3" json:"member_id,omitempty"`
+	Enc      []byte                 `protobuf:"bytes,2,opt,name=enc,proto3" json:"enc,omitempty"`
+	Dh       []byte                 `protobuf:"bytes,3,opt,name=dh,proto3" json:"dh,omitempty"`
+	// 32-byte exported wrap key / pairing secret for MLKEM768-X25519 ExportOnly.
+	ExportedKey   []byte `protobuf:"bytes,4,opt,name=exported_key,json=exportedKey,proto3" json:"exported_key,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2357,6 +2450,13 @@ func (x *SecurityEncapsulatedPair) GetEnc() []byte {
 func (x *SecurityEncapsulatedPair) GetDh() []byte {
 	if x != nil {
 		return x.Dh
+	}
+	return nil
+}
+
+func (x *SecurityEncapsulatedPair) GetExportedKey() []byte {
+	if x != nil {
+		return x.ExportedKey
 	}
 	return nil
 }
@@ -2648,6 +2748,8 @@ type SecurityStorageEffect struct {
 	PromoteXSlot     string                  `protobuf:"bytes,11,opt,name=promote_x_slot,json=promoteXSlot,proto3" json:"promote_x_slot,omitempty"`
 	ClearLoginToken  bool                    `protobuf:"varint,12,opt,name=clear_login_token,json=clearLoginToken,proto3" json:"clear_login_token,omitempty"`
 	DiscardSlots     []string                `protobuf:"bytes,13,rep,name=discard_slots,json=discardSlots,proto3" json:"discard_slots,omitempty"`
+	PromoteMlkemSlot string                  `protobuf:"bytes,14,opt,name=promote_mlkem_slot,json=promoteMlkemSlot,proto3" json:"promote_mlkem_slot,omitempty"`
+	PromoteMldsaSlot string                  `protobuf:"bytes,15,opt,name=promote_mldsa_slot,json=promoteMldsaSlot,proto3" json:"promote_mldsa_slot,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -2773,6 +2875,20 @@ func (x *SecurityStorageEffect) GetDiscardSlots() []string {
 	return nil
 }
 
+func (x *SecurityStorageEffect) GetPromoteMlkemSlot() string {
+	if x != nil {
+		return x.PromoteMlkemSlot
+	}
+	return ""
+}
+
+func (x *SecurityStorageEffect) GetPromoteMldsaSlot() string {
+	if x != nil {
+		return x.PromoteMldsaSlot
+	}
+	return ""
+}
+
 type SecurityStorageResultEvent struct {
 	state               protoimpl.MessageState  `protogen:"open.v1"`
 	OpId                uint64                  `protobuf:"varint,1,opt,name=op_id,json=opId,proto3" json:"op_id,omitempty"`
@@ -2789,6 +2905,10 @@ type SecurityStorageResultEvent struct {
 	LegacyCleared       bool                    `protobuf:"varint,12,opt,name=legacy_cleared,json=legacyCleared,proto3" json:"legacy_cleared,omitempty"`
 	LoginToken          string                  `protobuf:"bytes,13,opt,name=login_token,json=loginToken,proto3" json:"login_token,omitempty"`
 	LoginTokenExpiresMs int64                   `protobuf:"varint,14,opt,name=login_token_expires_ms,json=loginTokenExpiresMs,proto3" json:"login_token_expires_ms,omitempty"`
+	HasDeviceMlkem      bool                    `protobuf:"varint,15,opt,name=has_device_mlkem,json=hasDeviceMlkem,proto3" json:"has_device_mlkem,omitempty"`
+	DeviceMlkemPub      []byte                  `protobuf:"bytes,16,opt,name=device_mlkem_pub,json=deviceMlkemPub,proto3" json:"device_mlkem_pub,omitempty"`
+	HasDeviceMldsa      bool                    `protobuf:"varint,17,opt,name=has_device_mldsa,json=hasDeviceMldsa,proto3" json:"has_device_mldsa,omitempty"`
+	DeviceMldsaPub      []byte                  `protobuf:"bytes,18,opt,name=device_mldsa_pub,json=deviceMldsaPub,proto3" json:"device_mldsa_pub,omitempty"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
 }
@@ -2919,6 +3039,34 @@ func (x *SecurityStorageResultEvent) GetLoginTokenExpiresMs() int64 {
 		return x.LoginTokenExpiresMs
 	}
 	return 0
+}
+
+func (x *SecurityStorageResultEvent) GetHasDeviceMlkem() bool {
+	if x != nil {
+		return x.HasDeviceMlkem
+	}
+	return false
+}
+
+func (x *SecurityStorageResultEvent) GetDeviceMlkemPub() []byte {
+	if x != nil {
+		return x.DeviceMlkemPub
+	}
+	return nil
+}
+
+func (x *SecurityStorageResultEvent) GetHasDeviceMldsa() bool {
+	if x != nil {
+		return x.HasDeviceMldsa
+	}
+	return false
+}
+
+func (x *SecurityStorageResultEvent) GetDeviceMldsaPub() []byte {
+	if x != nil {
+		return x.DeviceMldsaPub
+	}
+	return nil
 }
 
 type SecurityTokenUpdatedEffect struct {
@@ -3147,6 +3295,7 @@ type SecurityWorkflowStatus struct {
 	ErrorText                 *Text                     `protobuf:"bytes,23,opt,name=error_text,json=errorText,proto3" json:"error_text,omitempty"`
 	PendingRemoveDeviceIds    []string                  `protobuf:"bytes,24,rep,name=pending_remove_device_ids,json=pendingRemoveDeviceIds,proto3" json:"pending_remove_device_ids,omitempty"`
 	PendingRemoveNotice       *Text                     `protobuf:"bytes,25,opt,name=pending_remove_notice,json=pendingRemoveNotice,proto3" json:"pending_remove_notice,omitempty"`
+	PqEnabled                 bool                      `protobuf:"varint,26,opt,name=pq_enabled,json=pqEnabled,proto3" json:"pq_enabled,omitempty"`
 	unknownFields             protoimpl.UnknownFields
 	sizeCache                 protoimpl.SizeCache
 }
@@ -3347,6 +3496,13 @@ func (x *SecurityWorkflowStatus) GetPendingRemoveNotice() *Text {
 		return x.PendingRemoveNotice
 	}
 	return nil
+}
+
+func (x *SecurityWorkflowStatus) GetPqEnabled() bool {
+	if x != nil {
+		return x.PqEnabled
+	}
+	return false
 }
 
 type SecurityPairingReplacementCandidate struct {
@@ -4854,22 +5010,28 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	"\x17SecurityForegroundEvent\x12\x1e\n" +
 	"\n" +
 	"foreground\x18\x01 \x01(\bR\n" +
-	"foreground\"\x9b\x01\n" +
+	"foreground\"\xb5\x01\n" +
 	"\x15SecurityKeySignEffect\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x12?\n" +
 	"\bkey_kind\x18\x02 \x01(\x0e2$.remoteagent.core.v1.SecurityKeyKindR\akeyKind\x12\x12\n" +
 	"\x04slot\x18\x03 \x01(\tR\x04slot\x12\x18\n" +
-	"\amessage\x18\x04 \x01(\fR\amessage\"a\n" +
+	"\amessage\x18\x04 \x01(\fR\amessage\x12\x18\n" +
+	"\acontext\x18\x05 \x01(\tR\acontext\"a\n" +
 	"\x16SecurityKeySignedEvent\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x12\x1c\n" +
 	"\tsignature\x18\x02 \x01(\fR\tsignature\x12\x14\n" +
-	"\x05error\x18\x03 \x01(\tR\x05error\"\xa3\x01\n" +
+	"\x05error\x18\x03 \x01(\tR\x05error\"\xc5\x02\n" +
 	"\x16SecurityKeyAgreeEffect\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x12?\n" +
 	"\bkey_kind\x18\x02 \x01(\x0e2$.remoteagent.core.v1.SecurityKeyKindR\akeyKind\x12\x12\n" +
 	"\x04slot\x18\x03 \x01(\tR\x04slot\x12\x1f\n" +
 	"\vpeer_public\x18\x04 \x01(\fR\n" +
-	"peerPublic\"[\n" +
+	"peerPublic\x12J\n" +
+	"\x0emlkem_key_kind\x18\x05 \x01(\x0e2$.remoteagent.core.v1.SecurityKeyKindR\fmlkemKeyKind\x12\x1d\n" +
+	"\n" +
+	"mlkem_slot\x18\x06 \x01(\tR\tmlkemSlot\x12\x12\n" +
+	"\x04info\x18\a \x01(\fR\x04info\x12!\n" +
+	"\fexport_label\x18\b \x01(\fR\vexportLabel\"[\n" +
 	"\x16SecurityKeyAgreedEvent\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x12\x16\n" +
 	"\x06shared\x18\x02 \x01(\fR\x06shared\x12\x14\n" +
@@ -4944,7 +5106,7 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	"\vunavailable\x18\x05 \x01(\bR\vunavailable\x12\x1d\n" +
 	"\n" +
 	"load_error\x18\x06 \x01(\tR\tloadError\x12\x18\n" +
-	"\areplace\x18\a \x01(\bR\areplaceJ\x04\b\x02\x10\x03R\x06events\"\xcd\x04\n" +
+	"\areplace\x18\a \x01(\bR\areplaceJ\x04\b\x02\x10\x03R\x06events\"\xec\x04\n" +
 	"\fDemoSecurity\x12\x1b\n" +
 	"\tis_member\x18\x01 \x01(\bR\bisMember\x12\x18\n" +
 	"\aremoved\x18\x02 \x01(\bR\aremoved\x12$\n" +
@@ -4962,7 +5124,9 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	"\x10recovery_pending\x18\v \x01(\bR\x0frecoveryPending\x12*\n" +
 	"\x11recovery_ready_ms\x18\f \x01(\x03R\x0frecoveryReadyMs\x128\n" +
 	"\x18recovery_objects_pending\x18\r \x01(\bR\x16recoveryObjectsPending\x12-\n" +
-	"\x12network_generation\x18\x0e \x01(\x04R\x11networkGeneration\"\x8b\x01\n" +
+	"\x12network_generation\x18\x0e \x01(\x04R\x11networkGeneration\x12\x1d\n" +
+	"\n" +
+	"pq_enabled\x18\x0f \x01(\bR\tpqEnabled\"\x8b\x01\n" +
 	"\x10DemoDirectReport\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12\x18\n" +
@@ -5011,19 +5175,23 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x12\x1d\n" +
 	"\n" +
 	"public_key\x18\x02 \x01(\fR\tpublicKey\x12\x14\n" +
-	"\x05error\x18\x03 \x01(\tR\x05error\"V\n" +
+	"\x05error\x18\x03 \x01(\tR\x05error\"\xb0\x01\n" +
 	"\x1cSecurityEncapsulateRecipient\x12\x1b\n" +
 	"\tmember_id\x18\x01 \x01(\tR\bmemberId\x12\x19\n" +
-	"\bx_public\x18\x02 \x01(\fR\axPublic\"\x86\x01\n" +
+	"\bx_public\x18\x02 \x01(\fR\axPublic\x12!\n" +
+	"\fmlkem_public\x18\x03 \x01(\fR\vmlkemPublic\x12\x12\n" +
+	"\x04info\x18\x04 \x01(\fR\x04info\x12!\n" +
+	"\fexport_label\x18\x05 \x01(\fR\vexportLabel\"\x86\x01\n" +
 	"\x1cSecurityKeyEncapsulateEffect\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x12Q\n" +
 	"\n" +
 	"recipients\x18\x02 \x03(\v21.remoteagent.core.v1.SecurityEncapsulateRecipientR\n" +
-	"recipients\"Y\n" +
+	"recipients\"|\n" +
 	"\x18SecurityEncapsulatedPair\x12\x1b\n" +
 	"\tmember_id\x18\x01 \x01(\tR\bmemberId\x12\x10\n" +
 	"\x03enc\x18\x02 \x01(\fR\x03enc\x12\x0e\n" +
-	"\x02dh\x18\x03 \x01(\fR\x02dh\"\x8e\x01\n" +
+	"\x02dh\x18\x03 \x01(\fR\x02dh\x12!\n" +
+	"\fexported_key\x18\x04 \x01(\fR\vexportedKey\"\x8e\x01\n" +
 	"\x1cSecurityKeyEncapsulatedEvent\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x12C\n" +
 	"\x05pairs\x18\x02 \x03(\v2-.remoteagent.core.v1.SecurityEncapsulatedPairR\x05pairs\x12\x14\n" +
@@ -5044,7 +5212,7 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	"\vcreate_only\x18\x05 \x01(\bR\n" +
 	"createOnly\x12\x16\n" +
 	"\x06remove\x18\x06 \x01(\bR\x06remove\x12\x12\n" +
-	"\x04data\x18\a \x01(\fR\x04data\"\x9f\x04\n" +
+	"\x04data\x18\a \x01(\fR\x04data\"\xfb\x04\n" +
 	"\x15SecurityStorageEffect\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x126\n" +
 	"\x02op\x18\x02 \x01(\x0e2&.remoteagent.core.v1.SecurityStorageOpR\x02op\x12@\n" +
@@ -5060,7 +5228,9 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	" \x01(\tR\rpromoteEdSlot\x12$\n" +
 	"\x0epromote_x_slot\x18\v \x01(\tR\fpromoteXSlot\x12*\n" +
 	"\x11clear_login_token\x18\f \x01(\bR\x0fclearLoginToken\x12#\n" +
-	"\rdiscard_slots\x18\r \x03(\tR\fdiscardSlots\"\xf7\x03\n" +
+	"\rdiscard_slots\x18\r \x03(\tR\fdiscardSlots\x12,\n" +
+	"\x12promote_mlkem_slot\x18\x0e \x01(\tR\x10promoteMlkemSlot\x12,\n" +
+	"\x12promote_mldsa_slot\x18\x0f \x01(\tR\x10promoteMldsaSlot\"\x9f\x05\n" +
 	"\x1aSecurityStorageResultEvent\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x12\x14\n" +
 	"\x05found\x18\x02 \x01(\bR\x05found\x12\x1a\n" +
@@ -5079,7 +5249,11 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	"\x0elegacy_cleared\x18\f \x01(\bR\rlegacyCleared\x12\x1f\n" +
 	"\vlogin_token\x18\r \x01(\tR\n" +
 	"loginToken\x123\n" +
-	"\x16login_token_expires_ms\x18\x0e \x01(\x03R\x13loginTokenExpiresMs\"k\n" +
+	"\x16login_token_expires_ms\x18\x0e \x01(\x03R\x13loginTokenExpiresMs\x12(\n" +
+	"\x10has_device_mlkem\x18\x0f \x01(\bR\x0ehasDeviceMlkem\x12(\n" +
+	"\x10device_mlkem_pub\x18\x10 \x01(\fR\x0edeviceMlkemPub\x12(\n" +
+	"\x10has_device_mldsa\x18\x11 \x01(\bR\x0ehasDeviceMldsa\x12(\n" +
+	"\x10device_mldsa_pub\x18\x12 \x01(\fR\x0edeviceMldsaPub\"k\n" +
 	"\x1aSecurityTokenUpdatedEffect\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\tR\x05token\x12\x1d\n" +
 	"\n" +
@@ -5101,7 +5275,7 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	" \x01(\x03R\x0frecoveryReadyMs\x12\x1a\n" +
 	"\brejected\x18\v \x01(\bR\brejected\x12(\n" +
 	"\x10target_device_id\x18\f \x01(\tR\x0etargetDeviceId\x12\x16\n" +
-	"\x06server\x18\r \x01(\tR\x06server\"\xf6\b\n" +
+	"\x06server\x18\r \x01(\tR\x06server\"\x95\t\n" +
 	"\x16SecurityWorkflowStatus\x12H\n" +
 	"\tbootstrap\x18\x01 \x01(\x0e2*.remoteagent.core.v1.SecurityBootstrapKindR\tbootstrap\x120\n" +
 	"\x14legacy_repair_notice\x18\x02 \x01(\bR\x12legacyRepairNotice\x12\x1b\n" +
@@ -5134,7 +5308,9 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	"\n" +
 	"error_text\x18\x17 \x01(\v2\x19.remoteagent.core.v1.TextR\terrorText\x129\n" +
 	"\x19pending_remove_device_ids\x18\x18 \x03(\tR\x16pendingRemoveDeviceIds\x12M\n" +
-	"\x15pending_remove_notice\x18\x19 \x01(\v2\x19.remoteagent.core.v1.TextR\x13pendingRemoveNoticeJ\x04\b\x16\x10\x17R\x05error\"\xb4\x02\n" +
+	"\x15pending_remove_notice\x18\x19 \x01(\v2\x19.remoteagent.core.v1.TextR\x13pendingRemoveNotice\x12\x1d\n" +
+	"\n" +
+	"pq_enabled\x18\x1a \x01(\bR\tpqEnabledJ\x04\b\x16\x10\x17R\x05error\"\xb4\x02\n" +
 	"#SecurityPairingReplacementCandidate\x12\x1b\n" +
 	"\tdevice_id\x18\x01 \x01(\tR\bdeviceId\x12!\n" +
 	"\fdisplay_name\x18\x02 \x01(\tR\vdisplayName\x12 \n" +
@@ -5281,14 +5457,20 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	"\adisplay\x18\t \x01(\v2*.remoteagent.core.v1.SecurityNotifyDisplayR\adisplayJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\x06\x10\aR\acontentR\fheader_bytesR\n" +
 	"session_idR\n" +
 	"machine_idR\n" +
-	"request_id*\xdf\x01\n" +
+	"request_id*\x9c\x03\n" +
 	"\x0fSecurityKeyKind\x12!\n" +
 	"\x1dSECURITY_KEY_KIND_UNSPECIFIED\x10\x00\x12\x1f\n" +
 	"\x1bSECURITY_KEY_KIND_DEVICE_ED\x10\x01\x12\x1e\n" +
 	"\x1aSECURITY_KEY_KIND_DEVICE_X\x10\x02\x12\"\n" +
 	"\x1eSECURITY_KEY_KIND_CANDIDATE_ED\x10\x03\x12!\n" +
 	"\x1dSECURITY_KEY_KIND_CANDIDATE_X\x10\x04\x12!\n" +
-	"\x1dSECURITY_KEY_KIND_EPHEMERAL_X\x10\x05*\xba\x05\n" +
+	"\x1dSECURITY_KEY_KIND_EPHEMERAL_X\x10\x05\x12\"\n" +
+	"\x1eSECURITY_KEY_KIND_DEVICE_MLKEM\x10\x06\x12\"\n" +
+	"\x1eSECURITY_KEY_KIND_DEVICE_MLDSA\x10\a\x12%\n" +
+	"!SECURITY_KEY_KIND_CANDIDATE_MLKEM\x10\b\x12%\n" +
+	"!SECURITY_KEY_KIND_CANDIDATE_MLDSA\x10\t\x12%\n" +
+	"!SECURITY_KEY_KIND_EPHEMERAL_MLKEM\x10\n" +
+	"*\xba\x05\n" +
 	"\x11SecurityErrorCode\x12#\n" +
 	"\x1fSECURITY_ERROR_CODE_UNSPECIFIED\x10\x00\x12\x1f\n" +
 	"\x1bSECURITY_ERROR_CODE_INVALID\x10\x01\x12!\n" +
@@ -5417,71 +5599,72 @@ var file_remoteagent_core_v1_security_proto_goTypes = []any{
 var file_remoteagent_core_v1_security_proto_depIdxs = []int32{
 	0,  // 0: remoteagent.core.v1.SecurityKeySignEffect.key_kind:type_name -> remoteagent.core.v1.SecurityKeyKind
 	0,  // 1: remoteagent.core.v1.SecurityKeyAgreeEffect.key_kind:type_name -> remoteagent.core.v1.SecurityKeyKind
-	11, // 2: remoteagent.core.v1.SecurityCryptoBatchItem.verify:type_name -> remoteagent.core.v1.CryptoBatchVerifyItem
-	12, // 3: remoteagent.core.v1.SecurityCryptoBatchItem.aead_open:type_name -> remoteagent.core.v1.CryptoBatchAeadOpenItem
-	13, // 4: remoteagent.core.v1.SecurityCryptoBatchItem.aead_seal:type_name -> remoteagent.core.v1.CryptoBatchAeadSealItem
-	14, // 5: remoteagent.core.v1.SecurityCryptoBatchEffect.items:type_name -> remoteagent.core.v1.SecurityCryptoBatchItem
-	16, // 6: remoteagent.core.v1.SecurityCryptoBatchDoneEvent.results:type_name -> remoteagent.core.v1.SecurityCryptoBatchResult
-	57, // 7: remoteagent.core.v1.DemoDevice.kind:type_name -> remoteagent.v1.DeviceKind
-	58, // 8: remoteagent.core.v1.DemoDirectReport.report:type_name -> remoteagent.core.v1.DirectRouteReport
-	18, // 9: remoteagent.core.v1.SeedDemoWorldEvent.machines:type_name -> remoteagent.core.v1.DemoMachine
-	19, // 10: remoteagent.core.v1.SeedDemoWorldEvent.sessions:type_name -> remoteagent.core.v1.DemoSession
-	20, // 11: remoteagent.core.v1.SeedDemoWorldEvent.devices:type_name -> remoteagent.core.v1.DemoDevice
-	21, // 12: remoteagent.core.v1.SeedDemoWorldEvent.session_events:type_name -> remoteagent.core.v1.DemoSessionEvents
-	22, // 13: remoteagent.core.v1.SeedDemoWorldEvent.security:type_name -> remoteagent.core.v1.DemoSecurity
-	23, // 14: remoteagent.core.v1.SeedDemoWorldEvent.direct_reports:type_name -> remoteagent.core.v1.DemoDirectReport
-	25, // 15: remoteagent.core.v1.CacheWriteStoredEvents.rows:type_name -> remoteagent.core.v1.CacheStoredEvent
-	0,  // 16: remoteagent.core.v1.SecurityKeyGenerateEffect.key_kind:type_name -> remoteagent.core.v1.SecurityKeyKind
-	29, // 17: remoteagent.core.v1.SecurityKeyEncapsulateEffect.recipients:type_name -> remoteagent.core.v1.SecurityEncapsulateRecipient
-	31, // 18: remoteagent.core.v1.SecurityKeyEncapsulatedEvent.pairs:type_name -> remoteagent.core.v1.SecurityEncapsulatedPair
-	0,  // 19: remoteagent.core.v1.SecurityKeyDiscardEffect.key_kind:type_name -> remoteagent.core.v1.SecurityKeyKind
-	2,  // 20: remoteagent.core.v1.SecurityStorageEntry.bucket:type_name -> remoteagent.core.v1.SecurityStoreBucket
-	2,  // 21: remoteagent.core.v1.SecurityStorageWrite.bucket:type_name -> remoteagent.core.v1.SecurityStoreBucket
-	3,  // 22: remoteagent.core.v1.SecurityStorageEffect.op:type_name -> remoteagent.core.v1.SecurityStorageOp
-	2,  // 23: remoteagent.core.v1.SecurityStorageEffect.bucket:type_name -> remoteagent.core.v1.SecurityStoreBucket
-	35, // 24: remoteagent.core.v1.SecurityStorageEffect.batch:type_name -> remoteagent.core.v1.SecurityStorageWrite
-	34, // 25: remoteagent.core.v1.SecurityStorageResultEvent.entries:type_name -> remoteagent.core.v1.SecurityStorageEntry
-	4,  // 26: remoteagent.core.v1.SecurityWorkflowStatus.bootstrap:type_name -> remoteagent.core.v1.SecurityBootstrapKind
-	39, // 27: remoteagent.core.v1.SecurityWorkflowStatus.pending_op:type_name -> remoteagent.core.v1.SecurityPendingOpSummary
-	59, // 28: remoteagent.core.v1.SecurityWorkflowStatus.error_text:type_name -> remoteagent.core.v1.Text
-	59, // 29: remoteagent.core.v1.SecurityWorkflowStatus.pending_remove_notice:type_name -> remoteagent.core.v1.Text
-	59, // 30: remoteagent.core.v1.SecurityPairingReplacementCandidate.last_active_text:type_name -> remoteagent.core.v1.Text
-	57, // 31: remoteagent.core.v1.SecurityPairingInfo.joiner_kind:type_name -> remoteagent.v1.DeviceKind
-	41, // 32: remoteagent.core.v1.SecurityPairingInfo.replacement_candidates:type_name -> remoteagent.core.v1.SecurityPairingReplacementCandidate
-	59, // 33: remoteagent.core.v1.SecurityPairingInfo.replace_old_label:type_name -> remoteagent.core.v1.Text
-	59, // 34: remoteagent.core.v1.SecurityPairingInfo.replace_old_hint:type_name -> remoteagent.core.v1.Text
-	59, // 35: remoteagent.core.v1.SecurityPairingInfo.remove_old_notice:type_name -> remoteagent.core.v1.Text
-	43, // 36: remoteagent.core.v1.SecurityWorkflowActionEvent.bootstrap:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	43, // 37: remoteagent.core.v1.SecurityWorkflowActionEvent.dismiss_upgrade_notice:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	46, // 38: remoteagent.core.v1.SecurityWorkflowActionEvent.sync_now:type_name -> remoteagent.core.v1.SecuritySyncNowAction
-	44, // 39: remoteagent.core.v1.SecurityWorkflowActionEvent.renew_lease:type_name -> remoteagent.core.v1.SecurityBoolAction
-	47, // 40: remoteagent.core.v1.SecurityWorkflowActionEvent.prepare_creation:type_name -> remoteagent.core.v1.SecurityPrepareCreationAction
-	43, // 41: remoteagent.core.v1.SecurityWorkflowActionEvent.confirm_creation_code_saved:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	48, // 42: remoteagent.core.v1.SecurityWorkflowActionEvent.start_pairing:type_name -> remoteagent.core.v1.SecurityStartPairingAction
-	45, // 43: remoteagent.core.v1.SecurityWorkflowActionEvent.poll_pairing:type_name -> remoteagent.core.v1.SecurityStringAction
-	49, // 44: remoteagent.core.v1.SecurityWorkflowActionEvent.approve_pairing:type_name -> remoteagent.core.v1.SecurityApprovePairingAction
-	50, // 45: remoteagent.core.v1.SecurityWorkflowActionEvent.start_join_pairing:type_name -> remoteagent.core.v1.SecurityStartJoinPairingAction
-	45, // 46: remoteagent.core.v1.SecurityWorkflowActionEvent.confirm_join_sas:type_name -> remoteagent.core.v1.SecurityStringAction
-	45, // 47: remoteagent.core.v1.SecurityWorkflowActionEvent.cancel_join_pairing:type_name -> remoteagent.core.v1.SecurityStringAction
-	43, // 48: remoteagent.core.v1.SecurityWorkflowActionEvent.get_status:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	40, // 49: remoteagent.core.v1.SecurityWorkflowResultEffect.status:type_name -> remoteagent.core.v1.SecurityWorkflowStatus
-	42, // 50: remoteagent.core.v1.SecurityWorkflowResultEffect.pairing:type_name -> remoteagent.core.v1.SecurityPairingInfo
-	1,  // 51: remoteagent.core.v1.SecurityWorkflowResultEffect.structured_error_code:type_name -> remoteagent.core.v1.SecurityErrorCode
-	59, // 52: remoteagent.core.v1.SecurityWorkflowResultEffect.error_text:type_name -> remoteagent.core.v1.Text
-	40, // 53: remoteagent.core.v1.SecurityStatusChangedEffect.status:type_name -> remoteagent.core.v1.SecurityWorkflowStatus
-	60, // 54: remoteagent.core.v1.SecurityOpenNotifyEvent.expected_kind:type_name -> remoteagent.v1.NotifyKind
-	60, // 55: remoteagent.core.v1.SecurityNotifyDisplay.kind:type_name -> remoteagent.v1.NotifyKind
-	59, // 56: remoteagent.core.v1.SecurityNotifyDisplay.title:type_name -> remoteagent.core.v1.Text
-	59, // 57: remoteagent.core.v1.SecurityNotifyDisplay.body:type_name -> remoteagent.core.v1.Text
-	59, // 58: remoteagent.core.v1.SecurityNotifyDisplay.sub_text:type_name -> remoteagent.core.v1.Text
-	59, // 59: remoteagent.core.v1.SecurityNotifyDisplay.big_text:type_name -> remoteagent.core.v1.Text
-	59, // 60: remoteagent.core.v1.SecurityNotifyDisplay.full_generic_body:type_name -> remoteagent.core.v1.Text
-	55, // 61: remoteagent.core.v1.SecurityNotifyOpenedEffect.display:type_name -> remoteagent.core.v1.SecurityNotifyDisplay
-	62, // [62:62] is the sub-list for method output_type
-	62, // [62:62] is the sub-list for method input_type
-	62, // [62:62] is the sub-list for extension type_name
-	62, // [62:62] is the sub-list for extension extendee
-	0,  // [0:62] is the sub-list for field type_name
+	0,  // 2: remoteagent.core.v1.SecurityKeyAgreeEffect.mlkem_key_kind:type_name -> remoteagent.core.v1.SecurityKeyKind
+	11, // 3: remoteagent.core.v1.SecurityCryptoBatchItem.verify:type_name -> remoteagent.core.v1.CryptoBatchVerifyItem
+	12, // 4: remoteagent.core.v1.SecurityCryptoBatchItem.aead_open:type_name -> remoteagent.core.v1.CryptoBatchAeadOpenItem
+	13, // 5: remoteagent.core.v1.SecurityCryptoBatchItem.aead_seal:type_name -> remoteagent.core.v1.CryptoBatchAeadSealItem
+	14, // 6: remoteagent.core.v1.SecurityCryptoBatchEffect.items:type_name -> remoteagent.core.v1.SecurityCryptoBatchItem
+	16, // 7: remoteagent.core.v1.SecurityCryptoBatchDoneEvent.results:type_name -> remoteagent.core.v1.SecurityCryptoBatchResult
+	57, // 8: remoteagent.core.v1.DemoDevice.kind:type_name -> remoteagent.v1.DeviceKind
+	58, // 9: remoteagent.core.v1.DemoDirectReport.report:type_name -> remoteagent.core.v1.DirectRouteReport
+	18, // 10: remoteagent.core.v1.SeedDemoWorldEvent.machines:type_name -> remoteagent.core.v1.DemoMachine
+	19, // 11: remoteagent.core.v1.SeedDemoWorldEvent.sessions:type_name -> remoteagent.core.v1.DemoSession
+	20, // 12: remoteagent.core.v1.SeedDemoWorldEvent.devices:type_name -> remoteagent.core.v1.DemoDevice
+	21, // 13: remoteagent.core.v1.SeedDemoWorldEvent.session_events:type_name -> remoteagent.core.v1.DemoSessionEvents
+	22, // 14: remoteagent.core.v1.SeedDemoWorldEvent.security:type_name -> remoteagent.core.v1.DemoSecurity
+	23, // 15: remoteagent.core.v1.SeedDemoWorldEvent.direct_reports:type_name -> remoteagent.core.v1.DemoDirectReport
+	25, // 16: remoteagent.core.v1.CacheWriteStoredEvents.rows:type_name -> remoteagent.core.v1.CacheStoredEvent
+	0,  // 17: remoteagent.core.v1.SecurityKeyGenerateEffect.key_kind:type_name -> remoteagent.core.v1.SecurityKeyKind
+	29, // 18: remoteagent.core.v1.SecurityKeyEncapsulateEffect.recipients:type_name -> remoteagent.core.v1.SecurityEncapsulateRecipient
+	31, // 19: remoteagent.core.v1.SecurityKeyEncapsulatedEvent.pairs:type_name -> remoteagent.core.v1.SecurityEncapsulatedPair
+	0,  // 20: remoteagent.core.v1.SecurityKeyDiscardEffect.key_kind:type_name -> remoteagent.core.v1.SecurityKeyKind
+	2,  // 21: remoteagent.core.v1.SecurityStorageEntry.bucket:type_name -> remoteagent.core.v1.SecurityStoreBucket
+	2,  // 22: remoteagent.core.v1.SecurityStorageWrite.bucket:type_name -> remoteagent.core.v1.SecurityStoreBucket
+	3,  // 23: remoteagent.core.v1.SecurityStorageEffect.op:type_name -> remoteagent.core.v1.SecurityStorageOp
+	2,  // 24: remoteagent.core.v1.SecurityStorageEffect.bucket:type_name -> remoteagent.core.v1.SecurityStoreBucket
+	35, // 25: remoteagent.core.v1.SecurityStorageEffect.batch:type_name -> remoteagent.core.v1.SecurityStorageWrite
+	34, // 26: remoteagent.core.v1.SecurityStorageResultEvent.entries:type_name -> remoteagent.core.v1.SecurityStorageEntry
+	4,  // 27: remoteagent.core.v1.SecurityWorkflowStatus.bootstrap:type_name -> remoteagent.core.v1.SecurityBootstrapKind
+	39, // 28: remoteagent.core.v1.SecurityWorkflowStatus.pending_op:type_name -> remoteagent.core.v1.SecurityPendingOpSummary
+	59, // 29: remoteagent.core.v1.SecurityWorkflowStatus.error_text:type_name -> remoteagent.core.v1.Text
+	59, // 30: remoteagent.core.v1.SecurityWorkflowStatus.pending_remove_notice:type_name -> remoteagent.core.v1.Text
+	59, // 31: remoteagent.core.v1.SecurityPairingReplacementCandidate.last_active_text:type_name -> remoteagent.core.v1.Text
+	57, // 32: remoteagent.core.v1.SecurityPairingInfo.joiner_kind:type_name -> remoteagent.v1.DeviceKind
+	41, // 33: remoteagent.core.v1.SecurityPairingInfo.replacement_candidates:type_name -> remoteagent.core.v1.SecurityPairingReplacementCandidate
+	59, // 34: remoteagent.core.v1.SecurityPairingInfo.replace_old_label:type_name -> remoteagent.core.v1.Text
+	59, // 35: remoteagent.core.v1.SecurityPairingInfo.replace_old_hint:type_name -> remoteagent.core.v1.Text
+	59, // 36: remoteagent.core.v1.SecurityPairingInfo.remove_old_notice:type_name -> remoteagent.core.v1.Text
+	43, // 37: remoteagent.core.v1.SecurityWorkflowActionEvent.bootstrap:type_name -> remoteagent.core.v1.SecurityActionEmpty
+	43, // 38: remoteagent.core.v1.SecurityWorkflowActionEvent.dismiss_upgrade_notice:type_name -> remoteagent.core.v1.SecurityActionEmpty
+	46, // 39: remoteagent.core.v1.SecurityWorkflowActionEvent.sync_now:type_name -> remoteagent.core.v1.SecuritySyncNowAction
+	44, // 40: remoteagent.core.v1.SecurityWorkflowActionEvent.renew_lease:type_name -> remoteagent.core.v1.SecurityBoolAction
+	47, // 41: remoteagent.core.v1.SecurityWorkflowActionEvent.prepare_creation:type_name -> remoteagent.core.v1.SecurityPrepareCreationAction
+	43, // 42: remoteagent.core.v1.SecurityWorkflowActionEvent.confirm_creation_code_saved:type_name -> remoteagent.core.v1.SecurityActionEmpty
+	48, // 43: remoteagent.core.v1.SecurityWorkflowActionEvent.start_pairing:type_name -> remoteagent.core.v1.SecurityStartPairingAction
+	45, // 44: remoteagent.core.v1.SecurityWorkflowActionEvent.poll_pairing:type_name -> remoteagent.core.v1.SecurityStringAction
+	49, // 45: remoteagent.core.v1.SecurityWorkflowActionEvent.approve_pairing:type_name -> remoteagent.core.v1.SecurityApprovePairingAction
+	50, // 46: remoteagent.core.v1.SecurityWorkflowActionEvent.start_join_pairing:type_name -> remoteagent.core.v1.SecurityStartJoinPairingAction
+	45, // 47: remoteagent.core.v1.SecurityWorkflowActionEvent.confirm_join_sas:type_name -> remoteagent.core.v1.SecurityStringAction
+	45, // 48: remoteagent.core.v1.SecurityWorkflowActionEvent.cancel_join_pairing:type_name -> remoteagent.core.v1.SecurityStringAction
+	43, // 49: remoteagent.core.v1.SecurityWorkflowActionEvent.get_status:type_name -> remoteagent.core.v1.SecurityActionEmpty
+	40, // 50: remoteagent.core.v1.SecurityWorkflowResultEffect.status:type_name -> remoteagent.core.v1.SecurityWorkflowStatus
+	42, // 51: remoteagent.core.v1.SecurityWorkflowResultEffect.pairing:type_name -> remoteagent.core.v1.SecurityPairingInfo
+	1,  // 52: remoteagent.core.v1.SecurityWorkflowResultEffect.structured_error_code:type_name -> remoteagent.core.v1.SecurityErrorCode
+	59, // 53: remoteagent.core.v1.SecurityWorkflowResultEffect.error_text:type_name -> remoteagent.core.v1.Text
+	40, // 54: remoteagent.core.v1.SecurityStatusChangedEffect.status:type_name -> remoteagent.core.v1.SecurityWorkflowStatus
+	60, // 55: remoteagent.core.v1.SecurityOpenNotifyEvent.expected_kind:type_name -> remoteagent.v1.NotifyKind
+	60, // 56: remoteagent.core.v1.SecurityNotifyDisplay.kind:type_name -> remoteagent.v1.NotifyKind
+	59, // 57: remoteagent.core.v1.SecurityNotifyDisplay.title:type_name -> remoteagent.core.v1.Text
+	59, // 58: remoteagent.core.v1.SecurityNotifyDisplay.body:type_name -> remoteagent.core.v1.Text
+	59, // 59: remoteagent.core.v1.SecurityNotifyDisplay.sub_text:type_name -> remoteagent.core.v1.Text
+	59, // 60: remoteagent.core.v1.SecurityNotifyDisplay.big_text:type_name -> remoteagent.core.v1.Text
+	59, // 61: remoteagent.core.v1.SecurityNotifyDisplay.full_generic_body:type_name -> remoteagent.core.v1.Text
+	55, // 62: remoteagent.core.v1.SecurityNotifyOpenedEffect.display:type_name -> remoteagent.core.v1.SecurityNotifyDisplay
+	63, // [63:63] is the sub-list for method output_type
+	63, // [63:63] is the sub-list for method input_type
+	63, // [63:63] is the sub-list for extension type_name
+	63, // [63:63] is the sub-list for extension extendee
+	0,  // [0:63] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_security_proto_init() }

@@ -21,6 +21,10 @@ public  final class GetPairingResponse extends
     devicePublicKey_ = com.google.protobuf.ByteString.EMPTY;
     deviceHpkePublicKey_ = com.google.protobuf.ByteString.EMPTY;
     trust_ = com.google.protobuf.ByteString.EMPTY;
+    joinerKemEnc_ = com.google.protobuf.ByteString.EMPTY;
+    joinerNonce_ = com.google.protobuf.ByteString.EMPTY;
+    initiatorNonce_ = com.google.protobuf.ByteString.EMPTY;
+    deviceMlkemPublicKey_ = com.google.protobuf.ByteString.EMPTY;
   }
   private int bitField0_;
   public static final int STATE_FIELD_NUMBER = 1;
@@ -418,6 +422,140 @@ public  final class GetPairingResponse extends
   private void clearJoinerMeta() {
     joinerMeta_ = null;
     bitField0_ = (bitField0_ & ~0x00000002);
+  }
+
+  public static final int PAIRING_VERSION_FIELD_NUMBER = 11;
+  private int pairingVersion_;
+  /**
+   * <code>uint32 pairing_version = 11 [json_name = "pairingVersion"];</code>
+   * @return The pairingVersion.
+   */
+  @java.lang.Override
+  public int getPairingVersion() {
+    return pairingVersion_;
+  }
+  /**
+   * <code>uint32 pairing_version = 11 [json_name = "pairingVersion"];</code>
+   * @param value The pairingVersion to set.
+   */
+  private void setPairingVersion(int value) {
+    
+    pairingVersion_ = value;
+  }
+  /**
+   * <code>uint32 pairing_version = 11 [json_name = "pairingVersion"];</code>
+   */
+  private void clearPairingVersion() {
+
+    pairingVersion_ = 0;
+  }
+
+  public static final int JOINER_KEM_ENC_FIELD_NUMBER = 12;
+  private com.google.protobuf.ByteString joinerKemEnc_;
+  /**
+   * <code>bytes joiner_kem_enc = 12 [json_name = "joinerKemEnc"];</code>
+   * @return The joinerKemEnc.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getJoinerKemEnc() {
+    return joinerKemEnc_;
+  }
+  /**
+   * <code>bytes joiner_kem_enc = 12 [json_name = "joinerKemEnc"];</code>
+   * @param value The joinerKemEnc to set.
+   */
+  private void setJoinerKemEnc(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    joinerKemEnc_ = value;
+  }
+  /**
+   * <code>bytes joiner_kem_enc = 12 [json_name = "joinerKemEnc"];</code>
+   */
+  private void clearJoinerKemEnc() {
+
+    joinerKemEnc_ = getDefaultInstance().getJoinerKemEnc();
+  }
+
+  public static final int JOINER_NONCE_FIELD_NUMBER = 13;
+  private com.google.protobuf.ByteString joinerNonce_;
+  /**
+   * <code>bytes joiner_nonce = 13 [json_name = "joinerNonce"];</code>
+   * @return The joinerNonce.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getJoinerNonce() {
+    return joinerNonce_;
+  }
+  /**
+   * <code>bytes joiner_nonce = 13 [json_name = "joinerNonce"];</code>
+   * @param value The joinerNonce to set.
+   */
+  private void setJoinerNonce(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    joinerNonce_ = value;
+  }
+  /**
+   * <code>bytes joiner_nonce = 13 [json_name = "joinerNonce"];</code>
+   */
+  private void clearJoinerNonce() {
+
+    joinerNonce_ = getDefaultInstance().getJoinerNonce();
+  }
+
+  public static final int INITIATOR_NONCE_FIELD_NUMBER = 14;
+  private com.google.protobuf.ByteString initiatorNonce_;
+  /**
+   * <code>bytes initiator_nonce = 14 [json_name = "initiatorNonce"];</code>
+   * @return The initiatorNonce.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getInitiatorNonce() {
+    return initiatorNonce_;
+  }
+  /**
+   * <code>bytes initiator_nonce = 14 [json_name = "initiatorNonce"];</code>
+   * @param value The initiatorNonce to set.
+   */
+  private void setInitiatorNonce(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    initiatorNonce_ = value;
+  }
+  /**
+   * <code>bytes initiator_nonce = 14 [json_name = "initiatorNonce"];</code>
+   */
+  private void clearInitiatorNonce() {
+
+    initiatorNonce_ = getDefaultInstance().getInitiatorNonce();
+  }
+
+  public static final int DEVICE_MLKEM_PUBLIC_KEY_FIELD_NUMBER = 15;
+  private com.google.protobuf.ByteString deviceMlkemPublicKey_;
+  /**
+   * <code>bytes device_mlkem_public_key = 15 [json_name = "deviceMlkemPublicKey"];</code>
+   * @return The deviceMlkemPublicKey.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getDeviceMlkemPublicKey() {
+    return deviceMlkemPublicKey_;
+  }
+  /**
+   * <code>bytes device_mlkem_public_key = 15 [json_name = "deviceMlkemPublicKey"];</code>
+   * @param value The deviceMlkemPublicKey to set.
+   */
+  private void setDeviceMlkemPublicKey(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    deviceMlkemPublicKey_ = value;
+  }
+  /**
+   * <code>bytes device_mlkem_public_key = 15 [json_name = "deviceMlkemPublicKey"];</code>
+   */
+  private void clearDeviceMlkemPublicKey() {
+
+    deviceMlkemPublicKey_ = getDefaultInstance().getDeviceMlkemPublicKey();
   }
 
   public static io.github.lewin671.remoteagent.proto.GetPairingResponse parseFrom(
@@ -934,6 +1072,146 @@ public  final class GetPairingResponse extends
       return this;
     }
 
+    /**
+     * <code>uint32 pairing_version = 11 [json_name = "pairingVersion"];</code>
+     * @return The pairingVersion.
+     */
+    @java.lang.Override
+    public int getPairingVersion() {
+      return instance.getPairingVersion();
+    }
+    /**
+     * <code>uint32 pairing_version = 11 [json_name = "pairingVersion"];</code>
+     * @param value The pairingVersion to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPairingVersion(int value) {
+      copyOnWrite();
+      instance.setPairingVersion(value);
+      return this;
+    }
+    /**
+     * <code>uint32 pairing_version = 11 [json_name = "pairingVersion"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPairingVersion() {
+      copyOnWrite();
+      instance.clearPairingVersion();
+      return this;
+    }
+
+    /**
+     * <code>bytes joiner_kem_enc = 12 [json_name = "joinerKemEnc"];</code>
+     * @return The joinerKemEnc.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getJoinerKemEnc() {
+      return instance.getJoinerKemEnc();
+    }
+    /**
+     * <code>bytes joiner_kem_enc = 12 [json_name = "joinerKemEnc"];</code>
+     * @param value The joinerKemEnc to set.
+     * @return This builder for chaining.
+     */
+    public Builder setJoinerKemEnc(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setJoinerKemEnc(value);
+      return this;
+    }
+    /**
+     * <code>bytes joiner_kem_enc = 12 [json_name = "joinerKemEnc"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearJoinerKemEnc() {
+      copyOnWrite();
+      instance.clearJoinerKemEnc();
+      return this;
+    }
+
+    /**
+     * <code>bytes joiner_nonce = 13 [json_name = "joinerNonce"];</code>
+     * @return The joinerNonce.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getJoinerNonce() {
+      return instance.getJoinerNonce();
+    }
+    /**
+     * <code>bytes joiner_nonce = 13 [json_name = "joinerNonce"];</code>
+     * @param value The joinerNonce to set.
+     * @return This builder for chaining.
+     */
+    public Builder setJoinerNonce(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setJoinerNonce(value);
+      return this;
+    }
+    /**
+     * <code>bytes joiner_nonce = 13 [json_name = "joinerNonce"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearJoinerNonce() {
+      copyOnWrite();
+      instance.clearJoinerNonce();
+      return this;
+    }
+
+    /**
+     * <code>bytes initiator_nonce = 14 [json_name = "initiatorNonce"];</code>
+     * @return The initiatorNonce.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getInitiatorNonce() {
+      return instance.getInitiatorNonce();
+    }
+    /**
+     * <code>bytes initiator_nonce = 14 [json_name = "initiatorNonce"];</code>
+     * @param value The initiatorNonce to set.
+     * @return This builder for chaining.
+     */
+    public Builder setInitiatorNonce(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setInitiatorNonce(value);
+      return this;
+    }
+    /**
+     * <code>bytes initiator_nonce = 14 [json_name = "initiatorNonce"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearInitiatorNonce() {
+      copyOnWrite();
+      instance.clearInitiatorNonce();
+      return this;
+    }
+
+    /**
+     * <code>bytes device_mlkem_public_key = 15 [json_name = "deviceMlkemPublicKey"];</code>
+     * @return The deviceMlkemPublicKey.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getDeviceMlkemPublicKey() {
+      return instance.getDeviceMlkemPublicKey();
+    }
+    /**
+     * <code>bytes device_mlkem_public_key = 15 [json_name = "deviceMlkemPublicKey"];</code>
+     * @param value The deviceMlkemPublicKey to set.
+     * @return This builder for chaining.
+     */
+    public Builder setDeviceMlkemPublicKey(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setDeviceMlkemPublicKey(value);
+      return this;
+    }
+    /**
+     * <code>bytes device_mlkem_public_key = 15 [json_name = "deviceMlkemPublicKey"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearDeviceMlkemPublicKey() {
+      copyOnWrite();
+      instance.clearDeviceMlkemPublicKey();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.v1.GetPairingResponse)
   }
   @java.lang.Override
@@ -961,10 +1239,16 @@ public  final class GetPairingResponse extends
             "deviceHpkePublicKey_",
             "trust_",
             "joinerMeta_",
+            "pairingVersion_",
+            "joinerKemEnc_",
+            "joinerNonce_",
+            "initiatorNonce_",
+            "deviceMlkemPublicKey_",
           };
           java.lang.String info =
-              "\u0000\n\u0000\u0001\u0001\n\n\u0000\u0000\u0000\u0001\f\u0002\n\u0003\n\u0004\f" +
-              "\u0005\n\u0006\u1009\u0000\u0007\n\b\n\t\n\n\u1009\u0001";
+              "\u0000\u000f\u0000\u0001\u0001\u000f\u000f\u0000\u0000\u0000\u0001\f\u0002\n\u0003" +
+              "\n\u0004\f\u0005\n\u0006\u1009\u0000\u0007\n\b\n\t\n\n\u1009\u0001\u000b\u000b\f" +
+              "\n\r\n\u000e\n\u000f\n";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

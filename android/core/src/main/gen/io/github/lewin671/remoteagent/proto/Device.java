@@ -16,6 +16,9 @@ public  final class Device extends
     DeviceOrBuilder {
   private Device() {
     id_ = "";
+    mlkemPublicKey_ = com.google.protobuf.ByteString.EMPTY;
+    mldsaPublicKey_ = com.google.protobuf.ByteString.EMPTY;
+    pqBindSignature_ = com.google.protobuf.ByteString.EMPTY;
   }
   private int bitField0_;
   public static final int ID_FIELD_NUMBER = 1;
@@ -285,6 +288,125 @@ public  final class Device extends
   private void clearLastSeenMs() {
 
     lastSeenMs_ = 0L;
+  }
+
+  public static final int MLKEM_PUBLIC_KEY_FIELD_NUMBER = 7;
+  private com.google.protobuf.ByteString mlkemPublicKey_;
+  /**
+   * <pre>
+   * Populated only when ListDevicesRequest.include_pq_keys is true.
+   * </pre>
+   *
+   * <code>bytes mlkem_public_key = 7 [json_name = "mlkemPublicKey"];</code>
+   * @return The mlkemPublicKey.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getMlkemPublicKey() {
+    return mlkemPublicKey_;
+  }
+  /**
+   * <pre>
+   * Populated only when ListDevicesRequest.include_pq_keys is true.
+   * </pre>
+   *
+   * <code>bytes mlkem_public_key = 7 [json_name = "mlkemPublicKey"];</code>
+   * @param value The mlkemPublicKey to set.
+   */
+  private void setMlkemPublicKey(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    mlkemPublicKey_ = value;
+  }
+  /**
+   * <pre>
+   * Populated only when ListDevicesRequest.include_pq_keys is true.
+   * </pre>
+   *
+   * <code>bytes mlkem_public_key = 7 [json_name = "mlkemPublicKey"];</code>
+   */
+  private void clearMlkemPublicKey() {
+
+    mlkemPublicKey_ = getDefaultInstance().getMlkemPublicKey();
+  }
+
+  public static final int MLDSA_PUBLIC_KEY_FIELD_NUMBER = 8;
+  private com.google.protobuf.ByteString mldsaPublicKey_;
+  /**
+   * <code>bytes mldsa_public_key = 8 [json_name = "mldsaPublicKey"];</code>
+   * @return The mldsaPublicKey.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getMldsaPublicKey() {
+    return mldsaPublicKey_;
+  }
+  /**
+   * <code>bytes mldsa_public_key = 8 [json_name = "mldsaPublicKey"];</code>
+   * @param value The mldsaPublicKey to set.
+   */
+  private void setMldsaPublicKey(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    mldsaPublicKey_ = value;
+  }
+  /**
+   * <code>bytes mldsa_public_key = 8 [json_name = "mldsaPublicKey"];</code>
+   */
+  private void clearMldsaPublicKey() {
+
+    mldsaPublicKey_ = getDefaultInstance().getMldsaPublicKey();
+  }
+
+  public static final int PQ_BIND_SEQ_FIELD_NUMBER = 9;
+  private long pqBindSeq_;
+  /**
+   * <code>uint64 pq_bind_seq = 9 [json_name = "pqBindSeq"];</code>
+   * @return The pqBindSeq.
+   */
+  @java.lang.Override
+  public long getPqBindSeq() {
+    return pqBindSeq_;
+  }
+  /**
+   * <code>uint64 pq_bind_seq = 9 [json_name = "pqBindSeq"];</code>
+   * @param value The pqBindSeq to set.
+   */
+  private void setPqBindSeq(long value) {
+    
+    pqBindSeq_ = value;
+  }
+  /**
+   * <code>uint64 pq_bind_seq = 9 [json_name = "pqBindSeq"];</code>
+   */
+  private void clearPqBindSeq() {
+
+    pqBindSeq_ = 0L;
+  }
+
+  public static final int PQ_BIND_SIGNATURE_FIELD_NUMBER = 10;
+  private com.google.protobuf.ByteString pqBindSignature_;
+  /**
+   * <code>bytes pq_bind_signature = 10 [json_name = "pqBindSignature"];</code>
+   * @return The pqBindSignature.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getPqBindSignature() {
+    return pqBindSignature_;
+  }
+  /**
+   * <code>bytes pq_bind_signature = 10 [json_name = "pqBindSignature"];</code>
+   * @param value The pqBindSignature to set.
+   */
+  private void setPqBindSignature(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    pqBindSignature_ = value;
+  }
+  /**
+   * <code>bytes pq_bind_signature = 10 [json_name = "pqBindSignature"];</code>
+   */
+  private void clearPqBindSignature() {
+
+    pqBindSignature_ = getDefaultInstance().getPqBindSignature();
   }
 
   public static io.github.lewin671.remoteagent.proto.Device parseFrom(
@@ -667,6 +789,130 @@ public  final class Device extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Populated only when ListDevicesRequest.include_pq_keys is true.
+     * </pre>
+     *
+     * <code>bytes mlkem_public_key = 7 [json_name = "mlkemPublicKey"];</code>
+     * @return The mlkemPublicKey.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getMlkemPublicKey() {
+      return instance.getMlkemPublicKey();
+    }
+    /**
+     * <pre>
+     * Populated only when ListDevicesRequest.include_pq_keys is true.
+     * </pre>
+     *
+     * <code>bytes mlkem_public_key = 7 [json_name = "mlkemPublicKey"];</code>
+     * @param value The mlkemPublicKey to set.
+     * @return This builder for chaining.
+     */
+    public Builder setMlkemPublicKey(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setMlkemPublicKey(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Populated only when ListDevicesRequest.include_pq_keys is true.
+     * </pre>
+     *
+     * <code>bytes mlkem_public_key = 7 [json_name = "mlkemPublicKey"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearMlkemPublicKey() {
+      copyOnWrite();
+      instance.clearMlkemPublicKey();
+      return this;
+    }
+
+    /**
+     * <code>bytes mldsa_public_key = 8 [json_name = "mldsaPublicKey"];</code>
+     * @return The mldsaPublicKey.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getMldsaPublicKey() {
+      return instance.getMldsaPublicKey();
+    }
+    /**
+     * <code>bytes mldsa_public_key = 8 [json_name = "mldsaPublicKey"];</code>
+     * @param value The mldsaPublicKey to set.
+     * @return This builder for chaining.
+     */
+    public Builder setMldsaPublicKey(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setMldsaPublicKey(value);
+      return this;
+    }
+    /**
+     * <code>bytes mldsa_public_key = 8 [json_name = "mldsaPublicKey"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearMldsaPublicKey() {
+      copyOnWrite();
+      instance.clearMldsaPublicKey();
+      return this;
+    }
+
+    /**
+     * <code>uint64 pq_bind_seq = 9 [json_name = "pqBindSeq"];</code>
+     * @return The pqBindSeq.
+     */
+    @java.lang.Override
+    public long getPqBindSeq() {
+      return instance.getPqBindSeq();
+    }
+    /**
+     * <code>uint64 pq_bind_seq = 9 [json_name = "pqBindSeq"];</code>
+     * @param value The pqBindSeq to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPqBindSeq(long value) {
+      copyOnWrite();
+      instance.setPqBindSeq(value);
+      return this;
+    }
+    /**
+     * <code>uint64 pq_bind_seq = 9 [json_name = "pqBindSeq"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPqBindSeq() {
+      copyOnWrite();
+      instance.clearPqBindSeq();
+      return this;
+    }
+
+    /**
+     * <code>bytes pq_bind_signature = 10 [json_name = "pqBindSignature"];</code>
+     * @return The pqBindSignature.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getPqBindSignature() {
+      return instance.getPqBindSignature();
+    }
+    /**
+     * <code>bytes pq_bind_signature = 10 [json_name = "pqBindSignature"];</code>
+     * @param value The pqBindSignature to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPqBindSignature(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setPqBindSignature(value);
+      return this;
+    }
+    /**
+     * <code>bytes pq_bind_signature = 10 [json_name = "pqBindSignature"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPqBindSignature() {
+      copyOnWrite();
+      instance.clearPqBindSignature();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.v1.Device)
   }
   @java.lang.Override
@@ -690,10 +936,14 @@ public  final class Device extends
             "meta_",
             "metaRevision_",
             "lastSeenMs_",
+            "mlkemPublicKey_",
+            "mldsaPublicKey_",
+            "pqBindSeq_",
+            "pqBindSignature_",
           };
           java.lang.String info =
-              "\u0000\u0006\u0000\u0001\u0001\u0006\u0006\u0000\u0000\u0000\u0001\u0208\u0002\f" +
-              "\u0003\u0002\u0004\u1009\u0000\u0005\u0003\u0006\u0002";
+              "\u0000\n\u0000\u0001\u0001\n\n\u0000\u0000\u0000\u0001\u0208\u0002\f\u0003\u0002" +
+              "\u0004\u1009\u0000\u0005\u0003\u0006\u0002\u0007\n\b\n\t\u0003\n\n";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

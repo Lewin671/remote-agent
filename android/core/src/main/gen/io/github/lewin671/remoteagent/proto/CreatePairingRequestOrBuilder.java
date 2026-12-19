@@ -12,11 +12,41 @@ public interface CreatePairingRequestOrBuilder extends
 
   /**
    * <pre>
-   * SHA-256 commitment to the initiator's X25519 public key.
+   * SHA-256 commitment to the initiator's pairing parameters.
    * </pre>
    *
    * <code>bytes commit = 1 [json_name = "commit"];</code>
    * @return The commit.
    */
   com.google.protobuf.ByteString getCommit();
+
+  /**
+   * <pre>
+   * 0/1 = classic X25519 pairing; 2 = PQ hybrid KEM pairing.
+   * </pre>
+   *
+   * <code>uint32 pairing_version = 2 [json_name = "pairingVersion"];</code>
+   * @return The pairingVersion.
+   */
+  int getPairingVersion();
+
+  /**
+   * <pre>
+   * For pairing_version == 2: initiator's 1216-byte ephemeral MLKEM768-X25519 public key.
+   * </pre>
+   *
+   * <code>bytes initiator_public = 3 [json_name = "initiatorPublic"];</code>
+   * @return The initiatorPublic.
+   */
+  com.google.protobuf.ByteString getInitiatorPublic();
+
+  /**
+   * <pre>
+   * For pairing_version == 2: public PairTrustDescriptor committed inside commit.
+   * </pre>
+   *
+   * <code>bytes trust = 4 [json_name = "trust"];</code>
+   * @return The trust.
+   */
+  com.google.protobuf.ByteString getTrust();
 }

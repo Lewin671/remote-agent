@@ -343,6 +343,8 @@ message PairingPayload {
   // device does not receive the account root.
   bytes account_public_key = 6;
   bytes lease = 7;
+  // ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval") for PQ accounts.
+  bytes approval_pq_signature = 8;
 }
 
 // NotifyContent is what a daemon tells clients in a push, sealed

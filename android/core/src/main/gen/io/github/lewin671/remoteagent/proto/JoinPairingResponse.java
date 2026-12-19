@@ -162,6 +162,32 @@ public  final class JoinPairingResponse extends
 
   }
 
+  public static final int PAIRING_VERSION_FIELD_NUMBER = 4;
+  private int pairingVersion_;
+  /**
+   * <code>uint32 pairing_version = 4 [json_name = "pairingVersion"];</code>
+   * @return The pairingVersion.
+   */
+  @java.lang.Override
+  public int getPairingVersion() {
+    return pairingVersion_;
+  }
+  /**
+   * <code>uint32 pairing_version = 4 [json_name = "pairingVersion"];</code>
+   * @param value The pairingVersion to set.
+   */
+  private void setPairingVersion(int value) {
+    
+    pairingVersion_ = value;
+  }
+  /**
+   * <code>uint32 pairing_version = 4 [json_name = "pairingVersion"];</code>
+   */
+  private void clearPairingVersion() {
+
+    pairingVersion_ = 0;
+  }
+
   public static io.github.lewin671.remoteagent.proto.JoinPairingResponse parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -405,6 +431,34 @@ public  final class JoinPairingResponse extends
       return this;
     }
 
+    /**
+     * <code>uint32 pairing_version = 4 [json_name = "pairingVersion"];</code>
+     * @return The pairingVersion.
+     */
+    @java.lang.Override
+    public int getPairingVersion() {
+      return instance.getPairingVersion();
+    }
+    /**
+     * <code>uint32 pairing_version = 4 [json_name = "pairingVersion"];</code>
+     * @param value The pairingVersion to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPairingVersion(int value) {
+      copyOnWrite();
+      instance.setPairingVersion(value);
+      return this;
+    }
+    /**
+     * <code>uint32 pairing_version = 4 [json_name = "pairingVersion"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPairingVersion() {
+      copyOnWrite();
+      instance.clearPairingVersion();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.v1.JoinPairingResponse)
   }
   @java.lang.Override
@@ -424,10 +478,11 @@ public  final class JoinPairingResponse extends
             "pairingId_",
             "commit_",
             "candidateToken_",
+            "pairingVersion_",
           };
           java.lang.String info =
-              "\u0000\u0003\u0000\u0000\u0001\u0003\u0003\u0000\u0000\u0000\u0001\u0208\u0002\n" +
-              "\u0003\u0208";
+              "\u0000\u0004\u0000\u0000\u0001\u0004\u0004\u0000\u0000\u0000\u0001\u0208\u0002\n" +
+              "\u0003\u0208\u0004\u000b";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -5,6 +5,7 @@ additive: optional encrypted joiner_meta envelope on GetPairing for same-device 
 additive: attach structured RelayErrorDetail to relay Connect errors
 additive: session history snapshots and upward event pagination
 additive: Ready carries the optional STUN servers a relay offers
+additive: add post-quantum key directory, pairing v2, and destructive RPC PQ signatures
 
 enum remoteagent.v1.Compression.0=COMPRESSION_NONE
 enum remoteagent.v1.Compression.1=COMPRESSION_DEFLATE
@@ -89,6 +90,7 @@ field remoteagent.v1.ApprovePairingRequest.1:string
 field remoteagent.v1.ApprovePairingRequest.2:message(remoteagent.v1.Envelope)
 field remoteagent.v1.ApprovePairingRequest.3:bytes
 field remoteagent.v1.ApprovePairingRequest.4:bytes
+field remoteagent.v1.ApprovePairingRequest.5:bytes
 field remoteagent.v1.CancelPairingRequest.1:string
 field remoteagent.v1.CancelPairingRequest.2:string
 field remoteagent.v1.CompleteRecoveryRequest.1:string
@@ -96,6 +98,9 @@ field remoteagent.v1.CompleteRecoveryRequest.2:bytes
 field remoteagent.v1.CompleteRecoveryResponse.1:string
 field remoteagent.v1.CompleteRecoveryResponse.2:bytes
 field remoteagent.v1.CreatePairingRequest.1:bytes
+field remoteagent.v1.CreatePairingRequest.2:uint32
+field remoteagent.v1.CreatePairingRequest.3:bytes
+field remoteagent.v1.CreatePairingRequest.4:bytes
 field remoteagent.v1.CreatePairingResponse.1:string
 field remoteagent.v1.CreatePairingResponse.2:string
 field remoteagent.v1.CreatePairingResponse.3:int64
@@ -103,13 +108,22 @@ field remoteagent.v1.CreatePairingResponse.4:bytes
 field remoteagent.v1.DeleteAccountRequest.1:bytes
 field remoteagent.v1.DeleteAccountRequest.2:bytes
 field remoteagent.v1.DeleteAccountRequest.3:bytes
+field remoteagent.v1.DeleteAccountRequest.4:bytes
 field remoteagent.v1.DeleteMachineRecordsRequest.1:string
+field remoteagent.v1.DeleteMachineRecordsRequest.2:bytes
+field remoteagent.v1.DeleteMachineRecordsRequest.3:bytes
+field remoteagent.v1.DeleteMachineRecordsRequest.4:bytes
+field remoteagent.v1.DeleteMachineRecordsRequest.5:bytes
 field remoteagent.v1.Device.1:string
+field remoteagent.v1.Device.10:bytes
 field remoteagent.v1.Device.2:enum(remoteagent.v1.DeviceKind)
 field remoteagent.v1.Device.3:int64
 field remoteagent.v1.Device.4:message(remoteagent.v1.Envelope)
 field remoteagent.v1.Device.5:uint64
 field remoteagent.v1.Device.6:int64
+field remoteagent.v1.Device.7:bytes
+field remoteagent.v1.Device.8:bytes
+field remoteagent.v1.Device.9:uint64
 field remoteagent.v1.DeviceRegistration.1:bytes
 field remoteagent.v1.DeviceRegistration.2:bytes
 field remoteagent.v1.DeviceRegistration.3:enum(remoteagent.v1.DeviceKind)
@@ -172,6 +186,11 @@ field remoteagent.v1.GetPairingRequest.3:bool
 field remoteagent.v1.GetPairingRequest.4:message(remoteagent.v1.Envelope)
 field remoteagent.v1.GetPairingResponse.1:enum(remoteagent.v1.PairingState)
 field remoteagent.v1.GetPairingResponse.10:message(remoteagent.v1.Envelope)
+field remoteagent.v1.GetPairingResponse.11:uint32
+field remoteagent.v1.GetPairingResponse.12:bytes
+field remoteagent.v1.GetPairingResponse.13:bytes
+field remoteagent.v1.GetPairingResponse.14:bytes
+field remoteagent.v1.GetPairingResponse.15:bytes
 field remoteagent.v1.GetPairingResponse.2:bytes
 field remoteagent.v1.GetPairingResponse.3:bytes
 field remoteagent.v1.GetPairingResponse.4:enum(remoteagent.v1.DeviceKind)
@@ -218,11 +237,17 @@ field remoteagent.v1.JoinPairingRequest.3:enum(remoteagent.v1.DeviceKind)
 field remoteagent.v1.JoinPairingRequest.4:bytes
 field remoteagent.v1.JoinPairingRequest.5:bytes
 field remoteagent.v1.JoinPairingRequest.6:uint32
+field remoteagent.v1.JoinPairingRequest.7:bytes
+field remoteagent.v1.JoinPairingRequest.8:bytes
+field remoteagent.v1.JoinPairingRequest.9:bytes
 field remoteagent.v1.JoinPairingResponse.1:string
 field remoteagent.v1.JoinPairingResponse.2:bytes
 field remoteagent.v1.JoinPairingResponse.3:string
+field remoteagent.v1.JoinPairingResponse.4:uint32
+field remoteagent.v1.ListDevicesRequest.1:bool
 field remoteagent.v1.ListDevicesResponse.1:repeated message(remoteagent.v1.Device)
 field remoteagent.v1.ListDevicesResponse.2:string
+field remoteagent.v1.ListDevicesResponse.3:bool
 field remoteagent.v1.ListMachinesResponse.1:repeated message(remoteagent.v1.Machine)
 field remoteagent.v1.ListRemoteSessionsRequest.1:message(remoteagent.v1.SessionCursor)
 field remoteagent.v1.ListRemoteSessionsRequest.2:uint32
@@ -263,6 +288,9 @@ field remoteagent.v1.PeekPairingRequest.1:string
 field remoteagent.v1.PeekPairingRequest.2:uint32
 field remoteagent.v1.PeekPairingResponse.1:string
 field remoteagent.v1.PeekPairingResponse.2:bytes
+field remoteagent.v1.PeekPairingResponse.3:uint32
+field remoteagent.v1.PeekPairingResponse.4:bytes
+field remoteagent.v1.PeekPairingResponse.5:bytes
 field remoteagent.v1.PeerFrame.1:message(remoteagent.v1.StreamHello)@oneof(kind)
 field remoteagent.v1.PeerFrame.2:message(remoteagent.v1.ForwardReply)@oneof(kind)
 field remoteagent.v1.PeerFrame.3:message(remoteagent.v1.DirectedPeerFrame)@oneof(kind)
@@ -285,6 +313,10 @@ field remoteagent.v1.PutDeviceMetaRequest.2:uint64
 field remoteagent.v1.PutDeviceMetaRequest.3:message(remoteagent.v1.Envelope)
 field remoteagent.v1.PutDeviceMetaResponse.1:bool
 field remoteagent.v1.PutDeviceMetaResponse.2:message(remoteagent.v1.Device)
+field remoteagent.v1.PutDevicePQKeysRequest.1:bytes
+field remoteagent.v1.PutDevicePQKeysRequest.2:bytes
+field remoteagent.v1.PutDevicePQKeysRequest.3:uint64
+field remoteagent.v1.PutDevicePQKeysRequest.4:bytes
 field remoteagent.v1.PutImageRequest.1:string
 field remoteagent.v1.PutImageRequest.2:string
 field remoteagent.v1.PutImageRequest.3:message(remoteagent.v1.Envelope)
@@ -308,6 +340,7 @@ field remoteagent.v1.RegisterDeviceRequest.4:message(remoteagent.v1.SignupProof)
 field remoteagent.v1.RegisterDeviceRequest.5:bytes
 field remoteagent.v1.RegisterDeviceRequest.6:bytes
 field remoteagent.v1.RegisterDeviceRequest.7:uint32
+field remoteagent.v1.RegisterDeviceRequest.8:bytes
 field remoteagent.v1.RegisterDeviceResponse.1:string
 field remoteagent.v1.RelayErrorDetail.1:enum(remoteagent.v1.RelayErrorReason)
 field remoteagent.v1.RelayErrorDetail.2:uint32
@@ -322,6 +355,7 @@ field remoteagent.v1.RemoteSession.7:int64
 field remoteagent.v1.RevealPairingRequest.1:string
 field remoteagent.v1.RevealPairingRequest.2:bytes
 field remoteagent.v1.RevealPairingRequest.3:bytes
+field remoteagent.v1.RevealPairingRequest.4:bytes
 field remoteagent.v1.SecurityState.1:bytes
 field remoteagent.v1.SecurityState.2:bytes
 field remoteagent.v1.ServerFrame.1:message(remoteagent.v1.Ready)@oneof(kind)
@@ -384,6 +418,7 @@ rpc remoteagent.v1.ClientService.ListRemoteSessions:remoteagent.v1.ListRemoteSes
 rpc remoteagent.v1.ClientService.PinSecurityDomain:remoteagent.v1.PinSecurityDomainRequest->remoteagent.v1.PinSecurityDomainResponse
 rpc remoteagent.v1.ClientService.PutAccountPrefs:remoteagent.v1.PutAccountPrefsRequest->remoteagent.v1.PutAccountPrefsResponse
 rpc remoteagent.v1.ClientService.PutDeviceMeta:remoteagent.v1.PutDeviceMetaRequest->remoteagent.v1.PutDeviceMetaResponse
+rpc remoteagent.v1.ClientService.PutDevicePQKeys:remoteagent.v1.PutDevicePQKeysRequest->remoteagent.v1.PutDevicePQKeysResponse
 rpc remoteagent.v1.ClientService.PutSecurityState:remoteagent.v1.PutSecurityStateRequest->remoteagent.v1.PutSecurityStateResponse
 rpc remoteagent.v1.ClientService.SetPushSubscription:remoteagent.v1.SetPushSubscriptionRequest->remoteagent.v1.SetPushSubscriptionResponse
 rpc remoteagent.v1.ClientService.SetPushTarget:remoteagent.v1.SetPushTargetRequest->remoteagent.v1.SetPushTargetResponse

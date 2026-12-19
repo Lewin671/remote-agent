@@ -80,4 +80,32 @@ public interface DeviceOrBuilder extends
    * @return The lastSeenMs.
    */
   long getLastSeenMs();
+
+  /**
+   * <pre>
+   * Populated only when ListDevicesRequest.include_pq_keys is true.
+   * </pre>
+   *
+   * <code>bytes mlkem_public_key = 7 [json_name = "mlkemPublicKey"];</code>
+   * @return The mlkemPublicKey.
+   */
+  com.google.protobuf.ByteString getMlkemPublicKey();
+
+  /**
+   * <code>bytes mldsa_public_key = 8 [json_name = "mldsaPublicKey"];</code>
+   * @return The mldsaPublicKey.
+   */
+  com.google.protobuf.ByteString getMldsaPublicKey();
+
+  /**
+   * <code>uint64 pq_bind_seq = 9 [json_name = "pqBindSeq"];</code>
+   * @return The pqBindSeq.
+   */
+  long getPqBindSeq();
+
+  /**
+   * <code>bytes pq_bind_signature = 10 [json_name = "pqBindSignature"];</code>
+   * @return The pqBindSignature.
+   */
+  com.google.protobuf.ByteString getPqBindSignature();
 }

@@ -110,4 +110,34 @@ public interface GetPairingResponseOrBuilder extends
    * @return The joinerMeta.
    */
   io.github.lewin671.remoteagent.proto.Envelope getJoinerMeta();
+
+  /**
+   * <code>uint32 pairing_version = 11 [json_name = "pairingVersion"];</code>
+   * @return The pairingVersion.
+   */
+  int getPairingVersion();
+
+  /**
+   * <code>bytes joiner_kem_enc = 12 [json_name = "joinerKemEnc"];</code>
+   * @return The joinerKemEnc.
+   */
+  com.google.protobuf.ByteString getJoinerKemEnc();
+
+  /**
+   * <code>bytes joiner_nonce = 13 [json_name = "joinerNonce"];</code>
+   * @return The joinerNonce.
+   */
+  com.google.protobuf.ByteString getJoinerNonce();
+
+  /**
+   * <code>bytes initiator_nonce = 14 [json_name = "initiatorNonce"];</code>
+   * @return The initiatorNonce.
+   */
+  com.google.protobuf.ByteString getInitiatorNonce();
+
+  /**
+   * <code>bytes device_mlkem_public_key = 15 [json_name = "deviceMlkemPublicKey"];</code>
+   * @return The deviceMlkemPublicKey.
+   */
+  com.google.protobuf.ByteString getDeviceMlkemPublicKey();
 }

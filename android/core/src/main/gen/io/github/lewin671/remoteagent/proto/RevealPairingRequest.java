@@ -18,6 +18,7 @@ public  final class RevealPairingRequest extends
     pairingId_ = "";
     initiatorPublic_ = com.google.protobuf.ByteString.EMPTY;
     trust_ = com.google.protobuf.ByteString.EMPTY;
+    initiatorNonce_ = com.google.protobuf.ByteString.EMPTY;
   }
   public static final int PAIRING_ID_FIELD_NUMBER = 1;
   private java.lang.String pairingId_;
@@ -131,6 +132,45 @@ public  final class RevealPairingRequest extends
   private void clearTrust() {
 
     trust_ = getDefaultInstance().getTrust();
+  }
+
+  public static final int INITIATOR_NONCE_FIELD_NUMBER = 4;
+  private com.google.protobuf.ByteString initiatorNonce_;
+  /**
+   * <pre>
+   * For pairing_version == 2: 32-byte initiator SAS nonce r_I.
+   * </pre>
+   *
+   * <code>bytes initiator_nonce = 4 [json_name = "initiatorNonce"];</code>
+   * @return The initiatorNonce.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getInitiatorNonce() {
+    return initiatorNonce_;
+  }
+  /**
+   * <pre>
+   * For pairing_version == 2: 32-byte initiator SAS nonce r_I.
+   * </pre>
+   *
+   * <code>bytes initiator_nonce = 4 [json_name = "initiatorNonce"];</code>
+   * @param value The initiatorNonce to set.
+   */
+  private void setInitiatorNonce(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    initiatorNonce_ = value;
+  }
+  /**
+   * <pre>
+   * For pairing_version == 2: 32-byte initiator SAS nonce r_I.
+   * </pre>
+   *
+   * <code>bytes initiator_nonce = 4 [json_name = "initiatorNonce"];</code>
+   */
+  private void clearInitiatorNonce() {
+
+    initiatorNonce_ = getDefaultInstance().getInitiatorNonce();
   }
 
   public static io.github.lewin671.remoteagent.proto.RevealPairingRequest parseFrom(
@@ -347,6 +387,46 @@ public  final class RevealPairingRequest extends
       return this;
     }
 
+    /**
+     * <pre>
+     * For pairing_version == 2: 32-byte initiator SAS nonce r_I.
+     * </pre>
+     *
+     * <code>bytes initiator_nonce = 4 [json_name = "initiatorNonce"];</code>
+     * @return The initiatorNonce.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getInitiatorNonce() {
+      return instance.getInitiatorNonce();
+    }
+    /**
+     * <pre>
+     * For pairing_version == 2: 32-byte initiator SAS nonce r_I.
+     * </pre>
+     *
+     * <code>bytes initiator_nonce = 4 [json_name = "initiatorNonce"];</code>
+     * @param value The initiatorNonce to set.
+     * @return This builder for chaining.
+     */
+    public Builder setInitiatorNonce(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setInitiatorNonce(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * For pairing_version == 2: 32-byte initiator SAS nonce r_I.
+     * </pre>
+     *
+     * <code>bytes initiator_nonce = 4 [json_name = "initiatorNonce"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearInitiatorNonce() {
+      copyOnWrite();
+      instance.clearInitiatorNonce();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.v1.RevealPairingRequest)
   }
   @java.lang.Override
@@ -366,10 +446,11 @@ public  final class RevealPairingRequest extends
             "pairingId_",
             "initiatorPublic_",
             "trust_",
+            "initiatorNonce_",
           };
           java.lang.String info =
-              "\u0000\u0003\u0000\u0000\u0001\u0003\u0003\u0000\u0000\u0000\u0001\u0208\u0002\n" +
-              "\u0003\n";
+              "\u0000\u0004\u0000\u0000\u0001\u0004\u0004\u0000\u0000\u0000\u0001\u0208\u0002\n" +
+              "\u0003\n\u0004\n";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

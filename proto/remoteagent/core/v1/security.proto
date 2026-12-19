@@ -34,6 +34,11 @@ enum SecurityKeyKind {
   SECURITY_KEY_KIND_CANDIDATE_ED = 3;
   SECURITY_KEY_KIND_CANDIDATE_X = 4;
   SECURITY_KEY_KIND_EPHEMERAL_X = 5;
+  SECURITY_KEY_KIND_DEVICE_MLKEM = 6;
+  SECURITY_KEY_KIND_DEVICE_MLDSA = 7;
+  SECURITY_KEY_KIND_CANDIDATE_MLKEM = 8;
+  SECURITY_KEY_KIND_CANDIDATE_MLDSA = 9;
+  SECURITY_KEY_KIND_EPHEMERAL_MLKEM = 10;
 }
 
 message SecurityKeySignEffect {
@@ -41,6 +46,8 @@ message SecurityKeySignEffect {
   SecurityKeyKind key_kind = 2;
   string slot = 3;
   bytes message = 4;
+  // Optional FIPS 204 context string for ML-DSA-65 signing; empty for Ed25519.
+  string context = 5;
 }
 
 message SecurityKeySignedEvent {
@@ -54,6 +61,12 @@ message SecurityKeyAgreeEffect {
   SecurityKeyKind key_kind = 2;
   string slot = 3;
   bytes peer_public = 4;
+  // When set, performs MLKEM768-X25519 ExportOnly decapsulation of peer_public (1120 B enc)
+  // and returns the 32-byte exported key in SecurityKeyAgreedEvent.shared.
+  SecurityKeyKind mlkem_key_kind = 5;
+  string mlkem_slot = 6;
+  bytes info = 7;
+  bytes export_label = 8;
 }
 
 message SecurityKeyAgreedEvent {
@@ -191,6 +204,7 @@ message DemoSecurity {
   int64 recovery_ready_ms = 12;
   bool recovery_objects_pending = 13;
   uint64 network_generation = 14;
+  bool pq_enabled = 15;
 }
 
 message DemoDirectReport {
@@ -259,6 +273,10 @@ message SecurityKeyGeneratedEvent {
 message SecurityEncapsulateRecipient {
   string member_id = 1;
   bytes x_public = 2;
+  // When set (1184 B), performs MLKEM768-X25519 ExportOnly encapsulation.
+  bytes mlkem_public = 3;
+  bytes info = 4;
+  bytes export_label = 5;
 }
 
 message SecurityKeyEncapsulateEffect {
@@ -270,6 +288,8 @@ message SecurityEncapsulatedPair {
   string member_id = 1;
   bytes enc = 2;
   bytes dh = 3;
+  // 32-byte exported wrap key / pairing secret for MLKEM768-X25519 ExportOnly.
+  bytes exported_key = 4;
 }
 
 message SecurityKeyEncapsulatedEvent {
@@ -334,6 +354,8 @@ message SecurityStorageEffect {
   string promote_x_slot = 11;
   bool clear_login_token = 12;
   repeated string discard_slots = 13;
+  string promote_mlkem_slot = 14;
+  string promote_mldsa_slot = 15;
 }
 
 message SecurityStorageResultEvent {
@@ -351,6 +373,10 @@ message SecurityStorageResultEvent {
   bool legacy_cleared = 12;
   string login_token = 13;
   int64 login_token_expires_ms = 14;
+  bool has_device_mlkem = 15;
+  bytes device_mlkem_pub = 16;
+  bool has_device_mldsa = 17;
+  bytes device_mldsa_pub = 18;
 }
 
 // ---- S6 Unified Security RPC Transport ----
@@ -418,6 +444,7 @@ message SecurityWorkflowStatus {
   Text error_text = 23;
   repeated string pending_remove_device_ids = 24;
   Text pending_remove_notice = 25;
+  bool pq_enabled = 26;
 }
 
 message SecurityPairingReplacementCandidate {

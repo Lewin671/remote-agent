@@ -119,4 +119,28 @@ public interface SecurityStorageResultEventOrBuilder extends
    * @return The loginTokenExpiresMs.
    */
   long getLoginTokenExpiresMs();
+
+  /**
+   * <code>bool has_device_mlkem = 15 [json_name = "hasDeviceMlkem"];</code>
+   * @return The hasDeviceMlkem.
+   */
+  boolean getHasDeviceMlkem();
+
+  /**
+   * <code>bytes device_mlkem_pub = 16 [json_name = "deviceMlkemPub"];</code>
+   * @return The deviceMlkemPub.
+   */
+  com.google.protobuf.ByteString getDeviceMlkemPub();
+
+  /**
+   * <code>bool has_device_mldsa = 17 [json_name = "hasDeviceMldsa"];</code>
+   * @return The hasDeviceMldsa.
+   */
+  boolean getHasDeviceMldsa();
+
+  /**
+   * <code>bytes device_mldsa_pub = 18 [json_name = "deviceMldsaPub"];</code>
+   * @return The deviceMldsaPub.
+   */
+  com.google.protobuf.ByteString getDeviceMldsaPub();
 }

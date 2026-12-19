@@ -18,6 +18,7 @@ public  final class ApprovePairingRequest extends
     pairingId_ = "";
     approval_ = com.google.protobuf.ByteString.EMPTY;
     approvalSignature_ = com.google.protobuf.ByteString.EMPTY;
+    approvalPqSignature_ = com.google.protobuf.ByteString.EMPTY;
   }
   private int bitField0_;
   public static final int PAIRING_ID_FIELD_NUMBER = 1;
@@ -168,6 +169,45 @@ public  final class ApprovePairingRequest extends
   private void clearApprovalSignature() {
 
     approvalSignature_ = getDefaultInstance().getApprovalSignature();
+  }
+
+  public static final int APPROVAL_PQ_SIGNATURE_FIELD_NUMBER = 5;
+  private com.google.protobuf.ByteString approvalPqSignature_;
+  /**
+   * <pre>
+   * ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval") for PQ accounts.
+   * </pre>
+   *
+   * <code>bytes approval_pq_signature = 5 [json_name = "approvalPqSignature"];</code>
+   * @return The approvalPqSignature.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getApprovalPqSignature() {
+    return approvalPqSignature_;
+  }
+  /**
+   * <pre>
+   * ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval") for PQ accounts.
+   * </pre>
+   *
+   * <code>bytes approval_pq_signature = 5 [json_name = "approvalPqSignature"];</code>
+   * @param value The approvalPqSignature to set.
+   */
+  private void setApprovalPqSignature(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    approvalPqSignature_ = value;
+  }
+  /**
+   * <pre>
+   * ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval") for PQ accounts.
+   * </pre>
+   *
+   * <code>bytes approval_pq_signature = 5 [json_name = "approvalPqSignature"];</code>
+   */
+  private void clearApprovalPqSignature() {
+
+    approvalPqSignature_ = getDefaultInstance().getApprovalPqSignature();
   }
 
   public static io.github.lewin671.remoteagent.proto.ApprovePairingRequest parseFrom(
@@ -419,6 +459,46 @@ public  final class ApprovePairingRequest extends
       return this;
     }
 
+    /**
+     * <pre>
+     * ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval") for PQ accounts.
+     * </pre>
+     *
+     * <code>bytes approval_pq_signature = 5 [json_name = "approvalPqSignature"];</code>
+     * @return The approvalPqSignature.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getApprovalPqSignature() {
+      return instance.getApprovalPqSignature();
+    }
+    /**
+     * <pre>
+     * ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval") for PQ accounts.
+     * </pre>
+     *
+     * <code>bytes approval_pq_signature = 5 [json_name = "approvalPqSignature"];</code>
+     * @param value The approvalPqSignature to set.
+     * @return This builder for chaining.
+     */
+    public Builder setApprovalPqSignature(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setApprovalPqSignature(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval") for PQ accounts.
+     * </pre>
+     *
+     * <code>bytes approval_pq_signature = 5 [json_name = "approvalPqSignature"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearApprovalPqSignature() {
+      copyOnWrite();
+      instance.clearApprovalPqSignature();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.v1.ApprovePairingRequest)
   }
   @java.lang.Override
@@ -440,10 +520,11 @@ public  final class ApprovePairingRequest extends
             "payload_",
             "approval_",
             "approvalSignature_",
+            "approvalPqSignature_",
           };
           java.lang.String info =
-              "\u0000\u0004\u0000\u0001\u0001\u0004\u0004\u0000\u0000\u0000\u0001\u0208\u0002\u1009" +
-              "\u0000\u0003\n\u0004\n";
+              "\u0000\u0005\u0000\u0001\u0001\u0005\u0005\u0000\u0000\u0000\u0001\u0208\u0002\u1009" +
+              "\u0000\u0003\n\u0004\n\u0005\n";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

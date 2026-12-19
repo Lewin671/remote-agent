@@ -56,6 +56,9 @@ message RegisterDeviceRequest {
   bytes approval_signature = 6;
   // Relay protocol version (internal/relayproto.Version), checked by the relay.
   uint32 protocol_version = 7;
+  // ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval"), required when
+  // the account's current security head is PQ (StateVersionPQ).
+  bytes approval_pq_signature = 8;
 }
 
 message GetSignupChallengeRequest {}
@@ -121,8 +124,14 @@ service PairingService {
 }
 
 message CreatePairingRequest {
-  // SHA-256 commitment to the initiator's X25519 public key.
+  // SHA-256 commitment to the initiator's pairing parameters.
   bytes commit = 1;
+  // 0/1 = classic X25519 pairing; 2 = PQ hybrid KEM pairing.
+  uint32 pairing_version = 2;
+  // For pairing_version == 2: initiator's 1216-byte ephemeral MLKEM768-X25519 public key.
+  bytes initiator_public = 3;
+  // For pairing_version == 2: public PairTrustDescriptor committed inside commit.
+  bytes trust = 4;
 }
 
 message CreatePairingResponse {
@@ -153,7 +162,13 @@ message PeekPairingRequest {
   // Relay protocol version (internal/relayproto.Version), checked by the relay.
   uint32 protocol_version = 2;
 }
-message PeekPairingResponse { string pairing_id = 1; bytes commit = 2; }
+message PeekPairingResponse {
+  string pairing_id = 1;
+  bytes commit = 2;
+  uint32 pairing_version = 3;
+  bytes initiator_public = 4;
+  bytes trust = 5;
+}
 
 message JoinPairingRequest {
   string code = 1;
@@ -165,6 +180,12 @@ message JoinPairingRequest {
   bytes device_hpke_public_key = 5;
   // Relay protocol version (internal/relayproto.Version), checked by the relay.
   uint32 protocol_version = 6;
+  // For pairing_version == 2: 1120-byte MLKEM768-X25519 ciphertext encapsulated to initiator_public.
+  bytes joiner_kem_enc = 7;
+  // For pairing_version == 2: 32-byte joiner SAS nonce r_J.
+  bytes joiner_nonce = 8;
+  // Independent long-term 1184-byte ML-KEM-768 recipient key, bound by the SAS.
+  bytes device_mlkem_public_key = 9;
 }
 
 message JoinPairingResponse {
@@ -172,6 +193,7 @@ message JoinPairingResponse {
   bytes commit = 2;
   // Authorizes this joiner's GetPairing and CancelPairing.
   string candidate_token = 3;
+  uint32 pairing_version = 4;
 }
 
 enum PairingState {
@@ -221,6 +243,11 @@ message GetPairingResponse {
   bytes trust = 9;
   // Opaque PAIRING envelope uploaded by the joiner and returned to the initiator.
   Envelope joiner_meta = 10;
+  uint32 pairing_version = 11;
+  bytes joiner_kem_enc = 12;
+  bytes joiner_nonce = 13;
+  bytes initiator_nonce = 14;
+  bytes device_mlkem_public_key = 15;
 }
 
 message RevealPairingRequest {
@@ -228,6 +255,8 @@ message RevealPairingRequest {
   bytes initiator_public = 2;
   // Public PairTrustDescriptor. The pairing commitment must match it.
   bytes trust = 3;
+  // For pairing_version == 2: 32-byte initiator SAS nonce r_I.
+  bytes initiator_nonce = 4;
 }
 
 message RevealPairingResponse {}
@@ -237,6 +266,8 @@ message ApprovePairingRequest {
   Envelope payload = 2;
   bytes approval = 3;
   bytes approval_signature = 4;
+  // ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval") for PQ accounts.
+  bytes approval_pq_signature = 5;
 }
 
 message ApprovePairingResponse {}
@@ -289,6 +320,8 @@ service ClientService {
   // Permanently delete this account's relay records. Only its current authority
   // may sign this operation, bound to the current head and a fresh login challenge.
   rpc DeleteAccount(DeleteAccountRequest) returns (DeleteAccountResponse);
+  // PutDevicePQKeys uploads a device's self-signed post-quantum public keys.
+  rpc PutDevicePQKeys(PutDevicePQKeysRequest) returns (PutDevicePQKeysResponse);
 }
 
 message Machine {
@@ -783,15 +816,34 @@ message Device {
   // the server began recording it, and for a machine, which has
   // Machine.last_seen_ms.
   int64 last_seen_ms = 6;
+  // Populated only when ListDevicesRequest.include_pq_keys is true.
+  bytes mlkem_public_key = 7;
+  bytes mldsa_public_key = 8;
+  uint64 pq_bind_seq = 9;
+  bytes pq_bind_signature = 10;
 }
 
-message ListDevicesRequest {}
+message ListDevicesRequest {
+  // When true, includes each device's self-signed post-quantum public keys.
+  bool include_pq_keys = 1;
+}
 
 message ListDevicesResponse {
   repeated Device devices = 1;
   // The calling device.
   string current_device_id = 2;
+  // True when this relay supports PQ security states (StateVersionPQ).
+  bool pq_state_supported = 3;
 }
+
+message PutDevicePQKeysRequest {
+  bytes mlkem_public_key = 1;
+  bytes mldsa_public_key = 2;
+  uint64 pq_bind_seq = 3;
+  bytes bind_signature = 4;
+}
+
+message PutDevicePQKeysResponse {}
 
 message PutDeviceMetaRequest {
   string device_id = 1;
@@ -864,7 +916,14 @@ message DeviceRemoved {
 }
 
 // Only the current authority may explicitly delete a computer archive.
-message DeleteMachineRecordsRequest { string machine_id = 1; }
+message DeleteMachineRecordsRequest {
+  string machine_id = 1;
+  // Required when the account's current security head is PQ (StateVersionPQ).
+  bytes state_hash = 2;
+  bytes challenge = 3;
+  bytes signature = 4;
+  bytes pq_signature = 5;
+}
 message DeleteMachineRecordsResponse {}
 
 message DeleteAccountRequest {
@@ -873,6 +932,8 @@ message DeleteAccountRequest {
   // Ed25519 over "remote-agent/v1/delete-account\x00", account ID, a NUL,
   // state_hash (32 bytes), and challenge (32 bytes), in that order.
   bytes signature = 3;
+  // ML-DSA-65 over the same message (ctx="ra-pq/delete-account") for PQ accounts.
+  bytes pq_signature = 4;
 }
 message DeleteAccountResponse {}
 

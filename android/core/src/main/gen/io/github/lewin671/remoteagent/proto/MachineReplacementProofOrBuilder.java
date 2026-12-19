@@ -21,4 +21,10 @@ public interface MachineReplacementProofOrBuilder extends
    * @return The signature.
    */
   com.google.protobuf.ByteString getSignature();
+
+  /**
+   * <code>bytes pq_signature = 3 [json_name = "pqSignature"];</code>
+   * @return The pqSignature.
+   */
+  com.google.protobuf.ByteString getPqSignature();
 }

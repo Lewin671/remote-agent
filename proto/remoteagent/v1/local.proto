@@ -149,6 +149,7 @@ message Session {
 message MachineReplacementProof {
   bytes approval = 1;
   bytes signature = 2;
+  bytes pq_signature = 3;
 }
 
 message CreateSessionRequest {

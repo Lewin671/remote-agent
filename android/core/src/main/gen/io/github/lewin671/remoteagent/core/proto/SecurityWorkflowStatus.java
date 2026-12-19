@@ -862,6 +862,32 @@ public  final class SecurityWorkflowStatus extends
     bitField0_ = (bitField0_ & ~0x00000004);
   }
 
+  public static final int PQ_ENABLED_FIELD_NUMBER = 26;
+  private boolean pqEnabled_;
+  /**
+   * <code>bool pq_enabled = 26 [json_name = "pqEnabled"];</code>
+   * @return The pqEnabled.
+   */
+  @java.lang.Override
+  public boolean getPqEnabled() {
+    return pqEnabled_;
+  }
+  /**
+   * <code>bool pq_enabled = 26 [json_name = "pqEnabled"];</code>
+   * @param value The pqEnabled to set.
+   */
+  private void setPqEnabled(boolean value) {
+    
+    pqEnabled_ = value;
+  }
+  /**
+   * <code>bool pq_enabled = 26 [json_name = "pqEnabled"];</code>
+   */
+  private void clearPqEnabled() {
+
+    pqEnabled_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SecurityWorkflowStatus parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1833,6 +1859,34 @@ public  final class SecurityWorkflowStatus extends
       return this;
     }
 
+    /**
+     * <code>bool pq_enabled = 26 [json_name = "pqEnabled"];</code>
+     * @return The pqEnabled.
+     */
+    @java.lang.Override
+    public boolean getPqEnabled() {
+      return instance.getPqEnabled();
+    }
+    /**
+     * <code>bool pq_enabled = 26 [json_name = "pqEnabled"];</code>
+     * @param value The pqEnabled to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPqEnabled(boolean value) {
+      copyOnWrite();
+      instance.setPqEnabled(value);
+      return this;
+    }
+    /**
+     * <code>bool pq_enabled = 26 [json_name = "pqEnabled"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPqEnabled() {
+      copyOnWrite();
+      instance.clearPqEnabled();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SecurityWorkflowStatus)
   }
   @java.lang.Override
@@ -1874,13 +1928,14 @@ public  final class SecurityWorkflowStatus extends
             "errorText_",
             "pendingRemoveDeviceIds_",
             "pendingRemoveNotice_",
+            "pqEnabled_",
           };
           java.lang.String info =
-              "\u0000\u0018\u0000\u0001\u0001\u0019\u0018\u0000\u0001\u0000\u0001\f\u0002\u0007" +
+              "\u0000\u0019\u0000\u0001\u0001\u001a\u0019\u0000\u0001\u0000\u0001\f\u0002\u0007" +
               "\u0003\u0007\u0004\u0007\u0005\u0007\u0006\u0208\u0007\u0208\b\u0208\t\u0003\n\u0002" +
               "\u000b\u0007\f\u0007\r\u0007\u000e\u0002\u000f\u0007\u0010\u0007\u0011\u0007\u0012" +
               "\u0007\u0013\u0007\u0014\u0007\u0015\u1009\u0000\u0017\u1009\u0001\u0018\u021a\u0019" +
-              "\u1009\u0002";
+              "\u1009\u0002\u001a\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -206,4 +206,15 @@ public interface AccountSecurityViewModelOrBuilder extends
    * @return The pendingOp.
    */
   io.github.lewin671.remoteagent.core.proto.AccountSecurityPendingOpView getPendingOp();
+
+  /**
+   * <code>.remoteagent.core.v1.PqUpgradeCardView pq_upgrade = 41 [json_name = "pqUpgrade"];</code>
+   * @return Whether the pqUpgrade field is set.
+   */
+  boolean hasPqUpgrade();
+  /**
+   * <code>.remoteagent.core.v1.PqUpgradeCardView pq_upgrade = 41 [json_name = "pqUpgrade"];</code>
+   * @return The pqUpgrade.
+   */
+  io.github.lewin671.remoteagent.core.proto.PqUpgradeCardView getPqUpgrade();
 }

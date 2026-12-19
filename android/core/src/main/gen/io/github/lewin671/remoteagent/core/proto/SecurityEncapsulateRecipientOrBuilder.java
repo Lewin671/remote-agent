@@ -27,4 +27,26 @@ public interface SecurityEncapsulateRecipientOrBuilder extends
    * @return The xPublic.
    */
   com.google.protobuf.ByteString getXPublic();
+
+  /**
+   * <pre>
+   * When set (1184 B), performs MLKEM768-X25519 ExportOnly encapsulation.
+   * </pre>
+   *
+   * <code>bytes mlkem_public = 3 [json_name = "mlkemPublic"];</code>
+   * @return The mlkemPublic.
+   */
+  com.google.protobuf.ByteString getMlkemPublic();
+
+  /**
+   * <code>bytes info = 4 [json_name = "info"];</code>
+   * @return The info.
+   */
+  com.google.protobuf.ByteString getInfo();
+
+  /**
+   * <code>bytes export_label = 5 [json_name = "exportLabel"];</code>
+   * @return The exportLabel.
+   */
+  com.google.protobuf.ByteString getExportLabel();
 }

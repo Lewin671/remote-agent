@@ -27,4 +27,22 @@ public interface PeekPairingResponseOrBuilder extends
    * @return The commit.
    */
   com.google.protobuf.ByteString getCommit();
+
+  /**
+   * <code>uint32 pairing_version = 3 [json_name = "pairingVersion"];</code>
+   * @return The pairingVersion.
+   */
+  int getPairingVersion();
+
+  /**
+   * <code>bytes initiator_public = 4 [json_name = "initiatorPublic"];</code>
+   * @return The initiatorPublic.
+   */
+  com.google.protobuf.ByteString getInitiatorPublic();
+
+  /**
+   * <code>bytes trust = 5 [json_name = "trust"];</code>
+   * @return The trust.
+   */
+  com.google.protobuf.ByteString getTrust();
 }

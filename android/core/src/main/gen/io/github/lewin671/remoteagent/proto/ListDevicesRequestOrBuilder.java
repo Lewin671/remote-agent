@@ -9,4 +9,14 @@ package io.github.lewin671.remoteagent.proto;
 public interface ListDevicesRequestOrBuilder extends
     // @@protoc_insertion_point(interface_extends:remoteagent.v1.ListDevicesRequest)
     com.google.protobuf.MessageLiteOrBuilder {
+
+  /**
+   * <pre>
+   * When true, includes each device's self-signed post-quantum public keys.
+   * </pre>
+   *
+   * <code>bool include_pq_keys = 1 [json_name = "includePqKeys"];</code>
+   * @return The includePqKeys.
+   */
+  boolean getIncludePqKeys();
 }

@@ -2581,8 +2581,10 @@ type PairingPayload struct {
 	// device does not receive the account root.
 	AccountPublicKey []byte `protobuf:"bytes,6,opt,name=account_public_key,json=accountPublicKey,proto3" json:"account_public_key,omitempty"`
 	Lease            []byte `protobuf:"bytes,7,opt,name=lease,proto3" json:"lease,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval") for PQ accounts.
+	ApprovalPqSignature []byte `protobuf:"bytes,8,opt,name=approval_pq_signature,json=approvalPqSignature,proto3" json:"approval_pq_signature,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *PairingPayload) Reset() {
@@ -2653,6 +2655,13 @@ func (x *PairingPayload) GetAccountPublicKey() []byte {
 func (x *PairingPayload) GetLease() []byte {
 	if x != nil {
 		return x.Lease
+	}
+	return nil
+}
+
+func (x *PairingPayload) GetApprovalPqSignature() []byte {
+	if x != nil {
+		return x.ApprovalPqSignature
 	}
 	return nil
 }
@@ -5189,14 +5198,15 @@ const file_remoteagent_v1_remote_proto_rawDesc = "" +
 	"\x0eTerminalResize\x12\x12\n" +
 	"\x04cols\x18\x01 \x01(\x05R\x04cols\x12\x12\n" +
 	"\x04rows\x18\x02 \x01(\x05R\x04rows\x12\x10\n" +
-	"\x03fit\x18\x03 \x01(\bR\x03fit\"\x8b\x02\n" +
+	"\x03fit\x18\x03 \x01(\bR\x03fit\"\xbf\x02\n" +
 	"\x0ePairingPayload\x12\x16\n" +
 	"\x06server\x18\x02 \x01(\tR\x06server\x12\x1a\n" +
 	"\bapproval\x18\x03 \x01(\fR\bapproval\x12-\n" +
 	"\x12approval_signature\x18\x04 \x01(\fR\x11approvalSignature\x12F\n" +
 	"\x0fsecurity_states\x18\x05 \x03(\v2\x1d.remoteagent.v1.SecurityStateR\x0esecurityStates\x12,\n" +
 	"\x12account_public_key\x18\x06 \x01(\fR\x10accountPublicKey\x12\x14\n" +
-	"\x05lease\x18\a \x01(\fR\x05leaseJ\x04\b\x01\x10\x02R\x04root\"\x99\x03\n" +
+	"\x05lease\x18\a \x01(\fR\x05lease\x122\n" +
+	"\x15approval_pq_signature\x18\b \x01(\fR\x13approvalPqSignatureJ\x04\b\x01\x10\x02R\x04root\"\x99\x03\n" +
 	"\rNotifyContent\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12\x1d\n" +

@@ -17,6 +17,8 @@ public  final class PeekPairingResponse extends
   private PeekPairingResponse() {
     pairingId_ = "";
     commit_ = com.google.protobuf.ByteString.EMPTY;
+    initiatorPublic_ = com.google.protobuf.ByteString.EMPTY;
+    trust_ = com.google.protobuf.ByteString.EMPTY;
   }
   public static final int PAIRING_ID_FIELD_NUMBER = 1;
   private java.lang.String pairingId_;
@@ -91,6 +93,86 @@ public  final class PeekPairingResponse extends
   private void clearCommit() {
 
     commit_ = getDefaultInstance().getCommit();
+  }
+
+  public static final int PAIRING_VERSION_FIELD_NUMBER = 3;
+  private int pairingVersion_;
+  /**
+   * <code>uint32 pairing_version = 3 [json_name = "pairingVersion"];</code>
+   * @return The pairingVersion.
+   */
+  @java.lang.Override
+  public int getPairingVersion() {
+    return pairingVersion_;
+  }
+  /**
+   * <code>uint32 pairing_version = 3 [json_name = "pairingVersion"];</code>
+   * @param value The pairingVersion to set.
+   */
+  private void setPairingVersion(int value) {
+    
+    pairingVersion_ = value;
+  }
+  /**
+   * <code>uint32 pairing_version = 3 [json_name = "pairingVersion"];</code>
+   */
+  private void clearPairingVersion() {
+
+    pairingVersion_ = 0;
+  }
+
+  public static final int INITIATOR_PUBLIC_FIELD_NUMBER = 4;
+  private com.google.protobuf.ByteString initiatorPublic_;
+  /**
+   * <code>bytes initiator_public = 4 [json_name = "initiatorPublic"];</code>
+   * @return The initiatorPublic.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getInitiatorPublic() {
+    return initiatorPublic_;
+  }
+  /**
+   * <code>bytes initiator_public = 4 [json_name = "initiatorPublic"];</code>
+   * @param value The initiatorPublic to set.
+   */
+  private void setInitiatorPublic(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    initiatorPublic_ = value;
+  }
+  /**
+   * <code>bytes initiator_public = 4 [json_name = "initiatorPublic"];</code>
+   */
+  private void clearInitiatorPublic() {
+
+    initiatorPublic_ = getDefaultInstance().getInitiatorPublic();
+  }
+
+  public static final int TRUST_FIELD_NUMBER = 5;
+  private com.google.protobuf.ByteString trust_;
+  /**
+   * <code>bytes trust = 5 [json_name = "trust"];</code>
+   * @return The trust.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getTrust() {
+    return trust_;
+  }
+  /**
+   * <code>bytes trust = 5 [json_name = "trust"];</code>
+   * @param value The trust to set.
+   */
+  private void setTrust(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    trust_ = value;
+  }
+  /**
+   * <code>bytes trust = 5 [json_name = "trust"];</code>
+   */
+  private void clearTrust() {
+
+    trust_ = getDefaultInstance().getTrust();
   }
 
   public static io.github.lewin671.remoteagent.proto.PeekPairingResponse parseFrom(
@@ -267,6 +349,90 @@ public  final class PeekPairingResponse extends
       return this;
     }
 
+    /**
+     * <code>uint32 pairing_version = 3 [json_name = "pairingVersion"];</code>
+     * @return The pairingVersion.
+     */
+    @java.lang.Override
+    public int getPairingVersion() {
+      return instance.getPairingVersion();
+    }
+    /**
+     * <code>uint32 pairing_version = 3 [json_name = "pairingVersion"];</code>
+     * @param value The pairingVersion to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPairingVersion(int value) {
+      copyOnWrite();
+      instance.setPairingVersion(value);
+      return this;
+    }
+    /**
+     * <code>uint32 pairing_version = 3 [json_name = "pairingVersion"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPairingVersion() {
+      copyOnWrite();
+      instance.clearPairingVersion();
+      return this;
+    }
+
+    /**
+     * <code>bytes initiator_public = 4 [json_name = "initiatorPublic"];</code>
+     * @return The initiatorPublic.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getInitiatorPublic() {
+      return instance.getInitiatorPublic();
+    }
+    /**
+     * <code>bytes initiator_public = 4 [json_name = "initiatorPublic"];</code>
+     * @param value The initiatorPublic to set.
+     * @return This builder for chaining.
+     */
+    public Builder setInitiatorPublic(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setInitiatorPublic(value);
+      return this;
+    }
+    /**
+     * <code>bytes initiator_public = 4 [json_name = "initiatorPublic"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearInitiatorPublic() {
+      copyOnWrite();
+      instance.clearInitiatorPublic();
+      return this;
+    }
+
+    /**
+     * <code>bytes trust = 5 [json_name = "trust"];</code>
+     * @return The trust.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getTrust() {
+      return instance.getTrust();
+    }
+    /**
+     * <code>bytes trust = 5 [json_name = "trust"];</code>
+     * @param value The trust to set.
+     * @return This builder for chaining.
+     */
+    public Builder setTrust(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setTrust(value);
+      return this;
+    }
+    /**
+     * <code>bytes trust = 5 [json_name = "trust"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearTrust() {
+      copyOnWrite();
+      instance.clearTrust();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.v1.PeekPairingResponse)
   }
   @java.lang.Override
@@ -285,10 +451,13 @@ public  final class PeekPairingResponse extends
           java.lang.Object[] objects = new java.lang.Object[] {
             "pairingId_",
             "commit_",
+            "pairingVersion_",
+            "initiatorPublic_",
+            "trust_",
           };
           java.lang.String info =
-              "\u0000\u0002\u0000\u0000\u0001\u0002\u0002\u0000\u0000\u0000\u0001\u0208\u0002\n" +
-              "";
+              "\u0000\u0005\u0000\u0000\u0001\u0005\u0005\u0000\u0000\u0000\u0001\u0208\u0002\n" +
+              "\u0003\u000b\u0004\n\u0005\n";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

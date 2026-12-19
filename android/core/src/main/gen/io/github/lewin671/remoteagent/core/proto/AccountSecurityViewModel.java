@@ -902,6 +902,54 @@ public  final class AccountSecurityViewModel extends
     bitField0_ = (bitField0_ & ~0x00000080);
   }
 
+  public static final int PQ_UPGRADE_FIELD_NUMBER = 41;
+  private io.github.lewin671.remoteagent.core.proto.PqUpgradeCardView pqUpgrade_;
+  /**
+   * <code>.remoteagent.core.v1.PqUpgradeCardView pq_upgrade = 41 [json_name = "pqUpgrade"];</code>
+   */
+  @java.lang.Override
+  public boolean hasPqUpgrade() {
+    return ((bitField0_ & 0x00000100) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.PqUpgradeCardView pq_upgrade = 41 [json_name = "pqUpgrade"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.PqUpgradeCardView getPqUpgrade() {
+    return pqUpgrade_ == null ? io.github.lewin671.remoteagent.core.proto.PqUpgradeCardView.getDefaultInstance() : pqUpgrade_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.PqUpgradeCardView pq_upgrade = 41 [json_name = "pqUpgrade"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setPqUpgrade(io.github.lewin671.remoteagent.core.proto.PqUpgradeCardView value) {
+    value.getClass();  // minimal bytecode null check
+    pqUpgrade_ = value;
+    bitField0_ |= 0x00000100;
+  }
+  /**
+   * <code>.remoteagent.core.v1.PqUpgradeCardView pq_upgrade = 41 [json_name = "pqUpgrade"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergePqUpgrade(io.github.lewin671.remoteagent.core.proto.PqUpgradeCardView value) {
+    value.getClass();  // minimal bytecode null check
+    if (pqUpgrade_ != null &&
+        pqUpgrade_ != io.github.lewin671.remoteagent.core.proto.PqUpgradeCardView.getDefaultInstance()) {
+      pqUpgrade_ =
+        io.github.lewin671.remoteagent.core.proto.PqUpgradeCardView.newBuilder(pqUpgrade_).mergeFrom(value).buildPartial();
+    } else {
+      pqUpgrade_ = value;
+    }
+    bitField0_ |= 0x00000100;
+  }
+  /**
+   * <code>.remoteagent.core.v1.PqUpgradeCardView pq_upgrade = 41 [json_name = "pqUpgrade"];</code>
+   */
+  private void clearPqUpgrade() {
+    pqUpgrade_ = null;
+    bitField0_ = (bitField0_ & ~0x00000100);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.AccountSecurityViewModel parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1908,6 +1956,53 @@ public  final class AccountSecurityViewModel extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.PqUpgradeCardView pq_upgrade = 41 [json_name = "pqUpgrade"];</code>
+     */
+    @java.lang.Override
+    public boolean hasPqUpgrade() {
+      return instance.hasPqUpgrade();
+    }
+    /**
+     * <code>.remoteagent.core.v1.PqUpgradeCardView pq_upgrade = 41 [json_name = "pqUpgrade"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.PqUpgradeCardView getPqUpgrade() {
+      return instance.getPqUpgrade();
+    }
+    /**
+     * <code>.remoteagent.core.v1.PqUpgradeCardView pq_upgrade = 41 [json_name = "pqUpgrade"];</code>
+     */
+    public Builder setPqUpgrade(io.github.lewin671.remoteagent.core.proto.PqUpgradeCardView value) {
+      copyOnWrite();
+      instance.setPqUpgrade(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.PqUpgradeCardView pq_upgrade = 41 [json_name = "pqUpgrade"];</code>
+     */
+    public Builder setPqUpgrade(
+        io.github.lewin671.remoteagent.core.proto.PqUpgradeCardView.Builder builderForValue) {
+      copyOnWrite();
+      instance.setPqUpgrade(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.PqUpgradeCardView pq_upgrade = 41 [json_name = "pqUpgrade"];</code>
+     */
+    public Builder mergePqUpgrade(io.github.lewin671.remoteagent.core.proto.PqUpgradeCardView value) {
+      copyOnWrite();
+      instance.mergePqUpgrade(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.PqUpgradeCardView pq_upgrade = 41 [json_name = "pqUpgrade"];</code>
+     */
+    public Builder clearPqUpgrade() {  copyOnWrite();
+      instance.clearPqUpgrade();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.AccountSecurityViewModel)
   }
   @java.lang.Override
@@ -1949,13 +2044,14 @@ public  final class AccountSecurityViewModel extends
             io.github.lewin671.remoteagent.core.proto.AccountSecurityBannerView.class,
             "rotationNotice_",
             "pendingOp_",
+            "pqUpgrade_",
           };
           java.lang.String info =
-              "\u0000\u0017\u0000\u0001\u0001(\u0017\u0000\u0001\u0000\u0001\f\u0002\u0007\u0003" +
+              "\u0000\u0018\u0000\u0001\u0001)\u0018\u0000\u0001\u0000\u0001\f\u0002\u0007\u0003" +
               "\u1009\u0000\u0004\u0002\u0005\u1009\u0001\u0006\u1009\u0002\u0007\u0007\b\u0007" +
               "\t\u0007\u0013\u1009\u0003\u0014\u1009\u0004\u0015\u0007\u001e\u0208\u001f\u0007" +
               " \u0007!\u0007\"\u0007#\u0007$\u0007%\u1009\u0005&\u001b\'\u1009\u0006(\u1009\u0007" +
-              "";
+              ")\u1009\b";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

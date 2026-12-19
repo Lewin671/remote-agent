@@ -15,6 +15,7 @@ public  final class AccountSecurityAction extends
     // @@protoc_insertion_point(message_implements:remoteagent.core.v1.AccountSecurityAction)
     AccountSecurityActionOrBuilder {
   private AccountSecurityAction() {
+    deviceId_ = "";
   }
   public static final int KIND_FIELD_NUMBER = 1;
   private int kind_;
@@ -124,6 +125,54 @@ public  final class AccountSecurityAction extends
   private void clearFlag() {
 
     flag_ = false;
+  }
+
+  public static final int DEVICE_ID_FIELD_NUMBER = 4;
+  private java.lang.String deviceId_;
+  /**
+   * <code>string device_id = 4 [json_name = "deviceId"];</code>
+   * @return The deviceId.
+   */
+  @java.lang.Override
+  public java.lang.String getDeviceId() {
+    return deviceId_;
+  }
+  /**
+   * <code>string device_id = 4 [json_name = "deviceId"];</code>
+   * @return The bytes for deviceId.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getDeviceIdBytes() {
+    return com.google.protobuf.ByteString.copyFromUtf8(deviceId_);
+  }
+  /**
+   * <code>string device_id = 4 [json_name = "deviceId"];</code>
+   * @param value The deviceId to set.
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setDeviceId(
+      java.lang.String value) {
+    value.getClass();  // minimal bytecode null check
+
+    deviceId_ = value;
+  }
+  /**
+   * <code>string device_id = 4 [json_name = "deviceId"];</code>
+   */
+  private void clearDeviceId() {
+
+    deviceId_ = getDefaultInstance().getDeviceId();
+  }
+  /**
+   * <code>string device_id = 4 [json_name = "deviceId"];</code>
+   * @param value The bytes for deviceId to set.
+   */
+  private void setDeviceIdBytes(
+      com.google.protobuf.ByteString value) {
+    checkByteStringIsUtf8(value);
+    deviceId_ = value.toStringUtf8();
+
   }
 
   public static io.github.lewin671.remoteagent.core.proto.AccountSecurityAction parseFrom(
@@ -343,6 +392,55 @@ public  final class AccountSecurityAction extends
       return this;
     }
 
+    /**
+     * <code>string device_id = 4 [json_name = "deviceId"];</code>
+     * @return The deviceId.
+     */
+    @java.lang.Override
+    public java.lang.String getDeviceId() {
+      return instance.getDeviceId();
+    }
+    /**
+     * <code>string device_id = 4 [json_name = "deviceId"];</code>
+     * @return The bytes for deviceId.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getDeviceIdBytes() {
+      return instance.getDeviceIdBytes();
+    }
+    /**
+     * <code>string device_id = 4 [json_name = "deviceId"];</code>
+     * @param value The deviceId to set.
+     * @return This builder for chaining.
+     */
+    public Builder setDeviceId(
+        java.lang.String value) {
+      copyOnWrite();
+      instance.setDeviceId(value);
+      return this;
+    }
+    /**
+     * <code>string device_id = 4 [json_name = "deviceId"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearDeviceId() {
+      copyOnWrite();
+      instance.clearDeviceId();
+      return this;
+    }
+    /**
+     * <code>string device_id = 4 [json_name = "deviceId"];</code>
+     * @param value The bytes for deviceId to set.
+     * @return This builder for chaining.
+     */
+    public Builder setDeviceIdBytes(
+        com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setDeviceIdBytes(value);
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.AccountSecurityAction)
   }
   @java.lang.Override
@@ -362,10 +460,11 @@ public  final class AccountSecurityAction extends
             "kind_",
             "subpage_",
             "flag_",
+            "deviceId_",
           };
           java.lang.String info =
-              "\u0000\u0003\u0000\u0000\u0001\u0003\u0003\u0000\u0000\u0000\u0001\f\u0002\f\u0003" +
-              "\u0007";
+              "\u0000\u0004\u0000\u0000\u0001\u0004\u0004\u0000\u0000\u0000\u0001\f\u0002\f\u0003" +
+              "\u0007\u0004\u0208";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

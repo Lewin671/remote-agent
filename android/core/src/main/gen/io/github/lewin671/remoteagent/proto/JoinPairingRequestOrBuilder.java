@@ -68,4 +68,34 @@ public interface JoinPairingRequestOrBuilder extends
    * @return The protocolVersion.
    */
   int getProtocolVersion();
+
+  /**
+   * <pre>
+   * For pairing_version == 2: 1120-byte MLKEM768-X25519 ciphertext encapsulated to initiator_public.
+   * </pre>
+   *
+   * <code>bytes joiner_kem_enc = 7 [json_name = "joinerKemEnc"];</code>
+   * @return The joinerKemEnc.
+   */
+  com.google.protobuf.ByteString getJoinerKemEnc();
+
+  /**
+   * <pre>
+   * For pairing_version == 2: 32-byte joiner SAS nonce r_J.
+   * </pre>
+   *
+   * <code>bytes joiner_nonce = 8 [json_name = "joinerNonce"];</code>
+   * @return The joinerNonce.
+   */
+  com.google.protobuf.ByteString getJoinerNonce();
+
+  /**
+   * <pre>
+   * Independent long-term 1184-byte ML-KEM-768 recipient key, bound by the SAS.
+   * </pre>
+   *
+   * <code>bytes device_mlkem_public_key = 9 [json_name = "deviceMlkemPublicKey"];</code>
+   * @return The deviceMlkemPublicKey.
+   */
+  com.google.protobuf.ByteString getDeviceMlkemPublicKey();
 }

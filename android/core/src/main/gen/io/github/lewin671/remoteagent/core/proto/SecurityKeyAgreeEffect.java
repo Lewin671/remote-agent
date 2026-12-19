@@ -17,6 +17,9 @@ public  final class SecurityKeyAgreeEffect extends
   private SecurityKeyAgreeEffect() {
     slot_ = "";
     peerPublic_ = com.google.protobuf.ByteString.EMPTY;
+    mlkemSlot_ = "";
+    info_ = com.google.protobuf.ByteString.EMPTY;
+    exportLabel_ = com.google.protobuf.ByteString.EMPTY;
   }
   public static final int OP_ID_FIELD_NUMBER = 1;
   private long opId_;
@@ -159,6 +162,175 @@ public  final class SecurityKeyAgreeEffect extends
   private void clearPeerPublic() {
 
     peerPublic_ = getDefaultInstance().getPeerPublic();
+  }
+
+  public static final int MLKEM_KEY_KIND_FIELD_NUMBER = 5;
+  private int mlkemKeyKind_;
+  /**
+   * <pre>
+   * When set, performs MLKEM768-X25519 ExportOnly decapsulation of peer_public (1120 B enc)
+   * and returns the 32-byte exported key in SecurityKeyAgreedEvent.shared.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.SecurityKeyKind mlkem_key_kind = 5 [json_name = "mlkemKeyKind"];</code>
+   * @return The enum numeric value on the wire for mlkemKeyKind.
+   */
+  @java.lang.Override
+  public int getMlkemKeyKindValue() {
+    return mlkemKeyKind_;
+  }
+  /**
+   * <pre>
+   * When set, performs MLKEM768-X25519 ExportOnly decapsulation of peer_public (1120 B enc)
+   * and returns the 32-byte exported key in SecurityKeyAgreedEvent.shared.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.SecurityKeyKind mlkem_key_kind = 5 [json_name = "mlkemKeyKind"];</code>
+   * @return The mlkemKeyKind.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.SecurityKeyKind getMlkemKeyKind() {
+    io.github.lewin671.remoteagent.core.proto.SecurityKeyKind result = io.github.lewin671.remoteagent.core.proto.SecurityKeyKind.forNumber(mlkemKeyKind_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.SecurityKeyKind.UNRECOGNIZED : result;
+  }
+  /**
+   * <pre>
+   * When set, performs MLKEM768-X25519 ExportOnly decapsulation of peer_public (1120 B enc)
+   * and returns the 32-byte exported key in SecurityKeyAgreedEvent.shared.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.SecurityKeyKind mlkem_key_kind = 5 [json_name = "mlkemKeyKind"];</code>
+   * @param value The enum numeric value on the wire for mlkemKeyKind to set.
+   */
+  private void setMlkemKeyKindValue(int value) {
+      mlkemKeyKind_ = value;
+  }
+  /**
+   * <pre>
+   * When set, performs MLKEM768-X25519 ExportOnly decapsulation of peer_public (1120 B enc)
+   * and returns the 32-byte exported key in SecurityKeyAgreedEvent.shared.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.SecurityKeyKind mlkem_key_kind = 5 [json_name = "mlkemKeyKind"];</code>
+   * @param value The mlkemKeyKind to set.
+   */
+  private void setMlkemKeyKind(io.github.lewin671.remoteagent.core.proto.SecurityKeyKind value) {
+    mlkemKeyKind_ = value.getNumber();
+
+  }
+  /**
+   * <pre>
+   * When set, performs MLKEM768-X25519 ExportOnly decapsulation of peer_public (1120 B enc)
+   * and returns the 32-byte exported key in SecurityKeyAgreedEvent.shared.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.SecurityKeyKind mlkem_key_kind = 5 [json_name = "mlkemKeyKind"];</code>
+   */
+  private void clearMlkemKeyKind() {
+
+    mlkemKeyKind_ = 0;
+  }
+
+  public static final int MLKEM_SLOT_FIELD_NUMBER = 6;
+  private java.lang.String mlkemSlot_;
+  /**
+   * <code>string mlkem_slot = 6 [json_name = "mlkemSlot"];</code>
+   * @return The mlkemSlot.
+   */
+  @java.lang.Override
+  public java.lang.String getMlkemSlot() {
+    return mlkemSlot_;
+  }
+  /**
+   * <code>string mlkem_slot = 6 [json_name = "mlkemSlot"];</code>
+   * @return The bytes for mlkemSlot.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getMlkemSlotBytes() {
+    return com.google.protobuf.ByteString.copyFromUtf8(mlkemSlot_);
+  }
+  /**
+   * <code>string mlkem_slot = 6 [json_name = "mlkemSlot"];</code>
+   * @param value The mlkemSlot to set.
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setMlkemSlot(
+      java.lang.String value) {
+    value.getClass();  // minimal bytecode null check
+
+    mlkemSlot_ = value;
+  }
+  /**
+   * <code>string mlkem_slot = 6 [json_name = "mlkemSlot"];</code>
+   */
+  private void clearMlkemSlot() {
+
+    mlkemSlot_ = getDefaultInstance().getMlkemSlot();
+  }
+  /**
+   * <code>string mlkem_slot = 6 [json_name = "mlkemSlot"];</code>
+   * @param value The bytes for mlkemSlot to set.
+   */
+  private void setMlkemSlotBytes(
+      com.google.protobuf.ByteString value) {
+    checkByteStringIsUtf8(value);
+    mlkemSlot_ = value.toStringUtf8();
+
+  }
+
+  public static final int INFO_FIELD_NUMBER = 7;
+  private com.google.protobuf.ByteString info_;
+  /**
+   * <code>bytes info = 7 [json_name = "info"];</code>
+   * @return The info.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getInfo() {
+    return info_;
+  }
+  /**
+   * <code>bytes info = 7 [json_name = "info"];</code>
+   * @param value The info to set.
+   */
+  private void setInfo(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    info_ = value;
+  }
+  /**
+   * <code>bytes info = 7 [json_name = "info"];</code>
+   */
+  private void clearInfo() {
+
+    info_ = getDefaultInstance().getInfo();
+  }
+
+  public static final int EXPORT_LABEL_FIELD_NUMBER = 8;
+  private com.google.protobuf.ByteString exportLabel_;
+  /**
+   * <code>bytes export_label = 8 [json_name = "exportLabel"];</code>
+   * @return The exportLabel.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getExportLabel() {
+    return exportLabel_;
+  }
+  /**
+   * <code>bytes export_label = 8 [json_name = "exportLabel"];</code>
+   * @param value The exportLabel to set.
+   */
+  private void setExportLabel(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    exportLabel_ = value;
+  }
+  /**
+   * <code>bytes export_label = 8 [json_name = "exportLabel"];</code>
+   */
+  private void clearExportLabel() {
+
+    exportLabel_ = getDefaultInstance().getExportLabel();
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SecurityKeyAgreeEffect parseFrom(
@@ -409,6 +581,182 @@ public  final class SecurityKeyAgreeEffect extends
       return this;
     }
 
+    /**
+     * <pre>
+     * When set, performs MLKEM768-X25519 ExportOnly decapsulation of peer_public (1120 B enc)
+     * and returns the 32-byte exported key in SecurityKeyAgreedEvent.shared.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.SecurityKeyKind mlkem_key_kind = 5 [json_name = "mlkemKeyKind"];</code>
+     * @return The enum numeric value on the wire for mlkemKeyKind.
+     */
+    @java.lang.Override
+    public int getMlkemKeyKindValue() {
+      return instance.getMlkemKeyKindValue();
+    }
+    /**
+     * <pre>
+     * When set, performs MLKEM768-X25519 ExportOnly decapsulation of peer_public (1120 B enc)
+     * and returns the 32-byte exported key in SecurityKeyAgreedEvent.shared.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.SecurityKeyKind mlkem_key_kind = 5 [json_name = "mlkemKeyKind"];</code>
+     * @param value The mlkemKeyKind to set.
+     * @return This builder for chaining.
+     */
+    public Builder setMlkemKeyKindValue(int value) {
+      copyOnWrite();
+      instance.setMlkemKeyKindValue(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * When set, performs MLKEM768-X25519 ExportOnly decapsulation of peer_public (1120 B enc)
+     * and returns the 32-byte exported key in SecurityKeyAgreedEvent.shared.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.SecurityKeyKind mlkem_key_kind = 5 [json_name = "mlkemKeyKind"];</code>
+     * @return The mlkemKeyKind.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.SecurityKeyKind getMlkemKeyKind() {
+      return instance.getMlkemKeyKind();
+    }
+    /**
+     * <pre>
+     * When set, performs MLKEM768-X25519 ExportOnly decapsulation of peer_public (1120 B enc)
+     * and returns the 32-byte exported key in SecurityKeyAgreedEvent.shared.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.SecurityKeyKind mlkem_key_kind = 5 [json_name = "mlkemKeyKind"];</code>
+     * @param value The enum numeric value on the wire for mlkemKeyKind to set.
+     * @return This builder for chaining.
+     */
+    public Builder setMlkemKeyKind(io.github.lewin671.remoteagent.core.proto.SecurityKeyKind value) {
+      copyOnWrite();
+      instance.setMlkemKeyKind(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * When set, performs MLKEM768-X25519 ExportOnly decapsulation of peer_public (1120 B enc)
+     * and returns the 32-byte exported key in SecurityKeyAgreedEvent.shared.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.SecurityKeyKind mlkem_key_kind = 5 [json_name = "mlkemKeyKind"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearMlkemKeyKind() {
+      copyOnWrite();
+      instance.clearMlkemKeyKind();
+      return this;
+    }
+
+    /**
+     * <code>string mlkem_slot = 6 [json_name = "mlkemSlot"];</code>
+     * @return The mlkemSlot.
+     */
+    @java.lang.Override
+    public java.lang.String getMlkemSlot() {
+      return instance.getMlkemSlot();
+    }
+    /**
+     * <code>string mlkem_slot = 6 [json_name = "mlkemSlot"];</code>
+     * @return The bytes for mlkemSlot.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getMlkemSlotBytes() {
+      return instance.getMlkemSlotBytes();
+    }
+    /**
+     * <code>string mlkem_slot = 6 [json_name = "mlkemSlot"];</code>
+     * @param value The mlkemSlot to set.
+     * @return This builder for chaining.
+     */
+    public Builder setMlkemSlot(
+        java.lang.String value) {
+      copyOnWrite();
+      instance.setMlkemSlot(value);
+      return this;
+    }
+    /**
+     * <code>string mlkem_slot = 6 [json_name = "mlkemSlot"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearMlkemSlot() {
+      copyOnWrite();
+      instance.clearMlkemSlot();
+      return this;
+    }
+    /**
+     * <code>string mlkem_slot = 6 [json_name = "mlkemSlot"];</code>
+     * @param value The bytes for mlkemSlot to set.
+     * @return This builder for chaining.
+     */
+    public Builder setMlkemSlotBytes(
+        com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setMlkemSlotBytes(value);
+      return this;
+    }
+
+    /**
+     * <code>bytes info = 7 [json_name = "info"];</code>
+     * @return The info.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getInfo() {
+      return instance.getInfo();
+    }
+    /**
+     * <code>bytes info = 7 [json_name = "info"];</code>
+     * @param value The info to set.
+     * @return This builder for chaining.
+     */
+    public Builder setInfo(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setInfo(value);
+      return this;
+    }
+    /**
+     * <code>bytes info = 7 [json_name = "info"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearInfo() {
+      copyOnWrite();
+      instance.clearInfo();
+      return this;
+    }
+
+    /**
+     * <code>bytes export_label = 8 [json_name = "exportLabel"];</code>
+     * @return The exportLabel.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getExportLabel() {
+      return instance.getExportLabel();
+    }
+    /**
+     * <code>bytes export_label = 8 [json_name = "exportLabel"];</code>
+     * @param value The exportLabel to set.
+     * @return This builder for chaining.
+     */
+    public Builder setExportLabel(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setExportLabel(value);
+      return this;
+    }
+    /**
+     * <code>bytes export_label = 8 [json_name = "exportLabel"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearExportLabel() {
+      copyOnWrite();
+      instance.clearExportLabel();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SecurityKeyAgreeEffect)
   }
   @java.lang.Override
@@ -429,10 +777,14 @@ public  final class SecurityKeyAgreeEffect extends
             "keyKind_",
             "slot_",
             "peerPublic_",
+            "mlkemKeyKind_",
+            "mlkemSlot_",
+            "info_",
+            "exportLabel_",
           };
           java.lang.String info =
-              "\u0000\u0004\u0000\u0000\u0001\u0004\u0004\u0000\u0000\u0000\u0001\u0003\u0002\f" +
-              "\u0003\u0208\u0004\n";
+              "\u0000\b\u0000\u0000\u0001\b\b\u0000\u0000\u0000\u0001\u0003\u0002\f\u0003\u0208" +
+              "\u0004\n\u0005\f\u0006\u0208\u0007\n\b\n";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

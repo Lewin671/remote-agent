@@ -16,12 +16,14 @@ public  final class CreatePairingRequest extends
     CreatePairingRequestOrBuilder {
   private CreatePairingRequest() {
     commit_ = com.google.protobuf.ByteString.EMPTY;
+    initiatorPublic_ = com.google.protobuf.ByteString.EMPTY;
+    trust_ = com.google.protobuf.ByteString.EMPTY;
   }
   public static final int COMMIT_FIELD_NUMBER = 1;
   private com.google.protobuf.ByteString commit_;
   /**
    * <pre>
-   * SHA-256 commitment to the initiator's X25519 public key.
+   * SHA-256 commitment to the initiator's pairing parameters.
    * </pre>
    *
    * <code>bytes commit = 1 [json_name = "commit"];</code>
@@ -33,7 +35,7 @@ public  final class CreatePairingRequest extends
   }
   /**
    * <pre>
-   * SHA-256 commitment to the initiator's X25519 public key.
+   * SHA-256 commitment to the initiator's pairing parameters.
    * </pre>
    *
    * <code>bytes commit = 1 [json_name = "commit"];</code>
@@ -46,7 +48,7 @@ public  final class CreatePairingRequest extends
   }
   /**
    * <pre>
-   * SHA-256 commitment to the initiator's X25519 public key.
+   * SHA-256 commitment to the initiator's pairing parameters.
    * </pre>
    *
    * <code>bytes commit = 1 [json_name = "commit"];</code>
@@ -54,6 +56,122 @@ public  final class CreatePairingRequest extends
   private void clearCommit() {
 
     commit_ = getDefaultInstance().getCommit();
+  }
+
+  public static final int PAIRING_VERSION_FIELD_NUMBER = 2;
+  private int pairingVersion_;
+  /**
+   * <pre>
+   * 0/1 = classic X25519 pairing; 2 = PQ hybrid KEM pairing.
+   * </pre>
+   *
+   * <code>uint32 pairing_version = 2 [json_name = "pairingVersion"];</code>
+   * @return The pairingVersion.
+   */
+  @java.lang.Override
+  public int getPairingVersion() {
+    return pairingVersion_;
+  }
+  /**
+   * <pre>
+   * 0/1 = classic X25519 pairing; 2 = PQ hybrid KEM pairing.
+   * </pre>
+   *
+   * <code>uint32 pairing_version = 2 [json_name = "pairingVersion"];</code>
+   * @param value The pairingVersion to set.
+   */
+  private void setPairingVersion(int value) {
+    
+    pairingVersion_ = value;
+  }
+  /**
+   * <pre>
+   * 0/1 = classic X25519 pairing; 2 = PQ hybrid KEM pairing.
+   * </pre>
+   *
+   * <code>uint32 pairing_version = 2 [json_name = "pairingVersion"];</code>
+   */
+  private void clearPairingVersion() {
+
+    pairingVersion_ = 0;
+  }
+
+  public static final int INITIATOR_PUBLIC_FIELD_NUMBER = 3;
+  private com.google.protobuf.ByteString initiatorPublic_;
+  /**
+   * <pre>
+   * For pairing_version == 2: initiator's 1216-byte ephemeral MLKEM768-X25519 public key.
+   * </pre>
+   *
+   * <code>bytes initiator_public = 3 [json_name = "initiatorPublic"];</code>
+   * @return The initiatorPublic.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getInitiatorPublic() {
+    return initiatorPublic_;
+  }
+  /**
+   * <pre>
+   * For pairing_version == 2: initiator's 1216-byte ephemeral MLKEM768-X25519 public key.
+   * </pre>
+   *
+   * <code>bytes initiator_public = 3 [json_name = "initiatorPublic"];</code>
+   * @param value The initiatorPublic to set.
+   */
+  private void setInitiatorPublic(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    initiatorPublic_ = value;
+  }
+  /**
+   * <pre>
+   * For pairing_version == 2: initiator's 1216-byte ephemeral MLKEM768-X25519 public key.
+   * </pre>
+   *
+   * <code>bytes initiator_public = 3 [json_name = "initiatorPublic"];</code>
+   */
+  private void clearInitiatorPublic() {
+
+    initiatorPublic_ = getDefaultInstance().getInitiatorPublic();
+  }
+
+  public static final int TRUST_FIELD_NUMBER = 4;
+  private com.google.protobuf.ByteString trust_;
+  /**
+   * <pre>
+   * For pairing_version == 2: public PairTrustDescriptor committed inside commit.
+   * </pre>
+   *
+   * <code>bytes trust = 4 [json_name = "trust"];</code>
+   * @return The trust.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getTrust() {
+    return trust_;
+  }
+  /**
+   * <pre>
+   * For pairing_version == 2: public PairTrustDescriptor committed inside commit.
+   * </pre>
+   *
+   * <code>bytes trust = 4 [json_name = "trust"];</code>
+   * @param value The trust to set.
+   */
+  private void setTrust(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    trust_ = value;
+  }
+  /**
+   * <pre>
+   * For pairing_version == 2: public PairTrustDescriptor committed inside commit.
+   * </pre>
+   *
+   * <code>bytes trust = 4 [json_name = "trust"];</code>
+   */
+  private void clearTrust() {
+
+    trust_ = getDefaultInstance().getTrust();
   }
 
   public static io.github.lewin671.remoteagent.proto.CreatePairingRequest parseFrom(
@@ -155,7 +273,7 @@ public  final class CreatePairingRequest extends
 
     /**
      * <pre>
-     * SHA-256 commitment to the initiator's X25519 public key.
+     * SHA-256 commitment to the initiator's pairing parameters.
      * </pre>
      *
      * <code>bytes commit = 1 [json_name = "commit"];</code>
@@ -167,7 +285,7 @@ public  final class CreatePairingRequest extends
     }
     /**
      * <pre>
-     * SHA-256 commitment to the initiator's X25519 public key.
+     * SHA-256 commitment to the initiator's pairing parameters.
      * </pre>
      *
      * <code>bytes commit = 1 [json_name = "commit"];</code>
@@ -181,7 +299,7 @@ public  final class CreatePairingRequest extends
     }
     /**
      * <pre>
-     * SHA-256 commitment to the initiator's X25519 public key.
+     * SHA-256 commitment to the initiator's pairing parameters.
      * </pre>
      *
      * <code>bytes commit = 1 [json_name = "commit"];</code>
@@ -190,6 +308,126 @@ public  final class CreatePairingRequest extends
     public Builder clearCommit() {
       copyOnWrite();
       instance.clearCommit();
+      return this;
+    }
+
+    /**
+     * <pre>
+     * 0/1 = classic X25519 pairing; 2 = PQ hybrid KEM pairing.
+     * </pre>
+     *
+     * <code>uint32 pairing_version = 2 [json_name = "pairingVersion"];</code>
+     * @return The pairingVersion.
+     */
+    @java.lang.Override
+    public int getPairingVersion() {
+      return instance.getPairingVersion();
+    }
+    /**
+     * <pre>
+     * 0/1 = classic X25519 pairing; 2 = PQ hybrid KEM pairing.
+     * </pre>
+     *
+     * <code>uint32 pairing_version = 2 [json_name = "pairingVersion"];</code>
+     * @param value The pairingVersion to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPairingVersion(int value) {
+      copyOnWrite();
+      instance.setPairingVersion(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * 0/1 = classic X25519 pairing; 2 = PQ hybrid KEM pairing.
+     * </pre>
+     *
+     * <code>uint32 pairing_version = 2 [json_name = "pairingVersion"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPairingVersion() {
+      copyOnWrite();
+      instance.clearPairingVersion();
+      return this;
+    }
+
+    /**
+     * <pre>
+     * For pairing_version == 2: initiator's 1216-byte ephemeral MLKEM768-X25519 public key.
+     * </pre>
+     *
+     * <code>bytes initiator_public = 3 [json_name = "initiatorPublic"];</code>
+     * @return The initiatorPublic.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getInitiatorPublic() {
+      return instance.getInitiatorPublic();
+    }
+    /**
+     * <pre>
+     * For pairing_version == 2: initiator's 1216-byte ephemeral MLKEM768-X25519 public key.
+     * </pre>
+     *
+     * <code>bytes initiator_public = 3 [json_name = "initiatorPublic"];</code>
+     * @param value The initiatorPublic to set.
+     * @return This builder for chaining.
+     */
+    public Builder setInitiatorPublic(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setInitiatorPublic(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * For pairing_version == 2: initiator's 1216-byte ephemeral MLKEM768-X25519 public key.
+     * </pre>
+     *
+     * <code>bytes initiator_public = 3 [json_name = "initiatorPublic"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearInitiatorPublic() {
+      copyOnWrite();
+      instance.clearInitiatorPublic();
+      return this;
+    }
+
+    /**
+     * <pre>
+     * For pairing_version == 2: public PairTrustDescriptor committed inside commit.
+     * </pre>
+     *
+     * <code>bytes trust = 4 [json_name = "trust"];</code>
+     * @return The trust.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getTrust() {
+      return instance.getTrust();
+    }
+    /**
+     * <pre>
+     * For pairing_version == 2: public PairTrustDescriptor committed inside commit.
+     * </pre>
+     *
+     * <code>bytes trust = 4 [json_name = "trust"];</code>
+     * @param value The trust to set.
+     * @return This builder for chaining.
+     */
+    public Builder setTrust(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setTrust(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * For pairing_version == 2: public PairTrustDescriptor committed inside commit.
+     * </pre>
+     *
+     * <code>bytes trust = 4 [json_name = "trust"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearTrust() {
+      copyOnWrite();
+      instance.clearTrust();
       return this;
     }
 
@@ -210,9 +448,13 @@ public  final class CreatePairingRequest extends
       case BUILD_MESSAGE_INFO: {
           java.lang.Object[] objects = new java.lang.Object[] {
             "commit_",
+            "pairingVersion_",
+            "initiatorPublic_",
+            "trust_",
           };
           java.lang.String info =
-              "\u0000\u0001\u0000\u0000\u0001\u0001\u0001\u0000\u0000\u0000\u0001\n";
+              "\u0000\u0004\u0000\u0000\u0001\u0004\u0004\u0000\u0000\u0000\u0001\n\u0002\u000b" +
+              "\u0003\n\u0004\n";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -210,4 +210,10 @@ public interface SecurityWorkflowStatusOrBuilder extends
    * @return The pendingRemoveNotice.
    */
   io.github.lewin671.remoteagent.core.proto.Text getPendingRemoveNotice();
+
+  /**
+   * <code>bool pq_enabled = 26 [json_name = "pqEnabled"];</code>
+   * @return The pqEnabled.
+   */
+  boolean getPqEnabled();
 }

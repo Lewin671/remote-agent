@@ -43,4 +43,14 @@ public interface ListDevicesResponseOrBuilder extends
    */
   com.google.protobuf.ByteString
       getCurrentDeviceIdBytes();
+
+  /**
+   * <pre>
+   * True when this relay supports PQ security states (StateVersionPQ).
+   * </pre>
+   *
+   * <code>bool pq_state_supported = 3 [json_name = "pqStateSupported"];</code>
+   * @return The pqStateSupported.
+   */
+  boolean getPqStateSupported();
 }
