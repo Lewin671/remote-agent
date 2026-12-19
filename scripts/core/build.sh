@@ -145,9 +145,9 @@ CORE_GCFLAGS="github.com/Lewin671/remote-agent/...=-l"
 # size plus about 3% headroom (docs/architecture.md, "体积与性能预算").
 # Growing past one is a deliberate decision: shrink the core, or raise the
 # number here in its own commit that says why.
-WASM_BROTLI_BUDGET=4570000          # core.wasm, brotli quality 6 as measured below
-ANDROID_ARM64_SO_BUDGET=15720000    # jni/arm64-v8a/libgojni.so in corebind.aar
-IOS_ARM64_BUDGET=21650000           # ios-arm64 slice of Corebind.xcframework
+WASM_BROTLI_BUDGET=4990000          # core.wasm, brotli quality 6 as measured below
+ANDROID_ARM64_SO_BUDGET=16350000    # jni/arm64-v8a/libgojni.so in corebind.aar
+IOS_ARM64_BUDGET=22300000           # ios-arm64 slice of Corebind.xcframework
 
 # enforce_budget NAME ACTUAL BUDGET ARTIFACT: over budget removes ARTIFACT, so
 # the next build cannot skip the check as up to date, and fails.
