@@ -42,6 +42,7 @@ type cachedSecurityHead struct {
 	state   devicesec.State
 	hash    devicesec.Hash
 	members map[string]struct{}
+	pqKeys  devicesec.ChainPQKeys
 }
 
 type securityHeadCache struct {
@@ -81,6 +82,42 @@ func (t *tstore) securityGenesis(ctx context.Context) ([]byte, devicesec.State, 
 	return raw, s, err
 }
 
+func resolveChainPQKeysTx(ctx context.Context, q querier, acct string, head devicesec.State) (devicesec.ChainPQKeys, error) {
+	if !head.Core.IsPQ() {
+		return devicesec.ChainPQKeys{}, nil
+	}
+	if len(head.AuthorityPQPub) == devicesec.MLDSA65PublicKeySize && len(head.RecoveryPQPub) == devicesec.MLDSA65PublicKeySize {
+		var keys devicesec.ChainPQKeys
+		if err := keys.Advance(head); err != nil {
+			return devicesec.ChainPQKeys{}, err
+		}
+		return keys, nil
+	}
+	rows, err := q.QueryContext(ctx, `SELECT state FROM security_states WHERE account_id = ? ORDER BY epoch`, acct)
+	if err != nil {
+		return devicesec.ChainPQKeys{}, err
+	}
+	defer rows.Close()
+	var keys devicesec.ChainPQKeys
+	for rows.Next() {
+		var raw []byte
+		if err := rows.Scan(&raw); err != nil {
+			return devicesec.ChainPQKeys{}, err
+		}
+		s, err := devicesec.ParseState(raw)
+		if err != nil {
+			return devicesec.ChainPQKeys{}, err
+		}
+		if err := keys.Advance(s); err != nil {
+			return devicesec.ChainPQKeys{}, err
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return devicesec.ChainPQKeys{}, err
+	}
+	return keys, nil
+}
+
 func (t *tstore) loadSecurityHeadEntry(ctx context.Context) (*cachedSecurityHead, error) {
 	var raw []byte
 	err := t.reader.QueryRowContext(ctx, `SELECT state FROM security_states WHERE account_id = ? ORDER BY epoch DESC LIMIT 1`, t.acct).Scan(&raw)
@@ -98,11 +135,15 @@ func (t *tstore) loadSecurityHeadEntry(ctx context.Context) (*cachedSecurityHead
 	if err != nil {
 		return nil, err
 	}
+	pqKeys, err := resolveChainPQKeysTx(ctx, t.reader, t.acct, s)
+	if err != nil {
+		return nil, err
+	}
 	members := make(map[string]struct{}, len(s.Core.Members))
 	for _, m := range s.Core.Members {
 		members[m.ID] = struct{}{}
 	}
-	return &cachedSecurityHead{pinned: true, state: s, hash: h, members: members}, nil
+	return &cachedSecurityHead{pinned: true, state: s, hash: h, members: members, pqKeys: pqKeys}, nil
 }
 
 // securityHeadEntry returns the cached head entry for t.acct, loading via the
@@ -205,7 +246,7 @@ func (c *clientService) PinSecurityDomain(ctx context.Context, req *connect.Requ
 		return nil, errClockAhead(connect.CodePermissionDenied, "the security genesis is from the future; check this device's clock", now)
 	}
 	pin, err := state.Pin()
-	if err != nil || pin.VerifyGenesis(state) != nil || pin.Account != d.account {
+	if err != nil || pin.VerifyGenesis(state) != nil || !state.HasFullGrants() || pin.Account != d.account {
 		return nil, invalid("invalid security genesis")
 	}
 	m, ok := state.Core.Member(state.Core.AuthorityID)
@@ -268,12 +309,15 @@ func (c *clientService) PutSecurityState(ctx context.Context, req *connect.Reque
 	if err != nil {
 		return nil, internal(err)
 	}
-	head, _, err := t.store.securityHead(ctx)
-	if errors.Is(err, errNoRows) {
-		// Only the pinned genesis itself may start the chain.
-		head = devicesec.State{}
-	} else if err != nil {
+	headEntry, err := t.store.securityHeadEntry(ctx)
+	if err != nil {
 		return nil, internal(err)
+	}
+	var head devicesec.State
+	var pqKeys devicesec.ChainPQKeys
+	if headEntry.pinned {
+		head = headEntry.state
+		pqKeys = headEntry.pqKeys.Clone()
 	}
 
 	var accepted []securityRow
@@ -281,7 +325,7 @@ func (c *clientService) PutSecurityState(ctx context.Context, req *connect.Reque
 	haveHead := head.Core.Epoch != 0
 	for _, in := range req.Msg.States {
 		s, err := devicesec.ParseState(in.State)
-		if err != nil {
+		if err != nil || !s.HasFullGrants() {
 			return nil, connect.NewError(connect.CodePermissionDenied, errors.New("invalid security state"))
 		}
 		if now := nowMs(); s.Core.IssuedAt > uint64(now)+devicesec.MaxClockSkew {
@@ -321,11 +365,13 @@ func (c *clientService) PutSecurityState(ctx context.Context, req *connect.Reque
 			return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("security chain gap"))
 		}
 		if haveHead {
-			if err := devicesec.VerifyTransition(prev, s, proof); err != nil {
+			if err := devicesec.VerifyTransitionWithPQ(prev, s, proof, &pqKeys); err != nil {
 				return nil, connect.NewError(connect.CodePermissionDenied, errors.New("security transition rejected"))
 			}
 		} else if s.Core.Epoch != 1 {
 			return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("security chain must start at the genesis"))
+		} else if err := pqKeys.Advance(s); err != nil {
+			return nil, connect.NewError(connect.CodePermissionDenied, errors.New("invalid security state"))
 		}
 		if s.Core.Epoch > devicesec.MaxStates {
 			return nil, relayError(connect.CodeResourceExhausted, errors.New("security chain is full"), pb.RelayErrorReason_RELAY_ERROR_REASON_SECURITY_CHAIN_FULL)
@@ -337,7 +383,7 @@ func (c *clientService) PutSecurityState(ctx context.Context, req *connect.Reque
 
 	if len(req.Msg.Lease) > 0 {
 		l, err := devicesec.ParseLease(req.Msg.Lease)
-		if err != nil || l.Valid(prev, uint64(nowMs())) != nil {
+		if err != nil || l.ValidPQ(prev, pqKeys.AuthorityPQPub, uint64(nowMs())) != nil {
 			return nil, connect.NewError(connect.CodePermissionDenied, errors.New("invalid head lease"))
 		}
 	}
@@ -380,8 +426,13 @@ func (t *tstore) commitSecurityStates(ctx context.Context, accepted []securityRo
 	if err != nil && !errors.Is(err, errNoRows) {
 		return securityRow{}, nil, internal(err)
 	}
+	var pqKeys devicesec.ChainPQKeys
 	if last.epoch > 0 {
 		last.state, err = devicesec.ParseState(last.raw)
+		if err != nil {
+			return securityRow{}, nil, internal(err)
+		}
+		pqKeys, err = resolveChainPQKeysTx(ctx, tx, t.acct, last.state)
 		if err != nil {
 			return securityRow{}, nil, internal(err)
 		}
@@ -400,7 +451,7 @@ func (t *tstore) commitSecurityStates(ctx context.Context, accepted []securityRo
 			return securityRow{}, nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("security chain gap"))
 		}
 		if last.epoch > 0 {
-			if err := devicesec.VerifyTransition(last.state, r.state, r.recovery); err != nil {
+			if err := devicesec.VerifyTransitionWithPQ(last.state, r.state, r.recovery, &pqKeys); err != nil {
 				return securityRow{}, nil, connect.NewError(connect.CodePermissionDenied, errors.New("security transition rejected"))
 			}
 			for _, m := range last.state.Core.Members {
@@ -408,6 +459,8 @@ func (t *tstore) commitSecurityStates(ctx context.Context, accepted []securityRo
 					removed = append(removed, m.ID)
 				}
 			}
+		} else if err := pqKeys.Advance(r.state); err != nil {
+			return securityRow{}, nil, connect.NewError(connect.CodePermissionDenied, errors.New("security transition rejected"))
 		}
 		var rec []byte
 		if r.recRaw != nil {
@@ -501,12 +554,50 @@ func (c *clientService) GetSecurityStates(ctx context.Context, req *connect.Requ
 		if !headEntry.pinned {
 			return nil, internal(errNoRows)
 		}
-		if l.Verify(headEntry.state) == nil {
+		if l.VerifyPQ(headEntry.state, headEntry.pqKeys.AuthorityPQPub) == nil {
 			out.Lease = lease
 		}
 	}
-	for _, r := range rows {
-		out.States = append(out.States, &pb.SecurityState{State: r.raw, Recovery: r.recRaw})
+	// Trim PQ state grants: keep only the caller's single grant on head and on
+	// states immediately before a recovery boundary (where PrevSecret is absent);
+	// strip all grants on all other historical PQ states.
+	callerID := ""
+	if d != nil {
+		callerID = d.id
+	}
+	var nextAfterBatch *devicesec.State
+	if n := len(rows); n > 0 && rows[n-1].state.Core.IsPQ() && rows[n-1].epoch < head {
+		var nextRaw []byte
+		if err := t.store.reader.QueryRowContext(ctx, `SELECT state FROM security_states WHERE account_id = ? AND epoch = ?`, t.acct, rows[n-1].epoch+1).Scan(&nextRaw); err == nil {
+			if ns, perr := devicesec.ParseState(nextRaw); perr == nil {
+				nextAfterBatch = &ns
+			}
+		}
+	}
+	for i, r := range rows {
+		raw := r.raw
+		if r.state.Core.IsPQ() {
+			keep := ""
+			if r.epoch == head {
+				keep = callerID
+			} else {
+				var next *devicesec.State
+				if i+1 < len(rows) {
+					next = &rows[i+1].state
+				} else {
+					next = nextAfterBatch
+				}
+				if next != nil && next.Core.ContentEpoch != r.state.Core.ContentEpoch && len(next.PrevSecret) == 0 {
+					keep = callerID
+				}
+			}
+			trimmed, merr := r.state.TrimGrants(keep).MarshalBinary()
+			if merr != nil {
+				return nil, internal(merr)
+			}
+			raw = trimmed
+		}
+		out.States = append(out.States, &pb.SecurityState{State: raw, Recovery: r.recRaw})
 	}
 	// The authority client sees a pending recovery even without a push. The
 	// unauthenticated recovery service no longer tells it: only a key bound

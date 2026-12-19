@@ -47,6 +47,7 @@ const (
 type pairing struct {
 	id                    string
 	code                  string
+	pairingVersion        uint32 // 1 = classic X25519; 2 = PQ hybrid KEM
 	account               string // the initiator's
 	initiator             string // device ID
 	commit                []byte
@@ -54,15 +55,22 @@ type pairing struct {
 	attempts              int
 	candidate             []byte // hash of the joiner's token
 	joinerPub             []byte
+	joinerEnc             []byte
+	joinerNonce           []byte
+	initNonce             []byte
 	devicePub             []byte
 	deviceX               []byte
+	deviceMLKEM           []byte
 	trust                 []byte
 	approval, approvalSig []byte
+	approvalPQSig         []byte
 	payloadHash           [32]byte
 	joinerKind            pb.DeviceKind
 	initPub               []byte
 	payload               *pb.Envelope
 	joinerMeta            *pb.Envelope
+	joined                bool
+	revealed              bool
 	canceled              bool
 	delivered             bool
 	gen                   uint64
@@ -76,9 +84,9 @@ func (p *pairing) state() pb.PairingState {
 		return pb.PairingState_PAIRING_STATE_DELIVERED
 	case p.payload != nil:
 		return pb.PairingState_PAIRING_STATE_APPROVED
-	case p.initPub != nil:
+	case p.revealed:
 		return pb.PairingState_PAIRING_STATE_REVEALED
-	case p.joinerPub != nil:
+	case p.joined:
 		return pb.PairingState_PAIRING_STATE_JOINED
 	}
 	return pb.PairingState_PAIRING_STATE_OPEN
@@ -133,6 +141,21 @@ func (ps *pairingService) CreatePairing(ctx context.Context, req *connect.Reques
 	if len(req.Msg.Commit) != 32 {
 		return nil, invalid("the commitment must be 32 bytes")
 	}
+	pairingVersion := req.Msg.PairingVersion
+	if pairingVersion == 0 {
+		pairingVersion = 1
+	}
+	if pairingVersion != 1 && pairingVersion != 2 {
+		return nil, invalid("unsupported pairing version %d", pairingVersion)
+	}
+	if pairingVersion == 2 {
+		if len(req.Msg.InitiatorPublic) != devicesec.MLKEM768HybridPublicSize {
+			return nil, invalid("PQ pairing initiator_public must be %d bytes", devicesec.MLKEM768HybridPublicSize)
+		}
+		if len(req.Msg.Trust) == 0 || len(req.Msg.Trust) > 8<<10 {
+			return nil, invalid("missing or oversized trust descriptor")
+		}
+	}
 	token := bearerToken(req.Header().Get("Authorization"))
 	for {
 		// Snapshot cancelGen before performing SQLite auth/authority I/O so
@@ -145,8 +168,18 @@ func (ps *pairingService) CreatePairing(ctx context.Context, req *connect.Reques
 		if err != nil {
 			return nil, err
 		}
-		if err := ps.requireAuthority(ctx, d); err != nil {
+		head, err := ps.requireAuthority(ctx, d)
+		if err != nil {
 			return nil, err
+		}
+		if head.Core.IsPQ() && pairingVersion != 2 {
+			return nil, invalid("PQ account requires pairing_version 2")
+		}
+		if pairingVersion == 2 {
+			pin, approver, err := devicesec.ParsePairTrustDescriptor(req.Msg.Trust)
+			if err != nil || pin.Account != d.account || approver != d.id {
+				return nil, invalid("invalid trust descriptor for PQ pairing")
+			}
 		}
 		ps.mu.Lock()
 		if ps.cancelGen != gen {
@@ -174,7 +207,19 @@ func (ps *pairingService) CreatePairing(ctx context.Context, req *connect.Reques
 				break
 			}
 		}
-		p := &pairing{id: randomHex(16), code: code, account: d.account, initiator: d.id, commit: req.Msg.Commit, expires: time.Now().Add(pairingTTL)}
+		p := &pairing{
+			id:             randomHex(16),
+			code:           code,
+			pairingVersion: pairingVersion,
+			account:        d.account,
+			initiator:      d.id,
+			commit:         bytes.Clone(req.Msg.Commit),
+			expires:        time.Now().Add(pairingTTL),
+		}
+		if pairingVersion == 2 {
+			p.initPub = bytes.Clone(req.Msg.InitiatorPublic)
+			p.trust = bytes.Clone(req.Msg.Trust)
+		}
 		ps.byID[p.id], ps.byCode[code] = p, p
 		expiresMs := p.expires.UnixMilli()
 		ps.mu.Unlock()
@@ -186,7 +231,7 @@ func (ps *pairingService) JoinPairing(ctx context.Context, req *connect.Request[
 	if req.Msg.ProtocolVersion != relayproto.Version {
 		return nil, relayproto.Mismatch("the joining device", req.Msg.ProtocolVersion)
 	}
-	if len(req.Msg.JoinerPublic) != 32 || len(req.Msg.DevicePublicKey) != ed25519.PublicKeySize || len(req.Msg.DeviceHpkePublicKey) != 32 {
+	if len(req.Msg.DevicePublicKey) != ed25519.PublicKeySize || len(req.Msg.DeviceHpkePublicKey) != 32 {
 		return nil, invalid("the public key must be 32 bytes")
 	}
 	if req.Msg.JoinerKind != pb.DeviceKind_DEVICE_KIND_MACHINE && req.Msg.JoinerKind != pb.DeviceKind_DEVICE_KIND_CLIENT {
@@ -199,8 +244,26 @@ func (ps *pairingService) JoinPairing(ctx context.Context, req *connect.Request[
 	if err != nil {
 		return nil, err
 	}
-	if p.canceled || p.joinerPub != nil {
+	if p.canceled || p.joined {
 		return nil, relayError(connect.CodeFailedPrecondition, errors.New("another device is already joining with this code"), pb.RelayErrorReason_RELAY_ERROR_REASON_PAIRING_ALREADY_JOINED)
+	}
+	if p.pairingVersion == 2 {
+		if len(req.Msg.JoinerKemEnc) != devicesec.MLKEM768HybridEncSize {
+			return nil, invalid("PQ pairing joiner_kem_enc must be %d bytes", devicesec.MLKEM768HybridEncSize)
+		}
+		if len(req.Msg.JoinerNonce) != 32 {
+			return nil, invalid("PQ pairing joiner_nonce must be 32 bytes")
+		}
+		if len(req.Msg.DeviceMlkemPublicKey) != devicesec.MLKEM768PublicKeySize {
+			return nil, invalid("PQ pairing device_mlkem_public_key must be %d bytes", devicesec.MLKEM768PublicKeySize)
+		}
+	} else {
+		if len(req.Msg.JoinerPublic) != 32 {
+			return nil, invalid("the public key must be 32 bytes")
+		}
+		if len(req.Msg.DeviceMlkemPublicKey) != 0 && len(req.Msg.DeviceMlkemPublicKey) != devicesec.MLKEM768PublicKeySize {
+			return nil, invalid("device_mlkem_public_key must be 0 or %d bytes", devicesec.MLKEM768PublicKeySize)
+		}
 	}
 	p.attempts++
 	if p.attempts > pairingAttempts {
@@ -211,22 +274,30 @@ func (ps *pairingService) JoinPairing(ctx context.Context, req *connect.Request[
 	p.candidate = hashToken(token)
 	p.devicePub = bytes.Clone(req.Msg.DevicePublicKey)
 	p.deviceX = bytes.Clone(req.Msg.DeviceHpkePublicKey)
-	p.joinerPub, p.joinerKind = bytes.Clone(req.Msg.JoinerPublic), req.Msg.JoinerKind
+	p.deviceMLKEM = bytes.Clone(req.Msg.DeviceMlkemPublicKey)
+	if p.pairingVersion == 2 {
+		p.joinerEnc = bytes.Clone(req.Msg.JoinerKemEnc)
+		p.joinerNonce = bytes.Clone(req.Msg.JoinerNonce)
+	} else {
+		p.joinerPub = bytes.Clone(req.Msg.JoinerPublic)
+	}
+	p.joinerKind = req.Msg.JoinerKind
+	p.joined = true
 	p.gen++
-	return connect.NewResponse(&pb.JoinPairingResponse{PairingId: p.id, Commit: p.commit, CandidateToken: token}), nil
+	return connect.NewResponse(&pb.JoinPairingResponse{PairingId: p.id, Commit: bytes.Clone(p.commit), CandidateToken: token, PairingVersion: p.pairingVersion}), nil
 }
 
 // requireAuthority makes the app's device page the only place that starts or
 // approves a pairing on an honest relay.
-func (ps *pairingService) requireAuthority(ctx context.Context, d *device) error {
+func (ps *pairingService) requireAuthority(ctx context.Context, d *device) (devicesec.State, error) {
 	if d == nil {
-		return errNoPairing()
+		return devicesec.State{}, errNoPairing()
 	}
-	authority, err := ps.s.store.tenant(d.account).authorityDevice(ctx)
-	if err != nil || authority != d.id {
-		return relayError(connect.CodePermissionDenied, errors.New("only the current authority client may manage pairings"), pb.RelayErrorReason_RELAY_ERROR_REASON_NOT_AUTHORITY)
+	head, _, err := ps.s.store.tenant(d.account).securityHead(ctx)
+	if err != nil || head.Core.AuthorityID != d.id {
+		return devicesec.State{}, relayError(connect.CodePermissionDenied, errors.New("only the current authority client may manage pairings"), pb.RelayErrorReason_RELAY_ERROR_REASON_NOT_AUTHORITY)
 	}
-	return nil
+	return head, nil
 }
 
 func (ps *pairingService) dropLocked(p *pairing) {
@@ -291,6 +362,7 @@ func (ps *pairingService) GetPairing(ctx context.Context, req *connect.Request[p
 	}
 	ps.mu.Lock()
 	id, acct, initiatorID, expires := p.id, p.account, p.initiator, p.expires
+	pairingVersion := p.pairingVersion
 	alreadyCanceled := p.canceled
 	alreadyDelivered := p.delivered
 	hasPayload := p.payload != nil
@@ -319,8 +391,12 @@ func (ps *pairingService) GetPairing(ctx context.Context, req *connect.Request[p
 		if proto.Size(req.Msg.JoinerMeta) > maxDeviceMetaBytes {
 			return nil, invalid("joiner metadata too large")
 		}
-		if _, err := checkEnvelope(req.Msg.JoinerMeta, &pb.Header{Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: id}); err != nil {
+		h, err := checkEnvelope(req.Msg.JoinerMeta, &pb.Header{Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: id})
+		if err != nil {
 			return nil, err
+		}
+		if (pairingVersion == 2 && h.Version != e2e.VersionPQ) || (pairingVersion != 2 && h.Version != e2e.Version) {
+			return nil, invalid("pairing envelope version mismatch")
 		}
 		clonedMeta = proto.Clone(req.Msg.JoinerMeta).(*pb.Envelope)
 	}
@@ -346,18 +422,23 @@ func (ps *pairingService) GetPairing(ctx context.Context, req *connect.Request[p
 		ps.mu.Lock()
 	}
 	defer ps.mu.Unlock()
-	if !initiator && clonedMeta != nil && p.joinerMeta == nil && p.initPub != nil && !p.canceled && !p.delivered {
+	if !initiator && clonedMeta != nil && p.joinerMeta == nil && p.revealed && !p.canceled && !p.delivered {
 		p.joinerMeta = clonedMeta
 	}
 	res := &pb.GetPairingResponse{
-		State:               p.state(),
-		Commit:              bytes.Clone(p.commit),
-		JoinerPublic:        bytes.Clone(p.joinerPub),
-		JoinerKind:          p.joinerKind,
-		InitiatorPublic:     bytes.Clone(p.initPub),
-		DevicePublicKey:     bytes.Clone(p.devicePub),
-		DeviceHpkePublicKey: bytes.Clone(p.deviceX),
-		Trust:               bytes.Clone(p.trust),
+		State:                p.state(),
+		Commit:               bytes.Clone(p.commit),
+		JoinerPublic:         bytes.Clone(p.joinerPub),
+		JoinerKind:           p.joinerKind,
+		InitiatorPublic:      bytes.Clone(p.initPub),
+		DevicePublicKey:      bytes.Clone(p.devicePub),
+		DeviceHpkePublicKey:  bytes.Clone(p.deviceX),
+		Trust:                bytes.Clone(p.trust),
+		PairingVersion:       p.pairingVersion,
+		JoinerKemEnc:         bytes.Clone(p.joinerEnc),
+		JoinerNonce:          bytes.Clone(p.joinerNonce),
+		InitiatorNonce:       bytes.Clone(p.initNonce),
+		DeviceMlkemPublicKey: bytes.Clone(p.deviceMLKEM),
 	}
 	if initiator && p.joinerMeta != nil {
 		res.JoinerMeta = p.joinerMeta
@@ -387,8 +468,28 @@ func (ps *pairingService) RevealPairing(ctx context.Context, req *connect.Reques
 	}
 	ps.mu.Lock()
 	defer ps.mu.Unlock()
-	if p.canceled || p.delivered || p.joinerPub == nil || p.initPub != nil {
+	if p.canceled || p.delivered || !p.joined || p.revealed {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("nothing to reveal to yet"))
+	}
+	if p.pairingVersion == 2 {
+		if len(req.Msg.InitiatorNonce) != 32 {
+			return nil, invalid("PQ pairing initiator_nonce must be 32 bytes")
+		}
+		if len(req.Msg.InitiatorPublic) > 0 && !bytes.Equal(req.Msg.InitiatorPublic, p.initPub) {
+			return nil, invalid("initiator_public does not match CreatePairing")
+		}
+		if len(req.Msg.Trust) > 0 && !bytes.Equal(req.Msg.Trust, p.trust) {
+			return nil, invalid("trust does not match CreatePairing")
+		}
+		var rI [32]byte
+		copy(rI[:], req.Msg.InitiatorNonce)
+		if !bytes.Equal(devicesec.PairPQCommit(p.initPub, p.trust, rI), p.commit) {
+			return nil, invalid("the initiator nonce does not match the commitment")
+		}
+		p.initNonce = bytes.Clone(req.Msg.InitiatorNonce)
+		p.revealed = true
+		p.gen++
+		return connect.NewResponse(&pb.RevealPairingResponse{}), nil
 	}
 	// The descriptor is public (account, domain, genesis hash, approver).
 	// The server checks it against the commitment; the joiner checks it
@@ -402,6 +503,7 @@ func (ps *pairingService) RevealPairing(ctx context.Context, req *connect.Reques
 	}
 	p.trust = bytes.Clone(req.Msg.Trust)
 	p.initPub = bytes.Clone(req.Msg.InitiatorPublic)
+	p.revealed = true
 	p.gen++
 	return connect.NewResponse(&pb.RevealPairingResponse{}), nil
 }
@@ -411,7 +513,8 @@ func (ps *pairingService) ApprovePairing(ctx context.Context, req *connect.Reque
 	if err != nil || !initiator {
 		return nil, errNoPairing()
 	}
-	if _, err := checkEnvelope(req.Msg.Payload, &pb.Header{Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: p.id}); err != nil {
+	h, err := checkEnvelope(req.Msg.Payload, &pb.Header{Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: p.id})
+	if err != nil {
 		return nil, err
 	}
 	payloadBytes, err := proto.MarshalOptions{Deterministic: true}.Marshal(req.Msg.Payload)
@@ -421,11 +524,15 @@ func (ps *pairingService) ApprovePairing(ctx context.Context, req *connect.Reque
 	payloadHash := sha256.Sum256(payloadBytes)
 
 	ps.mu.Lock()
-	if (p.payload != nil || p.delivered) && !p.canceled && bytes.Equal(p.approval, req.Msg.Approval) && bytes.Equal(p.approvalSig, req.Msg.ApprovalSignature) && p.payloadHash == payloadHash {
+	if (p.pairingVersion == 2 && h.Version != e2e.VersionPQ) || (p.pairingVersion != 2 && h.Version != e2e.Version) {
+		ps.mu.Unlock()
+		return nil, invalid("pairing payload envelope version mismatch")
+	}
+	if (p.payload != nil || p.delivered) && !p.canceled && bytes.Equal(p.approval, req.Msg.Approval) && bytes.Equal(p.approvalSig, req.Msg.ApprovalSignature) && bytes.Equal(p.approvalPQSig, req.Msg.ApprovalPqSignature) && p.payloadHash == payloadHash {
 		ps.mu.Unlock()
 		return connect.NewResponse(&pb.ApprovePairingResponse{}), nil
 	}
-	if p.initPub == nil || p.canceled || p.delivered {
+	if !p.revealed || p.canceled || p.delivered {
 		ps.mu.Unlock()
 		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("the pairing is not ready"))
 	}
@@ -439,10 +546,13 @@ func (ps *pairingService) ApprovePairing(ctx context.Context, req *connect.Reque
 
 	// Perform SQLite authority verification and admission persistence outside ps.mu.
 	approver, err := ps.s.store.device(ctx, initiatorID)
-	if err != nil || ps.requireAuthority(ctx, approver) != nil {
+	if err != nil {
 		return nil, relayError(connect.CodePermissionDenied, errors.New("only the current authority client may approve pairings"), pb.RelayErrorReason_RELAY_ERROR_REASON_NOT_AUTHORITY)
 	}
-	a, err := parseApproval(req.Msg.Approval, req.Msg.ApprovalSignature)
+	if _, err := ps.requireAuthority(ctx, approver); err != nil {
+		return nil, relayError(connect.CodePermissionDenied, errors.New("only the current authority client may approve pairings"), pb.RelayErrorReason_RELAY_ERROR_REASON_NOT_AUTHORITY)
+	}
+	a, err := parseApproval(req.Msg.Approval, req.Msg.ApprovalSignature, req.Msg.ApprovalPqSignature)
 	if err != nil || a == nil {
 		return nil, connect.NewError(connect.CodePermissionDenied, errAdmissionRequired)
 	}
@@ -463,7 +573,7 @@ func (ps *pairingService) ApprovePairing(ctx context.Context, req *connect.Reque
 	}
 
 	ps.mu.Lock()
-	if (p.payload != nil || p.delivered) && !p.canceled && bytes.Equal(p.approval, req.Msg.Approval) && bytes.Equal(p.approvalSig, req.Msg.ApprovalSignature) && p.payloadHash == payloadHash {
+	if (p.payload != nil || p.delivered) && !p.canceled && bytes.Equal(p.approval, req.Msg.Approval) && bytes.Equal(p.approvalSig, req.Msg.ApprovalSignature) && bytes.Equal(p.approvalPQSig, req.Msg.ApprovalPqSignature) && p.payloadHash == payloadHash {
 		ps.mu.Unlock()
 		return connect.NewResponse(&pb.ApprovePairingResponse{}), nil
 	}
@@ -484,7 +594,7 @@ func (ps *pairingService) ApprovePairing(ctx context.Context, req *connect.Reque
 		}
 		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("the pairing is not ready"))
 	}
-	p.approval, p.approvalSig = bytes.Clone(a.raw), bytes.Clone(a.signature)
+	p.approval, p.approvalSig, p.approvalPQSig = bytes.Clone(a.raw), bytes.Clone(a.signature), bytes.Clone(a.pqSignature)
 	p.payloadHash = payloadHash
 	p.payload = proto.Clone(req.Msg.Payload).(*pb.Envelope)
 	p.gen++
@@ -593,8 +703,17 @@ func (ps *pairingService) PeekPairing(ctx context.Context, req *connect.Request[
 	if err != nil {
 		return nil, err
 	}
-	if p.canceled || p.joinerPub != nil {
+	if p.canceled || p.joined {
 		return nil, errNoPairing()
 	}
-	return connect.NewResponse(&pb.PeekPairingResponse{PairingId: p.id, Commit: bytes.Clone(p.commit)}), nil
+	res := &pb.PeekPairingResponse{
+		PairingId:      p.id,
+		Commit:         bytes.Clone(p.commit),
+		PairingVersion: p.pairingVersion,
+	}
+	if p.pairingVersion == 2 {
+		res.InitiatorPublic = bytes.Clone(p.initPub)
+		res.Trust = bytes.Clone(p.trust)
+	}
+	return connect.NewResponse(res), nil
 }

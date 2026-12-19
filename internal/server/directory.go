@@ -3,12 +3,14 @@ package server
 import (
 	"bytes"
 	"context"
+	"crypto/ed25519"
 	"database/sql"
 	"errors"
 	"math"
 
 	"connectrpc.com/connect"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"github.com/Lewin671/remote-agent/shared/devicesec"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -215,8 +217,119 @@ func (c *clientService) ListDevices(ctx context.Context, req *connect.Request[pb
 	if err != nil {
 		return nil, internal(err)
 	}
+	if req.Msg.IncludePqKeys {
+		if err := t.store.attachDevicePQKeys(ctx, ds); err != nil {
+			return nil, internal(err)
+		}
+	}
 	t.hub.stampSeen(ds...)
-	return connect.NewResponse(&pb.ListDevicesResponse{Devices: ds, CurrentDeviceId: deviceFrom(ctx).id}), nil
+	return connect.NewResponse(&pb.ListDevicesResponse{
+		Devices:          ds,
+		CurrentDeviceId:  deviceFrom(ctx).id,
+		PqStateSupported: true,
+	}), nil
+}
+
+func (t *tstore) attachDevicePQKeys(ctx context.Context, ds []*pb.Device) error {
+	if len(ds) == 0 {
+		return nil
+	}
+	rows, err := t.reader.QueryContext(ctx, `SELECT device_id, mlkem_pub, mldsa_pub, bind_seq, bind_sig FROM device_pq_keys WHERE account_id = ?`, t.acct)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	byID := make(map[string]*pb.Device, len(ds))
+	for _, d := range ds {
+		byID[d.Id] = d
+	}
+	for rows.Next() {
+		var id string
+		var mlkemPub, mldsaPub, bindSig []byte
+		var seq uint64
+		if err := rows.Scan(&id, &mlkemPub, &mldsaPub, &seq, &bindSig); err != nil {
+			return err
+		}
+		if d := byID[id]; d != nil {
+			d.MlkemPublicKey = mlkemPub
+			d.MldsaPublicKey = mldsaPub
+			d.PqBindSeq = seq
+			d.PqBindSignature = bindSig
+		}
+	}
+	return rows.Err()
+}
+
+func (c *clientService) PutDevicePQKeys(ctx context.Context, req *connect.Request[pb.PutDevicePQKeysRequest]) (*connect.Response[pb.PutDevicePQKeysResponse], error) {
+	d := deviceFrom(ctx)
+	if d == nil {
+		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("device authentication required"))
+	}
+	m := req.Msg
+	if len(m.MlkemPublicKey) != devicesec.MLKEM768PublicKeySize {
+		return nil, invalid("mlkem_public_key must be %d bytes", devicesec.MLKEM768PublicKeySize)
+	}
+	if len(m.MldsaPublicKey) != 0 && len(m.MldsaPublicKey) != devicesec.MLDSA65PublicKeySize {
+		return nil, invalid("mldsa_public_key must be 0 or %d bytes", devicesec.MLDSA65PublicKeySize)
+	}
+	if m.PqBindSeq == 0 || m.PqBindSeq > math.MaxInt64 {
+		return nil, invalid("pq_bind_seq must be positive")
+	}
+	if len(m.BindSignature) != ed25519.SignatureSize {
+		return nil, invalid("bind_signature must be %d bytes", ed25519.SignatureSize)
+	}
+	t := c.s.tenantFrom(ctx)
+	head, _, err := t.store.securityHead(ctx)
+	if errors.Is(err, errNoRows) {
+		return nil, relayError(connect.CodeFailedPrecondition, errors.New("the security domain is not pinned yet"), pb.RelayErrorReason_RELAY_ERROR_REASON_NO_SECURITY_DOMAIN)
+	}
+	if err != nil {
+		return nil, internal(err)
+	}
+	member, ok := head.Core.Member(d.id)
+	if !ok || !bytes.Equal(member.EdPublic[:], d.publicKey) {
+		return nil, relayError(connect.CodePermissionDenied, errors.New("this device is not a current account member"), pb.RelayErrorReason_RELAY_ERROR_REASON_DEVICE_NOT_MEMBER)
+	}
+	msg := devicesec.PQBindSigningBytes(d.account, d.id, member.XPublic, m.PqBindSeq, m.MlkemPublicKey, m.MldsaPublicKey)
+	if !ed25519.Verify(member.EdPublic[:], msg, m.BindSignature) {
+		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("invalid PQ key binding signature"))
+	}
+	tx, err := t.store.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, internal(err)
+	}
+	defer tx.Rollback()
+	var existingSeq uint64
+	var existingMLKEM, existingMLDSA, existingSig []byte
+	err = tx.QueryRowContext(ctx, `SELECT bind_seq, mlkem_pub, mldsa_pub, bind_sig FROM device_pq_keys WHERE account_id = ? AND device_id = ?`, t.acct, d.id).
+		Scan(&existingSeq, &existingMLKEM, &existingMLDSA, &existingSig)
+	switch {
+	case err == nil:
+		if existingSeq > m.PqBindSeq {
+			return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("stale pq_bind_seq"))
+		}
+		if existingSeq == m.PqBindSeq {
+			if bytes.Equal(existingMLKEM, m.MlkemPublicKey) && bytes.Equal(existingMLDSA, m.MldsaPublicKey) && bytes.Equal(existingSig, m.BindSignature) {
+				return connect.NewResponse(&pb.PutDevicePQKeysResponse{}), nil
+			}
+			return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("conflicting pq_bind_seq"))
+		}
+	case !errors.Is(err, sql.ErrNoRows):
+		return nil, internal(err)
+	}
+	var mldsaBlob []byte
+	if len(m.MldsaPublicKey) > 0 {
+		mldsaBlob = m.MldsaPublicKey
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO device_pq_keys (account_id, device_id, mlkem_pub, mldsa_pub, bind_seq, bind_sig, updated_ms) VALUES (?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT (account_id, device_id) DO UPDATE SET mlkem_pub = excluded.mlkem_pub, mldsa_pub = excluded.mldsa_pub, bind_seq = excluded.bind_seq, bind_sig = excluded.bind_sig, updated_ms = excluded.updated_ms`,
+		t.acct, d.id, m.MlkemPublicKey, mldsaBlob, m.PqBindSeq, m.BindSignature, nowMs()); err != nil {
+		return nil, internal(err)
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, internal(err)
+	}
+	return connect.NewResponse(&pb.PutDevicePQKeysResponse{}), nil
 }
 
 func (c *clientService) PutDeviceMeta(ctx context.Context, req *connect.Request[pb.PutDeviceMetaRequest]) (*connect.Response[pb.PutDeviceMetaResponse], error) {

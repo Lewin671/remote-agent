@@ -15,6 +15,7 @@ import (
 	"time"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	_ "github.com/Lewin671/remote-agent/internal/pqcrypto"
 	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
 	_ "modernc.org/sqlite"
@@ -297,6 +298,22 @@ CREATE TABLE IF NOT EXISTS security_recovery_completed (
  completed_ms INTEGER NOT NULL,
  rejected_ms INTEGER NOT NULL
 );
+-- Post-quantum device key bindings and PQ pair approval signatures:
+-- CREATE TABLE IF NOT EXISTS extends layout 6 in place without bumping schemaVersion.
+CREATE TABLE IF NOT EXISTS device_pq_keys (
+	account_id TEXT NOT NULL,
+	device_id TEXT NOT NULL,
+	mlkem_pub BLOB NOT NULL,
+	mldsa_pub BLOB,
+	bind_seq INTEGER NOT NULL,
+	bind_sig BLOB NOT NULL,
+	updated_ms INTEGER NOT NULL,
+	PRIMARY KEY (account_id, device_id)
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS pairing_admission_pq (
+	pairing_id TEXT PRIMARY KEY,
+	pq_signature BLOB NOT NULL
+) WITHOUT ROWID;
 `
 
 var errOldLayout = errors.New("this database has the layout of a relay with a single account; " +
@@ -480,7 +497,7 @@ func (s *store) setAccountStatus(ctx context.Context, id string, status int) err
 
 // accountTables are the tables holding an account's data, in the order
 // its rows are deleted.
-var accountTables = []string{"security_leases", "security_recovery_completed", "security_recovery", "security_states", "pairing_admissions", "session_snapshots", "events", "images", "task_owned_sessions", "sessions", "account_prefs", "push_subs", "fcm_targets", "tokens", "machines", "devices"}
+var accountTables = []string{"device_pq_keys", "security_leases", "security_recovery_completed", "security_recovery", "security_states", "pairing_admissions", "session_snapshots", "events", "images", "task_owned_sessions", "sessions", "account_prefs", "push_subs", "fcm_targets", "tokens", "machines", "devices"}
 
 // deleteAccount deletes an account and everything stored for it. Its
 // device keys stay revoked, so that its registrations cannot come back.
@@ -506,6 +523,9 @@ func (s *store) deleteAccount(ctx context.Context, id string) error {
 func deleteAccountRows(ctx context.Context, tx *sql.Tx, id string) error {
 	if _, err := tx.ExecContext(ctx, `INSERT INTO revoked_devices (id, account_id, revoked_ms)
 		SELECT id, account_id, ? FROM devices WHERE account_id = ? ON CONFLICT (id) DO NOTHING`, nowMs(), id); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM pairing_admission_pq WHERE pairing_id IN (SELECT pairing_id FROM pairing_admissions WHERE account_id = ?)`, id); err != nil {
 		return err
 	}
 	for _, t := range accountTables {
@@ -636,7 +656,7 @@ func (s *store) addDevice(ctx context.Context, account string, create *newAccoun
 			// approval and the stored admission it names. Without this a
 			// recovery-code holder could wipe another device's tokens and
 			// push targets by re-registering its public key.
-			if err := checkApprover(ctx, tx, approval.info); err != nil {
+			if err := checkApprover(ctx, tx, approval); err != nil {
 				return "", err
 			}
 			if err := requireAdmission(ctx, tx, approval, account, id, reg.Kind); err != nil {
@@ -986,6 +1006,7 @@ var errNoKey = errors.New("a new session needs its key")
 
 type querier interface {
 	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
 }
 
 func sessionTx(ctx context.Context, q querier, acct, id string) (*pb.RemoteSession, error) {
@@ -1542,6 +1563,7 @@ func removeDeviceTx(ctx context.Context, tx *sql.Tx, acct, id string) (bool, err
 		return false, err
 	}
 	stmts := []string{
+		`DELETE FROM device_pq_keys WHERE account_id = ?1 AND device_id = ?2`,
 		`DELETE FROM devices WHERE account_id = ?1 AND id = ?2`,
 		`DELETE FROM tokens WHERE account_id = ?1 AND device_id = ?2`,
 		`DELETE FROM push_subs WHERE account_id = ?1 AND device_id = ?2`,

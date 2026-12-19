@@ -47,11 +47,11 @@ func checkEnvelope(env *pb.Envelope, want *pb.Header) (*pb.Header, error) {
 	if err := proto.Unmarshal(env.Header, h); err != nil {
 		return nil, invalid("malformed envelope header")
 	}
-	version := uint32(devicesec.Version)
 	if want.Kind == pb.PayloadKind_PAYLOAD_KIND_PAIRING {
-		version = e2e.Version
-	}
-	if h.Version != version {
+		if h.Version != e2e.Version && h.Version != e2e.VersionPQ {
+			return nil, invalid("unsupported envelope version %d", h.Version)
+		}
+	} else if h.Version != uint32(devicesec.Version) {
 		return nil, invalid("unsupported envelope version %d", h.Version)
 	}
 	if e2e.Expect(h, want) != nil {
@@ -112,7 +112,7 @@ func (a *authService) RegisterDevice(ctx context.Context, req *connect.Request[p
 		}
 		return pl.check(u, growsDevices)
 	}
-	approval, err := parseApproval(req.Msg.Approval, req.Msg.ApprovalSignature)
+	approval, err := parseApproval(req.Msg.Approval, req.Msg.ApprovalSignature, req.Msg.ApprovalPqSignature)
 	if err != nil {
 		undo()
 		return nil, connect.NewError(connect.CodePermissionDenied, err)

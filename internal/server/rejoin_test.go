@@ -94,7 +94,7 @@ func TestReplacementAdmissionRejectsUnsafeSourcesAndRollsBack(t *testing.T) {
 			case "current-with-tombstone":
 				_, err = ts.srv.store.db.Exec(`INSERT INTO revoked_devices (id,account_id,revoked_ms) VALUES (?,?,1)`, old, ts.acct())
 			case "deleted-records":
-				err = ts.tenant().deleteMachineRecords(ctx, old)
+				err = ts.tenant().deleteMachineRecords(ctx, old, nil)
 			}
 			if err != nil {
 				t.Fatal(err)
@@ -121,7 +121,7 @@ func TestReplacementAdmissionRejectsUnsafeSourcesAndRollsBack(t *testing.T) {
 			registration, _ := proto.Marshal(reg)
 			request := &pb.RegisterDeviceRequest{ProtocolVersion: relayproto.Version, Registration: registration, Approval: raw, ApprovalSignature: sig}
 			if scenario == "quota" {
-				a, err := parseApproval(raw, sig)
+				a, err := parseApproval(raw, sig, nil)
 				if err != nil {
 					t.Fatal(err)
 				}

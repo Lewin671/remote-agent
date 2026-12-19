@@ -146,7 +146,7 @@ func (ts *testServer) bootstrapChain(t *testing.T, acct string, priv ed25519.Pri
 	if err != nil {
 		t.Fatal(err)
 	}
-	a, err := parseApproval(approval, sig)
+	a, err := parseApproval(approval, sig, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -344,7 +344,7 @@ func (ts *testServer) admitRegistration(t *testing.T, req *pb.RegisterDeviceRequ
 		if err != nil {
 			t.Fatal(err)
 		}
-		a, err := parseApproval(raw, sig)
+		a, err := parseApproval(raw, sig, nil)
 		if err != nil {
 			t.Fatal(err)
 		}

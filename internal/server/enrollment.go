@@ -34,22 +34,31 @@ var errAdmissionRequired = errors.New("adding a device requires a fresh pairing 
 var errEnrollmentCommitted = errors.New("device already joined; remove it from the device list")
 
 type enrollmentApproval struct {
-	raw, signature []byte
-	info           *pb.PairApproval
+	raw, signature, pqSignature []byte
+	info                        *pb.PairApproval
 }
 
-func parseApproval(raw, signature []byte) (*enrollmentApproval, error) {
-	if len(raw) == 0 && len(signature) == 0 {
+func parseApproval(raw, signature, pqSignature []byte) (*enrollmentApproval, error) {
+	if len(raw) == 0 && len(signature) == 0 && len(pqSignature) == 0 {
 		return nil, nil
 	}
 	a, err := e2e.VerifyPairApproval(raw, signature)
 	if err != nil {
 		return nil, errAdmissionRequired
 	}
-	return &enrollmentApproval{raw: bytes.Clone(raw), signature: bytes.Clone(signature), info: a}, nil
+	if len(pqSignature) != 0 && len(pqSignature) != devicesec.MLDSA65SignatureSize {
+		return nil, errAdmissionRequired
+	}
+	return &enrollmentApproval{
+		raw:         bytes.Clone(raw),
+		signature:   bytes.Clone(signature),
+		pqSignature: bytes.Clone(pqSignature),
+		info:        a,
+	}, nil
 }
 
-func checkApprover(ctx context.Context, tx *sql.Tx, a *pb.PairApproval) error {
+func checkApprover(ctx context.Context, tx *sql.Tx, ea *enrollmentApproval) error {
+	a := ea.info
 	var pub []byte
 	var state int
 	err := tx.QueryRowContext(ctx, `SELECT d.public_key, a.status FROM devices d JOIN accounts a ON a.id = d.account_id WHERE d.account_id = ? AND d.id = ?`, a.AccountId, a.ApproverDeviceId).Scan(&pub, &state)
@@ -68,6 +77,9 @@ func checkApprover(ctx context.Context, tx *sql.Tx, a *pb.PairApproval) error {
 	var headRaw []byte
 	err = tx.QueryRowContext(ctx, `SELECT state FROM security_states WHERE account_id = ? ORDER BY epoch DESC LIMIT 1`, a.AccountId).Scan(&headRaw)
 	if errors.Is(err, sql.ErrNoRows) {
+		if len(ea.pqSignature) != 0 {
+			return errAdmissionRequired
+		}
 		return nil
 	}
 	if err != nil {
@@ -77,7 +89,36 @@ func checkApprover(ctx context.Context, tx *sql.Tx, a *pb.PairApproval) error {
 	if err != nil || head.Core.AuthorityID != a.ApproverDeviceId {
 		return errAdmissionRequired
 	}
+	if head.Core.IsPQ() {
+		pqKeys, err := resolveChainPQKeysTx(ctx, tx, a.AccountId, head)
+		if err != nil {
+			return err
+		}
+		if len(ea.pqSignature) != devicesec.MLDSA65SignatureSize ||
+			!devicesec.VerifyMLDSA65(pqKeys.AuthorityPQPub, ea.raw, devicesec.PQPairApprovalCtx, ea.pqSignature) {
+			return errAdmissionRequired
+		}
+	} else if len(ea.pqSignature) != 0 {
+		return errAdmissionRequired
+	}
 	return nil
+}
+
+func storedAdmissionPQSig(ctx context.Context, q querier, pairingID string) ([]byte, error) {
+	var pqSig []byte
+	err := q.QueryRowContext(ctx, `SELECT pq_signature FROM pairing_admission_pq WHERE pairing_id = ?`, pairingID).Scan(&pqSig)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	return pqSig, err
+}
+
+func deleteExpiredAdmissionsTx(ctx context.Context, tx *sql.Tx, now int64) error {
+	if _, err := tx.ExecContext(ctx, `DELETE FROM pairing_admission_pq WHERE pairing_id IN (SELECT pairing_id FROM pairing_admissions WHERE expires_ms <= ?)`, now); err != nil {
+		return err
+	}
+	_, err := tx.ExecContext(ctx, `DELETE FROM pairing_admissions WHERE expires_ms <= ?`, now)
+	return err
 }
 
 // approveAdmission stores only public identity and signature bytes. It does
@@ -92,10 +133,10 @@ func (s *store) approveAdmission(ctx context.Context, a *enrollmentApproval, can
 		return err
 	}
 	defer tx.Rollback()
-	if err := checkApprover(ctx, tx, a.info); err != nil {
+	if err := checkApprover(ctx, tx, a); err != nil {
 		return err
 	}
-	if _, err := tx.ExecContext(ctx, `DELETE FROM pairing_admissions WHERE expires_ms <= ?`, now); err != nil {
+	if err := deleteExpiredAdmissionsTx(ctx, tx, now); err != nil {
 		return err
 	}
 	var existingAccount, existingCandidate string
@@ -105,9 +146,13 @@ func (s *store) approveAdmission(ctx context.Context, a *enrollmentApproval, can
 		Scan(&existingAccount, &existingCandidate, &existingKind, &existingApproval, &existingSignature)
 	switch {
 	case err == nil:
+		existingPQ, pqErr := storedAdmissionPQSig(ctx, tx, a.info.PairingId)
+		if pqErr != nil {
+			return pqErr
+		}
 		// A fresh authority-signed admission may already have been recorded by
 		// RegisterDevice before ApprovePairing; accept the identical row.
-		if existingAccount == a.info.AccountId && existingCandidate == e2e.DeviceID(a.info.CandidateDevicePublicKey) && existingKind == int32(a.info.CandidateKind) && bytes.Equal(existingApproval, a.raw) && bytes.Equal(existingSignature, a.signature) {
+		if existingAccount == a.info.AccountId && existingCandidate == e2e.DeviceID(a.info.CandidateDevicePublicKey) && existingKind == int32(a.info.CandidateKind) && bytes.Equal(existingApproval, a.raw) && bytes.Equal(existingSignature, a.signature) && bytes.Equal(existingPQ, a.pqSignature) {
 			return tx.Commit()
 		}
 		return errAdmissionRequired
@@ -135,6 +180,11 @@ func (s *store) approveAdmission(ctx context.Context, a *enrollmentApproval, can
 	if err != nil {
 		return err
 	}
+	if len(a.pqSignature) > 0 {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO pairing_admission_pq (pairing_id, pq_signature) VALUES (?, ?)`, a.info.PairingId, a.pqSignature); err != nil {
+			return err
+		}
+	}
 	return tx.Commit()
 }
 
@@ -149,11 +199,15 @@ func consumeAdmission(ctx context.Context, tx *sql.Tx, account, id string, reg *
 	if p.AccountId != account || e2e.DeviceID(p.CandidateDevicePublicKey) != id || !bytes.Equal(p.CandidateDevicePublicKey, reg.DevicePublicKey) || p.CandidateKind != reg.Kind || !approvalWindowValid(p.ExpiresMs, now) {
 		return errAdmissionRequired
 	}
-	if err := checkApprover(ctx, tx, p); err != nil {
+	if err := checkApprover(ctx, tx, a); err != nil {
 		return err
 	}
-	if _, err := tx.ExecContext(ctx, `DELETE FROM pairing_admissions WHERE expires_ms <= ?`, now); err != nil {
+	if err := deleteExpiredAdmissionsTx(ctx, tx, now); err != nil {
 		return err
+	}
+	existingPQ, pqErr := storedAdmissionPQSig(ctx, tx, p.PairingId)
+	if pqErr != nil {
+		return pqErr
 	}
 	res, err := tx.ExecContext(ctx, `UPDATE pairing_admissions SET used_ms = ? WHERE pairing_id = ? AND account_id = ? AND approver_device_id = ? AND candidate_device_id = ? AND candidate_kind = ? AND approval = ? AND signature = ? AND expires_ms > ? AND used_ms = 0 AND canceled_ms = 0`, now, p.PairingId, account, p.ApproverDeviceId, id, int32(reg.Kind), a.raw, a.signature, now)
 	if err != nil {
@@ -164,6 +218,9 @@ func consumeAdmission(ctx context.Context, tx *sql.Tx, account, id string, reg *
 		return err
 	}
 	if n == 1 {
+		if !bytes.Equal(existingPQ, a.pqSignature) {
+			return errAdmissionRequired
+		}
 		return nil
 	}
 	// No stored admission row: a fresh authority-signed approval is the
@@ -186,14 +243,28 @@ func consumeAdmission(ctx context.Context, tx *sql.Tx, account, id string, reg *
 	if totalAll >= maxTotalAdmissions || acctAll >= maxAccountAdmissions {
 		return errFullReason("too many device approvals in progress", pb.RelayErrorReason_RELAY_ERROR_REASON_RATE_LIMITED)
 	}
-	_, err = tx.ExecContext(ctx, `INSERT INTO pairing_admissions (pairing_id, account_id, approver_device_id, candidate_device_id, candidate_kind, approval, signature, candidate_token_hash, expires_ms, used_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		p.PairingId, account, p.ApproverDeviceId, id, int32(reg.Kind), a.raw, a.signature, make([]byte, 32), p.ExpiresMs, now)
-	return err
+	if _, err := tx.ExecContext(ctx, `INSERT INTO pairing_admissions (pairing_id, account_id, approver_device_id, candidate_device_id, candidate_kind, approval, signature, candidate_token_hash, expires_ms, used_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		p.PairingId, account, p.ApproverDeviceId, id, int32(reg.Kind), a.raw, a.signature, make([]byte, 32), p.ExpiresMs, now); err != nil {
+		return err
+	}
+	if len(a.pqSignature) > 0 {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO pairing_admission_pq (pairing_id, pq_signature) VALUES (?, ?)`, p.PairingId, a.pqSignature); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *store) expireAdmissions(ctx context.Context) error {
-	_, err := s.db.ExecContext(ctx, `DELETE FROM pairing_admissions WHERE expires_ms <= ?`, nowMs())
-	return err
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if err := deleteExpiredAdmissionsTx(ctx, tx, nowMs()); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 // requireAdmission checks that an existing device row may be replaced with
@@ -214,7 +285,11 @@ func requireAdmission(ctx context.Context, tx *sql.Tx, a *enrollmentApproval, ac
 	if err != nil {
 		return err
 	}
-	if candidate != id || candidateKind != int32(kind) || approver != a.info.ApproverDeviceId || !bytes.Equal(raw, a.raw) || !bytes.Equal(signature, a.signature) {
+	storedPQ, pqErr := storedAdmissionPQSig(ctx, tx, a.info.PairingId)
+	if pqErr != nil {
+		return pqErr
+	}
+	if candidate != id || candidateKind != int32(kind) || approver != a.info.ApproverDeviceId || !bytes.Equal(raw, a.raw) || !bytes.Equal(signature, a.signature) || !bytes.Equal(storedPQ, a.pqSignature) {
 		return errAdmissionRequired
 	}
 	return nil

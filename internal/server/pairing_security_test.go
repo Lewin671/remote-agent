@@ -242,7 +242,7 @@ func TestPairApprovalMaxTTLAndAdmissionIsolation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	farApproval, err := parseApproval(farRaw, farSig)
+	farApproval, err := parseApproval(farRaw, farSig, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -294,7 +294,7 @@ func TestPairApprovalMaxTTLAndAdmissionIsolation(t *testing.T) {
 	bChain := ts.chains[acctBID]
 	candB, _, _ := ed25519.GenerateKey(nil)
 	rawB, sigB, _ := e2e.NewPairApproval(acctBID, randomHex(16), bChain.phoneEd, candB, pb.DeviceKind_DEVICE_KIND_CLIENT, exp)
-	appB, err := parseApproval(rawB, sigB)
+	appB, err := parseApproval(rawB, sigB, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -372,7 +372,7 @@ func TestAddDeviceForbidsKindFlipAndRevokesStreamsOnTokenReset(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	reApp, err := parseApproval(reRaw, reSig)
+	reApp, err := parseApproval(reRaw, reSig, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

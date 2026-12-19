@@ -3,6 +3,7 @@ package server
 import (
 	"bytes"
 	"context"
+	"crypto/ed25519"
 	"errors"
 
 	"connectrpc.com/connect"
@@ -25,7 +26,11 @@ func (t *tstore) putSecurityLease(ctx context.Context, raw []byte) error {
 		return internal(err)
 	}
 	head, err := devicesec.ParseState(stateRaw)
-	if err != nil || l.Valid(head, uint64(nowMs())) != nil {
+	if err != nil {
+		return connect.NewError(connect.CodePermissionDenied, errors.New("lease does not bind the current head"))
+	}
+	pqKeys, err := resolveChainPQKeysTx(ctx, tx, t.acct, head)
+	if err != nil || l.ValidPQ(head, pqKeys.AuthorityPQPub, uint64(nowMs())) != nil {
 		return connect.NewError(connect.CodePermissionDenied, errors.New("lease does not bind the current head"))
 	}
 	var oldRaw []byte
@@ -50,10 +55,14 @@ func (t *tstore) putSecurityLease(ctx context.Context, raw []byte) error {
 // works after removal, when only the retained archive identifies the machine.
 func (c *clientService) DeleteMachineRecords(ctx context.Context, req *connect.Request[pb.DeleteMachineRecordsRequest]) (*connect.Response[pb.DeleteMachineRecordsResponse], error) {
 	t := c.s.tenantFrom(ctx)
-	head, _, err := t.store.securityHead(ctx)
+	entry, err := t.store.securityHeadEntry(ctx)
 	if err != nil {
 		return nil, internal(err)
 	}
+	if !entry.pinned {
+		return nil, relayError(connect.CodeFailedPrecondition, errors.New("the security domain is not pinned yet"), pb.RelayErrorReason_RELAY_ERROR_REASON_NO_SECURITY_DOMAIN)
+	}
+	head := entry.state
 	d := deviceFrom(ctx)
 	if d == nil || d.id != head.Core.AuthorityID {
 		return nil, relayError(connect.CodePermissionDenied, errors.New("use the authority client"), pb.RelayErrorReason_RELAY_ERROR_REASON_NOT_AUTHORITY)
@@ -62,8 +71,25 @@ func (c *clientService) DeleteMachineRecords(ctx context.Context, req *connect.R
 	if id == "" {
 		return nil, invalid("machine required")
 	}
-	if err := t.store.deleteMachineRecords(ctx, id); err != nil {
-		if errors.Is(err, errMachineIsMember) {
+	var requireHeadHash []byte
+	if head.Core.IsPQ() {
+		r := req.Msg
+		if len(r.StateHash) != 32 || len(r.Challenge) != 32 || len(r.Signature) != ed25519.SignatureSize || len(r.PqSignature) != devicesec.MLDSA65SignatureSize {
+			return nil, invalid("invalid machine records deletion proof")
+		}
+		msg := devicesec.MachineRecordsDeletionMessage(d.account, id, r.StateHash, r.Challenge)
+		if !ed25519.Verify(d.publicKey, msg, r.Signature) ||
+			!devicesec.VerifyMLDSA65(entry.pqKeys.AuthorityPQPub, msg, devicesec.PQDeleteMachineCtx, r.PqSignature) ||
+			!c.s.takeChallenge(d.id, r.Challenge) {
+			return nil, connect.NewError(connect.CodePermissionDenied, errors.New("a fresh dual-signed machine deletion proof is required"))
+		}
+		if !bytes.Equal(entry.hash[:], r.StateHash) {
+			return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("the account security state changed; review the deletion again"))
+		}
+		requireHeadHash = r.StateHash
+	}
+	if err := t.store.deleteMachineRecords(ctx, id, requireHeadHash); err != nil {
+		if errors.Is(err, errMachineIsMember) || errors.Is(err, errSecurityHeadChanged) {
 			return nil, connect.NewError(connect.CodeFailedPrecondition, err)
 		}
 		return nil, internal(err)
@@ -73,10 +99,11 @@ func (c *clientService) DeleteMachineRecords(ctx context.Context, req *connect.R
 }
 
 var errMachineIsMember = errors.New("remove the machine before deleting its records")
+var errSecurityHeadChanged = errors.New("the account security state changed; review the deletion again")
 
 // deleteMachineRecords deletes a machine's archive: its sessions, their
 // events and its images. Revoking the machine does not do this.
-func (t *tstore) deleteMachineRecords(ctx context.Context, id string) error {
+func (t *tstore) deleteMachineRecords(ctx context.Context, id string, requireHeadHash []byte) error {
 	tx, err := t.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -99,6 +126,17 @@ func (t *tstore) deleteMachineRecords(ctx context.Context, id string) error {
 		}
 		if _, member := head.Core.Member(id); member {
 			return errMachineIsMember
+		}
+		if len(requireHeadHash) > 0 {
+			h, err := head.Hash()
+			if err != nil {
+				return err
+			}
+			if !bytes.Equal(h[:], requireHeadHash) {
+				return errSecurityHeadChanged
+			}
+		} else if head.Core.IsPQ() {
+			return errSecurityHeadChanged
 		}
 	} else if !errors.Is(err, errNoRows) {
 		return err

@@ -91,7 +91,7 @@ func TestImageUsageLifecycle(t *testing.T) {
 	}
 	// Revoking a machine keeps its archive; deleting the records is separate.
 	assertImageUsage(t, a, 10)
-	if err := a.deleteMachineRecords(ctx, "a"); err != nil {
+	if err := a.deleteMachineRecords(ctx, "a", nil); err != nil {
 		t.Fatal(err)
 	}
 	assertImageUsage(t, a, 0)

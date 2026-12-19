@@ -198,6 +198,13 @@ func (rs *recoveryService) chain(ctx context.Context, account string) ([]*pb.Sec
 		if err := rows.Scan(&state, &rec); err != nil {
 			return nil, err
 		}
+		if s, err := devicesec.ParseState(state); err == nil && s.Core.IsPQ() {
+			trimmed, merr := s.TrimGrants("").MarshalBinary()
+			if merr != nil {
+				return nil, merr
+			}
+			state = trimmed
+		}
 		itemBytes := protowire.SizeTag(1) + protowire.SizeBytes(len(state))
 		if len(rec) > 0 {
 			itemBytes += protowire.SizeTag(2) + protowire.SizeBytes(len(rec))
@@ -341,7 +348,7 @@ func (rs *recoveryService) SubmitRecovery(ctx context.Context, req *connect.Requ
 		return nil, withRelayDetail(invalid("invalid recovery statement"), &pb.RelayErrorDetail{Reason: pb.RelayErrorReason_RELAY_ERROR_REASON_RECOVERY_INVALID})
 	}
 	state, err := devicesec.ParseState(req.Msg.State)
-	if err != nil {
+	if err != nil || !state.HasFullGrants() {
 		return nil, withRelayDetail(invalid("invalid recovery state"), &pb.RelayErrorDetail{Reason: pb.RelayErrorReason_RELAY_ERROR_REASON_RECOVERY_INVALID})
 	}
 	if now := nowMs(); state.Core.IssuedAt > uint64(now)+devicesec.MaxClockSkew {
@@ -396,7 +403,11 @@ func (rs *recoveryService) SubmitRecovery(ctx context.Context, req *connect.Requ
 	if err != nil {
 		return nil, internal(err)
 	}
-	if err := devicesec.VerifyTransition(head, state, &stmt); err != nil {
+	pqKeys, err := resolveChainPQKeysTx(ctx, tx, stmt.Account, head)
+	if err != nil {
+		return nil, internal(err)
+	}
+	if err := devicesec.VerifyTransitionWithPQ(head, state, &stmt, &pqKeys); err != nil {
 		return nil, relayError(connect.CodePermissionDenied, errors.New("the recovery statement does not match the current head"), pb.RelayErrorReason_RELAY_ERROR_REASON_RECOVERY_INVALID)
 	}
 	if err := checkRecoveryEpoch(state.Core.Epoch); err != nil {
@@ -552,8 +563,12 @@ func (rs *recoveryService) completeRecovery(ctx context.Context, req *connect.Re
 	if err != nil {
 		return nil, internal(err)
 	}
+	pqKeys, err := resolveChainPQKeysTx(ctx, tx, row.account, head)
+	if err != nil {
+		return nil, internal(err)
+	}
 	headHash, _ := head.Hash()
-	verifyErr := devicesec.VerifyTransition(head, row.state, &row.statement)
+	verifyErr := devicesec.VerifyTransitionWithPQ(head, row.state, &row.statement, &pqKeys)
 	if row.statement.Parent != headHash || verifyErr != nil {
 		if _, err := tx.ExecContext(ctx, `UPDATE security_recovery SET rejected_ms = ? WHERE recovery_id = ? AND completed_ms = 0`, nowMs(), req.Msg.RecoveryId); err != nil {
 			return nil, internal(err)
