@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/ed25519"
 	"crypto/rand"
+	"errors"
 	"testing"
 
 	"github.com/cloudflare/circl/sign/mldsa/mldsa65"
@@ -158,6 +159,15 @@ func TestPQStateLifecycleTrimGrantsContentCommitAndTransitions(t *testing.T) {
 	wrongMLKEM := testBytes(t, MLKEM768PublicKeySize)
 	if _, err := pin.OpenGrantWithWrapKey(parsed1, authMember.ID, wrongMLKEM, wrap1); err == nil {
 		t.Fatal("OpenGrantWithWrapKey accepted mismatched self MLKemPubHash")
+	}
+	// The self-check cannot be skipped by omitting (or truncating) the key.
+	for _, missing := range [][]byte{nil, authMLKEM[:MLKEM768PublicKeySize-1]} {
+		if _, err := pin.OpenGrantWithWrapKey(parsed1, authMember.ID, missing, wrap1); !errors.Is(err, ErrUntrusted) {
+			t.Fatalf("OpenGrantWithWrapKey with %d-byte self key = %v, want ErrUntrusted", len(missing), err)
+		}
+		if _, _, _, err := pin.PQGrantChallenge(parsed1, authMember.ID, missing); !errors.Is(err, ErrUntrusted) {
+			t.Fatalf("PQGrantChallenge with %d-byte self key = %v, want ErrUntrusted", len(missing), err)
+		}
 	}
 	// Simulate relay replacing Grant with a fresh encryption of a fake secret under member's real wrapKey.
 	ch1, _ := parsed1.Core.Hash()

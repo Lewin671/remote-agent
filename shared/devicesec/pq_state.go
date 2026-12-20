@@ -205,9 +205,23 @@ func BuildGrantWithWrapKey(c Core, coreHash Hash, memberID string, enc, wrapKey,
 	}, nil
 }
 
+// checkSelfMLKemPub is the fail-closed MLKemPubHash self-check: the caller must
+// hold its own 1184-byte ML-KEM-768 public key and it must hash to the member
+// record. A missing key is never a reason to skip the check.
+func checkSelfMLKemPub(m Member, selfMLKemPub []byte) error {
+	if len(selfMLKemPub) != MLKEM768PublicKeySize {
+		return ErrUntrusted
+	}
+	if h, err := PQPubHashMLKEM768(selfMLKemPub); err != nil || h != m.MLKemPubHash {
+		return ErrUntrusted
+	}
+	return nil
+}
+
 // PQGrantChallenge returns the 1120-byte enc, HPKE info, and member record needed
 // to compute wrapKey externally via MLKEM768-X25519 ExportOnly decapsulation.
-// If selfMLKemPub is non-empty, it enforces the fail-closed MLKemPubHash self-check.
+// selfMLKemPub must be the device's 1184-byte public key and must match the
+// member's MLKemPubHash, otherwise ErrUntrusted.
 func (p Pin) PQGrantChallenge(s State, memberID string, selfMLKemPub []byte) (enc, info []byte, m Member, err error) {
 	if err := p.Verify(s); err != nil || !s.Core.IsPQ() {
 		return nil, nil, m, ErrUntrusted
@@ -216,11 +230,8 @@ func (p Pin) PQGrantChallenge(s State, memberID string, selfMLKemPub []byte) (en
 	if !ok {
 		return nil, nil, m, ErrUntrusted
 	}
-	if len(selfMLKemPub) > 0 {
-		h, err := PQPubHashMLKEM768(selfMLKemPub)
-		if err != nil || h != m.MLKemPubHash {
-			return nil, nil, m, ErrUntrusted
-		}
+	if err := checkSelfMLKemPub(m, selfMLKemPub); err != nil {
+		return nil, nil, m, err
 	}
 	ch, err := s.coreHash()
 	if err != nil {
@@ -239,7 +250,7 @@ func (p Pin) PQGrantChallenge(s State, memberID string, selfMLKemPub []byte) (en
 
 // OpenGrantWithWrapKey opens memberID's PQ grant using wrapKey exported by the
 // shell's MLKEM768-X25519 ExportOnly decapsulation, verifies the fail-closed
-// MLKemPubHash self-check (when selfMLKemPub is provided), and verifies Core.ContentCommit.
+// MLKemPubHash self-check (selfMLKemPub must be 1184 bytes), and verifies Core.ContentCommit.
 func (p Pin) OpenGrantWithWrapKey(s State, memberID string, selfMLKemPub, wrapKey []byte) ([]byte, error) {
 	if err := p.Verify(s); err != nil || !s.Core.IsPQ() || len(wrapKey) != 32 {
 		return nil, ErrUntrusted
@@ -248,11 +259,8 @@ func (p Pin) OpenGrantWithWrapKey(s State, memberID string, selfMLKemPub, wrapKe
 	if !ok {
 		return nil, ErrUntrusted
 	}
-	if len(selfMLKemPub) > 0 {
-		h, err := PQPubHashMLKEM768(selfMLKemPub)
-		if err != nil || h != m.MLKemPubHash {
-			return nil, ErrUntrusted
-		}
+	if err := checkSelfMLKemPub(m, selfMLKemPub); err != nil {
+		return nil, err
 	}
 	ch, err := s.coreHash()
 	if err != nil {
