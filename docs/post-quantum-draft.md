@@ -56,7 +56,7 @@ PQ 恢复码复用同一 68 字符长度与分组格式，**将末尾 4 bit 填�
 | 末尾 4 bit | 语义 | 密钥派生 | 允许恢复的目标状态版本 | 回退规则 |
 |---|---|---|---|---|
 | `0b0000` | 经典恢复码（v3） | `recEd = ed25519.NewKeyFromSeed(seed[:])`，无 ML-DSA 私钥 | 仅 `head.Core.Version == StateVersionV3`（3） | 若中继返回 PQ 状态或 `NotFound`，直接报错，不尝试 PQ |
-| `0b0001` | PQ 恢复码（v4） | `recEdSeed = HKDF-SHA256(seed[:], genesisPrefix[:], "ra-pq/recovery-ed\x00", 32)`<br>`recPQSeed = HKDF-SHA256(seed[:], genesisPrefix[:], "ra-pq/recovery-mldsa65\x00", 32)` | 仅 `head.Core.Version == StateVersionPQ`（4） | **永不回退经典 v3**。若中继返回 `NotFound`、或返回 `head.Core.Version == 3` 的状态链，客户端立即硬拒绝（防量子中继伪造经典链降级攻击） |
+| `0b0001` | PQ 恢复码（v4） | `recEdSeed = HKDF-SHA256(ikm=seed[:], salt=nil, info="ra-pq/recovery-ed\x00", 32)`<br>`recPQSeed = HKDF-SHA256(ikm=seed[:], salt=nil, info="ra-pq/recovery-mldsa\x00", 32)` | 仅 `head.Core.Version == StateVersionPQ`（4） | **永不回退经典 v3**。若中继返回 `NotFound`、或返回 `head.Core.Version == 3` 的状态链，客户端立即硬拒绝（防量子中继伪造经典链降级攻击） |
 | 其他值（`0b0010`..`0b1111`） | 保留 | — | 拒绝解码 | — |
 
 旧客户端遇到 `0b0001` 恢复码会在 `DecodeRecoveryCode` 直接报错提示版本过旧，不会误派生成错误 Ed25519 密钥。
@@ -91,7 +91,7 @@ PQ 恢复码复用同一 68 字符长度与分组格式，**将末尾 4 bit 填�
 
 ```
 CoreBody (PQ, Version = 4):
-  u8        Version = 4
+  u32       Version = 4              // 与经典 Core 相同，大端 u32
   lp        AccountID
   [32]byte  Domain
   u64       Epoch
@@ -105,16 +105,13 @@ CoreBody (PQ, Version = 4):
   u32       len(Members)           // 严格按 Member.ID 字典序升序
     repeat Member:
       lp        ID
-      u8        Kind               // Client=1, Machine=2
+      u32       Kind               // Client=1, Machine=2
       [32]byte  EdPublic
       [32]byte  XPublic
       [32]byte  MLKemPubHash       // PQPubHash(AlgMLKEM768, mlkemPub)，必填非零
   u32       len(Removed)           // 严格按 DeviceID 字典序升序
-    repeat RemovedDevice:
-      lp        ID
-      u8        Kind
-      [32]byte  EdPublic
-      u64       RemovedAt
+    repeat:
+      lp        ID                   // 只记 ID；被移除设备的 Kind、公钥与时间不进 Core
 
 Core (PQ):
   CoreBodyBytes                    // 上述字节原样
@@ -169,14 +166,12 @@ PQ State wire format:
 
 ```
 PQ LeaseCertificate wire format:
-  lp(160)   Body:
+  lp(160)   Body:                   // 实际 92 B；解析上限 160 B
               "ra-pq/lease\x00"
-              lp        AccountID
               [32]byte  Domain
-              [32]byte  HeadHash
-              u64       HeadEpoch
+              [32]byte  HeadHash    // 当前 head 的 State.Hash()
               u64       IssuedAt
-              u64       ExpiresAt
+              u64       NotAfter    // NotAfter - IssuedAt <= MaxLease (72 h)
   lp(64)    EdSignature       // Ed25519 签 Body
   lp(3309)  PQSignature       // ML-DSA-65（ctx="ra-pq/lease"）签 Body
 ```
@@ -194,13 +189,18 @@ PQ RecoveryStatement wire format:
                        lp        AccountID
                        [32]byte  Domain
                        [32]byte  Parent
-                       u64       Epoch
                        lp        NewAuthorityID
-                       Member    NewMember          // 含 32 B MLKemPubHash
                        [32]byte  NewAuthorityPQHash
                        [32]byte  NewRecoveryEd
                        [32]byte  NewRecoveryPQHash
+                       lp        NewMember.ID
+                       [32]byte  NewMember.EdPublic
+                       [32]byte  NewMember.XPublic
+                       [32]byte  NewMember.MLKemPubHash
+                       u32       NewMember.Kind
                        u64       IssuedAt
+                       [32]byte  StateHash      // 待安装目标状态的 State.Hash()
+                       [32]byte  Nonce
   lp(64)             EdSignature     // 恢复码 Ed25519 签 Body
   lp(3309)           PQSignature     // 恢复码 ML-DSA-65（ctx="ra-pq/recovery"）签 Body
 ```
@@ -274,8 +274,8 @@ PQ RecoveryStatement wire format:
 | `"ra-pq/state-sig\x00"` / ctx `"ra-pq/state-sig"` | Ed25519 / ML-DSA-65 | Ed: `label \|\| stateHash[32]`；ML-DSA: `ctx="ra-pq/state-sig"`, msg=`stateHash[32]` |
 | `"ra-pq/lease\x00"` / ctx `"ra-pq/lease"` | Ed25519 / ML-DSA-65 | Ed: `Body`（已含 `"ra-pq/lease\x00"` 前缀）；ML-DSA: `ctx="ra-pq/lease"`, msg=`Body` |
 | `"ra-pq/recovery\x00"` / ctx `"ra-pq/recovery"` | Ed25519 / ML-DSA-65 | Ed: `Body`（已含 `"ra-pq/recovery\x00"` 前缀）；ML-DSA: `ctx="ra-pq/recovery"`, msg=`Body` |
-| `"ra-pq/recovery-ed\x00"` | HKDF-SHA256 | ikm=`recoverySeed[32]`, salt=`genesisPrefix[10]`, info=label -> 32 B Ed25519 seed |
-| `"ra-pq/recovery-mldsa65\x00"` | HKDF-SHA256 | ikm=`recoverySeed[32]`, salt=`genesisPrefix[10]`, info=label -> 32 B ML-DSA-65 seed |
+| `"ra-pq/recovery-ed\x00"` | HKDF-SHA256 | ikm=`recoverySeed[32]`, salt=空, info=label -> 32 B Ed25519 seed |
+| `"ra-pq/recovery-mldsa\x00"` | HKDF-SHA256 | ikm=`recoverySeed[32]`, salt=空, info=label -> 32 B ML-DSA-65 seed |
 | `"ra-pq/grant-hpke\x00"` | HPKE `info` | `label \|\| accountID \|\| 0x00 \|\| domain[32] \|\| u64be(epoch) \|\| u64be(contentEpoch) \|\| memberID \|\| 0x00 \|\| coreHash[32]` |
 | `"ra-pq/grant-wrap\x00"` | HPKE `Export` | `Export(label, 32)` -> 32 B `wrapKey` |
 | `"ra-pq/grant-nonce\x00"` | HKDF-SHA256 | ikm=`wrapKey[32]`, salt=nil, info=label -> 12 B AES-GCM nonce |
@@ -397,20 +397,20 @@ T = SHA-256(
    - 现有 `internal/e2e/e2e.go:162` 的 `Open` 已原生支持 `COMPRESSION_DEFLATE`（`MaxUnpacked = 64 MiB`，配对侧额外受 `MaxPairChainBytes` 限制），仅 `sealWithNonce`（`e2e.go:109`）当前硬编码 `COMPRESSION_NONE`。
    - 对 `e2e.VersionPQ == 2` 的 `PairingPayload`，在 `internal/e2e/e2e.go` 与 `clientcore/security/deflate.go` 启用确定性 `flate.DefaultCompression` 并标记 `COMPRESSION_DEFLATE`（保持 `shared/deps_test.go` 零修改，且不在其他核心路径开放压缩）。
    - **`MaxPairChainBytes` 定义为解压后的链字节上限**：从 `800 KiB`（`shared/devicesec/codec.go:34`）提升至 `4 MiB`（`4 << 20`）；中继校验压缩后的外层信封不超过 `1 MiB`。
-   - **实测压缩比与大账户可配对状态数**（Go `compress/flate` `DefaultCompression`，真实 PQ 状态链结构：历史状态 0 Grant、`head` 1 条本设备 Grant、每跳 3309 B ML-DSA-65 + 64 B Ed25519 + 32 B `ContentCommit` + 60 B `PrevSecret`、创世附 2×1952 B PQ 公钥，成员每跳递增 1 至 $M$ 后稳态 $M$ 成员）：
+   - **实测压缩比与大账户可配对状态数**（`shared/devicesec` 构造真实 PQ 状态链，经 `PairingPayload` protobuf 序列化后用 Go `compress/flate` `DefaultCompression` 压缩并加 16 B GCM 标签；历史状态 0 Grant、`head` 1 条本设备 Grant、每跳 3309 B ML-DSA-65 + 64 B Ed25519 + 32 B `ContentCommit` + 60 B `PrevSecret`、创世附 2×1952 B PQ 公钥，成员每跳递增 1 至 $M$ 后稳态 $M$ 成员，无 `Removed` 墓碑与恢复语句；密钥与哈希为随机内容，压缩后大小随机浮动约 ±0.5%）：
 
 | 账户规模（成员数 $M$） | 状态数 $N$ | 解压后链大小 | DEFLATE 加密信封大小 | 占 1 MiB 比例 | 压缩比 |
 |---:|---:|---:|---:|---:|---:|
-| 10 | 50 | 254,986 B (0.24 MiB) | 191,426 B | 18.3% | 1.33× |
-| 10 | 256 | 1,309,912 B (1.25 MiB) | 923,005 B | 88.0% | 1.42× |
-| 32 | 50 | 343,250 B (0.33 MiB) | 195,408 B | 18.6% | 1.76× |
-| 32 | 256 | 2,014,528 B (1.92 MiB) | 932,767 B | 89.0% | 2.16× |
-| 64 | 128 | 1,326,400 B (1.26 MiB) | 482,968 B | 46.1% | 2.75× |
-| 64 | 256 | 2,921,920 B (2.79 MiB) | 946,970 B | 90.3% | 3.09× |
-| 128 | 128 | 1,609,280 B (1.53 MiB) | 495,254 B | 47.2% | 3.25× |
-| 128 | 256 | 4,318,912 B (4.12 MiB) | 971,123 B | 92.6% | 4.45× |
+| 10 | 50 | 254,987 B (0.24 MiB) | 183,554 B | 17.5% | 1.39× |
+| 10 | 256 | 1,309,913 B (1.25 MiB) | 911,585 B | 86.9% | 1.44× |
+| 32 | 50 | 343,251 B (0.33 MiB) | 187,648 B | 17.9% | 1.83× |
+| 32 | 256 | 2,014,529 B (1.92 MiB) | 922,114 B | 87.9% | 2.18× |
+| 64 | 128 | 1,326,401 B (1.26 MiB) | 474,267 B | 45.2% | 2.80× |
+| 64 | 256 | 2,921,921 B (2.79 MiB) | 936,415 B | 89.3% | 3.12× |
+| 128 | 128 | 1,609,281 B (1.53 MiB) | 486,942 B | 46.4% | 3.30× |
+| 128 | 256 | 4,318,913 B (4.12 MiB) | 961,004 B | 91.6% | 4.49× |
 
-**结论与边界说明**：因为单条 128 成员的无 Grant PQ 状态仅约 21.1 KB（小于 DEFLATE 32 KiB 滑动窗口），重复的 `Core.Members` 表经 LZ77 高度压缩，几乎只有每跳不可压缩的 3.3 KB ML-DSA 签名随 $N$ 线性增长。在 `maxEnvelopeBytes = 1 MiB` 下，常规账户（10–128 成员）仍可稳定支持至接近 `MaxPairStates = 256` 条状态；若账户含大量历史 `Removed` 墓碑或多次恢复语句（每条附加 3.3 KB 恢复签），实际可配对上限约为 **230–256 条状态**，超出时按既有策略拒绝并提示重建或待未来状态检查点方案解决。
+**结论与边界说明**：单条 128 成员的无 Grant PQ 状态约 21.2 KB，重复的 `Core.Members` 表经 LZ77 高度压缩，压缩后的信封始终低于 1 MiB（最大一行为 91.6%）；真正的上限是解压后的 `MaxPairChainBytes = 4 MiB`：128 成员的账户在 256 条状态时链为 4.12 MiB，**超出该上限，配对会被拒绝**，实测 128 成员时最多可配对 **250 条状态**（251 条为 4,213,068 B 起超限）；64 成员及以下在 `MaxPairStates = 256` 内都不触及它。账户含 `Removed` 墓碑或恢复语句（每条恢复语句另附约 3.4 KB 恢复签名）时可配对的状态数更少。超出时按既有策略拒绝配对，需重建账户或等待未来的状态检查点方案，不放宽上限。
 
 ---
 
@@ -430,9 +430,10 @@ T = SHA-256(
 `shared/peerwire/codec.go` 现有结构：调用方把静态 X25519 得到的 32 B `shared` 传入 `Codec.Prepare` / `Codec.openShared`，内部仅在两处调用 `KDF(shared, w.wrapInfo(...))` 与 `KDF(shared, w.bodyInfo(c))`（分别位于 `codec.go:288, 295` 与 `codec.go:367, 404`）。`Codec` 本身已按账户 `head` 重建。
 
 修改方式：
-- 扩展签名 `NewCodec(account string, domain, head [32]byte, epoch, protocol uint64, psk ...[]byte) (*Codec, error)`：
-  - 经典 `StateVersionV3` 账户不传 `psk`（或传 `nil`），保持原 `IKM = shared[32]`。
-  - `StateVersionPQ` 账户由调用方传入 32 B `psk = HKDF-SHA256(contentSecret, domain[:], "ra-pq/peer-psk\x00" || head[:], 32)`，并存储在 `Codec.psk`（32 B 拷贝；传非空且长度不为 32 返回错误）。
+- 扩展签名 `NewCodec(account string, domain, head [32]byte, epoch, protocol uint64, pq bool, psk []byte) (*Codec, error)`，由 `pq` 显式表达已验证的 `head` 是否为 PQ 状态，不用变参：
+  - 经典 `StateVersionV3` 账户传 `pq=false`、`psk=nil`，保持原 `IKM = shared[32]`；经典账户传入 `psk` 返回错误。
+  - `StateVersionPQ` 账户传 `pq=true` 与 32 B `psk = HKDF-SHA256(ikm=contentSecret, salt=domain[:], info="ra-pq/peer-psk\x00" || head[:], 32)`，存储在 `Codec.psk`（32 B 拷贝）；`psk` 缺失或长度不为 32 一律返回错误，不会静默退回经典 codec。
+  - 调用方在 PQ `head` 的内容密钥尚未解锁时不建 codec（直连拒绝），解锁后再建；daemon 侧在取不到 `psk` 时同样拒绝。
 - 仅在 `Codec.Prepare`（`L288, L295`）与 `Codec.openShared`（`L367, L404`）四行调用处，使用辅助方法 `w.ikm(shared)`：当 `len(w.psk) == 32` 时返回 64 B `shared || w.psk`，否则返回 `shared`。
 - `direct.Identity`、`Coordinator`、`dhCache` 零改动。
 
@@ -455,8 +456,8 @@ T = SHA-256(
   - `PersistedRecord` 已有第一个无标签可选尾段 `PendingRemoveDeviceIDs`（`store_codec.go:338-344, 376-384`，格式为 `u32(rc) + rc × str`，通过 `len(br.b) > 0` 判断）。
   - 为避免歧义，新增**第二个可选尾段（PQ 扩展段）**的布局与顺序约定如下：
     1. 当 `PendingRemoveDeviceIDs` 非空时：先写 `u32(len(PendingRemoveDeviceIDs))` 与各 ID；若紧随其后需要写 PQ 扩展段，再写 PQ 扩展段。
-    2. 当 `PendingRemoveDeviceIDs` 为空、但需要写 PQ 扩展段（例如 `LastPQBindSeq > 0` 或存在已验证头缓存元信息）时：先写占位的 `u32(0)`，再写 PQ 扩展段。
-    3. PQ 扩展段以 1 字节版本标签开头：`u8(1) || u64be(LastPQBindSeq) || lp(1952)(HeadAuthorityPQPub) || lp(1952)(HeadRecoveryPQPub)`。
+    2. 当 `PendingRemoveDeviceIDs` 为空、但需要写 PQ 扩展段（例如已有本机 ML-KEM 公钥或 `PQBindSeq > 0`）时：先写占位的 `u32(0)`，再写 PQ 扩展段。
+    3. PQ 扩展段以 1 字节版本标签开头：`u8(1) || lp(1184)(DeviceMLKemPub) || lp(1952)(AuthorityMLDSAPub) || u64be(PQBindSeq) || u64be(PQBindUploadedSeq)`（本机 ML-KEM 公钥、本机管理端 ML-DSA 公钥、本机 `pq-bind` 序号与已上传到中继的序号；两个公钥字段可为空）。链上的管理端与恢复 ML-DSA 公钥不存这里，启动验链时沿状态附件重新解析。
     4. 读取端逻辑：当 `len(br.b) > 0` 时读 `rc := br.u32()`；若 `rc == 0 && len(br.b) == 0` 视为损坏（`errStoreCorrupt`）；否则读 `rc` 个 `PendingRemoveDeviceIDs`；之后若仍有剩余字节（`len(br.b) > 0`），按标签 `u8(1)` 解码 PQ 扩展段，未知标签或多余尾字节一律 `errStoreCorrupt`。
     5. 兼容性语义：新客户端无缝读取旧记录（无尾段或仅尾段 1）；若用户人为将客户端降级回旧版，旧版遇到 `rc == 0` 或多出尾段字节会按损坏 fail-closed 处理，只保证前向兼容。
   - `PersistedPendingOp`（`CreateDraft` / `RecoveryDraft` / `PairDraft`）和 `PersistedJoinCandidate` 同理：仅在结构末尾通过 `len(br.b) > 0` 读取可选 PQ 字段（如候选设备 `MLKemPublic`、`MLKemSlot`、`MLDSASlot`、`RecoveryPQPub`），并将 `store_codec.go` 中读取 `Lease` 的 `br.lp(512)`（`L359, L584`）放宽至 `br.lp(4096)`、将 `storeMagicCand` 上限 `4096`（`L713`）放宽至 `8192`。
@@ -470,17 +471,18 @@ T = SHA-256(
 - 用设备现有长期 Ed25519 私钥签：
   `"ra-pq/pq-bind\x00" || accountID || 0x00 || deviceID || 0x00 || xPub[32] || u64be(pqBindSeq) || lp(mlkemPub) || lp(mldsaPub)`
 - **中继校验**：验签通过且 `pq_bind_seq > stored_pq_bind_seq`（同 `pq_bind_seq` 且公钥字节完全一致时幂等返回成功；`pq_bind_seq < stored_pq_bind_seq` 或同序号但公钥不同时拒绝 `FailedPrecondition`）。这防止中继回放旧绑定导致管理端写入旧 `MLKemPubHash`、进而触发该设备安装 PQ 状态时 fail-closed。
-- **管理端校验**：升级卡与封装 `Grant` 调用 `ListDevices(include_pq_keys=true)` 获取成员公钥后，必须核对每台设备的 `pq_bind_signature` 与当前 `State.Core.Member(id).EdPublic`、`XPublic` 一致，且记录到的 `pq_bind_seq` 不低于本机上次见到的序号。
+- **已接受的拒绝服务（不做本机序号存储）**：客户端不持久保存「上次见到的 `pq_bind_seq`」。恶意中继可以回放一份成员早先、仍带有效自签的旧绑定；管理端据此写入旧 `MLKemPubHash` 后，该成员安装新状态时自检不符而 fail-closed，即被锁在账户之外，需移除后重新配对。这只造成可用性损失，不泄露密钥，也不能让攻击者获得任何成员身份，因此不为它新增本机序号存储，也不加挑战应答。
+- **管理端校验**：升级卡与封装 `Grant` 调用 `ListDevices(include_pq_keys=true)` 获取成员公钥后，必须核对每台设备的 `pq_bind_signature` 与当前 `State.Core.Member(id).EdPublic`、`XPublic` 一致，（序号单调性由中继强制，客户端不再另存序号，见上一条）。
 
 ### 7.3 旧中继能力协商与退避
 
 针对自部署旧中继尚未升级的场景：
 1. `ListDevicesResponse` 新增 `bool pq_state_supported = 3;`。新中继固定返回 `true`；旧中继不认识该字段，proto 解码默认 `false`。
-2. 设备调用 `PutDevicePQKeys` 时，若中继返回 `ConnectCodeUnimplemented` 或无 Connect 错误详情的 HTTP `404`，客户端与 daemon **停止重试**，将本连接周期记为「中继不支持 PQ」，直到 `relay_epoch` 变更或重新建立连接后才重新探测一次（避免无限重试风暴）。
+2. 设备调用 `PutDevicePQKeys` 时，**只有**中继返回 `Unimplemented` 才判定「中继不支持 PQ」（`NotFound` 等其他失败可能是暂时的，不下此结论）；此后客户端与 daemon 停止重试，直到网络代次（`network_generation`）变化或重新建立连接后才重新探测一次（避免无限重试风暴）。
 3. 管理端升级卡的「就绪」判定同时要求：
    - `pq_state_supported == true`（否则卡片置灰并提示「中继尚未升级到支持抗量子加密的版本」）；
    - 当前账户所有在线/成员设备均已上报合法自签的 `mlkem_public_key`（离线未升级设备列在未就绪列表中，允许管理端在卡片内直接触发移除）；
-   - 当前无其他进行中的安全操作（`PendingOperation`、进行中的恢复冷却期或管理权交接互斥）。
+   - 当前无其他进行中的安全操作（`PendingOperation`、进行中的恢复冷却期）；也没有其他客户端已发布的管理权交接 offer（offer 不含 PQ 公钥，升级卡显示原因并不提供升级入口，工作流同样拒绝）。
 
 ### 7.4 `VerifyTransition` 独立分支与 `MLKemPubHash` 轮换语义
 
@@ -498,6 +500,8 @@ T = SHA-256(
 3. **`4 -> 4` 成员变更与 `MLKemPubHash` 轮换语义**：
    - 在 `membershipDelta` 中，同一 `Member.ID` 且 `EdPublic`、`Kind` 不变时，若 `nm.XPublic != m.XPublic || nm.MLKemPubHash != m.MLKemPubHash`，统一计为一次单设备密钥轮换（`rotated++`），以完整支持 `existingRepair`（重新配对保留设备 Ed25519、同时更换 X25519 与 ML-KEM-768 公钥）场景。
    - 当 `rotated > 0` 且无成员移除时，允许提升 `ContentEpoch`（带 `PrevSecret`）或仅重封装新成员密钥，遵循现有 `ContentEpoch` 与 `PrevSecret` 不变式。
+   - 恢复密钥轮换（同 `ContentEpoch`、成员不变）必须同时改变 `RecoveryEd` 与 `RecoveryPQHash`；只改其一一律拒绝。
+   - 管理权交接（`AuthorityID` 变化，`ContentEpoch + 1`、带 `PrevSecret`、旧管理端被移出成员）必须同时改变 `RecoveryEd`、`RecoveryPQHash` 与 `AuthorityPQHash`，且新管理端 ML-DSA 公钥随状态附带；新管理端的 ML-DSA 公钥只取自其用内容密钥加密的交接 offer（`DeviceMeta.handoff_authority_pq_pub`），旧管理端不采用中继设备目录里的同名字段。
    - `4 -> 4` 常规转换由 `parent` 管理端的 Ed25519 + 继承的 `AuthorityPQPub` 双签验证；`4 -> 4` 恢复转换由 `parent` 恢复端的 `RecoveryEd` + 继承的 `RecoveryPQPub` 验证 `PQ RecoveryStatement`，并由新管理端的 Ed25519 + `next.AuthorityPQPub` 验证 `next` 状态。
 
 ### 7.5 升级流程与设备安装自检
@@ -526,10 +530,10 @@ T = SHA-256(
 | 恢复码降级 | 量子中继对 PQ 恢复请求返回 `NotFound` 或伪造 `v3` 经典链 | 恢复码末尾 4 bit 携带版本位 `0b0001`；PQ 恢复码**永不回退 `v3`**，见 `head.Version == 3` 或 `NotFound` 直接硬拒绝（`recovery_code.go`、`clientcore/security`） |
 | 租约降级 | 对 PQ 账户回放或伪造经典单签 `"ra3/lease\x00"` 租约 | `head.Version == 4` 时只接受 `"ra-pq/lease\x00"` 双签租约；`FloorMs` 与 `HeadEpoch` 单调不减 |
 | `Grant` 替换 | 中继用成员公钥封装随机密钥替换某成员 `Grant` | 成员解封装后强制核对 `Core.ContentCommit == HMAC(secret, "ra-pq/content-commit\x00" \|\| coreBodyHash)` |
-| `pq-bind` 旧公钥回放 | 中继回放成员早先的 `PutDevicePQKeys` 使管理端写入旧 `MLKemPubHash` | `pq-bind` 带单调递增 `pq_bind_seq` 与 `xPub`；中继拒收更小序号，成员安装状态时自检 `MLKemPubHash` 不符即 fail-closed |
+| `pq-bind` 旧公钥回放 | 中继回放成员早先的 `PutDevicePQKeys` 使管理端写入旧 `MLKemPubHash` | `pq-bind` 带单调递增 `pq_bind_seq` 与 `xPub`；中继拒收更小序号，成员安装状态时自检 `MLKemPubHash` 不符即 fail-closed。中继本身回放旧绑定只会让该成员被锁在外（需移除后重新配对），客户端不另存序号，作为已接受的拒绝服务（见 7.2） |
 | 配对信封降级 | PQ 账户配对中继篡改 `pairing_version` 或注入 `e2e.Version = 1` 信封 | PQ 账户配对强制 `pairing_version == 2` 与 `e2e.Version == 2`，`commit_I` 与 `T` 绑定完整转录本 |
 | 不可逆操作绕过 | 量子攻击者伪造 Ed25519 调用 `DeleteAccount` / `DeleteMachineRecords` / `RegisterDevice` | PQ 账户下三者全部强制校验管理端 Ed25519 + ML-DSA-65 双签与一次性 challenge / nonce |
-| `peerwire` 去 `psk` 降级 | 中间人迫使 PQ 账户两端退回无 `psk` 的经典 KDF | `NewCodec` 由已验证的当前 `head` 状态版本决定，`StateVersionPQ` 强制注入 `psk` |
+| `peerwire` 去 `psk` 降级 | 中间人迫使 PQ 账户两端退回无 `psk` 的经典 KDF | `NewCodec` 由已验证的当前 `head` 状态版本决定：`StateVersionPQ` 必须同时给出 32 B `psk`，缺失即报错，内容密钥未解锁时调用方不建 codec |
 
 ---
 
@@ -552,7 +556,7 @@ T = SHA-256(
 | **daemon (Go)** | `security-v4.db`（`0600` 权限） | 同库原地加列 `mlkem_seed` | 不生成（普通成员只验签） | Go `internal/deviceauth` |
 | **Android** | Android Keystore AES-GCM 加密的密钥文件 | 同机制存入 Keystore 加密密钥文件（按 slot ID 索引） | 同机制存入 Keystore 加密密钥文件 | Go `corebind`（`gomobile`），X25519 与 seed 均由 Keystore 解密后传入或经接口回调 |
 | **iOS** | Keychain（最低系统仍 iOS 17，不依赖 iOS 26 CryptoKit） | 同 Keychain 项族（`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`） | 同 Keychain 项族 | Go `corebind`（XCFramework） |
-| **Web (PWA)** | 不可导出 WebCrypto 密钥 + AES-GCM 封装存 IndexedDB | 沿用现有「不可导出 AES-GCM 封装密钥加密 64 B seed 存 IndexedDB」模式 | 同模式加密 32 B seed 存 IndexedDB | 解封后的 seed 在 `corewasm` 内存内完成 `hpke.NewHybridPrivateKey` / `mldsa65.NewKeyFromSeed` 运算，用后清零；`sw-notify.ts` 仅做常规推送解密（热路径零变更，不加载 ML-DSA/ML-KEM 私钥） |
+| **Web (PWA)** | 不可导出 WebCrypto 密钥 + AES-GCM 封装存 IndexedDB | 沿用现有「不可导出 AES-GCM 封装密钥加密 64 B seed 存 IndexedDB」模式 | 同模式加密 32 B seed 存 IndexedDB | 解封后的 seed 在 `corewasm` 内存内完成 `hpke.NewHybridPrivateKey` / `mldsa65.NewKeyFromSeed` 运算，用后清零；`sw-notify.ts` 不加载 ML-DSA 私钥；ML-KEM 种子仅在核心确需混合运算（PQ 账户的 `Grant`）时才解封、用后清零，v3 账户与不需要时不解 |
 
 > 同步写入 `docs/architecture.md` 安全一节：明确说明网页端因 WebCrypto 尚无原生不可导出 ML-KEM / ML-DSA API，其后量子私钥采用「浏览器不可导出 AES-GCM 包装密钥加密种子存 IndexedDB，运算在 Go wasm 内存内完成」的模式，与原生端硬件 Keystore/Keychain 托管的差异。
 
@@ -569,9 +573,9 @@ T = SHA-256(
 | `shared/devicesec/codec.go:22` `Version` | `3` | 拆为 `EnvelopeVersion = 3`、`StateVersionV3 = 3`、`StateVersionPQ = 4` | 信封头保持 3，状态区分经典 3 与 PQ 4 |
 | `shared/devicesec/codec.go:25` `MaxStateBytes` | `64 << 10` (64 KiB) | `256 << 10` (256 KiB) | 128 成员全量 PQ `Grant`（128 × ~1.2 KB ≈ 155 KB）+ Core（~18 KB）+ 双签与双 PQ 公钥（~7.3 KB）≈ 181 KB；`MaxStateBytes` 同时也是 `PutSecurityState` 单态与 `RecoveryStatement` 上限 |
 | `shared/devicesec/codec.go:26` `MaxHeaderBytes` | `1024` | **`1024`（不变）** | 业务信封头热路径零变化 |
-| `shared/devicesec/codec.go:33` `MaxPairStates` | `256` | **`256`（不变）** | 配合 DEFLATE 压缩与无 Grant 历史状态，10–128 成员仍可达 230–256 态 |
-| `shared/devicesec/codec.go:34` `MaxPairChainBytes` | `800 << 10` (800 KiB) | `4 << 20` (4 MiB，**解压后上限**) | 实测 128 成员 256 态解压后约 4.12 MiB（压缩后 971 KiB < 1 MiB）；按解压后 4 MiB 限流防炸弹 |
-| `shared/devicesec/lease.go:41, 45, 46` `ParseLease` 硬编码 | 总长 `256`、body `128`、sig `64` | 经典保持原值；PQ 租约总长 `4096`、body `160`、Ed sig `64`、PQ sig `3309` | PQ 租约含 3309 B ML-DSA-65 签名，总长约 3.5 KB |
+| `shared/devicesec/codec.go:33` `MaxPairStates` | `256` | **`256`（不变）** | 配合 DEFLATE 压缩与无 Grant 历史状态，64 成员及以下可达 256 态；128 成员受 `MaxPairChainBytes` 限制最多 250 态（见 5.4） |
+| `shared/devicesec/codec.go:34` `MaxPairChainBytes` | `800 << 10` (800 KiB) | `4 << 20` (4 MiB，**解压后上限**) | 按解压后 4 MiB 限流防炸弹；实测 128 成员 256 态解压后 4.12 MiB 超出该上限，128 成员时最多可配对 250 态（见 5.4） |
+| `shared/devicesec/lease.go:41, 45, 46` `ParseLease` 硬编码 | 总长 `256`、body `128`、sig `64` | 经典保持原值；PQ 租约解析上限：总长 `4096`、body `160`、Ed sig `64`、PQ sig `3309` | PQ 租约 body 实际 92 B，含 3309 B ML-DSA-65 签名后总长约 3.5 KB |
 | `shared/devicesec/approval.go:68` `VerifyPairApproval` | `len(raw) > 1024` | `raw` 保持 `1024`；新增独立 `pqSig` 参数校验 `len == 3309` | `PairApproval` proto 本体不变，仅附加独立 3309 B 签名 |
 | `clientcore/security/store_codec.go:29` `maxStoreBlobBytes` | `2 << 20` (2 MiB) | `6 << 20` (6 MiB) | 本地持久化全链最多 256 条 PQ 状态（无多余 Grant，约 1.3–4.1 MiB）+ 租约与扩展尾段 |
 | `clientcore/security/store_codec.go:359, 584` `Lease` 读取上限 | `br.lp(512)` | `br.lp(4096)` | 容纳 3.5 KB PQ 租约 |
@@ -602,7 +606,7 @@ T = SHA-256(
 **首屏加载与 Service Worker 影响评估**：
 - **冷启动 / 新版本发布首次加载**：`web/vite.config.ts` 将 `core.wasm` 拆分为两个 ≤16 MiB 的内容哈希分片并行下载并走 `WebAssembly.instantiateStreaming`。实际经 CDN（brotli q11）多下载约 **+300 KiB**（在 4G / 家庭宽带下约增加数十毫秒，且首屏静态壳 HTML/CSS/JS 不受影响）。
 - **日常热启动**：网页版将内容哈希分片缓存在浏览器 `SHELL_CACHE` 中，热启动 **0 字节网络增量**；wasm 模块体积增加 +4.9%（`29.7 MiB -> 31.1 MiB`），浏览器流式编译耗时变化待实测确认。
-- **Service Worker 推送唤醒（`web/src/sw-notify.ts`）**：推送解密热路径零变更，SW 从本地 `SHELL_CACHE` 命中缓存且不触发任何 ML-KEM/ML-DSA 运算，无网络增量。
+- **Service Worker 推送唤醒（`web/src/sw-notify.ts`）**：推送解密热路径零变更，SW 从本地 `SHELL_CACHE` 命中缓存且不加载 ML-DSA 私钥；ML-KEM 种子只在核心确需混合运算时才解封（v3 账户不解），无网络增量。
 
 ### 10.3 运行时计算开销预算
 
@@ -625,7 +629,7 @@ T = SHA-256(
    - `PQ State` 裁剪 `Grants`（全量 vs 仅本设备 1 条 vs 0 条历史态）后 `State.Hash()` 与双签保持字节级一致；
    - `PQ LeaseCertificate`、`PQ RecoveryStatement`、`PairApproval`、`MachineReplacementProof` 编码与双签往返测试；
    - `ExportOnly` 混合 HPKE `BuildGrantWithWrapKey` / `OpenGrantWithWrapKey` 确定性向量（含 `ContentSecret` 边界测试）；
-   - `peerwire.NewCodec` 叠加 `psk` 前后的密文不互通性与往返测试；
+   - `peerwire.NewCodec` 叠加 `psk` 前后的密文不互通性与往返测试，以及 PQ 缺 `psk`、经典带 `psk` 报错；
    - `recovery_code.go` `0b0000` 与 `0b0001` 编解码、HKDF 双派生测试；
    - `store_codec.go` 四种 `PersistedRecord` 组合（无尾段 / 仅尾段 1 / `u32(0)` + 尾段 2 / 尾段 1 + 尾段 2）往返测试。
 2. **必测负向用例（确认移除对应校验代码时会失败）**：
@@ -637,7 +641,7 @@ T = SHA-256(
    - **配对 SAS 与 `e2e.Version` 负向**：篡改 `commit_I`、`trustBytes`、`r_I`、`r_J`、`pk_I`、`enc` 或任一设备长期公钥导致 SAS 不一致或 `Reveal` 验承诺失败；模拟中间人 `M` 在得知 `r_I, r_J` 后修改 `enc`（令两端 `enc` 不一致），验证 `SAS_I != SAS_J`；向 PQ 配对注入 `e2e.Version = 1` 信封被拒绝；8 位手输码场景下中间人替换 `pk_I'` 或 `enc'` 后无法在已知双方随机数时构造相同 SAS。
    - **不可逆操作双签缺失/篡改**：PQ 账户下 `DeleteAccount`、`DeleteMachineRecords`、`RegisterDevice`、`ApprovePairing`、`MachineReplacementProof` 缺少 `pq_signature` 或篡改任一字节均被拒绝。
    - **`VerifyTransition` 边缘**：`3 -> 4` 附带 `RecoveryStatement`、漏填 `PrevSecret`、未轮换 `RecoveryEd`、成员增删均被拒绝；`4 -> 4` 下 `existingRepair` 同时更换 `XPublic` 与 `MLKemPubHash` 被正确计为单次 `rotated=1` 并通过。
-   - **旧中继协商**：模拟中继返回 `Unimplemented` / HTTP `404` 且 `pq_state_supported=false`，验证设备停止重试且升级卡准确展示「中继未升级」原因。
+   - **旧中继协商**：模拟中继返回 `Unimplemented` 且 `pq_state_supported=false`，验证设备停止重试、网络代次变化后重新探测，且升级卡准确展示「中继未升级」原因；`NotFound` 不被当作不支持。
    - **本地存储损坏**：`PersistedRecord` 仅有 `u32(0)` 却无尾段 2、或尾段 2 带未知版本号时返回 `errStoreCorrupt`。
 
 ### 11.2 端到端与冻结快照回归策略
@@ -653,7 +657,7 @@ T = SHA-256(
 |---|---|---|
 | **Proto 与金样** | `proto/remoteagent/v1/{relay,remote,local}.proto`、`gen/**`、`ios/RemoteAgentCore/Sources/RAProto/**`、`web/src/gen/**`、`internal/relayproto/**` | 按第 3.7 节加 additive 字段与 `PutDevicePQKeys` RPC；更新指纹金样（`Relay-Impact: additive`） |
 | **共享安全协议** | `shared/devicesec/{codec,state,hpke,lease,recovery,approval,envelope,proto,unpack}.go` | 拆 `Version` 常量；PQ Core (`ContentCommit`) / State / Lease / Recovery / Approval 编解码与双签；`BuildGrantWithWrapKey` / `OpenGrantWithWrapKey`；`VerifyTransition` `3->4` 分支与 `MLKemPubHash` 轮换；`DeflateBounded` |
-| **点对点传输加密** | `shared/peerwire/codec.go` | `NewCodec(..., psk)`，四处 `KDF` 调用在 PQ 下使用 `shared \|\| psk` |
+| **点对点传输加密** | `shared/peerwire/codec.go` | `NewCodec(..., pq, psk)`，四处 `KDF` 调用在 PQ 下使用 `shared \|\| psk`；PQ 缺 `psk` 报错 |
 | **配对加密信封** | `internal/e2e/{e2e,pair}.go` | 新增 `VersionPQ = 2`、`sealWithNonce` 对 v2 启用 `COMPRESSION_DEFLATE`、PQ 临时混合 KEM 与 Commit-Reveal SAS 辅助 |
 | **中继服务端** | `internal/server/{server,services,security_state,security_lease,pairing,recovery,account_delete,enrollment,directory}.go` + SQLite 迁移 | 原地加列；接受 v3/PQ 状态并禁 `4->3`；按设备裁剪 `Grants`；`PutDevicePQKeys`（含 `pq_bind_seq` 单调性）；`ListDevices(include_pq_keys)` + `pq_state_supported`；`e2e.Version ∈ {1,2}`；`DeleteAccount` & `DeleteMachineRecords` 双签；PQ 配对转发 |
 | **daemon** | `internal/deviceauth/{endpoint,pair,client}.go`、peerwire 调用点 | `storageVersion = 4` 原地加列 `mlkem_seed` / `pq_bind_seq`；自动生成并上报 `pq-bind`；`Unimplemented` 退避；安装 PQ 状态自检 `MLKemPubHash` 与 `ContentCommit`；支持 PQ 配对与 `peerwire` `psk` |
