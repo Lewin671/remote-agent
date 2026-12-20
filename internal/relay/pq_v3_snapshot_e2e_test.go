@@ -38,6 +38,36 @@ var updateV3Snapshot = flag.Bool("update-v3-snapshot", false, "regenerate frozen
 
 const frozenV3SnapshotDir = "testdata/pq_v3_snapshot"
 
+// relayPQTables are the tables the relay adds in place for post-quantum state;
+// a frozen v3 relay database has none of them.
+var relayPQTables = []string{"device_pq_keys", "pairing_admission_pq", "security_recovery_pq"}
+
+func sqliteTables(t *testing.T, path string) map[string]bool {
+	t.Helper()
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	rows, err := db.Query(`SELECT name FROM sqlite_master WHERE type = 'table'`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	tables := map[string]bool{}
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			t.Fatal(err)
+		}
+		tables[name] = true
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	return tables
+}
+
 type frozenV3Manifest struct {
 	AccountID           string `json:"account_id"`
 	AccountPublicKeyHex string `json:"account_public_key_hex"`
@@ -339,6 +369,21 @@ func writeFrozenV3Snapshot(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// A real v3 relay database predates the PQ tables; the upgrade test must
+	// see them created in place, so the fixture must not contain them.
+	rdb, err := sql.Open("sqlite", relayDB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, table := range relayPQTables {
+		if _, err := rdb.Exec(`DROP TABLE IF EXISTS ` + table); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := rdb.Close(); err != nil {
+		t.Fatal(err)
+	}
+
 	flattenSQLite(t, relayDB)
 	flattenSQLite(t, daemonDB)
 
@@ -461,11 +506,24 @@ func TestFrozenV3SnapshotPQUpgrade(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// The frozen relay predates the PQ tables: opening it must create them in place.
+	before := sqliteTables(t, relayDB)
+	for _, table := range relayPQTables {
+		if before[table] {
+			t.Fatalf("frozen relay fixture already has %s; it must predate the PQ tables", table)
+		}
+	}
 	srv, err := server.New(server.Config{DBPath: relayDB, SetupToken: "fixture-setup-token"})
 	if err != nil {
 		t.Fatalf("open frozen relay.db: %v", err)
 	}
 	defer srv.Close()
+	after := sqliteTables(t, relayDB)
+	for _, table := range relayPQTables {
+		if !after[table] {
+			t.Fatalf("opening the frozen relay did not create %s in place", table)
+		}
+	}
 
 	joinedCh := make(chan struct{}, 1)
 	hs := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -479,8 +537,7 @@ func TestFrozenV3SnapshotPQUpgrade(t *testing.T) {
 	}))
 	defer hs.Close()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
+	ctx := t.Context()
 
 	// 1. Open frozen daemon security-v4.db in-place (pre-PQ, missing security_pq table).
 	ep, err := deviceauth.OpenEndpoint(daemonDB)
