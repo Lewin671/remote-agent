@@ -692,7 +692,7 @@ func EvaluatePendingOpDiscard(p *corev1.SecurityPendingOpSummary) (canDiscard bo
 			return false, false
 		}
 		act := security.SummaryOpAction(p)
-		if (act == security.PendingOpActionRecovery || act == security.PendingOpActionUpgradePQ) && p.CodeSaved {
+		if act == security.PendingOpActionRecovery && p.CodeSaved {
 			return false, false
 		}
 		return true, false

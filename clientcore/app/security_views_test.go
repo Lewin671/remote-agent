@@ -1192,6 +1192,19 @@ func TestPendingOpDiscardMatrixAndWorkflowConsistency(t *testing.T) {
 			wantConfirm: false,
 		},
 		{
+			name:             "pq_upgrade_prepared_unsigned_code_saved_discardable",
+			persisted:        security.PersistedOperation{ID: "op-5b", Revision: 1, Kind: security.PendingOpKindState, Action: security.PendingOpActionUpgradePQ, Phase: security.PendingOpPhasePrepared, CodeSaved: true},
+			wantDiscard:      true,
+			wantConfirm:      false,
+			wantDiscardLabel: text.KeySecurityAbandonUnpublishedRecoveryCode,
+		},
+		{
+			name:        "pq_upgrade_prepared_signed_not_discardable",
+			persisted:   security.PersistedOperation{ID: "op-5c", Revision: 1, Kind: security.PendingOpKindState, Action: security.PendingOpActionUpgradePQ, Phase: security.PendingOpPhasePrepared, Signed: []byte{1}, CodeSaved: true},
+			wantDiscard: false,
+			wantConfirm: false,
+		},
+		{
 			name:             "state_change_prepared_unsigned_discardable",
 			persisted:        security.PersistedOperation{ID: "op-7", Revision: 1, Kind: security.PendingOpKindState, Action: security.PendingOpActionRemove, Phase: security.PendingOpPhasePrepared},
 			wantDiscard:      true,

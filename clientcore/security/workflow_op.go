@@ -1520,7 +1520,7 @@ func (t *discardPendingTask) step(e *Engine, ev *secEvent) error {
 			e.discardCandidatePair(op.Create.EdSlot, op.Create.XSlot)
 			e.discardCandidatePQ(op.Create.MLKemSlot, op.Create.MLDSASlot)
 		}
-	case op.Kind == PendingOpKindState && op.Phase == PendingOpPhasePrepared && len(op.Signed) == 0 && !((op.Action == PendingOpActionRecovery || op.Action == PendingOpActionUpgradePQ) && op.CodeSaved):
+	case op.Kind == PendingOpKindState && op.Phase == PendingOpPhasePrepared && len(op.Signed) == 0 && !(op.Action == PendingOpActionRecovery && op.CodeSaved):
 	case op.Kind == PendingOpKindRecovery && op.Phase == PendingOpPhasePrepared && len(op.Signed) == 0:
 		if op.Recovery != nil {
 			e.discardCandidatePair(op.Recovery.EdSlot, op.Recovery.XSlot)
