@@ -12,6 +12,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"flag"
 	"os"
 	"path/filepath"
@@ -1106,5 +1107,26 @@ func TestFrozenV3ClientRecordInPlacePQUpgrade(t *testing.T) {
 	boot2 := h2.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
 	if !boot2.Ok || !boot2.Status.PqEnabled || boot2.Status.HeadEpoch != 3 || !boot2.Status.IsAuthority {
 		t.Fatalf("reboot after in-place PQ upgrade failed: %+v", boot2)
+	}
+}
+
+func TestIsUnimplementedRPC(t *testing.T) {
+	withDetail := &v1.RelayErrorDetail{Reason: v1.RelayErrorReason_RELAY_ERROR_REASON_UNSPECIFIED}
+	for name, tc := range map[string]struct {
+		err  error
+		want bool
+	}{
+		"unimplemented":            {&rpcError{code: ConnectCodeUnimplemented}, true},
+		"bare not found":           {&rpcError{code: connectCodeNotFound}, true},
+		"old relay unknown method": {oldRelayUnknownMethodError(), true},
+		"not found with detail":    {&rpcError{code: connectCodeNotFound, detail: withDetail}, false},
+		"unavailable":              {&rpcError{code: connectCodeUnavailable}, false},
+		"not an rpc error":         {errors.New("boom"), false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if got := isUnimplementedRPC(tc.err); got != tc.want {
+				t.Fatalf("isUnimplementedRPC = %v, want %v", got, tc.want)
+			}
+		})
 	}
 }

@@ -7,6 +7,9 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"slices"
 	"sync"
 
@@ -307,7 +310,7 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 
 	case corev1.RelayRpcMethod_RELAY_RPC_METHOD_PUT_DEVICE_PQ_KEYS:
 		if r.pqUnsupported {
-			return nil, &rpcError{code: ConnectCodeUnimplemented, msg: "unimplemented"}
+			return nil, oldRelayUnknownMethodError()
 		}
 		devID, acctID, aErr := r.auth(token)
 		if aErr != nil {
@@ -1059,4 +1062,18 @@ func readVarintField(b []byte, field int32) uint64 {
 		b = b[m:]
 	}
 	return 0
+}
+
+// oldRelayUnknownMethodError is what a relay built before PutDevicePQKeys
+// existed answers: the generated Connect handler passes an unregistered path to
+// http.NotFound, a plain-text 404, which the client maps to NotFound with no
+// relay error details.
+func oldRelayUnknownMethodError() *rpcError {
+	rec := httptest.NewRecorder()
+	http.NotFound(rec, httptest.NewRequest(http.MethodPost, "/remoteagent.v1.RelayService/PutDevicePQKeys", nil))
+	res := rec.Result()
+	body, _ := io.ReadAll(res.Body)
+	_ = res.Body.Close()
+	code, msg, details := ParseConnectErrorBody(int32(res.StatusCode), res.Header.Get("Content-Type"), body, "")
+	return &rpcError{code: code, msg: msg, detail: ParseRelayErrorDetail(details)}
 }

@@ -37,12 +37,17 @@ func (e *Engine) PQReadiness() PQReadinessInfo {
 	return out
 }
 
-// isUnimplementedRPC reports whether the relay does not serve the RPC at all.
-// Only Unimplemented says so; any other failure may be transient and must not
-// mark the relay as lacking PQ support.
+// isUnimplementedRPC reports whether the relay does not serve the RPC at all:
+// either Unimplemented, or a bare NotFound without relay error details (an
+// older relay answers an unregistered method with the generated handler's
+// http.NotFound, which maps to NotFound). A NotFound carrying relay details is
+// an ordinary application error and says nothing about PQ support.
 func isUnimplementedRPC(err error) bool {
 	re := asRpcError(err)
-	return re != nil && re.code == ConnectCodeUnimplemented
+	if re == nil {
+		return false
+	}
+	return re.code == ConnectCodeUnimplemented || (re.code == connectCodeNotFound && re.detail == nil)
 }
 
 // reprobeRelayPQ forgets a remembered "relay has no PQ support" verdict so the

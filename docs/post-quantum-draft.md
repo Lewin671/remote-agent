@@ -478,7 +478,7 @@ T = SHA-256(
 
 针对自部署旧中继尚未升级的场景：
 1. `ListDevicesResponse` 新增 `bool pq_state_supported = 3;`。新中继固定返回 `true`；旧中继不认识该字段，proto 解码默认 `false`。
-2. 设备调用 `PutDevicePQKeys` 时，**只有**中继返回 `Unimplemented` 才判定「中继不支持 PQ」（`NotFound` 等其他失败可能是暂时的，不下此结论）；此后客户端与 daemon 停止重试，直到网络代次（`network_generation`）变化或重新建立连接后才重新探测一次（避免无限重试风暴）。
+2. 设备调用 `PutDevicePQKeys` 时，中继返回 `Unimplemented`，或返回不带中继错误详情的 `NotFound` 时，判定「中继不支持 PQ」（旧中继对未注册的方法由生成的 Connect 处理器回 `http.NotFound`，即 HTTP 404，客户端映射为 `NotFound`；新中继的应用层 `NotFound` 一定带错误详情，不下此结论；其他失败可能是暂时的，同样不下此结论）；客户端与 daemon 判定一致；此后客户端与 daemon 停止重试，直到网络代次（`network_generation`）变化或重新建立连接后才重新探测一次（避免无限重试风暴）。
 3. 管理端升级卡的「就绪」判定同时要求：
    - `pq_state_supported == true`（否则卡片置灰并提示「中继尚未升级到支持抗量子加密的版本」）；
    - 当前账户所有在线/成员设备均已上报合法自签的 `mlkem_public_key`（离线未升级设备列在未就绪列表中，允许管理端在卡片内直接触发移除）；
@@ -641,7 +641,7 @@ T = SHA-256(
    - **配对 SAS 与 `e2e.Version` 负向**：篡改 `commit_I`、`trustBytes`、`r_I`、`r_J`、`pk_I`、`enc` 或任一设备长期公钥导致 SAS 不一致或 `Reveal` 验承诺失败；模拟中间人 `M` 在得知 `r_I, r_J` 后修改 `enc`（令两端 `enc` 不一致），验证 `SAS_I != SAS_J`；向 PQ 配对注入 `e2e.Version = 1` 信封被拒绝；8 位手输码场景下中间人替换 `pk_I'` 或 `enc'` 后无法在已知双方随机数时构造相同 SAS。
    - **不可逆操作双签缺失/篡改**：PQ 账户下 `DeleteAccount`、`DeleteMachineRecords`、`RegisterDevice`、`ApprovePairing`、`MachineReplacementProof` 缺少 `pq_signature` 或篡改任一字节均被拒绝。
    - **`VerifyTransition` 边缘**：`3 -> 4` 附带 `RecoveryStatement`、漏填 `PrevSecret`、未轮换 `RecoveryEd`、成员增删均被拒绝；`4 -> 4` 下 `existingRepair` 同时更换 `XPublic` 与 `MLKemPubHash` 被正确计为单次 `rotated=1` 并通过。
-   - **旧中继协商**：模拟中继返回 `Unimplemented` 且 `pq_state_supported=false`，验证设备停止重试、网络代次变化后重新探测，且升级卡准确展示「中继未升级」原因；`NotFound` 不被当作不支持。
+   - **旧中继协商**：模拟中继按旧中继的真实响应（未注册方法的 HTTP 404，映射为不带错误详情的 `NotFound`）应答且 `pq_state_supported=false`，验证设备停止重试、网络代次变化后重新探测，且升级卡准确展示「中继未升级」原因；带中继错误详情的 `NotFound` 不被当作不支持。
    - **本地存储损坏**：`PersistedRecord` 仅有 `u32(0)` 却无尾段 2、或尾段 2 带未知版本号时返回 `errStoreCorrupt`。
 
 ### 11.2 端到端与冻结快照回归策略
@@ -660,7 +660,7 @@ T = SHA-256(
 | **点对点传输加密** | `shared/peerwire/codec.go` | `NewCodec(..., pq, psk)`，四处 `KDF` 调用在 PQ 下使用 `shared \|\| psk`；PQ 缺 `psk` 报错 |
 | **配对加密信封** | `internal/e2e/{e2e,pair}.go` | 新增 `VersionPQ = 2`、`sealWithNonce` 对 v2 启用 `COMPRESSION_DEFLATE`、PQ 临时混合 KEM 与 Commit-Reveal SAS 辅助 |
 | **中继服务端** | `internal/server/{server,services,security_state,security_lease,pairing,recovery,account_delete,enrollment,directory}.go` + SQLite 迁移 | 原地加列；接受 v3/PQ 状态并禁 `4->3`；按设备裁剪 `Grants`；`PutDevicePQKeys`（含 `pq_bind_seq` 单调性）；`ListDevices(include_pq_keys)` + `pq_state_supported`；`e2e.Version ∈ {1,2}`；`DeleteAccount` & `DeleteMachineRecords` 双签；PQ 配对转发 |
-| **daemon** | `internal/deviceauth/{endpoint,pair,client}.go`、peerwire 调用点 | `storageVersion = 4` 原地加列 `mlkem_seed` / `pq_bind_seq`；自动生成并上报 `pq-bind`；`Unimplemented` 退避；安装 PQ 状态自检 `MLKemPubHash` 与 `ContentCommit`；支持 PQ 配对与 `peerwire` `psk` |
+| **daemon** | `internal/deviceauth/{endpoint,pair,client}.go`、peerwire 调用点 | `storageVersion = 4` 原地加列 `mlkem_seed` / `pq_bind_seq`；自动生成并上报 `pq-bind`；`Unimplemented`（或不带错误详情的 `NotFound`）退避；安装 PQ 状态自检 `MLKemPubHash` 与 `ContentCommit`；支持 PQ 配对与 `peerwire` `psk` |
 | **核心与依赖守卫** | `clientcore/pqverify/`（新）、`clientcore/corebind/crypto.go`、`clientcore/cmd/corewasm/**`、`clientcore/app/deps_test.go` | `circl/sign/mldsa/mldsa65` 网关、`hpke.ExportOnly()` 网关、5 处 `deps_test.go` 调整、`scripts/core/build.sh` WASM 预算更新 |
 | **核心安全状态机与同步** | `clientcore/security/{recovery_code,store_codec,relay_rpc,workflow_notify,engine,pair,upgrade,recovery}.go`、`clientcore/sync/{types,directory,security_wire}.go` | 恢复码版本位与禁回退；`PersistedRecord` 尾段 2；启动「哈希链 + head 验签」；旧中继协商；升级状态机与互斥；`ListDevices` 按需取 PQ 公钥；`DeleteMachineRecords` 双签；`peerwire` `psk` 传入 |
 | **Web 壳与 UI** | `web/src/core/security-executor.ts`、`web/src/core/{runtime,wasm-load}.ts`、设置页「账户安全」升级卡组件 | IndexedDB AES-GCM 封装 ML-KEM / ML-DSA 种子、`ExportOnly` 效果执行、升级卡 UI |
