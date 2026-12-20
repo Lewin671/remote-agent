@@ -43,13 +43,9 @@ func TestPQCryptoGateways(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	hybridPub, err := HPKEHybridPublicKey(mlkemPub, xPriv.PublicKey().Bytes())
-	if err != nil {
-		t.Fatal(err)
-	}
 	info := []byte("ra-pq/grant-hpke\x00corebind")
 	label := []byte("ra-pq/grant-wrap\x00")
-	sealed, err := HPKEHybridExportSeal(hybridPub, nil, info, label)
+	sealed, err := HPKEHybridExportSeal(mlkemPub, xPriv.PublicKey().Bytes(), info, label)
 	if err != nil {
 		t.Fatal(err)
 	}

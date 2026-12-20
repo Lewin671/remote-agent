@@ -77,7 +77,6 @@ export interface CoreWasmApi {
   mlkem768PublicKey(seed: Uint8Array): CoreWasmResult;
   mldsa65PublicKey(seed: Uint8Array): CoreWasmResult;
   mldsa65Sign(seed: Uint8Array, message: Uint8Array, context: string): CoreWasmResult;
-  hpkeHybridPublicKey(mlkemPub: Uint8Array, xPub: Uint8Array): CoreWasmResult;
   hpkeHybridExportSeal(mlkemOrHybridPub: Uint8Array, xPub: Uint8Array, info: Uint8Array, exportLabel: Uint8Array): CoreWasmResult;
   hpkeHybridExportOpenWithDH(
     mlkemSeed: Uint8Array,
@@ -440,10 +439,6 @@ export class RemoteAgentCore {
 
   mldsa65Sign(seed: Uint8Array, message: Uint8Array, context: string): Uint8Array {
     return unwrap(this.api.mldsa65Sign(seed, message, context));
-  }
-
-  hpkeHybridPublicKey(mlkemPub: Uint8Array, xPub: Uint8Array): Uint8Array {
-    return unwrap(this.api.hpkeHybridPublicKey(mlkemPub, xPub));
   }
 
   hpkeHybridExportSeal(mlkemOrHybridPub: Uint8Array, xPub: Uint8Array, info: Uint8Array, exportLabel: Uint8Array): Uint8Array {

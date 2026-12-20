@@ -368,13 +368,6 @@ func main() {
 		return resultBytes(corebind.MLDSA65Sign(seed, bytesFromJS(args[1]), args[2].String()))
 	}))
 
-	api.Set("hpkeHybridPublicKey", js.FuncOf(func(_ js.Value, args []js.Value) any {
-		if len(args) < 2 {
-			return map[string]any{"error": "missing arguments"}
-		}
-		return resultBytes(corebind.HPKEHybridPublicKey(bytesFromJS(args[0]), bytesFromJS(args[1])))
-	}))
-
 	api.Set("hpkeHybridExportSeal", js.FuncOf(func(_ js.Value, args []js.Value) any {
 		if len(args) < 4 {
 			return map[string]any{"error": "missing arguments"}

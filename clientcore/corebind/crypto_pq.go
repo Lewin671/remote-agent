@@ -41,27 +41,6 @@ func MLDSA65Sign(seed, message []byte, context string) ([]byte, error) {
 	return pqverify.SignWithSeed(s, bytes.Clone(message), context)
 }
 
-// HPKEHybridPublicKey validates and builds the 1216-byte MLKEM768-X25519 public key
-// (mlkemPub[1184] || xPub[32]) matching Go stdlib crypto/hpke.MLKEM768X25519().
-func HPKEHybridPublicKey(mlkemPub, xPub []byte) ([]byte, error) {
-	if len(mlkemPub) != mlkem.EncapsulationKeySize768 || len(xPub) != 32 {
-		return nil, errBadPQInput
-	}
-	ek, err := mlkem.NewEncapsulationKey768(bytes.Clone(mlkemPub))
-	if err != nil {
-		return nil, err
-	}
-	xp, err := ecdh.X25519().NewPublicKey(bytes.Clone(xPub))
-	if err != nil {
-		return nil, err
-	}
-	pub, err := hpke.NewHybridPublicKey(ek, xp)
-	if err != nil {
-		return nil, err
-	}
-	return pub.Bytes(), nil
-}
-
 // HPKEHybridExportSeal performs MLKEM768-X25519 / HKDF-SHA256 / ExportOnly encapsulation
 // and returns 1152 bytes: enc[1120] || exportedKey[32].
 // Accepts either a 1216-byte hybrid public key (with xPub empty) or separate (mlkemPub[1184], xPub[32]).
