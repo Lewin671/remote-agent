@@ -1057,6 +1057,9 @@ func NewStateForCoreWithDH(c Core, secret, prevSecret []byte, kemByMember map[st
 // GrantChallenge returns the encapsulated ephemeral public key (enc) and member
 // record needed to compute dh = X25519(device_x, enc) externally for OpenGrantWithDH.
 func (p Pin) GrantChallenge(s State, id string) (enc [32]byte, m Member, err error) {
+	if s.Core.IsPQ() {
+		return enc, m, ErrUntrusted
+	}
 	if err := p.Verify(s); err != nil {
 		return enc, m, err
 	}
@@ -1075,6 +1078,9 @@ func (p Pin) GrantChallenge(s State, id string) (enc [32]byte, m Member, err err
 // OpenGrantWithDH opens id's content grant in s using an externalized KEM shared
 // secret dh = X25519(recipient_priv, g.Enc).
 func (p Pin) OpenGrantWithDH(s State, id string, dh []byte) ([]byte, error) {
+	if s.Core.IsPQ() {
+		return nil, ErrUntrusted
+	}
 	if err := p.Verify(s); err != nil {
 		return nil, err
 	}
@@ -1128,6 +1134,9 @@ func NewStateForCore(c Core, secret, prevSecret []byte, hpke HPKESender) (State,
 
 // OpenGrant returns the content secret sealed to member id in s.
 func (p Pin) OpenGrant(s State, id string, recipient HPKERecipient) ([]byte, error) {
+	if s.Core.IsPQ() {
+		return nil, ErrUntrusted
+	}
 	if err := p.Verify(s); err != nil {
 		return nil, err
 	}
