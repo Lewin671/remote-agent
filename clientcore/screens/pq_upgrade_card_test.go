@@ -35,3 +35,23 @@ func TestPQUpgradeCardUnreadyDeviceCarriesRemoveConfirmation(t *testing.T) {
 		t.Fatalf("a device that cannot be removed carries a confirmation: %+v", d)
 	}
 }
+
+// A successor's offer made before the upgrade carries no PQ keys, so the card
+// must not offer the upgrade while one is outstanding.
+func TestPQUpgradeCardBlockedByOutstandingHandoffOffer(t *testing.T) {
+	vc := SecurityViewContext{
+		SelfDeviceID: "self",
+		Devices: []*world.SyncDevice{
+			{DeviceID: "self", Kind: v1.DeviceKind_DEVICE_KIND_CLIENT, Trusted: true},
+			{DeviceID: "successor", Kind: v1.DeviceKind_DEVICE_KIND_CLIENT, Trusted: true, Meta: &v1.DeviceMeta{HandoffRecoveryEd: make([]byte, 32)}},
+		},
+		PQReadiness: security.PQReadinessInfo{Known: true, RelaySupported: true, ReadyCount: 2, TotalCount: 2},
+	}
+	if card := buildPQUpgradeCard(&SecurityUIState{}, vc, true, false); card.CanStartUpgrade {
+		t.Fatal("upgrade offered while a handoff offer is outstanding")
+	}
+	vc.Devices[1].Meta = &v1.DeviceMeta{}
+	if card := buildPQUpgradeCard(&SecurityUIState{}, vc, true, false); !card.CanStartUpgrade {
+		t.Fatal("upgrade not offered without a handoff offer")
+	}
+}

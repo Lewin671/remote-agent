@@ -1370,6 +1370,7 @@ const KeySecurityPatternsDifferReturnToCodeEntry = "security.patterns_differ_ret
 const KeySecurityPatternsMatchTheNewDeviceConfirmedFirst = "security.patterns_match_the_new_device_confirmed_first"
 const KeySecurityPatternsMatchTrustAndContinue = "security.patterns_match_trust_and_continue"
 const KeySecurityPqUpgradeAction = "security.pq_upgrade_action"
+const KeySecurityPqUpgradeBlockedHandoffOffer = "security.pq_upgrade_blocked_handoff_offer"
 const KeySecurityPqUpgradeBlockedPendingOp = "security.pq_upgrade_blocked_pending_op"
 const KeySecurityPqUpgradeChecking = "security.pq_upgrade_checking"
 const KeySecurityPqUpgradeCompletedNotice = "security.pq_upgrade_completed_notice"

@@ -1121,6 +1121,7 @@ export interface MessageArgs {
   "security.patterns_match_the_new_device_confirmed_first": { [name: string]: never };
   "security.patterns_match_trust_and_continue": { [name: string]: never };
   "security.pq_upgrade_action": { [name: string]: never };
+  "security.pq_upgrade_blocked_handoff_offer": { [name: string]: never };
   "security.pq_upgrade_blocked_pending_op": { [name: string]: never };
   "security.pq_upgrade_checking": { [name: string]: never };
   "security.pq_upgrade_completed_notice": { [name: string]: never };
@@ -3438,6 +3439,7 @@ export const defaultMessages = {
   "security.patterns_match_the_new_device_confirmed_first": "图案一致，新设备已先确认",
   "security.patterns_match_trust_and_continue": "图案一致，信任并继续",
   "security.pq_upgrade_action": "升级到抗量子加密",
+  "security.pq_upgrade_blocked_handoff_offer": "有设备正在等待接管管理权。请先完成或撤回这次交接，再升级到抗量子加密。",
   "security.pq_upgrade_blocked_pending_op": "请先完成或清理当前未完成的安全操作，再升级到抗量子加密。",
   "security.pq_upgrade_checking": "正在检查设备与中继的抗量子支持状态…",
   "security.pq_upgrade_completed_notice": "已升级到抗量子加密，新恢复码已生效，旧恢复码已作废。",

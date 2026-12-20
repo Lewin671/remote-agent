@@ -749,6 +749,34 @@ func TestPQHandoffTakesSuccessorMLDSAKeyFromItsOffer(t *testing.T) {
 	}
 }
 
+// TestPQUpgradeRefusedWhileHandoffOfferOutstanding: an offer published before
+// the upgrade has no PQ keys, so the authority must not upgrade over it.
+func TestPQUpgradeRefusedWhileHandoffOfferOutstanding(t *testing.T) {
+	relay := newFakeRelay(1_700_000_000_000)
+	fix := seedV3AccountFixture(t, relay, 0x50)
+	a := attachV3Harness(t, relay, 0x51, fix.authEd, fix.authX, fix.authRecord)
+	b := attachV3Harness(t, relay, 0x52, fix.memberEd, fix.memberX, fix.memRecord)
+	for _, h := range []*fakeClientHarness{a, b} {
+		_ = h.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+		_ = h.runAction(WorkflowRequest{Kind: WorkflowSyncNow})
+	}
+	if rem := a.runAction(WorkflowRequest{Kind: WorkflowRemoveDevice, DeviceID: fix.machID}); !rem.Ok {
+		t.Fatalf("RemoveDevice(unready machine) failed: %+v", rem)
+	}
+	if prep := b.runAction(WorkflowRequest{Kind: WorkflowPrepareHandoffCode, StoragePersisted: true}); !prep.Ok {
+		t.Fatalf("PrepareHandoffCode failed: %+v", prep)
+	}
+	if pub := b.runAction(WorkflowRequest{Kind: WorkflowPublishHandoffOffer}); !pub.Ok {
+		t.Fatalf("PublishHandoffOffer failed: %+v", pub)
+	}
+	if cands := a.runAction(WorkflowRequest{Kind: WorkflowListHandoffCandidates}); !cands.Ok || len(cands.HandoffCandidates) != 1 {
+		t.Fatalf("authority does not see the offer: %+v", cands)
+	}
+	if prep := a.runAction(WorkflowRequest{Kind: WorkflowPreparePQUpgrade}); prep.Ok {
+		t.Fatal("PreparePQUpgrade accepted while a handoff offer is outstanding")
+	}
+}
+
 // TestPQPairingSASIgnoresRelayChangesAfterReveal has a hostile relay rewrite the
 // pairing fields it echoes once the initiator has revealed r_I. The initiator
 // derives its SAS from what it saw when the joiner joined, and the joiner from

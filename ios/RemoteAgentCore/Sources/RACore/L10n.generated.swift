@@ -1257,6 +1257,7 @@ public enum L10n {
     public static func securityPatternsMatchTheNewDeviceConfirmedFirst(locale: String = MessageLocale.current) -> String { f("security_patterns_match_the_new_device_confirmed_first", locale) }
     public static func securityPatternsMatchTrustAndContinue(locale: String = MessageLocale.current) -> String { f("security_patterns_match_trust_and_continue", locale) }
     public static func securityPqUpgradeAction(locale: String = MessageLocale.current) -> String { f("security_pq_upgrade_action", locale) }
+    public static func securityPqUpgradeBlockedHandoffOffer(locale: String = MessageLocale.current) -> String { f("security_pq_upgrade_blocked_handoff_offer", locale) }
     public static func securityPqUpgradeBlockedPendingOp(locale: String = MessageLocale.current) -> String { f("security_pq_upgrade_blocked_pending_op", locale) }
     public static func securityPqUpgradeChecking(locale: String = MessageLocale.current) -> String { f("security_pq_upgrade_checking", locale) }
     public static func securityPqUpgradeCompletedNotice(locale: String = MessageLocale.current) -> String { f("security_pq_upgrade_completed_notice", locale) }
@@ -3349,6 +3350,7 @@ public enum L10nMessage {
     public static func securityPatternsMatchTheNewDeviceConfirmedFirst() -> LocalizedMessage { .init(key: "security_patterns_match_the_new_device_confirmed_first") }
     public static func securityPatternsMatchTrustAndContinue() -> LocalizedMessage { .init(key: "security_patterns_match_trust_and_continue") }
     public static func securityPqUpgradeAction() -> LocalizedMessage { .init(key: "security_pq_upgrade_action") }
+    public static func securityPqUpgradeBlockedHandoffOffer() -> LocalizedMessage { .init(key: "security_pq_upgrade_blocked_handoff_offer") }
     public static func securityPqUpgradeBlockedPendingOp() -> LocalizedMessage { .init(key: "security_pq_upgrade_blocked_pending_op") }
     public static func securityPqUpgradeChecking() -> LocalizedMessage { .init(key: "security_pq_upgrade_checking") }
     public static func securityPqUpgradeCompletedNotice() -> LocalizedMessage { .init(key: "security_pq_upgrade_completed_notice") }
@@ -4632,11 +4634,12 @@ security.pairing_canceled,security.pairing_code
 security.pairing_delivery_expired_explicitly_remove_the_unfinished_candidate_before
 security.pairing_expired_or_was_canceled,security.pairing_was_canceled_explicitly_remove_the_unfinished_candidate_before
 security.patterns_differ_return_to_code_entry,security.patterns_match_the_new_device_confirmed_first
-security.patterns_match_trust_and_continue,security.pq_upgrade_action,security.pq_upgrade_blocked_pending_op
-security.pq_upgrade_checking,security.pq_upgrade_completed_notice,security.pq_upgrade_confirm_publish
-security.pq_upgrade_enabled,security.pq_upgrade_ready,security.pq_upgrade_relay_unsupported,security.pq_upgrade_title
-security.prepare_recovery,security.processing,security.publishing,security.qr_code_for_adding_a_device,security.re_enter
-security.reading,security.recover_management_with_a_recovery_code,security.recovery_code
+security.patterns_match_trust_and_continue,security.pq_upgrade_action,security.pq_upgrade_blocked_handoff_offer
+security.pq_upgrade_blocked_pending_op,security.pq_upgrade_checking,security.pq_upgrade_completed_notice
+security.pq_upgrade_confirm_publish,security.pq_upgrade_enabled,security.pq_upgrade_ready
+security.pq_upgrade_relay_unsupported,security.pq_upgrade_title,security.prepare_recovery,security.processing
+security.publishing,security.qr_code_for_adding_a_device,security.re_enter,security.reading
+security.recover_management_with_a_recovery_code,security.recovery_code
 security.recovery_code_for_restoring_public_information
 security.recovery_code_saved_and_confirmed_waiting_for_the_current
 security.recovery_code_updated_the_previous_code_and_pending_recovery,security.recovery_new_code_save_and_veto_notice

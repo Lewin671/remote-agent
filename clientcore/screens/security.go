@@ -893,6 +893,17 @@ func buildAccountSecurityPendingOp(p *corev1.SecurityPendingOpSummary, busy bool
 	return out
 }
 
+// hasHandoffOffer reports whether another trusted client has a management
+// handoff offer outstanding.
+func hasHandoffOffer(vc SecurityViewContext) bool {
+	for _, d := range vc.Devices {
+		if d != nil && d.Trusted && d.DeviceID != vc.SelfDeviceID && d.Meta != nil && len(d.Meta.HandoffRecoveryEd) == 32 {
+			return true
+		}
+	}
+	return false
+}
+
 func buildPQUpgradeCard(ui *SecurityUIState, vc SecurityViewContext, isManager, hasPendingOp bool) *corev1.PqUpgradeCardView {
 	if !isManager || vc.IsDemo {
 		return nil
@@ -965,6 +976,9 @@ func buildPQUpgradeCard(ui *SecurityUIState, vc SecurityViewContext, isManager, 
 	switch {
 	case hasPendingOp:
 		card.StatusText = text.Msg(text.KeySecurityPqUpgradeBlockedPendingOp)
+	case hasHandoffOffer(vc):
+		// A successor's offer made before the upgrade carries no PQ keys.
+		card.StatusText = text.Msg(text.KeySecurityPqUpgradeBlockedHandoffOffer)
 	case len(r.UnreadyDeviceIDs) > 0:
 		card.StatusText = text.Msg(
 			text.KeySecurityPqUpgradeWaitingDevices,

@@ -1201,6 +1201,7 @@ object UiMessages {
     fun securityPatternsMatchTheNewDeviceConfirmedFirst(): UiMessage = UiMessage("security.patterns_match_the_new_device_confirmed_first")
     fun securityPatternsMatchTrustAndContinue(): UiMessage = UiMessage("security.patterns_match_trust_and_continue")
     fun securityPqUpgradeAction(): UiMessage = UiMessage("security.pq_upgrade_action")
+    fun securityPqUpgradeBlockedHandoffOffer(): UiMessage = UiMessage("security.pq_upgrade_blocked_handoff_offer")
     fun securityPqUpgradeBlockedPendingOp(): UiMessage = UiMessage("security.pq_upgrade_blocked_pending_op")
     fun securityPqUpgradeChecking(): UiMessage = UiMessage("security.pq_upgrade_checking")
     fun securityPqUpgradeCompletedNotice(): UiMessage = UiMessage("security.pq_upgrade_completed_notice")
