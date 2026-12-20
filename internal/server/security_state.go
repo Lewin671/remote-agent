@@ -558,40 +558,18 @@ func (c *clientService) GetSecurityStates(ctx context.Context, req *connect.Requ
 			out.Lease = lease
 		}
 	}
-	// Trim PQ state grants: keep only the caller's single grant on head and on
-	// states immediately before a recovery boundary (where PrevSecret is absent);
-	// strip all grants on all other historical PQ states.
+	// Trim PQ state grants to the caller's own single grant on every state it
+	// is a member of: an offline daemon installing a batch must open its grant on
+	// each new state it belongs to. Other members' grants are never returned
+	// here; zero-grant trimming is only for pairing payloads and recovery context.
 	callerID := ""
 	if d != nil {
 		callerID = d.id
 	}
-	var nextAfterBatch *devicesec.State
-	if n := len(rows); n > 0 && rows[n-1].state.Core.IsPQ() && rows[n-1].epoch < head {
-		var nextRaw []byte
-		if err := t.store.reader.QueryRowContext(ctx, `SELECT state FROM security_states WHERE account_id = ? AND epoch = ?`, t.acct, rows[n-1].epoch+1).Scan(&nextRaw); err == nil {
-			if ns, perr := devicesec.ParseState(nextRaw); perr == nil {
-				nextAfterBatch = &ns
-			}
-		}
-	}
-	for i, r := range rows {
+	for _, r := range rows {
 		raw := r.raw
 		if r.state.Core.IsPQ() {
-			keep := ""
-			if r.epoch == head {
-				keep = callerID
-			} else {
-				var next *devicesec.State
-				if i+1 < len(rows) {
-					next = &rows[i+1].state
-				} else {
-					next = nextAfterBatch
-				}
-				if next != nil && next.Core.ContentEpoch != r.state.Core.ContentEpoch && len(next.PrevSecret) == 0 {
-					keep = callerID
-				}
-			}
-			trimmed, merr := r.state.TrimGrants(keep).MarshalBinary()
+			trimmed, merr := r.state.TrimGrants(callerID).MarshalBinary()
 			if merr != nil {
 				return nil, internal(merr)
 			}

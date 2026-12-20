@@ -8,6 +8,7 @@ import (
 	"time"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"github.com/Lewin671/remote-agent/gen/remoteagent/v1/remoteagentv1connect"
 	"github.com/Lewin671/remote-agent/internal/deviceauth"
 	"github.com/Lewin671/remote-agent/internal/protocol"
 	"github.com/Lewin671/remote-agent/internal/transport"
@@ -447,4 +448,10 @@ func (h *ProbeEchoHarnessForTest) DispatchDirect(ctx context.Context, directUse 
 func (h *ProbeEchoHarnessForTest) OpenResult(t *testing.T, client *deviceauth.Endpoint, rep *pb.ForwardReply) *pb.CommandResult {
 	t.Helper()
 	return openCommandResult(t, client, rep)
+}
+
+// PullSecurityForTest runs the daemon's chain pull against client until the endpoint reaches the relay head.
+func PullSecurityForTest(ctx context.Context, ep *deviceauth.Endpoint, client remoteagentv1connect.ClientServiceClient) (uint64, error) {
+	s := &securitySession{endpoint: ep, client: client, syncNow: make(chan struct{}, 1)}
+	return s.pull(ctx)
 }

@@ -392,7 +392,7 @@ func TestServerPQUpgradeChainGrantsAndDowngradeRejection(t *testing.T) {
 		t.Fatalf("valid 4->4 PutSecurityState failed: %v", err)
 	}
 
-	// 3. GetSecurityStates trims PQ grants: intermediate PQ state has 0 grants, head has only caller's 1 grant.
+	// 3. GetSecurityStates trims every PQ state to the caller's own single grant, so an offline member can open each state it catches up through.
 	res, err := machineAPI.GetSecurityStates(ctx, connect.NewRequest(&pb.GetSecurityStatesRequest{AfterEpoch: head.Core.Epoch - 1, Limit: 8}))
 	if err != nil {
 		t.Fatal(err)
@@ -408,8 +408,8 @@ func TestServerPQUpgradeChainGrantsAndDowngradeRejection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(sPrev.Grants) != 0 {
-		t.Fatalf("historical PQ state kept %d grants, want 0", len(sPrev.Grants))
+	if len(sPrev.Grants) != 1 || sPrev.Grants[0].Recipient != machineID {
+		t.Fatalf("historical PQ state grants = %+v, want single grant for %s", sPrev.Grants, machineID)
 	}
 	if len(sHead.Grants) != 1 || sHead.Grants[0].Recipient != machineID {
 		t.Fatalf("head PQ state grants = %+v, want single grant for %s", sHead.Grants, machineID)
