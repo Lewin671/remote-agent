@@ -1130,3 +1130,82 @@ func TestIsUnimplementedRPC(t *testing.T) {
 		})
 	}
 }
+
+var updatePQSyncFixture = flag.Bool("update-pq-sync-fixture", false, "regenerate clientcore/sync/testdata/pq_client_*")
+
+// TestUpdatePQSyncFixture writes the PQ client records and device keys that the
+// sync engine tests load, since only this package can build a PQ account:
+// pq_client_record.bin is the client's record on a fresh PQ account, and
+// pq_client_record_rotated.bin the same client after a machine was paired and
+// removed again, which moves the head to a new content epoch.
+func TestUpdatePQSyncFixture(t *testing.T) {
+	if !*updatePQSyncFixture {
+		t.Skip("run with -update-pq-sync-fixture to regenerate")
+	}
+	relay := newFakeRelay(1_700_000_000_000)
+	a := newFakeClientHarness(t, relay, 0x70)
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowPrepareCreation, Server: "https://relay.example.com"})
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowConfirmCreationCodeSaved})
+	if res := a.runAction(WorkflowRequest{Kind: WorkflowContinueCreation}); !res.Ok || !a.eng.head.Core.IsPQ() {
+		t.Fatalf("PQ account creation failed: %+v", res)
+	}
+	initial, err := a.eng.wf.record.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	mEd := ed25519.NewKeyFromSeed(bytes.Repeat([]byte{0x77}, 32))
+	mX, _ := ecdh.X25519().NewPrivateKey(bytes.Repeat([]byte{0x78}, 32))
+	mMem, err := devicesec.NewMember(mEd.Public().(ed25519.PublicKey), mX.PublicKey().Bytes(), devicesec.Machine)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pm := a.runAction(WorkflowRequest{Kind: WorkflowStartPairing})
+	fakeMachineJoinPairing(t, relay, pm.Pairing.Code, mMem, 0x79)
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowPollPairing, PairingID: pm.Pairing.PairingId})
+	if app := a.runAction(WorkflowRequest{Kind: WorkflowApprovePairing, PairingID: pm.Pairing.PairingId, SASConfirmed: true}); !app.Ok {
+		t.Fatalf("ApprovePairing failed: %+v", app)
+	}
+	relay.mu.Lock()
+	if pr := relay.pairings[pm.Pairing.PairingId]; pr != nil {
+		pr.state = v1.PairingState_PAIRING_STATE_DELIVERED
+		relay.deviceAcct[mMem.ID] = a.eng.wf.record.Pin.Account
+		relay.devicePubs[mMem.ID] = slices.Clone(mMem.EdPublic[:])
+		relay.devices[mMem.ID] = &v1.Device{Id: mMem.ID, Kind: v1.DeviceKind_DEVICE_KIND_MACHINE}
+		relay.deviceMLKEM[mMem.ID] = slices.Clone(pr.candMLKEM)
+	}
+	relay.mu.Unlock()
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowFinishPairingDelivery, PairingID: pm.Pairing.PairingId})
+	before := a.eng.head.Core.ContentEpoch
+	if rem := a.runAction(WorkflowRequest{Kind: WorkflowRemoveDevice, DeviceID: mMem.ID}); !rem.Ok || a.eng.head.Core.ContentEpoch == before {
+		t.Fatalf("RemoveDevice did not rotate the content key: %+v", rem)
+	}
+	rotated, err := a.eng.wf.record.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	manifest, err := json.MarshalIndent(map[string]any{
+		"now_ms":       relay.nowMs,
+		"ed_seed_hex":  hex.EncodeToString(a.deviceEd.Seed()),
+		"x_priv_hex":   hex.EncodeToString(a.deviceX.Bytes()),
+		"mlkem_dk_hex": hex.EncodeToString(a.deviceMLKEM.Bytes()),
+	}, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join("..", "sync", "testdata")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for name, data := range map[string][]byte{
+		"pq_client_record.bin":         initial,
+		"pq_client_record_rotated.bin": rotated,
+		"pq_client_keys.json":          append(manifest, '\n'),
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}

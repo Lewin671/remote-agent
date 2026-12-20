@@ -6,6 +6,8 @@ import (
 	"crypto/cipher"
 	"crypto/ecdh"
 	"crypto/ed25519"
+	"crypto/hpke"
+	"crypto/mlkem"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/binary"
@@ -33,6 +35,10 @@ type syncTestActor struct {
 	edP  ed25519.PublicKey
 	x    *ecdh.PrivateKey
 	xPub [32]byte
+	// mlkem is the device ML-KEM key; set only for PQ accounts.
+	mlkem *mlkem.DecapsulationKey768
+	// holdAgree makes pumpSecurityEffects leave key-agree effects unanswered.
+	holdAgree bool
 }
 
 func newSyncTestActor(t *testing.T, tag byte) syncTestActor {
@@ -213,6 +219,31 @@ func pumpSecurityEffects(t *testing.T, e *Engine, actor syncTestActor, nowMs int
 			})
 			collect(r)
 		case *corev1.SecurityEffect_SecurityKeyAgree:
+			if actor.holdAgree {
+				continue
+			}
+			if k.SecurityKeyAgree.MlkemKeyKind != corev1.SecurityKeyKind_SECURITY_KEY_KIND_UNSPECIFIED {
+				hybridPriv, err := hpke.NewHybridPrivateKey(actor.mlkem, actor.x)
+				if err != nil {
+					t.Fatal(err)
+				}
+				recip, err := hpke.NewRecipient(k.SecurityKeyAgree.PeerPublic, hybridPriv, hpke.HKDFSHA256(), hpke.ExportOnly(), k.SecurityKeyAgree.Info)
+				if err != nil {
+					t.Fatal(err)
+				}
+				exported, err := recip.Export(string(k.SecurityKeyAgree.ExportLabel), 32)
+				if err != nil {
+					t.Fatal(err)
+				}
+				_, r := e.HandleEvent(&corev1.Event{
+					NowMs: nowMs,
+					Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeyAgreed{
+						SecurityKeyAgreed: &corev1.SecurityKeyAgreedEvent{OpId: k.SecurityKeyAgree.OpId, Shared: exported},
+					}}},
+				})
+				collect(r)
+				continue
+			}
 			peer, err := ecdh.X25519().NewPublicKey(k.SecurityKeyAgree.PeerPublic)
 			if err != nil {
 				t.Fatal(err)

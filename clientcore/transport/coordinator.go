@@ -850,6 +850,10 @@ func (c *Coordinator) OnSecurityRejected(now int64) []CoordEffect {
 	return c.take()
 }
 
+// CodecReady reports whether peer frames can currently be encoded, i.e. the
+// latest security snapshot yielded a codec.
+func (c *Coordinator) CodecReady() bool { return c.codec != nil }
+
 func (c *Coordinator) rebuildCodec() {
 	if !c.hasSnap || c.snap.Account == "" || c.snap.Epoch == 0 {
 		c.codec = nil
