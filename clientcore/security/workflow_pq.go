@@ -37,15 +37,20 @@ func (e *Engine) PQReadiness() PQReadinessInfo {
 	return out
 }
 
-func isLegacyUnimplementedRPC(err error) bool {
+// isUnimplementedRPC reports whether the relay does not serve the RPC at all.
+// Only Unimplemented says so; any other failure may be transient and must not
+// mark the relay as lacking PQ support.
+func isUnimplementedRPC(err error) bool {
 	re := asRpcError(err)
-	if re == nil {
-		return false
+	return re != nil && re.code == ConnectCodeUnimplemented
+}
+
+// reprobeRelayPQ forgets a remembered "relay has no PQ support" verdict so the
+// next sync asks again; called when the network generation changes.
+func (e *Engine) reprobeRelayPQ() {
+	if e.wf != nil {
+		e.wf.relayPQUnsupported = false
 	}
-	if re.code == ConnectCodeUnimplemented {
-		return true
-	}
-	return re.code == connectCodeNotFound && re.detail == nil
 }
 
 // verifyDevicePQBinding checks a device's PQ public keys from ListDevices against
@@ -274,7 +279,7 @@ func (t *ensurePQKeysTask) finish(e *Engine) {
 }
 
 func (t *ensurePQKeysTask) onError(e *Engine, err error) {
-	if isLegacyUnimplementedRPC(err) && e.wf != nil {
+	if isUnimplementedRPC(err) && e.wf != nil {
 		e.wf.relayPQUnsupported = true
 	}
 	if e.wf != nil {

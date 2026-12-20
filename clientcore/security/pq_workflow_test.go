@@ -478,12 +478,27 @@ func TestPQUpgradeV3ToV4ReadinessUnreadyRemovalPrevSecretAndPairingV2(t *testing
 
 	// 2. Relay upgrades to dual v3/PQ support. Restart both clients so they publish self-signed PQ keys.
 	relay.pqUnsupported = false
-	a.restart("https://relay.example.com", false)
+	// Without a new network generation the remembered verdict stands, so a
+	// failed probe is not retried on every sync; a new generation (reconnect or
+	// network change) asks the relay again without any restart.
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowSyncNow})
+	if !a.eng.wf.relayPQUnsupported {
+		t.Fatal("relay PQ verdict was dropped without a network generation change")
+	}
+	a.eng.SetNetworkGeneration(a.eng.netGen + 1)
+	if a.eng.wf.relayPQUnsupported {
+		t.Fatal("relay PQ verdict survived a network generation change")
+	}
 	b.restart("https://relay.example.com", false)
-	_ = a.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
 	_ = b.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
 	_ = a.runAction(WorkflowRequest{Kind: WorkflowSyncNow})
 	_ = b.runAction(WorkflowRequest{Kind: WorkflowSyncNow})
+	relay.mu.Lock()
+	aPublished := len(relay.deviceMLKEM[a.eng.selfDeviceID]) == devicesec.MLKEM768PublicKeySize
+	relay.mu.Unlock()
+	if !aPublished {
+		t.Fatal("authority did not publish its PQ keys after the relay gained PQ support")
+	}
 
 	// Capture a pre-upgrade v3 content-epoch envelope before upgrading so we verify PrevSecret decryption after 3 -> 4!
 	v3HeadHash, _ := fix.headState.Hash()

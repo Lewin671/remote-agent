@@ -437,6 +437,7 @@ func u64Str(v uint64) string { return strconv.FormatUint(v, 10) }
 func (e *Engine) SetNetworkGeneration(gen uint64) {
 	if gen > e.netGen {
 		e.netGen = gen
+		e.reprobeRelayPQ()
 		if e.wf != nil && e.wf.inFlightLogin != nil {
 			e.wf.inFlightLogin.resetForNetworkChange(e)
 		}

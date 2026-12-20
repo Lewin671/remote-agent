@@ -473,6 +473,7 @@ func (e *Engine) ApplyRecord(nowMs int64, ev RecordUpdate) []*corev1.Effect {
 	e.securityLocked = true
 	if ev.NetworkGeneration > e.netGen {
 		e.netGen = ev.NetworkGeneration
+		e.reprobeRelayPQ()
 	}
 
 	if ev.Removed || ev.Cleared {
