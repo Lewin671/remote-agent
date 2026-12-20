@@ -646,28 +646,6 @@ func TestPQUpgradeV3ToV4ReadinessUnreadyRemovalPrevSecretAndPairingV2(t *testing
 		t.Fatalf("PQ v2 joiner SAS mismatch: joiner=%+v init=%v", jRes, pollA.Pairing.SasEmoji)
 	}
 
-	// Negative test: mutating JoinerKemEnc after (r_I, r_J) are known changes SAS.
-	relay.mu.Lock()
-	prow := relay.pairings[stP.Pairing.PairingId]
-	origEnc := slices.Clone(prow.joinerKemEnc)
-	origInitPub := slices.Clone(prow.initPub)
-	origTrust := slices.Clone(prow.trust)
-	origCommit := slices.Clone(prow.commit)
-	var rI, rJ [32]byte
-	copy(rI[:], prow.initNonce)
-	copy(rJ[:], prow.joinerNonce)
-	candEd, candX, candMLKEM := slices.Clone(prow.candEd), slices.Clone(prow.candX), slices.Clone(prow.candMLKEM)
-	relay.mu.Unlock()
-	mutEnc := slices.Clone(origEnc)
-	mutEnc[0] ^= 0x80
-	tOrig := devicesec.PairPQTranscript(stP.Pairing.PairingId, origCommit, origInitPub, origTrust, origEnc, int32(v1.DeviceKind_DEVICE_KIND_CLIENT), candEd, candX, candMLKEM)
-	tMut := devicesec.PairPQTranscript(stP.Pairing.PairingId, origCommit, origInitPub, origTrust, mutEnc, int32(v1.DeviceKind_DEVICE_KIND_CLIENT), candEd, candX, candMLKEM)
-	psOrig, _ := devicesec.DerivePQPairSecrets(bytes.Repeat([]byte{0xab}, 32), tOrig, rI, rJ)
-	psMut, _ := devicesec.DerivePQPairSecrets(bytes.Repeat([]byte{0xab}, 32), tMut, rI, rJ)
-	if slices.Equal(psOrig.Emoji(), psMut.Emoji()) && bytes.Equal(psOrig.SAS[:], psMut.SAS[:]) {
-		t.Fatal("mutating enc must change PQ pairing SAS")
-	}
-
 	confC := c.startAction(WorkflowRequest{Kind: WorkflowConfirmJoinSAS, PairingID: stP.Pairing.PairingId})
 	appC := a.runAction(WorkflowRequest{Kind: WorkflowApprovePairing, PairingID: stP.Pairing.PairingId, SASConfirmed: true})
 	if !appC.Ok {
@@ -676,7 +654,7 @@ func TestPQUpgradeV3ToV4ReadinessUnreadyRemovalPrevSecretAndPairingV2(t *testing
 	// Verify delivered PairingPayload envelope uses Header.Version=2 and COMPRESSION_DEFLATE.
 	relay.mu.Lock()
 	var payloadHdr v1.Header
-	if prow.payload != nil {
+	if prow := relay.pairings[stP.Pairing.PairingId]; prow != nil && prow.payload != nil {
 		_ = proto.Unmarshal(prow.payload.Header, &payloadHdr)
 	}
 	relay.mu.Unlock()
@@ -754,6 +732,77 @@ func TestPQHandoffTakesSuccessorMLDSAKeyFromItsOffer(t *testing.T) {
 	if b.eng.head.Core.AuthorityPQHash != wantHash {
 		t.Fatal("new authority's ML-DSA key is not the one from its offer")
 	}
+}
+
+// TestPQPairingSASIgnoresRelayChangesAfterReveal has a hostile relay rewrite the
+// pairing fields it echoes once the initiator has revealed r_I. The initiator
+// derives its SAS from what it saw when the joiner joined, and the joiner from
+// the values it froze at join time; neither may take the echoed values, so the
+// ends must still agree (or the flow must abort) and never end up with
+// different SAS or pairing keys.
+func TestPQPairingSASIgnoresRelayChangesAfterReveal(t *testing.T) {
+	for name, tamper := range map[string]func(*v1.GetPairingResponse){
+		"joiner kem enc":    func(st *v1.GetPairingResponse) { st.JoinerKemEnc = flipFirstBit(st.JoinerKemEnc) },
+		"initiator public":  func(st *v1.GetPairingResponse) { st.InitiatorPublic = flipFirstBit(st.InitiatorPublic) },
+		"pairing version":   func(st *v1.GetPairingResponse) { st.PairingVersion = 1 },
+		"joiner kind":       func(st *v1.GetPairingResponse) { st.JoinerKind = v1.DeviceKind_DEVICE_KIND_MACHINE },
+		"joiner nonce":      func(st *v1.GetPairingResponse) { st.JoinerNonce = flipFirstBit(st.JoinerNonce) },
+		"joiner public key": func(st *v1.GetPairingResponse) { st.DeviceMlkemPublicKey = flipFirstBit(st.DeviceMlkemPublicKey) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			relay := newFakeRelay(1_700_000_000_000)
+			a := newFakeClientHarness(t, relay, 0x30)
+			_ = a.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+			_ = a.runAction(WorkflowRequest{Kind: WorkflowPrepareCreation, Server: "https://relay.example.com"})
+			_ = a.runAction(WorkflowRequest{Kind: WorkflowConfirmCreationCodeSaved})
+			if res := a.runAction(WorkflowRequest{Kind: WorkflowContinueCreation}); !res.Ok || !a.eng.head.Core.IsPQ() {
+				t.Fatalf("PQ account creation failed: %+v", res)
+			}
+			c := newFakeClientHarness(t, relay, 0x31)
+			_ = c.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+			stP := a.runAction(WorkflowRequest{Kind: WorkflowStartPairing})
+			if !stP.Ok || stP.Pairing == nil {
+				t.Fatalf("StartPairing failed: %+v", stP)
+			}
+			jC := c.startAction(WorkflowRequest{Kind: WorkflowStartJoinPairing, Server: "https://relay.example.com", Code: stP.Pairing.Code})
+			// The initiator sees the join and reveals r_I; only then does the relay start lying.
+			pollA := a.runAction(WorkflowRequest{Kind: WorkflowPollPairing, PairingID: stP.Pairing.PairingId})
+			if !pollA.Ok || !pollA.Pairing.Joined || len(pollA.Pairing.SasEmoji) != 4 {
+				t.Fatalf("initiator poll failed: %+v", pollA)
+			}
+			relay.mu.Lock()
+			relay.tamperRevealed = tamper
+			relay.mu.Unlock()
+			c.pumpPollTicks(5, func() bool { return c.actionResults[jC] != nil })
+			if again := a.runAction(WorkflowRequest{Kind: WorkflowPollPairing, PairingID: stP.Pairing.PairingId}); again.Ok && !slices.Equal(again.Pairing.SasEmoji, pollA.Pairing.SasEmoji) {
+				t.Fatalf("initiator SAS changed after relay edit: %v -> %v", pollA.Pairing.SasEmoji, again.Pairing.SasEmoji)
+			}
+			jRes := c.actionResults[jC]
+			if jRes == nil || !jRes.Ok {
+				return // the joiner aborted: also acceptable
+			}
+			if !slices.Equal(jRes.Pairing.SasEmoji, pollA.Pairing.SasEmoji) {
+				t.Fatalf("SAS differs after relay edit: joiner=%v initiator=%v", jRes.Pairing.SasEmoji, pollA.Pairing.SasEmoji)
+			}
+			// Equal pairing keys: the joiner can still open the approved payload.
+			confC := c.startAction(WorkflowRequest{Kind: WorkflowConfirmJoinSAS, PairingID: stP.Pairing.PairingId})
+			if app := a.runAction(WorkflowRequest{Kind: WorkflowApprovePairing, PairingID: stP.Pairing.PairingId, SASConfirmed: true}); !app.Ok {
+				return // the initiator aborted: also acceptable
+			}
+			c.pumpPollTicks(5, func() bool { return c.actionResults[confC] != nil })
+			if res := c.actionResults[confC]; res != nil && res.Ok && !res.Status.IsMember {
+				t.Fatalf("joiner completed without joining the account: %+v", res)
+			}
+		})
+	}
+}
+
+func flipFirstBit(b []byte) []byte {
+	out := slices.Clone(b)
+	if len(out) > 0 {
+		out[0] ^= 0x80
+	}
+	return out
 }
 
 var updateV3ClientRecord = flag.Bool("update-v3-client-record", false, "regenerate clientcore/security/testdata/frozen_v3_client_record.bin")

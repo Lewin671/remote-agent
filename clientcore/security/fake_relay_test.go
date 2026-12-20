@@ -86,7 +86,9 @@ type fakeRelay struct {
 	recChals   map[string]bool
 	recoveries map[string]*fakeRecoveryRow
 
-	pqUnsupported        bool
+	pqUnsupported bool
+	// tamperRevealed edits every GetPairing response served once the initiator has revealed r_I.
+	tamperRevealed       func(*v1.GetPairingResponse)
 	forceApproveNotFound bool
 	bumpMetaOnPutOnce    bool
 	failNextMethod       corev1.RelayRpcMethod
@@ -677,6 +679,9 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 		}
 		if initiator && row.joinerMeta != nil {
 			resp.JoinerMeta = row.joinerMeta
+		}
+		if r.tamperRevealed != nil && len(row.initNonce) > 0 {
+			r.tamperRevealed(resp)
 		}
 		return mustMarshal(resp), nil
 

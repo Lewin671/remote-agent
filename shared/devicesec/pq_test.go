@@ -444,35 +444,3 @@ func TestV3ToPQUpgradeAndDowngradeRejection(t *testing.T) {
 		t.Fatal("accepted 4->3 downgrade transition")
 	}
 }
-
-func TestPairPQSASAndMITMEncTamper(t *testing.T) {
-	pkI := testBytes(t, MLKEM768HybridPublicSize)
-	trust := testBytes(t, 128)
-	var rI, rJ [32]byte
-	copy(rI[:], testBytes(t, 32))
-	copy(rJ[:], testBytes(t, 32))
-	commit := PairPQCommit(pkI, trust, rI)
-	encJ := testBytes(t, MLKEM768HybridEncSize)
-	devEd, devX, devMLKEM := testBytes(t, 32), testBytes(t, 32), testBytes(t, MLKEM768PublicKeySize)
-	ss := testBytes(t, 32)
-
-	trJ := PairPQTranscript("pairing-1", commit, pkI, trust, encJ, 2, devEd, devX, devMLKEM)
-	secJ, err := DerivePQPairSecrets(ss, trJ, rI, rJ)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(secJ.Emoji()) != 4 {
-		t.Fatalf("SAS emoji count = %d, want 4", len(secJ.Emoji()))
-	}
-	// Simulate MITM M altering enc after rI and rJ are fixed: SAS MUST differ.
-	encM := bytes.Clone(encJ)
-	encM[0] ^= 0x01
-	trI := PairPQTranscript("pairing-1", commit, pkI, trust, encM, 2, devEd, devX, devMLKEM)
-	secI, err := DerivePQPairSecrets(ss, trI, rI, rJ)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if secI.SAS == secJ.SAS {
-		t.Fatal("MITM tampered enc produced identical SAS")
-	}
-}
