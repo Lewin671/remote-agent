@@ -20,6 +20,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Lewin671/remote-agent/clientcore/pqverify"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
@@ -696,57 +697,76 @@ func TestPQUpgradeV3ToV4ReadinessUnreadyRemovalPrevSecretAndPairingV2(t *testing
 }
 
 // TestPQHandoffTakesSuccessorMLDSAKeyFromItsOffer hands the authority over on a
-// PQ account while the relay's device directory has lost (or swapped) the
+// PQ account while the relay's device directory has lost or swapped the
 // successor's ML-DSA key. The retiring authority must install the key from the
 // content-key encrypted offer, never from the directory the relay controls.
 func TestPQHandoffTakesSuccessorMLDSAKeyFromItsOffer(t *testing.T) {
-	relay := newFakeRelay(1_700_000_000_000)
-	fix := seedV3AccountFixture(t, relay, 0x40)
-	a := attachV3Harness(t, relay, 0x41, fix.authEd, fix.authX, fix.authRecord)
-	b := attachV3Harness(t, relay, 0x42, fix.memberEd, fix.memberX, fix.memRecord)
-	for _, h := range []*fakeClientHarness{a, b} {
-		_ = h.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
-		_ = h.runAction(WorkflowRequest{Kind: WorkflowSyncNow})
-	}
-	if rem := a.runAction(WorkflowRequest{Kind: WorkflowRemoveDevice, DeviceID: fix.machID}); !rem.Ok {
-		t.Fatalf("RemoveDevice(unready machine) failed: %+v", rem)
-	}
-	if prep := a.runAction(WorkflowRequest{Kind: WorkflowPreparePQUpgrade}); !prep.Ok {
-		t.Fatalf("PreparePQUpgrade failed: %+v", prep)
-	}
-	if conf := a.runAction(WorkflowRequest{Kind: WorkflowConfirmPQUpgrade}); !conf.Ok || !a.eng.head.Core.IsPQ() {
-		t.Fatalf("ConfirmPQUpgrade failed: %+v", conf)
-	}
-	if syncB := b.runAction(WorkflowRequest{Kind: WorkflowSyncNow}); !syncB.Ok || !syncB.Status.PqEnabled {
-		t.Fatalf("member SyncNow after upgrade failed: %+v", syncB)
-	}
+	for name, tamper := range map[string]func(relay *fakeRelay, fix *v3Fixture){
+		"directory key removed": func(relay *fakeRelay, fix *v3Fixture) { delete(relay.deviceMLDSA, fix.memberID) },
+		// A relay that can forge the successor's Ed25519 binding swaps in another
+		// valid ML-DSA key together with a matching, validly signed binding.
+		"directory key swapped": func(relay *fakeRelay, fix *v3Fixture) {
+			other, err := pqverify.PublicKeyFromSeed(bytes.Repeat([]byte{0x5a}, 32))
+			if err != nil {
+				t.Fatal(err)
+			}
+			id := fix.memberID
+			seq := relay.devicePQBindSeq[id] + 1
+			msg := devicesec.PQBindSigningBytes(fix.pin.Account, id, [32]byte(fix.memberX.PublicKey().Bytes()), seq, relay.deviceMLKEM[id], other)
+			relay.deviceMLDSA[id], relay.devicePQBindSeq[id] = other, seq
+			relay.devicePQBindSig[id] = ed25519.Sign(fix.memberEd, msg)
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			relay := newFakeRelay(1_700_000_000_000)
+			fix := seedV3AccountFixture(t, relay, 0x40)
+			a := attachV3Harness(t, relay, 0x41, fix.authEd, fix.authX, fix.authRecord)
+			b := attachV3Harness(t, relay, 0x42, fix.memberEd, fix.memberX, fix.memRecord)
+			for _, h := range []*fakeClientHarness{a, b} {
+				_ = h.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+				_ = h.runAction(WorkflowRequest{Kind: WorkflowSyncNow})
+			}
+			if rem := a.runAction(WorkflowRequest{Kind: WorkflowRemoveDevice, DeviceID: fix.machID}); !rem.Ok {
+				t.Fatalf("RemoveDevice(unready machine) failed: %+v", rem)
+			}
+			if prep := a.runAction(WorkflowRequest{Kind: WorkflowPreparePQUpgrade}); !prep.Ok {
+				t.Fatalf("PreparePQUpgrade failed: %+v", prep)
+			}
+			if conf := a.runAction(WorkflowRequest{Kind: WorkflowConfirmPQUpgrade}); !conf.Ok || !a.eng.head.Core.IsPQ() {
+				t.Fatalf("ConfirmPQUpgrade failed: %+v", conf)
+			}
+			if syncB := b.runAction(WorkflowRequest{Kind: WorkflowSyncNow}); !syncB.Ok || !syncB.Status.PqEnabled {
+				t.Fatalf("member SyncNow after upgrade failed: %+v", syncB)
+			}
 
-	if prep := b.runAction(WorkflowRequest{Kind: WorkflowPrepareHandoffCode, StoragePersisted: true}); !prep.Ok {
-		t.Fatalf("PrepareHandoffCode failed: %+v", prep)
-	}
-	if pub := b.runAction(WorkflowRequest{Kind: WorkflowPublishHandoffOffer}); !pub.Ok {
-		t.Fatalf("PublishHandoffOffer failed: %+v", pub)
-	}
-	successorPub := slices.Clone(b.eng.wf.deviceMLDSAPub)
-	if len(successorPub) != devicesec.MLDSA65PublicKeySize {
-		t.Fatalf("successor has no ML-DSA key after publishing its offer: %d bytes", len(successorPub))
-	}
-	relay.mu.Lock()
-	delete(relay.deviceMLDSA, b.eng.selfDeviceID)
-	relay.mu.Unlock()
+			if prep := b.runAction(WorkflowRequest{Kind: WorkflowPrepareHandoffCode, StoragePersisted: true}); !prep.Ok {
+				t.Fatalf("PrepareHandoffCode failed: %+v", prep)
+			}
+			if pub := b.runAction(WorkflowRequest{Kind: WorkflowPublishHandoffOffer}); !pub.Ok {
+				t.Fatalf("PublishHandoffOffer failed: %+v", pub)
+			}
+			successorPub := slices.Clone(b.eng.wf.deviceMLDSAPub)
+			if len(successorPub) != devicesec.MLDSA65PublicKeySize {
+				t.Fatalf("successor has no ML-DSA key after publishing its offer: %d bytes", len(successorPub))
+			}
+			relay.mu.Lock()
+			tamper(relay, fix)
+			relay.mu.Unlock()
 
-	if ho := a.runAction(WorkflowRequest{Kind: WorkflowHandoffAuthority, DeviceID: b.eng.selfDeviceID}); !ho.Ok {
-		t.Fatalf("HandoffAuthority failed without a directory ML-DSA key: %+v", ho)
-	}
-	if syncB := b.runAction(WorkflowRequest{Kind: WorkflowSyncNow, Touch: true}); !syncB.Ok || !syncB.Status.IsAuthority {
-		t.Fatalf("successor did not become authority: %+v", syncB.Status)
-	}
-	wantHash, err := devicesec.PQPubHashMLDSA65(successorPub)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if b.eng.head.Core.AuthorityPQHash != wantHash {
-		t.Fatal("new authority's ML-DSA key is not the one from its offer")
+			if ho := a.runAction(WorkflowRequest{Kind: WorkflowHandoffAuthority, DeviceID: b.eng.selfDeviceID}); !ho.Ok {
+				t.Fatalf("HandoffAuthority failed with a tampered directory ML-DSA key: %+v", ho)
+			}
+			if syncB := b.runAction(WorkflowRequest{Kind: WorkflowSyncNow, Touch: true}); !syncB.Ok || !syncB.Status.IsAuthority {
+				t.Fatalf("successor did not become authority: %+v", syncB.Status)
+			}
+			wantHash, err := devicesec.PQPubHashMLDSA65(successorPub)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if b.eng.head.Core.AuthorityPQHash != wantHash {
+				t.Fatal("new authority's ML-DSA key is not the one from its offer")
+			}
+		})
 	}
 }
 
