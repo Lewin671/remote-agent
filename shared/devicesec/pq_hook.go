@@ -2,17 +2,17 @@ package devicesec
 
 // Post-quantum key and signature sizes (ML-KEM-768, MLKEM768-X25519, ML-DSA-65).
 const (
-	MLKEM768SeedSize          = 64
-	MLKEM768PublicKeySize     = 1184
-	MLKEM768CiphertextSize    = 1088
-	MLKEM768HybridPublicSize  = MLKEM768PublicKeySize + 32  // 1216 B: mlkemPub || x25519Pub
-	MLKEM768HybridEncSize     = MLKEM768CiphertextSize + 32 // 1120 B: ctPQ || ctX25519
-	MLDSA65SeedSize           = 32
-	MLDSA65PublicKeySize      = 1952
-	MLDSA65SignatureSize      = 3309
-	MLDSA65MaxContextSize     = 255
-	GrantAlgX25519            = 1
-	GrantAlgMLKEM768X25519    = 2
+	MLKEM768SeedSize         = 64
+	MLKEM768PublicKeySize    = 1184
+	MLKEM768CiphertextSize   = 1088
+	MLKEM768HybridPublicSize = MLKEM768PublicKeySize + 32  // 1216 B: mlkemPub || x25519Pub
+	MLKEM768HybridEncSize    = MLKEM768CiphertextSize + 32 // 1120 B: ctPQ || ctX25519
+	MLDSA65SeedSize          = 32
+	MLDSA65PublicKeySize     = 1952
+	MLDSA65SignatureSize     = 3309
+	MLDSA65MaxContextSize    = 255
+	GrantAlgX25519           = 1
+	GrantAlgMLKEM768X25519   = 2
 )
 
 // PQVerifyFunc verifies a FIPS 204 ML-DSA-65 signature over message with

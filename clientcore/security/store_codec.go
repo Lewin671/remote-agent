@@ -466,12 +466,12 @@ type PersistedOpPair struct {
 
 // PersistedCreateDraft captures durable local account creation draft material.
 type PersistedCreateDraft struct {
-	AccountPublicKey, Lease          []byte
-	EdSlot, XSlot                    string
-	MLKemSlot, MLDSASlot             string
-	MLKemPub, MLDSAPub               []byte
-	StoragePersisted                 bool
-	States                           [][]byte
+	AccountPublicKey, Lease []byte
+	EdSlot, XSlot           string
+	MLKemSlot, MLDSASlot    string
+	MLKemPub, MLDSAPub      []byte
+	StoragePersisted        bool
+	States                  [][]byte
 }
 
 // PersistedRecoveryDraft captures durable local recovery draft material.

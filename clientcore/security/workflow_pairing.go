@@ -966,18 +966,18 @@ const (
 
 type startJoinPairingTask struct {
 	taskBase
-	joinGen                                            uint64
-	server, code, edSlot, xSlot, mlkemSlot, ephemSlot  string
-	platform, description                              string
-	commitHint, edPub, xPub, mlkemPub, ephemPub        []byte
-	joinerKemEnc, joinerKemSS                          []byte
-	joinerNonce                                        [32]byte
-	pairingVersion                                     uint32
-	initPin                                            devicesec.Pin
-	initApprover                                       string
-	existingRepair                                     bool
-	peekResp                                           *v1.PeekPairingResponse
-	cleanLevel                                         uint8 // 0:none 1:ed 2:ed+x 3:ed+x+mlkem 4:+ephem 5:deleteCand+all
+	joinGen                                           uint64
+	server, code, edSlot, xSlot, mlkemSlot, ephemSlot string
+	platform, description                             string
+	commitHint, edPub, xPub, mlkemPub, ephemPub       []byte
+	joinerKemEnc, joinerKemSS                         []byte
+	joinerNonce                                       [32]byte
+	pairingVersion                                    uint32
+	initPin                                           devicesec.Pin
+	initApprover                                      string
+	existingRepair                                    bool
+	peekResp                                          *v1.PeekPairingResponse
+	cleanLevel                                        uint8 // 0:none 1:ed 2:ed+x 3:ed+x+mlkem 4:+ephem 5:deleteCand+all
 }
 
 func (t *startJoinPairingTask) discardSlots(e *Engine, lvl uint8) {
@@ -1609,10 +1609,10 @@ func (t *pollJoinTask) step(e *Engine, ev *secEvent) error {
 	case pollJoinSignReg:
 		regReqBytes, err := proto.Marshal((&v1.RegisterDeviceRequest{
 			Registration: t.regBody, Signature: ev.bytes, Approval: slices.Clone(t.payload.Approval),
-			ApprovalSignature:   slices.Clone(t.payload.ApprovalSignature),
-			ApprovalPqSignature: slices.Clone(t.payload.ApprovalPqSignature),
+			ApprovalSignature:    slices.Clone(t.payload.ApprovalSignature),
+			ApprovalPqSignature:  slices.Clone(t.payload.ApprovalPqSignature),
 			DeviceMlkemPublicKey: slices.Clone(sess.mlkemPublic),
-			ProtocolVersion:     e.relayVersion,
+			ProtocolVersion:      e.relayVersion,
 		}))
 		if err != nil {
 			return err

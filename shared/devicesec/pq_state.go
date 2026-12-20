@@ -10,14 +10,14 @@ import (
 )
 
 const (
-	PQGrantExportLabel  = "ra-pq/grant-wrap\x00"
-	PQPairExportLabel   = "ra-pq/pair-kem-ss\x00"
-	PQStateSigContext   = "ra-pq/state-sig"
-	PQLeaseContext      = "ra-pq/lease"
-	PQRecoveryContext   = "ra-pq/recovery"
-	PQPairApprovalCtx   = "ra-pq/pair-approval"
-	PQDeleteAccountCtx  = "ra-pq/delete-account"
-	PQDeleteMachineCtx  = "ra-pq/delete-machine-records"
+	PQGrantExportLabel = "ra-pq/grant-wrap\x00"
+	PQPairExportLabel  = "ra-pq/pair-kem-ss\x00"
+	PQStateSigContext  = "ra-pq/state-sig"
+	PQLeaseContext     = "ra-pq/lease"
+	PQRecoveryContext  = "ra-pq/recovery"
+	PQPairApprovalCtx  = "ra-pq/pair-approval"
+	PQDeleteAccountCtx = "ra-pq/delete-account"
+	PQDeleteMachineCtx = "ra-pq/delete-machine-records"
 )
 
 // PQPubHashMLDSA65 computes the canonical 32-byte hash of a 1952-byte ML-DSA-65 public key.

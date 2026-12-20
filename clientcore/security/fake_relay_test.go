@@ -47,15 +47,15 @@ type fakePairingRow struct {
 }
 
 type fakeRecoveryRow struct {
-	id            string
-	accountID     string
-	stmt          devicesec.RecoveryStatement
-	target        devicesec.State
-	newRecEd      []byte
-	newAuthMLKEM  []byte
-	readyMs       int64
-	rejected      bool
-	completed     bool
+	id           string
+	accountID    string
+	stmt         devicesec.RecoveryStatement
+	target       devicesec.State
+	newRecEd     []byte
+	newAuthMLKEM []byte
+	readyMs      int64
+	rejected     bool
+	completed    bool
 }
 
 type fakeRelay struct {

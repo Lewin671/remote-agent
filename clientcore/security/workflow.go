@@ -352,13 +352,13 @@ type workflowState struct {
 	loginWaiters       []authTokenWaiter
 	accountGen         uint64
 
-	record          *PersistedRecord
-	recordRev       string
-	pendingOp       *PersistedOperation
-	pendingOpRev    string
-	regIntent       *PersistedRegistrationIntent
-	regIntentRev    string
-	publicProfiles  map[string]*PersistedPublicProfile // by PublicProfileStorageKey
+	record             *PersistedRecord
+	recordRev          string
+	pendingOp          *PersistedOperation
+	pendingOpRev       string
+	regIntent          *PersistedRegistrationIntent
+	regIntentRev       string
+	publicProfiles     map[string]*PersistedPublicProfile // by PublicProfileStorageKey
 	deviceEdPresent    bool
 	deviceEdPub        []byte
 	deviceXPresent     bool
@@ -2206,7 +2206,7 @@ func (e *Engine) buildAndSignLeasePQ(head devicesec.State, keyKind corev1.Securi
 	}
 	e.waitSign(keyKind, slot, sb, &leaseTask{
 		taskBase: taskBase{target: target, stage: leaseStageSignEd},
-		head: head, lease: l, signingBytes: sb,
+		head:     head, lease: l, signingBytes: sb,
 		pqKeyKind: pqKeyKind, pqSlot: pqSlot, pqPub: slices.Clone(pqPub),
 	}, 0)
 }

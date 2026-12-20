@@ -301,21 +301,21 @@ func checkSansIOFile(slash string, f *ast.File) []string {
 		"google.golang.org/protobuf/types/known/timestamppb": true,
 	}
 	disallowedCalls := map[string][]string{
-		"crypto/ed25519":                                  {"GenerateKey"},
-		"crypto/cipher":                                   {"NewGCMWithRandomNonce"},
-		"compress/flate":                                  {"NewWriter", "NewWriterDict"},
-		"github.com/cloudflare/circl/sign/mldsa/mldsa65":  {"GenerateKey"},
-		"fmt":                                             {"Print", "Printf", "Println", "Scan", "Scanf", "Scanln"},
-		"time":                                            {"Now", "Since", "Until", "Sleep", "After", "AfterFunc", "Tick", "NewTimer", "NewTicker", "Local", "LoadLocation"},
+		"crypto/ed25519": {"GenerateKey"},
+		"crypto/cipher":  {"NewGCMWithRandomNonce"},
+		"compress/flate": {"NewWriter", "NewWriterDict"},
+		"github.com/cloudflare/circl/sign/mldsa/mldsa65": {"GenerateKey"},
+		"fmt":  {"Print", "Printf", "Println", "Scan", "Scanf", "Scanln"},
+		"time": {"Now", "Since", "Until", "Sleep", "After", "AfterFunc", "Tick", "NewTimer", "NewTicker", "Local", "LoadLocation"},
 		"google.golang.org/protobuf/types/known/timestamppb": {"Now"},
 	}
 	disallowedReasons := map[string]string{
-		"crypto/ed25519":                                  "reads the global random source",
-		"crypto/cipher":                                   "reads the global random source",
-		"compress/flate":                                  "is forbidden in inflate-only sans-IO gateways",
-		"github.com/cloudflare/circl/sign/mldsa/mldsa65":  "reads the global random source",
-		"fmt":                                             "accesses process stdio",
-		"time":                                            "accesses wall-clock time, timers, or host local timezone/zoneinfo",
+		"crypto/ed25519": "reads the global random source",
+		"crypto/cipher":  "reads the global random source",
+		"compress/flate": "is forbidden in inflate-only sans-IO gateways",
+		"github.com/cloudflare/circl/sign/mldsa/mldsa65": "reads the global random source",
+		"fmt":  "accesses process stdio",
+		"time": "accesses wall-clock time, timers, or host local timezone/zoneinfo",
 		"google.golang.org/protobuf/types/known/timestamppb": "reads wall-clock time",
 	}
 

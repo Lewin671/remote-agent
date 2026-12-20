@@ -265,23 +265,23 @@ func TestStoreCodecPQTrailerAndFailClosedLocalStartupVerify(t *testing.T) {
 }
 
 type v3Fixture struct {
-	pin         devicesec.Pin
-	acctPub     []byte
-	recSeed     [32]byte
-	authEd      ed25519.PrivateKey
-	authX       *ecdh.PrivateKey
-	authID      string
-	memberEd    ed25519.PrivateKey
-	memberX     *ecdh.PrivateKey
-	memberID    string
-	machEd      ed25519.PrivateKey
-	machX       *ecdh.PrivateKey
-	machID      string
-	authRecord  *PersistedRecord
-	memRecord   *PersistedRecord
-	v3Secret    [32]byte
-	headState   devicesec.State
-	headRaw     []byte
+	pin        devicesec.Pin
+	acctPub    []byte
+	recSeed    [32]byte
+	authEd     ed25519.PrivateKey
+	authX      *ecdh.PrivateKey
+	authID     string
+	memberEd   ed25519.PrivateKey
+	memberX    *ecdh.PrivateKey
+	memberID   string
+	machEd     ed25519.PrivateKey
+	machX      *ecdh.PrivateKey
+	machID     string
+	authRecord *PersistedRecord
+	memRecord  *PersistedRecord
+	v3Secret   [32]byte
+	headState  devicesec.State
+	headRaw    []byte
 }
 
 func seedV3AccountFixture(t *testing.T, relay *fakeRelay, tag byte) *v3Fixture {
