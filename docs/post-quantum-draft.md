@@ -133,7 +133,7 @@ Core (PQ):
 PQ State wire format:
   lp(MaxStateBytes)  CoreBytes            // 首字节 Version == 4
   lp(60)             PrevSecret           // 0 或 60 B（12 B nonce || AES-GCM(nextSecret, prevSecret)）
-  u32                len(Grants)          // 中继存全量；历史状态/恢复上下文返回 0 条；head/按需只返回本设备 1 条
+  u32                len(Grants)          // 中继存全量；`GetSecurityStates` 对调用者是成员的每个 PQ 状态只返回它自己的 1 条；恢复上下文返回 0 条；配对载荷中历史状态 0 条、`head` 只含新设备的 1 条
     repeat Grant:
       lp        DeviceID
       u8        Alg = 2                   // AlgMLKEM768X25519 = 2（经典 X25519 为 1）
@@ -148,7 +148,7 @@ PQ State wire format:
 关键不变式：
 1. **`State.Hash()`**：`SHA-256("ra-pq/state\x00" || coreHash[:] || lp(PrevSecret))`。
    - 保持 `Pin.VerifyGenesis`（创世哈希即 `State.Hash()`）、`Parent` 哈希链、「链只能单调延伸」与「分叉/冲突立即停止」规则与 v3 完全一致。
-   - 中继按请求设备裁剪 `Grants`（历史状态返回 0 条、`head` 与需要解封装的目标状态仅返回调用方设备 1 条）时，**不改变 `State.Hash()` 与双签**。
+   - 中继按请求设备裁剪 `Grants`（`GetSecurityStates` 对调用者是成员的每个 PQ 状态返回它自己的 1 条，使离线设备追链时能逐个打开自己的 `Grant`；调用者不是成员的状态与恢复上下文返回 0 条；配对载荷中历史状态 0 条、`head` 只含新设备的 1 条）时，**不改变 `State.Hash()` 与双签**。
 2. **可选 PQ 公钥附件（取代独立内容寻址表）**：
    - `ParseState` 规定：`AuthorityPQPub` 非空时长度必须为 1952 B 且 `PQPubHash(AlgMLDSA65, AuthorityPQPub) == Core.AuthorityPQHash`；`RecoveryPQPub` 同理，不符即 `ErrInvalid`。
    - 必须携带时机：创世状态、`3 -> 4` 升级状态，以及任何 `Core.AuthorityPQHash != parent.Core.AuthorityPQHash` 或 `Core.RecoveryPQHash != parent.Core.RecoveryPQHash` 的状态转换（如管理权交接、恢复、轮换恢复码）。
@@ -397,7 +397,7 @@ T = SHA-256(
    - 现有 `internal/e2e/e2e.go:162` 的 `Open` 已原生支持 `COMPRESSION_DEFLATE`（`MaxUnpacked = 64 MiB`，配对侧额外受 `MaxPairChainBytes` 限制），仅 `sealWithNonce`（`e2e.go:109`）当前硬编码 `COMPRESSION_NONE`。
    - 对 `e2e.VersionPQ == 2` 的 `PairingPayload`，在 `internal/e2e/e2e.go` 与 `clientcore/security/deflate.go` 启用确定性 `flate.DefaultCompression` 并标记 `COMPRESSION_DEFLATE`（保持 `shared/deps_test.go` 零修改，且不在其他核心路径开放压缩）。
    - **`MaxPairChainBytes` 定义为解压后的链字节上限**：从 `800 KiB`（`shared/devicesec/codec.go:34`）提升至 `4 MiB`（`4 << 20`）；中继校验压缩后的外层信封不超过 `1 MiB`。
-   - **实测压缩比与大账户可配对状态数**（`shared/devicesec` 构造真实 PQ 状态链，经 `PairingPayload` protobuf 序列化后用 Go `compress/flate` `DefaultCompression` 压缩并加 16 B GCM 标签；历史状态 0 Grant、`head` 1 条本设备 Grant、每跳 3309 B ML-DSA-65 + 64 B Ed25519 + 32 B `ContentCommit` + 60 B `PrevSecret`、创世附 2×1952 B PQ 公钥，成员每跳递增 1 至 $M$ 后稳态 $M$ 成员，无 `Removed` 墓碑与恢复语句；密钥与哈希为随机内容，压缩后大小随机浮动约 ±0.5%）：
+   - **实测压缩比与大账户可配对状态数**（`shared/devicesec` 构造真实 PQ 状态链，经 `PairingPayload` protobuf 序列化后用 Go `compress/flate` `DefaultCompression` 压缩并加 16 B GCM 标签；历史状态 0 Grant、`head` 1 条新设备 Grant、每跳 3309 B ML-DSA-65 + 64 B Ed25519 + 32 B `ContentCommit` + 60 B `PrevSecret`、创世附 2×1952 B PQ 公钥，成员每跳递增 1 至 $M$ 后稳态 $M$ 成员，无 `Removed` 墓碑与恢复语句；密钥与哈希为随机内容，压缩后大小随机浮动约 ±0.5%）：
 
 | 账户规模（成员数 $M$） | 状态数 $N$ | 解压后链大小 | DEFLATE 加密信封大小 | 占 1 MiB 比例 | 压缩比 |
 |---:|---:|---:|---:|---:|---:|
@@ -626,7 +626,7 @@ T = SHA-256(
 
 1. **原语与编解码金样（`shared/devicesec`、`clientcore/pqverify`）**：
    - `PQPubHash`、`CoreBodyHash`、`ContentCommit`、`Core.Hash()`、`State.Hash()` 跨端一致性向量；
-   - `PQ State` 裁剪 `Grants`（全量 vs 仅本设备 1 条 vs 0 条历史态）后 `State.Hash()` 与双签保持字节级一致；
+   - `PQ State` 裁剪 `Grants`（全量 vs 仅本设备 1 条 vs 0 条）后 `State.Hash()` 与双签保持字节级一致；
    - `PQ LeaseCertificate`、`PQ RecoveryStatement`、`PairApproval`、`MachineReplacementProof` 编码与双签往返测试；
    - `ExportOnly` 混合 HPKE `BuildGrantWithWrapKey` / `OpenGrantWithWrapKey` 确定性向量（含 `ContentSecret` 边界测试）；
    - `peerwire.NewCodec` 叠加 `psk` 前后的密文不互通性与往返测试，以及 PQ 缺 `psk`、经典带 `psk` 报错；
