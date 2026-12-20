@@ -49,4 +49,47 @@ public interface PqUpgradeUnreadyDeviceViewOrBuilder extends
    * @return The canRemove.
    */
   boolean getCanRemove();
+
+  /**
+   * <pre>
+   * Confirmation shown before removing the device; same wording as the
+   * device management page. Set only when can_remove.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text remove_confirm_title = 5 [json_name = "removeConfirmTitle"];</code>
+   * @return Whether the removeConfirmTitle field is set.
+   */
+  boolean hasRemoveConfirmTitle();
+  /**
+   * <pre>
+   * Confirmation shown before removing the device; same wording as the
+   * device management page. Set only when can_remove.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text remove_confirm_title = 5 [json_name = "removeConfirmTitle"];</code>
+   * @return The removeConfirmTitle.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getRemoveConfirmTitle();
+
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_text = 6 [json_name = "removeConfirmText"];</code>
+   * @return Whether the removeConfirmText field is set.
+   */
+  boolean hasRemoveConfirmText();
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_text = 6 [json_name = "removeConfirmText"];</code>
+   * @return The removeConfirmText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getRemoveConfirmText();
+
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_ok = 7 [json_name = "removeConfirmOk"];</code>
+   * @return Whether the removeConfirmOk field is set.
+   */
+  boolean hasRemoveConfirmOk();
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_ok = 7 [json_name = "removeConfirmOk"];</code>
+   * @return The removeConfirmOk.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getRemoveConfirmOk();
 }

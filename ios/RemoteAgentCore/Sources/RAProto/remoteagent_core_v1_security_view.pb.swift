@@ -1730,31 +1730,69 @@ public struct PBAddDeviceViewModel: @unchecked Sendable {
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
-public struct PBPqUpgradeUnreadyDeviceView: Sendable {
+public struct PBPqUpgradeUnreadyDeviceView: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var deviceID: String = String()
+  public var deviceID: String {
+    get {return _storage._deviceID}
+    set {_uniqueStorage()._deviceID = newValue}
+  }
 
   public var displayName: PBCoreText {
-    get {return _displayName ?? PBCoreText()}
-    set {_displayName = newValue}
+    get {return _storage._displayName ?? PBCoreText()}
+    set {_uniqueStorage()._displayName = newValue}
   }
   /// Returns true if `displayName` has been explicitly set.
-  public var hasDisplayName: Bool {return self._displayName != nil}
+  public var hasDisplayName: Bool {return _storage._displayName != nil}
   /// Clears the value of `displayName`. Subsequent reads from it will return its default value.
-  public mutating func clearDisplayName() {self._displayName = nil}
+  public mutating func clearDisplayName() {_uniqueStorage()._displayName = nil}
 
-  public var kind: PBDeviceKind = .unspecified
+  public var kind: PBDeviceKind {
+    get {return _storage._kind}
+    set {_uniqueStorage()._kind = newValue}
+  }
 
-  public var canRemove: Bool = false
+  public var canRemove: Bool {
+    get {return _storage._canRemove}
+    set {_uniqueStorage()._canRemove = newValue}
+  }
+
+  /// Confirmation shown before removing the device; same wording as the
+  /// device management page. Set only when can_remove.
+  public var removeConfirmTitle: PBCoreText {
+    get {return _storage._removeConfirmTitle ?? PBCoreText()}
+    set {_uniqueStorage()._removeConfirmTitle = newValue}
+  }
+  /// Returns true if `removeConfirmTitle` has been explicitly set.
+  public var hasRemoveConfirmTitle: Bool {return _storage._removeConfirmTitle != nil}
+  /// Clears the value of `removeConfirmTitle`. Subsequent reads from it will return its default value.
+  public mutating func clearRemoveConfirmTitle() {_uniqueStorage()._removeConfirmTitle = nil}
+
+  public var removeConfirmText: PBCoreText {
+    get {return _storage._removeConfirmText ?? PBCoreText()}
+    set {_uniqueStorage()._removeConfirmText = newValue}
+  }
+  /// Returns true if `removeConfirmText` has been explicitly set.
+  public var hasRemoveConfirmText: Bool {return _storage._removeConfirmText != nil}
+  /// Clears the value of `removeConfirmText`. Subsequent reads from it will return its default value.
+  public mutating func clearRemoveConfirmText() {_uniqueStorage()._removeConfirmText = nil}
+
+  public var removeConfirmOk: PBCoreText {
+    get {return _storage._removeConfirmOk ?? PBCoreText()}
+    set {_uniqueStorage()._removeConfirmOk = newValue}
+  }
+  /// Returns true if `removeConfirmOk` has been explicitly set.
+  public var hasRemoveConfirmOk: Bool {return _storage._removeConfirmOk != nil}
+  /// Clears the value of `removeConfirmOk`. Subsequent reads from it will return its default value.
+  public mutating func clearRemoveConfirmOk() {_uniqueStorage()._removeConfirmOk = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
-  fileprivate var _displayName: PBCoreText? = nil
+  fileprivate var _storage = _StorageClass.defaultInstance
 }
 
 public struct PBPqUpgradeCardView: Sendable {
@@ -4220,48 +4258,111 @@ extension PBAddDeviceViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
 
 extension PBPqUpgradeUnreadyDeviceView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".PqUpgradeUnreadyDeviceView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0\u{3}display_name\0\u{1}kind\0\u{3}can_remove\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0\u{3}display_name\0\u{1}kind\0\u{3}can_remove\0\u{3}remove_confirm_title\0\u{3}remove_confirm_text\0\u{3}remove_confirm_ok\0")
+
+  fileprivate class _StorageClass {
+    var _deviceID: String = String()
+    var _displayName: PBCoreText? = nil
+    var _kind: PBDeviceKind = .unspecified
+    var _canRemove: Bool = false
+    var _removeConfirmTitle: PBCoreText? = nil
+    var _removeConfirmText: PBCoreText? = nil
+    var _removeConfirmOk: PBCoreText? = nil
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _deviceID = source._deviceID
+      _displayName = source._displayName
+      _kind = source._kind
+      _canRemove = source._canRemove
+      _removeConfirmTitle = source._removeConfirmTitle
+      _removeConfirmText = source._removeConfirmText
+      _removeConfirmOk = source._removeConfirmOk
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.deviceID) }()
-      case 2: try { try decoder.decodeSingularMessageField(value: &self._displayName) }()
-      case 3: try { try decoder.decodeSingularEnumField(value: &self.kind) }()
-      case 4: try { try decoder.decodeSingularBoolField(value: &self.canRemove) }()
-      default: break
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularStringField(value: &_storage._deviceID) }()
+        case 2: try { try decoder.decodeSingularMessageField(value: &_storage._displayName) }()
+        case 3: try { try decoder.decodeSingularEnumField(value: &_storage._kind) }()
+        case 4: try { try decoder.decodeSingularBoolField(value: &_storage._canRemove) }()
+        case 5: try { try decoder.decodeSingularMessageField(value: &_storage._removeConfirmTitle) }()
+        case 6: try { try decoder.decodeSingularMessageField(value: &_storage._removeConfirmText) }()
+        case 7: try { try decoder.decodeSingularMessageField(value: &_storage._removeConfirmOk) }()
+        default: break
+        }
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    if !self.deviceID.isEmpty {
-      try visitor.visitSingularStringField(value: self.deviceID, fieldNumber: 1)
-    }
-    try { if let v = self._displayName {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
-    } }()
-    if self.kind != .unspecified {
-      try visitor.visitSingularEnumField(value: self.kind, fieldNumber: 3)
-    }
-    if self.canRemove != false {
-      try visitor.visitSingularBoolField(value: self.canRemove, fieldNumber: 4)
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      if !_storage._deviceID.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._deviceID, fieldNumber: 1)
+      }
+      try { if let v = _storage._displayName {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+      } }()
+      if _storage._kind != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._kind, fieldNumber: 3)
+      }
+      if _storage._canRemove != false {
+        try visitor.visitSingularBoolField(value: _storage._canRemove, fieldNumber: 4)
+      }
+      try { if let v = _storage._removeConfirmTitle {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+      } }()
+      try { if let v = _storage._removeConfirmText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
+      } }()
+      try { if let v = _storage._removeConfirmOk {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBPqUpgradeUnreadyDeviceView, rhs: PBPqUpgradeUnreadyDeviceView) -> Bool {
-    if lhs.deviceID != rhs.deviceID {return false}
-    if lhs._displayName != rhs._displayName {return false}
-    if lhs.kind != rhs.kind {return false}
-    if lhs.canRemove != rhs.canRemove {return false}
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._deviceID != rhs_storage._deviceID {return false}
+        if _storage._displayName != rhs_storage._displayName {return false}
+        if _storage._kind != rhs_storage._kind {return false}
+        if _storage._canRemove != rhs_storage._canRemove {return false}
+        if _storage._removeConfirmTitle != rhs_storage._removeConfirmTitle {return false}
+        if _storage._removeConfirmText != rhs_storage._removeConfirmText {return false}
+        if _storage._removeConfirmOk != rhs_storage._removeConfirmOk {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

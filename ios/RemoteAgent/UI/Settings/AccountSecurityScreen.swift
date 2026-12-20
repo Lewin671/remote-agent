@@ -12,9 +12,13 @@ struct AccountSecurityScreen: View {
     @Environment(Navigator.self) private var nav
     @State private var confirmDiscard = false
     @State private var confirmPublish = false
+    @State private var removingUnreadyID: String?
 
     var body: some View {
         let vm = context.core.accountSecurity
+        let removingUnready = removingUnreadyID.flatMap { id in
+            vm.hasPqUpgrade ? vm.pqUpgrade.unreadyDevices.first { $0.deviceID == id && $0.canRemove } : nil
+        }
         let showPending = !app.isDemo && vm.subpage == .pendingOp && vm.hasPendingOp_p
         let showRotate = !app.isDemo && vm.subpage == .rotateRecovery
         let showUpgradePq = !app.isDemo && vm.subpage == .upgradePq
@@ -81,6 +85,20 @@ struct AccountSecurityScreen: View {
                 confirmDiscard = false
                 let ack = vm.pendingOp.discardRequiresConfirm
                 Task { await context.coreHost.accountSecurityAction(.discardPending, flag: ack) }
+            }
+        )
+        .confirm(
+            isPresented: removingUnready != nil,
+            title: removingUnready?.removeConfirmTitle.rendered() ?? "",
+            text: removingUnready?.removeConfirmText.rendered() ?? "",
+            confirm: removingUnready?.removeConfirmOk.rendered() ?? "",
+            danger: true,
+            busy: vm.busy,
+            onCancel: { removingUnreadyID = nil },
+            onConfirm: {
+                guard let target = removingUnready else { return }
+                removingUnreadyID = nil
+                Task { await context.coreHost.accountSecurityAction(.removeUnreadyDevice, deviceID: target.deviceID) }
             }
         )
         .confirm(
@@ -181,9 +199,7 @@ struct AccountSecurityScreen: View {
                                 action: true,
                                 enabled: !vm.busy
                             ) {
-                                Task {
-                                    await context.coreHost.accountSecurityAction(.removeUnreadyDevice, deviceID: dev.deviceID)
-                                }
+                                removingUnreadyID = dev.deviceID
                             }
                         } else {
                             GRow(dev.displayName.rendered(), value: "")

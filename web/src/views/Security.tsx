@@ -44,6 +44,7 @@ export function SecurityPage({
   const handoff = useHandoffView(host);
   const [showHandoff, setShowHandoff] = useState(false);
   const [abandonConfirm, setAbandonConfirm] = useState(false);
+  const [removeUnreadyId, setRemoveUnreadyId] = useState("");
   // Secret input stays in shell local state and is passed on submit.
   const [profileCode, setProfileCode] = useState("");
 
@@ -100,6 +101,10 @@ export function SecurityPage({
     }
   };
 
+  const removeUnready = vm.pqUpgrade?.unreadyDevices.find((dev) => {
+    return dev.deviceId === removeUnreadyId && dev.canRemove;
+  });
+
   return (
     <div className="page set" data-route="account-security">
       {abandonConfirm && pendingOp && (
@@ -113,6 +118,21 @@ export function SecurityPage({
             setAbandonConfirm(false);
             host.accountSecurityAction(AccountSecurityActionKind.DISCARD_PENDING, {
               flag: pendingOp.discardRequiresConfirm,
+            });
+          }}
+        />
+      )}
+      {removeUnready && (
+        <Alert
+          title={fmt(removeUnready.removeConfirmTitle)}
+          text={fmt(removeUnready.removeConfirmText)}
+          ok={fmt(removeUnready.removeConfirmOk)}
+          danger
+          onCancel={() => setRemoveUnreadyId("")}
+          onOk={() => {
+            setRemoveUnreadyId("");
+            host.accountSecurityAction(AccountSecurityActionKind.REMOVE_UNREADY_DEVICE, {
+              deviceId: removeUnready.deviceId,
             });
           }}
         />
@@ -219,11 +239,7 @@ export function SecurityPage({
                         <button
                           className="btn danger"
                           disabled={vm.busy}
-                          onClick={() =>
-                            host.accountSecurityAction(AccountSecurityActionKind.REMOVE_UNREADY_DEVICE, {
-                              deviceId: dev.deviceId,
-                            })
-                          }
+                          onClick={() => setRemoveUnreadyId(dev.deviceId)}
                         >
                           {l10n.t("common.remove")}
                         </button>

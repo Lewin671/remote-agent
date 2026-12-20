@@ -262,6 +262,11 @@ message PqUpgradeUnreadyDeviceView {
   Text display_name = 2;
   remoteagent.v1.DeviceKind kind = 3;
   bool can_remove = 4;
+  // Confirmation shown before removing the device; same wording as the
+  // device management page. Set only when can_remove.
+  Text remove_confirm_title = 5;
+  Text remove_confirm_text = 6;
+  Text remove_confirm_ok = 7;
 }
 
 message PqUpgradeCardView {

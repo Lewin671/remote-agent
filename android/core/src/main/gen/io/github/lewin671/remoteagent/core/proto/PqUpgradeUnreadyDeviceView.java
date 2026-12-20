@@ -182,6 +182,175 @@ public  final class PqUpgradeUnreadyDeviceView extends
     canRemove_ = false;
   }
 
+  public static final int REMOVE_CONFIRM_TITLE_FIELD_NUMBER = 5;
+  private io.github.lewin671.remoteagent.core.proto.Text removeConfirmTitle_;
+  /**
+   * <pre>
+   * Confirmation shown before removing the device; same wording as the
+   * device management page. Set only when can_remove.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text remove_confirm_title = 5 [json_name = "removeConfirmTitle"];</code>
+   */
+  @java.lang.Override
+  public boolean hasRemoveConfirmTitle() {
+    return ((bitField0_ & 0x00000002) != 0);
+  }
+  /**
+   * <pre>
+   * Confirmation shown before removing the device; same wording as the
+   * device management page. Set only when can_remove.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text remove_confirm_title = 5 [json_name = "removeConfirmTitle"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getRemoveConfirmTitle() {
+    return removeConfirmTitle_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : removeConfirmTitle_;
+  }
+  /**
+   * <pre>
+   * Confirmation shown before removing the device; same wording as the
+   * device management page. Set only when can_remove.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text remove_confirm_title = 5 [json_name = "removeConfirmTitle"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setRemoveConfirmTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    removeConfirmTitle_ = value;
+    bitField0_ |= 0x00000002;
+  }
+  /**
+   * <pre>
+   * Confirmation shown before removing the device; same wording as the
+   * device management page. Set only when can_remove.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text remove_confirm_title = 5 [json_name = "removeConfirmTitle"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeRemoveConfirmTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (removeConfirmTitle_ != null &&
+        removeConfirmTitle_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      removeConfirmTitle_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(removeConfirmTitle_).mergeFrom(value).buildPartial();
+    } else {
+      removeConfirmTitle_ = value;
+    }
+    bitField0_ |= 0x00000002;
+  }
+  /**
+   * <pre>
+   * Confirmation shown before removing the device; same wording as the
+   * device management page. Set only when can_remove.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text remove_confirm_title = 5 [json_name = "removeConfirmTitle"];</code>
+   */
+  private void clearRemoveConfirmTitle() {
+    removeConfirmTitle_ = null;
+    bitField0_ = (bitField0_ & ~0x00000002);
+  }
+
+  public static final int REMOVE_CONFIRM_TEXT_FIELD_NUMBER = 6;
+  private io.github.lewin671.remoteagent.core.proto.Text removeConfirmText_;
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_text = 6 [json_name = "removeConfirmText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasRemoveConfirmText() {
+    return ((bitField0_ & 0x00000004) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_text = 6 [json_name = "removeConfirmText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getRemoveConfirmText() {
+    return removeConfirmText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : removeConfirmText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_text = 6 [json_name = "removeConfirmText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setRemoveConfirmText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    removeConfirmText_ = value;
+    bitField0_ |= 0x00000004;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_text = 6 [json_name = "removeConfirmText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeRemoveConfirmText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (removeConfirmText_ != null &&
+        removeConfirmText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      removeConfirmText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(removeConfirmText_).mergeFrom(value).buildPartial();
+    } else {
+      removeConfirmText_ = value;
+    }
+    bitField0_ |= 0x00000004;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_text = 6 [json_name = "removeConfirmText"];</code>
+   */
+  private void clearRemoveConfirmText() {
+    removeConfirmText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000004);
+  }
+
+  public static final int REMOVE_CONFIRM_OK_FIELD_NUMBER = 7;
+  private io.github.lewin671.remoteagent.core.proto.Text removeConfirmOk_;
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_ok = 7 [json_name = "removeConfirmOk"];</code>
+   */
+  @java.lang.Override
+  public boolean hasRemoveConfirmOk() {
+    return ((bitField0_ & 0x00000008) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_ok = 7 [json_name = "removeConfirmOk"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getRemoveConfirmOk() {
+    return removeConfirmOk_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : removeConfirmOk_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_ok = 7 [json_name = "removeConfirmOk"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setRemoveConfirmOk(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    removeConfirmOk_ = value;
+    bitField0_ |= 0x00000008;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_ok = 7 [json_name = "removeConfirmOk"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeRemoveConfirmOk(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (removeConfirmOk_ != null &&
+        removeConfirmOk_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      removeConfirmOk_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(removeConfirmOk_).mergeFrom(value).buildPartial();
+    } else {
+      removeConfirmOk_ = value;
+    }
+    bitField0_ |= 0x00000008;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_ok = 7 [json_name = "removeConfirmOk"];</code>
+   */
+  private void clearRemoveConfirmOk() {
+    removeConfirmOk_ = null;
+    bitField0_ = (bitField0_ & ~0x00000008);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.PqUpgradeUnreadyDeviceView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -449,6 +618,177 @@ public  final class PqUpgradeUnreadyDeviceView extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Confirmation shown before removing the device; same wording as the
+     * device management page. Set only when can_remove.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text remove_confirm_title = 5 [json_name = "removeConfirmTitle"];</code>
+     */
+    @java.lang.Override
+    public boolean hasRemoveConfirmTitle() {
+      return instance.hasRemoveConfirmTitle();
+    }
+    /**
+     * <pre>
+     * Confirmation shown before removing the device; same wording as the
+     * device management page. Set only when can_remove.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text remove_confirm_title = 5 [json_name = "removeConfirmTitle"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getRemoveConfirmTitle() {
+      return instance.getRemoveConfirmTitle();
+    }
+    /**
+     * <pre>
+     * Confirmation shown before removing the device; same wording as the
+     * device management page. Set only when can_remove.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text remove_confirm_title = 5 [json_name = "removeConfirmTitle"];</code>
+     */
+    public Builder setRemoveConfirmTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setRemoveConfirmTitle(value);
+      return this;
+      }
+    /**
+     * <pre>
+     * Confirmation shown before removing the device; same wording as the
+     * device management page. Set only when can_remove.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text remove_confirm_title = 5 [json_name = "removeConfirmTitle"];</code>
+     */
+    public Builder setRemoveConfirmTitle(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setRemoveConfirmTitle(builderForValue.build());
+      return this;
+    }
+    /**
+     * <pre>
+     * Confirmation shown before removing the device; same wording as the
+     * device management page. Set only when can_remove.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text remove_confirm_title = 5 [json_name = "removeConfirmTitle"];</code>
+     */
+    public Builder mergeRemoveConfirmTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeRemoveConfirmTitle(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Confirmation shown before removing the device; same wording as the
+     * device management page. Set only when can_remove.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text remove_confirm_title = 5 [json_name = "removeConfirmTitle"];</code>
+     */
+    public Builder clearRemoveConfirmTitle() {  copyOnWrite();
+      instance.clearRemoveConfirmTitle();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_text = 6 [json_name = "removeConfirmText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasRemoveConfirmText() {
+      return instance.hasRemoveConfirmText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_text = 6 [json_name = "removeConfirmText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getRemoveConfirmText() {
+      return instance.getRemoveConfirmText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_text = 6 [json_name = "removeConfirmText"];</code>
+     */
+    public Builder setRemoveConfirmText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setRemoveConfirmText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_text = 6 [json_name = "removeConfirmText"];</code>
+     */
+    public Builder setRemoveConfirmText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setRemoveConfirmText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_text = 6 [json_name = "removeConfirmText"];</code>
+     */
+    public Builder mergeRemoveConfirmText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeRemoveConfirmText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_text = 6 [json_name = "removeConfirmText"];</code>
+     */
+    public Builder clearRemoveConfirmText() {  copyOnWrite();
+      instance.clearRemoveConfirmText();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_ok = 7 [json_name = "removeConfirmOk"];</code>
+     */
+    @java.lang.Override
+    public boolean hasRemoveConfirmOk() {
+      return instance.hasRemoveConfirmOk();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_ok = 7 [json_name = "removeConfirmOk"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getRemoveConfirmOk() {
+      return instance.getRemoveConfirmOk();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_ok = 7 [json_name = "removeConfirmOk"];</code>
+     */
+    public Builder setRemoveConfirmOk(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setRemoveConfirmOk(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_ok = 7 [json_name = "removeConfirmOk"];</code>
+     */
+    public Builder setRemoveConfirmOk(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setRemoveConfirmOk(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_ok = 7 [json_name = "removeConfirmOk"];</code>
+     */
+    public Builder mergeRemoveConfirmOk(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeRemoveConfirmOk(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_ok = 7 [json_name = "removeConfirmOk"];</code>
+     */
+    public Builder clearRemoveConfirmOk() {  copyOnWrite();
+      instance.clearRemoveConfirmOk();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.PqUpgradeUnreadyDeviceView)
   }
   @java.lang.Override
@@ -470,10 +810,14 @@ public  final class PqUpgradeUnreadyDeviceView extends
             "displayName_",
             "kind_",
             "canRemove_",
+            "removeConfirmTitle_",
+            "removeConfirmText_",
+            "removeConfirmOk_",
           };
           java.lang.String info =
-              "\u0000\u0004\u0000\u0001\u0001\u0004\u0004\u0000\u0000\u0000\u0001\u0208\u0002\u1009" +
-              "\u0000\u0003\f\u0004\u0007";
+              "\u0000\u0007\u0000\u0001\u0001\u0007\u0007\u0000\u0000\u0000\u0001\u0208\u0002\u1009" +
+              "\u0000\u0003\f\u0004\u0007\u0005\u1009\u0001\u0006\u1009\u0002\u0007\u1009\u0003" +
+              "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

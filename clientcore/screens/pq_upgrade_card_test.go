@@ -1,0 +1,37 @@
+package screens
+
+import (
+	"testing"
+
+	"github.com/Lewin671/remote-agent/clientcore/domain/world"
+	"github.com/Lewin671/remote-agent/clientcore/security"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+)
+
+// Removing an unready device from the upgrade card drops it from the account,
+// so every shell asks first, with the wording of the device management page.
+func TestPQUpgradeCardUnreadyDeviceCarriesRemoveConfirmation(t *testing.T) {
+	vc := SecurityViewContext{
+		SelfDeviceID: "self",
+		Devices: []*world.SyncDevice{
+			{DeviceID: "self", Kind: v1.DeviceKind_DEVICE_KIND_CLIENT},
+			{DeviceID: "old-phone", Kind: v1.DeviceKind_DEVICE_KIND_CLIENT},
+		},
+		PQReadiness: security.PQReadinessInfo{
+			Known: true, RelaySupported: true, ReadyCount: 1, TotalCount: 2,
+			UnreadyDeviceIDs: []string{"old-phone"},
+		},
+	}
+	card := buildPQUpgradeCard(&SecurityUIState{}, vc, true, false)
+	if card == nil || len(card.UnreadyDevices) != 1 {
+		t.Fatalf("card = %+v", card)
+	}
+	dev := card.UnreadyDevices[0]
+	if !dev.CanRemove || dev.RemoveConfirmTitle == nil || dev.RemoveConfirmText == nil || dev.RemoveConfirmOk == nil {
+		t.Fatalf("removable unready device lacks its confirmation: %+v", dev)
+	}
+	busy := buildPQUpgradeCard(&SecurityUIState{SecBusy: true}, vc, true, false)
+	if d := busy.UnreadyDevices[0]; d.CanRemove || d.RemoveConfirmTitle != nil {
+		t.Fatalf("a device that cannot be removed carries a confirmation: %+v", d)
+	}
+}

@@ -948,12 +948,19 @@ func buildPQUpgradeCard(ui *SecurityUIState, vc SecurityViewContext, isManager, 
 			}
 			name = text.Plain(short)
 		}
-		card.UnreadyDevices = append(card.UnreadyDevices, &corev1.PqUpgradeUnreadyDeviceView{
+		dev := &corev1.PqUpgradeUnreadyDeviceView{
 			DeviceId:    id,
 			DisplayName: name,
 			Kind:        kind,
 			CanRemove:   id != vc.SelfDeviceID && !ui.SecBusy && !hasPendingOp,
-		})
+		}
+		if dev.CanRemove {
+			// Same confirmation as removing the device from device management.
+			dev.RemoveConfirmTitle = text.Msg(text.KeyProjectsRemoveTitle, text.ArgText("name", name))
+			dev.RemoveConfirmText = text.Msg(text.KeySecurityRemovalImmediatelyStopsRemoteAccessFromThisDeviceThe)
+			dev.RemoveConfirmOk = text.Msg(text.KeyCommonRemove)
+		}
+		card.UnreadyDevices = append(card.UnreadyDevices, dev)
 	}
 	switch {
 	case hasPendingOp:

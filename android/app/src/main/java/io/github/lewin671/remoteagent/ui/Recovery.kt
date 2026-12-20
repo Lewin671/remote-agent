@@ -196,6 +196,24 @@ internal fun AccountSecurityContent(
     val leaseExpiry = uiText(vm.leaseExpiryText)
     val err = if (vm.errorBanner.visible) uiText(vm.errorBanner.text) else ""
     val success = uiText(vm.successNotice)
+    var removeUnreadyId by remember { mutableStateOf<String?>(null) }
+    val removeUnready = if (vm.hasPqUpgrade()) {
+        vm.pqUpgrade.unreadyDevicesList.firstOrNull { it.deviceId == removeUnreadyId && it.canRemove }
+    } else {
+        null
+    }
+    if (removeUnready != null) {
+        Alert(
+            uiText(removeUnready.removeConfirmTitle),
+            uiText(removeUnready.removeConfirmText),
+            uiText(removeUnready.removeConfirmOk),
+            danger = true,
+            onDismiss = { removeUnreadyId = null },
+        ) {
+            removeUnreadyId = null
+            onRemoveUnreadyDevice(removeUnready.deviceId)
+        }
+    }
     PageScaffold(copy(UiMessages.securityAccountSecurity()), readable = true) {
         Column(Modifier.fillMaxWidth().verticalScrollFaded().padding(vertical = 16.dp)) {
             for (b in vm.overviewBannersList) {
@@ -257,7 +275,7 @@ internal fun AccountSecurityContent(
                                     action = dev.canRemove,
                                     enabled = dev.canRemove && !vm.busy,
                                     onClick = if (dev.canRemove) {
-                                        { onRemoveUnreadyDevice(dev.deviceId) }
+                                        { removeUnreadyId = dev.deviceId }
                                     } else {
                                         null
                                     },
