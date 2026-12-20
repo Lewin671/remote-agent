@@ -1105,8 +1105,19 @@ type CoordInfo struct {
 	SelfID        string
 	SelfEdPub     [32]byte
 	SelfXPub      [32]byte
+	PQ            bool
 	PeerPSK       []byte
 	Members       []CoordMemberInfo
+}
+
+// PeerPSKReady reports whether the head is PQ and its content key is unlocked,
+// i.e. whether CoordInfo can supply the peerwire psk.
+func (e *Engine) PeerPSKReady() bool {
+	if e == nil || !e.loaded || !e.hasHead || e.cleared || !e.isMember || !e.head.Core.IsPQ() {
+		return false
+	}
+	_, ok := e.epochSecrets[e.head.Core.ContentEpoch]
+	return ok
 }
 
 // CoordInfo builds the transport Coordinator security info from verified Core state.
@@ -1134,6 +1145,8 @@ func (e *Engine) CoordInfo() (CoordInfo, bool) {
 	if e.hasLease {
 		leaseNotAfter = int64(e.lease.NotAfter)
 	}
+	// A PQ head yields a psk only once its content key is unlocked; until then
+	// the transport builds no codec rather than a classic one.
 	var peerPSK []byte
 	if e.head.Core.IsPQ() && e.isMember {
 		if sec, ok := e.epochSecrets[e.head.Core.ContentEpoch]; ok {
@@ -1154,6 +1167,7 @@ func (e *Engine) CoordInfo() (CoordInfo, bool) {
 		SelfID:        e.selfDeviceID,
 		SelfEdPub:     selfEd,
 		SelfXPub:      selfX,
+		PQ:            e.head.Core.IsPQ(),
 		PeerPSK:       peerPSK,
 		Members:       members,
 	}, true

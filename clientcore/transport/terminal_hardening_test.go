@@ -84,7 +84,7 @@ func driveEstablishedPair(t *testing.T) (*Coordinator, *coordActor, *coordActor,
 	domain := sha256.Sum256([]byte("d-pair"))
 	headHash := sha256.Sum256([]byte("h-pair"))
 	acct := "00000000000000000000000000000001"
-	codec, err := peerwire.NewCodec(acct, domain, headHash, 1, 18)
+	codec, err := peerwire.NewCodec(acct, domain, headHash, 1, 18, false, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

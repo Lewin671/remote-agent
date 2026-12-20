@@ -352,7 +352,7 @@ func TestCapabilityRefreshRespectsBackoffWhenControl14Fails(t *testing.T) {
 	peerMem, _ := head.Core.Member(head.Core.AuthorityID)
 	hash, _ := head.Hash()
 	pin, _, _ := env.c.security.endpoint.Snapshot()
-	codec, _ := peerwire.NewCodec(pin.Account, pin.Domain, hash, head.Core.Epoch, protocol.PeerVersion)
+	codec, _ := peerwire.NewCodec(pin.Account, pin.Domain, hash, head.Core.Epoch, protocol.PeerVersion, false, nil)
 
 	var sent atomic.Int32
 	sess, err := direct.NewSession(env.ctx, direct.SessionConfig{

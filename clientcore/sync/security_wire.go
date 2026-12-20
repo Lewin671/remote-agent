@@ -292,6 +292,7 @@ func (e *Engine) syncSecurityStateFromEngine(ctx *StepContext, pushToTransport b
 				SelfID:        ci.SelfID,
 				SelfEdPub:     ci.SelfEdPub,
 				SelfXPub:      ci.SelfXPub,
+				PQ:            ci.PQ,
 				PeerPSK:       ci.PeerPSK,
 				Members:       members,
 			}
@@ -387,10 +388,11 @@ func (e *Engine) handleSecurityKeySigned(ctx *StepContext, ev *corev1.SecurityKe
 func (e *Engine) handleSecurityKeyAgreed(ctx *StepContext, ev *corev1.SecurityKeyAgreedEvent) {
 	prevMember := e.security.IsMember
 	prevLoaded := e.security.Loaded
+	prevPSKReady := e.secEngine.PeerPSKReady()
 	effs := e.secEngine.HandleKeyAgreed(e.nowMs, ev)
 	e.emitSecurityEffects(ctx, effs)
 	snap := e.secEngine.Snapshot()
-	if snap.IsMember != prevMember || snap.Loaded != prevLoaded {
+	if snap.IsMember != prevMember || snap.Loaded != prevLoaded || e.secEngine.PeerPSKReady() != prevPSKReady {
 		e.syncSecurityStateFromEngine(ctx, true)
 	}
 	e.maybeRequestEntropy(ctx)

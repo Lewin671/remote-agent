@@ -98,7 +98,7 @@ func TestCoordinatorLoopbackHandshakeControlAndDiagnostics(t *testing.T) {
 	daemon := newCoordActor(t, 2, 2)
 	domain := sha256.Sum256([]byte("test-domain"))
 	headHash := sha256.Sum256([]byte("test-head"))
-	codec, err := peerwire.NewCodec("00000000000000000000000000000001", domain, headHash, 1, 18)
+	codec, err := peerwire.NewCodec("00000000000000000000000000000001", domain, headHash, 1, 18, false, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -349,7 +349,7 @@ func TestCoordinatorUnsupportedAndTerminalReopen(t *testing.T) {
 	daemon := newCoordActor(t, 4, 2)
 	domain := sha256.Sum256([]byte("d2"))
 	headHash := sha256.Sum256([]byte("h2"))
-	codec, _ := peerwire.NewCodec("00000000000000000000000000000001", domain, headHash, 1, 18)
+	codec, _ := peerwire.NewCodec("00000000000000000000000000000001", domain, headHash, 1, 18, false, nil)
 	now := int64(1_700_000_000_000)
 
 	coord := NewCoordinator(CoordConfig{Supported: true, Account: "00000000000000000000000000000001", ProtocolVersion: 18})
@@ -495,7 +495,7 @@ func driveEstablishedCoordRound(t *testing.T, relayStun, configuredStun string) 
 	domain := sha256.Sum256([]byte("d-helper"))
 	headHash := sha256.Sum256([]byte("h-helper"))
 	acct := "00000000000000000000000000000001"
-	codec, err := peerwire.NewCodec(acct, domain, headHash, 1, 18)
+	codec, err := peerwire.NewCodec(acct, domain, headHash, 1, 18, false, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -765,7 +765,7 @@ func TestCoordinatorFiltersNonMachineMembers(t *testing.T) {
 	domain := sha256.Sum256([]byte("filter-domain"))
 	headHash := sha256.Sum256([]byte("filter-head"))
 	acct := "00000000000000000000000000000001"
-	codec, _ := peerwire.NewCodec(acct, domain, headHash, 1, 18)
+	codec, _ := peerwire.NewCodec(acct, domain, headHash, 1, 18, false, nil)
 	now := int64(1_700_000_000_000)
 
 	coord := NewCoordinator(CoordConfig{Supported: true, Account: acct, ProtocolVersion: 18})
@@ -1497,7 +1497,7 @@ func driveUnconfirmedCoordReadPC(t *testing.T) (*Coordinator, int64, string, Rou
 	domain := sha256.Sum256([]byte("d-unconf"))
 	headHash := sha256.Sum256([]byte("h-unconf"))
 	acct := "00000000000000000000000000000001"
-	codec, err := peerwire.NewCodec(acct, domain, headHash, 1, 18)
+	codec, err := peerwire.NewCodec(acct, domain, headHash, 1, 18, false, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

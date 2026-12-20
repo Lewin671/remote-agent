@@ -337,7 +337,7 @@ func (m *directManager) scope(id string) (deviceauth.PeerBinding, *peerwire.Code
 	if err != nil {
 		return binding, nil, peerwire.Public{}, false
 	}
-	codec, err := peerwire.NewCodec(pin.Account, pin.Domain, hash, head.Core.Epoch, protocol.PeerVersion, psk)
+	codec, err := peerwire.NewCodec(pin.Account, pin.Domain, hash, head.Core.Epoch, protocol.PeerVersion, head.Core.IsPQ(), psk)
 	if err != nil {
 		return binding, nil, peerwire.Public{}, false
 	}

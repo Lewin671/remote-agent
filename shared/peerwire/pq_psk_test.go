@@ -18,17 +18,17 @@ func TestPeerwirePSKOverlayAndIsolation(t *testing.T) {
 	if err != nil || len(psk) != 32 {
 		t.Fatalf("DerivePeerPSK: %v (len %d)", err, len(psk))
 	}
-	codecPQ, err := NewCodec(account, domain, head, 5, 16, psk)
+	codecPQ, err := NewCodec(account, domain, head, 5, 16, true, psk)
 	if err != nil {
 		t.Fatal(err)
 	}
-	codecClassic, err := NewCodec(account, domain, head, 5, 16)
+	codecClassic, err := NewCodec(account, domain, head, 5, 16, false, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	wrongPSK := append([]byte(nil), psk...)
 	wrongPSK[0] ^= 0xff
-	codecWrongPSK, err := NewCodec(account, domain, head, 5, 16, wrongPSK)
+	codecWrongPSK, err := NewCodec(account, domain, head, 5, 16, true, wrongPSK)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,5 +86,29 @@ func TestPeerwirePSKOverlayAndIsolation(t *testing.T) {
 	// Wrong PSK MUST reject PQ packet.
 	if _, err := codecWrongPSK.Open(raw, from, to, shared, 15_000); err == nil {
 		t.Fatal("codecWrongPSK opened PQ PSK packet")
+	}
+}
+
+// A PQ head must never yield a codec without its 32-byte psk (that would
+// silently fall back to classic peer security), and a classic head takes none.
+func TestNewCodecRequiresPSKExactlyForPQ(t *testing.T) {
+	account := "0123456789abcdef0123456789abcdef"
+	domain, head := [32]byte{1}, [32]byte{2}
+	for _, tc := range []struct {
+		name string
+		pq   bool
+		psk  []byte
+		ok   bool
+	}{
+		{"classic", false, nil, true},
+		{"classic with psk", false, make([]byte, 32), false},
+		{"pq", true, make([]byte, 32), true},
+		{"pq without psk", true, nil, false},
+		{"pq short psk", true, make([]byte, 16), false},
+		{"pq long psk", true, make([]byte, 33), false},
+	} {
+		if _, err := NewCodec(account, domain, head, 5, 16, tc.pq, tc.psk); (err == nil) != tc.ok {
+			t.Errorf("%s: err = %v, want ok=%v", tc.name, err, tc.ok)
+		}
 	}
 }

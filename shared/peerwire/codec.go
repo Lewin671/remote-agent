@@ -37,26 +37,24 @@ func DerivePeerPSK(contentSecret []byte, domain, head [32]byte) ([]byte, error) 
 // a new Codec; do not mutate an existing generation's cryptographic context.
 type Codec struct {
 	account, accountDomain, head []byte
-	psk                          []byte // optional 32-byte PQ PSK overlaid onto static X25519 IKM
+	psk                          []byte // 32-byte PQ PSK overlaid onto static X25519 IKM; nil for a classic head
 	memberEpoch, protocol        uint64
 }
 
 // NewCodec binds the protocol version the caller speaks; it is signed into
-// every context and AAD, so both ends must pass the same value. When psk is
-// supplied (PQ state), it must be 32 bytes and is concatenated onto the static
-// X25519 shared secret (IKM = shared || psk) rather than replacing it.
-func NewCodec(account string, domain, head [32]byte, epoch, protocol uint64, psk ...[]byte) (*Codec, error) {
-	if len(account) != 32 || domain == [32]byte{} || head == [32]byte{} || epoch == 0 || protocol == 0 || len(psk) > 1 {
+// every context and AAD, so both ends must pass the same value. pq states
+// whether the verified head is a PQ state: then psk must be exactly 32 bytes
+// and is concatenated onto the static X25519 shared secret (IKM = shared ||
+// psk) rather than replacing it. A classic head must pass no psk. A PQ head
+// without its psk is an error, never a silent classic codec.
+func NewCodec(account string, domain, head [32]byte, epoch, protocol uint64, pq bool, psk []byte) (*Codec, error) {
+	if len(account) != 32 || domain == [32]byte{} || head == [32]byte{} || epoch == 0 || protocol == 0 {
 		return nil, ErrPacket
 	}
-	var pskCopy []byte
-	if len(psk) == 1 && len(psk[0]) > 0 {
-		if len(psk[0]) != 32 {
-			return nil, ErrPacket
-		}
-		pskCopy = append([]byte(nil), psk[0]...)
+	if pq != (len(psk) != 0) || (pq && len(psk) != 32) {
+		return nil, ErrPacket
 	}
-	return &Codec{[]byte(account), append([]byte(nil), domain[:]...), append([]byte(nil), head[:]...), pskCopy, epoch, protocol}, nil
+	return &Codec{[]byte(account), append([]byte(nil), domain[:]...), append([]byte(nil), head[:]...), bytes.Clone(psk), epoch, protocol}, nil
 }
 
 func (w *Codec) ikm(shared []byte) []byte {

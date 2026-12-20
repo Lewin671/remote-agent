@@ -179,7 +179,7 @@ func newDirectSyncHarness(t *testing.T) *directSyncHarness {
 	account := "00000000000000000000000000000001"
 	domain := sha256.Sum256([]byte("direct-sync-domain"))
 	genHash, headHash, headEpoch, statesRaw, leaseRaw := makeDirectTestChain(t, account, domain, client, daemon, now)
-	codec, err := peerwire.NewCodec(account, domain, headHash, headEpoch, uint64(PeerVersion))
+	codec, err := peerwire.NewCodec(account, domain, headHash, headEpoch, uint64(PeerVersion), false, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -485,7 +485,7 @@ func connectDirectForExistingEngine(
 	account := "00000000000000000000000000000001"
 	domain := sha256.Sum256([]byte("direct-sync-domain"))
 	genHash, headHash, headEpoch, statesRaw, leaseRaw := makeDirectTestChain(t, account, domain, client, daemon, now)
-	codec, err := peerwire.NewCodec(account, domain, headHash, headEpoch, uint64(PeerVersion))
+	codec, err := peerwire.NewCodec(account, domain, headHash, headEpoch, uint64(PeerVersion), false, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -121,7 +121,7 @@ func TestDirectEventPushSubscriptionPrioritySizeImageAndRevocation(t *testing.T)
 	authority := e.authority
 	head := authority.States[len(authority.States)-1]
 	hash, _ := head.Hash()
-	codec, err := peerwire.NewCodec(authority.Pin.Account, authority.Pin.Domain, hash, head.Core.Epoch, protocol.PeerVersion)
+	codec, err := peerwire.NewCodec(authority.Pin.Account, authority.Pin.Domain, hash, head.Core.Epoch, protocol.PeerVersion, false, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

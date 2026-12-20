@@ -273,7 +273,7 @@ func newTermRaceFixture(t *testing.T, streamID string) *termRaceFixture {
 	d := &dispatcher{ctx: ctx, cancel: cancel, link: link, endpoint: ep, security: c.security, acct: c.acct}
 
 	pin, _, _ := c.security.endpoint.Snapshot()
-	codec, err := peerwire.NewCodec(pin.Account, pin.Domain, hash, head.Core.Epoch, protocol.PeerVersion)
+	codec, err := peerwire.NewCodec(pin.Account, pin.Domain, hash, head.Core.Epoch, protocol.PeerVersion, false, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

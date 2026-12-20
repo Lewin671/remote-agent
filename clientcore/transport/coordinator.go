@@ -63,6 +63,7 @@ type CoordSecuritySnapshot struct {
 	SelfID        string
 	SelfEdPub     [32]byte
 	SelfXPub      [32]byte
+	PQ            bool // head is a PQ state: a codec needs PeerPSK, so none is built while it is still locked
 	PeerPSK       []byte
 	Members       []CoordMember
 }
@@ -854,7 +855,7 @@ func (c *Coordinator) rebuildCodec() {
 		c.codec = nil
 		return
 	}
-	codec, err := peerwire.NewCodec(c.snap.Account, c.snap.Domain, c.snap.HeadHash, c.snap.Epoch, c.cfg.ProtocolVersion, c.snap.PeerPSK)
+	codec, err := peerwire.NewCodec(c.snap.Account, c.snap.Domain, c.snap.HeadHash, c.snap.Epoch, c.cfg.ProtocolVersion, c.snap.PQ, c.snap.PeerPSK)
 	if err != nil {
 		c.codec = nil
 		return

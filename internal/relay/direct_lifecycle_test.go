@@ -39,7 +39,7 @@ func TestRetiredDirectChooserCannotReplaceCurrentPeer(t *testing.T) {
 		return &direct.Identity{ID: []byte(hex.EncodeToString(peerwire.Hash(pub)[:16])), Role: role, Sign: key, Box: box, Instance: make([]byte, 16), Boot: make([]byte, 32)}
 	}
 	self, peer := makeIdentity(2), makeIdentity(1)
-	codec, _ := peerwire.NewCodec("00000000000000000000000000000001", [32]byte{1}, [32]byte{2}, 1, protocol.PeerVersion)
+	codec, _ := peerwire.NewCodec("00000000000000000000000000000001", [32]byte{1}, [32]byte{2}, 1, protocol.PeerVersion, false, nil)
 	makePeer := func(value byte) *directPeer {
 		connection := make([]byte, 16)
 		connection[0] = value
@@ -391,7 +391,7 @@ func TestLateProbePreservesEstablishedRealPionSession(t *testing.T) {
 				Sign: daemonMember.EdPublic[:],
 				Box:  daemonBoxPub.Bytes(),
 			}
-			codec, err := peerwire.NewCodec(pin.Account, pin.Domain, hash, head.Core.Epoch, protocol.PeerVersion)
+			codec, err := peerwire.NewCodec(pin.Account, pin.Domain, hash, head.Core.Epoch, protocol.PeerVersion, false, nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1606,7 +1606,7 @@ func TestDirectReceiveDoesNotDropFramesUnderManagerLockContention(t *testing.T) 
 	_, _ = rand.Read(peer.Instance)
 	_, _ = rand.Read(peer.Boot)
 
-	codec, err := peerwire.NewCodec("00000000000000000000000000000001", [32]byte{1}, [32]byte{2}, 1, protocol.PeerVersion)
+	codec, err := peerwire.NewCodec("00000000000000000000000000000001", [32]byte{1}, [32]byte{2}, 1, protocol.PeerVersion, false, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
