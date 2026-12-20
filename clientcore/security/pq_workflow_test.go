@@ -749,6 +749,63 @@ func TestPQHandoffTakesSuccessorMLDSAKeyFromItsOffer(t *testing.T) {
 	}
 }
 
+// TestPQHandoffIgnoresOfferKeysFromV3State: a v3 content key is distributed with
+// X25519 only, so a relay could forge a successor offer bound to a pre-upgrade
+// state and carry any ML-DSA keys in it. The authority must refuse to hand over
+// on keys from such an envelope.
+func TestPQHandoffIgnoresOfferKeysFromV3State(t *testing.T) {
+	relay := newFakeRelay(1_700_000_000_000)
+	fix := seedV3AccountFixture(t, relay, 0x60)
+	a := attachV3Harness(t, relay, 0x61, fix.authEd, fix.authX, fix.authRecord)
+	b := attachV3Harness(t, relay, 0x62, fix.memberEd, fix.memberX, fix.memRecord)
+	for _, h := range []*fakeClientHarness{a, b} {
+		_ = h.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+		_ = h.runAction(WorkflowRequest{Kind: WorkflowSyncNow})
+	}
+	if rem := a.runAction(WorkflowRequest{Kind: WorkflowRemoveDevice, DeviceID: fix.machID}); !rem.Ok {
+		t.Fatalf("RemoveDevice(unready machine) failed: %+v", rem)
+	}
+	v3HeadHash, _ := fix.headState.Hash()
+	if prep := a.runAction(WorkflowRequest{Kind: WorkflowPreparePQUpgrade}); !prep.Ok {
+		t.Fatalf("PreparePQUpgrade failed: %+v", prep)
+	}
+	if conf := a.runAction(WorkflowRequest{Kind: WorkflowConfirmPQUpgrade}); !conf.Ok || !a.eng.head.Core.IsPQ() {
+		t.Fatalf("ConfirmPQUpgrade failed: %+v", conf)
+	}
+	if syncB := b.runAction(WorkflowRequest{Kind: WorkflowSyncNow}); !syncB.Ok || !syncB.Status.PqEnabled {
+		t.Fatalf("member SyncNow after upgrade failed: %+v", syncB)
+	}
+
+	hdr := devicesec.Header{
+		Account: fix.pin.Account, Domain: fix.pin.Domain, Epoch: fix.headState.Core.Epoch, State: v3HeadHash,
+		ContentEpoch: fix.headState.Core.ContentEpoch, Sender: fix.memberID, Kind: devicesec.DeviceMeta.Kind(),
+		Purpose: devicesec.DeviceMeta, Request: fix.memberID, Seq: 1,
+	}
+	if err := hdr.ScopeWithHash(fix.headState, v3HeadHash); err != nil {
+		t.Fatal(err)
+	}
+	plain, err := proto.Marshal(&v1.DeviceMeta{
+		Name:                  "Forged offer",
+		HandoffRecoveryEd:     bytes.Repeat([]byte{0x11}, 32),
+		HandoffRecoveryPqPub:  bytes.Repeat([]byte{0x22}, devicesec.MLDSA65PublicKeySize),
+		HandoffAuthorityPqPub: bytes.Repeat([]byte{0x33}, devicesec.MLDSA65PublicKeySize),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	forged := testSealEnvelopeWithSecret(t, fix.memberEd, fix.v3Secret[:], hdr, plain)
+	relay.mu.Lock()
+	relay.devices[fix.memberID].Meta, relay.devices[fix.memberID].MetaRevision = forged, 1
+	relay.mu.Unlock()
+
+	if ho := a.runAction(WorkflowRequest{Kind: WorkflowHandoffAuthority, DeviceID: fix.memberID}); ho.Ok {
+		t.Fatal("HandoffAuthority accepted ML-DSA keys from an offer bound to a v3 state")
+	}
+	if a.eng.head.Core.AuthorityID != fix.authID {
+		t.Fatal("authority changed hands on an offer bound to a v3 state")
+	}
+}
+
 // TestPQUpgradeRefusedWhileHandoffOfferOutstanding: an offer published before
 // the upgrade has no PQ keys, so the authority must not upgrade over it.
 func TestPQUpgradeRefusedWhileHandoffOfferOutstanding(t *testing.T) {

@@ -1215,6 +1215,25 @@ func (e *Engine) purposeKey(secret []byte, h devicesec.Header) ([]byte, error) {
 	return arr[:], nil
 }
 
+// dropUntrustedPQKeys clears the ML-DSA public keys a DeviceMeta offers for a
+// future handoff or recovery unless its envelope is bound to a PQ state. A v3
+// content key is distributed with X25519 only, so a quantum-capable relay could
+// forge an envelope bound to a pre-upgrade state; only PQ-state envelopes are
+// protected by the hybrid key distribution these keys rely on.
+func (e *Engine) dropUntrustedPQKeys(h devicesec.Header, body any) {
+	if h.Purpose != devicesec.DeviceMeta {
+		return
+	}
+	dm, ok := body.(*v1.DeviceMeta)
+	if !ok || dm == nil {
+		return
+	}
+	if s, bound := e.byHash[h.State]; bound && s.Core.IsPQ() {
+		return
+	}
+	dm.HandoffAuthorityPqPub, dm.HandoffRecoveryPqPub = nil, nil
+}
+
 func (e *Engine) checkEnvelopeVersion(env *v1.Envelope) error {
 	if env == nil {
 		return devicesec.ErrInvalid
@@ -1424,6 +1443,7 @@ func (t *openBatchTask) step(e *Engine, ev *secEvent) error {
 						e.SeedSessionKey(p.header.Session, b)
 					}
 				}
+				e.dropUntrustedPQKeys(p.header, body)
 				t.results[p.idx].Plain = unpacked
 				t.results[p.idx].Body = body
 			}
@@ -1631,6 +1651,7 @@ func (t *openBatchTask) decryptVerified(e *Engine, verified []preparedOpen) {
 					e.SeedSessionKey(p.header.Session, b)
 				}
 			}
+			e.dropUntrustedPQKeys(p.header, body)
 			t.results[p.idx].Plain = unpacked
 			t.results[p.idx].Body = body
 		}
