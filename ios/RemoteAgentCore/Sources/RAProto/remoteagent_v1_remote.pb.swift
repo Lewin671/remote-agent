@@ -1498,6 +1498,12 @@ public struct PBDeviceMeta: Sendable {
   /// Optional 1952-byte ML-DSA-65 recovery public key for PQ account handoff.
   public var handoffRecoveryPqPub: Data = Data()
 
+  /// Optional 1952-byte ML-DSA-65 public key the successor will sign as
+  /// authority after a PQ account handoff. It travels in this content-key
+  /// encrypted object rather than the relay's device directory, so the relay
+  /// cannot substitute it.
+  public var handoffAuthorityPqPub: Data = Data()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -4697,7 +4703,7 @@ extension PBImagePayload: SwiftProtobuf.Message, SwiftProtobuf._MessageImplement
 
 extension PBDeviceMeta: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".DeviceMeta"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}platform\0\u{1}description\0\u{3}handoff_recovery_ed\0\u{3}handoff_recovery_pq_pub\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}platform\0\u{1}description\0\u{3}handoff_recovery_ed\0\u{3}handoff_recovery_pq_pub\0\u{3}handoff_authority_pq_pub\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -4710,6 +4716,7 @@ extension PBDeviceMeta: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
       case 3: try { try decoder.decodeSingularStringField(value: &self.description_p) }()
       case 4: try { try decoder.decodeSingularBytesField(value: &self.handoffRecoveryEd) }()
       case 5: try { try decoder.decodeSingularBytesField(value: &self.handoffRecoveryPqPub) }()
+      case 6: try { try decoder.decodeSingularBytesField(value: &self.handoffAuthorityPqPub) }()
       default: break
       }
     }
@@ -4731,6 +4738,9 @@ extension PBDeviceMeta: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
     if !self.handoffRecoveryPqPub.isEmpty {
       try visitor.visitSingularBytesField(value: self.handoffRecoveryPqPub, fieldNumber: 5)
     }
+    if !self.handoffAuthorityPqPub.isEmpty {
+      try visitor.visitSingularBytesField(value: self.handoffAuthorityPqPub, fieldNumber: 6)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -4740,6 +4750,7 @@ extension PBDeviceMeta: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
     if lhs.description_p != rhs.description_p {return false}
     if lhs.handoffRecoveryEd != rhs.handoffRecoveryEd {return false}
     if lhs.handoffRecoveryPqPub != rhs.handoffRecoveryPqPub {return false}
+    if lhs.handoffAuthorityPqPub != rhs.handoffAuthorityPqPub {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

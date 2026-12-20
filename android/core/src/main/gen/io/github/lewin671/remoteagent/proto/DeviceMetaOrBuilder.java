@@ -90,4 +90,17 @@ public interface DeviceMetaOrBuilder extends
    * @return The handoffRecoveryPqPub.
    */
   com.google.protobuf.ByteString getHandoffRecoveryPqPub();
+
+  /**
+   * <pre>
+   * Optional 1952-byte ML-DSA-65 public key the successor will sign as
+   * authority after a PQ account handoff. It travels in this content-key
+   * encrypted object rather than the relay's device directory, so the relay
+   * cannot substitute it.
+   * </pre>
+   *
+   * <code>bytes handoff_authority_pq_pub = 6 [json_name = "handoffAuthorityPqPub"];</code>
+   * @return The handoffAuthorityPqPub.
+   */
+  com.google.protobuf.ByteString getHandoffAuthorityPqPub();
 }

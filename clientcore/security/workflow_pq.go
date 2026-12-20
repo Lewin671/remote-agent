@@ -19,7 +19,6 @@ type PQReadinessInfo struct {
 	TotalCount       int
 	UnreadyDeviceIDs []string
 	MemberMLKemPubs  map[string][]byte
-	MemberMLDSAPubs  map[string][]byte
 }
 
 // PQReadiness returns a copy of the latest PQ readiness snapshot, if fetched.
@@ -51,38 +50,32 @@ func isLegacyUnimplementedRPC(err error) bool {
 
 // verifyDevicePQBinding checks a device's PQ public keys from ListDevices against
 // the verified security head so an untrusted relay cannot substitute PQ keys.
-func verifyDevicePQBinding(account string, member devicesec.Member, dev *v1.Device, headIsPQ bool) (mlkemPub, mldsaPub []byte, ok bool) {
+func verifyDevicePQBinding(account string, member devicesec.Member, dev *v1.Device, headIsPQ bool) (mlkemPub []byte, ok bool) {
 	if dev == nil || len(dev.MlkemPublicKey) != devicesec.MLKEM768PublicKeySize {
-		return nil, nil, false
+		return nil, false
 	}
 	if len(dev.MldsaPublicKey) != 0 && len(dev.MldsaPublicKey) != devicesec.MLDSA65PublicKeySize {
-		return nil, nil, false
+		return nil, false
 	}
 	if headIsPQ {
 		h, err := devicesec.PQPubHashMLKEM768(dev.MlkemPublicKey)
 		if err != nil || h != member.MLKemPubHash {
-			return nil, nil, false
+			return nil, false
 		}
-		if len(dev.MldsaPublicKey) == devicesec.MLDSA65PublicKeySize {
-			if dev.PqBindSeq == 0 || len(dev.PqBindSignature) != devicesec.Ed25519SignatureSize {
-				return nil, nil, false
-			}
-			msg := devicesec.PQBindSigningBytes(account, member.ID, member.XPublic, dev.PqBindSeq, dev.MlkemPublicKey, dev.MldsaPublicKey)
-			if !devicesec.VerifyEd25519(member.EdPublic[:], msg, dev.PqBindSignature) {
-				return nil, nil, false
-			}
+		if len(dev.MldsaPublicKey) != devicesec.MLDSA65PublicKeySize {
+			return slices.Clone(dev.MlkemPublicKey), true
 		}
-		return slices.Clone(dev.MlkemPublicKey), slices.Clone(dev.MldsaPublicKey), true
 	}
-	// On v3 head: require valid Ed25519 self-binding signature from member.EdPublic.
+	// A self-binding signature from member.EdPublic is required on a v3 head
+	// and whenever the device also publishes an ML-DSA key.
 	if dev.PqBindSeq == 0 || len(dev.PqBindSignature) != devicesec.Ed25519SignatureSize {
-		return nil, nil, false
+		return nil, false
 	}
 	msg := devicesec.PQBindSigningBytes(account, member.ID, member.XPublic, dev.PqBindSeq, dev.MlkemPublicKey, dev.MldsaPublicKey)
 	if !devicesec.VerifyEd25519(member.EdPublic[:], msg, dev.PqBindSignature) {
-		return nil, nil, false
+		return nil, false
 	}
-	return slices.Clone(dev.MlkemPublicKey), slices.Clone(dev.MldsaPublicKey), true
+	return slices.Clone(dev.MlkemPublicKey), true
 }
 
 func (e *Engine) evaluatePQReadinessFromList(resp *v1.ListDevicesResponse) *PQReadinessInfo {
@@ -92,7 +85,6 @@ func (e *Engine) evaluatePQReadinessFromList(resp *v1.ListDevicesResponse) *PQRe
 		RelaySupported:  resp != nil && resp.PqStateSupported && !wf.relayPQUnsupported,
 		TotalCount:      len(e.head.Core.Members),
 		MemberMLKemPubs: make(map[string][]byte, len(e.head.Core.Members)),
-		MemberMLDSAPubs: make(map[string][]byte, 2),
 	}
 	byID := make(map[string]*v1.Device)
 	if resp != nil {
@@ -104,11 +96,8 @@ func (e *Engine) evaluatePQReadinessFromList(resp *v1.ListDevicesResponse) *PQRe
 	}
 	headIsPQ := e.head.Core.IsPQ()
 	for _, m := range e.head.Core.Members {
-		if mlkem, mldsa, ok := verifyDevicePQBinding(e.pin.Account, m, byID[m.ID], headIsPQ); ok {
+		if mlkem, ok := verifyDevicePQBinding(e.pin.Account, m, byID[m.ID], headIsPQ); ok {
 			info.MemberMLKemPubs[m.ID] = mlkem
-			if len(mldsa) == devicesec.MLDSA65PublicKeySize {
-				info.MemberMLDSAPubs[m.ID] = mldsa
-			}
 			info.ReadyCount++
 			continue
 		}
@@ -122,9 +111,6 @@ func (e *Engine) evaluatePQReadinessFromList(resp *v1.ListDevicesResponse) *PQRe
 			}
 			if selfOK {
 				info.MemberMLKemPubs[m.ID] = slices.Clone(wf.deviceMLKemPub)
-				if len(wf.deviceMLDSAPub) == devicesec.MLDSA65PublicKeySize {
-					info.MemberMLDSAPubs[m.ID] = slices.Clone(wf.deviceMLDSAPub)
-				}
 				info.ReadyCount++
 				continue
 			}

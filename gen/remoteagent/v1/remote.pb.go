@@ -2976,8 +2976,13 @@ type DeviceMeta struct {
 	HandoffRecoveryEd []byte `protobuf:"bytes,4,opt,name=handoff_recovery_ed,json=handoffRecoveryEd,proto3" json:"handoff_recovery_ed,omitempty"`
 	// Optional 1952-byte ML-DSA-65 recovery public key for PQ account handoff.
 	HandoffRecoveryPqPub []byte `protobuf:"bytes,5,opt,name=handoff_recovery_pq_pub,json=handoffRecoveryPqPub,proto3" json:"handoff_recovery_pq_pub,omitempty"`
-	unknownFields        protoimpl.UnknownFields
-	sizeCache            protoimpl.SizeCache
+	// Optional 1952-byte ML-DSA-65 public key the successor will sign as
+	// authority after a PQ account handoff. It travels in this content-key
+	// encrypted object rather than the relay's device directory, so the relay
+	// cannot substitute it.
+	HandoffAuthorityPqPub []byte `protobuf:"bytes,6,opt,name=handoff_authority_pq_pub,json=handoffAuthorityPqPub,proto3" json:"handoff_authority_pq_pub,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *DeviceMeta) Reset() {
@@ -3041,6 +3046,13 @@ func (x *DeviceMeta) GetHandoffRecoveryEd() []byte {
 func (x *DeviceMeta) GetHandoffRecoveryPqPub() []byte {
 	if x != nil {
 		return x.HandoffRecoveryPqPub
+	}
+	return nil
+}
+
+func (x *DeviceMeta) GetHandoffAuthorityPqPub() []byte {
+	if x != nil {
+		return x.HandoffAuthorityPqPub
 	}
 	return nil
 }
@@ -5246,14 +5258,15 @@ const file_remoteagent_v1_remote_proto_rawDesc = "" +
 	"\x06format\x18\x01 \x01(\x0e2\x1b.remoteagent.v1.ImageFormatR\x06format\x12\x14\n" +
 	"\x05width\x18\x02 \x01(\x05R\x05width\x12\x16\n" +
 	"\x06height\x18\x03 \x01(\x05R\x06height\x12\x12\n" +
-	"\x04data\x18\x04 \x01(\fR\x04data\"\xc5\x01\n" +
+	"\x04data\x18\x04 \x01(\fR\x04data\"\xfe\x01\n" +
 	"\n" +
 	"DeviceMeta\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1a\n" +
 	"\bplatform\x18\x02 \x01(\tR\bplatform\x12 \n" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x12.\n" +
 	"\x13handoff_recovery_ed\x18\x04 \x01(\fR\x11handoffRecoveryEd\x125\n" +
-	"\x17handoff_recovery_pq_pub\x18\x05 \x01(\fR\x14handoffRecoveryPqPub\"\xec\x01\n" +
+	"\x17handoff_recovery_pq_pub\x18\x05 \x01(\fR\x14handoffRecoveryPqPub\x127\n" +
+	"\x18handoff_authority_pq_pub\x18\x06 \x01(\fR\x15handoffAuthorityPqPub\"\xec\x01\n" +
 	"\fProjectPrefs\x12\x16\n" +
 	"\x06schema\x18\x01 \x01(\x05R\x06schema\x123\n" +
 	"\x06pinned\x18\x02 \x03(\v2\x1b.remoteagent.v1.ProjectPrefR\x06pinned\x123\n" +

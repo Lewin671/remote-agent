@@ -701,6 +701,61 @@ func TestPQUpgradeV3ToV4ReadinessUnreadyRemovalPrevSecretAndPairingV2(t *testing
 	_ = hpke.ExportOnly
 }
 
+// TestPQHandoffTakesSuccessorMLDSAKeyFromItsOffer hands the authority over on a
+// PQ account while the relay's device directory has lost (or swapped) the
+// successor's ML-DSA key. The retiring authority must install the key from the
+// content-key encrypted offer, never from the directory the relay controls.
+func TestPQHandoffTakesSuccessorMLDSAKeyFromItsOffer(t *testing.T) {
+	relay := newFakeRelay(1_700_000_000_000)
+	fix := seedV3AccountFixture(t, relay, 0x40)
+	a := attachV3Harness(t, relay, 0x41, fix.authEd, fix.authX, fix.authRecord)
+	b := attachV3Harness(t, relay, 0x42, fix.memberEd, fix.memberX, fix.memRecord)
+	for _, h := range []*fakeClientHarness{a, b} {
+		_ = h.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+		_ = h.runAction(WorkflowRequest{Kind: WorkflowSyncNow})
+	}
+	if rem := a.runAction(WorkflowRequest{Kind: WorkflowRemoveDevice, DeviceID: fix.machID}); !rem.Ok {
+		t.Fatalf("RemoveDevice(unready machine) failed: %+v", rem)
+	}
+	if prep := a.runAction(WorkflowRequest{Kind: WorkflowPreparePQUpgrade}); !prep.Ok {
+		t.Fatalf("PreparePQUpgrade failed: %+v", prep)
+	}
+	if conf := a.runAction(WorkflowRequest{Kind: WorkflowConfirmPQUpgrade}); !conf.Ok || !a.eng.head.Core.IsPQ() {
+		t.Fatalf("ConfirmPQUpgrade failed: %+v", conf)
+	}
+	if syncB := b.runAction(WorkflowRequest{Kind: WorkflowSyncNow}); !syncB.Ok || !syncB.Status.PqEnabled {
+		t.Fatalf("member SyncNow after upgrade failed: %+v", syncB)
+	}
+
+	if prep := b.runAction(WorkflowRequest{Kind: WorkflowPrepareHandoffCode, StoragePersisted: true}); !prep.Ok {
+		t.Fatalf("PrepareHandoffCode failed: %+v", prep)
+	}
+	if pub := b.runAction(WorkflowRequest{Kind: WorkflowPublishHandoffOffer}); !pub.Ok {
+		t.Fatalf("PublishHandoffOffer failed: %+v", pub)
+	}
+	successorPub := slices.Clone(b.eng.wf.deviceMLDSAPub)
+	if len(successorPub) != devicesec.MLDSA65PublicKeySize {
+		t.Fatalf("successor has no ML-DSA key after publishing its offer: %d bytes", len(successorPub))
+	}
+	relay.mu.Lock()
+	delete(relay.deviceMLDSA, b.eng.selfDeviceID)
+	relay.mu.Unlock()
+
+	if ho := a.runAction(WorkflowRequest{Kind: WorkflowHandoffAuthority, DeviceID: b.eng.selfDeviceID}); !ho.Ok {
+		t.Fatalf("HandoffAuthority failed without a directory ML-DSA key: %+v", ho)
+	}
+	if syncB := b.runAction(WorkflowRequest{Kind: WorkflowSyncNow, Touch: true}); !syncB.Ok || !syncB.Status.IsAuthority {
+		t.Fatalf("successor did not become authority: %+v", syncB.Status)
+	}
+	wantHash, err := devicesec.PQPubHashMLDSA65(successorPub)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b.eng.head.Core.AuthorityPQHash != wantHash {
+		t.Fatal("new authority's ML-DSA key is not the one from its offer")
+	}
+}
+
 var updateV3ClientRecord = flag.Bool("update-v3-client-record", false, "regenerate clientcore/security/testdata/frozen_v3_client_record.bin")
 
 // TestFrozenV3ClientRecordInPlacePQUpgrade verifies that a byte-frozen v3

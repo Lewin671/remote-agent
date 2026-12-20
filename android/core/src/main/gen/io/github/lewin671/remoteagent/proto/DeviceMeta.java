@@ -26,6 +26,7 @@ public  final class DeviceMeta extends
     description_ = "";
     handoffRecoveryEd_ = com.google.protobuf.ByteString.EMPTY;
     handoffRecoveryPqPub_ = com.google.protobuf.ByteString.EMPTY;
+    handoffAuthorityPqPub_ = com.google.protobuf.ByteString.EMPTY;
   }
   public static final int NAME_FIELD_NUMBER = 1;
   private java.lang.String name_;
@@ -310,6 +311,54 @@ public  final class DeviceMeta extends
   private void clearHandoffRecoveryPqPub() {
 
     handoffRecoveryPqPub_ = getDefaultInstance().getHandoffRecoveryPqPub();
+  }
+
+  public static final int HANDOFF_AUTHORITY_PQ_PUB_FIELD_NUMBER = 6;
+  private com.google.protobuf.ByteString handoffAuthorityPqPub_;
+  /**
+   * <pre>
+   * Optional 1952-byte ML-DSA-65 public key the successor will sign as
+   * authority after a PQ account handoff. It travels in this content-key
+   * encrypted object rather than the relay's device directory, so the relay
+   * cannot substitute it.
+   * </pre>
+   *
+   * <code>bytes handoff_authority_pq_pub = 6 [json_name = "handoffAuthorityPqPub"];</code>
+   * @return The handoffAuthorityPqPub.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getHandoffAuthorityPqPub() {
+    return handoffAuthorityPqPub_;
+  }
+  /**
+   * <pre>
+   * Optional 1952-byte ML-DSA-65 public key the successor will sign as
+   * authority after a PQ account handoff. It travels in this content-key
+   * encrypted object rather than the relay's device directory, so the relay
+   * cannot substitute it.
+   * </pre>
+   *
+   * <code>bytes handoff_authority_pq_pub = 6 [json_name = "handoffAuthorityPqPub"];</code>
+   * @param value The handoffAuthorityPqPub to set.
+   */
+  private void setHandoffAuthorityPqPub(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    handoffAuthorityPqPub_ = value;
+  }
+  /**
+   * <pre>
+   * Optional 1952-byte ML-DSA-65 public key the successor will sign as
+   * authority after a PQ account handoff. It travels in this content-key
+   * encrypted object rather than the relay's device directory, so the relay
+   * cannot substitute it.
+   * </pre>
+   *
+   * <code>bytes handoff_authority_pq_pub = 6 [json_name = "handoffAuthorityPqPub"];</code>
+   */
+  private void clearHandoffAuthorityPqPub() {
+
+    handoffAuthorityPqPub_ = getDefaultInstance().getHandoffAuthorityPqPub();
   }
 
   public static io.github.lewin671.remoteagent.proto.DeviceMeta parseFrom(
@@ -705,6 +754,55 @@ public  final class DeviceMeta extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Optional 1952-byte ML-DSA-65 public key the successor will sign as
+     * authority after a PQ account handoff. It travels in this content-key
+     * encrypted object rather than the relay's device directory, so the relay
+     * cannot substitute it.
+     * </pre>
+     *
+     * <code>bytes handoff_authority_pq_pub = 6 [json_name = "handoffAuthorityPqPub"];</code>
+     * @return The handoffAuthorityPqPub.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getHandoffAuthorityPqPub() {
+      return instance.getHandoffAuthorityPqPub();
+    }
+    /**
+     * <pre>
+     * Optional 1952-byte ML-DSA-65 public key the successor will sign as
+     * authority after a PQ account handoff. It travels in this content-key
+     * encrypted object rather than the relay's device directory, so the relay
+     * cannot substitute it.
+     * </pre>
+     *
+     * <code>bytes handoff_authority_pq_pub = 6 [json_name = "handoffAuthorityPqPub"];</code>
+     * @param value The handoffAuthorityPqPub to set.
+     * @return This builder for chaining.
+     */
+    public Builder setHandoffAuthorityPqPub(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setHandoffAuthorityPqPub(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Optional 1952-byte ML-DSA-65 public key the successor will sign as
+     * authority after a PQ account handoff. It travels in this content-key
+     * encrypted object rather than the relay's device directory, so the relay
+     * cannot substitute it.
+     * </pre>
+     *
+     * <code>bytes handoff_authority_pq_pub = 6 [json_name = "handoffAuthorityPqPub"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearHandoffAuthorityPqPub() {
+      copyOnWrite();
+      instance.clearHandoffAuthorityPqPub();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.v1.DeviceMeta)
   }
   @java.lang.Override
@@ -726,10 +824,11 @@ public  final class DeviceMeta extends
             "description_",
             "handoffRecoveryEd_",
             "handoffRecoveryPqPub_",
+            "handoffAuthorityPqPub_",
           };
           java.lang.String info =
-              "\u0000\u0005\u0000\u0000\u0001\u0005\u0005\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
-              "\u0003\u0208\u0004\n\u0005\n";
+              "\u0000\u0006\u0000\u0000\u0001\u0006\u0006\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
+              "\u0003\u0208\u0004\n\u0005\n\u0006\n";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

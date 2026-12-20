@@ -1086,15 +1086,19 @@ func (e *Engine) verifiedHandoffCandidates(devices []DeviceOfferInfo) []*Handoff
 			continue
 		}
 		if m, ok := e.head.Core.Member(d.ID); ok && m.Kind == devicesec.Client {
-			var pqPub []byte
+			var pqPub, authorityPQPub []byte
 			if d.Meta != nil && len(d.Meta.HandoffRecoveryPqPub) == devicesec.MLDSA65PublicKeySize {
 				pqPub = slices.Clone(d.Meta.HandoffRecoveryPqPub)
 			}
+			if d.Meta != nil && len(d.Meta.HandoffAuthorityPqPub) == devicesec.MLDSA65PublicKeySize {
+				authorityPQPub = slices.Clone(d.Meta.HandoffAuthorityPqPub)
+			}
 			out = append(out, &HandoffCandidate{
-				DeviceId:      d.ID,
-				RecoveryEd:    slices.Clone(ed),
-				RecoveryPQPub: pqPub,
-				DisplayName:   handoffCandidateDisplayName(d.ID, d.Meta),
+				DeviceId:       d.ID,
+				RecoveryEd:     slices.Clone(ed),
+				RecoveryPQPub:  pqPub,
+				AuthorityPQPub: authorityPQPub,
+				DisplayName:    handoffCandidateDisplayName(d.ID, d.Meta),
 			})
 		}
 	}
@@ -1222,7 +1226,7 @@ func (t *handoffAuthorityTask) proceed(e *Engine, list []*HandoffCandidate) erro
 	op := e.newPreparedOp(e.effectiveServer(), e.selfDeviceID, PendingOpKindState, PendingOpActionHandoff, hh)
 	op.TargetDeviceID, op.RecoveryEd = t.incomingID, slices.Clone(offer.RecoveryEd)
 	if e.head.Core.IsPQ() {
-		if len(offer.RecoveryPQPub) != devicesec.MLDSA65PublicKeySize {
+		if len(offer.RecoveryPQPub) != devicesec.MLDSA65PublicKeySize || len(offer.AuthorityPQPub) != devicesec.MLDSA65PublicKeySize {
 			return newWfError("invalid", WorkflowReasonGenerateRecoveryCodeOnSuccessor)
 		}
 		pqHash, err := devicesec.PQPubHashMLDSA65(offer.RecoveryPQPub)
@@ -1231,6 +1235,7 @@ func (t *handoffAuthorityTask) proceed(e *Engine, list []*HandoffCandidate) erro
 		}
 		op.RecoveryPQHash = pqHash
 		op.RecoveryPQPub = slices.Clone(offer.RecoveryPQPub)
+		op.AuthorityPQPub = slices.Clone(offer.AuthorityPQPub)
 	}
 	e.claimOperationCAS(op, &hh, e.selfDeviceID, parentTarget(t, 0))
 	return nil

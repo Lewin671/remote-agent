@@ -368,6 +368,14 @@ func (t *resumeOfferTask) startSealForMeta(e *Engine, base *v1.DeviceMeta) {
 	if len(t.op.RecoveryPQPub) == devicesec.MLDSA65PublicKeySize {
 		base.HandoffRecoveryPqPub = slices.Clone(t.op.RecoveryPQPub)
 	}
+	// The successor's authority ML-DSA key travels in this content-key
+	// encrypted object, not the relay's device directory, so the relay cannot
+	// substitute it for the key that will sign every later state.
+	if e.head.Core.IsPQ() {
+		if pub := e.ensureWF().deviceMLDSAPub; len(pub) == devicesec.MLDSA65PublicKeySize {
+			base.HandoffAuthorityPqPub = slices.Clone(pub)
+		}
+	}
 	t.baseMeta, t.stage = base, offerEntropy
 	e.waitEntropy(64, t, 0)
 }
@@ -472,7 +480,8 @@ func (t *resumeOfferTask) step(e *Engine, ev *secEvent) error {
 			return t.finishOffer(e, false)
 		}
 		dm, ok := ev.opened[0].Body.(*v1.DeviceMeta)
-		pqMatch := len(t.op.RecoveryPQPub) == 0 || sameBytes(dm.GetHandoffRecoveryPqPub(), t.op.RecoveryPQPub)
+		pqMatch := len(t.op.RecoveryPQPub) == 0 ||
+			(sameBytes(dm.GetHandoffRecoveryPqPub(), t.op.RecoveryPQPub) && sameBytes(dm.GetHandoffAuthorityPqPub(), e.ensureWF().deviceMLDSAPub))
 		return t.finishOffer(e, ok && dm != nil && sameBytes(dm.HandoffRecoveryEd, t.op.RecoveryEd) && pqMatch)
 	case offerSaveRejected:
 		return newWfError("conflict", WorkflowReasonDeviceInfoChangedTransferAborted)
@@ -748,7 +757,6 @@ type signStateDraftTask struct {
 	op             *PersistedOperation
 	now            uint64
 	mlkemByMember  map[string][]byte
-	mldsaByMember  map[string][]byte
 	nextState      devicesec.State
 	nextStateBytes []byte
 	leaseRaw       []byte
@@ -858,7 +866,6 @@ func (t *signStateDraftTask) step(e *Engine, ev *secEvent) error {
 		for id, pub := range info.MemberMLKemPubs {
 			t.mlkemByMember[id] = slices.Clone(pub)
 		}
-		t.mldsaByMember = info.MemberMLDSAPubs
 		if t.op.Pair != nil && len(t.op.Pair.CandidateMLKEM) == devicesec.MLKEM768PublicKeySize {
 			t.mlkemByMember[t.op.Pair.CandidateID] = slices.Clone(t.op.Pair.CandidateMLKEM)
 		}
@@ -937,7 +944,7 @@ func (t *signStateDraftTask) step(e *Engine, ev *secEvent) error {
 			}
 			copy(params.recoveryEd[:], t.op.RecoveryEd)
 			if isPQ {
-				targetMLDSA := t.mldsaByMember[t.op.TargetDeviceID]
+				targetMLDSA := t.op.AuthorityPQPub
 				if len(targetMLDSA) != devicesec.MLDSA65PublicKeySize || len(t.op.RecoveryPQPub) != devicesec.MLDSA65PublicKeySize {
 					params.zeroSecrets()
 					return devicesec.ErrInvalid

@@ -106,7 +106,10 @@ type HandoffCandidate struct {
 	DeviceId      string
 	RecoveryEd    []byte
 	RecoveryPQPub []byte
-	DisplayName   string
+	// AuthorityPQPub is the successor's ML-DSA authority key, taken from its
+	// content-key encrypted offer.
+	AuthorityPQPub []byte
+	DisplayName    string
 }
 
 // ExitAdvice carries internal pre-exit risk advice.
