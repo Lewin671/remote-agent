@@ -584,7 +584,7 @@ T = SHA-256(
 | `internal/server/server.go:91` `maxAuthRequestBytes` | `16 << 10` (16 KiB) | **`16 << 10`（不变）** | `RegisterDeviceRequest` 新增 3309 B 签名后总长 ~5 KB，远低于 16 KiB |
 | `internal/server/server.go:92` `maxPairingRequestBytes` | `2 << 20` (2 MiB) | **`2 << 20`（不变）** | 配对消息最大为 1 MiB 压缩信封 + 3.3 KB 签名，远低于 2 MiB |
 | `internal/server/security_state.go:23` `maxSecurityBatchBytes` | `3 << 20` (3 MiB) | **`3 << 20`（不变）** | 单批最多 `maxSecurityStates = 8` 条；每条 ≤ 256 KiB，8 条理论最大 2 MiB < 3 MiB |
-| `scripts/core/build.sh:148` `WASM_BROTLI_BUDGET` | `4,570,000` B | `4,950,000` B（建议，见下节实测） | 按实测增量 `+341,474 B` 调整并保留约 3% 余量 |
+| `scripts/core/build.sh` `WASM_BROTLI_BUDGET` | `4,570,000` B | `4,990,000` B | 实际产物 `4,896,800 B`（见 10.2） |
 
 ### 10.2 `core.wasm` 体积实测与首屏 / SW 影响
 
@@ -601,7 +601,7 @@ T = SHA-256(
 1. 已核查 `go list -deps` 传递依赖图，**没有**误将 native 专用包（如 `database/sql`、`webrtc`、`net/http` 等）链入 `core.wasm`。
 2. `crypto/hpke` 带来 +220 KiB 的根因在 Go 1.26 标准库 `crypto/hpke/pq.go:45-84`：包级全局变量初始化了 `mlkem768P256`（拉入 `crypto/ecdh.P256()` / `nistec`）与 `mlkem1024P384`（拉入 `P384` 与 `mlkem-1024`），导致链接器无法死代码消除（DCE）未使用的曲线与参数集；`circl/sign/mldsa/mldsa65` 带来 +118 KiB 的根因是 FIPS 204 实现及其引入的 `encoding/asn1` 与 `circl/internal/sha3`。
 3. 遵循「不自写、不 fork 密码学原语」硬约束，**无法在不违反该约束的前提下进一步缩减这部分标准库/circl 链接体积**。待未来 Go 标准库公开 `crypto/mldsa` 并复用内置 `crypto/sha3` 后，`mldsa65` 增量有望自然回落。
-4. 现有 `WASM_BROTLI_BUDGET = 4,570,000 B`（仅剩 112 KiB 余量）必然超限；完整引入后为 `4,799,302 B`（加上本次业务代码增量预计最终约 `4,830,000–4,880,000 B`），建议将 `WASM_BROTLI_BUDGET` 调整为 **`4,950,000 B`**（保留 ~3% 回归防护余量）。
+4. 合入全部业务代码后的实际产物（`scripts/core/build.sh web`，brotli q6）为 `4,896,800 B`，相对 PQ 之前的 `4,452,552 B` 增加 `444,248 B`（含上表 (D) 的 `+341,474 B` 原语增量与能力版自身的业务代码）；因此 `WASM_BROTLI_BUDGET` 由 `4,570,000 B` 提高到 `4,990,000 B`（`scripts/core/build.sh`，随之调整的 Android、iOS 上限与原因见该提交说明和 [architecture.md 体积与性能预算](architecture.md#体积与性能预算)）。
 
 **首屏加载与 Service Worker 影响评估**：
 - **冷启动 / 新版本发布首次加载**：`web/vite.config.ts` 将 `core.wasm` 拆分为两个 ≤16 MiB 的内容哈希分片并行下载并走 `WebAssembly.instantiateStreaming`。实际经 CDN（brotli q11）多下载约 **+300 KiB**（在 4G / 家庭宽带下约增加数十毫秒，且首屏静态壳 HTML/CSS/JS 不受影响）。

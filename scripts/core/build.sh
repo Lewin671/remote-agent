@@ -142,9 +142,8 @@ core_output_current() {
 CORE_GCFLAGS="github.com/Lewin671/remote-agent/...=-l"
 
 # Size ceilings for the shipped core libraries, first frozen at their
-# 2026-12-04 size and raised on 2026-12-19 for the post-quantum primitives to
-# the measured size plus about 3.5% headroom (docs/architecture.md,
-# "体积与性能预算").
+# 2026-12-04 size and raised on 2026-12-19 for the post-quantum primitives
+# (docs/architecture.md, "体积与性能预算").
 # Growing past one is a deliberate decision: shrink the core, or raise the
 # number here in its own commit that says why.
 WASM_BROTLI_BUDGET=4990000          # core.wasm, brotli quality 6 as measured below
