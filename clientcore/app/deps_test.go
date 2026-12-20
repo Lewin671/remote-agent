@@ -203,8 +203,10 @@ func TestCoreWasmDependencies(t *testing.T) {
 				t.Fatalf("%s: expected %s to import crypto/ed25519 in build graph", label, gw)
 			}
 		}
-		if !flateImporters[coreModule+"shared/devicesec"] {
-			t.Fatalf("%s: expected shared/devicesec to import compress/flate in build graph", label)
+		for gw := range flateGateways {
+			if !flateImporters[gw] {
+				t.Fatalf("%s: expected %s to import compress/flate in build graph", label, gw)
+			}
 		}
 		for gw := range circlGateways {
 			if !circlImporters[gw] {
