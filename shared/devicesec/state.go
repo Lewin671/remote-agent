@@ -755,7 +755,8 @@ func VerifyTransitionWithPQ(parent, next State, recovery *RecoveryStatement, key
 			return keys.Advance(next)
 		}
 		if next.Core.AuthorityID != parent.Core.AuthorityID {
-			if next.Core.ContentEpoch != parent.Core.ContentEpoch+1 || len(next.PrevSecret) != prevSecretBytes || next.Core.RecoveryEd == parent.Core.RecoveryEd || next.Core.RecoveryPQHash == parent.Core.RecoveryPQHash {
+			// A handoff replaces the authority's ML-DSA key as well as the recovery keys.
+			if next.Core.ContentEpoch != parent.Core.ContentEpoch+1 || len(next.PrevSecret) != prevSecretBytes || next.Core.RecoveryEd == parent.Core.RecoveryEd || next.Core.RecoveryPQHash == parent.Core.RecoveryPQHash || next.Core.AuthorityPQHash == parent.Core.AuthorityPQHash {
 				return ErrInvalid
 			}
 			if _, retained := next.Core.Member(parent.Core.AuthorityID); retained {
@@ -776,7 +777,7 @@ func VerifyTransitionWithPQ(parent, next State, recovery *RecoveryStatement, key
 		}
 		switch {
 		case next.Core.ContentEpoch == parent.Core.ContentEpoch:
-			if (next.Core.RecoveryEd == parent.Core.RecoveryEd && next.Core.RecoveryPQHash == parent.Core.RecoveryPQHash) || !slices.Equal(next.Core.Removed, parent.Core.Removed) || !sameMembers(next.Core.Members, parent.Core.Members) || len(next.PrevSecret) != 0 {
+			if next.Core.RecoveryEd == parent.Core.RecoveryEd || next.Core.RecoveryPQHash == parent.Core.RecoveryPQHash || !slices.Equal(next.Core.Removed, parent.Core.Removed) || !sameMembers(next.Core.Members, parent.Core.Members) || len(next.PrevSecret) != 0 {
 				return ErrInvalid
 			}
 		case next.Core.ContentEpoch == parent.Core.ContentEpoch+1:
