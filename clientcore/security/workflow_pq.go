@@ -419,6 +419,19 @@ const (
 	prepPQEntropy
 )
 
+// hasOutstandingHandoffOffer reports whether another member has published a
+// management handoff offer in the latest device snapshot. Such an offer carries
+// no PQ keys, so the account cannot upgrade over it until the handoff finishes
+// or that device is removed.
+func (e *Engine) hasOutstandingHandoffOffer() bool {
+	for _, d := range e.ensureWF().devicesSnap {
+		if _, member := e.head.Core.Member(d.ID); member && d.ID != e.selfDeviceID && d.Meta != nil && len(d.Meta.HandoffRecoveryEd) == 32 {
+			return true
+		}
+	}
+	return false
+}
+
 type preparePQUpgradeTask struct {
 	taskBase
 }
@@ -453,12 +466,8 @@ func (t *preparePQUpgradeTask) step(e *Engine, ev *secEvent) error {
 		if wf.pendingOp != nil {
 			return newWfError("pending", WorkflowReasonUnfinishedOpContinueFirst)
 		}
-		// A successor's offer made before the upgrade carries no PQ keys; finish
-		// or withdraw the handoff first.
-		for _, d := range wf.devicesSnap {
-			if _, member := e.head.Core.Member(d.ID); member && d.ID != e.selfDeviceID && d.Meta != nil && len(d.Meta.HandoffRecoveryEd) == 32 {
-				return devicesec.ErrStale
-			}
+		if e.hasOutstandingHandoffOffer() {
+			return devicesec.ErrStale
 		}
 		if !wf.deviceMLKemPresent || len(wf.deviceMLKemPub) != devicesec.MLKEM768PublicKeySize {
 			t.stage = prepPQGenMLKEM
@@ -553,6 +562,9 @@ func (t *confirmPQUpgradeTask) step(e *Engine, ev *secEvent) error {
 			d := wf.codeDraft
 			if d == nil || d.action != PendingOpActionUpgradePQ || !e.isAuthority() || e.head.Core.IsPQ() || d.parent != e.headHash ||
 				len(wf.deviceMLDSAPub) != devicesec.MLDSA65PublicKeySize || len(d.recoveryPQPub) != devicesec.MLDSA65PublicKeySize {
+				return devicesec.ErrStale
+			}
+			if e.hasOutstandingHandoffOffer() {
 				return devicesec.ErrStale
 			}
 			op := e.newPreparedOp(e.effectiveServer(), e.selfDeviceID, PendingOpKindState, PendingOpActionUpgradePQ, d.parent)

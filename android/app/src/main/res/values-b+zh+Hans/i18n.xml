@@ -1366,7 +1366,7 @@
     <string name="security_patterns_match_the_new_device_confirmed_first" formatted="false">"图案一致，新设备已先确认"</string>
     <string name="security_patterns_match_trust_and_continue" formatted="false">"图案一致，信任并继续"</string>
     <string name="security_pq_upgrade_action" formatted="false">"升级到抗量子加密"</string>
-    <string name="security_pq_upgrade_blocked_handoff_offer" formatted="false">"有设备正在等待接管管理权。请先完成或撤回这次交接，再升级到抗量子加密。"</string>
+    <string name="security_pq_upgrade_blocked_handoff_offer" formatted="false">"有设备正在等待接管管理权。请先完成这次交接，或移除那台设备，再升级到抗量子加密。"</string>
     <string name="security_pq_upgrade_blocked_pending_op" formatted="false">"请先完成或清理当前未完成的安全操作，再升级到抗量子加密。"</string>
     <string name="security_pq_upgrade_checking" formatted="false">"正在检查设备与中继的抗量子支持状态…"</string>
     <string name="security_pq_upgrade_completed_notice" formatted="false">"已升级到抗量子加密，新恢复码已生效，旧恢复码已作废。"</string>

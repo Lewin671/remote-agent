@@ -4590,8 +4590,8 @@
   },
   {
     "key": "security.pq_upgrade_blocked_handoff_offer",
-    "zh-CN": "有设备正在等待接管管理权。请先完成或撤回这次交接，再升级到抗量子加密。",
-    "en": "A device is waiting to take over management. Finish or withdraw the handoff before upgrading to post-quantum encryption.",
+    "zh-CN": "有设备正在等待接管管理权。请先完成这次交接，或移除那台设备，再升级到抗量子加密。",
+    "en": "A device is waiting to take over management. Finish the handoff or remove that device before upgrading to post-quantum encryption.",
     "notes": "升级卡的互斥提示：有其他客户端已发布接管管理权的意向（offer）时，不能发起 v3 到 v4 的升级。无变量。",
     "params": {},
     "platforms": [

@@ -828,30 +828,49 @@ func TestPQHandoffIgnoresOfferKeysFromV3State(t *testing.T) {
 }
 
 // TestPQUpgradeRefusedWhileHandoffOfferOutstanding: an offer published before
-// the upgrade has no PQ keys, so the authority must not upgrade over it.
+// the upgrade has no PQ keys, so the authority must not upgrade over it, whether
+// the offer already existed when the upgrade was prepared or appeared between
+// prepare and confirm.
 func TestPQUpgradeRefusedWhileHandoffOfferOutstanding(t *testing.T) {
-	relay := newFakeRelay(1_700_000_000_000)
-	fix := seedV3AccountFixture(t, relay, 0x50)
-	a := attachV3Harness(t, relay, 0x51, fix.authEd, fix.authX, fix.authRecord)
-	b := attachV3Harness(t, relay, 0x52, fix.memberEd, fix.memberX, fix.memRecord)
-	for _, h := range []*fakeClientHarness{a, b} {
-		_ = h.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
-		_ = h.runAction(WorkflowRequest{Kind: WorkflowSyncNow})
-	}
-	if rem := a.runAction(WorkflowRequest{Kind: WorkflowRemoveDevice, DeviceID: fix.machID}); !rem.Ok {
-		t.Fatalf("RemoveDevice(unready machine) failed: %+v", rem)
-	}
-	if prep := b.runAction(WorkflowRequest{Kind: WorkflowPrepareHandoffCode, StoragePersisted: true}); !prep.Ok {
-		t.Fatalf("PrepareHandoffCode failed: %+v", prep)
-	}
-	if pub := b.runAction(WorkflowRequest{Kind: WorkflowPublishHandoffOffer}); !pub.Ok {
-		t.Fatalf("PublishHandoffOffer failed: %+v", pub)
-	}
-	if cands := a.runAction(WorkflowRequest{Kind: WorkflowListHandoffCandidates}); !cands.Ok || len(cands.HandoffCandidates) != 1 {
-		t.Fatalf("authority does not see the offer: %+v", cands)
-	}
-	if prep := a.runAction(WorkflowRequest{Kind: WorkflowPreparePQUpgrade}); prep.Ok {
-		t.Fatal("PreparePQUpgrade accepted while a handoff offer is outstanding")
+	for name, offerBeforePrepare := range map[string]bool{"before prepare": true, "between prepare and confirm": false} {
+		t.Run(name, func(t *testing.T) {
+			relay := newFakeRelay(1_700_000_000_000)
+			fix := seedV3AccountFixture(t, relay, 0x50)
+			a := attachV3Harness(t, relay, 0x51, fix.authEd, fix.authX, fix.authRecord)
+			b := attachV3Harness(t, relay, 0x52, fix.memberEd, fix.memberX, fix.memRecord)
+			for _, h := range []*fakeClientHarness{a, b} {
+				_ = h.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+				_ = h.runAction(WorkflowRequest{Kind: WorkflowSyncNow})
+			}
+			if rem := a.runAction(WorkflowRequest{Kind: WorkflowRemoveDevice, DeviceID: fix.machID}); !rem.Ok {
+				t.Fatalf("RemoveDevice(unready machine) failed: %+v", rem)
+			}
+			publishOffer := func() {
+				if prep := b.runAction(WorkflowRequest{Kind: WorkflowPrepareHandoffCode, StoragePersisted: true}); !prep.Ok {
+					t.Fatalf("PrepareHandoffCode failed: %+v", prep)
+				}
+				if pub := b.runAction(WorkflowRequest{Kind: WorkflowPublishHandoffOffer}); !pub.Ok {
+					t.Fatalf("PublishHandoffOffer failed: %+v", pub)
+				}
+				if cands := a.runAction(WorkflowRequest{Kind: WorkflowListHandoffCandidates}); !cands.Ok || len(cands.HandoffCandidates) != 1 {
+					t.Fatalf("authority does not see the offer: %+v", cands)
+				}
+			}
+			if offerBeforePrepare {
+				publishOffer()
+				if prep := a.runAction(WorkflowRequest{Kind: WorkflowPreparePQUpgrade}); prep.Ok {
+					t.Fatal("PreparePQUpgrade accepted while a handoff offer is outstanding")
+				}
+				return
+			}
+			if prep := a.runAction(WorkflowRequest{Kind: WorkflowPreparePQUpgrade}); !prep.Ok {
+				t.Fatalf("PreparePQUpgrade failed: %+v", prep)
+			}
+			publishOffer()
+			if conf := a.runAction(WorkflowRequest{Kind: WorkflowConfirmPQUpgrade}); conf.Ok || a.eng.head.Core.IsPQ() {
+				t.Fatalf("ConfirmPQUpgrade accepted while a handoff offer is outstanding: %+v", conf)
+			}
+		})
 	}
 }
 

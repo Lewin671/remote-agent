@@ -25206,13 +25206,13 @@
         "en": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "A device is waiting to take over management. Finish or withdraw the handoff before upgrading to post-quantum encryption."
+            "value": "A device is waiting to take over management. Finish the handoff or remove that device before upgrading to post-quantum encryption."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "有设备正在等待接管管理权。请先完成或撤回这次交接，再升级到抗量子加密。"
+            "value": "有设备正在等待接管管理权。请先完成这次交接，或移除那台设备，再升级到抗量子加密。"
           }
         }
       }

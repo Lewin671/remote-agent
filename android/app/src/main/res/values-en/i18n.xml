@@ -1450,7 +1450,7 @@
     <string name="security_patterns_match_the_new_device_confirmed_first" formatted="false">"Patterns match; the new device confirmed first"</string>
     <string name="security_patterns_match_trust_and_continue" formatted="false">"Patterns match, trust and continue"</string>
     <string name="security_pq_upgrade_action" formatted="false">"Upgrade to post-quantum encryption"</string>
-    <string name="security_pq_upgrade_blocked_handoff_offer" formatted="false">"A device is waiting to take over management. Finish or withdraw the handoff before upgrading to post-quantum encryption."</string>
+    <string name="security_pq_upgrade_blocked_handoff_offer" formatted="false">"A device is waiting to take over management. Finish the handoff or remove that device before upgrading to post-quantum encryption."</string>
     <string name="security_pq_upgrade_blocked_pending_op" formatted="false">"Finish or discard the current security operation before upgrading to post-quantum encryption."</string>
     <string name="security_pq_upgrade_checking" formatted="false">"Checking post-quantum readiness for devices and relay…"</string>
     <string name="security_pq_upgrade_completed_notice" formatted="false">"Upgraded to post-quantum encryption. The new recovery code is active and the previous code is invalidated."</string>
