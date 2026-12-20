@@ -55,3 +55,20 @@ func TestPQUpgradeCardBlockedByOutstandingHandoffOffer(t *testing.T) {
 		t.Fatal("upgrade not offered without a handoff offer")
 	}
 }
+
+// Members get no upgrade controls, but see the enabled status once the
+// account is on PQ states.
+func TestPQUpgradeCardMemberSeesOnlyEnabledStatus(t *testing.T) {
+	vc := SecurityViewContext{
+		SelfDeviceID: "self",
+		PQReadiness:  security.PQReadinessInfo{Known: true, RelaySupported: true, ReadyCount: 2, TotalCount: 2},
+	}
+	if card := buildPQUpgradeCard(&SecurityUIState{}, vc, false, false); card != nil {
+		t.Fatalf("member sees an upgrade card before the upgrade: %+v", card)
+	}
+	vc.PQEnabled = true
+	card := buildPQUpgradeCard(&SecurityUIState{}, vc, false, false)
+	if card == nil || !card.Visible || !card.Upgraded || card.StatusText == nil || card.CanStartUpgrade || len(card.UnreadyDevices) != 0 {
+		t.Fatalf("member card after the upgrade = %+v", card)
+	}
+}

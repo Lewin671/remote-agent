@@ -905,8 +905,20 @@ func hasHandoffOffer(vc SecurityViewContext) bool {
 }
 
 func buildPQUpgradeCard(ui *SecurityUIState, vc SecurityViewContext, isManager, hasPendingOp bool) *corev1.PqUpgradeCardView {
-	if !isManager || vc.IsDemo {
+	if vc.IsDemo {
 		return nil
+	}
+	if !isManager {
+		// Members cannot act on the upgrade, but once it is done they show
+		// that the account is protected, the same status the manager sees.
+		if !vc.PQEnabled {
+			return nil
+		}
+		return &corev1.PqUpgradeCardView{
+			Visible:    true,
+			Upgraded:   true,
+			StatusText: text.Msg(text.KeySecurityPqUpgradeEnabled),
+		}
 	}
 	card := &corev1.PqUpgradeCardView{
 		Visible:            true,
