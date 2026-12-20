@@ -951,6 +951,13 @@ var updateV3ClientRecord = flag.Bool("update-v3-client-record", false, "regenera
 // client PersistedRecord (matching internal/relay/testdata/pq_v3_snapshot) loads
 // in-place via fast local startup verification without clearing keys, completes
 // the 3 -> 4 PQ upgrade, persists the PQ tail, and reboots cleanly on PQ head.
+//
+// The fixture bytes were checked against the pre-PQ encoder: encoding the same
+// manifest with PersistedRecord.Encode from origin/main (v0.117.0, 0b3b44e8d,
+// before any PQ tail existed) yields a byte-identical file, so this proves that
+// records written by released clients stay readable. Regenerating it with the
+// flag above uses the current encoder, which only matches while the PQ tail
+// stays optional.
 func TestFrozenV3ClientRecordInPlacePQUpgrade(t *testing.T) {
 	manifestPath := filepath.Join("..", "..", "internal", "relay", "testdata", "pq_v3_snapshot", "manifest.json")
 	rawManifest, err := os.ReadFile(manifestPath)
