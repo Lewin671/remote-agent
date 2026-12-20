@@ -43,6 +43,23 @@ it("opens the actual Go sender's signed and compressed NotifyContent using store
       ["sign"],
     );
     await seedV4Database(idb, { recordBlob, edPrivate, xPrivate, edPublic, xPublic });
+    // A v3 account that also holds a sealed ML-KEM seed never needs it for a push.
+    const sealKey = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: new TextEncoder().encode("seed") }, sealKey, new Uint8Array(64));
+    const idbDb = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = idb.open("remote-agent-security-v4", 1);
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(open.error);
+    });
+    await new Promise<void>((resolve, reject) => {
+      const tx = idbDb.transaction("keys", "readwrite");
+      tx.objectStore("keys").put({ sealedSeed: { binding: "seed", key: sealKey, iv, ciphertext } }, "6:");
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    idbDb.close();
+    const decrypt = vi.spyOn(crypto.subtle, "decrypt");
     const text = "结果摘要".repeat(40);
     const env = await f.fixture.seal(f.machine, { kind: 10, machineId: f.machine,
       sessionId: "session", requestId: "scheduled:7", sender: f.machine },
@@ -61,6 +78,7 @@ it("opens the actual Go sender's signed and compressed NotifyContent using store
       }))));
     expect(await pushContent({ session: "session", tag: "session/NOTIFY_KIND_TURN_ENDED", body: "A turn ended",
       content: btoa(String.fromCharCode(...toBinary(EnvelopeSchema, turn))) })).toEqual({ title: "remote-agent", body: "A turn ended 附 2 个文件" });
+    expect(decrypt).not.toHaveBeenCalled();
   } finally { await f.fixture.close(); }
 }, 20000);
 

@@ -27,9 +27,10 @@ interface StoredNotifyKeyRow {
   };
 }
 
-/** Read-only Service Worker helper: reads v4 RECORD, DEVICE_X, and optional wrapped DEVICE_MLKEM seed without writes or network. */
+/** Read-only Service Worker helper: reads v4 RECORD and DEVICE_X without writes or network. The ML-KEM seed stays sealed;
+ * `unlockMLKemSeed` decrypts it only when the core asks for a hybrid key agreement (PQ grants), never for a v3 account. */
 export async function readV4RecordForNotify(): Promise<
-  { recordBlob: Uint8Array; revision: string; xPrivate: CryptoKey; xPublic?: Uint8Array; mlkemSeed?: Uint8Array } | undefined
+  { recordBlob: Uint8Array; revision: string; xPrivate: CryptoKey; xPublic?: Uint8Array; unlockMLKemSeed: () => Promise<Uint8Array | undefined> } | undefined
 > {
   if (typeof indexedDB === "undefined") return undefined;
   let hasV4 = true;
@@ -75,25 +76,25 @@ export async function readV4RecordForNotify(): Promise<
     };
   });
   if (!raw) return undefined;
-  let mlkemSeed: Uint8Array | undefined;
-  const s = raw.sealedMLKem;
-  if (s && s.key instanceof CryptoKey && !s.key.extractable) {
+  const sealed = raw.sealedMLKem;
+  const unlockMLKemSeed = async (): Promise<Uint8Array | undefined> => {
+    if (!sealed || !(sealed.key instanceof CryptoKey) || sealed.key.extractable) return undefined;
     try {
       const plain = await crypto.subtle.decrypt(
-        { name: "AES-GCM", iv: s.iv, additionalData: new TextEncoder().encode(s.binding) },
-        s.key,
-        s.ciphertext,
+        { name: "AES-GCM", iv: sealed.iv, additionalData: new TextEncoder().encode(sealed.binding) },
+        sealed.key,
+        sealed.ciphertext,
       );
-      mlkemSeed = new Uint8Array(plain);
+      return new Uint8Array(plain);
     } catch {
-      mlkemSeed = undefined;
+      return undefined;
     }
-  }
+  };
   return {
     recordBlob: raw.recordBlob,
     revision: raw.revision,
     xPrivate: raw.xPrivate,
     xPublic: raw.xPublic,
-    mlkemSeed,
+    unlockMLKemSeed,
   };
 }

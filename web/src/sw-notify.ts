@@ -151,7 +151,7 @@ async function openNotifyViaCore(
   recordBlob: Uint8Array,
   xPrivate: CryptoKey,
   xPublic: Uint8Array | undefined,
-  mlkemSeed: Uint8Array | undefined,
+  unlockMLKemSeed: () => Promise<Uint8Array | undefined>,
   rawEnvelope: Uint8Array,
   expectedKind: number,
   sessionId: string,
@@ -177,25 +177,31 @@ async function openNotifyViaCore(
       const { opId, peerPublic, mlkemKeyKind, info, exportLabel } = step;
       try {
         if (mlkemKeyKind || peerPublic.byteLength === 1120) {
-          if (peerPublic.byteLength !== 1120 || !mlkemSeed || mlkemSeed.byteLength !== 64 || !xPublic || xPublic.byteLength !== 32) {
-            throw new Error("missing pq notify key");
-          }
-          const epkX = peerPublic.subarray(1088, 1120);
-          const peerKey = await crypto.subtle.importKey("raw", new Uint8Array(epkX), "X25519", false, []);
-          const dh = new Uint8Array(await crypto.subtle.deriveBits({ name: "X25519", public: peerKey }, xPrivate, 256));
+          // The seed is unsealed only now that the core needs a hybrid agreement.
+          const mlkemSeed = await unlockMLKemSeed();
           try {
-            const exported = core.hpkeHybridExportOpenWithDH(
-              mlkemSeed,
-              xPublic,
-              epkX,
-              dh,
-              peerPublic,
-              info ?? new Uint8Array(),
-              exportLabel ?? new Uint8Array(),
-            );
-            step = appCore.openNotifyKeyAgreed(Date.now(), opId, exported, "");
+            if (peerPublic.byteLength !== 1120 || !mlkemSeed || mlkemSeed.byteLength !== 64 || !xPublic || xPublic.byteLength !== 32) {
+              throw new Error("missing pq notify key");
+            }
+            const epkX = peerPublic.subarray(1088, 1120);
+            const peerKey = await crypto.subtle.importKey("raw", new Uint8Array(epkX), "X25519", false, []);
+            const dh = new Uint8Array(await crypto.subtle.deriveBits({ name: "X25519", public: peerKey }, xPrivate, 256));
+            try {
+              const exported = core.hpkeHybridExportOpenWithDH(
+                mlkemSeed,
+                xPublic,
+                epkX,
+                dh,
+                peerPublic,
+                info ?? new Uint8Array(),
+                exportLabel ?? new Uint8Array(),
+              );
+              step = appCore.openNotifyKeyAgreed(Date.now(), opId, exported, "");
+            } finally {
+              dh.fill(0);
+            }
           } finally {
-            dh.fill(0);
+            mlkemSeed?.fill(0);
           }
         } else {
           if (peerPublic.byteLength !== 32) throw new Error("invalid peer public");
@@ -211,7 +217,6 @@ async function openNotifyViaCore(
     if (step.step !== "opened") throw new Error("missing notify result");
     return step;
   } finally {
-    mlkemSeed?.fill(0);
     appCore.close();
   }
 }
@@ -254,7 +259,7 @@ export async function pushContent(d: PushData): Promise<{ title: string; body: s
       v4.recordBlob,
       v4.xPrivate,
       v4.xPublic,
-      v4.mlkemSeed,
+      v4.unlockMLKemSeed,
       rawEnv,
       expectedKind,
       sessionId,
