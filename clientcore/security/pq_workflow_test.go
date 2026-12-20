@@ -464,12 +464,12 @@ func TestPQUpgradeV3ToV4ReadinessUnreadyRemovalPrevSecretAndPairingV2(t *testing
 	if bootB := b.runAction(WorkflowRequest{Kind: WorkflowBootstrap}); !bootB.Ok || bootB.Status.PqEnabled {
 		t.Fatalf("expected v3 member bootstrap, got %+v", bootB)
 	}
-	// Sync on legacy relay triggers PutDevicePQKeys -> Unimplemented -> relayPQUnsupported=true.
+	// Sync on legacy relay triggers PutDevicePQKeys -> HTTP 404 (NotFound, no detail) -> relayPQUnsupported=true.
 	if s := a.runAction(WorkflowRequest{Kind: WorkflowSyncNow}); !s.Ok {
 		t.Fatalf("SyncNow on legacy relay failed: %+v", s)
 	}
 	if !a.eng.wf.relayPQUnsupported {
-		t.Fatal("expected relayPQUnsupported backoff flag after Unimplemented PutDevicePQKeys")
+		t.Fatal("expected relayPQUnsupported backoff flag after a legacy relay rejected PutDevicePQKeys with 404")
 	}
 	if rd := a.runAction(WorkflowRequest{Kind: WorkflowRefreshPQReadiness}); !rd.Ok {
 		t.Fatalf("RefreshPQReadiness on legacy relay failed: %+v", rd)
