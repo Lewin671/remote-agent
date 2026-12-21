@@ -199,20 +199,21 @@ struct AccountSecurityScreen: View {
                         PqCardNote(pq.unreadySectionTitle.rendered(), heading: true)
                     }
                     ForEach(pq.unreadyDevices, id: \.deviceID) { dev in
-                        GRow(dev.displayName.rendered(), sub: dev.subtitle.rendered())
-                            .trailing {
-                                if dev.canRemove {
-                                    TextAction(
-                                        L10n.commonRemove(),
-                                        color: DS.red,
-                                        style: .subheadline,
-                                        enabled: !vm.busy,
-                                        alignment: .trailing
-                                    ) {
-                                        removingUnreadyID = dev.deviceID
-                                    }
-                                }
+                        if dev.canRemove {
+                            // The whole row is the remove button, so VoiceOver reads the
+                            // device, when it was last online and the action as one.
+                            GRow(
+                                dev.displayName.rendered(),
+                                sub: dev.subtitle.rendered(),
+                                value: L10n.commonRemove(),
+                                enabled: !vm.busy,
+                                valueColor: DS.red
+                            ) {
+                                removingUnreadyID = dev.deviceID
                             }
+                        } else {
+                            GRow(dev.displayName.rendered(), sub: dev.subtitle.rendered())
+                        }
                     }
                     if !pq.readyDevices.isEmpty {
                         PqCardNote(pq.readySectionTitle.rendered(), heading: true)
