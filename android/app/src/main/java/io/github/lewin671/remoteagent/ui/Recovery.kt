@@ -1,8 +1,11 @@
 package io.github.lewin671.remoteagent.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -16,6 +19,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.lewin671.remoteagent.core.CoreHost
 import io.github.lewin671.remoteagent.core.UiMessages
@@ -266,21 +272,30 @@ internal fun AccountSecurityContent(
                 val progressValue = if (!pq.upgraded && pq.totalCount > 0) "${pq.readyCount}/${pq.totalCount}" else ""
                 val pqRows = buildList<@Composable () -> Unit> {
                     add { GRow(copy(UiMessages.securityPqUpgradeTitle()), progressValue) }
+                    if (statusText.isNotEmpty()) add { PqCardNote(statusText) }
                     if (!pq.upgraded) {
+                        if (pq.unreadyDevicesCount > 0) {
+                            add { PqCardNote(uiText(pq.unreadySectionTitle), heading = true) }
+                        }
                         for (dev in pq.unreadyDevicesList) {
                             add {
-                                GRow(
+                                PqDeviceRow(
                                     uiText(dev.displayName),
-                                    if (dev.canRemove) copy(UiMessages.commonRemove()) else "",
-                                    action = dev.canRemove,
-                                    enabled = dev.canRemove && !vm.busy,
-                                    onClick = if (dev.canRemove) {
+                                    uiText(dev.subtitle),
+                                    onRemove = if (dev.canRemove) {
                                         { removeUnreadyId = dev.deviceId }
                                     } else {
                                         null
                                     },
+                                    removeEnabled = !vm.busy,
                                 )
                             }
+                        }
+                        if (pq.readyDevicesCount > 0) {
+                            add { PqCardNote(uiText(pq.readySectionTitle), heading = true) }
+                        }
+                        for (dev in pq.readyDevicesList) {
+                            add { PqDeviceRow(uiText(dev.displayName), uiText(dev.subtitle)) }
                         }
                         if (pq.canStartUpgrade) {
                             add {
@@ -295,10 +310,42 @@ internal fun AccountSecurityContent(
                     }
                 }
                 Group(rows = pqRows)
-                if (statusText.isNotEmpty()) {
-                    Hint(statusText, Modifier.padding(bottom = 8.dp))
-                }
             }
+        }
+    }
+}
+
+/** A line of 13 muted text in the upgrade card: what the card says, or a list's heading. */
+@Composable
+private fun PqCardNote(text: String, heading: Boolean = false) {
+    Text(
+        text,
+        style = T.s13,
+        color = pal.ink2,
+        modifier = Modifier.fillMaxWidth()
+            .then(if (heading) Modifier.semantics { heading() } else Modifier)
+            .padding(start = 18.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
+    )
+}
+
+/** A member in the upgrade card: its name, when it was last online or that it is ready, and red 移除 where it can be removed. */
+@Composable
+private fun PqDeviceRow(name: String, subtitle: String, onRemove: (() -> Unit)? = null, removeEnabled: Boolean = true) {
+    val p = pal
+    val copy = uiText()
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 50.dp).padding(start = 18.dp, end = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
+            Text(name, style = T.s17, color = p.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (subtitle.isNotEmpty()) {
+                Text(subtitle, style = T.s13, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+            }
+        }
+        if (onRemove != null) {
+            TextAction(copy(UiMessages.commonRemove()), onRemove, color = p.red, style = T.s15, enabled = removeEnabled, alignment = Alignment.CenterEnd)
         }
     }
 }
