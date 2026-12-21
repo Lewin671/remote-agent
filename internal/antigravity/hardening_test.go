@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -20,17 +21,32 @@ func TestModelCacheSingleflightReleasesLockAndHonorsCancel(t *testing.T) {
 	gate := filepath.Join(dir, "gate")
 	started := filepath.Join(dir, "started")
 	countFile := filepath.Join(dir, "count")
+	if err := syscall.Mkfifo(started, 0o600); err != nil {
+		t.Fatal(err)
+	}
 	bin := filepath.Join(dir, "agy")
+	// Each run reports its start through the FIFO from a background writer, so
+	// an unexpected second run still reaches the gate and fails the count check
+	// instead of blocking on the FIFO. A run left behind by a failed test exits
+	// once the temporary directory is removed.
 	script := `#!/bin/sh
 echo x >> ` + countFile + `
-touch ` + started + `
+echo started > ` + started + ` &
 while [ ! -f ` + gate + ` ]; do
+  [ -d ` + dir + ` ] || exit 1
   sleep 0.02
 done
 printf '%s\n' 'gemini-4-hydrogen-low Gemini 4 Hydrogen (Low)'
 `
 	if err := os.WriteFile(bin, []byte(script), 0o700); err != nil {
 		t.Fatal(err)
+	}
+	// Blocks until a run has started.
+	waitStarted := func() {
+		t.Helper()
+		if _, err := os.ReadFile(started); err != nil {
+			t.Fatal(err)
+		}
 	}
 
 	mc := NewModelCache(time.Minute)
@@ -45,31 +61,12 @@ printf '%s\n' 'gemini-4-hydrogen-low Gemini 4 Hydrogen (Low)'
 			resps[idx], errs[idx] = mc.Get(context.Background(), bin, "", "", nil, nil)
 		}(i)
 	}
+	waitStarted()
 
-	// Wait until the single subprocess starts.
-	deadline := time.Now().Add(5 * time.Second)
-	for time.Now().Before(deadline) {
-		if _, err := os.Stat(started); err == nil {
-			break
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
-	if _, err := os.Stat(started); err != nil {
-		t.Fatal("models subprocess never started")
-	}
-
-	// While subprocess is blocked, Resolve and SupportsEffort must NOT block on mc.mu.
-	resolved := make(chan struct{})
-	go func() {
-		_ = mc.Resolve(bin, "Gemini 4 Hydrogen (Low)")
-		_, _ = mc.SupportsEffort(bin, "gemini-4-hydrogen")
-		close(resolved)
-	}()
-	select {
-	case <-resolved:
-	case <-time.After(time.Second):
-		t.Fatal("mc.mu was held across subprocess execution")
-	}
+	// The run is held at the gate until Resolve and SupportsEffort return, so
+	// holding mc.mu across the subprocess would deadlock here.
+	_ = mc.Resolve(bin, "Gemini 4 Hydrogen (Low)")
+	_, _ = mc.SupportsEffort(bin, "gemini-4-hydrogen")
 
 	// Release gate so the single flight completes.
 	if err := os.WriteFile(gate, []byte("go"), 0o600); err != nil {
@@ -89,14 +86,21 @@ printf '%s\n' 'gemini-4-hydrogen-low Gemini 4 Hydrogen (Low)'
 		t.Fatalf("expected 1 coalesced subprocess invocation, got %d", runs)
 	}
 
-	// Cancelled caller returns promptly on a fresh blocked flight.
+	// A cancelled caller returns while a fresh flight is still blocked; as the
+	// last waiter it also cancels the flight, which stops the subprocess.
 	_ = os.Remove(gate)
 	mc2 := NewModelCache(time.Minute)
-	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	_, err = mc2.Get(ctx, bin, "", "", nil, nil)
-	if !errors.Is(err, context.DeadlineExceeded) {
-		t.Fatalf("cancelled Get err = %v, want DeadlineExceeded", err)
+	done := make(chan error, 1)
+	go func() {
+		_, err := mc2.Get(ctx, bin, "", "", nil, nil)
+		done <- err
+	}()
+	waitStarted()
+	cancel()
+	if err := <-done; !errors.Is(err, context.Canceled) {
+		t.Fatalf("cancelled Get err = %v, want Canceled", err)
 	}
 }
 
