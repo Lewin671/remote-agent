@@ -509,3 +509,13 @@ func sharedErr(err error) error {
 	}
 	return mapped
 }
+
+func (h *handler) Schedule(ctx context.Context, req *connect.Request[pb.ScheduleRequest]) (*connect.Response[pb.ScheduleResponse], error) {
+	origin := originOf(ctx)
+	scope := req.Header().Get(schedule.MCPScopeHeader)
+	b, err := h.d.schedulesMgr().Execute(ctx, req.Msg, origin, scope)
+	if err != nil {
+		return nil, h.d.rpcErr(err)
+	}
+	return connect.NewResponse(&pb.ScheduleResponse{ResultJson: b}), nil
+}

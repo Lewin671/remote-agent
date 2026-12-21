@@ -20,8 +20,8 @@ func newScheduledLaunch(t *testing.T) (*harness, *schedule.Task) {
 	h := scheduleHarness(t)
 	fakeTmux(t, h)
 	task := createTask(t, h, taskSpec(schedule.Trigger{Type: "interval", IntervalSeconds: 3600}), "")
-	h.d.tasks[task.ID].Spec.Target = schedule.Target{Type: "new_session", Cwd: h.dir, Agent: "codex"}
-	h.d.tasks[task.ID].SourceSession = ""
+	h.d.scheduleTasksMap()[task.ID].Spec.Target = schedule.Target{Type: "new_session", Cwd: h.dir, Agent: "codex"}
+	h.d.scheduleTasksMap()[task.ID].SourceSession = ""
 	return h, task
 }
 

@@ -14,7 +14,7 @@ func TestScheduleQuotaAndCreationDedupe(t *testing.T) {
 	h := scheduleHarness(t)
 	for i := 0; i < maxNonTerminalTasks-1; i++ {
 		id := fmt.Sprintf("task-%d", i)
-		h.d.tasks[id] = &schedule.Task{ID: id, Revision: 1, Status: "paused"}
+		h.d.scheduleTasksMap()[id] = &schedule.Task{ID: id, Revision: 1, Status: "paused"}
 	}
 	spec := taskSpec(schedule.Trigger{Type: "interval", IntervalSeconds: 3600})
 	task := createTask(t, h, spec, "last-slot")
@@ -32,14 +32,14 @@ func TestScheduleQuotaAndCreationDedupe(t *testing.T) {
 	if err := json.Unmarshal(data, &duplicate); err != nil || duplicate.ID != task.ID {
 		t.Fatalf("retry identity: %v", err)
 	}
-	if len(h.d.tasks) != maxNonTerminalTasks {
+	if len(h.d.scheduleTasksMap()) != maxNonTerminalTasks {
 		t.Fatal("rejected request retained a task")
 	}
 	if _, err := h.d.scheduleCommand(&pb.ScheduleRequest{Operation: "cancel", TaskId: task.ID}, originLocal); err != nil {
 		t.Fatal(err)
 	}
 	createTask(t, h, spec, "freed-slot")
-	h.d.tasks[task.ID].Status = "completed"
+	h.d.scheduleTasksMap()[task.ID].Status = "completed"
 	if _, err := h.d.scheduleCommand(&pb.ScheduleRequest{Operation: "run", TaskId: task.ID}, originLocal); err == nil {
 		t.Fatalf("completed task accepted manual run: %v", err)
 	}

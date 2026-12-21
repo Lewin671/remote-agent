@@ -168,8 +168,13 @@ func (d *Daemon) settingsContext(ctx context.Context) (*pb.DaemonSettings, error
 	return st, nil
 }
 
+type agentDisabledError struct{ error }
+
+func (e agentDisabledError) Unwrap() error       { return e.error }
+func (e agentDisabledError) AgentDisabled() bool { return true }
+
 var errCannotDisableLastAgent = errors.New("cannot_disable_last_agent: at least one installed CLI must remain enabled")
-var errAgentDisabled = errors.New("agent_disabled: this CLI is disabled on this machine")
+var errAgentDisabled error = agentDisabledError{errors.New("agent_disabled: this CLI is disabled on this machine")}
 
 func normalizeDisabledAgents(in []pb.Agent) []pb.Agent {
 	if len(in) == 0 {

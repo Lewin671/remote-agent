@@ -25,7 +25,7 @@ func closedOwnedSession(t *testing.T) *harness {
 	h.s.meta.ScheduledTaskID, h.s.meta.ScheduledRunID = task.ID, "creation-run"
 	h.s.meta.TaskOwned, h.s.meta.TaskCLIClosed, h.s.meta.Exited = true, true, true
 	h.s.scheduledClose = true
-	h.d.tasks[task.ID].Runs = []schedule.Run{{ID: "creation-run", SessionID: h.s.meta.ID, Status: "completed"}}
+	h.d.scheduleTasksMap()[task.ID].Runs = []schedule.Run{{ID: "creation-run", SessionID: h.s.meta.ID, Status: "completed"}}
 	if err := h.s.meta.save(h.s.dir); err != nil {
 		t.Fatal(err)
 	}

@@ -47,7 +47,7 @@ func TestIntervalDefinitionRoundTripDoesNotRedispatch(t *testing.T) {
 					}
 					completeTask(h, run, now)
 					h.d.tickSchedules(now)
-					state := h.d.tasks[task.ID]
+					state := h.d.scheduleTasksMap()[task.ID]
 					if tail != "none" {
 						state.Runs = appendRun(state.Runs, schedule.Run{ID: "later-record", Manual: tail == "manual", Status: map[string]string{"manual": "completed", "skipped": "skipped"}[tail], ScheduledAt: now})
 					}
@@ -97,7 +97,7 @@ func TestAutomaticDispatchRejectsConsumedOccurrence(t *testing.T) {
 	completeTask(h, run, first.Add(time.Second))
 	h.d.tickSchedules(first.Add(time.Second))
 	// A stale cursor must be safe independently of update's phase calculation.
-	state := h.d.tasks[task.ID]
+	state := h.d.scheduleTasksMap()[task.ID]
 	state.NextRunAt = &run.ScheduledAt
 	jobs := h.d.prepareScheduledDispatches(first.Add(2 * time.Second))
 	if len(jobs) != 0 || state.Active != nil || state.Dispatches != 1 || state.NextRunAt == nil || !state.NextRunAt.After(run.ScheduledAt) {

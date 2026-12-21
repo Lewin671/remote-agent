@@ -9,12 +9,13 @@ import (
 
 type fileReplacedError struct{ error }
 
-func (e *fileReplacedError) Unwrap() error { return e.error }
+func (e *fileReplacedError) Unwrap() error      { return e.error }
+func (e *fileReplacedError) FileReplaced() bool { return true }
 
 // fileReplaced means the new file is visible, even if crash durability is unknown.
 func fileReplaced(err error) bool {
-	var replaced *fileReplacedError
-	return errors.As(err, &replaced)
+	var replaced interface{ FileReplaced() bool }
+	return errors.As(err, &replaced) && replaced.FileReplaced()
 }
 
 // writeFileSync atomically replaces an owner-only file. Success includes

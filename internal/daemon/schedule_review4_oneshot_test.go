@@ -39,7 +39,7 @@ func TestFailedOneShotResumeRequiresExplicitRetry(t *testing.T) {
 				t.Fatal("rejected resume completed or changed task")
 			}
 			requestManual(t, h, task.ID)
-			if req := h.d.tasks[task.ID].ManualRequest; req == nil || !req.RetryFailed {
+			if req := h.d.scheduleTasksMap()[task.ID].ManualRequest; req == nil || !req.RetryFailed {
 				t.Fatal("explicit failed retry lacks request intent")
 			}
 			h.d.tickSchedules(now.Add(2 * time.Second))
@@ -68,7 +68,7 @@ func TestOneShotPendingBeforeFailureIsNotExplicitRetry(t *testing.T) {
 		task := createTask(t, h, taskSpec(tr), "")
 		h.d.tickSchedules(now.Add(time.Second))
 		requestManual(t, h, task.ID)
-		h.d.endScheduledRun(h.d.tasks[task.ID], now, "failed", "automatic failed")
+		h.d.endScheduledRun(h.d.scheduleTasksMap()[task.ID], now, "failed", "automatic failed")
 		h.d.tickSchedules(now)
 		got := readTask(t, h.d, task.ID)
 		if got.Active != nil || got.ManualRequest != nil || len(got.Runs) != 2 || got.Runs[1].Status != "skipped" || got.Runs[1].Reason != "task_failed_before_manual_dispatch" {
@@ -82,7 +82,7 @@ func TestFailedRecurringRunStillRequiresResume(t *testing.T) {
 	for _, tr := range []schedule.Trigger{{Type: "interval", IntervalSeconds: 3600}, {Type: "calendar", Time: "23:59", Timezone: "UTC"}, {Type: "after_turn", Repeat: true, DelaySeconds: 60}} {
 		h := scheduleHarness(t)
 		task := createTask(t, h, taskSpec(tr), "")
-		h.d.tasks[task.ID].Status = "failed"
+		h.d.scheduleTasksMap()[task.ID].Status = "failed"
 		if _, err := h.d.scheduleCommand(&pb.ScheduleRequest{Operation: "run", TaskId: task.ID}, originLocal); err == nil {
 			t.Fatal("recurring failure accepted one-shot retry")
 		}

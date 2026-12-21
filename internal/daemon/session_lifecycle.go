@@ -301,6 +301,17 @@ func (s *session) killIf(ctx context.Context, scheduledOnly bool) error {
 // idleFor is how long an idle close needs the session to have been idle.
 func (s *session) killFor(ctx context.Context, cause exitCause, idleFor time.Duration) error {
 	scheduledOnly := cause == exitScheduled
+	var idlePinGen uint64
+	if cause == exitIdle {
+		if idleFor <= 0 {
+			return nil
+		}
+		var ok bool
+		idlePinGen, ok = s.precheckIdleSchedule()
+		if !ok {
+			return nil
+		}
+	}
 	if err := s.lifecycleMu.LockContext(ctx); err != nil {
 		return err
 	}
@@ -342,7 +353,7 @@ func (s *session) killFor(ctx context.Context, cause exitCause, idleFor time.Dur
 		defer func() { s.mu.Lock(); s.closing = false; s.mu.Unlock() }()
 	}
 	if cause == exitIdle {
-		if !s.claimIdleClose(ctx, idleFor) {
+		if !s.claimIdleCloseLocked(ctx, idleFor, idlePinGen) {
 			return nil
 		}
 		defer func() { s.mu.Lock(); s.closing = false; s.mu.Unlock() }()

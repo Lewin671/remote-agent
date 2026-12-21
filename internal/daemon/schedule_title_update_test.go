@@ -38,7 +38,7 @@ func TestTitleOnlyUpdatePreservesExecutionState(t *testing.T) {
 					task = createTask(t, h, taskSpec(schedule.Trigger{Type: "at", At: &now}), "")
 					h.d.tickSchedules(now.Add(time.Second))
 					run = readTask(t, h.d, task.ID).Active
-					h.d.endScheduledRun(h.d.tasks[task.ID], now, "failed", "execution_failed")
+					h.d.endScheduledRun(h.d.scheduleTasksMap()[task.ID], now, "failed", "execution_failed")
 					requestManual(t, h, task.ID)
 				} else {
 					h, task, run = queuedManualBehindAutomatic(t)
@@ -49,7 +49,7 @@ func TestTitleOnlyUpdatePreservesExecutionState(t *testing.T) {
 						}
 						requestManual(t, h, task.ID)
 					case "failed":
-						h.d.endScheduledRun(h.d.tasks[task.ID], time.Now(), "failed", "execution_failed")
+						h.d.endScheduledRun(h.d.scheduleTasksMap()[task.ID], time.Now(), "failed", "execution_failed")
 					case "uncertain":
 						markUnconfirmed(t, h, run)
 						// A late receipt exists but the task has not polled it yet.
@@ -75,7 +75,7 @@ func TestTitleOnlyUpdatePreservesExecutionState(t *testing.T) {
 				if before.Status != expectStatus || before.ManualRequest == nil {
 					t.Fatalf("fixture did not reach its intended state: %+v", before)
 				}
-				late, revision := h.d.lateRuns[task.ID], h.d.scheduleRevision
+				late, revision := h.d.scheduleLateRunsMap()[task.ID], h.d.schedulesMgr().Revision()
 				want := schedule.Clone(before)
 				want.Spec.Title = "改名后仍保持原执行状态"
 				want.Revision++
@@ -89,20 +89,20 @@ func TestTitleOnlyUpdatePreservesExecutionState(t *testing.T) {
 				}
 				want.UpdatedAt = gotTask.UpdatedAt
 				expected, _ := json.Marshal(want)
-				if !bytes.Equal(raw, expected) || h.d.lateRuns[task.ID] != late {
+				if !bytes.Equal(raw, expected) || h.d.scheduleLateRunsMap()[task.ID] != late {
 					t.Fatalf("rename changed execution state or ownership:\nwant %s\n got %s", expected, raw)
 				}
-				if h.d.scheduleRevision != revision+1 {
+				if h.d.schedulesMgr().Revision() != revision+1 {
 					t.Fatal("rename did not publish exactly one visible revision")
 				}
 				if err := h.d.loadSchedules(); err != nil {
 					t.Fatal(err)
 				}
 				persisted, _ := json.Marshal(readTask(t, h.d, task.ID))
-				if !bytes.Equal(persisted, expected) || h.d.lateRuns[task.ID] != late {
+				if !bytes.Equal(persisted, expected) || h.d.scheduleLateRunsMap()[task.ID] != late {
 					t.Fatal("rename or preserved execution state did not survive reload")
 				}
-				if status == "uncertain" && !h.d.reconfirmScheduledRun(h.d.tasks[task.ID], time.Now()) {
+				if status == "uncertain" && !h.d.reconfirmScheduledRun(h.d.scheduleTasksMap()[task.ID], time.Now()) {
 					t.Fatal("rename lost the existing late-confirmation association")
 				}
 			})
@@ -167,7 +167,7 @@ func TestTitleOnlyUpdateValidatesAndPersists(t *testing.T) {
 			case "directory-sync":
 				h.d.syncStateDir = failStateSync()
 			}
-			original, _ := json.Marshal(h.d.tasks[own.ID])
+			original, _ := json.Marshal(h.d.scheduleTasksMap()[own.ID])
 			_, err := titleUpdateRequest(t, h, before, spec, originLocal, "")
 			if err == nil {
 				t.Fatal("invalid or failed rename was reported successful")
@@ -180,11 +180,11 @@ func TestTitleOnlyUpdateValidatesAndPersists(t *testing.T) {
 				if err := h.d.loadSchedules(); err != nil {
 					t.Fatal(err)
 				}
-				if h.d.tasks[own.ID].Spec.Title != spec.Title || h.d.tasks[own.ID].Revision != before.Revision+1 {
+				if h.d.scheduleTasksMap()[own.ID].Spec.Title != spec.Title || h.d.scheduleTasksMap()[own.ID].Revision != before.Revision+1 {
 					t.Fatal("replaced file's rename was incorrectly rolled back")
 				}
 			} else {
-				current, _ := json.Marshal(h.d.tasks[own.ID])
+				current, _ := json.Marshal(h.d.scheduleTasksMap()[own.ID])
 				if !bytes.Equal(original, current) {
 					t.Fatal("rejected or unpersisted rename changed the task")
 				}
@@ -214,11 +214,11 @@ func TestOtherDefinitionChangesKeepUpdateSemantics(t *testing.T) {
 				spec.LateSeconds = 60
 			}
 			if field == "active" {
-				h.d.tasks[own.ID].Active = &schedule.Run{ID: "live", Status: "running"}
+				h.d.scheduleTasksMap()[own.ID].Active = &schedule.Run{ID: "live", Status: "running"}
 			}
 			raw, err := titleUpdateRequest(t, h, before, spec, &pb.Origin{Kind: pb.OriginKind_ORIGIN_KIND_CLIENT}, "")
 			if field == "active" {
-				if err == nil || h.d.tasks[own.ID].Spec.Message != before.Spec.Message {
+				if err == nil || h.d.scheduleTasksMap()[own.ID].Spec.Message != before.Spec.Message {
 					t.Fatal("active definition replacement was allowed or changed the task")
 				}
 				return

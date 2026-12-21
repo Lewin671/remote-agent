@@ -24,13 +24,13 @@ import (
 func fillRetainedScheduleTasks(d *Daemon, count int) {
 	random := rand.New(rand.NewPCG(1, 2))
 	const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
-	for i := len(d.tasks); i < count; i++ {
+	for i := len(d.scheduleTasksMap()); i < count; i++ {
 		message := make([]byte, 5000)
 		for j := range message {
 			message[j] = alphabet[random.IntN(len(alphabet))]
 		}
 		id := fmt.Sprintf("retained-%04d", i)
-		d.tasks[id] = &schedule.Task{ID: id, Revision: 1, Status: "cancelled",
+		d.scheduleTasksMap()[id] = &schedule.Task{ID: id, Revision: 1, Status: "cancelled",
 			Spec:        schedule.Spec{Title: "Retained task", Message: string(message), Trigger: schedule.Trigger{Type: "interval", IntervalSeconds: 3600}, Target: schedule.Target{Type: "resume_session", Session: "0123456789abcdef"}},
 			CreationKey: fmt.Sprintf("fixture:%d", i), CreationHash: strings.Repeat("a", 64)}
 	}
@@ -131,7 +131,7 @@ func TestScheduleAdmissionCapsKeepBookkeepingAvailable(t *testing.T) {
 			}
 			reload()
 			manage("cancel")
-			if len(h.d.tasks) != total {
+			if len(h.d.scheduleTasksMap()) != total {
 				t.Fatal("admission or bookkeeping lost/added a task")
 			}
 		})
@@ -159,7 +159,7 @@ func TestScheduleCreationBelowCountCapIgnoresFileSize(t *testing.T) {
 			if err := h.d.loadSchedules(); err != nil {
 				t.Fatal(err)
 			}
-			if len(h.d.tasks) != total+1 {
+			if len(h.d.scheduleTasksMap()) != total+1 {
 				t.Fatal("creation below the count cap was lost")
 			}
 		})
@@ -184,7 +184,7 @@ func TestScheduleDefinitionGrowthAdmission(t *testing.T) {
 			if _, err := command("create", "", large); connect.CodeOf(err) != connect.CodeResourceExhausted {
 				t.Fatalf("oversized creation: %v", err)
 			}
-			if len(h.d.tasks) != 0 {
+			if len(h.d.scheduleTasksMap()) != 0 {
 				t.Fatal("rejected creation retained a task")
 			}
 			raw, err := command("create", "", spec)

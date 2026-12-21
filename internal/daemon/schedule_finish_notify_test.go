@@ -33,7 +33,7 @@ func TestScheduledFinishNotification(t *testing.T) {
 			h := scheduleHarness(t)
 			defer func() { h.s.log.Close() }()
 			task := startScheduledTurn(t, h)
-			run := h.d.tasks[task.ID].Active
+			run := h.d.scheduleTasksMap()[task.ID].Active
 			run.NotifyOnFinish = tc.policy != "agent_only"
 			run.Manual = tc.manual
 			if tc.agent {
@@ -45,8 +45,8 @@ func TestScheduledFinishNotification(t *testing.T) {
 				t.Fatal(err)
 			}
 			if tc.status == "failed" {
-				h.d.watchScheduledRun(h.d.tasks[task.ID], time.Now())
-				h.d.endScheduledRun(h.d.tasks[task.ID], time.Now(), "failed", "execution_failed")
+				h.d.watchScheduledRun(h.d.scheduleTasksMap()[task.ID], time.Now())
+				h.d.endScheduledRun(h.d.scheduleTasksMap()[task.ID], time.Now(), "failed", "execution_failed")
 			} else {
 				outcome := pb.TurnOutcome_TURN_OUTCOME_COMPLETED
 				if tc.status == "interrupted" {
@@ -100,21 +100,21 @@ func TestScheduledFinishRetryUsesDurableEventAsAuthority(t *testing.T) {
 	endTimed(t, h, pb.TurnOutcome_TURN_OUTCOME_COMPLETED)
 	// Settle the execution while the event log is unavailable for notification.
 	h.s.log.Close()
-	run := h.d.tasks[task.ID].Active
+	run := h.d.scheduleTasksMap()[task.ID].Active
 	run.MessageSeen = true
-	h.d.endScheduledRun(h.d.tasks[task.ID], time.Now(), "completed", "")
-	if h.d.finishScheduledNotification(task.ID, &h.d.tasks[task.ID].Runs[0]) || h.d.tasks[task.ID].Runs[0].Notified {
+	h.d.endScheduledRun(h.d.scheduleTasksMap()[task.ID], time.Now(), "completed", "")
+	if h.d.finishScheduledNotification(task.ID, &h.d.scheduleTasksMap()[task.ID].Runs[0]) || h.d.scheduleTasksMap()[task.ID].Runs[0].Notified {
 		t.Fatal("failed append marked notified")
 	}
 	repairEventLog(t, h)
-	saved := h.d.tasks[task.ID].Runs[0]
+	saved := h.d.scheduleTasksMap()[task.ID].Runs[0]
 	saved.FollowupsClosed = true // force event-authority recovery, not the ordinary follow-up watcher
 	h.d.tickSchedules(time.Now())
 	if !readTask(t, h.d, task.ID).Runs[0].Notified {
 		t.Fatal("failed notification was not retried")
 	}
 	// Simulate process death after event append, before saving schedules.json.
-	h.d.tasks[task.ID].Runs[0] = saved
+	h.d.scheduleTasksMap()[task.ID].Runs[0] = saved
 	if err := h.d.saveSchedulesLocked(); err != nil {
 		t.Fatal(err)
 	}
@@ -162,7 +162,7 @@ func TestScheduledNotificationPolicySnapshot(t *testing.T) {
 			}
 			// Change the live definition to the opposite policy, then complete
 			// the actual reserved/queued execution. Only event outcomes count.
-			current := h.d.tasks[task.ID]
+			current := h.d.scheduleTasksMap()[task.ID]
 			updated := current.Spec
 			updated.Notify = "agent_only"
 			if policy == "agent_only" {
@@ -197,12 +197,12 @@ func TestScheduledFinishLaunchFailureUsesSourceSnapshot(t *testing.T) {
 	defer h.s.log.Close()
 	spec := taskSpec(schedule.Trigger{Type: "after_turn"})
 	task := createTask(t, h, spec, "")
-	h.d.tasks[task.ID].Spec.Target.Type = "new_session"
+	h.d.scheduleTasksMap()[task.ID].Spec.Target.Type = "new_session"
 	pending := h.d.prepareScheduledDispatches(time.Now().Add(time.Second))
 	if len(pending) != 1 {
 		t.Fatal("no reservation")
 	}
-	active := h.d.tasks[task.ID]
+	active := h.d.scheduleTasksMap()[task.ID]
 	// No execution session could be created; the source still owns a log.
 	active.SourceSession = "different-source"
 	active.Spec.Title = "later title"
@@ -230,7 +230,7 @@ func TestScheduledFinishUndeliverableStopsRetrying(t *testing.T) {
 			}
 			spec := taskSpec(schedule.Trigger{Type: "after_turn"})
 			task := createTask(t, h, spec, "")
-			current := h.d.tasks[task.ID]
+			current := h.d.scheduleTasksMap()[task.ID]
 			current.SourceSession = source
 			current.Spec.Target.Type = "new_session"
 			pending := h.d.prepareScheduledDispatches(time.Now().Add(time.Second))
@@ -257,7 +257,7 @@ func TestScheduledFinishUndeliverableStopsRetrying(t *testing.T) {
 			for i := 0; i < 3; i++ {
 				h.d.tickSchedules(time.Now())
 			}
-			if h.d.finishScheduledNotification(task.ID, &h.d.tasks[task.ID].Runs[0]) || readTask(t, h.d, task.ID).Revision != rev {
+			if h.d.finishScheduledNotification(task.ID, &h.d.scheduleTasksMap()[task.ID].Runs[0]) || readTask(t, h.d, task.ID).Revision != rev {
 				t.Fatal("undeliverable notice retried")
 			}
 			restartSession(t, h)
@@ -291,7 +291,7 @@ func TestScheduledFinishRelayRefusalUsesOnlySource(t *testing.T) {
 			defer h.s.log.Close()
 			spec := taskSpec(schedule.Trigger{Type: "after_turn"})
 			task := createTask(t, h, spec, "")
-			current := h.d.tasks[task.ID]
+			current := h.d.scheduleTasksMap()[task.ID]
 			current.Spec.Target.Type = "new_session"
 			// A long-lived source log has a different sequence space from
 			// the fresh execution log.

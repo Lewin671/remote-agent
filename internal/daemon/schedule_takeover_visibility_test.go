@@ -28,8 +28,8 @@ func TestMCPTakenOverTasksVisibleButReadOnly(t *testing.T) {
 				t.Fatal(err)
 			}
 			// A later machine edit can change SourceSession, but never the creator evidence.
-			h.d.tasks[task.ID].SourceSession = "another-source"
-			current := h.d.tasks[task.ID]
+			h.d.scheduleTasksMap()[task.ID].SourceSession = "another-source"
+			current := h.d.scheduleTasksMap()[task.ID]
 			current.Spec.Message = "user-private-message"
 			current.Spec.Target = schedule.Target{Type: "new_session", Cwd: "/work/user-private-target"}
 			current.Runs = []schedule.Run{{ID: "private-run", SessionID: "user-private-session", FinalSummary: "user-private-summary", NotificationText: "user-private-notice"}}

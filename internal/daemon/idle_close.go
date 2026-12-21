@@ -48,7 +48,7 @@ func (s *session) observeActivity(e *pb.Event) {
 // Its idle clock restarts otherwise.
 func (s *session) idleLocked(now time.Time) bool {
 	s.pruneExpiredRecentLocked(now)
-	if s.meta.Exited || s.closing || s.meta.TaskOwned || s.backgroundPossible || s.busyLocked() {
+	if s.meta.Exited || s.closing || s.meta.TaskOwned || s.backgroundPossible || s.scheduledDispatching > 0 || s.busyLocked() {
 		s.activeAt = now
 		return false
 	}
@@ -93,10 +93,42 @@ func (s *session) idleDue(ctx context.Context, after time.Duration, now time.Tim
 	return s.idleLocked(now) && now.Sub(s.activeAt) >= after
 }
 
-// claimIdleClose is idleDue under lifecycleMu and ctlMu with the transcript
-// read, marking the session closing in the same step so that no input is
-// taken in between.
+// precheckIdleSchedule checks outside session locks whether any active or late
+// scheduled run targets s, returning the pin generation to verify under s.mu.
+func (s *session) precheckIdleSchedule() (pinGen uint64, ok bool) {
+	s.mu.Lock()
+	pinGen = s.schedulePinGen
+	pinned := s.schedulePins > 0 || s.scheduledDispatching > 0
+	id := s.meta.ID
+	s.mu.Unlock()
+	if pinned {
+		return 0, false
+	}
+	if s.d != nil && s.d.schedulesMgr().HasActiveRunOnSession(id) {
+		s.mu.Lock()
+		s.activeAt = time.Now()
+		s.mu.Unlock()
+		return 0, false
+	}
+	return pinGen, true
+}
+
+// claimIdleClose runs the unlocked schedule precheck and then claims closing.
 func (s *session) claimIdleClose(ctx context.Context, after time.Duration) bool {
+	if after <= 0 {
+		return false
+	}
+	pinGen, ok := s.precheckIdleSchedule()
+	if !ok {
+		return false
+	}
+	return s.claimIdleCloseLocked(ctx, after, pinGen)
+}
+
+// claimIdleCloseLocked is idleDue under lifecycleMu and ctlMu with the
+// transcript read, marking the session closing in the same step without
+// acquiring schedules.Manager.mu.
+func (s *session) claimIdleCloseLocked(ctx context.Context, after time.Duration, pinGen uint64) bool {
 	if after <= 0 || !s.readRollout() {
 		return false
 	}
@@ -104,13 +136,9 @@ func (s *session) claimIdleClose(ctx context.Context, after time.Duration) bool 
 	if !s.idleDue(ctx, after, now) {
 		return false
 	}
-	if s.d != nil {
-		s.d.scheduleMu.Lock()
-		defer s.d.scheduleMu.Unlock()
-	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.d != nil && s.d.sessionHasActiveScheduledRunLocked(s.meta.ID) {
+	if s.schedulePins > 0 || s.scheduledDispatching > 0 || s.schedulePinGen != pinGen {
 		s.activeAt = now
 		return false
 	}
@@ -159,44 +187,11 @@ func (d *Daemon) startIdleCloseLoop(ctx context.Context) func() {
 	return func() { cancel(); <-done }
 }
 
-func (d *Daemon) sessionHasActiveScheduledRunLocked(id string) bool {
-	if id == "" {
-		return false
-	}
-	for _, t := range d.tasks {
-		if t.Active != nil && t.Active.SessionID == id {
-			return true
-		}
-		if lateID := d.lateRuns[t.ID]; lateID != "" {
-			for i := range t.Runs {
-				if t.Runs[i].ID == lateID && t.Runs[i].SessionID == id {
-					return true
-				}
-			}
-		}
-	}
-	return false
-}
-
 // idleClosures are the sessions idle for longer than the setting. Every
 // open session is looked at, so that busy ones restart their idle clocks.
 func (d *Daemon) idleClosures(ctx context.Context) []*session {
 	after := d.idleCloseAfter()
-	active := map[string]bool{}
-	d.scheduleMu.Lock()
-	for _, t := range d.tasks {
-		if t.Active != nil && t.Active.SessionID != "" {
-			active[t.Active.SessionID] = true
-		}
-		if lateID := d.lateRuns[t.ID]; lateID != "" {
-			for i := range t.Runs {
-				if t.Runs[i].ID == lateID && t.Runs[i].SessionID != "" {
-					active[t.Runs[i].SessionID] = true
-				}
-			}
-		}
-	}
-	d.scheduleMu.Unlock()
+	active := d.schedulesMgr().ActiveRunSessions()
 	d.mu.Lock()
 	sessions := make([]*session, 0, len(d.sessions))
 	for _, s := range d.sessions {

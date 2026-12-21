@@ -12,11 +12,11 @@ func TestScheduleTickLeavesInertTerminalTasksUntouched(t *testing.T) {
 	h := scheduleHarness(t)
 	for _, status := range []string{"completed", "cancelled"} {
 		// Cloning is unnecessary here; opaque text must not participate in detecting changes.
-		h.d.tasks[status] = &schedule.Task{ID: status, Revision: 1, Status: status, Spec: schedule.Spec{Title: "raw\xff"}}
+		h.d.scheduleTasksMap()[status] = &schedule.Task{ID: status, Revision: 1, Status: status, Spec: schedule.Spec{Title: "raw\xff"}}
 	}
 	h.d.syncStateDir = func(string) error { t.Error("idle terminal task caused a write"); return nil }
 	h.d.tickSchedules(time.Now())
-	for _, task := range h.d.tasks {
+	for _, task := range h.d.scheduleTasksMap() {
 		if task.Revision != 1 {
 			t.Fatalf("idle task changed: %+v", task)
 		}

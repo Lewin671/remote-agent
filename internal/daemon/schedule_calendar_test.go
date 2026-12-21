@@ -49,7 +49,7 @@ func TestCalendarCatchupChoosesEarlierFoldAndNoBacklog(t *testing.T) {
 	old, _ := time.Parse(time.RFC3339, "2026-10-28T01:30:00-04:00")
 	now, _ := time.Parse(time.RFC3339, "2026-11-01T01:45:00-05:00")
 	want, _ := time.Parse(time.RFC3339, "2026-11-01T01:30:00-04:00")
-	h.d.tasks[task.ID].NextRunAt = &old
+	h.d.scheduleTasksMap()[task.ID].NextRunAt = &old
 	h.d.tickSchedules(now)
 	got := readTask(t, h.d, task.ID)
 	if got.Active == nil || !got.Active.ScheduledAt.Equal(want) || got.Dispatches != 1 {

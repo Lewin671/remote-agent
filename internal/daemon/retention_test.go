@@ -168,8 +168,10 @@ func newRetentionDaemon(t *testing.T, now time.Time) *Daemon {
 			pb.Agent_AGENT_CODEX: {Bin: "/bin/true"},
 		},
 	})
-	d.tasks = map[string]*schedule.Task{}
-	d.lateRuns = map[string]string{}
+	d.schedulesMgr().Edit(func(tasks map[string]*schedule.Task, lateRuns map[string]string) {
+		clear(tasks)
+		clear(lateRuns)
+	})
 	d.retentionNow = func() time.Time { return now }
 	return d
 }
@@ -226,7 +228,7 @@ func TestPruneExitedSessionsRemovesOldAndKeepsProtected(t *testing.T) {
 		id: "prune-terminal-run", exited: true, createdAt: older, endedAt: old,
 	})
 	endedRunAt := old
-	d.tasks["task-done"] = &schedule.Task{
+	d.scheduleTasksMap()["task-done"] = &schedule.Task{
 		ID:            "task-done",
 		Revision:      1,
 		Status:        "completed",
@@ -344,7 +346,7 @@ func TestPruneExitedSessionsRemovesOldAndKeepsProtected(t *testing.T) {
 	} {
 		seedRetentionSession(t, d, retentionSeedOpts{id: id, exited: true, createdAt: older, endedAt: old})
 	}
-	d.tasks["task-refs"] = &schedule.Task{
+	d.scheduleTasksMap()["task-refs"] = &schedule.Task{
 		ID:            "task-refs",
 		Revision:      1,
 		Status:        "scheduled",
@@ -353,7 +355,7 @@ func TestPruneExitedSessionsRemovesOldAndKeepsProtected(t *testing.T) {
 		AnchorSession: "keep-sched-anchor",
 		Spec:          schedule.Spec{Target: schedule.Target{Type: "resume_session", Session: "keep-sched-resume"}},
 	}
-	d.tasks["task-terminal-active"] = &schedule.Task{
+	d.scheduleTasksMap()["task-terminal-active"] = &schedule.Task{
 		ID:       "task-terminal-active",
 		Revision: 1,
 		Status:   "cancelled",
@@ -391,7 +393,7 @@ func TestPruneExitedSessionsRemovesOldAndKeepsProtected(t *testing.T) {
 			},
 		},
 	}
-	d.lateRuns["task-terminal-active"] = "run-late"
+	d.scheduleLateRunsMap()["task-terminal-active"] = "run-late"
 
 	pruned, freed := d.pruneExitedSessions(context.Background())
 	if pruned != 3 {

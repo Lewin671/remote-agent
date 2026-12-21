@@ -42,9 +42,9 @@ func manualFixture(t *testing.T, typ string) (*harness, *schedule.Task) {
 	}
 	task := createTask(t, h, taskSpec(tr), "")
 	if typ == "calendar" {
-		h.d.tasks[task.ID].NextRunAt = &due
+		h.d.scheduleTasksMap()[task.ID].NextRunAt = &due
 	}
-	return h, h.d.tasks[task.ID]
+	return h, h.d.scheduleTasksMap()[task.ID]
 }
 func TestManualExecutionLifecycleMatrix(t *testing.T) {
 	t.Parallel()
@@ -70,7 +70,7 @@ func TestManualExecutionLifecycleMatrix(t *testing.T) {
 					task.ManualRequest.RequestedAt = now.Add(-48 * time.Hour)
 				}
 				snapshots := h.d.prepareScheduledDispatches(now)
-				if automaticPlan(h.d.tasks[task.ID]) != before {
+				if automaticPlan(h.d.scheduleTasksMap()[task.ID]) != before {
 					t.Fatal("manual preparation changed automatic plan")
 				}
 				if ending == "skipped" {
@@ -93,7 +93,7 @@ func TestManualExecutionLifecycleMatrix(t *testing.T) {
 					h.d.finishScheduledDispatch(context.Background(), snapshot, now, "could_not_start_session", nil)
 				default:
 					h.d.queueScheduledSession(context.Background(), snapshot, now, h.s)
-					if automaticPlan(h.d.tasks[task.ID]) != before {
+					if automaticPlan(h.d.scheduleTasksMap()[task.ID]) != before {
 						t.Fatal("manual queue changed automatic plan")
 					}
 					if ending == "restart_queued" {
@@ -102,7 +102,7 @@ func TestManualExecutionLifecycleMatrix(t *testing.T) {
 					if ending == "input_paused" {
 						h.s.emit(&pb.Event{Kind: &pb.Event_InputState{InputState: &pb.InputState{RequestId: requestID, Status: pb.InputStatus_INPUT_STATUS_QUEUED, Paused: true}}})
 						h.d.tickSchedules(now)
-						if automaticPlan(h.d.tasks[task.ID]) != before || !h.d.tasks[task.ID].Active.InputPaused {
+						if automaticPlan(h.d.scheduleTasksMap()[task.ID]) != before || !h.d.scheduleTasksMap()[task.ID].Active.InputPaused {
 							t.Fatal("manual input pause changed plan")
 						}
 					}
@@ -111,7 +111,7 @@ func TestManualExecutionLifecycleMatrix(t *testing.T) {
 						completeTask(h, run, now)
 						h.d.tickSchedules(now)
 					} else {
-						h.d.endScheduledRun(h.d.tasks[task.ID], now, ending, "manual result")
+						h.d.endScheduledRun(h.d.scheduleTasksMap()[task.ID], now, ending, "manual result")
 					}
 				}
 				got := readTask(t, h.d, task.ID)
@@ -161,14 +161,17 @@ func TestManualPendingControlsAndAdmission(t *testing.T) {
 				}
 				task.Status = strings.TrimSuffix(status, "-late")
 				if strings.HasSuffix(status, "-late") {
-					h.d.lateRuns = map[string]string{task.ID: "late-original"}
+					h.d.schedulesMgr().Edit(func(_ map[string]*schedule.Task, lateRuns map[string]string) {
+						clear(lateRuns)
+						lateRuns[task.ID] = "late-original"
+					})
 				}
-				late := h.d.lateRuns[task.ID]
+				late := h.d.scheduleLateRunsMap()[task.ID]
 				before := automaticPlan(task)
 				if _, err := h.d.scheduleCommand(&pb.ScheduleRequest{Operation: "run", TaskId: task.ID}, originLocal); err == nil || !strings.Contains(err.Error(), "resume or update") {
 					t.Fatalf("bad admission error: %v", err)
 				}
-				if task.ManualRequest != nil || automaticPlan(task) != before || h.d.lateRuns[task.ID] != late {
+				if task.ManualRequest != nil || automaticPlan(task) != before || h.d.scheduleLateRunsMap()[task.ID] != late {
 					t.Fatal("rejected manual request lost original plan/recovery")
 				}
 			})
@@ -212,7 +215,7 @@ func TestManualAndAutomaticSerialize(t *testing.T) {
 					}
 					// A pending manual request can also expire while the automatic run owns Active.
 					if !manualFirst {
-						h.d.tasks[task.ID].ManualRequest.RequestedAt = due
+						h.d.scheduleTasksMap()[task.ID].ManualRequest.RequestedAt = due
 					}
 					h.d.tickSchedules(at)
 					if readTask(t, h.d, task.ID).Active.ID != first.ID {
@@ -295,7 +298,7 @@ func TestManualPermissionRejectionDoesNotPausePlan(t *testing.T) {
 		if _, err := scopedSchedule(t, h, "run", task.ID, nil); err != nil {
 			t.Fatal(err)
 		}
-		before := automaticPlan(h.d.tasks[task.ID])
+		before := automaticPlan(h.d.scheduleTasksMap()[task.ID])
 		setScopedMode(h, "full")
 		h.d.tickSchedules(time.Now())
 		got := readTask(t, h.d, task.ID)
@@ -368,7 +371,7 @@ func TestManualAdmissionDoesNotReconfirmAutomaticRun(t *testing.T) {
 		t.Fatal("manual request took over uncertain automatic recovery")
 	}
 	got := readTask(t, h.d, task.ID)
-	if automaticPlan(got) != before || got.ManualRequest != nil || h.d.lateRuns[task.ID] != run.ID {
+	if automaticPlan(got) != before || got.ManualRequest != nil || h.d.scheduleLateRunsMap()[task.ID] != run.ID {
 		t.Fatal("manual admission changed automatic recovery")
 	}
 	h.d.tickSchedules(now)

@@ -76,7 +76,7 @@ func TestIntervalInitialDelayPhaseSurvivesEditAndRestart(t *testing.T) {
 	}
 	// Replacing a definition without an explicit timestamp establishes a fresh
 	// phase from that edit, instead of the task's older creation time.
-	state := h.d.tasks[task.ID]
+	state := h.d.scheduleTasksMap()[task.ID]
 	state.Spec.Trigger.At = nil
 	state.IntervalPhase = nil
 	edited := time.Now().Add(2 * time.Hour)
@@ -89,7 +89,7 @@ func TestIntervalInitialDelayPhaseSurvivesEditAndRestart(t *testing.T) {
 	if err := h.d.loadSchedules(); err != nil {
 		t.Fatal(err)
 	}
-	state = h.d.tasks[task.ID]
+	state = h.d.scheduleTasksMap()[task.ID]
 	state.NextRunAt = nil
 	h.d.nextSchedule(state, edited.Add(2*time.Hour))
 	want := edited.Add(25 * time.Hour)

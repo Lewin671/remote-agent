@@ -155,7 +155,7 @@ func TestClosureUsesCreationRunIdentity(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			h, task, snapshot, _ := unpublishedRun(t, false)
 			defer h.s.log.Close()
-			state := h.d.tasks[task.ID]
+			state := h.d.scheduleTasksMap()[task.ID]
 			state.Active = nil
 			state.Runs = []schedule.Run{
 				{ID: snapshot.Active.ID, SessionID: h.s.meta.ID, Status: tc.creation},
@@ -181,19 +181,19 @@ func TestPreDeliveryRestrictionUsesCreationIdentity(t *testing.T) {
 	h.d.queueScheduledSession(context.Background(), snapshot, time.Now(), h.s)
 	// Probe the selector's data dependency directly. The public update command
 	// separately rejects replacement while Active exists.
-	h.d.scheduleMu.Lock()
-	defer h.d.scheduleMu.Unlock()
-	h.d.tasks[task.ID].Spec.Target = schedule.Target{Type: "resume_session", Session: h.s.meta.ID}
-	if !h.d.sessionHasScheduledRunLocked(h.s.meta.ID) {
+	h.d.schedulesMgr().Edit(func(tasks map[string]*schedule.Task, _ map[string]string) {
+		tasks[task.ID].Spec.Target = schedule.Target{Type: "resume_session", Session: h.s.meta.ID}
+	})
+	if !h.d.sessionHasScheduledRun(h.s.meta.ID) {
 		t.Fatal("creation restriction depends on mutable task target")
 	}
 	h.s.meta.ScheduledRunID = "different-creation-run"
-	if h.d.sessionHasScheduledRunLocked(h.s.meta.ID) {
+	if h.d.sessionHasScheduledRun(h.s.meta.ID) {
 		t.Fatal("unrelated creation run restricted this session")
 	}
 	h.s.meta.ScheduledRunID = snapshot.Active.ID
 	h.s.meta.ScheduledTaskID = "different-creation-task"
-	if h.d.sessionHasScheduledRunLocked(h.s.meta.ID) {
+	if h.d.sessionHasScheduledRun(h.s.meta.ID) {
 		t.Fatal("unrelated creation task restricted this session")
 	}
 }

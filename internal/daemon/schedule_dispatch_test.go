@@ -41,8 +41,8 @@ func TestScheduleBlockedLaunchAllowsRPCsAndOtherDispatches(t *testing.T) {
 	adapter := &blockedScheduleOptions{Adapter: h.d.agents[pb.Agent_AGENT_CODEX], entered: make(chan struct{}), release: make(chan struct{}), returned: make(chan struct{})}
 	h.d.agents[pb.Agent_AGENT_CODEX] = adapter
 	// Only launch uses Options; creation of a resume task needs no CLI settings.
-	h.d.tasks[task.ID].Spec.Target = schedule.Target{Type: "new_session", Cwd: h.dir, Agent: "codex"}
-	h.d.tasks[task.ID].SourceSession = ""
+	h.d.scheduleTasksMap()[task.ID].Spec.Target = schedule.Target{Type: "new_session", Cwd: h.dir, Agent: "codex"}
+	h.d.scheduleTasksMap()[task.ID].SourceSession = ""
 	now := time.Now().Add(time.Second)
 	jobs := h.d.prepareScheduledDispatches(now)
 	if len(jobs) != 1 {
@@ -118,7 +118,7 @@ func TestScheduleDispatchReconcilesByExecutionID(t *testing.T) {
 	task := createTask(t, h, taskSpec(schedule.Trigger{Type: "interval", IntervalSeconds: 3600}), "")
 	now := time.Now().Add(time.Second)
 	jobs := h.d.prepareScheduledDispatches(now)
-	h.d.tasks[task.ID].Active.ID = "replacement"
+	h.d.scheduleTasksMap()[task.ID].Active.ID = "replacement"
 	h.d.dispatchScheduled(context.Background(), jobs[0], now)
 	if len(h.s.queue.Queue) != 0 || readTask(t, h.d, task.ID).Active.ID != "replacement" {
 		t.Fatal("stale execution injected or replaced current execution")

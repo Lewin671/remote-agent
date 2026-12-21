@@ -51,7 +51,7 @@ const settle = 80 * time.Millisecond
 //
 // A session uses four locks with a strict outer-to-inner acquisition order:
 //
-//		lifecycleMu -> ctlMu -> readMu -> (Daemon.scheduleMu -> Daemon.mu) -> mu
+//		lifecycleMu -> ctlMu -> readMu -> Daemon.mu -> mu
 //
 //	 1. lifecycleMu (controlMutex): serializes session process lifecycle
 //	    transitions — exit and final queue settlement (markExited*), manual/
@@ -78,7 +78,7 @@ const settle = 80 * time.Millisecond
 //	    unproven).
 //
 // Invariants:
-//   - Never acquire lifecycleMu, ctlMu, readMu, Daemon.scheduleMu, or Daemon.mu
+//   - Never acquire lifecycleMu, ctlMu, readMu, or Daemon.mu
 //     while holding mu; only leaf store locks (log.mu, images.mu,
 //     Daemon.uploads.mu, Daemon.quota.mu, Daemon.diskLogMu) may be taken under mu.
 //   - Never acquire lifecycleMu while holding ctlMu (e.g. resolveNativeBy
@@ -123,6 +123,9 @@ type session struct {
 	scheduledClose         bool
 	scheduledCloseRejected bool
 	scheduledCloseTimedOut bool
+	schedulePins           int
+	scheduledDispatching   int
+	schedulePinGen         uint64
 	closing                bool
 	pruned                 bool
 	mu                     sync.Mutex // 4. leaf state mutex (see Lock Hierarchy above)

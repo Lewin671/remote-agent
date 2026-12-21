@@ -169,9 +169,9 @@ func TestMCPScheduledDispatchRechecksNarrowedPermissions(t *testing.T) {
 		t.Fatalf("resume escalated after downgrade: %v", err)
 	}
 	// Model a due stored task without calling a user-level resume/adoption.
-	h.d.scheduleMu.Lock()
-	h.d.tasks[task.ID].Status = "scheduled"
-	h.d.scheduleMu.Unlock()
+	h.d.schedulesMgr().Edit(func(tasks map[string]*schedule.Task, _ map[string]string) {
+		tasks[task.ID].Status = "scheduled"
+	})
 	h.d.tickSchedules(task.NextRunAt.Add(time.Second))
 	got := readTask(t, h.d, task.ID)
 	if got.Status != "paused" || got.Reason != "agent_schedule_permissions_changed" || got.Dispatches != 0 {
@@ -193,9 +193,9 @@ func TestMCPResumeTaskIsBoundToTheModeItWasCreatedUnder(t *testing.T) {
 		{"unchanged", func(*harness, string) {}, true},
 		{"ask to full", func(h *harness, _ string) { setScopedMode(h, "full") }, false},
 		{"no record", func(h *harness, id string) {
-			h.d.scheduleMu.Lock()
-			h.d.tasks[id].ScopedMode = ""
-			h.d.scheduleMu.Unlock()
+			h.d.schedulesMgr().Edit(func(tasks map[string]*schedule.Task, _ map[string]string) {
+				tasks[id].ScopedMode = ""
+			})
 		}, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

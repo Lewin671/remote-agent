@@ -38,16 +38,7 @@ func (d *Daemon) updateBusyReason() string {
 			return "session has active work or pending interaction"
 		}
 	}
-	d.scheduleMu.Lock()
-	busy := len(d.lateRuns) > 0
-	for _, t := range d.tasks {
-		if t.Active != nil {
-			busy = true
-			break
-		}
-	}
-	d.scheduleMu.Unlock()
-	if busy {
+	if d.schedulesMgr().HasActiveWork() {
 		return "scheduled work is active or unconfirmed"
 	}
 	if d.uploads.updateBusy() {

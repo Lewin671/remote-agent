@@ -194,8 +194,8 @@ func TestScheduledFailedDeliveryClosesCLI(t *testing.T) {
 	task := createTask(t, h, taskSpec(schedule.Trigger{Type: "after_turn"}), "")
 	h.s.meta.TaskOwned = true
 	h.s.meta.ScheduledTaskID, h.s.meta.ScheduledRunID = task.ID, "failed"
-	h.d.tasks[task.ID].Spec.Target.Type = "new_session"
-	h.d.tasks[task.ID].Runs = []schedule.Run{{ID: "failed", SessionID: h.s.meta.ID, Status: "failed"}}
+	h.d.scheduleTasksMap()[task.ID].Spec.Target.Type = "new_session"
+	h.d.scheduleTasksMap()[task.ID].Runs = []schedule.Run{{ID: "failed", SessionID: h.s.meta.ID, Status: "failed"}}
 	candidates := h.d.scheduledClosures()
 	if len(candidates) != 1 {
 		t.Fatal("failed run leaked CLI")
@@ -260,13 +260,13 @@ func TestScheduleDiscoveryRevisionCoalesces(t *testing.T) {
 	if h.d.publishedScheduleRevision() != before {
 		t.Fatal("changes not coalesced")
 	}
-	h.d.schedulePublishAt = time.Time{}
+	h.d.schedulesMgr().ResetPublishWindow()
 	after := h.d.publishedScheduleRevision()
 	if after <= before {
 		t.Fatal("revision not published")
 	}
 	restartSession(t, h)
-	h.d.schedulePublishAt = time.Time{}
+	h.d.schedulesMgr().ResetPublishWindow()
 	if h.d.publishedScheduleRevision() < after {
 		t.Fatal("revision regressed on restart")
 	}

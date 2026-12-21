@@ -33,12 +33,12 @@ func TestPendingManualWaitsForAutomaticConfirmation(t *testing.T) {
 			h, task, run := queuedManualBehindAutomatic(t)
 			defer h.s.log.Close()
 			markUnconfirmed(t, h, run)
-			state := h.d.tasks[task.ID]
+			state := h.d.scheduleTasksMap()[task.ID]
 			if state.Active != nil || state.ManualRequest == nil || len(state.Runs) != 1 {
 				t.Fatal("manual overlapped unconfirmed automatic input")
 			}
 			if status == "uncertain-without-cursor" {
-				delete(h.d.lateRuns, task.ID)
+				delete(h.d.scheduleLateRunsMap(), task.ID)
 			} else {
 				state.Status = status
 			}
@@ -60,7 +60,7 @@ func TestPendingManualSkipsWhenAutomaticStops(t *testing.T) {
 		t.Run(status, func(t *testing.T) {
 			h, task, _ := queuedManualBehindAutomatic(t)
 			defer h.s.log.Close()
-			state := h.d.tasks[task.ID]
+			state := h.d.scheduleTasksMap()[task.ID]
 			request := state.ManualRequest.RequestID
 			if status == "completed" {
 				state.Spec.Trigger.MaxRuns = 1
@@ -86,7 +86,7 @@ func TestLateConfirmationFindsRunByID(t *testing.T) {
 			h, task, run := queuedManualBehindAutomatic(t)
 			defer h.s.log.Close()
 			markUnconfirmed(t, h, run)
-			state := h.d.tasks[task.ID]
+			state := h.d.scheduleTasksMap()[task.ID]
 			state.Runs = appendRun(state.Runs, schedule.Run{ID: "later-record", Manual: tail == "manual", Status: map[string]string{"manual": "completed", "skipped": "skipped"}[tail], ScheduledAt: time.Now()})
 			if err := h.s.emit(&pb.Event{Kind: &pb.Event_InputState{InputState: &pb.InputState{RequestId: run.RequestID, Status: pb.InputStatus_INPUT_STATUS_SUBMITTED}}}); err != nil {
 				t.Fatal(err)
@@ -94,7 +94,7 @@ func TestLateConfirmationFindsRunByID(t *testing.T) {
 			completeTask(h, run, time.Now())
 			h.d.tickSchedules(time.Now())
 			got := readTask(t, h.d, task.ID)
-			if got.Active == nil || !got.Active.Manual || got.ManualRequest != nil || h.d.lateRuns[task.ID] != "" {
+			if got.Active == nil || !got.Active.Manual || got.ManualRequest != nil || h.d.scheduleLateRunsMap()[task.ID] != "" {
 				t.Fatalf("late automatic result never released manual slot: %+v", got)
 			}
 			completed, kept := false, false
@@ -116,7 +116,7 @@ func TestLateConfirmationRollbackKeepsOriginalRunID(t *testing.T) {
 	h := scheduleHarness(t)
 	defer h.s.log.Close()
 	task, run := unconfirmedTask(t, h, time.Now().Add(time.Second))
-	state := h.d.tasks[task.ID]
+	state := h.d.scheduleTasksMap()[task.ID]
 	state.Runs = appendRun(state.Runs, schedule.Run{ID: "unrelated-tail", Status: "skipped"})
 	if err := h.s.emit(&pb.Event{Kind: &pb.Event_InputState{InputState: &pb.InputState{RequestId: run.RequestID, Status: pb.InputStatus_INPUT_STATUS_SUBMITTED}}}); err != nil {
 		t.Fatal(err)
@@ -131,7 +131,7 @@ func TestLateConfirmationRollbackKeepsOriginalRunID(t *testing.T) {
 	if _, err := h.d.scheduleCommand(&pb.ScheduleRequest{Operation: "pause", TaskId: task.ID}, originLocal); err == nil {
 		t.Fatal("expected persistence failure")
 	}
-	if h.d.lateRuns[task.ID] != run.ID || h.d.tasks[task.ID].Active != nil || len(h.d.tasks[task.ID].Runs) != 2 {
+	if h.d.scheduleLateRunsMap()[task.ID] != run.ID || h.d.scheduleTasksMap()[task.ID].Active != nil || len(h.d.scheduleTasksMap()[task.ID].Runs) != 2 {
 		t.Fatal("rollback switched late recovery to last unrelated run")
 	}
 }

@@ -25,13 +25,13 @@ import (
 	"github.com/Lewin671/remote-agent/internal/agent"
 	"github.com/Lewin671/remote-agent/internal/buildinfo"
 	"github.com/Lewin671/remote-agent/internal/contextio"
+	"github.com/Lewin671/remote-agent/internal/daemon/schedules"
 	"github.com/Lewin671/remote-agent/internal/eventlog"
 	"github.com/Lewin671/remote-agent/internal/machinestatus"
 	"github.com/Lewin671/remote-agent/internal/outcome"
 	"github.com/Lewin671/remote-agent/internal/paths"
 	"github.com/Lewin671/remote-agent/internal/protocol"
 	"github.com/Lewin671/remote-agent/internal/ptyhost"
-	"github.com/Lewin671/remote-agent/internal/schedule"
 	"github.com/Lewin671/remote-agent/internal/tmux"
 	"github.com/Lewin671/remote-agent/internal/updater"
 	"golang.org/x/sys/unix"
@@ -158,20 +158,8 @@ type Daemon struct {
 	inputBytes  int64 // queued + held text and in-progress reservations
 	inputQueues map[string]int64
 
-	scheduleVisible             []byte
-	scheduleRevision            uint64
-	schedulePublished           uint64
-	schedulePublishAt           time.Time
-	scheduleCursorDirty         bool
-	scheduleCursorDirtySince    time.Time
-	scheduleCursorFlushInterval time.Duration
-	scheduleMu                  sync.Mutex
-	tasks                       map[string]*schedule.Task
-	// lateRuns names, by task ID, the execution that ended uncertain
-	// because its message was reported UNCONFIRMED and that a late record
-	// may still confirm (schedule.go, reconfirmScheduledRun). Like the
-	// sessions' memory of such messages, it does not outlive the daemon.
-	lateRuns map[string]string
+	schedulesOnce sync.Once
+	schedules     *schedules.Manager
 
 	settingsCommitMu sync.Mutex // serializes settings file + cache commits, never the security gate
 	settingsMu       sync.Mutex
@@ -206,6 +194,7 @@ func New(dir string, cfg Config) *Daemon {
 	}
 	d.usage = &usageService{build: d.newUsageCollector}
 	d.quota = newQuotaService(dir, d.adapterList, d.byKind)
+	d.schedules = schedules.New(scheduleSessions{d})
 	d.diskGuard = machinestatus.NewDiskGuard(dir)
 	d.statusCollector = machinestatus.New(dir, d.machineRoots)
 	d.uploads.limits = func() int64 { return d.settings().ImageUploadQuotaBytes }
@@ -332,10 +321,10 @@ func (d *Daemon) Run(ctx context.Context) error {
 		return err
 	}
 	d.warnUncheckedVersions()
-	if err := d.loadSchedules(); err != nil {
+	if err := d.schedulesMgr().Load(); err != nil {
 		return err
 	}
-	stopSchedules = d.startScheduleLoop(ctx)
+	stopSchedules = d.schedulesMgr().Start(ctx)
 	stopIdleClose = d.startIdleCloseLoop(ctx)
 	// Exit/orphan cleanup and image-original LRU require restored liveness and
 	// turn pins for every session. Never start storage GC during restoration.
@@ -900,7 +889,7 @@ func (d *Daemon) MachineMeta() *pb.MachineMeta {
 		sessions = append(sessions, s)
 	}
 	d.mu.Unlock()
-	m.ScheduleRevision = d.publishedScheduleRevision()
+	m.ScheduleRevision = d.schedulesMgr().PublishedRevision()
 	m.Projects = projectSummaries(sessions)
 	return m
 }

@@ -66,7 +66,7 @@ func TestMCPAdmissionReadsTranscriptBeforeEveryMutation(t *testing.T) {
 				if h.s.scheduledTask != "" || h.s.meta.ScheduledTaskID != "" {
 					t.Fatal("test must start with an ordinary resumed session and unimported transcript")
 				}
-				before := visibleSchedules(h.d.tasks)
+				before := visibleSchedules(h.d.scheduleTasksMap())
 				err := admissionRequest(t, h, own, op)
 				if connect.CodeOf(err) != connect.CodePermissionDenied || !strings.Contains(err.Error(), "during a scheduled execution") {
 					t.Fatalf("pre-poll %s escaped scheduling restriction: %v", op, err)
@@ -74,7 +74,7 @@ func TestMCPAdmissionReadsTranscriptBeforeEveryMutation(t *testing.T) {
 				if h.s.scheduledTask != native.ID || h.s.scheduledRun != native.Active.ID {
 					t.Fatal("admission failed to refresh correct scheduled context")
 				}
-				if !bytes.Equal(before, visibleSchedules(h.d.tasks)) {
+				if !bytes.Equal(before, visibleSchedules(h.d.scheduleTasksMap())) {
 					t.Fatal("rejected MCP operation changed tasks")
 				}
 			})
@@ -97,7 +97,7 @@ func TestContextDependentScheduleOperationsRequireCommittedAdmission(t *testing.
 				writeTranscriptEnd(h, "old", false)
 				writeTranscriptInput(h, "human", "Human request", false)
 				reader := h.s.reader
-				before := visibleSchedules(h.d.tasks)
+				before := visibleSchedules(h.d.scheduleTasksMap())
 				if fault == "read" {
 					h.s.reader = tail.NewReader(h.dir, 0)
 				} else if err := h.s.log.Close(); err != nil {
@@ -107,7 +107,7 @@ func TestContextDependentScheduleOperationsRequireCommittedAdmission(t *testing.
 				if connect.CodeOf(err) != connect.CodeUnavailable || !strings.Contains(err.Error(), "retry "+op) {
 					t.Fatalf("%s used stale state after %s failure: %v", op, fault, err)
 				}
-				if !bytes.Equal(before, visibleSchedules(h.d.tasks)) || h.s.scheduledNotifications != 0 {
+				if !bytes.Equal(before, visibleSchedules(h.d.scheduleTasksMap())) || h.s.scheduledNotifications != 0 {
 					t.Fatal("failed admission changed task state or notified")
 				}
 				if fault == "read" {

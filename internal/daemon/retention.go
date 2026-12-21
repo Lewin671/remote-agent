@@ -10,7 +10,6 @@ import (
 	"time"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
-	"github.com/Lewin671/remote-agent/internal/schedule"
 )
 
 const (
@@ -67,7 +66,7 @@ func (d *Daemon) sessionRetentionLoop(ctx context.Context) {
 	case <-timer.C:
 	}
 	d.pruneExitedSessions(ctx)
-	d.pruneTerminalTasks(ctx)
+	d.schedulesMgr().PruneTerminalTasks(ctx, d.retentionNowTime())
 
 	ticker := time.NewTicker(d.retentionIntervalOrDefault())
 	defer ticker.Stop()
@@ -77,7 +76,7 @@ func (d *Daemon) sessionRetentionLoop(ctx context.Context) {
 			return
 		case <-ticker.C:
 			d.pruneExitedSessions(ctx)
-			d.pruneTerminalTasks(ctx)
+			d.schedulesMgr().PruneTerminalTasks(ctx, d.retentionNowTime())
 		}
 	}
 }
@@ -109,7 +108,7 @@ func (d *Daemon) pruneExitedSessions(ctx context.Context) (pruned int, freedByte
 		slog.Warn("list upload references for session retention", "err", errClass(err))
 		return 0, 0
 	}
-	scheduleProtected := d.protectedScheduleSessions()
+	scheduleProtected := d.schedulesMgr().ProtectedSessions()
 
 	d.mu.Lock()
 	all := make([]*session, 0, len(d.sessions))
@@ -168,21 +167,33 @@ func (d *Daemon) pruneExitedSessions(ctx context.Context) (pruned int, freedByte
 }
 
 func (d *Daemon) tryDetachPrunedSession(s *session, now time.Time, age time.Duration, hasAccount bool, uploadProtected map[string]bool) (bool, string, string) {
+	s.mu.Lock()
+	eligible, _ := s.retentionCandidateLocked(now, age)
+	pinGen0 := s.schedulePinGen
+	pinned := s.schedulePins > 0 || s.scheduledDispatching > 0
+	id := s.meta.ID
+	s.mu.Unlock()
+	if !eligible || pinned {
+		return false, "", ""
+	}
+	if d.schedulesMgr().ReferencesSession(id) {
+		return false, "", ""
+	}
+
 	if !s.lifecycleMu.TryLock() {
 		return false, "", ""
 	}
 	defer s.lifecycleMu.Unlock()
 
 	s.mu.Lock()
-	eligible, _ := s.retentionCandidateLocked(now, age)
-	if !eligible {
+	eligible, _ = s.retentionCandidateLocked(now, age)
+	if !eligible || s.schedulePins > 0 || s.scheduledDispatching > 0 || s.schedulePinGen != pinGen0 {
 		s.mu.Unlock()
 		return false, "", ""
 	}
 	info := s.infoLocked()
 	lastEventAt := s.lastEventAt
 	dir := s.dir
-	id := s.meta.ID
 	s.mu.Unlock()
 
 	if s.images.hasPending() {
@@ -192,12 +203,12 @@ func (d *Daemon) tryDetachPrunedSession(s *session, now time.Time, age time.Dura
 		return false, "", ""
 	}
 
-	// Lock order: lifecycleMu -> scheduleMu -> Daemon.mu -> session.mu.
-	d.scheduleMu.Lock()
+	// Lock order: lifecycleMu -> Daemon.mu -> session.mu (no schedule lock).
 	d.mu.Lock()
 	s.mu.Lock()
 	detached := false
-	if d.sessions[id] == s && d.starting[id] == nil && !uploadProtected[id] && !d.sessionReferencedByScheduleLocked(id) {
+	if d.sessions[id] == s && d.starting[id] == nil && !uploadProtected[id] &&
+		s.schedulePins == 0 && s.scheduledDispatching == 0 && s.schedulePinGen == pinGen0 {
 		if stillEligible, _ := s.retentionCandidateLocked(now, age); stillEligible {
 			latest := s.infoLocked()
 			if latest.LastSeq == info.LastSeq && latest.Title == info.Title && latest.TaskOwned == info.TaskOwned && s.lastEventAt.Equal(lastEventAt) {
@@ -210,7 +221,6 @@ func (d *Daemon) tryDetachPrunedSession(s *session, now time.Time, age time.Dura
 	}
 	s.mu.Unlock()
 	d.mu.Unlock()
-	d.scheduleMu.Unlock()
 	if !detached {
 		return false, "", ""
 	}
@@ -237,7 +247,7 @@ func (s *session) lastActivityLocked() time.Time {
 }
 
 func (s *session) retentionCandidateLocked(now time.Time, age time.Duration) (bool, time.Time) {
-	if s.pruned || !s.meta.Exited || s.meta.Starting || s.closing || s.status != pb.SessionStatus_SESSION_STATUS_EXITED {
+	if s.pruned || !s.meta.Exited || s.meta.Starting || s.closing || s.scheduledDispatching > 0 || s.status != pb.SessionStatus_SESSION_STATUS_EXITED {
 		return false, time.Time{}
 	}
 	if s.running || len(s.approvals) > 0 || len(s.staleApprovals) > 0 {
@@ -290,91 +300,6 @@ func (d *Daemon) sessionRelaySynced(info *pb.Session, dir string, lastEventAt ti
 		return false
 	}
 	return true
-}
-
-func (d *Daemon) protectedScheduleSessions() map[string]bool {
-	d.scheduleMu.Lock()
-	defer d.scheduleMu.Unlock()
-	out := map[string]bool{}
-	for _, t := range d.tasks {
-		collectTaskProtectedSessions(t, d.lateRuns[t.ID], out)
-	}
-	return out
-}
-
-func (d *Daemon) sessionReferencedByScheduleLocked(id string) bool {
-	for _, t := range d.tasks {
-		if taskReferencesSession(t, d.lateRuns[t.ID], id) {
-			return true
-		}
-	}
-	return false
-}
-
-func collectTaskProtectedSessions(t *schedule.Task, lateRunID string, out map[string]bool) {
-	if t == nil {
-		return
-	}
-	add := func(id string) {
-		if id != "" {
-			out[id] = true
-		}
-	}
-	if !t.Terminal() {
-		add(t.SourceSession)
-		add(t.ScopedSession)
-		add(t.AnchorSession)
-		if t.Spec.Target.Type == "resume_session" {
-			add(t.Spec.Target.Session)
-		}
-	}
-	if t.Active != nil {
-		add(t.Active.SessionID)
-		add(t.Active.NotificationSessionID)
-	}
-	for i := range t.Runs {
-		run := &t.Runs[i]
-		if pendingFinishNotification(run) {
-			add(run.SessionID)
-			add(run.NotificationSessionID)
-		}
-		if pendingScheduledFollowup(run) {
-			add(run.SessionID)
-		}
-		if lateRunID != "" && run.ID == lateRunID {
-			add(run.SessionID)
-		}
-	}
-}
-
-func taskReferencesSession(t *schedule.Task, lateRunID, id string) bool {
-	if t == nil || id == "" {
-		return false
-	}
-	if !t.Terminal() {
-		if t.SourceSession == id || t.ScopedSession == id || t.AnchorSession == id {
-			return true
-		}
-		if t.Spec.Target.Type == "resume_session" && t.Spec.Target.Session == id {
-			return true
-		}
-	}
-	if t.Active != nil && (t.Active.SessionID == id || t.Active.NotificationSessionID == id) {
-		return true
-	}
-	for i := range t.Runs {
-		run := &t.Runs[i]
-		if pendingFinishNotification(run) && (run.SessionID == id || run.NotificationSessionID == id) {
-			return true
-		}
-		if pendingScheduledFollowup(run) && run.SessionID == id {
-			return true
-		}
-		if lateRunID != "" && run.ID == lateRunID && run.SessionID == id {
-			return true
-		}
-	}
-	return false
 }
 
 func dirSize(root string) int64 {

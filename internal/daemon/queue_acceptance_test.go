@@ -210,7 +210,7 @@ func TestScheduleRetainsAcceptedRunThroughRestartAndCompletion(t *testing.T) {
 		t.Fatal("manual request duplicated active input")
 	}
 	// Canceling the pending request is independent of restoring this accepted run.
-	h.d.tasks[task.ID].ManualRequest = nil
+	h.d.scheduleTasksMap()[task.ID].ManualRequest = nil
 	if err := h.d.saveSchedulesLocked(); err != nil {
 		t.Fatal(err)
 	}

@@ -32,15 +32,18 @@ func TestNativeScheduledDispatchRefreshesEvidenceWithoutBroadeningPermissions(t 
 			if err := h.d.restrictMCPTask(task, true); err != nil {
 				t.Fatal(err)
 			}
-			h.d.tasks = map[string]*schedule.Task{task.ID: task}
+			h.d.schedulesMgr().Edit(func(tasks map[string]*schedule.Task, _ map[string]string) {
+				clear(tasks)
+				tasks[task.ID] = task
+			})
 			h.s.statusLineAt = now.Add(-time.Minute)
 			refreshes := 0
 			h.s.term = scheduleStatusTerm{h.term, func(context.Context) error {
 				refreshes++
-				if !h.d.scheduleMu.TryLock() {
+				if !h.d.schedulesMgr().TryLock() {
 					t.Fatal("native refresh ran under schedule lock")
 				}
-				h.d.scheduleMu.Unlock()
+				h.d.schedulesMgr().Unlock()
 				if !h.s.readMu.TryLock() {
 					t.Fatal("native refresh ran under transcript lock")
 				}
@@ -88,7 +91,10 @@ func TestNativeManualRequestWaitsForFreshEvidence(t *testing.T) {
 		t.Fatal(err)
 	}
 	task.ManualRequest = &schedule.ManualRequest{RequestID: "manual-run", RequestedAt: now}
-	h.d.tasks = map[string]*schedule.Task{task.ID: task}
+	h.d.schedulesMgr().Edit(func(tasks map[string]*schedule.Task, _ map[string]string) {
+		clear(tasks)
+		tasks[task.ID] = task
+	})
 	h.s.statusLineAt = now.Add(-time.Minute)
 	ready := false
 	h.s.term = scheduleStatusTerm{h.term, func(context.Context) error {
@@ -133,7 +139,10 @@ func TestExitedNativeSourceUsesExactDurableSchedulePermissions(t *testing.T) {
 				}
 				h.open(meta)
 				h.d.sessions[meta.ID] = h.s
-				h.d.tasks = map[string]*schedule.Task{task.ID: task}
+				h.d.schedulesMgr().Edit(func(tasks map[string]*schedule.Task, _ map[string]string) {
+					clear(tasks)
+					tasks[task.ID] = task
+				})
 				h.s.term = scheduleStatusTerm{h.term, func(context.Context) error { t.Fatal("exited source requested live status"); return nil }}
 				jobs := h.d.prepareScheduledDispatches(now)
 				if state == "unchanged" {

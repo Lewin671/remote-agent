@@ -24,7 +24,7 @@ func TestTitleNotifyOnlyUpdatePreservesPlanAndTakesOver(t *testing.T) {
 						t.Fatal(err)
 					}
 					task := decodeScopedTask(t, raw)
-					state := h.d.tasks[task.ID]
+					state := h.d.scheduleTasksMap()[task.ID]
 					state.Status = status
 					state.Reason = "preserved-reason"
 					state.LastCalendarDate = "2026-10-30"
@@ -36,7 +36,10 @@ func TestTitleNotifyOnlyUpdatePreservesPlanAndTakesOver(t *testing.T) {
 						state.Active = &schedule.Run{ID: "running", Status: "running", NotifyOnFinish: true, TaskTitle: state.Spec.Title}
 					}
 					if status == "uncertain" {
-						h.d.lateRuns = map[string]string{task.ID: "late"}
+						h.d.schedulesMgr().Edit(func(_ map[string]*schedule.Task, lateRuns map[string]string) {
+							clear(lateRuns)
+							lateRuns[task.ID] = "late"
+						})
 					}
 					before := schedule.Clone(state)
 					want := schedule.Clone(state)
@@ -72,7 +75,7 @@ func TestTitleNotifyOnlyUpdatePreservesPlanAndTakesOver(t *testing.T) {
 					if !bytes.Equal(raw, expected) {
 						t.Fatalf("light update replanned or changed a snapshot:\nwant %s\n got %s", expected, raw)
 					}
-					if status == "uncertain" && h.d.lateRuns[task.ID] != "late" {
+					if status == "uncertain" && h.d.scheduleLateRunsMap()[task.ID] != "late" {
 						t.Fatal("light update lost late association")
 					}
 					if err = h.d.loadSchedules(); err != nil {
@@ -120,7 +123,7 @@ func TestDefaultNotifySpellingsPreserveDelegation(t *testing.T) {
 					}
 					task := decodeScopedTask(t, raw)
 					// A cosmetic edit must preserve the current run and pending requests.
-					state := h.d.tasks[task.ID]
+					state := h.d.scheduleTasksMap()[task.ID]
 					state.Status = "running"
 					state.Active = &schedule.Run{ID: "running", Status: "running", NotifyOnFinish: true}
 					state.ManualRequest = &schedule.ManualRequest{RequestID: "waiting", RequestedAt: time.Now()}
@@ -174,7 +177,7 @@ func TestIdenticalNotifyUpdateKeepsDefinitionUpdateSemantics(t *testing.T) {
 		t.Fatal(err)
 	}
 	task := decodeScopedTask(t, raw)
-	state := h.d.tasks[task.ID]
+	state := h.d.scheduleTasksMap()[task.ID]
 	state.Status, state.Reason = "paused", "user_paused"
 	before := schedule.Clone(state)
 	raw, err = titleUpdateRequest(t, h, before, before.Spec, originLocal, "")

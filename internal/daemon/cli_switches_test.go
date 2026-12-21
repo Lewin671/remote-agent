@@ -158,16 +158,14 @@ func TestCliSwitchesPersistenceConflictAndEnforcement(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	d.scheduleMu.Lock()
-	if d.tasks == nil {
-		d.tasks = map[string]*schedule.Task{}
-	}
-	d.tasks[task.ID] = task
-	d.scheduleMu.Unlock()
+	d.schedulesMgr().Edit(func(tasks map[string]*schedule.Task, _ map[string]string) {
+		tasks[task.ID] = task
+	})
 	d.dispatchScheduled(ctx, schedule.Clone(task), time.Now().UTC())
-	d.scheduleMu.Lock()
-	paused := d.tasks[task.ID]
-	d.scheduleMu.Unlock()
+	var paused *schedule.Task
+	d.schedulesMgr().Edit(func(tasks map[string]*schedule.Task, _ map[string]string) {
+		paused = tasks[task.ID]
+	})
 	if paused.Status != "paused" || paused.Reason != "agent_disabled:claude" {
 		t.Fatalf("expected task paused with agent_disabled:claude, got status=%s reason=%s", paused.Status, paused.Reason)
 	}

@@ -115,13 +115,13 @@ func TestScheduleDispatchCrashNeverRepeats(t *testing.T) {
 	h := scheduleHarness(t)
 	defer h.s.log.Close()
 	task := createTask(t, h, taskSpec(schedule.Trigger{Type: "after_turn"}), "")
-	h.d.scheduleMu.Lock()
-	stored := h.d.tasks[task.ID]
-	stored.Status = "dispatching"
-	stored.Dispatches = 1
-	stored.Active = &schedule.Run{ID: "run", RequestID: "id", Status: "dispatching"}
+	h.d.schedulesMgr().Edit(func(tasks map[string]*schedule.Task, _ map[string]string) {
+		stored := tasks[task.ID]
+		stored.Status = "dispatching"
+		stored.Dispatches = 1
+		stored.Active = &schedule.Run{ID: "run", RequestID: "id", Status: "dispatching"}
+	})
 	err := h.d.saveSchedulesLocked()
-	h.d.scheduleMu.Unlock()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -489,7 +489,7 @@ func TestScheduleRejectsInvalidSpecs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, t := range h.d.tasks {
+	for _, t := range h.d.scheduleTasksMap() {
 		if strings.Contains(t.ID, "/") {
 			panic("invalid ID")
 		}
@@ -585,6 +585,6 @@ func (d *Daemon) tickSchedules(now time.Time) {
 
 func dispatchTestTask(d *Daemon, task *schedule.Task, now time.Time) {
 	task.Status = "scheduled"
-	d.tasks[task.ID] = task
+	d.scheduleTasksMap()[task.ID] = task
 	d.tickSchedules(now)
 }

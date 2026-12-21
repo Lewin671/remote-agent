@@ -111,7 +111,7 @@ func TestMCPRunAndResumeRecheckMinimumIntervals(t *testing.T) {
 					t.Fatal(err)
 				}
 				task := decodeScopedTask(t, raw)
-				old := h.d.tasks[task.ID]
+				old := h.d.scheduleTasksMap()[task.ID]
 				old.Spec.Trigger.IntervalSeconds = 1
 				if typ == "after_turn" {
 					old.Spec.Trigger.IntervalSeconds = 0
@@ -240,7 +240,7 @@ func TestMCPDispatchReportsMinimumIntervalReason(t *testing.T) {
 			t.Fatal(err)
 		}
 		task := decodeScopedTask(t, raw)
-		state := h.d.tasks[task.ID]
+		state := h.d.scheduleTasksMap()[task.ID]
 		if typ == "interval" {
 			state.Spec.Trigger.IntervalSeconds = 1
 		} else {
@@ -263,7 +263,7 @@ func TestFollowupSurvivesLaterSkippedRun(t *testing.T) {
 		spec := taskSpec(schedule.Trigger{Type: "calendar", Time: "08:00", Timezone: "UTC"})
 		spec.LateSeconds = 60
 		task := createTask(t, h, spec, "")
-		h.d.tasks[task.ID].NextRunAt = &now
+		h.d.scheduleTasksMap()[task.ID].NextRunAt = &now
 		h.d.tickSchedules(now)
 		run := readTask(t, h.d, task.ID).Active
 		completeTask(h, run, now)
@@ -274,7 +274,7 @@ func TestFollowupSurvivesLaterSkippedRun(t *testing.T) {
 			t.Fatalf("no real skip: %+v", got)
 		}
 		if terminal {
-			h.d.tasks[task.ID].Status = "completed"
+			h.d.scheduleTasksMap()[task.ID].Status = "completed"
 		}
 		if err := h.d.saveSchedulesLocked(); err != nil {
 			t.Fatal(err)

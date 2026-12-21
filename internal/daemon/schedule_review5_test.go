@@ -22,7 +22,7 @@ func TestFailedAtDefinitionUpdateRetriesSameOccurrence(t *testing.T) {
 			if first == nil {
 				t.Fatal("first occurrence not dispatched")
 			}
-			h.d.endScheduledRun(h.d.tasks[task.ID], now.Add(time.Second), "failed", "execution_failed")
+			h.d.endScheduledRun(h.d.scheduleTasksMap()[task.ID], now.Add(time.Second), "failed", "execution_failed")
 			failed := readTask(t, h.d, task.ID)
 			spec := failed.Spec
 			if changed {
@@ -63,7 +63,7 @@ func TestFailedOneShotRetryOutcome(t *testing.T) {
 					}
 					task := createTask(t, h, taskSpec(tr), "")
 					h.d.tickSchedules(now.Add(time.Second))
-					h.d.endScheduledRun(h.d.tasks[task.ID], now, "failed", "original_failure")
+					h.d.endScheduledRun(h.d.scheduleTasksMap()[task.ID], now, "failed", "original_failure")
 					requestManual(t, h, task.ID)
 					h.d.tickSchedules(now.Add(time.Second))
 					// Replay the accepted run rather than inferring retry intent from task state.
@@ -144,7 +144,7 @@ func TestNonCompletedScheduledFollowups(t *testing.T) {
 					}
 					restartSession(t, h)
 					before := readTask(t, h.d, task.ID)
-					revision := h.d.scheduleRevision
+					revision := h.d.schedulesMgr().Revision()
 					if len(before.Runs) != 1 || before.Runs[0].Status != status || !hasPendingScheduledFollowups(before) {
 						t.Fatalf("ended context no longer tracked: %+v", before)
 					}
@@ -164,13 +164,13 @@ func TestNonCompletedScheduledFollowups(t *testing.T) {
 						if r.ID != task.Active.ID || r.Status != status || !r.Notified || r.NotificationCount != i+1 || r.NotificationSource != "agent_and_daemon" || r.NotificationText != "background result" || r.FinalSummary != "Background summary" || automaticPlan(got) != automaticPlan(before) {
 							t.Fatalf("background result lost or changed original outcome: %+v", got)
 						}
-						if got.Revision <= before.Revision || h.d.scheduleRevision <= revision {
+						if got.Revision <= before.Revision || h.d.schedulesMgr().Revision() <= revision {
 							t.Fatal("followup did not publish visible revisions")
 						}
-						revision = h.d.scheduleRevision
+						revision = h.d.schedulesMgr().Revision()
 						before = got
 						h.d.tickSchedules(time.Now())
-						if h.d.scheduleRevision != revision || readTask(t, h.d, task.ID).Runs[0].NotificationCount != i+1 {
+						if h.d.schedulesMgr().Revision() != revision || readTask(t, h.d, task.ID).Runs[0].NotificationCount != i+1 {
 							t.Fatal("followup replay double counted or republished")
 						}
 						restartSession(t, h)
@@ -199,7 +199,7 @@ func TestNonCompletedScheduledFollowups(t *testing.T) {
 					}
 					h.d.tickSchedules(time.Now())
 					got := readTask(t, h.d, task.ID)
-					if !got.Runs[0].FollowupsClosed || hasPendingScheduledFollowups(got) || got.Runs[0].NotificationCount != 3 || got.Runs[0].FinalSummary != "Background summary" || got.Revision != before.Revision || h.d.scheduleRevision != revision {
+					if !got.Runs[0].FollowupsClosed || hasPendingScheduledFollowups(got) || got.Runs[0].NotificationCount != 3 || got.Runs[0].FinalSummary != "Background summary" || got.Revision != before.Revision || h.d.schedulesMgr().Revision() != revision {
 						t.Fatalf("context boundary did not stop tracking: %+v", got)
 					}
 					restartSession(t, h)

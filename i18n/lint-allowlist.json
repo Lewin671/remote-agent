@@ -1450,7 +1450,7 @@
     "reason": "Antigravity CLI slash command written to the PTY to pre-warm plugin MCP servers; never user-facing product copy."
   },
   {
-    "path": "internal/daemon/schedule.go",
+    "path": "internal/daemon/schedules/schedule.go",
     "literal": "mcp_ready requires a bound session MCP",
     "reason": "Internal daemon-MCP scope validation error for local handshake calls; never rendered as product UI copy."
   },
@@ -3020,7 +3020,7 @@
     "reason": "Internal daemon validation error message, never rendered raw in UI."
   },
   {
-    "path": "internal/daemon/schedule.go",
+    "path": "internal/daemon/schedules/schedule.go",
     "literal": "save disabled-agent scheduled pause",
     "reason": "Internal daemon error context wrapping storage failure."
   },
@@ -3045,12 +3045,12 @@
     "reason": "Pure Go domain locale formatter unit; Web and Android UI use usage.unit_yi."
   },
   {
-    "path": "internal/daemon/schedule.go",
+    "path": "internal/daemon/schedules/schedule.go",
     "literal": "task",
     "reason": "Internal structured slog field key, never displayed in UI."
   },
   {
-    "path": "internal/daemon/schedule.go",
+    "path": "internal/daemon/schedules/schedule.go",
     "literal": "err",
     "reason": "Internal structured slog field key, never displayed in UI."
   },
@@ -5450,17 +5450,17 @@
     "reason": "Internal file-validation error when reading lazy media attachments; never rendered to UI."
   },
   {
-    "path": "internal/daemon/schedule.go",
+    "path": "internal/daemon/schedules/schedule.go",
     "literal": "read source session events: %w",
     "reason": "Internal daemon error wrapping eventlog scan failure during schedule precheck; never rendered to UI."
   },
   {
-    "path": "internal/daemon/schedule.go",
+    "path": "internal/daemon/schedules/schedule.go",
     "literal": "pruned old terminal scheduled tasks",
     "reason": "Daemon structured slog maintenance message; never rendered to UI."
   },
   {
-    "path": "internal/daemon/schedule.go",
+    "path": "internal/daemon/schedules/schedule.go",
     "literal": "count",
     "reason": "Structured slog attribute key in daemon logs; never rendered to UI."
   },

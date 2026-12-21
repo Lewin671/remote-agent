@@ -30,7 +30,7 @@ func TestCalendarCatchupOccupiesOccurrenceDateOnly(t *testing.T) {
 				task := createTask(t, h, spec, "")
 				due := calendarTime(t, "2026-10-20T23:59:00+08:00")
 				now := calendarTime(t, "2026-10-21T00:03:00+08:00")
-				h.d.tasks[task.ID].NextRunAt = &due
+				h.d.scheduleTasksMap()[task.ID].NextRunAt = &due
 				if err := h.d.saveSchedulesLocked(); err != nil {
 					t.Fatal(err)
 				}
@@ -67,7 +67,7 @@ func TestCalendarManualRunPreservesAutomaticOccurrence(t *testing.T) {
 	task := createTask(t, h, taskSpec(schedule.Trigger{Type: "calendar", Time: "08:00", Timezone: "Asia/Shanghai", MaxRuns: 1}), "")
 	now := time.Now()
 	due := now.Add(time.Hour)
-	h.d.tasks[task.ID].NextRunAt = &due
+	h.d.scheduleTasksMap()[task.ID].NextRunAt = &due
 	_, err := h.d.scheduleCommand(&pb.ScheduleRequest{Operation: "run", TaskId: task.ID}, originLocal)
 	if err != nil {
 		t.Fatal(err)
@@ -117,12 +117,12 @@ func TestCalendarDeadlineAndEditBoundaries(t *testing.T) {
 	if call("update", task.ID, spec) == nil {
 		t.Fatal("updated with past until")
 	}
-	h.d.tasks[task.ID].Spec.Trigger.Until = &expired
+	h.d.scheduleTasksMap()[task.ID].Spec.Trigger.Until = &expired
 	if call("run", task.ID, spec) == nil {
 		t.Fatal("ran after until")
 	}
 	// A changed clock on an occupied date immediately advertises the next date.
-	task = h.d.tasks[task.ID]
+	task = h.d.scheduleTasksMap()[task.ID]
 	task.Spec.Trigger.Until = nil
 	task.LastCalendarDate = calendarDate(task.Spec.Trigger, now)
 	if err := h.d.prepareSchedule(context.Background(), task, now); err != nil {
@@ -146,7 +146,7 @@ func TestRecurringResumeAndManualFailures(t *testing.T) {
 			}
 			spec := taskSpec(tr)
 			task := createTask(t, h, spec, "")
-			state := h.d.tasks[task.ID]
+			state := h.d.scheduleTasksMap()[task.ID]
 			state.Status, state.Reason, state.NextRunAt = "paused", "execution_interrupted", nil
 			state.Dispatches = 1
 			_, err := h.d.scheduleCommand(&pb.ScheduleRequest{Operation: "resume", TaskId: task.ID}, originLocal)
@@ -170,14 +170,14 @@ func TestRecurringResumeAndManualFailures(t *testing.T) {
 				h := scheduleHarness(t)
 				defer h.s.log.Close()
 				task := createTask(t, h, taskSpec(schedule.Trigger{Type: "calendar", Time: "08:00", Timezone: "UTC"}), "")
-				state := h.d.tasks[task.ID]
+				state := h.d.scheduleTasksMap()[task.ID]
 				due := time.Now().Add(time.Hour)
 				state.Status, state.Reason, state.NextRunAt = initial, "original", &due
 				if _, err := h.d.scheduleCommand(&pb.ScheduleRequest{Operation: "run", TaskId: task.ID}, originLocal); err != nil {
 					t.Fatal(err)
 				}
 				h.d.tickSchedules(time.Now().Add(time.Second))
-				state = h.d.tasks[task.ID]
+				state = h.d.scheduleTasksMap()[task.ID]
 				if state.Active == nil {
 					t.Fatal("trial missing")
 				}
@@ -201,7 +201,7 @@ func TestSkippedManualTrialRestoresAutomaticDispatch(t *testing.T) {
 	spec.LateSeconds = 60
 	task := createTask(t, h, spec, "")
 	due := time.Now().Add(time.Hour)
-	state := h.d.tasks[task.ID]
+	state := h.d.scheduleTasksMap()[task.ID]
 	state.NextRunAt = &due
 	if _, err := h.d.scheduleCommand(&pb.ScheduleRequest{Operation: "run", TaskId: task.ID}, originLocal); err != nil {
 		t.Fatal(err)
@@ -235,7 +235,7 @@ func TestManualTrialFailureBoundaries(t *testing.T) {
 			now := time.Now()
 			due := now.Add(time.Hour)
 			task := createTask(t, h, taskSpec(schedule.Trigger{Type: "calendar", Time: "08:00", Timezone: "UTC"}), "")
-			h.d.tasks[task.ID].NextRunAt = &due
+			h.d.scheduleTasksMap()[task.ID].NextRunAt = &due
 			if _, err := h.d.scheduleCommand(&pb.ScheduleRequest{Operation: "run", TaskId: task.ID}, originLocal); err != nil {
 				t.Fatal(err)
 			}
@@ -283,7 +283,7 @@ func TestManualTrialFailureBoundaries(t *testing.T) {
 			if got.Active != nil || got.Status != want || got.Reason != reason || got.NextRunAt == nil || !got.NextRunAt.Equal(due) || len(got.Runs) != 1 {
 				t.Fatalf("manual ending changed automatic plan: %+v", got)
 			}
-			if h.d.lateRuns[task.ID] != "" {
+			if h.d.scheduleLateRunsMap()[task.ID] != "" {
 				t.Fatal("uncertain manual trial can reclaim automatic state")
 			}
 		})

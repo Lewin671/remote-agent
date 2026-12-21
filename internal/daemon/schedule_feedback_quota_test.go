@@ -19,11 +19,11 @@ func unpublishedRun(t *testing.T, manual bool) (*harness, *schedule.Task, *sched
 		requestManual(t, h, task.ID)
 	} else {
 		now := time.Now()
-		h.d.tasks[task.ID].NextRunAt = &now
+		h.d.scheduleTasksMap()[task.ID].NextRunAt = &now
 	}
-	before := automaticPlan(h.d.tasks[task.ID])
+	before := automaticPlan(h.d.scheduleTasksMap()[task.ID])
 	snapshot := h.d.prepareScheduledDispatches(time.Now())[0]
-	h.d.tasks[task.ID].Spec.Target.Type = "new_session"
+	h.d.scheduleTasksMap()[task.ID].Spec.Target.Type = "new_session"
 	h.s.meta.TaskOwned = true
 	h.s.meta.ScheduledTaskID, h.s.meta.ScheduledRunID = task.ID, snapshot.Active.ID
 	if err := h.d.saveSchedulesLocked(); err != nil {
@@ -179,9 +179,9 @@ func TestQuotaClosureDoesNotBlockScheduleLoop(t *testing.T) {
 	// this test checks that a blocked closer cannot stop the real loop, not
 	// that two seconds pass. Keep the actual loop and blocked terminal mutex.
 	due := time.Now().Add(-time.Second)
-	h.d.scheduleMu.Lock()
-	h.d.tasks[other.ID].NextRunAt = &due
-	h.d.scheduleMu.Unlock()
+	h.d.schedulesMgr().Edit(func(tasks map[string]*schedule.Task, _ map[string]string) {
+		tasks[other.ID].NextRunAt = &due
+	})
 	stop := h.d.startScheduleLoop(context.Background())
 	defer func() { release(); stop() }()
 	eventually(t, "scheduler advances while quota closer waits for ctlMu", func() bool { return readTask(t, h.d, other.ID).Dispatches == 1 })

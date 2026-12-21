@@ -144,19 +144,19 @@ func TestScheduleBatchFileReplacedOnlyUncertainsDispatchingTask(t *testing.T) {
 	specA.Title = "Running task"
 	taskA := createTask(t, h, specA, "task-a")
 	now := time.Now().UTC()
-	h.d.scheduleMu.Lock()
-	ta := h.d.tasks[taskA.ID]
-	ta.Status = "running"
-	ta.NextRunAt = nil
-	ta.Active = &schedule.Run{
-		ID:          "run-a",
-		RequestID:   "req-a",
-		SessionID:   h.s.meta.ID,
-		Status:      "running",
-		MessageSeen: true,
-		TurnID:      "turn-a",
-	}
-	h.d.scheduleMu.Unlock()
+	h.d.schedulesMgr().Edit(func(tasks map[string]*schedule.Task, _ map[string]string) {
+		ta := tasks[taskA.ID]
+		ta.Status = "running"
+		ta.NextRunAt = nil
+		ta.Active = &schedule.Run{
+			ID:          "run-a",
+			RequestID:   "req-a",
+			SessionID:   h.s.meta.ID,
+			Status:      "running",
+			MessageSeen: true,
+			TurnID:      "turn-a",
+		}
+	})
 	if err := h.s.emit(&pb.Event{
 		TurnId: "turn-a",
 		Kind:   &pb.Event_AgentMessage{AgentMessage: &pb.AgentMessage{Text: "working update", Phase: "final_answer"}},
@@ -201,12 +201,12 @@ func TestScheduleCalendarMidnightSpringForwardAndZeroTimeGuard(t *testing.T) {
 
 	// Position task just before 2026-03-28 23:30 spring-forward (2026-03-29 01:00 UTC).
 	wantSat := time.Date(2026, 3, 29, 1, 0, 0, 0, time.UTC)
-	h.d.scheduleMu.Lock()
-	cur := h.d.tasks[task.ID]
-	cur.LastCalendarDate = ""
-	cur.NextRunAt = &wantSat
-	cur.Status = "scheduled"
-	h.d.scheduleMu.Unlock()
+	h.d.schedulesMgr().Edit(func(tasks map[string]*schedule.Task, _ map[string]string) {
+		cur := tasks[task.ID]
+		cur.LastCalendarDate = ""
+		cur.NextRunAt = &wantSat
+		cur.Status = "scheduled"
+	})
 
 	dispatches := h.d.prepareScheduledDispatches(wantSat.Add(time.Minute))
 	if len(dispatches) != 1 {
@@ -218,22 +218,25 @@ func TestScheduleCalendarMidnightSpringForwardAndZeroTimeGuard(t *testing.T) {
 	}
 
 	// Finish Saturday's run; Sunday 2026-03-29 23:30 -0100 must be scheduled next (not skipped).
-	h.d.scheduleMu.Lock()
-	h.d.endScheduledRun(h.d.tasks[task.ID], wantSat.Add(5*time.Minute), "completed", "")
-	nextRun := h.d.tasks[task.ID].NextRunAt
-	h.d.scheduleMu.Unlock()
+	h.d.endScheduledRun(h.d.scheduleTasksMap()[task.ID], wantSat.Add(5*time.Minute), "completed", "")
+	var nextRun *time.Time
+	h.d.schedulesMgr().Edit(func(tasks map[string]*schedule.Task, _ map[string]string) {
+		nextRun = tasks[task.ID].NextRunAt
+	})
 	wantSun := time.Date(2026, 3, 29, 23, 30, 0, 0, loc)
 	if nextRun == nil || !nextRun.Equal(wantSun) {
 		t.Fatalf("next run after midnight spring-forward = %v, want %s", nextRun, wantSun)
 	}
 
 	// Guard zero time: corrupted timezone pauses cleanly instead of scheduling year 0001.
-	h.d.scheduleMu.Lock()
-	broken := h.d.tasks[task.ID]
-	broken.Spec.Trigger.Timezone = "Invalid/Timezone"
-	h.d.nextSchedule(broken, wantSat)
-	brokenStatus, brokenNext := broken.Status, broken.NextRunAt
-	h.d.scheduleMu.Unlock()
+	var brokenStatus string
+	var brokenNext *time.Time
+	h.d.schedulesMgr().Edit(func(tasks map[string]*schedule.Task, _ map[string]string) {
+		broken := tasks[task.ID]
+		broken.Spec.Trigger.Timezone = "Invalid/Timezone"
+		h.d.nextSchedule(broken, wantSat)
+		brokenStatus, brokenNext = broken.Status, broken.NextRunAt
+	})
 	if brokenStatus != "paused" || brokenNext != nil {
 		t.Fatalf("zero nextCalendar did not pause task cleanly: status=%q next=%v", brokenStatus, brokenNext)
 	}
@@ -281,21 +284,15 @@ func TestIdleCloseAllowsFinishedScheduledHumanSessionButGuardsLateRuns(t *testin
 	}
 
 	// A live lateRun referencing this session MUST block both idleClosures and claimIdleClose.
-	h.d.scheduleMu.Lock()
-	if h.d.tasks == nil {
-		h.d.tasks = map[string]*schedule.Task{}
-	}
-	if h.d.lateRuns == nil {
-		h.d.lateRuns = map[string]string{}
-	}
-	h.d.tasks["late-task"] = &schedule.Task{
-		ID:       "late-task",
-		Revision: 1,
-		Status:   "uncertain",
-		Runs:     []schedule.Run{{ID: "late-run", SessionID: h.s.meta.ID, Status: "uncertain"}},
-	}
-	h.d.lateRuns["late-task"] = "late-run"
-	h.d.scheduleMu.Unlock()
+	h.d.schedulesMgr().Edit(func(tasks map[string]*schedule.Task, lateRuns map[string]string) {
+		tasks["late-task"] = &schedule.Task{
+			ID:       "late-task",
+			Revision: 1,
+			Status:   "uncertain",
+			Runs:     []schedule.Run{{ID: "late-run", SessionID: h.s.meta.ID, Status: "uncertain"}},
+		}
+		lateRuns["late-task"] = "late-run"
+	})
 
 	age(h, 7*time.Hour)
 	if got := h.d.idleClosures(context.Background()); len(got) != 0 {
@@ -313,19 +310,19 @@ func TestTerminalTasksEvictedAtCapacityAndRetention(t *testing.T) {
 
 	now := time.Now().UTC()
 	oldTime := now.Add(-60 * 24 * time.Hour)
-	h.d.scheduleMu.Lock()
-	for i := range maxScheduledTasks {
-		id := fmt.Sprintf("old-term-%04d", i)
-		h.d.tasks[id] = &schedule.Task{
-			ID:        id,
-			Revision:  1,
-			Status:    "completed",
-			CreatedAt: oldTime.Add(time.Duration(i) * time.Second),
-			UpdatedAt: oldTime.Add(time.Duration(i) * time.Second),
-			Spec:      taskSpec(schedule.Trigger{Type: "interval", IntervalSeconds: 3600}),
+	h.d.schedulesMgr().Edit(func(tasks map[string]*schedule.Task, _ map[string]string) {
+		for i := range maxScheduledTasks {
+			id := fmt.Sprintf("old-term-%04d", i)
+			tasks[id] = &schedule.Task{
+				ID:        id,
+				Revision:  1,
+				Status:    "completed",
+				CreatedAt: oldTime.Add(time.Duration(i) * time.Second),
+				UpdatedAt: oldTime.Add(time.Duration(i) * time.Second),
+				Spec:      taskSpec(schedule.Trigger{Type: "interval", IntervalSeconds: 3600}),
+			}
 		}
-	}
-	h.d.scheduleMu.Unlock()
+	})
 
 	// Creating a new task at maxScheduledTasks evicts the oldest expired terminal task.
 	spec := taskSpec(schedule.Trigger{Type: "interval", IntervalSeconds: 3600})
@@ -333,9 +330,10 @@ func TestTerminalTasksEvictedAtCapacityAndRetention(t *testing.T) {
 	if created.ID == "" {
 		t.Fatal("expected creation to succeed after evicting expired terminal task")
 	}
-	h.d.scheduleMu.Lock()
-	_, oldestStillPresent := h.d.tasks["old-term-0000"]
-	h.d.scheduleMu.Unlock()
+	var oldestStillPresent bool
+	h.d.schedulesMgr().Edit(func(tasks map[string]*schedule.Task, _ map[string]string) {
+		_, oldestStillPresent = tasks["old-term-0000"]
+	})
 	if oldestStillPresent {
 		t.Fatal("oldest expired terminal task was not evicted")
 	}
@@ -345,10 +343,12 @@ func TestTerminalTasksEvictedAtCapacityAndRetention(t *testing.T) {
 	if pruned != maxScheduledTasks-1 {
 		t.Fatalf("pruneTerminalTasks = %d, want %d", pruned, maxScheduledTasks-1)
 	}
-	h.d.scheduleMu.Lock()
-	remaining := len(h.d.tasks)
-	_, createdPresent := h.d.tasks[created.ID]
-	h.d.scheduleMu.Unlock()
+	var remaining int
+	var createdPresent bool
+	h.d.schedulesMgr().Edit(func(tasks map[string]*schedule.Task, _ map[string]string) {
+		remaining = len(tasks)
+		_, createdPresent = tasks[created.ID]
+	})
 	if remaining != 1 || !createdPresent {
 		t.Fatalf("unexpected tasks after retention prune: count=%d createdPresent=%v", remaining, createdPresent)
 	}
