@@ -4122,7 +4122,7 @@ export const defaultMessages = {
   "transport.diag_count": "×{count}",
   "transport.diag_dtls": "加密握手",
   "transport.diag_explain_generic": "本次协商没有在时限内完成，网络稳定后会自动再试。当前所有操作都已自动走中继，不影响正常使用。",
-  "transport.diag_explain_local_network_denied": "macOS 拦下了电脑发往局域网的直连包。在电脑上打开「系统设置 → 隐私与安全性 → 本地网络」，打开 remote-agent 就能恢复。在此之前会自动走中继，使用不受影响。",
+  "transport.diag_explain_local_network_denied": "macOS 拦下了电脑发往局域网的直连包，和电脑在同一个网络里的设备因此连不上。在电脑上打开「系统设置 → 隐私与安全性 → 本地网络」，打开 remote-agent 就能恢复。在此之前会自动走中继，使用不受影响。",
   "transport.diag_explain_lost": "直连连上后又断开了。当前所有操作都已自动走中继，不影响正常使用。",
   "transport.diag_explain_lost_detail": "{summary}。当前所有操作都已自动走中继，不影响正常使用。",
   "transport.diag_explain_nat": "本机与电脑各自处在限制直连的网络里，常见于蜂窝网络或公司内网。当前所有操作都已自动走中继，不影响正常使用。",

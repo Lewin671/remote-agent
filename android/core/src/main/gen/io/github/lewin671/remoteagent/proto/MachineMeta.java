@@ -1314,9 +1314,11 @@ public  final class MachineMeta extends
   private boolean directLocalNetworkDenied_;
   /**
    * <pre>
-   * True when this macOS daemon observed repeated on-link UDP EHOSTUNREACH
-   * errors with zero successful on-link sends, indicating macOS Local Network
-   * privacy permission is likely disabled for remote-agent.
+   * True when this macOS daemon's last direct path that sent to the LAN had
+   * its sends to on-link addresses refused with EHOSTUNREACH, which is how
+   * macOS enforces a Local Network privacy setting that is off for
+   * remote-agent. Replies to peers that reached the daemon first still go out
+   * then, so successful on-link sends do not clear it.
    * </pre>
    *
    * <code>bool direct_local_network_denied = 19 [json_name = "directLocalNetworkDenied"];</code>
@@ -1328,9 +1330,11 @@ public  final class MachineMeta extends
   }
   /**
    * <pre>
-   * True when this macOS daemon observed repeated on-link UDP EHOSTUNREACH
-   * errors with zero successful on-link sends, indicating macOS Local Network
-   * privacy permission is likely disabled for remote-agent.
+   * True when this macOS daemon's last direct path that sent to the LAN had
+   * its sends to on-link addresses refused with EHOSTUNREACH, which is how
+   * macOS enforces a Local Network privacy setting that is off for
+   * remote-agent. Replies to peers that reached the daemon first still go out
+   * then, so successful on-link sends do not clear it.
    * </pre>
    *
    * <code>bool direct_local_network_denied = 19 [json_name = "directLocalNetworkDenied"];</code>
@@ -1342,9 +1346,11 @@ public  final class MachineMeta extends
   }
   /**
    * <pre>
-   * True when this macOS daemon observed repeated on-link UDP EHOSTUNREACH
-   * errors with zero successful on-link sends, indicating macOS Local Network
-   * privacy permission is likely disabled for remote-agent.
+   * True when this macOS daemon's last direct path that sent to the LAN had
+   * its sends to on-link addresses refused with EHOSTUNREACH, which is how
+   * macOS enforces a Local Network privacy setting that is off for
+   * remote-agent. Replies to peers that reached the daemon first still go out
+   * then, so successful on-link sends do not clear it.
    * </pre>
    *
    * <code>bool direct_local_network_denied = 19 [json_name = "directLocalNetworkDenied"];</code>
@@ -2776,9 +2782,11 @@ public  final class MachineMeta extends
 
     /**
      * <pre>
-     * True when this macOS daemon observed repeated on-link UDP EHOSTUNREACH
-     * errors with zero successful on-link sends, indicating macOS Local Network
-     * privacy permission is likely disabled for remote-agent.
+     * True when this macOS daemon's last direct path that sent to the LAN had
+     * its sends to on-link addresses refused with EHOSTUNREACH, which is how
+     * macOS enforces a Local Network privacy setting that is off for
+     * remote-agent. Replies to peers that reached the daemon first still go out
+     * then, so successful on-link sends do not clear it.
      * </pre>
      *
      * <code>bool direct_local_network_denied = 19 [json_name = "directLocalNetworkDenied"];</code>
@@ -2790,9 +2798,11 @@ public  final class MachineMeta extends
     }
     /**
      * <pre>
-     * True when this macOS daemon observed repeated on-link UDP EHOSTUNREACH
-     * errors with zero successful on-link sends, indicating macOS Local Network
-     * privacy permission is likely disabled for remote-agent.
+     * True when this macOS daemon's last direct path that sent to the LAN had
+     * its sends to on-link addresses refused with EHOSTUNREACH, which is how
+     * macOS enforces a Local Network privacy setting that is off for
+     * remote-agent. Replies to peers that reached the daemon first still go out
+     * then, so successful on-link sends do not clear it.
      * </pre>
      *
      * <code>bool direct_local_network_denied = 19 [json_name = "directLocalNetworkDenied"];</code>
@@ -2806,9 +2816,11 @@ public  final class MachineMeta extends
     }
     /**
      * <pre>
-     * True when this macOS daemon observed repeated on-link UDP EHOSTUNREACH
-     * errors with zero successful on-link sends, indicating macOS Local Network
-     * privacy permission is likely disabled for remote-agent.
+     * True when this macOS daemon's last direct path that sent to the LAN had
+     * its sends to on-link addresses refused with EHOSTUNREACH, which is how
+     * macOS enforces a Local Network privacy setting that is off for
+     * remote-agent. Replies to peers that reached the daemon first still go out
+     * then, so successful on-link sends do not clear it.
      * </pre>
      *
      * <code>bool direct_local_network_denied = 19 [json_name = "directLocalNetworkDenied"];</code>

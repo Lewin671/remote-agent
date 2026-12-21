@@ -19,7 +19,7 @@ const (
 	AuthorizeEveryMs   = 12_000  // proactive security sync cadence
 	AuthorizeNearMs    = 7_000   // freshness left that counts as "near expiry"
 	AuthorizeNearGapMs = 2_000   // cadence once near expiry
-	AuthorizeTimeoutMs = 15_000  // ceiling before an unanswered Authorize is treated as failed
+	AuthorizeTimeoutMs = 20_000  // ceiling before an unanswered Authorize is treated as failed; above security's 15 s stalled-sync limit so the retry supersedes the stalled run instead of joining it
 	RetryFirstMs       = 1_000   // round retry: full jitter below 1 s, 2 s, 4 s …
 	RetryMaxMs         = 30_000  // … up to 30 s
 	StableMs           = 30_000  // a path up this long starts the sequence again

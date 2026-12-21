@@ -18,7 +18,10 @@ import (
 // errors to on-link LAN destinations in a single path needed to infer that
 // macOS Local Network permission is denied. An on-link destination never needs
 // a route, so EHOSTUNREACH there is the privacy policy refusing the send (an
-// unanswered ARP/NDP gives EHOSTDOWN instead). Successful on-link sends in the
+// unanswered ARP gives mostly EHOSTDOWN with the odd EHOSTUNREACH, and an
+// unanswered NDP gives no error at all, measured on macOS 26). Refusals must
+// also outnumber EHOSTDOWN two to one, so a peer that left the Wi-Fi during a
+// long path does not count. Successful on-link sends in the
 // same path do not cancel it: with the permission off macOS still lets replies
 // to peers that reached us first (prflx pairs) go out, while every check the
 // daemon starts towards a host candidate fails.
@@ -37,6 +40,7 @@ type sendStatsSnapshot struct {
 	v6Unreach     int64
 	otherErr      int64
 	onLinkUnreach int64
+	onLinkDown    int64
 	onLinkOK      int64
 }
 
@@ -48,6 +52,7 @@ type sendStats struct {
 	v6Unreach     atomic.Int64
 	otherErr      atomic.Int64
 	onLinkUnreach atomic.Int64
+	onLinkDown    atomic.Int64
 	onLinkOK      atomic.Int64
 }
 
@@ -60,6 +65,7 @@ func (s *sendStats) snapshot() sendStatsSnapshot {
 		v6Unreach:     s.v6Unreach.Load(),
 		otherErr:      s.otherErr.Load(),
 		onLinkUnreach: s.onLinkUnreach.Load(),
+		onLinkDown:    s.onLinkDown.Load(),
 		onLinkOK:      s.onLinkOK.Load(),
 	}
 }
@@ -89,6 +95,9 @@ func (s *sendStats) record(dst netip.Addr, err error, prefixes []netip.Prefix) {
 			s.onLinkUnreach.Add(1)
 		}
 		return
+	}
+	if onLink && errors.Is(err, syscall.EHOSTDOWN) {
+		s.onLinkDown.Add(1)
 	}
 	s.otherErr.Add(1)
 }
@@ -258,7 +267,7 @@ func (t *localNetworkTracker) Observe(snap sendStatsSnapshot) bool {
 	if t == nil || !t.isDarwin {
 		return false
 	}
-	if snap.onLinkUnreach < localNetworkDeniedMinUnreach {
+	if snap.onLinkUnreach < localNetworkDeniedMinUnreach || snap.onLinkUnreach < 2*snap.onLinkDown {
 		if snap.onLinkUnreach == 0 && snap.onLinkOK > 0 {
 			// A path that reached the LAN without a single refusal: the
 			// permission is on (again).

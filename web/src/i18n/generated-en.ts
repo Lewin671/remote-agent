@@ -2266,7 +2266,7 @@ export const messages = {
   "transport.diag_count": "×{count}",
   "transport.diag_dtls": "Encryption handshake",
   "transport.diag_explain_generic": "Direct negotiation did not finish within the time budget and will retry when the network changes. Everything currently uses relay automatically with no impact on use.",
-  "transport.diag_explain_local_network_denied": "macOS is blocking the computer's direct packets to your local network. On the computer, open System Settings → Privacy & Security → Local Network and turn on remote-agent. Until then everything goes through the relay as usual.",
+  "transport.diag_explain_local_network_denied": "macOS is blocking the computer's direct packets to your local network, so devices on the same network cannot connect directly. On the computer, open System Settings → Privacy & Security → Local Network and turn on remote-agent. Until then everything goes through the relay as usual.",
   "transport.diag_explain_lost": "Direct connected, then dropped. Everything now uses the relay automatically, so nothing is affected.",
   "transport.diag_explain_lost_detail": "{summary}. Everything currently uses relay automatically with no impact on use.",
   "transport.diag_explain_nat": "Both devices are behind restrictive networks such as cellular NAT or a corporate LAN. Everything currently uses relay automatically with no impact on use.",

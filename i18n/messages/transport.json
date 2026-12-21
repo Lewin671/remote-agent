@@ -3933,8 +3933,8 @@
   },
   {
     "key": "transport.diag_explain_local_network_denied",
-    "zh-CN": "macOS 拦下了电脑发往局域网的直连包。在电脑上打开「系统设置 → 隐私与安全性 → 本地网络」，打开 remote-agent 就能恢复。在此之前会自动走中继，使用不受影响。",
-    "en": "macOS is blocking the computer's direct packets to your local network. On the computer, open System Settings → Privacy & Security → Local Network and turn on remote-agent. Until then everything goes through the relay as usual.",
+    "zh-CN": "macOS 拦下了电脑发往局域网的直连包，和电脑在同一个网络里的设备因此连不上。在电脑上打开「系统设置 → 隐私与安全性 → 本地网络」，打开 remote-agent 就能恢复。在此之前会自动走中继，使用不受影响。",
+    "en": "macOS is blocking the computer's direct packets to your local network, so devices on the same network cannot connect directly. On the computer, open System Settings → Privacy & Security → Local Network and turn on remote-agent. Until then everything goes through the relay as usual.",
     "notes": "人话排障单正文说明：提示用户去 macOS 系统设置打开 remote-agent 的本地网络权限。",
     "params": {},
     "platforms": [

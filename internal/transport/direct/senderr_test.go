@@ -189,6 +189,13 @@ func TestLocalNetworkTrackerJudgmentAndRateLimit(t *testing.T) {
 		t.Fatalf("expected second WARN after 1h window, got %d", len(warns))
 	}
 
+	// A peer that left the LAN: ARP mostly answers EHOSTDOWN, so refusals that
+	// do not outnumber it two to one neither set nor clear Denied.
+	fresh := newTracker(true)
+	if fresh.Observe(sendStatsSnapshot{v4Unreach: 6, onLinkUnreach: 6, onLinkDown: 40, onLinkOK: 900}) || fresh.Denied() {
+		t.Fatal("refusals outnumbered by EHOSTDOWN must not infer denial")
+	}
+
 	// A path with a few refusals below the threshold neither sets nor clears.
 	if macTracker.Observe(sendStatsSnapshot{onLinkUnreach: 1, onLinkOK: 5}) || !macTracker.Denied() {
 		t.Fatal("a path with any on-link refusal must not clear Denied")

@@ -270,9 +270,11 @@ type MachineMeta struct {
 	// "0.94.0-dev.abc1234" or "dev". Shown to people only: compatibility is
 	// decided by protocol_version.
 	DaemonVersion string `protobuf:"bytes,18,opt,name=daemon_version,json=daemonVersion,proto3" json:"daemon_version,omitempty"`
-	// True when this macOS daemon observed repeated on-link UDP EHOSTUNREACH
-	// errors with zero successful on-link sends, indicating macOS Local Network
-	// privacy permission is likely disabled for remote-agent.
+	// True when this macOS daemon's last direct path that sent to the LAN had
+	// its sends to on-link addresses refused with EHOSTUNREACH, which is how
+	// macOS enforces a Local Network privacy setting that is off for
+	// remote-agent. Replies to peers that reached the daemon first still go out
+	// then, so successful on-link sends do not clear it.
 	DirectLocalNetworkDenied bool `protobuf:"varint,19,opt,name=direct_local_network_denied,json=directLocalNetworkDenied,proto3" json:"direct_local_network_denied,omitempty"`
 	unknownFields            protoimpl.UnknownFields
 	sizeCache                protoimpl.SizeCache
