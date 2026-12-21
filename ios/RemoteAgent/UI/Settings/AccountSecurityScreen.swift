@@ -188,22 +188,37 @@ struct AccountSecurityScreen: View {
         if !app.isDemo && vm.hasPqUpgrade && vm.pqUpgrade.visible {
             let pq = vm.pqUpgrade
             let progressValue = (!pq.upgraded && pq.totalCount > 0) ? "\(pq.readyCount)/\(pq.totalCount)" : ""
+            let statusText = pq.statusText.rendered()
             GroupCard {
                 GRow(L10n.securityPqUpgradeTitle(), value: progressValue)
+                if !statusText.isEmpty {
+                    PqCardNote(statusText)
+                }
                 if !pq.upgraded {
+                    if !pq.unreadyDevices.isEmpty {
+                        PqCardNote(pq.unreadySectionTitle.rendered(), heading: true)
+                    }
                     ForEach(pq.unreadyDevices, id: \.deviceID) { dev in
-                        if dev.canRemove {
-                            GRow(
-                                dev.displayName.rendered(),
-                                value: L10n.commonRemove(),
-                                action: true,
-                                enabled: !vm.busy
-                            ) {
-                                removingUnreadyID = dev.deviceID
+                        GRow(dev.displayName.rendered(), sub: dev.subtitle.rendered())
+                            .trailing {
+                                if dev.canRemove {
+                                    TextAction(
+                                        L10n.commonRemove(),
+                                        color: DS.red,
+                                        style: .subheadline,
+                                        enabled: !vm.busy,
+                                        alignment: .trailing
+                                    ) {
+                                        removingUnreadyID = dev.deviceID
+                                    }
+                                }
                             }
-                        } else {
-                            GRow(dev.displayName.rendered(), value: "")
-                        }
+                    }
+                    if !pq.readyDevices.isEmpty {
+                        PqCardNote(pq.readySectionTitle.rendered(), heading: true)
+                    }
+                    ForEach(pq.readyDevices, id: \.deviceID) { dev in
+                        GRow(dev.displayName.rendered(), sub: dev.subtitle.rendered())
                     }
                     if pq.canStartUpgrade {
                         GRow(L10n.securityPqUpgradeAction(), action: true, enabled: !vm.busy) {
@@ -211,10 +226,6 @@ struct AccountSecurityScreen: View {
                         }
                     }
                 }
-            }
-            let statusText = pq.statusText.rendered()
-            if !statusText.isEmpty {
-                GroupNote(statusText)
             }
         }
     }
@@ -331,5 +342,23 @@ struct RecoveryCodeContent: View {
         } else {
             GroupNote(addHint)
         }
+    }
+}
+
+/// A line of 13 muted text in the upgrade card: what the card says, or a list's heading.
+private struct PqCardNote: View {
+    private let text: String
+    private let heading: Bool
+
+    init(_ text: String, heading: Bool = false) {
+        self.text = text
+        self.heading = heading
+    }
+
+    var body: some View {
+        Text(text).font(.subheadline).ink(DS.ink2)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 14).padding(.vertical, 10)
+            .accessibilityAddTraits(heading ? .isHeader : [])
     }
 }
